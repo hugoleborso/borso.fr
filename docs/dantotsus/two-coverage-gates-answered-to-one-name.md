@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: ci
 severity: low
 related-pr: '#161'
-fix-commits: [self, c54e32da7]
-eradication-level: 2
-eradication-paths: [.husky/pre-push, .github/workflows/ci.yml, apps/pragma/package.json]
+fix-commits: [self]
+eradication-level: 1
+eradication-paths: [.husky/pre-push, .github/workflows/ci.yml, .github/workflows/full-suite.yml, apps/borso-fr/package.json]
 time-to-detect: one push
 tags: [vitest, coverage, gates, ci, testing, drizzle]
 zone: apps/pragma/package.json
@@ -66,6 +66,10 @@ In the four full-stack apps, `test:coverage` was made to run what CI ran: the
 then 182 back-e2e tests passed.
 
 ## Eradication
+
+**Now, level 1.** Every app has a `test:core` script, and pre-push, `ci.yml` and `full-suite.yml` all run `pnpm --filter <app> run test:core --coverage`. The `if grep -q '"test:core"'` branch that chose between two commands in those three places is deleted, so there is one coverage command per app and every caller reaches it by one name. Its thresholds come from `coverageGate()` in `scripts/vitest-coverage-gate.ts`.
+
+The rung recorded below is what held before; it is gone.
 
 **Type:** DevX check (level 2)
 

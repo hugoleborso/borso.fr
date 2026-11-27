@@ -16,7 +16,6 @@ workspace="${PWD#"$root"/}"
 
 # A stale install is pnpm's to repair: every `pnpm run lint` reaches this
 # script through `verify-deps-before-run=install` in .npmrc.
-"$root/scripts/ensure-infra-built.sh"
 
 cd "$root"
 # oxlint prints nothing on a clean run, which reads the same as a run that
