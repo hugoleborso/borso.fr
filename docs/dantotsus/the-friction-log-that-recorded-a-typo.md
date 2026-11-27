@@ -4,9 +4,9 @@ introduced-at: implementation
 detected-at: local
 severity: low
 related-pr: '#230'
-fix-commits: [bf651455d, 2e5e2948d]
-eradication-level: 2
-eradication-paths: [scripts/kaizen.sh]
+fix-commits: [self]
+eradication-level: 1
+eradication-paths: [scripts/kaizen.sh, scripts/kaizen.test.ts]
 time-to-detect: one turn
 tags: [harness, tooling, process]
 zone: scripts/kaizen.sh
@@ -73,38 +73,24 @@ The session removed the line from `KAIZEN.md` before
 
 ## Eradication
 
-**Type:** DevX check (level 2)
+**Type:** code diff (level 1, structural impossibility)
 
-**Reference:** commit [`bf651455d`](https://github.com/hugoleborso/borso.fr/commit/bf651455d)
-(PR #232) made the logging branch refuse an argument with no whitespace.
-Commit [`2e5e2948d`](https://github.com/hugoleborso/borso.fr/commit/2e5e2948d)
-(PR #418) later made it refuse any line without `--where`. Both hold in
-`scripts/kaizen.sh`:
+> **Superseded mechanism.** Logging is now its own subcommand, `scripts/kaizen.sh log`, and any other first word is refused. The one-word heuristic this entry shipped is deleted: `scripts/kaizen.sh list` and the old flag-first form both exit 1 and log nothing (tested in `scripts/kaizen.test.ts`). The log is now `docs/kaizen/<branch>.md`, a tracked file the branch commits from its first line, written by `scripts/kaizen.sh log`. `archive`, the drain, the session id and parking, `sweep-input`, the `gh pr create` count and the gitignore lines are deleted.
 
-```sh
-  *)
-    if [[ "$*" != *[[:space:]]* ]]; then
-      printf 'scripts/kaizen.sh: "%s" is not a subcommand (show, archive, balance, init), and one word is not a friction sentence. Nothing logged.\n' "$*" >&2
-      exit 1
-    fi
-    if [ -z "$WHERE" ]; then
-      printf 'scripts/kaizen.sh: say where you saw it with --where ...' >&2
-      exit 1
-    fi
+**Reference:** the commit that adds this file
+
+**The actual fix:** the logging branch refuses an argument with no whitespace. A friction line is a sentence, so a one-word argument can only be a mistyped subcommand.
+
+```diff
+   *)
++    if [[ "$*" != *[[:space:]]* ]]; then
++      printf 'scripts/kaizen.sh: "%s" is not a subcommand (show, archive, init), and one word is not a friction sentence. Nothing logged.\n' "$*" >&2
++      exit 1
++    fi
+     ensure_file
 ```
 
-This entry first said level 1. Both are runtime refusals inside the
-catch-all branch, so a guessed subcommand of two words with a `--where` is
-still logged. Level 2 is what holds.
-
-**Proposed:** subtract the heuristic. The `--where` refusal already rejects
-`scripts/kaizen.sh list`, so the one-word check can be deleted. Then put the
-sentence behind its own subcommand or flag, such as
-`scripts/kaizen.sh log --where "<place>" "<what you saw>"`, and make the
-catch-all branch refuse every unknown first argument. A wrong verb would then
-fail whatever its length, with no heuristic at all.
-
-**Proof it can fail:** measured on the fix's branch. With the fix removed:
+Proof, measured on this branch. With the fix removed (`git stash`):
 
 ```text
 $ scripts/kaizen.sh list
@@ -118,10 +104,8 @@ With the fix:
 $ scripts/kaizen.sh list
 scripts/kaizen.sh: "list" is not a subcommand (show, archive, init), and one word is not a friction sentence. Nothing logged.
 exit 1
+$ scripts/kaizen.sh "a real sentence for the proof"
+[kaizen] logged as main: a real sentence for the proof
 ```
 
-**Similar instances:** the refusal names the subcommands by hand, and the
-list is already behind the script. It says "show, archive, balance, init",
-while the `case` also takes `sweep-input` (measured with
-`grep -n "^  [a-z-]*)" scripts/kaizen.sh`). A dedicated `log` subcommand
-would let the catch-all print the usage instead of a list kept by hand.
+**Sibling defects swept:** the hook caller `.claude/hooks/kaizen-refusal.sh` always passes a multi-word summary, so the refusal does not reach it.

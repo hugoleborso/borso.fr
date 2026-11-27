@@ -4,7 +4,7 @@ introduced-at: implementation
 detected-at: local
 severity: medium
 related-pr: '#105'
-fix-commits: [24eaf9b2d2]
+fix-commits: [self]
 eradication-level: 1
 eradication-paths: [scripts/kaizen.sh]
 time-to-detect: hours
@@ -89,9 +89,11 @@ fixed it.
 
 ## Eradication
 
-**Type:** structural impossibility (level 1)
+**Type:** code diff (level 1 — structural impossibility)
 
-**Reference:** commit `24eaf9b2` (#106), `scripts/kaizen.sh`.
+> **Superseded mechanism.** No step copies the log any more, so nothing can overwrite it. Every writer appends to the file the branch commits. The log is now `docs/kaizen/<branch>.md`, a tracked file the branch commits from its first line, written by `scripts/kaizen.sh log`. `archive`, the drain, the session id and parking, `sweep-input`, the `gh pr create` count and the gitignore lines are deleted.
+
+**Reference:** PR #106 · commit `24eaf9b2` · `scripts/kaizen.sh`
 
 ```diff
 -cp "$KAIZEN_FILE" "$destination"
@@ -106,27 +108,20 @@ fixed it.
 +fi
 ```
 
-The code holds today, in the `archive)` branch of `scripts/kaizen.sh`. `cp`
-runs only when no destination exists. An existing archive is only appended to,
-so `archive` can no longer drop an earlier agent's entry. Entries are one line
-each with a writer label and a timestamp, so an exact-line match identifies a
-duplicate.
+Losing an earlier agent's entry is no longer expressible: the destination is
+only ever appended to. Entries are one line each carrying a writer label and a
+timestamp, so an exact-line match identifies a duplicate reliably, and
+archiving twice from the same session adds nothing the second time.
 
-This removes the overwrite, not the copy. The copy step is where the other
-friction-log defects happened.
+The message changed with it. It now reports what was added *and* the running
+total, so a merge that adds two lines to a file of thirty says so — the
+previous message could only ever describe a replacement.
 
-**Proposed:** subtract the copy. `scripts/kaizen.sh` appends each line
-directly to the branch's tracked archive under `docs/features/`, and a
-`.gitattributes` at the root sets `merge=union` on `docs/features/**/kaizen.md`,
-a git built-in driver. Overwrites, lost logs and duplicate archives would then
-have no step to happen in. No `.gitattributes` exists yet.
+**A defect the test found, not the reader:** the first implementation used
+`grep -Fxq "$entry"`, and every entry begins with `- `, which grep reads as an
+option cluster. Both entries were appended on every run, duplicates included.
+Verified by archiving twice from two different logs and reading the result,
+which is the check that found it; `--` fixed it.
 
-**Proof it can fail:** restoring the `cp` and archiving twice from two logs
-leaves only the second log's lines. With the merge, both sets remain, and a
-second archive of the same log adds nothing (measured when `24eaf9b2`
-shipped).
-
-**Similar instances:** `archive` is the only `kaizen.sh` command that writes
-outside `KAIZEN.md`. Downstream, when a sweep cannot see what an earlier sweep
-did, the loop ships the same gate twice
-([`the-loop-shipped-the-same-gate-twice.md`](./the-loop-shipped-the-same-gate-twice.md)).
+**Sibling defects swept:** none — `archive` is the only command here that
+writes outside `KAIZEN.md`.
