@@ -7,7 +7,7 @@ export const worktreeDependencies: Check = {
   name: 'worktree-dependencies',
   tools: /^Bash$/u,
   run(input, world) {
-    const root = AGENT_WORKTREE_ROOT.exec(input.cwd ?? '')?.[1];
+    const root = AGENT_WORKTREE_ROOT.exec(String(input.cwd))?.[1];
     if (root === undefined) return PASS;
     const install = world.run('bash', [`${root}/scripts/ensure-installed.sh`, 'worktree']);
     const text = `${install.stdout}${install.stderr}`;

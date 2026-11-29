@@ -145,7 +145,7 @@ export const noDiscardingReset: Check = {
   tools: /^Bash$/u,
   run(input, world): Verdict {
     const command = input.tool_input?.['command'];
-    if (typeof command !== 'string' || AGENT_WORKTREE_ROOT.test(input.cwd ?? '')) return PASS;
+    if (typeof command !== 'string' || AGENT_WORKTREE_ROOT.test(String(input.cwd))) return PASS;
     const walk: Walk = {
       world,
       baseArgs: input.cwd ? ['-C', input.cwd] : [],

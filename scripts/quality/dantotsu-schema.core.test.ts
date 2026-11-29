@@ -14,7 +14,7 @@ const FACTS: SchemaFacts = {
   mainCommits: [MAIN_COMMIT, OTHER_COMMIT],
   trackedPaths: new Set(['scripts/check-a.sh', 'docs/knowledge/a.md', 'CLAUDE.md']),
   engagedWeakPoints: readEngagedWeakPoints(
-    '| `gate-measures-nothing` | A | factory | 2026-10-10 | B |\n',
+    '| `gate-measures-nothing` | A | factory | 2026-10-10 | B |\n| `other` | C | factory | 2026-10-10 | D |\n',
   ),
   verifiedSlugs: null,
   templateSections: ['## User impact', '## Eradication'],

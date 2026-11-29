@@ -37,7 +37,7 @@ function listOpenPullRequests(
 }
 
 function describeUndeclared(openLine: string, declared: ReadonlySet<string | undefined>): string[] {
-  const [number = '', branch = ''] = openLine.split('\t');
+  const [number, branch = ''] = openLine.split('\t');
   return declared.has(number) ? [] : [`  #${number} on \`${branch}\``];
 }
 
