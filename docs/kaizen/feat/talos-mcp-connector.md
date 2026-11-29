@@ -10,3 +10,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-11-29 13:32] `implement` agent-browser: command not found in this sandbox; CLAUDE.md says to call it directly (where: agent-browser (bash))
 - [2026-11-29 13:36] `implement` agent-browser is not on PATH in this sandbox; it lives at node_modules/.bin/agent-browser (where: scripts/browser/broken-images.sh:14)
 - [2026-11-29 13:39] `hook:validation-runs-as-its-agent` a subagent loaded /technical-validation, which needs the Agent tool it does not have (where: Skill)
+- [2026-11-29 13:45] `technical-validation` HEAD moved from 1cdbab7 to 7c36836 (docs-only kaizen commit) while the review ran (where: git rev-parse HEAD)
+- [2026-11-29 13:45] `technical-validation` 937 mutants, Stryker's own estimate above one hour for one validation run (where: scripts/mutate-changed.sh 44b40bf apps/talos)
