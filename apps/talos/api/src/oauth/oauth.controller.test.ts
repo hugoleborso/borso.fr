@@ -242,7 +242,7 @@ describe('oauth controller (back-e2e)', () => {
     expect(remainingIds).toHaveLength(2);
   });
 
-  it('never redirects an unknown client or an unregistered address, and redirects other faults back', async () => {
+  it('never redirects an unknown client or an unregistered address to the client, and redirects other faults back', async () => {
     const { app } = buildAssistantHarness();
     const clientId = await registerClient(app);
     const authorize = async (parameters: Readonly<Record<string, string>>) =>

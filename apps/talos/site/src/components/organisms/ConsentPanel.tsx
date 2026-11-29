@@ -67,7 +67,11 @@ function Leaving({
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <a ref={followLinkOnAttach} href={redirectTo} className="text-body text-ink-soft text-center">
+    <a
+      ref={followLinkOnAttach}
+      href={redirectTo}
+      className="text-body text-ink-soft text-center break-words"
+    >
       {t('consent.leaving', { clientName })}
     </a>
   );

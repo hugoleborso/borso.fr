@@ -165,7 +165,7 @@ describe('judgeAuthorizationRequest', () => {
     expect(judgeAuthorizationRequest(query, CLIENT, ISSUER).kind).toBe('valid');
   });
 
-  it('never redirects for an unknown client or an unregistered redirect address', () => {
+  it('never redirects to the client for an unknown client or an unregistered redirect address', () => {
     expect(judgeAuthorizationRequest(VALID_QUERY, null, ISSUER)).toEqual({
       kind: 'refused',
       error: 'invalid_client',

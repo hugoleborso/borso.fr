@@ -64,7 +64,7 @@ The memory event of a write made through MCP carries `token_name = 'mcp'`, disti
 
 ## R2. Authorization requires the passkey
 
-- R2.1 `GET /oauth/authorize` checks the client, the redirect address and the PKCE challenge. A bad client or redirect address answers an error page and never redirects. A valid request redirects to the site's `/oauth/consent` with the same parameters.
+- R2.1 `GET /oauth/authorize` checks the client, the redirect address and the PKCE challenge. A bad client or redirect address never redirects to the client: it redirects to the site's own `/oauth/consent?error=<code>`, which shows the error in French. A valid request redirects to the site's `/oauth/consent` with the same parameters.
 - R2.2 The consent page names the client, says it will read and write the memory and start Claude Code sessions, and offers « Autoriser avec ma passkey » and « Refuser ».
 - R2.3 « Autoriser » runs a fresh WebAuthn assertion against the existing passkeys, rpID `talos.borso.fr`, user verification required. The session cookie is not enough: it is `SameSite=Strict`, so it is not sent on the navigation that comes from claude.ai, and the owner asked for the passkey at this step.
 - R2.4 `POST /oauth/authorize/options` answers the assertion options and stores the challenge as the login ceremony does. `POST /oauth/authorize/approval` takes the authorization parameters and the assertion. It verifies the assertion with the same code as `/api/auth/login/verification`, under the same per-address attempt limit, then answers `{ redirectTo }` holding the code and the `state`. It sets no session cookie.

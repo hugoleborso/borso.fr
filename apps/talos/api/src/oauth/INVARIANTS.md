@@ -16,7 +16,7 @@ Held by: `api/src/oauth/oauth.controller.test.ts` › sweeps clients older than 
 Held by: `api/src/oauth/oauth.controller.test.ts` › keeps a grant listed and revocable when the sweep runs during its code exchange
 Held by: `api/src/oauth/oauth.controller.test.ts` › lists a grant whose client row is gone with no name, and still revokes it
 - An unknown client, an unregistered redirect address or a malformed request is sent to the site's own `/oauth/consent?error=<code>` page, never to the client's address.
-Held by: `api/src/oauth/oauth.controller.test.ts` › never redirects an unknown client or an unregistered address, and redirects other faults back
+Held by: `api/src/oauth/oauth.controller.test.ts` › never redirects an unknown client or an unregistered address to the client, and redirects other faults back
 
 ## Assistant grant
 
