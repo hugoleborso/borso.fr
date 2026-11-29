@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { truncateAllTables } from '../../../test/database-utils';
 import { makeEdition, makeRunner } from '../../../test/fixtures';
 import { createApp } from '../app';
-import { insertEdition } from '../edition/edition.repository';
-import { insertRunner } from '../runner/runner.repository';
+import { didInsertEdition } from '../edition/edition.repository';
+import { didInsertRunner } from '../runner/runner.repository';
 
 const selfPunchResponseSchema = z.object({
   punch: z.object({
@@ -36,8 +36,8 @@ describe('self-punch controller (public, no admin middleware)', () => {
 
   beforeEach(async () => {
     await truncateAllTables();
-    await insertEdition(makeEdition({ status: 'live' }));
-    await insertRunner(makeRunner('alice'));
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    await didInsertRunner(makeRunner('alice'));
   });
 
   async function postSelfPunch(

@@ -1,6 +1,6 @@
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { describeThrownValue } from '../helpers/observability/wide-event.core';
-import { isConflictAbort } from '../helpers/persistence/conflict-abort.core';
+import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import type { DatabaseExecutor } from '../database/client';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';

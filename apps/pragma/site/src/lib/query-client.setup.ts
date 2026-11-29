@@ -5,6 +5,7 @@ import { hashKey, type Query, QueryCache, QueryClient } from '@tanstack/react-qu
 import type { PersistQueryClientProviderProps } from '@tanstack/react-query-persist-client';
 import { isBandDataQuery } from '../components/organisms/session-gate.core';
 import { onSessionEnded } from './api.client';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import { loadOfflineReadingWhenSignedIn } from './queries/offline-reading.queries';
 import { isSignInUpdate } from './queries/offline-reading.utils';
@@ -35,7 +36,7 @@ export const queryClient = new QueryClient({
 });
 
 const queryCachePersister = createAsyncStoragePersister({
-  storage: window.localStorage,
+  storage: deviceStorage,
   key: PERSISTED_CACHE_KEY,
 });
 

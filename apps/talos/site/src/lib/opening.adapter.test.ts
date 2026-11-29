@@ -1,26 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   hasOpeningPlayed,
   shouldOpenThisLoad,
   isMotionReduced,
   didRecordOpening,
   measureDockTarget,
-  type OpeningStorage,
-  readSessionStorage,
   readViewport,
   setDockTargetHidden,
 } from './opening.adapter';
-
-function buildStorage(): OpeningStorage & { readonly storedFlags: Map<string, string> } {
-  const storedFlags = new Map<string, string>();
-  return {
-    storedFlags,
-    getItem: (key) => storedFlags.get(key) ?? null,
-    setItem: (key, value) => {
-      storedFlags.set(key, value);
-    },
-  };
-}
 
 function mountDockTarget(): HTMLImageElement {
   const logo = document.createElement('img');
@@ -30,67 +17,51 @@ function mountDockTarget(): HTMLImageElement {
   return logo;
 }
 
+function refuse(): never {
+  throw new Error('QuotaExceededError');
+}
+
 describe('the opening session flag', () => {
-  it('is unset in a fresh session, then set once marked', () => {
-    const storage = buildStorage();
-    expect(hasOpeningPlayed(storage)).toBe(false);
-    didRecordOpening(storage);
-    expect(storage.storedFlags.get('talos.opening-played')).toBe('1');
-    expect(hasOpeningPlayed(storage)).toBe(true);
+  beforeEach(() => {
+    window.sessionStorage.clear();
   });
 
-  it('ignores any other value under the key', () => {
-    const storage = buildStorage();
-    storage.setItem('talos.opening-played', 'yes');
-    expect(hasOpeningPlayed(storage)).toBe(false);
-  });
-
-  it('reports the flag remembered once written', () => {
-    expect(didRecordOpening(buildStorage())).toBe(true);
-  });
-
-  it('swallows a storage that refuses the write, as a full quota does', () => {
-    const storage = {
-      getItem: () => null,
-      setItem: () => {
-        throw new Error('QuotaExceededError');
-      },
-    };
-    expect(didRecordOpening(storage)).toBe(false);
-  });
-});
-
-describe('shouldOpenThisLoad', () => {
-  it('plays on the first load of a session and never again on a reload', () => {
-    const storage = buildStorage();
-    expect(shouldOpenThisLoad(storage, false)).toBe(true);
-    expect(storage.storedFlags.get('talos.opening-played')).toBe('1');
-    expect(shouldOpenThisLoad(storage, false)).toBe(false);
-  });
-
-  it('does not play under reduced motion, and still records the session', () => {
-    const storage = buildStorage();
-    expect(shouldOpenThisLoad(storage, true)).toBe(false);
-    expect(hasOpeningPlayed(storage)).toBe(true);
-  });
-});
-
-describe('readSessionStorage', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('hands back the session storage of the window', () => {
-    expect(readSessionStorage()).toBe(window.sessionStorage);
+  it('is unset in a fresh session, then set once marked', () => {
+    expect(hasOpeningPlayed()).toBe(false);
+    expect(didRecordOpening()).toBe(true);
+    expect(window.sessionStorage.getItem('talos.opening-played')).toBe('1');
+    expect(hasOpeningPlayed()).toBe(true);
   });
 
-  it('stands in a storage that remembers nothing where reading it throws, as a locked down browser does', () => {
-    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
-      throw new Error('SecurityError');
-    });
-    const storage = readSessionStorage();
-    expect(didRecordOpening(storage)).toBe(true);
-    expect(hasOpeningPlayed(storage)).toBe(false);
+  it('ignores any other value under the key', () => {
+    window.sessionStorage.setItem('talos.opening-played', 'yes');
+    expect(hasOpeningPlayed()).toBe(false);
+  });
+
+  it('swallows a storage that refuses the write, as a full quota does', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+    expect(didRecordOpening()).toBe(false);
+  });
+});
+
+describe('shouldOpenThisLoad', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it('plays on the first load of a session and never again on a reload', () => {
+    expect(shouldOpenThisLoad(false)).toBe(true);
+    expect(window.sessionStorage.getItem('talos.opening-played')).toBe('1');
+    expect(shouldOpenThisLoad(false)).toBe(false);
+  });
+
+  it('does not play under reduced motion, and still records the session', () => {
+    expect(shouldOpenThisLoad(true)).toBe(false);
+    expect(hasOpeningPlayed()).toBe(true);
   });
 });
 

@@ -3,7 +3,7 @@ import { truncateAllTables } from '../../../test/database-utils';
 import { makeEdition } from '../../../test/fixtures';
 import {
   findEditionBySlug,
-  insertEdition,
+  didInsertEdition,
   listEditions,
   updateEditionStatus,
 } from './edition.repository';
@@ -14,8 +14,8 @@ describe('edition.repository', () => {
     await truncateAllTables();
   });
 
-  it('insertEdition + findEditionBySlug round-trip', async () => {
-    await insertEdition(makeEdition());
+  it('didInsertEdition + findEditionBySlug round-trip', async () => {
+    await didInsertEdition(makeEdition());
     const found = await findEditionBySlug('lepin-2026');
     expect(found?.slug).toBe('lepin-2026');
     expect(found?.intervalMinutes).toBe(60);
@@ -28,21 +28,21 @@ describe('edition.repository', () => {
   });
 
   it('listEditions returns all rows', async () => {
-    await insertEdition(makeEdition({ slug: 'lepin-a' }));
-    await insertEdition(makeEdition({ slug: 'lepin-b' }));
+    await didInsertEdition(makeEdition({ slug: 'lepin-a' }));
+    await didInsertEdition(makeEdition({ slug: 'lepin-b' }));
     const list = await listEditions();
     expect(list.map((entry) => entry.slug).toSorted()).toEqual(['lepin-a', 'lepin-b']);
   });
 
   it('updateEditionStatus changes the row', async () => {
-    await insertEdition(makeEdition({ status: 'setup' }));
+    await didInsertEdition(makeEdition({ status: 'setup' }));
     await updateEditionStatus('lepin-2026', 'live');
     const reloaded = await findEditionBySlug('lepin-2026');
     expect(reloaded?.status).toBe('live');
   });
 
   it('persists pointTimeFractions when present and round-trips it', async () => {
-    await insertEdition(
+    await didInsertEdition(
       makeEdition({
         slug: 'lepin-ttf-roundtrip',
         gpx: {
@@ -65,7 +65,7 @@ describe('edition.repository', () => {
   });
 
   it('absent pointTimeFractions stays undefined after a write→read cycle (no `null` leak)', async () => {
-    await insertEdition(
+    await didInsertEdition(
       makeEdition({
         slug: 'lepin-ttf-absent',
         gpx: {
@@ -81,7 +81,7 @@ describe('edition.repository', () => {
   });
 
   it('persists pointElevations when present and round-trips it', async () => {
-    await insertEdition(
+    await didInsertEdition(
       makeEdition({
         slug: 'lepin-ele-roundtrip',
         gpx: {
@@ -104,7 +104,7 @@ describe('edition.repository', () => {
   });
 
   it('absent pointElevations stays undefined after a write→read cycle (no `null` leak)', async () => {
-    await insertEdition(
+    await didInsertEdition(
       makeEdition({
         slug: 'lepin-ele-absent',
         gpx: {

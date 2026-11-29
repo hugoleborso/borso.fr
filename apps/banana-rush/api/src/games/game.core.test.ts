@@ -62,6 +62,10 @@ describe('refuseLostSeating', () => {
   it('names a full table when every open seat was claimed first', () => {
     expect(refuseLostSeating('seat')).toBe('game-full');
   });
+
+  it('names a started game when the host started it before the seat was taken', () => {
+    expect(refuseLostSeating('lobby')).toBe('already-started');
+  });
 });
 
 describe('selectGameWinners', () => {

@@ -30,6 +30,7 @@
     "@aws-sdk/client-apigatewaymanagementapi": "catalog:",
     "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
+    "@borso/shared": "workspace:*",
     "@dicebear/collection": "^9.4.2",
     "@dicebear/core": "^9.4.3",
     "@hono/aws-lambda": "catalog:",

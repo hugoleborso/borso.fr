@@ -1,7 +1,7 @@
 import { MAXIMUM_PLAYERS, type RoundPhase } from '@domain/round.core';
 import type { DatabaseExecutor } from '../database/client';
 import { GameError } from '../helpers/errors/game-error.types';
-import { retryOnConflictAbort } from '../helpers/persistence/conflict-abort.core';
+import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import { broadcastGame } from '../realtime/broadcast.service';
 import { buildGameView } from './game-view.core';
 import {

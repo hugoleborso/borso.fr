@@ -10,7 +10,11 @@ import {
   TEST_HOST,
   TEST_PASSWORD,
 } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  runWithWritesToTableHeld,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import { createApp } from '../app';
 import { loadAppConfig } from './auth.repository';
 import { insertPasskey, listPasskeysForMember } from './credentials.repository';
@@ -46,6 +50,20 @@ describe('member auth controller (back-e2e)', () => {
     const app = buildAppWithProtectedRoute();
     expect((await bootstrapSharedPassword(app)).status).toBe(200);
     expect((await bootstrapSharedPassword(app)).status).toBe(409);
+  });
+
+  it('refuses the second of two bootstraps sent at the same instant', async () => {
+    const app = buildAppWithProtectedRoute();
+
+    const responses = await runWithWritesToTableHeld(
+      'app_config',
+      2,
+      async () => await Promise.all([bootstrapSharedPassword(app), bootstrapSharedPassword(app)]),
+    );
+
+    expect(
+      responses.map((response) => response.status).toSorted((left, right) => left - right),
+    ).toEqual([200, 409]);
   });
 
   it('logs a member in by username and refuses the wrong password', async () => {

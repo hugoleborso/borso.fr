@@ -4,8 +4,8 @@ import {
   truncateAllTables,
 } from '../../../test/database-utils';
 import { makeEdition, makeRunner } from '../../../test/fixtures';
-import { insertEdition } from '../edition/edition.repository';
-import { insertRunner } from '../runner/runner.repository';
+import { didInsertEdition } from '../edition/edition.repository';
+import { didInsertRunner } from '../runner/runner.repository';
 import {
   catchupPunch,
   correctPunch,
@@ -30,8 +30,8 @@ describe('punch.service', () => {
 
   beforeEach(async () => {
     await truncateAllTables();
-    await insertEdition(makeEdition({ status: 'live' }));
-    await insertRunner(makeRunner('alice'));
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    await didInsertRunner(makeRunner('alice'));
   });
 
   it('rejects punches before the race starts', async () => {

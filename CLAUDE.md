@@ -20,7 +20,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 
 ## Layout
 
-- `apps/<slug>/` holds one app, openable on its own with `pnpm dev`. No cross-app imports. A static app has only `site/`. A full-stack app adds `api/` (Hono on Lambda), `cdk/`, and `domain/` for rules both sides read (`@domain/*`). `ls -d apps/*/api` lists the full-stack ones.
+- `apps/<slug>/` holds one app, openable on its own with `pnpm dev`. Apps share code only through `packages/shared/` (`@borso/shared`), never by importing each other. A module enters it once two apps import it, and `scripts/quality/check-shared-package-admission.ts` fails while fewer than two do. A static app has only `site/`. A full-stack app adds `api/` (Hono on Lambda), `cdk/`, and `domain/` for rules both sides read (`@domain/*`). `ls -d apps/*/api` lists the full-stack ones.
 - `infra/cdk/` holds the shared CDK constructs, gated at 100% coverage. `infra/shared/` holds account-level singletons.
 - `.claude/` holds the skills, agents, commands and hooks, as plain files.
 - `docs/features/<app|meta>/<slug>/` holds a feature's spec, plan and validation. `docs/kaizen/<branch>.md` holds a branch's friction log.
@@ -82,7 +82,7 @@ They cover replies, documents, commits and PR bodies.
 
 ## Commits, pull requests, merges
 
-- Conventional commits. Scopes are `banana-rush`, `borso-fr`, `borsouvertures`, `last-loop-lepin`, `pragma`, `skull-king`, `talos`, `infra`, `ci`, `docs`, `deps` and `meta` (skills, hooks, ADRs, `docs/features/meta/`).
+- Conventional commits. Scopes are `banana-rush`, `borso-fr`, `borsouvertures`, `last-loop-lepin`, `pragma`, `skull-king`, `talos`, `infra`, `ci`, `docs`, `deps`, `shared` (`packages/shared/`) and `meta` (skills, hooks, ADRs, `docs/features/meta/`).
 - Write ADRs with `/adr`. They are named `docs/adr/<YYYY-MM-DDTHHMM>-<slug>.md`, in UTC.
 - Open pull requests with `/open-pr`. Previews deploy per PR, except for `talos`. A preview or a merge deploys an app only when its synthesized templates or assets differ from the base (`scripts/deploy/apps-whose-output-changed.ts`).
 - On a watched pull request, act on CI results, the merge state and what `hugoleborso`, the operator's login, writes.

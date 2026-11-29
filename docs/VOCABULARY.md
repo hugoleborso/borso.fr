@@ -41,6 +41,18 @@ Lives in: `apps/`
 Not to be confused with: the shared CDK constructs in `infra/cdk/`, which every
 application consumes and none owns.
 
+## Shared package
+
+`@borso/shared`, the code two or more applications import, grouped by
+subfolder such as `persistence/`. Each module is one subpath of its
+`exports`, read from source with no build step. A module enters once a
+second application imports it outside its tests.
+
+Lives in: `packages/shared/`
+
+Not to be confused with: `infra/shared/`, the account-level stack, which no
+application imports.
+
 ## Preview
 
 The copy of an application a pull request deploys at

@@ -3,6 +3,7 @@ import type { ReviewEvent } from '@domain/review-event.core';
 import type { SyncedEvent } from '@domain/synced-event.core';
 import { QueryObserver } from '@tanstack/react-query';
 import { api } from '@/lib/api.client';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import type { EventLog, EventLogMerge } from '@/lib/event-log.store';
 import { accountSessionQuery } from '@/lib/queries/account.queries';
 import { queryClient } from '@/lib/query-client.setup';
@@ -42,7 +43,6 @@ import {
   DECK_LINE_SYNC_CURSOR_STORAGE_KEY,
   readSyncCursor,
   SYNC_CURSOR_STORAGE_KEY,
-  type SyncCursorStorage,
   writeSyncCursor,
 } from './sync-cursor.utils';
 import { readSyncStatus, replaceSyncStatus } from './sync.store';
@@ -89,14 +89,6 @@ const DECK_LINE_STREAM: SyncStream<DeckLineEvent> = {
   cursorKey: DECK_LINE_SYNC_CURSOR_STORAGE_KEY,
 };
 
-function readCursorStorage(): SyncCursorStorage | undefined {
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
-}
-
 function isOperatorSignedIn(): boolean {
   return queryClient.getQueryData(accountSessionQuery.queryKey)?.signedIn === true;
 }
@@ -117,16 +109,15 @@ async function exchangeOneRound<Event extends SyncedEvent>(
   if (push.outcome !== 'synced') return { failure: push };
   const stamped = applyPushReceipt(unpushed, push.receipts);
   await stream.mergeInto(stamped);
-  const storage = readCursorStorage();
   const cursor =
-    sessionCursorByKey.get(stream.cursorKey) ?? readSyncCursor(storage, stream.cursorKey);
+    sessionCursorByKey.get(stream.cursorKey) ?? readSyncCursor(deviceStorage, stream.cursorKey);
   const pull = await stream.pull(cursor);
   if (pull.outcome !== 'synced') return { failure: pull };
   const merge = await stream.mergeInto(pull.events);
   const nextCursor = advanceCursor(cursor, pull.nextCursor);
   sessionCursorByKey.set(stream.cursorKey, nextCursor);
   const isDurable = isPulledPageDurable(merge, stream.readLog().isProgressKept);
-  if (isDurable) writeSyncCursor(storage, nextCursor, stream.cursorKey);
+  if (isDurable) writeSyncCursor(deviceStorage, nextCursor, stream.cursorKey);
   return {
     failure: null,
     pushed: stamped.length,

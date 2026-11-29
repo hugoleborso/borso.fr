@@ -98,8 +98,8 @@ export function selectInitialLanguage(
 ): SupportedLanguage { … }
 ```
 
-The language switcher is a molecule, and it writes the choice to
-`localStorage` and calls `i18n.changeLanguage`.
+The language switcher is a molecule, and it writes the choice through the
+shared `deviceStorage` and calls `i18n.changeLanguage`.
 
 ## Catalogue parity
 

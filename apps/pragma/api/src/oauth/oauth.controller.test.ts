@@ -22,7 +22,7 @@ import {
 } from '../../../test/database-utils';
 import { createApp } from '../app';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '../helpers/persistence/conflict-abort.core';
+import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
 import { deleteMemberWithLinks } from '../members/members.repository';
 import {
   assistantAuthorizationCodeTable,

@@ -1,13 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import {
-  DEFAULT_OPPONENT_STRENGTH,
-  type OpponentStrengthId,
-} from '@/opponent/opponent-strength.core';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
+import type { OpponentStrengthId } from '@/opponent/opponent-strength.core';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import {
-  IS_EVALUATION_BAR_SHOWN_BY_DEFAULT,
-  IS_MOVE_SOUND_ON_BY_DEFAULT,
-  NEW_CARDS_PER_DAY_DEFAULT,
   parsePersistedState,
   type PersistedState,
   type Side,
@@ -18,38 +13,9 @@ const STORAGE_KEY = 'borsouvertures.v1';
 
 export type AppState = PersistedState;
 
-const INITIAL_STATE: AppState = {
-  side: 'white',
-  boardStyle: 'chesscom',
-  newCardsPerDay: NEW_CARDS_PER_DAY_DEFAULT,
-  opponentStrength: DEFAULT_OPPONENT_STRENGTH,
-  isEvaluationBarShown: IS_EVALUATION_BAR_SHOWN_BY_DEFAULT,
-  isMoveSoundOn: IS_MOVE_SOUND_ON_BY_DEFAULT,
+const store: { state: AppState } = {
+  state: parsePersistedState(deviceStorage.getItem(STORAGE_KEY)),
 };
-
-function readInitialState(): AppState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return INITIAL_STATE;
-    return parsePersistedState(raw) ?? INITIAL_STATE;
-  } catch {
-    return INITIAL_STATE;
-  }
-}
-
-function ignoreUnavailableStorage(): void {
-  return undefined;
-}
-
-function persistSafely(state: AppState): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, stringifyPersistedState(state));
-  } catch {
-    ignoreUnavailableStorage();
-  }
-}
-
-const store: { state: AppState } = { state: readInitialState() };
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -65,7 +31,7 @@ function readSnapshot(): AppState {
 
 function update(next: Partial<AppState>): void {
   store.state = { ...store.state, ...next };
-  persistSafely(store.state);
+  deviceStorage.setItem(STORAGE_KEY, stringifyPersistedState(store.state));
   for (const listener of listeners) listener();
 }
 
@@ -73,7 +39,7 @@ function update(next: Partial<AppState>): void {
  * @Blueprint persisted-store-module
  * @BlueprintName Persisted External Store Module
  * @BlueprintUsage Use for client state that several unrelated components read and that has to survive a reload.
- * @BlueprintDescription Keeps the state in one module level holder with a listener set, exposes it through `useSyncExternalStore` with `subscribe` and `readSnapshot` declared at module scope so a render never resubscribes, and funnels every write through a single `update` that replaces the object, mirrors it to storage, then notifies. The replacement is what makes the snapshot comparable by identity, and both storage calls sit inside `try` blocks that swallow the failure, because private browsing and a full quota both throw and the application still works without persistence.
+ * @BlueprintDescription Keeps the state in one module level holder with a listener set, exposes it through `useSyncExternalStore` with `subscribe` and `readSnapshot` declared at module scope so a render never resubscribes, and funnels every write through a single `update` that replaces the object, mirrors it to storage, then notifies. The replacement is what makes the snapshot comparable by identity. Both storage calls go through the shared `deviceStorage`, which answers `null` and drops the write when private browsing or a full quota refuses, so the application still works without persistence and this module holds no `try`.
  */
 export function useAppState(): AppState {
   return useSyncExternalStore(subscribe, readSnapshot);

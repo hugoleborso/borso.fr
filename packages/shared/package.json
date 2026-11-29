@@ -1,0 +1,31 @@
+{
+  "name": "@borso/shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./persistence/browser/browser-storage": "./persistence/browser/browser-storage.adapter.ts",
+    "./persistence/browser/stored-value": "./persistence/browser/stored-value.core.ts",
+    "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "../../scripts/lint-workspace.sh",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:full-suite": "vitest run",
+    "test:mutation": "stryker run"
+  },
+  "dependencies": {
+    "zod": "catalog:zod4"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "catalog:",
+    "@stryker-mutator/vitest-runner": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

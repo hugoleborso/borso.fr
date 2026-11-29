@@ -27,7 +27,7 @@ import {
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(scriptDirectory, '../../..');
-const SCAN_DIRECTORIES = ['apps', 'infra', 'eslint-rules'].map((name) =>
+const SCAN_DIRECTORIES = ['apps', 'infra', 'packages', 'eslint-rules'].map((name) =>
   path.join(REPOSITORY_ROOT, name),
 );
 const OUTPUT_FILE = path.join(scriptDirectory, 'blueprint-index.md');
