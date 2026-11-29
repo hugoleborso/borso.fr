@@ -14,7 +14,7 @@ export function describeServerIdentity(siteOrigin: string): Implementation {
     name: SERVER_NAME,
     title: SERVER_NAME,
     version: SERVER_VERSION,
-    websiteUrl: new URL('/', siteOrigin).href,
+    websiteUrl: new URL(siteOrigin).href,
     icons: SERVER_ICONS.map((icon) => ({
       src: new URL(icon.path, siteOrigin).href,
       mimeType: PNG_MIME_TYPE,
