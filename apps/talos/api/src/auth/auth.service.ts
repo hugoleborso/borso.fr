@@ -44,7 +44,13 @@ import {
   readCredentialIdFromResponse,
   readTransportsFromResponse,
 } from './passkey.core';
-import { AUTHENTICATION_BUDGET, isRateLimited, windowFloorFor } from './rate-limit.utils';
+import {
+  ATTEMPT_BUDGETS,
+  type AttemptPurpose,
+  isRateLimited,
+  selectAttemptKey,
+  windowFloorFor,
+} from './rate-limit.utils';
 import { buildSessionCookie, verifySessionCookie } from './session-cookie.utils';
 import { isStoredSessionLive, SESSION_LIFETIME_MS } from './session.core';
 
@@ -107,14 +113,24 @@ async function issueSession(now: Date): Promise<IssuedSession> {
   return { cookieValue: buildSessionCookie(await readSessionKey(), now.getTime(), sessionId) };
 }
 
-async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
+export async function isAttemptOverBudget(
+  clientAddress: string,
+  purpose: AttemptPurpose,
+  now: Date,
+): Promise<boolean> {
+  const budget = ATTEMPT_BUDGETS[purpose];
   const attempt = await incrementAttempt(
-    hashIp(clientAddress),
+    selectAttemptKey(hashIp(clientAddress), purpose),
     now,
-    windowFloorFor(now, AUTHENTICATION_BUDGET),
+    windowFloorFor(now, budget),
   );
   const bucket = { attempts: attempt.attempts, windowStartedAt: attempt.windowStartedAt.getTime() };
-  if (isRateLimited(bucket, AUTHENTICATION_BUDGET)) throw new TalosError('rate-limited');
+  return isRateLimited(bucket, budget);
+}
+
+async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
+  const isOverBudget = await isAttemptOverBudget(clientAddress, 'authentication', now);
+  if (isOverBudget) throw new TalosError('rate-limited');
 }
 
 async function rememberChallenge(

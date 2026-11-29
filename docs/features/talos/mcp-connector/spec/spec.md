@@ -15,7 +15,7 @@ interface AssistantClient {
   name: string;            // client_name from registration, 200 characters at most
   redirectUris: string[];  // https, or loopback http
   registeredAt: Date;
-  registeredFrom: string;  // hash of the registering address, for the hourly limit
+  registeredFrom: string;  // hash of the registering address (the hourly limit counts in auth_attempt)
 }
 
 // oauth_authorization_code: one-use, 60 seconds.

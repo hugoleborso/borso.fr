@@ -4,6 +4,7 @@ import {
   draftInputSchema,
   frictionInputSchema,
   searchToolInputSchema,
+  skillInputSchema,
   todoInputSchema,
   neighboursQuerySchema,
   pathQuerySchema,
@@ -55,6 +56,12 @@ describe('assistant tool inputs', () => {
     expect(
       frictionInputSchema.safeParse({ what: 'a'.repeat(501), cause: 'b', culprit: 'c' }).success,
     ).toBe(false);
+  });
+
+  it('keeps a skill name short enough that its whole slug fits the 500 characters of a slug', () => {
+    expect(skillInputSchema.safeParse({ name: 'a'.repeat(487) }).success).toBe(true);
+    expect(skillInputSchema.safeParse({ name: 'a'.repeat(488) }).success).toBe(false);
+    expect(skillInputSchema.safeParse({ name: '' }).success).toBe(false);
   });
 
   it('takes a todo on a known list with a calendar due date', () => {

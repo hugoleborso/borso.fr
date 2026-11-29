@@ -13,6 +13,7 @@ export const assistantGrantKeys = {
 };
 
 type AssistantGrantsResponse = InferResponseType<typeof api.api.oauth.grants.$get, 200>;
+export type ListedAssistantGrant = AssistantGrantsResponse['items'][number];
 
 // @FollowsBlueprint query-module
 export function useAssistantGrants() {

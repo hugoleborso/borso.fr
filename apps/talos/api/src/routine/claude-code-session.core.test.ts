@@ -32,7 +32,7 @@ describe('the fire of a Claude Code session', () => {
 
 describe('composeFollowedSession', () => {
   it('answers running while the routine has written nothing', () => {
-    expect(composeFollowedSession(RUN, undefined)).toEqual({
+    expect(composeFollowedSession(RUN, null)).toEqual({
       sessionUrl: 'https://claude.ai/code/session_1',
       firedAt: '2026-11-29T10:00:00.000Z',
       status: 'running',
@@ -43,7 +43,7 @@ describe('composeFollowedSession', () => {
     expect(
       composeFollowedSession(
         { sessionUrl: null, firedAt: RUN.firedAt },
-        { status: 'done', summary: 'Trié.', links: [], sessionUrl: 'ignored' },
+        { value: { status: 'done', summary: 'Trié.', links: [], sessionUrl: 'ignored' } },
       ),
     ).toEqual({
       status: 'done',
@@ -55,12 +55,12 @@ describe('composeFollowedSession', () => {
   });
 
   it('wraps a result that is not an object', () => {
-    expect(composeFollowedSession(RUN, 'fini')).toEqual({
+    expect(composeFollowedSession(RUN, { value: 'fini' })).toEqual({
       sessionUrl: 'https://claude.ai/code/session_1',
       firedAt: '2026-11-29T10:00:00.000Z',
       value: 'fini',
     });
-    expect(composeFollowedSession(RUN, ['a'])).toMatchObject({ value: ['a'] });
-    expect(composeFollowedSession(RUN, null)).toMatchObject({ value: null });
+    expect(composeFollowedSession(RUN, { value: ['a'] })).toMatchObject({ value: ['a'] });
+    expect(composeFollowedSession(RUN, { value: null })).toMatchObject({ value: null });
   });
 });

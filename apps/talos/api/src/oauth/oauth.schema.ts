@@ -2,8 +2,8 @@ import { zValidator } from '@hono/zod-validator';
 import { pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { rejectInvalidInput } from '../helpers/validation/invalid-input.hook';
+import { CLIENT_NAME_MAX_LENGTH } from './oauth.core';
 
-const CLIENT_NAME_MAX_LENGTH = 200;
 const REDIRECT_URI_MAX_LENGTH = 2_000;
 const REDIRECT_URIS_MAX_COUNT = 10;
 const METADATA_LIST_MAX_COUNT = 10;

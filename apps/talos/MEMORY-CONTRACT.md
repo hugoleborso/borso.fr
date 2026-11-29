@@ -229,7 +229,7 @@ The owner adds `https://talos.borso.fr/mcp` as a custom connector in his Claude 
 | `read_document` | `slug` | GET /document | read only |
 | `read_state` | `key` | GET /state | read only |
 | `list_skills` | | `{ items: { name, description }[] }` for every document `talos/skills/<name>`, the description being its first filled line without leading `#` | read only |
-| `get_skill` | `name` | GET /document of `talos/skills/<name>` | read only |
+| `get_skill` | `name` (487 characters at most, so the slug fits the 500 of a slug) | GET /document of `talos/skills/<name>` | read only |
 | `list_frictions` | | `{ content }` of `etat/frictions`, empty when absent | read only |
 | `write_changes` | a `ChangeRequest` | POST /changes | writes, not destructive |
 | `add_friction` | `what`, `cause`, `culprit` | `document.append` of `- <Paris day> \| <what> \| <cause> \| en cause : <culprit>` to `etat/frictions` | writes, not destructive |
@@ -240,6 +240,6 @@ The owner adds `https://talos.borso.fr/mcp` as a custom connector in his Claude 
 | `start_claude_code_session` | `instruction` (1 to 4000 characters, trimmed, no NUL) | fires the routine with `message: [mcp-run <id>] <instruction>` and stores a `message` routine run | destructive, so claude.ai asks the owner first |
 | `get_claude_code_session` | `id` | the run's `sessionUrl` and `firedAt`, with the value of the state `mcp-runs.<id>` spread in, or `status: "running"` while it is absent | read only |
 
-The four simple writes record `actor = "assistant"`; `write_changes` keeps the `actor` it is sent. Every write records `token_name = "mcp"`.
+The four simple writes and `add_friction` record `actor = "assistant"`; `write_changes` keeps the `actor` it is sent. Every write records `token_name = "mcp"`.
 
 **State `mcp-runs.<id>`.** When a session started by `start_claude_code_session` ends, the routine writes `state.set` of the key `mcp-runs.<id>` (the id after `[mcp-run ` in its fire text) with `{ status, summary, links }`. Talos only reads it.

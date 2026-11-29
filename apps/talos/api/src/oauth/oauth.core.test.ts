@@ -6,13 +6,11 @@ import {
   describeAuthorizationServer,
   describeProtectedResource,
   isAcceptedResource,
-  isRegistrationLimited,
   judgeAuthorizationRequest,
   judgeClientRegistration,
   selectCodeExpiry,
   selectProtectedResource,
   selectProtectedResourceMetadataUrl,
-  selectRegistrationWindowFloor,
   selectSweepFloor,
   UNUSED_CLIENT_LIFETIME_MS,
 } from './oauth.core';
@@ -123,6 +121,17 @@ describe('judgeClientRegistration', () => {
 
     expect(verdict.kind === 'valid' && verdict.client.name).toBe('127.0.0.1, chat.mistral.ai');
     expect(verdict.kind === 'valid' && verdict.information.client_id_issued_at).toBe(1);
+  });
+
+  it('cuts the name derived from many long hosts to 200 characters', () => {
+    const redirectUris = Array.from(
+      { length: 10 },
+      (_, index) => `https://${String(index).padStart(60, 'h')}.example/cb`,
+    );
+
+    const verdict = judgeClientRegistration({ redirect_uris: redirectUris }, 'client-4', NOW);
+
+    expect(verdict.kind === 'valid' && verdict.client.name).toHaveLength(200);
   });
 
   it('refuses a registration with any unacceptable redirect address', () => {
@@ -257,13 +266,5 @@ describe('buildRefusalLocation', () => {
         state: 'opaque-state',
       }),
     ).toBe('https://claude.ai/api/mcp/auth_callback?error=access_denied&state=opaque-state');
-  });
-});
-
-describe('the registration window', () => {
-  it('counts the registrations of the last hour, and refuses from the eleventh', () => {
-    expect(selectRegistrationWindowFloor(NOW)).toEqual(new Date('2026-10-27T09:00:00.000Z'));
-    expect(isRegistrationLimited(9)).toBe(false);
-    expect(isRegistrationLimited(10)).toBe(true);
   });
 });

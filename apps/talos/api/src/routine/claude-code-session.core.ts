@@ -30,17 +30,21 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function readReportedFields(stateValue: unknown): Readonly<Record<string, unknown>> {
-  if (stateValue === undefined) return { status: RUNNING_STATUS };
-  return isRecord(stateValue) ? stateValue : { value: stateValue };
+export interface ReportedState {
+  readonly value: unknown;
+}
+
+function readReportedFields(reported: ReportedState | null): Readonly<Record<string, unknown>> {
+  if (reported === null) return { status: RUNNING_STATUS };
+  return isRecord(reported.value) ? reported.value : { value: reported.value };
 }
 
 export function composeFollowedSession(
   run: StoredRun,
-  stateValue: unknown,
+  reported: ReportedState | null,
 ): FollowedClaudeCodeSession {
   return {
-    ...readReportedFields(stateValue),
+    ...readReportedFields(reported),
     sessionUrl: run.sessionUrl,
     firedAt: run.firedAt.toISOString(),
   };

@@ -12,3 +12,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-11-29 13:39] `hook:validation-runs-as-its-agent` a subagent loaded /technical-validation, which needs the Agent tool it does not have (where: Skill)
 - [2026-11-29 13:45] `technical-validation` HEAD moved from 1cdbab7 to 7c36836 (docs-only kaizen commit) while the review ran (where: git rev-parse HEAD)
 - [2026-11-29 13:45] `technical-validation` 937 mutants, Stryker's own estimate above one hour for one validation run (where: scripts/mutate-changed.sh 44b40bf apps/talos)
+- [2026-11-29 13:56] `hook:no-prettier` ran Prettier in a repository that formats with oxfmt (where: Bash cd /home/user/borso.fr/apps/talos/site/src && python3 - <<'EOF' def rep(p,old,new): s=open(p).read() assert old in s,(p,old) s=s.replace(old,new,1) open(p,'w').write(s) rep('lib/queries/assistant-gran)
+- [2026-11-29 14:05] `fix-1` the data shape says registeredFrom is for the hourly limit; after moving the limit onto auth_attempt the column is only recorded, and the spec is not this subagent's to edit (where: docs/features/talos/mcp-connector/spec/spec.md:21)

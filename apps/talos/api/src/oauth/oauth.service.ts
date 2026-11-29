@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { startPasskeyAssertion, verifyPasskeyAssertion } from '../auth/auth.service';
+import {
+  isAttemptOverBudget,
+  startPasskeyAssertion,
+  verifyPasskeyAssertion,
+} from '../auth/auth.service';
 import { hashIp } from '../auth/ip-hash.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import { reportUnhandledError } from '../helpers/observability/error-reporting.adapter';
@@ -9,16 +13,13 @@ import {
   buildRefusalLocation,
   describeAuthorizationServer,
   describeProtectedResource,
-  isRegistrationLimited,
   judgeAuthorizationRequest,
   judgeClientRegistration,
   selectCodeExpiry,
-  selectRegistrationWindowFloor,
   selectSweepFloor,
 } from './oauth.core';
 import { readOAuthIssuer } from './oauth.environment';
 import {
-  countClientsRegisteredFromSince,
   deleteAuthorizationCodesExpiredBefore,
   deleteClientsWithoutGrantRegisteredBefore,
   deleteGrant,
@@ -72,13 +73,13 @@ export interface RegisterAssistantClientParams {
 export async function registerAssistantClient(
   params: RegisterAssistantClientParams,
 ): Promise<RegistrationOutcome> {
-  const registeredFrom = hashIp(params.clientAddress);
-  const registeredInWindow = await countClientsRegisteredFromSince(
-    registeredFrom,
-    selectRegistrationWindowFloor(params.now),
+  const isLimited = await isAttemptOverBudget(
+    params.clientAddress,
+    'client-registration',
+    params.now,
   );
-  const isLimited = isRegistrationLimited(registeredInWindow);
   if (isLimited) return { kind: 'rate-limited' };
+  const registeredFrom = hashIp(params.clientAddress);
   const verdict = judgeClientRegistration(params.registration, randomUUID(), params.now);
   if (verdict.kind === 'invalid-redirect-uri') return verdict;
   await deleteClientsWithoutGrantRegisteredBefore(selectSweepFloor(params.now));
@@ -162,7 +163,7 @@ export async function approveConsent(
 
 export interface ListedAssistantGrant {
   readonly id: string;
-  readonly clientName: string;
+  readonly clientName: string | null;
   readonly createdAt: string;
   readonly lastUsedAt: string | null;
 }

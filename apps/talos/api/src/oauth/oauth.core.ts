@@ -21,14 +21,10 @@ export const MILLISECONDS_PER_DAY =
   HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
 const AUTHORIZATION_CODE_LIFETIME_SECONDS = 60;
 const UNUSED_CLIENT_LIFETIME_DAYS = 30;
-const REGISTRATION_WINDOW_MINUTES = 60;
-const MAXIMUM_REGISTRATIONS_PER_WINDOW = 10;
 
 export const AUTHORIZATION_CODE_LIFETIME_MS =
   AUTHORIZATION_CODE_LIFETIME_SECONDS * MILLISECONDS_PER_SECOND;
 export const UNUSED_CLIENT_LIFETIME_MS = UNUSED_CLIENT_LIFETIME_DAYS * MILLISECONDS_PER_DAY;
-const REGISTRATION_WINDOW_MS =
-  REGISTRATION_WINDOW_MINUTES * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
 
 export const TALOS_SCOPE = 'talos';
 export const AUTHORIZATION_CODE_GRANT = 'authorization_code';
@@ -40,6 +36,7 @@ const CONSENT_PATH = '/oauth/consent';
 const AUTHORIZATION_CODE_RESPONSE_TYPE = 'code';
 const PKCE_METHOD = 'S256';
 const CLIENT_NAME_HOST_SEPARATOR = ', ';
+export const CLIENT_NAME_MAX_LENGTH = 200;
 const PUBLIC_CLIENT_AUTH_METHOD = 'none';
 const BEARER_HEADER_METHOD = 'header';
 const ACCESS_DENIED_ERROR: OAuthErrorCode = 'access_denied';
@@ -86,7 +83,8 @@ export type ClientRegistrationVerdict =
 
 function selectClientName(registration: ClientRegistration): string {
   const hosts = new Set(registration.redirect_uris.map((uri) => new URL(uri).hostname));
-  return registration.client_name ?? [...hosts].join(CLIENT_NAME_HOST_SEPARATOR);
+  const hostsName = [...hosts].join(CLIENT_NAME_HOST_SEPARATOR).slice(0, CLIENT_NAME_MAX_LENGTH);
+  return registration.client_name ?? hostsName;
 }
 
 export function judgeClientRegistration(
@@ -180,12 +178,4 @@ export function selectCodeExpiry(now: Date): Date {
 
 export function selectSweepFloor(now: Date): Date {
   return new Date(now.getTime() - UNUSED_CLIENT_LIFETIME_MS);
-}
-
-export function selectRegistrationWindowFloor(now: Date): Date {
-  return new Date(now.getTime() - REGISTRATION_WINDOW_MS);
-}
-
-export function isRegistrationLimited(registeredInWindow: number): boolean {
-  return registeredInWindow >= MAXIMUM_REGISTRATIONS_PER_WINDOW;
 }

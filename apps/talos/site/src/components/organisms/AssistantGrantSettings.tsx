@@ -7,18 +7,12 @@ import { AssistantGrantRow } from '../molecules/AssistantGrantRow';
 import { QueryState } from '../molecules/QueryState';
 import { DISPLAY_LOCALE, formatDayWithYear } from '../../lib/calendar-day.utils';
 import {
+  type ListedAssistantGrant,
   useAssistantGrants,
   useRevokeAssistantGrant,
 } from '../../lib/queries/assistant-grants.queries';
 import { selectAssistantGrantSection } from './assistant-grant-settings.core';
 import { toLocalIsoDay } from './passkey-settings.core';
-
-interface ListedAssistantGrant {
-  readonly id: string;
-  readonly clientName: string;
-  readonly createdAt: string;
-  readonly lastUsedAt: string | null;
-}
 
 function formatInstant(instant: string): string {
   return formatDayWithYear(toLocalIsoDay(instant), DISPLAY_LOCALE);
@@ -46,32 +40,35 @@ function Listed({ grants }: { readonly grants: readonly ListedAssistantGrant[] }
     <Card>
       <SectionTitle>{t('settings.assistants.title')}</SectionTitle>
       <ul className="m-0 p-0 list-none">
-        {grants.map((grant) => (
-          <AssistantGrantRow
-            key={grant.id}
-            clientName={grant.clientName}
-            labels={{
-              createdOn: t('settings.assistants.created-on', {
-                date: formatInstant(grant.createdAt),
-              }),
-              lastUse:
-                grant.lastUsedAt === null
-                  ? t('settings.assistants.never-used')
-                  : t('settings.assistants.last-used', { date: formatInstant(grant.lastUsedAt) }),
-              revoke: t('settings.assistants.revoke'),
-              revokeLabel: t('settings.assistants.revoke-label', { clientName: grant.clientName }),
-              confirm: t('settings.assistants.confirm'),
-              cancel: t('common.cancel'),
-            }}
-            isConfirming={confirmingGrantId === grant.id}
-            onAskRevoke={() => setConfirmingGrantId(grant.id)}
-            onCancel={() => setConfirmingGrantId(null)}
-            onConfirm={() => {
-              setConfirmingGrantId(null);
-              revoke.mutate(grant.id);
-            }}
-          />
-        ))}
+        {grants.map((grant) => {
+          const clientName = grant.clientName ?? t('settings.assistants.unknown-client');
+          return (
+            <AssistantGrantRow
+              key={grant.id}
+              clientName={clientName}
+              labels={{
+                createdOn: t('settings.assistants.created-on', {
+                  date: formatInstant(grant.createdAt),
+                }),
+                lastUse:
+                  grant.lastUsedAt === null
+                    ? t('settings.assistants.never-used')
+                    : t('settings.assistants.last-used', { date: formatInstant(grant.lastUsedAt) }),
+                revoke: t('settings.assistants.revoke'),
+                revokeLabel: t('settings.assistants.revoke-label', { clientName }),
+                confirm: t('settings.assistants.confirm'),
+                cancel: t('common.cancel'),
+              }}
+              isConfirming={confirmingGrantId === grant.id}
+              onAskRevoke={() => setConfirmingGrantId(grant.id)}
+              onCancel={() => setConfirmingGrantId(null)}
+              onConfirm={() => {
+                setConfirmingGrantId(null);
+                revoke.mutate(grant.id);
+              }}
+            />
+          );
+        })}
       </ul>
     </Card>
   );

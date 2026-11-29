@@ -177,6 +177,7 @@
   "settings.assistants.revoke-label": "Révoquer {{clientName}}",
   "settings.assistants.confirm": "Confirmer",
   "settings.assistants.revoke-failed": "Échec de la révocation",
+  "settings.assistants.unknown-client": "Assistant inconnu",
   "settings.notifications.title": "Notifications",
   "settings.notifications.enabled": "Activées",
   "settings.notifications.disabled": "Désactivées",

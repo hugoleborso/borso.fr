@@ -75,6 +75,16 @@ describe('AssistantGrantSettings', () => {
     );
   });
 
+  it('names a grant whose client row is gone as an unknown assistant, still revocable', async () => {
+    const tree = mount(serveGrants([{ ...GRANT, clientName: null }]));
+
+    await flushUntil(() => tree.container.textContent.includes('Assistant inconnu'));
+
+    expect(
+      tree.container.querySelector('button[aria-label="Révoquer Assistant inconnu"]'),
+    ).not.toBeNull();
+  });
+
   it('revokes only after the confirmation, and a cancel keeps the assistant', async () => {
     const deletions: string[] = [];
     const tree = mount(serveGrants([{ ...GRANT, lastUsedAt: GRANT.createdAt }], deletions));

@@ -56,7 +56,7 @@ const grantsSchema = z.object({
   items: z.array(
     z.object({
       id: z.uuid(),
-      clientName: z.string(),
+      clientName: z.string().nullable(),
       createdAt: z.string(),
       lastUsedAt: z.string().nullable(),
     }),
@@ -68,6 +68,14 @@ async function countRows(
 ): Promise<number> {
   const rows = await getDatabase().select({ rows: count() }).from(table);
   return rows[0]?.rows ?? 0;
+}
+
+function sortedStatuses(responses: readonly Response[]): number[] {
+  return responses.map((response) => response.status).sort((left, right) => left - right);
+}
+
+async function listGrantsAsOwner(app: Parameters<typeof postForm>[0], cookie: string) {
+  return await readJson(await requestJson(app, '/api/oauth/grants', { cookie }), grantsSchema);
 }
 
 async function refresh(app: Parameters<typeof postForm>[0], clientId: string, token: string) {
@@ -150,6 +158,66 @@ describe('oauth controller (back-e2e)', () => {
     expect(await registerClient(harness.app, OTHER_CLIENT_ADDRESS)).toEqual(expect.any(String));
     harness.clock.now = new Date(harness.clock.now.getTime() + 61 * 60_000);
     expect(await registerClient(harness.app)).toEqual(expect.any(String));
+  });
+
+  it('lets ten of eleven registrations sent at once from one address through', async () => {
+    const { app } = buildAssistantHarness();
+
+    const registrations = await Promise.all(
+      Array.from(
+        { length: REGISTRATIONS_PER_HOUR + 1 },
+        async () =>
+          await requestJson(app, '/oauth/register', {
+            method: 'POST',
+            body: { redirect_uris: [ASSISTANT_CALLBACK] },
+          }),
+      ),
+    );
+
+    expect(sortedStatuses(registrations)).toEqual([...Array<number>(10).fill(201), 429]);
+    expect(await countRows(oauthClientTable)).toBe(REGISTRATIONS_PER_HOUR);
+  });
+
+  it('keeps a grant listed and revocable when the sweep runs during its code exchange', async () => {
+    const harness = buildAssistantHarness();
+    const owner = await registerOwnerPasskey(harness.app);
+    const clientId = await registerClient(harness.app);
+    harness.clock.now = new Date(
+      harness.clock.now.getTime() + DAYS_BEFORE_SWEEP * MILLISECONDS_PER_DAY,
+    );
+    const code = await readIssuedCode(
+      await approveConsent(harness.app, owner, authorizationParameters(clientId)),
+    );
+
+    const [exchange] = await Promise.all([
+      exchangeCode(harness.app, clientId, code),
+      registerClient(harness.app, OTHER_CLIENT_ADDRESS),
+    ]);
+
+    expect(exchange.status).toBe(200);
+    const cookie = await signIn();
+    const { items } = await listGrantsAsOwner(harness.app, cookie);
+    expect(items).toHaveLength(await countRows(oauthGrantTable));
+    expect(items).toHaveLength(1);
+  });
+
+  it('lists a grant whose client row is gone with no name, and still revokes it', async () => {
+    const harness = buildAssistantHarness();
+    const tokens = await connectAssistant(harness.app);
+    await getDatabase().delete(oauthClientTable).where(eq(oauthClientTable.id, tokens.clientId));
+    const cookie = await signIn();
+
+    const { items } = await listGrantsAsOwner(harness.app, cookie);
+    expect(items).toEqual([expect.objectContaining({ clientName: null })]);
+    await requestJson(harness.app, `/api/oauth/grants/${items[0]?.id ?? ''}`, {
+      method: 'DELETE',
+      cookie,
+    });
+
+    expect(await countRows(oauthGrantTable)).toBe(0);
+    expect(
+      (await postToMcp(harness.app, INITIALIZE_REQUEST, `Bearer ${tokens.accessToken}`)).status,
+    ).toBe(401);
   });
 
   it('sweeps clients older than 30 days that hold no grant when another registers', async () => {
@@ -262,6 +330,43 @@ describe('oauth controller (back-e2e)', () => {
     const second = await exchangeCode(app, clientId, code);
     expect(second.status).toBe(400);
     expect(await second.json()).toEqual({ error: 'invalid_grant' });
+  });
+
+  it('spends a code once when two exchanges of it arrive at once', async () => {
+    const { app } = buildAssistantHarness();
+    const owner = await registerOwnerPasskey(app);
+    const clientId = await registerClient(app);
+    const code = await readIssuedCode(
+      await approveConsent(app, owner, authorizationParameters(clientId)),
+    );
+
+    const exchanges = await Promise.all([
+      exchangeCode(app, clientId, code),
+      exchangeCode(app, clientId, code),
+    ]);
+
+    expect(sortedStatuses(exchanges)).toEqual([200, 400]);
+    expect(await countRows(oauthGrantTable)).toBe(1);
+    expect(await countRows(oauthAuthorizationCodeTable)).toBe(0);
+  });
+
+  it('issues one code when one consent assertion is sent twice at once', async () => {
+    const { app } = buildAssistantHarness();
+    const owner = await registerOwnerPasskey(app);
+    const clientId = await registerClient(app);
+    const authorization = authorizationParameters(clientId);
+    const { options } = await startConsent(app, authorization);
+    const response = owner.authenticate(options.challenge, PASSKEY_ORIGIN);
+    const approve = async () =>
+      await requestJson(app, '/oauth/authorize/approval', {
+        method: 'POST',
+        body: { authorization, response },
+      });
+
+    const approvals = await Promise.all([approve(), approve()]);
+
+    expect(sortedStatuses(approvals)).toEqual([200, 401]);
+    expect(await countRows(oauthAuthorizationCodeTable)).toBe(1);
   });
 
   it('sets no cookie on approval and keeps the session table as it was', async () => {
@@ -417,6 +522,22 @@ describe('oauth controller (back-e2e)', () => {
     expect(
       (await postToMcp(harness.app, INITIALIZE_REQUEST, `Bearer ${rotated.access_token}`)).status,
     ).toBe(401);
+  });
+
+  it('rotates once when two refreshes of one token arrive at once, and the loser revokes the grant', async () => {
+    const harness = buildAssistantHarness();
+    const tokens = await connectAssistant(harness.app);
+
+    const refreshes = await Promise.all([
+      refresh(harness.app, tokens.clientId, tokens.refreshToken),
+      refresh(harness.app, tokens.clientId, tokens.refreshToken),
+    ]);
+
+    expect(sortedStatuses(refreshes)).toEqual([200, 400]);
+    expect(await countRows(oauthGrantTable)).toBe(0);
+    expect(harness.reportFailure).toHaveBeenCalledExactlyOnceWith(
+      expect.any(AssistantTokenReplayedError),
+    );
   });
 
   it('revokes the grant when a token two rotations old is replayed', async () => {

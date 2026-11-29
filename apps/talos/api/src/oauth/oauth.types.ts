@@ -86,7 +86,7 @@ export interface AccessGrant {
 
 export interface AssistantGrantSummary {
   readonly id: string;
-  readonly clientName: string;
+  readonly clientName: string | null;
   readonly createdAt: Date;
   readonly lastUsedAt: Date | null;
 }

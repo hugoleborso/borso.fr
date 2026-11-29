@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, lt, notExists, or } from 'drizzle-orm';
+import { and, desc, eq, lt, notExists, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDatabase } from '../database/client';
 import { oauthAuthorizationCodeTable, oauthClientTable, oauthGrantTable } from './oauth.schema';
@@ -11,6 +11,18 @@ import type {
 } from './oauth.types';
 
 const redirectUrisColumnSchema = z.array(z.string());
+
+type OAuthDatabase = ReturnType<typeof getDatabase>;
+export type OAuthExecutor =
+  | OAuthDatabase
+  | Parameters<Parameters<OAuthDatabase['transaction']>[0]>[0];
+
+// @FollowsBlueprint repository-owned-transaction
+export async function runInOAuthTransaction<Outcome>(
+  work: (executor: OAuthExecutor) => Promise<Outcome>,
+): Promise<Outcome> {
+  return await getDatabase().transaction(work);
+}
 
 // @FollowsBlueprint repository-json-column
 function rowToClient(row: typeof oauthClientTable.$inferSelect): AssistantClient {
@@ -53,22 +65,6 @@ export async function findAssistantClient(clientId: string): Promise<AssistantCl
   return row === undefined ? null : rowToClient(row);
 }
 
-export async function countClientsRegisteredFromSince(
-  registeredFrom: string,
-  floor: Date,
-): Promise<number> {
-  const rows = await getDatabase()
-    .select({ registered: count() })
-    .from(oauthClientTable)
-    .where(
-      and(
-        eq(oauthClientTable.registeredFrom, registeredFrom),
-        gt(oauthClientTable.registeredAt, floor),
-      ),
-    );
-  return rows[0]?.registered ?? 0;
-}
-
 export async function deleteClientsWithoutGrantRegisteredBefore(floor: Date): Promise<void> {
   const database = getDatabase();
   await database
@@ -103,9 +99,10 @@ export async function deleteAuthorizationCodesExpiredBefore(now: Date): Promise<
 
 // @FollowsBlueprint repository-conditional-claim
 export async function claimAuthorizationCode(
+  executor: OAuthExecutor,
   codeHash: string,
 ): Promise<StoredAuthorizationCode | null> {
-  const claimed = await getDatabase()
+  const claimed = await executor
     .delete(oauthAuthorizationCodeTable)
     .where(eq(oauthAuthorizationCodeTable.codeHash, codeHash))
     .returning({
@@ -128,8 +125,11 @@ export interface NewAssistantGrant {
   readonly createdAt: Date;
 }
 
-export async function insertAssistantGrant(grant: NewAssistantGrant): Promise<void> {
-  await getDatabase().insert(oauthGrantTable).values(grant);
+export async function insertAssistantGrant(
+  executor: OAuthExecutor,
+  grant: NewAssistantGrant,
+): Promise<void> {
+  await executor.insert(oauthGrantTable).values(grant);
 }
 
 export async function findGrantByRefreshFamily(
@@ -218,6 +218,6 @@ export async function listGrants(): Promise<AssistantGrantSummary[]> {
       lastUsedAt: oauthGrantTable.lastUsedAt,
     })
     .from(oauthGrantTable)
-    .innerJoin(oauthClientTable, eq(oauthClientTable.id, oauthGrantTable.clientId))
+    .leftJoin(oauthClientTable, eq(oauthClientTable.id, oauthGrantTable.clientId))
     .orderBy(desc(oauthGrantTable.createdAt));
 }

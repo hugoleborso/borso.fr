@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buttonVariants } from '../atoms/button.variants';
 import { Button } from '../atoms/Button';
+import { CenteredScreen } from '../atoms/CenteredScreen';
 import { Notice } from '../atoms/Notice';
 import { Spinner } from '../atoms/Spinner';
 import { ApiError } from '../../lib/api.client';
@@ -118,9 +119,11 @@ export function ConsentPanel({ search }: ConsentPanelProps): JSX.Element {
     leaving: <Leaving clientName={clientName} redirectTo={approve.data?.redirectTo ?? ''} />,
   } as const;
   return (
-    <div className="w-full max-w-[480px] flex flex-col gap-6">
-      <h1 className="m-0 text-display text-ink">{t('consent.title')}</h1>
-      {views[view]}
-    </div>
+    <CenteredScreen>
+      <div className="w-full max-w-[480px] flex flex-col gap-6">
+        <h1 className="m-0 text-display text-ink">{t('consent.title')}</h1>
+        {views[view]}
+      </div>
+    </CenteredScreen>
   );
 }

@@ -9,6 +9,7 @@ import {
   TODO_LIST_NAMES,
 } from '../memory/memory-changes.schema';
 import { describeOperationCatalogue } from '../memory/operation-catalogue.core';
+import { SKILL_SLUG_PREFIX } from '../memory/skills.core';
 
 const MAXIMUM_SEARCH_RESULTS = 50;
 const DEFAULT_SEARCH_RESULTS = 20;
@@ -17,7 +18,8 @@ const MAXIMUM_CONTEXT_BUDGET_BYTES = 2_000_000;
 const MAXIMUM_QUERY_LENGTH = 20_000;
 const MAXIMUM_SHORT_TEXT_LENGTH = 500;
 const MAXIMUM_LONG_TEXT_BYTES = 1_048_576;
-const slugSchema = z.string().min(1).max(500);
+const MAXIMUM_SLUG_LENGTH = 500;
+const slugSchema = z.string().min(1).max(MAXIMUM_SLUG_LENGTH);
 
 // @FollowsBlueprint schema-input-only
 export const contextQuerySchema = z.object({
@@ -66,7 +68,12 @@ export const searchToolInputSchema = z.object({
   limit: searchQuerySchema.shape.limit,
 });
 
-export const skillInputSchema = z.object({ name: slugSchema });
+export const skillInputSchema = z.object({
+  name: z
+    .string()
+    .min(1)
+    .max(MAXIMUM_SLUG_LENGTH - SKILL_SLUG_PREFIX.length),
+});
 
 export const frictionInputSchema = z.object({
   what: shortTextSchema,

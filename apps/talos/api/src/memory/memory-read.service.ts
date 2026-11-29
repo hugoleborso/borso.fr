@@ -221,9 +221,13 @@ export async function findMemoryDocumentContent(slug: string): Promise<string | 
   return document?.content ?? null;
 }
 
-export async function findMemoryStateValue(key: string): Promise<unknown> {
+export interface StoredStateValue {
+  readonly value: unknown;
+}
+
+export async function findMemoryStateValue(key: string): Promise<StoredStateValue | null> {
   const state = await findStateByKey(key);
-  return state === null ? undefined : decodeJsonText(state.value);
+  return state === null ? null : { value: decodeJsonText(state.value) };
 }
 
 export async function readActivation(now: Date): Promise<Activation> {

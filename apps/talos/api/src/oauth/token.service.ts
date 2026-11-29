@@ -11,6 +11,8 @@ import {
   findGrantByRefreshFamily,
   hasRotatedGrant,
   insertAssistantGrant,
+  type OAuthExecutor,
+  runInOAuthTransaction,
   updateGrantLastUse,
 } from './oauth.repository';
 import type { TokenRequest } from './oauth.schema';
@@ -18,6 +20,7 @@ import {
   type AccessGrant,
   AssistantTokenReplayedError,
   type OAuthErrorCode,
+  type StoredAssistantGrant,
   type TokenResponse,
 } from './oauth.types';
 import {
@@ -28,7 +31,9 @@ import {
   isAccessGrantLive,
   isCodeExchangeAccepted,
   judgeRefresh,
+  type PresentedRefresh,
   readRefreshTokenFamily,
+  type RefreshVerdict,
   readTokenGrant,
   selectTokenExpiries,
 } from './token.core';
@@ -83,13 +88,16 @@ interface CodeExchange {
   readonly codeVerifier: string;
 }
 
-async function exchangeAuthorizationCode(exchange: CodeExchange, now: Date): Promise<TokenOutcome> {
-  const codeHash = hashToken(exchange.code);
-  const stored = await claimingOrLosing(async () => await claimAuthorizationCode(codeHash), null);
+async function spendAuthorizationCode(
+  executor: OAuthExecutor,
+  exchange: CodeExchange,
+  now: Date,
+): Promise<TokenOutcome> {
+  const stored = await claimAuthorizationCode(executor, hashToken(exchange.code));
   if (stored === null || !isCodeExchangeAccepted(stored, exchange, now)) return INVALID_GRANT;
   const refreshFamily = mintOpaqueToken();
   const minted = mintTokens(refreshFamily);
-  await insertAssistantGrant({
+  await insertAssistantGrant(executor, {
     id: randomUUID(),
     clientId: stored.clientId,
     refreshFamily: hashToken(refreshFamily),
@@ -101,6 +109,16 @@ async function exchangeAuthorizationCode(exchange: CodeExchange, now: Date): Pro
   return { kind: 'issued', tokens: minted.response };
 }
 
+async function exchangeAuthorizationCode(exchange: CodeExchange, now: Date): Promise<TokenOutcome> {
+  return await claimingOrLosing(
+    async () =>
+      await runInOAuthTransaction(
+        async (executor) => await spendAuthorizationCode(executor, exchange, now),
+      ),
+    INVALID_GRANT,
+  );
+}
+
 interface RefreshExchange {
   readonly refreshToken: string;
   readonly clientId: string;
@@ -108,40 +126,56 @@ interface RefreshExchange {
   readonly reportFailure: ReportFailure;
 }
 
+interface JudgedRefresh {
+  readonly grant: StoredAssistantGrant;
+  readonly verdict: RefreshVerdict;
+}
+
+async function judgeStoredRefresh(
+  refreshFamilyHash: string,
+  presented: PresentedRefresh,
+  now: Date,
+): Promise<JudgedRefresh | null> {
+  const grant = await findGrantByRefreshFamily(refreshFamilyHash);
+  if (grant === null) return null;
+  return { grant, verdict: judgeRefresh(grant, presented, now) };
+}
+
+async function refuseRefresh(
+  judged: JudgedRefresh,
+  reportFailure: ReportFailure,
+): Promise<TokenOutcome> {
+  const isReplayed = judged.verdict === 'replayed';
+  const isRevoked = isReplayed || judged.verdict === 'revoke';
+  if (isRevoked) await deleteGrant(judged.grant.id);
+  if (isReplayed) await reportFailure(new AssistantTokenReplayedError(judged.grant.clientId));
+  return INVALID_GRANT;
+}
+
 async function exchangeRefreshToken(exchange: RefreshExchange): Promise<TokenOutcome> {
   const refreshFamily = readRefreshTokenFamily(exchange.refreshToken);
   if (refreshFamily === null) return INVALID_GRANT;
-  const grant = await findGrantByRefreshFamily(hashToken(refreshFamily));
-  if (grant === null) return INVALID_GRANT;
-  const presentedHash = hashToken(exchange.refreshToken);
-  const verdict = judgeRefresh(
-    grant,
-    { refreshTokenHash: presentedHash, clientId: exchange.clientId },
-    exchange.now,
-  );
-  if (verdict === 'unknown') return INVALID_GRANT;
-  const isReplayed = verdict === 'replayed';
-  if (isReplayed) {
-    await deleteGrant(grant.id);
-    await exchange.reportFailure(new AssistantTokenReplayedError(grant.clientId));
-    return INVALID_GRANT;
-  }
-  const isRevoked = verdict === 'revoke';
-  if (isRevoked) {
-    await deleteGrant(grant.id);
-    return INVALID_GRANT;
-  }
+  const refreshFamilyHash = hashToken(refreshFamily);
+  const presented = {
+    refreshTokenHash: hashToken(exchange.refreshToken),
+    clientId: exchange.clientId,
+  };
+  const judged = await judgeStoredRefresh(refreshFamilyHash, presented, exchange.now);
+  if (judged === null) return INVALID_GRANT;
+  if (judged.verdict !== 'rotate') return await refuseRefresh(judged, exchange.reportFailure);
   const minted = mintTokens(refreshFamily);
   const rotation = {
-    grantId: grant.id,
-    presentedRefreshTokenHash: presentedHash,
+    grantId: judged.grant.id,
+    presentedRefreshTokenHash: presented.refreshTokenHash,
     refreshTokenHash: minted.refreshTokenHash,
     accessTokenHash: minted.accessTokenHash,
     ...selectTokenExpiries(exchange.now),
   };
   const hasRotated = await claimingOrLosing(async () => await hasRotatedGrant(rotation), false);
-  if (!hasRotated) return INVALID_GRANT;
-  return { kind: 'issued', tokens: minted.response };
+  if (hasRotated) return { kind: 'issued', tokens: minted.response };
+  const rejudged = await judgeStoredRefresh(refreshFamilyHash, presented, exchange.now);
+  if (rejudged === null) return INVALID_GRANT;
+  return await refuseRefresh(rejudged, exchange.reportFailure);
 }
 
 export interface ExchangeTokenParams {

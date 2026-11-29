@@ -198,6 +198,8 @@ Lives in: `api/src/routine/`, `site/src/lib/routine-run.core.ts`
 
 Invariants: `api/src/routine/INVARIANTS.md`
 
+Not to be confused with: a run report, which says when a scheduled scan last went through; a routine run is started by the owner and has a conversation to open.
+
 ## Assistant client
 
 An OAuth client that registered to reach the memory through the connector, such as the Claude account of the owner. One row of `oauth_client`.
@@ -231,8 +233,6 @@ Lives in: `api/src/mcp/`
 - Code: `ToolDefinition` (`name`, `description`, `inputSchema`, `annotations`, `run`), `ASSISTANT_TOOLS`, and the lists `MEMORY_READ_TOOLS`, `MEMORY_WRITE_TOOLS` (in `api/src/agent/`) and `CLAUDE_CODE_SESSION_TOOLS` (in `api/src/routine/`).
 
 Invariants: `api/src/mcp/INVARIANTS.md`
-
-Not to be confused with: a run report, which says when a scheduled scan last went through; a routine run is started by the owner and has a conversation to open.
 
 ## Passkey, session, push subscription
 
