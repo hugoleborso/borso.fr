@@ -3,13 +3,20 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { rejectInvalidInput } from '../helpers/validation/invalid-input.hook';
 import { DEFAULT_CONTEXT_BUDGET_BYTES } from '../memory/memory-context.core';
-import { changeRequestSchema } from '../memory/memory-changes.schema';
+import {
+  changeOperationSchema,
+  changeRequestSchema,
+  TODO_LIST_NAMES,
+} from '../memory/memory-changes.schema';
+import { describeOperationCatalogue } from '../memory/operation-catalogue.core';
 
 const MAXIMUM_SEARCH_RESULTS = 50;
 const DEFAULT_SEARCH_RESULTS = 20;
 const MAXIMUM_GRAPH_DEPTH = 3;
 const MAXIMUM_CONTEXT_BUDGET_BYTES = 2_000_000;
 const MAXIMUM_QUERY_LENGTH = 20_000;
+const MAXIMUM_SHORT_TEXT_LENGTH = 500;
+const MAXIMUM_LONG_TEXT_BYTES = 1_048_576;
 const slugSchema = z.string().min(1).max(500);
 
 // @FollowsBlueprint schema-input-only
@@ -44,6 +51,48 @@ export const pathQuerySchema = z.object({
 export const sqlBodySchema = z.object({ query: z.string().min(1).max(MAXIMUM_QUERY_LENGTH) });
 
 export const stateQuerySchema = z.object({ key: z.string().min(1).max(500) });
+
+const shortTextSchema = z.string().trim().min(1).max(MAXIMUM_SHORT_TEXT_LENGTH);
+const longTextSchema = z.string().max(MAXIMUM_LONG_TEXT_BYTES);
+
+export const assistantChangeRequestSchema = changeRequestSchema.extend({
+  operations: changeRequestSchema.shape.operations.describe(
+    describeOperationCatalogue(changeOperationSchema),
+  ),
+});
+
+export const searchToolInputSchema = z.object({
+  query: searchQuerySchema.shape.q,
+  limit: searchQuerySchema.shape.limit,
+});
+
+export const skillInputSchema = z.object({ name: slugSchema });
+
+export const frictionInputSchema = z.object({
+  what: shortTextSchema,
+  cause: shortTextSchema,
+  culprit: shortTextSchema,
+});
+
+export const todoInputSchema = z.object({
+  text: shortTextSchema,
+  list: z.enum(TODO_LIST_NAMES).optional(),
+  dueDate: isoDateSchema.optional(),
+});
+
+export const completeTodoInputSchema = z.object({ id: shortTextSchema });
+
+export const journalEntryInputSchema = z.object({
+  heading: shortTextSchema,
+  markdown: longTextSchema,
+});
+
+export const draftInputSchema = z.object({
+  channel: shortTextSchema,
+  recipients: z.string().trim().max(MAXIMUM_SHORT_TEXT_LENGTH),
+  subject: shortTextSchema.optional(),
+  body: longTextSchema,
+});
 
 export const contextQueryValidator = zValidator('query', contextQuerySchema, rejectInvalidInput);
 export const slugQueryValidator = zValidator('query', slugQuerySchema, rejectInvalidInput);

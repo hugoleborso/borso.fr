@@ -41,6 +41,14 @@ interface AssistantGrant {
 }
 ```
 
+### Records
+
+| Record | Its own record, or part of what | Created from | Operator's answer |
+| --- | --- | --- | --- |
+| oauth_client | own record, one per assistant account that registers | `POST /oauth/register`, called by claude.ai | Talos owns its clients, tables and tokens, shared with nothing in pragma (brief and precision of 2026-11-29) |
+| oauth_authorization_code | part of one consent, one use, 60 seconds | the consent page, after the passkey | Talos is its own authorization server and consent needs the passkey (brief of 2026-11-29) |
+| oauth_grant | own record, one per allowed client, shown and revoked in Réglages | the token exchange that follows consent | every OAuth client is revocable (brief of 2026-11-29); showing them in Réglages is the author's choice, put to the operator in the pull request |
+
 A routine run started from MCP is an ordinary `routine_run` row with trigger `message`. Its subject is the fire text after `message: `, cut to 200 characters, so it starts with `[mcp-run <id>]`. No column is added.
 
 The memory event of a write made through MCP carries `token_name = 'mcp'`, distinct from `lecture`, `build`, `mac` and the PWA's null.

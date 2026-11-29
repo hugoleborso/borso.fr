@@ -31,6 +31,8 @@ const BROWSER_RESPONSE = {
   response: {},
   type: 'public-key',
 };
+const SIGN_IN_POLICY = { userVerification: 'preferred', requireUserVerification: false } as const;
+const CONSENT_POLICY = { userVerification: 'required', requireUserVerification: true } as const;
 const STORED_PASSKEY = {
   credentialId: 'credential-1',
   publicKey: Buffer.from([1, 2, 3]),
@@ -63,10 +65,21 @@ describe('passkey.adapter', () => {
 
   it('asks for authentication options bound to the relying party', async () => {
     generateAuthenticationOptions.mockResolvedValue({ challenge: CHALLENGE });
-    expect(await buildAuthenticationOptions(RELYING_PARTY)).toEqual({ challenge: CHALLENGE });
+    expect(await buildAuthenticationOptions(RELYING_PARTY, SIGN_IN_POLICY)).toEqual({
+      challenge: CHALLENGE,
+    });
     expect(generateAuthenticationOptions).toHaveBeenCalledWith({
       rpID: 'talos.borso.fr',
       userVerification: 'preferred',
+    });
+  });
+
+  it('asks the authenticator to verify the owner when the policy requires it', async () => {
+    generateAuthenticationOptions.mockResolvedValue({ challenge: CHALLENGE });
+    await buildAuthenticationOptions(RELYING_PARTY, CONSENT_POLICY);
+    expect(generateAuthenticationOptions).toHaveBeenCalledWith({
+      rpID: 'talos.borso.fr',
+      userVerification: 'required',
     });
   });
 
@@ -80,6 +93,7 @@ describe('passkey.adapter', () => {
         response: null,
         challenge: CHALLENGE,
         passkey: STORED_PASSKEY,
+        policy: SIGN_IN_POLICY,
       }),
     ).toBeNull();
     expect(verifyRegistrationResponse).not.toHaveBeenCalled();
@@ -142,6 +156,7 @@ describe('passkey.adapter', () => {
         response: BROWSER_RESPONSE,
         challenge: CHALLENGE,
         passkey: STORED_PASSKEY,
+        policy: SIGN_IN_POLICY,
       }),
     ).toEqual({ signCounter: 7 });
     expect(verifyAuthenticationResponse).toHaveBeenCalledWith({
@@ -159,6 +174,23 @@ describe('passkey.adapter', () => {
     });
   });
 
+  it('requires user verification on the assertion when the policy does', async () => {
+    verifyAuthenticationResponse.mockResolvedValue({
+      verified: true,
+      authenticationInfo: { newCounter: 8 },
+    });
+    await checkAuthentication({
+      relyingParty: RELYING_PARTY,
+      response: BROWSER_RESPONSE,
+      challenge: CHALLENGE,
+      passkey: STORED_PASSKEY,
+      policy: CONSENT_POLICY,
+    });
+    expect(verifyAuthenticationResponse).toHaveBeenCalledWith(
+      expect.objectContaining({ requireUserVerification: true }),
+    );
+  });
+
   it('answers null for an assertion the library does not verify, counter or not', async () => {
     verifyAuthenticationResponse.mockResolvedValue({
       verified: false,
@@ -170,6 +202,7 @@ describe('passkey.adapter', () => {
         response: BROWSER_RESPONSE,
         challenge: CHALLENGE,
         passkey: STORED_PASSKEY,
+        policy: SIGN_IN_POLICY,
       }),
     ).toBeNull();
   });
@@ -182,6 +215,7 @@ describe('passkey.adapter', () => {
         response: BROWSER_RESPONSE,
         challenge: CHALLENGE,
         passkey: STORED_PASSKEY,
+        policy: SIGN_IN_POLICY,
       }),
     ).toBeNull();
   });

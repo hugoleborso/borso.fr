@@ -39,6 +39,7 @@ import {
 import { hasSecret } from './memory-guards.core';
 import {
   addTodoOperation,
+  appendDocumentOperation,
   appendJournalOperation,
   changeCommitmentStatusOperation,
   changeDraftStatusOperation,
@@ -90,6 +91,7 @@ const OPERATION_HANDLERS: { readonly [Name in OperationName]: OperationHandler<N
   'journal.append': appendJournalOperation,
   'journal.write': writeJournalOperation,
   'document.write': writeDocumentOperation,
+  'document.append': appendDocumentOperation,
   'state.set': setStateOperation,
 };
 

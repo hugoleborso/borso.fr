@@ -287,6 +287,29 @@ type RoutineRun = { id: string; firedAt: string; trigger: 'proposition' | 'messa
 type Draft = { slug: string; channel: string; recipients: { name: string; page?: string }[]; subject?: string; link?: string; status: string; createdOn: string; source?: string; proposal?: string; sentOn?: string; body: string };
 ```
 
+### Assistant connector (outside `/api`)
+
+The owner adds `https://talos.borso.fr/mcp` as a custom connector in his Claude account. These routes sit at the root of the domain, as OAuth and MCP clients expect, and CloudFront sends them to the API. OAuth errors are `{ "error": "<RFC code>" }` (`invalid_client`, `invalid_grant`…), not French messages. Decision record: [ADR-2026-11-29T1244](../../docs/adr/2026-11-29T1244-talos-is-its-own-oauth-server-with-a-passkey-at-consent.md).
+
+| Method | Route | Body | Response |
+|---|---|---|---|
+| GET | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp` | | RFC 9728 metadata: resource `https://talos.borso.fr/mcp`, authorization server `https://talos.borso.fr` |
+| GET | `/.well-known/oauth-authorization-server` | | RFC 8414 metadata: code flow, PKCE `S256`, public clients only |
+| POST | `/oauth/register` | RFC 7591 registration | 201 client information. Redirect addresses are `https://` or loopback `http://`; ten clients an hour per address, then 429. A client older than 30 days with no grant is deleted at the next registration |
+| GET | `/oauth/authorize` | query of the code flow | 302 to `/oauth/consent` with the same query; 400 `{ error }` for an unknown client or redirect address, never a redirect |
+| POST | `/oauth/authorize/options` | `{ authorization }` | `{ clientName, options, refusalRedirect }`, the options of a passkey assertion with user verification required |
+| POST | `/oauth/authorize/approval` | `{ authorization, response }` | `{ redirectTo }` holding the code and the `state`. The assertion is verified as at sign-in, under the same attempt limit, and sets no cookie |
+| POST | `/oauth/token` | form: `authorization_code` with the PKCE verifier, or `refresh_token` | opaque access token (one hour) and refresh token (90 days). A code works once; every refresh rotates both tokens, and an older refresh token of the grant revokes it |
+| POST | `/oauth/revoke` | form: `token` | always 200 `{}` |
+| POST | `/mcp` | MCP over Streamable HTTP, bearer access token | the tools of [`MEMORY-CONTRACT.md`](./MEMORY-CONTRACT.md) §10 |
+
+Session required, under `/api`:
+
+| Method | Route | Body | Response |
+|---|---|---|---|
+| GET | `/oauth/grants` | | `{ items: { id, clientName, createdAt, lastUsedAt }[] }`, newest first |
+| DELETE | `/oauth/grants/:id` | | `{ ok: true }`, known or not; the grant's tokens stop working at the next call |
+
 ### Machine (no session, bearer token)
 
 | Method | Route | Auth | Body | Effect |
@@ -319,11 +342,11 @@ The routes above answer from the memory tables; what the files alone did not say
 
 ### Firing a run
 
-An acceptance of a proposal, with or without a chosen option, calls `POST <fire-url>` with `Authorization: Bearer <fire-token>`, the headers `anthropic-beta: experimental-cc-routine-2026-04-01` and `anthropic-version: 2023-06-01`, and `{ "text": "<secret-phrase>\n<trigger>: <subject>" }`. The line is `proposition: etat/propositions/<slug>`. When the owner chose an option, a third line follows it, `choix: <option>` (`choix: jeudi`), so the session knows the choice without reading the proposal; a decision without an option sends the same two lines. Runs fired by the former Message screen, with the line `message: <the whole text>`, stay in the table with the trigger `message`.
+An acceptance of a proposal, with or without a chosen option, calls `POST <fire-url>` with `Authorization: Bearer <fire-token>`, the headers `anthropic-beta: experimental-cc-routine-2026-04-01` and `anthropic-version: 2023-06-01`, and `{ "text": "<secret-phrase>\n<trigger>: <subject>" }`. The line is `proposition: etat/propositions/<slug>`. When the owner chose an option, a third line follows it, `choix: <option>` (`choix: jeudi`), so the session knows the choice without reading the proposal; a decision without an option sends the same two lines. Runs fired by the former Message screen, with the line `message: <the whole text>`, stay in the table with the trigger `message`. The assistant connector's `start_claude_code_session` fires the line `message: [mcp-run <id>] <instruction>`, where `<id>` is the uuid of the run it stores, and answers `{ id, sessionUrl }`. When the session ends, the routine writes its result to the state `mcp-runs.<id>`.
 
 The endpoint answers `{ "type": "routine_fire", "claude_code_session_id": "session_…", "claude_code_session_url": "https://claude.ai/code/session_…" }` (read in the Claude Code documentation on 2026-11-11; the endpoint is a research preview).
 
-Each successful fire is stored as a **routine run**, one row of the `routine_run` table: `id` (uuid), `fired_at`, `trigger` (`proposition` or `message`), `subject` (the proposal's memory slug, or the message cut to 200 characters) and `session_url`. The address is kept only when it is `https://claude.ai/code/` followed by letters, digits, `_`, `-` or `/`, 300 characters at most; anything else, or an answer that is not JSON, is stored as null. Decision record: [ADR-2026-11-11T1306](../../docs/adr/2026-11-11T1306-talos-keeps-the-conversation-of-each-routine-run.md).
+Each successful fire is stored as a **routine run**, one row of the `routine_run` table: `id` (uuid), `fired_at`, `trigger` (`proposition` or `message`), `subject` (the proposal's memory slug, or the message cut to 200 characters; a run the assistant connector started is a `message` run whose subject starts with `[mcp-run <id>]`) and `session_url`. The address is kept only when it is `https://claude.ai/code/` followed by letters, digits, `_`, `-` or `/`, 300 characters at most; anything else, or an answer that is not JSON, is stored as null. Decision record: [ADR-2026-11-11T1306](../../docs/adr/2026-11-11T1306-talos-keeps-the-conversation-of-each-routine-run.md).
 
 For a decision, the answer and the status never depend on the fire. Without `fire-url`, or when the fire fails, the decision is still recorded, no run is stored, and the next scheduled run picks the decision up. A run that cannot be stored is reported and does not fail the decision. A refusal and a cancellation fire nothing and store nothing.
 
@@ -348,7 +371,8 @@ No screen explains its interface: only data, one- or two-word labels and icons. 
 - **Une proposition** (`/proposals/<slug>`, where `<slug>` is the file name without `etat/propositions/` and `.md`, such as `/proposals/2026-11-11-faits`): the card of that one proposal with the reason, the draft, and Accept, Refuse, Comment while it is pending (one button per option instead of Accept when it lists « Options »); once decided, its status and decision lines with « Revenir sur ma décision »; « Proposition introuvable » when no file has that name. This is the `url` a push notification about a proposal carries, so one tap opens the card and a second decides.
 - **Second brain** (tab « Mémoire »): « En retard · N » above the search, folded until tapped and hidden when N is zero or the state is not loaded, where N is `lateCount` and the rows are the late pages of the state, most late first (title, kind, the name of its closeness level when it has one, « Résumé du <short day> »; a tap opens the page); then search, a page rendered from markdown with clickable `[[…]]` links, incoming links, and an interactive graph with a date slider. A page of an entity shows under its title « Résumé du <short day> », the day `summarizedOn` of `GET /pages/<slug>`; when the page is among the late pages of the state the line reads « Résumé du <short day>, en retard » in the alert colour. A page whose rendering computes `## Comprend` is shown without the hand-written `## Projets liés` of its body.
 - **Lancements** (`/runs`, from the tile of the day): the 20 most recent routine runs, what started each (« Décision », or « Message » for a run of the former Message screen), its subject, its age, and a link « Ouvrir » to its Claude Code conversation, a plain link the owner taps. A run without an address shows no link. An empty list shows an empty state.
-- **Réglages** (from the header of Aujourd'hui): registered passkeys (date added, add one, remove any but the last), notifications (state, test, turn off), sign out.
+- **Réglages** (from the header of Aujourd'hui): registered passkeys (date added, add one, remove any but the last), « Assistants connectés » (each connected assistant with « Connecté le <date> » and « Utilisé le <date> » or « Jamais utilisé », and « Révoquer », which asks « Confirmer » or « Annuler » first; hidden when none is connected), notifications (state, test, turn off), sign out.
+- **Autoriser un assistant** (`/oauth/consent`, no session needed): the page an assistant's authorization sends the browser to. It names the client, says it will read and modify the memory and start Claude Code sessions, and offers « Autoriser avec ma passkey », which asks for a fresh passkey with user verification, and « Refuser », which returns to the client with `access_denied`. A refused or cancelled passkey shows its error and fetches a new challenge.
 - Every write confirms or reports its failure with a toast, one at a time, an error staying until closed.
 - Installable (manifest, icons, service worker), push notifications after a user gesture (iOS requires it), readable offline on the last loaded state.
 

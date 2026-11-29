@@ -3,6 +3,7 @@ import {
   decidePasskeyRemoval,
   decideRegistrationAccess,
   isSecureCookieStage,
+  selectAssertionPolicy,
   selectExpectedOrigins,
 } from './auth.core';
 
@@ -57,5 +58,14 @@ describe('decidePasskeyRemoval', () => {
 
   it('reports a passkey nobody registered', () => {
     expect(decidePasskeyRemoval({ passkeyCount: 2, isKnown: false })).toBe('not-found');
+  });
+});
+
+describe('selectAssertionPolicy', () => {
+  it.each([
+    ['authentication', { userVerification: 'preferred', requireUserVerification: false }],
+    ['consent', { userVerification: 'required', requireUserVerification: true }],
+  ] as const)('asks %s for the matching user verification', (purpose, policy) => {
+    expect(selectAssertionPolicy(purpose)).toEqual(policy);
   });
 });

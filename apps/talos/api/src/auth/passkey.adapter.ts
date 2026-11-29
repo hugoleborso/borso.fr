@@ -10,6 +10,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
+import type { AssertionPolicy } from './auth.core';
 import type { RelyingParty } from './auth.environment';
 import { isWebauthnResponse, parseTransports } from './passkey.core';
 
@@ -36,7 +37,7 @@ export interface AuthenticationVerdict {
   readonly signCounter: number;
 }
 
-const USER_VERIFICATION = 'preferred';
+const REGISTRATION_USER_VERIFICATION = 'preferred';
 const OWNER_ID = 'owner';
 const OWNER_NAME = 'owner';
 const OWNER_DISPLAY_NAME = 'Propriétaire';
@@ -61,7 +62,10 @@ export async function buildRegistrationOptions(params: {
     userName: OWNER_NAME,
     userDisplayName: OWNER_DISPLAY_NAME,
     attestationType: 'none',
-    authenticatorSelection: { residentKey: 'required', userVerification: USER_VERIFICATION },
+    authenticatorSelection: {
+      residentKey: 'required',
+      userVerification: REGISTRATION_USER_VERIFICATION,
+    },
     excludeCredentials: params.existing.map((passkey) => ({
       id: passkey.credentialId,
       transports: parseTransports(passkey.transports),
@@ -71,10 +75,11 @@ export async function buildRegistrationOptions(params: {
 
 export async function buildAuthenticationOptions(
   relyingParty: RelyingParty,
+  policy: AssertionPolicy,
 ): Promise<AuthenticationOptions> {
   return await generateAuthenticationOptions({
     rpID: relyingParty.id,
-    userVerification: USER_VERIFICATION,
+    userVerification: policy.userVerification,
   });
 }
 
@@ -110,6 +115,7 @@ export async function checkAuthentication(params: {
   readonly response: unknown;
   readonly challenge: string;
   readonly passkey: StoredPasskey;
+  readonly policy: AssertionPolicy;
 }): Promise<AuthenticationVerdict | null> {
   if (!isAuthenticationResponse(params.response)) return null;
   try {
@@ -118,7 +124,7 @@ export async function checkAuthentication(params: {
       expectedChallenge: params.challenge,
       expectedOrigin: params.relyingParty.origins,
       expectedRPID: params.relyingParty.id,
-      requireUserVerification: false,
+      requireUserVerification: params.policy.requireUserVerification,
       credential: {
         id: params.passkey.credentialId,
         publicKey: new Uint8Array(params.passkey.publicKey),

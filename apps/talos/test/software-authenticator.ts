@@ -42,10 +42,18 @@ function encodeCounter(counter: number): Buffer {
   return bytes;
 }
 
+export interface AssertionOptions {
+  readonly isUserVerified?: boolean;
+}
+
 export interface SoftwareAuthenticator {
   readonly credentialId: string;
   readonly register: (challenge: string, origin: string) => Record<string, unknown>;
-  readonly authenticate: (challenge: string, origin: string) => Record<string, unknown>;
+  readonly authenticate: (
+    challenge: string,
+    origin: string,
+    options?: AssertionOptions,
+  ) => Record<string, unknown>;
 }
 
 function buildCosePublicKey(publicKey: KeyObject): Uint8Array {
@@ -108,11 +116,12 @@ export function createSoftwareAuthenticator(relyingPartyId: string): SoftwareAut
         },
       };
     },
-    authenticate: (challenge, origin) => {
+    authenticate: (challenge, origin, options = {}) => {
       counter += 1;
+      const isUserVerified = options.isUserVerified ?? true;
       const authenticatorData = Buffer.concat([
         relyingPartyHash,
-        Buffer.from([USER_PRESENT | USER_VERIFIED]),
+        Buffer.from([isUserVerified ? USER_PRESENT | USER_VERIFIED : USER_PRESENT]),
         encodeCounter(counter),
       ]);
       const clientData = encodeClientData('webauthn.get', challenge, origin);

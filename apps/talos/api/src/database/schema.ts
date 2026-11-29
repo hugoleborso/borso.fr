@@ -5,6 +5,11 @@ export {
   sessionTable,
   webauthnChallengeTable,
 } from '../auth/auth.schema';
+export {
+  oauthAuthorizationCodeTable,
+  oauthClientTable,
+  oauthGrantTable,
+} from '../oauth/oauth.schema';
 export { pushSubscriptionTable } from '../push/push.schema';
 export { routineRunTable } from '../routine/routine.schema';
 export {

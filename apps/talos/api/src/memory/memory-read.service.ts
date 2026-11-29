@@ -1,7 +1,8 @@
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
+import { ACTIVATION_DOCUMENT_SLUGS, type Activation, composeActivation } from './activation.core';
 import { decodeJsonColumns, decodeJsonText } from './memory-changes.core';
-import { composeContext } from './memory-context.core';
+import { composeContext, DEFAULT_CONTEXT_BUDGET_BYTES } from './memory-context.core';
 import {
   buildNeighbourhood,
   findShortestPath,
@@ -16,6 +17,7 @@ import {
 import { listMemoryIssues, type MemoryIssue } from './memory-lint.core';
 import { rankSearchHits, type SearchHit } from './memory-search.core';
 import { buildContainsPattern } from './memory-text.core';
+import { describeSkill, SKILL_SLUG_PREFIX, type SkillSummary } from './skills.core';
 import {
   countTableRows,
   listCommitments,
@@ -212,4 +214,36 @@ export async function readMemoryState(key: string) {
   if (state === null)
     throw new TalosError('memory-not-found', { message: `clé inconnue : ${key}` });
   return { key: state.key, value: decodeJsonText(state.value) };
+}
+
+export async function findMemoryDocumentContent(slug: string): Promise<string | null> {
+  const document = await findDocumentBySlug(slug);
+  return document?.content ?? null;
+}
+
+export async function findMemoryStateValue(key: string): Promise<unknown> {
+  const state = await findStateByKey(key);
+  return state === null ? undefined : decodeJsonText(state.value);
+}
+
+export async function readActivation(now: Date): Promise<Activation> {
+  const [lookedUp, context] = await Promise.all([
+    Promise.all(
+      ACTIVATION_DOCUMENT_SLUGS.map(async (slug) => ({
+        slug,
+        content: await findMemoryDocumentContent(slug),
+      })),
+    ),
+    composeMemoryContext(DEFAULT_CONTEXT_BUDGET_BYTES, now),
+  ]);
+  return composeActivation(lookedUp, context);
+}
+
+export async function listSkills(): Promise<SkillSummary[]> {
+  const documents = await listDocumentsUnder(SKILL_SLUG_PREFIX);
+  return documents.map((document) => describeSkill(document.slug, document.content));
+}
+
+export async function readSkill(name: string) {
+  return await readMemoryDocument(`${SKILL_SLUG_PREFIX}${name}`);
 }

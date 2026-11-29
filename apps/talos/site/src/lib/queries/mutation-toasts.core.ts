@@ -31,6 +31,10 @@ export const PASSKEY_REMOVED_TOAST: TranslatableToast = {
   tone: 'neutral',
   messageKey: 'toast.passkey-removed',
 };
+export const ASSISTANT_REVOKED_TOAST: TranslatableToast = {
+  tone: 'neutral',
+  messageKey: 'toast.assistant-revoked',
+};
 export const PUSH_ENABLED_TOAST: TranslatableToast = {
   tone: 'success',
   messageKey: 'toast.push-enabled',

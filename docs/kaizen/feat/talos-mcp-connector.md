@@ -6,3 +6,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-11-29 12:50] `plan` sandbox runs node v22.23.5, pnpm warns Unsupported engine wanted node >=24 (where: pnpm exec tsx (apps/talos))
 - [2026-11-29 12:50] `plan` a POST under /oauth/authorize/ reaches the S3 origin and answers 403 text/html, the behaviour pattern /oauth/authorize matches only the exact path (where: curl -X POST https://pragma.borso.fr/oauth/authorize/options)
 - [2026-11-29 12:57] `hook:spec-brief-runs-a-skill` a brief names a spec but no skill that reads it (where: Agent)
+- [2026-11-29 13:18] `implement` A draft written through draft.upsert without attributes never appears in GET /api/drafts; the plan's create_draft row sent none. (where: apps/talos/api/src/agent/memory-write-tools.controller.test.ts)
+- [2026-11-29 13:32] `implement` agent-browser: command not found in this sandbox; CLAUDE.md says to call it directly (where: agent-browser (bash))
+- [2026-11-29 13:36] `implement` agent-browser is not on PATH in this sandbox; it lives at node_modules/.bin/agent-browser (where: scripts/browser/broken-images.sh:14)

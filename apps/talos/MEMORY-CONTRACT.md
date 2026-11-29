@@ -34,7 +34,7 @@ All timestamps `timestamptz`; "date text" columns hold partial dates as written 
 | `memory_journal_entry` | `slug` (`journal/2026-10-08`, `journal/2026-S41-hebdo`) | `kind` (`daily`, `weekly`, `other`), `content` text (whole file), `updated_at` |
 | `memory_document` | `slug` | `content` text (whole file, any format, e.g. `preferences/redaction`, `etat/questions`, `etat/frictions`, `etat/securite`, `archives/…`, `etat/backfill/…`), `content_type` (`markdown`, `json`, `text`), `updated_at`. Everything that is data and not modelled above lands here, so nothing is lost |
 | `memory_state` | `key` | `value` jsonb, `updated_at`. Keys: `cutover` (`"database"` since 2026-10-16; informational only, nothing reads it but `/status`), `cursors` (curseurs.json), `tasks` (taches.json), `alerts` (alertes.json), `last_scan` (dernier-scan.json), `relations` (relations.json), `recurring` (the recurring tasks, read by the PWA at `GET /api/recurring-tasks`), `freshness` (the late summaries, written by the agent every night and read by the PWA at `GET /api/freshness`; the API never writes it), `focus.updated_on` |
-| `memory_event` | `id` uuid | `occurred_at`, `actor` text (`import`, `pwa`, `routine:nuit`, `session:<id>`, `mac`…), `token_name` text null (`lecture`, `build`, `mac`, null for PWA), `run_id` text null, `operation` text, `object_type` text, `object_id` text, `before` jsonb null, `after` jsonb null, `summary` text |
+| `memory_event` | `id` uuid | `occurred_at`, `actor` text (`import`, `pwa`, `routine:nuit`, `session:<id>`, `mac`…), `token_name` text null (`lecture`, `build`, `mac`, `mcp` for the assistant connector of §10, null for PWA), `run_id` text null, `operation` text, `object_type` text, `object_id` text, `before` jsonb null, `after` jsonb null, `summary` text |
 | `memory_change_batch` | `idempotency_key` | `run_id`, `actor`, `applied_at`, `result` jsonb. A replayed key returns the stored result without applying again |
 
 Index (async): `memory_fact(entity_slug)`, `memory_relation(from_slug)`, `memory_relation(to_slug)`, `memory_alias(normalized_value)`, `memory_citation(source_ref)`, `memory_todo(list)`, `memory_event(occurred_at)`.
@@ -103,6 +103,7 @@ Commitments, proposals and drafts render the same way from `attributes` + `body`
 
 - Machine routes `/api/agent/*`: `Authorization: Bearer <token>`. The Lambda reads SSM SecureStrings `/talos/agent-token-lecture`, `/talos/agent-token-build`, `/talos/agent-token-mac` (cached 5 min), compares in constant time against each, and the matching name becomes `token_name`. Missing or wrong token → 401 `{ "error": "jeton invalide" }`. A token parameter absent from SSM is skipped.
 - PWA routes keep the passkey session cookie.
+- The assistant connector `/mcp` takes `Authorization: Bearer <access token>`, an opaque token Talos issued through its own OAuth flow (§10). The Lambda finds the token's SHA-256 hash in `oauth_grant`; an unknown or expired token answers 401 with `WWW-Authenticate: Bearer resource_metadata="https://talos.borso.fr/.well-known/oauth-protected-resource/mcp"`. Its writes record `token_name = 'mcp'`.
 
 ## 5. Agent routes (`/api/agent/…`, JSON)
 
@@ -169,6 +170,7 @@ Operations (`op` field; other fields camelCase):
 | `journal.append` | `slug` (`journal/AAAA-MM-JJ`), `heading`, `markdown` | creates the entry with `# AAAA-MM-JJ` if absent, appends `\n## <heading>\n\n<markdown>\n` |
 | `journal.write` | `slug`, `content`, `kind?` | replaces the whole entry |
 | `document.write` | `slug`, `content`, `contentType?` | replaces |
+| `document.append` | `slug`, `line` | appends `line` and a newline at the end of the document in one statement, creating it as markdown when absent; a newline is added first when the stored content does not end with one. A `line` holding `\n` or `\r`, or an empty one, is refused. The event stores `after = { slug, line }`, not the whole document |
 | `state.set` | `key`, `value` | |
 
 Every applied operation inserts `memory_event { actor, token_name, run_id, operation: op, object_type, object_id, before, after, summary }` (`summary` = the call's `summary` for the first operation, an automatic one-liner otherwise). `GET /context` reads these events as the new `log.md`.
@@ -210,3 +212,34 @@ What the API does where the contract leaves a choice or DSQL forbids the letter 
 - An invalid envelope (missing key, more than 500 operations) answers 400 `{ error }`; an invalid operation answers 400 `{ error, operationIndex, issues }`; a secret in `summary`, `actor` or `runId` answers 400 with `operationIndex: null`.
 - Unknown pages, facts, relations, todos, commitments, proposals and drafts answer 404; a stale `expectedVersion`, a stale `expectedStatus`, a source rewritten with different content, and a rename onto a taken slug answer 409; an unknown verb answers 400.
 
+## 10. Assistant connector (`/mcp`)
+
+The owner adds `https://talos.borso.fr/mcp` as a custom connector in his Claude account. Talos is its own OAuth authorization server, and only a fresh passkey assertion at consent issues a code. Decision record: [ADR-2026-11-29T1244](../../docs/adr/2026-11-29T1244-talos-is-its-own-oauth-server-with-a-passkey-at-consent.md).
+
+- `POST /mcp` is stateless Streamable HTTP with JSON answers and no session id. `GET` and `DELETE` answer 405.
+- A tool answers the body of the service it calls as compact JSON, with null and empty fields left out. A refusal is a tool error `{ error: <code>, message, ...details }`, so `memory-refused` keeps `operationIndex` and `issues`. Any other failure is reported and answers `{ error: "internal-error" }`.
+
+| Tool | Input | Same as | Annotations |
+|---|---|---|---|
+| `activate_talos` | | the documents `talos/vocal`, `talos/claude-md`, `talos/regles`, `preferences/redaction` in that order, the missing ones named in `missing`, then the startup context at its default budget. Never a skill | read only |
+| `get_startup_context` | `budget?` | GET /context | read only |
+| `read_page` | `slug` | GET /page | read only |
+| `search_memory` | `query`, `limit?` | GET /search | read only |
+| `query_memory_sql` | `query` | POST /sql | read only |
+| `read_document` | `slug` | GET /document | read only |
+| `read_state` | `key` | GET /state | read only |
+| `list_skills` | | `{ items: { name, description }[] }` for every document `talos/skills/<name>`, the description being its first filled line without leading `#` | read only |
+| `get_skill` | `name` | GET /document of `talos/skills/<name>` | read only |
+| `list_frictions` | | `{ content }` of `etat/frictions`, empty when absent | read only |
+| `write_changes` | a `ChangeRequest` | POST /changes | writes, not destructive |
+| `add_friction` | `what`, `cause`, `culprit` | `document.append` of `- <Paris day> \| <what> \| <cause> \| en cause : <culprit>` to `etat/frictions` | writes, not destructive |
+| `add_todo` | `text`, `list?`, `dueDate?` | `todo.add`, on `personal` by default | writes, not destructive |
+| `complete_todo` | `id` | `todo.update` with `done: true` | writes, not destructive |
+| `add_journal_entry` | `heading`, `markdown` | `journal.append` to `journal/<Paris day>` | writes, not destructive |
+| `create_draft` | `channel`, `recipients`, `subject?`, `body` | `draft.upsert` with status `pret`, today, and the slug `etat/brouillons/<day>-<words>-<6 characters>` | writes, not destructive |
+| `start_claude_code_session` | `instruction` (1 to 4000 characters, trimmed, no NUL) | fires the routine with `message: [mcp-run <id>] <instruction>` and stores a `message` routine run | destructive, so claude.ai asks the owner first |
+| `get_claude_code_session` | `id` | the run's `sessionUrl` and `firedAt`, with the value of the state `mcp-runs.<id>` spread in, or `status: "running"` while it is absent | read only |
+
+The four simple writes record `actor = "assistant"`; `write_changes` keeps the `actor` it is sent. Every write records `token_name = "mcp"`.
+
+**State `mcp-runs.<id>`.** When a session started by `start_claude_code_session` ends, the routine writes `state.set` of the key `mcp-runs.<id>` (the id after `[mcp-run ` in its fire text) with `{ status, summary, links }`. Talos only reads it.

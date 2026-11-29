@@ -155,6 +155,11 @@ describe('selectOperationSubject', () => {
       'journal/2026-10-08',
     ],
     [{ op: 'document.write', slug: 'etat/questions', content: '' }, 'document', 'etat/questions'],
+    [
+      { op: 'document.append', slug: 'etat/frictions', line: '- 2026-11-29 | a' },
+      'document',
+      'etat/frictions',
+    ],
     [STATE, 'state', 'cursors'],
   ])('names what %o touches', (operation, objectType, objectId) => {
     expect(selectOperationSubject(operation)).toEqual({ objectType, objectId });

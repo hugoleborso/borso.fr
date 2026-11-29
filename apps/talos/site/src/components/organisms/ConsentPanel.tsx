@@ -1,0 +1,126 @@
+import type { JSX } from 'react';
+import { useTranslation } from 'react-i18next';
+import { buttonVariants } from '../atoms/button.variants';
+import { Button } from '../atoms/Button';
+import { Notice } from '../atoms/Notice';
+import { Spinner } from '../atoms/Spinner';
+import { ApiError } from '../../lib/api.client';
+import { followLinkOnAttach } from '../../lib/departure.adapter';
+import { useApproveConsent, useConsentOptions } from '../../lib/queries/consent.queries';
+import { selectAuthErrorKey } from './auth-panel.core';
+import { readAuthorizationQuery, selectConsentView } from './consent-panel.core';
+
+interface ReadyProps {
+  readonly clientName: string;
+  readonly refusalRedirect: string;
+  readonly isApproving: boolean;
+  readonly failureStatus: number | null | undefined;
+  readonly onAllow: () => void;
+}
+
+function readFailureStatus(error: unknown): number | null {
+  return error instanceof ApiError ? error.status : null;
+}
+
+function Loading(): JSX.Element {
+  const { t } = useTranslation();
+  return <Spinner label={t('common.loading')} />;
+}
+
+function Invalid(): JSX.Element {
+  const { t } = useTranslation();
+  return <Notice tone="danger">{t('consent.invalid')}</Notice>;
+}
+
+function Leaving({
+  clientName,
+  redirectTo,
+}: {
+  readonly clientName: string;
+  readonly redirectTo: string;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <a ref={followLinkOnAttach} href={redirectTo} className="text-body text-ink-soft text-center">
+      {t('consent.leaving', { clientName })}
+    </a>
+  );
+}
+
+function Ready({
+  clientName,
+  refusalRedirect,
+  isApproving,
+  failureStatus,
+  onAllow,
+}: ReadyProps): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="m-0 text-body text-ink">{t('consent.question', { clientName })}</p>
+      <p className="m-0 text-body-sm text-ink-muted">{t('consent.scope')}</p>
+      <div className="flex flex-col gap-2 sm:flex-row-reverse">
+        <Button
+          variant="primary"
+          size="lg"
+          className="w-full sm:flex-1"
+          disabled={isApproving}
+          onClick={onAllow}
+        >
+          {t('consent.allow')}
+        </Button>
+        <a
+          href={refusalRedirect}
+          className={buttonVariants({
+            variant: 'quiet',
+            size: 'lg',
+            className: 'w-full sm:flex-1',
+          })}
+        >
+          {t('consent.deny')}
+        </a>
+      </div>
+      {failureStatus === undefined ? null : (
+        <Notice tone="danger">{t(selectAuthErrorKey(failureStatus))}</Notice>
+      )}
+    </div>
+  );
+}
+
+export interface ConsentPanelProps {
+  readonly search: string;
+}
+
+// @FollowsBlueprint organism-query-owning
+export function ConsentPanel({ search }: ConsentPanelProps): JSX.Element {
+  const { t } = useTranslation();
+  const authorization = readAuthorizationQuery(search);
+  const options = useConsentOptions(authorization);
+  const approve = useApproveConsent();
+  const clientName = options.data?.clientName ?? '';
+  const view = selectConsentView({
+    isPending: options.isPending,
+    isError: options.isError,
+    isApproved: approve.isSuccess,
+  });
+  const views = {
+    loading: <Loading />,
+    invalid: <Invalid />,
+    ready: (
+      <Ready
+        clientName={clientName}
+        refusalRedirect={options.data?.refusalRedirect ?? ''}
+        isApproving={approve.isPending || options.isFetching}
+        failureStatus={approve.isError ? readFailureStatus(approve.error) : undefined}
+        onAllow={() => approve.mutate({ authorization, options: options.data?.options })}
+      />
+    ),
+    leaving: <Leaving clientName={clientName} redirectTo={approve.data?.redirectTo ?? ''} />,
+  } as const;
+  return (
+    <div className="w-full max-w-[480px] flex flex-col gap-6">
+      <h1 className="m-0 text-display text-ink">{t('consent.title')}</h1>
+      {views[view]}
+    </div>
+  );
+}
