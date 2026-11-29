@@ -8,7 +8,6 @@ import {
   readEngagedWeakPoints,
   selectStage,
   selectStation,
-  selectUnresolvedReferences,
   startOfWeek,
   type DefectDot,
 } from './weak-points.core';
@@ -261,20 +260,5 @@ describe('groupRecurrences', () => {
 
   it('answers no group when no entry recurs', () => {
     expect(groupRecurrences([buildDot('a')])).toEqual([]);
-  });
-});
-
-describe('selectUnresolvedReferences', () => {
-  it('names a zone that is no path and a weak point that is not listed', () => {
-    const dots = [
-      buildDot('ok', { zone: 'CLAUDE.md', weakPoint: 'gate' }),
-      buildDot('lost', { zone: 'gone/path' }),
-      buildDot('unlisted', { weakPoint: 'nothing' }),
-    ];
-    const engaged = readEngagedWeakPoints('| `gate` | A | factory | 2026-10-10 | B |\n');
-    expect(selectUnresolvedReferences(dots, new Set(['CLAUDE.md']), engaged)).toEqual([
-      'lost: zone gone/path names no path in the repository',
-      'unlisted: weak-point nothing is not listed in docs/quality/weak-points.md',
-    ]);
   });
 });

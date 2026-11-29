@@ -34,9 +34,11 @@ import { sessionStart } from './checks/session-start.core.ts';
 import { specBriefRunsASkill } from './checks/spec-brief-runs-a-skill.core.ts';
 import { subagentNoStaging } from './checks/subagent-no-staging.core.ts';
 import { validationRunsAsItsAgent } from './checks/validation-runs-as-its-agent.core.ts';
+import { worktreeDependencies } from './checks/worktree-dependencies.core.ts';
 
 export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
   PreToolUse: [
+    worktreeDependencies,
     mergeDeploysProd,
     ghPrCreate,
     apiChangeNeedsValidation,
