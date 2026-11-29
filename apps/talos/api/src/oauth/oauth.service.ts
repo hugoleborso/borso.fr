@@ -73,6 +73,8 @@ export interface RegisterAssistantClientParams {
 export async function registerAssistantClient(
   params: RegisterAssistantClientParams,
 ): Promise<RegistrationOutcome> {
+  const verdict = judgeClientRegistration(params.registration, randomUUID(), params.now);
+  if (verdict.kind === 'invalid-redirect-uri') return verdict;
   const isLimited = await isAttemptOverBudget(
     params.clientAddress,
     'client-registration',
@@ -80,8 +82,6 @@ export async function registerAssistantClient(
   );
   if (isLimited) return { kind: 'rate-limited' };
   const registeredFrom = hashIp(params.clientAddress);
-  const verdict = judgeClientRegistration(params.registration, randomUUID(), params.now);
-  if (verdict.kind === 'invalid-redirect-uri') return verdict;
   await deleteClientsWithoutGrantRegisteredBefore(selectSweepFloor(params.now));
   await insertAssistantClient(verdict.client, { registeredAt: params.now, registeredFrom });
   return { kind: 'registered', information: verdict.information };

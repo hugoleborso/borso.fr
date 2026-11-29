@@ -7,9 +7,10 @@ and the tests that hold them. A `Held by` path is relative to `apps/talos/`.
 
 - A redirect address is `https://`, or loopback `http://` on any port; any other is refused at registration.
 Held by: `api/src/oauth/oauth.controller.test.ts` › registers a client with an https or loopback address, and refuses any other address
-- One address registers ten clients an hour; the eleventh answers 429.
+- One address registers ten clients an hour; the eleventh answers 429. A registration refused for its redirect address does not count.
 Held by: `api/src/oauth/oauth.controller.test.ts` › refuses the eleventh registration in an hour from one address
 Held by: `api/src/oauth/oauth.controller.test.ts` › lets ten of eleven registrations sent at once from one address through
+Held by: `api/src/oauth/oauth.controller.test.ts` › lets ten clients an hour register from one address, whatever registrations it got refused
 - A client older than 30 days that holds no grant is deleted when another client registers.
 Held by: `api/src/oauth/oauth.controller.test.ts` › sweeps clients older than 30 days that hold no grant when another registers
 - Every grant is listed and revocable, even when the sweep deleted its client while its code was being exchanged; it is then listed without a name.

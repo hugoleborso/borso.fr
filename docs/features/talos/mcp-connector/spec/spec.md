@@ -58,7 +58,7 @@ The memory event of a write made through MCP carries `token_name = 'mcp'`, disti
 - R1.1 `GET /.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` answer RFC 9728 metadata naming `https://talos.borso.fr/mcp` as the resource and `https://talos.borso.fr` as the authorization server.
 - R1.2 `GET /.well-known/oauth-authorization-server` answers RFC 8414 metadata with the four endpoints below, code flow only, PKCE `S256` only, public clients only (`token_endpoint_auth_methods_supported: ["none"]`).
 - R1.3 `POST /oauth/register` (RFC 7591) registers a public client. Redirect addresses are `https://`, or loopback `http://` on any port. Anything else is refused with `invalid_redirect_uri`.
-- R1.4 One address may register ten clients an hour; the eleventh is refused with 429.
+- R1.4 One address may register ten clients an hour; the eleventh is refused with 429. A registration refused for its redirect address does not count.
 - R1.5 A client older than 30 days that holds no grant is deleted the next time any client registers.
 - R1.6 CloudFront sends `/mcp`, `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` and `/.well-known/oauth-*` to the API, as pragma's stack does. `/oauth/consent` stays a page of the site.
 
@@ -77,7 +77,7 @@ The memory event of a write made through MCP carries `token_name = 'mcp'`, disti
 - R3.1 `POST /oauth/token` exchanges a code once, bound to its client, redirect address and PKCE verifier. A second exchange is refused with `invalid_grant`.
 - R3.2 It answers an opaque access token (one hour) and refresh token (90 days). Only SHA-256 hashes are stored.
 - R3.3 Every refresh rotates both tokens. Presenting any older refresh token of the grant's family revokes the whole grant.
-- R3.4 `POST /oauth/revoke` (RFC 7009) revokes the grant of the token it is given, and always answers 200.
+- R3.4 `POST /oauth/revoke` (RFC 7009) revokes the grant of the token it is given, and answers 200 for any token, known or not. A request with no token answers 400 `invalid_request`, as RFC 7009 section 2.2.1 allows.
 
 ## R4. Revoking a client
 

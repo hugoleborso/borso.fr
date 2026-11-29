@@ -180,6 +180,32 @@ describe('oauth controller (back-e2e)', () => {
     expect(await countRows(oauthClientTable)).toBe(REGISTRATIONS_PER_HOUR);
   });
 
+  it('lets ten clients an hour register from one address, whatever registrations it got refused', async () => {
+    const { app } = buildAssistantHarness();
+    const refused = await Promise.all(
+      [1, 2].map(
+        async () =>
+          await requestJson(app, '/oauth/register', {
+            method: 'POST',
+            body: { redirect_uris: ['http://not-a-loopback.example/callback'] },
+          }),
+      ),
+    );
+    const registrations = await Promise.all(
+      Array.from(
+        { length: REGISTRATIONS_PER_HOUR + 1 },
+        async () =>
+          await requestJson(app, '/oauth/register', {
+            method: 'POST',
+            body: { redirect_uris: [ASSISTANT_CALLBACK] },
+          }),
+      ),
+    );
+
+    expect(sortedStatuses(refused)).toEqual([400, 400]);
+    expect(sortedStatuses(registrations)).toEqual([...Array<number>(10).fill(201), 429]);
+  });
+
   it('keeps a grant listed and revocable when the sweep runs during its code exchange', async () => {
     const harness = buildAssistantHarness();
     const owner = await registerOwnerPasskey(harness.app);
