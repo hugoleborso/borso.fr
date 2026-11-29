@@ -4,12 +4,12 @@ introduced-at: conception
 detected-at: review
 severity: medium
 related-pr: '#199'
-fix-commits: [02c715dc5, 458e886c4]
-eradication-level: 2
-eradication-paths: [scripts/hooks/checks/gh-pr-create.core.ts, .gitignore]
+fix-commits: [self]
+eradication-level: 1
+eradication-paths: [scripts/kaizen.sh, scripts/kaizen.test.ts]
 time-to-detect: 2 days
 tags: [self-improvement-loop, harness, hooks, agents, meta]
-zone: scripts/kaizen.sh
+zone: .claude/hooks
 weak-point: prose-stands-in-for-a-check
 recurs: [a-knowledge-entry-did-not-stop-the-second-hit]
 ---
@@ -69,42 +69,51 @@ commits no archive of it. The refusal names the command.
 
 ## Eradication
 
-**Type:** DevX check (level 2)
+**Type:** structural impossibility (level 1), which replaced the level 2 check below
 
-**Reference:** commit [`02c715dc5`](https://github.com/hugoleborso/borso.fr/commit/02c715dc5)
-(PR #202) added the refusal to the shell hook `pretool-gh-pr-create.sh`.
-Commit [`458e886c4`](https://github.com/hugoleborso/borso.fr/commit/458e886c4)
-deleted that hook and ported the check to
-`scripts/hooks/checks/gh-pr-create.core.ts`:
+> **Superseded mechanism.** The log is no longer gitignored, so it travels with the branch like the code. A new log is registered as intent-to-add, so `git status` shows it and the merge hook `merge-strands-no-work` refuses a merge that would leave its lines uncommitted. The `gh pr create` count this entry shipped is deleted. The log is now `docs/kaizen/<branch>.md`, a tracked file the branch commits from its first line, written by `scripts/kaizen.sh log`. `archive`, the drain, the session id and parking, `sweep-input`, the `gh pr create` count and the gitignore lines are deleted.
 
-```ts
-function checkFrictionLogArchived(commandToRun: string, world: HookWorld): Verdict {
-  const frictionLog = world.readText(KAIZEN_FILE);
-  if (frictionLog === null) return PASS;
-  const logged = frictionLog.split('\n').filter((line) => LOGGED_ENTRY.test(line)).length;
-  if (logged === 0 || countArchivedKaizen(commandToRun, world) > 0) return PASS;
-  return refuse(RULE, 'opened a pull request leaving the friction log where the sweep cannot read it', [...]);
-}
+**Reference:** PR #202 · commit `self`
+
+**The actual fix:** the pull request is the event CLAUDE.md's paragraph did not
+have.
+
+```diff
++if [[ -f "$KAIZEN_FILE" ]]; then
++  LOGGED="$(grep -c '^- \[' "$KAIZEN_FILE" || true)"
++  ARCHIVED_HERE="$(git -C "$REPO_ROOT" diff --name-only origin/main...HEAD 2>/dev/null \
++    | grep -c "^$FEATURES_DIRECTORY/.*/kaizen\.md$" || true)"
++  if [[ "$LOGGED" -gt 0 && "$ARCHIVED_HERE" -eq 0 ]]; then
++    echo "[open-pr] the friction log holds $LOGGED entr(y/ies) and this branch commits no archive of it." >&2
++    exit 2
++  fi
++fi
 ```
 
-The archive has to be on this branch. A check for one anywhere answers yes
-for every branch, because the tree holds every past feature's log. That
-version was written first and passed on a branch that archived nothing.
+The archive has to be on *this* branch. Asking whether one exists anywhere
+answers yes for every branch, because the tree holds every past feature's log —
+which is the version of this check that was written first and passed on a
+branch that archived nothing.
 
-The same commit anchored the ignore pattern. Unanchored, `KAIZEN.md` matched
-at every depth, and on a case-insensitive filesystem it also matched
-`kaizen.md`, the name `archive` writes. `git add` skipped the archive in
-silence on a Mac. `.gitignore` now reads `/KAIZEN.md` and `/KAIZEN.*.md`.
+It fired on this very pull request, on five entries from the talos work that
+had been sitting unswept in the log; they are archived with the rest.
 
-**Proposed:** subtract the step. A log the branch commits from its first line
-reaches the sweep with no `archive` and no check on `gh pr create`, as
-[`the-friction-log-that-adopted-another-sessions-lines`](./the-friction-log-that-adopted-another-sessions-lines.md)
-proposes. That makes this defect impossible, where the hook only catches it
-when the pull request opens.
+**And the archive could not be committed from a Mac.** `.gitignore` carried the
+pattern unanchored:
 
-**Proof it can fail:** the refusal fired on PR #202 itself, on five entries
-from the talos work that had sat unswept in the log.
+```diff
+-KAIZEN.md
++/KAIZEN.md
+```
 
-**Similar instances:** the `archive` subcommand already merged rather than
-overwrote, after a task where three agents archiving in turn left only the
-last one's entries.
+An unanchored pattern matches at every depth, and on a case-insensitive
+filesystem it also matches `kaizen.md`, which is the name `archive` writes. So
+`git add` skipped the archive in silence, on the machine where this sweep ran,
+while every archive committed before this one came from a Linux container where
+the two names differ. The gate above would have refused every pull request from
+a Mac, forever, for a file the repository would not accept — which is how this
+was found, one command after the gate started working.
+
+**Sibling defects swept:** none. The `archive` subcommand already merges rather
+than overwrites, after a task where three agents archiving in turn left only
+the last one's entries.

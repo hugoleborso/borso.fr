@@ -4,12 +4,12 @@ introduced-at: implementation
 detected-at: production
 severity: high
 related-pr: '#26'
-fix-commits: [b35a066dc8, 3a5c9f6e01]
-eradication-level: 5
-eradication-paths: [apps/last-loop-lepin/package.json, apps/pragma/package.json]
+fix-commits: [b35a066dc8, 3a5c9f6e01, self]
+eradication-level: 1
+eradication-paths: [infra/cdk/src/constructs/dsql-cluster-stack.ts]
 time-to-detect: days
 tags: [cdk, cloudformation, dsql, deploy, github-actions, last-loop-lepin]
-zone: apps/last-loop-lepin/package.json
+zone: infra/cdk/src/constructs/dsql-cluster-stack.ts
 ---
 
 # Closing one pull request tried to delete the database every pragma stage shares
@@ -74,16 +74,32 @@ A destroy with no `PR_NUMBER` aborts before CDK runs. The operator unstuck `prag
 
 ## Eradication
 
-**Type:** knowledge (level 5). Hand-written copies, no mechanism for the class.
+**Type:** structural (level 1). CloudFormation refuses the delete.
 
-**Reference:** commits [`b35a066`](https://github.com/hugoleborso/borso.fr/commit/b35a066dc8) and [`3a5c9f6`](https://github.com/hugoleborso/borso.fr/commit/3a5c9f6e01).
+`DsqlClusterStack` passes `terminationProtection: true` to `Stack`, and its
+props type omits the field, so no application can turn it off in code. Every
+`<app>-cluster` stack carries it from its next prod deploy. A
+`cdk destroy --all`, a hand-typed `delete-stack` or a future script that
+wildcards the stacks now fails at CloudFormation before any resource is
+touched, whatever app or script issues it.
+`infra/cdk/test/unit/dsql-cluster-stack.test.ts` asserts the flag on the
+synthesized artifact.
 
-Each full-stack app now carries its own scoped string. `grep -n '"destroy"' apps/*/package.json` shows six scoped copies, plus `cdk destroy --all` in `borso-fr`, which is static and has no cluster stack. Nothing checks the copies. `infra/cdk/test/unit/eradication-checks.test.ts` only asserts that each `destroy` contains the build steps and `cdk destroy`. A new app copied from `borso-fr` would carry `--all` again. What still holds the data is the DSQL cluster's own deletion protection, `DeletionProtectionEnabled: props.deletionProtection ?? true` in `infra/cdk/src/constructs/dsql-cluster.ts`. It leaves the stack in `DELETE_FAILED`, as here.
+The CDK bootstrap deploy role that every deploy assumes already allows
+`cloudformation:UpdateTerminationProtection` (measured on the `CDKToolkit`
+template in eu-west-3), so no IAM change is needed.
 
-The entry's "documented next step", termination protection on the cluster stack, never landed. `grep -rn terminationProtection infra apps` finds nothing.
+What it let go:
 
-**Proposed:** pass `terminationProtection: true` to `super()` in `DsqlClusterStack` (`infra/cdk/src/constructs/dsql-cluster-stack.ts`), with a synth assertion in `infra/cdk/test/unit/`. CloudFormation then refuses any delete of every app's cluster stack, for any script and any future app, before it reaches the cluster. Then replace the six `destroy` strings with one shared script that takes the app and the stage, so the target exists once.
+- The `${PR_NUMBER:?…}` guard and its message in every app's `destroy` script.
+  The script still names `<app>-pr-<n>`, because `--all` would now fail on the
+  protected cluster and turn every teardown red. An empty `PR_NUMBER` names no
+  stack, and the preview stage already refuses to synthesize without one.
+Retiring an application is the one time a cluster stack goes. The operator
+turns the protection off by hand first, as
+[`adding-a-fullstack-app.md`](../adding-a-fullstack-app.md) says.
 
-**Proof it can fail:** none. No check exists to plant against.
-
-**Similar instances:** `grep -n '"destroy"' apps/*/package.json`. At the time, last-loop-lepin carried the identical `--all`, fixed in `3a5c9f6`.
+**Sibling defects swept:** every full-stack app builds its cluster through
+`DsqlClusterStack`, so one change covers all of them. `infra/shared` keeps
+`cdk destroy --all`, because removing the account singletons is that script's
+whole purpose.

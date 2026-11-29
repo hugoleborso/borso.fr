@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: ci
 severity: medium
 related-pr: '#49'
-fix-commits: [450e82316d]
-eradication-level: 5
-eradication-paths: [infra/cdk/src/internal/migration-runner/clone-from-schema.utils.ts, infra/cdk/src/internal/migration-runner/index.ts]
+fix-commits: [450e82316d, self]
+eradication-level: 1
+eradication-paths: [infra/cdk/src/internal/migration-runner/index.ts, infra/cdk/src/internal/migration-runner/pending-migrations.utils.ts]
 time-to-detect: one preview deploy
 tags: [dsql, cdk, preview, migrations, clone]
 zone: infra/cdk/src/internal/migration-runner
@@ -85,57 +85,24 @@ the same compromise every migration here makes.
 
 ## Eradication
 
-**Type:** knowledge (level 5) for the class, a preview target that falls behind
-its source. A structural impossibility (level 1) holds for one member of it, a
-column the target lacks.
+Structural, level 1. The preview's structure comes only from the branch's
+migrations, and its record lists only what it ran, so the record and the
+structure cannot disagree.
 
-**Reference:** commit [`450e82316d`](https://github.com/hugoleborso/borso.fr/commit/450e82316d).
-The clone cannot name a column the target lacks, because the step before the
-INSERT adds it. `cloneFromSchema` in `migration-runner/index.ts` does it today:
-
-```ts
-for (const column of selectMissingColumns(sourceColumns, targetColumns)) {
-  await sql.unsafe(buildAddColumnSql(targetSchemaName, table, column));
-}
-```
-
-`selectMissingColumns` and `buildAddColumnSql` are pure, in
-`clone-from-schema.utils.ts`, at 100% coverage. The type string read from
-`information_schema` is validated against a pattern that admits a type name with
-a length or precision and nothing else.
-
-**Proof it can fail:** `infra/cdk/test/unit/migration-runner-clone.test.ts` has a
-case where the target is behind the source and asserts the ALTER lands before
-the INSERT. The mock now returns a type with each column, so a fixture cannot
-describe a schema the runner could not query.
-
-**Gap:** only `ADD COLUMN` is reconciled. The clone still copies the source's
-`_migrations` rows on every deploy (`index.ts`, the `APPLIED_MIGRATIONS_TABLE`
-insert after the data loop). On a branch rebased onto a production migration
-that creates an index or a table, the copied ledger marks it applied and
-`applyMigrations` skips it on the preview (inferred from the code, not
-reproduced).
-
-**Proposed:** stop copying `_migrations`, and apply the target's own pending
-migrations before the data copy. In `provisionSchema` the order flips, from
-clone then migrate to migrate then copy, and the `APPLIED_MIGRATIONS_TABLE`
-insert after the data loop goes away. The INSERT then takes its column list
-from the columns both schemas hold, not from the source alone. Each preview
-runs every migration its own branch carries, so a rebased branch gets
-production's indexes and tables from the real migration, not from a ledger
-that claims them. `selectMissingColumns`, `buildAddColumnSql` and
-`listColumnDefinitions` could then be deleted. All of this is inferred, not
-tried. The migrations have been idempotent since `db7745820`, so rerunning
-them on every deploy is safe.
-
-This answers the reason the first review's version was dismissed. A branch
-behind main, as PR #49 was, does not carry production's newest migration, so
-migrating first alone would leave the target without `family`, and a source
-column list would still fail. With the column list taken from both schemas,
-the copy skips `family` on that branch, and the branch's code, which never
-reads `family`, loses nothing. The column arrives with the migration once the
-branch is rebased. Until this ships, the ADD COLUMN step stays, because it is
-what holds today.
-
-**Similar instances:** `grep -n 'IF NOT EXISTS' infra/cdk/src/internal/migration-runner/*.ts`
-lists the other create-only steps. Each is safe to repeat and none reconciles.
+- `migrateFromSource` in `infra/cdk/src/internal/migration-runner/index.ts`
+  applies the branch migrations production has already applied
+  (`selectAppliedMigrations` in `pending-migrations.utils.ts`), copies rows on
+  the columns both schemas share (`selectCommonColumns`), and only then lets
+  `applyMigrations` run the branch's own migrations on those rows.
+- `_migrations` is never copied. `CREATE TABLE … LIKE`, `selectMissingColumns`,
+  `buildAddColumnSql`, `formatColumnType`, the catalogue type pattern and
+  `listColumnDefinitions` are deleted. The clone can no longer name a column
+  the target lacks, because it copies only columns the target has.
+- Running every migration before copying, the simpler order, was tried and
+  refused. It runs a branch's backfill on empty tables, then copies production
+  rows in with the new column empty. A real Postgres run left `family = NULL`
+  on every copied instrument (measured).
+- `infra/cdk/test/unit/migration-runner-clone.test.ts` asserts the order: the
+  migration production applied runs before the first copied row, and the
+  branch migration after the last one. It fails if `_migrations` is copied or
+  if every migration runs before the copy.

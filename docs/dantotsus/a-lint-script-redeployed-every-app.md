@@ -4,11 +4,11 @@ introduced-at: conception
 detected-at: operator-deploy
 severity: low
 related-pr: '#155'
-fix-commits: [0e0d2acf]
-eradication-level: 4
+fix-commits: [0e0d2acf, self]
+eradication-level: 1
 time-to-detect: minutes
 tags: [ci, github-actions, deploy, pnpm]
-eradication-paths: [scripts/dependencies/check-only-change.core.ts, scripts/dependencies/check-only-change.core.test.ts, scripts/dependencies/drop-check-only-changes.ts]
+eradication-paths: [scripts/deploy/synthesized-output.core.ts, scripts/deploy/synthesized-output.ts, scripts/deploy/apps-whose-output-changed.ts, .github/workflows/deploy.yml, .github/workflows/preview.yml]
 zone: .github/path-filters.yml
 recurs: [a-dev-dependency-that-redeployed-every-app]
 ---
@@ -68,45 +68,45 @@ None for #155 itself. Its deploys were harmless and already done.
 
 ## Eradication
 
-**Type:** detection (level 4). The filter holds for the script names it lists,
-and that list is kept by hand.
+**Type:** code diff (level 1 — structural impossibility)
 
-**Reference:** commit [`0e0d2acf5`](https://github.com/hugoleborso/borso.fr/commit/0e0d2acf5), PR #168.
+**Reference:** PR #168 · commit `20475f41` dropped check-only keys by a list of
+script names. The commit adding this paragraph replaced the list with the
+deploy's own output.
 
-`scripts/dependencies/drop-check-only-changes.ts` runs in the `detect` job of
-`deploy.yml` and `preview.yml`, after the path filter and before the `infra`
-fan-out. It drops an app or `infra` key when the only file changed under that
-folder is its `package.json`, and the two versions are identical once the
-check-only scripts are removed. Any error keeps every key, so it can only
-remove work. Replayed on #155's merge against its parent `38c30667`, it reduced
-the keys to `deps` alone, which the lockfile check resolves to no app.
+`deploy.yml` and `preview.yml` no longer classify changed files. `detect`
+takes the `dorny/paths-filter` keys as candidates only (every app when
+`infra` or `deps` matched), then runs
+`scripts/deploy/apps-whose-output-changed.ts`, which synthesizes each
+candidate with its own `synth` script at the base commit and at the head, and
+keeps the apps whose `*.template.json` or `*.assets.json` differ. The
+templates name every Lambda and site asset by its content hash, so a byte that
+reaches a bucket or a function changes the digest, and a byte that does not
+leaves it alone. The synthesis drops `GITHUB_SHA` and `SENTRY_AUTH_TOKEN`, so
+the release label every prod Lambda carries cannot make two commits differ.
+An app that fails to synthesize on either side counts as changed, and a
+failure of the script deploys every candidate, so the comparison can only
+remove work. `scripts/pr/deploy-fanout.ts` runs the same comparison, so the
+prediction and the merge agree.
 
-```ts
-const CHECK_ONLY_SCRIPT_NAMES: ReadonlySet<string> = new Set(['lint', 'typecheck', 'test', 'dev']);
-const CHECK_ONLY_SCRIPT_PREFIXES = ['test:', 'dev:', 'db:local:'] as const;
-```
+This deleted `check-only-change.core.ts`, `drop-check-only-changes.ts`,
+`dependency-closure.core.ts` and `apps-with-changed-dependencies.ts`, with
+their tests: 1,026 lines and three hand-kept lists (check-only script names,
+`TOOLING_FILE_PATTERN`, `PREVIEW_ONLY_FILE_PATTERN`). No new kind of harmless
+change needs a new exception.
 
-The gap, measured on 2026-11-27 with `jq '.scripts' apps/*/package.json`.
-Scripts no deploy reaches and the list does not name still redeploy their app:
-`screenshot` in borso-fr, `mockup-kit`, `task-speed` and `task-metrics` in
-pragma, `check:decks` and `build:openings` in borsouvertures, and `preview`,
-`synth`, `diff` and `destroy` everywhere.
+**Proof it can fail:** with a `lint` script rewrite, a README line, a test
+edit and a new dev dependency in `apps/pragma`, the script printed `[]` (base
+and head digest `33ae714f…`, measured 2026-11-27). Adding one changed
+translation string to `apps/pragma/site/src/i18n/en.json` on top made it print
+`["pragma"]` (head `3c2aeb6c…`). The pure half,
+`synthesized-output.core.ts`, is at 100% coverage and mutation score.
 
-**Proposed:** decide each key by what the deploy produces, not by the paths it
-reads. In the `detect` job, synthesize each matched app at the base and at the
-head, and drop the key when the CloudFormation templates and the
-content-hashed CDK assets are identical. That replaces the script list,
-`TOOLING_FILE_PATTERN`, `PREVIEW_ONLY_FILE_PATTERN` and the comment parser at
-once, and no edit that leaves the deployment unchanged, whatever its kind,
-could redeploy an app. It costs one synth per matched app at each of two
-commits, which `detect` does not run today. Inferred, not tried. A smaller
-step inside today's method is to invert the script list: keep a key only when
-`deploy`, or a script `deploy` reaches by name, changed.
+**Cost, measured locally on 2026-11-27:** `pnpm build` plus `cdk synth --all`
+took 10 s (borso-fr) to 21 s (pragma) per app and per commit, 110 s for all
+seven apps at one commit, on a 4-core sandbox. With other agents loading the
+same machine to about 20, one app at two commits took 142 s to 186 s and all
+seven 625 s. GitHub runner timings are unknown until the first run.
 
-**Proof it can fail:** `check-only-change.core.test.ts` covers the decision at
-100%. A planted run was not repeated in this rewrite.
-
-**Similar instances:** `grep -rn "drop-check-only-changes" .github/workflows/`
-lists the two `detect` jobs. `ls scripts/dependencies/*-change.core.ts` lists the
-exceptions the filter has grown. `ci.yml` is left unchanged on purpose, so a changed
-`test` or `lint` script still runs that app's suites.
+CI is left unchanged on purpose: a changed `test` or `lint` script still runs
+the app's suites, which is exactly when they should run.

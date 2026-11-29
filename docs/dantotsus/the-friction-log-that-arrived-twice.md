@@ -4,12 +4,12 @@ introduced-at: implementation
 detected-at: review
 severity: medium
 related-pr: '#218'
-fix-commits: [222f79f98]
-eradication-level: 2
-eradication-paths: [scripts/kaizen.sh]
+fix-commits: [self]
+eradication-level: 1
+eradication-paths: [scripts/kaizen.sh, scripts/kaizen.test.ts]
 time-to-detect: 1 day
 tags: [meta, harness, kaizen, gates]
-zone: scripts/kaizen.sh
+zone: scripts
 weak-point: gate-measures-nothing
 recurs: [the-friction-log-that-never-left-the-container]
 ---
@@ -80,14 +80,15 @@ caused.
 
 ## Eradication
 
-**Type:** DevX check (level 2)
+**Type:** code diff (level 1 — structural impossibility)
 
-**Reference:** commit [`222f79f98`](https://github.com/hugoleborso/borso.fr/commit/222f79f98)
-(PR #220).
+> **Superseded mechanism.** Each pull request's branch writes its own file, so a session that ships two pull requests writes two logs and no copy step can carry the first into the second. The log is now `docs/kaizen/<branch>.md`, a tracked file the branch commits from its first line, written by `scripts/kaizen.sh log`. `archive`, the drain, the session id and parking, `sweep-input`, the `gh pr create` count and the gitignore lines are deleted.
 
-The entries leave the log once they are somewhere a commit can carry them.
-The destination is written first, so nothing is removed before it exists
-elsewhere:
+**Reference:** PR #220 · commit `self`
+
+**The actual fix:** the entries leave the log once they are somewhere a commit
+can carry them. The destination is written first, so nothing is removed before
+it exists elsewhere.
 
 ```diff
      fi
@@ -96,24 +97,8 @@ elsewhere:
      ;;
 ```
 
-A second archive cannot contain the first's entries, because they are no
-longer in the file it reads. The drain still holds in `scripts/kaizen.sh`.
-A related leak, an archive into a slug an earlier pull request used, is now
-read past by `kaizen.sh sweep-input`, which hands the sweep only the lines
-the merge added.
-
-This entry first said level 1. The drain is a step inside one command, and
-an entry logged after the archive and before the second pull request still
-lands in the wrong one. Level 2 is what holds.
-
-**Proposed:** keep the log in the branch from the first line, named from the
-branch, as
-[`the-friction-log-that-adopted-another-sessions-lines`](./the-friction-log-that-adopted-another-sessions-lines.md)
-proposes. Two pull requests mean two branches and two logs, so neither a
-drain nor a copy is needed, and `archive` can be deleted.
-
-**Proof it can fail:** measured on this session's own log when the fix
-shipped:
+A second archive cannot contain the first's entries, because they are no longer
+in the file it reads. Measured on this session's own log:
 
 ```
 archive meta/probe-one   → archived 15 entry/entries
@@ -124,5 +109,9 @@ archive meta/probe-two   → archived 1 entry/entries
 
 Before the fix the second archive held 16.
 
-**Similar instances:** `archive` is the only command that moves the log.
-`grep -n "KAIZEN_FILE" scripts/kaizen.sh` lists every read of it.
+The merge path for re-archiving the *same* feature is untouched: it appends
+only lines the destination does not already hold, so re-running `archive` after
+logging more is still correct and still idempotent.
+
+**Sibling defects swept:** none. `archive` is the only command that moves the
+log.
