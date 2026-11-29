@@ -22,6 +22,10 @@ function importing(specifier: string): string {
   return `import { anything } from '${specifier}';\n`;
 }
 
+function sourceIn(app: string, specifier: string, path = `apps/${app}/site/src/lib/x.adapter.ts`) {
+  return { app, path, text: importing(specifier) };
+}
+
 describe('readExportedSpecifiers', () => {
   it('names each export of the manifest as an app imports it', () => {
     expect(readExportedSpecifiers(MANIFEST)).toStrictEqual([STORAGE, CONFLICT_ABORT]);
@@ -65,13 +69,7 @@ describe('selectUnderusedModules', () => {
   it('admits a module two apps import', () => {
     expect(MINIMUM_IMPORTING_APPS).toBe(2);
     expect(
-      selectUnderusedModules(
-        [STORAGE],
-        [
-          { app: 'pragma', text: importing(STORAGE) },
-          { app: 'talos', text: importing(STORAGE) },
-        ],
-      ),
+      selectUnderusedModules([STORAGE], [sourceIn('pragma', STORAGE), sourceIn('talos', STORAGE)]),
     ).toStrictEqual([]);
   });
 
@@ -80,10 +78,10 @@ describe('selectUnderusedModules', () => {
       selectUnderusedModules(
         [STORAGE, CONFLICT_ABORT],
         [
-          { app: 'talos', text: importing(CONFLICT_ABORT) },
-          { app: 'talos', text: importing(CONFLICT_ABORT) },
-          { app: 'pragma', text: importing(STORAGE) },
-          { app: 'talos', text: importing(STORAGE) },
+          sourceIn('talos', CONFLICT_ABORT),
+          sourceIn('talos', CONFLICT_ABORT),
+          sourceIn('pragma', STORAGE),
+          sourceIn('talos', STORAGE),
         ],
       ),
     ).toStrictEqual([{ specifier: CONFLICT_ABORT, importingApps: ['talos'] }]);
@@ -99,9 +97,18 @@ describe('selectUnderusedModules', () => {
     expect(
       selectUnderusedModules(
         [STORAGE],
+        [sourceIn('talos', STORAGE), sourceIn('banana-rush', `${STORAGE}-other`)],
+      ),
+    ).toStrictEqual([{ specifier: STORAGE, importingApps: ['talos'] }]);
+  });
+  it('refuses a module whose second app imports it only from a test file', () => {
+    expect(
+      selectUnderusedModules(
+        [STORAGE],
         [
-          { app: 'talos', text: importing(STORAGE) },
-          { app: 'banana-rush', text: importing(`${STORAGE}-other`) },
+          sourceIn('talos', STORAGE),
+          sourceIn('pragma', STORAGE, 'apps/pragma/site/src/lib/x.adapter.test.ts'),
+          sourceIn('banana-rush', STORAGE, 'apps/banana-rush/test/game-utils.ts'),
         ],
       ),
     ).toStrictEqual([{ specifier: STORAGE, importingApps: ['talos'] }]);

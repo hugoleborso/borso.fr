@@ -10,7 +10,7 @@ import {
   loadPlayerOrRefuse,
   publishGame,
 } from './games.service';
-import { type GameRow, listPlayers, updatePlayerToken } from './games.repository';
+import { findGameById, type GameRow, listPlayers, updatePlayerToken } from './games.repository';
 import { type RematchOutcome, startRematchUnlessAnnounced } from './game-creation.repository';
 import type { GameView, SeatedPlayer } from './games.types';
 import { hashPlayerToken } from './player-token.utils';
@@ -28,6 +28,7 @@ async function seatRematch(game: GameRow, now: Date): Promise<void> {
     joinedAt: now,
   }));
   await claimFreeJoinCode(async (joinCode): Promise<RematchOutcome | null> => {
+    if (joinCode === game.joinCode) return null;
     const outcome = await startRematchUnlessAnnounced({
       finishedGameId: game.id,
       joinCode,
@@ -59,7 +60,8 @@ export async function startRematch(joinCode: string, token: string, now: Date): 
 
   await seatRematch(game, now);
 
-  const announced = await loadGameOrRefuse(joinCode);
+  const announced = await findGameById(game.id);
+  if (announced === null) throw new GameError('game-not-found');
   await publishGame(announced);
   return await describeGame(announced, player.id);
 }

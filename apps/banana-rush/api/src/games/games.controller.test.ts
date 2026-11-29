@@ -22,6 +22,12 @@ import {
   startTheGame,
   stashOf,
 } from '../../../test/game-utils';
+import { buildJoinCode } from './join-code.utils';
+
+vi.mock(import('./join-code.utils'), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, buildJoinCode: vi.fn(original.buildJoinCode) };
+});
 
 /**
  * @Blueprint test-back-e2e-whole-game
@@ -238,6 +244,27 @@ describe('the refusals a player can hit', () => {
     expect(started.status).toBe('playing');
     expect(arrival.status === 201).toBe(isSeatedAtTheStart);
     expect((await readGameView(joinCode)).players).toHaveLength(started.players.length);
+  });
+
+  it('starts the game once when the host taps start twice at the same instant', async () => {
+    const host = await hostAGame();
+    const joinCode = host.game.joinCode;
+    await joinTheGame(joinCode, 'Zoe', 'lemur');
+    await openConnectionsForConcurrentRequests();
+
+    const starts = await runWithWritesToTableHeld(
+      'game',
+      2,
+      async () =>
+        await Promise.all([
+          request('POST', `/api/games/${joinCode}/start`, { token: host.playerToken }),
+          request('POST', `/api/games/${joinCode}/start`, { token: host.playerToken }),
+        ]),
+    );
+
+    expect(starts.map((start) => start.status).toSorted(byAscendingStatus)).toEqual([200, 409]);
+    const refused = starts.find((start) => start.status === 409);
+    expect(refused === undefined ? null : await readError(refused)).toBe('not-in-lobby');
   });
 
   it('refuses a start from anybody but the host', async () => {
@@ -553,21 +580,19 @@ describe('playing again with the same group', () => {
 });
 
 describe('handing out join codes', () => {
-  const FIRST_LETTER_OF_THE_ALPHABET = 0;
-  const DRAWS_PER_CODE = 4;
+  const SAME_CODE = 'AAAA';
 
   beforeEach(async () => {
     await truncateAllTables();
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.mocked(buildJoinCode).mockReset();
   });
 
   function drawTheSameCodeFor(codes: number): void {
-    const draw = vi.spyOn(Math, 'random');
-    for (let index = 0; index < codes * DRAWS_PER_CODE; index += 1) {
-      draw.mockReturnValueOnce(FIRST_LETTER_OF_THE_ALPHABET);
+    for (let index = 0; index < codes; index += 1) {
+      vi.mocked(buildJoinCode).mockReturnValueOnce(SAME_CODE);
     }
   }
 
@@ -593,6 +618,21 @@ describe('handing out join codes', () => {
     const next = await hostAGame();
 
     expect(next.game.joinCode).toBe(host.game.joinCode);
+  });
+
+  it('announces a rematch that drew the finished game code to the finished table', async () => {
+    drawTheSameCodeFor(1);
+    const { host, guest } = await reachTheEnd();
+    drawTheSameCodeFor(1);
+
+    const announced = await askForARematch(host.game.joinCode, host.playerToken);
+
+    expect(announced.joinCode).toBe(host.game.joinCode);
+    expect(announced.status).toBe('finished');
+    expect(announced.rematchJoinCode).not.toBe(host.game.joinCode);
+    const guestSeat = await claimMySeat(host.game.joinCode, guest.playerToken);
+    expect(guestSeat.game.joinCode).toBe(announced.rematchJoinCode);
+    expect(guestSeat.game.status).toBe('lobby');
   });
 
   it('never hands out the code of a game still being played', async () => {

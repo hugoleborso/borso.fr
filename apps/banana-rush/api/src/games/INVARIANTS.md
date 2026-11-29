@@ -20,6 +20,7 @@ and the tests that hold them. A `Held by` path is relative to `apps/banana-rush/
   matches no row. On Aurora DSQL it is aborted at commit instead, and
   `retryOnConflictAbort` runs it again until it reads the winner's write.
 
+Held by: `api/src/games/games.controller.test.ts` › starts the game once when the host taps start twice at the same instant
 Held by: `api/src/games/games.controller.test.ts` › opens one table when the host taps twice at the same instant
 
 Often confused with **round**. A game spans many rounds; a round is one
@@ -109,9 +110,14 @@ nothing ends a round but every player having answered.
 - No two unfinished games hold the same code. The code is the primary key of
   `join_code_claim`, inserted in the transaction that inserts the game, so a
   second game drawing it is refused and draws again in `claimFreeJoinCode`.
+- A rematch never takes the code of the game it follows. The phones at the
+  finished table still reach that game by its code to claim their new seats,
+  so `seatRematch` draws again when it draws that code. The finished game is
+  read back by its id, because its released code can name a newer game.
 
 Held by: `api/src/games/games.controller.test.ts` › gives two games created at the same instant two different codes
 Held by: `api/src/games/games.controller.test.ts` › hands the code of a finished game to the next game that draws it
+Held by: `api/src/games/games.controller.test.ts` › announces a rematch that drew the finished game code to the finished table
 
 - `normalizeJoinCode` in `domain/join-code.core.ts` accepts what a person
   actually types, in any case and with any spacing. The screen and the API

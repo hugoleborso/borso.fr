@@ -3,7 +3,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isTestFile } from '../test-file.core';
 import {
   type AppSource,
   describeUnderusedModule,
@@ -30,9 +29,11 @@ function readAppSources(): readonly AppSource[] {
   return readdirSync(APPS_DIRECTORY, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) =>
-      listSourceFiles(join(APPS_DIRECTORY, entry.name))
-        .filter((path) => !isTestFile(relative(REPOSITORY_ROOT, path)))
-        .map((path) => ({ app: entry.name, text: readFileSync(path, 'utf8') })),
+      listSourceFiles(join(APPS_DIRECTORY, entry.name)).map((path) => ({
+        app: entry.name,
+        path: relative(REPOSITORY_ROOT, path),
+        text: readFileSync(path, 'utf8'),
+      })),
     );
 }
 

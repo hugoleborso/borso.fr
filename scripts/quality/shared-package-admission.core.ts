@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isTestFile } from '../test-file.core';
 
 export const SHARED_PACKAGE_NAME = '@borso/shared';
 export const MINIMUM_IMPORTING_APPS = 2;
@@ -8,6 +9,7 @@ const IMPORTED_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]
 
 export interface AppSource {
   readonly app: string;
+  readonly path: string;
   readonly text: string;
 }
 
@@ -31,10 +33,9 @@ export function selectUnderusedModules(
   specifiers: readonly string[],
   sources: readonly AppSource[],
 ): readonly UnderusedModule[] {
-  const importsBySource = sources.map(({ app, text }) => ({
-    app,
-    imported: readImportedSpecifiers(text),
-  }));
+  const importsBySource = sources
+    .filter(({ path }) => !isTestFile(path))
+    .map(({ app, text }) => ({ app, imported: readImportedSpecifiers(text) }));
   return specifiers
     .map((specifier) => ({
       specifier,

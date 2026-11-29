@@ -1,0 +1,64 @@
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const GATE = 'check-app-registration.sh';
+const CLIENT_PATH = 'apps/demo/api/src/database/client.ts';
+
+const REGISTERED_TREE: Readonly<Record<string, string>> = {
+  '.github/path-filters.yml': "demo: 'apps/demo/**'",
+  'commitlint.config.js': "  'demo',",
+  'README.md': '# borso.fr',
+};
+
+const RETRYING_CLIENT =
+  'cachedDatabase = drizzle(retryingConflictAbortsOf(client, waitFor), { schema });';
+const BARE_CLIENT = 'cachedDatabase = drizzle(client, { schema });';
+
+const trees: string[] = [];
+
+function runGate(tree: Readonly<Record<string, string>>): number {
+  const directory = mkdtempSync(join(tmpdir(), 'app-registration-gate-'));
+  trees.push(directory);
+  mkdirSync(join(directory, 'scripts'));
+  copyFileSync(resolve(import.meta.dirname, GATE), join(directory, 'scripts', GATE));
+  for (const [path, content] of Object.entries({ ...REGISTERED_TREE, ...tree })) {
+    mkdirSync(dirname(join(directory, path)), { recursive: true });
+    writeFileSync(join(directory, path), `${content}\n`);
+  }
+  try {
+    execFileSync(join(directory, 'scripts', GATE), { stdio: 'pipe' });
+    return 0;
+  } catch (error) {
+    if (error instanceof Error && 'status' in error && typeof error.status === 'number') {
+      return error.status;
+    }
+    throw error;
+  }
+}
+
+afterEach(() => {
+  for (const directory of trees.splice(0)) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+describe('check-app-registration.sh, on a database client', () => {
+  it('passes a client that hands Drizzle the retrying connection', () => {
+    expect(runGate({ [CLIENT_PATH]: RETRYING_CLIENT })).toBe(0);
+  });
+
+  it('refuses a client that hands Drizzle its connection directly', () => {
+    expect(runGate({ [CLIENT_PATH]: BARE_CLIENT })).toBe(1);
+  });
+
+  it('refuses a client where one of two Drizzle calls skips the retry', () => {
+    expect(runGate({ [CLIENT_PATH]: `${RETRYING_CLIENT}\n${BARE_CLIENT}` })).toBe(1);
+  });
+
+  it('passes an app whose client calls no Drizzle at all', () => {
+    expect(runGate({ [CLIENT_PATH]: 'export const client = postgres(url);' })).toBe(0);
+  });
+});

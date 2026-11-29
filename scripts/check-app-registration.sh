@@ -81,7 +81,8 @@ for app_directory in apps/*/; do
   fi
 
   # The README hero's alt text names every app by its page title (PR #400).
-  title=$(grep -o '<title>[^<]*' "${app_directory}site/index.html" 2>/dev/null | head -1 | sed 's/<title>//')
+  # An app with no site/index.html has no title, and the check skips it.
+  title=$(grep -o '<title>[^<]*' "${app_directory}site/index.html" 2>/dev/null | head -1 | sed 's/<title>//') || true
   if [ -n "$title" ] && ! grep -o 'src="docs/assets/readme/hero.jpg" alt="[^"]*"' README.md | grep -qiF "$title"; then
     echo "[check-app-registration] $slug ($title) is not in the README hero image." >&2
     echo "    Add its phone to docs/assets/readme/hero.jpg and its title to the image's alt text." >&2

@@ -9,19 +9,23 @@ import { type BoardThemeId, isBoardThemeId } from '@/theme/boardThemes.utils';
 
 export const NEW_CARDS_PER_DAY_DEFAULT = 10;
 export const NEW_CARDS_PER_DAY_MAXIMUM = 30;
+const DEFAULT_SIDE = 'white';
+const DEFAULT_BOARD_STYLE: BoardThemeId = 'chesscom';
+const IS_EVALUATION_BAR_SHOWN_BY_DEFAULT = true;
+const IS_MOVE_SOUND_ON_BY_DEFAULT = false;
 
 const sideSchema = z.enum(['white', 'black']);
 const newCardsPerDaySchema = z.int().min(0).max(NEW_CARDS_PER_DAY_MAXIMUM);
 
 const persistedStateSchema = z.object({
-  side: sideSchema.catch('white'),
-  boardStyle: z.custom<BoardThemeId>(isBoardThemeId).catch('chesscom'),
+  side: sideSchema.catch(DEFAULT_SIDE),
+  boardStyle: z.custom<BoardThemeId>(isBoardThemeId).catch(DEFAULT_BOARD_STYLE),
   newCardsPerDay: newCardsPerDaySchema.catch(NEW_CARDS_PER_DAY_DEFAULT),
   opponentStrength: z
     .custom<OpponentStrengthId>(isOpponentStrengthId)
     .catch(DEFAULT_OPPONENT_STRENGTH),
-  isEvaluationBarShown: z.boolean().catch(true),
-  isMoveSoundOn: z.boolean().catch(false),
+  isEvaluationBarShown: z.boolean().catch(IS_EVALUATION_BAR_SHOWN_BY_DEFAULT),
+  isMoveSoundOn: z.boolean().catch(IS_MOVE_SOUND_ON_BY_DEFAULT),
 });
 
 export type Side = z.infer<typeof sideSchema>;

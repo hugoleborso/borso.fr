@@ -229,10 +229,17 @@ queue_node_check dantotsu-front-matter '^. (docs/dantotsus/|scripts/quality/)|^D
   scripts/quality/check-dantotsu-front-matter.ts --staged
 
 # Every module packages/shared exports is imported by two apps or more outside
-# their tests. A change to an app's source can drop the second importer, so any
-# app source is in scope. See docs/adr/2026-11-29T1315-shared-package.md.
-queue_node_check shared-package-admission '^. (packages/shared/|apps/[^ ]*\.(ts|tsx|js|mjs)$)' \
-  scripts/quality/check-shared-package-admission.ts
+# their tests. It reads the manifest's exports and the app lines that import
+# @borso/shared, so it runs when the manifest changes or a staged app line adds
+# or removes such an import, a deleted file's lines included. CI runs it on the
+# whole tree. See docs/adr/2026-11-29T1315-shared-package.md.
+# Earning the run: it would have run on 1 of the last 100 commits, and 1 commit
+# ever touched the manifest or an @borso/shared import line (measured
+# 2026-11-29). The scope it replaced, any app source, matched 61 of 100.
+if is_in_scope '^. (packages/shared/package\.json|scripts/quality/(check-)?shared-package-admission)' ||
+  [ -n "$(git diff --cached --name-only -G'@borso/shared' -- apps)" ]; then
+  queue_node_check shared-package-admission '.' scripts/quality/check-shared-package-admission.ts
+fi
 
 # One version per dependency lives in pnpm-workspace.yaml.
 queue_node_check dependency-catalog '^. ((.*/)?package\.json|pnpm-workspace\.yaml)$' \

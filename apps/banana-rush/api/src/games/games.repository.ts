@@ -36,6 +36,12 @@ export async function findGameByJoinCode(joinCode: string): Promise<GameRow | nu
   return rows[0] ?? null;
 }
 
+export async function findGameById(gameId: string): Promise<GameRow | null> {
+  const database = getDatabase();
+  const rows = await database.select().from(gameTable).where(eq(gameTable.id, gameId)).limit(1);
+  return rows[0] ?? null;
+}
+
 export async function listPlayers(gameId: string): Promise<PlayerRow[]> {
   const database = getDatabase();
   return await database
