@@ -101,6 +101,10 @@ Each tool takes the same limits as its route.
 | `read_state` | one state value by key | `GET /api/agent/state` |
 | `start_claude_code_session` | starts the routine with an instruction | R7 |
 | `get_claude_code_session` | the state of a session it started | R8 |
+| `activate_talos` | tone, rules and current situation, called first | R10 |
+| `list_skills`, `get_skill` | skills, loaded on demand | R11 |
+| `list_frictions`, `add_friction` | the friction log | R12 |
+| `add_todo`, `complete_todo`, `add_journal_entry`, `create_draft` | the four writes voice needs most | R13 |
 
 - R6.1 Read tools are annotated `readOnlyHint: true`. `write_changes` is annotated `destructiveHint: false`, `readOnlyHint: false`.
 - R6.2 `write_changes` records its events with `token_name = 'mcp'`.
@@ -120,15 +124,47 @@ Each tool takes the same limits as its route.
 - R8.2 It answers the routine run (`sessionUrl`, `firedAt`) and, when the state key `mcp-runs.<id>` exists, its value (`{ status, summary, links }` as Talos writes it). Without the key it answers `status: "running"`.
 - R8.3 An id with no routine run answers the tool error `routine-run-not-found`.
 
-## R9. Documents
+## R10. Activating Talos
 
-- R9.1 `MEMORY-CONTRACT.md` and `CONTRAT.md` describe the MCP endpoint, the tools, the `mcp` token name and the `mcp-runs.<id>` state key the routine writes.
-- R9.2 `VOCABULARY.md` gains « Assistant client » and « Assistant grant », with an `INVARIANTS.md` in each new folder.
-- R9.3 An ADR records that Talos reuses pragma's OAuth design with a passkey assertion at consent instead of the session.
+The operator added R10 to R13 on 2026-11-29, through the Talos session that commissioned this feature. He will open a voice conversation by saying « Active Talos ».
+
+- R10.1 `activate_talos` takes no input. Its description says to call it first when the user says « Active Talos ».
+- R10.2 One call answers, in this order: the documents `talos/vocal` (voice rules), `talos/claude-md`, `talos/regles` and `preferences/redaction`, then the startup context of `get_startup_context` at its default budget.
+- R10.3 A missing document is skipped without an error. The answer names which ones were missing, so the model knows.
+- R10.4 Skills are never part of this answer.
+- R10.5 Talos publishes these documents from its own repository. This feature only reads them.
+
+## R11. Skills on demand
+
+- R11.1 A skill is the memory document `talos/skills/<name>`. Its first non-empty line, stripped of a leading `#`, is its one-line description.
+- R11.2 `list_skills` answers `{ name, description }` for every document whose slug starts with `talos/skills/`, sorted by name.
+- R11.3 `get_skill` takes `{ name }` and answers the document's content, or the tool error `memory-not-found`.
+
+## R12. Frictions
+
+- R12.1 `list_frictions` answers the content of the document `etat/frictions`, or an empty content when it does not exist.
+- R12.2 `add_friction` takes `{ what, cause, culprit }` and appends one line `- <YYYY-MM-DD> | <what> | <cause> | en cause : <culprit>` to the end of `etat/frictions`, creating it when missing. The date is today in Europe/Paris. `what` keeps the owner's words.
+- R12.3 The append happens on the server in one transaction: the client never sends the whole document, and two appends at once both land.
+- R12.4 It goes through the change pipeline as a new operation `document.append { slug, line }`, so it records a memory event with `token_name = 'mcp'` like every other write, and agents gain the same operation on `POST /api/agent/changes`. A line holding a newline is refused.
+
+## R13. Simple writes for voice
+
+Each tool builds one operation of the change pipeline and applies it as `write_changes` would.
+
+- R13.1 `add_todo` takes `{ text, list?, dueDate? }` and applies `todo.add` (list defaults to the personal list).
+- R13.2 `complete_todo` takes `{ id }` and applies `todo.update` marking it done today. Its description tells the model to find the id with `get_startup_context` or `search_memory` first.
+- R13.3 `add_journal_entry` takes `{ heading, markdown }` and applies `journal.append` to today's journal.
+- R13.4 `create_draft` takes `{ channel, recipients, subject?, body }` and applies `draft.upsert` with status `pret` (`READY_DRAFT_STATUS`) and today's date. Its description says it never sends anything.
+
+## R14. Documents
+
+- R14.1 `MEMORY-CONTRACT.md` and `CONTRAT.md` describe the MCP endpoint, the tools, the `document.append` operation, the `mcp` token name and the `mcp-runs.<id>` state key the routine writes.
+- R14.2 `VOCABULARY.md` gains « Assistant client » and « Assistant grant », with an `INVARIANTS.md` in each new folder.
+- R14.3 An ADR records that Talos reuses pragma's OAuth design with a passkey assertion at consent instead of the session.
 
 ## Out of scope
 
 - Other users, sign-up, scopes narrower than the whole memory.
-- The routine's side in the Talos repository, which writes `mcp-runs.<id>`.
+- The routine's side in the Talos repository, which writes `mcp-runs.<id>`, and the documents `talos/vocal`, `talos/claude-md`, `talos/regles` and `talos/skills/*`, which Talos publishes.
 - `/api/agent/lint`, `/export`, `/status` and the graph tools. A session in voice has no use for them, and the tool list stays short for the model.
 - A preview: Talos has none, so the merge is the first deployment.
