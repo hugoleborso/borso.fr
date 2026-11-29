@@ -11,7 +11,12 @@ import {
 
 const REPOSITORY_ROOT = process.cwd();
 const WORKSPACE_FILE = 'pnpm-workspace.yaml';
-const MANIFEST_GLOBS = ['package.json', 'apps/*/package.json', 'infra/*/package.json'];
+const MANIFEST_GLOBS = [
+  'package.json',
+  'apps/*/package.json',
+  'infra/*/package.json',
+  'packages/*/package.json',
+];
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies'] as const;
 const DEFAULT_CATALOG = 'default';
 const CATALOG_HEADING = /^catalog:\s*$/;

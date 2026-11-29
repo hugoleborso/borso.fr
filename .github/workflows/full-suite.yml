@@ -172,6 +172,11 @@ jobs:
           pnpm --filter @borso/infra exec stryker run \
             --incremental \
             --incrementalFile reports/mutation/incremental.json
+      # packages/shared holds the modules several apps import, so one
+      # surviving mutant there reaches each of them.
+      - run: pnpm --filter @borso/shared exec vitest run --coverage
+      - name: Mutation testing, every gated module under packages/shared
+        run: pnpm --filter @borso/shared exec stryker run
 
   # The backstop had no reader. It ran on main "where nobody is waiting on it",
   # which is true and was the whole problem: it went red on 2026-08-16 and

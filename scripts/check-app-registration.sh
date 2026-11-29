@@ -68,6 +68,18 @@ for app_directory in apps/*/; do
     fi
   fi
 
+  # Every database client retries the statements and transactions Aurora DSQL
+  # aborts on a write conflict or a schema change. A client that hands postgres.js
+  # to Drizzle directly answers 500 to every request a deploy migration crosses.
+  # See docs/dantotsus/the-read-every-deploy-could-break.md.
+  client="${app_directory}api/src/database/client.ts"
+  if [ -f "$client" ] && grep -q 'drizzle(' "$client" &&
+    grep 'drizzle(' "$client" | grep -vq 'drizzle(retryingConflictAbortsOf('; then
+    echo "[check-app-registration] $slug's database client hands its connection to Drizzle without retryingConflictAbortsOf." >&2
+    echo "    Write drizzle(retryingConflictAbortsOf(client, waitFor), { schema }), importing it from @borso/shared/persistence/database/conflict-abort." >&2
+    missing=$((missing + 1))
+  fi
+
   # The README hero's alt text names every app by its page title (PR #400).
   title=$(grep -o '<title>[^<]*' "${app_directory}site/index.html" 2>/dev/null | head -1 | sed 's/<title>//')
   if [ -n "$title" ] && ! grep -o 'src="docs/assets/readme/hero.jpg" alt="[^"]*"' README.md | grep -qiF "$title"; then
@@ -101,7 +113,8 @@ while IFS= read -r declared; do
   # The fan-out keys name no application by design: `infra` is the constructs
   # every app builds on, `deps` the manifests that decide what every app
   # resolves. Both mean "all of them" to the workflows that read this file.
-  case "$declared" in infra | deps) continue ;; esac
+  # `shared` is packages/shared, and means the apps that depend on it.
+  case "$declared" in infra | deps | shared) continue ;; esac
   if [ ! -d "apps/$declared" ]; then
     echo "[check-app-registration] $PATH_FILTERS declares '$declared' and apps/$declared does not exist." >&2
     missing=$((missing + 1))

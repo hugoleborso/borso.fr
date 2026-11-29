@@ -321,7 +321,12 @@ function getBuiltDeck(value: unknown): BuiltDeck {
   return deck;
 }
 
-// @FollowsBlueprint unknown-payload-parser
+/**
+ * @Blueprint unknown-payload-parser
+ * @BlueprintName Unknown Payload Parser
+ * @BlueprintUsage Use for a bundled JSON import or a fetch body that arrives as `unknown` and must be refused as a whole when it does not match. A value read back from browser storage follows `core-persisted-slice-parsed-not-trusted` instead.
+ * @BlueprintDescription Takes the payload as `unknown` rather than asserting a shape onto it, then narrows one field at a time through a small named predicate per field. The returned object is rebuilt field by field from those narrowed values, so TypeScript infers the result type instead of being told it, and a field the payload is missing cannot reach the caller. A payload that does not match throws the slice's own error, because a deck file the build shipped broken is a defect to report, not a value to repair.
+ */
 export function parseDecksDocument(value: unknown): DecksDocument {
   if (
     !isPlainRecord(value) ||

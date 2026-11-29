@@ -228,6 +228,12 @@ queue_node_check convention-drift "$blueprint_scope" \
 queue_node_check dantotsu-front-matter '^. (docs/dantotsus/|scripts/quality/)|^D ' \
   scripts/quality/check-dantotsu-front-matter.ts --staged
 
+# Every module packages/shared exports is imported by two apps or more outside
+# their tests. A change to an app's source can drop the second importer, so any
+# app source is in scope. See docs/adr/2026-11-29T1315-shared-package.md.
+queue_node_check shared-package-admission '^. (packages/shared/|apps/[^ ]*\.(ts|tsx|js|mjs)$)' \
+  scripts/quality/check-shared-package-admission.ts
+
 # One version per dependency lives in pnpm-workspace.yaml.
 queue_node_check dependency-catalog '^. ((.*/)?package\.json|pnpm-workspace\.yaml)$' \
   scripts/dependencies/check-dependency-catalog.ts
@@ -276,11 +282,12 @@ run_check viewport-follows-keyboard '^. apps/.*\.html$' scripts/check-viewport-f
 run_check tailwind-arbitrary-variants '^. apps/[^/]+/site/' \
   scripts/check-tailwind-arbitrary-variants.sh
 
-# Every directory under apps/ has a path-filters key and a commitlint scope.
+# Every directory under apps/ has a path-filters key and a commitlint scope,
+# and every database client retries DSQL conflict aborts.
 # No filter means the app never gets a preview deploy; no scope means the first
 # commit naming the app is rejected by a hook talking about an enum.
 run_check app-registration \
-  '^. (apps/[^/]+/(package\.json|bin/|cdk/|api/src/database/migrations/)|\.github/path-filters\.yml$|commitlint\.config\.js$)' \
+  '^. (apps/[^/]+/(package\.json|bin/|cdk/|api/src/database/(migrations/|client\.ts$))|\.github/path-filters\.yml$|commitlint\.config\.js$)' \
   scripts/check-app-registration.sh
 
 # Each term in a glossary names the folder that owns it, and each invariant

@@ -3,7 +3,7 @@ import { argon2id } from 'hash-wasm';
 import {
   type AppConfig,
   deleteAllAttemptBuckets,
-  insertInitialAppConfig,
+  didInsertInitialAppConfig,
   loadAppConfig,
   updateAppConfig,
 } from './auth.repository';
@@ -38,8 +38,8 @@ export async function bootstrapAuth(password: string, now: Date): Promise<Bootst
   if (existing !== null) return { kind: 'already-bootstrapped' };
   const hash = await hashSharedPassword(password);
   const hmacKey = randomBytes(HMAC_KEY_BYTES);
-  await insertInitialAppConfig(hash, hmacKey, now);
-  return { kind: 'ok' };
+  const isBootstrapped = await didInsertInitialAppConfig(hash, hmacKey, now);
+  return isBootstrapped ? { kind: 'ok' } : { kind: 'already-bootstrapped' };
 }
 
 export type RotateResult = { kind: 'ok' } | { kind: 'not-bootstrapped' };

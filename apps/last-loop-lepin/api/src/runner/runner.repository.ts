@@ -3,12 +3,14 @@ import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { runnersTable } from './runner.schema';
 import type { Runner } from './runner.types';
 
-export async function insertRunner(runner: Runner): Promise<void> {
-  await getDatabase().insert(runnersTable).values(runner);
-}
-
-export async function insertRunnerIfAbsent(runner: Runner): Promise<void> {
-  await getDatabase().insert(runnersTable).values(runner).onConflictDoNothing();
+// @FollowsBlueprint repository-write-refused-by-the-primary-key
+export async function didInsertRunner(runner: Runner): Promise<boolean> {
+  const written = await getDatabase()
+    .insert(runnersTable)
+    .values(runner)
+    .onConflictDoNothing()
+    .returning({ slug: runnersTable.slug });
+  return written.length > 0;
 }
 
 export async function findRunner(editionSlug: string, runnerSlug: string): Promise<Runner | null> {

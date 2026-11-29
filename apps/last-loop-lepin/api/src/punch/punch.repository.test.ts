@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDatabase } from '../database/client';
 import { truncateAllTables } from '../../../test/database-utils';
 import { makeEdition, makePunch, makeRunner } from '../../../test/fixtures';
-import { insertEdition } from '../edition/edition.repository';
-import { insertRunner } from '../runner/runner.repository';
+import { didInsertEdition } from '../edition/edition.repository';
+import { didInsertRunner } from '../runner/runner.repository';
 import {
   findActivePunchForLoop,
   findPunchById,
@@ -24,8 +24,8 @@ import {
 describe('punch.repository', () => {
   beforeEach(async () => {
     await truncateAllTables();
-    await insertEdition(makeEdition({ status: 'live' }));
-    await insertRunner(makeRunner('alice'));
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    await didInsertRunner(makeRunner('alice'));
   });
 
   it('round-trips a punch via insert + listPunchesForEdition', async () => {

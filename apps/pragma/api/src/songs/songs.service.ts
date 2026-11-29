@@ -6,7 +6,7 @@ import { readDeezerTrack, searchExternal, type SearchExternalOptions } from './d
 import { findCatalogueMatch } from './song-identity.core';
 import { resolveSpotifyTrackId, type ResolveSpotifyOptions } from './spotify.adapter';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
-import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/conflict-abort.core';
+import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/unique-violation.core';
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { deleteAudioOfDeletedSong } from '../takes/takes.service';
 import { hasLineupChanged } from './song-lineup.core';

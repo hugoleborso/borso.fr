@@ -10,6 +10,7 @@ import {
   tonalityLabelFor,
 } from '../../components/organisms/setlist-editor.utils';
 import { transitionPairKey } from '../../components/organisms/transition-view.core';
+import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 
 export interface PracticeSetlist {
   readonly id: string;
@@ -82,15 +83,7 @@ const storedPracticePositionSchema = z.object({
 
 // @FollowsBlueprint core-persisted-slice-parsed-not-trusted
 export function parseStoredPracticePosition(text: string | null): StoredPracticePosition | null {
-  // Stryker disable next-line ConditionalExpression: equivalent mutant. JSON.parse reads null as the JSON value null, which the schema refuses, so the function answers null either way.
-  if (text === null) return null;
-  try {
-    const storedValue: unknown = JSON.parse(text);
-    const position = storedPracticePositionSchema.safeParse(storedValue);
-    return position.success ? position.data : null;
-  } catch {
-    return null;
-  }
+  return parseStoredRecord(text, storedPracticePositionSchema);
 }
 
 export function describeStoredPosition(

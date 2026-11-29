@@ -3,23 +3,51 @@ import { STARTING_CRATE_BANANAS } from '@domain/game-setup.core';
 import { GameError } from '../helpers/errors/game-error.types';
 import { narrowGameStatus } from './game.core';
 import {
+  claimFreeJoinCode,
   describeGame,
   FIRST_ROUND,
   loadGameOrRefuse,
   loadPlayerOrRefuse,
   publishGame,
-  reserveJoinCode,
 } from './games.service';
-import {
-  insertGame,
-  insertPlayers,
-  listPlayers,
-  updateGame,
-  updatePlayerToken,
-} from './games.repository';
+import { type GameRow, listPlayers, updatePlayerToken } from './games.repository';
+import { type RematchOutcome, startRematchUnlessAnnounced } from './game-creation.repository';
 import type { GameView, SeatedPlayer } from './games.types';
 import { hashPlayerToken } from './player-token.utils';
 import { buildRematchSeats, refuseRematch, selectSeatForAvatar } from './rematch.core';
+
+async function seatRematch(game: GameRow, now: Date): Promise<void> {
+  const players = await listPlayers(game.id);
+  const seats = buildRematchSeats(players).map((seat) => ({
+    tokenHash: hashPlayerToken(randomUUID()),
+    nickname: seat.nickname,
+    avatar: seat.avatar,
+    stashBananas: seat.stashBananas,
+    seatOrder: seat.seatOrder,
+    isHost: seat.isHost,
+    joinedAt: now,
+  }));
+  await claimFreeJoinCode(async (joinCode): Promise<RematchOutcome | null> => {
+    const outcome = await startRematchUnlessAnnounced({
+      finishedGameId: game.id,
+      joinCode,
+      game: {
+        status: 'lobby',
+        maxPlayers: game.maxPlayers,
+        roundTimerSeconds: game.roundTimerSeconds,
+        winningScore: game.winningScore,
+        crateBananas: STARTING_CRATE_BANANAS,
+        currentRound: FIRST_ROUND,
+        roundOpenedAt: null,
+        createdAt: now,
+        finishedAt: null,
+        rematchJoinCode: null,
+      },
+      players: seats,
+    });
+    return outcome === 'code-taken' ? null : outcome;
+  });
+}
 
 // @FollowsBlueprint service-orchestration
 export async function startRematch(joinCode: string, token: string, now: Date): Promise<GameView> {
@@ -29,38 +57,9 @@ export async function startRematch(joinCode: string, token: string, now: Date): 
   if (refusal !== null) throw new GameError(refusal);
   if (game.rematchJoinCode !== null) return await describeGame(game, player.id);
 
-  const players = await listPlayers(game.id);
-  const rematchJoinCode = await reserveJoinCode();
-  const rematch = await insertGame({
-    joinCode: rematchJoinCode,
-    status: 'lobby',
-    maxPlayers: game.maxPlayers,
-    roundTimerSeconds: game.roundTimerSeconds,
-    winningScore: game.winningScore,
-    crateBananas: STARTING_CRATE_BANANAS,
-    currentRound: FIRST_ROUND,
-    roundOpenedAt: null,
-    createdAt: now,
-    finishedAt: null,
-    rematchJoinCode: null,
-  });
+  await seatRematch(game, now);
 
-  await insertPlayers(
-    buildRematchSeats(players).map((seat) => ({
-      gameId: rematch.id,
-      tokenHash: hashPlayerToken(randomUUID()),
-      nickname: seat.nickname,
-      avatar: seat.avatar,
-      stashBananas: seat.stashBananas,
-      seatOrder: seat.seatOrder,
-      isHost: seat.isHost,
-      joinedAt: now,
-    })),
-  );
-
-  const announced = await updateGame(game.id, { rematchJoinCode });
-  if (announced === null) throw new GameError('game-not-found');
-
+  const announced = await loadGameOrRefuse(joinCode);
   await publishGame(announced);
   return await describeGame(announced, player.id);
 }

@@ -1,0 +1,12 @@
+# Friction log of worktree-agent-aa93dd80617b00274
+
+Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.
+
+- [2026-11-29 13:23] `shared-package` a reply named a pending decision by a short label and the operator could not find it (where: operator reply, PR #430 merge)
+- [2026-11-29 13:23] `shared-package` the worktree guard refused four read-only commands; each named git or held a heredoc (where: Bash tool, a grep or git apply naming the patch paths from the worktree)
+- [2026-11-29 13:23] `shared-package` all three patches failed to apply on their docs/dantotsus hunks (where: shared-runtime/*.patch, base 835914b09, against origin/main 44b40bf3c)
+- [2026-11-29 13:23] `shared-package` the brief described a client.ts check and an eslint find-then-insert rule; neither was in the patches, and the claim patch's standard says no lint rule was added (where: brief: conflict retry and join-code claims)
+- [2026-11-29 13:23] `shared-package` a blueprint description containing apps/*/site closed the JSDoc comment and tsc reported TS1443 on the next line (where: packages/shared/persistence/browser/browser-storage.adapter.ts:42)
+- [2026-11-29 13:23] `shared-package` moving each site's storage adapter to packages/shared left 4 manifest externals with no @DependsOnExternal tag (where: scripts/architecture/architecture-graph.ts --check-externals)
+- [2026-11-29 13:23] `shared-package` the browser-storage patch deleted a test a Held by line named (where: scripts/check-vocabulary-paths.sh, apps/skull-king/api/src/games/INVARIANTS.md:150)
+- [2026-11-29 13:23] `shared-package` the claim-codes patch left a toSorted() with no compare that oxlint type-aware refuses (where: scripts/lint-repository.sh, apps/pragma/api/src/auth/auth.controller.test.ts:64)

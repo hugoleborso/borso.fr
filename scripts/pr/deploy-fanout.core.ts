@@ -1,10 +1,10 @@
 const APPLICATION_PREFIX = 'apps/';
-const CONSTRUCTS_PREFIX = 'infra/cdk/';
+const SHARED_CODE_PREFIXES = ['infra/cdk/', 'packages/'];
 const WORKSPACE_MANIFEST_PATHS = new Set(['pnpm-workspace.yaml', 'pnpm-lock.yaml', 'package.json']);
-const PACKAGE_MANIFEST_PATTERN = /^(apps|infra)\/[^/]+\/package\.json$/;
+const PACKAGE_MANIFEST_PATTERN = /^(apps|infra|packages)\/[^/]+\/package\.json$/;
 
 const SHARED_INPUT_REASON =
-  'infra/cdk or a dependency manifest changed, so every application is a candidate.';
+  'infra/cdk, packages/ or a dependency manifest changed, so every application is a candidate.';
 const NO_APPLICATION_PATH_REASON = 'no application path changed.';
 const NAMED_REASON = 'only these applications have changed paths.';
 const CANDIDATES_SUFFIX =
@@ -23,7 +23,7 @@ function isUnderApplication(changedPath: string, slug: string): boolean {
 
 function isASharedInput(changedPath: string): boolean {
   return (
-    changedPath.startsWith(CONSTRUCTS_PREFIX) ||
+    SHARED_CODE_PREFIXES.some((prefix) => changedPath.startsWith(prefix)) ||
     WORKSPACE_MANIFEST_PATHS.has(changedPath) ||
     PACKAGE_MANIFEST_PATTERN.test(changedPath)
   );

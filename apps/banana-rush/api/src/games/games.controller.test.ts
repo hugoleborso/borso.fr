@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  countGames,
   listSeatOrders,
   openConnectionsForConcurrentRequests,
+  runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
 import {
@@ -12,6 +14,7 @@ import {
   hostAGame,
   joinTheGame,
   readError,
+  readGameEnvelope,
   readGameView,
   readRounds,
   request,
@@ -210,6 +213,31 @@ describe('the refusals a player can hit', () => {
     });
 
     expect(await readError(response)).toBe('already-started');
+  });
+
+  it('never seats a player whose arrival overlaps the host starting the game', async () => {
+    const host = await hostAGame();
+    const joinCode = host.game.joinCode;
+    await joinTheGame(joinCode, 'Zoe', 'lemur');
+    await openConnectionsForConcurrentRequests();
+
+    const [arrival, start] = await runWithWritesToTableHeld(
+      'game',
+      2,
+      async () =>
+        await Promise.all([
+          request('POST', `/api/games/${joinCode}/players`, {
+            body: { nickname: 'Sam', avatar: 'gibbon' },
+          }),
+          request('POST', `/api/games/${joinCode}/start`, { token: host.playerToken }),
+        ]),
+    );
+
+    const started = await readGameEnvelope(start);
+    const isSeatedAtTheStart = started.players.some((player) => player.nickname === 'Sam');
+    expect(started.status).toBe('playing');
+    expect(arrival.status === 201).toBe(isSeatedAtTheStart);
+    expect((await readGameView(joinCode)).players).toHaveLength(started.players.length);
   });
 
   it('refuses a start from anybody but the host', async () => {
@@ -413,6 +441,25 @@ describe('playing again with the same group', () => {
     expect(second.rematchJoinCode).toBe(first.rematchJoinCode);
   });
 
+  it('opens one table when the host taps twice at the same instant', async () => {
+    const { host } = await reachTheEnd();
+    await openConnectionsForConcurrentRequests();
+    const gamesBefore = await countGames();
+
+    const answers = await runWithWritesToTableHeld(
+      'game',
+      2,
+      async () =>
+        await Promise.all([
+          askForARematch(host.game.joinCode, host.playerToken),
+          askForARematch(host.game.joinCode, host.playerToken),
+        ]),
+    );
+
+    expect(await countGames()).toBe(gamesBefore + 1);
+    expect(answers[1].rematchJoinCode).toBe(answers[0].rematchJoinCode);
+  });
+
   it('hands each phone its own seat, in exchange for the token it already held', async () => {
     const { host, guest } = await reachTheEnd();
     await askForARematch(host.game.joinCode, host.playerToken);
@@ -502,5 +549,59 @@ describe('playing again with the same group', () => {
 
     expect(response.status).toBe(401);
     expect(await readError(response)).toBe('not-a-player');
+  });
+});
+
+describe('handing out join codes', () => {
+  const FIRST_LETTER_OF_THE_ALPHABET = 0;
+  const DRAWS_PER_CODE = 4;
+
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function drawTheSameCodeFor(codes: number): void {
+    const draw = vi.spyOn(Math, 'random');
+    for (let index = 0; index < codes * DRAWS_PER_CODE; index += 1) {
+      draw.mockReturnValueOnce(FIRST_LETTER_OF_THE_ALPHABET);
+    }
+  }
+
+  it('gives two games created at the same instant two different codes', async () => {
+    drawTheSameCodeFor(2);
+    await openConnectionsForConcurrentRequests();
+
+    const hosts = await runWithWritesToTableHeld(
+      'game',
+      2,
+      async () => await Promise.all([hostAGame(), hostAGame({ avatar: 'lemur' })]),
+    );
+
+    expect(hosts[0].game.joinCode).not.toBe(hosts[1].game.joinCode);
+    expect(await countGames()).toBe(2);
+  });
+
+  it('hands the code of a finished game to the next game that draws it', async () => {
+    drawTheSameCodeFor(1);
+    const { host } = await reachTheEnd();
+    drawTheSameCodeFor(1);
+
+    const next = await hostAGame();
+
+    expect(next.game.joinCode).toBe(host.game.joinCode);
+  });
+
+  it('never hands out the code of a game still being played', async () => {
+    drawTheSameCodeFor(1);
+    const first = await hostAGame();
+    drawTheSameCodeFor(1);
+
+    const second = await hostAGame();
+
+    expect(second.game.joinCode).not.toBe(first.game.joinCode);
   });
 });

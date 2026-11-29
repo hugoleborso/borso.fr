@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   captureInstallPrompt,
-  type DismissalStorage,
   INSTALL_BANNER_DISMISSED_KEY,
   promptInstall,
   readDeferredInstallPrompt,
@@ -32,26 +31,6 @@ function captureOnFreshTarget(): EventTarget {
   captureInstallPrompt(target);
   return target;
 }
-
-function memoryStorage(): DismissalStorage & { readonly storedValues: Map<string, string> } {
-  const storedValues = new Map<string, string>();
-  return {
-    storedValues,
-    getItem: (key) => storedValues.get(key) ?? null,
-    setItem: (key, value) => {
-      storedValues.set(key, value);
-    },
-  };
-}
-
-const REFUSING_STORAGE: DismissalStorage = {
-  getItem: () => {
-    throw new Error('SecurityError');
-  },
-  setItem: () => {
-    throw new Error('QuotaExceededError');
-  },
-};
 
 describe('install-prompt.adapter', () => {
   afterEach(() => {
@@ -150,34 +129,19 @@ describe('install-prompt.adapter', () => {
     expect(device.isStandalone).toBe(true);
   });
 
-  it('remembers the dismissal in the storage it is given', () => {
-    const storage = memoryStorage();
-    const readStorage = () => storage;
-    expect(isInstallBannerDismissed(readStorage)).toBe(false);
-    expect(didStoreInstallBannerDismissal(readStorage)).toBe(true);
-    expect(storage.storedValues.get(INSTALL_BANNER_DISMISSED_KEY)).toBe('dismissed');
-    expect(isInstallBannerDismissed(readStorage)).toBe(true);
-  });
-
   it('does not read another value under the key as a dismissal', () => {
-    const storage = memoryStorage();
-    storage.setItem(INSTALL_BANNER_DISMISSED_KEY, 'true');
-    expect(isInstallBannerDismissed(() => storage)).toBe(false);
+    localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, 'true');
+    expect(isInstallBannerDismissed()).toBe(false);
   });
 
-  it('defaults to the browser local storage', () => {
+  it('remembers the dismissal in the browser local storage', () => {
     expect(isInstallBannerDismissed()).toBe(false);
     expect(didStoreInstallBannerDismissal()).toBe(true);
     expect(localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY)).toBe('dismissed');
     expect(isInstallBannerDismissed()).toBe(true);
   });
 
-  it('treats a storage that refuses as never dismissed, so the banner comes back', () => {
-    expect(isInstallBannerDismissed(() => REFUSING_STORAGE)).toBe(false);
-    expect(didStoreInstallBannerDismissal(() => REFUSING_STORAGE)).toBe(false);
-  });
-
-  it('treats a browser that blocks local storage itself as having no storage', () => {
+  it('treats a browser that blocks local storage as never dismissed, so the banner comes back', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new Error('SecurityError');
     });

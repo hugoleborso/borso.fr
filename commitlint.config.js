@@ -39,6 +39,7 @@ export default {
         'skull-king',
         'talos',
         'infra',
+        'shared',
         'ci',
         'docs',
         'deps',

@@ -17,6 +17,7 @@ describe('decideDeployCandidates', () => {
     'package.json',
     'apps/pragma/package.json',
     'infra/cdk/package.json',
+    'packages/shared/persistence/database/conflict-abort.core.ts',
   ])('makes every application, sorted, a candidate when %s changed', (changedPath) => {
     const fanout = decideDeployCandidates([changedPath], SLUGS);
 

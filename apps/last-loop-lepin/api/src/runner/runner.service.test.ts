@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { truncateAllTables } from '../../../test/database-utils';
+import {
+  openConnectionsForConcurrentRequests,
+  runWithWritesToTableHeld,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import { makeEdition } from '../../../test/fixtures';
-import { insertEdition } from '../edition/edition.repository';
+import { didInsertEdition } from '../edition/edition.repository';
 import {
   createRunner,
   getRunner,
@@ -14,7 +18,7 @@ import {
 describe('runner.service', () => {
   beforeEach(async () => {
     await truncateAllTables();
-    await insertEdition(makeEdition({ status: 'setup' }));
+    await didInsertEdition(makeEdition({ status: 'setup' }));
   });
 
   it('createRunner inserts + listRunners returns it', async () => {
@@ -52,6 +56,24 @@ describe('runner.service', () => {
         displayName: 'Carla again',
       }),
     ).rejects.toBeInstanceOf(RunnerAlreadyExistsError);
+  });
+
+  it('createRunner answers RunnerAlreadyExistsError to the second of two simultaneous creates', async () => {
+    await openConnectionsForConcurrentRequests();
+    const draft = { editionSlug: 'lepin-2026', slug: 'dora', displayName: 'Dora' };
+
+    const outcomes = await runWithWritesToTableHeld(
+      'runners',
+      2,
+      async () => await Promise.allSettled([createRunner(draft), createRunner(draft)]),
+    );
+
+    const refusals = outcomes.flatMap((outcome): unknown[] =>
+      outcome.status === 'rejected' ? [outcome.reason] : [],
+    );
+    expect(refusals).toHaveLength(1);
+    expect(refusals[0]).toBeInstanceOf(RunnerAlreadyExistsError);
+    expect(await listRunners('lepin-2026')).toHaveLength(1);
   });
 
   it('getRunner throws RunnerNotFoundError on unknown slug', async () => {

@@ -11,7 +11,16 @@ and the tests that hold them. A `Held by` path is relative to `apps/banana-rush/
 - `status` is `lobby`, `playing` or `finished`, and `narrowGameStatus` in
   `game.core.ts` is the only place a stored string becomes one of them.
 - A game is never deleted. A finished game keeps its rows and releases its
-  join code, which `reserveJoinCode` relies on.
+  join code: `didCommitRound` deletes its `join_code_claim` row in the
+  transaction that finishes it.
+- A game is started once, and announces at most one rematch. Both are a
+  conditional `UPDATE` on the game row, `WHERE status = 'lobby'` for
+  `startGameInLobby` and `WHERE rematch_join_code IS NULL` for
+  `startRematchUnlessAnnounced`, so the second of two concurrent requests
+  matches no row. On Aurora DSQL it is aborted at commit instead, and
+  `retryOnConflictAbort` runs it again until it reads the winner's write.
+
+Held by: `api/src/games/games.controller.test.ts` › opens one table when the host taps twice at the same instant
 
 Often confused with **round**. A game spans many rounds; a round is one
 turn inside it.
@@ -31,9 +40,13 @@ turn inside it.
   `seatPlayer`. `refuseJoin` answers the common case with a named reason, but
   it reads players counted before the write, so it cannot hold the limit when
   players arrive together.
+- Nobody is seated in a game that has started. `seatPlayer` first claims the
+  lobby with `UPDATE game … WHERE status = 'lobby'`, so a join and the host's
+  start write the same row and one of them goes second.
 
 Held by: `api/src/games/games.controller.test.ts` › seats exactly as many players as the table holds when they all arrive at once
 Held by: `api/src/games/games.controller.test.ts` › seats one of two players who pick the same monkey at the same moment
+Held by: `api/src/games/games.controller.test.ts` › never seats a player whose arrival overlaps the host starting the game
 
 Often confused with **viewer**. A viewer is whoever is reading a game
 right now, which may be a player or may be somebody who only has the code.
@@ -93,6 +106,13 @@ nothing ends a round but every player having answered.
 
 - Built by `buildJoinCode` in `join-code.utils.ts` from an alphabet that
   leaves out the characters people read back wrongly.
+- No two unfinished games hold the same code. The code is the primary key of
+  `join_code_claim`, inserted in the transaction that inserts the game, so a
+  second game drawing it is refused and draws again in `claimFreeJoinCode`.
+
+Held by: `api/src/games/games.controller.test.ts` › gives two games created at the same instant two different codes
+Held by: `api/src/games/games.controller.test.ts` › hands the code of a finished game to the next game that draws it
+
 - `normalizeJoinCode` in `domain/join-code.core.ts` accepts what a person
   actually types, in any case and with any spacing. The screen and the API
   both read it, with `JOIN_CODE_LENGTH`, from there.

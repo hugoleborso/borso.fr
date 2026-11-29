@@ -7,7 +7,7 @@ export interface StandingPlayer {
 }
 
 export type JoinRefusal = 'already-started' | 'game-full' | 'avatar-taken';
-export type SeatingLoss = 'seat' | 'avatar';
+export type SeatingLoss = 'lobby' | 'seat' | 'avatar';
 
 const NO_SEATS_LEFT = 0;
 
@@ -39,8 +39,14 @@ export function listOpenSeats(
   );
 }
 
+const REFUSAL_BY_SEATING_LOSS: Readonly<Record<SeatingLoss, JoinRefusal>> = {
+  lobby: 'already-started',
+  seat: 'game-full',
+  avatar: 'avatar-taken',
+};
+
 export function refuseLostSeating(loss: SeatingLoss): JoinRefusal {
-  return loss === 'avatar' ? 'avatar-taken' : 'game-full';
+  return REFUSAL_BY_SEATING_LOSS[loss];
 }
 
 export function countFreeSeats(seatedCount: number, maxPlayers: number): number {

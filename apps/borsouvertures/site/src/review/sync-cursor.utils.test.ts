@@ -38,13 +38,6 @@ describe('the sync cursor', () => {
     expect(storage.values.get('borsouvertures.sync-cursor')).toBe('resume~a~b');
   });
 
-  it('reads and writes nothing in a browser with no storage', () => {
-    expect(readSyncCursor(undefined)).toBeNull();
-    expect(() => {
-      writeSyncCursor(undefined, 'resume~a~b');
-    }).not.toThrow();
-  });
-
   it('keeps the deck line cursor under its own key, apart from the review cursor', () => {
     const storage = buildStorage({ 'borsouvertures.sync-cursor': 'resume~review~b' });
     writeSyncCursor(storage, 'resume~line~b', DECK_LINE_SYNC_CURSOR_STORAGE_KEY);

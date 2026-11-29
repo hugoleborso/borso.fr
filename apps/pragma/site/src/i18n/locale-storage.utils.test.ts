@@ -22,10 +22,6 @@ function memoryStorage(initial: Record<string, string> = {}): LocaleStorage & {
 // @FollowsBlueprint test-pure-unit
 describe('locale-storage.utils', () => {
   describe('readPersistedLocale', () => {
-    it('returns null when no storage is available', () => {
-      expect(readPersistedLocale(undefined)).toBeNull();
-    });
-
     it('returns null when nothing is persisted', () => {
       expect(readPersistedLocale(memoryStorage())).toBeNull();
     });
@@ -47,10 +43,6 @@ describe('locale-storage.utils', () => {
   });
 
   describe('writePersistedLocale', () => {
-    it('is a no-op when no storage is available', () => {
-      expect(() => writePersistedLocale(undefined, 'en')).not.toThrow();
-    });
-
     it('writes the locale under the canonical key', () => {
       const storage = memoryStorage();
       writePersistedLocale(storage, 'en');

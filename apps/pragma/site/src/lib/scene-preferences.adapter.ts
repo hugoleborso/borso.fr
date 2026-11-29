@@ -3,6 +3,8 @@
  * @DependsOnExternal browser-local-storage
  */
 
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
+
 const SCENE_KEY_PREFIX = 'pragma.scene.';
 export const SCENE_FONT_SIZE_KEY = `${SCENE_KEY_PREFIX}font-size`;
 export const SCENE_SCROLL_SPEED_KEY = `${SCENE_KEY_PREFIX}scroll-speed`;
@@ -13,19 +15,9 @@ export function sceneTransposeKeyOfSong(songId: string): string {
 }
 
 export function readSceneSetting(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
+  return deviceStorage.getItem(key);
 }
 
-// Stryker disable BlockStatement: equivalent mutant. An empty catch block swallows the storage refusal exactly as this one does.
 export function writeSceneSetting(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
+  deviceStorage.setItem(key, value);
 }
-// Stryker restore BlockStatement

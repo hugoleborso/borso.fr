@@ -5,8 +5,8 @@
 # fails the pull request instead of the push: Stryker took 194 s of one
 # 244 s push on PR #216, and every push that touched a gated file paid it.
 # Gated files are the `.core`, `.utils` and `.adapter` modules of each app, the
-# `.core` and `.utils` modules under scripts/, and the `.utils` modules of
-# infra/cdk. A changed test file pulls in its sibling source, because weakening
+# `.core` and `.utils` modules under scripts/, the `.utils` modules of
+# infra/cdk, and the `.core`, `.utils` and `.adapter` modules of packages/. A changed test file pulls in its sibling source, because weakening
 # a test is how a mutant comes back to life without the source moving.
 #
 # `--mutate` takes one comma-separated list of plain paths: the flag does not
@@ -136,6 +136,21 @@ if [ -n "$infra_files" ]; then
     $(incremental_for infra/cdk '^infra/cdk/' "$(echo "$infra_files" | sed 's|^|infra/cdk/|')") \
     --mutate "$(echo "$infra_files" | paste -sd, -)"
 fi
+
+for package in $(echo "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort -u); do
+  package_files=$(echo "$changed" |
+    sed -n "s|^packages/$package/||p" |
+    sed -E 's/\.(core|utils|adapter)\.test\.ts$/.\1.ts/' |
+    { grep -E '\.(core|utils|adapter)\.ts$' || true; } |
+    while read -r gated; do if [ -n "$gated" ] && [ -f "packages/$package/$gated" ]; then echo "$gated"; fi; done |
+    sort -u)
+  [ -z "$package_files" ] && continue
+  # shellcheck disable=SC2046 # the flags hold no space but the one between them
+  run_mutation "packages-$package: $(echo "$package_files" | grep -c .) file(s)" \
+    pnpm --filter "@borso/$package" exec stryker run \
+    $(incremental_for "packages/$package" "^packages/$package/" "$(echo "$package_files" | sed "s|^|packages/$package/|")") \
+    --mutate "$(echo "$package_files" | paste -sd, -)"
+done
 
 if [ "${#failed[@]}" -gt 0 ]; then
   echo "[mutate-changed] mutation failed for: ${failed[*]}" >&2

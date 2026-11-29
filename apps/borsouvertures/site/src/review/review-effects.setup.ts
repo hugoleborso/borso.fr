@@ -1,22 +1,15 @@
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { recordProductEvent } from '@/observability/error-reporting.adapter';
-import { type DeviceIdentityStorage, readDeviceId } from './device-identity.utils';
+import { readDeviceId } from './device-identity.utils';
 import { appendReviewEvent } from './review-log.store';
 import type { ReviewMachineOptions } from './review-machine.utils';
-
-function readDeviceStorage(): DeviceIdentityStorage | undefined {
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
-}
 
 export function buildUuid(): string {
   return crypto.randomUUID();
 }
 
 export function readThisDeviceId(): string {
-  return readDeviceId(readDeviceStorage(), buildUuid);
+  return readDeviceId(deviceStorage, buildUuid);
 }
 
 export function readNow(): Date {

@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { adminSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { makeEdition, makeRunner } from '../../../test/fixtures';
 import { createApp } from '../app';
-import { insertEdition } from '../edition/edition.repository';
-import { insertRunner } from '../runner/runner.repository';
+import { didInsertEdition } from '../edition/edition.repository';
+import { didInsertRunner } from '../runner/runner.repository';
 
 const punchResponseSchema = z.object({
   punch: z.object({
@@ -39,8 +39,8 @@ describe('admin punch controller', () => {
 
   beforeEach(async () => {
     await truncateAllTables();
-    await insertEdition(makeEdition({ status: 'live' }));
-    await insertRunner(makeRunner('alice'));
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    await didInsertRunner(makeRunner('alice'));
   });
 
   async function postPunch(body: { editionSlug: string; runnerSlug: string }, cookie: string) {
