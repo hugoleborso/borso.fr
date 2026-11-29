@@ -16,3 +16,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-11-29 14:05] `fix-1` the data shape says registeredFrom is for the hourly limit; after moving the limit onto auth_attempt the column is only recorded, and the spec is not this subagent's to edit (where: docs/features/talos/mcp-connector/spec/spec.md:21)
 - [2026-11-29 14:14] `technical-validation-2` every pnpm command prints 'Unsupported engine: wanted node >=24 (current v22.23.5)' in this sandbox (where: pnpm exec oxlint --type-aware <files>)
 - [2026-11-29 14:14] `technical-validation-2` piping the lint run into tail printed EXIT=0 from tail; had to rerun with output redirected to read oxlint's own exit code (where: pnpm exec oxlint --type-aware $files | tail)
+- [2026-11-29 14:16] `visual-validation` agent-browser: command not found on PATH; binary exists at node_modules/.bin/agent-browser (0.41.2) (where: agent-browser (bash PATH))
+- [2026-11-29 14:17] `visual-validation` exits 127 'agent-browser: command not found' unless node_modules/.bin is prepended to PATH (where: scripts/browser/broken-images.sh)
+- [2026-11-29 14:22] `visual-validation` click printed Done and the passkey mutation did not start; element.click() via eval did (where: agent-browser click @e3 on /oauth/consent)
+- [2026-11-29 14:22] `visual-validation` no agent-browser command for a WebAuthn virtual authenticator; drove WebAuthn.addVirtualAuthenticator over raw CDP from a scratch node script (where: /oauth/consent passkey step)
