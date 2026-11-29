@@ -626,6 +626,15 @@ describe('oauth controller (back-e2e)', () => {
     ).toBe(401);
   });
 
+  it('answers invalid_request to a revocation that carries no token', async () => {
+    const harness = buildAssistantHarness();
+
+    const missing = await postForm(harness.app, '/oauth/revoke', {});
+
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toEqual({ error: 'invalid_request' });
+  });
+
   it('lists the grants with client name, creation and last use, behind the session', async () => {
     const harness = buildAssistantHarness();
     await connectAssistant(harness.app);

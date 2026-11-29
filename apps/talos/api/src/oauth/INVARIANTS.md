@@ -45,3 +45,4 @@ Held by: `api/src/oauth/oauth.controller.test.ts` › refuses every token, code,
 - A revoked grant's tokens stop working at the next call, and a revocation always answers 200.
 Held by: `api/src/oauth/oauth.controller.test.ts` › revokes one grant, and its access token answers 401 at the next call
 Held by: `api/src/oauth/oauth.controller.test.ts` › always answers 200 to a revocation, and the revoked token stops working
+Held by: `api/src/oauth/oauth.controller.test.ts` › answers invalid_request to a revocation that carries no token
