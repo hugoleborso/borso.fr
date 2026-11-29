@@ -1,6 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
 import { stripStringBodies } from '../shell-command.core.ts';
+import { AGENT_WORKTREE_ROOT } from './worktree-dependencies.core.ts';
 
 const RULE = 'no-discarding-reset';
 const UNREADABLE_DIRECTORY = 'unreadable';
@@ -144,7 +145,7 @@ export const noDiscardingReset: Check = {
   tools: /^Bash$/u,
   run(input, world): Verdict {
     const command = input.tool_input?.['command'];
-    if (typeof command !== 'string') return PASS;
+    if (typeof command !== 'string' || AGENT_WORKTREE_ROOT.test(input.cwd ?? '')) return PASS;
     const walk: Walk = {
       world,
       baseArgs: input.cwd ? ['-C', input.cwd] : [],

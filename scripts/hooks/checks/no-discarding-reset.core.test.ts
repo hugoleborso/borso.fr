@@ -141,6 +141,16 @@ describe('noDiscardingReset', () => {
     expect(judge('git -C /w reset --hard; git reset --hard').kind).toBe('refuse');
   });
 
+  it('lets an agent discard in its own worktree, where no other writer has work to lose', () => {
+    const { world, calls } = createWorld({ '.': { changed: ['main.ts'] } });
+    const input = {
+      ...bash('git checkout -- apps/pragma/api/src/main.ts'),
+      cwd: '/r/.claude/worktrees/agent-a1',
+    };
+    expect(noDiscardingReset.run(input, world)).toEqual({ kind: 'pass' });
+    expect(calls).toEqual([]);
+  });
+
   it('runs git from the project directory when the input carries no cwd', () => {
     const { world, calls } = createWorld({ '.': { changed: [] } });
     noDiscardingReset.run({ ...bash('git reset --hard'), cwd: undefined }, world);
