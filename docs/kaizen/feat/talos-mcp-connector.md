@@ -9,3 +9,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-11-29 13:18] `implement` A draft written through draft.upsert without attributes never appears in GET /api/drafts; the plan's create_draft row sent none. (where: apps/talos/api/src/agent/memory-write-tools.controller.test.ts)
 - [2026-11-29 13:32] `implement` agent-browser: command not found in this sandbox; CLAUDE.md says to call it directly (where: agent-browser (bash))
 - [2026-11-29 13:36] `implement` agent-browser is not on PATH in this sandbox; it lives at node_modules/.bin/agent-browser (where: scripts/browser/broken-images.sh:14)
+- [2026-11-29 13:39] `hook:validation-runs-as-its-agent` a subagent loaded /technical-validation, which needs the Agent tool it does not have (where: Skill)
