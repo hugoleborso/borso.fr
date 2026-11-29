@@ -20,7 +20,13 @@ The owner wants to reach the Talos memory from the Claude app in voice mode, as 
 
 ## Decision
 
-**Port pragma's authorization server and stateless MCP endpoint into talos, with a fresh passkey assertion at consent.** Talos serves the discovery documents, `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/oauth/revoke` and `POST /mcp` from its API Lambda. Clients are public with PKCE `S256`. Access tokens live one hour, refresh tokens 90 days and rotate, a replayed refresh token revokes its grant, and only hashes are stored. The consent page does not trust the session cookie: it runs a WebAuthn assertion of an existing passkey, verified by the same code as the login ceremony, and only then issues the code. It wins because it is the only option that satisfies both high criteria with no new identity.
+**Port pragma's authorization server and stateless MCP endpoint into talos, with a fresh passkey assertion at consent.** Talos serves the discovery documents, `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/oauth/revoke` and `POST /mcp` from its API Lambda. Clients are public with PKCE `S256`. Access tokens live one hour, refresh tokens 90 days and rotate, a replayed refresh token revokes its grant, and only hashes are stored. The consent page does not trust the session cookie: it runs a WebAuthn assertion of an existing passkey, verified by the same code as the login ceremony, and only then issues the code.
+
+**Talos's server is separate from pragma's, and the two trust nothing of each other.** Other people can reach pragma's MCP server, so the owner ruled on 2026-11-29 that pragma is a pattern to follow, not a server to reuse. Talos has its own `/mcp` endpoint, its own authorization server, its own clients, codes and tokens, and its own tables in its own database. A pragma token is worthless at Talos, and a Talos token is worthless at pragma. They share no server and no data.
+
+**The code is an adapted copy, not a shared package.** The repository forbids cross-app imports, and `pnpm-workspace.yaml` holds no shared runtime package for API code: only `apps/*` and `infra/*`, and `infra/cdk` is CDK constructs. Creating one would move pragma's security code under two owners' tests, change pragma in a feature that is about Talos, and redeploy pragma on merge. The copy is held by Talos's own coverage and mutation gates. If a third app needs the same server, that is the trigger to extract a package.
+
+It wins because it is the only option that satisfies both high criteria with no new identity.
 
 ## Consequences
 
