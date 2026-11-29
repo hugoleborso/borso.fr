@@ -19,6 +19,7 @@ import {
   buildAssistantHarness,
   callTool,
   connectAssistant,
+  MCP_TEST_CONSENT_ORIGIN,
   MCP_TEST_ISSUER,
   openMcpClient,
   postToMcp,
@@ -170,6 +171,33 @@ describe('mcp controller (back-e2e)', () => {
     ]);
     expect(sessionHeaders.length).toBeGreaterThan(0);
     expect(sessionHeaders.every((header) => header === null)).toBe(true);
+  });
+
+  it('names itself pragma and advertises the logo served by the site origin on initialize', async () => {
+    const harness = buildAssistantHarness();
+    const owner = await signInOwner(harness);
+    const tokens = await connectAssistant(harness.app, owner);
+
+    const client = await openMcpClient(harness.app, tokens.accessToken);
+
+    expect(client.getServerVersion()).toEqual({
+      name: 'pragma',
+      title: 'pragma',
+      version: '1.0.0',
+      websiteUrl: `${MCP_TEST_CONSENT_ORIGIN}/`,
+      icons: [
+        {
+          src: `${MCP_TEST_CONSENT_ORIGIN}/icons/icon-192.png`,
+          mimeType: 'image/png',
+          sizes: ['192x192'],
+        },
+        {
+          src: `${MCP_TEST_CONSENT_ORIGIN}/icons/icon-512.png`,
+          mimeType: 'image/png',
+          sizes: ['512x512'],
+        },
+      ],
+    });
   });
 
   it('answers an argument the schema refuses with an error naming the field, never a 500', async () => {
