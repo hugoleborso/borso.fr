@@ -36,19 +36,9 @@ function listOpenPullRequests(
   return result.stdout.split('\n').filter((line) => line !== '');
 }
 
-function describeUndeclared(
-  openLine: string,
-  declared: ReadonlySet<string | undefined>,
-): string | null {
-  const tabIndex = openLine.indexOf('\t');
-  const number = tabIndex === -1 ? openLine : openLine.slice(0, tabIndex);
-  const branch = tabIndex === -1 ? '' : openLine.slice(tabIndex + 1);
-  if (declared.has(number)) return null;
-  return `  #${number} on \`${branch}\``;
-}
-
-function isUndeclared(line: string | null): line is string {
-  return line !== null;
+function describeUndeclared(openLine: string, declared: ReadonlySet<string | undefined>): string[] {
+  const [number = '', branch = ''] = openLine.split('\t');
+  return declared.has(number) ? [] : [`  #${number} on \`${branch}\``];
 }
 
 export const onePullRequestPerSession: Check = {
@@ -67,12 +57,19 @@ export const onePullRequestPerSession: Check = {
     }
     const sessionId = readSessionId(world);
     if (sessionId === '') return PASS;
+    const body = readField(input, 'body');
+    if (!body.includes(`session_${sessionId}`)) {
+      return refuseAsOnePullRequest('opened a pull request whose body does not name its session', [
+        `${TAG} the body does not carry \`session_${sessionId}\`, and that link is how this hook finds the session's open pull request.`,
+        `${TAG} End the body with the attribution the session's reminder gives, the line that links this session.`,
+      ]);
+    }
     const declared = new Set(
-      Array.from(readField(input, 'body').matchAll(INDEPENDENCE_DECLARATION), (match) => match[1]),
+      Array.from(body.matchAll(INDEPENDENCE_DECLARATION), (match) => match[1]),
     );
-    const undeclared = listOpenPullRequests(world, owner, repository, sessionId)
-      .map((line) => describeUndeclared(line, declared))
-      .filter(isUndeclared);
+    const undeclared = listOpenPullRequests(world, owner, repository, sessionId).flatMap((line) =>
+      describeUndeclared(line, declared),
+    );
     if (undeclared.length === 0) return PASS;
     return refuseAsOnePullRequest(
       'opened a second pull request while the session already had one open',
