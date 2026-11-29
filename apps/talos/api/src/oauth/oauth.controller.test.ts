@@ -27,6 +27,8 @@ import { getDatabase } from '../database/client';
 import { AssistantTokenReplayedError } from './oauth.types';
 import { oauthAuthorizationCodeTable, oauthClientTable, oauthGrantTable } from './oauth.schema';
 
+const OVERLONG_STATE_LENGTH = 1_001;
+
 const OTHER_CLIENT_ADDRESS = '198.51.100.9';
 const REGISTRATIONS_PER_HOUR = 10;
 const CODE_LIFETIME_MS = 60_000;
@@ -247,14 +249,26 @@ describe('oauth controller (back-e2e)', () => {
       await requestJson(app, `/oauth/authorize?${new URLSearchParams(parameters).toString()}`);
 
     const unknownClient = await authorize(authorizationParameters('no-such-client'));
-    expect(unknownClient.status).toBe(400);
-    expect(await unknownClient.json()).toEqual({ error: 'invalid_client' });
+    expect(unknownClient.status).toBe(302);
+    expect(unknownClient.headers.get('location')).toBe(
+      `${TEST_ISSUER}/oauth/consent?error=invalid_client`,
+    );
 
     const otherAddress = await authorize(
       authorizationParameters(clientId, { redirect_uri: 'https://evil.example/cb' }),
     );
-    expect(otherAddress.status).toBe(400);
-    expect(await otherAddress.json()).toEqual({ error: 'invalid_redirect_uri' });
+    expect(otherAddress.status).toBe(302);
+    expect(otherAddress.headers.get('location')).toBe(
+      `${TEST_ISSUER}/oauth/consent?error=invalid_redirect_uri`,
+    );
+
+    const overlongState = await authorize(
+      authorizationParameters(clientId, { state: 'x'.repeat(OVERLONG_STATE_LENGTH) }),
+    );
+    expect(overlongState.status).toBe(302);
+    expect(overlongState.headers.get('location')).toBe(
+      `${TEST_ISSUER}/oauth/consent?error=invalid_request`,
+    );
 
     const plainChallenge = await authorize(
       authorizationParameters(clientId, { code_challenge_method: 'plain' }),
@@ -644,7 +658,9 @@ describe('oauth controller (back-e2e)', () => {
       harness.app,
       `/oauth/authorize?${new URLSearchParams(authorizationParameters('pragma-client')).toString()}`,
     );
-    expect(await foreignClient.json()).toEqual({ error: 'invalid_client' });
+    expect(foreignClient.headers.get('location')).toBe(
+      `${TEST_ISSUER}/oauth/consent?error=invalid_client`,
+    );
 
     const foreignResourceAtAuthorize = await requestJson(
       harness.app,

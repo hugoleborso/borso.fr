@@ -17,6 +17,7 @@ import {
   describeProtectedResourceMetadata,
   exchangeToken,
   listAssistantGrants,
+  locateMalformedAuthorization,
   readClientAddress,
   registerAssistantClient,
   reportFailureToErrorTracking,
@@ -63,12 +64,12 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
   const authorizationRouter = new Hono()
     .get(
       '/authorize',
-      zValidator('query', authorizationQuerySchema, answerInvalidWith('invalid_request')),
-      async (context) => {
-        const outcome = await beginAuthorization(context.req.valid('query'));
-        if (outcome.kind === 'refused') return context.json({ error: outcome.error }, 400);
-        return context.redirect(outcome.location, 302);
-      },
+      zValidator('query', authorizationQuerySchema, (result, context) => {
+        if (result.success) return undefined;
+        return context.redirect(locateMalformedAuthorization(), 302);
+      }),
+      async (context) =>
+        context.redirect(await beginAuthorization(context.req.valid('query')), 302),
     )
     .post(
       '/register',

@@ -20,3 +20,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-11-29 14:17] `visual-validation` exits 127 'agent-browser: command not found' unless node_modules/.bin is prepended to PATH (where: scripts/browser/broken-images.sh)
 - [2026-11-29 14:22] `visual-validation` click printed Done and the passkey mutation did not start; element.click() via eval did (where: agent-browser click @e3 on /oauth/consent)
 - [2026-11-29 14:22] `visual-validation` no agent-browser command for a WebAuthn virtual authenticator; drove WebAuthn.addVirtualAuthenticator over raw CDP from a scratch node script (where: /oauth/consent passkey step)
+- [2026-11-29 14:28] `hook:no-prettier` ran Prettier in a repository that formats with oxfmt (where: Bash FILES=$(git status --short | awk '{print $2}' | grep -E '\.tsx?$'); node_modules/.bin/prettier --write $FILES apps/talos/site/src/i18n/fr.json >/dev/null 2>&1; echo prettier=$?; node_modules/.bin/oxli)
+- [2026-11-29 14:31] `fix-visual` agent-browser is not on PATH in this sandbox; it lives at node_modules/.bin/agent-browser (where: Bash: agent-browser)

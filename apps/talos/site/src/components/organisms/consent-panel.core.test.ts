@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readAuthorizationQuery, selectConsentView } from './consent-panel.core';
+import { readAuthorizationQuery, selectConsentView, selectRefusalKey } from './consent-panel.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readAuthorizationQuery', () => {
@@ -25,13 +25,36 @@ describe('readAuthorizationQuery', () => {
   });
 });
 
+describe('selectRefusalKey', () => {
+  it.each([
+    ['?error=invalid_client', 'consent.error.invalid-client'],
+    ['?error=invalid_redirect_uri', 'consent.error.invalid-redirect-uri'],
+    ['?error=invalid_request', 'consent.invalid'],
+    ['?error=constructor', 'consent.invalid'],
+  ] as const)('reads %s as %s', (search, key) => {
+    expect(selectRefusalKey(search)).toBe(key);
+  });
+
+  it('reads an address without an error as no refusal', () => {
+    expect(selectRefusalKey('?client_id=c-1')).toBeNull();
+  });
+});
+
+const SETTLED = { isRefused: false, isPending: false, failureStatus: undefined, isApproved: false };
+
 describe('selectConsentView', () => {
   it.each([
-    [{ isPending: true, isError: false, isApproved: false }, 'loading'],
-    [{ isPending: false, isError: true, isApproved: false }, 'invalid'],
-    [{ isPending: false, isError: false, isApproved: false }, 'ready'],
-    [{ isPending: false, isError: false, isApproved: true }, 'leaving'],
-    [{ isPending: true, isError: false, isApproved: true }, 'leaving'],
+    [{ ...SETTLED, isPending: true }, 'loading'],
+    [{ ...SETTLED, failureStatus: 400 }, 'invalid'],
+    [{ ...SETTLED, failureStatus: 499 }, 'invalid'],
+    [{ ...SETTLED, failureStatus: 500 }, 'unreachable'],
+    [{ ...SETTLED, failureStatus: 503 }, 'unreachable'],
+    [{ ...SETTLED, failureStatus: null }, 'unreachable'],
+    [SETTLED, 'ready'],
+    [{ ...SETTLED, isApproved: true }, 'leaving'],
+    [{ ...SETTLED, isPending: true, isApproved: true }, 'leaving'],
+    [{ ...SETTLED, isRefused: true, isPending: true }, 'refused'],
+    [{ ...SETTLED, isRefused: true, isApproved: true }, 'refused'],
   ] as const)('shows %o as %s', (progress, view) => {
     expect(selectConsentView(progress)).toBe(view);
   });

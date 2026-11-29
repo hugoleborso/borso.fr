@@ -11,8 +11,9 @@ export const consentKeys = {
 };
 
 // @FollowsBlueprint query-module
-export function useConsentOptions(authorization: AuthorizationQuery) {
+export function useConsentOptions(authorization: AuthorizationQuery, isEnabled: boolean) {
   return useQuery({
+    enabled: isEnabled,
     queryKey: consentKeys.options(authorization),
     queryFn: async () => {
       const response = await api.oauth.authorize.options.$post({ json: { authorization } });

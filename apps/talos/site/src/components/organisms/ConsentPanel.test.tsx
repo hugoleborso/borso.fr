@@ -22,6 +22,7 @@ const { ConsentPanel } = await import('./ConsentPanel');
 
 const SEARCH =
   '?response_type=code&client_id=client-1&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&code_challenge=abc&code_challenge_method=S256&state=s-1';
+const LONGEST_CLIENT_NAME = 200;
 const REFUSAL = 'https://claude.ai/cb?error=access_denied&state=s-1';
 const REDIRECT_TO = 'https://claude.ai/cb?code=the-code&state=s-1';
 const ASSERTION = { id: 'credential-1', rawId: 'credential-1' };
@@ -69,8 +70,8 @@ function findButton(tree: MountedTree, text: string): HTMLButtonElement | undefi
 
 const cleanups: (() => void)[] = [];
 
-function mount(stub: FetchStub): MountedTree {
-  const tree = mountWithClient(createIsolatedQueryClient(), <ConsentPanel search={SEARCH} />);
+function mount(stub: FetchStub, search = SEARCH): MountedTree {
+  const tree = mountWithClient(createIsolatedQueryClient(), <ConsentPanel search={search} />);
   cleanups.push(tree.unmount, stub.restore);
   return tree;
 }
@@ -177,5 +178,82 @@ describe('ConsentPanel', () => {
       "Demande d'autorisation invalide",
     );
     expect(findButton(tree, 'Autoriser avec ma passkey')).toBeUndefined();
+  });
+
+  it.each([
+    [
+      '?error=invalid_client',
+      "Cet assistant n'est pas enregistré auprès de Talos. Relancez la connexion depuis l'assistant.",
+    ],
+    [
+      '?error=invalid_redirect_uri',
+      "L'adresse de retour de cet assistant ne correspond pas à celle qu'il a enregistrée.",
+    ],
+  ])(
+    'explains the refusal %s on the Talos page without asking the server',
+    async (search, text) => {
+      const consent = serveConsent(() => jsonResponse({ redirectTo: REDIRECT_TO }));
+      const tree = mount(consent.stub, search);
+
+      await flushUntil(() => tree.container.querySelector('[role="alert"]') !== null);
+
+      expect(tree.container.querySelector('h1')?.textContent).toBe('Autoriser un assistant');
+      expect(tree.container.querySelector('[role="alert"]')?.textContent).toBe(text);
+      expect(tree.container.querySelector('a')).toBeNull();
+      expect(consent.served.optionsCalls()).toBe(0);
+    },
+  );
+
+  it.each([
+    ['a dropped connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['a server failure', () => Promise.resolve(jsonResponse({ error: 'Erreur.' }, 503))],
+  ])('says the connection failed on %s, and retries on demand', async (_case, failOnce) => {
+    let isFirstCall = true;
+    const consent = serveConsent(
+      () => jsonResponse({ redirectTo: REDIRECT_TO }),
+      () => jsonResponse({ clientName: 'Claude', options: {}, refusalRedirect: REFUSAL }),
+    );
+    const original = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      if (isFirstCall) {
+        isFirstCall = false;
+        return await failOnce();
+      }
+      return await original(input, init);
+    };
+    cleanups.push(() => {
+      globalThis.fetch = original;
+    });
+    const tree = mount(consent.stub);
+
+    await flushUntil(() => findButton(tree, 'Réessayer') !== undefined);
+    expect(tree.container.querySelector('[role="alert"]')?.textContent).toBe(
+      'Connexion à Talos impossible. Vérifiez votre réseau, puis réessayez.',
+    );
+
+    act(() => {
+      findButton(tree, 'Réessayer')?.click();
+    });
+    await flushUntil(() => findButton(tree, 'Autoriser avec ma passkey') !== undefined);
+
+    expect(consent.served.optionsCalls()).toBe(1);
+    expect(findButton(tree, 'Réessayer')).toBeUndefined();
+  });
+
+  it('lets a client name of 200 characters without a space wrap inside the page', async () => {
+    const longName = 'A'.repeat(LONGEST_CLIENT_NAME);
+    const tree = mount(
+      serveConsent(
+        () => jsonResponse({ redirectTo: REDIRECT_TO }),
+        () => jsonResponse({ clientName: longName, options: {}, refusalRedirect: REFUSAL }),
+      ).stub,
+    );
+
+    await flushUntil(() => tree.container.textContent.includes(longName));
+
+    const question = [...tree.container.querySelectorAll('p')].find((line) =>
+      line.textContent.startsWith(longName),
+    );
+    expect(question?.classList.contains('break-words')).toBe(true);
   });
 });

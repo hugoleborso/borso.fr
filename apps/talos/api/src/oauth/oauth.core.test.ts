@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AUTHORIZATION_CODE_LIFETIME_MS,
+  buildAuthorizationErrorLocation,
   buildConsentLocation,
   buildRefusalLocation,
   describeAuthorizationServer,
@@ -243,6 +244,14 @@ describe('buildConsentLocation', () => {
   it('carries the whole authorization request to the site consent page', () => {
     expect(buildConsentLocation('https://talos.borso.fr', VALID_QUERY)).toBe(
       'https://talos.borso.fr/oauth/consent?response_type=code&client_id=client-1&redirect_uri=http%3A%2F%2F127.0.0.1%3A47823%2Fcallback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=opaque-state',
+    );
+  });
+});
+
+describe('buildAuthorizationErrorLocation', () => {
+  it('names the fault on the site consent page and carries nothing of the client', () => {
+    expect(buildAuthorizationErrorLocation('https://talos.borso.fr', 'invalid_redirect_uri')).toBe(
+      'https://talos.borso.fr/oauth/consent?error=invalid_redirect_uri',
     );
   });
 });

@@ -9,7 +9,8 @@ import { ApiError } from '../../lib/api.client';
 import { followLinkOnAttach } from '../../lib/departure.adapter';
 import { useApproveConsent, useConsentOptions } from '../../lib/queries/consent.queries';
 import { selectAuthErrorKey } from './auth-panel.core';
-import { readAuthorizationQuery, selectConsentView } from './consent-panel.core';
+import type { ParseKeys } from 'i18next';
+import { readAuthorizationQuery, selectConsentView, selectRefusalKey } from './consent-panel.core';
 
 interface ReadyProps {
   readonly clientName: string;
@@ -28,9 +29,33 @@ function Loading(): JSX.Element {
   return <Spinner label={t('common.loading')} />;
 }
 
-function Invalid(): JSX.Element {
+function Refused({ messageKey }: { readonly messageKey: ParseKeys }): JSX.Element {
   const { t } = useTranslation();
-  return <Notice tone="danger">{t('consent.invalid')}</Notice>;
+  return <Notice tone="danger">{t(messageKey)}</Notice>;
+}
+
+function Unreachable({
+  isRetrying,
+  onRetry,
+}: {
+  readonly isRetrying: boolean;
+  readonly onRetry: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-4">
+      <Notice tone="danger">{t('consent.unreachable')}</Notice>
+      <Button
+        variant="primary"
+        size="lg"
+        className="w-full"
+        disabled={isRetrying}
+        onClick={onRetry}
+      >
+        {t('common.retry')}
+      </Button>
+    </div>
+  );
 }
 
 function Leaving({
@@ -58,7 +83,7 @@ function Ready({
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-4">
-      <p className="m-0 text-body text-ink">{t('consent.question', { clientName })}</p>
+      <p className="m-0 text-body text-ink break-words">{t('consent.question', { clientName })}</p>
       <p className="m-0 text-body-sm text-ink-muted">{t('consent.scope')}</p>
       <div className="flex flex-col gap-2 sm:flex-row-reverse">
         <Button
@@ -96,17 +121,23 @@ export interface ConsentPanelProps {
 export function ConsentPanel({ search }: ConsentPanelProps): JSX.Element {
   const { t } = useTranslation();
   const authorization = readAuthorizationQuery(search);
-  const options = useConsentOptions(authorization);
+  const refusalKey = selectRefusalKey(search);
+  const options = useConsentOptions(authorization, refusalKey === null);
   const approve = useApproveConsent();
   const clientName = options.data?.clientName ?? '';
   const view = selectConsentView({
+    isRefused: refusalKey !== null,
     isPending: options.isPending,
-    isError: options.isError,
+    failureStatus: options.isError ? readFailureStatus(options.error) : undefined,
     isApproved: approve.isSuccess,
   });
   const views = {
+    refused: <Refused messageKey={refusalKey ?? 'consent.invalid'} />,
     loading: <Loading />,
-    invalid: <Invalid />,
+    invalid: <Refused messageKey="consent.invalid" />,
+    unreachable: (
+      <Unreachable isRetrying={options.isFetching} onRetry={() => void options.refetch()} />
+    ),
     ready: (
       <Ready
         clientName={clientName}

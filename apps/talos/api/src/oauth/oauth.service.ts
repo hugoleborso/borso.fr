@@ -9,6 +9,7 @@ import { TalosError } from '../helpers/errors/talos-error.types';
 import { reportUnhandledError } from '../helpers/observability/error-reporting.adapter';
 import {
   type AuthorizationVerdict,
+  buildAuthorizationErrorLocation,
   buildConsentLocation,
   buildRefusalLocation,
   describeAuthorizationServer,
@@ -32,7 +33,6 @@ import type { AuthorizationQuery, ClientRegistration } from './oauth.schema';
 import type {
   AuthorizationRequest,
   ConsentOptions,
-  OAuthErrorCode,
   RegisteredClientInformation,
 } from './oauth.types';
 import { buildRedirectLocation } from './redirect-uri.core';
@@ -95,24 +95,21 @@ async function judgeQuery(
   return judgeAuthorizationRequest(query, client, issuer);
 }
 
-export type AuthorizationStart =
-  | { kind: 'redirect'; location: string }
-  | { kind: 'refused'; error: OAuthErrorCode };
+export function locateMalformedAuthorization(): string {
+  return buildAuthorizationErrorLocation(readOAuthIssuer(), 'invalid_request');
+}
 
-export async function beginAuthorization(query: AuthorizationQuery): Promise<AuthorizationStart> {
+export async function beginAuthorization(query: AuthorizationQuery): Promise<string> {
   const issuer = readOAuthIssuer();
   const verdict = await judgeQuery(query, issuer);
-  if (verdict.kind === 'refused') return verdict;
+  if (verdict.kind === 'refused') return buildAuthorizationErrorLocation(issuer, verdict.error);
   if (verdict.kind === 'redirect-with-error') {
-    return {
-      kind: 'redirect',
-      location: buildRedirectLocation(verdict.redirectUri, {
-        error: verdict.error,
-        state: verdict.state,
-      }),
-    };
+    return buildRedirectLocation(verdict.redirectUri, {
+      error: verdict.error,
+      state: verdict.state,
+    });
   }
-  return { kind: 'redirect', location: buildConsentLocation(issuer, query) };
+  return buildConsentLocation(issuer, query);
 }
 
 async function readValidRequest(query: AuthorizationQuery): Promise<AuthorizationRequest> {

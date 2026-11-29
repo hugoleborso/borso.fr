@@ -165,6 +165,10 @@ export function buildConsentLocation(issuer: string, query: AuthorizationQuery):
   return buildRedirectLocation(`${issuer}${CONSENT_PATH}`, query);
 }
 
+export function buildAuthorizationErrorLocation(issuer: string, error: OAuthErrorCode): string {
+  return buildRedirectLocation(`${issuer}${CONSENT_PATH}`, { error });
+}
+
 export function buildRefusalLocation(request: AuthorizationRequest): string {
   return buildRedirectLocation(request.redirectUri, {
     error: ACCESS_DENIED_ERROR,
