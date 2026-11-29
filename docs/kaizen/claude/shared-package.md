@@ -10,3 +10,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-11-29 13:23] `shared-package` moving each site's storage adapter to packages/shared left 4 manifest externals with no @DependsOnExternal tag (where: scripts/architecture/architecture-graph.ts --check-externals)
 - [2026-11-29 13:23] `shared-package` the browser-storage patch deleted a test a Held by line named (where: scripts/check-vocabulary-paths.sh, apps/skull-king/api/src/games/INVARIANTS.md:150)
 - [2026-11-29 13:23] `shared-package` the claim-codes patch left a toSorted() with no compare that oxlint type-aware refuses (where: scripts/lint-repository.sh, apps/pragma/api/src/auth/auth.controller.test.ts:64)
+- [2026-11-29 13:39] `main` pre-commit oxlint refused no-unsafe-assignment on __BUILD_VERSION__; the same file fails the same way on main (where: scripts/lint-staged-files.sh on apps/pragma/site/src/lib/query-client.setup.ts)
