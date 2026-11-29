@@ -8,20 +8,30 @@ import { Spinner } from '../atoms/Spinner';
 import { ApiError } from '../../lib/api.client';
 import { followLinkOnAttach } from '../../lib/departure.adapter';
 import { useApproveConsent, useConsentOptions } from '../../lib/queries/consent.queries';
-import { selectAuthErrorKey } from './auth-panel.core';
 import type { ParseKeys } from 'i18next';
-import { readAuthorizationQuery, selectConsentView, selectRefusalKey } from './consent-panel.core';
+import {
+  type ApprovalFailure,
+  readAuthorizationQuery,
+  selectApprovalErrorKey,
+  selectConsentView,
+  selectRefusalKey,
+} from './consent-panel.core';
 
 interface ReadyProps {
   readonly clientName: string;
   readonly refusalRedirect: string;
   readonly isApproving: boolean;
-  readonly failureStatus: number | null | undefined;
+  readonly failureKey: ParseKeys | undefined;
   readonly onAllow: () => void;
 }
 
 function readFailureStatus(error: unknown): number | null {
   return error instanceof ApiError ? error.status : null;
+}
+
+function readApprovalFailure(error: unknown): ApprovalFailure {
+  if (error instanceof ApiError) return error.status;
+  return error instanceof TypeError ? 'unreachable' : 'passkey-cancelled';
 }
 
 function Loading(): JSX.Element {
@@ -81,7 +91,7 @@ function Ready({
   clientName,
   refusalRedirect,
   isApproving,
-  failureStatus,
+  failureKey,
   onAllow,
 }: ReadyProps): JSX.Element {
   const { t } = useTranslation();
@@ -110,9 +120,7 @@ function Ready({
           {t('consent.deny')}
         </a>
       </div>
-      {failureStatus === undefined ? null : (
-        <Notice tone="danger">{t(selectAuthErrorKey(failureStatus))}</Notice>
-      )}
+      {failureKey === undefined ? null : <Notice tone="danger">{t(failureKey)}</Notice>}
     </div>
   );
 }
@@ -147,7 +155,9 @@ export function ConsentPanel({ search }: ConsentPanelProps): JSX.Element {
         clientName={clientName}
         refusalRedirect={options.data?.refusalRedirect ?? ''}
         isApproving={approve.isPending || options.isFetching}
-        failureStatus={approve.isError ? readFailureStatus(approve.error) : undefined}
+        failureKey={
+          approve.isError ? selectApprovalErrorKey(readApprovalFailure(approve.error)) : undefined
+        }
         onAllow={() => approve.mutate({ authorization, options: options.data?.options })}
       />
     ),

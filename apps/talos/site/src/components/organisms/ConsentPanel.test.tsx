@@ -164,6 +164,25 @@ describe('ConsentPanel', () => {
     expect(tree.container.querySelector('[role="alert"]')?.textContent).toBe('Passkey annulée');
   });
 
+  it('says the connection failed when the approval cannot reach Talos after the passkey', async () => {
+    startPasskeyLogin.mockResolvedValue(ASSERTION);
+    const tree = mount(
+      serveConsent(() => {
+        throw new TypeError('Failed to fetch');
+      }).stub,
+    );
+    await flushUntil(() => findButton(tree, 'Autoriser avec ma passkey') !== undefined);
+
+    act(() => {
+      findButton(tree, 'Autoriser avec ma passkey')?.click();
+    });
+    await flushUntil(() => tree.container.querySelector('[role="alert"]') !== null);
+
+    expect(tree.container.querySelector('[role="alert"]')?.textContent).toBe(
+      'Connexion à Talos impossible. Vérifiez votre réseau, puis réessayez.',
+    );
+  });
+
   it('says the request is invalid when the server refuses it', async () => {
     const tree = mount(
       serveConsent(

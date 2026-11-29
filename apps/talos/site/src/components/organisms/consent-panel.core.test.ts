@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { readAuthorizationQuery, selectConsentView, selectRefusalKey } from './consent-panel.core';
+import {
+  readAuthorizationQuery,
+  selectApprovalErrorKey,
+  selectConsentView,
+  selectRefusalKey,
+} from './consent-panel.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readAuthorizationQuery', () => {
@@ -57,5 +62,16 @@ describe('selectConsentView', () => {
     [{ ...SETTLED, isRefused: true, isApproved: true }, 'refused'],
   ] as const)('shows %o as %s', (progress, view) => {
     expect(selectConsentView(progress)).toBe(view);
+  });
+});
+
+describe('selectApprovalErrorKey', () => {
+  it.each([
+    ['a cancelled passkey prompt', 'passkey-cancelled', 'auth.error.cancelled'],
+    ['a dropped connection', 'unreachable', 'consent.unreachable'],
+    ['a server failure', 500, 'consent.unreachable'],
+    ['a refused assertion', 401, 'auth.error.refused'],
+  ] as const)('names %s', (_label, failure, key) => {
+    expect(selectApprovalErrorKey(failure)).toBe(key);
   });
 });

@@ -1,6 +1,9 @@
 import type { ParseKeys } from 'i18next';
+import { selectAuthErrorKey } from './auth-panel.core';
 
 export type ConsentView = 'refused' | 'loading' | 'invalid' | 'unreachable' | 'ready' | 'leaving';
+
+export type ApprovalFailure = 'passkey-cancelled' | 'unreachable' | number;
 
 export type AuthorizationQuery = Readonly<Record<string, string>>;
 
@@ -57,4 +60,11 @@ export function selectConsentView(progress: ConsentProgress): ConsentView {
   if (progress.isPending) return 'loading';
   if (progress.failureStatus === undefined) return 'ready';
   return isUnreachable(progress.failureStatus) ? 'unreachable' : 'invalid';
+}
+
+export function selectApprovalErrorKey(failure: ApprovalFailure): ParseKeys {
+  if (failure === 'passkey-cancelled') return selectAuthErrorKey(null);
+  if (failure === 'unreachable' || failure >= FIRST_SERVER_ERROR_STATUS)
+    return 'consent.unreachable';
+  return selectAuthErrorKey(failure);
 }
