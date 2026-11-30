@@ -1,8 +1,18 @@
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
-import { ACTIVATION_DOCUMENT_SLUGS, type Activation, composeActivation } from './activation.core';
+import {
+  ACTIVATION_DOCUMENT_SLUGS,
+  type Activation,
+  composeActivation,
+  PREFERENCE_SLUG_PREFIX,
+} from './activation.core';
 import { decodeJsonColumns, decodeJsonText } from './memory-changes.core';
-import { composeContext, DEFAULT_CONTEXT_BUDGET_BYTES } from './memory-context.core';
+import {
+  composeContext,
+  composeContextSection,
+  type ContextSectionInput,
+  type ContextSectionName,
+} from './memory-context.core';
 import {
   buildNeighbourhood,
   findShortestPath,
@@ -52,6 +62,7 @@ const SQL_TIMEOUT_MILLISECONDS = 10_000;
 const CUTOVER_STATE_KEY = 'cutover';
 const DATABASE_CUTOVER = 'database';
 const PREFERENCES_PREFIX = 'preferences/';
+const WEEK_STATE_KEY = 'semaine';
 
 export interface MemoryStatus {
   readonly cutover: 'git' | 'database';
@@ -230,17 +241,57 @@ export async function findMemoryStateValue(key: string): Promise<StoredStateValu
   return state === null ? null : { value: decodeJsonText(state.value) };
 }
 
-export async function readActivation(now: Date): Promise<Activation> {
-  const [lookedUp, context] = await Promise.all([
+export async function readActivation(): Promise<Activation> {
+  const [lookedUp, entities, preferences] = await Promise.all([
     Promise.all(
       ACTIVATION_DOCUMENT_SLUGS.map(async (slug) => ({
         slug,
         content: await findMemoryDocumentContent(slug),
       })),
     ),
-    composeMemoryContext(DEFAULT_CONTEXT_BUDGET_BYTES, now),
+    listEntities(),
+    listDocumentsUnder(PREFERENCE_SLUG_PREFIX),
   ]);
-  return composeActivation(lookedUp, context);
+  return composeActivation(
+    lookedUp,
+    entities,
+    preferences.map((document) => document.slug),
+  );
+}
+
+async function readStateValue(key: string): Promise<unknown> {
+  return (await findMemoryStateValue(key))?.value ?? null;
+}
+
+const CONTEXT_SECTION_READERS: Readonly<
+  Record<ContextSectionName, () => Promise<ContextSectionInput>>
+> = {
+  focus: async () => ({ section: 'focus', focus: await listFocusItems() }),
+  personal_todos: async () => ({ section: 'personal_todos', todos: await listTodos() }),
+  work_todos: async () => ({ section: 'work_todos', todos: await listTodos() }),
+  open_commitments: async () => ({
+    section: 'open_commitments',
+    commitments: await listCommitments(),
+  }),
+  week: async () => ({ section: 'week', week: await readStateValue(WEEK_STATE_KEY) }),
+  sources: async () => {
+    const [cursors, lastScan] = await Promise.all([
+      readStateValue('cursors'),
+      readStateValue('last_scan'),
+    ]);
+    return { section: 'sources', cursors, lastScan };
+  },
+  recent_events: async () => ({
+    section: 'recent_events',
+    events: await listRecentEvents(RECENT_EVENT_COUNT),
+  }),
+};
+
+// @FollowsBlueprint service-read-model
+export async function readContextSection(
+  section: ContextSectionName,
+): Promise<{ markdown: string }> {
+  return { markdown: composeContextSection(await CONTEXT_SECTION_READERS[section]()) };
 }
 
 export async function listSkills(): Promise<SkillSummary[]> {

@@ -2,7 +2,7 @@ import { isoDateSchema } from '@domain/todo.core';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { rejectInvalidInput } from '../helpers/validation/invalid-input.hook';
-import { DEFAULT_CONTEXT_BUDGET_BYTES } from '../memory/memory-context.core';
+import { CONTEXT_SECTION_NAMES, DEFAULT_CONTEXT_BUDGET_BYTES } from '../memory/memory-context.core';
 import {
   changeOperationSchema,
   changeRequestSchema,
@@ -30,6 +30,8 @@ export const contextQuerySchema = z.object({
     .max(MAXIMUM_CONTEXT_BUDGET_BYTES)
     .default(DEFAULT_CONTEXT_BUDGET_BYTES),
 });
+
+export const contextSectionInputSchema = z.object({ section: z.enum(CONTEXT_SECTION_NAMES) });
 
 export const slugQuerySchema = z.object({ slug: slugSchema });
 

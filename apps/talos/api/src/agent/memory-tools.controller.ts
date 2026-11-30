@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import {
-  composeMemoryContext,
   defineTool,
   READ_ONLY_TOOL,
   type ToolDefinition,
   listSkills,
   readActivation,
+  readContextSection,
   readFrictionLog,
   readMemoryDocument,
   readMemoryPage,
@@ -15,7 +15,7 @@ import {
   searchAgentMemory,
 } from './agent.service';
 import {
-  contextQuerySchema,
+  contextSectionInputSchema,
   searchToolInputSchema,
   skillInputSchema,
   slugQuerySchema,
@@ -28,20 +28,18 @@ export const MEMORY_READ_TOOLS: readonly ToolDefinition[] = [
   defineTool({
     name: 'activate_talos',
     description:
-      'Call this first when the user says « Active Talos ». Returns the voice rules, the house rules and the current situation of the memory.',
+      'Call this first when the user says « Active Talos ». Returns the voice rules, the closest people in one line each, and what you can load on demand with the tool to call for each.',
     inputSchema: z.object({}),
     annotations: READ_ONLY_TOOL,
-    run: async (_input, actor) => await readActivation(actor.now),
+    run: async () => await readActivation(),
   }),
   defineTool({
     name: 'get_startup_context',
     description:
-      'Use it to learn the current situation of the memory, passing a budget near 20000 bytes in voice. Returns the startup context as markdown: preferences, focus, todos, commitments and recent events.',
-    inputSchema: contextQuerySchema,
+      'Use it to load one part of the current situation only when the conversation needs it: focus, personal_todos, work_todos, open_commitments, week, sources or recent_events. Returns that section as markdown, todos with their ids.',
+    inputSchema: contextSectionInputSchema,
     annotations: READ_ONLY_TOOL,
-    run: async ({ budget }, actor) => ({
-      markdown: await composeMemoryContext(budget, actor.now),
-    }),
+    run: async ({ section }) => await readContextSection(section),
   }),
   defineTool({
     name: 'read_page',

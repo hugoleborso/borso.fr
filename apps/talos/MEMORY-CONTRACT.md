@@ -221,8 +221,8 @@ The owner adds `https://talos.borso.fr/mcp` as a custom connector in his Claude 
 
 | Tool | Input | Same as | Annotations |
 |---|---|---|---|
-| `activate_talos` | | the documents `talos/vocal`, `talos/claude-md`, `talos/regles`, `preferences/redaction` in that order, the missing ones named in `missing`, then the startup context at its default budget. Never a skill | read only |
-| `get_startup_context` | `budget?` | GET /context | read only |
+| `activate_talos` | | `{ documents, missing, closePeople, loadable }`: the document `talos/vocal` (named in `missing` when absent); one line `<title> (p<closeness>, <slug>) : <first sentence of the summary>` per unarchived `second-brain/personnes/*` at closeness 5 or 4, closest first then by name; one `{ what, tool, input? }` per part loadable on demand (each `get_startup_context` section, `talos/claude-md`, `talos/regles`, each `preferences/*` through `read_document`, the skills through `list_skills`). Never a skill or another document body | read only |
+| `get_startup_context` | `section`: `focus`, `personal_todos`, `work_todos`, `open_commitments`, `week`, `sources` or `recent_events` | `{ markdown }` of that section alone: the lines of GET /context for it, todos with `(id <id>)`, `week` from the `markdown` of the state `semaine`, `sources` from the states `cursors` and `last_scan`. GET /context itself is unchanged | read only |
 | `read_page` | `slug` | GET /page | read only |
 | `search_memory` | `query`, `limit?` | GET /search | read only |
 | `query_memory_sql` | `query` | POST /sql | read only |
