@@ -3,6 +3,12 @@ interface UnsafeCall {
   readonly params?: readonly unknown[];
 }
 
+interface BuildingIndex {
+  readonly indexName: string;
+  readonly tableName: string;
+  readonly columnName: string;
+}
+
 export const state: {
   unsafeCalls: UnsafeCall[];
   taggedCalls: string[];
@@ -18,6 +24,7 @@ export const state: {
   indexBuildJobIds: Map<string, string | null>;
   indexBuildStatuses: Map<string, { readonly status: string; readonly details: string | null }[]>;
   indexValidity: Map<string, boolean>;
+  buildingIndexes: Map<string, BuildingIndex>;
 } = {
   unsafeCalls: [],
   taggedCalls: [],
@@ -33,6 +40,7 @@ export const state: {
   indexBuildJobIds: new Map(),
   indexBuildStatuses: new Map(),
   indexValidity: new Map(),
+  buildingIndexes: new Map(),
 };
 
 export function resetMigrationRunnerMockState(): void {
@@ -50,10 +58,44 @@ export function resetMigrationRunnerMockState(): void {
   state.indexBuildJobIds = new Map();
   state.indexBuildStatuses = new Map();
   state.indexValidity = new Map();
+  state.buildingIndexes = new Map();
 }
 
 const CREATED_INDEX =
   /CREATE\s+(?:UNIQUE\s+)?INDEX\s+ASYNC\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z0-9_]+)"?/i;
+const INDEXED_COLUMN = /\bON\s+"?([A-Za-z0-9_]+)"?\s*\(\s*"?([A-Za-z0-9_]+)"?/i;
+const DROPPED_RELATION = /^\s*DROP\s+(TABLE|INDEX)\s+(?:IF\s+EXISTS\s+)?"?([A-Za-z0-9_]+)"?/im;
+const LINE_COMMENT = /--[^\n]*/g;
+const SETTLED_STATUSES: ReadonlySet<string> = new Set(['completed', 'failed']);
+
+function startIndexBuild(jobId: string, indexName: string, query: string): void {
+  const indexed = INDEXED_COLUMN.exec(query);
+  state.buildingIndexes.set(jobId, {
+    indexName,
+    tableName: indexed?.[1] ?? '',
+    columnName: indexed?.[2] ?? '',
+  });
+}
+
+function refuseDropOfPendingBuildAsPragmaPr436Saw(query: string): Error | null {
+  const dropped = DROPPED_RELATION.exec(query.replace(LINE_COMMENT, ''));
+  if (dropped === null) return null;
+  const isTable = dropped[1]?.toUpperCase() === 'TABLE';
+  const building = [...state.buildingIndexes.values()].find((index) =>
+    isTable ? index.tableName === dropped[2] : index.indexName === dropped[2],
+  );
+  return building === undefined
+    ? null
+    : new Error(`column "${building.columnName}" does not exist`);
+}
+
+function readJobStatus(
+  jobId: string,
+): { readonly status: string; readonly details: string | null } | undefined {
+  const statuses = state.indexBuildStatuses.get(jobId);
+  if (statuses === undefined) return { status: 'completed', details: null };
+  return statuses.length > 1 ? statuses.shift() : statuses[0];
+}
 
 function answerIndexBuild(query: string, params?: readonly unknown[]): unknown[] | null {
   const created = CREATED_INDEX.exec(query);
@@ -62,13 +104,16 @@ function answerIndexBuild(query: string, params?: readonly unknown[]): unknown[]
     const jobId = state.indexBuildJobIds.has(indexName)
       ? state.indexBuildJobIds.get(indexName)
       : `job-${indexName}`;
-    return jobId === null || jobId === undefined ? [] : [{ job_id: jobId }];
+    if (jobId === null || jobId === undefined) return [];
+    startIndexBuild(jobId, indexName, query);
+    return [{ job_id: jobId }];
   }
   if (/FROM sys\.jobs WHERE job_id/i.test(query)) {
     const jobId = String(params?.[0]);
-    const statuses = state.indexBuildStatuses.get(jobId);
-    if (statuses === undefined) return [{ status: 'completed', details: null }];
-    const next = statuses.length > 1 ? statuses.shift() : statuses[0];
+    const next = readJobStatus(jobId);
+    if (next !== undefined && SETTLED_STATUSES.has(next.status)) {
+      state.buildingIndexes.delete(jobId);
+    }
     return next === undefined ? [] : [next];
   }
   if (/FROM pg_index/i.test(query)) {
@@ -101,6 +146,8 @@ export function makeSql(): SqlMock {
         return Promise.reject(error);
       }
       state.unsafeCalls.push({ query, ...(params === undefined ? {} : { params }) });
+      const refusedDrop = refuseDropOfPendingBuildAsPragmaPr436Saw(query);
+      if (refusedDrop !== null) return Promise.reject(refusedDrop);
       const indexBuildAnswer = answerIndexBuild(query, params);
       if (indexBuildAnswer !== null) return Promise.resolve(indexBuildAnswer);
       const schemaExistsMatch = /information_schema\.schemata WHERE schema_name = '([^']+)'/i.exec(

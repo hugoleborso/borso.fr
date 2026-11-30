@@ -2,7 +2,7 @@ const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 const LINE_COMMENT_PATTERN = /--[^\n]*/g;
 const MASKED_CHARACTER = '\u0001';
 
-function maskLineComments(statement: string): string {
+export function maskLineComments(statement: string): string {
   return statement.replace(LINE_COMMENT_PATTERN, (comment) =>
     MASKED_CHARACTER.repeat(comment.length),
   );

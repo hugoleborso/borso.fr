@@ -522,6 +522,47 @@ describe('migration-runner handler', () => {
     expect(state.appliedMigrations.has('0006_second.sql')).toBe(true);
   });
 
+  it('Create: settles a build before a later statement drops that index, and polls it once', async () => {
+    await handler({
+      RequestType: 'Create',
+      ResourceProperties: {
+        ...baseProps,
+        migrations: [
+          {
+            name: '0005_replaced.sql',
+            sql: 'CREATE INDEX "song_title_idx" ON "song" ("title");\n--> statement-breakpoint\nDROP INDEX IF EXISTS "song_title_idx";',
+          },
+        ],
+      },
+    });
+    const queries = state.unsafeCalls.map((call) => call.query);
+    const poll = queries.findIndex((query) => query.includes('FROM sys.jobs'));
+    const drop = queries.findIndex((query) => query.startsWith('DROP INDEX'));
+    expect(poll).toBeGreaterThan(-1);
+    expect(poll).toBeLessThan(drop);
+    expect(queries.filter((query) => query.includes('FROM sys.jobs'))).toHaveLength(1);
+    expect(state.appliedMigrations.has('0005_replaced.sql')).toBe(true);
+  });
+
+  it('Create: keeps batching across a drop that touches no pending build', async () => {
+    await handler({
+      RequestType: 'Create',
+      ResourceProperties: {
+        ...baseProps,
+        migrations: [
+          { name: '0005_index.sql', sql: 'CREATE INDEX "song_title_idx" ON "song" ("title");' },
+          { name: '0006_drop.sql', sql: 'DROP TABLE IF EXISTS "study";' },
+        ],
+      },
+    });
+    const queries = state.unsafeCalls.map((call) => call.query);
+    const poll = queries.findIndex((query) => query.includes('FROM sys.jobs'));
+    const drop = queries.findIndex((query) => query.startsWith('DROP TABLE'));
+    expect(drop).toBeGreaterThan(-1);
+    expect(poll).toBeGreaterThan(drop);
+    expect(state.appliedMigrations.has('0006_drop.sql')).toBe(true);
+  });
+
   it('Create: keeps waiting on a sys.jobs status it does not recognise, and names it at the limit', async () => {
     state.indexBuildStatuses.set('job-song_deezer_track_id_idx', [
       { status: 'cancelling', details: null },
