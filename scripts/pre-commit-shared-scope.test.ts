@@ -16,6 +16,7 @@ function stageInScratchRepository(change: (git: (...command: string[]) => void) 
   const git = (...command: string[]): void => {
     execFileSync('git', ['-c', 'user.email=a@b', '-c', 'user.name=a', ...command], {
       cwd: directory,
+      env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' },
     });
   };
   git('init', '-q');
