@@ -116,7 +116,7 @@ const toolResultBlockSchema = z.object({
   tool_use_id: z.string(),
   content: z.unknown(),
 });
-const SPILLED_TO = /saved to (\/\S+\.txt)/u;
+const SPILLED_TO = /saved to:? (\/\S+\.(?:txt|json))/u;
 
 export type ListedPage = { readonly spilledTo: string } | { readonly saved: string };
 

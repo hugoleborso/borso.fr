@@ -163,8 +163,17 @@ describe('listListedPages', () => {
         result('d', blocks),
         call('e', 'mcp__claude-code-remote__list_events'),
         result('e', 'Error: the session does not exist'),
+        call('f', 'mcp__claude-code-remote__list_events'),
+        result(
+          'f',
+          '<persisted-output>\nOutput too large (55KB). Full output saved to: /root/x/toolu_f.json\n',
+        ),
       ]),
-    ).toEqual([{ saved: JSON.stringify(blocks) }, { spilledTo: '/root/x/list_events-1.txt' }]);
+    ).toEqual([
+      { saved: JSON.stringify(blocks) },
+      { spilledTo: '/root/x/list_events-1.txt' },
+      { spilledTo: '/root/x/toolu_f.json' },
+    ]);
   });
 });
 
