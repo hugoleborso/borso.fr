@@ -3,11 +3,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '..');
+const GATE = resolve(import.meta.dirname, 'lint-staged-files.sh');
 const READS_A_DECLARED_GLOBAL = 'apps/pragma/site/src/lib/query-client.setup.ts';
 
 describe('lint-staged-files.sh', () => {
   it('keeps the declaration files of a project, so a staged file reading a declared global passes', () => {
-    const run = spawnSync('scripts/lint-staged-files.sh', [READS_A_DECLARED_GLOBAL], {
+    const run = spawnSync(GATE, [READS_A_DECLARED_GLOBAL], {
       cwd: ROOT,
       encoding: 'utf8',
     });
