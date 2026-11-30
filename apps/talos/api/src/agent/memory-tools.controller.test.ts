@@ -1,6 +1,7 @@
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { count } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { requestJson, TEST_SECRETS } from '../../../test/app-utils';
 import {
   type AssistantHarness,
@@ -55,7 +56,6 @@ describe('memory read tools (back-e2e)', () => {
 
   it('answers what each reading route of the agent answers', async () => {
     const readings: readonly [string, Record<string, unknown>, string][] = [
-      ['get_startup_context', { budget: 2_000 }, '/api/agent/context?budget=2000'],
       ['read_page', { slug: ALICE }, `/api/agent/page?slug=${ALICE}`],
       ['search_memory', { query: 'Alice', limit: 5 }, '/api/agent/search?q=Alice&limit=5'],
       ['read_state', { key: 'last_scan' }, '/api/agent/state?key=last_scan'],
@@ -86,10 +86,11 @@ describe('memory read tools (back-e2e)', () => {
     });
   });
 
-  it('activates Talos with the documents found, names the missing ones, and never loads a skill', async () => {
+  it('activates Talos with the voice rules, the closest people and what loads on demand, and never loads a skill', async () => {
     await writeDocuments({
       'talos/vocal': 'Réponds en deux phrases.',
-      'talos/regles': 'Jamais de tiret long.',
+      'talos/regles': 'CORPS-DES-REGLES',
+      'preferences/redaction': 'CORPS-DE-LA-PREFERENCE',
       'talos/skills/brief': '# Écrire le brief\nCORPS-DU-SKILL',
     });
     const eventsBefore = await countEvents();
@@ -98,15 +99,62 @@ describe('memory read tools (back-e2e)', () => {
 
     expect(activation.isError).toBe(false);
     expect(activation.body).toMatchObject({
-      documents: [
-        { slug: 'talos/vocal', content: 'Réponds en deux phrases.' },
-        { slug: 'talos/regles', content: 'Jamais de tiret long.' },
-      ],
-      missing: ['talos/claude-md', 'preferences/redaction'],
-      context: expect.stringContaining('#'),
+      documents: [{ slug: 'talos/vocal', content: 'Réponds en deux phrases.' }],
+      closePeople: [`Alice Martin (p4, ${ALICE}) : Cheffe de projet chez Acme`],
+      loadable: expect.arrayContaining([
+        { what: 'Todo', tool: 'get_startup_context', input: { section: 'personal_todos' } },
+        { what: 'talos/regles', tool: 'read_document', input: { slug: 'talos/regles' } },
+        {
+          what: 'preferences/redaction',
+          tool: 'read_document',
+          input: { slug: 'preferences/redaction' },
+        },
+        { what: 'skills', tool: 'list_skills' },
+      ]),
     });
-    expect(JSON.stringify(activation.body)).not.toContain('CORPS-DU-SKILL');
+    for (const body of ['CORPS-DU-SKILL', 'CORPS-DES-REGLES', 'CORPS-DE-LA-PREFERENCE']) {
+      expect(JSON.stringify(activation.body)).not.toContain(body);
+    }
     expect(await countEvents()).toBe(eventsBefore);
+  });
+
+  it('loads one section of the startup context, todos with their ids, and refuses an unknown section', async () => {
+    const todo = await callTool(assistant, 'add_todo', { text: 'Appeler Alice' });
+    const { id } = z.object({ id: z.string() }).parse(todo.body);
+
+    expect(await callTool(assistant, 'get_startup_context', { section: 'personal_todos' })).toEqual(
+      {
+        isError: false,
+        body: { markdown: expect.stringContaining(`- Appeler Alice (id ${id})`) },
+      },
+    );
+    expect(
+      (await callTool(assistant, 'get_startup_context', { section: 'focus' })).body,
+    ).toMatchObject({ markdown: expect.stringMatching(/^## Focus\n/) });
+    expect((await callTool(assistant, 'get_startup_context', { section: 'index' })).isError).toBe(
+      true,
+    );
+  });
+
+  it('reads the week and the sources from their stored states', async () => {
+    await writeMemory(
+      [
+        { op: 'state.set', key: 'semaine', value: { markdown: '- **Lun 30** · daily' } },
+        { op: 'state.set', key: 'cursors', value: { gmail: '2026-11-30' } },
+        { op: 'state.set', key: 'last_scan', value: { par: 'brief' } },
+      ],
+      'week-and-sources',
+    );
+
+    expect((await callTool(assistant, 'get_startup_context', { section: 'week' })).body).toEqual({
+      markdown: '## Semaine\n\n- **Lun 30** · daily\n',
+    });
+    expect((await callTool(assistant, 'get_startup_context', { section: 'sources' })).body).toEqual(
+      {
+        markdown:
+          '## État des sources\n\n- curseurs : {"gmail":"2026-11-30"}\n- dernier scan : {"par":"brief"}\n',
+      },
+    );
   });
 
   it('lists the skills by name with their first line, and loads one on demand', async () => {

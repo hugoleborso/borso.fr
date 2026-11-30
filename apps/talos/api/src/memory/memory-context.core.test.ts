@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { composeContext, type ContextInput, listIndexLines } from './memory-context.core';
+import {
+  composeContext,
+  composeContextSection,
+  type ContextInput,
+  listIndexLines,
+} from './memory-context.core';
 
 const NOW = new Date('2026-10-16T06:00:00Z');
 const ENTITY = { kind: 'personne', summary: null, closeness: null, archived: false };
@@ -180,5 +185,53 @@ describe('composeContext', () => {
     expect(markdown).toContain('- [[second-brain/personnes/alice]]');
     expect(markdown).not.toContain('Clara');
     expect(markdown.endsWith('… 1 entrées coupées pour tenir le budget')).toBe(true);
+  });
+});
+
+describe('composeContextSection', () => {
+  const todos = INPUT.todos.map((todo, index) => ({ ...todo, id: `t${String(index)}` }));
+
+  it('writes the focus, the open commitments, the sources and the events as the startup context does', () => {
+    expect(composeContextSection({ section: 'focus', focus: INPUT.focus })).toBe(
+      '## Focus\n\n- **Atelier Acme** — date proche | horizon: 2026-10-20\n- **Voyage**\n',
+    );
+    expect(
+      composeContextSection({ section: 'open_commitments', commitments: INPUT.commitments }),
+    ).toBe(
+      '## Engagements ouverts\n\n- [[engagements/devis-acme]] — Envoyer le devis (échéance 2026-10-18)\n- [[engagements/sans-date]] — \n',
+    );
+    expect(
+      composeContextSection({ section: 'sources', cursors: INPUT.cursors, lastScan: undefined }),
+    ).toBe('## État des sources\n\n- curseurs : {"gmail":"2026-10-15"}\n- dernier scan : null\n');
+    expect(composeContextSection({ section: 'recent_events', events: INPUT.events })).toBe(
+      '## Derniers événements\n\n- 2026-10-16T06:00:00.000Z routine:nuit state.set cursors — scan\n',
+    );
+  });
+
+  it('writes the open todos of one list with their ids', () => {
+    expect(composeContextSection({ section: 'personal_todos', todos })).toBe(
+      '## Todo\n\n- Envoyer le devis (échéance 2026-10-18) (id t0)\n',
+    );
+    expect(composeContextSection({ section: 'work_todos', todos })).toBe(
+      '## Todo taff\n\n- Relire la PR (id t3)\n',
+    );
+  });
+
+  it('writes the week from its markdown, its JSON, or says it is absent', () => {
+    expect(composeContextSection({ section: 'week', week: { markdown: '\n- Lun 30\n' } })).toBe(
+      '## Semaine\n\n- Lun 30\n',
+    );
+    expect(composeContextSection({ section: 'week', week: { markdown: 3 } })).toBe(
+      '## Semaine\n\n{"markdown":3}\n',
+    );
+    expect(composeContextSection({ section: 'week', week: { genere: 'x' } })).toBe(
+      '## Semaine\n\n{"genere":"x"}\n',
+    );
+    expect(composeContextSection({ section: 'week', week: 'texte' })).toBe(
+      '## Semaine\n\n"texte"\n',
+    );
+    expect(composeContextSection({ section: 'week', week: null })).toBe(
+      '## Semaine\n\n- aucune semaine générée\n',
+    );
   });
 });
