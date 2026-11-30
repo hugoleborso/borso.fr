@@ -1,6 +1,6 @@
 ---
 status: open
-found-in: 'the pull request that moved AI-Dev-ReadOnly policies into infra/shared'
+found-in: '#444'
 right: 'shared-deploy dispatch, then IAM write as Borso-Admin'
 ---
 
