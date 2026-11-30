@@ -83,8 +83,11 @@ instead of matching its shapes.
 
 **Type:** knowledge (level 5), option C. The operator chose on 2026-11-30, in
 the sweep of PR #434, to keep the written rule of `CLAUDE.md` *Writing*
-unchanged. No hook was built. A further recurrence is the signal to ask again
-with this table.
+unchanged. No hook was built. He added that a question in the conversation is
+fine from time to time, and that the dialog and the reply are both useful
+("c'est ok de temps en temps d'avoir des questions dans la conversation. Les
+deux sont pratiques."). So option A, which forbids the reply, is set aside on
+its premise. A further recurrence is the signal to ask again with this table.
 
 **Similar instances:** `grep -rl 'label from your own' docs/dantotsus` lists
 the earlier entry this one recurs.
