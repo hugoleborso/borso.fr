@@ -28,6 +28,7 @@ export const state: {
   buildingIndexes: Map<string, BuildingIndex>;
   searchPath: string;
   rejectOnceWhen: { readonly fragment: string; readonly error: Error } | null;
+  leftoverColumns: Map<string, readonly string[]>;
 } = {
   unsafeCalls: [],
   taggedCalls: [],
@@ -46,6 +47,7 @@ export const state: {
   buildingIndexes: new Map(),
   searchPath: 'public',
   rejectOnceWhen: null,
+  leftoverColumns: new Map(),
 };
 
 export function resetMigrationRunnerMockState(): void {
@@ -66,6 +68,7 @@ export function resetMigrationRunnerMockState(): void {
   state.buildingIndexes = new Map();
   state.searchPath = 'public';
   state.rejectOnceWhen = null;
+  state.leftoverColumns = new Map();
 }
 
 const CREATED_INDEX =
@@ -95,6 +98,28 @@ function refuseDropOfPendingBuildAsPragmaPr436Saw(query: string): Error | null {
   return building === undefined
     ? null
     : new Error(`column "${building.columnName}" does not exist`);
+}
+
+const DROPPED_SCHEMA = /^DROP SCHEMA IF EXISTS "([^"]+)"/;
+
+function forgetDroppedSchema(query: string): void {
+  const dropped = DROPPED_SCHEMA.exec(query);
+  if (dropped === null) return;
+  const schemaPrefix = `${dropped[1] ?? ''}.`;
+  for (const table of state.leftoverColumns.keys()) {
+    if (table.startsWith(schemaPrefix)) state.leftoverColumns.delete(table);
+  }
+  state.appliedMigrations = new Set();
+}
+
+function refuseIndexOnColumnALeftoverLacksAsPragmaPr436Saw(query: string): Error | null {
+  if (!CREATED_INDEX.test(query)) return null;
+  const indexed = INDEXED_COLUMN.exec(query);
+  const leftoverColumns = state.leftoverColumns.get(`${state.searchPath}.${indexed?.[1] ?? ''}`);
+  const column = indexed?.[2] ?? '';
+  return leftoverColumns === undefined || leftoverColumns.includes(column)
+    ? null
+    : new Error(`column "${column}" does not exist`);
 }
 
 function readJobStatus(
@@ -169,6 +194,9 @@ export function makeSql(): SqlMock {
       }
       const searchPath = /^SET search_path TO "([^"]+)"/.exec(query);
       if (searchPath !== null) state.searchPath = searchPath[1] ?? 'public';
+      forgetDroppedSchema(query);
+      const refusedIndex = refuseIndexOnColumnALeftoverLacksAsPragmaPr436Saw(query);
+      if (refusedIndex !== null) return Promise.reject(refusedIndex);
       const refusedDrop = refuseDropOfPendingBuildAsPragmaPr436Saw(query);
       if (refusedDrop !== null) return Promise.reject(refusedDrop);
       const indexBuildAnswer = answerIndexBuild(query, params);

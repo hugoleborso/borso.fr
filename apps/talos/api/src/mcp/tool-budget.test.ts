@@ -10,6 +10,7 @@ import {
   useAssistantEnvironment,
 } from '../../../test/assistant-utils';
 import { seedMemoryInDatabase, writeMemory } from '../../../test/memory-fixture';
+import { CONTEXT_SECTION_NAMES } from '../memory/memory-context.core';
 
 const TOOL_COUNT = 18;
 const MAXIMUM_LIST_CHARACTERS = 10_000;
@@ -19,8 +20,7 @@ const MAXIMUM_START_ANSWER = 200;
 const MAXIMUM_FOLLOW_ANSWER = 300;
 const MAXIMUM_WRITE_CHANGES_ANSWER = 400;
 const MAXIMUM_STATE_ANSWER = 300;
-const VOICE_CONTEXT_BUDGET = 20_000;
-const MAXIMUM_VOICE_CONTEXT_ANSWER = 20_500;
+const MAXIMUM_SECTION_ANSWER = 5_000;
 const MAXIMUM_ACTIVATION_ANSWER = 5_000;
 const SENTENCE_END = /[.!?](\s|$)/g;
 const SESSION_URL = 'https://claude.ai/code/session_01ExempleInvente';
@@ -153,13 +153,16 @@ describe('the tool budget a voice model reads', () => {
     expect(followed.answer.length).toBeLessThanOrEqual(MAXIMUM_FOLLOW_ANSWER);
   });
 
-  it('reads a state value in at most 300 characters and the voice context within its budget', async () => {
+  it('reads a state value in at most 300 characters and each context section in one call under 5000', async () => {
     const state = await runOneCall(assistant, 'read_state', { key: 'last_scan' });
-    const context = await runOneCall(assistant, 'get_startup_context', {
-      budget: VOICE_CONTEXT_BUDGET,
-    });
 
     expect(state.answer.length).toBeLessThanOrEqual(MAXIMUM_STATE_ANSWER);
-    expect(context.answer.length).toBeLessThanOrEqual(MAXIMUM_VOICE_CONTEXT_ANSWER);
+    for (const section of CONTEXT_SECTION_NAMES) {
+      const context = await runOneCall(assistant, 'get_startup_context', { section });
+      expect({ section, size: context.answer.length }).toEqual({
+        section,
+        size: expect.toSatisfy((size: number) => size <= MAXIMUM_SECTION_ANSWER),
+      });
+    }
   });
 });

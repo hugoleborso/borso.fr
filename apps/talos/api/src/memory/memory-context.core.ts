@@ -24,6 +24,10 @@ export interface ContextTodo {
   readonly dueDate: string | null;
 }
 
+export interface IdentifiedTodo extends ContextTodo {
+  readonly id: string;
+}
+
 export interface ContextCommitment {
   readonly slug: string;
   readonly status: string;
@@ -59,10 +63,42 @@ export interface ContextInput {
   readonly entities: readonly ContextEntity[];
 }
 
+export const CONTEXT_SECTION_NAMES = [
+  'focus',
+  'personal_todos',
+  'work_todos',
+  'open_commitments',
+  'week',
+  'sources',
+  'recent_events',
+] as const;
+
+export type ContextSectionName = (typeof CONTEXT_SECTION_NAMES)[number];
+
+export const CONTEXT_SECTION_HEADINGS: Readonly<Record<ContextSectionName, string>> = {
+  focus: 'Focus',
+  personal_todos: 'Todo',
+  work_todos: 'Todo taff',
+  open_commitments: 'Engagements ouverts',
+  week: 'Semaine',
+  sources: 'État des sources',
+  recent_events: 'Derniers événements',
+};
+
+const WEEK_ABSENT_LINE = '- aucune semaine générée';
+
+function buildOpenTodoFilter(list: string) {
+  return (todo: ContextTodo) => todo.list === list && !todo.done && !todo.removed;
+}
+
+function describeDueDate(todo: ContextTodo): string {
+  return todo.dueDate === null ? '' : ` (échéance ${todo.dueDate})`;
+}
+
 function renderTodos(todos: readonly ContextTodo[], list: string): string[] {
   return todos
-    .filter((todo) => todo.list === list && !todo.done && !todo.removed)
-    .map((todo) => `- ${todo.text}${todo.dueDate === null ? '' : ` (échéance ${todo.dueDate})`}`);
+    .filter(buildOpenTodoFilter(list))
+    .map((todo) => `- ${todo.text}${describeDueDate(todo)}`);
 }
 
 function renderFocusItem(focusItem: ContextFocusItem): string {
@@ -102,6 +138,81 @@ function renderSection(heading: string, lines: readonly string[]): string {
   return [`## ${heading}`, '', ...lines, ''].join('\n');
 }
 
+function renderFocusLines(focus: readonly ContextFocusItem[]): string[] {
+  return focus.filter((focusItem) => focusItem.title !== '').map(renderFocusItem);
+}
+
+function renderCommitmentLines(commitments: readonly ContextCommitment[]): string[] {
+  return commitments
+    .filter((commitment) => commitment.status === 'ouvert')
+    .map(
+      (commitment) =>
+        `- [[${commitment.slug}]] — ${commitment.action ?? ''}${commitment.due === null ? '' : ` (échéance ${commitment.due})`}`,
+    );
+}
+
+function renderSourceLines(cursors: unknown, lastScan: unknown): string[] {
+  return [
+    `- curseurs : ${stringifyState(cursors)}`,
+    `- dernier scan : ${stringifyState(lastScan)}`,
+  ];
+}
+
+function renderEventLines(events: readonly ContextEvent[]): string[] {
+  return events.map(
+    (event) =>
+      `- ${event.occurredAt.toISOString()} ${event.actor} ${event.operation} ${event.objectId} — ${event.summary}`,
+  );
+}
+
+function hasMarkdown(value: object): value is { readonly markdown: string } {
+  return 'markdown' in value && typeof value.markdown === 'string';
+}
+
+function renderWeekLines(week: unknown): string[] {
+  if (week === null) return [WEEK_ABSENT_LINE];
+  if (typeof week !== 'object') return [stringifyState(week)];
+  return [hasMarkdown(week) ? week.markdown.trim() : stringifyState(week)];
+}
+
+export type ContextSectionInput =
+  | { readonly section: 'focus'; readonly focus: readonly ContextFocusItem[] }
+  | {
+      readonly section: 'personal_todos' | 'work_todos';
+      readonly todos: readonly IdentifiedTodo[];
+    }
+  | { readonly section: 'open_commitments'; readonly commitments: readonly ContextCommitment[] }
+  | { readonly section: 'week'; readonly week: unknown }
+  | { readonly section: 'sources'; readonly cursors: unknown; readonly lastScan: unknown }
+  | { readonly section: 'recent_events'; readonly events: readonly ContextEvent[] };
+
+const TODO_LIST_OF_SECTION = { personal_todos: 'personal', work_todos: 'work' } as const;
+
+function renderSectionLines(input: ContextSectionInput): string[] {
+  switch (input.section) {
+    case 'focus':
+      return renderFocusLines(input.focus);
+    case 'personal_todos':
+    case 'work_todos':
+      return input.todos
+        .filter(buildOpenTodoFilter(TODO_LIST_OF_SECTION[input.section]))
+        .map((todo) => `- ${todo.text}${describeDueDate(todo)} (id ${todo.id})`);
+    case 'open_commitments':
+      return renderCommitmentLines(input.commitments);
+    case 'week':
+      return renderWeekLines(input.week);
+    case 'sources':
+      return renderSourceLines(input.cursors, input.lastScan);
+    case 'recent_events':
+      return renderEventLines(input.events);
+  }
+}
+
+// @FollowsBlueprint core-serializer
+export function composeContextSection(input: ContextSectionInput): string {
+  return renderSection(CONTEXT_SECTION_HEADINGS[input.section], renderSectionLines(input));
+}
+
 // @FollowsBlueprint core-serializer
 export function composeContext(input: ContextInput, now: Date, budgetBytes: number): string {
   const head = [
@@ -111,32 +222,12 @@ export function composeContext(input: ContextInput, now: Date, budgetBytes: numb
       'Préférences',
       input.preferences.map((document) => `### ${document.slug}\n\n${document.content.trim()}\n`),
     ),
-    renderSection(
-      'Focus',
-      input.focus.filter((focusItem) => focusItem.title !== '').map(renderFocusItem),
-    ),
+    renderSection('Focus', renderFocusLines(input.focus)),
     renderSection('Todo', renderTodos(input.todos, 'personal')),
     renderSection('Todo taff', renderTodos(input.todos, 'work')),
-    renderSection(
-      'Engagements ouverts',
-      input.commitments
-        .filter((commitment) => commitment.status === 'ouvert')
-        .map(
-          (commitment) =>
-            `- [[${commitment.slug}]] — ${commitment.action ?? ''}${commitment.due === null ? '' : ` (échéance ${commitment.due})`}`,
-        ),
-    ),
-    renderSection('État', [
-      `- curseurs : ${stringifyState(input.cursors)}`,
-      `- dernier scan : ${stringifyState(input.lastScan)}`,
-    ]),
-    renderSection(
-      'Derniers événements',
-      input.events.map(
-        (event) =>
-          `- ${event.occurredAt.toISOString()} ${event.actor} ${event.operation} ${event.objectId} — ${event.summary}`,
-      ),
-    ),
+    renderSection('Engagements ouverts', renderCommitmentLines(input.commitments)),
+    renderSection('État', renderSourceLines(input.cursors, input.lastScan)),
+    renderSection('Derniers événements', renderEventLines(input.events)),
     '## Index',
     '',
   ].join('\n');

@@ -61,12 +61,13 @@ describe('migration-runner handler', () => {
     expect(state.taggedCalls.length).toBe(0);
   });
 
-  it('Create: skips migrations already in _migrations', async () => {
+  it('Create: keeps the production schema and skips the migrations it already recorded', async () => {
     state.appliedMigrations.add('0001_init.sql');
     await handler({
       RequestType: 'Create',
-      ResourceProperties: baseProps,
+      ResourceProperties: { ...baseProps, schemaName: 'prod' },
     });
+    expect(state.unsafeCalls.some((call) => call.query.includes('DROP SCHEMA'))).toBe(false);
     const sqlsRun = state.unsafeCalls
       .map((call) => call.query)
       .filter((query) => /CREATE TABLE (IF NOT EXISTS )?[ab] /.test(query));

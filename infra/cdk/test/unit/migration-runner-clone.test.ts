@@ -308,4 +308,109 @@ describe('migration-runner handler — cloneFromSchema (Neon-branch pattern)', (
     expect(leftoverPoll).toBeLessThan(retriedDrop);
     expect(state.appliedMigrations.has(compositions.name)).toBe(true);
   });
+
+  describe('the schema a failed Create left behind', () => {
+    const previewOfPullRequest436 = {
+      ...baseProps,
+      schemaName: 'pr_436',
+      migrations: [inspirationsAndSketches, compositions],
+      cloneFromSchema: { sourceSchemaName: 'prod' },
+    };
+
+    function leaveAHalfBuiltSchemaAsPullRequest436Did(): void {
+      state.existingSchemas.add('prod');
+      state.existingSchemas.add('pr_436');
+      state.sourceAppliedMigrations.set('prod', [inspirationsAndSketches.name, compositions.name]);
+      state.leftoverColumns.set('pr_436.sketch_lane', ['id', 'composition_id']);
+    }
+
+    it('drops the leftover before building the preview from empty, so the replayed 0026 finds song_id', async () => {
+      leaveAHalfBuiltSchemaAsPullRequest436Did();
+
+      await handler({ RequestType: 'Create', ResourceProperties: previewOfPullRequest436 });
+
+      const queries = runQueries();
+      expect(queries.filter((query) => query.includes('DROP SCHEMA'))).toStrictEqual([
+        'DROP SCHEMA IF EXISTS "pr_436" CASCADE',
+      ]);
+      expect(positionOf(queries, 'DROP SCHEMA IF EXISTS "pr_436"')).toBeLessThan(
+        positionOf(queries, 'CREATE SCHEMA IF NOT EXISTS "pr_436"'),
+      );
+      expect(state.appliedMigrations).toStrictEqual(
+        new Set([inspirationsAndSketches.name, compositions.name]),
+      );
+    });
+
+    it('settles the builds the failed Create left running before it drops their schema', async () => {
+      leaveAHalfBuiltSchemaAsPullRequest436Did();
+      state.buildingIndexes.set('job-left-running', {
+        schemaName: 'pr_436',
+        indexName: 'sketch_lane_composition_idx',
+        tableName: 'sketch_lane',
+        columnName: 'composition_id',
+      });
+
+      await handler({ RequestType: 'Create', ResourceProperties: previewOfPullRequest436 });
+
+      const leftoverPoll = state.unsafeCalls.findIndex(
+        (call) =>
+          call.query.includes('FROM sys.jobs WHERE job_id') &&
+          call.params?.[0] === 'job-left-running',
+      );
+      expect(leftoverPoll).toBeGreaterThan(-1);
+      expect(leftoverPoll).toBeLessThan(positionOf(runQueries(), 'DROP SCHEMA IF EXISTS "pr_436"'));
+    });
+
+    it('never drops on Update, which keeps the rows a standing preview holds', async () => {
+      leaveAHalfBuiltSchemaAsPullRequest436Did();
+      state.leftoverColumns.clear();
+
+      await handler({
+        RequestType: 'Update',
+        PhysicalResourceId: 'dsql-schema:pr_436',
+        ResourceProperties: previewOfPullRequest436,
+        OldResourceProperties: previewOfPullRequest436,
+      });
+
+      expect(runQueries().some((query) => query.includes('DROP SCHEMA'))).toBe(false);
+    });
+
+    it('drops the leftover of a preview that clones nothing, as banana-rush and skull-king previews do', async () => {
+      state.existingSchemas.add('pr_88');
+      state.leftoverColumns.set('pr_88.sketch_lane', ['id', 'composition_id']);
+
+      await handler({
+        RequestType: 'Create',
+        ResourceProperties: {
+          ...baseProps,
+          schemaName: 'pr_88',
+          migrations: [inspirationsAndSketches, compositions],
+        },
+      });
+
+      const queries = runQueries();
+      expect(queries.filter((query) => query.includes('DROP SCHEMA'))).toStrictEqual([
+        'DROP SCHEMA IF EXISTS "pr_88" CASCADE',
+      ]);
+      expect(positionOf(queries, 'DROP SCHEMA IF EXISTS "pr_88"')).toBeLessThan(
+        positionOf(queries, 'CREATE SCHEMA IF NOT EXISTS "pr_88"'),
+      );
+      expect(state.appliedMigrations).toStrictEqual(
+        new Set([inspirationsAndSketches.name, compositions.name]),
+      );
+    });
+
+    it('never drops the production schema, even if a clone source were set on it', async () => {
+      await handler({
+        RequestType: 'Create',
+        ResourceProperties: {
+          ...baseProps,
+          schemaName: 'prod',
+          cloneFromSchema: { sourceSchemaName: 'pr_436' },
+        },
+      });
+
+      expect(runQueries().some((query) => query.includes('DROP SCHEMA'))).toBe(false);
+    });
+  });
 });

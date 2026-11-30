@@ -24,6 +24,7 @@ import {
   findMemoryDocumentContent,
   listSkills,
   readActivation,
+  readContextSection,
   readSkill,
   lintMemory,
   readMemoryDocument,
@@ -153,9 +154,9 @@ export async function readAgentNeighbours(slug: string, date: string | undefined
 }
 
 export {
-  composeMemoryContext,
   listSkills,
   readActivation,
+  readContextSection,
   readMemoryDocument,
   readMemoryPage,
   readMemoryState,
@@ -163,6 +164,8 @@ export {
   readSkill,
   runMemoryQuery,
 };
+
+export { CONTEXT_SECTION_TOOL, DOCUMENT_TOOL, SKILLS_TOOL } from '../memory/activation.core';
 
 export {
   ADDITIVE_WRITE_TOOL,
