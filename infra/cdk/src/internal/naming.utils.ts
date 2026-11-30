@@ -8,6 +8,7 @@ const APP_SLUG_MAX_LENGTH = 32;
 const PREVIEW_PARENT_DOMAIN = 'preview.borso.fr';
 const INTEG_STACK_PREFIX = 'bp-integ';
 const API_HOSTNAME_SUFFIX = '-api';
+export const PRODUCTION_SCHEMA_NAME = 'prod';
 
 export function validateAppSlug(slug: string): void {
   if (!APP_SLUG_PATTERN.test(slug)) {
@@ -118,7 +119,7 @@ export function dsqlSchemaName(context: NameContext): string {
   assertDeployStage(context.stage);
   switch (context.stage) {
     case 'prod':
-      return 'prod';
+      return PRODUCTION_SCHEMA_NAME;
     case 'preview': {
       if (context.prNumber === undefined) {
         throw new Error('preview stage requires prNumber.');
