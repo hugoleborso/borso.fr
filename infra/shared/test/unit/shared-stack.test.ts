@@ -330,6 +330,68 @@ describe('SharedStack', () => {
     });
   });
 
+  describe('AI-Dev-ReadOnly, the user hosted sessions run as', () => {
+    const tpl = synth();
+    const readers = 'arn:aws:lambda:eu-west-3:123456789012:function:*-prod-agent-reader*';
+
+    it('lets it invoke every production reader, skull-king included, by name pattern', () => {
+      tpl.hasResourceProperties('AWS::IAM::ManagedPolicy', {
+        ManagedPolicyName: 'AI-Dev-ReadOnly-agent-readers',
+        Users: ['AI-Dev-ReadOnly'],
+        PolicyDocument: {
+          Statement: [
+            Match.objectLike({
+              Effect: 'Allow',
+              Action: 'lambda:InvokeFunction',
+              Resource: readers,
+            }),
+            Match.objectLike({ Effect: 'Deny', Action: 'lambda:Invoke*', NotResource: readers }),
+            Match.objectLike({
+              Effect: 'Deny',
+              NotAction: 'lambda:InvokeFunction',
+              Resource: readers,
+            }),
+          ],
+        },
+      });
+    });
+
+    it('denies every write but screenshots, and never lambda:Invoke* everywhere, which would refuse the readers', () => {
+      tpl.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyName: 'AI-Dev-ReadOnly-write-deny',
+        Users: ['AI-Dev-ReadOnly'],
+        PolicyDocument: {
+          Statement: [
+            Match.objectLike({
+              Effect: 'Deny',
+              Resource: '*',
+              Action: Match.arrayWith(['iam:*', 's3:Delete*', 'dsql:*']),
+            }),
+            Match.objectLike({ Effect: 'Deny', Action: 's3:Put*', NotResource: Match.anyValue() }),
+          ],
+        },
+      });
+      const deny = resourcesOfType(tpl, 'AWS::IAM::Policy').find(
+        (policy) => policy.Properties?.PolicyName === 'AI-Dev-ReadOnly-write-deny',
+      );
+      expect(JSON.stringify(deny)).not.toContain('lambda:Invoke');
+    });
+
+    it('allows one write, s3:PutObject under screenshots/', () => {
+      tpl.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyName: 'AI-Dev-ReadOnly-screenshots-publish',
+        Users: ['AI-Dev-ReadOnly'],
+        PolicyDocument: {
+          Statement: [Match.objectLike({ Effect: 'Allow', Action: 's3:PutObject' })],
+        },
+      });
+    });
+
+    it('owns no IAM user, so the access key sessions hold survives every deploy', () => {
+      tpl.resourceCountIs('AWS::IAM::User', 0);
+    });
+  });
+
   describe('template snapshot', () => {
     it('matches the committed template, so drift shows up in the diff', async () => {
       const template = serializeTemplateForSnapshot(synth({ budgetEmail: 'hugo@example.com' }));

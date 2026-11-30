@@ -726,6 +726,129 @@
         ]
       }
     },
+    "AgentWriteDeny171CF752": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "iam:*",
+                "cloudformation:Create*",
+                "cloudformation:Update*",
+                "cloudformation:Delete*",
+                "cloudformation:Execute*",
+                "s3:Delete*",
+                "lambda:Create*",
+                "lambda:Update*",
+                "lambda:Delete*",
+                "cloudfront:Create*",
+                "cloudfront:Update*",
+                "cloudfront:Delete*",
+                "route53:Change*",
+                "route53:Create*",
+                "route53:Delete*",
+                "dsql:*"
+              ],
+              "Effect": "Deny",
+              "Resource": "*",
+              "Sid": "DenyEverythingElse"
+            },
+            {
+              "Action": "s3:Put*",
+              "Effect": "Deny",
+              "NotResource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "PreviewsBucketE65CC574",
+                        "Arn"
+                      ]
+                    },
+                    "/screenshots/*"
+                  ]
+                ]
+              },
+              "Sid": "DenyS3WritesOutsideTheScreenshotPrefix"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "AI-Dev-ReadOnly-write-deny",
+        "Users": [
+          "AI-Dev-ReadOnly"
+        ]
+      }
+    },
+    "AgentScreenshotsPublish528BFD35": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:PutObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "PreviewsBucketE65CC574",
+                        "Arn"
+                      ]
+                    },
+                    "/screenshots/*"
+                  ]
+                ]
+              },
+              "Sid": "PublishValidationScreenshots"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "AI-Dev-ReadOnly-screenshots-publish",
+        "Users": [
+          "AI-Dev-ReadOnly"
+        ]
+      }
+    },
+    "AgentProductionReaders64DFEDEC": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Properties": {
+        "Description": "",
+        "ManagedPolicyName": "AI-Dev-ReadOnly-agent-readers",
+        "Path": "/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": "arn:aws:lambda:eu-west-3:123456789012:function:*-prod-agent-reader*",
+              "Sid": "InvokeTheProductionReaders"
+            },
+            {
+              "Action": "lambda:Invoke*",
+              "Effect": "Deny",
+              "NotResource": "arn:aws:lambda:eu-west-3:123456789012:function:*-prod-agent-reader*",
+              "Sid": "DenyLambdaInvokeOutsideTheReaders"
+            },
+            {
+              "NotAction": "lambda:InvokeFunction",
+              "Effect": "Deny",
+              "Resource": "arn:aws:lambda:eu-west-3:123456789012:function:*-prod-agent-reader*",
+              "Sid": "DenyEveryLambdaActionOnTheReadersButInvoke"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Users": [
+          "AI-Dev-ReadOnly"
+        ]
+      }
+    },
     "NoMailSpf0FD1A3C5": {
       "Type": "AWS::Route53::RecordSet",
       "Properties": {
