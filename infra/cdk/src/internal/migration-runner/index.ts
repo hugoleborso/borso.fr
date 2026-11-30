@@ -20,6 +20,8 @@ import {
 } from './database-role.utils.js';
 import { runRetryingConcurrencyConflicts } from './concurrency-retry.js';
 import { computeIndexBuildDeadline } from './index-build-jobs.utils.js';
+import { settleInFlightIndexBuilds } from './index-build-wait.js';
+import { shouldDropLeftoverBeforeCreate } from './leftover-schema.utils.js';
 import { selectAppliedMigrations } from './pending-migrations.utils.js';
 import { hasSchema, listColumns, listTablesInSchema } from './schema-catalogue.js';
 
@@ -237,6 +239,25 @@ async function provisionSchema(
   await retireDroppedReader(sql, props, oldProps);
 }
 
+async function dropLeftoverOfFailedCreate(
+  sql: postgres.Sql,
+  props: ResourceProps,
+  indexBuildDeadline: number,
+): Promise<void> {
+  if (!shouldDropLeftoverBeforeCreate(props.schemaName)) return;
+  await settleInFlightIndexBuilds(sql, props.schemaName, indexBuildDeadline);
+  await dropSchema(sql, props.schemaName);
+}
+
+async function createSchema(
+  sql: postgres.Sql,
+  props: ResourceProps,
+  indexBuildDeadline: number,
+): Promise<void> {
+  await dropLeftoverOfFailedCreate(sql, props, indexBuildDeadline);
+  await provisionSchema(sql, props, undefined, indexBuildDeadline);
+}
+
 async function deprovisionSchema(sql: postgres.Sql, props: ResourceProps): Promise<void> {
   await dropSchema(sql, props.schemaName);
   await removeRole(sql, props.apiRoleName);
@@ -247,7 +268,7 @@ async function deprovisionSchema(sql: postgres.Sql, props: ResourceProps): Promi
  * @Blueprint custom-resource-handler
  * @BlueprintName Custom Resource Handler
  * @BlueprintUsage Use for the Lambda behind a CloudFormation custom resource.
- * @BlueprintDescription Dispatches on `RequestType` through a frozen record of the three CloudFormation events rather than a switch, so a missing branch is a type error instead of a deploy that hangs waiting for a response. Create and Update deliberately map to the same idempotent provisioning function. The connection is opened once, the dispatched work runs inside `try`, and `sql.end()` runs in `finally` so a failed migration still closes its connection instead of holding the cluster's slot until the Lambda times out. The returned `PhysicalResourceId` falls back to a value derived from the schema name, and is otherwise passed straight through, because changing it tells CloudFormation to delete the old resource.
+ * @BlueprintDescription Dispatches on `RequestType` through a frozen record of the three CloudFormation events rather than a switch, so a missing branch is a type error instead of a deploy that hangs waiting for a response. Create and Update deliberately map to the same idempotent provisioning function, except that a Create of any schema but production first drops what a failed Create left, because CDK's provider framework skips the Delete of a resource whose Create failed. The connection is opened once, the dispatched work runs inside `try`, and `sql.end()` runs in `finally` so a failed migration still closes its connection instead of holding the cluster's slot until the Lambda times out. The returned `PhysicalResourceId` falls back to a value derived from the schema name, and is otherwise passed straight through, because changing it tells CloudFormation to delete the old resource.
  */
 export async function handler(event: CfnEvent): Promise<CfnResponse> {
   const props = event.ResourceProperties;
@@ -255,7 +276,7 @@ export async function handler(event: CfnEvent): Promise<CfnResponse> {
   const indexBuildDeadline = computeIndexBuildDeadline(Date.now());
 
   const applyByRequestType = {
-    Create: async (sql: postgres.Sql) => provisionSchema(sql, props, undefined, indexBuildDeadline),
+    Create: async (sql: postgres.Sql) => createSchema(sql, props, indexBuildDeadline),
     Update: async (sql: postgres.Sql) =>
       provisionSchema(sql, props, event.OldResourceProperties, indexBuildDeadline),
     Delete: async (sql: postgres.Sql) => deprovisionSchema(sql, props),
