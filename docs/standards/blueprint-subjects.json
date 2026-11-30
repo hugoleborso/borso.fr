@@ -490,7 +490,7 @@
   "apps/borso-fr/site/src/warp/warp-navigation.core.test.ts": {
     "describe": "test-pure-unit"
   },
-  "apps/borso-fr/vitest.config.ts": {
+  "apps/borso-fr/vitest.mutation.config.ts": {
     "defineConfig": "workspace-test-config"
   },
   "apps/borsouvertures/site/src/components/atoms/BoardView.test.tsx": {
