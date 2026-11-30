@@ -32,6 +32,7 @@ import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import { HOSTED_ZONE_NAME } from './certs-stack.js';
+import { grantAgentReadOnlyUser } from './agent-read-only-user.js';
 import { createDeployRoles } from './deploy-roles.js';
 
 const PREVIEWS_DOMAIN = `*.preview.${HOSTED_ZONE_NAME}`;
@@ -154,6 +155,7 @@ export class SharedStack extends Stack {
       account: this.account,
     });
 
+    grantAgentReadOnlyUser(this, { previewsBucket });
     this.createNoMailRecords(zone);
     this.createMonthlyBudgets(props.budgetEmail);
 
