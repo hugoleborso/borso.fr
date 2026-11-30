@@ -30,13 +30,8 @@ function readTextOrNull(path: string): string | null {
   }
 }
 
-function runCommand(
-  command: string,
-  args: readonly string[],
-  input?: string,
-  directory = PROJECT_DIRECTORY,
-): CommandResult {
-  const result = spawnSync(command, args, { cwd: directory, input, encoding: 'utf8' });
+function runCommand(command: string, args: readonly string[], input?: string): CommandResult {
+  const result = spawnSync(command, args, { cwd: PROJECT_DIRECTORY, input, encoding: 'utf8' });
   return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
@@ -57,8 +52,11 @@ function runSafely(check: Check, input: HookInput): Verdict {
 }
 
 function locateCallerCheckout(input: HookInput): string {
-  const root = runCommand('git', ['rev-parse', '--show-toplevel'], undefined, input.cwd);
-  return root.status === 0 ? root.stdout.replace(/\n+$/u, '') : PROJECT_DIRECTORY;
+  const root = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd: input.cwd,
+    encoding: 'utf8',
+  });
+  return root.status === 0 ? root.stdout.trim() : PROJECT_DIRECTORY;
 }
 
 function logRefusals(outcome: HookOutcome, input: HookInput): void {
