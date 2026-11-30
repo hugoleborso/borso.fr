@@ -32,8 +32,15 @@ async function encodePng(canvas: HTMLCanvasElement): Promise<Blob> {
   return blob;
 }
 
+export interface PosterRenderOptions {
+  readonly pixelBudget?: number;
+}
+
 // @FollowsBlueprint adapter-direct-upload
-export async function renderPdfPosterAsPng(file: File): Promise<File> {
+export async function renderPdfPosterAsPng(
+  file: File,
+  options: PosterRenderOptions = {},
+): Promise<File> {
   const [pdfjs, worker] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
@@ -45,7 +52,7 @@ export async function renderPdfPosterAsPng(file: File): Promise<File> {
     const page = await document.getPage(FIRST_PAGE);
     const pageSize = page.getViewport({ scale: UNIT_SCALE });
     const viewport = page.getViewport({
-      scale: selectRenderScale(pageSize.width, pageSize.height),
+      scale: selectRenderScale(pageSize.width, pageSize.height, options.pixelBudget),
     });
     const drawn = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
     const drawnContext = readContext(drawn);

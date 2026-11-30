@@ -24,6 +24,8 @@ interface FakeRenderParameters {
   readonly viewport: PaintSize;
 }
 
+const SMALL_PIXEL_BUDGET = 30_000;
+
 const destroyLoadingTask = vi.fn(async () => undefined);
 const openedDocuments = vi.hoisted((): unknown[] => []);
 
@@ -124,13 +126,13 @@ describe('renderPdfPosterAsPng', () => {
     const context = createFakeContext();
     stubCanvas(context, new Blob(['png'], { type: 'image/png' }));
 
-    const poster = await renderPdfPosterAsPng(pdfFile());
+    const poster = await renderPdfPosterAsPng(pdfFile(), { pixelBudget: SMALL_PIXEL_BUDGET });
 
     expect(poster.name).toBe('poster.png');
     expect(poster.type).toBe('image/png');
     expect(openedDocuments).toEqual([{ data: new Uint8Array(new TextEncoder().encode('%PDF')) }]);
     expect(canvases.map((canvas) => [canvas.width, canvas.height])).toEqual([
-      [2000, 1500],
+      [200, 150],
       [29, 40],
     ]);
     expect(context.drawImage).toHaveBeenCalledWith(canvases[0], 2, 1, 29, 40, 0, 0, 29, 40);
@@ -147,6 +149,8 @@ describe('renderPdfPosterAsPng', () => {
   it('fails when the canvas cannot be encoded', async () => {
     stubCanvas(createFakeContext(), null);
 
-    await expect(renderPdfPosterAsPng(pdfFile())).rejects.toThrow('could not be encoded');
+    await expect(
+      renderPdfPosterAsPng(pdfFile(), { pixelBudget: SMALL_PIXEL_BUDGET }),
+    ).rejects.toThrow('could not be encoded');
   });
 });
