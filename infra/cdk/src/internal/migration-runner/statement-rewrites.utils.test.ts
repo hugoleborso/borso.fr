@@ -66,6 +66,16 @@ describe('makeIdempotent', () => {
     );
   });
 
+  it('leaves a block comment that spans lines alone and rewrites the statement after it', () => {
+    expect(
+      makeIdempotent(
+        '/* CREATE TABLE "old"\n   CREATE TABLE "older" */ CREATE TABLE "widget" (id TEXT)',
+      ),
+    ).toBe(
+      '/* CREATE TABLE "old"\n   CREATE TABLE "older" */ CREATE TABLE IF NOT EXISTS "widget" (id TEXT)',
+    );
+  });
+
   it('rewrites a statement carrying a trailing comment on the same line', () => {
     expect(makeIdempotent('CREATE SCHEMA "pr_27" -- and CREATE SCHEMA again')).toBe(
       'CREATE SCHEMA IF NOT EXISTS "pr_27" -- and CREATE SCHEMA again',

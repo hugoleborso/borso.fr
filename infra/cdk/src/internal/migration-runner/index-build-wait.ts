@@ -1,5 +1,10 @@
 import type postgres from 'postgres';
 import {
+  SCHEDULED_JOBS_QUERY,
+  type ScheduledJobRow,
+  selectInFlightIndexBuilds,
+} from './index-build-barrier.utils.js';
+import {
   classifyIndexBuildJob,
   describeInvalidIndex,
   describeMissingIndex,
@@ -64,6 +69,20 @@ async function waitForIndexBuild(
     });
     if (step.kind !== 'poll-again') return finishIndexBuild(sql, schemaName, indexName, step);
     await pauseBeforeNextPoll();
+  }
+}
+
+export async function settleInFlightIndexBuilds(
+  sql: postgres.Sql,
+  schemaName: string,
+  deadlineMilliseconds: number,
+): Promise<void> {
+  const inFlightBuilds = selectInFlightIndexBuilds(
+    await sql.unsafe<ScheduledJobRow[]>(SCHEDULED_JOBS_QUERY),
+    schemaName,
+  );
+  for (const { jobId, indexName } of inFlightBuilds) {
+    await waitForIndexBuild(sql, schemaName, indexName, jobId, deadlineMilliseconds);
   }
 }
 

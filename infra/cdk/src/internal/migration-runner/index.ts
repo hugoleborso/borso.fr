@@ -1,5 +1,6 @@
 import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import postgres from 'postgres';
+import { applyMigrations, type Migration, readAppliedMigrationNames } from './apply-migrations.js';
 import {
   buildCloneInsertSql,
   buildReplaceBeforeCloneSql,
@@ -18,16 +19,9 @@ import {
   type TableAccess,
 } from './database-role.utils.js';
 import { runRetryingConcurrencyConflicts } from './concurrency-retry.js';
-import { computeIndexBuildDeadline, type StatementRow } from './index-build-jobs.utils.js';
-import { settleIndexBuild } from './index-build-wait.js';
-import { selectAppliedMigrations, selectPendingMigrations } from './pending-migrations.utils.js';
+import { computeIndexBuildDeadline } from './index-build-jobs.utils.js';
+import { selectAppliedMigrations } from './pending-migrations.utils.js';
 import { hasSchema, listColumns, listTablesInSchema } from './schema-catalogue.js';
-import { splitStatements } from './statement-rewrites.utils.js';
-
-interface Migration {
-  readonly name: string;
-  readonly sql: string;
-}
 
 interface CloneFromSchemaProps {
   readonly sourceSchemaName: string;
@@ -94,16 +88,6 @@ async function ensureSchema(sql: postgres.Sql, schemaName: string): Promise<void
   `);
 }
 
-async function readAppliedMigrationNames(
-  sql: postgres.Sql,
-  schemaName: string,
-): Promise<ReadonlySet<string>> {
-  const applied = await sql.unsafe<{ name: string }[]>(
-    `SELECT name FROM "${schemaName}"._migrations`,
-  );
-  return new Set(applied.map((row) => row.name));
-}
-
 async function copySourceRows(
   sql: postgres.Sql,
   targetSchemaName: string,
@@ -151,36 +135,6 @@ async function migrateFromSource(
     indexBuildDeadline,
   );
   await copySourceRows(sql, props.schemaName, config);
-}
-
-async function applyMigrations(
-  sql: postgres.Sql,
-  schemaName: string,
-  migrations: readonly Migration[],
-  indexBuildDeadline: number,
-): Promise<void> {
-  const appliedNames = await readAppliedMigrationNames(sql, schemaName);
-  const submittedMigrations: {
-    name: string;
-    statements: { statement: string; rows: readonly StatementRow[] }[];
-  }[] = [];
-  for (const migration of selectPendingMigrations(migrations, appliedNames)) {
-    await sql.unsafe(`SET search_path TO "${schemaName}"`);
-    const statements = [];
-    for (const statement of splitStatements(migration.sql)) {
-      statements.push({ statement, rows: await sql.unsafe(statement) });
-    }
-    submittedMigrations.push({ name: migration.name, statements });
-  }
-  for (const { name, statements } of submittedMigrations) {
-    for (const { statement, rows } of statements) {
-      await settleIndexBuild(sql, schemaName, statement, rows, indexBuildDeadline);
-    }
-    await sql.unsafe(
-      `INSERT INTO "${schemaName}"._migrations(name) VALUES ($1) ON CONFLICT (name) DO NOTHING`,
-      [name],
-    );
-  }
 }
 
 async function dropSchema(sql: postgres.Sql, schemaName: string): Promise<void> {
