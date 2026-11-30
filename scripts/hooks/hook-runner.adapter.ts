@@ -66,9 +66,11 @@ function logRefusals(outcome: HookOutcome, input: HookInput): void {
   }
 }
 
-export function runHook(checksByEvent: Readonly<Record<HookEvent, readonly Check[]>>): void {
+export async function runHook(
+  loadChecks: (event: HookEvent) => Promise<readonly Check[]>,
+): Promise<void> {
   const input: HookInput = JSON.parse(readFileSync(0, 'utf8'));
-  const checks = checksByEvent[input.hook_event_name] ?? [];
+  const checks = await loadChecks(input.hook_event_name);
   const verdicts = selectChecksFor(checks, input.tool_name).map((check) => runSafely(check, input));
   const outcome = renderOutcome(input.hook_event_name, verdicts);
   logRefusals(outcome, input);

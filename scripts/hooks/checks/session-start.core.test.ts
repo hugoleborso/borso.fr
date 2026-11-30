@@ -16,14 +16,18 @@ function createWorld(
   install: CommandResult,
   environment: Readonly<Record<string, string>>,
   browsers = '',
+  pinnedNode: string | null = null,
+  installedNode = '/opt/node24/bin/node',
 ): { world: HookWorld; calls: Call[] } {
   const calls: Call[] = [];
   const world: HookWorld = {
     projectDirectory: '/repo',
     readEnvironment: (name) => environment[name],
-    readText: () => null,
+    readText: (path) => (path === '.nvmrc' ? pinnedNode : null),
     run: (command, args, input) => {
       calls.push({ command, args, input });
+      if (command === 'test')
+        return { status: args[1] === installedNode ? 0 : 1, stdout: '', stderr: '' };
       if (args[0] === '/repo/scripts/install-repo-deps.sh') return install;
       return { status: 0, stdout: command === 'bash' ? browsers : '', stderr: '' };
     },
@@ -57,6 +61,27 @@ describe('sessionStart', () => {
         input: undefined,
       },
     ]);
+  });
+
+  it('puts the Node the repository pins ahead of the image default, when the image ships it', () => {
+    const { world, calls } = createWorld(INSTALLED, { CLAUDE_ENV_FILE: '/env' }, '', '24.22.3\n');
+    sessionStart.run(INPUT, world);
+
+    expect(calls.slice(1, 4)).toEqual([
+      { command: 'tee', args: ['-a', '/env'], input: 'export PATH="$HOME/.local/bin:$PATH"\n' },
+      { command: 'test', args: ['-x', '/opt/node24/bin/node'], input: undefined },
+      { command: 'tee', args: ['-a', '/env'], input: 'export PATH=/opt/node24/bin:"$PATH"\n' },
+    ]);
+  });
+
+  it('leaves PATH alone when the pinned Node is absent or the pin does not parse', () => {
+    const absent = createWorld(INSTALLED, { CLAUDE_ENV_FILE: '/env' }, '', '26.0.0\n');
+    sessionStart.run(INPUT, absent.world);
+    const unparsed = createWorld(INSTALLED, { CLAUDE_ENV_FILE: '/env' }, '', 'lts/iron\n');
+    sessionStart.run(INPUT, unparsed.world);
+
+    expect(absent.calls.filter(({ input }) => input?.includes('/opt/node'))).toEqual([]);
+    expect(unparsed.calls.map(({ command }) => command)).toEqual(['bash', 'tee', 'bash']);
   });
 
   it('points Playwright at the aligned browsers folder, quoted for the shell', () => {
