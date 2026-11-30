@@ -94,6 +94,8 @@ that was fixed and should be removed.
   match: 300-line | max-lines | line ceiling | line cap
 - `validators-and-specs-disagree` · Build · A validator grades against a checklist or spec row that is wrong or missing
   match: graded pass | checklist named | validator failed | spec told | technical passes | test strategy | spec and plan both
+- `session-start-never-installed` · Build · The session start did not install, so the pinned Node, agent-browser or the AWS CLI is missing
+  match: not on path | unsupported engine | agent-browser: command not found | --cli-binary-format | err_module_not_found
 - `session-attached-from-another-repository` · Build · The session started in another repository, so this one's hooks and setup never ran
   match: another repository | attached repository | register_repo_root | session carried | talos repository | missing until
 - `workspace-commands-depend-on-the-directory` · Build · A pnpm or vitest command means something different depending on where it runs
