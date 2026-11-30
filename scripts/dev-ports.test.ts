@@ -35,4 +35,13 @@ describe('local API ports', () => {
     expect(proxied).toBeDefined();
     expect(proxied).toBe(listened);
   });
+
+  it.each(DEV_ENTRY_POINTS)('names the port %s listens on in every test setup', (entryPoint) => {
+    const listened = API_PORT.exec(readFileSync(join(ROOT, entryPoint), 'utf8'))?.[1];
+    const named = globSync(`${readApplication(entryPoint)}/test/*.ts`, { cwd: ROOT }).flatMap(
+      (setup) => API_PORT.exec(readFileSync(join(ROOT, setup), 'utf8'))?.[1] ?? [],
+    );
+
+    expect(named.filter((port) => port !== listened)).toEqual([]);
+  });
 });
