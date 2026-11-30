@@ -87,7 +87,7 @@ export const CONTEXT_SECTION_HEADINGS: Readonly<Record<ContextSectionName, strin
 
 const WEEK_ABSENT_LINE = '- aucune semaine générée';
 
-function selectOpenTodosOf(list: string) {
+function buildOpenTodoFilter(list: string) {
   return (todo: ContextTodo) => todo.list === list && !todo.done && !todo.removed;
 }
 
@@ -97,7 +97,7 @@ function describeDueDate(todo: ContextTodo): string {
 
 function renderTodos(todos: readonly ContextTodo[], list: string): string[] {
   return todos
-    .filter(selectOpenTodosOf(list))
+    .filter(buildOpenTodoFilter(list))
     .map((todo) => `- ${todo.text}${describeDueDate(todo)}`);
 }
 
@@ -165,17 +165,13 @@ function renderEventLines(events: readonly ContextEvent[]): string[] {
   );
 }
 
-function hasMarkdown(value: unknown): value is { readonly markdown: string } {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'markdown' in value &&
-    typeof value.markdown === 'string'
-  );
+function hasMarkdown(value: object): value is { readonly markdown: string } {
+  return 'markdown' in value && typeof value.markdown === 'string';
 }
 
 function renderWeekLines(week: unknown): string[] {
   if (week === null) return [WEEK_ABSENT_LINE];
+  if (typeof week !== 'object') return [stringifyState(week)];
   return [hasMarkdown(week) ? week.markdown.trim() : stringifyState(week)];
 }
 
@@ -199,7 +195,7 @@ function renderSectionLines(input: ContextSectionInput): string[] {
     case 'personal_todos':
     case 'work_todos':
       return input.todos
-        .filter(selectOpenTodosOf(TODO_LIST_OF_SECTION[input.section]))
+        .filter(buildOpenTodoFilter(TODO_LIST_OF_SECTION[input.section]))
         .map((todo) => `- ${todo.text}${describeDueDate(todo)} (id ${todo.id})`);
     case 'open_commitments':
       return renderCommitmentLines(input.commitments);

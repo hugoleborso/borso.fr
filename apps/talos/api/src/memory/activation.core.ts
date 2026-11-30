@@ -8,6 +8,9 @@ export const ACTIVATION_DOCUMENT_SLUGS = ['talos/vocal'] as const;
 export const ON_DEMAND_DOCUMENT_SLUGS = ['talos/claude-md', 'talos/regles'] as const;
 export const CLOSE_PERSON_SLUG_PREFIX = 'second-brain/personnes/';
 export const PREFERENCE_SLUG_PREFIX = 'preferences/';
+export const CONTEXT_SECTION_TOOL = 'get_startup_context';
+export const DOCUMENT_TOOL = 'read_document';
+export const SKILLS_TOOL = 'list_skills';
 const MINIMUM_CLOSENESS = 4;
 const WHO_LIMIT = 120;
 const ELLIPSIS = '…';
@@ -76,15 +79,15 @@ function listLoadable(preferenceSlugs: readonly string[]): LoadableItem[] {
   return [
     ...CONTEXT_SECTION_NAMES.map((section) => ({
       what: CONTEXT_SECTION_HEADINGS[section],
-      tool: 'get_startup_context',
+      tool: CONTEXT_SECTION_TOOL,
       input: { section },
     })),
     ...[...ON_DEMAND_DOCUMENT_SLUGS, ...preferenceSlugs].map((slug) => ({
       what: slug,
-      tool: 'read_document',
+      tool: DOCUMENT_TOOL,
       input: { slug },
     })),
-    { what: 'skills', tool: 'list_skills' },
+    { what: 'skills', tool: SKILLS_TOOL },
   ];
 }
 

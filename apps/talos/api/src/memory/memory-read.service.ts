@@ -61,8 +61,9 @@ const RECENT_EVENT_COUNT = 30;
 const SQL_TIMEOUT_MILLISECONDS = 10_000;
 const CUTOVER_STATE_KEY = 'cutover';
 const DATABASE_CUTOVER = 'database';
-const PREFERENCES_PREFIX = 'preferences/';
 const WEEK_STATE_KEY = 'semaine';
+const CURSORS_STATE_KEY = 'cursors';
+const LAST_SCAN_STATE_KEY = 'last_scan';
 
 export interface MemoryStatus {
   readonly cutover: 'git' | 'database';
@@ -108,11 +109,11 @@ export async function readMemoryStatus(tokenName: string | null): Promise<Memory
 
 export async function composeMemoryContext(budgetBytes: number, now: Date): Promise<string> {
   const [preferences, focus, todos, commitments, states, events, entities] = await Promise.all([
-    listDocumentsUnder(PREFERENCES_PREFIX),
+    listDocumentsUnder(PREFERENCE_SLUG_PREFIX),
     listFocusItems(),
     listTodos(),
     listCommitments(),
-    listStates(['cursors', 'last_scan']),
+    listStates([CURSORS_STATE_KEY, LAST_SCAN_STATE_KEY]),
     listRecentEvents(RECENT_EVENT_COUNT),
     listEntities(),
   ]);
@@ -124,8 +125,8 @@ export async function composeMemoryContext(budgetBytes: number, now: Date): Prom
       focus,
       todos,
       commitments,
-      cursors: stateValue('cursors'),
-      lastScan: stateValue('last_scan'),
+      cursors: stateValue(CURSORS_STATE_KEY),
+      lastScan: stateValue(LAST_SCAN_STATE_KEY),
       events,
       entities,
     },
@@ -276,8 +277,8 @@ const CONTEXT_SECTION_READERS: Readonly<
   week: async () => ({ section: 'week', week: await readStateValue(WEEK_STATE_KEY) }),
   sources: async () => {
     const [cursors, lastScan] = await Promise.all([
-      readStateValue('cursors'),
-      readStateValue('last_scan'),
+      readStateValue(CURSORS_STATE_KEY),
+      readStateValue(LAST_SCAN_STATE_KEY),
     ]);
     return { section: 'sources', cursors, lastScan };
   },

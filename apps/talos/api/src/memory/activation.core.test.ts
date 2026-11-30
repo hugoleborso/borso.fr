@@ -88,6 +88,10 @@ describe('describeWho', () => {
     expect(describeWho('Ami de  [[lulu]]\net voisin')).toBe('Ami de lulu et voisin');
   });
 
+  it('trims the spaces around the sentence', () => {
+    expect(describeWho(' Amie. ')).toBe('Amie');
+  });
+
   it('answers nothing for no summary', () => {
     expect(describeWho(null)).toBe('');
   });

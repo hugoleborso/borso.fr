@@ -17,8 +17,8 @@ The smallest change that meets it: shrink `activate_talos`, and give `get_startu
 
 1. `activate_talos` answers:
    - `documents`: the document `talos/vocal` alone, and `missing: ["talos/vocal"]` when it is absent.
-   - `closePeople`: one line per entity whose slug starts with `second-brain/personnes/`, not archived, with closeness 5 or 4, closest first then by name. A line is `<title> (p<closeness>, <slug>) : <who>`, where `<who>` is the first sentence of the summary, its `(src: …)` references removed, each `[[a/b/c]]` link shortened to `c`, cut at 120 characters. No summary gives the line without ` : <who>`.
-   - `loadable`: one item `{ what, tool, input }` per part that can be loaded, in this order: each section of `get_startup_context`, `talos/claude-md` and `talos/regles` through `read_document`, each document under `preferences/` through `read_document`, and the skills through `list_skills`.
+   - `closePeople`: one line per entity whose slug starts with `second-brain/personnes/`, not archived, with closeness 5 or 4, closest first then by name. A line is `<title> (p<closeness>, <slug>) : <who>`, where `<who>` is the first sentence of the summary, its `(src: …)` references removed, each `[[a/b/c]]` link shortened to `c`, cut at 120 characters followed by `…`. No summary gives the line without ` : <who>`.
+   - `loadable`: one item `{ what, tool, input? }` per part that can be loaded, in this order: each section of `get_startup_context`, `talos/claude-md` and `talos/regles` through `read_document`, each document under `preferences/` through `read_document`, and the skills through `list_skills`, the one item without `input`.
    It never loads a skill body and writes nothing.
 2. `get_startup_context` takes a required `section` among `focus`, `personal_todos`, `work_todos`, `open_commitments`, `week`, `sources`, `recent_events`, and answers `{ markdown }` holding that section alone:
    - `focus`: the focus items, as in the startup context.

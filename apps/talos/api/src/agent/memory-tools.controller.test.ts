@@ -136,6 +136,27 @@ describe('memory read tools (back-e2e)', () => {
     );
   });
 
+  it('reads the week and the sources from their stored states', async () => {
+    await writeMemory(
+      [
+        { op: 'state.set', key: 'semaine', value: { markdown: '- **Lun 30** · daily' } },
+        { op: 'state.set', key: 'cursors', value: { gmail: '2026-11-30' } },
+        { op: 'state.set', key: 'last_scan', value: { par: 'brief' } },
+      ],
+      'week-and-sources',
+    );
+
+    expect((await callTool(assistant, 'get_startup_context', { section: 'week' })).body).toEqual({
+      markdown: '## Semaine\n\n- **Lun 30** · daily\n',
+    });
+    expect((await callTool(assistant, 'get_startup_context', { section: 'sources' })).body).toEqual(
+      {
+        markdown:
+          '## État des sources\n\n- curseurs : {"gmail":"2026-11-30"}\n- dernier scan : {"par":"brief"}\n',
+      },
+    );
+  });
+
   it('lists the skills by name with their first line, and loads one on demand', async () => {
     await writeDocuments({
       'talos/skills/trier-mails': '\n## Trier les mails\nCorps',

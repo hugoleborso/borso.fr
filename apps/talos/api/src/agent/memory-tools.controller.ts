@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import {
+  CONTEXT_SECTION_TOOL,
+  DOCUMENT_TOOL,
+  SKILLS_TOOL,
   defineTool,
   READ_ONLY_TOOL,
   type ToolDefinition,
@@ -34,7 +37,7 @@ export const MEMORY_READ_TOOLS: readonly ToolDefinition[] = [
     run: async () => await readActivation(),
   }),
   defineTool({
-    name: 'get_startup_context',
+    name: CONTEXT_SECTION_TOOL,
     description:
       'Use it to load one part of the current situation only when the conversation needs it: focus, personal_todos, work_todos, open_commitments, week, sources or recent_events. Returns that section as markdown, todos with their ids.',
     inputSchema: contextSectionInputSchema,
@@ -66,7 +69,7 @@ export const MEMORY_READ_TOOLS: readonly ToolDefinition[] = [
     run: async ({ query }) => await runMemoryQuery(query),
   }),
   defineTool({
-    name: 'read_document',
+    name: DOCUMENT_TOOL,
     description:
       'Use it to read one memory document, such as a preference or a state file, by its slug. Returns its content and content type.',
     inputSchema: slugQuerySchema,
@@ -82,7 +85,7 @@ export const MEMORY_READ_TOOLS: readonly ToolDefinition[] = [
     run: async ({ key }) => await readMemoryState(key),
   }),
   defineTool({
-    name: 'list_skills',
+    name: SKILLS_TOOL,
     description:
       'Use it to see which skills Talos can follow before loading one. Returns each skill name with its one-line description.',
     inputSchema: z.object({}),

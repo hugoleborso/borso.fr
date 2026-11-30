@@ -165,6 +165,8 @@ export {
   runMemoryQuery,
 };
 
+export { CONTEXT_SECTION_TOOL, DOCUMENT_TOOL, SKILLS_TOOL } from '../memory/activation.core';
+
 export {
   ADDITIVE_WRITE_TOOL,
   defineTool,
