@@ -271,6 +271,25 @@ describe('migration-runner handler — cloneFromSchema (Neon-branch pattern)', (
     ]);
   });
 
+  it('names the migration and the statement that failed, which CloudFormation and the CI log keep after the rollback deletes the log group', async () => {
+    state.rejectOnceWhen = {
+      fragment: 'DELETE FROM "sketch_clip"',
+      error: new Error('column "song_id" does not exist'),
+    };
+    await expect(
+      handler({
+        RequestType: 'Create',
+        ResourceProperties: {
+          ...baseProps,
+          schemaName: 'pragma_pr_436',
+          migrations: [inspirationsAndSketches, compositions],
+        },
+      }),
+    ).rejects.toThrow(
+      /^\d{4}_\w+\.sql: column "song_id" does not exist \[statement: DELETE FROM "sketch_clip"/,
+    );
+  });
+
   it('settles the builds a failed attempt left in flight before its retry drops sketch_lane again', async () => {
     state.existingSchemas.add('prod');
     state.sourceAppliedMigrations.set('prod', [inspirationsAndSketches.name, compositions.name]);
