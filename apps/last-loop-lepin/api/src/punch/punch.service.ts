@@ -89,7 +89,7 @@ async function recordPunchUnlessLoopTaken(
 /**
  * @Blueprint service-orchestration
  * @BlueprintName Service Orchestration
- * @BlueprintUsage Use for a workflow that reads, decides, then writes. The service is the only impure layer allowed to be interesting.
+ * @BlueprintUsage Use for a workflow that checks a request against what it reads, then writes. The read answers the ordinary case with a named reason; a rule about rows or a row another request can write at the same moment is claimed by the write, never decided from the read. The service is the only impure layer allowed to be interesting.
  * @BlueprintDescription Reads the edition through the repository, hands it to a pure decision function in punch.core.ts, throws a named domain error when the decision rejects, and writes through the repository. A rule that depends on rows other requests can write at the same moment, here one active punch per runner and loop, is never decided from a read: the write itself claims it under a primary key in the same transaction, and losing the claim is what raises the conflict. The branches live in the core file and the uniqueness lives in the key, so the service reads as a sequence of steps.
  */
 export async function registerPunch(input: RegisterPunchInput, now: Date): Promise<LoopPunch> {

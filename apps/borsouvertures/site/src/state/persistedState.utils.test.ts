@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_PERSISTED_STATE,
   isNewCardsPerDay,
   listNewCardsPerDayChoices,
   NEW_CARDS_PER_DAY_DEFAULT,
@@ -29,14 +30,29 @@ const OTHER_VALID_STATE: PersistedState = {
 
 // @FollowsBlueprint test-pure-unit
 describe('parsePersistedState', () => {
-  it('returns null for malformed JSON', () => {
-    expect(parsePersistedState('{not json')).toBeNull();
+  it('answers the defaults when nothing was stored', () => {
+    expect(parsePersistedState(null)).toEqual(DEFAULT_PERSISTED_STATE);
   });
 
-  it('returns null for a non-object root', () => {
-    expect(parsePersistedState(JSON.stringify(['array']))).toBeNull();
-    expect(parsePersistedState(JSON.stringify('string'))).toBeNull();
-    expect(parsePersistedState(JSON.stringify(null))).toBeNull();
+  it('answers the defaults for malformed JSON', () => {
+    expect(parsePersistedState('{not json')).toEqual(DEFAULT_PERSISTED_STATE);
+  });
+
+  it('answers the defaults for a non-object root', () => {
+    expect(parsePersistedState(JSON.stringify(['array']))).toEqual(DEFAULT_PERSISTED_STATE);
+    expect(parsePersistedState(JSON.stringify('string'))).toEqual(DEFAULT_PERSISTED_STATE);
+    expect(parsePersistedState(JSON.stringify(null))).toEqual(DEFAULT_PERSISTED_STATE);
+  });
+
+  it('starts on white, the chess.com board, 10 new cards, the 2000 step, the bar shown and no sound', () => {
+    expect(DEFAULT_PERSISTED_STATE).toEqual({
+      side: 'white',
+      boardStyle: 'chesscom',
+      newCardsPerDay: 10,
+      opponentStrength: 'elo-2000',
+      isEvaluationBarShown: true,
+      isMoveSoundOn: false,
+    });
   });
 
   it('round-trips a valid state', () => {
@@ -79,14 +95,6 @@ describe('parsePersistedState', () => {
     });
   });
 
-  it('rejects an opponent strength that is not a step', () => {
-    const corrupted: Record<string, unknown> = { ...VALID_STATE, opponentStrength: 'elo-2100' };
-    expect(parsePersistedState(JSON.stringify(corrupted))).toBeNull();
-    expect(
-      parsePersistedState(JSON.stringify({ ...VALID_STATE, opponentStrength: null })),
-    ).toBeNull();
-  });
-
   it('keeps the side, the board and the settings of a record that still holds the old Explore fields', () => {
     const storedBefore = {
       ...VALID_STATE,
@@ -100,19 +108,38 @@ describe('parsePersistedState', () => {
     expect(parsePersistedState(JSON.stringify(storedBefore))).toEqual(VALID_STATE);
   });
 
-  it('rejects an unknown side value', () => {
-    const corrupted: Record<string, unknown> = { ...VALID_STATE, side: 'middle' };
-    expect(parsePersistedState(JSON.stringify(corrupted))).toBeNull();
+  it.each([
+    ['a side that is not a colour', { side: 'middle' }, { side: 'white' }],
+    ['a board that is not a string', { boardStyle: 42 }, { boardStyle: 'chesscom' }],
+    [
+      'a board this version no longer offers',
+      { boardStyle: 'classique' },
+      { boardStyle: 'chesscom' },
+    ],
+    [
+      'an opponent strength that is not a step',
+      { opponentStrength: 'elo-2100' },
+      { opponentStrength: 'elo-2000' },
+    ],
+    [
+      'an opponent strength stored as null',
+      { opponentStrength: null },
+      { opponentStrength: 'elo-2000' },
+    ],
+    ['a count of new cards out of range', { newCardsPerDay: 31 }, { newCardsPerDay: 10 }],
+  ])('keeps every other setting of a record holding %s', (_label, outdated, fallback) => {
+    expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, ...outdated }))).toEqual({
+      ...VALID_STATE,
+      ...fallback,
+    });
   });
 
-  it('rejects a non-string boardStyle', () => {
-    const corrupted: Record<string, unknown> = { ...VALID_STATE, boardStyle: 42 };
-    expect(parsePersistedState(JSON.stringify(corrupted))).toBeNull();
-  });
-
-  it('rejects a string boardStyle that is not a known theme id', () => {
-    const corrupted: Record<string, unknown> = { ...VALID_STATE, boardStyle: 'classique' };
-    expect(parsePersistedState(JSON.stringify(corrupted))).toBeNull();
+  it('keeps every other setting of a record that lacks the count of new cards', () => {
+    const { newCardsPerDay: _newCardsPerDay, ...withoutField } = VALID_STATE;
+    expect(parsePersistedState(JSON.stringify(withoutField))).toEqual({
+      ...VALID_STATE,
+      newCardsPerDay: 10,
+    });
   });
 });
 
@@ -150,10 +177,7 @@ describe('the new cards per day setting', () => {
     expect(toNewCardsPerDay('many', 7)).toBe(7);
   });
 
-  it('discards a stored record that lacks the field or holds a count out of range', () => {
-    const { newCardsPerDay: _newCardsPerDay, ...withoutField } = VALID_STATE;
-    expect(parsePersistedState(JSON.stringify(withoutField))).toBeNull();
-    expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, newCardsPerDay: 31 }))).toBeNull();
+  it('reads back the largest count a record may hold', () => {
     expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, newCardsPerDay: 30 }))).toEqual({
       ...VALID_STATE,
       newCardsPerDay: 30,

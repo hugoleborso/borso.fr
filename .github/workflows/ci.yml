@@ -193,6 +193,9 @@ jobs:
       # recurrence linked rather than retold. Mirrors the pre-commit hook, which
       # resolves only the staged entries' commits; this resolves all of them.
       - run: pnpm exec tsx scripts/quality/check-dantotsu-front-matter.ts
+      # Every module packages/shared exports is imported by two apps or more,
+      # outside their tests. Mirrors the pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-shared-package-admission.ts
       - run: pnpm exec tsx scripts/standards/convention-drift.ts --check
       # Every @DependsOnExternal tag names a system its app's architecture
       # manifest declares, and every declared system is tagged. The wiki run
@@ -204,6 +207,7 @@ jobs:
       # this job, which the shared-infra tests import.
       - run: pnpm --filter @borso/infra exec vitest run --coverage
       - run: pnpm --filter @borso/shared-infra exec vitest run --coverage
+      - run: pnpm --filter @borso/shared exec vitest run --coverage
       - run: pnpm -r build
       # The CDK synth the standards claim CI runs, which until now it did not:
       # `pnpm -r build` is `vite build`, and the per-app stack tests call
@@ -261,8 +265,10 @@ jobs:
             echo "apps=$all_apps" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          apps=$(jq -c --argjson all "$all_apps" \
-            'map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
+          # `shared` is packages/shared: every app that depends on it is tested.
+          importers=$(scripts/deploy/apps-importing-shared.sh "$CHANGES")
+          apps=$(jq -c --argjson all "$all_apps" --argjson importers "$importers" \
+            '(. + $importers) | unique | map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
 
   # One job per changed app, in parallel, rather than one job running all four
@@ -420,6 +426,7 @@ jobs:
             apps/*/reports/mutation/incremental-*.json
             reports/mutation/incremental-*.json
             infra/cdk/reports/mutation/incremental-*.json
+            packages/*/reports/mutation/incremental-*.json
           key: stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ github.sha }}
           restore-keys: |
             stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-

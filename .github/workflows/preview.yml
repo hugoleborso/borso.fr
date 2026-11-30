@@ -109,8 +109,10 @@ jobs:
           if jq -e 'index("infra") or index("deps")' <<<"$CHANGES" >/dev/null; then
             candidates="$all_apps"
           else
-            candidates=$(jq -c --argjson all "$all_apps" \
-              'map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
+            # `shared` is packages/shared, which every app depending on it bundles.
+            importers=$(scripts/deploy/apps-importing-shared.sh "$CHANGES")
+            candidates=$(jq -c --argjson all "$all_apps" --argjson importers "$importers" \
+              '(. + $importers) | unique | map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
           fi
           if [ "$candidates" = "[]" ]; then
             echo "apps=[]" >> "$GITHUB_OUTPUT"
@@ -185,7 +187,7 @@ jobs:
           # `{ git rev-parse <missing>; git hash-object <file>; }` returns 0
           # and digests one line less, which is a different-but-valid digest
           # rather than the failure it is.
-          trees=$(git rev-parse "HEAD:apps/${APP}" HEAD:infra/cdk)
+          trees=$(git rev-parse "HEAD:apps/${APP}" HEAD:infra/cdk HEAD:packages/shared)
           files=$(git hash-object pnpm-lock.yaml .nvmrc .github/workflows/preview.yml)
           digest=$(printf '%s\n%s\n' "$trees" "$files" | sha256sum | cut -d' ' -f1)
           echo "[fingerprint] ${APP} @ ${digest}"

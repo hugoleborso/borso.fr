@@ -249,7 +249,31 @@ bounded and allowed. A write in a loop is allowed, because the order of writes
 matters. A fan-out that is bounded by the data model carries an inline disable
 whose reason names the bound and where it was measured.
 
+## Browser storage goes through one adapter, and is parsed entry by entry
+
+Every site reaches storage through `@borso/shared/persistence/browser/browser-storage`.
+It is the only file that names `localStorage` or `sessionStorage`. It exports
+`deviceStorage`, and `tabStorage` for what a site keeps for one tab. A read
+that the browser refuses answers `null`, and a write answers whether it
+happened. Private browsing, a sandboxed frame and a full quota all throw, so no
+other module needs a `try` around storage.
+
+A stored value was written by an older build, so it is untrusted input. Parse
+it with `@borso/shared/persistence/browser/stored-value`. `parseStoredList` and
+`parseStoredMap` drop each entry that no longer matches and keep the others.
+`parseStoredRecord` takes a zod schema whose fields carry a `.catch` default,
+so one outdated field keeps the rest of the record. Parsing a list as one
+block let one outdated regular empty Skull King's whole strip
+([the dantotsu](../dantotsus/one-outdated-regular-emptied-the-whole-strip.md)).
+
+Both modules live in `packages/shared/persistence/browser/`, so one copy and
+one test serve every site.
+
 ## Enforced by
+
+- `oxlint:borso/no-browser-storage-outside-adapter` rejects `localStorage` or
+  `sessionStorage`, bare or read off `window`, `globalThis` or `self`,
+  anywhere under an app's `site/` other than its tests.
 
 - `oxlint:borso/no-vendor-sdk-outside-adapter` rejects an import of a reporting
   SDK from anywhere under `site/` other than `observability/`.

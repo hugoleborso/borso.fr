@@ -42,7 +42,7 @@ Held by: `api/src/games/game-write.core.test.ts` › refuses to finish from an e
 
 Held by: `api/src/games/games.controller.test.ts` › keeps two writes to different cells sent at once, retrying the one the database aborts
 Held by: `api/src/games/game-view.core.test.ts` › carries the revision of the game, and reads a game nobody wrote since its creation as 0
-Held by: `api/src/helpers/persistence/conflict-abort.core.test.ts` › gives up with the conflict once the retries are spent
+Held by: `../../packages/shared/persistence/database/conflict-abort.core.test.ts` › gives up with the conflict once the retries are spent
 
 ## Join code
 
@@ -147,7 +147,7 @@ Held by: `site/src/lib/pirate-portrait.core.test.ts` › cuts hair that would po
 - A name typed on the home screen starts as the last pirate, unless a seated
   player already wears it; then it starts as `suggestAvatar(seat)`.
 
-Held by: `site/src/lib/roster.core.test.ts` › answers no pirate for nothing stored, another shape, or text that is not JSON
+Held by: `../../packages/shared/persistence/browser/stored-value.core.test.ts` › answers nothing for JSON the schema refuses
 Held by: `site/src/lib/roster.core.test.ts` › dresses a new seat as the last pirate this phone built
 Held by: `site/src/lib/roster.core.test.ts` › suggests the pirate of the seat once somebody at the table already wears the last one
 

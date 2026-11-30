@@ -232,6 +232,18 @@ scripts/ensure-installed.sh pre-push
 # value its props do not accept ran green here and failed CI's typecheck. See
 # docs/dantotsus/the-test-only-ci-typechecked.md.
 changed_app_slugs=$(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u)
+# A change to packages/shared moves every app that imports it, so those apps
+# are typechecked and tested as if they had changed.
+if echo "$changed" | grep -q '^packages/shared/'; then
+  changed_app_slugs=$(
+    {
+      echo "$changed_app_slugs"
+      scripts/deploy/apps-importing-shared.sh '["shared"]' | jq -r '.[]'
+    } | sed '/^$/d' | sort -u
+  )
+  start_gate typecheck-shared pnpm --filter @borso/shared run typecheck
+  start_gate tests-shared pnpm --filter @borso/shared exec vitest run --changed "$push_base" --coverage
+fi
 for app in $changed_app_slugs; do
   start_gate "typecheck-$app" pnpm --filter "@borso-app/$app" run typecheck
 done

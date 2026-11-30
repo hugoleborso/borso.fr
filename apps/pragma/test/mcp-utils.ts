@@ -16,7 +16,7 @@ import {
 import { stubPushService, subscribeDevice } from './push-utils';
 
 export const MCP_TEST_ISSUER = 'https://pragma.test';
-const MCP_TEST_CONSENT_ORIGIN = 'https://site.pragma.test';
+export const MCP_TEST_CONSENT_ORIGIN = 'https://site.pragma.test';
 const MCP_URL = `${TEST_HOST}/mcp`;
 const ASSISTANT_CALLBACK = 'http://127.0.0.1:47823/callback';
 const RFC_7636_VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';

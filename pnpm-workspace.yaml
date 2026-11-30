@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - infra/*
+  - packages/*
 
 catalog:
   '@aws-sdk/client-apigatewaymanagementapi': '^3.1162.0'

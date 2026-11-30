@@ -1,26 +1,17 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  type ChoiceStorage,
-  didKeepTodoListChoice,
-  readKeptTodoListChoice,
-} from './todo-list-choice.adapter';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { didKeepTodoListChoice, readKeptTodoListChoice } from './todo-list-choice.adapter';
 
-const refuseStorage = (): ChoiceStorage => {
+function refuse(): never {
   throw new Error('storage denied');
-};
-
-const openBrokenStorage = (): ChoiceStorage => ({
-  getItem: () => {
-    throw new Error('read denied');
-  },
-  setItem: () => {
-    throw new Error('quota exceeded');
-  },
-});
+}
 
 describe('the kept choice of todo list', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('is absent on a device that never chose', () => {
@@ -33,26 +24,10 @@ describe('the kept choice of todo list', () => {
     expect(readKeptTodoListChoice()).toBe('work');
   });
 
-  it('goes to the storage it is handed', () => {
-    const kept = new Map<string, string>();
-    const openStorage = (): ChoiceStorage => ({
-      getItem: (key) => kept.get(key) ?? null,
-      setItem: (key, value) => {
-        kept.set(key, value);
-      },
-    });
-    expect(didKeepTodoListChoice('both', openStorage)).toBe(true);
-    expect(readKeptTodoListChoice(openStorage)).toBe('both');
-    expect(localStorage.getItem('talos.todo-list-choice')).toBeNull();
-  });
-
-  it('reads nothing and keeps nothing when the browser refuses its storage', () => {
-    expect(readKeptTodoListChoice(refuseStorage)).toBeNull();
-    expect(didKeepTodoListChoice('work', refuseStorage)).toBe(false);
-  });
-
   it('reads nothing and keeps nothing when the storage throws on use', () => {
-    expect(readKeptTodoListChoice(openBrokenStorage)).toBeNull();
-    expect(didKeepTodoListChoice('work', openBrokenStorage)).toBe(false);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+    expect(readKeptTodoListChoice()).toBeNull();
+    expect(didKeepTodoListChoice('work')).toBe(false);
   });
 });

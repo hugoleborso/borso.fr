@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Hono } from 'hono';
 import type { z } from 'zod';
 import { createApp } from '../api/src/app';
-import { insertInitialAppConfig, loadAppConfig } from '../api/src/auth/auth.repository';
+import { didInsertInitialAppConfig, loadAppConfig } from '../api/src/auth/auth.repository';
 import { insertCredential } from '../api/src/auth/credentials.repository';
 import { hashPassword, issueSessionForMember } from '../api/src/auth/credentials.service';
 
@@ -117,7 +117,7 @@ let memberPasswordHash: Promise<string> | undefined;
 async function ensureSharedPasswordConfigured(now: Date): Promise<void> {
   if ((await loadAppConfig()) !== null) return;
   sharedPasswordHash ??= hashPassword(TEST_SHARED_PASSWORD);
-  await insertInitialAppConfig(await sharedPasswordHash, randomBytes(HMAC_KEY_BYTES), now);
+  await didInsertInitialAppConfig(await sharedPasswordHash, randomBytes(HMAC_KEY_BYTES), now);
 }
 
 async function enrolMemberWithTestPassword(

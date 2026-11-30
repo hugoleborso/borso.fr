@@ -24,6 +24,10 @@
 # README deploys nothing.
 # See docs/dantotsus/a-dev-dependency-that-redeployed-every-app.md.
 #
+# The `shared` key matches `packages/shared/**`, code several apps import. It
+# names no app: each workflow adds the apps whose package.json depends on
+# `@borso/shared`, through `scripts/deploy/apps-importing-shared.sh`.
+#
 # `infra/shared/**` is intentionally NOT a filter — its deploy flow is
 # manual/local-only (see docs/flows.md). It does not redeploy app stacks.
 #
@@ -40,9 +44,11 @@ pragma: 'apps/pragma/**'
 skull-king: 'apps/skull-king/**'
 talos: 'apps/talos/**'
 infra: 'infra/cdk/**'
+shared: 'packages/shared/**'
 deps:
   - 'pnpm-workspace.yaml'
   - 'pnpm-lock.yaml'
   - 'package.json'
   - 'apps/*/package.json'
   - 'infra/*/package.json'
+  - 'packages/*/package.json'

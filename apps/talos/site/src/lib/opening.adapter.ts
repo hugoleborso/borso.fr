@@ -1,5 +1,6 @@
 /** @DependsOnExternal browser-session-storage */
 
+import { tabStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { type DockTargetBox, shouldPlayOpening, type ViewportSize } from './opening.core';
 
 const PLAYED_KEY = 'talos.opening-played';
@@ -8,41 +9,17 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const DOCK_TARGET_SELECTOR = '[data-opening-dock]';
 const HIDDEN = 'hidden';
 
-export interface OpeningStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
+export function hasOpeningPlayed(): boolean {
+  return tabStorage.getItem(PLAYED_KEY) === PLAYED_VALUE;
 }
 
-const UNAVAILABLE_STORAGE: OpeningStorage = {
-  getItem: () => null,
-  setItem: () => undefined,
-};
-
-// @FollowsBlueprint injected-storage-slice
-export function readSessionStorage(): OpeningStorage {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return UNAVAILABLE_STORAGE;
-  }
+export function didRecordOpening(): boolean {
+  return tabStorage.setItem(PLAYED_KEY, PLAYED_VALUE);
 }
 
-export function hasOpeningPlayed(storage: OpeningStorage): boolean {
-  return storage.getItem(PLAYED_KEY) === PLAYED_VALUE;
-}
-
-export function didRecordOpening(storage: OpeningStorage): boolean {
-  try {
-    storage.setItem(PLAYED_KEY, PLAYED_VALUE);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function shouldOpenThisLoad(storage: OpeningStorage, isMotionReducedNow: boolean): boolean {
-  const hasPlayed = hasOpeningPlayed(storage);
-  didRecordOpening(storage);
+export function shouldOpenThisLoad(isMotionReducedNow: boolean): boolean {
+  const hasPlayed = hasOpeningPlayed();
+  didRecordOpening();
   return shouldPlayOpening(hasPlayed, isMotionReducedNow);
 }
 

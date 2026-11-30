@@ -8,18 +8,18 @@ export interface SyncCursorStorage {
 
 // @FollowsBlueprint injected-storage-slice
 export function readSyncCursor(
-  storage: SyncCursorStorage | undefined,
+  storage: SyncCursorStorage,
   storageKey: string = SYNC_CURSOR_STORAGE_KEY,
 ): string | null {
-  const saved = storage?.getItem(storageKey) ?? null;
+  const saved = storage.getItem(storageKey);
   return saved === null || saved.length === 0 ? null : saved;
 }
 
 export function writeSyncCursor(
-  storage: SyncCursorStorage | undefined,
+  storage: SyncCursorStorage,
   cursor: string | null,
   storageKey: string = SYNC_CURSOR_STORAGE_KEY,
 ): void {
   if (cursor === null) return;
-  storage?.setItem(storageKey, cursor);
+  storage.setItem(storageKey, cursor);
 }

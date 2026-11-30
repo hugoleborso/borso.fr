@@ -265,23 +265,3 @@ export function groupRecurrences(dots: readonly DefectDot[]): readonly Recurrenc
         second.slugs.length - first.slugs.length || first.firstDate.localeCompare(second.firstDate),
     );
 }
-
-export function selectUnresolvedReferences(
-  dots: readonly DefectDot[],
-  trackedPaths: ReadonlySet<string>,
-  engaged: readonly EngagedWeakPoint[],
-): readonly string[] {
-  const engagedIds = new Set(engaged.map((weakPoint) => weakPoint.id));
-  const problems: string[] = [];
-  for (const dot of dots) {
-    if (!trackedPaths.has(dot.zone)) {
-      problems.push(`${dot.slug}: zone ${dot.zone} names no path in the repository`);
-    }
-    if (dot.weakPoint !== null && !engagedIds.has(dot.weakPoint)) {
-      problems.push(
-        `${dot.slug}: weak-point ${dot.weakPoint} is not listed in docs/quality/weak-points.md`,
-      );
-    }
-  }
-  return problems;
-}

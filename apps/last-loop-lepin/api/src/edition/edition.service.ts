@@ -7,7 +7,7 @@ import { clearEditionRoster } from '../runner/runner.service';
 import {
   deleteEdition,
   findEditionBySlug,
-  insertEdition,
+  didInsertEdition,
   listEditions,
   updateEditionSetup,
   runInOneTransaction,
@@ -66,10 +66,6 @@ export async function createEdition(input: CreateEditionInput): Promise<RaceEdit
   if (input.startsAt.getTime() >= input.endsAt.getTime()) {
     throw new Error('startsAt must precede endsAt');
   }
-  const existing = await findEditionBySlug(input.slug);
-  if (existing !== null) {
-    throw new EditionAlreadyExistsError(`edition "${input.slug}" already exists`);
-  }
 
   const track = parseGpx(input.gpxXml);
   const { sunriseAt, sunsetAt } = computeSunriseSunset(track.startLatLng, input.startsAt);
@@ -90,7 +86,9 @@ export async function createEdition(input: CreateEditionInput): Promise<RaceEdit
     },
     status: 'setup',
   };
-  await insertEdition(edition);
+  if (!(await didInsertEdition(edition))) {
+    throw new EditionAlreadyExistsError(`edition "${input.slug}" already exists`);
+  }
   return edition;
 }
 

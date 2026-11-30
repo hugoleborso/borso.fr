@@ -21,10 +21,6 @@ function buildStorage(initial: Record<string, string> = {}): LanguageStorage & {
 
 // @FollowsBlueprint test-pure-unit
 describe('readSavedLanguage', () => {
-  it('returns null when there is no storage', () => {
-    expect(readSavedLanguage(undefined)).toBeNull();
-  });
-
   it('returns null when nothing has been saved', () => {
     expect(readSavedLanguage(buildStorage())).toBeNull();
   });
@@ -39,12 +35,6 @@ describe('readSavedLanguage', () => {
 });
 
 describe('writeSavedLanguage', () => {
-  it('does nothing when there is no storage', () => {
-    expect(() => {
-      writeSavedLanguage(undefined, 'fr');
-    }).not.toThrow();
-  });
-
   it('saves the language under the shared key', () => {
     const storage = buildStorage();
     writeSavedLanguage(storage, 'en');

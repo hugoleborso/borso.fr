@@ -12,7 +12,7 @@ import {
   truncateAllTables,
 } from '../../../test/database-utils';
 import { CONCERT_PRIZE_LABEL_MAX_LENGTH } from '@domain/input-limits.core';
-import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '../helpers/persistence/conflict-abort.core';
+import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
 import { sessionTable } from '../sessions/sessions.schema';
 import { songTable } from '../songs/songs.schema';
 import { concertRegistrationTable } from './concert-registrations.schema';

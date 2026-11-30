@@ -6,9 +6,8 @@ import { readPhotosCdnHost } from './runner.environment';
 import {
   deleteAllEditionRunners,
   findRunner,
-  insertRunner,
   listRunnersForEdition,
-  insertRunnerIfAbsent,
+  didInsertRunner,
 } from './runner.repository';
 import type { Runner } from './runner.types';
 
@@ -39,12 +38,6 @@ export async function createRunnerAsDto(input: CreateRunnerInput): Promise<Runne
 
 // @FollowsBlueprint service-orchestration
 export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
-  const existing = await findRunner(input.editionSlug, input.slug);
-  if (existing !== null) {
-    throw new RunnerAlreadyExistsError(
-      `runner "${input.slug}" already in edition "${input.editionSlug}"`,
-    );
-  }
   const runner: Runner = {
     editionSlug: input.editionSlug,
     slug: input.slug,
@@ -52,7 +45,11 @@ export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
     photoKey: input.photoKey ?? null,
     bib: input.bib ?? null,
   };
-  await insertRunner(runner);
+  if (!(await didInsertRunner(runner))) {
+    throw new RunnerAlreadyExistsError(
+      `runner "${input.slug}" already in edition "${input.editionSlug}"`,
+    );
+  }
   return runner;
 }
 
@@ -103,5 +100,5 @@ export async function clearEditionRoster(
 }
 
 export async function seedRunner(runner: Runner): Promise<void> {
-  await insertRunnerIfAbsent(runner);
+  await didInsertRunner(runner);
 }

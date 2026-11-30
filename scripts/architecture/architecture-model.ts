@@ -15,7 +15,6 @@ import {
   inferLayer,
   inferProject,
 } from '../../.claude/skills/blueprint/blueprint-utils';
-import { isTestFile } from '../test-file.core';
 
 export interface ExportedSymbol {
   readonly name: string;
@@ -983,5 +982,3 @@ export function readHookGestures(
     readGestures(sourceFile, names).map((gesture) => ({ ...gesture, hook })),
   );
 }
-
-export { isTestFile };

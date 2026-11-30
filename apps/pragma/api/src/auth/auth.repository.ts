@@ -27,18 +27,18 @@ export async function loadAppConfig(): Promise<AppConfig | null> {
   return row;
 }
 
-export async function insertInitialAppConfig(
+export async function didInsertInitialAppConfig(
   passwordHash: string,
   hmacKey: Buffer,
   now: Date,
-): Promise<void> {
+): Promise<boolean> {
   const database = getDatabase();
-  await database.insert(appConfigTable).values({
-    id: SINGLETON_ID,
-    passwordHash,
-    hmacKey,
-    rotatedAt: now,
-  });
+  const written = await database
+    .insert(appConfigTable)
+    .values({ id: SINGLETON_ID, passwordHash, hmacKey, rotatedAt: now })
+    .onConflictDoNothing()
+    .returning({ id: appConfigTable.id });
+  return written.length > 0;
 }
 
 export async function updateAppConfig(

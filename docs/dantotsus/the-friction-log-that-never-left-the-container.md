@@ -9,7 +9,7 @@ eradication-level: 1
 eradication-paths: [scripts/kaizen.sh, scripts/kaizen.test.ts]
 time-to-detect: 2 days
 tags: [self-improvement-loop, harness, hooks, agents, meta]
-zone: .claude/hooks
+zone: scripts/kaizen.sh
 weak-point: prose-stands-in-for-a-check
 recurs: [a-knowledge-entry-did-not-stop-the-second-hit]
 ---

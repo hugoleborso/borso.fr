@@ -1,20 +1,17 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import english from './en.json';
 import french from './fr.json';
 import { FALLBACK_LANGUAGE, selectInitialLanguage } from './i18n.utils';
-import { type LanguageStorage, readSavedLanguage } from './locale-storage.utils';
-
-export function readBrowserStorage(): LanguageStorage {
-  return window.localStorage;
-}
+import { readSavedLanguage } from './locale-storage.utils';
 
 function readBrowserLanguages(): readonly string[] {
   return navigator.languages;
 }
 
 const initialLanguage = selectInitialLanguage(
-  readSavedLanguage(readBrowserStorage()),
+  readSavedLanguage(deviceStorage),
   readBrowserLanguages(),
 );
 

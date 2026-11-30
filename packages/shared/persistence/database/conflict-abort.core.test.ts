@@ -3,12 +3,11 @@ import {
   CONFLICTED_WRITE_MAX_ATTEMPTS,
   conflictRetryDelayAfter,
   isConflictAbort,
-  isLostInsertRace,
-  isUniqueViolation,
   isWorthRetrying,
   retryingConflictAborts,
   retryingStatement,
   retryingConflictAbortsOf,
+  retryOnConflictAbort,
   type Wait,
 } from './conflict-abort.core';
 
@@ -46,33 +45,6 @@ describe('isConflictAbort', () => {
     expect(isConflictAbort({ cause: new Error('no code') })).toBe(false);
     expect(isConflictAbort(new Error('timeout'))).toBe(false);
     expect(isConflictAbort('OC000')).toBe(false);
-  });
-});
-
-describe('isUniqueViolation', () => {
-  it('reads a duplicate key on the error or on its cause as a unique violation', () => {
-    expect(isUniqueViolation({ code: '23505' })).toBe(true);
-    expect(isUniqueViolation({ message: 'wrapped', cause: { code: '23505' } })).toBe(true);
-  });
-
-  it('reads anything else as something other than a unique violation', () => {
-    expect(isUniqueViolation({ code: 'OC000' })).toBe(false);
-    expect(isUniqueViolation({ code: 'OC000', cause: { code: '23505' } })).toBe(false);
-    expect(isUniqueViolation({ cause: new Error('no code') })).toBe(false);
-    expect(isUniqueViolation('23505')).toBe(false);
-  });
-});
-
-describe('isLostInsertRace', () => {
-  it('reads a duplicate key or a commit conflict as an insert another writer won', () => {
-    expect(isLostInsertRace({ code: '23505' })).toBe(true);
-    expect(isLostInsertRace({ cause: { code: 'OC000' } })).toBe(true);
-    expect(isLostInsertRace({ code: '40001' })).toBe(true);
-  });
-
-  it('reads any other failure as one no re-read can answer', () => {
-    expect(isLostInsertRace({ code: '23502' })).toBe(false);
-    expect(isLostInsertRace(new Error('timeout'))).toBe(false);
   });
 });
 
@@ -209,5 +181,42 @@ describe('retryingConflictAbortsOf', () => {
     await expect(client.begin()).resolves.toBe('committed');
 
     expect(begin).toHaveBeenCalledTimes(2);
+  });
+});
+
+const CONFLICT = Object.assign(new Error('change conflicts with another transaction'), {
+  code: 'OC000',
+});
+
+function failingFirst(failures: readonly Error[]) {
+  const queue = [...failures];
+  return vi.fn(async () => {
+    const failure = queue.shift();
+    if (failure !== undefined) throw failure;
+    return await Promise.resolve('written');
+  });
+}
+
+describe('retryOnConflictAbort', () => {
+  it('answers the first attempt that commits, after as many conflicts as it may retry', async () => {
+    const operation = failingFirst([CONFLICT, CONFLICT, CONFLICT]);
+
+    await expect(retryOnConflictAbort(operation, 3)).resolves.toBe('written');
+    expect(operation).toHaveBeenCalledTimes(4);
+  });
+
+  it('gives up with the conflict once the retries are spent', async () => {
+    const operation = failingFirst([CONFLICT, CONFLICT, CONFLICT]);
+
+    await expect(retryOnConflictAbort(operation, 2)).rejects.toBe(CONFLICT);
+    expect(operation).toHaveBeenCalledTimes(3);
+  });
+
+  it('never retries a failure that is not a conflict', async () => {
+    const refusal = new Error('round-not-played');
+    const operation = failingFirst([refusal]);
+
+    await expect(retryOnConflictAbort(operation, 3)).rejects.toBe(refusal);
+    expect(operation).toHaveBeenCalledTimes(1);
   });
 });

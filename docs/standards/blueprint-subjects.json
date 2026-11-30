@@ -1553,12 +1553,6 @@
   "apps/pragma/api/src/helpers/paris-time/paris-time.core.ts": {
     "zonedWallTimeOf": "helper-module"
   },
-  "apps/pragma/api/src/helpers/persistence/conflict-abort.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/pragma/api/src/helpers/persistence/conflict-abort.core.ts": {
-    "isConflictAbort": "helper-module"
-  },
   "apps/pragma/api/src/helpers/persistence/deletion.core.test.ts": {
     "describe": "test-pure-unit"
   },
@@ -1570,6 +1564,12 @@
   },
   "apps/pragma/api/src/helpers/persistence/insertion.core.ts": {
     "selectInsertionOutcome": "helper-module"
+  },
+  "apps/pragma/api/src/helpers/persistence/unique-violation.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "apps/pragma/api/src/helpers/persistence/unique-violation.core.ts": {
+    "isUniqueViolation": "helper-module"
   },
   "apps/pragma/api/src/helpers/reference/reference.core.test.ts": {
     "describe": "test-pure-unit"
@@ -5423,5 +5423,11 @@
   },
   "infra/shared/vitest.config.ts": {
     "defineConfig": "workspace-test-config"
+  },
+  "packages/shared/persistence/database/conflict-abort.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "packages/shared/persistence/database/conflict-abort.core.ts": {
+    "isConflictAbort": "helper-module"
   }
 }

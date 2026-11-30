@@ -15,9 +15,9 @@ import {
   aggregateMetrics,
   buildArchitectureFile,
   buildArchitectureFileFromText,
-  isTestFile,
   readApiPathStrings,
 } from './architecture-model';
+import { isTestFile } from '../test-file.core';
 import {
   BLUEPRINT_ICON,
   COMPLEXITY_ICON,

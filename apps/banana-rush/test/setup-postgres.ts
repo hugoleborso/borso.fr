@@ -16,6 +16,7 @@ const TRACKED_TABLES = [
   'socket_connection',
   'seat_claim',
   'avatar_claim',
+  'join_code_claim',
   'player',
   'game',
 ];

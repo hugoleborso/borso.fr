@@ -492,7 +492,7 @@
       "plugins": ["typescript"]
     },
     {
-      "files": ["apps/**/*.{ts,tsx}", "infra/**/*.ts"],
+      "files": ["apps/**/*.{ts,tsx}", "infra/**/*.ts", "packages/**/*.ts"],
       "rules": {
         "borso/conditions-live-in-pure-functions": "error",
         "borso/pure-functions-live-in-core-files": "error",
@@ -503,6 +503,7 @@
     {
       "files": [
         "apps/*/*.config.ts",
+        "packages/*/*.config.ts",
         "apps/*/bin/**/*.ts",
         "apps/*/cdk/bin/**/*.ts",
         "apps/*/scripts/**/*.{ts,mjs}"
@@ -515,7 +516,12 @@
       }
     },
     {
-      "files": ["apps/*/api/src/**/*.ts", "apps/*/domain/**/*.ts", "apps/*/site/**/*.{ts,tsx}"],
+      "files": [
+        "apps/*/api/src/**/*.ts",
+        "apps/*/domain/**/*.ts",
+        "apps/*/site/**/*.{ts,tsx}",
+        "packages/*/persistence/**/*.ts"
+      ],
       "rules": {
         "borso/no-outbound-call-outside-adapter": "error",
         "borso/no-adapter-import-in-pure-module": "error"
@@ -552,6 +558,7 @@
         "borso/no-query-hooks-outside-organisms": "error",
         "borso/no-component-css-imports": "error",
         "borso/no-vendor-sdk-outside-adapter": "error",
+        "borso/no-browser-storage-outside-adapter": "error",
         "borso/no-literal-jsx-text": "error",
         "borso/no-dynamic-translation-keys": "error",
         "borso/no-discarded-await-before-navigation": "error",
@@ -691,7 +698,7 @@
       }
     },
     {
-      "files": ["apps/**/*.{ts,tsx}", "infra/**/*.ts"],
+      "files": ["apps/**/*.{ts,tsx}", "infra/**/*.ts", "packages/**/*.ts"],
       "rules": {
         "borso/no-abbreviated-identifier": "error",
         "borso/function-names-are-verb-phrases": "error",

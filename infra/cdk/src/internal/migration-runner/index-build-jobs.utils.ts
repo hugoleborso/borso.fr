@@ -32,8 +32,11 @@ const FAILED_STATUS = 'failed';
 const JOB_ID_COLUMN = 'job_id';
 const NO_FAILURE_DETAILS = 'sys.jobs gave no details';
 
-const CREATED_INDEX_NAME =
-  /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+ASYNC\s+(?:IF\s+NOT\s+EXISTS\s+)?("(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)/i;
+export const SQL_IDENTIFIER = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)`;
+const CREATED_INDEX_NAME = new RegExp(
+  String.raw`\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+ASYNC\s+(?:IF\s+NOT\s+EXISTS\s+)?(${SQL_IDENTIFIER})`,
+  'i',
+);
 const QUOTED_IDENTIFIER = /^"(.*)"$/s;
 const ESCAPED_QUOTE = /""/g;
 
@@ -49,14 +52,16 @@ export function selectSubmittedJobIds(rows: readonly StatementRow[]): readonly s
   return rows.map(readJobId).filter((jobId): jobId is string => jobId !== null);
 }
 
-export function readCreatedIndexName(statement: string): string | null {
-  const created = CREATED_INDEX_NAME.exec(statement);
-  const identifier = created?.[1];
-  if (identifier === undefined) return null;
+export function readIdentifier(identifier: string): string {
   const quoted = QUOTED_IDENTIFIER.exec(identifier);
   return quoted?.[1] === undefined
     ? identifier.toLowerCase()
     : quoted[1].replace(ESCAPED_QUOTE, '"');
+}
+
+export function readCreatedIndexName(statement: string): string | null {
+  const identifier = CREATED_INDEX_NAME.exec(statement)?.[1];
+  return identifier === undefined ? null : readIdentifier(identifier);
 }
 
 export function classifyIndexBuildJob(rows: readonly IndexBuildJobRow[]): IndexBuildProgress {

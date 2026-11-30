@@ -6,12 +6,16 @@ import {
   selectSchemaProblems,
   type SchemaFacts,
 } from './dantotsu-schema.core';
+import { readEngagedWeakPoints } from './weak-points.core';
 
 const MAIN_COMMIT = 'abc1234def5678';
 const OTHER_COMMIT = 'abd9999000aaaa';
 const FACTS: SchemaFacts = {
   mainCommits: [MAIN_COMMIT, OTHER_COMMIT],
   trackedPaths: new Set(['scripts/check-a.sh', 'docs/knowledge/a.md', 'CLAUDE.md']),
+  engagedWeakPoints: readEngagedWeakPoints(
+    '| `gate-measures-nothing` | A | factory | 2026-10-10 | B |\n| `other` | C | factory | 2026-10-10 | D |\n',
+  ),
   verifiedSlugs: null,
   templateSections: ['## User impact', '## Eradication'],
 };
@@ -197,6 +201,26 @@ describe('selectSchemaProblems', () => {
         buildEntry('missing', { 'eradication-paths': '[scripts/check-a.sh, scripts/gone.sh]' }),
       ]),
     ).toEqual(['missing: eradication path scripts/gone.sh was never in the repository']);
+  });
+
+  it('refuses a zone that was never a file, as the .claude/hooks zone of PR #430 was', () => {
+    expect(check([buildEntry('lost', { zone: '.claude/hooks' })])).toEqual([
+      'lost: zone .claude/hooks names no path',
+    ]);
+  });
+
+  it('checks the zone only for the slugs it was told to verify', () => {
+    const entry = buildEntry('drafted', { zone: 'scripts/gone.sh' });
+    expect(check([entry], { ...FACTS, verifiedSlugs: new Set(['other']) })).toEqual([]);
+  });
+
+  it('refuses a weak point docs/quality/weak-points.md does not list, and accepts a listed one', () => {
+    expect(
+      check([
+        buildEntry('listed', { 'weak-point': 'gate-measures-nothing' }),
+        buildEntry('unlisted', { 'weak-point': 'nothing' }),
+      ]),
+    ).toEqual(['unlisted: weak-point nothing is not in weak-points.md']);
   });
 
   it('checks eradication paths only for the slugs it was told to verify', () => {
