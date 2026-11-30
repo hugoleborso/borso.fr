@@ -104,8 +104,8 @@ log_line() {
 }
 
 case "${1:-}" in
-  log)
-    shift
+  log | --from | --where)
+    [ "$1" != log ] || shift
     log_line "$@"
     ;;
   show)
