@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -19,6 +19,7 @@ const USAGE_EXIT_CODE = 2;
 const REFUSAL_EXIT_CODE = 3;
 const FAILURE_EXIT_CODE = 4;
 const RESPONSE_FILE_NAME = 'reader-response.json';
+const PAYLOAD_FILE_NAME = 'reader-payload.json';
 const TEMPORARY_DIRECTORY_PREFIX = 'borso-db-read-';
 
 function fail(message: string, exitCode: number): never {
@@ -82,17 +83,17 @@ process.stderr.write(
 
 const responseDirectory = mkdtempSync(join(tmpdir(), TEMPORARY_DIRECTORY_PREFIX));
 const responsePath = join(responseDirectory, RESPONSE_FILE_NAME);
+const payloadPath = join(responseDirectory, PAYLOAD_FILE_NAME);
 try {
+  writeFileSync(payloadPath, JSON.stringify({ query }));
   const invocation = runAws(
     [
       'lambda',
       'invoke',
       '--function-name',
       functionName,
-      '--cli-binary-format',
-      'raw-in-base64-out',
       '--payload',
-      JSON.stringify({ query }),
+      `fileb://${payloadPath}`,
       responsePath,
     ],
     'json',
