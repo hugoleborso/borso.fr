@@ -412,7 +412,9 @@ describe('migration-runner handler', () => {
     } finally {
       vi.useRealTimers();
     }
-    const jobPolls = state.unsafeCalls.filter((call) => call.query.includes('FROM sys.jobs'));
+    const jobPolls = state.unsafeCalls.filter((call) =>
+      call.query.includes('FROM sys.jobs WHERE job_id'),
+    );
     expect(jobPolls).toHaveLength(3);
     expect(jobPolls[0]?.params).toStrictEqual(['job-song_deezer_track_id_idx']);
     expect(state.appliedMigrations.has('0005_unique_track.sql')).toBe(true);
@@ -516,7 +518,7 @@ describe('migration-runner handler', () => {
     });
     const queries = state.unsafeCalls.map((call) => call.query);
     const secondBuild = queries.findIndex((query) => query.includes('"second_idx"'));
-    const firstPoll = queries.findIndex((query) => query.includes('FROM sys.jobs'));
+    const firstPoll = queries.findIndex((query) => query.includes('FROM sys.jobs WHERE job_id'));
     expect(secondBuild).toBeGreaterThan(-1);
     expect(secondBuild).toBeLessThan(firstPoll);
     expect(state.appliedMigrations.has('0006_second.sql')).toBe(true);
@@ -536,11 +538,11 @@ describe('migration-runner handler', () => {
       },
     });
     const queries = state.unsafeCalls.map((call) => call.query);
-    const poll = queries.findIndex((query) => query.includes('FROM sys.jobs'));
+    const poll = queries.findIndex((query) => query.includes('FROM sys.jobs WHERE job_id'));
     const drop = queries.findIndex((query) => query.startsWith('DROP INDEX'));
     expect(poll).toBeGreaterThan(-1);
     expect(poll).toBeLessThan(drop);
-    expect(queries.filter((query) => query.includes('FROM sys.jobs'))).toHaveLength(1);
+    expect(queries.filter((query) => query.includes('FROM sys.jobs WHERE job_id'))).toHaveLength(1);
     expect(state.appliedMigrations.has('0005_replaced.sql')).toBe(true);
   });
 
@@ -556,7 +558,7 @@ describe('migration-runner handler', () => {
       },
     });
     const queries = state.unsafeCalls.map((call) => call.query);
-    const poll = queries.findIndex((query) => query.includes('FROM sys.jobs'));
+    const poll = queries.findIndex((query) => query.includes('FROM sys.jobs WHERE job_id'));
     const drop = queries.findIndex((query) => query.startsWith('DROP TABLE'));
     expect(drop).toBeGreaterThan(-1);
     expect(poll).toBeGreaterThan(drop);
@@ -594,7 +596,9 @@ describe('migration-runner handler', () => {
     state.indexBuildJobIds.set('song_deezer_track_id_idx', null);
     state.indexValidity.set('song_deezer_track_id_idx', true);
     await handler({ RequestType: 'Create', ResourceProperties: uniqueIndexMigration });
-    expect(state.unsafeCalls.some((call) => call.query.includes('FROM sys.jobs'))).toBe(false);
+    expect(
+      state.unsafeCalls.some((call) => call.query.includes('FROM sys.jobs WHERE job_id')),
+    ).toBe(false);
     expect(state.appliedMigrations.has('0005_unique_track.sql')).toBe(true);
   });
 

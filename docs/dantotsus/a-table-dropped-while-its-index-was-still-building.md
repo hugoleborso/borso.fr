@@ -6,7 +6,7 @@ severity: high
 related-pr: '#430'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [infra/cdk/src/internal/migration-runner/apply-migrations.ts, infra/cdk/src/internal/migration-runner/index-build-barrier.utils.ts, infra/cdk/test/unit/helpers/migration-runner-mock.ts]
+eradication-paths: [infra/cdk/src/internal/migration-runner/apply-migrations.ts, infra/cdk/src/internal/migration-runner/index-build-barrier.utils.ts, infra/cdk/src/internal/migration-runner/index-build-wait.ts, infra/cdk/test/unit/helpers/migration-runner-mock.ts]
 time-to-detect: hours
 tags: [dsql, cdk, deploy, preview, migrations, pragma]
 zone: infra/cdk/src/internal/migration-runner/index.ts
@@ -49,7 +49,7 @@ Measured in the PR #436 preview runs 46279243016 and 46280335009, four attempts 
 
 *Thought an asynchronous index build touches nothing but its own index, so a later statement can run over it. Actually a statement that drops the built index or its table meets the pending build. DSQL answers with the build's own error (inferred), and a dropped build ends cancelled, which the runner then fails as a build that failed.*
 
-*Asynchronous indexes in Aurora DSQL*, read on 2026-11-30, says "`DROP INDEX` Cancels an in-progress index build job" and that `sys.wait_for_job` "ensures that subsequent DDL and DML operations target the newly created index". The same page lists a `DROP` job type that ran for 22 s, so a drop is itself asynchronous. The page does not say what a `DROP TABLE` does to a pending build on that table.
+[*Asynchronous indexes in Aurora DSQL*](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-create-index-async.html), read on 2026-11-30, says "`DROP INDEX` Cancels an in-progress index build job" and that `sys.wait_for_job` "ensures that subsequent DDL and DML operations target the newly created index". The same page lists a `DROP` job type that ran for 22 s, so a drop is itself asynchronous. The page does not say what a `DROP TABLE` does to a pending build on that table.
 
 `CREATE INDEX ASYNC` "doesn't introduce locks", which is what made batching look safe. The lack of a lock is why nothing stopped the drop.
 
@@ -66,13 +66,15 @@ Measured in the PR #436 preview runs 46279243016 and 46280335009, four attempts 
 
 Recording the earlier migrations at that point also closes a second path. A concurrency retry restarts `provisionSchema`. Under PR #430 it would have replayed `0026`'s `CREATE INDEX ... ON sketch_lane (song_id)` over `0027`'s `sketch_lane`, which has no `song_id`, because nothing was recorded yet (inferred from `runRetryingConcurrencyConflicts`). It now resumes after `0026`.
 
+The in-memory list of pending builds does not survive that retry. Round 1 of the technical validation found the case. Attempt 1 drops and recreates `sketch_lane`, submits `sketch_lane_composition_idx`, then hits a concurrency conflict. Attempt 2 starts with an empty list and sends `0027`'s drop over that build. So each call of `applyMigrations` now starts with `settleInFlightIndexBuilds`. It reads `SELECT job_id, status, job_type, object_name FROM sys.jobs` and waits for every `INDEX_BUILD` of the schema still `submitted` or `processing`. On a first attempt the schema has none, so it costs one query. On the fake `sql`, without that step the retry fails with `column "composition_id" does not exist`. The `<schema>.<index>` format of `object_name` comes from the AWS page's example and was not measured on the cluster.
+
 Verified with `migration-runner-clone.test.ts`, which replays `0026` then `0027` into a fresh preview. The SQL double now keeps a build pending until a poll sees it end, and refuses a drop over a pending build with the message the previews got.
 
 Not verified locally: which statement DSQL refused, and whether it refuses `DROP TABLE` itself or the next DDL on the table. The preview of the fixing pull request, `pragma-pr-<n>`, is created from scratch and is the real test.
 
 ## Eradication
 
-**Type:** structural impossibility (level 1). The runner cannot send a `DROP TABLE` or `DROP INDEX` over a build it submitted without settling that build first.
+**Type:** structural impossibility (level 1). The runner cannot send a `DROP TABLE` or `DROP INDEX` over a build it submitted without settling that build first, and no attempt starts while a build of its schema is in flight.
 
 **Reference:** the commit adding this file.
 

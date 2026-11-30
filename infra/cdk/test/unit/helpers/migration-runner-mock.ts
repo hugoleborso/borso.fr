@@ -4,6 +4,7 @@ interface UnsafeCall {
 }
 
 interface BuildingIndex {
+  readonly schemaName: string;
   readonly indexName: string;
   readonly tableName: string;
   readonly columnName: string;
@@ -25,6 +26,8 @@ export const state: {
   indexBuildStatuses: Map<string, { readonly status: string; readonly details: string | null }[]>;
   indexValidity: Map<string, boolean>;
   buildingIndexes: Map<string, BuildingIndex>;
+  searchPath: string;
+  rejectOnceWhen: { readonly fragment: string; readonly error: Error } | null;
 } = {
   unsafeCalls: [],
   taggedCalls: [],
@@ -41,6 +44,8 @@ export const state: {
   indexBuildStatuses: new Map(),
   indexValidity: new Map(),
   buildingIndexes: new Map(),
+  searchPath: 'public',
+  rejectOnceWhen: null,
 };
 
 export function resetMigrationRunnerMockState(): void {
@@ -59,6 +64,8 @@ export function resetMigrationRunnerMockState(): void {
   state.indexBuildStatuses = new Map();
   state.indexValidity = new Map();
   state.buildingIndexes = new Map();
+  state.searchPath = 'public';
+  state.rejectOnceWhen = null;
 }
 
 const CREATED_INDEX =
@@ -71,6 +78,7 @@ const SETTLED_STATUSES: ReadonlySet<string> = new Set(['completed', 'failed']);
 function startIndexBuild(jobId: string, indexName: string, query: string): void {
   const indexed = INDEXED_COLUMN.exec(query);
   state.buildingIndexes.set(jobId, {
+    schemaName: state.searchPath,
     indexName,
     tableName: indexed?.[1] ?? '',
     columnName: indexed?.[2] ?? '',
@@ -116,6 +124,14 @@ function answerIndexBuild(query: string, params?: readonly unknown[]): unknown[]
     }
     return next === undefined ? [] : [next];
   }
+  if (/FROM sys\.jobs$/i.test(query)) {
+    return [...state.buildingIndexes].map(([jobId, building]) => ({
+      job_id: jobId,
+      status: 'processing',
+      job_type: 'INDEX_BUILD',
+      object_name: `${building.schemaName}.${building.indexName}`,
+    }));
+  }
   if (/FROM pg_index/i.test(query)) {
     const indexName = String(params?.[1]);
     const isValid = state.indexValidity.get(indexName);
@@ -146,6 +162,13 @@ export function makeSql(): SqlMock {
         return Promise.reject(error);
       }
       state.unsafeCalls.push({ query, ...(params === undefined ? {} : { params }) });
+      const conflict = state.rejectOnceWhen;
+      if (conflict !== null && query.includes(conflict.fragment)) {
+        state.rejectOnceWhen = null;
+        return Promise.reject(conflict.error);
+      }
+      const searchPath = /^SET search_path TO "([^"]+)"/.exec(query);
+      if (searchPath !== null) state.searchPath = searchPath[1] ?? 'public';
       const refusedDrop = refuseDropOfPendingBuildAsPragmaPr436Saw(query);
       if (refusedDrop !== null) return Promise.reject(refusedDrop);
       const indexBuildAnswer = answerIndexBuild(query, params);

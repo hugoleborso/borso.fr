@@ -1,7 +1,7 @@
 import type postgres from 'postgres';
 import { isDropOfPendingBuild } from './index-build-barrier.utils.js';
 import type { StatementRow } from './index-build-jobs.utils.js';
-import { settleIndexBuild } from './index-build-wait.js';
+import { settleInFlightIndexBuilds, settleIndexBuild } from './index-build-wait.js';
 import { selectPendingMigrations } from './pending-migrations.utils.js';
 import { splitStatements } from './statement-rewrites.utils.js';
 
@@ -62,6 +62,7 @@ export async function applyMigrations(
   migrations: readonly Migration[],
   indexBuildDeadline: number,
 ): Promise<void> {
+  await settleInFlightIndexBuilds(sql, schemaName, indexBuildDeadline);
   const appliedNames = await readAppliedMigrationNames(sql, schemaName);
   let unrecorded: SubmittedMigration[] = [];
   for (const migration of selectPendingMigrations(migrations, appliedNames)) {

@@ -3,6 +3,7 @@ import {
   isDropOfPendingBuild,
   readDroppedRelations,
   readIndexBuild,
+  selectInFlightIndexBuilds,
 } from './index-build-barrier.utils.js';
 
 describe('readIndexBuild', () => {
@@ -45,8 +46,47 @@ describe('readDroppedRelations', () => {
   it.each([
     ['a column drop', 'ALTER TABLE song DROP COLUMN notes'],
     ['a drop in a comment', '-- DROP TABLE song\nSELECT 1'],
+    ['a drop in a block comment', '/* DROP TABLE song */ SELECT 1'],
   ])('returns null for %s', (_label, statement) => {
     expect(readDroppedRelations(statement)).toBeNull();
+  });
+});
+
+describe('readDroppedRelations with CONCURRENTLY', () => {
+  it('reads the index after CONCURRENTLY and IF EXISTS', () => {
+    expect(readDroppedRelations('DROP INDEX CONCURRENTLY IF EXISTS "song_idx"')).toStrictEqual({
+      kind: 'index',
+      names: ['song_idx'],
+    });
+  });
+});
+
+describe('selectInFlightIndexBuilds', () => {
+  const job = {
+    job_id: 'job-a',
+    status: 'processing',
+    job_type: 'INDEX_BUILD',
+    object_name: 'pr_436.sketch_lane_composition_idx',
+  };
+
+  it('keeps a submitted or processing build of the schema and names its index', () => {
+    expect(
+      selectInFlightIndexBuilds([job, { ...job, job_id: 'job-b', status: 'submitted' }], 'pr_436'),
+    ).toStrictEqual([
+      { jobId: 'job-a', indexName: 'sketch_lane_composition_idx' },
+      { jobId: 'job-b', indexName: 'sketch_lane_composition_idx' },
+    ]);
+  });
+
+  it.each([
+    ['a finished build', { ...job, status: 'completed' }],
+    ['a failed build', { ...job, status: 'failed' }],
+    ['a drop job of the schema', { ...job, job_type: 'DROP' }],
+    ['a build that names no object', { ...job, object_name: null }],
+    ['a build of another schema', { ...job, object_name: 'prod.sketch_lane_composition_idx' }],
+    ['a build of a schema the name only starts with', { ...job, object_name: 'pr_4360.x_idx' }],
+  ])('leaves out %s', (_label, row) => {
+    expect(selectInFlightIndexBuilds([row], 'pr_436')).toStrictEqual([]);
   });
 });
 

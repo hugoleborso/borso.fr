@@ -271,12 +271,18 @@ without an example of how it is called.
 **A drop must not meet a pending build.** The runner submits a batch's builds
 together and settles them at the end, because one build on an empty table takes
 15 to 20 s. A `DROP TABLE` of an indexed table, or a `DROP INDEX` of a pending
-index, is the exception. AWS says `DROP INDEX` cancels an in-progress build. On
+index, is the exception. The [AWS page on asynchronous
+indexes](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-create-index-async.html),
+read on 2026-11-30, says `DROP INDEX` "Cancels an in-progress index build job".
+It says nothing of a `DROP TABLE` over a pending build. On
 2026-11-29 a fresh pragma preview that sent `0027`'s `DROP TABLE "sketch_lane"`
 over `0026`'s pending build on `sketch_lane.song_id` failed with
 `column "song_id" does not exist`. Since then `apply-migrations.ts` settles
-every pending build before such a drop. `ALTER TABLE ... ADD COLUMN` over a
-pending build passed in the same replays. See
+every pending build before such a drop. Each attempt, a concurrency retry
+included, also starts by waiting for the schema's builds that `sys.jobs` still
+lists as `submitted` or `processing`, read from its `object_name`
+(`<schema>.<index>`). `ALTER TABLE ... ADD COLUMN` over a pending build passed
+in the same replays. See
 [`docs/dantotsus/a-table-dropped-while-its-index-was-still-building.md`](../dantotsus/a-table-dropped-while-its-index-was-still-building.md).
 
 ## Symptoms quick-table
