@@ -40,7 +40,7 @@ Rows another agent posted to `/api/agent/changes` on the same local database go 
 
 Only then drive a passkey. In Playwright, open a CDP session on the page and add a virtual authenticator before the first navigation: `WebAuthn.enable`, then `WebAuthn.addVirtualAuthenticator` with `protocol: 'ctap2'`, `transport: 'internal'`, `hasResidentKey`, `hasUserVerification`, `isUserVerified` and `automaticPresenceSimulation` all true. On `/login`, the first run shows the bootstrap step: fill `#bootstrap-code` with `talos-dev` and press « Créer la passkey ».
 
-The local database keeps that passkey, so registration is closed afterwards, a fresh context's authenticator holds no credential, and every later screenshot is the login screen. Delete the passkey row you created when the run ends. `pnpm run db:local:wipe` also clears it, and clears every other agent's rows with it. Stop the servers by the port they hold, `lsof -ti tcp:5180` and `tcp:3001`, not with `pkill`.
+The local database keeps that passkey, so registration is closed afterwards, a fresh context's authenticator holds no credential, and every later screenshot is the login screen. Delete the passkey row you created when the run ends. `pnpm run db:local:wipe` also clears it, and clears every other agent's rows with it. Stop the servers by the port they hold, `lsof -ti tcp:5180` and `tcp:3009`, not with `pkill`.
 
 Content in these screenshots must stay fictional: they are committed under `docs/features/talos/`, and talos exists to hold private content.
 

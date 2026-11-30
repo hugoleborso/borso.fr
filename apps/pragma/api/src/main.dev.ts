@@ -5,7 +5,7 @@ import { useConnectionPoster } from './realtime/connection-poster.setup';
 import { isSocketReplyAccepted, sendWhenOpen } from './realtime/local-socket.core';
 import { buildSocketReply } from './realtime/realtime.service';
 
-const DEFAULT_API_PORT = 3001;
+const DEFAULT_API_PORT = 3008;
 const DEFAULT_SOCKET_PORT = 3004;
 const REFUSED_CLOSE_CODE = 4401;
 
