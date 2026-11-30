@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-const LOCAL_API_PORT = 3001;
+const LOCAL_API_PORT = 3009;
 const API_PATH_PREFIXES = [
   '/api',
   '/oauth/authorize',

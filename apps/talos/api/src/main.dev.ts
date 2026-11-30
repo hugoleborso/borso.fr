@@ -2,7 +2,7 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app';
 import { type SecretName, useSecretReader } from './helpers/secrets/secrets.setup';
 
-const DEFAULT_PORT = 3001;
+const DEFAULT_PORT = 3009;
 const DEVELOPMENT_SECRETS: Partial<Record<SecretName, string>> = {
   'session-hmac': 'talos-dev-session-hmac',
   'bootstrap-code': process.env.TALOS_DEV_BOOTSTRAP_CODE ?? 'talos-dev',

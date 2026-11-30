@@ -176,7 +176,20 @@ describe('kaizen.sh log', () => {
     expect(existsSync(join(repository.directory, FRICTION_LOG))).toBe(false);
   });
 
-  it.each([['list'], ['--where', 'here', 'a sentence without the subcommand']])(
+  it.each([
+    ['--from', ['--from', 'agent', ...SEEN], '`agent` the list carries a count'],
+    ['--where', SEEN, '`main` the list carries a count'],
+  ])(
+    'logs a line that starts at %s, the form agents copy from older briefs',
+    (_, command, line) => {
+      const repository = onBranch('claude/some-feature');
+
+      expect(repository.kaizen(repository.directory, ...command).status).toBe(0);
+      expect(readFileSync(join(repository.directory, FRICTION_LOG), 'utf8')).toContain(line);
+    },
+  );
+
+  it.each([['list'], ['list', '--where', 'here', 'a sentence']])(
     'refuses %s as a subcommand, so a typo never becomes a line',
     (...command) => {
       const repository = onBranch('claude/some-feature');

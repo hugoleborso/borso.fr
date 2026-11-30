@@ -48,9 +48,9 @@
 # before anyone had looked at why the field existed. So `log` refuses a line
 # without `--where`: the place is what lets the sweep go and look for itself.
 #
-# Logging is its own subcommand, and any other first word is refused. When the
-# sentence was the fallback branch, a mistyped `list` was logged as friction
-# (the-friction-log-that-recorded-a-typo).
+# Logging is `log`, or a line opening on `--from` or `--where`, the form older
+# briefs show. Any other first word is refused: when the sentence was the
+# fallback branch, a mistyped `list` was logged (the-friction-log-that-recorded-a-typo).
 
 set -euo pipefail
 
@@ -104,8 +104,8 @@ log_line() {
 }
 
 case "${1:-}" in
-  log)
-    shift
+  log | --from | --where)
+    [ "$1" != log ] || shift
     log_line "$@"
     ;;
   show)

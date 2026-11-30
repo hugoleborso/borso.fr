@@ -3,7 +3,7 @@ import { seedPreviewFixture } from '../api/src/__test/test-seed.service';
 import { getDatabase } from '../api/src/database/client';
 import { setup as applyMigrations } from './setup-postgres';
 
-const DEFAULT_API_PORT = 3001;
+const DEFAULT_API_PORT = 3008;
 const DEVELOPMENT_API_ORIGIN = `http://localhost:${process.env.PORT ?? String(DEFAULT_API_PORT)}`;
 
 async function prepareDevelopmentDatabase(): Promise<void> {

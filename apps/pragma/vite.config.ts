@@ -6,7 +6,7 @@ import { defineConfig, type PluginOption } from 'vite';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-const LOCAL_API_PORT = 3001;
+const LOCAL_API_PORT = 3008;
 const LOCAL_API_ORIGIN = `http://localhost:${LOCAL_API_PORT}`;
 const API_PATH_PREFIXES = [
   '/api',
