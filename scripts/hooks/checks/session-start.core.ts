@@ -13,7 +13,7 @@ const PINNED_NODE_FILE = '.nvmrc';
 const NODE_MAJOR = /^v?(\d+)\./u;
 
 function locatePinnedNode(world: HookWorld): string | null {
-  const major = NODE_MAJOR.exec(world.readText(PINNED_NODE_FILE) ?? '')?.[1];
+  const major = world.readText(PINNED_NODE_FILE)?.match(NODE_MAJOR)?.[1];
   if (major === undefined) return null;
   const folder = `/opt/node${major}/bin`;
   return world.run('test', ['-x', `${folder}/node`]).status === 0 ? folder : null;

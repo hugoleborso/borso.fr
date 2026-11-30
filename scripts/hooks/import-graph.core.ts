@@ -3,7 +3,7 @@ const RUNTIME_IMPORT = /^(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?'([
 const RELATIVE_OR_BUILTIN = /^(?:\.{1,2}\/|node:)/u;
 
 export function listRuntimeImports(source: string): string[] {
-  return [...source.matchAll(RUNTIME_IMPORT)].map((match) => match[1] ?? '');
+  return [...source.matchAll(RUNTIME_IMPORT)].flatMap((match) => match.slice(1, 2));
 }
 
 export function isPackageImport(specifier: string): boolean {

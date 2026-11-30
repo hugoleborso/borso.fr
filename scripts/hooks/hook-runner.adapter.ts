@@ -30,8 +30,13 @@ function readTextOrNull(path: string): string | null {
   }
 }
 
-function runCommand(command: string, args: readonly string[], input?: string): CommandResult {
-  const result = spawnSync(command, args, { cwd: PROJECT_DIRECTORY, input, encoding: 'utf8' });
+function runCommand(
+  command: string,
+  args: readonly string[],
+  input?: string,
+  directory = PROJECT_DIRECTORY,
+): CommandResult {
+  const result = spawnSync(command, args, { cwd: directory, input, encoding: 'utf8' });
   return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
@@ -51,10 +56,16 @@ function runSafely(check: Check, input: HookInput): Verdict {
   }
 }
 
+function locateCallerCheckout(input: HookInput): string {
+  const root = runCommand('git', ['rev-parse', '--show-toplevel'], undefined, input.cwd);
+  return root.status === 0 ? root.stdout.replace(/\n+$/u, '') : PROJECT_DIRECTORY;
+}
+
 function logRefusals(outcome: HookOutcome, input: HookInput): void {
-  if (process.env['KAIZEN_LOG_REFUSALS'] === '0') return;
+  if (process.env['KAIZEN_LOG_REFUSALS'] === '0' || outcome.refusals.length === 0) return;
+  const checkout = locateCallerCheckout(input);
   for (const { rule, summary } of outcome.refusals) {
-    const logged = runCommand(join(PROJECT_DIRECTORY, 'scripts/kaizen.sh'), [
+    const logged = runCommand(join(checkout, 'scripts/kaizen.sh'), [
       'log',
       '--from',
       `hook:${rule}`,
