@@ -94,18 +94,21 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
     expect(calls).toEqual(['--dir apps/web exec stryker run --dryRunOnly']);
   });
 
-  it('dry-runs every workspace when the shared Stryker config changes', () => {
-    const repository = createRepository();
-    repository.writeFiles({ 'stryker.shared.js': 'export const changed = 1;\n' });
+  it.each(['stryker.shared.js', 'stryker-zero-test-guard.js'])(
+    'dry-runs every workspace when the shared file %s changes',
+    (sharedFile) => {
+      const repository = createRepository();
+      repository.writeFiles({ [sharedFile]: 'export const changed = 1;\n' });
 
-    const { calls } = repository.mutateChanged();
+      const { calls } = repository.mutateChanged();
 
-    expect(calls).toEqual([
-      '--dir . exec stryker run --dryRunOnly',
-      '--dir apps/game exec stryker run --dryRunOnly',
-      '--dir apps/web exec stryker run --dryRunOnly',
-    ]);
-  });
+      expect(calls).toEqual([
+        '--dir . exec stryker run --dryRunOnly',
+        '--dir apps/game exec stryker run --dryRunOnly',
+        '--dir apps/web exec stryker run --dryRunOnly',
+      ]);
+    },
+  );
 
   it('skips the dry run of a workspace a real mutation run already covers', () => {
     const repository = createRepository();

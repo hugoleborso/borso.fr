@@ -176,7 +176,7 @@ else
     done)
 fi
 for workspace in $(echo "$setup_workspaces" | sed '/^$/d' | sort -u); do
-  if printf '%s\n' "${mutated_workspaces[@]}" | grep -qxF "$workspace"; then continue; fi
+  if printf '%s\n' ${mutated_workspaces[@]+"${mutated_workspaces[@]}"} | grep -qxF "$workspace"; then continue; fi
   run_mutation "$workspace: dry run, its mutation setup changed" \
     pnpm --dir "$workspace" exec stryker run --dryRunOnly
 done
