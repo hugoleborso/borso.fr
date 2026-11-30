@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isPackageImport, listRuntimeImports } from './import-graph.core.ts';
+
+const RUNTIME_IMPORT = /^(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?'([^']+)'/gmu;
+const RELATIVE_OR_BUILTIN = /^(?:\.{1,2}\/|node:)/u;
+
+function listRuntimeImports(source: string): string[] {
+  return [...source.matchAll(RUNTIME_IMPORT)].flatMap((match) => match.slice(1, 2));
+}
+
+function isPackageImport(specifier: string): boolean {
+  return !RELATIVE_OR_BUILTIN.test(specifier);
+}
 
 function listPackagesReachedFrom(entry: string): string[] {
   const seen = new Set<string>();
