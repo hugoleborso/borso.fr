@@ -12,17 +12,12 @@ function isSupportedLocale(candidate: string | null): candidate is SupportedLoca
 }
 
 // @FollowsBlueprint injected-storage-slice
-export function readPersistedLocale(storage: LocaleStorage | undefined): SupportedLocale | null {
-  if (storage === undefined) return null;
+export function readPersistedLocale(storage: LocaleStorage): SupportedLocale | null {
   const stored = storage.getItem(LOCALE_STORAGE_KEY);
   if (!isSupportedLocale(stored)) return null;
   return stored;
 }
 
-export function writePersistedLocale(
-  storage: LocaleStorage | undefined,
-  locale: SupportedLocale,
-): void {
-  if (storage === undefined) return;
+export function writePersistedLocale(storage: LocaleStorage, locale: SupportedLocale): void {
   storage.setItem(LOCALE_STORAGE_KEY, locale);
 }

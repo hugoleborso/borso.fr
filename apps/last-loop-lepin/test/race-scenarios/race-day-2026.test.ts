@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../../api/src/app';
-import { findEditionBySlug, insertEdition } from '../../api/src/edition/edition.repository';
-import { insertRunner } from '../../api/src/runner/runner.repository';
+import { findEditionBySlug, didInsertEdition } from '../../api/src/edition/edition.repository';
+import { didInsertRunner } from '../../api/src/runner/runner.repository';
 import { truncateAllTables } from '../database-utils';
 import { makeEdition, makeRunner } from '../fixtures';
 
@@ -49,8 +49,8 @@ describe('race day 2026 — end-to-end', () => {
 
   it('seeds the edition + 8 runners the day before', async () => {
     setHourLocal(5, 30);
-    await insertEdition(makeEdition({ status: 'setup' }));
-    for (const slug of RUNNERS) await insertRunner(makeRunner(slug));
+    await didInsertEdition(makeEdition({ status: 'setup' }));
+    for (const slug of RUNNERS) await didInsertRunner(makeRunner(slug));
 
     const stored = await findEditionBySlug(EDITION_SLUG);
     expect(stored?.slug).toBe(EDITION_SLUG);
@@ -58,8 +58,8 @@ describe('race day 2026 — end-to-end', () => {
 
   it('returns the empty standings before any punch', async () => {
     setHourLocal(5, 30);
-    await insertEdition(makeEdition({ status: 'live' }));
-    for (const slug of RUNNERS) await insertRunner(makeRunner(slug));
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    for (const slug of RUNNERS) await didInsertRunner(makeRunner(slug));
 
     setHourLocal(6, 30);
     const response = await app.request(`/api/standings/${EDITION_SLUG}`);
@@ -69,8 +69,8 @@ describe('race day 2026 — end-to-end', () => {
   });
 
   it('marks late runners DNF after the second hourly top', async () => {
-    await insertEdition(makeEdition({ status: 'live' }));
-    for (const slug of RUNNERS) await insertRunner(makeRunner(slug));
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    for (const slug of RUNNERS) await didInsertRunner(makeRunner(slug));
 
     setHourLocal(7, 1);
     const response = await app.request(`/api/standings/${EDITION_SLUG}`);

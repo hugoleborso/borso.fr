@@ -5,6 +5,7 @@ import {
   avatarClaimTable,
   bidTable,
   gameTable,
+  joinCodeClaimTable,
   outcomesSchema,
   playerTable,
   roundResultTable,
@@ -35,6 +36,12 @@ export async function findGameByJoinCode(joinCode: string): Promise<GameRow | nu
   return rows[0] ?? null;
 }
 
+export async function findGameById(gameId: string): Promise<GameRow | null> {
+  const database = getDatabase();
+  const rows = await database.select().from(gameTable).where(eq(gameTable.id, gameId)).limit(1);
+  return rows[0] ?? null;
+}
+
 export async function listPlayers(gameId: string): Promise<PlayerRow[]> {
   const database = getDatabase();
   return await database
@@ -57,13 +64,6 @@ export async function findPlayerByTokenHash(
   return rows[0] ?? null;
 }
 
-export async function insertGame(values: typeof gameTable.$inferInsert): Promise<GameRow> {
-  const database = getDatabase();
-  const [row] = await database.insert(gameTable).values(values).returning();
-  if (row === undefined) throw new Error('insert returned no game row');
-  return row;
-}
-
 export type PlayerToSeat = Omit<typeof playerTable.$inferInsert, 'seatOrder'>;
 export type SeatingOutcome =
   | { readonly kind: 'seated'; readonly player: PlayerRow }
@@ -74,6 +74,15 @@ class SeatingLostError extends Error {
   constructor(public readonly loss: SeatingLoss) {
     super(`seating lost: ${loss}`);
   }
+}
+
+async function didClaimLobby(transaction: DatabaseTransaction, gameId: string): Promise<boolean> {
+  const written = await transaction
+    .update(gameTable)
+    .set({ status: 'lobby' })
+    .where(and(eq(gameTable.id, gameId), eq(gameTable.status, 'lobby')))
+    .returning({ id: gameTable.id });
+  return written.length > 0;
 }
 
 async function didClaimAvatar(
@@ -121,6 +130,7 @@ export async function seatPlayer(
   const database = getDatabase();
   try {
     const player = await database.transaction(async (transaction) => {
+      if (!(await didClaimLobby(transaction, values.gameId))) throw new SeatingLostError('lobby');
       if (!(await didClaimAvatar(transaction, values.gameId, values.avatar))) {
         throw new SeatingLostError('avatar');
       }
@@ -140,22 +150,6 @@ export async function seatPlayer(
   }
 }
 
-export async function insertPlayers(
-  values: readonly (typeof playerTable.$inferInsert)[],
-): Promise<void> {
-  if (values.length === 0) return;
-  const database = getDatabase();
-  await database.transaction(async (transaction) => {
-    await transaction
-      .insert(seatClaimTable)
-      .values(values.map((player) => ({ gameId: player.gameId, seatOrder: player.seatOrder })));
-    await transaction
-      .insert(avatarClaimTable)
-      .values(values.map((player) => ({ gameId: player.gameId, avatar: player.avatar })));
-    await transaction.insert(playerTable).values([...values]);
-  });
-}
-
 export async function updatePlayerToken(
   playerId: string,
   tokenHash: string,
@@ -169,15 +163,12 @@ export async function updatePlayerToken(
   return row ?? null;
 }
 
-export async function updateGame(
-  gameId: string,
-  changes: Partial<typeof gameTable.$inferInsert>,
-): Promise<GameRow | null> {
+export async function startGameInLobby(gameId: string, now: Date): Promise<GameRow | null> {
   const database = getDatabase();
   const [row] = await database
     .update(gameTable)
-    .set(changes)
-    .where(eq(gameTable.id, gameId))
+    .set({ status: 'playing', roundOpenedAt: now })
+    .where(and(eq(gameTable.id, gameId), eq(gameTable.status, 'lobby')))
     .returning();
   return row ?? null;
 }
@@ -310,6 +301,11 @@ export async function didCommitRound(input: CommitRoundInput): Promise<boolean> 
         finishedAt: isGameOver ? input.now : null,
       })
       .where(eq(gameTable.id, input.gameId));
+    if (isGameOver) {
+      await transaction
+        .delete(joinCodeClaimTable)
+        .where(eq(joinCodeClaimTable.gameId, input.gameId));
+    }
 
     return true;
   });

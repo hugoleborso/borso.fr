@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { readCredentialOfMember } from '../auth/credentials.service';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
-import { isConflictAbort } from '../helpers/persistence/conflict-abort.core';
+import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import { readOAuthOrigins } from './oauth.environment';
 import {
   claimAuthorizationCode,

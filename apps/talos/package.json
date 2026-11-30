@@ -32,6 +32,7 @@
     "@aws-sdk/client-ssm": "catalog:",
     "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
+    "@borso/shared": "workspace:*",
     "@hono/aws-lambda": "catalog:",
     "@hono/zod-validator": "catalog:",
     "@sentry/aws-serverless": "catalog:",

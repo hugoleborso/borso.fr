@@ -3,6 +3,7 @@ export {
   avatarClaimTable,
   bidTable,
   gameTable,
+  joinCodeClaimTable,
   playerTable,
   roundResultTable,
   seatClaimTable,

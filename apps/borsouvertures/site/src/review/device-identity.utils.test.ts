@@ -32,8 +32,4 @@ describe('readDeviceId', () => {
     expect(readDeviceId(storage, () => 'fresh')).toBe('fresh');
     expect(storage.values.get('borsouvertures.device-id')).toBe('fresh');
   });
-
-  it('makes an id every time when the browser has no storage', () => {
-    expect(readDeviceId(undefined, () => 'unsaved')).toBe('unsaved');
-  });
 });

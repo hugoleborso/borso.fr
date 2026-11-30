@@ -6,7 +6,6 @@ const CONFLICT_ABORT_CODES: ReadonlySet<string | null> = new Set<string | null>(
   '40001',
 ]);
 const CONFLICT_ABORT_IN_MESSAGE = /\((OC00[01])\)/u;
-const UNIQUE_VIOLATION_CODES: ReadonlySet<string | null> = new Set<string | null>(['23505']);
 
 export const CONFLICTED_WRITE_MAX_ATTEMPTS = 5;
 const FIRST_CONFLICT_RETRY_DELAY_MS = 100;
@@ -27,27 +26,18 @@ function readErrorCode(error: unknown): string | null {
   return withCode.success ? withCode.data.code : null;
 }
 
-function hasCodeAmong(error: unknown, codes: ReadonlySet<string | null>): boolean {
+function hasConflictCode(error: unknown): boolean {
   const ownCode = readErrorCode(error);
-  if (ownCode !== null) return codes.has(ownCode);
+  if (ownCode !== null) return CONFLICT_ABORT_CODES.has(ownCode);
   const withCause = causeSchema.safeParse(error);
-  if (!withCause.success) return false;
-  return codes.has(readErrorCode(withCause.data.cause));
+  return withCause.success && CONFLICT_ABORT_CODES.has(readErrorCode(withCause.data.cause));
 }
 
 // @FollowsBlueprint helper-module
 export function isConflictAbort(error: unknown): boolean {
-  if (hasCodeAmong(error, CONFLICT_ABORT_CODES)) return true;
+  if (hasConflictCode(error)) return true;
   const withMessage = messageSchema.safeParse(error);
   return withMessage.success && CONFLICT_ABORT_IN_MESSAGE.test(withMessage.data.message);
-}
-
-export function isUniqueViolation(error: unknown): boolean {
-  return hasCodeAmong(error, UNIQUE_VIOLATION_CODES);
-}
-
-export function isLostInsertRace(error: unknown): boolean {
-  return isUniqueViolation(error) || isConflictAbort(error);
 }
 
 export function isWorthRetrying(error: unknown, attempt: number): boolean {
@@ -108,4 +98,18 @@ export function retryingConflictAbortsOf<
       return Reflect.get(target, property, receiver);
     },
   });
+}
+
+export async function retryOnConflictAbort<Result>(
+  operation: () => Promise<Result>,
+  retries: number,
+): Promise<Result> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (retries > 0 && isConflictAbort(error)) {
+      return await retryOnConflictAbort(operation, retries - 1);
+    }
+    throw error;
+  }
 }

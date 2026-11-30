@@ -412,7 +412,9 @@ describe('migration-runner handler', () => {
     } finally {
       vi.useRealTimers();
     }
-    const jobPolls = state.unsafeCalls.filter((call) => call.query.includes('FROM sys.jobs'));
+    const jobPolls = state.unsafeCalls.filter((call) =>
+      call.query.includes('FROM sys.jobs WHERE job_id'),
+    );
     expect(jobPolls).toHaveLength(3);
     expect(jobPolls[0]?.params).toStrictEqual(['job-song_deezer_track_id_idx']);
     expect(state.appliedMigrations.has('0005_unique_track.sql')).toBe(true);
@@ -516,10 +518,51 @@ describe('migration-runner handler', () => {
     });
     const queries = state.unsafeCalls.map((call) => call.query);
     const secondBuild = queries.findIndex((query) => query.includes('"second_idx"'));
-    const firstPoll = queries.findIndex((query) => query.includes('FROM sys.jobs'));
+    const firstPoll = queries.findIndex((query) => query.includes('FROM sys.jobs WHERE job_id'));
     expect(secondBuild).toBeGreaterThan(-1);
     expect(secondBuild).toBeLessThan(firstPoll);
     expect(state.appliedMigrations.has('0006_second.sql')).toBe(true);
+  });
+
+  it('Create: settles a build before a later statement drops that index, and polls it once', async () => {
+    await handler({
+      RequestType: 'Create',
+      ResourceProperties: {
+        ...baseProps,
+        migrations: [
+          {
+            name: '0005_replaced.sql',
+            sql: 'CREATE INDEX "song_title_idx" ON "song" ("title");\n--> statement-breakpoint\nDROP INDEX IF EXISTS "song_title_idx";',
+          },
+        ],
+      },
+    });
+    const queries = state.unsafeCalls.map((call) => call.query);
+    const poll = queries.findIndex((query) => query.includes('FROM sys.jobs WHERE job_id'));
+    const drop = queries.findIndex((query) => query.startsWith('DROP INDEX'));
+    expect(poll).toBeGreaterThan(-1);
+    expect(poll).toBeLessThan(drop);
+    expect(queries.filter((query) => query.includes('FROM sys.jobs WHERE job_id'))).toHaveLength(1);
+    expect(state.appliedMigrations.has('0005_replaced.sql')).toBe(true);
+  });
+
+  it('Create: keeps batching across a drop that touches no pending build', async () => {
+    await handler({
+      RequestType: 'Create',
+      ResourceProperties: {
+        ...baseProps,
+        migrations: [
+          { name: '0005_index.sql', sql: 'CREATE INDEX "song_title_idx" ON "song" ("title");' },
+          { name: '0006_drop.sql', sql: 'DROP TABLE IF EXISTS "study";' },
+        ],
+      },
+    });
+    const queries = state.unsafeCalls.map((call) => call.query);
+    const poll = queries.findIndex((query) => query.includes('FROM sys.jobs WHERE job_id'));
+    const drop = queries.findIndex((query) => query.startsWith('DROP TABLE'));
+    expect(drop).toBeGreaterThan(-1);
+    expect(poll).toBeGreaterThan(drop);
+    expect(state.appliedMigrations.has('0006_drop.sql')).toBe(true);
   });
 
   it('Create: keeps waiting on a sys.jobs status it does not recognise, and names it at the limit', async () => {
@@ -553,7 +596,9 @@ describe('migration-runner handler', () => {
     state.indexBuildJobIds.set('song_deezer_track_id_idx', null);
     state.indexValidity.set('song_deezer_track_id_idx', true);
     await handler({ RequestType: 'Create', ResourceProperties: uniqueIndexMigration });
-    expect(state.unsafeCalls.some((call) => call.query.includes('FROM sys.jobs'))).toBe(false);
+    expect(
+      state.unsafeCalls.some((call) => call.query.includes('FROM sys.jobs WHERE job_id')),
+    ).toBe(false);
     expect(state.appliedMigrations.has('0005_unique_track.sql')).toBe(true);
   });
 

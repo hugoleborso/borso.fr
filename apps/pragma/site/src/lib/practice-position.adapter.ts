@@ -3,6 +3,8 @@
  * @DependsOnExternal browser-local-storage
  */
 
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
+
 const PRACTICE_KEY_PREFIX = 'pragma.practice.';
 
 function practiceKeyOfSession(sessionId: string): string {
@@ -11,27 +13,13 @@ function practiceKeyOfSession(sessionId: string): string {
 
 // @FollowsBlueprint adapter-storage-keyed-by-record
 export function readStoredPracticePosition(sessionId: string): string | null {
-  try {
-    return localStorage.getItem(practiceKeyOfSession(sessionId));
-  } catch {
-    return null;
-  }
+  return deviceStorage.getItem(practiceKeyOfSession(sessionId));
 }
-
-// Stryker disable BlockStatement: equivalent mutant. An empty catch block swallows the storage refusal exactly as this one does.
-function ignoringStorageRefusal(write: () => void): void {
-  try {
-    write();
-  } catch {
-    return;
-  }
-}
-// Stryker restore BlockStatement
 
 export function writePracticePosition(sessionId: string, position: string): void {
-  ignoringStorageRefusal(() => localStorage.setItem(practiceKeyOfSession(sessionId), position));
+  deviceStorage.setItem(practiceKeyOfSession(sessionId), position);
 }
 
 export function forgetPracticePosition(sessionId: string): void {
-  ignoringStorageRefusal(() => localStorage.removeItem(practiceKeyOfSession(sessionId)));
+  deviceStorage.removeItem(practiceKeyOfSession(sessionId));
 }

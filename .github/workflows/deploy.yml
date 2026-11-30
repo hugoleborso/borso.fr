@@ -88,8 +88,10 @@ jobs:
           if jq -e 'index("infra") or index("deps")' <<<"$CHANGES" >/dev/null; then
             candidates="$all_apps"
           else
-            candidates=$(jq -c --argjson all "$all_apps" \
-              'map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
+            # `shared` is packages/shared, which every app depending on it bundles.
+            importers=$(scripts/deploy/apps-importing-shared.sh "$CHANGES")
+            candidates=$(jq -c --argjson all "$all_apps" --argjson importers "$importers" \
+              '(. + $importers) | unique | map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
           fi
           if [ "$candidates" = "[]" ]; then
             echo "apps=[]" >> "$GITHUB_OUTPUT"

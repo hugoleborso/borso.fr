@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { adminSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { makeEdition } from '../../../test/fixtures';
 import { createApp } from '../app';
-import { insertEdition } from '../edition/edition.repository';
+import { didInsertEdition } from '../edition/edition.repository';
 
 const runnerEnvelopeSchema = z.object({
   runner: z.object({
@@ -36,7 +36,7 @@ describe('runner controller', () => {
 
   beforeEach(async () => {
     await truncateAllTables();
-    await insertEdition(makeEdition({ status: 'setup' }));
+    await didInsertEdition(makeEdition({ status: 'setup' }));
   });
 
   it('creates a runner and surfaces it in the public list', async () => {

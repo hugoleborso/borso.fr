@@ -9,7 +9,7 @@ eradication-level: 1
 time-to-detect: weeks
 tags: [last-loop-lepin, banana-rush, dsql, concurrency, blueprints, review, testing]
 blueprints: [service-orchestration, schema-dsql-constraints]
-eradication-paths: [apps/banana-rush/api/src/games/games.repository.ts, apps/banana-rush/api/src/games/games.schema.ts]
+eradication-paths: [apps/banana-rush/api/src/games/games.repository.ts, apps/banana-rush/api/src/games/game-creation.repository.ts, apps/banana-rush/api/src/games/games.schema.ts, packages/shared/persistence/database/conflict-abort.core.ts, apps/last-loop-lepin/api/src/runner/runner.repository.ts, apps/last-loop-lepin/api/src/edition/edition.repository.ts, docs/standards/04-backend-architecture.md]
 zone: apps/banana-rush/api/src/games
 recurs: none (no key held the seat count, so concurrent joins overfilled it; the voided punch was a key that refused too much)
 ---
@@ -92,14 +92,21 @@ A sixth seat cannot be written for a game of five, because `listOpenSeats` never
 
 The same commit repaired what taught the race. `service-orchestration` says a rule depending on rows other requests can write is never decided from a read, and shows the claim. `schema-dsql-constraints` describes the claim table. `04-backend-architecture.md` adds *A rule about rows another request can write is held by a key*. `/technical-validation` gained a required **E. Scale** category (`.claude/agents/technical-validator.md`), which asks what two concurrent requests do to every write path in the diff. The concurrent back-e2e cases open their connections first, through `openConnectionsForConcurrentRequests` in `apps/banana-rush/test/database-utils.ts` and `apps/last-loop-lepin/test/database-utils.ts`.
 
-The class is not eradicated. Three siblings still race today (read on 2026-11-27):
+The siblings found on 2026-11-27 are now held by a key or a conditional write, in the commit adding the shared package:
 
-- `startRematch` (`apps/banana-rush/api/src/games/rematch.service.ts`) checks `game.rematchJoinCode !== null` and then inserts a game, so a host's double tap can create two rematch games.
-- `reserveJoinCode` (`games.service.ts`) reads `findGameByJoinCode` and returns a code no key protects. `join_code` is a plain `text` column, so two games created at once can draw the same code.
-- `joinGame` checks the status before seating, so a join that overlaps the host's start can seat a player in a started game.
+- `startRematch` checked `game.rematchJoinCode !== null` and then created a game, so a host's double tap created two rematch games. It now runs `startRematchUnlessAnnounced`, whose first write is `UPDATE game SET rematch_join_code = … WHERE id = $1 AND rematch_join_code IS NULL`. The second tap matches no row and writes nothing.
+- `joinGame` checked the status before seating, so a join that overlapped the host's start was seated in a started game. `seatPlayer` now claims the lobby first with `UPDATE game … WHERE status = 'lobby'`, and the start is `startGameInLobby`, the same condition. The join and the start write one row, so one of them goes second and sees the other.
+- `reserveJoinCode` checked that a code was free and then inserted the game, so two games created at once could draw the same code. It is deleted. A code is the primary key of `join_code_claim`, inserted in the game's own transaction by `insertGameUnlessCodeTaken` and `startRematchUnlessAnnounced`, and released by `didCommitRound` in the transaction that finishes the game. `claimFreeJoinCode` draws again when the claim is lost.
+- On Aurora DSQL the loser of each of these claims is not told "no row": its commit is aborted with `OC000` or `40001`. `banana-rush` had no answer to that, so a join that lost a seat to a simultaneous join was a 500 rather than the next free seat (inferred from the DSQL behaviour `docs/knowledge/a-race-test-must-prove-the-race-happened.md` records; not observed in Sentry). It now runs every claimed write under `retryOnConflictAbort`, which `skull-king` already used and both now import from `@borso/shared/persistence/database/conflict-abort`.
+- `last-loop-lepin`'s `createEdition` and `createRunner` read the slug and then inserted. The primary key held, but the second of two simultaneous creates was a raw 500. The read is deleted: `didInsertEdition` and `didInsertRunner` insert with `onConflictDoNothing`, and no row back is the 409.
+- `pragma`'s `bootstrapAuth` had the same 500 on a simultaneous second call. `didInsertInitialAppConfig` now refuses quietly. Its read stays as the fast path, because the route is public and the read spares an argon2 hash.
 
-**Proposed:** hold each sibling in a key or a conditional write. Set `rematch_join_code` with an `UPDATE … WHERE id = $1 AND rematch_join_code IS NULL` that only one request can win, and create the rematch game only when that update changed a row. Claim each join code in a table keyed on the code, released when the game finishes, so `reserveJoinCode` loses the claim instead of reading. Then add a rule under `eslint-rules/` that flags a `.service.ts` function calling a repository `find*` or `list*` and then an `insert*` with no claim between them, so the next read-decide-write is refused at lint instead of at the E. Scale review.
+Left, with the reason:
 
-**Similar instances:** `grep -rn 'FollowsBlueprint service-orchestration' apps/*/api/src` lists the 64 services marked with the shape (counted 2026-11-27). The three above are the ones found racing.
+- `pragma`'s `createCredentialForMember` reads the username and then inserts, with no key on the username. Only test seeds and scripts call it (`grep -rn createCredentialForMember apps/pragma`), so no two requests can reach it at once.
+- `talos`'s `addRelationOperation` reads the last relation position and then inserts the next. Two simultaneous adds can share a position. Talos has one user, the operator, and the position only orders a list.
+- No lint rule was added. The scan written to find these, a function that awaits a `find`, `list` or `get` and then an `insert` or `create`, matched 29 functions, and 22 were not races (measured by the session that wrote the fix). The rule is in `docs/standards/04-backend-architecture.md` instead, beside the claim primitives.
+
+**Similar instances:** `grep -rn 'FollowsBlueprint service-orchestration' apps/*/api/src` lists the services marked with the shape (64, counted 2026-11-27).
 
 Related entries: [`a-voided-punch-still-held-its-loop`](./a-voided-punch-still-held-its-loop.md), the other property the dropped partial index carried, and [`optimistic-reorder-reverted-by-stale-dsql-read`](./optimistic-reorder-reverted-by-stale-dsql-read.md), another read and write assumed to be one moment. DSQL's limits are in [`dsql-postgres-compat-gaps.md`](../knowledge/dsql-postgres-compat-gaps.md) §6 and §11.

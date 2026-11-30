@@ -209,4 +209,103 @@ describe('migration-runner handler — cloneFromSchema (Neon-branch pattern)', (
     expect(queries).not.toMatch(/information_schema\.schemata/);
     expect(queries).not.toMatch(/SELECT .+ FROM "prod"\.".+"/);
   });
+
+  const inspirationsAndSketches = {
+    name: '0026_inspirations_and_sketches.sql',
+    sql: [
+      'CREATE TABLE IF NOT EXISTS "sketch_lane" ("id" uuid PRIMARY KEY NOT NULL, "song_id" uuid NOT NULL);',
+      'CREATE TABLE IF NOT EXISTS "sketch_clip" ("id" uuid PRIMARY KEY NOT NULL, "lane_id" uuid NOT NULL);',
+      'CREATE INDEX IF NOT EXISTS "sketch_lane_song_idx" ON "sketch_lane" ("song_id");',
+      'CREATE INDEX IF NOT EXISTS "sketch_clip_lane_idx" ON "sketch_clip" ("lane_id");',
+    ].join('\n--> statement-breakpoint\n'),
+  };
+  const compositions = {
+    name: '0027_compositions.sql',
+    sql: [
+      'CREATE TABLE IF NOT EXISTS "composition" ("id" uuid PRIMARY KEY NOT NULL, "song_id" uuid);',
+      'CREATE INDEX IF NOT EXISTS "composition_song_idx" ON "composition" ("song_id");',
+      '-- DSQL refuses DROP COLUMN, so the table is dropped and created again.\nDROP TABLE IF EXISTS "sketch_lane";',
+      'CREATE TABLE IF NOT EXISTS "sketch_lane" ("id" uuid PRIMARY KEY NOT NULL, "composition_id" uuid NOT NULL);',
+      'CREATE INDEX IF NOT EXISTS "sketch_lane_composition_idx" ON "sketch_lane" ("composition_id");',
+      'DELETE FROM "sketch_clip";',
+    ].join('\n--> statement-breakpoint\n'),
+  };
+
+  it('replays 0026 then 0027 into a fresh preview by settling the sketch_lane build before the drop', async () => {
+    state.existingSchemas.add('prod');
+    state.sourceAppliedMigrations.set('prod', [inspirationsAndSketches.name, compositions.name]);
+    await handler({
+      RequestType: 'Create',
+      ResourceProperties: {
+        ...baseProps,
+        schemaName: 'pragma_pr_436',
+        migrations: [inspirationsAndSketches, compositions],
+        cloneFromSchema: { sourceSchemaName: 'prod' },
+      },
+    });
+    const queries = runQueries();
+    const drop = positionOf(queries, 'DROP TABLE IF EXISTS "sketch_lane"');
+    const recordings = state.unsafeCalls.flatMap((call, position) =>
+      call.query.includes('INSERT INTO') ? [{ position, name: call.params?.[0] }] : [],
+    );
+    expect(drop).toBeGreaterThan(-1);
+    expect(
+      state.unsafeCalls.find((call) => call.query.includes('FROM sys.jobs WHERE job_id'))?.params,
+    ).toEqual(['job-sketch_lane_song_idx']);
+    expect(recordings[0]?.name).toBe(inspirationsAndSketches.name);
+    expect(recordings[0]?.position).toBeLessThan(drop);
+    expect(positionOf(queries, '"sketch_lane_composition_idx"')).toBeGreaterThan(drop);
+    expect(
+      state.unsafeCalls
+        .filter((call) => call.query.includes('FROM sys.jobs WHERE job_id'))
+        .map((call) => call.params?.[0]),
+    ).toEqual([
+      'job-sketch_lane_song_idx',
+      'job-sketch_clip_lane_idx',
+      'job-composition_song_idx',
+      'job-sketch_lane_composition_idx',
+    ]);
+    expect(recordings.map((recording) => recording.name)).toEqual([
+      inspirationsAndSketches.name,
+      compositions.name,
+    ]);
+  });
+
+  it('settles the builds a failed attempt left in flight before its retry drops sketch_lane again', async () => {
+    state.existingSchemas.add('prod');
+    state.sourceAppliedMigrations.set('prod', [inspirationsAndSketches.name, compositions.name]);
+    state.rejectOnceWhen = {
+      fragment: 'DELETE FROM "sketch_clip"',
+      error: Object.assign(new Error('schema has been updated by another transaction'), {
+        code: 'OC001',
+      }),
+    };
+    vi.useFakeTimers();
+    try {
+      const provisioning = handler({
+        RequestType: 'Create',
+        ResourceProperties: {
+          ...baseProps,
+          schemaName: 'pragma_pr_436',
+          migrations: [inspirationsAndSketches, compositions],
+          cloneFromSchema: { sourceSchemaName: 'prod' },
+        },
+      });
+      await vi.runAllTimersAsync();
+      await provisioning;
+    } finally {
+      vi.useRealTimers();
+    }
+    const queries = runQueries();
+    const retriedDrop = lastPositionOf(queries, 'DROP TABLE IF EXISTS "sketch_lane"');
+    const leftoverPoll = state.unsafeCalls.findIndex(
+      (call) =>
+        call.query.includes('FROM sys.jobs WHERE job_id') &&
+        call.params?.[0] === 'job-sketch_lane_composition_idx',
+    );
+    expect(positionOf(queries, 'DROP TABLE IF EXISTS "sketch_lane"')).toBeLessThan(retriedDrop);
+    expect(leftoverPoll).toBeGreaterThan(-1);
+    expect(leftoverPoll).toBeLessThan(retriedDrop);
+    expect(state.appliedMigrations.has(compositions.name)).toBe(true);
+  });
 });

@@ -15,14 +15,15 @@ import {
 } from '@domain/pirate-avatar.core';
 import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS } from '@domain/round.core';
 import { z } from 'zod';
+import { parseStoredList } from '@borso/shared/persistence/browser/stored-value';
 
 const MAXIMUM_REGULARS = 16;
 
-const rosterPlayerSchema = z.object({
+const storedRegularSchema = z.object({
   name: z.string(),
   icon: z.enum(PLAYER_ICONS),
   color: z.enum(PLAYER_COLORS),
-  avatar: z.unknown().optional(),
+  avatar: pirateAvatarSchema.nullable().catch(null),
 });
 
 export interface RosterPlayer {
@@ -53,29 +54,9 @@ function isListed(roster: readonly RosterPlayer[], name: string): boolean {
   return roster.some((player) => isSameName(player.name, name));
 }
 
-// Stryker disable BlockStatement: equivalent mutant, an emptied catch answers undefined, which fails the list schema below exactly like this null.
-function parseStored(rawValue: string | null): unknown {
-  try {
-    return JSON.parse(String(rawValue));
-  } catch {
-    return null;
-  }
-}
-// Stryker restore BlockStatement
-
-function readRegular(entry: unknown): Regular[] {
-  const regular = rosterPlayerSchema.safeParse(entry);
-  if (!regular.success) return [];
-  const { avatar, ...mark } = regular.data;
-  const pirate = pirateAvatarSchema.safeParse(avatar);
-  return [{ ...mark, avatar: pirate.success ? pirate.data : null }];
-}
-
 // @FollowsBlueprint core-persisted-slice-parsed-not-trusted
 export function readRegulars(rawValue: string | null): readonly Regular[] {
-  const storedRegulars = z.array(z.unknown()).safeParse(parseStored(rawValue));
-  if (!storedRegulars.success) return [];
-  return storedRegulars.data.flatMap((entry) => readRegular(entry));
+  return parseStoredList(rawValue, storedRegularSchema);
 }
 
 export function dressRegular(regular: Regular, table: readonly RosterPlayer[]): RosterPlayer {
@@ -171,15 +152,6 @@ export function selectSeatsToCreate(
       ? { name, icon, color, avatar, isMe: true }
       : { name, icon, color, avatar },
   );
-}
-
-export function readLastPirate(rawValue: string | null): PirateAvatar | null {
-  try {
-    const stored = pirateAvatarSchema.safeParse(JSON.parse(String(rawValue)));
-    return stored.success ? stored.data : null;
-  } catch {
-    return null;
-  }
 }
 
 export function selectNewSeatAvatar(

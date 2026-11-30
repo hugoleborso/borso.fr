@@ -65,6 +65,11 @@ export const avatarClaimTable = pgTable(
   (table) => [primaryKey({ columns: [table.gameId, table.avatar] })],
 );
 
+export const joinCodeClaimTable = pgTable('join_code_claim', {
+  joinCode: text('join_code').primaryKey(),
+  gameId: uuid('game_id').notNull(),
+});
+
 export const roundResultTable = pgTable(
   'round_result',
   {

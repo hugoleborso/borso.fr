@@ -2,29 +2,13 @@
 
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import en from './en.json';
 import fr from './fr.json';
 import { DEFAULT_LOCALE, detectInitialLocale, type Locale } from './i18n.utils';
 import { persistLocale, readPersistedLocale } from './locale-storage.utils';
 
-export function browserStorage(): Storage | undefined {
-  if (typeof window === 'undefined') return undefined;
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
-}
-
-function recallLocale(): Locale | null {
-  try {
-    return readPersistedLocale(browserStorage());
-  } catch {
-    return null;
-  }
-}
-
-const persistedLocale = recallLocale();
+const persistedLocale = readPersistedLocale(deviceStorage);
 const initialLocale =
   persistedLocale ??
   detectInitialLocale(typeof navigator === 'undefined' ? undefined : navigator.language);
@@ -49,16 +33,8 @@ function applyDocumentLanguage(language: string): void {
 applyDocumentLanguage(i18next.language);
 i18next.on('languageChanged', applyDocumentLanguage);
 
-function rememberLocale(locale: Locale): void {
-  try {
-    persistLocale(browserStorage(), locale);
-  } catch {
-    return;
-  }
-}
-
 export async function switchLocale(locale: Locale): Promise<void> {
-  rememberLocale(locale);
+  persistLocale(deviceStorage, locale);
   await i18next.changeLanguage(locale);
 }
 

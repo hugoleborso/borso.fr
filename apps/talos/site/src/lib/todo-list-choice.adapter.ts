@@ -1,32 +1,13 @@
 /** @DependsOnExternal browser-local-storage */
 
-export type ChoiceStorage = Pick<Storage, 'getItem' | 'setItem'>;
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 
 const TODO_LIST_CHOICE_KEY = 'talos.todo-list-choice';
 
-function openBrowserStorage(): ChoiceStorage {
-  return localStorage;
+export function readKeptTodoListChoice(): string | null {
+  return deviceStorage.getItem(TODO_LIST_CHOICE_KEY);
 }
 
-// @FollowsBlueprint injected-browser-api
-export function readKeptTodoListChoice(
-  openStorage: () => ChoiceStorage = openBrowserStorage,
-): string | null {
-  try {
-    return openStorage().getItem(TODO_LIST_CHOICE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function didKeepTodoListChoice(
-  choice: string,
-  openStorage: () => ChoiceStorage = openBrowserStorage,
-): boolean {
-  try {
-    openStorage().setItem(TODO_LIST_CHOICE_KEY, choice);
-    return true;
-  } catch {
-    return false;
-  }
+export function didKeepTodoListChoice(choice: string): boolean {
+  return deviceStorage.setItem(TODO_LIST_CHOICE_KEY, choice);
 }

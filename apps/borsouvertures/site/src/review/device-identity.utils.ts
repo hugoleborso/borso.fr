@@ -6,11 +6,7 @@ export interface DeviceIdentityStorage {
 }
 
 // @FollowsBlueprint injected-storage-slice
-export function readDeviceId(
-  storage: DeviceIdentityStorage | undefined,
-  buildDeviceId: () => string,
-): string {
-  if (storage === undefined) return buildDeviceId();
+export function readDeviceId(storage: DeviceIdentityStorage, buildDeviceId: () => string): string {
   const saved = storage.getItem(DEVICE_ID_STORAGE_KEY);
   if (saved !== null && saved.length > 0) return saved;
   const deviceId = buildDeviceId();

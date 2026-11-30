@@ -12,17 +12,12 @@ function isSupportedLanguage(candidate: string | null): candidate is SupportedLa
 }
 
 // @FollowsBlueprint injected-storage-slice
-export function readSavedLanguage(storage: LanguageStorage | undefined): SupportedLanguage | null {
-  if (storage === undefined) return null;
+export function readSavedLanguage(storage: LanguageStorage): SupportedLanguage | null {
   const saved = storage.getItem(LANGUAGE_STORAGE_KEY);
   if (!isSupportedLanguage(saved)) return null;
   return saved;
 }
 
-export function writeSavedLanguage(
-  storage: LanguageStorage | undefined,
-  language: SupportedLanguage,
-): void {
-  if (storage === undefined) return;
+export function writeSavedLanguage(storage: LanguageStorage, language: SupportedLanguage): void {
   storage.setItem(LANGUAGE_STORAGE_KEY, language);
 }

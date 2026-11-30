@@ -4,9 +4,9 @@ introduced-at: implementation
 detected-at: qa
 severity: medium
 related-pr: '#389'
-fix-commits: [a48054a0f, c122c579d]
-eradication-level: 5
-eradication-paths: [apps/skull-king/site/src/lib/roster.core.ts, apps/banana-rush/site/src/lib/player-session.core.ts]
+fix-commits: [a48054a0f, c122c579d, self]
+eradication-level: 1
+eradication-paths: [eslint-rules/no-browser-storage-outside-adapter.js, packages/shared/persistence/browser/browser-storage.adapter.ts, packages/shared/persistence/browser/stored-value.core.ts, apps/borsouvertures/site/src/state/persistedState.utils.ts, apps/skull-king/site/src/lib/roster.core.ts]
 time-to-detect: 1 hour after the merge
 tags: [skull-king, frontend, validation, visual-validation]
 zone: apps/skull-king/site/src/lib/roster.core.ts
@@ -72,55 +72,58 @@ their table seat.
 
 ## Eradication
 
-**Type:** knowledge (level 5). The blueprint's description is the only thing
-every new reader meets, and nothing refuses a reader that ignores it.
+**Type:** structural impossibility (level 1)
 
-**Reference:** `a48054a0f` fixed Skull King. Commit `c122c579d` rewrote the
-blueprint's description to parse "one entry at a time", and fixed `readSeats`
-the same way:
+**Reference:** `a48054a0f` fixed Skull King and `c122c579d` fixed
+`readSeats`. The commit adding this paragraph holds the property at the
+storage boundary for every site.
+
+What holds now:
+
+- `packages/shared/persistence/browser/browser-storage.adapter.ts` is the only
+  file that names `localStorage` or `sessionStorage`. Every site imports
+  `deviceStorage` or `tabStorage` from
+  `@borso/shared/persistence/browser/browser-storage`.
+  `borso/no-browser-storage-outside-adapter` refuses the global, bare or read
+  off `window`, `globalThis` or `self`, anywhere under an app's `site/` other
+  than its tests. A reader cannot reach stored text without going through it.
+- Every site that stores JSON parses it with
+  `@borso/shared/persistence/browser/stored-value`. `parseStoredList` and
+  `parseStoredMap` parse one entry at a time. `parseStoredRecord` takes a zod
+  schema, and a record whose fields carry a `.catch` default keeps its other
+  fields when one ages.
+- Borsouvertures' `parsePersistedState` had the same defect at the field level.
+  One retired board theme or one count out of range reset every setting,
+  side and opponent included, to the defaults (read in the code it replaced,
+  and in its tests named `rejects ...`). Its schema now gives each field a
+  `.catch` default, and `DEFAULT_PERSISTED_STATE` is that schema parsed over
+  `{}`.
 
 ```diff
--    const storedSeats: unknown = JSON.parse(String(rawValue));
--    const seats = seatsSchema.safeParse(storedSeats);
--    return seats.success ? seats.data : {};
-+    const storedSeats = storedSeatsSchema.parse(JSON.parse(String(rawValue)));
-+    return Object.fromEntries(
-+      Object.entries(storedSeats).flatMap(([joinCode, entry]) => {
-+        const seat = seatSchema.safeParse(entry);
-+        return seat.success ? [[joinCode, seat.data]] : [];
-+      }),
-+    );
+-function readInitialState(): AppState {
+-  try {
+-    const raw = window.localStorage.getItem(STORAGE_KEY);
+-    if (raw === null) return INITIAL_STATE;
+-    return parsePersistedState(raw) ?? INITIAL_STATE;
+-  } catch {
+-    return INITIAL_STATE;
+-  }
+-}
++const store: { state: AppState } = {
++  state: parsePersistedState(deviceStorage.getItem(STORAGE_KEY)),
++};
 ```
 
-The first version of this entry called this level 1. Two fixed readers and a
-reworded description do not stop the next `z.array(schema).safeParse` on a
-stored value.
+**Proof it can fail:** the rule's suite refuses
+`window.localStorage.getItem("borsouvertures.v1")` in `state/appState.ts`, and
+in a site file named `browser-storage.adapter.ts`
+(`no-browser-storage-outside-adapter.test.js`). The case `keeps every other
+setting of a record holding a board this version no longer offers` fails on the
+old `parsePersistedState`, which answered the defaults for the whole record.
+`parseStoredList`'s `drops only the entry that no longer matches` fails on a
+list parsed as one block.
 
-**Proof it can fail:** the test `drops only the entry that no longer matches`
-fails on the old `readSeats`, which answered `{}` for
-`{ ABCD: seat, EFGH: { playerId: 42 } }`. Stryker kills all 11 mutants of the
-new reader (measured by the first version of this entry).
-
-**Proposed:** hold the property at the storage boundary, not at the zod call.
-A rule matching inline `z.array(…).safeParse` would have missed both instances
-this entry found: the old `readSeats` called a named `seatsSchema.safeParse`,
-and the borsouvertures reader uses hand-written predicates with no zod call.
-Instead, give each app one storage adapter, `readStoredCollection(key,
-entrySchema)`, that parses a stored list or map entry by entry and a stored
-record field by field, and make it the only module that touches
-`localStorage`. The fixed readers reach it through `window.localStorage` and a
-local `storage.getItem`, so the rule must match the global, not the method. A
-rule under `eslint-rules/` then refuses `localStorage` anywhere else. Today
-only `eslint-rules/impurity.js` mentions it. Fix the borsouvertures reader in
-the same change, because it is a live defect. A stored value could then not be
-read without passing through the per-entry parser.
-
-**Similar instances:** `grep -rln 'localStorage' apps/*/site/src | grep -v test`
-lists nineteen files that touch storage, whatever parser they use, i18n setup
-included (measured 2026-11-27). The parsers behind them were not all read. One of them shows the
-same class in a record.
-`apps/borsouvertures/site/src/state/persistedState.utils.ts`
-(`unknown-payload-parser`) answers `null` for the whole settings record when
-one field, such as a `boardStyle` a later build removed, no longer parses. The
-reader then loses its side and its cards per day with it. That reader is not
-fixed.
+**Similar instances:** `grep -rln 'localStorage\|sessionStorage'
+apps/*/site/src | grep -v test` lists no file outside the tests (measured
+2026-11-29). `apps/pragma/scripts/` drives a browser from Playwright and seeds
+storage on purpose, so it is outside the rule.

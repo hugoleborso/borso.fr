@@ -2,10 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { truncateAllTables } from '../../../test/database-utils';
 import { getDatabase } from '../database/client';
 import { makeEdition, makePunch, makeRunner } from '../../../test/fixtures';
-import { insertEdition } from '../edition/edition.repository';
+import { didInsertEdition } from '../edition/edition.repository';
 import { EditionNotFoundError } from '../edition/edition.service';
 import { insertPunch } from '../punch/punch.repository';
-import { insertRunner } from '../runner/runner.repository';
+import { didInsertRunner } from '../runner/runner.repository';
 import { computeStandingsForEdition } from './ranking.service';
 
 // @FollowsBlueprint test-repository-integration
@@ -20,9 +20,9 @@ describe('ranking.service', () => {
 
   beforeEach(async () => {
     await truncateAllTables();
-    await insertEdition(makeEdition({ status: 'live' }));
-    await insertRunner(makeRunner('alice'));
-    await insertRunner(makeRunner('bob'));
+    await didInsertEdition(makeEdition({ status: 'live' }));
+    await didInsertRunner(makeRunner('alice'));
+    await didInsertRunner(makeRunner('bob'));
   });
 
   it('throws EditionNotFoundError when the edition is unknown', async () => {

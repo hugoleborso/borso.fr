@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { truncateAllTables } from '../../../test/database-utils';
+import {
+  openConnectionsForConcurrentRequests,
+  runWithWritesToTableHeld,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import { createRunner, listRunners } from '../runner/runner.service';
 import {
   createEdition,
@@ -53,6 +57,26 @@ describe('edition.service', () => {
     await expect(createEdition(input('lepin-svc-dup'))).rejects.toBeInstanceOf(
       EditionAlreadyExistsError,
     );
+  });
+
+  it('createEdition answers EditionAlreadyExistsError to the second of two simultaneous creates', async () => {
+    await openConnectionsForConcurrentRequests();
+
+    const outcomes = await runWithWritesToTableHeld(
+      'editions',
+      2,
+      async () =>
+        await Promise.allSettled([
+          createEdition(input('lepin-svc-race')),
+          createEdition(input('lepin-svc-race')),
+        ]),
+    );
+
+    const refusals = outcomes.flatMap((outcome): unknown[] =>
+      outcome.status === 'rejected' ? [outcome.reason] : [],
+    );
+    expect(refusals).toHaveLength(1);
+    expect(refusals[0]).toBeInstanceOf(EditionAlreadyExistsError);
   });
 
   it('getEdition throws EditionNotFoundError for unknown slug', async () => {

@@ -5,6 +5,7 @@
  */
 
 import { z } from 'zod';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import type { InstallChoice } from './install-offer.utils';
 import {
   type DisplayEnvironment,
@@ -19,11 +20,6 @@ export interface DeferredInstallPrompt {
 
 export interface InstallPromptTarget {
   readonly addEventListener: (type: string, listener: (event: Event) => void) => void;
-}
-
-export interface DismissalStorage {
-  readonly getItem: (key: string) => string | null;
-  readonly setItem: (key: string, value: string) => void;
 }
 
 export interface InstallDevice {
@@ -54,10 +50,6 @@ function isDeferredInstallPrompt(event: Event): event is Event & DeferredInstall
     'userChoice' in event &&
     event.userChoice instanceof Promise
   );
-}
-
-function readBrowserStorage(): DismissalStorage {
-  return window.localStorage;
 }
 
 // @FollowsBlueprint injected-browser-api
@@ -98,23 +90,10 @@ export function readInstallDevice(
   };
 }
 
-export function isInstallBannerDismissed(
-  readStorage: () => DismissalStorage = readBrowserStorage,
-): boolean {
-  try {
-    return readStorage().getItem(INSTALL_BANNER_DISMISSED_KEY) === DISMISSED_VALUE;
-  } catch {
-    return false;
-  }
+export function isInstallBannerDismissed(): boolean {
+  return deviceStorage.getItem(INSTALL_BANNER_DISMISSED_KEY) === DISMISSED_VALUE;
 }
 
-export function didStoreInstallBannerDismissal(
-  readStorage: () => DismissalStorage = readBrowserStorage,
-): boolean {
-  try {
-    readStorage().setItem(INSTALL_BANNER_DISMISSED_KEY, DISMISSED_VALUE);
-    return true;
-  } catch {
-    return false;
-  }
+export function didStoreInstallBannerDismissal(): boolean {
+  return deviceStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, DISMISSED_VALUE);
 }

@@ -36,5 +36,6 @@ local Postgres takes row locks and makes the second writer wait instead. A
 retry path is therefore unreachable locally unless a test forces the abort:
 `abortCommitsWritingTable(table, n)` installs a deferred trigger that raises
 `serialization_failure` on the first `n` commits writing that table, which is
-what the conflicted-write retries in `helpers/persistence/conflict-abort.core.ts`
-are tested against.
+what the conflicted-write retries in
+`packages/shared/persistence/database/conflict-abort.core.ts` are tested
+against.
