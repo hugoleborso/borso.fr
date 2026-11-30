@@ -4,7 +4,7 @@ introduced-at: conception
 detected-at: review
 severity: low
 related-pr: '#434'
-fix-commits: none (analysis mode, the eradication waits for the operator to pick an option)
+fix-commits: none (the operator kept the written rule, option C)
 eradication-level: 5
 eradication-paths: [CLAUDE.md]
 time-to-detect: minutes
@@ -81,9 +81,10 @@ instead of matching its shapes.
 
 ## Eradication
 
-**Type:** pending the operator's choice between A, B and C. This entry is in
-analysis mode. The sweep of PR #434 asks him one closed question and builds
-only the option he picks, in the same pull request.
+**Type:** knowledge (level 5), option C. The operator chose on 2026-11-30, in
+the sweep of PR #434, to keep the written rule of `CLAUDE.md` *Writing*
+unchanged. No hook was built. A further recurrence is the signal to ask again
+with this table.
 
 **Similar instances:** `grep -rl 'label from your own' docs/dantotsus` lists
 the earlier entry this one recurs.
