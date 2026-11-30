@@ -21,6 +21,7 @@ import {
   findTodo,
   type MemoryExecutor,
 } from './memory.repository';
+import { appendDocumentLine } from './memory-document-append.repository';
 import {
   didChangeProposalFromStatus,
   upsertCommitment,
@@ -288,6 +289,20 @@ export async function writeDocumentOperation(
     updatedAt: context.now,
   };
   await upsertDocument(context.executor, after);
+  return { status: before === null ? 'created' : 'updated', before, after };
+}
+
+export async function appendDocumentOperation(
+  context: OperationContext,
+  operation: OperationOf<'document.append'>,
+): Promise<OperationOutcome> {
+  const before = await findDocument(context.executor, operation.slug);
+  await appendDocumentLine(context.executor, {
+    slug: operation.slug,
+    line: operation.line,
+    now: context.now,
+  });
+  const after = { slug: operation.slug, line: operation.line };
   return { status: before === null ? 'created' : 'updated', before, after };
 }
 

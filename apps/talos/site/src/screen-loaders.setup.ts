@@ -1,4 +1,5 @@
 export const loadLoginPage = async () => await import('./routes/LoginPage');
+export const loadConsentPage = async () => await import('./routes/ConsentPage');
 export const loadTodayPage = async () => await import('./routes/TodayPage');
 export const loadTodosPage = async () => await import('./routes/TodosPage');
 export const loadProposalsPage = async () => await import('./routes/ProposalsPage');

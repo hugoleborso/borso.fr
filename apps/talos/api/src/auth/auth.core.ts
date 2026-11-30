@@ -1,3 +1,5 @@
+import type { AssertionPurpose } from './passkey.core';
+
 export type RegistrationAccess = 'session' | 'bootstrap-code' | 'closed';
 
 export type PasskeyRemoval = 'removable' | 'not-found' | 'last';
@@ -31,4 +33,18 @@ export function decidePasskeyRemoval(params: {
 }): PasskeyRemoval {
   if (!params.isKnown) return 'not-found';
   return params.passkeyCount > 1 ? 'removable' : 'last';
+}
+
+export interface AssertionPolicy {
+  readonly userVerification: 'preferred' | 'required';
+  readonly requireUserVerification: boolean;
+}
+
+const ASSERTION_POLICIES: Readonly<Record<AssertionPurpose, AssertionPolicy>> = {
+  authentication: { userVerification: 'preferred', requireUserVerification: false },
+  consent: { userVerification: 'required', requireUserVerification: true },
+};
+
+export function selectAssertionPolicy(purpose: AssertionPurpose): AssertionPolicy {
+  return ASSERTION_POLICIES[purpose];
 }

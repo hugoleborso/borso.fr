@@ -7,6 +7,7 @@ import {
   decideRegistrationAccess,
   type PasskeyRemoval,
   type RegistrationAccess,
+  selectAssertionPolicy,
 } from './auth.core';
 import { readRelyingParty } from './auth.environment';
 import {
@@ -36,13 +37,20 @@ import {
   type RegistrationOptions,
 } from './passkey.adapter';
 import {
+  type AssertionPurpose,
   type ChallengePurpose,
   isChallengeUsable,
   readChallengeFromResponse,
   readCredentialIdFromResponse,
   readTransportsFromResponse,
 } from './passkey.core';
-import { AUTHENTICATION_BUDGET, isRateLimited, windowFloorFor } from './rate-limit.utils';
+import {
+  ATTEMPT_BUDGETS,
+  type AttemptPurpose,
+  isRateLimited,
+  selectAttemptKey,
+  windowFloorFor,
+} from './rate-limit.utils';
 import { buildSessionCookie, verifySessionCookie } from './session-cookie.utils';
 import { isStoredSessionLive, SESSION_LIFETIME_MS } from './session.core';
 
@@ -105,14 +113,24 @@ async function issueSession(now: Date): Promise<IssuedSession> {
   return { cookieValue: buildSessionCookie(await readSessionKey(), now.getTime(), sessionId) };
 }
 
-async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
+export async function isAttemptOverBudget(
+  clientAddress: string,
+  purpose: AttemptPurpose,
+  now: Date,
+): Promise<boolean> {
+  const budget = ATTEMPT_BUDGETS[purpose];
   const attempt = await incrementAttempt(
-    hashIp(clientAddress),
+    selectAttemptKey(hashIp(clientAddress), purpose),
     now,
-    windowFloorFor(now, AUTHENTICATION_BUDGET),
+    windowFloorFor(now, budget),
   );
   const bucket = { attempts: attempt.attempts, windowStartedAt: attempt.windowStartedAt.getTime() };
-  if (isRateLimited(bucket, AUTHENTICATION_BUDGET)) throw new TalosError('rate-limited');
+  return isRateLimited(bucket, budget);
+}
+
+async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
+  const isOverBudget = await isAttemptOverBudget(clientAddress, 'authentication', now);
+  if (isOverBudget) throw new TalosError('rate-limited');
 }
 
 async function rememberChallenge(
@@ -225,10 +243,44 @@ export async function finishRegistration(params: {
   return await issueSession(params.now);
 }
 
-export async function startAuthentication(now: Date): Promise<AuthenticationOptions> {
-  const options = await buildAuthenticationOptions(readRelyingParty());
-  await rememberChallenge(options.challenge, 'authentication', now);
+export async function startPasskeyAssertion(
+  now: Date,
+  purpose: AssertionPurpose,
+): Promise<AuthenticationOptions> {
+  const options = await buildAuthenticationOptions(
+    readRelyingParty(),
+    selectAssertionPolicy(purpose),
+  );
+  await rememberChallenge(options.challenge, purpose, now);
   return options;
+}
+
+export async function startAuthentication(now: Date): Promise<AuthenticationOptions> {
+  return await startPasskeyAssertion(now, 'authentication');
+}
+
+export interface PasskeyAssertion {
+  readonly response: unknown;
+  readonly clientAddress: string;
+  readonly now: Date;
+  readonly purpose: AssertionPurpose;
+}
+
+export async function verifyPasskeyAssertion(assertion: PasskeyAssertion): Promise<void> {
+  await consumeAttempt(assertion.clientAddress, assertion.now);
+  const challenge = await takeUsableChallenge(assertion.response, assertion.purpose, assertion.now);
+  const credentialId = readCredentialIdFromResponse(assertion.response) ?? '';
+  const passkey = await findPasskeyByCredentialId(credentialId);
+  if (passkey === null) throw new TalosError('passkey-verification-failed');
+  const verdict = await checkAuthentication({
+    relyingParty: readRelyingParty(),
+    response: assertion.response,
+    challenge,
+    passkey,
+    policy: selectAssertionPolicy(assertion.purpose),
+  });
+  if (verdict === null) throw new TalosError('passkey-verification-failed');
+  await updatePasskeyCounter(credentialId, verdict.signCounter);
 }
 
 export async function finishAuthentication(params: {
@@ -236,19 +288,7 @@ export async function finishAuthentication(params: {
   readonly clientAddress: string;
   readonly now: Date;
 }): Promise<IssuedSession> {
-  await consumeAttempt(params.clientAddress, params.now);
-  const challenge = await takeUsableChallenge(params.response, 'authentication', params.now);
-  const credentialId = readCredentialIdFromResponse(params.response) ?? '';
-  const passkey = await findPasskeyByCredentialId(credentialId);
-  if (passkey === null) throw new TalosError('passkey-verification-failed');
-  const verdict = await checkAuthentication({
-    relyingParty: readRelyingParty(),
-    response: params.response,
-    challenge,
-    passkey,
-  });
-  if (verdict === null) throw new TalosError('passkey-verification-failed');
-  await updatePasskeyCounter(credentialId, verdict.signCounter);
+  await verifyPasskeyAssertion({ ...params, purpose: 'authentication' });
   return await issueSession(params.now);
 }
 

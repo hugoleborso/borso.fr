@@ -13,6 +13,7 @@ const DEVELOPMENT_SECRETS: Partial<Record<SecretName, string>> = {
 };
 
 process.env.TALOS_RP_ID ??= 'localhost';
+process.env.OAUTH_ISSUER ??= 'http://localhost:5180';
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 
 useSecretReader(async (name) => await Promise.resolve(DEVELOPMENT_SECRETS[name]));

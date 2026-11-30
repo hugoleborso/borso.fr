@@ -12,6 +12,7 @@ import {
   loadBrainPage,
   loadCommitmentDetailPage,
   loadCommitmentsPage,
+  loadConsentPage,
   loadDraftPage,
   loadDraftsPage,
   loadGraphPage,
@@ -32,6 +33,7 @@ import {
 } from './screen-loaders.setup';
 
 const LoginPage = lazy(async () => ({ default: (await loadLoginPage()).LoginPage }));
+const ConsentPage = lazy(async () => ({ default: (await loadConsentPage()).ConsentPage }));
 const TodayPage = lazy(async () => ({ default: (await loadTodayPage()).TodayPage }));
 const TodosPage = lazy(async () => ({ default: (await loadTodosPage()).TodosPage }));
 const ProposalsPage = lazy(async () => ({ default: (await loadProposalsPage()).ProposalsPage }));
@@ -73,6 +75,7 @@ export function App(): JSX.Element {
       <Suspense fallback={null}>
         <TracedRoutes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/oauth/consent" element={<ConsentPage />} />
           <Route element={<RequireSession />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<TodayPage />} />

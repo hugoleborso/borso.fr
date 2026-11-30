@@ -74,6 +74,37 @@ describe('talos app stack', () => {
     });
   });
 
+  it('tells the API it issues assistant tokens for talos.borso.fr only', () => {
+    expect(readApiEnvironment(synthAppStack())).toMatchObject({
+      OAUTH_ISSUER: 'https://talos.borso.fr',
+    });
+  });
+
+  it('routes the assistant and authorization paths to the API, after /api/*', () => {
+    synthAppStack().hasResourceProperties(
+      'AWS::CloudFront::Distribution',
+      Match.objectLike({
+        DistributionConfig: Match.objectLike({
+          CacheBehaviors: [
+            '/api/*',
+            '/mcp',
+            '/oauth/authorize',
+            '/oauth/authorize/*',
+            '/oauth/token',
+            '/oauth/register',
+            '/oauth/revoke',
+            '/.well-known/oauth-*',
+          ].map((pathPattern) =>
+            Match.objectLike({
+              PathPattern: pathPattern,
+              AllowedMethods: Match.arrayWith(['GET', 'OPTIONS', 'POST']),
+            }),
+          ),
+        }),
+      }),
+    );
+  });
+
   it('hands the error reporting project and release to the api', () => {
     expect(readApiEnvironment(synthAppStack())).toMatchObject({
       SENTRY_DSN: ERROR_REPORTING_DSN,

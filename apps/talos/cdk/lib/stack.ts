@@ -9,6 +9,15 @@ const GITHUB_REPOSITORY = 'hugoleborso/talos';
 const SECRETS_PARAMETER_PREFIX = '/talos/';
 const SECRETS_PARAMETER_ACTIONS = ['ssm:GetParameter', 'ssm:GetParameters'];
 const API_TIMEOUT_SECONDS = 29;
+const ASSISTANT_PATH_PATTERNS = [
+  '/mcp',
+  '/oauth/authorize',
+  '/oauth/authorize/*',
+  '/oauth/token',
+  '/oauth/register',
+  '/oauth/revoke',
+  '/.well-known/oauth-*',
+];
 
 export interface BuildTalosAppStackProps {
   readonly scope: Construct;
@@ -32,10 +41,12 @@ export function buildTalosAppStack(props: BuildTalosAppStackProps): void {
     api: {
       entry: props.apiEntry,
       timeoutSeconds: API_TIMEOUT_SECONDS,
+      extraPathPatterns: ASSISTANT_PATH_PATTERNS,
       environment: {
         GITHUB_REPO: GITHUB_REPOSITORY,
         TALOS_SSM_PREFIX: SECRETS_PARAMETER_PREFIX,
         TALOS_RP_ID: props.domainName,
+        OAUTH_ISSUER: `https://${props.domainName}`,
         ...(props.errorReportingDsn === undefined ? {} : { SENTRY_DSN: props.errorReportingDsn }),
         ...(props.errorReportingDsn === undefined || props.release === undefined
           ? {}

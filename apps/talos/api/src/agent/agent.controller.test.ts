@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { buildTestContext, requestJson, TEST_SECRETS } from '../../../test/app-utils';
 import { truncateAllTables } from '../../../test/database-utils';
 
@@ -291,5 +292,58 @@ describe('/api/agent', () => {
     expect((await postChanges([{ op: 'entity.rename', from: renamed, to: ACME }])).status).toBe(
       409,
     );
+  });
+
+  it('appends a line to a document through POST /api/agent/changes, creating it when missing', async () => {
+    const first = await postChanges([
+      { op: 'document.append', slug: 'etat/frictions', line: '- un' },
+    ]);
+    expect(await first.json()).toMatchObject({ results: [{ status: 'created' }] });
+    await postChanges([{ op: 'document.write', slug: 'etat/notes', content: 'sans fin' }]);
+
+    const second = await postChanges([
+      { op: 'document.append', slug: 'etat/frictions', line: '- deux' },
+      { op: 'document.append', slug: 'etat/notes', line: 'suite' },
+    ]);
+
+    expect(await second.json()).toMatchObject({
+      results: [{ status: 'updated' }, { status: 'updated' }],
+    });
+    expect(await getJson('/api/agent/document?slug=etat/frictions')).toEqual({
+      slug: 'etat/frictions',
+      content: '- un\n- deux\n',
+      contentType: 'markdown',
+    });
+    expect(await getJson('/api/agent/document?slug=etat/notes')).toMatchObject({
+      content: 'sans fin\nsuite\n',
+    });
+  });
+
+  it('keeps both lines of two appends sent at once', async () => {
+    await Promise.all([
+      postChanges([{ op: 'document.append', slug: 'etat/frictions', line: '- un' }]),
+      postChanges([{ op: 'document.append', slug: 'etat/frictions', line: '- deux' }]),
+    ]);
+
+    const { content } = z
+      .object({ content: z.string() })
+      .parse(await getJson('/api/agent/document?slug=etat/frictions'));
+    expect(content.split('\n').toSorted()).toEqual(['', '- deux', '- un']);
+  });
+
+  it('refuses a line holding a newline and writes nothing', async () => {
+    const refused = await postChanges([
+      { op: 'document.append', slug: 'etat/frictions', line: 'un\ndeux' },
+    ]);
+
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ operationIndex: 0 });
+    expect(
+      (
+        await requestJson(buildTestContext().app, '/api/agent/document?slug=etat/frictions', {
+          headers: MAC,
+        })
+      ).status,
+    ).toBe(404);
   });
 });

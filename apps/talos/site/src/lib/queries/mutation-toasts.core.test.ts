@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ASSISTANT_REVOKED_TOAST,
   selectDecisionToast,
   selectDraftReversal,
   selectDraftStatusToast,
@@ -89,5 +90,14 @@ describe('selectDraftReversal', () => {
     expect(selectDraftReversal('envoye')).toBe('pret');
     expect(selectDraftReversal('abandonne')).toBe('pret');
     expect(selectDraftReversal('pret')).toBeNull();
+  });
+});
+
+describe('ASSISTANT_REVOKED_TOAST', () => {
+  it('quietly confirms a revoked assistant', () => {
+    expect(ASSISTANT_REVOKED_TOAST).toEqual({
+      tone: 'neutral',
+      messageKey: 'toast.assistant-revoked',
+    });
   });
 });

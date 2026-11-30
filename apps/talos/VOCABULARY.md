@@ -190,7 +190,7 @@ Not to be confused with: « Discuter », which opens the same kind of link from 
 
 ## Routine run
 
-One successful fire of the Claude Code routine, started by a decision on a proposal, one row of `routine_run`. Runs started by the former Message screen stay listed with the trigger `message`.
+One successful fire of the Claude Code routine, started by a decision on a proposal or by the assistant connector's `start_claude_code_session`, one row of `routine_run`. A run the connector started has the trigger `message` and a subject starting with `[mcp-run <id>]`; runs started by the former Message screen stay listed with the same trigger.
 
 Lives in: `api/src/routine/`, `site/src/lib/routine-run.core.ts`
 
@@ -199,6 +199,40 @@ Lives in: `api/src/routine/`, `site/src/lib/routine-run.core.ts`
 Invariants: `api/src/routine/INVARIANTS.md`
 
 Not to be confused with: a run report, which says when a scheduled scan last went through; a routine run is started by the owner and has a conversation to open.
+
+## Assistant client
+
+An OAuth client that registered to reach the memory through the connector, such as the Claude account of the owner. One row of `oauth_client`.
+
+Lives in: `api/src/oauth/`
+
+- Code: `AssistantClient` (`id` the OAuth `client_id`, `name`, `redirectUris`), `oauthClientTable` (`registered_at`, `registered_from`, the hash of the registering address).
+
+Invariants: `api/src/oauth/INVARIANTS.md`
+
+Not to be confused with: an agent, which holds a static token; or the owner, who signs in with a passkey.
+
+## Assistant grant
+
+What an assistant client holds once the owner allowed it with his passkey: an access token and a refresh token family. One row of `oauth_grant`, revocable from Réglages.
+
+Lives in: `api/src/oauth/`
+
+- Code: `AssistantGrantSummary` (`clientName`, `createdAt`, `lastUsedAt`), `oauthGrantTable`, `requireAssistantGrant` gating `/mcp`; the tools the grant reaches are `ToolDefinition`s in `api/src/mcp/`.
+
+Invariants: `api/src/oauth/INVARIANTS.md`
+
+Not to be confused with: a session, which the PWA holds in a cookie.
+
+## Assistant tool
+
+One tool of the connector at `/mcp`, calling the services of its slice.
+
+Lives in: `api/src/mcp/`
+
+- Code: `ToolDefinition` (`name`, `description`, `inputSchema`, `annotations`, `run`), `ASSISTANT_TOOLS`, and the lists `MEMORY_READ_TOOLS`, `MEMORY_WRITE_TOOLS` (in `api/src/agent/`) and `CLAUDE_CODE_SESSION_TOOLS` (in `api/src/routine/`).
+
+Invariants: `api/src/mcp/INVARIANTS.md`
 
 ## Passkey, session, push subscription
 
@@ -216,7 +250,7 @@ The owner's memory once it lives in the database: the `memory_*` tables of [`MEM
 
 Lives in: `api/src/memory/`
 
-- Code: `memory_entity` rows are **entities** (a page of `second-brain/`: a person, an organisation, a project…; `kind` for the front-matter `type`, `closeness` for `proximite`), with their **aliases**, **facts** (a dated line of « Faits » or « Historique », `section` `facts` or `history`) and **relations** (a dated line of « Relations », `verb` from the **verb** table). A **source** is an immutable file of `sources/`, a **citation** links an entity to the source reference it cites, a **journal entry** is a file of `journal/`, and a **memory document** is any other file kept whole (`preferences/…`, `etat/questions`…).
+- Code: `memory_entity` rows are **entities** (a page of `second-brain/`: a person, an organisation, a project…; `kind` for the front-matter `type`, `closeness` for `proximite`), with their **aliases**, **facts** (a dated line of « Faits » or « Historique », `section` `facts` or `history`) and **relations** (a dated line of « Relations », `verb` from the **verb** table). A **source** is an immutable file of `sources/`, a **citation** links an entity to the source reference it cites, a **journal entry** is a file of `journal/`, a **memory document** is any other file kept whole (`preferences/…`, `etat/questions`…), a **skill** is the document `talos/skills/<name>` an assistant loads on demand, and the **friction log** is the document `etat/frictions`, one dated line per friction.
 
 Invariants: `api/src/memory/INVARIANTS.md`
 
@@ -228,7 +262,7 @@ A scheduled run or a session of Talos calling the memory API with a bearer token
 
 Lives in: `api/src/agent/`
 
-- Code: `AgentTokenName` (`lecture`, `build`, `mac`), the environment a token belongs to, recorded as `token_name` on every memory event. `requireAgentToken` gates every `/api/agent/*` route.
+- Code: `AgentTokenName` (`lecture`, `build`, `mac`), the environment a token belongs to, recorded as `token_name` on every memory event. `requireAgentToken` gates every `/api/agent/*` route. A write through the assistant connector records the token name `mcp` (`ASSISTANT_TOKEN_NAME`), which no agent token answers to.
 
 Not to be confused with: the owner, who uses the PWA with a passkey session.
 

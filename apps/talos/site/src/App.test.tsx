@@ -177,6 +177,26 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
+  it('opens the consent page without a session', async () => {
+    window.history.replaceState(null, '', '/oauth/consent?client_id=client-1&state=s-1');
+    restoreFetch = stubFetch((request) =>
+      Promise.resolve(
+        new URL(request.url).pathname === '/oauth/authorize/options'
+          ? jsonResponse({
+              clientName: 'Claude',
+              options: { challenge: 'challenge-1' },
+              refusalRedirect: 'https://claude.ai/cb?error=access_denied&state=s-1',
+            })
+          : jsonResponse({ signedIn: false, registered: true }),
+      ),
+    ).restore;
+    const tree = mountWithClient(createIsolatedQueryClient(), <App />);
+    await flushUntil(() => tree.container.textContent.includes("Claude demande l'accès à Talos."));
+    expect(window.location.pathname).toBe('/oauth/consent');
+    expect(tree.container.querySelector('h1')?.textContent).toBe('Autoriser un assistant');
+    tree.unmount();
+  });
+
   it('opens today behind the tab bar once signed in', async () => {
     restoreFetch = stubFetch((request) =>
       Promise.resolve(

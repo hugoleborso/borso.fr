@@ -63,6 +63,14 @@ describe('changeOperationSchema', () => {
     expect(changeOperationSchema.safeParse({ ...upsert, kind: 'robot' }).success).toBe(false);
   });
 
+  it('appends one line to a document, refusing an empty line or one holding a newline', () => {
+    const append = { op: 'document.append', slug: 'etat/frictions', line: '- 2026-11-29 | a' };
+    expect(changeOperationSchema.safeParse(append).success).toBe(true);
+    expect(changeOperationSchema.safeParse({ ...append, line: '' }).success).toBe(false);
+    expect(changeOperationSchema.safeParse({ ...append, line: 'a\nb' }).success).toBe(false);
+    expect(changeOperationSchema.safeParse({ ...append, line: 'a\rb' }).success).toBe(false);
+  });
+
   it('refuses an operation it does not know', () => {
     expect(changeOperationSchema.safeParse({ op: 'entity.delete', slug: 'x' }).success).toBe(false);
   });

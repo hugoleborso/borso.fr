@@ -105,6 +105,7 @@ export function selectOperationSubject(operation: ChangeOperation): OperationSub
     case 'journal.write':
       return { objectType: 'journal', objectId: operation.slug };
     case 'document.write':
+    case 'document.append':
       return { objectType: 'document', objectId: operation.slug };
     case 'state.set':
       return { objectType: 'state', objectId: operation.key };
