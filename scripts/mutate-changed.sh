@@ -59,6 +59,7 @@ if [ "$#" -gt 0 ]; then
 fi
 failed=()
 runs=0
+mutated_workspaces=()
 toolchain=(pnpm-lock.yaml stryker.shared.js stryker-zero-test-guard.js)
 
 # Prints the flags for the incremental file of one run. Arguments: the directory
@@ -104,6 +105,7 @@ for app in $(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u); do
     while read -r gated; do if [ -n "$gated" ] && [ -f "apps/$app/$gated" ]; then echo "$gated"; fi; done |
     sort -u)
   [ -z "$gated_files" ] && continue
+  mutated_workspaces+=("apps/$app")
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "$app: $(echo "$gated_files" | grep -c .) file(s)" \
     pnpm --filter "@borso-app/$app" exec stryker run \
@@ -117,6 +119,7 @@ tooling_files=$(echo "$changed" |
   while read -r gated; do if [ -n "$gated" ] && [ -f "$gated" ]; then echo "$gated"; fi; done |
   sort -u)
 if [ -n "$tooling_files" ]; then
+  mutated_workspaces+=(.)
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "tooling: $(echo "$tooling_files" | grep -c .) file(s)" \
     pnpm exec stryker run $(incremental_for . '^([^/]+$|scripts/|\.claude/)' "$tooling_files") \
@@ -130,6 +133,7 @@ infra_files=$(echo "$changed" |
   while read -r gated; do if [ -n "$gated" ] && [ -f "infra/cdk/$gated" ]; then echo "$gated"; fi; done |
   sort -u)
 if [ -n "$infra_files" ]; then
+  mutated_workspaces+=(infra/cdk)
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "infra-cdk: $(echo "$infra_files" | grep -c .) file(s)" \
     pnpm --filter @borso/infra exec stryker run \
@@ -145,6 +149,7 @@ for package in $(echo "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort
     while read -r gated; do if [ -n "$gated" ] && [ -f "packages/$package/$gated" ]; then echo "$gated"; fi; done |
     sort -u)
   [ -z "$package_files" ] && continue
+  mutated_workspaces+=("packages/$package")
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "packages-$package: $(echo "$package_files" | grep -c .) file(s)" \
     pnpm --filter "@borso/$package" exec stryker run \
@@ -152,12 +157,36 @@ for package in $(echo "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort
     --mutate "$(echo "$package_files" | paste -sd, -)"
 done
 
+# A workspace's Stryker and Vitest configs are read by every run and listed by
+# no gated file, so a change to them alone started nothing. PR #430 made
+# borso-fr's vitest.config.ts import a file outside the app folder, which
+# Stryker's sandbox does not hold, and every full-suite run on main then failed
+# to build (docs/dantotsus/a-config-change-no-mutation-run-read.md). Such a
+# change now dry-runs its workspace, unless a real run above already read the
+# same configs. The shared Stryker files reach every workspace.
+if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js'; then
+  setup_workspaces=$(find . -maxdepth 3 -name stryker.config.js -not -path '*/node_modules/*' |
+    sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
+else
+  setup_workspaces=$(echo "$changed" |
+    { grep -E '(^|/)(stryker\.config\.js|vitest[^/]*\.config\.[cm]?[jt]s)$' || true; } |
+    while read -r config; do
+      workspace=$(dirname "$config")
+      if [ -f "$workspace/stryker.config.js" ]; then echo "$workspace"; fi
+    done)
+fi
+for workspace in $(echo "$setup_workspaces" | sed '/^$/d' | sort -u); do
+  if printf '%s\n' ${mutated_workspaces[@]+"${mutated_workspaces[@]}"} | grep -qxF "$workspace"; then continue; fi
+  run_mutation "$workspace: dry run, its mutation setup changed" \
+    pnpm --dir "$workspace" exec stryker run --dryRunOnly
+done
+
 if [ "${#failed[@]}" -gt 0 ]; then
   echo "[mutate-changed] mutation failed for: ${failed[*]}" >&2
   exit 1
 fi
 if [ "$runs" -eq 0 ]; then
-  echo "[mutate-changed] no gated file changed between $base and the working tree, so nothing ran"
+  echo "[mutate-changed] no gated file or mutation setup changed between $base and the working tree, so nothing ran"
   exit 0
 fi
-echo "[mutate-changed] every changed gated file passed mutation ($runs run(s))"
+echo "[mutate-changed] every mutation run passed ($runs run(s))"
