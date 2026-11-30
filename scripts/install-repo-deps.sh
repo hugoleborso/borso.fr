@@ -1,18 +1,6 @@
 #!/usr/bin/env bash
-# Install everything the repo needs to function. Idempotent — safe to re-run.
-#
-# Used in two places:
-#   - SessionStart hook in .claude/settings.json (every Claude session)
-#   - Manual bootstrap on a fresh checkout
-#
-# Installs:
-#   - pnpm workspace dependencies
-#   - AWS CLI v2 (only when AWS_ACCESS_KEY_ID is set in the env, e.g. on
-#     claude.ai/code remote sessions configured per docs/aws-setup.md §12)
-#
-# Pre-requisites the script does NOT install:
-#   - jq (read by every hook in .claude/settings.json) — apt-get install jq / brew install jq
-#   - pnpm (provided via corepack from the packageManager field)
+# Install what the repo needs. Idempotent. SessionStart runs it, and so can a
+# person on a fresh checkout. jq and pnpm (corepack) must already be there.
 
 set -euo pipefail
 
