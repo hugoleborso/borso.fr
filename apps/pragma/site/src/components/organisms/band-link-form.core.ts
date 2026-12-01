@@ -1,4 +1,4 @@
-import { isHttpsAddress } from '@domain/band-link.core';
+import { isHttpsAddress, parseAddress } from '@domain/band-link.core';
 import type { ParseKeys } from 'i18next';
 
 export interface BandLinkFormValues {
@@ -28,6 +28,5 @@ export function selectBandLinkFormRefusal(values: BandLinkFormValues): BandLinkF
 }
 
 export function readAddressHost(address: string): string {
-  if (!URL.canParse(address)) return address;
-  return new URL(address).hostname;
+  return parseAddress(address)?.hostname ?? address;
 }

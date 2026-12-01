@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHttpsAddress } from './band-link.core';
+import { isHttpsAddress, parseAddress } from './band-link.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('isHttpsAddress', () => {
@@ -12,5 +12,12 @@ describe('isHttpsAddress', () => {
     expect(isHttpsAddress('javascript:alert(1)')).toBe(false);
     expect(isHttpsAddress('drive.example.com/folders/photos')).toBe(false);
     expect(isHttpsAddress('')).toBe(false);
+  });
+});
+
+describe('parseAddress', () => {
+  it('answers the parsed address, or null for text that is not one', () => {
+    expect(parseAddress('https://drive.example.com/photos')?.hostname).toBe('drive.example.com');
+    expect(parseAddress('drive.example.com')).toBeNull();
   });
 });

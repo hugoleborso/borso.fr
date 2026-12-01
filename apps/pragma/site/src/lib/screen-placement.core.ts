@@ -18,6 +18,7 @@ export type ScreenPlacementBreach = 'tab-bar-off-visible-bottom' | 'focused-fiel
 export interface ScreenPlacementMeasurement {
   readonly element: VerticalSpan;
   readonly visible: VerticalSpan;
+  readonly layoutHeight: number;
 }
 
 // @FollowsBlueprint core-decision
