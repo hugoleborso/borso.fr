@@ -1,8 +1,9 @@
 ---
-summary: 'A CDP `click @ref` does not always fire a React `onClick`; fall back to `element.click()` through `eval` before calling the button dead.'
+summary: 'A CDP `click @ref` does not always fire a React `onClick`; fall back to `element.click()` through `eval` before calling the button dead, and never press a key after it, because it does not move focus.'
 triggers:
   commands:
     - '(agent-browser|scripts/browser\.sh)\s+(\S+\s+)*click\b'
+    - 'agent-browser\s+eval\b.*\.click\(\)'
 ---
 
 # `agent-browser click @ref` no-ops on some React `onClick` handlers; `element.click()` via `eval` works
@@ -26,6 +27,18 @@ agent-browser eval "document.querySelector('<unique-selector>').click()"
 ```
 
 The validator can fall back to this for `<button>` elements that look correct in the snapshot but don't react to CDP clicks. Note in the report's evidence column that the click was via `eval`, not via the agent-browser ref path, so future readers know which path was taken.
+
+## `element.click()` does not move focus, so never follow it with a key
+
+A DOM `click()` fires the handler and leaves focus where it was. A keyboard
+step after it reads a state no user reaches. In PR #451 one Escape after
+`eval "document.querySelector('button.scheme-dark').click()"` closed the
+transition card and Scene Mode together, because focus never entered the card.
+After `agent-browser click`, a `scripts/phone.sh touch` tap and Playwright
+clicks, Escape closed only the card. The session had already asked the
+operator to approve a fix for a bug that did not exist. Before reporting a
+keyboard or focus defect, reproduce it with `scripts/phone.sh touch` or
+`agent-browser click`.
 
 ## Affected (observed) cases on borso.fr
 
