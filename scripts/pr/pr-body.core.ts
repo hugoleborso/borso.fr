@@ -441,7 +441,8 @@ export function validateBody(source: string): readonly Violation[] {
   overLimit('Description', parsed.description, LIMITS.description, violations);
   const names = [...parsed.sections.keys()];
   if (names.some((name) => SWEEP_SECTIONS.includes(name))) {
-    const wholeLines = withoutHiddenLines(stripAttribution(source.split('\n')));
+    const bodyLines = source.split('\n').filter((line) => !line.startsWith('# '));
+    const wholeLines = withoutHiddenLines(stripAttribution(bodyLines));
     overSize('Body', countableLines(wholeLines), LIMITS.whole, violations);
   }
   if (isMixingShapes(names)) {

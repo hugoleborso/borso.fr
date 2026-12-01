@@ -1141,6 +1141,15 @@ describe('the sweep shape, which a kaizen body uses instead', () => {
     }
   });
 
+  it('leaves the title out of the whole-body count, which the open-pr hook replaces', () => {
+    const wide = SWEEP.replace('| dantotsu | 3 |', `| ${repeatWords(200)} | 3 |`);
+    const readBodyProblems = (title: string) =>
+      validateBody(draft(wide.replace(/^# .*$/mu, title)))
+        .filter((violation) => violation.where === 'Body')
+        .map((violation) => violation.problem);
+    expect(readBodyProblems('# T')).toEqual(readBodyProblems(`# ${'T'.repeat(LIMITS.title)}`));
+  });
+
   it('leaves a command block out of the whole-body count', () => {
     const withCode = draft(SWEEP, '', '```sh', 'a'.repeat(LIMITS.whole), '```');
     expect(validateBody(withCode)).toEqual([]);
