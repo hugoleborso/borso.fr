@@ -52,10 +52,7 @@ function runSafely(check: Check, input: HookInput): Verdict {
 }
 
 function locateCallerCheckout(input: HookInput): string {
-  const root = spawnSync('git', ['rev-parse', '--show-toplevel'], {
-    cwd: input.cwd,
-    encoding: 'utf8',
-  });
+  const root = runCommand('git', ['-C', input.cwd ?? '.', 'rev-parse', '--show-toplevel']);
   return root.status === 0 ? root.stdout.trim() : PROJECT_DIRECTORY;
 }
 

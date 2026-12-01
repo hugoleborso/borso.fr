@@ -1,73 +1,54 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type CheckLoading, loadChecksOrRerun } from './load-checks.core.ts';
+import { loadChecksOrRerun } from './load-checks.core.ts';
 
 const CHECKS = { SessionStart: [] };
-const RERUN_STATUS = 3;
 
-class ExitCalled extends Error {
-  constructor(readonly status: number) {
-    super(`exit ${status}`);
-  }
-}
+class RerunCalled extends Error {}
 
-function missingPackage(): Error {
-  return Object.assign(new Error("Cannot find package 'oxc-parser'"), {
-    code: 'ERR_MODULE_NOT_FOUND',
-  });
-}
-
-function loadingWith(
-  importChecks: () => Promise<typeof CHECKS>,
-  isRerun = false,
-): CheckLoading<typeof CHECKS> & { install: () => void; rerun: () => number } {
-  return {
-    importChecks,
-    isRerun,
-    install: vi.fn(),
-    rerun: vi.fn(() => RERUN_STATUS),
-    exit: (status) => {
-      throw new ExitCalled(status);
-    },
+function failingWith(failure: unknown): () => Promise<typeof CHECKS> {
+  return async () => {
+    throw failure;
   };
 }
 
+function spyRerun() {
+  return vi.fn((): never => {
+    throw new RerunCalled();
+  });
+}
+
+const missingPackage = Object.assign(new Error("Cannot find package 'oxc-parser'"), {
+  code: 'ERR_MODULE_NOT_FOUND',
+});
+
 // @FollowsBlueprint test-pure-unit
 describe('loadChecksOrRerun', () => {
-  it('returns the checks when they load, and installs nothing', async () => {
-    const loading = loadingWith(async () => CHECKS);
+  it('returns the checks when they load, and reruns nothing', async () => {
+    const installAndRerun = spyRerun();
 
-    await expect(loadChecksOrRerun(loading)).resolves.toBe(CHECKS);
-    expect(loading.install).not.toHaveBeenCalled();
+    await expect(loadChecksOrRerun(async () => CHECKS, installAndRerun)).resolves.toBe(CHECKS);
+    expect(installAndRerun).not.toHaveBeenCalled();
   });
 
-  it('installs, then exits with the status of a new process, when a package is missing', async () => {
-    const loading = loadingWith(async () => {
-      throw missingPackage();
-    });
+  it('installs and reruns in a new process when a package is missing', async () => {
+    const installAndRerun = spyRerun();
 
-    await expect(loadChecksOrRerun(loading)).rejects.toEqual(new ExitCalled(RERUN_STATUS));
-    expect(loading.install).toHaveBeenCalledOnce();
-    expect(loading.rerun).toHaveBeenCalledOnce();
+    await expect(loadChecksOrRerun(failingWith(missingPackage), installAndRerun)).rejects.toThrow(
+      RerunCalled,
+    );
+    expect(installAndRerun).toHaveBeenCalledOnce();
   });
 
-  it('throws without installing again when the rerun still misses a package, so a failed install ends the hook', async () => {
-    const loading = loadingWith(async () => {
-      throw missingPackage();
-    }, true);
-
-    await expect(loadChecksOrRerun(loading)).rejects.toThrow("Cannot find package 'oxc-parser'");
-    expect(loading.install).not.toHaveBeenCalled();
-    expect(loading.rerun).not.toHaveBeenCalled();
+  it('throws when the rerun still misses a package, so a failed install ends the hook', async () => {
+    await expect(loadChecksOrRerun(failingWith(missingPackage), null)).rejects.toBe(missingPackage);
   });
 
   it('throws any other failure without installing', async () => {
     for (const failure of [new Error('syntax'), 'not an error']) {
-      const loading = loadingWith(async () => {
-        throw failure;
-      });
+      const installAndRerun = spyRerun();
 
-      await expect(loadChecksOrRerun(loading)).rejects.toBe(failure);
-      expect(loading.install).not.toHaveBeenCalled();
+      await expect(loadChecksOrRerun(failingWith(failure), installAndRerun)).rejects.toBe(failure);
+      expect(installAndRerun).not.toHaveBeenCalled();
     }
   });
 });
