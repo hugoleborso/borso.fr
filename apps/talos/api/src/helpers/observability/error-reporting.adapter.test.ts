@@ -110,6 +110,17 @@ describe('selectTracedIntegrations', () => {
     expect(names).not.toContain('PostgresJs');
   });
 
+  it('removes the default Hono integration, so a renamed one cannot report refusals beside ours', async () => {
+    const { getDefaultIntegrations } =
+      await vi.importActual<typeof import('@sentry/aws-serverless')>('@sentry/aws-serverless');
+
+    const names = selectTracedIntegrations(getDefaultIntegrations({})).map(
+      (integration) => integration.name,
+    );
+
+    expect(names.filter((name) => /hono/iu.test(name))).toStrictEqual(['Hono']);
+  });
+
   it('replaces the default fetch integration with one that records no outgoing fetch', () => {
     const integrations = selectTracedIntegrations([
       { name: 'Http' },
