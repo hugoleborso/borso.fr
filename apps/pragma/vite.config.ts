@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
+import { OLDEST_SUPPORTED_BROWSERS } from '@borso/shared/build/browser-floor';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type PluginOption } from 'vite';
@@ -18,7 +19,6 @@ const API_PATH_PREFIXES = [
   '/.well-known/oauth-',
 ];
 const OUTPUT_DIRECTORY = fromHere('./dist');
-const OLDEST_SUPPORTED_BROWSERS = ['es2020', 'safari16.4', 'ios16.4', 'chrome111', 'firefox128'];
 
 function readBuildSetting(name: string): string | undefined {
   const value = process.env[name];

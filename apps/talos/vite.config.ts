@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { OLDEST_SUPPORTED_BROWSERS } from '@borso/shared/build/browser-floor';
 import { defineConfig } from 'vite';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -35,6 +36,9 @@ export default defineConfig({
   build: {
     outDir: fromHere('./dist'),
     emptyOutDir: true,
+    target: OLDEST_SUPPORTED_BROWSERS,
+    cssTarget: OLDEST_SUPPORTED_BROWSERS,
+    cssMinify: 'lightningcss',
     rollupOptions: { output: { manualChunks: selectVendorChunk } },
   },
   plugins: [react(), tailwindcss()],
