@@ -26,7 +26,7 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
    pnpm exec tsx scripts/pr/check-pr-body.ts draft.md --render
    ```
 
-   Add the attribution footer the harness requires to that output, save it as a file, and post it with REST. The hooks read the body before the command runs, so pass the file with `-F body=@<file>`. They refuse a body built with `$(...)`.
+   Add the attribution footer the harness requires to that output, save it as a file, and post it with REST. The hooks read the body before the command runs, so pass the file with `-F body=@<file>`. They refuse a body built with `$(...)` or a variable such as `$D/body.md`, so the path is literal and the file is written in an earlier call.
 
    ```sh
    gh api repos/{owner}/{repo}/pulls -X POST -f head=<branch> -f base=main -f title='<title>' -F body=@body.md
