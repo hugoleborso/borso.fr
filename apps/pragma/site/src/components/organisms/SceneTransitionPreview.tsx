@@ -48,7 +48,7 @@ function PreviewBody({
         )}
       </span>
       {transition.isRisky ? (
-        <span className="flex items-center gap-1.5 text-warn" data-transition-risky>
+        <span className="flex items-center gap-1.5 text-stage-warn" data-transition-risky>
           <Icon name="warn" />
           <span className="text-label font-semibold tracking-wider uppercase">
             {t('setlist.transitionRisky')}
@@ -82,7 +82,7 @@ function StripLine({
         <span className="shrink-0 font-mono text-meta text-stage-ink-dim">{nextTonality}</span>
       )}
       {transition.isRisky ? (
-        <Icon name="warn" className="shrink-0 text-warn" data-transition-risky />
+        <Icon name="warn" className="shrink-0 text-stage-warn" data-transition-risky />
       ) : null}
     </span>
   );

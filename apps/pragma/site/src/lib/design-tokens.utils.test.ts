@@ -54,6 +54,7 @@ const TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ['stage-ink', 'stage-bg'],
   ['stage-ink-dim', 'stage-bg'],
   ['stage-chord', 'stage-bg'],
+  ['stage-warn', 'stage-bg'],
 ];
 
 const FLAME_SILHOUETTE_SURFACES = ['paper', 'leaf', 'raised', 'sunk'];

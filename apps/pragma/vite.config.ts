@@ -18,6 +18,7 @@ const API_PATH_PREFIXES = [
   '/.well-known/oauth-',
 ];
 const OUTPUT_DIRECTORY = fromHere('./dist');
+const OLDEST_SUPPORTED_BROWSERS = ['es2020', 'safari16.4', 'ios16.4', 'chrome111', 'firefox128'];
 
 function readBuildSetting(name: string): string | undefined {
   const value = process.env[name];
@@ -56,6 +57,9 @@ export default defineConfig({
   build: {
     outDir: OUTPUT_DIRECTORY,
     emptyOutDir: true,
+    target: OLDEST_SUPPORTED_BROWSERS,
+    cssTarget: OLDEST_SUPPORTED_BROWSERS,
+    cssMinify: 'lightningcss',
     sourcemap: sentryAuthToken === undefined ? false : 'hidden',
   },
   plugins: [
