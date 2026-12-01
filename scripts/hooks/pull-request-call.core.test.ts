@@ -337,6 +337,18 @@ describe('readPullRequestCall on gh api', () => {
     });
   });
 
+  it('reads a body path from the directory a cd earlier in the command moved to', () => {
+    expect(
+      read('cd pr && gh api repos/o/r/pulls -F body=@body.md', { '/work/pr/body.md': 'B' }),
+    ).toMatchObject({ body: { text: 'B' } });
+    expect(
+      read('cd "$DIRECTORY" && gh api repos/o/r/pulls -F body=@body.md', { '/work/body.md': 'B' }),
+    ).toMatchObject({ body: { text: 'B' } });
+    expect(
+      read('cd && gh api repos/o/r/pulls -F body=@body.md', { '/work/body.md': 'B' }),
+    ).toMatchObject({ body: { text: 'B' } });
+  });
+
   it('matches a field by its whole name, and leaves an expanded head empty', () => {
     expect(read('gh api repos/o/r/pulls -f bodyx=1 -f head="$BRANCH"')).toEqual({
       ...CREATE,

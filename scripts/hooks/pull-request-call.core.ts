@@ -303,8 +303,12 @@ export function readPullRequestCall(
   if (mcpKind !== undefined) return readToolCall(mcpKind, toolInput);
   const command = toolInput['command'];
   if (input.tool_name !== 'Bash' || typeof command !== 'string') return null;
-  const directory = input.cwd ?? world.projectDirectory;
+  let directory = input.cwd ?? world.projectDirectory;
   for (const call of listShellCalls(command)) {
+    const [target] = call.words;
+    if (call.name === 'cd' && target !== undefined && !target.isExpanded) {
+      directory = resolve(directory, target.value);
+    }
     const read = readShellCall(call, directory, world);
     if (read !== null) return read;
   }
