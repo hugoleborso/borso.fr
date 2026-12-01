@@ -1,8 +1,8 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookInput, type HookWorld, PASS, refuse } from '../check.core.ts';
 import { isCommentOnlyEdit } from './comment-only-change.core.ts';
-import { readHeadBranch, isRunningPullRequestCreate, stripHeredocs } from './gh-pr-create.core.ts';
 import { isTestFile } from '../../test-file.core.ts';
+import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
 
 const API_FILE = /^apps\/[^/]+\/api\//u;
 const SITE_FILE = /^apps\/[^/]+\/site\//u;
@@ -12,16 +12,9 @@ const TECHNICAL_REPORT =
 const VISUAL_REPORT = /^docs\/features\/[^/]+\/[^/]+\/validation\/visual-validation-[^/]+\.md$/u;
 const LISTED_FILES = 3;
 
-function readString(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
-function readHeadToCompare(input: HookInput): string | null {
-  const head = readString(input.tool_input?.['head']);
-  if (head !== '') return head;
-  const command = readString(input.tool_input?.['command']);
-  if (!isRunningPullRequestCreate(command)) return null;
-  return readHeadBranch(stripHeredocs(command));
+function readHeadToCompare(input: HookInput, world: HookWorld): string | null {
+  const call = readPullRequestCall(input, world);
+  return call?.kind === 'create' ? call.head : null;
 }
 
 function resolveComparedHead(head: string, world: HookWorld): string {
@@ -50,9 +43,9 @@ function composeFirstFiles(files: readonly string[]): string {
 
 export const apiChangeNeedsValidation: Check = {
   name: 'api-change-needs-validation',
-  tools: /^(Bash|mcp__github__create_pull_request)$/u,
+  tools: PULL_REQUEST_TOOLS,
   run(input, world) {
-    const head = readHeadToCompare(input);
+    const head = readHeadToCompare(input, world);
     if (head === null) return PASS;
     const comparedHead = resolveComparedHead(head, world);
     const { stdout } = world.run('git', ['diff', '--name-only', `origin/main...${comparedHead}`]);

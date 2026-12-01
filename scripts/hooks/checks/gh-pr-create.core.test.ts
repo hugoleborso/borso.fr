@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
-import {
-  ghPrCreate,
-  isRunningPullRequestCreate,
-  readHeadBranch,
-  stripHeredocs,
-} from './gh-pr-create.core.ts';
+import { ghPrCreate } from './gh-pr-create.core.ts';
 
 const SHORT_BODY = 'Adds a page.';
 const LONG_BODY = 'word '.repeat(60).trim();
@@ -42,36 +37,11 @@ function composeOpenPrLines(reason: string): string[] {
 }
 
 // @FollowsBlueprint test-pure-unit
-describe('stripHeredocs', () => {
-  it('drops a heredoc body but keeps the rest of the line that opened it', () => {
-    expect(stripHeredocs("cat <<'EOF' > notes.md\ngh pr create --body x\nEOF\nls\n\n")).toBe(
-      'cat  > notes.md\nls',
-    );
-  });
-});
-
-describe('isRunningPullRequestCreate', () => {
-  it('reads gh pr create from any command of a chain, but not another gh pr verb', () => {
-    expect(isRunningPullRequestCreate('git push && gh pr create --fill')).toBe(true);
-    expect(isRunningPullRequestCreate('gh pr view 12')).toBe(false);
-  });
-
-  it('reads neither another gh command that creates nor another binary with a pr create verb', () => {
-    expect(isRunningPullRequestCreate('gh repo create demo')).toBe(false);
-    expect(isRunningPullRequestCreate('hub pr create')).toBe(false);
-  });
-});
-
-describe('readHeadBranch', () => {
-  it('reads the last --head of each line, as the sed it replaces did', () => {
-    expect(readHeadBranch('gh pr create --head a --head=b\nnothing\n--head c')).toBe('b\nc');
-  });
-});
-
 describe('ghPrCreate', () => {
-  it('answers Bash calls only, like its settings matcher', () => {
+  it('answers Bash and every MCP pull request write, like its settings matcher', () => {
     expect(ghPrCreate.tools?.test('Bash')).toBe(true);
-    expect(ghPrCreate.tools?.test('mcp__github__create_pull_request')).toBe(false);
+    expect(ghPrCreate.tools?.test('mcp__github__create_pull_request')).toBe(true);
+    expect(ghPrCreate.tools?.test('mcp__github__update_pull_request')).toBe(true);
   });
 
   it.each([
@@ -79,7 +49,9 @@ describe('ghPrCreate', () => {
     ['a command that is not text', 3],
     ['another command', 'gh pr view 3'],
     ['a heredoc body naming it', "cat > notes.md <<'EOF'\ngh pr create\nEOF"],
-    ['a body read from stdin, which the hook cannot inspect', 'gh pr create --body-file -'],
+    ['a merge', 'gh pr merge 3'],
+    ['a read of a pull request', 'gh api repos/o/r/pulls/3 --jq .body'],
+    ['an update that leaves the body alone', 'gh api repos/o/r/pulls/3 -X PATCH -f title=t'],
   ])('passes %s', (_shape, command) => {
     expect(ghPrCreate.run(buildInput(command), buildWorld())).toBe(PASS);
   });
@@ -90,30 +62,57 @@ describe('ghPrCreate', () => {
     );
   });
 
-  it('refuses a pull request without a body flag', () => {
+  it('refuses a pull request without a body', () => {
+    const reason = 'the pull request carries no body, and one without a body is rejected.';
+
     expect(ghPrCreate.run(buildInput('gh pr create --title t'), buildWorld())).toEqual({
       kind: 'refuse',
       rule: 'open-pr',
-      summary:
-        'refused gh pr create: no --body / --body-file flag — PRs without a body are rejected.',
-      lines: composeOpenPrLines('no --body / --body-file flag — PRs without a body are rejected.'),
+      summary: `refused a pull request body: ${reason}`,
+      lines: composeOpenPrLines(reason),
     });
   });
 
-  it('refuses a --body-file that names a variable, since the hook reads it before the shell expands it', () => {
+  it('refuses a body it cannot read before the command runs, with the reason the parser gives', () => {
     expect(readLines('gh pr create --body-file $BODY', buildWorld())).toEqual(
       composeOpenPrLines(
-        '--body-file names a shell variable, $BODY, which this hook reads before the shell expands it; pass the literal path',
+        "--body-file is a shell expansion, $BODY, which this hook reads before the shell expands it; pass a literal value, or write it to a file in an earlier call and pass the file's literal path",
       ),
     );
   });
 
-  it('refuses a --body-file that is not written yet, and quotes the whole line when no path follows the flag', () => {
-    expect(readLines('gh pr create --body-file', buildWorld())).toEqual(
-      composeOpenPrLines(
-        '--body-file points at a missing path: gh pr create --body-file. This hook reads it before the command runs, so write it in an earlier call',
-      ),
+  it('refuses a REST create whose body is outside the budget, the form sessions use since the MCP server retired', () => {
+    const world = buildWorld({ '/work/body.md': LONG_BODY });
+
+    const [first] = readLines(
+      'gh api repos/{owner}/{repo}/pulls -X POST -f head=h -f base=main -F body=@body.md',
+      world,
     );
+
+    expect(first).toMatch(/^\[open-pr\] the body is outside the budget: /u);
+  });
+
+  it('refuses a REST create with no body, and a REST update whose new body is outside the budget', () => {
+    expect(readLines('gh api repos/o/r/pulls -f head=h', buildWorld())).toHaveLength(3);
+    expect(
+      readLines(`gh api repos/o/r/pulls/3 -X PATCH -f body='${LONG_BODY}'`, buildWorld()),
+    ).toHaveLength(3);
+  });
+
+  it('checks the body of an MCP create and update, which it used to leave to the body hook', () => {
+    const create: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'mcp__github__create_pull_request',
+      tool_input: { owner: 'o', repo: 'r', head: 'h', base: 'main', body: LONG_BODY },
+    };
+    const update: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'mcp__github__update_pull_request',
+      tool_input: { owner: 'o', repo: 'r', pullNumber: 3, body: SHORT_BODY },
+    };
+
+    expect(ghPrCreate.run(create, buildWorld()).kind).toBe('refuse');
+    expect(ghPrCreate.run(update, buildWorld())).toBe(PASS);
   });
 
   it('reads a relative --body-file from the call directory, and from the project without one', () => {
@@ -124,6 +123,12 @@ describe('ghPrCreate', () => {
       PASS,
     );
     expect(ghPrCreate.run(buildInput('gh pr create --body-file body.md'), fromProject)).toBe(PASS);
+  });
+
+  it('reads a body file whose trailing newlines the budget does not count', () => {
+    const world = buildWorld({ '/repository/body.md': `${SHORT_BODY}\n\n\n` });
+
+    expect(ghPrCreate.run(buildInput('gh pr create --body-file body.md'), world)).toBe(PASS);
   });
 
   it('reads the --body-file of a command spread over several lines from its own line', () => {

@@ -50,10 +50,9 @@ function buildBashInput(command: unknown): HookInput {
 
 // @FollowsBlueprint test-pure-unit
 describe('apiChangeNeedsValidation', () => {
-  it('answers both settings matchers, Bash and the MCP create call', () => {
+  it('answers Bash and the MCP create call, through the pull request parser', () => {
     expect(apiChangeNeedsValidation.tools?.test('Bash')).toBe(true);
     expect(apiChangeNeedsValidation.tools?.test('mcp__github__create_pull_request')).toBe(true);
-    expect(apiChangeNeedsValidation.tools?.test('mcp__github__update_pull_request')).toBe(false);
   });
 
   it('refuses an API change with no technical-validation report, as PR #274 opened', () => {
@@ -134,6 +133,15 @@ describe('apiChangeNeedsValidation', () => {
     expect(world.calls[0]).toEqual(['git', 'fetch', '-q', 'origin', 'main', 'topic']);
   });
 
+  it('reads the head of a REST create, the form sessions use since the MCP server retired', () => {
+    const world = buildWorld(API_FILES);
+    const command =
+      'gh api repos/{owner}/{repo}/pulls -X POST -f head=topic -f base=main -f body=b';
+
+    expect(apiChangeNeedsValidation.run(buildBashInput(command), world).kind).toBe('refuse');
+    expect(world.calls[0]).toEqual(['git', 'fetch', '-q', 'origin', 'main', 'topic']);
+  });
+
   it('compares HEAD without fetching when gh pr create names no head', () => {
     const world = buildWorld([]);
 
@@ -148,6 +156,8 @@ describe('apiChangeNeedsValidation', () => {
     ['no command and no head', undefined],
     ['another command', 'gh pr view 3'],
     ['a heredoc body naming it', "cat > notes.md <<'EOF'\ngh pr create --head topic\nEOF"],
+    ['a REST read of a pull request', 'gh api repos/o/r/pulls/3 --jq .head.ref'],
+    ['a REST merge', 'gh api repos/o/r/pulls/3/merge -X PUT'],
   ])('passes %s without reading git', (_shape, command) => {
     const world = buildWorld(API_FILES);
 

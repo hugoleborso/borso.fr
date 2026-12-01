@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { listSimpleCommands, stripHeredocBodies, stripStringBodies } from './shell-command.core.ts';
+import {
+  listShellCalls,
+  listSimpleCommands,
+  stripHeredocBodies,
+  stripStringBodies,
+} from './shell-command.core.ts';
 
 // @FollowsBlueprint test-pure-unit
 describe('listSimpleCommands', () => {
@@ -39,6 +44,38 @@ describe('listSimpleCommands', () => {
 
   it('skips a bare assignment, which runs no command', () => {
     expect(listSimpleCommands('FOO=bar')).toEqual([]);
+  });
+});
+
+describe('listShellCalls', () => {
+  it('marks each word the shell would rewrite before the command sees it', () => {
+    const [call] = listShellCalls(
+      `gh plain 'single' "double" $'ansi' "a $(b)" $VAR "$(c)" body="x" *.md`,
+    );
+
+    expect(call?.words.map(({ isExpanded }) => isExpanded)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  it('marks an assignment argument, whose value is kept as written', () => {
+    expect(listShellCalls('export FOO="a b"')[0]?.words).toEqual([
+      { value: 'FOO="a b"', isExpanded: true },
+    ]);
+  });
+
+  it('hands each command the body of its own heredoc, and no input otherwise', () => {
+    expect(
+      listShellCalls("gh api x --input - <<'EOF'\n{}\nEOF\necho done").map(({ stdin }) => stdin),
+    ).toEqual(['{}\n', null]);
   });
 });
 

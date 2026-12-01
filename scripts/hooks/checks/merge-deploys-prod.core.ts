@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, type HookInput, type HookWorld, PASS, type Verdict } from '../check.core.ts';
-import { listSimpleCommands } from '../shell-command.core.ts';
+import { type Check, type HookWorld, PASS, type Verdict } from '../check.core.ts';
+import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
 
 const BASE_BRANCH = 'main';
 const SHARED_SNAPSHOT = 'infra/shared/test/unit/__snapshots__/borso-shared.template.json';
@@ -9,23 +9,15 @@ const TSX = 'node_modules/.bin/tsx';
 const CANDIDATES_ONLY = '--candidates-only';
 const CURRENT_BRANCH = 'the current branch';
 const GREEN_CONCLUSIONS = new Set(['success', 'skipped', 'neutral']);
-const LEADING_NUMBER = /^[0-9]+/u;
-const NUMBERED = /^[0-9]+$/u;
 
 interface Merge {
   readonly world: HookWorld;
   readonly pullRequest: string;
   readonly owner: string;
   readonly repository: string;
+  readonly expectedSha: string;
   readonly isNumbered: boolean;
   readonly hasGh: boolean;
-}
-
-type ToolInput = NonNullable<HookInput['tool_input']>;
-
-function readString(toolInput: ToolInput, field: string, fallback: string): string {
-  const value = toolInput[field];
-  return typeof value === 'string' ? value : fallback;
 }
 
 function readOutput(world: HookWorld, command: string, args: readonly string[]): string {
@@ -36,25 +28,7 @@ function listLines(output: string): string[] {
   return output === '' ? [] : output.split('\n');
 }
 
-function findBashMerge(command: string): string | null {
-  const merges = listSimpleCommands(command).filter(
-    (simple) => simple.name === 'gh' && simple.args[0] === 'pr' && simple.args[1] === 'merge',
-  );
-  if (merges.length === 0) return null;
-  const numbers = merges.map((merge) => merge.args[2]?.match(LEADING_NUMBER)?.[0]);
-  return numbers.find((number) => number !== undefined) ?? CURRENT_BRANCH;
-}
-
-function readPullRequest(toolInput: ToolInput): string | null {
-  const pullNumber = toolInput['pullNumber'];
-  if (typeof pullNumber === 'number') return String(pullNumber);
-  if (typeof pullNumber === 'string' && pullNumber !== '') return pullNumber;
-  const command = toolInput['command'];
-  return typeof command === 'string' ? findBashMerge(command) : null;
-}
-
-function readComparedHead(merge: Merge): string {
-  if (!merge.isNumbered || !merge.hasGh) return 'HEAD';
+function readHeadSha(merge: Merge): string {
   const { world, owner, repository, pullRequest } = merge;
   const head = world.run('gh', [
     'api',
@@ -62,7 +36,13 @@ function readComparedHead(merge: Merge): string {
     '--jq',
     '.head.sha',
   ]);
-  const sha = head.status === 0 ? head.stdout.trim() : '';
+  return head.status === 0 ? head.stdout.trim() : '';
+}
+
+function readComparedHead(merge: Merge): string {
+  if (!merge.isNumbered || !merge.hasGh) return 'HEAD';
+  const { world, pullRequest } = merge;
+  const sha = merge.expectedSha === '' ? readHeadSha(merge) : merge.expectedSha;
   if (sha === '') return '';
   const isKnown =
     world.run('git', ['cat-file', '-e', `${sha}^{commit}`]).status === 0 ||
@@ -257,17 +237,18 @@ words them.${movedBase}`;
 
 export const mergeDeploysProd: Check = {
   name: 'merge-deploys-prod',
-  tools: /^(mcp__github__merge_pull_request|Bash)$/u,
+  tools: PULL_REQUEST_TOOLS,
   run(input, world): Verdict {
-    const toolInput = input.tool_input ?? {};
-    const pullRequest = readPullRequest(toolInput);
-    if (pullRequest === null) return PASS;
+    const call = readPullRequestCall(input, world);
+    if (call?.kind !== 'merge') return PASS;
+    const pullRequest = call.number === '' ? CURRENT_BRANCH : call.number;
     const merge: Merge = {
       world,
       pullRequest,
-      owner: readString(toolInput, 'owner', '{owner}'),
-      repository: readString(toolInput, 'repo', '{repo}'),
-      isNumbered: NUMBERED.test(pullRequest),
+      owner: call.owner,
+      repository: call.repo,
+      expectedSha: call.expectedSha,
+      isNumbered: call.number !== '',
       hasGh: world.run('sh', ['-c', 'command -v gh']).status === 0,
     };
     world.run('git', ['fetch', '-q', 'origin', BASE_BRANCH]);

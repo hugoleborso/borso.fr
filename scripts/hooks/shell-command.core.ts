@@ -1,10 +1,21 @@
 // @FollowsBlueprint utils-pure-module
 import { forEachChild, parse } from 'unbash';
-import type { Command, HereDoc, SyntaxNode } from 'unbash';
+import type { Command, DoubleQuotedChild, HereDoc, SyntaxNode, WordPart } from 'unbash';
 
 export interface SimpleCommand {
   readonly name: string;
   readonly args: readonly string[];
+}
+
+export interface ShellWord {
+  readonly value: string;
+  readonly isExpanded: boolean;
+}
+
+export interface ShellCall {
+  readonly name: string;
+  readonly words: readonly ShellWord[];
+  readonly stdin: string | null;
 }
 
 interface TextEdit {
@@ -13,23 +24,48 @@ interface TextEdit {
 }
 
 const LONE_URL = /^https?:\/\/[^\s'"]+$/u;
+const LITERAL_PART_TYPES: ReadonlySet<string> = new Set(['Literal', 'SingleQuoted', 'AnsiCQuoted']);
 
 function visitAll(node: SyntaxNode, visit: (node: SyntaxNode) => void): void {
   visit(node);
   forEachChild(node, (child) => visitAll(child, visit));
 }
 
-function readArgumentValue(argument: Command['args'][number]): string {
-  return argument.type === 'Word' ? argument.value : argument.text;
+function isLiteralPart(part: WordPart | DoubleQuotedChild): boolean {
+  if (part.type === 'DoubleQuoted') return part.parts.every(isLiteralPart);
+  return LITERAL_PART_TYPES.has(part.type);
+}
+
+function readWord(argument: Command['args'][number]): ShellWord {
+  if (argument.type !== 'Word') return { value: argument.text, isExpanded: true };
+  return { value: argument.value, isExpanded: !(argument.parts ?? []).every(isLiteralPart) };
+}
+
+function readHereDocument(node: Command): string | null {
+  return (
+    node.redirects.find((redirect): redirect is HereDoc => redirect.type === 'HereDoc')?.body
+      .text ?? null
+  );
+}
+
+export function listShellCalls(command: string): ShellCall[] {
+  const calls: ShellCall[] = [];
+  visitAll(parse(command), (node) => {
+    if (node.type !== 'Command' || node.name === undefined) return;
+    calls.push({
+      name: node.name.value,
+      words: node.args.map(readWord),
+      stdin: readHereDocument(node),
+    });
+  });
+  return calls;
 }
 
 export function listSimpleCommands(command: string): SimpleCommand[] {
-  const commands: SimpleCommand[] = [];
-  visitAll(parse(command), (node) => {
-    if (node.type !== 'Command' || node.name === undefined) return;
-    commands.push({ name: node.name.value, args: node.args.map(readArgumentValue) });
-  });
-  return commands;
+  return listShellCalls(command).map(({ name, words }) => ({
+    name,
+    args: words.map(({ value }) => value),
+  }));
 }
 
 function selectHereDocEdit(hereDoc: HereDoc, command: string): TextEdit {
