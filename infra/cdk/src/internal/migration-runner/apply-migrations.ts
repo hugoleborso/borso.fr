@@ -1,4 +1,5 @@
 import type postgres from 'postgres';
+import { nameFailedStatement } from './failed-statement.utils.js';
 import { isDropOfPendingBuild } from './index-build-barrier.utils.js';
 import type { StatementRow } from './index-build-jobs.utils.js';
 import { settleInFlightIndexBuilds, settleIndexBuild } from './index-build-wait.js';
@@ -28,6 +29,18 @@ export async function readAppliedMigrationNames(
     `SELECT name FROM "${schemaName}"._migrations`,
   );
   return new Set(applied.map((row) => row.name));
+}
+
+async function runStatement(
+  sql: postgres.Sql,
+  migrationName: string,
+  statement: string,
+): Promise<readonly StatementRow[]> {
+  try {
+    return await sql.unsafe(statement);
+  } catch (error) {
+    throw nameFailedStatement(error, migrationName, statement);
+  }
 }
 
 async function settleStatements(
@@ -80,7 +93,7 @@ export async function applyMigrations(
         unrecorded = [];
         unsettled = [];
       }
-      unsettled.push({ statement, rows: await sql.unsafe(statement) });
+      unsettled.push({ statement, rows: await runStatement(sql, migration.name, statement) });
     }
     unrecorded.push({ name: migration.name, statements: unsettled });
   }

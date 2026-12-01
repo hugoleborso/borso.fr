@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: launch flags ignored by a running daemon, no `resize`, a shared `eval` scope, sessions that wedge, clicks and fills that do nothing, `record start` without the cookie, uncorsed mocked routes, offline emulation that keeps a WebSocket and lets service-worker and worker requests through, and a full resource timing buffer under Vite.'
+summary: 'agent-browser traps: launch flags ignored by a running daemon, no `resize`, a shared `eval` scope, wedging sessions, no-op clicks and fills, `record start` without the cookie, uncorsed mocked routes, offline emulation that keeps a WebSocket and lets service-worker and worker requests through, a full resource timing buffer under Vite, and a current-origin `cookies get`.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -341,3 +341,7 @@ then a fresh session, because `--init-script` is ignored by a running daemon
 - [`agent-browser-cdp-click-no-op-on-react-onclick.md`](./agent-browser-cdp-click-no-op-on-react-onclick.md)
 - [`agent-browser-coarse-pointer-emulation.md`](./agent-browser-coarse-pointer-emulation.md)
 - [`visual-validator-image-size-limit.md`](./visual-validator-image-size-limit.md)
+
+## `cookies get` lists only the current page's origin
+
+With the page on a routed `https://claude.ai` stub, `agent-browser cookies get` printed nothing, even right after `cookies set probe 1 --url http://localhost:5180`. It lists the cookies of the page's own origin. Open a page of the origin you want to read first (seen while validating PR #435's consent flow, 2026-11-29).

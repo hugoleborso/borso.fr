@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser has no WebAuthn command, but a CDP virtual authenticator attached to its page signs a passkey ceremony: attach to the visible page, not `pages()[0]`, and keep the CDP session open in a background process for the whole run.'
+summary: 'agent-browser has no WebAuthn command, but a CDP virtual authenticator attached to its page signs a passkey ceremony: attach to the visible page, not `pages()[0]`, and keep the CDP session open in a background process for the whole run. A credential-less authenticator never answers, UV off is refused by Chromium, and a forged counter poisons the credential.'
 triggers:
   commands:
     - 'WebAuthn\.'
@@ -39,3 +39,11 @@ the stored rows still belongs in back-e2e.
 talos prints a seeded sign-in cookie, so its screens open with no passkey at
 all ([screenshotting-talos-behind-its-passkey](./screenshotting-talos-behind-its-passkey.md)).
 Use the authenticator only for the sign-up and sign-in screens themselves.
+
+## Three ways the authenticator lies about the screen
+
+Seen on talos's `/oauth/consent` while validating PR #435 (the visual-validation agents' friction lines, 2026-11-29).
+
+- **No credential means no answer.** With an authenticator that holds no credential, `navigator.credentials.get` stayed pending for over 60 s. Headless Chromium shows no passkey sheet, so there is no cancel to press, and the next `scripts/phone.sh touch` hung past 120 s. To test a cancelled ceremony, add a credential the server does not know, so the assertion fails at once.
+- **User verification off is refused by Chromium, not the server.** `isUserVerified: false` made Chromium refuse the ceremony itself. No assertion reached the API, so a server-side refusal of a missing UV flag cannot be driven this way.
+- **A forged counter poisons the credential.** After one assertion forged with a sign counter of 5001, every later approval answered 401 until the credential was added again with a higher `signCount`. Forge counters on a throwaway credential.

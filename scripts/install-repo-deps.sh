@@ -1,18 +1,6 @@
 #!/usr/bin/env bash
-# Install everything the repo needs to function. Idempotent — safe to re-run.
-#
-# Used in two places:
-#   - SessionStart hook in .claude/settings.json (every Claude session)
-#   - Manual bootstrap on a fresh checkout
-#
-# Installs:
-#   - pnpm workspace dependencies
-#   - AWS CLI v2 (only when AWS_ACCESS_KEY_ID is set in the env, e.g. on
-#     claude.ai/code remote sessions configured per docs/aws-setup.md §12)
-#
-# Pre-requisites the script does NOT install:
-#   - jq (read by every hook in .claude/settings.json) — apt-get install jq / brew install jq
-#   - pnpm (provided via corepack from the packageManager field)
+# Install what the repo needs. Idempotent. SessionStart runs it, and so can a
+# person on a fresh checkout. jq and pnpm (corepack) must already be there.
 
 set -euo pipefail
 
@@ -22,21 +10,10 @@ cd "$REPO_ROOT"
 log() { printf '[install-repo-deps] %s\n' "$*"; }
 fail() { printf '[install-repo-deps] ERROR: %s\n' "$*" >&2; exit 1; }
 
-# Optional tools install independently of each other. They used to run under
-# the script's `set -e` in sequence, so the first one whose download failed
-# took every later step with it: a GitHub API 403 while fetching one tool left the
-# session with no actionlint, no agent-browser, no /tmp/cdk.out sweep and no
-# branch check, and said nothing about any of it. Each failure is now recorded
-# and re-stated at the end, because a tool that is quietly absent turns the
-# gate that needs it into a gate that skips itself.
+# Optional tools fail on their own and are re-stated at the end, on stdout, the
+# stream the SessionStart banner shows. See
+# docs/dantotsus/one-failed-optional-install-silently-dropped-four-tools.md.
 missing_optional=()
-#
-# These warnings go to stdout, not stderr. The SessionStart hook surfaces only
-# stdout in the banner an agent reads at the top of a session, so a warning on
-# stderr is a warning nobody sees — which is the failure this whole mechanism
-# exists to stop. Observed on the first session to run the fixed script: one
-# tool failed, the run correctly carried on, and not one WARN line reached the
-# banner.
 note_missing() {
   missing_optional+=("$1")
   printf '[install-repo-deps] WARN: %s\n' "$2"
@@ -57,28 +34,15 @@ fi
 log "running pnpm install"
 pnpm install --frozen-lockfile
 
-# 3b. Full history. A hosted session can start from a shallow clone, and then
-# every commit older than the cut-off is absent: a dantotsu audit read 53 fix
-# commits as dangling until someone ran the fetch by hand. The dantotsu check
-# refuses a shallow clone; this makes sure a session never starts in one.
+# 3b. Full history, so a dantotsu's fix commits resolve.
 if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
   log "this clone is shallow; fetching the full history so old commits resolve"
   git fetch --quiet --unshallow origin ||
     note_missing 'full git history' "git fetch --unshallow failed, so commits older than the clone's cut-off do not resolve. Run it by hand before reading any dantotsu's fix-commits."
 fi
 
-# 4. AWS CLI v2 — only if the session has AWS creds that can actually authenticate.
-#
-# The gate used to be `[ -n "$AWS_ACCESS_KEY_ID" ]`, which a placeholder satisfies.
-# Remote sessions arrive with the literal string `proxy-injected` in both credential
-# variables, so every one of them installed the CLI, printed its version into the
-# SessionStart banner, and handed the agent a tool whose every call fails with
-# `InvalidClientTokenId`. One session read that error as an expired key and spent four
-# messages diagnosing an account that was never broken.
-#
-# An IAM access key id is 16-128 chars beginning `AKIA` (user) or `ASIA` (temporary).
-# Checking the shape costs nothing and turns a misleading tool into an explicit
-# "AWS is unavailable here" line in the banner.
+# 4. AWS CLI v2, only for a key shaped AKIA…/ASIA…: hosted sessions carry the
+# placeholder `proxy-injected`, which no call can authenticate with.
 looks_like_aws_access_key() {
   case "${1:-}" in
     AKIA* | ASIA*) [ "${#1}" -ge 16 ] ;;
@@ -117,9 +81,7 @@ elif [ -n "${AWS_ACCESS_KEY_ID:-}" ]; then
   log "AWS unavailable: AWS_ACCESS_KEY_ID is set to '${AWS_ACCESS_KEY_ID}', which is not an access key id (expected AKIA…/ASIA…). Do not diagnose the AWS account from this — no aws command in this session can authenticate, and nothing is wrong with the account's keys."
 fi
 
-# 5. actionlint — workflow linter, used by the pre-push hook to catch
-# GitHub Actions misuses (paths-filter base, action versions, shell
-# quoting in run blocks, etc.) before they hit CI. Lightweight Go binary.
+# 5. actionlint, the workflow linter pre-push runs.
 install_actionlint() {
   local arch os actionlint_arch actionlint_os tmp status
   arch=$(uname -m)
@@ -153,18 +115,7 @@ else
   note_missing actionlint "actionlint did not install. pre-push refuses any push that changes .github/workflows/, so this has to be fixed before shipping a workflow change."
 fi
 
-# 6. agent-browser — LLM-oriented browser automation CLI used by the
-# /visual-validation skill (see .claude/agents/visual-validator.md). Global
-# npm install + a one-shot post-install that provisions Chromium for the
-# daemon. Skipped on machines without npm (rare in this repo, but the
-# install is non-fatal there — the validator surfaces the missing tool as
-# a FAIL row rather than the session refusing to start).
-#
-# The global binary is held to the version package.json pins. The hosted image
-# ships its own agent-browser, 0.27.0 on 2026-10-29, and every agent ran that
-# one while the knowledge entries were verified on the pin. 0.27.0 let a
-# `network route '**/api/streaks*' --abort` through with a 200 and printed
-# Done; 0.35.2 aborted it. See
+# 6. agent-browser, held to the version package.json pins. See
 # docs/dantotsus/the-browser-on-path-was-not-the-pinned-one.md.
 expose_global_agent_browser() {
   command -v agent-browser >/dev/null 2>&1 && return 0
@@ -198,26 +149,20 @@ else
   note_missing agent-browser "agent-browser did not install; /visual-validation cannot drive a browser and will report a FAIL row rather than a verdict."
 fi
 
-# 7. /tmp/cdk.out staging dirs left by previous sessions can fill the
-# sandbox disk and break vitest with ENOSPC. CDK's AssetStaging copies
-# the asset tree under /tmp/cdk.out<random>/ and doesn't clean up on
-# process exit. Wipe them at SessionStart so a long-running sandbox
-# can't accrete tens of GBs. See
+# 7. CDK staging folders fill the disk. See
 # docs/knowledge/cdk-out-tmp-fills-the-sandbox-disk.md.
 find /tmp -maxdepth 1 -name 'cdk.out*' -type d -exec rm -rf {} + 2>/dev/null || true
 
-# 8. Branch-context check — flag when the current branch is fully merged
-# into origin/main, which usually means an orchestrator handoff to a
-# stale branch. See
+# 8. Flag a branch already merged. See
 # docs/dantotsus/designated-branch-was-a-merged-pr-head.md.
 "$REPO_ROOT/scripts/check-branch-context.sh" || true
 
-# 9. The two generated lookups a session reads, neither of which is
-# committed: the blueprint index agents read before writing a file, and the
-# knowledge-trigger lookup the knowledge hook reads on every call. Every other
-# report is on demand, through `scripts/reports.sh <group>`. A subagent given
-# its own worktree never runs this hook at all, which is why every skill that
-# opens one of these files runs `scripts/reports.sh` itself.
+# 8b. A red main, see docs/dantotsus/a-red-main-reported-to-a-page-nobody-opens.md.
+runs='repos/{owner}/{repo}/actions/workflows/full-suite.yml/runs?branch=main&status=completed&per_page=1'
+red_run=$(gh api "$runs" --jq '.workflow_runs[0] | select(.conclusion == "failure") | .html_url' 2>/dev/null || true)
+[ -z "$red_run" ] || log "WARN: main is red, full-suite failed at $red_run. Fix it in its own pull request first."
+
+# 9. The blueprint index and the knowledge-trigger lookup, both generated.
 log 'generating the blueprint index and the knowledge-trigger lookup'
 "$REPO_ROOT/scripts/reports.sh" index >/dev/null 2>&1 || true
 

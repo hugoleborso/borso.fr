@@ -51,10 +51,19 @@ function runSafely(check: Check, input: HookInput): Verdict {
   }
 }
 
+function locateCallerCheckout(input: HookInput): string {
+  const root = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd: input.cwd,
+    encoding: 'utf8',
+  });
+  return root.status === 0 ? root.stdout.trim() : PROJECT_DIRECTORY;
+}
+
 function logRefusals(outcome: HookOutcome, input: HookInput): void {
-  if (process.env['KAIZEN_LOG_REFUSALS'] === '0') return;
+  if (process.env['KAIZEN_LOG_REFUSALS'] === '0' || outcome.refusals.length === 0) return;
+  const checkout = locateCallerCheckout(input);
   for (const { rule, summary } of outcome.refusals) {
-    const logged = runCommand(join(PROJECT_DIRECTORY, 'scripts/kaizen.sh'), [
+    const logged = runCommand(join(checkout, 'scripts/kaizen.sh'), [
       'log',
       '--from',
       `hook:${rule}`,
