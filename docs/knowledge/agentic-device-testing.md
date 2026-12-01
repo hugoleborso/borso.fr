@@ -68,8 +68,10 @@ When any of the three is missing, say so and return a partial verdict. Do not
 resize a desktop Chromium window and report it as a phone result, because the
 four differences above are exactly what the phone pass exists to catch.
 
-Real device runs therefore happen on the operator's own machine, and CI keeps
-the Chromium viewport pass.
+The operator never tests a preview. A pull request names what only a device
+can confirm as a gap under *Validation*, and a check the app runs on itself,
+such as `ScreenPlacementBreach`, reports it from real phones once live. CI
+keeps the Chromium viewport pass.
 
 ## A change to the visible screen on iOS
 
@@ -95,6 +97,7 @@ never occur in the sandbox:
 | Keyboard open on a field inside a sheet | The sheet shrinks, the field stays where it was | The setlist note was hidden under the keyboard (#332) |
 | Bounce past the top or the bottom of the page | `offsetTop` leaves the range 0 to keyboard height, with no keyboard open | The tab bar rose at the top (#333) |
 | Bounce while a sticky header holds a horizontal strip | The compositor can drop the strip's layer | The filter chips vanished after a bounce (#337) |
+| Back from another app, home-screen app | `innerHeight` changes after the last `visualViewport` event, so a gap written on that event stays stale until the next resize | The tab bar sat 45 px below the visible bottom (Sentry `ScreenPlacementBreach`, 2026-11-30). #451 rewrites the gap on `resize`, `pageshow` and `visibilitychange` too |
 
 #337 turned pragma's document bounce off, and #343 turned it back on. Below
 `lg` the page header and the tab bar are fixed, so the bounce moves only the

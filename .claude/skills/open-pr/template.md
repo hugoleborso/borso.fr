@@ -20,7 +20,7 @@ flowchart LR
 
 ### What the operator does first
 
-The state the branch is in until this runs, and what stays broken without it.
+The state the branch is in until this command runs, and what stays broken without it. Delete the section when the operator runs nothing.
 
 ```sh
 aws ssm put-parameter --name /example --value literal --region eu-west-3

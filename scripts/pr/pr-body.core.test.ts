@@ -404,6 +404,21 @@ describe('validateBody', () => {
     expect(validateBody(section)).toEqual([]);
   });
 
+  it('refuses a before-merge block that asks for a test instead of one command', () => {
+    const section = draft(
+      MINIMAL,
+      '## Before merge',
+      '<details>',
+      '<summary>Test on the preview</summary>',
+      'Open pragma on the iPhone and check the colours show.',
+      '</details>',
+    );
+    expect(validateBody(section)).toContainEqual({
+      where: 'Before merge',
+      problem: expect.stringContaining('0 command blocks'),
+    });
+  });
+
   it('refuses a before-merge section that is not exactly one details block', () => {
     expect(validateBody(draft(MINIMAL, '## Before merge', 'bare prose'))).toContainEqual({
       where: 'Before merge',
@@ -427,7 +442,7 @@ describe('validateBody', () => {
     );
     expect(validateBody(section)).toContainEqual({
       where: 'Before merge',
-      problem: 'more than one command block',
+      problem: expect.stringContaining('2 command blocks'),
     });
   });
 
@@ -722,6 +737,9 @@ describe('the boundary, where one more would fail', () => {
       '<details>',
       '<summary>S</summary>',
       'a'.repeat(LIMITS.beforeMerge),
+      '```sh',
+      'aws ssm put-parameter',
+      '```',
       '</details>',
     );
     expect(validateBody(section)).toEqual([]);
@@ -868,6 +886,9 @@ describe('indentation, which a writer adds without thinking', () => {
       '<summary>S</summary>',
       'a'.repeat(LIMITS.beforeMerge),
       'b',
+      '```sh',
+      'aws ssm put-parameter',
+      '```',
       '</details>',
     );
     expect(validateBody(section)).toEqual([
