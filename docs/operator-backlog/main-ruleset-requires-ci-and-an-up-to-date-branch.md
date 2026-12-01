@@ -11,3 +11,7 @@ Add a ruleset on `main` that requires the `ci` checks to pass and the branch to 
 ## Done when
 
 `gh api repos/hugoleborso/borso.fr/rulesets` lists a ruleset targeting `main` with a `required_status_checks` rule and `strict_required_status_checks_policy: true`.
+
+## Progress
+
+On 2026-12-01, `gh api repos/hugoleborso/borso.fr/rulesets` listed one ruleset, `main` (id 24956487, created 2026-10-12), not `[]` (measured). Its `conditions.ref_name.include` is empty, so it targets no branch, and its only rules are `deletion` and `non_fast_forward`. Fixing that ruleset, with `~DEFAULT_BRANCH` in `include`, also protects `main` from deletion and force-push.
