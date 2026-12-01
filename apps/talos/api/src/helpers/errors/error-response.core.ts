@@ -40,6 +40,6 @@ export function selectErrorResponse(failure: unknown): ErrorResponse {
   );
 }
 
-export function isUnexpectedFailure(answer: ErrorResponse): boolean {
-  return answer.status === UNEXPECTED_FAILURE_STATUS;
+export function isReportableFailure(failure: unknown): boolean {
+  return selectErrorResponse(failure).status === UNEXPECTED_FAILURE_STATUS;
 }

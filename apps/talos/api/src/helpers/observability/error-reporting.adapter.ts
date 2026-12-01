@@ -4,6 +4,7 @@
 
 import { type ErrorReportingSettings, withoutPrivateContent } from '@domain/error-reporting.core';
 import * as Sentry from '@sentry/aws-serverless';
+import { isReportableFailure } from '../errors/error-response.core';
 
 const FLUSH_TIMEOUT_MILLISECONDS = 2_000;
 
@@ -15,7 +16,7 @@ const REQUEST_SPAN_OPERATION = 'http.server';
 
 const OUTGOING_TRACE_PROPAGATION_TARGETS: string[] = [];
 
-const UNTRACED_INTEGRATION_NAMES: ReadonlySet<string> = new Set(['NodeFetch']);
+const REPLACED_INTEGRATION_NAMES: ReadonlySet<string> = new Set(['NodeFetch', 'Hono']);
 
 type ReportingOptions = NonNullable<Parameters<typeof Sentry.init>[0]>;
 
@@ -60,10 +61,15 @@ function isUnrecordedOutgoingRequest(): boolean {
 
 export function selectTracedIntegrations<Integration extends NamedIntegration>(
   defaults: readonly Integration[],
-): (Integration | ReturnType<typeof Sentry.nativeNodeFetchIntegration>)[] {
+): (
+  | Integration
+  | ReturnType<typeof Sentry.nativeNodeFetchIntegration>
+  | ReturnType<typeof Sentry.honoIntegration>
+)[] {
   return [
-    ...defaults.filter((integration) => !UNTRACED_INTEGRATION_NAMES.has(integration.name)),
+    ...defaults.filter((integration) => !REPLACED_INTEGRATION_NAMES.has(integration.name)),
     Sentry.nativeNodeFetchIntegration({ ignoreOutgoingRequests: isUnrecordedOutgoingRequest }),
+    Sentry.honoIntegration({ shouldHandleError: isReportableFailure }),
   ];
 }
 

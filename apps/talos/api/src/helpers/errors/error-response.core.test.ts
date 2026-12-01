@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUnexpectedFailure, selectErrorResponse } from './error-response.core';
+import { isReportableFailure, selectErrorResponse } from './error-response.core';
 import { TalosError } from './talos-error.types';
 
 describe('selectErrorResponse', () => {
@@ -47,15 +47,15 @@ describe('selectErrorResponse for a framework refusal', () => {
   });
 });
 
-describe('isUnexpectedFailure', () => {
+describe('isReportableFailure', () => {
   it('flags the answer to a failure no refusal names, which is the one worth reporting', () => {
-    expect(isUnexpectedFailure(selectErrorResponse(new Error('boom')))).toBe(true);
+    expect(isReportableFailure(new Error('boom'))).toBe(true);
   });
 
   it.each([new TalosError('todo-not-found'), { status: 400 }])(
     'leaves a named or client refusal unflagged: %o',
     (failure) => {
-      expect(isUnexpectedFailure(selectErrorResponse(failure))).toBe(false);
+      expect(isReportableFailure(failure)).toBe(false);
     },
   );
 });
