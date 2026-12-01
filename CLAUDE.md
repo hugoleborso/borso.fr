@@ -86,7 +86,7 @@ They cover replies, documents, commits and PR bodies.
 - Write ADRs with `/adr`. They are named `docs/adr/<YYYY-MM-DDTHHMM>-<slug>.md`, in UTC.
 - Open pull requests with `/open-pr`. Previews deploy per PR, except for `talos`. A preview or a merge deploys an app only when its synthesized templates or assets differ from the base (`scripts/deploy/apps-whose-output-changed.ts`).
 - On a watched pull request, act on CI results, the merge state and what `hugoleborso`, the operator's login, writes.
-- Once a change is done, front-end above all, open its pull request without asking. The preview it deploys is how the operator validates.
+- Once a change is done, front-end above all, open its pull request without asking. The operator never tests a preview. A check only a device can make is a gap under *Validation*, never a task for him.
 - Generated reports are not committed. Run `scripts/reports.sh [blueprints|standards|maps|all]` before reading one. The architecture maps build only when the operator dispatches `.github/workflows/architecture.yml`.
 - `infra/shared` deploys only when the operator dispatches `shared-deploy`. Do not propose a confirmation step.
 

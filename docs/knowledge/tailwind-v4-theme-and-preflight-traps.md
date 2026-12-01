@@ -6,11 +6,12 @@ severity: medium
 related-pr: https://github.com/hugoleborso/borso.fr/pull/76
 fix-commit: n/a (each stylesheet is already written around these)
 tags: [tailwind, css, design-tokens, preflight, vendor-quirk]
-summary: 'Tailwind v4 fails quietly: `@theme` blocks collapse into `:root`, a `var()` in `@theme` resolves there, a bare-word variant compiles to nothing, preflight resets dialogs and buttons, and talos''s `--color-*: initial` makes `white` and `black` generate nothing.'
+summary: 'Tailwind v4 fails quietly: `@theme` blocks collapse into `:root`, a `var()` in `@theme` resolves there, a bare-word variant compiles to nothing, preflight resets dialogs and buttons, talos''s `--color-*: initial` makes `white` and `black` generate nothing, and `light-dark()` ships unlowered unless the build reads the shared browser floor.'
 triggers:
   paths:
     - 'apps/*/site/src/styles/tokens.css'
     - 'apps/talos/site/src/components/**'
+    - 'apps/*/vite.config.ts'
 ---
 
 # Tailwind v4: what `@theme` does to a stylesheet, and what preflight does to a page
@@ -171,3 +172,26 @@ curl -s "$PREVIEW/assets/<chunk>.css" | grep -o "jumping[^{,]*" | sort -u
 ## `--color-*: initial` removes `white` and `black` too
 
 `apps/talos/site/src/styles/tokens.css` opens its `@theme` with `--color-*: initial`, which drops the whole default palette. A class such as `border-white/25` then generates no rule, the border falls back to the current text colour, and nothing warns. PR #194 shipped a black outline on the tab bar this way until a screenshot showed it. In talos, write colours from the theme only (`border-on-shell/10`, `bg-shell/60`). The other applications keep the default palette.
+
+## `light-dark()` ships unlowered, and Safari before 17.5 drops the colour
+
+Tailwind's optimizer targets Safari 16.4 but passes
+`exclude: Features.LightDark` (`@tailwindcss/node` `optimize()`), so every
+`light-dark()` in `tokens.css` reaches the bundle. Safari before 17.5 drops
+each declaration, and pragma rendered black on an iPhone 11 on iOS 16.6.1
+([`../dantotsus/a-black-screen-on-safari-16-from-a-colour-function.md`](../dantotsus/a-black-screen-on-safari-16-from-a-colour-function.md)).
+
+Every app that writes `light-dark()` sets `target`, `cssTarget` and
+`cssMinify: 'lightningcss'` in its `vite.config.ts` from
+`@borso/shared/build/browser-floor`. Find them with
+`grep -l browser-floor apps/*/vite.config.ts`.
+
+Two consequences follow.
+
+- Lowering runs in `vite build` only. The dev server still serves
+  `light-dark()`, so check lowered CSS on `vite build` then `vite preview`.
+- A lowered token resolves where it is declared, on `:root`. A subtree that
+  sets its own `color-scheme`, such as pragma's `.scheme-dark` Scene Mode, no
+  longer switches the tokens it inherits. Give that subtree fixed tokens, as
+  pragma's `--color-stage-*` are. A `color-scheme` override on `:root`
+  itself, as talos's `[data-theme]`, still switches.

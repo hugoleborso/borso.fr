@@ -10,8 +10,8 @@
   //
   // See docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
   "compilerOptions": {
-    "target": "ES2023",
-    "lib": ["ES2023"],
+    "target": "ES2024",
+    "lib": ["ES2024"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "types": ["node"],

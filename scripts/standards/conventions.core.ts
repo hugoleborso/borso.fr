@@ -52,49 +52,41 @@ export interface Divergence {
 
 const EXAMPLES_PER_VARIANT = 3;
 
-function buildVariants(pathsByVariant: ReadonlyMap<string, readonly string[]>): readonly Variant[] {
-  return [...pathsByVariant.entries()]
-    .map(([name, paths]) => ({
-      name,
-      count: paths.length,
-      examples: [...paths].sort().slice(0, EXAMPLES_PER_VARIANT),
-    }))
+function buildVariants(
+  factsByVariant: ReadonlyMap<string | null, readonly FileFact[]>,
+): readonly Variant[] {
+  return [...factsByVariant.entries()]
+    .flatMap(([name, grouped]) =>
+      name === null
+        ? []
+        : [
+            {
+              name,
+              count: grouped.length,
+              examples: grouped
+                .map((fact) => fact.path)
+                .sort()
+                .slice(0, EXAMPLES_PER_VARIANT),
+            },
+          ],
+    )
     .sort((first, second) => {
       const byCount = second.count - first.count;
       return byCount === 0 ? first.name.localeCompare(second.name) : byCount;
     });
 }
 
-function groupBy<Key>(
-  facts: readonly FileFact[],
-  readKey: (fact: FileFact) => Key | null,
-): Map<Key, FileFact[]> {
-  const grouped = new Map<Key, FileFact[]>();
-  for (const fact of facts) {
-    const key = readKey(fact);
-    if (key === null) continue;
-    const held = grouped.get(key) ?? [];
-    held.push(fact);
-    grouped.set(key, held);
-  }
-  return grouped;
-}
-
 export function listCaseStyleDivergences(facts: readonly FileFact[]): readonly Divergence[] {
   const divergences: Divergence[] = [];
-  for (const [group, layerFacts] of groupBy(facts, readLayerAndExtensionKey)) {
-    const pathsByStyle = new Map<string, string[]>();
-    for (const fact of layerFacts) {
-      const style = readCaseStyle(readNameStem(fact.basename));
-      const held = pathsByStyle.get(style) ?? [];
-      held.push(fact.path);
-      pathsByStyle.set(style, held);
-    }
-    if (pathsByStyle.size < 2) continue;
+  for (const [group, layerFacts] of Map.groupBy(facts, readLayerAndExtensionKey)) {
+    const factsByStyle = Map.groupBy(layerFacts, (fact) =>
+      readCaseStyle(readNameStem(fact.basename)),
+    );
+    if (group === null || factsByStyle.size < 2) continue;
     divergences.push({
       key: `case-style:${group}`,
       question: `How is the name of a ${group} file written?`,
-      variants: buildVariants(pathsByStyle),
+      variants: buildVariants(factsByStyle),
     });
   }
   return divergences.sort((first, second) => first.key.localeCompare(second.key));
@@ -102,44 +94,29 @@ export function listCaseStyleDivergences(facts: readonly FileFact[]): readonly D
 
 const HOOK_SUFFIX_SHAPE = '<name>.hook.ts';
 
+function readHookShape(fact: FileFact): string | null {
+  const suffix = readNameSuffix(fact.basename);
+  if (!fact.exportsHook || (suffix !== null && suffix !== 'hook')) return null;
+  if (suffix === 'hook') return HOOK_SUFFIX_SHAPE;
+  return readNameStem(fact.basename).startsWith('use') ? 'use<Name>.ts' : 'no marker in the name';
+}
+
 export function listHookNamingDivergences(facts: readonly FileFact[]): readonly Divergence[] {
-  const pathsByShape = new Map<string, string[]>();
-  for (const fact of facts) {
-    if (!fact.exportsHook) continue;
-    const stem = readNameStem(fact.basename);
-    const suffix = readNameSuffix(fact.basename);
-    if (suffix !== null && suffix !== 'hook') continue;
-    const shape =
-      suffix === 'hook'
-        ? HOOK_SUFFIX_SHAPE
-        : stem.startsWith('use')
-          ? 'use<Name>.ts'
-          : 'no marker in the name';
-    const held = pathsByShape.get(shape) ?? [];
-    held.push(fact.path);
-    pathsByShape.set(shape, held);
-  }
-  if (pathsByShape.size < 2) return [];
+  const factsByShape = Map.groupBy(facts, readHookShape);
+  factsByShape.delete(null);
+  if (factsByShape.size < 2) return [];
   return [
     {
       key: 'role-marker:hook',
       question: 'How does a module that exports a hook say so in its name?',
-      variants: buildVariants(pathsByShape),
+      variants: buildVariants(factsByShape),
       documentedAnswer: HOOK_SUFFIX_SHAPE,
     },
   ];
 }
 
 export function countSuffixes(facts: readonly FileFact[]): readonly Variant[] {
-  const pathsBySuffix = new Map<string, string[]>();
-  for (const fact of facts) {
-    const suffix = readNameSuffix(fact.basename);
-    if (suffix === null) continue;
-    const held = pathsBySuffix.get(suffix) ?? [];
-    held.push(fact.path);
-    pathsBySuffix.set(suffix, held);
-  }
-  return buildVariants(pathsBySuffix);
+  return buildVariants(Map.groupBy(facts, (fact) => readNameSuffix(fact.basename)));
 }
 
 const LAYER_IN_THE_NAME = 'the suffix names the layer';
@@ -154,21 +131,17 @@ function readApplication(path: string): string | null {
 
 export function listLayerMarkerDivergences(facts: readonly FileFact[]): readonly Divergence[] {
   const divergences: Divergence[] = [];
-  for (const [application, applicationFacts] of groupBy(facts, (fact) =>
+  for (const [application, applicationFacts] of Map.groupBy(facts, (fact) =>
     readApplication(fact.path),
   )) {
-    const pathsByShape = new Map<string, string[]>();
-    for (const fact of applicationFacts) {
-      const shape = fact.layer === UNGROUPABLE_LAYER ? NO_LAYER_IN_THE_NAME : LAYER_IN_THE_NAME;
-      const held = pathsByShape.get(shape) ?? [];
-      held.push(fact.path);
-      pathsByShape.set(shape, held);
-    }
-    if (!pathsByShape.has(NO_LAYER_IN_THE_NAME)) continue;
+    const factsByShape = Map.groupBy(applicationFacts, (fact) =>
+      fact.layer === UNGROUPABLE_LAYER ? NO_LAYER_IN_THE_NAME : LAYER_IN_THE_NAME,
+    );
+    if (application === null || !factsByShape.has(NO_LAYER_IN_THE_NAME)) continue;
     divergences.push({
       key: `layer-marker:${application}`,
       question: `Does a file in ${application} say which layer it is in?`,
-      variants: buildVariants(pathsByShape),
+      variants: buildVariants(factsByShape),
       documentedAnswer: LAYER_IN_THE_NAME,
     });
   }

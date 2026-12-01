@@ -6,7 +6,8 @@
   "exports": {
     "./persistence/browser/browser-storage": "./persistence/browser/browser-storage.adapter.ts",
     "./persistence/browser/stored-value": "./persistence/browser/stored-value.core.ts",
-    "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts"
+    "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts",
+    "./build/browser-floor": "./build/browser-floor.config.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -359,8 +359,11 @@ function checkBeforeMerge(lines: readonly string[], violations: Violation[]): vo
     return;
   }
   const isFenced = readFencedBlocks(lines);
-  if (isFenced.length > 1) {
-    violations.push({ where: 'Before merge', problem: 'more than one command block' });
+  if (isFenced.length !== 1) {
+    violations.push({
+      where: 'Before merge',
+      problem: `${String(isFenced.length)} command blocks, expected the 1 command the operator runs; he never tests a preview, so a check only a device can make goes under Validation as a gap`,
+    });
   }
   for (const commandLine of isFenced.flat()) {
     if (commandLine.trim().startsWith('#')) {
@@ -438,7 +441,8 @@ export function validateBody(source: string): readonly Violation[] {
   overLimit('Description', parsed.description, LIMITS.description, violations);
   const names = [...parsed.sections.keys()];
   if (names.some((name) => SWEEP_SECTIONS.includes(name))) {
-    const wholeLines = withoutHiddenLines(stripAttribution(source.split('\n')));
+    const bodyLines = source.split('\n').filter((line) => !line.startsWith('# '));
+    const wholeLines = withoutHiddenLines(stripAttribution(bodyLines));
     overSize('Body', countableLines(wholeLines), LIMITS.whole, violations);
   }
   if (isMixingShapes(names)) {
