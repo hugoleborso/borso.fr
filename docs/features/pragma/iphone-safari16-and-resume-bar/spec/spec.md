@@ -53,12 +53,20 @@ few seconds.
    `light-dark()` and any later CSS syntax are lowered for it.
 2. On a phone at or above the floor, the light and dark palettes follow the
    system theme as they do today.
-3. Band link checks parse the address with `new URL` inside a `try`, so they
+3. Lowered tokens resolve once on `:root`, where `light-dark()` resolved per
+   element. Scene Mode is dark in every system theme, so what it draws reads
+   fixed `stage-*` tokens: the `stage` button variants' focus ring
+   (`stage-focus`), the transition strip's focus ring, its card's backdrop
+   (`stage-scrim`) and its warning (`stage-warn`). Under a light system theme a
+   stage focus ring is `#8db2e699`, where the stage buttons outside the
+   transition strip drew the light `#2d5fa080` before, about 1.6:1 on
+   `stage-bg` (computed in the first technical validation).
+4. Band link checks parse the address with `new URL` inside a `try`, so they
    work on Safari 16.
-4. The bottom gap is rewritten on every event that changes either value it
+5. The bottom gap is rewritten on every event that changes either value it
    reads: `visualViewport` `resize` and `scroll`, window `resize`,
    `pageshow`, and `visibilitychange` back to visible.
-5. A ScreenPlacementBreach event also carries `innerHeight`, so a breach that
+6. A ScreenPlacementBreach event also carries `innerHeight`, so a breach that
    survives this fix names the stale value.
 
 ## Acceptance
