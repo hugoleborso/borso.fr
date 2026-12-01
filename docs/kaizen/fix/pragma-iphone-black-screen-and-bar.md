@@ -5,3 +5,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-01 01:36] `main` Tailwind targets Safari 16.4 but passes exclude: Features.LightDark, so 51 light-dark() reached the pragma bundle; iOS 16.6.1 rendered no palette (where: node_modules/@tailwindcss/node/dist/index.mjs optimize())
 - [2026-12-01 01:36] `main` the bottom gap was rewritten only on visualViewport events; Sentry e95ccd2b shows the tab bar 45 px below the visible bottom after an app switch (where: apps/pragma/site/src/lib/visual-viewport.adapter.ts)
 - [2026-12-01 01:36] `hook:commitlint` commitlint refused a commit message: fix(pragma): show the palette on Safari 16 and parse band links without URL.canParse (where: .husky/commit-msg)
+- [2026-12-01 01:48] `technical-validator` pnpm prints 'Unsupported engine: wanted node >=24 (current v22.23.5)' on every command in this sandbox (where: pnpm exec oxlint / vitest (apps/pragma))
