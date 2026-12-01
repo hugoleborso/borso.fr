@@ -7,7 +7,7 @@ import { buildDraftsRouter } from './drafts/drafts.controller';
 import { buildFocusRouter } from './focus/focus.controller';
 import { buildFreshnessRouter } from './freshness/freshness.controller';
 import { buildGraphRouter } from './graph/graph.controller';
-import { isUnexpectedFailure, selectErrorResponse } from './helpers/errors/error-response.core';
+import { isReportableFailure, selectErrorResponse } from './helpers/errors/error-response.core';
 import { reportUnhandledError } from './helpers/observability/error-reporting.adapter';
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
@@ -42,9 +42,9 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .use('*', traceRequests)
     .use('*', recordWideEvents)
     .onError(async (failure, context) => {
-      const answer = selectErrorResponse(failure);
-      const isWorthReporting = isUnexpectedFailure(answer);
+      const isWorthReporting = isReportableFailure(failure);
       if (isWorthReporting) await reportUnhandledError(failure);
+      const answer = selectErrorResponse(failure);
       return context.json(answer.body, answer.status);
     })
     .get('/api/health', (context) => context.json({ ok: true }))
