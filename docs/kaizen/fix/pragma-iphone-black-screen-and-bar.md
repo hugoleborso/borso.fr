@@ -6,3 +6,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-01 01:36] `main` the bottom gap was rewritten only on visualViewport events; Sentry e95ccd2b shows the tab bar 45 px below the visible bottom after an app switch (where: apps/pragma/site/src/lib/visual-viewport.adapter.ts)
 - [2026-12-01 01:36] `hook:commitlint` commitlint refused a commit message: fix(pragma): show the palette on Safari 16 and parse band links without URL.canParse (where: .husky/commit-msg)
 - [2026-12-01 01:48] `technical-validator` pnpm prints 'Unsupported engine: wanted node >=24 (current v22.23.5)' on every command in this sandbox (where: pnpm exec oxlint / vitest (apps/pragma))
+- [2026-12-01 02:01] `technical-validator` a bare line 'undefined' prints between Stryker's 'Done in 9 seconds' and the pnpm error (where: scripts/mutate-changed.sh <base> apps/pragma)

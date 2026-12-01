@@ -28,7 +28,7 @@ export function SceneTransitionStrip(props: SceneTransitionStripProps): JSX.Elem
           ref={openDialogOnAttach}
           onClose={close}
           aria-label={t('scene.transitionCard', { title: props.nextTitle })}
-          className="scheme-dark m-0 mx-auto mt-auto w-full max-w-[34rem] border-0 bg-transparent p-0 pb-[env(safe-area-inset-bottom)]"
+          className="scheme-dark m-0 mx-auto mt-auto w-full max-w-[34rem] border-0 bg-transparent p-0 pb-[env(safe-area-inset-bottom)] backdrop:bg-stage-scrim"
         >
           <div className="flex flex-col gap-2 rounded-t-sheet bg-stage-bg p-3 lg:mb-6 lg:rounded-sheet">
             <form method="dialog" className="self-end">

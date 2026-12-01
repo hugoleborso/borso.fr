@@ -99,7 +99,7 @@ export function SceneTransitionPreview(props: SceneTransitionPreviewProps): JSX.
         type="button"
         onClick={onOpen}
         aria-label={t('scene.transitionOpen', { title: body.nextTitle })}
-        className="scheme-dark shrink-0 flex w-full items-center border-0 border-t border-stage-line bg-stage-hover px-4 py-2 text-left text-stage-ink sm:px-8"
+        className="scheme-dark shrink-0 flex w-full items-center border-0 border-t border-stage-line bg-stage-hover px-4 py-2 text-left text-stage-ink focus-visible:outline-stage-focus sm:px-8"
       >
         <StripLine {...body} />
       </button>

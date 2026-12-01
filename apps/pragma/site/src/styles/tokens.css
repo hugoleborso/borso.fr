@@ -80,6 +80,8 @@
   --color-stage-hover: #ffffff14;
   --color-stage-press: #ffffff29;
   --color-stage-warn: #e5bd63;
+  --color-stage-focus: #8db2e699;
+  --color-stage-scrim: #00000099;
 
   --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Geist Variable', system-ui, -apple-system, 'Helvetica Neue', sans-serif;

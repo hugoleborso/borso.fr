@@ -64,4 +64,32 @@ describe('SceneTransitionStrip', () => {
     });
     expect(container.querySelector('dialog')).toBeNull();
   });
+
+  it('reads focus, backdrop and warning from fixed stage tokens, since lowered tokens resolve on the root scheme', () => {
+    act(() => {
+      root.render(
+        <SceneTransitionStrip
+          nextTitle="Midnight Drive"
+          nextTonality={null}
+          transition={{ isRisky: true, members: [] }}
+          note=""
+        />,
+      );
+    });
+    act(() => {
+      container.querySelector('button')?.click();
+    });
+    const dialog = container.querySelector('dialog');
+    const closeButton = container.querySelector('dialog [data-sheet-close]');
+    const warnings = [...container.querySelectorAll('[data-transition-risky]')];
+
+    expect(container.querySelector('button')?.classList).toContain(
+      'focus-visible:outline-stage-focus',
+    );
+    expect(closeButton?.classList).toContain('focus-visible:outline-stage-focus');
+    expect(closeButton?.classList).not.toContain('focus-visible:outline-focus');
+    expect(dialog?.classList).toContain('backdrop:bg-stage-scrim');
+    expect(warnings.length).toBeGreaterThan(0);
+    for (const warning of warnings) expect(warning.classList).toContain('text-stage-warn');
+  });
 });
