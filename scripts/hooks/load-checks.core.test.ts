@@ -44,7 +44,9 @@ describe('loadChecksOrRerun', () => {
   });
 
   it('throws any other failure without installing', async () => {
-    for (const failure of [new Error('syntax'), 'not an error']) {
+    const otherCode = Object.assign(new Error('denied'), { code: 'EACCES' });
+    const notAnError = { code: 'ERR_MODULE_NOT_FOUND' };
+    for (const failure of [new Error('syntax'), otherCode, notAnError, 'not an error']) {
       const installAndRerun = spyRerun();
 
       await expect(loadChecksOrRerun(failingWith(failure), installAndRerun)).rejects.toBe(failure);
