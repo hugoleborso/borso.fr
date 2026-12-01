@@ -11,3 +11,7 @@ Make `SENTRY_DSN` a repository variable, or give the preview job its own, so a p
 ## Done when
 
 A cold start of `pragma-pr-<n>-api` logs a wide event whose `trace.id` is set
+
+## Progress
+
+Still open on 2026-12-01 (measured). The function `pragma-pr-446-api` has no `SENTRY` variable in its environment. Sessions cannot read the repository variables, because the proxy refuses `actions/variables` with 403.

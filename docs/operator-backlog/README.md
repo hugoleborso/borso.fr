@@ -37,4 +37,4 @@ environment does the open tasks when asked. It sets `status: done`, `dropped`
 or `refuted` and `closed: <date>`, and adds an `## Evidence` section with what
 it measured.
 
-List the open tasks with `grep -l '^status: open' docs/operator-backlog/*.md`.
+List the open tasks with `grep -l '^status: open' docs/operator-backlog/*.md | grep -v README`.
