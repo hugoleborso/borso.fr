@@ -53,13 +53,15 @@ describe('watchScreenPlacement', () => {
   });
 
   it('does nothing without a visual viewport', () => {
-    expect(() => watchScreenPlacement({ visualViewport: null, document }, report)).not.toThrow();
+    expect(() =>
+      watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: null, document }, report),
+    ).not.toThrow();
   });
 
   it('reports a tab bar left under the keyboard once the screen settles', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(744, 800);
-    watchScreenPlacement({ visualViewport: area, document }, report);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     area.height = KEYBOARD_TOP;
     area.dispatchEvent(new Event('resize'));
@@ -70,13 +72,14 @@ describe('watchScreenPlacement', () => {
     expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-visible-bottom', {
       element: { top: 744, bottom: 800 },
       visible: { top: 0, bottom: KEYBOARD_TOP },
+      layoutHeight: SCREEN_HEIGHT,
     });
   });
 
   it('checks again after the visible screen scrolls', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(744, 800);
-    watchScreenPlacement({ visualViewport: area, document }, report);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     area.offsetTop = 60;
     area.dispatchEvent(new Event('scroll'));
@@ -88,7 +91,7 @@ describe('watchScreenPlacement', () => {
   it('reports nothing while the tab bar rests on the visible bottom', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(744, 800);
-    watchScreenPlacement({ visualViewport: area, document }, report);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('resize'));
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
@@ -99,7 +102,7 @@ describe('watchScreenPlacement', () => {
   it('reports a breach once per page load', () => {
     const area = visibleArea(KEYBOARD_TOP);
     mountTabBar(744, 800);
-    watchScreenPlacement({ visualViewport: area, document }, report);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('resize'));
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
@@ -111,7 +114,7 @@ describe('watchScreenPlacement', () => {
 
   it('reports a focused text area left under the keyboard', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    watchScreenPlacement({ visualViewport: area, document }, report);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     focusFieldAt('textarea', 620);
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
@@ -119,12 +122,13 @@ describe('watchScreenPlacement', () => {
     expect(report).toHaveBeenCalledExactlyOnceWith('focused-field-off-screen', {
       element: { top: 620, bottom: 660 },
       visible: { top: 0, bottom: KEYBOARD_TOP },
+      layoutHeight: SCREEN_HEIGHT,
     });
   });
 
   it('reports a focused input left under the keyboard', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    watchScreenPlacement({ visualViewport: area, document }, report);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     focusFieldAt('input', 620);
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
@@ -134,7 +138,7 @@ describe('watchScreenPlacement', () => {
 
   it('reports nothing for a focused field above the keyboard', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    watchScreenPlacement({ visualViewport: area, document }, report);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     focusFieldAt('input', 300);
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
@@ -144,7 +148,7 @@ describe('watchScreenPlacement', () => {
 
   it('ignores a focused element that takes no typing', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    watchScreenPlacement({ visualViewport: area, document }, report);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
     const button = placedElement('button', 620, 660);
     document.body.append(button);
 

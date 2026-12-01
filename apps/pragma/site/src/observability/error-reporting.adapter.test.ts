@@ -234,7 +234,11 @@ describe('screen placement', () => {
   });
 
   it('reports a breach tagged with its kind and the measured spans', () => {
-    const measurement = { element: { top: 744, bottom: 800 }, visible: { top: 0, bottom: 500 } };
+    const measurement = {
+      element: { top: 744, bottom: 800 },
+      visible: { top: 0, bottom: 500 },
+      layoutHeight: 800,
+    };
     reportScreenPlacementBreach('tab-bar-off-visible-bottom', measurement);
     expect(sentry.captureMessage).toHaveBeenCalledWith('ScreenPlacementBreach', {
       level: 'error',

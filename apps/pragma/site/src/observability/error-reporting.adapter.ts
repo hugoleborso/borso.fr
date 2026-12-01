@@ -137,7 +137,11 @@ export function reportScreenPlacementBreach(
   Sentry.captureMessage(SCREEN_PLACEMENT_BREACH, {
     level: 'error',
     tags: { 'screen.breach': breach },
-    extra: { element: measurement.element, visible: measurement.visible },
+    extra: {
+      element: measurement.element,
+      visible: measurement.visible,
+      layoutHeight: measurement.layoutHeight,
+    },
   });
 }
 

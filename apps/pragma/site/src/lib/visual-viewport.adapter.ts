@@ -7,10 +7,10 @@ export interface VisibleArea extends EventTarget {
   readonly height: number;
 }
 
-export interface ViewportHost {
+export interface ViewportHost extends EventTarget {
   readonly innerHeight: number;
   readonly visualViewport: VisibleArea | null;
-  readonly document: Pick<Document, 'documentElement'>;
+  readonly document: Pick<Document, 'documentElement' | 'addEventListener'>;
 }
 
 /** @DependsOnExternal browser-scroll */
@@ -27,4 +27,7 @@ export function pinBottomBarsToVisualViewport(host: ViewportHost = window): void
   writeBottomGap();
   visualViewport.addEventListener('resize', writeBottomGap);
   visualViewport.addEventListener('scroll', writeBottomGap);
+  host.addEventListener('resize', writeBottomGap);
+  host.addEventListener('pageshow', writeBottomGap);
+  host.document.addEventListener('visibilitychange', writeBottomGap);
 }

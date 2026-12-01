@@ -15,6 +15,7 @@ const TAB_BAR_SELECTOR = '[data-bottom-bar]';
 export const SETTLE_DELAY_MS = 400;
 
 export interface PlacementHost {
+  readonly innerHeight: number;
   readonly visualViewport: (EventTarget & VisibleArea) | null;
   readonly document: Pick<Document, 'activeElement' | 'querySelector' | 'addEventListener'>;
 }
@@ -45,7 +46,7 @@ export function watchScreenPlacement(
   const reportOnce = (breach: ScreenPlacementBreach, element: VerticalSpan): void => {
     if (reported.has(breach)) return;
     reported.add(breach);
-    report(breach, { element, visible: visibleSpanOf(area) });
+    report(breach, { element, visible: visibleSpanOf(area), layoutHeight: host.innerHeight });
   };
   const checkPlacement = (): void => {
     const tabBar = host.document.querySelector(TAB_BAR_SELECTOR);
