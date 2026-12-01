@@ -67,9 +67,8 @@ None needed beyond the eradication. The next fresh session writes its environmen
 ```diff
 -    spawnSync('bash', [INSTALL_SCRIPT], { stdio: ['ignore', process.stderr, process.stderr] });
 -    return importChecks();
-+    if (loading.isRerun || !isMissingPackage(error)) throw error;
-+    loading.install();
-+    return loading.exit(loading.rerun());
++    if (installAndRerun === null || !isMissingPackage) throw error;
++    return installAndRerun();
 ```
 
 `scripts/hooks/load-checks.core.test.ts` holds the four outcomes: loaded, rerun after an install, a failed rerun that throws without installing again, and any other failure.
