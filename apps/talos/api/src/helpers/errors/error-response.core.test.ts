@@ -48,7 +48,7 @@ describe('selectErrorResponse for a framework refusal', () => {
 });
 
 describe('isReportableFailure', () => {
-  it('flags the answer to a failure no refusal names, which is the one worth reporting', () => {
+  it('reports a failure no refusal names', () => {
     expect(isReportableFailure(new Error('boom'))).toBe(true);
   });
 
