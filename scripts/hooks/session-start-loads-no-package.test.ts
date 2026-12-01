@@ -71,4 +71,10 @@ describe('the SessionStart hook', () => {
   it('loads no package, because it is the hook that installs node_modules', () => {
     expect(listPackagesReachedFrom(resolve(import.meta.dirname, 'hook.ts'))).toEqual([]);
   });
+
+  it('would see a package that a check reached through relative imports loads', () => {
+    expect(listPackagesReachedFrom(resolve(import.meta.dirname, 'hook-events.ts'))).toContainEqual(
+      expect.stringMatching(/comment-only-change\.core\.ts: oxc-parser$/u),
+    );
+  });
 });

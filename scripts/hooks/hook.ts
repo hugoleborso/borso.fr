@@ -1,27 +1,24 @@
 // @FollowsBlueprint adapter-external-service
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import type { Check, HookEvent } from './check.core.ts';
+import { loadChecksOrRerun } from './load-checks.core.ts';
 import { runHook } from './hook-runner.adapter.ts';
 
-type ChecksByEvent = Readonly<Record<HookEvent, readonly Check[]>>;
-
 const INSTALL_SCRIPT = join(import.meta.dirname, '..', 'install-repo-deps.sh');
+const RERUN_MARKER = 'BORSO_HOOK_RERUN_AFTER_INSTALL';
 
-function isMissingPackage(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ERR_MODULE_NOT_FOUND';
-}
-
-async function loadChecks(): Promise<ChecksByEvent> {
-  try {
-    const { CHECKS_BY_EVENT } = await import('./hook-events.ts');
-    return CHECKS_BY_EVENT;
-  } catch (error) {
-    if (!isMissingPackage(error)) throw error;
+const checks = await loadChecksOrRerun({
+  importChecks: async () => (await import('./hook-events.ts')).CHECKS_BY_EVENT,
+  isRerun: process.env[RERUN_MARKER] === '1',
+  install: () => {
     spawnSync('bash', [INSTALL_SCRIPT], { stdio: ['ignore', process.stderr, process.stderr] });
-    const rerun = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit' });
-    process.exit(rerun.status ?? 1);
-  }
-}
+  },
+  rerun: () =>
+    spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
+      stdio: 'inherit',
+      env: { ...process.env, [RERUN_MARKER]: '1' },
+    }).status ?? 1,
+  exit: (status) => process.exit(status),
+});
 
-runHook(await loadChecks());
+runHook(checks);

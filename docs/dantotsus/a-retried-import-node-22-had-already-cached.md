@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#450'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/hooks/hook.ts]
+eradication-paths: [scripts/hooks/hook.ts, scripts/hooks/load-checks.core.ts, scripts/hooks/load-checks.core.test.ts]
 time-to-detect: days
 tags: [harness, hooks, tooling, pnpm]
 zone: scripts/hooks/hook.ts
@@ -62,22 +62,25 @@ None needed beyond the eradication. The next fresh session writes its environmen
 
 ## Eradication
 
-**Type:** structural impossibility (level 1). After the install, `hook.ts` runs itself again in a new process with the same arguments and stdin, and exits with that process's status. A new process has an empty module map, so no cached failure can reach the second load, whatever Node runs the hook.
+**Type:** structural impossibility (level 1). After the install, `hook.ts` runs itself again in a new process with the same Node flags, arguments and stdin, and exits with that process's status. A new process has an empty module map, so no cached failure can reach the second load, whatever Node runs the hook. The rerun carries `BORSO_HOOK_RERUN_AFTER_INSTALL=1`, and a rerun that still misses a package throws instead of installing again, so an install that fails ends the hook.
 
 ```diff
 -    spawnSync('bash', [INSTALL_SCRIPT], { stdio: ['ignore', process.stderr, process.stderr] });
 -    return importChecks();
-+    spawnSync('bash', [INSTALL_SCRIPT], { stdio: ['ignore', process.stderr, process.stderr] });
-+    const rerun = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit' });
-+    process.exit(rerun.status ?? 1);
++    if (loading.isRerun || !isMissingPackage(error)) throw error;
++    loading.install();
++    return loading.exit(loading.rerun());
 ```
 
-**Proof:** two fresh worktrees of `origin/main` with no `node_modules`, the `SessionStart` input on stdin, `CLAUDE_ENV_FILE` set, run by `/opt/node22/bin/node` (measured):
+`scripts/hooks/load-checks.core.test.ts` holds the four outcomes: loaded, rerun after an install, a failed rerun that throws without installing again, and any other failure.
+
+**Proof:** fresh worktrees with no `node_modules`, the `SessionStart` input on stdin, `CLAUDE_ENV_FILE` set, run by `/opt/node22/bin/node` (measured):
 
 - `main`'s `hook.ts` exited 1 with `ERR_MODULE_NOT_FOUND` and wrote nothing.
 - The new `hook.ts` exited 0 and wrote `export PATH=/opt/node24/bin:"$PATH"`, the `~/.local/bin` line and `PLAYWRIGHT_BROWSERS_PATH`.
+- With `install-repo-deps.sh` replaced by `exit 1`, the new `hook.ts` exited 1 after one rerun. A first version without the marker respawned itself 107 times in 15 seconds (the technical validation, row A03).
 
-**Subtracted:** `scripts/hooks/hook.test.ts` asserted that `hook.ts` loads no package before the install. `scripts/hooks/session-start-loads-no-package.test.ts` asserts the same property with multi-line and re-export imports covered, so the first test went.
+**Subtracted:** `scripts/hooks/hook.test.ts` asserted that `hook.ts` loads no package before the install. `scripts/hooks/session-start-loads-no-package.test.ts` asserts the same property with multi-line and re-export imports covered, and now carries the deleted file's positive control, so the first test went.
 
 **Library considered:** none fits. The need is a clean module map after an install, which only a new process gives.
 
