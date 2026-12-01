@@ -94,7 +94,56 @@ describe('mergeDeploysProd', () => {
   it('fires on the MCP merge and on Bash', () => {
     expect(mergeDeploysProd.tools?.test('mcp__github__merge_pull_request')).toBe(true);
     expect(mergeDeploysProd.tools?.test('Bash')).toBe(true);
-    expect(mergeDeploysProd.tools?.test('mcp__github__create_pull_request')).toBe(false);
+  });
+
+  it('lets an MCP create through, because only a merge deploys', () => {
+    const { world, calls } = createWorld(HAPPY);
+    const create: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'mcp__github__create_pull_request',
+      tool_input: { owner: 'hugoleborso', repo: 'borso.fr', head: 'h', body: 'b' },
+    };
+    expect(mergeDeploysProd.run(create, world)).toEqual({ kind: 'pass' });
+    expect(calls).toEqual([]);
+  });
+
+  it('names what a REST merge deploys, the form sessions use since the MCP server retired', () => {
+    const { world } = createWorld(HAPPY);
+    const command =
+      'gh api repos/hugoleborso/borso.fr/pulls/412/merge -X PUT -f merge_method=squash';
+    expect(mergeDeploysProd.run(bash(command), world)).toEqual({
+      kind: 'context',
+      text: writeNotice('412', 'pragma', SHARED_OWED, 'green'),
+    });
+  });
+
+  it('judges the head a REST merge names in sha, without asking GitHub for the head', () => {
+    const { world, calls } = createWorld(HAPPY);
+    const command = `gh api repos/hugoleborso/borso.fr/pulls/412/merge -X PUT -f sha=${SHA}`;
+    expect(noticeOf(mergeDeploysProd.run(bash(command), world))).toBe(
+      writeNotice('412', 'pragma', SHARED_OWED, 'green'),
+    );
+    expect(calls).not.toContain('gh api repos/hugoleborso/borso.fr/pulls/412 --jq .head.sha');
+  });
+
+  it('refuses a REST merge whose checks are red', () => {
+    const { world } = createWorld({
+      ...HAPPY,
+      [`${CHECK_RUNS} ${CHECK_RUNS_JQ}`]: ok('build\tcompleted\tfailure\n'),
+    });
+    const command = 'gh api repos/hugoleborso/borso.fr/pulls/412/merge -X PUT';
+    expect(mergeDeploysProd.run(bash(command), world).kind).toBe('refuse');
+  });
+
+  it('lets a REST read of the pull request through silently', () => {
+    const { world, calls } = createWorld(HAPPY);
+    for (const command of [
+      'gh api repos/hugoleborso/borso.fr/pulls/412 --jq .mergeable_state',
+      'gh api repos/hugoleborso/borso.fr/pulls/412/merge',
+    ]) {
+      expect(mergeDeploysProd.run(bash(command), world)).toEqual({ kind: 'pass' });
+    }
+    expect(calls).toEqual([]);
   });
 
   it('names what a merge deploys before it runs, because the merge is the prod deploy', () => {
@@ -126,9 +175,9 @@ describe('mergeDeploysProd', () => {
     expect(calls).toContain('gh api repos/{owner}/{repo}/pulls/412 --jq .head.sha');
   });
 
-  it('takes the leading digits of the first numbered gh pr merge', () => {
+  it('reads the number gh pr merge selects after its flags', () => {
     const { world, calls } = createWorld({ 'sh -c command -v gh': ok() });
-    mergeDeploysProd.run(bash('gh pr merge; gh pr merge --auto; gh pr merge 77x'), world);
+    mergeDeploysProd.run(bash('gh pr merge --auto 77'), world);
     expect(calls).toContain('gh api repos/{owner}/{repo}/pulls/77 --jq .head.sha');
   });
 
@@ -173,9 +222,8 @@ describe('mergeDeploysProd', () => {
     },
   );
 
-  it('lets a call with neither a pull number nor a command through', () => {
+  it('lets a call with no command through', () => {
     const { world } = createWorld(HAPPY);
-    expect(mergeDeploysProd.run(mergeCall({ pullNumber: '' }), world).kind).toBe('pass');
     expect(
       mergeDeploysProd.run({ hook_event_name: 'PreToolUse', tool_name: 'Bash' }, world),
     ).toEqual({ kind: 'pass' });

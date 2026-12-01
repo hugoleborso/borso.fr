@@ -40,13 +40,56 @@ function createPullRequest(fields: Record<string, unknown>): HookInput {
   };
 }
 
+function bash(command: string): HookInput {
+  return { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } };
+}
+
 const TWO_OPEN = { status: 0, stdout: '412\tclaude/hooks\n413\tclaude/other\n', stderr: '' };
 
 // @FollowsBlueprint test-pure-unit
 describe('onePullRequestPerSession', () => {
-  it('fires only on create_pull_request', () => {
+  it('answers Bash and the MCP create call, through the pull request parser', () => {
     expect(onePullRequestPerSession.tools?.test('mcp__github__create_pull_request')).toBe(true);
-    expect(onePullRequestPerSession.tools?.test('Bash')).toBe(false);
+    expect(onePullRequestPerSession.tools?.test('Bash')).toBe(true);
+  });
+
+  it('lets every call that opens no pull request through without asking GitHub', () => {
+    const { world, calls } = createWorld({ sessionId: 'abc', openPullRequests: TWO_OPEN });
+    for (const command of [
+      'gh api repos/o/r/pulls?state=open',
+      'gh api repos/o/r/pulls/3/merge -X PUT',
+      'git push',
+    ]) {
+      expect(onePullRequestPerSession.run(bash(command), world).kind).toBe('pass');
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('refuses a second REST create from a session that has one open, the form sessions use since the MCP server retired', () => {
+    const { world, calls } = createWorld({ sessionId: 'abc', openPullRequests: TWO_OPEN });
+    const command = `gh api repos/{owner}/{repo}/pulls -X POST -f head=h -f base=main -f 'body=x ${SESSION_LINK}'`;
+    expect(onePullRequestPerSession.run(bash(command), world).kind).toBe('refuse');
+    expect(calls[0]?.[2]).toBe('repos/{owner}/{repo}/pulls?state=open&per_page=100');
+  });
+
+  it('refuses a REST create stacked on another branch', () => {
+    const { world } = createWorld({});
+    const command = 'gh api repos/o/r/pulls -f head=h -f base=claude/a -f body=x';
+    expect(onePullRequestPerSession.run(bash(command), world).kind).toBe('refuse');
+  });
+
+  it('leaves a body it cannot read to the body budget check, which refuses it', () => {
+    const { world, calls } = createWorld({ sessionId: 'abc', openPullRequests: TWO_OPEN });
+    const command = 'gh api repos/o/r/pulls -f head=h -f body="$(cat b.md)"';
+    expect(onePullRequestPerSession.run(bash(command), world).kind).toBe('pass');
+    expect(calls).toEqual([]);
+  });
+
+  it('reads a create without a body as an empty body, which names no session', () => {
+    const { world } = createWorld({ sessionId: 'abc' });
+    expect(onePullRequestPerSession.run(bash('gh api repos/o/r/pulls -f head=h'), world).kind).toBe(
+      'refuse',
+    );
   });
 
   it('refuses a stacked pull request, because a feature is one branch the operator reviews on one preview', () => {
@@ -62,25 +105,11 @@ describe('onePullRequestPerSession', () => {
     });
   });
 
-  it('fails open without an owner and repository, or without a session id', () => {
+  it('fails open without a session id', () => {
     const { world, calls } = createWorld({});
-    expect(onePullRequestPerSession.run(createPullRequest({ owner: 7 }), world).kind).toBe('pass');
     expect(onePullRequestPerSession.run(createPullRequest({ base: 'main' }), world).kind).toBe(
       'pass',
     );
-    expect(calls).toEqual([]);
-  });
-
-  it('fails open without an owner or a repository even when the session has one open', () => {
-    const { world, calls } = createWorld({ sessionId: 'abc', openPullRequests: TWO_OPEN });
-    expect(onePullRequestPerSession.run(createPullRequest({ owner: 7 }), world).kind).toBe('pass');
-    expect(onePullRequestPerSession.run(createPullRequest({ repo: '' }), world).kind).toBe('pass');
-    expect(
-      onePullRequestPerSession.run(
-        { hook_event_name: 'PreToolUse', tool_name: 'mcp__github__create_pull_request' },
-        world,
-      ).kind,
-    ).toBe('pass');
     expect(calls).toEqual([]);
   });
 

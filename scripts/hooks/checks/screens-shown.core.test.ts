@@ -256,6 +256,33 @@ describe('screensShown', () => {
     expect(judge(lines(opened), { found })).toEqual({ kind: 'block', reason: PENDING_REASON });
   });
 
+  it('blocks the turn that opens the pull request with REST while screenshots wait, the form sessions use since the MCP server retired', () => {
+    const opened = said(
+      tool('Bash', { command: 'gh api repos/o/r/pulls -X POST -f head=h -f body=b' }),
+    );
+    const found = '/repo/docs/features/a/b/validation/.pending-upload/r/s.png';
+
+    expect(judge(lines(opened), { found })).toEqual({ kind: 'block', reason: PENDING_REASON });
+    expect(judge(lines(opened, user('x'), PUSHED), { found })).toEqual({
+      kind: 'block',
+      reason: PENDING_REASON,
+    });
+  });
+
+  it('reads no pull request opened from a read, a malformed block or a call without input', () => {
+    const found = '/repo/docs/features/a/b/validation/.pending-upload/r/s.png';
+    const read = said(
+      'not a block',
+      { type: 'text', text: 'gh api repos/o/r/pulls -X POST' },
+      tool('Bash', { command: 'gh api repos/o/r/pulls/3' }),
+      { type: 'tool_use', name: 'Bash', input: 'gh api repos/o/r/pulls -X POST' },
+      { type: 'text', name: 'Bash', input: { command: 'gh api repos/o/r/pulls -f body=b' } },
+      { type: 'tool_use' },
+    );
+
+    expect(judge(lines(read, user('x'), PUSHED), { found })).toBe(PASS);
+  });
+
   it('blocks a push whose last move upstream touched a site source', () => {
     const options = { reflog: 'new\n\nold\n', diff: 'README.md\napps/pragma/site/src/a.tsx\n' };
     const fake = createWorld({ ...options, transcript: lines(PUSHED) });
