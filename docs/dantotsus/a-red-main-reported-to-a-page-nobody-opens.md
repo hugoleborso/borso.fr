@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: local
 severity: medium
 related-pr: none (the commit-comment report predates the sweeps that record pull requests for it)
-fix-commits: none (proposal under review)
-eradication-level: 5
-eradication-paths: []
+fix-commits: [self]
+eradication-level: 4
+eradication-paths: [scripts/install-repo-deps.sh]
 time-to-detect: days
 tags: [ci, github-actions, mutation]
 zone: .github/workflows/full-suite.yml
@@ -15,8 +15,6 @@ recurs: none (a-config-change-no-mutation-run-read and three-million-pixels-per-
 ---
 
 # A red main reported to a page nobody opens
-
-Status: proposal. The operator chooses where a red `full-suite` is reported, and the chosen option ships in a later kaizen.
 
 ## User impact
 
@@ -61,7 +59,7 @@ The session tool that watches GitHub says what a session can hear, read this ses
 
 ## Countermeasure
 
-Proposed, one of these.
+The operator chose A on 2026-12-01, from these options.
 
 | Option | What the operator sees day to day | Cost |
 | --- | --- | --- |
@@ -69,10 +67,18 @@ Proposed, one of these.
 | B. `report-failure` opens one GitHub issue labelled `red-main`, and the next green run closes it | An issue appears in his GitHub notifications when `main` goes red, and closes itself when it is green again | A second channel to read. No session sees it unless one is subscribed |
 | C. Keep the commit comment | What he sees now | `main` can stay red for days again |
 
-Recommended: A. It needs nobody, and it lands where the reader already looks.
+A needs nobody, and it lands where the reader already looks.
 
 ## Eradication
 
-Proposed: level 4, detection, for A or B. Option A puts the check in `install-repo-deps.sh` next to the branch-context check, so it runs in the same place as every other start-of-session fact. Its proof would be a session started while `main`'s last `full-suite` run failed, with the banner line pasted here.
+**Type:** detection (level 4). Step 8b of `scripts/install-repo-deps.sh` reads the last completed `full-suite` run on `main` at every session start, and prints a `WARN` line with the run link when it failed. The banner is where every session already reads its tools and branch context.
+
+```bash
+runs='repos/{owner}/{repo}/actions/workflows/full-suite.yml/runs?branch=main&status=completed&per_page=1'
+red_run=$(gh api "$runs" --jq '.workflow_runs[0] | select(.conclusion == "failure") | .html_url' 2>/dev/null || true)
+[ -z "$red_run" ] || log "WARN: main is red, full-suite failed at $red_run. Fix it in its own pull request first."
+```
+
+**Proof it can fail:** on 2026-12-01 `main` is green and the query printed nothing. The same query limited to runs created before 2026-11-30 13:00 UTC, while `main` was red, printed `https://github.com/hugoleborso/borso.fr/actions/runs/46422654640` (measured).
 
 **Similar instances:** `grep -rn "createCommitComment" .github/workflows` finds only `full-suite.yml`.
