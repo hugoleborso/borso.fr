@@ -6,7 +6,7 @@ severity: high
 related-pr: '#411'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/hooks/hook.ts, scripts/hooks/session-start-checks.ts, scripts/hooks/session-start-loads-no-package.test.ts, scripts/hooks/checks/session-start.core.ts]
+eradication-paths: [scripts/hooks/hook.ts, scripts/hooks/session-start-loads-no-package.test.ts, scripts/hooks/checks/session-start.core.ts]
 time-to-detect: days
 tags: [harness, tooling, agent-browser, pnpm]
 zone: scripts/hooks/hook.ts
@@ -67,25 +67,21 @@ Had the author of #411 known it, `unbash` would have been loaded only by the eve
 
 ## Countermeasure
 
-`hook.ts` loads the two `SessionStart` checks from `session-start-checks.ts`, which imports no package. Every other event loads `hook-events.ts` through a dynamic import, after `SessionStart` has installed the packages. `SessionStart` also writes `export PATH=/opt/node<major>/bin:"$PATH"` into the session's environment file when the image ships the major `.nvmrc` pins.
+PR #448, merged while this sweep was open, made `hook.ts` import `hook-events.ts` dynamically. When that import fails with `ERR_MODULE_NOT_FOUND`, the hook runs `install-repo-deps.sh` and imports again. This sweep had shipped the same idea as a split of the `SessionStart` checks, and dropped it for #448's version at the merge. It adds what #448 did not: `SessionStart` writes `export PATH=/opt/node<major>/bin:"$PATH"` into the session's environment file when the image ships the major `.nvmrc` pins.
 
-Verified in two fresh worktrees with no `node_modules`. `main`'s hook exited 1 with `ERR_MODULE_NOT_FOUND` and wrote nothing. This branch's hook ran `pnpm install`, installed AWS CLI v2 and actionlint, reported `agent-browser 0.41.2`, and wrote three lines into the environment file, `/opt/node24/bin` among them (measured).
+Verified in two fresh worktrees with no `node_modules`, before the merge with #448. `main`'s hook then exited 1 with `ERR_MODULE_NOT_FOUND` and wrote nothing. A hook that loads its checks after the install ran `pnpm install`, installed AWS CLI v2 and actionlint, reported `agent-browser 0.41.2`, and wrote three lines into the environment file, `/opt/node24/bin` among them (measured).
 
 ## Eradication
 
-**Type:** DevX check (level 2). `scripts/hooks/session-start-loads-no-package.test.ts` walks the static imports of `hook.ts` and fails on any that is not relative or `node:`. A check that needs a package can still join `hook-events.ts`. It cannot join the graph `SessionStart` loads.
+**Type:** DevX check (level 2). `scripts/hooks/session-start-loads-no-package.test.ts` walks the static imports of `hook.ts` and fails on any that is not relative or `node:`. #448 shipped no test, so a later static import of `hook-events.ts` would bring the crash back unseen. With the test, a check that needs a package can still join `hook-events.ts`, and cannot join the graph `hook.ts` loads before the install.
 
 ```diff
 -import { CHECKS_BY_EVENT } from './hook-events.ts';
  import { runHook } from './hook-runner.adapter.ts';
-+import { SESSION_START_CHECKS } from './session-start-checks.ts';
-
--runHook(CHECKS_BY_EVENT);
-+await runHook(async (event) =>
-+  event === 'SessionStart'
-+    ? SESSION_START_CHECKS
-+    : ((await import('./hook-events.ts')).CHECKS_BY_EVENT[event] ?? []),
-+);
++async function importChecks(): Promise<ChecksByEvent> {
++  const { CHECKS_BY_EVENT } = await import('./hook-events.ts');
++  return CHECKS_BY_EVENT;
++}
 ```
 
 **Proof it can fail:** with `main`'s `hook.ts` restored, the test failed:

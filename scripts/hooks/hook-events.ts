@@ -29,11 +29,12 @@ import { noTestDoubleDash } from './checks/no-test-double-dash.core.ts';
 import { notificationGetsNoReply } from './checks/notification-gets-no-reply.core.ts';
 import { onePullRequestPerSession } from './checks/one-pull-request-per-session.core.ts';
 import { screensShown } from './checks/screens-shown.core.ts';
+import { sessionEnv } from './checks/session-env.core.ts';
+import { sessionStart } from './checks/session-start.core.ts';
 import { specBriefRunsASkill } from './checks/spec-brief-runs-a-skill.core.ts';
 import { subagentNoStaging } from './checks/subagent-no-staging.core.ts';
 import { validationRunsAsItsAgent } from './checks/validation-runs-as-its-agent.core.ts';
 import { worktreeDependencies } from './checks/worktree-dependencies.core.ts';
-import { SESSION_START_CHECKS } from './session-start-checks.ts';
 
 export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
   PreToolUse: [
@@ -71,5 +72,5 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
   ],
   PostToolUseFailure: [eslintCacheReplaysAFixedError, knowledgeTriggersOnFailure],
   Stop: [screensShown],
-  SessionStart: SESSION_START_CHECKS,
+  SessionStart: [sessionStart, sessionEnv],
 };

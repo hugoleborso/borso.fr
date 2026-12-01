@@ -19,3 +19,11 @@ Do them in this order, each with its own confirmation:
 ## Done when
 
 `APP=pragma scripts/db-read.sh "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'pr\_%' ORDER BY 1"` lists only schemas whose `pragma-pr-<n>` stack stands, and `aws cloudformation describe-stacks --stack-name pragma-pr-231` says the stack does not exist.
+
+## Progress
+
+On 2026-12-01 (measured):
+
+- Step 1 is done. After the operator's confirmation, a `Borso-Admin` session retried the delete of `pragma-pr-231`. It completed, `describe-stacks` says the stack does not exist, and `pr_231` is gone from `pg_namespace`.
+- Step 2 is still open. The operator confirmed the drop, but the session could not connect. `psql` to pragma's cluster on port 5432 answered `Connection refused`, because a hosted session reaches no database port (`docs/knowledge/the-production-database-is-out-of-reach-of-a-hosted-session.md`). `pragma-pr-436` still does not exist. A local `Borso-Admin` session runs the drop.
+- The cluster now holds `pr_362`, `pr_436` and `pr_446`. PRs #362 and #446 are open and their stacks stand.

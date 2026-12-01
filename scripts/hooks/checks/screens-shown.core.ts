@@ -1,6 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { isCommentOnlyEdit } from './comment-only-change.core.ts';
 import { type Check, type HookInput, type HookWorld, PASS, type Verdict } from '../check.core.ts';
+import { readPullRequestCall } from '../pull-request-call.core.ts';
 
 type Row = Readonly<Record<string, unknown>>;
 
@@ -15,7 +16,6 @@ const QUOTED_SPAN = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`|(?<=^|\n)[ \t]*>[^\n]*/
 const SHOWING_TOOLS = new Set(['Artifact', 'SendUserFile']);
 const SHOWN_IN_TEXT = /!\[[^\]]*\]\(|claude\.ai\/(code\/)?artifact\//u;
 const PUSH = /\bgit\s+push\b/u;
-const PULL_REQUEST_OPENED = /create_pull_request/u;
 const SCREENSHOTS_TAKEN = /screenshots\/pr-|screenshots\.yml|visual-validation/u;
 const SITE_SOURCE = /(?<=^|\n)apps\/[^/]+\/site\/src\//u;
 const PENDING_SCREENSHOT =
@@ -150,14 +150,33 @@ function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
     });
 }
 
+function opensPullRequest(world: HookWorld): (block: unknown) => boolean {
+  return (block) =>
+    // Stryker disable next-line ConditionalExpression: equivalent mutant, because a block that is not a record has no type, so the tool_use test refuses it too.
+    isRecord(block) &&
+    block['type'] === 'tool_use' &&
+    readPullRequestCall(
+      {
+        tool_name: String(block['name']),
+        tool_input: isRecord(block['input']) ? block['input'] : {},
+      },
+      world,
+    )?.kind === 'create';
+}
+
+function hasOpenedPullRequest(rows: readonly Row[], world: HookWorld): boolean {
+  return rows.some((row) => readBlocks(row).some(opensPullRequest(world)));
+}
+
 function hasLeftScreenshotsUnpublished(
+  turn: readonly Row[],
   inputs: string,
-  sessionInputs: string,
+  session: readonly Row[],
   root: string,
   world: HookWorld,
 ): boolean {
-  const isPullRequestNumbered = PULL_REQUEST_OPENED.test(sessionInputs);
-  if (!PULL_REQUEST_OPENED.test(inputs) && !(PUSH.test(inputs) && isPullRequestNumbered))
+  const isOpenedThisTurn = hasOpenedPullRequest(turn, world);
+  if (!isOpenedThisTurn && !(PUSH.test(inputs) && hasOpenedPullRequest(session, world)))
     return false;
   const features = `${root}/${FEATURES}`;
   const found = world.run('find', ['-L', features, '-mindepth', '6', '-maxdepth', '6']).stdout;
@@ -172,8 +191,7 @@ function judgeTurn(input: HookInput, world: HookWorld): Verdict {
   const turn = readTurn(transcript);
   if (shouldShowScreens(turn)) return { kind: 'block', reason: REASON };
   const inputs = dumpAssistantInputs(turn);
-  const sessionInputs = dumpAssistantInputs(readRows(transcript));
-  if (hasLeftScreenshotsUnpublished(inputs, sessionInputs, input.cwd ?? '.', world)) {
+  if (hasLeftScreenshotsUnpublished(turn, inputs, readRows(transcript), input.cwd ?? '.', world)) {
     return { kind: 'block', reason: PENDING_REASON };
   }
   if (hasPushedAScreenUnshown(inputs, world)) return { kind: 'block', reason: PUSH_REASON };

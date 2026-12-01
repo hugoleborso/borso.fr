@@ -1,15 +1,11 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, type HookInput, type HookWorld, PASS, type Verdict } from '../check.core.ts';
+import { type Check, type HookWorld, PASS, type Verdict } from '../check.core.ts';
+import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
 
 const RULE = 'one-pull-request-per-session';
 const TAG = '[one-pull-request]';
 const SESSION_PREFIX = 'cse_';
 const INDEPENDENCE_DECLARATION = /Independent of #(\d+)\b/gu;
-
-function readField(input: HookInput, field: string): string {
-  const value = input.tool_input?.[field];
-  return typeof value === 'string' ? value : '';
-}
 
 function refuseAsOnePullRequest(summary: string, lines: readonly string[]): Verdict {
   return { kind: 'refuse', rule: RULE, summary, lines };
@@ -43,12 +39,11 @@ function describeUndeclared(openLine: string, declared: ReadonlySet<string | und
 
 export const onePullRequestPerSession: Check = {
   name: RULE,
-  tools: /^mcp__github__create_pull_request$/u,
+  tools: PULL_REQUEST_TOOLS,
   run(input, world): Verdict {
-    const owner = readField(input, 'owner');
-    const repository = readField(input, 'repo');
-    const base = readField(input, 'base');
-    if (owner === '' || repository === '') return PASS;
+    const call = readPullRequestCall(input, world);
+    if (call?.kind !== 'create') return PASS;
+    const { owner, repo: repository, base } = call;
     if (base !== '' && base !== 'main') {
       return refuseAsOnePullRequest('opened a pull request stacked on a branch other than main', [
         `${TAG} the base is \`${base}\`, not \`main\`: this is a stacked pull request.`,
@@ -56,9 +51,9 @@ export const onePullRequestPerSession: Check = {
       ]);
     }
     const sessionId = readSessionId(world);
-    if (sessionId === '') return PASS;
-    const body = readField(input, 'body');
-    if (!body.includes(`session_${sessionId}`)) {
+    if (sessionId === '' || (call.body !== null && 'unreadable' in call.body)) return PASS;
+    const body = call.body?.text;
+    if (body?.includes(`session_${sessionId}`) !== true) {
       return refuseAsOnePullRequest('opened a pull request whose body does not name its session', [
         `${TAG} the body does not carry \`session_${sessionId}\`, and that link is how this hook finds the session's open pull request.`,
         `${TAG} End the body with the attribution the session's reminder gives, the line that links this session.`,

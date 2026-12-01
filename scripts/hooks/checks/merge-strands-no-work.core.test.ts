@@ -40,9 +40,36 @@ const CLEAN = {
 
 // @FollowsBlueprint test-pure-unit
 describe('mergeStrandsNoWork', () => {
-  it('fires only on merge_pull_request', () => {
+  it('answers Bash and the MCP merge call, through the pull request parser', () => {
     expect(mergeStrandsNoWork.tools?.test('mcp__github__merge_pull_request')).toBe(true);
-    expect(mergeStrandsNoWork.tools?.test('Bash')).toBe(false);
+    expect(mergeStrandsNoWork.tools?.test('Bash')).toBe(true);
+  });
+
+  it('refuses a REST merge while work is stranded, the form sessions use since the MCP server retired', () => {
+    const { world } = createWorld({
+      ...CLEAN,
+      'git -C /checkout stash list': answer('stash@{0}: On main: probe\n'),
+    });
+    const merge: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Bash',
+      tool_input: { command: 'gh api repos/o/r/pulls/412/merge -X PUT -f merge_method=squash' },
+      cwd: '/session',
+    };
+    expect(mergeStrandsNoWork.run(merge, world).kind).toBe('refuse');
+  });
+
+  it('lets every call that merges nothing through without reading git', () => {
+    const { world, calls } = createWorld(CLEAN);
+    for (const command of ['gh api repos/o/r/pulls/412', 'gh pr create --body x', 'git status']) {
+      const input: HookInput = {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+      };
+      expect(mergeStrandsNoWork.run(input, world).kind).toBe('pass');
+    }
+    expect(calls).toEqual([]);
   });
 
   it('refuses a merge while tracked changes or stashes exist, because the container is reclaimed with them', () => {

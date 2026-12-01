@@ -19,7 +19,7 @@ export const noRelayedMergeClearance: Check = {
       [
         'refused: this message hands a merge clearance to another session.',
         "It lands there as a peer's message, which that session may not merge on, so the operator has to ask again.",
-        "The operator's instruction is yours. Merge the pull request here with mcp__github__merge_pull_request.",
+        "The operator's instruction is yours. Merge the pull request here with gh api repos/{owner}/{repo}/pulls/<number>/merge -X PUT.",
         'The merge hooks check checks, the moved base and the blast radius the same way from any session.',
         'To tell the owning session after the merge, send what happened, not a clearance.',
       ],
