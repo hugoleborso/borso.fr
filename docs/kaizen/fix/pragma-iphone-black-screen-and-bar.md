@@ -7,3 +7,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-01 01:36] `hook:commitlint` commitlint refused a commit message: fix(pragma): show the palette on Safari 16 and parse band links without URL.canParse (where: .husky/commit-msg)
 - [2026-12-01 01:48] `technical-validator` pnpm prints 'Unsupported engine: wanted node >=24 (current v22.23.5)' on every command in this sandbox (where: pnpm exec oxlint / vitest (apps/pragma))
 - [2026-12-01 02:01] `technical-validator` a bare line 'undefined' prints between Stryker's 'Done in 9 seconds' and the pnpm error (where: scripts/mutate-changed.sh <base> apps/pragma)
+- [2026-12-01 02:16] `visual-validator` the brief's dev_url serves unlowered CSS (51 light-dark() rules in document.styleSheets); the spec's lowering is only visible on vite preview of dist, which the validator had to build and serve on :4174 (where: http://localhost:5174/ (Vite dev))
+- [2026-12-01 02:17] `hook:no-broad-kill` reached for pkill or killall on a machine other agents share (where: Bash pkill -f "vite preview --port 4174" ; agent-browser close; echo done)
