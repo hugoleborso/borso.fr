@@ -7,7 +7,9 @@ triggers:
     - 'generate-db-connect-auth-token'
     - 'db-read\.sh'
     - 'db:read'
+    - '\.dsql\.[a-z0-9-]+\.on\.aws'
   output:
+    - 'dsql\.[a-z0-9-]+\.on\.aws.*port 5432 failed'
     - 'which the reader cannot read'
     - 'not authorized to perform: lambda:InvokeFunction'
 ---
@@ -32,6 +34,12 @@ was deleted. Answering it takes one `SELECT` on the `prod` schema.
 - `aws dsql generate-db-connect-admin-auth-token --hostname <endpoint>` never
   ran: the harness's auto-mode classifier refused the call as a
   **production read**, before the AWS CLI was invoked. IAM was never asked.
+
+The network refuses it too, whatever the identity. On 2026-12-01 a session in the
+"Borso Admin" environment, as `Borso-Admin`, minted the admin token after the
+operator confirmed a `DROP SCHEMA`, then `psql` to pragma's cluster failed with
+`port 5432 failed: Connection refused` (measured, PR #448). A write to a DSQL
+cluster, an operator backlog task included, goes to a local session.
 
 So the line "reads work" in [`what-a-hosted-session-cannot-do-on-github.md`](./what-a-hosted-session-cannot-do-on-github.md)
 is true of the AWS API and false of the data behind it. A token for the
