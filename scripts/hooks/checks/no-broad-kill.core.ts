@@ -7,6 +7,16 @@ const NAME_KILL = /(?<=^|[;&|\s])(?:pkill|killall|killall5)(?:[^\S\n][^;&|\n]*)?
 const PGREP_INTO_XARGS_KILL = /pgrep[^|\n]*\|[^\S\n]*xargs[^\S\n]+(-\S+[^\S\n]+)*kill/u;
 const BROWSER_CLOSE_ALL =
   /(^|[;&|\s])agent-browser([^\S\n]+[^;&|\n]*)?[^\S\n]close[^\S\n]+([^;&|\n]*[^\S\n])?--all(\s|$)/mu;
+const NAME_KILLS = [
+  [
+    NAME_KILL,
+    "pkill / killall matches every process whose command line contains the pattern, including other agents'.",
+  ],
+  [
+    PGREP_INTO_XARGS_KILL,
+    'pgrep piped into xargs kill is pkill spelled differently, with the same blast radius.',
+  ],
+] as const;
 
 function refuseNameKill(segment: string, reason: string): Verdict {
   return refuse(RULE, `reached for \`${segment}\` on a machine other agents share`, [
@@ -26,19 +36,9 @@ export const noBroadKill: Check = {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
     const commandToRun = stripStringBodies(command);
-    const nameKill = NAME_KILL.exec(commandToRun);
-    if (nameKill !== null) {
-      return refuseNameKill(
-        nameKill[0].trim(),
-        "pkill / killall matches every process whose command line contains the pattern, including other agents'.",
-      );
-    }
-    const pgrepKill = PGREP_INTO_XARGS_KILL.exec(commandToRun);
-    if (pgrepKill !== null) {
-      return refuseNameKill(
-        pgrepKill[0],
-        'pgrep piped into xargs kill is pkill spelled differently, with the same blast radius.',
-      );
+    for (const [pattern, reason] of NAME_KILLS) {
+      const kill = pattern.exec(commandToRun);
+      if (kill !== null) return refuseNameKill(kill[0].trim(), reason);
     }
     if (!BROWSER_CLOSE_ALL.test(commandToRun)) return PASS;
     return refuse(RULE, 'reached for agent-browser close --all on a machine other agents share', [
