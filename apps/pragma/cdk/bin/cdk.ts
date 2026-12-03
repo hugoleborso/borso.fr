@@ -70,8 +70,13 @@ const env = { account, region: REGION };
 const clusterStack = new DsqlClusterStack(app, clusterStackName, { app: APP_SLUG, env });
 
 const appStack = new Stack(app, appStackName, { env, crossRegionReferences: true });
-const productionDomain =
-  stage === 'prod'
+
+buildPragmaAppStack({
+  scope: appStack,
+  stage,
+  ...(prNumber === undefined ? {} : { prNumber }),
+  domainName: stage === 'prod' ? PRAGMA_DOMAINS.canonical : undefined,
+  ...(stage === 'prod'
     ? buildPragmaProductionDomain({
         appStack,
         certificateStack: new Stack(app, CERTIFICATE_STACK_NAME, {
@@ -79,14 +84,7 @@ const productionDomain =
           crossRegionReferences: true,
         }),
       })
-    : {};
-
-buildPragmaAppStack({
-  scope: appStack,
-  stage,
-  ...(prNumber === undefined ? {} : { prNumber }),
-  domainName: stage === 'prod' ? PRAGMA_DOMAINS.canonical : undefined,
-  ...productionDomain,
+    : {}),
   assetsPath: ASSETS_PATH,
   apiEntry: API_ENTRY,
   websocketEntry: WEBSOCKET_ENTRY,

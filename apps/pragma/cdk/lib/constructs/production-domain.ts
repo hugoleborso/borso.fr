@@ -29,10 +29,10 @@ export interface BuildPragmaProductionDomainProps {
 }
 
 // @FollowsBlueprint app-cdk-stack
-export function buildPragmaProductionDomain(
-  props: BuildPragmaProductionDomainProps,
-): PragmaProductionDomain {
-  const { certificateStack } = props;
+export function buildPragmaProductionDomain({
+  appStack,
+  certificateStack,
+}: BuildPragmaProductionDomainProps): PragmaProductionDomain {
   const certificateZone = HostedZone.fromHostedZoneAttributes(
     certificateStack,
     'CanonicalZone',
@@ -53,7 +53,7 @@ export function buildPragmaProductionDomain(
     }),
   });
   const canonicalZone = HostedZone.fromHostedZoneAttributes(
-    props.appStack,
+    appStack,
     'CanonicalZone',
     PRAGMA_HOSTED_ZONES.canonical,
   );
