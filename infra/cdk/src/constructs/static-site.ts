@@ -17,13 +17,29 @@ import {
 } from 'aws-cdk-lib/aws-cloudfront';
 import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
 import { PolicyStatement, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
-import { AaaaRecord, ARecord, HostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
+import {
+  AaaaRecord,
+  ARecord,
+  HostedZone,
+  type IHostedZone,
+  RecordTarget,
+} from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
 import { API_VIEWER_ADDRESS_FUNCTION_CODE } from '../internal/cf-api-viewer-address.js';
+import {
+  type CanonicalHostRedirect,
+  withCanonicalHostRedirect,
+} from '../internal/cf-canonical-host-redirect.js';
+import {
+  listSiteHostnames,
+  readCanonicalHostRedirect,
+  type StaticSiteCustomDomain,
+  toFullyQualifiedDomainName,
+} from '../internal/site-hostnames.utils.js';
 import { STATIC_SITE_INDEX_REWRITE_FUNCTION_CODE } from '../internal/cf-static-site-index-rewrite.js';
 import { ORIGIN_VERIFY_HEADER } from '../internal/client-address.js';
 import {
@@ -44,7 +60,7 @@ const ERROR_RESPONSE_TTL_MINUTES = 5;
 const BUCKET_DEPLOYMENT_MEMORY_MIB = 512;
 const FINGERPRINTED_ASSET_GLOB = 'assets/*';
 const FINGERPRINTED_ASSET_MAX_AGE_DAYS = 365;
-const FULLY_QUALIFIED_DOMAIN_SUFFIX = '.';
+export type { RedirectedDomain, StaticSiteCustomDomain } from '../internal/site-hostnames.utils.js';
 export const DEFAULT_API_PATH_PATTERNS: readonly string[] = ['/api/*'];
 
 export interface StaticSiteProps {
@@ -60,6 +76,11 @@ export interface StaticSiteProps {
   };
   readonly spaFallback?: boolean;
   readonly bucketNameSuffix?: BucketNameSuffix;
+  readonly customDomain?: StaticSiteCustomDomain;
+}
+
+function withRedirect(code: string, redirect: CanonicalHostRedirect | undefined): string {
+  return redirect === undefined ? code : withCanonicalHostRedirect(code, redirect);
 }
 
 // @FollowsBlueprint reusable-cdk-construct
@@ -92,15 +113,21 @@ export class StaticSite extends Construct {
       autoDeleteObjects: true,
     });
 
-    const certArn = StringParameter.valueForStringParameter(
-      this,
-      SHARED_SSM_PARAMETERS.certBorsoFrArn,
-    );
-    const cert = Certificate.fromCertificateArn(this, 'Cert', certArn);
+    const cert =
+      props.customDomain?.certificate ??
+      Certificate.fromCertificateArn(
+        this,
+        'Cert',
+        StringParameter.valueForStringParameter(this, SHARED_SSM_PARAMETERS.certBorsoFrArn),
+      );
+    const canonicalHostRedirect = readCanonicalHostRedirect(props.domainName, props.customDomain);
+    const hostnames = listSiteHostnames(props.domainName, props.customDomain);
 
     const indexRewriteFunction = new CloudFrontFunction(this, 'IndexRewriteFunction', {
       runtime: FunctionRuntime.JS_2_0,
-      code: FunctionCode.fromInline(STATIC_SITE_INDEX_REWRITE_FUNCTION_CODE),
+      code: FunctionCode.fromInline(
+        withRedirect(STATIC_SITE_INDEX_REWRITE_FUNCTION_CODE, canonicalHostRedirect),
+      ),
       comment: 'Rewrite directory-style URIs to /<dir>/index.html',
     });
 
@@ -120,7 +147,7 @@ export class StaticSite extends Construct {
         ],
       },
       defaultRootObject: 'index.html',
-      domainNames: [props.domainName],
+      domainNames: hostnames.map((hostname) => hostname.domainName),
       certificate: cert,
       httpVersion: HttpVersion.HTTP2_AND_3,
       priceClass: PriceClass.PRICE_CLASS_100,
@@ -145,7 +172,9 @@ export class StaticSite extends Construct {
     if (props.api) {
       const viewerAddressFunction = new CloudFrontFunction(this, 'ApiViewerAddressFunction', {
         runtime: FunctionRuntime.JS_2_0,
-        code: FunctionCode.fromInline(API_VIEWER_ADDRESS_FUNCTION_CODE),
+        code: FunctionCode.fromInline(
+          withRedirect(API_VIEWER_ADDRESS_FUNCTION_CODE, canonicalHostRedirect),
+        ),
         comment: 'Overwrite the viewer address header the API keys its rate limits on',
       });
       const apiOrigin = new HttpOrigin(props.api.domainName, {
@@ -201,33 +230,27 @@ export class StaticSite extends Construct {
     });
     entryPoints.node.addDependency(fingerprintedAssets);
 
-    const zoneName = StringParameter.valueForStringParameter(
-      this,
-      SHARED_SSM_PARAMETERS.hostedZoneName,
-    );
-    const zoneId = StringParameter.valueForStringParameter(
-      this,
-      SHARED_SSM_PARAMETERS.hostedZoneId,
-    );
-    const zone = HostedZone.fromHostedZoneAttributes(this, 'Zone', {
-      hostedZoneId: zoneId,
-      zoneName,
-    });
-    const fullyQualifiedDomainName = props.domainName.endsWith(FULLY_QUALIFIED_DOMAIN_SUFFIX)
-      ? props.domainName
-      : `${props.domainName}${FULLY_QUALIFIED_DOMAIN_SUFFIX}`;
-    new ARecord(this, 'AliasA', {
-      zone,
-      recordName: fullyQualifiedDomainName,
-      target: RecordTarget.fromAlias(new CloudFrontTarget(distribution)),
-    });
-    new AaaaRecord(this, 'AliasAAAA', {
-      zone,
-      recordName: fullyQualifiedDomainName,
-      target: RecordTarget.fromAlias(new CloudFrontTarget(distribution)),
-    });
+    const aliasTarget = RecordTarget.fromAlias(new CloudFrontTarget(distribution));
+    for (const hostname of hostnames) {
+      const isInSharedZone = hostname.hostedZone === undefined;
+      const zone = hostname.hostedZone ?? this.importSharedZone();
+      const idSuffix = isInSharedZone ? '' : `-${hostname.domainName}`;
+      const recordName = toFullyQualifiedDomainName(hostname.domainName);
+      new ARecord(this, `AliasA${idSuffix}`, { zone, recordName, target: aliasTarget });
+      new AaaaRecord(this, `AliasAAAA${idSuffix}`, { zone, recordName, target: aliasTarget });
+    }
 
     return `https://${props.domainName}`;
+  }
+
+  private importSharedZone(): IHostedZone {
+    return HostedZone.fromHostedZoneAttributes(this, 'Zone', {
+      hostedZoneId: StringParameter.valueForStringParameter(
+        this,
+        SHARED_SSM_PARAMETERS.hostedZoneId,
+      ),
+      zoneName: StringParameter.valueForStringParameter(this, SHARED_SSM_PARAMETERS.hostedZoneName),
+    });
   }
 
   private prodBucketName(props: StaticSiteProps): string {

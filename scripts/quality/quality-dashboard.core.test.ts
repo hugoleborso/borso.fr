@@ -797,7 +797,7 @@ describe('bug reports', () => {
         weakPoint: null,
         recurs: [],
         stage: 'E',
-        link: 'https://pragma.borso.fr/improvements',
+        link: 'https://pragma-music.fr/improvements',
       },
     ]);
   });

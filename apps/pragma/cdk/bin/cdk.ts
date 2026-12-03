@@ -10,10 +10,13 @@ import {
   type SourceMapUpload,
 } from '@borso/infra';
 import { App, Stack } from 'aws-cdk-lib';
+import {
+  buildPragmaProductionDomain,
+  PRAGMA_DOMAINS,
+} from '../lib/constructs/production-domain.js';
 import { buildPragmaAppStack } from '../lib/stack.js';
 
 const APP_SLUG = 'pragma';
-const PROD_DOMAIN = 'pragma.borso.fr';
 const REGION = 'eu-west-3';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -64,13 +67,14 @@ const env = { account, region: REGION };
 
 const clusterStack = new DsqlClusterStack(app, clusterStackName, { app: APP_SLUG, env });
 
-const appStack = new Stack(app, appStackName, { env });
+const appStack = new Stack(app, appStackName, { env, crossRegionReferences: true });
 
 buildPragmaAppStack({
   scope: appStack,
   stage,
   ...(prNumber === undefined ? {} : { prNumber }),
-  domainName: stage === 'prod' ? PROD_DOMAIN : undefined,
+  domainName: stage === 'prod' ? PRAGMA_DOMAINS.canonical : undefined,
+  ...(stage === 'prod' ? buildPragmaProductionDomain({ app, appStack, account }) : {}),
   assetsPath: ASSETS_PATH,
   apiEntry: API_ENTRY,
   websocketEntry: WEBSOCKET_ENTRY,

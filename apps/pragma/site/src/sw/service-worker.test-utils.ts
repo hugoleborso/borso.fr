@@ -68,6 +68,7 @@ export interface FakeResponse {
   readonly headers: { get: (name: string) => string | null };
   readonly body: string;
   readonly clone: () => FakeResponse;
+  readonly text: () => Promise<string>;
 }
 
 export function buildResponse(body: string, contentType: string, status = 200): FakeResponse {
@@ -77,12 +78,17 @@ export function buildResponse(body: string, contentType: string, status = 200): 
     headers: { get: (name) => (name.toLowerCase() === 'content-type' ? contentType : null) },
     body,
     clone: () => response,
+    text: () => Promise.resolve(body),
   };
   return response;
 }
 
+type FetchStub = (request: FakeRequest | string) => Promise<FakeResponse>;
+
 class FakeCache {
   readonly entries = new Map<string, FakeResponse>();
+
+  constructor(private readonly fetchStub: FetchStub) {}
 
   match(key: string | FakeRequest): Promise<FakeResponse | undefined> {
     return Promise.resolve(this.entries.get(keyOf(key)));
@@ -93,17 +99,21 @@ class FakeCache {
     return Promise.resolve();
   }
 
-  addAll(keys: readonly string[]): Promise<void> {
-    for (const key of keys) this.entries.set(key, buildResponse('', 'text/html'));
-    return Promise.resolve();
+  async addAll(keys: readonly string[]): Promise<void> {
+    if (new Set(keys).size !== keys.length) {
+      throw new Error('InvalidStateError: addAll was given the same request twice');
+    }
+    for (const key of keys) this.entries.set(key, await this.fetchStub(key));
   }
 }
 
 export class FakeCacheStorage {
   readonly namedCaches = new Map<string, FakeCache>();
 
+  constructor(private readonly fetchStub: FetchStub) {}
+
   open(name: string): Promise<FakeCache> {
-    const existing = this.namedCaches.get(name) ?? new FakeCache();
+    const existing = this.namedCaches.get(name) ?? new FakeCache(this.fetchStub);
     this.namedCaches.set(name, existing);
     return Promise.resolve(existing);
   }
@@ -125,7 +135,7 @@ export class FakeCacheStorage {
   }
 
   seed(cacheName: string, key: string, response: FakeResponse): void {
-    const cache = this.namedCaches.get(cacheName) ?? new FakeCache();
+    const cache = this.namedCaches.get(cacheName) ?? new FakeCache(this.fetchStub);
     cache.entries.set(key, response);
     this.namedCaches.set(cacheName, cache);
   }
@@ -143,7 +153,7 @@ export function loadServiceWorker(
   surroundings: ServiceWorkerSurroundings = {},
 ): ServiceWorkerHarness {
   const listeners = new Map<string, ServiceWorkerListener>();
-  const cacheStorage = new FakeCacheStorage();
+  const cacheStorage = new FakeCacheStorage(fetchStub);
   const notifications: FakeNotification[] = [];
   const openedWindows: string[] = [];
   const serviceWorkerScope = {

@@ -27,7 +27,7 @@ describe('searchPlacesForBars', () => {
         '&addressdetails=1&extratags=1&namedetails=0&limit=10',
     );
     expect(init?.headers).toEqual({
-      'User-Agent': 'Pragma/1.0 (https://pragma.borso.fr)',
+      'User-Agent': 'Pragma/1.0 (https://pragma-music.fr)',
       Accept: 'application/json',
     });
   });

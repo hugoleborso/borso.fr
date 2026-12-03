@@ -10,7 +10,7 @@ import {
 } from './bar-search.core';
 
 const NOMINATIM_BASE_URL = 'https://nominatim.openstreetmap.org/search';
-const NOMINATIM_USER_AGENT = 'Pragma/1.0 (https://pragma.borso.fr)';
+const NOMINATIM_USER_AGENT = 'Pragma/1.0 (https://pragma-music.fr)';
 const SEARCH_CACHE_TTL_MS = 3_600_000;
 const SEARCH_MIN_INTERVAL_MS = 1_000;
 const SEARCH_RESULT_LIMIT = 10;

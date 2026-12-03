@@ -993,6 +993,12 @@
       }
     },
     {
+      "files": ["infra/cdk/src/internal/*-service-worker.code.js"],
+      "env": {
+        "serviceworker": true
+      }
+    },
+    {
       "files": ["**/*.code.js"],
       "rules": {
         "prefer-template": "off",
