@@ -146,8 +146,12 @@ describe('the public concert sign-up page', () => {
     });
     const cappedWithoutPrize = (await screen.findByAltText(/Le Pop-Up du Label/)).className;
     expect(cappedWithPrize).toContain('object-contain');
-    expect(cappedWithPrize).toContain('max-md:max-h-[calc(100svh-365px-');
-    expect(cappedWithoutPrize).toContain('max-md:max-h-[calc(100svh-275px-');
+    expect(cappedWithPrize).toContain(
+      'max-md:max-h-[calc(100svh-365px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+    expect(cappedWithoutPrize).toContain(
+      'max-md:max-h-[calc(100svh-275px-max(28px,env(safe-area-inset-bottom)))]',
+    );
   });
 
   it('shows no prize coupon when the concert has none', async () => {
