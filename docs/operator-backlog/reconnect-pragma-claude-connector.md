@@ -1,6 +1,6 @@
 ---
 status: open
-found-in: '#pending'
+found-in: '#455'
 right: 'the operator own claude.ai account (connector settings)'
 ---
 
