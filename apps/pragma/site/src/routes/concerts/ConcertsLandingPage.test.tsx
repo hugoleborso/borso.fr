@@ -154,6 +154,15 @@ describe('the public concert sign-up page', () => {
     );
   });
 
+  it('shrinks the poster layout hour with a narrow phone and lets it wrap under the date rather than leave the ticket', async () => {
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
+      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
+    });
+    const hour = await screen.findByText(/\d{1,2}(:| h )\d{2}/);
+    expect(hour.className).toContain('max-md:text-[clamp(21px,calc((100vw-283px)/4),34px)]');
+    expect(hour.parentElement?.className).toContain('flex-wrap');
+  });
+
   it('shows no prize coupon when the concert has none', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, prize: null, message: null }],

@@ -60,13 +60,13 @@ const COUPON_STUB_CLASS =
 const LOOK_BY_LAYOUT = {
   poster: {
     band:
-      'flex items-center gap-3.5 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
+      'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
       'md:flex-col md:items-start md:gap-4.5 md:bg-transparent md:px-12 md:pt-11 md:pb-0 md:text-ink',
     dayRow: 'flex items-center gap-3.5 md:gap-4.5',
     day: 'text-ticket-day md:text-ticket-day-wide',
     month: 'text-meta text-stage-chord md:text-body md:text-accent',
     weekday: 'text-meta text-stage-ink-dim md:text-body md:text-ink-soft',
-    hour: 'ml-auto gap-2 text-ticket-hour max-[374px]:text-ticket-prize md:ml-0 md:gap-2.5 md:text-ticket-hour-wide',
+    hour: 'ml-auto gap-2 text-ticket-hour max-md:text-[clamp(21px,calc((100vw-283px)/4),34px)] md:ml-0 md:gap-2.5 md:text-ticket-hour-wide',
     clock: 'size-6 text-stage-chord md:size-8 md:text-accent',
     venue:
       'px-4.5 py-3 text-ticket-venue text-ink md:px-12 md:pt-4.5 md:pb-0 md:text-ticket-venue-wide',
