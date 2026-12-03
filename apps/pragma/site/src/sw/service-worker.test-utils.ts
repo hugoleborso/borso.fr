@@ -100,6 +100,9 @@ class FakeCache {
   }
 
   async addAll(keys: readonly string[]): Promise<void> {
+    if (new Set(keys).size !== keys.length) {
+      throw new Error('InvalidStateError: addAll was given the same request twice');
+    }
     for (const key of keys) this.entries.set(key, await this.fetchStub(key));
   }
 }

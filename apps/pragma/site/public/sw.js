@@ -24,11 +24,10 @@ async function precacheShell() {
   const entryPoint = await shellCache.match(ENTRY_POINT_URL);
   if (entryPoint === undefined) return;
   const html = await entryPoint.text();
-  const entryPointAssets = Array.from(
-    html.matchAll(ENTRY_POINT_ASSET_PATTERN),
-    (match) => match[1],
+  const entryPointAssets = new Set(
+    Array.from(html.matchAll(ENTRY_POINT_ASSET_PATTERN), (match) => match[1]),
   );
-  await shellCache.addAll(entryPointAssets);
+  await shellCache.addAll([...entryPointAssets]);
 }
 
 self.addEventListener('install', (event) => {

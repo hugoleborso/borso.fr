@@ -35,6 +35,7 @@ describe('sw.js, the worker that ships', () => {
     const entryPoint = buildResponse(
       '<script type="module" crossorigin src="/assets/index-Xz6wOtFh.js"></script>' +
         '<link rel="stylesheet" crossorigin href="/assets/index-Ab12Cd34.css">' +
+        '<link rel="modulepreload" href="/assets/index-Xz6wOtFh.js">' +
         '<link rel="manifest" href="/manifest.webmanifest" />',
       'text/html',
     );
