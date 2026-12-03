@@ -3,6 +3,7 @@ var RETIRED_SERVICE_WORKER_PATH = '__RETIRED_SERVICE_WORKER_PATH__';
 var RETIRED_SERVICE_WORKER_SOURCE = '__RETIRED_SERVICE_WORKER_SOURCE__';
 var WEBAUTHN_RELATED_ORIGINS_PATH = '/.well-known/webauthn';
 var WEBAUTHN_RELATED_ORIGINS_DOCUMENT = '__WEBAUTHN_RELATED_ORIGINS_DOCUMENT__';
+var WEBAUTHN_RELATED_ORIGINS_CACHE_CONTROL = 'max-age=300';
 var METHODS_KEPT_BY_A_301 = ['GET', 'HEAD'];
 
 function isCanonicalHost(request) {
@@ -43,7 +44,7 @@ function webAuthnRelatedOriginsResponse() {
     statusDescription: 'OK',
     headers: {
       'content-type': { value: 'application/json' },
-      'cache-control': { value: 'max-age=300' },
+      'cache-control': { value: WEBAUTHN_RELATED_ORIGINS_CACHE_CONTROL },
     },
     body: WEBAUTHN_RELATED_ORIGINS_DOCUMENT,
   };
