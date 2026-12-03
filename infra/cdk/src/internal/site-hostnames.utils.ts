@@ -14,6 +14,7 @@ export interface StaticSiteCustomDomain {
   readonly hostedZone: IHostedZone;
   readonly redirectedDomains: readonly RedirectedDomain[];
   readonly retiredServiceWorkerPath?: string;
+  readonly webAuthnRelatedOrigins?: readonly string[];
 }
 
 export interface SiteHostname {
@@ -31,6 +32,9 @@ export function readCanonicalHostRedirect(
     ...(customDomain.retiredServiceWorkerPath === undefined
       ? {}
       : { retiredServiceWorkerPath: customDomain.retiredServiceWorkerPath }),
+    ...(customDomain.webAuthnRelatedOrigins === undefined
+      ? {}
+      : { webAuthnRelatedOrigins: customDomain.webAuthnRelatedOrigins }),
   };
 }
 

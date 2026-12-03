@@ -74,9 +74,7 @@ buildPragmaAppStack({
   stage,
   ...(prNumber === undefined ? {} : { prNumber }),
   domainName: stage === 'prod' ? PRAGMA_DOMAINS.canonical : undefined,
-  ...(stage === 'prod'
-    ? { customDomain: buildPragmaProductionDomain({ app, appStack, account }) }
-    : {}),
+  ...(stage === 'prod' ? buildPragmaProductionDomain({ app, appStack, account }) : {}),
   assetsPath: ASSETS_PATH,
   apiEntry: API_ENTRY,
   websocketEntry: WEBSOCKET_ENTRY,

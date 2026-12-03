@@ -25,6 +25,11 @@ const RETIRED_SERVICE_WORKER_SOURCE = readFileSync(
 export interface CanonicalHostRedirect {
   readonly canonicalHost: string;
   readonly retiredServiceWorkerPath?: string;
+  readonly webAuthnRelatedOrigins?: readonly string[];
+}
+
+function serializeWebAuthnRelatedOrigins(origins: readonly string[] | undefined): string | null {
+  return origins === undefined ? null : JSON.stringify({ origins });
 }
 
 function renameTheOneHandler(code: string, declaration: string): string {
@@ -48,6 +53,9 @@ function fillRedirectTemplate(redirect: CanonicalHostRedirect): string {
     )
     .replace("'__RETIRED_SERVICE_WORKER_SOURCE__'", () =>
       JSON.stringify(RETIRED_SERVICE_WORKER_SOURCE),
+    )
+    .replace("'__WEBAUTHN_RELATED_ORIGINS_DOCUMENT__'", () =>
+      JSON.stringify(serializeWebAuthnRelatedOrigins(redirect.webAuthnRelatedOrigins)),
     );
 }
 

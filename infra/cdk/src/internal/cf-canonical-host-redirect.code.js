@@ -1,6 +1,8 @@
 var CANONICAL_HOST = '__CANONICAL_HOST__';
 var RETIRED_SERVICE_WORKER_PATH = '__RETIRED_SERVICE_WORKER_PATH__';
 var RETIRED_SERVICE_WORKER_SOURCE = '__RETIRED_SERVICE_WORKER_SOURCE__';
+var WEBAUTHN_RELATED_ORIGINS_PATH = '/.well-known/webauthn';
+var WEBAUTHN_RELATED_ORIGINS_DOCUMENT = '__WEBAUTHN_RELATED_ORIGINS_DOCUMENT__';
 var METHODS_KEPT_BY_A_301 = ['GET', 'HEAD'];
 
 function isCanonicalHost(request) {
@@ -35,6 +37,18 @@ function retiredServiceWorkerResponse() {
   };
 }
 
+function webAuthnRelatedOriginsResponse() {
+  return {
+    statusCode: 200,
+    statusDescription: 'OK',
+    headers: {
+      'content-type': { value: 'application/json' },
+      'cache-control': { value: 'max-age=300' },
+    },
+    body: WEBAUTHN_RELATED_ORIGINS_DOCUMENT,
+  };
+}
+
 function redirectResponse(request) {
   var isMethodKeptBy301 = METHODS_KEPT_BY_A_301.indexOf(request.method) !== -1;
   return {
@@ -56,6 +70,9 @@ function handler(event) {
   }
   if (RETIRED_SERVICE_WORKER_PATH !== null && request.uri === RETIRED_SERVICE_WORKER_PATH) {
     return retiredServiceWorkerResponse();
+  }
+  if (WEBAUTHN_RELATED_ORIGINS_DOCUMENT !== null && request.uri === WEBAUTHN_RELATED_ORIGINS_PATH) {
+    return webAuthnRelatedOriginsResponse();
   }
   return redirectResponse(request);
 }

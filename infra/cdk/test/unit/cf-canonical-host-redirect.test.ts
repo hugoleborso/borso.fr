@@ -39,7 +39,11 @@ function evaluate(code: string, edgeRequest: EdgeRequest): unknown {
 
 const indexRewriteWithRedirect = withCanonicalHostRedirect(
   STATIC_SITE_INDEX_REWRITE_FUNCTION_CODE,
-  { canonicalHost: CANONICAL, retiredServiceWorkerPath: '/sw.js' },
+  {
+    canonicalHost: CANONICAL,
+    retiredServiceWorkerPath: '/sw.js',
+    webAuthnRelatedOrigins: ['https://pragma-music.fr'],
+  },
 );
 
 // @FollowsBlueprint test-pure-unit
@@ -121,6 +125,25 @@ describe('withCanonicalHostRedirect', () => {
         canonicalHost: CANONICAL,
       }),
       request({ uri: '/sw.js' }),
+    );
+    expect(response).toMatchObject({ statusCode: 301 });
+  });
+
+  it('lists the related passkey origins on the old host, so its passkeys keep working on the new one', () => {
+    const response = evaluate(indexRewriteWithRedirect, request({ uri: '/.well-known/webauthn' }));
+    expect(response).toMatchObject({
+      statusCode: 200,
+      headers: { 'content-type': { value: 'application/json' } },
+    });
+    expect(response).toHaveProperty('body', '{"origins":["https://pragma-music.fr"]}');
+  });
+
+  it('redirects the passkey origins path when no origin is listed', () => {
+    const response = evaluate(
+      withCanonicalHostRedirect(STATIC_SITE_INDEX_REWRITE_FUNCTION_CODE, {
+        canonicalHost: CANONICAL,
+      }),
+      request({ uri: '/.well-known/webauthn' }),
     );
     expect(response).toMatchObject({ statusCode: 301 });
   });

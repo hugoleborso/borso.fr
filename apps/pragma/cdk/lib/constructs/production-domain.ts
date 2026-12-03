@@ -18,6 +18,11 @@ const PRAGMA_HOSTED_ZONES = {
   legacy: { hostedZoneId: 'Z01522742V0MX7BURAOTW', zoneName: 'borso.fr' },
 } as const;
 
+export interface PragmaProductionDomain {
+  readonly customDomain: StaticSiteCustomDomain;
+  readonly passkeyRelyingPartyId: string;
+}
+
 export interface BuildPragmaProductionDomainProps {
   readonly app: App;
   readonly appStack: Stack;
@@ -27,7 +32,7 @@ export interface BuildPragmaProductionDomainProps {
 // @FollowsBlueprint app-cdk-stack
 export function buildPragmaProductionDomain(
   props: BuildPragmaProductionDomainProps,
-): StaticSiteCustomDomain {
+): PragmaProductionDomain {
   const certificateStack = new Stack(props.app, CERTIFICATE_STACK_NAME, {
     env: { account: props.account, region: CERTIFICATE_REGION },
     crossRegionReferences: true,
@@ -57,12 +62,16 @@ export function buildPragmaProductionDomain(
     PRAGMA_HOSTED_ZONES.canonical,
   );
   return {
-    certificate,
-    hostedZone: canonicalZone,
-    redirectedDomains: [
-      { domainName: PRAGMA_DOMAINS.legacy },
-      { domainName: PRAGMA_DOMAINS.www, hostedZone: canonicalZone },
-    ],
-    retiredServiceWorkerPath: RETIRED_SERVICE_WORKER_PATH,
+    customDomain: {
+      certificate,
+      hostedZone: canonicalZone,
+      redirectedDomains: [
+        { domainName: PRAGMA_DOMAINS.legacy },
+        { domainName: PRAGMA_DOMAINS.www, hostedZone: canonicalZone },
+      ],
+      retiredServiceWorkerPath: RETIRED_SERVICE_WORKER_PATH,
+      webAuthnRelatedOrigins: [`https://${PRAGMA_DOMAINS.canonical}`],
+    },
+    passkeyRelyingPartyId: PRAGMA_DOMAINS.legacy,
   };
 }

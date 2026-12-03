@@ -36,7 +36,7 @@ function synthProduction(): ProductionTemplates {
     scope: appStack,
     stage: 'prod',
     domainName: PRAGMA_DOMAINS.canonical,
-    customDomain: buildPragmaProductionDomain({ app, appStack, account: ACCOUNT }),
+    ...buildPragmaProductionDomain({ app, appStack, account: ACCOUNT }),
     assetsPath: path.join(WORKSPACE_ROOT, 'site'),
     apiEntry: path.join(WORKSPACE_ROOT, 'api', 'src', 'main.ts'),
     websocketEntry: path.join(WORKSPACE_ROOT, 'api', 'src', 'main.websocket.ts'),
@@ -101,6 +101,23 @@ describe('pragma in production, on pragma-music.fr', () => {
   it('retires the old worker at /sw.js on the old host', () => {
     expect(JSON.stringify(readTemplates().appTemplate.toJSON())).toContain(
       'var RETIRED_SERVICE_WORKER_PATH = \\"/sw.js\\"',
+    );
+  });
+
+  it('keeps passkeys on pragma.borso.fr and lists pragma-music.fr as their related origin', () => {
+    const { appTemplate } = readTemplates();
+    appTemplate.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: {
+        Variables: Match.objectLike({
+          WEBAUTHN_RELYING_PARTY_ID: 'pragma.borso.fr',
+          WEBAUTHN_ORIGIN: 'https://pragma-music.fr',
+        }),
+      },
+    });
+    const relatedOriginsDocument = JSON.stringify({ origins: ['https://pragma-music.fr'] });
+    const asFunctionSource = JSON.stringify(relatedOriginsDocument);
+    expect(JSON.stringify(appTemplate.toJSON())).toContain(
+      JSON.stringify(asFunctionSource).slice(1, -1),
     );
   });
 

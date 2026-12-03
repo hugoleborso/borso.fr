@@ -26,6 +26,7 @@ const customDomain: StaticSiteCustomDomain = {
     { domainName: 'www.pragma-music.fr', hostedZone: ownZone },
   ],
   retiredServiceWorkerPath: '/sw.js',
+  webAuthnRelatedOrigins: ['https://pragma-music.fr'],
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -53,16 +54,21 @@ describe('site hostnames', () => {
     ).toThrow('StaticSite: at most one hostname may live in the shared hosted zone.');
   });
 
-  it('redirects to the canonical host and retires the named worker', () => {
+  it('redirects to the canonical host, retires the named worker and lists the passkey origins', () => {
     expect(readCanonicalHostRedirect('pragma-music.fr', customDomain)).toStrictEqual({
       canonicalHost: 'pragma-music.fr',
       retiredServiceWorkerPath: '/sw.js',
+      webAuthnRelatedOrigins: ['https://pragma-music.fr'],
     });
   });
 
-  it('redirects without retiring a worker when none is named', () => {
-    const { retiredServiceWorkerPath: _ignored, ...withoutWorker } = customDomain;
-    expect(readCanonicalHostRedirect('pragma-music.fr', withoutWorker)).toStrictEqual({
+  it('only redirects when no worker is retired and no passkey origin is listed', () => {
+    const {
+      retiredServiceWorkerPath: _ignoredWorker,
+      webAuthnRelatedOrigins: _ignoredOrigins,
+      ...redirectOnly
+    } = customDomain;
+    expect(readCanonicalHostRedirect('pragma-music.fr', redirectOnly)).toStrictEqual({
       canonicalHost: 'pragma-music.fr',
     });
   });
