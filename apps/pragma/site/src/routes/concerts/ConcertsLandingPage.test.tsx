@@ -159,7 +159,7 @@ describe('the public concert sign-up page', () => {
       concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
     });
     const hour = await screen.findByText(/\d{1,2}(:| h )\d{2}/);
-    expect(hour.className).toContain('max-md:text-[clamp(21px,calc((100vw-283px)/4),34px)]');
+    expect(hour.className).toContain('max-md:text-ticket-hour-fluid');
     expect(hour.parentElement?.className).toContain('flex-wrap');
   });
 

@@ -126,6 +126,8 @@
   --text-ticket-day-giant--line-height: 180px;
   --text-ticket-hour: 34px;
   --text-ticket-hour--line-height: 37px;
+  --text-ticket-hour-fluid: clamp(21px, calc((100vw - 283px) / 4), 34px);
+  --text-ticket-hour-fluid--line-height: 37px;
   --text-ticket-hour-hero: 40px;
   --text-ticket-hour-hero--line-height: 40px;
   --text-ticket-hour-wide: 44px;
