@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: launch flags ignored by a running daemon, no `resize`, a shared `eval` scope, wedging sessions, no-op clicks and fills, `record start` without the cookie, uncorsed mocked routes, offline emulation that keeps a WebSocket and lets service-worker and worker requests through, a full resource timing buffer under Vite, and a current-origin `cookies get`.'
+summary: 'agent-browser traps: launch flags a running daemon ignores, no `resize`, a shared `eval` scope, wedging sessions, no-op clicks and fills, `record start` without the cookie, uncorsed routes, leaky offline emulation, a full timing buffer under Vite, a current-origin `cookies get`, a route lost after a write, and the poster pragma cannot seed.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -335,6 +335,14 @@ Logged by PR #410's `build-agent`. pragma sends its reads in one
 never matches. Faking one answer took an init script that rewrites `fetch`,
 then a fresh session, because `--init-script` is ignored by a running daemon
 (see above).
+
+The public concert page at `/` is not batched. On PR #458 it sent a plain
+`GET /api/concert-registrations/upcoming`, and `network route` with `--body`
+answered it directly. The seeded concert has no poster and no prize, and no
+poster can be seeded locally because no bucket runs here, so a check of the
+poster layout routes that read with a `data:` URL SVG as `posterUrl`. After a
+sign-up was submitted, the route stopped applying until `agent-browser close`
+and a fresh `open`, so route again after any write.
 
 ## Related
 
