@@ -50,8 +50,8 @@ const COUPON_CLASS =
   'block p-2 bg-highlight text-on-highlight md:rounded-bl-none md:rounded-br-sheet-inset';
 const POSTER_IMAGE_CLASS = 'block h-auto w-full object-contain';
 const POSTER_FIT_CLASS = {
-  withPrize: 'max-md:max-h-[calc(100dvh-365px-max(28px,env(safe-area-inset-bottom)))]',
-  withoutPrize: 'max-md:max-h-[calc(100dvh-275px-max(28px,env(safe-area-inset-bottom)))]',
+  withPrize: 'max-md:max-h-[calc(100svh-365px-max(28px,env(safe-area-inset-bottom)))]',
+  withoutPrize: 'max-md:max-h-[calc(100svh-275px-max(28px,env(safe-area-inset-bottom)))]',
 } as const;
 const COUPON_STUB_CLASS =
   'flex items-center gap-3.5 rounded-stub border-[1.5px] border-dashed border-ink px-3 py-2 ' +
