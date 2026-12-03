@@ -8,21 +8,16 @@ import {
   requireDeployStage,
   requirePrNumber,
   type SourceMapUpload,
-  type StaticSiteCustomDomain,
 } from '@borso/infra';
 import { App, Stack } from 'aws-cdk-lib';
-import { HostedZone } from 'aws-cdk-lib/aws-route53';
 import {
+  buildPragmaProductionDomain,
   PRAGMA_DOMAINS,
-  PRAGMA_HOSTED_ZONES,
-  PragmaCertificateStack,
-} from '../lib/constructs/certificate-stack.js';
+} from '../lib/constructs/production-domain.js';
 import { buildPragmaAppStack } from '../lib/stack.js';
 
 const APP_SLUG = 'pragma';
 const REGION = 'eu-west-3';
-const CERTIFICATE_REGION = 'us-east-1';
-const RETIRED_SERVICE_WORKER_PATH = '/sw.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT_RELATIVE = path.resolve(HERE, '..', '..');
@@ -74,35 +69,14 @@ const clusterStack = new DsqlClusterStack(app, clusterStackName, { app: APP_SLUG
 
 const appStack = new Stack(app, appStackName, { env, crossRegionReferences: true });
 
-function buildProductionCustomDomain(): StaticSiteCustomDomain {
-  const certificateStack = new PragmaCertificateStack(app, `${APP_SLUG}-prod-certificate`, {
-    env: { account, region: CERTIFICATE_REGION },
-    crossRegionReferences: true,
-    domains: PRAGMA_DOMAINS,
-    hostedZones: PRAGMA_HOSTED_ZONES,
-  });
-  const canonicalZone = HostedZone.fromHostedZoneAttributes(
-    appStack,
-    'CanonicalZone',
-    PRAGMA_HOSTED_ZONES.canonical,
-  );
-  return {
-    certificate: certificateStack.certificate,
-    hostedZone: canonicalZone,
-    redirectedDomains: [
-      { domainName: PRAGMA_DOMAINS.legacy },
-      { domainName: PRAGMA_DOMAINS.www, hostedZone: canonicalZone },
-    ],
-    retiredServiceWorkerPath: RETIRED_SERVICE_WORKER_PATH,
-  };
-}
-
 buildPragmaAppStack({
   scope: appStack,
   stage,
   ...(prNumber === undefined ? {} : { prNumber }),
   domainName: stage === 'prod' ? PRAGMA_DOMAINS.canonical : undefined,
-  ...(stage === 'prod' ? { customDomain: buildProductionCustomDomain() } : {}),
+  ...(stage === 'prod'
+    ? { customDomain: buildPragmaProductionDomain({ app, appStack, account }) }
+    : {}),
   assetsPath: ASSETS_PATH,
   apiEntry: API_ENTRY,
   websocketEntry: WEBSOCKET_ENTRY,

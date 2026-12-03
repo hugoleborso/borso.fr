@@ -9,8 +9,9 @@
 #
 # Inputs:
 #   $1 — path to the cdk synth output directory (cdk.out/)
-#         OR a single template file. The script greps every Aliases.Items entry
-#         out of every CloudFront::Distribution resource it finds.
+#         OR a single template file. The script reads the Aliases array of
+#         every CloudFront::Distribution resource it finds. A distribution the
+#         synthesized stacks already own may keep its aliases.
 # Output:
 #   exit 0 if no conflicts, exit 1 with a concrete remediation block listing the
 #   `aws cloudfront update-distribution ...` commands the operator should run
