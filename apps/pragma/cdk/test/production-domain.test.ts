@@ -10,8 +10,7 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   buildPragmaProductionDomain,
-  CERTIFICATE_REGION,
-  CERTIFICATE_STACK_NAME,
+  CERTIFICATE_STACK,
   PRAGMA_DOMAINS,
 } from '../lib/constructs/production-domain.js';
 import { buildPragmaAppStack } from '../lib/stack.js';
@@ -34,8 +33,8 @@ function synthProduction(): ProductionTemplates {
   const env = { account: ACCOUNT, region: 'eu-west-3' };
   const clusterStack = new DsqlClusterStack(app, 'pragma-cluster', { app: 'pragma', env });
   const appStack = new Stack(app, 'pragma-prod', { env, crossRegionReferences: true });
-  const certificateStack = new Stack(app, CERTIFICATE_STACK_NAME, {
-    env: { account: ACCOUNT, region: CERTIFICATE_REGION },
+  const certificateStack = new Stack(app, CERTIFICATE_STACK.name, {
+    env: { account: ACCOUNT, region: CERTIFICATE_STACK.region },
     crossRegionReferences: true,
   });
   buildPragmaAppStack({

@@ -3,8 +3,7 @@ import type { Stack } from 'aws-cdk-lib';
 import { Certificate, CertificateValidation } from 'aws-cdk-lib/aws-certificatemanager';
 import { HostedZone } from 'aws-cdk-lib/aws-route53';
 
-export const CERTIFICATE_REGION = 'us-east-1';
-export const CERTIFICATE_STACK_NAME = 'pragma-prod-certificate';
+export const CERTIFICATE_STACK = { name: 'pragma-prod-certificate', region: 'us-east-1' } as const;
 const RETIRED_SERVICE_WORKER_PATH = '/sw.js';
 
 export const PRAGMA_DOMAINS = {
