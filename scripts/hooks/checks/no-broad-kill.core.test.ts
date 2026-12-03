@@ -32,7 +32,7 @@ describe('noBroadKill', () => {
     expect(noBroadKill.run(buildInput('pkill -f vite'), WORLD)).toEqual({
       kind: 'refuse',
       rule: 'no-broad-kill',
-      summary: 'reached for pkill or killall on a machine other agents share',
+      summary: 'reached for `pkill -f vite` on a machine other agents share',
       lines: [
         "[no-broad-kill] pkill / killall matches every process whose command line contains the pattern, including other agents'.",
         ...SHARED_MACHINE_LINES,
@@ -48,11 +48,21 @@ describe('noBroadKill', () => {
     expect(noBroadKill.run(buildInput(command), WORLD).kind).toBe('refuse');
   });
 
+  it('names the kill it refused, since a logged command is cut at 200 characters and can lose it', () => {
+    const verdict = noBroadKill.run(
+      buildInput(`git add a.md && git commit -q -m "x"; pkill -f "vite preview" && ls`),
+      WORLD,
+    );
+    expect(verdict).toMatchObject({
+      summary: 'reached for `pkill -f ""` on a machine other agents share',
+    });
+  });
+
   it('refuses pgrep piped into xargs kill, which is pkill spelled differently', () => {
     expect(noBroadKill.run(buildInput('pgrep -f vitest | xargs -r kill'), WORLD)).toEqual({
       kind: 'refuse',
       rule: 'no-broad-kill',
-      summary: 'reached for pkill or killall on a machine other agents share',
+      summary: 'reached for `pgrep -f vitest | xargs -r kill` on a machine other agents share',
       lines: [
         '[no-broad-kill] pgrep piped into xargs kill is pkill spelled differently, with the same blast radius.',
         ...SHARED_MACHINE_LINES,
