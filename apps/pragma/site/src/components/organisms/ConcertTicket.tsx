@@ -50,8 +50,8 @@ const COUPON_CLASS =
   'block p-2 bg-highlight text-on-highlight md:rounded-bl-none md:rounded-br-sheet-inset';
 const POSTER_IMAGE_CLASS = 'block h-auto w-full object-contain';
 const POSTER_FIT_CLASS = {
-  withPrize: 'max-md:max-h-[calc(100dvh-365px-max(28px,env(safe-area-inset-bottom)))]',
-  withoutPrize: 'max-md:max-h-[calc(100dvh-275px-max(28px,env(safe-area-inset-bottom)))]',
+  withPrize: 'max-md:max-h-[calc(100svh-365px-max(28px,env(safe-area-inset-bottom)))]',
+  withoutPrize: 'max-md:max-h-[calc(100svh-275px-max(28px,env(safe-area-inset-bottom)))]',
 } as const;
 const COUPON_STUB_CLASS =
   'flex items-center gap-3.5 rounded-stub border-[1.5px] border-dashed border-ink px-3 py-2 ' +
@@ -60,13 +60,13 @@ const COUPON_STUB_CLASS =
 const LOOK_BY_LAYOUT = {
   poster: {
     band:
-      'flex items-center gap-3.5 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
+      'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
       'md:flex-col md:items-start md:gap-4.5 md:bg-transparent md:px-12 md:pt-11 md:pb-0 md:text-ink',
     dayRow: 'flex items-center gap-3.5 md:gap-4.5',
     day: 'text-ticket-day md:text-ticket-day-wide',
     month: 'text-meta text-stage-chord md:text-body md:text-accent',
     weekday: 'text-meta text-stage-ink-dim md:text-body md:text-ink-soft',
-    hour: 'ml-auto gap-2 text-ticket-hour max-[374px]:text-ticket-prize md:ml-0 md:gap-2.5 md:text-ticket-hour-wide',
+    hour: 'ml-auto gap-2 text-ticket-hour max-md:text-ticket-hour-fluid md:ml-0 md:gap-2.5 md:text-ticket-hour-wide',
     clock: 'size-6 text-stage-chord md:size-8 md:text-accent',
     venue:
       'px-4.5 py-3 text-ticket-venue text-ink md:px-12 md:pt-4.5 md:pb-0 md:text-ticket-venue-wide',

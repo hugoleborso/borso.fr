@@ -146,8 +146,21 @@ describe('the public concert sign-up page', () => {
     });
     const cappedWithoutPrize = (await screen.findByAltText(/Le Pop-Up du Label/)).className;
     expect(cappedWithPrize).toContain('object-contain');
-    expect(cappedWithPrize).toContain('max-md:max-h-[calc(100dvh-365px-');
-    expect(cappedWithoutPrize).toContain('max-md:max-h-[calc(100dvh-275px-');
+    expect(cappedWithPrize).toContain(
+      'max-md:max-h-[calc(100svh-365px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+    expect(cappedWithoutPrize).toContain(
+      'max-md:max-h-[calc(100svh-275px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+  });
+
+  it('shrinks the poster layout hour with a narrow phone and lets it wrap under the date rather than leave the ticket', async () => {
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
+      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
+    });
+    const hour = await screen.findByText(/\d{1,2}(:| h )\d{2}/);
+    expect(hour.className).toContain('max-md:text-ticket-hour-fluid');
+    expect(hour.parentElement?.className).toContain('flex-wrap');
   });
 
   it('shows no prize coupon when the concert has none', async () => {
