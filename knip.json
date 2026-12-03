@@ -28,8 +28,7 @@
     "apps/banana-rush": {
       "entry": [
         "cdk/bin/cdk.ts",
-        "api/src/main.ts",
-        "api/src/main.websocket.ts",
+        "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
@@ -50,8 +49,7 @@
     "apps/skull-king": {
       "entry": [
         "cdk/bin/cdk.ts",
-        "api/src/main.ts",
-        "api/src/main.websocket.ts",
+        "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
@@ -117,8 +115,7 @@
     "apps/pragma": {
       "entry": [
         "cdk/bin/cdk.ts",
-        "api/src/main.ts",
-        "api/src/main.websocket.ts",
+        "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
@@ -138,9 +135,7 @@
     "apps/talos": {
       "entry": [
         "cdk/bin/cdk.ts",
-        "api/src/main.ts",
-        "api/src/main.export.ts",
-        "api/src/main.restore-drill.ts",
+        "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "site/src/**/*.test.{ts,tsx}",
@@ -162,11 +157,7 @@
       "entry": [
         "src/internal/migration-runner/index.ts",
         "src/internal/origin-verify-generator/index.ts",
-        "src/internal/cf-host-routing-function.code.js",
-        "src/internal/cf-static-site-index-rewrite.code.js",
-        "src/internal/cf-api-viewer-address.code.js",
-        "src/internal/cf-canonical-host-redirect.code.js",
-        "src/internal/retired-service-worker.code.js",
+        "src/internal/*.code.js",
         "src/internal/handler-bundler.mjs",
         "test/**/*.test.ts",
         "test/unit/fixtures/handler.ts",

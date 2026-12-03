@@ -32,7 +32,7 @@ describe('noBroadKill', () => {
     expect(noBroadKill.run(buildInput('pkill -f vite'), WORLD)).toEqual({
       kind: 'refuse',
       rule: 'no-broad-kill',
-      summary: 'reached for pkill or killall on a machine other agents share',
+      summary: 'reached for `pkill -f vite` on a machine other agents share',
       lines: [
         "[no-broad-kill] pkill / killall matches every process whose command line contains the pattern, including other agents'.",
         ...SHARED_MACHINE_LINES,
@@ -41,18 +41,23 @@ describe('noBroadKill', () => {
   });
 
   it.each([
-    ['behind sudo', 'sudo killall node'],
-    ['after a chain', 'ls; killall5 -9'],
-    ['on a later line', 'echo start\npkill vitest'],
-  ])('refuses a name kill %s, since the old pattern read any unquoted word', (_shape, command) => {
-    expect(noBroadKill.run(buildInput(command), WORLD).kind).toBe('refuse');
-  });
+    ['behind sudo', 'sudo killall node', 'killall node'],
+    ['after a chain', 'ls; killall5 -9', 'killall5 -9'],
+    ['on a later line', 'echo start\npkill vitest', 'pkill vitest'],
+    ['before a chain', 'git commit -m "x"; pkill -f "vite" && ls', 'pkill -f ""'],
+  ])(
+    'refuses a name kill %s and quotes it, since a logged command is cut',
+    (_shape, command, kill) => {
+      const summary = `reached for \`${kill}\` on a machine other agents share`;
+      expect(noBroadKill.run(buildInput(command), WORLD)).toMatchObject({ summary });
+    },
+  );
 
   it('refuses pgrep piped into xargs kill, which is pkill spelled differently', () => {
     expect(noBroadKill.run(buildInput('pgrep -f vitest | xargs -r kill'), WORLD)).toEqual({
       kind: 'refuse',
       rule: 'no-broad-kill',
-      summary: 'reached for pkill or killall on a machine other agents share',
+      summary: 'reached for `pgrep -f vitest | xargs -r kill` on a machine other agents share',
       lines: [
         '[no-broad-kill] pgrep piped into xargs kill is pkill spelled differently, with the same blast radius.',
         ...SHARED_MACHINE_LINES,

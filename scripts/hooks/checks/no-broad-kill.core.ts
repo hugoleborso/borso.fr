@@ -3,13 +3,23 @@ import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
 import { stripStringBodies } from '../shell-command.core.ts';
 
 const RULE = 'no-broad-kill';
-const NAME_KILL = /(^|[;&|\s])(pkill|killall|killall5)(\s|$)/mu;
+const NAME_KILL = /(?<=^|[;&|\s])(?:pkill|killall|killall5)(?:[^\S\n][^;&|\n]*)?(?=[;&|\n]|$)/mu;
 const PGREP_INTO_XARGS_KILL = /pgrep[^|\n]*\|[^\S\n]*xargs[^\S\n]+(-\S+[^\S\n]+)*kill/u;
 const BROWSER_CLOSE_ALL =
   /(^|[;&|\s])agent-browser([^\S\n]+[^;&|\n]*)?[^\S\n]close[^\S\n]+([^;&|\n]*[^\S\n])?--all(\s|$)/mu;
+const NAME_KILLS = [
+  [
+    NAME_KILL,
+    "pkill / killall matches every process whose command line contains the pattern, including other agents'.",
+  ],
+  [
+    PGREP_INTO_XARGS_KILL,
+    'pgrep piped into xargs kill is pkill spelled differently, with the same blast radius.',
+  ],
+] as const;
 
-function refuseNameKill(reason: string): Verdict {
-  return refuse(RULE, 'reached for pkill or killall on a machine other agents share', [
+function refuseNameKill(segment: string, reason: string): Verdict {
+  return refuse(RULE, `reached for \`${segment}\` on a machine other agents share`, [
     reason,
     'This machine is shared with other agents and with long-running measurements.',
     'Main session, started it with run_in_background? Stop it with TaskStop and its task id.',
@@ -26,15 +36,9 @@ export const noBroadKill: Check = {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
     const commandToRun = stripStringBodies(command);
-    if (NAME_KILL.test(commandToRun)) {
-      return refuseNameKill(
-        "pkill / killall matches every process whose command line contains the pattern, including other agents'.",
-      );
-    }
-    if (PGREP_INTO_XARGS_KILL.test(commandToRun)) {
-      return refuseNameKill(
-        'pgrep piped into xargs kill is pkill spelled differently, with the same blast radius.',
-      );
+    for (const [pattern, reason] of NAME_KILLS) {
+      const kill = pattern.exec(commandToRun);
+      if (kill !== null) return refuseNameKill(kill[0].trim(), reason);
     }
     if (!BROWSER_CLOSE_ALL.test(commandToRun)) return PASS;
     return refuse(RULE, 'reached for agent-browser close --all on a machine other agents share', [
