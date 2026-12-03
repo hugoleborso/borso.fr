@@ -82,6 +82,13 @@ Every app page now declares `interactive-widget=resizes-content`, and
 `scripts/check-viewport-follows-keyboard.sh` refuses a page without it. See
 [`../dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md`](../dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md).
 
+Scrolling moves the screen too. Safari's toolbar collapses and expands while
+the page scrolls, and `dvh` follows it, so an element in the page's flow sized
+on `dvh` grows and shrinks under the thumb. Headless Chromium has no such
+toolbar, and `100svh` equals `100dvh` there (812 px at 375 × 812, measured on
+PR #458), so no pass here can show it. Use `svh` in the flow. See
+[`../dantotsus/a-poster-sized-on-the-toolbar-resized-at-every-scroll.md`](../dantotsus/a-poster-sized-on-the-toolbar-resized-at-every-scroll.md).
+
 Safari honours it from iOS 27.3 (MDN browser-compat-data 8.1.9, read
 2026-11-15). Below that, only pragma copes, in JavaScript:
 `visual-viewport.adapter.ts` and `keyboard-reveal.adapter.ts`. Do not copy

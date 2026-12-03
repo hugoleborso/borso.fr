@@ -26,6 +26,10 @@ visible result.
 
 ## How this phase works (skill, in the main session)
 
+0. **Push the branch first.** `pre-push` runs typecheck, knip, oxlint and the
+   app's tests on what changed. A gate that fails after the validators start
+   means stopping them and starting again, as on PR #458, where the
+   design-token test refused a class once both were running.
 1. **Parse the argument.** `spec_path = docs/features/<app>/<slug>/spec/spec.md`,
    and `<app>` is the segment after `docs/features/`.
 2. **Start the dev server** with `scripts/dev-server.sh start <app>`. It
@@ -33,7 +37,7 @@ visible result.
    another agent may run the same app.
 3. **Build the run paths.**
    ```
-   timestamp        = <YYYY-MM-DD-HHmm>
+   timestamp        = $(date -u +%Y-%m-%d-%H%M)   # printed, never typed
    validation_dir   = docs/features/<app>/<slug>/validation
    report_path      = <validation_dir>/visual-validation-<timestamp>.md
    evidence_dir     = <validation_dir>/.pending-upload/<timestamp>/

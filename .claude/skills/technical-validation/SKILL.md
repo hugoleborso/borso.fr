@@ -25,6 +25,10 @@ branch has no diff, or when the change is documentation only.
 
 ## How this phase works (skill, in the main session)
 
+0. **Push the branch first.** `pre-push` runs typecheck, knip, oxlint and the
+   app's tests on what changed. A gate that fails after the validators start
+   means stopping them and starting again, as on PR #458, where the
+   design-token test refused a class once both were running.
 1. **Parse the argument.** `spec_path = docs/features/<app>/<slug>/spec/spec.md`.
    When the operator asked for the change directly and an ADR records it, pass
    the ADR. A kaizen sweep (`claude/lessons-from-pr-<N>`) passes
@@ -39,7 +43,9 @@ branch has no diff, or when the change is documentation only.
    when another pull request merges mid-review.
 5. **Build the run paths.** `report_path =
    docs/features/<app>/<slug>/validation/technical-validation-<YYYY-MM-DD-HHmm>.md`,
-   and `mkdir -p` its folder.
+   with the stamp printed by `date -u +%Y-%m-%d-%H%M`, never typed, and
+   `mkdir -p` its folder. A typed stamp sorted a round-2 report before its
+   round 1 on PR #458.
 6. **Pick the round.** Round 1 when no earlier `technical-validation-*.md`
    report of this branch sits in that folder; round 2 otherwise, with
    `previous_report` set to it. There is no round 3. A revision after a
