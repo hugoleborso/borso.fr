@@ -41,22 +41,17 @@ describe('noBroadKill', () => {
   });
 
   it.each([
-    ['behind sudo', 'sudo killall node'],
-    ['after a chain', 'ls; killall5 -9'],
-    ['on a later line', 'echo start\npkill vitest'],
-  ])('refuses a name kill %s, since the old pattern read any unquoted word', (_shape, command) => {
-    expect(noBroadKill.run(buildInput(command), WORLD).kind).toBe('refuse');
-  });
-
-  it('names the kill it refused, since a logged command is cut at 200 characters and can lose it', () => {
-    const verdict = noBroadKill.run(
-      buildInput(`git add a.md && git commit -q -m "x"; pkill -f "vite preview" && ls`),
-      WORLD,
-    );
-    expect(verdict).toMatchObject({
-      summary: 'reached for `pkill -f ""` on a machine other agents share',
-    });
-  });
+    ['behind sudo', 'sudo killall node', 'killall node'],
+    ['after a chain', 'ls; killall5 -9', 'killall5 -9'],
+    ['on a later line', 'echo start\npkill vitest', 'pkill vitest'],
+    ['before a chain', 'git commit -m "x"; pkill -f "vite" && ls', 'pkill -f ""'],
+  ])(
+    'refuses a name kill %s and quotes it, since a logged command is cut',
+    (_shape, command, kill) => {
+      const summary = `reached for \`${kill}\` on a machine other agents share`;
+      expect(noBroadKill.run(buildInput(command), WORLD)).toMatchObject({ summary });
+    },
+  );
 
   it('refuses pgrep piped into xargs kill, which is pkill spelled differently', () => {
     expect(noBroadKill.run(buildInput('pgrep -f vitest | xargs -r kill'), WORLD)).toEqual({
