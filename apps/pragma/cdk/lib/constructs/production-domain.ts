@@ -1,10 +1,10 @@
 import type { StaticSiteCustomDomain } from '@borso/infra';
-import { type App, Stack } from 'aws-cdk-lib';
+import type { Stack } from 'aws-cdk-lib';
 import { Certificate, CertificateValidation } from 'aws-cdk-lib/aws-certificatemanager';
 import { HostedZone } from 'aws-cdk-lib/aws-route53';
 
-const CERTIFICATE_REGION = 'us-east-1';
-const CERTIFICATE_STACK_NAME = 'pragma-prod-certificate';
+export const CERTIFICATE_REGION = 'us-east-1';
+export const CERTIFICATE_STACK_NAME = 'pragma-prod-certificate';
 const RETIRED_SERVICE_WORKER_PATH = '/sw.js';
 
 export const PRAGMA_DOMAINS = {
@@ -24,19 +24,15 @@ export interface PragmaProductionDomain {
 }
 
 export interface BuildPragmaProductionDomainProps {
-  readonly app: App;
   readonly appStack: Stack;
-  readonly account: string;
+  readonly certificateStack: Stack;
 }
 
 // @FollowsBlueprint app-cdk-stack
 export function buildPragmaProductionDomain(
   props: BuildPragmaProductionDomainProps,
 ): PragmaProductionDomain {
-  const certificateStack = new Stack(props.app, CERTIFICATE_STACK_NAME, {
-    env: { account: props.account, region: CERTIFICATE_REGION },
-    crossRegionReferences: true,
-  });
+  const { certificateStack } = props;
   const certificateZone = HostedZone.fromHostedZoneAttributes(
     certificateStack,
     'CanonicalZone',

@@ -12,6 +12,8 @@ import {
 import { App, Stack } from 'aws-cdk-lib';
 import {
   buildPragmaProductionDomain,
+  CERTIFICATE_REGION,
+  CERTIFICATE_STACK_NAME,
   PRAGMA_DOMAINS,
 } from '../lib/constructs/production-domain.js';
 import { buildPragmaAppStack } from '../lib/stack.js';
@@ -68,13 +70,23 @@ const env = { account, region: REGION };
 const clusterStack = new DsqlClusterStack(app, clusterStackName, { app: APP_SLUG, env });
 
 const appStack = new Stack(app, appStackName, { env, crossRegionReferences: true });
+const productionDomain =
+  stage === 'prod'
+    ? buildPragmaProductionDomain({
+        appStack,
+        certificateStack: new Stack(app, CERTIFICATE_STACK_NAME, {
+          env: { account, region: CERTIFICATE_REGION },
+          crossRegionReferences: true,
+        }),
+      })
+    : {};
 
 buildPragmaAppStack({
   scope: appStack,
   stage,
   ...(prNumber === undefined ? {} : { prNumber }),
   domainName: stage === 'prod' ? PRAGMA_DOMAINS.canonical : undefined,
-  ...(stage === 'prod' ? buildPragmaProductionDomain({ app, appStack, account }) : {}),
+  ...productionDomain,
   assetsPath: ASSETS_PATH,
   apiEntry: API_ENTRY,
   websocketEntry: WEBSOCKET_ENTRY,
