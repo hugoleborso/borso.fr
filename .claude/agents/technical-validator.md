@@ -89,8 +89,9 @@ One row each:
 
 Run only what the branch affects, never `test:core`, `test:full-suite`, `test:mutation` or a whole suite. Round 2 replaces `<base>` with `<reviewed-sha>`. Capture the exit code, and the last 30 lines on failure.
 
-- A full-stack app (its `package.json` has `test:core`): `pnpm --filter <pkg> exec vitest run --project core --changed <base> --coverage --reporter=verbose`, then `pnpm --filter <pkg> run test:e2e --changed <base> --reporter=verbose`, which boots the local Postgres.
+- A full-stack app (its `package.json` has `test:core`): `pnpm --filter <pkg> exec vitest run --project core --changed <base> --coverage --reporter=verbose`. When the diff touches its `api/` or `domain/`, also `pnpm --filter <pkg> run test:e2e --changed <base> --reporter=verbose`, which boots the local Postgres. Otherwise the e2e row reads `not run: no api/ or domain/ file changed` and is no UNVERIFIABLE, since its `--changed` selects nothing.
 - A front-end-only app, `infra/cdk` or `infra/shared`: `pnpm --filter <pkg> exec vitest run --changed <base> --reporter=verbose`.
+- A changed file no workspace imports, such as a shell script under `scripts/` that a test spawns by path: `--changed` follows imports only and selects nothing. Run the test that names it, found with `grep -rl <file-name> --include='*.test.ts' .`, as `pnpm exec vitest run <test-file> --reporter=verbose`.
 - `--reporter=verbose` names each test file run, so the report can name the feature's own. A run that names no test file is not a pass.
 - Pass `<base>` and `<reviewed-sha>` as `$(git rev-parse <ref>)`. An all-digit short SHA made `vitest --changed` find nothing and exit 0.
 - A changed gated file (a `.core`, `.utils` or `.adapter` module, or its test) also runs `scripts/mutate-changed.sh <base> <app-or-path>`. A surviving mutant is blocking, because CI finds it otherwise and costs one more push.
