@@ -5,6 +5,7 @@ const SHELL_ASSETS = ['/', ENTRY_POINT_URL, '/manifest.webmanifest'];
 const READ_METHOD = 'GET';
 const HTML_CONTENT_TYPE = 'text/html';
 const CONTENT_TYPE_PARAMETER_SEPARATOR = ';';
+const ENTRY_POINT_ASSET_PATTERN = /(?:src|href)="(\/assets\/[^"]+)"/g;
 
 function isHtmlContentType(contentType) {
   if (contentType === null) return false;
@@ -17,13 +18,21 @@ function isHtmlResponse(response) {
   return isHtmlContentType(response.headers.get('content-type'));
 }
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    (async () => {
-      const shellCache = await caches.open(SHELL_CACHE);
-      await shellCache.addAll(SHELL_ASSETS);
-    })(),
+async function precacheShell() {
+  const shellCache = await caches.open(SHELL_CACHE);
+  await shellCache.addAll(SHELL_ASSETS);
+  const entryPoint = await shellCache.match(ENTRY_POINT_URL);
+  if (entryPoint === undefined) return;
+  const html = await entryPoint.text();
+  const entryPointAssets = Array.from(
+    html.matchAll(ENTRY_POINT_ASSET_PATTERN),
+    (match) => match[1],
   );
+  await shellCache.addAll(entryPointAssets);
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(precacheShell());
   self.skipWaiting();
 });
 

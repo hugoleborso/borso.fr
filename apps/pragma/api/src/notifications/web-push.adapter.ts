@@ -27,7 +27,7 @@ export interface DeliverPushOptions {
   readonly sender?: PushSender;
 }
 
-const VAPID_SUBJECT = 'https://pragma.borso.fr';
+const VAPID_SUBJECT = 'https://pragma-music.fr';
 const TIME_TO_LIVE_SECONDS = 24 * 60 * 60;
 const PUSH_SOCKET_TIMEOUT_MILLISECONDS = 3_000;
 const PUSH_URGENCY = 'normal';

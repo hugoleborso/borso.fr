@@ -1,5 +1,7 @@
 import { App, Stack } from 'aws-cdk-lib';
 import { Capture, Match } from 'aws-cdk-lib/assertions';
+import { Certificate } from 'aws-cdk-lib/aws-certificatemanager';
+import { HostedZone } from 'aws-cdk-lib/aws-route53';
 import { describe, expect, it } from 'vitest';
 import { StaticSite } from '../../src/constructs/static-site.js';
 import { API_VIEWER_ADDRESS_FUNCTION_CODE } from '../../src/internal/cf-api-viewer-address.js';
@@ -393,5 +395,119 @@ describe('StaticSite (prod, account-scoped bucket name)', () => {
       });
     });
     tpl.resourceCountIs('AWS::S3::Bucket', 0);
+  });
+});
+
+function buildCustomDomain(stack: Stack, redirectsToSharedZone: readonly string[]) {
+  const certificate = Certificate.fromCertificateArn(
+    stack,
+    'MovedCert',
+    'arn:aws:acm:us-east-1:123456789012:certificate/moved',
+  );
+  const hostedZone = HostedZone.fromHostedZoneAttributes(stack, 'MovedZone', {
+    hostedZoneId: 'ZMOVED',
+    zoneName: 'pragma-music.fr',
+  });
+  return {
+    certificate,
+    hostedZone,
+    redirectedDomains: [
+      ...redirectsToSharedZone.map((domainName) => ({ domainName })),
+      { domainName: 'www.pragma-music.fr', hostedZone },
+    ],
+    retiredServiceWorkerPath: '/sw.js',
+  };
+}
+
+// @FollowsBlueprint test-cdk-synth
+describe('StaticSite (prod) — a site moved to its own domain', () => {
+  const tpl = synth((stack) => {
+    new StaticSite(stack, 'Site', {
+      app: 'pragma',
+      stage: 'prod',
+      domainName: 'pragma-music.fr',
+      customDomain: buildCustomDomain(stack, ['pragma.borso.fr']),
+      assetsPath: '.',
+      spaFallback: true,
+      api: {
+        domainName: 'x.execute-api.eu-west-3.amazonaws.com',
+        originVerifyValue: ORIGIN_VERIFY_VALUE,
+      },
+    });
+  });
+
+  it('serves the new domain and every redirected one from the same distribution, so no alias moves', () => {
+    tpl.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        Aliases: ['pragma-music.fr', 'pragma.borso.fr', 'www.pragma-music.fr'],
+        ViewerCertificate: Match.objectLike({
+          AcmCertificateArn: 'arn:aws:acm:us-east-1:123456789012:certificate/moved',
+        }),
+      }),
+    });
+  });
+
+  it('keeps the logical id of the record in the shared zone, so the old record is never replaced', () => {
+    const records = tpl.findResources('AWS::Route53::RecordSet');
+    const sharedZoneRecords = Object.entries(records).filter(([, record]) =>
+      JSON.stringify(record).includes('pragma.borso.fr.'),
+    );
+    expect(
+      sharedZoneRecords.map(([logicalId]) => logicalId.replace(/[0-9A-F]{8}$/, '')),
+    ).toStrictEqual(['SiteAliasA', 'SiteAliasAAAA']);
+  });
+
+  it('points the new domain and its www at the distribution from their own zone', () => {
+    for (const name of ['pragma-music.fr.', 'www.pragma-music.fr.']) {
+      for (const type of ['A', 'AAAA']) {
+        tpl.hasResourceProperties('AWS::Route53::RecordSet', {
+          Name: name,
+          Type: type,
+          HostedZoneId: 'ZMOVED',
+        });
+      }
+    }
+  });
+
+  it('puts the redirect in front of the page rewrite and the API viewer address alike', () => {
+    const functionCodes = Object.values(tpl.findResources('AWS::CloudFront::Function')).map(
+      (resource) => JSON.stringify(resource),
+    );
+    expect(functionCodes).toHaveLength(2);
+    for (const code of functionCodes) {
+      expect(code).toContain('canonicalHostResponse');
+      expect(code).toContain('pragma-music.fr');
+    }
+  });
+});
+
+describe('StaticSite (prod) — hostnames in the shared zone', () => {
+  it('refuses two hostnames in the shared zone, whose records would share one logical id', () => {
+    expect(() =>
+      synth((stack) => {
+        new StaticSite(stack, 'Site', {
+          app: 'pragma',
+          stage: 'prod',
+          domainName: 'pragma-music.fr',
+          customDomain: {
+            ...buildCustomDomain(stack, ['pragma.borso.fr', 'band.borso.fr']),
+          },
+          assetsPath: '.',
+        });
+      }),
+    ).toThrow('StaticSite: at most one hostname may live in the shared hosted zone.');
+  });
+
+  it('adds no redirect when a custom domain redirects nothing', () => {
+    const tpl = synth((stack) => {
+      new StaticSite(stack, 'Site', {
+        app: 'pragma',
+        stage: 'prod',
+        domainName: 'pragma-music.fr',
+        customDomain: { ...buildCustomDomain(stack, []), redirectedDomains: [] },
+        assetsPath: '.',
+      });
+    });
+    expect(JSON.stringify(tpl.toJSON())).not.toContain('canonicalHostResponse');
   });
 });

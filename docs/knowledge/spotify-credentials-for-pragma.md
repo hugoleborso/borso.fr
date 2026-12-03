@@ -29,7 +29,7 @@ track.
 2. *Create app*. The name and description are free text. The redirect URI is
    required by the form but never used: this application speaks the
    client-credentials flow, which has no user to redirect, so any valid URL
-   (`https://pragma.borso.fr`) is fine.
+   (`https://pragma-music.fr`) is fine.
 3. In the app's settings, copy the **Client ID** and reveal the **Client
    secret**.
 

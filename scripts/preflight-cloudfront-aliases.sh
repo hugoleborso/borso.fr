@@ -34,7 +34,8 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 
-# Collect every Aliases.Items entry from every Distribution resource in the synth.
+# Collect every alias from every Distribution resource in the synth. A CloudFormation
+# template holds them as a plain `Aliases` array, not the API's `Aliases.Items`.
 templates=()
 if [ -d "$INPUT_PATH" ]; then
   while IFS= read -r template; do templates+=("$template"); done < <(find "$INPUT_PATH" -maxdepth 1 -name '*.template.json')
@@ -56,7 +57,7 @@ desired_aliases=$(
       .Resources
       | to_entries[]
       | select(.value.Type == "AWS::CloudFront::Distribution")
-      | .value.Properties.DistributionConfig.Aliases.Items // []
+      | .value.Properties.DistributionConfig.Aliases // []
       | .[]
     ' "$template" 2>/dev/null || true
   done | sort -u
@@ -72,27 +73,31 @@ existing=$(aws cloudfront list-distributions \
   --output text \
   --query 'DistributionList.Items[].[Id, join(`,`, Aliases.Items || `[]`)]')
 
+# The distributions the synthesized stacks already own may keep their aliases: a
+# redeploy is not a conflict. A stack that does not exist yet owns none.
+owned_distribution_ids=$(
+  for template in "${templates[@]}"; do
+    stack_name=$(basename "$template" .template.json)
+    aws cloudformation describe-stack-resources \
+      --stack-name "$stack_name" \
+      --query "StackResources[?ResourceType=='AWS::CloudFront::Distribution'].PhysicalResourceId" \
+      --output text 2>/dev/null | tr '\t' '\n' || true
+  done | sort -u
+)
+
 conflicts=()
 while IFS= read -r alias; do
   [ -z "$alias" ] && continue
   while IFS=$'\t' read -r dist_id alias_csv; do
     [ -z "$dist_id" ] && continue
+    if grep -qx "$dist_id" <<< "$owned_distribution_ids"; then
+      continue
+    fi
     if printf '%s' "$alias_csv" | tr ',' '\n' | grep -qx "$alias"; then
       conflicts+=("$alias|$dist_id")
     fi
   done <<< "$existing"
 done <<< "$desired_aliases"
-
-# Filter out conflicts where the distribution that owns the alias is *the same*
-# distribution the synth manages. We approximate by checking whether the
-# template's CloudFormationOwned tag matches the live distribution's stack.
-# Simpler approximation: if the desired alias appears in exactly one live
-# distribution AND that distribution's id is the one the synth claims, it's
-# the same resource — pass. Otherwise it's a conflict.
-#
-# For the borso-fr migration case the new stack does NOT yet exist, so any
-# existing claim is a conflict. We surface every match and let the operator
-# decide.
 
 if [ ${#conflicts[@]} -eq 0 ]; then
   printf '\033[32m[cf-aliases] OK\033[0m all desired aliases free or owned by this stack.\n'

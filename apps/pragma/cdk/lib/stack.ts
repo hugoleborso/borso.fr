@@ -7,6 +7,7 @@ import {
   PreviewableApp,
   type SourceMapUpload,
   type Stage,
+  type StaticSiteCustomDomain,
   WebSocketChannel,
 } from '@borso/infra';
 import { Duration, RemovalPolicy, Stack, TimeZone } from 'aws-cdk-lib';
@@ -88,6 +89,7 @@ export interface BuildPragmaAppStackProps {
   readonly stage: Stage;
   readonly prNumber?: number;
   readonly domainName: string | undefined;
+  readonly customDomain?: StaticSiteCustomDomain;
   readonly assetsPath: string;
   readonly apiEntry: string;
   readonly websocketEntry: string;
@@ -216,6 +218,7 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
     stage: props.stage,
     ...(props.prNumber === undefined ? {} : { prNumber: props.prNumber }),
     ...(props.domainName === undefined ? {} : { domainName: props.domainName }),
+    ...(props.customDomain === undefined ? {} : { customDomain: props.customDomain }),
     frontend: { distPath: props.assetsPath },
     api: {
       entry: props.apiEntry,

@@ -66,7 +66,7 @@ function buildAppStackTemplate(stage: 'prod' | 'preview'): Template {
     scope: stack,
     stage,
     ...(stage === 'preview' ? { prNumber: PREVIEW_PR_NUMBER } : {}),
-    domainName: stage === 'prod' ? 'pragma.borso.fr' : undefined,
+    domainName: stage === 'prod' ? 'pragma-music.fr' : undefined,
     assetsPath: FAKE_ASSETS_DIR,
     apiEntry: FAKE_API_ENTRY,
     websocketEntry: WEBSOCKET_ENTRY,
@@ -313,7 +313,7 @@ describe('pragma app stack', () => {
   it('passes the relying party of the stage a passkey is enrolled on', () => {
     const expectedOrigins = {
       preview: 'https://pragma-pr-1.preview.borso.fr',
-      prod: 'https://pragma.borso.fr',
+      prod: 'https://pragma-music.fr',
     };
     for (const stage of ['prod', 'preview'] as const) {
       const template = synthAppStack(stage);
@@ -330,8 +330,8 @@ describe('pragma app stack', () => {
 
   it('tells the API which origin issues assistant tokens and which serves the consent page', () => {
     expect(readApiVariables('prod')).toMatchObject({
-      OAUTH_ISSUER: 'https://pragma.borso.fr',
-      OAUTH_CONSENT_ORIGIN: 'https://pragma.borso.fr',
+      OAUTH_ISSUER: 'https://pragma-music.fr',
+      OAUTH_CONSENT_ORIGIN: 'https://pragma-music.fr',
     });
     expect(readApiVariables('preview')).toMatchObject({
       OAUTH_ISSUER: 'https://pragma-pr-1-api.preview.borso.fr',
@@ -439,7 +439,7 @@ describe('pragma app stack', () => {
       'AWS::CloudFront::Distribution',
       Match.objectLike({
         DistributionConfig: Match.objectLike({
-          Aliases: Match.arrayWith(['pragma.borso.fr']),
+          Aliases: Match.arrayWith(['pragma-music.fr']),
         }),
       }),
     );
