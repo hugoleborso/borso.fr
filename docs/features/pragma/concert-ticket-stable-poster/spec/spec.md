@@ -36,7 +36,7 @@ The recording shows the same hour touching the edge of a 402 px screen.
 
 5. Below 768 px, the poster layout's hour scales with the screen width,
    from 21 px up to its 34 px size, so that "7:39 PM" in English ends inside
-   the ticket from 375 px up. It reaches 34 px at 430 px wide.
+   the ticket from 375 px up. It reaches 34 px at 419 px wide.
 6. If a longer date and hour still do not fit, such as "Wednesday,
    September" with "12:30 PM", the hour moves to a second line of the band
    instead of leaving the ticket.
