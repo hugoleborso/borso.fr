@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull } from 'drizzle-orm';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { sessionTable } from '../sessions/sessions.schema';
@@ -184,7 +184,7 @@ export async function listRegistrationsOfConcert(
     .select(REGISTRATION_PROJECTION)
     .from(concertRegistrationTable)
     .where(eq(concertRegistrationTable.sessionId, sessionId))
-    .orderBy(asc(concertRegistrationTable.registeredAt));
+    .orderBy(desc(concertRegistrationTable.registeredAt));
 }
 
 export async function listDistinctWishedSongIds(): Promise<string[]> {
