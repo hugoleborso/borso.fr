@@ -293,7 +293,7 @@ describe('concert registrations controller (back-e2e)', () => {
       }),
       registrationsEnvelope,
     );
-    expect(listed.registrations.map((registration) => registration.email)).toEqual([
+    expect(listed.registrations.map((registration) => registration.email).toSorted()).toEqual([
       'a.b@free.fr',
       'ab@free.fr',
     ]);
@@ -398,6 +398,31 @@ describe('concert registrations controller (back-e2e)', () => {
     }
     expect(lastStatus).toBe(200);
     expect((await fromOneAddress()).status).toBe(429);
+  });
+
+  it('lists the registrations of a concert newest first', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    const signUps = [
+      { firstName: 'Ana', email: 'ana@example.com', registeredAt: '2026-11-01T18:00:00.000Z' },
+      { firstName: 'Cleo', email: 'cleo@example.com', registeredAt: '2026-11-03T18:00:00.000Z' },
+      { firstName: 'Bea', email: 'bea@example.com', registeredAt: '2026-11-02T18:00:00.000Z' },
+    ];
+    for (const signUp of signUps) {
+      const { registrationId } = await registerOk(app, sessionId, signUp.firstName, signUp.email);
+      await testDatabase()
+        .update(concertRegistrationTable)
+        .set({ registeredAt: new Date(signUp.registeredAt) })
+        .where(eq(concertRegistrationTable.id, registrationId));
+    }
+
+    const listed = await readJson(
+      await jsonRequest(app, `/api/concert-registrations/concerts/${sessionId}/registrations`, {
+        cookieHeader,
+      }),
+      registrationsEnvelope,
+    );
+    expect(listed.registrations.map(({ firstName }) => firstName)).toEqual(['Cleo', 'Bea', 'Ana']);
   });
 
   it('lets the same email sign up for a second concert', async () => {
