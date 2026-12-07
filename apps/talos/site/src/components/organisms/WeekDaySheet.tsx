@@ -1,22 +1,14 @@
-import type { Weather } from '@domain/weather.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../atoms/BottomSheet';
 import { WeatherDot } from '../atoms/WeatherDot';
 import { DISPLAY_LOCALE, formatLongDay } from '../../lib/calendar-day.utils';
+import type { ListedWeekDay } from '../../lib/queries/week-load.queries';
 import { selectWeatherFillClass } from './weather-words.core';
 import { describeMeetingHours } from './week-load.core';
 
-export interface SheetWeekDay {
-  readonly date: string;
-  readonly meetingHours: number;
-  readonly evening: string | null;
-  readonly load: Weather | null;
-  readonly sport: string | null;
-}
-
 export interface WeekDaySheetProps {
-  readonly day: SheetWeekDay;
+  readonly day: ListedWeekDay;
   readonly onClose: () => void;
 }
 
@@ -37,14 +29,14 @@ export function WeekDaySheet({ day, onClose }: WeekDaySheetProps): JSX.Element {
         <li className={LINE_CLASS_NAME}>
           <WeatherDot fillClassName={selectWeatherFillClass(day.load)} />
           {day.evening === null
-            ? t('week.day.evening-free')
-            : t('week.day.evening', { evening: day.evening })}
+            ? t('today.week.day.evening-free')
+            : t('today.week.day.evening', { evening: day.evening })}
         </li>
         <li className={LINE_CLASS_NAME}>
           <WeatherDot fillClassName={day.sport === null ? 'bg-line-strong' : 'bg-success'} />
           {day.sport === null
-            ? t('week.day.sport-rest')
-            : t('week.day.sport', { sport: day.sport })}
+            ? t('today.week.day.sport-rest')
+            : t('today.week.day.sport', { sport: day.sport })}
         </li>
       </ul>
     </BottomSheet>

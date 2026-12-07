@@ -1,5 +1,4 @@
 import type { FocusItem } from '@domain/focus.core';
-import type { Weather } from '@domain/weather.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../atoms/BottomSheet';
@@ -7,20 +6,14 @@ import { WeatherDot } from '../atoms/WeatherDot';
 import { QueryState } from '../molecules/QueryState';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { useTodos } from '../../lib/queries/todos.queries';
+import type { ListedTopic } from '../../lib/queries/topics.queries';
 import { type MatchedFocusItem, selectTopicOpenTodos } from './focus-topic.core';
 import { ListedTodoRow } from './ListedTodoRow';
 import { mergeTodoLists } from './todo-list.core';
 import { selectWeatherFillClass, selectWeatherWordsKey } from './weather-words.core';
 
-export interface SheetTopic {
-  readonly page: string;
-  readonly title: string;
-  readonly weather: Weather | null;
-  readonly reason: string | null;
-}
-
 export interface FocusTopicSheetProps {
-  readonly matched: MatchedFocusItem<FocusItem, SheetTopic>;
+  readonly matched: MatchedFocusItem<FocusItem, ListedTopic>;
   readonly onClose: () => void;
 }
 

@@ -106,7 +106,7 @@ Lives in: `api/src/freshness/`
 
 Invariants: `api/src/freshness/INVARIANTS.md`
 
-Not to be confused with: an overdue todo, which the « En retard » tile counts; a recurring task that is due.
+Not to be confused with: an overdue todo, which the Todo screen shows first in « Aujourd'hui » with a red « en retard » line; a recurring task that is due.
 
 ## Day plan
 

@@ -1,3 +1,4 @@
+import { MAXIMUM_FOCUS_ITEMS } from '@domain/focus.core';
 import { foldForSearch } from '@domain/search.core';
 
 export interface TitledItem {
@@ -18,8 +19,6 @@ export interface TopicTodo {
   readonly topic?: string;
 }
 
-const FOCUS_ROW_LIMIT = 3;
-
 function foldTitle(title: string): string {
   return foldForSearch(title.trim());
 }
@@ -35,7 +34,7 @@ export function matchFocusTopics<Item extends TitledItem, Topic extends PagedTop
 ): MatchedFocusItem<Item, Topic>[] {
   return items
     .filter(hasTitle)
-    .slice(0, FOCUS_ROW_LIMIT)
+    .slice(0, MAXIMUM_FOCUS_ITEMS)
     .map((item) => ({
       item,
       topic: topics.find((topic) => foldTitle(topic.title) === foldTitle(item.title)) ?? null,

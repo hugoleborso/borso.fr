@@ -16,32 +16,38 @@ export function WeekFocus(): JSX.Element {
   const focus = useFocus();
   const topics = useTopics();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const missingQuery = [focus, topics].find((query) => query.data === undefined);
   const matchedItems = matchFocusTopics(focus.data?.items ?? [], topics.data?.topics ?? []);
   const openItem = openIndex === null ? undefined : matchedItems[openIndex];
   return (
     <section>
       <BlockLabel>{t('today.focus.label')}</BlockLabel>
-      {focus.data === undefined ? (
-        <QueryState isPending={focus.isPending} onRetry={() => void focus.refetch()} />
-      ) : matchedItems.length === 0 ? (
-        <p className="m-0 py-2 text-body-sm text-ink-muted">{t('today.focus.none')}</p>
+      {missingQuery === undefined ? (
+        matchedItems.length === 0 ? (
+          <p className="m-0 py-2 text-body-sm text-ink-muted">{t('today.focus.none')}</p>
+        ) : (
+          <Card padding="none">
+            <ul className="m-0 p-0 list-none">
+              {matchedItems.map(({ item, topic }, index) => {
+                const wordsKey = selectWeatherWordsKey(topic?.weather ?? null);
+                return (
+                  <FocusRow
+                    key={item.title}
+                    title={item.title}
+                    weatherWords={wordsKey === null ? null : t(wordsKey)}
+                    dotClassName={selectWeatherFillClass(topic?.weather ?? null)}
+                    onOpen={() => setOpenIndex(index)}
+                  />
+                );
+              })}
+            </ul>
+          </Card>
+        )
       ) : (
-        <Card padding="none">
-          <ul className="m-0 p-0 list-none">
-            {matchedItems.map(({ item, topic }, index) => {
-              const wordsKey = selectWeatherWordsKey(topic?.weather ?? null);
-              return (
-                <FocusRow
-                  key={item.title}
-                  title={item.title}
-                  weatherWords={wordsKey === null ? null : t(wordsKey)}
-                  dotClassName={selectWeatherFillClass(topic?.weather ?? null)}
-                  onOpen={() => setOpenIndex(index)}
-                />
-              );
-            })}
-          </ul>
-        </Card>
+        <QueryState
+          isPending={missingQuery.isPending}
+          onRetry={() => void missingQuery.refetch()}
+        />
       )}
       {openItem === undefined ? null : (
         <FocusTopicSheet matched={openItem} onClose={() => setOpenIndex(null)} />

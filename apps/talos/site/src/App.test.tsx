@@ -512,6 +512,24 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
+  it('shows the retry in the focus block when the topics fail, and the rows once they answer', async () => {
+    const routes: Record<string, unknown> = { ...DAY_ROUTES, '/api/topics': undefined };
+    const tree = await openDay(routes, 'Réessayer');
+    const { container } = tree;
+    const focusBlock = [...container.querySelectorAll('main section')].find((section) =>
+      section.textContent.startsWith('Focus de la semaine'),
+    );
+    expect(focusBlock?.textContent).toContain('Réessayer');
+    expect(focusBlock?.textContent).not.toContain('Atelier Acme');
+    routes['/api/topics'] = TOPICS;
+    const retry = focusBlock?.querySelector('button');
+    if (retry === null || retry === undefined) throw new Error('no retry in the focus block');
+    fireEvent.click(retry);
+    await flushUntil(() => container.textContent.includes('à pousser'));
+    expect(container.textContent).toContain('Atelier Acme');
+    tree.unmount();
+  });
+
   it('puts « Parler à Talos » in the tab bar of every screen, opening Claude Code on the build environment', async () => {
     window.history.replaceState(null, '', '/recurring');
     restoreFetch = stubFetch(answerFrom(TALK_ROUTES)).restore;

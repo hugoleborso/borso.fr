@@ -18,7 +18,7 @@ import {
   findLastTodoPosition,
   findProposal,
   findState,
-  findTodo,
+  findTodoForUpdate,
   type MemoryExecutor,
 } from './memory.repository';
 import { appendDocumentLine } from './memory-document-append.repository';
@@ -99,13 +99,13 @@ export async function addTodoOperation(
 ): Promise<OperationOutcome> {
   const lastPosition = await findLastTodoPosition(context.executor, operation.list);
   const after = planTodoInsert(operation, randomUUID(), lastPosition, context.today, context.now);
-  const before = await findTodo(context.executor, after.id);
+  const before = await findTodoForUpdate(context.executor, after.id);
   await upsertTodo(context.executor, after);
   return { id: after.id, status: before === null ? 'created' : 'updated', before, after };
 }
 
 async function getTodo(executor: MemoryExecutor, id: string) {
-  return (await findTodo(executor, id)) ?? refuseUnknown('todo', id);
+  return (await findTodoForUpdate(executor, id)) ?? refuseUnknown('todo', id);
 }
 
 export async function updateTodoOperation(

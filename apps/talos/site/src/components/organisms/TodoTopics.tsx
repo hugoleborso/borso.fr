@@ -1,5 +1,4 @@
 import type { Todo } from '@domain/todo.core';
-import type { Weather } from '@domain/weather.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +10,7 @@ import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useOpenCommitments } from '../../lib/queries/commitments.queries';
+import type { ListedTopic } from '../../lib/queries/topics.queries';
 import { buildCommitmentHref, selectPageName } from '../../lib/wikilinks.core';
 import { selectCommitmentHeadline } from './commitment-board.core';
 import { ListedTodoRow } from './ListedTodoRow';
@@ -20,17 +20,9 @@ import { selectTodoMoment } from './todo-moments.core';
 import { groupTodosByTopic, selectAwaitedCommitments } from './todo-topics.core';
 import { selectWeatherFillClass } from './weather-words.core';
 
-export interface TodayTopic {
-  readonly page: string;
-  readonly title: string;
-  readonly weather: Weather | null;
-  readonly reason: string | null;
-  readonly commitmentPaths: readonly string[];
-}
-
 export interface TodoViewProps {
   readonly todos: readonly ListedTodo<Todo>[];
-  readonly topics: readonly TodayTopic[];
+  readonly topics: readonly ListedTopic[];
   readonly isSorted: boolean;
   readonly today: string;
 }

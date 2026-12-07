@@ -39,8 +39,9 @@ export function TodoBoard(): JSX.Element {
   ].filter(({ query }) => query.data === undefined);
   const isLoading = missingLists.some(({ query }) => query.isPending);
   const failedLists = missingLists.filter(({ query }) => !query.isPending);
+  const isTopicMissing = view === 'topic' && topics.data === undefined;
   return (
-    <div className="flex flex-col h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
+    <div className="flex flex-col h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
       <PageTitle hasMark>{t('todo.title')}</PageTitle>
       <SegmentedFilter
         label={t('todo.view.label')}
@@ -57,11 +58,13 @@ export function TodoBoard(): JSX.Element {
         ))}
         {isLoading ? (
           <QueryState isPending onRetry={() => undefined} />
+        ) : isTopicMissing ? (
+          <QueryState isPending={topics.isPending} onRetry={() => void topics.refetch()} />
         ) : (
           <ViewBody
             todos={todos}
             topics={topicList}
-            isSorted={topics.data === undefined || topics.data.generatedAt !== null}
+            isSorted={topicList.length > 0 || topics.data?.generatedAt !== null}
             today={today}
           />
         )}

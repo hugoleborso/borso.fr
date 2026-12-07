@@ -31,16 +31,16 @@ export function WeekLoadPanel(): JSX.Element {
   }
   const { week } = weekLoad.data;
   if (week === null) {
-    return <p className="m-0 py-3 text-body-sm text-ink-muted">{t('week.none')}</p>;
+    return <p className="m-0 py-3 text-body-sm text-ink-muted">{t('today.week.none')}</p>;
   }
   const openDay = week.days.find((day) => day.date === openDate);
   return (
-    <section aria-label={t('week.label')} className="flex flex-col gap-3">
+    <section aria-label={t('today.week.label')} className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         {week.score === null ? null : (
           <span className="font-mono text-display font-bold tabular-nums text-ink">
             {week.score}
-            <span className="text-heading text-ink-muted">{t('week.score-scale')}</span>
+            <span className="text-heading text-ink-muted">{t('today.week.score-scale')}</span>
           </span>
         )}
         <div className="min-w-0">
@@ -54,7 +54,7 @@ export function WeekLoadPanel(): JSX.Element {
           )}
           {week.deadlineCount === null ? null : (
             <p className="m-0 text-caption text-ink-muted">
-              {t('week.deadlines', { count: week.deadlineCount })}
+              {t('today.week.deadlines', { count: week.deadlineCount })}
             </p>
           )}
         </div>
@@ -71,9 +71,9 @@ export function WeekLoadPanel(): JSX.Element {
               fillRatio={selectBarFillRatio(day.meetingHours)}
               fillClassName={selectWeatherFillClass(day.load)}
               hoursLabel={t(columnHours.key, { hours: columnHours.hours })}
-              sportLabel={day.sport === null ? null : t('week.column.sport')}
+              sportLabel={day.sport === null ? null : t('today.week.column.sport')}
               isToday={day.date === today}
-              accessibleName={t('week.column.name', {
+              accessibleName={t('today.week.column.name', {
                 day: formatLongDay(day.date, DISPLAY_LOCALE),
                 hours: t(hours.key, { hours: hours.hours }),
                 load: t(selectLoadLabelKey(day.load)),

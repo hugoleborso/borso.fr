@@ -174,6 +174,18 @@ export async function findTodo(
   return rows[0] ?? null;
 }
 
+export async function findTodoForUpdate(
+  executor: MemoryExecutor,
+  id: string,
+): Promise<typeof memoryTodoTable.$inferSelect | null> {
+  const rows = await executor
+    .select()
+    .from(memoryTodoTable)
+    .where(eq(memoryTodoTable.id, id))
+    .for('update');
+  return rows[0] ?? null;
+}
+
 export async function listTodos(): Promise<(typeof memoryTodoTable.$inferSelect)[]> {
   return await getDatabase()
     .select()

@@ -10,7 +10,11 @@ and the tests that hold them. A `Held by` path is relative to `apps/talos/`.
 - Attributes the code does not know are kept on rewrite (`domain/line-attributes.core.ts`).
 - Two files hold todos, each a `TodoList` named by `TodoListName` (`domain/todo-list.core.ts`): `main` for `todo.md`, `work` for `todo-taff.md`, the day-to-day work of the owner's assignments. Only `main` reaches the today screen (`isTodoListShownOnToday`).
 - The Todo screen shows one merged list of `main` and `work`. A work todo wears « taff », and every row acts on its own list. The quick add always writes to `main`.
+Held by: `site/src/components/organisms/todo-list.core.test.ts` › lists the personal todos then the work ones, each marked with its list
+Held by: `site/src/App.todo.test.tsx` › keeps the tabs, opens by moment, and merges both lists without the old switches
+Held by: `site/src/App.todo.test.tsx` › checks a work row on the work list, and adds to the personal list whatever the view
 - A done todo shows on the Todo screen only on the day it was done (`doneOn` equal to today), struck through in its group, and does not count in the group.
+Held by: `site/src/components/organisms/todo-moments.core.test.ts` › keeps a todo done today struck in its group without counting it, and hides older ones
 - A todo is **topic**-tagged when its `extra` holds `sujet` with a non-empty value. It is « prêt » (it carries `ready`) only when its `extra` holds `pret_lien` with an absolute `http:` or `https:` address; `pret_recap` alone makes nothing ready, and a `javascript:` or relative link gives no `ready`. When a key appears twice, the last pair wins. Other `extra` keys are kept on rewrite and never reach the payload.
 Held by: `api/src/todos/todos.core.test.ts` › carries the ready step of a web address with its trimmed recap
 Held by: `api/src/todos/todos.core.test.ts` › gives no ready step for a recap alone

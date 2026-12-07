@@ -4,9 +4,9 @@ import { selectWeatherFillClass, selectWeatherWordsKey } from './weather-words.c
 // @FollowsBlueprint test-pure-unit
 describe('selectWeatherWordsKey', () => {
   it('names each weather in words, and none for an unknown one', () => {
-    expect(selectWeatherWordsKey('green')).toBe('weather.green');
-    expect(selectWeatherWordsKey('orange')).toBe('weather.orange');
-    expect(selectWeatherWordsKey('red')).toBe('weather.red');
+    expect(selectWeatherWordsKey('green')).toBe('today.focus.weather.green');
+    expect(selectWeatherWordsKey('orange')).toBe('today.focus.weather.orange');
+    expect(selectWeatherWordsKey('red')).toBe('today.focus.weather.red');
     expect(selectWeatherWordsKey(null)).toBeNull();
   });
 });

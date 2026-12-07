@@ -2,9 +2,9 @@ import type { Weather } from '@domain/weather.core';
 import type { ParseKeys } from 'i18next';
 
 const WEATHER_WORDS_KEY: Readonly<Record<Weather, ParseKeys>> = {
-  green: 'weather.green',
-  orange: 'weather.orange',
-  red: 'weather.red',
+  green: 'today.focus.weather.green',
+  orange: 'today.focus.weather.orange',
+  red: 'today.focus.weather.red',
 };
 
 const WEATHER_FILL_CLASS: Readonly<Record<Weather, string>> = {

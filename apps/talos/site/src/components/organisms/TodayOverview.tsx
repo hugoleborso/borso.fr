@@ -24,7 +24,7 @@ export function TodayOverview(): JSX.Element {
   const [mode, setMode] = useState<DayMode>('today');
   const ModeBody = MODE_BODY[mode];
   return (
-    <div className="flex flex-col gap-3 min-h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] pb-3">
+    <div className="flex flex-col gap-3 min-h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] pb-3">
       <DayHeader />
       <NextMeeting />
       <SegmentedFilter

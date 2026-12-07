@@ -21,29 +21,29 @@ describe('selectBarFillRatio', () => {
 
 describe('selectVerdictLabelKey', () => {
   it('names each verdict', () => {
-    expect(selectVerdictLabelKey('light')).toBe('week.verdict.light');
-    expect(selectVerdictLabelKey('normal')).toBe('week.verdict.normal');
-    expect(selectVerdictLabelKey('busy')).toBe('week.verdict.busy');
+    expect(selectVerdictLabelKey('light')).toBe('today.week.verdict.light');
+    expect(selectVerdictLabelKey('normal')).toBe('today.week.verdict.normal');
+    expect(selectVerdictLabelKey('busy')).toBe('today.week.verdict.busy');
   });
 });
 
 describe('selectLoadLabelKey', () => {
   it('names each load in words, so the colour is not alone', () => {
-    expect(selectLoadLabelKey('green')).toBe('week.load.green');
-    expect(selectLoadLabelKey('orange')).toBe('week.load.orange');
-    expect(selectLoadLabelKey('red')).toBe('week.load.red');
-    expect(selectLoadLabelKey(null)).toBe('week.load.unknown');
+    expect(selectLoadLabelKey('green')).toBe('today.week.load.green');
+    expect(selectLoadLabelKey('orange')).toBe('today.week.load.orange');
+    expect(selectLoadLabelKey('red')).toBe('today.week.load.red');
+    expect(selectLoadLabelKey(null)).toBe('today.week.load.unknown');
   });
 });
 
 describe('describeMeetingHours', () => {
   it('writes the hours with a decimal comma, and no meeting for zero', () => {
     expect(describeMeetingHours(5.5, FRENCH)).toStrictEqual({
-      key: 'week.day.meeting-hours',
+      key: 'today.week.day.meeting-hours',
       hours: '5,5',
     });
     expect(describeMeetingHours(0, FRENCH)).toStrictEqual({
-      key: 'week.day.no-meeting',
+      key: 'today.week.day.no-meeting',
       hours: '0',
     });
   });
@@ -52,11 +52,11 @@ describe('describeMeetingHours', () => {
 describe('describeColumnHours', () => {
   it('writes the hours of a column, a dash for zero', () => {
     expect(describeColumnHours(7.25, FRENCH)).toStrictEqual({
-      key: 'week.column.hours',
+      key: 'today.week.column.hours',
       hours: '7,3',
     });
     expect(describeColumnHours(0, FRENCH)).toStrictEqual({
-      key: 'week.column.no-hours',
+      key: 'today.week.column.no-hours',
       hours: '0',
     });
   });

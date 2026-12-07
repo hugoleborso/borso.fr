@@ -1,10 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
+import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
 
 export const weekLoadKeys = {
   all: ['week-load'] as const,
   week: () => [...weekLoadKeys.all, 'week'] as const,
 };
+
+type WeekLoadResponse = InferResponseType<(typeof api.api)['week-load']['$get'], 200>;
+export type ListedWeekDay = NonNullable<WeekLoadResponse['week']>['days'][number];
 
 // @FollowsBlueprint query-module
 export function useWeekLoad() {

@@ -259,6 +259,41 @@ describe('the one todo tab', () => {
     expect(readGroups(tree).map((group) => group.label)).toStrictEqual(['Sans sujet']);
   });
 
+  it('shows the sorted topics without the not-sorted line when the state has topics but no generation time', async () => {
+    stub = serve({ ...READS, '/api/topics': { ...TOPICS, generatedAt: null } });
+    tree = await openApp('/todos', WORK_TODO.text);
+    chooseView(tree, 'Par sujet');
+    await flushUntil(() => tree?.container.textContent.includes('Renvoyer le contrat') === true);
+    expect(tree.container.textContent).not.toContain("Talos n'a pas encore rangé tes sujets");
+    expect(readGroups(tree).map((group) => group.label)).toStrictEqual([
+      'Revue AtlasChiffres à consolider',
+      'Serre',
+      'Sans sujet',
+    ]);
+  });
+
+  it('shows the retry instead of « Sans sujet » when the topics fail, and the groups once they answer', async () => {
+    const reads: Record<string, unknown> = { ...READS, '/api/topics': undefined };
+    stub = serve(reads);
+    tree = await openApp('/todos', WORK_TODO.text);
+    chooseView(tree, 'Par sujet');
+    await flushUntil(() => tree?.container.textContent.includes('Réessayer') === true);
+    expect(readGroups(tree)).toStrictEqual([]);
+    expect(tree.container.textContent).not.toContain('Sans sujet');
+    reads['/api/topics'] = TOPICS;
+    const retry = [...tree.container.querySelectorAll('[data-todo-list] button')].find(
+      (button) => button.textContent === 'Réessayer',
+    );
+    if (retry === undefined) throw new Error('no retry in the topic view');
+    fireEvent.click(retry);
+    await flushUntil(() => tree?.container.textContent.includes('Revue Atlas') === true);
+    expect(readGroups(tree).map((group) => group.label)).toStrictEqual([
+      'Revue AtlasChiffres à consolider',
+      'Serre',
+      'Sans sujet',
+    ]);
+  });
+
   it('checks a work row on the work list, and adds to the personal list whatever the view', async () => {
     stub = serve(READS);
     tree = await openApp('/todos', WORK_TODO.text);
