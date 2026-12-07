@@ -33,6 +33,7 @@ describe('listSimpleCommands', () => {
   it('keeps an assignment argument as written', () => {
     expect(listSimpleCommands('env FOO=bar node x.ts')).toEqual([
       { name: 'env', args: ['FOO=bar', 'node', 'x.ts'] },
+      { name: 'node', args: ['x.ts'] },
     ]);
   });
 
@@ -44,6 +45,35 @@ describe('listSimpleCommands', () => {
 
   it('skips a bare assignment, which runs no command', () => {
     expect(listSimpleCommands('FOO=bar')).toEqual([]);
+  });
+
+  it('also lists the command a timeout, env, nice or nohup runs, after its options, assignments and numbers', () => {
+    expect(
+      listSimpleCommands(
+        'timeout -k 5 590 pnpm run test:e2e -- a.ts; env -i A=1 nice -n 5 nohup git push',
+      ),
+    ).toEqual([
+      {
+        name: 'timeout',
+        args: ['-k', '5', '590', 'pnpm', 'run', 'test:e2e', '--', 'a.ts'],
+      },
+      { name: 'pnpm', args: ['run', 'test:e2e', '--', 'a.ts'] },
+      {
+        name: 'env',
+        args: ['-i', 'A=1', 'nice', '-n', '5', 'nohup', 'git', 'push'],
+      },
+      { name: 'nice', args: ['-n', '5', 'nohup', 'git', 'push'] },
+      { name: 'nohup', args: ['git', 'push'] },
+      { name: 'git', args: ['push'] },
+    ]);
+  });
+
+  it('lists a wrapper that names no command on its own', () => {
+    expect(listSimpleCommands('timeout --help; env; echo git')).toEqual([
+      { name: 'timeout', args: ['--help'] },
+      { name: 'env', args: [] },
+      { name: 'echo', args: ['git'] },
+    ]);
   });
 });
 

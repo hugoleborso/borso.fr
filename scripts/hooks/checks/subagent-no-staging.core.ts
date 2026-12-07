@@ -11,11 +11,7 @@ const CHANGE_DIRECTORY = /(^|[;&|(]|\bthen\b|\bdo\b)\s*cd\s+([^\s;&|)]+)/gu;
 const EXPLICIT_DIRECTORY = /.*git\s+-C\s+(\S+)/u;
 
 function findStaging(lines: readonly string[]): string | null {
-  for (const line of lines) {
-    const match = STAGING.exec(line);
-    if (match !== null) return match[0];
-  }
-  return null;
+  return lines.map((line) => STAGING.exec(line)?.[0]).find((match) => match !== undefined) ?? null;
 }
 
 function joinDirectory(base: string, directory: string): string {

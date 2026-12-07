@@ -34,7 +34,8 @@ branch has no diff, or when the change is documentation only.
    the ADR. A kaizen sweep (`claude/lessons-from-pr-<N>`) passes
    `docs/features/meta/lessons-from-pr-<N>/inventory.md` and no plan.
 2. **Locate the plan.** `plan_path = docs/features/<app>/<slug>/plan/plan.md`.
-   If missing, tell the user and continue.
+   A Tier 1 change writes none, by `/route`, so pass `none`. If a Tier 2
+   plan is missing, tell the user and continue.
 3. **Resolve the workspace.** `app_pkg = "@borso-app/<app>"`, or
    `@borso/infra` for `<app> = infra`.
 4. **Resolve the base ref to a SHA, once.**

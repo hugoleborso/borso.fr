@@ -1,4 +1,5 @@
 // @FollowsBlueprint utils-pure-module
+import { posix } from 'node:path';
 import {
   type Check,
   type HookInput,
@@ -17,11 +18,7 @@ const LEADING_CD = /^\s*cd\s+([^\s;&|]+)/u;
 const EXPLICIT_DIRECTORY = /.*git\s+-C\s+(\S+)/u;
 
 function findFirstMatch(lines: readonly string[], pattern: RegExp): RegExpExecArray | null {
-  for (const line of lines) {
-    const match = pattern.exec(line);
-    if (match !== null) return match;
-  }
-  return null;
+  return lines.map((line) => pattern.exec(line)).find((match) => match !== null) ?? null;
 }
 
 function selectTarget(
@@ -35,20 +32,8 @@ function selectTarget(
   return explicitDirectory ?? leadingCd ?? (input.cwd || world.projectDirectory);
 }
 
-function readGitPath(
-  world: HookWorld,
-  baseArgs: readonly string[],
-  target: string,
-  flag: string,
-): string {
-  const result = world.run('git', [
-    ...baseArgs,
-    '-C',
-    target,
-    'rev-parse',
-    '--path-format=absolute',
-    flag,
-  ]);
+function readGitPath(world: HookWorld, directory: string, flag: string): string {
+  const result = world.run('git', ['-C', directory, 'rev-parse', '--path-format=absolute', flag]);
   return result.status === 0 ? result.stdout.trim() : '';
 }
 
@@ -63,9 +48,9 @@ export const noSharedCheckoutSwitch: Check = {
     const switchText = findFirstMatch(lines, SWITCH)?.[0];
     if (switchText === undefined || PATH_RESTORE.test(switchText)) return PASS;
     const target = selectTarget(input, world, lines, switchText);
-    const baseArgs = input.cwd ? ['-C', input.cwd] : [];
-    const ownGitDirectory = readGitPath(world, baseArgs, target, '--git-dir');
-    const sharedGitDirectory = readGitPath(world, baseArgs, target, '--git-common-dir');
+    const directory = input.cwd ? posix.resolve(input.cwd, target) : target;
+    const ownGitDirectory = readGitPath(world, directory, '--git-dir');
+    const sharedGitDirectory = readGitPath(world, directory, '--git-common-dir');
     if (ownGitDirectory === '' || ownGitDirectory !== sharedGitDirectory) return PASS;
     return refuse(RULE, 'switched branches in the main checkout other local sessions share', [
       `${target} is the main checkout, and other local sessions work in it too.`,

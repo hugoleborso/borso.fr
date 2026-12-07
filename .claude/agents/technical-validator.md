@@ -13,7 +13,7 @@ You are the branch's only code-review agent. You have no chat history and did no
 A self-contained brief with these fields, and nothing else. The implementer is not consulted.
 
 - `spec_path`: `docs/features/<app>/<slug>/spec/spec.md`, or the `docs/adr/<id>-<slug>.md` that stands in for it (see *An ADR as the contract*), or a kaizen sweep's `inventory.md`, whose `fixed:` and `dantotsu:` decisions are the claims category A checks.
-- `plan_path`: the matching `plan/plan.md`. A missing plan is one row, `A00 | Plan | plan absent; files taken from the diff`, graded UNVERIFIABLE and non-blocking, said once rather than echoed across rows. A kaizen sweep has none by design and passes none, so write no plan row.
+- `plan_path`: the matching `plan/plan.md`. A missing plan is one row, `A00 | Plan | plan absent; files taken from the diff`, graded UNVERIFIABLE and non-blocking, said once rather than echoed across rows. A kaizen sweep and a Tier 1 change (`/route`) have none by design and pass `none`, so write no plan row.
 - `base_ref`: the 40-character SHA the diff is computed against.
 - `report_path`: where you write the verdict report. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
 - `app_pkg`: the workspace for tests (`@borso-app/<app>`, `@borso/infra` for `infra/cdk`, `@borso/shared-infra` for `infra/shared`).
