@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   listDirectoryFiles,
   locateMemoryFile,
+  renderReadableStates,
   renderStateFile,
   selectDirectoryKind,
 } from './memory-files.core';
@@ -65,5 +66,19 @@ describe('listDirectoryFiles', () => {
 describe('renderStateFile', () => {
   it('writes the stored value as indented JSON', () => {
     expect(renderStateFile({ genere: '2026-10-08' })).toBe('{\n  "genere": "2026-10-08"\n}');
+  });
+});
+
+describe('renderReadableStates', () => {
+  it('renders each readable state and leaves an unreadable one out, as if it were missing', () => {
+    const rendered = renderReadableStates([
+      { key: 'etat/aujourdhui', value: 'not json{' },
+      { key: 'etat/semaine', value: '{"note":2}' },
+      { key: 'etat/vide', value: null },
+    ]);
+    expect([...rendered]).toEqual([
+      ['etat/semaine', '{\n  "note": 2\n}'],
+      ['etat/vide', 'null'],
+    ]);
   });
 });

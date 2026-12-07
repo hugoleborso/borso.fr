@@ -54,3 +54,25 @@ export function listDirectoryFiles(directory: string, slugs: readonly string[]):
 export function renderStateFile(value: unknown): string {
   return JSON.stringify(value, null, JSON_INDENTATION);
 }
+
+export interface StoredState {
+  readonly key: string;
+  readonly value: string | null;
+}
+
+function renderStoredState(text: string | null): string | null {
+  try {
+    return renderStateFile(JSON.parse(text ?? 'null'));
+  } catch {
+    return null;
+  }
+}
+
+export function renderReadableStates(states: readonly StoredState[]): Map<string, string> {
+  const rendered = new Map<string, string>();
+  for (const state of states) {
+    const file = renderStoredState(state.value);
+    if (file !== null) rendered.set(state.key, file);
+  }
+  return rendered;
+}
