@@ -1,8 +1,8 @@
 # A day screen and a todo screen fed by what Talos plans
 
-This spec is ready for `/technical-conception` once the six open questions at the end are answered. Q1, Q2 and Q3 change what the owner sees. Q4 and Q5 change the contract with the agent repository. Q6 changes the i18n setup.
+This spec is ready for `/technical-conception`. The owner answered its six open questions on 2026-12-07. Each answer is written as a requirement where it applies, and *Owner's decisions* at the end says where.
 
-The owner decided on 2026-12-07 to redesign the PWA in lots. This is lot 1. It replaces the « Jour » screen and the Todo screen with the validated mockups of direction A, « Figures rouges » (`homeA()` and `todoA()` of the mockup file the session was given). The agent now writes three memory states for them, `aujourdhui`, `semaine` and `sujets`, and two todo attributes, `extra.sujet` and `extra.pret`. The smallest change that meets the goal is three read routes, two new fields on a todo, and the two screens rebuilt on them. Nothing else in the PWA changes.
+The owner decided on 2026-12-07 to redesign the PWA in lots. This is lot 1. It replaces the « Jour » screen and the Todo screen with the validated mockups of direction A, « Figures rouges » (`homeA()`, `todoA()` and `memoire()` of the session's mockup file `talos-maquettes/index.html`, direction A only). The agent now writes three memory states for them, `aujourdhui`, `semaine` and `sujets`, and two todo attributes, `sujet` and the ready step `pret_lien` and `pret_recap`. The smallest change that meets the goal is three read routes, two new fields on a todo, one optional field on the agent's `todo.update`, the two screens rebuilt on them, and the doors the old « Jour » held moved to the « Mémoire » tab and to Réglages. Nothing else in the PWA changes.
 
 The screen rule the owner set is « rien ne défile, sauf une liste d'éléments du même type ». Everything else goes behind a toggle or a tap that opens the detail.
 
@@ -62,10 +62,14 @@ State `sujets`, written every night:
 
 `meteo` is `vert` (moves without the owner), `orange` (needs his push) or `rouge` (blocked).
 
-Todo attributes, in `memory_todo.extra`:
+The state `semaine` is already read by the assistant's `get_startup_context` section `week`, which prints its `markdown` field and falls back to the whole JSON when there is none (`api/src/memory/memory-context.core.ts:172`). This lot leaves that reader as it is, and the PWA ignores `markdown`.
 
-- `extra.sujet` is the slug of the subject's page.
-- `extra.pret` is `{ "lien": "<url>", "recap": "<one line>" }` in the agent's format document. `memory_todo.extra` stores only `[key, value]` string pairs (`api/src/memory/memory-changes.schema.ts:146`), so how `pret` is stored is open question Q4.
+Todo attributes, in `memory_todo.extra`, which stores only `[key, value]` string pairs (`api/src/memory/memory-changes.schema.ts:146`):
+
+- `sujet` is the slug of the topic's page.
+- The ready step is two pairs. `pret_lien` is an absolute `http:` or `https:` address. `pret_recap` is one line of text, without a line break or a `|`. The todo is « prêt » (ready) when `pret_lien` is present and valid. `pret_recap` alone makes nothing ready.
+
+The agent writes these pairs with `todo.add`, and on a todo that already exists with the new optional `extra` of `todo.update` (A10), so tagging a todo keeps its id. The talos repository's `docs/formats-pwa.md` must describe the same two pairs and the `todo.update` field. This repository cannot write there, so the owner relays it.
 
 The state `focus_candidats` belongs to the Sunday focus screen of lot 2. This lot does not read it.
 
@@ -118,11 +122,14 @@ interface Topic {
 }
 interface Topics { generatedAt: string | null; topics: Topic[] }
 
-interface ReadyStep { link: string | null; recap: string }  // pret: lien, recap
+interface ReadyStep { link: string; recap: string | null }  // pret_lien, pret_recap
 
 // Todo (domain/todo.core.ts) gains two optional fields:
-//   topic?: string      extra.sujet
-//   ready?: ReadyStep   extra.pret
+//   topic?: string      extra sujet
+//   ready?: ReadyStep   extra pret_lien and pret_recap
+
+// The agent's todo.update (memory-changes.schema.ts) gains one optional field:
+//   extra?: [string, string][]   pairs merged into the todo's existing pairs (A10)
 ```
 
 `heures_a_confirmer` and `sources_ko` are not read, since no screen of this lot shows them.
@@ -135,10 +142,12 @@ interface ReadyStep { link: string | null; recap: string }  // pret: lien, recap
 | GET | `/api/week-load` | `{ week: WeekLoad \| null }` |
 | GET | `/api/topics` | `Topics` |
 | GET | `/api/todos`, `/api/work-todos` | unchanged shape, each `Todo` with `topic` and `ready` when present |
+| GET | `/api/today` | trimmed to `{ pendingProposalCount, commitmentCounts, readyDraftCount, reconnectCount, lastRuns }` (A9) |
+| POST | `/api/agent/changes` | `todo.update` accepts `extra` (A10) |
 
 ### Records
 
-No new table and no migration. The three states live in `memory_state`, the two attributes in `memory_todo.extra`.
+No new table and no migration. The three states live in `memory_state`, the attributes in `memory_todo.extra`.
 
 ## A. The API reads the states and the attributes
 
@@ -150,9 +159,11 @@ No new table and no migration. The three states live in `memory_state`, the two 
 | A4 | `GET /api/week-load` answers `{ week: null }` when the state is missing or unreadable, or when today (Europe/Paris) is before `du` or after `au`. | Core tests, including today equal to `du` and to `au` |
 | A5 | A `note` that is not an integer from 1 to 5 reads as `score: null`. An unknown `verdict` reads as `null`. A day without a valid ISO `date` is dropped. A non-numeric or negative `heures_reunion` reads as 0. An unknown `charge` reads as `load: null`. Days are sorted by date. | Core tests |
 | A6 | `GET /api/topics` answers `{ generatedAt: null, topics: [] }` when the state is missing or unreadable. A topic without `page` or `titre` is dropped. An unknown `meteo` reads as `weather: null`. A non-array `engagements` reads as `[]`. An entry of `engagements` loses a trailing `.md`, so it compares with `Commitment.path`. Topics keep the order of the state. | Core tests |
-| A7 | A todo whose `extra` holds `sujet` with a non-empty value carries `topic`. A todo whose `extra` holds the ready step, in the encoding Q4 settles, carries `ready`. `ready.link` is kept only when it is an absolute `http:` or `https:` address, and is `null` otherwise. Other `extra` keys are still kept on rewrite and never reach the payload. | `todos.core.test.ts` cases for each, `domain/todo.core.ts` schema |
-| A8 | No route of this lot writes. The agent's contract (`POST /api/agent/changes`) is unchanged, unless Q4 adds `extra` to `todo.update`. | Diff of `memory-changes.schema.ts` |
-| A9 | `GET /api/today` keeps `pendingProposalCount`, which feeds the badge of the « Décider » tab and the app icon (`AppShell.tsx`, `query-client.setup.ts`). Every field of its payload that no screen reads once Q1 and Q2 are answered is removed from `readToday` and its tests. | `grep` of `useToday` consumers, diff of `today.service.ts` |
+| A7 | A todo whose `extra` holds `sujet` with a non-empty value carries `topic`. A todo whose `extra` holds `pret_lien` with an absolute `http:` or `https:` address carries `ready`, with `link` that address and `recap` the trimmed `pret_recap`, or `null` when `pret_recap` is absent or empty. A `pret_lien` that is not such an address gives no `ready`, whatever `pret_recap` holds. When a key appears twice, the last pair wins. Other `extra` keys are still kept on rewrite and never reach the payload. | `todos.core.test.ts` cases for each, `domain/todo.core.ts` schema |
+| A8 | No PWA route of this lot writes. The only change to the agent's contract (`POST /api/agent/changes`) is A10. | Diff of `memory-changes.schema.ts` |
+| A9 | `GET /api/today` answers `pendingProposalCount` (the « Décider » badge and the app icon, `AppShell.tsx`, `query-client.setup.ts`), `commitmentCounts`, `readyDraftCount` and `reconnectCount` (the counts of M2), and `lastRuns` (the scan line of R1). `date`, `focus`, `brief`, `todos`, `commitments`, `activity` and `soonBirthdays` leave the payload, `readToday` and their tests, with the helpers only they used. | `grep` of `useToday` consumers, diff of `today.service.ts`, knip |
+| A10 | `todo.update` accepts an optional `extra`, a list of `[key, value]` string pairs. Each pair replaces the value of the todo's pair with the same key, in place, or is appended when the key is new. A pair with an empty value removes that key. Pairs the call does not name are kept, in their order. The todo keeps its id. Without `extra`, the stored pairs are unchanged. | `memory-plans.core.test.ts`, an agent controller test that tags a seeded todo and reads it back with the same id |
+| A11 | A key or a value of `todo.update.extra` with a line break or a `|` is refused with the operation's index, since `formatStoredTodoLine` writes each pair as ` \| key: value` on the todo's line. | `memory-changes.schema.test.ts` |
 
 ## H. The « Jour » screen
 
@@ -162,7 +173,7 @@ Seen at 375 by 812 CSS pixels, the viewport the talos validation reports use.
 
 | # | Assertion | Evidence a reviewer looks for |
 |---|---|---|
-| H1.1 | The header shows `place` in small muted text, then the long date as the title (« Lundi 7 décembre »). Without a plan, the place line is absent and the date is today's. | Screenshot, DOM order |
+| H1.1 | The header shows `place` in small muted text, then the long date as the title (« Lundi 7 décembre »). Without a plan, the place line is absent and the date is today's. The settings icon stays on the right of the header, as today, since it is the only door to Réglages (`TodayOverview.tsx:39`, and `grep '/settings'` finds no other) and Réglages now holds the scan line (R1). | Screenshot, DOM order, a tap on the icon opens `/settings` |
 | H1.2 | Under it, a block labelled « Prochaine réunion qui compte » (next meeting that matters). | Screenshot |
 | H1.3 | The block shows the first meeting of `meetings`, by `startsAt`, whose `matters` is true and whose start is after now. It shows the time large in the mono face, as the hours and minutes written in `debut` (« 14:00 »), then its title. | Pure core test with a fixed now, screenshot of the seeded plan |
 | H1.4 | Under the title, « +N autres réunions aujourd'hui » (+N other meetings today), where N is the number of meetings of the plan minus one, whatever their `matters` and their time. The line is absent when N is 0, and the wording follows the plural. | Core test, i18n key with `count` |
@@ -204,8 +215,8 @@ Seen at 375 by 812 CSS pixels, the viewport the talos validation reports use.
 |---|---|---|
 | H4.1 | A block labelled « Focus de la semaine » lists the focus items of `GET /api/focus` with a non-empty title, in rank order, three at most. | Screenshot |
 | H4.2 | Each row shows a weather dot, the title on one line (cut with an ellipsis), the weather in words, and a `chevron` icon. The words are « avance sans toi » (moves without you) for green, « à pousser » (needs your push) for orange, « bloqué » (blocked) for red. | Screenshot |
-| H4.3 | A focus item takes the weather of the topic it matches, by the rule Q5 settles. With no match, or without the `sujets` state, its dot is neutral and no word shows. | Core test, seeded state with one unmatched item |
-| H4.4 | A tap on a row opens a bottom sheet with the dot and the words, the title, the topic's `reason` (or the focus item's `why` when it matches no topic), then the open todos whose `topic` is that topic's page, from every list the Todo screen shows (Q3). Each is checkable. The sheet's list scrolls when it is long. | A real tap, screenshot |
+| H4.3 | A focus item matches the first topic of the state whose title equals its own once both are trimmed, lowercased and stripped of accents (`foldForSearch`, `domain/search.core.ts`). It then takes that topic's weather. With no match, or without the `sujets` state, its dot is neutral and no word shows. An item worded differently from its topic stays neutral until the Focus lot adds a topic to focus items. | Core test with « Revue Atlas » against « revue atlas » and « Révue Atlas », seeded state with one unmatched item |
+| H4.4 | A tap on a row opens a bottom sheet with the dot and the words, the title, the topic's `reason` (or the focus item's `why` when it matches no topic), then the open todos whose `topic` is that topic's page, from both lists, a work todo wearing « taff » (D1.4). Each is checkable on its own list. The sheet's list scrolls when it is long. | A real tap, screenshot |
 | H4.5 | A matched topic with no open todo says « Aucune todo ouverte sur ce sujet » (no open todo on this subject). | Seeded topic without todos |
 | H4.6 | Without focus items, the block shows one muted line, « Pas de focus cette semaine » (no focus this week). | Focus emptied |
 
@@ -216,36 +227,58 @@ Seen at 375 by 812 CSS pixels, the viewport the talos validation reports use.
 | H5.1 | At 375 by 812, with the seed of the test strategy, the page does not scroll in either mode, header to focus block above the tab bar. | `document.scrollingElement.scrollHeight <= innerHeight` in both modes, screenshots |
 | H5.2 | Nothing scrolls sideways. | `scrollWidth === clientWidth` |
 | H5.3 | The tab bar is unchanged: Jour, Todo, Décider, Mémoire, Parler à Talos, with the pending count on Décider. | Screenshot, `AppShell.tsx` `TABS` unchanged |
-| H5.4 | Every visible string of the screen comes from the i18n file (Q6). | `grep` for literal French in the new components |
+| H5.4 | Every visible string of the screen comes from `site/src/i18n/fr.json`. Talos stays French only (`ONLY_LOCALE = 'fr'`, `site/src/i18n/i18n.setup.ts:5`), so no `en.json` is added. | `grep` for literal French in the new components |
 
 ### H6. What leaves the « Jour » screen
 
-The owner approved removing the ten tiles of the index and the scan line (`TodayIndex`, `ScanStatus`), the brief card (`TodayBrief`) and « En attente » (`TodayAwaited`). The brief text is no longer shown anywhere on « Jour ».
+The owner approved removing the ten tiles of the index and the scan line (`TodayIndex`, `ScanStatus`), the brief card (`TodayBrief`) and « En attente » (`TodayAwaited`). On 2026-12-07 he also removed the notifications offer (`NotificationsPrompt`), the birthdays three days away (`TodayBirthdays`), « Activité · N » (`TodayActivity`) and editing the focus from « Jour » (`TodayFocus`, the only mount of `FocusEditor`). The brief text is no longer shown anywhere on « Jour ».
 
 | # | Assertion | Evidence a reviewer looks for |
 |---|---|---|
-| H6.1 | « Jour » shows none of the ten tiles, no scan line, no brief and no « En attente ». | Screenshot, the components deleted when nothing else imports them (knip) |
-| H6.2 | Every destination a removed element led to stays reachable as the table below says, once Q1 is answered. | One real tap path per row |
+| H6.1 | « Jour » shows none of the ten tiles, no scan line, no brief, no « En attente », no notifications offer, no birthdays and no activity. | Screenshot, the components deleted when nothing else imports them (knip) |
+| H6.2 | Every destination a removed element led to stays reachable as the table below says. | One real tap path per row |
+| H6.3 | The focus is read only in the PWA until the Focus lot. `FocusEditor`, its core and `useUpdateFocus` are deleted with their only mount. `PUT /api/focus` stays, unused by the site, for the Focus lot. The owner can still change his focus by asking Talos, through « Parler à Talos » or the assistant's `write_changes` with `focus.replace`. | knip, `grep FocusEditor site/src` prints nothing |
 
-Where each removed door leads after this lot, read in `App.tsx`, `AppShell.tsx` and `grep` of each path in `site/src`:
+Where each removed door leads after this lot, read in `App.tsx`, `AppShell.tsx`, `SettingsOverview.tsx` and `grep` of each path in `site/src`:
 
 | Removed | Destination | Still reachable through |
 |---|---|---|
 | « À décider » | `/proposals` | The « Décider » tab, with its badge |
 | « En retard » | `/todos` | The Todo tab. Overdue todos head its « Aujourd'hui » group (D2.2) |
-| « On me doit » | `/commitments?direction=awaited` | The awaited commitments show under their subject or « Sans sujet » on the Todo tab (D3.3, D3.5). The list screen itself has no other door (Q1) |
-| « Je dois » | `/commitments?direction=owed` | No other door (Q1). One commitment still opens from a `[[engagements/…]]` link in a page |
-| « Brouillons » | `/drafts` | No other door (Q1). One draft opens from its own address only |
-| « Relations » | `/relations` | No other door (Q1) |
-| « Récurrentes » | `/recurring` | No other door (Q1) |
-| « Lancements » | `/runs` | No other door (Q1) |
-| « Historique » | `/history`, and the past briefs | No other door (Q1). The past brief pages link back to it |
+| « On me doit » and « Je dois » | `/commitments` | The « Engagements » tile of the « Mémoire » tab (M2). The awaited commitments also show under their topic or « Sans sujet » on the Todo tab (D3.3, D3.5) |
+| « Brouillons » | `/drafts` | The « Brouillons » tile of the « Mémoire » tab (M2) |
+| « Relations » | `/relations`, which also lists the birthdays | The « Relations » tile of the « Mémoire » tab (M2) |
+| « Récurrentes » | `/recurring` | The « Récurrentes » tile of the « Mémoire » tab (M2) |
+| « Lancements » | `/runs` | The « Lancements » tile of the « Mémoire » tab (M2) |
+| « Historique » | `/history`, and the past briefs | The « Historique » tile of the « Mémoire » tab (M2) |
 | « Mémoire » | `/brain` | The « Mémoire » tab, with « En retard · N » above its search |
-| Scan line and « Scanner » | scan age, failed sources, scan session | No other place (Q2) |
+| Scan line and « Scanner » | scan age, failed sources, scan session | Réglages (R1) |
 | « En attente » | the awaited commitments | The « Par sujet » view of the Todo tab (D3) |
-| Brief card | today's brief text | No other place today. Past briefs are under `/history` (Q1) |
+| Brief card | today's brief text | No other place today. Past briefs are under « Historique » |
+| Notifications offer | turning notifications on | Réglages, section « Notifications », whose « Activer » already subscribes (`NotificationSettings.tsx`). The iPhone install hint the offer showed outside the installed app leaves with it, and Réglages keeps its notice « Non disponibles » there |
+| Birthdays three days away | upcoming birthdays | The Relations screen (M2) |
+| « Activité · N » | Talos's recent activity | No other place. The day's journal stays readable as a page of the memory |
+| Focus editing | `FocusEditor` | No screen until the Focus lot (H6.3) |
 
-The mockup also drops five things the owner did not name. Each is a product call, asked in Q1 and Q2: the settings icon of the header (the only link to `/settings`, `TodayOverview.tsx:39`), the notifications offer, the birthdays three days away, the activity, and editing the focus from « Jour » (`TodayFocus` opens `FocusEditor`, its only mount).
+## M. The « Mémoire » tab
+
+Seen at 375 by 812. Today it shows the title « Second brain », « En retard · N » (`LatePages`), the search, then the « Graphe » and « Index » tiles (`BrainSearch.tsx`). All of that stays.
+
+| # | Assertion | Evidence a reviewer looks for |
+|---|---|---|
+| M1 | Below the « Graphe » and « Index » tiles, and above the search results, a block labelled « Ailleurs dans Talos » (elsewhere in Talos). | Screenshot, DOM order |
+| M2 | The block is a grid of two columns and six tiles, in this order: « Engagements » (`/commitments`, icon `awaited`, the Lucide hourglass), « Brouillons » (`/drafts`, icon `edit`, the pencil), « Relations » (`/relations`, icon `users`), « Récurrentes » (`/recurring`, a new icon `repeat`, Lucide `Repeat`), « Lancements » (`/runs`, icon `send`), « Historique » (`/history`, icon `activity`, Lucide `History`). Each tile is one in-app link. | Screenshot, `href` of each tile, `Icon.tsx` diff adds only `repeat` |
+| M3 | A tile carries under its label the count line its old « Jour » tile had. « Engagements »: « N attendus · M dus » (awaited, owed), from `commitmentCounts`. « Brouillons »: « N prêts » (ready), from `readyDraftCount`. « Relations »: « N à rappeler » (to call back), from `reconnectCount`. « Récurrentes »: « N en retard » (overdue), counted from `GET /recurring-tasks` as before. Each follows the plural. A count of zero shows, muted. « Lancements » and « Historique » have no count line. | Screenshot, i18n keys with `count` |
+| M4 | A count line is absent while its data is pending or failed, so a pending read never reads as zero, as the old index did for « Récurrentes ». | Core test of the count selection |
+| M5 | With « En retard · N » folded and no search typed, the tab fits 375 by 812 without the document scrolling. An unfolded late list or search results may scroll, being lists. | `document.scrollingElement.scrollHeight <= innerHeight`, screenshot |
+| M6 | A long press on a tile opens the action sheet with the discussion subject the old tile had, except on « Lancements », as before (`TodayIndex.tsx`). | A long press with `scripts/phone.sh` |
+
+## R. Réglages
+
+| # | Assertion | Evidence a reviewer looks for |
+|---|---|---|
+| R1 | Réglages opens on a section « Scan », above « Passkeys », holding the scan line that left « Jour »: the age of the last scan, red past 24 hours or when there was none, the count of failed sources (a tap or a long press lists them with the age of the last Mac collection), and the « Scanner » icon that opens Claude Code with the scan prompt. It is the existing `ScanStatus`, fed by `lastRuns` of `GET /api/today`. | Screenshot, a tap on the line, the `href` of « Scanner » |
+| R2 | Nothing else in Réglages changes. | Diff of `SettingsOverview.tsx` adds one section |
 
 ## D. The Todo screen
 
@@ -255,8 +288,9 @@ The mockup also drops five things the owner did not name. Each is a product call
 |---|---|---|
 | D1.1 | Under the title « Todo », a two-way toggle « Par moment » (by moment) and « Par sujet » (by subject). « Par moment » is selected on every visit. | Screenshot |
 | D1.2 | The Perso/Taff/Les deux switch and the À faire/Faites/Toutes filter are gone. The kept choice `talos.todo-list-choice` is no longer read or written. `/todos?list=…` opens the same screen, and `/work-todos` still redirects to `/todos`. | Screenshot, `grep` of the storage key, a visit to `/work-todos` |
-| D1.3 | The quick add « Nouvelle tâche » stays docked above the tab bar. It writes to the personal list. A todo added without a date lands in « Sans date ». | A real add, then `GET /api/todos` |
-| D1.4 | The screen shows the lists Q3 settles. Every row acts on its own list (check, swipe, delete, detail), as « Les deux » does today. | One action on a row of each list |
+| D1.3 | The quick add stays docked above the tab bar. It always writes to the personal list (`main`), whatever the view. A todo added without a date lands in « Sans date ». | A real add, then `GET /api/todos` |
+| D1.4 | The screen shows one merged list of the personal and the work todos, in both views. A work todo wears a small « taff » tag after its text. A personal todo wears none. Every row acts on its own list (check, swipe, delete, detail), as « Les deux » does today. | Screenshot, one action on a row of each list |
+| D1.7 | When one of the two lists fails to load, the rows of the other still show, and the failed one shows the existing `QueryState` retry above the groups. | One route blocked on the dev server |
 | D1.5 | Only the list scrolls. At 375 by 812 with the seed, the document does not scroll, the list container does, and the title, the toggle and the quick add stay in place. | `scrollHeight` of the document and of the list container |
 | D1.6 | Rows keep the gestures of `TodoRow`: a tap on the station checks, a tap on the text opens the detail, a swipe right checks, a swipe left deletes with « Annuler », a long press opens the action sheet. | `phone.sh touch` and `phone.sh drag` on one row |
 
@@ -290,8 +324,8 @@ Why the done rule. The done filter is gone, and today's default hid a checked to
 
 | # | Assertion | Evidence a reviewer looks for |
 |---|---|---|
-| D4.1 | A todo with `ready` shows the tag « prêt » after its text, and under it the `recap` line. | Screenshot |
-| D4.2 | When `ready.link` is not null, a small `external` icon (Lucide `ExternalLink`, `Icon.tsx`) follows the recap. It is a link to `ready.link` with `target="_blank"` and `rel="noopener noreferrer"`, and its accessible name is « Ouvrir la démarche » (open the prepared step). A tap on it does not check or open the todo. | DOM, a real tap |
+| D4.1 | A todo with `ready` shows the tag « prêt » after its text (and after « taff » on a work todo). Under it, one line holds the `recap` when there is one, then the link of D4.2. | Screenshot, one seeded todo with `pret_recap` and one without |
+| D4.2 | The link is a small `external` icon (Lucide `ExternalLink`, `Icon.tsx`) to `ready.link`, with `target="_blank"` and `rel="noopener noreferrer"`, and the accessible name « Ouvrir la démarche » (open the prepared step). A tap on it does not check or open the todo. It sits outside the row's text button, since a link inside a button is invalid HTML. | DOM, a real tap |
 | D4.3 | The same tag shows on the « Jour » rows (H2.6) and in the focus sheet (H4.4). The recap and the icon show only on the Todo screen and in the focus sheet. | Screenshot |
 
 ## X. Across both screens
@@ -309,31 +343,32 @@ Why the done rule. The done filter is gone, and today's default hid a checked to
   - **Day plan.** What the morning brief plans for today, read from the memory state `aujourdhui`. Lives in `api/src/day-plan/`. Code `DayPlan` (`generatedAt` for `genere`, `date`, `place` for `lieu`, `meetings` for `reunions`, `todoIds` for `taches`), `PlannedMeeting` (`startsAt` for `debut`, `title` for `titre`, `prepPage` for `prepa`, `matters` for `compte`). Not to be confused with the brief, which is text, or `Today`, the payload of `/api/today`.
   - **Week load.** How heavy the week is, read from the memory state `semaine`. Lives in `api/src/week-load/`. Code `WeekLoad` (`generatedAt`, `from` for `du`, `to` for `au`, `score` for `note`, `verdict` with `light`, `normal`, `busy` for `legere`, `normale`, `chargee`, `advice` for `conseil`, `deadlineCount` for `echeances`, `days` for `jours`), `WeekDay` (`date`, `meetingHours` for `heures_reunion`, `evening` for `soiree`, `load` for `charge`, `sport`).
   - **Topic.** A subject the owner is working on, with its weather, read from the memory state `sujets`. Lives in `api/src/topics/`. Code `Topics`, `Topic` (`page`, `title` for `titre`, `weather` for `meteo`, `reason` for `raison`, `commitmentPaths` for `engagements`), `Weather` (`green`, `orange`, `red` for `vert`, `orange`, `rouge`, also the `load` of a week day). Not to be confused with a discussion subject or a focus item.
-  - **Todo** gains `topic` for `extra.sujet` and `ready` (`ReadyStep`: `link` for `lien`, `recap`) for `extra.pret`.
+  - **Todo** gains `topic` for the `extra` key `sujet` and `ready` (`ReadyStep`: `link` for `pret_lien`, `recap` for `pret_recap`).
   - **Terms this application does not use** gains « subject » for a « sujet » (it is a **topic**).
-- V2. Each new API folder gets an `INVARIANTS.md` with its stale rule (A2, A4) and the test that holds it. `api/src/todos/INVARIANTS.md` loses the `TodoListChoice` line and gains the done rule of D2.7.
-- V3. `CONTRAT.md` describes the three routes, the two todo fields, the new « Jour » and the new Todo screen, and drops the index and the two filters.
-- V4. `MEMORY-CONTRACT.md` lists the state keys `aujourdhui`, `semaine` and `sujets` as read by the PWA, and the todo `extra` keys `sujet` and the ready step.
+- V2. Each new API folder gets an `INVARIANTS.md` with its stale rule (A2, A4) and the test that holds it. `api/src/todos/INVARIANTS.md` loses the `TodoListChoice` line and gains the done rule of D2.7, the merged list of D1.4 and the ready rule of A7. `api/src/memory/INVARIANTS.md` gains the merge rule of A10.
+- V3. `CONTRAT.md` describes the three routes, the trimmed `/today`, the two todo fields, the new « Jour », the new Todo screen, the « Ailleurs dans Talos » block of « Mémoire » and the scan line of Réglages, and drops the index and the two filters.
+- V4. `MEMORY-CONTRACT.md` lists the state keys `aujourdhui`, `semaine` and `sujets` as read by the PWA, the todo `extra` keys `sujet`, `pret_lien` and `pret_recap`, and the `extra` of `todo.update` with its merge rule (A10, A11).
+- V5. The talos repository's `docs/formats-pwa.md` follows V4. The owner relays it, since this repository cannot write there.
 
 ## Test strategy
 
-- Unit tests at 100 % on every pure file the lot adds, API and site. On the API side, the three state parsers and the `extra` projection. On the site side, the next meeting (H1.3, H1.4), the day todos (H2.3), the week bar scale (H3.4), the moment grouping and done rule (D2.1, D2.2, D2.7), the topic grouping (D3.2 to D3.5), the focus match (H4.3) and the safe link (A7).
-- Controller tests for the three routes, each with a seeded state, a missing one and an unreadable one.
-- `test/dev-live-seed.json` gains synthetic `aujourdhui`, `semaine` and `sujets` states dated with `{{day+N}}`, todos with fixed `id`s, three of them in `taches`, one overdue, one due today, one with `sujet`, one with the ready step, and one awaited commitment named by no topic. A counted meeting starts at 23:30 of the seed day, so H1.3 shows it before that time and H1.7 after it.
-- `/visual-validation` asserts every H, D and X row on `scripts/dev-server.sh start talos` at 375 by 812, in both themes for H3.5 and X3, with real taps from `scripts/phone.sh` for H1.5, H2.5, H3.8, H4.4, D1.6 and D4.2. It drives input behaviour only. A green run does not show that the owner knows his day faster.
+- Unit tests at 100 % on every pure file the lot adds, API and site. On the API side, the three state parsers, the `extra` projection with the safe link (A7) and the `extra` merge (A10). On the site side, the next meeting (H1.3, H1.4), the day todos (H2.3), the week bar scale (H3.4), the moment grouping and done rule (D2.1, D2.2, D2.7), the topic grouping (D3.2 to D3.5), the merge of the two lists (D1.4), the focus match (H4.3) and the count lines of « Mémoire » (M3, M4).
+- Controller tests for the three routes, each with a seeded state, a missing one and an unreadable one. An agent controller test for `todo.update` with `extra` (A10, A11).
+- `test/dev-live-seed.json` gains synthetic `aujourdhui`, `semaine` and `sujets` states dated with `{{day+N}}`, todos with fixed `id`s, three of them in `taches`, one overdue, one due today, one with `sujet`, one with `pret_lien` and `pret_recap`, one with `pret_lien` alone, one work todo with `sujet`, and one awaited commitment named by no topic. A counted meeting starts at 23:30 of the seed day, so H1.3 shows it before that time and H1.7 after it.
+- `/visual-validation` asserts every H, M, R, D and X row on `scripts/dev-server.sh start talos` at 375 by 812, in both themes for H3.5 and X3, with real taps from `scripts/phone.sh` for H1.5, H2.5, H3.8, H4.4, M2, R1, D1.6 and D4.2. It drives input behaviour only. A green run does not show that the owner knows his day faster.
 - `/technical-validation` covers the A and V rows and the evidence columns that name code.
 
-## Open questions
+## Owner's decisions (2026-12-07)
 
-Each one needs the owner's answer before the plan, except where it says otherwise.
+The six questions the draft asked, and where each answer now stands.
 
-- **Q1. Where do the screens behind the removed tiles go?** Seven screens lose their only door: Engagements (`/commitments`), Brouillons, Relations, Récurrentes, Lancements, Historique, and Réglages, whose only link is the settings icon of « Jour » (`TodayOverview.tsx:39`, and `grep '/settings'` finds no other). The mockup shows no settings icon. Options. (a) Keep the settings icon on the « Jour » header, and add to Réglages a section « Raccourcis » with one row per screen. Day to day, the owner taps the gear, then the screen he wants. (b) Keep the settings icon only, and the six screens are reached by typing their address. Day to day, they disappear from his use. (c) Put the six links in a « Plus » sheet opened from the header. Recommendation: (a), since it adds no tab and keeps every screen two taps away.
-- **Q2. Five things on « Jour » that the owner did not name.** The mockup drops them and the no-scroll rule leaves no room for them. (1) The scan age and the « Scanner » button. (2) The notifications offer (Réglages already has notifications). (3) The birthdays three days away (the Relations screen already lists them). (4) « Activité · N ». (5) Editing the focus from « Jour » (`FocusEditor` has no other mount; lot 2 brings the Sunday focus screen). Options. (a) Move (1) to Réglages, drop (2), (3) and (4), and leave the focus read only until lot 2. Day to day, the owner checks the scan in Réglages and cannot change his focus from the PWA for one lot. (b) Keep them under « Jour », which then scrolls. Recommendation: (a).
-- **Q3. Which lists does the Todo screen show without the Perso/Taff switch?** The owner chose that switch on 2026-11-11 (`index-navigation` spec T6). The agent's rule keeps work todos off the day screen. Options. (a) Both lists merged in the groups, each row acting on its own list, with a small « taff » tag on work todos. Day to day, he sees everything in one list and still tells work from personal at a glance. (b) Both lists merged, no tag. (c) Personal todos only. Work todos leave the PWA. Recommendation: (a). The assertions D1.4 and H4.4 follow the answer.
-- **Q4. How is `extra.pret` stored, and how does the agent tag a todo that already exists?** `memory_todo.extra` holds `[key, value]` string pairs only, and `todo.update` takes no `extra` (`memory-changes.schema.ts:146` and `:149`). An object cannot be stored, and a todo created before the agent knew its subject cannot get `sujet` without deleting it, which changes its id and breaks `taches`. Options. (a) Two flat pairs `pret_lien` and `pret_recap`, and `todo.update` gains an optional `extra` that sets or clears the keys it names. (b) One pair `pret` holding the JSON text of the object, with the same `todo.update` change. A `|` in the recap then breaks the todo line `formatStoredTodoLine` writes. Recommendation: (a). The agent repository changes in step. This needs the owner, since it is a contract between the two repositories.
-- **Q5. How does a focus item find its topic?** A focus item is `{ title, why, horizon }` (`memory-changes.schema.ts`, `focus.replace`). It does not carry the topic's page, even though `focus_candidats` does. Options. (a) In this lot, a focus item matches the topic whose title equals its own once both are trimmed, lowercased and stripped of accents. Lot 2 adds an optional `topic` to focus items when the Sunday screen writes them. Day to day, an item worded differently from its topic shows a neutral dot until lot 2. (b) Add the optional `topic` to `focus.replace` now, on both sides, and match on it only. Recommendation: (a), the smaller change for this lot.
-- **Q6. French only, or French and English?** The brief asks for both. Talos declares one locale, `ONLY_LOCALE = 'fr'` (`site/src/i18n/i18n.setup.ts:5`), has no `en.json`, and `PRODUCT.md` says « French interface only ». Options. (a) New keys go in `fr.json` only, like the rest of talos. (b) Add `en.json` for the whole app and a language setting. Recommendation: (a). This spec gives each French string with its English meaning, so (b) stays cheap later.
+- Q1, the doors the old « Jour » held. The six screens move to the « Mémoire » tab, in the block « Ailleurs dans Talos » (M1 to M6, H6.2). Réglages, the seventh door the question listed, got no answer, so its settings icon stays on the « Jour » header as it is today (H1.1).
+- Q2, the five things the mockup drops. The scan line moves to Réglages (R1). The notifications offer, the birthdays, « Activité · N » and focus editing leave « Jour » (H6.1, H6.3). The focus is read only on « Jour » until the Focus lot.
+- Q3, the lists of the Todo screen. One merged list of personal and work todos, a work todo wearing « taff », the quick add writing to the personal list (D1.3, D1.4, H4.4).
+- Q4, the ready step and tagging an existing todo. Two pairs `pret_lien` and `pret_recap`, and an optional `extra` on `todo.update` merged into the existing pairs (Data shape, A7, A10, A11, V4, V5).
+- Q5, matching a focus item to its topic. By normalized title in this lot (H4.3).
+- Q6, the languages. French only, keys in `fr.json` (H5.4).
 
 ## Out of scope
 
-The « Talos propose » tab. Deleting a draft (`draft.delete`). The Sunday `/focus` screen and the state `focus_candidats`. The graph. The brief as a notification. Writing any of the three states. Showing `heures_a_confirmer` or `sources_ko`. The agent repository, except the step Q4 names. These are later lots.
+The « Talos propose » tab. Deleting a draft (`draft.delete`). The Sunday `/focus` screen, the state `focus_candidats` and editing the focus in the PWA. The graph. The brief as a notification. Writing any of the three states. Showing `heures_a_confirmer` or `sources_ko`. The agent repository, whose `docs/formats-pwa.md` the owner updates (V5). An English interface. These are later lots.
