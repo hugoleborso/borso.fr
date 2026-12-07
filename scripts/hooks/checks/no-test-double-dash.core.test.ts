@@ -37,6 +37,15 @@ describe('noTestDoubleDash', () => {
     });
   });
 
+  it('refuses it behind timeout too, as the PR #462 session ran it past this hook', () => {
+    expect(
+      noTestDoubleDash.run(
+        buildInput('timeout 590 pnpm --filter pragma run test:e2e -- a.spec.ts'),
+        WORLD,
+      ),
+    ).toMatchObject({ kind: 'refuse', rule: 'no-test-double-dash' });
+  });
+
   it.each([
     ['at the end of the command', 'pnpm run test --'],
     ['after a chain', 'cd apps/pragma && pnpm run test:unit -- a.test.ts'],

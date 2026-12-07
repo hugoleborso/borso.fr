@@ -48,15 +48,47 @@ function readHereDocument(node: Command): string | null {
   );
 }
 
+const OPTIONS_TAKING_A_VALUE_BY_WRAPPER: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ['timeout', new Set(['-k', '-s'])],
+  ['env', new Set(['-u', '-C'])],
+  ['nice', new Set(['-n'])],
+  ['nohup', new Set<string>()],
+]);
+const WORD_BEFORE_THE_WRAPPED_COMMAND = /^(?:-|[A-Za-z_]\w*=|\d)/u;
+
+function readWrappedCall(call: ShellCall): ShellCall | null {
+  const optionsTakingAValue = OPTIONS_TAKING_A_VALUE_BY_WRAPPER.get(call.name);
+  if (optionsTakingAValue === undefined) return null;
+  let isOptionValue = false;
+  const nameIndex = call.words.findIndex(({ value }) => {
+    if (isOptionValue) {
+      isOptionValue = false;
+      return false;
+    }
+    isOptionValue = optionsTakingAValue.has(value);
+    return !WORD_BEFORE_THE_WRAPPED_COMMAND.test(value);
+  });
+  const name = call.words[nameIndex];
+  if (name === undefined) return null;
+  return { name: name.value, words: call.words.slice(nameIndex + 1), stdin: call.stdin };
+}
+
+function withWrappedCalls(call: ShellCall): ShellCall[] {
+  const wrapped = readWrappedCall(call);
+  return wrapped === null ? [call] : [call, ...withWrappedCalls(wrapped)];
+}
+
 export function listShellCalls(command: string): ShellCall[] {
   const calls: ShellCall[] = [];
   visitAll(parse(command), (node) => {
     if (node.type !== 'Command' || node.name === undefined) return;
-    calls.push({
-      name: node.name.value,
-      words: node.args.map(readWord),
-      stdin: readHereDocument(node),
-    });
+    calls.push(
+      ...withWrappedCalls({
+        name: node.name.value,
+        words: node.args.map(readWord),
+        stdin: readHereDocument(node),
+      }),
+    );
   });
   return calls;
 }
