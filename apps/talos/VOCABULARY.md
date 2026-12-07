@@ -24,7 +24,7 @@ One task, one line of `todo.md`.
 
 Lives in: `api/src/todos/`
 
-- Code: `Todo` (`text`, `done`, `dueDate` for `échéance`, `commitment` for `engagement`, `source` for `src`, `addedOn` for `ajouté`, `doneOn` for `fait`).
+- Code: `Todo` (`text`, `done`, `dueDate` for `échéance`, `commitment` for `engagement`, `source` for `src`, `addedOn` for `ajouté`, `doneOn` for `fait`, `topic` for the `extra` key `sujet`, `ready` for the `extra` keys `pret_lien` and `pret_recap`), `ReadyStep` (`link` for `pret_lien`, `recap` for `pret_recap`), the step Talos prepared so the todo is « prêt » (ready).
 
 Invariants: `api/src/todos/INVARIANTS.md`
 
@@ -48,7 +48,9 @@ Today's summary Talos wrote, the `## Brief envoyé` section of `journal/AAAA-MM-
 
 Lives in: `api/src/today/`
 
-- Code: `Brief` (`date`, `markdown`). The today screen shows it next to the focus, today's todos and the count of pending proposals.
+- Code: `Brief` (`date`, `markdown`). The history lists the past ones. The « Jour » screen no longer shows it.
+
+Not to be confused with: the **day plan**, which the same morning run writes as data for the « Jour » screen.
 
 ## Commitment
 
@@ -105,6 +107,42 @@ Lives in: `api/src/freshness/`
 Invariants: `api/src/freshness/INVARIANTS.md`
 
 Not to be confused with: an overdue todo, which the « En retard » tile counts; a recurring task that is due.
+
+## Day plan
+
+What the morning brief plans for today, read from the memory state `aujourdhui` (`etat/aujourdhui.json`).
+
+Lives in: `api/src/day-plan/`
+
+- Code: `DayPlan` (`generatedAt` for `genere`, `date`, `place` for `lieu`, `meetings` for `reunions`, `todoIds` for `taches`), `PlannedMeeting` (`startsAt` for `debut`, `title` for `titre`, `prepPage` for `prepa`, `matters` for `compte`).
+
+Invariants: `api/src/day-plan/INVARIANTS.md`
+
+Not to be confused with: the brief, which is text; `Today`, the payload of `/api/today`.
+
+## Week load
+
+How heavy the week is, read from the memory state `semaine` (`etat/semaine.json`), which the agent writes every night.
+
+Lives in: `api/src/week-load/`
+
+- Code: `WeekLoad` (`generatedAt` for `genere`, `from` for `du`, `to` for `au`, `score` for `note`, `verdict` for `verdict`, `advice` for `conseil`, `deadlineCount` for `echeances`, `days` for `jours`), `WeekVerdict` (`light`, `normal`, `busy` for `legere`, `normale`, `chargee`), `WeekDay` (`date`, `meetingHours` for `heures_reunion`, `evening` for `soiree`, `load` for `charge`, `sport`).
+
+Invariants: `api/src/week-load/INVARIANTS.md`
+
+Not to be confused with: the weekly review of the history.
+
+## Topic
+
+A subject the owner is working on, with its weather, read from the memory state `sujets` (`etat/sujets.json`), which the agent writes every night.
+
+Lives in: `api/src/topics/`
+
+- Code: `Topics` (`generatedAt` for `genere`, `topics` for `sujets`), `Topic` (`page`, `title` for `titre`, `weather` for `meteo`, `reason` for `raison`, `commitmentPaths` for `engagements`), `Weather` in `domain/weather.core.ts` (`green`, `orange`, `red` for `vert`, `orange`, `rouge`, also the `load` of a week day).
+
+Invariants: `api/src/topics/INVARIANTS.md`
+
+Not to be confused with: a discussion subject; a focus item.
 
 ## Computed section
 
@@ -279,3 +317,4 @@ Not to be confused with: the owner, who uses the PWA with a passkey session.
 - **archive**, **log** for the past briefs and reviews: it is the **history**.
 - **log** for the record of writes to the memory: it is a **memory event**.
 - **node**, **record** for a page of `second-brain/` in the database: it is an **entity**.
+- **subject** for a « sujet »: it is a **topic**.

@@ -97,6 +97,34 @@ describe('changeOperationSchema', () => {
     ).toBe(false);
   });
 
+  it('lets a todo update name the extra pairs to merge, an empty value included', () => {
+    const tagged: ChangeOperation = {
+      op: 'todo.update',
+      id: 'a1b2c3d4e5',
+      extra: [
+        ['sujet', 'second-brain/projets/revue-atlas'],
+        ['pret_lien', 'https://example.com/formulaire'],
+        ['pret_recap', ''],
+      ],
+    };
+    expect(changeOperationSchema.parse(tagged)).toEqual(tagged);
+  });
+
+  it.each([
+    [['pret_recap', 'a | b']],
+    [['pret_recap', 'a\nb']],
+    [['pret_recap', 'a\rb']],
+    [['pret|recap', 'a']],
+    [['pret\nrecap', 'a']],
+    [['', 'a']],
+    [['sujet']],
+  ])('refuses the todo update extra pair %j', (pair) => {
+    expect(
+      changeOperationSchema.safeParse({ op: 'todo.update', id: 'a1b2c3d4e5', extra: [pair] })
+        .success,
+    ).toBe(false);
+  });
+
   it('lets a todo update clear the due date with null', () => {
     const cleared: ChangeOperation = { op: 'todo.update', id: 'a1b2c3d4e5', dueDate: null };
     expect(changeOperationSchema.parse(cleared)).toEqual(cleared);

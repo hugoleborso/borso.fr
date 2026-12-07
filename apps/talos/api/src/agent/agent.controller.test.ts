@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { buildTestContext, requestJson, TEST_SECRETS } from '../../../test/app-utils';
+import { buildTestContext, requestJson, signIn, TEST_SECRETS } from '../../../test/app-utils';
 import { truncateAllTables } from '../../../test/database-utils';
 
 const MAC = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
@@ -186,6 +186,73 @@ describe('/api/agent', () => {
       issues: expect.not.arrayContaining([
         expect.objectContaining({ code: 'todo-commitment-mismatch' }),
       ]),
+    });
+  });
+
+  it('tags a todo through the extra of todo.update, keeping its id and its other pairs', async () => {
+    await postChanges([
+      {
+        op: 'todo.add',
+        list: 'personal',
+        text: 'Remplir le formulaire',
+        id: 'f6a7b8c9d0',
+        extra: [['priorite', 'haute']],
+      },
+    ]);
+    const tagged = await postChanges([
+      {
+        op: 'todo.update',
+        id: 'f6a7b8c9d0',
+        extra: [
+          ['sujet', 'second-brain/projets/revue-atlas'],
+          ['pret_lien', 'https://example.com/formulaire'],
+          ['pret_recap', 'Formulaire rempli, reste à signer'],
+        ],
+      },
+    ]);
+    expect(tagged.status).toBe(200);
+    const { app } = buildTestContext();
+    const todos = await requestJson(app, '/api/todos', { cookie: await signIn() });
+    expect(await todos.json()).toMatchObject({
+      items: [
+        {
+          id: 'f6a7b8c9d0',
+          text: 'Remplir le formulaire',
+          topic: 'second-brain/projets/revue-atlas',
+          ready: {
+            link: 'https://example.com/formulaire',
+            recap: 'Formulaire rempli, reste à signer',
+          },
+        },
+      ],
+    });
+    expect(await getJson('/api/agent/export')).toMatchObject({
+      tables: {
+        memory_todo: [
+          expect.objectContaining({
+            id: 'f6a7b8c9d0',
+            extra: [
+              ['priorite', 'haute'],
+              ['sujet', 'second-brain/projets/revue-atlas'],
+              ['pret_lien', 'https://example.com/formulaire'],
+              ['pret_recap', 'Formulaire rempli, reste à signer'],
+            ],
+          }),
+        ],
+      },
+    });
+  });
+
+  it('refuses a todo.update extra pair holding a separator, naming the operation', async () => {
+    await postChanges([{ op: 'todo.add', list: 'personal', text: 'Relire', id: 'f6a7b8c9d0' }]);
+    const refused = await postChanges([
+      { op: 'state.set', key: 'cursors', value: {} },
+      { op: 'todo.update', id: 'f6a7b8c9d0', extra: [['pret_recap', 'a | b']] },
+    ]);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      error: 'opération invalide',
+      operationIndex: 1,
     });
   });
 

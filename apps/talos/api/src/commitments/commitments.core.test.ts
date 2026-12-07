@@ -3,7 +3,6 @@ import {
   countCommitments,
   isCommitmentFile,
   parseOpenCommitment,
-  selectCommitmentsDueBy,
   selectOpenCommitments,
 } from './commitments.core';
 
@@ -144,21 +143,6 @@ describe('selectOpenCommitments between two dated commitments', () => {
         'engagements/a-later',
       ]);
     }
-  });
-});
-
-describe('selectCommitmentsDueBy', () => {
-  it('keeps the dated commitments due on or before the horizon', () => {
-    const commitments = [
-      { path: 'a', title: 'a', direction: null, dueDate: '2026-10-01' },
-      { path: 'b', title: 'b', direction: null, dueDate: '2026-10-12' },
-      { path: 'c', title: 'c', direction: null, dueDate: '2026-10-13' },
-      { path: 'd', title: 'd', direction: null },
-    ];
-    expect(selectCommitmentsDueBy(commitments, '2026-10-12').map((entry) => entry.path)).toEqual([
-      'a',
-      'b',
-    ]);
   });
 });
 

@@ -8,6 +8,7 @@ import {
   planRelationInsert,
   planStatusAttributes,
   planTodoInsert,
+  mergeTodoExtra,
   planTodoUpdate,
 } from './memory-plans.core';
 
@@ -308,6 +309,77 @@ describe('planning todos', () => {
     expect(planTodoUpdate(OPEN_TODO, { op: 'todo.update', id: 'a1' }, TODAY, NOW).dueDate).toBe(
       '2026-10-20',
     );
+  });
+
+  const TAGGED_TODO = {
+    ...OPEN_TODO,
+    extra: '[["priorite","haute"],["sujet","second-brain/projets/serre"],["contexte","maison"]]',
+  };
+
+  it('merges the extra pairs, keeping the id and the pairs it does not name', () => {
+    const updated = planTodoUpdate(
+      TAGGED_TODO,
+      {
+        op: 'todo.update',
+        id: 'a1',
+        extra: [
+          ['sujet', 'second-brain/projets/revue-atlas'],
+          ['pret_lien', 'https://example.com/a'],
+        ],
+      },
+      TODAY,
+      NOW,
+    );
+    expect(updated.id).toBe('a1');
+    expect(JSON.parse(updated.extra)).toStrictEqual([
+      ['priorite', 'haute'],
+      ['sujet', 'second-brain/projets/revue-atlas'],
+      ['contexte', 'maison'],
+      ['pret_lien', 'https://example.com/a'],
+    ]);
+  });
+
+  it('keeps the stored pairs as they are when the update names no extra', () => {
+    expect(
+      planTodoUpdate(TAGGED_TODO, { op: 'todo.update', id: 'a1', done: true }, TODAY, NOW).extra,
+    ).toBe(TAGGED_TODO.extra);
+  });
+});
+
+describe('mergeTodoExtra', () => {
+  it('appends a new key to an empty list', () => {
+    expect(
+      JSON.parse(mergeTodoExtra('[]', [['sujet', 'second-brain/projets/serre']])),
+    ).toStrictEqual([['sujet', 'second-brain/projets/serre']]);
+  });
+
+  it('removes a key whose value is empty, and every copy of it', () => {
+    expect(
+      JSON.parse(
+        mergeTodoExtra('[["sujet","a"],["priorite","haute"],["sujet","b"]]', [['sujet', '']]),
+      ),
+    ).toStrictEqual([['priorite', 'haute']]);
+    expect(JSON.parse(mergeTodoExtra('[["priorite","haute"]]', [['sujet', '']]))).toStrictEqual([
+      ['priorite', 'haute'],
+    ]);
+  });
+
+  it('applies the pairs in their order, so a later pair wins', () => {
+    expect(
+      JSON.parse(
+        mergeTodoExtra('[["priorite","haute"]]', [
+          ['sujet', 'a'],
+          ['sujet', 'b'],
+          ['priorite', ''],
+        ]),
+      ),
+    ).toStrictEqual([['sujet', 'b']]);
+  });
+
+  it('starts from no pair when the stored column is malformed', () => {
+    expect(JSON.parse(mergeTodoExtra('{"priorite":"haute"}', [['sujet', 'a']]))).toStrictEqual([
+      ['sujet', 'a'],
+    ]);
   });
 });
 

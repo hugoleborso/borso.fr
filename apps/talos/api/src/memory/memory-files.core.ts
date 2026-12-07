@@ -21,6 +21,9 @@ const STATE_FILES: ReadonlyMap<string, string> = new Map([
   ['etat/dernier-scan.json', 'last_scan'],
   ['etat/recurrentes.json', 'recurring'],
   ['etat/fraicheur.json', 'freshness'],
+  ['etat/aujourdhui.json', 'aujourdhui'],
+  ['etat/semaine.json', 'semaine'],
+  ['etat/sujets.json', 'sujets'],
 ]);
 
 function isDirectChild(slug: string, directory: string): boolean {

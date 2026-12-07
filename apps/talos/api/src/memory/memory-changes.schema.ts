@@ -8,6 +8,7 @@ const MAXIMUM_SLUG_LENGTH = 500;
 const MAXIMUM_TEXT_BYTES = 1_048_576;
 const MAXIMUM_FOCUS_ITEMS = 3;
 const SINGLE_LINE_PATTERN = /^[^\r\n]*$/;
+const TODO_LINE_SEGMENT_PATTERN = /^[^|\r\n]*$/;
 
 const slugSchema = z.string().min(1).max(MAXIMUM_SLUG_LENGTH);
 const longTextSchema = z.string().max(MAXIMUM_TEXT_BYTES);
@@ -16,6 +17,8 @@ const dateTextSchema = z.string().min(1).max(MAXIMUM_SLUG_LENGTH);
 const decisionLineSchema = z.string().max(MAXIMUM_DECISION_LINE_LENGTH);
 const attributeValueSchema = z.union([z.string(), z.array(z.string())]);
 export const attributesSchema = z.record(z.string(), attributeValueSchema);
+const todoLineSegmentSchema = shortTextSchema.regex(TODO_LINE_SEGMENT_PATTERN);
+const todoExtraPairSchema = z.tuple([todoLineSegmentSchema.min(1), todoLineSegmentSchema]);
 
 export const ENTITY_KINDS = [
   'personne',
@@ -152,6 +155,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     done: z.boolean().optional(),
     dueDate: dateTextSchema.nullable().optional(),
     doneOn: dateTextSchema.optional(),
+    extra: z.array(todoExtraPairSchema).optional(),
   }),
   z.object({ op: z.literal('todo.remove'), id: shortTextSchema.min(1) }),
   z.object({

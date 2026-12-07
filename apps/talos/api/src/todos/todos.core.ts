@@ -1,6 +1,7 @@
 import type { TodoList } from '@domain/todo-list.core';
-import { isoDateSchema, type Todo, type TodoChanges } from '@domain/todo.core';
+import { isoDateSchema, type ReadyStep, type Todo, type TodoChanges } from '@domain/todo.core';
 import { z } from 'zod';
+import { parseJsonOrNull } from '../helpers/json/json.core';
 
 // @FollowsBlueprint core-decision
 export function describeTodoChange(list: TodoList, changes: TodoChanges, text: string): string {
@@ -55,15 +56,33 @@ const CHECKED_BOX = '[x]';
 const EMPTY_BOX = '[ ]';
 const LINE_ATTRIBUTE_SEPARATOR = ' | ';
 const storedExtraSchema = z.array(z.tuple([z.string(), z.string()]));
+const TOPIC_KEY = 'sujet';
+const READY_LINK_KEY = 'pret_lien';
+const READY_RECAP_KEY = 'pret_recap';
+const WEB_PROTOCOL_PATTERN = /^https?$/;
+const webAddressSchema = z.url({ protocol: WEB_PROTOCOL_PATTERN });
 
-function presentValue(value: string | null): string | undefined {
+function presentValue(value: string | null | undefined): string | undefined {
   return value === null || value === '' ? undefined : value;
 }
 
 export function readStoredExtra(extra: string): [string, string][] {
-  const stored: unknown = JSON.parse(extra);
-  const extraAttributes = storedExtraSchema.safeParse(stored);
+  const extraAttributes = storedExtraSchema.safeParse(parseJsonOrNull(extra));
   return extraAttributes.success ? extraAttributes.data : [];
+}
+
+function readLastExtraValue(
+  extra: readonly (readonly [string, string])[],
+  key: string,
+): string | undefined {
+  return extra.findLast(([candidateKey]) => candidateKey === key)?.[1];
+}
+
+function readReadyStep(extra: readonly (readonly [string, string])[]): ReadyStep | undefined {
+  const link = webAddressSchema.safeParse(readLastExtraValue(extra, READY_LINK_KEY));
+  if (!link.success) return undefined;
+  const recap = readLastExtraValue(extra, READY_RECAP_KEY)?.trim() ?? '';
+  return { link: link.data, recap: recap === '' ? null : recap };
 }
 
 export function projectStoredTodo(stored: StoredTodo): Todo {
@@ -72,6 +91,9 @@ export function projectStoredTodo(stored: StoredTodo): Todo {
   const source = presentValue(stored.sourceRef);
   const addedOn = presentValue(stored.addedOn);
   const doneOn = presentValue(stored.doneOn);
+  const extra = readStoredExtra(stored.extra);
+  const topic = presentValue(readLastExtraValue(extra, TOPIC_KEY));
+  const ready = readReadyStep(extra);
   return {
     id: stored.id,
     text: stored.text,
@@ -81,6 +103,8 @@ export function projectStoredTodo(stored: StoredTodo): Todo {
     ...(source === undefined ? {} : { source }),
     ...(addedOn === undefined ? {} : { addedOn }),
     ...(doneOn === undefined ? {} : { doneOn }),
+    ...(topic === undefined ? {} : { topic }),
+    ...(ready === undefined ? {} : { ready }),
   };
 }
 
