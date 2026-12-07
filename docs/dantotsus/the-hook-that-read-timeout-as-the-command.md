@@ -87,4 +87,7 @@ hook" fails (`1 failed | 13 passed`). With the fix it passes, and
 lists eight modules that read calls by name, among them `no-broad-kill`,
 `no-discarding-reset`, `no-swallowed-push` and `pull-request-call`. All of
 them now see a wrapped command. `xargs` and `sh -c` stay unread, since what
-they run is data rather than words of the call.
+they run is data rather than words of the call. An option that takes a
+word as its value, such as `timeout -s KILL`, still hides the command
+behind it, because no session here wrote one and the table of options it
+would need costs more code than the case.

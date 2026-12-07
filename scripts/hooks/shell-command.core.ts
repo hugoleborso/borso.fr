@@ -48,29 +48,14 @@ function readHereDocument(node: Command): string | null {
   );
 }
 
-const OPTIONS_TAKING_A_VALUE_BY_WRAPPER: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-  ['timeout', new Set(['-k', '-s'])],
-  ['env', new Set(['-u', '-C'])],
-  ['nice', new Set(['-n'])],
-  ['nohup', new Set<string>()],
-]);
+const WRAPPERS: ReadonlySet<string> = new Set(['timeout', 'env', 'nice', 'nohup']);
 const WORD_BEFORE_THE_WRAPPED_COMMAND = /^(?:-|[A-Za-z_]\w*=|\d)/u;
 
-function readWrappedCall(call: ShellCall): ShellCall | null {
-  const optionsTakingAValue = OPTIONS_TAKING_A_VALUE_BY_WRAPPER.get(call.name);
-  if (optionsTakingAValue === undefined) return null;
-  let isOptionValue = false;
-  const nameIndex = call.words.findIndex(({ value }) => {
-    if (isOptionValue) {
-      isOptionValue = false;
-      return false;
-    }
-    isOptionValue = optionsTakingAValue.has(value);
-    return !WORD_BEFORE_THE_WRAPPED_COMMAND.test(value);
-  });
-  const name = call.words[nameIndex];
-  if (name === undefined) return null;
-  return { name: name.value, words: call.words.slice(nameIndex + 1), stdin: call.stdin };
+function readWrappedCall({ name, words, stdin }: ShellCall): ShellCall | null {
+  const nameIndex = words.findIndex(({ value }) => !WORD_BEFORE_THE_WRAPPED_COMMAND.test(value));
+  const wrapped = words[nameIndex];
+  if (!WRAPPERS.has(name) || wrapped === undefined) return null;
+  return { name: wrapped.value, words: words.slice(nameIndex + 1), stdin };
 }
 
 function withWrappedCalls(call: ShellCall): ShellCall[] {
