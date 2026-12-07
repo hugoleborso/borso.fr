@@ -8,12 +8,6 @@ export function orderLatePages<Page extends RankedPage>(pages: readonly Page[]):
   return [...pages].sort((left, right) => right.lateness - left.lateness);
 }
 
-export function selectLatePageCount(
-  freshness: { readonly lateCount: number } | undefined,
-): number | undefined {
-  return freshness?.lateCount;
-}
-
 export function isPageLate(
   latePages: readonly { readonly slug: string }[] | undefined,
   path: string,

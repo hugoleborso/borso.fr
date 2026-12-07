@@ -1,0 +1,21 @@
+import { useQuery } from '@tanstack/react-query';
+import { ApiError, api } from '../api.client';
+
+export const topicsKeys = {
+  all: ['topics'] as const,
+  state: () => [...topicsKeys.all, 'state'] as const,
+};
+
+// @FollowsBlueprint query-module
+export function useTopics() {
+  return useQuery({
+    queryKey: topicsKeys.state(),
+    queryFn: async () => {
+      const response = await api.api.topics.$get();
+      if (!response.ok) {
+        throw new ApiError(response.status, `topics ${response.status}`, null);
+      }
+      return await response.json();
+    },
+  });
+}

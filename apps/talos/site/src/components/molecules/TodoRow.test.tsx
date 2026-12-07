@@ -25,8 +25,8 @@ function renderRow(overrides: Partial<Parameters<typeof TodoRow>[0]> = {}) {
 }
 
 function pressSurface(): HTMLElement {
-  const surface = screen.getByText('Envoyer le CV').closest('button')?.parentElement;
-  if (surface === null || surface === undefined) throw new Error('no press surface');
+  const surface = screen.getByText('Envoyer le CV').closest<HTMLElement>('[style]');
+  if (surface === null) throw new Error('no press surface');
   return surface;
 }
 
@@ -126,5 +126,59 @@ describe('TodoRow', () => {
     });
     expect(onLongPress).not.toHaveBeenCalled();
     expect(fireEvent.contextMenu(surface)).toBe(false);
+  });
+
+  it('writes the tags after the text, outside its strike, and the notes under it', () => {
+    renderRow({
+      isDone: true,
+      tags: [
+        { label: 'taff', tone: 'outline' },
+        { label: 'prêt', tone: 'patina' },
+      ],
+      notes: [
+        { text: 'en retard · mer. 2 déc.', tone: 'danger' },
+        { text: 'Revue Atlas', tone: 'muted' },
+      ],
+    });
+    const text = screen.getByText('Envoyer le CV');
+    expect(text.className).toContain('line-through');
+    expect(screen.getByText('taff').closest('.line-through')).toBeNull();
+    expect(screen.getByText('prêt').closest('button')).not.toBeNull();
+    expect(screen.getByText('en retard · mer. 2 déc.').className).toContain('text-danger');
+    expect(screen.getByText('Revue Atlas').className).toContain('text-ink-muted');
+  });
+
+  it('opens the prepared step in a new tab from a link outside the text button, without checking or opening the todo', async () => {
+    const onOpen = vi.fn();
+    const onLongPress = vi.fn();
+    const { onToggle } = renderRow({
+      onOpen,
+      onLongPress,
+      readyRecap: 'Formulaire pré-rempli',
+      readyLink: { href: 'https://example.com/formulaire', label: 'Ouvrir la démarche' },
+    });
+    const link = screen.getByRole('link', { name: 'Ouvrir la démarche' });
+    expect(link.getAttribute('href')).toBe('https://example.com/formulaire');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.closest('button')).toBeNull();
+    expect(screen.getByText('Formulaire pré-rempli').closest('button')).toBeNull();
+    link.addEventListener('click', (event) => event.preventDefault());
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.pointerDown(link, { button: 0, clientX: 10, clientY: 10 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+    });
+    vi.useRealTimers();
+    await userEvent.click(link);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(onLongPress).not.toHaveBeenCalled();
+  });
+
+  it('shows the link alone when the step has no recap', () => {
+    renderRow({ readyLink: { href: 'https://example.com/salle', label: 'Ouvrir la démarche' } });
+    const link = screen.getByRole('link', { name: 'Ouvrir la démarche' });
+    expect(link.parentElement?.textContent).toBe('');
   });
 });

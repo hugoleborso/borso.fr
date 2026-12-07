@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react';
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { App } from './App';
@@ -15,7 +16,8 @@ import {
 const GARDEN = 'second-brain/domaines/jardin';
 const GREENHOUSE = 'second-brain/projets/serre';
 const FRESHNESS_PATH = '/api/freshness';
-const ALERT_TILE_CLASS = 'bg-danger-soft';
+const RECURRING_TASKS_PATH = '/api/recurring-tasks';
+const LONG_PRESS_MS = 450;
 const ALERT_TEXT_CLASS = 'text-danger';
 
 const LATE_PAGE = {
@@ -79,18 +81,25 @@ function page(path: string, title: string, markdown: string, summarizedOn: strin
 const ROUTES: Record<string, unknown> = {
   '/api/session': { signedIn: true, registered: true },
   '/api/today': {
-    date: '2026-11-11',
-    focus: { updatedOn: null, items: [] },
-    brief: null,
-    todos: [],
-    commitments: [],
-    commitmentCounts: { owed: 0, awaited: 0 },
-    activity: [],
+    commitmentCounts: { owed: 0, awaited: 2 },
     lastRuns: null,
     pendingProposalCount: 0,
-    soonBirthdays: [],
-    reconnectCount: 0,
-    readyDraftCount: 0,
+    reconnectCount: 3,
+    readyDraftCount: 1,
+  },
+  [RECURRING_TASKS_PATH]: {
+    generatedAt: '2026-11-11T05:00:00Z',
+    tasks: [
+      { id: 'tri', title: 'Tri', cadence: 'mensuel', routine: 'nuit', what: 'Trier.', isDue: true },
+      {
+        id: 'bilan',
+        title: 'Bilan',
+        cadence: 'mensuel',
+        routine: 'nuit',
+        what: 'Faire.',
+        isDue: true,
+      },
+    ],
   },
   [FRESHNESS_PATH]: FRESHNESS,
   [`/api/pages/${GARDEN}`]: page(
@@ -117,24 +126,12 @@ function answer(routes: Record<string, unknown>): (request: Request) => Promise<
   };
 }
 
-function getMemoryTile(tree: MountedTree): HTMLAnchorElement {
-  const tile = tree.container.querySelector<HTMLAnchorElement>(
-    'nav[aria-label="Raccourcis"] a[href="/brain"]',
-  );
-  if (tile === null) throw new Error('no memory tile');
-  return tile;
-}
-
 function getSummaryLine(tree: MountedTree): HTMLParagraphElement {
   const line = [...tree.container.querySelectorAll('p')].find((paragraph) =>
     paragraph.textContent.startsWith('Résumé du'),
   );
   if (line === undefined) throw new Error('no summary line');
   return line;
-}
-
-function isIndexShown(tree: MountedTree): boolean {
-  return tree.container.querySelector('nav[aria-label="Raccourcis"]') !== null;
 }
 
 describe('the memory, its late pages made visible', () => {
@@ -168,42 +165,90 @@ describe('the memory, its late pages made visible', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('counts the late pages on a tenth tile after the history, calm, and the tile opens the memory tab', async () => {
-    const tree = await openApp('/', (shown) => shown.container.textContent.includes('7Mémoire'));
-    const tiles = [...tree.container.querySelectorAll('nav[aria-label="Raccourcis"] a')];
-    expect(tiles).toHaveLength(10);
-    expect(tiles.map((tile) => tile.textContent).slice(8)).toStrictEqual([
-      'Historique',
-      '7Mémoire',
+  it('lists six doors below the graph and the index, each with the count its old tile had, each opening its screen', async () => {
+    const tree = await openApp('/brain', (shown) =>
+      shown.container.textContent.includes('3 à rappeler'),
+    );
+    const block = tree.container.querySelector('nav[aria-label="Ailleurs dans Talos"]');
+    if (block === null) throw new Error('no shortcuts block');
+    const graph = tree.container.querySelector('a[href="/brain/graph"]');
+    expect(
+      (graph?.compareDocumentPosition(block) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    const tiles = [...block.querySelectorAll('a')];
+    expect(tiles.map((tile) => tile.getAttribute('href'))).toStrictEqual([
+      '/commitments',
+      '/drafts',
+      '/relations',
+      '/recurring',
+      '/runs',
+      '/history',
     ]);
-    const tile = getMemoryTile(tree);
-    expect(tile.className).not.toContain(ALERT_TILE_CLASS);
-    fireEvent.click(tile);
-    await flushUntil(() => tree.container.querySelector('h1')?.textContent === 'Second brain');
-    expect(window.location.pathname).toBe('/brain');
+    expect(tiles.map((tile) => tile.textContent)).toStrictEqual([
+      'Engagements2 attendus · 0 dû',
+      'Brouillons1 prêt',
+      'Relations3 à rappeler',
+      'Récurrentes2 en retard',
+      'Lancements',
+      'Historique',
+    ]);
+    expect(tiles[0]?.querySelector('.text-ink-faint')?.textContent).toBe(' · 0 dû');
+    const drafts = tiles[1];
+    if (drafts === undefined) throw new Error('no drafts tile');
+    fireEvent.click(drafts);
+    expect(window.location.pathname).toBe('/drafts');
     tree.unmount();
   });
 
   it.each([
-    ['no count', 'while the state is loading', () => new Promise<Response>(() => undefined)],
-    ['no count', 'when the state failed to load', () => Promise.resolve(jsonResponse({}, 500))],
+    ['no count', 'while they are loading', () => new Promise<Response>(() => undefined)],
+    ['no count', 'when they failed to load', () => Promise.resolve(jsonResponse({}, 500))],
     [
       'a muted zero',
-      'once loaded with nothing late',
-      () => Promise.resolve(jsonResponse({ generatedAt: null, lateCount: 0, pages: [] })),
+      'once loaded with none due',
+      () => Promise.resolve(jsonResponse({ generatedAt: null, tasks: [] })),
     ],
-  ])('shows %s of late pages on the memory tile %s', async (count, _state, answerFreshness) => {
+  ])('shows %s of due recurring tasks on their tile %s', async (count, _state, answerTasks) => {
     const answerRoutes = answer(ROUTES);
-    const tree = await openApp('/', isIndexShown, (request) =>
-      new URL(request.url).pathname === FRESHNESS_PATH ? answerFreshness() : answerRoutes(request),
+    const tree = await openApp(
+      '/brain',
+      (shown) => shown.container.textContent.includes('3 à rappeler'),
+      (request) =>
+        new URL(request.url).pathname === RECURRING_TASKS_PATH
+          ? answerTasks()
+          : answerRoutes(request),
     );
     await flushTasks();
-    const tile = getMemoryTile(tree);
-    expect(tile.textContent).toBe(count === 'no count' ? 'Mémoire' : '0Mémoire');
-    expect(tile.querySelector('.text-ink-faint')?.textContent).toBe(
-      count === 'no count' ? undefined : '0',
+    const tile = tree.container.querySelector('a[href="/recurring"]');
+    expect(tile?.textContent).toBe(count === 'no count' ? 'Récurrentes' : 'Récurrentes0 en retard');
+    expect(tile?.querySelector('.text-ink-faint')?.textContent).toBe(
+      count === 'no count' ? undefined : '0 en retard',
     );
-    expect(tile.className).not.toContain(ALERT_TILE_CLASS);
+    tree.unmount();
+  });
+
+  it('opens the action sheet of a door on a long press, except on the runs', async () => {
+    const tree = await openApp('/brain', (shown) =>
+      shown.container.textContent.includes('3 à rappeler'),
+    );
+    const relations = tree.container.querySelector('a[href="/relations"]');
+    const runs = tree.container.querySelector('a[href="/runs"]');
+    if (relations === null || runs === null) throw new Error('no tile');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.pointerDown(runs, { button: 0, clientX: 5, clientY: 5 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+    });
+    fireEvent.pointerUp(runs);
+    expect(tree.container.querySelector('[role="dialog"]')).toBeNull();
+    fireEvent.pointerDown(relations, { button: 0, clientX: 5, clientY: 5 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+    });
+    vi.useRealTimers();
+    expect(tree.container.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
+      'Relations',
+    );
     tree.unmount();
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPageLate, orderLatePages, selectLatePageCount } from './late-pages.core';
+import { isPageLate, orderLatePages } from './late-pages.core';
 
 const PAGES = [
   { slug: 'second-brain/personnes/alice-martin', lateness: 12 },
@@ -15,14 +15,6 @@ describe('orderLatePages', () => {
       'second-brain/personnes/alice-martin',
     ]);
     expect(PAGES[0]?.lateness).toBe(12);
-  });
-});
-
-describe('selectLatePageCount', () => {
-  it('answers the count of the state, and none until the state is loaded', () => {
-    expect(selectLatePageCount({ lateCount: 67 })).toBe(67);
-    expect(selectLatePageCount({ lateCount: 0 })).toBe(0);
-    expect(selectLatePageCount(undefined)).toBeUndefined();
   });
 });
 

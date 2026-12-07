@@ -1,70 +1,72 @@
-import type { JSX } from 'react';
-import { useState } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
 import { PageTitle } from '../atoms/PageTitle';
+import { QueryState } from '../molecules/QueryState';
 import { SegmentedFilter } from '../molecules/SegmentedFilter';
-import { didKeepTodoListChoice, readKeptTodoListChoice } from '../../lib/todo-list-choice.adapter';
-import { TODO_LIST_PARAMETER } from '../../lib/wikilinks.core';
-import { TodoListSection } from './TodoListSection';
+import { toIsoDay } from '../../lib/calendar-day.utils';
+import { useTodos } from '../../lib/queries/todos.queries';
+import { useTopics } from '../../lib/queries/topics.queries';
+import { mergeTodoLists } from './todo-list.core';
+import { TodoMoments } from './TodoMoments';
 import { TodoQuickAdd } from './TodoQuickAdd';
-import {
-  readTodoListChoice,
-  selectChosenTodoLists,
-  selectQuickAddList,
-  selectQuickAddPlaceholderKey,
-  selectTodoFilterLabelKey,
-  selectTodoListChoiceLabelKey,
-  TODO_FILTERS,
-  TODO_LIST_CHOICES,
-  type TodoFilter,
-  type TodoListChoice,
-} from './todo-list.core';
+import { TodoTopics, type TodoViewProps } from './TodoTopics';
 
-// @FollowsBlueprint organism-presentational
+type TodoView = 'moment' | 'topic';
+
+const TODO_VIEWS: readonly TodoView[] = ['moment', 'topic'];
+
+const VIEW_LABEL_KEY = { moment: 'todo.view.moment', topic: 'todo.view.topic' } as const;
+
+const VIEW_BODY: Readonly<Record<TodoView, (props: TodoViewProps) => JSX.Element>> = {
+  moment: TodoMoments,
+  topic: TodoTopics,
+};
+
+// @FollowsBlueprint organism-screen-that-cannot-scroll
 export function TodoBoard(): JSX.Element {
   const { t } = useTranslation();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [filter, setFilter] = useState<TodoFilter>('open');
-  const choice = readTodoListChoice(
-    searchParams.get(TODO_LIST_PARAMETER),
-    readKeptTodoListChoice(),
-  );
-  const lists = selectChosenTodoLists(choice);
-
+  const [view, setView] = useState<TodoView>('moment');
+  const mainTodos = useTodos('main');
+  const workTodos = useTodos('work');
+  const topics = useTopics();
+  const today = toIsoDay(new Date());
+  const todos = mergeTodoLists(mainTodos.data?.items ?? [], workTodos.data?.items ?? []);
+  const topicList = topics.data?.topics ?? [];
+  const ViewBody = VIEW_BODY[view];
+  const missingLists = [
+    { name: 'main', query: mainTodos },
+    { name: 'work', query: workTodos },
+  ].filter(({ query }) => query.data === undefined);
+  const isLoading = missingLists.some(({ query }) => query.isPending);
+  const failedLists = missingLists.filter(({ query }) => !query.isPending);
   return (
-    <>
+    <div className="flex flex-col h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
       <PageTitle hasMark>{t('todo.title')}</PageTitle>
-      <div className="flex flex-col gap-4 pb-16">
-        <SegmentedFilter
-          label={t('todo.list.label')}
-          options={TODO_LIST_CHOICES.map((value) => ({
-            value,
-            label: t(selectTodoListChoiceLabelKey(value)),
-          }))}
-          selected={choice}
-          onSelected={(next: TodoListChoice) => {
-            didKeepTodoListChoice(next);
-            setSearchParams({ [TODO_LIST_PARAMETER]: next }, { replace: true });
-          }}
-        />
-        <SegmentedFilter
-          label={t('todo.filter.label')}
-          options={TODO_FILTERS.map((value) => ({
-            value,
-            label: t(selectTodoFilterLabelKey(value)),
-          }))}
-          selected={filter}
-          onSelected={setFilter}
-        />
-        {lists.map((list) => (
-          <TodoListSection key={list} list={list} filter={filter} isNamed={lists.length > 1} />
-        ))}
-      </div>
-      <TodoQuickAdd
-        list={selectQuickAddList(choice)}
-        placeholder={t(selectQuickAddPlaceholderKey(choice))}
+      <SegmentedFilter
+        label={t('todo.view.label')}
+        options={TODO_VIEWS.map((value) => ({ value, label: t(VIEW_LABEL_KEY[value]) }))}
+        selected={view}
+        onSelected={setView}
       />
-    </>
+      <div
+        data-todo-list=""
+        className="flex flex-col gap-3 min-h-0 flex-1 mt-3 pb-20 overflow-y-auto overscroll-contain"
+      >
+        {failedLists.map(({ name, query }) => (
+          <QueryState key={name} isPending={false} onRetry={() => void query.refetch()} />
+        ))}
+        {isLoading ? (
+          <QueryState isPending onRetry={() => undefined} />
+        ) : (
+          <ViewBody
+            todos={todos}
+            topics={topicList}
+            isSorted={topics.data === undefined || topics.data.generatedAt !== null}
+            today={today}
+          />
+        )}
+      </div>
+      <TodoQuickAdd list="main" placeholder={t('todo.add.placeholder')} />
+    </div>
   );
 }

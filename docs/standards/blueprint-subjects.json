@@ -4493,9 +4493,6 @@
   "apps/talos/site/src/components/atoms/field.variants.ts": {
     "fieldVariants": "atom-variant"
   },
-  "apps/talos/site/src/components/molecules/ActivityRow.tsx": {
-    "ActivityRow": "molecule-presentational"
-  },
   "apps/talos/site/src/components/molecules/BackLink.tsx": {
     "BackLink": "molecule-presentational"
   },
@@ -4514,9 +4511,6 @@
   "apps/talos/site/src/components/molecules/EmptyState.tsx": {
     "EmptyState": "molecule-presentational"
   },
-  "apps/talos/site/src/components/molecules/FocusItemCard.tsx": {
-    "FocusItemCard": "molecule-presentational"
-  },
   "apps/talos/site/src/components/molecules/FoldedSection.tsx": {
     "FoldedSection": "molecule-presentational"
   },
@@ -4528,9 +4522,6 @@
   },
   "apps/talos/site/src/components/molecules/HistoryRow.tsx": {
     "HistoryRow": "molecule-presentational"
-  },
-  "apps/talos/site/src/components/molecules/InstallHint.tsx": {
-    "InstallHint": "molecule-presentational"
   },
   "apps/talos/site/src/components/molecules/OfflineBanner.tsx": {
     "OfflineBanner": "molecule-presentational"
@@ -4619,9 +4610,6 @@
   "apps/talos/site/src/components/organisms/EmbeddedPage.tsx": {
     "EmbeddedPage": "organism-query-owning"
   },
-  "apps/talos/site/src/components/organisms/FocusEditor.tsx": {
-    "FocusEditor": "organism-form"
-  },
   "apps/talos/site/src/components/organisms/HistoryBoard.tsx": {
     "HistoryBoard": "organism-query-owning"
   },
@@ -4634,9 +4622,6 @@
   },
   "apps/talos/site/src/components/organisms/NotificationSettings.tsx": {
     "NotificationSettings": "organism-query-owning"
-  },
-  "apps/talos/site/src/components/organisms/NotificationsPrompt.tsx": {
-    "NotificationsPrompt": "organism-query-owning"
   },
   "apps/talos/site/src/components/organisms/PasskeySettings.tsx": {
     "PasskeySettings": "organism-mutation-panel"
@@ -4674,26 +4659,11 @@
   "apps/talos/site/src/components/organisms/ToastViewport.tsx": {
     "ToastViewport": "organism-query-owning"
   },
-  "apps/talos/site/src/components/organisms/TodayActivity.tsx": {
-    "TodayActivity": "organism-presentational"
-  },
-  "apps/talos/site/src/components/organisms/TodayAgenda.tsx": {
-    "TodayAgenda": "organism-mutation-panel"
-  },
-  "apps/talos/site/src/components/organisms/TodayBirthdays.tsx": {
-    "TodayBirthdays": "organism-presentational"
-  },
-  "apps/talos/site/src/components/organisms/TodayBrief.tsx": {
-    "TodayBrief": "organism-presentational"
-  },
-  "apps/talos/site/src/components/organisms/TodayFocus.tsx": {
-    "TodayFocus": "organism-mutation-panel"
-  },
   "apps/talos/site/src/components/organisms/TodayOverview.tsx": {
-    "TodayOverview": "organism-query-owning"
+    "TodayOverview": "organism-shell"
   },
   "apps/talos/site/src/components/organisms/TodoBoard.tsx": {
-    "TodoBoard": "organism-presentational"
+    "TodoBoard": "organism-screen-that-cannot-scroll"
   },
   "apps/talos/site/src/components/organisms/TodoDetail.tsx": {
     "TodoDetail": "organism-mutation-panel"
@@ -4721,9 +4691,6 @@
   },
   "apps/talos/site/src/components/organisms/draft-board.core.ts": {
     "partitionDrafts": "core-view-intent"
-  },
-  "apps/talos/site/src/components/organisms/focus-editor.core.ts": {
-    "toFocusFormValues": "core-form-schema"
   },
   "apps/talos/site/src/components/organisms/front-matter-chips.core.ts": {
     "formatFrontMatterValue": "core-view-projection"
@@ -4766,9 +4733,6 @@
   },
   "apps/talos/site/src/components/organisms/today-agenda.core.ts": {
     "buildAgenda": "core-view-projection"
-  },
-  "apps/talos/site/src/components/organisms/today-brief.core.ts": {
-    "selectBriefPreview": "core-view-projection"
   },
   "apps/talos/site/src/components/organisms/todo-form.core.ts": {
     "canCreateTodo": "core-form-schema"
@@ -4886,9 +4850,6 @@
   },
   "apps/talos/site/src/lib/session-end.core.ts": {
     "isEndedSessionFailure": "core-decision"
-  },
-  "apps/talos/site/src/lib/standalone-display.hook.ts": {
-    "useIsDisplayedStandalone": "hook-external-store"
   },
   "apps/talos/site/src/lib/toast.core.ts": {
     "selectToastDuration": "core-view-intent"
