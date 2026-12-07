@@ -1,3 +1,4 @@
+import type { memoryStateTable } from './memory-records.schema';
 export type MemoryFileKind = 'proposal' | 'draft' | 'commitment' | 'journal' | 'state' | 'page';
 
 export interface MemoryFileAddress {
@@ -55,14 +56,11 @@ export function renderStateFile(value: unknown): string {
   return JSON.stringify(value, null, JSON_INDENTATION);
 }
 
-export interface StoredState {
-  readonly key: string;
-  readonly value: string | null;
-}
+export type StoredState = Pick<typeof memoryStateTable.$inferSelect, 'key' | 'value'>;
 
-function renderStoredState(text: string | null): string | null {
+function renderStoredState(text: string): string | null {
   try {
-    return renderStateFile(JSON.parse(text ?? 'null'));
+    return renderStateFile(JSON.parse(text));
   } catch {
     return null;
   }

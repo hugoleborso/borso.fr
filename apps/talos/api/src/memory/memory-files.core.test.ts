@@ -74,11 +74,7 @@ describe('renderReadableStates', () => {
     const rendered = renderReadableStates([
       { key: 'etat/aujourdhui', value: 'not json{' },
       { key: 'etat/semaine', value: '{"note":2}' },
-      { key: 'etat/vide', value: null },
     ]);
-    expect([...rendered]).toEqual([
-      ['etat/semaine', '{\n  "note": 2\n}'],
-      ['etat/vide', 'null'],
-    ]);
+    expect([...rendered]).toEqual([['etat/semaine', '{\n  "note": 2\n}']]);
   });
 });
