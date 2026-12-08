@@ -72,6 +72,13 @@ export function replaceBySlug<Item extends CachedSlugRecord>(
   return items.map((item) => (item.slug === replacement.slug ? replacement : item));
 }
 
+export function removeBySlug<Item extends { readonly slug: string }>(
+  items: readonly Item[],
+  slug: string,
+): Item[] {
+  return items.filter((item) => item.slug !== slug);
+}
+
 export function removeById<Item extends { readonly id: string }>(
   items: readonly Item[],
   itemId: string,

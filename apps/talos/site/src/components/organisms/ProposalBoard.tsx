@@ -1,103 +1,70 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isDecisionRevocable } from '@domain/proposal.core';
 import { PageTitle } from '../atoms/PageTitle';
-import { DecidedProposalRow } from '../molecules/DecidedProposalRow';
-import { EmptyState } from '../molecules/EmptyState';
-import { FoldedSection } from '../molecules/FoldedSection';
-import { QueryState } from '../molecules/QueryState';
-import { RevokeDecisionButton } from '../molecules/RevokeDecisionButton';
+import { SegmentedFilter } from '../molecules/SegmentedFilter';
 import { toIsoDay } from '../../lib/calendar-day.utils';
-import {
-  useCancelProposalDecision,
-  useDecideProposal,
-  useProposals,
-} from '../../lib/queries/proposals.queries';
-import { PendingProposal } from './PendingProposal';
-import { partitionProposals, selectStatusLabelKey, selectStatusTone } from './proposal-board.core';
+import { useDrafts } from '../../lib/queries/drafts.queries';
+import { useProposals } from '../../lib/queries/proposals.queries';
+import { selectReadyDraftsNewestFirst } from './draft-board.core';
+import { PendingProposalList } from './PendingProposalList';
+import { partitionProposals } from './proposal-board.core';
+import { ReadyDraftList } from './ReadyDraftList';
 
-// @FollowsBlueprint organism-mutation-panel
+type ProposalBoardView = 'proposals' | 'drafts';
+
+const BOARD_VIEWS: readonly ProposalBoardView[] = ['proposals', 'drafts'];
+
+const VIEW_LABEL_KEY = {
+  proposals: 'proposals.board.view.proposals',
+  drafts: 'proposals.board.view.drafts',
+} as const;
+
+const VIEW_BODY: Readonly<Record<ProposalBoardView, () => JSX.Element>> = {
+  proposals: PendingProposalList,
+  drafts: ReadyDraftList,
+};
+
+// @FollowsBlueprint organism-screen-that-cannot-scroll
 export function ProposalBoard(): JSX.Element {
   const { t } = useTranslation();
-  const proposals = useProposals();
-  const decideProposal = useDecideProposal();
-  const cancelDecision = useCancelProposalDecision();
+  const [view, setView] = useState<ProposalBoardView>('proposals');
   const [today] = useState(() => toIsoDay(new Date()));
-  const [touchedHereSlugs, setTouchedHereSlugs] = useState<ReadonlySet<string>>(new Set());
-  const { pending, expired, decided } = partitionProposals(proposals.data ?? [], today);
-  const rememberTouched = (slug: string): void => {
-    setTouchedHereSlugs((slugs) => new Set([...slugs, slug]));
+  const proposals = useProposals();
+  const drafts = useDrafts();
+  const counts: Readonly<Record<ProposalBoardView, number | undefined>> = {
+    proposals:
+      proposals.data === undefined
+        ? undefined
+        : partitionProposals(proposals.data, today).pending.length,
+    drafts:
+      drafts.data === undefined
+        ? undefined
+        : selectReadyDraftsNewestFirst(drafts.data.items).length,
   };
-  const isWriting = decideProposal.isPending || cancelDecision.isPending;
-
+  const ViewBody = VIEW_BODY[view];
   return (
-    <>
-      <PageTitle hasMark subtitle={t('today.proposals.pending', { count: pending.length })}>
-        {t('proposals.title')}
-      </PageTitle>
-      {proposals.data === undefined ? (
-        <QueryState isPending={proposals.isPending} onRetry={() => void proposals.refetch()} />
-      ) : (
-        <div className="flex flex-col gap-4">
-          {pending.map((proposal) => (
-            <PendingProposal
-              key={proposal.slug}
-              proposal={proposal}
-              isWriting={isWriting}
-              startsCommenting={touchedHereSlugs.has(proposal.slug)}
-              onDecide={(payload) => {
-                rememberTouched(proposal.slug);
-                decideProposal.mutate({ slug: proposal.slug, ...payload });
-              }}
-            />
-          ))}
-          {pending.length === 0 ? (
-            <EmptyState icon="proposals" label={t('proposals.empty')} />
-          ) : null}
-          {expired.length === 0 ? null : (
-            <FoldedSection label={t('proposals.expired', { count: expired.length })}>
-              {expired.map((proposal) => (
-                <DecidedProposalRow
-                  key={proposal.slug}
-                  title={proposal.title}
-                  statusLabel={t('proposals.status.expired')}
-                  statusTone="outline"
-                  decisions={proposal.decisions}
-                />
-              ))}
-            </FoldedSection>
-          )}
-          {decided.length === 0 ? null : (
-            <FoldedSection label={t('proposals.history', { count: decided.length })}>
-              {decided.map((proposal) => {
-                const isRevocable = isDecisionRevocable(proposal.status);
-                return (
-                  <DecidedProposalRow
-                    key={proposal.slug}
-                    title={proposal.title}
-                    statusLabel={t(selectStatusLabelKey(proposal.status))}
-                    statusTone={selectStatusTone(proposal.status)}
-                    decisions={proposal.decisions}
-                    action={
-                      isRevocable ? (
-                        <RevokeDecisionButton
-                          label={t('proposals.revoke')}
-                          isDisabled={isWriting}
-                          onRevoke={() => {
-                            rememberTouched(proposal.slug);
-                            cancelDecision.mutate({ slug: proposal.slug });
-                          }}
-                        />
-                      ) : undefined
-                    }
-                  />
-                );
-              })}
-            </FoldedSection>
-          )}
-        </div>
-      )}
-    </>
+    <div className="flex flex-col h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
+      <PageTitle hasMark>{t('proposals.board.title')}</PageTitle>
+      <SegmentedFilter
+        label={t('proposals.board.view-label')}
+        options={BOARD_VIEWS.map((value) => {
+          const count = counts[value];
+          const name = t(VIEW_LABEL_KEY[value]);
+          return {
+            value,
+            label: count === undefined ? name : t('proposals.board.view-count', { name, count }),
+          };
+        })}
+        selected={view}
+        onSelected={setView}
+      />
+      <div
+        data-proposal-list=""
+        className="flex flex-col min-h-0 flex-1 mt-3 pb-20 overflow-y-auto overscroll-contain"
+      >
+        <ViewBody />
+      </div>
+    </div>
   );
 }

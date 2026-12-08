@@ -1,6 +1,7 @@
 import { readStoredExtra } from '../todos/todos.core';
 import { dropComputedLines } from './computed-sections.core';
 import { decodeAttributes } from './memory-changes.core';
+import { isDraftVisible } from './memory-page.core';
 import type { ChangeOperation } from './memory-changes.schema';
 import type { memoryTodoTable } from './memory-records.schema';
 import type { memoryEntityTable, memoryFactTable, memoryRelationTable } from './memory.schema';
@@ -191,6 +192,7 @@ export interface FocusSlot {
   readonly title: string;
   readonly why: string | null;
   readonly horizon: string | null;
+  readonly topic: string | null;
 }
 
 export function planFocusSlots(operation: OperationOf<'focus.replace'>): FocusSlot[] {
@@ -201,6 +203,7 @@ export function planFocusSlots(operation: OperationOf<'focus.replace'>): FocusSl
       title: focusItem?.title ?? '',
       why: focusItem?.why ?? null,
       horizon: focusItem?.horizon ?? null,
+      topic: focusItem?.topic ?? null,
     };
   });
 }
@@ -211,6 +214,18 @@ const SENT_DRAFT_STATUS = 'envoye';
 
 export function planStatusAttributes(attributesText: string, status: string): string {
   return JSON.stringify({ ...decodeAttributes(attributesText), [STATUS_ATTRIBUTE]: status });
+}
+
+export type DraftRemovalPlan<Draft> =
+  | { readonly status: 'unchanged'; readonly after: Draft }
+  | { readonly status: 'updated'; readonly after: Draft & { readonly removed: true } };
+
+export function planDraftRemoval<Draft extends { readonly removed: boolean | null }>(
+  before: Draft,
+  now: Date,
+): DraftRemovalPlan<Draft> {
+  if (!isDraftVisible(before)) return { status: 'unchanged', after: before };
+  return { status: 'updated', after: { ...before, removed: true, updatedAt: now } };
 }
 
 export interface DraftStatusPlan {

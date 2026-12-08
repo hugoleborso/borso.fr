@@ -58,6 +58,31 @@ export function formatMonth(isoDay: string, locale: string): string {
   });
 }
 
+export function formatDayAndMonth(isoDay: string, locale: string): string {
+  return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: UTC,
+  });
+}
+
+export function formatWeekdayAndDay(isoDay: string, locale: string): string {
+  return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    timeZone: UTC,
+  });
+}
+
+export function formatShortDayWithYear(isoDay: string, locale: string): string {
+  return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: UTC,
+  });
+}
+
 export function formatDayWithYear(isoDay: string, locale: string): string {
   return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
     day: 'numeric',

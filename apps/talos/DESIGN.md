@@ -51,6 +51,10 @@ The same line, a few millimetres long, marks the active tab in the tab bar.
 
 Only the sign-in screen. It carries a tondo, the round painted centre of a drinking cup: a terracotta disc in a graduated rim, the name in display capitals and a short meander under it (`Tondo` atom). Every other screen is a working screen first.
 
+## The graph, « Autour de »
+
+The graph is read around one page at a time. The centred page sits at the origin, outlined. Up to 12 neighbours sit on an ellipse around it, from the top and clockwise, ordered by role, then closeness, then number of links, the ellipse a little narrower than tall so the labels fit a phone. Beyond 12, the closest are kept in two metro-like columns 30 px apart, as many rows as the canvas holds, and a muted line at the top left says how many are shown. Every other page still draws behind, small and at 16 % opacity, pushed out of the ring by a weak force. The centre's links are dark, a closed one dashed in `ink-faint`. Node colours are the `node-*` tokens. A legend of the kinds on screen heads the canvas, and two chips at the bottom, near the tab bar, carry the centred page and the tapped one. The pure rules are in `site/src/components/organisms/around-layout.core.ts` and `around-drawing.core.ts`.
+
 ## Not done yet
 
-- The knowledge graph keeps its force layout. Redrawing it as a transit diagram (edges at 0, 45 and 90 degrees, station shapes per page type) is part of the explored direction and was left out of the first change.
+- Redrawing the whole graph as a transit diagram (edges at 0, 45 and 90 degrees, station shapes per page type) is part of the explored direction and still left out.

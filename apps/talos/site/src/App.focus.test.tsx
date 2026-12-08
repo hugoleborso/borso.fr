@@ -1,0 +1,189 @@
+import { fireEvent } from '@testing-library/react';
+import { act } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import './i18n/i18n.setup';
+import { App } from './App';
+import { dismissToast } from './lib/toast.hook';
+import {
+  createIsolatedQueryClient,
+  type FetchStub,
+  flushUntil,
+  jsonResponse,
+  type MountedTree,
+  mountWithClient,
+  stubFetch,
+} from './lib/queries/queries.test-utils';
+
+const ATLAS_PAGE = 'second-brain/projets/revue-atlas';
+
+const CANDIDATES = {
+  generatedAt: '2026-12-06T18:00:00+01:00',
+  candidates: [
+    {
+      title: 'Livrer la revue Atlas',
+      why: 'La revue de jeudi décide du budget.',
+      horizon: '2026-12-10',
+      topic: ATLAS_PAGE,
+    },
+    { title: 'Reprendre le sport', why: 'Deux semaines sans séance.', horizon: null, topic: null },
+    { title: 'Relancer Acme', why: null, horizon: '2026-12-12', topic: null },
+    { title: 'Ranger les photos', why: null, horizon: null, topic: null },
+  ],
+};
+
+const focusBodySchema = z.object({
+  items: z.array(
+    z.object({
+      title: z.string(),
+      why: z.string().optional(),
+      horizon: z.string().optional(),
+      topic: z.string().optional(),
+    }),
+  ),
+});
+
+interface FocusServer {
+  readonly candidates: unknown;
+  readonly isWriteRefused?: boolean;
+  readonly writes: z.infer<typeof focusBodySchema>[];
+}
+
+function serve(server: FocusServer): FetchStub {
+  return stubFetch(async (request) => {
+    const path = new URL(request.url).pathname;
+    if (path === '/api/session') return jsonResponse({ signedIn: true, registered: true });
+    if (path === '/api/focus/candidates') return jsonResponse(server.candidates);
+    if (path === '/api/focus' && request.method === 'PUT') {
+      if (server.isWriteRefused === true) return jsonResponse({ error: 'Focus refusé.' }, 400);
+      const body = focusBodySchema.parse(await request.json());
+      server.writes.push(body);
+      return jsonResponse({ updatedOn: '2026-12-07', items: body.items });
+    }
+    if (path === '/api/focus') return jsonResponse({ updatedOn: null, items: [] });
+    if (path === '/api/topics') return jsonResponse({ generatedAt: null, topics: [] });
+    return jsonResponse({ error: 'non' }, 500);
+  });
+}
+
+function getCard(tree: MountedTree, title: string): HTMLButtonElement {
+  const card = [...tree.container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')].find(
+    (button) => button.textContent.includes(title),
+  );
+  if (card === undefined) throw new Error(`no card ${title}`);
+  return card;
+}
+
+function getValidate(tree: MountedTree): HTMLButtonElement {
+  const button = [...tree.container.querySelectorAll('button')].find(
+    (candidate) => candidate.textContent === 'Valider le focus',
+  );
+  if (button === undefined) throw new Error('no validate button');
+  return button;
+}
+
+describe('the Sunday focus', () => {
+  let stub: FetchStub | null = null;
+  let tree: MountedTree | null = null;
+
+  afterEach(() => {
+    act(() => {
+      dismissToast();
+    });
+    tree?.unmount();
+    stub?.restore();
+    window.history.replaceState(null, '', '/');
+  });
+
+  async function openFocus(server: FocusServer, shownText: string): Promise<MountedTree> {
+    window.history.replaceState(null, '', '/focus');
+    stub = serve(server);
+    const mounted = mountWithClient(createIsolatedQueryClient(), <App />);
+    await flushUntil(() => mounted.container.textContent.includes(shownText));
+    return mounted;
+  }
+
+  it('keeps three candidates in tap order, releases one, and writes them in rank order before opening « Jour »', async () => {
+    const server: FocusServer = { candidates: CANDIDATES, writes: [] };
+    tree = await openFocus(server, 'Livrer la revue Atlas');
+    const mounted = tree;
+    expect(mounted.container.textContent).toContain('0/3 choisis · semaine du 7 déc.');
+    expect(getValidate(mounted).disabled).toBe(true);
+    fireEvent.click(getCard(mounted, 'Relancer Acme'));
+    fireEvent.click(getCard(mounted, 'Livrer la revue Atlas'));
+    fireEvent.click(getCard(mounted, 'Ranger les photos'));
+    fireEvent.click(getCard(mounted, 'Reprendre le sport'));
+    expect(getCard(mounted, 'Reprendre le sport').getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(getCard(mounted, 'Ranger les photos'));
+    expect(getValidate(mounted).disabled).toBe(true);
+    fireEvent.click(getCard(mounted, 'Reprendre le sport'));
+    expect(getCard(mounted, 'Reprendre le sport').textContent).toContain('3');
+    expect(mounted.container.textContent).toContain('3/3 choisis');
+    const dateFields = mounted.container.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    expect([...dateFields].map((field) => field.value)).toEqual(['2026-12-10', '', '2026-12-12']);
+    const sportField = dateFields[1];
+    if (sportField === undefined) throw new Error('no date field');
+    fireEvent.click(sportField);
+    fireEvent.change(sportField, { target: { value: '2026-12-13' } });
+    expect(getCard(mounted, 'Reprendre le sport').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(getValidate(mounted));
+    await flushUntil(() => window.location.pathname === '/');
+    expect(server.writes).toEqual([
+      {
+        items: [
+          { title: 'Relancer Acme', horizon: '2026-12-12' },
+          {
+            title: 'Livrer la revue Atlas',
+            why: 'La revue de jeudi décide du budget.',
+            horizon: '2026-12-10',
+            topic: ATLAS_PAGE,
+          },
+          { title: 'Reprendre le sport', why: 'Deux semaines sans séance.', horizon: '2026-12-13' },
+        ],
+      },
+    ]);
+    await flushUntil(() => mounted.container.textContent.includes('Focus enregistré'));
+  });
+
+  it('stays on the screen and says the error when the focus cannot be written', async () => {
+    const server: FocusServer = {
+      candidates: { ...CANDIDATES, candidates: CANDIDATES.candidates.slice(0, 2) },
+      isWriteRefused: true,
+      writes: [],
+    };
+    tree = await openFocus(server, 'Livrer la revue Atlas');
+    const mounted = tree;
+    fireEvent.click(getCard(mounted, 'Livrer la revue Atlas'));
+    fireEvent.click(getCard(mounted, 'Reprendre le sport'));
+    expect(getValidate(mounted).disabled).toBe(false);
+    fireEvent.click(getValidate(mounted));
+    await flushUntil(() => mounted.container.textContent.includes('Focus refusé.'));
+    expect(window.location.pathname).toBe('/focus');
+    expect(mounted.container.textContent).toContain('2/3 choisis');
+  });
+
+  it('says so without candidates, and shows no button', async () => {
+    tree = await openFocus(
+      { candidates: { generatedAt: null, candidates: [] }, writes: [] },
+      "Talos n'a pas encore proposé de focus cette semaine",
+    );
+    expect(tree.container.textContent).toContain('0/3 choisis');
+    expect(tree.container.textContent).not.toContain('semaine du');
+    expect(tree.container.textContent).not.toContain('Valider le focus');
+  });
+
+  it('links the « Focus de la semaine » label of « Jour » to the focus screen', async () => {
+    stub = serve({ candidates: CANDIDATES, writes: [] });
+    tree = mountWithClient(createIsolatedQueryClient(), <App />);
+    const mounted = tree;
+    await flushUntil(
+      () =>
+        mounted.container.querySelector('a[href="/focus"]')?.textContent === 'Focus de la semaine',
+    );
+    const link = mounted.container.querySelector('a[href="/focus"]');
+    if (link === null) throw new Error('no focus link');
+    fireEvent.click(link);
+    await flushUntil(() => mounted.container.textContent.includes('Garde trois sujets'));
+    expect(window.location.pathname).toBe('/focus');
+  });
+});

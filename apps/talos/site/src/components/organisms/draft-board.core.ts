@@ -51,6 +51,17 @@ export function partitionDrafts<Draft extends DraftShape>(
   };
 }
 
+export function selectReadyDraftsNewestFirst<
+  Draft extends DraftShape & { readonly createdOn: string },
+>(drafts: readonly Draft[]): Draft[] {
+  return drafts
+    .filter((draft) => isDraftReady(draft.status))
+    .toSorted(
+      (left, right) =>
+        right.createdOn.localeCompare(left.createdOn) || left.slug.localeCompare(right.slug),
+    );
+}
+
 export function selectChannelAppearance(channel: string): ChannelAppearance {
   return CHANNEL_APPEARANCES[channel] ?? OTHER_CHANNEL;
 }

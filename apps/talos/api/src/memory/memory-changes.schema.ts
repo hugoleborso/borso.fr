@@ -166,6 +166,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
           title: shortTextSchema.min(1),
           why: shortTextSchema.optional(),
           horizon: shortTextSchema.optional(),
+          topic: shortTextSchema.optional(),
         }),
       )
       .max(MAXIMUM_FOCUS_ITEMS),
@@ -211,6 +212,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     status: shortTextSchema.min(1),
     sentOn: dateTextSchema.optional(),
   }),
+  z.object({ op: z.literal('draft.delete'), slug: slugSchema }),
   z.object({
     op: z.literal('journal.append'),
     slug: slugSchema,

@@ -43,6 +43,14 @@ export const PUSH_DISABLED_TOAST: TranslatableToast = {
   tone: 'neutral',
   messageKey: 'toast.push-disabled',
 };
+export const DRAFT_DELETED_TOAST: TranslatableToast = {
+  tone: 'neutral',
+  messageKey: 'toast.draft-deleted',
+};
+export const FOCUS_SAVED_TOAST: TranslatableToast = {
+  tone: 'success',
+  messageKey: 'toast.focus-saved',
+};
 export const COPIED_TOAST: TranslatableToast = { tone: 'neutral', messageKey: 'toast.copied' };
 export const PROMPT_COPIED_TOAST: TranslatableToast = {
   tone: 'neutral',

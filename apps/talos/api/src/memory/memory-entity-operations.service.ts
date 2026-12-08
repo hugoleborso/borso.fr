@@ -42,6 +42,7 @@ export interface OperationOutcome {
   readonly status: OperationStatus;
   readonly before: unknown;
   readonly after: unknown;
+  readonly isRecorded?: false;
 }
 
 export interface OperationContext {

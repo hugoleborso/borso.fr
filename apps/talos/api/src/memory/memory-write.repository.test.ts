@@ -5,7 +5,6 @@ import {
   findChangeBatch,
   findCommitment,
   findDocument,
-  findDraft,
   findEntity,
   findFact,
   findJournalEntry,
@@ -27,6 +26,7 @@ import {
   listTodos,
   listVerbs,
 } from './memory.repository';
+import { findDraft } from './memory-drafts.repository';
 import {
   searchCommitments,
   searchDocuments,

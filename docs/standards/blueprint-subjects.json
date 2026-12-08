@@ -4499,9 +4499,6 @@
   "apps/talos/site/src/components/molecules/CommitmentRow.tsx": {
     "CommitmentRow": "molecule-presentational"
   },
-  "apps/talos/site/src/components/molecules/DateSlider.tsx": {
-    "DateSlider": "molecule-presentational"
-  },
   "apps/talos/site/src/components/molecules/DecidedProposalRow.tsx": {
     "DecidedProposalRow": "molecule-presentational"
   },
@@ -4516,9 +4513,6 @@
   },
   "apps/talos/site/src/components/molecules/FrontMatterChips.tsx": {
     "FrontMatterChips": "molecule-presentational"
-  },
-  "apps/talos/site/src/components/molecules/GraphLegend.tsx": {
-    "GraphLegend": "molecule-presentational"
   },
   "apps/talos/site/src/components/molecules/HistoryRow.tsx": {
     "HistoryRow": "molecule-presentational"
@@ -4616,10 +4610,6 @@
   "apps/talos/site/src/components/organisms/HistoryEntry.tsx": {
     "HistoryEntry": "organism-presentational"
   },
-  "apps/talos/site/src/components/organisms/KnowledgeGraph.tsx": {
-    "KnowledgeGraph": "organism-imperative-bridge",
-    "useEffect": "lint-exception"
-  },
   "apps/talos/site/src/components/organisms/NotificationSettings.tsx": {
     "NotificationSettings": "organism-query-owning"
   },
@@ -4633,7 +4623,7 @@
     "PendingProposal": "organism-presentational"
   },
   "apps/talos/site/src/components/organisms/ProposalBoard.tsx": {
-    "ProposalBoard": "organism-mutation-panel"
+    "ProposalBoard": "organism-screen-that-cannot-scroll"
   },
   "apps/talos/site/src/components/organisms/ProposalDecisionForm.tsx": {
     "ProposalDecisionForm": "organism-form"
@@ -4694,12 +4684,6 @@
   },
   "apps/talos/site/src/components/organisms/front-matter-chips.core.ts": {
     "formatFrontMatterValue": "core-view-projection"
-  },
-  "apps/talos/site/src/components/organisms/graph-layout.core.ts": {
-    "selectRelationTie": "core-view-projection"
-  },
-  "apps/talos/site/src/components/organisms/graph-simulation.core.ts": {
-    "selectSimulationPlan": "core-view-projection"
   },
   "apps/talos/site/src/components/organisms/history-board.core.ts": {
     "readHistoryFilter": "core-view-intent"

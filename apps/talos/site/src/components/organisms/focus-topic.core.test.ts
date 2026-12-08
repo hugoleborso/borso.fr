@@ -19,6 +19,21 @@ describe('matchFocusTopics', () => {
     ]);
   });
 
+  it('matches an item carrying a topic by that page only, never by its title', () => {
+    expect(
+      matchFocusTopics(
+        [
+          { title: 'Autre nom', topic: ATLAS.page },
+          { title: 'Serre', topic: 'second-brain/projets/disparu' },
+        ],
+        [SERRE, ATLAS],
+      ),
+    ).toStrictEqual([
+      { item: { title: 'Autre nom', topic: ATLAS.page }, topic: ATLAS },
+      { item: { title: 'Serre', topic: 'second-brain/projets/disparu' }, topic: null },
+    ]);
+  });
+
   it('drops items without a title, then keeps three at most, in rank order', () => {
     expect(
       matchFocusTopics(

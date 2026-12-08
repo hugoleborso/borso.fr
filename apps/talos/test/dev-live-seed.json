@@ -310,5 +310,483 @@
         }
       ]
     }
+  },
+  {
+    "op": "proposal.upsert",
+    "slug": "etat/propositions/{{day+0}}-appris-reunions-matin",
+    "category": "construction",
+    "status": "proposee",
+    "title": "Retenir qu’Alice préfère le matin",
+    "priority": "normale",
+    "createdOn": "{{day+0}}",
+    "expiresOn": "{{day+5}}",
+    "attributes": {
+      "type": "proposition",
+      "categorie": "construction",
+      "statut": "proposee",
+      "titre": "Retenir qu’Alice préfère le matin",
+      "priorite": "normale",
+      "cree": "{{day+0}}",
+      "expire": "{{day+5}}"
+    },
+    "body": "## Pourquoi\nTrois échanges récents vont dans le même sens.\n\n## Ce que Talos propose\nAjouter « préfère les réunions le matin » à la fiche d’Alice Martin.\n\n## Décision\n"
+  },
+  {
+    "op": "draft.upsert",
+    "slug": "etat/brouillons/{{day+0}}-relance-acme",
+    "channel": "gmail",
+    "recipients": "Alice Martin [[second-brain/personnes/alice-martin]]",
+    "status": "pret",
+    "createdOn": "{{day+0}}",
+    "attributes": {
+      "type": "brouillon",
+      "canal": "gmail",
+      "destinataire": "Alice Martin [[second-brain/personnes/alice-martin]]",
+      "sujet": "Relance du devis",
+      "lien": "",
+      "statut": "pret",
+      "cree": "{{day+0}}",
+      "envoye": ""
+    },
+    "body": "Bonjour Alice, avez-vous pu relire le devis envoyé la semaine dernière ?\n",
+    "subject": "Relance du devis"
+  },
+  {
+    "op": "draft.upsert",
+    "slug": "etat/brouillons/{{day+0}}-point-atlas",
+    "channel": "slack",
+    "recipients": "Emma Lefort [[second-brain/personnes/emma-lefort]]",
+    "status": "pret",
+    "createdOn": "{{day+0}}",
+    "attributes": {
+      "type": "brouillon",
+      "canal": "slack",
+      "destinataire": "Emma Lefort [[second-brain/personnes/emma-lefort]]",
+      "sujet": "",
+      "lien": "",
+      "statut": "pret",
+      "cree": "{{day+0}}",
+      "envoye": ""
+    },
+    "body": "Salut Emma, on se cale 15 minutes demain pour les chiffres Atlas ?\n"
+  },
+  {
+    "op": "draft.upsert",
+    "slug": "etat/brouillons/{{day-1}}-merci-basile",
+    "channel": "gmail",
+    "recipients": "Basile Fontaine [[second-brain/personnes/basile-fontaine]]",
+    "status": "envoye",
+    "createdOn": "{{day-1}}",
+    "attributes": {
+      "type": "brouillon",
+      "canal": "gmail",
+      "destinataire": "Basile Fontaine [[second-brain/personnes/basile-fontaine]]",
+      "sujet": "Merci pour hier",
+      "lien": "",
+      "statut": "envoye",
+      "cree": "{{day-1}}",
+      "envoye": "{{day-1}}"
+    },
+    "body": "Merci Basile pour le coup de main au potager.\n",
+    "subject": "Merci pour hier",
+    "sentOn": "{{day-1}}"
+  },
+  {
+    "op": "verb.add",
+    "name": "travaille_sur",
+    "description": "projet",
+    "linkLength": "medium"
+  },
+  {
+    "op": "verb.add",
+    "name": "cousin_de",
+    "description": "famille",
+    "linkLength": "short"
+  },
+  {
+    "op": "verb.add",
+    "name": "rend_compte_a",
+    "description": "hiérarchie",
+    "linkLength": "medium"
+  },
+  {
+    "op": "verb.add",
+    "name": "colocataire_de",
+    "description": "logement",
+    "linkLength": "short"
+  },
+  {
+    "op": "verb.add",
+    "name": "membre_de",
+    "description": "appartenance",
+    "linkLength": "long"
+  },
+  {
+    "op": "verb.add",
+    "name": "parent_de",
+    "description": "famille",
+    "linkLength": "short"
+  },
+  {
+    "op": "verb.add",
+    "name": "a_presente",
+    "description": "introduction",
+    "linkLength": "long"
+  },
+  {
+    "op": "verb.add",
+    "name": "en_discussion_avec",
+    "description": "échange en cours",
+    "linkLength": "long"
+  },
+  {
+    "op": "verb.add",
+    "name": "responsable_de",
+    "description": "responsabilité",
+    "linkLength": "medium"
+  },
+  {
+    "op": "verb.add",
+    "name": "participe_a",
+    "description": "participation",
+    "linkLength": "medium"
+  },
+  {
+    "op": "verb.add",
+    "name": "client",
+    "description": "relation commerciale",
+    "linkLength": "long"
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/personnes/denis-renard",
+    "kind": "personne",
+    "title": "Denis Renard",
+    "attributes": {
+      "type": "personne"
+    },
+    "body": "# Denis Renard\n",
+    "closeness": 5
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/personnes/emma-lefort",
+    "kind": "personne",
+    "title": "Emma Lefort",
+    "attributes": {
+      "type": "personne"
+    },
+    "body": "# Emma Lefort\n",
+    "closeness": 5
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/personnes/fabien-roux",
+    "kind": "personne",
+    "title": "Fabien Roux",
+    "attributes": {
+      "type": "personne"
+    },
+    "body": "# Fabien Roux\n",
+    "closeness": 2
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/personnes/gaelle-morin",
+    "kind": "personne",
+    "title": "Gaëlle Morin",
+    "attributes": {
+      "type": "personne"
+    },
+    "body": "# Gaëlle Morin\n"
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/personnes/henri-blanc",
+    "kind": "personne",
+    "title": "Henri Blanc",
+    "attributes": {
+      "type": "personne"
+    },
+    "body": "# Henri Blanc\n",
+    "closeness": 1
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/personnes/ines-renard",
+    "kind": "personne",
+    "title": "Inès Renard",
+    "attributes": {
+      "type": "personne"
+    },
+    "body": "# Inès Renard\n",
+    "closeness": 5
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/personnes/jules-perrin",
+    "kind": "personne",
+    "title": "Jules Perrin",
+    "attributes": {
+      "type": "personne"
+    },
+    "body": "# Jules Perrin\n",
+    "closeness": 3
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/personnes/lea-garnier",
+    "kind": "personne",
+    "title": "Léa Garnier",
+    "attributes": {
+      "type": "personne"
+    },
+    "body": "# Léa Garnier\n",
+    "closeness": 4
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/organisations/club-course",
+    "kind": "organisation",
+    "title": "Club de course",
+    "attributes": {
+      "type": "organisation"
+    },
+    "body": "# Club de course\n"
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/objectifs/livrer-atlas-v2",
+    "kind": "objectif",
+    "title": "Livrer Atlas v2 avant mars",
+    "attributes": {
+      "type": "objectif"
+    },
+    "body": "# Livrer Atlas v2 avant mars\n"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "travaille_chez",
+    "to": "second-brain/organisations/acme",
+    "since": "2025"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "travaille_sur",
+    "to": "second-brain/projets/revue-atlas",
+    "since": "2026-09"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "ami_de",
+    "to": "second-brain/personnes/basile-fontaine",
+    "since": "2019"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "ami_de",
+    "to": "second-brain/personnes/colette-marchand",
+    "since": "~2015"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "cousin_de",
+    "to": "second-brain/personnes/denis-renard"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/personnes/emma-lefort",
+    "verb": "rend_compte_a",
+    "to": "second-brain/hugo",
+    "since": "2026-03"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/personnes/fabien-roux",
+    "verb": "rend_compte_a",
+    "to": "second-brain/hugo",
+    "since": "2025-01",
+    "until": "2026-06"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "colocataire_de",
+    "to": "second-brain/personnes/gaelle-morin",
+    "since": "2020",
+    "until": "2023"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "membre_de",
+    "to": "second-brain/organisations/club-course",
+    "since": "2024"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "parent_de",
+    "to": "second-brain/personnes/ines-renard",
+    "since": "2021-04-12"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/personnes/henri-blanc",
+    "verb": "a_presente",
+    "to": "second-brain/hugo",
+    "since": "2024-11"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "en_discussion_avec",
+    "to": "second-brain/personnes/jules-perrin",
+    "since": "{{day-3}}"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/hugo",
+    "verb": "responsable_de",
+    "to": "second-brain/projets/potager",
+    "since": "2026-03"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/personnes/lea-garnier",
+    "verb": "ami_de",
+    "to": "second-brain/hugo",
+    "since": "2022"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/personnes/alice-martin",
+    "verb": "participe_a",
+    "to": "second-brain/projets/revue-atlas",
+    "since": "2026-09"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/projets/revue-atlas",
+    "verb": "client",
+    "to": "second-brain/organisations/acme",
+    "since": "2026-09"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/personnes/emma-lefort",
+    "verb": "travaille_sur",
+    "to": "second-brain/projets/revue-atlas",
+    "since": "2026-10"
+  },
+  {
+    "op": "relation.add",
+    "from": "second-brain/objectifs/livrer-atlas-v2",
+    "verb": "comprend",
+    "to": "second-brain/projets/revue-atlas",
+    "since": "{{day-2}}"
+  },
+  {
+    "op": "state.set",
+    "key": "focus_candidats",
+    "value": {
+      "genere": "{{day-1}}T18:00:00+01:00",
+      "candidats": [
+        {
+          "title": "Livrer la revue Atlas",
+          "why": "La revue de jeudi décide du budget 2027.",
+          "horizon": "{{day+3}}",
+          "sujet": "second-brain/projets/revue-atlas"
+        },
+        {
+          "title": "Débloquer l’atelier Acme",
+          "why": "Le devis signé bloque la suite.",
+          "horizon": "{{day+5}}",
+          "sujet": "second-brain/organisations/acme"
+        },
+        {
+          "title": "Reprendre le sport trois fois",
+          "why": "Deux semaines sans séance."
+        },
+        {
+          "title": "Finir la serre avant le gel",
+          "why": "Les nuits passent sous zéro.",
+          "horizon": "{{day+6}}",
+          "sujet": "second-brain/projets/serre"
+        },
+        {
+          "title": "Préparer le potager d’hiver",
+          "why": "Le compost est prêt.",
+          "sujet": "second-brain/projets/potager"
+        },
+        {
+          "title": "Rappeler Colette",
+          "why": "Plus de trois mois sans nouvelles."
+        }
+      ]
+    }
+  },
+  {
+    "op": "state.set",
+    "key": "relations",
+    "value": {
+      "genere": "{{day+0}}T03:00:00+01:00",
+      "a_recontacter": [
+        {
+          "page": "second-brain/personnes/emma-lefort",
+          "titre": "Emma Lefort",
+          "proximite": 5,
+          "dernier_contact": "{{day-12}}",
+          "jours": 12
+        },
+        {
+          "page": "second-brain/personnes/basile-fontaine",
+          "titre": "Basile Fontaine",
+          "proximite": 4,
+          "dernier_contact": "{{day-40}}",
+          "jours": 40
+        },
+        {
+          "page": "second-brain/personnes/lea-garnier",
+          "titre": "Léa Garnier",
+          "proximite": 4,
+          "dernier_contact": "{{day-75}}",
+          "jours": 75
+        },
+        {
+          "page": "second-brain/personnes/colette-marchand",
+          "titre": "Colette Marchand",
+          "proximite": 3,
+          "dernier_contact": "{{day-100}}",
+          "jours": 100
+        },
+        {
+          "page": "second-brain/personnes/jules-perrin",
+          "titre": "Jules Perrin",
+          "proximite": 3,
+          "dernier_contact": "{{day-130}}",
+          "jours": 130
+        },
+        {
+          "page": "second-brain/personnes/denis-renard",
+          "titre": "Denis Renard",
+          "proximite": 5,
+          "dernier_contact": "{{day-200}}",
+          "jours": 200
+        },
+        {
+          "page": "second-brain/personnes/gaelle-morin",
+          "titre": "Gaëlle Morin",
+          "dernier_contact": "{{day-150}}",
+          "jours": 150
+        }
+      ],
+      "anniversaires": []
+    }
   }
 ]

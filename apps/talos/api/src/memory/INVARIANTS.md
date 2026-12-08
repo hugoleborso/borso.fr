@@ -21,3 +21,8 @@ Held by: `api/src/memory/memory-plans.core.test.ts` › merges the extra pairs, 
 Held by: `api/src/agent/agent.controller.test.ts` › refuses a todo.update extra pair holding a separator, naming the operation
 - A `todo.add`, a `todo.update` or a `todo.remove` reads the todo with `SELECT ... FOR UPDATE` before it writes, so two concurrent updates of one todo run one after the other and the second merges onto the first: neither loses the pairs of the other.
 Held by: `api/src/agent/agent.controller.test.ts` › keeps both pairs when two todo.update extra land on one todo at once
+- A `draft.delete` flags `memory_draft.removed` and deletes no row. A null `removed` reads as not removed (`isDraftVisible`, `memory-page.core.ts`). A `draft.delete` or a `draft.status` reads the draft with `SELECT ... FOR UPDATE` before it writes, so a status change and a removal landing at once never write the flag back to null.
+Held by: `api/src/memory/memory-plans.core.test.ts` › planDraftRemoval
+Held by: `api/src/agent/agent.controller.test.ts` › keeps both a status change and a removal sent at once on one draft
+- An operation whose outcome carries `isRecorded: false` writes no memory event. Only a `draft.delete` on a draft already removed does.
+Held by: `api/src/agent/agent.controller.test.ts` › answers unchanged without an event for a draft already removed

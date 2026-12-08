@@ -12,11 +12,23 @@ The owner's current priorities, three at most, read from `focus.md`.
 
 Lives in: `api/src/focus/`
 
-- Code: `Focus` (`updatedOn` for `maj`, `items`), `FocusItem` (`title`, `why` for `pourquoi`, `horizon`).
+- Code: `Focus` (`updatedOn` for `maj`, `items`), `FocusItem` (`title`, `why` for `pourquoi`, `horizon`, `topic` for the slug of its topic page, the `sujet` of the candidate it came from).
 
 Invariants: `api/src/focus/INVARIANTS.md`
 
 Not to be confused with: a todo, which is a single task with a due date.
+
+## Focus candidate
+
+One of the six priorities the Sunday review proposes, read from the memory state `focus_candidats`.
+
+Lives in: `api/src/focus/`
+
+- Code: `FocusCandidates` (`generatedAt` for `genere`, `candidates` for `candidats`), `FocusCandidate` (`title`, `why`, `horizon`, `topic` for `sujet`).
+
+Invariants: `api/src/focus/INVARIANTS.md`
+
+Not to be confused with: a focus item, which the owner kept.
 
 ## Todo
 
@@ -44,11 +56,11 @@ Not to be confused with: a draft, which Talos prepares for the owner to send.
 
 ## Brief
 
-Today's summary Talos wrote, the `## Brief envoyé` section of `journal/AAAA-MM-JJ.md`.
+The one line the morning run sends as a notification, the `une_ligne` of the day plan. A tap on it opens « Jour ».
 
 Lives in: `api/src/today/`
 
-- Code: `Brief` (`date`, `markdown`). The history lists the past ones. The « Jour » screen no longer shows it.
+- Code: `Brief` (`date`, `markdown`). The history lists the past `## Brief envoyé` sections of `journal/AAAA-MM-JJ.md`. No screen shows today's brief.
 
 Not to be confused with: the **day plan**, which the same morning run writes as data for the « Jour » screen.
 
@@ -162,7 +174,7 @@ A message Talos prepared for the owner to send by hand, one file under `etat/bro
 
 Lives in: `api/src/drafts/`
 
-- Code: `Draft` (`channel` for `canal`, `recipients` for `destinataire`, `subject` for `sujet`, `link` for `lien`, `status` for `statut`, `createdOn` for `cree`, `source` for `src`, `proposal` for `proposition`, `sentOn` for `envoye`, `body`), `DraftRecipient` (`name`, `page`).
+- Code: `Draft` (`channel` for `canal`, `recipients` for `destinataire`, `subject` for `sujet`, `link` for `lien`, `status` for `statut`, `createdOn` for `cree`, `source` for `src`, `proposal` for `proposition`, `sentOn` for `envoye`, `body`), `DraftRecipient` (`name`, `page`), `removed` for a draft the owner deleted.
 
 Invariants: `api/src/drafts/INVARIANTS.md`
 
@@ -200,7 +212,7 @@ The relations between pages, `etat/graphe.jsonl`.
 
 Lives in: `api/src/graph/`
 
-- Code: `Graph`, `GraphNode` (`id`, `title`, `type`, `proximity` for `proximite`), `GraphEdge` (`source`, `target`, `relation`, `since` for `depuis`, `until` for `jusqu'à`, `seen` for `vu`, `isClosed`).
+- Code: `Graph`, `GraphNode` (`id`, `title`, `type`, `proximity` for `proximite`, `createdOn`), `GraphEdge` (`source`, `target`, `relation`, `since` for `depuis`, `until` for `jusqu'à`, `seen` for `vu`, `createdOn`, `isClosed`). `createdOn` is the Paris day the row was written. The screen's views are `around` (« Autour de »), `neglected` (« Négligés »), `topics` (« Sujets ») and `week` (« Semaine »). A `neighbour` is the other end of a relation touching the centred page, and its `role` is the verb read from the centred page's side.
 
 Invariants: `api/src/graph/INVARIANTS.md`
 

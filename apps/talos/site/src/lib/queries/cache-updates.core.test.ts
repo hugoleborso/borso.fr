@@ -5,6 +5,7 @@ import {
   insertAt,
   isKeptAfterSignOut,
   removeById,
+  removeBySlug,
   selectReadyDraftCountDelta,
   replaceBySlug,
   replaceTodo,
@@ -97,6 +98,14 @@ describe('removeById', () => {
     const passkeys = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
     expect(removeById(passkeys, 'b')).toEqual([{ id: 'a' }, { id: 'c' }]);
     expect(removeById(passkeys, 'z')).toEqual(passkeys);
+  });
+});
+
+describe('removeBySlug', () => {
+  it('drops the item with that slug and keeps the order of the rest', () => {
+    const drafts = [{ slug: 'a' }, { slug: 'b' }, { slug: 'c' }];
+    expect(removeBySlug(drafts, 'b')).toEqual([{ slug: 'a' }, { slug: 'c' }]);
+    expect(removeBySlug(drafts, 'z')).toEqual(drafts);
   });
 });
 

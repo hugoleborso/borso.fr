@@ -5,6 +5,10 @@ export interface TitledItem {
   readonly title: string;
 }
 
+export interface FocusItemShape extends TitledItem {
+  readonly topic?: string;
+}
+
 export interface PagedTopic extends TitledItem {
   readonly page: string;
 }
@@ -28,7 +32,7 @@ function hasTitle(item: TitledItem): boolean {
 }
 
 // @FollowsBlueprint core-view-projection
-export function matchFocusTopics<Item extends TitledItem, Topic extends PagedTopic>(
+export function matchFocusTopics<Item extends FocusItemShape, Topic extends PagedTopic>(
   items: readonly Item[],
   topics: readonly Topic[],
 ): MatchedFocusItem<Item, Topic>[] {
@@ -37,7 +41,12 @@ export function matchFocusTopics<Item extends TitledItem, Topic extends PagedTop
     .slice(0, MAXIMUM_FOCUS_ITEMS)
     .map((item) => ({
       item,
-      topic: topics.find((topic) => foldTitle(topic.title) === foldTitle(item.title)) ?? null,
+      topic:
+        topics.find((topic) =>
+          item.topic === undefined
+            ? foldTitle(topic.title) === foldTitle(item.title)
+            : topic.page === item.topic,
+        ) ?? null,
     }));
 }
 
