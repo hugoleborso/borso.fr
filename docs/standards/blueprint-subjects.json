@@ -4044,6 +4044,18 @@
   "apps/talos/api/src/backups/restore-drill.adapter.ts": {
     "runRestoreDrill": "adapter-external-service"
   },
+  "apps/talos/api/src/birthdays/birthdays.controller.test.ts": {
+    "describe": "test-back-e2e"
+  },
+  "apps/talos/api/src/birthdays/birthdays.controller.ts": {
+    "buildBirthdaysRouter": "controller-guarded-router"
+  },
+  "apps/talos/api/src/birthdays/birthdays.core.ts": {
+    "parseBirthdays": "core-parse-untrusted"
+  },
+  "apps/talos/api/src/birthdays/birthdays.service.ts": {
+    "readBirthdays": "service-read-model"
+  },
   "apps/talos/api/src/commitments/commitments.controller.test.ts": {
     "describe": "test-back-e2e"
   },
@@ -4335,18 +4347,6 @@
   "apps/talos/api/src/push/web-push.adapter.ts": {
     "deliverWebPush": "adapter-outcome-instead-of-a-throw"
   },
-  "apps/talos/api/src/relations/relations.controller.test.ts": {
-    "describe": "test-back-e2e"
-  },
-  "apps/talos/api/src/relations/relations.controller.ts": {
-    "buildRelationsRouter": "controller-guarded-router"
-  },
-  "apps/talos/api/src/relations/relations.core.ts": {
-    "parseRelations": "core-parse-untrusted"
-  },
-  "apps/talos/api/src/relations/relations.service.ts": {
-    "readRelations": "service-read-model"
-  },
   "apps/talos/api/src/search/search.controller.test.ts": {
     "describe": "test-back-e2e"
   },
@@ -4439,9 +4439,6 @@
   "apps/talos/site/src/components/atoms/Chip.tsx": {
     "Chip": "atom-plain"
   },
-  "apps/talos/site/src/components/atoms/ClosenessDot.tsx": {
-    "ClosenessDot": "atom-plain"
-  },
   "apps/talos/site/src/components/atoms/CountBadge.tsx": {
     "CountBadge": "atom-plain"
   },
@@ -4486,9 +4483,6 @@
   },
   "apps/talos/site/src/components/atoms/class-name.utils.ts": {
     "composeClassName": "utils-pure-module"
-  },
-  "apps/talos/site/src/components/atoms/closeness-dot.variants.ts": {
-    "closenessDotVariants": "atom-variant"
   },
   "apps/talos/site/src/components/atoms/field.variants.ts": {
     "fieldVariants": "atom-variant"
@@ -4673,6 +4667,9 @@
   "apps/talos/site/src/components/organisms/auth-panel.core.ts": {
     "selectAuthStep": "core-view-intent"
   },
+  "apps/talos/site/src/components/organisms/birthday-list.core.ts": {
+    "selectBirthdayDayKey": "core-view-intent"
+  },
   "apps/talos/site/src/components/organisms/brain-search.core.ts": {
     "normaliseSearchQuery": "core-view-intent"
   },
@@ -4702,9 +4699,6 @@
   },
   "apps/talos/site/src/components/organisms/proposal-board.core.ts": {
     "partitionProposals": "core-view-projection"
-  },
-  "apps/talos/site/src/components/organisms/relations-board.core.ts": {
-    "selectCloseness": "core-view-intent"
   },
   "apps/talos/site/src/components/organisms/scan-status.core.ts": {
     "listFailedSources": "core-view-projection"
@@ -4772,6 +4766,9 @@
   "apps/talos/site/src/lib/push-subscription.adapter.ts": {
     "isPushSupported": "injected-browser-api"
   },
+  "apps/talos/site/src/lib/queries/birthdays.queries.ts": {
+    "useBirthdays": "query-module"
+  },
   "apps/talos/site/src/lib/queries/brain.queries.ts": {
     "useBrainSearch": "query-module"
   },
@@ -4811,9 +4808,6 @@
     "useEnablePush": "query-pessimistic-mutation",
     "usePushSubscription": "query-module",
     "useSendTestPush": "query-uncached-mutation"
-  },
-  "apps/talos/site/src/lib/queries/relations.queries.ts": {
-    "useRelations": "query-module"
   },
   "apps/talos/site/src/lib/queries/session.queries.ts": {
     "useSession": "query-module",

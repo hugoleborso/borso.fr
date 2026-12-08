@@ -733,60 +733,32 @@
   },
   {
     "op": "state.set",
-    "key": "relations",
+    "key": "anniversaires",
     "value": {
       "genere": "{{day+0}}T03:00:00+01:00",
-      "a_recontacter": [
+      "anniversaires": [
         {
           "page": "second-brain/personnes/emma-lefort",
           "titre": "Emma Lefort",
-          "proximite": 5,
-          "dernier_contact": "{{day-12}}",
-          "jours": 12
+          "date": "{{day+0}}",
+          "dans_jours": 0,
+          "age": 31
         },
         {
           "page": "second-brain/personnes/basile-fontaine",
           "titre": "Basile Fontaine",
-          "proximite": 4,
-          "dernier_contact": "{{day-40}}",
-          "jours": 40
+          "date": "{{day+1}}",
+          "dans_jours": 1,
+          "age": null
         },
         {
           "page": "second-brain/personnes/lea-garnier",
           "titre": "Léa Garnier",
-          "proximite": 4,
-          "dernier_contact": "{{day-75}}",
-          "jours": 75
-        },
-        {
-          "page": "second-brain/personnes/colette-marchand",
-          "titre": "Colette Marchand",
-          "proximite": 3,
-          "dernier_contact": "{{day-100}}",
-          "jours": 100
-        },
-        {
-          "page": "second-brain/personnes/jules-perrin",
-          "titre": "Jules Perrin",
-          "proximite": 3,
-          "dernier_contact": "{{day-130}}",
-          "jours": 130
-        },
-        {
-          "page": "second-brain/personnes/denis-renard",
-          "titre": "Denis Renard",
-          "proximite": 5,
-          "dernier_contact": "{{day-200}}",
-          "jours": 200
-        },
-        {
-          "page": "second-brain/personnes/gaelle-morin",
-          "titre": "Gaëlle Morin",
-          "dernier_contact": "{{day-150}}",
-          "jours": 150
+          "date": "{{day+9}}",
+          "dans_jours": 9,
+          "age": 28
         }
-      ],
-      "anniversaires": []
+      ]
     }
   }
 ]

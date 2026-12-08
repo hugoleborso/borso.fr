@@ -23,7 +23,6 @@ export interface ShortcutCounts {
   readonly awaitedCommitmentCount: number | undefined;
   readonly owedCommitmentCount: number | undefined;
   readonly readyDraftCount: number | undefined;
-  readonly reconnectCount: number | undefined;
   readonly dueRecurringTaskCount: number | undefined;
 }
 
@@ -82,7 +81,7 @@ const COUNT_READINGS: Readonly<Record<MemoryShortcutKey, readonly CountReading[]
     { key: 'memory.shortcuts.owed', read: (counts) => counts.owedCommitmentCount },
   ],
   drafts: [{ key: 'memory.shortcuts.ready', read: (counts) => counts.readyDraftCount }],
-  relations: [{ key: 'memory.shortcuts.reconnect', read: (counts) => counts.reconnectCount }],
+  relations: [],
   recurring: [{ key: 'memory.shortcuts.overdue', read: (counts) => counts.dueRecurringTaskCount }],
   runs: [],
   history: [],

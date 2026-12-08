@@ -6,7 +6,6 @@ import { countReadyDrafts } from '../drafts/drafts.core';
 import { listDrafts } from '../drafts/drafts.service';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { listProposals } from '../proposals/proposals.service';
-import { readRelations } from '../relations/relations.service';
 import { type LastRuns, parseLastRuns } from './last-runs.core';
 
 const LAST_RUNS_PATH = 'etat/dernier-scan.json';
@@ -15,25 +14,22 @@ export interface Today {
   readonly pendingProposalCount: number;
   readonly commitmentCounts: CommitmentCounts;
   readonly readyDraftCount: number;
-  readonly reconnectCount: number;
   readonly lastRuns: LastRuns | null;
 }
 
 // @FollowsBlueprint service-read-model
 export async function readToday(now: Date): Promise<Today> {
   const date = formatParisDate(now);
-  const [proposals, commitments, lastRuns, relations, drafts] = await Promise.all([
+  const [proposals, commitments, lastRuns, drafts] = await Promise.all([
     listProposals(undefined),
     listOpenCommitments(now),
     readContentFile(LAST_RUNS_PATH),
-    readRelations(now),
     listDrafts(),
   ]);
   return {
     pendingProposalCount: proposals.filter((proposal) => isProposalPending(proposal, date)).length,
     commitmentCounts: countCommitments(commitments),
     readyDraftCount: countReadyDrafts(drafts),
-    reconnectCount: relations.toReconnect.length,
     lastRuns: lastRuns === null ? null : parseLastRuns(lastRuns),
   };
 }

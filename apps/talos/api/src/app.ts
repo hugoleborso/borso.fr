@@ -21,7 +21,7 @@ import { buildPagesRouter } from './pages/pages.controller';
 import { buildProposalsRouter } from './proposals/proposals.controller';
 import { buildPushRouter } from './push/push.controller';
 import { buildRecurringTasksRouter } from './recurring-tasks/recurring-tasks.controller';
-import { buildRelationsRouter } from './relations/relations.controller';
+import { buildBirthdaysRouter } from './birthdays/birthdays.controller';
 import { buildRoutineRouter } from './routine/routine.controller';
 import { buildSearchRouter } from './search/search.controller';
 import { buildTodayRouter } from './today/today.controller';
@@ -63,7 +63,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .route('/api/work-todos', buildTodosRouter(TODO_LISTS.work))
     .route('/api/proposals', buildProposalsRouter())
     .route('/api/commitments', buildCommitmentsRouter())
-    .route('/api/relations', buildRelationsRouter())
+    .route('/api/birthdays', buildBirthdaysRouter())
     .route('/api/recurring-tasks', buildRecurringTasksRouter())
     .route('/api/freshness', buildFreshnessRouter())
     .route('/api/drafts', buildDraftsRouter())

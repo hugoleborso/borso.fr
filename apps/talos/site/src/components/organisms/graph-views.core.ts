@@ -1,6 +1,6 @@
-export type GraphView = 'around' | 'neglected' | 'topics' | 'week';
+export type GraphView = 'around' | 'topics' | 'week';
 
-export const GRAPH_VIEWS: readonly GraphView[] = ['around', 'neglected', 'topics', 'week'];
+export const GRAPH_VIEWS: readonly GraphView[] = ['around', 'topics', 'week'];
 
 export const GRAPH_PATH = '/brain/graph';
 

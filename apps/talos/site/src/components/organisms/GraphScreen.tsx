@@ -7,7 +7,6 @@ import { SegmentedFilter } from '../molecules/SegmentedFilter';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { AroundView } from './AroundView';
 import { buildGraphHref, GRAPH_VIEWS, type GraphView, readGraphAddress } from './graph-views.core';
-import { NeglectedView } from './NeglectedView';
 import { TopicsView } from './TopicsView';
 import { WeekView } from './WeekView';
 
@@ -19,14 +18,12 @@ interface ViewBodyProps {
 
 const VIEW_LABEL_KEY = {
   around: 'graph.view.around',
-  neglected: 'graph.view.neglected',
   topics: 'graph.view.topics',
   week: 'graph.view.week',
 } as const;
 
 const VIEW_BODY: Readonly<Record<GraphView, (props: ViewBodyProps) => JSX.Element>> = {
   around: AroundView,
-  neglected: NeglectedView,
   topics: TopicsView,
   week: WeekView,
 };
