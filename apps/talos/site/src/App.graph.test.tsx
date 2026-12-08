@@ -88,7 +88,7 @@ function readFocus(): string | null {
   return new URLSearchParams(window.location.search).get('focus');
 }
 
-describe('the graph in four views', () => {
+describe('the graph in three views', () => {
   let stub: FetchStub | null = null;
   let tree: MountedTree | null = null;
 
