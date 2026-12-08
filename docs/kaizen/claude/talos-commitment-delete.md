@@ -25,3 +25,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-08 22:33] `tech-validation-3` base_ref 300754034ac4d8a1fe0a2b2d6a7a4cba8c1c4d5e named no commit; 30075403 resolved to 30075403f9f57e8cc936246aa11d935c49db91c2 (where: technical-validation brief base_ref)
 - [2026-12-08 22:38] `visual-validator` dev API has no agent-token-* secrets in DEVELOPMENT_SECRETS, so every agent call answers 401 jeton invalide; agent-only spec rows cannot be driven locally (where: POST http://localhost:5180/api/agent/changes)
 - [2026-12-08 22:38] `visual-validator` no long-press subcommand; the action sheet behind a long press needed a hand-written CDP touchStart/hold/touchEnd script (where: scripts/phone.sh)
+- [2026-12-08 22:47] `visual-validator` no long-press subcommand; a CDP touch-hold script had to be written in the scratchpad for each action-sheet row (where: scripts/phone.sh)
+- [2026-12-08 22:47] `visual-validator` top-level await rejected for a .ts file outside a package (cjs output); renaming to .mts worked (where: pnpm exec tsx <scratchpad>/hold.ts)
+- [2026-12-08 22:47] `visual-validator` the draft detail page's « Abandonner » acts at once with an undo toast; the inline confirmation is on the Décider > Brouillons card, found only by reading the source (where: spec.md PWA bullet 2, 'the same confirmation the draft card uses')
+- [2026-12-08 22:47] `visual-validator` Escape leaves both the action sheet and the « Supprimer cet engagement ? » sheet open (where: http://localhost:5180/commitments action sheet)
