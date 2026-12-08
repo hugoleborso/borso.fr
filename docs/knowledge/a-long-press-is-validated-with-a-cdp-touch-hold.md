@@ -20,6 +20,10 @@ Measured on 2026-12-07 and 2026-12-08 on the Talos action sheet.
   lift. After a long press that is often the sheet the press opened, its
   scrim included.
 
+PR #465 measured the same on 2026-12-08 on the graph chip. There the click
+landed on the sheet's first action, « Discuter », and the page navigated to
+claude.ai.
+
 That click is the app's to swallow, wherever it lands. In talos,
 `trailing-click.adapter.ts` does it for every press gesture. A sheet that
 closes on the lift is a defect, not an artefact of emulation:

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
 import { recordAgentChanges } from '../api/src/agent/agent.service';
@@ -6,12 +5,11 @@ import { buildSessionCookie, SESSION_COOKIE_NAME } from '../api/src/auth/session
 import { SESSION_LIFETIME_MS } from '../api/src/auth/session.core';
 import { changeRequestSchema } from '../api/src/memory/memory-changes.schema';
 import { MEMORY_SEED } from './memory-fixture';
-import { applyMigrations, readMigrationStatements } from './setup-postgres';
+import { applyMigrations } from './setup-postgres';
 
 const LOCAL_API_SESSION_HMAC = 'talos-dev-session-hmac';
 const SEEDED_SESSION_ID = 'dev-seeded-sign-in';
-const SEED_KEY_PREFIX = 'dev-seed-';
-const SEED_KEY_HASH_LENGTH = 12;
+const SEED_KEY = 'dev-seed';
 const SITE_URL = 'http://localhost:5180';
 const LIVE_SEED_PATH = new URL('./dev-live-seed.json', import.meta.url);
 const DAY_PLACEHOLDER = /\{\{day([+-]\d+)\}\}/g;
@@ -38,30 +36,10 @@ const databaseUrl = process.env.DATABASE_URL ?? '';
 const now = new Date();
 const day = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 const operations = [...toOperations(MEMORY_SEED), ...toOperations(readSeedDatedFrom(day))];
-const seedHash = createHash('sha256')
-  .update(JSON.stringify([operations, readMigrationStatements()]))
-  .digest('hex');
-const seedKey = SEED_KEY_PREFIX + seedHash.slice(0, SEED_KEY_HASH_LENGTH);
+await applyMigrations(databaseUrl);
+process.stdout.write('[dev:db] base locale recréée depuis le seed\n');
 
 const sql = postgres(databaseUrl, { max: 1, onnotice: () => undefined });
-const [existing] = await sql<
-  { table: string | null }[]
->`select to_regclass('passkey')::text as table`;
-
-if (existing?.table === null) {
-  await applyMigrations(databaseUrl);
-  process.stdout.write('[dev:db] tables créées dans la base locale\n');
-}
-
-const appliedSeedKeys = await sql<
-  { key: string }[]
->`select idempotency_key as key from memory_change_batch where idempotency_key like ${`${SEED_KEY_PREFIX}%`}`;
-const isSeedCurrent = appliedSeedKeys.some(({ key }) => key === seedKey);
-if (existing?.table !== null && !isSeedCurrent) {
-  await applyMigrations(databaseUrl);
-  process.stdout.write('[dev:db] le seed ou une migration a changé : base locale recréée\n');
-}
-
 await sql`
   insert into session (id, created_at, expires_at)
   values (${SEEDED_SESSION_ID}, ${now}, ${new Date(now.getTime() + SESSION_LIFETIME_MS)})
@@ -69,7 +47,7 @@ await sql`
 await sql.end();
 
 const seed = changeRequestSchema.parse({
-  idempotencyKey: seedKey,
+  idempotencyKey: SEED_KEY,
   actor: 'import',
   operations,
 });

@@ -5,6 +5,7 @@ triggers:
     - 'cannot be shown not to be git'
     - 'too complex to verify that it stays inside the worktree'
     - 'a worktree-isolated agent.s git operations must target its own worktree'
+    - 'runs a string through eval'
 ---
 
 # The worktree guard reads shell text, not what runs
@@ -30,6 +31,11 @@ Last verified: 2026-10-12 — probed from a worktree-isolated agent.
 - A redirect (`>`), a shell function or `eval`, in some agents of PR #354
   even with no `git` in sight. Three of that task's agents logged this.
 
+- Any `agent-browser eval "..."` typed on the command line, refused as "runs
+  a string through eval". On PR #465 three agents hit it on every call.
+- `git rev-parse` inside `$(...)`, even as an argument to `vitest`. Two
+  validator rounds of PR #465 hit it four times.
+
 A plain heredoc to `cat` that only mentions the word, and a single
 `/usr/bin/git` command with `&&` chains, pass.
 
@@ -40,6 +46,9 @@ A plain heredoc to `cat` that only mentions the word, and a single
 2. Put anything multi-step in a file under your scratchpad with the Write
    tool, then run it as a plain `bash <file>`.
 3. Edit files whose text mentions git with the Edit tool, not with a heredoc.
+4. Run `git rev-parse <ref>` as a call of its own and paste the full SHA.
+5. Put a page script in a `.js` file and run `agent-browser eval --stdin <
+   <file>` from a `.sh` file with `bash`.
 
 The repository's own part of this, the rtk rewrite that turned every `git` into
 `rtk git`, was removed with rtk itself on 2026-10-29; see

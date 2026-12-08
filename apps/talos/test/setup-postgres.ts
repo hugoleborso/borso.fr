@@ -38,7 +38,7 @@ export const TRACKED_TABLES = [
   'webauthn_challenge',
 ];
 
-export function readMigrationStatements(): string[] {
+function readMigrationStatements(): string[] {
   return readdirSync(MIGRATIONS_DIRECTORY)
     .filter((name) => MIGRATION_FILE_PATTERN.test(name))
     .toSorted()
