@@ -523,6 +523,28 @@ describe('the draft.delete operation', () => {
     expect(await countDeleteEvents()).toBe(1);
   });
 
+  it('lints a link to a removed draft as broken', async () => {
+    const linking = {
+      op: 'entity.upsert',
+      slug: 'second-brain/organisations/acme',
+      kind: 'organisation',
+      title: 'Acme',
+      body: `# Acme\n\nBrouillon : [[${DRAFT}]]\n`,
+    };
+    await postChanges([linking]);
+    const brokenToDraft = expect.objectContaining({
+      code: 'broken-link',
+      message: `[[${DRAFT}]] introuvable`,
+    });
+    expect(await getJson('/api/agent/lint')).toMatchObject({
+      issues: expect.not.arrayContaining([brokenToDraft]),
+    });
+    await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    expect(await getJson('/api/agent/lint')).toMatchObject({
+      issues: expect.arrayContaining([brokenToDraft]),
+    });
+  });
+
   it('answers 404 for a draft the memory does not hold', async () => {
     const response = await postChanges([{ op: 'draft.delete', slug: 'etat/brouillons/inconnu' }]);
     expect(response.status).toBe(404);
