@@ -41,6 +41,9 @@ export function PendingProposalList(): JSX.Element {
   }
   const { pending, expired, decided } = partitionProposals(proposals.data, today);
   const isWriting = decideProposal.isPending || cancelDecision.isPending;
+  const isDecisionWriting = (slug: string): boolean =>
+    (decideProposal.isPending && decideProposal.variables.slug === slug) ||
+    (cancelDecision.isPending && cancelDecision.variables.slug === slug);
   const openProposal = (slug: string): void => {
     void navigate(`${PROPOSALS_PATH}/${slug}`);
   };
@@ -73,7 +76,7 @@ export function PendingProposalList(): JSX.Element {
                   hasChoices={hasChoices}
                   accessibleName={t(nameKey, { title: proposal.title })}
                   refuseLabel={t('proposals.refuse')}
-                  isWriting={isWriting}
+                  isWriting={isDecisionWriting(proposal.slug)}
                   onTap={() => {
                     if (hasChoices) openProposal(proposal.slug);
                     else decide(proposal.slug, 'acceptee');
