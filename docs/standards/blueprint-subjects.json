@@ -4590,7 +4590,7 @@
     "CommitmentBoard": "organism-query-owning"
   },
   "apps/talos/site/src/components/organisms/CommitmentDetail.tsx": {
-    "CommitmentDetail": "organism-query-owning"
+    "CommitmentDetail": "organism-mutation-panel"
   },
   "apps/talos/site/src/components/organisms/CommitmentWithSources.tsx": {
     "CommitmentWithSources": "organism-query-owning"

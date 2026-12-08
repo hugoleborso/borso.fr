@@ -47,6 +47,10 @@ export const DRAFT_DELETED_TOAST: TranslatableToast = {
   tone: 'neutral',
   messageKey: 'toast.draft-deleted',
 };
+export const COMMITMENT_DELETED_TOAST: TranslatableToast = {
+  tone: 'neutral',
+  messageKey: 'toast.commitment-deleted',
+};
 export const FOCUS_SAVED_TOAST: TranslatableToast = {
   tone: 'success',
   messageKey: 'toast.focus-saved',

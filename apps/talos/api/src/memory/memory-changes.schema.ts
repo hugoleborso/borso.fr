@@ -134,6 +134,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     status: z.enum(COMMITMENT_STATUSES),
     note: shortTextSchema.optional(),
   }),
+  z.object({ op: z.literal('commitment.delete'), slug: slugSchema }),
   z.object({
     op: z.literal('todo.add'),
     list: z.enum(TODO_LIST_NAMES),

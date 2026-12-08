@@ -110,6 +110,7 @@ describe('selectOperationSubject', () => {
       'commitment',
       'engagements/x',
     ],
+    [{ op: 'commitment.delete', slug: 'engagements/x' }, 'commitment', 'engagements/x'],
     [{ op: 'todo.add', list: 'work', text: 'x' }, 'todo', 'work'],
     [{ op: 'todo.add', list: 'work', text: 'x', id: 'a1' }, 'todo', 'a1'],
     [{ op: 'todo.update', id: 'a1', done: true }, 'todo', 'a1'],

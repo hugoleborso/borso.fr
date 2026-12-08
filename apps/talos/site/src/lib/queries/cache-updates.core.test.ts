@@ -5,6 +5,7 @@ import {
   insertAt,
   isKeptAfterSignOut,
   removeById,
+  removeByPath,
   removeBySlug,
   selectReadyDraftCountDelta,
   replaceBySlug,
@@ -106,6 +107,14 @@ describe('removeBySlug', () => {
     const drafts = [{ slug: 'a' }, { slug: 'b' }, { slug: 'c' }];
     expect(removeBySlug(drafts, 'b')).toEqual([{ slug: 'a' }, { slug: 'c' }]);
     expect(removeBySlug(drafts, 'z')).toEqual(drafts);
+  });
+});
+
+describe('removeByPath', () => {
+  it('drops the commitment at that path and keeps the order of the rest', () => {
+    const commitments = [{ path: 'engagements/a' }, { path: 'engagements/b' }];
+    expect(removeByPath(commitments, 'engagements/a')).toEqual([{ path: 'engagements/b' }]);
+    expect(removeByPath(commitments, 'engagements/z')).toEqual(commitments);
   });
 });
 

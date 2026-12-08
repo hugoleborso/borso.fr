@@ -107,6 +107,16 @@ describe('changeOperationSchema', () => {
     expect(changeOperationSchema.safeParse({ op: 'draft.delete' }).success).toBe(false);
   });
 
+  it('deletes a commitment by a non-empty slug alone', () => {
+    expect(
+      changeOperationSchema.safeParse({ op: 'commitment.delete', slug: 'engagements/x' }).success,
+    ).toBe(true);
+    expect(changeOperationSchema.safeParse({ op: 'commitment.delete', slug: '' }).success).toBe(
+      false,
+    );
+    expect(changeOperationSchema.safeParse({ op: 'commitment.delete' }).success).toBe(false);
+  });
+
   it('closes a fact only by its uuid', () => {
     expect(
       changeOperationSchema.safeParse({ op: 'fact.close', id: 'abc', until: '2026-10' }).success,

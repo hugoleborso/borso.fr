@@ -8,6 +8,7 @@ import { WeatherDot } from '../atoms/WeatherDot';
 import { AwaitedStationRow } from '../molecules/AwaitedStationRow';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
+import { useCommitmentSheetActions } from '../../lib/commitment-actions.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useOpenCommitments } from '../../lib/queries/commitments.queries';
 import type { ListedTopic } from '../../lib/queries/topics.queries';
@@ -31,6 +32,7 @@ export interface TodoViewProps {
 export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const selectSheetActions = useCommitmentSheetActions();
   const commitments = useOpenCommitments();
   const groups = groupTodosByTopic(
     todos,
@@ -100,13 +102,10 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
                       openActionSheet({
                         title: commitment.title,
                         subject: { kind: 'commitment', path: commitment.path },
-                        actions: [
-                          {
-                            labelKey: 'discuss.action.open',
-                            icon: 'open',
-                            onSelect: () => void navigate(href),
-                          },
-                        ],
+                        actions: selectSheetActions({
+                          path: commitment.path,
+                          onOpen: () => void navigate(href),
+                        }),
                       });
                     }}
                   />

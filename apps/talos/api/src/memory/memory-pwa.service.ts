@@ -7,6 +7,7 @@ import { decodeAttributes, decodeJsonText } from './memory-changes.core';
 import { listTodosOf } from './memory-files.repository';
 import { readExecutor, findStateByKey } from './memory-search.repository';
 import {
+  findCommitment,
   findProposal,
   findTodo,
   listCommitments,
@@ -118,6 +119,10 @@ export async function readMemoryProposal(slug: string): Promise<StoredMemoryProp
     markdown: renderRecordPage(decodeAttributes(row.attributes), row.body),
     status: row.status,
   };
+}
+
+export async function hasMemoryCommitment(slug: string): Promise<boolean> {
+  return (await findCommitment(readExecutor(), slug)) !== null;
 }
 
 export async function renderMemoryDraft(slug: string): Promise<string | null> {

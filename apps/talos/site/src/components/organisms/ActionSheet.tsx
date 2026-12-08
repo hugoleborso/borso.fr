@@ -12,7 +12,11 @@ import {
 import { selectSubjectReference } from '../../lib/discussion-subject.core';
 import { useCopyPromptOnLaunch } from '../../lib/prompt-copy.hook';
 import { useClaudeCodeTarget } from '../../lib/queries/messages.queries';
-import { composeDiscussionText, selectSubjectPhraseKey } from './action-sheet.core';
+import {
+  composeDiscussionText,
+  isSheetDiscussable,
+  selectSubjectPhraseKey,
+} from './action-sheet.core';
 
 const SHEET_ROW_CLASS_NAME = 'w-full justify-start min-h-13 px-4 text-body';
 
@@ -25,6 +29,7 @@ export function ActionSheet(): JSX.Element | null {
   const opener = detectClaudeCodeOpener();
   if (sheet === null) return null;
   const file = selectSubjectReference(sheet.subject);
+  const isDiscussable = isSheetDiscussable(sheet);
   const prompt = composeTalosPrompt(
     t('discuss.preamble'),
     composeDiscussionText(
@@ -68,24 +73,26 @@ export function ActionSheet(): JSX.Element | null {
           )}
         </div>
         <ul className="m-0 mt-2 p-0 list-none flex flex-col gap-1">
-          <li>
-            <a
-              href={buildEnvironmentAddress(target.data, 'talos', prompt, opener)}
-              target={selectClaudeCodeLinkTarget(opener)}
-              rel="noopener"
-              aria-disabled={target.data === undefined}
-              // eslint-disable-next-line jsx-a11y-js/no-autofocus -- the sheet opens on a long press, and the first action is where a keyboard or a screen reader has to land.
-              autoFocus
-              onClick={() => {
-                copyPrompt(prompt);
-                closeActionSheet();
-              }}
-              className={buttonVariants({ variant: 'primary', className: SHEET_ROW_CLASS_NAME })}
-            >
-              <Icon name="discuss" size={20} />
-              {t('discuss.open')}
-            </a>
-          </li>
+          {isDiscussable ? (
+            <li>
+              <a
+                href={buildEnvironmentAddress(target.data, 'talos', prompt, opener)}
+                target={selectClaudeCodeLinkTarget(opener)}
+                rel="noopener"
+                aria-disabled={target.data === undefined}
+                // eslint-disable-next-line jsx-a11y-js/no-autofocus -- the sheet opens on a long press, and the first action is where a keyboard or a screen reader has to land.
+                autoFocus
+                onClick={() => {
+                  copyPrompt(prompt);
+                  closeActionSheet();
+                }}
+                className={buttonVariants({ variant: 'primary', className: SHEET_ROW_CLASS_NAME })}
+              >
+                <Icon name="discuss" size={20} />
+                {t('discuss.open')}
+              </a>
+            </li>
+          ) : null}
           {(sheet.actions ?? []).map((action) => (
             <li key={action.labelKey}>
               <button
