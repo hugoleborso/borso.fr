@@ -20,7 +20,7 @@ export function ReadyDraftList(): JSX.Element {
   }
   const ready = selectReadyDraftsNewestFirst(drafts.data.items);
   if (ready.length === 0) {
-    return <p className="m-0 py-2 text-body-sm text-ink-muted">{t('drafts.delete.empty')}</p>;
+    return <p className="m-0 py-2 text-body-sm text-ink-muted">{t('drafts.list.empty')}</p>;
   }
   return (
     <ul className="flex flex-col gap-3 m-0 p-0 list-none">
@@ -31,7 +31,7 @@ export function ReadyDraftList(): JSX.Element {
             key={draft.slug}
             href={`/drafts/${draft.slug}`}
             channelIcon={channel.icon}
-            labelLine={t('drafts.delete.label', {
+            labelLine={t('drafts.card.label', {
               channel: t(channel.labelKey),
               recipients: describeRecipients(draft.recipients),
             })}

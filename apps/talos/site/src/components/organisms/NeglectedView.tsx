@@ -139,7 +139,7 @@ export function NeglectedView({ onCentre }: NeglectedViewProps): JSX.Element {
             aria-label={t('graph.neglected.dot-name', {
               title: point.title,
               closeness: point.closeness,
-              days: point.silentDays,
+              count: point.silentDays,
             })}
             onClick={() => onCentre(point.page)}
             style={{ left: point.x, top: point.y }}

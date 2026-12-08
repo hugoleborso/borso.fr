@@ -34,6 +34,11 @@ describe('joinTopicLine', () => {
     expect(joinTopicLine('à pousser', 'Alice Martin')).toBe('à pousser · Alice Martin');
     expect(joinTopicLine(null, 'aucune personne liée')).toBe('aucune personne liée');
   });
+
+  it('leaves the people out while the graph is not read, and the line out when nothing is left', () => {
+    expect(joinTopicLine('à pousser', null)).toBe('à pousser');
+    expect(joinTopicLine(null, null)).toBeUndefined();
+  });
 });
 
 describe('summarizePeople', () => {

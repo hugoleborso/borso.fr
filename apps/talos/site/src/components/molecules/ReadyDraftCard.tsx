@@ -55,7 +55,7 @@ export function ReadyDraftCard({
               to={href}
               className={buttonVariants({ variant: 'primary', className: 'flex-1 no-underline' })}
             >
-              {t('drafts.delete.open')}
+              {t('drafts.card.open')}
             </Link>
             <Button className="flex-1" onClick={() => setIsConfirming(true)}>
               {t('drafts.delete.ask')}

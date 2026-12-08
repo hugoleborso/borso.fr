@@ -76,6 +76,7 @@ interface Board {
   readonly proposals: StoredProposal[];
   readonly drafts: StoredDraft[];
   readonly failing?: ReadonlySet<string>;
+  readonly held?: ReadonlyMap<string, Promise<undefined>>;
 }
 
 const sentDecisions: z.infer<typeof decisionBodySchema>[] = [];
@@ -83,6 +84,7 @@ const sentDecisions: z.infer<typeof decisionBodySchema>[] = [];
 function serveBoard(board: Board): FetchStub {
   return stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
+    await board.held?.get(`${request.method} ${path}`);
     if (board.failing?.has(`${request.method} ${path}`) === true) {
       return jsonResponse({ error: 'Panne.' }, 500);
     }
@@ -106,6 +108,26 @@ function serveBoard(board: Board): FetchStub {
     proposal.status = body.decision;
     return jsonResponse(proposal);
   });
+}
+
+interface HeldResponse {
+  readonly promise: Promise<undefined>;
+  readonly release: () => void;
+}
+
+function holdResponse(): HeldResponse {
+  const releasers: (() => void)[] = [];
+  const promise = new Promise<undefined>((resolve) => {
+    releasers.push(() => {
+      resolve(undefined);
+    });
+  });
+  return {
+    promise,
+    release: () => {
+      for (const release of releasers) release();
+    },
+  };
 }
 
 function findButton(tree: MountedTree, name: string): HTMLButtonElement | undefined {
@@ -195,6 +217,37 @@ describe('« Talos propose », the proposals', () => {
     });
     await flushUntil(() => findButton(tree, 'Accepter : Envoyer le CV') !== undefined);
     expect(fetchStub.calls.map((request) => request.method)).toContain('DELETE');
+    tree.unmount();
+  });
+
+  it("accepts a second card tapped while the first card's decision is still writing", async () => {
+    const firstDecision = holdResponse();
+    fetchStub = serveBoard({
+      proposals: [
+        buildProposal('2026-10-04-cv', 'proposee', 'Envoyer le CV'),
+        buildProposal('2026-10-04-salle', 'proposee', 'Réserver la salle'),
+      ],
+      drafts: [],
+      held: new Map([['POST /api/proposals/2026-10-04-cv/decision', firstDecision.promise]]),
+    });
+    const tree = mountBoard();
+    await flushUntil(() => findButton(tree, 'Accepter : Réserver la salle') !== undefined);
+    act(() => {
+      findButton(tree, 'Accepter : Envoyer le CV')?.click();
+    });
+    await flushUntil(() => findButton(tree, 'Accepter : Envoyer le CV') === undefined);
+    act(() => {
+      findButton(tree, 'Accepter : Réserver la salle')?.click();
+    });
+    firstDecision.release();
+    await flushUntil(() => sentDecisions.length === 2);
+    const decisionPaths = fetchStub.calls
+      .filter((request) => request.method === 'POST')
+      .map((request) => new URL(request.url).pathname);
+    expect(decisionPaths).toEqual([
+      '/api/proposals/2026-10-04-cv/decision',
+      '/api/proposals/2026-10-04-salle/decision',
+    ]);
     tree.unmount();
   });
 

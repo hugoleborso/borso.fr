@@ -170,7 +170,7 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
           <div ref={attachGraph} data-graph-canvas="" className="absolute inset-0" />
           <span className="absolute left-3 top-2 px-2 py-0.5 rounded-full bg-bg/85 font-mono text-caption text-ink-muted pointer-events-none">
             {t(selectMetaKey(layout), {
-              total: layout.totalCount,
+              count: layout.totalCount,
               closed: layout.closedCount,
               shown: layout.shownIds.size,
             })}

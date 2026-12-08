@@ -130,7 +130,7 @@ describe('the graph in four views', () => {
   it('centres the owner by default, with its legend, its count, its chip and its list grouped by role', async () => {
     tree = await openGraph('/brain/graph', 'Moi · au centre');
     const mounted = tree;
-    expect(mounted.container.textContent).toContain('3 liens · 1 terminés');
+    expect(mounted.container.textContent).toContain('3 liens · 1 terminé');
     const legend = mounted.container.querySelector('ul[aria-label="Légende"]');
     expect(legend?.textContent).toBe('MoiPersonneOrganisationlien terminé');
     const chip = mounted.container.querySelector(`a[href="/brain/page/${OWNER}"]`);
@@ -218,6 +218,29 @@ describe('the graph in four views', () => {
     expect(new URLSearchParams(window.location.search).get('view')).toBe('around');
   });
 
+  it('counts one link, one closed link and one silent day in the singular', async () => {
+    tree = await openGraph(`/brain/graph?focus=${BRUNO}`, 'Personne · au centre');
+    expect(tree.container.textContent).toContain('1 lien · 1 terminé');
+    tree.unmount();
+    stub?.restore();
+    tree = await openGraph(
+      '/brain/graph?view=neglected',
+      'Proximité × jours depuis le dernier contact.',
+      {
+        ...ROUTES,
+        '/api/relations': {
+          ...RELATIONS,
+          toReconnect: [{ ...RELATIONS.toReconnect[1], silentDays: 1 }],
+        },
+      },
+    );
+    expect(
+      tree.container
+        .querySelector('button[aria-label$="sans contact"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Alice Martin, proximité 3, 1 jour sans contact');
+  });
+
   it('says so when the relations were never computed, or nobody is to call', async () => {
     tree = await openGraph(
       '/brain/graph?view=neglected',
@@ -247,6 +270,19 @@ describe('the graph in four views', () => {
     fireEvent.click(getButton(tree, 'Projet Atlasà pousser · Alice Martin'));
     await flushUntil(() => readFocus() === ATLAS);
     expect(new URLSearchParams(window.location.search).get('view')).toBe('around');
+  });
+
+  it('leaves the people out of the topics until the graph is read, and offers a retry when it fails', async () => {
+    const { '/api/graph': graph, ...withoutGraph } = ROUTES;
+    tree = await openGraph('/brain/graph?view=topics', 'Réessayer', withoutGraph);
+    expect(tree.container.textContent).toContain('Projet Atlasà pousser');
+    expect(tree.container.textContent).not.toContain('aucune personne liée');
+    stub?.restore();
+    stub = serve({ ...withoutGraph, '/api/graph': graph });
+    fireEvent.click(getButton(tree, 'Réessayer'));
+    const mounted = tree;
+    await flushUntil(() => mounted.container.textContent.includes('à pousser · Alice Martin'));
+    expect(mounted.container.textContent).not.toContain('Réessayer');
   });
 
   it('says so when Talos has not sorted the topics', async () => {

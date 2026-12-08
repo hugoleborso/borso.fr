@@ -1,4 +1,4 @@
-import { or, sql } from 'drizzle-orm';
+import { eq, isNull, or, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import { getDatabase } from '../database/client';
 import {
@@ -143,7 +143,10 @@ export async function listKnownSlugs(): Promise<string[]> {
     database.select({ slug: memoryJournalEntryTable.slug }).from(memoryJournalEntryTable),
     database.select({ slug: memoryDocumentTable.slug }).from(memoryDocumentTable),
     database.select({ slug: memoryProposalTable.slug }).from(memoryProposalTable),
-    database.select({ slug: memoryDraftTable.slug }).from(memoryDraftTable),
+    database
+      .select({ slug: memoryDraftTable.slug })
+      .from(memoryDraftTable)
+      .where(or(isNull(memoryDraftTable.removed), eq(memoryDraftTable.removed, false))),
   ]);
   return slugLists.flat().map((row) => row.slug);
 }

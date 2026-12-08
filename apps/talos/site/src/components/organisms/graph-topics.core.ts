@@ -38,8 +38,12 @@ export function listTopicPeople(
 
 const LINE_SEPARATOR = ' · ';
 
-export function joinTopicLine(weatherWords: string | null, people: string): string {
-  return weatherWords === null ? people : `${weatherWords}${LINE_SEPARATOR}${people}`;
+export function joinTopicLine(
+  weatherWords: string | null,
+  people: string | null,
+): string | undefined {
+  const parts = [weatherWords, people].filter((part) => part !== null);
+  return parts.length === 0 ? undefined : parts.join(LINE_SEPARATOR);
 }
 
 export function summarizePeople(titles: readonly string[]): PeopleSummary {
