@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildTestContext, requestJson, signIn, TEST_SECRETS } from '../../../test/app-utils';
-import { runWithWritesToTableHeld, truncateAllTables } from '../../../test/database-utils';
+import {
+  holdWritesToTable,
+  runSecondWhileFirstWaitsOnHold,
+  runWithWritesToTableHeld,
+  truncateAllTables,
+} from '../../../test/database-utils';
 
 const MAC = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
 const ALICE = 'second-brain/personnes/alice-martin';
@@ -677,6 +682,60 @@ describe('the commitment.delete operation', () => {
         expect.objectContaining({ message: expect.stringContaining(COMMITMENT) }),
       ]),
     });
+  });
+
+  it('deletes once and records one event when two deletions of one commitment land at once', async () => {
+    const DELETION = { op: 'commitment.delete', slug: COMMITMENT };
+    const responses = await runWithWritesToTableHeld('memory_event', 2, () =>
+      Promise.all([postChanges([DELETION]), postChanges([DELETION])]),
+    );
+    expect(
+      responses.map((response) => response.status).toSorted((left, right) => left - right),
+    ).toStrictEqual([200, 404]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    const deletions = after.memory_event.filter((event) => event.operation === 'commitment.delete');
+    expect(deletions).toHaveLength(1);
+    expect(deletedCommitmentSchema.parse(deletions[0]?.before).relations).toHaveLength(2);
+  });
+
+  it('deletes a relation added to the commitment while the deletion waits on it', async () => {
+    const [addition, deletion] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('memory_event'),
+      async () =>
+        await postChanges([{ op: 'relation.add', from: ACME, verb: 'client', to: COMMITMENT }]),
+      async () => await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]),
+    );
+    expect([addition.status, deletion.status]).toStrictEqual([200, 200]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(
+      after.memory_relation.filter(
+        (relation) => relation.fromSlug === COMMITMENT || relation.toSlug === COMMITMENT,
+      ),
+    ).toStrictEqual([]);
+    expect(await getJson('/api/agent/lint')).toMatchObject({
+      issues: expect.not.arrayContaining([
+        expect.objectContaining({ message: expect.stringContaining(COMMITMENT) }),
+      ]),
+    });
+  });
+
+  it('refuses a relation from the commitment while its deletion is underway', async () => {
+    const [deletion, addition] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('memory_event'),
+      async () => await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]),
+      async () =>
+        await postChanges([{ op: 'relation.add', from: COMMITMENT, verb: 'client', to: ALICE }]),
+    );
+    expect([deletion.status, addition.status]).toStrictEqual([200, 404]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(
+      after.memory_relation.filter(
+        (relation) => relation.fromSlug === COMMITMENT || relation.toSlug === COMMITMENT,
+      ),
+    ).toStrictEqual([]);
   });
 
   it('answers 404 for a commitment the memory does not hold, writing nothing', async () => {
