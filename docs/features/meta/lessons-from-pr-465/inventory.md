@@ -49,3 +49,4 @@ request was open.
 | 35 | deploy | CI's first run was cancelled and the second passed | `ci` runs 48045636175, 48045788768 | A newer push superseded it | none | no-op: concurrency cancelled a stale run |
 | 36 | post-merge | The operator said "merge", then "oui lance le kaizen" | transcript 11:19Z and 11:33Z | none | none | no-op: direction |
 | 37 | post-merge | The session cost $164.95, over the $150 target, and it covers PR #464 too | `get_session` | One session shipped two pull requests and their mockups | PR #464 has no sweep | no-op: measured in `cost.md`; the operator decides whether #464 gets one |
+| 38 | pr-description | The open-pr hook refused a body passed as a shell expansion during this sweep | log `hook:open-pr` 11:43 | The hook reads the command text before the shell expands it | none | no-op: the refusal named the literal-path form, which the next call used |
