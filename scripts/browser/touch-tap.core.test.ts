@@ -41,6 +41,14 @@ describe('judgeTouchTap', () => {
     const missed = REAL_TAP.map((event) => ({ ...event, isOnTarget: false }));
     expect(judgeTouchTap(missed).isRealTouch).toBe(false);
   });
+
+  it('accepts a long press with no click on the target, since the lift lands on what opened', () => {
+    const held = REAL_TAP.filter((event) => event.type !== 'click');
+    expect(judgeTouchTap(held, true)).toStrictEqual({ isRealTouch: true, problems: [] });
+    expect(judgeTouchTap(held).problems).toStrictEqual([
+      'no click with pointerType touch reached the target',
+    ]);
+  });
 });
 
 describe('parseTouchTapArguments', () => {
@@ -49,11 +57,12 @@ describe('parseTouchTapArguments', () => {
     expect(parseTouchTapArguments(['--selector', ''])).toBeNull();
   });
 
-  it('defaults to CDP 9222, on whichever page comes first', () => {
+  it('defaults to a tap on CDP 9222, on whichever page comes first', () => {
     expect(parseTouchTapArguments(['--selector', 'button'])).toStrictEqual({
       selector: 'button',
       port: 9222,
       pageUrlPart: '',
+      holdMilliseconds: 60,
     });
   });
 
@@ -66,11 +75,14 @@ describe('parseTouchTapArguments', () => {
         '9333',
         '--page',
         'localhost:5174',
+        '--hold',
+        '900',
       ]),
     ).toStrictEqual({
       selector: '[aria-label="Stop"]',
       port: 9333,
       pageUrlPart: 'localhost:5174',
+      holdMilliseconds: 900,
     });
   });
 
