@@ -1,5 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { z } from 'zod';
+import {
+  createLockHelpers,
+  type LockHold as DatabaseLockHold,
+  holdWritesToTable,
+} from '@borso/shared/persistence/database/lock-waiters';
 import { type Database, type DatabaseExecutor, getDatabase } from '../api/src/database/client';
 
 const ALL_TABLES: readonly string[] = [
@@ -65,107 +69,12 @@ export async function truncateAllTables(database: Database): Promise<void> {
   );
 }
 
-const LOCK_WAITER_POLL_MILLISECONDS = 10;
-const LOCK_WAITER_DEADLINE_MILLISECONDS = 10_000;
-const lockWaiterCountSchema = z.array(z.object({ waiting: z.coerce.number() }));
+export type LockHold = DatabaseLockHold<DatabaseExecutor>;
 
-async function countLockWaiters(database: Database): Promise<number> {
-  const rows: unknown = await database.execute(
-    sql`SELECT count(*) AS waiting FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-  );
-  return lockWaiterCountSchema.parse(rows)[0]?.waiting ?? 0;
-}
+export { holdWritesToTable };
 
-const UNNAMED_HOLD = 'the held lock';
-
-async function waitForLockWaiters(
-  database: Database,
-  expected: number,
-  heldOn: string = UNNAMED_HOLD,
-): Promise<void> {
-  const deadline = Date.now() + LOCK_WAITER_DEADLINE_MILLISECONDS;
-  while ((await countLockWaiters(database)) < expected) {
-    if (Date.now() > deadline) {
-      throw new Error(
-        `fewer than ${expected} writers ever waited on ${heldOn}: check that the write under test touches it`,
-      );
-    }
-    await new Promise((resolve) => setTimeout(resolve, LOCK_WAITER_POLL_MILLISECONDS));
-  }
-}
-
-async function waitUntilSettledOrWaiting(
-  database: Database,
-  pending: Promise<unknown>,
-  expected: number,
-): Promise<void> {
-  const progress = { isSettled: false };
-  const markSettled = (): void => {
-    progress.isSettled = true;
-  };
-  void pending.then(markSettled, markSettled);
-  const deadline = Date.now() + LOCK_WAITER_DEADLINE_MILLISECONDS;
-  while (!progress.isSettled && (await countLockWaiters(database)) < expected) {
-    if (Date.now() > deadline) throw new Error(`neither settled nor among ${expected} waiters`);
-    await new Promise((resolve) => setTimeout(resolve, LOCK_WAITER_POLL_MILLISECONDS));
-  }
-}
-
-export type LockHold = (transaction: DatabaseExecutor) => Promise<unknown>;
-
-export function holdWritesToTable(tableName: string): LockHold {
-  return async (transaction) =>
-    await transaction.execute(sql.raw(`LOCK TABLE "${tableName}" IN SHARE MODE`));
-}
-
-export async function runWithWritesToTableHeld<Result>(
-  tableName: string,
-  writers: number,
-  start: () => Promise<Result>,
-): Promise<Result> {
-  const database = getDatabase();
-  const started = await database.transaction(async (transaction) => {
-    await holdWritesToTable(tableName)(transaction);
-    const pending = start();
-    await waitForLockWaiters(database, writers, `table "${tableName}"`);
-    return { pending };
-  });
-  return await started.pending;
-}
-
-export async function runSecondWhileFirstWaitsOnHold<First, Second>(
-  hold: LockHold,
-  first: () => Promise<First>,
-  second: () => Promise<Second>,
-): Promise<readonly [First, Second]> {
-  const database = getDatabase();
-  const started = await database.transaction(async (transaction) => {
-    await hold(transaction);
-    const firstPending = first();
-    await waitForLockWaiters(database, 1);
-    const secondPending = second();
-    await waitUntilSettledOrWaiting(database, secondPending, 2);
-    return { firstPending, secondPending };
-  });
-  return [await started.firstPending, await started.secondPending];
-}
-
-export async function runWhileWaitingOnHold<Result>(
-  hold: LockHold,
-  start: () => Promise<Result>,
-  whileWaiting: LockHold,
-): Promise<Result> {
-  const database = getDatabase();
-  const started = await database.transaction(async (transaction) => {
-    await hold(transaction);
-    const pending = start();
-    await waitForLockWaiters(database, 1);
-    await whileWaiting(transaction);
-    return { pending };
-  });
-  return await started.pending;
-}
+export const { runWithWritesToTableHeld, runSecondWhileFirstWaitsOnHold, runWhileWaitingOnHold } =
+  createLockHelpers(getDatabase);
 
 const SIMULATED_CONFLICT_SEQUENCE = 'simulated_conflict_attempt';
 const SIMULATED_CONFLICT_FUNCTION = 'abort_with_simulated_conflict';
