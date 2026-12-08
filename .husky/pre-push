@@ -270,10 +270,7 @@ done
 # docs/dantotsus/the-push-that-waited-for-another-agents-probe.md.
 start_gate knip pnpm exec knip --preprocessor ./scripts/knip/skip-untracked-files.ts
 
-# The architecture manifests against the `@DependsOnExternal` tags. CI ran it
-# alone, so PR #464 deleted the last browser-local-storage adapter and learnt
-# about the manifest from a red build. See
-# docs/dantotsus/the-manifest-check-that-only-ran-after-the-merge.md.
+# The manifests against the @DependsOnExternal tags (PR #464 met it in CI).
 if echo "$changed" | grep -qE '^(apps/|scripts/architecture/manifests/)'; then
   start_gate architecture-externals pnpm exec tsx scripts/architecture/architecture-graph.ts --check-externals
 fi
