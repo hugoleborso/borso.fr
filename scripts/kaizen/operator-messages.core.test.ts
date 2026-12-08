@@ -93,8 +93,8 @@ describe('selectOperatorMessages on what the harness files as user events', () =
   it.each([
     ["the brief a subagent received, which carries the subagent's id", { agent_id: 'a26' }],
     [
-      'a prompt another session seeded, which the harness marks as not typed',
-      { text_not_typed: true },
+      'a prompt another session seeded',
+      { client_platform: 'claude_code_mcp_seed', text_not_typed: true },
     ],
   ])('drops %s', (_, marker) => {
     const event = {
@@ -102,6 +102,22 @@ describe('selectOperatorMessages on what the harness files as user events', () =
       user: { internal_anthropic_catchall: { ...marker, message: { content: 'Brief' } } },
     };
     expect(selectOperatorMessages(page(event))).toEqual([]);
+  });
+
+  it('keeps a reply the operator picked on the phone, which the app marks as not typed', () => {
+    const picked = {
+      created_at: AT,
+      user: {
+        internal_anthropic_catchall: {
+          client_platform: 'ios',
+          text_not_typed: true,
+          message: { content: 'Yes, start it' },
+        },
+      },
+    };
+    expect(selectOperatorMessages(page(picked))).toEqual([
+      { at: AT, text: 'Yes, start it', isAnswer: false },
+    ]);
   });
 });
 

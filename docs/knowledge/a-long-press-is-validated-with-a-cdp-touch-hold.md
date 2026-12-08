@@ -1,20 +1,21 @@
 ---
-summary: 'A long press is validated here with a CDP touch hold: it fires no `contextmenu`, and the lift sends a click to whatever opened under the finger, which the app must swallow (measured 2026-12-07, fixed in talos 2026-12-08).'
+summary: 'A long press is `scripts/phone.sh touch <target> <hold ms>`, which prints the open dialogs during the hold and after the lift. It fires no `contextmenu`, and the lift sends a click to whatever opened under the finger, which the app must swallow.'
 triggers:
   paths:
     - 'apps/*/site/src/lib/press-gesture*'
   commands:
     - 'Input\.dispatchTouchEvent'
+    - 'scripts/phone\.sh\s+touch'
 ---
 
-# A long press is validated with a CDP touch hold
+# A long press is validated with a held touch
 
 Measured on 2026-12-07 and 2026-12-08 on the Talos action sheet.
 
-- `scripts/phone.sh` offers `touch`, `swipe` and `drag`, and no long press.
-  Send `Input.dispatchTouchEvent` yourself: `touchStart`, wait past the
-  app's delay (talos `LONG_PRESS_DELAY_MS`), read the page, `touchEnd`, read
-  it again. `real-touch-gestures-over-cdp.md` says how to reach the port.
+- `scripts/phone.sh touch '<target>' <hold ms>` holds past the app's delay
+  (talos `LONG_PRESS_DELAY_MS`) and prints `pageDuringHold` and `page`, each
+  with the text of every open dialog. Three sessions wrote this hold by hand
+  before the verb existed (PR #465, PR #470 and the 2026-12-07 one).
 - The hold fires `pointerdown` and `pointerup`, never `contextmenu`.
 - On release Chromium sends a click to the element under the finger at the
   lift. After a long press that is often the sheet the press opened, its

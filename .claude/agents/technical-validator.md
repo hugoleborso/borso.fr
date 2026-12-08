@@ -78,7 +78,7 @@ One row per Q.O.D. with a behavioural decision and per *Changes → Files to cha
 
 One row each:
 
-- `pnpm exec oxlint --type-aware <changed-files>` passes. Run it and report failures verbatim.
+- `pnpm exec oxlint --type-aware <changed-files>` passes. Run it and report failures verbatim. A clean run prints nothing and exits 0; a path that matches no file exits 1.
 - Names carry intent, with no abbreviations or single-letter locals outside loop indices, and function names describe the result.
 - Magic numbers and strings are named constants.
 - Type assertions are limited to `as const` and `as unknown`, and there is no `any` (`grep -nP '\bany\b' <changed-files>`), including where lint does not reach.
