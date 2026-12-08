@@ -30,9 +30,11 @@ Write the reading in the inventory's header line, so the sweep shows which
 branch it took. When the operator says where to run it, that wins over the
 threshold. Run it there without asking him to confirm.
 
-**First call: `mcp__github__pull_request_read method: get`.** If `merged` is
+**First call: `gh api repos/hugoleborso/borso.fr/pulls/<N>`.** If `merged` is
 not `true`, say so and stop. A prompt once said "merged" while the pull
-request was still open and its friction log was not on `main`.
+request was still open and its friction log was not on `main`. Then create
+`claude/lessons-from-pr-<N>` from `origin/main` before any agent starts,
+because `scripts/kaizen.sh log` refuses on a checkout with no branch.
 
 ## The procedure
 
@@ -230,8 +232,8 @@ about one wall are a wall to add to `docs/quality/working-conditions.md`.
 Draft the body from [`template.md`](./template.md) and check it with
 `pnpm exec tsx scripts/pr/check-pr-body.ts <draft.md>`.
 
-Apply the `kaizen` label with `mcp__github__issue_write`, `method: update`,
-`labels: ["kaizen"]`. It is the visible signature of the loop. If the call
+Apply the `kaizen` label with
+`gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. It is the visible signature of the loop. If the call
 fails, tell the operator and do not merge.
 
 **Merge it yourself when it is tooling only.** Once CI is green, merge without

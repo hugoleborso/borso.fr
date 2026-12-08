@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: launch flags a running daemon ignores, no `resize`, a shared `eval` scope, wedging sessions, no-op clicks and fills, `record start` without the cookie, uncorsed routes, leaky offline emulation, a full timing buffer under Vite, a current-origin `cookies get`, a route lost after a write, and the poster pragma cannot seed.'
+summary: 'agent-browser traps: launch flags a running daemon ignores, no `resize`, a shared `eval` scope, wedging sessions, no-op clicks and fills, `record start` without the cookie, uncorsed routes, leaky offline emulation, a full timing buffer under Vite, a current-origin `cookies get`, a route lost after a write, no route that holds a request pending, and the poster pragma cannot seed.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -327,6 +327,15 @@ judging the save. A select-all then `press Backspace` may clear it (not tested).
 Logged by PR #410's `perforation-agent`. `agent-browser screenshot shot.png`
 resolves the path against the daemon's working directory. That was another
 agent's folder, because the daemon was started there. Pass an absolute path.
+
+## No route holds a request pending
+
+`agent-browser network route` answers a request with `--body` or fails it
+with `--abort`, and has no form that leaves it pending. A loading state is
+checked by sending CDP `Fetch.enable` with a `patterns` entry for the URL
+yourself, on the port of `agent-browser get cdp-url`, and answering no
+`Fetch.requestPaused` until the screen is read. The visual validation of
+talos PR #464 did this for the counts on « Mémoire » (row M4).
 
 ## A routed read inside pragma's read-batch cannot be mocked alone
 

@@ -59,7 +59,7 @@ case "$ACTION" in
       exit 1
     done
     if running_group >/dev/null; then
-      echo "[dev-server] $APP ($LABEL) already runs, log $LOG_FILE" >&2
+      echo "[dev-server] $APP ($LABEL) already runs, log $LOG_FILE. Its seed loaded when it started, so stop then start to load a changed seed." >&2
     else
       rm -f "$GROUP_FILE"
       : >"$LOG_FILE"

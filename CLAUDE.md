@@ -28,7 +28,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Feature flow
 
 - Run `/route` before the first change to an app, and on anything else that is not obviously one file.
-- One session per feature. It ends at merge.
+- One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends at merge.
 - The main session orchestrates. It hands each phase (spec, plan, implementation, validation) and each fix round to a fresh subagent with one consolidated brief.
 - Name the data shape (types, tables, payloads) before writing code.
 - `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA.
@@ -49,7 +49,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - borso.fr is the operator's personal project, on personal time. The Notion, Slack, Gmail, Google Drive and Calendar connectors belong to their employer. Never write to them from this repo. Read one only when the operator names it, and keep what this repo produces inside this repo.
 - Never merge to `main` unless the operator asked for that pull request. A merge deploys every changed app to prod, in parallel. One standing exception: merge a `kaizen` pull request yourself once CI is green, when `scripts/pr/deploy-fanout.ts` prints no application and it leaves the operator no decision.
 - Never run a deploy locally. Call reserved names through `run` (`pnpm --filter <pkg> run deploy`, same for `destroy`).
-- English in identifiers, schemas, comments, commits and specs. Visible text goes through i18n (`en.json`, `fr.json`). Translate the operator's French or slang before it reaches code.
+- English in identifiers, schemas, comments, commits and specs. Visible text goes through i18n, in each locale the app's `i18n.setup.ts` declares. Translate the operator's French or slang before it reaches code.
 - Every page works at 375 px wide. Build mobile first, with `sm:`/`md:`/`lg:` on layout classes.
 - A `refactor:` or `chore:` commit that replaces a mechanism names the property the old one had and the new one drops.
 - Each destructive action gets its own confirmation, never a ride on a related cleanup.

@@ -1,5 +1,9 @@
 import postgres, { type TransactionSql } from 'postgres';
 import { z } from 'zod';
+import {
+  type StatementRunner,
+  waitForLockWaiters,
+} from '@borso/shared/persistence/database/lock-waiters';
 
 const TRUNCATED_TABLES = [
   'round_entry',
@@ -73,29 +77,9 @@ export async function abortCommitsUpdatingColumn(
   };
 }
 
-const LOCK_WAITER_POLL_MILLISECONDS = 10;
-const LOCK_WAITER_DEADLINE_MILLISECONDS = 10_000;
-const lockWaiterCountSchema = z.array(z.object({ waiting: z.coerce.number() }));
-
-async function countLockWaiters(): Promise<number> {
-  const rows: unknown = await testSql().unsafe(
-    `SELECT count(*) AS waiting FROM pg_stat_activity
-     WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-  );
-  return lockWaiterCountSchema.parse(rows)[0]?.waiting ?? 0;
-}
-
-async function waitForLockWaiters(expected: number, heldOn: string): Promise<void> {
-  const deadline = Date.now() + LOCK_WAITER_DEADLINE_MILLISECONDS;
-  while ((await countLockWaiters()) < expected) {
-    if (Date.now() > deadline) {
-      throw new Error(
-        `fewer than ${expected} writers ever waited on ${heldOn}: check that the write under test touches it`,
-      );
-    }
-    await new Promise((resolve) => setTimeout(resolve, LOCK_WAITER_POLL_MILLISECONDS));
-  }
-}
+const lockWaiterCounter: StatementRunner = {
+  execute: async (statement) => await testSql().unsafe(statement),
+};
 
 export interface LockHold {
   readonly heldOn: string;
@@ -127,9 +111,9 @@ export async function runWritersWhileHeld<First, Second>(
   const started = await testSql().begin(async (transaction) => {
     await hold.take(transaction);
     const firstPending = first();
-    await waitForLockWaiters(1, hold.heldOn);
+    await waitForLockWaiters(lockWaiterCounter, 1, hold.heldOn);
     const secondPending = second();
-    await waitForLockWaiters(2, hold.heldOn);
+    await waitForLockWaiters(lockWaiterCounter, 2, hold.heldOn);
     return { firstPending, secondPending };
   });
   return [await started.firstPending, await started.secondPending];

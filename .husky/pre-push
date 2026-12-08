@@ -270,6 +270,11 @@ done
 # docs/dantotsus/the-push-that-waited-for-another-agents-probe.md.
 start_gate knip pnpm exec knip --preprocessor ./scripts/knip/skip-untracked-files.ts
 
+# The manifests against the @DependsOnExternal tags (PR #464 met it in CI).
+if echo "$changed" | grep -qE '^(apps/|scripts/architecture/manifests/)'; then
+  start_gate architecture-externals pnpm exec tsx scripts/architecture/architecture-graph.ts --check-externals
+fi
+
 # oxlint with every rule, the type-aware ones included, over the files this
 # push changes. The commit runs the same rules in a program of the staged files
 # only; here each file gets its workspace's whole program, so a finding that
