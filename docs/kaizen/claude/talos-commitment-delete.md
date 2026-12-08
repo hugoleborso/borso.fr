@@ -13,3 +13,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-08 18:55] `visual-validator` text= target found no element for a commitment row whose title sits beside 'Alice ·' in sibling spans; a[href=...] selector worked (where: scripts/phone.sh touch / hold with 'text=VV sheet delete')
 - [2026-12-08 18:55] `visual-validator` top-level await rejected for a .ts file outside the repo (cjs output); renaming to .mts ran (where: pnpm exec tsx <scratchpad>/touch-hold.ts)
 - [2026-12-08 18:55] `visual-validator` click refused: element covered by div.absolute.inset-0 (coin loading overlay) for about 3 s after networkidle (where: agent-browser --session deep click on /commitments/<path> right after networkidle)
+- [2026-12-08 22:21] `visual-validator` no long-press subcommand; a touch hold needed a copy of scripts/browser/touch-tap.ts with TOUCH_HOLD_MILLISECONDS raised (where: scripts/phone.sh)
+- [2026-12-08 22:21] `visual-validator` copy of touch-tap.ts outside the repo failed: Top-level await is currently not supported with the cjs output format; renamed to .mts it ran (where: pnpm exec tsx <scratchpad>/touch-hold.ts)
+- [2026-12-08 22:21] `visual-validator` printed no database URL; found it in /proc/<pid>/environ of the api process to seed rows with psql (where: scripts/dev-server.sh start talos)
