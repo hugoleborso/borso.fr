@@ -20,6 +20,12 @@ todo redesign (rows 50 and 61 of
   the long press opened an action sheet there, the click lands on its scrim
   and closes it at once.
 
+Measured again on 2026-12-08 by two agents on PR #465. The click on lift
+lands on whatever opened under the finger, so it is not always the scrim. On
+the graph chip it activated the sheet's first action, the « Discuter » link,
+and the page navigated to claude.ai. A device decides whether a real lift
+does the same.
+
 So the gesture's trigger is checkable here (the sheet opens during the hold,
 with the right subject), and whether the sheet stays open after lift on a real
 phone is not. Record it as an UNVERIFIABLE row that links this entry, and do

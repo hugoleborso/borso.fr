@@ -195,3 +195,12 @@ Two consequences follow.
   longer switches the tokens it inherits. Give that subtree fixed tokens, as
   pragma's `--color-stage-*` are. A `color-scheme` override on `:root`
   itself, as talos's `[data-theme]`, still switches.
+
+## A canvas reads a `light-dark()` token as text
+
+`getComputedStyle(element).getPropertyValue('--color-x')` returns the
+token's declared text, such as `light-dark(#1b1b1b, #f2f2f2)`, not a colour.
+A canvas given that string as `fillStyle` ignores it and keeps black. On PR
+#465 talos's graph drew every node and label halo black until its colours
+were read from a hidden probe element styled with the token, through
+`getComputedStyle(probe).color` (`apps/talos/site/src/lib/around-canvas.hook.ts`).
