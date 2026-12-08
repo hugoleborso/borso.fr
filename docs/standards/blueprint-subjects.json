@@ -4633,7 +4633,7 @@
     "PendingProposal": "organism-presentational"
   },
   "apps/talos/site/src/components/organisms/ProposalBoard.tsx": {
-    "ProposalBoard": "organism-mutation-panel"
+    "ProposalBoard": "organism-screen-that-cannot-scroll"
   },
   "apps/talos/site/src/components/organisms/ProposalDecisionForm.tsx": {
     "ProposalDecisionForm": "organism-form"

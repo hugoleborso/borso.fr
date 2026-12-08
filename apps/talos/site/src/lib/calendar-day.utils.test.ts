@@ -5,8 +5,11 @@ import {
   formatDayNumber,
   formatDayWithYear,
   formatLongDay,
+  formatDayAndMonth,
   formatMonth,
   formatShortDay,
+  formatShortDayWithYear,
+  formatWeekdayAndDay,
   selectWeekEnd,
   toIsoDay,
 } from './calendar-day.utils';
@@ -49,6 +52,14 @@ describe('the day formatters', () => {
 
   it('writes a month and its year', () => {
     expect(formatMonth('2017-01-31', FRENCH)).toBe('janv. 2017');
+  });
+});
+
+describe('the short day forms of the focus and the graph', () => {
+  it('writes the day and the short month, the weekday and the day, or the three of them with the year', () => {
+    expect(formatDayAndMonth('2026-12-07', FRENCH)).toBe('7 déc.');
+    expect(formatWeekdayAndDay('2026-12-07', FRENCH)).toBe('lun. 7');
+    expect(formatShortDayWithYear('2026-12-07', FRENCH)).toBe('7 déc. 2026');
   });
 });
 

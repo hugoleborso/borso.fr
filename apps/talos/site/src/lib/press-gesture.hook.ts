@@ -45,6 +45,7 @@ export function usePressGesture({
   const startRef = useRef<PointerPoint | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hasFiredRef = useRef(false);
+  const hasMovedRef = useRef(false);
   const [swipeOffset, setSwipeOffset] = useState(0);
 
   const cancelTimer = (): void => {
@@ -68,6 +69,7 @@ export function usePressGesture({
       onPointerDown: (event) => {
         if (event.button !== PRIMARY_BUTTON) return;
         hasFiredRef.current = false;
+        hasMovedRef.current = false;
         startRef.current = readPoint(event);
         if (onLongPress === undefined) return;
         timerRef.current = setTimeout(() => {
@@ -81,7 +83,10 @@ export function usePressGesture({
         if (start === null) return;
         const current = readPoint(event);
         const hasMoved = hasMovedBeyondTolerance(start, current);
-        if (hasMoved) cancelTimer();
+        if (hasMoved) {
+          hasMovedRef.current = true;
+          cancelTimer();
+        }
         if (isSwipeOffered) setSwipeOffset(selectSwipeOffset(start, current, swipeDirections));
       },
       onPointerUp: () => {
@@ -92,8 +97,9 @@ export function usePressGesture({
       },
       onPointerCancel: reset,
       onClickCapture: (event) => {
-        if (!hasFiredRef.current) return;
+        if (!hasFiredRef.current && !hasMovedRef.current) return;
         hasFiredRef.current = false;
+        hasMovedRef.current = false;
         event.preventDefault();
         event.stopPropagation();
       },

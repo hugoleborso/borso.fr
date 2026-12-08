@@ -1,6 +1,7 @@
 import { type JSX, lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route } from 'react-router-dom';
 import { AppShell } from './components/organisms/AppShell';
+import { FOCUS_PATH } from './components/organisms/focus-choice.core';
 import { PROPOSALS_PATH } from './components/organisms/proposal-board.core';
 import { RequireSession } from './components/organisms/RequireSession';
 import { TracedRoutes } from './observability/error-reporting.adapter';
@@ -15,6 +16,7 @@ import {
   loadConsentPage,
   loadDraftPage,
   loadDraftsPage,
+  loadFocusPage,
   loadGraphPage,
   loadHistoryPage,
   loadLoginPage,
@@ -52,6 +54,7 @@ const BrainEntryPage = lazy(async () => ({
   default: (await loadBrainEntryPage()).BrainEntryPage,
 }));
 const GraphPage = lazy(async () => ({ default: (await loadGraphPage()).GraphPage }));
+const FocusPage = lazy(async () => ({ default: (await loadFocusPage()).FocusPage }));
 const RoutineRunsPage = lazy(async () => ({
   default: (await loadRoutineRunsPage()).RoutineRunsPage,
 }));
@@ -79,6 +82,7 @@ export function App(): JSX.Element {
           <Route element={<RequireSession />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<TodayPage />} />
+              <Route path={FOCUS_PATH} element={<FocusPage />} />
               <Route path={TODO_LIST_ROUTES.main} element={<TodosPage />} />
               <Route
                 path={TODO_LIST_ROUTES.work}
