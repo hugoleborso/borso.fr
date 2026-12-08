@@ -99,7 +99,7 @@ function isScored(
   return person.closeness !== null;
 }
 
-interface PlotPoint {
+export interface PlotPoint {
   readonly x: number;
   readonly y: number;
 }
@@ -110,6 +110,16 @@ function isLabelClear(placed: readonly PlotPoint[], candidate: PlotPoint): boole
       Math.abs(other.x - candidate.x) < LABEL_CLEARANCE_X &&
       Math.abs(other.y - candidate.y) < LABEL_CLEARANCE_Y,
   );
+}
+
+export function selectClearLabels(positions: readonly PlotPoint[]): boolean[] {
+  // Stryker disable next-line ArrayDeclaration: equivalent mutant, a placeholder string has no coordinates, so every distance to it is NaN and never clashes.
+  const labelled: PlotPoint[] = [];
+  return positions.map((position) => {
+    const isClear = isLabelClear(labelled, position);
+    if (isClear) labelled.push(position);
+    return isClear;
+  });
 }
 
 export function layoutScatter(
@@ -127,32 +137,32 @@ export function layoutScatter(
   const axisEnd = selectDayAxisEnd(scored);
   const floor = selectClosenessFloor(scored.map((person) => person.closeness));
   const spreadCounts = new Map<string, number>();
-  const labelled: PlotPoint[] = [];
-  const points = scored
+  const placed = scored
     .toSorted((left, right) => right.silentDays - left.silentDays)
     .map((person) => {
       const bucket = `${String(person.closeness)}_${String(Math.round(Math.sqrt(person.silentDays) * SPREAD_BUCKET_FACTOR))}`;
       const rank = spreadCounts.get(bucket) ?? 0;
       spreadCounts.set(bucket, rank + 1);
       const direction = rank % HALVING === 1 ? 1 : -1;
-      const position = {
+      return {
+        person,
         x: placeDays(person.silentDays, axisEnd, plot),
         y:
           placeCloseness(person.closeness, floor, plot) +
           direction * Math.ceil(rank / HALVING) * SPREAD_STEP_PX,
       };
-      const isClear = isLabelClear(labelled, position);
-      if (isClear) labelled.push(position);
-      return {
-        ...position,
-        page: person.page,
-        title: person.title,
-        closeness: person.closeness,
-        silentDays: person.silentDays,
-        label: isClear ? shortenName(person.title) : null,
-        isBeyondThreshold: person.silentDays >= NEGLECT_THRESHOLD_DAYS,
-      };
     });
+  const clearLabels = selectClearLabels(placed);
+  const points = placed.map(({ person, x, y }, index) => ({
+    x,
+    y,
+    page: person.page,
+    title: person.title,
+    closeness: person.closeness,
+    silentDays: person.silentDays,
+    label: clearLabels[index] === true ? shortenName(person.title) : null,
+    isBeyondThreshold: person.silentDays >= NEGLECT_THRESHOLD_DAYS,
+  }));
   return {
     plot,
     points,

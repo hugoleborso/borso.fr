@@ -37,12 +37,6 @@ function compareNewestFirst(left: { readonly day: string }, right: { readonly da
   return right.day.localeCompare(left.day);
 }
 
-function hasCreatedOn<Item extends { readonly createdOn?: string }>(
-  item: Item,
-): item is Item & { readonly createdOn: string } {
-  return item.createdOn !== undefined;
-}
-
 // @FollowsBlueprint core-view-projection
 export function projectWeekChanges<Node extends WeekNode, Edge extends WeekEdge>(
   graph: { readonly nodes: readonly Node[]; readonly edges: readonly Edge[] },
@@ -53,19 +47,17 @@ export function projectWeekChanges<Node extends WeekNode, Edge extends WeekEdge>
   const titleById = new Map(graph.nodes.map((node) => [node.id, node.title]));
   return {
     pages: graph.nodes
-      .filter(hasCreatedOn)
-      .filter((node) => isInWindow(node.createdOn))
-      .map((node) => ({ day: node.createdOn, node }))
+      .map((node) => ({ day: String(node.createdOn), node }))
+      .filter((page) => isInWindow(page.day))
       .toSorted(compareNewestFirst),
     links: graph.edges
-      .filter(hasCreatedOn)
-      .filter((edge) => isInWindow(edge.createdOn))
       .map((edge) => ({
-        day: edge.createdOn,
+        day: String(edge.createdOn),
         edge,
         sourceTitle: titleById.get(edge.source) ?? edge.source,
         targetTitle: titleById.get(edge.target) ?? edge.target,
       }))
+      .filter((link) => isInWindow(link.day))
       .toSorted(compareNewestFirst),
   };
 }

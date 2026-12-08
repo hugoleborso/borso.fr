@@ -23,6 +23,7 @@ describe('computeClearingPush', () => {
     expect(computeClearingPush({ id: 'a', x: 3 }, ZONE, 1)).toEqual(still);
     expect(computeClearingPush({ id: 'a', y: 3 }, ZONE, 1)).toEqual(still);
     expect(computeClearingPush({ id: 'a', x: 0, y: 100 }, ZONE, 1)).toEqual(still);
+    expect(computeClearingPush({ id: 'a', x: 0, y: 150 }, ZONE, 1)).toEqual(still);
     expect(computeClearingPush({ id: 'a', x: 0, y: 0 }, ZONE, 1)).toEqual(still);
   });
 });

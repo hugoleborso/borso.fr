@@ -46,8 +46,7 @@ export function computeClearingPush(point: ForcePoint, zone: ClearZone, alpha: n
     return NO_PUSH;
   }
   const distance = Math.hypot(point.x, point.y) || 1;
-  if (distance >= zone.radius) return NO_PUSH;
-  const push = ((zone.radius - distance) / distance) * alpha * CLEARING_STRENGTH;
+  const push = (Math.max(0, zone.radius - distance) / distance) * alpha * CLEARING_STRENGTH;
   return { vx: point.x * push, vy: point.y * push };
 }
 

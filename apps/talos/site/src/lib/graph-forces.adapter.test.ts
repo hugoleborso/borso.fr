@@ -15,6 +15,13 @@ function node(id: string, extra: Partial<DrawnNode> = {}): DrawnNode {
 const ZONE = { shownIds: new Set(['shown']), radius: 100 };
 
 describe('buildClearingForce', () => {
+  it('moves nothing when run before the library hands it the nodes', () => {
+    const force = buildClearingForce(() => ZONE);
+    expect(() => {
+      force(1);
+    }).not.toThrow();
+  });
+
   it('adds the push to each initialised node, from rest when it had no speed', () => {
     const force = buildClearingForce(() => ZONE);
     const inside = node('inside', { x: 30, y: 40, vx: 1, vy: 2 });

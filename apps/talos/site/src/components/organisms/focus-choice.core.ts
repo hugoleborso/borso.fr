@@ -13,7 +13,6 @@ export type FocusSelection = readonly number[];
 export const FOCUS_PATH = '/focus';
 
 const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}/;
-const ISO_DAY_LENGTH = 10;
 const DAYS_IN_A_WEEK = 7;
 const MONDAY = 1;
 const NOON_UTC = 'T12:00:00Z';
@@ -35,8 +34,8 @@ export function selectRequiredCount(candidateCount: number): number {
 }
 
 export function selectWeekStart(generatedAt: string | null): string | null {
-  if (generatedAt === null || !ISO_DAY_PATTERN.test(generatedAt)) return null;
-  const day = generatedAt.slice(0, ISO_DAY_LENGTH);
+  const day = ISO_DAY_PATTERN.exec(String(generatedAt))?.[0];
+  if (day === undefined) return null;
   const weekday = new Date(`${day}${NOON_UTC}`).getUTCDay();
   return addDaysToIsoDay(day, (MONDAY - weekday + DAYS_IN_A_WEEK) % DAYS_IN_A_WEEK);
 }

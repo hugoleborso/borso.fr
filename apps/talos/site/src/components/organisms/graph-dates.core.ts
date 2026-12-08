@@ -29,14 +29,14 @@ const FIRST_DAY = '01';
 
 // @FollowsBlueprint core-parse-untrusted
 export function readPartialDate(raw: string | undefined): PartialDate | null {
-  const match = PARTIAL_DATE_PATTERN.exec(raw ?? '');
+  const match = PARTIAL_DATE_PATTERN.exec(String(raw));
   if (match === null) return null;
-  const [, approximation = '', year = '', month, day] = match;
+  const [, approximation, year, month, day] = match;
   return {
-    year,
+    year: String(year),
     month: month ?? null,
-    day: month === undefined ? null : (day ?? null),
-    isApproximate: approximation !== '',
+    day: day ?? null,
+    isApproximate: Boolean(approximation),
   };
 }
 

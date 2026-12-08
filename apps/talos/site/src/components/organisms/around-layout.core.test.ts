@@ -64,9 +64,10 @@ function neighbour(id: string, overrides: Partial<Neighbour> = {}): Neighbour {
 // @FollowsBlueprint test-pure-unit
 describe('countLinks', () => {
   it('counts every end of every relation', () => {
-    expect(DEGREES.get('moi')).toBe(6);
-    expect(DEGREES.get('atlas')).toBe(2);
-    expect(DEGREES.get('fantome')).toBe(1);
+    const degrees = countLinks(GRAPH.edges);
+    expect(degrees.get('moi')).toBe(6);
+    expect(degrees.get('atlas')).toBe(2);
+    expect(degrees.get('fantome')).toBe(1);
   });
 });
 
@@ -81,6 +82,11 @@ describe('selectCentre', () => {
     const withoutOwner = { ...GRAPH, nodes: [ACME, ALICE, ATLAS] };
     expect(selectCentre(withoutOwner, null, DEGREES)).toEqual({ kind: 'found', id: 'alice' });
     expect(selectCentre({ nodes: [], edges: [] }, null, DEGREES)).toEqual({ kind: 'empty' });
+    const quietOwner = { ...GRAPH, nodes: [ALICE, OWNER] };
+    expect(selectCentre(quietOwner, null, new Map([['alice', 9]]))).toEqual({
+      kind: 'found',
+      id: 'moi',
+    });
   });
 });
 
@@ -128,6 +134,7 @@ describe('the search', () => {
     expect(findExactTitle(GRAPH.nodes, ' ACMÉ ')).toBe('acme');
     expect(findExactTitle(GRAPH.nodes, 'acm')).toBeNull();
     expect(matchSearch(GRAPH.nodes, 'projet atlas', DEGREES)).toBe('atlas');
+    expect(matchSearch(GRAPH.nodes, ' atlas ', DEGREES)).toBe('atlas');
     expect(matchSearch(GRAPH.nodes, 'a', DEGREES)).toBe('alice');
     expect(matchSearch(GRAPH.nodes, 'zèbre', DEGREES)).toBeNull();
     expect(matchSearch(GRAPH.nodes, '   ', DEGREES)).toBeNull();

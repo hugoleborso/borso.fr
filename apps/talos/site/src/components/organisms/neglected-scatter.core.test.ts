@@ -4,6 +4,7 @@ import {
   placeCloseness,
   placeDays,
   selectCallList,
+  selectClearLabels,
   selectDayAxisEnd,
   shortenName,
 } from './neglected-scatter.core';
@@ -20,6 +21,7 @@ describe('shortenName', () => {
     expect(shortenName('Alice Martin (amie de fac)')).toBe('Alice M.');
     expect(shortenName('Bruno  Durand')).toBe('Bruno D.');
     expect(shortenName('Zoé')).toBe('Zoé');
+    expect(shortenName('Zoé (voisine)')).toBe('Zoé');
     expect(shortenName('')).toBe('');
   });
 });
@@ -68,7 +70,19 @@ describe('layoutScatter', () => {
       false,
     ]);
     expect(layout.points.map((point) => point.label)).toEqual(['c', null, null, 'loin']);
+    expect(layout.points[3]?.y).toBeCloseTo(222 - (200 * 2.5) / 3);
     expect(layout.thresholdX).toBeCloseTo(22 + 300 * Math.sqrt(90 / 120));
+  });
+
+  it('spreads only the silences that round to one step, and reads 90 days as beyond', () => {
+    const layout = layoutScatter(
+      [person('long', 3, 107), person('court', 3, 100), person('pile', 4, 90)],
+      336,
+      252,
+    );
+    const [longest, shorter, onThreshold] = layout.points;
+    expect(longest?.y).toBe(shorter?.y);
+    expect(onThreshold?.isBeyondThreshold).toBe(true);
   });
 
   it('ticks the days up to the axis end and draws the gridlines at 3, 4 and 5', () => {
@@ -96,7 +110,44 @@ describe('selectCallList', () => {
         person('e', 5, 89),
         person('f', 5, 90),
         person('g', null, 100),
+        person('h', 0, 100),
       ]).map((listed) => listed.page),
-    ).toEqual(['b', 'f', 'c', 'a', 'd', 'g']);
+    ).toEqual(['b', 'f', 'c', 'a', 'h', 'd', 'g']);
+  });
+});
+
+describe('selectClearLabels', () => {
+  it('labels a point unless a labelled one sits within 46 px across and 13 px down', () => {
+    expect(
+      selectClearLabels([
+        { x: 0, y: 0 },
+        { x: 45, y: 0 },
+        { x: 90, y: 0 },
+      ]),
+    ).toEqual([true, false, true]);
+    expect(
+      selectClearLabels([
+        { x: 0, y: 0 },
+        { x: 45, y: 12 },
+      ]),
+    ).toEqual([true, false]);
+    expect(
+      selectClearLabels([
+        { x: 0, y: 0 },
+        { x: 0, y: 20 },
+      ]),
+    ).toEqual([true, true]);
+    expect(
+      selectClearLabels([
+        { x: 0, y: 0 },
+        { x: 46, y: 0 },
+      ]),
+    ).toEqual([true, true]);
+    expect(
+      selectClearLabels([
+        { x: 0, y: 0 },
+        { x: 0, y: 13 },
+      ]),
+    ).toEqual([true, true]);
   });
 });

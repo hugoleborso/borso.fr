@@ -59,6 +59,13 @@ describe('selectLinkLook', () => {
     expect(
       selectLinkLook({ source: 'alice', target: 'moi', isClosed: false }, null, shown).width,
     ).toBe(0.6);
+    expect(
+      selectLinkLook(
+        { source: 'alice', target: 'carole', isClosed: true },
+        'moi',
+        new Set(['alice', 'carole']),
+      ),
+    ).toEqual({ colorVariable: '--color-ink', opacity: 0.08, width: 0.6, dash: null });
   });
 });
 
@@ -70,6 +77,10 @@ describe('placeLabel', () => {
     const left = placeLabel(anchor, { angle: Math.PI }, 4, 10, 1);
     expect(left.x).toBeCloseTo(91);
     expect(left.align).toBe('right');
+    const zoomed = placeLabel(anchor, { angle: Math.PI / 4 }, 4, 10, 2);
+    expect(zoomed.x).toBeCloseTo(100 + Math.SQRT1_2 * 6.5);
+    expect(zoomed.y).toBeCloseTo(50 + Math.SQRT1_2 * 6.5 - 6);
+    expect(placeLabel(anchor, { angle: Math.acos(0.25) }, 4, 10, 1).align).toBe('left');
   });
 
   it('puts the label of the top neighbour above it and of the bottom one below', () => {
@@ -93,6 +104,7 @@ describe('cutRoleLine', () => {
     const long = 'sous sa responsabilité, employeur';
     expect(cutRoleLine(long, 'depuis 2019', 13)).toBe('sous sa responsabilité, employeur…');
     expect(cutRoleLine(long, '', 14)).toBe('sous sa responsabilité,…');
+    expect(cutRoleLine('a'.repeat(34), '', 5)).toBe('a'.repeat(34));
   });
 });
 
@@ -110,6 +122,7 @@ describe('fadeColor', () => {
   it('adds an opacity to a hexadecimal or rgb colour, and leaves any other form alone', () => {
     expect(fadeColor('#1c1712', 0.08)).toBe('#1c171214');
     expect(fadeColor('#1C1712', 1)).toBe('#1C1712ff');
+    expect(fadeColor('#000000', 0.02)).toBe('#00000005');
     expect(fadeColor('rgb(28, 23, 18)', 0.5)).toBe('rgba(28, 23, 18, 0.5)');
     expect(fadeColor('oklch(0.2 0.01 60)', 0.5)).toBe('oklch(0.2 0.01 60)');
   });

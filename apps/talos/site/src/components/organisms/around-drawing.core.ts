@@ -103,6 +103,7 @@ export function placeLabel(
     return {
       x: node.x,
       y:
+        // Stryker disable next-line EqualityOperator: equivalent mutant, a label placed above or below has a cosine near 0, so its sine is near 1 or -1 and never 0.
         sine < 0
           ? node.y - radius - fontSize * LABEL_ABOVE_FACTOR
           : node.y + radius + LABEL_BELOW_GAP_PX / scale,
@@ -113,6 +114,7 @@ export function placeLabel(
   return {
     x: node.x + cosine * reach,
     y: node.y + sine * reach - fontSize * LABEL_LIFT_FACTOR,
+    // Stryker disable next-line EqualityOperator: equivalent mutant, a label placed beside its node has a cosine of 0.25 or more in size, never 0.
     align: cosine > 0 ? 'left' : 'right',
   };
 }
