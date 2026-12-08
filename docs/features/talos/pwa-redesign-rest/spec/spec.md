@@ -1,6 +1,6 @@
 # The brief as a notification, « Talos propose », the Sunday focus and the graph rebuilt
 
-This spec is ready for `/technical-conception` once the owner answers the three questions of *Open questions*. Each one names its recommendation, which this spec already follows, so an answer that agrees changes nothing.
+This spec is ready. The owner answered its three open questions on 2026-12-08, recorded under *Owner's decisions*.
 
 The owner decided on 2026-12-07 to redesign the PWA in lots. Lot 1 (PR #464, `docs/features/talos/pwa-redesign-home-todo/`) rebuilt « Jour », Todo and « Mémoire ». This is the rest, in four parts the owner decided and that this spec does not reopen:
 
@@ -224,7 +224,7 @@ Seen at 375 by 812 at `/brain/graph`, reached from the « Graphe » tile of « M
 | G2.1 | Under the title « Graphe » and its link back to « Mémoire », a four-way toggle « Autour de », « Négligés », « Sujets », « Semaine ». | Screenshot |
 | G2.2 | The view and the centred page live in the address, `?view=around|neglected|topics|week&focus=<slug>`, so the browser's back button returns to the previous view. Without `view`, « Autour de » shows. | Two taps then Back |
 | G2.3 | At 375 by 812 the document never scrolls. Only the lists of « Liste », « Sujets » and « Semaine » scroll inside the view. | `scrollHeight` in each view |
-| G2.4 | The date slider and the legend that hides kinds leave the screen. The graph is read at today's date (`GET /api/graph?date=<today>`). | Open question Q1; screenshot |
+| G2.4 | The date slider and the legend that hides kinds leave the screen. The graph is read at today's date (`GET /api/graph?date=<today>`). | Owner's decision Q1; screenshot |
 | G2.5 | Every colour comes from `tokens.css`: the node kinds from the existing `--color-node-*` tokens, the closed links and faded nodes from `ink-faint`, the zone beyond 90 days from `danger`. | `grep` for hex values in the new files |
 
 ### G3. « Autour de »
@@ -335,22 +335,15 @@ Role wording, from the prototype's `AS_SOURCE` and `AS_TARGET`. Every string goe
 - `/visual-validation` asserts every P, F, G and X row on `scripts/dev-server.sh start talos` at 375 by 812, with real taps and drags from `scripts/phone.sh` for P2.4, P2.6, P2.7, P3.4, P3.5, F2.3, F2.4, G3.11, G3.12 and G4.6. It drives input behaviour only. A green run does not show that the owner decides faster.
 - `/technical-validation` covers the B, P4, F1, G1 and V rows and the evidence columns that name code.
 
-## Open questions
+## Owner's decisions (2026-12-08)
 
-Each is a change the owner sees beyond the four parts. The spec follows the recommendation.
+- Q1. The date slider and the legend that hides kinds leave the graph (G2.4).
+- Q2. A tap on the label « Focus de la semaine » on « Jour » opens `/focus` (F0, below). The Sunday notification still opens it too.
+- Q3. The long-press sheet of a proposal card gains « Ouvrir », which opens its full card.
 
-- Q1. The graph loses its date slider and its legend that hides kinds. For example, today he can slide back to « janv. 2024 » to see who was linked then, and tap « Organisation » in the legend to hide every company. The validated prototype has neither.
-  - (a) Both leave. He sees four views and a legend that only explains the colours.
-  - (b) The slider stays above « Autour de ». He sees one more row, and the view loses about 50 px of canvas at 375 by 812.
-  - Recommendation (a), since the prototype was validated without them and « Autour de » answers « who is around X now ».
-- Q2. `/focus` has no door but the Sunday notification. For example, if he swipes the notification away on Sunday, he cannot pick his focus in the app that week, only by asking Talos.
-  - (a) No door. He reaches the screen only from the notification, as decided.
-  - (b) A tap on the label « Focus de la semaine » on « Jour » opens `/focus`. He sees the same block, and one tap more leads to the choice.
-  - Recommendation (a) for this pull request, since it is what was decided. (b) is one link if he wants it.
-- Q3. A proposal's full card leaves the list. For example, « Bloquer 2 h vendredi matin » shows its category, title and two lines of reason. Its draft and « Commenter » move to its own card, reached by a long press then « Ouvrir », or by a tap when it has options.
-  - (a) As described, with « Ouvrir » added to the long-press sheet. He decides in one tap, and reads the detail in two.
-  - (b) Without « Ouvrir ». The full card of a proposal without options is then reachable only from its notification.
-  - Recommendation (a), since (b) leaves no door to the draft text of most proposals.
+| Row | Assertion | Evidence |
+| --- | --- | --- |
+| F0 | On « Jour », the label « Focus de la semaine » is a link to `/focus`, in the app, keyboard reachable, with a chevron. The rows under it keep opening their topic sheet. | Component test; screenshot of « Jour » |
 
 ## Out of scope
 

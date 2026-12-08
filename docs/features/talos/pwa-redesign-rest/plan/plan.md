@@ -249,7 +249,7 @@ Run, in order, before push.
 
 ## Open questions / unknowns
 
-- The spec's Q1 (graph slider and kind hiding leave), Q2 (no door to `/focus` but the notification) and Q3 (« Ouvrir » in the long-press sheet) are product calls for the owner. The plan follows each recommendation. Reversing Q1 keeps `DateSlider` and its timeline functions; Q2 (b) is one `Link` in `WeekFocus.tsx`; Q3 (b) drops one action.
+- The owner decided Q1, Q2 and Q3 on 2026-12-08. Q1: slider and kind hiding leave. Q3: « Ouvrir » in the long-press sheet. Q2 differs from the first draft: spec row F0 makes the « Focus de la semaine » label on « Jour » a `Link` to `/focus` with a chevron, in `site/src/components/organisms/WeekFocus.tsx` (site implementer), with a component test in `App.test.tsx`.
 - No other ambiguity surfaced. The draft deletion uses a flag, not a `DELETE`, because `MEMORY-CONTRACT.md` §1 forbids `DELETE` in memory repositories.
 
 ## Missing technical skills
