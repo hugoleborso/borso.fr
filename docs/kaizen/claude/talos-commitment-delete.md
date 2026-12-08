@@ -16,3 +16,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-08 22:21] `visual-validator` no long-press subcommand; a touch hold needed a copy of scripts/browser/touch-tap.ts with TOUCH_HOLD_MILLISECONDS raised (where: scripts/phone.sh)
 - [2026-12-08 22:21] `visual-validator` copy of touch-tap.ts outside the repo failed: Top-level await is currently not supported with the cjs output format; renamed to .mts it ran (where: pnpm exec tsx <scratchpad>/touch-hold.ts)
 - [2026-12-08 22:21] `visual-validator` printed no database URL; found it in /proc/<pid>/environ of the api process to seed rows with psql (where: scripts/dev-server.sh start talos)
+- [2026-12-08 22:22] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-08 22:22] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
