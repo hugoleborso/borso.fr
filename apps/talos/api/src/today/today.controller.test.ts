@@ -21,7 +21,6 @@ describe('GET /api/today', () => {
       pendingProposalCount: 0,
       commitmentCounts: { owed: 0, awaited: 0 },
       readyDraftCount: 0,
-      reconnectCount: 0,
       lastRuns: null,
     });
   });
@@ -34,7 +33,6 @@ describe('GET /api/today', () => {
       pendingProposalCount: 2,
       commitmentCounts: { owed: 1, awaited: 0 },
       readyDraftCount: 1,
-      reconnectCount: 3,
       lastRuns: {
         scan: { at: '2026-10-05T03:24:10+02:00', trigger: 'nuit', failedSources: ['Strava'] },
         macCollection: null,

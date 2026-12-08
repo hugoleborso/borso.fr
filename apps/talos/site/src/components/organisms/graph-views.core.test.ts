@@ -15,12 +15,13 @@ describe('readGraphAddress', () => {
       view: 'around',
       focus: null,
     });
+    expect(readGraphAddress(new URLSearchParams('view=neglected')).view).toBe('around');
   });
 });
 
 describe('buildGraphHref', () => {
   it('writes the view, and the centred page when there is one', () => {
-    expect(buildGraphHref('neglected', null)).toBe('/brain/graph?view=neglected');
+    expect(buildGraphHref('topics', null)).toBe('/brain/graph?view=topics');
     expect(buildGraphHref('around', 'second-brain/projets/atlas')).toBe(
       '/brain/graph?view=around&focus=second-brain%2Fprojets%2Fatlas',
     );

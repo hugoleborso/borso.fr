@@ -5,7 +5,6 @@ const LOADED = {
   awaitedCommitmentCount: 2,
   owedCommitmentCount: 0,
   readyDraftCount: 4,
-  reconnectCount: 3,
   dueRecurringTaskCount: 1,
 };
 
@@ -13,7 +12,6 @@ const PENDING = {
   awaitedCommitmentCount: undefined,
   owedCommitmentCount: undefined,
   readyDraftCount: undefined,
-  reconnectCount: undefined,
   dueRecurringTaskCount: undefined,
 };
 
@@ -40,9 +38,7 @@ describe('selectShortcutCountLine', () => {
     expect(selectShortcutCountLine('drafts', LOADED)).toStrictEqual([
       { key: 'memory.shortcuts.ready', count: 4 },
     ]);
-    expect(selectShortcutCountLine('relations', LOADED)).toStrictEqual([
-      { key: 'memory.shortcuts.reconnect', count: 3 },
-    ]);
+    expect(selectShortcutCountLine('relations', LOADED)).toBeNull();
     expect(selectShortcutCountLine('recurring', LOADED)).toStrictEqual([
       { key: 'memory.shortcuts.overdue', count: 1 },
     ]);

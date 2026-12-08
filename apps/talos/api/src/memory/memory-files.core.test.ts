@@ -20,7 +20,10 @@ describe('locateMemoryFile', () => {
   });
 
   it('reads the state files from their state keys', () => {
-    expect(locateMemoryFile('etat/relations.json')).toEqual({ kind: 'state', key: 'relations' });
+    expect(locateMemoryFile('etat/anniversaires.json')).toEqual({
+      kind: 'state',
+      key: 'anniversaires',
+    });
     expect(locateMemoryFile('etat/dernier-scan.json')).toEqual({
       kind: 'state',
       key: 'last_scan',

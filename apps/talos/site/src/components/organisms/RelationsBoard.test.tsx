@@ -11,33 +11,27 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { RelationsBoard } from './RelationsBoard';
 
-function buildPerson(title: string, closeness: number | null) {
-  return {
-    page: `second-brain/personnes/${title.toLowerCase()}`,
-    title,
-    closeness,
-    lastContactOn: null,
-    silentDays: 40,
-  };
-}
-
-const RELATIONS = {
+const BIRTHDAYS = {
   generatedAt: '2026-11-11',
-  birthdays: [],
-  toReconnect: [
-    buildPerson('Agathe', 3),
-    buildPerson('Basile', 0),
-    buildPerson('Colette', null),
-    buildPerson('Damien', 6),
+  birthdays: [
+    {
+      page: 'second-brain/personnes/agathe',
+      title: 'Agathe',
+      date: '2026-11-12',
+      daysUntil: 1,
+      age: 30,
+    },
   ],
 };
 
-function readDot(title: string): { label: string | undefined; look: string | undefined } {
-  const row = screen.getByText(title).closest('li');
-  return {
-    label: row?.querySelector('.sr-only')?.textContent,
-    look: row?.querySelector('[aria-hidden="true"].rounded-full')?.className,
-  };
+function renderBoard(): void {
+  render(
+    <QueryClientProvider client={createIsolatedQueryClient()}>
+      <MemoryRouter>
+        <RelationsBoard />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 // @FollowsBlueprint test-component-render
@@ -49,22 +43,26 @@ describe('the relations screen', () => {
     fetchStub?.restore();
   });
 
-  it('says the name and the level of each person, and gives a 0 a look apart from no closeness', async () => {
-    fetchStub = stubFetch(async () => await Promise.resolve(jsonResponse(RELATIONS)));
-    render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
-        <MemoryRouter>
-          <RelationsBoard />
-        </MemoryRouter>
-      </QueryClientProvider>,
+  it('lists the coming birthdays with the age and the day, and nothing else', async () => {
+    fetchStub = stubFetch(async (request) => {
+      expect(new URL(request.url).pathname).toBe('/api/birthdays');
+      return await Promise.resolve(jsonResponse(BIRTHDAYS));
+    });
+    renderBoard();
+    const row = (await screen.findByText('Agathe')).closest('li');
+    expect(row?.textContent).toContain('30 ans');
+    expect(row?.textContent).toContain('Demain');
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toStrictEqual([
+      'Relations',
+      'Anniversaires',
+    ]);
+  });
+
+  it('says there is nothing when no birthday is coming', async () => {
+    fetchStub = stubFetch(
+      async () => await Promise.resolve(jsonResponse({ generatedAt: null, birthdays: [] })),
     );
-    await screen.findByText('Agathe');
-    expect(readDot('Agathe').label).toBe('Amis, 3 sur 5');
-    expect(readDot('Basile').label).toBe('Contacts, 0 sur 5');
-    expect(readDot('Colette').label).toBe('Proximité non notée');
-    expect(readDot('Damien').label).toBe('Proximité 6');
-    expect(readDot('Basile').look).toContain('bg-bronze/10');
-    expect(readDot('Colette').look).toContain('bg-transparent');
-    expect(readDot('Agathe').look).toContain('bg-bronze/60');
+    renderBoard();
+    expect(await screen.findByText('Rien')).toBeDefined();
   });
 });

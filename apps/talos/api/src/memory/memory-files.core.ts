@@ -18,7 +18,7 @@ const RECORD_DIRECTORIES: readonly (readonly [string, MemoryFileKind])[] = [
 ];
 
 const STATE_FILES: ReadonlyMap<string, string> = new Map([
-  ['etat/relations.json', 'relations'],
+  ['etat/anniversaires.json', 'anniversaires'],
   ['etat/dernier-scan.json', 'last_scan'],
   ['etat/recurrentes.json', 'recurring'],
   ['etat/fraicheur.json', 'freshness'],

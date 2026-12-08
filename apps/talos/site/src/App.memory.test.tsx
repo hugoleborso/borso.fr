@@ -84,7 +84,6 @@ const ROUTES: Record<string, unknown> = {
     commitmentCounts: { owed: 0, awaited: 2 },
     lastRuns: null,
     pendingProposalCount: 0,
-    reconnectCount: 3,
     readyDraftCount: 1,
   },
   [RECURRING_TASKS_PATH]: {
@@ -166,9 +165,7 @@ describe('the memory, its late pages made visible', () => {
   });
 
   it('lists six doors below the graph and the index, each with the count its old tile had, each opening its screen', async () => {
-    const tree = await openApp('/brain', (shown) =>
-      shown.container.textContent.includes('3 à rappeler'),
-    );
+    const tree = await openApp('/brain', (shown) => shown.container.textContent.includes('1 prêt'));
     const block = tree.container.querySelector('nav[aria-label="Ailleurs dans Talos"]');
     if (block === null) throw new Error('no shortcuts block');
     const graph = tree.container.querySelector('a[href="/brain/graph"]');
@@ -187,7 +184,7 @@ describe('the memory, its late pages made visible', () => {
     expect(tiles.map((tile) => tile.textContent)).toStrictEqual([
       'Engagements2 attendus · 0 dû',
       'Brouillons1 prêt',
-      'Relations3 à rappeler',
+      'Relations',
       'Récurrentes2 en retard',
       'Lancements',
       'Historique',
@@ -212,7 +209,7 @@ describe('the memory, its late pages made visible', () => {
     const answerRoutes = answer(ROUTES);
     const tree = await openApp(
       '/brain',
-      (shown) => shown.container.textContent.includes('3 à rappeler'),
+      (shown) => shown.container.textContent.includes('1 prêt'),
       (request) =>
         new URL(request.url).pathname === RECURRING_TASKS_PATH
           ? answerTasks()
@@ -228,9 +225,7 @@ describe('the memory, its late pages made visible', () => {
   });
 
   it('opens the action sheet of a door on a long press, except on the runs', async () => {
-    const tree = await openApp('/brain', (shown) =>
-      shown.container.textContent.includes('3 à rappeler'),
-    );
+    const tree = await openApp('/brain', (shown) => shown.container.textContent.includes('1 prêt'));
     const relations = tree.container.querySelector('a[href="/relations"]');
     const runs = tree.container.querySelector('a[href="/runs"]');
     if (relations === null || runs === null) throw new Error('no tile');
