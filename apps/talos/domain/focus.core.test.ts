@@ -15,9 +15,19 @@ describe('focusItemSchema', () => {
     ['a separator the file format reserves', { title: 'a | b' }],
     ['a line break', { title: 'a', why: 'b\nc' }],
     ['a horizon that is not a date', { title: 'a', horizon: 'demain' }],
+    ['a topic on two lines', { title: 'a', topic: 'b\nc' }],
     ['a text longer than a line should be', { title: 'a'.repeat(301) }],
   ])('refuses %s', (_label, candidate) => {
     expect(focusItemSchema.safeParse(candidate).success).toBe(false);
+  });
+
+  it('keeps the topic page an item names', () => {
+    expect(
+      focusItemSchema.parse({ title: 'Atlas', topic: ' second-brain/projets/revue-atlas ' }),
+    ).toEqual({
+      title: 'Atlas',
+      topic: 'second-brain/projets/revue-atlas',
+    });
   });
 
   it('accepts a text exactly as long as allowed', () => {

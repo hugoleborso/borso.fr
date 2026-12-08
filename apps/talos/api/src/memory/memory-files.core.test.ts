@@ -33,6 +33,10 @@ describe('locateMemoryFile', () => {
     expect(locateMemoryFile('etat/aujourdhui.json')).toEqual({ kind: 'state', key: 'aujourdhui' });
     expect(locateMemoryFile('etat/semaine.json')).toEqual({ kind: 'state', key: 'semaine' });
     expect(locateMemoryFile('etat/sujets.json')).toEqual({ kind: 'state', key: 'sujets' });
+    expect(locateMemoryFile('etat/focus-candidats.json')).toEqual({
+      kind: 'state',
+      key: 'focus_candidats',
+    });
   });
 
   it('knows no other file than markdown and the state files', () => {

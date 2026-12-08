@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTestContext, requestJson, signIn } from '../../../test/app-utils';
 import { truncateAllTables } from '../../../test/database-utils';
 import { seedMemoryInDatabase } from '../../../test/memory-fixture';
@@ -44,8 +44,31 @@ describe('GET /api/graph', () => {
         relation: 'travaille_chez',
         since: '2026-09',
         seen: '2026-10-02',
+        createdOn: expect.any(String),
         isClosed: false,
       },
     ]);
+  });
+
+  it('dates each stored node and edge on the Paris day its row was written', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-15T23:30:00Z'));
+    try {
+      await seedMemoryInDatabase();
+    } finally {
+      vi.useRealTimers();
+    }
+    const { app } = buildTestContext();
+    const response = await requestJson(app, '/api/graph?date=2026-10-16', {
+      cookie: await signIn(),
+    });
+    const graph: { nodes: { createdOn?: string }[]; edges: { createdOn?: string }[] } =
+      await response.json();
+    expect(new Set(graph.nodes.map((node) => node.createdOn))).toStrictEqual(
+      new Set(['2026-10-16']),
+    );
+    expect(new Set(graph.edges.map((edge) => edge.createdOn))).toStrictEqual(
+      new Set(['2026-10-16']),
+    );
   });
 });

@@ -442,3 +442,142 @@ describe('/api/agent', () => {
     ).toBe(404);
   });
 });
+
+interface ExportedDraft {
+  slug: string;
+  status: string;
+  subject: string | null;
+  removed: boolean | null;
+}
+
+async function readStoredDrafts(): Promise<ExportedDraft[]> {
+  const exported: { tables: { memory_draft: ExportedDraft[] } } = z
+    .object({
+      tables: z.object({
+        memory_draft: z.array(
+          z.object({
+            slug: z.string(),
+            status: z.string(),
+            subject: z.string().nullable(),
+            removed: z.boolean().nullable(),
+          }),
+        ),
+      }),
+    })
+    .parse(await getJson('/api/agent/export'));
+  return exported.tables.memory_draft;
+}
+
+async function countDeleteEvents(): Promise<number> {
+  const events = z
+    .object({
+      tables: z.object({
+        memory_event: z.array(z.object({ operation: z.string(), objectType: z.string() })),
+      }),
+    })
+    .parse(await getJson('/api/agent/export')).tables.memory_event;
+  return events.filter(
+    (event) => event.operation === 'draft.delete' && event.objectType === 'draft',
+  ).length;
+}
+
+describe('the draft.delete operation', () => {
+  const DRAFT = 'etat/brouillons/2026-10-04-cafe';
+  const UPSERT = {
+    op: 'draft.upsert',
+    slug: DRAFT,
+    channel: 'gmail',
+    recipients: 'Alice Martin',
+    subject: 'Un café ?',
+    status: 'pret',
+    createdOn: '2026-10-04',
+    body: 'Bonjour Alice, un café la semaine prochaine ?',
+  };
+
+  beforeEach(async () => {
+    await truncateAllTables();
+    await postChanges([UPSERT]);
+  });
+
+  it('flags the draft removed with one event, deleting no row', async () => {
+    const response = await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      results: [{ op: 'draft.delete', status: 'updated' }],
+    });
+    expect(await readStoredDrafts()).toMatchObject([{ slug: DRAFT, removed: true }]);
+    expect(await countDeleteEvents()).toBe(1);
+    expect(
+      (await requestJson(buildTestContext().app, `/api/agent/page?slug=${DRAFT}`, { headers: MAC }))
+        .status,
+    ).toBe(404);
+  });
+
+  it('answers unchanged without an event for a draft already removed', async () => {
+    await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    const again = await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({
+      results: [{ op: 'draft.delete', status: 'unchanged' }],
+    });
+    expect(await countDeleteEvents()).toBe(1);
+  });
+
+  it('answers 404 for a draft the memory does not hold', async () => {
+    const response = await postChanges([{ op: 'draft.delete', slug: 'etat/brouillons/inconnu' }]);
+    expect(response.status).toBe(404);
+  });
+
+  it('refuses a status change on a removed draft, and keeps it removed through an upsert', async () => {
+    await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    const status = await postChanges([{ op: 'draft.status', slug: DRAFT, status: 'envoye' }]);
+    expect(status.status).toBe(404);
+    const upsert = await postChanges([{ ...UPSERT, subject: 'Un thé ?' }]);
+    expect(upsert.status).toBe(200);
+    expect(await readStoredDrafts()).toMatchObject([
+      { slug: DRAFT, subject: 'Un thé ?', removed: true },
+    ]);
+  });
+
+  it('keeps both a status change and a removal sent at once on one draft', async () => {
+    const [sent, removed] = await runWithWritesToTableHeld('memory_draft', 2, () =>
+      Promise.all([
+        postChanges([{ op: 'draft.status', slug: DRAFT, status: 'envoye' }]),
+        postChanges([{ op: 'draft.delete', slug: DRAFT }]),
+      ]),
+    );
+    expect(removed.status).toBe(200);
+    const [stored] = await readStoredDrafts();
+    expect(stored?.removed).toBe(true);
+    expect(stored?.status).toBe(sent.status === 200 ? 'envoye' : 'pret');
+  });
+});
+
+describe('the focus.replace operation', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  it('stores the topic of an item and a null topic for a rank left empty', async () => {
+    await postChanges([
+      {
+        op: 'focus.replace',
+        items: [{ title: 'Livrer la revue Atlas', topic: 'second-brain/projets/revue-atlas' }],
+      },
+    ]);
+    const { app } = buildTestContext();
+    const focus = await requestJson(app, '/api/focus', { cookie: await signIn() });
+    expect(await focus.json()).toMatchObject({
+      items: [{ title: 'Livrer la revue Atlas', topic: 'second-brain/projets/revue-atlas' }],
+    });
+    expect(await getJson('/api/agent/export')).toMatchObject({
+      tables: {
+        memory_focus_item: [
+          { rank: 1, topic: 'second-brain/projets/revue-atlas' },
+          { rank: 2, title: '', topic: null },
+          { rank: 3, title: '', topic: null },
+        ],
+      },
+    });
+  });
+});

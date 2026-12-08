@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildTestContext, requestJson, signIn } from '../../../test/app-utils';
+import { buildTestContext, requestJson, signIn, TEST_SECRETS } from '../../../test/app-utils';
 import { truncateAllTables } from '../../../test/database-utils';
-import { seedMemoryInDatabase } from '../../../test/memory-fixture';
+import { readMemoryEvents, seedMemoryInDatabase } from '../../../test/memory-fixture';
+
+const DRAFT_SLUG = '2026-10-04-cafe';
+const DRAFT_PAGE = `etat/brouillons/${DRAFT_SLUG}`;
+const AGENT = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -80,5 +84,69 @@ describe('the draft routes', () => {
   it('refuses a request without a session', async () => {
     const { app } = buildTestContext();
     expect((await requestJson(app, '/api/drafts')).status).toBe(401);
+  });
+});
+
+async function deleteDraft(slug: string, cookie: string): Promise<Response> {
+  const { app } = buildTestContext();
+  return await requestJson(app, `/api/drafts/${slug}`, { method: 'DELETE', cookie });
+}
+
+describe('DELETE /api/drafts/:slug', () => {
+  beforeEach(async () => {
+    await seedMemoryInDatabase();
+  });
+
+  it('flags the draft removed with one pwa event, and every reader then reads it as absent', async () => {
+    const { app } = buildTestContext();
+    const cookie = await signIn();
+    const deleted = await deleteDraft(DRAFT_SLUG, cookie);
+    expect(deleted.status).toBe(200);
+    expect(await deleted.json()).toStrictEqual({ ok: true });
+
+    const events = await readMemoryEvents();
+    expect(
+      events.filter((event) => event.actor === 'pwa').map((event) => event.operation),
+    ).toStrictEqual(['draft.delete']);
+    const listed: { items: unknown[] } = await (
+      await requestJson(app, '/api/drafts', { cookie })
+    ).json();
+    expect(listed.items).toStrictEqual([]);
+    expect(await (await requestJson(app, '/api/today', { cookie })).json()).toMatchObject({
+      readyDraftCount: 0,
+    });
+    const status = await requestJson(app, `/api/drafts/${DRAFT_SLUG}`, {
+      method: 'PATCH',
+      body: { status: 'envoye' },
+      cookie,
+    });
+    expect(status.status).toBe(404);
+    const page = await requestJson(app, `/api/agent/page?slug=${DRAFT_PAGE}`, { headers: AGENT });
+    expect(page.status).toBe(404);
+    const exported: { tables: { memory_draft: { slug: string; removed: boolean | null }[] } } =
+      await (await requestJson(app, '/api/agent/export', { headers: AGENT })).json();
+    expect(exported.tables.memory_draft).toMatchObject([{ slug: DRAFT_PAGE, removed: true }]);
+  });
+
+  it('answers 404 for a draft already deleted, and writes no second event', async () => {
+    const cookie = await signIn();
+    await deleteDraft(DRAFT_SLUG, cookie);
+    const again = await deleteDraft(DRAFT_SLUG, cookie);
+    expect(again.status).toBe(404);
+    expect(await again.json()).toStrictEqual({ error: 'Brouillon introuvable.' });
+    const events = await readMemoryEvents();
+    expect(events.filter((event) => event.operation === 'draft.delete')).toHaveLength(1);
+  });
+
+  it('answers 404 for a draft the memory does not hold', async () => {
+    const response = await deleteDraft('inconnu', await signIn());
+    expect(response.status).toBe(404);
+    expect(await response.json()).toStrictEqual({ error: 'Brouillon introuvable.' });
+  });
+
+  it('refuses a request without a session', async () => {
+    const { app } = buildTestContext();
+    const response = await requestJson(app, `/api/drafts/${DRAFT_SLUG}`, { method: 'DELETE' });
+    expect(response.status).toBe(401);
   });
 });

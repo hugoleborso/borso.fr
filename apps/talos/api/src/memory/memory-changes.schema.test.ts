@@ -91,6 +91,22 @@ describe('changeOperationSchema', () => {
     ).toBe(false);
   });
 
+  it('lets a focus item name its topic page', () => {
+    expect(
+      changeOperationSchema.safeParse({
+        op: 'focus.replace',
+        items: [{ title: 'Livrer la revue Atlas', topic: 'second-brain/projets/revue-atlas' }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('deletes a draft by its slug alone', () => {
+    expect(
+      changeOperationSchema.safeParse({ op: 'draft.delete', slug: 'etat/brouillons/x' }).success,
+    ).toBe(true);
+    expect(changeOperationSchema.safeParse({ op: 'draft.delete' }).success).toBe(false);
+  });
+
   it('closes a fact only by its uuid', () => {
     expect(
       changeOperationSchema.safeParse({ op: 'fact.close', id: 'abc', until: '2026-10' }).success,

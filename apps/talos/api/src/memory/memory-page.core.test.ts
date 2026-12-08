@@ -1,14 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { composePageView, selectContentPage, selectRecord } from './memory-page.core';
+import {
+  composePageView,
+  isDraftVisible,
+  selectContentPage,
+  selectRecord,
+} from './memory-page.core';
 
 const RECORD = { attributes: '{}', body: '' };
+const DRAFT = { ...RECORD, removed: null };
 
 describe('selectRecord', () => {
   it('prefers a commitment, then a proposal, then a draft', () => {
-    expect(selectRecord(RECORD, RECORD, RECORD)?.type).toBe('commitment');
-    expect(selectRecord(null, RECORD, RECORD)?.type).toBe('proposal');
-    expect(selectRecord(null, null, RECORD)?.type).toBe('draft');
+    expect(selectRecord(RECORD, RECORD, DRAFT)?.type).toBe('commitment');
+    expect(selectRecord(null, RECORD, DRAFT)?.type).toBe('proposal');
+    expect(selectRecord(null, null, DRAFT)?.type).toBe('draft');
     expect(selectRecord(null, null, null)).toBeNull();
+  });
+
+  it('reads a removed draft as absent', () => {
+    expect(selectRecord(null, null, { ...RECORD, removed: true })).toBeNull();
+  });
+});
+
+describe('isDraftVisible', () => {
+  it('reads a draft flagged removed as hidden, and null or false as visible', () => {
+    expect(isDraftVisible({ removed: true })).toBe(false);
+    expect(isDraftVisible({ removed: false })).toBe(true);
+    expect(isDraftVisible({ removed: null })).toBe(true);
   });
 });
 

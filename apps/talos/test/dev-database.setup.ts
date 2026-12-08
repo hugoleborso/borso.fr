@@ -6,7 +6,7 @@ import { buildSessionCookie, SESSION_COOKIE_NAME } from '../api/src/auth/session
 import { SESSION_LIFETIME_MS } from '../api/src/auth/session.core';
 import { changeRequestSchema } from '../api/src/memory/memory-changes.schema';
 import { MEMORY_SEED } from './memory-fixture';
-import { applyMigrations, TRACKED_TABLES } from './setup-postgres';
+import { applyMigrations, readMigrationStatements } from './setup-postgres';
 
 const LOCAL_API_SESSION_HMAC = 'talos-dev-session-hmac';
 const SEEDED_SESSION_ID = 'dev-seeded-sign-in';
@@ -14,7 +14,7 @@ const SEED_KEY_PREFIX = 'dev-seed-';
 const SEED_KEY_HASH_LENGTH = 12;
 const SITE_URL = 'http://localhost:5180';
 const LIVE_SEED_PATH = new URL('./dev-live-seed.json', import.meta.url);
-const DAY_PLACEHOLDER = /\{\{day\+(\d+)\}\}/g;
+const DAY_PLACEHOLDER = /\{\{day([+-]\d+)\}\}/g;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
 
@@ -38,7 +38,9 @@ const databaseUrl = process.env.DATABASE_URL ?? '';
 const now = new Date();
 const day = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 const operations = [...toOperations(MEMORY_SEED), ...toOperations(readSeedDatedFrom(day))];
-const seedHash = createHash('sha256').update(JSON.stringify(operations)).digest('hex');
+const seedHash = createHash('sha256')
+  .update(JSON.stringify([operations, readMigrationStatements()]))
+  .digest('hex');
 const seedKey = SEED_KEY_PREFIX + seedHash.slice(0, SEED_KEY_HASH_LENGTH);
 
 const sql = postgres(databaseUrl, { max: 1, onnotice: () => undefined });
@@ -54,12 +56,10 @@ if (existing?.table === null) {
 const appliedSeedKeys = await sql<
   { key: string }[]
 >`select idempotency_key as key from memory_change_batch where idempotency_key like ${`${SEED_KEY_PREFIX}%`}`;
-const isAnotherSeedApplied =
-  appliedSeedKeys.length > 0 && appliedSeedKeys.every(({ key }) => key !== seedKey);
-if (isAnotherSeedApplied) {
-  const memoryTables = TRACKED_TABLES.filter((table) => table.startsWith('memory_'));
-  await sql.unsafe(`TRUNCATE ${memoryTables.join(', ')}`);
-  process.stdout.write('[dev:db] le seed a changé : mémoire locale vidée puis rejouée\n');
+const isSeedCurrent = appliedSeedKeys.some(({ key }) => key === seedKey);
+if (existing?.table !== null && !isSeedCurrent) {
+  await applyMigrations(databaseUrl);
+  process.stdout.write('[dev:db] le seed ou une migration a changé : base locale recréée\n');
 }
 
 await sql`

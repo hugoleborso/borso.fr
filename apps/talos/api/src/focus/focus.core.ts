@@ -4,6 +4,7 @@ export interface StoredFocusItem {
   readonly title: string;
   readonly why: string | null;
   readonly horizon: string | null;
+  readonly topic: string | null;
 }
 
 export interface StoredFocus {
@@ -19,6 +20,7 @@ export function projectStoredFocus(stored: StoredFocus): Focus {
       title: item.title,
       ...(item.why === null ? {} : { why: item.why }),
       ...(item.horizon === null ? {} : { horizon: item.horizon }),
+      ...(item.topic === null ? {} : { topic: item.topic }),
     })),
   };
 }
