@@ -18,3 +18,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-08 22:21] `visual-validator` printed no database URL; found it in /proc/<pid>/environ of the api process to seed rows with psql (where: scripts/dev-server.sh start talos)
 - [2026-12-08 22:22] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
 - [2026-12-08 22:22] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-08 22:25] `hook:no-prettier` ran Prettier in a repository that formats with oxfmt (where: Bash cd /home/user/borso.fr/apps/talos/site/src && python3 - <<'EOF' def edit(f, pairs): s=open(f).read() for a,b in pairs: assert a in s, (f,a) s=s.replace(a,b,1) open(f,'w').write(s) edit('lib/wikilinks.)
+- [2026-12-08 22:28] `fix-back` location.key is 'default' only while history.state has no key; a navigate with replace:true on the first tab entry gives a new key while idx stays 0 (where: node_modules/.pnpm/react-router@7.18.5*/dist/development/chunk-6KYCQHYJ.mjs:144)
+- [2026-12-08 22:28] `fix-back` window.history.length grows across tests in one jsdom file, so an absolute length assertion read 3 instead of 1 (where: apps/talos/site/src/components/organisms/CommitmentDetail.test.tsx)
+- [2026-12-08 22:30] `main` a subagent reported pnpm run lint clean while knip, run only in pre-push, refused an unused export in its new test utils (where: git push (pre-push knip))

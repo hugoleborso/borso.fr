@@ -1,13 +1,13 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
 import { openActionSheet } from '../../lib/action-sheet.hook';
+import { useBackNavigation } from '../../lib/back-navigation.hook';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 import { useDeleteCommitment } from '../../lib/queries/commitments.queries';
-import { selectPageLabel } from '../../lib/wikilinks.core';
+import { COMMITMENT_LIST_ROUTE, selectPageLabel } from '../../lib/wikilinks.core';
 import { CommitmentWithSources } from './CommitmentWithSources';
 
 export interface CommitmentDetailProps {
@@ -17,7 +17,7 @@ export interface CommitmentDetailProps {
 // @FollowsBlueprint organism-mutation-panel
 export function CommitmentDetail({ path }: CommitmentDetailProps): JSX.Element {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goBack = useBackNavigation(COMMITMENT_LIST_ROUTE);
   const deleteCommitment = useDeleteCommitment();
   const [isConfirming, setIsConfirming] = useState(false);
   const press = usePressGesture({
@@ -31,12 +31,7 @@ export function CommitmentDetail({ path }: CommitmentDetailProps): JSX.Element {
         {...press.handlers}
         className={composeClassName('flex items-center gap-1 -ml-3', PRESSABLE_CLASS_NAME)}
       >
-        <Button
-          variant="quiet"
-          size="icon"
-          aria-label={t('brain.page.back')}
-          onClick={() => void navigate(-1)}
-        >
+        <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
         </Button>
         <p className="m-0 min-w-0 flex-1 text-xs font-mono text-ink-faint truncate">{path}</p>
@@ -51,7 +46,7 @@ export function CommitmentDetail({ path }: CommitmentDetailProps): JSX.Element {
             variant="danger"
             onClick={() => {
               deleteCommitment.mutate({ path });
-              void navigate(-1);
+              goBack();
             }}
           >
             {t('commitments.delete.confirm')}

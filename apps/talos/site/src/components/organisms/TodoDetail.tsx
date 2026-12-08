@@ -12,6 +12,7 @@ import { Icon } from '../atoms/Icon';
 import { EmptyState } from '../molecules/EmptyState';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
+import { useBackNavigation } from '../../lib/back-navigation.hook';
 import {
   addDaysToIsoDay,
   DISPLAY_LOCALE,
@@ -20,7 +21,7 @@ import {
 } from '../../lib/calendar-day.utils';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 import { useDeleteTodo, useTodos, useUpdateTodo } from '../../lib/queries/todos.queries';
-import { buildTodoHref } from '../../lib/wikilinks.core';
+import { buildTodoHref, buildTodoListHref } from '../../lib/wikilinks.core';
 import { CommitmentWithSources } from './CommitmentWithSources';
 import { SourceView } from './SourceView';
 import { TodoEditForm } from './TodoEditForm';
@@ -37,6 +38,7 @@ export interface TodoDetailProps {
 export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goBack = useBackNavigation(buildTodoListHref(list));
   const todos = useTodos(list);
   const updateTodo = useUpdateTodo(list);
   const deleteTodo = useDeleteTodo(list);
@@ -64,12 +66,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
   return (
     <article className="pt-2 flex flex-col gap-4 pb-6">
       <div className="flex items-center -ml-3">
-        <Button
-          variant="quiet"
-          size="icon"
-          aria-label={t('brain.page.back')}
-          onClick={() => void navigate(-1)}
-        >
+        <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
         </Button>
       </div>
@@ -141,7 +138,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
                 className="text-danger"
                 onClick={() => {
                   deleteTodo.mutate({ id: todo.id });
-                  void navigate(-1);
+                  goBack();
                 }}
               >
                 <Icon name="remove" size={18} />

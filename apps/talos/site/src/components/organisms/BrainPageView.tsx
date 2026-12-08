@@ -1,6 +1,5 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
@@ -11,13 +10,19 @@ import { type PageLink, PageLinkList } from '../molecules/PageLinkList';
 import { EmptyState } from '../molecules/EmptyState';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
+import { useBackNavigation } from '../../lib/back-navigation.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useInAppLinkClick } from '../../lib/in-app-link.hook';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 import { renderMarkdownToSafeHtml } from '../../lib/markdown.utils';
 import { usePage } from '../../lib/queries/brain.queries';
 import { useFreshness } from '../../lib/queries/freshness.queries';
-import { buildPageHref, selectPageLabel, selectPageName } from '../../lib/wikilinks.core';
+import {
+  BRAIN_ROUTE,
+  buildPageHref,
+  selectPageLabel,
+  selectPageName,
+} from '../../lib/wikilinks.core';
 import { selectFrontMatterEntries } from './front-matter-chips.core';
 import { splitTitleLine } from './brain-page-title.core';
 import { isPageLate } from './late-pages.core';
@@ -59,7 +64,7 @@ export interface BrainPageViewProps {
 // @FollowsBlueprint organism-query-owning
 export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goBack = useBackNavigation(BRAIN_ROUTE);
   const page = usePage(path);
   const freshness = useFreshness();
   const onLinkClick = useInAppLinkClick();
@@ -81,12 +86,7 @@ export function BrainPageView({ path }: BrainPageViewProps): JSX.Element {
         {...press.handlers}
         className={composeClassName('flex items-center gap-1 -ml-3 mb-2', PRESSABLE_CLASS_NAME)}
       >
-        <Button
-          variant="quiet"
-          size="icon"
-          aria-label={t('brain.page.back')}
-          onClick={() => void navigate(-1)}
-        >
+        <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
         </Button>
         <p className="m-0 min-w-0 flex-1 text-xs font-mono text-ink-faint truncate">{path}</p>

@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
@@ -10,6 +10,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { openTabAt } from '../../lib/router-history.test-utils';
 import { dismissToast } from '../../lib/toast.hook';
 import { CommitmentDetail } from './CommitmentDetail';
 import { ToastViewport } from './ToastViewport';
@@ -36,16 +37,20 @@ function serveCommitment(): FetchStub {
   });
 }
 
-function renderDetail(): void {
+const COMMITMENT_HREF = `/commitments/${COMMITMENT_PATH}`;
+
+function renderDetail(paths: readonly [string, ...string[]]): void {
+  openTabAt(paths);
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
-      <MemoryRouter initialEntries={['/liste', `/commitments/${COMMITMENT_PATH}`]} initialIndex={1}>
+      <BrowserRouter>
         <Routes>
           <Route path="/liste" element={<p>liste</p>} />
+          <Route path="/commitments" element={<p>engagements</p>} />
           <Route path="/commitments/*" element={<CommitmentDetail path={COMMITMENT_PATH} />} />
         </Routes>
         <ToastViewport />
-      </MemoryRouter>
+      </BrowserRouter>
     </QueryClientProvider>,
   );
 }
@@ -70,7 +75,7 @@ describe('the page of a commitment', () => {
 
   it('asks before deleting, and cancelling deletes nothing', async () => {
     fetchStub = serveCommitment();
-    renderDetail();
+    renderDetail(['/liste', COMMITMENT_HREF]);
     await screen.findByText('Le devis Acme');
     press('Supprimer');
     expect(screen.getByText('Supprimer cet engagement ?')).not.toBeNull();
@@ -81,15 +86,46 @@ describe('the page of a commitment', () => {
 
   it('deletes the commitment once confirmed, goes back and says so', async () => {
     fetchStub = serveCommitment();
-    renderDetail();
+    renderDetail(['/liste', COMMITMENT_HREF]);
     await screen.findByText('Le devis Acme');
     press('Supprimer');
     press('Supprimer');
     await flushUntil(() => screen.queryByText('Engagement supprimé') !== null);
-    expect(screen.getByText('liste')).not.toBeNull();
+    await flushUntil(() => screen.queryByText('liste') !== null);
     const deletions = fetchStub.calls.filter((request) => request.method === 'DELETE');
     expect(deletions.map((request) => new URL(request.url).pathname)).toEqual([
       `/api/commitments/${COMMITMENT_PATH}`,
     ]);
+  });
+
+  it('lands on the commitments list after deleting a commitment opened directly', async () => {
+    fetchStub = serveCommitment();
+    renderDetail([COMMITMENT_HREF]);
+    const entriesBefore = window.history.length;
+    await screen.findByText('Le devis Acme');
+    press('Supprimer');
+    press('Supprimer');
+    await flushUntil(() => screen.queryByText('Engagement supprimé') !== null);
+    expect(screen.getByText('engagements')).not.toBeNull();
+    expect(window.location.pathname).toBe('/commitments');
+    expect(window.history.length).toBe(entriesBefore);
+  });
+
+  it('goes back to where the owner came from with the back arrow', async () => {
+    fetchStub = serveCommitment();
+    renderDetail(['/liste', COMMITMENT_HREF]);
+    await screen.findByText('Le devis Acme');
+    press('Retour');
+    await flushUntil(() => screen.queryByText('liste') !== null);
+    expect(window.location.pathname).toBe('/liste');
+  });
+
+  it('lands on the commitments list with the back arrow when opened directly', async () => {
+    fetchStub = serveCommitment();
+    renderDetail([COMMITMENT_HREF]);
+    await screen.findByText('Le devis Acme');
+    press('Retour');
+    expect(screen.getByText('engagements')).not.toBeNull();
+    expect(window.location.pathname).toBe('/commitments');
   });
 });
