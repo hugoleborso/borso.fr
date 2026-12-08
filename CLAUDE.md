@@ -28,7 +28,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Feature flow
 
 - Run `/route` before the first change to an app, and on anything else that is not obviously one file.
-- One session per feature. It ends at merge.
+- One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends at merge.
 - The main session orchestrates. It hands each phase (spec, plan, implementation, validation) and each fix round to a fresh subagent with one consolidated brief.
 - Name the data shape (types, tables, payloads) before writing code.
 - `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA.

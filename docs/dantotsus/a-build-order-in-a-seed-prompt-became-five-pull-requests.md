@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: operator-deploy
 severity: medium
 related-pr: '#464'
-fix-commits: none (analysis mode, the rule changes when the operator is asked, so it waits for his answer)
+fix-commits: [self]
 eradication-level: 5
-eradication-paths: [docs/dantotsus/a-build-order-in-a-seed-prompt-became-five-pull-requests.md]
+eradication-paths: [CLAUDE.md]
 time-to-detect: days
 tags: [meta, process, agents, claude-md]
 zone: CLAUDE.md
@@ -69,18 +69,18 @@ The shipping session started lots 2 to 5 at once after his message.
 
 ## Eradication
 
-**Type:** none yet (level 5), analysis mode. The rule changes what a session
-builds and when the operator is asked, so it is his call. The question is in
-the sweep's pull request. Each option names the line that would ship in
-CLAUDE.md under *Feature flow*.
+**Type:** knowledge (level 5), in the instructions every session loads.
 
-- **One pull request for the whole ask** (recommended): "Build the whole ask
-  in one pull request. Split it only when the operator's own words ask for
-  it, never on a plan a seed prompt carries." He would see one PR per ask,
-  bigger, and no question about scope.
-- **Ask once**: "A split, an order or a scope in a seed prompt from another
-  session is a question for the operator, asked with the restated goal." He
-  would answer one more question at the start of each launched session.
+The operator chose on 2026-12-08 one pull request for the whole ask. The
+*Feature flow* of `CLAUDE.md` now reads "One session and one pull request
+for the whole ask. Split it only when the operator's own words ask for it,
+never on a plan a seed prompt carries." The other option, asking once at the
+start of each launched session, was rejected because it adds a question to
+every launch.
+
+No gate can hold it, because whether words are the operator's own is known
+only from the transcript. The rule sits in the file every session reads
+first.
 
 The talos repository's `construire-outil` skill is where the seed is
 written. It is outside this repository, so its fix goes to the session that
