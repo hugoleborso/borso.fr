@@ -17,7 +17,6 @@ export function MemoryShortcuts(): JSX.Element {
     awaitedCommitmentCount: today.data?.commitmentCounts.awaited,
     owedCommitmentCount: today.data?.commitmentCounts.owed,
     readyDraftCount: today.data?.readyDraftCount,
-    reconnectCount: today.data?.reconnectCount,
     dueRecurringTaskCount: countDueTasksOnceLoaded(recurring.data?.tasks),
   };
   return (

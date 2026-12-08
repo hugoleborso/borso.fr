@@ -54,22 +54,6 @@ const GRAPH = {
   ],
 };
 
-const RELATIONS = {
-  generatedAt: `${TODAY}T03:00:00+01:00`,
-  toReconnect: [
-    { page: BRUNO, title: 'Bruno Durand', closeness: 4, lastContactOn: null, silentDays: 120 },
-    { page: ALICE, title: 'Alice Martin', closeness: 3, lastContactOn: null, silentDays: 20 },
-    {
-      page: 'second-brain/personnes/sans',
-      title: 'Sans Note',
-      closeness: null,
-      lastContactOn: null,
-      silentDays: 200,
-    },
-  ],
-  birthdays: [],
-};
-
 const TOPICS = {
   generatedAt: `${TODAY}T03:00:00+01:00`,
   topics: [
@@ -89,7 +73,6 @@ function serve(routes: Record<string, unknown>): FetchStub {
 const ROUTES: Record<string, unknown> = {
   '/api/session': { signedIn: true, registered: true },
   '/api/graph': GRAPH,
-  '/api/relations': RELATIONS,
   '/api/topics': TOPICS,
 };
 
@@ -105,7 +88,7 @@ function readFocus(): string | null {
   return new URLSearchParams(window.location.search).get('focus');
 }
 
-describe('the graph in four views', () => {
+describe('the graph in three views', () => {
   let stub: FetchStub | null = null;
   let tree: MountedTree | null = null;
 
@@ -188,9 +171,12 @@ describe('the graph in four views', () => {
   it('keeps the view in the address, so Back returns to « Autour de »', async () => {
     tree = await openGraph('/brain/graph', 'Moi · au centre');
     const mounted = tree;
-    fireEvent.click(getButton(mounted, 'Négligés'));
-    await flushUntil(() => mounted.container.textContent.includes('À rappeler en premier :'));
-    expect(window.location.search).toBe('?view=neglected');
+    expect(
+      [...mounted.container.querySelectorAll('button')].map((button) => button.textContent),
+    ).not.toContain('Négligés');
+    fireEvent.click(getButton(mounted, 'Sujets'));
+    await flushUntil(() => mounted.container.textContent.includes('à pousser · Alice Martin'));
+    expect(window.location.search).toBe('?view=topics');
     act(() => {
       window.history.back();
     });
@@ -198,71 +184,9 @@ describe('the graph in four views', () => {
     expect(window.location.search).toBe('');
   });
 
-  it('plots the people with a closeness, names whom to call first, and opens a person around them', async () => {
-    tree = await openGraph('/brain/graph?view=neglected', 'À rappeler en premier :');
-    const mounted = tree;
-    expect(mounted.container.textContent).toContain('Proximité × jours depuis le dernier contact.');
-    const dots = [
-      ...mounted.container.querySelectorAll('button[aria-label*="jours sans contact"]'),
-    ];
-    expect(dots.map((dot) => dot.getAttribute('aria-label'))).toEqual([
-      'Bruno Durand, proximité 4, 120 jours sans contact',
-      'Alice Martin, proximité 3, 20 jours sans contact',
-    ]);
-    expect(mounted.container.textContent).toContain('Bruno Durand120 j');
-    expect(mounted.container.textContent).toContain('Sans Note200 j');
-    const first = dots[0];
-    if (first === undefined) throw new Error('no dot');
-    fireEvent.click(first);
-    await flushUntil(() => readFocus() === BRUNO);
-    expect(new URLSearchParams(window.location.search).get('view')).toBe('around');
-  });
-
-  it('counts one link, one closed link and one silent day in the singular', async () => {
+  it('counts one link and one closed link in the singular', async () => {
     tree = await openGraph(`/brain/graph?focus=${BRUNO}`, 'Personne · au centre');
     expect(tree.container.textContent).toContain('1 lien · 1 terminé');
-    tree.unmount();
-    stub?.restore();
-    tree = await openGraph(
-      '/brain/graph?view=neglected',
-      'Proximité × jours depuis le dernier contact.',
-      {
-        ...ROUTES,
-        '/api/relations': {
-          ...RELATIONS,
-          toReconnect: [{ ...RELATIONS.toReconnect[1], silentDays: 1 }],
-        },
-      },
-    );
-    expect(
-      tree.container
-        .querySelector('button[aria-label$="sans contact"]')
-        ?.getAttribute('aria-label'),
-    ).toBe('Alice Martin, proximité 3, 1 jour sans contact');
-  });
-
-  it('says so when the relations were never computed, or nobody is to call', async () => {
-    tree = await openGraph(
-      '/brain/graph?view=neglected',
-      "Talos n'a pas encore calculé tes relations",
-      {
-        ...ROUTES,
-        '/api/relations': { generatedAt: null, toReconnect: [], birthdays: [] },
-      },
-    );
-    tree.unmount();
-    stub?.restore();
-    tree = await openGraph('/brain/graph?view=neglected', "Personne à rappeler pour l'instant", {
-      ...ROUTES,
-      '/api/relations': { ...RELATIONS, toReconnect: [] },
-    });
-    tree.unmount();
-    stub?.restore();
-    tree = await openGraph('/brain/graph?view=neglected', 'Personne au-delà de trois mois', {
-      ...ROUTES,
-      '/api/relations': { ...RELATIONS, toReconnect: RELATIONS.toReconnect.slice(1, 2) },
-    });
-    expect(tree.container.textContent).not.toContain('Alice Martin20 j');
   });
 
   it('lists the topics with their weather and people, each opening around its page', async () => {

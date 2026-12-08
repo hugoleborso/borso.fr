@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import { requireSession } from '../auth/session.middleware';
-import { readRelations } from './relations.service';
+import { readBirthdays } from './birthdays.service';
 
 // @FollowsBlueprint controller-guarded-router
-export function buildRelationsRouter() {
+export function buildBirthdaysRouter() {
   return new Hono()
     .use('*', requireSession)
-    .get('/', async (context) => context.json(await readRelations(new Date())));
+    .get('/', async (context) => context.json(await readBirthdays(new Date())));
 }

@@ -118,7 +118,6 @@ const DAY_ROUTES: Record<string, unknown> = {
       macCollection: null,
     },
     pendingProposalCount: 3,
-    reconnectCount: 0,
     readyDraftCount: 0,
   },
   '/api/day-plan': { plan: DAY_PLAN },

@@ -84,15 +84,15 @@ Lives in: `site/src/components/organisms/source-reference.core.ts`
 
 Not to be confused with: a page, which is any markdown file of the repository; a source is a pointer that may or may not lead to one.
 
-## Relations
+## Birthdays
 
-The people the owner should get back in touch with and the coming birthdays, read from `etat/relations.json`, which the runs write.
+The coming birthdays, read from the state `anniversaires` (`etat/anniversaires.json`), which the runs write every night. The PWA shows them on its « Relations » screen.
 
-Lives in: `api/src/relations/`
+Lives in: `api/src/birthdays/`
 
-- Code: `RelationsDigest` (`generatedAt` for `genere`, `toReconnect` for `a_recontacter`, `birthdays` for `anniversaires`), `PersonToReconnect` (`page`, `title` for `titre`, `closeness` for `proximite`, `lastContactOn` for `dernier_contact`, `silentDays` for `jours`), `UpcomingBirthday` (`date`, `daysUntil` for `dans_jours`, `age`).
+- Code: `BirthdaysDigest` (`generatedAt` for `genere`, `birthdays` for `anniversaires`), `UpcomingBirthday` (`page`, `title` for `titre`, `date`, `daysUntil` for `dans_jours`, `age`).
 
-Invariants: `api/src/relations/INVARIANTS.md`
+Invariants: `api/src/birthdays/INVARIANTS.md`
 
 Not to be confused with: a relation of the graph, which links two pages.
 
@@ -212,7 +212,7 @@ The relations between pages, `etat/graphe.jsonl`.
 
 Lives in: `api/src/graph/`
 
-- Code: `Graph`, `GraphNode` (`id`, `title`, `type`, `proximity` for `proximite`, `createdOn`), `GraphEdge` (`source`, `target`, `relation`, `since` for `depuis`, `until` for `jusqu'à`, `seen` for `vu`, `createdOn`, `isClosed`). `createdOn` is the Paris day the row was written. The screen's views are `around` (« Autour de »), `neglected` (« Négligés »), `topics` (« Sujets ») and `week` (« Semaine »). A `neighbour` is the other end of a relation touching the centred page, and its `role` is the verb read from the centred page's side.
+- Code: `Graph`, `GraphNode` (`id`, `title`, `type`, `proximity` for `proximite`, `createdOn`), `GraphEdge` (`source`, `target`, `relation`, `since` for `depuis`, `until` for `jusqu'à`, `seen` for `vu`, `createdOn`, `isClosed`). `createdOn` is the Paris day the row was written. The screen's views are `around` (« Autour de »), `topics` (« Sujets ») and `week` (« Semaine »). A `neighbour` is the other end of a relation touching the centred page, and its `role` is the verb read from the centred page's side.
 
 Invariants: `api/src/graph/INVARIANTS.md`
 
@@ -324,7 +324,6 @@ Not to be confused with: the owner, who uses the PWA with a passkey session.
 - **note**, **document**, **article**: a markdown file of the repository is a **page**; in the database, a file kept whole is a **memory document**.
 - **digest**, **summary**, **report** for the daily text: it is the **brief**.
 - **promise**, **engagement** in identifiers: the word is **commitment**.
-- **contact**, **friend** for an entry of `etat/relations.json`: it is a **person to reconnect** with.
 - **message** for a file of `etat/brouillons/`: it is a **draft**; a message is what the owner writes to Talos.
 - **archive**, **log** for the past briefs and reviews: it is the **history**.
 - **log** for the record of writes to the memory: it is a **memory event**.
