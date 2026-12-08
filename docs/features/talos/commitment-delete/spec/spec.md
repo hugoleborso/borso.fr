@@ -21,10 +21,10 @@ The owner of Talos, on his phone. The agents read the same memory, so a deleted 
 ### PWA
 
 - `DELETE /api/commitments/:path` deletes the commitment through `commitment.delete`, with `actor: "pwa"`. A path that names no commitment answers 404.
-- The commitment page (`/commitments/<path>`) shows a « Supprimer » button, styled like the todo page's. A tap shows an inline confirmation, « Supprimer cet engagement ? », with « Supprimer » and « Annuler », the same confirmation the draft card uses. Confirming deletes the commitment and goes back.
+- The commitment page (`/commitments/<path>`) shows a « Supprimer » button, styled like the todo page's. A tap shows an inline confirmation, « Supprimer cet engagement ? », with « Supprimer » and « Annuler », the same confirmation the draft card uses. Confirming deletes the commitment and goes back. A page opened directly, with no screen behind it in the app, lands on « Engagements » instead.
 - In the lists (« Engagements » and the awaited commitments of the Todo screen « Par sujet »), the long press action sheet offers « Supprimer », as a todo row's sheet does. Selecting it opens a second sheet titled « Supprimer cet engagement ? » whose single action is « Supprimer ». Closing it cancels.
 - After deletion, the commitment leaves the lists at once (optimistic update), the commitment counts of the day overview are refetched, and a toast says « Engagement supprimé ». A failure restores the list and shows an error toast.
-- Every visible text goes through i18n (`fr.json`).
+- Every text the feature adds to the site goes through i18n (`fr.json`). An error toast shows the API's message when there is one, as every Talos failure toast does (`site/src/lib/toast.core.ts`), and the API's messages live in `api/src/helpers/errors/talos-error.types.ts`.
 
 ## Out of scope
 
