@@ -246,6 +246,10 @@ describe('the memory, its late pages made visible', () => {
       vi.advanceTimersByTime(LONG_PRESS_MS);
     });
     vi.useRealTimers();
+    fireEvent.pointerUp(relations);
+    const scrim = tree.container.querySelector('button[aria-label="Fermer"]');
+    if (scrim === null) throw new Error('no scrim');
+    fireEvent.click(scrim);
     expect(tree.container.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
       'Relations',
     );
