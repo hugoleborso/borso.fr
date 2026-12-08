@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Neighbour } from './around-layout.core';
-import { cutLabel, placeNeighbours, selectMetaKey } from './around-placement.core';
+import { cutLabel, placeNeighbours, selectFitZoom, selectMetaKey } from './around-placement.core';
 
 function neighbour(id: string, overrides: Partial<Neighbour> = {}): Neighbour {
   return {
@@ -84,6 +84,32 @@ describe('placeNeighbours', () => {
     expect(layout.clearRadius).toBe(150);
     const uneven = placeNeighbours(many, { width: 0, height: 300 });
     expect(uneven.placed.map((placed) => placed.y).slice(7)).toEqual([-63, -33, -3, 27, 57, 87]);
+  });
+});
+
+describe('selectFitZoom', () => {
+  it('keeps the columns at their own scale', () => {
+    const columns = placeNeighbours(
+      Array.from({ length: 20 }, (_unused, index) => neighbour(String(index))),
+      { width: 375, height: 400 },
+    );
+    expect(selectFitZoom(columns, { width: 100, height: 400 })).toBe(1);
+  });
+
+  it('zooms a ring so the side labels and the top and bottom ones stay on the canvas', () => {
+    const ring = placeNeighbours([neighbour('a'), neighbour('b'), neighbour('c'), neighbour('d')], {
+      width: 375,
+      height: 400,
+    });
+    expect(selectFitZoom(ring, { width: 375, height: 400 })).toBeCloseTo((187.5 - 150) / 43.4);
+    expect(selectFitZoom(ring, { width: 1000, height: 400 })).toBeCloseTo(160 / 80.5);
+  });
+
+  it('stays between half and three times the scale, even with nobody around', () => {
+    const lonely = placeNeighbours([], { width: 375, height: 400 });
+    expect(selectFitZoom(lonely, { width: 375, height: 400 })).toBe(3);
+    const ring = placeNeighbours([neighbour('a'), neighbour('b')], { width: 0, height: 0 });
+    expect(selectFitZoom(ring, { width: 0, height: 0 })).toBe(0.5);
   });
 });
 

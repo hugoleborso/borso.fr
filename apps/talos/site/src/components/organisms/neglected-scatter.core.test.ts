@@ -71,6 +71,9 @@ describe('layoutScatter', () => {
     ]);
     expect(layout.points.map((point) => point.label)).toEqual(['c', null, null, 'loin']);
     expect(layout.points[3]?.y).toBeCloseTo(222 - (200 * 2.5) / 3);
+    expect(layout.points.map((point) => Math.round(point.labelX))).toEqual([297, 296, 296, 109]);
+    const edges = layoutScatter([person('loin', 4, 300), person('proche', 3, 0)], 336, 252);
+    expect(edges.points.map((point) => point.labelX)).toEqual([306, 30]);
     expect(layout.thresholdX).toBeCloseTo(22 + 300 * Math.sqrt(90 / 120));
   });
 

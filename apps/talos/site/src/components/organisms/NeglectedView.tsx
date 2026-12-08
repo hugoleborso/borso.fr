@@ -120,7 +120,7 @@ export function NeglectedView({ onCentre }: NeglectedViewProps): JSX.Element {
             point.label === null ? null : (
               <text
                 key={point.page}
-                x={point.x}
+                x={point.labelX}
                 y={point.y - LABEL_LIFT_PX}
                 textAnchor="middle"
                 fontWeight={point.isBeyondThreshold ? '700' : '400'}

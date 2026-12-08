@@ -126,6 +126,24 @@ export function placeNeighbours(
   };
 }
 
+const COLUMNS_ZOOM = 1;
+const MINIMUM_REACH = 1;
+const LABEL_ROOM_ACROSS_PX = 150;
+const LABEL_ROOM_DOWN_PX = 40;
+const MINIMUM_ZOOM = 0.5;
+const MAXIMUM_ZOOM = 3;
+
+export function selectFitZoom(layout: AroundLayout, canvas: CanvasSize): number {
+  if (layout.shape === 'columns') return COLUMNS_ZOOM;
+  const reachAcross = Math.max(MINIMUM_REACH, ...layout.placed.map((placed) => Math.abs(placed.x)));
+  const reachDown = Math.max(MINIMUM_REACH, ...layout.placed.map((placed) => Math.abs(placed.y)));
+  const zoom = Math.min(
+    (canvas.width / HALVING - LABEL_ROOM_ACROSS_PX) / reachAcross,
+    (canvas.height / HALVING - LABEL_ROOM_DOWN_PX) / reachDown,
+  );
+  return Math.min(MAXIMUM_ZOOM, Math.max(MINIMUM_ZOOM, zoom));
+}
+
 export function selectMetaKey(layout: AroundLayout): ParseKeys {
   return layout.shownIds.size < layout.totalCount ? 'graph.around.meta-shown' : 'graph.around.meta';
 }

@@ -54,16 +54,13 @@ const WARMUP_TICKS = 120;
 const COOLDOWN_TICKS = 150;
 const FONT_FAMILY = "'Atkinson Hyperlegible Next', -apple-system, system-ui, sans-serif";
 
-function readToken(element: HTMLElement, name: string): string {
-  return getComputedStyle(element).getPropertyValue(name).trim();
-}
-
-function buildColorReader(container: HTMLElement): (name: string) => string {
+function buildColorReader(probe: HTMLElement): (name: string) => string {
   const colors = new Map<string, string>();
   return (name) => {
     const known = colors.get(name);
     if (known !== undefined) return known;
-    const value = readToken(container, name);
+    probe.style.setProperty('color', `var(${name})`);
+    const value = getComputedStyle(probe).color;
     colors.set(name, value);
     return value;
   };
@@ -129,7 +126,10 @@ export function useAroundCanvas(
   const [size, setSize] = useState<CanvasSize>({ width: 0, height: 0 });
   const attachGraph = useCallback(
     (container: HTMLDivElement) => {
-      const readColor = buildColorReader(container);
+      const probe = document.createElement('span');
+      probe.hidden = true;
+      container.after(probe);
+      const readColor = buildColorReader(probe);
       const lookOfLink = (link: DrawnLink) =>
         selectLinkLook(
           readLinkEnds(link),
@@ -141,7 +141,7 @@ export function useAroundCanvas(
         .height(container.clientHeight)
         .backgroundColor('rgba(0,0,0,0)')
         .nodeId('id')
-        .nodeLabel('title')
+        .nodeLabel(() => '')
         .nodeRelSize(NODE_SIZE)
         .warmupTicks(WARMUP_TICKS)
         .cooldownTicks(COOLDOWN_TICKS)
@@ -162,7 +162,7 @@ export function useAroundCanvas(
           paintNode(node, context, scale, drawingRef.current, readColor);
         });
       arrangeAroundCentre(created, () => zoneRef.current);
-      setInstance(created);
+      setInstance(() => created);
       const observer = new ResizeObserver(() => {
         created.width(container.clientWidth).height(container.clientHeight);
         setSize({ width: container.clientWidth, height: container.clientHeight });
@@ -170,6 +170,7 @@ export function useAroundCanvas(
       observer.observe(container);
       return () => {
         observer.disconnect();
+        probe.remove();
         created._destructor();
         setInstance(null);
       };

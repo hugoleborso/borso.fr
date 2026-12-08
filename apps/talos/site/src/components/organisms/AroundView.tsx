@@ -21,7 +21,7 @@ import { useGraph } from '../../lib/queries/brain.queries';
 import { buildPageHref } from '../../lib/wikilinks.core';
 import { joinRoleLine, selectPickedId } from './around-drawing.core';
 import { listLegendKinds, projectAround, selectCentreNoticeKey } from './around-layout.core';
-import { placeNeighbours, selectMetaKey } from './around-placement.core';
+import { placeNeighbours, selectFitZoom, selectMetaKey } from './around-placement.core';
 import { AroundSearch } from './AroundSearch';
 import { selectNodeColorVariable, selectNodeTypeLabelKey } from './knowledge-graph.core';
 import { NeighbourList } from './NeighbourList';
@@ -43,8 +43,6 @@ const AROUND_MODES: readonly AroundMode[] = ['map', 'list'];
 const MODE_LABEL_KEY = { map: 'graph.around.mode.map', list: 'graph.around.mode.list' } as const;
 const EMPTY_GRAPH = { nodes: [], edges: [] };
 const FIT_DURATION_MS = 400;
-const FIT_PADDING_PX = 92;
-const COLUMNS_ZOOM = 1;
 
 // @FollowsBlueprint organism-imperative-bridge
 export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Element {
@@ -131,17 +129,8 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
         setPickedState(node.id);
       })
       .onBackgroundClick(() => setPickedState(null));
-    const isRing = layout.shape === 'ring';
-    if (isRing) {
-      instance.zoomToFit(
-        FIT_DURATION_MS,
-        FIT_PADDING_PX,
-        (node) => node.id === centreId || layout.shownIds.has(node.id),
-      );
-      return;
-    }
-    instance.centerAt(0, 0, FIT_DURATION_MS).zoom(COLUMNS_ZOOM, FIT_DURATION_MS);
-  }, [instance, drawnData, around, centreId, layout, pickedId]);
+    instance.centerAt(0, 0, FIT_DURATION_MS).zoom(selectFitZoom(layout, size), FIT_DURATION_MS);
+  }, [instance, drawnData, around, centreId, layout, pickedId, size]);
 
   if (graph.data === undefined) {
     return <QueryState isPending={graph.isPending} onRetry={() => void graph.refetch()} />;

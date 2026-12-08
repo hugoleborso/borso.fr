@@ -33,7 +33,7 @@ export function SegmentedFilter<Value extends string>({
             aria-pressed={isSelected}
             onClick={() => onSelected(option.value)}
             className={composeClassName(
-              'flex-1',
+              'flex-1 px-2 whitespace-nowrap',
               isSelected ? 'bg-surface-raised text-ink shadow-1' : 'text-ink-muted',
             )}
           >

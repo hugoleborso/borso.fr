@@ -18,6 +18,7 @@ export interface ScatterPoint {
   readonly closeness: number;
   readonly silentDays: number;
   readonly label: string | null;
+  readonly labelX: number;
   readonly x: number;
   readonly y: number;
   readonly isBeyondThreshold: boolean;
@@ -62,6 +63,7 @@ const SPREAD_BUCKET_FACTOR = 1.6;
 const HALVING = 2;
 const LABEL_CLEARANCE_X = 46;
 const LABEL_CLEARANCE_Y = 13;
+const LABEL_EDGE_PX = 30;
 const TRAILING_PARENTHESIS_PATTERN = / \(.*\)$/;
 const WORD_SEPARATOR = ' ';
 
@@ -156,6 +158,7 @@ export function layoutScatter(
   const points = placed.map(({ person, x, y }, index) => ({
     x,
     y,
+    labelX: Math.min(Math.max(x, LABEL_EDGE_PX), width - LABEL_EDGE_PX),
     page: person.page,
     title: person.title,
     closeness: person.closeness,
