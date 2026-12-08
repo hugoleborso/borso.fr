@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isTestFile } from '../test-file.core';
+import { TEST_FILE_PATTERN } from '../test-file.core';
 
 export const SHARED_PACKAGE_NAME = '@borso/shared';
 export const MINIMUM_IMPORTING_APPS = 2;
@@ -34,7 +34,7 @@ export function selectUnderusedModules(
   sources: readonly AppSource[],
 ): readonly UnderusedModule[] {
   const importsBySource = sources
-    .filter(({ path }) => !isTestFile(path))
+    .filter(({ path }) => !TEST_FILE_PATTERN.test(path))
     .map(({ app, text }) => ({ app, imported: readImportedSpecifiers(text) }));
   return specifiers
     .map((specifier) => ({
@@ -52,7 +52,7 @@ export function describeUnderusedModule({ specifier, importingApps }: UnderusedM
   const importers = importingApps.length === 0 ? 'no app' : `only ${importingApps.join()}`;
   return (
     `${specifier} is imported by ${importers}. A module enters packages/shared once ` +
-    `${String(MINIMUM_IMPORTING_APPS)} apps import it outside their tests; move it back into ` +
+    `${String(MINIMUM_IMPORTING_APPS)} apps import it outside their test files; move it back into ` +
     'the app that uses it, or remove it.'
   );
 }

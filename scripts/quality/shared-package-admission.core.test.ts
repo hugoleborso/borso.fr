@@ -108,10 +108,20 @@ describe('selectUnderusedModules', () => {
         [
           sourceIn('talos', STORAGE),
           sourceIn('pragma', STORAGE, 'apps/pragma/site/src/lib/x.adapter.test.ts'),
-          sourceIn('banana-rush', STORAGE, 'apps/banana-rush/test/game-utils.ts'),
         ],
       ),
     ).toStrictEqual([{ specifier: STORAGE, importingApps: ['talos'] }]);
+  });
+  it('admits a module two apps import from their shared test helpers', () => {
+    expect(
+      selectUnderusedModules(
+        [STORAGE],
+        [
+          sourceIn('talos', STORAGE, 'apps/talos/test/database-utils.ts'),
+          sourceIn('banana-rush', STORAGE, 'apps/banana-rush/test/database-utils.ts'),
+        ],
+      ),
+    ).toStrictEqual([]);
   });
 });
 
@@ -119,7 +129,7 @@ describe('describeUnderusedModule', () => {
   it('names the one app that imports the module', () => {
     expect(describeUnderusedModule({ specifier: STORAGE, importingApps: ['talos'] })).toBe(
       `${STORAGE} is imported by only talos. A module enters packages/shared once 2 apps ` +
-        'import it outside their tests; move it back into the app that uses it, or remove it.',
+        'import it outside their test files; move it back into the app that uses it, or remove it.',
     );
   });
 
