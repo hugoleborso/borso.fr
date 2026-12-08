@@ -15,7 +15,7 @@ export function RevokeDecisionButton({
   onRevoke,
 }: RevokeDecisionButtonProps): JSX.Element {
   return (
-    <Button variant="quiet" size="sm" disabled={isDisabled} onClick={onRevoke}>
+    <Button variant="quiet" size="md" disabled={isDisabled} onClick={onRevoke}>
       <Icon name="undo" size={16} />
       {label}
     </Button>

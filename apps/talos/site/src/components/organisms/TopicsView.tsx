@@ -13,8 +13,6 @@ export interface TopicsViewProps {
   readonly onCentre: (pageId: string) => void;
 }
 
-const EMPTY_GRAPH = { nodes: [], edges: [] };
-
 // @FollowsBlueprint organism-query-owning
 export function TopicsView({ today, onCentre }: TopicsViewProps): JSX.Element {
   const { t } = useTranslation();
@@ -26,25 +24,33 @@ export function TopicsView({ today, onCentre }: TopicsViewProps): JSX.Element {
   if (topics.data.topics.length === 0) {
     return <p className="m-0 py-4 text-body-sm text-ink-muted">{t('todo.topic.not-sorted')}</p>;
   }
-  const linked = graph.data ?? EMPTY_GRAPH;
+  const linked = graph.data;
+  const peopleState =
+    linked === undefined && !graph.isPending ? (
+      <QueryState isPending={false} onRetry={() => void graph.refetch()} />
+    ) : null;
   return (
-    <ul className="min-h-0 flex-1 m-0 p-0 list-none overflow-y-auto overscroll-contain">
-      {topics.data.topics.map((topic) => {
-        const wordsKey = selectWeatherWordsKey(topic.weather);
-        const people = summarizePeople(listTopicPeople(linked, topic.page));
-        return (
-          <GraphListRow
-            key={topic.page}
-            leading={<WeatherDot fillClassName={selectWeatherFillClass(topic.weather)} />}
-            title={topic.title}
-            detail={joinTopicLine(
-              wordsKey === null ? null : t(wordsKey),
-              t(people.key, people.values),
-            )}
-            onSelect={() => onCentre(topic.page)}
-          />
-        );
-      })}
-    </ul>
+    <>
+      {peopleState}
+      <ul className="min-h-0 flex-1 m-0 p-0 list-none overflow-y-auto overscroll-contain">
+        {topics.data.topics.map((topic) => {
+          const wordsKey = selectWeatherWordsKey(topic.weather);
+          const people =
+            linked === undefined ? null : summarizePeople(listTopicPeople(linked, topic.page));
+          return (
+            <GraphListRow
+              key={topic.page}
+              leading={<WeatherDot fillClassName={selectWeatherFillClass(topic.weather)} />}
+              title={topic.title}
+              detail={joinTopicLine(
+                wordsKey === null ? null : t(wordsKey),
+                people === null ? null : t(people.key, people.values),
+              )}
+              onSelect={() => onCentre(topic.page)}
+            />
+          );
+        })}
+      </ul>
+    </>
   );
 }

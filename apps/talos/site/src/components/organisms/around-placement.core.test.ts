@@ -16,6 +16,10 @@ function neighbour(id: string, overrides: Partial<Neighbour> = {}): Neighbour {
   };
 }
 
+function neighbours(count: number): Neighbour[] {
+  return Array.from({ length: count }, (_unused, index) => neighbour(String(index)));
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('placeNeighbours', () => {
   it('puts twelve or fewer on an ellipse from the top, clockwise, by role then closeness then links', () => {
@@ -102,7 +106,13 @@ describe('selectFitZoom', () => {
       height: 400,
     });
     expect(selectFitZoom(ring, { width: 375, height: 400 })).toBeCloseTo((187.5 - 150) / 43.4);
-    expect(selectFitZoom(ring, { width: 1000, height: 400 })).toBeCloseTo(160 / 80.5);
+    expect(selectFitZoom(ring, { width: 1000, height: 400 })).toBeCloseTo(120 / 80.5);
+  });
+
+  it('keeps a lone neighbour 80 px from the top, so its label clears the count line', () => {
+    const lone = placeNeighbours([neighbour('a')], { width: 375, height: 500 });
+    const top = lone.placed[0]?.y ?? 0;
+    expect(250 + top * selectFitZoom(lone, { width: 375, height: 500 })).toBeCloseTo(80);
   });
 
   it('stays between half and three times the scale, even with nobody around', () => {
@@ -114,13 +124,11 @@ describe('selectFitZoom', () => {
 });
 
 describe('selectMetaKey', () => {
-  it('adds the shown count only when some are left out', () => {
-    const ring = placeNeighbours([neighbour('a')], { width: 375, height: 500 });
+  it('adds the shown count above 12 neighbours, even when every one of them is shown', () => {
+    const ring = placeNeighbours(neighbours(12), { width: 375, height: 800 });
     expect(selectMetaKey(ring)).toBe('graph.around.meta');
-    const columns = placeNeighbours(
-      Array.from({ length: 20 }, (_unused, index) => neighbour(String(index))),
-      { width: 375, height: 100 },
-    );
+    const columns = placeNeighbours(neighbours(13), { width: 375, height: 800 });
+    expect(columns.shownIds.size).toBe(13);
     expect(selectMetaKey(columns)).toBe('graph.around.meta-shown');
   });
 });
