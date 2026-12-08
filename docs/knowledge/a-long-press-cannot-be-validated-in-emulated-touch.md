@@ -26,7 +26,12 @@ the graph chip it activated the sheet's first action, the « Discuter » link,
 and the page navigated to claude.ai. A device decides whether a real lift
 does the same.
 
-So the gesture's trigger is checkable here (the sheet opens during the hold,
+Since 2026-12-08, talos's `usePressGesture` swallows the first click after a
+long press fires, until the next `pointerdown`. So in talos a hold here now
+leaves the sheet open, and that is checkable: hold with CDP, lift, and the
+sheet must still be there.
+
+Elsewhere, the gesture's trigger is checkable here (the sheet opens during the hold,
 with the right subject), and whether the sheet stays open after lift on a real
 phone is not. Record it as an UNVERIFIABLE row that links this entry, and do
 not read the closing as a defect of the app without a device.

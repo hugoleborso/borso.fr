@@ -392,6 +392,8 @@ describe('the application shell', () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     if (discuss === undefined || discuss === null) throw new Error('no discuss link');
+    fireEvent.pointerUp(row);
+    fireEvent.pointerDown(discuss);
     fireEvent.click(discuss);
     expect(writeText).toHaveBeenCalledWith(address.searchParams.get('q'));
     Reflect.deleteProperty(navigator, 'clipboard');

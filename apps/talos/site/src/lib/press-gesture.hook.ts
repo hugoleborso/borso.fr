@@ -34,6 +34,22 @@ function readPoint(event: PointerEvent<HTMLElement>): PointerPoint {
   return { x: event.clientX, y: event.clientY };
 }
 
+function swallowTheLiftClick(): void {
+  function release(): void {
+    window.removeEventListener('click', swallow, true);
+    window.removeEventListener('pointerdown', release, true);
+    window.removeEventListener('keydown', release, true);
+  }
+  function swallow(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    release();
+  }
+  window.addEventListener('click', swallow, true);
+  window.addEventListener('pointerdown', release, true);
+  window.addEventListener('keydown', release, true);
+}
+
 export function usePressGesture({
   onLongPress,
   onSwipeRight,
@@ -75,6 +91,7 @@ export function usePressGesture({
         timerRef.current = setTimeout(() => {
           startRef.current = null;
           setSwipeOffset(0);
+          swallowTheLiftClick();
           fire(onLongPress);
         }, LONG_PRESS_DELAY_MS);
       },

@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { JSX } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { type JSX, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LONG_PRESS_DELAY_MS } from './press-gesture.core';
 import { usePressGesture } from './press-gesture.hook';
 
 interface ProbeProps {
@@ -35,6 +36,27 @@ function drag(card: HTMLElement, distance: number): void {
   fireEvent.click(card);
 }
 
+function HoldProbe({ onClose }: { readonly onClose: () => void }): JSX.Element {
+  const [isSheetShown, setIsSheetShown] = useState(false);
+  const press = usePressGesture({
+    onLongPress: () => {
+      setIsSheetShown(true);
+    },
+  });
+  return (
+    <div>
+      <button type="button" {...press.handlers}>
+        Carte
+      </button>
+      {isSheetShown ? (
+        <button type="button" onClick={onClose}>
+          Fermer
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 // @FollowsBlueprint test-hook-probe
 describe('usePressGesture', () => {
   afterEach(() => {
@@ -61,5 +83,53 @@ describe('usePressGesture', () => {
     expect(onClick).not.toHaveBeenCalled();
     drag(card, 0);
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('swallows the click its own lift sends on the sheet a long press opened, then lets the next tap through', () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    render(<HoldProbe onClose={onClose} />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Carte' }), { button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_DELAY_MS);
+    });
+    const scrim = screen.getByRole('button', { name: 'Fermer' });
+    fireEvent.pointerUp(scrim);
+    fireEvent.click(scrim);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(scrim);
+    fireEvent.click(scrim);
+    expect(onClose).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it('swallows nothing when the lift sends no click, as a phone may not', () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    render(<HoldProbe onClose={onClose} />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Carte' }), { button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_DELAY_MS);
+    });
+    const scrim = screen.getByRole('button', { name: 'Fermer' });
+    fireEvent.pointerDown(scrim);
+    fireEvent.click(scrim);
+    expect(onClose).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it('swallows nothing once a key is pressed after the hold, so a keyboard user is never swallowed', () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    render(<HoldProbe onClose={onClose} />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Carte' }), { button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_DELAY_MS);
+    });
+    const scrim = screen.getByRole('button', { name: 'Fermer' });
+    fireEvent.keyDown(scrim, { key: 'Enter' });
+    fireEvent.click(scrim);
+    expect(onClose).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 });

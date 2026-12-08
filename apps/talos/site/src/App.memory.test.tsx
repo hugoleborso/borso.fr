@@ -272,6 +272,7 @@ describe('the memory, its late pages made visible', () => {
     ]);
     const first = section.querySelector('a');
     if (first === null) throw new Error('no late page');
+    fireEvent.pointerDown(first);
     fireEvent.click(first);
     await flushUntil(() => tree.container.textContent.includes('Vitres à poser.'));
     expect(decodeURI(window.location.pathname)).toBe(`/brain/page/${GREENHOUSE}`);
