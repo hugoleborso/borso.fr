@@ -28,3 +28,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-08 10:58] `vv-rest2` worktree guard refused every inline agent-browser eval call as a git risk; only a Write-tool script run with bash passed (where: Bash: agent-browser --session phone eval "...")
 - [2026-12-08 10:58] `vv-rest2` graph nodes are canvas pixels with no DOM or a11y nodes, so 'node count drawn equals GET /api/graph' could only be approached by an alpha-blob pixel scan (where: http://localhost:5180/brain/graph (force-graph canvas))
 - [2026-12-08 10:58] `vv-rest2` first touch on 'Liste' reported isRealTouch false, the identical second touch passed (where: scripts/phone.sh touch after closing an action sheet with Escape)
+- [2026-12-08 11:01] `hook:commitlint` commitlint refused a commit message: docs(knowledge): a canvas graph cannot be counted from the browser (where: .husky/commit-msg)
