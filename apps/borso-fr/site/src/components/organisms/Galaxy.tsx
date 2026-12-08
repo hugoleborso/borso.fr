@@ -5,7 +5,8 @@
 import { Color, Mesh, type OGLRenderingContext, Program, Renderer, Triangle } from 'ogl';
 import { useEffect, useRef, useState } from 'react';
 import { readJumpIntensity } from '../../warp/warp-jump.store';
-import { easeTowards, isLostContextToRebuild, selectStarClock } from './galaxy-clock.core';
+import { easeTowards, selectStarClock } from './galaxy-clock.core';
+import { isLostContextToRebuildOnceVisible } from './galaxy-context.core';
 import { FRAGMENT_SHADER, VERTEX_SHADER } from './galaxy-shaders';
 
 const POINTER_INACTIVE = 0;
@@ -234,8 +235,8 @@ export function Galaxy({
       event.preventDefault();
       cancelAnimationFrame(frame.handle);
     };
-    const rebuildContextIfLostWhileHidden = () => {
-      const isToRebuild = isLostContextToRebuild(
+    const rebuildLostContextOnceVisible = () => {
+      const isToRebuild = isLostContextToRebuildOnceVisible(
         document.visibilityState,
         renderingContext.isContextLost(),
       );
@@ -243,8 +244,8 @@ export function Galaxy({
     };
     renderingContext.canvas.addEventListener('webglcontextlost', onContextLost);
     renderingContext.canvas.addEventListener('webglcontextrestored', rebuildContext);
-    document.addEventListener('visibilitychange', rebuildContextIfLostWhileHidden);
-    window.addEventListener('pageshow', rebuildContextIfLostWhileHidden);
+    document.addEventListener('visibilitychange', rebuildLostContextOnceVisible);
+    window.addEventListener('pageshow', rebuildLostContextOnceVisible);
 
     const detachPointer = ATTACH_POINTER[`${isMouseInteractive}`](container, {
       onPointerMove: (event) => {
@@ -265,8 +266,8 @@ export function Galaxy({
       window.removeEventListener('resize', resize);
       renderingContext.canvas.removeEventListener('webglcontextlost', onContextLost);
       renderingContext.canvas.removeEventListener('webglcontextrestored', rebuildContext);
-      document.removeEventListener('visibilitychange', rebuildContextIfLostWhileHidden);
-      window.removeEventListener('pageshow', rebuildContextIfLostWhileHidden);
+      document.removeEventListener('visibilitychange', rebuildLostContextOnceVisible);
+      window.removeEventListener('pageshow', rebuildLostContextOnceVisible);
       detachPointer();
       container.removeChild(renderingContext.canvas);
       renderingContext.getExtension('WEBGL_lose_context')?.loseContext();

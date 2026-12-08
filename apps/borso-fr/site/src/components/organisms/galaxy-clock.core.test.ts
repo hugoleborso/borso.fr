@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easeTowards, isLostContextToRebuild, selectStarClock } from './galaxy-clock.core';
+import { easeTowards, selectStarClock } from './galaxy-clock.core';
 
 const PREVIOUS_CLOCK = { elapsedSeconds: 12, travelledDistance: 3 };
 
@@ -41,19 +41,5 @@ describe('easeTowards', () => {
 
   it('stays put when it is already at the target', () => {
     expect(easeTowards(0.5, 0.5)).toBe(0.5);
-  });
-});
-
-describe('isLostContextToRebuild', () => {
-  it('rebuilds a context lost while the page was hidden once the page shows again', () => {
-    expect(isLostContextToRebuild('visible', true)).toBe(true);
-  });
-
-  it('waits while the page is still hidden', () => {
-    expect(isLostContextToRebuild('hidden', true)).toBe(false);
-  });
-
-  it('keeps a context that was never lost', () => {
-    expect(isLostContextToRebuild('visible', false)).toBe(false);
   });
 });

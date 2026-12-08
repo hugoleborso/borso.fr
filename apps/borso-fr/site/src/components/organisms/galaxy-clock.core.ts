@@ -33,10 +33,3 @@ const POINTER_LERP_FACTOR = 0.05;
 export function easeTowards(current: number, target: number): number {
   return current + (target - current) * POINTER_LERP_FACTOR;
 }
-
-export function isLostContextToRebuild(
-  visibilityState: DocumentVisibilityState,
-  isContextLost: boolean,
-): boolean {
-  return visibilityState === 'visible' && isContextLost;
-}
