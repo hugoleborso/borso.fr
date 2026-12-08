@@ -21,9 +21,10 @@ none of them.
 **Where it runs depends on the shipping session's context.** After the merge,
 that session reads its own `get_session` `context_usage.used_tokens`.
 
-- **Under 150,000 tokens**, it runs this sweep itself, in the same reply that
-  reports the merge. The operator chose this threshold.
-- **At 150,000 or more**, it proposes the kaizen, and once the operator approves starts it in a new session, as `/open-pr`'s
+- **Under 250,000 tokens**, it runs this sweep itself, in the same reply that
+  reports the merge. The operator chose this threshold. A session starts near
+  106k before any work (measured on PR #466), so 150k sent most sweeps away.
+- **At 250,000 or more**, it proposes the kaizen, and once the operator approves starts it in a new session, as `/open-pr`'s
   *After the merge* says.
 
 Write the reading in the inventory's header line, so the sweep shows which
