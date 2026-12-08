@@ -353,3 +353,11 @@ and a fresh `open`, so route again after any write.
 ## `cookies get` lists only the current page's origin
 
 With the page on a routed `https://claude.ai` stub, `agent-browser cookies get` printed nothing, even right after `cookies set probe 1 --url http://localhost:5180`. It lists the cookies of the page's own origin. Open a page of the origin you want to read first (seen while validating PR #435's consent flow, 2026-11-29).
+
+## `network route` cannot hold a response in flight
+
+`agent-browser network route` aborts a request or answers it, and has no
+delay. So "a tap during its own write does nothing" cannot be shown by
+holding the write open. Two visual rounds of PR #465 graded P2.8
+UNVERIFIABLE for this (2026-12-08). A component test that holds the request
+open, as `ProposalBoard.test.tsx` does, is where that claim is checked.
