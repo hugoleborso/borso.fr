@@ -28,6 +28,7 @@ The owner of Talos, on his phone. The agents read the same memory, so a deleted 
 
 ## Out of scope
 
+- Creating a commitment from the PWA. The agents write commitments (`apps/talos/PRODUCT.md`), and the owner decided on 2026-12-08 that the « Engagements » screen keeps no create path.
 - Undo from a toast. The deletion is permanent, which is why it asks for a confirmation. The history event keeps what is needed to rebuild it by hand.
 - Wikilinks `[[engagements/…]]` in other pages' bodies are left as written.
 - The contract of the talos repository (`docs/contrat-api-memoire.md`) is updated separately.
