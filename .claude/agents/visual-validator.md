@@ -16,6 +16,7 @@ A self-contained brief with these fields, and nothing else:
 - `dev_url`: the base URL of the running app, and the seeded sign-in.
 - `report_path`: where you write the verdict report. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
 - `evidence_dir`: the folder for your screenshots, `<validation_dir>/.pending-upload/<timestamp>/`.
+- `fail_url`: the URL folder where the skill publishes the screenshots a FAIL row cites, on the branch's orphan `screenshots/<branch>` branch.
 - `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it.
 
 ## Tooling: `agent-browser`
@@ -112,7 +113,7 @@ Write exactly this layout to `report_path`:
 ## Verdict: <PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL>
 ```
 
-Cite a screenshot of a PASS or UNVERIFIABLE row by its published URL, `https://screenshots-pr-<n>.preview.borso.fr/<timestamp>/<file>`, with `<n>` left literal. Cite one a FAIL row references as `./visual-validation-<timestamp>/<file>`, where the skill moves it to be committed. Every PASS references an evidence file or a deterministic check. "Looks right" is not evidence, so a row you believe but cannot back is UNVERIFIABLE.
+Cite a screenshot of a PASS or UNVERIFIABLE row by its published URL, `https://screenshots-pr-<n>.preview.borso.fr/<timestamp>/<file>`, with `<n>` left literal. Cite one a FAIL row references as `<fail_url><file>`, where the skill publishes it. Every PASS references an evidence file or a deterministic check. "Looks right" is not evidence, so a row you believe but cannot back is UNVERIFIABLE.
 
 ## Verdict semantics
 

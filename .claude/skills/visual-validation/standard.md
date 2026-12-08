@@ -56,19 +56,21 @@ One tag per assertion:
 
 ## Where evidence lives
 
-The report is always committed. Its screenshots split by verdict, per
-[ADR-2026-09-21T0819](../../../docs/adr/2026-09-21T0819-validation-screenshots-leave-git-for-the-previews-cdn.md):
+The report is always committed. No screenshot is, per
+[ADR-2026-12-08T1126](../../../docs/adr/2026-12-08T1126-screenshots-live-on-an-orphan-branch-per-pull-request.md):
+a merge keeps every branch commit in main's history, so an image committed on the branch
+stays in every clone for good, even once deleted. `scripts/check-no-media-in-docs.sh`
+refuses one under `docs/` in pre-commit and CI.
 
-- **A screenshot a FAIL row references is committed**, beside the report. A FAIL report
-  without the screenshot it references is unrebuttable.
+- **A screenshot a FAIL row references goes to the orphan branch `screenshots/<branch>`**,
+  through `scripts/pr/publish-screenshots.sh`. A FAIL report without the screenshot it
+  references is unrebuttable, and that branch keeps it as long as the branch lives.
 - **Every other screenshot waits in the gitignored `.pending-upload/`**, then `/open-pr`
   publishes it to the previews CDN, which expires it after 60 days. The report cites it by its
   published URL, never by a local path.
 
-`.gitignore` names only `.pending-upload/`, never the validation folder, because the FAIL set
-lands there. Which files reach git is decided by the skill's step 7, not by an ignore pattern.
-
-**When the upload is denied, commit everything.** A denial is not a failed validation. It needs `s3:PutObject` on the screenshots
-prefix, which [`docs/aws-setup.md` §12.6](../../../docs/aws-setup.md) grants by hand. Move the
-staged files beside the report, commit them, rewrite the report's URLs as relative paths, and
+**When the CDN upload is denied, publish everything to the orphan branch.** A denial is not a
+failed validation. It needs `s3:PutObject` on the screenshots prefix, which
+[`docs/aws-setup.md` §12.6](../../../docs/aws-setup.md) grants by hand. Before the report's
+first commit, rewrite its URLs to the ones `scripts/pr/publish-screenshots.sh` printed, and
 say so in one line. Dropping a PASS run's evidence would turn the report into "trust me".

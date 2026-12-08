@@ -320,6 +320,11 @@ run_check vocabulary-paths \
 # its own file name. Reads the staged edits only.
 run_check dated-records '^. docs/' scripts/check-dated-records-are-append-only.sh
 
+# A screenshot committed on a branch stays in main's history after the merge, so
+# it goes to the branch's orphan screenshots branch instead. Reads the staged
+# additions only.
+run_check no-media-in-docs '^A docs/' scripts/check-no-media-in-docs.sh
+
 # Every hook is the one TypeScript entry, anchored on $CLAUDE_PROJECT_DIR so a cd
 # cannot switch it off, and every tool a check reads reaches it.
 run_check hooks-are-typescript '^. (\.claude/settings\.json|scripts/hooks/)' \

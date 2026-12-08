@@ -20,6 +20,18 @@ set -e
 #
 # The cheap per-commit invariants live in .husky/pre-commit.
 
+push_lines=$(cat)
+
+# A screenshots/<branch> ref is an orphan branch of images that
+# scripts/pr/publish-screenshots.sh builds without a checkout. It shares no
+# commit with main and holds no code, so no gate below has anything to read,
+# and they would gate HEAD, the feature branch, instead of the pushed commit.
+if [ -n "$push_lines" ] &&
+  ! printf '%s\n' "$push_lines" | awk '$3 !~ /^refs\/heads\/screenshots\//' | grep -q .; then
+  echo "[pre-push] only screenshots/ branches pushed, no gate to run"
+  exit 0
+fi
+
 push_base=''
 pushed_ref=''
 pushes_a_commit=''
@@ -34,7 +46,9 @@ while read -r _local_ref local_sha remote_ref remote_sha; do
       break
       ;;
   esac
-done
+done <<EOF
+$push_lines
+EOF
 
 # Git runs this hook with no ref line when everything is up to date, and the
 # empty base below would then gate the whole branch: eight minutes after a
