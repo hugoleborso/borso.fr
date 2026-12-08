@@ -16,3 +16,8 @@ Held by: `api/src/agent/agent-page.controller.test.ts` › stores no computed li
 - A **memory event** records one applied operation (actor, token, run, before and after); a **change batch** remembers the answer to one idempotency key. Nothing is deleted: an entity is archived, a todo is removed by a flag.
 - `renderEntityPage` (`page-rendering.core.ts`) writes an entity back as the markdown file it came from.
 - The **cutover** is the `memory_state` key that recorded the move from git to the database; it is only reported by `/status`.
+- A `todo.update` with `extra` merges its pairs into the todo's stored pairs, in the order given: a pair replaces the value of the stored pair with the same key in place, or is appended when the key is new, and a pair with an empty value removes that key. Pairs the call does not name keep their order, and the todo keeps its id. Without `extra`, the stored pairs are unchanged. A key or a value holding `|` or a line break is refused with the operation's index, since the todo is written back as one line of ` | key: value` segments.
+Held by: `api/src/memory/memory-plans.core.test.ts` › merges the extra pairs, keeping the id and the pairs it does not name
+Held by: `api/src/agent/agent.controller.test.ts` › refuses a todo.update extra pair holding a separator, naming the operation
+- A `todo.add`, a `todo.update` or a `todo.remove` reads the todo with `SELECT ... FOR UPDATE` before it writes, so two concurrent updates of one todo run one after the other and the second merges onto the first: neither loses the pairs of the other.
+Held by: `api/src/agent/agent.controller.test.ts` › keeps both pairs when two todo.update extra land on one todo at once

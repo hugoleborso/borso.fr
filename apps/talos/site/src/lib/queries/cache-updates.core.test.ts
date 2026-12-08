@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   applyTodoPatch,
   buildPendingTodo,
-  findIndexById,
   insertAt,
   isKeptAfterSignOut,
   removeById,
@@ -106,14 +105,6 @@ describe('insertAt', () => {
     expect(insertAt(['a', 'c'], 1, 'b')).toEqual(['a', 'b', 'c']);
     expect(insertAt(['a', 'b'], 0, 'z')).toEqual(['z', 'a', 'b']);
     expect(insertAt(['a'], 5, 'b')).toEqual(['a', 'b']);
-  });
-});
-
-describe('findIndexById', () => {
-  it('answers the rank of an item, or null when it is absent', () => {
-    expect(findIndexById([{ id: 'a' }, { id: 'b' }], 'b')).toBe(1);
-    expect(findIndexById([{ id: 'a' }], 'a')).toBe(0);
-    expect(findIndexById([{ id: 'a' }], 'z')).toBeNull();
   });
 });
 

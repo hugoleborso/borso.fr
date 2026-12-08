@@ -66,6 +66,10 @@ const STORED_TODO: StoredTodo = {
   position: 3,
 };
 
+function extraOf(pairs: readonly (readonly [string, string])[]): StoredTodo {
+  return { ...STORED_TODO, extra: JSON.stringify(pairs) };
+}
+
 describe('stored todos', () => {
   it('projects a stored todo onto the shape of the API', () => {
     expect(projectStoredTodo(STORED_TODO)).toStrictEqual({
@@ -117,6 +121,83 @@ describe('stored todos', () => {
 
   it('reads no unknown attribute out of a malformed extra column', () => {
     expect(readStoredExtra('{"priorite":"haute"}')).toEqual([]);
+    expect(readStoredExtra('priorite: haute')).toEqual([]);
+  });
+
+  it('carries the topic a todo is tagged with, and no empty one', () => {
+    expect(
+      projectStoredTodo(extraOf([['sujet', 'second-brain/projets/revue-atlas']])),
+    ).toMatchObject({ topic: 'second-brain/projets/revue-atlas' });
+    expect(projectStoredTodo(extraOf([['sujet', '']]))).not.toHaveProperty('topic');
+    expect(projectStoredTodo(extraOf([['Sujet', 'x']]))).not.toHaveProperty('topic');
+  });
+
+  it('carries the ready step of a web address with its trimmed recap', () => {
+    expect(
+      projectStoredTodo(
+        extraOf([
+          ['pret_lien', 'https://example.com/formulaire'],
+          ['pret_recap', '  Formulaire rempli, reste à signer  '],
+        ]),
+      ).ready,
+    ).toStrictEqual({
+      link: 'https://example.com/formulaire',
+      recap: 'Formulaire rempli, reste à signer',
+    });
+    expect(projectStoredTodo(extraOf([['pret_lien', 'http://example.com/a']])).ready).toStrictEqual(
+      { link: 'http://example.com/a', recap: null },
+    );
+    expect(
+      projectStoredTodo(
+        extraOf([
+          ['pret_lien', 'https://example.com/a'],
+          ['pret_recap', '  '],
+        ]),
+      ).ready,
+    ).toStrictEqual({ link: 'https://example.com/a', recap: null });
+  });
+
+  it.each([
+    ['javascript:alert(1)'],
+    ['ftp://example.com/a'],
+    ['/second-brain/projets/serre'],
+    ['example.com'],
+    ['https'],
+    ['httpss://example.com/a'],
+    ['xhttp://example.com/a'],
+    [''],
+  ])('gives no ready step for the link %s, whatever the recap', (link) => {
+    expect(
+      projectStoredTodo(
+        extraOf([
+          ['pret_lien', link],
+          ['pret_recap', 'Prêt'],
+        ]),
+      ),
+    ).not.toHaveProperty('ready');
+  });
+
+  it('gives no ready step for a recap alone', () => {
+    expect(projectStoredTodo(extraOf([['pret_recap', 'Prêt']]))).not.toHaveProperty('ready');
+  });
+
+  it('reads the last pair when a key appears twice, and keeps other keys off the payload', () => {
+    const projected = projectStoredTodo(
+      extraOf([
+        ['sujet', 'second-brain/projets/serre'],
+        ['pret_lien', 'javascript:alert(1)'],
+        ['pret_recap', 'Ancien'],
+        ['priorite', 'haute'],
+        ['sujet', 'second-brain/projets/revue-atlas'],
+        ['pret_lien', 'https://example.com/b'],
+        ['pret_recap', 'Nouveau'],
+      ]),
+    );
+    expect(projected).toMatchObject({
+      topic: 'second-brain/projets/revue-atlas',
+      ready: { link: 'https://example.com/b', recap: 'Nouveau' },
+    });
+    expect(projected).not.toHaveProperty('priorite');
   });
 
   it('finds a task already on the list, apart from the one being edited', () => {

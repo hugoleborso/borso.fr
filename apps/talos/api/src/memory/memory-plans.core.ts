@@ -1,3 +1,4 @@
+import { readStoredExtra } from '../todos/todos.core';
 import { dropComputedLines } from './computed-sections.core';
 import { decodeAttributes } from './memory-changes.core';
 import type { ChangeOperation } from './memory-changes.schema';
@@ -145,6 +146,24 @@ export function planTodoInsert(
   };
 }
 
+type ExtraPair = readonly [string, string];
+
+function mergeExtraPair(
+  pairs: readonly ExtraPair[],
+  [key, value]: ExtraPair,
+): readonly ExtraPair[] {
+  if (value === '') return pairs.filter(([storedKey]) => storedKey !== key);
+  if (!pairs.some(([storedKey]) => storedKey === key)) return [...pairs, [key, value]];
+  return pairs.map(([storedKey, storedValue]) => [
+    storedKey,
+    storedKey === key ? value : storedValue,
+  ]);
+}
+
+export function mergeTodoExtra(storedExtra: string, pairs: readonly ExtraPair[]): string {
+  return JSON.stringify(pairs.reduce(mergeExtraPair, readStoredExtra(storedExtra)));
+}
+
 export function planTodoUpdate(
   existing: TodoRow,
   operation: OperationOf<'todo.update'>,
@@ -159,6 +178,10 @@ export function planTodoUpdate(
     done: isDone,
     dueDate: operation.dueDate === undefined ? existing.dueDate : operation.dueDate,
     doneOn,
+    extra:
+      operation.extra === undefined
+        ? existing.extra
+        : mergeTodoExtra(existing.extra, operation.extra),
     updatedAt: now,
   };
 }

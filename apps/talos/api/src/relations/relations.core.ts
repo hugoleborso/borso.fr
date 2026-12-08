@@ -24,8 +24,6 @@ export interface RelationsDigest {
   readonly birthdays: UpcomingBirthday[];
 }
 
-export const SOON_BIRTHDAY_HORIZON_DAYS = 3;
-
 const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}/;
 const ISO_DAY_LENGTH = 10;
 const TITLE_FIELD = 'titre';
@@ -109,8 +107,4 @@ export function parseRelations(raw: string | null, today: string): RelationsDige
       .filter((birthday) => birthday !== null)
       .filter((birthday) => birthday.daysUntil >= 0),
   };
-}
-
-export function selectSoonBirthdays(birthdays: readonly UpcomingBirthday[]): UpcomingBirthday[] {
-  return birthdays.filter((birthday) => birthday.daysUntil <= SOON_BIRTHDAY_HORIZON_DAYS);
 }

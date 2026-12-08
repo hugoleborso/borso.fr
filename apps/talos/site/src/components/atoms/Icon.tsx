@@ -39,6 +39,7 @@ import {
   Phone,
   Plus,
   RefreshCw,
+  Repeat,
   Search,
   Send,
   Settings,
@@ -117,6 +118,7 @@ const ICONS = {
   sent: MailCheck,
   abandon: Ban,
   draft: NotebookPen,
+  repeat: Repeat,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

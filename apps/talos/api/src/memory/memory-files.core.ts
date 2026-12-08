@@ -1,3 +1,4 @@
+import type { memoryStateTable } from './memory-records.schema';
 export type MemoryFileKind = 'proposal' | 'draft' | 'commitment' | 'journal' | 'state' | 'page';
 
 export interface MemoryFileAddress {
@@ -21,6 +22,9 @@ const STATE_FILES: ReadonlyMap<string, string> = new Map([
   ['etat/dernier-scan.json', 'last_scan'],
   ['etat/recurrentes.json', 'recurring'],
   ['etat/fraicheur.json', 'freshness'],
+  ['etat/aujourdhui.json', 'aujourdhui'],
+  ['etat/semaine.json', 'semaine'],
+  ['etat/sujets.json', 'sujets'],
 ]);
 
 function isDirectChild(slug: string, directory: string): boolean {
@@ -50,4 +54,23 @@ export function listDirectoryFiles(directory: string, slugs: readonly string[]):
 
 export function renderStateFile(value: unknown): string {
   return JSON.stringify(value, null, JSON_INDENTATION);
+}
+
+export type StoredState = Pick<typeof memoryStateTable.$inferSelect, 'key' | 'value'>;
+
+function renderStoredState(text: string): string | null {
+  try {
+    return renderStateFile(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+export function renderReadableStates(states: readonly StoredState[]): Map<string, string> {
+  const rendered = new Map<string, string>();
+  for (const state of states) {
+    const file = renderStoredState(state.value);
+    if (file !== null) rendered.set(state.key, file);
+  }
+  return rendered;
 }

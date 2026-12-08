@@ -81,5 +81,234 @@
     "op": "journal.write",
     "slug": "journal/{{day+0}}",
     "content": "# {{day+0}}\n\n## Brief envoyé\n\nJournée calme.\n\n## Scan de nuit\n\n2 sources lues.\n"
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/projets/revue-atlas",
+    "kind": "projet",
+    "title": "Revue Atlas",
+    "attributes": {
+      "type": "projet"
+    },
+    "body": "# Revue Atlas\n\nRevue trimestrielle du projet Atlas.\n"
+  },
+  {
+    "op": "entity.upsert",
+    "slug": "second-brain/reunions/{{day+0}}-revue-atlas",
+    "kind": "reunion",
+    "title": "Revue trimestrielle Atlas",
+    "attributes": {
+      "type": "reunion"
+    },
+    "body": "# Revue trimestrielle Atlas\n\n- Chiffres du trimestre à consolider\n- Démo de la nouvelle version\n"
+  },
+  {
+    "op": "commitment.upsert",
+    "slug": "engagements/{{day+4}}-chiffres-atlas",
+    "direction": "eux->moi",
+    "counterpart": "[[second-brain/personnes/alice-martin]]",
+    "action": "Envoyer les chiffres du trimestre",
+    "due": "{{day+4}}",
+    "status": "ouvert",
+    "attributes": {
+      "type": "engagement",
+      "sens": "eux->moi",
+      "qui": "[[second-brain/personnes/alice-martin]]",
+      "quoi": "Envoyer les chiffres du trimestre",
+      "echeance": "{{day+4}}",
+      "statut": "ouvert"
+    },
+    "body": "# Chiffres Atlas du trimestre\n"
+  },
+  {
+    "op": "todo.add",
+    "list": "personal",
+    "id": "b2c3d4e5f6",
+    "text": "Appeler la banque",
+    "dueDate": "{{day+0}}",
+    "addedOn": "{{day+0}}"
+  },
+  {
+    "op": "todo.add",
+    "list": "personal",
+    "id": "c3d4e5f6a7",
+    "text": "Remplir le formulaire Acme",
+    "dueDate": "{{day+3}}",
+    "addedOn": "{{day+0}}",
+    "extra": [
+      ["sujet", "second-brain/organisations/acme"],
+      ["pret_lien", "https://example.com/formulaire-acme"],
+      ["pret_recap", "Formulaire pré-rempli, reste à signer"]
+    ]
+  },
+  {
+    "op": "todo.add",
+    "list": "personal",
+    "id": "d4e5f6a7b8",
+    "text": "Réserver la salle de réunion",
+    "dueDate": "{{day+12}}",
+    "addedOn": "{{day+0}}",
+    "extra": [["pret_lien", "https://example.com/reservation-salle"]]
+  },
+  {
+    "op": "todo.add",
+    "list": "personal",
+    "id": "e5f6a7b8c9",
+    "text": "Consolider les chiffres Atlas",
+    "dueDate": "{{day+1}}",
+    "addedOn": "{{day+0}}",
+    "extra": [["sujet", "second-brain/projets/revue-atlas"]]
+  },
+  {
+    "op": "todo.add",
+    "list": "work",
+    "id": "f6a7b8c9d0",
+    "text": "Préparer la démo Atlas",
+    "dueDate": "{{day+2}}",
+    "addedOn": "{{day+0}}",
+    "extra": [["sujet", "second-brain/projets/revue-atlas"]]
+  },
+  {
+    "op": "focus.replace",
+    "updatedOn": "{{day+0}}",
+    "items": [
+      {
+        "title": "Revue Atlas",
+        "why": "la revue trimestrielle approche"
+      },
+      {
+        "title": "Atelier Acme",
+        "why": "le devis signé bloque la suite"
+      },
+      {
+        "title": "Ranger le garage",
+        "why": "avant l'hiver"
+      }
+    ]
+  },
+  {
+    "op": "state.set",
+    "key": "aujourdhui",
+    "value": {
+      "genere": "{{day+0}}T07:17:00+01:00",
+      "date": "{{day+0}}",
+      "lieu": "Lyon",
+      "une_ligne": "Revue Atlas à 23:30",
+      "reunions": [
+        {
+          "debut": "{{day+0}}T09:30:00+01:00",
+          "titre": "Point équipe",
+          "compte": false
+        },
+        {
+          "debut": "{{day+0}}T23:30:00+01:00",
+          "titre": "Revue trimestrielle Atlas",
+          "prepa": "second-brain/reunions/{{day+0}}-revue-atlas",
+          "compte": true
+        },
+        {
+          "debut": "{{day+0}}T16:00:00+01:00",
+          "titre": "Café avec Alice",
+          "compte": false
+        }
+      ],
+      "taches": ["a1b2c3d4e5", "b2c3d4e5f6", "c3d4e5f6a7"]
+    }
+  },
+  {
+    "op": "state.set",
+    "key": "semaine",
+    "value": {
+      "genere": "{{day+0}}T03:00:00+01:00",
+      "du": "{{day+0}}",
+      "au": "{{day+6}}",
+      "note": 4,
+      "verdict": "chargee",
+      "conseil": "Semaine chargée, garde tes soirées pour te reposer.",
+      "jours": [
+        {
+          "date": "{{day+0}}",
+          "heures_reunion": 5.5,
+          "heures_a_confirmer": 1,
+          "soiree": "Dîner chez des amis",
+          "charge": "orange",
+          "sport": null
+        },
+        {
+          "date": "{{day+1}}",
+          "heures_reunion": 2,
+          "soiree": null,
+          "charge": "vert",
+          "sport": "Course 18:00"
+        },
+        {
+          "date": "{{day+2}}",
+          "heures_reunion": 8.5,
+          "soiree": "Concert",
+          "charge": "rouge",
+          "sport": null
+        },
+        {
+          "date": "{{day+3}}",
+          "heures_reunion": 3,
+          "soiree": null,
+          "charge": "vert",
+          "sport": null
+        },
+        {
+          "date": "{{day+4}}",
+          "heures_reunion": 6,
+          "soiree": null,
+          "charge": "orange",
+          "sport": "Natation 12:30"
+        },
+        {
+          "date": "{{day+5}}",
+          "heures_reunion": 0,
+          "soiree": null,
+          "charge": "vert",
+          "sport": null
+        },
+        {
+          "date": "{{day+6}}",
+          "heures_reunion": 0,
+          "soiree": "Repas de famille",
+          "charge": "vert",
+          "sport": null
+        }
+      ],
+      "echeances": 3,
+      "sources_ko": []
+    }
+  },
+  {
+    "op": "state.set",
+    "key": "sujets",
+    "value": {
+      "genere": "{{day+0}}T03:00:00+01:00",
+      "sujets": [
+        {
+          "page": "second-brain/projets/revue-atlas",
+          "titre": "Revue Atlas",
+          "meteo": "orange",
+          "raison": "Revue ce soir, chiffres à consolider",
+          "engagements": ["engagements/{{day+4}}-chiffres-atlas"]
+        },
+        {
+          "page": "second-brain/organisations/acme",
+          "titre": "Atelier Acme",
+          "meteo": "rouge",
+          "raison": "Bloqué en attendant le devis signé",
+          "engagements": []
+        },
+        {
+          "page": "second-brain/projets/serre",
+          "titre": "Serre",
+          "meteo": "vert",
+          "raison": "Avance sans toi",
+          "engagements": []
+        }
+      ]
+    }
   }
 ]

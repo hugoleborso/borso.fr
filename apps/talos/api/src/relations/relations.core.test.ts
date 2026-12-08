@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRelations, selectSoonBirthdays } from './relations.core';
+import { parseRelations } from './relations.core';
 
 const TITLE_FIELD = 'titre';
 const GENERATED_AT = '2026-10-08T03:03:00+02:00';
@@ -122,19 +122,5 @@ describe('parseRelations', () => {
     expect(parseRelations(null, '2026-10-08')).toStrictEqual(empty);
     expect(parseRelations('{', '2026-10-08')).toStrictEqual(empty);
     expect(parseRelations(relationsFile({ genere: 'hier' }), '2026-10-08')).toStrictEqual(empty);
-  });
-});
-
-function birthdayIn(daysUntil: number) {
-  return { page: `p/${String(daysUntil)}`, title: 't', date: '2026-10-08', daysUntil, age: null };
-}
-
-describe('selectSoonBirthdays', () => {
-  it('keeps the birthdays three days away or closer', () => {
-    expect(
-      selectSoonBirthdays([birthdayIn(0), birthdayIn(3), birthdayIn(4)]).map(
-        (entry) => entry.daysUntil,
-      ),
-    ).toEqual([0, 3]);
   });
 });

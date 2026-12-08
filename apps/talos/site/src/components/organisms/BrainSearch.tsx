@@ -14,6 +14,7 @@ import { useDebouncedValue } from '../../lib/debounced-value.hook';
 import { useBrainSearch } from '../../lib/queries/brain.queries';
 import { buildPageHref } from '../../lib/wikilinks.core';
 import { LatePages } from './LatePages';
+import { MemoryShortcuts } from './MemoryShortcuts';
 import { isSearchableQuery, normaliseSearchQuery, SEARCH_DEBOUNCE_MS } from './brain-search.core';
 
 // @FollowsBlueprint organism-query-owning
@@ -62,6 +63,7 @@ export function BrainSearch(): JSX.Element {
             {t('brain.home-link')}
           </Link>
         </div>
+        <MemoryShortcuts />
         {isSearchable && searchHits.isError ? (
           <QueryState isPending={false} onRetry={() => void searchHits.refetch()} />
         ) : null}

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDaysToIsoDay,
+  formatDayLetter,
+  formatDayNumber,
   formatDayWithYear,
   formatLongDay,
   formatMonth,
   formatShortDay,
+  selectWeekEnd,
   toIsoDay,
 } from './calendar-day.utils';
 
@@ -52,5 +55,28 @@ describe('the day formatters', () => {
 describe('formatDayWithYear', () => {
   it('writes the day, the full month and the year, without the weekday', () => {
     expect(formatDayWithYear('2026-10-05', FRENCH)).toBe('5 octobre 2026');
+  });
+});
+
+describe('formatDayLetter', () => {
+  it('writes the one letter of the weekday', () => {
+    expect(formatDayLetter('2026-12-07', FRENCH)).toBe('L');
+    expect(formatDayLetter('2026-12-13', FRENCH)).toBe('D');
+  });
+});
+
+describe('formatDayNumber', () => {
+  it('writes the day of the month without its leading zero', () => {
+    expect(formatDayNumber('2026-12-07')).toBe('7');
+    expect(formatDayNumber('2026-12-13')).toBe('13');
+  });
+});
+
+describe('selectWeekEnd', () => {
+  it('answers the Sunday on or after the day', () => {
+    expect(selectWeekEnd('2026-12-09')).toBe('2026-12-13');
+    expect(selectWeekEnd('2026-12-07')).toBe('2026-12-13');
+    expect(selectWeekEnd('2026-12-13')).toBe('2026-12-13');
+    expect(selectWeekEnd('2026-12-31')).toBe('2027-01-03');
   });
 });

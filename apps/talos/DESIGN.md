@@ -18,6 +18,7 @@ All colours are tokens in `site/src/styles/tokens.css`. Token names predate this
 | `danger` | `#7c1d2c` | `#ef7166` | Overdue and errors, the added red of the vases |
 | `shell` | `#d47c44` | `#0c100e` | Tab bar and the browser chrome (`theme-color`) |
 | `meander` / `meander-now` | `#a9825f` / `#b4561f` | `#6e604f` / `#e3814a` | The agenda line, ahead and now |
+| `weather-green` / `weather-orange` / `weather-red` | `#3f5b2b` / `#c06a1c` / `#7c1d2c` | `#a9c98a` / `#f0a656` / `#ef7166` | A topic's weather and a day's load, each at 3 to 1 or more against `surface` (`weather-tokens.test.ts`) |
 | `tondo` / `on-tondo` | `#d47c44` / `#17120e` | `#e3814a` / `#14110e` | The sign-in roundel |
 
 Light is the daytime scene, outdoors; dark is the morning scene, in bed. Neither is a default: both are first-class.
@@ -35,13 +36,14 @@ No drop shadows on surfaces (`shadow-1` is `none`). Separation is a 1px line, li
 
 ## Signature move: the meander line
 
-On the Today screen, the agenda is one continuous line down the left of the list. It turns at a right angle on every row, so it reads as a stretched Greek key. Each todo is a station on it:
+On « Jour », the todos of the day, and on the Todo screen, the whole list, hang on one continuous line down the left. It turns at a right angle on every row, so it reads as a stretched Greek key. Each todo is a station on it:
 
 - an open circle is a todo to do, a filled one is done;
 - a terracotta ring marks a todo due today, a red ring one that is overdue;
-- the stretch of line through overdue and today is terracotta (`meander-now`), the rest is quiet (`meander`).
+- the stretch of line through « Aujourd'hui » is terracotta (`meander-now`), the rest is quiet (`meander`);
+- an awaited commitment hangs on the line as a dashed station, which cannot be checked.
 
-The rules (which lane a row takes, which tone a bucket gets, which ring a station wears) are pure functions in `site/src/components/organisms/today-agenda.core.ts`. The drawing is the `MeanderRail` atom; the station is the `Checkbox` atom, round everywhere in the app.
+The rules (which lane a row takes, which tone a moment gets, which ring a station wears) are pure functions in `site/src/components/organisms/today-agenda.core.ts`. The drawing is the `MeanderRail` atom; the station is the `Checkbox` atom, round everywhere in the app.
 
 The same line, a few millimetres long, marks the active tab in the tab bar.
 

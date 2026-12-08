@@ -19,10 +19,6 @@ export const TODO_RESTORED_TOAST: TranslatableToast = {
   tone: 'neutral',
   messageKey: 'toast.todo-restored',
 };
-export const FOCUS_SAVED_TOAST: TranslatableToast = {
-  tone: 'neutral',
-  messageKey: 'toast.focus-saved',
-};
 export const PASSKEY_ADDED_TOAST: TranslatableToast = {
   tone: 'success',
   messageKey: 'toast.passkey-added',
