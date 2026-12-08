@@ -1,6 +1,6 @@
 # ADR-2026-12-08T1126: Screenshots live on an orphan branch per pull request, never on main
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-08
 - **Deciders:** Hugo Borsoni
 - **Tags:** meta, validation, devx
