@@ -8,7 +8,7 @@ and the tests that hold them. A `Held by` path is relative to `apps/pragma/`.
 - The page shows the next concert only, the first one the API lists, as a
   ticket. With a poster, the whole poster shows uncropped and its part of
   the ticket has the poster's proportions, so no band shows around it. From
-  1280 px it sits beside the details and takes their height. Below, it sits
+  1024 px it sits beside the details and takes their height. Below, it sits
   above the date band, shrunk so the date band starts above "Je serai là !",
   and the ticket takes its width. Without one, the date band is the top of
   the ticket. The venue

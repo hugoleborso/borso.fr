@@ -414,8 +414,8 @@
       @slot;
     }
   }
-  @media (width >= 80rem) {
-    &:where([data-ticket-split='xl'], [data-ticket-split='xl'] *) {
+  @media (width >= 64rem) {
+    &:where([data-ticket-split='lg'], [data-ticket-split='lg'] *) {
       @slot;
     }
   }
@@ -427,8 +427,8 @@
       @slot;
     }
   }
-  @media (width < 80rem) {
-    &:where([data-ticket-split='xl'], [data-ticket-split='xl'] *) {
+  @media (width < 64rem) {
+    &:where([data-ticket-split='lg'], [data-ticket-split='lg'] *) {
       @slot;
     }
   }

@@ -148,9 +148,9 @@ describe('the public concert sign-up page', () => {
       'ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))]',
     );
     expect(poster.className).toContain('ticket-split:h-full');
-    expect(ticket?.dataset.ticketSplit).toBe('xl');
+    expect(ticket?.dataset.ticketSplit).toBe('lg');
     expect(ticket?.className).toContain('ticket-stacked:w-fit');
-    expect(ticket?.className).toContain('ticket-split:grid-cols-[auto_31.5rem]');
+    expect(ticket?.className).toContain('ticket-split:grid-cols-[auto_28rem]');
   });
 
   it('keeps the side-by-side ticket from 768 px when the concert has no poster', async () => {

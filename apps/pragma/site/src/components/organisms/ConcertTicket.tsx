@@ -33,7 +33,7 @@ interface TicketLook {
   readonly message: string;
 }
 
-type TicketSplit = 'md' | 'xl';
+type TicketSplit = 'md' | 'lg';
 
 const TICKET_CLASS = 'rounded-lg border-2 border-ink bg-raised ticket-split:rounded-sheet';
 const DETAILS_CLASS =
@@ -65,10 +65,10 @@ const COUPON_STUB_CLASS =
 
 const LOOK_BY_LAYOUT = {
   poster: {
-    split: 'xl',
+    split: 'lg',
     ticket:
       'flex flex-col ticket-stacked:w-fit ticket-stacked:max-w-full ticket-stacked:self-center ' +
-      'ticket-split:grid ticket-split:w-fit ticket-split:max-w-full ticket-split:grid-cols-[auto_31.5rem]',
+      'ticket-split:grid ticket-split:w-fit ticket-split:max-w-full ticket-split:grid-cols-[auto_28rem]',
     band:
       'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
       'ticket-split:flex-col ticket-split:items-start ticket-split:gap-4.5 ticket-split:bg-transparent ticket-split:px-12 ticket-split:pt-11 ticket-split:pb-0 ticket-split:text-ink',
