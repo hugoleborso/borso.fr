@@ -146,6 +146,9 @@ describe('the public concert sign-up page', () => {
     expect(ticket?.className).toContain(
       'max-md:ticket-stacked:w-[min(100%,calc((100svh-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
     );
+    expect(ticket?.className).toContain(
+      'md:ticket-stacked:w-[min(100%,calc((100svh-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+    );
     expect(ticket?.className).not.toContain('ticket-stacked:w-fit');
     expect(poster.className).toContain('aspect-[auto_210/297]');
     expect(poster.className).toContain('ticket-stacked:w-full');
