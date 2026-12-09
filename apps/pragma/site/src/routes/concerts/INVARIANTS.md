@@ -10,7 +10,9 @@ and the tests that hold them. A `Held by` path is relative to `apps/pragma/`.
   the ticket has the poster's proportions, so no band shows around it. From
   1024 px it sits beside the details and takes their height. Below, it sits
   above the date band, shrunk so the date band starts above "Je serai là !",
-  and the ticket takes its width. Without one, the date band is the top of
+  and the ticket takes its width once the poster has loaded. Until then, or
+  if it never loads, the poster's part keeps the A4 proportions at full
+  width. Without one, the date band is the top of
   the ticket. The venue
   links to a Google Maps search for it. The message sits right under the
   venue, except when a ticket with a poster is stacked, below 1024 px, where it

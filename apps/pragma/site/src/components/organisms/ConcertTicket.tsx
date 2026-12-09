@@ -1,6 +1,6 @@
 /** @Feature concert-registrations */
 
-import type { JSX, ReactNode } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UpcomingConcert } from '../../lib/queries/concert-registrations.queries';
 import {
@@ -55,8 +55,12 @@ const COUPON_CLASS =
 const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size';
 const POSTER_PART_CLASS =
   'flex overflow-hidden bg-stage-bg ticket-split:h-0 ticket-split:min-h-full ' + OPENING_CLASS;
+const STACKED_WIDTH_CLASS = {
+  loading: { ticket: 'ticket-stacked:w-full', poster: 'ticket-stacked:w-full' },
+  loaded: { ticket: 'ticket-stacked:w-fit', poster: 'ticket-stacked:w-auto' },
+} as const;
 const POSTER_IMAGE_CLASS =
-  'block max-w-full ticket-stacked:h-auto ticket-stacked:w-auto ' +
+  'block aspect-[auto_210/297] max-w-full ticket-stacked:h-auto ' +
   'ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))] ' +
   'ticket-split:h-full ticket-split:w-auto ticket-split:max-w-none';
 const COUPON_STUB_CLASS =
@@ -67,7 +71,7 @@ const LOOK_BY_LAYOUT = {
   poster: {
     split: 'lg',
     ticket:
-      'flex flex-col ticket-stacked:w-fit ticket-stacked:max-w-full ticket-stacked:self-center ' +
+      'flex flex-col ticket-stacked:max-w-full ticket-stacked:self-center ' +
       'ticket-split:grid ticket-split:w-fit ticket-split:max-w-full ticket-split:grid-cols-[auto_28rem]',
     band:
       'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
@@ -100,7 +104,7 @@ const LOOK_BY_LAYOUT = {
     clock: 'size-7 text-stage-chord ticket-split:size-10',
     venue:
       'bg-stage-bg px-5.5 pb-6 text-ticket-venue-hero text-stage-ink ' +
-      'ticket-split:bg-transparent ticket-split:px-12 ticket-split:pt-12 ticket-split:pb-0 ticket-split:text-ticket-venue-giant ticket-split:text-ink',
+      'ticket-split:bg-transparent ticket-split:px-12 ticket-split:pt-12 ticket-split:pb-0 ticket-split:lg:text-ticket-venue-giant ticket-split:text-ink',
     message: 'px-4.5 py-4 ticket-split:px-12 ticket-split:pt-5 ticket-split:pb-0',
   },
 } as const satisfies Readonly<Record<TicketLayout, TicketLook>>;
@@ -239,8 +243,18 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
   const band = <DateBand concert={concert} look={look} />;
   const isMessageAfterCoupon = layout === 'poster' && concert.message !== null;
   const isVenueLast = concert.message === null && concert.prize === null;
+  const [loadedPosterUrl, setLoadedPosterUrl] = useState<string | null>(null);
+  const stackedWidth =
+    STACKED_WIDTH_CLASS[loadedPosterUrl === concert.posterUrl ? 'loaded' : 'loading'];
   return (
-    <article data-ticket-split={look.split} className={composeClassName(TICKET_CLASS, look.ticket)}>
+    <article
+      data-ticket-split={look.split}
+      className={composeClassName(
+        TICKET_CLASS,
+        look.ticket,
+        concert.posterUrl !== null && stackedWidth.ticket,
+      )}
+    >
       {concert.posterUrl === null ? (
         band
       ) : (
@@ -248,7 +262,8 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
           <PreviewImage
             source={concert.posterUrl}
             alternativeText={t('concerts.posterAlt', { venue: concert.venue ?? '' })}
-            className={POSTER_IMAGE_CLASS}
+            className={composeClassName(POSTER_IMAGE_CLASS, stackedWidth.poster)}
+            onLoad={() => setLoadedPosterUrl(concert.posterUrl)}
           />
         </div>
       )}

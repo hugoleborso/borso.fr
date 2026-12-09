@@ -143,6 +143,9 @@ describe('the public concert sign-up page', () => {
     });
     const poster = await screen.findByAltText(/Le Pop-Up du Label/);
     const ticket = poster.closest('article');
+    expect(ticket?.className).toContain('ticket-stacked:w-full');
+    expect(poster.className).toContain('aspect-[auto_210/297]');
+    fireEvent.load(poster);
     expect(poster.className).not.toContain('object-contain');
     expect(poster.className).toContain(
       'ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))]',
@@ -159,6 +162,7 @@ describe('the public concert sign-up page', () => {
     });
     const venue = await screen.findByRole('link', { name: 'Le Pop-Up du Label' });
     expect(venue.closest('article')?.dataset.ticketSplit).toBe('md');
+    expect(venue.className).toContain('ticket-split:lg:text-ticket-venue-giant');
   });
 
   it('shrinks the poster layout hour with a narrow phone and lets it wrap under the date rather than leave the ticket', async () => {
