@@ -7,6 +7,7 @@ import { COMMITMENT_DELETED_TOAST } from './mutation-toasts.core';
 import { todayKeys } from './today.queries';
 
 const COMMITMENTS_WRITE_SCOPE = { id: 'commitments-writes' } as const;
+const HTTP_NOT_FOUND = 404;
 
 export const commitmentKeys = {
   all: ['commitments'] as const,
@@ -73,7 +74,8 @@ export function useDeleteCommitment() {
     },
     onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'commitments.delete.error');
-      if (snapshot?.previousList !== undefined) {
+      const isAlreadyGone = failure instanceof ApiError && failure.status === HTTP_NOT_FOUND;
+      if (!isAlreadyGone && snapshot?.previousList !== undefined) {
         queryClient.setQueryData(commitmentKeys.open(), snapshot.previousList);
       }
     },

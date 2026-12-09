@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import { closeActionSheet } from '../../lib/action-sheet.hook';
 import {
@@ -16,6 +16,16 @@ import { dismissToast } from '../../lib/toast.hook';
 import { ActionSheet } from './ActionSheet';
 import { CommitmentBoard } from './CommitmentBoard';
 import { ToastViewport } from './ToastViewport';
+
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
 
 const COMMITMENT_PATH = 'engagements/2026-10-07-devis-acme';
 const COMMITMENT = {
@@ -66,6 +76,12 @@ function pressSheetButton(name: string): void {
   });
 }
 
+function cancelSheet(): void {
+  act(() => {
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+  });
+}
+
 // @FollowsBlueprint test-component-render
 describe('the commitments screen', () => {
   let fetchStub: FetchStub | null = null;
@@ -96,9 +112,7 @@ describe('the commitments screen', () => {
     const confirmation = screen.getByRole('dialog');
     expect(confirmation.getAttribute('aria-label')).toBe('Supprimer cet engagement ?');
     expect(
-      [...confirmation.querySelectorAll('a, button[type="button"]')].map(
-        (control) => control.textContent,
-      ),
+      [...confirmation.querySelectorAll('li a, li button')].map((control) => control.textContent),
     ).toStrictEqual(['Supprimer']);
     pressSheetButton('Supprimer');
     await flushUntil(() => screen.queryByText('Engagement supprimé') !== null);
@@ -130,5 +144,28 @@ describe('the commitments screen', () => {
     pressSheetButton('Supprimer');
     await flushUntil(() => screen.queryByText('Panne.') !== null);
     expect(screen.getByText(HEADLINE)).not.toBeNull();
+  });
+
+  it('keeps the commitment removed and says the error when the server no longer has it', async () => {
+    fetchStub = serveCommitments(404);
+    renderBoard(createIsolatedQueryClient());
+    await openSheetOn(HEADLINE);
+    pressSheetButton('Supprimer');
+    pressSheetButton('Supprimer');
+    await flushUntil(() => screen.queryByText('Panne.') !== null);
+    expect(screen.queryByText(HEADLINE)).toBeNull();
+  });
+
+  it('closes each sheet when its dialog is cancelled, as Escape does, and deletes nothing', async () => {
+    fetchStub = serveCommitments();
+    renderBoard(createIsolatedQueryClient());
+    await openSheetOn(HEADLINE);
+    cancelSheet();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await openSheetOn(HEADLINE);
+    pressSheetButton('Supprimer');
+    cancelSheet();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fetchStub.calls.some((request) => request.method === 'DELETE')).toBe(false);
   });
 });
