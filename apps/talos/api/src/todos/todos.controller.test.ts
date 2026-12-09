@@ -114,6 +114,20 @@ describe('the todo routes', () => {
     expect(await response.json()).toMatchObject({ text: 'Appeler Acme', addedOn: '2026-10-03' });
   });
 
+  it('restores a line whose commitment was deleted as a todo with no commitment', async () => {
+    const { app } = buildTestContext();
+    const response = await requestJson(app, '/api/work-todos/restorations', {
+      method: 'POST',
+      body: {
+        line: '- [ ] Relancer Acme | engagement: engagements/2099-01-01-supprime',
+        position: 0,
+      },
+      cookie: await signIn(),
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).not.toHaveProperty('commitment');
+  });
+
   it('answers 404 for a todo of the other list', async () => {
     const { app } = buildTestContext();
     const response = await requestJson(app, `/api/work-todos/${STORED_ID}`, {

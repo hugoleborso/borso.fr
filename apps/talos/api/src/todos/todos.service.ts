@@ -145,10 +145,13 @@ export async function reinstateTodo(
   if (restored === undefined) throw new TalosError('invalid-input');
   const match = matchRestoredTodo(await listMemoryTodos(list.memoryList), restored);
   if (match.kind === 'duplicate') throw new TalosError('todo-duplicate');
-  const response = await recordPwaChanges(
-    describeTodoRestoration(list, restored.text),
-    [planRestoredTodo(list, restored, match.kind === 'removed' ? match.todo : null)],
-    now,
-  );
+  const plan = planRestoredTodo(list, restored, match.kind === 'removed' ? match.todo : null);
+  const record = async (operation: typeof plan) =>
+    await recordPwaChanges(describeTodoRestoration(list, restored.text), [operation], now);
+  const response = await record(plan).catch(async (error: unknown) => {
+    if (!(error instanceof TalosError && error.code === 'commitment-not-found')) throw error;
+    const { commitmentSlug: _deletedCommitment, ...unlinked } = plan;
+    return await record(unlinked);
+  });
   return await readSavedTodo(readCreatedId(response));
 }

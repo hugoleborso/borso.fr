@@ -19,6 +19,7 @@ import {
   findTodoForUpdate,
   type MemoryExecutor,
 } from './memory.repository';
+import { findCommitmentForUpdate } from './memory-commitments.repository';
 import { appendDocumentLine } from './memory-document-append.repository';
 import {
   didChangeProposalFromStatus,
@@ -90,10 +91,16 @@ export async function changeCommitmentStatusOperation(
   return { status: 'updated', before, after };
 }
 
+async function lockLinkedCommitment(executor: MemoryExecutor, slug: string | undefined) {
+  if (slug === undefined || (await findCommitmentForUpdate(executor, slug)) !== null) return;
+  throw new TalosError('commitment-not-found', { message: `engagement inconnu : ${slug}` });
+}
+
 export async function addTodoOperation(
   context: OperationContext,
   operation: OperationOf<'todo.add'>,
 ): Promise<OperationOutcome> {
+  await lockLinkedCommitment(context.executor, operation.commitmentSlug);
   const lastPosition = await findLastTodoPosition(context.executor, operation.list);
   const after = planTodoInsert(operation, randomUUID(), lastPosition, context.today, context.now);
   const before = await findTodoForUpdate(context.executor, after.id);
