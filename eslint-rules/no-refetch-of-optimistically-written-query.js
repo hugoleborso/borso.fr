@@ -1,3 +1,6 @@
+import { readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { parseSync } from 'oxc-parser';
 import { forEachDescendant } from './ast-walk.js';
 
 const MESSAGE =
@@ -20,6 +23,9 @@ const FUNCTION_TYPES = new Set([
 const DYNAMIC_SEGMENT = null;
 const UNRESOLVED_KEY = null;
 
+const RELATIVE_SOURCE_PATTERN = /^\.\.?\//;
+const MODULE_PATH_SUFFIXES = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx'];
+
 function unwrapAssertion(node) {
   return node !== null && node !== undefined && node.type === 'TSAsExpression'
     ? unwrapAssertion(node.expression)
@@ -38,7 +44,7 @@ function calledMethodName(node) {
  * @Blueprint lint-rule-key-factory-model
  * @BlueprintName Query Key Factory Model
  * @BlueprintUsage Use when a rule has to decide whether two TanStack Query keys overlap, which is what tells a refetch of the written key from a refetch of a sibling.
- * @BlueprintDescription Expands each member of a key factory into its segments by following the spreads back to `all`, so `list()` reads as `['editions','list']` and an argument reads as a segment that matches anything. Overlap is then the prefix test TanStack itself applies. A member it cannot expand, and a factory declared in another file, both resolve to nothing rather than to an empty path, so the caller treats them as possibly overlapping instead of provably disjoint.
+ * @BlueprintDescription Expands each member of a key factory into its segments by following the spreads back to `all`, so `list()` reads as `['editions','list']` and an argument reads as a segment that matches anything. Overlap is then the prefix test TanStack itself applies. Each factory carries the scope of the module that declares it, so a factory imported through a relative path is modelled from that module's parsed source and its spreads resolve against that module's names. A member it cannot expand, and a factory it cannot read (a package import, a missing file, a name the module does not declare), both resolve to nothing rather than to an empty path, so the caller treats them as possibly overlapping instead of provably disjoint.
  */
 function modelKeyFactories(programBody) {
   const factories = new Map();
@@ -54,18 +60,18 @@ function modelKeyFactories(programBody) {
         if (property.type !== 'Property' || property.key.type !== 'Identifier') continue;
         members.set(property.key.name, property.value);
       }
-      if (members.size > 0) factories.set(declarator.id.name, members);
+      if (members.size > 0) factories.set(declarator.id.name, { members, scope: factories });
     }
   }
   return factories;
 }
 
-function segmentsOfArray(elements, factories, factoryName, expanding) {
+function segmentsOfArray(elements, factories, expanding) {
   const segments = [];
   for (const element of elements) {
     if (element === null) return UNRESOLVED_KEY;
     if (element.type === 'SpreadElement') {
-      const spread = expandMember(element.argument, factories, factoryName, expanding);
+      const spread = expandMember(element.argument, factories, expanding);
       if (spread === UNRESOLVED_KEY) return UNRESOLVED_KEY;
       segments.push(...spread);
       continue;
@@ -75,7 +81,7 @@ function segmentsOfArray(elements, factories, factoryName, expanding) {
   return segments;
 }
 
-function expandMember(expression, factories, defaultFactoryName, expanding) {
+function expandMember(expression, factories, expanding) {
   const target = unwrapAssertion(expression);
   const reference =
     target?.type === 'CallExpression' ? unwrapAssertion(target.callee) : (target ?? null);
@@ -87,26 +93,56 @@ function expandMember(expression, factories, defaultFactoryName, expanding) {
   ) {
     return UNRESOLVED_KEY;
   }
-  const factoryName = reference.object.name;
-  const memberName = reference.property.name;
-  if (factoryName !== defaultFactoryName && !factories.has(factoryName)) return UNRESOLVED_KEY;
-  return segmentsOfMember(factoryName, memberName, factories, expanding);
+  const factory = factories.get(reference.object.name);
+  if (factory === undefined) return UNRESOLVED_KEY;
+  return segmentsOfMember(factory, reference.property.name, expanding);
 }
 
-function segmentsOfMember(factoryName, memberName, factories, expanding) {
-  const signature = `${factoryName}.${memberName}`;
-  if (expanding.has(signature)) return UNRESOLVED_KEY;
-  const members = factories.get(factoryName);
-  const declaration = members?.get(memberName);
-  if (declaration === undefined) return UNRESOLVED_KEY;
+function segmentsOfMember(factory, memberName, expanding) {
+  const declaration = factory.members.get(memberName);
+  if (declaration === undefined || expanding.has(declaration)) return UNRESOLVED_KEY;
   const body = unwrapAssertion(
     FUNCTION_TYPES.has(declaration.type) ? declaration.body : declaration,
   );
   if (body?.type !== 'ArrayExpression') return UNRESOLVED_KEY;
-  expanding.add(signature);
-  const segments = segmentsOfArray(body.elements, factories, factoryName, expanding);
-  expanding.delete(signature);
+  expanding.add(declaration);
+  const segments = segmentsOfArray(body.elements, factory.scope, expanding);
+  expanding.delete(declaration);
   return segments;
+}
+
+function readModuleFactories(modulePath) {
+  for (const suffix of MODULE_PATH_SUFFIXES) {
+    const candidate = `${modulePath}${suffix}`;
+    if (statSync(candidate, { throwIfNoEntry: false })?.isFile() !== true) continue;
+    const { program } = parseSync(candidate, readFileSync(candidate, 'utf8'));
+    return modelKeyFactories(program.body);
+  }
+  return new Map();
+}
+
+function addImportedFactories(factories, imports, filename) {
+  const modules = new Map();
+  for (const { source, importedName, localName } of imports) {
+    const modulePath = path.resolve(path.dirname(filename), source);
+    if (!modules.has(modulePath)) modules.set(modulePath, readModuleFactories(modulePath));
+    const factory = modules.get(modulePath).get(importedName);
+    if (factory !== undefined) factories.set(localName, factory);
+  }
+}
+
+function relativeImportsOf(declaration) {
+  if (!RELATIVE_SOURCE_PATTERN.test(declaration.source.value)) return [];
+  return declaration.specifiers
+    .filter(
+      (specifier) =>
+        specifier.type === 'ImportSpecifier' && specifier.imported.type === 'Identifier',
+    )
+    .map((specifier) => ({
+      source: declaration.source.value,
+      importedName: specifier.imported.name,
+      localName: specifier.local.name,
+    }));
 }
 
 function segmentsOfKeyExpression(expression, factories, aliases) {
@@ -115,7 +151,7 @@ function segmentsOfKeyExpression(expression, factories, aliases) {
     const aliased = aliases.get(target.name);
     return aliased === undefined ? UNRESOLVED_KEY : aliased;
   }
-  return expandMember(target, factories, null, new Set());
+  return expandMember(target, factories, new Set());
 }
 
 function coversWrittenKey(refetched, written) {
@@ -157,17 +193,26 @@ function collectKeyAliases(scopeNode, factories) {
     ) {
       return;
     }
-    aliases.set(node.id.name, expandMember(node.init, factories, null, new Set()));
+    aliases.set(node.id.name, expandMember(node.init, factories, new Set()));
   };
   forEachDescendant(scopeNode, record);
   return aliases;
 }
 
-function collectWrittenKeys(onMutateNode, factories) {
-  if (onMutateNode === undefined) return [UNRESOLVED_KEY];
-  const aliases = collectKeyAliases(onMutateNode, factories);
+function referencedFunctionsOf(node, functionsByName) {
+  return node.type === 'Identifier' ? (functionsByName.get(node.name) ?? []) : [];
+}
+
+function collectWrittenKeys(scopeNode, factories, functionsByName, visited = new Set()) {
+  visited.add(scopeNode);
+  const aliases = collectKeyAliases(scopeNode, factories);
   const written = [];
   const record = (node) => {
+    for (const called of referencedFunctionsOf(node, functionsByName)) {
+      if (!visited.has(called)) {
+        written.push(...collectWrittenKeys(called, factories, functionsByName, visited));
+      }
+    }
     const method = calledMethodName(node);
     if (method === null || !WRITING_METHOD_NAMES.has(method)) return;
     const [first] = node.arguments;
@@ -180,7 +225,8 @@ function collectWrittenKeys(onMutateNode, factories) {
         : segmentsOfKeyExpression(keyExpression, factories, aliases),
     );
   };
-  forEachDescendant(onMutateNode, record);
+  record(scopeNode);
+  forEachDescendant(scopeNode, record);
   return written;
 }
 
@@ -269,11 +315,15 @@ export default {
   create(context) {
     const optimisticMutationOptions = [];
     const declaredFunctions = [];
+    const relativeImports = [];
     let factories = new Map();
 
     return {
       Program(node) {
         factories = modelKeyFactories(node.body);
+      },
+      ImportDeclaration(node) {
+        relativeImports.push(...relativeImportsOf(node));
       },
       ':function'(node) {
         const name = declaredFunctionName(node.parent) ?? declaredFunctionName(node);
@@ -286,8 +336,12 @@ export default {
         }
       },
       'Program:exit'() {
+        if (optimisticMutationOptions.length === 0) return;
+        addImportedFactories(factories, relativeImports, context.filename);
         const refetchingHelpers = new Map();
+        const functionsByName = new Map();
         for (const { name, node } of declaredFunctions) {
+          functionsByName.set(name, [...(functionsByName.get(name) ?? []), node]);
           const refetches = collectRefetches(node, factories, new Map());
           if (refetches.length > 0)
             refetchingHelpers.set(
@@ -296,7 +350,11 @@ export default {
             );
         }
         for (const options of optimisticMutationOptions) {
-          const written = collectWrittenKeys(propertyValue(options, 'onMutate'), factories);
+          const written = collectWrittenKeys(
+            propertyValue(options, 'onMutate'),
+            factories,
+            functionsByName,
+          );
           for (const refetch of collectRefetches(options, factories, refetchingHelpers)) {
             if (!written.some((key) => coversWrittenKey(refetch.key, key))) continue;
             context.report({ node: refetch.node, messageId: 'refetchAfterOptimisticWrite' });

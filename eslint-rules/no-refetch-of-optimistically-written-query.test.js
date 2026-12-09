@@ -1,5 +1,25 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import rule from './no-refetch-of-optimistically-written-query.js';
 import { createRuleTester } from './rule-tester.js';
+
+const MODULE_FOLDER = mkdtempSync(path.join(tmpdir(), 'no-refetch-of-optimistically-written-'));
+writeFileSync(
+  path.join(MODULE_FOLDER, 'today.queries.ts'),
+  `export const todayKeys = {
+    all: ['today'] as const,
+    overview: () => [...todayKeys.all, 'overview'] as const,
+  };`,
+);
+writeFileSync(
+  path.join(MODULE_FOLDER, 'commitments.queries.ts'),
+  `export const commitmentKeys = {
+    all: ['commitments'] as const,
+    open: () => [...commitmentKeys.all, 'open'] as const,
+  };`,
+);
+const FILE_BESIDE_THE_MODULES = path.join(MODULE_FOLDER, 'deletions.queries.ts');
 
 const KEYS = `
   const editionKeys = {
@@ -110,6 +130,105 @@ const REFETCHES_A_KEY_FROM_A_FACTORY_DECLARED_ELSEWHERE = `
     },
   });`;
 
+const WRITES_IN_A_HELPER_THEN_REFETCHES_THE_WRITTEN_KEY = `${KEYS}
+  function overlayRemoval(queryClient) {
+    const listKey = editionKeys.list();
+    queryClient.setQueryData(listKey, (old) => drop(old));
+  }
+  useMutation({
+    mutationFn: write,
+    onMutate: async () => await overlayRemoval(queryClient),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: editionKeys.list() });
+    },
+  });`;
+
+const WRITES_IN_A_NESTED_HELPER_DECLARED_BELOW = `${KEYS}
+  useMutation({
+    mutationFn: write,
+    onMutate: overlay,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: editionKeys.all });
+    },
+  });
+  function overlay() {
+    return overlayList(0);
+  }
+  function overlayList(depth) {
+    if (depth > 1) return overlayList(depth - 1);
+    queryClient.setQueryData(editionKeys.list(), (old) => drop(old));
+  }`;
+
+const WRITES_IN_A_HELPER_THEN_REFETCHES_A_SIBLING = `${KEYS}
+  function overlayRemoval(queryClient) {
+    queryClient.setQueryData(editionKeys.list(), (old) => drop(old));
+  }
+  useMutation({
+    mutationFn: write,
+    onMutate: () => overlayRemoval(queryClient),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: editionKeys.current() });
+    },
+  });`;
+
+const REFETCHES_A_DISJOINT_KEY_FROM_AN_IMPORTED_FACTORY = `
+  import { todayKeys } from './today.queries';
+  const commitmentKeys = {
+    all: ['commitments'],
+    open: () => [...commitmentKeys.all, 'open'],
+  };
+  function overlayCommitmentRemoval(queryClient) {
+    const listKey = commitmentKeys.open();
+    queryClient.setQueryData(listKey, (old) => drop(old));
+  }
+  useMutation({
+    mutationFn: write,
+    onMutate: async () => await overlayCommitmentRemoval(queryClient),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: todayKeys.overview() });
+    },
+  });`;
+
+const REFETCHES_A_DISJOINT_KEY_FROM_A_RENAMED_IMPORT = `
+  import { commitmentKeys } from './commitments.queries';
+  import { todayKeys as dayKeys } from './today.queries';
+  useMutation({
+    mutationFn: write,
+    onMutate: () => {
+      queryClient.setQueryData(commitmentKeys.open(), (old) => drop(old));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: dayKeys.all });
+    },
+  });`;
+
+const REFETCHES_AN_OVERLAPPING_KEY_FROM_AN_IMPORTED_FACTORY = `
+  import { commitmentKeys } from './commitments.queries';
+  import { todayKeys } from './today.queries';
+  useMutation({
+    mutationFn: write,
+    onMutate: () => {
+      queryClient.setQueryData(commitmentKeys.open(), (old) => drop(old));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: todayKeys.overview() });
+      void queryClient.invalidateQueries({ queryKey: commitmentKeys.all });
+    },
+  });`;
+
+const REFETCHES_A_KEY_FROM_A_NAME_THE_MODULE_DOES_NOT_DECLARE = `
+  import { commitmentKeys } from './commitments.queries';
+  import { tomorrowKeys } from './today.queries';
+  useMutation({
+    mutationFn: write,
+    onMutate: () => {
+      queryClient.setQueryData(commitmentKeys.open(), (old) => drop(old));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: tomorrowKeys.overview() });
+    },
+  });`;
+
 const REFETCHES_A_DYNAMIC_SIBLING_OF_THE_WRITTEN_KEY = optimisticMutation(`
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: editionKeys.detail(variables.slug) });
@@ -124,6 +243,12 @@ createRuleTester('apps/last-loop-lepin/site/src/lib/queries/editions.ts', { jsx:
       REFETCHES_A_SIBLING_KEY,
       REFETCHES_A_SIBLING_KEY_BEHIND_A_HELPER,
       REFETCHES_A_DYNAMIC_SIBLING_OF_THE_WRITTEN_KEY,
+      WRITES_IN_A_HELPER_THEN_REFETCHES_A_SIBLING,
+      {
+        code: REFETCHES_A_DISJOINT_KEY_FROM_AN_IMPORTED_FACTORY,
+        filename: FILE_BESIDE_THE_MODULES,
+      },
+      { code: REFETCHES_A_DISJOINT_KEY_FROM_A_RENAMED_IMPORT, filename: FILE_BESIDE_THE_MODULES },
       PESSIMISTIC_REFETCH_OF_THE_SAME_KEY,
       'useMutation({ mutationFn: signUpload });',
       'useMutation(buildOptions());',
@@ -150,6 +275,24 @@ createRuleTester('apps/last-loop-lepin/site/src/lib/queries/editions.ts', { jsx:
       },
       {
         code: REFETCHES_A_KEY_FROM_A_FACTORY_DECLARED_ELSEWHERE,
+        errors: [{ messageId: 'refetchAfterOptimisticWrite' }],
+      },
+      {
+        code: WRITES_IN_A_HELPER_THEN_REFETCHES_THE_WRITTEN_KEY,
+        errors: [{ messageId: 'refetchAfterOptimisticWrite' }],
+      },
+      {
+        code: WRITES_IN_A_NESTED_HELPER_DECLARED_BELOW,
+        errors: [{ messageId: 'refetchAfterOptimisticWrite' }],
+      },
+      {
+        code: REFETCHES_AN_OVERLAPPING_KEY_FROM_AN_IMPORTED_FACTORY,
+        filename: FILE_BESIDE_THE_MODULES,
+        errors: [{ messageId: 'refetchAfterOptimisticWrite', line: 11 }],
+      },
+      {
+        code: REFETCHES_A_KEY_FROM_A_NAME_THE_MODULE_DOES_NOT_DECLARE,
+        filename: FILE_BESIDE_THE_MODULES,
         errors: [{ messageId: 'refetchAfterOptimisticWrite' }],
       },
     ],
