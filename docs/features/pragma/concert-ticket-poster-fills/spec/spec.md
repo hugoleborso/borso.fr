@@ -1,0 +1,42 @@
+# The concert poster fills its part of the ticket
+
+The operator saw black bands around the poster on the public concert page, on
+desktop and on an iPhone 16, and asked for none. He asked to size the poster's
+part of the ticket to the poster instead, and set one check for the phone: the
+start of the date stays visible on the first screen.
+
+## Cause
+
+The poster's part has the ticket's proportions, not the poster's. The poster is
+shown whole, so the dark stage colour fills the rest (measured locally with his
+A4 poster):
+
+- At 1280 px wide the poster's part is 454×703 px and the poster 454×645 px. The
+  details column on the right sets the height, so a 29 px band shows above and
+  below.
+- At 393×852 px the poster's height is capped at 459 px so the coupon fits on one
+  screen, which shrinks it to 323 px wide in a 357 px ticket. A 17 px band shows
+  on each side.
+
+## What a fan sees
+
+1. On a wide screen, the details column keeps a fixed width and sets the
+   ticket's height. The poster's part takes the poster's width at that height,
+   so the poster touches every edge of its part and is not cropped.
+2. Side by side needs room. With the A4 poster and the operator's message the
+   ticket is 1003 px wide (measured), which does not fit below a 1280 px
+   viewport. Below 1280 px a ticket with a poster stacks like on a phone. A
+   ticket without a poster keeps its 768 px breakpoint.
+3. On a stacked ticket, the poster's height is capped so the top of the date
+   band shows above the action bar on the first screen. The ticket's width
+   follows the poster at that height, centred, so no band shows beside it.
+4. Nothing is cropped. Nothing changes for a ticket without a poster.
+5. At 375 px wide the page does not scroll sideways.
+
+## Out of scope
+
+- A landscape poster, or a message long enough that the side-by-side ticket
+  would be wider than the screen, overflows its part and is clipped at its
+  edge. No such poster or message exists today (guess, not measured in prod).
+- The coupon no longer has to fit on the first phone screen. The operator said
+  the ticket already does not fit on one screen and set the date as the check.

@@ -131,27 +131,34 @@ describe('the public concert sign-up page', () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
     });
-    expect((await screen.findByText(/Entrée libre/)).className).toContain('max-md:order-last');
+    expect((await screen.findByText(/Entrée libre/)).className).toContain(
+      'ticket-stacked:order-last',
+    );
   });
 
-  it('caps the poster on a phone to the screen the ticket and the button leave, tighter with a prize', async () => {
+  it('sizes the poster part to the poster, so no band shows beside it', async () => {
     const posterUrl = 'https://cdn.example/poster.png';
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl }],
     });
-    const cappedWithPrize = (await screen.findByAltText(/Le Pop-Up du Label/)).className;
-    cleanup();
+    const poster = await screen.findByAltText(/Le Pop-Up du Label/);
+    const ticket = poster.closest('article');
+    expect(poster.className).not.toContain('object-contain');
+    expect(poster.className).toContain(
+      'ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+    expect(poster.className).toContain('ticket-split:h-full');
+    expect(ticket?.dataset.ticketSplit).toBe('xl');
+    expect(ticket?.className).toContain('ticket-stacked:w-fit');
+    expect(ticket?.className).toContain('ticket-split:grid-cols-[auto_31.5rem]');
+  });
+
+  it('keeps the side-by-side ticket from 768 px when the concert has no poster', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
-      concerts: [{ ...NEXT_CONCERT, posterUrl, prize: null }],
+      concerts: [{ ...NEXT_CONCERT, posterUrl: null }],
     });
-    const cappedWithoutPrize = (await screen.findByAltText(/Le Pop-Up du Label/)).className;
-    expect(cappedWithPrize).toContain('object-contain');
-    expect(cappedWithPrize).toContain(
-      'max-md:max-h-[calc(100svh-365px-max(28px,env(safe-area-inset-bottom)))]',
-    );
-    expect(cappedWithoutPrize).toContain(
-      'max-md:max-h-[calc(100svh-275px-max(28px,env(safe-area-inset-bottom)))]',
-    );
+    const venue = await screen.findByRole('link', { name: 'Le Pop-Up du Label' });
+    expect(venue.closest('article')?.dataset.ticketSplit).toBe('md');
   });
 
   it('shrinks the poster layout hour with a narrow phone and lets it wrap under the date rather than leave the ticket', async () => {
@@ -159,7 +166,7 @@ describe('the public concert sign-up page', () => {
       concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
     });
     const hour = await screen.findByText(/\d{1,2}(:| h )\d{2}/);
-    expect(hour.className).toContain('max-md:text-ticket-hour-fluid');
+    expect(hour.className).toContain('ticket-stacked:text-ticket-hour-fluid');
     expect(hour.parentElement?.className).toContain('flex-wrap');
   });
 

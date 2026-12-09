@@ -36,15 +36,15 @@ export interface ConcertSignUpCardProps {
   readonly concert: UpcomingConcert;
 }
 
-const WIDE_BUTTON_CLASS = 'min-h-14 w-full md:w-auto md:px-8.5';
+const WIDE_BUTTON_CLASS = 'min-h-14 w-full ticket-split:w-auto ticket-split:px-8.5';
 const REGISTERED_CLASS =
   'm-0 flex min-h-14 flex-[1.3] items-center justify-center gap-2 rounded-pill bg-good-soft ' +
-  'font-semibold text-good md:flex-none md:px-8';
+  'font-semibold text-good ticket-split:flex-none ticket-split:px-8';
 const CALENDAR_CLASS =
   'min-h-14 shrink-0 border border-rule-strong bg-paper max-lg:w-14 max-lg:px-0 lg:px-6';
 const CALENDAR_LABEL_CLASS = 'max-lg:sr-only';
 const FRIEND_CLASS =
-  'min-h-14 flex-1 border border-rule-strong bg-paper font-medium md:flex-none md:px-6';
+  'min-h-14 flex-1 border border-rule-strong bg-paper font-medium ticket-split:flex-none ticket-split:px-6';
 const IS_FOLLOW_UP_ASKED = false;
 
 // @FollowsBlueprint organism-query-owning
