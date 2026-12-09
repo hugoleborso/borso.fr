@@ -127,7 +127,7 @@ describe('the public concert sign-up page', () => {
     expect(calendar.getAttribute('target')).toBeNull();
   });
 
-  it('moves the message after the prize coupon on a phone only when the concert has a poster', async () => {
+  it('moves the message after the prize coupon on a stacked ticket only when the concert has a poster', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
     });

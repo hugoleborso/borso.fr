@@ -26,11 +26,15 @@ A4 poster):
 2. Side by side needs room. With the A4 poster and the operator's message the
    ticket is 980 px wide with a 28rem details column (measured). From 1024 px
    a ticket with a poster sits side by side, and between 1024 and 1279 px the
-   page's side margin drops from 48 px to 20 px so it fits. Below 1024 px a
+   page's side margin drops from 48 px to 20 px so it fits. The margin drops
+   only on a page whose ticket has a poster. Below 1024 px a
    ticket with a poster stacks like on a phone. A ticket without a poster
    keeps its 768 px breakpoint.
 3. On a stacked ticket, the poster's height is capped so the top of the date
-   band shows above the action bar on the first screen. The ticket's width
+   band shows above the action bar on the first screen. The cap is the
+   screen's small height less 200 px and the bottom safe area. The 200 px is
+   the 62 px above the ticket, the action bar above its safe area, and about
+   40 px of date band. The ticket's width
    follows the poster at that height, centred, so no band shows beside it.
 4. Nothing is cropped. Nothing changes for a ticket without a poster.
 5. At 375 px wide the page does not scroll sideways.
