@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { openAsModalDialog } from './modal-dialog.adapter';
+import { markAsDialogInitialFocus, openAsModalDialog } from './modal-dialog.adapter';
 
 // @FollowsBlueprint test-jsdom-gap-stub
 beforeAll(() => {
@@ -23,5 +23,20 @@ describe('openAsModalDialog', () => {
 
   it('does nothing for a missing node', () => {
     expect(() => openAsModalDialog(null)()).not.toThrow();
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('markAsDialogInitialFocus', () => {
+  it('marks the element the modal dialog focuses when it opens', () => {
+    const link = document.createElement('a');
+    markAsDialogInitialFocus(link);
+    expect(link.hasAttribute('autofocus')).toBe(true);
+  });
+
+  it('does nothing for a missing node', () => {
+    expect(() => {
+      markAsDialogInitialFocus(null);
+    }).not.toThrow();
   });
 });

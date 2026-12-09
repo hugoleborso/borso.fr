@@ -1,8 +1,9 @@
 import { fireEvent } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { App } from './App';
+import { closeActionSheet } from './lib/action-sheet.hook';
 import {
   createIsolatedQueryClient,
   flushTasks,
@@ -133,6 +134,16 @@ function getSummaryLine(tree: MountedTree): HTMLParagraphElement {
   return line;
 }
 
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
+
 describe('the memory, its late pages made visible', () => {
   let restoreFetch: (() => void) | null = null;
 
@@ -159,6 +170,7 @@ describe('the memory, its late pages made visible', () => {
   });
 
   afterEach(() => {
+    closeActionSheet();
     restoreFetch?.();
     vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
@@ -235,7 +247,7 @@ describe('the memory, its late pages made visible', () => {
       vi.advanceTimersByTime(LONG_PRESS_MS);
     });
     fireEvent.pointerUp(runs);
-    expect(tree.container.querySelector('[role="dialog"]')).toBeNull();
+    expect(tree.container.querySelector('dialog')).toBeNull();
     fireEvent.pointerDown(relations, { button: 0, clientX: 5, clientY: 5 });
     act(() => {
       vi.advanceTimersByTime(LONG_PRESS_MS);
@@ -245,9 +257,7 @@ describe('the memory, its late pages made visible', () => {
     const scrim = tree.container.querySelector('button[aria-label="Fermer"]');
     if (scrim === null) throw new Error('no scrim');
     fireEvent.click(scrim);
-    expect(tree.container.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
-      'Relations',
-    );
+    expect(tree.container.querySelector('dialog')?.getAttribute('aria-label')).toBe('Relations');
     tree.unmount();
   });
 

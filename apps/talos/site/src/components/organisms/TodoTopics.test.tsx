@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import { closeActionSheet } from '../../lib/action-sheet.hook';
 import {
@@ -55,6 +55,16 @@ function pressSheetButton(name: string): void {
     screen.getByRole('button', { name }).click();
   });
 }
+
+// @FollowsBlueprint test-jsdom-gap-stub
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
 
 // @FollowsBlueprint test-component-render
 describe('the todos grouped by topic', () => {

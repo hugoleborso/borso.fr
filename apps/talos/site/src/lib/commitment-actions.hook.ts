@@ -7,7 +7,7 @@ export interface CommitmentSheetTarget {
   readonly onOpen: () => void;
 }
 
-// @FollowsBlueprint hook-stateful-helper
+// @FollowsBlueprint hook-stateless-callback
 export function useCommitmentSheetActions(): (
   target: CommitmentSheetTarget,
 ) => ActionSheetAction[] {

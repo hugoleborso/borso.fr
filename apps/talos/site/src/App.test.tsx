@@ -3,6 +3,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { App } from './App';
+import { closeActionSheet } from './lib/action-sheet.hook';
 import { addDaysToIsoDay, DISPLAY_LOCALE, formatLongDay, toIsoDay } from './lib/calendar-day.utils';
 import {
   createIsolatedQueryClient,
@@ -196,6 +197,7 @@ describe('the application shell', () => {
   let calls: Request[] = [];
 
   afterEach(() => {
+    closeActionSheet();
     restoreFetch?.();
     vi.unstubAllGlobals();
     vi.useRealTimers();
@@ -379,7 +381,7 @@ describe('the application shell', () => {
     act(() => {
       vi.advanceTimersByTime(450);
     });
-    const dialog = tree.container.querySelector('[role="dialog"]');
+    const dialog = tree.container.querySelector('dialog');
     expect(dialog?.getAttribute('aria-label')).toBe('Appeler Bruno');
     const discuss = dialog?.querySelector('a');
     const address = new URL(discuss?.getAttribute('href') ?? '');
