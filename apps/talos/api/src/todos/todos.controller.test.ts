@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTestContext, requestJson, signIn } from '../../../test/app-utils';
-import { truncateAllTables } from '../../../test/database-utils';
+import { runWithWritesToTableHeld, truncateAllTables } from '../../../test/database-utils';
 import { readMemoryEvents, seedMemoryInDatabase } from '../../../test/memory-fixture';
 
 beforeEach(async () => {
@@ -112,6 +112,68 @@ describe('the todo routes', () => {
       cookie: await signIn(),
     });
     expect(await response.json()).toMatchObject({ text: 'Appeler Acme', addedOn: '2026-10-03' });
+  });
+
+  it('keeps one todo when the same line the memory never held is restored twice at once', async () => {
+    const { app } = buildTestContext();
+    const cookie = await signIn();
+    const restore = async () =>
+      await requestJson(app, '/api/work-todos/restorations', {
+        method: 'POST',
+        body: { line: '- [ ] Appeler Acme | ajouté: 2026-10-03', position: 0 },
+        cookie,
+      });
+    const [first, second] = await runWithWritesToTableHeld('memory_todo', 2, () =>
+      Promise.all([restore(), restore()]),
+    );
+    expect([first.status, second.status]).toStrictEqual([201, 201]);
+    const work: { items: { text: string }[] } = await (
+      await requestJson(app, '/api/work-todos', { cookie })
+    ).json();
+    expect(work.items.filter((todo) => todo.text === 'Appeler Acme')).toHaveLength(1);
+  });
+
+  it('restores a line as a new todo when an edited todo already holds its id, leaving that one as is', async () => {
+    const { app } = buildTestContext();
+    const cookie = await signIn();
+    const restoration = { line: '- [ ] Appeler Acme | ajouté: 2026-10-03', position: 0 };
+    const firstRestore = await requestJson(app, '/api/work-todos/restorations', {
+      method: 'POST',
+      body: restoration,
+      cookie,
+    });
+    const first: { id: string } = await firstRestore.json();
+    await requestJson(app, `/api/work-todos/${first.id}`, {
+      method: 'PATCH',
+      body: { text: 'Appeler Acme lundi' },
+      cookie,
+    });
+    const again = await requestJson(app, '/api/work-todos/restorations', {
+      method: 'POST',
+      body: restoration,
+      cookie,
+    });
+    expect(again.status).toBe(201);
+    expect(await again.json()).not.toMatchObject({ id: first.id });
+    const work: { items: { id: string; text: string }[] } = await (
+      await requestJson(app, '/api/work-todos', { cookie })
+    ).json();
+    expect(work.items.find((todo) => todo.id === first.id)?.text).toBe('Appeler Acme lundi');
+    expect(work.items.filter((todo) => todo.text === 'Appeler Acme')).toHaveLength(1);
+  });
+
+  it('restores a line whose commitment was deleted as a todo with no commitment', async () => {
+    const { app } = buildTestContext();
+    const response = await requestJson(app, '/api/work-todos/restorations', {
+      method: 'POST',
+      body: {
+        line: '- [ ] Relancer Acme | engagement: engagements/2099-01-01-supprime',
+        position: 0,
+      },
+      cookie: await signIn(),
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).not.toHaveProperty('commitment');
   });
 
   it('answers 404 for a todo of the other list', async () => {

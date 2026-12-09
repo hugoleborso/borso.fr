@@ -738,6 +738,60 @@ describe('the commitment.delete operation', () => {
     ).toStrictEqual([]);
   });
 
+  const LINKED_TODO = {
+    op: 'todo.add',
+    list: 'personal',
+    text: 'Relancer Acme',
+    commitmentSlug: COMMITMENT,
+    id: 'f0e1d2c3b4',
+  };
+
+  it('unlinks a todo added to the commitment while the deletion waits on it', async () => {
+    const [addition, deletion] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('memory_event'),
+      async () => await postChanges([LINKED_TODO]),
+      async () => await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]),
+    );
+    expect([addition.status, deletion.status]).toStrictEqual([200, 200]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(after.memory_todo.filter((todo) => todo.commitmentSlug !== null)).toStrictEqual([]);
+    const deletionEvent = after.memory_event.find(
+      (event) => event.operation === 'commitment.delete',
+    );
+    expect(deletedCommitmentSchema.parse(deletionEvent?.before).todoIds.toSorted()).toStrictEqual([
+      'a1b2c3d4e5',
+      LINKED_TODO.id,
+    ]);
+  });
+
+  it('refuses a todo linked to the commitment while its deletion is underway', async () => {
+    const [deletion, addition] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('memory_event'),
+      async () => await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]),
+      async () => await postChanges([LINKED_TODO]),
+    );
+    expect([deletion.status, addition.status]).toStrictEqual([200, 404]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(after.memory_todo.map((todo) => todo.id)).toStrictEqual(['a1b2c3d4e5']);
+    expect(after.memory_todo.filter((todo) => todo.commitmentSlug !== null)).toStrictEqual([]);
+  });
+
+  it('refuses a todo linked to a commitment the memory does not hold, writing nothing', async () => {
+    const response = await postChanges([
+      { op: 'todo.add', list: 'personal', text: 'Avant le lien', id: 'a0a0a0a0a0' },
+      { ...LINKED_TODO, commitmentSlug: 'engagements/inconnu' },
+    ]);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toStrictEqual({
+      error: 'engagement inconnu : engagements/inconnu',
+    });
+    const after = await readCommitmentTables();
+    expect(after.memory_todo.map((todo) => todo.id)).toStrictEqual(['a1b2c3d4e5']);
+    expect(after.memory_event.filter((event) => event.operation === 'todo.add')).toHaveLength(1);
+  });
+
   it('answers 404 for a commitment the memory does not hold, writing nothing', async () => {
     const response = await postChanges([{ op: 'commitment.delete', slug: 'engagements/inconnu' }]);
     expect(response.status).toBe(404);

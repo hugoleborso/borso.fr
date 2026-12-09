@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start and stop one app's dev server without touching anyone else's.
 #
-#   scripts/dev-server.sh start <app> [--as <label>]   prints the site URL once it answers
+#   scripts/dev-server.sh start <app> [--as <label>]   prints the site URL once site and API answer
 #   scripts/dev-server.sh stop  <app> [--as <label>]   stops that server and every child it started
 #
 # Agents share this machine. A server started with `pnpm dev &` shares the
@@ -51,6 +51,10 @@ site_url() {
     tail -1 | grep -oE 'http://localhost:[0-9]+/'
 }
 
+api_answers() {
+  [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] || grep -aqE '^\[api\] .*listening on http' "$LOG_FILE"
+}
+
 case "$ACTION" in
   start)
     for other in "$STATE_DIR/$APP".*.pgid; do
@@ -68,7 +72,7 @@ case "$ACTION" in
       until [[ -s "$GROUP_FILE" ]]; do sleep 0.1; done
     fi
     for ((second = 0; second < START_TIMEOUT_SECONDS; second++)); do
-      site_url >/dev/null && break
+      site_url >/dev/null && api_answers && break
       running_group >/dev/null || {
         echo "[dev-server] $APP exited before it answered. Log:" >&2
         tail -20 "$LOG_FILE" >&2
@@ -77,6 +81,7 @@ case "$ACTION" in
       sleep 1
     done
     grep -aE '^\[dev:db\]' "$LOG_FILE" >&2 || true
+    grep -aE '^\[api\] \[dev:api\]' "$LOG_FILE" | sed 's/^\[api\] //' | awk '!seen[$0]++' >&2 || true
     site_url || {
       echo "[dev-server] $APP printed no URL within ${START_TIMEOUT_SECONDS}s, log $LOG_FILE" >&2
       exit 1

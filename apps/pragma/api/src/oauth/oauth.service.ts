@@ -40,7 +40,7 @@ import type {
 const REGISTRATION_RATE_LIMITED_FAILURE = 'OAuthRegistrationRateLimited';
 
 // @FollowsBlueprint service-facade-reexport
-export { readClientAddress } from '../helpers/client-address/client-address.environment';
+export { readClientAddress } from '@borso/shared/http/client-address';
 export {
   authenticateAccessToken,
   exchangeToken,

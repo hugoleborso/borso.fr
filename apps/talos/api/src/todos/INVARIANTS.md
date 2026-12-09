@@ -7,6 +7,9 @@ and the tests that hold them. A `Held by` path is relative to `apps/talos/`.
 
 - Deleting one answers the removed `line` and its `position` among the task lines, which is what a restoration (`reinstateTodo`) needs to put it back.
 - Its id is `sha1(text + "|" + addedOn)` cut to 10 hexadecimal characters (`domain/todo-id.core.ts`), so it survives a reordering of the file.
+- Restoring a line the memory never held gives the todo that line's id when no todo holds it yet, so two restorations of the same line sent at once write one row. When an edited todo already holds the id, the restoration gets a new id and leaves that todo as is.
+Held by: `api/src/todos/todos.controller.test.ts` › keeps one todo when the same line the memory never held is restored twice at once
+Held by: `api/src/todos/todos.controller.test.ts` › restores a line as a new todo when an edited todo already holds its id, leaving that one as is
 - Attributes the code does not know are kept on rewrite (`domain/line-attributes.core.ts`).
 - Two files hold todos, each a `TodoList` named by `TodoListName` (`domain/todo-list.core.ts`): `main` for `todo.md`, `work` for `todo-taff.md`, the day-to-day work of the owner's assignments. Only `main` reaches the today screen (`isTodoListShownOnToday`).
 - The Todo screen shows one merged list of `main` and `work`. A work todo wears « taff », and every row acts on its own list. The quick add always writes to `main`.

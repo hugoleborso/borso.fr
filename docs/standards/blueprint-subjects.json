@@ -729,18 +729,6 @@
   "apps/last-loop-lepin/api/src/edition/edition.types.ts": {
     "EditionStatus": "domain-types-module"
   },
-  "apps/last-loop-lepin/api/src/helpers/client-address/client-address.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/api/src/helpers/client-address/client-address.core.ts": {
-    "resolveClientAddress": "client-address-resolution"
-  },
-  "apps/last-loop-lepin/api/src/helpers/client-address/client-address.environment.test.ts": {
-    "describe": "test-middleware-integration"
-  },
-  "apps/last-loop-lepin/api/src/helpers/client-address/client-address.environment.ts": {
-    "readClientAddress": "environment-reader"
-  },
   "apps/last-loop-lepin/api/src/helpers/geo/geo.core.test.ts": {
     "describe": "test-pure-unit"
   },
@@ -1510,15 +1498,6 @@
   },
   "apps/pragma/api/src/free-slots/member-busy-time.core.ts": {
     "selectExcludedMembers": "core-decision"
-  },
-  "apps/pragma/api/src/helpers/client-address/client-address.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/pragma/api/src/helpers/client-address/client-address.environment.test.ts": {
-    "describe": "test-middleware-integration"
-  },
-  "apps/pragma/api/src/helpers/client-address/client-address.environment.ts": {
-    "readClientAddress": "environment-reader"
   },
   "apps/pragma/api/src/helpers/json/json.core.test.ts": {
     "describe": "test-pure-unit"
@@ -4128,18 +4107,6 @@
   "apps/talos/api/src/helpers/calendar/paris-clock.utils.ts": {
     "formatParisDate": "utils-formatter"
   },
-  "apps/talos/api/src/helpers/client-address/client-address.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/talos/api/src/helpers/client-address/client-address.core.ts": {
-    "resolveClientAddress": "client-address-resolution"
-  },
-  "apps/talos/api/src/helpers/client-address/client-address.environment.test.ts": {
-    "describe": "test-middleware-integration"
-  },
-  "apps/talos/api/src/helpers/client-address/client-address.environment.ts": {
-    "readClientAddress": "environment-reader"
-  },
   "apps/talos/api/src/helpers/crypto/secret-comparison.utils.ts": {
     "areSecretsEqual": "utils-pure-module"
   },
@@ -5362,6 +5329,15 @@
   },
   "infra/shared/vitest.config.ts": {
     "defineConfig": "workspace-test-config"
+  },
+  "packages/shared/http/client-address.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "packages/shared/http/client-address.environment.test.ts": {
+    "describe": "test-node-adapter"
+  },
+  "packages/shared/http/client-address.environment.ts": {
+    "readClientAddress": "environment-reader"
   },
   "packages/shared/persistence/database/conflict-abort.core.test.ts": {
     "describe": "test-pure-unit"

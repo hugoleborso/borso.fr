@@ -166,8 +166,8 @@
       ]
     },
     "packages/shared": {
-      "entry": ["persistence/**/*.test.ts", "vitest.mutation.config.ts"],
-      "project": ["persistence/**/*.ts"]
+      "entry": ["persistence/**/*.test.ts", "http/**/*.test.ts", "vitest.mutation.config.ts"],
+      "project": ["persistence/**/*.ts", "http/**/*.ts"]
     },
     "infra/shared": {
       "entry": ["bin/shared.ts", "test/unit/**/*.test.ts"],
