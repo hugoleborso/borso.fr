@@ -47,7 +47,7 @@ describe('noBroadKill', () => {
     ['before a chain', 'git commit -m "x"; pkill -f "vite" && ls', 'pkill -f "vite"'],
     [
       'after an echo that names it',
-      'echo "pkill -f x"; pkill -f "vite --port 5199"',
+      'echo " pkill -f x"; pkill -f "vite --port 5199"',
       'pkill -f "vite --port 5199"',
     ],
   ])(
