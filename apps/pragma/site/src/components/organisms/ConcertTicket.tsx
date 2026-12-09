@@ -56,12 +56,18 @@ const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size';
 const POSTER_PART_CLASS =
   'flex overflow-hidden bg-stage-bg ticket-split:h-0 ticket-split:min-h-full ' + OPENING_CLASS;
 const STACKED_WIDTH_CLASS = {
-  loading: { ticket: 'ticket-stacked:w-full', poster: 'ticket-stacked:w-full' },
+  loading: {
+    ticket:
+      'max-md:ticket-stacked:w-[min(100%,calc((100svh-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
+      'md:ticket-stacked:w-[min(100%,calc((100svh-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+    poster: 'ticket-stacked:w-full',
+  },
   loaded: { ticket: 'ticket-stacked:w-fit', poster: 'ticket-stacked:w-auto' },
 } as const;
 const POSTER_IMAGE_CLASS =
   'block aspect-[auto_210/297] max-w-full ticket-stacked:h-auto ' +
-  'ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))] ' +
+  'max-md:ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))] ' +
+  'md:ticket-stacked:max-h-[calc(100svh-232px-max(28px,env(safe-area-inset-bottom)))] ' +
   'ticket-split:h-full ticket-split:w-auto ticket-split:max-w-none';
 const COUPON_STUB_CLASS =
   'flex items-center gap-3.5 rounded-stub border-[1.5px] border-dashed border-ink px-3 py-2 ' +
@@ -243,9 +249,8 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
   const band = <DateBand concert={concert} look={look} />;
   const isMessageAfterCoupon = layout === 'poster' && concert.message !== null;
   const isVenueLast = concert.message === null && concert.prize === null;
-  const [loadedPosterUrl, setLoadedPosterUrl] = useState<string | null>(null);
-  const stackedWidth =
-    STACKED_WIDTH_CLASS[loadedPosterUrl === concert.posterUrl ? 'loaded' : 'loading'];
+  const [isPosterLoaded, setPosterLoaded] = useState(false);
+  const stackedWidth = STACKED_WIDTH_CLASS[isPosterLoaded ? 'loaded' : 'loading'];
   return (
     <article
       data-ticket-split={look.split}
@@ -263,7 +268,7 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
             source={concert.posterUrl}
             alternativeText={t('concerts.posterAlt', { venue: concert.venue ?? '' })}
             className={composeClassName(POSTER_IMAGE_CLASS, stackedWidth.poster)}
-            onLoad={() => setLoadedPosterUrl(concert.posterUrl)}
+            onLoad={() => setPosterLoaded(true)}
           />
         </div>
       )}

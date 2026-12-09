@@ -11,8 +11,8 @@ and the tests that hold them. A `Held by` path is relative to `apps/pragma/`.
   1024 px it sits beside the details and takes their height. Below, it sits
   above the date band, shrunk so the date band starts above "Je serai là !",
   and the ticket takes its width once the poster has loaded. Until then, or
-  if it never loads, the poster's part keeps the A4 proportions at full
-  width. Without one, the date band is the top of
+  if it never loads, the poster's part is an A4 frame. Once loaded, a
+  refetch that signs the poster's URL again keeps that width. Without one, the date band is the top of
   the ticket. The venue
   links to a Google Maps search for it. The message sits right under the
   venue, except when a ticket with a poster is stacked, below 1024 px, where it
@@ -75,7 +75,7 @@ Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › says the em
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › asks for a real email under the field when the address is a throwaway one
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › shows only the next concert, its venue as a map search, its message and its prize, and no way to the members area
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › moves the message after the prize coupon on a stacked ticket only when the concert has a poster
-Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › sizes the poster part to the poster, so no band shows beside it
+Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › keeps an A4 frame while the poster loads, then sizes the poster part to the poster
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › shows no prize coupon when the concert has none
 Held by: `site/src/routes/concerts/concert-ticket.core.test.ts` › opens a map search for the venue as typed
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › shows a concert already signed up for in this browser as done

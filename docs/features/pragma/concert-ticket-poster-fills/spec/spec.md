@@ -30,17 +30,20 @@ A4 poster):
    only on a page whose ticket has a poster. Below 1024 px a
    ticket with a poster stacks like on a phone. A ticket without a poster
    keeps its 768 px breakpoint.
-3. On a stacked ticket, the poster's height is capped so the top of the date
-   band shows above the action bar on the first screen. The cap is the
-   screen's small height less 200 px and less the action bar's bottom
-   padding, which is the bottom safe area and at least 28 px. On a phone the
-   200 px is the 62 px above the ticket, the action bar's 72 px above that
-   padding, and about 66 px of date band, so its day shows whole.
+3. On a stacked ticket, the poster's height is capped so the day of the
+   date band shows whole above the action bar's button on the first screen.
+   The cap is the screen's small height less the action bar's bottom
+   padding, which is the bottom safe area and at least 28 px, and less
+   200 px on a phone or 232 px from 768 px. The 200 px is the 62 px above the
+   ticket, the action bar's 72 px above that padding, and about 66 px of
+   date band. From 768 px the space above the ticket is 94 px, 32 px more.
 4. Nothing is cropped. A ticket without a poster changes only as bullet 7
    says.
-5. While the poster loads, or if it fails to load, its part keeps the A4
-   proportions. A stacked ticket keeps the full width until the poster has
-   loaded, then takes the poster's width.
+5. While the poster loads, or if it fails to load, its part is an A4 frame.
+   On a stacked ticket the frame is as wide as an A4 poster at the cap, or
+   the full width when that is narrower. Once a poster has loaded, the
+   ticket keeps the poster's width, even when a refetch gives the poster a
+   newly signed URL.
 6. At 375 px wide the page does not scroll sideways.
 7. Visual validation found that a ticket without a poster, from 768 to
    1023 px, wrote "Punk Paradise" at 60 px in a 248 px column, so "Paradise"

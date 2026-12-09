@@ -136,24 +136,54 @@ describe('the public concert sign-up page', () => {
     );
   });
 
-  it('sizes the poster part to the poster, so no band shows beside it', async () => {
+  it('keeps an A4 frame while the poster loads, then sizes the poster part to the poster', async () => {
     const posterUrl = 'https://cdn.example/poster.png';
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl }],
     });
     const poster = await screen.findByAltText(/Le Pop-Up du Label/);
     const ticket = poster.closest('article');
-    expect(ticket?.className).toContain('ticket-stacked:w-full');
+    expect(ticket?.className).toContain(
+      'max-md:ticket-stacked:w-[min(100%,calc((100svh-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+    );
+    expect(ticket?.className).not.toContain('ticket-stacked:w-fit');
     expect(poster.className).toContain('aspect-[auto_210/297]');
+    expect(poster.className).toContain('ticket-stacked:w-full');
     fireEvent.load(poster);
     expect(poster.className).not.toContain('object-contain');
+    expect(poster.className).toContain('ticket-stacked:w-auto');
     expect(poster.className).toContain(
-      'ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))]',
+      'max-md:ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+    expect(poster.className).toContain(
+      'md:ticket-stacked:max-h-[calc(100svh-232px-max(28px,env(safe-area-inset-bottom)))]',
     );
     expect(poster.className).toContain('ticket-split:h-full');
     expect(ticket?.dataset.ticketSplit).toBe('lg');
     expect(ticket?.className).toContain('ticket-stacked:w-fit');
     expect(ticket?.className).toContain('ticket-split:grid-cols-[auto_28rem]');
+  });
+
+  it('keeps the poster width when a refetch signs the poster URL again', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const upcoming = {
+      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png?signature=1' }],
+    };
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), upcoming, 200, queryClient);
+    const poster = await screen.findByAltText(/Le Pop-Up du Label/);
+    fireEvent.load(poster);
+    upcoming.concerts = [
+      { ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png?signature=2' },
+    ];
+    await queryClient.invalidateQueries();
+    await waitFor(() => {
+      expect(screen.getByAltText(/Le Pop-Up du Label/).getAttribute('src')).toContain(
+        'signature=2',
+      );
+    });
+    const refetchedPoster = screen.getByAltText(/Le Pop-Up du Label/);
+    expect(refetchedPoster.closest('article')?.className).toContain('ticket-stacked:w-fit');
+    expect(refetchedPoster.className).toContain('ticket-stacked:w-auto');
   });
 
   it('keeps the side-by-side ticket from 768 px when the concert has no poster', async () => {
