@@ -171,8 +171,8 @@ Held by: `api/src/concert-registrations/concert-registrations.controller.test.ts
 - A poster key is accepted only under `poster/<sessionId>/`
   (`isPosterKeyAcceptable`), because the public page signs a GET URL for
   it. Any other key answers 422 `foreign-poster-key`.
-- A preview clone nullifies `poster_s3_key`, since the preview cannot read
-  the production bucket.
+- A preview clone keeps `poster_s3_key`. The preview reads a `poster/`
+  key from the production bucket when its own bucket lacks it.
 - The poster types, the poster size, the message length, the prize label length and the sign-up's
   first name and email lengths are declared once in
   `domain/input-limits.core.ts`. The API's schemas and the site's forms
