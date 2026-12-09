@@ -30,7 +30,7 @@ const ARGON2_PARALLELISM = 4;
 const FIRST_SESSION_EPOCH = 1;
 
 // @FollowsBlueprint service-facade-reexport
-export { readClientAddress } from '../helpers/client-address/client-address.environment';
+export { readClientAddress } from '@borso/shared/http/client-address';
 
 interface ConsumedAttempt {
   readonly bucketKey: string;

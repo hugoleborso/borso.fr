@@ -40,7 +40,7 @@ import { hashToken } from './token.core';
 import { mintOpaqueToken, type ReportFailure } from './token.service';
 
 // @FollowsBlueprint service-facade-reexport
-export { readClientAddress } from '../helpers/client-address/client-address.environment';
+export { readClientAddress } from '@borso/shared/http/client-address';
 export {
   authenticateAccessToken,
   exchangeToken,

@@ -8,6 +8,7 @@
     "./persistence/browser/stored-value": "./persistence/browser/stored-value.core.ts",
     "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts",
     "./persistence/database/lock-waiters": "./persistence/database/lock-waiters.adapter.ts",
+    "./http/client-address": "./http/client-address.environment.ts",
     "./build/browser-floor": "./build/browser-floor.config.ts"
   },
   "scripts": {

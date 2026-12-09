@@ -58,7 +58,7 @@ export { SESSION_COOKIE_NAME } from './session-cookie.utils';
 export { SESSION_LIFETIME_MS } from './session.core';
 export { isSecureCookieStage } from './auth.core';
 export { readStage } from './auth.environment';
-export { readClientAddress } from '../helpers/client-address/client-address.environment';
+export { readClientAddress } from '@borso/shared/http/client-address';
 
 const CHALLENGE_LIFETIME_MINUTES = 5;
 const CHALLENGE_LIFETIME_MS = CHALLENGE_LIFETIME_MINUTES * 60 * 1000;
