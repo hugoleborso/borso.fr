@@ -38,7 +38,11 @@ export const noBroadKill: Check = {
     const commandToRun = stripStringBodies(command);
     for (const [pattern, reason] of NAME_KILLS) {
       const kill = pattern.exec(commandToRun);
-      if (kill !== null) return refuseNameKill(kill[0].trim(), reason);
+      if (kill === null) continue;
+      const segment = [...command.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))]
+        .map(([match]) => match)
+        .find((match) => stripStringBodies(match) === kill[0]);
+      return refuseNameKill((segment ?? kill[0]).trim(), reason);
     }
     if (!BROWSER_CLOSE_ALL.test(commandToRun)) return PASS;
     return refuse(RULE, 'reached for agent-browser close --all on a machine other agents share', [

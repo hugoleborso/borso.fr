@@ -1,6 +1,6 @@
 # ADR-2026-12-09T1308: pragma previews clone concert posters and read them from the production uploads bucket
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-09
 - **Deciders:** Hugo Borsoni
 - **Tags:** concert-ticket-poster-fills, cdk, data, previews
