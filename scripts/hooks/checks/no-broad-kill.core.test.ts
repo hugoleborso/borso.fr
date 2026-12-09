@@ -44,9 +44,14 @@ describe('noBroadKill', () => {
     ['behind sudo', 'sudo killall node', 'killall node'],
     ['after a chain', 'ls; killall5 -9', 'killall5 -9'],
     ['on a later line', 'echo start\npkill vitest', 'pkill vitest'],
-    ['before a chain', 'git commit -m "x"; pkill -f "vite" && ls', 'pkill -f ""'],
+    ['before a chain', 'git commit -m "x"; pkill -f "vite" && ls', 'pkill -f "vite"'],
+    [
+      'after an echo that names it',
+      'echo "pkill -f x"; pkill -f "vite --port 5199"',
+      'pkill -f "vite --port 5199"',
+    ],
   ])(
-    'refuses a name kill %s and quotes it, since a logged command is cut',
+    'refuses a name kill %s and quotes it as typed, since a logged command is cut',
     (_shape, command, kill) => {
       const summary = `reached for \`${kill}\` on a machine other agents share`;
       expect(noBroadKill.run(buildInput(command), WORLD)).toMatchObject({ summary });

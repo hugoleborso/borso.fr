@@ -62,6 +62,11 @@ Configurable via `DsqlSchemaCloneFromConfig`:
 - **Re-deploy of the same PR**: `ON CONFLICT DO NOTHING` keeps existing
   rows; new prod rows propagate. Deletions in prod don't propagate
   (acceptable for preview — re-create the PR if you need a fresh start).
+  The same holds for a change to `cloneFromSchema.columnsToNullify`: a
+  column that stops being nulled keeps its NULL in every row already
+  cloned. PR #475 stopped nulling pragma's `poster_s3_key`, and its own
+  preview showed a poster only once the PR was closed, its preview torn
+  down, and the PR reopened.
 - **A singleton row that exists to mirror the source** (a credential or
   config row with a fixed primary key): `ON CONFLICT DO NOTHING` is
   wrong for it, because the conflict clause keeps the stale copy
