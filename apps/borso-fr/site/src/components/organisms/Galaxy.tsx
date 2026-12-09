@@ -3,9 +3,10 @@
 // SPDX-FileContributor: ported to TSX for borso.fr from https://github.com/DavidHDev/react-bits (components/Backgrounds/Galaxy/Galaxy.jsx)
 
 import { Color, Mesh, type OGLRenderingContext, Program, Renderer, Triangle } from 'ogl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readJumpIntensity } from '../../warp/warp-jump.store';
 import { easeTowards, selectStarClock } from './galaxy-clock.core';
+import { isLostContextToRebuildOnceVisible } from './galaxy-context.core';
 import { FRAGMENT_SHADER, VERTEX_SHADER } from './galaxy-shaders';
 
 const POINTER_INACTIVE = 0;
@@ -131,6 +132,7 @@ export function Galaxy({
   const smoothPointer = useRef({ x: CENTRE, y: CENTRE });
   const targetPointerActivity = useRef(POINTER_INACTIVE);
   const smoothPointerActivity = useRef(POINTER_INACTIVE);
+  const [contextGeneration, setContextGeneration] = useState(0);
 
   /**
    * @Blueprint lint-exception
@@ -226,6 +228,25 @@ export function Galaxy({
     frame.handle = requestAnimationFrame(update);
     container.appendChild(renderingContext.canvas);
 
+    const rebuildContext = () => {
+      setContextGeneration((generation) => generation + 1);
+    };
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      cancelAnimationFrame(frame.handle);
+    };
+    const rebuildLostContextOnceVisible = () => {
+      const isToRebuild = isLostContextToRebuildOnceVisible(
+        document.visibilityState,
+        renderingContext.isContextLost(),
+      );
+      if (isToRebuild) rebuildContext();
+    };
+    renderingContext.canvas.addEventListener('webglcontextlost', onContextLost);
+    renderingContext.canvas.addEventListener('webglcontextrestored', rebuildContext);
+    document.addEventListener('visibilitychange', rebuildLostContextOnceVisible);
+    window.addEventListener('pageshow', rebuildLostContextOnceVisible);
+
     const detachPointer = ATTACH_POINTER[`${isMouseInteractive}`](container, {
       onPointerMove: (event) => {
         const bounds = container.getBoundingClientRect();
@@ -243,6 +264,10 @@ export function Galaxy({
     return () => {
       cancelAnimationFrame(frame.handle);
       window.removeEventListener('resize', resize);
+      renderingContext.canvas.removeEventListener('webglcontextlost', onContextLost);
+      renderingContext.canvas.removeEventListener('webglcontextrestored', rebuildContext);
+      document.removeEventListener('visibilitychange', rebuildLostContextOnceVisible);
+      window.removeEventListener('pageshow', rebuildLostContextOnceVisible);
       detachPointer();
       container.removeChild(renderingContext.canvas);
       renderingContext.getExtension('WEBGL_lose_context')?.loseContext();
@@ -264,6 +289,7 @@ export function Galaxy({
     repulsionStrength,
     autoCenterRepulsion,
     isTransparent,
+    contextGeneration,
   ]);
 
   return <div ref={containerRef} className={CANVAS_CONTAINER_CLASS_NAME} />;
