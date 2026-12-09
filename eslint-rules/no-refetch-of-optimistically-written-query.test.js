@@ -1,6 +1,7 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { afterAll } from 'vitest';
 import rule from './no-refetch-of-optimistically-written-query.js';
 import { createRuleTester } from './rule-tester.js';
 
@@ -20,6 +21,10 @@ writeFileSync(
   };`,
 );
 const FILE_BESIDE_THE_MODULES = path.join(MODULE_FOLDER, 'deletions.queries.ts');
+
+afterAll(() => {
+  rmSync(MODULE_FOLDER, { recursive: true, force: true });
+});
 
 const KEYS = `
   const editionKeys = {

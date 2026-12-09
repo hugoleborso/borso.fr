@@ -31,7 +31,7 @@ describe('markAsDialogInitialFocus', () => {
   it('marks the element the modal dialog focuses when it opens', () => {
     const link = document.createElement('a');
     markAsDialogInitialFocus(link);
-    expect(link.hasAttribute('autofocus')).toBe(true);
+    expect(link.getAttribute('autofocus')).toBe('');
   });
 
   it('does nothing for a missing node', () => {
