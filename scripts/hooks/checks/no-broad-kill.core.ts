@@ -18,15 +18,6 @@ const NAME_KILLS = [
   ],
 ] as const;
 
-function quoteAsTyped(command: string, pattern: RegExp, stripped: string): string {
-  const typed = command.match(new RegExp(pattern.source, `${pattern.flags}g`)) ?? [];
-  return (
-    typed
-      .map((segment) => segment.trim())
-      .find((segment) => stripStringBodies(segment) === stripped) ?? stripped
-  );
-}
-
 function refuseNameKill(segment: string, reason: string): Verdict {
   return refuse(RULE, `reached for \`${segment}\` on a machine other agents share`, [
     reason,
@@ -47,8 +38,10 @@ export const noBroadKill: Check = {
     const commandToRun = stripStringBodies(command);
     for (const [pattern, reason] of NAME_KILLS) {
       const kill = pattern.exec(commandToRun);
-      if (kill !== null)
-        return refuseNameKill(quoteAsTyped(command, pattern, kill[0].trim()), reason);
+      if (kill === null) continue;
+      const typed = command.match(new RegExp(pattern.source, `${pattern.flags}g`)) ?? [];
+      const segment = typed.find((match) => stripStringBodies(match) === kill[0]) ?? kill[0];
+      return refuseNameKill(segment.trim(), reason);
     }
     if (!BROWSER_CLOSE_ALL.test(commandToRun)) return PASS;
     return refuse(RULE, 'reached for agent-browser close --all on a machine other agents share', [

@@ -24,12 +24,9 @@ export const noPrettier: Check = {
   tools: /^Bash$/u,
   run(input, world) {
     const command = input.tool_input?.['command'];
-    if (typeof command !== 'string') return PASS;
-    if (world.readText(OXFMT_BINARY) === null) return PASS;
-    const isAnyCommandPrettier = listSimpleCommands(command).some(({ name, args }) =>
-      isRunningPrettier([name, ...args]),
-    );
-    if (!isAnyCommandPrettier) return PASS;
+    if (typeof command !== 'string' || world.readText(OXFMT_BINARY) === null) return PASS;
+    const commands = listSimpleCommands(command);
+    if (!commands.some(({ name, args }) => isRunningPrettier([name, ...args]))) return PASS;
     return refuse(RULE, 'ran Prettier in a repository that formats with oxfmt', [
       'This repository formats with oxfmt, and Prettier rewrites lines oxfmt leaves alone.',
       'Format only the files you changed, with oxfmt:',
