@@ -35,6 +35,6 @@ Prove each one with a held-lock test, as
 [`a-race-test-must-prove-the-race-happened.md`](./a-race-test-must-prove-the-race-happened.md)
 says.
 
-Still open on talos after PR #473: `todo.add` takes a `commitmentSlug` without
-checking that the commitment exists, so a todo can name a deleted one, and
-`/lint` does not report it.
+The kaizen of PR #473 found the same gap in `todo.add`, which took a
+`commitmentSlug` without checking that the commitment exists. It now reads the
+commitment with the same lock and answers `commitment-not-found`.
