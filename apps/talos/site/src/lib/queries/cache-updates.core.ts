@@ -79,6 +79,13 @@ export function removeBySlug<Item extends { readonly slug: string }>(
   return items.filter((item) => item.slug !== slug);
 }
 
+export function removeByPath<Item extends { readonly path: string }>(
+  items: readonly Item[],
+  path: string,
+): Item[] {
+  return items.filter((item) => item.path !== path);
+}
+
 export function removeById<Item extends { readonly id: string }>(
   items: readonly Item[],
   itemId: string,

@@ -7,7 +7,12 @@ import { RequireSession } from './components/organisms/RequireSession';
 import { TracedRoutes } from './observability/error-reporting.adapter';
 import { ROUTINE_RUN_LIST_PATH } from './lib/routine-run.core';
 import { TALK_PATH } from './lib/talk-to-talos.core';
-import { buildTodoListHref, TODO_LIST_ROUTES } from './lib/wikilinks.core';
+import {
+  BRAIN_ROUTE,
+  buildTodoListHref,
+  COMMITMENT_LIST_ROUTE,
+  TODO_LIST_ROUTES,
+} from './lib/wikilinks.core';
 import {
   loadBrainEntryPage,
   loadBrainPage,
@@ -98,8 +103,8 @@ export function App(): JSX.Element {
                 path={`${TODO_LIST_ROUTES.work}/:id`}
                 element={<TodoDetailPage list="work" />}
               />
-              <Route path="/commitments" element={<CommitmentsPage />} />
-              <Route path="/commitments/*" element={<CommitmentDetailPage />} />
+              <Route path={COMMITMENT_LIST_ROUTE} element={<CommitmentsPage />} />
+              <Route path={`${COMMITMENT_LIST_ROUTE}/*`} element={<CommitmentDetailPage />} />
               <Route path="/relations" element={<RelationsPage />} />
               <Route path="/recurring" element={<RecurringTasksPage />} />
               <Route path="/drafts" element={<DraftsPage />} />
@@ -107,7 +112,7 @@ export function App(): JSX.Element {
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/history/briefs/:date" element={<PastBriefPage />} />
               <Route path="/history/reviews/:week" element={<WeeklyReviewPage />} />
-              <Route path="/brain" element={<BrainPage />} />
+              <Route path={BRAIN_ROUTE} element={<BrainPage />} />
               <Route path="/brain/graph" element={<GraphPage />} />
               <Route path="/brain/page/*" element={<BrainEntryPage />} />
               <Route path={ROUTINE_RUN_LIST_PATH} element={<RoutineRunsPage />} />

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { composeDiscussionText, selectSubjectPhraseKey } from './action-sheet.core';
+import {
+  composeDiscussionText,
+  isSheetDiscussable,
+  selectSubjectPhraseKey,
+} from './action-sheet.core';
 
 describe('selectSubjectPhraseKey', () => {
   it('names each kind of subject with its own phrase', () => {
@@ -21,5 +25,12 @@ describe('composeDiscussionText', () => {
 
   it('keeps the subject alone when nothing more is asked', () => {
     expect(composeDiscussionText('Page « Alice »', undefined)).toBe('Page « Alice »');
+  });
+});
+
+describe('isSheetDiscussable', () => {
+  it('offers the discussion unless the sheet turns it off', () => {
+    expect(isSheetDiscussable({})).toBe(true);
+    expect(isSheetDiscussable({ isDiscussable: false })).toBe(false);
   });
 });

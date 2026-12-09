@@ -139,7 +139,7 @@ Commitments, proposals and drafts render the same way from `attributes` + `body`
 - 500 operations max per call; the client splits larger batches. The service applies them in order, in transactions of at most 2,500 rows each; all-or-nothing **per call** when the call fits in one transaction, otherwise per chunk, and the response says which chunks applied.
 - Validation is Zod, before any write: one invalid operation rejects the whole call with 400 `{ error, operationIndex, issues }`.
 - Secret guard: any string field matching the secret patterns (`ghp_`, `github_pat_`, `\bsk-[A-Za-z0-9]{16,}` (so a word such as `Spendesk-…` passes), `xox[bap]-`, `AKIA[0-9A-Z]{16}`, `-----BEGIN`, a `password:` / `mot de passe:` followed by a value) rejects the call with 400.
-- Response 200: `{ applied: number, replayed: boolean, results: { index, op, id?: string, status: "created" \| "updated" \| "unchanged" }[], chunks: { from, to, committed: boolean }[] }`.
+- Response 200: `{ applied: number, replayed: boolean, results: { index, op, id?: string, status: "created" \| "updated" \| "unchanged" \| "deleted" }[], chunks: { from, to, committed: boolean }[] }`.
 
 Operations (`op` field; other fields camelCase):
 
@@ -159,6 +159,7 @@ Operations (`op` field; other fields camelCase):
 | `citation.add` | `slug`, `sourceRef` | idempotent |
 | `commitment.upsert` | `slug`, `direction?`, `counterpart?`, `action?`, `due?`, `status`, `attributes?`, `body?` | |
 | `commitment.status` | `slug`, `status`, `note?` | `note` appended to « Suivi » as `- <today> : <note>` |
+| `commitment.delete` | `slug` | deletes the `memory_commitment` row and every `memory_relation` whose `from_slug` or `to_slug` is the slug; the todos whose `commitment_slug` is the slug keep living with a null `commitment_slug`. Status `deleted`. Its event has `after: null` and a `before` holding the deleted row plus `relations` (the deleted relation rows) and `todoIds` (the unlinked todos). Wikilinks to the slug in other bodies are left as written |
 | `todo.add` | `list`, `text`, `dueDate?`, `commitmentSlug?`, `sourceRef?`, `addedOn?`, `id?`, `position?`, `done?`, `doneOn?`, `extra?` | returns `id`. `doneOn` is stored as given, never defaulted (an imported done todo may have no day) |
 | `todo.update` | `id`, `text?`, `done?`, `dueDate?` (null clears), `doneOn?`, `extra?` (`[[key, value], …]`) | `done: true` without `doneOn` sets today. `extra` merges into the stored pairs, in order: a pair replaces the value of the pair with the same key in place, or is appended when the key is new; an empty value removes the key; pairs not named are kept in their order; the id is kept. A key or a value holding `\|` or a line break, or an empty key, refuses the call with the operation's index |
 | `todo.remove` | `id` | `removed = true` |
@@ -211,7 +212,7 @@ What the API does where the contract leaves a choice or DSQL forbids the letter 
 - Search folds accents with `translate()`, because DSQL has no `unaccent` and its `lower()` leaves accented capitals as they are.
 - When a call spans several chunks and a later one fails, the earlier chunks stay committed, the response is 200 with `error` and the `chunks` flags, and that partial response is what a replay of the key returns; the client resends the rest under a new key.
 - An invalid envelope (missing key, more than 500 operations) answers 400 `{ error }`; an invalid operation answers 400 `{ error, operationIndex, issues }`; a secret in `summary`, `actor` or `runId` answers 400 with `operationIndex: null`.
-- Unknown pages, facts, relations, todos, commitments, proposals and drafts answer 404, a removed draft included for `draft.delete` (when unknown) and `draft.status`; a stale `expectedVersion`, a stale `expectedStatus`, a source rewritten with different content, and a rename onto a taken slug answer 409; an unknown verb answers 400.
+- Unknown pages, facts, relations, todos, commitments, proposals and drafts answer 404, a removed draft included for `draft.delete` (when unknown) and `draft.status`, and a deleted commitment for `commitment.delete`; a stale `expectedVersion`, a stale `expectedStatus`, a source rewritten with different content, and a rename onto a taken slug answer 409; an unknown verb answers 400.
 
 ## 10. Assistant connector (`/mcp`)
 

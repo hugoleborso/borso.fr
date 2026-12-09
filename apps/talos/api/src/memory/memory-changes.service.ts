@@ -53,6 +53,7 @@ import {
   writeDocumentOperation,
   writeJournalOperation,
 } from './memory-record-operations.service';
+import { removeCommitmentOperation } from './memory-commitment-operations.service';
 import {
   changeDraftStatusOperation,
   removeDraftOperation,
@@ -84,6 +85,7 @@ const OPERATION_HANDLERS: { readonly [Name in OperationName]: OperationHandler<N
   'citation.add': addCitationOperation,
   'commitment.upsert': upsertCommitmentOperation,
   'commitment.status': changeCommitmentStatusOperation,
+  'commitment.delete': removeCommitmentOperation,
   'todo.add': addTodoOperation,
   'todo.update': updateTodoOperation,
   'todo.remove': removeTodoOperation,

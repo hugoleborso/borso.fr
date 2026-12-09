@@ -15,6 +15,7 @@ export interface ActionSheetContent {
   readonly details?: readonly string[];
   readonly request?: string;
   readonly actions?: readonly ActionSheetAction[];
+  readonly isDiscussable?: false;
 }
 
 interface ActionSheetStore {

@@ -91,6 +91,7 @@ export function selectOperationSubject(operation: ChangeOperation): OperationSub
       return { objectType: 'source', objectId: operation.slug };
     case 'commitment.upsert':
     case 'commitment.status':
+    case 'commitment.delete':
       return { objectType: 'commitment', objectId: operation.slug };
     case 'todo.add':
       return { objectType: 'todo', objectId: operation.id ?? operation.list };

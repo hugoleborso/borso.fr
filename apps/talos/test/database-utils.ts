@@ -1,6 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { getDatabase } from '../api/src/database/client';
-import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
+import {
+  createLockHelpers,
+  holdWritesToTable,
+} from '@borso/shared/persistence/database/lock-waiters';
 
 const ALL_TABLES = [
   'auth_attempt',
@@ -38,4 +41,7 @@ export async function truncateAllTables(): Promise<void> {
   );
 }
 
-export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);
+export { holdWritesToTable };
+
+export const { runWithWritesToTableHeld, runSecondWhileFirstWaitsOnHold } =
+  createLockHelpers(getDatabase);
