@@ -1,0 +1,40 @@
+---
+summary: 'Adding a hard delete makes every write that checks the row exists and then refers to it a race. Lock the row both writers meet, in the check, and list those writes before coding the delete: `grep` for the reads of its table.'
+triggers:
+  paths:
+    - 'apps/*/api/src/**/*operations.service.ts'
+    - 'apps/*/api/src/**/*.repository.ts'
+---
+
+# A new delete turns every existence check into a race
+
+Before PR #473 a talos commitment could not disappear, so `relation.add`
+checked its target with a plain read and inserted. The delete made that read
+stale. The technical validator probed it in round 1: a `relation.add` to a
+commitment and its `commitment.delete`, sent together, both answered 200, and
+`/api/agent/lint` reported `broken-link` for the relation left behind
+(`docs/features/talos/commitment-delete/validation/technical-validation-2026-12-08-1832.md`,
+row E03).
+
+The delete locked the commitment row with `FOR UPDATE`. The check read it
+without a lock, so the two writers never met. The fix,
+`countPagesWithSlugLockingCommitment` in
+`apps/talos/api/src/memory/memory-positions.repository.ts`, reads the row
+`FOR UPDATE` in the check too. On DSQL, which takes no locks, the same read
+makes the two transactions conflict at commit (`40001`), and the batch
+retries.
+
+Before writing a delete, list every write that refers to the row:
+
+```
+grep -rn '<table or column name>' apps/<app>/api/src --include='*.repository.ts'
+```
+
+Each read that decides a later insert takes the same lock as the delete.
+Prove each one with a held-lock test, as
+[`a-race-test-must-prove-the-race-happened.md`](./a-race-test-must-prove-the-race-happened.md)
+says.
+
+Still open on talos after PR #473: `todo.add` takes a `commitmentSlug` without
+checking that the commitment exists, so a todo can name a deleted one, and
+`/lint` does not report it.

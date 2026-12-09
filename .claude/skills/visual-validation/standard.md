@@ -31,7 +31,11 @@ dispatched.
   [`the-panel-that-paid-for-a-poll-it-never-rendered.md`](../../../docs/dantotsus/the-panel-that-paid-for-a-poll-it-never-rendered.md).
 - **Write reachability.** A setlists index listed only concerts that already
   had a setlist, so a band whose every concert had one could create no other
-  anywhere.
+  anywhere. The row asks whether anything creates the record, not whether
+  this screen does: on PR #473 talos's agents wrote commitments, and a FAIL
+  for the screen's missing button held the pull request 3 h 17 min for a
+  product answer. See
+  [`the-create-button-question-that-held-a-finished-pr.md`](../../../docs/dantotsus/the-create-button-question-that-held-a-finished-pr.md).
 - **Pixel-content checks.** DOM assertions pass on an image that never
   rendered.
 
