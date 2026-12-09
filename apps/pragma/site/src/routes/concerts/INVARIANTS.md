@@ -6,22 +6,27 @@ and the tests that hold them. A `Held by` path is relative to `apps/pragma/`.
 ## Concert sign-up page
 
 - The page shows the next concert only, the first one the API lists, as a
-  ticket. With a poster, the whole poster shows uncropped above the date
-  band. On a phone the poster shrinks, never cropped, so the ticket down to
-  its prize coupon, or its venue without a prize, ends above "Je serai là !".
-  Without one, the date band is the top of the ticket. The venue
-  links to a Google Maps search for it. The message sits right under the
-  venue, except on a phone when the concert has a poster, where it moves
-  after the prize coupon. The prize coupon shows only when the concert has
-  a prize. No link leads to the members' area.
+  ticket. With a poster, the whole poster shows uncropped and its part of
+  the ticket has the poster's proportions, so no band shows around it. From
+  1024 px it sits beside the details and takes their height. Below, it sits
+  above the date band, shrunk so the date band starts above "Je serai là !",
+  and the ticket takes its width once the poster has loaded. Until then, or
+  if it never loads, the poster's part is an A4 frame. Once loaded, a
+  refetch that signs the poster's URL again keeps that width. Without one,
+  the date band is the top of the ticket. The venue links to a Google Maps
+  search for it. The message sits right under the venue, except when a
+  ticket with a poster is stacked, below 1024 px, where it moves after the
+  prize coupon. The prize coupon shows only when the concert has a prize. No
+  link leads to the members' area.
 - The installed app never shows this page. Opened on `/` in standalone
   display (`readInstallContext`), it redirects to `/app`, the ERP home.
 - Beside "Je serai là !", before and after the sign-up, a calendar button
   opens the concert's calendar file in place
   (`GET /api/concert-registrations/concerts/:sessionId/calendar`). From
   1024 px it reads "Agenda" beside its icon; below, the icon alone. Its
-  tooltip is "Ajouter à mon calendrier". From 768 px the ticket's buttons
-  wrap to another row rather than leave it. The file's rules are in
+  tooltip is "Ajouter à mon calendrier". Once the ticket sits side by side
+  (768 px, or 1024 px with a poster), its buttons wrap to another row rather
+  than leave it. The file's rules are in
   `api/src/concert-registrations/INVARIANTS.md`.
 - "Je serai là !" opens a sheet with a first name and an email. The email
   is sent trimmed and lower case.
@@ -69,8 +74,9 @@ Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › shows the t
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › says the email is already signed up when the server refuses a second one
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › asks for a real email under the field when the address is a throwaway one
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › shows only the next concert, its venue as a map search, its message and its prize, and no way to the members area
-Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › moves the message after the prize coupon on a phone only when the concert has a poster
-Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › caps the poster on a phone to the screen the ticket and the button leave, tighter with a prize
+Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › moves the message after the prize coupon on a stacked ticket only when the concert has a poster
+Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › keeps an A4 frame while the poster loads, then sizes the poster part to the poster
+Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › keeps the poster width when a refetch signs the poster URL again
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › shows no prize coupon when the concert has none
 Held by: `site/src/routes/concerts/concert-ticket.core.test.ts` › opens a map search for the venue as typed
 Held by: `site/src/routes/concerts/ConcertsLandingPage.test.tsx` › shows a concert already signed up for in this browser as done
