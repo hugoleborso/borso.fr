@@ -6,6 +6,7 @@ triggers:
     - 'apps/*/site/src/lib/*viewport*'
     - 'apps/*/site/src/lib/*keyboard*'
     - 'apps/*/site/src/components/molecules/Sheet.tsx'
+    - 'apps/*/site/src/components/organisms/Galaxy.tsx'
   commands:
     - 'scripts/phone\.sh'
     - '\bset viewport 3[0-9][0-9]\b'
@@ -105,6 +106,14 @@ never occur in the sandbox:
 | Bounce past the top or the bottom of the page | `offsetTop` leaves the range 0 to keyboard height, with no keyboard open | The tab bar rose at the top (#333) |
 | Bounce while a sticky header holds a horizontal strip | The compositor can drop the strip's layer | The filter chips vanished after a bounce (#337) |
 | Back from another app, home-screen app | `innerHeight` changes after the last `visualViewport` event, so a gap written on that event stays stale until the next resize | The tab bar sat 45 px below the visible bottom (Sentry `ScreenPlacementBreach`, 2026-11-30). #451 rewrites the gap on `resize`, `pageshow` and `visibilitychange` too |
+| Tab sent to the background, then back | Safari drops the tab's WebGL context, and a canvas with no `webglcontextlost` handler stays blank | The home galaxy showed the bare page colour `#05070d` (#472) |
+
+The lost context is reproducible here, though the backgrounding is not.
+`canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()`
+drops it, and `restoreContext()` brings it back. `agent-browser tab new`, then
+`tab t1`, fires a real hidden-then-visible `visibilitychange` (measured on
+PR #472). See
+[`../dantotsus/the-stars-that-did-not-survive-a-background-tab.md`](../dantotsus/the-stars-that-did-not-survive-a-background-tab.md).
 
 #337 turned pragma's document bounce off, and #343 turned it back on. Below
 `lg` the page header and the tab bar are fixed, so the bounce moves only the
