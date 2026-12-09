@@ -45,6 +45,7 @@ describe('noBroadKill', () => {
     ['after a chain', 'ls; killall5 -9', 'killall5 -9'],
     ['on a later line', 'echo start\npkill vitest', 'pkill vitest'],
     ['before a chain', 'git commit -m "x"; pkill -f "vite" && ls', 'pkill -f "vite"'],
+    ['with a separator inside its quotes', 'pkill -f "vite;x"', 'pkill -f ""'],
     [
       'after an echo that names it',
       'echo " pkill -f x"; pkill -f "vite --port 5199"',
