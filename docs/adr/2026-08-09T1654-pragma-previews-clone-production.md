@@ -115,3 +115,10 @@ If pragma ever holds data belonging to someone who has not agreed to it being
 copied into previews — another band, a paying customer — the trade collapses
 and previews should go back to a fixture, or to a pseudonymising
 `columnsToNullify` on `member.first_name`.
+
+## Amendment, 2026-12-09: posters are cloned
+
+`session.poster_s3_key` is no longer nulled. A preview reads the poster from
+production's uploads bucket when its own bucket lacks the key, as it does for
+takes. See [ADR-2026-12-09T1308](./2026-12-09T1308-pragma-previews-clone-posters-and-read-them-from-production.md).
+`member.avatar_s3_key` is still nulled.

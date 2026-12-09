@@ -51,6 +51,19 @@ A4 poster):
    Its venue keeps its 32 px size until 1024 px, where the column is wide
    enough for 60 px.
 
+## Previews keep the poster
+
+The operator asked to test the ticket on the preview and found no poster:
+previews null `session.poster_s3_key`, because the poster object lives in
+production's bucket. He asked to keep the poster data.
+
+8. A new preview clones each concert's poster key, and its API signs the
+   poster against production's uploads bucket when its own bucket lacks the
+   key, as for takes. It reads `poster/*` there and writes nothing
+   ([ADR-2026-12-09T1308](../../../../adr/2026-12-09T1308-pragma-previews-clone-posters-and-read-them-from-production.md)).
+9. A poster uploaded on a preview still goes to the preview's own bucket and
+   is read from there.
+
 ## Out of scope
 
 - A landscape poster, or a message long enough that the side-by-side ticket
