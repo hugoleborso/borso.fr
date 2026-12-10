@@ -29,6 +29,7 @@ import {
   assistantClientTable,
   assistantGrantTable,
 } from './oauth.schema';
+import { hashToken } from './token.core';
 
 const ISSUER = 'https://pragma.test';
 const CONSENT_ORIGIN = 'https://site.pragma.test';
@@ -511,6 +512,32 @@ describe('oauth controller (back-e2e)', () => {
     expect(await countGrants()).toBe(0);
   });
 
+  it('refuses a code presented by another client or for another redirect address', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    const otherClientId = await registerClient(app);
+
+    const byOtherClient = await postForm(app, '/oauth/token', {
+      grant_type: 'authorization_code',
+      code: await obtainCode(app, clientId, member),
+      client_id: otherClientId,
+      redirect_uri: CLAUDE_CODE_CALLBACK,
+      code_verifier: RFC_7636_VERIFIER,
+    });
+    const toOtherAddress = await postForm(app, '/oauth/token', {
+      grant_type: 'authorization_code',
+      code: await obtainCode(app, clientId, member),
+      client_id: clientId,
+      redirect_uri: 'http://localhost:47823/elsewhere',
+      code_verifier: RFC_7636_VERIFIER,
+    });
+
+    expect(await readJson(byOtherClient, errorSchema)).toEqual({ error: 'invalid_grant' });
+    expect(await readJson(toOtherAddress, errorSchema)).toEqual({ error: 'invalid_grant' });
+    expect(await countGrants()).toBe(0);
+  });
+
   it('rotates the refresh token, and a replay of the old one revokes the grant and is reported', async () => {
     const { app, reportFailure } = buildHarness();
     const member = await signInMember(app, 'Hugo');
@@ -599,6 +626,13 @@ describe('oauth controller (back-e2e)', () => {
     ]);
 
     expect(answers.map((answer) => answer.status).toSorted(byAscendingNumber)).toEqual([200, 400]);
+    const renewed = answers.find((answer) => answer.status === 200) ?? Response.error();
+    const renewedTokens = await readJson(renewed, tokenSchema);
+    expect(
+      await testDatabase()
+        .select({ refreshTokenHash: assistantGrantTable.refreshTokenHash })
+        .from(assistantGrantTable),
+    ).toEqual([{ refreshTokenHash: hashToken(renewedTokens.refresh_token) }]);
   });
 
   it('answers invalid_grant, never a 500, when the rotation loses a commit conflict', async () => {

@@ -79,6 +79,22 @@ describe('uploads controller (back-e2e)', () => {
     expect(body.uploadUrl).toMatch(/^https:\/\//);
   });
 
+  it('signs an upload address that lasts five minutes', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const signedAt = Date.now();
+    const response = await jsonRequest(app, '/api/uploads/sign', {
+      method: 'POST',
+      body: { contentType: 'application/pdf', contentLength: 2048 },
+      cookieHeader,
+    });
+    const body = await readJson(response, signResponseSchema);
+    const lifetimeMilliseconds = Date.parse(body.expiresAt) - signedAt;
+
+    expect(new URL(body.uploadUrl).searchParams.get('X-Amz-Expires')).toBe('300');
+    expect(lifetimeMilliseconds).toBeGreaterThan(299_000);
+    expect(lifetimeMilliseconds).toBeLessThanOrEqual(300_000 + 5_000);
+  });
+
   it('mints a presigned PUT URL for jpeg with the jpg extension', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const response = await jsonRequest(app, '/api/uploads/sign', {

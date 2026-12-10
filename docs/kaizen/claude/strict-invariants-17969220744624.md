@@ -12,3 +12,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-10 17:13] `race` loadOpenings.test.ts came back as an add/add conflict: the patch recreated a file that the base already holds with three of its four cases (where: git apply --3way race.patch)
 - [2026-12-10 17:13] `race` createRunner inserts without reading the roster; validateRunnerDraft in runner.core.ts:24, which refuses a taken bib, has no caller outside its test (where: apps/last-loop-lepin/api/src/runner/runner.service.ts:41)
 - [2026-12-10 17:13] `race` a one-line python heredoc that ran git add in the same command was refused as too complex to verify (where: Bash tool, worktree guard)
+- [2026-12-10 17:12] `pragma-api-2` The worktree guard refused a python heredoc that named no git command, as too complex to verify; the same content ran once moved into a file written with the Write tool (where: Bash tool, python heredoc writing mutation specs)

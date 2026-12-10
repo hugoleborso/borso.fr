@@ -454,6 +454,11 @@ describe('audience controller (back-e2e)', () => {
       body: { name: 'Encore' },
     });
     expect(rename.status).toBe(409);
+    const reread = await readJson(
+      await jsonRequest(app, `/api/setlists/by-session/${sessionId}`, { cookieHeader }),
+      z.object({ setlists: z.array(z.object({ name: z.string().nullable() })) }),
+    );
+    expect(reread.setlists.map((setlist) => setlist.name)).not.toContain('Encore');
   });
 
   it('creates one audience-choice setlist when two first rounds are opened at the same moment', async () => {

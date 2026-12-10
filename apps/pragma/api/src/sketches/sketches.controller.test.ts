@@ -114,6 +114,42 @@ describe('sketches controller (back-e2e)', () => {
     ]);
   });
 
+  it('lists two lanes that share a position by their id', async () => {
+    const band = await buildAuthenticatedApp();
+    const compositionId = await createComposition(band);
+    const laterId = 'ffffffff-ffff-4fff-bfff-ffffffffffff';
+    const earlierId = '00000000-0000-4000-8000-000000000001';
+    for (const id of [laterId, earlierId]) {
+      await sendJson(band, 'POST', `/api/sketches/${compositionId}/lanes`, {
+        id,
+        name: 'drums',
+        position: 0,
+      });
+    }
+
+    const sketch = await readSketch(band, compositionId);
+
+    expect(sketch.lanes.map((lane) => lane.id)).toEqual([earlierId, laterId]);
+  });
+
+  it('lets clips overlap, on one lane and across lanes', async () => {
+    const band = await buildAuthenticatedApp();
+    const compositionId = await createComposition(band);
+    const laneId = await createLane(band, compositionId);
+    const otherLaneId = await createLane(band, compositionId, 'brass');
+    const inspirationId = await createInspiration(band);
+
+    const placements = [
+      await postClip(band, { compositionId, laneId, inspirationId, offsetSeconds: 4 }),
+      await postClip(band, { compositionId, laneId, inspirationId, offsetSeconds: 4 }),
+      await postClip(band, { compositionId, laneId, inspirationId, offsetSeconds: 6 }),
+      await postClip(band, { compositionId, laneId: otherLaneId, inspirationId, offsetSeconds: 4 }),
+    ];
+
+    expect(placements.map((placement) => placement.status)).toEqual([201, 201, 201, 201]);
+    expect((await readSketch(band, compositionId)).clips).toHaveLength(4);
+  });
+
   it('places an inspiration created from the sketch on the lane it was started from', async () => {
     const band = await buildAuthenticatedApp();
     const compositionId = await createComposition(band);

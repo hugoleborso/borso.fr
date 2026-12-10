@@ -182,8 +182,6 @@ A date the band plays in front of an audience.
 
 Lives in: `api/src/sessions/`
 
-Invariants: `api/src/sessions/INVARIANTS.md`
-
 Not to be confused with: a practice, which is the other `kind` of session.
 
 ## Concert announcement
@@ -247,8 +245,6 @@ How much the room lifts during a song, on a scale of 1 to 10.
 
 Lives in: `api/src/songs/` (`baseEnergy`) and `api/src/setlists/`
 (`energy` on an entry)
-
-Invariants: `api/src/songs/INVARIANTS.md`
 
 ## Fan wish
 
@@ -470,14 +466,14 @@ A signed, sixty-second pass that lets a tab open a **realtime connection**.
 
 Lives in: `api/src/realtime/realtime-ticket.utils.ts`
 
-Invariants: `api/src/realtime/INVARIANTS.md`
-
 ## Derived read root
 
 An API root whose read aggregates other slices, and the API roots it reads
 through them (`studies` reads `setlists`, `sessions`, `songs`, `mastery`…).
 
 Lives in: `domain/stale-scope.core.ts` (`DERIVED_READ_ROOTS`)
+
+Invariants: `domain/INVARIANTS.md`
 
 ## Query read roots
 
@@ -500,6 +496,8 @@ The API root a write touched: the first path segment after `/api/`
 (`setlists`, `mastery`, `me`…), or `all`.
 
 Lives in: `domain/stale-scope.core.ts`, `api/src/realtime/stale-scope.core.ts`
+
+Invariants: `domain/INVARIANTS.md`
 
 ## VAPID key pair
 
@@ -584,8 +582,6 @@ the ISRC Deezer returned rather than from the song's title.
 Lives in: `api/src/songs/` (the `spotify_track_id` column), read by
 `site/src/lib/listen-links.utils.ts`
 
-Invariants: `api/src/songs/INVARIANTS.md`
-
 ## Deezer album
 
 The Deezer album a song's track belongs to, which is what Deezer serves
@@ -594,16 +590,12 @@ the cover by.
 Lives in: `api/src/songs/` (the `deezer_album_id` column), read by
 `site/src/lib/cover-art.utils.ts`
 
-Invariants: `api/src/songs/INVARIANTS.md`
-
 ## Practice
 
 The band playing together with no audience, optionally aimed at a
 concert.
 
 Lives in: `api/src/sessions/`
-
-Invariants: `api/src/sessions/INVARIANTS.md`
 
 ## Practice mode
 
@@ -658,8 +650,6 @@ plays.
 
 Lives in: `api/src/setlists/` (the `status` column), resolved by
 `resolveSetlistStatus` in `domain/setlist-vote.core.ts`
-
-Invariants: `api/src/setlists/INVARIANTS.md`
 
 ## Setlist entry
 
@@ -740,8 +730,6 @@ the songs least ready to play come first. The Songs tab shows it as the
 
 Lives in: `api/src/studies/` (`study-queue.core.ts`)
 
-Invariants: `api/src/studies/INVARIANTS.md`
-
 Not to be confused with: a **practice**, which is the band playing
 together and is a kind of session.
 
@@ -770,15 +758,11 @@ count: `GET /api/streaks`, the `streaks/` slice, the streak sheet, the
 
 Lives in: `api/src/streaks/`
 
-Invariants: `api/src/streaks/INVARIANTS.md`
-
 ## Concert readiness
 
 Whether the band can play the next concert's songs.
 
 Lives in: `api/src/studies/` (`concert-readiness.core.ts`)
-
-Invariants: `api/src/studies/INVARIANTS.md`
 
 ## Take
 
@@ -834,8 +818,6 @@ How many points one member still has to spend in one vote.
 
 Lives in: `api/src/setlists/voting.core.ts`
 
-Invariants: `api/src/setlists/INVARIANTS.md`
-
 ## Tool
 
 One operation an **assistant client** can call on pragma through MCP,
@@ -865,8 +847,6 @@ wrote about that gap.
 A note the band leaves about going from one specific song into another.
 
 Lives in: `api/src/transitions/`
-
-Invariants: `api/src/transitions/INVARIANTS.md`
 
 ## Upload
 
