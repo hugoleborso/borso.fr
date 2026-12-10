@@ -1,5 +1,5 @@
 ---
-summary: 'Measured: a hosted session can merge, push and, since 2026-12, dispatch a workflow through `gh api`; it cannot reach GraphQL (`gh pr view`), read Dependabot alerts or run a `@dependabot` command, and the `merged` field and `get_diff` size mislead.'
+summary: 'Measured: a hosted session can merge, push and, since 2026-12, dispatch a workflow through `gh api`; it cannot reach GraphQL (`gh pr view`), read Dependabot alerts or run a `@dependabot` command, the `merged` field and `get_diff` size mislead, a merge can answer 500 while mergeable, and several Dependabot pull requests merge cheaper cherry-picked into one.'
 triggers:
   commands:
     - 'workflow_dispatch|actions_run_trigger'
@@ -10,6 +10,8 @@ triggers:
   output:
     - 'The token in GH_TOKEN is invalid'
     - 'GitHub GraphQL is not available'
+    - 'HTTP 500'
+    - 'merge-on-moved-base'
     - 'Resource not accessible by integration'
 ---
 
@@ -79,7 +81,7 @@ operator-only.** `shared-deploy` is the one that matters here. An
 agent can tell you a deploy is owed and can show you exactly what it
 will change; it cannot press the button.
 
-## Two API results that mislead
+## API results that mislead
 
 - `list_pull_requests` returns `"merged": false` on a pull request
   that *is* merged, while `merged_at` carries the timestamp. Trust
@@ -94,6 +96,25 @@ will change; it cannot press the button.
   git fetch origin "$branch:refs/remotes/origin/$branch"
   git diff origin/main...origin/$branch -- pnpm-workspace.yaml '*package.json'
   ```
+
+- `PUT /pulls/<n>/merge` answered HTTP 500 with an empty body three
+  times in a row on #481, while the pull request was green and
+  `mergeable_state` read `clean` (measured 2026-12-10). The pull
+  request stayed open. After one more push and its CI run, the same
+  call merged it. Read the pull request again before calling a 500 a
+  failure, and retry after the next CI run, not in a loop.
+
+## Several Dependabot pull requests merge cheaper as one
+
+Each merge moves `main`, and every Dependabot pull request rewrites
+`pnpm-lock.yaml`, so the `merge-on-moved-base` hook refuses the next
+one until `update-branch` and a fresh CI run. `update-branch` answers
+422 when the lockfiles conflict. With three or more open, cherry-pick
+each onto the session branch, regenerate the lockfile after each
+conflict with `pnpm install`, and open one pull request for all of
+them (measured on #487, which carried #482, #484 and #486 in one CI
+run). Close each carried pull request with a comment naming the one
+that shipped it.
 
 ## Dependabot alerts answer 403 even once enabled
 
