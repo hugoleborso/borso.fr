@@ -5,23 +5,31 @@ and the tests that hold them. A `Held by` path is relative to `apps/last-loop-le
 
 ## Bib
 
-- The API requires a bib when a runner is created: a positive integer up to
-  9999.
-- The `bib` column itself is nullable, and `Runner.bib` is `number | null`.
-- `validateRunnerDraft` rejects a bib another runner of the edition already
-  holds, with reason `bib-already-taken`.
+- A runner needs a bib, a positive whole number.
+
+Held by: `api/src/runner/runner.schema.test.ts` › needs a bib, because the boundary always knows the dossard
+Held by: `api/src/runner/runner.schema.test.ts` › refuses a bib that is not a positive whole dossard
+
+- Two runners of one edition never share a bib.
+
+Held by: `api/src/runner/runner.core.test.ts` › rejects a bib already taken by another runner in the same edition
 
 ## Runner
 
-- A runner belongs to exactly one edition: `runners` has a composite primary
-  key on `(edition_slug, slug)`, and `createRunner` refuses a slug the edition
-  already carries.
-- `edition_slug`, `slug` and `display_name` are not null. `photo_key` and
-  `bib` are nullable.
-- `slugifyDisplayName` builds the default slug: lower case, accents stripped,
-  runs of other characters folded to a dash, edge dashes trimmed, cut to 64
-  characters.
-- `validateRunnerDraft` rejects a slug with a leading or trailing dash, which
-  the slug pattern on its own accepts.
-- The shape the front receives adds `photoUrl`, composed from `photoKey` and
-  the photos CDN host. It is null when either of the two is missing.
+- A runner's slug is unique inside one edition, even when two creations
+  arrive at once.
+
+Held by: `api/src/runner/runner.schema.test.ts` › is keyed by edition and slug, so a slug is unique inside one race
+Held by: `api/src/runner/runner.controller.test.ts` › returns 409 on duplicate slug for the same edition
+Held by: `api/src/runner/runner.service.test.ts` › createRunner answers RunnerAlreadyExistsError to the second of two simultaneous creates
+
+- A slug never starts or ends with a dash.
+
+Held by: `api/src/runner/runner.core.test.ts` › rejects a slug starting with a dash
+Held by: `api/src/runner/runner.core.test.ts` › rejects a slug ending with a dash
+
+- A runner with no photo, or a stage with no photo host, gets no photo link
+  rather than a broken one.
+
+Held by: `api/src/runner/runner.dto.utils.test.ts` › returns photoUrl=null when photoKey is null
+Held by: `api/src/runner/runner.dto.utils.test.ts` › returns photoUrl=null when cdnHost is undefined

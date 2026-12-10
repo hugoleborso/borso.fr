@@ -5,12 +5,13 @@ and the tests that hold them. A `Held by` path is relative to `apps/last-loop-le
 
 ## Sunrise and sunset
 
-- Computed from the track's start coordinates and the start date by
-  `computeSunriseSunset`, a port of the U.S. Naval Observatory's compact
-  algorithm, using the standard 90.833° zenith, which already folds in the
-  solar disc and refraction. Its golden-value test pins every coefficient of
-  that algorithm to the millisecond.
-- Recomputed whenever an edition in `setup` has its start moved or its GPX
-  replaced.
-- A place and date with no sunrise or no sunset raises `SunCalculationError`,
-  which the edition endpoints answer as a 400.
+- Sunrise and sunset at Lépin match the known solstice times.
+
+Held by: `api/src/helpers/sun/sun.core.test.ts` › matches known summer solstice times at Lépin
+Held by: `api/src/helpers/sun/sun.core.test.ts` › matches known winter solstice times at Lépin
+
+- A place and day with no sunrise or no sunset is refused rather than given
+  made-up times.
+
+Held by: `api/src/helpers/sun/sun.core.test.ts` › throws SunCalculationError at polar latitudes near summer solstice (polar day)
+Held by: `api/src/helpers/sun/sun.core.test.ts` › throws SunCalculationError at polar latitudes near winter solstice (polar night)

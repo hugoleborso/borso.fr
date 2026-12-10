@@ -5,113 +5,126 @@ and the tests that hold them. A `Held by` path is relative to `apps/last-loop-le
 
 ## Catch-up punch
 
-- `catchupPunch` refuses a loop that has not started yet, and refuses when the
-  runner already holds a non-voided punch for that loop.
-- `finishedAt` is parked one millisecond before the end of the requested
-  loop's interval, which credits the runner with a full-interval loop time.
-- The row is written with `source` `admin` and `correctedAt` set to now, and
-  any manual did-not-finish row for that runner in that edition is deleted, so
-  the runner reads as in-race again.
+- A catch-up for a loop the runner already holds is refused, even when the
+  catch-up and a live punch arrive at once.
+
+Held by: `api/src/punch/punch.service.test.ts` › keeps one punch when a catch-up and a live punch land on the same loop at once
 
 ## Corral
 
-- Every loop starts at the top, so a fast runner gains rest, not distance.
-- Corral time is not part of a loop duration: `loopDurationMs` measures from
-  the loop's own hourly top, not from the previous punch.
+- Time waiting in the corral never counts in a loop, because a loop is timed
+  from its own top and not from the previous punch.
+
+Held by: `api/src/punch/punch.core.test.ts` › measures the loop from its own hourly top, not from the previous punch
 
 ## Correction
 
-- `correctPunch` replaces `finished_at` and stamps `corrected_at` with the
-  moment of the edit.
-- `mostRecentCorrectionAt` takes the latest of every `correctedAt` and
-  `voidedAt` across an edition's punches. The spectator payload carries it so
-  the screen can say the standings were amended.
+- Correcting a punch records when it was corrected.
+
+Held by: `api/src/punch/punch.controller.test.ts` › corrects a punch (sets corrected_at)
+
+- Spectators are told the standings were amended, for one minute after the
+  latest correction or void.
+
+Held by: `api/src/ranking/ranking.core.test.ts` › returns the latest instant across corrections and voids, whatever the punch order
+Held by: `site/src/components/molecules/correction-banner.utils.test.ts` › still shows exactly one minute later
+Held by: `site/src/components/molecules/correction-banner.utils.test.ts` › hides once more than a minute has passed
 
 ## Did not finish
 
-- The recorded form is one row per edition and runner: `manual_dnfs` has a
-  composite primary key on `(edition_slug, runner_slug)`, so a runner can be
-  recorded out only once.
-- `out_at_loop`, `reason` and `decided_at` are all not null. `reason` is
-  `late` or `manual`, and the API accepts `out_at_loop` from 0 upwards, 0
-  meaning the runner never closed a first loop.
-- `computeStandings` also derives the state: a runner whose unbroken run of
-  valid punches stops short of the loop that should be closed reads as `dnf`
-  with reason `late`. A recorded row wins over the derived state, and carries
-  its own `outAtLoop`.
-- `projectDidNotFinishCandidates` lists the runners an organiser is asked to
-  confirm: not already recorded, and with no valid punch landing at or before
-  the closing top of the loop that just closed.
+- A runner leaves a race at most once.
+
+Held by: `api/src/punch/punch.schema.test.ts` › is keyed by edition and runner, so one runner leaves a race once
+
+- A runner leaves for one of two reasons, late or withdrawn, and may withdraw
+  before closing a first loop.
+
+Held by: `api/src/punch/punch.schema.test.ts` › accepts only the two reasons a runner leaves
+Held by: `api/src/punch/punch.schema.test.ts` › accepts a pre-race abandon at loop zero
+
+- A recorded exit wins over what the punches say.
+
+Held by: `api/src/ranking/ranking.core.test.ts` › treats manual DNFs as DNF regardless of punch count
+
+- The organiser is asked to confirm a runner as out only when he is not
+  already out and no valid punch for the closed loop landed by its top.
+
+Held by: `api/src/edition/edition.core.test.ts` › flags runners with no closed-loop punch at the top of loop 2
+Held by: `api/src/edition/edition.core.test.ts` › does not flag runners already marked DNF manually
+Held by: `api/src/edition/edition.core.test.ts` › ignores voided punches when projecting DNFs
+Held by: `api/src/edition/edition.core.test.ts` › does not let a punch for another loop stand in for the one that just closed
+Held by: `api/src/edition/edition.core.test.ts` › counts a punch landing exactly on the closing top
 
 ## Loop duration
 
-- `loopDurationMs` is
-  `punch.finishedAt − hourlyTopOfLoopMs(edition, punch.loopIndex)`, which is
-  `punch.finishedAt − (startsAt + (loopIndex − 1) × intervalMs)`, so it is
-  measured from the loop's own hourly top and never from the previous punch.
-- It is `null` when the punch lands before that top, which the CSV renders as
-  an empty cell.
-- `lastLoopDurationMs` and `fastestLap` both call it, so the formula is
-  written once.
+- A loop is timed from its own top, never from the previous punch.
+
+Held by: `api/src/punch/punch.core.test.ts` › measures the loop from its own hourly top, not from the previous punch
+
+- A punch that lands before its loop's top has no duration, and the export
+  leaves its cell empty.
+
+Held by: `api/src/punch/punch.core.test.ts` › returns null when finishedAt precedes the loop boundary (clock skew)
+Held by: `api/src/ranking/laps-csv.core.test.ts` › drops a clock-skew degenerate punch (finishedAt before loop top) to an empty cell
 
 ## Loop index
 
-- `loop_index` is not null on `loop_punches`, and the catch-up endpoint takes
-  a positive integer only.
-- `loopIndexAt(edition, now)` is 0 at or before the start, and rises by one at
-  every interval after it.
-- A live punch takes `Math.max(1, loopIndexAt(edition, now))`, so a punch at
-  the very start counts for loop 1.
-- `computeStandings` caps the loop it expects closed at `totalHourlyTops`,
-  because `loopIndexAt` keeps rising after the race is over.
+- Loops count from one, and a punch at the very start counts for loop 1.
+
+Held by: `api/src/punch/punch.schema.test.ts` › needs a loop number that counts from one
+Held by: `api/src/punch/punch.core.test.ts` › treats now === startsAt as the start of loop 1
+
+- A runner who ran every loop stays in the race however long after the end
+  the standings are read.
+
+Held by: `api/src/ranking/ranking.core.test.ts` › keeps full-distance finishers in-race when standings are recomputed long after endsAt
 
 ## Punch
 
-- `id` is a UUID primary key. `edition_slug`, `runner_slug`, `loop_index` and
-  `finished_at` are not null.
-- `source` is `admin` or `self`. The column is nullable, and the repository
-  reads anything other than `self` as `admin`.
-- `validatePunchTiming` decides the race window and the loop. It refuses
-  before `startsAt` (`race-not-started`) and after `endsAt` (`race-finished`),
-  and it reads no punch.
-- One active punch per runner and loop is held by the primary key of
-  `loop_punch_claims`, keyed on `(edition_slug, runner_slug, loop_index)`. The
-  claim is written in the same transaction as the punch, so of two punches for
-  the same loop arriving together one is refused (`already-punched-this-loop`)
-  and nothing is written for it. A check over punches read beforehand cannot
-  hold this rule, because both requests pass it before either writes.
-- Aurora DSQL takes neither the partial unique index nor the foreign keys, so
-  `punch.schema.ts` declares neither, and the gaps themselves are listed in
-  `docs/knowledge/dsql-postgres-compat-gaps.md`.
+- A punch is refused before the race starts and after it ends. A punch at the
+  exact end still counts.
 
+Held by: `api/src/punch/punch.core.test.ts` › rejects punches before the race starts
+Held by: `api/src/punch/punch.core.test.ts` › rejects punches after the race ends
+Held by: `api/src/punch/punch.core.test.ts` › treats now === endsAt as still in-race (cutoff is strict-after)
+
+- A runner holds one punch per loop, even when two punches for that loop
+  arrive at once.
+
+Held by: `api/src/punch/punch.service.test.ts` › throws PunchConflictError on second punch for the same loop
 Held by: `api/src/punch/punch.service.test.ts` › keeps one punch when the same runner is punched twice at the same instant
 Held by: `api/src/punch/punch.service.test.ts` › keeps one punch when a catch-up and a live punch land on the same loop at once
 
 ## Self-punch
 
-- `POST /api/self-punches` carries no admin session on purpose: any phone on
-  the public network may post, and identity is by self-selection in the
-  standings, accepted as a limit of the model. The router lives in its own
-  `self-punch.controller.ts` so the absent `requireAdminSession` is visible
-  from the file name, and its test pins that the endpoint answers without one.
-- The body may carry latitude, longitude and accuracy, each nullable, with
-  latitude bounded to ±90 and longitude to ±180. They are telemetry, not a
-  gate: there is no geofence, and a self-punch with no coordinates at all is
-  accepted.
-- When both coordinates are present, the service records
-  `distanceFromCenterM`, the great-circle distance from the track's start
-  point. The row is written with `source` `self` and the request's user agent.
-- Timing is decided by the same `validatePunchTiming` as an organiser's punch.
+- Any phone may punch a runner in without signing in, on purpose. Who punches
+  is trusted, a limit the race accepts.
+
+Held by: `api/src/punch/self-punch.controller.test.ts` › persists a self-punch with source="self" and 201, no admin cookie required
+
+- A self-punch is accepted with or without a position. A position is recorded
+  as a distance from the start, never used to refuse.
+
+Held by: `api/src/punch/self-punch.controller.test.ts` › accepts a POST without geo coordinates (geofence removed)
+Held by: `api/src/punch/punch.service.test.ts` › self-punch: records distance metadata when coordinates are provided (no longer used for rejection)
+
+- A self-punch follows the same timing and one-punch-per-loop rules as an
+  organiser's punch.
+
+Held by: `api/src/punch/punch.service.test.ts` › self-punch: rejects before the race starts
+Held by: `api/src/punch/punch.service.test.ts` › self-punch: conflicts with an existing admin punch on the same loop
 
 ## Void
 
-- `voidPunch` stamps `voided_at` and deletes the punch's row in
-  `loop_punch_claims`, in one transaction, and leaves the punch itself in
-  place.
-- Every projection filters on `voidedAt === null` before counting anything,
-  and a core function taking punches filters them itself rather than trusting
-  its caller to have done it.
-- Voiding is what lets a runner be punched again for the same loop: the claim
-  is gone, so the next punch for that loop can take it.
+- Voiding a punch keeps it on record and lets the runner be punched again for
+  that loop.
 
+Held by: `api/src/punch/punch.service.test.ts` › void + correct: marks the rows accordingly
 Held by: `api/src/punch/punch.service.test.ts` › punches a runner again for a loop whose punch was voided
+
+- A voided punch counts for nothing anywhere, even when it is the runner's
+  deepest.
+
+Held by: `api/src/punch/punch.core.test.ts` › ignores a voided punch even when it is the deepest one
+Held by: `api/src/ranking/ranking.core.test.ts` › ignores voided punches
+Held by: `api/src/edition/edition.core.test.ts` › ignores voided punches when projecting DNFs
