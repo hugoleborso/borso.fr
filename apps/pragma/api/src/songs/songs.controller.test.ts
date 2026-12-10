@@ -278,6 +278,44 @@ describe('songs controller (back-e2e)', () => {
     expect(named.kind === 'ok' && named.song.spotifyTrackId).toBe(NAMED_SPOTIFY_TRACK_ID);
   });
 
+  it('drops the Spotify track of the old Deezer track when a save changes the Deezer track and names none', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/songs', {
+        method: 'POST',
+        body: {
+          title: 'Get Lucky',
+          status: 'idea',
+          deezerTrackId: '67238735',
+          spotifyTrackId: NAMED_SPOTIFY_TRACK_ID,
+        },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+    const readStoredTracks = async () =>
+      await testDatabase()
+        .select({ deezer: songTable.deezerTrackId, spotify: songTable.spotifyTrackId })
+        .from(songTable)
+        .where(eq(songTable.id, created.song.id));
+
+    await jsonRequest(app, `/api/songs/${created.song.id}`, {
+      method: 'PUT',
+      body: { deezerTrackId: '67238735', title: 'Get Lucky (radio edit)' },
+      cookieHeader,
+    });
+    expect(await readStoredTracks()).toEqual([
+      { deezer: '67238735', spotify: NAMED_SPOTIFY_TRACK_ID },
+    ]);
+
+    await jsonRequest(app, `/api/songs/${created.song.id}`, {
+      method: 'PUT',
+      body: { deezerTrackId: '3135556' },
+      cookieHeader,
+    });
+    expect(await readStoredTracks()).toEqual([{ deezer: '3135556', spotify: null }]);
+  });
+
   it('deletes the setlist entries naming a deleted song, and keeps the setlist', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const songId = (

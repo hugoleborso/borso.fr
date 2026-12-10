@@ -18,6 +18,9 @@ Held by: `songs.controller.test.ts` › refuses a second song naming a Deezer tr
 - Two songs claiming one track at the same moment end with one holder and one
   refusal.
 Held by: `songs.controller.test.ts` › answers one create and one refusal when two creates onto one Deezer track race and a commit loses a conflict
+- A save that changes a song's Deezer track and names no Spotify track never
+  keeps the Spotify track of the old one.
+Held by: `songs.controller.test.ts` › drops the Spotify track of the old Deezer track when a save changes the Deezer track and names none
 
 ## Song
 

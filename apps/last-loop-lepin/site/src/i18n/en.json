@@ -155,6 +155,7 @@
       "photo-hint": "No photo means deterministic initials on a coloured background.",
       "empty": "No runner registered.",
       "slug-taken": "A runner with this slug already exists.",
+      "bib-taken": "Another runner of this edition already has this bib.",
       "photo-type-rejected": "Format {{contentType}} is not supported (JPEG, PNG, WebP).",
       "photo-too-large": "Photo over 5 MB — refused on the client.",
       "upload-failed": "The S3 upload failed ({{status}})."

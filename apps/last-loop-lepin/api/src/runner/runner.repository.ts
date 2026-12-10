@@ -8,7 +8,7 @@ export async function didInsertRunner(runner: Runner): Promise<boolean> {
   const written = await getDatabase()
     .insert(runnersTable)
     .values(runner)
-    .onConflictDoNothing()
+    .onConflictDoNothing({ target: [runnersTable.editionSlug, runnersTable.slug] })
     .returning({ slug: runnersTable.slug });
   return written.length > 0;
 }

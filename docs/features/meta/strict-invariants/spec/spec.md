@@ -34,9 +34,13 @@ invariant, and chose on 2026-12-10 to keep only the first kind.
    changed, is an invariant too, because a new write route can forget it.
 7. A defect a kept rule reveals is fixed: a talos todo added with a separator
    in a pair, the last talos passkey removed by two requests at once, and two
-   last-loop-lepin runners of one edition sharing a bib.
+   last-loop-lepin runners of one edition sharing a bib, a pragma song keeping
+   the Spotify track of its old Deezer track, and a pragma username stored
+   untrimmed.
+8. The last-loop-lepin admin who gives a runner a bib another runner holds
+   reads that the bib is taken, in fr and en, instead of the slug message.
 
 ## Out of scope
 
 - A gate that sorts rules. Whether a rule answers yes is a reviewer's call.
-- Nothing a user of any application sees changes.
+- Nothing else a user of any application sees changes.

@@ -37,3 +37,18 @@ export function findCatalogueMatch<TSong extends CatalogueIdentity>(
   const wanted = buildSongIdentity(candidate.title, candidate.artist);
   return songs.find((song) => buildSongIdentity(song.title, song.artist) === wanted) ?? null;
 }
+
+interface TrackUpdate {
+  readonly deezerTrackId?: string | null;
+  readonly spotifyTrackId?: string | null;
+}
+
+// @FollowsBlueprint core-decision
+export function withStaleSpotifyTrackCleared<Update extends TrackUpdate>(
+  update: Update,
+  previousDeezerTrackId: string | null | undefined,
+): Update {
+  if (update.deezerTrackId === undefined || update.spotifyTrackId !== undefined) return update;
+  if (update.deezerTrackId === previousDeezerTrackId) return update;
+  return { ...update, spotifyTrackId: null };
+}

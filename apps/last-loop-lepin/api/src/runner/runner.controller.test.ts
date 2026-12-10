@@ -26,6 +26,8 @@ const runnersListSchema = z.object({
   ),
 });
 
+const conflictSchema = z.object({ reason: z.string() });
+
 async function adminCookie(): Promise<string> {
   return adminSessionCookie();
 }
@@ -80,6 +82,21 @@ describe('runner controller', () => {
       body: JSON.stringify(input),
     });
     expect(second.status).toBe(409);
+    expect(conflictSchema.parse(await second.json()).reason).toBe('slug-taken');
+  });
+
+  it('returns 409 with reason bib-taken when another runner of the edition holds the bib', async () => {
+    const cookie = await adminCookie();
+    const create = (slug: string) =>
+      app.request('/api/admin/runners', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ editionSlug: 'lepin-2026', slug, displayName: slug, bib: 7 }),
+      });
+    expect((await create('hana')).status).toBe(201);
+    const second = await create('ines');
+    expect(second.status).toBe(409);
+    expect(conflictSchema.parse(await second.json()).reason).toBe('bib-taken');
   });
 
   it('requires admin cookie for write endpoints but not for read', async () => {

@@ -147,7 +147,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     position: z.number().int().min(0).optional(),
     done: z.boolean().optional(),
     doneOn: dateTextSchema.optional(),
-    extra: z.array(z.tuple([z.string(), z.string()])).optional(),
+    extra: z.array(todoExtraPairSchema).optional(),
   }),
   z.object({
     op: z.literal('todo.update'),

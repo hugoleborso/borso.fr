@@ -276,6 +276,8 @@ Lives in: `api/src/auth/`
 
 - Code: `Passkey`, `Session`, `PushSubscription` (the last in `api/src/push/`).
 
+Invariants: `api/src/auth/INVARIANTS.md`
+
 ## Memory
 
 The owner's memory once it lives in the database: the `memory_*` tables of [`MEMORY-CONTRACT.md`](./MEMORY-CONTRACT.md).

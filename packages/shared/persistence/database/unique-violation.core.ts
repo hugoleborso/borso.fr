@@ -1,4 +1,4 @@
-import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
+import { isConflictAbort } from './conflict-abort.core';
 import { z } from 'zod';
 
 const UNIQUE_VIOLATION_CODE = '23505';

@@ -29,6 +29,13 @@
       "when": 1791638598485,
       "tag": "0003_loop_punch_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796923313579,
+      "tag": "0004_one_bib_per_edition",
+      "breakpoints": true
     }
   ]
 }

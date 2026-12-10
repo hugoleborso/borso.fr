@@ -1,0 +1,11 @@
+-- Two runners of one edition never share a bib. Two creations of the same bib
+-- sent at once both read it free, so the read cannot hold the rule and the
+-- table does. The service answers the violation as a taken bib.
+--
+-- A runner created without a bib carries none, and Postgres never treats two
+-- NULLs as equal, so any number of runners may still carry none.
+--
+-- The migration runner rewrites this to CREATE UNIQUE INDEX ASYNC. Production
+-- held no two runners of one edition with the same bib on 2026-12-10, so the
+-- build has no duplicate to fail on.
+CREATE UNIQUE INDEX "runners_edition_slug_bib_unique" ON "runners" USING btree ("edition_slug","bib");

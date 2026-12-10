@@ -6,6 +6,9 @@ is relative to `apps/pragma/`.
 
 ## Member credential
 
+- A username is stored trimmed and lowercase, so a member signs in however
+  they typed its case.
+Held by: `credentials.repository.test.ts` › stores a new username trimmed and lowercase, so the member signs in as typed
 - Changing a password signs that member out of every other browser.
 Held by: `auth.controller.test.ts` › changes a password, keeps that member signed in here and drops their other browsers
 - Recovering a password signs the member out everywhere else.

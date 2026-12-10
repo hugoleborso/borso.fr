@@ -10,6 +10,7 @@ import {
   insertCredential,
   updateCredentialSecret,
 } from './credentials.repository';
+import { usernameSchema } from './credentials.schema';
 import { nextSessionEpoch } from './member-session.core';
 import {
   bucketKeyFor,
@@ -184,13 +185,14 @@ export async function createCredentialForMember(params: {
   readonly password: string;
   readonly now: Date;
 }): Promise<CreateCredentialOutcome> {
+  const username = usernameSchema.parse(params.username);
   const existing = await findCredentialByMemberId(params.memberId);
   if (existing !== null) return { kind: 'already-enrolled' };
-  const takenByAnother = await findCredentialByUsername(params.username);
+  const takenByAnother = await findCredentialByUsername(username);
   if (takenByAnother !== null) return { kind: 'username-taken' };
   await insertCredential({
     memberId: params.memberId,
-    username: params.username,
+    username,
     passwordHash: await hashPassword(params.password),
     sessionEpoch: FIRST_SESSION_EPOCH,
     createdAt: params.now,

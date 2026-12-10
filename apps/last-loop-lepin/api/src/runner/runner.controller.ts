@@ -8,6 +8,7 @@ import {
   listPunchesForRunner,
   listRunnersAsDto,
   RunnerAlreadyExistsError,
+  RunnerBibTakenError,
   RunnerNotFoundError,
   answerInvalidInput,
 } from './runner.service';
@@ -47,7 +48,9 @@ const adminRunnerRouter = new Hono()
       return context.json({ runner }, 201);
     } catch (error) {
       if (error instanceof RunnerAlreadyExistsError)
-        return context.json({ error: error.message }, 409);
+        return context.json({ error: error.message, reason: 'slug-taken' }, 409);
+      if (error instanceof RunnerBibTakenError)
+        return context.json({ error: error.message, reason: 'bib-taken' }, 409);
       throw error;
     }
   });

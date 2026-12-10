@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@borso/shared/persistence/database/unique-violation';
 import type { DatabaseExecutor } from '../database/client';
 import { listEditionPunches } from '../punch/punch.service';
 import type { LoopPunch } from '../punch/punch.types';
@@ -16,6 +17,11 @@ export { answerInvalidInput } from '../helpers/validation/invalid-input.middlewa
 // @FollowsBlueprint named-domain-error
 export class RunnerAlreadyExistsError extends Error {
   override readonly name = 'RunnerAlreadyExistsError';
+}
+
+// @FollowsBlueprint named-domain-error
+export class RunnerBibTakenError extends Error {
+  override readonly name = 'RunnerBibTakenError';
 }
 
 // @FollowsBlueprint named-domain-error
@@ -45,12 +51,21 @@ export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
     photoKey: input.photoKey ?? null,
     bib: input.bib ?? null,
   };
-  if (!(await didInsertRunner(runner))) {
+  if (!(await didInsertRunnerUnlessBibTaken(runner))) {
     throw new RunnerAlreadyExistsError(
       `runner "${input.slug}" already in edition "${input.editionSlug}"`,
     );
   }
   return runner;
+}
+
+async function didInsertRunnerUnlessBibTaken(runner: Runner): Promise<boolean> {
+  try {
+    return await didInsertRunner(runner);
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    throw new RunnerBibTakenError(`bib ${runner.bib} already in edition "${runner.editionSlug}"`);
+  }
 }
 
 export async function getRunner(editionSlug: string, runnerSlug: string): Promise<Runner> {
