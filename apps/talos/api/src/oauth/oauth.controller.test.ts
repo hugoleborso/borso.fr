@@ -358,6 +358,9 @@ describe('oauth controller (back-e2e)', () => {
     expect(approval.status).toBe(200);
     expect(approval.headers.get('set-cookie')).toBeNull();
     const code = await readIssuedCode(approval);
+    const codes = await getDatabase().select().from(oauthAuthorizationCodeTable);
+    expect(codes).toHaveLength(1);
+    expect(JSON.stringify(codes)).not.toContain(code);
 
     const first = await exchangeCode(app, clientId, code);
     expect(first.status).toBe(200);
