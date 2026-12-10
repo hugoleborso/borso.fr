@@ -36,6 +36,10 @@ describe('slugifyDisplayName', () => {
     expect(slugifyDisplayName(veryLong).length).toBeLessThanOrEqual(64);
   });
 
+  it('builds the default slug from the name in lower case, without accents, one dash between words', () => {
+    expect(slugifyDisplayName('  Éloïse   Le Bôrso!  ')).toBe('eloise-le-borso');
+  });
+
   it('returns the empty string on whitespace-only input', () => {
     expect(slugifyDisplayName('   ')).toBe('');
   });

@@ -48,8 +48,6 @@ which no screen shows any more.
 
 Lives in: `domain/player-mark.core.ts`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 ## Pirate
 
 The face a player builds in the "Mon pirate" sheet, `PirateAvatar`: one
@@ -61,8 +59,6 @@ player with no stored pirate reads as `suggestAvatar(seat)`.
 
 Lives in: `domain/pirate-avatar.core.ts`, `site/src/lib/pirate-portrait.core.ts`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 Often confused with **mark**. The pirate is the face; the mark is that face
 on the player's colour.
 
@@ -73,8 +69,6 @@ on the home screen starts as that pirate, unless somebody at the table
 already wears it.
 
 Lives in: `site/src/lib/roster.core.ts`, `site/src/lib/roster.store.ts`
-
-Invariants: `api/src/games/INVARIANTS.md`
 
 ## Round
 
@@ -96,8 +90,6 @@ dealt. A missing bid means nobody entered it yet.
 
 Lives in: `api/src/games/`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 ## Missed bid
 
 A bid the table marked as not made, with the cross on the results screen.
@@ -107,8 +99,6 @@ a table enters nothing for.
 
 Lives in: `api/src/games/`, `domain/scoring.core.ts`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 ## Tricks
 
 The tricks one player actually took in one round, entered only for a missed
@@ -116,8 +106,6 @@ bid. A missed bid with no tricks yet keeps its round open. On a made bid the
 tricks are the final bid, and any stored value is ignored.
 
 Lives in: `api/src/games/`, `domain/scoring.core.ts`
-
-Invariants: `api/src/games/INVARIANTS.md`
 
 ## Bonus
 
@@ -128,8 +116,6 @@ under the card removes one (`site/src/lib/bonus-count.core.ts`). The kinds, thei
 `domain/scoring.core.ts`.
 
 Lives in: `domain/scoring.core.ts`
-
-Invariants: `api/src/games/INVARIANTS.md`
 
 ## Bid adjustment
 
@@ -157,8 +143,6 @@ expects one trick fewer, which `selectExpectedTricks` holds.
 
 Lives in: `api/src/games/`, `domain/round.core.ts`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 ## White Whale discard
 
 When the White Whale is played, special cards lose their power, and a trick
@@ -166,8 +150,6 @@ made only of special cards is discarded. The table then expects one trick
 fewer, like the Kraken. Recorded per round.
 
 Lives in: `api/src/games/`, `domain/round.core.ts`
-
-Invariants: `api/src/games/INVARIANTS.md`
 
 ## Phase
 
@@ -208,8 +190,6 @@ The credential a phone keeps for an account. It is discoverable, so signing
 in asks for no name.
 
 Lives in: `api/src/accounts/`
-
-Invariants: `api/src/accounts/INVARIANTS.md`
 
 ## Session
 
@@ -254,8 +234,6 @@ read it. Every write answers it, and every connection receives it.
 
 Lives in: `api/src/games/`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 ## Revision
 
 A counter on the game that every write bumps first, inside the write's own
@@ -277,8 +255,6 @@ the server's view and lays it over that view to draw the screen, until the
 write answers or fails.
 
 Lives in: `site/src/lib/game-cache.core.ts`
-
-Invariants: `api/src/games/INVARIANTS.md`
 
 ## Connection
 

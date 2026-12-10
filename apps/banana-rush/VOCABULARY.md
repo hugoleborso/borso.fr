@@ -43,8 +43,6 @@ whole tension of the game.
 
 Lives in: `api/src/games/`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 ## Stash
 
 The bananas one player currently holds. It starts at ten, changes only
@@ -52,8 +50,6 @@ when a round resolves, and is the number the winning score is compared
 against.
 
 Lives in: `api/src/games/`
-
-Invariants: `api/src/games/INVARIANTS.md`
 
 ## Crate
 
@@ -63,8 +59,6 @@ table, which is what makes the game inflationary.
 
 Lives in: `api/src/games/`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 ## Tariff
 
 What the highest bidder owes the second highest bidder: their bid minus
@@ -72,8 +66,6 @@ the bid below theirs. It is paid out of the winner's stash plus the crate
 they have just taken.
 
 Lives in: `api/src/games/`
-
-Invariants: `api/src/games/INVARIANTS.md`
 
 ## Bust
 
@@ -83,8 +75,6 @@ bidder below them becomes the highest and faces the same question.
 
 Lives in: `api/src/games/`
 
-Invariants: `api/src/games/INVARIANTS.md`
-
 ## Round
 
 One turn: every live player writes a bid, and the game resolves them all
@@ -92,8 +82,6 @@ at once. A round resolves when the last bid arrives, or when the timer
 runs out and the missing bids are entered at one banana.
 
 Lives in: `api/src/games/`
-
-Invariants: `api/src/games/INVARIANTS.md`
 
 ## Join code
 

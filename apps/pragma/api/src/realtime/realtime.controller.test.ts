@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
@@ -245,6 +246,32 @@ describe('telling the other tabs a write made their data stale (back-e2e)', () =
     expect(reportFailure).not.toHaveBeenCalled();
     expect(readWriteEvents(write)).toStrictEqual([
       expect.objectContaining({ 'realtime.broadcast_outcome': 'delivered' }),
+    ]);
+  });
+
+  it('tells the other tabs a sketch changed when a member adds a lane to it', async () => {
+    const posts = buildRecordingPoster(() => Promise.resolve({}));
+    const { app: bandApp, cookieHeader, memberId } = await buildAuthenticatedApp();
+    const compositionId = randomUUID();
+    await jsonRequest(bandApp, '/api/compositions', {
+      method: 'POST',
+      cookieHeader,
+      body: { id: compositionId, title: 'New 7' },
+    });
+    const { app } = buildReportingApp();
+    await connectTab('reader', memberId, READER_TAB);
+    await connectTab('writer', memberId, WRITER_TAB);
+
+    const added = await jsonRequest(app, `/api/sketches/${compositionId}/lanes`, {
+      method: 'POST',
+      cookieHeader,
+      body: { id: randomUUID(), name: 'drums', position: 0 },
+      extraHeaders: { 'X-Pragma-Client': WRITER_TAB },
+    });
+
+    expect(added.status).toBe(201);
+    expect(posts).toStrictEqual([
+      { connectionId: 'reader', data: { kind: 'stale', written: ['sketches'] } },
     ]);
   });
 

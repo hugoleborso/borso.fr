@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import bundledOpeningsJson from './openings.json';
 import { parseOpenings } from './parseOpenings.utils';
@@ -163,6 +164,32 @@ describe('parseOpenings', () => {
   });
 });
 
+const MAIN_LINE_VARIATION_NAME = 'Main Line';
+const committedOpenings = parseOpenings(bundledOpeningsJson);
+const committedLines = committedOpenings.flatMap((opening) =>
+  opening.variations.flatMap((variation) =>
+    variation.lines.map((line) => ({ opening, variation, line })),
+  ),
+);
+
+function replaySanAsUci(movesSan: readonly string[]): string[] {
+  const game = new Chess();
+  return movesSan.map((san) => game.move(san).lan);
+}
+
+function readVariationName(lineName: string): string {
+  const [, afterColon] = lineName.split(': ');
+  if (afterColon === undefined) return MAIN_LINE_VARIATION_NAME;
+  return afterColon.split(',')[0] ?? afterColon;
+}
+
+function findMostSpecificOpeningName(lineName: string): string | undefined {
+  return committedOpenings
+    .map((opening) => opening.name)
+    .filter((name) => lineName.startsWith(name))
+    .toSorted((left, right) => right.length - left.length)[0];
+}
+
 function fromHere(relativePath: string): string {
   return fileURLToPath(new URL(relativePath, import.meta.url));
 }
@@ -182,6 +209,51 @@ describe('the committed openings dataset', () => {
     );
 
     expect(collisions).toEqual([]);
+  });
+
+  it('writes every line in SAN and in UCI as the same moves', () => {
+    const mismatches = committedLines
+      .filter(({ line }) => replaySanAsUci(line.movesSan).join(' ') !== line.movesUci.join(' '))
+      .map(({ line }) => line.id);
+    expect(mismatches).toEqual([]);
+  });
+
+  it('sorts the lines of every variation by name', () => {
+    const unsorted = committedOpenings.flatMap((opening) =>
+      opening.variations
+        .filter((variation) => {
+          const names = variation.lines.map((line) => line.name);
+          const sorted = names.toSorted((left, right) => left.localeCompare(right));
+          return names.join('|') !== sorted.join('|');
+        })
+        .map((variation) => `${opening.id}/${variation.id}`),
+    );
+    expect(unsorted).toEqual([]);
+  });
+
+  it('names each variation from the line titles, between the colon and the first comma, or Main Line', () => {
+    const misnamed = committedLines
+      .filter(({ variation, line }) => readVariationName(line.name) !== variation.name)
+      .map(({ line }) => line.name);
+    expect(misnamed).toEqual([]);
+  });
+
+  it('lists each ECO code of an opening once, and every code of its lines', () => {
+    const repeated = committedOpenings.filter(
+      (opening) => new Set(opening.ecoCodes).size !== opening.ecoCodes.length,
+    );
+    const unlisted = committedLines.filter(
+      ({ opening, line }) => !opening.ecoCodes.includes(line.eco),
+    );
+    expect(repeated.map((opening) => opening.id)).toEqual([]);
+    expect(unlisted.map(({ line }) => line.id)).toEqual([]);
+  });
+
+  it('files each line under the most specific opening its title starts with', () => {
+    const misfiled = committedLines
+      .filter(({ opening, line }) => findMostSpecificOpeningName(line.name) !== opening.name)
+      .map(({ line }) => line.name);
+    expect(misfiled).toEqual([]);
   });
 
   it('serves the same bytes it bundles', () => {

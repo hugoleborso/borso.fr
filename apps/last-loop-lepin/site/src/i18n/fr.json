@@ -155,6 +155,7 @@
       "photo-hint": "Aucune photo : initiales déterministes sur fond coloré.",
       "empty": "Aucun coureur inscrit.",
       "slug-taken": "Un coureur avec ce slug existe déjà.",
+      "bib-taken": "Un autre coureur de cette édition a déjà ce dossard.",
       "photo-type-rejected": "Format {{contentType}} non supporté (JPEG, PNG, WebP).",
       "photo-too-large": "Photo supérieure à 5 Mo — refusée côté client.",
       "upload-failed": "L'envoi vers S3 a échoué ({{status}})."

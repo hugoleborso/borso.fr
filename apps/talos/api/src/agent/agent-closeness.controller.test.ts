@@ -56,6 +56,15 @@ beforeEach(async () => {
 });
 
 // @FollowsBlueprint test-back-e2e
+describe('POST /api/agent/changes, a closeness outside the scale', () => {
+  it.each([-1, 6, 2.5])('refuses a closeness of %s and stores nothing', async (closeness) => {
+    const response = await postChanges([{ ...PERSON_UPSERT, closeness }]);
+    expect(await readStored()).toStrictEqual({ entities: [], eventCount: 0 });
+    expect(response.status).toBe(400);
+  });
+});
+
+// @FollowsBlueprint test-back-e2e
 describe('POST /api/agent/changes, a closeness of 0', () => {
   it('stores a 0 on a person, reads it back as 0 and renders it on the page', async () => {
     const response = await postChanges([{ ...PERSON_UPSERT, closeness: 0 }]);

@@ -3,6 +3,8 @@ import { buildTestContext, requestJson, signIn } from '../../../test/app-utils';
 import { truncateAllTables } from '../../../test/database-utils';
 import { readMemoryEvents, seedMemoryInDatabase, writeMemory } from '../../../test/memory-fixture';
 
+const WRITE_METHODS = ['POST', 'PUT', 'DELETE'] as const;
+
 beforeEach(async () => {
   await truncateAllTables();
   await seedMemoryInDatabase();
@@ -30,13 +32,17 @@ describe('the focus routes', () => {
     );
   });
 
-  it('refuses a fourth item with a French message', async () => {
+  it('refuses a fourth item with a French message, and keeps the stored focus', async () => {
     const { app } = buildTestContext();
+    const cookie = await signIn();
     const acme = { title: 'Acme' };
     const response = await requestJson(app, '/api/focus', {
       method: 'PUT',
       body: { items: [acme, acme, acme, acme] },
-      cookie: await signIn(),
+      cookie,
+    });
+    expect(await (await requestJson(app, '/api/focus', { cookie })).json()).toMatchObject({
+      items: [{ title: 'Atelier Acme' }],
     });
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'Requête invalide.' });
@@ -115,18 +121,24 @@ describe('GET /api/focus/candidates', () => {
     expect(await response.json()).toStrictEqual({ generatedAt: null, candidates: [] });
   });
 
-  it.each(['POST', 'PUT', 'DELETE'] as const)(
-    'never writes the candidates through %s',
-    async (method) => {
-      const { app } = buildTestContext();
-      const response = await requestJson(app, '/api/focus/candidates', {
-        method,
-        body: { items: [] },
-        cookie: await signIn(),
-      });
-      expect(response.status).toBe(404);
-    },
-  );
+  it.each(WRITE_METHODS)('never writes the candidates through %s', async (method) => {
+    await writeMemory(
+      [{ op: 'state.set', key: 'focus_candidats', value: CANDIDATES }],
+      'focus-candidats',
+    );
+    const { app } = buildTestContext();
+    const cookie = await signIn();
+    const before = await (await requestJson(app, '/api/focus/candidates', { cookie })).text();
+    const response = await requestJson(app, '/api/focus/candidates', {
+      method,
+      body: { items: [] },
+      cookie,
+    });
+    expect(response.status).toBe(404);
+    const after = await (await requestJson(app, '/api/focus/candidates', { cookie })).text();
+    expect(after).toBe(before);
+    expect(after).toContain('Livrer la revue Atlas');
+  });
 
   it('refuses a request without a session', async () => {
     const { app } = buildTestContext();

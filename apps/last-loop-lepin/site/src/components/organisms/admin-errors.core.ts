@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
 import type { PhotoRejection } from './runner-form.core';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
@@ -14,6 +16,7 @@ export type AdminErrorKey =
   | 'admin.setup.invalid-input-detail'
   | 'admin.setup.delete-locked'
   | 'admin.runners.slug-taken'
+  | 'admin.runners.bib-taken'
   | 'admin.runners.photo-type-rejected'
   | 'admin.runners.photo-too-large'
   | 'admin.runners.upload-failed'
@@ -51,6 +54,12 @@ function readErrorDetail(error: unknown): string {
 
 function fallbackMessage(error: unknown): AdminErrorMessage {
   return buildMessage('common.error-detail', { detail: readErrorDetail(error) });
+}
+
+const bibTakenBodySchema = z.object({ reason: z.literal(BIB_TAKEN_REASON) });
+
+function isBibTaken(error: unknown): boolean {
+  return error instanceof ApiError && bibTakenBodySchema.safeParse(error.body).success;
 }
 
 function readStatus(error: unknown): number | null {
@@ -97,6 +106,7 @@ export function selectRunnerCreateError(error: unknown): AdminErrorMessage {
   if (error instanceof RunnerPhotoUploadFailedError) {
     return buildMessage('admin.runners.upload-failed', { status: `${error.status}` });
   }
+  if (isBibTaken(error)) return buildMessage('admin.runners.bib-taken');
   if (readStatus(error) === CONFLICT_STATUS) return buildMessage('admin.runners.slug-taken');
   return fallbackMessage(error);
 }

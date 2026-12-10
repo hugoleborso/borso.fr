@@ -7,10 +7,20 @@ import {
   webauthnChallengeTable,
 } from './auth.schema';
 
+type AuthDatabase = ReturnType<typeof getDatabase>;
+export type AuthExecutor = AuthDatabase | Parameters<Parameters<AuthDatabase['transaction']>[0]>[0];
+
 export type PasskeyRow = typeof passkeyTable.$inferSelect;
 export type ChallengeRow = typeof webauthnChallengeTable.$inferSelect;
 export type SessionRow = typeof sessionTable.$inferSelect;
 export type AttemptRow = typeof authAttemptTable.$inferSelect;
+
+// @FollowsBlueprint repository-owned-transaction
+export async function runInAuthTransaction<Outcome>(
+  work: (executor: AuthExecutor) => Promise<Outcome>,
+): Promise<Outcome> {
+  return await getDatabase().transaction(work);
+}
 
 // @FollowsBlueprint repository-query
 export async function listPasskeys(): Promise<PasskeyRow[]> {
@@ -31,17 +41,13 @@ export async function findPasskeyByCredentialId(credentialId: string): Promise<P
   return rows[0] ?? null;
 }
 
-export async function findPasskeyById(id: string): Promise<PasskeyRow | null> {
-  const rows = await getDatabase()
-    .select()
-    .from(passkeyTable)
-    .where(eq(passkeyTable.id, id))
-    .limit(1);
-  return rows[0] ?? null;
+export async function listPasskeyIdsForUpdate(executor: AuthExecutor): Promise<string[]> {
+  const rows = await executor.select({ id: passkeyTable.id }).from(passkeyTable).for('update');
+  return rows.map((row) => row.id);
 }
 
-export async function deletePasskey(id: string): Promise<void> {
-  await getDatabase().delete(passkeyTable).where(eq(passkeyTable.id, id));
+export async function deletePasskey(executor: AuthExecutor, id: string): Promise<void> {
+  await executor.delete(passkeyTable).where(eq(passkeyTable.id, id));
 }
 
 export async function insertPasskey(values: typeof passkeyTable.$inferInsert): Promise<void> {

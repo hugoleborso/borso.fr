@@ -51,4 +51,25 @@ export async function countGames(): Promise<number> {
   return rows[0]?.games ?? 0;
 }
 
+export async function listTokenHashes(joinCode: string): Promise<readonly string[]> {
+  const rows = await testSql()<{ token_hash: string }[]>`
+    SELECT player.token_hash FROM player
+    JOIN game ON game.id = player.game_id
+    WHERE game.join_code = ${joinCode}
+    ORDER BY player.seat_order`;
+  return rows.map((row) => row.token_hash);
+}
+
+export async function listJoinCodesOfUnfinishedGames(): Promise<readonly string[]> {
+  const rows = await testSql()<{ join_code: string }[]>`
+    SELECT join_code FROM game WHERE status <> 'finished' ORDER BY join_code`;
+  return rows.map((row) => row.join_code);
+}
+
+export async function listConnectionIds(): Promise<readonly string[]> {
+  const rows = await testSql()<{ connection_id: string }[]>`
+    SELECT connection_id FROM socket_connection ORDER BY connection_id`;
+  return rows.map((row) => row.connection_id);
+}
+
 export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);

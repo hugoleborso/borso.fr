@@ -1,6 +1,8 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { appendReviewEvent, readReviewLogRequest } from './review-log.store';
+import { accountSessionQuery } from '@/lib/queries/account.queries';
+import { queryClient } from '@/lib/query-client.setup';
+import { appendReviewEvent, readReviewLog, readReviewLogRequest } from './review-log.store';
 import { PHONE_REVIEW, signInAndSync, stubApi } from './sync-setup.test-utils';
 import { readSyncStatus } from './sync.store';
 import './sync.setup';
@@ -35,5 +37,15 @@ describe('the sync of review events when the API refuses the push', () => {
       );
     });
     expect(readSyncStatus()).toBe('paused');
+  });
+
+  it('keeps the refused batch queued, unstamped, for the next sync', async () => {
+    queryClient.setQueryData(accountSessionQuery.queryKey, { signedIn: false });
+    sentry.captureException.mockClear();
+    await signInAndSync();
+    await vi.waitFor(() => {
+      expect(sentry.captureException).toHaveBeenCalled();
+    });
+    expect(readReviewLog().events).toEqual([PHONE_REVIEW]);
   });
 });

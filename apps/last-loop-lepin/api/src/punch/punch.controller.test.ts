@@ -5,6 +5,8 @@ import { makeEdition, makeRunner } from '../../../test/fixtures';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
 import { didInsertRunner } from '../runner/runner.repository';
+import { listEditionPunches } from './punch.service';
+import { getDatabase } from '../database/client';
 
 const punchResponseSchema = z.object({
   punch: z.object({
@@ -40,7 +42,7 @@ describe('admin punch controller', () => {
   beforeEach(async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
   });
 
   async function postPunch(body: { editionSlug: string; runnerSlug: string }, cookie: string) {
@@ -98,6 +100,13 @@ describe('admin punch controller', () => {
     const correctedBody = punchResponseSchema.parse(await corrected.json());
     expect(correctedBody.punch.finishedAt).toBe(new Date(correctedAtIso).toISOString());
     expect(correctedBody.punch.correctedAt).not.toBeNull();
+    expect(await listEditionPunches('lepin-2026')).toMatchObject([
+      {
+        id: createdBody.punch.id,
+        finishedAt: new Date(correctedAtIso),
+        correctedAt: new Date('2026-09-19T06:35:00+02:00'),
+      },
+    ]);
   });
 
   it('voids a punch (sets voided_at)', async () => {

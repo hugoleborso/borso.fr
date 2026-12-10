@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import { outreachTemplateTable } from './outreach.schema';
 
 const templateEnvelope = z.object({ body: z.string().nullable() });
 const savedEnvelope = z.object({ body: z.string() });
@@ -56,6 +57,9 @@ describe('outreach controller (back-e2e)', () => {
       templateEnvelope,
     );
     expect(reread.body).toBe('second');
+    expect(
+      await testDatabase().select({ body: outreachTemplateTable.body }).from(outreachTemplateTable),
+    ).toEqual([{ body: 'second' }]);
   });
 
   it('refuses an empty template', async () => {

@@ -175,6 +175,17 @@ describe('passkey accounts, end to end', () => {
     expect((await readAccount(signedInAccount))?.name).toBe('Hugo');
   });
 
+  it('creates no account when its first passkey cannot be stored', async () => {
+    await register('credential-1', 'Hugo');
+    const challenge = await askForOptions('/api/accounts/registration/options', { name: 'Léa' });
+
+    const reused = await registrationAnswering(challenge, 'credential-1', 'Léa')();
+
+    expect(reused.status).toBe(500);
+    expect(await countRows('SELECT count(*) FROM account', [])).toBe(1);
+    expect(await countRows('SELECT count(*) FROM passkey', [])).toBe(1);
+  });
+
   it('answers no account to a guest, and to a cookie it did not sign', async () => {
     await register('credential-1');
 
@@ -185,6 +196,15 @@ describe('passkey accounts, end to end', () => {
 
     expect(await readAccount(guest)).toBeNull();
     expect(await readAccount(forged)).toBeNull();
+  });
+
+  it('reads a session without ever writing the session key', async () => {
+    const forged = await request('GET', '/api/accounts/me', undefined, {
+      cookie: 'skull_king_session=forged.signature',
+    });
+
+    expect(await readAccount(forged)).toBeNull();
+    expect(await countRows('SELECT count(*) FROM app_secret', [])).toBe(0);
   });
 
   it('signs in again with the same passkey, asking for no name', async () => {
@@ -342,6 +362,54 @@ describe('passkey accounts, end to end', () => {
     });
   });
 
+  it('lists a game a signed-in phone writes to, claims a seat in or asks a rematch of', async () => {
+    const { cookie } = await register('credential-1');
+    const written = await createAGame();
+    const claimed = await createAGame();
+    const finished = await createAGame();
+    await reachRound(finished, 10, 'finished');
+
+    await request(
+      'PUT',
+      `/api/games/${written.joinCode}/rounds/1`,
+      { isKrakenPlayed: true },
+      { cookie },
+    );
+    await request(
+      'POST',
+      `/api/games/${claimed.joinCode}/players/${seatId(claimed, 0)}/claim`,
+      undefined,
+      { cookie },
+    );
+    const rematch = await readGameEnvelope(
+      await request('POST', `/api/games/${finished.joinCode}/rematch`, undefined, { cookie }),
+    );
+    const listed = (await readMyGames(cookie)).map((game) => game.joinCode);
+
+    expect(new Set(listed)).toEqual(
+      new Set([written.joinCode, claimed.joinCode, finished.joinCode, rematch.joinCode]),
+    );
+  });
+
+  it('moves a game back to the top of the list when it is opened again', async () => {
+    const { cookie } = await register('credential-1');
+    const older = await readGameEnvelope(
+      await request('POST', '/api/games', { players: TABLE_OF_FOUR }, { cookie }),
+    );
+    await waitForTheClockToMove();
+    const newer = await readGameEnvelope(
+      await request('POST', '/api/games', { players: TABLE_OF_FOUR }, { cookie }),
+    );
+    await waitForTheClockToMove();
+    const before = (await readMyGames(cookie)).map((game) => game.joinCode);
+
+    await request('GET', `/api/games/${older.joinCode}`, undefined, { cookie });
+    const after = (await readMyGames(cookie)).map((game) => game.joinCode);
+
+    expect(before).toEqual([newer.joinCode, older.joinCode]);
+    expect(after).toEqual([older.joinCode, newer.joinCode]);
+  });
+
   it('names the winning seat of a finished game in the list', async () => {
     const { cookie } = await register('credential-1');
     const created = await readGameEnvelope(
@@ -408,6 +476,29 @@ describe('passkey accounts, end to end', () => {
     expect(await readError(taken)).toBe('seat-taken');
     expect(guest.status).toBe(401);
     expect(await readError(guest)).toBe('session-required');
+  });
+
+  it('carries every seat link over to the rematch', async () => {
+    const hugo = await register('credential-1', 'Hugo');
+    const created = await createAGame();
+    await request(
+      'POST',
+      `/api/games/${created.joinCode}/players/${seatId(created, 0)}/claim`,
+      undefined,
+      { cookie: hugo.cookie },
+    );
+    await reachRound(created, 10, 'finished');
+
+    const rematch = await readGameEnvelope(
+      await request('POST', `/api/games/${created.joinCode}/rematch`),
+    );
+
+    expect(rematch.players.map((player) => player.accountId)).toEqual([
+      (await readAccount(hugo.response))?.id,
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('gives a seat to the first of two accounts claiming it at the same instant', async () => {

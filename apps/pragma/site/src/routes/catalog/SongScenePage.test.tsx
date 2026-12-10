@@ -139,6 +139,17 @@ describe('SongScenePage', () => {
     ).toBe('26px');
   });
 
+  it('opens a remembered zoom past the ceiling at the ceiling', () => {
+    localStorage.setItem('pragma.scene.font-size', '90');
+    act(() => root.unmount());
+    root = createRoot(container);
+    renderScene();
+
+    expect(
+      container.querySelector<HTMLElement>('dialog [style*="font-size"]')?.style.fontSize,
+    ).toBe('48px');
+  });
+
   it('paints the status bar like the stage while open and gives it back on leaving', () => {
     const themeColour = document.createElement('meta');
     themeColour.name = 'theme-color';

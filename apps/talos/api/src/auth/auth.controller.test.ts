@@ -397,6 +397,23 @@ describe('managing passkeys from a session', () => {
     expect(await getDatabase().select().from(passkeyTable)).toHaveLength(1);
   });
 
+  it('keeps one passkey when the last two are removed at once', async () => {
+    const { app, verification } = await registerFirstPasskey();
+    const cookie = readSessionCookie(verification);
+    await addSecondPasskey(app, cookie);
+    const ids = await listPasskeyIds(app, cookie);
+    const responses = await Promise.all(
+      ids.map(
+        async (id) =>
+          await requestJson(app, `/api/auth/passkeys/${id}`, { method: 'DELETE', cookie }),
+      ),
+    );
+    expect(
+      responses.map((response) => response.status).toSorted((left, right) => left - right),
+    ).toEqual([200, 409]);
+    expect(await getDatabase().select().from(passkeyTable)).toHaveLength(1);
+  });
+
   it('answers 404 for a passkey nobody registered', async () => {
     const { app, verification } = await registerFirstPasskey();
     const response = await requestJson(

@@ -6,40 +6,16 @@ is relative to `apps/talos/`.
 
 ## Assistant client
 
-- A client may register only a secure web address, or a loopback address on
-  any port, as its redirect address. Any other is refused.
-Held by: `oauth.controller.test.ts` › registers a client with an https or loopback address, and refuses any other address
 - One network address registers at most ten clients an hour, even when they
-  arrive at once. A registration refused for its redirect address does not count.
-Held by: `oauth.controller.test.ts` › lets ten clients an hour register from one address, whatever registrations it got refused
-- A client older than thirty days that holds no grant is swept away when
-  another client registers.
-Held by: `oauth.controller.test.ts` › sweeps clients older than 30 days that hold no grant when another registers
+  arrive at once.
+Held by: `oauth.controller.test.ts` › lets ten of eleven registrations sent at once from one address through
 - Every grant stays listed, even when the sweep removed its client while its
   code was being exchanged.
 Held by: `oauth.controller.test.ts` › keeps a grant listed and revocable when the sweep runs during its code exchange
-- A grant whose client is gone can still be revoked.
-Held by: `oauth.controller.test.ts` › lists a grant whose client row is gone with no name, and still revokes it
-- An unknown client or an unregistered redirect address is sent to the site's
-  own error page, never to the address the request gave.
-Held by: `oauth.controller.test.ts` › never redirects an unknown client or an unregistered address to the client, and redirects other faults back
 
 ## Assistant grant
 
-- Only a passkey approval made for consent issues a code. One made for sign-in
-  issues none.
-Held by: `oauth.controller.test.ts` › refuses a login challenge at approval
-- An approval made without user verification issues no code.
-Held by: `oauth.controller.test.ts` › refuses an assertion made without user verification
-- Approval sets no cookie and leaves the sessions as they were.
-Held by: `oauth.controller.test.ts` › sets no cookie on approval and keeps the session table as it was
-- An approval counts against the same per-address attempt limit as sign-in.
-Held by: `oauth.controller.test.ts` › shares the per-address attempt limit with sign-in
-- A code works once.
-Held by: `oauth.controller.test.ts` › runs the whole flow, and the code cannot be spent twice
-- A code works only with its own verifier, and only for 60 seconds.
-Held by: `oauth.controller.test.ts` › refuses a wrong verifier, an expired code and an unsupported grant type
-- Two exchanges of one code at once issue one grant.
+- A code issues one grant, even when two exchanges of it arrive at once.
 Held by: `oauth.controller.test.ts` › spends a code once when two exchanges of it arrive at once
 - One consent approval issues at most one code, even when sent twice at once.
 Held by: `oauth.controller.test.ts` › issues one code when one consent assertion is sent twice at once
@@ -49,16 +25,6 @@ Held by: `oauth.controller.test.ts` › runs the whole flow, and the code cannot
 - Every refresh replaces the refresh token. Replaying the one it replaced
   revokes the grant and is reported, since it means a token leaked.
 Held by: `oauth.controller.test.ts` › rotates the refresh token, and a replay of the old one revokes the grant and is reported
-- Replaying a refresh token two rotations old revokes the grant too.
-Held by: `oauth.controller.test.ts` › revokes the grant when a token two rotations old is replayed
 - Two refreshes of one token at once rotate it once, and the loser counts as
   a replay that revokes the grant.
 Held by: `oauth.controller.test.ts` › rotates once when two refreshes of one token arrive at once, and the loser revokes the grant
-- A token, code, client or resource that another authorization server issued
-  is refused. Talos accepts only its own connector as a resource.
-Held by: `oauth.controller.test.ts` › refuses every token, code, client and resource another authorization server issued
-- A revocation answers 200 whatever token it names, and a revoked token stops
-  working at the next call.
-Held by: `oauth.controller.test.ts` › always answers 200 to a revocation, and the revoked token stops working
-- A revocation naming no token is refused.
-Held by: `oauth.controller.test.ts` › answers invalid_request to a revocation that carries no token

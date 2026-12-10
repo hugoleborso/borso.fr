@@ -73,6 +73,21 @@ Lives in: `.husky/`
 Not to be confused with: a `reviewer` check, which is the part of a standard no
 gate can hold.
 
+## Invariant
+
+A property of an application's stored data, or a duty of every write, that
+each write must keep whichever path makes it: a route, an assistant tool, a
+script, or two requests at once. Telling the open screens what changed is such
+a duty. A new write path can break it without touching the code that keeps it
+today, so it is written down for the agent who adds that path. One mailbox
+signs up once per concert is an invariant. Tonight's concert stays open all
+evening is not: one route computes it, and its test already says so.
+
+Lives in: `docs/standards/01-naming.md`
+
+Not to be confused with: a behaviour of one route, which its test holds alone,
+and a schema constraint, which the schema states.
+
 ## Andon
 
 A limit that trips (throttling, a timeout, memory, a quota), read as a signal

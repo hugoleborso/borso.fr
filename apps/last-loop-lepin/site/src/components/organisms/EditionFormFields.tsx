@@ -71,7 +71,7 @@ export function EditionFormFields({
         onBlur={displayName.onBlur}
         required
       />
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <FormField
           id={`${idPrefix}-start`}
           label={t('admin.setup.starts-at')}

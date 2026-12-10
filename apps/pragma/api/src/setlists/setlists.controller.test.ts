@@ -12,6 +12,7 @@ import {
 } from '../../../test/database-utils';
 import { sessionTable } from '../sessions/sessions.schema';
 import { sessionSetlistTable, setlistEntryTable, setlistTable } from './setlists.schema';
+import { findOrCreateAudienceChoiceSetlist } from './setlists.service';
 
 const entrySchema = z.object({
   id: z.guid(),
@@ -464,6 +465,63 @@ describe('setlists controller (back-e2e)', () => {
       setlistSummaryListEnvelope,
     );
     expect(stillListed.setlists.map((setlist) => setlist.id)).toEqual([setlistId]);
+  });
+
+  it('refuses to attach a setlist to a session that does not exist, or an unknown setlist, and writes no link', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const { setlistId } = await seed(app, cookieHeader);
+    const sessionId = await createPractice(app, cookieHeader);
+    const linksBefore = await testDatabase().select().from(sessionSetlistTable);
+
+    const toUnknownSession = await jsonRequest(app, `/api/setlists/${setlistId}/sessions`, {
+      method: 'POST',
+      body: { sessionId: UNKNOWN_ID },
+      cookieHeader,
+    });
+    const ofUnknownSetlist = await jsonRequest(app, `/api/setlists/${UNKNOWN_ID}/sessions`, {
+      method: 'POST',
+      body: { sessionId },
+      cookieHeader,
+    });
+
+    expect([toUnknownSession.status, ofUnknownSetlist.status]).toEqual([404, 404]);
+    expect(await testDatabase().select().from(sessionSetlistTable)).toEqual(linksBefore);
+  });
+
+  it('finds an audience-choice setlist made before it took the concert id, by its link, and makes no second one', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const concertId = (
+      await readJson(
+        await jsonRequest(app, '/api/sessions', {
+          method: 'POST',
+          body: {
+            kind: 'concert',
+            date: '2025-09-13T18:30:00Z',
+            venue: 'Le Petit Bain',
+            capacity: 80,
+            friendsCountPerMember: {},
+          },
+          cookieHeader,
+        }),
+        sessionEnvelope,
+      )
+    ).session.id;
+    const [legacy] = await testDatabase()
+      .insert(setlistTable)
+      .values({ name: 'Audience choice', kind: 'audience_choice', status: 'voting' })
+      .returning({ id: setlistTable.id });
+    const legacyId = legacy?.id ?? '';
+    await testDatabase()
+      .insert(sessionSetlistTable)
+      .values({ sessionId: concertId, setlistId: legacyId, position: 0 });
+
+    const found = await findOrCreateAudienceChoiceSetlist(concertId);
+
+    expect(legacyId).not.toBe(concertId);
+    expect(found?.id).toBe(legacyId);
+    expect(await testDatabase().select({ id: setlistTable.id }).from(setlistTable)).toEqual([
+      { id: legacyId },
+    ]);
   });
 
   it('answers 404 when detaching a setlist the session does not carry', async () => {

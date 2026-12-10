@@ -6,5 +6,6 @@ is relative to `apps/talos/`.
 
 ## Passkey, session, push subscription
 
-- The last passkey cannot be removed, so the owner cannot lock themselves out.
-Held by: `auth.controller.test.ts` › refuses to remove the last passkey
+- At least one passkey always remains, even when the last two are removed at
+  once.
+Held by: `auth.controller.test.ts` › keeps one passkey when the last two are removed at once

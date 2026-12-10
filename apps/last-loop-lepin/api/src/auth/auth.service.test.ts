@@ -39,6 +39,35 @@ describe('auth.service', () => {
     });
   });
 
+  it('counts failed logins over five minutes, then lets the address try again', async () => {
+    const firstAttempt = new Date('2026-09-19T06:00:00+02:00');
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await login({ pin: 'wrong', ipAddress: '10.0.0.7' }, firstAttempt).catch(() => undefined);
+    }
+    const justInsideTheWindow = new Date('2026-09-19T06:04:59.999+02:00');
+    await expect(
+      login({ pin: 'wrong', ipAddress: '10.0.0.7' }, justInsideTheWindow),
+    ).rejects.toMatchObject({ reason: 'rate-limited' });
+
+    const fiveMinutesAfterTheFirst = new Date('2026-09-19T06:05:00+02:00');
+    const attempt = await login(
+      { pin: TEST_ADMIN_PIN, ipAddress: '10.0.0.7' },
+      fiveMinutesAfterTheFirst,
+    );
+    expect(attempt.sessionId).toHaveLength(64);
+  });
+
+  it('keeps an organiser signed in for 12 hours after login, and not a millisecond more', async () => {
+    const now = new Date('2026-09-19T06:00:00+02:00');
+    const attempt = await login({ pin: TEST_ADMIN_PIN, ipAddress: '10.0.0.8' }, now);
+    const twelveHoursLater = new Date('2026-09-19T18:00:00+02:00');
+    expect(attempt.expiresAt).toEqual(twelveHoursLater);
+    expect(
+      await verifySession(attempt.sessionId, new Date(twelveHoursLater.getTime() - 1)),
+    ).not.toBeNull();
+    expect(await verifySession(attempt.sessionId, twelveHoursLater)).toBeNull();
+  });
+
   it('throws AuthDeniedError("misconfigured") when admin_credentials is empty', async () => {
     await truncateAllTables();
     await expect(

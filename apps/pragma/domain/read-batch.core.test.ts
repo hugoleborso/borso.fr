@@ -14,6 +14,12 @@ describe('the reads a batch may carry', () => {
     expect(READ_BATCH_PATH).toBe('/api/read-batch');
   });
 
+  it('never carries the batch route itself, nor a path that climbs out of the API', () => {
+    expect(isBatchableRead(READ_BATCH_PATH)).toBe(false);
+    expect(isBatchableRead('/api/../mcp')).toBe(false);
+    expect(isBatchableRead('/api/songs')).toBe(true);
+  });
+
   it.each(['/api/songs?x=1', '/api/songs', '/api/songs/abc#top', '/api/read-batches'])(
     'allows the API read %s',
     (path) => {

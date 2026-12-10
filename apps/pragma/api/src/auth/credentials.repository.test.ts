@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildAuthenticatedApp, jsonRequest } from '../../../test/auth-utils';
+import {
+  buildAuthenticatedApp,
+  createMemberDirectly,
+  giveMemberCredentials,
+  jsonRequest,
+  loginAsMember,
+} from '../../../test/auth-utils';
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
 import { findCredentialByMemberId } from './credentials.repository';
 
@@ -19,5 +25,14 @@ describe('credentials cascade (back-e2e)', () => {
     });
     expect(removed.status).toBe(200);
     expect(await findCredentialByMemberId(memberId)).toBeNull();
+  });
+
+  it('stores a new username trimmed and lowercase, so the member signs in as typed', async () => {
+    const { app } = await buildAuthenticatedApp();
+    const memberId = await createMemberDirectly(app, 'Hugo');
+    await giveMemberCredentials({ memberId, username: ' Hugo ' });
+
+    expect((await findCredentialByMemberId(memberId))?.username).toBe('hugo');
+    expect((await loginAsMember(app, 'Hugo ')).status).toBe(200);
   });
 });

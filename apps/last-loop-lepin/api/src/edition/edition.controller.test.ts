@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { adminSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
+import { getAllEditions } from './edition.service';
 
 const editionEnvelopeSchema = z.object({
   edition: z.object({
@@ -106,6 +107,27 @@ describe('admin edition controller', () => {
     expect(body.error).toMatch(/gpx/i);
   });
 
+  it('returns 400 when the sun neither rises nor sets on race day at the start of the track', async () => {
+    const cookie = await adminCookie();
+    const arcticGpx = `<?xml version="1.0"?><gpx><trk><trkseg>
+  <trkpt lat="78.22" lon="15.65"><ele>10</ele></trkpt>
+  <trkpt lat="78.225" lon="15.655"><ele>12</ele></trkpt>
+</trkseg></trk></gpx>`;
+    const response = await postEdition(
+      {
+        slug: 'svalbard-2027',
+        displayName: 'midnight sun',
+        startsAt: '2027-06-21T06:00:00+02:00',
+        endsAt: '2027-06-21T22:00:00+02:00',
+        gpxXml: arcticGpx,
+      },
+      cookie,
+    );
+    expect(response.status).toBe(400);
+    const body = errorEnvelopeSchema.parse(await response.json());
+    expect(body.error).toBe('sun calculation failed');
+  });
+
   it('refuses to create an edition without admin cookie', async () => {
     const response = await postEdition(
       {
@@ -136,5 +158,26 @@ describe('admin edition controller', () => {
     expect(stateResponse.status).toBe(200);
     const stateBody = editionEnvelopeSchema.parse(await stateResponse.json());
     expect(stateBody.edition.slug).toBe('lepin-2031');
+  });
+
+  it('keeps an edition under its slug when an update names another', async () => {
+    const cookie = await adminCookie();
+    const schedule = { startsAt: '2032-09-18T06:00:00+02:00', endsAt: '2032-09-18T22:00:00+02:00' };
+    await postEdition(
+      { slug: 'lepin-2032', displayName: 'slug-probe', ...schedule, gpxXml: MINIMAL_GPX },
+      cookie,
+    );
+
+    const response = await app.request('/api/admin/editions/lepin-2032', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ slug: 'lepin-renamed', displayName: 'renamed', ...schedule }),
+    });
+
+    expect(response.status).toBe(200);
+    const stored = await getAllEditions();
+    expect(stored.map((edition) => [edition.slug, edition.displayName])).toEqual([
+      ['lepin-2032', 'renamed'],
+    ]);
   });
 });

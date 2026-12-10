@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -148,6 +149,14 @@ async function openRoundOn(app: Hono, cookieHeader: string, sessionId: string): 
     method: 'POST',
     cookieHeader,
   });
+}
+
+async function closeRoundNow(roundId: string): Promise<void> {
+  const now = Date.now();
+  await testDatabase()
+    .update(votingRoundTable)
+    .set({ openedAt: new Date(now - ROUND_DURATION_MS), closesAt: new Date(now - 1) })
+    .where(eq(votingRoundTable.id, roundId));
 }
 
 interface ProviderTrack {
@@ -391,6 +400,7 @@ describe('audience controller (back-e2e)', () => {
       cookieHeader,
     });
     expect(opened.status).toBe(422);
+    expect(await testDatabase().select().from(votingRoundTable)).toEqual([]);
   });
 
   it('refuses a second round while one is running on that concert', async () => {
@@ -454,6 +464,11 @@ describe('audience controller (back-e2e)', () => {
       body: { name: 'Encore' },
     });
     expect(rename.status).toBe(409);
+    const reread = await readJson(
+      await jsonRequest(app, `/api/setlists/by-session/${sessionId}`, { cookieHeader }),
+      z.object({ setlists: z.array(z.object({ name: z.string().nullable() })) }),
+    );
+    expect(reread.setlists.map((setlist) => setlist.name)).not.toContain('Encore');
   });
 
   it('creates one audience-choice setlist when two first rounds are opened at the same moment', async () => {
@@ -699,6 +714,65 @@ describe('audience controller (back-e2e)', () => {
     const secondSong = (await readJson(second, suggestedSongEnvelope)).song;
     expect(secondSong.id).toBe(firstSong.id);
     expect(await countCatalogSongs(app, cookieHeader)).toBe(before + 1);
+  });
+
+  it('settles a closed round at the next read into a fresh audience choice when the band deleted the old one', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    const riffSongId = await createConcertReadySong(app, cookieHeader, 'Riff');
+    const opened = await readJson(
+      await jsonRequest(app, `/api/audience/concerts/${sessionId}/rounds`, {
+        method: 'POST',
+        cookieHeader,
+      }),
+      roundEnvelope,
+    );
+    await jsonRequest(app, `/api/audience/rounds/${opened.round.id}/votes`, {
+      method: 'POST',
+      body: { songId: riffSongId },
+      extraHeaders: ballotHeaders(A_BALLOT),
+    });
+    const [deletedSetlist] = (await readSetlistsOfSession(app, cookieHeader, sessionId)).setlists;
+    await jsonRequest(app, `/api/setlists/${deletedSetlist?.id ?? ''}`, {
+      method: 'DELETE',
+      cookieHeader,
+    });
+    await closeRoundNow(opened.round.id);
+
+    const settled = await readJson(
+      await jsonRequest(app, `/api/audience/concerts/${sessionId}/state`),
+      stateEnvelope,
+    );
+
+    expect(settled.state.round?.winningSongId).toBe(riffSongId);
+    const after = await readSetlistsOfSession(app, cookieHeader, sessionId);
+    expect(after.setlists.map((setlist) => [setlist.kind, setlist.songCount])).toEqual([
+      ['audience_choice', 1],
+    ]);
+  });
+
+  it('settles a round nobody voted in as blank at the next read, and appends nothing', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    await createConcertReadySong(app, cookieHeader, 'Riff');
+    const opened = await readJson(
+      await jsonRequest(app, `/api/audience/concerts/${sessionId}/rounds`, {
+        method: 'POST',
+        cookieHeader,
+      }),
+      roundEnvelope,
+    );
+    await closeRoundNow(opened.round.id);
+
+    const settled = await readJson(
+      await jsonRequest(app, `/api/audience/concerts/${sessionId}/state`),
+      stateEnvelope,
+    );
+
+    expect(settled.state.round?.isSettled).toBe(true);
+    expect(settled.state.round?.winningSongId).toBeNull();
+    const after = await readSetlistsOfSession(app, cookieHeader, sessionId);
+    expect(after.setlists.map((setlist) => setlist.songCount)).toEqual([0]);
   });
 
   it(

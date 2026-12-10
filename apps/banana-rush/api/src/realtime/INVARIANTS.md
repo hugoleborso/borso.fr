@@ -6,6 +6,6 @@ is relative to `apps/banana-rush/`.
 
 ## Connection
 
-- A phone that has gone away is reported as gone rather than failing the
-  send, so one lost phone never breaks a broadcast.
-Held by: `broadcast.adapter.test.ts` › reports a connection that has gone away rather than throwing
+- Every write pushes the game it answers to every phone connected to that
+  game.
+Held by: `api/src/games/games.controller.test.ts` › pushes the game a write answers to every phone connected to that game

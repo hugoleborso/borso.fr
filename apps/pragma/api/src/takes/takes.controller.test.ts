@@ -399,6 +399,7 @@ describe('takes controller (back-e2e)', () => {
       });
       expect(response.status).toBe(422);
       expect(await readJson(response, errorEnvelope)).toEqual({ error: 'object-key-mismatch' });
+      expect(await testDatabase().select().from(takeTable)).toEqual([]);
     });
 
     it('answers 404 for a song or a session that does not exist', async () => {
@@ -608,6 +609,11 @@ describe('takes controller (back-e2e)', () => {
       expect(atTheEnd.status).toBe(201);
       expect(pastTheEnd.status).toBe(422);
       expect(await readJson(pastTheEnd, errorEnvelope)).toEqual({ error: 'moment-past-end' });
+      expect(
+        await testDatabase()
+          .select({ atSeconds: takeCommentTable.atSeconds })
+          .from(takeCommentTable),
+      ).toEqual([{ atSeconds: DURATION_SECONDS }]);
     });
 
     it('answers 404 when commenting on, or reading the comments of, a take that does not exist', async () => {

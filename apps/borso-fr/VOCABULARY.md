@@ -14,8 +14,7 @@ This file names the things the site talks about. Use these words in
 identifiers, file names, commit messages and specs. Every claim below is
 taken from the type, pure helper or data module named beside it.
 
-The rules each term holds, and the tests that hold them, sit beside the code
-in the `INVARIANTS.md` its `Invariants:` line names. The repository's own
+The site stores no data, so no term holds an invariant. The repository's own
 words are in [`docs/VOCABULARY.md`](../../docs/VOCABULARY.md).
 
 ## Animation mode
@@ -24,15 +23,11 @@ Which way a composition moves on screen, chosen in the studio rail.
 
 Lives in: `site/src/art/mondrian/animation.core.ts`
 
-Invariants: `site/src/art/mondrian/INVARIANTS.md`
-
 ## Cascade
 
 The mode that keeps replacing the composition on a timer.
 
 Lives in: `site/src/art/mondrian/cascade-timer.ts`
-
-Invariants: `site/src/art/mondrian/INVARIANTS.md`
 
 Not to be confused with: the other three modes, which transform the same
 rectangles. Cascade changes the seed instead.
@@ -43,8 +38,6 @@ One thing the site's owner set out to do in a given month.
 
 Lives in: `site/src/labours/labours.types.ts`
 
-Invariants: `site/src/labours/INVARIANTS.md`
-
 Not to be confused with: a labour. The page is called the twelve labours,
 but the unit the code counts and scores is a challenge.
 
@@ -54,8 +47,6 @@ One Mondrian picture: the rectangles, their colours, and the title and
 work number that name it.
 
 Lives in: `site/src/art/mondrian/`
-
-Invariants: `site/src/art/mondrian/INVARIANTS.md`
 
 ## Departure
 
@@ -73,15 +64,11 @@ One year of the twelve labours, with its months.
 
 Lives in: `site/src/labours/`
 
-Invariants: `site/src/labours/INVARIANTS.md`
-
 ## Entry point
 
 One of the five HTML files Vite builds, each its own page.
 
 Lives in: `vite.config.ts`
-
-Invariants: `INVARIANTS.md`
 
 ## Fade
 
@@ -97,8 +84,6 @@ The animated star field behind the landing page.
 
 Lives in: `site/src/components/organisms/`
 
-Invariants: `site/src/components/organisms/INVARIANTS.md`
-
 ## Jump
 
 The lightspeed acceleration the Galaxy makes while the browser leaves the
@@ -109,23 +94,17 @@ Galaxy can make.
 
 Lives in: `site/src/warp/`
 
-Invariants: `site/src/warp/INVARIANTS.md`
-
 ## Month
 
 One row of an edition: a number, a name and its challenges.
 
 Lives in: `site/src/labours/labours.types.ts`
 
-Invariants: `site/src/labours/INVARIANTS.md`
-
 ## Palette
 
 The colours a composition is painted with.
 
 Lives in: `site/src/art/mondrian/palettes.utils.ts`
-
-Invariants: `site/src/art/mondrian/INVARIANTS.md`
 
 Not to be confused with: the paper theme in `paper-theme.ts`, five values
 keyed by the same `PaletteKey` and written onto the document element as
@@ -138,15 +117,11 @@ The evidence attached to a challenge.
 
 Lives in: `site/src/labours/labours.types.ts`
 
-Invariants: `site/src/labours/INVARIANTS.md`
-
 ## Rectangle
 
 One field of a composition.
 
 Lives in: `site/src/art/mondrian/painting.utils.ts`
-
-Invariants: `site/src/art/mondrian/INVARIANTS.md`
 
 Not to be confused with: the interface's word for the same thing, which
 is *field*. The complexity slider and the stage metadata both read
@@ -158,15 +133,11 @@ How much of an edition or a month has been completed.
 
 Lives in: `site/src/labours/labours.core.ts`
 
-Invariants: `site/src/labours/INVARIANTS.md`
-
 ## Seed
 
 The 32-bit number that decides a composition.
 
 Lives in: `site/src/art/mondrian/url-state.utils.ts`
-
-Invariants: `site/src/art/mondrian/INVARIANTS.md`
 
 Not to be confused with: the work number the stage prints, which is the
 seed modulo 9999 padded to four digits (`formatWorkNumber`).
@@ -176,8 +147,6 @@ seed modulo 9999 padded to four digits (`formatWorkNumber`).
 The sentence a composition is named by.
 
 Lives in: `site/src/art/mondrian/titles.utils.ts`
-
-Invariants: `site/src/art/mondrian/INVARIANTS.md`
 
 ## Token namespace
 

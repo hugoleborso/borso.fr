@@ -9,6 +9,7 @@ import {
   jsonResponse,
   stubFetch,
 } from './lib/queries/queries.test-utils';
+import { rememberSessionMarker } from './lib/session-marker.adapter';
 
 // @FollowsBlueprint test-component-render
 describe('the application shell', () => {
@@ -37,6 +38,36 @@ describe('the application shell', () => {
       expect(screen.getByText(/No vote is running right now/)).toBeTruthy();
     });
     expect(screen.queryByLabelText(/password/i)).toBe(null);
+    expect(fetchStub.calls.every((call) => !call.url.includes('/api/instruments'))).toBe(true);
+  });
+
+  it('opens the concert sign-up page at the root for a signed-in member too, without checking the session', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }));
+    rememberSessionMarker();
+    globalThis.history.replaceState({}, '', '/');
+    fetchStub = stubFetch(() =>
+      Promise.resolve(
+        jsonResponse({
+          concerts: [
+            {
+              sessionId: 'aaaaaaaa-1111-4111-8111-111111111111',
+              date: '2026-11-28T20:30:00.000Z',
+              venue: 'Le Pop-Up du Label',
+              message: null,
+              posterUrl: null,
+              prize: null,
+            },
+          ],
+        }),
+      ),
+    );
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <App />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('link', { name: 'Le Pop-Up du Label' })).toBeTruthy();
+    vi.unstubAllGlobals();
     expect(fetchStub.calls.every((call) => !call.url.includes('/api/instruments'))).toBe(true);
   });
 

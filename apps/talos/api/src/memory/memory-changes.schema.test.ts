@@ -151,6 +151,24 @@ describe('changeOperationSchema', () => {
     ).toBe(false);
   });
 
+  it.each([
+    [['pret_recap', 'a | b']],
+    [['pret_recap', 'a\nb']],
+    [['pret_recap', 'a\rb']],
+    [['pret|recap', 'a']],
+    [['pret\nrecap', 'a']],
+    [['', 'a']],
+  ])('refuses the todo add extra pair %j', (pair) => {
+    expect(
+      changeOperationSchema.safeParse({
+        op: 'todo.add',
+        list: 'work',
+        text: 'Relire',
+        extra: [pair],
+      }).success,
+    ).toBe(false);
+  });
+
   it('lets a todo update clear the due date with null', () => {
     const cleared: ChangeOperation = { op: 'todo.update', id: 'a1b2c3d4e5', dueDate: null };
     expect(changeOperationSchema.parse(cleared)).toEqual(cleared);

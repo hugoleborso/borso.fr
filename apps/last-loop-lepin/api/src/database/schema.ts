@@ -11,4 +11,4 @@ export {
   loopPunchesTable,
   manualDidNotFinishesTable,
 } from '../punch/punch.schema';
-export { runnersTable } from '../runner/runner.schema';
+export { runnerBibClaimsTable, runnersTable } from '../runner/runner.schema';

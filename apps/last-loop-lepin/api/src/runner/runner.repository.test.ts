@@ -3,6 +3,7 @@ import { truncateAllTables } from '../../../test/database-utils';
 import { makeEdition, makeRunner } from '../../../test/fixtures';
 import { didInsertEdition } from '../edition/edition.repository';
 import { findRunner, didInsertRunner, listRunnersForEdition } from './runner.repository';
+import { getDatabase } from '../database/client';
 
 // @FollowsBlueprint test-repository-integration
 describe('runner.repository', () => {
@@ -12,7 +13,7 @@ describe('runner.repository', () => {
   });
 
   it('didInsertRunner + findRunner round-trip', async () => {
-    await didInsertRunner(makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
     const found = await findRunner('lepin-2026', 'alice');
     expect(found?.slug).toBe('alice');
   });
@@ -23,8 +24,8 @@ describe('runner.repository', () => {
   });
 
   it('listRunnersForEdition returns the roster scoped to the edition', async () => {
-    await didInsertRunner(makeRunner('alice'));
-    await didInsertRunner(makeRunner('bob'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('bob'));
     const roster = await listRunnersForEdition('lepin-2026');
     expect(roster.map((entry) => entry.slug).toSorted()).toEqual(['alice', 'bob']);
   });

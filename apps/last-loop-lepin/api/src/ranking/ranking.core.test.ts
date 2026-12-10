@@ -87,6 +87,17 @@ describe('computeStandings', () => {
     expect(standings.ranked[1]?.runner.slug).toBe('alice');
   });
 
+  it('ranks a runner with no punch after a runner of the same depth who has one', () => {
+    const now = new Date('2026-09-19T09:30:00+02:00');
+    const punches = [punch('bob', 2, '2026-09-19T07:55:00+02:00')];
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 2), punches, [], now);
+    expect(standings.ranked.map((entry) => entry.runner.slug)).toEqual(['bob', 'alice']);
+    expect(standings.ranked.map((entry) => entry.status)).toEqual([
+      { kind: 'dnf', outAtLoop: 0, reason: 'late' },
+      { kind: 'dnf', outAtLoop: 0, reason: 'late' },
+    ]);
+  });
+
   it('reads punches supplied out of loop order', () => {
     const now = new Date('2026-09-19T08:30:00+02:00');
     const punches = [

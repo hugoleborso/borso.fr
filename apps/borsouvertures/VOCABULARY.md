@@ -38,8 +38,6 @@ has a move source, `book` then `stockfish`.
 Lives in: `site/src/opponent/deck-game-machine.utils.ts`, with the randomness
 and the timer in `site/src/openings/machineEffects.ts`
 
-Invariants: `site/src/opponent/INVARIANTS.md`
-
 ## Board theme
 
 The palette the board is drawn with.
@@ -56,15 +54,11 @@ against.
 
 Lives in: `site/src/explorer/explorer.core.ts`
 
-Invariants: `site/src/explorer/INVARIANTS.md`
-
 ## Book move
 
 A move the book knows from the position on the board.
 
 Lives in: `site/src/explorer/explorer.core.ts`
-
-Invariants: `site/src/explorer/INVARIANTS.md`
 
 Not to be confused with: a deck's book move, the deck move a card expects or
 the auto opponent plays.
@@ -77,8 +71,6 @@ has exactly one move to play.
 Lives in: `site/src/decks/card.core.ts`, with the stored shape in
 `site/src/decks/deck.utils.ts`
 
-Invariants: `site/src/decks/INVARIANTS.md`
-
 Not to be confused with: a line, which is a whole move sequence. A line of 18
 plies holds nine reader moves, so up to nine cards.
 
@@ -88,8 +80,6 @@ The cards a reader is asked today: the due cards, then the new cards.
 
 Lives in: `site/src/review/daily-plan.core.ts`
 
-Invariants: `site/src/review/INVARIANTS.md`
-
 ## Deck
 
 A hand-written set of lines for one side, with one idea per reader move, that a
@@ -97,8 +87,6 @@ reader reviews card by card.
 
 Lives in: `content/decks/`, built by `scripts/decks/deck-build.core.ts` and
 read through `site/src/decks/deck.utils.ts`
-
-Invariants: `content/decks/INVARIANTS.md`
 
 Not to be confused with: an opening, which is an entry of the Lichess book that
 Explore reads. A deck is content written for this application. A personal deck
@@ -121,8 +109,6 @@ The state of a card whose scheduled day has come.
 Lives in: `site/src/review/daily-plan.core.ts`, with the schedule in
 `site/src/review/scheduler.core.ts`
 
-Invariants: `site/src/review/INVARIANTS.md`
-
 ## ECO code
 
 The Encyclopaedia of Chess Openings classification the source row carried.
@@ -138,8 +124,6 @@ Lives in: `site/src/opponent/stockfish-evaluation.core.ts`, with the query in
 `site/src/lib/queries/stockfish-evaluation.queries.ts` and the bar in
 `site/src/components/atoms/EvaluationBar.tsx`
 
-Invariants: `site/src/opponent/INVARIANTS.md`
-
 Not to be confused with: an outcome, which is what a review records. The bar
 records nothing.
 
@@ -152,8 +136,6 @@ set of cards a reader reviews.
 Lives in: `site/src/components/organisms/OpenExplorer.tsx`, with the moves played
 in `site/src/explorer/explorer.store.ts`
 
-Invariants: `site/src/components/organisms/INVARIANTS.md`
-
 ## Idea
 
 The short text that explains one reader move: which piece goes where, and why.
@@ -161,15 +143,11 @@ The short text that explains one reader move: which piece goes where, and why.
 Lives in: `site/src/decks/idea.utils.ts`, parsed by
 `scripts/decks/ideas-markdown.core.ts`
 
-Invariants: `site/src/decks/INVARIANTS.md`
-
 ## Line
 
 One row of the source dataset: a named move sequence.
 
 Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
-
-Invariants: `site/src/openings/INVARIANTS.md`
 
 Not to be confused with: a variation, which is the group a line belongs to. A
 line is always a leaf; a variation never is.
@@ -180,15 +158,11 @@ One ply, written either as UCI or as SAN.
 
 Lives in: `site/src/openings/uciSquare.utils.ts`
 
-Invariants: `site/src/openings/INVARIANTS.md`
-
 ## New
 
 The state of a card that has no review event yet.
 
 Lives in: `site/src/review/daily-plan.core.ts`
-
-Invariants: `site/src/review/INVARIANTS.md`
 
 ## Opening
 
@@ -197,8 +171,6 @@ Sicilian Defense.
 
 Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
 
-Invariants: `site/src/openings/INVARIANTS.md`
-
 ## Openings dataset
 
 The book as a file: `openings.json`, shipped twice and read once per page load.
@@ -206,16 +178,12 @@ The book as a file: `openings.json`, shipped twice and read once per page load.
 Lives in: `site/src/openings/` (`openings-source.adapter.ts`, `loadOpenings.ts`,
 `openingsResource.ts`)
 
-Invariants: `site/src/openings/INVARIANTS.md`
-
 ## Outcome
 
 What one review of a card ended in: `recalled` or `missed`.
 
 Lives in: `domain/review-event.core.ts`, decided in
 `site/src/review/review-machine.utils.ts`
-
-Invariants: `domain/INVARIANTS.md`
 
 Not to be confused with: out of book, which is the state of a position in
 Explore. A review has an outcome, an explored position does not.
@@ -225,8 +193,6 @@ Explore. A review has an outcome, an explored position does not.
 A deck the reader builds in Explore, shown as "My lines", one per side.
 
 Lives in: `site/src/personal-deck/`
-
-Invariants: `site/src/personal-deck/INVARIANTS.md`
 
 Not to be confused with: a deck, which is a content file. The two build the same
 `BuiltDeck`.
@@ -244,8 +210,6 @@ space.
 
 Lives in: `domain/position-key.core.ts`
 
-Invariants: `domain/INVARIANTS.md`
-
 Not to be confused with: a FEN, which is the full six-field string a board is
 drawn from.
 
@@ -255,15 +219,11 @@ The small static board shown beside a named deck, line or book move.
 
 Lives in: `site/src/openings/previews.utils.ts`
 
-Invariants: `site/src/openings/INVARIANTS.md`
-
 ## Retention
 
 The share of due cards recalled on the first try, per deck and per week.
 
 Lives in: `site/src/review/retention.core.ts`
-
-Invariants: `site/src/review/INVARIANTS.md`
 
 Not to be confused with: accuracy, which is the share recalled over every
 stored review of a deck, due or not.
@@ -273,8 +233,6 @@ stored review of a deck, due or not.
 One answer a reader gives to one card.
 
 Lives in: `site/src/review/`
-
-Invariants: `site/src/review/INVARIANTS.md`
 
 ## Review event
 
@@ -293,8 +251,6 @@ component unmounts.
 Lives in: `site/src/components/organisms/ReviewSession.tsx`, with the mount hook
 in `site/src/lib/session-start.hook.ts`
 
-Invariants: `site/src/components/organisms/INVARIANTS.md`
-
 ## Side
 
 The colour the reader plays, and therefore the board's orientation.
@@ -308,15 +264,11 @@ or yesterday.
 
 Lives in: `site/src/review/streak.core.ts`
 
-Invariants: `site/src/review/INVARIANTS.md`
-
 ## Variation
 
 A named group of lines inside one opening, such as the Classical Variation.
 
 Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
-
-Invariants: `site/src/openings/INVARIANTS.md`
 
 Not to be confused with: a line, which is one move sequence inside a variation.
 A picker column shows variations; the column beside it shows the lines of one.

@@ -5,6 +5,7 @@ import { findEditionBySlug, didInsertEdition } from '../../api/src/edition/editi
 import { didInsertRunner } from '../../api/src/runner/runner.repository';
 import { truncateAllTables } from '../database-utils';
 import { makeEdition, makeRunner } from '../fixtures';
+import { getDatabase } from '../../api/src/database/client';
 
 const standingsEnvelopeSchema = z.object({
   standings: z.object({
@@ -50,7 +51,7 @@ describe('race day 2026 — end-to-end', () => {
   it('seeds the edition + 8 runners the day before', async () => {
     setHourLocal(5, 30);
     await didInsertEdition(makeEdition({ status: 'setup' }));
-    for (const slug of RUNNERS) await didInsertRunner(makeRunner(slug));
+    for (const slug of RUNNERS) await didInsertRunner(getDatabase(), makeRunner(slug));
 
     const stored = await findEditionBySlug(EDITION_SLUG);
     expect(stored?.slug).toBe(EDITION_SLUG);
@@ -59,7 +60,7 @@ describe('race day 2026 — end-to-end', () => {
   it('returns the empty standings before any punch', async () => {
     setHourLocal(5, 30);
     await didInsertEdition(makeEdition({ status: 'live' }));
-    for (const slug of RUNNERS) await didInsertRunner(makeRunner(slug));
+    for (const slug of RUNNERS) await didInsertRunner(getDatabase(), makeRunner(slug));
 
     setHourLocal(6, 30);
     const response = await app.request(`/api/standings/${EDITION_SLUG}`);
@@ -70,7 +71,7 @@ describe('race day 2026 — end-to-end', () => {
 
   it('marks late runners DNF after the second hourly top', async () => {
     await didInsertEdition(makeEdition({ status: 'live' }));
-    for (const slug of RUNNERS) await didInsertRunner(makeRunner(slug));
+    for (const slug of RUNNERS) await didInsertRunner(getDatabase(), makeRunner(slug));
 
     setHourLocal(7, 1);
     const response = await app.request(`/api/standings/${EDITION_SLUG}`);

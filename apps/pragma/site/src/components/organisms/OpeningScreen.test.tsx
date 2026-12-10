@@ -92,6 +92,15 @@ describe('OpeningScreen', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps every moving part of the mark still under reduced motion', () => {
+    renderScreen({ phase: 'opening' });
+    const moving = [...document.querySelectorAll<SVGElement>('svg [class*="animate-downbeat"]')];
+    expect(moving.length).toBeGreaterThan(0);
+    for (const part of moving) {
+      expect(part.getAttribute('class')).toContain('motion-reduce:animate-none');
+    }
+  });
+
   it('adds that the browser is offline when it is', () => {
     renderScreen({ phase: 'opening-failed', connectionNote: 'offline' });
     expect(readStatus()).toBe(`${FAILED_EN}${OFFLINE_EN}`);

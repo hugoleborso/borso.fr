@@ -1,6 +1,11 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
-import { createRunnerInputSchema, runnersTable, runnerSlugSchema } from './runner.schema';
+import {
+  createRunnerInputSchema,
+  runnerBibClaimsTable,
+  runnersTable,
+  runnerSlugSchema,
+} from './runner.schema';
 
 const MAXIMUM_BIB = 9_999;
 
@@ -22,6 +27,13 @@ describe('runnerSlugSchema', () => {
   it('refuses anything else, and says what it wanted', () => {
     expect(() => runnerSlugSchema.parse('Alice')).toThrow('lowercase');
     expect(runnerSlugSchema.safeParse('alice_2').success).toBe(false);
+  });
+
+  it('accepts a runner slug of 2 to 64 characters and nothing shorter or longer', () => {
+    expect(runnerSlugSchema.safeParse('ab').success).toBe(true);
+    expect(runnerSlugSchema.safeParse('a'.repeat(64)).success).toBe(true);
+    expect(runnerSlugSchema.safeParse('a').success).toBe(false);
+    expect(runnerSlugSchema.safeParse('a'.repeat(65)).success).toBe(false);
   });
 
   it('refuses a slug outside the length bounds', () => {
@@ -51,6 +63,11 @@ describe('createRunnerInputSchema', () => {
     }
   });
 
+  it('accepts a bib up to 9999 and refuses 10000', () => {
+    expect(createRunnerInputSchema.safeParse(runner({ bib: MAXIMUM_BIB })).success).toBe(true);
+    expect(createRunnerInputSchema.safeParse(runner({ bib: MAXIMUM_BIB + 1 })).success).toBe(false);
+  });
+
   it('accepts a photo key, or null for a runner with no photo yet', () => {
     expect(createRunnerInputSchema.safeParse(runner({ photoKey: 'photos/a.jpg' })).success).toBe(
       true,
@@ -71,5 +88,14 @@ describe('the runners table', () => {
   it('is keyed by edition and slug, so a slug is unique inside one race', () => {
     const [primary] = getTableConfig(runnersTable).primaryKeys;
     expect(primary?.columns.map((column) => column.name)).toEqual(['edition_slug', 'slug']);
+  });
+});
+
+describe('runnerBibClaimsTable', () => {
+  it('keys a bib claim on the edition and the bib together', () => {
+    const config = getTableConfig(runnerBibClaimsTable);
+    const [primaryKey] = config.primaryKeys;
+    expect(config.name).toBe('runner_bib_claims');
+    expect(primaryKey?.columns.map((column) => column.name)).toEqual(['edition_slug', 'bib']);
   });
 });

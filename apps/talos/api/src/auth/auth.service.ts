@@ -18,12 +18,13 @@ import {
   incrementAttempt,
   deleteSession,
   findPasskeyByCredentialId,
-  findPasskeyById,
   findSession,
   insertChallenge,
   insertPasskey,
   insertSession,
+  listPasskeyIdsForUpdate,
   listPasskeys,
+  runInAuthTransaction,
   takeChallenge,
   updatePasskeyCounter,
 } from './auth.repository';
@@ -311,8 +312,13 @@ const PASSKEY_REMOVAL_FAILURES = {
 } as const satisfies Record<Exclude<PasskeyRemoval, 'removable'>, TalosErrorCode>;
 
 export async function removePasskey(id: string): Promise<void> {
-  const [passkeyCount, passkey] = await Promise.all([countPasskeys(), findPasskeyById(id)]);
-  const removal = decidePasskeyRemoval({ passkeyCount, isKnown: passkey !== null });
-  if (removal !== 'removable') throw new TalosError(PASSKEY_REMOVAL_FAILURES[removal]);
-  await deletePasskey(id);
+  await runInAuthTransaction(async (executor) => {
+    const passkeyIds = await listPasskeyIdsForUpdate(executor);
+    const removal = decidePasskeyRemoval({
+      passkeyCount: passkeyIds.length,
+      isKnown: passkeyIds.includes(id),
+    });
+    if (removal !== 'removable') throw new TalosError(PASSKEY_REMOVAL_FAILURES[removal]);
+    await deletePasskey(executor, id);
+  });
 }

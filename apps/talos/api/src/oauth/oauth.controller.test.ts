@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
@@ -391,6 +391,36 @@ describe('oauth controller (back-e2e)', () => {
     expect(sortedStatuses(exchanges)).toEqual([200, 400]);
     expect(await countRows(oauthGrantTable)).toBe(1);
     expect(await countRows(oauthAuthorizationCodeTable)).toBe(0);
+  });
+
+  it('keeps a code unspent when the grant it issues cannot be written', async () => {
+    const { app } = buildAssistantHarness();
+    const owner = await registerOwnerPasskey(app);
+    const clientId = await registerClient(app);
+    const code = await readIssuedCode(
+      await approveConsent(app, owner, authorizationParameters(clientId)),
+    );
+
+    await getDatabase().execute(
+      sql.raw(
+        `CREATE FUNCTION refuse_grant() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'grant refused'; END $$;
+         CREATE TRIGGER refuse_grant BEFORE INSERT ON oauth_grant FOR EACH ROW EXECUTE FUNCTION refuse_grant();`,
+      ),
+    );
+    let failed: Response;
+    try {
+      failed = await exchangeCode(app, clientId, code);
+    } finally {
+      await getDatabase().execute(
+        sql.raw('DROP TRIGGER refuse_grant ON oauth_grant; DROP FUNCTION refuse_grant();'),
+      );
+    }
+    expect(failed.status).toBe(500);
+    expect(await countRows(oauthAuthorizationCodeTable)).toBe(1);
+
+    const retried = await exchangeCode(app, clientId, code);
+    expect(retried.status).toBe(200);
+    expect(await countRows(oauthGrantTable)).toBe(1);
   });
 
   it('issues one code when one consent assertion is sent twice at once', async () => {

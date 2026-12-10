@@ -79,6 +79,12 @@ describe('selectRunnerCreateError', () => {
     expect(selectRunnerCreateError(new ApiError(409, null)).key).toBe('admin.runners.slug-taken');
   });
 
+  it('names a bib another runner of the edition holds', () => {
+    expect(selectRunnerCreateError(new ApiError(409, { reason: 'bib-taken' })).key).toBe(
+      'admin.runners.bib-taken',
+    );
+  });
+
   it('reports the error message otherwise', () => {
     expect(selectRunnerCreateError(new ApiError(500, null)).key).toBe('common.error-detail');
   });

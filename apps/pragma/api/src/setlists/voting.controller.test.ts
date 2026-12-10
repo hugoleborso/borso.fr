@@ -12,6 +12,7 @@ import {
   SESSION_COOKIE_NAME,
 } from '../../../test/auth-utils';
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import { setlistVoteTable } from './setlists.schema';
 
 const boardSchema = z.object({
   status: z.enum(['voting', 'locked']),
@@ -331,6 +332,7 @@ describe('setlist voting (back-e2e)', () => {
       boardSchema,
     );
     expect(board.tallies).toEqual([]);
+    expect(await testDatabase().select().from(setlistVoteTable)).toEqual([]);
   });
 
   it('deletes the votes of a song with the song', async () => {
@@ -345,6 +347,7 @@ describe('setlist voting (back-e2e)', () => {
       boardSchema,
     );
     expect(board.tallies).toEqual([]);
+    expect(await testDatabase().select().from(setlistVoteTable)).toEqual([]);
   });
 
   it('reports when this member last scored, so the deck can mark what arrived after', async () => {

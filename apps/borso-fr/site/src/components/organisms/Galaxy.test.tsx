@@ -1,19 +1,42 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beginJump, endJump } from '../../warp/warp-jump.store';
 import { Galaxy } from './Galaxy';
 
 interface CreatedCanvases {
   created: HTMLCanvasElement[];
 }
 
+const FRAME_MILLISECONDS = 16;
+const JUMP_UNDER_WAY_MILLISECONDS = 800;
+
 const rendererCanvases = vi.hoisted((): CreatedCanvases => ({ created: [] }));
 const contextState = vi.hoisted(() => ({ isLost: false }));
+
+interface ShaderUniform {
+  value: unknown;
+}
+
+const shaderState = vi.hoisted(
+  (): {
+    uniforms: Record<string, ShaderUniform> | null;
+    nextFrame: ((timestamp: number) => void) | null;
+  } => ({ uniforms: null, nextFrame: null }),
+);
 
 const inertOgl = vi.hoisted(() => {
   class InertPart {
     readonly isInert = true;
   }
-  return { InertPart };
+  class RecordingProgram {
+    readonly uniforms: Record<string, ShaderUniform>;
+
+    constructor(_context: unknown, options: { uniforms: Record<string, ShaderUniform> }) {
+      this.uniforms = options.uniforms;
+      shaderState.uniforms = options.uniforms;
+    }
+  }
+  return { InertPart, RecordingProgram };
 });
 
 vi.mock('ogl', () => {
@@ -48,7 +71,7 @@ vi.mock('ogl', () => {
   return {
     Renderer: FakeRenderer,
     Color: inertOgl.InertPart,
-    Program: inertOgl.InertPart,
+    Program: inertOgl.RecordingProgram,
     Mesh: inertOgl.InertPart,
     Triangle: inertOgl.InertPart,
   };
@@ -74,11 +97,36 @@ function loseContext(): void {
   });
 }
 
+function readUniform(name: string): number {
+  const value = shaderState.uniforms?.[name]?.value;
+  if (typeof value !== 'number') throw new TypeError(`the Galaxy holds no number uniform ${name}`);
+  return value;
+}
+
+function drawFrame(timestamp: number): void {
+  shaderState.nextFrame?.(timestamp);
+}
+
+function drawFramesAround(timestamp: number): { glow: number; distancePerFrame: number } {
+  drawFrame(timestamp);
+  const distanceBefore = readUniform('uStarSpeed');
+  drawFrame(timestamp + FRAME_MILLISECONDS);
+  return {
+    glow: readUniform('uGlowIntensity'),
+    distancePerFrame: readUniform('uStarSpeed') - distanceBefore,
+  };
+}
+
 beforeEach(() => {
   rendererCanvases.created = [];
   contextState.isLost = false;
   setVisibility('visible');
-  vi.stubGlobal('requestAnimationFrame', () => 0);
+  shaderState.uniforms = null;
+  shaderState.nextFrame = null;
+  vi.stubGlobal('requestAnimationFrame', (frame: (timestamp: number) => void) => {
+    shaderState.nextFrame = frame;
+    return 0;
+  });
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
 });
 
@@ -124,5 +172,17 @@ describe('Galaxy', () => {
       latestCanvas().dispatchEvent(lostEvent);
     });
     expect(lostEvent.defaultPrevented).toBe(true);
+  });
+
+  it('runs its stars faster and glows brighter while the page jumps', () => {
+    render(<Galaxy glowIntensity={0.3} starSpeed={0.5} />);
+    const cruising = drawFramesAround(1_000);
+
+    beginJump(2_000);
+    const jumping = drawFramesAround(2_000 + JUMP_UNDER_WAY_MILLISECONDS);
+    endJump();
+
+    expect(jumping.glow).toBeGreaterThan(cruising.glow);
+    expect(jumping.distancePerFrame).toBeGreaterThan(cruising.distancePerFrame);
   });
 });

@@ -6,9 +6,6 @@ is relative to `apps/pragma/`.
 
 ## Notification preference
 
-- A member who turns push on gets every kind of notification until they turn
-  one off.
-Held by: `notifications.controller.test.ts` › reads every category as on before the member touches one
 - A member's choices are deleted with the member.
 Held by: `notifications.controller.test.ts` › takes their devices and toggles with them
 
@@ -21,9 +18,6 @@ Held by: `notifications.controller.test.ts` › keeps one subscription when a de
 - A preview never pushes to the band's phones, because its copy of the
   production data holds no subscription.
 Held by: `cdk/test/stack.test.ts` › clones prod into a preview with its passwords and its takes, but no passkey, no avatar key, no concert registration, and no push subscription or key pair
-- A subscription is deleted when its push service says it is gone, and the
-  write that sent the push still succeeds.
-Held by: `notifications.controller.test.ts` › deletes a subscription its push service says is gone, and the write still succeeds
 - A member's devices are deleted with the member.
 Held by: `notifications.controller.test.ts` › takes their devices and toggles with them
 

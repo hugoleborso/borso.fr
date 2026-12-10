@@ -1,8 +1,11 @@
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
 import {
   abortCommitsWritingTable,
+  type LockHold,
+  runSecondWhileFirstWaitsOnHold,
   testDatabase,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -16,8 +19,10 @@ import {
   sendJson,
 } from '../../../test/sketch-utils';
 import { CHORDPRO_TEXT_MAX_LENGTH, SONG_CHARTS_MAX } from '@domain/input-limits.core';
+import { setlistEntryTable } from '../setlists/setlists.schema';
 import DEEZER_FIXTURE from './__fixtures__/deezer-sample.json';
-import { songTable } from './songs.schema';
+import { songCreateInputSchema, songTable } from './songs.schema';
+import { insertSongWithoutNotice } from './songs.service';
 
 const chartAssignmentShape = {
   instrumentIds: z.array(z.guid()),
@@ -48,6 +53,10 @@ const songSchema = z.object({
   createdAt: z.string(),
 });
 const singleEnvelope = z.object({ song: songSchema });
+const notesEnvelope = z.object({
+  song: z.object({ structureNotes: z.string(), gimmickNotes: z.string(), notes: z.string() }),
+});
+const setlistEnvelope = z.object({ setlist: z.object({ id: z.guid() }) });
 const listEnvelope = z.object({ songs: z.array(songSchema) });
 
 const masteryOverrideSchema = z.object({
@@ -70,6 +79,15 @@ function chordProChartForEveryInstrument(text: string): unknown {
 const HELD_DEEZER_TRACK_ID = '67238735';
 const OTHER_DEEZER_TRACK_ID = '3135556';
 const CONFLICT = 409;
+const ISRC = 'USQX91300108';
+const RESOLVED_SPOTIFY_TRACK_ID = '2Foc5Q5nqNiosCNqttzHof';
+const NAMED_SPOTIFY_TRACK_ID = '5CMjjywI0eZMixPeqNd75R';
+
+async function readStoredCharts() {
+  return await testDatabase()
+    .select({ chart: songTable.chart, charts: songTable.charts })
+    .from(songTable);
+}
 
 // @FollowsBlueprint test-back-e2e
 describe('songs controller (back-e2e)', () => {
@@ -161,6 +179,229 @@ describe('songs controller (back-e2e)', () => {
       cookieHeader,
     });
     expect((await readJson(reordered, singleEnvelope)).song.charts).toEqual(charts.toReversed());
+  });
+
+  it('lists the catalogue newest first', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const createdAt = ['2026-01-02T00:00:00Z', '2026-03-04T00:00:00Z', '2026-02-03T00:00:00Z'];
+    for (const [index, title] of ['Oldest', 'Newest', 'Middle'].entries()) {
+      const created = await readJson(
+        await jsonRequest(app, '/api/songs', {
+          method: 'POST',
+          body: { title, status: 'idea' },
+          cookieHeader,
+        }),
+        singleEnvelope,
+      );
+      await testDatabase()
+        .update(songTable)
+        .set({ createdAt: new Date(createdAt[index] ?? '') })
+        .where(eq(songTable.id, created.song.id));
+    }
+
+    const listed = await readJson(
+      await jsonRequest(app, '/api/songs', { cookieHeader }),
+      listEnvelope,
+    );
+
+    expect(listed.songs.map((song) => song.title)).toEqual(['Newest', 'Middle', 'Oldest']);
+  });
+
+  it('reads a note never written as empty', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const [row] = await testDatabase()
+      .insert(songTable)
+      .values({ title: 'Legacy', status: 'idea' })
+      .returning({ id: songTable.id });
+
+    const read = await jsonRequest(app, `/api/songs/${row?.id ?? ''}`, { cookieHeader });
+
+    expect(await readJson(read, notesEnvelope)).toEqual({
+      song: { structureNotes: '', gimmickNotes: '', notes: '' },
+    });
+  });
+
+  it('stores the chart list on every create, even an empty one, and never the old single chart', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/songs', {
+        method: 'POST',
+        body: { title: 'No chart yet', status: 'idea' },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+    const afterCreate = await readStoredCharts();
+    await jsonRequest(app, `/api/songs/${created.song.id}`, {
+      method: 'PUT',
+      body: { charts: [chordProChartForEveryInstrument('[G]New')] },
+      cookieHeader,
+    });
+
+    expect(afterCreate).toEqual([{ chart: null, charts: '[]' }]);
+    expect(await readStoredCharts()).toEqual([
+      {
+        chart: null,
+        charts: JSON.stringify([chordProChartForEveryInstrument('[G]New')]),
+      },
+    ]);
+  });
+
+  it('fills the Spotify track from the ISRC when a save names none, and keeps one it names', async () => {
+    const spotify = {
+      state: { token: null, credentials: { clientId: 'client', clientSecret: 'secret' } },
+      fetcher: (url: string) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              url.startsWith('https://accounts.spotify.com')
+                ? { access_token: 'token', expires_in: 3_600 }
+                : { tracks: { items: [{ id: RESOLVED_SPOTIFY_TRACK_ID }] } },
+            ),
+          ),
+        ),
+    };
+
+    const resolved = await insertSongWithoutNotice(
+      songCreateInputSchema.parse({ title: 'Get Lucky', status: 'idea', isrcs: [ISRC] }),
+      spotify,
+    );
+    const named = await insertSongWithoutNotice(
+      songCreateInputSchema.parse({
+        title: 'Lose Yourself to Dance',
+        status: 'idea',
+        isrcs: [ISRC],
+        spotifyTrackId: NAMED_SPOTIFY_TRACK_ID,
+      }),
+      spotify,
+    );
+
+    expect(resolved.kind === 'ok' && resolved.song.spotifyTrackId).toBe(RESOLVED_SPOTIFY_TRACK_ID);
+    expect(named.kind === 'ok' && named.song.spotifyTrackId).toBe(NAMED_SPOTIFY_TRACK_ID);
+  });
+
+  it('drops the Spotify track of the old Deezer track when a save changes the Deezer track and names none', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/songs', {
+        method: 'POST',
+        body: {
+          title: 'Get Lucky',
+          status: 'idea',
+          deezerTrackId: '67238735',
+          spotifyTrackId: NAMED_SPOTIFY_TRACK_ID,
+        },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+    const readStoredTracks = async () =>
+      await testDatabase()
+        .select({ deezer: songTable.deezerTrackId, spotify: songTable.spotifyTrackId })
+        .from(songTable)
+        .where(eq(songTable.id, created.song.id));
+
+    await jsonRequest(app, `/api/songs/${created.song.id}`, {
+      method: 'PUT',
+      body: { deezerTrackId: '67238735', title: 'Get Lucky (radio edit)' },
+      cookieHeader,
+    });
+    expect(await readStoredTracks()).toEqual([
+      { deezer: '67238735', spotify: NAMED_SPOTIFY_TRACK_ID },
+    ]);
+
+    await jsonRequest(app, `/api/songs/${created.song.id}`, {
+      method: 'PUT',
+      body: { deezerTrackId: '3135556' },
+      cookieHeader,
+    });
+    expect(await readStoredTracks()).toEqual([{ deezer: '3135556', spotify: null }]);
+  });
+
+  it('never pairs the old Deezer track with the Spotify track of the new one when two saves race', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/songs', {
+        method: 'POST',
+        body: {
+          title: 'Get Lucky',
+          status: 'idea',
+          deezerTrackId: '67238735',
+          spotifyTrackId: NAMED_SPOTIFY_TRACK_ID,
+        },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+    const holdSongRow: LockHold = async (transaction) =>
+      await transaction
+        .select({ id: songTable.id })
+        .from(songTable)
+        .where(eq(songTable.id, created.song.id))
+        .for('update');
+    const spotifyTrackOfNewDeezerTrack = '2Foc5Q5nqNiosCNqttzHof';
+
+    await runSecondWhileFirstWaitsOnHold(
+      holdSongRow,
+      async () =>
+        await jsonRequest(app, `/api/songs/${created.song.id}`, {
+          method: 'PUT',
+          body: { deezerTrackId: '3135556', spotifyTrackId: spotifyTrackOfNewDeezerTrack },
+          cookieHeader,
+        }),
+      async () =>
+        await jsonRequest(app, `/api/songs/${created.song.id}`, {
+          method: 'PUT',
+          body: { deezerTrackId: '67238735' },
+          cookieHeader,
+        }),
+    );
+
+    const stored = await testDatabase()
+      .select({ deezer: songTable.deezerTrackId, spotify: songTable.spotifyTrackId })
+      .from(songTable)
+      .where(eq(songTable.id, created.song.id));
+    expect(stored).not.toContainEqual({
+      deezer: '67238735',
+      spotify: spotifyTrackOfNewDeezerTrack,
+    });
+    expect(stored).toHaveLength(1);
+  });
+
+  it('deletes the setlist entries naming a deleted song, and keeps the setlist', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const songId = (
+      await readJson(
+        await jsonRequest(app, '/api/songs', {
+          method: 'POST',
+          body: { title: 'Happy', status: 'idea' },
+          cookieHeader,
+        }),
+        singleEnvelope,
+      )
+    ).song.id;
+    const setlistId = (
+      await readJson(
+        await jsonRequest(app, '/api/setlists', {
+          method: 'POST',
+          body: { name: 'Summer' },
+          cookieHeader,
+        }),
+        setlistEnvelope,
+      )
+    ).setlist.id;
+    await jsonRequest(app, `/api/setlists/${setlistId}/entries`, {
+      method: 'POST',
+      body: { songId },
+      cookieHeader,
+    });
+
+    await jsonRequest(app, `/api/songs/${songId}`, { method: 'DELETE', cookieHeader });
+
+    expect(await testDatabase().select().from(setlistEntryTable)).toEqual([]);
+    expect((await jsonRequest(app, `/api/setlists/${setlistId}`, { cookieHeader })).status).toBe(
+      200,
+    );
   });
 
   it('reads a row holding only the old chart as one chart for every instrument', async () => {

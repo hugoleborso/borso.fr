@@ -45,8 +45,6 @@ room asked for it.
 
 Lives in: `api/src/audience/`
 
-Invariants: `api/src/audience/INVARIANTS.md`
-
 Not to be confused with: a vote, which is a ballot's tap on a song already
 in the pool.
 
@@ -71,8 +69,6 @@ Lives in: `site/src/routes/band/`
 - Not to be confused with the band as the set of people, which is
   **member**.
 
-Invariants: `site/src/routes/band/INVARIANTS.md`
-
 ## Bar
 
 A venue the band wants to play in, and the record of where the
@@ -91,8 +87,6 @@ One browser's participation in one concert, identified by an opaque token
 the server mints.
 
 Lives in: `api/src/audience/`
-
-Invariants: `api/src/audience/INVARIANTS.md`
 
 Not to be confused with: a member credential, which signs a band member in
 and reaches gated routes a ballot never does.
@@ -138,8 +132,6 @@ A span of time during which one member's calendar says they are taken.
 
 Lives in: `api/src/calendar-feeds/`
 
-Invariants: `api/src/calendar-feeds/INVARIANTS.md`
-
 Not to be confused with: a **session**, which is the band's own
 commitment, not one member's.
 
@@ -165,8 +157,6 @@ every instrument, else the first chart.
 
 Lives in: `site/src/routes/catalog/opening-chart.core.ts`
 
-Invariants: `site/src/routes/catalog/INVARIANTS.md`
-
 ## Composition
 
 A piece the band is writing. It becomes a catalogue song only when a member
@@ -186,8 +176,6 @@ A date the band plays in front of an audience.
 
 Lives in: `api/src/sessions/`
 
-Invariants: `api/src/sessions/INVARIANTS.md`
-
 Not to be confused with: a practice, which is the other `kind` of session.
 
 ## Concert announcement
@@ -198,8 +186,6 @@ gagner", and an icon among beer, gift, ticket and shirt.
 
 Lives in: `api/src/concert-registrations/` (`session.poster_s3_key`, `session.public_message`, `session.prize_label`, `session.prize_icon`) and `domain/concert-prize.core.ts`
 
-Invariants: `api/src/concert-registrations/INVARIANTS.md`
-
 ## Concert sign-up page
 
 The public page at `/`, open to anyone signed in or not, where a visitor
@@ -207,8 +193,6 @@ leaves a **concert registration** for an upcoming concert and may add a
 **fan wish**.
 
 Lives in: `site/src/routes/concerts/`
-
-Invariants: `site/src/routes/concerts/INVARIANTS.md`
 
 Not to be confused with: the **home**, the members' start screen at `/app`.
 
@@ -219,8 +203,6 @@ sign-up page** opens with "Ajouter à mon calendrier", to put the concert in
 their own calendar app.
 
 Lives in: `api/src/concert-registrations/` (`concert-calendar.core.ts`)
-
-Invariants: `api/src/concert-registrations/INVARIANTS.md`
 
 Not to be confused with: a **calendar feed**, which is a member's own
 calendar that pragma reads.
@@ -254,16 +236,12 @@ How much the room lifts during a song, on a scale of 1 to 10.
 Lives in: `api/src/songs/` (`baseEnergy`) and `api/src/setlists/`
 (`energy` on an entry)
 
-Invariants: `api/src/songs/INVARIANTS.md`
-
 ## Fan wish
 
 The song a **concert registration** asks the band to play at a later
 concert.
 
 Lives in: `api/src/concert-registrations/` (`concert_registration.wished_song_id`)
-
-Invariants: `api/src/concert-registrations/INVARIANTS.md`
 
 Not to be confused with: an **audience suggestion**, which enters tonight's
 voting pool.
@@ -274,8 +252,6 @@ A span of at least two hours, inside the search windows, when no member
 with a readable calendar feed is busy.
 
 Lives in: `api/src/free-slots/`
-
-Invariants: `api/src/free-slots/INVARIANTS.md`
 
 Not to be confused with: a **practice**, which only exists once someone
 books the slot.
@@ -304,8 +280,6 @@ chips and a "Moi" chip; a tap on an item's mark moves it to the next
 
 Lives in: `site/src/routes/sessions/`
 
-Invariants: `site/src/routes/sessions/INVARIANTS.md`
-
 Not to be confused with: the gear card of the Details tab, which only sums
 the list up and opens this page.
 
@@ -316,8 +290,6 @@ one member. The status and the member who has it are one choice.
 
 Lives in: `domain/gear-status.core.ts`
 
-Invariants: `domain/INVARIANTS.md`
-
 ## Home
 
 The start screen, at `/app`: the next session, then the instruments the signed-in member holds in its setlist, or their open tasks, one at a time, chosen from two tabs.
@@ -326,8 +298,6 @@ Lives in: `site/src/routes/home/`
 
 - Not to be confused with the **catalogue**, which was the start screen
   before.
-
-Invariants: `site/src/routes/home/INVARIANTS.md`
 
 ## Improvement
 
@@ -350,8 +320,6 @@ with it. A bug report starts in the status `idea` too.
 One member saying they want one improvement.
 
 Lives in: `api/src/improvements/` (`improvement_vote`)
-
-Invariants: `api/src/improvements/INVARIANTS.md`
 
 Not to be confused with: a **vote**, which is the scored, budgeted thing a
 member spends on songs inside a setlist.
@@ -384,8 +352,6 @@ transition rule reads.
 
 Lives in: `domain/instrument.core.ts`
 
-Invariants: `domain/INVARIANTS.md`
-
 ## Lineup
 
 Who plays what on a song: a map from member id to the list of instruments
@@ -404,8 +370,6 @@ stored colour, in whichever of the two inks reads better on it
 
 Lives in: `site/src/components/molecules/`
 
-Invariants: `site/src/components/molecules/INVARIANTS.md`
-
 Not to be confused with: **Lineup**, which is the record a slot is drawn
 from.
 
@@ -417,8 +381,6 @@ one lane in their stored colour, and the transitions between songs show where
 the lane changes.
 
 Lives in: `site/src/components/organisms/`
-
-Invariants: `site/src/components/organisms/INVARIANTS.md`
 
 Not to be confused with: **Lineup slot**, the single mark a Songs row
 draws for one instrument held.
@@ -488,8 +450,6 @@ A signed, sixty-second pass that lets a tab open a **realtime connection**.
 
 Lives in: `api/src/realtime/realtime-ticket.utils.ts`
 
-Invariants: `api/src/realtime/INVARIANTS.md`
-
 ## Derived read root
 
 An API root whose read aggregates other slices, and the API roots it reads
@@ -507,16 +467,12 @@ functions read (`studies` reads `studies` and `mastery`, `voting` reads
 
 Lives in: `site/src/lib/queries/query-read-roots.core.ts` (`QUERY_READ_ROOTS`)
 
-Invariants: `site/src/lib/queries/INVARIANTS.md`
-
 ## Stale message
 
 The frame the API posts on a **realtime connection** after a write:
 `{ kind: 'stale', written }`, where `written` lists **written roots**.
 
 Lives in: `domain/stale-scope.core.ts`
-
-Invariants: `domain/INVARIANTS.md`
 
 ## Written root
 
@@ -547,8 +503,6 @@ read the catalogue and the next setlist with no signal
 
 Lives in: `site/src/lib/queries/offline-reading.queries.ts`
 
-Invariants: `site/src/lib/queries/INVARIANTS.md`
-
 ## Read batch
 
 Up to ten API reads sent as one `POST /api/read-batch`, so one tab never
@@ -556,8 +510,6 @@ needs more of the API's ten seats than it has batches in flight
 (ADR-2026-11-05T0445).
 
 Lives in: `domain/read-batch.core.ts`, `api/src/read-batch/`, `site/src/lib/read-batch.adapter.ts`
-
-Invariants: `domain/INVARIANTS.md`
 
 Not to be confused with: a **written root**, which a write announces; the
 batch writes nothing and announces nothing.
@@ -568,8 +520,6 @@ The pragma mark and its "Tuning up…" caption, shown over a gated route
 while the cache holds no band data, until the first band data lands.
 
 Lives in: `site/src/components/organisms/session-gate.core.ts`, `site/src/components/organisms/OpeningScreen.tsx`, `site/src/components/atoms/PragmaMark.tsx`
-
-Invariants: `site/src/components/organisms/INVARIANTS.md`
 
 Not to be confused with: the offline banner, which a signed in
 member sees over cached screens while the browser is offline.
@@ -583,8 +533,6 @@ order.
 
 Lives in: `site/src/routes/setlists/`
 
-Invariants: `site/src/routes/setlists/INVARIANTS.md`
-
 Not to be confused with: **Energy**, the level each entry or song holds,
 which the Order screen only draws.
 
@@ -595,8 +543,6 @@ a password.
 
 Lives in: `api/src/auth/` (`member_passkey`), verified through
 `passkey.adapter.ts`
-
-Invariants: `api/src/auth/INVARIANTS.md`
 
 ## Deezer track
 
@@ -618,8 +564,6 @@ the ISRC Deezer returned rather than from the song's title.
 Lives in: `api/src/songs/` (the `spotify_track_id` column), read by
 `site/src/lib/listen-links.utils.ts`
 
-Invariants: `api/src/songs/INVARIANTS.md`
-
 ## Deezer album
 
 The Deezer album a song's track belongs to, which is what Deezer serves
@@ -628,16 +572,12 @@ the cover by.
 Lives in: `api/src/songs/` (the `deezer_album_id` column), read by
 `site/src/lib/cover-art.utils.ts`
 
-Invariants: `api/src/songs/INVARIANTS.md`
-
 ## Practice
 
 The band playing together with no audience, optionally aimed at a
 concert.
 
 Lives in: `api/src/sessions/`
-
-Invariants: `api/src/sessions/INVARIANTS.md`
 
 ## Practice mode
 
@@ -647,8 +587,6 @@ played is one tap.
 
 Lives in: `site/src/routes/sessions/`
 
-Invariants: `site/src/routes/sessions/INVARIANTS.md`
-
 Not to be confused with: the **scene view**, which reads one song's chart
 on stage and records nothing.
 
@@ -657,8 +595,6 @@ on stage and records nothing.
 The full-screen reading of a song's chart, for use on stage.
 
 Lives in: `site/src/routes/catalog/`
-
-Invariants: `site/src/routes/catalog/INVARIANTS.md`
 
 ## Session
 
@@ -697,8 +633,6 @@ plays.
 Lives in: `api/src/setlists/` (the `status` column), resolved by
 `resolveSetlistStatus` in `domain/setlist-vote.core.ts`
 
-Invariants: `api/src/setlists/INVARIANTS.md`
-
 ## Setlist entry
 
 One song in one setlist, with the decisions that apply to it that night.
@@ -724,8 +658,6 @@ break is its own row in the running order.
 Proof that this browser is a named member.
 
 Lives in: `api/src/auth/`
-
-Invariants: `api/src/auth/INVARIANTS.md`
 
 Not to be confused with: a session, which is a practice or a concert.
 
@@ -778,8 +710,6 @@ the songs least ready to play come first. The Songs tab shows it as the
 
 Lives in: `api/src/studies/` (`study-queue.core.ts`)
 
-Invariants: `api/src/studies/INVARIANTS.md`
-
 Not to be confused with: a **practice**, which is the band playing
 together and is a kind of session.
 
@@ -800,8 +730,6 @@ today.
 
 Lives in: `domain/` (`practice-flame.core.ts`), served by `api/src/streaks/`
 
-Invariants: `domain/INVARIANTS.md`
-
 ## Streak
 
 The feature that shows **flames**. The word names its surface, never the
@@ -810,15 +738,11 @@ count: `GET /api/streaks`, the `streaks/` slice, the streak sheet, the
 
 Lives in: `api/src/streaks/`
 
-Invariants: `api/src/streaks/INVARIANTS.md`
-
 ## Concert readiness
 
 Whether the band can play the next concert's songs.
 
 Lives in: `api/src/studies/` (`concert-readiness.core.ts`)
-
-Invariants: `api/src/studies/INVARIANTS.md`
 
 ## Take
 
@@ -857,8 +781,6 @@ The key a song starts in and the key it ends in.
 
 Lives in: `domain/tonality.core.ts`, stored in `api/src/songs/`
 
-Invariants: `domain/INVARIANTS.md`
-
 ## Vote
 
 What one member gives one song inside one setlist being voted on.
@@ -875,8 +797,6 @@ and no budget.
 How many points one member still has to spend in one vote.
 
 Lives in: `api/src/setlists/voting.core.ts`
-
-Invariants: `api/src/setlists/INVARIANTS.md`
 
 ## Tool
 
@@ -898,8 +818,6 @@ The gap between two consecutive setlist entries, and who can hold the room
 across it.
 
 Lives in: `domain/transition.core.ts`
-
-Invariants: `domain/INVARIANTS.md`
 
 Not to be confused with: a transition comment, which is what the band
 wrote about that gap.

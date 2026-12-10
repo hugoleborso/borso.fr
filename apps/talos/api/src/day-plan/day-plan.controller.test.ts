@@ -87,6 +87,14 @@ describe('GET /api/day-plan', () => {
     expect(await response.json()).toEqual({ plan: null });
   });
 
+  it('reads today as the day in Paris, so a plan shows from midnight there', async () => {
+    vi.setSystemTime(new Date('2026-12-06T23:30:00Z'));
+    await writeDayPlanState(DAY_PLAN_STATE);
+    const { app } = buildTestContext();
+    const response = await requestJson(app, '/api/day-plan', { cookie: await signIn() });
+    expect(await response.json()).toMatchObject({ plan: { date: '2026-12-07' } });
+  });
+
   it('answers 404 to a POST, a PUT and a DELETE and leaves the state as written', async () => {
     await writeDayPlanState(DAY_PLAN_STATE);
     const { app } = buildTestContext();

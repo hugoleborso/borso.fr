@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   type AuthenticatedApp,
@@ -8,6 +8,8 @@ import {
   readJson,
 } from '../../../test/auth-utils';
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import { useConnectionPoster } from '../realtime/connection-poster.setup';
+import { realtimeConnectionTable } from '../realtime/realtime.schema';
 import { bandLinkTable } from './band-links.schema';
 
 const PHOTOS_ADDRESS = 'https://drive.example.com/drive/folders/photos';
@@ -47,10 +49,43 @@ async function listBandLinks(band: AuthenticatedApp) {
   return (await readJson(response, bandLinkListEnvelope)).bandLinks;
 }
 
+async function recordPostsToOneTab(memberId: string): Promise<unknown[]> {
+  await testDatabase()
+    .insert(realtimeConnectionTable)
+    .values({ connectionId: 'reader', memberId, clientId: 'tab-reader' });
+  const posts: unknown[] = [];
+  useConnectionPoster({
+    postToConnection: ({ Data }) => {
+      posts.push(JSON.parse(Data));
+      return Promise.resolve({});
+    },
+  });
+  return posts;
+}
+
 // @FollowsBlueprint test-back-e2e
 describe('band links controller (back-e2e)', () => {
   beforeEach(async () => {
     await truncateAllTables(testDatabase());
+  });
+
+  afterEach(() => {
+    useConnectionPoster(null);
+  });
+
+  it('tells the other members a link was added or deleted, so their band tab reloads', async () => {
+    const hugo = await buildAuthenticatedApp('Hugo');
+    const marc = await buildAuthenticatedApp('Marc');
+    const posts = await recordPostsToOneTab(marc.memberId);
+    const photos = buildBandLinkBody();
+
+    await send(hugo, 'POST', '/api/band-links', photos);
+    await send(hugo, 'DELETE', `/api/band-links/${photos.id}`);
+
+    expect(posts).toStrictEqual([
+      { kind: 'stale', written: ['band-links'] },
+      { kind: 'stale', written: ['band-links'] },
+    ]);
   });
 
   it('rejects every verb without a session cookie', async () => {

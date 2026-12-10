@@ -228,6 +228,60 @@ describe('tasks controller (back-e2e)', () => {
     expect(tasks[0]).toMatchObject({ id: created.task.id, sessionId: null });
   });
 
+  it('keeps a task and drops its song when the song is deleted', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const songId = await createCoverSong(app, cookieHeader);
+    const created = await readJson(
+      await jsonRequest(app, '/api/tasks', {
+        method: 'POST',
+        body: { title: 'Learn the bridge', songId },
+        cookieHeader,
+      }),
+      singleTaskEnvelope,
+    );
+
+    const removeSong = await jsonRequest(app, `/api/songs/${songId}`, {
+      method: 'DELETE',
+      cookieHeader,
+    });
+
+    expect(removeSong.status).toBe(200);
+    const tasks = (
+      await readJson(await jsonRequest(app, '/api/tasks', { cookieHeader }), taskListEnvelope)
+    ).tasks;
+    expect(tasks).toEqual([expect.objectContaining({ id: created.task.id, songId: null })]);
+  });
+
+  it('never leaves a task linked to a song deleted while the link was written', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const songId = await createCoverSong(app, cookieHeader);
+    const created = await readJson(
+      await jsonRequest(app, '/api/tasks', {
+        method: 'POST',
+        body: { title: 'Learn the bridge' },
+        cookieHeader,
+      }),
+      singleTaskEnvelope,
+    );
+
+    const [link, removal] = await runSecondWhileFirstWaitsOnHold(
+      holdTaskRow(created.task.id),
+      async () =>
+        await jsonRequest(app, `/api/tasks/${created.task.id}`, {
+          method: 'PUT',
+          body: { songId },
+          cookieHeader,
+        }),
+      async () =>
+        await jsonRequest(app, `/api/songs/${songId}`, { method: 'DELETE', cookieHeader }),
+    );
+
+    expect(removal.status).toBe(200);
+    expect([200, 400]).toContain(link.status);
+    const stored = await testDatabase().select({ songId: taskTable.songId }).from(taskTable);
+    expect(stored).toEqual([{ songId: null }]);
+  });
+
   it('answers not-found on a task that is gone, and refuses an empty patch', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
 

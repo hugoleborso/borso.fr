@@ -12,6 +12,7 @@ import {
   useOAuthOrigins,
 } from '../../../test/mcp-utils';
 import { deviceEndpoint, readSentNotifications } from '../../../test/push-utils';
+import { transitionCommentTable } from '../transitions/transitions.schema';
 import { sessionSetlistTable, setlistEntryTable, setlistTable } from './setlists.schema';
 
 const PRACTICE_DATE = '2026-11-03T19:00:00.000Z';
@@ -228,6 +229,19 @@ describe('setlists tools (back-e2e)', () => {
     expect(read.entries.map((entry) => [entry.title, entry.transitionComment])).toEqual([
       ['Creep', 'Straight in, no count'],
       ['Seven Nation Army', undefined],
+    ]);
+
+    await callTool(band.assistant, 'update_setlist_entry', {
+      setlist: 'Saturday',
+      entry: 'Creep',
+      transitionComment: 'Written by the assistant',
+    });
+    const stored = await testDatabase()
+      .select({ comment: transitionCommentTable.comment })
+      .from(transitionCommentTable);
+    expect(stored.map((row) => row.comment).toSorted()).toEqual([
+      'Straight in, no count',
+      'The other way round',
     ]);
   });
 

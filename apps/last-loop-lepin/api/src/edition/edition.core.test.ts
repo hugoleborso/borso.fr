@@ -118,6 +118,15 @@ describe('loopIndexAt', () => {
     expect(loopIndexAt(EDITION_2026, new Date('2026-09-19T09:30:00+02:00'))).toBe(4);
   });
 
+  it('rises by one at each top and not a millisecond before', () => {
+    const justBeforeSecondTop = new Date('2026-09-19T06:59:59.999+02:00');
+    const secondTop = new Date('2026-09-19T07:00:00+02:00');
+    const thirdTop = new Date('2026-09-19T08:00:00+02:00');
+    expect(loopIndexAt(EDITION_2026, justBeforeSecondTop)).toBe(1);
+    expect(loopIndexAt(EDITION_2026, secondTop)).toBe(2);
+    expect(loopIndexAt(EDITION_2026, thirdTop)).toBe(3);
+  });
+
   it('continues counting beyond endsAt for diagnostic display', () => {
     expect(loopIndexAt(EDITION_2026, new Date('2026-09-19T23:00:00+02:00'))).toBe(18);
   });
@@ -212,6 +221,16 @@ describe('projectDidNotFinishCandidates', () => {
 describe('totalHourlyTops', () => {
   it('counts boundaries strictly inside the race window', () => {
     expect(totalHourlyTops(EDITION_2026)).toBe(16);
+  });
+
+  it('counts only the whole intervals that fit between the start and the end', () => {
+    const endingHalfAnHourLater: RaceEdition = {
+      ...EDITION_2026,
+      endsAt: new Date('2026-09-19T22:30:00+02:00'),
+    };
+    const ninetyMinuteLoops: RaceEdition = { ...EDITION_2026, intervalMinutes: 90 };
+    expect(totalHourlyTops(endingHalfAnHourLater)).toBe(16);
+    expect(totalHourlyTops(ninetyMinuteLoops)).toBe(10);
   });
 
   it('returns 0 for a degenerate edition with endsAt <= startsAt', () => {

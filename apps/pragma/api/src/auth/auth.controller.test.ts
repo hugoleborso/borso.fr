@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import {
   bootstrapSharedPassword,
   createMemberDirectly,
@@ -25,12 +26,71 @@ const NEW_PASSWORD = 'new-correct-horse-battery';
 const WRONG_SHARED_PASSWORD = 'not-the-band-password';
 const SHARED_PASSWORD_MAX_FAILURES = 3;
 const TOO_SHORT_PASSWORD = 'seven77';
+const PASSKEY_CREDENTIAL_ID = 'a-registered-key';
+const TWO_MINUTES_MS = 120_000;
+
+vi.mock('@simplewebauthn/server', () => {
+  let issuedChallenges = 0;
+  return {
+    generateRegistrationOptions: () => Promise.reject(new Error('not used here')),
+    verifyRegistrationResponse: () => Promise.reject(new Error('not used here')),
+    generateAuthenticationOptions: () => {
+      issuedChallenges += 1;
+      return Promise.resolve({ challenge: `challenge-${String(issuedChallenges)}` });
+    },
+    verifyAuthenticationResponse: () =>
+      Promise.resolve({ verified: true, authenticationInfo: { newCounter: 1 } }),
+  };
+});
 
 function buildAppWithProtectedRoute(): Hono {
   const app = createApp();
   app.use('/protected/*', requireMemberSession);
   app.get('/protected/ping', (context) => context.json({ ok: true }));
   return app;
+}
+
+function buildAppOnClock(clock: () => Date): Hono {
+  const app = createApp({ auth: { clock } });
+  app.use('/protected/*', requireMemberSession);
+  app.get('/protected/ping', (context) => context.json({ ok: true }));
+  return app;
+}
+
+async function enrolPasskeyOfNewMember(app: Hono): Promise<string> {
+  const memberId = await createMemberDirectly(app, 'Tester');
+  await giveMemberCredentials({ memberId, username: 'tester' });
+  await insertPasskey({
+    memberId,
+    credentialId: PASSKEY_CREDENTIAL_ID,
+    publicKey: Buffer.from([1, 2, 3]),
+    signCounter: 0,
+    transports: 'internal',
+    label: 'Phone',
+    createdAt: new Date(),
+  });
+  return memberId;
+}
+
+async function signInWithPasskey(app: Hono, answerAfter: () => void): Promise<Response> {
+  const options = await app.request(`${TEST_HOST}/api/auth/passkey/authentication/options`, {
+    method: 'POST',
+  });
+  const { challenge } = z.object({ challenge: z.string() }).parse(await options.json());
+  answerAfter();
+  const clientDataJSON = Buffer.from(JSON.stringify({ challenge })).toString('base64url');
+  return await app.request(`${TEST_HOST}/api/auth/passkey/authentication/verify`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      response: {
+        id: PASSKEY_CREDENTIAL_ID,
+        rawId: PASSKEY_CREDENTIAL_ID,
+        type: 'public-key',
+        response: { clientDataJSON },
+      },
+    }),
+  });
 }
 
 async function signInOneMember(app: Hono, firstName = 'Tester', username = 'tester') {
@@ -44,6 +104,12 @@ async function signInOneMember(app: Hono, firstName = 'Tester', username = 'test
 describe('member auth controller (back-e2e)', () => {
   beforeEach(async () => {
     await truncateAllTables(testDatabase());
+    vi.stubEnv('WEBAUTHN_RELYING_PARTY_ID', 'localhost');
+    vi.stubEnv('WEBAUTHN_ORIGIN', TEST_HOST);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it('bootstraps the shared password once and refuses a second bootstrap', async () => {
@@ -183,6 +249,38 @@ describe('member auth controller (back-e2e)', () => {
 
     const passkeys = await listPasskeysForMember(memberId);
     expect(passkeys).toHaveLength(1);
+  });
+
+  it('signs a member in with a passkey alone, never asking for their password', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    const memberId = await enrolPasskeyOfNewMember(app);
+
+    const signedIn = await signInWithPasskey(app, () => undefined);
+
+    expect(signedIn.status).toBe(200);
+    expect(await signedIn.json()).toMatchObject({ memberId });
+    const withCookie = await app.request(`${TEST_HOST}/protected/ping`, {
+      headers: { cookie: `pragma_session=${extractSessionCookie(signedIn) ?? ''}` },
+    });
+    expect(withCookie.status).toBe(200);
+  });
+
+  it('accepts a passkey answer within two minutes of its challenge and refuses one at two minutes', async () => {
+    let now = new Date();
+    const app = buildAppOnClock(() => now);
+    await bootstrapSharedPassword(app);
+    await enrolPasskeyOfNewMember(app);
+
+    const inTime = await signInWithPasskey(app, () => {
+      now = new Date(now.getTime() + TWO_MINUTES_MS - 1);
+    });
+    const tooLate = await signInWithPasskey(app, () => {
+      now = new Date(now.getTime() + TWO_MINUTES_MS);
+    });
+
+    expect(inTime.status).toBe(200);
+    expect(tooLate.status).toBe(401);
   });
 
   it('answers a wrong band password and an unknown username identically', async () => {

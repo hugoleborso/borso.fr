@@ -1,6 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { sql } from 'drizzle-orm';
-import { adminCredentialsTable, adminSessionsTable } from '../api/src/auth/auth.schema';
+import { eq, sql } from 'drizzle-orm';
+import {
+  adminCredentialsTable,
+  adminSessionsTable,
+  authAttemptsTable,
+} from '../api/src/auth/auth.schema';
 import { getDatabase } from '../api/src/database/client';
 import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
 
@@ -9,6 +13,7 @@ const ALL_TABLES: readonly string[] = [
   'loop_punch_claims',
   'manual_dnfs',
   'runners',
+  'runner_bib_claims',
   'editions',
   'auth_attempts',
   'admin_credentials',
@@ -44,6 +49,14 @@ export async function openConnectionsForConcurrentRequests(): Promise<void> {
 }
 
 export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);
+
+export async function readStoredLoginAttempts(ipAddress: string): Promise<number | null> {
+  const rows = await getDatabase()
+    .select({ count: authAttemptsTable.count })
+    .from(authAttemptsTable)
+    .where(eq(authAttemptsTable.ipAddress, ipAddress));
+  return rows[0]?.count ?? null;
+}
 
 export async function seedAdminCredentials(): Promise<void> {
   await getDatabase()

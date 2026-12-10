@@ -11,6 +11,7 @@ import {
   getRunner,
   listRunners,
   RunnerAlreadyExistsError,
+  RunnerBibTakenError,
   RunnerNotFoundError,
 } from './runner.service';
 
@@ -74,6 +75,33 @@ describe('runner.service', () => {
     expect(refusals).toHaveLength(1);
     expect(refusals[0]).toBeInstanceOf(RunnerAlreadyExistsError);
     expect(await listRunners('lepin-2026')).toHaveLength(1);
+  });
+
+  it('createRunner answers RunnerBibTakenError to the second of two simultaneous creates of one bib', async () => {
+    await openConnectionsForConcurrentRequests();
+    const drafts = [
+      { editionSlug: 'lepin-2026', slug: 'emma', displayName: 'Emma', bib: 7 },
+      { editionSlug: 'lepin-2026', slug: 'fred', displayName: 'Fred', bib: 7 },
+    ];
+
+    const outcomes = await runWithWritesToTableHeld(
+      'runner_bib_claims',
+      2,
+      async () => await Promise.allSettled(drafts.map(async (draft) => await createRunner(draft))),
+    );
+
+    const refusals = outcomes.flatMap((outcome): unknown[] =>
+      outcome.status === 'rejected' ? [outcome.reason] : [],
+    );
+    expect(refusals).toHaveLength(1);
+    expect(refusals[0]).toBeInstanceOf(RunnerBibTakenError);
+    expect(await listRunners('lepin-2026')).toHaveLength(1);
+  });
+
+  it('createRunner lets several runners of one edition carry no bib', async () => {
+    await createRunner({ editionSlug: 'lepin-2026', slug: 'gina', displayName: 'Gina' });
+    await createRunner({ editionSlug: 'lepin-2026', slug: 'hugo', displayName: 'Hugo' });
+    expect(await listRunners('lepin-2026')).toHaveLength(2);
   });
 
   it('getRunner throws RunnerNotFoundError on unknown slug', async () => {

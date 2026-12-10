@@ -3,11 +3,13 @@ import { Hono } from 'hono';
 import { requireAdminSession } from '../auth/auth.middleware';
 import { createRunnerInputSchema } from './runner.schema';
 import {
+  BIB_TAKEN_REASON,
   createRunnerAsDto,
   getRunnerAsDto,
   listPunchesForRunner,
   listRunnersAsDto,
   RunnerAlreadyExistsError,
+  RunnerBibTakenError,
   RunnerNotFoundError,
   answerInvalidInput,
 } from './runner.service';
@@ -47,7 +49,9 @@ const adminRunnerRouter = new Hono()
       return context.json({ runner }, 201);
     } catch (error) {
       if (error instanceof RunnerAlreadyExistsError)
-        return context.json({ error: error.message }, 409);
+        return context.json({ error: error.message, reason: 'slug-taken' }, 409);
+      if (error instanceof RunnerBibTakenError)
+        return context.json({ error: error.message, reason: BIB_TAKEN_REASON }, 409);
       throw error;
     }
   });

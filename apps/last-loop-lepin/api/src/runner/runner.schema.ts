@@ -17,6 +17,17 @@ export const runnersTable = pgTable(
   (table) => [primaryKey({ columns: [table.editionSlug, table.slug] })],
 );
 
+// @FollowsBlueprint schema-dsql-constraints
+export const runnerBibClaimsTable = pgTable(
+  'runner_bib_claims',
+  {
+    editionSlug: text('edition_slug').notNull(),
+    bib: integer('bib').notNull(),
+    runnerSlug: text('runner_slug').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.editionSlug, table.bib] })],
+);
+
 const SLUG_MIN_LENGTH = 2;
 const SLUG_MAX_LENGTH = 64;
 const PHOTO_KEY_MAX_LENGTH = 255;

@@ -234,6 +234,14 @@ It closes the same gap the English-only rule leaves open. The rule says not to
 write `porteurTonal`, and it cannot say what to write instead; the vocabulary
 can, because the word already exists somewhere in the tree.
 
+An invariant is a property of the stored data, or a duty of every write such
+as telling the open screens what changed, that each write must keep whichever
+path makes it, as [`docs/VOCABULARY.md`](../VOCABULARY.md) defines.
+The test for a rule is one question: could a new route, assistant tool, script
+or second request at the same moment break it without touching the code that
+keeps it today? When it could not, the rule is a behaviour of one route, and
+its test holds it alone.
+
 An invariant is written for a person who has never read the code. It says what
 the application guarantees and, when that is not obvious, why. It is one bullet
 of at most 200 characters with no code in backticks, followed by one `Held by`

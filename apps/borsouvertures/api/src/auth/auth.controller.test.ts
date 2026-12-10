@@ -8,7 +8,11 @@ import {
   signInForCookie,
   writeOperatorCredential,
 } from '../../../test/auth-utils';
-import { listSignInAttemptCounts, truncateAllTables } from '../../../test/database-utils';
+import {
+  countOperatorCredentials,
+  listSignInAttemptCounts,
+  truncateAllTables,
+} from '../../../test/database-utils';
 
 const refusalSchema = z.object({ error: z.string() });
 const sessionSchema = z.object({ signedIn: z.boolean() });
@@ -27,11 +31,12 @@ describe('the auth routes', () => {
     await truncateAllTables();
   });
 
-  it('has no enrolment route', async () => {
+  it('has no enrolment route, so a password sent to one is never stored', async () => {
     const response = await jsonRequest(app, 'POST', '/api/auth/enrol', {
       body: { password: 'take-the-account' },
     });
     expect(response.status).toBe(404);
+    expect(await countOperatorCredentials()).toBe(0);
   });
 
   it('answers auth-not-bootstrapped to a sign-in before the script wrote the credential', async () => {

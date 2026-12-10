@@ -243,6 +243,14 @@ describe('gear items controller (back-e2e)', () => {
       expect(refused.status).toBe(400);
       expect(await readJson(refused, errorEnvelope)).toEqual({ error: 'holding-invalid' });
     }
+    const stored = await testDatabase()
+      .select({
+        label: gearItemTable.label,
+        status: gearItemTable.status,
+        memberId: gearItemTable.memberId,
+      })
+      .from(gearItemTable);
+    expect(stored).toEqual([{ label: 'Sono', status: 'to_find', memberId: null }]);
   });
 
   it('refuses a member who does not exist, an empty patch and a label empty or too long', async () => {
@@ -297,6 +305,7 @@ describe('gear items controller (back-e2e)', () => {
       expect(response.status).toBe(404);
       expect(await readJson(response, errorEnvelope)).toEqual({ error: 'not-a-concert' });
     }
+    expect(await testDatabase().select({ id: gearItemTable.id }).from(gearItemTable)).toEqual([]);
   });
 
   it('answers not-found for an item of another concert or an unknown id', async () => {

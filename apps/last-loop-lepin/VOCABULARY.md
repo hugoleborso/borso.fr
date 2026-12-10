@@ -28,8 +28,6 @@ out on race day.
 
 Lives in: `api/src/runner/`
 
-Invariants: `api/src/runner/INVARIANTS.md`
-
 Not to be confused with: the slug, which is the identifier used in URLs and in
 every reference from another table.
 
@@ -48,8 +46,6 @@ The waiting area where a runner who has finished their loop early stands until
 the next hourly top.
 
 Lives in: `api/src/punch/`, where the rule it explains sits in `punch.core.ts`
-
-Invariants: `api/src/punch/INVARIANTS.md`
 
 ## Correction
 
@@ -85,15 +81,11 @@ Where an edition sits between being prepared and being over.
 
 Lives in: `api/src/edition/`
 
-Invariants: `api/src/edition/INVARIANTS.md`
-
 ## Fastest lap
 
 The shortest single loop of the whole edition.
 
 Lives in: `api/src/ranking/`
-
-Invariants: `api/src/ranking/INVARIANTS.md`
 
 ## GPX track
 
@@ -102,23 +94,17 @@ derived from it.
 
 Lives in: `api/src/helpers/gpx/`, stored on the edition by `api/src/edition/`
 
-Invariants: `api/src/helpers/gpx/INVARIANTS.md`
-
 ## Hourly top
 
 The moment a loop starts: `startsAt` plus a whole number of intervals.
 
 Lives in: `api/src/edition/`
 
-Invariants: `api/src/edition/INVARIANTS.md`
-
 ## Loop
 
 One circuit of the track, run by the whole field between two hourly tops.
 
 Lives in: `api/src/edition/`
-
-Invariants: `api/src/edition/INVARIANTS.md`
 
 Not to be confused with: a punch, which is the record that one runner closed
 one loop. A loop exists whether or not anyone punched it.
@@ -129,15 +115,11 @@ How long a runner took over one loop.
 
 Lives in: `api/src/punch/`
 
-Invariants: `api/src/punch/INVARIANTS.md`
-
 ## Loop index
 
 Which loop a punch belongs to.
 
 Lives in: `api/src/punch/`
-
-Invariants: `api/src/punch/INVARIANTS.md`
 
 ## Punch
 
@@ -153,8 +135,6 @@ A runner's place in the standings.
 
 Lives in: `api/src/ranking/`
 
-Invariants: `api/src/ranking/INVARIANTS.md`
-
 ## Runner
 
 A person entered in one edition. The runners of one edition are its roster.
@@ -169,15 +149,11 @@ Whether a runner is still in the race, and which loop the answer refers to.
 
 Lives in: `api/src/ranking/`
 
-Invariants: `api/src/ranking/INVARIANTS.md`
-
 ## Self-punch
 
 A punch a runner records from their own phone.
 
 Lives in: `api/src/punch/`
-
-Invariants: `api/src/punch/INVARIANTS.md`
 
 ## Slug
 
@@ -193,8 +169,6 @@ Invariants: `api/src/edition/INVARIANTS.md`
 The whole field, ranked, at one moment.
 
 Lives in: `api/src/ranking/`
-
-Invariants: `api/src/ranking/INVARIANTS.md`
 
 ## Sunrise and sunset
 
