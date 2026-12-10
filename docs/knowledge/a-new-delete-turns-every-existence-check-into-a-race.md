@@ -38,3 +38,11 @@ says.
 The kaizen of PR #473 found the same gap in `todo.add`, which took a
 `commitmentSlug` without checking that the commitment exists. It now reads the
 commitment with the same lock and answers `commitment-not-found`.
+
+PR #478 found the same race in pragma, through an agent writing a test for a
+restored rule. A fan amending a concert registration picked a song to hear,
+and a member removed the registration during the save. The fan got 404, and
+the song was still imported into the catalogue as an idea
+(`apps/pragma/api/src/concert-registrations/concert-registrations.service.ts`).
+The fix locks the registration first and imports nothing when it is gone. The
+existing amendment test now checks the catalogue stays empty.

@@ -36,6 +36,9 @@ Last verified: 2026-10-12 — probed from a worktree-isolated agent.
 - `git rev-parse` inside `$(...)`, even as an argument to `vitest`. Two
   validator rounds of PR #465 hit it four times.
 
+- `git show origin/main:<path>` inside a `for` loop over files. Four of the
+  six restore agents of PR #478 hit it and ran one `git show` per call.
+
 A plain heredoc to `cat` that only mentions the word, and a single
 `/usr/bin/git` command with `&&` chains, pass.
 
