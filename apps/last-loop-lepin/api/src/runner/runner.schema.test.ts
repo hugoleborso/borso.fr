@@ -1,6 +1,11 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
-import { createRunnerInputSchema, runnersTable, runnerSlugSchema } from './runner.schema';
+import {
+  createRunnerInputSchema,
+  runnerBibClaimsTable,
+  runnersTable,
+  runnerSlugSchema,
+} from './runner.schema';
 
 const MAXIMUM_BIB = 9_999;
 
@@ -83,5 +88,14 @@ describe('the runners table', () => {
   it('is keyed by edition and slug, so a slug is unique inside one race', () => {
     const [primary] = getTableConfig(runnersTable).primaryKeys;
     expect(primary?.columns.map((column) => column.name)).toEqual(['edition_slug', 'slug']);
+  });
+});
+
+describe('runnerBibClaimsTable', () => {
+  it('keys a bib claim on the edition and the bib together', () => {
+    const config = getTableConfig(runnerBibClaimsTable);
+    const [primaryKey] = config.primaryKeys;
+    expect(config.name).toBe('runner_bib_claims');
+    expect(primaryKey?.columns.map((column) => column.name)).toEqual(['edition_slug', 'bib']);
   });
 });
