@@ -5,4 +5,6 @@ and the tests that hold them. A `Held by` path is relative to `apps/talos/`.
 
 ## Page
 
-- A page's title is its first `# ` heading (`domain/markdown-page.core.ts`).
+- A page's title is its first top-level heading.
+
+Held by: `domain/markdown-page.core.test.ts` › reads the first level one heading

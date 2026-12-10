@@ -5,10 +5,17 @@ and the tests that hold them. A `Held by` path is relative to `apps/talos/`.
 
 ## Topic
 
-- The state `sujets` reads as no topic when it is missing, is not JSON or holds no list of `sujets`. A topic without `page` or `titre` is dropped, and the others keep the order of the state.
+- A missing or unreadable list of topics shows no topic. A topic without a page
+  or a title is dropped, and the others keep their order.
+
 Held by: `api/src/topics/topics.core.test.ts` › answers no topic when the state is missing or unreadable
 Held by: `api/src/topics/topics.core.test.ts` › drops a topic without a page or a title and keeps the order of the state
-- An entry of `engagements` loses a trailing `.md`, so it compares with the `path` of a commitment.
+
+- A topic's commitments match the commitments they name, whether or not the
+  name carries the file extension.
+
 Held by: `api/src/topics/topics.core.test.ts` › reads commitments without their markdown extension, and a non-list as none
-- Read only. The app never writes the state.
+
+- Talos only reads the topics and never writes them.
+
 Held by: `api/src/topics/topics.controller.test.ts` › answers 404 to a POST, a PUT and a DELETE and leaves the state as written
