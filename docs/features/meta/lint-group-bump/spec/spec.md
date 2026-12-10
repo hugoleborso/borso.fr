@@ -18,4 +18,4 @@ The next maintainer, who gets the current linters. Users see one change: borsouv
 ## Out of scope
 
 - No lint rule is turned off or downgraded.
-- The other Dependabot pull requests merge on their own branches.
+- The other Dependabot pull requests merge on their own branches, except the jsdom 31 catalog bump (hugoleborso/borso.fr#437), whose lockfile conflicted with `main` and which rides here. CI's `deps` filter runs every app suite on it.
