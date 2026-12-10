@@ -6,17 +6,27 @@ is relative to `apps/last-loop-lepin/`.
 
 ## Edition
 
-- An edition starts before it ends, and its slug is unique, even when two
-  creations arrive at once.
+- An edition starts before it ends.
 
-Held by: `edition.service.test.ts` › throws EditionAlreadyExistsError on duplicate slug
+Held by: `edition.service.test.ts` › rejects startsAt >= endsAt
+
+- An edition's slug is unique, even when two creations arrive at once.
+
+Held by: `edition.service.test.ts` › createEdition answers EditionAlreadyExistsError to the second of two simultaneous creates
 
 - An edition that has started can no longer be deleted.
 
 Held by: `edition.service.test.ts` › removeSetupEdition refuses an edition that has already started
 
-- The current edition is the live one, else the upcoming one starting soonest,
-  else the one that ended last.
+- The current edition is the live one.
+
+Held by: `domain/edition-selection.core.test.ts` › prefers the live edition over anything else
+
+- With no live edition, the current one is the upcoming one starting soonest.
+
+Held by: `domain/edition-selection.core.test.ts` › falls back to the setup edition starting soonest
+
+- With no live or upcoming edition, the current one is the one that ended last.
 
 Held by: `domain/edition-selection.core.test.ts` › falls back to the finished edition that ended last
 
@@ -37,9 +47,17 @@ Held by: `site/src/components/organisms/spectator.core.test.ts` › waits while 
 Held by: `edition.schema.test.ts` › refuses an interval outside the range a loop can take
 
 - Before the race, the next top is the start, however early the question is
-  asked. No top falls at or after the end.
+  asked.
 
 Held by: `edition.core.test.ts` › returns startsAt when now is more than one interval before the race begins
+
+- No top falls exactly at the end.
+
+Held by: `edition.core.test.ts` › returns null when the next boundary lands exactly on endsAt
+
+- No top falls after the end.
+
+Held by: `edition.core.test.ts` › returns null when the next boundary would land after endsAt
 
 ## Loop
 

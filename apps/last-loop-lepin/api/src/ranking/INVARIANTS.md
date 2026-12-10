@@ -7,29 +7,44 @@ is relative to `apps/last-loop-lepin/`.
 ## Fastest lap
 
 - The fastest lap is the edition record, kept even for a runner who has since
-  stopped, and a voided punch never holds it.
+  stopped.
 
 Held by: `fastest-lap.core.test.ts` › keeps the record on a runner who stopped punching, since it reads punches only
 
-- Two runners tied at the millisecond both hold it, and one runner holding it
-  twice appears once.
+- A voided punch never holds the fastest lap.
+
+Held by: `fastest-lap.core.test.ts` › returns [] when every punch is voided
+
+- Two runners tied at the millisecond both hold the fastest lap.
 
 Held by: `fastest-lap.core.test.ts` › returns both runners (length 2) when two distinct runners tie at the millisecond
+
+- One runner holding the fastest lap twice appears once.
+
+Held by: `fastest-lap.core.test.ts` › dedupes by runnerSlug when one runner has multiple punches at the same minimum
 
 ## Rank
 
 - Runners still in the race rank before runners who are out, however deep the
   others went.
 
-Held by: `ranking.service.test.ts` › orders survivors before DNF runners
+Held by: `ranking.core.test.ts` › keeps an in-race runner ahead of a deeper-running manual DNF
 
-- A deeper last loop ranks higher, and at equal depth the earlier finish ranks
-  higher.
+- A deeper last loop ranks higher.
 
 Held by: `ranking.core.test.ts` › ranks the deeper loop first even when it was finished later
 
+- At equal depth, the earlier finish ranks higher.
+
+Held by: `ranking.core.test.ts` › tie-breaks identical loops by earliest finishing time
+
 - Two runners on the same loop with the same finish millisecond share their
   rank, and nobody else is tied with them.
+
+Held by: `ranking.core.test.ts` › marks only the tied pair ex-aequo, leaving the runner ahead of them ranked first
+
+- Two runners on different loops are never tied, even when their last punches
+  land on the same instant.
 
 Held by: `ranking.core.test.ts` › does not tie two in-race runners whose loop counts differ but whose last punch lands on the same instant
 
@@ -49,12 +64,19 @@ Held by: `ranking.core.test.ts` › treats a punch with a missing intermediate l
 
 ## Standings
 
-- A voided punch counts for nothing, in the standings and in the exports.
+- A voided punch counts for nothing in the standings.
+
+Held by: `ranking.core.test.ts` › ignores voided punches
+
+- A voided punch counts for nothing in the exports.
 
 Held by: `laps-csv.core.test.ts` › treats voided punches as missing — the cell stays empty
 
-- The race is over once its end time passes, or once at most one runner is
-  still in.
+- The race is over once its end time passes.
+
+Held by: `ranking.core.test.ts` › marks raceEnded true once now passes endsAt
+
+- The race is over once at most one runner is still in.
 
 Held by: `ranking.core.test.ts` › marks raceEnded true when at most one runner is in-race
 

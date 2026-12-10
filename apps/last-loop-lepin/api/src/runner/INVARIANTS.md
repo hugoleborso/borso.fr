@@ -6,7 +6,11 @@ is relative to `apps/last-loop-lepin/`.
 
 ## Bib
 
-- A runner needs a bib, a positive whole number.
+- A runner needs a bib.
+
+Held by: `runner.schema.test.ts` › needs a bib, because the boundary always knows the dossard
+
+- A bib is a positive whole number.
 
 Held by: `runner.schema.test.ts` › refuses a bib that is not a positive whole dossard
 
@@ -16,16 +20,23 @@ Held by: `runner.core.test.ts` › rejects a bib already taken by another runner
 
 ## Runner
 
-- A runner's slug is unique inside one edition, even when two creations
-  arrive at once.
+- A runner's slug is unique inside one edition, even when two creations arrive
+  at once.
 
-Held by: `runner.schema.test.ts` › is keyed by edition and slug, so a slug is unique inside one race
+Held by: `runner.service.test.ts` › createRunner answers RunnerAlreadyExistsError to the second of two simultaneous creates
 
-- A slug never starts or ends with a dash.
+- A slug never starts with a dash.
 
 Held by: `runner.core.test.ts` › rejects a slug starting with a dash
 
-- A runner with no photo, or a stage with no photo host, gets no photo link
-  rather than a broken one.
+- A slug never ends with a dash.
+
+Held by: `runner.core.test.ts` › rejects a slug ending with a dash
+
+- A runner with no photo gets no photo link rather than a broken one.
 
 Held by: `runner.dto.utils.test.ts` › returns photoUrl=null when photoKey is null
+
+- A stage with no photo host gives no photo link rather than a broken one.
+
+Held by: `runner.dto.utils.test.ts` › returns photoUrl=null when cdnHost is undefined
