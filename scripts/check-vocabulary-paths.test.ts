@@ -37,7 +37,7 @@ const INVARIANTS = [
   '',
   '- A thing has a name.',
   '',
-  'Held by: `api/src/things/things.test.ts` › refuses a thing with no name',
+  'Held by: `things.test.ts` › refuses a thing with no name',
 ].join('\n');
 
 const REPOSITORY_GLOSSARY = [
@@ -150,7 +150,7 @@ describe('check-vocabulary-paths.sh', () => {
 
   it('passes a second term whose own section sits in the same invariants file', () => {
     const glossary = `${secondTermPointingAt('api/src/things/INVARIANTS.md')}\n\n${GLOSSARY}`;
-    const invariants = `${INVARIANTS}\n\n## Widget\n\n- A widget holds things.\n\nHeld by: \`api/src/things/things.test.ts\` › refuses a thing with no name`;
+    const invariants = `${INVARIANTS}\n\n## Widget\n\n- A widget holds things.\n\nHeld by: \`things.test.ts\` › refuses a thing with no name`;
 
     expect(runGate({ ...withFile(GLOSSARY_PATH, glossary), [INVARIANTS_PATH]: invariants })).toBe(
       0,
@@ -303,7 +303,7 @@ describe('check-vocabulary-paths.sh', () => {
 
   it('refuses a section with no rule under it', () => {
     const invariants = INVARIANTS.replace(
-      '- A thing has a name.\n\nHeld by: `api/src/things/things.test.ts` › refuses a thing with no name',
+      '- A thing has a name.\n\nHeld by: `things.test.ts` › refuses a thing with no name',
       '',
     );
 
@@ -311,9 +311,29 @@ describe('check-vocabulary-paths.sh', () => {
   });
 
   it('refuses a Held by line with no rule above it', () => {
-    const orphan = 'Held by: `api/src/things/things.test.ts` › refuses a thing with no name';
+    const orphan = 'Held by: `things.test.ts` › refuses a thing with no name';
     const invariants = INVARIANTS.replace('## Thing\n\n', `## Thing\n\n${orphan}\n\n`);
 
     expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a second Held by line under one rule', () => {
+    const invariants = `${INVARIANTS}\nHeld by: \`things.test.ts\` › refuses a thing with no name`;
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a test beside the invariants named by its path', () => {
+    const invariants = INVARIANTS.replace('`things.test.ts`', '`api/src/things/things.test.ts`');
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('reads a test in another folder by its path from the application folder', () => {
+    const otherTestPath = 'apps/demo/domain/thing.core.test.ts';
+    const invariants = INVARIANTS.replace('`things.test.ts`', '`domain/thing.core.test.ts`');
+    const tree = { ...withFile(INVARIANTS_PATH, invariants), [otherTestPath]: TEST_SOURCE };
+
+    expect(runGate(tree)).toBe(0);
   });
 });

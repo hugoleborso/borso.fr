@@ -22,14 +22,22 @@ them, 226 rules run over 200 characters and 16 lines are prose outside any rule.
    code in backticks. It says what is guaranteed and, when that is not
    obvious, why.
    Evidence: the same gate refuses a backtick and a longer rule.
-3. Each rule is followed by the `Held by:` lines of the tests that hold it.
-   A rule no test holds is removed: the code already says how, and a sentence
+3. Each rule is followed by one `Held by:` line, the test that holds it most
+   directly. A test beside the `INVARIANTS.md` is named by its file name alone,
+   any other by its path from the application folder. The operator asked for
+   both after the first version grew the files, measured at 4,033 lines on
+   `main` and 4,597 on the branch, because each rule listed every test that
+   touched it with its full path.
+   A rule no test holds is removed. The code already says how, and a sentence
    nothing checks is the defect of
    `docs/dantotsus/a-voided-punch-still-held-its-loop.md`.
-   Evidence: the same gate refuses a rule with no `Held by:` line under it,
-   and a `Held by:` line with no rule above it.
-4. Every existing `Held by:` line that still holds a kept rule survives, and
-   every one still names a test that exists.
+   Evidence: the same gate refuses a rule with no `Held by:` line under it, a
+   rule with two, a `Held by:` line with no rule above it, and a test beside
+   the file named by its path.
+4. A kept rule keeps one of the tests already cited for it, and every
+   `Held by:` line names a test that exists. The one kept is the test beside
+   the file when there is one, then the one whose title shares most words
+   with the rule.
 5. A section left with no rule is removed, with the `Invariants:` line of its
    term in the application's `VOCABULARY.md`.
    Evidence: the same gate refuses a section with no rule.

@@ -40,8 +40,10 @@
 # copy of the code: column lists, function names, file paths and history notes,
 # each redundant with the schema or a test. So every line under a section is a
 # rule bullet, a `Held by` line or blank. Each rule is a plain sentence of at
-# most RULE_CHARACTER_LIMIT characters with no code in backticks, and each rule
-# is followed by the Held by lines of the tests that hold it. A rule no test can
+# most RULE_CHARACTER_LIMIT characters with no code in backticks, followed by
+# one Held by line, the test that holds it most directly. A test beside the
+# invariants file is named by its file name alone, any other by its path from
+# the application folder, so the line stays short. A rule no test can
 # break is not an invariant, and the code already says how. See
 # docs/features/meta/plain-invariants/spec/spec.md.
 #
@@ -171,6 +173,7 @@ read_invariants() {
     /^Held by:/ {
       close_text()
       if (!rule_start) { rule_file = FILENAME; shape(FNR, "a Held by line with no rule above it") }
+      else if (!needs_held) { rule_file = FILENAME; shape(FNR, "a second Held by line under one rule; keep the test that holds the rule most directly") }
       needs_held = 0
       print "held\t" FILENAME "\t" $0
       next
@@ -185,7 +188,7 @@ read_invariants() {
 }
 
 check_invariants() {
-  local kind invariants value app_directory test_file test_title
+  local kind invariants value app_directory invariants_directory test_file test_path test_title
   [ "${#invariants_records[@]}" -gt 0 ] || return 0
   while IFS=$'\t' read -r kind invariants value; do
     app_directory=${invariants#apps/}
@@ -206,11 +209,19 @@ check_invariants() {
           test_file=''
           test_title=''
         fi
+        invariants_directory=$(dirname "$invariants")
+        if [[ $test_file == */* ]]; then
+          test_path=$app_directory/$test_file
+        else
+          test_path=$invariants_directory/$test_file
+        fi
         if [ -z "$test_file" ] || [ -z "$test_title" ]; then
           fail "$invariants has a Held by line that is not \`<test file>\` › <test title>: $value"
-        elif [ ! -f "$app_directory/$test_file" ]; then
-          fail "$invariants holds an invariant with $test_file, which is not in $app_directory"
-        elif ! test_source_names_title "$app_directory/$test_file" "$test_title"; then
+        elif [ ! -f "$test_path" ]; then
+          fail "$invariants holds an invariant with $test_file, which is not at $test_path"
+        elif [[ $test_file == */* && $(dirname "$test_path") == "$invariants_directory" ]]; then
+          fail "$invariants names $test_file by its path; a test beside the invariants is named by its file name alone: $value"
+        elif ! test_source_names_title "$test_path" "$test_title"; then
           fail "$invariants holds an invariant with a test $test_file does not have: $test_title"
         fi
         ;;

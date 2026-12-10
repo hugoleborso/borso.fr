@@ -236,22 +236,23 @@ can, because the word already exists somewhere in the tree.
 
 An invariant is written for a person who has never read the code. It says what
 the application guarantees and, when that is not obvious, why. It is one bullet
-of at most 200 characters with no code in backticks, and the `Held by` lines of
-the tests that hold it follow it directly:
+of at most 200 characters with no code in backticks, followed by one `Held by`
+line, the test that holds it most directly:
 
 ```markdown
 - A runner whose punch was voided can be punched again for that loop.
 
-Held by: `api/src/punch/punch.service.test.ts` › punches a runner again for a loop whose punch was voided
+Held by: `punch.service.test.ts` › punches a runner again for a loop whose punch was voided
 ```
 
 A column list, a function name, a file path or a history note does not go in.
 The schema, the code and the commit already say it, and a copy of them is what
 grew the files until nobody read them. A rule no test holds does not go in
-either.
+either, and a second test under one rule is a second path to read past.
 
-The path is relative to the application folder and the title is the test's
-title exactly. A promise with no test is a sentence nothing checks, and
+A test beside the `INVARIANTS.md` is named by its file name alone. Any other is
+named by its path from the application folder. The title is the test's title
+exactly. A promise with no test is a sentence nothing checks, and
 `last-loop-lepin` shipped one: its vocabulary said voiding a punch let the
 runner be punched again, the code refused exactly that, and no test had ever
 tried it. See
@@ -323,8 +324,8 @@ meanings each. None of that is visible from any one file.
   retitled, by a change with no reason to open the vocabulary. It also fails an
   invariants section holding a line that is not a rule or a `Held by` line, a
   rule naming code in backticks, a rule over 200 characters, a rule with no
-  `Held by` line under it, a `Held by` line with no rule above it, and a
-  section with no rule.
+  `Held by` line under it, a rule with two, a `Held by` line with no rule above
+  it, a test beside the file named by its path, and a section with no rule.
 - `reviewer` checks that a definition in a `VOCABULARY.md` and a rule in an
   `INVARIANTS.md` are still true, which is prose against code and therefore
   nothing a rule can do.
