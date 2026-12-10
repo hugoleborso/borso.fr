@@ -1,9 +1,11 @@
 ---
-summary: 'Measured: a hosted session can merge and push to any branch, cannot dispatch a workflow, reach GraphQL (`gh pr view`) or read Dependabot alerts, and the `merged` field and `get_diff` size mislead.'
+summary: 'Measured: a hosted session can merge, push and, since 2026-12, dispatch a workflow through `gh api`; it cannot reach GraphQL (`gh pr view`), read Dependabot alerts or run a `@dependabot` command, and the `merged` field and `get_diff` size mislead.'
 triggers:
   commands:
     - 'workflow_dispatch|actions_run_trigger'
     - 'gh auth status'
+    - '@dependabot'
+    - 'update-branch'
     - 'gh pr (view|checks|status|list)\b'
   output:
     - 'The token in GH_TOKEN is invalid'
@@ -33,7 +35,7 @@ not a policy that cannot change.
 
 ## It cannot
 
-**Dispatch a workflow.** Three independent routes, all refused:
+**Dispatch a workflow, through the MCP tool or `curl`.** `gh api repos/hugoleborso/borso.fr/actions/workflows/screenshots.yml/dispatches -X POST -f ref=main` succeeded on 2026-12-10 for PR #480, and the run posted its comment. `/open-pr` relies on it. Whether a session may dispatch `shared-deploy` is CLAUDE.md's rule, not this proxy's. The 2026-08-20 measure, three routes all refused:
 
 | Route | Result |
 | --- | --- |
@@ -44,6 +46,8 @@ not a policy that cannot change.
 `GH_TOKEN` and `GITHUB_TOKEN` are both *set* in the environment and
 both rejected at the agent proxy, so a non-empty token is not evidence
 of anything. There is no git credential helper to borrow from.
+
+**Run a `@dependabot` command.** A comment `@dependabot rebase` posted through `gh api` on PR #437 (2026-12-10) was stored as `·@·d·ependabot r·ebase` with a note from Claude's GitHub safety filter, so Dependabot never saw it. `PUT /pulls/<n>/update-branch` still merges `main` into a Dependabot branch when the two do not conflict. On a `pnpm-lock.yaml` conflict it answers `422 merge conflict between base and head`. Then carry the bump in the session's own pull request, as PR #480 carried #437, or ask the operator to post the command.
 
 **List or delete environments.** `/repos/{owner}/{repo}/environments` answers
 HTTP 403 through the session proxy (measured by the operator before PR #236).

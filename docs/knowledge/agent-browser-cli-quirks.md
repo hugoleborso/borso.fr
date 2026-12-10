@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: launch flags a running daemon ignores, no `resize`, a shared `eval` scope, wedging sessions, no-op clicks and fills, `record start` without the cookie, uncorsed routes, leaky offline emulation, a full timing buffer under Vite, a current-origin `cookies get`, a route lost after a write, no route that holds a request pending, and the poster pragma cannot seed.'
+summary: 'agent-browser traps: ignored launch flags, no `resize`, shared `eval` scope, wedged sessions, no-op clicks, `record start` cookie, uncorsed routes, leaky offline mode, Vite timing buffer and `networkidle`, origin-bound `cookies get`, lost or unholdable routes, the pragma poster, a bare `errors` mark, a console that keeps every page.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -370,3 +370,9 @@ delay. So "a tap during its own write does nothing" cannot be shown by
 holding the write open. Two visual rounds of PR #465 graded P2.8
 UNVERIFIABLE for this (2026-12-08). A component test that holds the request
 open, as `ProposalBoard.test.tsx` does, is where that claim is checked.
+
+## Three traps seen on PR #480 (2026-12-10)
+
+- `agent-browser wait --load networkidle` timed out after 25000 ms on the borsouvertures Explore screen, which had already rendered. Vite's dev server keeps a socket open, so the network never goes idle. Wait for an element instead.
+- `agent-browser errors` printed a bare `✗` with no text after a React render error, while `agent-browser console` held the message. Read the console.
+- `agent-browser console` keeps the lines of every earlier navigation. Run `console --clear` before each case you read on its own.

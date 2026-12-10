@@ -6,17 +6,16 @@
 # means this repository is never the one that updates first, and costs nothing
 # but latency on updates nobody is waiting for.
 #
-# `directories` names the workspaces explicitly. GitHub's ecosystem table lists
-# pnpm 7–10 under `package-ecosystem: npm`, but does not document whether a
-# single root entry reaches the packages of a pnpm workspace, so this does not
-# rely on it. Globbing is supported by `directories` and not by `directory`.
+# One root entry reaches every package of the pnpm workspace: on 2026-12-06
+# the root run opened #460, which bumped dompurify in apps/talos/package.json
+# and pnpm-lock.yaml together. The `/apps/*` entry this file also had opened
+# #461 for the same bump, changed apps/talos/package.json alone, and failed
+# every job on `pnpm install --frozen-lockfile`. A per-directory entry does not
+# rewrite the root lockfile (inferred from #461), so it opens a red duplicate.
 version: 2
 updates:
   - package-ecosystem: npm
-    directories:
-      - '/'
-      - '/apps/*'
-      - '/infra/*'
+    directory: '/'
     schedule:
       interval: weekly
       day: monday
