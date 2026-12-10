@@ -24,3 +24,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-10 11:49] `whole-talos` a Held by line cited the describe title 'DELETE /api/drafts/:slug', not a test title, and the gate accepted it (where: git show 63999c494:apps/talos/api/src/drafts/INVARIANTS.md)
 - [2026-12-10 11:52] `hook:subagent-no-staging` a subagent ran a git command that writes the shared index (where: Bash rm scripts/zz-probe-ca861.sh scripts/zz-probe-base.sh && P=/tmp/claude-0/s/212658724939/scratchpad/r2 && rm -rf $P && mkdir -p $P/base $P/head && git archive 63999c4948a2998576bafc393d24fd6fbf1ae939 a)
 - [2026-12-10 11:56] `technical-validator` the budget is CPU time of the check, and the round-1 report timed the gate with %U alone; sys added 0.17 to 0.25 s per run of check-vocabulary-paths.sh (where: docs/standards/14-tool-runtime-budgets.md:11)
+- [2026-12-10 14:41] `pragma-domain-site` the worktree opened on origin/main, not on claude/serene-cray-yi7599 (where: git log -1 in the agent worktree)
+- [2026-12-10 14:41] `pragma-domain-site` a setlist entry note writes with PUT; a first test waiting for a PATCH saw only GETs (where: apps/pragma/site/src/routes/sessions/PracticeModePage.test.tsx)
+- [2026-12-10 14:41] `talos` the worktree started on main and the log went to docs/kaizen/restore-talos.md (where: agent worktree, scripts/kaizen.sh)
+- [2026-12-10 14:41] `talos` the gate does not read that title (where: scripts/check-vocabulary-paths.sh on an it.each table ending in ] as const)()
