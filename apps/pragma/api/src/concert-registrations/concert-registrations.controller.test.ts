@@ -263,6 +263,21 @@ describe('concert registrations controller (back-e2e)', () => {
       expect(refused.status).toBe(409);
       expect((await readJson(refused, errorEnvelope)).error).toBe('already-registered');
     }
+    expect(await storedRegistrationsOf(sessionId)).toHaveLength(aliasPairs.length);
+  });
+
+  it('stores a fingerprint of the edit token it hands out, never the token itself', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    const { editToken } = await registerOk(app, sessionId, 'Lou', 'lou@example.com');
+
+    const [stored] = await testDatabase()
+      .select()
+      .from(concertRegistrationTable)
+      .where(eq(concertRegistrationTable.sessionId, sessionId));
+
+    expect(stored?.editTokenHash).toMatch(/\S/);
+    expect(Object.values(stored ?? {})).not.toContain(editToken);
   });
 
   it('refuses a throwaway mailbox and writes nothing for it', async () => {
@@ -448,6 +463,7 @@ describe('concert registrations controller (back-e2e)', () => {
       const refused = await registerFor(app, sessionId, 'Lou', 'lou@example.com');
       expect(refused.status).toBe(422);
       expect((await readJson(refused, errorEnvelope)).error).toBe('not-an-upcoming-concert');
+      expect(await storedRegistrationsOf(sessionId)).toEqual([]);
     }
   });
 
@@ -554,6 +570,27 @@ describe('concert registrations controller (back-e2e)', () => {
       registrationsEnvelope,
     );
     expect(listed.registrations[0]?.comingFor).toBeNull();
+  });
+
+  it('counts the sign-ups and the answers of one address against one budget', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    const sharedAddress = '203.0.113.24';
+    const signUp = await registerFor(app, sessionId, 'Lou', 'l@e.fr', sharedAddress);
+    const { registrationId, editToken } = await readJson(signUp, registeredEnvelope);
+    for (let attempt = 1; attempt < CONCERT_REGISTRATION_WRITE_BUDGET.maxAttempts; attempt += 1) {
+      await registerFor(app, sessionId, 'Fan', `fan${String(attempt)}@example.com`, sharedAddress);
+    }
+
+    const answer = await amend(
+      app,
+      registrationId,
+      editToken,
+      { comingForMemberId: null },
+      sharedAddress,
+    );
+
+    expect(answer.status).toBe(429);
   });
 
   it('removes a registration of its concert only, keeps its wished song out of the fan wishes but in the catalogue, and lets the mailbox sign up again', async () => {
@@ -773,6 +810,24 @@ describe('concert registrations controller (back-e2e)', () => {
       fanWishesEnvelope,
     );
     expect(wishes.songIds).toHaveLength(1);
+  });
+
+  it('resolves a wish naming a track the catalogue holds onto that song, adding none', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    stubDeezerTrack();
+    const wishedSongIds: (string | undefined)[] = [];
+    for (const email of ['a@e.fr', 'b@e.fr']) {
+      const { registrationId, editToken } = await registerOk(app, sessionId, 'Fan', email);
+      const amended = await amend(app, registrationId, editToken, {
+        wishedTrackId: String(WISHED_TRACK.id),
+      });
+      wishedSongIds.push((await readJson(amended, amendedEnvelope)).registration.wishedSong?.id);
+    }
+
+    const songs = await testDatabase().select({ id: songTable.id }).from(songTable);
+    expect(songs).toHaveLength(1);
+    expect(wishedSongIds).toEqual([songs[0]?.id, songs[0]?.id]);
   });
 
   it('lists each wished song once, however many registrations wish it', async () => {

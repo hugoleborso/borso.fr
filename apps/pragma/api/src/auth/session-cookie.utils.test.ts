@@ -11,6 +11,7 @@ const HMAC_KEY = randomBytes(32);
 const NOW = 1_700_000_000_000;
 const MEMBER_ID = '11111111-2222-3333-4444-555555555555';
 const EPOCH = 1;
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
 
 function signPayload(payloadEncoded: string): string {
   return createHmac('sha256', HMAC_KEY).update(payloadEncoded).digest('base64url');
@@ -77,6 +78,15 @@ describe('session-cookie.utils', () => {
     const cookie = buildCookie(HMAC_KEY, NOW, MEMBER_ID, EPOCH);
     const session = verifyCookie(cookie, HMAC_KEY, NOW + SESSION_TTL_MS);
     expect(session).toEqual({ ok: false, reason: 'expired' });
+  });
+
+  it('keeps a member signed in for thirty days and no longer', () => {
+    const cookie = buildCookie(HMAC_KEY, NOW, MEMBER_ID, EPOCH);
+    expect(verifyCookie(cookie, HMAC_KEY, NOW + THIRTY_DAYS_MS - 1).ok).toBe(true);
+    expect(verifyCookie(cookie, HMAC_KEY, NOW + THIRTY_DAYS_MS)).toEqual({
+      ok: false,
+      reason: 'expired',
+    });
   });
 
   it('rejects a cookie whose payload is not valid JSON', () => {

@@ -118,6 +118,33 @@ describe('members controller (back-e2e)', () => {
     expect(remove.status).toBe(200);
   });
 
+  it('keeps a member colour through a rename and through the members added after them', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/members', {
+        method: 'POST',
+        body: { firstName: 'Hugo', color: '#d96f5a' },
+        cookieHeader,
+      }),
+      singleMemberEnvelope,
+    );
+
+    await jsonRequest(app, `/api/members/${created.member.id}`, {
+      method: 'PUT',
+      body: { firstName: 'Hugo L.' },
+      cookieHeader,
+    });
+    for (const firstName of ['Arn', 'Lea', 'Marc']) {
+      await jsonRequest(app, '/api/members', { method: 'POST', body: { firstName }, cookieHeader });
+    }
+
+    const listed = await readJson(
+      await jsonRequest(app, '/api/members', { cookieHeader }),
+      memberListEnvelope,
+    );
+    expect(listed.members.find((row) => row.id === created.member.id)?.color).toBe('#d96f5a');
+  });
+
   it('rejects hex colors that do not match the pattern', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const response = await jsonRequest(app, '/api/members', {
@@ -198,6 +225,7 @@ describe('members controller (back-e2e)', () => {
       cookieHeader,
     });
     expect(response.status).toBe(400);
+    expect(await testDatabase().select().from(memberInstrumentTable)).toEqual([]);
   });
 
   it('returns 404 on an assignment for a missing member', async () => {

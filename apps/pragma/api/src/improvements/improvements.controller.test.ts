@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
-import { improvementTable } from './improvements.schema';
+import { improvementTable, improvementVoteTable } from './improvements.schema';
 
 const improvementSchema = z.object({
   id: z.guid(),
@@ -210,6 +210,24 @@ describe('improvements controller (back-e2e)', () => {
     ]);
   });
 
+  it('lists ideas, then planned, building, shipped and declined improvements, in that order', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    for (const status of ['declined', 'shipped', 'building', 'planned', 'idea']) {
+      await createImprovement(app, cookieHeader, { title: status, status });
+    }
+    const list = await readJson(
+      await jsonRequest(app, '/api/improvements', { cookieHeader }),
+      listEnvelope,
+    );
+    expect(list.improvements.map((row) => row.status)).toEqual([
+      'idea',
+      'planned',
+      'building',
+      'shipped',
+      'declined',
+    ]);
+  });
+
   it('deletes an improvement with its votes and answers 404 the second time', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const created = await createImprovement(app, cookieHeader, { title: 'Remove me' });
@@ -220,5 +238,6 @@ describe('improvements controller (back-e2e)', () => {
     const path = `/api/improvements/${created.improvement.id}`;
     expect((await jsonRequest(app, path, { method: 'DELETE', cookieHeader })).status).toBe(200);
     expect((await jsonRequest(app, path, { method: 'DELETE', cookieHeader })).status).toBe(404);
+    expect(await testDatabase().select().from(improvementVoteTable)).toEqual([]);
   });
 });

@@ -421,6 +421,49 @@ describe('calendar feeds and free slots (back-e2e)', () => {
     );
   });
 
+  it('still subtracts the calendars of a member that were read when another of theirs fails', async () => {
+    const { app, cookieHeader, memberId } = await buildAuthenticatedApp();
+    for (const address of [SECRET_ADDRESS, 'https://down.example.com/4567.ics']) {
+      await postFeed(app, cookieHeader, address);
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      Promise.resolve(
+        new Request(input).url.includes('down')
+          ? new Response(null, { status: 503 })
+          : icsResponse([
+              'BEGIN:VEVENT',
+              'UID:busy-for-months',
+              'DTSTART:20200101T000000Z',
+              'DTEND:20991231T000000Z',
+              'END:VEVENT',
+            ]),
+      ),
+    );
+    const freeSlots = await readJson(
+      await jsonRequest(app, '/api/free-slots', { cookieHeader }),
+      freeSlotsSchema,
+    );
+    expect(freeSlots.slots).toStrictEqual([]);
+    expect(freeSlots.excludedMembers).toStrictEqual([
+      { memberId, reason: 'unavailable', calendarName: 'Band', calendarPosition: 1 },
+    ]);
+  });
+
+  it('logs a failing calendar by its member and its status, never by its address', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    await postFeed(app, cookieHeader, SECRET_ADDRESS);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response(null, { status: 404 })),
+    );
+    const write = captureWrittenLines();
+
+    await jsonRequest(app, '/api/free-slots', { cookieHeader });
+
+    const written = write.mock.calls.map(([line]) => String(line)).join('\n');
+    expect(written).toContain('calendar_feed.failed_statuses');
+    expect(written).not.toContain(SECRET_FRAGMENT);
+  });
+
   it('numbers a failing calendar with no name by its place in the member’s list', async () => {
     const { app, cookieHeader, memberId } = await buildAuthenticatedApp();
     for (const address of [SECRET_ADDRESS, 'https://calendar.example.com/zz-unnamed.ics']) {

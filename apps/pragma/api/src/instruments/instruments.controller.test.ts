@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { INSTRUMENT_ICONS } from '@domain/instrument.core';
+import { defaultPositionForFamily, INSTRUMENT_ICONS } from '@domain/instrument.core';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
 import {
   abortCommitsWritingTable,
@@ -373,6 +373,33 @@ describe('instruments controller (back-e2e)', () => {
     const positionsAfter = await readPositionsByName();
     expect(positionsAfter.get('Voice')).toBe(positionsBefore.get('Voice'));
     expect(positionsAfter.get('Drums')).toBe(positionsBefore.get('Drums'));
+  });
+
+  it('moves nothing when an instrument is created while a reorder waits, and the new one keeps its position', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const voiceId = await createInstrument(app, cookieHeader, { name: 'Voice', family: 'vocal' });
+    const drumsId = await createInstrument(app, cookieHeader, {
+      name: 'Drums',
+      family: 'percussive',
+    });
+    const positionsBefore = await readPositionsByName();
+
+    const [reorder] = await runSecondWhileFirstWaitsOnHold(
+      holdInstrumentRow(voiceId),
+      async () =>
+        await jsonRequest(app, '/api/instruments/order', {
+          method: 'PUT',
+          body: { instrumentIds: [drumsId, voiceId] },
+          cookieHeader,
+        }),
+      async () => await createInstrument(app, cookieHeader, { name: 'Guitar', family: 'harmonic' }),
+    );
+
+    expect(reorder.status).toBe(409);
+    const positionsAfter = await readPositionsByName();
+    expect(positionsAfter.get('Voice')).toBe(positionsBefore.get('Voice'));
+    expect(positionsAfter.get('Drums')).toBe(positionsBefore.get('Drums'));
+    expect(positionsAfter.get('Guitar')).toBe(defaultPositionForFamily('harmonic'));
   });
 
   it('reorders once when the first commit loses a conflict on the claimed instruments', async () => {

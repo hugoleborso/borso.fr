@@ -26,6 +26,18 @@ describe('judgeFeedAddress', () => {
     });
   });
 
+  it('keeps only a public https host on the standard port with no user info', () => {
+    const refused = [
+      'http://calendar.example.com/feed.ics',
+      'https://calendar.example.com:8443/feed.ics',
+      'https://10.0.0.1/feed.ics',
+      'https://intranet/feed.ics',
+      'https://someone@calendar.example.com/feed.ics',
+    ].map((raw) => judgeFeedAddress(raw).kind);
+    expect(refused).toStrictEqual(['rejected', 'rejected', 'rejected', 'rejected', 'rejected']);
+    expect(judgeFeedAddress('https://calendar.example.com/feed.ics').kind).toBe('accepted');
+  });
+
   it.each([
     ['not an address', 'my calendar'],
     ['plain http', 'http://calendar.example.com/feed.ics'],

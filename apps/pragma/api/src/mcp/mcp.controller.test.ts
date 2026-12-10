@@ -173,6 +173,18 @@ describe('mcp controller (back-e2e)', () => {
     expect(sessionHeaders.every((header) => header === null)).toBe(true);
   });
 
+  it('tells the assistant to confirm with the user before it deletes anything', async () => {
+    const harness = buildAssistantHarness();
+    const owner = await signInOwner(harness);
+    const tokens = await connectAssistant(harness.app, owner);
+    const client = await openMcpClient(harness.app, tokens.accessToken);
+
+    const { tools } = await client.listTools();
+
+    const deletion = tools.find((tool) => tool.name === 'delete');
+    expect(deletion?.description).toContain('confirm with the user first');
+  });
+
   it('names itself pragma and advertises the logo served by the site origin on initialize', async () => {
     const harness = buildAssistantHarness();
     const owner = await signInOwner(harness);

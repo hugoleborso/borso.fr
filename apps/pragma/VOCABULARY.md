@@ -45,8 +45,6 @@ room asked for it.
 
 Lives in: `api/src/audience/`
 
-Invariants: `api/src/audience/INVARIANTS.md`
-
 Not to be confused with: a vote, which is a ballot's tap on a song already
 in the pool.
 
@@ -56,8 +54,6 @@ An address the whole band keeps on the band tab, under a name, such as
 the shared folder of the band's photos. A member types it in the app.
 
 Lives in: `api/src/band-links/` (`band_link`), with its rule in `domain/band-link.core.ts`
-
-Invariants: `api/src/band-links/INVARIANTS.md`
 
 Not to be confused with: a song's listening links, which belong to one
 song, nor the links of the band tab's menu, which open pragma's own pages.
@@ -89,8 +85,6 @@ One browser's participation in one concert, identified by an opaque token
 the server mints.
 
 Lives in: `api/src/audience/`
-
-Invariants: `api/src/audience/INVARIANTS.md`
 
 Not to be confused with: a member credential, which signs a band member in
 and reaches gated routes a ballot never does.
@@ -135,8 +129,6 @@ from the feed for one request and never stores.
 A span of time during which one member's calendar says they are taken.
 
 Lives in: `api/src/calendar-feeds/`
-
-Invariants: `api/src/calendar-feeds/INVARIANTS.md`
 
 Not to be confused with: a **session**, which is the band's own
 commitment, not one member's.
@@ -192,8 +184,6 @@ gagner", and an icon among beer, gift, ticket and shirt.
 
 Lives in: `api/src/concert-registrations/` (`session.poster_s3_key`, `session.public_message`, `session.prize_label`, `session.prize_icon`) and `domain/concert-prize.core.ts`
 
-Invariants: `api/src/concert-registrations/INVARIANTS.md`
-
 ## Concert sign-up page
 
 The public page at `/`, open to anyone signed in or not, where a visitor
@@ -211,8 +201,6 @@ sign-up page** opens with "Ajouter à mon calendrier", to put the concert in
 their own calendar app.
 
 Lives in: `api/src/concert-registrations/` (`concert-calendar.core.ts`)
-
-Invariants: `api/src/concert-registrations/INVARIANTS.md`
 
 Not to be confused with: a **calendar feed**, which is a member's own
 calendar that pragma reads.
@@ -253,8 +241,6 @@ concert.
 
 Lives in: `api/src/concert-registrations/` (`concert_registration.wished_song_id`)
 
-Invariants: `api/src/concert-registrations/INVARIANTS.md`
-
 Not to be confused with: an **audience suggestion**, which enters tonight's
 voting pool.
 
@@ -264,8 +250,6 @@ A span of at least two hours, inside the search windows, when no member
 with a readable calendar feed is busy.
 
 Lives in: `api/src/free-slots/`
-
-Invariants: `api/src/free-slots/INVARIANTS.md`
 
 Not to be confused with: a **practice**, which only exists once someone
 books the slot.
@@ -334,8 +318,6 @@ with it. A bug report starts in the status `idea` too.
 One member saying they want one improvement.
 
 Lives in: `api/src/improvements/` (`improvement_vote`)
-
-Invariants: `api/src/improvements/INVARIANTS.md`
 
 Not to be confused with: a **vote**, which is the scored, budgeted thing a
 member spends on songs inside a setlist.
@@ -560,8 +542,6 @@ a password.
 Lives in: `api/src/auth/` (`member_passkey`), verified through
 `passkey.adapter.ts`
 
-Invariants: `api/src/auth/INVARIANTS.md`
-
 ## Deezer track
 
 The entry in Deezer's catalogue that a song is linked to. It is what the
@@ -676,8 +656,6 @@ break is its own row in the running order.
 Proof that this browser is a named member.
 
 Lives in: `api/src/auth/`
-
-Invariants: `api/src/auth/INVARIANTS.md`
 
 Not to be confused with: a session, which is a practice or a concert.
 

@@ -139,6 +139,14 @@ describe('roundUpToQuarterHour', () => {
 });
 
 describe('selectFreeSlots', () => {
+  it('offers one slot a day over the next four weeks when nobody is busy', () => {
+    const fourWeeksOfDays = 28;
+    const now = new Date('2026-10-13T08:00:00Z');
+    const slots = selectFreeSlots(now, []);
+    expect(slots).toHaveLength(fourWeeksOfDays);
+    expect(slots.at(-1)?.start.toISOString()).toBe('2026-11-09T17:00:00.000Z');
+  });
+
   it('keeps free time of at least two hours, starting on a quarter hour', () => {
     const now = new Date('2026-10-13T08:00:00Z');
     const everyOtherDayBusy = buildSearchWindows(now, SEARCH_DAYS).slice(1);
