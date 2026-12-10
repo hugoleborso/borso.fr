@@ -5,53 +5,61 @@ and the tests that hold them. A `Held by` path is relative to `apps/skull-king/`
 
 ## Account
 
-- `account` holds `id`, `name`, `icon`, `color` and `created_at`. It is
-  created only by a verified passkey registration, in the same transaction as
-  its first passkey: `finishRegistration` runs `insertAccount` and
-  `insertPasskey` inside the one transaction `runInOneTransaction` lends it.
-- An account never gates a write to a game. The join code stays the only key.
-- There is no password and no recovery. Losing every passkey loses the list
-  of games, never a game.
+- An account is created by registering a passkey, which signs it in at once.
 
 Held by: `api/src/accounts/accounts.controller.test.ts` › creates an account with a passkey and signs it in with a lasting, cross-site cookie
 
+- An account never gates a game. A guest creates one without any account.
+
+Held by: `api/src/accounts/accounts.controller.test.ts` › creates a guest game with a seat marked as theirs and links nobody
+
 ## Passkey
 
-- `passkey` is keyed on `credential_id`. Registration asks for a discoverable
-  credential (`residentKey: 'required'`), so signing in names no account and
-  sends no `allowCredentials`.
-- Options and verification are two Lambda calls, so the challenge waits in
-  `webauthn_challenge` for two minutes. It is taken (deleted) on first use, so
-  it can be answered once, even by two phones sending it at the same
-  instant: one `DELETE … RETURNING` hands the row to one of them. A challenge
-  answered at or after its two minutes is refused. A registration challenge
-  carries the new account id; a sign-in challenge carries none, and is refused
-  for a registration.
-- `passkey.adapter.ts` is the only file importing `@simplewebauthn/server`.
+- Signing in names no account. The phone offers any passkey of the site, so
+  nobody types a name to sign in again.
 
 Held by: `api/src/accounts/passkey.adapter.test.ts` › asks for a discoverable passkey, so signing in later needs no name
+Held by: `api/src/accounts/passkey.adapter.test.ts` › asks for any passkey of this site to sign in, naming none
+Held by: `api/src/accounts/accounts.controller.test.ts` › signs in again with the same passkey, asking for no name
+
+- One passkey belongs to one account.
+
+Held by: `api/src/accounts/accounts.schema.test.ts` › keys a passkey on its credential, so one credential belongs to one account
+
+- A sign-in challenge is answered once, even by two phones at the same
+  instant. One the server never issued, or answered after two minutes, is
+  refused.
+
 Held by: `api/src/accounts/accounts.controller.test.ts` › refuses a passkey it does not know, and a challenge it never issued
 Held by: `api/src/accounts/accounts.controller.test.ts` › refuses a challenge answered once its two minutes are over
 Held by: `api/src/accounts/accounts.controller.test.ts` › answers a challenge once when two phones send it at the same instant
 
 ## Session
 
-- The cookie `skull_king_session` carries the account id and its expiry,
-  signed with HMAC-SHA256. It lasts 30 days and is `HttpOnly`, `Secure`,
-  `SameSite=None` and `Path=/`, because the preview API is cross-origin.
-- The HMAC key lives in `app_secret`, keyed on a fixed id. The first sign-in
-  writes it, and the primary key makes two first sign-ins agree on one key.
-  Reading a session never writes it.
-- The prod reader cannot read `app_secret` or `webauthn_challenge`, because
-  the key signs in as anyone.
-- Every route reads the session as optional. A missing, forged or expired
-  cookie reads as a guest. Only the routes that need an account refuse a
-  guest, with `session-required`.
-- CORS allows credentials only for `WEBAUTHN_ORIGIN`, the site, so no other
-  page can read a signed-in player's games.
+- A session lasts thirty days.
 
 Held by: `api/src/accounts/session-cookie.utils.test.ts` › lasts thirty days
+
+- A missing or forged session reads as a guest, never as an account.
+
 Held by: `api/src/accounts/accounts.controller.test.ts` › answers no account to a guest, and to a cookie it did not sign
+Held by: `api/src/accounts/session-cookie.utils.test.ts` › refuses a cookie signed with another key
+
+- The list of a player's games is refused to a guest.
+
+Held by: `api/src/accounts/accounts.controller.test.ts` › refuses the list of games to a guest
+
+- Two first sign-ins at the same instant agree on one session key, so
+  neither session is lost.
+
 Held by: `api/src/accounts/accounts.controller.test.ts` › keeps one session key when the first two sign-ins write it at the same instant
-Held by: `api/src/accounts/accounts.controller.test.ts` › lets the site, and only the site, send its cookie across origins
+
+- The production reader cannot see the session key or the pending
+  challenges, because the key signs in as anyone.
+
 Held by: `cdk/test/stack.test.ts` › hides the session key and the pending challenges from the reader, since the key can sign in as anyone
+
+- Only the site may send the session cookie across origins, so no other page
+  can read a signed-in player's games.
+
+Held by: `api/src/accounts/accounts.controller.test.ts` › lets the site, and only the site, send its cookie across origins
