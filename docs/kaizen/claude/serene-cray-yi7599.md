@@ -20,3 +20,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-10 10:47] `hook:no-swallowed-push` sent git push or git commit errors to /dev/null (where: Bash git diff docs/kaizen | tail -3; git add docs/kaizen/claude/serene-cray-yi7599.md && git commit -q -m "docs(meta): log the friction of the invariants rewrite Co-Authored-By: Claude Opus 5.5 <noreply@an)
 - [2026-12-10 10:52] `technical-validator` shellcheck is not installed in the sandbox, so the changed bash gate had no shell lint run (where: command -v shellcheck)
 - [2026-12-10 10:57] `technical-validator` the gate's character count is tested only under mawk; no gawk or BSD awk is installed in the sandbox to run it under a UTF-8 locale (where: scripts/check-vocabulary-paths.sh:152 (CI ubuntu runner, macOS))
+- [2026-12-10 11:42] `technical-validator` /usr/bin/time is not installed in the sandbox; timed the gate with bash TIMEFORMAT instead (where: /usr/bin/time)
+- [2026-12-10 11:49] `whole-talos` a Held by line cited the describe title 'DELETE /api/drafts/:slug', not a test title, and the gate accepted it (where: git show 63999c494:apps/talos/api/src/drafts/INVARIANTS.md)

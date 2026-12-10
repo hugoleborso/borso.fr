@@ -57,21 +57,35 @@ failed=0
 HELD_BY_LINE='^Held by: `([^`]+)` › (.+)$'
 RULE_CHARACTER_LIMIT=200
 COMMENT_CITATION='(file )?header (names|says|records|states)|the comment (above|beside|on)\b'
-declare -A test_sources=()
+declare -A test_titles=()
 declare -A term_owner=()
 declare -A invariants_section=()
 invariants_records=()
 
-# A title holding an apostrophe is written between double quotes or
-# backticks, so all three quotes are read.
-# Each test file is read once, however many invariants it holds: pragma has
-# close to three hundred Held by lines, and one grep per line cost 1.8 s of CPU
-# on the commit.
-test_source_names_title() {
-  if [ -z "${test_sources[$1]+read}" ]; then
-    test_sources[$1]=$(<"$1")
-  fi
-  [[ ${test_sources[$1]} == *"'$2'"* || ${test_sources[$1]} == *"\"$2\""* || ${test_sources[$1]} == *"\`$2\`"* ]]
+# Prints `file<TAB>title` for every it or test of the files given, in one awk
+# pass: pragma has close to three hundred Held by lines, and one grep per line
+# cost 1.8 s of CPU on the commit. A title is read from the call that opens a
+# test, so a describe title is not a test, and a title holding an apostrophe is
+# written between double quotes or backticks, so all three quotes are read. A
+# file is read as one line, because a long title wraps under its call. The title
+# of an it.each follows the table it closes, as `])('title'` or
+# `.each(CASES)('title'`.
+read_test_titles() {
+  LC_ALL=C awk '
+    function emit(file,    rest, call, title) {
+      rest = text
+      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.[A-Za-z]+)*|\][ ]*\)|\.each\([A-Za-z0-9_.$]+\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
+        call = substr(rest, RSTART, RLENGTH)
+        rest = substr(rest, RSTART + RLENGTH)
+        title = call
+        sub(/^[^'"'"'"`]*/, "", title)
+        print file "\t" substr(title, 2, length(title) - 2)
+      }
+    }
+    FNR == 1 && NR > 1 { emit(previous); text = "" }
+    { text = text " " $0; previous = FILENAME }
+    END { if (NR) emit(previous) }
+  ' "$@"
 }
 
 fail() {
@@ -187,9 +201,35 @@ read_invariants() {
   ' "$@"
 }
 
+# Each cited test file is read once, in one awk, before the Held by lines are
+# checked against the titles it holds.
+load_cited_titles() {
+  local kind invariants value test_file cited_paths=() title_record
+  for record in "${invariants_records[@]}"; do
+    IFS=$'\t' read -r kind invariants value <<<"$record"
+    [ "$kind" = held ] && [[ $value =~ $HELD_BY_LINE ]] || continue
+    test_file=${BASH_REMATCH[1]}
+    if [[ $test_file == */* ]]; then
+      invariants=${invariants#apps/}
+      cited_paths+=("apps/${invariants%%/*}/$test_file")
+    else
+      cited_paths+=("${invariants%/*}/$test_file")
+    fi
+  done
+  [ "${#cited_paths[@]}" -gt 0 ] || return 0
+  mapfile -t cited_paths < <(printf '%s\n' "${cited_paths[@]}" | sort -u)
+  local existing=()
+  for test_file in "${cited_paths[@]}"; do [ -f "$test_file" ] && existing+=("$test_file"); done
+  [ "${#existing[@]}" -gt 0 ] || return 0
+  while IFS= read -r title_record; do
+    test_titles["$title_record"]=1
+  done < <(read_test_titles "${existing[@]}")
+}
+
 check_invariants() {
   local kind invariants value app_directory invariants_directory test_file test_path test_title
   [ "${#invariants_records[@]}" -gt 0 ] || return 0
+  load_cited_titles
   while IFS=$'\t' read -r kind invariants value; do
     app_directory=${invariants#apps/}
     app_directory=apps/${app_directory%%/*}
@@ -221,7 +261,7 @@ check_invariants() {
           fail "$invariants holds an invariant with $test_file, which is not at $test_path"
         elif [[ $test_file == */* && ${test_path%/*} == "$invariants_directory" ]]; then
           fail "$invariants names $test_file by its path; a test beside the invariants is named by its file name alone: $value"
-        elif ! test_source_names_title "$test_path" "$test_title"; then
+        elif [ -z "${test_titles["$test_path"$'\t'"$test_title"]+named}" ]; then
           fail "$invariants holds an invariant with a test $test_file does not have: $test_title"
         fi
         ;;

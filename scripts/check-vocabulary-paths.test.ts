@@ -336,4 +336,22 @@ describe('check-vocabulary-paths.sh', () => {
 
     expect(runGate(tree)).toBe(0);
   });
+
+  it('reads the title of an it.each after its table, and never a describe title', () => {
+    const source = [
+      "describe('groups things', () => {",
+      "  it.each(['a', 'b'])('refuses a thing with no name in %s', () => {});",
+      "  it.each(CASES)(\n    'refuses a thing named %s',\n    () => {},\n  );",
+      '});',
+    ].join('\n');
+    const withTitle = (title: string) =>
+      runGate({
+        ...withFile(INVARIANTS_PATH, INVARIANTS.replace('refuses a thing with no name', title)),
+        [TEST_PATH]: source,
+      });
+
+    expect(withTitle('refuses a thing with no name in %s')).toBe(0);
+    expect(withTitle('refuses a thing named %s')).toBe(0);
+    expect(withTitle('groups things')).toBe(1);
+  });
 });
