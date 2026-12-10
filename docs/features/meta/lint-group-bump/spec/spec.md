@@ -12,6 +12,7 @@ The next maintainer, who gets the current linters. Users see no change.
 - oxlint 1.95.0 enables `unicorn/prefer-type-error`, which flagged eight `throw new Error(...)` right after a type check (measured, `pnpm lint` on the bumped tree). Each becomes `throw new TypeError(...)` with the same message. `TypeError` extends `Error`, so every `catch` and every `toThrow(message)` assertion keeps matching.
 - `pnpm lint` is clean on the bumped tree.
 - borsouvertures still loads and lists its openings, since `parseOpenings.utils.ts` parses the shipped `openings.json` and only throws on a malformed file.
+- borsouvertures falls back to its bundled openings when the downloaded `openings.json` is a document of the wrong shape. Before, `loadOpenings.ts` parsed the download outside any `try`, so a wrong shape left the whole app blank (measured by the visual validation of this branch). The folder's invariant already said a malformed download counts as no download.
 - pragma's authenticated routes still answer, since `readMemberId` only throws when the member session middleware did not run.
 
 ## Out of scope

@@ -7,12 +7,19 @@ const OPENINGS_URL = '/openings.json';
 
 type LoadOpeningsResult = { ok: true; openings: Opening[] } | { ok: false; error: Error };
 
-export async function loadOpenings(): Promise<LoadOpeningsResult> {
-  const body = await fetchOpeningsDocument(OPENINGS_URL);
-  if (body !== null) {
-    const openings = parseOpenings(body);
-    if (openings.length > 0) return { ok: true, openings };
+function parseDownload(body: unknown): Opening[] {
+  if (body === null) return [];
+  try {
+    return parseOpenings(body);
+  } catch (malformedError) {
+    console.warn('Network openings.json is malformed; trying bundled fallback', malformedError);
+    return [];
   }
+}
+
+export async function loadOpenings(): Promise<LoadOpeningsResult> {
+  const downloaded = parseDownload(await fetchOpeningsDocument(OPENINGS_URL));
+  if (downloaded.length > 0) return { ok: true, openings: downloaded };
   try {
     const fallback = parseOpenings(bundledOpeningsJson);
     if (fallback.length === 0) {

@@ -8,3 +8,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-10 16:19] `visual-validator` timed out after 25000ms while the Explore screen had already rendered (where: agent-browser wait --load networkidle on http://localhost:5173/ Explore tab)
 - [2026-12-10 16:19] `visual-validator` printed a bare ✗ with no message while console held the ExplorerForLoad error (where: agent-browser errors after a React render error on http://localhost:5173/)
 - [2026-12-10 16:19] `visual-validator` dev_url covered borsouvertures only while the spec also asserts pragma routes; started pragma myself with scripts/dev-server.sh --as visual-validator (where: visual-validation brief for docs/features/meta/lint-group-bump)
+- [2026-12-10 16:25] `technical-validator` HEAD moved from 40bc629f to afa2948f mid-review (two docs-only commits: visual validation report, friction log) (where: git rev-parse HEAD during technical validation round 1)
