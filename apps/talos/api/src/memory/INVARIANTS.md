@@ -1,15 +1,15 @@
 # Invariants of talos, in `api/src/memory`
 
 The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this folder,
-and the tests that hold them. A `Held by` path is relative to `apps/talos/`.
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/talos/`.
 
 ## Computed section
 
 - Computed lines are never stored. A page read and written back keeps their
   headings in place and loses their lines.
 
-Held by: `api/src/agent/agent-page.controller.test.ts` › stores no computed line when a page read is written back, the headings kept in place
-Held by: `api/src/memory/memory-plans.core.test.ts` › stores a received body without the lines of the computed sections, their headings kept
+Held by: `memory-plans.core.test.ts` › stores a received body without the lines of the computed sections, their headings kept
 
 - The owner never sees a hand-written copy of the list of related projects
   beside the one Talos computes.
@@ -22,7 +22,6 @@ Held by: `api/src/pages/pages.core.test.ts` › removes « Projets liés » up t
   closeness is the absence of one.
 
 Held by: `domain/closeness.core.test.ts` › runs from 0 to 5, one score per integer, and names the kind of a person
-Held by: `api/src/agent/agent-closeness.controller.test.ts` › stores a 0 on a person, reads it back as 0 and renders it on the page
 
 - Deleting a commitment removes it and every relation touching it, unlinks
   its todos, and records it all in one event it can be rebuilt from.
@@ -38,9 +37,6 @@ Held by: `api/src/agent/agent.controller.test.ts` › deletes once and records o
   added while it is being deleted.
 
 Held by: `api/src/agent/agent.controller.test.ts` › deletes a relation added to the commitment while the deletion waits on it
-Held by: `api/src/agent/agent.controller.test.ts` › refuses a relation from the commitment while its deletion is underway
-Held by: `api/src/agent/agent.controller.test.ts` › unlinks a todo added to the commitment while the deletion waits on it
-Held by: `api/src/agent/agent.controller.test.ts` › refuses a todo linked to the commitment while its deletion is underway
 
 - A todo linked to a commitment the memory does not hold is refused and writes
   nothing.
@@ -51,7 +47,7 @@ Held by: `api/src/agent/agent.controller.test.ts` › refuses a todo linked to a
   place, a new one appended, an empty value removes its key, and the todo
   keeps its id.
 
-Held by: `api/src/memory/memory-plans.core.test.ts` › merges the extra pairs, keeping the id and the pairs it does not name
+Held by: `memory-plans.core.test.ts` › merges the extra pairs, keeping the id and the pairs it does not name
 
 - A pair holding a separator or a line break is refused, since a todo is
   written back as one line.
@@ -66,9 +62,7 @@ Held by: `api/src/agent/agent.controller.test.ts` › keeps both pairs when two 
 - Deleting a draft flags it removed and deletes nothing. A status change and a
   removal sent at once both stick.
 
-Held by: `api/src/memory/memory-plans.core.test.ts` › planDraftRemoval
-Held by: `api/src/memory/memory-page.core.test.ts` › reads a draft flagged removed as hidden, and null or false as visible
-Held by: `api/src/agent/agent.controller.test.ts` › keeps both a status change and a removal sent at once on one draft
+Held by: `memory-page.core.test.ts` › reads a draft flagged removed as hidden, and null or false as visible
 
 - Removing a draft already removed answers unchanged and records no event.
 
