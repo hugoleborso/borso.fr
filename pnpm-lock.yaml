@@ -112,11 +112,11 @@ catalogs:
       specifier: ^4.1.12
       version: 4.1.12
     aws-cdk:
-      specifier: ^2.1147.0
-      version: 2.1148.1
+      specifier: ^2.1149.0
+      version: 2.1149.0
     aws-cdk-lib:
-      specifier: ^2.275.0
-      version: 2.276.0
+      specifier: ^2.278.0
+      version: 2.278.0
     class-variance-authority:
       specifier: 0.7.1
       version: 0.7.1
@@ -145,8 +145,8 @@ catalogs:
       specifier: ^4.13.16
       version: 4.13.18
     i18next:
-      specifier: ^23.16.8
-      version: 23.16.8
+      specifier: ^26.3.4
+      version: 26.7.2
     jsdom:
       specifier: ^30.1.3
       version: 30.1.3
@@ -341,7 +341,7 @@ importers:
         version: 4.13.18
       i18next:
         specifier: 'catalog:'
-        version: 23.16.8
+        version: 26.7.2(typescript@7.0.2)
       postgres:
         specifier: 'catalog:'
         version: 3.4.9
@@ -353,7 +353,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 15.7.4(i18next@23.16.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       react-router-dom:
         specifier: 'catalog:'
         version: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -393,10 +393,10 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk:
         specifier: 'catalog:'
-        version: 2.1148.1
+        version: 2.1149.0
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       concurrently:
         specifier: 'catalog:'
         version: 9.2.5
@@ -450,7 +450,7 @@ importers:
         version: 2.1.1
       i18next:
         specifier: 'catalog:'
-        version: 23.16.8
+        version: 26.7.2(typescript@7.0.2)
       ogl:
         specifier: 1.0.11
         version: 1.0.11
@@ -462,7 +462,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 15.7.4(i18next@23.16.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.0
@@ -496,10 +496,10 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk:
         specifier: 'catalog:'
-        version: 2.1148.1
+        version: 2.1149.0
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       constructs:
         specifier: 'catalog:'
         version: 10.8.1
@@ -568,7 +568,7 @@ importers:
         version: 4.13.18
       i18next:
         specifier: 'catalog:'
-        version: 23.16.8
+        version: 26.7.2(typescript@7.0.2)
       postgres:
         specifier: 'catalog:'
         version: 3.4.9
@@ -583,7 +583,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 15.7.4(i18next@23.16.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.0
@@ -629,10 +629,10 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk:
         specifier: 'catalog:'
-        version: 2.1148.1
+        version: 2.1149.0
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       concurrently:
         specifier: 'catalog:'
         version: 9.2.5
@@ -716,7 +716,7 @@ importers:
         version: 4.13.18
       i18next:
         specifier: 'catalog:'
-        version: 23.16.8
+        version: 26.7.2(typescript@7.0.2)
       leaflet:
         specifier: 1.9.4
         version: 1.9.4
@@ -731,7 +731,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 15.7.4(i18next@23.16.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.0
@@ -774,10 +774,10 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk:
         specifier: 'catalog:'
-        version: 2.1148.1
+        version: 2.1149.0
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       concurrently:
         specifier: 'catalog:'
         version: 9.2.5
@@ -903,7 +903,7 @@ importers:
         version: 4.13.18
       i18next:
         specifier: 'catalog:'
-        version: 23.16.8
+        version: 26.7.2(typescript@7.0.2)
       ical.js:
         specifier: 2.2.1
         version: 2.2.1
@@ -933,7 +933,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 15.7.4(i18next@23.16.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       react-router-dom:
         specifier: 'catalog:'
         version: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -997,10 +997,10 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk:
         specifier: 'catalog:'
-        version: 2.1148.1
+        version: 2.1149.0
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       concurrently:
         specifier: 'catalog:'
         version: 9.2.5
@@ -1093,7 +1093,7 @@ importers:
         version: 4.13.18
       i18next:
         specifier: 'catalog:'
-        version: 23.16.8
+        version: 26.7.2(typescript@7.0.2)
       lucide-react:
         specifier: 'catalog:'
         version: 1.68.0(@types/react@19.3.0)(react@19.3.1)
@@ -1108,7 +1108,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 15.7.4(i18next@23.16.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       react-router-dom:
         specifier: 'catalog:'
         version: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1148,10 +1148,10 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk:
         specifier: 'catalog:'
-        version: 2.1148.1
+        version: 2.1149.0
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       concurrently:
         specifier: 'catalog:'
         version: 9.2.5
@@ -1253,7 +1253,7 @@ importers:
         version: 4.13.18
       i18next:
         specifier: 'catalog:'
-        version: 23.16.8
+        version: 26.7.2(typescript@7.0.2)
       lucide-react:
         specifier: 'catalog:'
         version: 1.68.0(@types/react@19.3.0)(react@19.3.1)
@@ -1271,7 +1271,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 15.7.4(i18next@23.16.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       react-router-dom:
         specifier: 'catalog:'
         version: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1323,10 +1323,10 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk:
         specifier: 'catalog:'
-        version: 2.1148.1
+        version: 2.1149.0
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       concurrently:
         specifier: 'catalog:'
         version: 9.2.5
@@ -1381,7 +1381,7 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       constructs:
         specifier: 'catalog:'
         version: 10.8.1
@@ -1406,10 +1406,10 @@ importers:
         version: 4.1.12(vitest@4.1.12)
       aws-cdk:
         specifier: 'catalog:'
-        version: 2.1148.1
+        version: 2.1149.0
       aws-cdk-lib:
         specifier: 'catalog:'
-        version: 2.276.0(constructs@10.8.1)
+        version: 2.278.0(constructs@10.8.1)
       constructs:
         specifier: 'catalog:'
         version: 10.8.1
@@ -1467,8 +1467,8 @@ packages:
     resolution: {integrity: sha512-EgmJ7oEaGQECTn3H3wmnQpEy4hKY66VvM7VQndwPIQob3p877BgbyOUE3EX0LgXQCciF2H8KMdR+RznqjMNOLw==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@aws-cdk/asset-awscli-v1@2.2.292':
-    resolution: {integrity: sha512-d4aMFsAFj19FtxVyw8IzlUKv5Zu4sIvgnEjI2IU6IWBJgVbJ4aFnadANqYa+6MwB1CQbGOg0jh8WE77M+Nb/9A==}
+  '@aws-cdk/asset-awscli-v1@2.2.297':
+    resolution: {integrity: sha512-8Fqkqn0ddOQoZHg3nTzwJ+ZZn9sogXy6G9JQO8lH3nbU8ZNSPXwfL+1yXFjwnchuL8AOfU5qrWaLl4JYcN40ZA==}
 
   '@aws-cdk/asset-node-proxy-agent-v6@2.1.3':
     resolution: {integrity: sha512-98We1QWfin9vtuuQtNFhIIAEWb8CreyYTAP0Vn8HqSBoNiFJM9nZgifJeQawT9Wq0NX1HCNFlxCyTccIrK1PSA==}
@@ -5056,8 +5056,8 @@ packages:
     resolution: {integrity: sha512-wvUjBtSGN7+7SjNpq/9M2Tg350UZD3q62IFZLbRAR1bSMlCo1ZaeW+BJ+D090e4hIIZLBcTDWe4Mh4jvUDajzQ==}
     engines: {node: '>= 0.4'}
 
-  aws-cdk-lib@2.276.0:
-    resolution: {integrity: sha512-K+yxURPKRDRDgaPazG4PKFmFHM/igg3kGp6tkPJ6vba8FMEo3DtJ/X6WaY5KvcwrkiKj2K7gFRZB6DO5aPYxxg==}
+  aws-cdk-lib@2.278.0:
+    resolution: {integrity: sha512-E5OfaAeWGpZk9TWUodhsNLLCPzM8ObydK5BewEgfOGwYt6UA+8po/+SyLLuFr4DoSjw17vMZg9eCNP6nlymNJg==}
     engines: {node: '>= 20.0.0'}
     peerDependencies:
       constructs: ^10.5.0
@@ -5075,8 +5075,8 @@ packages:
       - yaml
       - mime-types
 
-  aws-cdk@2.1148.1:
-    resolution: {integrity: sha512-K3d02L17IwmAuiBWNuX1DzYhKUs9GrKYI7bZnGJfJ1bKz9ymXFxfudBOL3rUb8JAusDNSULiQU2fsJH7kyY2XA==}
+  aws-cdk@2.1149.0:
+    resolution: {integrity: sha512-Cj6iGj/lVCf8iSFNZeSjpTbh42yO1uINg9pSYcBJ3wfTwWRk0xQGu2YAi/iON+RWEWGJlJNT+TNewBx05Wd9Sw==}
     engines: {node: '>= 18.0.0'}
     hasBin: true
 
@@ -6251,8 +6251,13 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  i18next@23.16.8:
-    resolution: {integrity: sha512-06r/TitrM88Mg5FdUXAKL96dJMzgqLE5dv3ryBAra4KCwD9mJ4ndOTS95ZuymIGoE+2hzfdaMak2X11/es7ZWg==}
+  i18next@26.7.2:
+    resolution: {integrity: sha512-RsOY3BeaCDdkk52NeJSFAXELQ2rQXBO/tOub6L8ue2ICPfR/FRDWDOfEDg4xMPd1SqO5goVYQ6i72qWEUB/PPw==}
+    peerDependencies:
+      typescript: ^5 || ^6 || ^7
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   ical.js@2.2.1:
     resolution: {integrity: sha512-yK/UlPbEs316igb/tjRgbFA8ZV75rCsBJp/hWOatpyaPNlgw0dGDmU+FoicOcwX4xXkeXOkYiOmCqNPFpNPkQg==}
@@ -8105,7 +8110,7 @@ snapshots:
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
 
-  '@aws-cdk/asset-awscli-v1@2.2.292': {}
+  '@aws-cdk/asset-awscli-v1@2.2.297': {}
 
   '@aws-cdk/asset-node-proxy-agent-v6@2.1.3': {}
 
@@ -11412,14 +11417,14 @@ snapshots:
     dependencies:
       possible-typed-array-names: 1.1.0
 
-  aws-cdk-lib@2.276.0(constructs@10.8.1):
+  aws-cdk-lib@2.278.0(constructs@10.8.1):
     dependencies:
-      '@aws-cdk/asset-awscli-v1': 2.2.292
+      '@aws-cdk/asset-awscli-v1': 2.2.297
       '@aws-cdk/asset-node-proxy-agent-v6': 2.1.3
       '@aws-cdk/cloud-assembly-schema': 55.6.0
       constructs: 10.8.1
 
-  aws-cdk@2.1148.1: {}
+  aws-cdk@2.1149.0: {}
 
   axe-core@4.13.0: {}
 
@@ -12741,9 +12746,9 @@ snapshots:
 
   husky@9.1.7: {}
 
-  i18next@23.16.8:
-    dependencies:
-      '@babel/runtime': 7.29.7
+  i18next@26.7.2(typescript@7.0.2):
+    optionalDependencies:
+      typescript: 7.0.2
 
   ical.js@2.2.1: {}
 
@@ -13694,11 +13699,11 @@ snapshots:
       react: 19.3.1
       scheduler: 0.28.0
 
-  react-i18next@15.7.4(i18next@23.16.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2):
+  react-i18next@15.7.4(i18next@26.7.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2):
     dependencies:
       '@babel/runtime': 7.29.7
       html-parse-stringify: 3.0.1
-      i18next: 23.16.8
+      i18next: 26.7.2(typescript@7.0.2)
       react: 19.3.1
     optionalDependencies:
       react-dom: 19.3.1(react@19.3.1)
