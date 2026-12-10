@@ -14,7 +14,7 @@ export const worktreeAgentStartsOnBranch: Check = {
     const git = (...args: string[]) => world.run('git', ['-C', world.projectDirectory, ...args]);
     const branch = git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
     const commit = git('rev-parse', 'HEAD').stdout.trim();
-    if (['', 'main'].includes(branch) || commit === '' || prompt.includes(commit)) return PASS;
+    if (['', 'main'].includes(branch) || prompt.includes(commit)) return PASS;
     return {
       kind: 'rewrite',
       updatedInput: { ...input.tool_input, prompt: `${prompt}\n${describeBase(branch, commit)}` },

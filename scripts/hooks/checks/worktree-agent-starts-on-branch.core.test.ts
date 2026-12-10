@@ -7,13 +7,18 @@ import {
 
 const COMMIT = '7c036f5c6a1b2c3d4e5f60718293a4b5c6d7e8f9';
 
-function worldOn(branch: CommandResult): HookWorld {
+const FAILED: CommandResult = { status: 1, stdout: '', stderr: '' };
+
+function worldOn(branch: CommandResult, commit = `${COMMIT}\n`): HookWorld {
+  const answers = new Map<string, CommandResult>([
+    ['git -C /repo symbolic-ref --short -q HEAD', branch],
+    ['git -C /repo rev-parse HEAD', { status: 0, stdout: commit, stderr: '' }],
+  ]);
   return {
     projectDirectory: '/repo',
     readEnvironment: () => undefined,
     readText: () => null,
-    run: (_command, args) =>
-      args.includes('symbolic-ref') ? branch : { status: 0, stdout: `${COMMIT}\n`, stderr: '' },
+    run: (command, args) => answers.get([command, ...args].join(' ')) ?? FAILED,
   };
 }
 
@@ -59,6 +64,28 @@ describe('worktreeAgentStartsOnBranch', () => {
     expect(worktreeAgentStartsOnBranch.run(agentCall({ isolation: 'worktree' }), ON_FEATURE)).toBe(
       PASS,
     );
+  });
+
+  it('tells the agent to reset onto the commit of the branch it names', () => {
+    expect(describeBase('claude/feature', COMMIT)).toBe(
+      `\nYour worktree starts on main, not on this session's branch claude/feature. Before you read or change anything, run \`git reset --hard ${COMMIT}\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to your worktree's own branch.`,
+    );
+  });
+
+  it('leaves a call with no input, or a session whose commit cannot be read, alone', () => {
+    expect(
+      worktreeAgentStartsOnBranch.run(
+        { hook_event_name: 'PreToolUse', tool_name: 'Agent' },
+        ON_FEATURE,
+      ),
+    ).toBe(PASS);
+    const noCommit = worldOn({ status: 0, stdout: 'claude/feature\n', stderr: '' }, '');
+    expect(
+      worktreeAgentStartsOnBranch.run(
+        agentCall({ prompt: 'Read.', isolation: 'worktree' }),
+        noCommit,
+      ),
+    ).toBe(PASS);
   });
 
   it('leaves a brief alone when the session is on main or on no branch', () => {
