@@ -54,7 +54,9 @@ jobs:
       # reading them, so a name that no longer exists runs until the branch that
       # reaches it. Rung-1 eradication of
       # docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
-      - run: pnpm run typecheck
+      # The root `typecheck` runs both; CI keeps them as two steps so a red
+      # step names its half.
+      - run: pnpm run typecheck:tooling
       # oxlint over the repository with every rule, the type-aware ones
       # included: one process for every workspace and the files that belong to
       # none, e.g. scripts/ and eslint-rules/. Defence in depth on top of the

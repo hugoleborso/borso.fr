@@ -17,7 +17,8 @@
     "test:full-suite": "vitest run",
     "test:eslint-rules": "vitest run",
     "test:mutation": "stryker run",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "pnpm run typecheck:tooling && pnpm -r typecheck",
+    "typecheck:tooling": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.0",
