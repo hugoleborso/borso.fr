@@ -40,6 +40,7 @@ import {
   listDistinctWishedSongIds,
   listRegistrationsOfConcert,
   type RegistrationAnswerShape,
+  didLockRegistrationWithin,
   runInOneRegistrationTransaction,
   updateConcertAnnouncement,
   updateRegistrationAnswersWithin,
@@ -191,6 +192,8 @@ async function saveAnswers(
   track: ExternalSongHit | null,
 ): Promise<ConcertRegistrationRow | null> {
   return await runInOneRegistrationTransaction(async (executor) => {
+    const isRegistrationHeld = await didLockRegistrationWithin(executor, registrationId);
+    if (!isRegistrationHeld) return null;
     const wishedSong = await resolveOrImportWishedSongWithin(executor, track);
     return await updateRegistrationAnswersWithin(executor, registrationId, {
       ...comingFor,

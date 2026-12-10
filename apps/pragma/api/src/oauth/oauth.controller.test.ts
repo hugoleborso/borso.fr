@@ -423,6 +423,7 @@ describe('oauth controller (back-e2e)', () => {
       consentDescriptionSchema,
     );
     const code = await obtainCode(app, clientId, member);
+    const storedCodes = await testDatabase().select().from(assistantAuthorizationCodeTable);
     const exchanged = await exchangeCode(app, clientId, code);
     const tokens = await readJson(exchanged, tokenSchema);
     const spentAgain = await exchangeCode(app, clientId, code);
@@ -440,7 +441,8 @@ describe('oauth controller (back-e2e)', () => {
     const storedValues = JSON.stringify(grants);
     expect(storedValues).not.toContain(tokens.access_token);
     expect(storedValues).not.toContain(tokens.refresh_token);
-    expect(storedValues).not.toContain(code);
+    expect(storedCodes).toHaveLength(1);
+    expect(JSON.stringify(storedCodes)).not.toContain(code);
     expect(recordedProductEvents(stdoutWrite)).toEqual(['assistant_grant_created']);
   });
 

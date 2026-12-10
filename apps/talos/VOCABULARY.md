@@ -188,8 +188,6 @@ Lives in: `api/src/history/`
 
 - Code: `HistoryIndex` (`briefs`, `reviews`), `BriefEntry` (`date`), `ReviewEntry` (`week` for the `AAAA-Sxx` of the file name, `title`), `Review` (`markdown`).
 
-Invariants: `api/src/history/INVARIANTS.md`
-
 ## Run report
 
 When a scheduled run last went through, from `etat/dernier-scan.json`.
@@ -233,8 +231,6 @@ The « Parler à Talos » link at the end of the tab bar, on every screen. It op
 Lives in: `api/src/messages/`, `site/src/lib/claude-code-address.core.ts`, `site/src/lib/talk-to-talos.*`
 
 - Code: `ClaudeCodeTarget` (`repository`, `environments`), what `GET /api/messages/claude-code` answers so the site can build the link; `ClaudeCodeEnvironment` (`talos` to read and answer, `build` to code and deploy); `buildClaudeCodeAddress` and `composeTalosPrompt` build the link; `useTalkToTalosLink` gives it to the tab bar and to `/talk`.
-
-Invariants: `api/src/messages/INVARIANTS.md`
 
 Not to be confused with: « Discuter », which opens the same kind of link from the action sheet, about one item, on the reading environment.
 

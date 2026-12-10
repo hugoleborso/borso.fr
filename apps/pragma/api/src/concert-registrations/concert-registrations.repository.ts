@@ -164,6 +164,18 @@ export async function findRegistrationOfMailbox(
   return rows[0] ?? null;
 }
 
+export async function didLockRegistrationWithin(
+  executor: DatabaseExecutor,
+  registrationId: string,
+): Promise<boolean> {
+  const locked = await executor
+    .select({ id: concertRegistrationTable.id })
+    .from(concertRegistrationTable)
+    .where(eq(concertRegistrationTable.id, registrationId))
+    .for('update');
+  return locked.length > 0;
+}
+
 export async function updateRegistrationAnswersWithin(
   executor: DatabaseExecutor,
   registrationId: string,

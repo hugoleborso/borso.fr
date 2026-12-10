@@ -1,52 +1,47 @@
 # Invariants of borsouvertures, in `site/src/decks`
 
 The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this folder,
-and the tests that hold them. A `Held by` path is relative to `apps/borsouvertures/`.
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/borsouvertures/`.
 
 ## Card
 
-- `Card` is a union discriminated by `kind`: `move`, `name` and `trap`. Every
-  member carries a `cardId` and a `deckId`, and all three are scheduled alike.
-- A name card shows the position at the end of the shortest line of
-  `openings.json` with one name of `content/name-cards.json`, and offers four
-  names, the right one once. Its id is `name:<positionKey>`, and every name card
-  sits in the deck `opening-names`. Picking the right name recalls it.
-- A trap card plays the opponent's move, then asks the reader for every reader
-  move of the solution. Its id is `trap:<puzzleId>`, and it sits in the deck
-  whose `trapFilter` matched. Any move off the solution misses it.
-- "Puzzle" names only the Lichess source row (`PuzzleRow`, `puzzleId`), which
-  `build:traps` filters into `content/traps.json`. In the app the unit is a trap
-  card.
-- A move card's id is `move:<deckId>:<positionKey>`, built by `buildMoveCardId`.
-  The id is the position and not the line, so editing the later moves of a line
-  keeps the earlier ids and their history.
-- A position two decks of one side share is one card, owned by the deck with
-  the lower `order`. A personal deck is outside that rule: its card at a
-  position a file deck also holds is a card of its own.
-- A move card of a personal deck carries `dueFromDay`, the day after its line
-  was added. Until it is first reviewed it is due from that day, outside the new
-  card limit, and the deck page can review it ahead before.
-- `isExpectedMove` accepts the move a card or a trap step expects. A board
-  drop names no promotion piece, so a move of four characters matches a
-  promotion on its two squares.
-
-Held by: `site/src/decks/card.core.test.ts` › accepts the expected move, its two squares, and nothing else
+- A name card offers four different names, the right one exactly once.
+Held by: `scripts/decks/name-cards.core.test.ts` › offers four distinct names in a seeded order, the right one once
+- Picking the right name recalls a name card.
+Held by: `site/src/review/review-machine.utils.test.ts` › asks at once, ignores a board move, and recalls the right name
+- A trap card is missed by any move off its solution, and is then asked again
+  from its start.
+Held by: `site/src/review/review-machine.utils.test.ts` › misses a trap card on its second move, and asks it again from its start
+- A move card is named by its deck and position, not by its line, so editing
+  the later moves of a line keeps the history of the earlier cards.
+Held by: `domain/review-event.core.test.ts` › builds a move card id from the deck and the position
+- A card of a personal deck comes up from the day after its line was added,
+  outside the new card limit.
+Held by: `site/src/review/daily-plan.core.test.ts` › come up from the day after the line was added, outside the new card limit
+- A card of a personal deck can be reviewed ahead on the day its line was added.
+Held by: `site/src/review/daily-plan.core.test.ts` › can be reviewed ahead from the deck page on the day they were added
+- A move dropped without a promotion piece still matches a promotion on the
+  same two squares.
+Held by: `card.core.test.ts` › accepts the expected move, its two squares, and nothing else
 
 ## Idea
 
-- An idea is keyed by the position key after the reader's move, so two paths
-  that transpose share one text.
-- Every reader move of every line has an idea in English and in French, of 280
-  characters at most. The build fails otherwise.
-- Ideas are content and stay out of the i18n catalogues. `selectIdeaText` picks
-  the French text for a French interface and the English text for any other.
-- A file based on Wikipedia carries its source, and the session shows the
-  credit under each of its ideas.
-- A personal deck has no written idea. Each reader move shows the name of its
-  line in its place, with the source `opening-name`, under the title
-  "Opening".
-
-## Ply
-
-- The index of a ply in a line is what `formatMoveNotation` numbers: an even
-  index is a White move, `1. e4`, and an odd one a Black move, `1... c5`.
+- An idea belongs to the position after the reader's move.
+Held by: `card.core.test.ts` › finds the idea of a card by the position after its move
+- Two paths that reach one position share one text and cannot carry two.
+Held by: `scripts/decks/deck-build.core.test.ts` › refuses two paths that reach one position with two texts
+- Every reader move of every line has an idea in English, or the build fails.
+Held by: `scripts/decks/deck-build.core.test.ts` › refuses a missing English idea once, however many lines share the move
+- Every reader move of every line has an idea in French, or the build fails.
+Held by: `scripts/decks/deck-build.core.test.ts` › refuses a missing French idea and names its path
+- An idea of more than 280 characters fails the build.
+Held by: `scripts/decks/ideas-markdown.core.test.ts` › accepts a body of 280 characters and refuses one of 281
+- A French interface shows the French idea.
+Held by: `idea.utils.test.ts` › shows French to a French interface, whatever the region
+- Any interface that is not French shows the English idea.
+Held by: `idea.utils.test.ts` › shows English to every other interface
+- An idea file based on Wikipedia keeps its credit on every move it explains.
+Held by: `scripts/decks/deck-build.core.test.ts` › carries the trap filter, the Wikipedia credit and an exception onto its move
+- A personal deck shows the name of the opening in place of an idea.
+Held by: `site/src/personal-deck/personal-deck.core.test.ts` › shows the opening name in place of an idea, the first line naming a shared move

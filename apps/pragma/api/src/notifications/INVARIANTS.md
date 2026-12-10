@@ -1,44 +1,39 @@
 # Invariants of pragma, in `api/src/notifications`
 
 The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this folder,
-and the tests that hold them. A `Held by` path is relative to `apps/pragma/`.
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/pragma/`.
 
 ## Notification preference
 
-- Keyed on `(member_id, category)`. A missing row reads as enabled, so a
-  member who turns push on gets every category without a write per
-  category.
-- Deleted with the member.
-
-Held by: `api/src/notifications/notifications.controller.test.ts` › reads every category as on before the member touches one
-Held by: `api/src/notifications/notifications.controller.test.ts` › takes their devices and toggles with them
+- A member who turns push on gets every kind of notification until they turn
+  one off.
+Held by: `notifications.controller.test.ts` › reads every category as on before the member touches one
+- A member's choices are deleted with the member.
+Held by: `notifications.controller.test.ts` › takes their devices and toggles with them
 
 ## Push subscription
 
-- One row per push `endpoint`, unique, so a device that subscribes again
-  replaces its row rather than adding one. A member with two devices has
-  two rows and is notified on both.
-- Kept out of every preview's copy of the production schema, so a preview
-  never pushes to the band's phones (ADR-2026-10-23T0932).
-- Deleted with the member, and when the push service answers that the
-  endpoint is gone.
-
-Held by: `api/src/notifications/notifications.controller.test.ts` › keeps one subscription per device, owned by the member who last subscribed it
-Held by: `api/src/notifications/notifications.controller.test.ts` › keeps one subscription when a device subscribes twice at the same moment
-Held by: `api/src/notifications/notifications.controller.test.ts` › deletes a subscription its push service says is gone, and the write still succeeds
-Held by: `api/src/notifications/notifications.controller.test.ts` › takes their devices and toggles with them
+- A device is subscribed once, to the member who last subscribed it.
+Held by: `notifications.controller.test.ts` › keeps one subscription per device, owned by the member who last subscribed it
+- A device that subscribes twice at the same moment is subscribed once.
+Held by: `notifications.controller.test.ts` › keeps one subscription when a device subscribes twice at the same moment
+- A preview never pushes to the band's phones, because its copy of the
+  production data holds no subscription.
+Held by: `cdk/test/stack.test.ts` › clones prod into a preview with its passwords and its takes, but no passkey, no avatar key, no concert registration, and no push subscription or key pair
+- A subscription is deleted when its push service says it is gone, and the
+  write that sent the push still succeeds.
+Held by: `notifications.controller.test.ts` › deletes a subscription its push service says is gone, and the write still succeeds
+- A member's devices are deleted with the member.
+Held by: `notifications.controller.test.ts` › takes their devices and toggles with them
 
 ## VAPID key pair
 
-- One row, always under id 1. The API generates the pair with `web-push`
-  the first time push needs it, inserts it with `ON CONFLICT DO NOTHING`
-  and reads back what was stored, so two first uses at the same moment
-  keep one pair (ADR-2026-10-23T0932, revision 2026-10-24).
-- Kept out of every preview's copy of the production schema, so a preview
-  generates its own pair and never signs as production.
-- Replacing the pair would orphan every subscription made with the old
-  public key, so nothing in the application rewrites the row.
-
-Held by: `api/src/notifications/notifications.controller.test.ts` › is generated on first use, stored, and given unchanged afterwards
-Held by: `api/src/notifications/notifications.controller.test.ts` › keeps one pair when two members ask for the first key at the same moment
-Held by: `api/src/notifications/notifications.controller.test.ts` › stores the pair once when its first insert loses a conflict
+- The app has one key pair, made on first use and never changed, because a
+  new pair would cut off every subscribed device.
+Held by: `notifications.controller.test.ts` › is generated on first use, stored, and given unchanged afterwards
+- Two first uses at the same moment keep one pair.
+Held by: `notifications.controller.test.ts` › keeps one pair when two members ask for the first key at the same moment
+- A preview never signs as production, because its copy of the production data
+  holds no key pair.
+Held by: `cdk/test/stack.test.ts` › clones prod into a preview with its passwords and its takes, but no passkey, no avatar key, no concert registration, and no push subscription or key pair
