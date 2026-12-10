@@ -69,6 +69,20 @@ When a metric names production data, copy the rows it needs into a fixture of
 the pure function's test, with a test named after the metric, and write that
 test's path in the spec beside the metric. The validator then runs one test.
 
+## A cleanup's output is what the reader opens
+
+PR #478 set out to make the `INVARIANTS.md` files readable without the code.
+The session reported the rule text halved, 170,862 to 91,655 characters. That
+was an input. The operator measured the output, the files he opens, and they
+had grown from 4,033 to 4,597 lines, because 463 new `Held by` lines with
+full paths and 1,084 blank lines came with the shorter rules (measured by the
+session at his question). His next look was the PR's diff stat, +3,964 −3,047,
+three lines per rule. Two more commits brought the files to 3,447 lines.
+
+For a change meant to shrink what someone reads, write the output metric as
+that person measures it: `wc -l` and `wc -c` of the whole files, and the pull
+request's diff stat. Report it before any figure about a part of the file.
+
 ## Where this is enforced
 
 - [`.claude/skills/specification/standard.md`](../../.claude/skills/specification/standard.md#input-vs-output-metrics-amazon-flywheel) — the rule.

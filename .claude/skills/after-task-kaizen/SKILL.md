@@ -53,7 +53,10 @@ Catalogue **every** moment of friction, one row each, from these sources:
 - **The friction log (primary input).** `git fetch origin main`, then
   `git diff <merge-sha>^ <merge-sha> -- docs/kaizen`. Each branch logs to its
   own `docs/kaizen/<branch>.md`, so the lines that diff adds are this pull
-  request's and no other's, worktree agents' files included. Map every line to a row. Many lines resolve to
+  request's and no other's, worktree agents' files included. A worktree the
+  session set aside never merged, so also read
+  `.claude/worktrees/*/docs/kaizen/*.md`: PR #478's six agents logged 13
+  lines there. Map every line to a row. Many lines resolve to
   `no-op: already eradicated by <existing entry>` once cross-checked against
   the corpus, and that cross-check is the point. A missing or empty log is
   itself a row. Then rebuild the inventory from the commits, the review threads

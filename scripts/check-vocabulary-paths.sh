@@ -1,51 +1,8 @@
 #!/usr/bin/env bash
 # Fails when a vocabulary or an invariants file states a fact that is no longer
-# true, or when a rule moves back into a glossary.
-#
-# A vocabulary is split in two (docs/adr/2026-11-15T0628-glossary-and-invariants-are-two-files.md).
-# `apps/<app>/VOCABULARY.md` and the repository's `docs/VOCABULARY.md` are
-# glossaries: what a word means, where it lives, what not to confuse it with.
-# The rules a term holds, and the tests that hold them, sit in an
-# `INVARIANTS.md` in the folder the term lives in, beside the code an agent is
-# about to touch. Most of a glossary or an invariant is prose, and a reviewer's
-# job. What this script checks are the parts that are facts.
-#
-# Each term names the folder that owns it on a `Lives in:` line. That line rots
-# first, because a slice gets renamed by a change that has no reason to open
-# the vocabulary.
-#
-# There are no comments in this code, so a sentence saying a file header names
-# something cites an artefact that cannot exist. It already decayed once:
-# `self-punch.controller.ts` claimed a geofence was the only barrier, the
-# vocabulary repeated the claim, and the geofence had been removed months
-# earlier in 4bb4b78. See docs/dantotsus/a-comment-decayed-and-took-the-vocabulary-with-it.md.
-#
-# An invariant names the test that holds it on a
-# `Held by: `<test file>` › <test title>` line, relative to the application
-# folder, and this script fails when that file or that title is gone. The
-# vocabulary once promised "voiding is what lets a runner be punched again"
-# while no test asserted it and the code refused it; see
-# docs/dantotsus/a-voided-punch-still-held-its-loop.md.
-#
-# The split keeps the old single file's one property worth keeping, that a
-# reader of a term can reach every rule about it: a term with rules carries an
-# `Invariants:` line naming its file, that file must hold a section with the
-# term's exact heading, and every section of an invariants file must be a term
-# whose `Invariants:` line names that file. A glossary may not carry a `Held by`
-# line or a rule bullet, so the rules cannot drift back into the file every
-# agent reads. The bullets a term keeps are `Code:` (the identifiers it is
-# spelled as) and `Not to be confused with`.
-#
-# An invariants file is read by people as well as agents, and it grew into a
-# copy of the code: column lists, function names, file paths and history notes,
-# each redundant with the schema or a test. So every line under a section is a
-# rule bullet, a `Held by` line or blank. Each rule is a plain sentence of at
-# most RULE_CHARACTER_LIMIT characters with no code in backticks, followed by
-# one Held by line, the test that holds it most directly. A test beside the
-# invariants file is named by its file name alone, any other by its path from
-# the application folder, so the line stays short. A rule no test can
-# break is not an invariant, and the code already says how. See
-# docs/features/meta/plain-invariants/spec/spec.md.
+# true, or when a rule moves back into a glossary. The formats it checks are in
+# docs/standards/01-naming.md, and the split of the two files in
+# docs/adr/2026-11-15T0628-glossary-and-invariants-are-two-files.md.
 #
 # It reads from the repository root whatever the working directory: run from
 # apps/pragma, it once found no vocabulary and passed.
@@ -59,6 +16,7 @@ COMMENT_CITATION='(file )?header (names|says|records|states)|the comment (above|
 declare -A term_owner=()
 declare -A invariants_section=()
 invariants_records=()
+held_records=''
 
 # Prints `file<TAB>title` for every it or test of the files given, in one awk
 # pass: pragma has close to three hundred Held by lines, and one grep per line
@@ -66,13 +24,13 @@ invariants_records=()
 # test, so a describe title is not a test, and a title holding an apostrophe is
 # written between double quotes or backticks, so all three quotes are read. A
 # file is read as one line, because a long title wraps under its call. The title
-# of an it.each follows the table it closes, as `])('title'` or
-# `.each(CASES)('title'`.
+# of an it.each follows the table it closes, as `])('title'`,
+# `] as const)('title'` or `.each(CASES)('title'`.
 read_test_titles() {
   LC_ALL=C awk '
     function emit(file,    rest, call, title) {
       rest = text
-      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails))*|\][ ]*\)|(it|test)\.each\([A-Za-z0-9_.$]+\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
+      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails))*|\]([ ]+as[ ]+const)?[ ]*\)|(it|test)\.each\([A-Za-z0-9_.$]+\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
         call = substr(rest, RSTART, RLENGTH)
         rest = substr(rest, RSTART + RLENGTH)
         title = call
@@ -213,13 +171,14 @@ read_invariants() {
 
 # The Held by lines are checked in three processes, whatever their number: a
 # bash loop over close to eight hundred lines, one regex and one lookup each,
-# cost more than the rest of the check. Each cited test file is read once.
+# cost more than the rest of the check. Each cited test file is read once. They
+# never pass through a bash read or mapfile, which take a pipe one byte per
+# system call: 335 kB of them cost 730,000 reads and most of the check's CPU.
 check_held_lines() {
-  local held cited_paths=() failure
-  held=$(printf '%s\n' "${invariants_records[@]}" | grep $'^held\t' || true)
-  [ -n "$held" ] || return 0
+  local cited_paths=() failure
+  [ -n "$held_records" ] || return 0
   mapfile -t cited_paths < <(
-    printf '%s\n' "$held" | cut -f4 | sort -u |
+    printf '%s\n' "$held_records" | cut -f4 | sort -u |
       while IFS= read -r path; do [ -f "$path" ] && printf '%s\n' "$path"; done
   )
   while IFS= read -r failure; do
@@ -231,14 +190,14 @@ check_held_lines() {
       !(($4) in present) { if ((getline line < $4) < 0) { print $2 " holds an invariant with " $5 ", which is not at " $4; next } close($4); present[$4] = 1 }
       $7 == 1 { print $2 " names " $5 " by its path; a test beside the invariants is named by its file name alone: " $3; next }
       !(($4 "\t" $6) in named) { print $2 " holds an invariant with a test " $5 " does not have: " $6 }
-    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then read_test_titles "${cited_paths[@]}"; fi) <(printf '%s\n' "$held")
+    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then read_test_titles "${cited_paths[@]}"; fi) <(printf '%s\n' "$held_records")
   )
 }
 
 check_invariants() {
   local kind invariants value app_directory
-  [ "${#invariants_records[@]}" -gt 0 ] || return 0
   check_held_lines
+  [ "${#invariants_records[@]}" -gt 0 ] || return 0
   while IFS=$'\t' read -r kind invariants value; do
     app_directory=${invariants#apps/}
     app_directory=apps/${app_directory%%/*}
@@ -250,7 +209,6 @@ check_invariants() {
           fail "$invariants holds rules for $value, and no term of $app_directory/VOCABULARY.md sends its reader here"
         fi
         ;;
-      held) ;;
     esac
   done < <(printf '%s\n' "${invariants_records[@]}")
 }
@@ -263,7 +221,9 @@ mapfile -t invariants_files < <(
     while IFS= read -r path; do [ -f "$path" ] && printf '%s\n' "$path"; done
 )
 if [ "${#invariants_files[@]}" -gt 0 ]; then
-  mapfile -t invariants_records < <(read_invariants "${invariants_files[@]}")
+  records=$(read_invariants "${invariants_files[@]}")
+  held_records=$(grep $'^held\t' <<< "$records" || true)
+  mapfile -t invariants_records < <(grep -v $'^held\t' <<< "$records" || true)
 fi
 for record in "${invariants_records[@]}"; do
   [[ $record == section$'\t'* ]] || continue
