@@ -305,6 +305,12 @@ describe('screensShown', () => {
     expect(
       judge(lines(PUSHED), { reflog: 'new old', diff: 'apps/a/site/src/x/INVARIANTS.md' }),
     ).toBe(PASS);
+    expect(judge(lines(PUSHED), { reflog: 'new old', diff: 'apps/a/site/src/x.test.tsx' })).toBe(
+      PASS,
+    );
+    expect(judge(lines(PUSHED), { reflog: 'new old', diff: 'apps/a/site/src/x.test.ts' })).toBe(
+      PASS,
+    );
     expect(judge(lines(PUSHED), { reflog: '', diff: site })).toBe(PASS);
     expect(judge(lines(PUSHED), { reflog: 'one', diff: site })).toBe(PASS);
     expect(judge(lines(PUSHED), { reflog: 'a b c', diff: site })).toBe(PASS);
