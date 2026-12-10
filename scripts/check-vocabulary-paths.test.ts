@@ -71,7 +71,10 @@ function environmentWithoutGit(): NodeJS.ProcessEnv {
   );
 }
 
-function runGate(tree: Readonly<Record<string, string>>): number {
+function runGate(
+  tree: Readonly<Record<string, string>>,
+  prepare?: (directory: string, environment: NodeJS.ProcessEnv) => void,
+): number {
   const directory = mkdtempSync(join(tmpdir(), 'vocabulary-gate-'));
   repositories.push(directory);
   mkdirSync(join(directory, 'scripts'));
@@ -82,6 +85,7 @@ function runGate(tree: Readonly<Record<string, string>>): number {
   }
   const environment = environmentWithoutGit();
   execFileSync('git', ['init', '-q'], { cwd: directory, env: environment });
+  prepare?.(directory, environment);
   try {
     execFileSync(join(directory, 'scripts', GATE), { stdio: 'pipe', env: environment });
     return 0;
@@ -146,7 +150,7 @@ describe('check-vocabulary-paths.sh', () => {
 
   it('passes a second term whose own section sits in the same invariants file', () => {
     const glossary = `${secondTermPointingAt('api/src/things/INVARIANTS.md')}\n\n${GLOSSARY}`;
-    const invariants = `${INVARIANTS}\n\n## Widget\n\n- A widget holds things.`;
+    const invariants = `${INVARIANTS}\n\n## Widget\n\n- A widget holds things.\n\nHeld by: \`api/src/things/things.test.ts\` › refuses a thing with no name`;
 
     expect(runGate({ ...withFile(GLOSSARY_PATH, glossary), [INVARIANTS_PATH]: invariants })).toBe(
       0,
@@ -226,5 +230,66 @@ describe('check-vocabulary-paths.sh', () => {
     ).replace('A check that stops a change.', 'A check, as in [demo](../apps/demo/VOCABULARY.md).');
 
     expect(runGate(withFile(REPOSITORY_GLOSSARY_PATH, glossary))).toBe(1);
+  });
+
+  it('passes a rule wrapped over two lines and followed by its Held by line', () => {
+    const invariants = INVARIANTS.replace(
+      '- A thing has a name.',
+      '- A thing has a name,\n  so a person can find it again.',
+    );
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(0);
+  });
+
+  it('refuses a rule with no Held by line under it', () => {
+    const invariants = INVARIANTS.replace(
+      '- A thing has a name.',
+      '- A thing is never deleted.\n- A thing has a name.',
+    );
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a rule naming code in backticks', () => {
+    const invariants = INVARIANTS.replace('- A thing has a name.', '- `thing.name` is not null.');
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a rule longer than one plain sentence allows', () => {
+    const invariants = INVARIANTS.replace(
+      '- A thing has a name.',
+      `- A thing has a name${', and a name'.repeat(20)}.`,
+    );
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a line of prose in a section that is neither a rule nor a Held by line', () => {
+    const invariants = `${INVARIANTS}\n\nOften confused with a widget.`;
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('reads the files after a tracked invariants file deleted and not yet staged', () => {
+    const otherInvariantsPath = 'apps/demo/api/src/archive/INVARIANTS.md';
+    const tree = { ...VALID_TREE, [otherInvariantsPath]: '# Invariants of demo, in widgets' };
+
+    const status = runGate(tree, (directory, environment) => {
+      execFileSync('git', ['add', '.'], { cwd: directory, env: environment });
+      rmSync(join(directory, otherInvariantsPath));
+    });
+
+    expect(status).toBe(0);
+  });
+
+  it('reads a test title written between double quotes', () => {
+    const invariants = INVARIANTS.replace('refuses a thing with no name', "reads a thing's name");
+    const tree = {
+      ...withFile(INVARIANTS_PATH, invariants),
+      [TEST_PATH]: `it("reads a thing's name", () => {});`,
+    };
+
+    expect(runGate(tree)).toBe(0);
   });
 });

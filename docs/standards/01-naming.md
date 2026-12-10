@@ -234,13 +234,21 @@ It closes the same gap the English-only rule leaves open. The rule says not to
 write `porteurTonal`, and it cannot say what to write instead; the vocabulary
 can, because the word already exists somewhere in the tree.
 
-An invariant that promises behaviour, something a person is allowed to do or
-is refused, names the test that holds it on a line of its own under the term in
-`INVARIANTS.md`:
+An invariant is written for a person who has never read the code. It says what
+the application guarantees and, when that is not obvious, why. It is one bullet
+of at most 200 characters with no code in backticks, and the `Held by` lines of
+the tests that hold it follow it directly:
 
 ```markdown
+- A runner whose punch was voided can be punched again for that loop.
+
 Held by: `api/src/punch/punch.service.test.ts` › punches a runner again for a loop whose punch was voided
 ```
+
+A column list, a function name, a file path or a history note does not go in.
+The schema, the code and the commit already say it, and a copy of them is what
+grew the files until nobody read them. A rule no test holds does not go in
+either.
 
 The path is relative to the application folder and the title is the test's
 title exactly. A promise with no test is a sentence nothing checks, and
@@ -310,15 +318,17 @@ meanings each. None of that is visible from any one file.
   at a folder that is not there, an `INVARIANTS.md` whose `Held by:` line names
   a test file or a test title that is not there, a term whose `Invariants:`
   file lacks its section, a section no term points at, and a glossary that
-  carries a `Held by` line or a rule bullet. The paths and titles are the only
-  mechanically checkable facts in either file, and the ones that rot first,
-  because a slice gets renamed, or a test retitled, by a change with no reason
-  to open the vocabulary.
+  carries a `Held by` line or a rule bullet. The paths and titles are the
+  facts in either file that rot first, because a slice gets renamed, or a test
+  retitled, by a change with no reason to open the vocabulary. It also fails an
+  invariants section holding a line that is not a rule or a `Held by` line, a
+  rule naming code in backticks, a rule over 200 characters, and a rule with no
+  `Held by` line under it.
 - `reviewer` checks that a definition in a `VOCABULARY.md` and a rule in an
   `INVARIANTS.md` are still true, which is prose against code and therefore
   nothing a rule can do.
-- `reviewer` checks that an invariant promising behaviour carries a `Held by:`
-  line, because telling a promise from a definition is reading prose.
+- `reviewer` checks that each test named under a rule asserts that rule, because
+  a title can match while the test checks something else.
 - `reviewer` checks the half of the verb table the rule above cannot reach: that
   a `find…` returns `null` rather than a sentinel, that a `get…` throws,
   and that a `build…`, `project…` or `select…` returns what its verb says. Those

@@ -36,6 +36,15 @@
 # agent reads. The bullets a term keeps are `Code:` (the identifiers it is
 # spelled as) and `Not to be confused with`.
 #
+# An invariants file is read by people as well as agents, and it grew into a
+# copy of the code: column lists, function names, file paths and history notes,
+# each redundant with the schema or a test. So every line under a section is a
+# rule bullet, a `Held by` line or blank. Each rule is a plain sentence of at
+# most RULE_CHARACTER_LIMIT characters with no code in backticks, and each rule
+# is followed by the Held by lines of the tests that hold it. A rule no test can
+# break is not an invariant, and the code already says how. See
+# docs/features/meta/plain-invariants/spec/spec.md.
+#
 # It reads from the repository root whatever the working directory: run from
 # apps/pragma, it once found no vocabulary and passed.
 set -euo pipefail
@@ -44,12 +53,15 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 failed=0
 HELD_BY_LINE='^Held by: `([^`]+)` › (.+)$'
+RULE_CHARACTER_LIMIT=200
 COMMENT_CITATION='(file )?header (names|says|records|states)|the comment (above|beside|on)\b'
 declare -A test_sources=()
 declare -A term_owner=()
 declare -A invariants_section=()
 invariants_records=()
 
+# A title holding an apostrophe is written between double quotes or
+# backticks, so all three quotes are read.
 # Each test file is read once, however many invariants it holds: pragma has
 # close to three hundred Held by lines, and one grep per line cost 1.8 s of CPU
 # on the commit.
@@ -57,7 +69,7 @@ test_source_names_title() {
   if [ -z "${test_sources[$1]+read}" ]; then
     test_sources[$1]=$(<"$1")
   fi
-  [[ ${test_sources[$1]} == *"'$2'"* ]]
+  [[ ${test_sources[$1]} == *"'$2'"* || ${test_sources[$1]} == *"\"$2\""* || ${test_sources[$1]} == *"\`$2\`"* ]]
 }
 
 fail() {
@@ -126,14 +138,33 @@ check_glossary() {
 
 # Every invariants file is read in one pass: one grep per file and per kind of
 # line cost 1.5 s of CPU on a commit, nine times the single-file check it
-# replaced. Prints `section`, `held` and `indented` records, each
+# replaced. Prints `section`, `held`, `indented` and `shape` records, each
 # `kind<TAB>file<TAB>value`. Comment citations are one grep over every file,
 # because awk -v turns the pattern's `\b` into a backspace and matched nothing.
 read_invariants() {
-  awk '
-    /^## / { print "section\t" FILENAME "\t" substr($0, 4); next }
-    /^Held by:/ { print "held\t" FILENAME "\t" $0; next }
-    /^[[:space:]]+Held by:/ { print "indented\t" FILENAME "\t" FNR ": " $0 }
+  awk -v limit="$RULE_CHARACTER_LIMIT" '
+    function shape(line, message) { print "shape\t" rule_file "\t" line ": " message }
+    function close_text() {
+      if (!collecting) return
+      collecting = 0
+      if (index(rule_text, "`")) shape(rule_start, "a rule names code in backticks; say what it guarantees in plain words, the Held by line points at the code")
+      if (length(rule_text) > limit) shape(rule_start, "a rule runs " length(rule_text) " characters, over " limit "; keep one rule per bullet and drop how it is done")
+    }
+    function finish_rule() {
+      close_text()
+      if (needs_held) shape(rule_start, "a rule with no Held by line under it; name the test that holds it, or remove the rule")
+      needs_held = 0
+    }
+    FNR == 1 { finish_rule(); in_section = 0 }
+    /^## / { finish_rule(); in_section = 1; print "section\t" FILENAME "\t" substr($0, 4); next }
+    !in_section { next }
+    /^Held by:/ { close_text(); needs_held = 0; print "held\t" FILENAME "\t" $0; next }
+    /^[[:space:]]+Held by:/ { print "indented\t" FILENAME "\t" FNR ": " $0; next }
+    /^- / { finish_rule(); rule_file = FILENAME; rule_start = FNR; rule_text = substr($0, 3); collecting = 1; needs_held = 1; next }
+    /^[[:space:]]*$/ { close_text(); next }
+    collecting && /^  +[^ ]/ { line = $0; sub(/^ +/, "", line); rule_text = rule_text " " line; next }
+    { rule_file = FILENAME; shape(FNR, "a line that is neither a rule bullet nor a Held by line; a definition belongs in VOCABULARY.md, the rest in the code") }
+    END { finish_rule() }
   ' "$@"
 }
 
@@ -144,6 +175,7 @@ check_invariants() {
     app_directory=${invariants#apps/}
     app_directory=apps/${app_directory%%/*}
     case $kind in
+      shape) fail "$invariants:$value" ;;
       indented) fail "$invariants has an indented Held by line, which the check above never reads; start it at column 0: $value" ;;
       section)
         if [ -z "${term_owner["$invariants|$value"]+named}" ]; then
@@ -171,7 +203,12 @@ check_invariants() {
 }
 
 invariants_files=()
-mapfile -t invariants_files < <(git ls-files --cached --others --exclude-standard -- 'apps/*/INVARIANTS.md')
+# A file deleted and not yet staged is still in the index, and awk stops at the
+# first file it cannot open, so only the files on disk are read.
+mapfile -t invariants_files < <(
+  git ls-files --cached --others --exclude-standard -- 'apps/*/INVARIANTS.md' |
+    while IFS= read -r path; do [ -f "$path" ] && printf '%s\n' "$path"; done
+)
 if [ "${#invariants_files[@]}" -gt 0 ]; then
   mapfile -t invariants_records < <(read_invariants "${invariants_files[@]}")
 fi
