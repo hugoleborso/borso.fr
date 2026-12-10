@@ -322,8 +322,9 @@ meanings each. None of that is visible from any one file.
   facts in either file that rot first, because a slice gets renamed, or a test
   retitled, by a change with no reason to open the vocabulary. It also fails an
   invariants section holding a line that is not a rule or a `Held by` line, a
-  rule naming code in backticks, a rule over 200 characters, and a rule with no
-  `Held by` line under it.
+  rule naming code in backticks, a rule over 200 characters, a rule with no
+  `Held by` line under it, a `Held by` line with no rule above it, and a
+  section with no rule.
 - `reviewer` checks that a definition in a `VOCABULARY.md` and a rule in an
   `INVARIANTS.md` are still true, which is prose against code and therefore
   nothing a rule can do.

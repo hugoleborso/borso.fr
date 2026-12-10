@@ -26,11 +26,16 @@ them, 226 rules run over 200 characters and 16 lines are prose outside any rule.
    A rule no test holds is removed: the code already says how, and a sentence
    nothing checks is the defect of
    `docs/dantotsus/a-voided-punch-still-held-its-loop.md`.
-   Evidence: the same gate refuses a rule with no `Held by:` line under it.
+   Evidence: the same gate refuses a rule with no `Held by:` line under it,
+   and a `Held by:` line with no rule above it.
 4. Every existing `Held by:` line that still holds a kept rule survives, and
    every one still names a test that exists.
 5. A section left with no rule is removed, with the `Invariants:` line of its
    term in the application's `VOCABULARY.md`.
+   Evidence: the same gate refuses a section with no rule.
+6. A test title that says more than its test asserts is retitled, so the
+   rule citing it stays true. A preview test claimed to drop the poster key,
+   and the clone keeps it.
 
 ## Out of scope
 

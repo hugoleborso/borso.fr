@@ -45,8 +45,8 @@ Held by: `api/src/streaks/streak-reminder.service.test.ts` › sends one push pe
 Held by: `api/src/streaks/streak-reminder.core.test.ts` › sends nothing to a member whose day already counted
 Held by: `api/src/streaks/streak-reminder.service.test.ts` › sends nothing to a member who turned the streak category off
 
-- The reminder says what a missed day costs. With a joker left, tonight costs
-  one. With none, the flame goes out at midnight.
+- The reminder says what a missed day costs, a joker tonight or, with none
+  left, the flame at midnight.
 
 Held by: `api/src/streaks/streak-reminder.core.test.ts` › warns a member whose open flame is above 2 days that tonight costs a joker
 Held by: `api/src/streaks/streak-reminder.core.test.ts` › warns a member with no joker left that the flame goes out at midnight

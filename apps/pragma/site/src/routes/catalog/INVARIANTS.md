@@ -25,8 +25,8 @@ Held by: `site/src/routes/catalog/opening-chart.core.test.ts` › opens on the f
 
 Held by: `site/src/routes/setlists/SetlistScenePage.test.tsx` › opens the next entry on its own opening chart after a pill was tapped
 
-- A chart is named by the one instrument it is for. A shared chart reads
-  Chords when it is a chord chart, else Ensemble. A repeated name gets a rank.
+- A chart is named by its one instrument, or Chords or Ensemble when it is
+  shared, with a rank when a name repeats.
 
 Held by: `site/src/routes/catalog/chart-title.utils.test.ts` › names a chart for one instrument after that instrument
 Held by: `site/src/routes/catalog/chart-title.utils.test.ts` › reads Accords for a ChordPro chart for every instrument

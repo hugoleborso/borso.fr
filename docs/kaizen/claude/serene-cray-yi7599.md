@@ -18,3 +18,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-10 10:47] `hook:commitlint` commitlint refused a commit message: x (where: .husky/commit-msg)
 - [2026-12-10 10:47] `hook:commitlint` commitlint refused a commit message: x (where: .husky/commit-msg)
 - [2026-12-10 10:47] `hook:no-swallowed-push` sent git push or git commit errors to /dev/null (where: Bash git diff docs/kaizen | tail -3; git add docs/kaizen/claude/serene-cray-yi7599.md && git commit -q -m "docs(meta): log the friction of the invariants rewrite Co-Authored-By: Claude Opus 5.5 <noreply@an)
+- [2026-12-10 10:52] `technical-validator` shellcheck is not installed in the sandbox, so the changed bash gate had no shell lint run (where: command -v shellcheck)

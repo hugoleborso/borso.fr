@@ -148,23 +148,38 @@ read_invariants() {
       if (!collecting) return
       collecting = 0
       if (index(rule_text, "`")) shape(rule_start, "a rule names code in backticks; say what it guarantees in plain words, the Held by line points at the code")
-      if (length(rule_text) > limit) shape(rule_start, "a rule runs " length(rule_text) " characters, over " limit "; keep one rule per bullet and drop how it is done")
+      # mawk counts bytes, so the UTF-8 continuation bytes are taken off.
+      characters = rule_text
+      continuation_bytes = gsub(/[\200-\277]/, "", characters)
+      characters = length(rule_text) - continuation_bytes
+      if (characters > limit) shape(rule_start, "a rule runs " characters " characters, over " limit "; keep one rule per bullet and drop how it is done")
     }
     function finish_rule() {
       close_text()
       if (needs_held) shape(rule_start, "a rule with no Held by line under it; name the test that holds it, or remove the rule")
       needs_held = 0
     }
-    FNR == 1 { finish_rule(); in_section = 0 }
-    /^## / { finish_rule(); in_section = 1; print "section\t" FILENAME "\t" substr($0, 4); next }
+    function finish_section() {
+      finish_rule()
+      if (in_section && !rules_in_section) { rule_file = section_file; shape(section_start, "a section with no rule; remove it and the Invariants line of its term") }
+      in_section = 0
+    }
+    FNR == 1 { finish_section() }
+    /^## / { finish_section(); in_section = 1; rules_in_section = 0; rule_start = 0; section_file = FILENAME; section_start = FNR; print "section\t" FILENAME "\t" substr($0, 4); next }
     !in_section { next }
-    /^Held by:/ { close_text(); needs_held = 0; print "held\t" FILENAME "\t" $0; next }
+    /^Held by:/ {
+      close_text()
+      if (!rule_start) { rule_file = FILENAME; shape(FNR, "a Held by line with no rule above it") }
+      needs_held = 0
+      print "held\t" FILENAME "\t" $0
+      next
+    }
     /^[[:space:]]+Held by:/ { print "indented\t" FILENAME "\t" FNR ": " $0; next }
-    /^- / { finish_rule(); rule_file = FILENAME; rule_start = FNR; rule_text = substr($0, 3); collecting = 1; needs_held = 1; next }
+    /^- / { finish_rule(); rules_in_section = 1; rule_file = FILENAME; rule_start = FNR; rule_text = substr($0, 3); collecting = 1; needs_held = 1; next }
     /^[[:space:]]*$/ { close_text(); next }
     collecting && /^  +[^ ]/ { line = $0; sub(/^ +/, "", line); rule_text = rule_text " " line; next }
     { rule_file = FILENAME; shape(FNR, "a line that is neither a rule bullet nor a Held by line; a definition belongs in VOCABULARY.md, the rest in the code") }
-    END { finish_rule() }
+    END { finish_section() }
   ' "$@"
 }
 

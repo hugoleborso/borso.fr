@@ -10,6 +10,7 @@ and the tests that hold them. A `Held by` path is relative to `apps/pragma/`.
 
 Held by: `api/src/band-links/band-links.controller.test.ts` › rejects every verb without a session cookie
 Held by: `api/src/band-links/band-links.controller.test.ts` › lets any member add a link and lists the links oldest first
+Held by: `api/src/band-links/band-links.controller.test.ts` › deletes a link once, then answers that it is not found
 
 - A link opens only an https address, so it can never run a script or load
   over plain http. The form and the server refuse anything else.
