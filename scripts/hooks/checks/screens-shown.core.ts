@@ -18,6 +18,7 @@ const SHOWN_IN_TEXT = /!\[[^\]]*\]\(|claude\.ai\/(code\/)?artifact\//u;
 const PUSH = /\bgit\s+push\b/u;
 const SCREENSHOTS_TAKEN = /screenshots\/pr-|screenshots\.yml|visual-validation/u;
 const SITE_SOURCE = /(?<=^|\n)apps\/[^/]+\/site\/src\//u;
+const MARKDOWN_FILE = /\.md$/u;
 const PENDING_SCREENSHOT =
   /^[^/.][^/]*\/[^/.][^/]*\/validation\/\.pending-upload\/[^/.][^/]*\/[^/.][^/]*$/u;
 const FEATURES = 'docs/features';
@@ -144,7 +145,7 @@ function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
     .run('git', ['diff', '--name-only', ...moves.toReversed()])
     .stdout.split('\n')
     .some((path) => {
-      if (!SITE_SOURCE.test(path)) return false;
+      if (!SITE_SOURCE.test(path) || MARKDOWN_FILE.test(path)) return false;
       const [after, before] = moves.map(readAt(path));
       return !isCommentOnlyEdit(path, before, after);
     });
