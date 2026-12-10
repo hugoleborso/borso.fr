@@ -2,7 +2,7 @@ import type { Line, Opening, Variation } from './types';
 
 // @FollowsBlueprint unknown-payload-parser
 export function parseOpenings(value: unknown): Opening[] {
-  if (!Array.isArray(value)) throw new Error('openings.json: root is not an array');
+  if (!Array.isArray(value)) throw new TypeError('openings.json: root is not an array');
   return value.map(parseOpening);
 }
 
@@ -39,12 +39,12 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function expectString(value: unknown, field: string): string {
-  if (typeof value !== 'string') throw new Error(`openings.json: ${field} is not a string`);
+  if (typeof value !== 'string') throw new TypeError(`openings.json: ${field} is not a string`);
   return value;
 }
 
 function expectArray(value: unknown, field: string): unknown[] {
-  if (!Array.isArray(value)) throw new Error(`openings.json: ${field} is not an array`);
+  if (!Array.isArray(value)) throw new TypeError(`openings.json: ${field} is not an array`);
   return value;
 }
 

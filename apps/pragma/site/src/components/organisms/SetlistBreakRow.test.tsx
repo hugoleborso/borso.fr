@@ -10,7 +10,7 @@ function renderBreak(label: string, onRename = vi.fn(), onRemove = vi.fn()): HTM
     </ul>,
   );
   const input = screen.getByRole('textbox', { name: 'Break label' });
-  if (!(input instanceof HTMLInputElement)) throw new Error('the break label is not an input');
+  if (!(input instanceof HTMLInputElement)) throw new TypeError('the break label is not an input');
   return input;
 }
 

@@ -44,6 +44,6 @@ export function rememberMemberId(context: Context, memberId: string): void {
 
 export function readMemberId(context: Context): string {
   const memberId: unknown = context.get(MEMBER_ID_KEY);
-  if (typeof memberId !== 'string') throw new Error('member session was not resolved');
+  if (typeof memberId !== 'string') throw new TypeError('member session was not resolved');
   return memberId;
 }

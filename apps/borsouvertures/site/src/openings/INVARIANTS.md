@@ -31,6 +31,9 @@ Held by: `openings-source.adapter.test.ts` › answers with nothing when the ori
 Held by: `openings-source.adapter.test.ts` › answers with nothing when the request never completes, and says so once
 - A malformed download of the openings counts as no download.
 Held by: `openings-source.adapter.test.ts` › answers with nothing when the body is not a document
+- A download whose openings are malformed counts as no download, so the app
+  falls back to the bundled copy.
+Held by: `loadOpenings.test.ts` › falls back to the bundled openings when the download is malformed, and says so once
 - The copy of the openings bundled into the app is the copy the site serves, so
   the app falls back to the same book.
 Held by: `parseOpenings.utils.test.ts` › serves the same bytes it bundles

@@ -32,7 +32,7 @@ function firstElement(markup: string): HTMLElement {
   const host = document.createElement('div');
   host.innerHTML = markup;
   const element = host.firstElementChild;
-  if (!(element instanceof HTMLElement)) throw new Error(`no element in ${markup}`);
+  if (!(element instanceof HTMLElement)) throw new TypeError(`no element in ${markup}`);
   return element;
 }
 
@@ -55,7 +55,8 @@ function mapAvatarAfterPhotoFailure(runner: RunnerFixture): HTMLElement {
 function componentAvatar(runner: RunnerFixture): HTMLElement {
   const { container } = render(<RunnerAvatar runner={runner} size={MAP_AVATAR_PX} surface="map" />);
   const element = container.firstElementChild;
-  if (!(element instanceof HTMLElement)) throw new Error('the avatar component rendered nothing');
+  if (!(element instanceof HTMLElement))
+    throw new TypeError('the avatar component rendered nothing');
   return element;
 }
 
