@@ -18,10 +18,13 @@ Held by: `api/src/pages/pages.core.test.ts` › removes « Projets liés » up t
 
 ## Memory
 
-- Closeness is a whole score from 0 to 5, or nothing. A 0 is a score, and no
-  closeness is the absence of one.
+- Closeness is a whole score from 0 to 5.
 
 Held by: `domain/closeness.core.test.ts` › runs from 0 to 5, one score per integer, and names the kind of a person
+
+- A 0 is a score, stored, read back and shown as 0.
+
+Held by: `api/src/agent/agent-closeness.controller.test.ts` › stores a 0 on a person, reads it back as 0 and renders it on the page
 
 - Deleting a commitment removes it and every relation touching it, unlinks
   its todos, and records it all in one event it can be rebuilt from.
@@ -33,10 +36,15 @@ Held by: `api/src/agent/agent.controller.test.ts` › deletes the row and every 
 
 Held by: `api/src/agent/agent.controller.test.ts` › deletes once and records one event when two deletions of one commitment land at once
 
-- A relation or a todo never points at a commitment that is gone, even when
-  added while it is being deleted.
+- A relation never points at a commitment that is gone, even when added while
+  it is being deleted.
 
 Held by: `api/src/agent/agent.controller.test.ts` › deletes a relation added to the commitment while the deletion waits on it
+
+- A todo never points at a commitment that is gone, even when added while it
+  is being deleted.
+
+Held by: `api/src/agent/agent.controller.test.ts` › unlinks a todo added to the commitment while the deletion waits on it
 
 - A todo linked to a commitment the memory does not hold is refused and writes
   nothing.
@@ -62,7 +70,7 @@ Held by: `api/src/agent/agent.controller.test.ts` › keeps both pairs when two 
 - Deleting a draft flags it removed and deletes nothing. A status change and a
   removal sent at once both stick.
 
-Held by: `memory-page.core.test.ts` › reads a draft flagged removed as hidden, and null or false as visible
+Held by: `api/src/agent/agent.controller.test.ts` › keeps both a status change and a removal sent at once on one draft
 
 - Removing a draft already removed answers unchanged and records no event.
 

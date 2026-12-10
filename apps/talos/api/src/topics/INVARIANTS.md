@@ -6,8 +6,11 @@ is relative to `apps/talos/`.
 
 ## Topic
 
-- A missing or unreadable list of topics shows no topic. A topic without a page
-  or a title is dropped, and the others keep their order.
+- A missing or unreadable list of topics shows no topic.
+
+Held by: `topics.core.test.ts` › answers no topic when the state is missing or unreadable
+
+- A topic without a page or a title is dropped, and the others keep their order.
 
 Held by: `topics.core.test.ts` › drops a topic without a page or a title and keeps the order of the state
 

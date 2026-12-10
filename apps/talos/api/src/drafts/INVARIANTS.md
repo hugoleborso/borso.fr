@@ -6,8 +6,7 @@ is relative to `apps/talos/`.
 
 ## Draft
 
-- Deleting a draft touches the memory only, never the mail or chat it was
-  written for. An unknown or already removed draft answers not found.
+- Deleting a draft already removed answers not found and records nothing more.
 
 Held by: `drafts.controller.test.ts` › answers 404 for a draft already deleted, and writes no second event
 

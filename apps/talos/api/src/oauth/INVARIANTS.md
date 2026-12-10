@@ -21,10 +21,14 @@ Held by: `oauth.controller.test.ts` › lets ten clients an hour register from o
 
 Held by: `oauth.controller.test.ts` › sweeps clients older than 30 days that hold no grant when another registers
 
-- Every grant stays listed and revocable, even when the sweep removed its
-  client while its code was being exchanged.
+- Every grant stays listed, even when the sweep removed its client while its
+  code was being exchanged.
 
 Held by: `oauth.controller.test.ts` › keeps a grant listed and revocable when the sweep runs during its code exchange
+
+- A grant whose client is gone can still be revoked.
+
+Held by: `oauth.controller.test.ts` › lists a grant whose client row is gone with no name, and still revokes it
 
 - An unknown client or an unregistered redirect address is sent to the site's
   own error page, never to the address the request gave.
@@ -33,8 +37,16 @@ Held by: `oauth.controller.test.ts` › never redirects an unknown client or an 
 
 ## Assistant grant
 
-- Only a fresh passkey approval made for consent, with user verification,
-  issues a code. Approval never reads the session cookie and sets no cookie.
+- Only a passkey approval made for consent issues a code. One made for sign-in
+  issues none.
+
+Held by: `oauth.controller.test.ts` › refuses a login challenge at approval
+
+- An approval made without user verification issues no code.
+
+Held by: `oauth.controller.test.ts` › refuses an assertion made without user verification
+
+- Approval sets no cookie and leaves the sessions as they were.
 
 Held by: `oauth.controller.test.ts` › sets no cookie on approval and keeps the session table as it was
 
@@ -42,8 +54,15 @@ Held by: `oauth.controller.test.ts` › sets no cookie on approval and keeps the
 
 Held by: `oauth.controller.test.ts` › shares the per-address attempt limit with sign-in
 
-- A code works once, for its own client, redirect address and verifier, and
-  only for 60 seconds. Two exchanges of one code at once issue one grant.
+- A code works once.
+
+Held by: `oauth.controller.test.ts` › runs the whole flow, and the code cannot be spent twice
+
+- A code works only with its own verifier, and only for 60 seconds.
+
+Held by: `oauth.controller.test.ts` › refuses a wrong verifier, an expired code and an unsupported grant type
+
+- Two exchanges of one code at once issue one grant.
 
 Held by: `oauth.controller.test.ts` › spends a code once when two exchanges of it arrive at once
 
@@ -56,10 +75,14 @@ Held by: `oauth.controller.test.ts` › issues one code when one consent asserti
 
 Held by: `oauth.controller.test.ts` › runs the whole flow, and the code cannot be spent twice
 
-- Every refresh replaces both tokens. Replaying any older refresh token
+- Every refresh replaces the refresh token. Replaying the one it replaced
   revokes the grant and is reported, since it means a token leaked.
 
 Held by: `oauth.controller.test.ts` › rotates the refresh token, and a replay of the old one revokes the grant and is reported
+
+- Replaying a refresh token two rotations old revokes the grant too.
+
+Held by: `oauth.controller.test.ts` › revokes the grant when a token two rotations old is replayed
 
 - Two refreshes of one token at once rotate it once, and the loser counts as
   a replay that revokes the grant.
@@ -71,7 +94,11 @@ Held by: `oauth.controller.test.ts` › rotates once when two refreshes of one t
 
 Held by: `oauth.controller.test.ts` › refuses every token, code, client and resource another authorization server issued
 
-- A revoked grant's tokens stop working at the next call. A revocation answers
-  200 whatever token it names, and one naming no token is refused.
+- A revocation answers 200 whatever token it names, and a revoked token stops
+  working at the next call.
 
-Held by: `oauth.controller.test.ts` › revokes one grant, and its access token answers 401 at the next call
+Held by: `oauth.controller.test.ts` › always answers 200 to a revocation, and the revoked token stops working
+
+- A revocation naming no token is refused.
+
+Held by: `oauth.controller.test.ts` › answers invalid_request to a revocation that carries no token

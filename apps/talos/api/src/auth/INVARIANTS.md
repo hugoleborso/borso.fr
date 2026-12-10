@@ -8,4 +8,4 @@ is relative to `apps/talos/`.
 
 - The last passkey cannot be removed, so the owner cannot lock themselves out.
 
-Held by: `auth.core.test.ts` › keeps the last passkey, so the owner can still sign in
+Held by: `auth.controller.test.ts` › refuses to remove the last passkey

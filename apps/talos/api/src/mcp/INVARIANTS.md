@@ -16,15 +16,21 @@ Held by: `mcp.controller.test.ts` › lists exactly the eighteen tools, the acti
 Held by: `mcp.controller.test.ts` › advertises the annotations of every tool
 
 - A call without a valid, unexpired access token is refused with the address
-  of the metadata that says how to get one. A valid call records the grant's
-  last use.
+  of the metadata that says how to get one.
 
 Held by: `mcp.controller.test.ts` › answers 401 with the protected resource metadata address to a call without a valid token
 
-- A refusal answers a tool error carrying its code. Any other failure is
-  reported and answers an internal error.
+- A valid call records the grant's last use.
+
+Held by: `mcp.controller.test.ts` › records the last use of the grant on each call
+
+- A refusal answers a tool error carrying its code.
 
 Held by: `mcp.controller.test.ts` › answers a refusal as a tool error carrying its code
+
+- Any other failure is reported and answers an internal error.
+
+Held by: `mcp.controller.test.ts` › reports an unexpected failure and answers internal-error
 
 - The tool list stays short enough for a voice model to read well, at most
   10,000 characters and two sentences per description.

@@ -6,8 +6,8 @@ is relative to `apps/talos/`.
 
 ## Day plan
 
-- A day plan shows only today's plan in Paris time, so yesterday's meetings and
-  todos never show as today's.
+- A day plan shows only today's plan, so yesterday's meetings and todos never
+  show as today's.
 
 Held by: `day-plan.core.test.ts` › answers no plan when the state is missing, not JSON, undated or of another day
 
