@@ -46,6 +46,7 @@ function reportWith(files: IssueRecords, exports: IssueRecords): ReporterOptions
       catalog: true,
       catalogReferences: true,
       cycles: true,
+      subpaths: true,
     },
     issues: {
       files,
@@ -65,6 +66,7 @@ function reportWith(files: IssueRecords, exports: IssueRecords): ReporterOptions
       catalog: empty,
       catalogReferences: empty,
       cycles: empty,
+      subpaths: empty,
     },
     counters: {
       files: Object.keys(files).length,
@@ -84,6 +86,7 @@ function reportWith(files: IssueRecords, exports: IssueRecords): ReporterOptions
       catalog: 0,
       catalogReferences: 0,
       cycles: 0,
+      subpaths: 0,
       processed: 40,
       total: 40,
     },
