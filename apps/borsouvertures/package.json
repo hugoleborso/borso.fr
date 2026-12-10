@@ -48,11 +48,11 @@
     "i18next": "catalog:",
     "postgres": "catalog:",
     "react": "catalog:",
-    "react-chessboard": "^5.12.1",
+    "react-chessboard": "^5.12.4",
     "react-dom": "catalog:",
     "react-i18next": "catalog:",
     "tailwindcss": "catalog:",
-    "ts-fsrs": "6.0.0",
+    "ts-fsrs": "6.0.1",
     "workbox-window": "^7.4.1",
     "zod": "catalog:zod4"
   },
