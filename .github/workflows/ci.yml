@@ -514,6 +514,9 @@ jobs:
       # the check reads a range, and `build` checks out at depth 1, where a
       # `--cached` read would be a gate that always passes.
       - run: ./scripts/check-dated-records-are-append-only.sh "origin/${{ github.base_ref }}"
+      # Every commit of the range, not the final diff: a merge keeps each branch
+      # commit in main's history, so an image added then deleted still lands.
+      - run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"
 
   # A kaizen sweep removes at least as much as it adds. A red check here keeps
   # the session from merging the sweep itself, so the operator sees the count

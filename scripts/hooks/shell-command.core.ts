@@ -48,15 +48,32 @@ function readHereDocument(node: Command): string | null {
   );
 }
 
+const WRAPPERS: ReadonlySet<string> = new Set(['timeout', 'env', 'nice', 'nohup']);
+const WORD_BEFORE_THE_WRAPPED_COMMAND = /^(?:-|[A-Za-z_]\w*=|\d)/u;
+
+function readWrappedCall({ name, words, stdin }: ShellCall): ShellCall | null {
+  const nameIndex = words.findIndex(({ value }) => !WORD_BEFORE_THE_WRAPPED_COMMAND.test(value));
+  const wrapped = words[nameIndex];
+  if (!WRAPPERS.has(name) || wrapped === undefined) return null;
+  return { name: wrapped.value, words: words.slice(nameIndex + 1), stdin };
+}
+
+function withWrappedCalls(call: ShellCall): ShellCall[] {
+  const wrapped = readWrappedCall(call);
+  return wrapped === null ? [call] : [call, ...withWrappedCalls(wrapped)];
+}
+
 export function listShellCalls(command: string): ShellCall[] {
   const calls: ShellCall[] = [];
   visitAll(parse(command), (node) => {
     if (node.type !== 'Command' || node.name === undefined) return;
-    calls.push({
-      name: node.name.value,
-      words: node.args.map(readWord),
-      stdin: readHereDocument(node),
-    });
+    calls.push(
+      ...withWrappedCalls({
+        name: node.name.value,
+        words: node.args.map(readWord),
+        stdin: readHereDocument(node),
+      }),
+    );
   });
   return calls;
 }

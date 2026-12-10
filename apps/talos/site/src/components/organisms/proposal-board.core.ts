@@ -7,6 +7,7 @@ import {
 import type { ParseKeys } from 'i18next';
 import type { ChipTone } from '../atoms/chip.variants';
 import type { IconName } from '../atoms/Icon';
+import { convertWikilinksToMarkdown } from '../../lib/wikilinks.core';
 
 export interface ProposalShape {
   readonly slug: string;
@@ -148,3 +149,41 @@ export const PROPOSAL_SHEET_ACTION: Readonly<
   acceptee: { labelKey: 'proposals.accept', icon: 'check' },
   refusee: { labelKey: 'proposals.refuse', icon: 'close' },
 };
+
+export const PROPOSAL_SHEET_OPEN_ACTION: {
+  readonly labelKey: ParseKeys;
+  readonly icon: IconName;
+} = { labelKey: 'proposals.open', icon: 'open' };
+
+export interface ProposalCardIntent {
+  readonly hasChoices: boolean;
+  readonly nameKey: ParseKeys;
+}
+
+export function selectProposalCardIntent(options: readonly string[]): ProposalCardIntent {
+  const hasChoices = options.length > 0;
+  return {
+    hasChoices,
+    nameKey: hasChoices ? 'proposals.board.open-name' : 'proposals.board.accept-name',
+  };
+}
+
+const LEARNING_SLUG_PATTERN = /^\d{4}-\d{2}-\d{2}-appris-/;
+
+const MARKDOWN_LINK_PATTERN = /\[([^\]]*)\]\([^)]*\)/g;
+const MARKDOWN_MARK_PATTERN = /[*`]+|^\s*(?:#+|>|[-+])\s+/gm;
+const WHITESPACE_RUN_PATTERN = /\s+/g;
+
+export function selectReasonText(why: string): string {
+  return convertWikilinksToMarkdown(why)
+    .replaceAll(MARKDOWN_LINK_PATTERN, '$1')
+    .replaceAll(MARKDOWN_MARK_PATTERN, '')
+    .replaceAll(WHITESPACE_RUN_PATTERN, ' ')
+    .trim();
+}
+
+export function selectProposalLabelKey(slug: string, category: string): ParseKeys {
+  return LEARNING_SLUG_PATTERN.test(slug)
+    ? 'proposals.board.learning'
+    : selectCategoryLabelKey(category);
+}

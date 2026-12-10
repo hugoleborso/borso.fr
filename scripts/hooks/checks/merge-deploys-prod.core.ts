@@ -231,8 +231,9 @@ automatically. The merge is the gate, and this call is the merge.
 
 Merge only on an explicit instruction from the operator for THIS pull request.
 After it lands, surface both post-merge follow-ups of CLAUDE.md's
-Self-improvement loop, the shared-deploy dispatch and the kaizen, as it
-words them.${movedBase}`;
+Self-improvement loop, the shared-deploy dispatch and the kaizen. Read
+/after-task-kaizen's When to invoke before you offer the kaizen: it runs
+in this reply when the session's context is small.${movedBase}`;
 }
 
 export const mergeDeploysProd: Check = {

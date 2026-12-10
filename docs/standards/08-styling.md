@@ -160,6 +160,13 @@ and `lg:` for wider screens. See
   in the markup that looks correct. It runs over `.html` as well as `.tsx`,
   because half the class attributes in this repository are in an entry point no
   linter opens.
+- `reviewer` checks that a size in the page's flow is built on `svh`, never
+  `dvh`. `dvh` follows Safari's toolbar, which collapses and expands while the
+  page scrolls, so an element in the flow sized on it grows and shrinks under
+  the user's thumb. `dvh` stays right on a fixed overlay or a sheet that should
+  follow the toolbar. Headless Chromium has no such toolbar, so no browser pass
+  here catches it; see
+  [`docs/dantotsus/a-poster-sized-on-the-toolbar-resized-at-every-scroll.md`](../dantotsus/a-poster-sized-on-the-toolbar-resized-at-every-scroll.md).
 - `reviewer` checks that a set of more than two visual variants goes through
   `cva` or a lookup record rather than a conditional expression.
 - `reviewer` checks that a visual effect added to an existing screen is made out

@@ -1,0 +1,65 @@
+import type { FocusItem } from '@domain/focus.core';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError, api, readFailureBody } from '../api.client';
+import { useMutationToasts } from '../toast.hook';
+import { FOCUS_SAVED_TOAST } from './mutation-toasts.core';
+
+export const focusKeys = {
+  all: ['focus'] as const,
+  current: () => [...focusKeys.all, 'current'] as const,
+  candidates: () => [...focusKeys.all, 'candidates'] as const,
+};
+
+// @FollowsBlueprint query-module
+export function useFocus() {
+  return useQuery({
+    queryKey: focusKeys.current(),
+    queryFn: async () => {
+      const response = await api.api.focus.$get();
+      if (!response.ok) {
+        throw new ApiError(response.status, `focus ${response.status}`, null);
+      }
+      return await response.json();
+    },
+  });
+}
+
+// @FollowsBlueprint query-module
+export function useFocusCandidates() {
+  return useQuery({
+    queryKey: focusKeys.candidates(),
+    queryFn: async () => {
+      const response = await api.api.focus.candidates.$get();
+      if (!response.ok) {
+        throw new ApiError(response.status, `focus candidates ${response.status}`, null);
+      }
+      return await response.json();
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useReplaceFocus() {
+  const queryClient = useQueryClient();
+  const toasts = useMutationToasts();
+  return useMutation({
+    mutationFn: async (variables: { items: FocusItem[] }) => {
+      const response = await api.api.focus.$put({ json: variables });
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          `focus ${response.status}`,
+          await readFailureBody(response),
+        );
+      }
+      return await response.json();
+    },
+    onSuccess: (savedFocus) => {
+      queryClient.setQueryData(focusKeys.current(), savedFocus);
+      toasts.confirm(FOCUS_SAVED_TOAST);
+    },
+    onError: (failure) => {
+      toasts.fail(failure, 'focus.choice.error');
+    },
+  });
+}

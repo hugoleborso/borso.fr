@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: launch flags ignored by a running daemon, no `resize`, a shared `eval` scope, wedging sessions, no-op clicks and fills, `record start` without the cookie, uncorsed mocked routes, offline emulation that keeps a WebSocket and lets service-worker and worker requests through, a full resource timing buffer under Vite, and a current-origin `cookies get`.'
+summary: 'agent-browser traps: launch flags a running daemon ignores, no `resize`, a shared `eval` scope, wedging sessions, no-op clicks and fills, `record start` without the cookie, uncorsed routes, leaky offline emulation, a full timing buffer under Vite, a current-origin `cookies get`, a route lost after a write, no route that holds a request pending, and the poster pragma cannot seed.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -328,6 +328,15 @@ Logged by PR #410's `perforation-agent`. `agent-browser screenshot shot.png`
 resolves the path against the daemon's working directory. That was another
 agent's folder, because the daemon was started there. Pass an absolute path.
 
+## No route holds a request pending
+
+`agent-browser network route` answers a request with `--body` or fails it
+with `--abort`, and has no form that leaves it pending. A loading state is
+checked by sending CDP `Fetch.enable` with a `patterns` entry for the URL
+yourself, on the port of `agent-browser get cdp-url`, and answering no
+`Fetch.requestPaused` until the screen is read. The visual validation of
+talos PR #464 did this for the counts on « Mémoire » (row M4).
+
 ## A routed read inside pragma's read-batch cannot be mocked alone
 
 Logged by PR #410's `build-agent`. pragma sends its reads in one
@@ -335,6 +344,14 @@ Logged by PR #410's `build-agent`. pragma sends its reads in one
 never matches. Faking one answer took an init script that rewrites `fetch`,
 then a fresh session, because `--init-script` is ignored by a running daemon
 (see above).
+
+The public concert page at `/` is not batched. On PR #458 it sent a plain
+`GET /api/concert-registrations/upcoming`, and `network route` with `--body`
+answered it directly. The seeded concert has no poster and no prize, and no
+poster can be seeded locally because no bucket runs here, so a check of the
+poster layout routes that read with a `data:` URL SVG as `posterUrl`. After a
+sign-up was submitted, the route stopped applying until `agent-browser close`
+and a fresh `open`, so route again after any write.
 
 ## Related
 
@@ -345,3 +362,11 @@ then a fresh session, because `--init-script` is ignored by a running daemon
 ## `cookies get` lists only the current page's origin
 
 With the page on a routed `https://claude.ai` stub, `agent-browser cookies get` printed nothing, even right after `cookies set probe 1 --url http://localhost:5180`. It lists the cookies of the page's own origin. Open a page of the origin you want to read first (seen while validating PR #435's consent flow, 2026-11-29).
+
+## `network route` cannot hold a response in flight
+
+`agent-browser network route` aborts a request or answers it, and has no
+delay. So "a tap during its own write does nothing" cannot be shown by
+holding the write open. Two visual rounds of PR #465 graded P2.8
+UNVERIFIABLE for this (2026-12-08). A component test that holds the request
+open, as `ProposalBoard.test.tsx` does, is where that claim is checked.

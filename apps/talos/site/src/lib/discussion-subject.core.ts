@@ -14,7 +14,11 @@ export type DiscussionSubjectReference =
 
 export type DiscussionSubjectKind = DiscussionSubjectReference['kind'];
 
-const STATE_KEYS = { scan: 'last_scan', relations: 'relations', recurring: 'recurring' } as const;
+const STATE_KEYS = {
+  scan: 'last_scan',
+  relations: 'anniversaires',
+  recurring: 'recurring',
+} as const;
 
 // @FollowsBlueprint core-view-intent
 export function selectSubjectReference(subject: DiscussionSubjectReference): string {

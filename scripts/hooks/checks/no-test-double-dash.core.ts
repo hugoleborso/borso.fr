@@ -21,10 +21,9 @@ export const noTestDoubleDash: Check = {
   run(input) {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
-    const isAnyCommandPassingDoubleDash = listSimpleCommands(command).some(
-      ({ name, args }) => name === 'pnpm' && isPassingDoubleDashToTest(args),
-    );
-    if (!isAnyCommandPassingDoubleDash) return PASS;
+    const commands = listSimpleCommands(command);
+    if (!commands.some(({ name, args }) => name === 'pnpm' && isPassingDoubleDashToTest(args)))
+      return PASS;
     return refuse(RULE, 'passed -- to a pnpm test script, which makes Vitest run every file', [
       'pnpm passes the -- on to Vitest, which then drops your file filter and runs every file.',
       'Drop the --:',

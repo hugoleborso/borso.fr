@@ -7,6 +7,7 @@ import { PageTitle } from '../atoms/PageTitle';
 import { AssistantGrantSettings } from './AssistantGrantSettings';
 import { NotificationSettings } from './NotificationSettings';
 import { PasskeySettings } from './PasskeySettings';
+import { ScanSettings } from './ScanSettings';
 import { SessionSettings } from './SessionSettings';
 
 // @FollowsBlueprint organism-shell
@@ -23,6 +24,7 @@ export function SettingsOverview(): JSX.Element {
       </Link>
       <PageTitle>{t('settings.title')}</PageTitle>
       <div className="flex flex-col gap-6">
+        <ScanSettings />
         <PasskeySettings />
         <AssistantGrantSettings />
         <NotificationSettings />

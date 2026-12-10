@@ -1,6 +1,6 @@
 # ADR-2026-09-21T0819: Passing validation screenshots go to the previews CDN, failing ones stay in git
 
-- **Status:** accepted
+- **Status:** superseded by ADR-2026-12-08T1126
 - **Date:** 2026-09-21
 - **Deciders:** Hugo Borsoni
 - **Tags:** meta, validation, cdk, devx

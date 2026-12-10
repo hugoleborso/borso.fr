@@ -4,7 +4,6 @@ import { appendJournalSection, appendLineUnderHeading } from './memory-changes.c
 import type { ChangeOperation } from './memory-changes.schema';
 import type { OperationContext, OperationOutcome } from './memory-entity-operations.service';
 import {
-  planDraftStatus,
   planFocusSlots,
   planStatusAttributes,
   planTodoInsert,
@@ -13,20 +12,19 @@ import {
 import {
   findCommitment,
   findDocument,
-  findDraft,
   findJournalEntry,
   findLastTodoPosition,
   findProposal,
   findState,
-  findTodo,
+  findTodoForUpdate,
   type MemoryExecutor,
 } from './memory.repository';
+import { findCommitmentForUpdate } from './memory-commitments.repository';
 import { appendDocumentLine } from './memory-document-append.repository';
 import {
   didChangeProposalFromStatus,
   upsertCommitment,
   upsertDocument,
-  upsertDraft,
   upsertFocusItem,
   upsertJournalEntry,
   upsertProposal,
@@ -41,7 +39,7 @@ const DECISION_HEADING = 'Décision';
 const FOCUS_UPDATED_ON_KEY = 'focus.updated_on';
 const WEEKLY_JOURNAL_PATTERN = /-S\d{2}-hebdo$/;
 
-function refuseUnknown(what: string, slug: string): never {
+export function refuseUnknown(what: string, slug: string): never {
   throw new TalosError('memory-not-found', { message: `${what} inconnu : ${slug}` });
 }
 
@@ -93,19 +91,25 @@ export async function changeCommitmentStatusOperation(
   return { status: 'updated', before, after };
 }
 
+async function lockLinkedCommitment(executor: MemoryExecutor, slug: string | undefined) {
+  if (slug === undefined || (await findCommitmentForUpdate(executor, slug)) !== null) return;
+  throw new TalosError('commitment-not-found', { message: `engagement inconnu : ${slug}` });
+}
+
 export async function addTodoOperation(
   context: OperationContext,
   operation: OperationOf<'todo.add'>,
 ): Promise<OperationOutcome> {
+  await lockLinkedCommitment(context.executor, operation.commitmentSlug);
   const lastPosition = await findLastTodoPosition(context.executor, operation.list);
   const after = planTodoInsert(operation, randomUUID(), lastPosition, context.today, context.now);
-  const before = await findTodo(context.executor, after.id);
+  const before = await findTodoForUpdate(context.executor, after.id);
   await upsertTodo(context.executor, after);
   return { id: after.id, status: before === null ? 'created' : 'updated', before, after };
 }
 
 async function getTodo(executor: MemoryExecutor, id: string) {
-  return (await findTodo(executor, id)) ?? refuseUnknown('todo', id);
+  return (await findTodoForUpdate(executor, id)) ?? refuseUnknown('todo', id);
 }
 
 export async function updateTodoOperation(
@@ -197,47 +201,6 @@ export async function changeProposalStatusOperation(
     updatedAt: context.now,
   };
   await writeProposalStatus(context.executor, operation, after);
-  return { status: 'updated', before, after };
-}
-
-export async function upsertDraftOperation(
-  context: OperationContext,
-  operation: OperationOf<'draft.upsert'>,
-): Promise<OperationOutcome> {
-  const before = await findDraft(context.executor, operation.slug);
-  const after = {
-    slug: operation.slug,
-    channel: operation.channel,
-    recipients: operation.recipients,
-    subject: operation.subject ?? null,
-    link: operation.link ?? null,
-    status: operation.status,
-    createdOn: operation.createdOn,
-    sentOn: operation.sentOn ?? null,
-    sourceRef: operation.sourceRef ?? null,
-    proposalSlug: operation.proposalSlug ?? null,
-    attributes: JSON.stringify(operation.attributes ?? {}),
-    body: operation.body,
-    updatedAt: context.now,
-  };
-  await upsertDraft(context.executor, after);
-  return { status: before === null ? 'created' : 'updated', before, after };
-}
-
-export async function changeDraftStatusOperation(
-  context: OperationContext,
-  operation: OperationOf<'draft.status'>,
-): Promise<OperationOutcome> {
-  const before =
-    (await findDraft(context.executor, operation.slug)) ??
-    refuseUnknown('brouillon', operation.slug);
-  const after = {
-    ...before,
-    ...planDraftStatus(before, operation.status, operation.sentOn),
-    status: operation.status,
-    updatedAt: context.now,
-  };
-  await upsertDraft(context.executor, after);
   return { status: 'updated', before, after };
 }
 

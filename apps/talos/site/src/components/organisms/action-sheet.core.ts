@@ -28,3 +28,7 @@ const REQUEST_SEPARATOR = '\n\n';
 export function composeDiscussionText(context: string, request: string | undefined): string {
   return request === undefined ? context : `${context}${REQUEST_SEPARATOR}${request}`;
 }
+
+export function isSheetDiscussable(sheet: { readonly isDiscussable?: false }): boolean {
+  return sheet.isDiscussable !== false;
+}

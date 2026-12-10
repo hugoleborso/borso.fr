@@ -21,7 +21,7 @@ export { answerInvalidInput } from '../helpers/validation/invalid-input.middlewa
 
 // @FollowsBlueprint service-facade-reexport
 export { httpStatusForAuthDenial } from './auth.core';
-export { readClientAddress } from '../helpers/client-address/client-address.environment';
+export { readClientAddress } from '@borso/shared/http/client-address';
 
 const MILLISECONDS_PER_SECOND = 1_000;
 const SECONDS_PER_MINUTE = 60;

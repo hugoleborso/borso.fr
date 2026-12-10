@@ -17,7 +17,7 @@ import {
   type MemoryExecutor,
 } from './memory.repository';
 import {
-  countPagesWithSlug,
+  countPagesWithSlugLockingCommitment,
   findLastFactPosition,
   findLastRelationPosition,
 } from './memory-positions.repository';
@@ -42,6 +42,7 @@ export interface OperationOutcome {
   readonly status: OperationStatus;
   readonly before: unknown;
   readonly after: unknown;
+  readonly isRecorded?: false;
 }
 
 export interface OperationContext {
@@ -89,7 +90,7 @@ export async function renameEntityOperation(
   operation: OperationOf<'entity.rename'>,
 ): Promise<OperationOutcome> {
   const before = await getEntity(context.executor, operation.from);
-  if ((await countPagesWithSlug(context.executor, operation.to)) > 0) {
+  if ((await countPagesWithSlugLockingCommitment(context.executor, operation.to)) > 0) {
     throw new TalosError('memory-conflict', { message: `slug déjà pris : ${operation.to}` });
   }
   await moveSlugEverywhere(context.executor, operation.from, operation.to);
@@ -162,7 +163,7 @@ export async function confirmFactOperation(
 }
 
 async function assertPageExists(executor: MemoryExecutor, slug: string): Promise<void> {
-  if ((await countPagesWithSlug(executor, slug)) === 0) {
+  if ((await countPagesWithSlugLockingCommitment(executor, slug)) === 0) {
     throw new TalosError('memory-not-found', { message: `page inconnue : ${slug}` });
   }
 }
@@ -175,7 +176,7 @@ export async function addRelationOperation(
     throw new TalosError('memory-refused', { message: `verbe inconnu : ${operation.verb}` });
   }
   await assertPageExists(context.executor, operation.from);
-  const targetPageCount = await countPagesWithSlug(context.executor, operation.to);
+  const targetPageCount = await countPagesWithSlugLockingCommitment(context.executor, operation.to);
   const isTargetMissing = isMissingMemoryTarget(operation.to, targetPageCount);
   if (isTargetMissing) {
     throw new TalosError('memory-not-found', { message: `page inconnue : ${operation.to}` });

@@ -19,6 +19,21 @@ describe('notifySchema', () => {
   });
 
   it.each([
+    ['the morning brief, which opens « Jour »', 'Trois rendez-vous, la revue Atlas à 14 h.', '/'],
+    [
+      'the Sunday focus, which opens the focus choice',
+      "Ton focus de la semaine t'attend",
+      '/focus',
+    ],
+  ])('accepts %s', (_label, message, url) => {
+    expect(notifySchema.parse({ title: 'Talos', message, url })).toEqual({
+      title: 'Talos',
+      message,
+      url,
+    });
+  });
+
+  it.each([
     ['an empty title', { title: ' ', message: 'x' }],
     ['a title too long', { title: 'x'.repeat(201), message: 'x' }],
     ['an empty message', { title: 'x', message: '' }],

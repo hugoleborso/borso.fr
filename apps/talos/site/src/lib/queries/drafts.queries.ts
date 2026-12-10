@@ -1,10 +1,19 @@
-import type { DraftStatusChange } from '@domain/draft-status.core';
+import { type DraftStatusChange, isDraftReady } from '@domain/draft-status.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
-import { replaceBySlug, selectReadyDraftCountDelta, setStatusBySlug } from './cache-updates.core';
-import { selectDraftReversal, selectDraftStatusToast } from './mutation-toasts.core';
+import {
+  removeBySlug,
+  replaceBySlug,
+  selectReadyDraftCountDelta,
+  setStatusBySlug,
+} from './cache-updates.core';
+import {
+  DRAFT_DELETED_TOAST,
+  selectDraftReversal,
+  selectDraftStatusToast,
+} from './mutation-toasts.core';
 import { todayKeys } from './today.queries';
 
 const DRAFTS_WRITE_SCOPE = { id: 'drafts-writes' } as const;
@@ -43,6 +52,28 @@ async function overlayDraftStatus(
       old.readyDraftCount + selectReadyDraftCountDelta(change.status),
     );
     return { ...old, readyDraftCount };
+  });
+  return { previousList, previousOverview };
+}
+
+async function overlayDraftRemoval(
+  queryClient: QueryClient,
+  slug: string,
+): Promise<DraftCacheSnapshot> {
+  const listKey = draftKeys.list();
+  const overviewKey = todayKeys.overview();
+  await queryClient.cancelQueries({ queryKey: listKey });
+  await queryClient.cancelQueries({ queryKey: overviewKey });
+  const previousList = queryClient.getQueryData<DraftsResponse>(listKey);
+  const previousOverview = queryClient.getQueryData<TodayResponse>(overviewKey);
+  const removed = previousList?.items.find((draft) => draft.slug === slug);
+  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
+    if (old === undefined) return old;
+    return { items: removeBySlug(old.items, slug) };
+  });
+  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+    if (old === undefined || removed === undefined || !isDraftReady(removed.status)) return old;
+    return { ...old, readyDraftCount: Math.max(0, old.readyDraftCount - 1) };
   });
   return { previousList, previousOverview };
 }
@@ -114,4 +145,32 @@ export function useChangeDraftStatus() {
     },
   });
   return changeDraftStatus;
+}
+
+// @FollowsBlueprint query-optimistic-mutation
+export function useDeleteDraft() {
+  const queryClient = useQueryClient();
+  const toasts = useMutationToasts();
+  return useMutation({
+    scope: DRAFTS_WRITE_SCOPE,
+    mutationFn: async (variables: { slug: string }) => {
+      const response = await api.api.drafts[':slug'].$delete({ param: { slug: variables.slug } });
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          `draft deletion ${response.status}`,
+          await readFailureBody(response),
+        );
+      }
+      return await response.json();
+    },
+    onMutate: async (variables) => await overlayDraftRemoval(queryClient, variables.slug),
+    onSuccess: () => {
+      toasts.confirm(DRAFT_DELETED_TOAST);
+    },
+    onError: (failure, _variables, snapshot) => {
+      toasts.fail(failure, 'drafts.delete.error');
+      restoreDraftCaches(queryClient, snapshot);
+    },
+  });
 }

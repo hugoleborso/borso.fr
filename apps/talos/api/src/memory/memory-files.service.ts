@@ -1,11 +1,11 @@
 import { TalosError } from '../helpers/errors/talos-error.types';
-import { decodeAttributes, decodeJsonText } from './memory-changes.core';
+import { decodeAttributes } from './memory-changes.core';
 import {
   listDirectoryFiles,
   locateMemoryFile,
   type MemoryFileAddress,
   type MemoryFileKind,
-  renderStateFile,
+  renderReadableStates,
   selectDirectoryKind,
 } from './memory-files.core';
 import {
@@ -49,8 +49,7 @@ async function renderPages(slugs: readonly string[]): Promise<RenderedFiles> {
 }
 
 async function renderStates(keys: readonly string[]): Promise<RenderedFiles> {
-  const states = await listStates(keys);
-  return new Map(states.map((state) => [state.key, renderStateFile(decodeJsonText(state.value))]));
+  return renderReadableStates(await listStates(keys));
 }
 
 async function renderJournalEntries(slugs: readonly string[]): Promise<RenderedFiles> {

@@ -96,13 +96,6 @@ export function selectOpenCommitments(
     .toSorted(compareByUrgency(today));
 }
 
-export function selectCommitmentsDueBy(
-  commitments: readonly Commitment[],
-  horizon: string,
-): Commitment[] {
-  return commitments.filter((commitment) => (commitment.dueDate ?? LAST_DAY) <= horizon);
-}
-
 export function countCommitments(commitments: readonly Commitment[]): CommitmentCounts {
   return {
     owed: commitments.filter((commitment) => commitment.direction === 'owed').length,

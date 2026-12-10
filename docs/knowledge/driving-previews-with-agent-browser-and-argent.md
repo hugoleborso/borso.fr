@@ -86,6 +86,12 @@ desktop sidebar no longer catches a tap meant for the tab bar. A selector that
 matches only hidden elements fails with `no visible element matches`. A button
 or a lyric line with no selector of its own is aimed at as `text=<name>`, the
 innermost visible element whose `aria-label` or text is exactly that name.
+"Text" is the raw `textContent`, not the accessible name a snapshot prints:
+on PR #465 a row the snapshot named « Colette Marchand 100 j » matched only
+as `text=Colette Marchand100 j`. A toast that leaves after a few seconds can
+be gone before the next `phone.sh` call taps it, as the undo toast of PR #465
+was. Run the action and the tap from one script file, so no model turn sits
+between them.
 Two validators of PR #380 tagged elements with data attributes at runtime
 before this existed.
 

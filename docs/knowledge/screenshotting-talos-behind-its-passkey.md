@@ -30,7 +30,7 @@ Run the second line. The cookie names a session row the seed writes, signed with
 Two files, both invented content:
 
 - `apps/talos/test/memory-seed.json` carries fixed dates, because the back e2e tests assert on them.
-- `apps/talos/test/dev-live-seed.json` carries rows dated from the day of the seed, written `{{day+0}}`, `{{day+2}}` and so on: an awaited commitment, two pending proposals (one a grouped `-faits`), and today's journal. A screen that shows only what is current reads these.
+- `apps/talos/test/dev-live-seed.json` carries the rows a screen that shows only what is current reads, dated from the day of the seed with `{{day+0}}`, `{{day+2}}`, `{{day-3}}` and so on. `grep '"op"' apps/talos/test/dev-live-seed.json` lists what it holds.
 
 Edit either file and run `pnpm dev` again. The seed's idempotency key is a hash of both files and the day, so a changed seed empties the `memory_*` tables and replays, and says so on a `[dev:db]` line. Passkeys and sessions are kept. The wipe matters: a seed replayed under a new key without it doubled the relations and added a todo (measured, 4 relations for 2 seeded).
 

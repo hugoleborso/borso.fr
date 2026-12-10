@@ -202,7 +202,7 @@ so it is a pure function of the error and it has tests.
 ## Who the client is
 
 A limit that counts per client, such as a sign-in rate limit, keys on
-`readClientAddress(context)` from `helpers/client-address/`, never on a request
+`readClientAddress(context)` from `@borso/shared/http/client-address`, never on a request
 header. `X-Forwarded-For` begins with whatever the client sent and CloudFront
 only appends after it, so a key read from it is chosen by the attacker. The
 helper trusts the viewer address that the CloudFront function writes only when

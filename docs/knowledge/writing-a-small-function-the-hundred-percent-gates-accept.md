@@ -140,6 +140,15 @@ pnpm exec vitest run scripts/wiki/wiki-pages.core.test.ts --coverage --coverage.
 Or measure a branch with `pnpm exec vitest run --changed <base-sha> --coverage`,
 as `/technical-validation` does. The round-2 validator of PR #353 lost a run to this.
 
+## A guard before a parse is an equivalent mutant when the parse refuses the same value
+
+talos PR #464, `readReadyStep` in `apps/talos/api/src/todos/todos.core.ts`.
+An `=== undefined` guard and a `?? ''` fallback sat in front of
+`URL.canParse`, which refuses both `undefined` and `''`. Stryker kept a
+mutant on each, because removing either changes no answer. Parsing the raw
+value with one schema that states the whole rule, `z.url({ protocol })`,
+deleted both lines and both mutants.
+
 ## See also
 
 - [`docs/standards/10-testing.md`](../standards/10-testing.md) for what the gates cover and why.

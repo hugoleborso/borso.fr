@@ -15,25 +15,26 @@ import {
   parseTouchTapArguments,
   readReportedEvent,
   type RecordedInputEvent,
+  TAP_HOLD_MILLISECONDS,
   TOUCH_TAP_BINDING,
   type TouchTapOptions,
 } from './touch-tap.core';
 
 const USAGE = [
   'usage: pnpm exec tsx scripts/browser/touch-tap.ts --selector <css | text=name> [--page <url part>]',
-  '         [--port 9222]',
+  '         [--port 9222] [--hold <ms>]',
   '',
   'Taps the first visible element matching the CSS selector, or, given text=<name>,',
   'the innermost one whose aria-label or text is exactly <name>, with a real touch',
   'through CDP Input.dispatchTouchEvent, on the Chromium listening on --port',
   '(scripts/phone.sh passes its agent-browser session), with touch emulation on,',
   'at the viewport the session already has, and prints which events reached it.',
-  'Exits 1 when the tap did not arrive as touch on the element.',
+  'Exits 1 when the tap did not arrive as touch on the element. A longer --hold is a long',
+  'press: it prints the page during the hold too, and needs no click on the element.',
   '',
 ].join('\n');
 
 const PAGE_LEFT = 'the tap navigated away before the page could be read';
-const TOUCH_HOLD_MILLISECONDS = 60;
 const SETTLE_MILLISECONDS = 300;
 const TOUCH_RADIUS = 12;
 
@@ -61,6 +62,11 @@ function buildPreparationScript(selector: string): string {
 async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
   const socket = await openSession(options);
   const send = createSender(socket);
+  const readPage = () =>
+    send('Runtime.evaluate', { expression: READ_PAGE_SCRIPT, returnByValue: true }).catch(
+      () => PAGE_LEFT,
+    );
+  const isLongPress = options.holdMilliseconds > TAP_HOLD_MILLISECONDS;
   const reported: RecordedInputEvent[] = [];
   socket.addEventListener('message', (message) => {
     const event = readReportedEvent(String(message.data));
@@ -79,17 +85,14 @@ async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
     if (point === null) throw new Error(`no visible element matches ${options.selector}`);
     const touchPoint = { ...point, radiusX: TOUCH_RADIUS, radiusY: TOUCH_RADIUS, force: 1 };
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint] });
-    await pause(TOUCH_HOLD_MILLISECONDS);
+    await pause(options.holdMilliseconds);
+    const pageDuringHold = isLongPress ? await readPage() : undefined;
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await pause(SETTLE_MILLISECONDS);
-    const page = await send('Runtime.evaluate', {
-      expression: READ_PAGE_SCRIPT,
-      returnByValue: true,
-    }).catch(() => PAGE_LEFT);
-    const verdict = judgeTouchTap(reported);
-    process.stdout.write(
-      `${JSON.stringify({ selector: options.selector, point, page, events: reported, verdict }, null, 2)}\n`,
-    );
+    const page = await readPage();
+    const verdict = judgeTouchTap(reported, isLongPress);
+    const printed = { ...options, point, pageDuringHold, page, events: reported };
+    process.stdout.write(`${JSON.stringify({ ...printed, verdict }, null, 2)}\n`);
     return verdict.isRealTouch;
   } finally {
     await closeSession(socket);

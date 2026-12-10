@@ -21,7 +21,7 @@ import {
   type SessionCookieVerdict,
 } from './session-cookie.utils';
 
-export { readClientAddress } from '../helpers/client-address/client-address.environment';
+export { readClientAddress } from '@borso/shared/http/client-address';
 export { isCookieSecure } from './auth.environment';
 export { SESSION_COOKIE_MAX_AGE_SECONDS, SESSION_COOKIE_NAME } from './session-cookie.utils';
 

@@ -12,6 +12,7 @@ import {
 import { App, Stack } from 'aws-cdk-lib';
 import {
   buildPragmaProductionDomain,
+  CERTIFICATE_STACK,
   PRAGMA_DOMAINS,
 } from '../lib/constructs/production-domain.js';
 import { buildPragmaAppStack } from '../lib/stack.js';
@@ -74,7 +75,15 @@ buildPragmaAppStack({
   stage,
   ...(prNumber === undefined ? {} : { prNumber }),
   domainName: stage === 'prod' ? PRAGMA_DOMAINS.canonical : undefined,
-  ...(stage === 'prod' ? buildPragmaProductionDomain({ app, appStack, account }) : {}),
+  ...(stage === 'prod'
+    ? buildPragmaProductionDomain({
+        appStack,
+        certificateStack: new Stack(app, CERTIFICATE_STACK.name, {
+          env: { account, region: CERTIFICATE_STACK.region },
+          crossRegionReferences: true,
+        }),
+      })
+    : {}),
   assetsPath: ASSETS_PATH,
   apiEntry: API_ENTRY,
   websocketEntry: WEBSOCKET_ENTRY,

@@ -48,9 +48,15 @@ A line's id is `sha1(text + "|" + ajouté)` cut to 10 hexadecimal characters. At
 - a web address starting with `http://` or `https://`: shown as a link;
 - anything else, such as a mail identifier: shown as it is written.
 
+Three attributes the agent writes are read by the app. `sujet` is the slug of the page of the todo's topic (an entry of the state `sujets`). The ready step is two attributes: `pret_lien`, an absolute `http://` or `https://` address of what Talos prepared, and `pret_recap`, one line saying what it holds. A todo is « prêt » (ready) only when `pret_lien` is such an address; `pret_recap` alone makes nothing ready. When an attribute appears twice, the last one wins.
+
+```markdown
+- [ ] Remplir le formulaire Acme | échéance: 2026-12-09 | ajouté: 2026-12-05 | sujet: second-brain/projets/revue-atlas | pret_lien: https://exemple.fr/formulaire | pret_recap: Formulaire rempli, reste à signer
+```
+
 ### `todo-taff.md`
 
-The day-to-day work of the owner's assignments, in the same format as `todo.md` under the heading `# Todo taff`: same id, same attributes, same rewriting rules. The app shows it on the Todo screen, behind the « Taff » choice of its switch, and never on the today screen. Its commits name it: `pwa : todo taff cochée « … »`, `pwa : todo taff ajoutée « … »`, and so on.
+The day-to-day work of the owner's assignments, in the same format as `todo.md` under the heading `# Todo taff`: same id, same attributes, same rewriting rules. The app shows it on the Todo screen, merged with `todo.md`, each of its rows wearing « taff », and never on the « Jour » screen's todos. Its commits name it: `pwa : todo taff cochée « … »`, `pwa : todo taff ajoutée « … »`, and so on.
 
 The `sources` key of a commitment's front matter follows the same three rules, one value or a list in brackets (`sources: ["sources/…md", "gmail 1a0f…", "https://…"]`).
 
@@ -90,7 +96,7 @@ While the status is still `acceptee` or `refusee`, the owner can cancel the deci
 
 ### Daily brief and activity: `journal/AAAA-MM-JJ.md`
 
-One file per day, starting with `# 2026-10-08`, then `## ` sections. The brief is the section whose line is exactly `## Brief envoyé`. It ends at the next line starting with `## ` or at the end of the file; it holds markdown without an inner `## ` heading, and a `---` inside it does not end it. A file holds one brief at most. The other `## ` headings of today's and yesterday's journal, newest first, are what the today screen lists as Talos's recent activity.
+One file per day, starting with `# 2026-10-08`, then `## ` sections. The brief is the section whose line is exactly `## Brief envoyé`. It ends at the next line starting with `## ` or at the end of the file; it holds markdown without an inner `## ` heading, and a `---` inside it does not end it. A file holds one brief at most. The « Jour » screen shows neither the brief nor the other headings; the history lists the past briefs.
 
 The history lists the files whose name matches `^\d{4}-\d{2}-\d{2}\.md$` and that hold the section; the date is the file name.
 
@@ -98,17 +104,16 @@ The history lists the files whose name matches `^\d{4}-\d{2}-\d{2}\.md$` and tha
 
 One file per ISO week, named after `^\d{4}-S\d{2}-hebdo\.md$`. The whole file is the review. Its title is the first `# ` line, such as `# Revue hebdo 2026-S41 (5 – 11 octobre 2026)`, and its `## ` sections are optional. The history sorts them by file name, newest first.
 
-### Relations: `etat/relations.json`
+### Birthdays: `etat/anniversaires.json`
 
 ```json
 {
   "genere": "2026-10-08T03:03:00+02:00",
-  "a_recontacter": [{ "page": "second-brain/personnes/alice-martin", "titre": "Alice Martin", "proximite": 5, "dernier_contact": "2026-08-29", "jours": 40 }],
   "anniversaires": [{ "page": "second-brain/personnes/bruno-petit", "titre": "Bruno Petit", "date": "2026-10-20", "dans_jours": 12, "age": 58 }]
 }
 ```
 
-Written by the runs, read by the app. `a_recontacter` is sorted by relative delay, the most overdue first; `anniversaires` holds the birthdays of the next 15 days, sorted by `dans_jours`; `age` may be `null`; `page` has no `.md`. The file may date from the day before, so the API moves `jours` and `dans_jours` by the days elapsed since `genere` and drops a birthday that has passed. A missing or unreadable file shows nothing; an entry the API cannot read is skipped.
+Written by the runs every night, read by the app. `anniversaires` holds the birthdays of the next 15 days, sorted by `dans_jours`; `age` may be `null`; `page` has no `.md`. The file may date from the day before, so the API moves `dans_jours` by the days elapsed since `genere` and drops a birthday that has passed. A missing or unreadable file shows nothing; an entry the API cannot read is skipped.
 
 ### Drafts: `etat/brouillons/AAAA-MM-JJ-<slug>.md`
 
@@ -146,8 +151,6 @@ statut: ouvert      # ouvert | fait | abandonne
 
 The app reads the open ones only (`statut: ouvert`). Title = first `# ` heading, else `quoi`, else the path. `qui` is a wikilink to a person's page or a plain name. It never writes them.
 
-A todo whose `engagement` names a commitment stands for it: the today screen shows the todo and not the commitment.
-
 ### Recurring tasks: `etat/recurrentes.json`
 
 ```json
@@ -171,6 +174,52 @@ The memory state `recurring`, written by the agent and only read by the app. `ca
 
 The memory state `freshness`, written by the agent every night and only read by the app. `en_retard` counts every page whose summary is late; `pages` holds the 30 most late ones. `retard` is the facts learned since the summary, on the page (`faits`) and on the pages it contains (`faits_englobes`), times the closeness. `resume_le` is the day of the summary, by the rule of [`MEMORY-CONTRACT.md`](./MEMORY-CONTRACT.md) §3.
 
+### Day plan: `etat/aujourdhui.json`
+
+```json
+{
+  "genere": "2026-12-07T07:17:00+01:00",
+  "date": "2026-12-07",
+  "lieu": "Lyon",
+  "une_ligne": "Revue Atlas à 14:00",
+  "reunions": [
+    { "debut": "2026-12-07T14:00:00+01:00", "titre": "Revue trimestrielle Atlas", "prepa": "second-brain/reunions/2026-12-07-revue-atlas", "compte": true },
+    { "debut": "2026-12-07T09:30:00+01:00", "titre": "Point équipe", "compte": false }
+  ],
+  "taches": ["a1b2c3d4e5", "f6a7b8c9d0", "0e1f2a3b4c"]
+}
+```
+
+The memory state `aujourdhui`, written by the morning brief and only read by the app (`GET /api/day-plan`). `reunions` are today's meetings, `compte` saying which ones matter and `prepa` the slug of their preparation page; `taches` are the ids of the personal todos picked for the day, in order. `une_ligne` is the text of the morning notification (`POST /notify`), which the app does not read.
+
+### Week load: `etat/semaine.json`
+
+```json
+{
+  "genere": "2026-12-07T03:00:00+01:00",
+  "du": "2026-12-07", "au": "2026-12-13",
+  "note": 4,
+  "verdict": "chargee",
+  "conseil": "Semaine chargée, garde tes soirées pour te reposer.",
+  "jours": [{ "date": "2026-12-07", "heures_reunion": 5.5, "heures_a_confirmer": 1, "soiree": "Dîner chez des amis", "charge": "orange", "sport": null }],
+  "echeances": 3,
+  "sources_ko": []
+}
+```
+
+The memory state `semaine`, written by the agent every night and only read by the app (`GET /api/week-load`). `note` runs from 1 (calm) to 5 (intense); `verdict` is `legere` (note 1 or 2), `normale` (3) or `chargee` (4 or 5); `charge` is `vert`, `orange` or `rouge`; `sport` is a proposed slot as text, or `null`. The assistant's `week` section reads its `markdown` key, which the app ignores.
+
+### Topics: `etat/sujets.json`
+
+```json
+{
+  "genere": "2026-12-07T03:00:00+01:00",
+  "sujets": [{ "page": "second-brain/projets/revue-atlas", "titre": "Revue Atlas", "meteo": "orange", "raison": "Revue jeudi 14:00, chiffres à consolider", "engagements": ["engagements/2026-12-09-budget-acme"] }]
+}
+```
+
+The memory state `sujets`, written by the agent every night and only read by the app (`GET /api/topics`). `meteo` is `vert` (it moves without the owner), `orange` (it needs his push) or `rouge` (it is blocked). `engagements` lists the commitments of the topic, by path.
+
 ### Last runs: `etat/dernier-scan.json`
 
 ```json
@@ -186,9 +235,9 @@ Written by the runs, read by the app. `par` is `nuit`, `brief` or `session`. A m
 
 `etat/graphe.jsonl` (one relation per line: `source`, `relation`, `cible`, `depuis`, `jusqua`, `vu`, `src`), the pages `second-brain/**.md`, `engagements/*.md`, `objectifs/*.md` (simple YAML front matter, title = first `# ` heading), and `index.md`.
 
-A page may carry `proximite:` in its front matter, an integer that Talos computes. It runs from 0 to 5 for a page of every type, and each level has a name. For a page of type `personne`: 5 « Intimes », 4 « Proches », 3 « Amis », 2 « Copains », 1 « Bonnes relations », 0 « Contacts ». For every other type the score says how much the page matters to the owner: 5 « Au cœur », 4 « Important », 3 « Suivi », 2 « Secondaire », 1 « Contexte », 0 « Périphérie ». A 0 is a score, not an absence. Any other value is ignored, and a page without a valid score counts as 2. The graph pins the page of type `moi` at the centre and pulls every other page towards a circle whose radius shrinks as the score grows, a 0 on the outermost circle, so the score decides the distance to the owner, not the number of hops.
+A page may carry `proximite:` in its front matter, an integer that Talos computes. It runs from 0 to 5 for a page of every type, and each level has a name. For a page of type `personne`: 5 « Intimes », 4 « Proches », 3 « Amis », 2 « Copains », 1 « Bonnes relations », 0 « Contacts ». For every other type the score says how much the page matters to the owner: 5 « Au cœur », 4 « Important », 3 « Suivi », 2 « Secondaire », 1 « Contexte », 0 « Périphérie ». A 0 is a score, not an absence. Any other value is ignored, and a page without a valid score counts as 2. « Autour de » centres the page of type `moi` by default, orders its neighbours by role then by this score, and keeps the highest scores when more than 12 neighbours leave no room for all.
 
-The relation decides how long a link wants to be: short for couple and family (`en_couple_avec`, `parent_de`, `frere_soeur_de`, `cousin_de`, `parrain_de`), medium for friendship and shared flats (`ami_de`, `colocataire_de`, `cofondateur_potentiel`), long for work and projects (every other verb of the vocabulary). A relation whose `jusqua` has passed is longer still and drawn paler. `vu` travels with each edge; the app can weaken a link as its `vu` ages (half-life of six months), a choice fixed by a constant in `site/src/components/organisms/graph-layout.core.ts`.
+The relation decides how a neighbour reads from the centred page's side: each verb has a role when the neighbour is its source and one when it is its target (« employeur » for the target of `travaille_chez`), and an unknown verb reads as itself with spaces (`site/src/components/organisms/graph-roles.core.ts`, wording in `site/src/i18n/fr.json`). A relation whose `jusqua` has passed is drawn dashed and paler. `vu` travels with each edge; the screen does not read it.
 
 ### Talking to Talos
 
@@ -239,18 +288,24 @@ The two registration routes also accept a session: that is how a second passkey 
 
 | Method | Route | Body | Response |
 |---|---|---|---|
-| GET | `/today` | | `{ date, focus: Focus, brief: { date, markdown } \| null, todos: Todo[] (not done: every one due within seven days or overdue, then five undated at most), commitments: Commitment[] (open, due within seven days or overdue, and named by no todo's `engagement`, in the order of `/commitments`), commitmentCounts: { owed, awaited } (all open ones), activity: { date, heading }[] (6 at most), lastRuns: { scan: RunReport \| null, macCollection: RunReport \| null } \| null, pendingProposalCount: number, soonBirthdays: UpcomingBirthday[] (three days away or closer), reconnectCount: number, readyDraftCount: number }` |
+| GET | `/today` | | `{ pendingProposalCount: number, commitmentCounts: { owed, awaited } (all open ones), readyDraftCount: number, lastRuns: { scan: RunReport \| null, macCollection: RunReport \| null } \| null }`: the badge of « Décider », the count lines of « Ailleurs dans Talos » and the scan line of Réglages |
+| GET | `/day-plan` | | `{ plan: DayPlan \| null }` from the state `aujourdhui`. `null` when the state is missing, is not JSON, has no `genere` or no valid `date`, or its `date` is not today in Europe/Paris, so yesterday's plan never shows as today's. A meeting without a `debut` carrying an offset, or without a `titre`, is dropped; `compte` other than `true` reads as `matters: false`; an absent or empty `prepa` as `prepPage: null`; an entry of `taches` that is not text is dropped. Read only |
+| GET | `/week-load` | | `{ week: WeekLoad \| null }` from the state `semaine`. `null` when the state is missing or unreadable, or when today (Europe/Paris) is before `du` or after `au`. A `note` other than an integer from 1 to 5 reads as `score: null`, an unknown `verdict` or `charge` as `null`, a non-numeric or negative `heures_reunion` as 0; a day without an ISO `date` is dropped and the days are sorted by date. `heures_a_confirmer`, `sources_ko` and `markdown` are not read. Read only |
+| GET | `/topics` | | `Topics` from the state `sujets`, in its order; `{ generatedAt: null, topics: [] }` when the state is missing or unreadable. A topic without `page` or `titre` is dropped, an unknown `meteo` reads as `weather: null`, a non-list `engagements` as `[]`, and each entry of `engagements` loses a trailing `.md`, so it compares with `Commitment.path`. Read only |
 | GET | `/commitments` | | `{ items: Commitment[] }`: the open commitments in four groups, each soonest due first: due today or in the seven days that follow (today read in Europe/Paris), then overdue, then due later, then undated |
-| GET | `/relations` | | `{ generatedAt: string \| null, toReconnect: PersonToReconnect[], birthdays: UpcomingBirthday[] }`, counted from today |
+| DELETE | `/commitments/:path` | | `{ ok: true }`. Applies `commitment.delete` with actor `pwa` (`pwa : engagement supprimé <path>`): the commitment and its relations are deleted, its todos keep living without it. 404 `Engagement introuvable.` when the path names no commitment |
+| GET | `/birthdays` | | `{ generatedAt: string \| null, birthdays: UpcomingBirthday[] }`, counted from today |
 | GET | `/recurring-tasks` | | `{ generatedAt: string \| null, tasks: RecurringTask[] }` in the order of the state; a task that does not parse is dropped, an unknown cadence or routine is kept as written, and a missing or unreadable state answers `{ generatedAt: null, tasks: [] }` |
 | GET | `/freshness` | | `{ generatedAt: string \| null, lateCount: number, pages: LatePage[] }` in the order of the state, a `LatePage` being `{ slug, title, kind, closeness: number \| null, summarizedOn, factCount, containedFactCount, lateness }`; a page that does not parse is dropped, and a missing or unreadable state answers `{ generatedAt: null, lateCount: 0, pages: [] }`. Read only |
 | GET | `/drafts` | | `{ items: Draft[] }` (newest first) |
+| DELETE | `/drafts/:slug` | | `{ ok: true }`. Applies `draft.delete` with actor `pwa` (`pwa : brouillon supprimé <slug>`): the draft is flagged `removed` in the memory and reads as absent everywhere; Gmail and Slack are not touched. 404 `Brouillon introuvable.` when unknown or already deleted |
 | PATCH | `/drafts/:slug` | `{ status: "envoye" \| "abandonne" \| "pret" }` | `Draft`. `envoye` and `abandonne` only from `pret`, `pret` only from `envoye` or `abandonne`; 409 otherwise, 404 when unknown. Commits `pwa : brouillon envoyé <slug>`, `pwa : brouillon abandonné <slug>` or `pwa : brouillon remis prêt <slug>` |
 | GET | `/history` | | `{ briefs: { date }[], reviews: { week, title }[] }`, newest first |
 | GET | `/history/briefs/:date` | | `{ date, markdown }`; 404 when that day has no brief |
 | GET | `/history/reviews/:week` (`AAAA-Sxx`) | | `{ week, title, markdown }`; 404 when unknown |
-| GET | `/focus` | | `Focus` |
-| PUT | `/focus` | `{ items: FocusItem[] }` (3 at most) | `Focus` |
+| GET | `/focus` | | `Focus`, each item with `topic` when it has one |
+| PUT | `/focus` | `{ items: FocusItem[] }` (3 at most, each `{ title, why?, horizon?, topic? }`) | `Focus` |
+| GET | `/focus/candidates` | | `FocusCandidates` from the state `focus_candidats`: `{ generatedAt, candidates: { title, why, horizon, topic }[] }`, in the order of the state; `{ generatedAt: null, candidates: [] }` when the state is missing, unreadable or holds no list `candidats`. A candidate whose title fails the focus title rule is dropped; a `why` failing the text rule, a `horizon` that is not `AAAA-MM-JJ` and a `sujet` that is not a one-line text read as `null`. Read only |
 | GET | `/todos` | | `{ items: Todo[] }` |
 | POST | `/todos` | `{ text, dueDate? }` | `Todo`, status 201 |
 | PATCH | `/todos/:id` | `{ done?, text?, dueDate? }` | `Todo` |
@@ -260,7 +315,7 @@ The two registration routes also accept a session: that is how a second passkey 
 | GET | `/proposals?status=proposee` | | `Proposal[]` (newest first) |
 | POST | `/proposals/:slug/decision` | `{ decision: "acceptee" \| "refusee", option?: string (200 characters at most), comment? }` | `Proposal`; 409 when the proposal is not `proposee`; 400 `{ "error": "Ce choix n'est pas proposé." }`, recording nothing, when `option` is not one of the proposal's `options`, when `option` comes with `refusee`, or when `acceptee` comes without `option` on a proposal that has options |
 | DELETE | `/proposals/:slug/decision` | | `Proposal` back to `proposee`; 409 when the status is not `acceptee` or `refusee`, 404 when unknown. Fires no run |
-| GET | `/graph?date=AAAA-MM-JJ` | | `{ nodes: { id, title, type, proximity? }[], edges: { source, target, relation, since?, until?, seen?, isClosed }[] }`: `proximity` is the page's valid `proximite` (0 to 5), absent otherwise; with `date`, only the relations begun by that date, and `isClosed` when their `jusqua` ended before it; without `date`, `isClosed` for every relation with a `jusqua` |
+| GET | `/graph?date=AAAA-MM-JJ` | | `{ nodes: { id, title, type, proximity?, createdOn? }[], edges: { source, target, relation, since?, until?, seen?, createdOn?, isClosed }[] }`: `proximity` is the page's valid `proximite` (0 to 5), absent otherwise; `createdOn` is the Europe/Paris day the row was written, absent on a node made up for a relation's unknown end; with `date`, only the relations begun by that date, and `isClosed` when their `jusqua` ended before it; without `date`, `isClosed` for every relation with a `jusqua` |
 | GET | `/pages/*` (path without `.md`, under `second-brain/`, `engagements/`, `objectifs/`, `journal/` or `sources/`, or `index`) | | `{ path, title, type, frontMatter: Record<string,string>, markdown, outgoingLinks: string[], incomingLinks: string[] }` |
 | GET | `/search?q=` | | `{ path, title, excerpt }[]` (20 at most, title matches before content matches) |
 | GET | `/routine/runs` | | `{ items: RoutineRun[] }`: the 20 most recent runs, newest first |
@@ -277,11 +332,18 @@ The types are inferred from `AppRouter` and each slice's Zod schemas, never writ
 ```ts
 type FocusItem = { title: string; why?: string; horizon?: string };
 type Focus = { updatedOn: string | null; items: FocusItem[] };
-type Todo = { id: string; text: string; done: boolean; dueDate?: string; commitment?: string; source?: string; addedOn?: string; doneOn?: string };
+type ReadyStep = { link: string; recap: string | null };
+type Todo = { id: string; text: string; done: boolean; dueDate?: string; commitment?: string; source?: string; addedOn?: string; doneOn?: string; topic?: string; ready?: ReadyStep };
+type Weather = 'green' | 'orange' | 'red';
+type PlannedMeeting = { startsAt: string; title: string; prepPage: string | null; matters: boolean };
+type DayPlan = { generatedAt: string; date: string; place: string | null; meetings: PlannedMeeting[]; todoIds: string[] };
+type WeekDay = { date: string; meetingHours: number; evening: string | null; load: Weather | null; sport: string | null };
+type WeekLoad = { generatedAt: string; from: string; to: string; score: number | null; verdict: 'light' | 'normal' | 'busy' | null; advice: string | null; deadlineCount: number | null; days: WeekDay[] };
+type Topic = { page: string; title: string; weather: Weather | null; reason: string | null; commitmentPaths: string[] };
+type Topics = { generatedAt: string | null; topics: Topic[] };
 type Commitment = { path: string; title: string; direction: 'owed' | 'awaited' | null; counterpart?: string; counterpartName?: string; action?: string; dueDate?: string };
 type RunReport = { at: string; trigger?: string; failedSources: string[] };
 type Proposal = { slug: string; category: string; status: string; title: string; priority: string; createdOn: string; expiresOn?: string; why: string; draft: string; options: string[]; decisions: string[] };
-type PersonToReconnect = { page: string; title: string; closeness: number | null; lastContactOn: string | null; silentDays: number };
 type UpcomingBirthday = { page: string; title: string; date: string; daysUntil: number; age: number | null };
 type RoutineRun = { id: string; firedAt: string; trigger: 'proposition' | 'message'; subject: string; sessionUrl: string | null };
 type Draft = { slug: string; channel: string; recipients: { name: string; page?: string }[]; subject?: string; link?: string; status: string; createdOn: string; source?: string; proposal?: string; sentOn?: string; body: string };
@@ -314,7 +376,7 @@ Session required, under `/api`:
 
 | Method | Route | Auth | Body | Effect |
 |---|---|---|---|---|
-| POST | `/notify` | `Authorization: Bearer <notify-secret>`, or any agent token (`/talos/agent-token-*`), so a run that holds the agent token needs no second secret | `{ title, message, urgent?: boolean, url?: string }` | Web push to every subscription; expired subscriptions (404/410) are deleted. Answers `{ ok: true, delivered, removed }`. `url` is a path of the site, starting with one `/`, 500 characters at most, that a tap on the notification opens: `/proposals/<slug>` for the card of one proposal (`/proposals/2026-11-11-faits` for `etat/propositions/2026-11-11-faits.md`), `/` by default. Called by the scheduled runs |
+| POST | `/notify` | `Authorization: Bearer <notify-secret>`, or any agent token (`/talos/agent-token-*`), so a run that holds the agent token needs no second secret | `{ title, message, urgent?: boolean, url?: string }` | Web push to every subscription; expired subscriptions (404/410) are deleted. Answers `{ ok: true, delivered, removed }`. `url` is a path of the site, starting with one `/`, 500 characters at most, that a tap on the notification opens: `/proposals/<slug>` for the card of one proposal (`/proposals/2026-11-11-faits` for `etat/propositions/2026-11-11-faits.md`), `/` by default. Called by the scheduled runs. The morning brief is `{ title: "Talos", message: <une_ligne of aujourdhui>, url: "/" }`, sent once a day after the run writes `aujourdhui`; the Sunday review sends `{ title: "Talos", message: "Ton focus de la semaine t'attend", url: "/focus" }` after it writes `focus_candidats` |
 
 ### Machine: memory API
 
@@ -337,7 +399,7 @@ The routes above answer from the memory tables; what the files alone did not say
 | drafts | `memory_draft`: `draft.status` |
 | commitments | `memory_commitment` |
 | `journal/` (brief, activity, history) | `memory_journal_entry` |
-| `etat/relations.json`, `etat/dernier-scan.json`, `etat/recurrentes.json`, `etat/fraicheur.json` | the states `relations`, `last_scan`, `recurring` and `freshness` |
+| `etat/anniversaires.json`, `etat/dernier-scan.json`, `etat/recurrentes.json`, `etat/fraicheur.json`, `etat/aujourdhui.json`, `etat/semaine.json`, `etat/sujets.json` | the states `anniversaires`, `last_scan`, `recurring`, `freshness`, `aujourdhui`, `semaine` and `sujets` |
 | graph, pages | `memory_entity`, `memory_relation`, rendered as in [`MEMORY-CONTRACT.md`](./MEMORY-CONTRACT.md) §3 |
 
 ### Firing a run
@@ -352,26 +414,27 @@ For a decision, the answer and the status never depend on the fire. Without `fir
 
 ## Discussing an item with Talos
 
-A long press (450 ms, cancelled by a move) on any item of data opens an action sheet: « Discuter » first, then the quick actions of that item (check, edit, delete, accept, refuse, take back, open). « Discuter » opens the same Claude Code link as « Parler à Talos », on the reading environment, with the prompt « Lis dans la mémoire l'élément cité ci-dessous et discutes-en avec Hugo. » followed by the sentence « Tu vas discuter <phrase of the kind> « <title> » (<reference>). », where the phrase names the kind (« de la tâche » for one todo, « de la todo » for the whole list, « de l'engagement », « de la proposition »…) and the reference is the item's type and slug: `todo: personal` or `todo: work`, `focus`, `état: last_scan`, `état: relations`, `état: recurring`, `proposition: etat/propositions/<slug>`, `brouillon: etat/brouillons/<slug>`, `engagement: <path>`, `journal: journal/<date>`, `journal: journal/<week>-hebdo`, `page: <path>`, `dossier: <path>/`. On a person to reconnect with, the prompt also asks for a message to get back in touch; on a birthday, for a message and a gift idea.
+A long press (450 ms, cancelled by a move) on any item of data opens an action sheet: « Discuter » first, then the quick actions of that item (check, edit, delete, accept, refuse, take back, open). « Discuter » opens the same Claude Code link as « Parler à Talos », on the reading environment, with the prompt « Lis dans la mémoire l'élément cité ci-dessous et discutes-en avec Hugo. » followed by the sentence « Tu vas discuter <phrase of the kind> « <title> » (<reference>). », where the phrase names the kind (« de la tâche » for one todo, « de la todo » for the whole list, « de l'engagement », « de la proposition »…) and the reference is the item's type and slug: `todo: personal` or `todo: work`, `focus`, `état: last_scan`, `état: anniversaires`, `état: recurring`, `proposition: etat/propositions/<slug>`, `brouillon: etat/brouillons/<slug>`, `engagement: <path>`, `journal: journal/<date>`, `journal: journal/<week>-hebdo`, `page: <path>`, `dossier: <path>/`. On a birthday, the prompt also asks for a message and a gift idea.
 
 ## Screens
 
 No screen explains its interface: only data, one- or two-word labels and icons. An empty list shows a faint icon.
 
-- **Aujourd'hui**: an index, then the day in reading order. Header: the day, the scan age in words (« Scan il y a 3 h », red past 24 hours or when there was none) with the number of failed sources (a tap or a long press lists them, with the age of the last Mac collection), a « Scanner » icon that opens Claude Code with the prompt « Lance le skill scanner-sources sur toutes les sources depuis le dernier curseur et traite les décisions de la PWA. », and the settings. Right under it, the index: ten tiles on three columns, always shown and always in this order, each a door to one area with its counter. « À décider » (pending proposals), « En retard » (overdue todos), « Je dois » and « On me doit » (open commitments by direction), « Brouillons » (ready drafts), « Relations » (people to reconnect with), « Récurrentes » (due recurring tasks, counted from `GET /recurring-tasks`), « Lancements » (opens `/runs`, the list of routine runs), « Historique », these two without a counter, and « Mémoire » (the count of late summaries, `lateCount` of `GET /freshness`; it opens the Mémoire tab). A count of zero is muted. « Récurrentes » shows no count until its tasks are loaded, so a pending or failed read never reads as nothing due. « Mémoire » does the same until the freshness state is loaded. « En retard » and « Récurrentes » take the alert colour when their count is not zero; the others stay calm, « Mémoire » included, since late summaries are its normal state. A long press on a tile opens the action sheet, except on « Lancements », whose runs are not in the memory. Below the index: the notifications offer, the birthdays three days away or closer, today's brief open on its first three lines (« Lire la suite » shows it whole), the agenda of `todo.md` limited to today and overdue, in that order, where a commitment the owner made carries a handshake tile and the word « Engagement » instead of a check circle, « En attente · N »: the commitments others owe the owner (`direction: eux->moi`), out of the agenda and folded until tapped, hidden when there is none, the focus folded to one line (its first title and how many follow; a tap opens it for editing), and « Activité · N »: Talos's recent activity, without journal sections whose heading is a single word, folded until tapped and hidden when there is none. Everything opens its detail on a tap.
-- **Todo** (`/todos`, one tab for both lists): a switch with three choices, in this order: « Perso » (`todo.md`), « Taff » (`todo-taff.md`) and « Les deux ». Each list shows its count of open todos and its rows: check, swipe right to check or uncheck, swipe left to delete (both toasts offer « Annuler »; undoing a deletion puts the line back where it was), tap the text to open the detail. « Les deux » shows both lists, each under its name, « Perso » first, and every row acts on its own list. The done or not filter applies to every list shown. The quick add docked above the tab bar writes to the list shown, and to « Perso » on « Les deux », where its placeholder reads « Nouvelle tâche perso ». The choice is kept on the device (`localStorage`, key `talos.todo-list-choice`) and is the one the tab opens on the next time; without one it opens on « Perso ». `/todos?list=main`, `?list=work` and `?list=both` open the screen on that choice, over the kept one; the « En retard » tile, which counts `todo.md`, opens `/todos?list=main`. `/work-todos` redirects to `/todos?list=work`. The detail of a `todo-taff.md` todo stays at `/work-todos/:id`, lights the Todo tab, and its back arrow returns to the screen it was opened from.
+- **Aujourd'hui** (tab « Jour »): nothing scrolls at 375 by 812. Header: the `place` of the day plan in small muted text, the long date as title (« Lundi 7 décembre »), and the settings icon on the right, the only door to Réglages. Then « Prochaine réunion qui compte »: the first meeting of the plan, by start, whose `matters` is true and that starts after now, with its time as written in `debut` (« 14:00 ») in the mono face, its title, and « +N autres réunions aujourd'hui » where N is the plan's meetings minus one (absent at 0). With a `prepPage` the card is one in-app link to that page, with a chevron; without one it is not a link. With a plan but no such meeting left, « Plus de réunion qui compte aujourd'hui »; without a plan, « Talos n'a pas encore préparé ta journée ». Then a toggle « Aujourd'hui » and « Semaine », on « Aujourd'hui » at every visit. « Aujourd'hui » shows « Tes N todos du jour » and the personal todos of `todoIds`, in order, three at most, an unknown id skipped, on the meander line with the rings of their due day, each checkable and wearing « prêt » when it has a ready step; « Pas de todo choisie pour aujourd'hui » when no id matches, « Talos n'a pas encore choisi tes todos du jour » without a plan. « Semaine » shows the score « 4/5 », the verdict in words (« Semaine légère », « normale », « chargée »), the advice and « N échéances », each part hidden when missing, then seven columns, one per day: day letter, day number, a bar whose height is the meeting hours over 8 (full from 8 hours) in the colour of the load, the hours (« 5,5 h », a hyphen for 0) and « sport » when one is proposed; today's column is outlined, and a tap opens a sheet with the long day, the meeting hours, « Soirée : … » or « libre », and « Sport : … » or « repos ». Without a week, « Pas encore de semaine calculée ». Last, « Focus de la semaine »: three focus items at most, each with the weather of the topic whose title matches its own once both are folded (« avance sans toi », « à pousser », « bloqué », or a neutral dot), a tap opening a sheet with the topic's reason and its open todos of both lists; « Pas de focus cette semaine » without one. The focus is read only. Each block loads and fails on its own.
+- **Todo** (`/todos`, one tab for both lists): the title, a toggle « Par moment » and « Par sujet », on « Par moment » at every visit, one merged list of `todo.md` and `todo-taff.md` (a work todo wears « taff », every row acts on its own list) that alone scrolls, and the quick add docked above the tab bar, which always writes to `todo.md`. Rows keep their gestures: check, swipe right to check or uncheck, swipe left to delete (both toasts offer « Annuler »; undoing a deletion puts the line back where it was), tap the text to open the detail, long press for the action sheet. « Par moment » groups the todos under « Aujourd'hui » (due today or earlier, overdue first, with « en retard · <short day> » in the danger colour), « Cette semaine » (up to the Sunday of the current week, Europe/Paris), « Plus tard » and « Sans date », each with its count of open todos and hidden when empty; under a todo, its topic's title in small muted text. « Par sujet » makes one group per topic of the `sujets` state, in its order, headed by its weather dot, title and reason: its todos, then the open awaited commitments it lists (a dashed station, « en attente · <short day> », a tap opens the commitment), or « Rien d'ouvert »; a last group « Sans sujet » holds every other todo and every awaited commitment no topic lists. Without the state, « Sans sujet » alone, under « Talos n'a pas encore rangé tes sujets ». A done todo shows only on the day it was done, struck through. A todo with a ready step wears « prêt », then a line with its recap and an icon « Ouvrir la démarche » that opens `pret_lien` in a new tab without checking or opening the todo. When one list fails to load, the other still shows and the failed one offers a retry. `/todos?list=…` opens the same screen. `/work-todos` redirects to `/todos`. The detail of a `todo-taff.md` todo stays at `/work-todos/:id`, lights the Todo tab, and its back arrow returns to the screen it was opened from.
 - **Détail d'une todo** (`/todos/:id`): the todo with check, edit and delete, then its `src` (a repository page rendered, a link, or the identifier as written), then its commitment rendered with the commitment's `sources`, each page folded until tapped.
-- **Détail d'un engagement** (`/commitments/<path>`): the commitment rendered and its `sources`, as above.
-- **Engagements** (from the index): the open commitments, filtered by direction, with a back link to the day.
-- **Relations** (from the index): the coming birthdays (relative day, age when known), then the people to reconnect with (name, days of silence, a closeness dot). A tap opens the person's page.
-- **Brouillons** (from the index): the ready drafts, newest first, then the sent and abandoned ones folded under « Historique ». Each row shows the channel icon, the recipients, the subject and the start of the text. A tap opens the whole text with « Copier », « Ouvrir » when there is a link, and « Envoyé » and « Abandonner » on a ready draft; the toast carries « Annuler ».
-- **Historique** (from the index): the past briefs and the weekly reviews, two filters, newest first, each read as rendered markdown.
-- **Tâches récurrentes** (`/recurring`, from the index, with a back link to the day): the tasks Talos redoes at a fixed cadence. The head counts them and the due ones (« 13 tâches · 2 dues », the due count in the alert colour when it is not zero). One row per task, due ones first, then the soonest next run: a state dot (filled in the alert colour and labelled « due », or hollow and labelled « à jour »), the title, then the cadence and the last and next run as short days (« jamais » for a task that never ran). A tap unfolds what the task does and the routine that runs it. Read only.
-- **Propositions** (tab « Décider »; the tabs read Jour, Todo, Décider, Mémoire, then the « Parler à Talos » link; with a badge of the pending count, mirrored on the installed app icon through the Badging API where it exists): cards with the reason, the draft, and Accept, Refuse, Comment buttons (one button per option instead of Accept when the proposal lists « Options », wrapping onto several lines on a narrow screen), for the pending proposals only, under the same rule as the counter (`proposee` and not past `expire`). Expired ones fold under « Expirées » without buttons; decided ones under « Historique », where one not yet `faite` shows « Revenir sur ma décision », after which its card is decidable again with the comment field open. A decision takes the card off at once, and its toast names it (« Acceptée : <titre> ») and carries « Annuler » for six seconds, which does the same.
+- **Détail d'un engagement** (`/commitments/<path>`): the commitment rendered and its `sources`, as above, then « Supprimer », which asks « Supprimer cet engagement ? » with « Supprimer » and « Annuler » before `DELETE /commitments/<path>` and goes back.
+- **Engagements** (from « Ailleurs dans Talos »): the open commitments, filtered by direction, with a back link to the day. The action sheet of a commitment, here and in « Par sujet », offers « Ouvrir » and « Supprimer »; « Supprimer » opens a second sheet titled « Supprimer cet engagement ? » whose single action, without « Discuter », is « Supprimer », which deletes it; closing it cancels. A deletion takes the commitment off the lists at once, refetches the counts of the day and says « Engagement supprimé »; a failure puts it back with an error toast.
+- **Relations** (from « Ailleurs dans Talos »): the coming birthdays (relative day, age when known). A tap opens the person's page.
+- **Brouillons** (from « Ailleurs dans Talos »): the ready drafts, newest first, then the sent and abandoned ones folded under « Historique ». Each row shows the channel icon, the recipients, the subject and the start of the text. A tap opens the whole text with « Copier », « Ouvrir » when there is a link, and « Envoyé » and « Abandonner » on a ready draft; the toast carries « Annuler ».
+- **Historique** (from « Ailleurs dans Talos »): the past briefs and the weekly reviews, two filters, newest first, each read as rendered markdown.
+- **Tâches récurrentes** (`/recurring`, from « Ailleurs dans Talos », with a back link to the day): the tasks Talos redoes at a fixed cadence. The head counts them and the due ones (« 13 tâches · 2 dues », the due count in the alert colour when it is not zero). One row per task, due ones first, then the soonest next run: a state dot (filled in the alert colour and labelled « due », or hollow and labelled « à jour »), the title, then the cadence and the last and next run as short days (« jamais » for a task that never ran). A tap unfolds what the task does and the routine that runs it. Read only.
+- **Talos propose** (tab « Décider »; the tabs read Jour, Todo, Décider, Mémoire, then the « Parler à Talos » link; with a badge of the pending count, mirrored on the installed app icon through the Badging API where it exists): a toggle « Propositions · N » and « Brouillons · M », on « Propositions » at every visit, and one list that scrolls. A proposal card shows its label line (« Apprentissage » for an `AAAA-MM-JJ-appris-…` slug, else its category, plus « · N choix » with options), its title and two lines of its reason, for the pending proposals only, under the same rule as the counter (`proposee` and not past `expire`). A tap accepts a card without options and opens `/proposals/<slug>` for one with options; a swipe left past 80 px refuses any card; a long press opens the action sheet, whose last action « Ouvrir » opens `/proposals/<slug>`. Expired ones fold under « Expirées » without buttons; decided ones under « Historique », where one not yet `faite` shows « Revenir sur ma décision ». A decision takes the card off at once, and its toast names it (« Acceptée : <titre> ») and carries « Annuler » for six seconds, which does the same. « Brouillons » lists the drafts `pret`, newest first, each with « Ouvrir » and « Supprimer », which asks « Supprimer ici ? Le brouillon Gmail ou Slack reste. » before `DELETE /drafts/<slug>`.
+- **Focus** (`/focus`, opened by the Sunday notification only, no tab and no tile): « Garde trois sujets », the candidates of `GET /focus/candidates` in order; a tap keeps one and shows its rank, a tap on a kept one releases it, a kept one shows its horizon in a date field; « Valider le focus » sends `PUT /focus` with the kept candidates in rank order, each with its `topic`, then opens « Jour ».
 - **Une proposition** (`/proposals/<slug>`, where `<slug>` is the file name without `etat/propositions/` and `.md`, such as `/proposals/2026-11-11-faits`): the card of that one proposal with the reason, the draft, and Accept, Refuse, Comment while it is pending (one button per option instead of Accept when it lists « Options »); once decided, its status and decision lines with « Revenir sur ma décision »; « Proposition introuvable » when no file has that name. This is the `url` a push notification about a proposal carries, so one tap opens the card and a second decides.
-- **Second brain** (tab « Mémoire »): « En retard · N » above the search, folded until tapped and hidden when N is zero or the state is not loaded, where N is `lateCount` and the rows are the late pages of the state, most late first (title, kind, the name of its closeness level when it has one, « Résumé du <short day> »; a tap opens the page); then search, a page rendered from markdown with clickable `[[…]]` links, incoming links, and an interactive graph with a date slider. A page of an entity shows under its title « Résumé du <short day> », the day `summarizedOn` of `GET /pages/<slug>`; when the page is among the late pages of the state the line reads « Résumé du <short day>, en retard » in the alert colour. A page whose rendering computes `## Comprend` is shown without the hand-written `## Projets liés` of its body.
-- **Lancements** (`/runs`, from the tile of the day): the 20 most recent routine runs, what started each (« Décision », or « Message » for a run of the former Message screen), its subject, its age, and a link « Ouvrir » to its Claude Code conversation, a plain link the owner taps. A run without an address shows no link. An empty list shows an empty state.
-- **Réglages** (from the header of Aujourd'hui): registered passkeys (date added, add one, remove any but the last), « Assistants connectés » (each connected assistant with « Connecté le <date> » and « Utilisé le <date> » or « Jamais utilisé », and « Révoquer », which asks « Confirmer » or « Annuler » first; hidden when none is connected), notifications (state, test, turn off), sign out.
+- **Second brain** (tab « Mémoire »): « En retard · N » above the search, folded until tapped and hidden when N is zero or the state is not loaded, where N is `lateCount` and the rows are the late pages of the state, most late first (title, kind, the name of its closeness level when it has one, « Résumé du <short day> »; a tap opens the page); then search, the « Graphe » and « Index » tiles, and « Ailleurs dans Talos »: six tiles on two columns, each an in-app link with the count line its old index tile had, absent while its data is pending or failed and muted at zero: « Engagements » (« N attendus · M dus », `commitmentCounts`), « Brouillons » (« N prêts », `readyDraftCount`), « Récurrentes » (« N en retard », from `GET /recurring-tasks`), « Relations », « Lancements » and « Historique » without a count; a long press opens the action sheet, except on « Lancements ». Then a page rendered from markdown with clickable `[[…]]` links and incoming links. The « Graphe » (`/brain/graph?view=around|topics|week&focus=<slug>`) reads the graph at today's date in three views: « Autour de » (a centred page and its neighbours, on a ring up to 12 and in two columns beyond, with the rest of the graph faded behind, a search and a « Liste »), « Sujets » (the topics with the people linked to them) and « Semaine » (the pages and links created in the last seven days). A page of an entity shows under its title « Résumé du <short day> », the day `summarizedOn` of `GET /pages/<slug>`; when the page is among the late pages of the state the line reads « Résumé du <short day>, en retard » in the alert colour. A page whose rendering computes `## Comprend` is shown without the hand-written `## Projets liés` of its body.
+- **Lancements** (`/runs`, from « Ailleurs dans Talos »): the 20 most recent routine runs, what started each (« Décision », or « Message » for a run of the former Message screen), its subject, its age, and a link « Ouvrir » to its Claude Code conversation, a plain link the owner taps. A run without an address shows no link. An empty list shows an empty state.
+- **Réglages** (from the header of Aujourd'hui): first « Scan », the scan age in words (« Scan il y a 3 h », red past 24 hours or when there was none) with the number of failed sources (a tap or a long press lists them, with the age of the last Mac collection) and a « Scanner » icon that opens Claude Code with the prompt « Lance le skill scanner-sources sur toutes les sources depuis le dernier curseur et traite les décisions de la PWA. »; then registered passkeys (date added, add one, remove any but the last), « Assistants connectés » (each connected assistant with « Connecté le <date> » and « Utilisé le <date> » or « Jamais utilisé », and « Révoquer », which asks « Confirmer » or « Annuler » first; hidden when none is connected), notifications (state, test, turn off), sign out.
 - **Autoriser un assistant** (`/oauth/consent`, no session needed): the page an assistant's authorization sends the browser to. It names the client, says it will read and modify the memory and start Claude Code sessions, and offers « Autoriser avec ma passkey », which asks for a fresh passkey with user verification, and « Refuser », which returns to the client with `access_denied`. A refused or cancelled passkey shows its error and fetches a new challenge.
 - Every write confirms or reports its failure with a toast, one at a time, an error staying until closed.
 - Installable (manifest, icons, service worker), push notifications after a user gesture (iOS requires it), readable offline on the last loaded state.

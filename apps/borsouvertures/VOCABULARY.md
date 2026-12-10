@@ -46,8 +46,6 @@ The palette the board is drawn with.
 
 Lives in: `site/src/theme/boardThemes.utils.ts`
 
-Invariants: `site/src/theme/INVARIANTS.md`
-
 Not to be confused with: the persisted field, which is named `boardStyle`. The
 two names are the same thing.
 
@@ -130,8 +128,6 @@ Invariants: `site/src/review/INVARIANTS.md`
 The Encyclopaedia of Chess Openings classification the source row carried.
 
 Lives in: `site/src/openings/types.ts`
-
-Invariants: `site/src/openings/INVARIANTS.md`
 
 ## Evaluation bar
 
@@ -241,8 +237,6 @@ One half-move, by one side.
 
 Lives in: `site/src/decks/card.core.ts`
 
-Invariants: `site/src/decks/INVARIANTS.md`
-
 ## Position key
 
 The stored name of a position: the first four fields of its FEN, joined by one
@@ -306,8 +300,6 @@ Invariants: `site/src/components/organisms/INVARIANTS.md`
 The colour the reader plays, and therefore the board's orientation.
 
 Lives in: `site/src/state/persistedState.utils.ts`
-
-Invariants: `site/src/state/INVARIANTS.md`
 
 ## Streak
 

@@ -8,6 +8,28 @@ import { Icon, type IconName } from '../atoms/Icon';
 import { MeanderRail, type MeanderRailProps } from '../atoms/MeanderRail';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 
+export type TodoRowNoteTone = 'muted' | 'danger';
+
+export interface TodoRowNote {
+  readonly text: string;
+  readonly tone: TodoRowNoteTone;
+}
+
+export interface TodoRowTag {
+  readonly label: string;
+  readonly tone: ChipTone;
+}
+
+export interface TodoRowLink {
+  readonly href: string;
+  readonly label: string;
+}
+
+const NOTE_CLASS_NAME: Readonly<Record<TodoRowNoteTone, string>> = {
+  muted: 'text-ink-muted',
+  danger: 'text-danger font-semibold',
+};
+
 export interface TodoRowProps {
   readonly text: string;
   readonly isDone: boolean;
@@ -20,6 +42,34 @@ export interface TodoRowProps {
   readonly onLongPress?: () => void;
   readonly emphasis?: CheckboxEmphasis;
   readonly rail?: MeanderRailProps;
+  readonly tags?: readonly TodoRowTag[];
+  readonly notes?: readonly TodoRowNote[];
+  readonly readyRecap?: string | null;
+  readonly readyLink?: TodoRowLink;
+}
+
+function ReadyLine({
+  recap,
+  link,
+}: {
+  readonly recap: string | null;
+  readonly link: TodoRowLink;
+}): JSX.Element {
+  return (
+    <div className="flex items-center gap-1 -mt-2 pb-2 pr-2 text-caption text-ink-muted">
+      {recap === null ? null : <span className="min-w-0 break-words">{recap}</span>}
+      <a
+        href={link.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={link.label}
+        onPointerDown={(event) => event.stopPropagation()}
+        className="inline-flex items-center justify-center shrink-0 size-9 -my-2 rounded-md text-patina"
+      >
+        <Icon name="external" size={16} />
+      </a>
+    </div>
+  );
 }
 
 // @FollowsBlueprint molecule-presentational
@@ -35,6 +85,10 @@ export function TodoRow({
   onLongPress,
   emphasis = 'none',
   rail,
+  tags = [],
+  notes = [],
+  readyRecap = null,
+  readyLink,
 }: TodoRowProps): JSX.Element {
   const { t } = useTranslation();
   const press = usePressGesture({
@@ -80,29 +134,40 @@ export function TodoRow({
           onToggle={onToggle}
           emphasis={emphasis}
         />
-        <button
-          type="button"
-          tabIndex={onOpen === undefined ? -1 : 0}
-          onClick={onOpen}
-          className="min-w-0 flex-1 py-3 pr-2 text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
-        >
-          <p
-            className={composeClassName(
-              'm-0 text-body-sm break-words',
-              isDone ? 'text-ink-muted line-through' : 'text-ink',
-            )}
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            tabIndex={onOpen === undefined ? -1 : 0}
+            onClick={onOpen}
+            className="block w-full py-3 pr-2 text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
           >
-            {text}
-          </p>
-          {dueLabel === null ? null : (
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              <Chip tone={isDone ? 'neutral' : dueTone}>
-                <Icon name={dueIcon} size={13} />
-                {dueLabel}
-              </Chip>
-            </div>
-          )}
-        </button>
+            <p className="m-0 text-body-sm break-words">
+              <span className={isDone ? 'text-ink-muted line-through' : 'text-ink'}>{text}</span>
+              {tags.map((tag) => (
+                <Chip key={tag.label} tone={tag.tone} className="ml-1.5 h-5 align-[1px]">
+                  {tag.label}
+                </Chip>
+              ))}
+            </p>
+            {notes.map((note) => (
+              <p
+                key={note.text}
+                className={composeClassName('m-0 mt-0.5 text-caption', NOTE_CLASS_NAME[note.tone])}
+              >
+                {note.text}
+              </p>
+            ))}
+            {dueLabel === null ? null : (
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                <Chip tone={isDone ? 'neutral' : dueTone}>
+                  <Icon name={dueIcon} size={13} />
+                  {dueLabel}
+                </Chip>
+              </div>
+            )}
+          </button>
+          {readyLink === undefined ? null : <ReadyLine recap={readyRecap} link={readyLink} />}
+        </div>
       </div>
     </li>
   );

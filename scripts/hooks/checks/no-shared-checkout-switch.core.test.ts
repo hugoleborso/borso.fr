@@ -61,8 +61,8 @@ describe('noSharedCheckoutSwitch', () => {
       ],
     });
     expect(calls).toEqual([
-      'git -C /repository -C /repository rev-parse --path-format=absolute --git-dir',
-      'git -C /repository -C /repository rev-parse --path-format=absolute --git-common-dir',
+      'git -C /repository rev-parse --path-format=absolute --git-dir',
+      'git -C /repository rev-parse --path-format=absolute --git-common-dir',
     ]);
   });
 

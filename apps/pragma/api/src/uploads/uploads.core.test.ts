@@ -43,6 +43,11 @@ describe('canReadFromProductionBucket', () => {
     expect(canReadFromProductionBucket('take/song-1/take-1.webm', true)).toBe(true);
   });
 
+  it('lets a concert poster be read from production when the stage names a production bucket', () => {
+    expect(canReadFromProductionBucket('poster/session-1/poster-1.png', true)).toBe(true);
+    expect(canReadFromProductionBucket('poster/session-1/poster-1.png', false)).toBe(false);
+  });
+
   it('never reaches production from a stage that names no production bucket', () => {
     expect(canReadFromProductionBucket('take/song-1/take-1.webm', false)).toBe(false);
   });
@@ -50,5 +55,6 @@ describe('canReadFromProductionBucket', () => {
   it('keeps every other object, and a key that only starts like a take, in the own bucket', () => {
     expect(canReadFromProductionBucket('chart/song-1/rnd-1.pdf', true)).toBe(false);
     expect(canReadFromProductionBucket('takeover/song-1.webm', true)).toBe(false);
+    expect(canReadFromProductionBucket('posters/session-1.png', true)).toBe(false);
   });
 });

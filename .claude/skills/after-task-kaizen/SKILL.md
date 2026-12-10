@@ -21,18 +21,21 @@ none of them.
 **Where it runs depends on the shipping session's context.** After the merge,
 that session reads its own `get_session` `context_usage.used_tokens`.
 
-- **Under 150,000 tokens**, it runs this sweep itself, in the same reply that
-  reports the merge. The operator chose this threshold.
-- **At 150,000 or more**, it proposes the kaizen, and once the operator approves starts it in a new session, as `/open-pr`'s
+- **Under 250,000 tokens**, it runs this sweep itself, in the same reply that
+  reports the merge. The operator chose this threshold. A session starts near
+  106k before any work (measured on PR #466), so 150k sent most sweeps away.
+- **At 250,000 or more**, it proposes the kaizen, and once the operator approves starts it in a new session, as `/open-pr`'s
   *After the merge* says.
 
 Write the reading in the inventory's header line, so the sweep shows which
 branch it took. When the operator says where to run it, that wins over the
 threshold. Run it there without asking him to confirm.
 
-**First call: `mcp__github__pull_request_read method: get`.** If `merged` is
+**First call: `gh api repos/hugoleborso/borso.fr/pulls/<N>`.** If `merged` is
 not `true`, say so and stop. A prompt once said "merged" while the pull
-request was still open and its friction log was not on `main`.
+request was still open and its friction log was not on `main`. Then create
+`claude/lessons-from-pr-<N>` from `origin/main` before any agent starts,
+because `scripts/kaizen.sh log` refuses on a checkout with no branch.
 
 ## The procedure
 
@@ -230,8 +233,8 @@ about one wall are a wall to add to `docs/quality/working-conditions.md`.
 Draft the body from [`template.md`](./template.md) and check it with
 `pnpm exec tsx scripts/pr/check-pr-body.ts <draft.md>`.
 
-Apply the `kaizen` label with `mcp__github__issue_write`, `method: update`,
-`labels: ["kaizen"]`. It is the visible signature of the loop. If the call
+Apply the `kaizen` label with
+`gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. It is the visible signature of the loop. If the call
 fails, tell the operator and do not merge.
 
 **Merge it yourself when it is tooling only.** Once CI is green, merge without

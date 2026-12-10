@@ -16,6 +16,7 @@ const RELATIONS: GraphRelation[] = [
     since: '2026-01',
     until: '2026-05',
     seen: '2026-05-30',
+    createdOn: '2026-10-16',
   },
   {
     source: 'second-brain/moi',
@@ -24,6 +25,7 @@ const RELATIONS: GraphRelation[] = [
     since: '2026-09-01',
     until: '',
     seen: '2026-10-02',
+    createdOn: '',
   },
   {
     source: 'second-brain/projets/refonte-du-site-globex',
@@ -32,6 +34,7 @@ const RELATIONS: GraphRelation[] = [
     since: '~2026-07',
     until: '',
     seen: '',
+    createdOn: '',
   },
 ];
 
@@ -70,6 +73,7 @@ describe('buildGraph', () => {
           since: '2026-01',
           until: '2026-05',
           seen: '2026-05-30',
+          createdOn: '2026-10-16',
           isClosed: true,
         },
         {
@@ -118,6 +122,7 @@ describe('buildGraph', () => {
       since: '',
       until: '',
       seen: '',
+      createdOn: '',
     };
     expect(buildGraph([], [undated], null).edges).toEqual([
       { source: 'a', target: 'b', relation: 'ami_de', isClosed: false },

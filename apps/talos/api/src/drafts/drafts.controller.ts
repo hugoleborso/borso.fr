@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { requireSession } from '../auth/session.middleware';
 import { draftSlugValidator, draftStatusChangeValidator } from './drafts.schema';
-import { changeDraftStatus, listDrafts } from './drafts.service';
+import { changeDraftStatus, deleteDraft, listDrafts } from './drafts.service';
 
 // @FollowsBlueprint controller-guarded-router
 export function buildDraftsRouter() {
@@ -15,5 +15,9 @@ export function buildDraftsRouter() {
         now: new Date(),
       });
       return context.json(draft);
+    })
+    .delete('/:slug', draftSlugValidator, async (context) => {
+      await deleteDraft(context.req.valid('param').slug, new Date());
+      return context.json({ ok: true });
     });
 }

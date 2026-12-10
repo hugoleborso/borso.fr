@@ -72,6 +72,20 @@ export function replaceBySlug<Item extends CachedSlugRecord>(
   return items.map((item) => (item.slug === replacement.slug ? replacement : item));
 }
 
+export function removeBySlug<Item extends { readonly slug: string }>(
+  items: readonly Item[],
+  slug: string,
+): Item[] {
+  return items.filter((item) => item.slug !== slug);
+}
+
+export function removeByPath<Item extends { readonly path: string }>(
+  items: readonly Item[],
+  path: string,
+): Item[] {
+  return items.filter((item) => item.path !== path);
+}
+
 export function removeById<Item extends { readonly id: string }>(
   items: readonly Item[],
   itemId: string,
@@ -81,14 +95,6 @@ export function removeById<Item extends { readonly id: string }>(
 
 export function insertAt<Item>(items: readonly Item[], index: number, item: Item): Item[] {
   return [...items.slice(0, index), item, ...items.slice(index)];
-}
-
-export function findIndexById(
-  items: readonly { readonly id: string }[],
-  itemId: string,
-): number | null {
-  const index = items.findIndex((item) => item.id === itemId);
-  return index === -1 ? null : index;
 }
 
 export function isKeptAfterSignOut(queryKey: readonly unknown[], sessionRoot: string): boolean {

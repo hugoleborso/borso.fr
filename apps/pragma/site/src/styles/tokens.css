@@ -126,6 +126,8 @@
   --text-ticket-day-giant--line-height: 180px;
   --text-ticket-hour: 34px;
   --text-ticket-hour--line-height: 37px;
+  --text-ticket-hour-fluid: clamp(21px, calc((100vw - 283px) / 4), 34px);
+  --text-ticket-hour-fluid--line-height: 37px;
   --text-ticket-hour-hero: 40px;
   --text-ticket-hour-hero--line-height: 40px;
   --text-ticket-hour-wide: 44px;
@@ -403,5 +405,31 @@
   to {
     opacity: 0;
     transform: scale(1.08);
+  }
+}
+
+@custom-variant ticket-split {
+  @media (width >= 48rem) {
+    &:where([data-ticket-split='md'], [data-ticket-split='md'] *) {
+      @slot;
+    }
+  }
+  @media (width >= 64rem) {
+    &:where([data-ticket-split='lg'], [data-ticket-split='lg'] *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant ticket-stacked {
+  @media (width < 48rem) {
+    &:where([data-ticket-split='md'], [data-ticket-split='md'] *) {
+      @slot;
+    }
+  }
+  @media (width < 64rem) {
+    &:where([data-ticket-split='lg'], [data-ticket-split='lg'] *) {
+      @slot;
+    }
   }
 }

@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { buildAgentRouter } from './agent/agent.controller';
 import { type BuildAuthRouterOptions, buildAuthRouter } from './auth/auth.controller';
 import { buildCommitmentsRouter } from './commitments/commitments.controller';
+import { buildDayPlanRouter } from './day-plan/day-plan.controller';
 import { buildDraftsRouter } from './drafts/drafts.controller';
 import { buildFocusRouter } from './focus/focus.controller';
 import { buildFreshnessRouter } from './freshness/freshness.controller';
@@ -20,11 +21,13 @@ import { buildPagesRouter } from './pages/pages.controller';
 import { buildProposalsRouter } from './proposals/proposals.controller';
 import { buildPushRouter } from './push/push.controller';
 import { buildRecurringTasksRouter } from './recurring-tasks/recurring-tasks.controller';
-import { buildRelationsRouter } from './relations/relations.controller';
+import { buildBirthdaysRouter } from './birthdays/birthdays.controller';
 import { buildRoutineRouter } from './routine/routine.controller';
 import { buildSearchRouter } from './search/search.controller';
 import { buildTodayRouter } from './today/today.controller';
 import { buildTodosRouter } from './todos/todos.controller';
+import { buildTopicsRouter } from './topics/topics.controller';
+import { buildWeekLoadRouter } from './week-load/week-load.controller';
 
 export interface CreateAppOptions {
   readonly auth?: BuildAuthRouterOptions;
@@ -52,12 +55,15 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .route('/api/auth', ceremonyRouter)
     .route('/api/auth/passkeys', passkeysRouter)
     .route('/api/today', buildTodayRouter())
+    .route('/api/day-plan', buildDayPlanRouter())
+    .route('/api/week-load', buildWeekLoadRouter())
+    .route('/api/topics', buildTopicsRouter())
     .route('/api/focus', buildFocusRouter())
     .route('/api/todos', buildTodosRouter(TODO_LISTS.main))
     .route('/api/work-todos', buildTodosRouter(TODO_LISTS.work))
     .route('/api/proposals', buildProposalsRouter())
     .route('/api/commitments', buildCommitmentsRouter())
-    .route('/api/relations', buildRelationsRouter())
+    .route('/api/birthdays', buildBirthdaysRouter())
     .route('/api/recurring-tasks', buildRecurringTasksRouter())
     .route('/api/freshness', buildFreshnessRouter())
     .route('/api/drafts', buildDraftsRouter())

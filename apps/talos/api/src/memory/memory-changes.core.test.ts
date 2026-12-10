@@ -8,6 +8,7 @@ import {
   decodeJsonColumns,
   decodeJsonText,
   estimateWrittenRows,
+  isEventRecorded,
   isRetryableConflict,
   MAXIMUM_BYTES_PER_TRANSACTION,
   MAXIMUM_ROWS_PER_TRANSACTION,
@@ -24,6 +25,13 @@ function buildDocumentOfBytes(serializedBytes: number): ChangeOperation {
   const overhead = JSON.stringify(empty).length;
   return { ...empty, content: 'x'.repeat(serializedBytes - overhead) };
 }
+
+describe('isEventRecorded', () => {
+  it('records the event of every outcome but one that says it is not recorded', () => {
+    expect(isEventRecorded({})).toBe(true);
+    expect(isEventRecorded({ isRecorded: false })).toBe(false);
+  });
+});
 
 describe('chunkOperations', () => {
   it('keeps a small call in one chunk', () => {
@@ -102,6 +110,7 @@ describe('selectOperationSubject', () => {
       'commitment',
       'engagements/x',
     ],
+    [{ op: 'commitment.delete', slug: 'engagements/x' }, 'commitment', 'engagements/x'],
     [{ op: 'todo.add', list: 'work', text: 'x' }, 'todo', 'work'],
     [{ op: 'todo.add', list: 'work', text: 'x', id: 'a1' }, 'todo', 'a1'],
     [{ op: 'todo.update', id: 'a1', done: true }, 'todo', 'a1'],
@@ -144,6 +153,7 @@ describe('selectOperationSubject', () => {
       'draft',
       'etat/brouillons/x',
     ],
+    [{ op: 'draft.delete', slug: 'etat/brouillons/x' }, 'draft', 'etat/brouillons/x'],
     [
       { op: 'journal.append', slug: 'journal/2026-10-08', heading: 'h', markdown: '' },
       'journal',

@@ -1,44 +1,47 @@
 # Invariants of borso-fr, in `site/src/labours`
 
 The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this folder,
-and the tests that hold them. A `Held by` path is relative to `apps/borso-fr/`.
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/borso-fr/`.
 
 ## Challenge
 
-- `titleKey`, `kind` and `status` are required; `noteKey` and `proofs`
-  are optional. Every reader-facing string is a `TranslationKey`.
-- `kind` is one of `daily`, `count`, `oneshot`. `status` is one of
-  `done`, `partial`, `failed`, `abandoned`, `doing`, `todo`; only the
-  first two weigh in a score.
+- Only a done or a partial challenge weighs in a score. Every other status
+  counts nothing.
+Held by: `labours.core.test.ts` › counts nothing for statuses that carry no weight
 
 ## Edition
 
-- `titleKey`, `subtitleKey` and `months` are all required.
-- `LABOURS.editions` is keyed by year, and `listAvailableYears` relies on
-  numeric-looking keys enumerating in ascending order. Two ship,
-  `EDITION_2025` and `EDITION_2026`, each in its own file.
+- The years on offer are listed oldest first.
+Held by: `labours.core.test.ts` › returns the years as numbers, oldest first
 
 ## Month
 
-- `monthNumber`, `nameKey` and `challenges` are required; `coverImage` is
-  optional. A month with no explicit cover lends its first photo proof,
-  and only when it has at least two (`listMonthCoverImages`).
-- `selectCurrentMonthNumber` answers null unless the edition on screen is
-  the current year, which is what marks a month as live.
+- A month with no cover of its own borrows its first photo when it has
+  several.
+Held by: `labours.core.test.ts` › lends the first photo when the month has several
+- A month with a single photo borrows none, so a lone photo stays with its
+  challenge.
+Held by: `labours.core.test.ts` › keeps a lone photo for the challenge itself
+- The running month is live in the edition of the running year.
+Held by: `labours.core.test.ts` › names the running month for the running year
+- No month is live in the edition of a past year.
+Held by: `labours.core.test.ts` › names nothing for a past edition
 
 ## Proof
 
-- `type` is one of `photo`, `video`, `link`, `note`, `stat`, and `value`
-  carries a media path, an address or a measured figure depending on it.
-- `listProofSections` splits a challenge's proofs into a media carousel
-  (`photo` and `video`) and a row of chips, dropping either when empty.
-- Media files live under `site/public/media/12-travaux/`, referenced
-  absolutely so they stay clear of the `/12-travaux/` route.
+- A challenge shows its photos and videos apart from its other proofs, and
+  keeps the order of each.
+Held by: `labours.core.test.ts` › splits media from chips, keeping the order of each
+- A challenge with only photos and videos shows no empty group for other
+  proofs.
+Held by: `labours.core.test.ts` › drops the chip section when there is nothing to put in it
 
 ## Score
 
-- `completed` and `total`, where `total` is the challenge count. A `done`
-  challenge is worth 1 and a `partial` one 0.5, so `completed` may carry
-  a half.
-- `formatScore` writes it in the `fr-FR` locale, so a half point reads
-  with a comma and matches the distances written on the same page.
+- A done challenge is worth one and a partial one a half, out of the number of
+  challenges.
+Held by: `labours.core.test.ts` › counts a completed challenge as one and a partial one as a half
+- A score is written the French way, so a half point reads with a comma like
+  the distances on the same page.
+Held by: `labours.core.test.ts` › writes a half with a comma, which is the separator French uses

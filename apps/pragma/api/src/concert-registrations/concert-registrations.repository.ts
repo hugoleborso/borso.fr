@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull } from 'drizzle-orm';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { sessionTable } from '../sessions/sessions.schema';
@@ -164,6 +164,18 @@ export async function findRegistrationOfMailbox(
   return rows[0] ?? null;
 }
 
+export async function didLockRegistrationWithin(
+  executor: DatabaseExecutor,
+  registrationId: string,
+): Promise<boolean> {
+  const locked = await executor
+    .select({ id: concertRegistrationTable.id })
+    .from(concertRegistrationTable)
+    .where(eq(concertRegistrationTable.id, registrationId))
+    .for('update');
+  return locked.length > 0;
+}
+
 export async function updateRegistrationAnswersWithin(
   executor: DatabaseExecutor,
   registrationId: string,
@@ -184,7 +196,7 @@ export async function listRegistrationsOfConcert(
     .select(REGISTRATION_PROJECTION)
     .from(concertRegistrationTable)
     .where(eq(concertRegistrationTable.sessionId, sessionId))
-    .orderBy(asc(concertRegistrationTable.registeredAt));
+    .orderBy(desc(concertRegistrationTable.registeredAt));
 }
 
 export async function listDistinctWishedSongIds(): Promise<string[]> {

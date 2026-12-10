@@ -12,7 +12,49 @@ import {
   selectStatusTone,
   type ProposalShape,
   PROPOSAL_SHEET_ACTION,
+  PROPOSAL_SHEET_OPEN_ACTION,
+  selectProposalCardIntent,
+  selectProposalLabelKey,
+  selectReasonText,
 } from './proposal-board.core';
+
+describe('the swipe card of a pending proposal', () => {
+  it('accepts on a tap without options, and opens the full card with them', () => {
+    expect(selectProposalCardIntent([])).toEqual({
+      hasChoices: false,
+      nameKey: 'proposals.board.accept-name',
+    });
+    expect(selectProposalCardIntent(['mardi', 'jeudi'])).toEqual({
+      hasChoices: true,
+      nameKey: 'proposals.board.open-name',
+    });
+  });
+
+  it('labels a learning proposal « Apprentissage » whatever its category, and any other by its category', () => {
+    expect(selectProposalLabelKey('2026-12-07-appris-relances', 'construction')).toBe(
+      'proposals.board.learning',
+    );
+    expect(selectProposalLabelKey('2026-12-07-relances', 'construction')).toBe(
+      'proposals.category.build',
+    );
+    expect(selectProposalLabelKey('note-2026-12-07-appris-x', 'action')).toBe(
+      'proposals.category.action',
+    );
+  });
+
+  it('reads the reason as one plain line, without links, wikilinks or marks', () => {
+    expect(
+      selectReasonText(
+        '## Contexte\n\n**Alice Martin** relance [[second-brain/projets/atlas|Atlas]] et [[second-brain/acme]].\n- voir [le fil](https://example.com) `vite`\n> cité',
+      ),
+    ).toBe('Contexte Alice Martin relance Atlas et acme. voir le fil vite cité');
+    expect(selectReasonText('  Une raison.\n')).toBe('Une raison.');
+  });
+
+  it('offers « Ouvrir » in the long-press sheet', () => {
+    expect(PROPOSAL_SHEET_OPEN_ACTION).toEqual({ labelKey: 'proposals.open', icon: 'open' });
+  });
+});
 
 function proposal(
   slug: string,
