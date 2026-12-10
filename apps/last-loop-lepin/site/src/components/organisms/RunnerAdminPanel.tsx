@@ -86,7 +86,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
         hint={<span className="font-mono tabular-nums text-ink-3">{runners.length}</span>}
       />
       <form
-        className="flex flex-col gap-3 flex-1 overflow-auto px-5 py-4"
+        className="flex shrink-0 flex-col gap-3 px-5 py-4"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
