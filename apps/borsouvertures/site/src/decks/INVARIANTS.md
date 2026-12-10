@@ -1,7 +1,8 @@
 # Invariants of borsouvertures, in `site/src/decks`
 
 The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this folder,
-and the tests that hold them. A `Held by` path is relative to `apps/borsouvertures/`.
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/borsouvertures/`.
 
 ## Card
 
@@ -9,7 +10,6 @@ and the tests that hold them. A `Held by` path is relative to `apps/borsouvertur
   picking the right name recalls it.
 
 Held by: `scripts/decks/name-cards.core.test.ts` › offers four distinct names in a seeded order, the right one once
-Held by: `site/src/review/review-machine.utils.test.ts` › asks at once, ignores a board move, and recalls the right name
 
 - A trap card is missed by any move off its solution, and is then asked again
   from its start.
@@ -25,33 +25,27 @@ Held by: `domain/review-event.core.test.ts` › builds a move card id from the d
   outside the new card limit, and can be reviewed ahead before that.
 
 Held by: `site/src/review/daily-plan.core.test.ts` › come up from the day after the line was added, outside the new card limit
-Held by: `site/src/review/daily-plan.core.test.ts` › can be reviewed ahead from the deck page on the day they were added
 
 - A move dropped without a promotion piece still matches a promotion on the
   same two squares.
 
-Held by: `site/src/decks/card.core.test.ts` › accepts the expected move, its two squares, and nothing else
+Held by: `card.core.test.ts` › accepts the expected move, its two squares, and nothing else
 
 ## Idea
 
 - An idea belongs to the position after the reader's move, so two paths that
   reach one position share one text and cannot carry two.
 
-Held by: `scripts/decks/deck-build.core.test.ts` › accepts the same idea written under two paths that reach one position
-Held by: `scripts/decks/deck-build.core.test.ts` › refuses two paths that reach one position with two texts
-Held by: `site/src/decks/card.core.test.ts` › finds the idea of a card by the position after its move
+Held by: `card.core.test.ts` › finds the idea of a card by the position after its move
 
 - Every reader move of every line has an idea in English and in French, of 280
   characters at most, or the build fails.
 
-Held by: `scripts/decks/deck-build.core.test.ts` › refuses a missing French idea and names its path
 Held by: `scripts/decks/deck-build.core.test.ts` › refuses a missing English idea once, however many lines share the move
-Held by: `scripts/decks/ideas-markdown.core.test.ts` › accepts a body of 280 characters and refuses one of 281
 
 - A French interface shows the French idea, and any other shows the English.
 
-Held by: `site/src/decks/idea.utils.test.ts` › shows French to a French interface, whatever the region
-Held by: `site/src/decks/idea.utils.test.ts` › shows English to every other interface
+Held by: `idea.utils.test.ts` › shows French to a French interface, whatever the region
 
 - An idea file based on Wikipedia keeps its credit on every move it explains.
 

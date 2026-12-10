@@ -1,7 +1,8 @@
 # Invariants of borsouvertures, in `site/src/components/organisms`
 
 The rules the terms of [the vocabulary](../../../../VOCABULARY.md) hold in this folder,
-and the tests that hold them. A `Held by` path is relative to `apps/borsouvertures/`.
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/borsouvertures/`.
 
 ## Explore
 
@@ -16,7 +17,6 @@ Held by: `site/src/routes/OpeningTrainerPage.explorer.test.tsx` › names the op
 - Adding a line to the reader's deck refuses a line it already holds, or one
   with no move of the reader's side.
 
-Held by: `site/src/routes/OpeningTrainerPage.explorer.test.tsx` › adds a line to My lines, refuses it a second time, shows it on Decks and removes it
 Held by: `site/src/routes/OpeningTrainerPage.explorer.test.tsx` › refuses a line that holds no move of the side he plays
 
 - Nothing done in Explore counts as a review.

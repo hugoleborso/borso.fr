@@ -1,7 +1,8 @@
 # Invariants of borsouvertures, in `content/decks`
 
 The rules the terms of [the vocabulary](../../VOCABULARY.md) hold in this folder,
-and the tests that hold them. A `Held by` path is relative to `apps/borsouvertures/`.
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/borsouvertures/`.
 
 ## Deck
 
@@ -13,7 +14,6 @@ Held by: `scripts/decks/deck-build.core.test.ts` › rule 4 refuses two reader m
 - When two decks share a position, the deck with the lower order owns it.
 
 Held by: `scripts/decks/deck-build.core.test.ts` › rule 5 gives a shared position to the deck with the lower order
-Held by: `scripts/decks/deck-build.core.test.ts` › rule 5 names the deck with the lowest order as the owner, and its first line
 
 - A deck that fails to load is reported by name.
 
