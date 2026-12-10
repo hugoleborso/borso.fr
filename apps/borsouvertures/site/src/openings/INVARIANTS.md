@@ -8,10 +8,8 @@ is relative to `apps/borsouvertures/`.
 
 - Every line has its own id, even when two lines share a name.
 Held by: `openingIds.utils.test.ts` › separates two identically named lines by their moves
-
 - One line always gets the same id.
 Held by: `openingIds.utils.test.ts` › returns the same id for the same inputs
-
 - A dataset with a malformed line is refused, naming the field it rejected.
 Held by: `parseOpenings.utils.test.ts` › names each line field it rejected
 
@@ -29,13 +27,10 @@ Held by: `parseOpenings.utils.test.ts` › names the opening field it rejected
 
 - A refused download of the openings counts as no download.
 Held by: `openings-source.adapter.test.ts` › answers with nothing when the origin refuses
-
 - A failed download of the openings counts as no download.
 Held by: `openings-source.adapter.test.ts` › answers with nothing when the request never completes, and says so once
-
 - A malformed download of the openings counts as no download.
 Held by: `openings-source.adapter.test.ts` › answers with nothing when the body is not a document
-
 - The copy of the openings bundled into the app is the copy the site serves, so
   the app falls back to the same book.
 Held by: `parseOpenings.utils.test.ts` › serves the same bytes it bundles
@@ -44,7 +39,6 @@ Held by: `parseOpenings.utils.test.ts` › serves the same bytes it bundles
 
 - A line previews its last position, however long it is.
 Held by: `previews.utils.test.ts` › plays every move of the line, past the preview depth
-
 - A preview stops at the first move the board refuses instead of skipping it.
 Held by: `previews.utils.test.ts` › stops at the first move the board refuses instead of skipping it
 

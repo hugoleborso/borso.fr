@@ -9,11 +9,9 @@ is relative to `apps/pragma/`.
 - A concert refuses a field that belongs to a practice, rather than dropping
   it without a word.
 Held by: `sessions.schema.test.ts` › refuses a field it does not own, rather than dropping it silently
-
 - A concert's capacity is never negative and never more than a room can
   hold.
 Held by: `sessions.schema.test.ts` › refuses a capacity outside what a room can hold
-
 - A concert is still to come only while its start is later than now. One
   starting this very moment has started.
 Held by: `domain/upcoming-concerts.core.test.ts` › treats a concert starting exactly now as already started
@@ -27,21 +25,16 @@ Held by: `sessions.schema.test.ts` › refuses a venue, which belongs to the oth
 
 - A session that mixes the fields of a concert and of a practice is refused.
 Held by: `sessions.controller.test.ts` › rejects a payload that mixes concert-only with practice-only fields
-
 - Sessions are listed with the coming ones first, nearest at the top, then
   the past ones.
 Held by: `sessions.controller.test.ts` › lists coming sessions first, nearest at the top, then past ones
-
 - Past sessions are listed newest first.
 Held by: `domain/session-schedule.core.test.ts` › keeps the sessions of past days, newest first
-
 - A session stays coming for its whole day, so a practice from this morning
   is still the next one.
 Held by: `domain/session-schedule.core.test.ts` › keeps a session from earlier today as the next one until midnight
-
 - A session's day ends at midnight in Paris, even while it is still the same
   day in UTC.
 Held by: `domain/session-schedule.core.test.ts` › turns over at midnight in Paris while it is still the same day in UTC
-
 - Deleting a session keeps its setlists. They only stop naming it.
 Held by: `sessions.controller.test.ts` › detaches the setlists on session delete, and keeps them

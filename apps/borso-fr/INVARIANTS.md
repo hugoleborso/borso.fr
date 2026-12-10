@@ -8,6 +8,5 @@ is relative to `apps/borso-fr/`.
 
 - Escape closes the open menu.
 Held by: `site/src/home-menu.core.test.ts` › closes an open menu on Escape
-
 - While a dialog is open, Escape goes to the dialog and the menu stays open.
 Held by: `site/src/home-menu.core.test.ts` › leaves Escape to the dialog while the dialog is open
