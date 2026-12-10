@@ -170,13 +170,15 @@ describe('edition.service', () => {
     expect(editions.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('removeSetupEdition takes the roster with it, so the slug comes back empty', async () => {
-    await createEdition(input('lepin-svc-cascade'));
-    await createRunner({
+  it('removeSetupEdition takes the roster and its bibs with it, so the slug comes back empty', async () => {
+    const runnerWithBib = {
       editionSlug: 'lepin-svc-cascade',
       slug: 'runner-one',
       displayName: 'Runner One',
-    });
+      bib: 7,
+    };
+    await createEdition(input('lepin-svc-cascade'));
+    await createRunner(runnerWithBib);
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(1);
 
     await removeSetupEdition('lepin-svc-cascade');
@@ -184,6 +186,8 @@ describe('edition.service', () => {
 
     await createEdition(input('lepin-svc-cascade'));
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
+    await createRunner({ ...runnerWithBib, slug: 'runner-two' });
+    expect((await listRunners('lepin-svc-cascade')).map((runner) => runner.bib)).toEqual([7]);
   });
 
   it('removeSetupEdition refuses an edition that has already started', async () => {

@@ -101,6 +101,8 @@ change the game.
 
 Lives in: `api/src/realtime/`
 
+Invariants: `api/src/realtime/INVARIANTS.md`
+
 ## Words this application does not use
 
 - **Pot, pool, kitty** — the thing being won is the **crate**.

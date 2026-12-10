@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
 import {
   abortCommitsWritingTable,
+  type LockHold,
+  runSecondWhileFirstWaitsOnHold,
   testDatabase,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -314,6 +316,56 @@ describe('songs controller (back-e2e)', () => {
       cookieHeader,
     });
     expect(await readStoredTracks()).toEqual([{ deezer: '3135556', spotify: null }]);
+  });
+
+  it('never pairs the old Deezer track with the Spotify track of the new one when two saves race', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/songs', {
+        method: 'POST',
+        body: {
+          title: 'Get Lucky',
+          status: 'idea',
+          deezerTrackId: '67238735',
+          spotifyTrackId: NAMED_SPOTIFY_TRACK_ID,
+        },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+    const holdSongRow: LockHold = async (transaction) =>
+      await transaction
+        .select({ id: songTable.id })
+        .from(songTable)
+        .where(eq(songTable.id, created.song.id))
+        .for('update');
+    const spotifyTrackOfNewDeezerTrack = '2Foc5Q5nqNiosCNqttzHof';
+
+    await runSecondWhileFirstWaitsOnHold(
+      holdSongRow,
+      async () =>
+        await jsonRequest(app, `/api/songs/${created.song.id}`, {
+          method: 'PUT',
+          body: { deezerTrackId: '3135556', spotifyTrackId: spotifyTrackOfNewDeezerTrack },
+          cookieHeader,
+        }),
+      async () =>
+        await jsonRequest(app, `/api/songs/${created.song.id}`, {
+          method: 'PUT',
+          body: { deezerTrackId: '67238735' },
+          cookieHeader,
+        }),
+    );
+
+    const stored = await testDatabase()
+      .select({ deezer: songTable.deezerTrackId, spotify: songTable.spotifyTrackId })
+      .from(songTable)
+      .where(eq(songTable.id, created.song.id));
+    expect(stored).not.toContainEqual({
+      deezer: '67238735',
+      spotify: spotifyTrackOfNewDeezerTrack,
+    });
+    expect(stored).toHaveLength(1);
   });
 
   it('deletes the setlist entries naming a deleted song, and keeps the setlist', async () => {

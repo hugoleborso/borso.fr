@@ -26,7 +26,7 @@ describe('punch.repository', () => {
   beforeEach(async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
   });
 
   it('round-trips a punch via insert + listPunchesForEdition', async () => {

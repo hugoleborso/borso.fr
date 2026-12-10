@@ -5,6 +5,7 @@ import { makeEdition, makeRunner } from '../../../test/fixtures';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
 import { didInsertRunner } from '../runner/runner.repository';
+import { getDatabase } from '../database/client';
 
 const selfPunchResponseSchema = z.object({
   punch: z.object({
@@ -37,7 +38,7 @@ describe('self-punch controller (public, no admin middleware)', () => {
   beforeEach(async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
   });
 
   async function postSelfPunch(

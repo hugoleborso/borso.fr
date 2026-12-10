@@ -1544,6 +1544,12 @@
   "apps/pragma/api/src/helpers/persistence/insertion.core.ts": {
     "selectInsertionOutcome": "helper-module"
   },
+  "apps/pragma/api/src/helpers/persistence/unique-violation.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "apps/pragma/api/src/helpers/persistence/unique-violation.core.ts": {
+    "isUniqueViolation": "helper-module"
+  },
   "apps/pragma/api/src/helpers/reference/reference.core.test.ts": {
     "describe": "test-pure-unit"
   },
@@ -5338,11 +5344,5 @@
   },
   "packages/shared/persistence/database/conflict-abort.core.ts": {
     "isConflictAbort": "helper-module"
-  },
-  "packages/shared/persistence/database/unique-violation.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "packages/shared/persistence/database/unique-violation.core.ts": {
-    "isUniqueViolation": "helper-module"
   }
 }

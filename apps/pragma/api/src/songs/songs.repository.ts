@@ -1,4 +1,4 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, eq, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { compositionTable } from '../compositions/compositions.schema';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
@@ -231,10 +231,19 @@ export async function insertSongWithin(
   return rowToSong(row);
 }
 
+function spotifyTrackOfTheStoredDeezerTrack(updates: SongPersistedShape): {
+  readonly spotifyTrackId?: SQL;
+} {
+  if (updates.spotifyTrackId !== undefined || updates.deezerTrackId === undefined) return {};
+  return {
+    spotifyTrackId: sql`CASE WHEN ${songTable.deezerTrackId} IS DISTINCT FROM ${updates.deezerTrackId} THEN NULL ELSE ${songTable.spotifyTrackId} END`,
+  };
+}
+
 export async function updateSong(id: string, updates: SongPersistedShape): Promise<SongRow | null> {
   const [row] = await getDatabase()
     .update(songTable)
-    .set(encodeUpdate(updates))
+    .set({ ...encodeUpdate(updates), ...spotifyTrackOfTheStoredDeezerTrack(updates) })
     .where(eq(songTable.id, id))
     .returning(PROJECTION);
   return row === undefined ? null : rowToSong(row);

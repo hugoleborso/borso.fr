@@ -314,6 +314,21 @@ describe('/api/agent', () => {
     });
   });
 
+  it('refuses a todo.add extra pair holding a separator and stores no todo', async () => {
+    const refused = await postChanges([
+      {
+        op: 'todo.add',
+        list: 'personal',
+        text: 'Relire',
+        id: 'f6a7b8c9d0',
+        extra: [['pret_recap', 'a | b']],
+      },
+    ]);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: 'opération invalide', operationIndex: 0 });
+    expect(await getJson('/api/agent/export')).toMatchObject({ tables: { memory_todo: [] } });
+  });
+
   it('refuses a todo.update extra pair holding a separator, naming the operation', async () => {
     await postChanges([{ op: 'todo.add', list: 'personal', text: 'Relire', id: 'f6a7b8c9d0' }]);
     const refused = await postChanges([

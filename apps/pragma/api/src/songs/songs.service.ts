@@ -3,13 +3,10 @@ import type { DatabaseExecutor } from '../database/client';
 import { DEFAULT_SONG_ORIGIN } from '@domain/song-origin.core';
 import { collapseTracksOfOneSong, type ExternalSongHit } from './deezer.core';
 import { readDeezerTrack, searchExternal, type SearchExternalOptions } from './deezer.adapter';
-import { findCatalogueMatch, withStaleSpotifyTrackCleared } from './song-identity.core';
+import { findCatalogueMatch } from './song-identity.core';
 import { resolveSpotifyTrackId, type ResolveSpotifyOptions } from './spotify.adapter';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
-import {
-  isLostInsertRace,
-  isUniqueViolation,
-} from '@borso/shared/persistence/database/unique-violation';
+import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/unique-violation.core';
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { deleteAudioOfDeletedSong } from '../takes/takes.service';
 import { hasLineupChanged } from './song-lineup.core';
@@ -185,12 +182,10 @@ export async function patchSong(
   { kind: 'ok'; song: SongRow } | { kind: 'empty' } | { kind: 'not-found' } | DeezerTrackTaken
 > {
   if (Object.keys(input).length === 0) return { kind: 'empty' };
-  const isPreviousRead = input.defaultLineup !== undefined || input.deezerTrackId !== undefined;
-  const previous = isPreviousRead ? await findSongById(id) : null;
-  const update = withStaleSpotifyTrackCleared(input, previous?.deezerTrackId);
+  const previous = input.defaultLineup === undefined ? null : await findSongById(id);
   let song: SongRow | null;
   try {
-    song = await updateSong(id, await withResolvedSpotifyTrack(update, options));
+    song = await updateSong(id, await withResolvedSpotifyTrack(input, options));
   } catch (error) {
     return await refuseTakenDeezerTrack(error, input.deezerTrackId, id);
   }

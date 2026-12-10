@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { requireAdminSession } from '../auth/auth.middleware';
 import { createRunnerInputSchema } from './runner.schema';
 import {
+  BIB_TAKEN_REASON,
   createRunnerAsDto,
   getRunnerAsDto,
   listPunchesForRunner,
@@ -50,7 +51,7 @@ const adminRunnerRouter = new Hono()
       if (error instanceof RunnerAlreadyExistsError)
         return context.json({ error: error.message, reason: 'slug-taken' }, 409);
       if (error instanceof RunnerBibTakenError)
-        return context.json({ error: error.message, reason: 'bib-taken' }, 409);
+        return context.json({ error: error.message, reason: BIB_TAKEN_REASON }, 409);
       throw error;
     }
   });

@@ -1,5 +1,5 @@
 {
-  "id": "44f160b2-3538-44a2-b545-90c051dc850a",
+  "id": "e659632b-81b3-4214-a799-447b6b4526d2",
   "prevId": "bb766dbf-02cb-4ea4-8859-f851da628a2c",
   "version": "7",
   "dialect": "postgresql",
@@ -385,6 +385,45 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.runner_bib_claims": {
+      "name": "runner_bib_claims",
+      "schema": "",
+      "columns": {
+        "edition_slug": {
+          "name": "edition_slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bib": {
+          "name": "bib",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "runner_slug": {
+          "name": "runner_slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "runner_bib_claims_edition_slug_bib_pk": {
+          "name": "runner_bib_claims_edition_slug_bib_pk",
+          "columns": [
+            "edition_slug",
+            "bib"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.runners": {
       "name": "runners",
       "schema": "",
@@ -420,29 +459,7 @@
           "notNull": false
         }
       },
-      "indexes": {
-        "runners_edition_slug_bib_unique": {
-          "name": "runners_edition_slug_bib_unique",
-          "columns": [
-            {
-              "expression": "edition_slug",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "bib",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "runners_edition_slug_slug_pk": {

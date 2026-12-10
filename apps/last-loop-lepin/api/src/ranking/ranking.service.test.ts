@@ -21,8 +21,8 @@ describe('ranking.service', () => {
   beforeEach(async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
-    await didInsertRunner(makeRunner('bob'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('bob'));
   });
 
   it('throws EditionNotFoundError when the edition is unknown', async () => {

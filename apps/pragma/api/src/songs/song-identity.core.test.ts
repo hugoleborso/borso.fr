@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildSongIdentity,
-  findCatalogueMatch,
-  withStaleSpotifyTrackCleared,
-} from './song-identity.core';
+import { buildSongIdentity, findCatalogueMatch } from './song-identity.core';
 
 const WONDERWALL_TRACK_ID = '985745702';
 
@@ -79,35 +75,5 @@ describe('findCatalogueMatch', () => {
     expect(
       findCatalogueMatch([], { deezerTrackId: null, title: 'Wonderwall', artist: 'Oasis' }),
     ).toBe(null);
-  });
-});
-
-// @FollowsBlueprint test-pure-unit
-describe('withStaleSpotifyTrackCleared', () => {
-  it('clears the Spotify track when the Deezer track changes and no Spotify track is named', () => {
-    expect(withStaleSpotifyTrackCleared({ deezerTrackId: '2' }, '1')).toEqual({
-      deezerTrackId: '2',
-      spotifyTrackId: null,
-    });
-  });
-
-  it('keeps the update when the Deezer track is the one already stored', () => {
-    expect(withStaleSpotifyTrackCleared({ deezerTrackId: '1' }, '1')).toEqual({
-      deezerTrackId: '1',
-    });
-  });
-
-  it('keeps a Spotify track the update names', () => {
-    expect(withStaleSpotifyTrackCleared({ deezerTrackId: '2', spotifyTrackId: 'a' }, '1')).toEqual({
-      deezerTrackId: '2',
-      spotifyTrackId: 'a',
-    });
-  });
-
-  it('keeps an update that leaves the Deezer track alone', () => {
-    const update: { readonly title: string; readonly deezerTrackId?: string } = {
-      title: 'Wonderwall',
-    };
-    expect(withStaleSpotifyTrackCleared(update, '1')).toEqual({ title: 'Wonderwall' });
   });
 });

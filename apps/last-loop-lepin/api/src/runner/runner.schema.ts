@@ -1,4 +1,4 @@
-import { integer, pgTable, primaryKey, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { SLUG_CHARACTERS_PATTERN } from '@domain/edition-limits.core';
 import { MAXIMUM_BIB, MAXIMUM_RUNNER_NAME_LENGTH, MINIMUM_BIB } from '@domain/runner-limits.core';
@@ -14,10 +14,18 @@ export const runnersTable = pgTable(
     photoKey: text('photo_key'),
     bib: integer('bib'),
   },
-  (table) => [
-    primaryKey({ columns: [table.editionSlug, table.slug] }),
-    uniqueIndex('runners_edition_slug_bib_unique').on(table.editionSlug, table.bib),
-  ],
+  (table) => [primaryKey({ columns: [table.editionSlug, table.slug] })],
+);
+
+// @FollowsBlueprint schema-dsql-constraints
+export const runnerBibClaimsTable = pgTable(
+  'runner_bib_claims',
+  {
+    editionSlug: text('edition_slug').notNull(),
+    bib: integer('bib').notNull(),
+    runnerSlug: text('runner_slug').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.editionSlug, table.bib] })],
 );
 
 const SLUG_MIN_LENGTH = 2;

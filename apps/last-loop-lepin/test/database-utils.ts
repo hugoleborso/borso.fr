@@ -13,6 +13,7 @@ const ALL_TABLES: readonly string[] = [
   'loop_punch_claims',
   'manual_dnfs',
   'runners',
+  'runner_bib_claims',
   'editions',
   'auth_attempts',
   'admin_credentials',

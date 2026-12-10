@@ -85,7 +85,7 @@ describe('runner.service', () => {
     ];
 
     const outcomes = await runWithWritesToTableHeld(
-      'runners',
+      'runner_bib_claims',
       2,
       async () => await Promise.allSettled(drafts.map(async (draft) => await createRunner(draft))),
     );

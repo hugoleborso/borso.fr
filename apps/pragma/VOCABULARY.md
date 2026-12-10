@@ -55,6 +55,8 @@ the shared folder of the band's photos. A member types it in the app.
 
 Lives in: `api/src/band-links/` (`band_link`), with its rule in `domain/band-link.core.ts`
 
+Invariants: `api/src/band-links/INVARIANTS.md`
+
 Not to be confused with: a song's listening links, which belong to one
 song, nor the links of the band tab's menu, which open pragma's own pages.
 
@@ -825,6 +827,8 @@ wrote about that gap.
 A note the band leaves about going from one specific song into another.
 
 Lives in: `api/src/transitions/`
+
+Invariants: `api/src/transitions/INVARIANTS.md`
 
 ## Upload
 

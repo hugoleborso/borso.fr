@@ -6,6 +6,7 @@ import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
 import { didInsertRunner } from '../runner/runner.repository';
 import { listEditionPunches } from './punch.service';
+import { getDatabase } from '../database/client';
 
 const punchResponseSchema = z.object({
   punch: z.object({
@@ -41,7 +42,7 @@ describe('admin punch controller', () => {
   beforeEach(async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
   });
 
   async function postPunch(body: { editionSlug: string; runnerSlug: string }, cookie: string) {

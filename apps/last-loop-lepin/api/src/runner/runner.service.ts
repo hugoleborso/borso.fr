@@ -1,4 +1,3 @@
-import { isUniqueViolation } from '@borso/shared/persistence/database/unique-violation';
 import type { DatabaseExecutor } from '../database/client';
 import { listEditionPunches } from '../punch/punch.service';
 import type { LoopPunch } from '../punch/punch.types';
@@ -6,13 +5,16 @@ import { type RunnerDto, toRunnerDto } from './runner.dto.utils';
 import { readPhotosCdnHost } from './runner.environment';
 import {
   deleteAllEditionRunners,
+  didClaimBib,
+  didInsertRunner,
   findRunner,
   listRunnersForEdition,
-  didInsertRunner,
+  runInOneTransaction,
 } from './runner.repository';
 import type { Runner } from './runner.types';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 
 // @FollowsBlueprint named-domain-error
 export class RunnerAlreadyExistsError extends Error {
@@ -51,21 +53,21 @@ export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
     photoKey: input.photoKey ?? null,
     bib: input.bib ?? null,
   };
-  if (!(await didInsertRunnerUnlessBibTaken(runner))) {
-    throw new RunnerAlreadyExistsError(
-      `runner "${input.slug}" already in edition "${input.editionSlug}"`,
-    );
-  }
+  await runInOneTransaction(async (executor) => {
+    if (!(await didInsertRunner(executor, runner))) {
+      throw new RunnerAlreadyExistsError(
+        `runner "${input.slug}" already in edition "${input.editionSlug}"`,
+      );
+    }
+    await claimBibUnlessTaken(executor, runner);
+  });
   return runner;
 }
 
-async function didInsertRunnerUnlessBibTaken(runner: Runner): Promise<boolean> {
-  try {
-    return await didInsertRunner(runner);
-  } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
-    throw new RunnerBibTakenError(`bib ${runner.bib} already in edition "${runner.editionSlug}"`);
-  }
+async function claimBibUnlessTaken(executor: DatabaseExecutor, runner: Runner): Promise<void> {
+  const { bib } = runner;
+  if (bib === null || (await didClaimBib(executor, { ...runner, bib }))) return;
+  throw new RunnerBibTakenError(`bib ${bib} already in edition "${runner.editionSlug}"`);
 }
 
 export async function getRunner(editionSlug: string, runnerSlug: string): Promise<Runner> {
@@ -115,5 +117,8 @@ export async function clearEditionRoster(
 }
 
 export async function seedRunner(runner: Runner): Promise<void> {
-  await didInsertRunner(runner);
+  await runInOneTransaction(async (executor) => {
+    if (!(await didInsertRunner(executor, runner))) return;
+    await claimBibUnlessTaken(executor, runner);
+  });
 }

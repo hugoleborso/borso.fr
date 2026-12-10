@@ -3,10 +3,7 @@ import { projectConcertPrize, readConcertPrizeIcon } from '@domain/concert-prize
 import { canonicalizeEmail, isDisposableEmail } from '@domain/registration-email.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { getMembersSortedByFirstName } from '../members/members.service';
-import {
-  isLostInsertRace,
-  isUniqueViolation,
-} from '@borso/shared/persistence/database/unique-violation';
+import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/unique-violation.core';
 import type { DatabaseExecutor } from '../database/client';
 import { didClaimConcertWithin } from '../sessions/sessions.service';
 import {

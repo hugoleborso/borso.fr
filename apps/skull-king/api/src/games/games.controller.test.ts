@@ -29,6 +29,7 @@ import { GONE_STATUS_CODE } from '../realtime/broadcast.adapter';
 import { useConnectionPoster } from '../realtime/connection-poster.setup';
 import { insertGameUnlessCodeTaken, runInOneTransaction } from './games.repository';
 import { buildSocketReply } from '../realtime/realtime.service';
+import { answerSocketEvent } from '../main.websocket';
 
 const broadcastSchema = z.object({ kind: z.literal('game'), game: gameViewSchema });
 
@@ -756,6 +757,26 @@ describe('the live channel', () => {
       const message: unknown = JSON.parse(delivery.data);
       expect(message).toEqual({ kind: 'game', game: gameViewSchema.parse(answered) });
     }
+  });
+
+  it('ignores a command a phone sends on the socket, and leaves the stored game as it was', async () => {
+    const created = await createAGame();
+    await buildSocketReply({
+      requestContext: { connectionId: 'phone-1', routeKey: '$connect' },
+      queryStringParameters: { code: created.joinCode },
+    });
+    const before = await readGameView(created.joinCode);
+    const commandOnTheSocket = {
+      requestContext: { connectionId: 'phone-1', routeKey: '$default' },
+      body: JSON.stringify({ joinCode: created.joinCode, playerId: seatId(created, 0), bid: 1 }),
+    };
+
+    const reply = await answerSocketEvent(commandOnTheSocket);
+
+    const after = await readGameView(created.joinCode);
+    expect(reply.statusCode).toBe(200);
+    expect(after).toEqual({ ...before, readAt: after.readAt });
+    expect(delivered).toEqual([]);
   });
 
   it('forgets a phone that has gone away, and still pushes to the others', async () => {

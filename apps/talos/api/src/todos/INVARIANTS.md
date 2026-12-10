@@ -10,4 +10,4 @@ is relative to `apps/talos/`.
 Held by: `todos.controller.test.ts` › keeps one todo when the same line the memory never held is restored twice at once
 - A todo pair never holds a separator or a line break, whichever operation
   writes it, since a todo is written back as one line.
-Held by: `api/src/memory/memory-changes.schema.test.ts` › refuses the todo add extra pair %j
+Held by: `api/src/agent/agent.controller.test.ts` › refuses a todo.add extra pair holding a separator and stores no todo

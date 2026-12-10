@@ -19,6 +19,7 @@ import {
   registerSelfPunch,
   voidPunch,
 } from './punch.service';
+import { getDatabase } from '../database/client';
 
 // @FollowsBlueprint test-repository-integration
 describe('punch.service', () => {
@@ -33,7 +34,7 @@ describe('punch.service', () => {
   beforeEach(async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
   });
 
   it('rejects punches before the race starts', async () => {

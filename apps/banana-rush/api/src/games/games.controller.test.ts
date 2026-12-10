@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import {
   countGames,
   listConnectionIds,
@@ -15,6 +16,7 @@ import {
   bid,
   claimMySeat,
   type GameSnapshot,
+  gameViewSchema,
   hostAGame,
   joinTheGame,
   readError,
@@ -30,6 +32,8 @@ import { GONE_STATUS_CODE } from '../realtime/broadcast.adapter';
 import { useConnectionPoster } from '../realtime/connection-poster.setup';
 import { buildSocketReply } from '../realtime/realtime.service';
 import { buildJoinCode } from './join-code.utils';
+
+const broadcastSchema = z.object({ kind: z.literal('game'), game: gameViewSchema });
 
 vi.mock(import('./join-code.utils'), async (importOriginal) => {
   const original = await importOriginal();
@@ -689,6 +693,43 @@ describe('the live channel', () => {
 
   afterEach(() => {
     useConnectionPoster({ postToConnection: () => Promise.resolve(undefined) });
+  });
+
+  it('pushes the game a write answers to every phone connected to that game', async () => {
+    const host = await hostAGame();
+    const elsewhere = await hostAGame();
+    const connections = [
+      { connectionId: 'phone-1', code: host.game.joinCode },
+      { connectionId: 'phone-2', code: host.game.joinCode },
+      { connectionId: 'phone-elsewhere', code: elsewhere.game.joinCode },
+    ];
+    for (const { connectionId, code } of connections) {
+      await buildSocketReply({
+        requestContext: { connectionId, routeKey: '$connect' },
+        queryStringParameters: { code },
+      });
+    }
+    const messages: { readonly connectionId: string; readonly data: string }[] = [];
+    useConnectionPoster({
+      postToConnection: ({ ConnectionId, Data }) => {
+        messages.push({ connectionId: ConnectionId, data: Data });
+        return Promise.resolve(undefined);
+      },
+    });
+
+    await joinTheGame(host.game.joinCode, 'Zoe', 'lemur');
+
+    const stored = await readGameView(host.game.joinCode);
+    expect(messages.map((message) => message.connectionId).toSorted()).toEqual([
+      'phone-1',
+      'phone-2',
+    ]);
+    for (const message of messages) {
+      expect(broadcastSchema.parse(JSON.parse(message.data))).toEqual({
+        kind: 'game',
+        game: stored,
+      });
+    }
   });
 
   it('forgets a phone that has gone away, and still pushes to the others', async () => {

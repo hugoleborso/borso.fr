@@ -39,8 +39,8 @@ describe('ranking controller', () => {
   beforeEach(async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
-    await didInsertRunner(makeRunner('bob'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('bob'));
   });
 
   it('returns 404 on unknown edition', async () => {
@@ -60,8 +60,8 @@ describe('ranking controller', () => {
   it('marks identical loop+time entries as ex-aequo after race end', async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
-    await didInsertRunner(makeRunner('bob'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('bob'));
     await insertPunch(getDatabase(), makePunch('alice', 1, '2026-09-19T06:55:00.000+02:00'));
     await insertPunch(getDatabase(), makePunch('bob', 1, '2026-09-19T06:55:00.000+02:00'));
 
@@ -75,8 +75,8 @@ describe('ranking controller', () => {
   it('puts late DNF runners after the survivors', async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
-    await didInsertRunner(makeRunner('bob'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('bob'));
     await insertPunch(getDatabase(), makePunch('alice', 1, '2026-09-19T06:55:00+02:00'));
     await insertPunch(getDatabase(), makePunch('alice', 2, '2026-09-19T07:55:00+02:00'));
 
@@ -95,7 +95,10 @@ describe('ranking controller', () => {
     try {
       await truncateAllTables();
       await didInsertEdition(makeEdition({ status: 'live' }));
-      await didInsertRunner(makeRunner('borso', { photoKey: 'lepin-2026/borso/x.jpg' }));
+      await didInsertRunner(
+        getDatabase(),
+        makeRunner('borso', { photoKey: 'lepin-2026/borso/x.jpg' }),
+      );
       vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
       const response = await app.request('/api/standings/lepin-2026');
       const body = standingsResponseSchema.parse(await response.json());
@@ -114,8 +117,8 @@ describe('ranking controller', () => {
   it('surfaces fastestLap on the response body and matches the seeded record holder', async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertRunner(makeRunner('alice'));
-    await didInsertRunner(makeRunner('bob'));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('bob'));
     await insertPunch(getDatabase(), makePunch('alice', 1, '2026-09-19T06:55:00+02:00'));
     await insertPunch(getDatabase(), makePunch('bob', 1, '2026-09-19T06:58:00+02:00'));
 
@@ -128,8 +131,8 @@ describe('ranking controller', () => {
   it('exposes GET /standings/:slug/laps.csv with a header row and one row per runner', async () => {
     await truncateAllTables();
     await didInsertEdition(makeEdition({ status: 'finished' }));
-    await didInsertRunner(makeRunner('alice', { bib: 1 }));
-    await didInsertRunner(makeRunner('bob', { bib: 2 }));
+    await didInsertRunner(getDatabase(), makeRunner('alice', { bib: 1 }));
+    await didInsertRunner(getDatabase(), makeRunner('bob', { bib: 2 }));
     await insertPunch(getDatabase(), makePunch('alice', 1, '2026-09-19T06:55:00+02:00'));
     await insertPunch(getDatabase(), makePunch('bob', 1, '2026-09-19T06:58:00+02:00'));
 
