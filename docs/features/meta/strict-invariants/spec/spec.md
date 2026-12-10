@@ -41,6 +41,8 @@ invariant, and chose on 2026-12-10 to keep only the first kind.
    reads that the bib is taken, in fr and en, instead of the slug message.
 9. The stop hook that asks for screenshots no longer counts a pushed test file
    under site/src as a screen change.
+10. On the last-loop-lepin admin, the runner form's error shows in full
+    whatever the number of runners, and the edition's dates fit a 375 px card.
 
 ## Out of scope
 
