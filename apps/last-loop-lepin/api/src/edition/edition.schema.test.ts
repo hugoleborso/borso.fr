@@ -44,6 +44,15 @@ describe('editionSlugSchema', () => {
   });
 });
 
+describe('editionSlugSchema length', () => {
+  it('accepts an edition slug of 3 to 64 characters and nothing shorter or longer', () => {
+    expect(editionSlugSchema.safeParse('abc').success).toBe(true);
+    expect(editionSlugSchema.safeParse('a'.repeat(64)).success).toBe(true);
+    expect(editionSlugSchema.safeParse('ab').success).toBe(false);
+    expect(editionSlugSchema.safeParse('a'.repeat(65)).success).toBe(false);
+  });
+});
+
 describe('gpxMetadataSchema', () => {
   it('accepts a track with no per-point arrays', () => {
     expect(gpxMetadataSchema.safeParse(metadata({ points })).success).toBe(true);

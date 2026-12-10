@@ -3,6 +3,14 @@ import catalogue from '../i18n/fr.json';
 import { selectClosenessNameKey } from './closeness-name.core';
 
 const LEVELS = [0, 1, 2, 3, 4, 5] as const;
+const CATALOGUE_NAMES = [
+  [0, 'Contacts', 'Périphérie'],
+  [1, 'Bonnes relations', 'Contexte'],
+  [2, 'Copains', 'Secondaire'],
+  [3, 'Amis', 'Suivi'],
+  [4, 'Proches', 'Important'],
+  [5, 'Intimes', 'Au cœur'],
+] as const;
 
 // @FollowsBlueprint test-pure-unit
 describe('selectClosenessNameKey', () => {
@@ -28,14 +36,7 @@ describe('selectClosenessNameKey', () => {
     },
   );
 
-  it.each([
-    [0, 'Contacts', 'Périphérie'],
-    [1, 'Bonnes relations', 'Contexte'],
-    [2, 'Copains', 'Secondaire'],
-    [3, 'Amis', 'Suivi'],
-    [4, 'Proches', 'Important'],
-    [5, 'Intimes', 'Au cœur'],
-  ] as const)(
+  it.each(CATALOGUE_NAMES)(
     'reads level %i as « %s » for a person and « %s » for any other kind in the catalogue',
     (level, personName, otherName) => {
       expect(catalogue[`closeness.name.person.${level}`]).toBe(personName);

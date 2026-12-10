@@ -30,8 +30,13 @@ invariant, and chose on 2026-12-10 to keep only the first kind.
 5. A test cited for a kept rule asserts the property on the data, read back
    after the write, and not only the answer of one route.
 
+6. A duty of every write, such as telling the open screens or phones what
+   changed, is an invariant too, because a new write route can forget it.
+7. A defect a kept rule reveals is fixed: a talos todo added with a separator
+   in a pair, the last talos passkey removed by two requests at once, and two
+   last-loop-lepin runners of one edition sharing a bib.
+
 ## Out of scope
 
 - A gate that sorts rules. Whether a rule answers yes is a reviewer's call.
-- Changing production code, except a defect a kept rule reveals.
 - Nothing a user of any application sees changes.

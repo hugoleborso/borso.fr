@@ -1,5 +1,6 @@
 import type { DeckLineEvent } from '@domain/deck-line-event.core';
 import { describe, expect, it } from 'vitest';
+import { listDeckCards } from '@/decks/card.core';
 import {
   buildPersonalDecks,
   checkLineAdd,
@@ -234,6 +235,24 @@ describe('buildPersonalDecks', () => {
       movesSan: ['e4', 'e6', 'd4'],
       movesUci: FRENCH,
     });
+  });
+
+  it('keeps its own card at a position a file deck also holds', () => {
+    const [white] = buildPersonalDecks(linesOf([buildEvent(1)]));
+    if (white === undefined) throw new Error('one line builds the white deck');
+    const fileDeck = {
+      ...white,
+      id: 'sicilian-closed',
+      cards: white.cards.map((card) => ({
+        ...card,
+        deckId: 'sicilian-closed',
+        cardId: card.cardId.replace('my-lines-white', 'sicilian-closed'),
+      })),
+    };
+    const atStart = listDeckCards([fileDeck, white]).filter(
+      (card) => card.kind === 'move' && card.positionKey === START_KEY,
+    );
+    expect(atStart.map((card) => card.deckId)).toEqual(['sicilian-closed', 'my-lines-white']);
   });
 
   it('tells a personal deck from a file deck', () => {

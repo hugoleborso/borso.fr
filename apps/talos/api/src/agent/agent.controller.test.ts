@@ -194,6 +194,44 @@ describe('/api/agent', () => {
     });
   });
 
+  it('stores a page without the lines of its computed sections, their headings kept', async () => {
+    const response = await postChanges([
+      {
+        op: 'entity.upsert',
+        slug: ALICE,
+        kind: 'personne',
+        title: 'Alice Martin',
+        body: '# Alice\n\n## Faits\n\n- ville: Lyon\n## Comprend\n\n- [[second-brain/projets/potager]]\n## Faits récents\n\n- 2026-11-02 | [[second-brain/projets/potager]] | fèves commandées\n',
+      },
+    ]);
+    expect(await getJson('/api/agent/export')).toMatchObject({
+      tables: {
+        memory_entity: [
+          { slug: ALICE, body: '# Alice\n\n## Faits\n\n## Comprend\n\n## Faits récents\n\n' },
+        ],
+      },
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it('archives a page and removes a todo by a flag, deleting no row', async () => {
+    await postChanges(SEED);
+    const response = await postChanges([
+      { op: 'entity.archive', slug: ACME },
+      { op: 'todo.remove', id: 'a1b2c3d4e5' },
+    ]);
+    expect(response.status).toBe(200);
+    expect(await getJson('/api/agent/export')).toMatchObject({
+      tables: {
+        memory_entity: expect.arrayContaining([
+          expect.objectContaining({ slug: ACME, archived: true }),
+          expect.objectContaining({ slug: ALICE, archived: false }),
+        ]),
+        memory_todo: [expect.objectContaining({ id: 'a1b2c3d4e5', removed: true })],
+      },
+    });
+  });
+
   it('tags a todo through the extra of todo.update, keeping its id and its other pairs', async () => {
     await postChanges([
       {
@@ -558,6 +596,9 @@ describe('the draft.delete operation', () => {
   it('refuses a status change on a removed draft, and keeps it removed through an upsert', async () => {
     await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
     const status = await postChanges([{ op: 'draft.status', slug: DRAFT, status: 'envoye' }]);
+    expect(await readStoredDrafts()).toMatchObject([
+      { slug: DRAFT, status: 'pret', removed: true },
+    ]);
     expect(status.status).toBe(404);
     const upsert = await postChanges([{ ...UPSERT, subject: 'Un thé ?' }]);
     expect(upsert.status).toBe(200);

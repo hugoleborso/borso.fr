@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +16,7 @@ import {
 } from './trainer-page.test-utils';
 
 const factory = new IDBFactory();
+const ARROW_ID_PREFIX = /^bors-board-arrowhead-\d+-/;
 const CLASSICAL_LINE = [/^1\. e4/, /^1\.\.\. e5/, /^2\. Nf3/, /^2\.\.\. Nc6/, /^3\. Bc4/];
 
 async function openExplore(): Promise<void> {
@@ -29,6 +30,18 @@ async function playCandidate(notation: RegExp): Promise<void> {
 
 async function playClassicalLine(): Promise<void> {
   for (const notation of CLASSICAL_LINE) await playCandidate(notation);
+}
+
+function listArrowMoves(): string[] {
+  const region = screen.getByRole('region', { name: 'Explore' });
+  return [...region.querySelectorAll('marker')].map((marker) =>
+    marker.id.replace(ARROW_ID_PREFIX, ''),
+  );
+}
+
+function readFirstSquare(): string | null {
+  const region = screen.getByRole('region', { name: 'Explore' });
+  return region.querySelector('[data-square]')?.getAttribute('data-square') ?? null;
 }
 
 // @FollowsBlueprint test-component-render
@@ -74,6 +87,34 @@ describe('the open explorer and the personal deck', () => {
     expect(screen.getByText('This line holds no move of yours')).toBeTruthy();
   });
 
+  it('keeps the moves played while the reader visits another tab', async () => {
+    await openExplore();
+    await playCandidate(/^1\. e4/);
+    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await openExplore();
+    expect(screen.getByRole('button', { name: 'Take back the last move' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+    expect(screen.getByRole('button', { name: /^1\.\.\. e5/ })).toBeTruthy();
+  });
+
+  it('draws an arrow for every move the book knows', async () => {
+    await openExplore();
+    expect(listArrowMoves()).toEqual(['e2-e4']);
+    await playCandidate(/^1\. e4/);
+    expect(listArrowMoves()).toEqual(['e7-e5']);
+  });
+
+  it('says the position is outside the known openings once the moves leave the book', async () => {
+    await openExplore();
+    expect(screen.queryByText('Outside the known openings')).toBeNull();
+    act(() => {
+      replaceExplorerMoves(['a2a3']);
+    });
+    expect(screen.getByText('Outside the known openings').getAttribute('role')).toBe('status');
+  });
+
   // @FollowsBlueprint test-scenario-e2e
   it('adds a line to My lines, refuses it a second time, shows it on Decks and removes it', async () => {
     await openExplore();
@@ -112,5 +153,27 @@ describe('the open explorer and the personal deck', () => {
       const storedKinds = (await listStoredDeckLineEvents(factory)).map((event) => event.kind);
       expect(storedKinds.toSorted()).toEqual(['line-added', 'line-removed']);
     });
+  });
+
+  it('turns the board to the side he plays, and adds a line for that side', async () => {
+    await openExplore();
+    expect(readFirstSquare()).toBe('a8');
+    await userEvent.click(screen.getByRole('button', { name: 'Side you play' }));
+    expect(readFirstSquare()).toBe('h1');
+    await playClassicalLine();
+    await userEvent.click(screen.getByRole('button', { name: 'Add to my deck' }));
+    expect(screen.getByText('Added to My lines, Black')).toBeTruthy();
+    await vi.waitFor(async () => {
+      expect(await listStoredDeckLineEvents(factory)).toContainEqual(
+        expect.objectContaining({ kind: 'line-added', side: 'black' }),
+      );
+    });
+  });
+
+  it('lists My lines after the decks the app ships', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
+    const myLines = screen.getByRole('button', { name: /^My lines/ });
+    expect(shipped.compareDocumentPosition(myLines)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

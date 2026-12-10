@@ -27,6 +27,12 @@ describe('loadOpenings', () => {
     expect(await loadOpenings()).toEqual({ ok: true, openings: bundledOpenings });
   });
 
+  it('falls back to the bundled openings when the download holds none', async () => {
+    source.fetchOpeningsDocument.mockResolvedValue([]);
+
+    expect(await loadOpenings()).toEqual({ ok: true, openings: bundledOpenings });
+  });
+
   it('falls back to the bundled openings when the download is malformed, and says so once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     source.fetchOpeningsDocument.mockResolvedValue([{ id: 1 }]);

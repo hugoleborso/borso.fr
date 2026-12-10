@@ -50,8 +50,6 @@ Lives in: `api/src/proposals/`
 
 - Code: `Proposal` (`category`, `status`, `priority`, `createdOn`, `expiresOn`, `why`, `draft` for « Ce que Talos propose », `options` for « Options », each one an `option` a decision may name, `decisions`).
 
-Invariants: `api/src/proposals/INVARIANTS.md`
-
 Not to be confused with: a draft, which Talos prepares for the owner to send.
 
 ## Brief
@@ -72,8 +70,6 @@ Lives in: `api/src/commitments/`
 
 - Code: `Commitment` (`path`, `title`, `direction`, `counterpart` for a wikilink in `qui`, `counterpartName` for a plain name in `qui`, `action` for `quoi`, `dueDate` for `echeance`). `direction` is `owed` for `moi->eux` (the owner promised) and `awaited` for `eux->moi`.
 
-Invariants: `api/src/commitments/INVARIANTS.md`
-
 ## Source
 
 What a todo or a commitment came from: `src` on a todo line, `sources` in a commitment's front matter.
@@ -91,8 +87,6 @@ The coming birthdays, read from the state `anniversaires` (`etat/anniversaires.j
 Lives in: `api/src/birthdays/`
 
 - Code: `BirthdaysDigest` (`generatedAt` for `genere`, `birthdays` for `anniversaires`), `UpcomingBirthday` (`page`, `title` for `titre`, `date`, `daysUntil` for `dans_jours`, `age`).
-
-Invariants: `api/src/birthdays/INVARIANTS.md`
 
 Not to be confused with: a relation of the graph, which links two pages.
 
@@ -212,8 +206,6 @@ Lives in: `api/src/graph/`
 
 - Code: `Graph`, `GraphNode` (`id`, `title`, `type`, `proximity` for `proximite`, `createdOn`), `GraphEdge` (`source`, `target`, `relation`, `since` for `depuis`, `until` for `jusqu'à`, `seen` for `vu`, `createdOn`, `isClosed`). `createdOn` is the Paris day the row was written. The screen's views are `around` (« Autour de »), `topics` (« Sujets ») and `week` (« Semaine »). A `neighbour` is the other end of a relation touching the centred page, and its `role` is the verb read from the centred page's side.
 
-Invariants: `api/src/graph/INVARIANTS.md`
-
 ## Page
 
 One markdown file of the private repository's notes.
@@ -221,8 +213,6 @@ One markdown file of the private repository's notes.
 Lives in: `api/src/pages/`
 
 - Code: `Page` (`path`, `title`, `type`, `frontMatter`, `markdown`, `outgoingLinks`, `incomingLinks`, `summarizedOn` for the summary day of an entity, null otherwise).
-
-Invariants: `api/src/pages/INVARIANTS.md`
 
 ## Talk to Talos
 
@@ -241,8 +231,6 @@ One successful fire of the Claude Code routine, started by a decision on a propo
 Lives in: `api/src/routine/`, `site/src/lib/routine-run.core.ts`
 
 - Code: `routineRunTable` and its row `RoutineRunRow` (`firedAt`, `trigger`, `subject`, `sessionUrl`), answered by the API as `RoutineRun`; `RoutineTrigger` (`proposition` or `message`, the word that starts the fired line, so it stays in French for a decision).
-
-Invariants: `api/src/routine/INVARIANTS.md`
 
 Not to be confused with: a run report, which says when a scheduled scan last went through; a routine run is started by the owner and has a conversation to open.
 
@@ -287,8 +275,6 @@ What is not content, held in the DSQL database.
 Lives in: `api/src/auth/`
 
 - Code: `Passkey`, `Session`, `PushSubscription` (the last in `api/src/push/`).
-
-Invariants: `api/src/auth/INVARIANTS.md`
 
 ## Memory
 

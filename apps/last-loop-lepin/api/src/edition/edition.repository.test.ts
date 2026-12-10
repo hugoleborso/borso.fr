@@ -1,5 +1,7 @@
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { truncateAllTables } from '../../../test/database-utils';
+import { getDatabase } from '../database/client';
 import { makeEdition } from '../../../test/fixtures';
 import {
   findEditionBySlug,
@@ -7,6 +9,7 @@ import {
   listEditions,
   updateEditionStatus,
 } from './edition.repository';
+import { editionsTable } from './edition.schema';
 
 // @FollowsBlueprint test-repository-integration
 describe('edition.repository', () => {
@@ -20,6 +23,29 @@ describe('edition.repository', () => {
     expect(found?.slug).toBe('lepin-2026');
     expect(found?.intervalMinutes).toBe(60);
     expect(found?.gpx.distanceMeters).toBeGreaterThan(0);
+  });
+
+  it('refuses to read an edition stored in a state the race does not have', async () => {
+    await didInsertEdition(makeEdition());
+    await getDatabase()
+      .update(editionsTable)
+      .set({ status: 'cancelled' })
+      .where(eq(editionsTable.slug, 'lepin-2026'));
+    await expect(findEditionBySlug('lepin-2026')).rejects.toThrow('unknown edition status');
+  });
+
+  it('refuses to read an edition whose stored track does not hold together', async () => {
+    const edition = makeEdition();
+    await didInsertEdition(edition);
+    const timingsShorterThanTheTrack = {
+      ...edition.gpx,
+      trackJson: { points: [{ lat: 45.55, lng: 5.78 }], pointTimeFractions: [0, 1] },
+    };
+    await getDatabase()
+      .update(editionsTable)
+      .set({ gpx: JSON.stringify(timingsShorterThanTheTrack) })
+      .where(eq(editionsTable.slug, 'lepin-2026'));
+    await expect(findEditionBySlug('lepin-2026')).rejects.toThrow('pointTimeFractions.length');
   });
 
   it('findEditionBySlug returns null on unknown slug', async () => {

@@ -14,6 +14,7 @@ import {
   markPunchCorrected,
   markPunchVoided,
 } from './punch.repository';
+import { loopPunchesTable } from './punch.schema';
 
 /**
  * @Blueprint test-repository-integration
@@ -42,6 +43,15 @@ describe('punch.repository', () => {
     await markPunchVoided(getDatabase(), punch.id, new Date('2026-09-19T07:00:00+02:00'));
     const active = await findActivePunchForLoop('lepin-2026', 'alice', 1);
     expect(active).toBeNull();
+  });
+
+  it('reads a punch stored with no source as an organiser punch', async () => {
+    const punch = makePunch('alice', 1, '2026-09-19T06:55:00+02:00');
+    await getDatabase()
+      .insert(loopPunchesTable)
+      .values({ ...punch, source: null });
+    const found = await findPunchById(punch.id);
+    expect(found?.source).toBe('admin');
   });
 
   it('findPunchById returns the row', async () => {

@@ -128,6 +128,15 @@ describe('DELETE /api/drafts/:slug', () => {
     expect(exported.tables.memory_draft).toMatchObject([{ slug: DRAFT_PAGE, removed: true }]);
   });
 
+  it('deletes the draft in the memory alone, calling no outside service', async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    const deleted = await deleteDraft(DRAFT_SLUG, await signIn());
+    vi.unstubAllGlobals();
+    expect(deleted.status).toBe(200);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('answers 404 for a draft already deleted, and writes no second event', async () => {
     const cookie = await signIn();
     await deleteDraft(DRAFT_SLUG, cookie);

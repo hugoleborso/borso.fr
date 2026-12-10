@@ -24,6 +24,13 @@ describe('runnerSlugSchema', () => {
     expect(runnerSlugSchema.safeParse('alice_2').success).toBe(false);
   });
 
+  it('accepts a runner slug of 2 to 64 characters and nothing shorter or longer', () => {
+    expect(runnerSlugSchema.safeParse('ab').success).toBe(true);
+    expect(runnerSlugSchema.safeParse('a'.repeat(64)).success).toBe(true);
+    expect(runnerSlugSchema.safeParse('a').success).toBe(false);
+    expect(runnerSlugSchema.safeParse('a'.repeat(65)).success).toBe(false);
+  });
+
   it('refuses a slug outside the length bounds', () => {
     expect(runnerSlugSchema.safeParse('a').success).toBe(false);
     expect(runnerSlugSchema.safeParse('a'.repeat(65)).success).toBe(false);
@@ -49,6 +56,11 @@ describe('createRunnerInputSchema', () => {
     for (const bib of [0, -1, 12.5, MAXIMUM_BIB + 1]) {
       expect(createRunnerInputSchema.safeParse(runner({ bib })).success).toBe(false);
     }
+  });
+
+  it('accepts a bib up to 9999 and refuses 10000', () => {
+    expect(createRunnerInputSchema.safeParse(runner({ bib: MAXIMUM_BIB })).success).toBe(true);
+    expect(createRunnerInputSchema.safeParse(runner({ bib: MAXIMUM_BIB + 1 })).success).toBe(false);
   });
 
   it('accepts a photo key, or null for a runner with no photo yet', () => {

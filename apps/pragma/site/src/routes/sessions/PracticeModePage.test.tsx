@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -127,6 +127,25 @@ describe('practice mode', () => {
 
     expect(await screen.findByRole('heading', { name: 'Valerie' })).toBeTruthy();
     expect(stub?.calls.every((request) => request.method === 'GET')).toBe(true);
+  });
+
+  it('writes the quick note to the setlist entry of the current song', async () => {
+    renderPracticeMode();
+    await screen.findByRole('heading', { name: 'Superstition' });
+    fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
+    await screen.findByRole('heading', { name: 'Valerie' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Note' }));
+    fireEvent.change(await screen.findByLabelText('Notes'), { target: { value: 'Slower intro' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    const write = await waitFor(() => {
+      const sent = stub?.calls.find((request) => request.method === 'PUT');
+      if (sent === undefined) throw new Error('no entry write yet');
+      return sent;
+    });
+    expect(new URL(write.url).pathname).toBe(`/api/setlists/${SETLIST.id}/entries/entry-b`);
+    expect(await write.clone().json()).toStrictEqual({ notes: 'Slower intro' });
   });
 
   it('resumes on the song it was on after a reload the same day', async () => {

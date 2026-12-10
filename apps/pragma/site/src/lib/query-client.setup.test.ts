@@ -114,6 +114,19 @@ describe('the query cache saved on the phone', () => {
     expect(queryClient.getDefaultOptions().queries?.gcTime).toBe(queryCachePersistOptions.maxAge);
   });
 
+  it('restores no band data from a copy saved more than seven days ago', async () => {
+    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
+    await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+    queryClient.clear();
+    const savedAt = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(savedAt + SEVEN_DAYS_MS + 1);
+
+    await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
+
+    vi.restoreAllMocks();
+    expect(queryClient.getQueryData(songKeys.list())).toBeUndefined();
+  });
+
   it('saves the queries under its own key and never a write waiting for the network', async () => {
     queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
     queryClient.getMutationCache().build(queryClient, { mutationKey: songKeys.all }, PAUSED_WRITE);

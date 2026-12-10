@@ -11,6 +11,7 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { sendFileToPresignedUrl } from '../../lib/object-upload.adapter';
 import { renderPdfPosterAsPng } from '../../lib/pdf-poster.adapter';
+import { POSTER_MAX_BYTES } from '../../routes/concerts/concert-public-page.core';
 import { ConcertPublicPagePanel } from './ConcertPublicPagePanel';
 
 vi.mock('../../lib/pdf-poster.adapter', () => ({ renderPdfPosterAsPng: vi.fn() }));
@@ -185,6 +186,33 @@ describe('the public page tab of a concert', () => {
         { message: null, prizeLabel: '2 tickets', prizeIcon: 'ticket' },
       ]);
     });
+  });
+
+  it('clears a blank prize label', async () => {
+    const fetchStub = renderPanel();
+    fireEvent.change(await screen.findByLabelText('Prize to win'), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => {
+      expect(await sentPatches(fetchStub)).toEqual([expect.objectContaining({ prizeLabel: null })]);
+    });
+  });
+
+  it('refuses a poster drawn from a PDF past the size limit, and uploads nothing', async () => {
+    const tooLarge = new File([new Uint8Array(POSTER_MAX_BYTES + 1)], 'poster.png', {
+      type: 'image/png',
+    });
+    vi.mocked(renderPdfPosterAsPng).mockResolvedValueOnce(tooLarge);
+    const pdf = new File(['%PDF'], 'affiche.pdf', { type: 'application/pdf' });
+    const fetchStub = renderPanel();
+    await screen.findByRole('button', { name: 'Remove' });
+    const picker = document.body.querySelector('input[type="file"]');
+    if (picker === null) throw new Error('the poster file picker is missing');
+
+    fireEvent.change(picker, { target: { files: [pdf] } });
+
+    expect(await screen.findByText('The poster is larger than 10 MB.')).toBeTruthy();
+    expect(fetchStub.calls.some((call) => call.url.includes('/poster-upload'))).toBe(false);
+    expect(await sentPatches(fetchStub)).toEqual([]);
   });
 
   it('draws a PDF poster to a PNG, then uploads that PNG and saves its key', async () => {

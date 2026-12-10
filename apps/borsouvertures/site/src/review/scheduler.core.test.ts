@@ -1,5 +1,5 @@
 import type { ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
-import { DefaultScheduler } from 'ts-fsrs';
+import { DefaultScheduler, Rating } from 'ts-fsrs';
 import { describe, expect, it } from 'vitest';
 import { buildReviewEvent, LAPTOP } from './review.test-utils';
 import { replayCardStates, type Scheduler, SCHEDULER_CONFIGURATION } from './scheduler.core';
@@ -70,6 +70,19 @@ describe('replayCardStates', () => {
   it('counts one lapse for the one missed review', () => {
     expect(replayCardStates(replayGoldenLog(5), scheduler, NOW).get(CARD)?.lapses).toBe(1);
     expect(replayCardStates(replayGoldenLog(2), scheduler, NOW).get(CARD)?.lapses).toBe(0);
+  });
+
+  it('grades a recalled card Good and a missed card Again, and nothing else', () => {
+    const grades: Rating[] = [];
+    const spy: Scheduler = {
+      newCard: (moment) => scheduler.newCard(moment),
+      review: (input) => {
+        grades.push(input.grade);
+        return scheduler.review(input);
+      },
+    };
+    replayCardStates(replayGoldenLog(5), spy, NOW);
+    expect(grades).toEqual([Rating.Good, Rating.Good, Rating.Again, Rating.Good, Rating.Good]);
   });
 
   it('gives equal maps when run twice', () => {

@@ -100,6 +100,14 @@ describe('GET /api/week-load', () => {
     expect(await response.json()).toEqual({ week: null });
   });
 
+  it('reads today as the day in Paris, so a week shows from midnight there', async () => {
+    vi.setSystemTime(new Date('2026-12-06T23:30:00Z'));
+    await writeWeekState(WEEK_STATE);
+    const { app } = buildTestContext();
+    const response = await requestJson(app, '/api/week-load', { cookie: await signIn() });
+    expect(await response.json()).toMatchObject({ week: { from: '2026-12-07' } });
+  });
+
   it('answers 404 to a POST, a PUT and a DELETE and leaves the state as written', async () => {
     await writeWeekState(WEEK_STATE);
     const { app } = buildTestContext();

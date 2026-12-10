@@ -21,6 +21,7 @@ const order = vi.hoisted(() => ({
     isFetchedAfterMount: false,
   },
   updateEntry: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
+  reorder: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
 }));
 
 vi.mock('../../lib/queries/setlists.queries', () => ({
@@ -29,7 +30,7 @@ vi.mock('../../lib/queries/setlists.queries', () => ({
 
 vi.mock('../../lib/queries/setlist-entries.queries', () => ({
   useSetlistEntriesToReorder: () => order.entries,
-  useReorderSetlist: () => ({ mutate: vi.fn() }),
+  useReorderSetlist: () => ({ mutate: order.reorder }),
   useUpdateSetlistEntry: () => ({ mutate: order.updateEntry }),
 }));
 
@@ -43,6 +44,8 @@ vi.mock('../../lib/queries/songs.queries', () => ({
 }));
 
 const { SetlistOrderPage } = await import('./SetlistOrderPage');
+
+const ROW_HEIGHT_PX = 60;
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -66,6 +69,8 @@ describe('SetlistOrderPage', () => {
     order.entries.isError = false;
     order.entries.isFetchedAfterMount = false;
     order.updateEntry.mockReset();
+    order.reorder.mockReset();
+    vi.restoreAllMocks();
   });
 
   function renderPage(address = '/setlists/set-1/order'): void {
@@ -146,6 +151,39 @@ describe('SetlistOrderPage', () => {
     });
     vi.unstubAllGlobals();
     expect(container.textContent).toContain('?view=songs by POP');
+  });
+
+  it('writes the new order through the reorder route as soon as a row is dropped', async () => {
+    order.entries.isFetchedAfterMount = true;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function placeRow(
+      this: Element,
+    ) {
+      const row = this.closest('li');
+      const index = row === null ? 0 : [...container.querySelectorAll('li')].indexOf(row);
+      return DOMRect.fromRect({
+        x: 0,
+        y: index * ROW_HEIGHT_PX,
+        width: 300,
+        height: ROW_HEIGHT_PX,
+      });
+    });
+    renderPage();
+    const [handle] = container.querySelectorAll<HTMLButtonElement>(
+      'button[aria-label="Drag to reorder"]',
+    );
+    handle?.focus();
+    for (const code of ['Space', 'ArrowDown', 'Space']) {
+      await act(async () => {
+        (document.activeElement ?? handle)?.dispatchEvent(
+          new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+    expect(order.reorder).toHaveBeenCalledExactlyOnceWith(
+      { setlistId: 'set-1', entryIds: ['entry-2', 'entry-1'] },
+      expect.objectContaining({ onError: expect.any(Function) }),
+    );
   });
 
   it('saves the energy changed on a row, and says so when the save fails', () => {

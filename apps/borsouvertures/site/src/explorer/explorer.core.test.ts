@@ -185,6 +185,29 @@ describe('selectExplorerPosition', () => {
     expect(selectExplorerPosition(LINES, ['a2a3']).lastNamed).toBeNull();
   });
 
+  it('leaves the book when the moves reach a book position by another order', () => {
+    expect(selectExplorerPosition(LINES, ['c2c4', 'e7e6', 'd2d4', 'd7d5']).isInBook).toBe(false);
+    expect(selectExplorerPosition(LINES, ['d2d4', 'd7d5', 'c2c4', 'e7e6']).isInBook).toBe(true);
+  });
+
+  it('reads the variation Main Line as the opening name, and any other as Family: Variation', () => {
+    const position = selectExplorerPosition(
+      [
+        buildLine('Sicilian Defense', 'Main Line', 'Sicilian Defense', ['e2e4', 'c7c5', 'g1f3']),
+        buildLine('Sicilian Defense', 'Najdorf', 'Sicilian Defense: Najdorf', [
+          'e2e4',
+          'c7c5',
+          'g1f3',
+          'd7d6',
+        ]),
+      ],
+      ['e2e4', 'c7c5'],
+    );
+    expect(namesOf(position)).toEqual([
+      ['variation', 'Nf3: Sicilian Defense, Sicilian Defense: Najdorf'],
+    ]);
+  });
+
   it('stops replaying at a move the board refuses', () => {
     expect(selectExplorerPosition(LINES, ['e2e4', 'e2e4']).movesSan).toEqual(['e4']);
   });

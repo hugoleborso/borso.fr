@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
 import {
   countGames,
+  listConnectionIds,
+  listJoinCodesOfUnfinishedGames,
   listSeatOrders,
+  listTokenHashes,
   openConnectionsForConcurrentRequests,
   runWithWritesToTableHeld,
   truncateAllTables,
@@ -22,6 +26,9 @@ import {
   startTheGame,
   stashOf,
 } from '../../../test/game-utils';
+import { GONE_STATUS_CODE } from '../realtime/broadcast.adapter';
+import { useConnectionPoster } from '../realtime/connection-poster.setup';
+import { buildSocketReply } from '../realtime/realtime.service';
 import { buildJoinCode } from './join-code.utils';
 
 vi.mock(import('./join-code.utils'), async (importOriginal) => {
@@ -60,6 +67,21 @@ describe('a game of Banana Rush, end to end', () => {
     expect(guest.game.players).toHaveLength(2);
     expect(guest.game.freeSeats).toBe(2);
     expect(guest.playerId).not.toBe(host.playerId);
+  });
+
+  it('stores only a digest of each player token, never the token itself', async () => {
+    const host = await hostAGame();
+    const guest = await joinTheGame(host.game.joinCode, 'Zoe', 'lemur');
+
+    const stored = await listTokenHashes(host.game.joinCode);
+
+    expect(stored).toEqual(
+      [host.playerToken, guest.playerToken].map((token) =>
+        createHash('sha256').update(token).digest('hex'),
+      ),
+    );
+    expect(stored).not.toContain(host.playerToken);
+    expect(stored).not.toContain(guest.playerToken);
   });
 
   it('accepts the code typed in lower case', async () => {
@@ -608,6 +630,7 @@ describe('handing out join codes', () => {
 
     expect(hosts[0].game.joinCode).not.toBe(hosts[1].game.joinCode);
     expect(await countGames()).toBe(2);
+    expect(new Set(await listJoinCodesOfUnfinishedGames()).size).toBe(2);
   });
 
   it('hands the code of a finished game to the next game that draws it', async () => {
@@ -635,6 +658,16 @@ describe('handing out join codes', () => {
     expect(guestSeat.game.status).toBe('lobby');
   });
 
+  it('keeps a finished game once its code goes to the next game that draws it', async () => {
+    drawTheSameCodeFor(1);
+    await reachTheEnd();
+    drawTheSameCodeFor(1);
+
+    await hostAGame();
+
+    expect(await countGames()).toBe(2);
+  });
+
   it('never hands out the code of a game still being played', async () => {
     drawTheSameCodeFor(1);
     const first = await hostAGame();
@@ -643,5 +676,43 @@ describe('handing out join codes', () => {
     const second = await hostAGame();
 
     expect(second.game.joinCode).not.toBe(first.game.joinCode);
+  });
+});
+
+describe('the live channel', () => {
+  const delivered: string[] = [];
+
+  beforeEach(async () => {
+    await truncateAllTables();
+    delivered.length = 0;
+  });
+
+  afterEach(() => {
+    useConnectionPoster({ postToConnection: () => Promise.resolve(undefined) });
+  });
+
+  it('forgets a phone that has gone away, and still pushes to the others', async () => {
+    const host = await hostAGame();
+    for (const connectionId of ['phone-gone', 'phone-here']) {
+      await buildSocketReply({
+        requestContext: { connectionId, routeKey: '$connect' },
+        queryStringParameters: { code: host.game.joinCode },
+      });
+    }
+    useConnectionPoster({
+      postToConnection: ({ ConnectionId }) => {
+        if (ConnectionId === 'phone-gone') {
+          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- API Gateway rejects a gone connection with this plain metadata object, not an Error
+          return Promise.reject({ $metadata: { httpStatusCode: GONE_STATUS_CODE } });
+        }
+        delivered.push(ConnectionId);
+        return Promise.resolve(undefined);
+      },
+    });
+
+    await joinTheGame(host.game.joinCode, 'Zoe', 'lemur');
+
+    expect(delivered).toEqual(['phone-here']);
+    expect(await listConnectionIds()).toEqual(['phone-here']);
   });
 });

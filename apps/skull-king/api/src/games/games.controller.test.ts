@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { suggestAvatar } from '@domain/pirate-avatar.core';
+import { MAXIMUM_PLAYERS } from '@domain/round.core';
 import { NO_BONUS } from '@domain/scoring.core';
 import {
   abortCommitsUpdatingColumn,
@@ -24,6 +25,7 @@ import {
   TABLE_OF_FOUR,
   writeEntry,
 } from '../../../test/game-utils';
+import { GONE_STATUS_CODE } from '../realtime/broadcast.adapter';
 import { useConnectionPoster } from '../realtime/connection-poster.setup';
 import { insertGameUnlessCodeTaken, runInOneTransaction } from './games.repository';
 import { buildSocketReply } from '../realtime/realtime.service';
@@ -382,6 +384,7 @@ describe('a game of Skull King, end to end', () => {
       await writeEntry(created.joinCode, 1, hugo, { rascalBet: 10 }),
     );
     const second = await writeEntry(created.joinCode, 1, lea, { rascalBet: 10 });
+    const storedAfterRefusal = await readGameView(created.joinCode);
     const outOfRange = await writeEntry(created.joinCode, 1, lea, { rascalBet: 15 });
     const takenBack = await readGameEnvelope(
       await writeEntry(created.joinCode, 1, hugo, { rascalBet: null }),
@@ -392,6 +395,10 @@ describe('a game of Skull King, end to end', () => {
     expect(entryOf(raised, 1, hugo).rascalBet).toBe(10);
     expect(second.status).toBe(400);
     expect(await readError(second)).toBe('value-out-of-range');
+    expect([
+      entryOf(storedAfterRefusal, 1, hugo).rascalBet,
+      entryOf(storedAfterRefusal, 1, lea).rascalBet,
+    ]).toEqual([10, 0]);
     expect(await readError(outOfRange)).toBe('value-out-of-range');
     expect(entryOf(takenBack, 1, hugo).rascalBet).toBe(0);
     expect(leaBets.status).toBe(200);
@@ -499,6 +506,62 @@ describe('a game of Skull King, end to end', () => {
     const finished = await readGameView(created.joinCode);
     expect(finished.phase).toBe('finished');
     expect(finished.rematchJoinCode).toBe(rematch.joinCode);
+  });
+
+  it('keeps a finished game for ever, with no route that deletes it', async () => {
+    const created = await createAGame();
+    await reachRound(created, 10, 'finished');
+
+    const deletion = await request('DELETE', `/api/games/${created.joinCode}`);
+
+    expect(deletion.status).toBe(404);
+    expect(await countRows('SELECT count(*) FROM game', [])).toBe(1);
+    expect(await countRows('SELECT count(*) FROM player', [])).toBe(4);
+  });
+
+  it('still opens a finished game by its code, since a code is never released', async () => {
+    const created = await createAGame();
+    await reachRound(created, 10, 'finished');
+
+    const finished = await readGameView(created.joinCode);
+
+    expect(finished.phase).toBe('finished');
+    expect(
+      await countRows('SELECT count(*) FROM join_code_claim WHERE join_code = $1', [
+        created.joinCode,
+      ]),
+    ).toBe(1);
+  });
+
+  it('answers each write with a higher revision that holds every earlier write', async () => {
+    const created = await createAGame();
+    const [hugo, lea] = [seatId(created, 0), seatId(created, 1)];
+
+    const first = await readGameEnvelope(await writeEntry(created.joinCode, 1, hugo, { bid: 1 }));
+    const second = await readGameEnvelope(await writeEntry(created.joinCode, 1, lea, { bid: 0 }));
+    const stored = await readGameView(created.joinCode);
+
+    expect(second.revision).toBeGreaterThan(first.revision);
+    expect([entryOf(second, 1, hugo).bid, entryOf(second, 1, lea).bid]).toEqual([1, 0]);
+    expect(stored.revision).toBe(second.revision);
+    expect(stored.revision).toBeGreaterThan(first.revision);
+    expect([entryOf(stored, 1, hugo).bid, entryOf(stored, 1, lea).bid]).toEqual([1, 0]);
+  });
+
+  it('lands a write the database aborts once for every other phone of a full table', async () => {
+    const created = await createAGame();
+    const abortsOfAFullTable = MAXIMUM_PLAYERS - 1;
+    const conflict = await abortCommitsUpdatingColumn('game', 'revision', abortsOfAFullTable);
+
+    try {
+      const response = await writeEntry(created.joinCode, 1, seatId(created, 0), { bid: 1 });
+
+      expect(response.status).toBe(200);
+      expect(await conflict.countCommitsSeen()).toBe(MAXIMUM_PLAYERS);
+      expect(entryOf(await readGameView(created.joinCode), 1, seatId(created, 0)).bid).toBe(1);
+    } finally {
+      await conflict.remove();
+    }
   });
 
   it('records the rematch when the database aborts its first commit, rather than failing', async () => {
@@ -693,6 +756,37 @@ describe('the live channel', () => {
       const message: unknown = JSON.parse(delivery.data);
       expect(message).toEqual({ kind: 'game', game: gameViewSchema.parse(answered) });
     }
+  });
+
+  it('forgets a phone that has gone away, and still pushes to the others', async () => {
+    const created = await createAGame();
+    for (const connectionId of ['phone-gone', 'phone-here']) {
+      await buildSocketReply({
+        requestContext: { connectionId, routeKey: '$connect' },
+        queryStringParameters: { code: created.joinCode },
+      });
+    }
+    useConnectionPoster({
+      postToConnection: ({ ConnectionId, Data }) => {
+        if (ConnectionId === 'phone-gone') {
+          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- API Gateway rejects a gone connection with this plain metadata object, not an Error
+          return Promise.reject({ $metadata: { httpStatusCode: GONE_STATUS_CODE } });
+        }
+        delivered.push({ connectionId: ConnectionId, data: Data });
+        return Promise.resolve(undefined);
+      },
+    });
+
+    const response = await writeEntry(created.joinCode, 1, seatId(created, 0), { bid: 1 });
+
+    expect(response.status).toBe(200);
+    expect(delivered.map((delivery) => delivery.connectionId)).toEqual(['phone-here']);
+    expect(
+      await countRows('SELECT count(*) FROM socket_connection WHERE connection_id = $1', [
+        'phone-gone',
+      ]),
+    ).toBe(0);
+    expect(await countRows('SELECT count(*) FROM socket_connection', [])).toBe(1);
   });
 
   it('tells the phones of a finished game where its rematch is', async () => {

@@ -4,16 +4,24 @@ import {
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
+import { computeSunriseSunset } from '../helpers/sun/sun.core';
 import { createRunner, listRunners } from '../runner/runner.service';
 import {
   createEdition,
   EditionAlreadyExistsError,
   EditionNotFoundError,
+  EditionNotInSetupError,
   getAllEditions,
   getEdition,
   removeSetupEdition,
+  replaceSetupEdition,
   transitionEditionStatus,
 } from './edition.service';
+
+const GPX_STARTING_IN_BRITTANY = `<?xml version="1.0"?><gpx><trk><trkseg>
+  <trkpt lat="48.11" lon="-1.68"><ele>40</ele></trkpt>
+  <trkpt lat="48.115" lon="-1.675"><ele>45</ele></trkpt>
+</trkseg></trk></gpx>`;
 
 const MINIMAL_GPX = `<?xml version="1.0"?><gpx><trk><trkseg>
   <trkpt lat="45.55" lon="5.78"><ele>400</ele></trkpt>
@@ -43,13 +51,22 @@ describe('edition.service', () => {
     expect(edition.status).toBe('setup');
   });
 
-  it('rejects startsAt >= endsAt', async () => {
+  it('rejects startsAt >= endsAt on create and on replace, and stores neither', async () => {
+    const endingBeforeTheStart = new Date('2026-09-19T05:00:00+02:00');
     await expect(
-      createEdition({
-        ...input(),
-        endsAt: new Date('2026-09-19T05:00:00+02:00'),
+      createEdition({ ...input('lepin-svc-inverted'), endsAt: endingBeforeTheStart }),
+    ).rejects.toThrow(/startsAt must precede endsAt/);
+    expect(await getAllEditions()).toEqual([]);
+
+    await createEdition(input());
+    await expect(
+      replaceSetupEdition('lepin-svc-1', {
+        displayName: 'svc test',
+        startsAt: input().startsAt,
+        endsAt: endingBeforeTheStart,
       }),
     ).rejects.toThrow(/startsAt must precede endsAt/);
+    expect((await getEdition('lepin-svc-1')).endsAt).toEqual(input().endsAt);
   });
 
   it('throws EditionAlreadyExistsError on duplicate slug', async () => {
@@ -77,6 +94,55 @@ describe('edition.service', () => {
     );
     expect(refusals).toHaveLength(1);
     expect(refusals[0]).toBeInstanceOf(EditionAlreadyExistsError);
+    expect((await getAllEditions()).map((edition) => edition.slug)).toEqual(['lepin-svc-race']);
+  });
+
+  it('creates an edition with tops an hour apart when no interval is given', async () => {
+    const edition = await createEdition(input('lepin-svc-default-interval'));
+    expect(edition.intervalMinutes).toBe(60);
+    expect((await getEdition('lepin-svc-default-interval')).intervalMinutes).toBe(60);
+  });
+
+  it('refuses to replace the schedule, the track or the name once the edition has started', async () => {
+    await createEdition(input('lepin-svc-live-replace'));
+    await transitionEditionStatus('lepin-svc-live-replace', 'live');
+
+    await expect(
+      replaceSetupEdition('lepin-svc-live-replace', {
+        displayName: 'renamed',
+        startsAt: new Date('2026-09-20T06:00:00+02:00'),
+        endsAt: new Date('2026-09-20T22:00:00+02:00'),
+        gpxXml: GPX_STARTING_IN_BRITTANY,
+      }),
+    ).rejects.toBeInstanceOf(EditionNotInSetupError);
+    const kept = await getEdition('lepin-svc-live-replace');
+    expect(kept.displayName).toBe('svc test');
+    expect(kept.startsAt).toEqual(input().startsAt);
+    expect(kept.gpx.startLatLng).toEqual({ lat: 45.55, lng: 5.78 });
+  });
+
+  it('recomputes sunrise and sunset when the start moves and again when the track is replaced', async () => {
+    await createEdition(input('lepin-svc-sun'));
+    const winterStart = new Date('2026-12-19T06:00:00+01:00');
+    const winterEnd = new Date('2026-12-19T22:00:00+01:00');
+
+    const moved = await replaceSetupEdition('lepin-svc-sun', {
+      displayName: 'svc test',
+      startsAt: winterStart,
+      endsAt: winterEnd,
+    });
+    expect(moved).toMatchObject(computeSunriseSunset({ lat: 45.55, lng: 5.78 }, winterStart));
+
+    const retraced = await replaceSetupEdition('lepin-svc-sun', {
+      displayName: 'svc test',
+      startsAt: winterStart,
+      endsAt: winterEnd,
+      gpxXml: GPX_STARTING_IN_BRITTANY,
+    });
+    expect(retraced).toMatchObject(computeSunriseSunset({ lat: 48.11, lng: -1.68 }, winterStart));
+    expect(await getEdition('lepin-svc-sun')).toMatchObject(
+      computeSunriseSunset({ lat: 48.11, lng: -1.68 }, winterStart),
+    );
   });
 
   it('getEdition throws EditionNotFoundError for unknown slug', async () => {
@@ -130,6 +196,7 @@ describe('edition.service', () => {
     });
 
     await expect(removeSetupEdition('lepin-svc-live-delete')).rejects.toThrow();
+    expect((await getEdition('lepin-svc-live-delete')).status).toBe('live');
     expect(await listRunners('lepin-svc-live-delete')).toHaveLength(1);
   });
 });

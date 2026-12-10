@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  readStoredLoginAttempts,
   seedAdminCredentials,
   TEST_ADMIN_PIN,
   truncateAllTables,
@@ -120,6 +121,7 @@ describe('admin auth controller', () => {
       Array.from({ length: 8 }, async () => (await login('totallywrong', ipAddress)).status),
     );
     expect(statuses.filter((status) => status === 429).length).toBe(3);
+    expect(await readStoredLoginAttempts(ipAddress)).toBe(8);
   });
 
   it('resets the rate-limit window after a successful login', async () => {

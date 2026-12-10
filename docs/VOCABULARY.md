@@ -75,9 +75,10 @@ gate can hold.
 
 ## Invariant
 
-A property of an application's stored data that every write must keep,
-whichever path makes it: a route, an assistant tool, a script, or two requests
-at once. A new write path can break it without touching the code that keeps it
+A property of an application's stored data, or a duty of every write, that
+each write must keep whichever path makes it: a route, an assistant tool, a
+script, or two requests at once. Telling the open screens what changed is such
+a duty. A new write path can break it without touching the code that keeps it
 today, so it is written down for the agent who adds that path. One mailbox
 signs up once per concert is an invariant. Tonight's concert stays open all
 evening is not: one route computes it, and its test already says so.
