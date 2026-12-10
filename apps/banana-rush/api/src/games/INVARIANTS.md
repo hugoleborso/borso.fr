@@ -27,9 +27,13 @@ Held by: `games.controller.test.ts` › refuses a start from anybody but the hos
 Held by: `games.controller.test.ts` › never puts anybody token in what every phone receives
 
 - A game never seats more players than its table holds, and no two players
-  share a seat or a monkey, even when they arrive at the same moment.
+  share a seat, even when they arrive at the same moment.
 
 Held by: `games.controller.test.ts` › seats exactly as many players as the table holds when they all arrive at once
+
+- No two players share a monkey, even when they pick it at the same moment.
+
+Held by: `games.controller.test.ts` › seats one of two players who pick the same monkey at the same moment
 
 - Nobody is seated in a game that has started, even when the arrival and the
   host's start happen at the same moment.
@@ -54,17 +58,20 @@ Held by: `games.controller.test.ts` › keeps a bid secret from the other player
 ## Stash
 
 - A stash never goes below zero. A player who cannot pay a tariff busts to
-  exactly zero and stays in the game.
+  exactly zero.
 
 Held by: `round.core.test.ts` › cascades to the next bidder when the highest one cannot pay, landing on 0, 18 and 12
 
 ## Crate
 
-- After each round the crate refills to the largest stash on the table, and
-  never to less than one banana, so a game cannot reach a state where nothing
-  can be won.
+- After each round the crate refills to the largest stash on the table.
 
 Held by: `round.core.test.ts` › refills the crate to the largest stash on the table
+
+- The crate never refills to less than one banana, so a game cannot reach a
+  state where nothing can be won.
+
+Held by: `round.core.test.ts` › never lets the crate fall to nothing, so a game cannot deadlock
 
 ## Tariff
 
@@ -75,14 +82,14 @@ Held by: `round.core.test.ts` › splits the crate between tied leaders and char
 - Several players tied for second place split one tariff, and the remainder
   is discarded rather than rounded up.
 
-Held by: `round.core.test.ts` › splits one tariff between everyone tied for second place
+Held by: `round.core.test.ts` › discards the remainder when a tariff does not divide evenly
 
 ## Bust
 
 - When the winner cannot pay the tariff, they bust and the crate passes down
   to the next bidder, and so on.
 
-Held by: `round.core.test.ts` › cascades to the next bidder when the highest one cannot pay, landing on 0, 18 and 12
+Held by: `round.core.test.ts` › lets the last group standing take the crate after every group above it busts
 
 - Busting is not elimination. A player at zero keeps bidding and can win a
   later crate.
@@ -118,4 +125,4 @@ Held by: `join-code.utils.test.ts` › leaves out the characters a person reads 
 
 - A code is accepted as a person types it, in any case and with any spacing.
 
-Held by: `games.controller.test.ts` › accepts the code typed in lower case
+Held by: `domain/join-code.core.test.ts` › drops the spaces and the punctuation a player types
