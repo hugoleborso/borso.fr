@@ -1,0 +1,37 @@
+# Strict invariants
+
+## Goal
+
+An agent about to add a write path to an application reads the
+`INVARIANTS.md` of the folder and learns which properties of the data that
+path must keep. Today it cannot pick them out. PR #478 kept every rule a test
+holds, so a file mixes true invariants, such as one mailbox signing up once
+per concert, with behaviours of one route, such as tonight's concert staying
+open all evening. The operator asked why the second kind is called an
+invariant, and chose on 2026-12-10 to keep only the first kind.
+
+## Behaviour
+
+1. The word is defined once, in `docs/VOCABULARY.md`, and
+   `docs/standards/01-naming.md` gives the one question that sorts a rule.
+   Could a new route, assistant tool, script or second request at the same
+   moment break it without touching the code that keeps it today?
+2. Every rule in an `apps/**/INVARIANTS.md` answers yes. A rule that answers
+   no leaves the file. Its test stays, because the test is what holds the
+   behaviour.
+3. The rules the six restore agents of PR #478 brought back, and that answer
+   yes, come back with their test. The tests they wrote for rules that answer
+   no also stay, when each one fails without the behaviour it checks.
+4. A section left with no rule is removed, with the `Invariants:` line of its
+   term in the application's `VOCABULARY.md`. A file left with no section is
+   deleted.
+   Evidence: `scripts/check-vocabulary-paths.sh` refuses a section with no
+   rule.
+5. A test cited for a kept rule asserts the property on the data, read back
+   after the write, and not only the answer of one route.
+
+## Out of scope
+
+- A gate that sorts rules. Whether a rule answers yes is a reviewer's call.
+- Changing production code, except a defect a kept rule reveals.
+- Nothing a user of any application sees changes.
