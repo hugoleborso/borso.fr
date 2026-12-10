@@ -15,3 +15,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-10 10:42] `pragma-api-2` a test whose title is written in double quotes cannot be cited on a Held by line; the gate only finds titles inside single quotes (where: scripts/check-vocabulary-paths.sh:72)
 - [2026-12-10 10:42] `openings-race` a Held by title of a test written in double quotes (it("... White's side ...")) is reported as a test the file does not have (where: scripts/check-vocabulary-paths.sh test_source_names_title)
 - [2026-12-10 10:46] `main` on main the stricter invariants check failed 1458 times over 89 files; 607 rules named code, 609 had no test under them (where: scripts/check-vocabulary-paths.sh)
+- [2026-12-10 10:47] `hook:commitlint` commitlint refused a commit message: x (where: .husky/commit-msg)
+- [2026-12-10 10:47] `hook:commitlint` commitlint refused a commit message: x (where: .husky/commit-msg)
+- [2026-12-10 10:47] `hook:no-swallowed-push` sent git push or git commit errors to /dev/null (where: Bash git diff docs/kaizen | tail -3; git add docs/kaizen/claude/serene-cray-yi7599.md && git commit -q -m "docs(meta): log the friction of the invariants rewrite Co-Authored-By: Claude Opus 5.5 <noreply@an)
