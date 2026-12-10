@@ -54,10 +54,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 failed=0
-HELD_BY_LINE='^Held by: `([^`]+)` › (.+)$'
 RULE_CHARACTER_LIMIT=200
 COMMENT_CITATION='(file )?header (names|says|records|states)|the comment (above|beside|on)\b'
-declare -A test_titles=()
 declare -A term_owner=()
 declare -A invariants_section=()
 invariants_records=()
@@ -74,7 +72,7 @@ read_test_titles() {
   LC_ALL=C awk '
     function emit(file,    rest, call, title) {
       rest = text
-      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.[A-Za-z]+)*|\][ ]*\)|\.each\([A-Za-z0-9_.$]+\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
+      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails))*|\][ ]*\)|(it|test)\.each\([A-Za-z0-9_.$]+\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
         call = substr(rest, RSTART, RLENGTH)
         rest = substr(rest, RSTART + RLENGTH)
         title = call
@@ -189,7 +187,19 @@ read_invariants() {
       if (!rule_start) { rule_file = FILENAME; shape(FNR, "a Held by line with no rule above it") }
       else if (!needs_held) { rule_file = FILENAME; shape(FNR, "a second Held by line under one rule; keep the test that holds the rule most directly") }
       needs_held = 0
-      print "held\t" FILENAME "\t" $0
+      cited = $0
+      sub(/^Held by: `/, "", cited)
+      separator = index(cited, "` \342\200\272 ")
+      test_file = separator ? substr(cited, 1, separator - 1) : ""
+      test_title = separator ? substr(cited, separator + 6) : ""
+      application = FILENAME
+      sub(/^apps\/[^\/]*/, "", application)
+      application = substr(FILENAME, 1, length(FILENAME) - length(application))
+      folder = FILENAME
+      sub(/\/[^\/]*$/, "", folder)
+      test_path = (index(test_file, "/") ? application "/" : folder "/") test_file
+      beside_by_path = index(test_file, "/") && test_path ~ ("^" folder "/[^/]*$")
+      print "held\t" FILENAME "\t" $0 "\t" test_path "\t" test_file "\t" test_title "\t" beside_by_path
       next
     }
     /^[[:space:]]+Held by:/ { print "indented\t" FILENAME "\t" FNR ": " $0; next }
@@ -201,35 +211,34 @@ read_invariants() {
   ' "$@"
 }
 
-# Each cited test file is read once, in one awk, before the Held by lines are
-# checked against the titles it holds.
-load_cited_titles() {
-  local kind invariants value test_file cited_paths=() title_record
-  for record in "${invariants_records[@]}"; do
-    IFS=$'\t' read -r kind invariants value <<<"$record"
-    [ "$kind" = held ] && [[ $value =~ $HELD_BY_LINE ]] || continue
-    test_file=${BASH_REMATCH[1]}
-    if [[ $test_file == */* ]]; then
-      invariants=${invariants#apps/}
-      cited_paths+=("apps/${invariants%%/*}/$test_file")
-    else
-      cited_paths+=("${invariants%/*}/$test_file")
-    fi
-  done
-  [ "${#cited_paths[@]}" -gt 0 ] || return 0
-  mapfile -t cited_paths < <(printf '%s\n' "${cited_paths[@]}" | sort -u)
-  local existing=()
-  for test_file in "${cited_paths[@]}"; do [ -f "$test_file" ] && existing+=("$test_file"); done
-  [ "${#existing[@]}" -gt 0 ] || return 0
-  while IFS= read -r title_record; do
-    test_titles["$title_record"]=1
-  done < <(read_test_titles "${existing[@]}")
+# The Held by lines are checked in three processes, whatever their number: a
+# bash loop over close to eight hundred lines, one regex and one lookup each,
+# cost more than the rest of the check. Each cited test file is read once.
+check_held_lines() {
+  local held cited_paths=() failure
+  held=$(printf '%s\n' "${invariants_records[@]}" | grep $'^held\t' || true)
+  [ -n "$held" ] || return 0
+  mapfile -t cited_paths < <(
+    printf '%s\n' "$held" | cut -f4 | sort -u |
+      while IFS= read -r path; do [ -f "$path" ] && printf '%s\n' "$path"; done
+  )
+  while IFS= read -r failure; do
+    fail "$failure"
+  done < <(
+    LC_ALL=C awk -F'\t' '
+      FILENAME == ARGV[1] { named[$1 "\t" $2] = 1; next }
+      $5 == "" || $6 == "" { print $2 " has a Held by line that is not `<test file>` \342\200\272 <test title>: " $3; next }
+      !(($4) in present) { if ((getline line < $4) < 0) { print $2 " holds an invariant with " $5 ", which is not at " $4; next } close($4); present[$4] = 1 }
+      $7 == 1 { print $2 " names " $5 " by its path; a test beside the invariants is named by its file name alone: " $3; next }
+      !(($4 "\t" $6) in named) { print $2 " holds an invariant with a test " $5 " does not have: " $6 }
+    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then read_test_titles "${cited_paths[@]}"; fi) <(printf '%s\n' "$held")
+  )
 }
 
 check_invariants() {
-  local kind invariants value app_directory invariants_directory test_file test_path test_title
+  local kind invariants value app_directory
   [ "${#invariants_records[@]}" -gt 0 ] || return 0
-  load_cited_titles
+  check_held_lines
   while IFS=$'\t' read -r kind invariants value; do
     app_directory=${invariants#apps/}
     app_directory=apps/${app_directory%%/*}
@@ -241,30 +250,7 @@ check_invariants() {
           fail "$invariants holds rules for $value, and no term of $app_directory/VOCABULARY.md sends its reader here"
         fi
         ;;
-      held)
-        if [[ $value =~ $HELD_BY_LINE ]]; then
-          test_file=${BASH_REMATCH[1]}
-          test_title=${BASH_REMATCH[2]}
-        else
-          test_file=''
-          test_title=''
-        fi
-        invariants_directory=${invariants%/*}
-        if [[ $test_file == */* ]]; then
-          test_path=$app_directory/$test_file
-        else
-          test_path=$invariants_directory/$test_file
-        fi
-        if [ -z "$test_file" ] || [ -z "$test_title" ]; then
-          fail "$invariants has a Held by line that is not \`<test file>\` › <test title>: $value"
-        elif [ ! -f "$test_path" ]; then
-          fail "$invariants holds an invariant with $test_file, which is not at $test_path"
-        elif [[ $test_file == */* && ${test_path%/*} == "$invariants_directory" ]]; then
-          fail "$invariants names $test_file by its path; a test beside the invariants is named by its file name alone: $value"
-        elif [ -z "${test_titles["$test_path"$'\t'"$test_title"]+named}" ]; then
-          fail "$invariants holds an invariant with a test $test_file does not have: $test_title"
-        fi
-        ;;
+      held) ;;
     esac
   done < <(printf '%s\n' "${invariants_records[@]}")
 }

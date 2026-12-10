@@ -342,6 +342,7 @@ describe('check-vocabulary-paths.sh', () => {
       "describe('groups things', () => {",
       "  it.each(['a', 'b'])('refuses a thing with no name in %s', () => {});",
       "  it.each(CASES)(\n    'refuses a thing named %s',\n    () => {},\n  );",
+      "  it.todo('names a thing later');",
       '});',
     ].join('\n');
     const withTitle = (title: string) =>
@@ -353,5 +354,6 @@ describe('check-vocabulary-paths.sh', () => {
     expect(withTitle('refuses a thing with no name in %s')).toBe(0);
     expect(withTitle('refuses a thing named %s')).toBe(0);
     expect(withTitle('groups things')).toBe(1);
+    expect(withTitle('names a thing later')).toBe(1);
   });
 });
