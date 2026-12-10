@@ -11,8 +11,12 @@ is relative to `apps/pragma/`.
 
 Held by: `audience.controller.test.ts` › refuses a suggestion body carrying free text beside the picked result
 
-- A suggested track the catalogue already holds resolves to that song. An
-  unknown one joins the catalogue as an idea.
+- A suggested track the catalogue already holds resolves to that song, adding
+  none.
+
+Held by: `audience.controller.test.ts` › resolves a suggestion naming a catalogue song onto that song, adding none
+
+- A suggested track the catalogue does not hold joins it as an idea.
 
 Held by: `audience.controller.test.ts` › imports a suggestion naming an unknown track as one idea carrying the provider columns
 
@@ -31,8 +35,11 @@ Held by: `audience.schema.test.ts` › carry no setlist identifier, because a ro
 
 ## Ballot
 
-- A ballot is a random token the server mints, not a person. A token the
-  server never minted counts as no ballot.
+- A ballot is a random token the server mints, not a person.
+
+Held by: `ballot-token.utils.test.ts` › reads two different byte sequences back as two different ballots
+
+- A token the server never minted counts as no ballot.
 
 Held by: `ballot-token.utils.test.ts` › answers nothing when the header carries a token this server never minted
 
@@ -50,8 +57,12 @@ Held by: `audience.schema.test.ts` › identify a vote by the round, the ballot 
 
 Held by: `round.core.test.ts` › closes thirty seconds after it opened
 
-- Rounds belong to concerts, never to a practice. A concert runs one round at
-  a time, even when two are asked for at the same moment.
+- Rounds belong to concerts, never to a practice.
+
+Held by: `audience.controller.test.ts` › refuses a round on a practice, because rounds belong to concerts
+
+- A concert runs one round at a time, even when two are asked for at the same
+  moment.
 
 Held by: `audience.controller.test.ts` › opens one round when two are asked for on the same concert at the same moment
 
@@ -59,11 +70,18 @@ Held by: `audience.controller.test.ts` › opens one round when two are asked fo
 
 Held by: `round.core.test.ts` › answers already-settled the second time, so a settlement that runs twice changes nothing
 
-- The song with the most votes wins. A tie goes to the song whose latest vote
-  came earliest.
+- The song with the most votes wins.
+
+Held by: `round.core.test.ts` › gives the win to the song with the most surviving votes
+
+- A tie goes to the song whose latest vote came earliest.
 
 Held by: `round.core.test.ts` › breaks a tie on the song whose latest surviving vote is the earliest
 
-- A round nobody voted in names no winner, so another round may open.
+- A round nobody voted in is blank.
+
+Held by: `round.core.test.ts` › is blank when the room cast nothing
+
+- A blank round names no winner, so another round may open.
 
 Held by: `round.core.test.ts` › closes a blank round without naming a winner, so another round may open

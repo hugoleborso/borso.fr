@@ -20,14 +20,18 @@ Held by: `lineup-grid.core.test.ts` › marks a played cell whose hand instrumen
 
 Held by: `lineup-grid.core.test.ts` › ignores a Chœurs added then dropped, so the lane stays one run and the rows are compact
 
-- Putting a hand instrument down to only sing is a change. Coming back from a
-  sit-out on voice alone is not.
+- Putting a hand instrument down to only sing is a change.
 
 Held by: `lineup-grid.core.test.ts` › counts putting a hand instrument down to only sing as a change
 
-- A cell where the member sits out is empty and breaks the run.
+- A sit-out breaks the run, and coming back from it on voice alone is not a
+  change.
 
 Held by: `lineup-grid.core.test.ts` › breaks a run where the member sits out, and a voice-only return is no change
+
+- A cell where the member sits out is empty.
+
+Held by: `SetlistLineupGrid.test.tsx` › leaves a sit-out cell empty and still names it
 
 - A changed cell shows only the new instruments, and its label tells a screen
   reader what the member held before.

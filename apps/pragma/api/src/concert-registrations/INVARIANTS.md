@@ -9,7 +9,7 @@ is relative to `apps/pragma/`.
 - One mailbox signs up once per concert, however its address is spelled, so
   nobody enters the giveaway twice with an alias.
 
-Held by: `concert-registrations.schema.test.ts` › holds one mailbox once per concert, however its address is spelled
+Held by: `concert-registrations.controller.test.ts` › refuses a second alias of one mailbox on one concert, so a giveaway is entered once
 
 - Two sign-ups from one mailbox at the same moment keep one, and the second
   is told the mailbox is already signed up.
@@ -25,8 +25,11 @@ Held by: `concert-registrations.controller.test.ts` › keeps the dots of an add
 
 Held by: `concert-registrations.controller.test.ts` › refuses a throwaway mailbox and writes nothing for it
 
-- Only an upcoming concert takes a sign-up, never a practice. Tonight's
-  concert stays open all evening.
+- Only an upcoming concert takes a sign-up, never a practice.
+
+Held by: `concert-registrations.controller.test.ts` › refuses a sign-up on a practice, a past concert and a session that does not exist
+
+- Tonight's concert stays open to sign-ups all evening.
 
 Held by: `concert-registrations.core.test.ts` › keeps a concert that started earlier today in Paris, so tonight stays open all evening
 
@@ -39,10 +42,13 @@ Held by: `concert-registrations.controller.test.ts` › shows the public only th
 
 Held by: `concert-registrations.controller.test.ts` › lists the upcoming concerts only, soonest first, with their message and no sign-up count
 
-- Fan emails stay out of preview copies and away from the read-only database
-  user.
+- Fan emails stay away from the read-only database user.
 
 Held by: `cdk/test/stack.test.ts` › keeps the reader off every table holding a credential, a key, a secret address, a ballot token or a fan email
+
+- Fan emails stay out of preview copies.
+
+Held by: `cdk/test/stack.test.ts` › clones prod into a preview with its passwords and its takes, but no passkey, no avatar key, no concert registration, and no push subscription or key pair
 
 - Signing up needs no account, and every member route needs a signed-in
   member.
@@ -54,21 +60,32 @@ Held by: `concert-registrations.controller.test.ts` › answers every public rou
 
 Held by: `concert-registrations.controller.test.ts` › removes a registration of its concert only, keeps its wished song out of the fan wishes but in the catalogue, and lets the mailbox sign up again
 
-- Deleting a concert erases its sign-ups, even one written at that moment, so
-  no email outlives the concert it was given for.
+- Deleting a concert erases its sign-ups, so no email outlives the concert it
+  was given for.
 
 Held by: `concert-registrations.controller.test.ts` › erases the sign-ups of a concert when the concert is deleted, so no email outlives it
 
-- An address that hammers the sign-up or the answers of a registration is
-  turned away.
+- A sign-up written while its concert is being deleted is not kept.
+
+Held by: `concert-registrations.controller.test.ts` › keeps no sign-up for a concert deleted while the sign-up was being written
+
+- An address that hammers the sign-up is turned away.
+
+Held by: `concert-registrations.controller.test.ts` › bars an address that hammers the sign-up
+
+- An address that hammers the answers of a registration is turned away.
 
 Held by: `concert-registrations.controller.test.ts` › bars an address that hammers the answers of a registration
 
 ## Concert calendar file
 
-- Anyone can add an upcoming concert to their calendar as one event that
-  starts at the concert and lasts two hours. A practice or a past concert has
-  none.
+- Anyone can add an upcoming concert to their calendar. A practice or a past
+  concert has none.
+
+Held by: `concert-registrations.controller.test.ts` › hands anyone the next concert as a calendar file, and refuses a practice, a past concert and an unknown one
+
+- A concert's calendar file holds one event that starts at the concert and
+  lasts two hours.
 
 Held by: `concert-calendar.core.test.ts` › writes one event that starts at the concert, lasts two hours, and is named after the band and the venue
 
@@ -86,7 +103,7 @@ Held by: `concert-registrations.controller.test.ts` › bars an address that ham
 - Only a fingerprint of the token is stored, so reading the stored data
   cannot amend anyone's registration.
 
-Held by: `concert-registrations.core.test.ts` › is stored as its sha256, so the stored value never opens the registration
+Held by: `concert-registrations.schema.test.ts` › stores a hash of the edit token, never the token itself
 
 - Amending a registration needs its token. A wrong or missing token changes
   nothing.
@@ -107,17 +124,23 @@ Held by: `concert-registrations.controller.test.ts` › answers 404 to an answer
 
 Held by: `concert-registrations.controller.test.ts` › refuses the answers once the concert is past, so an old token imports no more songs
 
-- A browser asks whether its registration still stands only with its token,
-  and an address that hammers that check is turned away.
+- A browser asks whether its registration still stands only with its token.
 
 Held by: `concert-registrations.controller.test.ts` › tells a browser whether its remembered registration still stands, and only with its token
 
+- An address that hammers that check is turned away.
+
+Held by: `concert-registrations.controller.test.ts` › bars an address that hammers the check of a registration
+
 ## Fan wish
 
-- A wish is a picked Deezer track, never free text. An unknown track joins
-  the catalogue as an idea.
+- A wish is a picked Deezer track, never free text.
 
 Held by: `concert-registrations.schema.test.ts` › takes a member, a cleared member or a picked Deezer track, and nothing typed freely
+
+- A wished track the catalogue does not hold joins it as an idea.
+
+Held by: `concert-registrations.controller.test.ts` › records who a registration comes for and the song it wishes, imported as an idea
 
 - Two wishes for the same unknown track at the same moment add one song.
 
@@ -129,15 +152,22 @@ Held by: `concert-registrations.controller.test.ts` › lists each wished song o
 
 ## Concert announcement
 
-- A prize shows on the public list only once it has a label. An unknown icon
-  is refused, and a stored one nobody knows shows as the beer.
+- A prize shows on the public list only once it has a label, and an unknown
+  icon is refused.
 
 Held by: `concert-registrations.controller.test.ts` › sets a prize with its icon, shows it on the public list, clears it, and refuses an unknown icon
 
-- A poster is an image within the size limit. A PDF poster is drawn to an
-  image in the browser before it is sent.
+- A stored prize icon nobody knows shows as the beer.
+
+Held by: `domain/concert-prize.core.test.ts` › reads a stored icon, and falls back to the beer for none or an unknown one
+
+- A poster is an image within the size limit.
 
 Held by: `concert-registrations.schema.test.ts` › takes a photo up to ten mebibytes and refuses a document or a heavier file
+
+- A PDF poster is drawn to an image in the browser before it is sent.
+
+Held by: `site/src/routes/concerts/concert-public-page.core.test.ts` › takes a PDF poster to draw in the browser, and an image as it is, both up to the size limit
 
 - A poster is filed under its own concert. The public page shares a link to
   it, so it must never share a take or a chart instead.

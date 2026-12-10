@@ -17,8 +17,11 @@ Held by: `notifications.controller.test.ts` › takes their devices and toggles 
 
 ## Push subscription
 
-- A device is subscribed once, to the member who last subscribed it, even
-  when it subscribes twice at the same moment.
+- A device is subscribed once, to the member who last subscribed it.
+
+Held by: `notifications.controller.test.ts` › keeps one subscription per device, owned by the member who last subscribed it
+
+- A device that subscribes twice at the same moment is subscribed once.
 
 Held by: `notifications.controller.test.ts` › keeps one subscription when a device subscribes twice at the same moment
 

@@ -33,12 +33,19 @@ Held by: `sketches.controller.test.ts` › refuses to delete a lane of another c
 
 - A new lane goes under the last one.
 
-Held by: `sketches.controller.test.ts` › adds lanes in their position, renames one and places a clip on it
+Held by: `site/src/routes/compos/sketch-timeline.core.test.ts` › puts a new lane under the last one
 
-- Deleting a lane deletes its clips and keeps their inspirations. No clip
-  outlives its lane, even one placed or moved there at the same moment.
+- Deleting a lane deletes its clips and keeps their inspirations.
 
 Held by: `sketches.controller.test.ts` › deletes a lane with its clips and keeps their inspirations
+
+- No clip outlives its lane, even one placed on it while it is deleted.
+
+Held by: `sketches.controller.test.ts` › leaves no orphan clip when its lane is deleted while it is placed
+
+- A clip moved off its lane while that lane is deleted is never left on it.
+
+Held by: `sketches.controller.test.ts` › leaves no orphan clip when it is moved off its lane while that lane is deleted
 
 ## Sketch clip
 
@@ -51,19 +58,25 @@ Held by: `sketches.controller.test.ts` › moves a clip in time and onto another
 
 Held by: `site/src/routes/compos/sketch-timeline.core.test.ts` › gives a clip the width of its passage and drops a clip whose inspiration is not in the list
 
-- A clip naming a lane or an inspiration that is gone is refused, and so is
-  moving a clip removed meanwhile.
+- A clip naming a lane or an inspiration that is gone is refused.
 
 Held by: `sketches.controller.test.ts` › refuses a clip naming a lane or an inspiration another member deleted, or a lane of another composition
+
+- Moving a clip removed meanwhile is refused.
+
+Held by: `sketches.controller.test.ts` › refuses to move a clip removed meanwhile, or onto a lane deleted meanwhile
 
 - No clip outlives its inspiration, even one placed while it is deleted.
 
 Held by: `sketches.controller.test.ts` › leaves no orphan clip when its inspiration is deleted while it is placed
 
-- A placement sent again answers the same clip, and never takes over a clip
-  of another composition.
+- A placement sent again answers the same clip.
 
 Held by: `sketches.controller.test.ts` › answers the same clip when a placement is retried with the same id
+
+- A placement never takes over a clip of another composition.
+
+Held by: `sketches.controller.test.ts` › refuses a placement whose clip id is already a clip of another composition, and leaves that clip
 
 - Two moves of one clip at the same moment leave it at one of the two places.
 

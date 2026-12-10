@@ -15,8 +15,12 @@ Held by: `compositions.controller.test.ts` › creates a composition with only a
 
 Held by: `compositions.controller.test.ts` › keeps one composition when two tabs send the same create at the same moment
 
-- Adding a composition to the catalogue creates one song, an original idea.
-  A second tap, or two members at once, get the same song.
+- Adding a composition to the catalogue creates one song, an original idea,
+  and a second tap gets the same song.
+
+Held by: `compositions.controller.test.ts` › adds a composition to the catalogue as an original idea, and answers the same song when tapped again
+
+- Two members adding the same composition at once get one song.
 
 Held by: `compositions.controller.test.ts` › creates one song when two members add the same composition at the same moment
 

@@ -27,12 +27,12 @@ Held by: `setlists.controller.test.ts` › plays one setlist in two sessions, an
 - The audience-choice setlist is made at the first voting round of a concert
   and cannot be renamed, because its title is the band's promise to the room.
 
-Held by: `setlists.core.test.ts` › refuses to rename the audience-choice setlist
+Held by: `api/src/audience/audience.controller.test.ts` › creates the audience-choice setlist at the first round and refuses to rename it
 
 - A concert has one audience-choice setlist, even when two first rounds open
   at the same moment.
 
-Held by: `setlists.core.test.ts` › names the audience-choice setlist after its concert, so the key allows one per concert
+Held by: `api/src/audience/audience.controller.test.ts` › creates one audience-choice setlist when two first rounds are opened at the same moment
 
 ## Session setlist link
 
@@ -40,19 +40,25 @@ Held by: `setlists.core.test.ts` › names the audience-choice setlist after its
 
 Held by: `setlists.schema.test.ts` › identifies a link by the session and the setlist, so one pair is stored once
 
-- The setlists of a session keep the order they were attached in, even when
-  two join at the same moment.
+- The setlists of a session keep the order they were attached in.
 
 Held by: `setlists.controller.test.ts` › carries several setlists on one session, in the order they were attached
+
+- Two setlists joining one session at the same moment get a place each.
+
+Held by: `setlists.controller.test.ts` › gives two setlists joining one session at the same moment a position each
 
 - Taking a setlist off one session leaves it on the others.
 
 Held by: `setlists.controller.test.ts` › detaches a setlist from one session and leaves it in the other
 
-- No link outlives its session or its setlist, even when one is deleted while
-  the setlist joins.
+- No link outlives its session, even one deleted while a setlist joins it.
 
 Held by: `setlists.controller.test.ts` › leaves no link behind when the session is deleted while a setlist joins it
+
+- No link outlives its setlist, even one deleted while it joins a session.
+
+Held by: `setlists.controller.test.ts` › leaves no link to a setlist deleted while it was joining a session
 
 ## Setlist status
 
@@ -65,9 +71,13 @@ Held by: `voting.controller.test.ts` › reads a setlist that was never voted on
 Held by: `voting.core.test.ts` › falls back to the default target when the setlist names none
 
 - Closing a vote turns it into an ordinary setlist, in the order the band
-  handed. Reopening it keeps every vote.
+  handed.
 
 Held by: `voting.controller.test.ts` › closes a vote into an ordinary setlist, in the order it was handed
+
+- Reopening a closed vote keeps every vote.
+
+Held by: `voting.controller.test.ts` › reopens a closed vote with every point still posted
 
 ## Setlist entry
 
@@ -84,18 +94,30 @@ Held by: `setlists.controller.test.ts` › compacts positions after a delete
 
 Held by: `setlists.controller.test.ts` › refuses a reorder payload whose ids do not match the current set
 
-- An entry's energy stays on the scale of 1 to 10, and its capo between 0 and
-  11.
+- An entry's energy stays on the scale of 1 to 10.
 
 Held by: `setlists.schema.test.ts` › refuses an energy outside the scale
 
-- Two writes to one setlist at the same moment never mix. Two appends get a
-  position each, and of two reorders one applies whole.
+- An entry's capo stays between 0 and 11.
+
+Held by: `setlists.schema.test.ts` › refuses a capo outside the frets a capo reaches
+
+- Two entries appended to one setlist at the same moment get a position each.
+
+Held by: `setlists.controller.test.ts` › gives each of two entries appended at the same moment a position of its own
+
+- Of two reorders sent to one setlist at the same moment, one applies whole,
+  never a mix of both.
 
 Held by: `setlists.controller.test.ts` › applies one of two reorders sent at the same moment whole, never a mix of both
 
-- No entry outlives its setlist, even one written while the setlist is
-  deleted.
+- An append and a reorder landing at the same moment still leave every entry
+  a position of its own.
+
+Held by: `setlists.controller.test.ts` › keeps positions distinct when an append and a reorder land at the same moment
+
+- An entry written while its setlist is deleted is refused, and leaves
+  nothing behind.
 
 Held by: `setlists.controller.test.ts` › refuses an entry for a setlist deleted while the entry was being written
 
@@ -110,20 +132,31 @@ Held by: `setlist-breaks.controller.test.ts` › places a break after the song i
 
 Held by: `setlist-breaks.controller.test.ts` › compacts songs and breaks into one gapless run after either is deleted
 
-- A reorder that names the songs only keeps every break in its slot. One that
-  names the breaks too moves them.
+- A reorder that names the songs only keeps every break in its slot.
 
 Held by: `setlist-breaks.controller.test.ts` › keeps every break in its slot when a reorder names the songs only
 
-- Deleting a setlist, or closing its vote again, deletes its breaks.
+- A reorder that names a break beside the songs moves it.
+
+Held by: `setlist-breaks.controller.test.ts` › moves a break when a reorder names it beside the songs
+
+- Deleting a setlist deletes its breaks.
+
+Held by: `setlist-breaks.controller.test.ts` › deletes the breaks of a deleted setlist
+
+- Closing a vote again deletes the breaks of its setlist.
 
 Held by: `voting.controller.test.ts` › drops the breaks of a setlist whose vote closes again
 
 ## Vote
 
-- A member gives each song of a setlist one score, from 0 to 3 points.
+- A member gives each song of a setlist one score.
 
 Held by: `setlists.schema.test.ts` › keys a vote on the setlist, the member and the song
+
+- A score is at most 3 points, and never negative.
+
+Held by: `setlists.schema.test.ts` › caps a score at three points and refuses a negative one
 
 - A score of 0 takes the song back off the member's ballot.
 
@@ -133,9 +166,13 @@ Held by: `voting.controller.test.ts` › takes a song back off when it is scored
 
 Held by: `voting.controller.test.ts` › refuses a score on a setlist that is not in its voting phase
 
-- A vote is deleted with the member who cast it and with the song it names.
+- A vote is deleted with the member who cast it.
 
 Held by: `voting.controller.test.ts` › deletes the votes of a member with the member
+
+- A vote is deleted with the song it names.
+
+Held by: `voting.controller.test.ts` › deletes the votes of a song with the song
 
 ## Vote budget
 
@@ -143,7 +180,10 @@ Held by: `voting.controller.test.ts` › deletes the votes of a member with the 
 
 Held by: `voting.core.test.ts` › gives three points per targeted song
 
-- A score beyond what is left is refused, and the refusal says what is left.
-  Rescoring a song frees the points it already held.
+- A score beyond what is left is refused.
 
 Held by: `voting.controller.test.ts` › refuses a score beyond the budget and says what is left
+
+- Rescoring a song frees the points it already held.
+
+Held by: `voting.core.test.ts` › frees the points a song already held when it is rescored

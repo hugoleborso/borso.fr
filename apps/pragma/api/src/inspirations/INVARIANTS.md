@@ -9,15 +9,21 @@ is relative to `apps/pragma/`.
 - An inspiration points at a YouTube video, from a watch, short or youtu.be
   link, never a playlist or a channel.
 
+Held by: `domain/inspiration.core.test.ts` › reads the id from watch, youtu.be and shorts links and refuses a playlist or a channel
+
+- A passage ends after it starts and lasts ten minutes at most.
+
 Held by: `inspirations.controller.test.ts` › refuses an id that is not a YouTube video, an end at the start and a passage of 601 s
 
-- A passage ends after it starts and lasts ten minutes at most, on a create
-  and on an edit alike.
+- An edit refuses a passage that a create would refuse.
 
 Held by: `inspirations.controller.test.ts` › refuses an edit whose passage the create would refuse
 
-- A create sent twice keeps one inspiration, and the library lists the newest
-  first.
+- A create sent twice keeps one inspiration.
+
+Held by: `inspirations.controller.test.ts` › answers the same inspiration when a create is retried with the same id
+
+- The library lists the newest inspiration first.
 
 Held by: `inspirations.controller.test.ts` › adds an inspiration named after its author and lists the library newest first
 
@@ -31,7 +37,11 @@ Held by: `inspirations.controller.test.ts` › edits every field of an inspirati
 Held by: `inspirations.controller.test.ts` › refuses to edit an inspiration another member deleted meanwhile
 
 - An inspiration a sketch uses cannot be deleted, and the refusal names the
-  sketches. A sketch with two clips of it counts once.
+  sketches.
+
+Held by: `inspirations.controller.test.ts` › refuses to delete an inspiration a sketch uses and names that sketch
+
+- A sketch with two clips of one inspiration counts once.
 
 Held by: `inspirations.controller.test.ts` › counts the sketches using an inspiration, two clips of one sketch as one
 

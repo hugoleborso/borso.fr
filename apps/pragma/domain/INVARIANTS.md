@@ -102,20 +102,30 @@ Held by: `api/src/read-batch/read-batch.controller.test.ts` › fails only the g
 
 Held by: `api/src/read-batch/read-batch.controller.test.ts` › answers 500 for a read that throws while the others answer 200
 
-- A tab keeps at most two read requests in flight. A write never waits behind
-  them.
+- A tab keeps at most two read requests in flight.
+
+Held by: `site/src/lib/read-batch.adapter.test.ts` › hold a third group until one of the two answers
+
+- A write never waits behind the reads in flight.
 
 Held by: `site/src/lib/read-batch.adapter.test.ts` › let a write through at once, beside two reads in flight
 
-- A failed read is tried again once, a second later, and a failure is
-  reported once.
+- A failed read is tried again once, a second later.
 
 Held by: `site/src/lib/read-batch.adapter.test.ts` › retries a refused batch once, a second later, as one batch
 
+- A read that still fails is reported once.
+
+Held by: `site/src/lib/queries/streaks.queries.test.tsx` › reports a failed read once, after the app client has spent its retry
+
 ## Flame
 
-- A day counts for a member when they opened the app that day, or when a
-  practice or a concert is dated that day.
+- A day counts for a member when they opened the app that day.
+
+Held by: `api/src/streaks/streaks.core.test.ts` › lights a member’s day and the band’s from the member opening the app
+
+- A day counts for every member when a practice or a concert is dated that
+  day.
 
 Held by: `api/src/streaks/streaks.controller.test.ts` › counts every member’s day when a session is dated today
 
@@ -143,8 +153,11 @@ Held by: `practice-flame.core.test.ts` › counts jokers left this week from the
 
 Held by: `practice-flame.core.test.ts` › marks each day of today’s week active, joker, open or future, and the session days
 
-- The band flame counts a day when any current member is active. It has no
-  joker, so its first missed day ends it.
+- The band flame counts a day when any current member is active.
+
+Held by: `api/src/streaks/streaks.core.test.ts` › counts a band day when any one member opened the app
+
+- The band flame has no joker, so its first missed day ends it.
 
 Held by: `practice-flame.core.test.ts` › ends the band flame on its first missed day, with no joker
 
@@ -171,9 +184,14 @@ Held by: `tonality.core.test.ts` › returns null for both ends when nothing par
 ## Transition
 
 - A transition is covered when at least one member keeps a harmonic
-  instrument across both songs, and risky otherwise.
+  instrument across both songs.
 
 Held by: `transition.core.test.ts` › covers the gap when somebody keeps a harmonic instrument across both songs
+
+- A transition is risky when no member keeps a harmonic instrument across
+  both songs.
+
+Held by: `transition.core.test.ts` › calls the transition risky when nobody keeps a harmonic instrument
 
 - Members keeping only a percussive or vocal instrument are listed as
   support, after the harmonic carriers.

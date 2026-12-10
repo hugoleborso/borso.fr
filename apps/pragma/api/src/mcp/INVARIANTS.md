@@ -7,13 +7,24 @@ is relative to `apps/pragma/`.
 ## Tool
 
 - Only an assistant a member allowed can call a tool. A call without a valid
-  token is refused, and so is one after the member revokes the assistant or
-  changes password.
+  token is refused.
 
 Held by: `mcp.controller.test.ts` › answers 401 with the protected resource metadata address to a call without a valid token
 
-- Every write an assistant makes is made by the member who allowed it, and
-  the other members are told of it as of a change made in the app.
+- A call after the member revokes the assistant is refused.
+
+Held by: `mcp.controller.test.ts` › stops answering once the member revokes the grant on the Account page
+
+- A call after the member changes password is refused.
+
+Held by: `mcp.controller.test.ts` › stops answering once the member resets their password
+
+- Every write an assistant makes is made by the member who allowed it.
+
+Held by: `api/src/takes/takes-tools.controller.test.ts` › signs an upload, then records the take as the granting member
+
+- The other members are told of a write an assistant makes, as of a change
+  made in the app.
 
 Held by: `api/src/setlists/setlists-tools.controller.test.ts` › pushes each setlist change to the other members only
 
@@ -41,22 +52,41 @@ Held by: `api/src/sessions/sessions-tools.controller.test.ts` › creates a conc
 
 Held by: `mcp-server.adapter.test.ts` › reports a thrown tool as McpToolFailed and answers an internal error
 
-- Every action of the app has a tool, unless it is left out with a written
-  reason. A tool for an action that is gone, or a reason left over, fails.
+- Every action of the app has a tool, unless it is left out.
 
 Held by: `tool-coverage.test.ts` › serves a tool for every mounted route that is not excluded with a reason
 
-- The tool list and the answers to typical band tasks stay within a fixed
-  budget, so an assistant does not spend its memory on them.
+- Every action left out of the tools has a written reason.
+
+Held by: `tool-coverage.core.test.ts` › gives every excluded route a written reason
+
+- A tool for an action that is gone fails.
+
+Held by: `tool-coverage.test.ts` › maps every tool to a route that is mounted
+
+- A reason left over for an action that is gone fails.
+
+Held by: `tool-coverage.test.ts` › keeps no exclusion for a route that is no longer mounted
+
+- The tool list stays within a fixed budget, so an assistant does not spend
+  its memory on it.
 
 Held by: `tool-budget.test.ts` › keeps the tool list an assistant reads before any call within its budget
+
+- Each typical band task stays within a fixed budget of calls and characters.
+
+Held by: `tool-budget.test.ts` › answers each typical band task within its budget of calls and characters
 
 - An assistant reads what the band wrote about moving from one song to the
   next, and never writes it.
 
 Held by: `api/src/setlists/setlists-tools.controller.test.ts` › reads what the band wrote about each transition into the next song, which the tools never write
 
-- An assistant changes only the contact details of the member who allowed it,
-  and refuses an empty change or a detail it does not know.
+- An assistant changes only the contact details of the member who allowed it.
 
 Held by: `api/src/me/me-tools.controller.test.ts` › reads the granting member, and changes only their own contact details
+
+- An assistant's change of contact details is refused when empty or when it
+  names a detail the app does not know.
+
+Held by: `api/src/me/me-tools.controller.test.ts` › refuses an empty update, and a key it does not know

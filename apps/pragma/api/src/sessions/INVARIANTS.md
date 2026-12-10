@@ -34,16 +34,24 @@ Held by: `sessions.schema.test.ts` › refuses a venue, which belongs to the oth
 Held by: `sessions.controller.test.ts` › rejects a payload that mixes concert-only with practice-only fields
 
 - Sessions are listed with the coming ones first, nearest at the top, then
-  the past ones, newest first.
+  the past ones.
 
 Held by: `sessions.controller.test.ts` › lists coming sessions first, nearest at the top, then past ones
 
-- A session stays coming for its whole day in Paris, so a practice from this
-  morning is still the next one until midnight.
+- Past sessions are listed newest first.
+
+Held by: `domain/session-schedule.core.test.ts` › keeps the sessions of past days, newest first
+
+- A session stays coming for its whole day, so a practice from this morning
+  is still the next one.
 
 Held by: `domain/session-schedule.core.test.ts` › keeps a session from earlier today as the next one until midnight
 
-- Deleting a session keeps its setlists, its takes and its tasks. They only
-  stop naming it.
+- A session's day ends at midnight in Paris, even while it is still the same
+  day in UTC.
+
+Held by: `domain/session-schedule.core.test.ts` › turns over at midnight in Paris while it is still the same day in UTC
+
+- Deleting a session keeps its setlists. They only stop naming it.
 
 Held by: `sessions.controller.test.ts` › detaches the setlists on session delete, and keeps them

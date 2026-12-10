@@ -6,10 +6,15 @@ is relative to `apps/pragma/`.
 
 ## Practice mode
 
-- Practice mode is offered only for a practice, on its own day in Paris, once
-  its setlists hold a song.
+- Practice mode is offered for a practice on its own day, once its setlists
+  hold a song.
 
 Held by: `practice-mode.core.test.ts` › offers practice mode on the practice day when its setlists hold a song
+
+- Practice mode is never offered for a concert, for empty setlists or on
+  another day.
+
+Held by: `practice-mode.core.test.ts` › refuses a concert, an empty setlist and any other day
 
 - The songs follow the session's setlists in order, then each song's place in
   its setlist.
@@ -32,16 +37,23 @@ Held by: `practice-mode.core.test.ts` › makes the following song current when 
 
 ## Gear page
 
-- Items are grouped as to find, asked of the venue, then had. A group with no
-  item is hidden.
+- Items are grouped as to find, asked of the venue, then had.
 
 Held by: `gear-page.core.test.ts` › lays every item out in sections to find, asked of the venue, then had, in list order
+
+- A group with no item is hidden.
+
+Held by: `gear-page.core.test.ts` › keeps what the signed-in member has under Moi, counts and empty sections included
 
 - Copying the list of an earlier concert is offered only on an empty list,
   and only when an earlier concert holds items.
 
 Held by: `gear-page.core.test.ts` › offers Reprendre only on an empty list with an earlier concert to copy
 
-- Only a concert has a gear list. A practice never asks for gear.
+- Only a concert has a gear list.
+
+Held by: `SessionGearPage.test.tsx` › shows the missing session notice for a practice, which holds no gear
+
+- A practice never asks for gear.
 
 Held by: `SessionDetailPage.test.tsx` › asks for no gear, since only a concert holds a gear list

@@ -26,8 +26,12 @@ Held by: `streaks.controller.test.ts` › removes the presences of a deleted mem
 
 ## Streak
 
-- The reminder runs at 8 pm in Paris. A late retry after midnight sends
-  nothing, because it would speak of the wrong day.
+- The reminder runs at 8 pm in Paris.
+
+Held by: `cdk/test/stack.test.ts` › invokes the API at 20:00 Paris time with the streak-reminder job, dropping a retry older than an hour
+
+- A late retry of the reminder after midnight sends nothing, because it would
+  speak of the wrong day.
 
 Held by: `streak-reminder.core.test.ts` › refuses a retry after midnight, which belongs to the next day
 
@@ -36,12 +40,20 @@ Held by: `streak-reminder.core.test.ts` › refuses a retry after midnight, whic
 
 Held by: `streak-reminder.service.test.ts` › sends one push per open member when two runs fire at the same time
 
-- A member whose day already counted, or who turned the reminder off, gets
-  none.
+- A member whose day already counted gets no reminder.
 
 Held by: `streak-reminder.core.test.ts` › sends nothing to a member whose day already counted
 
-- The reminder says what a missed day costs, a joker tonight or, with none
-  left, the flame at midnight.
+- A member who turned the reminder off gets none.
+
+Held by: `streak-reminder.service.test.ts` › sends nothing to a member who turned the streak category off
+
+- The reminder warns a member with a joker left that a missed day costs a
+  joker tonight.
+
+Held by: `streak-reminder.core.test.ts` › warns a member whose open flame is above 2 days that tonight costs a joker
+
+- The reminder warns a member with no joker left that the flame goes out at
+  midnight.
 
 Held by: `streak-reminder.core.test.ts` › warns a member with no joker left that the flame goes out at midnight
