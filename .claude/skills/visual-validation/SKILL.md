@@ -35,6 +35,8 @@ visible result.
 2. **Start the dev server** with `scripts/dev-server.sh start <app>`. It
    prints the site URL and the seeded sign-in. Pass `--as <label>` when
    another agent may run the same app.
+   A `meta` spec can assert on several apps: start each one it names and
+   pass every URL, or the agent starts the missing one itself, as on PR #480.
 3. **Build the run paths.**
    ```
    timestamp        = $(date -u +%Y-%m-%d-%H%M)   # printed, never typed

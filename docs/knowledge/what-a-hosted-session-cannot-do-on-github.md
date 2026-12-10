@@ -1,13 +1,17 @@
 ---
-summary: 'Measured: a hosted session can merge and push to any branch, cannot dispatch a workflow, reach GraphQL (`gh pr view`) or read Dependabot alerts, and the `merged` field and `get_diff` size mislead.'
+summary: 'Measured: a hosted session can merge, push and, since 2026-12, dispatch a workflow through `gh api`; it cannot reach GraphQL (`gh pr view`), read Dependabot alerts or run a `@dependabot` command, the `merged` field and `get_diff` size mislead, a merge can answer 500 while mergeable, and several Dependabot pull requests merge cheaper cherry-picked into one.'
 triggers:
   commands:
     - 'workflow_dispatch|actions_run_trigger'
     - 'gh auth status'
+    - '@dependabot'
+    - 'update-branch'
     - 'gh pr (view|checks|status|list)\b'
   output:
     - 'The token in GH_TOKEN is invalid'
     - 'GitHub GraphQL is not available'
+    - 'HTTP 500'
+    - 'merge-on-moved-base'
     - 'Resource not accessible by integration'
 ---
 
@@ -33,7 +37,7 @@ not a policy that cannot change.
 
 ## It cannot
 
-**Dispatch a workflow.** Three independent routes, all refused:
+**Dispatch a workflow, through the MCP tool or `curl`.** `gh api repos/hugoleborso/borso.fr/actions/workflows/screenshots.yml/dispatches -X POST -f ref=main` succeeded on 2026-12-10 for PR #480, and the run posted its comment. `/open-pr` relies on it. Whether a session may dispatch `shared-deploy` is CLAUDE.md's rule, not this proxy's. The 2026-08-20 measure, three routes all refused:
 
 | Route | Result |
 | --- | --- |
@@ -44,6 +48,8 @@ not a policy that cannot change.
 `GH_TOKEN` and `GITHUB_TOKEN` are both *set* in the environment and
 both rejected at the agent proxy, so a non-empty token is not evidence
 of anything. There is no git credential helper to borrow from.
+
+**Run a `@dependabot` command.** A comment `@dependabot rebase` posted through `gh api` on PR #437 (2026-12-10) was stored as `·@·d·ependabot r·ebase` with a note from Claude's GitHub safety filter, so Dependabot never saw it. `PUT /pulls/<n>/update-branch` still merges `main` into a Dependabot branch when the two do not conflict. On a `pnpm-lock.yaml` conflict it answers `422 merge conflict between base and head`. Then carry the bump in the session's own pull request, as PR #480 carried #437, or ask the operator to post the command.
 
 **List or delete environments.** `/repos/{owner}/{repo}/environments` answers
 HTTP 403 through the session proxy (measured by the operator before PR #236).
@@ -75,7 +81,7 @@ operator-only.** `shared-deploy` is the one that matters here. An
 agent can tell you a deploy is owed and can show you exactly what it
 will change; it cannot press the button.
 
-## Two API results that mislead
+## API results that mislead
 
 - `list_pull_requests` returns `"merged": false` on a pull request
   that *is* merged, while `merged_at` carries the timestamp. Trust
@@ -90,6 +96,25 @@ will change; it cannot press the button.
   git fetch origin "$branch:refs/remotes/origin/$branch"
   git diff origin/main...origin/$branch -- pnpm-workspace.yaml '*package.json'
   ```
+
+- `PUT /pulls/<n>/merge` answered HTTP 500 with an empty body three
+  times in a row on #481, while the pull request was green and
+  `mergeable_state` read `clean` (measured 2026-12-10). The pull
+  request stayed open. After one more push and its CI run, the same
+  call merged it. Read the pull request again before calling a 500 a
+  failure, and retry after the next CI run, not in a loop.
+
+## Several Dependabot pull requests merge cheaper as one
+
+Each merge moves `main`, and every Dependabot pull request rewrites
+`pnpm-lock.yaml`, so the `merge-on-moved-base` hook refuses the next
+one until `update-branch` and a fresh CI run. `update-branch` answers
+422 when the lockfiles conflict. With three or more open, cherry-pick
+each onto the session branch, regenerate the lockfile after each
+conflict with `pnpm install`, and open one pull request for all of
+them (measured on #487, which carried #482, #484 and #486 in one CI
+run). Close each carried pull request with a comment naming the one
+that shipped it.
 
 ## Dependabot alerts answer 403 even once enabled
 

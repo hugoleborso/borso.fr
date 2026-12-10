@@ -31,7 +31,7 @@
     "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
-    "@dicebear/collection": "^9.4.2",
+    "@dicebear/collection": "^9.4.3",
     "@dicebear/core": "^9.4.3",
     "@hono/aws-lambda": "catalog:",
     "@hono/zod-validator": "catalog:",

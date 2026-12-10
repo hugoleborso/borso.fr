@@ -40,6 +40,7 @@ interface WorldOptions {
   readonly diff?: string;
   readonly found?: string;
   readonly shown?: Readonly<Record<string, string>>;
+  readonly branch?: string | null;
 }
 
 function createWorld(options: WorldOptions): { world: HookWorld; runs: string[][] } {
@@ -51,6 +52,12 @@ function createWorld(options: WorldOptions): { world: HookWorld; runs: string[][
     run: (command, args) => {
       runs.push([command, ...args]);
       if (command === 'find') return { ...OK, stdout: options.found ?? '' };
+      if (args[0] === 'symbolic-ref') {
+        const branch = options.branch === undefined ? 'feature' : options.branch;
+        return branch === null
+          ? { status: 1, stdout: '', stderr: '' }
+          : { ...OK, stdout: `${branch}\n` };
+      }
       if (args[0] === 'reflog') return { ...OK, stdout: options.reflog ?? '' };
       if (command === 'git' && args[0] === 'show') {
         const shown = options.shown?.[args[1] ?? ''];
@@ -283,7 +290,7 @@ describe('screensShown', () => {
     expect(judge(lines(read, user('x'), PUSHED), { found })).toBe(PASS);
   });
 
-  it('blocks a push whose last move upstream touched a site source', () => {
+  it('blocks a push whose last move of the pushed branch touched a site source', () => {
     const options = { reflog: 'new\n\nold\n', diff: 'README.md\napps/pragma/site/src/a.tsx\n' };
     const fake = createWorld({ ...options, transcript: lines(PUSHED) });
 
@@ -291,7 +298,8 @@ describe('screensShown', () => {
       screensShown.run({ hook_event_name: 'Stop', transcript_path: TRANSCRIPT }, fake.world),
     ).toEqual({ kind: 'block', reason: PUSH_REASON });
     expect(fake.runs).toEqual([
-      ['git', 'reflog', '--format=%H', '-n', '2', '@{upstream}'],
+      ['git', 'symbolic-ref', '--quiet', '--short', 'HEAD'],
+      ['git', 'reflog', '--format=%H', '-n', '2', 'refs/remotes/origin/feature'],
       ['git', 'diff', '--name-only', 'old', 'new'],
       ['git', 'show', 'new:apps/pragma/site/src/a.tsx'],
       ['git', 'show', 'old:apps/pragma/site/src/a.tsx'],
@@ -314,6 +322,23 @@ describe('screensShown', () => {
     expect(judge(lines(PUSHED), { reflog: '', diff: site })).toBe(PASS);
     expect(judge(lines(PUSHED), { reflog: 'one', diff: site })).toBe(PASS);
     expect(judge(lines(PUSHED), { reflog: 'a b c', diff: site })).toBe(PASS);
+  });
+
+  it('reads the pushed branch, never the upstream a restart from main left set, and lets a detached head end', () => {
+    const fake = createWorld({ transcript: lines(PUSHED), branch: 'claude/x', reflog: 'a b' });
+    screensShown.run({ hook_event_name: 'Stop', transcript_path: TRANSCRIPT }, fake.world);
+
+    expect(fake.runs[1]).toEqual([
+      'git',
+      'reflog',
+      '--format=%H',
+      '-n',
+      '2',
+      'refs/remotes/origin/claude/x',
+    ]);
+    expect(
+      judge(lines(PUSHED), { branch: null, reflog: 'new old', diff: 'apps/a/site/src/x.ts' }),
+    ).toBe(PASS);
   });
 
   it('lets a push end whose site change rewords a comment and nothing else', () => {
