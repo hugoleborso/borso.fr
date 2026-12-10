@@ -5,120 +5,128 @@ and the tests that hold them. A `Held by` path is relative to `apps/banana-rush/
 
 ## Game
 
-- `game` holds `join_code`, `status`, `max_players`, `winning_score`,
-  `round_timer_seconds`, `crate_bananas`, `current_round` and
-  `round_opened_at`.
-- `status` is `lobby`, `playing` or `finished`, and `narrowGameStatus` in
-  `game.core.ts` is the only place a stored string becomes one of them.
-- A game is never deleted. A finished game keeps its rows and releases its
-  join code: `didCommitRound` deletes its `join_code_claim` row in the
-  transaction that finishes it.
-- A game is started once, and announces at most one rematch. Both are a
-  conditional `UPDATE` on the game row, `WHERE status = 'lobby'` for
-  `startGameInLobby` and `WHERE rematch_join_code IS NULL` for
-  `startRematchUnlessAnnounced`, so the second of two concurrent requests
-  matches no row. On Aurora DSQL it is aborted at commit instead, and
-  `retryOnConflictAbort` runs it again until it reads the winner's write.
+- A game starts once, even when the host taps start twice at the same instant.
 
 Held by: `api/src/games/games.controller.test.ts` › starts the game once when the host taps start twice at the same instant
-Held by: `api/src/games/games.controller.test.ts` › opens one table when the host taps twice at the same instant
 
-Often confused with **round**. A game spans many rounds; a round is one
-turn inside it.
+- A finished game announces one rematch table, however often and however
+  fast the host taps.
+
+Held by: `api/src/games/games.controller.test.ts` › answers the same table to a host who taps twice
+Held by: `api/src/games/games.controller.test.ts` › opens one table when the host taps twice at the same instant
 
 ## Player
 
-- `player` holds `game_id`, `token_hash`, `nickname`, `avatar`,
-  `stash_bananas`, `seat_order` and `is_host`.
-- The raw token is generated once at join time and never stored. Only its
-  sha-256 digest is, through `hashPlayerToken` in `player-token.utils.ts`.
-- `is_host` marks the player who created the game. It grants exactly one
-  power: starting it.
-- A game never seats more players than `max_players`, and no two players of
-  one game share a seat or a monkey. Those are held by the primary keys of
-  `seat_claim`, on `(game_id, seat_order)`, and `avatar_claim`, on
-  `(game_id, avatar)`, written in the same transaction as the player by
-  `seatPlayer`. `refuseJoin` answers the common case with a named reason, but
-  it reads players counted before the write, so it cannot hold the limit when
-  players arrive together.
-- Nobody is seated in a game that has started. `seatPlayer` first claims the
-  lobby with `UPDATE game … WHERE status = 'lobby'`, so a join and the host's
-  start write the same row and one of them goes second.
+- Only the host can start the game.
 
+Held by: `api/src/games/games.controller.test.ts` › refuses a start from anybody but the host
+
+- A player's secret token never reaches the other phones, so nobody can act
+  in another player's name.
+
+Held by: `api/src/games/games.controller.test.ts` › never puts anybody token in what every phone receives
+
+- A game never seats more players than its table holds, and no two players
+  share a seat or a monkey, even when they arrive at the same moment.
+
+Held by: `api/src/games/games.controller.test.ts` › refuses a player arriving at a full table
+Held by: `api/src/games/games.controller.test.ts` › refuses a monkey somebody already picked
 Held by: `api/src/games/games.controller.test.ts` › seats exactly as many players as the table holds when they all arrive at once
 Held by: `api/src/games/games.controller.test.ts` › seats one of two players who pick the same monkey at the same moment
-Held by: `api/src/games/games.controller.test.ts` › never seats a player whose arrival overlaps the host starting the game
 
-Often confused with **viewer**. A viewer is whoever is reading a game
-right now, which may be a player or may be somebody who only has the code.
+- Nobody is seated in a game that has started, even when the arrival and the
+  host's start happen at the same moment.
+
+Held by: `api/src/games/games.controller.test.ts` › refuses a player arriving after the game started
+Held by: `api/src/games/games.controller.test.ts` › never seats a player whose arrival overlaps the host starting the game
 
 ## Bid
 
-- `bid` is keyed on `(game_id, player_id, round_number)`, which is what
-  refuses a second bid in the same round rather than an application check.
+- A player bids once per round.
 
 Held by: `api/src/games/games.controller.test.ts` › refuses a second bid in the same round
-- `refuseBid` in `domain/bid.core.ts` holds the bounds, and both the form
-  and the API schema read them from there.
-- A bid is never shown to another player before the round resolves.
-  `buildGameView` reports only that somebody has answered.
 
-Often confused with **stash**. A bid is what you write; a stash is what
-you own.
+- A bid outside the allowed range is refused before it reaches the game.
+
+Held by: `api/src/games/games.controller.test.ts` › refuses a bid above the maximum before it reaches the game
+
+- A bid is never shown to another player before the round resolves. The
+  others only learn that somebody has answered.
+
+Held by: `api/src/games/games.controller.test.ts` › keeps a bid secret from the other players until the round resolves
+Held by: `api/src/games/game-view.core.test.ts` › says who has answered without ever saying what they wrote
 
 ## Stash
 
-- `player.stash_bananas`, written only by `didCommitRound`.
 - A stash never goes below zero. A player who cannot pay a tariff busts to
   exactly zero and stays in the game.
 
+Held by: `api/src/games/round.core.test.ts` › marks the busted player and leaves them nothing
+Held by: `api/src/games/round.core.test.ts` › cascades to the next bidder when the highest one cannot pay, landing on 0, 18 and 12
+
 ## Crate
 
-- `game.crate_bananas`, recomputed by `resolveRound` in `round.core.ts` as
-  the largest stash after the round, and never below one banana so a game
-  cannot reach a state where nothing can be won.
+- After each round the crate refills to the largest stash on the table, and
+  never to less than one banana, so a game cannot reach a state where nothing
+  can be won.
+
+Held by: `api/src/games/round.core.test.ts` › refills the crate to the largest stash on the table
+Held by: `api/src/games/round.core.test.ts` › never lets the crate fall to nothing, so a game cannot deadlock
 
 ## Tariff
 
-- Computed in `settleFrom` inside `round.core.ts`.
 - Tied leaders split the crate and pay no tariff at all.
-- Several players tied for second place split one tariff, and the
-  remainder is discarded rather than rounded up.
+
+Held by: `api/src/games/round.core.test.ts` › splits the crate between tied leaders and charges no tariff
+
+- Several players tied for second place split one tariff, and the remainder
+  is discarded rather than rounded up.
+
+Held by: `api/src/games/round.core.test.ts` › splits one tariff between everyone tied for second place
+Held by: `api/src/games/round.core.test.ts` › discards the remainder when a tariff does not divide evenly
 
 ## Bust
 
-- The recursion in `settleFrom` is the cascade. It is the one rule that
-  needed a worked example to explain out loud, which is why the example is
-  the first test in `round.core.test.ts`.
+- When the winner cannot pay the tariff, they bust and the crate passes down
+  to the next bidder, and so on.
+
+Held by: `api/src/games/round.core.test.ts` › cascades to the next bidder when the highest one cannot pay, landing on 0, 18 and 12
+Held by: `api/src/games/round.core.test.ts` › lets the last group standing take the crate after every group above it busts
+
 - Busting is not elimination. A player at zero keeps bidding and can win a
   later crate.
 
+Held by: `api/src/games/round.core.test.ts` › lets a player sitting on nothing win a crate and pay a tariff out of it
+
 ## Round
 
-- `round_result` is keyed on `(game_id, round_number)`, which is what
-  makes a round resolve exactly once when two last bids arrive together.
-- `outcomes` is a `text` column holding JSON, not `jsonb`, because Aurora
-  DSQL has no `jsonb`. It is read back through `outcomesSchema`.
+- A round of a game has one result, so two last bids arriving together
+  cannot settle it twice.
 
-Often confused with **game**. First to the winning score ends the game;
-nothing ends a round but every player having answered.
+Held by: `api/src/games/games.schema.test.ts` › keys a resolved round on the game and the round number together
 
 ## Join code
 
-- Built by `buildJoinCode` in `join-code.utils.ts` from an alphabet that
-  leaves out the characters people read back wrongly.
-- No two unfinished games hold the same code. The code is the primary key of
-  `join_code_claim`, inserted in the transaction that inserts the game, so a
-  second game drawing it is refused and draws again in `claimFreeJoinCode`.
-- A rematch never takes the code of the game it follows. The phones at the
-  finished table still reach that game by its code to claim their new seats,
-  so `seatRematch` draws again when it draws that code. The finished game is
-  read back by its id, because its released code can name a newer game.
+- No two unfinished games hold the same code, even when they are created at
+  the same instant.
 
 Held by: `api/src/games/games.controller.test.ts` › gives two games created at the same instant two different codes
+Held by: `api/src/games/games.controller.test.ts` › never hands out the code of a game still being played
+
+- A finished game gives its code back, so a later game may draw it.
+
 Held by: `api/src/games/games.controller.test.ts` › hands the code of a finished game to the next game that draws it
+
+- A rematch never takes the code of the game it follows, because the phones
+  at the finished table still use that code to find their new seats.
+
 Held by: `api/src/games/games.controller.test.ts` › announces a rematch that drew the finished game code to the finished table
 
-- `normalizeJoinCode` in `domain/join-code.core.ts` accepts what a person
-  actually types, in any case and with any spacing. The screen and the API
-  both read it, with `JOIN_CODE_LENGTH`, from there.
+- A code leaves out the characters people read back wrongly.
+
+Held by: `api/src/games/join-code.utils.test.ts` › leaves out the characters a person reads back wrongly
+
+- A code is accepted as a person types it, in any case and with any spacing.
+
+Held by: `api/src/games/games.controller.test.ts` › accepts the code typed in lower case
+Held by: `domain/join-code.core.test.ts` › drops the spaces and the punctuation a player types
