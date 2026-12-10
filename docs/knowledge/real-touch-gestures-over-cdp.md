@@ -7,6 +7,7 @@ triggers:
     - 'setTouchEmulationEnabled'
     - 'get cdp-url'
     - 'synthesizeScrollGesture'
+    - 'safe-area-inset'
     - 'startScreencast'
     - 'setSafeAreaInsetsOverride'
 ---

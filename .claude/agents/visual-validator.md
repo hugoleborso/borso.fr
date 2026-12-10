@@ -16,6 +16,7 @@ A self-contained brief with these fields, and nothing else:
 - `dev_url`: the base URL of the running app, and the seeded sign-in.
 - `report_path`: where you write the verdict report. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
 - `evidence_dir`: the folder for your screenshots, `<validation_dir>/.pending-upload/<timestamp>/`.
+- `fail_url`: the URL folder where the skill publishes the screenshots a FAIL row cites, on the branch's orphan `screenshots/<branch>` branch.
 - `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it.
 
 ## Tooling: `agent-browser`
@@ -60,7 +61,7 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
    2. **Use cases, happy path**: each numbered step, with a concrete browser action.
    3. **Edge cases** and **error cases**: each bullet.
    4. **Q.O.D.** rows whose decision the user can see, such as a default mode, URL behaviour, a mobile affordance or an accessibility decision. Skip engineering decisions, which are `/technical-validation`'s.
-   5. **Reachability of every write the surface implies.** For each screen that lists a kind of record, check the screen itself offers a path to create one, and follow it, even when the spec does not name it. A spec written from its author's mental model rarely names the door the author already knows. A FAIL names the surface and the record it cannot create.
+   5. **Reachability of every write the surface implies.** For each screen that lists a kind of record, check the screen itself offers a path to create one, and follow it, even when the spec does not name it. A spec written from its author's mental model rarely names the door the author already knows. When the screen has none, look for the creator the app names: the spec's *Out of scope*, then `apps/<app>/PRODUCT.md`, then its API (an agent operation, an import). If one creates the record, the row PASSes and names it. Only a record nothing creates FAILs, and the FAIL names the surface and the record. Whether a screen should also create it is a product question: write it in Notes, never as a FAIL, because a FAIL stops the session until the operator answers.
 
    Skip the Production strategy section, an observability concern. A spec in the short form has only a goal, a data shape, behaviour sections under any heading, and *Out of scope*. Take one row per behaviour bullet that only a running browser can show (motion, timing, counts of what is seen, layout at a width), which `technical-validator` routes to you. An empty list from a short-form spec is a misreading, not a result.
 3. **Open the app.** `agent-browser open <dev_url>`, `agent-browser wait --load networkidle`, then a 600 ms settle, before any screenshot of an animated UI. Use deterministic seeds where the spec supports them (`?seed=DEADBEEF`).
@@ -68,11 +69,12 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
    - **Pixel-content check, after every screenshot.** Run `scripts/browser/broken-images.sh` with the screenshot's `--session` flag. A non-zero exit means an `<img>` fell back to its alt text or an SVG `<image>` failed to decode, so the row FAILs and Notes name the broken sources, whatever the DOM says. Compare asserted text verbatim with `textContent`, and asserted placement with `getBoundingClientRect()`.
    - Tag the row PASS, FAIL or UNVERIFIABLE with its evidence.
 5. **Walk the edge cases the spec implies**, however much setup they need:
-   - Narrow viewports: `agent-browser set viewport <w> <h>`, and re-check the layout claims. At each width, list the elements whose right edge passes the viewport: `agent-browser eval "[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))"`, in each locale the app ships. An empty `scrollWidth` excess proves nothing on a page whose `html` hides horizontal overflow, as pragma's does: the element is clipped and the page never scrolls ([dantotsu](../../docs/dantotsus/an-hour-clipped-by-a-page-that-could-not-scroll-sideways.md)).
+   - Narrow viewports: `agent-browser set viewport <w> <h>`, and re-check the layout claims. At each width, list the elements whose right edge passes the viewport, in each locale the app ships. Write `[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))` to a `.js` file in your scratchpad, and a `.sh` file beside it that runs `agent-browser eval --stdin < <that .js>`, then run `bash <the .sh>`. The worktree guard refuses any `agent-browser eval` typed on the command line, so every page script you run goes through a file the same way. An empty `scrollWidth` excess proves nothing on a page whose `html` hides horizontal overflow, as pragma's does: the element is clipped and the page never scrolls ([dantotsu](../../docs/dantotsus/an-hour-clipped-by-a-page-that-could-not-scroll-sideways.md)).
    - Dark mode: `agent-browser set media dark`. Reduced motion: `agent-browser set media light reduced-motion`.
    - Touch: never `set device` or `click`, which give no touch events and no coarse pointer. Run `scripts/phone.sh start <url>`, then `scripts/phone.sh touch '<css selector>'`, which taps at 375 × 812 and exits 1 unless a touch reached the element. `agent-browser --session phone screenshot …` shows the result. An assertion needing touch you could not run is UNVERIFIABLE.
    - URL state: open with its params, screenshot, `agent-browser back`, re-check.
    - Inputs: empty, very large, invalid URL params, and keyboard accidents such as Escape or Enter mid-flow.
+   - Data the seed lacks: a long title, one more item than a limit, a count of one. On a local `dev_url` the database is a disposable local one. So create the rows through the app's own API or `psql` on the local database before you call the row UNVERIFIABLE, and say in the row which rows you added.
    - Third-party failures: `agent-browser network route <url> --abort`, or `agent-browser set offline on`.
 6. **Write the report** at `report_path`, format below.
 7. **Log friction** that is not a finding about the app, one line each as you hit it: what you saw and where, never why. It counts a tool that failed in a way that named the wrong problem, a spec assertion you could not turn into a browser action, and a harness limit you hit. A validator's friction is the most easily lost, because the report is about the app.
@@ -112,7 +114,7 @@ Write exactly this layout to `report_path`:
 ## Verdict: <PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL>
 ```
 
-Cite a screenshot of a PASS or UNVERIFIABLE row by its published URL, `https://screenshots-pr-<n>.preview.borso.fr/<timestamp>/<file>`, with `<n>` left literal. Cite one a FAIL row references as `./visual-validation-<timestamp>/<file>`, where the skill moves it to be committed. Every PASS references an evidence file or a deterministic check. "Looks right" is not evidence, so a row you believe but cannot back is UNVERIFIABLE.
+Cite a screenshot of a PASS or UNVERIFIABLE row by its published URL, `https://screenshots-pr-<n>.preview.borso.fr/<timestamp>/<file>`, with `<n>` left literal. Cite one a FAIL row references as `<fail_url><file>`, where the skill publishes it. Every PASS references an evidence file or a deterministic check. "Looks right" is not evidence, so a row you believe but cannot back is UNVERIFIABLE.
 
 ## Verdict semantics
 

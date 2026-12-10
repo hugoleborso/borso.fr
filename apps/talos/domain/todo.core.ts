@@ -34,6 +34,13 @@ export const todoLineSchema = z
   .max(MAXIMUM_TODO_LINE_LENGTH)
   .regex(RESTORABLE_LINE_PATTERN);
 
+export const readyStepSchema = z.object({
+  link: z.string(),
+  recap: z.string().nullable(),
+});
+
+export type ReadyStep = z.infer<typeof readyStepSchema>;
+
 export const todoSchema = z.object({
   id: z.string(),
   text: z.string(),
@@ -43,6 +50,8 @@ export const todoSchema = z.object({
   source: z.string().optional(),
   addedOn: z.string().optional(),
   doneOn: z.string().optional(),
+  topic: z.string().optional(),
+  ready: readyStepSchema.optional(),
 });
 
 export type Todo = z.infer<typeof todoSchema>;

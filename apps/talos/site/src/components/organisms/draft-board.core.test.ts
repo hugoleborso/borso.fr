@@ -6,12 +6,31 @@ import {
   selectDraftSheetIntents,
   selectChannelAppearance,
   selectDraftStatusAppearance,
+  selectReadyDraftsNewestFirst,
   summarizeDraftBody,
 } from './draft-board.core';
 
 const ready = { slug: 'a', status: 'pret' };
 const sent = { slug: 'b', status: 'envoye' };
 const abandoned = { slug: 'c', status: 'abandonne' };
+
+describe('selectReadyDraftsNewestFirst', () => {
+  it('keeps the ready drafts, newest first, then by slug', () => {
+    const drafts = [
+      { slug: 'b-relance', status: 'pret', createdOn: '2026-12-05' },
+      { slug: 'z-ancien', status: 'pret', createdOn: '2026-12-01' },
+      { slug: 'envoye', status: 'envoye', createdOn: '2026-12-07' },
+      { slug: 'a-relance', status: 'pret', createdOn: '2026-12-05' },
+      { slug: 'c-neuf', status: 'pret', createdOn: '2026-12-06' },
+    ];
+    expect(selectReadyDraftsNewestFirst(drafts).map((draft) => draft.slug)).toEqual([
+      'c-neuf',
+      'a-relance',
+      'b-relance',
+      'z-ancien',
+    ]);
+  });
+});
 
 describe('partitionDrafts', () => {
   it('puts the ready drafts first and keeps the rest for the history, in order', () => {

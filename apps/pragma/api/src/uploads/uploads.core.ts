@@ -1,4 +1,5 @@
 import type { AllowedUploadContentType } from '@domain/chart-upload.core';
+import { POSTER_OBJECT_PREFIX } from '../concert-registrations/concert-registrations.types';
 import { TAKE_OBJECT_PREFIX } from '../takes/takes.core';
 import { CHART_OBJECT_PREFIX } from './uploads.types';
 
@@ -26,10 +27,15 @@ export function buildChartObjectKey(params: BuildChartObjectKeyParams): string {
   return `${CHART_OBJECT_PREFIX}/${params.songId}/${params.randomId}.${extension}`;
 }
 
+const PRODUCTION_READABLE_PREFIXES = [TAKE_OBJECT_PREFIX, POSTER_OBJECT_PREFIX] as const;
+
 // @FollowsBlueprint core-decision
 export function canReadFromProductionBucket(
   objectKey: string,
   hasProductionBucket: boolean,
 ): boolean {
-  return hasProductionBucket && objectKey.startsWith(`${TAKE_OBJECT_PREFIX}/`);
+  return (
+    hasProductionBucket &&
+    PRODUCTION_READABLE_PREFIXES.some((prefix) => objectKey.startsWith(`${prefix}/`))
+  );
 }

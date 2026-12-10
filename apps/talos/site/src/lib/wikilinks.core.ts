@@ -1,8 +1,10 @@
 import { stripMarkdownExtension } from '@domain/markdown-page.core';
 import type { TodoListName } from '@domain/todo-list.core';
 
-const PAGE_ROUTE_PREFIX = '/brain/page/';
-const COMMITMENT_ROUTE_PREFIX = '/commitments/';
+export const BRAIN_ROUTE = '/brain';
+export const COMMITMENT_LIST_ROUTE = '/commitments';
+const PAGE_ROUTE_PREFIX = `${BRAIN_ROUTE}/page/`;
+const COMMITMENT_ROUTE_PREFIX = `${COMMITMENT_LIST_ROUTE}/`;
 export const TODO_LIST_ROUTES = {
   main: '/todos',
   work: '/work-todos',

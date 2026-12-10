@@ -27,7 +27,10 @@ export async function findLastRelationPosition(
   return rows[0]?.position ?? null;
 }
 
-export async function countPagesWithSlug(executor: MemoryExecutor, slug: string): Promise<number> {
+export async function countPagesWithSlugLockingCommitment(
+  executor: MemoryExecutor,
+  slug: string,
+): Promise<number> {
   const entities = await executor
     .select({ slug: memoryEntityTable.slug })
     .from(memoryEntityTable)
@@ -35,6 +38,7 @@ export async function countPagesWithSlug(executor: MemoryExecutor, slug: string)
   const commitments = await executor
     .select({ slug: memoryCommitmentTable.slug })
     .from(memoryCommitmentTable)
-    .where(eq(memoryCommitmentTable.slug, slug));
+    .where(eq(memoryCommitmentTable.slug, slug))
+    .for('update');
   return entities.length + commitments.length;
 }

@@ -99,4 +99,5 @@ export const READ_PAGE_SCRIPT = `({
   innerWidth: window.innerWidth,
   maxTouchPoints: navigator.maxTouchPoints,
   isCoarsePointer: matchMedia('(pointer: coarse)').matches,
+  dialogs: [...document.querySelectorAll('[role="dialog"], dialog[open]')].map((dialog) => dialog.innerText),
 })`;

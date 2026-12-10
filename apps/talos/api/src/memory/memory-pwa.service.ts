@@ -7,7 +7,7 @@ import { decodeAttributes, decodeJsonText } from './memory-changes.core';
 import { listTodosOf } from './memory-files.repository';
 import { readExecutor, findStateByKey } from './memory-search.repository';
 import {
-  findDraft,
+  findCommitment,
   findProposal,
   findTodo,
   listCommitments,
@@ -15,6 +15,8 @@ import {
   listFocusItems,
   listRelations,
 } from './memory.repository';
+import { findDraft } from './memory-drafts.repository';
+import { isDraftVisible } from './memory-page.core';
 import { renderRecordPage } from './page-rendering.core';
 
 export { readSummarizedMemoryPage } from './memory-page.service';
@@ -32,6 +34,7 @@ export interface MemoryFocus {
     readonly title: string;
     readonly why: string | null;
     readonly horizon: string | null;
+    readonly topic: string | null;
   }[];
 }
 
@@ -42,11 +45,13 @@ export interface MemoryGraphSource {
     readonly kind: string;
     readonly closeness: number | null;
     readonly archived: boolean;
+    readonly createdAt: Date;
   }[];
   readonly commitments: readonly {
     readonly slug: string;
     readonly action: string | null;
     readonly body: string;
+    readonly createdAt: Date;
   }[];
   readonly relations: readonly {
     readonly fromSlug: string;
@@ -55,6 +60,7 @@ export interface MemoryGraphSource {
     readonly since: string | null;
     readonly until: string | null;
     readonly seen: string | null;
+    readonly createdAt: Date;
   }[];
 }
 
@@ -115,8 +121,13 @@ export async function readMemoryProposal(slug: string): Promise<StoredMemoryProp
   };
 }
 
+export async function hasMemoryCommitment(slug: string): Promise<boolean> {
+  return (await findCommitment(readExecutor(), slug)) !== null;
+}
+
 export async function renderMemoryDraft(slug: string): Promise<string | null> {
-  return renderStoredRecord(await findDraft(readExecutor(), slug));
+  const draft = await findDraft(readExecutor(), slug);
+  return renderStoredRecord(draft !== null && isDraftVisible(draft) ? draft : null);
 }
 
 export async function readMemoryGraphSource(): Promise<MemoryGraphSource> {

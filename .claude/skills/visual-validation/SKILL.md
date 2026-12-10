@@ -1,6 +1,6 @@
 ---
 name: visual-validation
-description: Dispatch the dedicated `visual-validator` agent to open the implemented feature in a real browser (via the agent-browser CLI) and check, point by point, that every visible and behavioural assertion in the spec actually holds. Use when the user says "/visual-validation", "validate visually", "check the spec is implemented", or as the gate-5 step in a `/technical-conception` plan. Takes a path to `docs/features/<app>/<slug>/spec/spec.md` as the only required argument. The validator runs in isolation, so its verdict is not biased by what the implementer already convinced themselves of. Produces a verdict report at `docs/features/<app>/<slug>/validation/visual-validation-<timestamp>.md` plus screenshot evidence that is published to the previews CDN or, for a FAIL row, committed beside the report, and returns PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
+description: Dispatch the dedicated `visual-validator` agent to open the implemented feature in a real browser (via the agent-browser CLI) and check, point by point, that every visible and behavioural assertion in the spec actually holds. Use when the user says "/visual-validation", "validate visually", "check the spec is implemented", or as the gate-5 step in a `/technical-conception` plan. Takes a path to `docs/features/<app>/<slug>/spec/spec.md` as the only required argument. The validator runs in isolation, so its verdict is not biased by what the implementer already convinced themselves of. Produces a verdict report at `docs/features/<app>/<slug>/validation/visual-validation-<timestamp>.md` plus screenshot evidence that is published to the previews CDN or, for a FAIL row, pushed to the orphan branch `screenshots/<branch>`, never committed on the feature branch, and returns PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
 ---
 
 # Visual-validation skill
@@ -41,6 +41,7 @@ visible result.
    validation_dir   = docs/features/<app>/<slug>/validation
    report_path      = <validation_dir>/visual-validation-<timestamp>.md
    evidence_dir     = <validation_dir>/.pending-upload/<timestamp>/
+   fail_url         = $(scripts/pr/publish-screenshots.sh --url <validation_dir>/visual-validation-<timestamp>)
    ```
    `mkdir -p` the evidence directory. It is gitignored, so a screenshot
    reaches git only when step 7 moves it out.
@@ -57,9 +58,14 @@ visible result.
    PR description. Add no summary of your own: the operator reads the report.
 6. **Stop the dev server** with `scripts/dev-server.sh stop <app>`, with the
    same `--as` label.
-7. **Keep only FAIL evidence in git.** Move each file a FAIL row cites to
-   `<validation_dir>/visual-validation-<timestamp>/` and leave the rest in
-   `.pending-upload/`. **The upload happens in [`/open-pr`](../open-pr/SKILL.md)**,
+7. **Publish FAIL evidence to the orphan branch.** Run
+   `scripts/pr/publish-screenshots.sh <validation_dir>/visual-validation-<timestamp> <file>...`
+   with each file a FAIL row cites. It pushes them to `screenshots/<branch>`,
+   a branch with no commit in common with main, at the `fail_url` the report
+   already cites. No image is committed on the feature branch: a merge keeps
+   every branch commit in main's history, and `scripts/check-no-media-in-docs.sh`
+   refuses one in pre-commit and CI. Leave the rest in `.pending-upload/`.
+   **The upload happens in [`/open-pr`](../open-pr/SKILL.md)**,
    because its host, `screenshots-pr-<n>`, needs a PR number that does not
    exist yet. The report keeps `<n>` literal: it is a dated record that
    `scripts/check-dated-records-are-append-only.sh` refuses to see edited, so

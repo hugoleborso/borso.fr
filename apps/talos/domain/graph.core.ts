@@ -5,13 +5,17 @@ export interface GraphRelation {
   readonly since: string;
   readonly until: string;
   readonly seen: string;
+  readonly createdOn: string;
 }
+
+export type RelationPeriod = Pick<GraphRelation, 'since' | 'until'>;
 
 export interface GraphNode {
   readonly id: string;
   readonly title: string;
   readonly type: string;
   readonly proximity?: number;
+  readonly createdOn?: string;
 }
 
 export interface GraphEdge {
@@ -21,6 +25,7 @@ export interface GraphEdge {
   readonly since?: string;
   readonly until?: string;
   readonly seen?: string;
+  readonly createdOn?: string;
   readonly isClosed: boolean;
 }
 
@@ -49,11 +54,11 @@ export function computeUpperBound(date: string): string {
   return bare;
 }
 
-export function hasRelationStartedBy(relation: GraphRelation, date: string): boolean {
+export function hasRelationStartedBy(relation: RelationPeriod, date: string): boolean {
   return computeLowerBound(relation.since) <= date;
 }
 
-export function isRelationClosedOn(relation: GraphRelation, date: string | null): boolean {
+export function isRelationClosedOn(relation: RelationPeriod, date: string | null): boolean {
   if (relation.until === '') return false;
   return date === null || computeUpperBound(relation.until) < date;
 }
@@ -66,6 +71,7 @@ function projectEdge(relation: GraphRelation, date: string | null): GraphEdge {
     ...(relation.since === '' ? {} : { since: relation.since }),
     ...(relation.until === '' ? {} : { until: relation.until }),
     ...(relation.seen === '' ? {} : { seen: relation.seen }),
+    ...(relation.createdOn === '' ? {} : { createdOn: relation.createdOn }),
     isClosed: isRelationClosedOn(relation, date),
   };
 }

@@ -164,32 +164,18 @@
   },
   {
     "op": "state.set",
-    "key": "relations",
+    "key": "anniversaires",
     "value": {
       "genere": "2026-10-05T03:00:00+02:00",
-      "a_recontacter": [
+      "anniversaires": [
         {
           "page": "second-brain/personnes/alice-martin",
           "titre": "Alice Martin",
-          "proximite": 4,
-          "dernier_contact": "2026-08-29",
-          "jours": 37
-        },
-        {
-          "page": "second-brain/personnes/basile-fontaine",
-          "titre": "Basile Fontaine",
-          "proximite": 0,
-          "dernier_contact": "2026-07-01",
-          "jours": 96
-        },
-        {
-          "page": "second-brain/personnes/colette-marchand",
-          "titre": "Colette Marchand",
-          "dernier_contact": "2026-06-01",
-          "jours": 126
+          "date": "2026-10-09",
+          "dans_jours": 4,
+          "age": 34
         }
-      ],
-      "anniversaires": []
+      ]
     }
   },
   {

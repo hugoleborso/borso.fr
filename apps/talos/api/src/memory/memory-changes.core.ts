@@ -28,6 +28,10 @@ export interface OperationSubject {
 const attributesTextSchema = z.record(z.string(), z.union([z.string(), z.array(z.string())]));
 const conflictSchema = z.object({ code: z.literal(SERIALIZATION_FAILURE_CODE) });
 
+export function isEventRecorded(outcome: { readonly isRecorded?: false }): boolean {
+  return outcome.isRecorded !== false;
+}
+
 export function estimateWrittenRows(operation: ChangeOperation): number {
   if (operation.op === 'entity.rename') return ROWS_PER_RENAME;
   if (operation.op === 'focus.replace') return ROWS_PER_FOCUS_REPLACEMENT;
@@ -87,6 +91,7 @@ export function selectOperationSubject(operation: ChangeOperation): OperationSub
       return { objectType: 'source', objectId: operation.slug };
     case 'commitment.upsert':
     case 'commitment.status':
+    case 'commitment.delete':
       return { objectType: 'commitment', objectId: operation.slug };
     case 'todo.add':
       return { objectType: 'todo', objectId: operation.id ?? operation.list };
@@ -100,6 +105,7 @@ export function selectOperationSubject(operation: ChangeOperation): OperationSub
       return { objectType: 'proposal', objectId: operation.slug };
     case 'draft.upsert':
     case 'draft.status':
+    case 'draft.delete':
       return { objectType: 'draft', objectId: operation.slug };
     case 'journal.append':
     case 'journal.write':

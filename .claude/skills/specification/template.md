@@ -2,7 +2,7 @@
 
 Copy this into `docs/features/<app>/<feature-slug>/spec/spec.md` and fill it in. Section names and italic guidance match the canonical Theodo Academy template — keep them identical so local specs and external specs read the same.
 
-Drop supporting material (mockups, BPMN exports, design-tool bundles) **next to `spec.md`** inside the same `spec/` folder rather than inlining megabytes into the spec body.
+Drop text supporting material (HTML or SVG mockups, BPMN exports, design-tool bundles) **next to `spec.md`** inside the same `spec/` folder rather than inlining megabytes into the spec body. A raster image or a recording never goes there: `scripts/check-no-media-in-docs.sh` refuses it, because a merge keeps it in main's history. Publish it with `scripts/pr/publish-screenshots.sh <spec folder> <file>...` and link the URL it prints.
 
 The block-quoted prompt under each heading is guidance for the author; delete it once the section is written.
 

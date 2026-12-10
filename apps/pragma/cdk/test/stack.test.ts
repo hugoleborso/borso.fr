@@ -190,7 +190,7 @@ describe('pragma preview schema cloning', () => {
     expect(readSchemaCloneConfig(synthAppStack('prod'))).toBeUndefined();
   });
 
-  it('clones prod into a preview with its passwords and its takes, but no passkey, no avatar or poster key, no concert registration, and no push subscription or key pair', () => {
+  it('clones prod into a preview with its passwords and its takes, but no passkey, no avatar key, no concert registration, and no push subscription or key pair', () => {
     expect(readSchemaCloneConfig(synthAppStack('preview'))).toEqual({
       sourceSchemaName: 'prod',
       tableBlocklist: [
@@ -208,7 +208,7 @@ describe('pragma preview schema cloning', () => {
         'webauthn_challenge',
       ],
       tablesToReplace: ['app_config', 'member_credential'],
-      columnsToNullify: { member: ['avatar_s3_key'], session: ['poster_s3_key'] },
+      columnsToNullify: { member: ['avatar_s3_key'] },
     });
   });
 });
@@ -396,7 +396,7 @@ describe('pragma app stack', () => {
     );
   });
 
-  it('lets a preview API read takes, and nothing else, from the production uploads bucket (ADR-2026-10-29T1115)', () => {
+  it('lets a preview API read takes and posters, and nothing else, from the production uploads bucket', () => {
     expect(readApiVariables('preview').PRODUCTION_UPLOADS_BUCKET).toBe('pragma-prod-uploads');
     const policies = synthAppStack('preview').findResources('AWS::IAM::Policy');
     const statements = Object.values(policies).flatMap(
@@ -407,9 +407,10 @@ describe('pragma app stack', () => {
     );
     expect(productionGrants).toHaveLength(1);
     expect(productionGrants[0]?.Action).toBe('s3:GetObject');
-    expect(JSON.stringify(productionGrants[0]?.Resource)).toContain(
-      ':::pragma-prod-uploads/take/*',
-    );
+    const grantedResources = JSON.stringify(productionGrants[0]?.Resource);
+    expect(grantedResources).toContain(':::pragma-prod-uploads/take/*');
+    expect(grantedResources).toContain(':::pragma-prod-uploads/poster/*');
+    expect(grantedResources.match(/pragma-prod-uploads\//g)).toHaveLength(2);
   });
 
   it('names no production bucket on prod, which reads only its own', () => {

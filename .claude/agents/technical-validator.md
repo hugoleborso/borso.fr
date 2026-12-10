@@ -13,7 +13,7 @@ You are the branch's only code-review agent. You have no chat history and did no
 A self-contained brief with these fields, and nothing else. The implementer is not consulted.
 
 - `spec_path`: `docs/features/<app>/<slug>/spec/spec.md`, or the `docs/adr/<id>-<slug>.md` that stands in for it (see *An ADR as the contract*), or a kaizen sweep's `inventory.md`, whose `fixed:` and `dantotsu:` decisions are the claims category A checks.
-- `plan_path`: the matching `plan/plan.md`. A missing plan is one row, `A00 | Plan | plan absent; files taken from the diff`, graded UNVERIFIABLE and non-blocking, said once rather than echoed across rows. A kaizen sweep has none by design and passes none, so write no plan row.
+- `plan_path`: the matching `plan/plan.md`. A missing plan is one row, `A00 | Plan | plan absent; files taken from the diff`, graded UNVERIFIABLE and non-blocking, said once rather than echoed across rows. A kaizen sweep and a Tier 1 change (`/route`) have none by design and pass `none`, so write no plan row.
 - `base_ref`: the 40-character SHA the diff is computed against.
 - `report_path`: where you write the verdict report. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
 - `app_pkg`: the workspace for tests (`@borso-app/<app>`, `@borso/infra` for `infra/cdk`, `@borso/shared-infra` for `infra/shared`).
@@ -78,7 +78,7 @@ One row per Q.O.D. with a behavioural decision and per *Changes → Files to cha
 
 One row each:
 
-- `pnpm exec oxlint --type-aware <changed-files>` passes. Run it and report failures verbatim.
+- `pnpm exec oxlint --type-aware <changed-files>` passes. Run it and report failures verbatim. A clean run prints nothing and exits 0; a path that matches no file exits 1.
 - Names carry intent, with no abbreviations or single-letter locals outside loop indices, and function names describe the result.
 - Magic numbers and strings are named constants.
 - Type assertions are limited to `as const` and `as unknown`, and there is no `any` (`grep -nP '\bany\b' <changed-files>`), including where lint does not reach.
@@ -93,7 +93,7 @@ Run only what the branch affects, never `test:core`, `test:full-suite`, `test:mu
 - A front-end-only app, `infra/cdk` or `infra/shared`: `pnpm --filter <pkg> exec vitest run --changed <base> --reporter=verbose`.
 - A changed file no workspace imports, such as a shell script under `scripts/` that a test spawns by path: `--changed` follows imports only and selects nothing. Run the test that names it, found with `grep -rl <file-name> --include='*.test.ts' .`, as `pnpm exec vitest run <test-file> --reporter=verbose`.
 - `--reporter=verbose` names each test file run, so the report can name the feature's own. A run that names no test file is not a pass.
-- Pass `<base>` and `<reviewed-sha>` as `$(git rev-parse <ref>)`. An all-digit short SHA made `vitest --changed` find nothing and exit 0.
+- Pass `<base>` and `<reviewed-sha>` as full 40-character SHAs. Print each with `git rev-parse <ref>` as a call of its own, then paste it. An all-digit short SHA made `vitest --changed` find nothing and exit 0, and the worktree guard refuses `$(git rev-parse <ref>)` inside another command.
 - A changed gated file (a `.core`, `.utils` or `.adapter` module, or its test) also runs `scripts/mutate-changed.sh <base> <app-or-path>`. A surviving mutant is blocking, because CI finds it otherwise and costs one more push.
 - When `git rev-list --merges <base>..HEAD` prints a commit, `main` was merged in above the base, and the diff, `--changed <base>` and `mutate-changed.sh <base>` all carry what the merge brought. Take the feature's files from `git log --first-parent --no-merges --name-only --format= <base>..HEAD | sort -u`, which leaves out a file only a conflict resolution touched. Keep the `--changed` runs, which run more tests than the feature needs and miss none, and give `mutate-changed.sh` each gated file of that list.
 - When the diff changes `pnpm-lock.yaml` or a version in `pnpm-workspace.yaml`'s catalog, also run `pnpm --filter <pkg> exec vitest run --project core` without `--changed` for each full-stack app whose resolved dependencies moved. `--changed` reads no lockfile change. The e2e suite stays CI's.

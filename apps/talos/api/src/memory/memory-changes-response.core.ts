@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isTalosError } from '../helpers/errors/talos-error.types';
 import type { OperationChunk } from './memory-changes.core';
 
-const OPERATION_STATUSES = ['created', 'updated', 'unchanged'] as const;
+const OPERATION_STATUSES = ['created', 'updated', 'unchanged', 'deleted'] as const;
 const UNEXPECTED_FAILURE = 'erreur inattendue';
 
 const operationResultSchema = z.object({

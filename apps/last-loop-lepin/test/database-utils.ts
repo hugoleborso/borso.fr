@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import { z } from 'zod';
 import { adminCredentialsTable, adminSessionsTable } from '../api/src/auth/auth.schema';
 import { getDatabase } from '../api/src/database/client';
+import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
 
 const ALL_TABLES: readonly string[] = [
   'loop_punches',
@@ -43,43 +43,7 @@ export async function openConnectionsForConcurrentRequests(): Promise<void> {
   );
 }
 
-const LOCK_WAITER_POLL_MILLISECONDS = 10;
-const LOCK_WAITER_DEADLINE_MILLISECONDS = 10_000;
-const lockWaiterCountSchema = z.array(z.object({ waiting: z.coerce.number() }));
-
-async function countLockWaiters(): Promise<number> {
-  const rows: unknown = await getDatabase().execute(
-    sql`SELECT count(*) AS waiting FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-  );
-  return lockWaiterCountSchema.parse(rows)[0]?.waiting ?? 0;
-}
-
-async function waitForLockWaiters(expected: number, tableName: string): Promise<void> {
-  const deadline = Date.now() + LOCK_WAITER_DEADLINE_MILLISECONDS;
-  while ((await countLockWaiters()) < expected) {
-    if (Date.now() > deadline) {
-      throw new Error(
-        `fewer than ${expected} writers ever waited on table "${tableName}": check that the write under test touches it`,
-      );
-    }
-    await new Promise((resolve) => setTimeout(resolve, LOCK_WAITER_POLL_MILLISECONDS));
-  }
-}
-
-export async function runWithWritesToTableHeld<Result>(
-  tableName: string,
-  writers: number,
-  start: () => Promise<Result>,
-): Promise<Result> {
-  const started = await getDatabase().transaction(async (transaction) => {
-    await transaction.execute(sql.raw(`LOCK TABLE "${tableName}" IN SHARE MODE`));
-    const pending = start();
-    await waitForLockWaiters(writers, tableName);
-    return { pending };
-  });
-  return await started.pending;
-}
+export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);
 
 export async function seedAdminCredentials(): Promise<void> {
   await getDatabase()

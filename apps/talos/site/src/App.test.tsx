@@ -3,12 +3,14 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { App } from './App';
-import { DISPLAY_LOCALE, formatLongDay, toIsoDay } from './lib/calendar-day.utils';
+import { closeActionSheet } from './lib/action-sheet.hook';
+import { addDaysToIsoDay, DISPLAY_LOCALE, formatLongDay, toIsoDay } from './lib/calendar-day.utils';
 import {
   createIsolatedQueryClient,
   flushTasks,
   flushUntil,
   jsonResponse,
+  type MountedTree,
   mountWithClient,
   stubFetch,
 } from './lib/queries/queries.test-utils';
@@ -30,6 +32,80 @@ const RECURRING_TASKS = [
   { ...WATCH, id: 'bilan-budget', title: 'Bilan du budget', nextRunOn: '2026-10-06', isDue: true },
 ];
 
+const TODAY = toIsoDay(new Date());
+const TOMORROW = addDaysToIsoDay(TODAY, 1);
+const ATLAS_PAGE = 'second-brain/projets/revue-atlas';
+const PREP_PAGE = 'second-brain/reunions/revue-atlas';
+
+const PERSONAL_TODOS = [
+  { id: 'a1', text: 'Envoyer le devis', done: false, dueDate: addDaysToIsoDay(TODAY, -2) },
+  {
+    id: 'b2',
+    text: 'Appeler Bruno',
+    done: false,
+    dueDate: TODAY,
+    ready: { link: 'https://example.com/bruno', recap: null },
+  },
+  { id: 'c3', text: 'Ranger le garage', done: false },
+  { id: 'd4', text: 'Consolider les chiffres', done: false, topic: ATLAS_PAGE },
+];
+
+const WORK_TODOS = [{ id: 'w1', text: 'Préparer la démo', done: false, topic: ATLAS_PAGE }];
+
+const DAY_PLAN = {
+  generatedAt: `${TODAY}T07:00:00+01:00`,
+  date: TODAY,
+  place: 'Lyon',
+  meetings: [
+    { startsAt: `${TODAY}T00:00:00+01:00`, title: 'Point passé', prepPage: null, matters: true },
+    {
+      startsAt: `${TOMORROW}T14:00:00+01:00`,
+      title: 'Revue trimestrielle Atlas',
+      prepPage: PREP_PAGE,
+      matters: true,
+    },
+    {
+      startsAt: `${TOMORROW}T09:30:00+01:00`,
+      title: 'Point équipe',
+      prepPage: null,
+      matters: false,
+    },
+  ],
+  todoIds: ['b2', 'inconnu', 'a1', 'c3', 'd4'],
+};
+
+const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6].map((offset) => ({
+  date: addDaysToIsoDay(TODAY, offset),
+  meetingHours: offset === 0 ? 5.5 : 0,
+  evening: offset === 0 ? 'Dîner chez des amis' : null,
+  load: offset === 0 ? 'orange' : 'green',
+  sport: offset === 1 ? 'Course 18:00' : null,
+}));
+
+const WEEK = {
+  generatedAt: `${TODAY}T03:00:00+01:00`,
+  from: TODAY,
+  to: addDaysToIsoDay(TODAY, 6),
+  score: 4,
+  verdict: 'busy',
+  advice: 'Garde tes soirées.',
+  deadlineCount: 3,
+  days: WEEK_DAYS,
+};
+
+const TOPICS = {
+  generatedAt: `${TODAY}T03:00:00+01:00`,
+  topics: [
+    {
+      page: ATLAS_PAGE,
+      title: 'Revue Atlas',
+      weather: 'orange',
+      reason: 'Chiffres à consolider',
+      commitmentPaths: [],
+    },
+  ],
+};
+
 const DAY_ROUTES: Record<string, unknown> = {
   '/api/session': { signedIn: true, registered: true },
   '/api/messages/claude-code': {
@@ -37,49 +113,27 @@ const DAY_ROUTES: Record<string, unknown> = {
     environments: { talos: 'env_lecture', build: null },
   },
   '/api/today': {
-    date: '2026-10-08',
-    focus: { updatedOn: null, items: [{ title: 'Atelier client' }] },
-    brief: { date: '2026-10-08', markdown: 'Journée calme' },
-    todos: [
-      { id: 'a1', text: 'Envoyer le devis', done: false, dueDate: '2026-10-06' },
-      { id: 'b2', text: 'Appeler Bruno', done: false, dueDate: '2026-10-08' },
-      { id: 'c3', text: 'Ranger le garage', done: false },
-    ],
-    commitments: [
-      {
-        path: 'engagements/2026-10-09-dossier',
-        title: 'Rendre le dossier',
-        direction: 'owed',
-        dueDate: '2026-10-08',
-      },
-      {
-        path: 'engagements/2026-10-01-contrat',
-        title: 'Retour du contrat',
-        direction: 'awaited',
-        counterpartName: 'Camille Durand',
-        action: 'Renvoyer le contrat signé',
-        dueDate: '2026-10-08',
-      },
-    ],
     commitmentCounts: { owed: 4, awaited: 2 },
-    activity: [{ date: '2026-10-08', heading: 'Scan (07:00)' }],
     lastRuns: {
       scan: { at: '2026-10-08T05:00:00Z', failedSources: ['Strava'] },
       macCollection: null,
     },
     pendingProposalCount: 3,
-    soonBirthdays: [
-      {
-        page: 'personnes/lucie-martin',
-        title: 'Lucie Martin',
-        date: '2026-10-10',
-        daysUntil: 2,
-        age: 40,
-      },
-    ],
-    reconnectCount: 0,
     readyDraftCount: 0,
   },
+  '/api/day-plan': { plan: DAY_PLAN },
+  '/api/week-load': { week: WEEK },
+  '/api/topics': TOPICS,
+  '/api/focus': {
+    updatedOn: TODAY,
+    items: [
+      { title: 'revue atlas', why: 'La revue approche' },
+      { title: '  ' },
+      { title: 'Atelier Acme', why: 'Le devis bloque' },
+    ],
+  },
+  '/api/todos': { items: PERSONAL_TODOS },
+  '/api/work-todos': { items: WORK_TODOS },
   '/api/recurring-tasks': { generatedAt: '2026-10-08T05:00:00Z', tasks: RECURRING_TASKS },
 };
 
@@ -104,18 +158,6 @@ function readTalkLink(container: HTMLElement): HTMLAnchorElement | null {
   );
 }
 
-const RECURRING_TASKS_PATH = '/api/recurring-tasks';
-const DAY_CONTENT_IN_ORDER = [
-  'Récurrentes',
-  'Notifications',
-  'Lucie Martin',
-  'Journée calme',
-  'Envoyer le devis',
-  'En attente · 1',
-  'Atelier client',
-  'Activité · 1',
-];
-
 function answerFrom(routes: Record<string, unknown>): (request: Request) => Promise<Response> {
   return (request) => {
     const body = routes[new URL(request.url).pathname];
@@ -133,29 +175,29 @@ function stubStandaloneDisplay(): void {
   }));
 }
 
-function stubPushSupport(): void {
-  vi.stubGlobal('Notification', { permission: 'default' });
-  vi.stubGlobal('PushManager', function PushManager() {
-    return null;
-  });
-  Object.defineProperty(navigator, 'serviceWorker', {
-    value: {
-      ready: Promise.resolve({ pushManager: { getSubscription: () => Promise.resolve(null) } }),
-    },
-    configurable: true,
-  });
+function stubDialogs(): void {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
 }
 
-function getRecurringTile(container: HTMLElement): HTMLAnchorElement {
-  const tile = container.querySelector<HTMLAnchorElement>('a[href="/recurring"]');
-  if (tile === null) throw new Error('no recurring tile');
-  return tile;
+function getButton(container: HTMLElement, text: string): HTMLButtonElement {
+  const button = [...container.querySelectorAll('button')].find(
+    (candidate) => candidate.textContent === text,
+  );
+  if (button === undefined) throw new Error(`no button ${text}`);
+  return button;
 }
 
 describe('the application shell', () => {
   let restoreFetch: (() => void) | null = null;
+  let calls: Request[] = [];
 
   afterEach(() => {
+    closeActionSheet();
     restoreFetch?.();
     vi.unstubAllGlobals();
     vi.useRealTimers();
@@ -231,6 +273,8 @@ describe('the application shell', () => {
           ],
         },
         '/api/auth/logout': { ok: true },
+        '/api/today': DAY_ROUTES['/api/today'],
+        '/api/messages/claude-code': DAY_ROUTES['/api/messages/claude-code'],
       };
       const body = routes[new URL(request.url).pathname];
       return Promise.resolve(
@@ -243,6 +287,16 @@ describe('the application shell', () => {
     expect(tree.container.querySelector('h1')?.textContent).toBe('Réglages');
     expect(tree.container.textContent).toContain('Ajoutée le 5 octobre 2026');
     expect(tree.container.querySelector('[aria-label^="Retirer la passkey"]')).toBeNull();
+    await flushUntil(() => tree.container.textContent.includes('Scan il y a'));
+    expect(
+      [...tree.container.querySelectorAll('main h2')].map((title) => title.textContent).slice(0, 2),
+    ).toStrictEqual(['Scan', 'Passkeys']);
+    const scanLink = tree.container.querySelector('a[aria-label="Scanner"]');
+    expect(scanLink?.getAttribute('href')).toContain('environment=env_lecture');
+    expect(scanLink?.getAttribute('href')).toContain('skill%20scanner-sources%20sur');
+    expect(
+      tree.container.querySelector('button[aria-label="Dernier scan"]')?.textContent,
+    ).toContain('1');
     const signOut = [...tree.container.querySelectorAll('button')].find(
       (button) => button.textContent === 'Se déconnecter',
     );
@@ -260,51 +314,74 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
-  it('draws the dashboard and opens Claude Code on a long-pressed todo', async () => {
+  async function openDay(routes: Record<string, unknown>, shownText: string): Promise<MountedTree> {
     stubStandaloneDisplay();
-    restoreFetch = stubFetch(answerFrom(DAY_ROUTES)).restore;
+    stubDialogs();
+    const fetchStub = stubFetch(answerFrom(routes));
+    restoreFetch = fetchStub.restore;
+    calls = fetchStub.calls;
     const tree = mountWithClient(createIsolatedQueryClient(), <App />);
-    await flushUntil(() => tree.container.textContent.includes('Envoyer le devis'));
-    const text = tree.container.textContent;
-    for (const expected of [
-      'À décider',
-      'Je dois',
-      'On me doit',
-      'En retard',
-      'Atelier client',
-      'Rendre le dossier',
-      'Journée calme',
-      'Scan (07:00)',
-      "Aujourd'hui",
-      'Engagement',
-      'Scan il y a',
-    ]) {
-      expect(text).toContain(expected);
+    await flushUntil(() => tree.container.textContent.includes(shownText));
+    await flushTasks();
+    return tree;
+  }
+
+  it('heads the day with the place, the date and the next meeting that matters, the card opening its prep inside the app', async () => {
+    const tree = await openDay(DAY_ROUTES, 'Revue trimestrielle Atlas');
+    const { container } = tree;
+    const header = container.querySelector('main header');
+    expect(header?.querySelector('p')?.textContent).toBe('Lyon');
+    expect(header?.querySelector('h1')?.textContent).toBe(formatLongDay(TODAY, DISPLAY_LOCALE));
+    expect(header?.querySelector('a[href="/settings"]')).not.toBeNull();
+    const card = container.querySelector<HTMLAnchorElement>(`a[href="/brain/page/${PREP_PAGE}"]`);
+    expect(card?.textContent).toBe("14:00Revue trimestrielle Atlas+2 autres réunions aujourd'hui");
+    expect(card?.hasAttribute('target')).toBe(false);
+    expect(card?.querySelector('svg.lucide-chevron-right')).not.toBeNull();
+    expect(container.textContent).not.toContain('Point passé');
+    for (const removed of ['Brief', 'Activité', 'En attente', 'Raccourcis', 'Scan il y a']) {
+      expect(container.textContent).not.toContain(removed);
     }
-    expect(text).not.toContain('Ranger le garage');
-    expect(text).not.toContain('Accepter');
-    const awaited = tree.container.querySelector('details');
-    expect(awaited?.open).toBe(false);
-    expect(awaited?.querySelector('summary')?.textContent).toBe('En attente · 1');
-    expect(awaited?.textContent).toContain('Camille · Renvoyer le contrat signé');
-    const agendaText = [...tree.container.querySelectorAll('section[aria-label]')]
-      .map((section) => section.textContent)
-      .join(' ');
-    expect(agendaText).toContain('Rendre le dossier');
-    expect(agendaText).not.toContain('Renvoyer le contrat signé');
-    const scanLink = tree.container.querySelector('a[aria-label="Scanner"]');
-    expect(scanLink?.getAttribute('href')).toContain('environment=env_lecture');
-    expect(scanLink?.getAttribute('href')).toContain('skill%20scanner-sources%20sur');
+    tree.unmount();
+  });
+
+  it('lists the todos Talos picked for today on the meander line, three at most, and checks one on its list', async () => {
+    const tree = await openDay(DAY_ROUTES, 'Tes 3 todos du jour');
+    const { container } = tree;
+    expect(getButton(container, "Aujourd'hui").getAttribute('aria-pressed')).toBe('true');
+    const rows = [...container.querySelectorAll('main ul li')].filter(
+      (row) => row.querySelector('input[type="checkbox"]') !== null,
+    );
+    expect(rows.map((row) => row.querySelector('button p')?.textContent)).toStrictEqual([
+      'Appeler Brunoprêt',
+      'Envoyer le devis',
+      'Ranger le garage',
+    ]);
+    expect(rows[0]?.querySelector('a')).toBeNull();
+    expect(rows[0]?.querySelector('input')?.className).toContain('ring-meander-now');
+    expect(rows[1]?.querySelector('input')?.className).toContain('ring-danger');
+    expect(rows[0]?.querySelector('.bg-meander-now')).not.toBeNull();
+    const check = rows[0]?.querySelector('input');
+    if (check === null || check === undefined) throw new Error('no check');
+    fireEvent.click(check);
+    await flushUntil(() => calls.some((call) => call.method === 'PATCH'));
+    expect(new URL(calls.find((call) => call.method === 'PATCH')?.url ?? '').pathname).toBe(
+      '/api/todos/b2',
+    );
+    tree.unmount();
+  });
+
+  it('opens Claude Code on a long-pressed todo of the day', async () => {
+    const tree = await openDay(DAY_ROUTES, 'Appeler Bruno');
     const row = [...tree.container.querySelectorAll('button')].find((button) =>
       button.textContent.includes('Appeler Bruno'),
-    )?.parentElement;
-    if (row === undefined || row === null) throw new Error('no row');
+    );
+    if (row === undefined) throw new Error('no row');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     fireEvent.pointerDown(row, { button: 0, clientX: 5, clientY: 5 });
     act(() => {
       vi.advanceTimersByTime(450);
     });
-    const dialog = tree.container.querySelector('[role="dialog"]');
+    const dialog = tree.container.querySelector('dialog');
     expect(dialog?.getAttribute('aria-label')).toBe('Appeler Bruno');
     const discuss = dialog?.querySelector('a');
     const address = new URL(discuss?.getAttribute('href') ?? '');
@@ -316,6 +393,7 @@ describe('the application shell', () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     if (discuss === undefined || discuss === null) throw new Error('no discuss link');
+    fireEvent.pointerDown(discuss);
     fireEvent.click(discuss);
     expect(writeText).toHaveBeenCalledWith(address.searchParams.get('q'));
     Reflect.deleteProperty(navigator, 'clipboard');
@@ -323,33 +401,134 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
-  it('opens the day on its index, the due recurring tasks raised, then the rest in a fixed order', async () => {
-    stubStandaloneDisplay();
-    stubPushSupport();
-    restoreFetch = stubFetch(answerFrom(DAY_ROUTES)).restore;
-    const tree = mountWithClient(createIsolatedQueryClient(), <App />);
-    await flushUntil(() => tree.container.textContent.includes('Notifications'));
-    await flushTasks();
-    const index = tree.container.querySelector('nav[aria-label="Raccourcis"]');
-    const content = index?.parentElement;
-    expect(content?.previousElementSibling?.textContent).toContain('Scan il y a');
-    expect(content?.firstElementChild).toBe(index);
-    expect(
-      [...(content?.children ?? [])].map((child) =>
-        DAY_CONTENT_IN_ORDER.find((marker) => child.textContent.includes(marker)),
-      ),
-    ).toStrictEqual(DAY_CONTENT_IN_ORDER);
-    const tile = getRecurringTile(tree.container);
-    expect(tile.textContent).toBe('2Récurrentes');
-    expect(tile.className).toContain('bg-danger-soft');
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    fireEvent.pointerDown(tile, { button: 0, clientX: 5, clientY: 5 });
-    act(() => {
-      vi.advanceTimersByTime(450);
-    });
-    expect(tree.container.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
-      'Récurrentes · 2',
+  it('shows the week on its toggle, its score, its verdict and seven columns, and opens a day in a sheet that closes', async () => {
+    const tree = await openDay(DAY_ROUTES, 'Revue trimestrielle Atlas');
+    const { container } = tree;
+    fireEvent.click(getButton(container, 'Semaine'));
+    await flushUntil(() => container.textContent.includes('Semaine chargée'));
+    const week = container.querySelector('section[aria-label="Semaine"]');
+    expect(week?.textContent).toContain('4/5');
+    expect(week?.textContent).toContain('Garde tes soirées.');
+    expect(week?.textContent).toContain('3 échéances');
+    const columns = [...(week?.querySelectorAll<HTMLButtonElement>('.grid > button') ?? [])];
+    expect(columns).toHaveLength(7);
+    expect(columns[0]?.getAttribute('aria-label')).toBe(
+      `${formatLongDay(TODAY, DISPLAY_LOCALE)}, 5,5 h de réunions, charge soutenue`,
     );
+    expect(columns[0]?.className).toContain('border-line-strong');
+    expect(columns[1]?.className).not.toContain('border-line-strong');
+    expect(columns[0]?.textContent).toContain('5,5 h');
+    expect(columns[1]?.textContent).toContain('-sport');
+    const bar = columns[0]?.querySelector<HTMLElement>('[data-load-bar]');
+    expect(bar?.style.height).toBe('68.75%');
+    expect(bar?.className).toContain('bg-weather-orange');
+    const firstColumn = columns[0];
+    if (firstColumn === undefined) throw new Error('no first column');
+    fireEvent.click(firstColumn);
+    const sheet = container.querySelector('dialog[open]');
+    expect(sheet?.textContent).toContain('5,5 h de réunions');
+    expect(sheet?.textContent).toContain('Soirée : Dîner chez des amis');
+    expect(sheet?.textContent).toContain('Sport : repos');
+    const close = sheet?.querySelector('button[aria-label="Fermer"]');
+    if (close === null || close === undefined) throw new Error('no close button');
+    fireEvent.click(close);
+    expect(container.querySelector('dialog')).toBeNull();
+    tree.unmount();
+  });
+
+  it('lists the focus with the weather of its topic, and opens the open todos of that topic from both lists', async () => {
+    const tree = await openDay(DAY_ROUTES, 'à pousser');
+    const { container } = tree;
+    const focusRows = [...container.querySelectorAll('main section li button')].filter(
+      (button) => button.querySelector('svg.lucide-chevron-right') !== null,
+    );
+    expect(focusRows.map((row) => row.textContent)).toStrictEqual([
+      'revue atlasà pousser',
+      'Atelier Acme',
+    ]);
+    const first = focusRows[0];
+    if (first === undefined) throw new Error('no focus row');
+    fireEvent.click(first);
+    await flushUntil(
+      () =>
+        container.querySelector('dialog[open]')?.textContent.includes('Préparer la démo') === true,
+    );
+    const sheet = container.querySelector('dialog[open]');
+    expect(sheet?.textContent).toContain('Chiffres à consolider');
+    expect(sheet?.textContent).toContain('Consolider les chiffres');
+    expect(sheet?.textContent).toContain('Préparer la démotaff');
+    const workCheck = sheet?.querySelector('input[aria-label="Cocher « Préparer la démo »"]');
+    if (workCheck === null || workCheck === undefined) throw new Error('no work check');
+    fireEvent.click(workCheck);
+    await flushUntil(() => calls.some((call) => call.method === 'PATCH'));
+    expect(new URL(calls.find((call) => call.method === 'PATCH')?.url ?? '').pathname).toBe(
+      '/api/work-todos/w1',
+    );
+    tree.unmount();
+  });
+
+  it('says so in each block when Talos has prepared nothing yet', async () => {
+    const tree = await openDay(
+      {
+        ...DAY_ROUTES,
+        '/api/day-plan': { plan: null },
+        '/api/week-load': { week: null },
+        '/api/focus': { updatedOn: null, items: [] },
+      },
+      "Talos n'a pas encore préparé ta journée",
+    );
+    const { container } = tree;
+    expect(container.textContent).toContain("Talos n'a pas encore choisi tes todos du jour");
+    expect(container.textContent).toContain('Pas de focus cette semaine');
+    expect(container.querySelector('main header p')).toBeNull();
+    fireEvent.click(getButton(container, 'Semaine'));
+    await flushUntil(() => container.textContent.includes('Pas encore de semaine calculée'));
+    tree.unmount();
+  });
+
+  it('says when no counted meeting is left and no picked todo exists', async () => {
+    const tree = await openDay(
+      {
+        ...DAY_ROUTES,
+        '/api/day-plan': {
+          plan: { ...DAY_PLAN, meetings: DAY_PLAN.meetings.slice(0, 1), todoIds: ['inconnu'] },
+        },
+      },
+      "Plus de réunion qui compte aujourd'hui",
+    );
+    expect(tree.container.textContent).toContain("Pas de todo choisie pour aujourd'hui");
+    expect(tree.container.textContent).not.toContain('todos du jour');
+    tree.unmount();
+  });
+
+  it('keeps the other blocks when one read fails', async () => {
+    const tree = await openDay(
+      { ...DAY_ROUTES, '/api/week-load': undefined, '/api/focus': undefined },
+      'Réessayer',
+    );
+    const { container } = tree;
+    expect(container.textContent).toContain('Revue trimestrielle Atlas');
+    fireEvent.click(getButton(container, 'Semaine'));
+    await flushUntil(() => container.textContent.split('Réessayer').length === 3);
+    expect(container.textContent).toContain('Revue trimestrielle Atlas');
+    tree.unmount();
+  });
+
+  it('shows the retry in the focus block when the topics fail, and the rows once they answer', async () => {
+    const routes: Record<string, unknown> = { ...DAY_ROUTES, '/api/topics': undefined };
+    const tree = await openDay(routes, 'Réessayer');
+    const { container } = tree;
+    const focusBlock = [...container.querySelectorAll('main section')].find((section) =>
+      section.textContent.startsWith('Focus de la semaine'),
+    );
+    expect(focusBlock?.textContent).toContain('Réessayer');
+    expect(focusBlock?.textContent).not.toContain('Atelier Acme');
+    routes['/api/topics'] = TOPICS;
+    const retry = focusBlock?.querySelector('button');
+    if (retry === null || retry === undefined) throw new Error('no retry in the focus block');
+    fireEvent.click(retry);
+    await flushUntil(() => container.textContent.includes('à pousser'));
+    expect(container.textContent).toContain('Atelier Acme');
     tree.unmount();
   });
 
@@ -439,12 +618,17 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
-  it('shows the recurring tasks at their address, and the tile of the day leads there', async () => {
+  it('shows the recurring tasks at their address, reached from their tile in the memory tab', async () => {
     stubStandaloneDisplay();
-    window.history.replaceState(null, '', '/recurring');
+    window.history.replaceState(null, '', '/brain');
     restoreFetch = stubFetch(answerFrom(DAY_ROUTES)).restore;
     const tree = mountWithClient(createIsolatedQueryClient(), <App />);
+    await flushUntil(() => tree.container.querySelector('a[href="/recurring"]') !== null);
+    const tile = tree.container.querySelector<HTMLAnchorElement>('a[href="/recurring"]');
+    if (tile === null) throw new Error('no recurring tile');
+    fireEvent.click(tile);
     await flushUntil(() => tree.container.querySelector('summary') !== null);
+    expect(window.location.pathname).toBe('/recurring');
     expect(tree.container.querySelector('h1')?.textContent).toBe('Tâches récurrentes');
     expect(tree.container.textContent).toContain('3 tâches · 2 dues');
     expect(
@@ -454,45 +638,6 @@ describe('the application shell', () => {
       'dueTri des photoshebdomadaire · Dernier lancement jeu. 1 oct. → Prochain lancement mer. 7 oct.',
       'à jourVeille météohebdomadaire · Dernier lancement jeu. 1 oct. → Prochain lancement jeu. 15 oct.',
     ]);
-    const back = tree.container.querySelector<HTMLAnchorElement>('a[href="/"]');
-    if (back === null) throw new Error('no way back to the day');
-    fireEvent.click(back);
-    await flushUntil(() => tree.container.querySelector('a[href="/recurring"]') !== null);
-    expect(window.location.pathname).toBe('/');
-    fireEvent.click(getRecurringTile(tree.container));
-    expect(window.location.pathname).toBe('/recurring');
-    expect(tree.container.querySelector('h1')?.textContent).toBe('Tâches récurrentes');
-    tree.unmount();
-  });
-
-  it.each([
-    ['no count', 'while they are loading', () => new Promise<Response>(() => undefined)],
-    ['no count', 'when they failed to load', () => Promise.resolve(jsonResponse({}, 500))],
-    [
-      'a muted zero',
-      'once loaded with none due',
-      () => Promise.resolve(jsonResponse({ generatedAt: null, tasks: [WATCH] })),
-    ],
-  ])('shows %s of due recurring tasks on their tile %s', async (count, _state, answer) => {
-    stubStandaloneDisplay();
-    const answerDay = answerFrom(DAY_ROUTES);
-    const fetchStub = stubFetch((request) =>
-      new URL(request.url).pathname === RECURRING_TASKS_PATH ? answer() : answerDay(request),
-    );
-    restoreFetch = fetchStub.restore;
-    const tree = mountWithClient(createIsolatedQueryClient(), <App />);
-    await flushUntil(() => tree.container.querySelector('a[href="/recurring"]') !== null);
-    await flushTasks();
-    await flushTasks();
-    const tile = getRecurringTile(tree.container);
-    expect(
-      fetchStub.calls.some((call) => new URL(call.url).pathname === RECURRING_TASKS_PATH),
-    ).toBe(true);
-    expect(tile.textContent).toBe(count === 'no count' ? 'Récurrentes' : '0Récurrentes');
-    expect(tile.querySelector('.text-ink-faint')?.textContent).toBe(
-      count === 'no count' ? undefined : '0',
-    );
-    expect(tile.className).not.toContain('bg-danger-soft');
     tree.unmount();
   });
 });

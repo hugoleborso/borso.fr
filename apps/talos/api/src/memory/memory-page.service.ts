@@ -26,7 +26,6 @@ import {
 import { type ComputedSection, renderEntityPage, renderRecordPage } from './page-rendering.core';
 import {
   findCommitment,
-  findDraft,
   findEntity,
   findJournalEntry,
   findProposal,
@@ -36,6 +35,7 @@ import {
   listSlugsLinkingTo,
   type MemoryExecutor,
 } from './memory.repository';
+import { findDraft } from './memory-drafts.repository';
 import { findDocumentBySlug, readExecutor } from './memory-search.repository';
 
 async function readComputedSections(

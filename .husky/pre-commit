@@ -302,14 +302,16 @@ run_check app-registration \
 # removed by changes with no reason to open either file. An edited test matters
 # only when a `Held by` line names it, since the check reads its titles; any
 # other test edit left the check reading files it could not have changed. A
-# `Held by` path is relative to the application folder, the first two parts of
-# the invariants file's path. A removal anywhere a term of docs/VOCABULARY.md
+# `Held by` file name alone sits beside the invariants file, and a path is
+# relative to the application folder, the first two parts of the invariants
+# file's path. A removal anywhere a term of docs/VOCABULARY.md
 # lives can break its `Lives in:` line, so those removals are in scope too.
 held_tests=$(
   git ls-files -- 'apps/*/INVARIANTS.md' | xargs -r awk '
-    FNR == 1 { split(FILENAME, part, "/"); folder = part[1] "/" part[2] "/" }
+    FNR == 1 { split(FILENAME, part, "/"); folder = part[1] "/" part[2] "/"; beside = FILENAME; sub(/[^/]*$/, "", beside) }
     /^Held by: `/ { cited = $0; sub(/^Held by: `/, "", cited); sub(/`.*/, "", cited)
-      gsub(/\./, "\\.", cited); print folder cited }' 2>/dev/null |
+      cited = (index(cited, "/") ? folder : beside) cited
+      gsub(/\./, "\\.", cited); print cited }' 2>/dev/null |
     sort -u | paste -sd '|' -
 )
 run_check vocabulary-paths \
@@ -319,6 +321,11 @@ run_check vocabulary-paths \
 # A dated record of a past review is not editable: it is true as of the day in
 # its own file name. Reads the staged edits only.
 run_check dated-records '^. docs/' scripts/check-dated-records-are-append-only.sh
+
+# A screenshot committed on a branch stays in main's history after the merge, so
+# it goes to the branch's orphan screenshots branch instead. Reads the staged
+# additions only.
+run_check no-media-in-docs '^A docs/' scripts/check-no-media-in-docs.sh
 
 # Every hook is the one TypeScript entry, anchored on $CLAUDE_PROJECT_DIR so a cd
 # cannot switch it off, and every tool a check reads reaches it.

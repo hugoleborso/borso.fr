@@ -407,3 +407,29 @@
     transform: scale(1.08);
   }
 }
+
+@custom-variant ticket-split {
+  @media (width >= 48rem) {
+    &:where([data-ticket-split='md'], [data-ticket-split='md'] *) {
+      @slot;
+    }
+  }
+  @media (width >= 64rem) {
+    &:where([data-ticket-split='lg'], [data-ticket-split='lg'] *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant ticket-stacked {
+  @media (width < 48rem) {
+    &:where([data-ticket-split='md'], [data-ticket-split='md'] *) {
+      @slot;
+    }
+  }
+  @media (width < 64rem) {
+    &:where([data-ticket-split='lg'], [data-ticket-split='lg'] *) {
+      @slot;
+    }
+  }
+}

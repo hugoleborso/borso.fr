@@ -37,6 +37,9 @@
   --color-shell-line: light-dark(#a85a2a, #3d3a33);
   --color-meander: light-dark(#a9825f, #6e604f);
   --color-meander-now: light-dark(#b4561f, #e3814a);
+  --color-weather-green: light-dark(#3f5b2b, #a9c98a);
+  --color-weather-orange: light-dark(#c06a1c, #f0a656);
+  --color-weather-red: light-dark(#7c1d2c, #ef7166);
   --color-tondo: light-dark(#d47c44, #e3814a);
   --color-on-tondo: light-dark(#17120e, #14110e);
   --color-node-person: light-dark(#b9531c, #f08f55);

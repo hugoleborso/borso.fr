@@ -62,7 +62,7 @@ const ASSISTANT_PATH_PATTERNS = [
 ];
 
 const PRODUCTION_STAGE: Stage = 'prod';
-const TAKE_OBJECT_KEYS = 'take/*';
+const PRODUCTION_READABLE_OBJECT_KEYS = ['take/*', 'poster/*'] as const;
 
 const STREAK_REMINDER_HOUR = '20';
 const STREAK_REMINDER_MINUTE = '0';
@@ -253,7 +253,7 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
               sourceSchemaName: 'prod',
               tableBlocklist: [...SECRET_TABLES_BLOCKED_ON_PREVIEW],
               tablesToReplace: [...SECRET_TABLES_REPLACED_ON_PREVIEW],
-              columnsToNullify: { member: ['avatar_s3_key'], session: ['poster_s3_key'] },
+              columnsToNullify: { member: ['avatar_s3_key'] },
             },
           }),
     },
@@ -270,7 +270,9 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
         new PolicyStatement({
           effect: Effect.ALLOW,
           actions: ['s3:GetObject'],
-          resources: [productionUploadsBucket.arnForObjects(TAKE_OBJECT_KEYS)],
+          resources: PRODUCTION_READABLE_OBJECT_KEYS.map((keys) =>
+            productionUploadsBucket.arnForObjects(keys),
+          ),
         }),
       );
     }

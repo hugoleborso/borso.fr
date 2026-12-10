@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import {
   memoryDraftTable,
@@ -16,7 +16,11 @@ export async function listProposals(): Promise<(typeof memoryProposalTable.$infe
 }
 
 export async function listDrafts(): Promise<(typeof memoryDraftTable.$inferSelect)[]> {
-  return await getDatabase().select().from(memoryDraftTable).orderBy(asc(memoryDraftTable.slug));
+  return await getDatabase()
+    .select()
+    .from(memoryDraftTable)
+    .where(or(isNull(memoryDraftTable.removed), eq(memoryDraftTable.removed, false)))
+    .orderBy(asc(memoryDraftTable.slug));
 }
 
 export async function listJournalSlugs(): Promise<string[]> {

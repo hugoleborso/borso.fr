@@ -7,6 +7,7 @@ import {
   selectCommittedSwipe,
   selectSwipeOffset,
 } from './press-gesture.core';
+import { swallowTrailingClick } from './trailing-click.adapter';
 
 export interface PressGestureOptions {
   readonly onLongPress?: () => void;
@@ -19,7 +20,6 @@ export interface PressGestureHandlers {
   readonly onPointerMove: (event: PointerEvent<HTMLElement>) => void;
   readonly onPointerUp: () => void;
   readonly onPointerCancel: () => void;
-  readonly onClickCapture: (event: MouseEvent<HTMLElement>) => void;
   readonly onContextMenu: (event: MouseEvent<HTMLElement>) => void;
 }
 
@@ -34,6 +34,12 @@ function readPoint(event: PointerEvent<HTMLElement>): PointerPoint {
   return { x: event.clientX, y: event.clientY };
 }
 
+function fire(gesture: () => void): void {
+  swallowTrailingClick();
+  pulseHaptic();
+  gesture();
+}
+
 export function usePressGesture({
   onLongPress,
   onSwipeRight,
@@ -44,7 +50,7 @@ export function usePressGesture({
   const swipeHandlers = { right: onSwipeRight, left: onSwipeLeft };
   const startRef = useRef<PointerPoint | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const hasFiredRef = useRef(false);
+  const hasMovedRef = useRef(false);
   const [swipeOffset, setSwipeOffset] = useState(0);
 
   const cancelTimer = (): void => {
@@ -56,23 +62,17 @@ export function usePressGesture({
     startRef.current = null;
     setSwipeOffset(0);
   };
-  const fire = (gesture: () => void): void => {
-    hasFiredRef.current = true;
-    pulseHaptic();
-    gesture();
-  };
 
   return {
     swipeOffset,
     handlers: {
       onPointerDown: (event) => {
         if (event.button !== PRIMARY_BUTTON) return;
-        hasFiredRef.current = false;
+        hasMovedRef.current = false;
         startRef.current = readPoint(event);
         if (onLongPress === undefined) return;
         timerRef.current = setTimeout(() => {
-          startRef.current = null;
-          setSwipeOffset(0);
+          reset();
           fire(onLongPress);
         }, LONG_PRESS_DELAY_MS);
       },
@@ -81,22 +81,20 @@ export function usePressGesture({
         if (start === null) return;
         const current = readPoint(event);
         const hasMoved = hasMovedBeyondTolerance(start, current);
-        if (hasMoved) cancelTimer();
+        if (hasMoved) {
+          hasMovedRef.current = true;
+          cancelTimer();
+        }
         if (isSwipeOffered) setSwipeOffset(selectSwipeOffset(start, current, swipeDirections));
       },
       onPointerUp: () => {
         const committed = selectCommittedSwipe(swipeOffset);
         const swipe = committed === null ? undefined : swipeHandlers[committed];
         if (swipe !== undefined) fire(swipe);
+        else if (hasMovedRef.current) swallowTrailingClick();
         reset();
       },
       onPointerCancel: reset,
-      onClickCapture: (event) => {
-        if (!hasFiredRef.current) return;
-        hasFiredRef.current = false;
-        event.preventDefault();
-        event.stopPropagation();
-      },
       onContextMenu: (event) => {
         if (onLongPress !== undefined) event.preventDefault();
       },

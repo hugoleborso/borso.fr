@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   listDirectoryFiles,
   locateMemoryFile,
+  renderReadableStates,
   renderStateFile,
   selectDirectoryKind,
 } from './memory-files.core';
@@ -19,7 +20,10 @@ describe('locateMemoryFile', () => {
   });
 
   it('reads the state files from their state keys', () => {
-    expect(locateMemoryFile('etat/relations.json')).toEqual({ kind: 'state', key: 'relations' });
+    expect(locateMemoryFile('etat/anniversaires.json')).toEqual({
+      kind: 'state',
+      key: 'anniversaires',
+    });
     expect(locateMemoryFile('etat/dernier-scan.json')).toEqual({
       kind: 'state',
       key: 'last_scan',
@@ -29,6 +33,13 @@ describe('locateMemoryFile', () => {
       key: 'recurring',
     });
     expect(locateMemoryFile('etat/fraicheur.json')).toEqual({ kind: 'state', key: 'freshness' });
+    expect(locateMemoryFile('etat/aujourdhui.json')).toEqual({ kind: 'state', key: 'aujourdhui' });
+    expect(locateMemoryFile('etat/semaine.json')).toEqual({ kind: 'state', key: 'semaine' });
+    expect(locateMemoryFile('etat/sujets.json')).toEqual({ kind: 'state', key: 'sujets' });
+    expect(locateMemoryFile('etat/focus-candidats.json')).toEqual({
+      kind: 'state',
+      key: 'focus_candidats',
+    });
   });
 
   it('knows no other file than markdown and the state files', () => {
@@ -62,5 +73,15 @@ describe('listDirectoryFiles', () => {
 describe('renderStateFile', () => {
   it('writes the stored value as indented JSON', () => {
     expect(renderStateFile({ genere: '2026-10-08' })).toBe('{\n  "genere": "2026-10-08"\n}');
+  });
+});
+
+describe('renderReadableStates', () => {
+  it('renders each readable state and leaves an unreadable one out, as if it were missing', () => {
+    const rendered = renderReadableStates([
+      { key: 'etat/aujourdhui', value: 'not json{' },
+      { key: 'etat/semaine', value: '{"note":2}' },
+    ]);
+    expect([...rendered]).toEqual([['etat/semaine', '{\n  "note": 2\n}']]);
   });
 });
