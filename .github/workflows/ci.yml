@@ -47,16 +47,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm -r typecheck
-      # The repository's own tooling, which `-r` cannot reach: `scripts/`,
-      # `.claude/skills/` and `eslint-rules/` belong to no workspace, so they
-      # were type-checked by nothing until this ran. `tsx` strips types without
-      # reading them, so a name that no longer exists runs until the branch that
-      # reaches it. Rung-1 eradication of
+      # Every workspace, then the tooling no workspace owns (`scripts/`,
+      # `.claude/skills/`, `eslint-rules/`). See
       # docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
-      # The root `typecheck` runs both; CI keeps them as two steps so a red
-      # step names its half.
-      - run: pnpm run typecheck:tooling
+      - run: pnpm run typecheck
       # oxlint over the repository with every rule, the type-aware ones
       # included: one process for every workspace and the files that belong to
       # none, e.g. scripts/ and eslint-rules/. Defence in depth on top of the

@@ -47,7 +47,7 @@ The session typechecked every workspace with `pnpm -r --workspace-concurrency=2 
 
 ## Eradication
 
-**Type:** Structural impossibility (level 1). The root `typecheck` now runs `typecheck:tooling` and then `pnpm -r typecheck`, so the command every reader already types checks what they think it checks. CI calls `pnpm run typecheck:tooling` beside its `pnpm -r typecheck` step, so a red step still names its half.
+**Type:** Structural impossibility (level 1). The root `typecheck` now runs `pnpm -r typecheck` and then `typecheck:tooling`, so the command every reader already types checks what they think it checks. CI runs that one command in place of its two steps, so CI and a session can no longer check different things under one name. The tooling half no longer runs when a workspace already failed.
 
 **Proof it can fail:** with `export const planted: number = "x";` planted in `apps/skull-king/site/src/`, the old command (`pnpm run typecheck:tooling`) exited 0 and the new `pnpm typecheck` exited 1, naming `zz-planted.ts(1,14): error TS2322`.
 
