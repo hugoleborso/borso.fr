@@ -130,8 +130,10 @@ export function dumpAssistantInputs(turn: readonly Row[]): string {
 
 function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
   if (!PUSH.test(inputs) || SCREENSHOTS_TAKEN.test(inputs)) return false;
+  const branch = world.run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  if (branch.status !== 0) return false;
   const moves = world
-    .run('git', ['reflog', '--format=%H', '-n', '2', '@{upstream}'])
+    .run('git', ['reflog', '--format=%H', '-n', '2', `refs/remotes/origin/${branch.stdout.trim()}`])
     .stdout.split(/\s/u)
     .filter((move) => move !== '');
   if (moves.length !== 2) return false;
