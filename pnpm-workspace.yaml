@@ -21,7 +21,7 @@ catalog:
   '@sentry/server-utils': '^11.23.0'
   '@sentry/vite-plugin': '^5.4.1'
   '@simplewebauthn/browser': '13'
-  '@simplewebauthn/server': '13'
+  '@simplewebauthn/server': '14'
   '@stryker-mutator/core': '9.6.1'
   '@stryker-mutator/vitest-runner': '9.6.1'
   '@tailwindcss/vite': '4.3.5'
