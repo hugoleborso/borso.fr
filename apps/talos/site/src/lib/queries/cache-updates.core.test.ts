@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   applyTodoPatch,
   buildPendingTodo,
-  findIndexById,
   insertAt,
   isKeptAfterSignOut,
   removeById,
+  removeByPath,
+  removeBySlug,
   selectReadyDraftCountDelta,
   replaceBySlug,
   replaceTodo,
@@ -101,19 +102,27 @@ describe('removeById', () => {
   });
 });
 
+describe('removeBySlug', () => {
+  it('drops the item with that slug and keeps the order of the rest', () => {
+    const drafts = [{ slug: 'a' }, { slug: 'b' }, { slug: 'c' }];
+    expect(removeBySlug(drafts, 'b')).toEqual([{ slug: 'a' }, { slug: 'c' }]);
+    expect(removeBySlug(drafts, 'z')).toEqual(drafts);
+  });
+});
+
+describe('removeByPath', () => {
+  it('drops the commitment at that path and keeps the order of the rest', () => {
+    const commitments = [{ path: 'engagements/a' }, { path: 'engagements/b' }];
+    expect(removeByPath(commitments, 'engagements/a')).toEqual([{ path: 'engagements/b' }]);
+    expect(removeByPath(commitments, 'engagements/z')).toEqual(commitments);
+  });
+});
+
 describe('insertAt', () => {
   it('puts the item back at its rank, or last when the rank is beyond the list', () => {
     expect(insertAt(['a', 'c'], 1, 'b')).toEqual(['a', 'b', 'c']);
     expect(insertAt(['a', 'b'], 0, 'z')).toEqual(['z', 'a', 'b']);
     expect(insertAt(['a'], 5, 'b')).toEqual(['a', 'b']);
-  });
-});
-
-describe('findIndexById', () => {
-  it('answers the rank of an item, or null when it is absent', () => {
-    expect(findIndexById([{ id: 'a' }, { id: 'b' }], 'b')).toBe(1);
-    expect(findIndexById([{ id: 'a' }], 'a')).toBe(0);
-    expect(findIndexById([{ id: 'a' }], 'z')).toBeNull();
   });
 });
 

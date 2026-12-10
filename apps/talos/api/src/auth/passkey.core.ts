@@ -60,7 +60,9 @@ export function isWebauthnResponse(value: unknown): value is { id: string; rawId
   return readStringProperty(value, 'id') !== null && readStringProperty(value, 'rawId') !== null;
 }
 
-export type ChallengePurpose = 'registration' | 'authentication';
+export type ChallengePurpose = 'registration' | 'authentication' | 'consent';
+
+export type AssertionPurpose = Exclude<ChallengePurpose, 'registration'>;
 
 export interface StoredChallenge {
   readonly purpose: string;

@@ -16,6 +16,7 @@ export const focusItemSchema = z.object({
   title: focusTextSchema.refine((title) => !title.includes('**')),
   why: focusTextSchema.optional(),
   horizon: z.string().regex(ISO_DATE_PATTERN).optional(),
+  topic: focusTextSchema.optional(),
 });
 
 export const focusItemsSchema = z.array(focusItemSchema).max(MAXIMUM_FOCUS_ITEMS);

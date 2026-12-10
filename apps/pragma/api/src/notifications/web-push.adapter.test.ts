@@ -39,7 +39,7 @@ describe('deliverWebPush', () => {
       '{"messageKey":"x"}',
       {
         vapidDetails: {
-          subject: 'https://pragma.borso.fr',
+          subject: 'https://pragma-music.fr',
           publicKey: 'public',
           privateKey: 'private',
         },

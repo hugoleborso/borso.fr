@@ -2,7 +2,7 @@
 
 Everything Hugo runs by hand to bring a fresh AWS account into a state where the monorepo can deploy itself. Sequential — later steps depend on earlier ones.
 
-You go through this **once** per AWS account. The end state is: shared infra deployed, GitHub Repository Variables filled, prod and prod-shared environments configured with you as required reviewer.
+You go through this **once** per AWS account. The end state is: shared infra deployed, GitHub Repository Variables filled, prod and prod-shared environments created with no required reviewer.
 
 ## 1. Root account hardening (never log in as root again after this)
 
@@ -176,8 +176,8 @@ These are **Variables**, not Secrets — the role ARNs aren't sensitive (the tru
 
 In the same repo settings → **Environments**:
 
-- **`prod`** — required reviewer: yourself. Optionally drop the requirement after a few months once you trust the pipeline.
-- **`prod-shared`** — required reviewer: yourself. (Reserved for the future shared-infra workflow.)
+- **`prod`** has no protection rule. It only scopes the OIDC subject `ProdDeployRole` trusts. The gate is the merge to `main` (see the header of `.github/workflows/deploy.yml`).
+- **`prod-shared`** has no protection rule either. It only scopes the OIDC subject `SharedInfraDeployRole` trusts, and `shared-deploy.yml` runs as soon as it is dispatched (see its header).
 
 The environment names are the literal strings the deploy roles trust — don't rename them without updating `infra/shared/lib/shared-stack.ts`.
 
@@ -202,41 +202,31 @@ For remote (claude.ai/code) sessions, `aws sso login` doesn't work because there
 
 ### 12.1 The IAM user
 
-The account already has this user:
+The user was created by hand, because it holds the access key every hosted session carries and a
+stack that owned it could delete that key. Its two AWS managed policies, `ReadOnlyAccess` and
+`job-function/ViewOnlyAccess`, are attached by hand too. Everything else it may or may not do
+is owned by the `borso-shared` stack, in
+[`infra/shared/lib/agent-read-only-user.ts`](../infra/shared/lib/agent-read-only-user.ts):
 
-| | |
-| --- | --- |
-| User name | `AI-Dev-ReadOnly` |
-| Attached | `ReadOnlyAccess` **and** `job-function/ViewOnlyAccess` |
-| Inline policies | `Explicit-write-deny`, plus `Screenshots-publish` once §12.6 is applied and `Pragma-prod-read` once §12.7 is applied |
+| Policy | Kind | What it does |
+| --- | --- | --- |
+| `AI-Dev-ReadOnly-write-deny` | inline | Denies every write, `iam:*` and `dsql:*`, and `s3:Put*` outside `screenshots/` (§12.6) |
+| `AI-Dev-ReadOnly-screenshots-publish` | inline | Allows `s3:PutObject` under `borso-previews/screenshots/` (§12.6) |
+| `AI-Dev-ReadOnly-agent-readers` | managed | Allows invoking every production reader Lambda and nothing else in Lambda (§12.7) |
 
-**Read the account before acting on that table.** It has drifted before — a stale user name here reads back as `NoSuchEntity`, which looks like a deleted user and isn't.
+A change to any of them is a change to that file, deployed by the operator's `shared-deploy`
+dispatch. **Read the account before acting on the table.** The hand-applied policies it
+replaced drifted twice: a stale user name read back as `NoSuchEntity`, and the skull-king reader
+was never added to the hand-kept list (measured 2026-11-30, `db-read.sh` refused).
 
 ```bash
-aws --profile borso-admin iam list-users --query 'Users[].UserName' --output table
 aws --profile borso-admin iam list-attached-user-policies --user-name AI-Dev-ReadOnly
 aws --profile borso-admin iam list-user-policies --user-name AI-Dev-ReadOnly
 ```
 
-To recreate it from scratch:
-
-```bash
-aws --profile borso-admin iam create-user --user-name AI-Dev-ReadOnly
-
-aws --profile borso-admin iam attach-user-policy \
-  --user-name AI-Dev-ReadOnly \
-  --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess
-aws --profile borso-admin iam attach-user-policy \
-  --user-name AI-Dev-ReadOnly \
-  --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
-
-# Same JSON as step 2, so the read-only guarantee stays in sync between the SSO
-# permission set and this user.
-aws --profile borso-admin iam put-user-policy \
-  --user-name AI-Dev-ReadOnly \
-  --policy-name Explicit-write-deny \
-  --policy-document file:///path/to/deny.json
-```
+To recreate the user, run `iam create-user --user-name AI-Dev-ReadOnly`, attach the two AWS
+managed policies with `iam attach-user-policy`, then dispatch `shared-deploy`. The `ClaudeDev`
+permission set of step 2 keeps its own copy of the deny, which no stack owns.
 
 ### What these credentials can do
 
@@ -296,7 +286,7 @@ Then:
 
 - **Rotate on a cadence you choose** — 90 days is a habit, not an expiry. Issue a new key, update env vars in claude.ai/code, deactivate the old key, delete it after a few days of cooldown.
 - **If a key leaks**: `aws iam delete-access-key --user-name AI-Dev-ReadOnly --access-key-id …` immediately, then update env vars.
-- **If the IAM user gets compromised somehow**: `aws iam delete-user --user-name AI-Dev-ReadOnly` and start over. The blast radius is whatever `ReadOnlyAccess` + `ViewOnlyAccess` minus `Explicit-write-deny` allows — destructive ops are blocked even if a key leaks.
+- **If the IAM user gets compromised somehow**: `aws iam delete-user --user-name AI-Dev-ReadOnly` and start over. The blast radius is whatever `ReadOnlyAccess` + `ViewOnlyAccess` minus `AI-Dev-ReadOnly-write-deny` allows — destructive ops are blocked even if a key leaks.
 
 ### 12.5 Why not a stronger setup
 
@@ -318,82 +308,11 @@ everywhere, so a session cannot remove another run's evidence; the bucket's own
 needed. `cloudfront:Create*` also stays denied: screenshot keys carry a timestamp and are
 never overwritten, so nothing ever needs invalidating.
 
-An explicit `Deny` beats any `Allow`, so the existing deny has to carve the prefix out before
-an allow can do anything. That is two statements, and the S3 verbs move out of the blanket
-statement into their own:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "DenyEverythingElse",
-      "Effect": "Deny",
-      "Action": [
-        "iam:*",
-        "cloudformation:Create*",
-        "cloudformation:Update*",
-        "cloudformation:Delete*",
-        "cloudformation:Execute*",
-        "s3:Delete*",
-        "lambda:Create*",
-        "lambda:Update*",
-        "lambda:Delete*",
-        "lambda:Invoke*",
-        "cloudfront:Create*",
-        "cloudfront:Update*",
-        "cloudfront:Delete*",
-        "route53:Change*",
-        "route53:Create*",
-        "route53:Delete*",
-        "dsql:*"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Sid": "DenyS3WritesOutsideTheScreenshotPrefix",
-      "Effect": "Deny",
-      "Action": "s3:Put*",
-      "NotResource": "arn:aws:s3:::borso-previews/screenshots/*"
-    }
-  ]
-}
-```
-
-`NotResource` on a `Deny` means *deny this action everywhere except here*. The prefix is the
-only hole, and `s3:Delete*` stays in the blanket statement so the hole is write-once.
-
-Denying less does not grant anything — `ReadOnlyAccess` carries no write verb — so the allow
-is a second inline policy:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "PublishValidationScreenshots",
-      "Effect": "Allow",
-      "Action": "s3:PutObject",
-      "Resource": "arn:aws:s3:::borso-previews/screenshots/*"
-    }
-  ]
-}
-```
-
-Apply both to the IAM user, and the same pair to the `ClaudeDev` permission set so the two
-stay in sync as step 12.1 requires:
-
-```bash
-aws --profile borso-admin iam put-user-policy \
-  --user-name AI-Dev-ReadOnly \
-  --policy-name Explicit-write-deny \
-  --policy-document file://deny.json
-
-aws --profile borso-admin iam put-user-policy \
-  --user-name AI-Dev-ReadOnly \
-  --policy-name Screenshots-publish \
-  --policy-document file://screenshots-publish.json
-```
+An explicit `Deny` beats any `Allow`, so the deny carves the prefix out with a second statement:
+`s3:Put*` is denied on `NotResource` the screenshot prefix, and `s3:Delete*` stays in the blanket
+statement, so the hole is write-once. Denying less grants nothing, since `ReadOnlyAccess` carries
+no write verb, so `AI-Dev-ReadOnly-screenshots-publish` allows the one `s3:PutObject`. Both live
+in `infra/shared/lib/agent-read-only-user.ts`.
 
 Verify from a session — this is the probe, and it is the only way to know, since `iam:*` is
 denied and no session can read the policy that binds it:
@@ -409,9 +328,6 @@ The second and third commands failing is the point of the test, not a problem wi
 first one fails with `explicit deny in an identity-based policy`, the carve-out did not land —
 most often because the deny still lists `s3:Put*` in the blanket statement, where `Resource:
 "*"` overrides the second statement's `NotResource`.
-
-Until this is applied, `/visual-validation` finds the upload denied and commits every
-screenshot, which is the behaviour from before ADR-2026-09-21T0819 rather than a failure.
 
 ### 12.7 Let a session read production
 
@@ -441,17 +357,11 @@ that needs the database has `borso-admin`, which is a better fallback than a rea
 blocklist in front of it. Verified by simulation on 2026-10-29: `dsql:DbConnect` on the pragma
 cluster is `explicitDeny` for this user.
 
-#### The grant is one managed policy over every reader
+#### The grant matches every reader by name
 
 The function names are deterministic, `<app>-<stage>-<handler>`, the same rule every Lambda in
-this account is named by, so these ARNs survive a redeploy. They do **not** survive a rename of
-the handler slug, which is why `db-read.sh` reads the name from the stack's
-`AgentReaderFunctionName` output rather than building it, and why a stack with no such output is
-refused before anything is invoked.
-
-Since 2026-11-14 the whole grant lives in one customer-managed policy,
-`AI-Dev-ReadOnly-prod-agent-readers`, attached to the user. It holds three statements over the
-same list of reader ARNs:
+this account is named by. The managed policy `AI-Dev-ReadOnly-agent-readers` therefore names the
+readers by pattern, `function:*-prod-agent-reader*`, in three statements:
 
 - `InvokeTheProductionReaders` allows `lambda:InvokeFunction` on them.
 - `DenyLambdaInvokeOutsideTheReaders` denies `lambda:Invoke*` on every other function, the API
@@ -459,56 +369,17 @@ same list of reader ARNs:
 - `DenyEveryLambdaActionOnTheReadersButInvoke` denies every other Lambda action on them, such as
   `UpdateFunctionCode`, `GetFunction` and `AddPermission`.
 
-**An explicit `Deny` beats any `Allow`**, so the blanket statement of the inline
-`Explicit-write-deny` (§12.6) must not list `lambda:Invoke*`. It lists `lambda:Create*`,
-`lambda:Delete*` and `lambda:Update*` only. The inline `Prod-db-read` that used to hold the allow
-is deleted.
+A new application's reader is covered the day its production stack creates it, with no IAM
+change. The trailing `*` also matches the qualified ARN `…:function:<name>:$LATEST`, which is what
+`aws lambda invoke` is evaluated against. Its cost is that it matches any future function whose
+name ends in a reader's name.
 
-Adding an application's reader is one new ARN in the list, three times, then a new policy
-version. Read the current one first:
+**An explicit `Deny` beats any `Allow`**, so the blanket statement of the write deny must not list
+`lambda:Invoke*`. A test in `infra/shared/test/unit/shared-stack.test.ts` refuses it.
 
-```bash
-ARN=arn:aws:iam::756586757578:policy/AI-Dev-ReadOnly-prod-agent-readers
-VERSION=$(aws --profile borso-admin iam get-policy --policy-arn "$ARN" \
-  --query Policy.DefaultVersionId --output text)
-aws --profile borso-admin iam get-policy-version --policy-arn "$ARN" --version-id "$VERSION" \
-  --query PolicyVersion.Document --output json > readers.json
-NEW='arn:aws:lambda:eu-west-3:756586757578:function:<app>-prod-agent-reader*'
-jq -c --arg fn "$NEW" '.Statement |= map(
-    if .Resource then .Resource = (.Resource + [$fn] | unique)
-    else .NotResource = (.NotResource + [$fn] | unique) end)' readers.json > readers-new.json
-aws --profile borso-admin iam create-policy-version --policy-arn "$ARN" \
-  --policy-document file://readers-new.json --set-as-default
-```
-
-IAM keeps five versions of a managed policy. Delete the oldest non-default one with
-`delete-policy-version` when `create-policy-version` refuses for that reason.
-
-Do not copy this grant to the `ClaudeDev` permission set. The reader functions are invoked as
-this user, and the database role is mapped to each function's execution role, so the permission
-set's role would get an invoke right it has no reason to hold.
-
-#### The 2048-character wall
-
-**IAM caps the inline policies of one user at 2048 characters in aggregate, not per policy.**
-The error says only *"Maximum policy size of 2048 bytes exceeded for user AI-Dev-ReadOnly"*,
-which reads as if the document you just sent were too large. On 2026-10-29 an 1887-character deny
-was refused because the other two inline policies already spent 525. On 2026-11-14 the three
-inline policies spent 1798, and a fourth reader would have cost about 252 more (measured), which
-is why the reader statements moved to the managed policy. A managed policy is capped at 6144
-characters, per policy. The two remaining inline policies spend 723 (measured). IAM counts
-whitespace, so compact any document with `jq -c` before sending it.
-
-Measure before applying:
-
-```bash
-for p in $(aws --profile borso-admin iam list-user-policies \
-             --user-name AI-Dev-ReadOnly --query 'PolicyNames[]' --output text); do
-  printf '%s: %s\n' "$p" "$(aws --profile borso-admin iam get-user-policy \
-    --user-name AI-Dev-ReadOnly --policy-name "$p" \
-    --query PolicyDocument --output json | jq -c . | tr -d ' \n' | wc -c)"
-done
-```
+IAM caps the inline policies of one user at 2048 characters in aggregate, and the error names
+only the document just sent (`docs/knowledge/iam-inline-user-policies-share-one-2048-character-budget.md`).
+The two inline policies spend 723. A managed policy is capped at 6144 characters, per policy.
 
 #### Verify
 
@@ -517,7 +388,7 @@ several collapses them into one templated answer that tells you nothing:
 
 ```bash
 for f in pragma-prod-agent-reader last-loop-lepin-prod-agent-reader borsouvertures-prod-agent-reader \
-         banana-rush-prod-agent-reader pragma-prod-api; do
+         banana-rush-prod-agent-reader skull-king-prod-agent-reader pragma-prod-api; do
   printf '%s -> %s\n' "$f" "$(aws --profile borso-admin iam simulate-principal-policy \
     --policy-source-arn arn:aws:iam::756586757578:user/AI-Dev-ReadOnly \
     --action-names lambda:InvokeFunction \
@@ -526,14 +397,8 @@ for f in pragma-prod-agent-reader last-loop-lepin-prod-agent-reader borsouvertur
 done
 ```
 
-Run it a second time with `function:$f:\$LATEST` as the resource. `aws lambda invoke` is
-evaluated against the qualified ARN `…:function:<name>:$LATEST`, which an unqualified entry in a
-`NotResource` list does not match, so each reader above ends in `*`, which matches the bare name
-and every qualifier. A deny holding only the bare ARNs answers `allowed` to the first loop and
-still refuses every invoke, which is what happened on 2026-10-29. Listing each reader twice, bare
-and `:*`, is the precise alternative and was tried first: it adds nine ARNs and came to 2515
-characters, past the wall below. The cost of the wildcard is that it also matches any future
-function whose name starts with a reader's name.
+Run it a second time with `function:$f:\$LATEST` as the resource. Every reader must answer
+`allowed` both times, and `pragma-prod-api` `explicitDeny`.
 
 On 2026-10-29 that returned `allowed` for the three readers and `explicitDeny` for
 `pragma-prod-api`, with `lambda:UpdateFunctionCode` and `lambda:GetFunction` on a reader both

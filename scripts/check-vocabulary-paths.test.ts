@@ -37,7 +37,7 @@ const INVARIANTS = [
   '',
   '- A thing has a name.',
   '',
-  'Held by: `api/src/things/things.test.ts` › refuses a thing with no name',
+  'Held by: `things.test.ts` › refuses a thing with no name',
 ].join('\n');
 
 const REPOSITORY_GLOSSARY = [
@@ -71,7 +71,10 @@ function environmentWithoutGit(): NodeJS.ProcessEnv {
   );
 }
 
-function runGate(tree: Readonly<Record<string, string>>): number {
+function runGate(
+  tree: Readonly<Record<string, string>>,
+  prepare?: (directory: string, environment: NodeJS.ProcessEnv) => void,
+): number {
   const directory = mkdtempSync(join(tmpdir(), 'vocabulary-gate-'));
   repositories.push(directory);
   mkdirSync(join(directory, 'scripts'));
@@ -82,6 +85,7 @@ function runGate(tree: Readonly<Record<string, string>>): number {
   }
   const environment = environmentWithoutGit();
   execFileSync('git', ['init', '-q'], { cwd: directory, env: environment });
+  prepare?.(directory, environment);
   try {
     execFileSync(join(directory, 'scripts', GATE), { stdio: 'pipe', env: environment });
     return 0;
@@ -146,7 +150,7 @@ describe('check-vocabulary-paths.sh', () => {
 
   it('passes a second term whose own section sits in the same invariants file', () => {
     const glossary = `${secondTermPointingAt('api/src/things/INVARIANTS.md')}\n\n${GLOSSARY}`;
-    const invariants = `${INVARIANTS}\n\n## Widget\n\n- A widget holds things.`;
+    const invariants = `${INVARIANTS}\n\n## Widget\n\n- A widget holds things.\n\nHeld by: \`things.test.ts\` › refuses a thing with no name`;
 
     expect(runGate({ ...withFile(GLOSSARY_PATH, glossary), [INVARIANTS_PATH]: invariants })).toBe(
       0,
@@ -226,5 +230,130 @@ describe('check-vocabulary-paths.sh', () => {
     ).replace('A check that stops a change.', 'A check, as in [demo](../apps/demo/VOCABULARY.md).');
 
     expect(runGate(withFile(REPOSITORY_GLOSSARY_PATH, glossary))).toBe(1);
+  });
+
+  it('passes a rule wrapped over two lines and followed by its Held by line', () => {
+    const invariants = INVARIANTS.replace(
+      '- A thing has a name.',
+      '- A thing has a name,\n  so a person can find it again.',
+    );
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(0);
+  });
+
+  it('refuses a rule with no Held by line under it', () => {
+    const invariants = INVARIANTS.replace(
+      '- A thing has a name.',
+      '- A thing is never deleted.\n- A thing has a name.',
+    );
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a rule naming code in backticks', () => {
+    const invariants = INVARIANTS.replace('- A thing has a name.', '- `thing.name` is not null.');
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a rule over 200 characters', () => {
+    const invariants = INVARIANTS.replace(
+      '- A thing has a name.',
+      `- A thing has a name${', and a name'.repeat(20)}.`,
+    );
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a line of prose in a section that is neither a rule nor a Held by line', () => {
+    const invariants = `${INVARIANTS}\n\nOften confused with a widget.`;
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('reads the files after a tracked invariants file deleted and not yet staged', () => {
+    const otherInvariantsPath = 'apps/demo/api/src/archive/INVARIANTS.md';
+    const tree = { ...VALID_TREE, [otherInvariantsPath]: '# Invariants of demo, in widgets' };
+
+    const status = runGate(tree, (directory, environment) => {
+      execFileSync('git', ['add', '.'], { cwd: directory, env: environment });
+      rmSync(join(directory, otherInvariantsPath));
+    });
+
+    expect(status).toBe(0);
+  });
+
+  it('reads a test title written between double quotes', () => {
+    const invariants = INVARIANTS.replace('refuses a thing with no name', "reads a thing's name");
+    const tree = {
+      ...withFile(INVARIANTS_PATH, invariants),
+      [TEST_PATH]: `it("reads a thing's name", () => {});`,
+    };
+
+    expect(runGate(tree)).toBe(0);
+  });
+
+  it('passes a rule of 200 characters holding curly apostrophes', () => {
+    const rule = `- A thing’s name stays${'x'.repeat(179)}.`;
+
+    expect(
+      runGate(withFile(INVARIANTS_PATH, INVARIANTS.replace('- A thing has a name.', rule))),
+    ).toBe(0);
+  });
+
+  it('refuses a section with no rule under it', () => {
+    const invariants = INVARIANTS.replace(
+      '- A thing has a name.\n\nHeld by: `things.test.ts` › refuses a thing with no name',
+      '',
+    );
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a Held by line with no rule above it', () => {
+    const orphan = 'Held by: `things.test.ts` › refuses a thing with no name';
+    const invariants = INVARIANTS.replace('## Thing\n\n', `## Thing\n\n${orphan}\n\n`);
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a second Held by line under one rule', () => {
+    const invariants = `${INVARIANTS}\nHeld by: \`things.test.ts\` › refuses a thing with no name`;
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('refuses a test beside the invariants named by its path', () => {
+    const invariants = INVARIANTS.replace('`things.test.ts`', '`api/src/things/things.test.ts`');
+
+    expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
+  });
+
+  it('reads a test in another folder by its path from the application folder', () => {
+    const otherTestPath = 'apps/demo/domain/thing.core.test.ts';
+    const invariants = INVARIANTS.replace('`things.test.ts`', '`domain/thing.core.test.ts`');
+    const tree = { ...withFile(INVARIANTS_PATH, invariants), [otherTestPath]: TEST_SOURCE };
+
+    expect(runGate(tree)).toBe(0);
+  });
+
+  it('reads the title of an it.each after its table, and never a describe title', () => {
+    const source = [
+      "describe('groups things', () => {",
+      "  it.each(['a', 'b'])('refuses a thing with no name in %s', () => {});",
+      "  it.each(CASES)(\n    'refuses a thing named %s',\n    () => {},\n  );",
+      "  it.todo('names a thing later');",
+      '});',
+    ].join('\n');
+    const withTitle = (title: string) =>
+      runGate({
+        ...withFile(INVARIANTS_PATH, INVARIANTS.replace('refuses a thing with no name', title)),
+        [TEST_PATH]: source,
+      });
+
+    expect(withTitle('refuses a thing with no name in %s')).toBe(0);
+    expect(withTitle('refuses a thing named %s')).toBe(0);
+    expect(withTitle('groups things')).toBe(1);
+    expect(withTitle('names a thing later')).toBe(1);
   });
 });

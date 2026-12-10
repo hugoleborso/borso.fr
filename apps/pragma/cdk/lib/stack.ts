@@ -7,6 +7,7 @@ import {
   PreviewableApp,
   type SourceMapUpload,
   type Stage,
+  type StaticSiteCustomDomain,
   WebSocketChannel,
 } from '@borso/infra';
 import { Duration, RemovalPolicy, Stack, TimeZone } from 'aws-cdk-lib';
@@ -61,7 +62,7 @@ const ASSISTANT_PATH_PATTERNS = [
 ];
 
 const PRODUCTION_STAGE: Stage = 'prod';
-const TAKE_OBJECT_KEYS = 'take/*';
+const PRODUCTION_READABLE_OBJECT_KEYS = ['take/*', 'poster/*'] as const;
 
 const STREAK_REMINDER_HOUR = '20';
 const STREAK_REMINDER_MINUTE = '0';
@@ -88,6 +89,8 @@ export interface BuildPragmaAppStackProps {
   readonly stage: Stage;
   readonly prNumber?: number;
   readonly domainName: string | undefined;
+  readonly customDomain?: StaticSiteCustomDomain;
+  readonly passkeyRelyingPartyId?: string;
   readonly assetsPath: string;
   readonly apiEntry: string;
   readonly websocketEntry: string;
@@ -99,7 +102,7 @@ export interface BuildPragmaAppStackProps {
 
 interface SiteOrigin {
   readonly origin: string;
-  readonly hostname: string;
+  readonly relyingPartyId: string;
 }
 
 const SOURCE_MAPPED_STACK_TRACES = '--enable-source-maps';
@@ -133,7 +136,7 @@ function nameUploadsBucket(stage: Stage, prNumber: number | undefined): string {
 
 function readSiteOrigin(props: BuildPragmaAppStackProps): SiteOrigin {
   const origin = frontendOrigin(readNameContext(props), props.domainName);
-  return { origin, hostname: new URL(origin).hostname };
+  return { origin, relyingPartyId: props.passkeyRelyingPartyId ?? new URL(origin).hostname };
 }
 
 function addRealtimeChannel(props: BuildPragmaAppStackProps, previewableApp: PreviewableApp): void {
@@ -216,6 +219,7 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
     stage: props.stage,
     ...(props.prNumber === undefined ? {} : { prNumber: props.prNumber }),
     ...(props.domainName === undefined ? {} : { domainName: props.domainName }),
+    ...(props.customDomain === undefined ? {} : { customDomain: props.customDomain }),
     frontend: { distPath: props.assetsPath },
     api: {
       entry: props.apiEntry,
@@ -225,7 +229,7 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
       ...(props.sourceMapUpload === undefined ? {} : { sourceMapUpload: props.sourceMapUpload }),
       environment: {
         UPLOADS_BUCKET: uploadsBucket.bucketName,
-        WEBAUTHN_RELYING_PARTY_ID: siteOrigin.hostname,
+        WEBAUTHN_RELYING_PARTY_ID: siteOrigin.relyingPartyId,
         WEBAUTHN_ORIGIN: siteOrigin.origin,
         OAUTH_ISSUER: apiPublicOrigin(readNameContext(props), props.domainName),
         OAUTH_CONSENT_ORIGIN: siteOrigin.origin,
@@ -249,7 +253,7 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
               sourceSchemaName: 'prod',
               tableBlocklist: [...SECRET_TABLES_BLOCKED_ON_PREVIEW],
               tablesToReplace: [...SECRET_TABLES_REPLACED_ON_PREVIEW],
-              columnsToNullify: { member: ['avatar_s3_key'], session: ['poster_s3_key'] },
+              columnsToNullify: { member: ['avatar_s3_key'] },
             },
           }),
     },
@@ -266,7 +270,9 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
         new PolicyStatement({
           effect: Effect.ALLOW,
           actions: ['s3:GetObject'],
-          resources: [productionUploadsBucket.arnForObjects(TAKE_OBJECT_KEYS)],
+          resources: PRODUCTION_READABLE_OBJECT_KEYS.map((keys) =>
+            productionUploadsBucket.arnForObjects(keys),
+          ),
         }),
       );
     }

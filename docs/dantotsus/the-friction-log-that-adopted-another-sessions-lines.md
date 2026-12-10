@@ -6,7 +6,7 @@ severity: low
 related-pr: '#236'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/kaizen.sh, scripts/install-repo-deps.sh]
+eradication-paths: [scripts/kaizen.sh, scripts/kaizen.test.ts]
 time-to-detect: minutes (seen when the archive was read before committing)
 tags: [meta, harness, kaizen, session-start]
 zone: scripts
@@ -15,46 +15,68 @@ recurs: [the-friction-log-that-arrived-twice]
 
 # The friction log that adopted another session's lines
 
-## Symptom
+## User impact
 
 PR #236's session opened with `KAIZEN.md carries 7 entries logged earlier in
 this task`. It had logged none. `scripts/kaizen.sh archive
-meta/preview-environment-cleanup` then wrote nine lines into the branch: seven
-hook refusals stamped 03:28 to 04:01, from a task that ended hours before this
-one began, and the two this session wrote. They were removed by hand before
-the commit.
+meta/preview-environment-cleanup` then wrote nine lines into the branch:
+seven hook refusals stamped 03:28 to 04:01, from a task that ended hours
+before this one began, and the two this session wrote. They were removed by
+hand before the commit. Expected: a new session starts with an empty log, and
+its archive holds only its own lines.
 
-## Root-cause chain
+## Causal chain
 
-1. **Why did the archive carry another task's lines?** `archive` copies every
-   entry in `KAIZEN.md`, and the file still held them.
-2. **Why did it still hold them?** The earlier session never archived, so
-   nothing drained it, and the file is gitignored, so switching branches does
-   not touch it.
-3. **Why did the new session not notice?** SessionStart only checked whether
-   the file existed, and reported any entries as "logged earlier in this
-   task".
-4. **Why "this task"?** The log was designed on hosted sessions, where each
-   container starts with no file. A local checkout outlives every session that
-   runs in it.
+- The archive carried seven lines from another task.
+  - `archive` copies every entry in `KAIZEN.md`, and the file still held
+    them.
+    - The earlier session never archived, so nothing drained the file. The
+      file is gitignored at the checkout's root, so a new session on the same
+      checkout opened the same file.
+      - SessionStart reported the leftovers as this task's. Commit
+        `848717821`, written by an agent, wrote the message:
 
-**Root cause:** thought each session starts with an empty log, actually a
-local checkout keeps whatever the last unarchived session left.
+        ```sh
+        log "KAIZEN.md carries ${kaizen_entries:-0} entries logged earlier in this task"  # ← ❌ a checkout's file, read as a task's
+        ```
+
+        Its commit message says "Subsequent sessions report how many entries
+        the task already carries."
+        - The log's scope came from commit `9d698e854`, which gitignored it
+          as a "Per-session kaizen scratch file ... Local-only by design". It
+          was designed on hosted sessions, where each container starts with
+          no file. Nobody decided whether the log belongs to the task, the
+          session or the checkout, so each new use found a different leak.
+          **Method.**
+
+## Root cause of occurrence
+
+*Thought each session starts with an empty log, actually a local checkout
+keeps whatever the last unarchived session left.* Method: the log is one
+gitignored file per checkout, and its scope was set by the hosted case and
+never decided.
+
+The same undecided scope produced
+[`the-friction-log-that-arrived-twice`](./the-friction-log-that-arrived-twice.md)
+and
+[`the-friction-log-that-never-left-the-container`](./the-friction-log-that-never-left-the-container.md).
 
 ## Detection failure causes
 
-- **Local validation:** nothing compares a log's entries with the session
-  that reads them; the message stated a guess as a fact.
+- **SessionStart:** it checked only whether the file existed, and called any
+  entries "logged earlier in this task". It compared nothing with the session
+  reading them.
 - **Review:** caught here, by reading the archived file before committing it.
 
 ## Countermeasure
 
-- **Code:** the seven lines were removed from the archive before the commit
-  in PR #236.
+The seven lines were removed from the archive before the commit in PR #236.
 
-## Eradication (mandatory — code-level)
+## Eradication
 
 **Type:** code diff (level 1 — structural impossibility)
+
+> **Superseded mechanism.** A log named after its branch holds no other branch's lines, so there is nothing for a new session to adopt and nothing to park. The test `appends what was seen and where to the branch's own log` in `scripts/kaizen.test.ts` holds it. The log is now `docs/kaizen/<branch>.md`, a tracked file the branch commits from its first line, written by `scripts/kaizen.sh log`. `archive`, the drain, the session id and parking, `sweep-input`, the `gh pr create` count and the gitignore lines are deleted.
 
 **Reference:** this commit, on the kaizen branch for PR #236.
 
@@ -91,8 +113,3 @@ see it, `init` keeps the old behaviour and loses nothing.
 "a body too thin for the template", including a missing `--body-file`, which
 put a wrong line in this same log. It now logs the reason it refused with,
 and names the unexpanded-variable case.
-
-## See also
-
-- [the-friction-log-that-arrived-twice.md](./the-friction-log-that-arrived-twice.md), the same file carrying one session's lines into its second pull request.
-- [the-friction-log-that-never-left-the-container.md](./the-friction-log-that-never-left-the-container.md), why `archive` exists.

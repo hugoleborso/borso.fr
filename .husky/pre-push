@@ -20,6 +20,18 @@ set -e
 #
 # The cheap per-commit invariants live in .husky/pre-commit.
 
+push_lines=$(cat)
+
+# A screenshots/<branch> ref is an orphan branch of images that
+# scripts/pr/publish-screenshots.sh builds without a checkout. It shares no
+# commit with main and holds no code, so no gate below has anything to read,
+# and they would gate HEAD, the feature branch, instead of the pushed commit.
+if [ -n "$push_lines" ] &&
+  ! printf '%s\n' "$push_lines" | awk '$3 !~ /^refs\/heads\/screenshots\//' | grep -q .; then
+  echo "[pre-push] only screenshots/ branches pushed, no gate to run"
+  exit 0
+fi
+
 push_base=''
 pushed_ref=''
 pushes_a_commit=''
@@ -34,7 +46,9 @@ while read -r _local_ref local_sha remote_ref remote_sha; do
       break
       ;;
   esac
-done
+done <<EOF
+$push_lines
+EOF
 
 # Git runs this hook with no ref line when everything is up to date, and the
 # empty base below would then gate the whole branch: eight minutes after a
@@ -102,7 +116,9 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
     echo "[pre-push] this branch conflicts with origin/main, so GitHub would run no CI on it." >&2
     echo "  Merge main in, resolve, then push again:" >&2
     echo "    git merge origin/main" >&2
-    .claude/hooks/kaizen-refusal.sh pre-push-conflict "pre-push refused a branch that conflicts with origin/main"
+    echo "[hook] Nothing in this call ran. In a chained command, rerun the other steps on their own." >&2
+    [ -n "${CLAUDECODE:-}" ] && [ "${KAIZEN_LOG_REFUSALS:-1}" != 0 ] &&
+      scripts/kaizen.sh log --from hook:pre-push-conflict --where .husky/pre-push "pre-push refused a branch that conflicts with origin/main" >/dev/null 2>&1
     exit 1
   fi
 fi
@@ -223,12 +239,6 @@ fi
 # comparing the two is exact and costs nothing when they agree.
 scripts/ensure-installed.sh pre-push
 
-# Dead-code detection across the workspace. Push time rather than commit time,
-# because a multi-commit branch legitimately passes through intermediate states
-# where an export is written before its caller exists.
-# Built once here, before the typecheck gates below all reach for it.
-scripts/ensure-infra-built.sh
-
 # The type checker, per changed app, started before anything else because it is
 # the slowest gate: pragma's measured 47 s on 2026-10-24, and the push budget in
 # docs/standards/14-tool-runtime-budgets.md is 60 s for a change confined to one
@@ -236,14 +246,34 @@ scripts/ensure-infra-built.sh
 # value its props do not accept ran green here and failed CI's typecheck. See
 # docs/dantotsus/the-test-only-ci-typechecked.md.
 changed_app_slugs=$(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u)
+# A change to packages/shared moves every app that imports it, so those apps
+# are typechecked and tested as if they had changed.
+if echo "$changed" | grep -q '^packages/shared/'; then
+  changed_app_slugs=$(
+    {
+      echo "$changed_app_slugs"
+      scripts/deploy/apps-importing-shared.sh '["shared"]' | jq -r '.[]'
+    } | sed '/^$/d' | sort -u
+  )
+  start_gate typecheck-shared pnpm --filter @borso/shared run typecheck
+  start_gate tests-shared pnpm --filter @borso/shared exec vitest run --changed "$push_base" --coverage
+fi
 for app in $changed_app_slugs; do
   start_gate "typecheck-$app" pnpm --filter "@borso-app/$app" run typecheck
 done
 
+# Dead-code detection across the workspace. Push time rather than commit time,
+# because a multi-commit branch legitimately passes through intermediate states
+# where an export is written before its caller exists.
 # Untracked files are skipped: the push does not carry them, and on PR #334 a
 # running subagent's probe files held the main session's push. See
 # docs/dantotsus/the-push-that-waited-for-another-agents-probe.md.
 start_gate knip pnpm exec knip --preprocessor ./scripts/knip/skip-untracked-files.ts
+
+# The manifests against the @DependsOnExternal tags (PR #464 met it in CI).
+if echo "$changed" | grep -qE '^(apps/|scripts/architecture/manifests/)'; then
+  start_gate architecture-externals pnpm exec tsx scripts/architecture/architecture-graph.ts --check-externals
+fi
 
 # oxlint with every rule, the type-aware ones included, over the files this
 # push changes. The commit runs the same rules in a program of the staged files
@@ -269,9 +299,10 @@ fi
 # It picked App.test.tsx, which reaches the changed file transitively — the
 # graph is doing the work, not a filename convention.
 #
-# `--project core` on the full-stack apps keeps the back-e2e project out of it,
-# because that one wants a Postgres this hook has no business booting. The
-# back-e2e suites run in CI, per changed app.
+# Every app's `test:core` is the suite that needs no Postgres: `--project core`
+# on the full-stack apps, the whole suite on the others. CI's coverage gate runs
+# the same script, so one name answers both. The back-e2e suites run in CI, per
+# changed app. See docs/dantotsus/two-coverage-gates-answered-to-one-name.md.
 #
 # The same run carries the per-file coverage gate. Vitest's `coverage.changed`
 # follows `--changed`, so it measures only the changed files the coverage
@@ -282,13 +313,8 @@ fi
 # hook refuses that tree in 7 s (measured). See
 # docs/dantotsus/the-coverage-gate-a-wrong-comment-kept-in-ci.md.
 for app in $changed_app_slugs; do
-  if grep -q '"test:core"' "apps/$app/package.json"; then
-    start_gate "tests-$app" \
-      pnpm --filter "@borso-app/$app" exec vitest run --project core --changed "$push_base" --coverage
-  else
-    start_gate "tests-$app" \
-      pnpm --filter "@borso-app/$app" exec vitest run --changed "$push_base" --coverage
-  fi
+  start_gate "tests-$app" \
+    pnpm --filter "@borso-app/$app" run test:core --changed "$push_base" --coverage
 done
 
 # The tests of infra/cdk, infra/shared and the tooling this push affects. Their
@@ -297,13 +323,10 @@ if echo "$changed" | grep -q '^infra/cdk/'; then
   start_gate infra-cdk pnpm --filter @borso/infra exec vitest run --changed "$push_base"
 fi
 
-# infra/shared's tests import `@borso/infra` through its built package entry.
-test_infra_shared() {
-  pnpm --filter @borso/infra run build &&
-    pnpm --filter @borso/shared-infra exec vitest run --changed "$push_base"
-}
-if echo "$changed" | grep -q '^infra/shared/'; then
-  start_gate infra-shared test_infra_shared
+# infra/shared's tests import `@borso/infra` from its source, so a change to
+# either folder can move them.
+if echo "$changed" | grep -qE '^infra/(cdk|shared)/'; then
+  start_gate infra-shared pnpm --filter @borso/shared-infra exec vitest run --changed "$push_base"
 fi
 
 if echo "$changed" | grep -qE '^(scripts|eslint-rules)/'; then

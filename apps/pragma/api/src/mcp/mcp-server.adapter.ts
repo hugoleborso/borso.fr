@@ -16,8 +16,8 @@ import {
   shapeToolResult,
 } from './tool-result.core';
 import { compactInputSchema } from './tool-listing.core';
+import { describeServerIdentity } from './server-identity.core';
 
-const SERVER_IDENTITY = { name: 'pragma', version: '1.0.0' };
 const TOOL_FAILURE = 'McpToolFailed';
 const TOOL_CALLED_EVENT = 'mcp_tool_called';
 const NOTHING_TO_ANSWER_STATUS = 202;
@@ -25,6 +25,7 @@ const NOTHING_TO_ANSWER_STATUS = 202;
 export interface McpSession {
   readonly tools: readonly ToolDefinition[];
   readonly actor: ToolActor;
+  readonly siteOrigin: string;
   readonly reportFailure: (failure: TaggedFailure) => void;
   readonly onToolRan?: (tool: ToolDefinition) => void;
 }
@@ -75,7 +76,7 @@ function listTool(tool: ToolDefinition) {
 
 // @FollowsBlueprint adapter-external-service
 export function buildMcpServer(session: McpSession): McpServer {
-  const server = new McpServer(SERVER_IDENTITY);
+  const server = new McpServer(describeServerIdentity(session.siteOrigin));
   for (const tool of session.tools) {
     server.registerTool(
       tool.name,

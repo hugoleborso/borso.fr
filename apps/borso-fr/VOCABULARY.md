@@ -91,8 +91,6 @@ Departure, beside the Jump.
 
 Lives in: `site/src/warp/`
 
-Invariants: `site/src/warp/INVARIANTS.md`
-
 ## Galaxy
 
 The animated star field behind the landing page.
@@ -186,8 +184,6 @@ Invariants: `site/src/art/mondrian/INVARIANTS.md`
 The prefix that says which piece a design token belongs to.
 
 Lives in: `site/src/styles/tokens.css`
-
-Invariants: `site/src/styles/INVARIANTS.md`
 
 ## Words we do not use
 

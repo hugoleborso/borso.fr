@@ -19,10 +19,6 @@ export const TODO_RESTORED_TOAST: TranslatableToast = {
   tone: 'neutral',
   messageKey: 'toast.todo-restored',
 };
-export const FOCUS_SAVED_TOAST: TranslatableToast = {
-  tone: 'neutral',
-  messageKey: 'toast.focus-saved',
-};
 export const PASSKEY_ADDED_TOAST: TranslatableToast = {
   tone: 'success',
   messageKey: 'toast.passkey-added',
@@ -30,6 +26,10 @@ export const PASSKEY_ADDED_TOAST: TranslatableToast = {
 export const PASSKEY_REMOVED_TOAST: TranslatableToast = {
   tone: 'neutral',
   messageKey: 'toast.passkey-removed',
+};
+export const ASSISTANT_REVOKED_TOAST: TranslatableToast = {
+  tone: 'neutral',
+  messageKey: 'toast.assistant-revoked',
 };
 export const PUSH_ENABLED_TOAST: TranslatableToast = {
   tone: 'success',
@@ -42,6 +42,18 @@ export const DECISION_CANCELLED_TOAST: TranslatableToast = {
 export const PUSH_DISABLED_TOAST: TranslatableToast = {
   tone: 'neutral',
   messageKey: 'toast.push-disabled',
+};
+export const DRAFT_DELETED_TOAST: TranslatableToast = {
+  tone: 'neutral',
+  messageKey: 'toast.draft-deleted',
+};
+export const COMMITMENT_DELETED_TOAST: TranslatableToast = {
+  tone: 'neutral',
+  messageKey: 'toast.commitment-deleted',
+};
+export const FOCUS_SAVED_TOAST: TranslatableToast = {
+  tone: 'success',
+  messageKey: 'toast.focus-saved',
 };
 export const COPIED_TOAST: TranslatableToast = { tone: 'neutral', messageKey: 'toast.copied' };
 export const PROMPT_COPIED_TOAST: TranslatableToast = {

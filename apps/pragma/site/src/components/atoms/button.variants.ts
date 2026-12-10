@@ -20,7 +20,8 @@ export const buttonVariants = cva(
         secondary: 'bg-glass text-ink hover:bg-hover [&_svg]:text-accent',
         quiet: 'bg-transparent text-ink hover:bg-hover',
         danger: 'bg-danger text-on-danger hover:opacity-90',
-        stage: 'bg-stage-hover text-stage-ink hover:bg-stage-press',
+        stage:
+          'bg-stage-hover text-stage-ink hover:bg-stage-press focus-visible:outline-stage-focus',
       },
       size: {
         sm: 'h-9 px-3 text-meta after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]',
@@ -53,7 +54,8 @@ export const iconButtonVariants = cva(
         primary: 'bg-accent text-on-accent hover:bg-accent-pressed',
         secondary: 'bg-glass text-accent hover:bg-hover',
         danger: 'bg-transparent text-ink-soft hover:bg-danger-soft hover:text-danger',
-        stage: 'bg-stage-hover text-stage-ink hover:bg-stage-press',
+        stage:
+          'bg-stage-hover text-stage-ink hover:bg-stage-press focus-visible:outline-stage-focus',
       },
       size: {
         sm: 'size-9 after:absolute after:-inset-1 after:content-[""]',

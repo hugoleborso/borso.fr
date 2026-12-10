@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { CommitmentRow } from '../molecules/CommitmentRow';
 import { openActionSheet } from '../../lib/action-sheet.hook';
+import { useCommitmentSheetActions } from '../../lib/commitment-actions.hook';
 import { addDaysToIsoDay, DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { buildCommitmentHref, selectPageName } from '../../lib/wikilinks.core';
 import { type DescribableCommitment, selectCommitmentHeadline } from './commitment-board.core';
@@ -22,10 +23,11 @@ function formatDay(isoDay: string): string {
   return formatShortDay(isoDay, DISPLAY_LOCALE);
 }
 
-// @FollowsBlueprint organism-presentational
+// @FollowsBlueprint organism-mutation-panel
 export function OpenCommitmentRow({ commitment, today }: OpenCommitmentRowProps): JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const selectSheetActions = useCommitmentSheetActions();
   const href = buildCommitmentHref(commitment.path);
   const headline = selectCommitmentHeadline(commitment, selectPageName);
   const status = selectDueStatus(
@@ -50,13 +52,10 @@ export function OpenCommitmentRow({ commitment, today }: OpenCommitmentRowProps)
         openActionSheet({
           title: commitment.title,
           subject: { kind: 'commitment', path: commitment.path },
-          actions: [
-            {
-              labelKey: 'discuss.action.open',
-              icon: 'open',
-              onSelect: () => void navigate(href),
-            },
-          ],
+          actions: selectSheetActions({
+            path: commitment.path,
+            onOpen: () => void navigate(href),
+          }),
         });
       }}
     />

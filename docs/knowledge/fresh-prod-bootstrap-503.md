@@ -9,7 +9,7 @@ triggers:
 
 ## Symptom
 
-You deploy pragma to prod for the first time, open `pragma.borso.fr`,
+You deploy pragma to prod for the first time, open `pragma-music.fr`,
 and every API call 503s. CloudWatch on `/aws/lambda/pragma-prod-api`
 shows:
 
@@ -40,7 +40,7 @@ route until the row exists.
 
 ```bash
 read -rsp "pragma prod password (>=8 chars): " PASS && echo
-curl -sS -X POST https://pragma.borso.fr/api/admin/set-password \
+curl -sS -X POST https://pragma-music.fr/api/admin/set-password \
   -H 'Content-Type: application/json' \
   -d "{\"password\":\"$PASS\"}"
 unset PASS
@@ -55,7 +55,7 @@ invalidating every existing session cookie).
 
 ## Notes that trip people up
 
-- **In prod the API is same-origin**: `pragma.borso.fr/api/*` is routed
+- **In prod the API is same-origin**: `pragma-music.fr/api/*` is routed
   by the app's CloudFront distribution to the API Lambda. There is **no**
   `pragma-api.borso.fr` subdomain — that hostname shape only exists for
   previews (`<app>-pr-<n>-api.preview.borso.fr`). See

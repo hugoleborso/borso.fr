@@ -1,11 +1,21 @@
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { OLDEST_SUPPORTED_BROWSERS } from '@borso/shared/build/browser-floor';
 import { defineConfig } from 'vite';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-const LOCAL_API_PORT = 3001;
+const LOCAL_API_PORT = 3009;
+const API_PATH_PREFIXES = [
+  '/api',
+  '/oauth/authorize',
+  '/oauth/token',
+  '/oauth/register',
+  '/oauth/revoke',
+  '/.well-known',
+  '/mcp',
+];
 const REACT_RUNTIME_PACKAGES =
   /\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:react|react-dom|scheduler)\//;
 
@@ -26,13 +36,16 @@ export default defineConfig({
   build: {
     outDir: fromHere('./dist'),
     emptyOutDir: true,
+    target: OLDEST_SUPPORTED_BROWSERS,
+    cssTarget: OLDEST_SUPPORTED_BROWSERS,
+    cssMinify: 'lightningcss',
     rollupOptions: { output: { manualChunks: selectVendorChunk } },
   },
   plugins: [react(), tailwindcss()],
   server: {
     port: 5180,
-    proxy: {
-      '/api': `http://localhost:${LOCAL_API_PORT}`,
-    },
+    proxy: Object.fromEntries(
+      API_PATH_PREFIXES.map((prefix) => [prefix, `http://localhost:${LOCAL_API_PORT}`]),
+    ),
   },
 });

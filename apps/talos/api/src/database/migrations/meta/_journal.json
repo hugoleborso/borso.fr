@@ -22,6 +22,20 @@
       "when": 1794401950087,
       "tag": "0002_routine_run",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795957225487,
+      "tag": "0003_oauth_assistants",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796719674228,
+      "tag": "0004_draft_removed_focus_topic",
+      "breakpoints": true
     }
   ]
 }

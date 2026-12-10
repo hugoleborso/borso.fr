@@ -1,19 +1,26 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 
-import { isProductionInertChange, manifestPathOf } from '../dependencies/check-only-change.core';
-import { decideDeployFanout, describeDeployFanout } from './deploy-fanout.core';
+import { listAppsWhoseOutputChanged } from '../deploy/synthesized-output';
+import {
+  decideDeployCandidates,
+  describeDeployFanout,
+  keepChangedOutput,
+} from './deploy-fanout.core';
 
 const DEFAULT_BASE = 'origin/main';
 const DEFAULT_HEAD = 'HEAD';
+const CANDIDATES_ONLY_FLAG = '--candidates-only';
 const UNREADABLE_EXIT_CODE = 1;
 
 function git(argumentsForGit: readonly string[]): string {
   return execFileSync('git', argumentsForGit, { encoding: 'utf8' }).trim();
 }
 
-const base = process.argv[2] ?? DEFAULT_BASE;
-const head = process.argv[3] ?? DEFAULT_HEAD;
+const operands = process.argv.slice(2).filter((argument) => argument !== CANDIDATES_ONLY_FLAG);
+const isCandidatesOnly = process.argv.includes(CANDIDATES_ONLY_FLAG);
+const base = operands[0] ?? DEFAULT_BASE;
+const head = operands[1] ?? DEFAULT_HEAD;
 
 let changedPaths: string[];
 try {
@@ -31,24 +38,17 @@ const applicationSlugs = readdirSync('apps', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
-function readManifestAt(revision: string, directory: string): unknown {
-  try {
-    const parsed: unknown = JSON.parse(git(['show', `${revision}:${manifestPathOf(directory)}`]));
-    return parsed;
-  } catch {
-    return null;
-  }
+const candidates = decideDeployCandidates(changedPaths, applicationSlugs);
+
+if (isCandidatesOnly || candidates.applications.length === 0) {
+  process.stdout.write(`${describeDeployFanout(candidates)}\n`);
+} else {
+  const mergeBase = git(['merge-base', base, head]);
+  const isThisCheckout = git(['rev-parse', head]) === git(['rev-parse', DEFAULT_HEAD]);
+  const changed = listAppsWhoseOutputChanged(
+    mergeBase,
+    isThisCheckout ? null : head,
+    candidates.applications,
+  );
+  process.stdout.write(`${describeDeployFanout(keepChangedOutput(candidates, changed))}\n`);
 }
-
-const mergeBase = git(['merge-base', base, head]);
-
-function isProductionInert(directory: string, changedFiles: readonly string[]): boolean {
-  return isProductionInertChange(directory, changedFiles, {
-    before: readManifestAt(mergeBase, directory),
-    after: readManifestAt(head, directory),
-  });
-}
-
-process.stdout.write(
-  `${describeDeployFanout(decideDeployFanout(changedPaths, applicationSlugs, isProductionInert))}\n`,
-);

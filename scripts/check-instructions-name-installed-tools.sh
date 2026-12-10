@@ -88,7 +88,7 @@ done <<<"$invocations"
 FILTER_SURFACES=('.claude/*' 'docs/standards/*' 'docs/features/*/*/plan/*' 'docs/features/*/*/spec/*')
 
 workspace_names="$(
-  git ls-files 'apps/*/package.json' 'infra/*/package.json' |
+  git ls-files 'apps/*/package.json' 'infra/*/package.json' 'packages/*/package.json' |
     node -e "for (const manifest of require('node:fs').readFileSync(0, 'utf8').split('\n').filter(Boolean)) process.stdout.write(require('./' + manifest).name + '\n')"
 )"
 

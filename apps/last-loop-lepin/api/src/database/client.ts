@@ -1,6 +1,7 @@
 import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres, { type Sql } from 'postgres';
+import { retryingConflictAbortsOf } from '@borso/shared/persistence/database/conflict-abort';
 import * as schema from './schema';
 
 const DSQL_PORT = 5432;
@@ -58,6 +59,10 @@ function createDsqlClient(config: DatabaseConfig): Sql {
   });
 }
 
+async function waitFor(milliseconds: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 function createLocalClient(config: LocalConfig): Sql {
   return postgres(config.databaseUrl, { types: { bigint: postgres.BigInt } });
 }
@@ -74,7 +79,7 @@ export function getDatabase(): Database {
     );
   }
   cachedClient = client;
-  cachedDatabase = drizzle(client, { schema });
+  cachedDatabase = drizzle(retryingConflictAbortsOf(client, waitFor), { schema });
   return cachedDatabase;
 }
 

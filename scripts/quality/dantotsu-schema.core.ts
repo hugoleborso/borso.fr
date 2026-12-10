@@ -5,6 +5,7 @@ import {
   stripQuotes,
   type DantotsuDocument,
 } from './dantotsu-record.core';
+import { readDefectDot, type EngagedWeakPoint } from './weak-points.core';
 
 export const INTRODUCED_AT_VALUES: readonly string[] = [
   'conception',
@@ -38,7 +39,8 @@ const SECTION_HEADING_PATTERN = /^#{2,6}\s+\S/;
 const CODE_FENCE_PATTERN = /^\s*```/;
 const PULL_REQUEST_PATTERN = /^#\d+(, #\d+)*$/;
 const COMMIT_PATTERN = /^[0-9a-f]{7,40}$/;
-const FRONT_MATTER_PLACEHOLDER_PATTERN = /<[^>]*>|\bTBD\b|\bpending\b|to-be-filled/i;
+const FRONT_MATTER_PLACEHOLDER_PATTERN =
+  /<[^>]*>|\bTBD\b|(?<![\w./-])pending(?![\w./-])|to-be-filled/i;
 const BODY_PLACEHOLDER_PATTERN =
   /<(this-commit|kaizen-commit|this-pr-sha|TBD|to-be-filled[^>]*|pending[^>]*)>/;
 const REQUIRED_FIELDS: readonly string[] = [
@@ -63,6 +65,7 @@ const ENUMERATED_FIELDS: readonly (readonly [string, readonly string[]])[] = [
 export interface SchemaFacts {
   readonly mainCommits: readonly string[];
   readonly trackedPaths: ReadonlySet<string>;
+  readonly engagedWeakPoints: readonly EngagedWeakPoint[];
   readonly verifiedSlugs: ReadonlySet<string> | null;
   readonly templateSections: readonly string[];
 }
@@ -192,6 +195,18 @@ function checkEradicationPaths(document: DantotsuDocument, facts: SchemaFacts): 
   return problems;
 }
 
+function checkPlacement(document: DantotsuDocument, facts: SchemaFacts): readonly string[] {
+  const dot = readDefectDot(document);
+  if (dot === null) return [];
+  const isVerified = facts.verifiedSlugs === null || facts.verifiedSlugs.has(document.slug);
+  const isListed =
+    dot.weakPoint === null || facts.engagedWeakPoints.some(({ id }) => id === dot.weakPoint);
+  return [
+    ...(isVerified && !facts.trackedPaths.has(dot.zone) ? [`zone ${dot.zone} names no path`] : []),
+    ...(isListed ? [] : [`weak-point ${String(dot.weakPoint)} is not in weak-points.md`]),
+  ].map((problem) => `${document.slug}: ${problem}`);
+}
+
 function checkTags(document: DantotsuDocument): readonly string[] {
   const tags = readListValue(readField(document, 'tags'));
   if (tags !== null && tags.length > 0) return [];
@@ -263,6 +278,7 @@ export function selectSchemaProblems(
       ...checkPlaceholders(document, fields),
       ...checkFixCommits(document, facts),
       ...checkEradicationPaths(document, facts),
+      ...checkPlacement(document, facts),
       ...checkTags(document),
       ...checkRecurs(document, corpus),
       ...checkSections(document, facts.templateSections),

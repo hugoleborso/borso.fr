@@ -1,6 +1,6 @@
 import type { TodoListName } from '@domain/todo-list.core';
 import { act } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import '../../i18n/i18n.setup';
@@ -13,6 +13,7 @@ import {
   mountWithClient,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { openTabAt } from '../../lib/router-history.test-utils';
 import { dismissToast } from '../../lib/toast.hook';
 import { TodoDetail } from './TodoDetail';
 import { ToastViewport } from './ToastViewport';
@@ -67,16 +68,23 @@ function serveTodo(restorations: unknown[], prefix = '/api/todos'): FetchStub {
   });
 }
 
-function mountDetail(list: TodoListName = 'main'): MountedTree {
+const TODO_HREF = `/liste/${TODO_ID}`;
+
+function mountDetail(
+  list: TodoListName = 'main',
+  paths: readonly [string, ...string[]] = ['/liste', TODO_HREF],
+): MountedTree {
+  openTabAt(paths);
   return mountWithClient(
     createIsolatedQueryClient(),
-    <MemoryRouter initialEntries={['/liste', `/liste/${TODO_ID}`]} initialIndex={1}>
+    <BrowserRouter>
       <Routes>
         <Route path="/liste" element={<p>liste</p>} />
+        <Route path="/todos" element={<p>toutes les todos</p>} />
         <Route path="/liste/:id" element={<TodoDetail id={TODO_ID} list={list} />} />
       </Routes>
       <ToastViewport />
-    </MemoryRouter>,
+    </BrowserRouter>,
   );
 }
 
@@ -117,7 +125,7 @@ describe('the detail of a todo', () => {
       findButton(mounted, 'Supprimer')?.click();
     });
     await flushUntil(() => findButton(mounted, 'Annuler') !== undefined);
-    expect(mounted.container.textContent).toContain('liste');
+    await flushUntil(() => mounted.container.textContent.includes('liste'));
     expect(mounted.container.textContent).toContain('Supprimée');
     act(() => {
       findButton(mounted, 'Annuler')?.click();
@@ -142,5 +150,29 @@ describe('the detail of a todo', () => {
     });
     await flushUntil(() => restorations.length === 1);
     expect(restorations).toEqual([{ line: TODO_LINE, position: 0 }]);
+  });
+
+  it('lands on its list after deleting a todo opened directly', async () => {
+    stub = serveTodo([]);
+    tree = mountDetail('main', [TODO_HREF]);
+    const mounted = tree;
+    await flushUntil(() => findButton(mounted, 'Supprimer') !== undefined);
+    act(() => {
+      findButton(mounted, 'Supprimer')?.click();
+    });
+    await flushUntil(() => mounted.container.textContent.includes('toutes les todos'));
+    expect(`${window.location.pathname}${window.location.search}`).toBe('/todos?list=main');
+  });
+
+  it('lands on its list with the back arrow when opened directly', async () => {
+    stub = serveTodo([], '/api/work-todos');
+    tree = mountDetail('work', [TODO_HREF]);
+    const mounted = tree;
+    await flushUntil(() => findButton(mounted, 'Supprimer') !== undefined);
+    act(() => {
+      mounted.container.querySelector<HTMLButtonElement>('button[aria-label="Retour"]')?.click();
+    });
+    await flushUntil(() => mounted.container.textContent.includes('toutes les todos'));
+    expect(`${window.location.pathname}${window.location.search}`).toBe('/todos?list=work');
   });
 });

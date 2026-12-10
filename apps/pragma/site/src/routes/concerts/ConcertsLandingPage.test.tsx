@@ -1,8 +1,7 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { dehydrate, hydrate, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -12,6 +11,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { concertRegistrationKeys } from '../../lib/queries/concert-registrations.queries';
+import { isQueryPersisted } from '../../lib/queries/persisted-query.core';
 import { ConcertsLandingPage } from './ConcertsLandingPage';
 
 const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -25,7 +25,6 @@ const NEXT_CONCERT = {
   message: 'Entrée libre\nVenez tôt',
   posterUrl: null,
   prize: { label: '3 beers to win', icon: 'beer' },
-  registrationCount: 4,
 };
 const UPCOMING = {
   concerts: [
@@ -35,7 +34,6 @@ const UPCOMING = {
 };
 const MEMBERS = { members: [{ id: A_MEMBER, firstName: 'Hugo', color: '#3a9b9b' }] };
 const A_TRACK = { deezerTrackId: 'dz-7923756', title: 'Valerie', artist: 'Mark Ronson' };
-const SETTLED_SEARCH = { timeout: 3000 } as const;
 
 const activeStubs: FetchStub[] = [];
 
@@ -43,12 +41,21 @@ function isRegistrationPost(request: Request): boolean {
   return request.method === 'POST' && request.url.includes('/registrations');
 }
 
+function isRegistrationCheck(request: Request): boolean {
+  return request.method === 'GET' && request.url.includes('/concert-registrations/registrations/');
+}
+
 function renderPage(
   answerSignUp: (request: Request) => Promise<Response>,
   upcoming: unknown = UPCOMING,
+  checkStatus = 200,
+  queryClient = createIsolatedQueryClient(),
 ): FetchStub {
   const fetchStub = stubFetch(async (request) => {
     if (isRegistrationPost(request)) return await answerSignUp(request);
+    if (isRegistrationCheck(request)) {
+      return jsonResponse({ registrationId: A_REGISTRATION }, checkStatus);
+    }
     if (request.method === 'PATCH') {
       return jsonResponse({ registration: { comingForMemberId: A_MEMBER, wishedSong: null } });
     }
@@ -58,7 +65,7 @@ function renderPage(
   });
   activeStubs.push(fetchStub);
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         <ConcertsLandingPage />
       </MemoryRouter>
@@ -85,10 +92,12 @@ async function signUp(email = 'lea@example.com'): Promise<void> {
 describe('the public concert sign-up page', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }));
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     for (const stub of activeStubs.splice(0)) stub.restore();
   });
 
@@ -105,14 +114,97 @@ describe('the public concert sign-up page', () => {
     expect(screen.getByText('28')).toBeTruthy();
     expect(screen.getByText('November')).toBeTruthy();
     expect(screen.getByText('Saturday')).toBeTruthy();
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
   });
 
-  it('moves the message after the prize coupon on a phone only when the concert has a poster', async () => {
+  it('offers the concert as a calendar file, opened in place', async () => {
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)));
+    const calendar = await screen.findByRole('link', { name: 'Calendar' });
+    expect(calendar.getAttribute('title')).toBe('Add to my calendar');
+    expect(calendar.getAttribute('href')).toBe(
+      `/api/concert-registrations/concerts/${NEXT_CONCERT.sessionId}/calendar`,
+    );
+    expect(calendar.getAttribute('target')).toBeNull();
+  });
+
+  it('moves the message after the prize coupon on a stacked ticket only when the concert has a poster', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
     });
-    expect((await screen.findByText(/Entrée libre/)).className).toContain('max-md:order-last');
+    expect((await screen.findByText(/Entrée libre/)).className).toContain(
+      'ticket-stacked:order-last',
+    );
+  });
+
+  it('keeps an A4 frame while the poster loads, then sizes the poster part to the poster', async () => {
+    const posterUrl = 'https://cdn.example/poster.png';
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
+      concerts: [{ ...NEXT_CONCERT, posterUrl }],
+    });
+    const poster = await screen.findByAltText(/Le Pop-Up du Label/);
+    const ticket = poster.closest('article');
+    expect(ticket?.className).toContain(
+      'max-md:ticket-stacked:w-[min(100%,calc((100svh-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+    );
+    expect(ticket?.className).toContain(
+      'md:ticket-stacked:w-[min(100%,calc((100svh-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+    );
+    expect(ticket?.className).not.toContain('ticket-stacked:w-fit');
+    expect(poster.className).toContain('aspect-[auto_210/297]');
+    expect(poster.className).toContain('ticket-stacked:w-full');
+    fireEvent.load(poster);
+    expect(poster.className).not.toContain('object-contain');
+    expect(poster.className).toContain('ticket-stacked:w-auto');
+    expect(poster.className).toContain(
+      'max-md:ticket-stacked:max-h-[calc(100svh-200px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+    expect(poster.className).toContain(
+      'md:ticket-stacked:max-h-[calc(100svh-232px-max(28px,env(safe-area-inset-bottom)))]',
+    );
+    expect(poster.className).toContain('ticket-split:h-full');
+    expect(ticket?.dataset.ticketSplit).toBe('lg');
+    expect(ticket?.className).toContain('ticket-stacked:w-fit');
+    expect(ticket?.className).toContain('ticket-split:grid-cols-[auto_28rem]');
+  });
+
+  it('keeps the poster width when a refetch signs the poster URL again', async () => {
+    const queryClient = createIsolatedQueryClient();
+    const upcoming = {
+      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png?signature=1' }],
+    };
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), upcoming, 200, queryClient);
+    const poster = await screen.findByAltText(/Le Pop-Up du Label/);
+    fireEvent.load(poster);
+    upcoming.concerts = [
+      { ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png?signature=2' },
+    ];
+    await queryClient.invalidateQueries();
+    await waitFor(() => {
+      expect(screen.getByAltText(/Le Pop-Up du Label/).getAttribute('src')).toContain(
+        'signature=2',
+      );
+    });
+    const refetchedPoster = screen.getByAltText(/Le Pop-Up du Label/);
+    expect(refetchedPoster.closest('article')?.className).toContain('ticket-stacked:w-fit');
+    expect(refetchedPoster.className).toContain('ticket-stacked:w-auto');
+  });
+
+  it('keeps the side-by-side ticket from 768 px when the concert has no poster', async () => {
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
+      concerts: [{ ...NEXT_CONCERT, posterUrl: null }],
+    });
+    const venue = await screen.findByRole('link', { name: 'Le Pop-Up du Label' });
+    expect(venue.closest('article')?.dataset.ticketSplit).toBe('md');
+    expect(venue.className).toContain('ticket-split:lg:text-ticket-venue-giant');
+  });
+
+  it('shrinks the poster layout hour with a narrow phone and lets it wrap under the date rather than leave the ticket', async () => {
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
+      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
+    });
+    const hour = await screen.findByText(/\d{1,2}(:| h )\d{2}/);
+    expect(hour.className).toContain('ticket-stacked:text-ticket-hour-fluid');
+    expect(hour.parentElement?.className).toContain('flex-wrap');
   });
 
   it('shows no prize coupon when the concert has none', async () => {
@@ -143,10 +235,10 @@ describe('the public concert sign-up page', () => {
       expect(screen.getByRole('status').textContent).toContain('Tuning up…');
     });
     answer.resolve(jsonResponse({ registrationId: A_REGISTRATION, editToken: 'token-1' }, 201));
-    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(await screen.findByText('Signed up')).toBeTruthy();
   });
 
-  it('signs up, remembers it in the browser, then asks who they come for', async () => {
+  it('signs up, remembers it in the browser, and asks no follow-up question', async () => {
     const fetchStub = renderPage((request) => {
       expect(request.url).toContain(
         `/api/concert-registrations/concerts/${A_CONCERT}/registrations`,
@@ -156,35 +248,14 @@ describe('the public concert sign-up page', () => {
       );
     });
     await signUp(' Lea@Example.com ');
-    expect(await screen.findByText('Who in the band are you coming to support?')).toBeTruthy();
-    expect(screen.getByText("You're signed up, Léa!")).toBeTruthy();
+    expect(await screen.findByText('Signed up')).toBeTruthy();
     expect(localStorage.getItem(`pragma.registration.${A_CONCERT}`)).toContain('token-1');
     const sent: unknown = await fetchStub.calls.find(isRegistrationPost)?.clone().json();
     expect(sent).toStrictEqual({ firstName: 'Léa', email: 'lea@example.com' });
-
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Hugo' }));
-    await user.type(screen.getByRole('searchbox'), 'valerie');
-    await user.click(await screen.findByRole('option', { name: /Valerie/ }, SETTLED_SEARCH));
-    await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(await screen.findByText('Signed up')).toBeTruthy();
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    const patch = fetchStub.calls.find((call) => call.method === 'PATCH');
-    expect(patch?.headers.get('x-registration-token')).toBe('token-1');
-    const answers: unknown = await patch?.clone().json();
-    expect(answers).toStrictEqual({ comingForMemberId: A_MEMBER, wishedTrackId: 'dz-7923756' });
-  });
-
-  it('skips both questions without sending anything, then shows the fan as signed up', async () => {
-    const fetchStub = renderPage(() =>
-      Promise.resolve(jsonResponse({ registrationId: A_REGISTRATION, editToken: 'token-1' }, 201)),
-    );
-    await signUp();
-    fireEvent.click(await screen.findByRole('button', { name: 'Hugo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
-    expect(await screen.findByText('Signed up')).toBeTruthy();
+    expect(screen.queryByText('Who in the band are you coming to support?')).toBeNull();
     expect(fetchStub.calls.filter((call) => call.method === 'PATCH')).toEqual([]);
   });
 
@@ -213,6 +284,63 @@ describe('the public concert sign-up page', () => {
     expect(await screen.findByText('Signed up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: "I'll be there!" })).toBeNull();
     expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Calendar' })).toBeTruthy();
+  });
+
+  it('offers the sign-up again when the band removed the registration this browser remembers', async () => {
+    localStorage.setItem(
+      `pragma.registration.${A_CONCERT}`,
+      JSON.stringify({ registrationId: A_REGISTRATION, editToken: 'token-1' }),
+    );
+    const fetchStub = renderPage(() => Promise.resolve(jsonResponse({}, 500)), UPCOMING, 404);
+    expect(await screen.findByRole('button', { name: "I'll be there!" })).toBeTruthy();
+    expect(screen.queryByText('Signed up')).toBeNull();
+    expect(localStorage.getItem(`pragma.registration.${A_CONCERT}`)).toBeNull();
+    const check = fetchStub.calls.find(isRegistrationCheck);
+    expect(check?.headers.get('x-registration-token')).toBe('token-1');
+  });
+
+  it('checks the remembered registration again on the next visit, after an earlier visit found it standing', async () => {
+    localStorage.setItem(
+      `pragma.registration.${A_CONCERT}`,
+      JSON.stringify({ registrationId: A_REGISTRATION, editToken: 'token-1' }),
+    );
+    const firstVisit = createIsolatedQueryClient();
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)), UPCOMING, 200, firstVisit);
+    await waitFor(() => {
+      expect(firstVisit.getQueryData(concertRegistrationKeys.remembered(A_REGISTRATION))).toEqual({
+        isStanding: true,
+      });
+    });
+    const savedOnThePhone = dehydrate(firstVisit, { shouldDehydrateQuery: isQueryPersisted });
+    cleanup();
+    for (const stub of activeStubs.splice(0)) stub.restore();
+
+    const nextVisit = createIsolatedQueryClient();
+    hydrate(nextVisit, savedOnThePhone);
+    const fetchStub = renderPage(
+      () => Promise.resolve(jsonResponse({}, 500)),
+      UPCOMING,
+      404,
+      nextVisit,
+    );
+
+    expect(await screen.findByRole('button', { name: "I'll be there!" })).toBeTruthy();
+    expect(fetchStub.calls.some(isRegistrationCheck)).toBe(true);
+    expect(localStorage.getItem(`pragma.registration.${A_CONCERT}`)).toBeNull();
+  });
+
+  it('keeps a remembered registration signed up when its check is refused for another reason', async () => {
+    localStorage.setItem(
+      `pragma.registration.${A_CONCERT}`,
+      JSON.stringify({ registrationId: A_REGISTRATION, editToken: 'token-1' }),
+    );
+    const fetchStub = renderPage(() => Promise.resolve(jsonResponse({}, 500)), UPCOMING, 403);
+    await waitFor(() => {
+      expect(fetchStub.calls.some(isRegistrationCheck)).toBe(true);
+    });
+    expect(await screen.findByText('Signed up')).toBeTruthy();
+    expect(localStorage.getItem(`pragma.registration.${A_CONCERT}`)).not.toBeNull();
   });
 
   it('offers the sign-up for a next concert the browser never signed up for, once the remembered list refreshes', async () => {
@@ -239,15 +367,20 @@ describe('the public concert sign-up page', () => {
     expect(screen.queryByText('Signed up')).toBeNull();
   });
 
-  it('signs up a friend from the same browser, asks them the questions, and keeps the first sign-up remembered', async () => {
+  it('signs up a friend from the same browser and keeps the first sign-up remembered', async () => {
     const stored = JSON.stringify({ registrationId: A_REGISTRATION, editToken: 'token-1' });
     localStorage.setItem(`pragma.registration.${A_CONCERT}`, stored);
-    renderPage(() =>
+    const fetchStub = renderPage(() =>
       Promise.resolve(jsonResponse({ registrationId: A_MEMBER, editToken: 'token-2' }, 201)),
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Sign up a friend' }));
     await fillAndConfirm('Max', 'max@example.com');
-    expect(await screen.findByText("You're signed up, Max!")).toBeTruthy();
+    await waitFor(() => {
+      expect(fetchStub.calls.some(isRegistrationPost)).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     expect(localStorage.getItem(`pragma.registration.${A_CONCERT}`)).toBe(stored);
   });
 
@@ -260,4 +393,25 @@ describe('the public concert sign-up page', () => {
     });
     expect(fetchStub.calls.filter(isRegistrationPost)).toEqual([]);
   });
+
+  it('sends the installed app to the members area, where it opened before the ERP moved to /app', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query }));
+    renderInstalledAppAtHome();
+    expect(await screen.findByText('members area')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: "I'll be there!" })).toBeNull();
+  });
 });
+
+function renderInstalledAppAtHome(): void {
+  activeStubs.push(stubFetch(() => Promise.resolve(jsonResponse(UPCOMING))));
+  render(
+    <QueryClientProvider client={createIsolatedQueryClient()}>
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<ConcertsLandingPage />} />
+          <Route path="/app" element={<p>members area</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}

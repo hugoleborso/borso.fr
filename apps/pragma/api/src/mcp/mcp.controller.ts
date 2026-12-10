@@ -12,6 +12,7 @@ import { MEMBER_TOOLS } from '../members/members-tools.controller';
 import { TASK_DELETION, TASK_TOOLS } from '../tasks/tasks-tools.controller';
 import { readMemberId } from '../auth/member-session.middleware';
 import { requireBearerSession } from '../oauth/bearer-session.middleware';
+import { readOAuthOrigins } from '../oauth/oauth.environment';
 import { SESSION_DELETION, SESSION_TOOLS } from '../sessions/sessions-tools.controller';
 import { SETLIST_DELETION, SETLIST_TOOLS } from '../setlists/setlists-tools.controller';
 import { SONG_DELETION, SONG_TOOLS } from '../songs/songs-tools.controller';
@@ -75,6 +76,7 @@ export function buildMcpRouter(options: BuildMcpRouterOptions = {}) {
       return await answerToolRequest(context, {
         tools: ASSISTANT_TOOLS,
         actor: { memberId: readMemberId(context), now: clock() },
+        siteOrigin: readOAuthOrigins().consentOrigin,
         reportFailure,
         onToolRan: (tool) => {
           rememberToolWrittenRoots(context, tool);

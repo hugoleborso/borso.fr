@@ -5,7 +5,7 @@
 import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres, { type Sql } from 'postgres';
-import { retryingConflictAbortsOf } from '../helpers/persistence/conflict-abort.core';
+import { retryingConflictAbortsOf } from '@borso/shared/persistence/database/conflict-abort';
 import { buildDsqlClientOptions, buildLocalClientOptions } from './client-options.core';
 import * as schema from './schema';
 

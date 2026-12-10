@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { refuseStart } from '@domain/game-lifecycle.core';
 import { hasRoundTimerExpired } from '@domain/round-clock.core';
-import { STARTING_CRATE_BANANAS, STARTING_STASH_BANANAS } from '@domain/game-setup.core';
+import {
+  MAXIMUM_SEATS,
+  STARTING_CRATE_BANANAS,
+  STARTING_STASH_BANANAS,
+} from '@domain/game-setup.core';
 import { GameError } from '../helpers/errors/game-error.types';
+import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import { broadcastGame } from '../realtime/realtime.service';
 import { buildGameView } from './game-view.core';
 import {
@@ -26,15 +31,15 @@ import {
   findPlayerByTokenHash,
   type GameRow,
   insertBidsForMissingPlayers,
-  insertGame,
   listBidsForRound,
   listPlayers,
   listRoundResults,
   type PlayerRow,
   seatPlayer,
-  updateGame,
+  startGameInLobby,
 } from './games.repository';
 import type { GameView, RoundResultView, SeatedPlayer } from './games.types';
+import { insertGameUnlessCodeTaken } from './game-creation.repository';
 import { buildJoinCode } from './join-code.utils';
 import { hashPlayerToken } from './player-token.utils';
 import { resolveRound } from './round.core';
@@ -42,6 +47,7 @@ import { resolveRound } from './round.core';
 export const FIRST_ROUND = 1;
 const FIRST_SEAT = 0;
 const JOIN_CODE_ATTEMPTS = 8;
+const CONFLICT_RETRIES = MAXIMUM_SEATS - 1;
 
 export async function loadGameOrRefuse(joinCode: string): Promise<GameRow> {
   const game = await findGameByJoinCode(joinCode);
@@ -92,32 +98,34 @@ export async function publishGame(game: GameRow): Promise<void> {
   await broadcastGame(game.id, await describeGame(game, null));
 }
 
-export async function reserveJoinCode(): Promise<string> {
+export async function claimFreeJoinCode<Claimed>(
+  claim: (joinCode: string) => Promise<Claimed | null>,
+): Promise<Claimed> {
   for (let attempt = 0; attempt < JOIN_CODE_ATTEMPTS; attempt += 1) {
-    const candidate = buildJoinCode(() => Math.random());
-    const existing = await findGameByJoinCode(candidate);
-    if (existing === null) return candidate;
-    if (narrowGameStatus(existing.status) === 'finished') return candidate;
+    const joinCode = buildJoinCode(() => Math.random());
+    const claimed = await retryOnConflictAbort(async () => await claim(joinCode), CONFLICT_RETRIES);
+    if (claimed !== null) return claimed;
   }
   throw new Error('could not find a free join code');
 }
 
 // @FollowsBlueprint service-orchestration
 export async function createGame(input: CreateGameInput, now: Date): Promise<SeatedPlayer> {
-  const joinCode = await reserveJoinCode();
-  const game = await insertGame({
-    joinCode,
-    status: 'lobby',
-    maxPlayers: input.maxPlayers,
-    roundTimerSeconds: input.roundTimerSeconds,
-    winningScore: input.winningScore,
-    crateBananas: STARTING_CRATE_BANANAS,
-    currentRound: FIRST_ROUND,
-    roundOpenedAt: null,
-    createdAt: now,
-    finishedAt: null,
-    rematchJoinCode: null,
-  });
+  const game = await claimFreeJoinCode(
+    async (joinCode) =>
+      await insertGameUnlessCodeTaken(joinCode, {
+        status: 'lobby',
+        maxPlayers: input.maxPlayers,
+        roundTimerSeconds: input.roundTimerSeconds,
+        winningScore: input.winningScore,
+        crateBananas: STARTING_CRATE_BANANAS,
+        currentRound: FIRST_ROUND,
+        roundOpenedAt: null,
+        createdAt: now,
+        finishedAt: null,
+        rematchJoinCode: null,
+      }),
+  );
 
   const playerToken = randomUUID();
   const seating = await seatPlayer(
@@ -138,11 +146,11 @@ export async function createGame(input: CreateGameInput, now: Date): Promise<Sea
   return { game: await describeGame(game, player.id), playerId: player.id, playerToken };
 }
 
-export async function joinGame(
+async function seatJoiningPlayer(
   joinCode: string,
   input: JoinGameInput,
   now: Date,
-): Promise<SeatedPlayer> {
+): Promise<{ readonly game: GameRow; readonly player: PlayerRow; readonly playerToken: string }> {
   const game = await loadGameOrRefuse(joinCode);
   const players = await listPlayers(game.id);
   const refusal = refuseJoin(
@@ -170,16 +178,28 @@ export async function joinGame(
       game.maxPlayers,
     ),
   );
-  if (seating.kind === 'lost') {
-    throw new GameError(refuseLostSeating(seating.loss));
-  }
-  const player = seating.player;
+  if (seating.kind === 'lost') throw new GameError(refuseLostSeating(seating.loss));
+  return { game, player: seating.player, playerToken };
+}
 
+export async function joinGame(
+  joinCode: string,
+  input: JoinGameInput,
+  now: Date,
+): Promise<SeatedPlayer> {
+  const { game, player, playerToken } = await retryOnConflictAbort(
+    async () => await seatJoiningPlayer(joinCode, input, now),
+    CONFLICT_RETRIES,
+  );
   await publishGame(game);
   return { game: await describeGame(game, player.id), playerId: player.id, playerToken };
 }
 
-export async function startGame(joinCode: string, token: string, now: Date): Promise<GameView> {
+async function startGameOnce(
+  joinCode: string,
+  token: string,
+  now: Date,
+): Promise<{ readonly started: GameRow; readonly playerId: string }> {
   const game = await loadGameOrRefuse(joinCode);
   const player = await loadPlayerOrRefuse(game.id, token);
   if (!player.isHost) throw new GameError('not-host');
@@ -188,11 +208,18 @@ export async function startGame(joinCode: string, token: string, now: Date): Pro
   const refusal = refuseStart(narrowGameStatus(game.status), players.length);
   if (refusal !== null) throw new GameError(refusal);
 
-  const started = await updateGame(game.id, { status: 'playing', roundOpenedAt: now });
-  if (started === null) throw new GameError('game-not-found');
+  const started = await startGameInLobby(game.id, now);
+  if (started === null) throw new GameError('not-in-lobby');
+  return { started, playerId: player.id };
+}
 
+export async function startGame(joinCode: string, token: string, now: Date): Promise<GameView> {
+  const { started, playerId } = await retryOnConflictAbort(
+    async () => await startGameOnce(joinCode, token, now),
+    CONFLICT_RETRIES,
+  );
   await publishGame(started);
-  return await describeGame(started, player.id);
+  return await describeGame(started, playerId);
 }
 
 export async function readGame(joinCode: string, token: string | null): Promise<GameView> {

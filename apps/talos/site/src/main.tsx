@@ -6,7 +6,7 @@ import { App } from './App';
 import { OpeningOverlay } from './components/organisms/OpeningOverlay';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
-import { shouldOpenThisLoad, isMotionReduced, readSessionStorage } from './lib/opening.adapter';
+import { shouldOpenThisLoad, isMotionReduced } from './lib/opening.adapter';
 import { queryClient } from './lib/query-client.setup';
 import { preloadScreensWhenIdle } from './screen-loaders.setup';
 import { registerServiceWorker } from './sw/service-worker.setup';
@@ -14,7 +14,7 @@ import { registerServiceWorker } from './sw/service-worker.setup';
 registerServiceWorker();
 preloadScreensWhenIdle();
 
-const playsOpening = shouldOpenThisLoad(readSessionStorage(), isMotionReduced());
+const playsOpening = shouldOpenThisLoad(isMotionReduced());
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

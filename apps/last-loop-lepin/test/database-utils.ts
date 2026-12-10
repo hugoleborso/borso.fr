@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { adminCredentialsTable, adminSessionsTable } from '../api/src/auth/auth.schema';
 import { getDatabase } from '../api/src/database/client';
+import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
 
 const ALL_TABLES: readonly string[] = [
   'loop_punches',
@@ -41,6 +42,8 @@ export async function openConnectionsForConcurrentRequests(): Promise<void> {
     Array.from({ length: CONCURRENT_CONNECTIONS_TO_OPEN }, () => database.execute(sql`SELECT 1`)),
   );
 }
+
+export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);
 
 export async function seedAdminCredentials(): Promise<void> {
   await getDatabase()

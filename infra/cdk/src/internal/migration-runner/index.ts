@@ -1,13 +1,12 @@
 import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import postgres from 'postgres';
+import { applyMigrations, type Migration, readAppliedMigrationNames } from './apply-migrations.js';
 import {
-  buildAddColumnSql,
   buildCloneInsertSql,
   buildReplaceBeforeCloneSql,
   isReplacedBeforeClone,
-  buildCreateTableLikeSql,
   selectCloneableDataTables,
-  selectMissingColumns,
+  selectCommonColumns,
 } from './clone-from-schema.utils.js';
 import {
   buildMappingRetirementStatements,
@@ -21,20 +20,10 @@ import {
 } from './database-role.utils.js';
 import { runRetryingConcurrencyConflicts } from './concurrency-retry.js';
 import { computeIndexBuildDeadline } from './index-build-jobs.utils.js';
-import { settleIndexBuild } from './index-build-wait.js';
-import { selectPendingMigrations } from './pending-migrations.utils.js';
-import {
-  hasSchema,
-  listColumnDefinitions,
-  listColumns,
-  listTablesInSchema,
-} from './schema-catalogue.js';
-import { splitStatements } from './statement-rewrites.utils.js';
-
-interface Migration {
-  readonly name: string;
-  readonly sql: string;
-}
+import { settleInFlightIndexBuilds } from './index-build-wait.js';
+import { shouldDropLeftoverBeforeCreate } from './leftover-schema.utils.js';
+import { selectAppliedMigrations } from './pending-migrations.utils.js';
+import { hasSchema, listColumns, listTablesInSchema } from './schema-catalogue.js';
 
 interface CloneFromSchemaProps {
   readonly sourceSchemaName: string;
@@ -72,7 +61,6 @@ const PG_USER = 'admin';
 const PG_DATABASE = 'postgres';
 const PG_PORT = 5432;
 const CONNECTION_CLOSE_TIMEOUT_SECONDS = 5;
-const APPLIED_MIGRATIONS_TABLE = '_migrations';
 
 async function connect(props: ResourceProps): Promise<postgres.Sql> {
   const signer = new DsqlSigner({
@@ -102,86 +90,53 @@ async function ensureSchema(sql: postgres.Sql, schemaName: string): Promise<void
   `);
 }
 
-async function cloneFromSchema(
+async function copySourceRows(
   sql: postgres.Sql,
   targetSchemaName: string,
   config: CloneFromSchemaProps,
 ): Promise<void> {
-  if (config.sourceSchemaName === targetSchemaName) return;
-  if (!(await hasSchema(sql, config.sourceSchemaName))) return;
-
   const blocklist = config.tableBlocklist ?? [];
   const nullifyMap = config.columnsToNullify ?? {};
-  const sourceTables = await listTablesInSchema(sql, config.sourceSchemaName);
-
-  for (const table of sourceTables) {
-    await sql.unsafe(buildCreateTableLikeSql(config.sourceSchemaName, targetSchemaName, table));
-    const sourceColumns = await listColumnDefinitions(sql, config.sourceSchemaName, table);
-    const targetColumns = await listColumns(sql, targetSchemaName, table);
-    for (const column of selectMissingColumns(sourceColumns, targetColumns)) {
-      await sql.unsafe(buildAddColumnSql(targetSchemaName, table, column));
-    }
-  }
-
   const tablesToReplace = config.tablesToReplace ?? [];
+  const sourceTables = await listTablesInSchema(sql, config.sourceSchemaName);
   for (const table of selectCloneableDataTables(sourceTables, blocklist)) {
-    const columns = await listColumns(sql, config.sourceSchemaName, table);
+    const columns = selectCommonColumns(
+      await listColumns(sql, config.sourceSchemaName, table),
+      await listColumns(sql, targetSchemaName, table),
+    );
     if (columns.length === 0) continue;
     const isReplaced = isReplacedBeforeClone(table, tablesToReplace);
     if (isReplaced) {
       await sql.unsafe(buildReplaceBeforeCloneSql(targetSchemaName, table));
     }
-    const nullifyColumns = nullifyMap[table] ?? [];
     await sql.unsafe(
       buildCloneInsertSql(
         config.sourceSchemaName,
         targetSchemaName,
         table,
         columns,
-        nullifyColumns,
-      ),
-    );
-  }
-
-  const migrationsColumns = await listColumns(
-    sql,
-    config.sourceSchemaName,
-    APPLIED_MIGRATIONS_TABLE,
-  );
-  if (migrationsColumns.length > 0) {
-    await sql.unsafe(
-      buildCloneInsertSql(
-        config.sourceSchemaName,
-        targetSchemaName,
-        APPLIED_MIGRATIONS_TABLE,
-        migrationsColumns,
-        [],
+        nullifyMap[table] ?? [],
       ),
     );
   }
 }
 
-async function applyMigrations(
+async function migrateFromSource(
   sql: postgres.Sql,
-  schemaName: string,
-  migrations: readonly Migration[],
+  props: ResourceProps,
+  config: CloneFromSchemaProps,
   indexBuildDeadline: number,
 ): Promise<void> {
-  const applied = await sql.unsafe<{ name: string }[]>(
-    `SELECT name FROM "${schemaName}"._migrations`,
+  if (config.sourceSchemaName === props.schemaName) return;
+  if (!(await hasSchema(sql, config.sourceSchemaName))) return;
+  const sourceAppliedNames = await readAppliedMigrationNames(sql, config.sourceSchemaName);
+  await applyMigrations(
+    sql,
+    props.schemaName,
+    selectAppliedMigrations(props.migrations, sourceAppliedNames),
+    indexBuildDeadline,
   );
-  const appliedNames = new Set(applied.map((row) => row.name));
-  for (const migration of selectPendingMigrations(migrations, appliedNames)) {
-    await sql.unsafe(`SET search_path TO "${schemaName}"`);
-    for (const statement of splitStatements(migration.sql)) {
-      const statementRows = await sql.unsafe(statement);
-      await settleIndexBuild(sql, schemaName, statement, statementRows, indexBuildDeadline);
-    }
-    await sql.unsafe(
-      `INSERT INTO "${schemaName}"._migrations(name) VALUES ($1) ON CONFLICT (name) DO NOTHING`,
-      [migration.name],
-    );
-  }
+  await copySourceRows(sql, props.schemaName, config);
 }
 
 async function dropSchema(sql: postgres.Sql, schemaName: string): Promise<void> {
@@ -265,7 +220,7 @@ async function provisionSchema(
 ): Promise<void> {
   await ensureSchema(sql, props.schemaName);
   if (props.cloneFromSchema !== undefined) {
-    await cloneFromSchema(sql, props.schemaName, props.cloneFromSchema);
+    await migrateFromSource(sql, props, props.cloneFromSchema, indexBuildDeadline);
   }
   await applyMigrations(sql, props.schemaName, props.migrations, indexBuildDeadline);
   await provisionRole(sql, props.schemaName, {
@@ -284,6 +239,25 @@ async function provisionSchema(
   await retireDroppedReader(sql, props, oldProps);
 }
 
+async function dropLeftoverOfFailedCreate(
+  sql: postgres.Sql,
+  props: ResourceProps,
+  indexBuildDeadline: number,
+): Promise<void> {
+  if (!shouldDropLeftoverBeforeCreate(props.schemaName)) return;
+  await settleInFlightIndexBuilds(sql, props.schemaName, indexBuildDeadline);
+  await dropSchema(sql, props.schemaName);
+}
+
+async function createSchema(
+  sql: postgres.Sql,
+  props: ResourceProps,
+  indexBuildDeadline: number,
+): Promise<void> {
+  await dropLeftoverOfFailedCreate(sql, props, indexBuildDeadline);
+  await provisionSchema(sql, props, undefined, indexBuildDeadline);
+}
+
 async function deprovisionSchema(sql: postgres.Sql, props: ResourceProps): Promise<void> {
   await dropSchema(sql, props.schemaName);
   await removeRole(sql, props.apiRoleName);
@@ -294,7 +268,7 @@ async function deprovisionSchema(sql: postgres.Sql, props: ResourceProps): Promi
  * @Blueprint custom-resource-handler
  * @BlueprintName Custom Resource Handler
  * @BlueprintUsage Use for the Lambda behind a CloudFormation custom resource.
- * @BlueprintDescription Dispatches on `RequestType` through a frozen record of the three CloudFormation events rather than a switch, so a missing branch is a type error instead of a deploy that hangs waiting for a response. Create and Update deliberately map to the same idempotent provisioning function. The connection is opened once, the dispatched work runs inside `try`, and `sql.end()` runs in `finally` so a failed migration still closes its connection instead of holding the cluster's slot until the Lambda times out. The returned `PhysicalResourceId` falls back to a value derived from the schema name, and is otherwise passed straight through, because changing it tells CloudFormation to delete the old resource.
+ * @BlueprintDescription Dispatches on `RequestType` through a frozen record of the three CloudFormation events rather than a switch, so a missing branch is a type error instead of a deploy that hangs waiting for a response. Create and Update deliberately map to the same idempotent provisioning function, except that a Create of any schema but production first drops what a failed Create left, because CDK's provider framework skips the Delete of a resource whose Create failed. The connection is opened once, the dispatched work runs inside `try`, and `sql.end()` runs in `finally` so a failed migration still closes its connection instead of holding the cluster's slot until the Lambda times out. The returned `PhysicalResourceId` falls back to a value derived from the schema name, and is otherwise passed straight through, because changing it tells CloudFormation to delete the old resource.
  */
 export async function handler(event: CfnEvent): Promise<CfnResponse> {
   const props = event.ResourceProperties;
@@ -302,7 +276,7 @@ export async function handler(event: CfnEvent): Promise<CfnResponse> {
   const indexBuildDeadline = computeIndexBuildDeadline(Date.now());
 
   const applyByRequestType = {
-    Create: async (sql: postgres.Sql) => provisionSchema(sql, props, undefined, indexBuildDeadline),
+    Create: async (sql: postgres.Sql) => createSchema(sql, props, indexBuildDeadline),
     Update: async (sql: postgres.Sql) =>
       provisionSchema(sql, props, event.OldResourceProperties, indexBuildDeadline),
     Delete: async (sql: postgres.Sql) => deprovisionSchema(sql, props),

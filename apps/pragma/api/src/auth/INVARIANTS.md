@@ -1,75 +1,63 @@
 # Invariants of pragma, in `api/src/auth`
 
 The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this folder,
-and the tests that hold them. A `Held by` path is relative to `apps/pragma/`.
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/pragma/`.
 
 ## Member credential
 
-- Keyed on `memberId`, so a member holds one credential or none.
-  `username` is lowercase, unique through its own index
-  (`member_credential_username_idx`), and 2 to 64 characters of letters,
-  digits, dot, dash or underscore, starting with a letter or a digit.
-- `passwordHash` is argon2id. `sessionEpoch` is a whole number that goes
-  up by one on every password change and every recovery
-  (`nextSessionEpoch`), and a cookie carrying an older epoch stops
-  verifying, which signs that member out everywhere else.
-- No route creates one. `createCredentialForMember` is reached only from
-  the test-seed route and the test helpers, so a new member needs an
-  operator. Deleted with the member, in the same transaction that scrubs
-  them from the lineups (`deleteMemberWithLinks`).
-- Recovered rather than recreated: a member who forgot their password
-  proves the shared password on the recovery route, and the same row is
-  updated in place, which is why their passkeys survive it.
-
-Held by: `api/src/auth/credentials.schema.test.ts` › lowercases and trims a username
-Held by: `api/src/auth/auth.controller.test.ts` › no longer serves the enrolment endpoints
-Held by: `api/src/auth/auth.controller.test.ts` › changes a password, keeps that member signed in here and drops their other browsers
-Held by: `api/src/auth/auth.controller.test.ts` › drops the sessions the member had open elsewhere when they recover
-Held by: `api/src/auth/auth.controller.test.ts` › keeps the member passkeys alive through a recovery
-Held by: `api/src/auth/credentials.repository.test.ts` › deletes a member credential with the member it belongs to
+- A username is stored trimmed and lowercase, so a member signs in however
+  they typed its case.
+Held by: `credentials.schema.test.ts` › lowercases and trims a username
+- No route creates an account, so only the operator can add a member.
+Held by: `auth.controller.test.ts` › no longer serves the enrolment endpoints
+- Changing a password signs that member out of every other browser and keeps
+  them signed in on this one.
+Held by: `auth.controller.test.ts` › changes a password, keeps that member signed in here and drops their other browsers
+- Changing a password leaves other members signed in.
+Held by: `auth.controller.test.ts` › leaves another member signed in when one member changes their password
+- A member who forgot their password recovers it with the band password.
+Held by: `auth.controller.test.ts` › replaces a forgotten password with the band password and signs the member in
+- Recovering a password signs the member out everywhere else.
+Held by: `auth.controller.test.ts` › drops the sessions the member had open elsewhere when they recover
+- Recovery answers a wrong band password and an unknown username alike.
+Held by: `auth.controller.test.ts` › answers a wrong band password and an unknown username identically
+- Recovery closes after three failures from one address, whatever forwarding
+  header it carries.
+Held by: `auth.controller.test.ts` › keeps the recovery door closed when each try forges a new X-Forwarded-For
+- Deleting a member deletes their credential.
+Held by: `credentials.repository.test.ts` › deletes a member credential with the member it belongs to
 
 ## Passkey
 
-- Stores the credential id, the public key as `bytea`, the signature
-  counter and a label: the device kind guessed from the user agent at
-  creation, which the member confirms or changes right after
-  (`PATCH /api/me/passkeys/:passkeyId`). The credential id is unique.
-- It is an alternative to the password, not a second factor: a member
-  signs in with either. The password stays as the way back when a device
-  is lost.
-- The challenge of a registration or an assertion lives one row in
-  `webauthn_challenge` for two minutes (`CHALLENGE_TTL_MS`), because the
-  options call and the verify call are two Lambda invocations sharing no
-  memory.
-
-Held by: `api/src/auth/auth.controller.test.ts` › keeps the member passkeys alive through a recovery
+- A password recovery keeps every passkey of the member.
+Held by: `auth.controller.test.ts` › keeps the member passkeys alive through a recovery
+- A member renames only their own passkeys. Another member's passkey answers
+  not found and stays as it was.
 Held by: `api/src/me/me.controller.test.ts` › answers 404 for a passkey of another member and leaves it as it was
 
 ## Sign-in session
 
-- One `app_config` row, keyed `id = 1`, still holds the HMAC key that
-  signs cookies, and a password hash the recovery route alone reads.
-- The cookie is named `pragma_session` and is `payload.signature`, where
-  the payload carries the member id, that member's session epoch, and the
-  issue and expiry times. It lasts 30 days.
-- The gate reads the cookie and the credential behind it: only the second
-  read can see a password change.
-- `requireBearerSession` is the second door: it resolves the member from an
-  **assistant grant**'s access token, applies the same session epoch rule,
-  and writes the same member id, so a service never knows which door was
-  used.
-- Rotating the shared password mints a fresh HMAC key, so every member's
-  cookie stops verifying.
-- Login attempts are counted per hashed client IP and rate limited.
-- Every route passes `requireMemberSession` except sign-in, recovery,
-  bootstrap and the passkey challenge (`auth.controller.ts`), the
-  audience's public routes, which a ballot reaches
-  (`audience.controller.ts`, which gates its two band routes one by one),
-  the OAuth discovery, registration, authorization, token and revocation
-  routes an **assistant client** calls (`oauth.controller.ts`), and the
-  test-seed route.
-
-Held by: `api/src/auth/auth.controller.test.ts` › gates a protected route on the member session cookie
-Held by: `api/src/auth/auth.controller.test.ts` › refuses rotate-password without a session and rotates it with one
-Held by: `api/src/auth/auth.controller.test.ts` › rate-limits after 5 attempts in 15 min on the same ip
+- A protected route needs a signed-in member, and sign-in itself needs none.
+Held by: `auth.controller.test.ts` › gates a protected route on the member session cookie
+- The audience's public routes need no signed-in member.
 Held by: `api/src/audience/audience.controller.test.ts` › answers every public route without a session cookie and gates the two band routes
+- A cookie that is tampered with is refused.
+Held by: `session-cookie.utils.test.ts` › rejects a cookie with a tampered payload
+- A cookie signed with another key is refused.
+Held by: `session-cookie.utils.test.ts` › rejects a cookie signed with a different key
+- An expired cookie is refused.
+Held by: `session-cookie.utils.test.ts` › rejects an expired cookie
+- A session issued before the member's password changed stops working.
+Held by: `member-session.core.test.ts` › refuses a session issued before the password changed
+- An assistant's access token issued before the member's password changed
+  stops working.
+Held by: `api/src/oauth/token.core.test.ts` › refuses a token issued before a password change
+- Only a signed-in member rotates the band password, and rotating it signs
+  every member out.
+Held by: `auth.controller.test.ts` › refuses rotate-password without a session and rotates it with one
+- Sign-in allows five attempts per address, and a forged forwarding header
+  does not reset the count.
+Held by: `auth.controller.test.ts` › keeps the sign-in limit when every attempt forges a fresh X-Forwarded-For
+- Sign-in attempts are counted across servers.
+Held by: `auth.controller.test.ts` › counts sign-in attempts across Lambda instances, because the buckets live in the database

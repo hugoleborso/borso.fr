@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { AUTHENTICATION_BUDGET, isRateLimited, windowFloorFor } from './rate-limit.utils';
+import {
+  ATTEMPT_BUDGETS,
+  AUTHENTICATION_BUDGET,
+  isRateLimited,
+  selectAttemptKey,
+  windowFloorFor,
+} from './rate-limit.utils';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const ONE_HOUR = 60 * 60 * 1000;
 const NOW = 1_700_000_000_000;
 
 describe('windowFloorFor', () => {
@@ -18,5 +25,19 @@ describe('isRateLimited', () => {
       false,
     );
     expect(isRateLimited({ attempts: 11, windowStartedAt: NOW }, AUTHENTICATION_BUDGET)).toBe(true);
+  });
+});
+
+describe('the client registration budget', () => {
+  it('allows ten registrations an hour', () => {
+    expect(ATTEMPT_BUDGETS['client-registration']).toEqual({ maxAttempts: 10, windowMs: ONE_HOUR });
+    expect(ATTEMPT_BUDGETS.authentication).toBe(AUTHENTICATION_BUDGET);
+  });
+});
+
+describe('selectAttemptKey', () => {
+  it('keeps the bare address hash for sign-in and prefixes every other purpose', () => {
+    expect(selectAttemptKey('abc', 'authentication')).toBe('abc');
+    expect(selectAttemptKey('abc', 'client-registration')).toBe('client-registration:abc');
   });
 });

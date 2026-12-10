@@ -1,8 +1,9 @@
 ---
-summary: 'A push rejected with Internal Server Error while fetch works: retry with backoff, then push through mcp__github__push_files and reset --keep onto the remote branch.'
+summary: 'A push rejected with Internal Server Error while fetch works: retry with backoff, then push through mcp__github__push_files and reset --keep onto the remote branch. A push that prints "fatal: expected acknowledgments" then "proceeding anyway" has succeeded.'
 triggers:
   output:
     - 'remote rejected\].*\(Internal Server Error\)'
+    - 'push negotiation failed; proceeding anyway'
 ---
 
 # `git push` answers Internal Server Error while fetch works
@@ -39,5 +40,22 @@ try.
   before pushing this way.
 - Its `content` field is a string, so it is meant for text files. A commit
   carrying binaries, such as the task-speed videos, needs the git push.
+
+## A `fatal:` line on a push that succeeded
+
+Seen on 2026-12-08, PR #466, when `scripts/pr/publish-screenshots.sh` pushed
+the orphan branch `screenshots/<branch>` twice from a hosted session. Both
+pushes printed
+
+```
+fatal: expected 'acknowledgments', received 'packfile'
+warning: push negotiation failed; proceeding anyway
+```
+
+and both landed. `git ls-remote` showed the branch and the raw URL of the
+pushed PNG answered 200 (measured). The container's `/root/.gitconfig` sets
+`push.negotiate=true`, which the environment owns, not the repository. The
+negotiation step failed, git fell back to an ordinary push, and the push
+worked. Read the exit status and `git ls-remote`, not the word `fatal`.
 
 See also [`github-is-reachable-only-through-the-mcp-server.md`](./github-is-reachable-only-through-the-mcp-server.md).

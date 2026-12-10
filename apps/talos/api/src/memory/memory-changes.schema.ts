@@ -7,6 +7,8 @@ const MAXIMUM_IDEMPOTENCY_KEY_LENGTH = 200;
 const MAXIMUM_SLUG_LENGTH = 500;
 const MAXIMUM_TEXT_BYTES = 1_048_576;
 const MAXIMUM_FOCUS_ITEMS = 3;
+const SINGLE_LINE_PATTERN = /^[^\r\n]*$/;
+const TODO_LINE_SEGMENT_PATTERN = /^[^|\r\n]*$/;
 
 const slugSchema = z.string().min(1).max(MAXIMUM_SLUG_LENGTH);
 const longTextSchema = z.string().max(MAXIMUM_TEXT_BYTES);
@@ -15,6 +17,8 @@ const dateTextSchema = z.string().min(1).max(MAXIMUM_SLUG_LENGTH);
 const decisionLineSchema = z.string().max(MAXIMUM_DECISION_LINE_LENGTH);
 const attributeValueSchema = z.union([z.string(), z.array(z.string())]);
 export const attributesSchema = z.record(z.string(), attributeValueSchema);
+const todoLineSegmentSchema = shortTextSchema.regex(TODO_LINE_SEGMENT_PATTERN);
+const todoExtraPairSchema = z.tuple([todoLineSegmentSchema.min(1), todoLineSegmentSchema]);
 
 export const ENTITY_KINDS = [
   'personne',
@@ -130,6 +134,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     status: z.enum(COMMITMENT_STATUSES),
     note: shortTextSchema.optional(),
   }),
+  z.object({ op: z.literal('commitment.delete'), slug: slugSchema }),
   z.object({
     op: z.literal('todo.add'),
     list: z.enum(TODO_LIST_NAMES),
@@ -151,6 +156,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     done: z.boolean().optional(),
     dueDate: dateTextSchema.nullable().optional(),
     doneOn: dateTextSchema.optional(),
+    extra: z.array(todoExtraPairSchema).optional(),
   }),
   z.object({ op: z.literal('todo.remove'), id: shortTextSchema.min(1) }),
   z.object({
@@ -161,6 +167,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
           title: shortTextSchema.min(1),
           why: shortTextSchema.optional(),
           horizon: shortTextSchema.optional(),
+          topic: shortTextSchema.optional(),
         }),
       )
       .max(MAXIMUM_FOCUS_ITEMS),
@@ -206,6 +213,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     status: shortTextSchema.min(1),
     sentOn: dateTextSchema.optional(),
   }),
+  z.object({ op: z.literal('draft.delete'), slug: slugSchema }),
   z.object({
     op: z.literal('journal.append'),
     slug: slugSchema,
@@ -223,6 +231,11 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     slug: slugSchema,
     content: longTextSchema,
     contentType: z.enum(CONTENT_TYPES).optional(),
+  }),
+  z.object({
+    op: z.literal('document.append'),
+    slug: slugSchema,
+    line: longTextSchema.min(1).regex(SINGLE_LINE_PATTERN),
   }),
   z.object({ op: z.literal('state.set'), key: shortTextSchema.min(1), value: z.json() }),
 ]);

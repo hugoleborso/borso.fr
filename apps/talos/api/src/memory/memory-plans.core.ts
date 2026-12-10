@@ -1,5 +1,7 @@
+import { readStoredExtra } from '../todos/todos.core';
 import { dropComputedLines } from './computed-sections.core';
 import { decodeAttributes } from './memory-changes.core';
+import { isDraftVisible } from './memory-page.core';
 import type { ChangeOperation } from './memory-changes.schema';
 import type { memoryTodoTable } from './memory-records.schema';
 import type { memoryEntityTable, memoryFactTable, memoryRelationTable } from './memory.schema';
@@ -145,6 +147,24 @@ export function planTodoInsert(
   };
 }
 
+type ExtraPair = readonly [string, string];
+
+function mergeExtraPair(
+  pairs: readonly ExtraPair[],
+  [key, value]: ExtraPair,
+): readonly ExtraPair[] {
+  if (value === '') return pairs.filter(([storedKey]) => storedKey !== key);
+  if (!pairs.some(([storedKey]) => storedKey === key)) return [...pairs, [key, value]];
+  return pairs.map(([storedKey, storedValue]) => [
+    storedKey,
+    storedKey === key ? value : storedValue,
+  ]);
+}
+
+export function mergeTodoExtra(storedExtra: string, pairs: readonly ExtraPair[]): string {
+  return JSON.stringify(pairs.reduce(mergeExtraPair, readStoredExtra(storedExtra)));
+}
+
 export function planTodoUpdate(
   existing: TodoRow,
   operation: OperationOf<'todo.update'>,
@@ -159,6 +179,10 @@ export function planTodoUpdate(
     done: isDone,
     dueDate: operation.dueDate === undefined ? existing.dueDate : operation.dueDate,
     doneOn,
+    extra:
+      operation.extra === undefined
+        ? existing.extra
+        : mergeTodoExtra(existing.extra, operation.extra),
     updatedAt: now,
   };
 }
@@ -168,6 +192,7 @@ export interface FocusSlot {
   readonly title: string;
   readonly why: string | null;
   readonly horizon: string | null;
+  readonly topic: string | null;
 }
 
 export function planFocusSlots(operation: OperationOf<'focus.replace'>): FocusSlot[] {
@@ -178,6 +203,7 @@ export function planFocusSlots(operation: OperationOf<'focus.replace'>): FocusSl
       title: focusItem?.title ?? '',
       why: focusItem?.why ?? null,
       horizon: focusItem?.horizon ?? null,
+      topic: focusItem?.topic ?? null,
     };
   });
 }
@@ -188,6 +214,18 @@ const SENT_DRAFT_STATUS = 'envoye';
 
 export function planStatusAttributes(attributesText: string, status: string): string {
   return JSON.stringify({ ...decodeAttributes(attributesText), [STATUS_ATTRIBUTE]: status });
+}
+
+export type DraftRemovalPlan<Draft> =
+  | { readonly status: 'unchanged'; readonly after: Draft }
+  | { readonly status: 'updated'; readonly after: Draft & { readonly removed: true } };
+
+export function planDraftRemoval<Draft extends { readonly removed: boolean | null }>(
+  before: Draft,
+  now: Date,
+): DraftRemovalPlan<Draft> {
+  if (!isDraftVisible(before)) return { status: 'unchanged', after: before };
+  return { status: 'updated', after: { ...before, removed: true, updatedAt: now } };
 }
 
 export interface DraftStatusPlan {

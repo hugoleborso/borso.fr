@@ -87,7 +87,7 @@ export async function setup(): Promise<void> {
   const externalUrl = process.env.DATABASE_URL;
   if (externalUrl === undefined || externalUrl.length === 0) {
     throw new Error(
-      'pragma back-e2e: DATABASE_URL must be set. Run via `pnpm --filter @borso-app/pragma run test` which boots the sandbox Postgres.',
+      'pragma back-e2e: DATABASE_URL must be set. Run via `pnpm --filter @borso-app/pragma run test:e2e`, which boots the sandbox Postgres.',
     );
   }
   await applyMigrations(externalUrl);

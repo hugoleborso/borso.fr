@@ -5,7 +5,7 @@ import { Chip } from '../atoms/Chip';
 import { PersonRow } from '../molecules/PersonRow';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { buildPageHref } from '../../lib/wikilinks.core';
-import { selectBirthdayDayKey, selectBirthdayTone } from './relations-board.core';
+import { selectBirthdayDayKey, selectBirthdayTone } from './birthday-list.core';
 
 export interface BirthdayListProps {
   readonly birthdays: readonly {

@@ -6,6 +6,7 @@ import {
   type RegisterVariables,
   type UpcomingConcert,
   useRegisterForConcert,
+  useRememberedRegistrationCheck,
 } from '../../lib/queries/concert-registrations.queries';
 import { readStoredRegistration } from '../../lib/registration-token.adapter';
 import {
@@ -16,8 +17,13 @@ import {
   selectErrorKeyAt,
   selectSignUpScreen,
 } from '../../routes/concerts/concert-sign-up.core';
-import { formatTicketDate } from '../../routes/concerts/concert-ticket.core';
+import { API_BASE } from '../../lib/api.client';
+import {
+  buildConcertCalendarUrl,
+  formatTicketDate,
+} from '../../routes/concerts/concert-ticket.core';
 import { Button } from '../atoms/Button';
+import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
 import { useIsOnline } from '../molecules/online-status.hook';
 import { ConcertSignUpSheet } from './ConcertSignUpSheet';
@@ -30,19 +36,24 @@ export interface ConcertSignUpCardProps {
   readonly concert: UpcomingConcert;
 }
 
-const WIDE_BUTTON_CLASS = 'min-h-14 w-full md:w-auto md:px-8.5';
+const WIDE_BUTTON_CLASS = 'min-h-14 w-full ticket-split:w-auto ticket-split:px-8.5';
 const REGISTERED_CLASS =
   'm-0 flex min-h-14 flex-[1.3] items-center justify-center gap-2 rounded-pill bg-good-soft ' +
-  'font-semibold text-good md:flex-none md:px-8';
+  'font-semibold text-good ticket-split:flex-none ticket-split:px-8';
+const CALENDAR_CLASS =
+  'min-h-14 shrink-0 border border-rule-strong bg-paper max-lg:w-14 max-lg:px-0 lg:px-6';
+const CALENDAR_LABEL_CLASS = 'max-lg:sr-only';
 const FRIEND_CLASS =
-  'min-h-14 flex-1 border border-rule-strong bg-paper font-medium md:flex-none md:px-6';
+  'min-h-14 flex-1 border border-rule-strong bg-paper font-medium ticket-split:flex-none ticket-split:px-6';
+const IS_FOLLOW_UP_ASKED = false;
 
 // @FollowsBlueprint organism-query-owning
 export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const isOnline = useIsOnline();
   const signUp = useRegisterForConcert();
-  const [isRemembered] = useState(() => readStoredRegistration(concert.sessionId) !== null);
+  const [storedRegistration] = useState(() => readStoredRegistration(concert.sessionId));
+  const rememberedCheck = useRememberedRegistrationCheck(concert.sessionId, storedRegistration);
   const [hasSignedUpHere, setHasSignedUpHere] = useState(false);
   const [isSignUpRequested, setIsSignUpRequested] = useState(false);
   const [draft, setDraft] = useState<SignUpFormValues>(EMPTY_SIGN_UP);
@@ -55,6 +66,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
     hasOpened,
     hasLeft,
   });
+  const isRemembered = storedRegistration !== null && rememberedCheck.data?.isStanding !== false;
   const isRegistered = isRemembered || hasSignedUpHere;
   const isSheetShown = isSignUpSheetShown(isSignUpRequested, screen);
   const sheetTitle = t('concerts.signUpSheetTitle', {
@@ -68,7 +80,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
     signUp.mutate(variables, {
       onSuccess: () => {
         setHasSignedUpHere(true);
-        setIsFollowUpOpen(true);
+        setIsFollowUpOpen(IS_FOLLOW_UP_ASKED);
       },
     });
   };
@@ -94,6 +106,20 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
     if (signUp.variables !== undefined) send(signUp.variables);
   };
 
+  const calendarLink = (
+    <ButtonAnchor
+      href={buildConcertCalendarUrl(API_BASE, concert.sessionId)}
+      opensInPlace
+      variant="quiet"
+      size="lg"
+      className={CALENDAR_CLASS}
+      title={t('concerts.addToCalendar')}
+      mark={<Icon name="calendar" size="md" />}
+    >
+      <span className={CALENDAR_LABEL_CLASS}>{t('concerts.calendarShort')}</span>
+    </ButtonAnchor>
+  );
+
   const actions = isRegistered ? (
     <>
       <p className={REGISTERED_CLASS} role="status">
@@ -110,17 +136,21 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
       >
         {t('concerts.signUpFriend')}
       </Button>
+      {calendarLink}
     </>
   ) : (
-    <Button
-      icon="check"
-      variant="primary"
-      size="lg"
-      className={WIDE_BUTTON_CLASS}
-      onClick={openSignUp}
-    >
-      {t('concerts.signUp')}
-    </Button>
+    <>
+      <Button
+        icon="check"
+        variant="primary"
+        size="lg"
+        className={WIDE_BUTTON_CLASS}
+        onClick={openSignUp}
+      >
+        {t('concerts.signUp')}
+      </Button>
+      {calendarLink}
+    </>
   );
 
   return (

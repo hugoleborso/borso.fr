@@ -2,17 +2,13 @@
 
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import en from './en.json';
 import fr from './fr.json';
 import { DEFAULT_LOCALE, detectInitialLocale } from './i18n.utils';
 import { readPersistedLocale } from './locale-storage.utils';
 
-export function browserStorage(): Storage | undefined {
-  if (typeof window === 'undefined') return undefined;
-  return window.localStorage;
-}
-
-const persistedLocale = readPersistedLocale(browserStorage());
+const persistedLocale = readPersistedLocale(deviceStorage);
 const initialLocale =
   persistedLocale ??
   detectInitialLocale(typeof navigator === 'undefined' ? undefined : navigator.language);

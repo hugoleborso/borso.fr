@@ -22,4 +22,4 @@ Secrets are SSM SecureStrings under `/talos/`, created by hand. The `SecretName`
 
 ## Scripts
 
-`pnpm run` in this folder lists the scripts. `pnpm dev` runs the local Postgres, the Hono API on port 3001 and Vite on port 5180 with `/api` proxied. `dev:db` seeds the local database with the fictional memory of `test/memory-seed.json`. CI runs `test:core`, `test:e2e` and `test:mutation` in full. Locally, run `pnpm exec vitest run --project core --changed <base>` and `pnpm test:e2e --changed <base>`.
+`pnpm run` in this folder lists the scripts. `pnpm dev` runs the local Postgres, the Hono API on port 3009 and Vite on port 5180 with `/api` proxied. `dev:db` seeds the local database with the fictional memory of `test/memory-seed.json`. CI runs `test:core`, `test:e2e` and `test:mutation` in full. Locally, run `pnpm exec vitest run --project core --changed <base>` and `pnpm test:e2e --changed <base>`.

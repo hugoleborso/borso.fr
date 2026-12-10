@@ -106,10 +106,16 @@ export async function deleteTodo(list: TodoList, id: string, now: Date): Promise
   };
 }
 
-function planRestoredTodo(list: TodoList, restored: Todo, stored: StoredTodo | null) {
+function planRestoredTodo(
+  list: TodoList,
+  restored: Todo,
+  stored: StoredTodo | null,
+  freeId: string | null,
+) {
   if (stored === null) {
     return {
       op: 'todo.add' as const,
+      ...(freeId === null ? {} : { id: freeId }),
       list: list.memoryList,
       text: restored.text,
       done: restored.done,
@@ -145,10 +151,16 @@ export async function reinstateTodo(
   if (restored === undefined) throw new TalosError('invalid-input');
   const match = matchRestoredTodo(await listMemoryTodos(list.memoryList), restored);
   if (match.kind === 'duplicate') throw new TalosError('todo-duplicate');
-  const response = await recordPwaChanges(
-    describeTodoRestoration(list, restored.text),
-    [planRestoredTodo(list, restored, match.kind === 'removed' ? match.todo : null)],
-    now,
-  );
+  const stored = match.kind === 'removed' ? match.todo : null;
+  const isIdFree = stored === null && (await findMemoryTodo(restored.id)) === null;
+  const freeId = isIdFree ? restored.id : null;
+  const plan = planRestoredTodo(list, restored, stored, freeId);
+  const record = async (operation: typeof plan) =>
+    await recordPwaChanges(describeTodoRestoration(list, restored.text), [operation], now);
+  const response = await record(plan).catch(async (error: unknown) => {
+    if (!(error instanceof TalosError && error.code === 'commitment-not-found')) throw error;
+    const { commitmentSlug: _deletedCommitment, ...unlinked } = plan;
+    return await record(unlinked);
+  });
   return await readSavedTodo(readCreatedId(response));
 }

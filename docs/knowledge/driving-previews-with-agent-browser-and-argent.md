@@ -7,6 +7,7 @@ triggers:
     - 'scripts/phone\.sh'
     - 'agent-browser install'
     - 'agent-browser\s+network\s+route'
+    - 'agent-browser\s+(\S+\s+)*upload\b'
   output:
     - 'ERR_CONNECTION_RESET'
 ---
@@ -85,8 +86,24 @@ desktop sidebar no longer catches a tap meant for the tab bar. A selector that
 matches only hidden elements fails with `no visible element matches`. A button
 or a lyric line with no selector of its own is aimed at as `text=<name>`, the
 innermost visible element whose `aria-label` or text is exactly that name.
+"Text" is the raw `textContent`, not the accessible name a snapshot prints:
+on PR #465 a row the snapshot named « Colette Marchand 100 j » matched only
+as `text=Colette Marchand100 j`. A toast that leaves after a few seconds can
+be gone before the next `phone.sh` call taps it, as the undo toast of PR #465
+was. Run the action and the tap from one script file, so no model turn sits
+between them.
 Two validators of PR #380 tagged elements with data attributes at runtime
 before this existed.
+
+## Every new session opens in English
+
+Each agent-browser session, the default one and `phone` alike, reports
+`navigator.language` as `en-US` (measured on 2026-11-27). pragma reads the
+language stored in `localStorage` under `pragma.locale` first, then
+`navigator.language`, and falls back to French last. So a session that never
+picked French, such as a fresh `scripts/phone.sh start`, shows English. Before a French check,
+run `agent-browser --session phone eval "localStorage.setItem('pragma.locale', 'fr')"`
+and reload. PR #417's validator redid an accessible-name check for this.
 
 ## Back-button checks need a tab with no earlier history
 
@@ -95,12 +112,6 @@ whole history. On PR #354 entries pushed by earlier steps in the same tab made
 an old child page come back, which read as a back-link defect. Open a fresh
 session and sign in again before such a check, so every entry in the history
 is one the check made.
-
-`scripts/phone.sh touch` lays the page out at 1280 px for a moment while it
-re-applies the phone viewport. A minimal `sm:overflow-visible` strip kept its
-`scrollLeft` through that (measured 2026-11-15), but on PR #354 a pragma pill
-strip came back at 0, so a component that re-renders on width can lose its
-scroll. Read the state you assert on after the tap, not before it.
 
 ## WebGL is slow
 
@@ -140,6 +151,16 @@ on `/api/streaks` never matches, because no `GET /api/streaks` leaves the page
 (measured on PR #395). Seed the state instead. If you must mock a read, wrap
 `fetch` in an init script and answer the batch entry, then clear
 `pragma.query-cache` so the restored answer does not hide it.
+
+**An uploaded file must be readable by every user.** `agent-browser upload`
+of a mode-600 file made the page's `File` read fail with `NotReadableError`,
+which the ERP showed only as its generic save error (measured on PR #413).
+Run `chmod 644` on the file first.
+
+**The seeded concert has no poster, prize or message.** `POST
+/api/__test/seed` does not restore them, and no bucket runs locally to hold a
+poster (measured on PR #413). A row that removes them needs a preview, or a
+note that the local run cannot put them back.
 
 **`screenshot --full` captures the window, not a scrolled container.** Where a
 page scrolls an inner element, scroll it into view or screenshot the element,

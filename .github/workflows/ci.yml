@@ -47,7 +47,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @borso/infra build
       - run: pnpm -r typecheck
       # The repository's own tooling, which `-r` cannot reach: `scripts/`,
       # `.claude/skills/` and `eslint-rules/` belong to no workspace, so they
@@ -119,9 +118,8 @@ jobs:
       # renamed by changes with no reason to open either file.
       - run: ./scripts/check-vocabulary-paths.sh
       - run: ./scripts/check-no-null-bytes.sh
-      # A hook named by a relative path exits 127 once the session leaves the
-      # repository root, and the action it guards goes through unchecked.
-      - run: ./scripts/check-hook-commands-are-anchored.sh
+      # Every hook is the one TypeScript entry, and every tool a check reads reaches it.
+      - run: node scripts/hooks/check-settings.ts
       - run: pnpm exec tsx scripts/dependencies/check-dependency-catalog.ts
       # A package every Lambda bundles resolves to one version in the
       # lockfile. Two resolutions put both copies in each bundle, and pragma's
@@ -195,6 +193,9 @@ jobs:
       # recurrence linked rather than retold. Mirrors the pre-commit hook, which
       # resolves only the staged entries' commits; this resolves all of them.
       - run: pnpm exec tsx scripts/quality/check-dantotsu-front-matter.ts
+      # Every module packages/shared exports is imported by two apps or more,
+      # outside their tests. Mirrors the pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-shared-package-admission.ts
       - run: pnpm exec tsx scripts/standards/convention-drift.ts --check
       # Every @DependsOnExternal tag names a system its app's architecture
       # manifest declares, and every declared system is tagged. The wiki run
@@ -206,6 +207,7 @@ jobs:
       # this job, which the shared-infra tests import.
       - run: pnpm --filter @borso/infra exec vitest run --coverage
       - run: pnpm --filter @borso/shared-infra exec vitest run --coverage
+      - run: pnpm --filter @borso/shared exec vitest run --coverage
       - run: pnpm -r build
       # The CDK synth the standards claim CI runs, which until now it did not:
       # `pnpm -r build` is `vite build`, and the per-app stack tests call
@@ -263,8 +265,10 @@ jobs:
             echo "apps=$all_apps" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          apps=$(jq -c --argjson all "$all_apps" \
-            'map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
+          # `shared` is packages/shared: every app that depends on it is tested.
+          importers=$(scripts/deploy/apps-importing-shared.sh "$CHANGES")
+          apps=$(jq -c --argjson all "$all_apps" --argjson importers "$importers" \
+            '(. + $importers) | unique | map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
 
   # One job per changed app, in parallel, rather than one job running all four
@@ -309,20 +313,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # `cdk/test/stack.test.ts` in the full-stack apps imports `@borso/infra`
-      # via its package entry — the CDK constructs must be built first.
-      - run: pnpm --filter @borso/infra build
-      # The `core` project where it exists, the full-stack apps whose other
-      # projects want a Postgres, and the whole suite otherwise. Only CI passes
-      # `--coverage`, which applies the 100% per-file threshold on `*.core.ts`
-      # and `*.utils.ts`.
+      # Every app's `test:core` is the suite that needs no Postgres, the same
+      # script pre-push runs. `--coverage` applies the per-file thresholds of
+      # scripts/vitest-coverage-gate.ts.
       - name: Pure suites and the per-file coverage gate
-        run: |
-          if grep -q '"test:core"' "apps/$APP/package.json"; then
-            pnpm --filter "@borso-app/$APP" exec vitest run --project core --coverage
-          else
-            pnpm --filter "@borso-app/$APP" exec vitest run --coverage
-          fi
+        run: pnpm --filter "@borso-app/$APP" run test:core --coverage
       - name: Back-end end-to-end suite
         if: hashFiles(format('apps/{0}/api/**', matrix.app)) != '' && matrix.app != 'pragma'
         run: pnpm --filter "@borso-app/$APP" exec vitest run --project back-e2e
@@ -360,7 +355,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @borso/infra build
       - name: Back-end end-to-end suite
         run: pnpm --filter @borso-app/pragma exec vitest run --project back-e2e
 
@@ -401,7 +395,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @borso/infra build
       - name: Assistant end-to-end suite
         run: pnpm --filter @borso-app/pragma exec vitest run --project back-e2e-assistants
 
@@ -421,7 +414,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @borso/infra build
       # Stryker's incremental files, one per pull request, so a push re-tests
       # only the mutants whose source or tests moved since the last complete
       # run. mutate-changed.sh names each file after the inputs Stryker cannot
@@ -434,6 +426,7 @@ jobs:
             apps/*/reports/mutation/incremental-*.json
             reports/mutation/incremental-*.json
             infra/cdk/reports/mutation/incremental-*.json
+            packages/*/reports/mutation/incremental-*.json
           key: stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ github.sha }}
           restore-keys: |
             stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-
@@ -521,6 +514,9 @@ jobs:
       # the check reads a range, and `build` checks out at depth 1, where a
       # `--cached` read would be a gate that always passes.
       - run: ./scripts/check-dated-records-are-append-only.sh "origin/${{ github.base_ref }}"
+      # Every commit of the range, not the final diff: a merge keeps each branch
+      # commit in main's history, so an image added then deleted still lands.
+      - run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"
 
   # A kaizen sweep removes at least as much as it adds. A red check here keeps
   # the session from merging the sweep itself, so the operator sees the count

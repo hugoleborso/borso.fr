@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#263'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/kaizen.sh]
+eradication-paths: [scripts/kaizen.sh, scripts/kaizen.test.ts]
 time-to-detect: hours
 tags: [self-improvement-loop, harness, agents, git]
 zone: scripts/kaizen.sh
@@ -32,9 +32,9 @@ The main session found the agents' lines by chance, in each worktree's own `KAIZ
 
 ## Root cause of occurrence
 
-*Thought one repository has one friction log, actually every git worktree has its own top level.*
+*Thought one repository has one friction log, actually every git worktree has its own top level.* (Machine)
 
-`harness-path.sh` says the root is "the git top level of the current directory". In a linked worktree that is the worktree, not the checkout the session archives from.
+`harness-path.sh` said the root is "the git top level of the current directory". In a linked worktree that is the worktree, not the checkout the session archives from. The tool the agents were told to call held the wrong path, so no brief could have steered them right.
 
 ## Detection failure causes
 
@@ -48,6 +48,8 @@ The two worktrees' lines were copied into the archive by hand on PR #263.
 ## Eradication
 
 **Type:** structural impossibility (level 1)
+
+> **Superseded mechanism.** A worktree agent now writes to its own worktree's `docs/kaizen/<its-branch>.md`, and the main session merging that worktree brings the file with the code. One file per checkout means plain appends never conflict, with no merge driver: the test `keeps a worktree agent's lines in its own file` merges both and checks each line. The `main_checkout` redirection this entry shipped is deleted, because it wrote into another checkout's files. The log is now `docs/kaizen/<branch>.md`, a tracked file the branch commits from its first line, written by `scripts/kaizen.sh log`. `archive`, the drain, the session id and parking, `sweep-input`, the `gh pr create` count and the gitignore lines are deleted.
 
 **Reference:** the lessons-from-pr-263 kaizen pull request · commit `[self]`
 

@@ -1,5 +1,5 @@
 ---
-summary: 'Four cores and gates in parallel: a test timeout under the pre-push wave is usually contention, not a regression; re-run the suite alone first. Except a page test that suspends: a click outside an awaited `act` drops the Suspense retry only under load.'
+summary: 'Four cores and gates in parallel: a test timeout under the pre-push wave is usually contention, not a regression; re-run the suite alone first. Except a page test that suspends, where a click outside an awaited `act` drops the Suspense retry only under load, and a test that loops over a big input in a mutated file, which is slow only under Stryker.'
 triggers:
   output:
     - 'Test timed out in \d+ms'
@@ -55,12 +55,23 @@ its `findBy` timeout to 10 s, which hid that the region never appeared rather
 than appeared late. The product was not slow: a position took 13 to 35 ms on
 the full book (measured in that session).
 
-The fix was to click inside an awaited `act`
-(`selectTabAwaitingSuspense` in
-`apps/borsouvertures/site/src/routes/trainer-page.test-utils.tsx`, commit
-`351ef1eca`). So, when a page test that suspends times out only under load,
-check whether the click that suspends runs in an awaited `act` before you
-blame contention, and never raise a `findBy` timeout to make it pass.
+The fix was to click inside an awaited `act` (commit `351ef1eca`). So, when a
+page test that suspends times out only under load, check whether the click
+that suspends runs in an awaited `act` before you blame contention, and never
+raise a `findBy` timeout to make it pass.
+
+_2026-11-27_: an awaited `act` was not enough. It closes once its callback
+settles, and the reads the page suspends on settle later, in macrotasks
+(fake-indexeddb took 100 ms idle and up to 940 ms under load, measured). React
+then commits the fallback and holds it for `FALLBACK_THROTTLE_MS` (300 in
+react-dom 19.3.1) before it shows the content. The default 1 s `findBy` was
+spending its budget on that real time, so a different page test failed on each
+loaded push. `openApplication` and `selectExploreTab` in
+`apps/borsouvertures/site/src/routes/trainer-page.test-utils.tsx` now await the
+same memoised reads the screen calls `use()` on, then render inside the
+awaited `act`. The content is in the DOM when `act` returns, and a `getBy`
+checks it. A new read that the helper does not settle fails that `getBy` on
+every run, not only under load.
 
 `vitest --execArgv=--cpu-prof` writes no profile for a test worker. That
 session profiled the page test with a `node:inspector` session opened inside a
@@ -212,3 +223,25 @@ a time, mutation runs follow the other gates one at a time with the whole
 machine, and a lock lets one checkout's pre-push run its gates at a time. A
 timeout during pre-push is now worth reading as a real slow test first. See
 [`the-gates-that-timed-each-other-out.md`](../dantotsus/the-gates-that-timed-each-other-out.md).
+
+## A test that is slow only under Stryker
+
+_2026-11-30_: pragma's `full-suite` job failed 16 of 23 runs on one of two
+`renderPdfPosterAsPng` tests, `Test timed out in 5000ms` in Stryker's dry run.
+Neither contention nor the code was the cause. Each test pushed a
+3,000,000-pixel canvas through `poster-pdf.core.ts`, a file Stryker
+instruments. Under `perTest` coverage every statement of the loop also runs
+mutant switches and coverage counters, so the tests took 4.8 s there against
+266 ms and 407 ms plainly (measured). They were at 97% of the 5 s budget, and
+runner load decided each verdict.
+
+**The tell:** the test passes plainly in well under a second, fails only in
+Stryker's dry run, and loops over a big input inside a `.core`, `.utils` or
+`.adapter` file.
+
+**The fix:** shrink the input the test hands the mutated code, keeping what it
+asserts. The adapter now takes its pixel budget as a parameter that defaults to
+the real one. The scanning tests pass a sixteenth of it, and one cheap test
+keeps the default to pin it. Raising the mutation config's 5 s budget would hide
+the next hot loop instead. See
+[`three-million-pixels-per-mutant.md`](../dantotsus/three-million-pixels-per-mutant.md).

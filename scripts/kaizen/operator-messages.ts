@@ -30,6 +30,7 @@ const listed = pages.map((page) =>
 );
 const operatorLines = listed
   .flatMap(selectOperatorMessages)
+  .toSorted((first, second) => first.at.localeCompare(second.at))
   .map(
     (message) =>
       `- [${message.at}]${message.isAnswer ? ' (answer)' : ''} ${message.text.replaceAll('\n', ' ')}`,
@@ -41,7 +42,7 @@ process.stdout.write(
     `[operator-messages] ${pages.length} list_events page(s) read, ${inline} of them inline`,
     'Typed by the operator:',
     ...new Set(operatorLines),
-    'Friction the listed sessions logged, archived or not:',
+    'Friction the listed sessions logged, committed or not:',
     ...new Set(kaizenLines),
     '',
   ].join('\n'),

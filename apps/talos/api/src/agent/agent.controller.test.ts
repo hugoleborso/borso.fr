@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildTestContext, requestJson, TEST_SECRETS } from '../../../test/app-utils';
-import { truncateAllTables } from '../../../test/database-utils';
+import { z } from 'zod';
+import { buildTestContext, requestJson, signIn, TEST_SECRETS } from '../../../test/app-utils';
+import {
+  holdWritesToTable,
+  runSecondWhileFirstWaitsOnHold,
+  runWithWritesToTableHeld,
+  truncateAllTables,
+} from '../../../test/database-utils';
 
 const MAC = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
 const ALICE = 'second-brain/personnes/alice-martin';
@@ -188,6 +194,101 @@ describe('/api/agent', () => {
     });
   });
 
+  it('tags a todo through the extra of todo.update, keeping its id and its other pairs', async () => {
+    await postChanges([
+      {
+        op: 'todo.add',
+        list: 'personal',
+        text: 'Remplir le formulaire',
+        id: 'f6a7b8c9d0',
+        extra: [['priorite', 'haute']],
+      },
+    ]);
+    const tagged = await postChanges([
+      {
+        op: 'todo.update',
+        id: 'f6a7b8c9d0',
+        extra: [
+          ['sujet', 'second-brain/projets/revue-atlas'],
+          ['pret_lien', 'https://example.com/formulaire'],
+          ['pret_recap', 'Formulaire rempli, reste à signer'],
+        ],
+      },
+    ]);
+    expect(tagged.status).toBe(200);
+    const { app } = buildTestContext();
+    const todos = await requestJson(app, '/api/todos', { cookie: await signIn() });
+    expect(await todos.json()).toMatchObject({
+      items: [
+        {
+          id: 'f6a7b8c9d0',
+          text: 'Remplir le formulaire',
+          topic: 'second-brain/projets/revue-atlas',
+          ready: {
+            link: 'https://example.com/formulaire',
+            recap: 'Formulaire rempli, reste à signer',
+          },
+        },
+      ],
+    });
+    expect(await getJson('/api/agent/export')).toMatchObject({
+      tables: {
+        memory_todo: [
+          expect.objectContaining({
+            id: 'f6a7b8c9d0',
+            extra: [
+              ['priorite', 'haute'],
+              ['sujet', 'second-brain/projets/revue-atlas'],
+              ['pret_lien', 'https://example.com/formulaire'],
+              ['pret_recap', 'Formulaire rempli, reste à signer'],
+            ],
+          }),
+        ],
+      },
+    });
+  });
+
+  it('keeps both pairs when two todo.update extra land on one todo at once', async () => {
+    await postChanges([{ op: 'todo.add', list: 'personal', text: 'Relire', id: 'f6a7b8c9d0' }]);
+    const [topicTag, readyTag] = await runWithWritesToTableHeld('memory_todo', 2, () =>
+      Promise.all([
+        postChanges([
+          { op: 'todo.update', id: 'f6a7b8c9d0', extra: [['sujet', 'second-brain/projets/a']] },
+        ]),
+        postChanges([
+          { op: 'todo.update', id: 'f6a7b8c9d0', extra: [['pret_lien', 'https://example.com/b']] },
+        ]),
+      ]),
+    );
+    expect([topicTag.status, readyTag.status]).toStrictEqual([200, 200]);
+    expect(await getJson('/api/agent/export')).toMatchObject({
+      tables: {
+        memory_todo: [
+          expect.objectContaining({
+            id: 'f6a7b8c9d0',
+            extra: expect.arrayContaining([
+              ['sujet', 'second-brain/projets/a'],
+              ['pret_lien', 'https://example.com/b'],
+            ]),
+          }),
+        ],
+      },
+    });
+  });
+
+  it('refuses a todo.update extra pair holding a separator, naming the operation', async () => {
+    await postChanges([{ op: 'todo.add', list: 'personal', text: 'Relire', id: 'f6a7b8c9d0' }]);
+    const refused = await postChanges([
+      { op: 'state.set', key: 'cursors', value: {} },
+      { op: 'todo.update', id: 'f6a7b8c9d0', extra: [['pret_recap', 'a | b']] },
+    ]);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      error: 'opération invalide',
+      operationIndex: 1,
+    });
+  });
+
   it('searches accent- and case-insensitively, title and alias first', async () => {
     await postChanges(SEED);
     expect(await getJson('/api/agent/search?q=elodie')).toEqual({
@@ -291,5 +392,412 @@ describe('/api/agent', () => {
     expect((await postChanges([{ op: 'entity.rename', from: renamed, to: ACME }])).status).toBe(
       409,
     );
+  });
+
+  it('appends a line to a document through POST /api/agent/changes, creating it when missing', async () => {
+    const first = await postChanges([
+      { op: 'document.append', slug: 'etat/frictions', line: '- un' },
+    ]);
+    expect(await first.json()).toMatchObject({ results: [{ status: 'created' }] });
+    await postChanges([{ op: 'document.write', slug: 'etat/notes', content: 'sans fin' }]);
+
+    const second = await postChanges([
+      { op: 'document.append', slug: 'etat/frictions', line: '- deux' },
+      { op: 'document.append', slug: 'etat/notes', line: 'suite' },
+    ]);
+
+    expect(await second.json()).toMatchObject({
+      results: [{ status: 'updated' }, { status: 'updated' }],
+    });
+    expect(await getJson('/api/agent/document?slug=etat/frictions')).toEqual({
+      slug: 'etat/frictions',
+      content: '- un\n- deux\n',
+      contentType: 'markdown',
+    });
+    expect(await getJson('/api/agent/document?slug=etat/notes')).toMatchObject({
+      content: 'sans fin\nsuite\n',
+    });
+  });
+
+  it('keeps both lines of two appends sent at once', async () => {
+    await Promise.all([
+      postChanges([{ op: 'document.append', slug: 'etat/frictions', line: '- un' }]),
+      postChanges([{ op: 'document.append', slug: 'etat/frictions', line: '- deux' }]),
+    ]);
+
+    const { content } = z
+      .object({ content: z.string() })
+      .parse(await getJson('/api/agent/document?slug=etat/frictions'));
+    expect(content.split('\n').toSorted()).toEqual(['', '- deux', '- un']);
+  });
+
+  it('refuses a line holding a newline and writes nothing', async () => {
+    const refused = await postChanges([
+      { op: 'document.append', slug: 'etat/frictions', line: 'un\ndeux' },
+    ]);
+
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ operationIndex: 0 });
+    expect(
+      (
+        await requestJson(buildTestContext().app, '/api/agent/document?slug=etat/frictions', {
+          headers: MAC,
+        })
+      ).status,
+    ).toBe(404);
+  });
+});
+
+interface ExportedDraft {
+  slug: string;
+  status: string;
+  subject: string | null;
+  removed: boolean | null;
+}
+
+async function readStoredDrafts(): Promise<ExportedDraft[]> {
+  const exported: { tables: { memory_draft: ExportedDraft[] } } = z
+    .object({
+      tables: z.object({
+        memory_draft: z.array(
+          z.object({
+            slug: z.string(),
+            status: z.string(),
+            subject: z.string().nullable(),
+            removed: z.boolean().nullable(),
+          }),
+        ),
+      }),
+    })
+    .parse(await getJson('/api/agent/export'));
+  return exported.tables.memory_draft;
+}
+
+async function countDeleteEvents(): Promise<number> {
+  const events = z
+    .object({
+      tables: z.object({
+        memory_event: z.array(z.object({ operation: z.string(), objectType: z.string() })),
+      }),
+    })
+    .parse(await getJson('/api/agent/export')).tables.memory_event;
+  return events.filter(
+    (event) => event.operation === 'draft.delete' && event.objectType === 'draft',
+  ).length;
+}
+
+describe('the draft.delete operation', () => {
+  const DRAFT = 'etat/brouillons/2026-10-04-cafe';
+  const UPSERT = {
+    op: 'draft.upsert',
+    slug: DRAFT,
+    channel: 'gmail',
+    recipients: 'Alice Martin',
+    subject: 'Un café ?',
+    status: 'pret',
+    createdOn: '2026-10-04',
+    body: 'Bonjour Alice, un café la semaine prochaine ?',
+  };
+
+  beforeEach(async () => {
+    await truncateAllTables();
+    await postChanges([UPSERT]);
+  });
+
+  it('flags the draft removed with one event, deleting no row', async () => {
+    const response = await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      results: [{ op: 'draft.delete', status: 'updated' }],
+    });
+    expect(await readStoredDrafts()).toMatchObject([{ slug: DRAFT, removed: true }]);
+    expect(await countDeleteEvents()).toBe(1);
+    expect(
+      (await requestJson(buildTestContext().app, `/api/agent/page?slug=${DRAFT}`, { headers: MAC }))
+        .status,
+    ).toBe(404);
+  });
+
+  it('answers unchanged without an event for a draft already removed', async () => {
+    await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    const again = await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({
+      results: [{ op: 'draft.delete', status: 'unchanged' }],
+    });
+    expect(await countDeleteEvents()).toBe(1);
+  });
+
+  it('lints a link to a removed draft as broken', async () => {
+    const linking = {
+      op: 'entity.upsert',
+      slug: 'second-brain/organisations/acme',
+      kind: 'organisation',
+      title: 'Acme',
+      body: `# Acme\n\nBrouillon : [[${DRAFT}]]\n`,
+    };
+    await postChanges([linking]);
+    const brokenToDraft = expect.objectContaining({
+      code: 'broken-link',
+      message: `[[${DRAFT}]] introuvable`,
+    });
+    expect(await getJson('/api/agent/lint')).toMatchObject({
+      issues: expect.not.arrayContaining([brokenToDraft]),
+    });
+    await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    expect(await getJson('/api/agent/lint')).toMatchObject({
+      issues: expect.arrayContaining([brokenToDraft]),
+    });
+  });
+
+  it('answers 404 for a draft the memory does not hold', async () => {
+    const response = await postChanges([{ op: 'draft.delete', slug: 'etat/brouillons/inconnu' }]);
+    expect(response.status).toBe(404);
+  });
+
+  it('refuses a status change on a removed draft, and keeps it removed through an upsert', async () => {
+    await postChanges([{ op: 'draft.delete', slug: DRAFT }]);
+    const status = await postChanges([{ op: 'draft.status', slug: DRAFT, status: 'envoye' }]);
+    expect(status.status).toBe(404);
+    const upsert = await postChanges([{ ...UPSERT, subject: 'Un thé ?' }]);
+    expect(upsert.status).toBe(200);
+    expect(await readStoredDrafts()).toMatchObject([
+      { slug: DRAFT, subject: 'Un thé ?', removed: true },
+    ]);
+  });
+
+  it('keeps both a status change and a removal sent at once on one draft', async () => {
+    const [sent, removed] = await runWithWritesToTableHeld('memory_draft', 2, () =>
+      Promise.all([
+        postChanges([{ op: 'draft.status', slug: DRAFT, status: 'envoye' }]),
+        postChanges([{ op: 'draft.delete', slug: DRAFT }]),
+      ]),
+    );
+    expect(removed.status).toBe(200);
+    const [stored] = await readStoredDrafts();
+    expect(stored?.removed).toBe(true);
+    expect(stored?.status).toBe(sent.status === 200 ? 'envoye' : 'pret');
+  });
+});
+
+describe('the focus.replace operation', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  it('stores the topic of an item and a null topic for a rank left empty', async () => {
+    await postChanges([
+      {
+        op: 'focus.replace',
+        items: [{ title: 'Livrer la revue Atlas', topic: 'second-brain/projets/revue-atlas' }],
+      },
+    ]);
+    const { app } = buildTestContext();
+    const focus = await requestJson(app, '/api/focus', { cookie: await signIn() });
+    expect(await focus.json()).toMatchObject({
+      items: [{ title: 'Livrer la revue Atlas', topic: 'second-brain/projets/revue-atlas' }],
+    });
+    expect(await getJson('/api/agent/export')).toMatchObject({
+      tables: {
+        memory_focus_item: [
+          { rank: 1, topic: 'second-brain/projets/revue-atlas' },
+          { rank: 2, title: '', topic: null },
+          { rank: 3, title: '', topic: null },
+        ],
+      },
+    });
+  });
+});
+
+const exportedCommitmentTablesSchema = z.object({
+  tables: z.object({
+    memory_commitment: z.array(z.object({ slug: z.string() })),
+    memory_relation: z.array(
+      z.object({ id: z.string(), fromSlug: z.string(), toSlug: z.string() }),
+    ),
+    memory_todo: z.array(z.object({ id: z.string(), commitmentSlug: z.string().nullable() })),
+    memory_event: z.array(
+      z.object({
+        operation: z.string(),
+        objectType: z.string(),
+        objectId: z.string(),
+        before: z.unknown(),
+        after: z.unknown(),
+      }),
+    ),
+  }),
+});
+
+const deletedCommitmentSchema = z.object({
+  slug: z.string(),
+  action: z.string().nullable(),
+  body: z.string(),
+  relations: z.array(z.object({ id: z.string() })),
+  todoIds: z.array(z.string()),
+});
+
+async function readCommitmentTables() {
+  return exportedCommitmentTablesSchema.parse(await getJson('/api/agent/export')).tables;
+}
+
+describe('the commitment.delete operation', () => {
+  const INCOMING = { op: 'relation.add', from: ALICE, verb: 'client', to: COMMITMENT };
+
+  beforeEach(async () => {
+    await truncateAllTables();
+    await postChanges([...SEED, INCOMING]);
+  });
+
+  it('deletes the row and every relation touching it, unlinks its todos, and records it all in one event', async () => {
+    const stored = await readCommitmentTables();
+    const touching = stored.memory_relation.filter(
+      (relation) => relation.fromSlug === COMMITMENT || relation.toSlug === COMMITMENT,
+    );
+    expect(touching).toHaveLength(2);
+    const response = await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      results: [{ op: 'commitment.delete', status: 'deleted' }],
+    });
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(after.memory_relation.map((relation) => relation.fromSlug)).toStrictEqual([ACME]);
+    expect(after.memory_todo).toMatchObject([{ id: 'a1b2c3d4e5', commitmentSlug: null }]);
+    const deletions = after.memory_event.filter((event) => event.operation === 'commitment.delete');
+    expect(deletions).toMatchObject([
+      { objectType: 'commitment', objectId: COMMITMENT, after: null },
+    ]);
+    const before = deletedCommitmentSchema.parse(deletions[0]?.before);
+    expect(before).toMatchObject({
+      slug: COMMITMENT,
+      action: 'Envoyer le devis',
+      body: '# Devis Acme\n',
+      todoIds: ['a1b2c3d4e5'],
+    });
+    expect(before.relations.map((relation) => relation.id).toSorted()).toStrictEqual(
+      touching.map((relation) => relation.id).toSorted(),
+    );
+    expect(await getJson('/api/agent/lint')).toMatchObject({
+      issues: expect.not.arrayContaining([
+        expect.objectContaining({ message: expect.stringContaining(COMMITMENT) }),
+      ]),
+    });
+  });
+
+  it('deletes once and records one event when two deletions of one commitment land at once', async () => {
+    const DELETION = { op: 'commitment.delete', slug: COMMITMENT };
+    const responses = await runWithWritesToTableHeld('memory_event', 2, () =>
+      Promise.all([postChanges([DELETION]), postChanges([DELETION])]),
+    );
+    expect(
+      responses.map((response) => response.status).toSorted((left, right) => left - right),
+    ).toStrictEqual([200, 404]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    const deletions = after.memory_event.filter((event) => event.operation === 'commitment.delete');
+    expect(deletions).toHaveLength(1);
+    expect(deletedCommitmentSchema.parse(deletions[0]?.before).relations).toHaveLength(2);
+  });
+
+  it('deletes a relation added to the commitment while the deletion waits on it', async () => {
+    const [addition, deletion] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('memory_event'),
+      async () =>
+        await postChanges([{ op: 'relation.add', from: ACME, verb: 'client', to: COMMITMENT }]),
+      async () => await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]),
+    );
+    expect([addition.status, deletion.status]).toStrictEqual([200, 200]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(
+      after.memory_relation.filter(
+        (relation) => relation.fromSlug === COMMITMENT || relation.toSlug === COMMITMENT,
+      ),
+    ).toStrictEqual([]);
+    expect(await getJson('/api/agent/lint')).toMatchObject({
+      issues: expect.not.arrayContaining([
+        expect.objectContaining({ message: expect.stringContaining(COMMITMENT) }),
+      ]),
+    });
+  });
+
+  it('refuses a relation from the commitment while its deletion is underway', async () => {
+    const [deletion, addition] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('memory_event'),
+      async () => await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]),
+      async () =>
+        await postChanges([{ op: 'relation.add', from: COMMITMENT, verb: 'client', to: ALICE }]),
+    );
+    expect([deletion.status, addition.status]).toStrictEqual([200, 404]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(
+      after.memory_relation.filter(
+        (relation) => relation.fromSlug === COMMITMENT || relation.toSlug === COMMITMENT,
+      ),
+    ).toStrictEqual([]);
+  });
+
+  const LINKED_TODO = {
+    op: 'todo.add',
+    list: 'personal',
+    text: 'Relancer Acme',
+    commitmentSlug: COMMITMENT,
+    id: 'f0e1d2c3b4',
+  };
+
+  it('unlinks a todo added to the commitment while the deletion waits on it', async () => {
+    const [addition, deletion] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('memory_event'),
+      async () => await postChanges([LINKED_TODO]),
+      async () => await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]),
+    );
+    expect([addition.status, deletion.status]).toStrictEqual([200, 200]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(after.memory_todo.filter((todo) => todo.commitmentSlug !== null)).toStrictEqual([]);
+    const deletionEvent = after.memory_event.find(
+      (event) => event.operation === 'commitment.delete',
+    );
+    expect(deletedCommitmentSchema.parse(deletionEvent?.before).todoIds.toSorted()).toStrictEqual([
+      'a1b2c3d4e5',
+      LINKED_TODO.id,
+    ]);
+  });
+
+  it('refuses a todo linked to the commitment while its deletion is underway', async () => {
+    const [deletion, addition] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('memory_event'),
+      async () => await postChanges([{ op: 'commitment.delete', slug: COMMITMENT }]),
+      async () => await postChanges([LINKED_TODO]),
+    );
+    expect([deletion.status, addition.status]).toStrictEqual([200, 404]);
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toStrictEqual([]);
+    expect(after.memory_todo.map((todo) => todo.id)).toStrictEqual(['a1b2c3d4e5']);
+    expect(after.memory_todo.filter((todo) => todo.commitmentSlug !== null)).toStrictEqual([]);
+  });
+
+  it('refuses a todo linked to a commitment the memory does not hold, writing nothing', async () => {
+    const response = await postChanges([
+      { op: 'todo.add', list: 'personal', text: 'Avant le lien', id: 'a0a0a0a0a0' },
+      { ...LINKED_TODO, commitmentSlug: 'engagements/inconnu' },
+    ]);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toStrictEqual({
+      error: 'engagement inconnu : engagements/inconnu',
+    });
+    const after = await readCommitmentTables();
+    expect(after.memory_todo.map((todo) => todo.id)).toStrictEqual(['a1b2c3d4e5']);
+    expect(after.memory_event.filter((event) => event.operation === 'todo.add')).toHaveLength(1);
+  });
+
+  it('answers 404 for a commitment the memory does not hold, writing nothing', async () => {
+    const response = await postChanges([{ op: 'commitment.delete', slug: 'engagements/inconnu' }]);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toHaveProperty('error');
+    const after = await readCommitmentTables();
+    expect(after.memory_commitment).toHaveLength(1);
+    expect(after.memory_event.some((event) => event.operation === 'commitment.delete')).toBe(false);
   });
 });

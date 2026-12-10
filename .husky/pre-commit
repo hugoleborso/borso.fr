@@ -228,6 +228,19 @@ queue_node_check convention-drift "$blueprint_scope" \
 queue_node_check dantotsu-front-matter '^. (docs/dantotsus/|scripts/quality/)|^D ' \
   scripts/quality/check-dantotsu-front-matter.ts --staged
 
+# Every module packages/shared exports is imported by two apps or more outside
+# their tests. It reads the manifest's exports and the app lines that import
+# @borso/shared, so it runs when the manifest changes or a staged app line adds
+# or removes such an import, a deleted or renamed file's lines included. CI runs
+# it on the whole tree. See docs/adr/2026-11-29T1315-shared-package.md.
+# Earning the run: it would have run on 1 of the last 100 commits, and 1 commit
+# ever touched the manifest or an @borso/shared import line (measured
+# 2026-11-29). The scope it replaced, any app source, matched 61 of 100.
+if is_in_scope '^. (packages/shared/package\.json|scripts/quality/(check-)?shared-package-admission)' ||
+  [ -n "$(git diff --cached --no-renames --name-only -G'@borso/shared' -- apps)" ]; then
+  queue_node_check shared-package-admission '.' scripts/quality/check-shared-package-admission.ts
+fi
+
 # One version per dependency lives in pnpm-workspace.yaml.
 queue_node_check dependency-catalog '^. ((.*/)?package\.json|pnpm-workspace\.yaml)$' \
   scripts/dependencies/check-dependency-catalog.ts
@@ -276,11 +289,12 @@ run_check viewport-follows-keyboard '^. apps/.*\.html$' scripts/check-viewport-f
 run_check tailwind-arbitrary-variants '^. apps/[^/]+/site/' \
   scripts/check-tailwind-arbitrary-variants.sh
 
-# Every directory under apps/ has a path-filters key and a commitlint scope.
+# Every directory under apps/ has a path-filters key and a commitlint scope,
+# and every database client retries DSQL conflict aborts.
 # No filter means the app never gets a preview deploy; no scope means the first
 # commit naming the app is rejected by a hook talking about an enum.
 run_check app-registration \
-  '^. (apps/[^/]+/(package\.json|bin/|cdk/|api/src/database/migrations/)|\.github/path-filters\.yml$|commitlint\.config\.js$)' \
+  '^. (apps/[^/]+/(package\.json|bin/|cdk/|api/src/database/(migrations/|client\.ts$))|\.github/path-filters\.yml$|commitlint\.config\.js$)' \
   scripts/check-app-registration.sh
 
 # Each term in a glossary names the folder that owns it, and each invariant
@@ -288,14 +302,16 @@ run_check app-registration \
 # removed by changes with no reason to open either file. An edited test matters
 # only when a `Held by` line names it, since the check reads its titles; any
 # other test edit left the check reading files it could not have changed. A
-# `Held by` path is relative to the application folder, the first two parts of
-# the invariants file's path. A removal anywhere a term of docs/VOCABULARY.md
+# `Held by` file name alone sits beside the invariants file, and a path is
+# relative to the application folder, the first two parts of the invariants
+# file's path. A removal anywhere a term of docs/VOCABULARY.md
 # lives can break its `Lives in:` line, so those removals are in scope too.
 held_tests=$(
   git ls-files -- 'apps/*/INVARIANTS.md' | xargs -r awk '
-    FNR == 1 { split(FILENAME, part, "/"); folder = part[1] "/" part[2] "/" }
+    FNR == 1 { split(FILENAME, part, "/"); folder = part[1] "/" part[2] "/"; beside = FILENAME; sub(/[^/]*$/, "", beside) }
     /^Held by: `/ { cited = $0; sub(/^Held by: `/, "", cited); sub(/`.*/, "", cited)
-      gsub(/\./, "\\.", cited); print folder cited }' 2>/dev/null |
+      cited = (index(cited, "/") ? folder : beside) cited
+      gsub(/\./, "\\.", cited); print cited }' 2>/dev/null |
     sort -u | paste -sd '|' -
 )
 run_check vocabulary-paths \
@@ -306,10 +322,15 @@ run_check vocabulary-paths \
 # its own file name. Reads the staged edits only.
 run_check dated-records '^. docs/' scripts/check-dated-records-are-append-only.sh
 
-# A hook named by a relative path exits 127 after any cd, and Claude Code lets
-# the action through unchecked.
-run_check hook-commands-are-anchored '^. \.claude/settings\.json$' \
-  scripts/check-hook-commands-are-anchored.sh
+# A screenshot committed on a branch stays in main's history after the merge, so
+# it goes to the branch's orphan screenshots branch instead. Reads the staged
+# additions only.
+run_check no-media-in-docs '^A docs/' scripts/check-no-media-in-docs.sh
+
+# Every hook is the one TypeScript entry, anchored on $CLAUDE_PROJECT_DIR so a cd
+# cannot switch it off, and every tool a check reads reaches it.
+run_check hooks-are-typescript '^. (\.claude/settings\.json|scripts/hooks/)' \
+  node scripts/hooks/check-settings.ts
 
 # A NUL byte turns a source file into a binary as far as git is concerned.
 # Every staged file, and nothing else; ci.yml reads the whole tree.
@@ -340,7 +361,7 @@ run_check knowledge-triggers '^. docs/knowledge/' scripts/check-knowledge-trigge
 # Each table a spec creates carries the operator's dated answer on what the
 # record is and where it is created from. See
 # docs/dantotsus/the-operator-redrew-the-feature-on-the-preview.md.
-run_check_on_files spec-records '^docs/features/.*/spec/spec\.md$' scripts/check-spec-records.sh
+run_check_on_files spec-records '^docs/features/.*/spec/spec\.md$|^apps/[^/]+/api/src/database/migrations/[^/]+\.sql$' scripts/check-spec-records.sh
 
 # An ADR, a spec or a plan is written in English, whatever its session's prompt
 # asked. See docs/dantotsus/the-prompt-that-outranked-claude-md.md.

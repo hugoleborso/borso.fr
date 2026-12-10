@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { ToggleSlider } from '@/components/atoms/ToggleSlider';
-import { readBrowserStorage } from '@/i18n/i18n';
 import { readLanguageFamily, type SupportedLanguage } from '@/i18n/i18n.utils';
 import { writeSavedLanguage } from '@/i18n/locale-storage.utils';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 
 // @FollowsBlueprint component-lookup-table
 const LANGUAGE_BY_IS_FRENCH: Record<`${boolean}`, SupportedLanguage> = {
@@ -18,7 +18,7 @@ export function LanguageSwitcher() {
   function selectLanguage(isFrenchChosen: boolean): void {
     const language = LANGUAGE_BY_IS_FRENCH[`${isFrenchChosen}`];
     void i18n.changeLanguage(language);
-    writeSavedLanguage(readBrowserStorage(), language);
+    writeSavedLanguage(deviceStorage, language);
   }
 
   return (

@@ -42,15 +42,6 @@ if [ "${#typescript_files[@]}" -eq 0 ]; then
   exec node_modules/.bin/oxlint --report-unused-disable-directives-severity=off "$@"
 fi
 
-for path in "${typescript_files[@]}"; do
-  case "$path" in
-    apps/*/cdk/* | infra/shared/*)
-      scripts/ensure-infra-built.sh
-      break
-      ;;
-  esac
-done
-
 overlay="$(mktemp -d)"
 cleanup() { rm -rf "$overlay"; }
 trap cleanup EXIT
@@ -110,6 +101,12 @@ for project in "${!listed_by_project[@]}"; do
       entries+="\"./$relative\","
     fi
   done <<<"${listed_by_project[$project]}"
+  # A declaration file that no source imports, such as one declaring a Vite
+  # define as a global, reaches the program only through the real include.
+  # Keep every one, or a staged file reading that global types it as an error.
+  while IFS= read -r declaration; do
+    [[ "$entries" == *"$declaration,"* ]] || entries+="$declaration,"
+  done < <(grep -o '"\./[^"]*\.d\.ts"' <<<"$configuration" || true)
   if [ "$project" != "." ]; then
     open_folder "${project%/*}"
     open_folder "$project"

@@ -1,4 +1,5 @@
 import { withoutPrivateContent } from '@domain/error-reporting.core';
+import { TalosError } from '../errors/talos-error.types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   findActiveTraceId,
@@ -30,6 +31,12 @@ const sentry = vi.hoisted(() => ({
   nativeNodeFetchIntegration: vi.fn(
     (options: { readonly ignoreOutgoingRequests: (url: string) => boolean }) => ({
       name: 'NodeFetch',
+      options,
+    }),
+  ),
+  honoIntegration: vi.fn(
+    (options: { readonly shouldHandleError: (error: unknown) => boolean }) => ({
+      name: 'Hono',
       options,
     }),
   ),
@@ -103,10 +110,22 @@ describe('selectTracedIntegrations', () => {
     expect(names).not.toContain('PostgresJs');
   });
 
+  it('removes the default Hono integration, so a renamed one cannot report refusals beside ours', async () => {
+    const { getDefaultIntegrations } =
+      await vi.importActual<typeof import('@sentry/aws-serverless')>('@sentry/aws-serverless');
+
+    const names = selectTracedIntegrations(getDefaultIntegrations({})).map(
+      (integration) => integration.name,
+    );
+
+    expect(names.filter((name) => /hono/iu.test(name))).toStrictEqual(['Hono']);
+  });
+
   it('replaces the default fetch integration with one that records no outgoing fetch', () => {
     const integrations = selectTracedIntegrations([
       { name: 'Http' },
       { name: 'NodeFetch' },
+      { name: 'Hono' },
       { name: 'Aws' },
     ]);
 
@@ -114,10 +133,19 @@ describe('selectTracedIntegrations', () => {
       'Http',
       'Aws',
       'NodeFetch',
+      'Hono',
     ]);
     const ignoreOutgoingRequests =
       sentry.nativeNodeFetchIntegration.mock.calls[0]?.[0].ignoreOutgoingRequests;
     expect(ignoreOutgoingRequests?.('https://api.github.com/repos')).toBe(true);
+  });
+
+  it('replaces the default Hono integration with one that reports only an unexpected failure', () => {
+    selectTracedIntegrations([{ name: 'Hono' }]);
+
+    const shouldHandleError = sentry.honoIntegration.mock.calls[0]?.[0].shouldHandleError;
+    expect(shouldHandleError?.(new Error('boom'))).toBe(true);
+    expect(shouldHandleError?.(new TalosError('invalid-agent-token'))).toBe(false);
   });
 });
 

@@ -563,6 +563,14 @@
     "editConcertDetails": "Edit concert details",
     "friendsCount": "Expected friends count",
     "friendsCountPerMember": "Friends per member",
+    "friendsNoPreference": "No pref.",
+    "friendsRegistered_one": "registered",
+    "friendsRegistered_other": "registered",
+    "friendsExpected_one": "expected",
+    "friendsExpected_other": "expected",
+    "friendsLegendRegistered": "registered",
+    "friendsLegendExpected": "expected",
+    "friendsVenueFill": "Venue fill",
     "gear": "Gear",
     "kindConcert": "Concert",
     "kindPractice": "Practice",
@@ -627,6 +635,10 @@
     "publicPageSaveFailed": "The public page could not be saved.",
     "registrationsTitle": "Signed up ({{count}})",
     "registrationsEmpty": "Nobody has signed up yet.",
+    "registrationRemove": "Remove",
+    "registrationRemoveLabel": "Remove {{name}}",
+    "registrationRemoveConfirm": "Remove {{name}} ({{email}}) from this concert? They leave the draw. Their wished song stays in the catalogue.",
+    "registrationRemoveFailed": "The registration was not removed. Check the connection and try again.",
     "comingFor": "Coming for {{name}}",
     "wishedSong": "Would love to hear {{title}} · {{artist}}",
     "drawWinners": "Draw 3 winners",
@@ -1147,7 +1159,13 @@
     "followUpSearchUnavailable": "Song search is unavailable. Try again in a moment or skip.",
     "validate": "Confirm",
     "signUpSheetTitle": "{{venue}} · {{date}}",
+    "calendarShort": "Calendar",
+    "addToCalendar": "Add to my calendar",
     "signUpFriend": "A friend",
     "signUpFriendLabel": "Sign up a friend"
+  },
+  "visitorQr": {
+    "title": "Visitor QR code",
+    "codeLabel": "QR code to the concert sign-up page"
   }
 }

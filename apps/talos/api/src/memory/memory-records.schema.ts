@@ -42,6 +42,7 @@ export const memoryFocusItemTable = pgTable('memory_focus_item', {
   title: text('title').notNull(),
   why: text('why'),
   horizon: text('horizon'),
+  topic: text('topic'),
 });
 
 export const memoryProposalTable = pgTable('memory_proposal', {
@@ -70,6 +71,7 @@ export const memoryDraftTable = pgTable('memory_draft', {
   proposalSlug: text('proposal_slug'),
   attributes: text('attributes').notNull(),
   body: text('body').notNull(),
+  removed: boolean('removed'),
   updatedAt: updatedAt(),
 });
 

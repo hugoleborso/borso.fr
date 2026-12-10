@@ -2,6 +2,8 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
+import { Certificate } from 'aws-cdk-lib/aws-certificatemanager';
+import { HostedZone } from 'aws-cdk-lib/aws-route53';
 import { describe, expect, it } from 'vitest';
 import { DsqlClusterStack } from '../../src/constructs/dsql-cluster-stack.js';
 import { PreviewableApp } from '../../src/constructs/previewable-app.js';
@@ -376,6 +378,34 @@ describe('PreviewableApp (prod, account-scoped bucket name)', () => {
     });
     Template.fromStack(stack).hasResourceProperties('AWS::S3::Bucket', {
       BucketName: 'test-app-prod',
+    });
+  });
+});
+
+describe('PreviewableApp (prod, own domain)', () => {
+  it('forwards customDomain to the site, which serves every redirected domain', () => {
+    const stack = new Stack(new App(), 'P', { env: ENV });
+    const hostedZone = HostedZone.fromHostedZoneAttributes(stack, 'Zone', {
+      hostedZoneId: 'ZOWN',
+      zoneName: 'test-app.fr',
+    });
+    new PreviewableApp(stack, 'App', {
+      app: 'test-app',
+      stage: 'prod',
+      domainName: 'test-app.fr',
+      customDomain: {
+        certificate: Certificate.fromCertificateArn(
+          stack,
+          'Cert',
+          'arn:aws:acm:us-east-1:123456789012:certificate/own',
+        ),
+        hostedZone,
+        redirectedDomains: [{ domainName: 'test-app.borso.fr' }],
+      },
+      frontend: { distPath: '.' },
+    });
+    Template.fromStack(stack).hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({ Aliases: ['test-app.fr', 'test-app.borso.fr'] }),
     });
   });
 });

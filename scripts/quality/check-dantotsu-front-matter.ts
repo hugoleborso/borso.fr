@@ -10,9 +10,11 @@ import {
   runGit,
 } from './dantotsu-corpus';
 import { readSectionHeadings, selectSchemaProblems } from './dantotsu-schema.core';
+import { readEngagedWeakPoints } from './weak-points.core';
 
 const MAIN_REFERENCE = 'origin/main';
 const TEMPLATE_PATH = join(DANTOTSUS_DIRECTORY, '_template.md');
+const ENGAGED_WEAK_POINTS_PATH = join(DANTOTSUS_DIRECTORY, '..', 'quality', 'weak-points.md');
 const STAGED_DANTOTSU_PATTERN = /^docs\/dantotsus\/(.+)\.md$/;
 
 function refuseShallowClone(): void {
@@ -50,7 +52,7 @@ function readStagedSlugs(): ReadonlySet<string> {
 }
 
 function readPathsTheCheckAccepts(isStaged: boolean): ReadonlySet<string> {
-  const everTracked = readPathsEverTracked();
+  const everTracked = readPathsEverTracked(MAIN_REFERENCE);
   return isStaged ? everTracked : new Set([...everTracked, ...readUntrackedPaths()]);
 }
 
@@ -60,6 +62,7 @@ function main(): void {
   const problems = selectSchemaProblems(corpus, {
     mainCommits: readMainCommits(),
     trackedPaths: readPathsTheCheckAccepts(isStaged),
+    engagedWeakPoints: readEngagedWeakPoints(readFileSync(ENGAGED_WEAK_POINTS_PATH, 'utf8')),
     verifiedSlugs: isStaged ? readStagedSlugs() : null,
     templateSections: readSectionHeadings(readFileSync(TEMPLATE_PATH, 'utf8')),
   });

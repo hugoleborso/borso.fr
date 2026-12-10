@@ -2,7 +2,7 @@
 
 Copy this into `docs/features/<app>/<feature-slug>/spec/spec.md` and fill it in. Section names and italic guidance match the canonical Theodo Academy template — keep them identical so local specs and external specs read the same.
 
-Drop supporting material (mockups, BPMN exports, design-tool bundles) **next to `spec.md`** inside the same `spec/` folder rather than inlining megabytes into the spec body.
+Drop text supporting material (HTML or SVG mockups, BPMN exports, design-tool bundles) **next to `spec.md`** inside the same `spec/` folder rather than inlining megabytes into the spec body. A raster image or a recording never goes there: `scripts/check-no-media-in-docs.sh` refuses it, because a merge keeps it in main's history. Publish it with `scripts/pr/publish-screenshots.sh <spec folder> <file>...` and link the URL it prints.
 
 The block-quoted prompt under each heading is guidance for the author; delete it once the section is written.
 
@@ -73,10 +73,8 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 > the ADR numbers its plan must reference, and `/feature-pipeline`'s stage 1
 > reads it to decide whether a run can start at all.*
 >
-> *No such decision? Say so in one line and keep the heading. An absent
-> section reads as an unanswered question, and the pipeline was told to read
-> this table for months while this template had no such section — so a run
-> looking for it found nothing and could not tell "none" from "not asked".*
+> *No such decision? Say so in one line and keep the heading, because an
+> absent section cannot be told from an unanswered question.*
 
 | ADR | Decision | What it constrains downstream |
 |---|---|---|

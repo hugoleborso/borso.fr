@@ -1,0 +1,72 @@
+import type { StaticSiteCustomDomain } from '@borso/infra';
+import type { Stack } from 'aws-cdk-lib';
+import { Certificate, CertificateValidation } from 'aws-cdk-lib/aws-certificatemanager';
+import { HostedZone } from 'aws-cdk-lib/aws-route53';
+
+export const CERTIFICATE_STACK = { name: 'pragma-prod-certificate', region: 'us-east-1' } as const;
+const RETIRED_SERVICE_WORKER_PATH = '/sw.js';
+
+export const PRAGMA_DOMAINS = {
+  canonical: 'pragma-music.fr',
+  www: 'www.pragma-music.fr',
+  legacy: 'pragma.borso.fr',
+} as const;
+
+const PRAGMA_HOSTED_ZONES = {
+  canonical: { hostedZoneId: 'Z083655530XO6MOOVOS1Q', zoneName: 'pragma-music.fr' },
+  legacy: { hostedZoneId: 'Z01522742V0MX7BURAOTW', zoneName: 'borso.fr' },
+} as const;
+
+export interface PragmaProductionDomain {
+  readonly customDomain: StaticSiteCustomDomain;
+  readonly passkeyRelyingPartyId: string;
+}
+
+export interface BuildPragmaProductionDomainProps {
+  readonly appStack: Stack;
+  readonly certificateStack: Stack;
+}
+
+// @FollowsBlueprint app-cdk-stack
+export function buildPragmaProductionDomain({
+  appStack,
+  certificateStack,
+}: BuildPragmaProductionDomainProps): PragmaProductionDomain {
+  const certificateZone = HostedZone.fromHostedZoneAttributes(
+    certificateStack,
+    'CanonicalZone',
+    PRAGMA_HOSTED_ZONES.canonical,
+  );
+  const legacyZone = HostedZone.fromHostedZoneAttributes(
+    certificateStack,
+    'LegacyZone',
+    PRAGMA_HOSTED_ZONES.legacy,
+  );
+  const certificate = new Certificate(certificateStack, 'Certificate', {
+    domainName: PRAGMA_DOMAINS.canonical,
+    subjectAlternativeNames: [PRAGMA_DOMAINS.www, PRAGMA_DOMAINS.legacy],
+    validation: CertificateValidation.fromDnsMultiZone({
+      [PRAGMA_DOMAINS.canonical]: certificateZone,
+      [PRAGMA_DOMAINS.www]: certificateZone,
+      [PRAGMA_DOMAINS.legacy]: legacyZone,
+    }),
+  });
+  const canonicalZone = HostedZone.fromHostedZoneAttributes(
+    appStack,
+    'CanonicalZone',
+    PRAGMA_HOSTED_ZONES.canonical,
+  );
+  return {
+    customDomain: {
+      certificate,
+      hostedZone: canonicalZone,
+      redirectedDomains: [
+        { domainName: PRAGMA_DOMAINS.legacy },
+        { domainName: PRAGMA_DOMAINS.www, hostedZone: canonicalZone },
+      ],
+      retiredServiceWorkerPath: RETIRED_SERVICE_WORKER_PATH,
+      webAuthnRelatedOrigins: [`https://${PRAGMA_DOMAINS.canonical}`],
+    },
+    passkeyRelyingPartyId: PRAGMA_DOMAINS.legacy,
+  };
+}

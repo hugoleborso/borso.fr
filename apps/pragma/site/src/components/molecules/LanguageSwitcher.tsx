@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { browserStorage } from '../../i18n/i18n.setup';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '../../i18n/i18n.utils';
 import { writePersistedLocale } from '../../i18n/locale-storage.utils';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { Chip } from '../atoms/Chip';
 
 const LOCALE_LABEL_KEY = {
@@ -17,7 +17,7 @@ export function LanguageSwitcher(): JSX.Element {
   const selectLocale = (locale: SupportedLocale): void => {
     if (locale === activeLocale) return;
     void i18n.changeLanguage(locale);
-    writePersistedLocale(browserStorage(), locale);
+    writePersistedLocale(deviceStorage, locale);
   };
 
   return (

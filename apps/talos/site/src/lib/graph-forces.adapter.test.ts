@@ -1,158 +1,106 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  arrangeAroundOwner,
-  buildRadialForce,
-  forgetPositions,
-  type GraphLink,
-  type GraphNode,
-  type LayoutHost,
-  relayout,
-  releaseHeldNodes,
-  rememberPositions,
+  arrangeAroundCentre,
+  buildClearingForce,
+  type ClearingForce,
+  type DrawnNode,
+  pinNeighbours,
+  readLinkEnds,
 } from './graph-forces.adapter';
 
-const TODAY = '2026-10-08';
-
-function buildNode(id: string, extra: Partial<GraphNode> = {}): GraphNode {
-  return { id, title: id, colorVariable: '--color-node-person', targetRadius: 100, ...extra };
+function node(id: string, extra: Partial<DrawnNode> = {}): DrawnNode {
+  return { id, title: id, type: 'personne', ...extra };
 }
 
-function buildLayoutHost(currentNodes: GraphNode[]) {
-  const received: { nodes: GraphNode[]; links: GraphLink[] }[] = [];
-  const settings: Record<string, number> = {};
-  const host: LayoutHost = {
-    graphData: (data?: { nodes: GraphNode[]; links: GraphLink[] }) => {
-      if (data !== undefined) received.push(data);
-      return { nodes: currentNodes };
-    },
-    d3AlphaDecay: (value) => (settings.alphaDecay = value),
-    warmupTicks: (value) => (settings.warmupTicks = value),
-    cooldownTicks: (value) => (settings.cooldownTicks = value),
-  };
-  return { host, received, settings };
-}
+const ZONE = { shownIds: new Set(['shown']), radius: 100 };
 
-const GRAPH = {
-  nodes: [
-    { id: 'moi', title: 'Alex', type: 'moi' },
-    { id: 'lea', title: 'Léa', type: 'personne', proximity: 5 },
-  ],
-  edges: [{ source: 'moi', target: 'lea', relation: 'frere_soeur_de', isClosed: false }],
-};
-
-beforeEach(() => {
-  forgetPositions();
-});
-
-describe('buildRadialForce', () => {
-  it('nudges every initialised node towards its circle, starting from rest', () => {
-    const force = buildRadialForce();
-    const inside = buildNode('inside', { x: 30, y: 40 });
-    const moving = buildNode('moving', { x: 0, y: 200, vx: 1, vy: 2 });
-    force.initialize([inside, moving]);
-    force(1);
-    expect(inside.vx).toBeCloseTo(9, 5);
-    expect(inside.vy).toBeCloseTo(12, 5);
-    expect(moving.vx).toBeCloseTo(1, 5);
-    expect(moving.vy).toBeCloseTo(2 - 30, 5);
+describe('buildClearingForce', () => {
+  it('moves nothing when run before the library hands it the nodes', () => {
+    const force = buildClearingForce(() => ZONE);
+    expect(() => {
+      force(1);
+    }).not.toThrow();
   });
 
-  it('treats a node without coordinates as sitting at the centre', () => {
-    const force = buildRadialForce();
-    const unplaced = buildNode('unplaced');
-    force.initialize([unplaced]);
+  it('adds the push to each initialised node, from rest when it had no speed', () => {
+    const force = buildClearingForce(() => ZONE);
+    const inside = node('inside', { x: 30, y: 40, vx: 1, vy: 2 });
+    const shown = node('shown', { x: 10, y: 0 });
+    force.initialize([inside, shown]);
     force(1);
-    expect(unplaced).toMatchObject({ vx: 0, vy: 0 });
+    expect(inside.vx).toBeCloseTo(1 + 30 * 0.5, 5);
+    expect(inside.vy).toBeCloseTo(2 + 40 * 0.5, 5);
+    expect(shown).toMatchObject({ vx: 0, vy: 0 });
   });
 
-  it('does nothing before it is initialised', () => {
-    expect(() => buildRadialForce()(1)).not.toThrow();
+  it('weakens the push with the simulation cooling, and reads the zone at each tick', () => {
+    let radius = 100;
+    const force = buildClearingForce(() => ({ shownIds: new Set(), radius }));
+    const inside = node('inside', { x: 50, y: 0 });
+    force.initialize([inside]);
+    force(0.5);
+    expect(inside.vx).toBeCloseTo(50 * 0.25, 5);
+    radius = 10;
+    force(1);
+    expect(inside.vx).toBeCloseTo(50 * 0.25, 5);
   });
 });
 
-describe('arrangeAroundOwner', () => {
-  it('sizes the links, strengthens the charge, drops the centring and adds the radial pull', () => {
-    const distance = vi.fn();
+describe('arrangeAroundCentre', () => {
+  it('softens the charge, shortens the links and adds the clearing force', () => {
     const strength = vi.fn();
-    const chargeStrength = vi.fn();
-    const forces: Record<string, unknown> = {
-      link: Object.assign(() => undefined, { distance, strength }),
-      charge: Object.assign(() => undefined, { strength: chargeStrength }),
-    };
-    const assigned: [string, unknown][] = [];
-    arrangeAroundOwner({
-      d3Force: (name: string, force?: unknown) => {
-        if (force !== undefined) assigned.push([name, force]);
-        return forces[name];
+    const distance = vi.fn();
+    const added: Record<string, unknown> = {};
+    const host = {
+      d3Force: (name: string, force?: ClearingForce | null) => {
+        if (force !== undefined) added[name] = force;
+        if (name === 'charge') return Object.assign(() => undefined, { strength });
+        if (name === 'link') return Object.assign(() => undefined, { distance });
+        return undefined;
       },
-    });
-    const link = { source: 'a', target: 'b', distance: 60, strength: 0.8, isClosed: false };
-    expect(distance.mock.calls[0]?.[0](link)).toBe(60);
-    expect(strength.mock.calls[0]?.[0](link)).toBe(0.8);
-    expect(chargeStrength).toHaveBeenCalledWith(-70);
-    expect(assigned.map(([name]) => name)).toEqual(['center', 'radial']);
-    expect(assigned[0]?.[1]).toBeNull();
-    expect(assigned[1]?.[1]).toBeTypeOf('function');
+    };
+    arrangeAroundCentre(host, () => ZONE);
+    expect(strength).toHaveBeenCalledWith(-22);
+    expect(distance).toHaveBeenCalledWith(26);
+    expect(typeof added.clear).toBe('function');
   });
 
-  it('leaves a force it cannot configure alone', () => {
-    const assigned: string[] = [];
-    expect(() =>
-      arrangeAroundOwner({
-        d3Force: (name: string, force?: unknown) => {
-          if (force !== undefined) assigned.push(name);
-          return undefined;
+  it('skips a force the library does not expose', () => {
+    const added: string[] = [];
+    arrangeAroundCentre(
+      {
+        d3Force: (name, force) => {
+          if (force !== undefined) added.push(name);
+          return { strength: 1, distance: 1 };
         },
-      }),
-    ).not.toThrow();
-    expect(assigned).toEqual(['center', 'radial']);
+      },
+      () => ZONE,
+    );
+    expect(added).toEqual(['clear']);
   });
 });
 
-describe('releaseHeldNodes', () => {
-  it('unpins only the nodes held for the off-screen settling', () => {
-    const held = buildNode('held', { fx: 10, fy: 20, isHeldInPlace: true });
-    const owner = buildNode('owner', { fx: 0, fy: 0, isHeldInPlace: false });
-    releaseHeldNodes([held, owner]);
-    expect(held).toMatchObject({ fx: undefined, fy: undefined, isHeldInPlace: false });
-    expect(owner).toMatchObject({ fx: 0, fy: 0 });
-  });
-});
-
-describe('relayout', () => {
-  it('animates the first layout of the session and asks for an animated fit', () => {
-    const { host, received, settings } = buildLayoutHost([]);
-    expect(relayout(host, GRAPH, TODAY, false)).toBe(400);
-    expect(settings).toEqual({ alphaDecay: 0.0228, warmupTicks: 0, cooldownTicks: 200 });
-    expect(received[0]?.nodes.map((node) => node.id)).toEqual(['moi', 'lea']);
-    expect(received[0]?.links).toHaveLength(1);
-  });
-
-  it('settles off screen around the positions the previous graph left, without refitting', () => {
-    const { host, received, settings } = buildLayoutHost([buildNode('lea', { x: 12, y: 34 })]);
-    expect(relayout(host, GRAPH, TODAY, true)).toBeNull();
-    expect(settings).toEqual({ alphaDecay: 0.1, warmupTicks: 80, cooldownTicks: 0 });
-    expect(received[0]?.nodes[1]).toMatchObject({
-      x: 12,
-      y: 34,
-      fx: 12,
-      fy: 34,
-      isHeldInPlace: true,
+describe('readLinkEnds', () => {
+  it('reads the ends by identifier, before and after the library swaps them for nodes', () => {
+    expect(readLinkEnds({ source: 'a', target: 'b', relation: 'ami_de', isClosed: true })).toEqual({
+      source: 'a',
+      target: 'b',
+      isClosed: true,
     });
-  });
-
-  it('frames at once a new visit that finds positions from an earlier one', () => {
-    rememberPositions([buildNode('lea', { x: 1, y: 2 })]);
-    const { host } = buildLayoutHost([]);
-    expect(relayout(host, GRAPH, TODAY, false)).toBe(0);
+    expect(
+      readLinkEnds({ source: node('a'), target: node('b'), relation: 'ami_de', isClosed: false }),
+    ).toEqual({ source: 'a', target: 'b', isClosed: false });
   });
 });
 
-describe('forgetPositions', () => {
-  it('makes the next layout a first one again', () => {
-    rememberPositions([buildNode('lea', { x: 1, y: 2 })]);
-    forgetPositions();
-    const { host } = buildLayoutHost([]);
-    expect(relayout(host, GRAPH, TODAY, false)).toBe(400);
+describe('pinNeighbours', () => {
+  it('pins the centre at the origin and each placed neighbour, and frees every other node', () => {
+    const centre = node('centre', { x: 40, y: 40 });
+    const placed = node('alice', { fx: 3, fy: 3 });
+    const freed = node('other', { x: 9, y: 9, fx: 9, fy: 9 });
+    pinNeighbours([centre, placed, freed], 'centre', [{ id: 'alice', x: 20, y: -30, angle: 0 }]);
+    expect(centre).toMatchObject({ x: 0, y: 0, fx: 0, fy: 0 });
+    expect(placed).toMatchObject({ x: 20, y: -30, fx: 20, fy: -30 });
+    expect(freed).toMatchObject({ x: 9, y: 9, fx: undefined, fy: undefined });
   });
 });

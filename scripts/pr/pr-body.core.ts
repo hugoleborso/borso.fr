@@ -87,6 +87,10 @@ const SEPARATOR_CELL = /^:?-{2,}:?$/;
 const SUMMARY_TAG = /<summary>.*<\/summary>/;
 const SUMMARY_TAGS = /<\/?summary>/g;
 const LONG_LINK_TARGET_LENGTH = 150;
+const GAP_TITLE = /^Gap:/;
+const KNOWLEDGE_LINK = /docs\/knowledge\/[^)\s]+\.md/;
+const GAP_WITHOUT_TOOL_GAP =
+  'a gap links no docs/knowledge entry naming the missing tool; run the check instead, as PR #421 could have with jsqr';
 const MARKDOWN_LINK_TARGET = /(?<=\]\()[^) ]+(?=\))/g;
 const PREVIEW_SITE_HOST_API_ADDRESS =
   /https:\/\/[a-z0-9-]+-pr-\d+\.preview\.borso\.fr\/(?:mcp\b|api\/|oauth\/|\.well-known\/)[^\s)`'"]*/g;
@@ -355,8 +359,11 @@ function checkBeforeMerge(lines: readonly string[], violations: Violation[]): vo
     return;
   }
   const isFenced = readFencedBlocks(lines);
-  if (isFenced.length > 1) {
-    violations.push({ where: 'Before merge', problem: 'more than one command block' });
+  if (isFenced.length !== 1) {
+    violations.push({
+      where: 'Before merge',
+      problem: `${String(isFenced.length)} command blocks, expected the 1 command the operator runs; he never tests a preview, so a check only a device can make goes under Validation as a gap`,
+    });
   }
   for (const commandLine of isFenced.flat()) {
     if (commandLine.trim().startsWith('#')) {
@@ -381,6 +388,9 @@ function checkValidation(lines: readonly string[], violations: Violation[]): voi
     const label = `Validation item ${String(index + 1)}`;
     overLimit(`${label} title`, block.summary, LIMITS.evidenceTitle, violations);
     overLimit(label, block.body, LIMITS.evidenceBody, violations);
+    if (GAP_TITLE.test(block.summary) && !KNOWLEDGE_LINK.test(block.body)) {
+      violations.push({ where: label, problem: GAP_WITHOUT_TOOL_GAP });
+    }
   });
 }
 
@@ -431,7 +441,8 @@ export function validateBody(source: string): readonly Violation[] {
   overLimit('Description', parsed.description, LIMITS.description, violations);
   const names = [...parsed.sections.keys()];
   if (names.some((name) => SWEEP_SECTIONS.includes(name))) {
-    const wholeLines = withoutHiddenLines(stripAttribution(source.split('\n')));
+    const bodyLines = source.split('\n').filter((line) => !line.startsWith('# '));
+    const wholeLines = withoutHiddenLines(stripAttribution(bodyLines));
     overSize('Body', countableLines(wholeLines), LIMITS.whole, violations);
   }
   if (isMixingShapes(names)) {

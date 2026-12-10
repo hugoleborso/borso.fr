@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#218'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/kaizen.sh]
+eradication-paths: [scripts/kaizen.sh, scripts/kaizen.test.ts]
 time-to-detect: 1 day
 tags: [meta, harness, kaizen, gates]
 zone: scripts
@@ -16,10 +16,10 @@ recurs: [the-friction-log-that-never-left-the-container]
 
 # The friction log that arrived twice
 
-## Symptom
+## User impact
 
 This sweep opened by reading the two archived friction logs PR #218 and
-PR #219 committed. They differ by exactly one line:
+PR #219 committed. They differ by exactly one line (measured):
 
 ```
 $ diff <(grep '^- \[' .../agent-reader-lambda/kaizen.md) \
@@ -28,58 +28,61 @@ $ diff <(grep '^- \[' .../agent-reader-lambda/kaizen.md) \
 ```
 
 Twelve of the thirteen entries in the second archive belong to the first pull
-request. Four of them belong to neither: they were logged earlier in the same
-session, swept in PR #202 and PR #217, and eradicated there. Two more are about
-the pragma MCP server and belong to a different task altogether.
+request. Four belong to neither: they were logged earlier in the same session,
+swept in PR #202 and PR #217, and eradicated there. Two more are about the
+pragma MCP server, a different task. Six of this inventory's sixteen rows
+exist only because of that. Expected: each archive holds the lines of its own
+pull request.
 
-Six of this inventory's sixteen rows exist only because of that.
+## Causal chain
 
-## Root-cause chain
+- The second archive held the first's entries.
+  - `kaizen.sh archive` copied the log and left it full:
 
-1. **Why did the second archive hold the first's entries?**
-   `kaizen.sh archive` copies the log. It does not take anything out of it.
-2. **Why does that matter, when the log is per task?**
-   It is not per task, it is per *session*. `KAIZEN.md` is created once at
-   SessionStart, and a session that ships two pull requests archives twice from
-   one accumulating file.
-3. **Why was copying the obvious implementation?**
-   The command was written for the hosted case, where a container is reclaimed
-   at the end of the session and the archive is a rescue. One session, one
-   archive, nothing left to protect. The local case — several pull requests in
-   one sitting — was never the one in view.
-4. **Why did nothing catch it?**
-   An archive that holds too much looks exactly like an archive that holds
-   enough. The hook that refuses a pull request with an unarchived log counts
-   entries; it cannot ask whether they are *this* task's.
-5. **Why does a sweep care?**
-   The inventory's quality is the sweep's whole output, and its first
-   instruction is to map every logged line to a row. Lines from eradicated work
-   consume that budget and produce `no-op` rows, which is the shape of a
-   procedure doing its job on the wrong input.
+    ```sh
+    cp "$KAIZEN_FILE" "$destination"   # ← ❌ the entries stay behind for the next archive
+    ```
 
-**Root cause:** thought the friction log was a per-task artefact, actually it is
-a per-session accumulator, and the command that moves it between the two was a
-copy.
+    - One session shipped two pull requests, and `KAIZEN.md` is created once
+      per session, so the second archive read the same accumulating file.
+      - Commit `8356cd798`, written by an agent, added `archive` as a copy.
+        Its message frames the hosted case only: "the container is reclaimed
+        when the session ends and `/after-task-dantotsus` runs later in a
+        fresh one". One session, one archive, nothing left behind to matter.
+        - The log's scope came from commit `9d698e854`, which gitignored it
+          as a "Per-session kaizen scratch file". A session that ships
+          several pull requests was never the case in view, and nobody
+          decided whether the log belongs to the task or the session.
+          **Method.**
+
+## Root cause of occurrence
+
+*Thought the friction log was a per-task artefact, actually it is a
+per-session accumulator, and the command that moves it into a task was a
+copy.* Method: the log's scope was set by the hosted case, one session per
+task, and never decided for a session that ships several.
 
 ## Detection failure causes
 
-- **The pre-create hook:** `pretool-gh-pr-create.sh` refuses a pull request
-  whose branch commits no archive. It counts; it has no notion of which entries
-  belong to this branch.
+- **The pull-request hook:** it refuses a pull request whose branch commits
+  no archive. It counts entries and has no notion of which belong to this
+  branch, so an archive holding too much passes like one holding enough.
 - **Code review:** `cp` is correct for the problem the comment above it
-  describes. The comment describes the hosted case.
-- **The sweep itself:** this is the first session to archive twice, so the
-  defect needed two pull requests in one sitting to appear at all.
+  describes, which is the hosted case.
+- **The sweep itself:** this was the first session to archive twice, so the
+  defect needed two pull requests in one sitting to appear.
 
 ## Countermeasure
 
-- **Code:** the archive drains the log of what it archived.
-- **Operator action:** none. The archives already committed keep their extra
-  lines; this inventory records which rows they caused.
+The archive drains the log of what it archived. The archives already
+committed keep their extra lines, and this inventory records which rows they
+caused.
 
-## Eradication (mandatory — code-level)
+## Eradication
 
 **Type:** code diff (level 1 — structural impossibility)
+
+> **Superseded mechanism.** Each pull request's branch writes its own file, so a session that ships two pull requests writes two logs and no copy step can carry the first into the second. The log is now `docs/kaizen/<branch>.md`, a tracked file the branch commits from its first line, written by `scripts/kaizen.sh log`. `archive`, the drain, the session id and parking, `sweep-input`, the `gh pr create` count and the gitignore lines are deleted.
 
 **Reference:** PR #220 · commit `self`
 
@@ -112,9 +115,3 @@ logging more is still correct and still idempotent.
 
 **Sibling defects swept:** none. `archive` is the only command that moves the
 log.
-
-## See also
-
-- [`the-friction-log-that-never-left-the-container.md`](./the-friction-log-that-never-left-the-container.md) — the first half of this: the log that never arrived. This is the log that arrived too much.
-- [`docs/features/meta/lessons-from-pr-218/inventory.md`](../features/meta/lessons-from-pr-218/inventory.md) — the six rows this caused.
-- [`docs/quality/weak-points.md`](../quality/weak-points.md) — `gate-measures-nothing`.

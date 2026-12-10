@@ -31,6 +31,33 @@ describe('sw.js, the worker that ships', () => {
     ]);
   });
 
+  it('caches the bundles the entry point names on install, so the first visit already works offline', async () => {
+    const entryPoint = buildResponse(
+      '<script type="module" crossorigin src="/assets/index-Xz6wOtFh.js"></script>' +
+        '<link rel="stylesheet" crossorigin href="/assets/index-Ab12Cd34.css">' +
+        '<link rel="modulepreload" href="/assets/index-Xz6wOtFh.js">' +
+        '<link rel="manifest" href="/manifest.webmanifest" />',
+      'text/html',
+    );
+    const worker = loadServiceWorker((request) =>
+      Promise.resolve(
+        request === '/index.html' || request === '/'
+          ? entryPoint
+          : buildResponse('export {}', 'text/javascript'),
+      ),
+    );
+
+    await worker.dispatch('install', {});
+
+    expect([...(worker.caches.namedCaches.get(SHELL_CACHE)?.entries.keys() ?? [])]).toEqual([
+      '/',
+      '/index.html',
+      '/manifest.webmanifest',
+      '/assets/index-Xz6wOtFh.js',
+      '/assets/index-Ab12Cd34.css',
+    ]);
+  });
+
   it('deletes a cache from an earlier version on activate, which is what unbricks a poisoned client', async () => {
     const worker = loadServiceWorker(serveAlways(buildResponse('', 'text/plain')));
     worker.caches.seed(

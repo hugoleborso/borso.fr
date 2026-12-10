@@ -24,13 +24,18 @@ import { DsqlAgentReader } from './dsql-agent-reader.js';
 import { DsqlSchema, type DsqlSchemaCloneFromConfig } from './dsql-schema.js';
 import { LambdaApi } from './lambda-api.js';
 import type { SourceMapUpload } from '../internal/source-map-upload.utils.js';
-import { DEFAULT_API_PATH_PATTERNS, StaticSite } from './static-site.js';
+import {
+  DEFAULT_API_PATH_PATTERNS,
+  StaticSite,
+  type StaticSiteCustomDomain,
+} from './static-site.js';
 
 export interface PreviewableAppProps {
   readonly app: string;
   readonly stage: Stage;
   readonly prNumber?: number;
   readonly domainName?: string;
+  readonly customDomain?: StaticSiteCustomDomain;
   readonly frontend: {
     readonly distPath: string;
     readonly bucketNameSuffix?: BucketNameSuffix;
@@ -154,6 +159,7 @@ export class PreviewableApp extends Construct {
       stage: props.stage,
       prNumber: props.prNumber,
       domainName: props.domainName,
+      ...(props.customDomain === undefined ? {} : { customDomain: props.customDomain }),
       assetsPath: props.frontend.distPath,
       spaFallback: true,
       ...(props.frontend.bucketNameSuffix === undefined

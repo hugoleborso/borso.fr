@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { POSTER_PIXEL_BUDGET } from '../routes/concerts/poster-pdf.core';
 import { renderPdfPosterAsPng } from './pdf-poster.adapter';
 
 const ONLY_PAGE = vi.hoisted(() => 1);
+
+const A_SIXTEENTH_OF_THE_BUDGET = POSTER_PIXEL_BUDGET / 16;
 
 interface PaintSize {
   readonly width: number;
@@ -124,29 +127,32 @@ describe('renderPdfPosterAsPng', () => {
     const context = createFakeContext();
     stubCanvas(context, new Blob(['png'], { type: 'image/png' }));
 
-    const poster = await renderPdfPosterAsPng(pdfFile());
+    const poster = await renderPdfPosterAsPng(pdfFile(), A_SIXTEENTH_OF_THE_BUDGET);
 
     expect(poster.name).toBe('poster.png');
     expect(poster.type).toBe('image/png');
     expect(openedDocuments).toEqual([{ data: new Uint8Array(new TextEncoder().encode('%PDF')) }]);
     expect(canvases.map((canvas) => [canvas.width, canvas.height])).toEqual([
-      [2000, 1500],
+      [500, 375],
       [29, 40],
     ]);
     expect(context.drawImage).toHaveBeenCalledWith(canvases[0], 2, 1, 29, 40, 0, 0, 29, 40);
     expect(destroyLoadingTask).toHaveBeenCalledOnce();
   });
 
-  it('fails, and still lets the document go, when the browser has no 2d canvas', async () => {
+  it('sizes the page to the poster budget by default, and still lets the document go when the browser has no 2d canvas', async () => {
     stubCanvas(null, null);
 
     await expect(renderPdfPosterAsPng(pdfFile())).rejects.toThrow('no 2d canvas context');
+    expect(canvases.map((canvas) => [canvas.width, canvas.height])).toEqual([[2000, 1500]]);
     expect(destroyLoadingTask).toHaveBeenCalledOnce();
   });
 
   it('fails when the canvas cannot be encoded', async () => {
     stubCanvas(createFakeContext(), null);
 
-    await expect(renderPdfPosterAsPng(pdfFile())).rejects.toThrow('could not be encoded');
+    await expect(renderPdfPosterAsPng(pdfFile(), A_SIXTEENTH_OF_THE_BUDGET)).rejects.toThrow(
+      'could not be encoded',
+    );
   });
 });

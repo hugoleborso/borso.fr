@@ -112,9 +112,6 @@
   "apps/banana-rush/domain/game-setup.core.test.ts": {
     "describe": "test-pure-unit"
   },
-  "apps/banana-rush/domain/game-setup.core.ts": {
-    "refuseGameSetup": "domain-shared-selection"
-  },
   "apps/banana-rush/domain/join-code.core.test.ts": {
     "describe": "test-pure-unit"
   },
@@ -125,7 +122,7 @@
     "describe": "test-pure-unit"
   },
   "apps/banana-rush/domain/monkey.core.ts": {
-    "isMonkeyAvatar": "domain-shared-selection"
+    "selectFreeAvatars": "domain-shared-selection"
   },
   "apps/banana-rush/domain/round-clock.core.test.ts": {
     "describe": "test-pure-unit"
@@ -731,18 +728,6 @@
   },
   "apps/last-loop-lepin/api/src/edition/edition.types.ts": {
     "EditionStatus": "domain-types-module"
-  },
-  "apps/last-loop-lepin/api/src/helpers/client-address/client-address.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/api/src/helpers/client-address/client-address.core.ts": {
-    "resolveClientAddress": "client-address-resolution"
-  },
-  "apps/last-loop-lepin/api/src/helpers/client-address/client-address.environment.test.ts": {
-    "describe": "test-middleware-integration"
-  },
-  "apps/last-loop-lepin/api/src/helpers/client-address/client-address.environment.ts": {
-    "readClientAddress": "environment-reader"
   },
   "apps/last-loop-lepin/api/src/helpers/geo/geo.core.test.ts": {
     "describe": "test-pure-unit"
@@ -1514,15 +1499,6 @@
   "apps/pragma/api/src/free-slots/member-busy-time.core.ts": {
     "selectExcludedMembers": "core-decision"
   },
-  "apps/pragma/api/src/helpers/client-address/client-address.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/pragma/api/src/helpers/client-address/client-address.environment.test.ts": {
-    "describe": "test-middleware-integration"
-  },
-  "apps/pragma/api/src/helpers/client-address/client-address.environment.ts": {
-    "readClientAddress": "environment-reader"
-  },
   "apps/pragma/api/src/helpers/json/json.core.test.ts": {
     "describe": "test-pure-unit"
   },
@@ -1556,12 +1532,6 @@
   "apps/pragma/api/src/helpers/paris-time/paris-time.core.ts": {
     "zonedWallTimeOf": "helper-module"
   },
-  "apps/pragma/api/src/helpers/persistence/conflict-abort.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/pragma/api/src/helpers/persistence/conflict-abort.core.ts": {
-    "isConflictAbort": "helper-module"
-  },
   "apps/pragma/api/src/helpers/persistence/deletion.core.test.ts": {
     "describe": "test-pure-unit"
   },
@@ -1573,6 +1543,12 @@
   },
   "apps/pragma/api/src/helpers/persistence/insertion.core.ts": {
     "selectInsertionOutcome": "helper-module"
+  },
+  "apps/pragma/api/src/helpers/persistence/unique-violation.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "apps/pragma/api/src/helpers/persistence/unique-violation.core.ts": {
+    "isUniqueViolation": "helper-module"
   },
   "apps/pragma/api/src/helpers/reference/reference.core.test.ts": {
     "describe": "test-pure-unit"
@@ -2384,9 +2360,7 @@
   },
   "apps/pragma/site/src/components/atoms/energy-bar.utils.ts": {
     "buildEnergyLevels": "utils-pure-module",
-    "isDragIntent": "utils-pure-module",
-    "levelFromKey": "utils-pure-module",
-    "levelFromPointerRatio": "utils-pure-module"
+    "levelFromKey": "utils-pure-module"
   },
   "apps/pragma/site/src/components/atoms/energy-meter.utils.ts": {
     "barHeightRatio": "utils-pure-module",
@@ -2663,7 +2637,6 @@
   "apps/pragma/site/src/components/molecules/setlist-entry-energy.core.ts": {
     "isEnergyStored": "core-appearance",
     "resolveEnergyLevel": "core-projection",
-    "selectEnergyAppearance": "core-appearance",
     "selectEnergyMeterAppearance": "core-appearance"
   },
   "apps/pragma/site/src/components/molecules/sheet-swipe.hook.ts": {
@@ -3270,12 +3243,6 @@
   },
   "apps/pragma/site/src/lib/member-color.utils.test.ts": {
     "describe": "test-pure-unit"
-  },
-  "apps/pragma/site/src/lib/next-concert.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/pragma/site/src/lib/next-concert.core.ts": {
-    "selectNextConcert": "core-view-projection"
   },
   "apps/pragma/site/src/lib/object-upload.adapter.ts": {
     "sendFileToPresignedUrl": "adapter-direct-upload"
@@ -4056,6 +4023,18 @@
   "apps/talos/api/src/backups/restore-drill.adapter.ts": {
     "runRestoreDrill": "adapter-external-service"
   },
+  "apps/talos/api/src/birthdays/birthdays.controller.test.ts": {
+    "describe": "test-back-e2e"
+  },
+  "apps/talos/api/src/birthdays/birthdays.controller.ts": {
+    "buildBirthdaysRouter": "controller-guarded-router"
+  },
+  "apps/talos/api/src/birthdays/birthdays.core.ts": {
+    "parseBirthdays": "core-parse-untrusted"
+  },
+  "apps/talos/api/src/birthdays/birthdays.service.ts": {
+    "readBirthdays": "service-read-model"
+  },
   "apps/talos/api/src/commitments/commitments.controller.test.ts": {
     "describe": "test-back-e2e"
   },
@@ -4127,18 +4106,6 @@
   },
   "apps/talos/api/src/helpers/calendar/paris-clock.utils.ts": {
     "formatParisDate": "utils-formatter"
-  },
-  "apps/talos/api/src/helpers/client-address/client-address.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/talos/api/src/helpers/client-address/client-address.core.ts": {
-    "resolveClientAddress": "client-address-resolution"
-  },
-  "apps/talos/api/src/helpers/client-address/client-address.environment.test.ts": {
-    "describe": "test-middleware-integration"
-  },
-  "apps/talos/api/src/helpers/client-address/client-address.environment.ts": {
-    "readClientAddress": "environment-reader"
   },
   "apps/talos/api/src/helpers/crypto/secret-comparison.utils.ts": {
     "areSecretsEqual": "utils-pure-module"
@@ -4347,18 +4314,6 @@
   "apps/talos/api/src/push/web-push.adapter.ts": {
     "deliverWebPush": "adapter-outcome-instead-of-a-throw"
   },
-  "apps/talos/api/src/relations/relations.controller.test.ts": {
-    "describe": "test-back-e2e"
-  },
-  "apps/talos/api/src/relations/relations.controller.ts": {
-    "buildRelationsRouter": "controller-guarded-router"
-  },
-  "apps/talos/api/src/relations/relations.core.ts": {
-    "parseRelations": "core-parse-untrusted"
-  },
-  "apps/talos/api/src/relations/relations.service.ts": {
-    "readRelations": "service-read-model"
-  },
   "apps/talos/api/src/search/search.controller.test.ts": {
     "describe": "test-back-e2e"
   },
@@ -4451,9 +4406,6 @@
   "apps/talos/site/src/components/atoms/Chip.tsx": {
     "Chip": "atom-plain"
   },
-  "apps/talos/site/src/components/atoms/ClosenessDot.tsx": {
-    "ClosenessDot": "atom-plain"
-  },
   "apps/talos/site/src/components/atoms/CountBadge.tsx": {
     "CountBadge": "atom-plain"
   },
@@ -4499,23 +4451,14 @@
   "apps/talos/site/src/components/atoms/class-name.utils.ts": {
     "composeClassName": "utils-pure-module"
   },
-  "apps/talos/site/src/components/atoms/closeness-dot.variants.ts": {
-    "closenessDotVariants": "atom-variant"
-  },
   "apps/talos/site/src/components/atoms/field.variants.ts": {
     "fieldVariants": "atom-variant"
-  },
-  "apps/talos/site/src/components/molecules/ActivityRow.tsx": {
-    "ActivityRow": "molecule-presentational"
   },
   "apps/talos/site/src/components/molecules/BackLink.tsx": {
     "BackLink": "molecule-presentational"
   },
   "apps/talos/site/src/components/molecules/CommitmentRow.tsx": {
     "CommitmentRow": "molecule-presentational"
-  },
-  "apps/talos/site/src/components/molecules/DateSlider.tsx": {
-    "DateSlider": "molecule-presentational"
   },
   "apps/talos/site/src/components/molecules/DecidedProposalRow.tsx": {
     "DecidedProposalRow": "molecule-presentational"
@@ -4526,23 +4469,14 @@
   "apps/talos/site/src/components/molecules/EmptyState.tsx": {
     "EmptyState": "molecule-presentational"
   },
-  "apps/talos/site/src/components/molecules/FocusItemCard.tsx": {
-    "FocusItemCard": "molecule-presentational"
-  },
   "apps/talos/site/src/components/molecules/FoldedSection.tsx": {
     "FoldedSection": "molecule-presentational"
   },
   "apps/talos/site/src/components/molecules/FrontMatterChips.tsx": {
     "FrontMatterChips": "molecule-presentational"
   },
-  "apps/talos/site/src/components/molecules/GraphLegend.tsx": {
-    "GraphLegend": "molecule-presentational"
-  },
   "apps/talos/site/src/components/molecules/HistoryRow.tsx": {
     "HistoryRow": "molecule-presentational"
-  },
-  "apps/talos/site/src/components/molecules/InstallHint.tsx": {
-    "InstallHint": "molecule-presentational"
   },
   "apps/talos/site/src/components/molecules/OfflineBanner.tsx": {
     "OfflineBanner": "molecule-presentational"
@@ -4617,7 +4551,7 @@
     "CommitmentBoard": "organism-query-owning"
   },
   "apps/talos/site/src/components/organisms/CommitmentDetail.tsx": {
-    "CommitmentDetail": "organism-query-owning"
+    "CommitmentDetail": "organism-mutation-panel"
   },
   "apps/talos/site/src/components/organisms/CommitmentWithSources.tsx": {
     "CommitmentWithSources": "organism-query-owning"
@@ -4631,24 +4565,14 @@
   "apps/talos/site/src/components/organisms/EmbeddedPage.tsx": {
     "EmbeddedPage": "organism-query-owning"
   },
-  "apps/talos/site/src/components/organisms/FocusEditor.tsx": {
-    "FocusEditor": "organism-form"
-  },
   "apps/talos/site/src/components/organisms/HistoryBoard.tsx": {
     "HistoryBoard": "organism-query-owning"
   },
   "apps/talos/site/src/components/organisms/HistoryEntry.tsx": {
     "HistoryEntry": "organism-presentational"
   },
-  "apps/talos/site/src/components/organisms/KnowledgeGraph.tsx": {
-    "KnowledgeGraph": "organism-imperative-bridge",
-    "useEffect": "lint-exception"
-  },
   "apps/talos/site/src/components/organisms/NotificationSettings.tsx": {
     "NotificationSettings": "organism-query-owning"
-  },
-  "apps/talos/site/src/components/organisms/NotificationsPrompt.tsx": {
-    "NotificationsPrompt": "organism-query-owning"
   },
   "apps/talos/site/src/components/organisms/PasskeySettings.tsx": {
     "PasskeySettings": "organism-mutation-panel"
@@ -4660,7 +4584,7 @@
     "PendingProposal": "organism-presentational"
   },
   "apps/talos/site/src/components/organisms/ProposalBoard.tsx": {
-    "ProposalBoard": "organism-mutation-panel"
+    "ProposalBoard": "organism-screen-that-cannot-scroll"
   },
   "apps/talos/site/src/components/organisms/ProposalDecisionForm.tsx": {
     "ProposalDecisionForm": "organism-form"
@@ -4686,26 +4610,11 @@
   "apps/talos/site/src/components/organisms/ToastViewport.tsx": {
     "ToastViewport": "organism-query-owning"
   },
-  "apps/talos/site/src/components/organisms/TodayActivity.tsx": {
-    "TodayActivity": "organism-presentational"
-  },
-  "apps/talos/site/src/components/organisms/TodayAgenda.tsx": {
-    "TodayAgenda": "organism-mutation-panel"
-  },
-  "apps/talos/site/src/components/organisms/TodayBirthdays.tsx": {
-    "TodayBirthdays": "organism-presentational"
-  },
-  "apps/talos/site/src/components/organisms/TodayBrief.tsx": {
-    "TodayBrief": "organism-presentational"
-  },
-  "apps/talos/site/src/components/organisms/TodayFocus.tsx": {
-    "TodayFocus": "organism-mutation-panel"
-  },
   "apps/talos/site/src/components/organisms/TodayOverview.tsx": {
-    "TodayOverview": "organism-query-owning"
+    "TodayOverview": "organism-shell"
   },
   "apps/talos/site/src/components/organisms/TodoBoard.tsx": {
-    "TodoBoard": "organism-presentational"
+    "TodoBoard": "organism-screen-that-cannot-scroll"
   },
   "apps/talos/site/src/components/organisms/TodoDetail.tsx": {
     "TodoDetail": "organism-mutation-panel"
@@ -4725,6 +4634,9 @@
   "apps/talos/site/src/components/organisms/auth-panel.core.ts": {
     "selectAuthStep": "core-view-intent"
   },
+  "apps/talos/site/src/components/organisms/birthday-list.core.ts": {
+    "selectBirthdayDayKey": "core-view-intent"
+  },
   "apps/talos/site/src/components/organisms/brain-search.core.ts": {
     "normaliseSearchQuery": "core-view-intent"
   },
@@ -4734,17 +4646,8 @@
   "apps/talos/site/src/components/organisms/draft-board.core.ts": {
     "partitionDrafts": "core-view-intent"
   },
-  "apps/talos/site/src/components/organisms/focus-editor.core.ts": {
-    "toFocusFormValues": "core-form-schema"
-  },
   "apps/talos/site/src/components/organisms/front-matter-chips.core.ts": {
     "formatFrontMatterValue": "core-view-projection"
-  },
-  "apps/talos/site/src/components/organisms/graph-layout.core.ts": {
-    "selectRelationTie": "core-view-projection"
-  },
-  "apps/talos/site/src/components/organisms/graph-simulation.core.ts": {
-    "selectSimulationPlan": "core-view-projection"
   },
   "apps/talos/site/src/components/organisms/history-board.core.ts": {
     "readHistoryFilter": "core-view-intent"
@@ -4764,9 +4667,6 @@
   "apps/talos/site/src/components/organisms/proposal-board.core.ts": {
     "partitionProposals": "core-view-projection"
   },
-  "apps/talos/site/src/components/organisms/relations-board.core.ts": {
-    "selectCloseness": "core-view-intent"
-  },
   "apps/talos/site/src/components/organisms/scan-status.core.ts": {
     "listFailedSources": "core-view-projection"
   },
@@ -4778,9 +4678,6 @@
   },
   "apps/talos/site/src/components/organisms/today-agenda.core.ts": {
     "buildAgenda": "core-view-projection"
-  },
-  "apps/talos/site/src/components/organisms/today-brief.core.ts": {
-    "selectBriefPreview": "core-view-projection"
   },
   "apps/talos/site/src/components/organisms/todo-form.core.ts": {
     "canCreateTodo": "core-form-schema"
@@ -4836,6 +4733,9 @@
   "apps/talos/site/src/lib/push-subscription.adapter.ts": {
     "isPushSupported": "injected-browser-api"
   },
+  "apps/talos/site/src/lib/queries/birthdays.queries.ts": {
+    "useBirthdays": "query-module"
+  },
   "apps/talos/site/src/lib/queries/brain.queries.ts": {
     "useBrainSearch": "query-module"
   },
@@ -4876,9 +4776,6 @@
     "usePushSubscription": "query-module",
     "useSendTestPush": "query-uncached-mutation"
   },
-  "apps/talos/site/src/lib/queries/relations.queries.ts": {
-    "useRelations": "query-module"
-  },
   "apps/talos/site/src/lib/queries/session.queries.ts": {
     "useSession": "query-module",
     "useSignOut": "query-uncached-mutation"
@@ -4898,9 +4795,6 @@
   },
   "apps/talos/site/src/lib/session-end.core.ts": {
     "isEndedSessionFailure": "core-decision"
-  },
-  "apps/talos/site/src/lib/standalone-display.hook.ts": {
-    "useIsDisplayedStandalone": "hook-external-store"
   },
   "apps/talos/site/src/lib/toast.core.ts": {
     "selectToastDuration": "core-view-intent"
@@ -5435,5 +5329,20 @@
   },
   "infra/shared/vitest.config.ts": {
     "defineConfig": "workspace-test-config"
+  },
+  "packages/shared/http/client-address.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "packages/shared/http/client-address.environment.test.ts": {
+    "describe": "test-node-adapter"
+  },
+  "packages/shared/http/client-address.environment.ts": {
+    "readClientAddress": "environment-reader"
+  },
+  "packages/shared/persistence/database/conflict-abort.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "packages/shared/persistence/database/conflict-abort.core.ts": {
+    "isConflictAbort": "helper-module"
   }
 }

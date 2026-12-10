@@ -16,11 +16,9 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
    - **Decisions** — one row per ADR referenced by a commit on the branch, by a comment the diff touches, or by the plan. The ADR cell links it. A decision with no ADR goes in the row with an empty ADR cell and a line in *Notable* saying so.
    - **Flow** — the path the change added or moved, drawn from the diff.
    - **Validation** — what was run and what came back: suites, a browser pass, a live API call. A validator verdict of `PASS_EXCEPT_UNVERIFIABLE` puts each unverifiable row in its own `### Gap: <what>` block here: the assertion, the one-line reason, and the report path. A published screenshot is shown by the *Screenshots* comment that step 5b asks for, and the body names that comment and links the folder; a committed one is named by its path under `docs/features/<app>/<slug>/validation/`, where the *Files changed* tab renders it. A markdown image does not survive the GitHub MCP server, in the body or in a comment. This section is the only place the body's shape is written down, and `/visual-validation`, `/technical-validation`, `/implementation` and `/tech-lead-orchestrator` point here instead of describing headings of their own.
-   - **Before merge** — what the operator does before merging, and what stays broken until they do.
+   - **Before merge** — the one command the operator runs before merging because the session lacks the rights, and what stays broken until he does. He never tests a preview, so a manual or device check is a gap under *Validation*. `check-pr-body.ts` refuses a block without exactly one command.
    - **Notable** — what a reviewer would otherwise find only by reading the diff.
-3. **Pick the block shape.** *Before merge* and *Validation* are each written as blocks. A `<details>` toggle is the better read and the GitHub MCP body sanitizer deletes it, keeping the contents and flattening them — measured on PR #60 and visible in that PR's own stored body, which says so in place of the toggles it lost. So a body posted through `mcp__github__*` uses `### ` headings, and only a body posted through an authenticated `gh` uses toggles. The checker accepts either and `pretool-github-pr-body.sh` refuses the toggle on the call that would eat it.
-3b. **Archive the friction log.** `scripts/kaizen.sh archive <docs-slug>/<feature>` and commit the copy on this branch. The container is reclaimed when the session ends, and the kaizen runs later in a new conversation that reads only what the branch carries. `pretool-gh-pr-create.sh` refuses a `gh pr create` whose branch archives nothing while the log holds entries.
-
+3. **Pick the block shape.** *Before merge* and *Validation* are each written as blocks. A `<details>` toggle is the better read and the GitHub MCP body sanitizer deletes it, keeping the contents and flattening them — measured on PR #60 and visible in that PR's own stored body, which says so in place of the toggles it lost. So a body posted through `mcp__github__*` uses `### ` headings, and only a body posted through an authenticated `gh` uses toggles. The checker accepts either and `scripts/hooks/checks/github-pr-body.core.ts` refuses the toggle on the call that would eat it.
 4. **Check it.** `pnpm exec tsx scripts/pr/check-pr-body.ts <draft.md>` — fix every violation it names rather than arguing with the count.
 5. **Post it.** Title from the `# ` line; body from `--render`, which strips that line and the attribution footer:
 
@@ -28,7 +26,12 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
    pnpm exec tsx scripts/pr/check-pr-body.ts draft.md --render
    ```
 
-   Then `mcp__github__create_pull_request` or `update_pull_request`, adding the attribution footer the harness requires.
+   Add the attribution footer the harness requires to that output, save it as a file, and post it with REST. The hooks read the body before the command runs, so pass the file with `-F body=@<file>`. They refuse a body built with `$(...)` or a variable such as `$D/body.md`, so the path is literal and the file is written in an earlier call.
+
+   ```sh
+   gh api repos/{owner}/{repo}/pulls -X POST -f head=<branch> -f base=main -f title='<title>' -F body=@body.md
+   gh api repos/{owner}/{repo}/pulls/<pr_number> -X PATCH -F body=@body.md
+   ```
 
    **`gh pr edit --attach` does not work from a hosted session, whatever the `gh` version.** The flag is real — 2.99.0 added it on 2026-09-01 — but the upload needs `POST /user/assets`, and every `*.github.com` host here is intercepted by the Claude Code proxy, which answers `403 sessions are bound to their configured repositories`; `gh pr create` also needs GraphQL, which answers `403 GitHub GraphQL is not available from Claude Code sessions`. Screenshots reach the body through step 5b instead.
 
@@ -60,15 +63,13 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
 
    Then ask GitHub Actions to show them on the pull request. One call:
 
-   ```text
-   mcp__github__actions_run_trigger
-     method: run_workflow, owner and repo: this repository
-     workflow_id: screenshots.yml, ref: main, inputs: { pr: "<pr_number>" }
+   ```sh
+   gh api repos/{owner}/{repo}/actions/workflows/screenshots.yml/dispatches -X POST -f ref=main -f 'inputs[pr]=<pr_number>'
    ```
 
    [`screenshots.yml`](../../../.github/workflows/screenshots.yml) lists `screenshots/pr-<pr_number>/` and posts or updates one comment headed *Screenshots*, with every folder newest first, two images per row, and `before-*.png` beside `after-*.png` when a folder holds both. A `.gif` is an image there like a `.png`, pairs the same way, and plays inline with an *(animated)* caption. It shows the first 30 images and links each folder it cut short. A `.webm` or `.mp4` gets one link line under its folder instead, because GitHub plays no video from an outside URL; that is why `/visual-validation` converts a recording to GIF before it reaches this step, and why an MP4 or WebM here is the fallback for when no encoder was installed. The workflow writes that comment with its own token, so the images render. Do not post the images yourself: `add_issue_comment` turns `![alt](url)` into a plain link, and the body hook refuses them. Keep `ref: main`, because the AWS role the workflow assumes trusts `main` and `pull_request` only, and a dispatch from another branch fails at sign-in. Every later push to the pull request refreshes the comment on its own.
 
-   Also upload an `index.html` beside the files that shows every image and recording in the folder, because **the body gets the folder's URL and never a file's**. `pretool-github-pr-body.sh` blocks a markdown image *and* a link whose extension is an image, since the GitHub MCP server wraps either URL in backticks and it renders as code. A directory URL carries no extension, so it survives both the hook and the sanitizer. The body points at the comment and keeps the folder as the fallback for when the workflow did not run:
+   Also upload an `index.html` beside the files that shows every image and recording in the folder, because **the body gets the folder's URL and never a file's**. `scripts/hooks/checks/github-pr-body.core.ts` blocks a markdown image *and* a link whose extension is an image, since the GitHub MCP server wraps either URL in backticks and it renders as code. A directory URL carries no extension, so it survives both the hook and the sanitizer. The body points at the comment and keeps the folder as the fallback for when the workflow did not run:
 
    ```markdown
    ### What was checked
@@ -80,10 +81,10 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
 
    The previews CloudFront function routes any `<name>-pr-<n>` host, so this needed no bucket, distribution, certificate or DNS record. The bucket's `expire-previews` rule deletes everything after 60 days, so there is nothing to tear down. Delete `.pending-upload/` once the body reads back correctly.
 
-   **On `AccessDenied`**, the grant in [`docs/aws-setup.md` §12.6](../../../docs/aws-setup.md) is not applied. Move the staged files back beside the report, commit them, and have *Validation* link the report rather than the images — a raw blob URL ends in `.png` and the hook refuses it for the same reason. Say in one line that the upload was denied, so the next run does not rediscover it.
-6. **Read it back.** `pull_request_read method: get`, then check what GitHub kept with `pnpm exec tsx scripts/pr/check-pr-body.ts --pr <pr_number>`, which reads the posted title and body through `gh api` instead of a file. GitHub deletes an angle-bracket placeholder even inside a code span, which is why the checker refuses one — see [`docs/knowledge/github-mcp-pr-body-sanitizer.md`](../../../docs/knowledge/github-mcp-pr-body-sanitizer.md) for what else is confirmed to survive the round trip.
+   **On `AccessDenied`**, the grant in [`docs/aws-setup.md` §12.6](../../../docs/aws-setup.md) is not applied. Publish the staged files with `scripts/pr/publish-screenshots.sh <validation_dir>/visual-validation-<timestamp> <file>...`, never commit them: `scripts/check-no-media-in-docs.sh` refuses an image under `docs/`, because a merge keeps it in main's history. Have *Validation* link the folder as `https://github.com/<owner>/<repo>/tree/screenshots/<branch>/<folder>`, which carries no image extension, so the hook lets it through and GitHub shows each image. Say in one line that the upload was denied, so the next run does not rediscover it.
+6. **Read it back.** Check what GitHub kept with `pnpm exec tsx scripts/pr/check-pr-body.ts --pr <pr_number>`, which reads the posted title and body through `gh api` instead of a file. GitHub deletes an angle-bracket placeholder even inside a code span, which is why the checker refuses one — see [`docs/knowledge/github-mcp-pr-body-sanitizer.md`](../../../docs/knowledge/github-mcp-pr-body-sanitizer.md) for what else is confirmed to survive the round trip.
 
-7. **Subscribe, then stop.** One call to `subscribe_pr_activity`, with the number `create_pull_request` answered and so never in the same response as it, and end the turn. See *Watching the pull request afterwards*. A subagent skips the call and hands the URL back: its caller is the session that waits, and on PR #231 a subagent told not to subscribe followed this step instead.
+7. **Subscribe, then stop.** One call to `subscribe_pr_activity`, with the `number` the create call answered and so never in the same response as it, and end the turn. See *Watching the pull request afterwards*. A subagent skips the call and hands the URL back: its caller is the session that waits, and on PR #231 a subagent told not to subscribe followed this step instead.
 
 ## Watching the pull request afterwards
 
@@ -100,7 +101,6 @@ The session that shipped the feature first decides whether a kaizen sweep is wor
 1. **`shared-deploy`.** If the merge changed `infra/shared/test/unit/__snapshots__/borso-shared.template.json`, ask the operator to dispatch it.
 2. **The kaizen task**, when it goes to a new conversation. Propose it in the merge reply, and start it only after the operator approves. Started before, it timed out after 60 s on PR #228. Use whatever tool this session holds for opening a new session or queueing a task: the set changes between sessions, so read your own tools rather than reaching for a name you remember. Whichever it is, it starts a new conversation. Its prompt stands alone and names:
    - the merged pull request, as `owner/repo#N` with its URL;
-   - the archived friction log, `docs/features/<docs-slug>/<feature>/kaizen.md`, which step 3b committed;
    - the instruction to run `/after-task-kaizen` on that pull request.
 
    Nothing else. The skill holds its own steps and reads every operator message from the transcript, so a step or a lesson restated here is a second copy the operator has to read twice.

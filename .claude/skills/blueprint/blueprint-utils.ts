@@ -1,9 +1,11 @@
-export type BlueprintProject = 'api' | 'site' | 'domain' | 'cdk' | 'infra' | 'tooling';
+import { TEST_FILE_PATTERN } from '../../../scripts/test-file.core.js';
+export type BlueprintProject = 'api' | 'site' | 'domain' | 'cdk' | 'infra' | 'shared' | 'tooling';
 
 const API_PATH_SEGMENT = '/api/src/';
 const DOMAIN_PATH_SEGMENT = '/domain/';
 const CDK_PATH_SEGMENT = '/cdk/';
 const TOOLING_PATH_PREFIX = 'eslint-rules/';
+const SHARED_PATH_PREFIX = 'packages/';
 
 export function inferProject(filePath: string): BlueprintProject {
   if (filePath.startsWith('infra/')) {
@@ -11,6 +13,9 @@ export function inferProject(filePath: string): BlueprintProject {
   }
   if (filePath.startsWith(TOOLING_PATH_PREFIX)) {
     return 'tooling';
+  }
+  if (filePath.startsWith(SHARED_PATH_PREFIX)) {
+    return 'shared';
   }
   if (filePath.includes(API_PATH_SEGMENT)) {
     return 'api';
@@ -31,6 +36,10 @@ export function inferApplication(filePath: string): string {
   }
   if (filePath.startsWith(TOOLING_PATH_PREFIX)) {
     return 'eslint-rules';
+  }
+  const sharedPackage = /^packages\/([^/]+)\//.exec(filePath)?.[1];
+  if (sharedPackage !== undefined) {
+    return sharedPackage;
   }
   const infraPackage = /^infra\/([^/]+)\//.exec(filePath)?.[1];
   return infraPackage === undefined ? 'unknown' : `infra-${infraPackage}`;
@@ -86,14 +95,6 @@ export const LAYER_BY_PATH_SEGMENT: readonly (readonly [string, string])[] = [
   ['/database/', 'database'],
   ['/constructs/', 'construct'],
 ];
-
-const TEST_FILE_PATTERN = /\.test\.(ts|tsx|js)$/;
-const TEST_HELPER_PATTERN =
-  /(\.test-utils\.tsx?|\/test-setup\.tsx?$|^apps\/[^/]+\/test\/|\/test\/(unit\/)?(fixtures|helpers)\/)/;
-
-export function isTestFile(filePath: string): boolean {
-  return TEST_FILE_PATTERN.test(filePath) || TEST_HELPER_PATTERN.test(filePath);
-}
 
 export function inferLayer(filePath: string): string {
   const pathWithoutTestSuffix = filePath.replace(TEST_FILE_PATTERN, '.$1');

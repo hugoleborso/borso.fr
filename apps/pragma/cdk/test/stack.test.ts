@@ -66,7 +66,7 @@ function buildAppStackTemplate(stage: 'prod' | 'preview'): Template {
     scope: stack,
     stage,
     ...(stage === 'preview' ? { prNumber: PREVIEW_PR_NUMBER } : {}),
-    domainName: stage === 'prod' ? 'pragma.borso.fr' : undefined,
+    domainName: stage === 'prod' ? 'pragma-music.fr' : undefined,
     assetsPath: FAKE_ASSETS_DIR,
     apiEntry: FAKE_API_ENTRY,
     websocketEntry: WEBSOCKET_ENTRY,
@@ -190,7 +190,7 @@ describe('pragma preview schema cloning', () => {
     expect(readSchemaCloneConfig(synthAppStack('prod'))).toBeUndefined();
   });
 
-  it('clones prod into a preview with its passwords and its takes, but no passkey, no avatar or poster key, no concert registration, and no push subscription or key pair', () => {
+  it('clones prod into a preview with its passwords and its takes, but no passkey, no avatar key, no concert registration, and no push subscription or key pair', () => {
     expect(readSchemaCloneConfig(synthAppStack('preview'))).toEqual({
       sourceSchemaName: 'prod',
       tableBlocklist: [
@@ -208,7 +208,7 @@ describe('pragma preview schema cloning', () => {
         'webauthn_challenge',
       ],
       tablesToReplace: ['app_config', 'member_credential'],
-      columnsToNullify: { member: ['avatar_s3_key'], session: ['poster_s3_key'] },
+      columnsToNullify: { member: ['avatar_s3_key'] },
     });
   });
 });
@@ -313,7 +313,7 @@ describe('pragma app stack', () => {
   it('passes the relying party of the stage a passkey is enrolled on', () => {
     const expectedOrigins = {
       preview: 'https://pragma-pr-1.preview.borso.fr',
-      prod: 'https://pragma.borso.fr',
+      prod: 'https://pragma-music.fr',
     };
     for (const stage of ['prod', 'preview'] as const) {
       const template = synthAppStack(stage);
@@ -330,8 +330,8 @@ describe('pragma app stack', () => {
 
   it('tells the API which origin issues assistant tokens and which serves the consent page', () => {
     expect(readApiVariables('prod')).toMatchObject({
-      OAUTH_ISSUER: 'https://pragma.borso.fr',
-      OAUTH_CONSENT_ORIGIN: 'https://pragma.borso.fr',
+      OAUTH_ISSUER: 'https://pragma-music.fr',
+      OAUTH_CONSENT_ORIGIN: 'https://pragma-music.fr',
     });
     expect(readApiVariables('preview')).toMatchObject({
       OAUTH_ISSUER: 'https://pragma-pr-1-api.preview.borso.fr',
@@ -396,7 +396,7 @@ describe('pragma app stack', () => {
     );
   });
 
-  it('lets a preview API read takes, and nothing else, from the production uploads bucket (ADR-2026-10-29T1115)', () => {
+  it('lets a preview API read takes and posters, and nothing else, from the production uploads bucket', () => {
     expect(readApiVariables('preview').PRODUCTION_UPLOADS_BUCKET).toBe('pragma-prod-uploads');
     const policies = synthAppStack('preview').findResources('AWS::IAM::Policy');
     const statements = Object.values(policies).flatMap(
@@ -407,9 +407,10 @@ describe('pragma app stack', () => {
     );
     expect(productionGrants).toHaveLength(1);
     expect(productionGrants[0]?.Action).toBe('s3:GetObject');
-    expect(JSON.stringify(productionGrants[0]?.Resource)).toContain(
-      ':::pragma-prod-uploads/take/*',
-    );
+    const grantedResources = JSON.stringify(productionGrants[0]?.Resource);
+    expect(grantedResources).toContain(':::pragma-prod-uploads/take/*');
+    expect(grantedResources).toContain(':::pragma-prod-uploads/poster/*');
+    expect(grantedResources.match(/pragma-prod-uploads\//g)).toHaveLength(2);
   });
 
   it('names no production bucket on prod, which reads only its own', () => {
@@ -439,7 +440,7 @@ describe('pragma app stack', () => {
       'AWS::CloudFront::Distribution',
       Match.objectLike({
         DistributionConfig: Match.objectLike({
-          Aliases: Match.arrayWith(['pragma.borso.fr']),
+          Aliases: Match.arrayWith(['pragma-music.fr']),
         }),
       }),
     );

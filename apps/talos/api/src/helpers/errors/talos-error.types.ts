@@ -25,6 +25,7 @@ export const TALOS_ERRORS = {
   'proposal-not-found': { status: 404, message: 'Proposition introuvable.' },
   'passkey-not-found': { status: 404, message: 'Passkey introuvable.' },
   'draft-not-found': { status: 404, message: 'Brouillon introuvable.' },
+  'commitment-not-found': { status: 404, message: 'Engagement introuvable.' },
   'brief-not-found': { status: 404, message: 'Brief introuvable.' },
   'review-not-found': { status: 404, message: 'Revue introuvable.' },
   'todo-duplicate': { status: 409, message: 'Cette tâche existe déjà.' },
@@ -38,7 +39,10 @@ export const TALOS_ERRORS = {
     status: 409,
     message: 'Impossible de supprimer la dernière passkey : ajoutes-en une autre avant.',
   },
+  'invalid-authorization-request': { status: 400, message: "Demande d'autorisation invalide." },
+  'routine-run-not-found': { status: 404, message: 'Session introuvable.' },
   'rate-limited': { status: 429, message: 'Trop de tentatives, réessaie plus tard.' },
+  'routine-fire-failed': { status: 502, message: 'Le lancement de la session a échoué.' },
   'not-configured': { status: 503, message: "Talos n'est pas encore configuré." },
 } as const satisfies Record<string, TalosErrorDefinition>;
 

@@ -16,6 +16,7 @@ import type { ToolActor, ToolDefinition } from './mcp.types';
 import { ToolRefusedError } from './tool-refusal.core';
 
 const SERVER_URL = 'http://localhost/mcp';
+const SITE_ORIGIN = 'https://site.pragma.test';
 const ACTOR: ToolActor = {
   memberId: '00000000-0000-4000-8000-000000000001',
   now: new Date('2026-10-27T10:00:00.000Z'),
@@ -63,6 +64,7 @@ function buildServerApp(
     answerMcpRequest(context, {
       tools: [ECHO_TOOL, REFUSING_TOOL, THROWN_REFUSAL_TOOL, THROWING_TOOL],
       actor: ACTOR,
+      siteOrigin: SITE_ORIGIN,
       reportFailure,
       ...(onToolRan === undefined ? {} : { onToolRan }),
     }),

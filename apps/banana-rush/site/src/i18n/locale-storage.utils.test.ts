@@ -35,10 +35,6 @@ describe('readPersistedLocale', () => {
     expect(readPersistedLocale(storageHolding(null))).toBeNull();
   });
 
-  it('answers nothing, rather than failing, when there is no storage at all', () => {
-    expect(readPersistedLocale(undefined)).toBeNull();
-  });
-
   it('reads the value under the key the writer uses', () => {
     const getItem = vi.fn(() => 'en');
     readPersistedLocale(fakeStorage({ getItem }));
@@ -51,11 +47,5 @@ describe('persistLocale', () => {
     const setItem = vi.fn();
     persistLocale(fakeStorage({ setItem }), 'en');
     expect(setItem).toHaveBeenCalledWith(LOCALE_STORAGE_KEY, 'en');
-  });
-
-  it('does nothing, rather than failing, when there is no storage at all', () => {
-    expect(() => {
-      persistLocale(undefined, 'en');
-    }).not.toThrow();
   });
 });

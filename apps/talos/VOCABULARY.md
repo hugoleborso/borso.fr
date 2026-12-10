@@ -12,11 +12,23 @@ The owner's current priorities, three at most, read from `focus.md`.
 
 Lives in: `api/src/focus/`
 
-- Code: `Focus` (`updatedOn` for `maj`, `items`), `FocusItem` (`title`, `why` for `pourquoi`, `horizon`).
+- Code: `Focus` (`updatedOn` for `maj`, `items`), `FocusItem` (`title`, `why` for `pourquoi`, `horizon`, `topic` for the slug of its topic page, the `sujet` of the candidate it came from).
 
 Invariants: `api/src/focus/INVARIANTS.md`
 
 Not to be confused with: a todo, which is a single task with a due date.
+
+## Focus candidate
+
+One of the six priorities the Sunday review proposes, read from the memory state `focus_candidats`.
+
+Lives in: `api/src/focus/`
+
+- Code: `FocusCandidates` (`generatedAt` for `genere`, `candidates` for `candidats`), `FocusCandidate` (`title`, `why`, `horizon`, `topic` for `sujet`).
+
+Invariants: `api/src/focus/INVARIANTS.md`
+
+Not to be confused with: a focus item, which the owner kept.
 
 ## Todo
 
@@ -24,7 +36,7 @@ One task, one line of `todo.md`.
 
 Lives in: `api/src/todos/`
 
-- Code: `Todo` (`text`, `done`, `dueDate` for `échéance`, `commitment` for `engagement`, `source` for `src`, `addedOn` for `ajouté`, `doneOn` for `fait`).
+- Code: `Todo` (`text`, `done`, `dueDate` for `échéance`, `commitment` for `engagement`, `source` for `src`, `addedOn` for `ajouté`, `doneOn` for `fait`, `topic` for the `extra` key `sujet`, `ready` for the `extra` keys `pret_lien` and `pret_recap`), `ReadyStep` (`link` for `pret_lien`, `recap` for `pret_recap`), the step Talos prepared so the todo is « prêt » (ready).
 
 Invariants: `api/src/todos/INVARIANTS.md`
 
@@ -44,11 +56,13 @@ Not to be confused with: a draft, which Talos prepares for the owner to send.
 
 ## Brief
 
-Today's summary Talos wrote, the `## Brief envoyé` section of `journal/AAAA-MM-JJ.md`.
+The one line the morning run sends as a notification, the `une_ligne` of the day plan. A tap on it opens « Jour ».
 
 Lives in: `api/src/today/`
 
-- Code: `Brief` (`date`, `markdown`). The today screen shows it next to the focus, today's todos and the count of pending proposals.
+- Code: `Brief` (`date`, `markdown`). The history lists the past `## Brief envoyé` sections of `journal/AAAA-MM-JJ.md`. No screen shows today's brief.
+
+Not to be confused with: the **day plan**, which the same morning run writes as data for the « Jour » screen.
 
 ## Commitment
 
@@ -70,15 +84,15 @@ Lives in: `site/src/components/organisms/source-reference.core.ts`
 
 Not to be confused with: a page, which is any markdown file of the repository; a source is a pointer that may or may not lead to one.
 
-## Relations
+## Birthdays
 
-The people the owner should get back in touch with and the coming birthdays, read from `etat/relations.json`, which the runs write.
+The coming birthdays, read from the state `anniversaires` (`etat/anniversaires.json`), which the runs write every night. The PWA shows them on its « Relations » screen.
 
-Lives in: `api/src/relations/`
+Lives in: `api/src/birthdays/`
 
-- Code: `RelationsDigest` (`generatedAt` for `genere`, `toReconnect` for `a_recontacter`, `birthdays` for `anniversaires`), `PersonToReconnect` (`page`, `title` for `titre`, `closeness` for `proximite`, `lastContactOn` for `dernier_contact`, `silentDays` for `jours`), `UpcomingBirthday` (`date`, `daysUntil` for `dans_jours`, `age`).
+- Code: `BirthdaysDigest` (`generatedAt` for `genere`, `birthdays` for `anniversaires`), `UpcomingBirthday` (`page`, `title` for `titre`, `date`, `daysUntil` for `dans_jours`, `age`).
 
-Invariants: `api/src/relations/INVARIANTS.md`
+Invariants: `api/src/birthdays/INVARIANTS.md`
 
 Not to be confused with: a relation of the graph, which links two pages.
 
@@ -104,7 +118,43 @@ Lives in: `api/src/freshness/`
 
 Invariants: `api/src/freshness/INVARIANTS.md`
 
-Not to be confused with: an overdue todo, which the « En retard » tile counts; a recurring task that is due.
+Not to be confused with: an overdue todo, which the Todo screen shows first in « Aujourd'hui » with a red « en retard » line; a recurring task that is due.
+
+## Day plan
+
+What the morning brief plans for today, read from the memory state `aujourdhui` (`etat/aujourdhui.json`).
+
+Lives in: `api/src/day-plan/`
+
+- Code: `DayPlan` (`generatedAt` for `genere`, `date`, `place` for `lieu`, `meetings` for `reunions`, `todoIds` for `taches`), `PlannedMeeting` (`startsAt` for `debut`, `title` for `titre`, `prepPage` for `prepa`, `matters` for `compte`).
+
+Invariants: `api/src/day-plan/INVARIANTS.md`
+
+Not to be confused with: the brief, which is text; `Today`, the payload of `/api/today`.
+
+## Week load
+
+How heavy the week is, read from the memory state `semaine` (`etat/semaine.json`), which the agent writes every night.
+
+Lives in: `api/src/week-load/`
+
+- Code: `WeekLoad` (`generatedAt` for `genere`, `from` for `du`, `to` for `au`, `score` for `note`, `verdict` for `verdict`, `advice` for `conseil`, `deadlineCount` for `echeances`, `days` for `jours`), `WeekVerdict` (`light`, `normal`, `busy` for `legere`, `normale`, `chargee`), `WeekDay` (`date`, `meetingHours` for `heures_reunion`, `evening` for `soiree`, `load` for `charge`, `sport`).
+
+Invariants: `api/src/week-load/INVARIANTS.md`
+
+Not to be confused with: the weekly review of the history.
+
+## Topic
+
+A subject the owner is working on, with its weather, read from the memory state `sujets` (`etat/sujets.json`), which the agent writes every night.
+
+Lives in: `api/src/topics/`
+
+- Code: `Topics` (`generatedAt` for `genere`, `topics` for `sujets`), `Topic` (`page`, `title` for `titre`, `weather` for `meteo`, `reason` for `raison`, `commitmentPaths` for `engagements`), `Weather` in `domain/weather.core.ts` (`green`, `orange`, `red` for `vert`, `orange`, `rouge`, also the `load` of a week day).
+
+Invariants: `api/src/topics/INVARIANTS.md`
+
+Not to be confused with: a discussion subject; a focus item.
 
 ## Computed section
 
@@ -124,7 +174,7 @@ A message Talos prepared for the owner to send by hand, one file under `etat/bro
 
 Lives in: `api/src/drafts/`
 
-- Code: `Draft` (`channel` for `canal`, `recipients` for `destinataire`, `subject` for `sujet`, `link` for `lien`, `status` for `statut`, `createdOn` for `cree`, `source` for `src`, `proposal` for `proposition`, `sentOn` for `envoye`, `body`), `DraftRecipient` (`name`, `page`).
+- Code: `Draft` (`channel` for `canal`, `recipients` for `destinataire`, `subject` for `sujet`, `link` for `lien`, `status` for `statut`, `createdOn` for `cree`, `source` for `src`, `proposal` for `proposition`, `sentOn` for `envoye`, `body`), `DraftRecipient` (`name`, `page`), `removed` for a draft the owner deleted.
 
 Invariants: `api/src/drafts/INVARIANTS.md`
 
@@ -137,8 +187,6 @@ The past briefs and the weekly reviews of `journal/`.
 Lives in: `api/src/history/`
 
 - Code: `HistoryIndex` (`briefs`, `reviews`), `BriefEntry` (`date`), `ReviewEntry` (`week` for the `AAAA-Sxx` of the file name, `title`), `Review` (`markdown`).
-
-Invariants: `api/src/history/INVARIANTS.md`
 
 ## Run report
 
@@ -162,7 +210,7 @@ The relations between pages, `etat/graphe.jsonl`.
 
 Lives in: `api/src/graph/`
 
-- Code: `Graph`, `GraphNode` (`id`, `title`, `type`, `proximity` for `proximite`), `GraphEdge` (`source`, `target`, `relation`, `since` for `depuis`, `until` for `jusqu'à`, `seen` for `vu`, `isClosed`).
+- Code: `Graph`, `GraphNode` (`id`, `title`, `type`, `proximity` for `proximite`, `createdOn`), `GraphEdge` (`source`, `target`, `relation`, `since` for `depuis`, `until` for `jusqu'à`, `seen` for `vu`, `createdOn`, `isClosed`). `createdOn` is the Paris day the row was written. The screen's views are `around` (« Autour de »), `topics` (« Sujets ») and `week` (« Semaine »). A `neighbour` is the other end of a relation touching the centred page, and its `role` is the verb read from the centred page's side.
 
 Invariants: `api/src/graph/INVARIANTS.md`
 
@@ -184,13 +232,11 @@ Lives in: `api/src/messages/`, `site/src/lib/claude-code-address.core.ts`, `site
 
 - Code: `ClaudeCodeTarget` (`repository`, `environments`), what `GET /api/messages/claude-code` answers so the site can build the link; `ClaudeCodeEnvironment` (`talos` to read and answer, `build` to code and deploy); `buildClaudeCodeAddress` and `composeTalosPrompt` build the link; `useTalkToTalosLink` gives it to the tab bar and to `/talk`.
 
-Invariants: `api/src/messages/INVARIANTS.md`
-
 Not to be confused with: « Discuter », which opens the same kind of link from the action sheet, about one item, on the reading environment.
 
 ## Routine run
 
-One successful fire of the Claude Code routine, started by a decision on a proposal, one row of `routine_run`. Runs started by the former Message screen stay listed with the trigger `message`.
+One successful fire of the Claude Code routine, started by a decision on a proposal or by the assistant connector's `start_claude_code_session`, one row of `routine_run`. A run the connector started has the trigger `message` and a subject starting with `[mcp-run <id>]`; runs started by the former Message screen stay listed with the same trigger.
 
 Lives in: `api/src/routine/`, `site/src/lib/routine-run.core.ts`
 
@@ -199,6 +245,40 @@ Lives in: `api/src/routine/`, `site/src/lib/routine-run.core.ts`
 Invariants: `api/src/routine/INVARIANTS.md`
 
 Not to be confused with: a run report, which says when a scheduled scan last went through; a routine run is started by the owner and has a conversation to open.
+
+## Assistant client
+
+An OAuth client that registered to reach the memory through the connector, such as the Claude account of the owner. One row of `oauth_client`.
+
+Lives in: `api/src/oauth/`
+
+- Code: `AssistantClient` (`id` the OAuth `client_id`, `name`, `redirectUris`), `oauthClientTable` (`registered_at`, `registered_from`, the hash of the registering address).
+
+Invariants: `api/src/oauth/INVARIANTS.md`
+
+Not to be confused with: an agent, which holds a static token; or the owner, who signs in with a passkey.
+
+## Assistant grant
+
+What an assistant client holds once the owner allowed it with his passkey: an access token and a refresh token family. One row of `oauth_grant`, revocable from Réglages.
+
+Lives in: `api/src/oauth/`
+
+- Code: `AssistantGrantSummary` (`clientName`, `createdAt`, `lastUsedAt`), `oauthGrantTable`, `requireAssistantGrant` gating `/mcp`; the tools the grant reaches are `ToolDefinition`s in `api/src/mcp/`.
+
+Invariants: `api/src/oauth/INVARIANTS.md`
+
+Not to be confused with: a session, which the PWA holds in a cookie.
+
+## Assistant tool
+
+One tool of the connector at `/mcp`, calling the services of its slice.
+
+Lives in: `api/src/mcp/`
+
+- Code: `ToolDefinition` (`name`, `description`, `inputSchema`, `annotations`, `run`), `ASSISTANT_TOOLS`, and the lists `MEMORY_READ_TOOLS`, `MEMORY_WRITE_TOOLS` (in `api/src/agent/`) and `CLAUDE_CODE_SESSION_TOOLS` (in `api/src/routine/`).
+
+Invariants: `api/src/mcp/INVARIANTS.md`
 
 ## Passkey, session, push subscription
 
@@ -216,7 +296,7 @@ The owner's memory once it lives in the database: the `memory_*` tables of [`MEM
 
 Lives in: `api/src/memory/`
 
-- Code: `memory_entity` rows are **entities** (a page of `second-brain/`: a person, an organisation, a project…; `kind` for the front-matter `type`, `closeness` for `proximite`), with their **aliases**, **facts** (a dated line of « Faits » or « Historique », `section` `facts` or `history`) and **relations** (a dated line of « Relations », `verb` from the **verb** table). A **source** is an immutable file of `sources/`, a **citation** links an entity to the source reference it cites, a **journal entry** is a file of `journal/`, and a **memory document** is any other file kept whole (`preferences/…`, `etat/questions`…).
+- Code: `memory_entity` rows are **entities** (a page of `second-brain/`: a person, an organisation, a project…; `kind` for the front-matter `type`, `closeness` for `proximite`), with their **aliases**, **facts** (a dated line of « Faits » or « Historique », `section` `facts` or `history`) and **relations** (a dated line of « Relations », `verb` from the **verb** table). A **source** is an immutable file of `sources/`, a **citation** links an entity to the source reference it cites, a **journal entry** is a file of `journal/`, a **memory document** is any other file kept whole (`preferences/…`, `etat/questions`…), a **skill** is the document `talos/skills/<name>` an assistant loads on demand, and the **friction log** is the document `etat/frictions`, one dated line per friction.
 
 Invariants: `api/src/memory/INVARIANTS.md`
 
@@ -228,7 +308,7 @@ A scheduled run or a session of Talos calling the memory API with a bearer token
 
 Lives in: `api/src/agent/`
 
-- Code: `AgentTokenName` (`lecture`, `build`, `mac`), the environment a token belongs to, recorded as `token_name` on every memory event. `requireAgentToken` gates every `/api/agent/*` route.
+- Code: `AgentTokenName` (`lecture`, `build`, `mac`), the environment a token belongs to, recorded as `token_name` on every memory event. `requireAgentToken` gates every `/api/agent/*` route. A write through the assistant connector records the token name `mcp` (`ASSISTANT_TOKEN_NAME`), which no agent token answers to.
 
 Not to be confused with: the owner, who uses the PWA with a passkey session.
 
@@ -240,8 +320,8 @@ Not to be confused with: the owner, who uses the PWA with a passkey session.
 - **note**, **document**, **article**: a markdown file of the repository is a **page**; in the database, a file kept whole is a **memory document**.
 - **digest**, **summary**, **report** for the daily text: it is the **brief**.
 - **promise**, **engagement** in identifiers: the word is **commitment**.
-- **contact**, **friend** for an entry of `etat/relations.json`: it is a **person to reconnect** with.
 - **message** for a file of `etat/brouillons/`: it is a **draft**; a message is what the owner writes to Talos.
 - **archive**, **log** for the past briefs and reviews: it is the **history**.
 - **log** for the record of writes to the memory: it is a **memory event**.
 - **node**, **record** for a page of `second-brain/` in the database: it is an **entity**.
+- **subject** for a « sujet »: it is a **topic**.

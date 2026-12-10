@@ -19,11 +19,18 @@ export type { PhotosCdnProps } from './constructs/photos-cdn.js';
 export { PhotosCdn } from './constructs/photos-cdn.js';
 export type { PreviewableAppProps } from './constructs/previewable-app.js';
 export { PreviewableApp } from './constructs/previewable-app.js';
-export type { StaticSiteProps } from './constructs/static-site.js';
+export type {
+  RedirectedDomain,
+  StaticSiteCustomDomain,
+  StaticSiteProps,
+} from './constructs/static-site.js';
 export { StaticSite } from './constructs/static-site.js';
 export type { WebSocketChannelProps } from './constructs/web-socket-channel.js';
 export { WebSocketChannel } from './constructs/web-socket-channel.js';
-export { agentReaderPrincipalArn } from './internal/agent-reader/principal.utils.js';
+export {
+  AGENT_READER_IAM_USER,
+  agentReaderPrincipalArn,
+} from './internal/agent-reader/principal.utils.js';
 export { HOST_ROUTING_FUNCTION_CODE } from './internal/cf-host-routing-function.js';
 
 export {

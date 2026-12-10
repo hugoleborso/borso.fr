@@ -41,6 +41,14 @@ describe('judgeTouchTap', () => {
     const missed = REAL_TAP.map((event) => ({ ...event, isOnTarget: false }));
     expect(judgeTouchTap(missed).isRealTouch).toBe(false);
   });
+
+  it('accepts a long press with no click on the target, since the lift lands on what opened', () => {
+    const held = REAL_TAP.filter((event) => event.type !== 'click');
+    expect(judgeTouchTap(held, true)).toStrictEqual({ isRealTouch: true, problems: [] });
+    expect(judgeTouchTap(held).problems).toStrictEqual([
+      'no click with pointerType touch reached the target',
+    ]);
+  });
 });
 
 describe('parseTouchTapArguments', () => {
@@ -49,13 +57,12 @@ describe('parseTouchTapArguments', () => {
     expect(parseTouchTapArguments(['--selector', ''])).toBeNull();
   });
 
-  it('defaults to a 375 by 812 phone on CDP 9222, on whichever page comes first', () => {
+  it('defaults to a tap on CDP 9222, on whichever page comes first', () => {
     expect(parseTouchTapArguments(['--selector', 'button'])).toStrictEqual({
       selector: 'button',
       port: 9222,
       pageUrlPart: '',
-      width: 375,
-      height: 812,
+      holdMilliseconds: 60,
     });
   });
 
@@ -68,22 +75,19 @@ describe('parseTouchTapArguments', () => {
         '9333',
         '--page',
         'localhost:5174',
-        '--width',
-        '390',
-        '--height',
-        '844',
+        '--hold',
+        '900',
       ]),
     ).toStrictEqual({
       selector: '[aria-label="Stop"]',
       port: 9333,
       pageUrlPart: 'localhost:5174',
-      width: 390,
-      height: 844,
+      holdMilliseconds: 900,
     });
   });
 
-  it.each([['0'], ['-1'], ['1.5'], ['wide']])('falls back on a width of %s', (width) => {
-    expect(parseTouchTapArguments(['--selector', 'a', '--width', width])?.width).toBe(375);
+  it.each([['0'], ['-1'], ['1.5'], ['wide']])('falls back on a port of %s', (port) => {
+    expect(parseTouchTapArguments(['--selector', 'a', '--port', port])?.port).toBe(9222);
   });
 });
 

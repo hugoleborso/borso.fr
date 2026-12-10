@@ -21,7 +21,7 @@ pnpm install
 
 ## SessionStart hook
 
-Whenever a Claude Code session opens this repo, `.claude/hooks/session-start.sh` fires. It runs `scripts/install-repo-deps.sh`, which:
+Whenever a Claude Code session opens this repo, `scripts/hooks/checks/session-start.core.ts` fires. It runs `scripts/install-repo-deps.sh`, which:
 
 1. Verifies `jq` is on PATH (fails fast if not).
 2. Runs `pnpm install --frozen-lockfile`.
@@ -46,7 +46,6 @@ pnpm -r build                # build every workspace that has a build script
 
 # infra/cdk (the CDK constructs library)
 pnpm --filter @borso/infra test:full-suite # every test; CI adds --coverage
-pnpm --filter @borso/infra build           # tsc -p tsconfig.build.json + cp .code.js
 
 # infra/shared (the CDK app for account-level singletons)
 pnpm --filter @borso/shared-infra synth

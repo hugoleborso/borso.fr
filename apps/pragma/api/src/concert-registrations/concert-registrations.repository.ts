@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull } from 'drizzle-orm';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { sessionTable } from '../sessions/sessions.schema';
@@ -91,24 +91,6 @@ export async function updateConcertAnnouncement(
   return row ?? null;
 }
 
-export interface RegistrationCount {
-  readonly sessionId: string;
-  readonly registrationCount: number;
-}
-
-export async function countRegistrationsOfConcerts(
-  sessionIds: readonly string[],
-): Promise<RegistrationCount[]> {
-  return await getDatabase()
-    .select({
-      sessionId: concertRegistrationTable.sessionId,
-      registrationCount: count(),
-    })
-    .from(concertRegistrationTable)
-    .where(inArray(concertRegistrationTable.sessionId, [...sessionIds]))
-    .groupBy(concertRegistrationTable.sessionId);
-}
-
 export async function insertRegistrationWithin(
   executor: DatabaseExecutor,
   values: RegistrationInsertShape,
@@ -138,6 +120,33 @@ export async function findRegistrationHoldingToken(
   return rows[0] ?? null;
 }
 
+export async function findRegistrationById(
+  registrationId: string,
+): Promise<ConcertRegistrationRow | null> {
+  const rows = await getDatabase()
+    .select(REGISTRATION_PROJECTION)
+    .from(concertRegistrationTable)
+    .where(eq(concertRegistrationTable.id, registrationId))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function didDeleteRegistrationOfConcert(
+  sessionId: string,
+  registrationId: string,
+): Promise<boolean> {
+  const deleted = await getDatabase()
+    .delete(concertRegistrationTable)
+    .where(
+      and(
+        eq(concertRegistrationTable.id, registrationId),
+        eq(concertRegistrationTable.sessionId, sessionId),
+      ),
+    )
+    .returning({ id: concertRegistrationTable.id });
+  return deleted.length > 0;
+}
+
 export async function findRegistrationOfMailbox(
   sessionId: string,
   canonicalEmail: string,
@@ -153,6 +162,18 @@ export async function findRegistrationOfMailbox(
     )
     .limit(1);
   return rows[0] ?? null;
+}
+
+export async function didLockRegistrationWithin(
+  executor: DatabaseExecutor,
+  registrationId: string,
+): Promise<boolean> {
+  const locked = await executor
+    .select({ id: concertRegistrationTable.id })
+    .from(concertRegistrationTable)
+    .where(eq(concertRegistrationTable.id, registrationId))
+    .for('update');
+  return locked.length > 0;
 }
 
 export async function updateRegistrationAnswersWithin(
@@ -175,7 +196,7 @@ export async function listRegistrationsOfConcert(
     .select(REGISTRATION_PROJECTION)
     .from(concertRegistrationTable)
     .where(eq(concertRegistrationTable.sessionId, sessionId))
-    .orderBy(asc(concertRegistrationTable.registeredAt));
+    .orderBy(desc(concertRegistrationTable.registeredAt));
 }
 
 export async function listDistinctWishedSongIds(): Promise<string[]> {

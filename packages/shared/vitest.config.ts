@@ -1,0 +1,12 @@
+import { defineConfig } from 'vitest/config';
+import { coverageGate } from '../../scripts/vitest-coverage-gate';
+
+// @FollowsBlueprint workspace-test-config
+export default defineConfig({
+  test: {
+    include: ['persistence/**/*.test.ts', 'http/**/*.test.ts'],
+    environment: 'jsdom',
+    globals: false,
+    coverage: coverageGate(),
+  },
+});

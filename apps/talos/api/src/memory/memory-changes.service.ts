@@ -3,6 +3,7 @@ import { TalosError } from '../helpers/errors/talos-error.types';
 import {
   chunkOperations,
   composeEventSummary,
+  isEventRecorded,
   isRetryableConflict,
   MAXIMUM_CONFLICT_ATTEMPTS,
   type OperationChunk,
@@ -39,20 +40,25 @@ import {
 import { hasSecret } from './memory-guards.core';
 import {
   addTodoOperation,
+  appendDocumentOperation,
   appendJournalOperation,
   changeCommitmentStatusOperation,
-  changeDraftStatusOperation,
   changeProposalStatusOperation,
   removeTodoOperation,
   replaceFocusOperation,
   setStateOperation,
   updateTodoOperation,
   upsertCommitmentOperation,
-  upsertDraftOperation,
   upsertProposalOperation,
   writeDocumentOperation,
   writeJournalOperation,
 } from './memory-record-operations.service';
+import { removeCommitmentOperation } from './memory-commitment-operations.service';
+import {
+  changeDraftStatusOperation,
+  removeDraftOperation,
+  upsertDraftOperation,
+} from './memory-draft-operations.service';
 import { findChangeBatch, type MemoryExecutor } from './memory.repository';
 import { insertChangeBatch, insertEvent, runInMemoryTransaction } from './memory-write.repository';
 
@@ -79,6 +85,7 @@ const OPERATION_HANDLERS: { readonly [Name in OperationName]: OperationHandler<N
   'citation.add': addCitationOperation,
   'commitment.upsert': upsertCommitmentOperation,
   'commitment.status': changeCommitmentStatusOperation,
+  'commitment.delete': removeCommitmentOperation,
   'todo.add': addTodoOperation,
   'todo.update': updateTodoOperation,
   'todo.remove': removeTodoOperation,
@@ -87,9 +94,11 @@ const OPERATION_HANDLERS: { readonly [Name in OperationName]: OperationHandler<N
   'proposal.status': changeProposalStatusOperation,
   'draft.upsert': upsertDraftOperation,
   'draft.status': changeDraftStatusOperation,
+  'draft.delete': removeDraftOperation,
   'journal.append': appendJournalOperation,
   'journal.write': writeJournalOperation,
   'document.write': writeDocumentOperation,
+  'document.append': appendDocumentOperation,
   'state.set': setStateOperation,
 };
 
@@ -145,18 +154,20 @@ async function applyChunk(
     if (operation === undefined) continue;
     const outcome = await applyOperation(context, operation);
     const subject = selectOperationSubject(operation);
-    await insertEvent(executor, {
-      occurredAt: caller.now,
-      actor: request.actor,
-      tokenName: caller.tokenName,
-      runId: request.runId ?? null,
-      operation: operation.op,
-      objectType: subject.objectType,
-      objectId: outcome.id ?? subject.objectId,
-      before: outcome.before === null ? null : JSON.stringify(outcome.before),
-      after: outcome.after === null ? null : JSON.stringify(outcome.after),
-      summary: composeEventSummary(operation, subject.objectId, request.summary, index),
-    });
+    const isRecorded = isEventRecorded(outcome);
+    if (isRecorded)
+      await insertEvent(executor, {
+        occurredAt: caller.now,
+        actor: request.actor,
+        tokenName: caller.tokenName,
+        runId: request.runId ?? null,
+        operation: operation.op,
+        objectType: subject.objectType,
+        objectId: outcome.id ?? subject.objectId,
+        before: outcome.before === null ? null : JSON.stringify(outcome.before),
+        after: outcome.after === null ? null : JSON.stringify(outcome.after),
+        summary: composeEventSummary(operation, subject.objectId, request.summary, index),
+      });
     appliedResults.push({
       index,
       op: operation.op,

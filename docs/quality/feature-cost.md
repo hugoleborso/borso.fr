@@ -22,6 +22,15 @@ output tokens. `cost_usd` is the session's own figure, so a total is never
 re-priced. A script that re-prices older sessions at another model's rates
 disagrees with it, which is how one audit on PR #224 doubled its totals.
 
+A session does not start at zero. The first call of PR #466's shipping
+session already held 105,908 tokens, before any tool had run (measured from
+its transcript's `usage`). The repository supplies about 6k of it, from
+`CLAUDE.md` and the skill and agent descriptions (inferred, 24k characters).
+The rest is the harness and its connectors, which no commit here changes. So
+the 150k target leaves about 44k for the work itself. That session ended at
+211,044 after a 15-file change, and its sweep moved to a new session. The
+operator then raised the threshold of `/after-task-kaizen` to 250,000.
+
 Reading a transcript is expensive. See
 [`../knowledge/reading-another-sessions-transcript-with-list-events.md`](../knowledge/reading-another-sessions-transcript-with-list-events.md)
 before reaching for `list_events`.

@@ -40,6 +40,17 @@ for app_directory in apps/*/; do
     missing=$((missing + 1))
   fi
 
+  # The coverage gate, its per-run folder and its suffix list live in one
+  # preset. An app that writes its own block drifts from the sibling-test rule
+  # and shares one scratch folder between runs. See
+  # docs/dantotsus/two-coverage-runs-shared-one-scratch-folder.md.
+  if [ -f "${app_directory}vitest.config.ts" ] &&
+    ! grep -q 'coverage: coverageGate(' "${app_directory}vitest.config.ts"; then
+    echo "[check-app-registration] $slug/vitest.config.ts does not take its coverage from coverageGate." >&2
+    echo "    Import it from scripts/vitest-coverage-gate.ts and set coverage: coverageGate()." >&2
+    missing=$((missing + 1))
+  fi
+
   # An app that owns migrations must apply them when `pnpm dev` starts. Booting
   # the cluster alone serves an API against an empty schema, where every route
   # answers 500 "relation does not exist"; pragma shipped that way, and
@@ -57,8 +68,21 @@ for app_directory in apps/*/; do
     fi
   fi
 
+  # Every database client retries the statements and transactions Aurora DSQL
+  # aborts on a write conflict or a schema change. A client that hands postgres.js
+  # to Drizzle directly answers 500 to every request a deploy migration crosses.
+  # See docs/dantotsus/the-read-every-deploy-could-break.md.
+  client="${app_directory}api/src/database/client.ts"
+  if [ -f "$client" ] && grep -q 'drizzle(' "$client" &&
+    grep 'drizzle(' "$client" | grep -vq 'drizzle(retryingConflictAbortsOf('; then
+    echo "[check-app-registration] $slug's database client hands its connection to Drizzle without retryingConflictAbortsOf." >&2
+    echo "    Write drizzle(retryingConflictAbortsOf(client, waitFor), { schema }), importing it from @borso/shared/persistence/database/conflict-abort." >&2
+    missing=$((missing + 1))
+  fi
+
   # The README hero's alt text names every app by its page title (PR #400).
-  title=$(grep -o '<title>[^<]*' "${app_directory}site/index.html" 2>/dev/null | head -1 | sed 's/<title>//')
+  # An app with no site/index.html has no title, and the check skips it.
+  title=$(grep -o '<title>[^<]*' "${app_directory}site/index.html" 2>/dev/null | head -1 | sed 's/<title>//') || true
   if [ -n "$title" ] && ! grep -o 'src="docs/assets/readme/hero.jpg" alt="[^"]*"' README.md | grep -qiF "$title"; then
     echo "[check-app-registration] $slug ($title) is not in the README hero image." >&2
     echo "    Add its phone to docs/assets/readme/hero.jpg and its title to the image's alt text." >&2
@@ -90,7 +114,8 @@ while IFS= read -r declared; do
   # The fan-out keys name no application by design: `infra` is the constructs
   # every app builds on, `deps` the manifests that decide what every app
   # resolves. Both mean "all of them" to the workflows that read this file.
-  case "$declared" in infra | deps) continue ;; esac
+  # `shared` is packages/shared, and means the apps that depend on it.
+  case "$declared" in infra | deps | shared) continue ;; esac
   if [ ! -d "apps/$declared" ]; then
     echo "[check-app-registration] $PATH_FILTERS declares '$declared' and apps/$declared does not exist." >&2
     missing=$((missing + 1))

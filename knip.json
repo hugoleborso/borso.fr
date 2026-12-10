@@ -18,6 +18,7 @@
         "scripts/knip/*.ts",
         "scripts/mockup/*.ts",
         "scripts/kaizen/*.ts",
+        "scripts/hooks/hook.ts",
         "scripts/**/*.test.ts",
         "eslint-rules/js-plugins/*.js",
         "eslint-rules/**/*.test.js"
@@ -27,8 +28,7 @@
     "apps/banana-rush": {
       "entry": [
         "cdk/bin/cdk.ts",
-        "api/src/main.ts",
-        "api/src/main.websocket.ts",
+        "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
@@ -41,16 +41,15 @@
         "domain/**/*.ts",
         "site/src/**/*.ts",
         "site/src/**/*.tsx",
+        "site/src/**/*.css",
         "api/src/**/*.ts",
         "test/**/*.ts"
-      ],
-      "ignoreDependencies": ["tailwindcss"]
+      ]
     },
     "apps/skull-king": {
       "entry": [
         "cdk/bin/cdk.ts",
-        "api/src/main.ts",
-        "api/src/main.websocket.ts",
+        "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
@@ -63,15 +62,14 @@
         "domain/**/*.ts",
         "site/src/**/*.ts",
         "site/src/**/*.tsx",
+        "site/src/**/*.css",
         "api/src/**/*.ts",
         "test/**/*.ts"
-      ],
-      "ignoreDependencies": ["tailwindcss"]
+      ]
     },
     "apps/borso-fr": {
       "entry": ["bin/app.ts", "site/**/*.utils.test.ts"],
-      "project": ["bin/**/*.ts", "site/**/*.ts", "site/**/*.tsx"],
-      "ignoreDependencies": ["tailwindcss"]
+      "project": ["bin/**/*.ts", "site/**/*.ts", "site/**/*.tsx", "site/**/*.css"]
     },
     "apps/borsouvertures": {
       "entry": [
@@ -91,11 +89,11 @@
         "scripts/**/*.ts",
         "site/**/*.ts",
         "site/**/*.tsx",
+        "site/**/*.css",
         "domain/**/*.ts",
         "api/**/*.ts",
         "test/**/*.ts"
-      ],
-      "ignoreDependencies": ["tailwindcss"]
+      ]
     },
     "apps/last-loop-lepin": {
       "entry": [
@@ -109,16 +107,15 @@
         "cdk/**/*.ts",
         "site/src/**/*.ts",
         "site/src/**/*.tsx",
+        "site/src/**/*.css",
         "api/src/**/*.ts",
         "test/**/*.ts"
-      ],
-      "ignoreDependencies": ["tailwindcss"]
+      ]
     },
     "apps/pragma": {
       "entry": [
         "cdk/bin/cdk.ts",
-        "api/src/main.ts",
-        "api/src/main.websocket.ts",
+        "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
@@ -130,6 +127,7 @@
         "domain/**/*.ts",
         "site/src/**/*.ts",
         "site/src/**/*.tsx",
+        "site/src/**/*.css",
         "api/src/**/*.ts",
         "test/**/*.ts"
       ]
@@ -137,9 +135,7 @@
     "apps/talos": {
       "entry": [
         "cdk/bin/cdk.ts",
-        "api/src/main.ts",
-        "api/src/main.export.ts",
-        "api/src/main.restore-drill.ts",
+        "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
         "site/src/**/*.test.{ts,tsx}",
@@ -152,25 +148,26 @@
         "domain/**/*.ts",
         "site/src/**/*.ts",
         "site/src/**/*.tsx",
+        "site/src/**/*.css",
         "api/src/**/*.ts",
         "test/**/*.ts"
-      ],
-      "ignoreDependencies": ["tailwindcss"]
+      ]
     },
     "infra/cdk": {
       "entry": [
-        "src/index.ts",
         "src/internal/migration-runner/index.ts",
         "src/internal/origin-verify-generator/index.ts",
-        "src/internal/cf-host-routing-function.code.js",
-        "src/internal/cf-static-site-index-rewrite.code.js",
-        "src/internal/cf-api-viewer-address.code.js",
+        "src/internal/*.code.js",
         "src/internal/handler-bundler.mjs",
         "test/**/*.test.ts",
         "test/unit/fixtures/handler.ts",
         "test/unit/fixtures/postgres-handler.ts",
         "vitest.mutation.config.ts"
       ]
+    },
+    "packages/shared": {
+      "entry": ["persistence/**/*.test.ts", "http/**/*.test.ts", "vitest.mutation.config.ts"],
+      "project": ["persistence/**/*.ts", "http/**/*.ts"]
     },
     "infra/shared": {
       "entry": ["bin/shared.ts", "test/unit/**/*.test.ts"],

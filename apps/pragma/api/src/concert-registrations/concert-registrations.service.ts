@@ -3,7 +3,7 @@ import { projectConcertPrize, readConcertPrizeIcon } from '@domain/concert-prize
 import { canonicalizeEmail, isDisposableEmail } from '@domain/registration-email.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { getMembersSortedByFirstName } from '../members/members.service';
-import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/conflict-abort.core';
+import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/unique-violation.core';
 import type { DatabaseExecutor } from '../database/client';
 import { didClaimConcertWithin } from '../sessions/sessions.service';
 import {
@@ -31,7 +31,6 @@ import {
 import {
   type ConcertAnnouncementRow,
   type ConcertRegistrationRow,
-  countRegistrationsOfConcerts,
   findConcertAnnouncement,
   findConcertAnnouncementWithin,
   findRegistrationHoldingToken,
@@ -41,6 +40,7 @@ import {
   listDistinctWishedSongIds,
   listRegistrationsOfConcert,
   type RegistrationAnswerShape,
+  didLockRegistrationWithin,
   runInOneRegistrationTransaction,
   updateConcertAnnouncement,
   updateRegistrationAnswersWithin,
@@ -56,8 +56,6 @@ import {
   type WishedSongView,
 } from './concert-registrations.types';
 
-const NO_REGISTRATION = 0;
-
 export const REGISTRATION_TOKEN_HEADER = PRAGMA_REQUEST_HEADERS.registrationToken;
 
 async function mintPosterUrl(posterS3Key: string | null, now: Date): Promise<string | null> {
@@ -69,8 +67,6 @@ async function mintPosterUrl(posterS3Key: string | null, now: Date): Promise<str
 // @FollowsBlueprint service-read-model
 export async function listUpcomingConcerts(now: Date): Promise<UpcomingConcertView[]> {
   const concerts = await listConcertsFrom(startOfParisDay(now));
-  const counts = await countRegistrationsOfConcerts(concerts.map((concert) => concert.id));
-  const countBySessionId = new Map(counts.map((row) => [row.sessionId, row.registrationCount]));
   return await Promise.all(
     concerts.map(async (concert) => ({
       sessionId: concert.id,
@@ -79,7 +75,6 @@ export async function listUpcomingConcerts(now: Date): Promise<UpcomingConcertVi
       message: concert.publicMessage,
       posterUrl: await mintPosterUrl(concert.posterS3Key, now),
       prize: projectConcertPrize(concert.prizeLabel, concert.prizeIcon),
-      registrationCount: countBySessionId.get(concert.id) ?? NO_REGISTRATION,
     })),
   );
 }
@@ -197,6 +192,8 @@ async function saveAnswers(
   track: ExternalSongHit | null,
 ): Promise<ConcertRegistrationRow | null> {
   return await runInOneRegistrationTransaction(async (executor) => {
+    const isRegistrationHeld = await didLockRegistrationWithin(executor, registrationId);
+    if (!isRegistrationHeld) return null;
     const wishedSong = await resolveOrImportWishedSongWithin(executor, track);
     return await updateRegistrationAnswersWithin(executor, registrationId, {
       ...comingFor,
@@ -233,12 +230,12 @@ export async function amendRegistration(
   if (comingFor.kind === 'refused') return comingFor;
   const wished = await readWishedTrack(params.wishedTrackId);
   if (wished.kind === 'refused') return wished;
-  const updated = await saveAnswersAfterLostImportRace(
+  const registration = await saveAnswersAfterLostImportRace(
     params.registrationId,
     comingFor.answers,
     wished.track,
   );
-  const registration = updated ?? holder;
+  if (registration === null) return refuse('unknown-registration');
   return {
     kind: 'ok',
     registration: {

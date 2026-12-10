@@ -5,7 +5,15 @@ const ENTRY_POINT_URL = '/index.html';
 const SHELL_ASSETS = ['/', ENTRY_POINT_URL, '/manifest.webmanifest', '/icons/icon-192.png'];
 const READ_METHOD = 'GET';
 const API_PREFIX = '/api/';
-const UNCACHED_API_PREFIXES = ['/api/auth/', '/api/push/'];
+const UNCACHED_API_PREFIXES = ['/api/auth/', '/api/push/', '/api/oauth/'];
+const NETWORK_ONLY_PATHS = [
+  '/oauth/authorize',
+  '/oauth/token',
+  '/oauth/register',
+  '/oauth/revoke',
+  '/.well-known/',
+  '/mcp',
+];
 const HTML_CONTENT_TYPE = 'text/html';
 const OFFLINE_STATUS = 503;
 const DEFAULT_NOTIFICATION_TITLE = 'Talos';
@@ -24,6 +32,10 @@ function isCachedApiPath(pathname) {
     pathname.startsWith(API_PREFIX) &&
     !UNCACHED_API_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   );
+}
+
+function isNetworkOnlyPath(pathname) {
+  return NETWORK_ONLY_PATHS.some((prefix) => pathname.startsWith(prefix));
 }
 
 function isFingerprintedAssetPath(pathname) {
@@ -123,6 +135,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.pathname.startsWith(API_PREFIX)) return;
+  if (isNetworkOnlyPath(url.pathname)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstForShell(request));

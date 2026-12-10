@@ -16,6 +16,7 @@ const TRACKED_TABLES = [
   'socket_connection',
   'seat_claim',
   'avatar_claim',
+  'join_code_claim',
   'player',
   'game',
 ];
@@ -53,7 +54,7 @@ export async function setup(): Promise<void> {
   const externalUrl = process.env.DATABASE_URL;
   if (externalUrl === undefined || externalUrl.length === 0) {
     throw new Error(
-      'banana-rush back-e2e: DATABASE_URL must be set. Run via `pnpm --filter @borso-app/banana-rush run test`, which boots the sandbox Postgres.',
+      'banana-rush back-e2e: DATABASE_URL must be set. Run via `pnpm --filter @borso-app/banana-rush run test:e2e`, which boots the sandbox Postgres.',
     );
   }
   await applyMigrations(externalUrl);

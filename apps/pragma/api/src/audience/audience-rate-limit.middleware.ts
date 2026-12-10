@@ -6,7 +6,7 @@ import {
   isRateLimited,
   type RateLimitBudget,
 } from '../auth/rate-limit.utils';
-import { readClientAddress } from '../helpers/client-address/client-address.environment';
+import { readClientAddress } from '@borso/shared/http/client-address';
 
 const SECONDS_PER_MINUTE = 60;
 const MILLISECONDS_PER_SECOND = 1_000;

@@ -63,6 +63,14 @@ describe('changeOperationSchema', () => {
     expect(changeOperationSchema.safeParse({ ...upsert, kind: 'robot' }).success).toBe(false);
   });
 
+  it('appends one line to a document, refusing an empty line or one holding a newline', () => {
+    const append = { op: 'document.append', slug: 'etat/frictions', line: '- 2026-11-29 | a' };
+    expect(changeOperationSchema.safeParse(append).success).toBe(true);
+    expect(changeOperationSchema.safeParse({ ...append, line: '' }).success).toBe(false);
+    expect(changeOperationSchema.safeParse({ ...append, line: 'a\nb' }).success).toBe(false);
+    expect(changeOperationSchema.safeParse({ ...append, line: 'a\rb' }).success).toBe(false);
+  });
+
   it('refuses an operation it does not know', () => {
     expect(changeOperationSchema.safeParse({ op: 'entity.delete', slug: 'x' }).success).toBe(false);
   });
@@ -83,9 +91,63 @@ describe('changeOperationSchema', () => {
     ).toBe(false);
   });
 
+  it('lets a focus item name its topic page', () => {
+    expect(
+      changeOperationSchema.safeParse({
+        op: 'focus.replace',
+        items: [{ title: 'Livrer la revue Atlas', topic: 'second-brain/projets/revue-atlas' }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('deletes a draft by its slug alone', () => {
+    expect(
+      changeOperationSchema.safeParse({ op: 'draft.delete', slug: 'etat/brouillons/x' }).success,
+    ).toBe(true);
+    expect(changeOperationSchema.safeParse({ op: 'draft.delete' }).success).toBe(false);
+  });
+
+  it('deletes a commitment by a non-empty slug alone', () => {
+    expect(
+      changeOperationSchema.safeParse({ op: 'commitment.delete', slug: 'engagements/x' }).success,
+    ).toBe(true);
+    expect(changeOperationSchema.safeParse({ op: 'commitment.delete', slug: '' }).success).toBe(
+      false,
+    );
+    expect(changeOperationSchema.safeParse({ op: 'commitment.delete' }).success).toBe(false);
+  });
+
   it('closes a fact only by its uuid', () => {
     expect(
       changeOperationSchema.safeParse({ op: 'fact.close', id: 'abc', until: '2026-10' }).success,
+    ).toBe(false);
+  });
+
+  it('lets a todo update name the extra pairs to merge, an empty value included', () => {
+    const tagged: ChangeOperation = {
+      op: 'todo.update',
+      id: 'a1b2c3d4e5',
+      extra: [
+        ['sujet', 'second-brain/projets/revue-atlas'],
+        ['pret_lien', 'https://example.com/formulaire'],
+        ['pret_recap', ''],
+      ],
+    };
+    expect(changeOperationSchema.parse(tagged)).toEqual(tagged);
+  });
+
+  it.each([
+    [['pret_recap', 'a | b']],
+    [['pret_recap', 'a\nb']],
+    [['pret_recap', 'a\rb']],
+    [['pret|recap', 'a']],
+    [['pret\nrecap', 'a']],
+    [['', 'a']],
+    [['sujet']],
+  ])('refuses the todo update extra pair %j', (pair) => {
+    expect(
+      changeOperationSchema.safeParse({ op: 'todo.update', id: 'a1b2c3d4e5', extra: [pair] })
+        .success,
     ).toBe(false);
   });
 

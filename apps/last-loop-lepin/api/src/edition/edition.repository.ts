@@ -35,8 +35,8 @@ function rowToEdition(row: EditionRow): RaceEdition {
   };
 }
 
-export async function insertEdition(edition: RaceEdition): Promise<void> {
-  await getDatabase()
+export async function didInsertEdition(edition: RaceEdition): Promise<boolean> {
+  const written = await getDatabase()
     .insert(editionsTable)
     .values({
       slug: edition.slug,
@@ -48,7 +48,10 @@ export async function insertEdition(edition: RaceEdition): Promise<void> {
       intervalMinutes: edition.intervalMinutes,
       gpx: JSON.stringify(edition.gpx),
       status: edition.status,
-    });
+    })
+    .onConflictDoNothing()
+    .returning({ slug: editionsTable.slug });
+  return written.length > 0;
 }
 
 /**

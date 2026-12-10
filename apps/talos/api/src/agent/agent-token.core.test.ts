@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectAgentTokenName } from './agent-token.core';
+import { AGENT_TOKEN_NAMES, ASSISTANT_TOKEN_NAME, selectAgentTokenName } from './agent-token.core';
 
 const CONFIGURED = [
   { name: 'lecture', value: 'jeton-lecture' },
@@ -22,5 +22,12 @@ describe('selectAgentTokenName', () => {
   it('never matches an empty configured value', () => {
     expect(selectAgentTokenName('Bearer x', [{ name: 'build', value: '' }])).toBeNull();
     expect(selectAgentTokenName('Bearer', [{ name: 'build', value: '' }])).toBeNull();
+  });
+});
+
+describe('ASSISTANT_TOKEN_NAME', () => {
+  it('names the connector apart from every agent token, so no stored token answers to it', () => {
+    expect(ASSISTANT_TOKEN_NAME).toBe('mcp');
+    expect(AGENT_TOKEN_NAMES).not.toContain(ASSISTANT_TOKEN_NAME);
   });
 });

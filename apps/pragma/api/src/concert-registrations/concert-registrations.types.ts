@@ -11,6 +11,7 @@ export const CONCERT_REGISTRATION_REFUSALS = [
   'already-registered',
   'disposable-email',
   'invalid-registration-token',
+  'unknown-registration',
   'unknown-member',
   'unknown-track',
   'foreign-poster-key',
@@ -62,7 +63,6 @@ export interface UpcomingConcertView {
   readonly message: string | null;
   readonly posterUrl: string | null;
   readonly prize: ConcertPrize | null;
-  readonly registrationCount: number;
 }
 
 export interface AnnouncementView {

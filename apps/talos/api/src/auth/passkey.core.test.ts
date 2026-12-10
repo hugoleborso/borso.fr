@@ -85,6 +85,12 @@ describe('isChallengeUsable', () => {
     expect(isChallengeUsable(stored, 'authentication', NOW)).toBe(false);
   });
 
+  it('keeps a sign-in challenge and a consent challenge apart', () => {
+    const signIn = { purpose: 'authentication', expiresAt: new Date(NOW + 1) };
+    expect(isChallengeUsable(signIn, 'consent', NOW)).toBe(false);
+    expect(isChallengeUsable({ ...signIn, purpose: 'consent' }, 'consent', NOW)).toBe(true);
+  });
+
   it('refuses a challenge at its expiry instant', () => {
     expect(isChallengeUsable(stored, 'registration', NOW + 1)).toBe(false);
   });

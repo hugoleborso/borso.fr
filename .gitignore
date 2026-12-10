@@ -20,11 +20,6 @@ coverage/
 # while they exist.
 .claude/worktrees/
 
-# Per-session kaizen scratch file. Maintained during a task, consumed by
-# /after-task-kaizen once the work merges. Local-only by design.
-/KAIZEN.md
-/KAIZEN.*.md
-
 # Working file for the current refactoring branch (see the PR description).
 REFACTORING-BRIEF.md
 .eslintcache
@@ -93,6 +88,6 @@ docs/features/*/*/validation/.pending-upload/
 **/.impeccable/review/
 **/.impeccable/mocks/
 
-# Derived by .claude/hooks/posttool-lint-write.sh
+# Derived by scripts/hooks/checks/lint-write.core.ts
 /.oxlintrc.write.json
 /.oxlintrc.write.*

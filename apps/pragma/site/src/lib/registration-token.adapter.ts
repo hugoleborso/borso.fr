@@ -4,6 +4,8 @@
  */
 
 import { z } from 'zod';
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
+import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 
 const REGISTRATION_KEY_PREFIX = 'pragma.registration.';
 
@@ -18,18 +20,12 @@ function registrationKeyOfConcert(sessionId: string): string {
   return `${REGISTRATION_KEY_PREFIX}${sessionId}`;
 }
 
-function parseStoredRegistration(raw: string | null): StoredRegistration | null {
-  try {
-    const checked = storedRegistrationSchema.safeParse(JSON.parse(String(raw)));
-    return checked.success ? checked.data : null;
-  } catch {
-    return null;
-  }
-}
-
 // @FollowsBlueprint adapter-storage-keyed-by-record
 export function readStoredRegistration(sessionId: string): StoredRegistration | null {
-  return parseStoredRegistration(localStorage.getItem(registrationKeyOfConcert(sessionId)));
+  return parseStoredRecord(
+    deviceStorage.getItem(registrationKeyOfConcert(sessionId)),
+    storedRegistrationSchema,
+  );
 }
 
 export function rememberFirstRegistration(
@@ -37,5 +33,9 @@ export function rememberFirstRegistration(
   registration: StoredRegistration,
 ): void {
   if (readStoredRegistration(sessionId) !== null) return;
-  localStorage.setItem(registrationKeyOfConcert(sessionId), JSON.stringify(registration));
+  deviceStorage.setItem(registrationKeyOfConcert(sessionId), JSON.stringify(registration));
+}
+
+export function forgetRegistration(sessionId: string): void {
+  deviceStorage.removeItem(registrationKeyOfConcert(sessionId));
 }

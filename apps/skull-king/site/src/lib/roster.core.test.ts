@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import {
   canSeatAnother,
   canStartGame,
-  readLastPirate,
   readRegulars,
   rememberRegulars,
   replacePlayer,
@@ -262,18 +261,6 @@ describe('selectSeatsToCreate', () => {
 });
 
 const CAPTAIN = { ...suggestAvatar(5), companion: 'parrot', headwear: 'tricorne' } as const;
-
-describe('readLastPirate', () => {
-  it('reads back the last pirate this phone built', () => {
-    expect(readLastPirate(JSON.stringify(CAPTAIN))).toEqual(CAPTAIN);
-  });
-
-  it('answers no pirate for nothing stored, another shape, or text that is not JSON', () => {
-    expect(readLastPirate(null)).toBeNull();
-    expect(readLastPirate(JSON.stringify({ ...CAPTAIN, hair: 'mohawk' }))).toBeNull();
-    expect(readLastPirate('{')).toBeNull();
-  });
-});
 
 describe('selectNewSeatAvatar', () => {
   it('dresses a new seat as the last pirate this phone built', () => {

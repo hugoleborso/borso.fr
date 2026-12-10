@@ -58,6 +58,31 @@ export function formatMonth(isoDay: string, locale: string): string {
   });
 }
 
+export function formatDayAndMonth(isoDay: string, locale: string): string {
+  return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: UTC,
+  });
+}
+
+export function formatWeekdayAndDay(isoDay: string, locale: string): string {
+  return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    timeZone: UTC,
+  });
+}
+
+export function formatShortDayWithYear(isoDay: string, locale: string): string {
+  return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: UTC,
+  });
+}
+
 export function formatDayWithYear(isoDay: string, locale: string): string {
   return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
     day: 'numeric',
@@ -65,4 +90,22 @@ export function formatDayWithYear(isoDay: string, locale: string): string {
     year: 'numeric',
     timeZone: UTC,
   });
+}
+
+export function formatDayLetter(isoDay: string, locale: string): string {
+  return parseIsoDayAtNoonUtc(isoDay).toLocaleDateString(locale, {
+    weekday: 'narrow',
+    timeZone: UTC,
+  });
+}
+
+export function formatDayNumber(isoDay: string): string {
+  return String(Number(isoDay.slice(DAY_START, ISO_DAY_LENGTH)));
+}
+
+const DAYS_IN_A_WEEK = 7;
+
+export function selectWeekEnd(isoDay: string): string {
+  const daysToSunday = (DAYS_IN_A_WEEK - parseIsoDayAtNoonUtc(isoDay).getUTCDay()) % DAYS_IN_A_WEEK;
+  return addDaysToIsoDay(isoDay, daysToSunday);
 }

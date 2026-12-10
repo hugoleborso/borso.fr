@@ -118,4 +118,18 @@ describe('todoSchema', () => {
       todoSchema.safeParse({ id: 'a', text: 'b', done: false, dueDate: 'demain' }).success,
     ).toBe(false);
   });
+
+  it('carries a topic and a ready step whose recap may be null', () => {
+    const tagged = {
+      id: 'a',
+      text: 'b',
+      done: false,
+      topic: 'second-brain/projets/revue-atlas',
+      ready: { link: 'https://example.com/form', recap: null },
+    };
+    expect(todoSchema.parse(tagged)).toStrictEqual(tagged);
+    expect(
+      todoSchema.safeParse({ ...tagged, ready: { link: 'https://example.com/form' } }).success,
+    ).toBe(false);
+  });
 });

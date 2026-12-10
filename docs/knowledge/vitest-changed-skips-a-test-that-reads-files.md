@@ -33,3 +33,11 @@ The lazy glob loads nothing, so the test still reads the content with
 Tests that read migrations with `readdirSync`, such as each app's
 `migrations.audit.test.ts`, still run only in CI's full suite when a `.sql`
 file changes. A `.sql` file is not a module, so a glob does not help there.
+
+A test that spawns a shell script by path is skipped the same way. On PR #455,
+`pnpm exec vitest run --changed <sha>` at the repository root printed
+`No test files found` and exited 0, although
+`scripts/preflight-cloudfront-aliases.sh` had changed and
+`scripts/preflight-cloudfront-aliases.test.ts` runs it (measured by the
+technical validator). Run the test that names the script, found with
+`grep -rl <script-name> --include='*.test.ts' .`.

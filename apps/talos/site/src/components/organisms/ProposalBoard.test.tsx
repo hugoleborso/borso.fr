@@ -1,4 +1,6 @@
+import { fireEvent } from '@testing-library/react';
 import { act } from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import '../../i18n/i18n.setup';
@@ -29,6 +31,16 @@ interface StoredProposal {
   expiresOn?: string;
 }
 
+interface StoredDraft {
+  slug: string;
+  channel: string;
+  recipients: { name: string }[];
+  subject?: string;
+  status: string;
+  createdOn: string;
+  body: string;
+}
+
 function buildProposal(slug: string, status: string, title: string): StoredProposal {
   return {
     slug,
@@ -37,27 +49,58 @@ function buildProposal(slug: string, status: string, title: string): StoredPropo
     title,
     priority: 'normale',
     createdOn: '2026-10-04',
-    why: 'Parce que.',
+    why: 'Parce que **Alice Martin** attend.',
     draft: 'Un message.',
     options: [],
     decisions: [],
   };
 }
 
+function buildDraft(slug: string, status: string, createdOn: string): StoredDraft {
+  return {
+    slug,
+    channel: 'gmail',
+    recipients: [{ name: 'Alice Martin' }],
+    subject: `Objet ${slug}`,
+    status,
+    createdOn,
+    body: 'Bonjour Alice,\n\nVoici le point Atlas.',
+  };
+}
+
 const DECISION_PATH = /^\/api\/proposals\/([a-z0-9-]+)\/decision$/;
+const DRAFT_PATH = /^\/api\/drafts\/([a-z0-9-]+)$/;
 const decisionBodySchema = z.object({ decision: z.string(), option: z.string().optional() });
+
+interface Board {
+  readonly proposals: StoredProposal[];
+  readonly drafts: StoredDraft[];
+  readonly failing?: ReadonlySet<string>;
+  readonly held?: ReadonlyMap<string, Promise<undefined>>;
+}
+
 const sentDecisions: z.infer<typeof decisionBodySchema>[] = [];
 
-function serveProposals(proposals: StoredProposal[]): FetchStub {
+function serveBoard(board: Board): FetchStub {
   return stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
-    if (path === '/api/proposals') return jsonResponse(proposals);
+    await board.held?.get(`${request.method} ${path}`);
+    if (board.failing?.has(`${request.method} ${path}`) === true) {
+      return jsonResponse({ error: 'Panne.' }, 500);
+    }
+    if (path === '/api/proposals') return jsonResponse(board.proposals);
+    if (path === '/api/drafts') return jsonResponse({ items: board.drafts });
+    const draftSlug = DRAFT_PATH.exec(path)?.[1];
+    if (draftSlug !== undefined && request.method === 'DELETE') {
+      const index = board.drafts.findIndex((draft) => draft.slug === draftSlug);
+      board.drafts.splice(index, 1);
+      return jsonResponse({ ok: true });
+    }
     const slug = DECISION_PATH.exec(path)?.[1];
-    const proposal = proposals.find((candidate) => candidate.slug === slug);
+    const proposal = board.proposals.find((candidate) => candidate.slug === slug);
     if (proposal === undefined) return jsonResponse({ error: 'Proposition introuvable.' }, 404);
     if (request.method === 'DELETE') {
       proposal.status = 'proposee';
-      proposal.decisions.push('2026-10-05 10:13 : décision annulée');
       return jsonResponse(proposal);
     }
     const body = decisionBodySchema.parse(await request.json());
@@ -67,23 +110,62 @@ function serveProposals(proposals: StoredProposal[]): FetchStub {
   });
 }
 
-function findButton(tree: MountedTree, text: string): HTMLButtonElement | undefined {
+interface HeldResponse {
+  readonly promise: Promise<undefined>;
+  readonly release: () => void;
+}
+
+function holdResponse(): HeldResponse {
+  const releasers: (() => void)[] = [];
+  const promise = new Promise<undefined>((resolve) => {
+    releasers.push(() => {
+      resolve(undefined);
+    });
+  });
+  return {
+    promise,
+    release: () => {
+      for (const release of releasers) release();
+    },
+  };
+}
+
+function findButton(tree: MountedTree, name: string): HTMLButtonElement | undefined {
   return [...tree.container.querySelectorAll('button')].find(
-    (button) => button.textContent === text,
+    (button) => (button.getAttribute('aria-label') ?? button.textContent) === name,
   );
+}
+
+function ShownPath(): React.JSX.Element {
+  return <output data-path="">{useLocation().pathname}</output>;
 }
 
 function mountBoard(): MountedTree {
   return mountWithClient(
     createIsolatedQueryClient(),
-    <>
-      <ProposalBoard />
+    <MemoryRouter initialEntries={['/proposals']}>
+      <Routes>
+        <Route path="/proposals" element={<ProposalBoard />} />
+        <Route path="*" element={null} />
+      </Routes>
+      <ShownPath />
       <ToastViewport />
-    </>,
+    </MemoryRouter>,
   );
 }
 
-describe('a proposal that offers choices on the Décider tab', () => {
+function readPath(tree: MountedTree): string {
+  return tree.container.querySelector('[data-path]')?.textContent ?? '';
+}
+
+function swipeLeft(card: HTMLElement, distance: number): void {
+  fireEvent.pointerDown(card, { button: 0, clientX: 300, clientY: 100 });
+  fireEvent.pointerMove(card, { clientX: 300 - distance, clientY: 100 });
+  fireEvent.pointerUp(card);
+  fireEvent.click(card);
+}
+
+describe('« Talos propose », the proposals', () => {
   let fetchStub: FetchStub | null = null;
 
   afterEach(() => {
@@ -91,103 +173,256 @@ describe('a proposal that offers choices on the Décider tab', () => {
       dismissToast();
     });
     fetchStub?.restore();
+    sentDecisions.splice(0);
   });
 
-  it('shows one button per option instead of Accept, and one tap sends the choice', async () => {
-    fetchStub = serveProposals([
-      {
-        ...buildProposal('2026-10-04-course', 'proposee', 'Caler la course'),
-        options: ['mardi', 'jeudi', 'pas cette semaine'],
-      },
-    ]);
-    sentDecisions.splice(0);
-    const tree = mountBoard();
-    await flushUntil(() => findButton(tree, 'jeudi') !== undefined);
-    expect(findButton(tree, 'mardi')).toBeDefined();
-    expect(findButton(tree, 'pas cette semaine')).toBeDefined();
-    expect(findButton(tree, 'Refuser')).toBeDefined();
-    expect(findButton(tree, 'Accepter')).toBeUndefined();
-    act(() => {
-      findButton(tree, 'jeudi')?.click();
+  it('counts both lists in the toggle, and shows each card with its label line and its plain reason', async () => {
+    fetchStub = serveBoard({
+      proposals: [
+        buildProposal('2026-10-04-cv', 'proposee', 'Envoyer le CV'),
+        {
+          ...buildProposal('2026-10-04-appris-relances', 'proposee', 'Relancer plus tôt'),
+          category: 'construction',
+        },
+      ],
+      drafts: [buildDraft('relance-atlas', 'pret', '2026-10-03')],
     });
-    await flushUntil(() => sentDecisions.length > 0);
-    expect(sentDecisions).toEqual([{ decision: 'acceptee', option: 'jeudi' }]);
+    const tree = mountBoard();
+    await flushUntil(() => tree.container.textContent.includes('Propositions · 2'));
+    expect(tree.container.textContent).toContain('Brouillons · 1');
+    expect(tree.container.textContent).toContain('Talos propose');
+    expect(tree.container.textContent).toContain('Apprentissage');
+    expect(tree.container.textContent).toContain('Parce que Alice Martin attend.');
+    expect(tree.container.textContent).toContain('Tap : accepter · glisser à gauche : refuser');
     tree.unmount();
   });
-});
 
-describe('going back on a proposal decision', () => {
-  let fetchStub: FetchStub | null = null;
-
-  afterEach(() => {
-    act(() => {
-      dismissToast();
+  it('accepts a card without options on a tap, takes it off the list, and undoes it from the toast', async () => {
+    fetchStub = serveBoard({
+      proposals: [buildProposal('2026-10-04-cv', 'proposee', 'Envoyer le CV')],
+      drafts: [],
     });
-    fetchStub?.restore();
-  });
-
-  it('undoes an acceptance from the toast and reopens the form with the comment field', async () => {
-    fetchStub = serveProposals([buildProposal('2026-10-04-cv', 'proposee', 'Envoyer le CV')]);
     const tree = mountBoard();
-    await flushUntil(() => findButton(tree, 'Accepter') !== undefined);
-    expect(tree.container.querySelector('textarea')).toBeNull();
+    await flushUntil(() => findButton(tree, 'Accepter : Envoyer le CV') !== undefined);
     act(() => {
-      findButton(tree, 'Accepter')?.click();
+      findButton(tree, 'Accepter : Envoyer le CV')?.click();
     });
-    await flushUntil(() => findButton(tree, 'Annuler') !== undefined);
+    await flushUntil(() => tree.container.textContent.includes('Acceptée : Envoyer le CV'));
+    expect(sentDecisions).toEqual([{ decision: 'acceptee' }]);
+    expect(findButton(tree, 'Accepter : Envoyer le CV')).toBeUndefined();
+    expect(tree.container.textContent).toContain('Propositions · 0');
+    expect(tree.container.textContent).toContain('Rien à décider. Talos repassera ce soir.');
     act(() => {
       findButton(tree, 'Annuler')?.click();
     });
-    await flushUntil(() => tree.container.querySelector('textarea') !== null);
-    expect(findButton(tree, 'Accepter')).toBeDefined();
+    await flushUntil(() => findButton(tree, 'Accepter : Envoyer le CV') !== undefined);
     expect(fetchStub.calls.map((request) => request.method)).toContain('DELETE');
     tree.unmount();
   });
 
-  it('reopens a proposal decided earlier from the history', async () => {
-    fetchStub = serveProposals([buildProposal('2026-10-03-salle', 'refusee', 'Réserver la salle')]);
+  it("accepts a second card tapped while the first card's decision is still writing", async () => {
+    const firstDecision = holdResponse();
+    fetchStub = serveBoard({
+      proposals: [
+        buildProposal('2026-10-04-cv', 'proposee', 'Envoyer le CV'),
+        buildProposal('2026-10-04-salle', 'proposee', 'Réserver la salle'),
+      ],
+      drafts: [],
+      held: new Map([['POST /api/proposals/2026-10-04-cv/decision', firstDecision.promise]]),
+    });
+    const tree = mountBoard();
+    await flushUntil(() => findButton(tree, 'Accepter : Réserver la salle') !== undefined);
+    act(() => {
+      findButton(tree, 'Accepter : Envoyer le CV')?.click();
+    });
+    await flushUntil(() => findButton(tree, 'Accepter : Envoyer le CV') === undefined);
+    act(() => {
+      findButton(tree, 'Accepter : Réserver la salle')?.click();
+    });
+    firstDecision.release();
+    await flushUntil(() => sentDecisions.length === 2);
+    const decisionPaths = fetchStub.calls
+      .filter((request) => request.method === 'POST')
+      .map((request) => new URL(request.url).pathname);
+    expect(decisionPaths).toEqual([
+      '/api/proposals/2026-10-04-cv/decision',
+      '/api/proposals/2026-10-04-salle/decision',
+    ]);
+    tree.unmount();
+  });
+
+  it('opens the full card of a proposal with options on a tap, deciding nothing', async () => {
+    fetchStub = serveBoard({
+      proposals: [
+        {
+          ...buildProposal('2026-10-04-course', 'proposee', 'Caler la course'),
+          options: ['mardi', 'jeudi', 'pas cette semaine'],
+        },
+      ],
+      drafts: [],
+    });
+    const tree = mountBoard();
+    await flushUntil(() => findButton(tree, 'Ouvrir : Caler la course') !== undefined);
+    expect(tree.container.textContent).toContain('Action · 3 choix');
+    act(() => {
+      findButton(tree, 'Ouvrir : Caler la course')?.click();
+    });
+    await flushUntil(() => readPath(tree) === '/proposals/2026-10-04-course');
+    expect(sentDecisions).toEqual([]);
+    tree.unmount();
+  });
+
+  it('refuses a card swiped left past the threshold, and decides nothing on a shorter swipe', async () => {
+    fetchStub = serveBoard({
+      proposals: [
+        {
+          ...buildProposal('2026-10-04-course', 'proposee', 'Caler la course'),
+          options: ['mardi', 'jeudi'],
+        },
+      ],
+      drafts: [],
+    });
+    const tree = mountBoard();
+    await flushUntil(() => findButton(tree, 'Ouvrir : Caler la course') !== undefined);
+    const card = findButton(tree, 'Ouvrir : Caler la course');
+    if (card === undefined) throw new Error('no card');
+    swipeLeft(card, 40);
+    expect(readPath(tree)).toBe('/proposals');
+    swipeLeft(card, 100);
+    await flushUntil(() => tree.container.textContent.includes('Refusée : Caler la course'));
+    expect(sentDecisions).toEqual([{ decision: 'refusee' }]);
+    tree.unmount();
+  });
+
+  it('reopens a proposal decided earlier from the history, and folds an expired one', async () => {
+    fetchStub = serveBoard({
+      proposals: [
+        buildProposal('2026-10-03-salle', 'refusee', 'Réserver la salle'),
+        {
+          ...buildProposal('2026-09-01-vieux', 'proposee', 'Vieux sujet'),
+          expiresOn: '2026-09-02',
+        },
+      ],
+      drafts: [],
+    });
     const tree = mountBoard();
     await flushUntil(() => findButton(tree, 'Revenir sur ma décision') !== undefined);
-    expect(findButton(tree, 'Refuser')).toBeUndefined();
+    expect(tree.container.textContent).toContain('Expirée (1)');
     act(() => {
       findButton(tree, 'Revenir sur ma décision')?.click();
     });
-    await flushUntil(() => findButton(tree, 'Refuser') !== undefined);
-    expect(tree.container.querySelector('textarea')).not.toBeNull();
-    await flushUntil(() => tree.container.textContent.includes('Décision annulée'));
+    await flushUntil(() => findButton(tree, 'Accepter : Réserver la salle') !== undefined);
     tree.unmount();
   });
 
-  it('offers no way back on a proposal Talos has already carried out', async () => {
-    fetchStub = serveProposals([buildProposal('2026-10-02-fait', 'faite', 'Déjà fait')]);
-    const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('Déjà fait'));
-    expect(findButton(tree, 'Revenir sur ma décision')).toBeUndefined();
-    tree.unmount();
-  });
-
-  it('takes a decided card off the board at once and names it in the toast', async () => {
-    fetchStub = serveProposals([buildProposal('2026-10-04-cv', 'proposee', 'Envoyer le CV')]);
-    const tree = mountBoard();
-    await flushUntil(() => findButton(tree, 'Accepter') !== undefined);
-    act(() => {
-      findButton(tree, 'Accepter')?.click();
+  it('keeps the drafts count when the proposals cannot be read', async () => {
+    fetchStub = serveBoard({
+      proposals: [],
+      drafts: [buildDraft('relance-atlas', 'pret', '2026-10-03')],
+      failing: new Set(['GET /api/proposals']),
     });
-    await flushUntil(() => findButton(tree, 'Accepter') === undefined);
-    await flushUntil(() => tree.container.textContent.includes('Acceptée : Envoyer le CV'));
-    expect(tree.container.textContent).toContain('Historique (1)');
-    expect(findButton(tree, 'Annuler')).toBeDefined();
+    const tree = mountBoard();
+    await flushUntil(() => tree.container.textContent.includes('Réessayer'));
+    await flushUntil(() => tree.container.textContent.includes('Brouillons · 1'));
+    expect(tree.container.textContent).not.toContain('Propositions ·');
+    tree.unmount();
+  });
+});
+
+describe('« Talos propose », the ready drafts', () => {
+  let fetchStub: FetchStub | null = null;
+
+  afterEach(() => {
+    act(() => {
+      dismissToast();
+    });
+    fetchStub?.restore();
+  });
+
+  async function openDrafts(board: Board): Promise<MountedTree> {
+    fetchStub = serveBoard(board);
+    const tree = mountBoard();
+    await flushUntil(() => findButton(tree, 'Brouillons · 2') !== undefined);
+    act(() => {
+      findButton(tree, 'Brouillons · 2')?.click();
+    });
+    await flushUntil(() => tree.container.textContent.includes('Objet neuf'));
+    return tree;
+  }
+
+  it('lists the ready drafts newest first, each opening its draft, and deletes one after its confirmation only', async () => {
+    const tree = await openDrafts({
+      proposals: [],
+      drafts: [
+        buildDraft('ancien', 'pret', '2026-10-01'),
+        buildDraft('neuf', 'pret', '2026-10-05'),
+        buildDraft('parti', 'envoye', '2026-10-06'),
+      ],
+    });
+    const subjects = [...tree.container.querySelectorAll('li p.text-ink')].map(
+      (line) => line.textContent,
+    );
+    expect(subjects).toEqual(['Objet neuf', 'Objet ancien']);
+    expect(tree.container.textContent).toContain('Gmail · Alice Martin');
+    expect(tree.container.querySelector('a[href="/drafts/neuf"]')).not.toBeNull();
+    const firstDelete = (): HTMLButtonElement | undefined => findButton(tree, 'Supprimer');
+    act(() => {
+      firstDelete()?.click();
+    });
+    expect(tree.container.textContent).toContain(
+      'Supprimer ici ? Le brouillon Gmail ou Slack reste.',
+    );
+    act(() => {
+      findButton(tree, 'Annuler')?.click();
+    });
+    expect(tree.container.textContent).not.toContain('Supprimer ici ?');
+    act(() => {
+      firstDelete()?.click();
+    });
+    act(() => {
+      findButton(tree, 'Supprimer')?.click();
+    });
+    await flushUntil(() => tree.container.textContent.includes('Brouillon supprimé'));
+    expect(tree.container.textContent).not.toContain('Objet neuf');
+    expect(tree.container.textContent).toContain('Brouillons · 1');
+    const deletions = fetchStub?.calls.filter((request) => request.method === 'DELETE') ?? [];
+    expect(deletions.map((request) => new URL(request.url).pathname)).toEqual(['/api/drafts/neuf']);
+    expect(findButton(tree, 'Annuler')).toBeUndefined();
     tree.unmount();
   });
 
-  it('folds an expired proposal under « Expirées », with no way to decide it', async () => {
-    fetchStub = serveProposals([
-      { ...buildProposal('2026-09-01-vieux', 'proposee', 'Vieux sujet'), expiresOn: '2026-09-02' },
-    ]);
+  it('brings the draft back and says the error when the deletion fails', async () => {
+    const tree = await openDrafts({
+      proposals: [],
+      drafts: [
+        buildDraft('ancien', 'pret', '2026-10-01'),
+        buildDraft('neuf', 'pret', '2026-10-05'),
+      ],
+      failing: new Set(['DELETE /api/drafts/neuf']),
+    });
+    act(() => {
+      findButton(tree, 'Supprimer')?.click();
+    });
+    act(() => {
+      findButton(tree, 'Supprimer')?.click();
+    });
+    await flushUntil(() => tree.container.textContent.includes('Panne.'));
+    expect(tree.container.textContent).toContain('Objet neuf');
+    expect(tree.container.textContent).toContain('Brouillons · 2');
+    tree.unmount();
+  });
+
+  it('says so when no draft is ready', async () => {
+    fetchStub = serveBoard({
+      proposals: [],
+      drafts: [buildDraft('parti', 'envoye', '2026-10-06')],
+    });
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('Expirée (1)'));
-    expect(tree.container.textContent).toContain('0 en attente');
-    expect(findButton(tree, 'Accepter')).toBeUndefined();
+    await flushUntil(() => findButton(tree, 'Brouillons · 0') !== undefined);
+    act(() => {
+      findButton(tree, 'Brouillons · 0')?.click();
+    });
+    expect(tree.container.textContent).toContain('Aucun brouillon prêt');
     tree.unmount();
   });
 });

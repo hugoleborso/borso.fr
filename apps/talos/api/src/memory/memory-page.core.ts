@@ -36,14 +36,18 @@ export interface SelectedRecord {
   readonly record: RecordWithBody;
 }
 
+export function isDraftVisible(draft: { readonly removed: boolean | null }): boolean {
+  return draft.removed !== true;
+}
+
 export function selectRecord(
   commitment: RecordWithBody | null,
   proposal: RecordWithBody | null,
-  draft: RecordWithBody | null,
+  draft: (RecordWithBody & { readonly removed: boolean | null }) | null,
 ): SelectedRecord | null {
   if (commitment !== null) return { type: 'commitment', record: commitment };
   if (proposal !== null) return { type: 'proposal', record: proposal };
-  if (draft !== null) return { type: 'draft', record: draft };
+  if (draft !== null && isDraftVisible(draft)) return { type: 'draft', record: draft };
   return null;
 }
 

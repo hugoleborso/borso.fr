@@ -113,6 +113,25 @@ blueprints are `repository-write-refused-by-the-primary-key`,
 `repository-owned-transaction-losing-a-race-quietly` and
 `schema-dsql-constraints`.
 
+A rule about the current state of one row, such as "still in the lobby" or "no
+rematch announced yet", is held the same way by the write's own `WHERE`. The
+update names the state it expects, `UPDATE game SET … WHERE id = $1 AND
+rematch_join_code IS NULL RETURNING id`, and no row back is the refusal. A
+write that only depends on that state, such as seating a player in a lobby,
+claims it by updating the row to the value it already holds. Local Postgres
+makes the second writer wait and then match no row. Aurora DSQL has no row
+locks and aborts the second commit with `OC000` or `40001` instead, so the
+whole read and write runs again under `retryOnConflictAbort` from
+`@borso/shared/persistence/database/conflict-abort`, and the retry reads the
+winner's write.
+
+No lint rule holds this. A read followed by an insert in one function also
+matches every service that reads inside a transaction it has already claimed,
+and a scan in November 2026 of every `apps/*/api/src` function that awaits a
+`find`, `list` or `get` and then an `insert` or `create` found 22 such false
+alarms among its 29 matches (measured). The claim primitives above, this section and the
+**Scale** category of `/technical-validation` hold it instead.
+
 The same question applies to anything a process keeps for itself, such as a
 counter or a cache in a module variable: two Lambda instances each hold their
 own copy, so a rule held there holds per instance and not for the application.
@@ -183,7 +202,7 @@ so it is a pure function of the error and it has tests.
 ## Who the client is
 
 A limit that counts per client, such as a sign-in rate limit, keys on
-`readClientAddress(context)` from `helpers/client-address/`, never on a request
+`readClientAddress(context)` from `@borso/shared/http/client-address`, never on a request
 header. `X-Forwarded-For` begins with whatever the client sent and CloudFront
 only appends after it, so a key read from it is chosen by the attacker. The
 helper trusts the viewer address that the CloudFront function writes only when

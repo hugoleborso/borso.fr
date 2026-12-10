@@ -1,12 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
+import { OLDEST_SUPPORTED_BROWSERS } from '@borso/shared/build/browser-floor';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type PluginOption } from 'vite';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-const LOCAL_API_PORT = 3001;
+const LOCAL_API_PORT = 3008;
 const LOCAL_API_ORIGIN = `http://localhost:${LOCAL_API_PORT}`;
 const API_PATH_PREFIXES = [
   '/api',
@@ -56,6 +57,9 @@ export default defineConfig({
   build: {
     outDir: OUTPUT_DIRECTORY,
     emptyOutDir: true,
+    target: OLDEST_SUPPORTED_BROWSERS,
+    cssTarget: OLDEST_SUPPORTED_BROWSERS,
+    cssMinify: 'lightningcss',
     sourcemap: sentryAuthToken === undefined ? false : 'hidden',
   },
   plugins: [

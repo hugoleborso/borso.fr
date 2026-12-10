@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Start and stop one app's dev server without touching anyone else's.
 #
-#   scripts/dev-server.sh start <app> [--as <label>]   prints the site URL once it answers
+#   scripts/dev-server.sh start <app> [--as <label>]   prints the site URL once site and API answer
 #   scripts/dev-server.sh stop  <app> [--as <label>]   stops that server and every child it started
-#   scripts/dev-server.sh url   <app> [--as <label>]   prints the URL of a running one
 #
 # Agents share this machine. A server started with `pnpm dev &` shares the
 # caller's process group, so the only way left to stop it was a name pattern,
-# and `pretool-no-broad-kill.sh` refused that 86 times across the archived
+# and `scripts/hooks/checks/no-broad-kill.core.ts` refused that 86 times across the archived
 # friction logs by 2026-11-16. This script starts the server as the leader of
 # its own session and keeps that id, so `stop` kills exactly its group.
 # The label tells two agents running the same app apart. It defaults to main.
@@ -21,7 +20,7 @@ STATE_DIR="${TMPDIR:-/tmp}/borso-dev-servers"
 START_TIMEOUT_SECONDS=180
 
 usage() {
-  echo "usage: scripts/dev-server.sh start|stop|url <app> [--as <label>]" >&2
+  echo "usage: scripts/dev-server.sh start|stop <app> [--as <label>]" >&2
   exit 2
 }
 
@@ -48,14 +47,23 @@ running_group() {
 }
 
 site_url() {
-  grep -oE 'Local:[[:space:]]+http://localhost:[0-9]+/' "$LOG_FILE" 2>/dev/null |
+  grep -aoE 'Local:[[:space:]]+http://localhost:[0-9]+/' "${1:-$LOG_FILE}" 2>/dev/null |
     tail -1 | grep -oE 'http://localhost:[0-9]+/'
+}
+
+api_answers() {
+  [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] || grep -aqE '^\[api\] .*listening on http' "$LOG_FILE"
 }
 
 case "$ACTION" in
   start)
+    for other in "$STATE_DIR/$APP".*.pgid; do
+      [[ -d "$REPO_ROOT/apps/$APP/api" && "$other" != "$GROUP_FILE" ]] && GROUP_FILE="$other" running_group >/dev/null || continue
+      echo "[dev-server] $APP already runs, and a second one would share its API ports. Use it: $(site_url "${other%.pgid}.log")" >&2
+      exit 1
+    done
     if running_group >/dev/null; then
-      echo "[dev-server] $APP ($LABEL) already runs, log $LOG_FILE" >&2
+      echo "[dev-server] $APP ($LABEL) already runs, log $LOG_FILE. Its seed loaded when it started, so stop then start to load a changed seed." >&2
     else
       rm -f "$GROUP_FILE"
       : >"$LOG_FILE"
@@ -64,7 +72,7 @@ case "$ACTION" in
       until [[ -s "$GROUP_FILE" ]]; do sleep 0.1; done
     fi
     for ((second = 0; second < START_TIMEOUT_SECONDS; second++)); do
-      site_url >/dev/null && break
+      site_url >/dev/null && api_answers && break
       running_group >/dev/null || {
         echo "[dev-server] $APP exited before it answered. Log:" >&2
         tail -20 "$LOG_FILE" >&2
@@ -72,18 +80,12 @@ case "$ACTION" in
       }
       sleep 1
     done
-    grep -E '^\[dev:db\]' "$LOG_FILE" >&2 || true
+    grep -aE '^\[dev:db\]' "$LOG_FILE" >&2 || true
+    grep -aE '^\[api\] \[dev:api\]' "$LOG_FILE" | sed 's/^\[api\] //' | awk '!seen[$0]++' >&2 || true
     site_url || {
       echo "[dev-server] $APP printed no URL within ${START_TIMEOUT_SECONDS}s, log $LOG_FILE" >&2
       exit 1
     }
-    ;;
-  url)
-    running_group >/dev/null || {
-      echo "[dev-server] $APP ($LABEL) is not running" >&2
-      exit 1
-    }
-    site_url
     ;;
   stop)
     if group="$(running_group)"; then

@@ -1,11 +1,9 @@
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
-const LINE_COMMENT_PATTERN = /--[^\n]*/g;
+const COMMENT_PATTERN = /--[^\n]*|\/\*[\s\S]*?\*\//g;
 const MASKED_CHARACTER = '\u0001';
 
-function maskLineComments(statement: string): string {
-  return statement.replace(LINE_COMMENT_PATTERN, (comment) =>
-    MASKED_CHARACTER.repeat(comment.length),
-  );
+export function maskComments(statement: string): string {
+  return statement.replace(COMMENT_PATTERN, (comment) => MASKED_CHARACTER.repeat(comment.length));
 }
 
 function rewriteOutsideComments(
@@ -13,7 +11,7 @@ function rewriteOutsideComments(
   pattern: RegExp,
   substitute: (found: RegExpExecArray) => string,
 ): string {
-  const found = pattern.exec(maskLineComments(statement));
+  const found = pattern.exec(maskComments(statement));
   if (found === null) return statement;
   const end = found.index + found[0].length;
   return statement.slice(0, found.index) + substitute(found) + statement.slice(end);
@@ -45,7 +43,7 @@ export function stripUsingClause(statement: string): string {
 }
 
 export function asyncifyIndex(statement: string): string {
-  if (!CREATE_INDEX_ANYWHERE.test(maskLineComments(statement))) return statement;
+  if (!CREATE_INDEX_ANYWHERE.test(maskComments(statement))) return statement;
   const withoutAsync = rewriteOutsideComments(
     rewriteOutsideComments(statement, ALREADY_ASYNC_INDEX, () => 'INDEX'),
     ALREADY_ASYNC_AFTER_IF_NOT_EXISTS,

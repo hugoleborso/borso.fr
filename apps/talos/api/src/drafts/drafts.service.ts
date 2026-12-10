@@ -19,6 +19,7 @@ import {
 } from './drafts.core';
 
 const DRAFTS_DIRECTORY = 'etat/brouillons';
+const DELETE_SUMMARY_PREFIX = 'pwa : brouillon supprimé';
 
 function readChangedDraft(outcome: DraftStatusOutcome): Draft {
   if (outcome.kind === 'not-found') throw new TalosError('draft-not-found');
@@ -58,6 +59,17 @@ async function editStoredDraft(
     change.now,
   );
   return fileEdit.outcome;
+}
+
+export async function deleteDraft(slug: string, now: Date): Promise<void> {
+  const memorySlug = stripMarkdownExtension(buildDraftPath(slug));
+  if ((await renderMemoryDraft(memorySlug)) === null) throw new TalosError('draft-not-found');
+  const response = await recordPwaChanges(
+    `${DELETE_SUMMARY_PREFIX} ${slug}`,
+    [{ op: 'draft.delete', slug: memorySlug }],
+    now,
+  );
+  if (response.results[0]?.status !== 'updated') throw new TalosError('draft-not-found');
 }
 
 export async function changeDraftStatus(change: DraftChange): Promise<Draft> {

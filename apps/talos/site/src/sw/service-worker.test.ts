@@ -98,6 +98,32 @@ describe('sw.js, the worker that ships', () => {
     expect(await worker.respondTo({ url: `${ORIGIN}/api/push/public-key` })).toBeUndefined();
   });
 
+  it('leaves the authorization and MCP paths to the network', async () => {
+    const worker = loadServiceWorker(serveAlways(buildResponse('{}', 'application/json')));
+    for (const path of [
+      '/oauth/authorize?client_id=a',
+      '/oauth/token',
+      '/oauth/register',
+      '/oauth/revoke',
+      '/.well-known/oauth-protected-resource/mcp',
+      '/mcp',
+    ]) {
+      expect(await worker.respondTo({ url: `${ORIGIN}${path}`, mode: 'navigate' })).toBeUndefined();
+    }
+    expect(await worker.caches.match('/index.html')).toBeUndefined();
+  });
+
+  it('opens the consent page as an ordinary screen of the app', async () => {
+    const worker = loadServiceWorker(serveAlways(buildResponse('<!doctype html>', 'text/html')));
+    const served = await worker.respondTo({ url: `${ORIGIN}/oauth/consent?a=b`, mode: 'navigate' });
+    expect(served?.body).toBe('<!doctype html>');
+  });
+
+  it('does not cache the assistant grants', async () => {
+    const worker = loadServiceWorker(serveAlways(buildResponse('{}', 'application/json')));
+    expect(await worker.respondTo({ url: `${ORIGIN}/api/oauth/grants` })).toBeUndefined();
+  });
+
   it('answers a navigation from the network and stores it as the entry point', async () => {
     const worker = loadServiceWorker(serveAlways(buildResponse('<!doctype html>', 'text/html')));
     const served = await worker.respondTo({ url: `${ORIGIN}/todos`, mode: 'navigate' });
