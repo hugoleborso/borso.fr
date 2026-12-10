@@ -4,7 +4,7 @@ The operator asked to merge every open Dependabot pull request. This branch carr
 
 ## Who it is for
 
-The next maintainer, who gets the current linters. Users see no change.
+The next maintainer, who gets the current linters. Users see one change: borsouvertures lists its bundled openings where a wrong-shaped download used to blank the app.
 
 ## Behaviour
 
