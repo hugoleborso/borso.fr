@@ -7,29 +7,37 @@ is relative to `apps/borsouvertures/`.
 ## Account
 
 - Nobody can create an account through the app. Only a script writes the
-  operator's password, and a sign-in before it did is refused as not set up.
+  operator's password.
+
+Held by: `auth.controller.test.ts` › has no enrolment route
+
+- A sign-in before that script wrote the password is refused as not set up.
 
 Held by: `auth.controller.test.ts` › answers auth-not-bootstrapped to a sign-in before the script wrote the credential
 
 - A sign-in lasts 30 days, in a cookie the page's scripts cannot read.
 
-Held by: `session-cookie.utils.test.ts` › lasts thirty days, and the cookie max age says the same in seconds
+Held by: `auth.controller.test.ts` › signs the operator in with an HttpOnly, SameSite=Strict cookie that the session route accepts
 
 - Rotating the account's epoch ends every session issued before it, so a lost
   device can be signed out.
 
 Held by: `operator-session.core.test.ts` › refuses a session issued before the script rotated the epoch
 
-- The sixth failed sign-in from one address within 15 minutes is refused, even
-  with the right password, so the password cannot be guessed by brute force.
+- The sixth failed sign-in from one address is refused, even with the right
+  password, so the password cannot be guessed by brute force.
 
 Held by: `auth.controller.test.ts` › rate limits the sixth failed sign-in, even with the right password
+
+- Failed sign-ins are counted over the last 15 minutes.
+
+Held by: `rate-limit.utils.test.ts` › starts the window fifteen minutes before now
 
 - A batch of events pushed twice is stored once.
 
 Held by: `api/src/review-events/review-events.controller.test.ts` › stores a batch pushed twice once, and answers the stored receivedAt both times
 
-- A refused push keeps the batch queued and shows that sync is paused.
+- A refused push shows that sync is paused.
 
 Held by: `site/src/review/sync.core.test.ts` › shows synced after a full exchange and sync paused after a refusal
 

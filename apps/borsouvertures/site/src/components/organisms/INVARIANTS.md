@@ -14,8 +14,12 @@ Held by: `site/src/routes/OpeningTrainerPage.explorer.test.tsx` › takes a move
 
 Held by: `site/src/routes/OpeningTrainerPage.explorer.test.tsx` › names the opening at each step, and lists the moves the book knows
 
-- Adding a line to the reader's deck refuses a line it already holds, or one
-  with no move of the reader's side.
+- Adding a line to the reader's deck refuses a line it already holds.
+
+Held by: `site/src/routes/OpeningTrainerPage.explorer.test.tsx` › adds a line to My lines, refuses it a second time, shows it on Decks and removes it
+
+- Adding a line to the reader's deck refuses one with no move of the reader's
+  side.
 
 Held by: `site/src/routes/OpeningTrainerPage.explorer.test.tsx` › refuses a line that holds no move of the side he plays
 

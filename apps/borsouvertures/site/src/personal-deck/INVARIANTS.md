@@ -6,15 +6,23 @@ is relative to `apps/borsouvertures/`.
 
 ## Personal deck
 
-- A line is refused when it holds no move of the reader, or when the deck
-  already holds it whole or as the start of a longer line.
+- A line is refused when it holds no move of the reader.
+
+Held by: `personal-deck.core.test.ts` › refuses a line holding no move of the reader, and a line the board refuses
+
+- A line is refused when the deck already holds it whole or as the start of a
+  longer line.
 
 Held by: `personal-deck.core.test.ts` › refuses a line the deck already holds, whole or as the start of a longer one
 
-- A line is refused when it gives the reader a second move at a position of
-  the deck, even one reached by another move order.
+- A line is refused when it gives the reader a second move at a position of the
+  deck.
 
 Held by: `personal-deck.core.test.ts` › refuses a line where the reader has another move at a position of the deck
+
+- A line is also refused when another move order reaches that position.
+
+Held by: `personal-deck.core.test.ts` › finds a conflict reached by another move order
 
 - A line that extends another replaces it.
 
