@@ -10,8 +10,16 @@ is relative to `apps/borso-fr/`.
 
 Held by: `animation.core.test.ts` › leaves the rectangles alone in %s when the reader asked for less motion
 
-- Each rectangle's entry bloom waits by its position, offset by its identity,
-  so the same rectangle always blooms at the same moment.
+- A rectangle's entry bloom waits longer the later its position.
+
+Held by: `animation.core.test.ts` › staggers later rectangles more than earlier ones
+
+- Two rectangles at the same position bloom at different moments, told apart
+  by their identity.
+
+Held by: `animation.core.test.ts` › separates two rectangles at the same position by their identifier
+
+- The same rectangle always blooms at the same moment.
 
 Held by: `animation.core.test.ts` › gives the same rectangle the same delay every time
 
@@ -32,9 +40,13 @@ Held by: `painting.utils.test.ts` › paints the same canvas the seed has always
 
 Held by: `url-state.utils.test.ts` › round-trips through readUrlState for valid inputs
 
-- The space bar composes anew, except while the reader types in a field.
+- The space bar composes anew.
 
 Held by: `keyboard.utils.test.ts` › returns true for a Space keydown on the document body
+
+- The space bar does not compose while the reader types in a field.
+
+Held by: `keyboard.utils.test.ts` › returns false when typing inside an <input>
 
 ## Palette
 
@@ -54,8 +66,12 @@ Held by: `painting.utils.test.ts` › holds back the first fill matching the pap
 
 Held by: `painting.utils.test.ts` › produces non-overlapping rectangles tiling the unit square
 
-- No cut leaves a side below a minimum, so the drawing ends even when the
-  requested count cannot be reached.
+- No cut leaves a side below a minimum.
+
+Held by: `painting.utils.test.ts` › leaves no rectangle smaller than the minimum dimension, however high the complexity
+
+- The drawing ends even when the requested count of rectangles cannot be
+  reached.
 
 Held by: `painting.utils.test.ts` › stops when the canvas has no rectangle left to cut, however high the complexity
 
@@ -65,15 +81,31 @@ Held by: `painting.utils.test.ts` › keeps every rect of the layout, geometry u
 
 ## Seed
 
-- A seed in the address is at most eight hexadecimal digits. A visit with no
-  seed draws a fresh one.
+- A seed in the address is at most eight digits long.
+
+Held by: `url-state.utils.test.ts` › rejects a ninth digit, which no 32-bit seed can use
+
+- A seed in the address holds hexadecimal digits only.
 
 Held by: `url-state.utils.test.ts` › rejects digits outside the hexadecimal alphabet
 
+- A visit with no seed in the address draws a fresh one.
+
+Held by: `url-state.utils.test.ts` › returns a fresh seed and the default palette when the search is empty
+
 ## Title
 
-- A title is drawn from the seed and names the colour covering the most area,
-  never the paper or the line.
+- A title is drawn from the seed, so one seed always gives the same title.
+
+Held by: `titles.utils.test.ts` › is deterministic for a fixed seed + palette + rects
+
+- A title never names the paper colour, even when the paper covers the most
+  area.
+
+Held by: `titles.utils.test.ts` › skips the neutral background even when it is the largest fill
+
+- A title never names the line colour, even when the line covers the most
+  area.
 
 Held by: `titles.utils.test.ts` › skips the line colour even when it is dominant, whatever case its hex is written in
 

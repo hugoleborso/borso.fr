@@ -19,21 +19,35 @@ Held by: `labours.core.test.ts` › returns the years as numbers, oldest first
 
 ## Month
 
-- A month with no cover of its own borrows its first photo, and only when it
-  has at least two, so a lone photo stays with its challenge.
+- A month with no cover of its own borrows its first photo when it has
+  several.
 
 Held by: `labours.core.test.ts` › lends the first photo when the month has several
 
-- A month is live only in the edition of the running year.
+- A month with a single photo borrows none, so a lone photo stays with its
+  challenge.
+
+Held by: `labours.core.test.ts` › keeps a lone photo for the challenge itself
+
+- The running month is live in the edition of the running year.
 
 Held by: `labours.core.test.ts` › names the running month for the running year
 
+- No month is live in the edition of a past year.
+
+Held by: `labours.core.test.ts` › names nothing for a past edition
+
 ## Proof
 
-- A challenge shows its photos and videos apart from its other proofs, keeps
-  the order of each, and drops a group that is empty.
+- A challenge shows its photos and videos apart from its other proofs, and
+  keeps the order of each.
 
 Held by: `labours.core.test.ts` › splits media from chips, keeping the order of each
+
+- A challenge with only photos and videos shows no empty group for other
+  proofs.
+
+Held by: `labours.core.test.ts` › drops the chip section when there is nothing to put in it
 
 ## Score
 
