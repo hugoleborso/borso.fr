@@ -142,13 +142,14 @@ check_glossary() {
 # `kind<TAB>file<TAB>value`. Comment citations are one grep over every file,
 # because awk -v turns the pattern's `\b` into a backspace and matched nothing.
 read_invariants() {
-  awk -v limit="$RULE_CHARACTER_LIMIT" '
+  LC_ALL=C awk -v limit="$RULE_CHARACTER_LIMIT" '
     function shape(line, message) { print "shape\t" rule_file "\t" line ": " message }
     function close_text() {
       if (!collecting) return
       collecting = 0
       if (index(rule_text, "`")) shape(rule_start, "a rule names code in backticks; say what it guarantees in plain words, the Held by line points at the code")
-      # mawk counts bytes, so the UTF-8 continuation bytes are taken off.
+      # awk runs in the C locale, where every awk counts bytes, so the UTF-8
+      # continuation bytes are taken off.
       characters = rule_text
       continuation_bytes = gsub(/[\200-\277]/, "", characters)
       characters = length(rule_text) - continuation_bytes

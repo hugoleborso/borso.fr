@@ -256,7 +256,7 @@ describe('check-vocabulary-paths.sh', () => {
     expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
   });
 
-  it('refuses a rule over 200 characters, and counts a curly apostrophe as one', () => {
+  it('refuses a rule over 200 characters', () => {
     const invariants = INVARIANTS.replace(
       '- A thing has a name.',
       `- A thing has a name${', and a name'.repeat(20)}.`,
@@ -311,7 +311,8 @@ describe('check-vocabulary-paths.sh', () => {
   });
 
   it('refuses a Held by line with no rule above it', () => {
-    const invariants = INVARIANTS.replace('- A thing has a name.\n\n', '');
+    const orphan = 'Held by: `api/src/things/things.test.ts` › refuses a thing with no name';
+    const invariants = INVARIANTS.replace('## Thing\n\n', `## Thing\n\n${orphan}\n\n`);
 
     expect(runGate(withFile(INVARIANTS_PATH, invariants))).toBe(1);
   });
