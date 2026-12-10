@@ -71,8 +71,8 @@ Held by: `concert-registrations.controller.test.ts` › refuses an answer carryi
 - An amendment that names nothing to change is refused and changes nothing.
 Held by: `concert-registrations.controller.test.ts` › refuses an answer that names nothing to change with 400, and changes nothing
 - An amendment whose registration a member removed meanwhile answers that it
-  is not found.
-Held by: `concert-registrations.controller.test.ts` › answers 404 to an answer whose registration a member removed while it was being saved
+  is not found, and adds no wished song to the catalogue.
+Held by: `concert-registrations.controller.test.ts` › answers 404 to an answer whose registration a member removed while it was being saved, and imports no song
 - A token stops working once its concert is past, so an old token adds no
   more songs to the catalogue.
 Held by: `concert-registrations.controller.test.ts` › refuses the answers once the concert is past, so an old token imports no more songs

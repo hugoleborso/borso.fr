@@ -656,7 +656,7 @@ describe('concert registrations controller (back-e2e)', () => {
     expect(await storedRegistrationsOf(sessionId)).toEqual([{ id: registrationId }]);
   });
 
-  it('answers 404 to an answer whose registration a member removed while it was being saved', async () => {
+  it('answers 404 to an answer whose registration a member removed while it was being saved, and imports no song', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const sessionId = await createConcert(app, cookieHeader);
     const { registrationId, editToken } = await registerOk(app, sessionId, 'Lou', 'l@e.fr');
@@ -675,6 +675,7 @@ describe('concert registrations controller (back-e2e)', () => {
     expect(amended.status).toBe(404);
     expect((await readJson(amended, errorEnvelope)).error).toBe('unknown-registration');
     expect(await storedRegistrationsOf(sessionId)).toEqual([]);
+    expect(await testDatabase().select({ id: songTable.id }).from(songTable)).toEqual([]);
   });
 
   it('records who a registration comes for and the song it wishes, imported as an idea', async () => {
