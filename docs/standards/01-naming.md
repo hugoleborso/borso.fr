@@ -241,7 +241,6 @@ line, the test that holds it most directly:
 
 ```markdown
 - A runner whose punch was voided can be punched again for that loop.
-
 Held by: `punch.service.test.ts` › punches a runner again for a loop whose punch was voided
 ```
 

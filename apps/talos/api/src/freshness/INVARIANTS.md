@@ -7,5 +7,4 @@ is relative to `apps/talos/`.
 ## Freshness
 
 - Talos only reads the freshness state and never writes it.
-
 Held by: `freshness.controller.test.ts` › answers 404 to a POST, a PUT and a DELETE and leaves the state as written

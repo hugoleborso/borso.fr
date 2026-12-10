@@ -8,5 +8,4 @@ is relative to `apps/talos/`.
 
 - The days left are counted from today, even when the list was written on an
   earlier day, and a birthday that has passed is dropped.
-
 Held by: `birthdays.core.test.ts` › moves the counts to today when the state dates from an earlier day, dropping past birthdays

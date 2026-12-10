@@ -7,5 +7,4 @@ is relative to `apps/talos/`.
 ## Recurring task
 
 - Talos only reads the recurring tasks and never writes them.
-
 Held by: `recurring-tasks.controller.test.ts` › answers 404 to a POST, a PUT and a DELETE and leaves the state as written

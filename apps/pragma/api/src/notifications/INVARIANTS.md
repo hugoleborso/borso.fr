@@ -8,49 +8,39 @@ is relative to `apps/pragma/`.
 
 - A member who turns push on gets every kind of notification until they turn
   one off.
-
 Held by: `notifications.controller.test.ts` › reads every category as on before the member touches one
 
 - A member's choices are deleted with the member.
-
 Held by: `notifications.controller.test.ts` › takes their devices and toggles with them
 
 ## Push subscription
 
 - A device is subscribed once, to the member who last subscribed it.
-
 Held by: `notifications.controller.test.ts` › keeps one subscription per device, owned by the member who last subscribed it
 
 - A device that subscribes twice at the same moment is subscribed once.
-
 Held by: `notifications.controller.test.ts` › keeps one subscription when a device subscribes twice at the same moment
 
 - A preview never pushes to the band's phones, because its copy of the
   production data holds no subscription.
-
 Held by: `cdk/test/stack.test.ts` › clones prod into a preview with its passwords and its takes, but no passkey, no avatar key, no concert registration, and no push subscription or key pair
 
 - A subscription is deleted when its push service says it is gone, and the
   write that sent the push still succeeds.
-
 Held by: `notifications.controller.test.ts` › deletes a subscription its push service says is gone, and the write still succeeds
 
 - A member's devices are deleted with the member.
-
 Held by: `notifications.controller.test.ts` › takes their devices and toggles with them
 
 ## VAPID key pair
 
 - The app has one key pair, made on first use and never changed, because a
   new pair would cut off every subscribed device.
-
 Held by: `notifications.controller.test.ts` › is generated on first use, stored, and given unchanged afterwards
 
 - Two first uses at the same moment keep one pair.
-
 Held by: `notifications.controller.test.ts` › keeps one pair when two members ask for the first key at the same moment
 
 - A preview never signs as production, because its copy of the production data
   holds no key pair.
-
 Held by: `cdk/test/stack.test.ts` › clones prod into a preview with its passwords and its takes, but no passkey, no avatar key, no concert registration, and no push subscription or key pair

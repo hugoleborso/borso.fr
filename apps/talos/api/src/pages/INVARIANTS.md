@@ -7,5 +7,4 @@ is relative to `apps/talos/`.
 ## Page
 
 - A page's title is its first top-level heading.
-
 Held by: `domain/markdown-page.core.test.ts` › reads the first level one heading
