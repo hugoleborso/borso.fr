@@ -35,9 +35,9 @@ them, 226 rules run over 200 characters and 16 lines are prose outside any rule.
    rule with two, a `Held by:` line with no rule above it, and a test beside
    the file named by its path.
 4. A kept rule keeps one of the tests already cited for it, and every
-   `Held by:` line names a test that exists. The one kept is the test beside
-   the file when there is one, then the one whose title shares most words
-   with the rule.
+   `Held by:` line names a test that exists. The one kept asserts every
+   claim of the rule. When no single test does, the rule is split into rules
+   that one test each holds, or narrowed to what its test asserts.
 5. A section left with no rule is removed, with the `Invariants:` line of its
    term in the application's `VOCABULARY.md`.
    Evidence: the same gate refuses a section with no rule.

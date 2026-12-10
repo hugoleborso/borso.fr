@@ -209,7 +209,7 @@ check_invariants() {
           test_file=''
           test_title=''
         fi
-        invariants_directory=$(dirname "$invariants")
+        invariants_directory=${invariants%/*}
         if [[ $test_file == */* ]]; then
           test_path=$app_directory/$test_file
         else
@@ -219,7 +219,7 @@ check_invariants() {
           fail "$invariants has a Held by line that is not \`<test file>\` › <test title>: $value"
         elif [ ! -f "$test_path" ]; then
           fail "$invariants holds an invariant with $test_file, which is not at $test_path"
-        elif [[ $test_file == */* && $(dirname "$test_path") == "$invariants_directory" ]]; then
+        elif [[ $test_file == */* && ${test_path%/*} == "$invariants_directory" ]]; then
           fail "$invariants names $test_file by its path; a test beside the invariants is named by its file name alone: $value"
         elif ! test_source_names_title "$test_path" "$test_title"; then
           fail "$invariants holds an invariant with a test $test_file does not have: $test_title"
