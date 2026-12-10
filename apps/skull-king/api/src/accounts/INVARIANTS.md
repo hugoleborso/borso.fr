@@ -26,10 +26,17 @@ Held by: `passkey.adapter.test.ts` › asks for any passkey of this site to sign
 Held by: `accounts.schema.test.ts` › keys a passkey on its credential, so one credential belongs to one account
 
 - A sign-in challenge is answered once, even by two phones at the same
-  instant. One the server never issued, or answered after two minutes, is
-  refused.
+  instant.
 
 Held by: `accounts.controller.test.ts` › answers a challenge once when two phones send it at the same instant
+
+- A challenge the server never issued is refused.
+
+Held by: `accounts.controller.test.ts` › refuses a passkey it does not know, and a challenge it never issued
+
+- A challenge answered after its two minutes is refused.
+
+Held by: `accounts.controller.test.ts` › refuses a challenge answered once its two minutes are over
 
 ## Session
 

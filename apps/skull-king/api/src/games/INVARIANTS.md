@@ -13,7 +13,7 @@ Held by: `games.controller.test.ts` › moves the phase idempotently, so two pho
 
 - A game finishes only from the scores of the last round.
 
-Held by: `games.schema.test.ts` › finishes the game only after the last round
+Held by: `game-write.core.test.ts` › refuses to finish from an earlier round, from the bids of the last one, or onto another round
 
 ## Revision
 
@@ -34,8 +34,12 @@ Held by: `game-view.core.test.ts` › carries the revision of the game, and read
 
 ## Join code
 
-- A join code names one game for ever. Two games claiming one code at once
-  get it for one game and nothing for the other.
+- A join code names one game for ever.
+
+Held by: `games.schema.test.ts` › makes a join code unique by keying its claim on the code
+
+- Two games claiming one code at once get it for one game and nothing for
+  the other.
 
 Held by: `games.controller.test.ts` › gives a join code to one of two games claiming it at once, and nothing to the other
 
@@ -44,31 +48,55 @@ Held by: `games.controller.test.ts` › gives a join code to one of two games cl
 
 Held by: `join-code.utils.test.ts` › draws letters only, leaving out the two a person reads back as digits
 
-- A code is found in any case, and every code ever made reads back unchanged.
+- A code is found in any case.
+
+Held by: `games.controller.test.ts` › reads the view by its code in any case, with defaults for every unwritten cell
+
+- Every code ever made reads back unchanged.
 
 Held by: `join-code.utils.test.ts` › only ever builds a code that reads back unchanged
 
 ## Player
 
-- A game seats between two and eight players, in the order the creation sent
-  them.
+- A game seats between two and eight players.
+
+Held by: `games.controller.test.ts` › refuses a table of one, or of nine, with the out of range code
+
+- A game seats its players in the order the creation sent them.
 
 Held by: `game-write.core.test.ts` › seats the players in the order sent, from seat 0, with their marks
 
-- A creator marks at most one seat as theirs. It is linked to their account
-  when signed in, and nothing is linked for a guest.
+- A creator marks at most one seat as theirs.
+
+Held by: `games.schema.test.ts` › takes one seat marked as the creator, and refuses two
+
+- The seat a signed-in creator marks is linked to their account, and no
+  other seat is.
 
 Held by: `game-write.core.test.ts` › links the seat marked as the creator to the signed-in account, and no other
 
-- A phone follows a rematch only when it starts while the finished game is
-  on screen. Opening a finished game later shows that game.
+- Nothing is linked for a guest, even on the seat they mark as theirs.
+
+Held by: `game-write.core.test.ts` › links nothing for a guest, even on the seat marked as the creator
+
+- A phone follows a rematch that starts while the finished game is on
+  screen.
 
 Held by: `site/src/lib/game-address.core.test.ts` › follows a rematch another phone starts while this game is on screen
 
+- Opening a finished game that already has a rematch shows that game, not
+  the rematch.
+
+Held by: `site/src/lib/game-address.core.test.ts` › opens a finished game that already has a rematch on that game, not the rematch
+
 - A rematch seats the same names, marks and pirates at the same seats. However
-  many phones ask, even at the same instant, one rematch starts.
+  many phones ask, one rematch starts.
 
 Held by: `games.controller.test.ts` › starts a rematch with the same players, marks and pirates, once however many phones ask
+
+- Two phones asking for a rematch at the same instant start one rematch.
+
+Held by: `games.controller.test.ts` › starts one rematch however many phones ask at the same instant
 
 - The phones of a finished game are told where its rematch is, so they can
   follow.
@@ -91,14 +119,23 @@ Held by: `domain/player-mark.core.test.ts` › gives each of the first seats a d
 
 ## Pirate
 
-- A pirate is accepted only with every part present and known.
+- A pirate is accepted only with every part known.
 
 Held by: `games.schema.test.ts` › takes a pirate on any seat, and refuses one with a part it does not know
 
-- Every seat always shows a pirate. A missing or unreadable one shows the
+- A pirate missing a part is refused.
+
+Held by: `games.schema.test.ts` › refuses a pirate missing a part
+
+- Every seat always shows a pirate. A seat created without one shows the
   pirate its seat suggests.
 
 Held by: `games.controller.test.ts` › dresses a seat created without a pirate as the pirate its seat suggests
+
+- A stored pirate with a part this version no longer offers shows the pirate
+  its seat suggests.
+
+Held by: `domain/pirate-avatar.core.test.ts` › suggests the pirate of the seat for a stored part a later version no longer offers
 
 - Changing a pirate is a write like any other, so every phone sees it.
 
@@ -109,7 +146,11 @@ Held by: `games.controller.test.ts` › changes a player’s pirate as a write t
 Held by: `domain/pirate-avatar.core.test.ts` › gives every seat of a full table a different pirate
 
 - One pirate draws the same face on every phone, with nothing left to
-  chance. Hair that would poke through a hat is cut to a short crop.
+  chance.
+
+Held by: `site/src/lib/pirate-portrait.core.test.ts` › draws a bare pirate with one fixed choice per part and nothing left to chance
+
+- Hair that would poke through a hat is cut to a short crop.
 
 Held by: `site/src/lib/pirate-portrait.core.test.ts` › cuts hair that would poke through a hat down to a short crop
 
@@ -120,10 +161,14 @@ Held by: `site/src/lib/pirate-portrait.core.test.ts` › cuts hair that would po
 
 Held by: `../../packages/shared/persistence/browser/stored-value.core.test.ts` › answers nothing for JSON the schema refuses
 
-- A new seat starts as the last pirate this phone built, unless somebody at
-  the table already wears it.
+- A new seat starts as the last pirate this phone built.
 
 Held by: `site/src/lib/roster.core.test.ts` › dresses a new seat as the last pirate this phone built
+
+- A new seat does not start as the last pirate this phone built when somebody
+  at the table already wears it.
+
+Held by: `site/src/lib/roster.core.test.ts` › suggests the pirate of the seat once somebody at the table already wears the last one
 
 ## Round
 
@@ -136,15 +181,22 @@ Held by: `games.controller.test.ts` › keeps two writes to different cells of t
 
 Held by: `game-view.core.test.ts` › fills a round nobody wrote with no kraken and one default entry per player
 
-- A round the table has not reached cannot be written. An earlier round can
-  always be corrected.
+- A round the table has not reached cannot be written.
 
 Held by: `games.controller.test.ts` › refuses an entry for a round the table has not reached
 
-- Each round deals as many cards as its number, or fewer when the deck
-  cannot give every player that many.
+- An earlier round can always be corrected.
+
+Held by: `games.controller.test.ts` › corrects an entry of an earlier round
+
+- Each round deals as many cards as its number.
 
 Held by: `domain/round.core.test.ts` › deals as many cards as the round number
+
+- A round deals fewer cards when the deck cannot give every player as many as
+  its number.
+
+Held by: `domain/round.core.test.ts` › repeats the largest even deal when the deck runs short for eight players
 
 ## Bid
 
@@ -173,7 +225,7 @@ Held by: `game-view.core.test.ts` › reads a stored mark, and a row written bef
 
 Held by: `domain/scoring.core.test.ts` › ignores tricks left on a bid marked made
 
-- A missed bid with no tricks yet has no score, and its round cannot close.
+- A round cannot close while a missed bid has no tricks yet.
 
 Held by: `game-write.core.test.ts` › refuses the next round while a bid marked missed has no tricks yet
 
@@ -200,7 +252,7 @@ Held by: `domain/scoring.core.test.ts` › takes 10 points per trick of differen
 - At most one player of a round moves a bid, even when two ask at the same
   instant.
 
-Held by: `games.controller.test.ts` › moves a bid with Harry the Giant, for one player of the round only
+Held by: `games.controller.test.ts` › gives Harry the Giant to the first of two players asking for it at once
 
 - The score reads the moved bid, never below zero.
 
@@ -243,7 +295,7 @@ Held by: `games.schema.test.ts` › takes the kraken and the white whale discard
 - A discard removes one expected trick, and a round with the kraken too
   expects two fewer.
 
-Held by: `games.controller.test.ts` › expects one trick fewer for the kraken and for a white whale discard
+Held by: `domain/round.core.test.ts` › expects one trick per card, minus each trick the kraken or the white whale discarded
 
 ## Phase
 
@@ -251,10 +303,17 @@ Held by: `games.controller.test.ts` › expects one trick fewer for the kraken a
 
 Held by: `game-write.core.test.ts` › refuses any other round than the one played and the next one
 
-- A round cannot be scored while a bid is missing. The next round cannot open
-  and the game cannot finish while a played round does not balance.
+- A round cannot be scored while a bid is missing.
+
+Held by: `games.controller.test.ts` › refuses to score a round while a bid was cleared
+
+- The next round cannot open while the round played does not balance.
 
 Held by: `games.controller.test.ts` › refuses the next round while the tricks do not balance, and lets the table go back
+
+- The game cannot finish while a played round does not balance.
+
+Held by: `games.controller.test.ts` › refuses to finish while a corrected earlier round no longer balances
 
 - The table can always go back to the bids of the round it plays, to correct
   anything.
@@ -273,18 +332,25 @@ Held by: `games.controller.test.ts` › refuses to leave a round that a correcti
 
 Held by: `api/src/accounts/accounts.controller.test.ts` › lists the games created or opened while signed in, newest first, with my rank
 
-- A finished game in the list names its winning seat, and every seat tied
-  for the best total.
+- A finished game in the list names its winning seat.
+
+Held by: `api/src/accounts/accounts.controller.test.ts` › names the winning seat of a finished game in the list
+
+- When seats tie for the best total, every one of them is named a winner.
 
 Held by: `my-games.core.test.ts` › names every seat tied for the best total, in seat order
 
 ## Claim
 
 - A seat is linked to an account only while it is free or already theirs. A
-  seat another account holds is refused, even to a claim sent at the same
-  instant.
+  seat another account holds is refused.
 
 Held by: `api/src/accounts/accounts.controller.test.ts` › links a seat to the account, and refuses a seat another account holds
+
+- Of two accounts claiming one seat at the same instant, only the first gets
+  it.
+
+Held by: `api/src/accounts/accounts.controller.test.ts` › gives a seat to the first of two accounts claiming it at the same instant
 
 ## View
 
@@ -292,10 +358,14 @@ Held by: `api/src/accounts/accounts.controller.test.ts` › links a seat to the 
 
 Held by: `games.controller.test.ts` › pushes the view a write answers to every connection of that game
 
-- A phone keeps the view of the highest revision, and of two views of one
-  revision the one read later, so a late broadcast never undoes a newer view.
+- A phone keeps the view of the highest revision, so a late broadcast never
+  undoes a newer view.
 
 Held by: `site/src/lib/game-cache.core.test.ts` › keeps the cached view when the incoming one is of an earlier revision, even read later
+
+- Of two views of one revision, a phone keeps the one read later.
+
+Held by: `site/src/lib/game-cache.core.test.ts` › breaks a tie of revisions by the time each view was read
 
 ## Pending edit
 
