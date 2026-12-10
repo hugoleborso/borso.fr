@@ -53,7 +53,7 @@ function renderPlayableBoard({
 
 function readSquareLayer(square: string): CSSStyleDeclaration {
   const layer = document.querySelector(`[data-square="${square}"]`)?.lastElementChild;
-  if (!(layer instanceof HTMLElement)) throw new Error(`no square ${square}`);
+  if (!(layer instanceof HTMLElement)) throw new TypeError(`no square ${square}`);
   return layer.style;
 }
 
