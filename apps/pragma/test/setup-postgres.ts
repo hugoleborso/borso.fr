@@ -10,51 +10,6 @@ const MIGRATIONS_DIR = join(WORKSPACE_ROOT, 'api', 'src', 'database', 'migration
 const MIGRATION_FILE_PATTERN = /^\d+_[A-Za-z0-9_-]+\.sql$/;
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 
-const TRACKED_TABLES = [
-  'app_config',
-  'audience_suggestion',
-  'audience_vote',
-  'concert_registration',
-  'voting_round',
-  'calendar_feed',
-  'member_calendar_feed',
-  'member_credential',
-  'member_passkey',
-  'webauthn_challenge',
-  'setlist_vote',
-  'improvement_vote',
-  'improvement',
-  'auth_attempt',
-  'outreach_template',
-  'band_link',
-  'bar',
-  'sketch_clip',
-  'sketch_lane',
-  'composition',
-  'inspiration',
-  'take_comment',
-  'take',
-  'push_subscription',
-  'notification_preference',
-  'notification_dispatch',
-  'task',
-  'transition_comment',
-  'setlist_break',
-  'setlist_entry',
-  'session_setlist',
-  'setlist_sheet',
-  'setlist',
-  'session',
-  'presence',
-  'mastery_score_change',
-  'mastery_override',
-  'mastery_default',
-  'song',
-  'member_instrument',
-  'instrument',
-  'member',
-];
-
 function readMigrationStatements(): readonly string[] {
   const files = readdirSync(MIGRATIONS_DIR)
     .filter((name) => MIGRATION_FILE_PATTERN.test(name))
@@ -74,7 +29,8 @@ function readMigrationStatements(): readonly string[] {
 async function applyMigrations(connectionString: string): Promise<void> {
   const sql = postgres(connectionString, { max: 1, onnotice: () => undefined });
   try {
-    await sql.unsafe(`DROP TABLE IF EXISTS ${TRACKED_TABLES.join(', ')} CASCADE`);
+    await sql.unsafe('DROP SCHEMA public CASCADE');
+    await sql.unsafe('CREATE SCHEMA public');
     for (const statement of readMigrationStatements()) {
       await sql.unsafe(statement);
     }
