@@ -12,14 +12,22 @@ const OPENING = new Date('2027-01-17T11:00:00Z');
 // @FollowsBlueprint test-pure-unit
 describe('edition settings', () => {
   it('starts an edition with 50 solo seats, no relay seat, teams of 4 and the shotgun closed', () => {
-    expect(buildDefaultEditionSettings('lepin-2027')).toMatchObject({
+    expect(buildDefaultEditionSettings('lepin-2027')).toEqual({
       editionSlug: 'lepin-2027',
+      organiserEmails: [],
+      shotgunOpensAt: null,
       soloSeats: 50,
       relaySeats: 0,
       relayTeamSize: 4,
-      shotgunOpensAt: null,
+      priceCents: null,
+      relayPriceCents: null,
+      payeeIban: null,
+      weroHandle: null,
+      whatsappUrl: null,
       requiresLicenceOrPps: false,
       stations: [],
+      updatedAt: null,
+      updatedByAccountId: null,
     });
   });
 

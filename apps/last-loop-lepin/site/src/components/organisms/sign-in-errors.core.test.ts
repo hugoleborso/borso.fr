@@ -19,4 +19,10 @@ describe('selectSignInErrorKey', () => {
     expect(selectSignInErrorKey(new ApiError(502, null))).toBe('account.error.sign-in-failed');
     expect(selectSignInErrorKey(new Error('offline'))).toBe('account.error.sign-in-failed');
   });
+
+  it('trusts a refusal reason only from an API answer', () => {
+    expect(selectSignInErrorKey({ body: { reason: 'invalid-token' } })).toBe(
+      'account.error.sign-in-failed',
+    );
+  });
 });

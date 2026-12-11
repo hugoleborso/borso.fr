@@ -108,6 +108,10 @@ describe('isOrganiser', () => {
     expect(isOrganiser('first@example.fr', [], ['first@example.fr'])).toBe(true);
   });
 
+  it('recognises one organiser among several', () => {
+    expect(isOrganiser('orga@example.fr', ['other@example.fr', 'orga@example.fr'], [])).toBe(true);
+  });
+
   it('refuses an email listed nowhere', () => {
     expect(isOrganiser('runner@example.fr', ['orga@example.fr'], ['first@example.fr'])).toBe(false);
   });

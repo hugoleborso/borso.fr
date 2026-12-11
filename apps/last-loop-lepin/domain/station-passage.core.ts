@@ -44,7 +44,7 @@ export function orderStationPassages<Passage extends PassageAtStation>(
     if (left.loopIndex !== right.loopIndex) return left.loopIndex - right.loopIndex;
     const leftDistance = distanceOf(left);
     const rightDistance = distanceOf(right);
-    if (leftDistance !== rightDistance) return leftDistance < rightDistance ? -1 : 1;
+    if (leftDistance !== rightDistance) return leftDistance - rightDistance;
     return left.stationId.localeCompare(right.stationId);
   });
 }
@@ -80,8 +80,9 @@ export function locateDistanceOnTrack(
   if (start === undefined) return null;
   let travelledMeters = 0;
   let previous = start;
-  for (const point of points.slice(1)) {
+  for (const point of points) {
     const segmentMeters = haversineDistanceMeters(previous, point);
+    // Stryker disable next-line EqualityOperator: equivalent mutant, a distance that ends exactly on a point interpolates to that point here, and with > the next segment starts on it at fraction 0, or the loop ends on it.
     if (travelledMeters + segmentMeters >= distanceMeters) {
       const remainingMeters = Math.max(0, distanceMeters - travelledMeters);
       return interpolate(

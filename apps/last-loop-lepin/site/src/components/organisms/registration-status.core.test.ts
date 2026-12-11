@@ -156,6 +156,12 @@ describe('selectRegistrationErrorKey', () => {
     );
     expect(selectRegistrationErrorKey(new Error('offline'))).toBe('registration.error.generic');
   });
+
+  it('trusts a refusal only from an API answer', () => {
+    expect(selectRegistrationErrorKey({ body: { error: 'team-full' } })).toBe(
+      'registration.error.generic',
+    );
+  });
 });
 
 describe('requiresWaiverSignature', () => {

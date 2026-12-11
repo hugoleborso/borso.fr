@@ -160,7 +160,7 @@ export function selectRunnerBibLabel(bib: number | null): string {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return value instanceof Object;
 }
 
 export function readPunchId(body: unknown): string | null {

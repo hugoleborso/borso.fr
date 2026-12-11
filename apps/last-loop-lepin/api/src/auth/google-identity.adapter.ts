@@ -35,17 +35,12 @@ export async function fetchGoogleCertificates(): Promise<Certificates> {
 }
 
 async function readVerifiedClaims(idToken: string, clientId: string, certificates: Certificates) {
-  try {
-    const ticket = await getClient().verifySignedJwtWithCertsAsync(
-      idToken,
-      certificates,
-      clientId,
-      GOOGLE_ISSUERS,
+  return getClient()
+    .verifySignedJwtWithCertsAsync(idToken, certificates, clientId, GOOGLE_ISSUERS)
+    .then(
+      (ticket) => ticket.getPayload(),
+      () => undefined,
     );
-    return ticket.getPayload();
-  } catch {
-    return undefined;
-  }
 }
 
 // @FollowsBlueprint external-service-adapter

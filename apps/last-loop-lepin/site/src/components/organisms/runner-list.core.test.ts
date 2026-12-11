@@ -58,7 +58,13 @@ describe('filterRunnerList', () => {
       followedSlugs: NOBODY,
     });
     const byBib = filterRunnerList(RANKED, { filter: 'all', search: '9', followedSlugs: NOBODY });
+    const byNameWithAccentInside = filterRunnerList(RANKED, {
+      filter: 'all',
+      search: 'lea',
+      followedSlugs: NOBODY,
+    });
     expect(byName.map((entry) => entry.runner.slug)).toEqual(['chloe']);
+    expect(byNameWithAccentInside.map((entry) => entry.runner.slug)).toEqual(['lea']);
     expect(byBib.map((entry) => entry.runner.slug)).toEqual(['mathis']);
   });
 });

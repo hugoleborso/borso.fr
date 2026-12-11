@@ -19,14 +19,14 @@ const DIACRITIC_MARKS = /\p{Diacritic}/gu;
 const DECOMPOSED_FORM = 'NFD';
 
 function normalise(text: string): string {
+  // Stryker disable next-line MethodExpression: equivalent mutant, the search and the name fold through this one function, so upper case matches exactly like lower case.
   return text.normalize(DECOMPOSED_FORM).replace(DIACRITIC_MARKS, '').toLowerCase().trim();
 }
 
 function isMatchingSearch(entry: RankedRunnerDto, search: string): boolean {
   const wanted = normalise(search);
-  if (wanted === '') return true;
   if (normalise(entry.runner.displayName).includes(wanted)) return true;
-  return entry.runner.bib !== null && `${entry.runner.bib}` === wanted;
+  return entry.runner.bib?.toString() === wanted;
 }
 
 function isOut(entry: RankedRunnerDto): boolean {

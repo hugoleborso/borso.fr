@@ -55,13 +55,13 @@ function parseTeamJoinRoute(pathname: string): Route {
 }
 
 function parseRunnerRoute(pathname: string): Route {
-  const segments = pathname.slice(RUNNER_PATH_PREFIX.length).split(RUNNER_PATH_SEPARATOR);
-  const [first = '', second, ...rest] = segments;
-  if (rest.length > 0) return NOT_FOUND;
-  const editionSlug = second === undefined ? '' : first;
-  const runnerSlug = second ?? first;
+  const path = pathname.slice(RUNNER_PATH_PREFIX.length);
+  const separatorIndex = path.indexOf(RUNNER_PATH_SEPARATOR);
+  const hasEdition = separatorIndex !== -1;
+  const editionSlug = hasEdition ? path.slice(0, separatorIndex) : '';
+  const runnerSlug = path.slice(separatorIndex + 1);
   if (!RUNNER_SLUG_PATTERN.test(runnerSlug)) return NOT_FOUND;
-  if (second !== undefined && !RUNNER_SLUG_PATTERN.test(editionSlug)) return NOT_FOUND;
+  if (hasEdition && !RUNNER_SLUG_PATTERN.test(editionSlug)) return NOT_FOUND;
   return { name: 'runner', runnerSlug, editionSlug, teamCode: '' };
 }
 

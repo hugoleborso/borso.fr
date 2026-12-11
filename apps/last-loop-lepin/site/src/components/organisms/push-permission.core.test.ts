@@ -55,6 +55,12 @@ describe('selectPushPermission', () => {
     ).toBe('ask');
   });
 
+  it('needs more than one touch point to read a Mac as an iPad', () => {
+    expect(
+      selectPushPermission({ ...CHROME_ON_ANDROID, userAgent: IPAD_AS_MAC, maxTouchPoints: 1 }),
+    ).toBe('ask');
+  });
+
   it('lets an iPhone opened from the Home Screen ask', () => {
     expect(
       selectPushPermission({

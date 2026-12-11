@@ -137,6 +137,19 @@ describe('listInvalidSettingsFields', () => {
     ).toEqual([]);
   });
 
+  it('reads a field holding only spaces as empty, and a link padded with spaces as the link', () => {
+    expect(
+      listInvalidSettingsFields({
+        ...VALUES,
+        price: ' ',
+        relayPrice: ' ',
+        payeeIban: ' ',
+        whatsappUrl: ' https://chat.whatsapp.com/abc ',
+      }),
+    ).toEqual([]);
+    expect(listInvalidSettingsFields({ ...VALUES, whatsappUrl: '  ' })).toEqual([]);
+  });
+
   it('names each field it cannot send', () => {
     expect(
       listInvalidSettingsFields({
@@ -151,6 +164,7 @@ describe('listInvalidSettingsFields', () => {
   });
 
   it('refuses a price above the ceiling', () => {
+    expect(listInvalidSettingsFields({ ...VALUES, price: '1000' })).toEqual([]);
     expect(listInvalidSettingsFields({ ...VALUES, price: '1001' })).toEqual(['price']);
     expect(listInvalidSettingsFields({ ...VALUES, relayPrice: '1001' })).toEqual(['relayPrice']);
   });
@@ -171,6 +185,19 @@ describe('buildSettingsPayload', () => {
       requiresLicenceOrPps: true,
       organiserEmails: ['hugo@example.test'],
       stations: [PLAGE],
+    });
+  });
+
+  it('trims the payee handle and the group link', () => {
+    expect(
+      buildSettingsPayload({
+        ...VALUES,
+        weroHandle: ' 06 12 34 56 78 ',
+        whatsappUrl: ' https://chat.whatsapp.com/abc ',
+      }),
+    ).toMatchObject({
+      weroHandle: '06 12 34 56 78',
+      whatsappUrl: 'https://chat.whatsapp.com/abc',
     });
   });
 

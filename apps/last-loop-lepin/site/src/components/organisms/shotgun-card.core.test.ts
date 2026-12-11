@@ -120,7 +120,12 @@ describe('buildShotgunFormDefaults', () => {
 describe('buildProfilePayload', () => {
   it('trims the fields and sends an empty optional field as null', () => {
     expect(
-      buildProfilePayload({ ...FILLED, emergencyContactName: ' Dominique ', phone: '  ' }),
+      buildProfilePayload({
+        ...FILLED,
+        emergencyContactName: ' Dominique ',
+        emergencyContactPhone: ' +33 6 12 34 56 78 ',
+        phone: '  ',
+      }),
     ).toEqual({
       birthDate: '1990-04-12',
       emergencyContactName: 'Dominique',
@@ -166,6 +171,7 @@ describe('isProfileFormComplete', () => {
   it('asks for a licence or PPS number only when the edition requires one', () => {
     expect(isProfileFormComplete(FILLED, true)).toBe(false);
     expect(isProfileFormComplete({ ...FILLED, licenceOrPpsNumber: 'PPS-1' }, true)).toBe(true);
+    expect(isProfileFormComplete({ ...FILLED, licenceOrPpsNumber: '   ' }, true)).toBe(false);
   });
 });
 

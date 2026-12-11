@@ -67,6 +67,13 @@ describe('summariseRunnerSplits', () => {
     ]);
   });
 
+  it('draws a loop halfway between the best and the limit halfway between both widths', () => {
+    const summary = summariseRunnerSplits(TIMING, [finished(1, 40), finished(2, 50)]);
+    expect(summary.splits[0]?.barFraction).toBeCloseTo(
+      MINIMUM_BAR_FRACTION + (1 - MINIMUM_BAR_FRACTION) / 2,
+    );
+  });
+
   it('keeps the bar inside its bounds for a loop longer than the interval', () => {
     const summary = summariseRunnerSplits(TIMING, [finished(1, 40), finished(2, 70)]);
     expect(summary.splits[0]?.barFraction).toBe(MINIMUM_BAR_FRACTION);

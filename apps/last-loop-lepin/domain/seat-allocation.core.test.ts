@@ -46,6 +46,38 @@ describe('allocateSeats', () => {
     expect(allocation.c).toMatchObject({ status: 'waitlisted', rank: 3, deadline: null });
   });
 
+  it('ranks an earlier click first even when its id sorts last', () => {
+    const allocation = statusById(
+      [request('a', { requestedAt: hoursAfterOpening(1) }), request('z')],
+      { solo: 1, relay: 0 },
+    );
+    expect(allocation.z).toMatchObject({ status: 'holding', rank: 1 });
+    expect(allocation.a).toMatchObject({ status: 'waitlisted', rank: 2 });
+  });
+
+  it('gives the seats a paid request leaves free to the unpaid ones behind it', () => {
+    const allocation = statusById([
+      request('a', { paymentStatus: 'paid' }),
+      request('b', { requestedAt: hoursAfterOpening(1) }),
+      request('c', { requestedAt: hoursAfterOpening(2) }),
+    ]);
+    expect(allocation.a).toMatchObject({ status: 'confirmed', rank: 1 });
+    expect(allocation.b).toMatchObject({ status: 'holding', rank: 2 });
+    expect(allocation.c).toMatchObject({ status: 'waitlisted', rank: 3 });
+  });
+
+  it('answers one allocation per request, the active ones first', () => {
+    const allocations = allocateSeats(
+      [request('a', { withdrawnAt: NOW }), request('b')],
+      { solo: 1, relay: 0 },
+      NOW,
+    );
+    expect(allocations.map((allocation) => [allocation.requestId, allocation.status])).toEqual([
+      ['b', 'holding'],
+      ['a', 'withdrawn'],
+    ]);
+  });
+
   it('gives a holder 72 hours from the written holding time, or from now while none is written', () => {
     const allocation = statusById([
       request('a', { holdingSince: OPENING }),

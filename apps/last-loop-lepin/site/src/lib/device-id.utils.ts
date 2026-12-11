@@ -9,8 +9,7 @@ const DEVICE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{
 
 export function readStoredDeviceId(storage: Pick<DeviceIdStorage, 'getItem'>): string | null {
   const stored = storage.getItem(DEVICE_ID_STORAGE_KEY);
-  if (stored !== null && DEVICE_ID_PATTERN.test(stored)) return stored;
-  return null;
+  return DEVICE_ID_PATTERN.test(String(stored)) ? stored : null;
 }
 
 // @FollowsBlueprint injected-storage-slice

@@ -154,12 +154,12 @@ function rankProgresses(
 function selectCurrentRelayRunnerName(
   runnerSlug: string,
   validPunches: readonly LoopPunch[],
-  memberNamesByAccountId: ReadonlyMap<string, string>,
+  memberNamesByAccountId: ReadonlyMap<string | null, string>,
 ): string | null {
   const latestRun = validPunches
     .filter((punch) => punch.runnerSlug === runnerSlug && punch.ranByAccountId !== null)
     .toSorted((left, right) => right.loopIndex - left.loopIndex)[0];
-  return memberNamesByAccountId.get(latestRun?.ranByAccountId ?? '') ?? null;
+  return memberNamesByAccountId.get(latestRun?.ranByAccountId ?? null) ?? null;
 }
 
 function countInRace(progresses: readonly RunnerProgress[]): number {

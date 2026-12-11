@@ -32,6 +32,7 @@ describe('formatStationKilometres', () => {
   it('shows the distance in kilometres in the reader locale', () => {
     expect(formatStationKilometres(3_250, 'fr')).toBe('3,25');
     expect(formatStationKilometres(6_000, 'en')).toBe('6');
+    expect(formatStationKilometres(3_256, 'en')).toBe('3.26');
   });
 });
 
@@ -59,6 +60,13 @@ describe('sortStationsByDistance', () => {
 describe('addStation', () => {
   it('adds a station at its place along the loop', () => {
     expect(addStation([CHURCH], { name: ' Plage ', kilometres: '2,1' })).toEqual([LAKE, CHURCH]);
+  });
+
+  it('numbers a station named like one already on the loop', () => {
+    expect(addStation([LAKE], { name: 'Plage', kilometres: '5' })).toEqual([
+      LAKE,
+      { id: 'plage-2', name: 'Plage', distanceMeters: 5_000 },
+    ]);
   });
 
   it('refuses a draft without a name or with a distance it cannot read', () => {

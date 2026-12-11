@@ -614,6 +614,16 @@ describe('computeStandings with relay teams and runners who did not start', () =
     expect(standings.fastestLap.map((lap) => lap.runnerSlug)).toEqual(['alice']);
   });
 
+  it('names the member who ran the latest loop someone is named for', () => {
+    const now = new Date('2026-09-19T08:30:00+02:00');
+    const punches = [
+      punch('lacustres', 1, '2026-09-19T06:40:00+02:00', null, 'google-sub-paul'),
+      punch('lacustres', 2, '2026-09-19T07:40:00+02:00'),
+    ];
+    const standings = computeStandings(EDITION, RELAY_TEAMS, punches, [], now, RELAYS);
+    expect(standings.relayRanked.map((entry) => entry.currentRunnerName)).toEqual(['Paul', null]);
+  });
+
   it('keeps the race going while two relay teams are still in race', () => {
     const now = new Date('2026-09-19T07:30:00+02:00');
     const punches = [

@@ -191,4 +191,9 @@ describe('delivery outcomes', () => {
   it('counts the delivered sends', () => {
     expect(countDelivered(outcomes)).toBe(1);
   });
+
+  it('reads a device the send never reached as neither expired nor failed', () => {
+    expect(selectExpiredDeviceIds(targets, [DELIVERED])).toEqual([]);
+    expect(selectFailureReports(targets, [DELIVERED])).toEqual([]);
+  });
 });

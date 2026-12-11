@@ -74,9 +74,10 @@ describe('summariseArchivedEdition', () => {
         ranked('a', { kind: 'in-race', lastLoop: 12 }),
         ranked('b', { kind: 'dnf', outAtLoop: 4, reason: 'late' }),
         ranked('c', { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' }),
+        ranked('d', { kind: 'dnf', outAtLoop: 2, reason: 'manual' }),
       ]),
     );
-    expect(summary.starterCount).toBe(2);
+    expect(summary.starterCount).toBe(3);
   });
 
   it('answers zero loops and zero starters for an edition with no runner', () => {

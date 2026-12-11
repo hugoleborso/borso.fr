@@ -177,10 +177,8 @@ export type LiveFeedFilter = 'all' | 'followed';
 export function filterLiveFeed(
   entries: readonly LiveFeedEntry[],
   filter: LiveFeedFilter,
-  followedSlugs: ReadonlySet<string>,
+  followedSlugs: ReadonlySet<string | null>,
 ): readonly LiveFeedEntry[] {
   if (filter === 'all') return entries;
-  return entries.filter(
-    (entry) => entry.runnerSlug !== null && followedSlugs.has(entry.runnerSlug),
-  );
+  return entries.filter((entry) => followedSlugs.has(entry.runnerSlug));
 }

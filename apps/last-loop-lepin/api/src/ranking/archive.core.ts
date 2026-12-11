@@ -32,6 +32,7 @@ function loopReachedBy(status: RunnerStatus): number {
 }
 
 function hasStarted(entry: RankedRunner): boolean {
+  // Stryker disable next-line ConditionalExpression,StringLiteral: equivalent mutant, an in-race status carries no reason, so the reason check alone already counts it as started.
   return entry.status.kind === 'in-race' || entry.status.reason !== 'did-not-start';
 }
 

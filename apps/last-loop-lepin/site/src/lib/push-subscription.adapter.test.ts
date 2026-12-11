@@ -101,9 +101,9 @@ describe('push-subscription.adapter', () => {
       { ...environment, serviceWorker: null },
       { ...environment, hasPushManager: false },
     ]) {
-      await expect(subscribeBrowserToPush(readFixedPublicKey, lacking)).rejects.toBeInstanceOf(
-        PushUnavailableError,
-      );
+      const refusal = subscribeBrowserToPush(readFixedPublicKey, lacking);
+      await expect(refusal).rejects.toBeInstanceOf(PushUnavailableError);
+      await expect(refusal).rejects.toThrow('unsupported');
     }
   });
 
@@ -130,6 +130,7 @@ describe('push-subscription.adapter', () => {
   it('reads a browser without Web Push as having none of it', () => {
     vi.stubGlobal('Notification', undefined);
     vi.stubGlobal('PushManager', undefined);
+    vi.stubGlobal('matchMedia', undefined);
     const environment = readBrowserPushEnvironment();
     expect(environment).toMatchObject({
       hasPushManager: false,

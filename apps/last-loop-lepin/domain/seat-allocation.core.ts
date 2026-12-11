@@ -167,9 +167,7 @@ export function selectSweepActions(
     (allocation) => allocation.deadline.getTime() <= now.getTime(),
   );
   const expiring = new Set(expire);
-  const afterExpiry = requests.map((request) =>
-    expiring.has(request.id) ? { ...request, expiredAt: now } : request,
-  );
+  const afterExpiry = requests.filter((request) => !expiring.has(request.id));
   const writtenHolderIds = new Set(
     afterExpiry.filter((request) => request.holdingSince !== null).map((request) => request.id),
   );

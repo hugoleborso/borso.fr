@@ -88,7 +88,13 @@ function focusInputs(overrides: Partial<RunnerFocusInputs> = {}): RunnerFocusInp
 
 describe('buildRunnerFocus', () => {
   it('follows the running loop, points at the next node and projects the arrival', () => {
-    const focus = buildRunnerFocus(focusInputs());
+    const focus = buildRunnerFocus(
+      focusInputs({
+        loopFinishes: [
+          { runnerSlug: 'running', loopIndex: 2, finishedAt: '2027-05-01T09:50:00.000Z' },
+        ],
+      }),
+    );
     expect(focus.loopIndex).toBe(3);
     expect(focus.nodes.map((node) => node.state)).toEqual(['passed', 'passed', 'next']);
     expect(focus.nextNode?.kind).toBe('finish');

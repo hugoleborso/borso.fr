@@ -97,8 +97,10 @@ describe('countRegistrations', () => {
         buildRow({ transferDeclaredAt: '2027-01-18T08:00:00.000Z' }),
         buildRow({ status: 'waitlisted' }),
         buildRow({ status: 'expired', transferDeclaredAt: '2027-01-18T08:00:00.000Z' }),
+        buildRow({ transferDeclaredAt: '2027-01-19T08:00:00.000Z' }),
+        buildRow({ status: 'waitlisted' }),
       ]),
-    ).toEqual({ confirmed: 1, holding: 2, waitlisted: 1, declared: 1 });
+    ).toEqual({ confirmed: 1, holding: 3, waitlisted: 2, declared: 2 });
   });
 });
 

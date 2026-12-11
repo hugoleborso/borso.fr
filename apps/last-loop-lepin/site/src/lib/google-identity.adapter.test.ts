@@ -36,7 +36,7 @@ describe('google-identity.adapter', () => {
   it('appends the Google script once and answers google.accounts.id when it loads', async () => {
     const first = loadGoogleIdentity();
     const second = loadGoogleIdentity();
-    expect(listGoogleScripts()).toHaveLength(1);
+    expect(listGoogleScripts().map((script) => script.async)).toEqual([true]);
     const googleIdentity = installGoogleIdentity();
     finishLoading(listGoogleScripts()[0], 'load');
     expect(await first).toBe(googleIdentity);
@@ -72,10 +72,16 @@ describe('google-identity.adapter', () => {
     const onCredential = vi.fn();
     const container = document.createElement('div');
     await mountGoogleSignInButton(container, { clientId: 'client-1', locale: 'fr', onCredential });
-    expect(googleIdentity.renderButton).toHaveBeenCalledWith(
-      container,
-      expect.objectContaining({ text: 'continue_with', locale: 'fr', width: 200 }),
-    );
+    expect(googleIdentity.renderButton).toHaveBeenCalledWith(container, {
+      type: 'standard',
+      theme: 'outline',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'pill',
+      logo_alignment: 'left',
+      locale: 'fr',
+      width: 200,
+    });
     expect(googleIdentity.initialize).toHaveBeenCalledWith(
       expect.objectContaining({ client_id: 'client-1', ux_mode: 'popup' }),
     );

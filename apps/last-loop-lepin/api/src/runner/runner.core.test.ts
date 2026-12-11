@@ -118,6 +118,7 @@ describe('selectLowestFreeBib', () => {
   it('takes the lowest bib of the range nobody claimed', () => {
     expect(selectLowestFreeBib([1, 2, 4], 1, 10)).toBe(3);
     expect(selectLowestFreeBib([1, 2, 3], 1001, 1999)).toBe(1001);
+    expect(selectLowestFreeBib([1, 2], 1, 3)).toBe(3);
   });
 
   it('finds nothing once the range is full', () => {

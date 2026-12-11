@@ -46,11 +46,34 @@ function inputs(overrides: Partial<LiveFeedInputs> = {}): LiveFeedInputs {
 // @FollowsBlueprint test-pure-unit
 describe('buildLiveFeed', () => {
   it('opens each loop that has started, newest first', () => {
-    const feed = buildLiveFeed(inputs());
-    expect(feed.map((entry) => [entry.kind, entry.loopIndex])).toEqual([
-      ['loop-start', 2],
-      ['loop-start', 1],
+    const opening = { kind: 'loop-start', runnerSlug: null, runnerName: '', stationName: '' };
+    expect(buildLiveFeed(inputs())).toEqual([
+      {
+        ...opening,
+        key: 'loop-start-2',
+        at: '2027-05-01T09:00:00.000Z',
+        loopIndex: 2,
+        durationMs: 0,
+      },
+      {
+        ...opening,
+        key: 'loop-start-1',
+        at: '2027-05-01T08:00:00.000Z',
+        loopIndex: 1,
+        durationMs: 0,
+      },
     ]);
+  });
+
+  it('opens no loop before the race starts', () => {
+    expect(
+      buildLiveFeed(inputs({ nowMs: new Date('2027-05-01T07:59:59.999Z').getTime() })),
+    ).toEqual([]);
+  });
+
+  it('opens a loop at the very millisecond it starts', () => {
+    const feed = buildLiveFeed(inputs({ nowMs: new Date('2027-05-01T09:00:00.000Z').getTime() }));
+    expect(feed.map((entry) => entry.loopIndex)).toEqual([2, 1]);
   });
 
   it('stops opening loops at the end of the race', () => {
@@ -107,16 +130,34 @@ describe('buildLiveFeed', () => {
         fastestLap: [{ runnerSlug: 'mathis', durationMs: 36 * 60_000 }],
       }),
     );
-    const loops = feed.filter((entry) => entry.kind !== 'loop-start');
-    expect(loops.map((entry) => [entry.kind, entry.runnerSlug, entry.durationMs])).toEqual([
-      ['loop', 'lea', 50 * 60_000],
-      ['best-lap', 'mathis', 36 * 60_000],
+    expect(feed.filter((entry) => entry.kind !== 'loop-start')).toEqual([
+      {
+        key: 'loop-lea-1-',
+        at: '2027-05-01T08:50:00.000Z',
+        kind: 'loop',
+        runnerSlug: 'lea',
+        runnerName: 'LEA',
+        loopIndex: 1,
+        stationName: '',
+        durationMs: 50 * 60_000,
+      },
+      {
+        key: 'best-lap-mathis-1-',
+        at: '2027-05-01T08:36:00.000Z',
+        kind: 'best-lap',
+        runnerSlug: 'mathis',
+        runnerName: 'MATHIS',
+        loopIndex: 1,
+        stationName: '',
+        durationMs: 36 * 60_000,
+      },
     ]);
   });
 
-  it('lists an organiser DNF at the time it was decided', () => {
+  it('lists an organiser DNF once, at the time it was decided', () => {
     const feed = buildLiveFeed(
       inputs({
+        nowMs: new Date('2027-05-01T10:30:00.000Z').getTime(),
         ranked: [runner('ines', { kind: 'dnf', outAtLoop: 1, reason: 'manual' })],
         events: {
           loopFinishes: [],
@@ -131,13 +172,24 @@ describe('buildLiveFeed', () => {
         },
       }),
     );
-    expect(feed[0]).toMatchObject({ kind: 'out', runnerName: 'INES', loopIndex: 2 });
+    expect(feed.filter((entry) => entry.kind !== 'loop-start')).toEqual([
+      {
+        key: 'out-ines-2-',
+        at: '2027-05-01T09:24:00.000Z',
+        kind: 'out',
+        runnerSlug: 'ines',
+        runnerName: 'INES',
+        loopIndex: 2,
+        stationName: '',
+        durationMs: 0,
+      },
+    ]);
   });
 
   it('lists a late runner and a runner who did not start at the end of the loop they missed', () => {
     const feed = buildLiveFeed(
       inputs({
-        nowMs: new Date('2027-05-01T10:30:00.000Z').getTime(),
+        nowMs: new Date('2027-05-01T10:00:00.000Z').getTime(),
         ranked: [
           runner('tom', { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' }),
           runner('zoe', { kind: 'dnf', outAtLoop: 1, reason: 'late' }),
@@ -145,10 +197,27 @@ describe('buildLiveFeed', () => {
         ],
       }),
     );
-    const outs = feed.filter((entry) => entry.kind === 'out' || entry.kind === 'did-not-start');
-    expect(outs.map((entry) => [entry.kind, entry.runnerSlug, entry.at])).toEqual([
-      ['out', 'zoe', '2027-05-01T10:00:00.000Z'],
-      ['did-not-start', 'tom', '2027-05-01T09:00:00.000Z'],
+    expect(feed.filter((entry) => entry.kind !== 'loop-start')).toEqual([
+      {
+        key: 'out-zoe-2-',
+        at: '2027-05-01T10:00:00.000Z',
+        kind: 'out',
+        runnerSlug: 'zoe',
+        runnerName: 'ZOE',
+        loopIndex: 2,
+        stationName: '',
+        durationMs: 0,
+      },
+      {
+        key: 'did-not-start-tom-1-',
+        at: '2027-05-01T09:00:00.000Z',
+        kind: 'did-not-start',
+        runnerSlug: 'tom',
+        runnerName: 'TOM',
+        loopIndex: 1,
+        stationName: '',
+        durationMs: 0,
+      },
     ]);
   });
 
@@ -163,10 +232,28 @@ describe('buildLiveFeed', () => {
         },
       }),
     );
-    expect(feed.every((entry) => entry.runnerSlug !== 'ghost')).toBe(true);
+    expect(feed.map((entry) => entry.kind)).toEqual(['loop-start', 'loop-start']);
   });
 
-  it('orders entries at the same instant by key and keeps only the newest ones', () => {
+  it('orders entries at the same instant by key, whatever order they arrive in', () => {
+    const feed = buildLiveFeed(
+      inputs({
+        events: {
+          loopFinishes: [
+            { runnerSlug: 'mathis', loopIndex: 1, finishedAt: '2027-05-01T08:40:00.000Z' },
+            { runnerSlug: 'lea', loopIndex: 1, finishedAt: '2027-05-01T08:40:00.000Z' },
+          ],
+          runnersOut: [],
+        },
+      }),
+    );
+    expect(feed.filter((entry) => entry.kind === 'loop').map((entry) => entry.runnerSlug)).toEqual([
+      'lea',
+      'mathis',
+    ]);
+  });
+
+  it('keeps only the newest entries', () => {
     const finishes = Array.from({ length: LIVE_FEED_LIMIT + 5 }, (_unused, index) => ({
       runnerSlug: index % 2 === 0 ? 'lea' : 'mathis',
       loopIndex: index + 1,
