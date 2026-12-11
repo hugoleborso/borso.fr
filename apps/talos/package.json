@@ -60,7 +60,6 @@
     "react-router-dom": "catalog:",
     "tailwind-merge": "catalog:",
     "tailwindcss": "catalog:",
-    "web-push": "catalog:",
     "zod": "catalog:zod4"
   },
   "devDependencies": {
@@ -72,7 +71,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/web-push": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "aws-cdk": "catalog:",

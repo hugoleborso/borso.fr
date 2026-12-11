@@ -77,7 +77,6 @@
     "tailwind-merge": "catalog:",
     "tailwindcss": "catalog:",
     "validator": "13.15.35",
-    "web-push": "catalog:",
     "zod": "catalog:zod4"
   },
   "devDependencies": {
@@ -91,7 +90,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@types/validator": "13.15.11",
-    "@types/web-push": "catalog:",
     "@types/ws": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",

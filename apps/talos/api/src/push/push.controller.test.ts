@@ -1,4 +1,4 @@
-import webPush from 'web-push';
+import { type PushSender, usePushSender } from '@borso/shared/notifications/web-push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildTestContext,
@@ -22,6 +22,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  usePushSender(null);
   vi.restoreAllMocks();
 });
 
@@ -86,8 +87,9 @@ describe('POST /api/push/test', () => {
       cookie,
     });
     const sendNotification = vi
-      .spyOn(webPush, 'sendNotification')
+      .fn<PushSender>()
       .mockResolvedValue({ statusCode: 201, body: '', headers: {} });
+    usePushSender(sendNotification);
     const response = await requestJson(app, '/api/push/test', { method: 'POST', cookie });
     expect(await response.json()).toEqual({ ok: true, delivered: 1, removed: 0 });
     expect(sendNotification).toHaveBeenCalledWith(

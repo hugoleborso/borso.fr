@@ -1,4 +1,4 @@
-import webPush from 'web-push';
+import { type PushSender, usePushSender } from '@borso/shared/notifications/web-push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildTestContext,
@@ -27,6 +27,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  usePushSender(null);
   vi.restoreAllMocks();
 });
 
@@ -37,12 +38,13 @@ describe('POST /api/notify', () => {
     await subscribe('https://push.example/vivant');
     await subscribe('https://push.example/expire');
     const sendNotification = vi
-      .spyOn(webPush, 'sendNotification')
+      .fn<PushSender>()
       .mockImplementation(async (subscription) =>
         subscription.endpoint.endsWith('expire')
           ? await Promise.reject(Object.assign(new Error('gone'), { statusCode: 410 }))
           : await Promise.resolve({ statusCode: 201, body: '', headers: {} }),
       );
+    usePushSender(sendNotification);
     const response = await requestJson(app, '/api/notify', {
       method: 'POST',
       body: { ...NOTIFICATION, urgent: true },

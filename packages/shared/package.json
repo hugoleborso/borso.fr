@@ -9,6 +9,8 @@
     "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts",
     "./persistence/database/lock-waiters": "./persistence/database/lock-waiters.adapter.ts",
     "./http/client-address": "./http/client-address.environment.ts",
+    "./notifications/web-push": "./notifications/web-push.adapter.ts",
+    "./notifications/web-push-outcome": "./notifications/web-push.core.ts",
     "./build/browser-floor": "./build/browser-floor.config.ts"
   },
   "scripts": {
@@ -20,12 +22,14 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
+    "web-push": "catalog:",
     "zod": "catalog:zod4"
   },
   "devDependencies": {
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
     "@types/node": "catalog:",
+    "@types/web-push": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",
