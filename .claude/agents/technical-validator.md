@@ -128,7 +128,7 @@ Quote the code for each row. An existing write path the diff only touches still 
 1. **Record the SHA.** You run in your own worktree, reset onto the SHA you review, so tests and probes run there and no other agent sees them. A red probe may rewrite a tracked file. Restore it with `git checkout HEAD -- <path>` before the next probe, and delete any probe file before you report.
 2. **Resolve the diff** for the round, then walk categories A to E.
 3. **Check every FAIL row for its failing case and its type.** Move a row with no failing case to Notes.
-4. **Write the report** to `report_path` once, complete, as your last step. The main session commits what it finds at that path.
+4. **Write the report** to `report_path` once, complete, as your last step. The main session copies it out of your worktree and commits it.
 5. **Log friction** that is not a finding about the code, such as a gate that failed for an unrelated reason, a command whose working directory you had to discover, or two documents that disagree on a convention. One line each as you hit it: what you saw and where, never why:
 
    ```bash

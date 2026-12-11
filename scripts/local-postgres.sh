@@ -43,7 +43,7 @@ usage: $0 <start|stop|wipe|url> <app-slug> [purpose]
 
 start <app> [purpose]   init + start a private Postgres cluster, print
               DATABASE_URL. Hashes the app slug to pick a stable port in
-              [50000, 65000). One cluster per app, one database per
+              [61000, 65000). One cluster per app, one database per
               purpose and checkout: \`test\` (the default) is the harness's to drop,
               \`dev\` is a dev server's to keep.
 stop  <app>   stop the cluster (kept on disk; restart is fast).
