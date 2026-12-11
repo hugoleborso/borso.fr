@@ -1,8 +1,5 @@
 # Runners register, pay and follow the 2027 edition on one site
 
-> ⚠️ Missing Tech-lead discussion
-> ⚠️ Missing Developer discussion
-
 ## Perspectives confronted
 
 - [x] **Client / business**
@@ -13,8 +10,8 @@
   - payment by bank transfer or Wero, made easy (2026-12-11);
   - passage points along the loop in 2027, flexible per edition, with the capture method decided in another session (2026-12-11);
   - a WhatsApp group link for registered runners, and an admin-set bib price (2026-12-11).
-- [ ] **Tech-lead** — sign-in, the shotgun on DSQL and push are drafted as options in Q.O.D. but not yet answered.
-- [ ] **Developer** — the records table awaits the operator's answers.
+- [x] **Tech-lead** — the operator chose direct Google sign-in and Web Push (2026-12-11). The shotgun shape on DSQL has no visible effect, so the session took it from the AWS concurrency docs.
+- [x] **Developer** — the operator approved the records split (2026-12-11).
 - [x] **Designer**
   - The operator approved the "Maquettes site 3L 2027" canvas ("Top c'est parfait", 2026-12-11).
   - It holds the topo look, the mobile and desktop screens, and the night mode.
@@ -107,7 +104,7 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 - A runner withdraws:
   - after paying, an organiser refunds by hand and marks it refunded;
   - the seat goes to the waitlist.
-- A relay team takes one seat. Each member signs their own waiver.
+- A relay team is complete only with exactly `relayTeamSize` members who each signed. It takes one relay seat, from its own quota, and appears in its own ranking. Each member signs their own waiver.
 - An organiser changes the seat count after opening: winners and waitlist are recomputed, but a confirmed bib is never taken back.
 - A spectator on iPhone can get push only after adding the site to the Home Screen. The site says so at the moment they tap the bell.
 - Night falls during the race: the site switches palette at the edition's stored sunset (`editions.sunset_at`). The runner or spectator can force day or night.
@@ -124,19 +121,36 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 | # | Question | Options | Decision (date) |
 | --- | --- | --- | --- |
 | 1 | How do runners pay with no association? | **Stripe Checkout:** 1.5 % + 0.25 € per standard EEA card, open to an `individual` account. **Transfer / Wero:** 0 € and manual. **HelloAsso:** associations only. Sources are in the payment research. | **Transfer / Wero, made easy.** Operator, 2026-12-11: "Par sur virement / wero, rend ça facile". The team is still thinking, so the payment sits behind one `payment method` seam, and Stripe can be added without touching the shotgun. |
-| 2 | Payment deadline after a seat is won | 24 h · **72 h** · 7 days | Open. 72 h is recommended: a transfer can take a business day, and Wero is instant. |
-| 3 | How does the shotgun hold under a burst on Aurora DSQL? | Lock rows with `SELECT FOR UPDATE`: DSQL takes no locks, so clicks fail at commit (AWS docs). **One insert per click, rank computed on read.** A waiting-room queue. | Recommended: one row per click with a random key and the server time. The seat holders are the first N by time, among requests not expired or withdrawn. Nothing contends on a hot row. |
-| 4 | PPS, medical certificate, waiver | Waiver only · **waiver plus a per-edition PPS switch** · PPS mandatory | Open. A timed, ranked run on a public road or path must be declared (service-public R18495). The ministry puts declared events in the PPS's scope (Sénat answer, 26/03/2026). On private land only, no source requires it. Recommended: a signed waiver, the rules and the organiser's insurance notice (Cass. 1re civ. 28/01/2026), plus a per-edition switch that asks for a licence or PPS number. The site never stores a document. |
-| 5 | Sign-in | **Google Identity Services, ID token checked by our API, our own session cookie** · Cognito with Google federation | Recommended: GIS. It adds the dependency `google-auth-library` (ADR) and one OAuth client. Sessions reuse the `admin_sessions` pattern. |
-| 6 | Admin access | Keep the shared PIN · **an organiser role on Google accounts, with the PIN kept for punching devices** | Open: it changes how organisers sign in. |
-| 7 | Relay teams | Team size, one bib or one per member, who runs which loop | Open: needs the race rules. A team takes one seat (recommended). |
+| 2 | Payment deadline after a seat is won | 24 h · **72 h** · 7 days | **72 h** (operator, 2026-12-11). A push reminder goes out 24 h before the end. With no payment marked by an organiser, the seat passes to the first runner on the waitlist, who gets 72 h in turn. |
+| 3 | How does the shotgun hold under a burst on Aurora DSQL? | Lock rows with `SELECT FOR UPDATE`: DSQL takes no locks, so clicks fail at commit (AWS docs). **One insert per click, rank computed on read.** A waiting-room queue. | **One insert per click, rank on read** (session, 2026-12-11: no visible difference, so not an operator call). Each click is one row with a random key and the server time. The seat holders are the first N by time, among requests not expired or withdrawn. Nothing contends on a hot row. |
+| 4 | PPS, medical certificate, waiver | Waiver only · **waiver plus a per-edition PPS switch** · PPS mandatory | **Waiver plus a per-edition PPS switch** (operator, 2026-12-11). The runner ticks a waiver covering the rules, the risks and the organiser's insurance notice (Cass. 1re civ. 28/01/2026). An admin switch, off by default, makes a licence or PPS number mandatory. The site never stores a document. Legal ground: a timed, ranked run on a public road or path must be declared (service-public R18495), and the ministry puts declared events in the PPS's scope (Sénat answer, 26/03/2026). |
+| 5 | Sign-in | **Google Identity Services, ID token checked by our API, our own session cookie** · Cognito with Google federation | **Google Identity Services, direct** (operator, 2026-12-11). Our API checks the Google ID token (`aud`, `iss`, `exp`; the user key is `sub`) and sets its own session cookie, reusing the `admin_sessions` pattern. It adds `google-auth-library` (ADR) and one OAuth client per stage. |
+| 6 | Admin access | Keep the shared PIN · **an organiser role on Google accounts, with the PIN kept for punching devices** | **All Google** (operator, 2026-12-11). The shared PIN goes: the PIN form, `admin_credentials` and `auth_attempts` are removed. The config holds the organisers' Google emails. Every volunteer who punches signs in with a Google account added as an organiser. Admin actions record who did them. |
+| 7 | Relay teams | Team size, one bib or one per member, who runs which loop | **Separate relay quota.** Operator, 2026-12-11. One click takes one relay seat for the team, and the team carries one bib. Members join through a link and each signs a waiver. The admin sets solo seats and relay seats apart, and the live shows a separate relay ranking. **Fixed team size** (operator, 2026-12-11): every team has exactly the size the admin sets per edition. Any member may run a given loop, one runner per loop, and the punch records who ran it. |
 | 8 | Station passages | Volunteer, QR or NFC, GPS | Capture is decided in another session (operator, 2026-12-11). This spec stores a `station passage` with a `source`, and the admin edits the station list per edition: name and km along the track. |
-| 9 | Self-punch | **Only the signed-in runner for their own bib, and organisers for everyone** · keep it open | Recommended. It closes today's gap of anyone punching anyone. |
-| 10 | Push | **Web Push with VAPID**, reusing the `web-push.adapter.ts` that `talos` and `pragma` already ship · email (SES) | Recommended: Web Push. A third app importing the adapter moves it into `@borso/shared` (admission rule). It needs one VAPID secret. |
-| 11 | Night switch | **Stored `sunset_at` / `sunrise_at`, plus a manual toggle** · a suncalc dependency | Recommended: the stored times, already on `editions`, so no new dependency. |
-| 12 | Basemaps | Esri dark (today) · **IGN WMTS Plan and Ortho, plus the topo view** | Recommended: IGN. Tiles loaded with no key (measured 200). Usage is free and unlimited (cartes.gouv.fr/cgu). The attribution text is still to read in each layer's metadata. |
-| 13 | Archived runner pages | Today `/r/:slug` reads only the current edition (`RunnerProfilePage.tsx:236`) | Recommended: `/r/:edition/:slug`. Defect found, fixed here. |
-| 14 | Punch correction screen | The API exists (`PUT /api/admin/punches/:id`) but has no caller | Recommended: wire it into the Corrections tab. Defect found, fixed here. |
+| 9 | Self-punch | **Only the signed-in runner for their own bib, and organisers for everyone** · keep it open | **Runner and organisers** (operator, 2026-12-11). A signed-in runner punches their own finish. For a relay, any member punches the team's loop and picks who ran it. Organisers punch everyone from the admin. Spectators no longer see a punch button. |
+| 10 | Push | **Web Push with VAPID**, reusing the `web-push.adapter.ts` that `talos` and `pragma` already ship · email (SES) | **Web Push** (operator, 2026-12-11). Pushes cover shotgun opening, seat won, payment reminder, bib confirmed and each passage of a followed runner. On iPhone the site explains the Home Screen step when the bell is tapped. A third app importing the adapter moves it into `@borso/shared` (admission rule). It needs one VAPID secret. |
+| 11 | Night switch | **Stored `sunset_at` / `sunrise_at`, plus a manual toggle** · a suncalc dependency | **Stored times plus a toggle** (session, 2026-12-11). They are on `editions` today, so no new dependency. |
+| 12 | Basemaps | Esri dark (today) · **IGN WMTS Plan and Ortho, plus the topo view** | **IGN** (session, 2026-12-11), as on the approved canvas. Tiles loaded with no key (measured 200). Usage is free and unlimited (cartes.gouv.fr/cgu). The plan reads each layer's attribution text from its metadata. |
+| 13 | Archived runner pages | Today `/r/:slug` reads only the current edition (`RunnerProfilePage.tsx:236`) | **`/r/:edition/:slug`** (session, 2026-12-11). Defect found, fixed here. |
+| 14 | Punch correction screen | The API exists (`PUT /api/admin/punches/:id`) but has no caller | **Wire it into the Corrections tab** (session, 2026-12-11). Defect found, fixed here. |
+
+**Where the approved canvas and these decisions disagree (step 12, 2026-12-11).** The plan follows the decisions, not the canvas.
+- Paiement shows a card form. It becomes the transfer details with copy buttons and the deadline.
+- Mon compte shows "Certificat · en vérif." It becomes "Décharge signée", plus the licence or PPS line when the edition asks for it.
+- Admin config has one seat stepper. It gains:
+  - relay seats and team size;
+  - the IBAN and the Wero number;
+  - the organisers' emails;
+  - the PPS switch;
+  - the station list.
+- The Admin PIN screen goes.
+- The relay team has no screen yet:
+  - choosing relay on Créer un compte;
+  - the join link;
+  - the relay ranking on Live.
+- The station times on the canvas (S1 to S5) assume a capture method still being chosen.
+- The shotgun date 17 Jan 2027 12:00 is a placeholder until the organisers set it in config.
 
 **Out of scope:** card payment (Stripe is the next step if row 1 changes), automatic bank reconciliation, the station capture hardware, results with timing chips, a native app.
 
@@ -151,6 +165,7 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 | to write | Google sign-in with `google-auth-library` (row 5) | User key is Google `sub`; one OAuth client id per stage; consent screen on borso.fr |
 | to write | Web Push moves to `@borso/shared` (row 10) | `talos`, `pragma`, `last-loop-lepin` import one adapter; VAPID secret per app |
 | to write | Payment method seam with transfer first (row 1) | Shotgun and bib status never read provider fields directly |
+| to write | Organisers sign in with Google only; the shared PIN is removed (row 6) | `admin_credentials` and `auth_attempts` are dropped; every admin route checks an organiser account |
 
 ## Changes
 
@@ -162,21 +177,21 @@ interface ShotgunRequest { id: string; editionSlug: string; accountId: string; t
 interface PaymentInstructions { amountCents: number; iban: string; reference: string; weroHandle: string | null; deadline: string }
 interface WaiverAcceptance { accountId: string; editionSlug: string; textVersion: string; textSha256: string; acceptedAt: string }
 interface StationPassage { editionSlug: string; runnerSlug: string; stationId: string; loopIndex: number; passedAt: string; source: 'volunteer' | 'qr' | 'nfc' | 'gps' | 'admin' }
-// Edition config adds: shotgunOpensAt, seats (default 50), priceCents (empty until set), whatsappUrl, stations[]
+// Edition config adds: payeeIban, weroHandle, requiresLicenceOrPps (default false), organiserEmails[], shotgunOpensAt, soloSeats (default 50), relaySeats, relayTeamSize, priceCents (empty until set), whatsappUrl, stations[]
 ```
 
 ### Records
 
 | Record | Its own record, or part of what | Created from | Operator's answer |
 | --- | --- | --- | --- |
-| accounts | own record (Google `sub`, email, name, birth date, emergency contact) | Créer un compte | awaiting |
-| teams | own record | Créer un compte (relay) | awaiting |
-| shotgun_requests | own record | Shotgun ("Mon dossard") | awaiting |
-| payments | part of shotgun_requests or own record | Paiement, Admin "Payé" | awaiting |
-| waiver_acceptances | part of accounts or own record | Paiement / Confirmation | awaiting |
-| stations | part of editions | Admin config | awaiting |
-| station_passages | own record | passage capture, Admin | awaiting |
-| follows, push_subscriptions | own records | Live suivre, bell, "M'alerter" | awaiting |
+| accounts | own record (Google `sub`, email, name, birth date, emergency contact) | Créer un compte | Own record, created at Créer un compte. 2026-12-11 |
+| teams | own record, with its members as part of it | Créer un compte (relay), members via the join link | Own record, members part of it. 2026-12-11 |
+| shotgun_requests | own record, carrying the payment status, the reference and the deadline | Shotgun ("Mon dossard"), marked paid from Admin | Own record, payment part of it. 2026-12-11 |
+| waiver_acceptances | own record, one per person per edition | Paiement / Confirmation | Own record. 2026-12-11 |
+| stations | part of editions | Admin config | Part of the edition. 2026-12-11 |
+| station_passages | own record | passage capture, Admin | Own record. 2026-12-11 |
+| follows | own record, per device, no account needed | Live suivre, star | Own record, per device. 2026-12-11 |
+| push_subscriptions | own record, per device | bell, "M'alerter" | Own record, per device. 2026-12-11 |
 
 ### Test strategy
 - **Unit tests at 100 %** on the pure cores:
