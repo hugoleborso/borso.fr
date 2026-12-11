@@ -79,6 +79,26 @@ export const lastLoopLepinManifest: ArchitectureManifest = {
   ],
   externals: [
     {
+      id: 'web-push',
+      icon: '🔔',
+      name: 'Web push services',
+      technology: 'VAPID-signed web push through the web-push library',
+      description:
+        "Delivers the seat, payment-reminder, bib and followed-runner alerts to each subscribed device through its browser vendor's push service, from the API and from the one-minute schedule. A subscription answering 404 or 410 is deleted. The VAPID key pair is one pair per stage, kept in the vapid_key_pair table.",
+      boundary: 'third-party',
+      access: 'credential',
+    },
+    {
+      id: 'browser-push-manager',
+      icon: '🔔',
+      name: 'Notifications and PushManager',
+      technology: 'Browser Notification and Push APIs',
+      description:
+        "Asks the visitor for the notification permission and subscribes this device with the stage's VAPID public key, then the service worker shows each push. On an iPhone it only exists once the site is installed on the home screen.",
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'aws-s3',
       icon: '\u{1FAA3}',
       name: 'Amazon S3',
