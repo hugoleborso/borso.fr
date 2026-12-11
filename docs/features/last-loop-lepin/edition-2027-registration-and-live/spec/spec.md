@@ -1,5 +1,7 @@
 # Runners register, pay and follow the 2027 edition on one site
 
+Approved by the operator on 2026-12-11: "ok go pour le plan, enchaine jusqu'à la PR".
+
 ## Perspectives confronted
 
 - [x] **Client / business**
@@ -157,10 +159,10 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 
 | ADR | Decision | What it constrains downstream |
 |---|---|---|
-| to write | Google sign-in with `google-auth-library` (row 5) | User key is Google `sub`; one OAuth client id per stage; consent screen on borso.fr |
-| to write | Web Push moves to `@borso/shared` (row 10) | `talos`, `pragma`, `last-loop-lepin` import one adapter; VAPID secret per app |
-| to write | Payment method seam with transfer first (row 1) | Shotgun and bib status never read provider fields directly |
-| to write | Organisers sign in with Google only; the shared PIN is removed (row 6) | `admin_credentials` and `auth_attempts` are dropped; every admin route checks an organiser account |
+| [ADR-2026-12-11T1737](../../../../adr/2026-12-11T1737-last-loop-lepin-signs-in-with-google-identity-services.md) | Google sign-in with `google-auth-library` (row 5) | User key is Google `sub`; one OAuth client id per stage; consent screen on borso.fr |
+| [ADR-2026-12-11T1739](../../../../adr/2026-12-11T1739-web-push-adapter-moves-to-the-shared-package.md) | Web Push moves to `@borso/shared` (row 10) | `talos`, `pragma`, `last-loop-lepin` import one adapter; VAPID secret per app |
+| [ADR-2026-12-11T1740](../../../../adr/2026-12-11T1740-last-loop-lepin-bibs-are-paid-by-transfer-behind-a-payment-method-seam.md) | Payment method seam with transfer first (row 1) | Shotgun and bib status never read provider fields directly |
+| [ADR-2026-12-11T1738](../../../../adr/2026-12-11T1738-last-loop-lepin-organisers-sign-in-with-google-only.md) | Organisers sign in with Google only; the shared PIN is removed (row 6) | `admin_credentials` and `auth_attempts` are dropped; every admin route checks an organiser account |
 
 ## Changes
 
