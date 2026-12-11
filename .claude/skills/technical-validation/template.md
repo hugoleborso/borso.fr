@@ -22,7 +22,7 @@ INPUTS:
                                      # `none` on a Tier 1 change or a kaizen sweep: no plan row
 - base_ref:     {{base_ref}}         # the 40-character merge-base SHA, never origin/main
 - app_pkg:      {{app_pkg}}          # e.g. @borso-app/borso-fr
-- report_path:  {{report_path}}      # absolute path you must write to
+- report_path:  {{report_path}}      # relative to your worktree root
 - round:        {{round}}            # 1 or 2
 - previous_report: {{previous_report}}  # round 2 only: the round-1 report
 

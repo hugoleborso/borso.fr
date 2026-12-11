@@ -17,7 +17,7 @@ Two ways the local Postgres will lie to you, both measured on `pragma` on
 It applies no migrations. Nothing in the dev path does.
 
 The only thing that applies them is `apps/pragma/test/setup-postgres.ts`, the
-back-e2e setup, which drops the tracked tables and replays every `.sql` file in
+back-e2e setup, which drops the `public` schema and replays every `.sql` file in
 order.
 
 So after adding a migration, local development answers:

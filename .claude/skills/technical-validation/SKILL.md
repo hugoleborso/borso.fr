@@ -54,11 +54,14 @@ branch has no diff, or when the change is documentation only.
    to that report's `Reviewed:` SHA, and gets its own round 2.
 7. **Dispatch the `technical-validator` agent** with `spec_path`,
    `plan_path`, `base_ref`, `app_pkg`, `report_path`, `round`, and
-   `previous_report` on round 2. It reviews the SHA it pins at its start, so
-   keep working meanwhile in another worktree.
-8. **Read the report's verdict and its two finding lists**, not the tables,
-   once the agent has handed back, not before: a file at `report_path`
-   earlier is a draft. On
+   `previous_report` on round 2. A hook moves it into its own worktree, reset
+   onto this checkout's commit, so its probes never reach a dev server and
+   you may keep working here meanwhile. Commit first: it reviews only what is
+   committed. It cannot write outside that worktree, so it writes
+   `report_path` there.
+8. **Copy the report into this checkout** from the worktree path the
+   agent's completion notice names, plus `report_path`. Then read its
+   verdict and its two finding lists, not the tables. On
    **FAIL**, triage the blocking findings below and do not ship.
 
 ## Findings and rounds

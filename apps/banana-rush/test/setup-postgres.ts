@@ -10,17 +10,6 @@ const MIGRATIONS_DIR = join(WORKSPACE_ROOT, 'api', 'src', 'database', 'migration
 const MIGRATION_FILE_PATTERN = /^\d+_[A-Za-z0-9_-]+\.sql$/;
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 
-const TRACKED_TABLES = [
-  'bid',
-  'round_result',
-  'socket_connection',
-  'seat_claim',
-  'avatar_claim',
-  'join_code_claim',
-  'player',
-  'game',
-];
-
 function readMigrationStatements(): readonly string[] {
   const files = readdirSync(MIGRATIONS_DIR)
     .filter((name) => MIGRATION_FILE_PATTERN.test(name))
@@ -40,7 +29,8 @@ function readMigrationStatements(): readonly string[] {
 async function applyMigrations(connectionString: string): Promise<void> {
   const sql = postgres(connectionString, { max: 1, onnotice: () => undefined });
   try {
-    await sql.unsafe(`DROP TABLE IF EXISTS ${TRACKED_TABLES.join(', ')} CASCADE`);
+    await sql.unsafe('DROP SCHEMA IF EXISTS public CASCADE');
+    await sql.unsafe('CREATE SCHEMA public');
     for (const statement of readMigrationStatements()) {
       await sql.unsafe(statement);
     }

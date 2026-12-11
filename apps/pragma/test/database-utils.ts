@@ -6,67 +6,14 @@ import {
 } from '@borso/shared/persistence/database/lock-waiters';
 import { type Database, type DatabaseExecutor, getDatabase } from '../api/src/database/client';
 
-const ALL_TABLES: readonly string[] = [
-  'app_config',
-  'assistant_authorization_code',
-  'assistant_client',
-  'assistant_grant',
-  'audience_suggestion',
-  'audience_vote',
-  'concert_registration',
-  'voting_round',
-  'member_credential',
-  'calendar_feed',
-  'member_calendar_feed',
-  'member_passkey',
-  'webauthn_challenge',
-  'setlist_vote',
-  'improvement_vote',
-  'improvement',
-  'auth_attempt',
-  'outreach_template',
-  'band_link',
-  'bar',
-  'sketch_clip',
-  'sketch_lane',
-  'composition',
-  'inspiration',
-  'take_comment',
-  'take',
-  'push_subscription',
-  'realtime_connection',
-  'notification_preference',
-  'notification_dispatch',
-  'vapid_key_pair',
-  'task',
-  'gear_item',
-  'transition_comment',
-  'setlist_break',
-  'setlist_entry',
-  'session_setlist',
-  'setlist_sheet',
-  'setlist',
-  'session',
-  'presence',
-  'mastery_score_change',
-  'mastery_override',
-  'mastery_default',
-  'song',
-  'member_instrument',
-  'instrument',
-  'member',
-];
+const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' RESTART IDENTITY CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
 
 export function testDatabase(): Database {
   return getDatabase();
 }
 
 export async function truncateAllTables(database: Database): Promise<void> {
-  await database.execute(
-    sql.raw(
-      `TRUNCATE ${ALL_TABLES.map((name) => `"${name}"`).join(', ')} RESTART IDENTITY CASCADE`,
-    ),
-  );
+  await database.execute(sql.raw(TRUNCATE_EVERY_PUBLIC_TABLE));
 }
 
 export type LockHold = DatabaseLockHold<DatabaseExecutor>;

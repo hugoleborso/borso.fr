@@ -3,16 +3,7 @@ import postgres from 'postgres';
 import { getDatabase } from '@api/database/client';
 import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
 
-const TRUNCATED_TABLES = [
-  'bid',
-  'round_result',
-  'socket_connection',
-  'seat_claim',
-  'avatar_claim',
-  'join_code_claim',
-  'player',
-  'game',
-];
+const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
 
 let cachedSql: ReturnType<typeof postgres> | null = null;
 
@@ -25,7 +16,7 @@ function testSql(): ReturnType<typeof postgres> {
 
 // @FollowsBlueprint test-database-isolation
 export async function truncateAllTables(): Promise<void> {
-  await testSql().unsafe(`TRUNCATE ${TRUNCATED_TABLES.join(', ')} CASCADE`);
+  await testSql().unsafe(TRUNCATE_EVERY_PUBLIC_TABLE);
 }
 
 const CONCURRENT_CONNECTIONS_TO_OPEN = 6;

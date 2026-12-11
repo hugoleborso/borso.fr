@@ -1,12 +1,6 @@
 import postgres from 'postgres';
 
-const TRUNCATED_TABLES = [
-  'review_event',
-  'deck_line_event',
-  'sign_in_attempt',
-  'operator_credential',
-  'app_config',
-];
+const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
 
 let cachedSql: ReturnType<typeof postgres> | null = null;
 
@@ -19,7 +13,7 @@ function testSql(): ReturnType<typeof postgres> {
 
 // @FollowsBlueprint test-database-isolation
 export async function truncateAllTables(): Promise<void> {
-  await testSql().unsafe(`TRUNCATE ${TRUNCATED_TABLES.join(', ')} CASCADE`);
+  await testSql().unsafe(TRUNCATE_EVERY_PUBLIC_TABLE);
 }
 
 export async function countReviewEvents(): Promise<number> {

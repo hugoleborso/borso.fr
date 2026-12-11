@@ -22,7 +22,7 @@
 #                        `<app>_<purpose>_<checkout>` db, print DATABASE_URL to
 #                        stdout. Idempotent. `purpose` defaults to
 #                        `test`; a dev server passes `dev` so the test
-#                        harness, which drops every table it knows
+#                        harness, which drops the whole `public` schema
 #                        before replaying the migrations, cannot reach
 #                        the database a dev server is reading.
 #   stop  <app-slug>     stop the cluster (cluster files kept).
@@ -43,7 +43,7 @@ usage: $0 <start|stop|wipe|url> <app-slug> [purpose]
 
 start <app> [purpose]   init + start a private Postgres cluster, print
               DATABASE_URL. Hashes the app slug to pick a stable port in
-              [50000, 65000). One cluster per app, one database per
+              [61000, 65000). One cluster per app, one database per
               purpose and checkout: \`test\` (the default) is the harness's to drop,
               \`dev\` is a dev server's to keep.
 stop  <app>   stop the cluster (kept on disk; restart is fast).
@@ -63,9 +63,11 @@ resolve_paths() {
   PG_HOME="/tmp/borso-pg-${APP_SLUG}"
   PG_LOG="/tmp/borso-pg-${APP_SLUG}.log"
   # Stable port derived from the app slug — same app → same port across runs,
-  # different apps → different ports (no cross-app interference).
-  PORT_BASE=50000
-  PORT_RANGE=15000
+  # different apps → different ports (no cross-app interference). The range
+  # sits above Linux's ephemeral ports (32768-60999), so a client socket left
+  # in TIME_WAIT by one app's run never holds another app's port.
+  PORT_BASE=61000
+  PORT_RANGE=4000
   HASH=$(printf '%s' "$APP_SLUG" | cksum | awk '{print $1}')
   PG_PORT=$(( PORT_BASE + (HASH % PORT_RANGE) ))
   # One database per checkout, not per app. Parallel agents each run in their
@@ -122,6 +124,11 @@ cmd_start() {
       mkdir -p "${PG_HOME}"
       chown "${PG_USER_OS}:${PG_USER_OS}" "${PG_HOME}"
       run_as_postgres "${PG_BIN}/initdb -D '${PG_HOME}' -U '${PG_USER_DB}' --auth=trust --no-sync --encoding=UTF8" >/dev/null
+    fi
+
+    # A cluster started before PG_PORT moved keeps listening on its old port.
+    if is_running && [ "$(sed -n 4p "${PG_HOME}/postmaster.pid")" != "${PG_PORT}" ]; then
+      run_as_postgres "${PG_BIN}/pg_ctl -D '${PG_HOME}' -m fast stop" >/dev/null
     fi
 
     if ! is_running; then

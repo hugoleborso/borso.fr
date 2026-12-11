@@ -5,19 +5,7 @@ import {
   waitForLockWaiters,
 } from '@borso/shared/persistence/database/lock-waiters';
 
-const TRUNCATED_TABLES = [
-  'round_entry',
-  'round',
-  'socket_connection',
-  'account_game',
-  'player',
-  'join_code_claim',
-  'game',
-  'passkey',
-  'webauthn_challenge',
-  'account',
-  'app_secret',
-];
+const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
 
 let cachedSql: ReturnType<typeof postgres> | null = null;
 
@@ -30,7 +18,7 @@ function testSql(): ReturnType<typeof postgres> {
 
 // @FollowsBlueprint test-database-isolation
 export async function truncateAllTables(): Promise<void> {
-  await testSql().unsafe(`TRUNCATE ${TRUNCATED_TABLES.join(', ')} CASCADE`);
+  await testSql().unsafe(TRUNCATE_EVERY_PUBLIC_TABLE);
 }
 
 const SIMULATED_CONFLICT_SEQUENCE = 'simulated_conflict_count';
