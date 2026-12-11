@@ -304,6 +304,7 @@
       "decrease": "Decrease {{label}}",
       "increase": "Increase {{label}}",
       "price": "Price per bib (€)",
+      "relay-price": "Price per relay team (€)",
       "invalid-price": "Enter an amount in euros.",
       "iban": "IBAN for transfers",
       "invalid-iban": "This IBAN is not valid.",
@@ -439,11 +440,14 @@
       "minutes": "MIN",
       "seconds": "S"
     },
-    "price": "{{amount}} per bib",
+    "price": {
+      "solo": "{{amount}} per bib",
+      "relay": "{{amount}} per relay team"
+    },
     "take-my-bib": "Take my bib",
     "prepare": "Get ready",
     "team-name": "Team name",
-    "relay-note": "A relay team has up to {{size}} runners and pays one bib. Share the team link once your bib is taken.",
+    "relay-note": "A relay team has up to {{size}} runners and pays the team price once. Share the team link once your bib is taken.",
     "not-open-yet": "You can fill the form now. The button unlocks when the shotgun opens.",
     "submit": "Take my bib",
     "submitting": "Taking the bib…",

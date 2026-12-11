@@ -47,6 +47,7 @@ export async function seedRegistrationEdition(
       relayTeamSize: options.relayTeamSize ?? 4,
       requiresLicenceOrPps: options.requiresLicenceOrPps ?? false,
       priceCents: 4_000,
+      relayPriceCents: 10_000,
       payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
       whatsappUrl: 'https://chat.whatsapp.com/lepin',
     },

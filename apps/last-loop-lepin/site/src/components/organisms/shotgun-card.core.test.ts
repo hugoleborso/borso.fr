@@ -10,6 +10,8 @@ import {
   listOfferedKinds,
   selectKindLabelKey,
   selectKindTabState,
+  selectPriceCents,
+  selectPriceLabelKey,
   selectSeatCount,
   selectSeatsLabelKey,
   selectShotgunPhase,
@@ -30,6 +32,7 @@ function buildSettings(
     relaySeats: 6,
     relayTeamSize: 4,
     priceCents: 4_000,
+    relayPriceCents: 10_000,
     requiresLicenceOrPps: false,
     stations: [],
     ...overrides,
@@ -70,6 +73,14 @@ describe('selectSeatCount', () => {
   it('reads the quota of the chosen kind', () => {
     expect(selectSeatCount(buildSettings(), 'solo')).toBe(50);
     expect(selectSeatCount(buildSettings(), 'relay')).toBe(6);
+  });
+});
+
+describe('selectPriceCents', () => {
+  it('reads the bib price for a solo runner and the team price for a relay', () => {
+    expect(selectPriceCents(buildSettings(), 'solo')).toBe(4_000);
+    expect(selectPriceCents(buildSettings(), 'relay')).toBe(10_000);
+    expect(selectPriceCents(buildSettings({ relayPriceCents: null }), 'relay')).toBeNull();
   });
 });
 
@@ -197,6 +208,8 @@ describe('selectSeatsLabelKey and selectKindLabelKey', () => {
     expect(selectSeatsLabelKey('relay')).toBe('shotgun.seats.relay');
     expect(selectKindLabelKey('solo')).toBe('shotgun.kind.solo');
     expect(selectKindLabelKey('relay')).toBe('shotgun.kind.relay');
+    expect(selectPriceLabelKey('solo')).toBe('shotgun.price.solo');
+    expect(selectPriceLabelKey('relay')).toBe('shotgun.price.relay');
   });
 });
 

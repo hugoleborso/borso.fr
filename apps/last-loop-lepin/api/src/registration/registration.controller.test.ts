@@ -220,6 +220,7 @@ describe('registration controller', () => {
     );
     const code = created.registration.team?.code ?? '';
     expect(code).toBe(created.registration.paymentReference);
+    expect(created.registration.paymentInstructions?.amountCents).toBe(10_000);
 
     await openConnectionsForConcurrentRequests();
     const joiners = await Promise.all(

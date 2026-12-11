@@ -28,6 +28,7 @@ const REGISTRATION_SOLO_SEATS = 3;
 const REGISTRATION_RELAY_SEATS = 1;
 const REGISTRATION_RELAY_TEAM_SIZE = 4;
 const REGISTRATION_PRICE_CENTS = 4_000;
+const REGISTRATION_RELAY_PRICE_CENTS = 10_000;
 const REGISTRATION_PAYEE_IBAN = 'FR76 3000 6000 0112 3456 7890 189';
 const REGISTRATION_GROUP_URL = 'https://chat.whatsapp.com/last-loop-lepin-preview';
 const REGISTRATION_STATIONS = [
@@ -150,6 +151,7 @@ async function applyRegistrationFixture(now: Date): Promise<SeedResult> {
       relaySeats: REGISTRATION_RELAY_SEATS,
       relayTeamSize: REGISTRATION_RELAY_TEAM_SIZE,
       priceCents: REGISTRATION_PRICE_CENTS,
+      relayPriceCents: REGISTRATION_RELAY_PRICE_CENTS,
       payeeIban: REGISTRATION_PAYEE_IBAN,
       whatsappUrl: REGISTRATION_GROUP_URL,
       requiresLicenceOrPps: false,

@@ -100,6 +100,7 @@ export interface PublicRegistrationSettingsDto {
   readonly relaySeats: number;
   readonly relayTeamSize: number;
   readonly priceCents: number | null;
+  readonly relayPriceCents: number | null;
   readonly requiresLicenceOrPps: boolean;
   readonly stations: readonly StationDto[];
 }

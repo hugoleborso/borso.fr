@@ -296,7 +296,7 @@ Run, in order, before push. Gates 1, 2 and 6 were run on the base tree this sess
 
 Product decisions the spec left open. Neither blocks S1 to S3. The first is needed by S4.
 
-1. **What does a relay team pay?** The settings hold one `price_cents`, and a relay takes one seat and one reference. Options: the team pays the bib price once; the team pays the bib price times `relay_team_size`; a separate relay price field in Admin config. Recommendation: price times team size, since each member is a participant the insurance covers. It lands in `domain/amount-due.core.ts` only.
+1. **What does a relay team pay?** Answered by the operator: a separate relay team price, set in Admin config per edition (`edition_settings.relay_price_cents`, a null reads as the bib price), paid once with the team's reference.
 2. **Does a relay bib need a complete team to be confirmed?** The spec says a team is complete with exactly `relay_team_size` signed members, and that a bib is confirmed when an organiser marks it paid. Options: payment alone confirms, and completeness is shown; confirmation waits for both. Recommendation: payment alone, with completeness on the Inscriptions row, so an organiser who received the money never sees it refused.
 3. **Who writes the waiver and rules text?** The site keeps the text's version and hash, and the canvas links `reglement-3l-2027.pdf`. Options: the implementer drafts a French text from the research findings (rules, risks, insurance notice) for the operator to correct in the pull request; the organisers supply it before merge. Recommendation: draft it, shown as a page rather than a PDF so its hash matches what the runner read.
 

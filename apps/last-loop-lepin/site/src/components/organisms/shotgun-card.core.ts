@@ -42,6 +42,20 @@ export function selectSeatCount(
   return SEAT_COUNT_BY_KIND[kind](settings);
 }
 
+const PRICE_CENTS_BY_KIND: Readonly<
+  Record<RegistrationKindDto, (settings: PublicRegistrationSettingsDto) => number | null>
+> = {
+  solo: (settings) => settings.priceCents,
+  relay: (settings) => settings.relayPriceCents,
+};
+
+export function selectPriceCents(
+  settings: PublicRegistrationSettingsDto,
+  kind: RegistrationKindDto,
+): number | null {
+  return PRICE_CENTS_BY_KIND[kind](settings);
+}
+
 export interface RunnerProfileFormValues {
   readonly birthDate: string;
   readonly emergencyContactName: string;
@@ -184,6 +198,17 @@ const SEATS_LABEL_KEY_BY_KIND: Readonly<Record<RegistrationKindDto, SeatsLabelKe
 
 export function selectSeatsLabelKey(kind: RegistrationKindDto): SeatsLabelKey {
   return SEATS_LABEL_KEY_BY_KIND[kind];
+}
+
+export type PriceLabelKey = 'shotgun.price.solo' | 'shotgun.price.relay';
+
+const PRICE_LABEL_KEY_BY_KIND: Readonly<Record<RegistrationKindDto, PriceLabelKey>> = {
+  solo: 'shotgun.price.solo',
+  relay: 'shotgun.price.relay',
+};
+
+export function selectPriceLabelKey(kind: RegistrationKindDto): PriceLabelKey {
+  return PRICE_LABEL_KEY_BY_KIND[kind];
 }
 
 export type KindLabelKey = 'shotgun.kind.solo' | 'shotgun.kind.relay';

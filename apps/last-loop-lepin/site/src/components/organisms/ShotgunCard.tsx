@@ -11,6 +11,8 @@ import { PushAlertToggle } from './PushAlertToggle';
 import { formatEuros } from './registration-status.core';
 import {
   listOfferedKinds,
+  selectPriceCents,
+  selectPriceLabelKey,
   selectSeatCount,
   selectSeatsLabelKey,
   selectShotgunPhase,
@@ -91,11 +93,13 @@ export function ShotgunCard({ settings, nowMs, locale, hasAction }: ShotgunCardP
           ))}
         </div>
       </Show>
-      {listPresent(settings.priceCents).map((priceCents) => (
-        <p key="price" className="m-0 font-mono text-[12px] uppercase">
-          {t('shotgun.price', { amount: formatEuros(priceCents, locale) })}
-        </p>
-      ))}
+      {listOfferedKinds(settings).flatMap((kind) =>
+        listPresent(selectPriceCents(settings, kind)).map((priceCents) => (
+          <p key={kind} className="m-0 font-mono text-[12px] uppercase">
+            {t(selectPriceLabelKey(kind), { amount: formatEuros(priceCents, locale) })}
+          </p>
+        )),
+      )}
       <PushAlertToggle scope={selectPushBellScope(phase)} />
       <Show when={hasAction}>
         <ActionLink href={SHOTGUN_PATH}>

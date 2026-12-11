@@ -64,6 +64,13 @@
       "when": 1797025745018,
       "tag": "0008_station_passages",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797028625565,
+      "tag": "0009_relay_price",
+      "breakpoints": true
     }
   ]
 }

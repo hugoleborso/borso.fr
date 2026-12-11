@@ -23,6 +23,7 @@ export const editionSettingsTable = pgTable('edition_settings', {
   relaySeats: integer('relay_seats').notNull().default(DEFAULT_RELAY_SEATS),
   relayTeamSize: integer('relay_team_size').notNull().default(DEFAULT_RELAY_TEAM_SIZE),
   priceCents: integer('price_cents'),
+  relayPriceCents: integer('relay_price_cents'),
   payeeIban: text('payee_iban'),
   weroHandle: text('wero_handle'),
   whatsappUrl: text('whatsapp_url'),
@@ -54,6 +55,8 @@ function hasDistinctStationIds(stations: readonly { readonly id: string }[]): bo
   return new Set(stations.map((station) => station.id)).size === stations.length;
 }
 
+const priceCentsSchema = z.number().int().min(0).max(MAXIMUM_PRICE_CENTS).nullable();
+
 const seatCountSchema = z.number().int().min(0).max(MAXIMUM_SEATS_PER_KIND);
 
 export const editionSettingsInputSchema = z.object({
@@ -62,7 +65,8 @@ export const editionSettingsInputSchema = z.object({
   soloSeats: seatCountSchema,
   relaySeats: seatCountSchema,
   relayTeamSize: z.number().int().min(MINIMUM_RELAY_TEAM_SIZE).max(MAXIMUM_RELAY_TEAM_SIZE),
-  priceCents: z.number().int().min(0).max(MAXIMUM_PRICE_CENTS).nullable(),
+  priceCents: priceCentsSchema,
+  relayPriceCents: priceCentsSchema,
   payeeIban: z.string().trim().toUpperCase().regex(IBAN_PATTERN).nullable(),
   weroHandle: z.string().trim().min(1).max(MAXIMUM_WERO_HANDLE_LENGTH).nullable(),
   whatsappUrl: z

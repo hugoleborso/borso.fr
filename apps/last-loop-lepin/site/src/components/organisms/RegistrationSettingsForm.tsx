@@ -135,6 +135,17 @@ export function RegistrationSettingsForm({
         <ErrorText>{t('admin.config.invalid-price')}</ErrorText>
       </Show>
       <FormField
+        id="config-relay-price"
+        label={t('admin.config.relay-price')}
+        value={values.relayPrice}
+        onValueChange={(value) => {
+          form.setFieldValue('relayPrice', value);
+        }}
+      />
+      <Show when={invalidFields.has('relayPrice')}>
+        <ErrorText>{t('admin.config.invalid-price')}</ErrorText>
+      </Show>
+      <FormField
         id="config-iban"
         label={t('admin.config.iban')}
         autoComplete="off"

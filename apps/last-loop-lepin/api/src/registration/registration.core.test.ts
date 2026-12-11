@@ -54,6 +54,7 @@ function request(overrides: Partial<ShotgunRequestRecord> = {}): ShotgunRequestR
 const SETTINGS = {
   ...buildDefaultEditionSettings('lepin-2027'),
   priceCents: 4_000,
+  relayPriceCents: 10_000,
   payeeIban: 'FR76 3000',
   weroHandle: '+33 6',
   whatsappUrl: 'https://chat.whatsapp.com/A',
@@ -271,6 +272,25 @@ describe('projectRegistrationView', () => {
       whatsappUrl: null,
       waiver: { currentVersion: '2027-01', acceptedVersion: null, acceptedAt: null },
     });
+  });
+
+  it('asks a holding relay team its team price, even before the bib price is set', () => {
+    const facts = {
+      request: request({ kind: 'relay', teamId: 'team-1' }),
+      role: 'relay-captain' as const,
+      allocation: holding,
+      bib: null,
+      team: null,
+      waiver: null,
+      currentWaiverVersion: '2027-01',
+    };
+    expect(
+      projectRegistrationView({ ...facts, settings: SETTINGS }).paymentInstructions?.amountCents,
+    ).toBe(10_000);
+    expect(
+      projectRegistrationView({ ...facts, settings: { ...SETTINGS, priceCents: null } })
+        .paymentInstructions?.amountCents,
+    ).toBe(10_000);
   });
 
   it('gives no payment instruction while the price is unset or the seat is not held', () => {

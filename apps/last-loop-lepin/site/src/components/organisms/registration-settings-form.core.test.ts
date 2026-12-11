@@ -24,6 +24,7 @@ function buildSettings(overrides: Partial<EditionSettingsDto> = {}): EditionSett
     relaySeats: 0,
     relayTeamSize: 4,
     priceCents: null,
+    relayPriceCents: null,
     payeeIban: null,
     weroHandle: null,
     whatsappUrl: null,
@@ -40,6 +41,7 @@ const VALUES: RegistrationSettingsFormValues = {
   relaySeats: 6,
   relayTeamSize: 4,
   price: '40',
+  relayPrice: '100',
   payeeIban: 'fr76 3000  6000 0112 3456 7890 189',
   weroHandle: '06 12 34 56 78',
   whatsappUrl: 'https://chat.whatsapp.com/abc',
@@ -57,6 +59,7 @@ describe('buildSettingsFormDefaults', () => {
       relaySeats: 0,
       relayTeamSize: 4,
       price: '',
+      relayPrice: '',
       payeeIban: '',
       weroHandle: '',
       whatsappUrl: '',
@@ -71,6 +74,7 @@ describe('buildSettingsFormDefaults', () => {
       buildSettings({
         shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
         priceCents: 4_050,
+        relayPriceCents: 10_000,
         payeeIban: 'FR76 3000',
         weroHandle: '0612',
         whatsappUrl: 'https://chat.whatsapp.com/abc',
@@ -79,10 +83,15 @@ describe('buildSettingsFormDefaults', () => {
     expect(defaults).toMatchObject({
       shotgunOpensAt: '2027-01-17T12:00',
       price: '40,50',
+      relayPrice: '100',
       payeeIban: 'FR76 3000',
       weroHandle: '0612',
       whatsappUrl: 'https://chat.whatsapp.com/abc',
     });
+  });
+
+  it('shows the bib price as the relay team price of an edition saved before it had one', () => {
+    expect(buildSettingsFormDefaults(buildSettings({ priceCents: 4_000 })).relayPrice).toBe('40');
   });
 });
 
@@ -121,6 +130,7 @@ describe('listInvalidSettingsFields', () => {
         ...VALUES,
         shotgunOpensAt: '',
         price: '',
+        relayPrice: '',
         payeeIban: '',
         whatsappUrl: '',
       }),
@@ -133,14 +143,16 @@ describe('listInvalidSettingsFields', () => {
         ...VALUES,
         shotgunOpensAt: 'tomorrow',
         price: 'free',
+        relayPrice: 'free',
         payeeIban: 'not an iban',
         whatsappUrl: 'http://chat.whatsapp.com/abc',
       }),
-    ).toEqual(['shotgunOpensAt', 'price', 'payeeIban', 'whatsappUrl']);
+    ).toEqual(['shotgunOpensAt', 'price', 'relayPrice', 'payeeIban', 'whatsappUrl']);
   });
 
   it('refuses a price above the ceiling', () => {
     expect(listInvalidSettingsFields({ ...VALUES, price: '1001' })).toEqual(['price']);
+    expect(listInvalidSettingsFields({ ...VALUES, relayPrice: '1001' })).toEqual(['relayPrice']);
   });
 });
 
@@ -152,6 +164,7 @@ describe('buildSettingsPayload', () => {
       relaySeats: 6,
       relayTeamSize: 4,
       priceCents: 4_000,
+      relayPriceCents: 10_000,
       payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
       weroHandle: '06 12 34 56 78',
       whatsappUrl: 'https://chat.whatsapp.com/abc',
@@ -167,6 +180,7 @@ describe('buildSettingsPayload', () => {
         ...VALUES,
         shotgunOpensAt: '',
         price: '',
+        relayPrice: '',
         payeeIban: ' ',
         weroHandle: '',
         whatsappUrl: '',
@@ -174,6 +188,7 @@ describe('buildSettingsPayload', () => {
     ).toMatchObject({
       shotgunOpensAt: null,
       priceCents: null,
+      relayPriceCents: null,
       payeeIban: null,
       weroHandle: null,
       whatsappUrl: null,

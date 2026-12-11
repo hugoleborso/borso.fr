@@ -14,6 +14,7 @@ export interface EditionSettings {
   readonly relaySeats: number;
   readonly relayTeamSize: number;
   readonly priceCents: number | null;
+  readonly relayPriceCents: number | null;
   readonly payeeIban: string | null;
   readonly weroHandle: string | null;
   readonly whatsappUrl: string | null;
@@ -30,6 +31,7 @@ export interface PublicRegistrationSettings {
   readonly relaySeats: number;
   readonly relayTeamSize: number;
   readonly priceCents: number | null;
+  readonly relayPriceCents: number | null;
   readonly requiresLicenceOrPps: boolean;
   readonly stations: readonly Station[];
 }
@@ -48,6 +50,7 @@ export function buildDefaultEditionSettings(editionSlug: string): EditionSetting
     relaySeats: DEFAULT_RELAY_SEATS,
     relayTeamSize: DEFAULT_RELAY_TEAM_SIZE,
     priceCents: null,
+    relayPriceCents: null,
     payeeIban: null,
     weroHandle: null,
     whatsappUrl: null,
@@ -68,9 +71,16 @@ export function projectPublicRegistrationSettings(
     relaySeats: settings.relaySeats,
     relayTeamSize: settings.relayTeamSize,
     priceCents: settings.priceCents,
+    relayPriceCents: selectRelayPriceCents(settings),
     requiresLicenceOrPps: settings.requiresLicenceOrPps,
     stations: settings.stations,
   };
+}
+
+export function selectRelayPriceCents(
+  settings: Pick<EditionSettings, 'priceCents' | 'relayPriceCents'>,
+): number | null {
+  return settings.relayPriceCents ?? settings.priceCents;
 }
 
 export function selectSeatCounts(settings: EditionSettings): SeatCounts {

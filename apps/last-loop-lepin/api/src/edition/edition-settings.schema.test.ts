@@ -15,6 +15,7 @@ function settingsInput(overrides: Record<string, unknown> = {}): unknown {
     relaySeats: 5,
     relayTeamSize: 4,
     priceCents: 4_000,
+    relayPriceCents: 10_000,
     payeeIban: 'fr76 3000 6000 0112 3456 7890 189',
     weroHandle: '+33 6 12 34 56 78',
     whatsappUrl: 'https://chat.whatsapp.com/ABCDEF',
@@ -58,6 +59,7 @@ describe('edition-settings.schema', () => {
       settingsInput({
         shotgunOpensAt: null,
         priceCents: null,
+        relayPriceCents: null,
         payeeIban: null,
         weroHandle: null,
         whatsappUrl: null,
@@ -89,5 +91,14 @@ describe('edition-settings.schema', () => {
     expect(editionSettingsInputSchema.safeParse(settingsInput({ payeeIban: '1234' })).success).toBe(
       false,
     );
+  });
+
+  it('asks for the relay team price in whole cents, within the bib price bounds', () => {
+    for (const relayPriceCents of [undefined, -1, 100_001, 40.5]) {
+      expect(editionSettingsInputSchema.safeParse(settingsInput({ relayPriceCents })).success).toBe(
+        false,
+      );
+    }
+    expect(editionSettingsInputSchema.parse(settingsInput()).relayPriceCents).toBe(10_000);
   });
 });

@@ -16,6 +16,7 @@ export interface RegistrationSettingsFormValues {
   readonly relaySeats: number;
   readonly relayTeamSize: number;
   readonly price: string;
+  readonly relayPrice: string;
   readonly payeeIban: string;
   readonly weroHandle: string;
   readonly whatsappUrl: string;
@@ -53,7 +54,8 @@ export function buildSettingsFormDefaults(
     soloSeats: settings.soloSeats,
     relaySeats: settings.relaySeats,
     relayTeamSize: settings.relayTeamSize,
-    price: settings.priceCents === null ? '' : formatEuroInput(settings.priceCents),
+    price: formatOptionalEuroInput(settings.priceCents),
+    relayPrice: formatOptionalEuroInput(settings.relayPriceCents ?? settings.priceCents),
     payeeIban: settings.payeeIban ?? '',
     weroHandle: settings.weroHandle ?? '',
     whatsappUrl: settings.whatsappUrl ?? '',
@@ -66,6 +68,11 @@ export function buildSettingsFormDefaults(
 export function formatEuroInput(cents: number): string {
   if (cents % CENTS_PER_EURO === 0) return `${cents / CENTS_PER_EURO}`;
   return (cents / CENTS_PER_EURO).toFixed(CENTS_FRACTION_DIGITS).replace('.', ',');
+}
+
+function formatOptionalEuroInput(cents: number | null): string {
+  if (cents === null) return '';
+  return formatEuroInput(cents);
 }
 
 export function parseEuroAmount(text: string): number | null {
@@ -84,18 +91,26 @@ export function normaliseIban(text: string): string {
   return text.trim().toUpperCase().replaceAll(SPACES_PATTERN, ' ');
 }
 
-export type SettingsFieldName = 'shotgunOpensAt' | 'price' | 'payeeIban' | 'whatsappUrl';
+export type SettingsFieldName =
+  | 'shotgunOpensAt'
+  | 'price'
+  | 'relayPrice'
+  | 'payeeIban'
+  | 'whatsappUrl';
+
+function isEmptyOrEuroAmount(text: string): boolean {
+  if (text.trim() === '') return true;
+  const cents = parseEuroAmount(text);
+  return cents !== null && cents <= MAXIMUM_PRICE_CENTS;
+}
 
 const FIELD_CHECKS: Readonly<
   Record<SettingsFieldName, (values: RegistrationSettingsFormValues) => boolean>
 > = {
   shotgunOpensAt: (values) =>
     values.shotgunOpensAt === '' || !Number.isNaN(new Date(values.shotgunOpensAt).getTime()),
-  price: (values) => {
-    if (values.price.trim() === '') return true;
-    const cents = parseEuroAmount(values.price);
-    return cents !== null && cents <= MAXIMUM_PRICE_CENTS;
-  },
+  price: (values) => isEmptyOrEuroAmount(values.price),
+  relayPrice: (values) => isEmptyOrEuroAmount(values.relayPrice),
   payeeIban: (values) =>
     values.payeeIban.trim() === '' || IBAN_PATTERN.test(normaliseIban(values.payeeIban)),
   whatsappUrl: (values) =>
@@ -105,6 +120,7 @@ const FIELD_CHECKS: Readonly<
 const FIELD_NAMES: readonly SettingsFieldName[] = [
   'shotgunOpensAt',
   'price',
+  'relayPrice',
   'payeeIban',
   'whatsappUrl',
 ];
@@ -125,6 +141,7 @@ export function buildSettingsPayload(
     relaySeats: values.relaySeats,
     relayTeamSize: values.relayTeamSize,
     priceCents: parseEuroAmount(values.price),
+    relayPriceCents: parseEuroAmount(values.relayPrice),
     payeeIban: readOptionalText(normaliseIban(values.payeeIban)),
     weroHandle: readOptionalText(values.weroHandle),
     whatsappUrl: readOptionalText(values.whatsappUrl),

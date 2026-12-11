@@ -3,6 +3,7 @@ import {
   buildDefaultEditionSettings,
   isShotgunOpen,
   projectPublicRegistrationSettings,
+  selectRelayPriceCents,
   selectSeatCounts,
 } from './edition-settings.core';
 
@@ -37,6 +38,22 @@ describe('edition settings', () => {
     expect(
       projectPublicRegistrationSettings(buildDefaultEditionSettings('x')).shotgunOpensAt,
     ).toBeNull();
+  });
+
+  it('charges a relay team its own price, and the bib price while none is set', () => {
+    const settings = { ...buildDefaultEditionSettings('x'), priceCents: 4_000 };
+    expect(selectRelayPriceCents({ ...settings, relayPriceCents: 10_000 })).toBe(10_000);
+    expect(selectRelayPriceCents({ ...settings, relayPriceCents: 0 })).toBe(0);
+    expect(selectRelayPriceCents(settings)).toBe(4_000);
+    expect(selectRelayPriceCents(buildDefaultEditionSettings('x'))).toBeNull();
+  });
+
+  it('shows the public the relay team price, or the bib price while none is set', () => {
+    const settings = { ...buildDefaultEditionSettings('x'), priceCents: 4_000 };
+    expect(
+      projectPublicRegistrationSettings({ ...settings, relayPriceCents: 10_000 }),
+    ).toMatchObject({ priceCents: 4_000, relayPriceCents: 10_000 });
+    expect(projectPublicRegistrationSettings(settings).relayPriceCents).toBe(4_000);
   });
 
   it('reads the seat counts per kind', () => {

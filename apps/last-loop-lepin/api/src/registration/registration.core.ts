@@ -2,7 +2,7 @@ import { buildAmountDueCents } from '@domain/amount-due.core';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { CAPTAIN_SLOT_INDEX } from '@domain/registration-limits.core';
 import type { SeatAllocation } from '@domain/seat-allocation.core';
-import type { EditionSettings } from '../edition/edition-settings.core';
+import { type EditionSettings, selectRelayPriceCents } from '../edition/edition-settings.core';
 import { buildPaymentInstructions } from './payment-method.core';
 import type {
   AdminRegistrationRow,
@@ -205,9 +205,14 @@ function projectPaymentInstructions(
   facts: RegistrationFacts,
 ): RegistrationView['paymentInstructions'] {
   const { allocation, request, settings } = facts;
-  if (allocation.status !== 'holding' || settings.priceCents === null) return null;
+  if (allocation.status !== 'holding') return null;
+  const amountCents = buildAmountDueCents(request.kind, {
+    solo: settings.priceCents,
+    relay: selectRelayPriceCents(settings),
+  });
+  if (amountCents === null) return null;
   return buildPaymentInstructions(request.paymentMethod, settings, {
-    amountCents: buildAmountDueCents(request.kind, settings.priceCents),
+    amountCents,
     reference: request.paymentReference,
     deadline: allocation.deadline,
   });

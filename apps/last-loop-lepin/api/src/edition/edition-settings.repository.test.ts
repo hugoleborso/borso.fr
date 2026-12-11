@@ -57,12 +57,24 @@ describe('edition-settings.repository', () => {
     const settings = {
       ...buildDefaultEditionSettings('lepin-2027'),
       shotgunOpensAt: UPDATED_AT,
+      priceCents: 4_000,
+      relayPriceCents: 10_000,
       stations: [{ id: 'col', name: 'Col', distanceMeters: 2_100 }],
       updatedAt: UPDATED_AT,
     };
     await upsertEditionSettings(settings);
     expect(await findEditionSettings('lepin-2027')).toEqual(settings);
     expect(await findEditionSettings('nowhere')).toBeNull();
+  });
+
+  it('reads no relay team price on a row saved without one', async () => {
+    await upsertOrganiserEmails({
+      editionSlug: 'lepin-2027',
+      organiserEmails: ['a@example.fr'],
+      updatedAt: UPDATED_AT,
+      updatedByAccountId: null,
+    });
+    expect((await findEditionSettings('lepin-2027'))?.relayPriceCents).toBeNull();
   });
 
   it('lists only the editions whose shotgun has opened', async () => {

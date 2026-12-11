@@ -89,9 +89,9 @@ Invariants: `api/src/edition/INVARIANTS.md`
 ## Edition settings
 
 What the organisers set per edition for its registration: the shotgun opening,
-the solo and relay seat counts, the relay team size, the bib price, the payee
-details, the group link, the licence or PPS switch, the stations and the
-organiser list.
+the solo and relay seat counts, the relay team size, the bib price, the relay
+team price, the payee details, the group link, the licence or PPS switch, the
+stations and the organiser list.
 
 Lives in: `api/src/edition/`
 
@@ -194,6 +194,16 @@ Invariants: `api/src/notifications/INVARIANTS.md`
 A runner's place in the standings.
 
 Lives in: `api/src/ranking/`
+
+## Relay team price
+
+What one relay team pays, once, with its payment reference. The organisers set
+it per edition, next to the bib price a solo runner pays. An edition saved
+before it had one charges the bib price. Written `relayPriceCents` in code.
+
+Lives in: `api/src/edition/edition-settings.core.ts`, `domain/amount-due.core.ts`
+
+Invariants: `api/src/edition/INVARIANTS.md`
 
 ## Runner
 

@@ -304,6 +304,7 @@
       "decrease": "Diminuer {{label}}",
       "increase": "Augmenter {{label}}",
       "price": "Prix du dossard (€)",
+      "relay-price": "Prix par équipe relais (€)",
       "invalid-price": "Saisis un montant en euros.",
       "iban": "IBAN pour les virements",
       "invalid-iban": "Cet IBAN n'est pas valide.",
@@ -439,11 +440,14 @@
       "minutes": "MIN",
       "seconds": "S"
     },
-    "price": "{{amount}} le dossard",
+    "price": {
+      "solo": "{{amount}} le dossard",
+      "relay": "{{amount}} par équipe relais"
+    },
     "take-my-bib": "Je prends mon dossard",
     "prepare": "Se préparer",
     "team-name": "Nom de l'équipe",
-    "relay-note": "Une équipe relais compte jusqu'à {{size}} coureurs et paie un seul dossard. Partage le lien d'équipe une fois le dossard pris.",
+    "relay-note": "Une équipe relais compte jusqu'à {{size}} coureurs et paie une seule fois le prix d'équipe. Partage le lien d'équipe une fois le dossard pris.",
     "not-open-yet": "Tu peux remplir le formulaire dès maintenant. Le bouton s'active à l'ouverture.",
     "submit": "Je prends mon dossard",
     "submitting": "Réservation…",

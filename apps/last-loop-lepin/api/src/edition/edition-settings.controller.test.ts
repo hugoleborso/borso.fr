@@ -16,6 +16,7 @@ const SETTINGS_INPUT = {
   relaySeats: 5,
   relayTeamSize: 4,
   priceCents: 4_000,
+  relayPriceCents: 10_000,
   payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
   weroHandle: '+33 6 12 34 56 78',
   whatsappUrl: 'https://chat.whatsapp.com/ABCDEF',
@@ -27,6 +28,7 @@ const settingsSchema = z.object({
   settings: z.object({
     organiserEmails: z.array(z.string()),
     shotgunOpensAt: z.string().nullable(),
+    relayPriceCents: z.number().nullable(),
     payeeIban: z.string().nullable(),
     updatedByAccountId: z.string().nullable(),
   }),
@@ -59,6 +61,7 @@ describe('edition settings controller', () => {
     expect(settingsSchema.parse(await read.json()).settings).toEqual({
       organiserEmails: ['camille@example.fr'],
       shotgunOpensAt: '2027-01-17T11:00:00.000Z',
+      relayPriceCents: 10_000,
       payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
       updatedByAccountId: 'google-sub-test-organiser',
     });
@@ -86,6 +89,7 @@ describe('edition settings controller', () => {
     expect(answer.status).toBe(200);
     const body = JSON.stringify(await answer.json());
     expect(body).toContain('"relayTeamSize":4');
+    expect(body).toContain('"relayPriceCents":10000');
     expect(body).toContain('"col"');
     expect(body).not.toMatch(/FR76|\+33|whatsapp|example\.fr/);
     expect((await app.request('/api/editions/nowhere-2027/registration')).status).toBe(404);

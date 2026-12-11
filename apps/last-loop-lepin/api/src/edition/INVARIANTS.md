@@ -29,3 +29,8 @@ Held by: `edition-settings.controller.test.ts` › shows the public the opening,
 
 - Two stations of one edition never share an id.
 Held by: `edition-settings.schema.test.ts` › refuses two stations with one id, a team of one, a plain-http link and a malformed IBAN
+
+## Relay team price
+
+- A relay team pays the relay team price, and the bib price while the edition has none.
+Held by: `edition-settings.core.test.ts` › charges a relay team its own price, and the bib price while none is set
