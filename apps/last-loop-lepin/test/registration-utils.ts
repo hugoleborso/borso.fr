@@ -1,7 +1,10 @@
 import { makeEdition } from './fixtures';
 import { sessionCookieFor, type TestAccount } from './database-utils';
 import { didInsertEdition } from '../api/src/edition/edition.repository';
-import { buildDefaultEditionSettings } from '../api/src/edition/edition-settings.core';
+import {
+  buildDefaultEditionSettings,
+  type EditionSettings,
+} from '../api/src/edition/edition-settings.core';
 import { seedEditionSettings } from '../api/src/edition/edition-settings.service';
 import type { createApp } from '../api/src/app';
 
@@ -23,6 +26,7 @@ export interface RegistrationEditionOptions {
   readonly relayTeamSize?: number;
   readonly requiresLicenceOrPps?: boolean;
   readonly shotgunOpensAt?: Date | null;
+  readonly stations?: EditionSettings['stations'];
 }
 
 // @FollowsBlueprint test-fixtures-object-mother
@@ -40,6 +44,7 @@ export async function seedRegistrationEdition(
   await seedEditionSettings(
     {
       ...buildDefaultEditionSettings(REGISTRATION_EDITION),
+      stations: options.stations ?? [],
       shotgunOpensAt:
         options.shotgunOpensAt === undefined ? SHOTGUN_OPENS_AT : options.shotgunOpensAt,
       soloSeats: options.soloSeats ?? 2,

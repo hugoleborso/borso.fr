@@ -2,13 +2,14 @@ import { orderStationPassages } from '@domain/station-passage.core';
 import { getEditionSettingsOfExistingEdition } from '../edition/edition-settings.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { notifyFollowers } from '../notifications/notifications.service';
-import { getRunner, RunnerNotFoundError } from '../runner/runner.service';
+import { findRunnerLockedWithin } from '../runner/runner.service';
 import type { DatabaseExecutor } from '../database/client';
 import {
   didDeletePassage,
   didInsertPassage,
   hasPassageOfRunner,
   listPassagesForEdition,
+  runInOneTransaction,
 } from './passage.repository';
 import type { PassageKey, RecordPassageInput, StationPassage } from './passage.schema';
 
@@ -44,11 +45,6 @@ export async function recordAdminPassage(
   const settings = await getEditionSettingsOfExistingEdition(input.editionSlug);
   const station = settings.stations.find((candidate) => candidate.id === input.stationId);
   if (station === undefined) throw new PassageRejectedError('unknown-station');
-  const runner = await getRunner(input.editionSlug, input.runnerSlug).catch((error: unknown) => {
-    if (error instanceof RunnerNotFoundError) throw new PassageRejectedError('runner-not-in-race');
-    throw error;
-  });
-
   const passage: StationPassage = {
     editionSlug: input.editionSlug,
     runnerSlug: input.runnerSlug,
@@ -57,9 +53,14 @@ export async function recordAdminPassage(
     passedAt: input.passedAt === undefined ? now : new Date(input.passedAt),
     source: 'admin',
   };
-  if (!(await didInsertPassage(passage, recordedByAccountId, now))) {
-    throw new PassageConflictError(`passage already recorded at ${input.stationId}`);
-  }
+  const runner = await runInOneTransaction(async (executor) => {
+    const locked = await findRunnerLockedWithin(executor, input.editionSlug, input.runnerSlug);
+    if (locked === null) throw new PassageRejectedError('runner-not-in-race');
+    if (!(await didInsertPassage(executor, passage, recordedByAccountId, now))) {
+      throw new PassageConflictError(`passage already recorded at ${input.stationId}`);
+    }
+    return locked;
+  });
   addWideEventFields({ 'passage.station_id': station.id, 'passage.loop_index': input.loopIndex });
   await notifyFollowers(
     {

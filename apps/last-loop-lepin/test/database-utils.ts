@@ -2,7 +2,10 @@ import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { accountSessionsTable, accountsTable } from '../api/src/auth/auth.schema';
 import { getDatabase } from '../api/src/database/client';
-import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
+import {
+  createLockHelpers,
+  holdWritesToTable,
+} from '@borso/shared/persistence/database/lock-waiters';
 
 const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' RESTART IDENTITY CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
 
@@ -25,7 +28,10 @@ export async function openConnectionsForConcurrentRequests(): Promise<void> {
   );
 }
 
-export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);
+export const { runWithWritesToTableHeld, runSecondWhileFirstWaitsOnHold } =
+  createLockHelpers(getDatabase);
+
+export { holdWritesToTable };
 
 export const TEST_ORGANISER_EMAIL = 'organiser@last-loop-lepin.test';
 

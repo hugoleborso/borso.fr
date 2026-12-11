@@ -198,7 +198,7 @@ describe('ranking controller', () => {
     });
     await insertPunch(getDatabase(), makePunch('alice', 1, '2026-09-19T06:50:00+02:00'));
     await insertPunch(getDatabase(), voided);
-    await insertManualDidNotFinish({
+    await insertManualDidNotFinish(getDatabase(), {
       editionSlug: 'lepin-2026',
       runnerSlug: 'bob',
       outAtLoop: 1,

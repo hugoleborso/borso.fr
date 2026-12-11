@@ -12,6 +12,7 @@ import {
   didInsertConfirmedRunner,
   didInsertRunner,
   findRunner,
+  findRunnerForUpdate,
   listClaimedBibs,
   listRunnerParticipationsForEdition,
   listRunnersForEdition,
@@ -198,6 +199,14 @@ export async function createConfirmedRunner(
     bib: selectFreeBib(input, takenBibs),
   });
   return claimLowestFreeBib(executor, input, runner, takenBibs, CONFIRMATION_ATTEMPTS);
+}
+
+export async function findRunnerLockedWithin(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<Runner | null> {
+  return findRunnerForUpdate(executor, editionSlug, runnerSlug);
 }
 
 export async function removeConfirmedRunner(

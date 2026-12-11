@@ -50,6 +50,24 @@ Held by: `admin-registration.controller.test.ts` › never leaves a withdrawn re
 - A bib whose runner has a punch or a station passage is neither withdrawn nor refunded; the organisers correct the race first.
 Held by: `admin-registration.controller.test.ts` › refuses to withdraw or refund a runner who already has a punch or a passage, and keeps the bib
 
+- A bib whose runner the organisers recorded as did-not-finish is not refunded, because the organisers decided something about that runner's race.
+Held by: `admin-registration.controller.test.ts` › refuses to refund a runner the organisers recorded as did-not-finish, and keeps the bib
+
+- A refund racing a punch of its runner never leaves the punch on a deleted runner. The punch that lands first keeps the runner and the bib.
+Held by: `admin-registration.controller.test.ts` › keeps the runner and his punch when a refund races a punch of that runner
+
+- A refund racing a station passage of its runner never leaves the passage on a deleted runner. The passage that lands first keeps the runner and the bib.
+Held by: `admin-registration.controller.test.ts` › keeps the runner and his passage when a refund races a station passage of that runner
+
+- A refund racing a did-not-finish of its runner never leaves the did-not-finish on a deleted runner. The did-not-finish that lands first keeps the runner and the bib.
+Held by: `admin-registration.controller.test.ts` › keeps the runner and his did-not-finish when a refund races a did-not-finish of that runner
+
+- A runner whose bib was refunded can no longer be punched or recorded at a station.
+Held by: `admin-registration.controller.test.ts` › refuses a punch or a passage on a runner whose bib was refunded
+
+- A runner whose bib was refunded can no longer be recorded as did-not-finish.
+Held by: `admin-registration.controller.test.ts` › refuses a did-not-finish on a runner whose bib was refunded
+
 - A holder gets one payment reminder push 24 hours before the deadline.
 Held by: `registration-sweep.service.test.ts` › pushes the seat to the runner it passes to, and the payment reminder once, 24 hours before the deadline
 

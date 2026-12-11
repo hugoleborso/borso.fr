@@ -78,8 +78,15 @@ const adminPunchRouter = new Hono()
     zValidator('json', createDidNotFinishInputSchema, answerInvalidInput),
     async (context) => {
       const input = context.req.valid('json');
-      const didNotFinish = await recordManualDidNotFinish(input, new Date());
-      return context.json({ dnf: didNotFinish }, 201);
+      try {
+        const didNotFinish = await recordManualDidNotFinish(input, new Date());
+        return context.json({ dnf: didNotFinish }, 201);
+      } catch (error) {
+        if (error instanceof PunchRejectedError) {
+          return context.json({ error: error.reason }, 400);
+        }
+        throw error;
+      }
     },
   )
   .post(

@@ -30,13 +30,20 @@ function matchesPassageKey(key: PassageKey) {
   );
 }
 
+export async function runInOneTransaction<Result>(
+  work: (executor: DatabaseExecutor) => Promise<Result>,
+): Promise<Result> {
+  return await getDatabase().transaction(work);
+}
+
 // @FollowsBlueprint repository-write-refused-by-the-primary-key
 export async function didInsertPassage(
+  executor: DatabaseExecutor,
   passage: StationPassage,
   recordedByAccountId: string,
   createdAt: Date,
 ): Promise<boolean> {
-  const written = await getDatabase()
+  const written = await executor
     .insert(stationPassagesTable)
     .values({ ...passage, recordedByAccountId, createdAt })
     .onConflictDoNothing()

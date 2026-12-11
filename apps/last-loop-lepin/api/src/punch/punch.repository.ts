@@ -152,8 +152,11 @@ export async function markPunchVoided(
     .where(eq(loopPunchesTable.id, id));
 }
 
-export async function insertManualDidNotFinish(didNotFinish: ManualDidNotFinish): Promise<void> {
-  await getDatabase().insert(manualDidNotFinishesTable).values(didNotFinish);
+export async function insertManualDidNotFinish(
+  executor: DatabaseExecutor,
+  didNotFinish: ManualDidNotFinish,
+): Promise<void> {
+  await executor.insert(manualDidNotFinishesTable).values(didNotFinish);
 }
 
 export async function deleteManualDidNotFinish(
@@ -223,6 +226,25 @@ export async function hasActivePunchOfRunner(
         eq(loopPunchesTable.editionSlug, editionSlug),
         eq(loopPunchesTable.runnerSlug, runnerSlug),
         isNull(loopPunchesTable.voidedAt),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+// @FollowsBlueprint repository-query
+export async function hasManualDidNotFinishOfRunner(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  const rows = await executor
+    .select({ runnerSlug: manualDidNotFinishesTable.runnerSlug })
+    .from(manualDidNotFinishesTable)
+    .where(
+      and(
+        eq(manualDidNotFinishesTable.editionSlug, editionSlug),
+        eq(manualDidNotFinishesTable.runnerSlug, runnerSlug),
       ),
     )
     .limit(1);

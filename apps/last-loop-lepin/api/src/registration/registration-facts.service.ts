@@ -9,8 +9,12 @@ import {
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import type { DatabaseExecutor } from '../database/client';
 import { hasRunnerAPassage } from '../passage/passage.service';
-import { hasRunnerAnActivePunch } from '../punch/punch.service';
-import { listRunners, removeConfirmedRunner } from '../runner/runner.service';
+import { hasRunnerAManualDidNotFinish, hasRunnerAnActivePunch } from '../punch/punch.service';
+import {
+  findRunnerLockedWithin,
+  listRunners,
+  removeConfirmedRunner,
+} from '../runner/runner.service';
 import {
   projectTeamView,
   type RegistrationRefusalStatus,
@@ -176,6 +180,7 @@ async function hasRunnerRaced(
   runnerSlug: string,
 ): Promise<boolean> {
   if (await hasRunnerAnActivePunch(executor, editionSlug, runnerSlug)) return true;
+  if (await hasRunnerAManualDidNotFinish(executor, editionSlug, runnerSlug)) return true;
   return hasRunnerAPassage(executor, editionSlug, runnerSlug);
 }
 
@@ -184,6 +189,7 @@ async function releaseRunnerWithin(
   request: ShotgunRequestRecord,
 ): Promise<void> {
   if (request.runnerSlug === null) return;
+  await findRunnerLockedWithin(executor, request.editionSlug, request.runnerSlug);
   if (await hasRunnerRaced(executor, request.editionSlug, request.runnerSlug)) {
     throw refuseRegistration('runner-has-raced');
   }

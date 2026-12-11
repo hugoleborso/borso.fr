@@ -3,8 +3,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  holdWritesToTable,
   openConnectionsForConcurrentRequests,
   organiserSessionCookie,
+  runSecondWhileFirstWaitsOnHold,
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -26,6 +28,8 @@ import { createApp } from '../app';
 import { getDatabase } from '../database/client';
 import { didInsertPassage } from '../passage/passage.repository';
 import { insertPunch } from '../punch/punch.repository';
+import { listEditionPassages } from '../passage/passage.service';
+import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.service';
 import { listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
 
@@ -59,6 +63,7 @@ const refusalSchema = z.object({ error: z.string() });
 
 const AFTER_OPENING = new Date(SHOTGUN_OPENS_AT.getTime() + 1_000);
 const HOUR_MS = 3_600_000;
+const DURING_THE_RACE = new Date('2027-05-01T07:30:00Z');
 
 // @FollowsBlueprint test-back-e2e
 describe('admin registration controller', () => {
@@ -75,7 +80,10 @@ describe('admin registration controller', () => {
   beforeEach(async () => {
     vi.setSystemTime(AFTER_OPENING);
     await truncateAllTables();
-    await seedRegistrationEdition({ soloSeats: 1 });
+    await seedRegistrationEdition({
+      soloSeats: 1,
+      stations: [{ id: 'col', name: 'Le col', distanceMeters: 3_200 }],
+    });
   });
 
   afterEach(() => {
@@ -218,6 +226,7 @@ describe('admin registration controller', () => {
     expect(refusalSchema.parse(await withdrawn.json()).error).toBe('runner-has-raced');
     await getDatabase().execute(sql`TRUNCATE loop_punches`);
     await didInsertPassage(
+      getDatabase(),
       {
         editionSlug: REGISTRATION_EDITION,
         runnerSlug: 'camille',
@@ -238,6 +247,135 @@ describe('admin registration controller', () => {
     expect(refusalSchema.parse(await refunded.json()).error).toBe('runner-has-raced');
     expect(await listRows(organiser)).toEqual([
       expect.objectContaining({ status: 'confirmed', bibLabel: '#1' }),
+    ]);
+  });
+
+  async function confirmRunnerThenStartTheRace(name: string) {
+    const { requestId } = await clickAs(name);
+    await postJson(
+      app,
+      `/api/admin/registrations/${requestId}/paid`,
+      await organiserSessionCookie(),
+    );
+    vi.setSystemTime(DURING_THE_RACE);
+    const organiser = await organiserSessionCookie();
+    await openConnectionsForConcurrentRequests();
+    return { organiser, requestId };
+  }
+
+  it('keeps the runner and his punch when a refund races a punch of that runner', async () => {
+    const { organiser, requestId } = await confirmRunnerThenStartTheRace('camille');
+    const [punched, refunded] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('loop_punch_claims'),
+      async () =>
+        await postJson(app, '/api/admin/punches', organiser, {
+          editionSlug: REGISTRATION_EDITION,
+          runnerSlug: 'camille',
+        }),
+      async () => await postJson(app, `/api/admin/registrations/${requestId}/refunded`, organiser),
+    );
+    expect(punched.status).toBe(201);
+    expect(refunded.status).toBe(409);
+    expect(refusalSchema.parse(await refunded.json()).error).toBe('runner-has-raced');
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([
+      expect.objectContaining({ slug: 'camille' }),
+    ]);
+    expect(await listEditionPunches(REGISTRATION_EDITION)).toEqual([
+      expect.objectContaining({ runnerSlug: 'camille' }),
+    ]);
+  });
+
+  it('keeps the runner and his passage when a refund races a station passage of that runner', async () => {
+    const { organiser, requestId } = await confirmRunnerThenStartTheRace('camille');
+    const [passed, refunded] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('station_passages'),
+      async () =>
+        await postJson(app, '/api/admin/passages', organiser, {
+          editionSlug: REGISTRATION_EDITION,
+          runnerSlug: 'camille',
+          loopIndex: 1,
+          stationId: 'col',
+        }),
+      async () => await postJson(app, `/api/admin/registrations/${requestId}/refunded`, organiser),
+    );
+    expect(passed.status).toBe(201);
+    expect(refunded.status).toBe(409);
+    expect(refusalSchema.parse(await refunded.json()).error).toBe('runner-has-raced');
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([
+      expect.objectContaining({ slug: 'camille' }),
+    ]);
+    expect(await listEditionPassages(REGISTRATION_EDITION)).toEqual([
+      expect.objectContaining({ runnerSlug: 'camille' }),
+    ]);
+  });
+
+  it('refuses a punch or a passage on a runner whose bib was refunded', async () => {
+    const { organiser, requestId } = await confirmRunnerThenStartTheRace('camille');
+    await postJson(app, `/api/admin/registrations/${requestId}/refunded`, organiser);
+    const punched = await postJson(app, '/api/admin/punches', organiser, {
+      editionSlug: REGISTRATION_EDITION,
+      runnerSlug: 'camille',
+    });
+    const passed = await postJson(app, '/api/admin/passages', organiser, {
+      editionSlug: REGISTRATION_EDITION,
+      runnerSlug: 'camille',
+      loopIndex: 1,
+      stationId: 'col',
+    });
+    expect([punched.status, passed.status]).toEqual([400, 400]);
+    expect(refusalSchema.parse(await punched.json()).error).toBe('runner-not-in-race');
+    expect(await listEditionPunches(REGISTRATION_EDITION)).toEqual([]);
+    expect(await listEditionPassages(REGISTRATION_EDITION)).toEqual([]);
+  });
+
+  function postDidNotFinishOfCamille(organiser: string) {
+    return postJson(app, '/api/admin/dnfs', organiser, {
+      editionSlug: REGISTRATION_EDITION,
+      runnerSlug: 'camille',
+      outAtLoop: 1,
+      reason: 'manual',
+    });
+  }
+
+  it('keeps the runner and his did-not-finish when a refund races a did-not-finish of that runner', async () => {
+    const { organiser, requestId } = await confirmRunnerThenStartTheRace('camille');
+    const [stopped, refunded] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('manual_dnfs'),
+      async () => await postDidNotFinishOfCamille(organiser),
+      async () => await postJson(app, `/api/admin/registrations/${requestId}/refunded`, organiser),
+    );
+    expect(stopped.status).toBe(201);
+    expect(refunded.status).toBe(409);
+    expect(refusalSchema.parse(await refunded.json()).error).toBe('runner-has-raced');
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([
+      expect.objectContaining({ slug: 'camille' }),
+    ]);
+    expect(await listManualDidNotFinishes(REGISTRATION_EDITION)).toEqual([
+      expect.objectContaining({ runnerSlug: 'camille' }),
+    ]);
+  });
+
+  it('refuses a did-not-finish on a runner whose bib was refunded', async () => {
+    const { organiser, requestId } = await confirmRunnerThenStartTheRace('camille');
+    await postJson(app, `/api/admin/registrations/${requestId}/refunded`, organiser);
+    const stopped = await postDidNotFinishOfCamille(organiser);
+    expect(stopped.status).toBe(400);
+    expect(refusalSchema.parse(await stopped.json()).error).toBe('runner-not-in-race');
+    expect(await listManualDidNotFinishes(REGISTRATION_EDITION)).toEqual([]);
+  });
+
+  it('refuses to refund a runner the organisers recorded as did-not-finish, and keeps the bib', async () => {
+    const { organiser, requestId } = await confirmRunnerThenStartTheRace('camille');
+    await postDidNotFinishOfCamille(organiser);
+    const refunded = await postJson(
+      app,
+      `/api/admin/registrations/${requestId}/refunded`,
+      organiser,
+    );
+    expect(refunded.status).toBe(409);
+    expect(refusalSchema.parse(await refunded.json()).error).toBe('runner-has-raced');
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([
+      expect.objectContaining({ slug: 'camille' }),
     ]);
   });
 

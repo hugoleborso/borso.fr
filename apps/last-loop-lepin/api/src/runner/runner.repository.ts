@@ -53,6 +53,21 @@ export async function findRunner(editionSlug: string, runnerSlug: string): Promi
   return rows[0] ?? null;
 }
 
+// @FollowsBlueprint repository-query
+export async function findRunnerForUpdate(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<Runner | null> {
+  const rows = await executor
+    .select(RUNNER_COLUMNS)
+    .from(runnersTable)
+    .where(and(eq(runnersTable.editionSlug, editionSlug), eq(runnersTable.slug, runnerSlug)))
+    .limit(1)
+    .for('update');
+  return rows[0] ?? null;
+}
+
 export async function deleteAllEditionRunners(
   executor: DatabaseExecutor,
   editionSlug: string,

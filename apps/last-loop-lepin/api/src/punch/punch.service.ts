@@ -3,6 +3,7 @@ import type { DatabaseExecutor } from '../database/client';
 import { loopIndexAt } from '../edition/edition.core';
 import { getEdition } from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
+import { findRunnerLockedWithin } from '../runner/runner.service';
 import { haversineDistanceMeters } from '@domain/haversine.core';
 
 import { z } from 'zod';
@@ -20,6 +21,7 @@ import {
   findActivePunchForLoop,
   findPunchById,
   hasActivePunchOfRunner,
+  hasManualDidNotFinishOfRunner,
   insertManualDidNotFinish,
   insertPunch,
   listManualDidNotFinishesForEdition,
@@ -79,6 +81,8 @@ async function recordPunchUnlessLoopTaken(
   alsoWithin?: (executor: DatabaseExecutor) => Promise<void>,
 ): Promise<LoopPunch> {
   const isRecorded = await runInOneTransaction(async (executor) => {
+    const runner = await findRunnerLockedWithin(executor, punch.editionSlug, punch.runnerSlug);
+    if (runner === null) throw new PunchRejectedError('runner-not-in-race');
     if (!(await didClaimLoop(executor, punch))) return false;
     await insertPunch(executor, punch, recordedByAccountId);
     await alsoWithin?.(executor);
@@ -197,6 +201,18 @@ export async function voidPunch(
   return { ...existing, voidedAt: now };
 }
 
+async function recordDidNotFinishOfRunnerInRace(didNotFinish: ManualDidNotFinish): Promise<void> {
+  await runInOneTransaction(async (executor) => {
+    const runner = await findRunnerLockedWithin(
+      executor,
+      didNotFinish.editionSlug,
+      didNotFinish.runnerSlug,
+    );
+    if (runner === null) throw new PunchRejectedError('runner-not-in-race');
+    await insertManualDidNotFinish(executor, didNotFinish);
+  });
+}
+
 export type RecordDidNotFinishInput = z.infer<typeof createDidNotFinishInputSchema>;
 
 export async function recordManualDidNotFinish(
@@ -204,7 +220,7 @@ export async function recordManualDidNotFinish(
   now: Date,
 ): Promise<ManualDidNotFinish> {
   const manualDidNotFinish: ManualDidNotFinish = { ...input, decidedAt: now };
-  await insertManualDidNotFinish(manualDidNotFinish);
+  await recordDidNotFinishOfRunnerInRace(manualDidNotFinish);
   return manualDidNotFinish;
 }
 
@@ -275,7 +291,7 @@ export async function seedPunch(punch: LoopPunch): Promise<void> {
 }
 
 export async function seedManualDidNotFinish(didNotFinish: ManualDidNotFinish): Promise<void> {
-  await insertManualDidNotFinish(didNotFinish);
+  await recordDidNotFinishOfRunnerInRace(didNotFinish);
 }
 
 export async function hasRunnerAnActivePunch(
@@ -284,4 +300,12 @@ export async function hasRunnerAnActivePunch(
   runnerSlug: string,
 ): Promise<boolean> {
   return hasActivePunchOfRunner(executor, editionSlug, runnerSlug);
+}
+
+export async function hasRunnerAManualDidNotFinish(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  return hasManualDidNotFinishOfRunner(executor, editionSlug, runnerSlug);
 }
