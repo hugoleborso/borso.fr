@@ -971,9 +971,6 @@
   "apps/last-loop-lepin/site/src/components/molecules/runner-avatar-view.utils.ts": {
     "selectRunnerAvatarView": "core-view-intent"
   },
-  "apps/last-loop-lepin/site/src/components/organisms/AdminLoginForm.tsx": {
-    "AdminLoginForm": "organism-form"
-  },
   "apps/last-loop-lepin/site/src/components/organisms/ArchivedEditionCard.tsx": {
     "ArchivedEditionCard": "organism-query-owning"
   },
@@ -1028,12 +1025,6 @@
   },
   "apps/last-loop-lepin/site/src/components/organisms/admin-errors.core.test.ts": {
     "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/admin-login.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/admin-login.core.ts": {
-    "adminLoginSchema": "core-form-schema"
   },
   "apps/last-loop-lepin/site/src/components/organisms/admin-tabs.core.test.ts": {
     "describe": "test-pure-unit"
@@ -1782,7 +1773,7 @@
     "describe": "test-pure-unit"
   },
   "apps/pragma/api/src/notifications/notifications.core.ts": {
-    "classifyPushFailure": "core-decision"
+    "selectExpiredEndpoints": "core-decision"
   },
   "apps/pragma/api/src/notifications/notifications.fan-out.test.ts": {
     "describe": "test-back-e2e"
@@ -1800,12 +1791,6 @@
   "apps/pragma/api/src/notifications/notifications.service.ts": {
     "notifyBand": "service-orchestration",
     "readVapidPublicKey": "service-orchestration"
-  },
-  "apps/pragma/api/src/notifications/web-push.adapter.test.ts": {
-    "describe": "test-node-adapter"
-  },
-  "apps/pragma/api/src/notifications/web-push.adapter.ts": {
-    "deliverWebPush": "adapter-outcome-instead-of-a-throw"
   },
   "apps/pragma/api/src/oauth/bearer-session.middleware.ts": {
     "requireBearerSession": "middleware-session-gate"
@@ -4297,7 +4282,7 @@
     "buildPushRouter": "controller-guarded-router"
   },
   "apps/talos/api/src/push/push.core.ts": {
-    "classifyPushFailure": "core-decision"
+    "buildPushPayload": "core-decision"
   },
   "apps/talos/api/src/push/push.repository.ts": {
     "saveSubscription": "repository-idempotent-upsert"
@@ -4307,12 +4292,6 @@
   },
   "apps/talos/api/src/push/push.service.ts": {
     "readVapidPublicKey": "service-orchestration"
-  },
-  "apps/talos/api/src/push/web-push.adapter.test.ts": {
-    "describe": "test-node-adapter"
-  },
-  "apps/talos/api/src/push/web-push.adapter.ts": {
-    "deliverWebPush": "adapter-outcome-instead-of-a-throw"
   },
   "apps/talos/api/src/search/search.controller.test.ts": {
     "describe": "test-back-e2e"
@@ -5338,6 +5317,18 @@
   },
   "packages/shared/http/client-address.environment.ts": {
     "readClientAddress": "environment-reader"
+  },
+  "packages/shared/notifications/web-push.adapter.test.ts": {
+    "describe": "test-node-adapter"
+  },
+  "packages/shared/notifications/web-push.adapter.ts": {
+    "deliverWebPush": "adapter-outcome-instead-of-a-throw"
+  },
+  "packages/shared/notifications/web-push.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "packages/shared/notifications/web-push.core.ts": {
+    "classifyPushFailure": "core-decision"
   },
   "packages/shared/persistence/database/conflict-abort.core.test.ts": {
     "describe": "test-pure-unit"

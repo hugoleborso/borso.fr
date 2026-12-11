@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
 import { Show } from '../components/atoms/Show';
-import { AdminLoginForm } from '../components/organisms/AdminLoginForm';
 import {
   ADMIN_TABS,
   type AdminTabName,
@@ -26,7 +25,9 @@ import {
 import { PunchPanel } from '../components/organisms/PunchPanel';
 import { RunnerAdminPanel } from '../components/organisms/RunnerAdminPanel';
 import { SetupPanel } from '../components/organisms/SetupPanel';
+import { SignInPanel } from '../components/organisms/SignInPanel';
 import { listPresent } from '../lib/optional.utils';
+import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
@@ -54,7 +55,9 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
 // @FollowsBlueprint route-list-page
 export function AdminPage() {
   const { t, i18n } = useTranslation();
-  const [isAuthenticated, setAuthenticated] = useState(false);
+  const signedIn = useSignedInAccount();
+  const account = signedIn.data?.account ?? null;
+  const isOrganiser = account?.isOrganiser ?? false;
   const [tab, setTab] = useState<AdminTabName>(DEFAULT_ADMIN_TAB);
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
@@ -65,16 +68,19 @@ export function AdminPage() {
 
   return (
     <>
-      <Show when={!isAuthenticated}>
-        <div className="flex flex-col gap-4 p-6 min-h-0">
-          <AdminLoginForm
-            onAuthenticated={() => {
-              setAuthenticated(true);
-            }}
-          />
+      <Show when={signedIn.isSuccess && account === null}>
+        <div className="mx-auto flex w-full max-w-[560px] flex-col px-5 pt-[22px] pb-7">
+          <SignInPanel place="admin" />
         </div>
       </Show>
-      <Show when={isAuthenticated}>
+      <Show when={account !== null && !isOrganiser}>
+        <div className="mx-auto flex w-full max-w-[560px] flex-col px-5 pt-[22px] pb-7">
+          <Card>
+            <CardBody className="text-ink-3">{t('admin.not-organiser')}</CardBody>
+          </Card>
+        </div>
+      </Show>
+      <Show when={isOrganiser}>
         <div className="flex flex-col gap-3 p-6 min-h-0">
           {listPresent(
             selectEditionNeedingFinish(edition, ranked.length, countRunnersInRace(ranked)),

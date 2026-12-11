@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { adminSessionCookie, truncateAllTables } from '../../../test/database-utils';
+import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { makeEdition } from '../../../test/fixtures';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
@@ -29,7 +29,7 @@ const runnersListSchema = z.object({
 const conflictSchema = z.object({ reason: z.string() });
 
 async function adminCookie(): Promise<string> {
-  return adminSessionCookie();
+  return organiserSessionCookie();
 }
 
 // @FollowsBlueprint test-back-e2e

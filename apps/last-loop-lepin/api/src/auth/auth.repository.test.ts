@@ -1,116 +1,69 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  seedAdminCredentials,
-  TEST_ADMIN_PIN_SCRYPT_HASH,
-  truncateAllTables,
-} from '../../../test/database-utils';
+import { truncateAllTables } from '../../../test/database-utils';
 import {
   createSession,
-  deleteAllBuckets,
-  deleteBucket,
   deleteSession,
-  findAdminPinHash,
-  incrementBucket,
-  findValidSession,
+  findSessionAccount,
   purgeExpiredSessions,
+  upsertAccountIdentity,
 } from './auth.repository';
 
-// @FollowsBlueprint test-repository-integration
-describe('auth.repository — rate limit buckets', () => {
-  beforeEach(async () => {
-    await truncateAllTables();
-  });
+const NOW = new Date('2027-01-17T11:00:00Z');
+const ONE_MINUTE_MILLISECONDS = 60_000;
+const CAMILLE = { id: 'google-sub-camille', email: 'camille@example.fr', displayName: 'Camille' };
 
-  const windowStart = new Date('2026-09-19T06:00:00+02:00');
-  const insideWindowFloor = new Date(windowStart.getTime() - 1);
-
-  it('incrementBucket opens a bucket at one and counts up inside the window', async () => {
-    expect((await incrementBucket('10.1.1.1', windowStart, insideWindowFloor)).count).toBe(1);
-    const later = new Date(windowStart.getTime() + 1_000);
-    const bumped = await incrementBucket('10.1.1.1', later, insideWindowFloor);
-    expect(bumped.count).toBe(2);
-    expect(bumped.windowStartedAt).toEqual(windowStart);
-  });
-
-  it('incrementBucket restarts the window once the stored start is at or before the floor', async () => {
-    await incrementBucket('10.1.1.2', windowStart, insideWindowFloor);
-    await incrementBucket('10.1.1.2', windowStart, insideWindowFloor);
-    const later = new Date(windowStart.getTime() + 60_000);
-    const restarted = await incrementBucket('10.1.1.2', later, windowStart);
-    expect(restarted.count).toBe(1);
-    expect(restarted.windowStartedAt).toEqual(later);
-  });
-
-  it('deleteBucket and deleteAllBuckets drop the counts', async () => {
-    await incrementBucket('10.1.1.3', windowStart, insideWindowFloor);
-    await incrementBucket('10.1.1.4', windowStart, insideWindowFloor);
-    await deleteBucket('10.1.1.3');
-    expect((await incrementBucket('10.1.1.3', windowStart, insideWindowFloor)).count).toBe(1);
-    await deleteAllBuckets();
-    expect((await incrementBucket('10.1.1.4', windowStart, insideWindowFloor)).count).toBe(1);
-  });
-});
+function sessionFor(id: string, expiresAt: Date) {
+  return { id, accountId: CAMILLE.id, expiresAt, createdAt: NOW };
+}
 
 // @FollowsBlueprint test-repository-integration
-describe('auth.repository — admin credentials', () => {
+describe('auth.repository', () => {
   beforeEach(async () => {
     await truncateAllTables();
+    await upsertAccountIdentity(CAMILLE, NOW);
   });
 
-  it('findAdminPinHash returns null when the table is empty', async () => {
-    expect(await findAdminPinHash()).toBeNull();
+  it('finds the account behind an unexpired session', async () => {
+    await createSession(
+      sessionFor('session-live', new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS)),
+    );
+    expect(await findSessionAccount('session-live', NOW)).toEqual(CAMILLE);
   });
 
-  it('findAdminPinHash returns the seeded hash', async () => {
-    await seedAdminCredentials();
-    expect(await findAdminPinHash()).toBe(TEST_ADMIN_PIN_SCRYPT_HASH);
-  });
-});
-
-// @FollowsBlueprint test-repository-integration
-describe('auth.repository — admin sessions', () => {
-  beforeEach(async () => {
-    await truncateAllTables();
+  it('finds nothing behind an expired or unknown session', async () => {
+    await createSession(
+      sessionFor('session-dead', new Date(NOW.getTime() - ONE_MINUTE_MILLISECONDS)),
+    );
+    expect(await findSessionAccount('session-dead', NOW)).toBeNull();
+    expect(await findSessionAccount('no-such-session', NOW)).toBeNull();
   });
 
-  it('createSession + findValidSession round-trips an unexpired session', async () => {
-    const now = new Date('2026-09-19T06:00:00+02:00');
-    const expiresAt = new Date(now.getTime() + 60_000);
-    await createSession({ id: 'sess-a', expiresAt });
-    const found = await findValidSession('sess-a', now);
-    expect(found?.id).toBe('sess-a');
-  });
-
-  it('findValidSession returns null when expires_at is in the past', async () => {
-    const now = new Date('2026-09-19T06:00:00+02:00');
-    const expiresAt = new Date(now.getTime() - 60_000);
-    await createSession({ id: 'sess-b', expiresAt });
-    expect(await findValidSession('sess-b', now)).toBeNull();
-  });
-
-  it('deleteSession removes the row', async () => {
-    const now = new Date('2026-09-19T06:00:00+02:00');
-    await createSession({
-      id: 'sess-c',
-      expiresAt: new Date(now.getTime() + 60_000),
+  it('keeps one account per Google subject and refreshes its email and name', async () => {
+    await upsertAccountIdentity({ ...CAMILLE, email: 'camille@new.fr', displayName: 'Cam' }, NOW);
+    await createSession(sessionFor('session-a', new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS)));
+    expect(await findSessionAccount('session-a', NOW)).toEqual({
+      id: CAMILLE.id,
+      email: 'camille@new.fr',
+      displayName: 'Cam',
     });
-    await deleteSession('sess-c');
-    expect(await findValidSession('sess-c', now)).toBeNull();
   });
 
-  it('purgeExpiredSessions drops only the rows whose expires_at has passed', async () => {
-    const now = new Date('2026-09-19T06:00:00+02:00');
-    await createSession({
-      id: 'sess-live',
-      expiresAt: new Date(now.getTime() + 60_000),
-    });
-    await createSession({
-      id: 'sess-dead',
-      expiresAt: new Date(now.getTime() - 60_000),
-    });
-    await purgeExpiredSessions(now);
-    expect(await findValidSession('sess-live', now)).not.toBeNull();
+  it('deleteSession signs the session out', async () => {
+    await createSession(sessionFor('session-b', new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS)));
+    await deleteSession('session-b');
+    expect(await findSessionAccount('session-b', NOW)).toBeNull();
+  });
+
+  it('purgeExpiredSessions drops only the sessions whose expiry has passed', async () => {
+    await createSession(
+      sessionFor('session-live', new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS)),
+    );
+    await createSession(
+      sessionFor('session-dead', new Date(NOW.getTime() - ONE_MINUTE_MILLISECONDS)),
+    );
+    await purgeExpiredSessions(NOW);
+    expect(await findSessionAccount('session-live', NOW)).not.toBeNull();
     const beforeAnySessionCouldExpire = new Date(0);
-    expect(await findValidSession('sess-dead', beforeAnySessionCouldExpire)).toBeNull();
+    expect(await findSessionAccount('session-dead', beforeAnySessionCouldExpire)).toBeNull();
   });
 });

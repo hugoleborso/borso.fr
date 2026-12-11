@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { requireAdminSession } from '../auth/auth.middleware';
+import { requireOrganiser } from '../auth/auth.middleware';
 import { createRunnerInputSchema } from './runner.schema';
 import {
   BIB_TAKEN_REASON,
@@ -42,7 +42,7 @@ const runnerRouter = new Hono()
 
 // @FollowsBlueprint controller-guarded-router
 const adminRunnerRouter = new Hono()
-  .use('*', requireAdminSession)
+  .use('*', requireOrganiser)
   .post('/', zValidator('json', createRunnerInputSchema, answerInvalidInput), async (context) => {
     try {
       const runner = await createRunnerAsDto(context.req.valid('json'));

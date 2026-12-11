@@ -1,4 +1,4 @@
-export type RouteName = 'spectator' | 'admin' | 'archives' | 'runner' | 'not-found';
+export type RouteName = 'spectator' | 'admin' | 'archives' | 'account' | 'runner' | 'not-found';
 
 export interface Route {
   readonly name: RouteName;
@@ -13,6 +13,7 @@ const ROUTE_BY_PATH: Readonly<Record<string, RouteName>> = {
   '/spectator': 'spectator',
   '/admin': 'admin',
   '/archives': 'archives',
+  '/compte': 'account',
 };
 
 /**

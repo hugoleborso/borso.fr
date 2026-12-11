@@ -19,6 +19,10 @@ describe('parseRoute', () => {
     expect(parseRoute('/archives').name).toBe('archives');
   });
 
+  it('reads the account path', () => {
+    expect(parseRoute('/compte').name).toBe('account');
+  });
+
   it('reads a runner path and carries the slug', () => {
     expect(parseRoute('/r/alice-martin')).toEqual({ name: 'runner', runnerSlug: 'alice-martin' });
   });

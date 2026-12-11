@@ -21,7 +21,12 @@
     "admin": "Admin",
     "language": "Langue",
     "language-french": "Français",
-    "language-english": "English"
+    "language-english": "English",
+    "theme": "Thème",
+    "theme-auto": "Auto",
+    "theme-day": "Jour",
+    "theme-night": "Nuit",
+    "account": "Compte"
   },
   "spectator": {
     "server-unreachable": "Le serveur ne répond pas pour l'instant. Réessayez dans un instant.",
@@ -85,7 +90,13 @@
     "start-marker": "Départ / arrivée",
     "summary": "{{distance}} · {{elevation}}",
     "runner-at-corral": "{{name}} · au corral · {{loopCount}} boucles validées",
-    "runner-progress": "{{name}} · boucle {{loop}} · {{percent}} %"
+    "runner-progress": "{{name}} · boucle {{loop}} · {{percent}} %",
+    "basemap": "Fond de carte",
+    "basemap-topo": "Topo",
+    "basemap-photo": "Photo",
+    "basemap-plan": "Plan",
+    "attribution-ign": "Fond © IGN",
+    "attribution-topo": "Relief : Mapzen Terrain Tiles"
   },
   "elevation": {
     "unavailable": "Profil indisponible",
@@ -114,12 +125,6 @@
   },
   "admin": {
     "title": "Admin",
-    "pin-label": "PIN",
-    "sign-in": "Entrer",
-    "signing-in": "Connexion…",
-    "pin-invalid": "PIN invalide.",
-    "rate-limited": "Trop de tentatives. Réessayez dans 5 minutes.",
-    "sign-in-failed": "Connexion impossible. Réessayez.",
     "no-active-edition": "Aucune édition active. Ouvre l'onglet Setup pour en créer une.",
     "tab": {
       "setup": "Configuration",
@@ -164,7 +169,7 @@
       "edit-title": "Modifier l'édition",
       "create-title": "Créer une édition",
       "create-another-title": "Créer une nouvelle édition",
-      "hint-editing": "statut\u00a0: setup",
+      "hint-editing": "statut : setup",
       "hint-initial": "configuration initiale",
       "hint-different-slug": "slug différent",
       "slug": "Slug",
@@ -240,6 +245,32 @@
       "valid": "valide",
       "voided": "annulé",
       "void-action": "Annuler"
+    },
+    "eyebrow": "Espace orga",
+    "organisers-only": "Réservé aux comptes orga.",
+    "not-organiser": "Ce compte n'est pas orga. Demande à un orga d'ajouter ton adresse."
+  },
+  "account": {
+    "eyebrow": "Compte",
+    "title": "Ton compte coureur",
+    "note": "Coureurs, relayeurs et orgas : un compte Google.",
+    "signing-in": "Connexion…",
+    "google-unavailable": "Le bouton Google n'a pas pu se charger. Recharge la page.",
+    "google-not-configured": "La connexion Google n'est pas encore ouverte sur ce site.",
+    "error": {
+      "invalid-token": "Google n'a pas confirmé ton identité. Réessaie.",
+      "email-unverified": "Ton adresse Google n'est pas vérifiée.",
+      "misconfigured": "La connexion Google n'est pas configurée sur ce site.",
+      "sign-in-failed": "Connexion impossible. Réessaie."
+    },
+    "organiser-space": "Espace orga",
+    "sign-out": "Déconnexion",
+    "signing-out": "Déconnexion…",
+    "test-sign-in": {
+      "title": "Connexion de test",
+      "email": "Adresse e-mail",
+      "display-name": "Nom affiché",
+      "submit": "Se connecter"
     }
   },
   "not-found": {

@@ -41,6 +41,15 @@ const appStackName = `${APP_SLUG}-${stackSuffix}`;
 const clusterStackName = `${APP_SLUG}-cluster`;
 
 const app = new App();
+
+function readStageContext(name: string): string | undefined {
+  const value: unknown = app.node.tryGetContext(`${name}:${stage}`);
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+const googleClientId = readStageContext('googleClientId');
+const organiserBootstrapEmails = readStageContext('organiserBootstrapEmails');
+
 const env = { account, region: REGION };
 
 const clusterStack = new DsqlClusterStack(app, clusterStackName, { app: APP_SLUG, env });
@@ -56,6 +65,8 @@ buildLastLoopLepinAppStack({
   apiEntry: API_ENTRY,
   migrationsPath: MIGRATIONS_PATH,
   cluster: clusterStack.cluster,
+  ...(googleClientId === undefined ? {} : { googleClientId }),
+  ...(organiserBootstrapEmails === undefined ? {} : { organiserBootstrapEmails }),
   ...(errorReportingDsn === undefined
     ? {}
     : {

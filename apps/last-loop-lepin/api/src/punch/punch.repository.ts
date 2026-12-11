@@ -45,7 +45,11 @@ export async function runInOneTransaction<Result>(
   return await getDatabase().transaction(work);
 }
 
-export async function insertPunch(executor: DatabaseExecutor, punch: LoopPunch): Promise<void> {
+export async function insertPunch(
+  executor: DatabaseExecutor,
+  punch: LoopPunch,
+  recordedByAccountId: string | null = null,
+): Promise<void> {
   await executor.insert(loopPunchesTable).values({
     id: punch.id,
     editionSlug: punch.editionSlug,
@@ -60,6 +64,7 @@ export async function insertPunch(executor: DatabaseExecutor, punch: LoopPunch):
     clientAccuracyM: punch.clientAccuracyM,
     distanceFromCenterM: punch.distanceFromCenterM,
     userAgent: punch.userAgent,
+    recordedByAccountId,
   });
 }
 
@@ -125,10 +130,11 @@ export async function markPunchCorrected(
   id: string,
   finishedAt: Date,
   correctedAt: Date,
+  recordedByAccountId: string | null = null,
 ): Promise<void> {
   await getDatabase()
     .update(loopPunchesTable)
-    .set({ finishedAt, correctedAt })
+    .set({ finishedAt, correctedAt, recordedByAccountId })
     .where(eq(loopPunchesTable.id, id));
 }
 
@@ -136,8 +142,12 @@ export async function markPunchVoided(
   executor: DatabaseExecutor,
   id: string,
   voidedAt: Date,
+  recordedByAccountId: string | null = null,
 ): Promise<void> {
-  await executor.update(loopPunchesTable).set({ voidedAt }).where(eq(loopPunchesTable.id, id));
+  await executor
+    .update(loopPunchesTable)
+    .set({ voidedAt, recordedByAccountId })
+    .where(eq(loopPunchesTable.id, id));
 }
 
 export async function insertManualDidNotFinish(didNotFinish: ManualDidNotFinish): Promise<void> {
@@ -186,4 +196,13 @@ export async function listManualDidNotFinishesForEdition(
     reason: row.reason === 'manual' ? 'manual' : 'late',
     decidedAt: row.decidedAt,
   }));
+}
+
+export async function findPunchRecorder(id: string): Promise<string | null> {
+  const rows = await getDatabase()
+    .select({ recordedByAccountId: loopPunchesTable.recordedByAccountId })
+    .from(loopPunchesTable)
+    .where(eq(loopPunchesTable.id, id))
+    .limit(1);
+  return rows[0]?.recordedByAccountId ?? null;
 }

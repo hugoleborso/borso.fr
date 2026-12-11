@@ -7,8 +7,6 @@ import { summariseZodError } from './setup-form.utils';
 
 const CONFLICT_STATUS = 409;
 const BAD_REQUEST_STATUS = 400;
-const UNAUTHORISED_STATUS = 401;
-const TOO_MANY_REQUESTS_STATUS = 429;
 
 export type AdminErrorKey =
   | 'admin.setup.slug-taken'
@@ -21,9 +19,6 @@ export type AdminErrorKey =
   | 'admin.runners.photo-too-large'
   | 'admin.runners.upload-failed'
   | 'admin.punch.already-punched'
-  | 'admin.pin-invalid'
-  | 'admin.rate-limited'
-  | 'admin.sign-in-failed'
   | 'common.error-detail';
 
 export interface AdminErrorMessage {
@@ -116,11 +111,4 @@ export function selectPunchError(error: unknown, runnerName: string): AdminError
     return buildMessage('admin.punch.already-punched', { name: runnerName });
   }
   return fallbackMessage(error);
-}
-
-export function selectAdminLoginError(error: unknown): AdminErrorMessage {
-  const status = readStatus(error);
-  if (status === TOO_MANY_REQUESTS_STATUS) return buildMessage('admin.rate-limited');
-  if (status === UNAUTHORISED_STATUS) return buildMessage('admin.pin-invalid');
-  return buildMessage('admin.sign-in-failed');
 }

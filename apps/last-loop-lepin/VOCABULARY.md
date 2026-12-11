@@ -12,10 +12,20 @@ The rules each term holds, and the tests that hold them, sit beside the code
 in the `INVARIANTS.md` its `Invariants:` line names. The repository's own
 words are in [`docs/VOCABULARY.md`](../../docs/VOCABULARY.md).
 
-## Admin session
+## Account
 
-An organiser's logged-in session, held on the server and referenced by an
-opaque cookie value.
+A person signed in with Google, one row per Google subject. Runners, relay
+members and organisers all have one. Its email and display name are refreshed
+from Google at every sign-in.
+
+Lives in: `api/src/auth/`
+
+Invariants: `api/src/auth/INVARIANTS.md`
+
+## Account session
+
+An account's signed-in session, held on the server for 30 days and referenced
+by the opaque `lastloop_session` cookie value.
 
 Lives in: `api/src/auth/`
 
@@ -121,6 +131,16 @@ Which loop a punch belongs to.
 
 Lives in: `api/src/punch/`
 
+## Organiser
+
+An account whose email is on an edition's organiser list, or on the
+`ORGANISER_BOOTSTRAP_EMAILS` list the stack sets. Only an organiser reaches the
+admin screens and their routes. The role is read again at every request.
+
+Lives in: `api/src/auth/`
+
+Invariants: `api/src/auth/INVARIANTS.md`
+
 ## Punch
 
 The record that one runner closed one loop, at one instant.
@@ -206,8 +226,11 @@ Invariants: `api/src/punch/INVARIANTS.md`
 - **Leaderboard** on the back end. The ranked field is the **standings**;
   `Leaderboard` is the name of the front-end component that draws it.
 - **Athlete**, **participant**, **competitor**, **user**. A person entered in
-  an edition is a **runner**. A person logged into the admin screen is an
-  **admin**.
+  an edition is a **runner**. A person signed in is an **account**, and one
+  allowed into the admin screen is an **organiser**.
+- **Admin session**, **PIN**. The admin PIN is gone. A signed-in person holds
+  an **account session**, and the admin screens check that the account is an
+  **organiser**.
 - **Name** and **id** for a runner. The two fields are **displayName**, what a
   reader sees, and **slug**, what a URL and a foreign reference carry.
 - **Interval** on its own for the race cadence. The column is

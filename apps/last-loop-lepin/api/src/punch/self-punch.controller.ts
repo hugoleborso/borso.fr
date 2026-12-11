@@ -14,7 +14,7 @@ const USER_AGENT_HEADER = 'user-agent';
  * @Blueprint controller-public-router
  * @BlueprintName Public Controller Router
  * @BlueprintUsage Use for a router that is deliberately left ungated, so the missing guard reads as a choice a test pins rather than as an omission.
- * @BlueprintDescription Builds the router with no authentication middleware, and names itself for the public surface it serves so the absent `requireAdminSession` is visible from the export. Its sibling test asserts the endpoint answers without an admin session, which is what keeps the choice from being reverted by accident.
+ * @BlueprintDescription Builds the router with no authentication middleware, and names itself for the public surface it serves so the absent `requireOrganiser` is visible from the export. Its sibling test asserts the endpoint answers without an organiser session, which is what keeps the choice from being reverted by accident.
  */
 const selfPunchRouter = new Hono().post(
   '/self-punches',

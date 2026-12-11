@@ -3,25 +3,38 @@
 @theme static {
   --size-touch-target-floor: 44px;
 
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'Big Shoulders', 'Arial Narrow', system-ui, sans-serif;
+  --font-body: 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-serif: 'Fraunces', Georgia, serif;
 
-  --color-bg: #0a0b0d;
-  --color-bg-elev: #121317;
-  --color-bg-elev-2: #1a1c22;
-  --color-line: #262931;
-  --color-line-soft: #1c1f25;
-  --color-ink: #f2f3f5;
-  --color-ink-2: #b9bdc6;
-  --color-ink-3: #7a7f8a;
-  --color-ink-mute: #4e5260;
-
-  --color-accent: oklch(0.82 0.2 145);
-  --color-accent-ink: #06140b;
-  --color-warn: oklch(0.78 0.18 70);
-  --color-danger: oklch(0.66 0.22 25);
+  --color-paper: #f0ece2;
+  --color-card: #fbf9f3;
+  --color-ink: #22281c;
+  --color-rust: #a8572f;
+  --color-rust-deep: #7a3c1e;
+  --color-on-rust: #ffffff;
+  --color-forest: #3d4f2e;
+  --color-moss: #6e8b6a;
+  --color-sky: #dfe5d8;
+  --color-muted: #5b6350;
+  --color-lake: #c9d3be;
+  --color-contour-minor: #d8d1bf;
+  --color-contour-major: #c4bba4;
+  --color-warn: #8a5a0b;
+  --color-danger: #9e2a1f;
   --color-fastest-lap: #a020f0;
+
+  --color-bg: var(--color-paper);
+  --color-bg-elev: var(--color-card);
+  --color-bg-elev-2: var(--color-sky);
+  --color-line: var(--color-contour-major);
+  --color-line-soft: var(--color-contour-minor);
+  --color-ink-2: color-mix(in oklch, var(--color-ink) 60%, var(--color-muted));
+  --color-ink-3: var(--color-muted);
+  --color-ink-mute: color-mix(in oklch, var(--color-muted) 80%, var(--color-paper));
+  --color-accent: var(--color-rust);
+  --color-accent-ink: var(--color-on-rust);
 
   --color-danger-line: color-mix(in oklch, var(--color-danger) 50%, var(--color-line));
   --color-danger-line-soft: color-mix(in oklch, var(--color-danger) 25%, var(--color-line));
@@ -62,6 +75,30 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  :root[data-theme='night'] {
+    color-scheme: dark;
+    --color-paper: #141812;
+    --color-card: #1d231a;
+    --color-ink: #e6e1d3;
+    --color-rust: #d06b3c;
+    --color-rust-deep: #e08a5e;
+    --color-on-rust: #141812;
+    --color-forest: #a9c08f;
+    --color-moss: #6f8a62;
+    --color-sky: #263022;
+    --color-muted: #9ca38f;
+    --color-lake: #1f2a2a;
+    --color-contour-minor: #262e21;
+    --color-contour-major: #36402f;
+    --color-warn: #e0a84a;
+    --color-danger: #ef7166;
+    --color-fastest-lap: #c77dff;
+  }
+
   html,
   body,
   #root {
@@ -87,11 +124,25 @@
    stay unlayered because Leaflet's own `.leaflet-container` rule is unlayered
    and would otherwise win. */
 .course-map {
-  background: var(--color-bg-elev);
+  background: var(--color-bg);
 }
 
-.course-map .leaflet-tile {
-  filter: brightness(0.92);
+:root[data-theme='night'] .course-map .leaflet-tile {
+  filter: brightness(0.72) saturate(0.85);
+}
+
+.course-map .contour-minor {
+  stroke: var(--color-contour-minor);
+}
+
+.course-map .contour-major {
+  stroke: var(--color-contour-major);
+}
+
+.course-map .contour-lake {
+  fill: var(--color-lake);
+  fill-opacity: 1;
+  stroke: none;
 }
 
 .course-map .leaflet-control-attribution {

@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCurrentEdition } from '../../lib/queries/editions';
 import {
   navigate,
   readPathname,
@@ -9,6 +10,7 @@ import {
 } from '../../lib/navigation';
 import { type RouteName, selectNavigationState } from '../../routes/route.core';
 import { LanguageSwitcher } from '../molecules/LanguageSwitcher';
+import { ThemeToggle } from '../molecules/ThemeToggle';
 import {
   NAVIGATION_ITEM_CLASS,
   NAVIGATION_ITEM_CLASS_BY_STATE,
@@ -18,12 +20,13 @@ import {
 interface NavigationEntry {
   readonly path: string;
   readonly route: RouteName;
-  readonly labelKey: 'nav.race' | 'nav.archives' | 'nav.admin';
+  readonly labelKey: 'nav.race' | 'nav.archives' | 'nav.account' | 'nav.admin';
 }
 
 const ENTRIES: readonly NavigationEntry[] = [
   { path: '/', route: 'spectator', labelKey: 'nav.race' },
   { path: '/archives', route: 'archives', labelKey: 'nav.archives' },
+  { path: '/compte', route: 'account', labelKey: 'nav.account' },
   { path: '/admin', route: 'admin', labelKey: 'nav.admin' },
 ];
 
@@ -31,6 +34,7 @@ const ENTRIES: readonly NavigationEntry[] = [
 export function NavigationBar() {
   const { t } = useTranslation();
   const pathname = useSyncExternalStore(subscribeLocation, readPathname, readServerPathname);
+  useCurrentEdition();
   return (
     <nav className="sticky top-0 z-5 flex flex-wrap items-center gap-4 min-h-14 px-6 py-2 border-b border-line bg-bg">
       <div className="flex items-center gap-3 font-display text-[14px] font-bold uppercase tracking-[0.02em]">
@@ -56,7 +60,8 @@ export function NavigationBar() {
           </a>
         ))}
       </div>
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex items-center gap-2 sm:gap-4">
+        <ThemeToggle />
         <LanguageSwitcher />
       </div>
     </nav>

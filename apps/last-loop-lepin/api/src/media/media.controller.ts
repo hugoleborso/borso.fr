@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { requireAdminSession } from '../auth/auth.middleware';
+import { requireOrganiser } from '../auth/auth.middleware';
 import { presignInputSchema } from './media.schema';
 import {
   MediaConfigError,
@@ -11,7 +11,7 @@ import {
 
 // @FollowsBlueprint controller-guarded-router
 const mediaRouter = new Hono()
-  .use('*', requireAdminSession)
+  .use('*', requireOrganiser)
   .post('/presign', zValidator('json', presignInputSchema, answerInvalidInput), async (context) => {
     try {
       const presignedUpload = await presignRunnerPhotoUpload(context.req.valid('json'), new Date());

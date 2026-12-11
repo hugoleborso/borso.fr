@@ -32,6 +32,7 @@ export const loopPunchesTable = pgTable('loop_punches', {
   clientAccuracyM: doublePrecision('client_accuracy_m'),
   distanceFromCenterM: doublePrecision('distance_from_center_m'),
   userAgent: text('user_agent'),
+  recordedByAccountId: text('recorded_by_account_id'),
 });
 
 export const loopPunchClaimsTable = pgTable(

@@ -86,7 +86,7 @@ Owns:
 - `site/src/theme/theme-store.ts`, `site/src/theme/palette.utils.ts`, `palette.utils.test.ts` (new);
 - `site/src/components/molecules/ThemeToggle.tsx` (new), `site/src/components/organisms/NavigationBar.tsx`;
 - `site/src/components/organisms/CourseMap.tsx`, `course-map.utils.ts`, `course-map.utils.test.ts`, `site/src/components/organisms/basemap.utils.ts`, `basemap.utils.test.ts`, `site/src/components/organisms/BasemapSwitcher.tsx` (new);
-- `site/src/assets/lepin-contours.json` (new, generated), `scripts/contours/generate-contours.ts`, `scripts/contours/contours.utils.ts`, `contours.utils.test.ts` (new; marching squares ported from the canvas generator `topo.py`, reading Terrarium tiles at zoom 15, x 16909–16914, y 11715–11722, writing lat/lng polylines for minor and major levels);
+- `site/src/assets/lepin-contours.json` (new, generated), `scripts/contours/generate-contours.setup.ts`, `scripts/contours/contours.utils.ts`, `contours.utils.test.ts` (new; marching squares ported from the canvas generator `topo.py`, reading Terrarium tiles at zoom 15, x 16909–16914, y 11715–11722, writing lat/lng polylines for minor and major levels);
 - `site/src/i18n/fr.json`, `en.json` (theme and basemap labels).
 
 `palette.utils.ts`: `selectPalette(now, edition: { sunsetAt; sunriseAt } | null, override: 'day' | 'night' | null): 'day' | 'night'`. Night holds from the current edition's `sunsetAt` until its `sunriseAt`, the override wins, and there is no edition means day.

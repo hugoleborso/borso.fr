@@ -20,7 +20,15 @@ import type { Construct } from 'constructs';
 const APP_SLUG = 'last-loop-lepin';
 const PHOTOS_CDN_PROD_HOSTNAME = 'photos-cdn.borso.fr';
 
-const SECRET_TABLES = ['admin_credentials', 'admin_sessions', 'auth_attempts'];
+const SECRET_TABLES = [
+  'admin_credentials',
+  'admin_sessions',
+  'auth_attempts',
+  'accounts',
+  'account_sessions',
+];
+
+const PREVIEW_ORGANISER_EMAIL = 'organiser@last-loop-lepin.test';
 
 const PHOTO_UPLOAD_CORS_MAX_AGE_SECONDS = 300;
 const ABORT_MULTIPART_UPLOAD_DAYS = 1;
@@ -60,7 +68,36 @@ export interface BuildLastLoopLepinAppStackProps {
   readonly migrationsPath: string;
   readonly cluster: IDsqlCluster;
   readonly errorReporting?: ErrorReportingProject;
+  readonly googleClientId?: string;
+  readonly organiserBootstrapEmails?: string;
 }
+
+function requireProductionSetting(value: string | undefined, contextKey: string): string {
+  if (value === undefined) {
+    throw new Error(
+      `${APP_SLUG}: prod needs the ${contextKey} context value in cdk.json, or nobody can open the admin.`,
+    );
+  }
+  return value;
+}
+
+type SignInStage = 'production' | 'preview';
+
+const SIGN_IN_ENVIRONMENT_BY_STAGE: Readonly<
+  Record<SignInStage, (props: BuildLastLoopLepinAppStackProps) => Record<string, string>>
+> = {
+  production: (props) => ({
+    GOOGLE_CLIENT_ID: requireProductionSetting(props.googleClientId, 'googleClientId:prod'),
+    ORGANISER_BOOTSTRAP_EMAILS: requireProductionSetting(
+      props.organiserBootstrapEmails,
+      'organiserBootstrapEmails:prod',
+    ),
+  }),
+  preview: (props) => ({
+    ...(props.googleClientId === undefined ? {} : { GOOGLE_CLIENT_ID: props.googleClientId }),
+    ORGANISER_BOOTSTRAP_EMAILS: props.organiserBootstrapEmails ?? PREVIEW_ORGANISER_EMAIL,
+  }),
+};
 
 // @FollowsBlueprint app-cdk-stack
 export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProps): void {
@@ -85,6 +122,7 @@ export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProp
   });
 
   const isProduction = isProductionStage(props.stage);
+  const signInStage: SignInStage = isProduction ? 'production' : 'preview';
   const photosCdnHostname = isProduction
     ? PHOTOS_CDN_PROD_HOSTNAME
     : `${APP_SLUG}-${requirePreviewSuffix(props.prNumber)}-photos.preview.borso.fr`;
@@ -112,6 +150,7 @@ export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProp
           props.domainName,
         ),
         ...buildErrorReportingEnvironment(props.errorReporting),
+        ...SIGN_IN_ENVIRONMENT_BY_STAGE[signInStage](props),
       },
     },
     database: {
@@ -126,7 +165,10 @@ export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProp
             cloneFromSchema: {
               sourceSchemaName: 'prod',
               tableBlocklist: SECRET_TABLES,
-              columnsToNullify: { runners: ['photo_key'] },
+              columnsToNullify: {
+                runners: ['photo_key'],
+                edition_settings: ['payee_iban', 'wero_handle'],
+              },
             },
           }),
     },

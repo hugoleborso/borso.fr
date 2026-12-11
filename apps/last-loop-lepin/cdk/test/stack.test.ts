@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { DsqlClusterStack } from '@borso/infra';
 import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
+import { getTableName } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { accountSessionsTable, accountsTable } from '../../api/src/auth/auth.schema';
 import { buildLastLoopLepinAppStack } from '../lib/stack.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -20,6 +22,12 @@ const PROD_ERROR_REPORTING = {
   dsn: 'https://public-key@o1.ingest.de.sentry.io/2',
   release: '0123abcd',
 };
+
+const PROD_SIGN_IN = {
+  googleClientId: 'prod-client.apps.googleusercontent.com',
+  organiserBootstrapEmails: 'first.organiser@example.fr',
+};
+const ACCOUNT_TABLE_NAMES = [getTableName(accountsTable), getTableName(accountSessionsTable)];
 
 const SYNTH_WARMUP_TIMEOUT_MILLISECONDS = 300_000;
 
@@ -53,7 +61,7 @@ function buildAppStackTemplate(stage: 'prod' | 'preview'): Template {
     apiEntry: FAKE_API_ENTRY,
     migrationsPath: FAKE_MIGRATIONS_DIR,
     cluster: clusterStack.cluster,
-    ...(stage === 'prod' ? { errorReporting: PROD_ERROR_REPORTING } : {}),
+    ...(stage === 'prod' ? { errorReporting: PROD_ERROR_REPORTING, ...PROD_SIGN_IN } : {}),
   });
   return Template.fromStack(stack);
 }
@@ -101,6 +109,43 @@ function readSchemaReader(template: Template): unknown {
   return undefined;
 }
 
+function readPreviewClone(template: Template): Record<string, unknown> {
+  for (const resource of Object.values(
+    template.findResources('AWS::CloudFormation::CustomResource'),
+  )) {
+    const properties: unknown = resource.Properties;
+    if (typeof properties !== 'object' || properties === null) continue;
+    if (!('cloneFromSchema' in properties)) continue;
+    const clone: unknown = properties.cloneFromSchema;
+    return typeof clone === 'object' && clone !== null ? { ...clone } : {};
+  }
+  return {};
+}
+
+function buildBareAppStack(
+  stage: 'prod' | 'preview',
+  signIn: { googleClientId?: string; organiserBootstrapEmails?: string },
+): void {
+  const app = new App();
+  const env = { account: '123456789012', region: 'eu-west-3' };
+  const clusterStack = new DsqlClusterStack(app, 'last-loop-lepin-cluster', {
+    app: 'last-loop-lepin',
+    env,
+  });
+  const stack = new Stack(app, 'last-loop-lepin-prod', { env });
+  buildLastLoopLepinAppStack({
+    scope: stack,
+    stage,
+    ...(stage === 'preview' ? { prNumber: PREVIEW_PR_NUMBER } : {}),
+    domainName: stage === 'prod' ? 'last-loop-lepin.borso.fr' : undefined,
+    assetsPath: FAKE_ASSETS_DIR,
+    apiEntry: FAKE_API_ENTRY,
+    migrationsPath: FAKE_MIGRATIONS_DIR,
+    cluster: clusterStack.cluster,
+    ...signIn,
+  });
+}
+
 describe('last-loop-lepin read-only agent access (ADR-2026-10-25T0054)', () => {
   beforeAll(() => {
     synthAppStack('prod');
@@ -113,11 +158,12 @@ describe('last-loop-lepin read-only agent access (ADR-2026-10-25T0054)', () => {
     );
   });
 
-  it('keeps the reader off the admin credential, the admin sessions and the login attempts', () => {
+  it('keeps the reader off the old PIN tables, the accounts and their sessions', () => {
     expect(readSchemaReaderBlocklist(synthAppStack('prod'))).toStrictEqual([
       'admin_credentials',
       'admin_sessions',
       'auth_attempts',
+      ...ACCOUNT_TABLE_NAMES,
     ]);
   });
 
@@ -272,5 +318,43 @@ describe('last-loop-lepin app stack', () => {
     expect(readApiVariables('preview')).not.toHaveProperty('SENTRY_DSN');
     expect(readApiVariables('preview')).not.toHaveProperty('SENTRY_RELEASE');
     expect(readApiVariables('preview')).not.toHaveProperty('NODE_OPTIONS');
+  });
+
+  it('hands prod the Google client id and the organiser bootstrap emails from its settings', () => {
+    expect(readApiVariables('prod')).toMatchObject({
+      GOOGLE_CLIENT_ID: PROD_SIGN_IN.googleClientId,
+      ORGANISER_BOOTSTRAP_EMAILS: PROD_SIGN_IN.organiserBootstrapEmails,
+    });
+  });
+
+  it('refuses to synthesize prod without a Google client id or a first organiser', () => {
+    expect(() => buildBareAppStack('prod', {})).toThrow(/googleClientId:prod/);
+    expect(() =>
+      buildBareAppStack('prod', { googleClientId: PROD_SIGN_IN.googleClientId }),
+    ).toThrow(/organiserBootstrapEmails:prod/);
+  });
+
+  it('makes the test organiser the bootstrap organiser of a preview with no settings', () => {
+    expect(readApiVariables('preview')).toMatchObject({
+      ORGANISER_BOOTSTRAP_EMAILS: 'organiser@last-loop-lepin.test',
+    });
+    expect(readApiVariables('preview')).not.toHaveProperty('GOOGLE_CLIENT_ID');
+  });
+
+  it('passes a preview the client id and organisers it is given', () => {
+    expect(() =>
+      buildBareAppStack('preview', {
+        googleClientId: 'preview-client.apps.googleusercontent.com',
+        organiserBootstrapEmails: 'someone@example.fr',
+      }),
+    ).not.toThrow();
+  });
+
+  it('keeps accounts, sessions and the payee details out of a preview clone', () => {
+    const clone = readPreviewClone(synthAppStack('preview'));
+    expect(clone.tableBlocklist).toEqual(expect.arrayContaining(ACCOUNT_TABLE_NAMES));
+    expect(clone.columnsToNullify).toMatchObject({
+      edition_settings: ['payee_iban', 'wero_handle'],
+    });
   });
 });

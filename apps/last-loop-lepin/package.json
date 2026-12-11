@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "pnpm dev:db && concurrently -k -n api,site -c magenta,green 'pnpm dev:api' 'pnpm dev:site'",
     "dev:db": "DATABASE_URL=$(../../scripts/local-postgres.sh start last-loop-lepin dev) tsx test/dev-database.setup.ts",
-    "dev:api": "DATABASE_URL=$(../../scripts/local-postgres.sh start last-loop-lepin dev) STAGE=dev ALLOW_TEST_SEED=1 ALLOWED_ORIGIN=http://localhost:5173 PHOTOS_BUCKET=dev-bucket tsx watch api/src/main.dev.ts",
+    "dev:api": "DATABASE_URL=$(../../scripts/local-postgres.sh start last-loop-lepin dev) STAGE=dev ALLOW_TEST_SEED=1 ORGANISER_BOOTSTRAP_EMAILS=organiser@last-loop-lepin.test ALLOWED_ORIGIN=http://localhost:5173 PHOTOS_BUCKET=dev-bucket tsx watch api/src/main.dev.ts",
     "dev:site": "vite",
     "db:local:start": "../../scripts/local-postgres.sh start last-loop-lepin",
     "db:local:stop": "../../scripts/local-postgres.sh stop last-loop-lepin",
@@ -41,6 +41,7 @@
     "@tanstack/react-query": "catalog:",
     "clsx": "catalog:",
     "drizzle-orm": "catalog:",
+    "google-auth-library": "11.4.0",
     "hono": "catalog:",
     "i18next": "catalog:",
     "leaflet": "1.9.4",

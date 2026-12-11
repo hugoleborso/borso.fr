@@ -27,7 +27,7 @@ function buildAppRouter() {
     .route('/api', runnerRouter)
     .route('/api', rankingRouter)
     .route('/api', selfPunchRouter)
-    .route('/api/admin/auth', authRouter)
+    .route('/api/auth', authRouter)
     .route('/api/admin/editions', adminEditionRouter)
     .route('/api/admin/runners', adminRunnerRouter)
     .route('/api/admin', adminPunchRouter)
@@ -35,6 +35,8 @@ function buildAppRouter() {
 }
 
 export type AppType = ReturnType<typeof buildAppRouter>;
+
+export type TestSeedRouterType = typeof testSeedRouter;
 
 export function createApp(): AppType {
   const app = buildAppRouter();

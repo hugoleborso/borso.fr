@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { resetAllRateLimits } from '../auth/auth.service';
 import { computeSunriseSunset, seedEdition } from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
 import {
@@ -11,6 +10,7 @@ import { listRunners, seedRunner } from '../runner/runner.service';
 import { planSeedFixture, type SeedEditionWindow, type SeedFixtureName } from './test-seed.core';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export { signInWithoutGoogle } from '../auth/auth.service';
 
 const EDITION_SLUG = 'lepin-2026';
 const EDITION_NAME = 'Last Loop Lépin 2026';
@@ -107,8 +107,4 @@ export async function applySeedFixture(fixture: SeedFixtureName, now: Date): Pro
 
   const runners = await listRunners(EDITION_SLUG);
   return { fixture, editionSlug: EDITION_SLUG, runnerCount: runners.length };
-}
-
-export async function resetRateLimits(): Promise<void> {
-  await resetAllRateLimits();
 }

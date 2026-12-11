@@ -99,8 +99,8 @@ describe('self-punch controller (public, no admin middleware)', () => {
 
   it('returns 409 when admin already punched the same loop', async () => {
     vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
-    const { adminSessionCookie } = await import('../../../test/database-utils');
-    const cookie = await adminSessionCookie();
+    const { organiserSessionCookie } = await import('../../../test/database-utils');
+    const cookie = await organiserSessionCookie();
     const adminResponse = await app.request('/api/admin/punches', {
       method: 'POST',
       headers: {

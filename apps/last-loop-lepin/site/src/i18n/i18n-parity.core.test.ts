@@ -6,7 +6,6 @@ import { diffCatalogues, isInParity, listIdenticalValueKeys } from './i18n-parit
 // @FollowsBlueprint test-i18n-parity
 const REASON_EACH_KEY_READS_THE_SAME_IN_BOTH_LANGUAGES: Readonly<Record<string, string>> = {
   'admin.corrections.title': 'the same word with the same spelling',
-  'admin.pin-label': 'the PIN acronym',
   'admin.setup.edition-summary': 'two placeholders, "{{name}} · {{status}}"',
   'admin.setup.gpx-file-summary': 'an SI-style unit symbol, "{{name}} ({{kilobytes}} kB)"',
   'admin.setup.slug': '"slug" is the word used in French too',

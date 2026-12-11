@@ -1,11 +1,20 @@
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import L from 'leaflet';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatElevationMetres, formatKilometres } from '../../lib/formatters.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { recordDiagnosticEvent } from '../../observability/sentry';
 import { Show } from '../atoms/Show';
+import {
+  type BasemapId,
+  pairCoordinates,
+  readSavedBasemap,
+  selectTileSource,
+  writeSavedBasemap,
+} from './basemap.utils';
+import { BasemapSwitcher } from './BasemapSwitcher';
 import { listRunnerMarkers, selectProjectionMode } from './course-map-markers.core';
 
 interface CourseMapProps {
@@ -16,12 +25,11 @@ interface CourseMapProps {
 
 const MIN_MAP_HEIGHT_PX = 320;
 const MAP_FOOTER_HEIGHT_PX = 40;
-const TILE_URL =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
-const TILE_ATTRIBUTION =
-  'Tiles &copy; <a href="https://www.esri.com">Esri</a> · &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-const MAXIMUM_NATIVE_ZOOM = 16;
 const MAXIMUM_ZOOM = 20;
+const BASEMAP_PANE = 'basemap';
+const BASEMAP_PANE_Z_INDEX = '250';
+const MINOR_CONTOUR_WEIGHT = 0.8;
+const MAJOR_CONTOUR_WEIGHT = 1.4;
 const TRACK_COLOR = 'var(--color-accent)';
 const TRACK_WEIGHT = 4;
 const TRACK_OPACITY = 0.9;
@@ -37,6 +45,62 @@ const RUNNER_ICON_SIZE: L.PointTuple = [RUNNER_ICON_SIZE_PX, RUNNER_ICON_SIZE_PX
 const RUNNER_ICON_ANCHOR: L.PointTuple = [RUNNER_ICON_ANCHOR_PX, RUNNER_ICON_ANCHOR_PX];
 const START_DOT_CLASS =
   'block w-3.5 h-3.5 rounded-full bg-ink border-2 border-bg shadow-[0_0_0_1px_var(--color-ink)]';
+
+interface BasemapLabels {
+  readonly ign: string;
+  readonly topo: string;
+}
+
+interface ContourLines {
+  readonly minor: readonly (readonly number[])[];
+  readonly major: readonly (readonly number[])[];
+  readonly lake: readonly (readonly number[])[];
+}
+
+async function loadContourLines(): Promise<ContourLines> {
+  const contoursModule = await import('../../assets/lepin-contours.json');
+  return contoursModule.default;
+}
+
+function drawContours(layer: L.LayerGroup, contours: ContourLines, attribution: string): void {
+  const shared = { pane: BASEMAP_PANE, interactive: false, attribution } as const;
+  layer.clearLayers();
+  L.polygon(contours.lake.map(pairCoordinates), { ...shared, className: 'contour-lake' }).addTo(
+    layer,
+  );
+  L.polyline(contours.minor.map(pairCoordinates), {
+    ...shared,
+    className: 'contour-minor',
+    weight: MINOR_CONTOUR_WEIGHT,
+  }).addTo(layer);
+  L.polyline(contours.major.map(pairCoordinates), {
+    ...shared,
+    className: 'contour-major',
+    weight: MAJOR_CONTOUR_WEIGHT,
+  }).addTo(layer);
+}
+
+function drawBasemap(
+  layer: L.LayerGroup,
+  basemap: BasemapId,
+  labels: BasemapLabels,
+  readChosenBasemap: () => BasemapId,
+): void {
+  layer.clearLayers();
+  const source = selectTileSource(basemap);
+  if (source === null) {
+    void loadContourLines().then((contours) => {
+      if (readChosenBasemap() !== 'topo') return;
+      drawContours(layer, contours, labels.topo);
+    });
+    return;
+  }
+  L.tileLayer(source.urlTemplate, {
+    maxNativeZoom: source.maxNativeZoom,
+    maxZoom: MAXIMUM_ZOOM,
+    attribution: labels.ign,
+  }).addTo(layer);
+}
 
 const FOOTER_STYLE = {
   padding: '12px 20px',
@@ -59,10 +123,15 @@ const MAP_CANVAS_STYLE = {
 export function CourseMap({ edition, ranked, now }: CourseMapProps) {
   const { t } = useTranslation();
   const runnerLayerRef = useRef<L.LayerGroup | null>(null);
+  const basemapLayerRef = useRef<L.LayerGroup | null>(null);
+  const [basemap, setBasemap] = useState<BasemapId>(() => readSavedBasemap(deviceStorage));
+  const chosenBasemapRef = useRef<BasemapId>(basemap);
   const points = edition.gpx.trackJson.points;
   const startLat = edition.gpx.startLatLng.lat;
   const startLng = edition.gpx.startLatLng.lng;
   const startMarkerTitle = t('course-map.start-marker');
+  const ignAttribution = t('course-map.attribution-ign');
+  const topoAttribution = t('course-map.attribution-topo');
 
   /**
    * @Blueprint organism-imperative-bridge
@@ -73,12 +142,20 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
   const attachMap = useCallback(
     (container: HTMLDivElement) => {
       const latLngs: L.LatLngTuple[] = points.map((point) => [point.lat, point.lng]);
-      const map = L.map(container, { attributionControl: true, zoomControl: true });
-      L.tileLayer(TILE_URL, {
-        maxNativeZoom: MAXIMUM_NATIVE_ZOOM,
+      const map = L.map(container, {
+        attributionControl: true,
+        zoomControl: true,
         maxZoom: MAXIMUM_ZOOM,
-        attribution: TILE_ATTRIBUTION,
-      }).addTo(map);
+      });
+      map.createPane(BASEMAP_PANE).style.zIndex = BASEMAP_PANE_Z_INDEX;
+      const basemapLayer = L.layerGroup().addTo(map);
+      basemapLayerRef.current = basemapLayer;
+      drawBasemap(
+        basemapLayer,
+        chosenBasemapRef.current,
+        { ign: ignAttribution, topo: topoAttribution },
+        () => chosenBasemapRef.current,
+      );
       L.polyline(latLngs, {
         color: TRACK_COLOR,
         weight: TRACK_WEIGHT,
@@ -98,10 +175,25 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
       return () => {
         map.remove();
         runnerLayerRef.current = null;
+        basemapLayerRef.current = null;
       };
     },
-    [points, startLat, startLng, startMarkerTitle],
+    [points, startLat, startLng, startMarkerTitle, ignAttribution, topoAttribution],
   );
+
+  const chooseBasemap = (next: BasemapId) => {
+    setBasemap(next);
+    chosenBasemapRef.current = next;
+    writeSavedBasemap(deviceStorage, next);
+    for (const layer of listPresent(basemapLayerRef.current)) {
+      drawBasemap(
+        layer,
+        next,
+        { ign: ignAttribution, topo: topoAttribution },
+        () => chosenBasemapRef.current,
+      );
+    }
+  };
 
   // @FollowsBlueprint lint-exception
   // eslint-disable-next-line borso/no-use-effect -- Leaflet owns the map instance lifecycle, so each standings tick has to be pushed into its layer group by hand.
@@ -141,13 +233,20 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
       </Show>
       <Show when={points.length > 0}>
         <div className="flex-1 overflow-auto p-0" style={MAP_FRAME_STYLE}>
-          <div
-            ref={attachMap}
-            className="course-map"
-            role="img"
-            aria-label={t('course-map.aria-label', { distance })}
-            style={MAP_CANVAS_STYLE}
-          />
+          <div className="relative flex flex-1 flex-col">
+            <div
+              ref={attachMap}
+              className="course-map"
+              role="img"
+              aria-label={t('course-map.aria-label', { distance })}
+              style={MAP_CANVAS_STYLE}
+            />
+            <BasemapSwitcher
+              selected={basemap}
+              center={edition.gpx.startLatLng}
+              onSelect={chooseBasemap}
+            />
+          </div>
           <div className="font-mono tabular-nums text-ink-3" style={FOOTER_STYLE}>
             {t('course-map.summary', { distance, elevation })}
           </div>

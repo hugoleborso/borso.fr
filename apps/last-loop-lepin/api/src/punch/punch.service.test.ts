@@ -20,6 +20,9 @@ import {
   voidPunch,
 } from './punch.service';
 import { getDatabase } from '../database/client';
+import { findPunchRecorder } from './punch.repository';
+
+const ORGANISER_ACCOUNT_ID = 'google-sub-organiser';
 
 // @FollowsBlueprint test-repository-integration
 describe('punch.service', () => {
@@ -37,10 +40,28 @@ describe('punch.service', () => {
     await didInsertRunner(getDatabase(), makeRunner('alice'));
   });
 
+  it('records which organiser punched, then which one corrected and voided the punch', async () => {
+    vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
+    const punch = await registerPunch(
+      { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+      new Date(),
+      ORGANISER_ACCOUNT_ID,
+    );
+    expect(await findPunchRecorder(punch.id)).toBe(ORGANISER_ACCOUNT_ID);
+    await correctPunch(punch.id, '2026-09-19T06:31:00+02:00', new Date(), 'google-sub-second');
+    expect(await findPunchRecorder(punch.id)).toBe('google-sub-second');
+    await voidPunch(punch.id, new Date(), 'google-sub-third');
+    expect(await findPunchRecorder(punch.id)).toBe('google-sub-third');
+  });
+
   it('rejects punches before the race starts', async () => {
     vi.setSystemTime(new Date('2026-09-19T05:30:00+02:00'));
     await expect(
-      registerPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, new Date()),
+      registerPunch(
+        { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+        new Date(),
+        ORGANISER_ACCOUNT_ID,
+      ),
     ).rejects.toBeInstanceOf(PunchRejectedError);
   });
 
@@ -49,6 +70,7 @@ describe('punch.service', () => {
     const punch = await registerPunch(
       { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
       new Date(),
+      ORGANISER_ACCOUNT_ID,
     );
     expect(punch.loopIndex).toBe(1);
     expect(punch.voidedAt).toBeNull();
@@ -56,9 +78,17 @@ describe('punch.service', () => {
 
   it('throws PunchConflictError on second punch for the same loop', async () => {
     vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
-    await registerPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, new Date());
+    await registerPunch(
+      { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+      new Date(),
+      ORGANISER_ACCOUNT_ID,
+    );
     await expect(
-      registerPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, new Date()),
+      registerPunch(
+        { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+        new Date(),
+        ORGANISER_ACCOUNT_ID,
+      ),
     ).rejects.toBeInstanceOf(PunchConflictError);
   });
 
@@ -67,12 +97,14 @@ describe('punch.service', () => {
     const mistaken = await registerPunch(
       { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
       new Date(),
+      ORGANISER_ACCOUNT_ID,
     );
-    await voidPunch(mistaken.id, new Date());
+    await voidPunch(mistaken.id, new Date(), ORGANISER_ACCOUNT_ID);
 
     const repunched = await registerPunch(
       { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
       new Date(),
+      ORGANISER_ACCOUNT_ID,
     );
 
     expect(repunched.loopIndex).toBe(mistaken.loopIndex);
@@ -98,8 +130,8 @@ describe('punch.service', () => {
     await openConnectionsForConcurrentRequests();
 
     const outcomes = await Promise.allSettled([
-      registerPunch(input, new Date()),
-      registerPunch(input, new Date()),
+      registerPunch(input, new Date(), ORGANISER_ACCOUNT_ID),
+      registerPunch(input, new Date(), ORGANISER_ACCOUNT_ID),
     ]);
 
     const accepted = outcomes.filter((outcome) => outcome.status === 'fulfilled');
@@ -116,8 +148,16 @@ describe('punch.service', () => {
     await openConnectionsForConcurrentRequests();
 
     const outcomes = await Promise.allSettled([
-      registerPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, new Date()),
-      catchupPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice', loopIndex: 1 }, new Date()),
+      registerPunch(
+        { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+        new Date(),
+        ORGANISER_ACCOUNT_ID,
+      ),
+      catchupPunch(
+        { editionSlug: 'lepin-2026', runnerSlug: 'alice', loopIndex: 1 },
+        new Date(),
+        ORGANISER_ACCOUNT_ID,
+      ),
     ]);
 
     expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
@@ -127,7 +167,11 @@ describe('punch.service', () => {
   it('refuses a catch-up for a loop that has not started yet', async () => {
     const duringLoopTwo = new Date('2026-09-19T07:30:00+02:00');
     await expect(
-      catchupPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice', loopIndex: 3 }, duringLoopTwo),
+      catchupPunch(
+        { editionSlug: 'lepin-2026', runnerSlug: 'alice', loopIndex: 3 },
+        duringLoopTwo,
+        ORGANISER_ACCOUNT_ID,
+      ),
     ).rejects.toMatchObject({ name: 'PunchRejectedError', reason: 'race-not-started' });
     expect(await listEditionPunches('lepin-2026')).toHaveLength(0);
   });
@@ -137,6 +181,7 @@ describe('punch.service', () => {
     const punch = await catchupPunch(
       { editionSlug: 'lepin-2026', runnerSlug: 'alice', loopIndex: 2 },
       enteredAt,
+      ORGANISER_ACCOUNT_ID,
     );
     expect(punch.finishedAt).toEqual(new Date('2026-09-19T07:59:59.999+02:00'));
     expect(punch.source).toBe('admin');
@@ -157,6 +202,7 @@ describe('punch.service', () => {
     await catchupPunch(
       { editionSlug: 'lepin-2026', runnerSlug: 'alice', loopIndex: 2 },
       new Date('2026-09-19T08:05:00+02:00'),
+      ORGANISER_ACCOUNT_ID,
     );
     expect(await listManualDidNotFinishes('lepin-2026')).toEqual([]);
   });
@@ -166,14 +212,20 @@ describe('punch.service', () => {
     const punch = await registerPunch(
       { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
       new Date(),
+      ORGANISER_ACCOUNT_ID,
     );
     const corrected = await correctPunch(
       punch.id,
       '2026-09-19T06:31:00+02:00',
       new Date('2026-09-19T06:35:00+02:00'),
+      ORGANISER_ACCOUNT_ID,
     );
     expect(corrected.correctedAt).not.toBeNull();
-    const voided = await voidPunch(punch.id, new Date('2026-09-19T06:40:00+02:00'));
+    const voided = await voidPunch(
+      punch.id,
+      new Date('2026-09-19T06:40:00+02:00'),
+      ORGANISER_ACCOUNT_ID,
+    );
     expect(voided.voidedAt).not.toBeNull();
     expect(await listEditionPunches('lepin-2026')).toMatchObject([
       {
@@ -296,7 +348,11 @@ describe('punch.service', () => {
 
   it('self-punch: conflicts with an existing admin punch on the same loop', async () => {
     vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
-    await registerPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, new Date());
+    await registerPunch(
+      { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+      new Date(),
+      ORGANISER_ACCOUNT_ID,
+    );
     await expect(
       registerSelfPunch(
         {

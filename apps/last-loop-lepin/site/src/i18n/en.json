@@ -21,7 +21,12 @@
     "admin": "Admin",
     "language": "Language",
     "language-french": "Français",
-    "language-english": "English"
+    "language-english": "English",
+    "theme": "Theme",
+    "theme-auto": "Automatic",
+    "theme-day": "Day",
+    "theme-night": "Night",
+    "account": "Account"
   },
   "spectator": {
     "server-unreachable": "The server is not answering right now. Try again in a moment.",
@@ -85,7 +90,13 @@
     "start-marker": "Start and finish",
     "summary": "{{distance}} · {{elevation}}",
     "runner-at-corral": "{{name}} · at the corral · {{loopCount}} loops confirmed",
-    "runner-progress": "{{name}} · loop {{loop}} · {{percent}}%"
+    "runner-progress": "{{name}} · loop {{loop}} · {{percent}}%",
+    "basemap": "Basemap",
+    "basemap-topo": "Terrain",
+    "basemap-photo": "Aerial",
+    "basemap-plan": "Map",
+    "attribution-ign": "Basemap © IGN",
+    "attribution-topo": "Elevation: Mapzen Terrain Tiles"
   },
   "elevation": {
     "unavailable": "Elevation unavailable",
@@ -114,12 +125,6 @@
   },
   "admin": {
     "title": "Admin",
-    "pin-label": "PIN",
-    "sign-in": "Enter",
-    "signing-in": "Signing in…",
-    "pin-invalid": "Invalid PIN.",
-    "rate-limited": "Too many attempts. Try again in 5 minutes.",
-    "sign-in-failed": "Cannot sign in. Try again.",
     "no-active-edition": "No active edition. Open the Setup tab to create one.",
     "tab": {
       "setup": "Setup",
@@ -240,6 +245,32 @@
       "valid": "valid",
       "voided": "cancelled",
       "void-action": "Cancel"
+    },
+    "eyebrow": "Organiser area",
+    "organisers-only": "Organiser accounts only.",
+    "not-organiser": "This account is not an organiser. Ask an organiser to add your address."
+  },
+  "account": {
+    "eyebrow": "Account",
+    "title": "Your runner account",
+    "note": "Runners, relay members and organisers: one Google account.",
+    "signing-in": "Signing in…",
+    "google-unavailable": "The Google button could not load. Reload the page.",
+    "google-not-configured": "Google sign-in is not open on this site yet.",
+    "error": {
+      "invalid-token": "Google did not confirm who you are. Try again.",
+      "email-unverified": "Your Google address is not verified.",
+      "misconfigured": "Google sign-in is not set up on this site.",
+      "sign-in-failed": "Cannot sign in. Try again."
+    },
+    "organiser-space": "Organiser area",
+    "sign-out": "Sign out",
+    "signing-out": "Signing out…",
+    "test-sign-in": {
+      "title": "Test sign-in",
+      "email": "Email address",
+      "display-name": "Display name",
+      "submit": "Sign in"
     }
   },
   "not-found": {

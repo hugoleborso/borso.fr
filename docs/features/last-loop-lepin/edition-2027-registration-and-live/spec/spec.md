@@ -185,6 +185,8 @@ interface StationPassage { editionSlug: string; runnerSlug: string; stationId: s
 | teams | own record, with its members as part of it | Créer un compte (relay), members via the join link | Own record, members part of it. 2026-12-11 |
 | shotgun_requests | own record, carrying the payment status, the reference and the deadline | Shotgun ("Mon dossard"), marked paid from Admin | Own record, payment part of it. 2026-12-11 |
 | waiver_acceptances | own record, one per person per edition | Paiement / Confirmation | Own record. 2026-12-11 |
+| account_sessions | part of accounts (one signed-in device) | Créer un compte, the admin entry | Part of the account; the operator chose Google sign-in for everyone and no PIN. 2026-12-11 |
+| edition_settings | part of editions, kept 1:1 in its own table because DSQL adds no NOT NULL or default column | Admin config | Part of the edition (shotgun date, seats, price, IBAN, Wero, WhatsApp, organisers, PPS switch), per the canvas the operator approved. 2026-12-11 |
 | stations | part of editions | Admin config | Part of the edition. 2026-12-11 |
 | station_passages | own record | passage capture, Admin | Own record. 2026-12-11 |
 | follows | own record, per device, no account needed | Live suivre, star | Own record, per device. 2026-12-11 |

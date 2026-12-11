@@ -17,7 +17,7 @@ export const lastLoopLepinManifest: ArchitectureManifest = {
       icon: '⏱️',
       name: 'Race official',
       description:
-        'Signs in with the admin PIN and punches each loop, edits runners, and uploads photos.',
+        'Signs in with a Google account whose email is on the organiser list, then punches each loop, edits runners, and uploads photos.',
     },
   ],
   containers: [
@@ -27,7 +27,7 @@ export const lastLoopLepinManifest: ArchitectureManifest = {
       name: 'Single page application',
       technology: 'React, Vite, TanStack Query',
       description:
-        'The public dashboard and the admin screens behind the PIN. Reads and writes through the API.',
+        'The public dashboard, the account page and the admin screens open to organisers. Reads and writes through the API.',
       sourceContainer: 'site',
       runtime: 'browser',
       hosting: 'CloudFront in front of an S3 origin, alias last-loop-lepin.borso.fr',
@@ -38,7 +38,7 @@ export const lastLoopLepinManifest: ArchitectureManifest = {
       name: 'HTTP API',
       technology: 'Hono on AWS Lambda, Drizzle',
       description:
-        'Every endpoint, with the admin ones gated by a session row rather than a secret. Its inferred router type is the contract the single page application compiles against.',
+        'Every endpoint, with the admin ones gated by an account session whose email is on the organiser list. Its inferred router type is the contract the single page application compiles against.',
       sourceContainer: 'api',
       runtime: 'aws',
       hosting: 'Lambda behind an API Gateway HTTP API, eu-west-3',
@@ -49,7 +49,7 @@ export const lastLoopLepinManifest: ArchitectureManifest = {
       name: 'Application database',
       technology: 'Aurora DSQL, Postgres wire protocol, Drizzle',
       description:
-        'One schema per stage inside a cluster shared across stages. Holds the runners, the punches, the editions, and the admin credentials and session rows.',
+        'One schema per stage inside a cluster shared across stages. Holds the runners, the punches, the editions and their settings, and the accounts and their session rows.',
       sourceContainer: null,
       runtime: 'aws',
       hosting: 'Aurora DSQL, eu-west-3, one cluster per application',
@@ -88,6 +88,16 @@ export const lastLoopLepinManifest: ArchitectureManifest = {
       boundary: 'aws',
       access: 'credential',
       realisedBy: 'photos-bucket',
+    },
+    {
+      id: 'google-identity',
+      icon: '🔑',
+      name: 'Google Identity Services',
+      technology: 'Sign in with Google button in the browser, google-auth-library in the Lambda',
+      description:
+        "Signs every runner and organiser in. The browser loads Google's script and receives an ID token, and the API checks its signature, audience, issuer, expiry and verified email against Google's published certificates before opening a session.",
+      boundary: 'third-party',
+      access: 'account',
     },
     {
       id: 'sentry',

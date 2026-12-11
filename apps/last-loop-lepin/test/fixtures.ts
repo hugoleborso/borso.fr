@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createSign, generateKeyPairSync, randomUUID } from 'node:crypto';
 import type { RaceEdition } from '../api/src/edition/edition.types';
 import type { LoopPunch } from '../api/src/punch/punch.types';
 import type { Runner } from '../api/src/runner/runner.types';
@@ -64,4 +64,53 @@ export function makePunch(
     userAgent: null,
     ...overrides,
   };
+}
+
+export const TEST_GOOGLE_CLIENT_ID = 'last-loop-lepin-test.apps.googleusercontent.com';
+
+const TEST_GOOGLE_KEY_ID = 'last-loop-lepin-test-key';
+const RSA_MODULUS_BITS = 2_048;
+const SECONDS_PER_HOUR = 3_600;
+const MILLISECONDS_PER_SECOND = 1_000;
+
+const testGoogleKeyPair = generateKeyPairSync('rsa', { modulusLength: RSA_MODULUS_BITS });
+
+export const TEST_GOOGLE_CERTIFICATES: Readonly<Record<string, string>> = {
+  [TEST_GOOGLE_KEY_ID]: testGoogleKeyPair.publicKey
+    .export({ type: 'spki', format: 'pem' })
+    .toString(),
+};
+
+export interface GoogleIdTokenClaims {
+  readonly iss: string;
+  readonly aud: string;
+  readonly sub: string;
+  readonly email?: string;
+  readonly email_verified?: boolean;
+  readonly name?: string;
+  readonly iat: number;
+  readonly exp: number;
+}
+
+function encodeSegment(value: object): string {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
+}
+
+// @FollowsBlueprint test-fixtures-object-mother
+export function makeGoogleIdToken(overrides: Partial<GoogleIdTokenClaims> = {}): string {
+  const issuedAt = Math.floor(Date.now() / MILLISECONDS_PER_SECOND);
+  const claims: GoogleIdTokenClaims = {
+    iss: 'https://accounts.google.com',
+    aud: TEST_GOOGLE_CLIENT_ID,
+    sub: '108000000000000000001',
+    email: 'camille@example.fr',
+    email_verified: true,
+    name: 'Camille Exemple',
+    iat: issuedAt,
+    exp: issuedAt + SECONDS_PER_HOUR,
+    ...overrides,
+  };
+  const signedPart = `${encodeSegment({ alg: 'RS256', typ: 'JWT', kid: TEST_GOOGLE_KEY_ID })}.${encodeSegment(claims)}`;
+  const signature = createSign('RSA-SHA256').update(signedPart).sign(testGoogleKeyPair.privateKey);
+  return `${signedPart}.${signature.toString('base64url')}`;
 }

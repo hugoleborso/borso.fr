@@ -1,6 +1,7 @@
 import { type ReactNode, useSyncExternalStore } from 'react';
 import { NavigationBar } from './components/organisms/NavigationBar';
 import { readPathname, readServerPathname, subscribeLocation } from './lib/navigation';
+import { AccountPage } from './routes/AccountPage';
 import { AdminPage } from './routes/AdminPage';
 import { ArchivesPage } from './routes/ArchivesPage';
 import { NotFoundPage } from './routes/NotFoundPage';
@@ -17,6 +18,7 @@ const PAGE_BY_ROUTE: Readonly<Record<RouteName, (props: PageProps) => ReactNode>
   spectator: () => <SpectatorPage />,
   admin: () => <AdminPage />,
   archives: () => <ArchivesPage />,
+  account: () => <AccountPage />,
   runner: ({ runnerSlug }) => <RunnerProfilePage runnerSlug={runnerSlug} />,
   'not-found': () => <NotFoundPage />,
 };
