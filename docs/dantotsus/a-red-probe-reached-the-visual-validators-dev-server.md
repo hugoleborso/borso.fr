@@ -70,8 +70,9 @@ now rewrites every `technical-validator` dispatch to `isolation: "worktree"`,
 reset onto the main checkout's commit. The validator's probes then edit its
 own worktree, which no dev server serves. The sentence that asked it not to
 rewrite a tracked file, and its `git worktree add <scratchpad>/probe` detour,
-are deleted. `report_path` is built absolute, so the report still lands in the
-main checkout.
+are deleted. A worktree agent cannot write outside its worktree (the Write
+tool refused it, measured 2026-12-11), so the validator writes `report_path`
+in its worktree and the skill copies the report into the main checkout.
 
 **Proof it can fail:** fed `{"tool_name":"Agent","tool_input":{"prompt":"Review.","subagent_type":"technical-validator"}}`
 through `scripts/hooks/hook.ts` on `claude/lessons-from-pr-490`, the hook

@@ -39,13 +39,6 @@ fail() {
 # by scripts/hooks/checks/no-prettier.core.ts. See
 # docs/adr/2026-10-27T2320-oxlint-and-oxfmt-replace-eslint-and-prettier.md.
 
-# 4. The tables a migration creates used to be checked here, against the table
-# list each back-e2e harness kept in `test/setup-postgres.ts` and in
-# `test/database-utils.ts`. The harness now drops and recreates the `public`
-# schema before replaying the migrations, and truncates every table `pg_tables`
-# lists in `public`, so there is no pair left to compare. See
-# docs/dantotsus/a-table-the-harness-never-dropped-passed-the-first-run.md.
-
 # 5. pragma's preview clone and the decision that sets it.
 #
 # ADR-2026-08-09T1654 says which production tables a preview copies and which it leaves

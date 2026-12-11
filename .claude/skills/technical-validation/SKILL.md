@@ -43,7 +43,7 @@ branch has no diff, or when the change is documentation only.
    provides one. Pass the 40-character SHA, never `origin/main`, which moves
    when another pull request merges mid-review.
 5. **Build the run paths.** `report_path =
-   <absolute path of this checkout>/docs/features/<app>/<slug>/validation/technical-validation-<YYYY-MM-DD-HHmm>.md`,
+   docs/features/<app>/<slug>/validation/technical-validation-<YYYY-MM-DD-HHmm>.md`,
    with the stamp printed by `date -u +%Y-%m-%d-%H%M`, never typed, and
    `mkdir -p` its folder. A typed stamp sorted a round-2 report before its
    round 1 on PR #458.
@@ -57,10 +57,11 @@ branch has no diff, or when the change is documentation only.
    `previous_report` on round 2. A hook moves it into its own worktree, reset
    onto this checkout's commit, so its probes never reach a dev server and
    you may keep working here meanwhile. Commit first: it reviews only what is
-   committed.
-8. **Read the report's verdict and its two finding lists**, not the tables,
-   once the agent has handed back, not before: a file at `report_path`
-   earlier is a draft. On
+   committed. It cannot write outside that worktree, so it writes
+   `report_path` there.
+8. **Copy the report into this checkout** from the worktree path the
+   agent's completion notice names, plus `report_path`. Then read its
+   verdict and its two finding lists, not the tables. On
    **FAIL**, triage the blocking findings below and do not ship.
 
 ## Findings and rounds

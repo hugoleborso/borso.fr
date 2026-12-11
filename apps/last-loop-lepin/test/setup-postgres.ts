@@ -29,7 +29,7 @@ function readMigrationStatements(): readonly string[] {
 async function applyMigrations(connectionString: string): Promise<void> {
   const sql = postgres(connectionString, { max: 1, onnotice: () => undefined });
   try {
-    await sql.unsafe('DROP SCHEMA public CASCADE');
+    await sql.unsafe('DROP SCHEMA IF EXISTS public CASCADE');
     await sql.unsafe('CREATE SCHEMA public');
     for (const statement of readMigrationStatements()) {
       await sql.unsafe(statement);

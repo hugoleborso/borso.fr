@@ -14,23 +14,23 @@ export const worktreeAgentStartsOnBranch: Check = {
   name: 'worktree-agent-starts-on-branch',
   tools: /^(Agent|Task)$/u,
   run: (input, world) => {
-    const prompt = input.tool_input?.['prompt'];
-    const isForced = ISOLATED_AGENT_TYPES.has(String(input.tool_input?.['subagent_type']));
+    const toolInput = input.tool_input ?? {};
+    const prompt = toolInput['prompt'];
     if (typeof prompt !== 'string') return PASS;
-    if (!isForced && input.tool_input?.['isolation'] !== 'worktree') return PASS;
+    const isForced = ISOLATED_AGENT_TYPES.has(String(toolInput['subagent_type']));
+    if (!isForced && toolInput['isolation'] !== 'worktree') return PASS;
     const git = (...args: string[]) => world.run('git', ['-C', world.projectDirectory, ...args]);
     const branch = git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
     const commit = git('rev-parse', 'HEAD').stdout.trim();
-    const requiresBase =
-      !['', 'main'].includes(branch) && commit !== '' && !prompt.includes(commit);
+    const requiresBase = !['', 'main'].includes(branch) && !prompt.includes(commit);
     const additions = [
       requiresBase ? describeBase(branch, commit) : '',
       prompt.includes(GUARD_RULE) ? '' : GUARD_RULE,
     ].join('');
-    if (additions === '' && input.tool_input?.['isolation'] === 'worktree') return PASS;
+    if (additions === '' && toolInput['isolation'] === 'worktree') return PASS;
     return {
       kind: 'rewrite',
-      updatedInput: { ...input.tool_input, isolation: 'worktree', prompt: `${prompt}${additions}` },
+      updatedInput: { ...toolInput, isolation: 'worktree', prompt: `${prompt}${additions}` },
       text: `[worktree-agent-starts-on-branch] The agent runs in its own worktree${requiresBase ? `, reset onto ${commit}` : ''}, and its brief says how the worktree guard reads a Bash call.`,
     };
   },
