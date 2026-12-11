@@ -23,6 +23,19 @@ export interface ShotgunRequestRecord extends SeatRequest {
   readonly runnerSlug: string | null;
 }
 
+export type ShotgunRequestChange = Partial<
+  Pick<
+    ShotgunRequestRecord,
+    | 'paymentStatus'
+    | 'paidAt'
+    | 'paidByAccountId'
+    | 'refundedAt'
+    | 'refundedByAccountId'
+    | 'withdrawnAt'
+    | 'runnerSlug'
+  >
+>;
+
 export interface ParticipantClaim {
   readonly editionSlug: string;
   readonly accountId: string;
@@ -69,6 +82,7 @@ export type RegistrationRefusal =
   | 'seat-expired'
   | 'request-withdrawn'
   | 'request-refunded'
+  | 'runner-has-raced'
   | 'request-not-found'
   | 'waiver-version-unknown';
 

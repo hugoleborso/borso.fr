@@ -539,6 +539,7 @@
       "seat-expired": "The payment deadline has passed and the bib went back to the pool.",
       "request-withdrawn": "This registration was withdrawn.",
       "request-refunded": "This registration was refunded.",
+      "runner-has-raced": "This bib already has a punch or a station passage. An organiser must first fix the race in the Corrections tab.",
       "request-not-found": "This registration no longer exists.",
       "waiver-version-unknown": "The rules changed. Reload the page and sign again.",
       "edition-not-found": "This edition does not exist.",

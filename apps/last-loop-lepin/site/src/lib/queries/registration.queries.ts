@@ -102,8 +102,8 @@ export function useReplaceProfile() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: registrationKeys.profile() });
+    onSuccess: (answer) => {
+      queryClient.setQueryData(registrationKeys.profile(), answer);
     },
   });
 }
@@ -118,10 +118,8 @@ export function useRequestSeat() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (_answer, variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: registrationKeys.mine(variables.editionSlug),
-      });
+    onSuccess: (answer, variables) => {
+      queryClient.setQueryData(registrationKeys.mine(variables.editionSlug), answer);
     },
   });
 }
@@ -154,8 +152,8 @@ export function useDeclareTransferSent() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (_answer, editionSlug) => {
-      void queryClient.invalidateQueries({ queryKey: registrationKeys.mine(editionSlug) });
+    onSuccess: (answer, editionSlug) => {
+      queryClient.setQueryData(registrationKeys.mine(editionSlug), answer);
     },
   });
 }
@@ -170,8 +168,8 @@ export function useWithdrawMyRegistration() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: (_answer, editionSlug) => {
-      void queryClient.invalidateQueries({ queryKey: registrationKeys.mine(editionSlug) });
+    onSuccess: (answer, editionSlug) => {
+      queryClient.setQueryData(registrationKeys.mine(editionSlug), answer);
     },
   });
 }

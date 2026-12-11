@@ -1,4 +1,5 @@
 import { collectAccountsById } from '../auth/auth.service';
+import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { notifyAccounts } from '../notifications/notifications.service';
@@ -9,25 +10,32 @@ import {
   getAllocation,
   getRequestById,
   readEditionFacts,
+  refundRequest,
   refuseRegistration,
-  releaseRunner,
+  RegistrationRefusedError,
+  type SettledRequest,
+  settleRequestInOneTransaction,
+  withdrawRequest,
 } from './registration-facts.service';
 import {
+  buildPaymentChange,
+  buildPaymentRefusal,
   compareAdminRows,
+  isRequestPaid,
   projectAdminRegistrationRow,
   selectUnpayableRequestRefusal,
 } from './registration.core';
 import {
   deleteEditionRegistrations,
-  didMarkPaid,
-  didMarkRefunded,
-  didWithdraw,
   findTeam,
   listEditionTeams,
   listMembersOfTeams,
-  setRequestRunnerSlug,
 } from './registration.repository';
-import type { AdminRegistrationRow, ShotgunRequestRecord } from './registration.types';
+import type {
+  AdminRegistrationRow,
+  RegistrationRefusal,
+  ShotgunRequestRecord,
+} from './registration.types';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { answerRegistrationError } from './registration-facts.service';
@@ -67,23 +75,18 @@ async function selectConfirmedRunnerName(request: ShotgunRequestRecord): Promise
   return accounts.get(request.accountId)?.displayName ?? request.paymentReference;
 }
 
-async function ensureConfirmedRunner(requestId: string): Promise<void> {
-  const request = await getRequestById(requestId);
-  if (request.runnerSlug !== null) return;
-  const runner = await createConfirmedRunner({
-    editionSlug: request.editionSlug,
-    displayName: await selectConfirmedRunnerName(request),
-    kind: request.kind,
-    accountId: request.accountId,
-    teamId: request.teamId,
-  });
-  await setRequestRunnerSlug(request.id, runner.slug);
-}
-
 export interface SettledRegistration {
   readonly requestId: string;
   readonly paymentStatus: ShotgunRequestRecord['paymentStatus'];
   readonly runnerSlug: string | null;
+}
+
+function describeSettled(request: ShotgunRequestRecord): SettledRegistration {
+  return {
+    requestId: request.id,
+    paymentStatus: request.paymentStatus,
+    runnerSlug: request.runnerSlug,
+  };
 }
 
 async function listConfirmedAccountIds(request: ShotgunRequestRecord): Promise<readonly string[]> {
@@ -92,25 +95,49 @@ async function listConfirmedAccountIds(request: ShotgunRequestRecord): Promise<r
   return [...new Set([request.accountId, ...members.map((member) => member.accountId)])];
 }
 
-async function pushBibConfirmed(requestId: string, now: Date): Promise<void> {
-  const request = await getRequestById(requestId);
-  if (request.runnerSlug === null) return;
+async function pushBibConfirmed(request: ShotgunRequestRecord, now: Date): Promise<void> {
+  if (request.runnerSlug === null || request.paidAt === null) return;
   const runner = await getRunner(request.editionSlug, request.runnerSlug);
   if (runner.bib === null) return;
   await notifyAccounts(
     await listConfirmedAccountIds(request),
-    { kind: 'bib-confirmed', requestId, bibLabel: buildBibLabel(runner.bib, request.kind) },
+    {
+      kind: 'bib-confirmed',
+      requestId: request.id,
+      paidAt: request.paidAt,
+      bibLabel: buildBibLabel(runner.bib, request.kind),
+    },
     { occurredAt: now, now },
   );
 }
 
-async function describeSettled(requestId: string): Promise<SettledRegistration> {
-  const request = await getRequestById(requestId);
-  return {
-    requestId: request.id,
-    paymentStatus: request.paymentStatus,
-    runnerSlug: request.runnerSlug,
-  };
+function refusePayment(reason: RegistrationRefusal): RegistrationRefusedError {
+  reportTaggedFailure(buildPaymentRefusal(reason));
+  return refuseRegistration(reason);
+}
+
+async function settlePayment(
+  requestId: string,
+  organiserAccountId: string,
+  now: Date,
+): Promise<SettledRequest> {
+  const displayName = await selectConfirmedRunnerName(await getRequestById(requestId));
+  return settleRequestInOneTransaction(requestId, async (executor, request) => {
+    const refusal = selectUnpayableRequestRefusal(request);
+    if (refusal !== null) throw refusePayment(refusal);
+    const runnerSlug =
+      request.runnerSlug ??
+      (
+        await createConfirmedRunner(executor, {
+          editionSlug: request.editionSlug,
+          displayName,
+          kind: request.kind,
+          accountId: request.accountId,
+          teamId: request.teamId,
+        })
+      ).slug;
+    return buildPaymentChange(request, runnerSlug, organiserAccountId, now);
+  });
 }
 
 // @FollowsBlueprint service-orchestration
@@ -119,21 +146,17 @@ export async function markRegistrationPaid(
   organiserAccountId: string,
   now: Date,
 ): Promise<SettledRegistration> {
-  const request = await getRequestById(requestId);
-  const isNewlyPaid = await didMarkPaid(requestId, now, organiserAccountId);
+  const { before, after } = await settlePayment(requestId, organiserAccountId, now);
+  const isNewlyPaid = !isRequestPaid(before);
   if (isNewlyPaid) {
     addWideEventFields({
       'registration.event': 'bib_confirmed',
       'registration.seat_to_confirmation_ms':
-        now.getTime() - (request.holdingSince ?? request.requestedAt).getTime(),
+        now.getTime() - (before.holdingSince ?? before.requestedAt).getTime(),
     });
-  } else {
-    const refusal = selectUnpayableRequestRefusal(await getRequestById(requestId));
-    if (refusal !== null) throw refuseRegistration(refusal);
   }
-  await ensureConfirmedRunner(requestId);
-  await pushBibConfirmed(requestId, now);
-  return describeSettled(requestId);
+  await pushBibConfirmed(after, now);
+  return describeSettled(after);
 }
 
 // @FollowsBlueprint service-orchestration
@@ -142,10 +165,8 @@ export async function markRegistrationRefunded(
   organiserAccountId: string,
   now: Date,
 ): Promise<SettledRegistration> {
-  await getRequestById(requestId);
-  await didMarkRefunded(requestId, now, organiserAccountId);
-  await releaseRunner(await getRequestById(requestId));
-  return describeSettled(requestId);
+  const { after } = await refundRequest(requestId, organiserAccountId, now);
+  return describeSettled(after);
 }
 
 // @FollowsBlueprint service-orchestration
@@ -153,10 +174,8 @@ export async function markRegistrationWithdrawn(
   requestId: string,
   now: Date,
 ): Promise<SettledRegistration> {
-  await getRequestById(requestId);
-  await didWithdraw(requestId, now);
-  await releaseRunner(await getRequestById(requestId));
-  return describeSettled(requestId);
+  const { after } = await withdrawRequest(requestId, now);
+  return describeSettled(after);
 }
 
 export async function clearEditionRegistrations(editionSlug: string): Promise<void> {

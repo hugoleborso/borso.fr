@@ -208,3 +208,23 @@ export async function findPunchRecorder(id: string): Promise<string | null> {
     .limit(1);
   return rows[0]?.recordedByAccountId ?? null;
 }
+
+// @FollowsBlueprint repository-query
+export async function hasActivePunchOfRunner(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  const rows = await executor
+    .select({ id: loopPunchesTable.id })
+    .from(loopPunchesTable)
+    .where(
+      and(
+        eq(loopPunchesTable.editionSlug, editionSlug),
+        eq(loopPunchesTable.runnerSlug, runnerSlug),
+        isNull(loopPunchesTable.voidedAt),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}

@@ -3,7 +3,13 @@ import { getEditionSettingsOfExistingEdition } from '../edition/edition-settings
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { notifyFollowers } from '../notifications/notifications.service';
 import { getRunner, RunnerNotFoundError } from '../runner/runner.service';
-import { didDeletePassage, didInsertPassage, listPassagesForEdition } from './passage.repository';
+import type { DatabaseExecutor } from '../database/client';
+import {
+  didDeletePassage,
+  didInsertPassage,
+  hasPassageOfRunner,
+  listPassagesForEdition,
+} from './passage.repository';
 import type { PassageKey, RecordPassageInput, StationPassage } from './passage.schema';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
@@ -84,4 +90,12 @@ export async function listEditionPassages(editionSlug: string): Promise<readonly
     listPassagesForEdition(editionSlug),
   ]);
   return orderStationPassages(passages, settings.stations);
+}
+
+export async function hasRunnerAPassage(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  return hasPassageOfRunner(executor, editionSlug, runnerSlug);
 }

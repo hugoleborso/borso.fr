@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { listOrganiserEmails } from '../edition/edition-settings.service';
+import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { type AuthDenialReason, isOrganiser, parseEmailList, sessionExpiryFrom } from './auth.core';
 import {
@@ -38,8 +39,12 @@ export class AuthDeniedError extends Error {
   }
 }
 
+const AUTH_TAG = 'auth';
+const SIGN_IN_DENIED = 'GoogleSignInDenied';
+
 function denySignIn(reason: AuthDenialReason): AuthDeniedError {
   addWideEventFields({ 'auth.denial': reason });
+  reportTaggedFailure({ name: SIGN_IN_DENIED, tags: { [AUTH_TAG]: reason } });
   return new AuthDeniedError(reason);
 }
 

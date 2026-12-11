@@ -16,6 +16,8 @@ import {
   getEditionSettingsOfExistingEdition,
   isShotgunOpen,
 } from '../edition/edition-settings.service';
+import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
+import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { DEFAULT_PAYMENT_METHOD } from './payment-method.core';
 import {
@@ -25,12 +27,14 @@ import {
   readEditionAllocation,
   readEditionFacts,
   refuseRegistration,
-  releaseRunner,
+  readRefusalReason,
+  withdrawRequest,
 } from './registration-facts.service';
 import {
   buildRequestTeam,
   projectRegistrationView,
   selectRoleForKind,
+  selectShotgunFailure,
   selectShotgunRefusal,
 } from './registration.core';
 import {
@@ -39,7 +43,6 @@ import {
   didDeclareTransfer,
   didStartHolding,
   didTakeTeamSlot,
-  didWithdraw,
   findParticipantClaim,
   findShotgunRequest,
   findTeam,
@@ -172,8 +175,7 @@ async function startHoldingWhenInsideSeats(
   addWideEventFields({ 'registration.seat_won': true });
 }
 
-// @FollowsBlueprint service-orchestration
-export async function requestSeat(
+async function placeShotgunRequest(
   accountId: string,
   input: ShotgunRequestInput,
   now: Date,
@@ -196,6 +198,25 @@ export async function requestSeat(
   });
   await startHoldingWhenInsideSeats(request, settings, now);
   return getMyRegistration(accountId, input.editionSlug, now);
+}
+
+function reportShotgunFailure(error: unknown): void {
+  const failure = selectShotgunFailure(readRefusalReason(error), isConflictAbort(error));
+  if (failure !== null) reportTaggedFailure(failure);
+}
+
+// @FollowsBlueprint service-orchestration
+export async function requestSeat(
+  accountId: string,
+  input: ShotgunRequestInput,
+  now: Date,
+): Promise<RegistrationView> {
+  try {
+    return await placeShotgunRequest(accountId, input, now);
+  } catch (error) {
+    reportShotgunFailure(error);
+    throw error;
+  }
 }
 
 // @FollowsBlueprint service-read-model
@@ -266,7 +287,6 @@ export async function withdrawMyRegistration(
   now: Date,
 ): Promise<RegistrationView> {
   const request = await getOwnedRequest(accountId, editionSlug);
-  await didWithdraw(request.id, now);
-  await releaseRunner(request);
+  await withdrawRequest(request.id, now);
   return getMyRegistration(accountId, editionSlug, now);
 }

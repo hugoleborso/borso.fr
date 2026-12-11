@@ -10,6 +10,7 @@ import type {
   RegistrationKind,
   RegistrationRefusal,
   RegistrationView,
+  ShotgunRequestChange,
   ShotgunRequestRecord,
   Team,
   TeamCompleteness,
@@ -33,6 +34,7 @@ const HTTP_STATUS_BY_REFUSAL = {
   'seat-expired': 409,
   'request-withdrawn': 409,
   'request-refunded': 409,
+  'runner-has-raced': 409,
   'request-not-found': 404,
   'waiver-version-unknown': 422,
 } as const satisfies Readonly<Record<RegistrationRefusal, number>>;
@@ -122,6 +124,51 @@ export function selectUnpayableRequestRefusal(
   if (request.withdrawnAt !== null) return 'request-withdrawn';
   if (request.expiredAt !== null) return 'seat-expired';
   return null;
+}
+
+export function isRequestPaid(request: Pick<ShotgunRequestRecord, 'paymentStatus'>): boolean {
+  return request.paymentStatus === 'paid';
+}
+
+// @FollowsBlueprint core-decision
+export function buildPaymentChange(
+  request: Pick<ShotgunRequestRecord, 'paymentStatus' | 'runnerSlug'>,
+  runnerSlug: string,
+  paidByAccountId: string,
+  paidAt: Date,
+): ShotgunRequestChange {
+  const runnerChange = request.runnerSlug === null ? { runnerSlug } : {};
+  if (isRequestPaid(request)) return runnerChange;
+  return { ...runnerChange, paymentStatus: 'paid', paidAt, paidByAccountId };
+}
+
+export interface TaggedRefusal {
+  readonly name: string;
+  readonly tags: Readonly<Record<string, string>>;
+}
+
+const SHOTGUN_TAG = 'shotgun';
+const SHOTGUN_REQUEST_REFUSED = 'ShotgunRequestRefused';
+const SHOTGUN_COMMIT_CONFLICT = 'ShotgunCommitConflict';
+const COMMIT_CONFLICT_TAG_VALUE = 'commit-conflict';
+
+// @FollowsBlueprint core-decision
+export function selectShotgunFailure(
+  refusal: RegistrationRefusal | null,
+  isCommitConflict: boolean,
+): TaggedRefusal | null {
+  if (refusal !== null) return { name: SHOTGUN_REQUEST_REFUSED, tags: { [SHOTGUN_TAG]: refusal } };
+  if (isCommitConflict) {
+    return { name: SHOTGUN_COMMIT_CONFLICT, tags: { [SHOTGUN_TAG]: COMMIT_CONFLICT_TAG_VALUE } };
+  }
+  return null;
+}
+
+const PAYMENT_TAG = 'payment';
+const PAYMENT_REFUSED = 'PaymentMarkRefused';
+
+export function buildPaymentRefusal(refusal: RegistrationRefusal): TaggedRefusal {
+  return { name: PAYMENT_REFUSED, tags: { [PAYMENT_TAG]: refusal } };
 }
 
 export function buildRequestTeam(

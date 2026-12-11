@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { RELAY_BIB_OFFSET } from '@domain/registration-limits.core';
 import { buildDefaultEditionSettings } from '../edition/edition-settings.core';
 import {
+  buildPaymentChange,
+  buildPaymentRefusal,
   buildRequestTeam,
   compareAdminRows,
   isProfileComplete,
+  isRequestPaid,
   listFreeSlotIndexes,
   projectAdminRegistrationRow,
   projectRegistrationView,
   projectTeamView,
   selectHttpStatusForRefusal,
   selectRoleForKind,
+  selectShotgunFailure,
   selectShotgunRefusal,
   selectTeamJoinRefusal,
   selectUnpayableRequestRefusal,
@@ -183,6 +187,7 @@ describe('registration rules', () => {
     expect(selectHttpStatusForRefusal('licence-required')).toBe(422);
     expect(selectHttpStatusForRefusal('not-request-owner')).toBe(403);
     expect(selectHttpStatusForRefusal('team-not-found')).toBe(404);
+    expect(selectHttpStatusForRefusal('runner-has-raced')).toBe(409);
   });
 
   it('reads a profile as complete with a birth date and an emergency contact', () => {
@@ -402,5 +407,58 @@ describe('projectAdminRegistrationRow', () => {
       'a',
       'b',
     ]);
+  });
+});
+
+describe('payment', () => {
+  it('reads only a paid request as paid', () => {
+    expect(isRequestPaid({ paymentStatus: 'paid' })).toBe(true);
+    expect(isRequestPaid({ paymentStatus: 'declared' })).toBe(false);
+  });
+
+  it('marks an unpaid request paid by the organiser, with its new runner', () => {
+    expect(
+      buildPaymentChange(request({ paymentStatus: 'declared' }), 'camille', 'organiser', NOW),
+    ).toEqual({
+      runnerSlug: 'camille',
+      paymentStatus: 'paid',
+      paidAt: NOW,
+      paidByAccountId: 'organiser',
+    });
+  });
+
+  it('keeps the first payment of a request paid twice, and the runner it already has', () => {
+    const paid = request({ paymentStatus: 'paid', runnerSlug: 'camille' });
+    expect(buildPaymentChange(paid, 'camille', 'organiser', NOW)).toEqual({});
+    expect(buildPaymentChange({ ...paid, runnerSlug: null }, 'camille', 'organiser', NOW)).toEqual({
+      runnerSlug: 'camille',
+    });
+  });
+
+  it('tags a refused payment with its reason', () => {
+    expect(buildPaymentRefusal('seat-expired')).toEqual({
+      name: 'PaymentMarkRefused',
+      tags: { payment: 'seat-expired' },
+    });
+  });
+});
+
+describe('selectShotgunFailure', () => {
+  it('tags a refused click with its reason, even when it also conflicted', () => {
+    expect(selectShotgunFailure('already-registered', true)).toEqual({
+      name: 'ShotgunRequestRefused',
+      tags: { shotgun: 'already-registered' },
+    });
+  });
+
+  it('tags a click whose commit kept conflicting', () => {
+    expect(selectShotgunFailure(null, true)).toEqual({
+      name: 'ShotgunCommitConflict',
+      tags: { shotgun: 'commit-conflict' },
+    });
+  });
+
+  it('tags nothing for any other failure', () => {
+    expect(selectShotgunFailure(null, false)).toBeNull();
   });
 });

@@ -7,6 +7,9 @@ import {
   selectSeatCounts,
 } from '../edition/edition-settings.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import type { DatabaseExecutor } from '../database/client';
+import { hasRunnerAPassage } from '../passage/passage.service';
+import { hasRunnerAnActivePunch } from '../punch/punch.service';
 import { listRunners, removeConfirmedRunner } from '../runner/runner.service';
 import {
   projectTeamView,
@@ -16,13 +19,16 @@ import {
 } from './registration.core';
 import {
   findShotgunRequest,
+  findShotgunRequestForUpdate,
   listEditionRequests,
   listEditionWaiverAcceptances,
   listMembersOfTeams,
-  setRequestRunnerSlug,
+  runInOneTransaction,
+  updateShotgunRequest,
 } from './registration.repository';
 import type {
   RegistrationRefusal,
+  ShotgunRequestChange,
   ShotgunRequestRecord,
   Team,
   TeamView,
@@ -43,6 +49,11 @@ export class RegistrationRefusedError extends Error {
 export function refuseRegistration(reason: RegistrationRefusal, opensAt: Date | null = null) {
   addWideEventFields({ 'registration.refusal': reason });
   return new RegistrationRefusedError(reason, opensAt);
+}
+
+export function readRefusalReason(error: unknown): RegistrationRefusal | null {
+  if (error instanceof RegistrationRefusedError) return error.reason;
+  return null;
 }
 
 export interface EditionAllocation {
@@ -135,10 +146,75 @@ export function getRequestAmong(
   return request;
 }
 
-export async function releaseRunner(request: ShotgunRequestRecord): Promise<void> {
+export interface SettledRequest {
+  readonly before: ShotgunRequestRecord;
+  readonly after: ShotgunRequestRecord;
+}
+
+type SettleRequest = (
+  executor: DatabaseExecutor,
+  request: ShotgunRequestRecord,
+) => Promise<ShotgunRequestChange>;
+
+// @FollowsBlueprint service-orchestration
+export async function settleRequestInOneTransaction(
+  requestId: string,
+  settle: SettleRequest,
+): Promise<SettledRequest> {
+  return runInOneTransaction(async (executor) => {
+    const before = await findShotgunRequestForUpdate(executor, requestId);
+    if (before === null) throw refuseRegistration('request-not-found');
+    const change = await settle(executor, before);
+    if (Object.keys(change).length > 0) await updateShotgunRequest(executor, before.id, change);
+    return { before, after: { ...before, ...change } };
+  });
+}
+
+async function hasRunnerRaced(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  if (await hasRunnerAnActivePunch(executor, editionSlug, runnerSlug)) return true;
+  return hasRunnerAPassage(executor, editionSlug, runnerSlug);
+}
+
+async function releaseRunnerWithin(
+  executor: DatabaseExecutor,
+  request: ShotgunRequestRecord,
+): Promise<void> {
   if (request.runnerSlug === null) return;
-  await removeConfirmedRunner(request.editionSlug, request.runnerSlug);
-  await setRequestRunnerSlug(request.id, null);
+  if (await hasRunnerRaced(executor, request.editionSlug, request.runnerSlug)) {
+    throw refuseRegistration('runner-has-raced');
+  }
+  await removeConfirmedRunner(executor, request.editionSlug, request.runnerSlug);
+}
+
+// @FollowsBlueprint service-orchestration
+export async function withdrawRequest(requestId: string, now: Date): Promise<SettledRequest> {
+  return settleRequestInOneTransaction(requestId, async (executor, request) => {
+    if (request.withdrawnAt !== null) return {};
+    await releaseRunnerWithin(executor, request);
+    return { withdrawnAt: now, runnerSlug: null };
+  });
+}
+
+// @FollowsBlueprint service-orchestration
+export async function refundRequest(
+  requestId: string,
+  organiserAccountId: string,
+  now: Date,
+): Promise<SettledRequest> {
+  return settleRequestInOneTransaction(requestId, async (executor, request) => {
+    if (request.paymentStatus === 'refunded') return {};
+    await releaseRunnerWithin(executor, request);
+    return {
+      paymentStatus: 'refunded',
+      refundedAt: now,
+      refundedByAccountId: organiserAccountId,
+      runnerSlug: null,
+    };
+  });
 }
 
 export async function getRequestById(requestId: string): Promise<ShotgunRequestRecord> {

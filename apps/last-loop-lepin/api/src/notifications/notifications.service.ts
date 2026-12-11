@@ -104,12 +104,12 @@ export async function subscribeDevice(
   });
   addWideEventFields({ 'push.event': 'push_subscription_saved' });
   return {
-    wantsShotgunOpening: (await getDeviceSubscription(deviceId))?.wantsShotgunOpening ?? false,
+    wantsShotgunOpening: (await findDeviceSubscription(deviceId))?.wantsShotgunOpening ?? false,
   };
 }
 
 // @FollowsBlueprint service-read-model
-export async function getDeviceSubscription(deviceId: string): Promise<DeviceSubscription | null> {
+export async function findDeviceSubscription(deviceId: string): Promise<DeviceSubscription | null> {
   const subscription = await findSubscription(deviceId);
   if (subscription === null) return null;
   return { wantsShotgunOpening: subscription.wantsShotgunOpening };
@@ -137,7 +137,7 @@ export async function listFollowedRunners(
   return listFollowedRunnerSlugs(editionSlug, deviceId);
 }
 
-async function hasClaimedOnlyDelivery(message: PushMessage, now: Date): Promise<boolean> {
+async function didClaimDeliveryFirst(message: PushMessage, now: Date): Promise<boolean> {
   try {
     return await didClaimDelivery(buildDeliveryKey(message), now);
   } catch (error) {
@@ -233,7 +233,7 @@ async function sendOnce(
   timing: { readonly occurredAt: Date; readonly now: Date },
 ): Promise<NotifyOutcome> {
   try {
-    if (!(await hasClaimedOnlyDelivery(message, timing.now))) return 'already-sent';
+    if (!(await didClaimDeliveryFirst(message, timing.now))) return 'already-sent';
     const recipients = await listRecipients();
     if (recipients.length === 0) return 'no-recipients';
     return await deliverMessage(recipients, message, timing);

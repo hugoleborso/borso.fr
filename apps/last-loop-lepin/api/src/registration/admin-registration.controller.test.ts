@@ -1,7 +1,14 @@
 import { usePushSender } from '@borso/shared/notifications/web-push';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
+import {
+  openConnectionsForConcurrentRequests,
+  organiserSessionCookie,
+  runWithWritesToTableHeld,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import { makePunch } from '../../../test/fixtures';
 import {
   postJson,
   REGISTRATION_EDITION,
@@ -16,8 +23,17 @@ import {
   subscribeDevice,
 } from '../../../test/push-utils';
 import { createApp } from '../app';
+import { getDatabase } from '../database/client';
+import { didInsertPassage } from '../passage/passage.repository';
+import { insertPunch } from '../punch/punch.repository';
 import { listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
+
+const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn() }));
+vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  reportTaggedFailure: failures.reportTaggedFailure,
+}));
 
 const rowsSchema = z.object({
   registrations: z.array(
@@ -64,6 +80,7 @@ describe('admin registration controller', () => {
 
   afterEach(() => {
     usePushSender(null);
+    failures.reportTaggedFailure.mockClear();
   });
 
   async function clickAs(name: string, body: Record<string, unknown> = { kind: 'solo' }) {
@@ -142,6 +159,97 @@ describe('admin registration controller', () => {
       organiser,
     );
     expect(settledSchema.parse(await refunded.json()).registration.paymentStatus).toBe('refunded');
+  });
+
+  it('gives two simultaneous "Payé" taps on one request exactly one runner', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await openConnectionsForConcurrentRequests();
+    const answers = await runWithWritesToTableHeld(
+      'shotgun_requests',
+      2,
+      async () =>
+        await Promise.all([
+          postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser),
+          postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser),
+        ]),
+    );
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([
+      expect.objectContaining({ slug: 'camille', bib: 1 }),
+    ]);
+  });
+
+  it('never leaves a withdrawn request with a runner on the roster when a withdrawal races a "Payé" tap', async () => {
+    const { cookie, requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await openConnectionsForConcurrentRequests();
+    const [paid, withdrawn] = await runWithWritesToTableHeld(
+      'shotgun_requests',
+      2,
+      async () =>
+        await Promise.all([
+          postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser),
+          postJson(app, '/api/me/registration/withdraw', cookie, {
+            editionSlug: REGISTRATION_EDITION,
+          }),
+        ]),
+    );
+    expect(withdrawn.status).toBe(200);
+    expect([200, 409]).toContain(paid.status);
+    expect(await listRows(organiser)).toEqual([expect.objectContaining({ status: 'withdrawn' })]);
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([]);
+  });
+
+  it('refuses to withdraw or refund a runner who already has a punch or a passage, and keeps the bib', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    const punch = makePunch('camille', 1, '2027-05-01T07:00:00Z', {
+      editionSlug: REGISTRATION_EDITION,
+    });
+    await insertPunch(getDatabase(), punch);
+    const withdrawn = await postJson(
+      app,
+      `/api/admin/registrations/${requestId}/withdrawn`,
+      organiser,
+    );
+    expect(withdrawn.status).toBe(409);
+    expect(refusalSchema.parse(await withdrawn.json()).error).toBe('runner-has-raced');
+    await getDatabase().execute(sql`TRUNCATE loop_punches`);
+    await didInsertPassage(
+      {
+        editionSlug: REGISTRATION_EDITION,
+        runnerSlug: 'camille',
+        loopIndex: 1,
+        stationId: 'col',
+        passedAt: AFTER_OPENING,
+        source: 'admin',
+      },
+      'google-sub-test-organiser',
+      AFTER_OPENING,
+    );
+    const refunded = await postJson(
+      app,
+      `/api/admin/registrations/${requestId}/refunded`,
+      organiser,
+    );
+    expect(refunded.status).toBe(409);
+    expect(refusalSchema.parse(await refunded.json()).error).toBe('runner-has-raced');
+    expect(await listRows(organiser)).toEqual([
+      expect.objectContaining({ status: 'confirmed', bibLabel: '#1' }),
+    ]);
+  });
+
+  it('tags a "Payé" tap on a request that can no longer be paid for the payment alert', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await postJson(app, `/api/admin/registrations/${requestId}/withdrawn`, organiser);
+    const paid = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    expect(paid.status).toBe(409);
+    expect(failures.reportTaggedFailure.mock.calls).toEqual([
+      [{ name: 'PaymentMarkRefused', tags: { payment: 'request-withdrawn' } }],
+    ]);
   });
 
   it('takes the runner off the roster when a paid bib is withdrawn or refunded', async () => {

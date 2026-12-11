@@ -19,6 +19,7 @@ import {
   didClaimLoop,
   findActivePunchForLoop,
   findPunchById,
+  hasActivePunchOfRunner,
   insertManualDidNotFinish,
   insertPunch,
   listManualDidNotFinishesForEdition,
@@ -275,4 +276,12 @@ export async function seedPunch(punch: LoopPunch): Promise<void> {
 
 export async function seedManualDidNotFinish(didNotFinish: ManualDidNotFinish): Promise<void> {
   await insertManualDidNotFinish(didNotFinish);
+}
+
+export async function hasRunnerAnActivePunch(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  return hasActivePunchOfRunner(executor, editionSlug, runnerSlug);
 }

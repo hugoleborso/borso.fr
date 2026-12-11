@@ -25,7 +25,7 @@ export function TeamPage() {
   const registration = useMyRegistration(editionSlug, account !== null);
   const myRegistration = registration.data?.registration ?? null;
   const team = myRegistration?.team ?? null;
-  const hasNoTeam = registration.isSuccess && team === null;
+  const isTeamMissing = registration.isSuccess && team === null;
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-[18px] px-5 pt-[22px] pb-7">
@@ -51,7 +51,7 @@ export function TeamPage() {
           </MonoNote>
         </div>
       ))}
-      <Show when={hasNoTeam}>
+      <Show when={isTeamMissing}>
         <PageHeading eyebrow={t('team.eyebrow')} title={t('team.no-team')} />
         <ActionLink href={selectRegistrationPath(myRegistration)}>
           {t('team.see-my-registration')}

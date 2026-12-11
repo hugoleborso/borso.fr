@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import {
   narrowPassageSource,
   type PassageKey,
@@ -61,4 +61,23 @@ export async function listPassagesForEdition(
     .from(stationPassagesTable)
     .where(eq(stationPassagesTable.editionSlug, editionSlug));
   return rows.map(rowToStationPassage);
+}
+
+// @FollowsBlueprint repository-query
+export async function hasPassageOfRunner(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  const rows = await executor
+    .select({ stationId: stationPassagesTable.stationId })
+    .from(stationPassagesTable)
+    .where(
+      and(
+        eq(stationPassagesTable.editionSlug, editionSlug),
+        eq(stationPassagesTable.runnerSlug, runnerSlug),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
 }

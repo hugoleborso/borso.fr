@@ -5,8 +5,10 @@ import {
   truncateAllTables,
 } from '../../../test/database-utils';
 import { makeEdition } from '../../../test/fixtures';
+import { getDatabase } from '../database/client';
 import { didInsertEdition } from '../edition/edition.repository';
 import {
+  type ConfirmRunnerInput,
   createConfirmedRunner,
   createRunner,
   NoBibLeftError,
@@ -17,6 +19,10 @@ import {
   RunnerBibTakenError,
   RunnerNotFoundError,
 } from './runner.service';
+
+async function confirmRunner(input: ConfirmRunnerInput) {
+  return getDatabase().transaction(async (executor) => createConfirmedRunner(executor, input));
+}
 
 // @FollowsBlueprint test-repository-integration
 describe('runner.service', () => {
@@ -113,14 +119,14 @@ describe('runner.service', () => {
 
   it('createConfirmedRunner gives the lowest free solo bib, and relay bibs after the relay offset', async () => {
     await createRunner({ editionSlug: 'lepin-2026', slug: 'ida', displayName: 'Ida', bib: 1 });
-    const solo = await createConfirmedRunner({
+    const solo = await confirmRunner({
       editionSlug: 'lepin-2026',
       displayName: 'Camille Roux',
       kind: 'solo',
       accountId: 'google-sub-camille',
       teamId: null,
     });
-    const relay = await createConfirmedRunner({
+    const relay = await confirmRunner({
       editionSlug: 'lepin-2026',
       displayName: 'Les Lents',
       kind: 'relay',
@@ -143,8 +149,8 @@ describe('runner.service', () => {
       accountId: 'google-sub-camille',
       teamId: null,
     };
-    const first = await createConfirmedRunner(input);
-    const second = await createConfirmedRunner({ ...input, accountId: 'google-sub-camille-2' });
+    const first = await confirmRunner(input);
+    const second = await confirmRunner({ ...input, accountId: 'google-sub-camille-2' });
     expect([first.slug, second.slug]).toEqual(['camille', 'camille-2']);
   });
 
@@ -152,7 +158,7 @@ describe('runner.service', () => {
     await openConnectionsForConcurrentRequests();
     const confirmations = await Promise.all(
       ['Ana', 'Ben', 'Cyd'].map(async (displayName) =>
-        createConfirmedRunner({
+        confirmRunner({
           editionSlug: 'lepin-2026',
           displayName,
           kind: 'solo',
@@ -171,7 +177,7 @@ describe('runner.service', () => {
       await createRunner({ editionSlug: 'lepin-2026', slug: `r${bib}`, displayName: 'R', bib });
     }
     await expect(
-      createConfirmedRunner({
+      confirmRunner({
         editionSlug: 'lepin-2026',
         displayName: 'Les Lents',
         kind: 'relay',
@@ -182,16 +188,18 @@ describe('runner.service', () => {
   });
 
   it('removeConfirmedRunner frees the runner and its bib', async () => {
-    const runner = await createConfirmedRunner({
+    const runner = await confirmRunner({
       editionSlug: 'lepin-2026',
       displayName: 'Camille',
       kind: 'solo',
       accountId: 'google-sub-camille',
       teamId: null,
     });
-    await removeConfirmedRunner('lepin-2026', runner.slug);
+    await getDatabase().transaction(async (executor) =>
+      removeConfirmedRunner(executor, 'lepin-2026', runner.slug),
+    );
     expect(await listRunners('lepin-2026')).toEqual([]);
-    const next = await createConfirmedRunner({
+    const next = await confirmRunner({
       editionSlug: 'lepin-2026',
       displayName: 'Louis',
       kind: 'solo',

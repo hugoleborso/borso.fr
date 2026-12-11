@@ -1,7 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sql } from 'drizzle-orm';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
   openConnectionsForConcurrentRequests,
+  organiserSessionCookie,
+  runWithWritesToTableHeld,
   sessionCookieFor,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -15,6 +18,21 @@ import {
   testAccount,
 } from '../../../test/registration-utils';
 import { createApp } from '../app';
+import { getDatabase } from '../database/client';
+
+const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn() }));
+vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  reportTaggedFailure: failures.reportTaggedFailure,
+}));
+
+const ABORT_EVERY_CLICK = sql.raw(`
+  CREATE OR REPLACE FUNCTION abort_every_click() RETURNS trigger AS $$
+  BEGIN
+    RAISE EXCEPTION 'change conflicts with another transaction (OC000)' USING ERRCODE = '40001';
+  END
+  $$ LANGUAGE plpgsql
+`);
 
 const registrationSchema = z.object({
   registration: z.object({
@@ -41,6 +59,7 @@ const registrationSchema = z.object({
   }),
 });
 
+const adminRowsSchema = z.object({ registrations: z.array(z.object({ requestId: z.string() })) });
 const refusalSchema = z.object({ error: z.string(), opensAt: z.string().nullable() });
 const teamSchema = z.object({
   team: z.object({
@@ -72,6 +91,10 @@ describe('registration controller', () => {
     await seedRegistrationEdition();
   });
 
+  afterEach(() => {
+    failures.reportTaggedFailure.mockClear();
+  });
+
   async function click(cookie: string, body: Record<string, unknown> = { kind: 'solo' }) {
     return postJson(app, '/api/shotgun-requests', cookie, {
       editionSlug: REGISTRATION_EDITION,
@@ -96,6 +119,31 @@ describe('registration controller', () => {
       error: 'shotgun-not-open',
       opensAt: SHOTGUN_OPENS_AT.toISOString(),
     });
+  });
+
+  it('tags a refused click and a click whose commit keeps conflicting for the shotgun alert', async () => {
+    vi.setSystemTime(new Date(SHOTGUN_OPENS_AT.getTime() - 1_000));
+    const camille = await signInRunner(app, 'camille');
+    await click(camille);
+    vi.setSystemTime(AFTER_OPENING);
+    await getDatabase().execute(ABORT_EVERY_CLICK);
+    await getDatabase().execute(
+      sql.raw(
+        'CREATE TRIGGER abort_every_click BEFORE INSERT ON shotgun_requests FOR EACH ROW EXECUTE FUNCTION abort_every_click()',
+      ),
+    );
+    try {
+      expect((await click(camille)).status).toBe(500);
+    } finally {
+      await getDatabase().execute(
+        sql.raw('DROP TRIGGER IF EXISTS abort_every_click ON shotgun_requests'),
+      );
+      await getDatabase().execute(sql.raw('DROP FUNCTION IF EXISTS abort_every_click()'));
+    }
+    expect(failures.reportTaggedFailure.mock.calls).toEqual([
+      [{ name: 'ShotgunRequestRefused', tags: { shotgun: 'shotgun-not-open' } }],
+      [{ name: 'ShotgunCommitConflict', tags: { shotgun: 'commit-conflict' } }],
+    ]);
   });
 
   it('refuses a click with licence-required when the switch is on and the number is empty', async () => {
@@ -147,6 +195,23 @@ describe('registration controller', () => {
     const again = await click(camille);
     expect(again.status).toBe(409);
     expect(refusalSchema.parse(await again.json()).error).toBe('already-registered');
+  });
+
+  it('refuses the second of two clicks one person sends at once', async () => {
+    const camille = await signInRunner(app, 'camille');
+    await openConnectionsForConcurrentRequests();
+    const answers = await runWithWritesToTableHeld(
+      'edition_participant_claims',
+      2,
+      async () => await Promise.all([click(camille), click(camille)]),
+    );
+    expect(answers.map((answer) => answer.status).toSorted((left, right) => left - right)).toEqual([
+      201, 409,
+    ]);
+    const rows = await app.request(`/api/admin/registrations?editionSlug=${REGISTRATION_EDITION}`, {
+      headers: { cookie: await organiserSessionCookie() },
+    });
+    expect(adminRowsSchema.parse(await rows.json()).registrations).toHaveLength(1);
   });
 
   it('gives back the profile a runner saved, so the form opens filled in', async () => {

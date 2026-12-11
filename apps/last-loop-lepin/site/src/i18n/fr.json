@@ -539,6 +539,7 @@
       "seat-expired": "Le délai de paiement est passé et le dossard est reparti.",
       "request-withdrawn": "Cette inscription a été retirée.",
       "request-refunded": "Cette inscription a été remboursée.",
+      "runner-has-raced": "Ce dossard a déjà un pointage ou un passage. Un organisateur doit d'abord corriger la course dans l'onglet Corrections.",
       "request-not-found": "Cette inscription n'existe plus.",
       "waiver-version-unknown": "Le règlement a changé. Recharge la page et signe à nouveau.",
       "edition-not-found": "Cette édition n'existe pas.",

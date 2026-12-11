@@ -11,6 +11,12 @@ import {
 import { createApp } from '../app';
 import { findSessionAccount } from './auth.repository';
 
+const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn() }));
+vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  reportTaggedFailure: failures.reportTaggedFailure,
+}));
+
 const signedInResponseSchema = z.object({
   account: z.object({ id: z.string(), email: z.string(), isOrganiser: z.boolean() }),
   expiresAt: z.string(),
@@ -69,6 +75,7 @@ describe('auth controller', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    failures.reportTaggedFailure.mockClear();
   });
 
   afterAll(() => {
@@ -102,6 +109,9 @@ describe('auth controller', () => {
     expect(response.status).toBe(401);
     expect(deniedResponseSchema.parse(await response.json()).reason).toBe('invalid-token');
     expect(response.headers.get('set-cookie')).toBeNull();
+    expect(failures.reportTaggedFailure.mock.calls).toEqual([
+      [{ name: 'GoogleSignInDenied', tags: { auth: 'invalid-token' } }],
+    ]);
   });
 
   it('POST /google answers 403 email-unverified for an unverified Google email', async () => {

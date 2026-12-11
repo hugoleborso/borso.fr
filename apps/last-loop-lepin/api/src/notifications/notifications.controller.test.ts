@@ -22,6 +22,7 @@ const NOW = new Date('2027-05-01T08:05:00Z');
 const TIMING = { occurredAt: NOW, now: NOW };
 const OPENS_AT = new Date('2027-01-17T11:00:00Z');
 const EDITION = 'lepin-2027';
+const PAID_AT = new Date('2027-01-18T09:30:00Z');
 
 const PASSAGE = {
   kind: 'station-passage',
@@ -115,7 +116,7 @@ describe('push subscriptions and follows', () => {
 
       const outcome = await notifyAccounts(
         [CAMILLE.id],
-        { kind: 'bib-confirmed', requestId: 'request-1', bibLabel: '#17' },
+        { kind: 'bib-confirmed', requestId: 'request-1', paidAt: PAID_AT, bibLabel: '#17' },
         TIMING,
       );
 
@@ -126,7 +127,7 @@ describe('push subscriptions and follows', () => {
           title: 'Bib confirmed',
           body: 'Your bib #17 is confirmed. See you on the start line.',
           url: '/confirmation',
-          tag: 'bib-confirmed:request-1',
+          tag: `bib-confirmed:request-1:${PAID_AT.toISOString()}`,
         },
       ]);
     });
@@ -138,7 +139,7 @@ describe('push subscriptions and follows', () => {
 
       await notifyAccounts(
         [CAMILLE.id],
-        { kind: 'bib-confirmed', requestId: 'request-1', bibLabel: '#17' },
+        { kind: 'bib-confirmed', requestId: 'request-1', paidAt: PAID_AT, bibLabel: '#17' },
         TIMING,
       );
       expect(send).toHaveBeenCalledTimes(1);
@@ -149,7 +150,12 @@ describe('push subscriptions and follows', () => {
     it('goes out once, however many times it is asked for', async () => {
       const send = stubPushService();
       await subscribeDevice(app, 1, { cookie: await sessionCookieFor(CAMILLE) });
-      const message = { kind: 'bib-confirmed', requestId: 'request-1', bibLabel: '#17' } as const;
+      const message = {
+        kind: 'bib-confirmed',
+        requestId: 'request-1',
+        paidAt: PAID_AT,
+        bibLabel: '#17',
+      } as const;
 
       const outcomes = await Promise.all([
         notifyAccounts([CAMILLE.id], message, TIMING),
@@ -170,7 +176,7 @@ describe('push subscriptions and follows', () => {
 
       await notifyAccounts(
         [CAMILLE.id],
-        { kind: 'bib-confirmed', requestId: 'request-1', bibLabel: '#17' },
+        { kind: 'bib-confirmed', requestId: 'request-1', paidAt: PAID_AT, bibLabel: '#17' },
         TIMING,
       );
 
@@ -185,7 +191,7 @@ describe('push subscriptions and follows', () => {
 
       const outcome = await notifyAccounts(
         [CAMILLE.id],
-        { kind: 'bib-confirmed', requestId: 'request-1', bibLabel: '#17' },
+        { kind: 'bib-confirmed', requestId: 'request-1', paidAt: PAID_AT, bibLabel: '#17' },
         TIMING,
       );
 
@@ -197,7 +203,7 @@ describe('push subscriptions and follows', () => {
       const send = stubPushService();
       const outcome = await notifyAccounts(
         [CAMILLE.id],
-        { kind: 'bib-confirmed', requestId: 'request-1', bibLabel: '#17' },
+        { kind: 'bib-confirmed', requestId: 'request-1', paidAt: PAID_AT, bibLabel: '#17' },
         TIMING,
       );
       expect(outcome).toBe('no-recipients');

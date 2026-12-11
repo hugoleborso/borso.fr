@@ -55,8 +55,9 @@ export function useReplaceEditionSettings(editionSlug: string) {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: editionSettingsKeys.all });
+    onSuccess: (answer) => {
+      queryClient.setQueryData(editionSettingsKeys.admin(editionSlug), answer);
+      void queryClient.invalidateQueries({ queryKey: editionSettingsKeys.public(editionSlug) });
     },
   });
 }

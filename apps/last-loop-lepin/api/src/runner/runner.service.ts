@@ -16,6 +16,7 @@ import {
   listRunnerParticipationsForEdition,
   listRunnersForEdition,
   runInOneTransaction,
+  setRunnerBib,
 } from './runner.repository';
 import type { ConfirmedRunner, Runner, RunnerKind, RunnerParticipation } from './runner.types';
 
@@ -162,43 +163,49 @@ async function insertUnderFirstFreeSlug(
   throw new RunnerAlreadyExistsError(`no free slug for "${runner.displayName}"`);
 }
 
-async function confirmRunnerOnce(input: ConfirmRunnerInput): Promise<ConfirmedRunner> {
-  return runInOneTransaction(async (executor) => {
-    const claimedBibs = await listClaimedBibs(executor, input.editionSlug);
-    const bib = selectLowestFreeBib(
-      claimedBibs,
-      selectFirstBib(input.kind),
-      selectLastBib(input.kind),
-    );
-    if (bib === null)
-      throw new NoBibLeftError(`no ${input.kind} bib left in "${input.editionSlug}"`);
-    const runner = await insertUnderFirstFreeSlug(executor, { ...input, photoKey: null, bib });
-    if (!(await didClaimBib(executor, runner))) {
-      throw new RunnerBibTakenError(`bib ${bib} already in edition "${input.editionSlug}"`);
-    }
-    return runner;
-  });
+function selectFreeBib(input: ConfirmRunnerInput, takenBibs: readonly number[]): number {
+  const bib = selectLowestFreeBib(takenBibs, selectFirstBib(input.kind), selectLastBib(input.kind));
+  if (bib === null) throw new NoBibLeftError(`no ${input.kind} bib left in "${input.editionSlug}"`);
+  return bib;
+}
+
+async function claimLowestFreeBib(
+  executor: DatabaseExecutor,
+  input: ConfirmRunnerInput,
+  runner: ConfirmedRunner,
+  takenBibs: readonly number[],
+  attemptsLeft: number,
+): Promise<ConfirmedRunner> {
+  if (await didClaimBib(executor, runner)) return runner;
+  if (attemptsLeft <= 1) {
+    throw new RunnerBibTakenError(`bib ${runner.bib} already in edition "${input.editionSlug}"`);
+  }
+  const stillTaken = [...takenBibs, runner.bib];
+  const next = { ...runner, bib: selectFreeBib(input, stillTaken) };
+  await setRunnerBib(executor, next);
+  return claimLowestFreeBib(executor, input, next, stillTaken, attemptsLeft - 1);
 }
 
 // @FollowsBlueprint service-orchestration
-export async function createConfirmedRunner(input: ConfirmRunnerInput): Promise<ConfirmedRunner> {
-  for (let attempt = 1; attempt < CONFIRMATION_ATTEMPTS; attempt += 1) {
-    try {
-      return await confirmRunnerOnce(input);
-    } catch (error) {
-      if (!(error instanceof RunnerBibTakenError)) throw error;
-    }
-  }
-  return confirmRunnerOnce(input);
+export async function createConfirmedRunner(
+  executor: DatabaseExecutor,
+  input: ConfirmRunnerInput,
+): Promise<ConfirmedRunner> {
+  const takenBibs = await listClaimedBibs(executor, input.editionSlug);
+  const runner = await insertUnderFirstFreeSlug(executor, {
+    ...input,
+    photoKey: null,
+    bib: selectFreeBib(input, takenBibs),
+  });
+  return claimLowestFreeBib(executor, input, runner, takenBibs, CONFIRMATION_ATTEMPTS);
 }
 
 export async function removeConfirmedRunner(
+  executor: DatabaseExecutor,
   editionSlug: string,
   runnerSlug: string,
 ): Promise<void> {
-  await runInOneTransaction(async (executor) => {
-    await deleteRunnerAndBibClaim(executor, editionSlug, runnerSlug);
-  });
+  await deleteRunnerAndBibClaim(executor, editionSlug, runnerSlug);
 }
 
 // @FollowsBlueprint service-read-model

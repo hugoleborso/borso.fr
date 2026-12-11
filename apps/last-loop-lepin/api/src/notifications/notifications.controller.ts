@@ -11,7 +11,7 @@ import {
 import {
   answerInvalidInput,
   followRunner,
-  getDeviceSubscription,
+  findDeviceSubscription,
   listFollowedRunners,
   readVapidPublicKey,
   subscribeDevice,
@@ -29,7 +29,7 @@ const notificationsRouter = new Hono()
     '/push/subscriptions/:deviceId',
     zValidator('param', deviceIdParamSchema, answerInvalidInput),
     async (context) => {
-      const subscription = await getDeviceSubscription(context.req.valid('param').deviceId);
+      const subscription = await findDeviceSubscription(context.req.valid('param').deviceId);
       return context.json({ subscription });
     },
   )

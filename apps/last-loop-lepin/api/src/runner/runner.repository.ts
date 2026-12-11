@@ -84,6 +84,18 @@ export async function didInsertConfirmedRunner(
   return written.length > 0;
 }
 
+export async function setRunnerBib(
+  executor: DatabaseExecutor,
+  runner: Runner & { readonly bib: number },
+): Promise<void> {
+  await executor
+    .update(runnersTable)
+    .set({ bib: runner.bib })
+    .where(
+      and(eq(runnersTable.editionSlug, runner.editionSlug), eq(runnersTable.slug, runner.slug)),
+    );
+}
+
 // @FollowsBlueprint repository-query
 export async function listClaimedBibs(
   executor: DatabaseExecutor,

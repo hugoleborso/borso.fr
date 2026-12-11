@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import {
   editionParticipantClaimsTable,
@@ -14,6 +14,7 @@ import {
 } from './registration.schema';
 import type {
   ParticipantClaim,
+  ShotgunRequestChange,
   ShotgunRequestRecord,
   Team,
   TeamMember,
@@ -247,39 +248,27 @@ export async function didDeclareTransfer(id: string, declaredAt: Date): Promise<
   );
 }
 
-export async function didWithdraw(id: string, withdrawnAt: Date): Promise<boolean> {
-  return didUpdateRequest(id, { withdrawnAt }, isNull(shotgunRequestsTable.withdrawnAt));
-}
-
-export async function didMarkPaid(
+// @FollowsBlueprint repository-query
+export async function findShotgunRequestForUpdate(
+  executor: DatabaseExecutor,
   id: string,
-  paidAt: Date,
-  paidByAccountId: string,
-): Promise<boolean> {
-  return didUpdateRequest(
-    id,
-    { paymentStatus: 'paid', paidAt, paidByAccountId },
-    ...listStillOpenConditions(),
-  );
+): Promise<ShotgunRequestRecord | null> {
+  const rows = await executor
+    .select()
+    .from(shotgunRequestsTable)
+    .where(eq(shotgunRequestsTable.id, id))
+    .limit(1)
+    .for('update');
+  const row = rows[0];
+  return row === undefined ? null : toShotgunRequest(row);
 }
 
-export async function didMarkRefunded(
+export async function updateShotgunRequest(
+  executor: DatabaseExecutor,
   id: string,
-  refundedAt: Date,
-  refundedByAccountId: string,
-): Promise<boolean> {
-  return didUpdateRequest(
-    id,
-    { paymentStatus: 'refunded', refundedAt, refundedByAccountId },
-    ne(shotgunRequestsTable.paymentStatus, 'refunded'),
-  );
-}
-
-export async function setRequestRunnerSlug(id: string, runnerSlug: string | null): Promise<void> {
-  await getDatabase()
-    .update(shotgunRequestsTable)
-    .set({ runnerSlug })
-    .where(eq(shotgunRequestsTable.id, id));
+  change: ShotgunRequestChange,
+): Promise<void> {
+  await executor.update(shotgunRequestsTable).set(change).where(eq(shotgunRequestsTable.id, id));
 }
 
 export async function deleteEditionRegistrations(editionSlug: string): Promise<void> {

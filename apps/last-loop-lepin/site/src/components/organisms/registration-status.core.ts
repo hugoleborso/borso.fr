@@ -118,6 +118,7 @@ const REGISTRATION_REFUSALS = [
   'seat-expired',
   'request-withdrawn',
   'request-refunded',
+  'runner-has-raced',
   'request-not-found',
   'waiver-version-unknown',
   'edition-not-found',

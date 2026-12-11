@@ -10,7 +10,7 @@ is relative to `apps/last-loop-lepin/`.
 Held by: `registration.controller.test.ts` › refuses a click before the opening and says when it opens
 
 - One person takes one place per edition, solo or in a team, even when two clicks arrive at once.
-Held by: `registration.controller.test.ts` › puts the third click on the waitlist of two seats, and refuses a second click by one person
+Held by: `registration.controller.test.ts` › refuses the second of two clicks one person sends at once
 
 - A click is refused as needing a licence when the edition asks for a licence or PPS number and the profile has none.
 Held by: `registration.controller.test.ts` › refuses a click with licence-required when the switch is on and the number is empty
@@ -41,6 +41,15 @@ Held by: `registration-sweep.service.test.ts` › lets one of a mark-paid and an
 - A bib is confirmed by payment alone, for a relay as well, and creates the runner with the lowest free bib of its kind.
 Held by: `admin-registration.controller.test.ts` › confirms a relay on payment alone and shows how many members signed
 
+- Two "Payé" taps at once on one request give it exactly one runner.
+Held by: `admin-registration.controller.test.ts` › gives two simultaneous "Payé" taps on one request exactly one runner
+
+- A withdrawal racing a "Payé" tap never leaves a withdrawn request with a runner on the roster.
+Held by: `admin-registration.controller.test.ts` › never leaves a withdrawn request with a runner on the roster when a withdrawal races a "Payé" tap
+
+- A bib whose runner has a punch or a station passage is neither withdrawn nor refunded; the organisers correct the race first.
+Held by: `admin-registration.controller.test.ts` › refuses to withdraw or refund a runner who already has a punch or a passage, and keeps the bib
+
 - A holder gets one payment reminder push 24 hours before the deadline.
 Held by: `registration-sweep.service.test.ts` › pushes the seat to the runner it passes to, and the payment reminder once, 24 hours before the deadline
 
@@ -60,8 +69,8 @@ Held by: `registration-sweep.service.test.ts` › pushes the seat to the runner 
 - No two requests share a reference.
 Held by: `test/race-scenarios/shotgun-2027.test.ts` › records every click once, seats exactly 50 and ranks the rest by time then id
 
-- The shotgun and the bib status read payment details only through the payment method seam, so a second way to pay touches nothing else.
-Held by: `payment-method.core.test.ts` › gives no instruction while the organisers have not set an IBAN
+- The payment method seam gives a transfer the amount, IBAN, reference, Wero number and deadline from the edition's payee details.
+Held by: `payment-method.core.test.ts` › gives a transfer the amount, the IBAN, the reference, the Wero number and the deadline
 
 ## Team
 

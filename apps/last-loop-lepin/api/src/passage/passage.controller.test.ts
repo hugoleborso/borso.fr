@@ -2,8 +2,10 @@ import { usePushSender } from '@borso/shared/notifications/web-push';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  openConnectionsForConcurrentRequests,
   organiserSessionCookie,
   runnerSessionCookie,
+  runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
 import { makeEdition, makeRunner } from '../../../test/fixtures';
@@ -118,6 +120,24 @@ describe('station passages', () => {
     const second = await recordPassage({ stationId: 'col' }, cookie);
     expect(second.status).toBe(409);
     expect(errorAnswerSchema.parse(await second.json()).error).toBe('already-passed');
+    expect(await listPassages()).toHaveLength(1);
+  });
+
+  it('keeps one passage when two organisers record the same passage at once', async () => {
+    const cookie = await organiserSessionCookie();
+    await openConnectionsForConcurrentRequests();
+    const answers = await runWithWritesToTableHeld(
+      'station_passages',
+      2,
+      async () =>
+        await Promise.all([
+          recordPassage({ stationId: 'col' }, cookie),
+          recordPassage({ stationId: 'col' }, cookie),
+        ]),
+    );
+    expect(answers.map((answer) => answer.status).toSorted((left, right) => left - right)).toEqual([
+      201, 409,
+    ]);
     expect(await listPassages()).toHaveLength(1);
   });
 

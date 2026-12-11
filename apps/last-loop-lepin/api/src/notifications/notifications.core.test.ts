@@ -28,6 +28,7 @@ const PAYMENT_REMINDER: PushMessage = {
 const BIB_CONFIRMED: PushMessage = {
   kind: 'bib-confirmed',
   requestId: 'request-1',
+  paidAt: new Date('2027-01-18T09:30:00Z'),
   bibLabel: '#17',
 };
 const STATION_PASSAGE: PushMessage = {
@@ -88,7 +89,7 @@ describe('buildNotificationPayload', () => {
         title: 'Dossard confirmé',
         body: 'Ton dossard #17 est confirmé. Rendez-vous sur la ligne de départ.',
         url: '/confirmation',
-        tag: 'bib-confirmed:request-1',
+        tag: 'bib-confirmed:request-1:2027-01-18T09:30:00.000Z',
       },
       {
         title: 'Camille à Le col',
@@ -138,10 +139,10 @@ describe('buildDeliveryKey', () => {
     expect(buildDeliveryKey(later)).not.toEqual(buildDeliveryKey(SEAT_WON));
   });
 
-  it('keys the bib confirmation on the request alone', () => {
+  it('keys the bib confirmation on the request and the time it was paid, so a new payment pushes again', () => {
     expect(buildDeliveryKey(BIB_CONFIRMED)).toEqual({
       kind: 'bib-confirmed',
-      subjectKey: 'request-1',
+      subjectKey: 'request-1:2027-01-18T09:30:00.000Z',
     });
   });
 });
@@ -186,6 +187,11 @@ describe('delivery outcomes', () => {
     expect(selectFailureReports(targets, outcomes)).toEqual([
       { host: 'updates.push.services.mozilla.com', statusCode: 500 },
     ]);
+  });
+
+  it('reads a device with no outcome as neither expired nor failed', () => {
+    expect(selectExpiredDeviceIds(targets, [])).toEqual([]);
+    expect(selectFailureReports(targets, [])).toEqual([]);
   });
 
   it('counts the delivered sends', () => {

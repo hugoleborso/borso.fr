@@ -37,6 +37,7 @@ export interface PaymentReminderMessage {
 export interface BibConfirmedMessage {
   readonly kind: 'bib-confirmed';
   readonly requestId: string;
+  readonly paidAt: Date;
   readonly bibLabel: string;
 }
 
@@ -227,7 +228,10 @@ export function buildDeliveryKey(message: PushMessage): DeliveryKey {
         subjectKey: `${message.requestId}:${message.deadline.toISOString()}`,
       };
     case 'bib-confirmed':
-      return { kind: message.kind, subjectKey: message.requestId };
+      return {
+        kind: message.kind,
+        subjectKey: `${message.requestId}:${message.paidAt.toISOString()}`,
+      };
     case 'station-passage':
       return {
         kind: message.kind,
