@@ -58,7 +58,6 @@
   - 404.
 - Desktop screens: Accueil, Live and Compte.
 - Night versions: Accueil, Live, Fiche and Live desktop.
-- **The Paiement screen changes.** It shows the transfer details, not a card form (Q.O.D. row 1).
 - The site moves from today's fixed dark palette (`styles/tokens.css:10-12`) to the canvas's day palette, with night mode at sunset.
 
 ## Use cases / edge cases
@@ -135,21 +134,17 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 | 13 | Archived runner pages | Today `/r/:slug` reads only the current edition (`RunnerProfilePage.tsx:236`) | **`/r/:edition/:slug`** (session, 2026-12-11). Defect found, fixed here. |
 | 14 | Punch correction screen | The API exists (`PUT /api/admin/punches/:id`) but has no caller | **Wire it into the Corrections tab** (session, 2026-12-11). Defect found, fixed here. |
 
-**Where the approved canvas and these decisions disagree (step 12, 2026-12-11).** The plan follows the decisions, not the canvas.
-- Paiement shows a card form. It becomes the transfer details with copy buttons and the deadline.
-- Mon compte shows "Certificat · en vérif." It becomes "Décharge signée", plus the licence or PPS line when the edition asks for it.
-- Admin config has one seat stepper. It gains:
-  - relay seats and team size;
-  - the IBAN and the Wero number;
-  - the organisers' emails;
-  - the PPS switch;
-  - the station list.
-- The Admin PIN screen goes.
-- The relay team has no screen yet:
-  - choosing relay on Créer un compte;
-  - the join link;
-  - the relay ranking on Live.
-- The station times on the canvas (S1 to S5) assume a capture method still being chosen.
+**Canvas realigned on these decisions** (step 12, operator's go on 2026-12-11, published the same day):
+- Créer un compte keeps only the Google button.
+- Shotgun gains a Solo / Relais switch, a team name for relays, the signed waiver and the rules file. The certificate upload is gone. New board: "Shotgun · relais".
+- Paiement shows the transfer details with a copy button each (IBAN, reference, Wero) and the deadline.
+- Mon compte shows "Décharge · signée" and a link to the team.
+- New board "Équipe relais": members, each waiver's status, the join link.
+- New board "Live · relais": the relay ranking, with the current runner's name.
+- Admin config gains relay seats, team size, the IBAN, the Wero number, the stations, the organisers and the PPS switch. The admin entry shows the Google button, not the PIN.
+
+**Still open on the canvas:**
+- The station times (S1 to S5) assume a capture method that is still being chosen.
 - The shotgun date 17 Jan 2027 12:00 is a placeholder until the organisers set it in config.
 
 **Out of scope:** card payment (Stripe is the next step if row 1 changes), automatic bank reconciliation, the station capture hardware, results with timing chips, a native app.
