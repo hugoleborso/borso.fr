@@ -80,9 +80,9 @@ printed an `updatedInput` with `"isolation":"worktree"` and the reset onto
 the same input through unchanged, since it returned before reading anything
 when `isolation` was not `worktree` (read from its source). `worktree-agent-starts-on-branch.core.test.ts` holds it.
 
-**Not proven here:** that Claude Code honours an `updatedInput` that changes
-`isolation` on an `Agent` call (inferred from the hook contract). The next
-technical validation shows it: its agent runs under `.claude/worktrees/`.
+**Honoured by Claude Code:** this sweep's own validator was dispatched with
+no `isolation` field, and ran in `.claude/worktrees/agent-ac3696d4d42b2817e`
+(measured 2026-12-11 with `ls .claude/worktrees/`).
 
 **Library considered:** none. The role is "run a reviewer on its own copy of
 the tree", which Claude Code's worktree isolation already is. The change only
