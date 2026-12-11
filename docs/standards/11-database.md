@@ -143,7 +143,10 @@ from the mutation response rather than refetching. See
 [06. Data fetching](./06-data-fetching.md).
 
 A uniqueness rule is held by a primary key, never by a unique index and never
-by a check in code. DSQL refuses a partial index, builds every other index
+by a check in code. The one exception is a unique index an ADR grants, as
+[ADR-2026-10-24T0932](../adr/2026-10-24T0932-one-catalogue-song-per-deezer-track-by-unique-index.md)
+does for pragma, where the migration runner waits for the build before the
+deploy goes on (its 2026-10-25 revision). DSQL refuses a partial index, builds every other index
 asynchronously so it refuses nothing while the build runs, and a check over rows
 read earlier is passed by two concurrent requests alike. When the natural key
 cannot be the table's own primary key, because the rule covers only some rows

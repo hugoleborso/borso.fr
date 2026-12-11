@@ -44,7 +44,7 @@ break?" — the main session can use `agent-browser` straight from
 agent-browser open http://localhost:5173/ \
   --executable-path /opt/pw-browsers/chromium-1194/chrome-linux/chrome
 agent-browser set viewport 1440 900
-agent-browser wait --load networkidle
+agent-browser wait 'main'
 agent-browser screenshot /tmp/spectator.png
 ```
 

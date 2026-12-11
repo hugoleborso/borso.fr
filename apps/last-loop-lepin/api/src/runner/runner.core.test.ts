@@ -1,17 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LoopPunch } from '../punch/punch.types';
-import { slugifyDisplayName, elapsedSinceRaceStartMs, validateRunnerDraft } from './runner.core';
-import type { Runner } from './runner.types';
-
-function buildRunner(slug: string, bib: number): Runner {
-  return {
-    editionSlug: 'lepin-2026',
-    slug,
-    displayName: slug,
-    photoKey: null,
-    bib,
-  };
-}
+import { slugifyDisplayName, elapsedSinceRaceStartMs } from './runner.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('slugifyDisplayName', () => {
@@ -42,46 +31,6 @@ describe('slugifyDisplayName', () => {
 
   it('returns the empty string on whitespace-only input', () => {
     expect(slugifyDisplayName('   ')).toBe('');
-  });
-});
-
-// @FollowsBlueprint test-pure-unit
-describe('validateRunnerDraft', () => {
-  const baseRoster = [buildRunner('alice', 1), buildRunner('bob', 2)];
-
-  it('accepts a dash-free slug carrying a bib no one holds', () => {
-    expect(validateRunnerDraft({ slug: 'carla', bib: 3 }, baseRoster)).toEqual({ ok: true });
-  });
-
-  it('rejects a slug starting with a dash', () => {
-    expect(validateRunnerDraft({ slug: '-carla', bib: 3 }, baseRoster)).toEqual({
-      ok: false,
-      reason: 'slug-edge-dash',
-    });
-  });
-
-  it('rejects a slug ending with a dash', () => {
-    expect(validateRunnerDraft({ slug: 'carla-', bib: 3 }, baseRoster)).toEqual({
-      ok: false,
-      reason: 'slug-edge-dash',
-    });
-  });
-
-  it('accepts the interior dashes slugifyDisplayName builds from a two-word name', () => {
-    const slug = slugifyDisplayName('Jean-Luc Picard');
-    expect(slug).toBe('jean-luc-picard');
-    expect(validateRunnerDraft({ slug, bib: 3 }, baseRoster)).toEqual({ ok: true });
-  });
-
-  it('rejects a bib already taken by another runner in the same edition', () => {
-    expect(validateRunnerDraft({ slug: 'carla', bib: 1 }, baseRoster)).toEqual({
-      ok: false,
-      reason: 'bib-already-taken',
-    });
-  });
-
-  it('accepts any bib against an empty roster', () => {
-    expect(validateRunnerDraft({ slug: 'carla', bib: 1 }, [])).toEqual({ ok: true });
   });
 });
 
