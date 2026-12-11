@@ -21,6 +21,13 @@ export type RecordDidNotFinishVariables = Parameters<typeof api.api.admin.dnfs.$
 
 export type SelfPunchVariables = Parameters<(typeof api.api)['self-punches']['$post']>[0]['json'];
 
+export interface CorrectPunchVariables {
+  readonly punchId: string;
+  readonly editionSlug: string;
+  readonly runnerSlug: string;
+  readonly finishedAt: string;
+}
+
 export interface VoidPunchVariables {
   readonly punchId: string;
   readonly editionSlug: string;
@@ -87,6 +94,28 @@ export function useVoidPunch() {
       if (context?.previousPunches !== undefined) {
         queryClient.setQueryData(context.runnerKey, context.previousPunches);
       }
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useCorrectPunch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: PUNCHES_WRITE_SCOPE,
+    mutationFn: async (variables: CorrectPunchVariables) => {
+      const response = await api.api.admin.punches[':id'].$put({
+        param: { id: variables.punchId },
+        json: { finishedAt: variables.finishedAt },
+      });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    onSuccess: (_result, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: punchKeys.forRunner(variables.editionSlug, variables.runnerSlug),
+      });
     },
   });
 }

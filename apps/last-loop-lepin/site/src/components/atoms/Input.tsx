@@ -3,7 +3,15 @@ export const INPUT_CLASS =
 
 export const FILE_INPUT_CLASS = `${INPUT_CLASS} file:mr-3 file:-ml-1 file:px-2.5 file:py-1 file:rounded-md file:border file:border-line file:bg-bg-elev file:text-[12px] file:font-medium file:text-ink file:cursor-pointer`;
 
-export type InputKind = 'text' | 'password' | 'number' | 'datetime-local';
+export type InputKind =
+  | 'text'
+  | 'password'
+  | 'number'
+  | 'datetime-local'
+  | 'date'
+  | 'tel'
+  | 'email'
+  | 'url';
 
 interface InputProps {
   readonly id: string;

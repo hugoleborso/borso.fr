@@ -8,6 +8,9 @@ import {
   type Stage,
 } from '@borso/infra';
 import { Duration, RemovalPolicy } from 'aws-cdk-lib';
+import type { IFunction } from 'aws-cdk-lib/aws-lambda';
+import { Schedule, ScheduleExpression, ScheduleTargetInput } from 'aws-cdk-lib/aws-scheduler';
+import { LambdaInvoke } from 'aws-cdk-lib/aws-scheduler-targets';
 import {
   BlockPublicAccess,
   Bucket,
@@ -16,6 +19,7 @@ import {
   ObjectOwnership,
 } from 'aws-cdk-lib/aws-s3';
 import type { Construct } from 'constructs';
+import { REGISTRATION_SWEEP_JOB } from '../../api/src/helpers/lambda-event/lambda-event.core.js';
 
 const APP_SLUG = 'last-loop-lepin';
 const PHOTOS_CDN_PROD_HOSTNAME = 'photos-cdn.borso.fr';
@@ -27,6 +31,22 @@ const SECRET_TABLES = [
   'accounts',
   'account_sessions',
 ];
+
+const REGISTRATION_TABLES = [
+  'edition_participant_claims',
+  'shotgun_requests',
+  'payment_reference_claims',
+  'teams',
+  'team_members',
+  'waiver_acceptances',
+];
+
+const PUSH_TABLES = ['push_subscriptions', 'follows', 'notification_deliveries', 'vapid_key_pair'];
+
+const PUSH_TABLES_HIDDEN_FROM_THE_READER = ['push_subscriptions', 'follows', 'vapid_key_pair'];
+
+const REGISTRATION_SWEEP_INTERVAL = Duration.minutes(1);
+const REGISTRATION_SWEEP_RETRY_ATTEMPTS = 0;
 
 const PREVIEW_ORGANISER_EMAIL = 'organiser@last-loop-lepin.test';
 
@@ -99,6 +119,18 @@ const SIGN_IN_ENVIRONMENT_BY_STAGE: Readonly<
   }),
 };
 
+function scheduleRegistrationSweep(scope: Construct, apiHandler: IFunction): void {
+  new Schedule(scope, 'RegistrationSweepSchedule', {
+    description:
+      'Expires unpaid seats, hands them to the waitlist and sends the registration pushes',
+    schedule: ScheduleExpression.rate(REGISTRATION_SWEEP_INTERVAL),
+    target: new LambdaInvoke(apiHandler, {
+      input: ScheduleTargetInput.fromObject({ job: REGISTRATION_SWEEP_JOB }),
+      retryAttempts: REGISTRATION_SWEEP_RETRY_ATTEMPTS,
+    }),
+  });
+}
+
 // @FollowsBlueprint app-cdk-stack
 export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProps): void {
   const photosBucket = new Bucket(props.scope, 'PhotosBucket', {
@@ -159,12 +191,12 @@ export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProp
       ...(isProduction
         ? {
             readerPrincipalArns: [agentReaderPrincipalArn(props.scope)],
-            readerTableBlocklist: SECRET_TABLES,
+            readerTableBlocklist: [...SECRET_TABLES, ...PUSH_TABLES_HIDDEN_FROM_THE_READER],
           }
         : {
             cloneFromSchema: {
               sourceSchemaName: 'prod',
-              tableBlocklist: SECRET_TABLES,
+              tableBlocklist: [...SECRET_TABLES, ...REGISTRATION_TABLES, ...PUSH_TABLES],
               columnsToNullify: {
                 runners: ['photo_key'],
                 edition_settings: ['payee_iban', 'wero_handle'],
@@ -174,8 +206,8 @@ export function buildLastLoopLepinAppStack(props: BuildLastLoopLepinAppStackProp
     },
   });
 
-  if (previewableApp.api !== undefined) {
-    photosBucket.grantPut(previewableApp.api.handler);
-    photosBucket.grantRead(previewableApp.api.handler);
-  }
+  if (previewableApp.api === undefined) return;
+  photosBucket.grantPut(previewableApp.api.handler);
+  photosBucket.grantRead(previewableApp.api.handler);
+  if (isProduction) scheduleRegistrationSweep(props.scope, previewableApp.api.handler);
 }

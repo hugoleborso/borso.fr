@@ -1,0 +1,213 @@
+import { describe, expect, it } from 'vitest';
+import type { EditionSettingsDto } from '../../lib/race.types';
+import {
+  addOrganiserEmail,
+  buildSettingsFormDefaults,
+  buildSettingsPayload,
+  formatEuroInput,
+  listInvalidSettingsFields,
+  normaliseIban,
+  parseEuroAmount,
+  type RegistrationSettingsFormValues,
+  removeOrganiserEmail,
+  SEAT_COUNTER_BOUNDS,
+  stepCounter,
+} from './registration-settings-form.core';
+
+const PLAGE = { id: 'plage', name: 'Plage', distanceMeters: 2_100 };
+
+function buildSettings(overrides: Partial<EditionSettingsDto> = {}): EditionSettingsDto {
+  return {
+    editionSlug: 'lepin-2027',
+    shotgunOpensAt: null,
+    soloSeats: 50,
+    relaySeats: 0,
+    relayTeamSize: 4,
+    priceCents: null,
+    payeeIban: null,
+    weroHandle: null,
+    whatsappUrl: null,
+    requiresLicenceOrPps: false,
+    organiserEmails: ['hugo@example.test'],
+    stations: [PLAGE],
+    ...overrides,
+  };
+}
+
+const VALUES: RegistrationSettingsFormValues = {
+  shotgunOpensAt: '2027-01-17T12:00',
+  soloSeats: 50,
+  relaySeats: 6,
+  relayTeamSize: 4,
+  price: '40',
+  payeeIban: 'fr76 3000  6000 0112 3456 7890 189',
+  weroHandle: '06 12 34 56 78',
+  whatsappUrl: 'https://chat.whatsapp.com/abc',
+  requiresLicenceOrPps: true,
+  organiserEmails: ['hugo@example.test'],
+  stations: [PLAGE],
+};
+
+// @FollowsBlueprint test-pure-unit
+describe('buildSettingsFormDefaults', () => {
+  it('opens empty fields for the settings an edition does not have yet', () => {
+    expect(buildSettingsFormDefaults(buildSettings())).toEqual({
+      shotgunOpensAt: '',
+      soloSeats: 50,
+      relaySeats: 0,
+      relayTeamSize: 4,
+      price: '',
+      payeeIban: '',
+      weroHandle: '',
+      whatsappUrl: '',
+      requiresLicenceOrPps: false,
+      organiserEmails: ['hugo@example.test'],
+      stations: [PLAGE],
+    });
+  });
+
+  it('shows the stored opening in local time and the price in euros', () => {
+    const defaults = buildSettingsFormDefaults(
+      buildSettings({
+        shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
+        priceCents: 4_050,
+        payeeIban: 'FR76 3000',
+        weroHandle: '0612',
+        whatsappUrl: 'https://chat.whatsapp.com/abc',
+      }),
+    );
+    expect(defaults).toMatchObject({
+      shotgunOpensAt: '2027-01-17T12:00',
+      price: '40,50',
+      payeeIban: 'FR76 3000',
+      weroHandle: '0612',
+      whatsappUrl: 'https://chat.whatsapp.com/abc',
+    });
+  });
+});
+
+describe('formatEuroInput', () => {
+  it('writes a round amount without cents', () => {
+    expect(formatEuroInput(4_000)).toBe('40');
+    expect(formatEuroInput(4_005)).toBe('40,05');
+  });
+});
+
+describe('parseEuroAmount', () => {
+  it('reads a comma or a dot and gives cents', () => {
+    expect(parseEuroAmount('40')).toBe(4_000);
+    expect(parseEuroAmount(' 40,5 ')).toBe(4_050);
+    expect(parseEuroAmount('40.05')).toBe(4_005);
+  });
+
+  it('refuses what is not an amount', () => {
+    expect(parseEuroAmount('')).toBeNull();
+    expect(parseEuroAmount('40 €')).toBeNull();
+    expect(parseEuroAmount('4,005')).toBeNull();
+  });
+});
+
+describe('normaliseIban', () => {
+  it('upper-cases and keeps single spaces', () => {
+    expect(normaliseIban(' fr76  3000 ')).toBe('FR76 3000');
+  });
+});
+
+describe('listInvalidSettingsFields', () => {
+  it('accepts a complete form and an empty optional one', () => {
+    expect(listInvalidSettingsFields(VALUES)).toEqual([]);
+    expect(
+      listInvalidSettingsFields({
+        ...VALUES,
+        shotgunOpensAt: '',
+        price: '',
+        payeeIban: '',
+        whatsappUrl: '',
+      }),
+    ).toEqual([]);
+  });
+
+  it('names each field it cannot send', () => {
+    expect(
+      listInvalidSettingsFields({
+        ...VALUES,
+        shotgunOpensAt: 'tomorrow',
+        price: 'free',
+        payeeIban: 'not an iban',
+        whatsappUrl: 'http://chat.whatsapp.com/abc',
+      }),
+    ).toEqual(['shotgunOpensAt', 'price', 'payeeIban', 'whatsappUrl']);
+  });
+
+  it('refuses a price above the ceiling', () => {
+    expect(listInvalidSettingsFields({ ...VALUES, price: '1001' })).toEqual(['price']);
+  });
+});
+
+describe('buildSettingsPayload', () => {
+  it('sends the opening as an instant, the price in cents and a clean IBAN', () => {
+    expect(buildSettingsPayload(VALUES)).toEqual({
+      shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
+      soloSeats: 50,
+      relaySeats: 6,
+      relayTeamSize: 4,
+      priceCents: 4_000,
+      payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
+      weroHandle: '06 12 34 56 78',
+      whatsappUrl: 'https://chat.whatsapp.com/abc',
+      requiresLicenceOrPps: true,
+      organiserEmails: ['hugo@example.test'],
+      stations: [PLAGE],
+    });
+  });
+
+  it('sends the empty fields as null', () => {
+    expect(
+      buildSettingsPayload({
+        ...VALUES,
+        shotgunOpensAt: '',
+        price: '',
+        payeeIban: ' ',
+        weroHandle: '',
+        whatsappUrl: '',
+      }),
+    ).toMatchObject({
+      shotgunOpensAt: null,
+      priceCents: null,
+      payeeIban: null,
+      weroHandle: null,
+      whatsappUrl: null,
+    });
+  });
+});
+
+describe('stepCounter', () => {
+  it('moves by the step inside the bounds', () => {
+    expect(stepCounter(50, 1, SEAT_COUNTER_BOUNDS.soloSeats)).toBe(51);
+    expect(stepCounter(0, -1, SEAT_COUNTER_BOUNDS.relaySeats)).toBe(0);
+    expect(stepCounter(8, 1, SEAT_COUNTER_BOUNDS.relayTeamSize)).toBe(8);
+    expect(stepCounter(2, -1, SEAT_COUNTER_BOUNDS.relayTeamSize)).toBe(2);
+  });
+});
+
+describe('addOrganiserEmail', () => {
+  it('adds a new address in lower case', () => {
+    expect(addOrganiserEmail(['hugo@example.test'], ' Tanguy@Example.test ')).toEqual([
+      'hugo@example.test',
+      'tanguy@example.test',
+    ]);
+  });
+
+  it('refuses a malformed or duplicate address', () => {
+    expect(addOrganiserEmail([], 'tanguy')).toBeNull();
+    expect(addOrganiserEmail(['hugo@example.test'], 'HUGO@example.test')).toBeNull();
+  });
+});
+
+describe('removeOrganiserEmail', () => {
+  it('drops that address only', () => {
+    expect(removeOrganiserEmail(['a@example.test', 'b@example.test'], 'a@example.test')).toEqual([
+      'b@example.test',
+    ]);
+  });
+});

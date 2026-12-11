@@ -7,6 +7,7 @@ describe('seedFixtureSchema', () => {
       'race-down-to-one-survivor',
       'race-finished',
       'top-with-dnf-candidates',
+      'registration-open',
     ]) {
       expect(seedFixtureSchema.safeParse({ fixture }).success).toBe(true);
     }

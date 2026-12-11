@@ -16,7 +16,11 @@ export type SelfPunchBusinessReason =
   | 'race-not-started'
   | 'race-finished'
   | 'already-punched-this-loop'
-  | 'runner-not-in-race';
+  | 'runner-not-in-race'
+  | 'not-your-bib'
+  | 'ran-by-required'
+  | 'ran-by-not-in-team'
+  | 'sign-in-required';
 
 export interface SelfPunchState {
   readonly kind: SelfPunchStateKind;
@@ -86,7 +90,12 @@ const BUSINESS_REASONS: readonly SelfPunchBusinessReason[] = [
   'race-finished',
   'already-punched-this-loop',
   'runner-not-in-race',
+  'not-your-bib',
+  'ran-by-required',
+  'ran-by-not-in-team',
 ];
+
+const UNAUTHORISED_STATUS = 401;
 
 const OUT_OF_ZONE_ERROR = 'out-of-zone';
 const FIRST_LOOP_INDEX = 1;
@@ -117,6 +126,17 @@ export function selectRejectionEvent(body: unknown): SelfPunchEvent {
 }
 
 export function selectFailureEvent(error: unknown): SelfPunchEvent {
+  if (error instanceof ApiError && error.status === UNAUTHORISED_STATUS) {
+    return { type: 'server-business-error', reason: 'sign-in-required' };
+  }
   if (error instanceof ApiError) return selectRejectionEvent(error.body);
   return { type: 'network-error' };
+}
+
+export function canConfirmSelfPunch(
+  relayMembers: readonly { readonly slotIndex: number }[],
+  ranBySlotIndex: number | null,
+): boolean {
+  if (relayMembers.length === 0) return true;
+  return relayMembers.some((member) => member.slotIndex === ranBySlotIndex);
 }

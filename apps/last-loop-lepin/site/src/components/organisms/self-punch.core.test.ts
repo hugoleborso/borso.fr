@@ -5,6 +5,7 @@ import {
   initialSelfPunchState,
   nextStep,
   readValidatedLoopIndex,
+  canConfirmSelfPunch,
   selectFailureEvent,
   selectRejectionEvent,
   selectTargetLoopIndex,
@@ -233,5 +234,33 @@ describe('selectFailureEvent', () => {
       type: 'server-business-error',
       reason: 'already-punched-this-loop',
     });
+  });
+
+  it('reads a refusal of a bib that is not the account own', () => {
+    expect(selectFailureEvent(new ApiError(403, { error: 'not-your-bib' }))).toEqual({
+      type: 'server-business-error',
+      reason: 'not-your-bib',
+    });
+  });
+
+  it('asks to sign in when the API answers without a session', () => {
+    expect(selectFailureEvent(new ApiError(401, { error: 'sign-in required' }))).toEqual({
+      type: 'server-business-error',
+      reason: 'sign-in-required',
+    });
+  });
+});
+
+describe('canConfirmSelfPunch', () => {
+  const members = [{ slotIndex: 1 }, { slotIndex: 2 }];
+
+  it('confirms a solo punch at once', () => {
+    expect(canConfirmSelfPunch([], null)).toBe(true);
+  });
+
+  it('waits for a relay member to pick who ran', () => {
+    expect(canConfirmSelfPunch(members, null)).toBe(false);
+    expect(canConfirmSelfPunch(members, 3)).toBe(false);
+    expect(canConfirmSelfPunch(members, 2)).toBe(true);
   });
 });

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { LoopPunch } from '../punch/punch.types';
-import { slugifyDisplayName, elapsedSinceRaceStartMs } from './runner.core';
+import {
+  elapsedSinceRaceStartMs,
+  listRunnerSlugCandidates,
+  narrowRunnerKind,
+  selectLowestFreeBib,
+  slugifyDisplayName,
+} from './runner.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('slugifyDisplayName', () => {
@@ -58,6 +64,7 @@ describe('elapsedSinceRaceStartMs', () => {
       clientAccuracyM: null,
       distanceFromCenterM: null,
       userAgent: null,
+      ranByAccountId: null,
     };
   }
 
@@ -90,5 +97,40 @@ describe('elapsedSinceRaceStartMs', () => {
     ];
     const expectedMs = new Date('2026-09-19T06:55:00+02:00').getTime() - start.getTime();
     expect(elapsedSinceRaceStartMs('alice', start, punches)).toBe(expectedMs);
+  });
+});
+
+describe('listRunnerSlugCandidates', () => {
+  it('offers the slug of the name, then the same with a counter from 2', () => {
+    expect(listRunnerSlugCandidates('Camille Roux', 3)).toEqual([
+      'camille-roux',
+      'camille-roux-2',
+      'camille-roux-3',
+    ]);
+  });
+
+  it('falls back to a plain word when the name keeps no slug character', () => {
+    expect(listRunnerSlugCandidates('🦊', 1)).toEqual(['runner']);
+  });
+});
+
+describe('selectLowestFreeBib', () => {
+  it('takes the lowest bib of the range nobody claimed', () => {
+    expect(selectLowestFreeBib([1, 2, 4], 1, 10)).toBe(3);
+    expect(selectLowestFreeBib([1, 2, 3], 1001, 1999)).toBe(1001);
+  });
+
+  it('finds nothing once the range is full', () => {
+    expect(selectLowestFreeBib([1, 2], 1, 2)).toBeNull();
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('narrowRunnerKind', () => {
+  it('keeps solo and relay, and reads anything else as no kind', () => {
+    expect(narrowRunnerKind('solo')).toBe('solo');
+    expect(narrowRunnerKind('relay')).toBe('relay');
+    expect(narrowRunnerKind('duo')).toBeNull();
+    expect(narrowRunnerKind(null)).toBeNull();
   });
 });

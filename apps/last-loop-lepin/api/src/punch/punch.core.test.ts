@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { RaceEdition } from '../edition/edition.types';
-import { lastLoopDurationMs, loopDurationMs, validatePunchTiming } from './punch.core';
+import {
+  lastLoopDurationMs,
+  loopDurationMs,
+  selectSelfPunchAuthority,
+  validatePunchTiming,
+} from './punch.core';
 import type { LoopPunch } from './punch.types';
 
 const EDITION: RaceEdition = {
@@ -35,6 +40,7 @@ function buildPunch(loopIndex: number, finishedAtIso: string): LoopPunch {
     clientAccuracyM: null,
     distanceFromCenterM: null,
     userAgent: null,
+    ranByAccountId: null,
   };
 }
 
@@ -151,5 +157,83 @@ describe('loopDurationMs', () => {
   it('returns 0 when finishedAt equals the loop boundary exactly', () => {
     const punch = buildPunch(1, '2026-09-19T06:00:00+02:00');
     expect(loopDurationMs(EDITION, punch)).toBe(0);
+  });
+});
+
+const CAMILLE = { id: 'google-sub-camille', isOrganiser: false };
+const BASILE = { id: 'google-sub-basile', isOrganiser: false };
+const ORGANISER = { id: 'google-sub-organiser', isOrganiser: true };
+const SOLO_RUNNER = { accountId: CAMILLE.id, teamId: null };
+const HAND_KEYED_RUNNER = { accountId: null, teamId: null };
+const RELAY_TEAM = { accountId: CAMILLE.id, teamId: 'team-lacustres' };
+const RELAY_MEMBERS = [
+  { slotIndex: 1, accountId: CAMILLE.id },
+  { slotIndex: 2, accountId: 'google-sub-nina' },
+];
+
+// @FollowsBlueprint test-pure-unit
+describe('selectSelfPunchAuthority', () => {
+  it('lets a solo runner punch their own bib, with no relay runner recorded', () => {
+    expect(selectSelfPunchAuthority(CAMILLE, SOLO_RUNNER, [], 1)).toEqual({
+      ok: true,
+      ranByAccountId: null,
+    });
+  });
+
+  it('refuses another account on a solo bib', () => {
+    expect(selectSelfPunchAuthority(BASILE, SOLO_RUNNER, [], null)).toEqual({
+      ok: false,
+      reason: 'not-your-bib',
+    });
+  });
+
+  it('refuses every runner on a bib keyed by hand, and lets an organiser punch it', () => {
+    expect(selectSelfPunchAuthority(CAMILLE, HAND_KEYED_RUNNER, [], null)).toEqual({
+      ok: false,
+      reason: 'not-your-bib',
+    });
+    expect(selectSelfPunchAuthority(ORGANISER, HAND_KEYED_RUNNER, [], null)).toEqual({
+      ok: true,
+      ranByAccountId: null,
+    });
+  });
+
+  it('lets a relay member punch the team bib and record the member who ran', () => {
+    expect(selectSelfPunchAuthority(CAMILLE, RELAY_TEAM, RELAY_MEMBERS, 2)).toEqual({
+      ok: true,
+      ranByAccountId: 'google-sub-nina',
+    });
+  });
+
+  it('asks a relay member to say who ran', () => {
+    expect(selectSelfPunchAuthority(CAMILLE, RELAY_TEAM, RELAY_MEMBERS, null)).toEqual({
+      ok: false,
+      reason: 'ran-by-required',
+    });
+  });
+
+  it('refuses a relay runner in a slot nobody holds', () => {
+    expect(selectSelfPunchAuthority(CAMILLE, RELAY_TEAM, RELAY_MEMBERS, 3)).toEqual({
+      ok: false,
+      reason: 'ran-by-not-in-team',
+    });
+  });
+
+  it('refuses an account outside the relay team', () => {
+    expect(selectSelfPunchAuthority(BASILE, RELAY_TEAM, RELAY_MEMBERS, 1)).toEqual({
+      ok: false,
+      reason: 'not-your-bib',
+    });
+  });
+
+  it('lets an organiser punch a relay bib with or without naming who ran', () => {
+    expect(selectSelfPunchAuthority(ORGANISER, RELAY_TEAM, RELAY_MEMBERS, null)).toEqual({
+      ok: true,
+      ranByAccountId: null,
+    });
+    expect(selectSelfPunchAuthority(ORGANISER, RELAY_TEAM, RELAY_MEMBERS, 2)).toEqual({
+      ok: true,
+      ranByAccountId: 'google-sub-nina',
+    });
   });
 });

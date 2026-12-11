@@ -11,6 +11,7 @@ export const editionKeys = {
   all: ['editions'] as const,
   list: () => [...editionKeys.all, 'list'] as const,
   current: () => [...editionKeys.all, 'current'] as const,
+  detail: (slug: string) => [...editionKeys.all, 'detail', slug] as const,
 };
 
 type CachedCurrentEdition = InferResponseType<typeof api.api.editions.current.$get>;
@@ -64,6 +65,19 @@ export function useCurrentEdition() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
+  });
+}
+
+export function useEdition(slug: string) {
+  return useQuery({
+    queryKey: editionKeys.detail(slug),
+    queryFn: async () => {
+      const response = await api.api.editions[':slug'].$get({ param: { slug } });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    enabled: slug !== '',
   });
 }
 

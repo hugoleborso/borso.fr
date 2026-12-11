@@ -4,7 +4,16 @@ import { lastLoopDurationMs } from '../punch/punch.core';
 import type { LoopPunch, ManualDidNotFinish } from '../punch/punch.types';
 import type { Runner } from '../runner/runner.types';
 import { fastestLap } from './fastest-lap.core';
-import type { RankedRunner, RunnerStatus, Standings } from './ranking.types';
+import type {
+  RankedRelayTeam,
+  RankedRunner,
+  RelayFacts,
+  RunnerStatus,
+  Standings,
+} from './ranking.types';
+
+const NO_RELAYS: RelayFacts = { relayRunnerSlugs: new Set(), memberNamesByAccountId: new Map() };
+const FIRST_LOOP_INDEX = 1;
 
 interface RunnerProgress {
   readonly runner: Runner;
@@ -43,6 +52,15 @@ function progressFor(
         outAtLoop: manualDidNotFinish.outAtLoop,
         reason: manualDidNotFinish.reason,
       },
+    };
+  }
+
+  if (sorted.length === 0 && expectedClosedLoop >= FIRST_LOOP_INDEX) {
+    return {
+      runner,
+      lastValidLoop,
+      lastFinishedAt,
+      status: { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' },
     };
   }
 
@@ -95,33 +113,12 @@ function areTiedForRanking(left: RunnerProgress, right: RunnerProgress): boolean
   return leftMs === rightMs;
 }
 
-// @FollowsBlueprint core-projection
-export function computeStandings(
+function rankProgresses(
   edition: RaceEdition,
-  runners: readonly Runner[],
-  punches: readonly LoopPunch[],
-  manualDidNotFinishes: readonly ManualDidNotFinish[],
-  now: Date,
-): Standings {
-  const manualDidNotFinishesBySlug = new Map<string, ManualDidNotFinish>();
-  for (const didNotFinish of manualDidNotFinishes)
-    manualDidNotFinishesBySlug.set(didNotFinish.runnerSlug, didNotFinish);
-
-  const validPunches = punches.filter((punch) => punch.voidedAt === null);
-  const expectedClosedLoop = deepestLoopExpectedClosed(edition, now);
-
-  const progresses = runners
-    .map((runner) =>
-      progressFor(
-        runner,
-        validPunches,
-        manualDidNotFinishesBySlug.get(runner.slug),
-        expectedClosedLoop,
-      ),
-    )
-    .toSorted(compareProgresses);
-
-  const rankingPass = progresses.reduce<RankAccumulator>(
+  progresses: readonly RunnerProgress[],
+  validPunches: readonly LoopPunch[],
+): readonly RankedRunner[] {
+  const rankingPass = progresses.toSorted(compareProgresses).reduce<RankAccumulator>(
     (accumulator, progress) => {
       const isTied =
         accumulator.previous !== null && areTiedForRanking(accumulator.previous, progress);
@@ -151,16 +148,76 @@ export function computeStandings(
     },
     { ranked: [], previous: null, currentRank: 0 },
   );
+  return rankingPass.ranked;
+}
 
-  const ranked = rankingPass.ranked;
+function selectCurrentRelayRunnerName(
+  runnerSlug: string,
+  validPunches: readonly LoopPunch[],
+  memberNamesByAccountId: ReadonlyMap<string, string>,
+): string | null {
+  const latestRun = validPunches
+    .filter((punch) => punch.runnerSlug === runnerSlug && punch.ranByAccountId !== null)
+    .toSorted((left, right) => right.loopIndex - left.loopIndex)[0];
+  return memberNamesByAccountId.get(latestRun?.ranByAccountId ?? '') ?? null;
+}
 
-  const inRaceCount = progresses.filter((entry) => entry.status.kind === 'in-race').length;
+function countInRace(progresses: readonly RunnerProgress[]): number {
+  return progresses.filter((entry) => entry.status.kind === 'in-race').length;
+}
+
+// @FollowsBlueprint core-projection
+export function computeStandings(
+  edition: RaceEdition,
+  runners: readonly Runner[],
+  punches: readonly LoopPunch[],
+  manualDidNotFinishes: readonly ManualDidNotFinish[],
+  now: Date,
+  relays: RelayFacts = NO_RELAYS,
+): Standings {
+  const manualDidNotFinishesBySlug = new Map<string, ManualDidNotFinish>();
+  for (const didNotFinish of manualDidNotFinishes)
+    manualDidNotFinishesBySlug.set(didNotFinish.runnerSlug, didNotFinish);
+
+  const validPunches = punches.filter((punch) => punch.voidedAt === null);
+  const expectedClosedLoop = deepestLoopExpectedClosed(edition, now);
+
+  const progresses = runners.map((runner) =>
+    progressFor(
+      runner,
+      validPunches,
+      manualDidNotFinishesBySlug.get(runner.slug),
+      expectedClosedLoop,
+    ),
+  );
+  const isRelay = (progress: RunnerProgress) => relays.relayRunnerSlugs.has(progress.runner.slug);
+  const soloProgresses = progresses.filter((progress) => !isRelay(progress));
+  const relayProgresses = progresses.filter(isRelay);
+  const soloPunches = validPunches.filter(
+    (punch) => !relays.relayRunnerSlugs.has(punch.runnerSlug),
+  );
+
+  const relayRanked: readonly RankedRelayTeam[] = rankProgresses(
+    edition,
+    relayProgresses,
+    validPunches,
+  ).map((entry) => ({
+    ...entry,
+    currentRunnerName: selectCurrentRelayRunnerName(
+      entry.runner.slug,
+      validPunches,
+      relays.memberNamesByAccountId,
+    ),
+  }));
+
+  const isLastOneStanding = countInRace(soloProgresses) <= 1 && countInRace(relayProgresses) <= 1;
   return {
     editionSlug: edition.slug,
     computedAt: now,
-    raceEnded: isRaceEndReached(edition, now) || inRaceCount <= 1,
-    ranked,
-    fastestLap: fastestLap(edition, validPunches),
+    raceEnded: isRaceEndReached(edition, now) || isLastOneStanding,
+    ranked: rankProgresses(edition, soloProgresses, validPunches),
+    relayRanked,
+    fastestLap: fastestLap(edition, soloPunches),
   };
 }
 
@@ -202,6 +259,6 @@ function formatStandingsRow(entry: Standings['ranked'][number]): string {
 
 // @FollowsBlueprint core-serializer
 export function formatStandingsAsCsv(standings: Standings): string {
-  const lines = standings.ranked.map(formatStandingsRow);
+  const lines = [...standings.ranked, ...standings.relayRanked].map(formatStandingsRow);
   return `${CSV_HEADER}\n${lines.join('\n')}\n`;
 }

@@ -1,7 +1,14 @@
 import type { RaceEditionDto } from '../../lib/race.types';
 import type { NavigationItemState } from '../../routes/route.core';
 
-export type AdminTabName = 'setup' | 'runners' | 'punch' | 'did-not-finish' | 'corrections';
+export type AdminTabName =
+  | 'setup'
+  | 'config'
+  | 'registrations'
+  | 'runners'
+  | 'punch'
+  | 'did-not-finish'
+  | 'corrections';
 
 export type EditionPanelTab = Exclude<AdminTabName, 'setup'>;
 
@@ -9,6 +16,8 @@ export interface AdminTab {
   readonly name: AdminTabName;
   readonly labelKey:
     | 'admin.tab.setup'
+    | 'admin.tab.config'
+    | 'admin.tab.registrations'
     | 'admin.tab.runners'
     | 'admin.tab.punch'
     | 'admin.tab.did-not-finish'
@@ -18,6 +27,8 @@ export interface AdminTab {
 // @FollowsBlueprint data-module
 export const ADMIN_TABS: readonly AdminTab[] = [
   { name: 'setup', labelKey: 'admin.tab.setup' },
+  { name: 'config', labelKey: 'admin.tab.config' },
+  { name: 'registrations', labelKey: 'admin.tab.registrations' },
   { name: 'runners', labelKey: 'admin.tab.runners' },
   { name: 'punch', labelKey: 'admin.tab.punch' },
   { name: 'did-not-finish', labelKey: 'admin.tab.did-not-finish' },

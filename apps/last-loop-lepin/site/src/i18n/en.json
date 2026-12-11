@@ -61,7 +61,10 @@
     "standings-csv": "Standings (CSV)",
     "laps-csv": "Per lap stats (CSV)",
     "still-running": "survivor",
-    "out": "out"
+    "out": "out",
+    "eyebrow": "Past editions",
+    "loops-and-starters": "{{loops}} loops · {{starters}} starters",
+    "podium-label": "{{edition}} top 5"
   },
   "runner-profile": {
     "not-found": "Runner not found.",
@@ -76,13 +79,29 @@
     "no-loop": "No loop recorded yet.",
     "finished-at": "Closed at {{time}}",
     "loop-duration": "Δ {{duration}}",
-    "loop-valid": "valid"
-  },
-  "leaderboard": {
-    "empty": "No runner registered yet.",
-    "fastest-lap": "Fastest lap of the edition",
-    "loop": "Loop {{loop}}",
-    "did-not-finish": "Out · L{{loop}}"
+    "loop-valid": "valid",
+    "eyebrow": "Runner sheet",
+    "header": "Bib #{{bib}} · rank {{rank}}",
+    "header-no-bib": "Rank {{rank}}",
+    "standing": {
+      "in-race": "Running · L{{loop}}",
+      "did-not-finish": "DNF · L{{loop}}",
+      "did-not-start": "DNS · L{{loop}}"
+    },
+    "out-title": {
+      "did-not-finish": "Out",
+      "did-not-start": "Did not start"
+    },
+    "out-reason": {
+      "did-not-finish": "L{{loop}} · not back before the top",
+      "did-not-start": "L{{loop}} · missed the start"
+    },
+    "final-rank": "Final rank",
+    "position": "Current position",
+    "last-seen": "{{place}} · {{time}}",
+    "best": "Best {{duration}}",
+    "average": "Average {{duration}}",
+    "splits-label": "Time per loop"
   },
   "course-map": {
     "track-pending": "Track to come.",
@@ -119,9 +138,15 @@
       "race-not-started": "The race has not started yet.",
       "race-finished": "The race is over.",
       "already-punched-this-loop": "You already punched this loop.",
-      "runner-not-in-race": "You are not registered as a runner in this edition."
+      "runner-not-in-race": "You are not registered as a runner in this edition.",
+      "not-your-bib": "Only this runner, their relay team or an organiser can punch this bib.",
+      "ran-by-required": "Choose the team member who ran this loop.",
+      "ran-by-not-in-team": "This team member is not in the relay team.",
+      "sign-in-required": "Sign in to punch your loop."
     },
-    "profile-link": "Open the runner profile"
+    "profile-link": "Open the runner profile",
+    "relay-runner-question": "Who ran this loop?",
+    "sign-in-action": "Sign in"
   },
   "admin": {
     "title": "Admin",
@@ -131,7 +156,9 @@
       "runners": "Runners",
       "punch": "Punching",
       "did-not-finish": "Out",
-      "corrections": "Corrections"
+      "corrections": "Corrections",
+      "config": "Registration",
+      "registrations": "Entries"
     },
     "finish": {
       "title": "Nobody left running.",
@@ -143,12 +170,28 @@
     },
     "punch": {
       "title": "Punching · loop {{loop}}",
-      "hint": "hourly top in {{minutes}} min · {{runners}} still running",
       "nobody": "Nobody running.",
       "punched": "Punched",
       "loop-count_one": "{{count}} loop",
       "loop-count_other": "{{count}} loops",
-      "already-punched": "{{name}} already punched this loop."
+      "already-punched": "{{name}} already punched this loop.",
+      "progress": "top in {{minutes}} min · {{punched}}/{{runners}} punched",
+      "place-label": "Where you punch",
+      "place-finish": "Finish line",
+      "mode-grid": "Grid",
+      "mode-keypad": "Keypad",
+      "tile-label": "Punch {{runner}}",
+      "last-mark": "{{runner}} · L{{loop}}",
+      "undo-action": "Undo",
+      "keypad": {
+        "already-punched": "ALREADY PUNCHED",
+        "to-punch": "TO PUNCH",
+        "unknown-bib": "UNKNOWN BIB",
+        "punch-action": "Punch",
+        "key-digit": "Digit {{digit}}",
+        "key-relay": "Relay team bib",
+        "key-delete": "Delete the last digit"
+      }
     },
     "runners": {
       "title": "Registered runners",
@@ -233,7 +276,8 @@
       "withdrawal-empty": "Nobody running.",
       "last-loop": "last L{{loop}}",
       "withdraw-action": "Record withdrawal",
-      "withdraw-confirm": "Record {{name}} as withdrawn at loop {{loop}}? The runner leaves the live standings."
+      "withdraw-confirm": "Record {{name}} as withdrawn at loop {{loop}}? The runner leaves the live standings.",
+      "reason-did-not-start": "did not start"
     },
     "corrections": {
       "title": "Corrections",
@@ -244,11 +288,65 @@
       "no-punch": "No punch.",
       "valid": "valid",
       "voided": "cancelled",
-      "void-action": "Cancel"
+      "void-action": "Cancel",
+      "time-label": "Finish time of loop {{loop}}",
+      "correct-action": "Fix"
     },
     "eyebrow": "Organiser area",
     "organisers-only": "Organiser accounts only.",
-    "not-organiser": "This account is not an organiser. Ask an organiser to add your address."
+    "not-organiser": "This account is not an organiser. Ask an organiser to add your address.",
+    "config": {
+      "shotgun-opens-at": "Shotgun opens at",
+      "invalid-date": "Enter a valid date and time.",
+      "solo-seats": "Solo bibs",
+      "relay-seats": "Relay bibs",
+      "relay-team-size": "Runners per relay",
+      "decrease": "Decrease {{label}}",
+      "increase": "Increase {{label}}",
+      "price": "Price per bib (€)",
+      "invalid-price": "Enter an amount in euros.",
+      "iban": "IBAN for transfers",
+      "invalid-iban": "This IBAN is not valid.",
+      "wero": "Wero handle",
+      "stations": "Stations",
+      "no-station": "No station yet.",
+      "station-km": "km {{kilometres}}",
+      "remove-station": "Remove {{name}}",
+      "station-name": "Station name",
+      "station-kilometres": "Kilometre",
+      "station-invalid": "Enter a name and a kilometre on the loop.",
+      "add-station": "Add a station",
+      "organisers": "Organisers",
+      "no-organiser": "No organiser yet.",
+      "remove-organiser": "Remove {{email}}",
+      "organiser-email": "Organiser email",
+      "organiser-invalid": "Enter a new, valid email.",
+      "add-organiser": "Add an organiser",
+      "requires-licence": "Require a licence or PPS number",
+      "whatsapp": "WhatsApp group link",
+      "invalid-whatsapp": "Enter a full link starting with https://.",
+      "saved": "Saved",
+      "save-failed": "Saving failed. Try again.",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "registrations": {
+      "title": "Entries",
+      "counts": "{{confirmed}} confirmed · {{holding}} to pay ({{declared}} declared) · {{waitlisted}} waiting",
+      "empty": "No entry yet.",
+      "team-signed": "{{signed}}/{{size}} signed",
+      "waiver-signed": "Rules signed",
+      "waiver-missing": "Rules not signed",
+      "transfer-declared": "Transfer declared {{date}} {{time}}",
+      "deadline": "Pay before {{date}} {{time}}",
+      "bib": "Bib {{bib}}",
+      "confirm": "{{action}} for {{name}}?",
+      "action": {
+        "paid": "Mark paid",
+        "refunded": "Mark refunded",
+        "withdrawn": "Withdraw"
+      }
+    }
   },
   "account": {
     "eyebrow": "Account",
@@ -271,11 +369,269 @@
       "email": "Email address",
       "display-name": "Display name",
       "submit": "Sign in"
+    },
+    "registration": {
+      "title": "My registration",
+      "none": "You have no registration for this edition.",
+      "shotgun": "Go to the shotgun",
+      "status": "Status",
+      "amount": "Amount",
+      "waiver": "Rules signed",
+      "emergency-contact": "Emergency contact",
+      "bib": "Bib",
+      "yes": "Yes",
+      "no": "No",
+      "continue": "Continue",
+      "team": "My team",
+      "whatsapp": "WhatsApp group"
     }
   },
   "not-found": {
     "image-alt": "Page not found",
     "message": "Page not found.",
-    "home": "Back to the race"
+    "home": "Back to the start",
+    "title": "Off the trail"
+  },
+  "copy-row": {
+    "copy": "Copy {{label}}",
+    "copied": "Copied",
+    "copy-short": "Copy"
+  },
+  "waiver": {
+    "consent": "I have read and accept the rules and the release of liability.",
+    "read-link": "Read the rules",
+    "eyebrow": "Rules",
+    "title": "Rules and release",
+    "unavailable": "The rules could not be loaded. Reload the page.",
+    "version": "Version {{version}} · {{hash}}",
+    "translation-title": "English translation",
+    "translation-note": "For information only. You sign the French text above.",
+    "translation": "Last Loop Lépin 2027 — Rules and release of liability\n\n1. The race\nLast Loop Lépin is a backyard ultra organised in Lépin-le-Lac by private individuals, with no association and no profit. Everyone starts together on the same loop at the top of every hour. A runner who is not back in the start area before the next hour, or who does not start again at the signal, is out of the race. The last person to complete a full loop alone wins.\n\n2. The rules\n- I start each loop from the start area, at the signal.\n- I follow the markings and I never cut the course.\n- I accept that the organisers record my laps, and I punch only my own loops myself.\n- In a relay, only one team member runs each loop, and the team states who ran it.\n- I respect the other runners, the volunteers, the residents and the natural surroundings. I throw nothing away.\n- I wear my bib visibly throughout my race.\n- The organisers may stop a runner whose health seems to them at risk. I abide by their decision.\n\n3. The risks\nI know that the race is run on open paths and roads, by day and by night, beside a lake, in all weathers, and that it may last many hours without sleep. I know the risks of such a race: fall, injury, dehydration, hypothermia, exhaustion, fainting. I declare that I am in good health, that I have trained accordingly, and that I know of no contraindication to competitive running. I carry equipment suited to the night and the weather, including a head torch.\n\n4. Licence or PPS\nWhen the organisers require it for this edition, I provide the number of a valid sports licence or of a Parcours Prévention Santé (PPS). The site stores no document, only that number.\n\n5. Insurance\nThe organisers inform me that it is in my interest to take out personal accident insurance covering the bodily injury my participation may expose me to. It is up to me to check my own cover.\n\n6. Release\nI take part at my own risk. I waive any claim against the organisers and the volunteers for damage I might suffer from the risks described above, except where they are at fault.\n\n7. Personal data\nMy date of birth, my emergency contact and my phone numbers are used only for the safety of the race. They are passed to no one and are deleted on request.\n\nBy ticking the box, I declare that I have read and accepted these rules and this release."
+  },
+  "profile": {
+    "birth-date": "Date of birth",
+    "emergency-name": "Emergency contact name",
+    "emergency-phone": "Emergency contact phone",
+    "phone": "Your phone",
+    "licence-or-pps": "Licence or PPS number"
+  },
+  "shotgun": {
+    "title": "Shotgun",
+    "page-title": "Take your bib",
+    "no-edition": "No edition is open for registration.",
+    "seats": {
+      "solo_one": "{{count}} solo bib",
+      "solo_other": "{{count}} solo bibs",
+      "relay_one": "{{count}} relay bib",
+      "relay_other": "{{count}} relay bibs"
+    },
+    "kind": {
+      "solo": "Solo",
+      "relay": "Relay"
+    },
+    "kind-label": "Race format",
+    "unscheduled": "Opening date coming soon.",
+    "opens-at": "Opens {{date}} at {{time}}",
+    "countdown-label": "Time left before the shotgun opens",
+    "unit": {
+      "days": "D",
+      "hours": "H",
+      "minutes": "MIN",
+      "seconds": "S"
+    },
+    "price": "{{amount}} per bib",
+    "take-my-bib": "Take my bib",
+    "prepare": "Get ready",
+    "team-name": "Team name",
+    "relay-note": "A relay team has up to {{size}} runners and pays one bib. Share the team link once your bib is taken.",
+    "not-open-yet": "You can fill the form now. The button unlocks when the shotgun opens.",
+    "submit": "Take my bib",
+    "submitting": "Taking the bib…",
+    "already-requested": "You already have a registration: {{status}}.",
+    "see-my-registration": "See my registration"
+  },
+  "payment": {
+    "eyebrow": "Payment",
+    "no-registration": "No registration yet",
+    "go-to-shotgun": "Go to the shotgun",
+    "transfer": "Bank transfer",
+    "deadline": "Before {{date}} at {{time}}",
+    "edition": "Bib",
+    "iban": "IBAN",
+    "reference": "Reference",
+    "wero": "Wero",
+    "reference-hint": "Put the reference in the transfer label so we can match your payment.",
+    "declared": "Transfer declared on {{date}}",
+    "declare": "I have sent the transfer",
+    "declaring": "Sending…",
+    "details-pending": "The organisers have not published the payment details yet.",
+    "waitlisted": "You are number {{rank}} on the waiting list. We will email you if a bib frees up.",
+    "see-confirmation": "See my confirmation",
+    "closed": "This registration is closed.",
+    "waiver-title": "Sign the rules",
+    "sign": "Sign",
+    "signing": "Signing…",
+    "waiver-signed": "Rules signed",
+    "my-team": "My team",
+    "withdraw": "Withdraw my registration",
+    "confirm-withdraw": "Withdraw your registration? Your bib goes back to the pool."
+  },
+  "confirmation": {
+    "eyebrow": "Confirmed",
+    "title": "See you at the start",
+    "runner": "Runner",
+    "bib": "Bib {{bib}}",
+    "sign-waiver": "Sign the rules",
+    "whatsapp": "Join the WhatsApp group",
+    "calendar": "Add to my calendar",
+    "calendar-description": "Last Loop Lépin. Bib {{bib}}.",
+    "my-account": "My account",
+    "not-yet": "Your registration is not confirmed yet.",
+    "see-my-registration": "See my registration",
+    "no-registration": "You have no registration for this edition."
+  },
+  "team": {
+    "eyebrow": "Relay team",
+    "captain": "Captain",
+    "member": "Member",
+    "signed": "Signed",
+    "not-signed": "Not signed",
+    "free-slot": "Free slot",
+    "completeness": "{{signed}}/{{size}} signed · {{members}} members",
+    "bib": "Bib {{bib}}",
+    "join-link": "Team link",
+    "complete": "Every member has signed the rules.",
+    "incomplete": "Some members still have to sign the rules.",
+    "no-team": "No team",
+    "see-my-registration": "See my registration",
+    "join-eyebrow": "Join a team",
+    "join-sign-in": "Sign in to join",
+    "join-not-found": "Team not found",
+    "already-registered": "You already have a registration for this edition.",
+    "join": "Join the team",
+    "joining": "Joining…"
+  },
+  "registration": {
+    "status": {
+      "waitlisted": "Waiting list",
+      "holding": "Awaiting payment",
+      "confirmed": "Confirmed",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn",
+      "refunded": "Refunded"
+    },
+    "error": {
+      "shotgun-not-open": "The shotgun is not open yet.",
+      "relay-unavailable": "There are no relay bibs for this edition.",
+      "profile-incomplete": "Complete your runner details first.",
+      "licence-required": "A licence or PPS number is required for this edition.",
+      "already-registered": "You already have a registration for this edition.",
+      "not-registered": "You have no registration for this edition.",
+      "team-not-found": "No team matches this link.",
+      "team-full": "This team is already full.",
+      "team-closed": "This team no longer takes new members.",
+      "not-request-owner": "Only the captain can do this.",
+      "not-holding": "This bib is not waiting for payment.",
+      "seat-expired": "The payment deadline has passed and the bib went back to the pool.",
+      "request-withdrawn": "This registration was withdrawn.",
+      "request-refunded": "This registration was refunded.",
+      "request-not-found": "This registration no longer exists.",
+      "waiver-version-unknown": "The rules changed. Reload the page and sign again.",
+      "edition-not-found": "This edition does not exist.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "push": {
+    "bell": {
+      "off-opening": "Alert me when it opens",
+      "on-opening": "Alert on",
+      "off-registration": "Get my alerts",
+      "on-registration": "Alerts on",
+      "pending": "Turning on…",
+      "blocked": "Alerts blocked in settings",
+      "unsupported": "Alerts unavailable in this browser"
+    },
+    "home-screen": {
+      "title": "Add the site to your Home Screen",
+      "step-1": "Tap the Share button in Safari.",
+      "step-2": "Choose “Add to Home Screen”.",
+      "step-3": "Open Last Loop Lépin from the Home Screen, then tap the bell.",
+      "close": "Close"
+    },
+    "failed": "Alerts could not be turned on. Try again."
+  },
+  "live": {
+    "tabs": {
+      "label": "Live view",
+      "map": "Map",
+      "list": "Runners",
+      "feed": "Feed"
+    },
+    "ticker": {
+      "loop": "Loop",
+      "top-in": "Next top in",
+      "in-race": "Still running"
+    },
+    "followed": "Following",
+    "followed-empty": "Tap a runner's star to follow them here.",
+    "followed-pick": "Show {{name}} on the map",
+    "search": "Name or bib",
+    "search-label": "Find a runner",
+    "race-kind": "Ranking",
+    "race": {
+      "solo": "Solo",
+      "relay": "Relay"
+    },
+    "list-filter": "Runner filter",
+    "filter": {
+      "all": "All · {{count}}",
+      "followed": "Following",
+      "out": "Out · {{count}}"
+    },
+    "list-empty": "No runner here.",
+    "where": {
+      "in-race": "L{{loop}}",
+      "did-not-finish": "DNF · L{{loop}}",
+      "did-not-start": "DNS"
+    },
+    "relay": {
+      "current": "Running: {{name}}",
+      "no-current": "Runner to come",
+      "empty": "No relay team."
+    },
+    "feed": {
+      "filter": "Feed filter",
+      "all": "All",
+      "followed": "Following",
+      "empty": "Nothing to report yet.",
+      "passage": "passes {{station}}",
+      "loop": "loop {{loop}} in {{duration}}",
+      "best-lap": "fastest lap, loop {{loop}} in {{duration}}",
+      "out": "drops out on loop {{loop}}",
+      "did-not-start": "missed the start",
+      "loop-start": "Loop {{loop}}",
+      "loop-start-detail": "start"
+    },
+    "focus": {
+      "empty": "Pick a runner in the list to follow their loop.",
+      "sheet": "{{name}}'s sheet",
+      "rank": "#{{rank}} overall",
+      "bib": "Bib {{bib}}",
+      "next": "Next",
+      "arrival": "Finish",
+      "margin": "Margin",
+      "margin-value": "{{minutes}} min",
+      "punch": "Punch my loop"
+    }
+  },
+  "timeline": {
+    "label": "Checkpoints, loop {{loop}}",
+    "start": "Start",
+    "finish": "Finish"
+  },
+  "follow": {
+    "start": "Follow {{name}}",
+    "stop": "Stop following {{name}}",
+    "failed": "Following could not be saved. Try again."
   }
 }

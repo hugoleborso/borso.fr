@@ -70,8 +70,9 @@ Not to be confused with: a void, which keeps the punch but stops it counting.
 
 ## Did not finish
 
-A runner who is out of the race, either because the organisers recorded it or
-because they missed a loop.
+A runner who is out of the race, either because the organisers recorded it,
+because they missed a loop, or because they did not start: no punch at all once
+the first loop has closed.
 
 Lives in: `api/src/punch/`
 
@@ -80,6 +81,17 @@ Invariants: `api/src/punch/INVARIANTS.md`
 ## Edition
 
 One running of the race: one day, one track, one field of runners.
+
+Lives in: `api/src/edition/`
+
+Invariants: `api/src/edition/INVARIANTS.md`
+
+## Edition settings
+
+What the organisers set per edition for its registration: the shotgun opening,
+the solo and relay seat counts, the relay team size, the bib price, the payee
+details, the group link, the licence or PPS switch, the stations and the
+organiser list.
 
 Lives in: `api/src/edition/`
 
@@ -96,6 +108,15 @@ Lives in: `api/src/edition/`
 The shortest single loop of the whole edition.
 
 Lives in: `api/src/ranking/`
+
+## Follow
+
+A device's choice to get a push at each station passage and loop finish of one
+runner of one edition. It needs no account, and is kept per device.
+
+Lives in: `api/src/notifications/`
+
+Invariants: `api/src/notifications/INVARIANTS.md`
 
 ## GPX track
 
@@ -141,6 +162,15 @@ Lives in: `api/src/auth/`
 
 Invariants: `api/src/auth/INVARIANTS.md`
 
+## Payment reference
+
+The `3L-` code a seat holder writes on the transfer, four characters with no
+`0`, `O`, `1` or `I`. A relay team's reference is also its join code.
+
+Lives in: `domain/payment-reference.core.ts`, `api/src/registration/`
+
+Invariants: `api/src/registration/INVARIANTS.md`
+
 ## Punch
 
 The record that one runner closed one loop, at one instant.
@@ -148,6 +178,16 @@ The record that one runner closed one loop, at one instant.
 Lives in: `api/src/punch/`
 
 Invariants: `api/src/punch/INVARIANTS.md`
+
+## Push subscription
+
+One device's Web Push address, keyed by a device id the browser keeps. It
+carries the language its pushes are written in, the account signed in when it
+subscribed, if any, and whether it wants the shotgun opening push.
+
+Lives in: `api/src/notifications/`
+
+Invariants: `api/src/notifications/INVARIANTS.md`
 
 ## Rank
 
@@ -169,11 +209,37 @@ Whether a runner is still in the race, and which loop the answer refers to.
 
 Lives in: `api/src/ranking/`
 
+## Seat
+
+A place in the edition's field, solo or relay, held by a shotgun request. A
+seat is held while it waits for payment, confirmed once paid, and lost when its
+payment deadline passes.
+
+Lives in: `domain/seat-allocation.core.ts`
+
+Invariants: `api/src/registration/INVARIANTS.md`
+
+Not to be confused with: a bib, which a runner receives only when the seat is
+confirmed.
+
 ## Self-punch
 
-A punch a runner records from their own phone.
+A punch recorded from a phone by the runner, a member of the runner's relay
+team, or an organiser. On a relay team's bib it also records which member ran
+the loop.
 
 Lives in: `api/src/punch/`
+
+Invariants: `api/src/punch/INVARIANTS.md`
+
+## Shotgun request
+
+One click on "Mon dossard" once the shotgun opens. It is recorded with the
+server time and ranked on read, by that time and then by its id.
+
+Lives in: `api/src/registration/`
+
+Invariants: `api/src/registration/INVARIANTS.md`
 
 ## Slug
 
@@ -190,6 +256,24 @@ The whole field, ranked, at one moment.
 
 Lives in: `api/src/ranking/`
 
+## Station
+
+A named point on the track, at a distance from the start, that the edition
+settings list. Organisers record runners passing it.
+
+Lives in: `api/src/edition/`
+
+## Station passage
+
+The record that one runner passed one station during one loop. It does not
+count toward the standings, it locates the runner on the track.
+
+Lives in: `api/src/passage/`
+
+Invariants: `api/src/passage/INVARIANTS.md`
+
+Not to be confused with: a punch, which closes a loop at the finish.
+
 ## Sunrise and sunset
 
 The two daylight markers stored on the edition and shown against the loops.
@@ -198,6 +282,26 @@ Lives in: `api/src/helpers/sun/`
 
 Invariants: `api/src/helpers/sun/INVARIANTS.md`
 
+## Team
+
+A relay team: a captain who clicked for it, and members who joined through its
+code, up to the edition's relay team size. The team holds one relay seat and one
+bib.
+
+Lives in: `api/src/registration/`
+
+Invariants: `api/src/registration/INVARIANTS.md`
+
+## VAPID key pair
+
+The one key pair the API signs every Web Push with. It is made on first use
+and kept in the database, since a new pair would cut off every subscribed
+device.
+
+Lives in: `api/src/notifications/`
+
+Invariants: `api/src/notifications/INVARIANTS.md`
+
 ## Void
 
 Marking a punch as no longer counting, while keeping the row.
@@ -205,6 +309,25 @@ Marking a punch as no longer counting, while keeping the row.
 Lives in: `api/src/punch/`
 
 Invariants: `api/src/punch/INVARIANTS.md`
+
+## Waitlist
+
+The shotgun requests ranked past the seats of their kind. The first one takes
+the next seat freed by an expiry, a withdrawal or a raised seat count.
+
+Lives in: `domain/seat-allocation.core.ts`
+
+Invariants: `api/src/registration/INVARIANTS.md`
+
+## Waiver
+
+The rules and release of liability a participant accepts for an edition. The
+acceptance keeps the text version and its SHA-256, so the site can tell what
+exactly each person accepted.
+
+Lives in: `api/src/registration/waiver-text.core.ts`
+
+Invariants: `api/src/registration/INVARIANTS.md`
 
 ## Words we do not use
 

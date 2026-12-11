@@ -21,3 +21,11 @@ Held by: `edition.service.test.ts` › refuses to replace the schedule, the trac
 - An edition's slug never changes once the edition exists, because runners and
   punches point at it.
 Held by: `edition.controller.test.ts` › keeps an edition under its slug when an update names another
+
+## Edition settings
+
+- The public registration settings never carry the IBAN, the Wero number, the group link or the organisers.
+Held by: `edition-settings.controller.test.ts` › shows the public the opening, quotas and stations, but not the IBAN, the Wero number or the group link
+
+- Two stations of one edition never share an id.
+Held by: `edition-settings.schema.test.ts` › refuses two stations with one id, a team of one, a plain-http link and a malformed IBAN

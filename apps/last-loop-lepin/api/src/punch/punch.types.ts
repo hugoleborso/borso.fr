@@ -14,6 +14,7 @@ export interface LoopPunch {
   readonly clientAccuracyM: number | null;
   readonly distanceFromCenterM: number | null;
   readonly userAgent: string | null;
+  readonly ranByAccountId: string | null;
 }
 
 export interface ManualDidNotFinish {

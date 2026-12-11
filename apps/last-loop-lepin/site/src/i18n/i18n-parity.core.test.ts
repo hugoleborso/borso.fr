@@ -5,6 +5,7 @@ import { diffCatalogues, isInParity, listIdenticalValueKeys } from './i18n-parit
 
 // @FollowsBlueprint test-i18n-parity
 const REASON_EACH_KEY_READS_THE_SAME_IN_BOTH_LANGUAGES: Readonly<Record<string, string>> = {
+  'admin.config.station-km': 'a unit symbol and a placeholder, "km {{kilometres}}"',
   'admin.corrections.title': 'the same word with the same spelling',
   'admin.setup.edition-summary': 'two placeholders, "{{name}} · {{status}}"',
   'admin.setup.gpx-file-summary': 'an SI-style unit symbol, "{{name}} ({{kilobytes}} kB)"',
@@ -17,17 +18,33 @@ const REASON_EACH_KEY_READS_THE_SAME_IN_BOTH_LANGUAGES: Readonly<Record<string, 
   'common.empty-value': 'an em dash, not a word',
   'common.error-detail': 'a bare placeholder',
   'course-map.summary': 'two placeholders, "{{distance}} · {{elevation}}"',
+  'live.filter.out': '"out" is the word French trail runners use for a runner who left the race',
+  'live.focus.margin-value': 'a placeholder and the unit abbreviation "min"',
+  'live.race.solo': 'the same word with the same spelling',
+  'live.where.did-not-start': '"DNS" is the race acronym used in French too',
   'nav.admin': '"admin" is the same short form in French',
   'nav.archives': 'the same word with the same spelling',
   'nav.brand': 'the Last Loop Lépin brand',
   'nav.edition-year': 'a year',
   'nav.language-english': 'the English endonym, shown in both locales',
   'nav.language-french': 'the French endonym, shown in both locales',
+  'payment.iban': '"IBAN" is the same acronym in French',
+  'payment.wero': 'the Wero brand',
+  'runner-profile.last-seen': 'two placeholders, "{{place}} · {{time}}"',
   'runner-profile.loop-duration': 'a symbol and a placeholder, "Δ {{duration}}"',
+  'shotgun.kind.solo': 'the same word with the same spelling',
+  'shotgun.title': '"shotgun" is the word French runners use for a first-come registration',
+  'shotgun.unit.hours': 'the unit symbol "H" reads the same in both languages',
+  'shotgun.unit.minutes': 'the unit abbreviation "MIN" reads the same in both languages',
+  'shotgun.unit.seconds': 'the unit symbol "S" reads the same in both languages',
   'spectator.archives-title': 'the same word with the same spelling',
   'spectator.live': '"live" is the word used in French race coverage too',
   'spectator.location': 'the commune of Lépin-le-Lac',
   'spectator.next-edition-title': 'the Last Loop Lépin brand',
+  'waiver.translation': 'the English translation of the French waiver, shown as is in both locales',
+  'waiver.translation-title':
+    'labels the English translation, so it is written in English in both locales',
+  'waiver.version': 'two placeholders, "Version {{version}} · {{hash}}"',
 };
 
 const KEYS_IDENTICAL_IN_BOTH_LANGUAGES = Object.keys(

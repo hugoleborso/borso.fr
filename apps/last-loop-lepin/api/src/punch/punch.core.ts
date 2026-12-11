@@ -55,3 +55,56 @@ export function lastLoopDurationMs(
   if (deepestPunch === undefined) return null;
   return loopDurationMs(edition, deepestPunch);
 }
+
+export type SelfPunchRefusalReason = 'not-your-bib' | 'ran-by-required' | 'ran-by-not-in-team';
+
+export interface SelfPunchAccount {
+  readonly id: string;
+  readonly isOrganiser: boolean;
+}
+
+export interface SelfPunchRunner {
+  readonly accountId: string | null;
+  readonly teamId: string | null;
+}
+
+export interface SelfPunchTeamMember {
+  readonly slotIndex: number;
+  readonly accountId: string;
+}
+
+export type SelfPunchAuthority =
+  | { readonly ok: true; readonly ranByAccountId: string | null }
+  | { readonly ok: false; readonly reason: SelfPunchRefusalReason };
+
+function selectRelayRunner(
+  teamMembers: readonly SelfPunchTeamMember[],
+  ranBySlotIndex: number | null,
+  isOrganiser: boolean,
+): SelfPunchAuthority {
+  if (ranBySlotIndex === null) {
+    return isOrganiser
+      ? { ok: true, ranByAccountId: null }
+      : { ok: false, reason: 'ran-by-required' };
+  }
+  const runner = teamMembers.find((member) => member.slotIndex === ranBySlotIndex);
+  if (runner === undefined) return { ok: false, reason: 'ran-by-not-in-team' };
+  return { ok: true, ranByAccountId: runner.accountId };
+}
+
+// @FollowsBlueprint core-decision
+export function selectSelfPunchAuthority(
+  account: SelfPunchAccount,
+  runner: SelfPunchRunner,
+  teamMembers: readonly SelfPunchTeamMember[],
+  ranBySlotIndex: number | null,
+): SelfPunchAuthority {
+  if (runner.teamId !== null) {
+    const isMember = teamMembers.some((member) => member.accountId === account.id);
+    if (!isMember && !account.isOrganiser) return { ok: false, reason: 'not-your-bib' };
+    return selectRelayRunner(teamMembers, ranBySlotIndex, account.isOrganiser);
+  }
+  const isRunner = runner.accountId === account.id;
+  if (!isRunner && !account.isOrganiser) return { ok: false, reason: 'not-your-bib' };
+  return { ok: true, ranByAccountId: null };
+}

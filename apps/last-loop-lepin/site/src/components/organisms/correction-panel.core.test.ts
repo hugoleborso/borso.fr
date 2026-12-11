@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { selectPunchTone, selectToggledRunner } from './correction-panel.core';
+import {
+  buildCorrectedFinishedAt,
+  selectPunchTone,
+  selectToggledRunner,
+} from './correction-panel.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectToggledRunner', () => {
@@ -23,5 +27,25 @@ describe('selectPunchTone', () => {
 
   it('reads a cancelled punch as out', () => {
     expect(selectPunchTone('2026-06-13T05:10:00.000Z')).toBe('out');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('buildCorrectedFinishedAt', () => {
+  const original = new Date(2026, 8, 19, 7, 52, 31).toISOString();
+
+  it('keeps the day of the punch and sets the typed time, to the minute', () => {
+    expect(buildCorrectedFinishedAt(original, '07:48')).toBe(
+      new Date(2026, 8, 19, 7, 48, 0).toISOString(),
+    );
+    expect(buildCorrectedFinishedAt(original, '23:59')).toBe(
+      new Date(2026, 8, 19, 23, 59, 0).toISOString(),
+    );
+  });
+
+  it('refuses a time that is not a time of day', () => {
+    for (const typed of ['', '7:48', '24:00', '07:60', '07:48:10', 'midi']) {
+      expect(buildCorrectedFinishedAt(original, typed)).toBeNull();
+    }
   });
 });

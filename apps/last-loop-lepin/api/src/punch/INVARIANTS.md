@@ -34,3 +34,11 @@ Held by: `punch.service.test.ts` › keeps one punch when the same runner is pun
 Held by: `punch.service.test.ts` › void + correct: marks the rows accordingly
 - A runner whose punch was voided can be punched again for that loop.
 Held by: `punch.service.test.ts` › punches a runner again for a loop whose punch was voided
+
+## Self-punch
+
+- A self-punch is recorded only by the runner, a member of the runner's relay
+  team, or an organiser.
+Held by: `self-punch.controller.test.ts` › refuses another account with 403 and not-your-bib
+- A self-punch on a relay team's bib records which member ran the loop.
+Held by: `self-punch.controller.test.ts` › records the relay member who ran when a member punches the team bib

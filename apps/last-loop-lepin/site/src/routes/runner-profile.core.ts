@@ -1,4 +1,13 @@
+import type { RunnerStatusDto } from '../lib/race.types';
+
 const EX_AEQUO = 'ex-aequo';
+
+export type RunnerStandingKind = 'in-race' | 'did-not-finish' | 'did-not-start';
+
+export interface RunnerStanding {
+  readonly kind: RunnerStandingKind;
+  readonly loopIndex: number;
+}
 
 export function isLoadingRunnerProfile(hasFailed: boolean, hasRunner: boolean): boolean {
   if (hasFailed) return false;
@@ -14,4 +23,42 @@ export function formatCurrentRank(
   if (rank === undefined) return emptyLabel;
   if (rank === EX_AEQUO) return exAequoLabel;
   return `${rank}`;
+}
+
+// @FollowsBlueprint core-view-intent
+export function selectRunnerStanding(status: RunnerStatusDto): RunnerStanding {
+  if (status.kind === 'in-race') return { kind: 'in-race', loopIndex: status.lastLoop + 1 };
+  const loopIndex = status.outAtLoop + 1;
+  if (status.reason === 'did-not-start') return { kind: 'did-not-start', loopIndex };
+  return { kind: 'did-not-finish', loopIndex };
+}
+
+export function selectProfileEditionSlug(
+  routeEditionSlug: string,
+  currentEditionSlug: string,
+): string {
+  return routeEditionSlug === '' ? currentEditionSlug : routeEditionSlug;
+}
+
+export function findRankedEntry<Entry extends { readonly runner: { readonly slug: string } }>(
+  entries: readonly Entry[],
+  runnerSlug: string,
+): Entry | null {
+  return entries.find((entry) => entry.runner.slug === runnerSlug) ?? null;
+}
+
+export function selectLiveEditionSlug(
+  edition: { readonly slug: string; readonly status: string } | null | undefined,
+): string {
+  if (edition === null || edition === undefined) return '';
+  return edition.status === 'live' ? edition.slug : '';
+}
+
+export function selectFinalStanding(status: RunnerStatusDto): RunnerStanding {
+  if (status.kind === 'in-race') return { kind: 'in-race', loopIndex: status.lastLoop };
+  return selectRunnerStanding(status);
+}
+
+export function isShowingLivePosition(standing: RunnerStanding, liveEditionSlug: string): boolean {
+  return standing.kind === 'in-race' && liveEditionSlug !== '';
 }

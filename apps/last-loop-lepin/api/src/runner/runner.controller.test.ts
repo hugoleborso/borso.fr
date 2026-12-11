@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
-import { makeEdition } from '../../../test/fixtures';
+import { makeEdition, makeRunner } from '../../../test/fixtures';
+import { getDatabase } from '../database/client';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
+import { didInsertRunner } from './runner.repository';
 
 const runnerEnvelopeSchema = z.object({
   runner: z.object({
@@ -109,6 +111,22 @@ describe('runner controller', () => {
 
     const publicRead = await app.request('/api/editions/lepin-2026/runners');
     expect(publicRead.status).toBe(200);
+  });
+
+  it('serves a runner of an archived edition to anyone, by edition and slug', async () => {
+    await didInsertEdition(
+      makeEdition({ slug: 'lepin-2025', displayName: '2025', status: 'finished' }),
+    );
+    await didInsertRunner(
+      getDatabase(),
+      makeRunner('tanguy', { editionSlug: 'lepin-2025', displayName: 'Tanguy' }),
+    );
+
+    const response = await app.request('/api/editions/lepin-2025/runners/tanguy');
+
+    expect(response.status).toBe(200);
+    const body = runnerEnvelopeSchema.parse(await response.json());
+    expect(body.runner).toMatchObject({ editionSlug: 'lepin-2025', displayName: 'Tanguy' });
   });
 
   it('returns 404 on unknown runner', async () => {

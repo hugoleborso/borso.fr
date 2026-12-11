@@ -33,6 +33,7 @@ function punch(
   loopIndex: number,
   finishedAtIso: string,
   voidedAtIso: string | null = null,
+  ranByAccountId: string | null = null,
 ): LoopPunch {
   return {
     id: `${runnerSlug}-${loopIndex}`,
@@ -48,6 +49,7 @@ function punch(
     clientAccuracyM: null,
     distanceFromCenterM: null,
     userAgent: null,
+    ranByAccountId,
   };
 }
 
@@ -94,7 +96,7 @@ describe('computeStandings', () => {
     expect(standings.ranked.map((entry) => entry.runner.slug)).toEqual(['bob', 'alice']);
     expect(standings.ranked.map((entry) => entry.status)).toEqual([
       { kind: 'dnf', outAtLoop: 0, reason: 'late' },
-      { kind: 'dnf', outAtLoop: 0, reason: 'late' },
+      { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' },
     ]);
   });
 
@@ -452,6 +454,7 @@ function standingsOf(ranked: Standings['ranked']): Standings {
     computedAt: new Date('2026-09-19T22:30:00+02:00'),
     raceEnded: true,
     ranked,
+    relayRanked: [],
     fastestLap: [],
   };
 }
@@ -520,5 +523,129 @@ describe('formatStandingsAsCsv', () => {
       ]),
     );
     expect(csv.split('\n')[1]).toBe('ex-aequo,,bob,"Bob ""Le Vieux"", Coureur",dnf,0,,');
+  });
+});
+
+const RELAY_TEAMS: readonly Runner[] = [
+  {
+    editionSlug: 'lepin-2026',
+    slug: 'lacustres',
+    displayName: 'Les Lacustres',
+    photoKey: null,
+    bib: 1001,
+  },
+  {
+    editionSlug: 'lepin-2026',
+    slug: 'raclette',
+    displayName: 'Team Raclette',
+    photoKey: null,
+    bib: 1002,
+  },
+];
+
+const RELAYS = {
+  relayRunnerSlugs: new Set(['lacustres', 'raclette']),
+  memberNamesByAccountId: new Map([
+    ['google-sub-nina', 'Nina'],
+    ['google-sub-paul', 'Paul'],
+  ]),
+};
+
+// @FollowsBlueprint test-pure-unit
+describe('computeStandings with relay teams and runners who did not start', () => {
+  it('says a runner with no punch once loop 1 has closed did not start', () => {
+    const now = new Date('2026-09-19T07:30:00+02:00');
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 1), [], [], now);
+    expect(standings.ranked[0]?.status).toEqual({
+      kind: 'dnf',
+      outAtLoop: 0,
+      reason: 'did-not-start',
+    });
+  });
+
+  it('keeps a runner with no punch in race while loop 1 is still open', () => {
+    const now = new Date('2026-09-19T06:59:00+02:00');
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 1), [], [], now);
+    expect(standings.ranked[0]?.status).toEqual({ kind: 'in-race', lastLoop: 0 });
+  });
+
+  it('keeps a manual withdrawal before loop 1 as manual, not as did not start', () => {
+    const now = new Date('2026-09-19T07:30:00+02:00');
+    const withdrawn: ManualDidNotFinish = {
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'alice',
+      outAtLoop: 0,
+      reason: 'manual',
+      decidedAt: now,
+    };
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 1), [], [withdrawn], now);
+    expect(standings.ranked[0]?.status).toMatchObject({ reason: 'manual' });
+  });
+
+  it('ranks relay teams apart from solo runners, with the member who ran the latest loop', () => {
+    const now = new Date('2026-09-19T08:30:00+02:00');
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:50:00+02:00'),
+      punch('alice', 2, '2026-09-19T07:50:00+02:00'),
+      punch('lacustres', 1, '2026-09-19T06:40:00+02:00', null, 'google-sub-paul'),
+      punch('lacustres', 2, '2026-09-19T07:40:00+02:00', null, 'google-sub-nina'),
+      punch('raclette', 1, '2026-09-19T06:45:00+02:00'),
+      punch('raclette', 2, '2026-09-19T07:45:00+02:00'),
+    ];
+    const standings = computeStandings(
+      EDITION,
+      [...RUNNERS.slice(0, 1), ...RELAY_TEAMS],
+      punches,
+      [],
+      now,
+      RELAYS,
+    );
+    expect(standings.ranked.map((entry) => entry.runner.slug)).toEqual(['alice']);
+    expect(
+      standings.relayRanked.map((entry) => [
+        entry.runner.slug,
+        entry.rank,
+        entry.currentRunnerName,
+      ]),
+    ).toEqual([
+      ['lacustres', 1, 'Nina'],
+      ['raclette', 2, null],
+    ]);
+    expect(standings.fastestLap.map((lap) => lap.runnerSlug)).toEqual(['alice']);
+  });
+
+  it('keeps the race going while two relay teams are still in race', () => {
+    const now = new Date('2026-09-19T07:30:00+02:00');
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:50:00+02:00'),
+      punch('lacustres', 1, '2026-09-19T06:40:00+02:00'),
+      punch('raclette', 1, '2026-09-19T06:45:00+02:00'),
+    ];
+    const standings = computeStandings(
+      EDITION,
+      [...RUNNERS.slice(0, 1), ...RELAY_TEAMS],
+      punches,
+      [],
+      now,
+      RELAYS,
+    );
+    expect(standings.raceEnded).toBe(false);
+  });
+
+  it('ends the race once at most one solo runner and one relay team are left', () => {
+    const now = new Date('2026-09-19T07:30:00+02:00');
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:50:00+02:00'),
+      punch('lacustres', 1, '2026-09-19T06:40:00+02:00'),
+    ];
+    const standings = computeStandings(
+      EDITION,
+      [...RUNNERS.slice(0, 1), ...RELAY_TEAMS],
+      punches,
+      [],
+      now,
+      RELAYS,
+    );
+    expect(standings.raceEnded).toBe(true);
   });
 });

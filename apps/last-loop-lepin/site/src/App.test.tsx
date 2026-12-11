@@ -18,6 +18,7 @@ vi.mock('./lib/queries/editions', () => ({
 
 vi.mock('./lib/queries/standings', () => ({
   useStandings: () => ({ data: undefined }),
+  useLiveEvents: () => ({ data: undefined }),
   standingKeys: { all: ['standings'] },
 }));
 

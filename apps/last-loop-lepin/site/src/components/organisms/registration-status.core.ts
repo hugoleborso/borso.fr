@@ -1,0 +1,145 @@
+import { z } from 'zod';
+import { ApiError } from '../../lib/api-error';
+import type {
+  RegistrationDto,
+  RunnerProfileDto,
+  SeatStatusDto,
+  TeamCompletenessDto,
+  WaiverStatusDto,
+} from '../../lib/race.types';
+
+export type RegistrationStep = 'waitlisted' | 'pay' | 'confirmed' | 'closed';
+
+export function isRegistrationConfirmed(registration: RegistrationDto): boolean {
+  return registration.status === 'confirmed';
+}
+
+export type RegistrationPath = '/shotgun' | '/paiement' | '/confirmation';
+
+const STEP_BY_STATUS: Readonly<Record<SeatStatusDto, RegistrationStep>> = {
+  waitlisted: 'waitlisted',
+  holding: 'pay',
+  confirmed: 'confirmed',
+  expired: 'closed',
+  withdrawn: 'closed',
+  refunded: 'closed',
+};
+
+// @FollowsBlueprint core-view-intent
+export function selectRegistrationStep(status: SeatStatusDto): RegistrationStep {
+  return STEP_BY_STATUS[status];
+}
+
+const PATH_BY_STEP: Readonly<Record<RegistrationStep, RegistrationPath>> = {
+  waitlisted: '/paiement',
+  pay: '/paiement',
+  confirmed: '/confirmation',
+  closed: '/paiement',
+};
+
+export function selectRegistrationPath(registration: RegistrationDto | null): RegistrationPath {
+  if (registration === null) return '/shotgun';
+  return PATH_BY_STEP[selectRegistrationStep(registration.status)];
+}
+
+export type SeatStatusLabelKey =
+  | 'registration.status.waitlisted'
+  | 'registration.status.holding'
+  | 'registration.status.confirmed'
+  | 'registration.status.expired'
+  | 'registration.status.withdrawn'
+  | 'registration.status.refunded';
+
+const LABEL_KEY_BY_STATUS: Readonly<Record<SeatStatusDto, SeatStatusLabelKey>> = {
+  waitlisted: 'registration.status.waitlisted',
+  holding: 'registration.status.holding',
+  confirmed: 'registration.status.confirmed',
+  expired: 'registration.status.expired',
+  withdrawn: 'registration.status.withdrawn',
+  refunded: 'registration.status.refunded',
+};
+
+// @FollowsBlueprint core-label-key
+export function selectSeatStatusLabelKey(status: SeatStatusDto): SeatStatusLabelKey {
+  return LABEL_KEY_BY_STATUS[status];
+}
+
+export function hasSignedCurrentWaiver(waiver: WaiverStatusDto): boolean {
+  return waiver.acceptedVersion === waiver.currentVersion;
+}
+
+export function requiresWaiverSignature(registration: RegistrationDto): boolean {
+  if (selectRegistrationStep(registration.status) === 'closed') return false;
+  return !hasSignedCurrentWaiver(registration.waiver);
+}
+
+export function isTeamFullySigned(completeness: TeamCompletenessDto): boolean {
+  return completeness.signedCount === completeness.size;
+}
+
+const WITHDRAWABLE_STATUSES: ReadonlySet<SeatStatusDto> = new Set(['waitlisted', 'holding']);
+
+export function canWithdraw(registration: RegistrationDto): boolean {
+  return registration.role !== 'relay-member' && WITHDRAWABLE_STATUSES.has(registration.status);
+}
+
+export function canDeclareTransfer(registration: RegistrationDto): boolean {
+  return (
+    registration.status === 'holding' &&
+    registration.role !== 'relay-member' &&
+    registration.transferDeclaredAt === null
+  );
+}
+
+const CENTS_PER_EURO = 100;
+const WHOLE_EURO_DIGITS = 0;
+const CENTS_DIGITS = 2;
+
+export function formatEuros(cents: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: cents % CENTS_PER_EURO === 0 ? WHOLE_EURO_DIGITS : CENTS_DIGITS,
+  }).format(cents / CENTS_PER_EURO);
+}
+
+const REGISTRATION_REFUSALS = [
+  'shotgun-not-open',
+  'relay-unavailable',
+  'profile-incomplete',
+  'licence-required',
+  'already-registered',
+  'not-registered',
+  'team-not-found',
+  'team-full',
+  'team-closed',
+  'not-request-owner',
+  'not-holding',
+  'seat-expired',
+  'request-withdrawn',
+  'request-refunded',
+  'request-not-found',
+  'waiver-version-unknown',
+  'edition-not-found',
+] as const;
+
+export type RegistrationRefusalDto = (typeof REGISTRATION_REFUSALS)[number];
+
+export type RegistrationErrorKey =
+  | `registration.error.${RegistrationRefusalDto}`
+  | 'registration.error.generic';
+
+const refusalBodySchema = z.object({ error: z.enum(REGISTRATION_REFUSALS) });
+
+// @FollowsBlueprint core-error-to-key
+export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey {
+  if (!(error instanceof ApiError)) return 'registration.error.generic';
+  const refusal = refusalBodySchema.safeParse(error.body);
+  if (!refusal.success) return 'registration.error.generic';
+  return `registration.error.${refusal.data.error}`;
+}
+
+export function hasEmergencyContact(profile: RunnerProfileDto | null): boolean {
+  if (profile === null) return false;
+  return profile.emergencyContactName !== null && profile.emergencyContactPhone !== null;
+}

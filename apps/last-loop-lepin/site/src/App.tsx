@@ -4,13 +4,21 @@ import { readPathname, readServerPathname, subscribeLocation } from './lib/navig
 import { AccountPage } from './routes/AccountPage';
 import { AdminPage } from './routes/AdminPage';
 import { ArchivesPage } from './routes/ArchivesPage';
+import { ConfirmationPage } from './routes/ConfirmationPage';
 import { NotFoundPage } from './routes/NotFoundPage';
+import { PaymentPage } from './routes/PaymentPage';
 import { parseRoute, type RouteName } from './routes/route.core';
 import { RunnerProfilePage } from './routes/RunnerProfilePage';
+import { ShotgunPage } from './routes/ShotgunPage';
 import { SpectatorPage } from './routes/SpectatorPage';
+import { TeamJoinPage } from './routes/TeamJoinPage';
+import { TeamPage } from './routes/TeamPage';
+import { WaiverPage } from './routes/WaiverPage';
 
 interface PageProps {
+  readonly editionSlug: string;
   readonly runnerSlug: string;
+  readonly teamCode: string;
 }
 
 // @FollowsBlueprint component-lookup-table
@@ -19,7 +27,19 @@ const PAGE_BY_ROUTE: Readonly<Record<RouteName, (props: PageProps) => ReactNode>
   admin: () => <AdminPage />,
   archives: () => <ArchivesPage />,
   account: () => <AccountPage />,
-  runner: ({ runnerSlug }) => <RunnerProfilePage runnerSlug={runnerSlug} />,
+  runner: ({ editionSlug, runnerSlug }) => (
+    <RunnerProfilePage
+      key={`${editionSlug}/${runnerSlug}`}
+      editionSlug={editionSlug}
+      runnerSlug={runnerSlug}
+    />
+  ),
+  shotgun: () => <ShotgunPage />,
+  payment: () => <PaymentPage />,
+  confirmation: () => <ConfirmationPage />,
+  team: () => <TeamPage />,
+  'team-join': ({ teamCode }) => <TeamJoinPage key={teamCode} teamCode={teamCode} />,
+  waiver: () => <WaiverPage />,
   'not-found': () => <NotFoundPage />,
 };
 
@@ -31,7 +51,11 @@ export function App() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] min-h-screen bg-bg">
       <NavigationBar />
-      <Page runnerSlug={route.runnerSlug} />
+      <Page
+        editionSlug={route.editionSlug}
+        runnerSlug={route.runnerSlug}
+        teamCode={route.teamCode}
+      />
     </div>
   );
 }

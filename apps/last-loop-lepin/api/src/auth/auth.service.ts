@@ -9,15 +9,21 @@ import {
 } from './auth.environment';
 import {
   type AccountIdentity,
+  type AccountProfile,
+  type AccountWithProfile,
   createSession,
   deleteSession,
+  didUpdateAccountProfile,
+  findAccountWithProfile,
   findSessionAccount,
+  listAccountIdentities,
   purgeExpiredSessions,
   upsertAccountIdentity,
 } from './auth.repository';
 import { type GoogleIdentityVerifier, verifyGoogleIdToken } from './google-identity.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export type { AccountIdentity, AccountProfile, AccountWithProfile } from './auth.repository';
 
 // @FollowsBlueprint service-facade-reexport
 export { httpStatusForAuthDenial } from './auth.core';
@@ -119,4 +125,34 @@ export interface SignInConfiguration {
 
 export function readSignInConfiguration(): SignInConfiguration {
   return { googleClientId: readGoogleClientId() ?? null, testSignIn: isTestSignInEnabled() };
+}
+
+// @FollowsBlueprint named-domain-error
+export class AccountNotFoundError extends Error {
+  override readonly name = 'AccountNotFoundError';
+}
+
+export async function getAccountWithProfile(accountId: string): Promise<AccountWithProfile> {
+  const account = await findAccountWithProfile(accountId);
+  if (account === null) throw new AccountNotFoundError(`account "${accountId}" not found`);
+  return account;
+}
+
+// @FollowsBlueprint service-orchestration
+export async function replaceAccountProfile(
+  accountId: string,
+  profile: AccountProfile,
+  now: Date,
+): Promise<AccountWithProfile> {
+  if (!(await didUpdateAccountProfile(accountId, profile, now))) {
+    throw new AccountNotFoundError(`account "${accountId}" not found`);
+  }
+  return getAccountWithProfile(accountId);
+}
+
+export async function collectAccountsById(
+  accountIds: readonly string[],
+): Promise<ReadonlyMap<string, AccountIdentity>> {
+  const accounts = await listAccountIdentities([...new Set(accountIds)]);
+  return new Map(accounts.map((account) => [account.id, account]));
 }

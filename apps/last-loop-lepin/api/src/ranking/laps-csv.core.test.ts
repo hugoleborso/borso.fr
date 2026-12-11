@@ -64,6 +64,7 @@ function punch(
     clientAccuracyM: null,
     distanceFromCenterM: null,
     userAgent: null,
+    ranByAccountId: null,
   };
 }
 

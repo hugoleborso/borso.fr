@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrentRank, isLoadingRunnerProfile } from './runner-profile.core';
+import {
+  findRankedEntry,
+  isShowingLivePosition,
+  selectFinalStanding,
+  selectLiveEditionSlug,
+  formatCurrentRank,
+  isLoadingRunnerProfile,
+  selectProfileEditionSlug,
+  selectRunnerStanding,
+} from './runner-profile.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('isLoadingRunnerProfile', () => {
@@ -27,5 +36,78 @@ describe('formatCurrentRank', () => {
 
   it('shows a numeric rank as a number', () => {
     expect(formatCurrentRank(4, 'ex aequo', '—')).toBe('4');
+  });
+});
+
+describe('selectRunnerStanding', () => {
+  it('shows a runner in race on the loop they are running', () => {
+    expect(selectRunnerStanding({ kind: 'in-race', lastLoop: 13 })).toEqual({
+      kind: 'in-race',
+      loopIndex: 14,
+    });
+  });
+
+  it('shows a runner out on the loop they did not finish', () => {
+    expect(selectRunnerStanding({ kind: 'dnf', outAtLoop: 14, reason: 'late' })).toEqual({
+      kind: 'did-not-finish',
+      loopIndex: 15,
+    });
+  });
+
+  it('shows a runner who never left the corral as not started', () => {
+    expect(selectRunnerStanding({ kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' })).toEqual({
+      kind: 'did-not-start',
+      loopIndex: 1,
+    });
+  });
+});
+
+describe('selectProfileEditionSlug', () => {
+  it('reads the edition of the path when it names one', () => {
+    expect(selectProfileEditionSlug('lepin-2026', 'lepin-2027')).toBe('lepin-2026');
+  });
+
+  it('reads the current edition for a short runner path', () => {
+    expect(selectProfileEditionSlug('', 'lepin-2027')).toBe('lepin-2027');
+  });
+});
+
+describe('findRankedEntry', () => {
+  it('finds the entry of a runner and answers null for a stranger', () => {
+    const camille = { runner: { slug: 'camille' } };
+    expect(findRankedEntry([{ runner: { slug: 'alex' } }, camille], 'camille')).toBe(camille);
+    expect(findRankedEntry([camille], 'nobody')).toBeNull();
+  });
+});
+
+describe('selectLiveEditionSlug', () => {
+  it('names a live edition only', () => {
+    expect(selectLiveEditionSlug({ slug: 'lepin-2027', status: 'live' })).toBe('lepin-2027');
+    expect(selectLiveEditionSlug({ slug: 'lepin-2025', status: 'finished' })).toBe('');
+    expect(selectLiveEditionSlug(null)).toBe('');
+    expect(selectLiveEditionSlug(undefined)).toBe('');
+  });
+});
+
+describe('selectFinalStanding', () => {
+  it('counts the loops a survivor completed and keeps the missed loop of a runner out', () => {
+    expect(selectFinalStanding({ kind: 'in-race', lastLoop: 15 })).toEqual({
+      kind: 'in-race',
+      loopIndex: 15,
+    });
+    expect(selectFinalStanding({ kind: 'dnf', outAtLoop: 14, reason: 'late' })).toEqual({
+      kind: 'did-not-finish',
+      loopIndex: 15,
+    });
+  });
+});
+
+describe('isShowingLivePosition', () => {
+  it('shows the position of a runner still in a live race only', () => {
+    expect(isShowingLivePosition({ kind: 'in-race', loopIndex: 3 }, 'lepin-2027')).toBe(true);
+    expect(isShowingLivePosition({ kind: 'in-race', loopIndex: 3 }, '')).toBe(false);
+    expect(isShowingLivePosition({ kind: 'did-not-finish', loopIndex: 3 }, 'lepin-2027')).toBe(
+      false,
+    );
   });
 });

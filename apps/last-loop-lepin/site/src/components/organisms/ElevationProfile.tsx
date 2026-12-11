@@ -9,7 +9,10 @@ interface ElevationProfileProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly now: Date;
+  readonly observedFractions?: ReadonlyMap<string, number>;
 }
+
+const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
 
 const VIEWBOX_WIDTH_PER_HEIGHT = 4;
 const VIEWBOX_HEIGHT = 200;
@@ -27,7 +30,12 @@ const FRAME_STYLE = { minHeight: MIN_HEIGHT_PX } as const;
 const PLACEHOLDER_STYLE = { height: MIN_HEIGHT_PX } as const;
 
 // @FollowsBlueprint organism-presentational
-export function ElevationProfile({ edition, ranked, now }: ElevationProfileProps) {
+export function ElevationProfile({
+  edition,
+  ranked,
+  now,
+  observedFractions = NO_OBSERVATIONS,
+}: ElevationProfileProps) {
   const { t } = useTranslation();
   const hasSamples = hasElevationSamples(edition);
   const geometry = buildProfileGeometry(
@@ -36,7 +44,14 @@ export function ElevationProfile({ edition, ranked, now }: ElevationProfileProps
     VIEWBOX_WIDTH,
     VIEWBOX_HEIGHT,
   );
-  const pastilles = listElevationPastilles(edition, ranked, now.getTime(), geometry, VIEWBOX_WIDTH);
+  const pastilles = listElevationPastilles(
+    edition,
+    ranked,
+    now.getTime(),
+    geometry,
+    VIEWBOX_WIDTH,
+    observedFractions,
+  );
 
   return (
     <div className="flex flex-col flex-1 overflow-auto p-0 bg-bg-elev" style={FRAME_STYLE}>

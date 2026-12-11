@@ -1,0 +1,68 @@
+import { useTranslation } from 'react-i18next';
+import { initialsAvatar } from '../../lib/initials.utils';
+import { selectLabel } from '../../lib/label.utils';
+import { listPresent } from '../../lib/optional.utils';
+import type { TeamDto } from '../../lib/race.types';
+import { composeTeamJoinPath } from '../../routes/route.core';
+import { Show } from '../atoms/Show';
+import { CopyRow } from '../molecules/CopyRow';
+
+interface TeamRosterProps {
+  readonly team: TeamDto;
+  readonly bibLabel: string | null;
+  readonly origin: string;
+}
+
+// @FollowsBlueprint organism-presentational
+export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
+  const { t } = useTranslation();
+  const joinUrl = `${origin}${composeTeamJoinPath(team.code)}`;
+  const freeSlots = Math.max(0, team.completeness.size - team.members.length);
+
+  return (
+    <section className="flex flex-col gap-4">
+      <ul className="m-0 flex list-none flex-col border-2 border-ink p-0">
+        {team.members.map((member) => (
+          <li
+            key={member.slotIndex}
+            className="flex min-h-14 items-center gap-3 border-b border-line px-3 last:border-b-0"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-forest font-display text-[15px] font-black uppercase text-paper">
+              {initialsAvatar(member.displayName).initials}
+            </span>
+            <span className="min-w-0 flex-1 truncate font-semibold">{member.displayName}</span>
+            <span className="font-mono text-[11px] uppercase text-ink-3">
+              {t(selectLabel(member.isCaptain, 'team.captain', 'team.member'))}
+            </span>
+            <span className="font-mono text-[11px] uppercase">
+              {t(selectLabel(member.hasSignedWaiver, 'team.signed', 'team.not-signed'))}
+            </span>
+          </li>
+        ))}
+        {Array.from({ length: freeSlots }, (_unused, index) => (
+          <li
+            key={`free-${index}`}
+            className="flex min-h-14 items-center border-b border-line px-3 font-mono text-[12px] uppercase text-ink-3 last:border-b-0"
+          >
+            {t('team.free-slot')}
+          </li>
+        ))}
+        <li className="flex flex-wrap items-center justify-between gap-2 bg-sky px-3 py-2 font-mono text-[12px] uppercase">
+          <span>
+            {t('team.completeness', {
+              signed: team.completeness.signedCount,
+              members: team.completeness.memberCount,
+              size: team.completeness.size,
+            })}
+          </span>
+          {listPresent(bibLabel).map((label) => (
+            <span key="bib">{t('team.bib', { bib: label })}</span>
+          ))}
+        </li>
+      </ul>
+      <Show when={freeSlots > 0}>
+        <CopyRow label={t('team.join-link')} value={joinUrl} />
+      </Show>
+    </section>
+  );
+}

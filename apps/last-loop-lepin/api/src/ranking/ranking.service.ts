@@ -1,23 +1,48 @@
 // @FollowsBlueprint service-facade-reexport
 export { EditionNotFoundError } from '../edition/edition.service';
 
+import { collectAccountsById } from '../auth/auth.service';
 import { getEdition } from '../edition/edition.service';
 import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.service';
 import type { RunnerDto } from '../runner/runner.dto.utils';
 import { toRunnerDto } from '../runner/runner.dto.utils';
 import { readPhotosCdnHost } from '../runner/runner.environment';
-import { listRunners } from '../runner/runner.service';
+import { listMembersOfRelayTeams } from '../registration/team.service';
+import { listRunnerParticipations, listRunners } from '../runner/runner.service';
+import { type LiveEvents, buildLiveEvents, summariseArchivedEdition } from './archive.core';
 import { renderLapsCsv } from './laps-csv.core';
 import { computeStandings, formatStandingsAsCsv, mostRecentCorrectionAt } from './ranking.core';
-import type { RankedRunner, Standings } from './ranking.types';
+import type { RankedRelayTeam, RankedRunner, RelayFacts, Standings } from './ranking.types';
 
 export type RankedRunnerWithDto = Omit<RankedRunner, 'runner'> & { readonly runner: RunnerDto };
 
+export type RankedRelayTeamWithDto = Omit<RankedRelayTeam, 'runner'> & {
+  readonly runner: RunnerDto;
+};
+
 export interface SpectatorStandings {
-  readonly standings: Omit<Standings, 'ranked'> & {
+  readonly standings: Omit<Standings, 'ranked' | 'relayRanked'> & {
     readonly ranked: readonly RankedRunnerWithDto[];
+    readonly relayRanked: readonly RankedRelayTeamWithDto[];
   };
   readonly mostRecentCorrectionAt: string | null;
+}
+
+async function readRelayFacts(editionSlug: string): Promise<RelayFacts> {
+  const relayParticipations = (await listRunnerParticipations(editionSlug)).filter(
+    (participation) => participation.kind === 'relay',
+  );
+  const teamIds = relayParticipations.flatMap((participation) =>
+    participation.teamId === null ? [] : [participation.teamId],
+  );
+  const members = await listMembersOfRelayTeams(teamIds);
+  const accounts = await collectAccountsById(members.map((member) => member.accountId));
+  return {
+    relayRunnerSlugs: new Set(relayParticipations.map((participation) => participation.slug)),
+    memberNamesByAccountId: new Map(
+      [...accounts.values()].map((account) => [account.id, account.displayName]),
+    ),
+  };
 }
 
 /**
@@ -31,12 +56,13 @@ export async function computeStandingsForEdition(
   now: Date,
 ): Promise<Standings> {
   const edition = await getEdition(editionSlug);
-  const [runners, punches, manualDidNotFinishes] = await Promise.all([
+  const [runners, punches, manualDidNotFinishes, relays] = await Promise.all([
     listRunners(editionSlug),
     listEditionPunches(editionSlug),
     listManualDidNotFinishes(editionSlug),
+    readRelayFacts(editionSlug),
   ]);
-  return computeStandings(edition, runners, punches, manualDidNotFinishes, now);
+  return computeStandings(edition, runners, punches, manualDidNotFinishes, now, relays);
 }
 
 // @FollowsBlueprint service-dto-mapping
@@ -53,11 +79,46 @@ export async function getSpectatorStandings(
     ...entry,
     runner: toRunnerDto(entry.runner, cdnHost),
   }));
+  const relayRankedWithDto: readonly RankedRelayTeamWithDto[] = standings.relayRanked.map(
+    (entry) => ({ ...entry, runner: toRunnerDto(entry.runner, cdnHost) }),
+  );
   const correctionAt = mostRecentCorrectionAt(punches);
   return {
-    standings: { ...standings, ranked: rankedWithDto },
+    standings: { ...standings, ranked: rankedWithDto, relayRanked: relayRankedWithDto },
     mostRecentCorrectionAt: correctionAt?.toISOString() ?? null,
   };
+}
+
+export interface ArchivedEditionPodium {
+  readonly podium: readonly RankedRunnerWithDto[];
+  readonly loopCount: number;
+  readonly starterCount: number;
+}
+
+// @FollowsBlueprint service-dto-mapping
+export async function getArchivedEditionPodium(
+  editionSlug: string,
+  now: Date,
+): Promise<ArchivedEditionPodium> {
+  const summary = summariseArchivedEdition(await computeStandingsForEdition(editionSlug, now));
+  const cdnHost = readPhotosCdnHost();
+  return {
+    ...summary,
+    podium: summary.podium.map((entry) => ({
+      ...entry,
+      runner: toRunnerDto(entry.runner, cdnHost),
+    })),
+  };
+}
+
+// @FollowsBlueprint service-read-model
+export async function getLiveEvents(editionSlug: string): Promise<LiveEvents> {
+  await getEdition(editionSlug);
+  const [punches, manualDidNotFinishes] = await Promise.all([
+    listEditionPunches(editionSlug),
+    listManualDidNotFinishes(editionSlug),
+  ]);
+  return buildLiveEvents(punches, manualDidNotFinishes);
 }
 
 export async function getStandingsCsv(editionSlug: string, now: Date): Promise<string> {

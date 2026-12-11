@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   findActiveTraceId,
+  flushErrorReports,
   recordAttributesOnActiveSpan,
+  reportTaggedFailure,
   reportUnhandledError,
   startErrorReporting,
   traceIncomingRequest,
@@ -17,6 +19,7 @@ const sentry = vi.hoisted(() => ({
   init: vi.fn(),
   isInitialized: vi.fn(() => false),
   captureException: vi.fn(),
+  captureMessage: vi.fn(),
   flush: vi.fn(() => Promise.resolve(true)),
   withIsolationScope: vi.fn((callback: () => unknown) => callback()),
   continueTrace: vi.fn((_trace: unknown, callback: () => unknown) => callback()),
@@ -86,6 +89,25 @@ describe('reportUnhandledError', () => {
     reportUnhandledError(failure);
 
     expect(sentry.captureException).toHaveBeenCalledWith(failure);
+  });
+});
+
+describe('reportTaggedFailure', () => {
+  it('sends the failure as an error message carrying its tags', () => {
+    reportTaggedFailure({ name: 'PushSendFailed', tags: { push: 'failed', 'push.status': '500' } });
+
+    expect(sentry.captureMessage).toHaveBeenCalledWith('PushSendFailed', {
+      level: 'error',
+      tags: { push: 'failed', 'push.status': '500' },
+    });
+  });
+});
+
+describe('flushErrorReports', () => {
+  it('waits for the SDK to send what a scheduled job reported, since no request span flushes it', async () => {
+    await flushErrorReports();
+
+    expect(sentry.flush).toHaveBeenCalledWith(2_000);
   });
 });
 

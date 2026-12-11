@@ -9,3 +9,6 @@ is relative to `apps/last-loop-lepin/`.
 - Two runners of one edition never share a bib, even when they are created at
   once.
 Held by: `runner.service.test.ts` › createRunner answers RunnerBibTakenError to the second of two simultaneous creates of one bib
+
+- A confirmed runner takes the lowest free bib of its kind, solo from 1 and relay after the relay offset, and two confirmations at once never share one.
+Held by: `runner.service.test.ts` › createConfirmedRunner gives two simultaneous confirmations two different bibs

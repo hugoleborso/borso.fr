@@ -117,6 +117,7 @@ export async function registerPunch(
       clientAccuracyM: null,
       distanceFromCenterM: null,
       userAgent: null,
+      ranByAccountId: null,
     },
     recordedByAccountId,
   );
@@ -124,9 +125,15 @@ export async function registerPunch(
 
 export type SelfPunchInput = z.infer<typeof selfPunchInputSchema>;
 
+export interface SelfPunchAttribution {
+  readonly ranByAccountId: string | null;
+  readonly recordedByAccountId: string;
+  readonly userAgent: string | null;
+}
+
 export async function registerSelfPunch(
   input: SelfPunchInput,
-  userAgent: string | null,
+  attribution: SelfPunchAttribution,
   now: Date,
 ): Promise<LoopPunch> {
   const edition: RaceEdition = await getEdition(input.editionSlug);
@@ -155,9 +162,10 @@ export async function registerSelfPunch(
       clientLng: input.clientLng,
       clientAccuracyM: input.clientAccuracyM,
       distanceFromCenterM: distanceFromCenter,
-      userAgent,
+      userAgent: attribution.userAgent,
+      ranByAccountId: attribution.ranByAccountId,
     },
-    null,
+    attribution.recordedByAccountId,
   );
 }
 
@@ -241,6 +249,7 @@ export async function catchupPunch(
       clientAccuracyM: null,
       distanceFromCenterM: null,
       userAgent: null,
+      ranByAccountId: null,
     },
     recordedByAccountId,
     (executor) => deleteManualDidNotFinish(executor, input.editionSlug, input.runnerSlug),

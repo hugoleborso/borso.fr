@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatElevationMetres, formatKilometres } from '../../lib/formatters.utils';
 import { listPresent } from '../../lib/optional.utils';
-import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
+import type { RaceEditionDto, RankedRunnerDto, StationDto } from '../../lib/race.types';
 import { recordDiagnosticEvent } from '../../observability/sentry';
 import { Show } from '../atoms/Show';
 import {
@@ -15,13 +15,27 @@ import {
   writeSavedBasemap,
 } from './basemap.utils';
 import { BasemapSwitcher } from './BasemapSwitcher';
-import { listRunnerMarkers, selectProjectionMode } from './course-map-markers.core';
+import {
+  listRunnerMarkers,
+  listStationMarkers,
+  selectProjectionMode,
+} from './course-map-markers.core';
 
 interface CourseMapProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly now: Date;
+  readonly stations?: readonly StationDto[];
+  readonly observedFractions?: ReadonlyMap<string, number>;
 }
+
+const NO_STATION_MARKERS: readonly StationDto[] = [];
+const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
+const STATION_ICON_SIZE_PX = 14;
+const STATION_ICON_ANCHOR_PX = 7;
+const STATION_ICON_SIZE: L.PointTuple = [STATION_ICON_SIZE_PX, STATION_ICON_SIZE_PX];
+const STATION_ICON_ANCHOR: L.PointTuple = [STATION_ICON_ANCHOR_PX, STATION_ICON_ANCHOR_PX];
+const STATION_DOT_CLASS = 'block h-3.5 w-3.5 rotate-45 border-2 border-ink bg-card';
 
 const MIN_MAP_HEIGHT_PX = 320;
 const MAP_FOOTER_HEIGHT_PX = 40;
@@ -120,7 +134,13 @@ const MAP_CANVAS_STYLE = {
   width: '100%',
 } as const;
 
-export function CourseMap({ edition, ranked, now }: CourseMapProps) {
+export function CourseMap({
+  edition,
+  ranked,
+  now,
+  stations = NO_STATION_MARKERS,
+  observedFractions = NO_OBSERVATIONS,
+}: CourseMapProps) {
   const { t } = useTranslation();
   const runnerLayerRef = useRef<L.LayerGroup | null>(null);
   const basemapLayerRef = useRef<L.LayerGroup | null>(null);
@@ -170,6 +190,17 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
         }),
         title: startMarkerTitle,
       }).addTo(map);
+      for (const station of listStationMarkers(points, stations)) {
+        L.marker([station.position.lat, station.position.lng], {
+          icon: L.divIcon({
+            className: 'bg-transparent border-0',
+            html: `<span class="${STATION_DOT_CLASS}"></span>`,
+            iconSize: STATION_ICON_SIZE,
+            iconAnchor: STATION_ICON_ANCHOR,
+          }),
+          title: station.name,
+        }).addTo(map);
+      }
       runnerLayerRef.current = L.layerGroup().addTo(map);
       map.fitBounds(latLngs, { padding: FIT_BOUNDS_PADDING });
       return () => {
@@ -178,7 +209,7 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
         basemapLayerRef.current = null;
       };
     },
-    [points, startLat, startLng, startMarkerTitle, ignAttribution, topoAttribution],
+    [points, stations, startLat, startLng, startMarkerTitle, ignAttribution, topoAttribution],
   );
 
   const chooseBasemap = (next: BasemapId) => {
@@ -203,7 +234,7 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
       recordDiagnosticEvent('course_map', 'runner_positions_projected', {
         mode: selectProjectionMode(edition.gpx.trackJson.pointTimeFractions),
       });
-      for (const marker of listRunnerMarkers(edition, ranked, now.getTime())) {
+      for (const marker of listRunnerMarkers(edition, ranked, now.getTime(), observedFractions)) {
         L.marker([marker.position.lat, marker.position.lng], {
           icon: L.divIcon({
             className: 'bg-transparent border-0',
@@ -215,7 +246,7 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
         }).addTo(layer);
       }
     }
-  }, [edition, ranked, now, t]);
+  }, [edition, ranked, now, observedFractions, t]);
 
   const distance = t('common.distance', {
     kilometres: formatKilometres(edition.gpx.distanceMeters),

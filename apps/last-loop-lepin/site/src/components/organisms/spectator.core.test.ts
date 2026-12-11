@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RaceEditionDto } from '../../lib/race.types';
 import {
-  collectFastestLapSlugs,
   isRaceOver,
   listArchivedEditions,
   listFinishedEditions,
@@ -123,18 +122,6 @@ describe('readCorrectionInstant', () => {
   it('parses the recorded instant', () => {
     expect(readCorrectionInstant('2026-06-13T07:30:00.000Z')).toEqual(
       new Date('2026-06-13T07:30:00.000Z'),
-    );
-  });
-});
-
-describe('collectFastestLapSlugs', () => {
-  it('returns an empty set when no loop has been closed', () => {
-    expect(collectFastestLapSlugs([]).size).toBe(0);
-  });
-
-  it('collects every runner holding the record', () => {
-    expect(collectFastestLapSlugs([{ runnerSlug: 'alice' }, { runnerSlug: 'bob' }])).toEqual(
-      new Set(['alice', 'bob']),
     );
   });
 });

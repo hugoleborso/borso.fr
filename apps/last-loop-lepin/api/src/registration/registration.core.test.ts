@@ -1,0 +1,386 @@
+import { describe, expect, it } from 'vitest';
+import { RELAY_BIB_OFFSET } from '@domain/registration-limits.core';
+import { buildDefaultEditionSettings } from '../edition/edition-settings.core';
+import {
+  buildRequestTeam,
+  compareAdminRows,
+  isProfileComplete,
+  listFreeSlotIndexes,
+  projectAdminRegistrationRow,
+  projectRegistrationView,
+  projectTeamView,
+  selectHttpStatusForRefusal,
+  selectRoleForKind,
+  selectShotgunRefusal,
+  selectTeamJoinRefusal,
+  selectUnpayableRequestRefusal,
+} from './registration.core';
+import type { ShotgunRequestRecord } from './registration.types';
+
+const NOW = new Date('2027-01-17T11:05:00Z');
+const DEADLINE = new Date('2027-01-20T11:00:00Z');
+
+const COMPLETE_PROFILE = {
+  birthDate: '1990-04-12',
+  emergencyContactName: 'Dominique',
+  emergencyContactPhone: '+33 6 00 00 00 00',
+  licenceOrPpsNumber: null,
+};
+
+function request(overrides: Partial<ShotgunRequestRecord> = {}): ShotgunRequestRecord {
+  return {
+    id: 'request-1',
+    editionSlug: 'lepin-2027',
+    accountId: 'camille',
+    kind: 'solo',
+    teamId: null,
+    requestedAt: new Date('2027-01-17T11:00:00Z'),
+    holdingSince: new Date('2027-01-17T11:00:00Z'),
+    expiredAt: null,
+    withdrawnAt: null,
+    paymentMethod: 'transfer',
+    paymentReference: '3L-K7QM',
+    paymentStatus: 'unpaid',
+    transferDeclaredAt: null,
+    paidAt: null,
+    paidByAccountId: null,
+    refundedAt: null,
+    refundedByAccountId: null,
+    runnerSlug: null,
+    ...overrides,
+  };
+}
+
+const SETTINGS = {
+  ...buildDefaultEditionSettings('lepin-2027'),
+  priceCents: 4_000,
+  payeeIban: 'FR76 3000',
+  weroHandle: '+33 6',
+  whatsappUrl: 'https://chat.whatsapp.com/A',
+};
+
+const TEAM = {
+  id: 'team-1',
+  editionSlug: 'lepin-2027',
+  name: 'Les Lents',
+  captainAccountId: 'camille',
+  createdAt: NOW,
+};
+
+const MEMBERS = [
+  { teamId: 'team-1', slotIndex: 2, accountId: 'louis', joinedAt: NOW },
+  { teamId: 'team-1', slotIndex: 1, accountId: 'camille', joinedAt: NOW },
+  { teamId: 'team-1', slotIndex: 3, accountId: 'ghost', joinedAt: NOW },
+];
+
+const TEAM_VIEW = projectTeamView(
+  { team: TEAM, code: '3L-K7QM', members: MEMBERS },
+  new Map([
+    ['camille', 'Camille'],
+    ['louis', 'Louis'],
+  ]),
+  new Set(['camille', 'ghost']),
+  4,
+);
+
+function waitlistedRow(requestId: string, requestedAt: string) {
+  return projectAdminRegistrationRow({
+    request: request({ id: requestId, requestedAt: new Date(requestedAt) }),
+    allocation: { requestId, status: 'waitlisted', rank: 1, deadline: null },
+    displayName: '',
+    email: '',
+    team: null,
+    hasSignedWaiver: false,
+    bib: null,
+  });
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('selectShotgunRefusal', () => {
+  const eligible = {
+    isShotgunOpen: true,
+    kind: 'solo' as const,
+    relaySeats: 2,
+    requiresLicenceOrPps: false,
+    profile: COMPLETE_PROFILE,
+  };
+
+  it('lets an eligible runner click', () => {
+    expect(selectShotgunRefusal(eligible)).toBeNull();
+    expect(selectShotgunRefusal({ ...eligible, kind: 'relay' })).toBeNull();
+  });
+
+  it('refuses a click before the opening', () => {
+    expect(selectShotgunRefusal({ ...eligible, isShotgunOpen: false })).toBe('shotgun-not-open');
+  });
+
+  it('refuses a relay click when the edition opens no relay seat, but not a solo one', () => {
+    expect(selectShotgunRefusal({ ...eligible, kind: 'relay', relaySeats: 0 })).toBe(
+      'relay-unavailable',
+    );
+    expect(selectShotgunRefusal({ ...eligible, relaySeats: 0 })).toBeNull();
+  });
+
+  it('refuses a runner whose birth date or emergency contact is missing', () => {
+    for (const missing of ['birthDate', 'emergencyContactName', 'emergencyContactPhone']) {
+      expect(
+        selectShotgunRefusal({ ...eligible, profile: { ...COMPLETE_PROFILE, [missing]: null } }),
+      ).toBe('profile-incomplete');
+    }
+  });
+
+  it('asks for a licence or PPS number only when the edition switch is on', () => {
+    expect(selectShotgunRefusal({ ...eligible, requiresLicenceOrPps: true })).toBe(
+      'licence-required',
+    );
+    expect(
+      selectShotgunRefusal({
+        ...eligible,
+        requiresLicenceOrPps: true,
+        profile: { ...COMPLETE_PROFILE, licenceOrPpsNumber: 'P123' },
+      }),
+    ).toBeNull();
+  });
+});
+
+describe('selectTeamJoinRefusal', () => {
+  it('refuses to join a team whose seat expired, was withdrawn or refunded', () => {
+    for (const teamStatus of ['expired', 'withdrawn', 'refunded'] as const) {
+      expect(
+        selectTeamJoinRefusal({
+          teamStatus,
+          requiresLicenceOrPps: false,
+          profile: COMPLETE_PROFILE,
+        }),
+      ).toBe('team-closed');
+    }
+  });
+
+  it('lets a member join a waitlisted, holding or confirmed team with a complete profile', () => {
+    for (const teamStatus of ['waitlisted', 'holding', 'confirmed'] as const) {
+      expect(
+        selectTeamJoinRefusal({
+          teamStatus,
+          requiresLicenceOrPps: false,
+          profile: COMPLETE_PROFILE,
+        }),
+      ).toBeNull();
+    }
+    expect(
+      selectTeamJoinRefusal({
+        teamStatus: 'holding',
+        requiresLicenceOrPps: true,
+        profile: COMPLETE_PROFILE,
+      }),
+    ).toBe('licence-required');
+  });
+});
+
+describe('registration rules', () => {
+  it('maps each refusal onto its status', () => {
+    expect(selectHttpStatusForRefusal('shotgun-not-open')).toBe(409);
+    expect(selectHttpStatusForRefusal('licence-required')).toBe(422);
+    expect(selectHttpStatusForRefusal('not-request-owner')).toBe(403);
+    expect(selectHttpStatusForRefusal('team-not-found')).toBe(404);
+  });
+
+  it('reads a profile as complete with a birth date and an emergency contact', () => {
+    expect(isProfileComplete(COMPLETE_PROFILE)).toBe(true);
+    expect(isProfileComplete({ ...COMPLETE_PROFILE, birthDate: null })).toBe(false);
+  });
+
+  it('lists the free slots of a team, captain slot first', () => {
+    expect(listFreeSlotIndexes([1, 3], 4)).toEqual([2, 4]);
+    expect(listFreeSlotIndexes([1, 2, 3, 4], 4)).toEqual([]);
+  });
+
+  it('says why a request can no longer be paid, and nothing for one already paid', () => {
+    expect(selectUnpayableRequestRefusal(request({ paymentStatus: 'refunded' }))).toBe(
+      'request-refunded',
+    );
+    expect(selectUnpayableRequestRefusal(request({ withdrawnAt: NOW }))).toBe('request-withdrawn');
+    expect(selectUnpayableRequestRefusal(request({ expiredAt: NOW }))).toBe('seat-expired');
+    expect(selectUnpayableRequestRefusal(request({ paymentStatus: 'paid' }))).toBeNull();
+  });
+
+  it('makes a solo clicker a solo participant and a relay clicker the team captain', () => {
+    expect(selectRoleForKind('solo')).toBe('solo');
+    expect(selectRoleForKind('relay')).toBe('relay-captain');
+  });
+
+  it('builds a team only for a relay click', () => {
+    expect(
+      buildRequestTeam({ editionSlug: 'lepin-2027', kind: 'solo' }, 't', 'camille', NOW),
+    ).toBeNull();
+    expect(
+      buildRequestTeam(
+        { editionSlug: 'lepin-2027', kind: 'relay', teamName: 'Les Lents' },
+        'team-1',
+        'camille',
+        NOW,
+      ),
+    ).toEqual(TEAM);
+  });
+});
+
+describe('projectTeamView', () => {
+  it('lists the members by slot, marks the captain and counts the signed waivers', () => {
+    expect(TEAM_VIEW).toEqual({
+      name: 'Les Lents',
+      code: '3L-K7QM',
+      members: [
+        { slotIndex: 1, displayName: 'Camille', isCaptain: true, hasSignedWaiver: true },
+        { slotIndex: 2, displayName: 'Louis', isCaptain: false, hasSignedWaiver: false },
+        { slotIndex: 3, displayName: '', isCaptain: false, hasSignedWaiver: true },
+      ],
+      completeness: { memberCount: 3, signedCount: 2, size: 4 },
+    });
+  });
+});
+
+describe('projectRegistrationView', () => {
+  const holding = {
+    requestId: 'request-1',
+    status: 'holding' as const,
+    rank: 1,
+    deadline: DEADLINE,
+  };
+
+  it('shows a holder how to pay before the deadline, and no group link yet', () => {
+    const view = projectRegistrationView({
+      request: request(),
+      role: 'solo',
+      allocation: holding,
+      settings: SETTINGS,
+      bib: null,
+      team: null,
+      waiver: null,
+      currentWaiverVersion: '2027-01',
+    });
+    expect(view).toMatchObject({
+      status: 'holding',
+      rank: 1,
+      deadline: '2027-01-20T11:00:00.000Z',
+      paymentInstructions: {
+        amountCents: 4_000,
+        iban: 'FR76 3000',
+        reference: '3L-K7QM',
+        weroHandle: '+33 6',
+      },
+      bibLabel: null,
+      whatsappUrl: null,
+      waiver: { currentVersion: '2027-01', acceptedVersion: null, acceptedAt: null },
+    });
+  });
+
+  it('gives no payment instruction while the price is unset or the seat is not held', () => {
+    const base = {
+      request: request(),
+      role: 'solo' as const,
+      settings: SETTINGS,
+      bib: null,
+      team: null,
+      waiver: null,
+      currentWaiverVersion: '2027-01',
+    };
+    expect(
+      projectRegistrationView({
+        ...base,
+        allocation: holding,
+        settings: { ...SETTINGS, priceCents: null },
+      }).paymentInstructions,
+    ).toBeNull();
+    expect(
+      projectRegistrationView({
+        ...base,
+        allocation: { requestId: 'request-1', status: 'waitlisted', rank: 9, deadline: null },
+      }).paymentInstructions,
+    ).toBeNull();
+  });
+
+  it('shows a confirmed relay its bib, the group link, its team and the signed waiver', () => {
+    const view = projectRegistrationView({
+      request: request({
+        kind: 'relay',
+        teamId: 'team-1',
+        paymentStatus: 'paid',
+        transferDeclaredAt: NOW,
+      }),
+      role: 'relay-captain',
+      allocation: { requestId: 'request-1', status: 'confirmed', rank: 1, deadline: null },
+      settings: SETTINGS,
+      bib: RELAY_BIB_OFFSET + 3,
+      team: TEAM_VIEW,
+      waiver: {
+        editionSlug: 'lepin-2027',
+        accountId: 'camille',
+        textVersion: '2027-01',
+        textSha256: 'abc',
+        acceptedAt: NOW,
+      },
+      currentWaiverVersion: '2027-01',
+    });
+    expect(view).toMatchObject({
+      bibLabel: 'R3',
+      whatsappUrl: 'https://chat.whatsapp.com/A',
+      transferDeclaredAt: NOW.toISOString(),
+      team: { completeness: { memberCount: 3, signedCount: 2, size: 4 } },
+      waiver: { acceptedVersion: '2027-01', acceptedAt: NOW.toISOString() },
+      deadline: null,
+    });
+  });
+});
+
+describe('projectAdminRegistrationRow', () => {
+  it('shows an organiser the request, its team completeness, the waiver and the bib', () => {
+    const row = projectAdminRegistrationRow({
+      request: request({ kind: 'relay', paymentStatus: 'paid', paidAt: NOW, refundedAt: NOW }),
+      allocation: { requestId: 'request-1', status: 'confirmed', rank: 2, deadline: null },
+      displayName: 'Camille',
+      email: 'camille@example.fr',
+      team: TEAM_VIEW,
+      hasSignedWaiver: true,
+      bib: RELAY_BIB_OFFSET + 1,
+    });
+    expect(row).toMatchObject({
+      rank: 2,
+      teamName: 'Les Lents',
+      teamCompleteness: { memberCount: 3, signedCount: 2, size: 4 },
+      paidAt: NOW.toISOString(),
+      refundedAt: NOW.toISOString(),
+      bibLabel: 'R1',
+      deadline: null,
+    });
+  });
+
+  it('shows a solo holder with no team and no bib', () => {
+    const row = projectAdminRegistrationRow({
+      request: request(),
+      allocation: { requestId: 'request-1', status: 'holding', rank: 1, deadline: DEADLINE },
+      displayName: 'Camille',
+      email: 'camille@example.fr',
+      team: null,
+      hasSignedWaiver: false,
+      bib: null,
+    });
+    expect(row).toMatchObject({
+      teamName: null,
+      teamCompleteness: null,
+      bibLabel: null,
+      deadline: DEADLINE.toISOString(),
+    });
+  });
+
+  it('orders rows by request time, then by id', () => {
+    const rows = [
+      waitlistedRow('b', '2027-01-17T11:00:00Z'),
+      waitlistedRow('c', '2027-01-17T10:00:00Z'),
+      waitlistedRow('a', '2027-01-17T11:00:00Z'),
+    ];
+    expect(rows.toSorted(compareAdminRows).map((entry) => entry.requestId)).toEqual([
+      'c',
+      'a',
+      'b',
+    ]);
+  });
+});

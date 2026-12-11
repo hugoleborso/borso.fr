@@ -5,7 +5,7 @@ import { getDatabase } from '../database/client';
 import { makeEdition, makePunch, makeRunner } from '../../../test/fixtures';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
-import { insertPunch } from '../punch/punch.repository';
+import { insertManualDidNotFinish, insertPunch } from '../punch/punch.repository';
 import { didInsertRunner } from '../runner/runner.repository';
 
 const standingsResponseSchema = z.object({
@@ -22,6 +22,19 @@ const standingsResponseSchema = z.object({
     ),
     fastestLap: z.array(z.object({ runnerSlug: z.string(), durationMs: z.number() })),
   }),
+});
+
+const podiumResponseSchema = z.object({
+  podium: z.array(z.object({ runner: z.object({ slug: z.string() }) })),
+  loopCount: z.number(),
+  starterCount: z.number(),
+});
+
+const eventsResponseSchema = z.object({
+  loopFinishes: z.array(
+    z.object({ runnerSlug: z.string(), loopIndex: z.number(), finishedAt: z.string() }).strict(),
+  ),
+  runnersOut: z.array(z.object({ runnerSlug: z.string(), outAtLoop: z.number() }).loose()),
 });
 
 // @FollowsBlueprint test-back-e2e
@@ -151,6 +164,58 @@ describe('ranking controller', () => {
 
   it('returns 404 on laps.csv for an unknown edition', async () => {
     const response = await app.request('/api/standings/does-not-exist/laps.csv');
+    expect(response.status).toBe(404);
+  });
+
+  it('answers the podium of a finished edition with its loop and starter counts', async () => {
+    await truncateAllTables();
+    await didInsertEdition(makeEdition({ status: 'finished' }));
+    await didInsertRunner(getDatabase(), makeRunner('alice'));
+    await didInsertRunner(getDatabase(), makeRunner('bob'));
+    await insertPunch(getDatabase(), makePunch('alice', 1, '2026-09-19T06:50:00+02:00'));
+    await insertPunch(getDatabase(), makePunch('alice', 2, '2026-09-19T07:50:00+02:00'));
+    await insertPunch(getDatabase(), makePunch('bob', 1, '2026-09-19T06:55:00+02:00'));
+    vi.setSystemTime(new Date('2026-09-20T10:00:00+02:00'));
+
+    const response = await app.request('/api/standings/lepin-2026/podium');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toMatch(/max-age=60/);
+    const body = podiumResponseSchema.parse(await response.json());
+    expect(body.podium.map((entry) => entry.runner.slug)).toEqual(['alice', 'bob']);
+    expect(body.loopCount).toBe(2);
+    expect(body.starterCount).toBe(2);
+  });
+
+  it('returns 404 on the podium of an unknown edition', async () => {
+    const response = await app.request('/api/standings/does-not-exist/podium');
+    expect(response.status).toBe(404);
+  });
+
+  it('lists valid loop finishes and organiser DNFs without device fields', async () => {
+    const voided = makePunch('bob', 1, '2026-09-19T06:52:00+02:00', {
+      voidedAt: new Date('2026-09-19T06:58:00+02:00'),
+    });
+    await insertPunch(getDatabase(), makePunch('alice', 1, '2026-09-19T06:50:00+02:00'));
+    await insertPunch(getDatabase(), voided);
+    await insertManualDidNotFinish({
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'bob',
+      outAtLoop: 1,
+      reason: 'manual',
+      decidedAt: new Date('2026-09-19T07:05:00+02:00'),
+    });
+
+    const response = await app.request('/api/standings/lepin-2026/events');
+
+    expect(response.status).toBe(200);
+    const body = eventsResponseSchema.parse(await response.json());
+    expect(body.loopFinishes.map((finish) => finish.runnerSlug)).toEqual(['alice']);
+    expect(body.runnersOut.map((out) => out.runnerSlug)).toEqual(['bob']);
+  });
+
+  it('returns 404 on the events of an unknown edition', async () => {
+    const response = await app.request('/api/standings/does-not-exist/events');
     expect(response.status).toBe(404);
   });
 });

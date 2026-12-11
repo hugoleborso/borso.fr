@@ -1,17 +1,23 @@
+import { selectFirstBib, selectLastBib } from '@domain/registration-limits.core';
 import type { DatabaseExecutor } from '../database/client';
 import { listEditionPunches } from '../punch/punch.service';
 import type { LoopPunch } from '../punch/punch.types';
 import { type RunnerDto, toRunnerDto } from './runner.dto.utils';
 import { readPhotosCdnHost } from './runner.environment';
+import { listRunnerSlugCandidates, selectLowestFreeBib } from './runner.core';
 import {
   deleteAllEditionRunners,
+  deleteRunnerAndBibClaim,
   didClaimBib,
+  didInsertConfirmedRunner,
   didInsertRunner,
   findRunner,
+  listClaimedBibs,
+  listRunnerParticipationsForEdition,
   listRunnersForEdition,
   runInOneTransaction,
 } from './runner.repository';
-import type { Runner } from './runner.types';
+import type { ConfirmedRunner, Runner, RunnerKind, RunnerParticipation } from './runner.types';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
@@ -24,6 +30,11 @@ export class RunnerAlreadyExistsError extends Error {
 // @FollowsBlueprint named-domain-error
 export class RunnerBibTakenError extends Error {
   override readonly name = 'RunnerBibTakenError';
+}
+
+// @FollowsBlueprint named-domain-error
+export class NoBibLeftError extends Error {
+  override readonly name = 'NoBibLeftError';
 }
 
 // @FollowsBlueprint named-domain-error
@@ -116,9 +127,95 @@ export async function clearEditionRoster(
   await deleteAllEditionRunners(executor, editionSlug);
 }
 
+export async function clearEditionRunners(editionSlug: string): Promise<void> {
+  await runInOneTransaction(async (executor) => {
+    await deleteAllEditionRunners(executor, editionSlug);
+  });
+}
+
 export async function seedRunner(runner: Runner): Promise<void> {
   await runInOneTransaction(async (executor) => {
     if (!(await didInsertRunner(executor, runner))) return;
     await claimBibUnlessTaken(executor, runner);
   });
+}
+
+const SLUG_CANDIDATES_PER_NAME = 50;
+const CONFIRMATION_ATTEMPTS = 5;
+
+export interface ConfirmRunnerInput {
+  readonly editionSlug: string;
+  readonly displayName: string;
+  readonly kind: RunnerKind;
+  readonly accountId: string;
+  readonly teamId: string | null;
+}
+
+async function insertUnderFirstFreeSlug(
+  executor: DatabaseExecutor,
+  runner: Omit<ConfirmedRunner, 'slug'>,
+): Promise<ConfirmedRunner> {
+  for (const slug of listRunnerSlugCandidates(runner.displayName, SLUG_CANDIDATES_PER_NAME)) {
+    const candidate = { ...runner, slug };
+    if (await didInsertConfirmedRunner(executor, candidate)) return candidate;
+  }
+  throw new RunnerAlreadyExistsError(`no free slug for "${runner.displayName}"`);
+}
+
+async function confirmRunnerOnce(input: ConfirmRunnerInput): Promise<ConfirmedRunner> {
+  return runInOneTransaction(async (executor) => {
+    const claimedBibs = await listClaimedBibs(executor, input.editionSlug);
+    const bib = selectLowestFreeBib(
+      claimedBibs,
+      selectFirstBib(input.kind),
+      selectLastBib(input.kind),
+    );
+    if (bib === null)
+      throw new NoBibLeftError(`no ${input.kind} bib left in "${input.editionSlug}"`);
+    const runner = await insertUnderFirstFreeSlug(executor, { ...input, photoKey: null, bib });
+    if (!(await didClaimBib(executor, runner))) {
+      throw new RunnerBibTakenError(`bib ${bib} already in edition "${input.editionSlug}"`);
+    }
+    return runner;
+  });
+}
+
+// @FollowsBlueprint service-orchestration
+export async function createConfirmedRunner(input: ConfirmRunnerInput): Promise<ConfirmedRunner> {
+  for (let attempt = 1; attempt < CONFIRMATION_ATTEMPTS; attempt += 1) {
+    try {
+      return await confirmRunnerOnce(input);
+    } catch (error) {
+      if (!(error instanceof RunnerBibTakenError)) throw error;
+    }
+  }
+  return confirmRunnerOnce(input);
+}
+
+export async function removeConfirmedRunner(
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<void> {
+  await runInOneTransaction(async (executor) => {
+    await deleteRunnerAndBibClaim(executor, editionSlug, runnerSlug);
+  });
+}
+
+// @FollowsBlueprint service-read-model
+export async function listRunnerParticipations(
+  editionSlug: string,
+): Promise<readonly RunnerParticipation[]> {
+  return listRunnerParticipationsForEdition(editionSlug);
+}
+
+export async function getRunnerParticipation(
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<RunnerParticipation> {
+  const participations = await listRunnerParticipationsForEdition(editionSlug);
+  const participation = participations.find((candidate) => candidate.slug === runnerSlug);
+  if (participation === undefined) {
+    throw new RunnerNotFoundError(`runner "${runnerSlug}" not found in edition "${editionSlug}"`);
+  }
+  return participation;
 }

@@ -31,13 +31,14 @@ export const TEST_ORGANISER_EMAIL = 'organiser@last-loop-lepin.test';
 
 const TEST_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-interface TestAccount {
+export interface TestAccount {
   id: string;
   email: string;
   displayName: string;
 }
 
-async function sessionCookieFor(account: TestAccount): Promise<string> {
+// @FollowsBlueprint test-database-isolation
+export async function sessionCookieFor(account: TestAccount): Promise<string> {
   const now = new Date();
   await getDatabase()
     .insert(accountsTable)

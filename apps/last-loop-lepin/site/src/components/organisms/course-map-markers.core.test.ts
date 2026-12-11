@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
+import type { RaceEditionDto, RankedRunnerDto, StationPassageDto } from '../../lib/race.types';
 import {
+  collectObservedFractions,
   listRunnerMarkers,
+  listStationMarkers,
+  overlayObservedFraction,
   projectCurrentLoopIndex,
   selectProjectionMode,
 } from './course-map-markers.core';
@@ -144,5 +147,110 @@ describe('listRunnerMarkers', () => {
     expect(timedMarkers).toHaveLength(1);
     expect(timedMarkers[0]?.position.lat).toBeGreaterThan(45.55);
     expect(timedMarkers[0]?.position).not.toEqual(linearMarkers[0]?.position);
+  });
+});
+
+const STATIONS = [
+  { id: 's2', name: 'Le Pont', distanceMeters: 2_900 },
+  { id: 's1', name: 'Les Granges', distanceMeters: 1_160 },
+];
+
+function passage(runnerSlug: string, loopIndex: number, stationId: string): StationPassageDto {
+  return {
+    editionSlug: 'lepin-2026',
+    runnerSlug,
+    loopIndex,
+    stationId,
+    passedAt: RACE_START,
+    source: 'admin',
+  };
+}
+
+describe('listStationMarkers', () => {
+  it('places each station on the track in course order', () => {
+    const markers = listStationMarkers(buildEdition().gpx.trackJson.points, STATIONS);
+    expect(markers.map((marker) => marker.name)).toEqual(['Les Granges', 'Le Pont']);
+    expect(markers[0]?.position.lat).toBeGreaterThan(45.55);
+  });
+
+  it('places no station on a track with no point', () => {
+    expect(listStationMarkers([], STATIONS)).toEqual([]);
+  });
+});
+
+describe('collectObservedFractions', () => {
+  const halfwayMs = RACE_START_MS + HOUR_MS / 2;
+
+  it('keeps the furthest station each runner passed in the loop running now', () => {
+    const observed = collectObservedFractions(
+      buildEdition(),
+      STATIONS,
+      [passage('alice', 1, 's1'), passage('alice', 1, 's2'), passage('bob', 1, 's1')],
+      halfwayMs,
+    );
+    expect(observed.get('alice')).toBeCloseTo(0.5, 5);
+    expect(observed.get('bob')).toBeCloseTo(0.2, 5);
+  });
+
+  it('ignores passages of another loop and stations no longer in the list', () => {
+    const observed = collectObservedFractions(
+      buildEdition(),
+      STATIONS,
+      [passage('alice', 2, 's1'), passage('bob', 1, 'gone')],
+      halfwayMs,
+    );
+    expect(observed.size).toBe(0);
+  });
+
+  it('never places a runner past the end of the loop', () => {
+    const observed = collectObservedFractions(
+      buildEdition(),
+      [{ id: 'far', name: 'Far', distanceMeters: 9_000 }],
+      [passage('alice', 1, 'far')],
+      halfwayMs,
+    );
+    expect(observed.get('alice')).toBe(1);
+  });
+
+  it('observes nothing on a track with no length', () => {
+    const edition = buildEdition();
+    const flat = { ...edition, gpx: { ...edition.gpx, distanceMeters: 0 } };
+    expect(
+      collectObservedFractions(flat, STATIONS, [passage('alice', 1, 's1')], halfwayMs).size,
+    ).toBe(0);
+  });
+});
+
+describe('overlayObservedFraction', () => {
+  it('moves a runner forward to the station they were seen at', () => {
+    expect(overlayObservedFraction({ fraction: 0.2, restingAtCorral: false }, 0.5)).toEqual({
+      fraction: 0.5,
+      restingAtCorral: false,
+    });
+  });
+
+  it('keeps the projection when it is already further than the sighting', () => {
+    expect(overlayObservedFraction({ fraction: 0.7, restingAtCorral: false }, 0.5).fraction).toBe(
+      0.7,
+    );
+  });
+
+  it('leaves a resting runner and an unseen runner where the projection put them', () => {
+    expect(overlayObservedFraction({ fraction: 0, restingAtCorral: true }, 0.5).fraction).toBe(0);
+    expect(
+      overlayObservedFraction({ fraction: 0.3, restingAtCorral: false }, undefined).fraction,
+    ).toBe(0.3);
+  });
+});
+
+describe('listRunnerMarkers with sightings', () => {
+  it('reports the progress at the station the runner was last seen', () => {
+    const markers = listRunnerMarkers(
+      buildEdition(),
+      [buildRunner()],
+      RACE_START_MS + HOUR_MS / 10,
+      new Map([['alice', 0.5]]),
+    );
+    expect(markers[0]?.titleParameters.percent).toBe('50');
   });
 });

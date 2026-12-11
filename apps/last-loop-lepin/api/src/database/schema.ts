@@ -8,8 +8,23 @@ export { accountSessionsTable, accountsTable } from '../auth/auth.schema';
 export { editionSettingsTable } from '../edition/edition-settings.schema';
 export { editionsTable } from '../edition/edition.schema';
 export {
+  followsTable,
+  notificationDeliveriesTable,
+  pushSubscriptionsTable,
+  vapidKeyPairTable,
+} from '../notifications/notifications.schema';
+export { stationPassagesTable } from '../passage/passage.schema';
+export {
   loopPunchClaimsTable,
   loopPunchesTable,
   manualDidNotFinishesTable,
 } from '../punch/punch.schema';
+export {
+  editionParticipantClaimsTable,
+  paymentReferenceClaimsTable,
+  shotgunRequestsTable,
+  teamMembersTable,
+  teamsTable,
+  waiverAcceptancesTable,
+} from '../registration/registration.schema';
 export { runnerBibClaimsTable, runnersTable } from '../runner/runner.schema';

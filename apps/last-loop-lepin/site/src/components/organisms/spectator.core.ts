@@ -44,12 +44,6 @@ export function readCorrectionInstant(mostRecentCorrectionAt: string | null): Da
   return new Date(mostRecentCorrectionAt);
 }
 
-export function collectFastestLapSlugs(
-  fastestLap: readonly { readonly runnerSlug: string }[],
-): ReadonlySet<string> {
-  return new Set(fastestLap.map((entry) => entry.runnerSlug));
-}
-
 export function selectRacingEdition(edition: RaceEditionDto | null): RaceEditionDto | null {
   if (selectSpectatorView(edition) !== 'racing') return null;
   return edition;

@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import type { RankedRunnerDto, RunnerStatusDto } from '../../lib/race.types';
+import {
+  buildRunnerFocus,
+  listFollowedRunners,
+  type RunnerFocusInputs,
+  selectFocusedRunner,
+} from './runner-focus.core';
+
+const STARTS_AT = '2027-05-01T08:00:00.000Z';
+const HOUR_MS = 3_600_000;
+const STARTS_AT_MS = new Date(STARTS_AT).getTime();
+
+function entry(slug: string, status: RunnerStatusDto, lastLoopDurationMs: number | null = null) {
+  const ranked: RankedRunnerDto = {
+    runner: { editionSlug: 'lepin-2027', slug, displayName: slug, photoKey: null, bib: 1 },
+    rank: 1,
+    status,
+    lastLoopDurationMs,
+    lastFinishedAt: null,
+  };
+  return ranked;
+}
+
+const LEADER = entry('leader', { kind: 'in-race', lastLoop: 2 });
+const OUT_FOLLOWED = entry('out', { kind: 'dnf', outAtLoop: 1, reason: 'late' });
+const RUNNING_FOLLOWED = entry('running', { kind: 'in-race', lastLoop: 2 });
+
+// @FollowsBlueprint test-pure-unit
+describe('selectFocusedRunner', () => {
+  const ranked = [LEADER, OUT_FOLLOWED, RUNNING_FOLLOWED];
+
+  it('keeps the runner the spectator chose', () => {
+    expect(selectFocusedRunner(ranked, new Set(['running']), 'out')).toBe(OUT_FOLLOWED);
+  });
+
+  it('falls back to the first followed runner still in the race', () => {
+    expect(selectFocusedRunner(ranked, new Set(['out', 'running']), 'gone')).toBe(RUNNING_FOLLOWED);
+  });
+
+  it('falls back to a followed runner who is out when none is running', () => {
+    expect(selectFocusedRunner(ranked, new Set(['out']), null)).toBe(OUT_FOLLOWED);
+  });
+
+  it('falls back to the leader, then to nobody', () => {
+    expect(selectFocusedRunner(ranked, new Set(), null)).toBe(LEADER);
+    expect(selectFocusedRunner([], new Set(), null)).toBeNull();
+  });
+});
+
+describe('listFollowedRunners', () => {
+  it('keeps the followed runners in standings order', () => {
+    expect(
+      listFollowedRunners([LEADER, OUT_FOLLOWED, RUNNING_FOLLOWED], new Set(['running', 'out'])),
+    ).toEqual([OUT_FOLLOWED, RUNNING_FOLLOWED]);
+  });
+});
+
+function focusInputs(overrides: Partial<RunnerFocusInputs> = {}): RunnerFocusInputs {
+  return {
+    edition: {
+      startsAt: STARTS_AT,
+      intervalMinutes: 60,
+      gpx: {
+        distanceMeters: 6_700,
+        elevationGainMeters: 0,
+        trackJson: { points: [] },
+        startLatLng: { lat: 0, lng: 0 },
+      },
+    },
+    entry: entry('running', { kind: 'in-race', lastLoop: 2 }, 50 * 60_000),
+    stations: [{ id: 'bridge', name: 'Le Pont', distanceMeters: 2_000 }],
+    passages: [
+      {
+        editionSlug: 'lepin-2027',
+        runnerSlug: 'running',
+        loopIndex: 3,
+        stationId: 'bridge',
+        passedAt: '2027-05-01T10:15:00.000Z',
+        source: 'admin',
+      },
+    ],
+    loopFinishes: [],
+    nowMs: STARTS_AT_MS + 2 * HOUR_MS + 20 * 60_000,
+    ...overrides,
+  };
+}
+
+describe('buildRunnerFocus', () => {
+  it('follows the running loop, points at the next node and projects the arrival', () => {
+    const focus = buildRunnerFocus(focusInputs());
+    expect(focus.loopIndex).toBe(3);
+    expect(focus.nodes.map((node) => node.state)).toEqual(['passed', 'passed', 'next']);
+    expect(focus.nextNode?.kind).toBe('finish');
+    expect(focus.arrival).toEqual({
+      arrivalMs: STARTS_AT_MS + 2 * HOUR_MS + 50 * 60_000,
+      marginMs: 10 * 60_000,
+    });
+  });
+
+  it('closes the loop with the recorded finish', () => {
+    const focus = buildRunnerFocus(
+      focusInputs({
+        loopFinishes: [
+          { runnerSlug: 'other', loopIndex: 3, finishedAt: '2027-05-01T10:40:00.000Z' },
+          { runnerSlug: 'running', loopIndex: 3, finishedAt: '2027-05-01T10:45:00.000Z' },
+        ],
+        entry: entry('running', { kind: 'in-race', lastLoop: 3 }),
+      }),
+    );
+    expect(focus.loopIndex).toBe(3);
+    expect(focus.nodes.at(-1)?.passedAt).toBe('2027-05-01T10:45:00.000Z');
+    expect(focus.nextNode).toBeNull();
+    expect(focus.arrival).toBeNull();
+  });
+});

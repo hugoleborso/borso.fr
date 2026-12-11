@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { truncateAllTables } from '../../../test/database-utils';
-import { listEveryOrganiserEmail, upsertOrganiserEmails } from './edition-settings.repository';
+import { buildDefaultEditionSettings } from './edition-settings.core';
+import {
+  findEditionSettings,
+  listEditionSlugsWithOpenedShotgun,
+  listEveryOrganiserEmail,
+  upsertEditionSettings,
+  upsertOrganiserEmails,
+} from './edition-settings.repository';
 
 const UPDATED_AT = new Date('2026-12-11T10:00:00Z');
 
@@ -44,5 +51,32 @@ describe('edition-settings.repository', () => {
     await upsertOrganiserEmails(first);
     await upsertOrganiserEmails({ ...first, organiserEmails: ['b@example.fr'] });
     expect(await listEveryOrganiserEmail()).toEqual(['b@example.fr']);
+  });
+
+  it('reads back every setting it wrote, stations included', async () => {
+    const settings = {
+      ...buildDefaultEditionSettings('lepin-2027'),
+      shotgunOpensAt: UPDATED_AT,
+      stations: [{ id: 'col', name: 'Col', distanceMeters: 2_100 }],
+      updatedAt: UPDATED_AT,
+    };
+    await upsertEditionSettings(settings);
+    expect(await findEditionSettings('lepin-2027')).toEqual(settings);
+    expect(await findEditionSettings('nowhere')).toBeNull();
+  });
+
+  it('lists only the editions whose shotgun has opened', async () => {
+    const base = buildDefaultEditionSettings('lepin-2027');
+    await upsertEditionSettings({ ...base, shotgunOpensAt: UPDATED_AT, updatedAt: UPDATED_AT });
+    await upsertEditionSettings({
+      ...base,
+      editionSlug: 'lepin-2028',
+      shotgunOpensAt: new Date('2027-12-01T00:00:00Z'),
+      updatedAt: UPDATED_AT,
+    });
+    await upsertEditionSettings({ ...base, editionSlug: 'lepin-2029', updatedAt: UPDATED_AT });
+    expect(await listEditionSlugsWithOpenedShotgun(new Date('2027-01-01T00:00:00Z'))).toEqual([
+      'lepin-2027',
+    ]);
   });
 });

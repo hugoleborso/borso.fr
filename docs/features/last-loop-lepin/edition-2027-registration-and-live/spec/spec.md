@@ -194,6 +194,11 @@ interface StationPassage { editionSlug: string; runnerSlug: string; stationId: s
 | station_passages | own record | passage capture, Admin | Own record. 2026-12-11 |
 | follows | own record, per device, no account needed | Live suivre, star | Own record, per device. 2026-12-11 |
 | push_subscriptions | own record, per device | bell, "M'alerter" | Own record, per device. 2026-12-11 |
+| team_members | part of teams (one slot per member) | the team join link `/e/:code` | Part of the team, as the operator's answer for teams says. 2026-12-11 |
+| payment_reference_claims | part of shotgun_requests (holds one reference unique without a lock) | Shotgun click | Session decision, no screen of its own: DSQL has no unique sequence, so the claim row makes the reference unique. 2026-12-11 |
+| edition_participant_claims | part of shotgun_requests and team_members (one person in one edition) | Shotgun click, team join | Session decision, no screen of its own: it stops one account holding a solo seat and a relay slot in the same edition. 2026-12-11 |
+| notification_deliveries | part of the push alerts (one row per alert kind and subject) | the 1-minute schedule | Session decision, no screen of its own: it keeps a push from going out twice. 2026-12-11 |
+| vapid_key_pair | part of the app's push setup (one row) | first push send | Session decision, as pragma does (ADR 2026-10-23T0932). 2026-12-11 |
 
 ### Test strategy
 - **Unit tests at 100 %** on the pure cores:

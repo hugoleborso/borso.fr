@@ -2,20 +2,26 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
-import { useRunnerPunches, useVoidPunch } from '../../lib/queries/punches';
+import { listPresent } from '../../lib/optional.utils';
+import { useCorrectPunch, useRunnerPunches, useVoidPunch } from '../../lib/queries/punches';
 import { useRunnerRoster } from '../../lib/queries/runners';
 import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
+import { INPUT_CLASS } from '../atoms/Input';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import { countValidPunches } from './runner-loop-history.core';
-import { selectPunchTone, selectToggledRunner } from './correction-panel.core';
-import { RUNNER_ROW_CLASS, RUNNER_ROW_RANK_CLASS } from './leaderboard.utils';
+import {
+  buildCorrectedFinishedAt,
+  selectPunchTone,
+  selectToggledRunner,
+} from './correction-panel.core';
+import { RUNNER_ROW_CLASS, RUNNER_ROW_RANK_CLASS } from './runner-row-styles';
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
@@ -27,6 +33,66 @@ interface RunnerPunchesProps {
   readonly isOpen: boolean;
   readonly onToggle: () => void;
   readonly onFailure: (failure: AdminErrorMessage) => void;
+}
+
+interface PunchTimeFieldProps {
+  readonly punchId: string;
+  readonly finishedAt: string;
+  readonly loopIndex: number;
+  readonly runner: RunnerDto;
+  readonly editionSlug: string;
+  readonly onFailure: (failure: AdminErrorMessage) => void;
+}
+
+function PunchTimeField({
+  punchId,
+  finishedAt,
+  loopIndex,
+  runner,
+  editionSlug,
+  onFailure,
+}: PunchTimeFieldProps) {
+  const { t } = useTranslation();
+  const correctPunch = useCorrectPunch();
+  const [timeOfDay, setTimeOfDay] = useState(() => formatHourMinute(new Date(finishedAt)));
+  const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
+
+  function saveCorrection(): void {
+    for (const corrected of listPresent(correctedFinishedAt)) {
+      correctPunch.mutate(
+        { punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected },
+        {
+          onSuccess: () => {
+            recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
+          },
+          onError: (error: unknown) => {
+            onFailure(selectPunchError(error, runner.displayName));
+          },
+        },
+      );
+    }
+  }
+
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <input
+        type="time"
+        className={INPUT_CLASS}
+        aria-label={t('admin.corrections.time-label', { loop: loopIndex })}
+        value={timeOfDay}
+        onChange={(event) => {
+          setTimeOfDay(event.target.value);
+        }}
+      />
+      <Button
+        size="small"
+        onClick={saveCorrection}
+        disabled={correctPunch.isPending || correctedFinishedAt === null}
+      >
+        {t('admin.corrections.correct-action')}
+      </Button>
+    </span>
+  );
 }
 
 function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: RunnerPunchesProps) {
@@ -67,9 +133,21 @@ function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: Run
               <span className={RUNNER_ROW_RANK_CLASS}>
                 {t('common.loop-short', { loop: punch.loopIndex })}
               </span>
-              <span className="font-mono tabular-nums text-ink-3">
-                {formatHourMinute(new Date(punch.finishedAt))}
-              </span>
+              <Show when={punch.voidedAt === null}>
+                <PunchTimeField
+                  punchId={punch.id}
+                  finishedAt={punch.finishedAt}
+                  loopIndex={punch.loopIndex}
+                  runner={runner}
+                  editionSlug={editionSlug}
+                  onFailure={onFailure}
+                />
+              </Show>
+              <Show when={punch.voidedAt !== null}>
+                <span className="font-mono tabular-nums text-ink-3">
+                  {formatHourMinute(new Date(punch.finishedAt))}
+                </span>
+              </Show>
               <Pill tone={selectPunchTone(punch.voidedAt)}>
                 {t(
                   selectLabel(

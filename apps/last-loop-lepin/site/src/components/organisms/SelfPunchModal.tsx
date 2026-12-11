@@ -1,12 +1,16 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSignedInAccount } from '../../lib/queries/auth';
 import { useSelfPunch } from '../../lib/queries/punches';
-import type { RankedRunnerDto } from '../../lib/race.types';
+import { useMyRegistration } from '../../lib/queries/registration.queries';
+import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
+import { ButtonLink } from '../atoms/ButtonLink';
 import { Show } from '../atoms/Show';
 import { composeRunnerPath } from '../../routes/route.core';
 import { RunnerAvatar } from '../molecules/RunnerAvatar';
 import {
+  canConfirmSelfPunch,
   initialSelfPunchState,
   nextStep,
   readValidatedLoopIndex,
@@ -17,6 +21,8 @@ import {
 } from './self-punch.core';
 
 const AVATAR_SIZE_PX = 64;
+const ACCOUNT_PATH = '/compte';
+const NO_RELAY_MEMBERS: readonly TeamMemberDto[] = [];
 
 interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;
@@ -27,13 +33,44 @@ interface SelfPunchModalProps {
 interface BodyProps {
   readonly runner: RankedRunnerDto;
   readonly state: SelfPunchState;
+  readonly relayMembers: readonly TeamMemberDto[];
+  readonly ranBySlotIndex: number | null;
+  readonly onPickRunner: (slotIndex: number) => void;
   readonly onConfirm: () => void;
   readonly onRetry: () => void;
   readonly onClose: () => void;
 }
 
-function ConfirmBody({ runner, onConfirm, onClose }: BodyProps) {
+function RelayRunnerPicker({ relayMembers, ranBySlotIndex, onPickRunner }: BodyProps) {
   const { t } = useTranslation();
+  return (
+    <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
+      <legend className="mb-2 font-mono text-[12px] tracking-[0.08em] text-ink-3">
+        {t('self-punch.relay-runner-question')}
+      </legend>
+      {relayMembers.map((member) => (
+        <label
+          key={member.slotIndex}
+          className="flex items-center gap-3 min-h-11 px-3 rounded-lg border border-line bg-bg cursor-pointer"
+        >
+          <input
+            type="radio"
+            name="relay-runner"
+            checked={ranBySlotIndex === member.slotIndex}
+            onChange={() => {
+              onPickRunner(member.slotIndex);
+            }}
+          />
+          <span>{member.displayName}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function ConfirmBody(props: BodyProps) {
+  const { t } = useTranslation();
+  const { runner, relayMembers, ranBySlotIndex, onConfirm, onClose } = props;
   return (
     <>
       <p>
@@ -42,9 +79,17 @@ function ConfirmBody({ runner, onConfirm, onClose }: BodyProps) {
           loop: selectTargetLoopIndex(runner),
         })}
       </p>
+      <Show when={relayMembers.length > 0}>
+        <RelayRunnerPicker {...props} />
+      </Show>
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>{t('common.action.cancel')}</Button>
-        <Button variant="primary" onClick={onConfirm} testId="self-punch-confirm">
+        <Button
+          variant="primary"
+          onClick={onConfirm}
+          testId="self-punch-confirm"
+          disabled={!canConfirmSelfPunch(relayMembers, ranBySlotIndex)}
+        >
           {t('self-punch.confirm-action')}
         </Button>
       </div>
@@ -94,6 +139,10 @@ const REJECTION_KEY_BY_REASON = {
   'race-finished': 'self-punch.rejected.race-finished',
   'already-punched-this-loop': 'self-punch.rejected.already-punched-this-loop',
   'runner-not-in-race': 'self-punch.rejected.runner-not-in-race',
+  'not-your-bib': 'self-punch.rejected.not-your-bib',
+  'ran-by-required': 'self-punch.rejected.ran-by-required',
+  'ran-by-not-in-team': 'self-punch.rejected.ran-by-not-in-team',
+  'sign-in-required': 'self-punch.rejected.sign-in-required',
 } as const;
 
 function RejectedBody({ state, onClose }: BodyProps) {
@@ -102,7 +151,14 @@ function RejectedBody({ state, onClose }: BodyProps) {
   return (
     <>
       <p>{t(REJECTION_KEY_BY_REASON[reason])}</p>
-      <Button onClick={onClose}>{t('common.action.close')}</Button>
+      <div className="flex justify-end gap-2">
+        <Show when={reason === 'sign-in-required'}>
+          <ButtonLink variant="primary" href={ACCOUNT_PATH}>
+            {t('self-punch.sign-in-action')}
+          </ButtonLink>
+        </Show>
+        <Button onClick={onClose}>{t('common.action.close')}</Button>
+      </div>
     </>
   );
 }
@@ -143,7 +199,11 @@ export function SelfPunchModal({ runner, editionSlug, onClose }: SelfPunchModalP
   const [state, setState] = useState<SelfPunchState>(() =>
     nextStep(initialSelfPunchState, { type: 'open', runner }),
   );
+  const [ranBySlotIndex, setRanBySlotIndex] = useState<number | null>(null);
   const selfPunch = useSelfPunch();
+  const signedIn = useSignedInAccount();
+  const registration = useMyRegistration(editionSlug, (signedIn.data?.account ?? null) !== null);
+  const relayMembers = registration.data?.registration?.team?.members ?? NO_RELAY_MEMBERS;
 
   function confirmPunch(): void {
     setState((current) => nextStep(current, { type: 'confirm-tap' }));
@@ -154,6 +214,7 @@ export function SelfPunchModal({ runner, editionSlug, onClose }: SelfPunchModalP
         clientLat: null,
         clientLng: null,
         clientAccuracyM: null,
+        ranBySlotIndex,
       },
       {
         onSuccess: (body: unknown) => {
@@ -204,6 +265,9 @@ export function SelfPunchModal({ runner, editionSlug, onClose }: SelfPunchModalP
           <Body
             runner={runner}
             state={state}
+            relayMembers={relayMembers}
+            ranBySlotIndex={ranBySlotIndex}
+            onPickRunner={setRanBySlotIndex}
             onConfirm={confirmPunch}
             onRetry={retry}
             onClose={onClose}

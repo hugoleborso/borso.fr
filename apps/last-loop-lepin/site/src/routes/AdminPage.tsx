@@ -23,11 +23,14 @@ import {
   NAVIGATION_LIST_CLASS,
 } from '../components/organisms/navigation-styles';
 import { PunchPanel } from '../components/organisms/PunchPanel';
+import { RegistrationSettingsForm } from '../components/organisms/RegistrationSettingsForm';
+import { RegistrationsPanel } from '../components/organisms/RegistrationsPanel';
 import { RunnerAdminPanel } from '../components/organisms/RunnerAdminPanel';
 import { SetupPanel } from '../components/organisms/SetupPanel';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
+import { useAdminEditionSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
@@ -40,10 +43,25 @@ interface EditionTabProps {
   readonly ranked: readonly RankedRunnerDto[];
   readonly locale: string;
   readonly now: Date;
+  readonly signedInEmail: string;
+}
+
+function RegistrationConfigPanel({ edition, locale, signedInEmail }: EditionTabProps) {
+  const settings = useAdminEditionSettings(edition.slug);
+  return listPresent(settings.data?.settings).map((loadedSettings) => (
+    <RegistrationSettingsForm
+      key={loadedSettings.editionSlug}
+      settings={loadedSettings}
+      locale={locale}
+      signedInEmail={signedInEmail}
+    />
+  ));
 }
 
 // @FollowsBlueprint component-lookup-table
 const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) => ReactNode>> = {
+  config: (props) => <RegistrationConfigPanel {...props} />,
+  registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
   punch: ({ edition, ranked, now }) => <PunchPanel edition={edition} ranked={ranked} now={now} />,
   'did-not-finish': ({ edition, ranked }) => (
@@ -63,6 +81,8 @@ export function AdminPage() {
   const edition = currentEdition.data?.edition ?? null;
   const standings = useStandings(edition?.slug ?? '');
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
+  const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RANKED;
+  const rankedWithRelays = [...ranked, ...relayRanked];
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const now = new Date(nowMs);
 
@@ -126,9 +146,10 @@ export function AdminPage() {
                 <Panel
                   key={panelTab}
                   edition={activeEdition}
-                  ranked={ranked}
+                  ranked={rankedWithRelays}
                   locale={i18n.language}
                   now={now}
+                  signedInEmail={account?.email ?? ''}
                 />
               );
             }),

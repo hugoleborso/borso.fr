@@ -11,9 +11,11 @@ import {
 
 // @FollowsBlueprint test-pure-unit
 describe('ADMIN_TABS', () => {
-  it('lists the five organiser tabs in order', () => {
+  it('lists the seven organiser tabs in order', () => {
     expect(ADMIN_TABS.map((tab) => tab.name)).toEqual([
       'setup',
+      'config',
+      'registrations',
       'runners',
       'punch',
       'did-not-finish',
@@ -43,6 +45,8 @@ describe('isTabBlockedByMissingEdition', () => {
 
   it('blocks every other tab with no edition', () => {
     expect(isTabBlockedByMissingEdition('corrections', false)).toBe(true);
+    expect(isTabBlockedByMissingEdition('config', false)).toBe(true);
+    expect(isTabBlockedByMissingEdition('registrations', false)).toBe(true);
   });
 });
 

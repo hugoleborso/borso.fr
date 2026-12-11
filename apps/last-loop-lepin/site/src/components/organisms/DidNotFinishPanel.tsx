@@ -17,7 +17,7 @@ import {
   RUNNER_ROW_DETAIL_CLASS,
   RUNNER_ROW_NAME_CLASS,
   RUNNER_ROW_RANK_CLASS,
-} from './leaderboard.utils';
+} from './runner-row-styles';
 import {
   selectMissedLoop,
   selectOutAtLoop,

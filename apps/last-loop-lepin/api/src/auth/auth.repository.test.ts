@@ -3,7 +3,10 @@ import { truncateAllTables } from '../../../test/database-utils';
 import {
   createSession,
   deleteSession,
+  didUpdateAccountProfile,
+  findAccountWithProfile,
   findSessionAccount,
+  listAccountIdentities,
   purgeExpiredSessions,
   upsertAccountIdentity,
 } from './auth.repository';
@@ -65,5 +68,39 @@ describe('auth.repository', () => {
     expect(await findSessionAccount('session-live', NOW)).not.toBeNull();
     const beforeAnySessionCouldExpire = new Date(0);
     expect(await findSessionAccount('session-dead', beforeAnySessionCouldExpire)).toBeNull();
+  });
+
+  it('keeps the profile a runner filled in when Google refreshes the name at the next sign-in', async () => {
+    const profile = {
+      birthDate: '1990-04-12',
+      emergencyContactName: 'Dominique',
+      emergencyContactPhone: '+33 6 00 00 00 00',
+      phone: null,
+      licenceOrPpsNumber: null,
+    };
+    expect(await didUpdateAccountProfile(CAMILLE.id, profile, NOW)).toBe(true);
+    await upsertAccountIdentity({ ...CAMILLE, displayName: 'Camille R.' }, NOW);
+    expect(await findAccountWithProfile(CAMILLE.id)).toEqual({
+      ...CAMILLE,
+      displayName: 'Camille R.',
+      ...profile,
+    });
+  });
+
+  it('updates no profile and finds no account behind an unknown subject', async () => {
+    const profile = {
+      birthDate: null,
+      emergencyContactName: null,
+      emergencyContactPhone: null,
+      phone: null,
+      licenceOrPpsNumber: null,
+    };
+    expect(await didUpdateAccountProfile('google-sub-ghost', profile, NOW)).toBe(false);
+    expect(await findAccountWithProfile('google-sub-ghost')).toBeNull();
+  });
+
+  it('lists the identities of the accounts asked for, and nothing for an empty list', async () => {
+    expect(await listAccountIdentities([CAMILLE.id, 'google-sub-ghost'])).toEqual([CAMILLE]);
+    expect(await listAccountIdentities([])).toEqual([]);
   });
 });

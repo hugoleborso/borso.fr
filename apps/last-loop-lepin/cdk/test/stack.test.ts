@@ -9,7 +9,22 @@ import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { getTableName } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { accountSessionsTable, accountsTable } from '../../api/src/auth/auth.schema';
+import {
+  editionParticipantClaimsTable,
+  paymentReferenceClaimsTable,
+  shotgunRequestsTable,
+  teamMembersTable,
+  teamsTable,
+  waiverAcceptancesTable,
+} from '../../api/src/registration/registration.schema';
+import {
+  followsTable,
+  notificationDeliveriesTable,
+  pushSubscriptionsTable,
+  vapidKeyPairTable,
+} from '../../api/src/notifications/notifications.schema';
 import { buildLastLoopLepinAppStack } from '../lib/stack.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -28,6 +43,25 @@ const PROD_SIGN_IN = {
   organiserBootstrapEmails: 'first.organiser@example.fr',
 };
 const ACCOUNT_TABLE_NAMES = [getTableName(accountsTable), getTableName(accountSessionsTable)];
+const REGISTRATION_TABLE_NAMES = [
+  editionParticipantClaimsTable,
+  shotgunRequestsTable,
+  paymentReferenceClaimsTable,
+  teamsTable,
+  teamMembersTable,
+  waiverAcceptancesTable,
+].map(getTableName);
+
+const PUSH_TABLE_NAMES = [
+  pushSubscriptionsTable,
+  followsTable,
+  notificationDeliveriesTable,
+  vapidKeyPairTable,
+].map(getTableName);
+
+const PERSONAL_PUSH_TABLE_NAMES = [pushSubscriptionsTable, followsTable, vapidKeyPairTable].map(
+  getTableName,
+);
 
 const SYNTH_WARMUP_TIMEOUT_MILLISECONDS = 300_000;
 
@@ -158,12 +192,13 @@ describe('last-loop-lepin read-only agent access (ADR-2026-10-25T0054)', () => {
     );
   });
 
-  it('keeps the reader off the old PIN tables, the accounts and their sessions', () => {
+  it('keeps the reader off the old PIN tables, the accounts, their sessions, the push devices and the key pair', () => {
     expect(readSchemaReaderBlocklist(synthAppStack('prod'))).toStrictEqual([
       'admin_credentials',
       'admin_sessions',
       'auth_attempts',
       ...ACCOUNT_TABLE_NAMES,
+      ...PERSONAL_PUSH_TABLE_NAMES,
     ]);
   });
 
@@ -350,11 +385,48 @@ describe('last-loop-lepin app stack', () => {
     ).not.toThrow();
   });
 
-  it('keeps accounts, sessions and the payee details out of a preview clone', () => {
+  it('keeps accounts, sessions, registrations, push devices, the key pair and the payee details out of a preview clone', () => {
     const clone = readPreviewClone(synthAppStack('preview'));
     expect(clone.tableBlocklist).toEqual(expect.arrayContaining(ACCOUNT_TABLE_NAMES));
+    expect(clone.tableBlocklist).toEqual(expect.arrayContaining(REGISTRATION_TABLE_NAMES));
+    expect(clone.tableBlocklist).toEqual(expect.arrayContaining(PUSH_TABLE_NAMES));
     expect(clone.columnsToNullify).toMatchObject({
       edition_settings: ['payee_iban', 'wero_handle'],
     });
+  });
+});
+
+const scheduleTargetSchema = z.object({
+  Properties: z.object({
+    Target: z.object({
+      Arn: z.object({ 'Fn::GetAtt': z.tuple([z.string(), z.literal('Arn')]) }),
+    }),
+  }),
+});
+
+describe('last-loop-lepin registration sweep schedule', () => {
+  beforeAll(() => {
+    synthAppStack('prod');
+    synthAppStack('preview');
+  }, SYNTH_WARMUP_TIMEOUT_MILLISECONDS);
+
+  it('invokes the API every minute with the registration-sweep job, and never retries a missed minute', () => {
+    const template = synthAppStack('prod');
+    template.resourceCountIs('AWS::Scheduler::Schedule', 1);
+    template.hasResourceProperties('AWS::Scheduler::Schedule', {
+      ScheduleExpression: 'rate(1 minute)',
+      Target: {
+        Input: JSON.stringify({ job: 'registration-sweep' }),
+        RetryPolicy: Match.objectLike({ MaximumRetryAttempts: 0 }),
+      },
+    });
+    const [schedule] = Object.values(template.findResources('AWS::Scheduler::Schedule')).map(
+      (resource) => scheduleTargetSchema.parse(resource),
+    );
+    expect(schedule?.Properties.Target.Arn['Fn::GetAtt'][0]).toMatch(/^AppApiFn/);
+  });
+
+  it('schedules nothing on a preview, whose deadlines outlive it', () => {
+    synthAppStack('preview').resourceCountIs('AWS::Scheduler::Schedule', 0);
   });
 });

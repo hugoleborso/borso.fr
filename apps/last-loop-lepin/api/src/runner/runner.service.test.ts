@@ -7,7 +7,10 @@ import {
 import { makeEdition } from '../../../test/fixtures';
 import { didInsertEdition } from '../edition/edition.repository';
 import {
+  createConfirmedRunner,
   createRunner,
+  NoBibLeftError,
+  removeConfirmedRunner,
   getRunner,
   listRunners,
   RunnerAlreadyExistsError,
@@ -106,5 +109,95 @@ describe('runner.service', () => {
 
   it('getRunner throws RunnerNotFoundError on unknown slug', async () => {
     await expect(getRunner('lepin-2026', 'ghost')).rejects.toBeInstanceOf(RunnerNotFoundError);
+  });
+
+  it('createConfirmedRunner gives the lowest free solo bib, and relay bibs after the relay offset', async () => {
+    await createRunner({ editionSlug: 'lepin-2026', slug: 'ida', displayName: 'Ida', bib: 1 });
+    const solo = await createConfirmedRunner({
+      editionSlug: 'lepin-2026',
+      displayName: 'Camille Roux',
+      kind: 'solo',
+      accountId: 'google-sub-camille',
+      teamId: null,
+    });
+    const relay = await createConfirmedRunner({
+      editionSlug: 'lepin-2026',
+      displayName: 'Les Lents',
+      kind: 'relay',
+      accountId: 'google-sub-louis',
+      teamId: 'team-1',
+    });
+    expect([solo.slug, solo.bib, relay.slug, relay.bib]).toEqual([
+      'camille-roux',
+      2,
+      'les-lents',
+      1001,
+    ]);
+  });
+
+  it('createConfirmedRunner picks another slug when two runners share a name', async () => {
+    const input = {
+      editionSlug: 'lepin-2026',
+      displayName: 'Camille',
+      kind: 'solo' as const,
+      accountId: 'google-sub-camille',
+      teamId: null,
+    };
+    const first = await createConfirmedRunner(input);
+    const second = await createConfirmedRunner({ ...input, accountId: 'google-sub-camille-2' });
+    expect([first.slug, second.slug]).toEqual(['camille', 'camille-2']);
+  });
+
+  it('createConfirmedRunner gives two simultaneous confirmations two different bibs', async () => {
+    await openConnectionsForConcurrentRequests();
+    const confirmations = await Promise.all(
+      ['Ana', 'Ben', 'Cyd'].map(async (displayName) =>
+        createConfirmedRunner({
+          editionSlug: 'lepin-2026',
+          displayName,
+          kind: 'solo',
+          accountId: `google-sub-${displayName}`,
+          teamId: null,
+        }),
+      ),
+    );
+    expect(
+      confirmations.map((runner) => runner.bib).toSorted((left, right) => left - right),
+    ).toEqual([1, 2, 3]);
+  });
+
+  it('createConfirmedRunner refuses when every bib of the range is taken', async () => {
+    for (let bib = 1001; bib < 2000; bib += 1) {
+      await createRunner({ editionSlug: 'lepin-2026', slug: `r${bib}`, displayName: 'R', bib });
+    }
+    await expect(
+      createConfirmedRunner({
+        editionSlug: 'lepin-2026',
+        displayName: 'Les Lents',
+        kind: 'relay',
+        accountId: 'google-sub-louis',
+        teamId: 'team-1',
+      }),
+    ).rejects.toBeInstanceOf(NoBibLeftError);
+  });
+
+  it('removeConfirmedRunner frees the runner and its bib', async () => {
+    const runner = await createConfirmedRunner({
+      editionSlug: 'lepin-2026',
+      displayName: 'Camille',
+      kind: 'solo',
+      accountId: 'google-sub-camille',
+      teamId: null,
+    });
+    await removeConfirmedRunner('lepin-2026', runner.slug);
+    expect(await listRunners('lepin-2026')).toEqual([]);
+    const next = await createConfirmedRunner({
+      editionSlug: 'lepin-2026',
+      displayName: 'Louis',
+      kind: 'solo',
+      accountId: 'google-sub-louis',
+      teamId: null,
+    });
+    expect(next.bib).toBe(1);
   });
 });

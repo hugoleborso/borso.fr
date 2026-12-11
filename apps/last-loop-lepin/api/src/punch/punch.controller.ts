@@ -18,6 +18,7 @@ import {
   voidPunch,
   answerInvalidInput,
 } from './punch.service';
+import { announceLoopFinished } from './self-punch.service';
 
 /**
  * @Blueprint controller-guarded-router
@@ -33,7 +34,9 @@ const adminPunchRouter = new Hono()
     async (context) => {
       const input = context.req.valid('json');
       try {
-        const punch = await registerPunch(input, new Date(), context.get('accountId'));
+        const now = new Date();
+        const punch = await registerPunch(input, now, context.get('accountId'));
+        await announceLoopFinished(punch, now);
         return context.json({ punch }, 201);
       } catch (error) {
         if (error instanceof PunchConflictError) {

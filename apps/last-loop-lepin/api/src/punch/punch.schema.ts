@@ -33,6 +33,7 @@ export const loopPunchesTable = pgTable('loop_punches', {
   distanceFromCenterM: doublePrecision('distance_from_center_m'),
   userAgent: text('user_agent'),
   recordedByAccountId: text('recorded_by_account_id'),
+  ranByAccountId: text('ran_by_account_id'),
 });
 
 export const loopPunchClaimsTable = pgTable(
@@ -83,6 +84,7 @@ export const selfPunchInputSchema = z.object({
   clientLat: z.number().min(-MAX_LATITUDE_DEGREES).max(MAX_LATITUDE_DEGREES).nullable(),
   clientLng: z.number().min(-MAX_LONGITUDE_DEGREES).max(MAX_LONGITUDE_DEGREES).nullable(),
   clientAccuracyM: z.number().nonnegative().nullable(),
+  ranBySlotIndex: z.number().int().positive().nullable().optional(),
 });
 
 export const createDidNotFinishInputSchema = z.object({

@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import {
+  allocateSeats,
+  isHolding,
+  type SeatRequest,
+  selectSweepActions,
+} from './seat-allocation.core';
+
+const OPENING = new Date('2027-01-17T12:00:00Z');
+const NOW = new Date('2027-01-17T12:05:00Z');
+const HOUR_MS = 3_600_000;
+
+function hoursAfterOpening(hours: number): Date {
+  return new Date(OPENING.getTime() + hours * HOUR_MS);
+}
+
+function request(id: string, overrides: Partial<SeatRequest> = {}): SeatRequest {
+  return {
+    id,
+    kind: 'solo',
+    requestedAt: OPENING,
+    holdingSince: null,
+    expiredAt: null,
+    withdrawnAt: null,
+    paymentStatus: 'unpaid',
+    ...overrides,
+  };
+}
+
+function statusById(requests: readonly SeatRequest[], seats = { solo: 2, relay: 1 }, now = NOW) {
+  return Object.fromEntries(
+    allocateSeats(requests, seats, now).map((allocation) => [allocation.requestId, allocation]),
+  );
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('allocateSeats', () => {
+  it('ranks by request time, then by id when two clicks share a millisecond', () => {
+    const allocation = statusById([
+      request('c', { requestedAt: hoursAfterOpening(1) }),
+      request('b'),
+      request('a'),
+    ]);
+    expect(allocation.a).toMatchObject({ status: 'holding', rank: 1 });
+    expect(allocation.b).toMatchObject({ status: 'holding', rank: 2 });
+    expect(allocation.c).toMatchObject({ status: 'waitlisted', rank: 3, deadline: null });
+  });
+
+  it('gives a holder 72 hours from the written holding time, or from now while none is written', () => {
+    const allocation = statusById([
+      request('a', { holdingSince: OPENING }),
+      request('b', { requestedAt: hoursAfterOpening(0.5) }),
+    ]);
+    expect(allocation.a?.deadline).toEqual(hoursAfterOpening(72));
+    expect(allocation.b?.deadline).toEqual(new Date(NOW.getTime() + 72 * HOUR_MS));
+  });
+
+  it('keeps a paid request confirmed even past the seat count, and counts it against the seats', () => {
+    const allocation = statusById(
+      [
+        request('a'),
+        request('b', { requestedAt: hoursAfterOpening(1), paymentStatus: 'paid' }),
+        request('c', { requestedAt: hoursAfterOpening(2), paymentStatus: 'paid' }),
+      ],
+      { solo: 1, relay: 0 },
+    );
+    expect(allocation.a).toMatchObject({ status: 'waitlisted', rank: 1 });
+    expect(allocation.b).toMatchObject({ status: 'confirmed', rank: 2, deadline: null });
+    expect(allocation.c).toMatchObject({ status: 'confirmed', rank: 3 });
+  });
+
+  it('gives withdrawn, refunded and expired requests no seat and no rank', () => {
+    const allocation = statusById([
+      request('a', { withdrawnAt: NOW }),
+      request('b', { paymentStatus: 'refunded', withdrawnAt: NOW }),
+      request('c', { expiredAt: NOW }),
+      request('d', { requestedAt: hoursAfterOpening(3) }),
+    ]);
+    expect(allocation.a).toMatchObject({ status: 'withdrawn', rank: null });
+    expect(allocation.b).toMatchObject({ status: 'refunded', rank: null });
+    expect(allocation.c).toMatchObject({ status: 'expired', rank: null, deadline: null });
+    expect(allocation.d).toMatchObject({ status: 'holding', rank: 1 });
+  });
+
+  it('fills the relay quota apart from the solo seats', () => {
+    const allocation = statusById([
+      request('solo-1'),
+      request('relay-1', { kind: 'relay' }),
+      request('relay-2', { kind: 'relay', requestedAt: hoursAfterOpening(1) }),
+    ]);
+    expect(allocation['solo-1']).toMatchObject({ status: 'holding', rank: 1 });
+    expect(allocation['relay-1']).toMatchObject({ status: 'holding', rank: 1 });
+    expect(allocation['relay-2']).toMatchObject({ status: 'waitlisted', rank: 2 });
+  });
+
+  it('recomputes holders when the organisers lower the seat count, never taking a paid bib back', () => {
+    const allocation = statusById(
+      [request('a', { paymentStatus: 'paid' }), request('b', { holdingSince: OPENING })],
+      { solo: 0, relay: 0 },
+    );
+    expect(allocation.a).toMatchObject({ status: 'confirmed' });
+    expect(allocation.b).toMatchObject({ status: 'waitlisted' });
+  });
+
+  it('tells a holding allocation from the others', () => {
+    const [holding, waitlisted] = allocateSeats(
+      [request('a'), request('b', { requestedAt: hoursAfterOpening(1) })],
+      { solo: 1, relay: 0 },
+      NOW,
+    );
+    expect(holding !== undefined && isHolding(holding)).toBe(true);
+    expect(waitlisted !== undefined && isHolding(waitlisted)).toBe(false);
+  });
+});
+
+describe('selectSweepActions', () => {
+  it('starts the 72 hours of a holder whose holding time is not written yet', () => {
+    const actions = selectSweepActions(
+      [request('a'), request('b', { holdingSince: OPENING })],
+      {
+        solo: 2,
+        relay: 0,
+      },
+      NOW,
+    );
+    expect(actions).toEqual({
+      expire: [],
+      startHolding: ['a'],
+      releaseHolding: [],
+      remindPayment: [],
+    });
+  });
+
+  it('expires an unpaid holder at its deadline and hands its seat to the first on the waitlist', () => {
+    const atDeadline = hoursAfterOpening(72);
+    const actions = selectSweepActions(
+      [
+        request('a', { holdingSince: OPENING }),
+        request('b', { requestedAt: hoursAfterOpening(1), paymentStatus: 'declared' }),
+        request('c', { requestedAt: hoursAfterOpening(2) }),
+      ],
+      { solo: 1, relay: 0 },
+      atDeadline,
+    );
+    expect(actions.expire).toEqual(['a']);
+    expect(actions.startHolding).toEqual(['b']);
+  });
+
+  it('expires nothing a minute before the deadline, and sends the reminder from 24 hours before it', () => {
+    const holders = [request('a', { holdingSince: OPENING })];
+    const seats = { solo: 1, relay: 0 };
+    expect(selectSweepActions(holders, seats, hoursAfterOpening(47.9)).remindPayment).toEqual([]);
+    const lastDay = selectSweepActions(holders, seats, hoursAfterOpening(48));
+    expect(lastDay.remindPayment).toEqual(['a']);
+    expect(selectSweepActions(holders, seats, hoursAfterOpening(71.99)).expire).toEqual([]);
+  });
+
+  it('never expires a paid request', () => {
+    const actions = selectSweepActions(
+      [request('a', { holdingSince: OPENING, paymentStatus: 'paid' })],
+      { solo: 1, relay: 0 },
+      hoursAfterOpening(100),
+    );
+    expect(actions.expire).toEqual([]);
+  });
+
+  it('releases the holding time of a request pushed back onto the waitlist', () => {
+    const actions = selectSweepActions(
+      [request('a'), request('b', { requestedAt: hoursAfterOpening(1), holdingSince: NOW })],
+      { solo: 1, relay: 0 },
+      NOW,
+    );
+    expect(actions.releaseHolding).toEqual(['b']);
+    expect(actions.startHolding).toEqual(['a']);
+  });
+
+  it('seats raised after expiries give the waitlist a fresh deadline, not one already passed', () => {
+    const later = hoursAfterOpening(100);
+    const actions = selectSweepActions(
+      [
+        request('a', { holdingSince: OPENING, expiredAt: hoursAfterOpening(72) }),
+        request('b', { requestedAt: hoursAfterOpening(1) }),
+      ],
+      { solo: 5, relay: 0 },
+      later,
+    );
+    expect(actions).toEqual({
+      expire: [],
+      startHolding: ['b'],
+      releaseHolding: [],
+      remindPayment: [],
+    });
+    const [allocation] = allocateSeats(
+      [request('b', { requestedAt: hoursAfterOpening(1), holdingSince: later })],
+      { solo: 5, relay: 0 },
+      later,
+    );
+    expect(allocation?.deadline).toEqual(new Date(later.getTime() + 72 * HOUR_MS));
+  });
+});

@@ -63,6 +63,19 @@ export function reportUnhandledError(error: unknown): void {
   Sentry.captureException(error);
 }
 
+export interface TaggedFailure {
+  readonly name: string;
+  readonly tags: Readonly<Record<string, string>>;
+}
+
+export function reportTaggedFailure(failure: TaggedFailure): void {
+  Sentry.captureMessage(failure.name, { level: 'error', tags: { ...failure.tags } });
+}
+
+export async function flushErrorReports(): Promise<void> {
+  await Sentry.flush(FLUSH_TIMEOUT_MILLISECONDS);
+}
+
 export function recordAttributesOnActiveSpan(
   attributes: Readonly<Record<string, SpanAttributeValue>>,
 ): void {

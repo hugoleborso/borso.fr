@@ -268,6 +268,7 @@ describe('punch.service', () => {
     expect(didNotFinish.reason).toBe('manual');
   });
 
+  const RUNNER_ACCOUNT_ID = 'google-sub-alice';
   const FIFTY_SIX_METRES_NORTH_OF_TRACK_START = { lat: 45.5505, lng: 5.78 };
   const ONE_KILOMETRE_NORTH_OF_TRACK_START = { lat: 45.56, lng: 5.78 };
 
@@ -281,7 +282,11 @@ describe('punch.service', () => {
         clientLng: FIFTY_SIX_METRES_NORTH_OF_TRACK_START.lng,
         clientAccuracyM: 12,
       },
-      'Mozilla/5.0 Test',
+      {
+        ranByAccountId: null,
+        recordedByAccountId: RUNNER_ACCOUNT_ID,
+        userAgent: 'Mozilla/5.0 Test',
+      },
       new Date(),
     );
     expect(punch.source).toBe('self');
@@ -304,7 +309,7 @@ describe('punch.service', () => {
         clientLng: ONE_KILOMETRE_NORTH_OF_TRACK_START.lng,
         clientAccuracyM: 8,
       },
-      'ua',
+      { ranByAccountId: null, recordedByAccountId: RUNNER_ACCOUNT_ID, userAgent: 'ua' },
       new Date(),
     );
     expect(punch.source).toBe('self');
@@ -321,7 +326,7 @@ describe('punch.service', () => {
         clientLng: null,
         clientAccuracyM: null,
       },
-      'ua',
+      { ranByAccountId: null, recordedByAccountId: RUNNER_ACCOUNT_ID, userAgent: 'ua' },
       new Date(),
     );
     expect(punch.source).toBe('self');
@@ -340,7 +345,7 @@ describe('punch.service', () => {
           clientLng: FIFTY_SIX_METRES_NORTH_OF_TRACK_START.lng,
           clientAccuracyM: null,
         },
-        null,
+        { ranByAccountId: null, recordedByAccountId: RUNNER_ACCOUNT_ID, userAgent: null },
         new Date(),
       ),
     ).rejects.toMatchObject({ name: 'PunchRejectedError', reason: 'race-not-started' });
@@ -362,7 +367,7 @@ describe('punch.service', () => {
           clientLng: FIFTY_SIX_METRES_NORTH_OF_TRACK_START.lng,
           clientAccuracyM: null,
         },
-        null,
+        { ranByAccountId: null, recordedByAccountId: RUNNER_ACCOUNT_ID, userAgent: null },
         new Date(),
       ),
     ).rejects.toBeInstanceOf(PunchConflictError);

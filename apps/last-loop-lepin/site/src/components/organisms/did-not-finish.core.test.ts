@@ -79,6 +79,11 @@ describe('selectOutReasonKey', () => {
     expect(selectOutReasonKey(OUT_LATE)).toBe('admin.did-not-finish.reason-late');
   });
 
+  it('names a runner who did not start', () => {
+    const notStarted = buildRunner('dora', { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' });
+    expect(selectOutReasonKey(notStarted)).toBe('admin.did-not-finish.reason-did-not-start');
+  });
+
   it('falls back to the automatic reason for a runner still going', () => {
     expect(selectOutReasonKey(RUNNING)).toBe('admin.did-not-finish.reason-late');
   });

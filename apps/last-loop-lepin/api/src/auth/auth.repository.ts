@@ -1,4 +1,4 @@
-import { and, eq, gt, lt } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import { accountSessionsTable, accountsTable } from './auth.schema';
 
@@ -54,4 +54,63 @@ export async function deleteSession(sessionId: string): Promise<void> {
 
 export async function purgeExpiredSessions(now: Date): Promise<void> {
   await getDatabase().delete(accountSessionsTable).where(lt(accountSessionsTable.expiresAt, now));
+}
+
+export interface AccountProfile {
+  readonly birthDate: string | null;
+  readonly emergencyContactName: string | null;
+  readonly emergencyContactPhone: string | null;
+  readonly phone: string | null;
+  readonly licenceOrPpsNumber: string | null;
+}
+
+export async function didUpdateAccountProfile(
+  accountId: string,
+  profile: AccountProfile,
+  now: Date,
+): Promise<boolean> {
+  const written = await getDatabase()
+    .update(accountsTable)
+    .set({ ...profile, updatedAt: now })
+    .where(eq(accountsTable.id, accountId))
+    .returning({ id: accountsTable.id });
+  return written.length > 0;
+}
+
+export interface AccountWithProfile extends AccountIdentity, AccountProfile {}
+
+// @FollowsBlueprint repository-query
+export async function findAccountWithProfile(
+  accountId: string,
+): Promise<AccountWithProfile | null> {
+  const rows = await getDatabase()
+    .select({
+      id: accountsTable.id,
+      email: accountsTable.email,
+      displayName: accountsTable.displayName,
+      birthDate: accountsTable.birthDate,
+      emergencyContactName: accountsTable.emergencyContactName,
+      emergencyContactPhone: accountsTable.emergencyContactPhone,
+      phone: accountsTable.phone,
+      licenceOrPpsNumber: accountsTable.licenceOrPpsNumber,
+    })
+    .from(accountsTable)
+    .where(eq(accountsTable.id, accountId))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+// @FollowsBlueprint repository-query
+export async function listAccountIdentities(
+  accountIds: readonly string[],
+): Promise<readonly AccountIdentity[]> {
+  if (accountIds.length === 0) return [];
+  return getDatabase()
+    .select({
+      id: accountsTable.id,
+      email: accountsTable.email,
+      displayName: accountsTable.displayName,
+    })
+    .from(accountsTable)
+    .where(inArray(accountsTable.id, [...accountIds]));
 }

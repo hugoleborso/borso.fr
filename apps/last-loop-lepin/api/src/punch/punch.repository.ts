@@ -36,6 +36,7 @@ function rowToLoopPunch(row: LoopPunchRow): LoopPunch {
     clientAccuracyM: row.clientAccuracyM,
     distanceFromCenterM: row.distanceFromCenterM,
     userAgent: row.userAgent,
+    ranByAccountId: row.ranByAccountId,
   };
 }
 
@@ -64,6 +65,7 @@ export async function insertPunch(
     clientAccuracyM: punch.clientAccuracyM,
     distanceFromCenterM: punch.distanceFromCenterM,
     userAgent: punch.userAgent,
+    ranByAccountId: punch.ranByAccountId,
     recordedByAccountId,
   });
 }

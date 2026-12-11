@@ -43,6 +43,27 @@
       "when": 1797015609344,
       "tag": "0005_google_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797022166196,
+      "tag": "0006_registration_and_teams",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797024550324,
+      "tag": "0007_push_and_follows",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797025745018,
+      "tag": "0008_station_passages",
+      "breakpoints": true
     }
   ]
 }

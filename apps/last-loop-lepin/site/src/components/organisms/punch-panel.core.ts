@@ -1,4 +1,6 @@
 import { MINIMUM_INTERVAL_MINUTES } from '@domain/edition-limits.core';
+import { buildBibLabel } from '@domain/bib-label.core';
+import { RELAY_BIB_OFFSET } from '@domain/registration-limits.core';
 import type { RankedRunnerDto } from '../../lib/race.types';
 
 const MINUTES_TO_MS = 60_000;
@@ -103,4 +105,121 @@ export function selectPunchTileTone(isPunched: boolean, isLate: boolean): PunchT
   if (isPunched) return 'punched';
   if (isLate) return 'late';
   return 'pending';
+}
+
+export const FINISH_PLACE = 'finish';
+
+export type PunchMode = 'grid' | 'keypad';
+
+export interface StationPassageView {
+  readonly runnerSlug: string;
+  readonly stationId: string;
+  readonly loopIndex: number;
+}
+
+export function collectStationPassers(
+  passages: readonly StationPassageView[],
+  stationId: string,
+  loopIndex: number,
+): ReadonlySet<string> {
+  return new Set(
+    passages
+      .filter((passage) => passage.stationId === stationId && passage.loopIndex === loopIndex)
+      .map((passage) => passage.runnerSlug),
+  );
+}
+
+// @FollowsBlueprint core-view-projection
+export function listStationTiles(
+  ranked: readonly RankedRunnerDto[],
+  clock: PunchLoopClock,
+  overlay: PunchOverlay,
+  passers: ReadonlySet<string>,
+): readonly PunchTile[] {
+  const pending = overlayFor(overlay, clock.currentLoopIndex);
+  const tiles: PunchTile[] = [];
+  for (const entry of ranked) {
+    if (entry.status.kind !== 'in-race') continue;
+    tiles.push({
+      entry,
+      isPunched: passers.has(entry.runner.slug) || pending.has(entry.runner.slug),
+      isLate: false,
+      closedLoopCount: entry.status.lastLoop,
+    });
+  }
+  return tiles;
+}
+
+export function countPunchedTiles(tiles: readonly PunchTile[]): number {
+  return tiles.filter((tile) => tile.isPunched).length;
+}
+
+export function selectRunnerBibLabel(bib: number | null): string {
+  if (bib === null) return '';
+  return buildBibLabel(bib, bib > RELAY_BIB_OFFSET ? 'relay' : 'solo');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+export function readPunchId(body: unknown): string | null {
+  const punch = isRecord(body) ? body.punch : null;
+  if (!isRecord(punch)) return null;
+  return typeof punch.id === 'string' ? punch.id : null;
+}
+
+export type LastMark =
+  | {
+      readonly kind: 'punch';
+      readonly punchId: string;
+      readonly runnerSlug: string;
+      readonly label: string;
+      readonly loopIndex: number;
+    }
+  | {
+      readonly kind: 'passage';
+      readonly stationId: string;
+      readonly runnerSlug: string;
+      readonly label: string;
+      readonly loopIndex: number;
+    };
+
+export interface UndoRequests {
+  readonly voidPunch: {
+    readonly punchId: string;
+    readonly editionSlug: string;
+    readonly runnerSlug: string;
+  } | null;
+  readonly deletePassage: {
+    readonly editionSlug: string;
+    readonly runnerSlug: string;
+    readonly loopIndex: number;
+    readonly stationId: string;
+  } | null;
+}
+
+export function buildUndoRequests(mark: LastMark, editionSlug: string): UndoRequests {
+  if (mark.kind === 'punch') {
+    return {
+      voidPunch: { punchId: mark.punchId, editionSlug, runnerSlug: mark.runnerSlug },
+      deletePassage: null,
+    };
+  }
+  return {
+    voidPunch: null,
+    deletePassage: {
+      editionSlug,
+      runnerSlug: mark.runnerSlug,
+      loopIndex: mark.loopIndex,
+      stationId: mark.stationId,
+    },
+  };
+}
+
+export function describeRunnerForPunch(runner: {
+  readonly bib: number | null;
+  readonly displayName: string;
+}): string {
+  return `${selectRunnerBibLabel(runner.bib)} ${runner.displayName}`.trim();
 }

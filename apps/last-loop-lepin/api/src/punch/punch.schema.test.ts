@@ -45,6 +45,18 @@ describe('catchupPunchInputSchema', () => {
 });
 
 describe('selfPunchInputSchema', () => {
+  it('takes the relay slot of the member who ran, as a positive whole number', () => {
+    const position = { clientLat: null, clientLng: null, clientAccuracyM: null };
+    expect(
+      selfPunchInputSchema.safeParse({ editionSlug, runnerSlug, ...position, ranBySlotIndex: 2 })
+        .success,
+    ).toBe(true);
+    expect(
+      selfPunchInputSchema.safeParse({ editionSlug, runnerSlug, ...position, ranBySlotIndex: 0 })
+        .success,
+    ).toBe(false);
+  });
+
   it('accepts a punch with no position at all', () => {
     expect(
       selfPunchInputSchema.safeParse({

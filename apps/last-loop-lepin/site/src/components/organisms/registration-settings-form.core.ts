@@ -1,0 +1,155 @@
+import {
+  IBAN_PATTERN,
+  MAXIMUM_PRICE_CENTS,
+  MAXIMUM_RELAY_TEAM_SIZE,
+  MAXIMUM_SEATS_PER_KIND,
+  MINIMUM_RELAY_TEAM_SIZE,
+} from '@domain/registration-limits.core';
+import { z } from 'zod';
+import type { EditionSettingsVariables } from '../../lib/queries/edition-settings.queries';
+import type { EditionSettingsDto, StationDto } from '../../lib/race.types';
+import { isoLocal } from './setup-form.utils';
+
+export interface RegistrationSettingsFormValues {
+  readonly shotgunOpensAt: string;
+  readonly soloSeats: number;
+  readonly relaySeats: number;
+  readonly relayTeamSize: number;
+  readonly price: string;
+  readonly payeeIban: string;
+  readonly weroHandle: string;
+  readonly whatsappUrl: string;
+  readonly requiresLicenceOrPps: boolean;
+  readonly organiserEmails: readonly string[];
+  readonly stations: readonly StationDto[];
+}
+
+export type SeatCounterName = 'soloSeats' | 'relaySeats' | 'relayTeamSize';
+
+export interface SeatCounterBounds {
+  readonly minimum: number;
+  readonly maximum: number;
+}
+
+export const SEAT_COUNTER_BOUNDS: Readonly<Record<SeatCounterName, SeatCounterBounds>> = {
+  soloSeats: { minimum: 0, maximum: MAXIMUM_SEATS_PER_KIND },
+  relaySeats: { minimum: 0, maximum: MAXIMUM_SEATS_PER_KIND },
+  relayTeamSize: { minimum: MINIMUM_RELAY_TEAM_SIZE, maximum: MAXIMUM_RELAY_TEAM_SIZE },
+};
+
+const CENTS_PER_EURO = 100;
+const EURO_AMOUNT_PATTERN = /^\d{1,4}(?:[.,]\d{1,2})?$/;
+const WHATSAPP_URL_PATTERN = /^https:\/\/\S+$/;
+const CENTS_FRACTION_DIGITS = 2;
+const SPACES_PATTERN = /\s+/gu;
+
+// @FollowsBlueprint core-form-schema
+export function buildSettingsFormDefaults(
+  settings: EditionSettingsDto,
+): RegistrationSettingsFormValues {
+  return {
+    shotgunOpensAt:
+      settings.shotgunOpensAt === null ? '' : isoLocal(new Date(settings.shotgunOpensAt)),
+    soloSeats: settings.soloSeats,
+    relaySeats: settings.relaySeats,
+    relayTeamSize: settings.relayTeamSize,
+    price: settings.priceCents === null ? '' : formatEuroInput(settings.priceCents),
+    payeeIban: settings.payeeIban ?? '',
+    weroHandle: settings.weroHandle ?? '',
+    whatsappUrl: settings.whatsappUrl ?? '',
+    requiresLicenceOrPps: settings.requiresLicenceOrPps,
+    organiserEmails: settings.organiserEmails,
+    stations: settings.stations,
+  };
+}
+
+export function formatEuroInput(cents: number): string {
+  if (cents % CENTS_PER_EURO === 0) return `${cents / CENTS_PER_EURO}`;
+  return (cents / CENTS_PER_EURO).toFixed(CENTS_FRACTION_DIGITS).replace('.', ',');
+}
+
+export function parseEuroAmount(text: string): number | null {
+  const trimmed = text.trim();
+  if (!EURO_AMOUNT_PATTERN.test(trimmed)) return null;
+  return Math.round(Number.parseFloat(trimmed.replace(',', '.')) * CENTS_PER_EURO);
+}
+
+function readOptionalText(text: string): string | null {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  return trimmed;
+}
+
+export function normaliseIban(text: string): string {
+  return text.trim().toUpperCase().replaceAll(SPACES_PATTERN, ' ');
+}
+
+export type SettingsFieldName = 'shotgunOpensAt' | 'price' | 'payeeIban' | 'whatsappUrl';
+
+const FIELD_CHECKS: Readonly<
+  Record<SettingsFieldName, (values: RegistrationSettingsFormValues) => boolean>
+> = {
+  shotgunOpensAt: (values) =>
+    values.shotgunOpensAt === '' || !Number.isNaN(new Date(values.shotgunOpensAt).getTime()),
+  price: (values) => {
+    if (values.price.trim() === '') return true;
+    const cents = parseEuroAmount(values.price);
+    return cents !== null && cents <= MAXIMUM_PRICE_CENTS;
+  },
+  payeeIban: (values) =>
+    values.payeeIban.trim() === '' || IBAN_PATTERN.test(normaliseIban(values.payeeIban)),
+  whatsappUrl: (values) =>
+    values.whatsappUrl.trim() === '' || WHATSAPP_URL_PATTERN.test(values.whatsappUrl.trim()),
+};
+
+const FIELD_NAMES: readonly SettingsFieldName[] = [
+  'shotgunOpensAt',
+  'price',
+  'payeeIban',
+  'whatsappUrl',
+];
+
+export function listInvalidSettingsFields(
+  values: RegistrationSettingsFormValues,
+): readonly SettingsFieldName[] {
+  return FIELD_NAMES.filter((name) => !FIELD_CHECKS[name](values));
+}
+
+export function buildSettingsPayload(
+  values: RegistrationSettingsFormValues,
+): EditionSettingsVariables {
+  return {
+    shotgunOpensAt:
+      values.shotgunOpensAt === '' ? null : new Date(values.shotgunOpensAt).toISOString(),
+    soloSeats: values.soloSeats,
+    relaySeats: values.relaySeats,
+    relayTeamSize: values.relayTeamSize,
+    priceCents: parseEuroAmount(values.price),
+    payeeIban: readOptionalText(normaliseIban(values.payeeIban)),
+    weroHandle: readOptionalText(values.weroHandle),
+    whatsappUrl: readOptionalText(values.whatsappUrl),
+    requiresLicenceOrPps: values.requiresLicenceOrPps,
+    organiserEmails: [...values.organiserEmails],
+    stations: [...values.stations],
+  };
+}
+
+export function stepCounter(value: number, step: number, bounds: SeatCounterBounds): number {
+  return Math.min(bounds.maximum, Math.max(bounds.minimum, value + step));
+}
+
+const organiserEmailSchema = z.email();
+
+export function addOrganiserEmail(
+  emails: readonly string[],
+  candidate: string,
+): readonly string[] | null {
+  const email = candidate.trim().toLowerCase();
+  if (!organiserEmailSchema.safeParse(email).success) return null;
+  if (emails.includes(email)) return null;
+  return [...emails, email];
+}
+
+export function removeOrganiserEmail(emails: readonly string[], email: string): readonly string[] {
+  return emails.filter((entry) => entry !== email);
+}
