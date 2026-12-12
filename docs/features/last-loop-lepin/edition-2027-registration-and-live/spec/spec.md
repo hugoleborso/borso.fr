@@ -60,7 +60,7 @@ Approved by the operator on 2026-12-11: "ok go pour le plan, enchaine jusqu'à l
   - 404.
 - Desktop screens: Accueil, Live and Compte.
 - Night versions: Accueil, Live, Fiche and Live desktop.
-- The site moves from today's fixed dark palette (`styles/tokens.css:10-12`) to the canvas's day palette, with night mode at sunset.
+- The site moves from today's fixed dark palette (`styles/tokens.css:10-12`) to the canvas's day palette, with the night palette when the device's system theme is dark.
 
 ## Use cases / edge cases
 
@@ -96,7 +96,7 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 7. **Race day.** Each passage at a station and each loop finish is recorded.
    - The live map, the list and the feed update.
    - Followers get a push.
-8. The runner sheet shows loop splits, rank and status: in race, DNF on loop N, or DNS.
+8. The runner sheet shows loop splits, rank and status: in race, finisher, DNF on loop N, or DNS. A runner still in the race when the race is over is a finisher.
 9. After the edition, it appears in the Archives with its top 5.
 
 **Edge cases**
@@ -108,7 +108,7 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 - A relay team is complete only with exactly `relayTeamSize` members who each signed. It takes one relay seat, from its own quota, and appears in its own ranking. Each member signs their own waiver.
 - An organiser changes the seat count after opening: winners and waitlist are recomputed, but a confirmed bib is never taken back.
 - A spectator on iPhone can get push only after adding the site to the Home Screen. The site says so at the moment they tap the bell.
-- Night falls during the race: the site switches palette at the edition's stored sunset (`editions.sunset_at`). The runner or spectator can force day or night.
+- The device switches to dark mode: the site follows its system theme live, with no toggle of its own.
 - Stations move between editions: the organisers redraw them in config before the edition goes live.
 
 **Error cases**
@@ -133,11 +133,16 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 | 17 | Who writes the waiver and rules text? | The implementer drafts it · the organisers supply it before merge | **The implementer drafts a French text** (session, 2026-12-11). It is served as a page, not a PDF, so the stored hash matches what the runner read. The organisers correct it in the pull request. |
 | 18 | Can an organiser refund or withdraw a runner who has already raced? | Yes, the punches go with the runner · No, the race is corrected first | **No** (session, 2026-12-11, found by technical validation). A runner with a loop punch, a station passage or a recorded did-not-finish keeps the bib. The admin answers "runner has raced" and points to the Corrections tab. This keeps every punch attached to a runner. |
 | 19 | When does the live race read finished? | When one runner is left · when nobody can still beat the last one standing | **When the field is decided** (session, 2026-12-12, found by visual validation). Nobody is in race, or the last one standing has completed more loops than every rival. A lone entrant never ends the race before `endsAt`. |
+| 21 | Is there a finisher status? | No, a runner reads in race after the end · **finisher** | **Finisher** (operator, 2026-12-12: "Prévois un statut finisher (le top 4 2026)"). A runner still in the race when the race is over is a finisher: every runner left at `endsAt`, as the four who completed loop 15 in 2026, or the last one standing when the field is decided (row 19). Derived on read, no stored column. |
+| 22 | Which admin tab opens first? | Pointage always · **Shotgun while the shotgun runs** | **Shotgun first while the edition is in setup, Pointage first once it is live or finished** (operator, 2026-12-12: "l'admin s'ouvre sur la gestion du shotgun d'abord si le shotgun n'est pas fini"; the session reads "not finished" as the registration period before the race starts). |
+| 23 | Explanation sentences on screens | Keep short help sentences · **none** | **None, ever** (operator, 2026-12-12: "on veut jamais de phrase d'explication c'est toujours mal venu"). Screens carry labels, figures and actions. Legal text, errors and confirmations stay. |
+| 24 | Where does prod read the first organiser? | `cdk.json` context · **a GitHub repository variable** | **The repository variable `LAST_LOOP_LEPIN_ORGANISER_EMAILS`** (operator, 2026-12-12, who named his own address as the only first organiser). No email is written in a tracked file. Later organisers are added from Admin config. |
+| 25 | Will the seat count change after opening? | — | **No** (operator, 2026-12-12). The handover's seat-count race (technical validation, E03) stays covered by the next sweep and needs no more work. |
 | 20 | Is there a receipt? | No · a printable page from Mon compte | **A printable page** (session, 2026-12-12, from the canvas "REÇU" stub). It states the amount recorded when the organiser marked the bib paid, not the current price. Every relay member sees the team's receipt, because the team paid once. |
 | 8 | Station passages | Volunteer, QR or NFC, GPS | Capture is decided in another session (operator, 2026-12-11). This spec stores a `station passage` with a `source`, and the admin edits the station list per edition: name and km along the track. |
 | 9 | Self-punch | **Only the signed-in runner for their own bib, and organisers for everyone** · keep it open | **Runner and organisers** (operator, 2026-12-11). A signed-in runner punches their own finish. For a relay, any member punches the team's loop and picks who ran it. Organisers punch everyone from the admin. Spectators no longer see a punch button. |
 | 10 | Push | **Web Push with VAPID**, reusing the `web-push.adapter.ts` that `talos` and `pragma` already ship · email (SES) | **Web Push** (operator, 2026-12-11). Pushes cover shotgun opening, seat won, payment reminder, bib confirmed and each passage of a followed runner. On iPhone the site explains the Home Screen step when the bell is tapped. A third app importing the adapter moves it into `@borso/shared` (admission rule). It needs one VAPID secret. |
-| 11 | Night switch | **Stored `sunset_at` / `sunrise_at`, plus a manual toggle** · a suncalc dependency | **Stored times plus a toggle** (session, 2026-12-11). They are on `editions` today, so no new dependency. |
+| 11 | Night switch | Stored `sunset_at` / `sunrise_at`, plus a manual toggle · a suncalc dependency · **the device's system theme** | **The system theme** (operator, 2026-12-12: "J'aimerais qu'il suive le thème système", replacing stored times plus a toggle from 2026-12-11). The site has no theme toggle and no sunset switch. |
 | 12 | Basemaps | Esri dark (today) · **IGN WMTS Plan and Ortho, plus the topo view** | **IGN** (session, 2026-12-11), as on the approved canvas. Tiles loaded with no key (measured 200). Usage is free and unlimited (cartes.gouv.fr/cgu). The plan reads each layer's attribution text from its metadata. |
 | 13 | Archived runner pages | Today `/r/:slug` reads only the current edition (`RunnerProfilePage.tsx:236`) | **`/r/:edition/:slug`** (session, 2026-12-11). Defect found, fixed here. |
 | 14 | Punch correction screen | The API exists (`PUT /api/admin/punches/:id`) but has no caller | **Wire it into the Corrections tab** (session, 2026-12-11). Defect found, fixed here. |
@@ -207,7 +212,7 @@ interface StationPassage { editionSlug: string; runnerSlug: string; stationId: s
 - **Unit tests at 100 %** on the pure cores:
   - shotgun ranking and seat assignment, including deadlines, withdrawals and seat-count changes;
   - payment reference generation;
-  - the night switch;
+  - the system theme;
   - station passage ordering;
   - who may self-punch.
 - **Visual validation** drives every happy-path step and edge case above on the seeded local app, at 375 px and on desktop, in day and night.
