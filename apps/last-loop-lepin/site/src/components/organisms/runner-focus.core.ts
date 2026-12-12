@@ -140,7 +140,7 @@ export function buildRunnerFocus(inputs: RunnerFocusInputs): RunnerFocus {
     entry,
     loopIndex,
     nodes,
-    nextNode: selectNextNode(nodes),
+    nextNode: entry.status.kind === 'in-race' ? selectNextNode(nodes) : null,
     arrival: projectLoopArrival(edition, entry, inputs.nowMs),
   };
 }

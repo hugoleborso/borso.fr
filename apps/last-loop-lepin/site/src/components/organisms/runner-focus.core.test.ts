@@ -118,6 +118,16 @@ describe('buildRunnerFocus', () => {
     });
   });
 
+  it('points an out runner at no next node and projects no arrival', () => {
+    const focus = buildRunnerFocus(
+      focusInputs({
+        entry: entry('running', { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' }, 0),
+      }),
+    );
+    expect(focus.nextNode).toBeNull();
+    expect(focus.arrival).toBeNull();
+  });
+
   it('closes the loop with the recorded finish', () => {
     const focus = buildRunnerFocus(
       focusInputs({
