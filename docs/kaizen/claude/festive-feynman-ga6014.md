@@ -82,3 +82,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-12 05:21] `fix-visual-5` the live page answered the 404 screen; the live view is served at / (where: http://localhost:5173/live)
 - [2026-12-12 05:21] `fix-visual-5` the test file imported selectRaceClockMs and listUpcomingEditions with no test calling them; typecheck and lint stayed green and only the per-file coverage gate caught it (where: apps/last-loop-lepin/site/src/components/organisms/spectator.core.test.ts)
 - [2026-12-12 05:21] `fix-visual-5` the default admin tab (punch) was fifth, offscreen at 375 px once the tab row scrolls (where: apps/last-loop-lepin/site/src/components/organisms/admin-tabs.core.ts ADMIN_TABS)
+- [2026-12-12 05:53] `visual-validation-6` listed in --help, answers 'Unknown command: addinitscript' on 0.45.0; a Google stub was served through network route --body instead (where: agent-browser addinitscript)
+- [2026-12-12 05:53] `visual-validation-6` first click plus 'dialog accept' left the edition in setup; a second click and accept set it live; the page kept showing 'statut : setup' until reload (where: admin DÉMARRER LA COURSE, agent-browser --session orga)
+- [2026-12-12 05:53] `visual-validation-6` refused top-level await as CJS; renamed to .mts to run sweepRegistrations (where: npx tsx <scratchpad>/sweep.ts)
