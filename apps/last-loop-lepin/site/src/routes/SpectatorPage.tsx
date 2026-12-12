@@ -25,6 +25,7 @@ import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { SelfPunchModal } from '../components/organisms/SelfPunchModal';
 import { ShotgunCard } from '../components/organisms/ShotgunCard';
 import {
+  canPunchForRunner,
   isRaceOver,
   isShowingAnnouncement,
   listFinishedEditions,
@@ -38,6 +39,7 @@ import { useSignedInAccount } from '../lib/queries/auth';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition, useEditionList } from '../lib/queries/editions';
 import { useFollowedRunners, useToggleFollow } from '../lib/queries/follows.queries';
+import { useMyRegistration } from '../lib/queries/registration.queries';
 import { useEditionPassages } from '../lib/queries/passages.queries';
 import { useLiveEvents, useStandings } from '../lib/queries/standings';
 import type {
@@ -73,6 +75,8 @@ export function SpectatorPage() {
   const followed = useFollowedRunners(racingSlug);
   const toggleFollow = useToggleFollow(racingSlug);
   const signedIn = useSignedInAccount();
+  const account = signedIn.data?.account ?? null;
+  const myRegistration = useMyRegistration(racingSlug, account !== null);
   const [chosenSlug, setChosenSlug] = useState<string | null>(null);
   const [punchingRunner, setPunchingRunner] = useState<RankedRunnerDto | null>(null);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
@@ -84,7 +88,8 @@ export function SpectatorPage() {
   const stations = registrationSettings.data?.registration.stations ?? EMPTY_STATIONS;
   const passageRows = passages.data?.passages ?? EMPTY_PASSAGES;
   const followedSlugs = new Set(followed.data?.runnerSlugs ?? EMPTY_FOLLOWED);
-  const canPunch = signedIn.data?.account !== null && signedIn.data?.account !== undefined;
+  const isOrganiser = account?.isOrganiser ?? false;
+  const ownRunnerSlug = myRegistration.data?.registration?.runnerSlug ?? null;
   const toggle = (runnerSlug: string, isFollowing: boolean) => {
     toggleFollow.mutate({ runnerSlug, isFollowing });
   };
@@ -101,11 +106,22 @@ export function SpectatorPage() {
         </div>
       </Show>
       <Show when={isShowingAnnouncement(currentEdition.isError, edition)}>
-        {listPresent(registrationSettings.data?.registration).map((settings) => (
-          <div key={settings.editionSlug} className="mx-auto w-full max-w-xl px-4 pt-6 sm:px-6">
-            <ShotgunCard settings={settings} nowMs={nowMs} locale={i18n.language} hasAction />
-          </div>
-        ))}
+        <div className="mx-auto grid w-full max-w-xl gap-4 px-4 pt-6 sm:px-6 lg:max-w-none lg:grid-cols-2 lg:items-start">
+          {listPresent(registrationSettings.data?.registration).map((settings) => (
+            <ShotgunCard
+              key={settings.editionSlug}
+              settings={settings}
+              nowMs={nowMs}
+              locale={i18n.language}
+              hasAction
+            />
+          ))}
+          {listPresent(edition).map((announced) => (
+            <div key={announced.slug} className="border-2 border-ink bg-card">
+              <CourseMap edition={announced} ranked={EMPTY_RANKED} now={now} stations={stations} />
+            </div>
+          ))}
+        </div>
         <UpcomingEditionCard
           upcoming={edition}
           archives={listFinishedEditions(editionList.data?.editions ?? [])}
@@ -184,7 +200,11 @@ export function SpectatorPage() {
                           onToggleFollow={() => {
                             toggle(entry.runner.slug, isFollowing);
                           }}
-                          canPunch={canPunch}
+                          canPunch={canPunchForRunner(
+                            isOrganiser,
+                            ownRunnerSlug,
+                            entry.runner.slug,
+                          )}
                           onPunch={() => {
                             setPunchingRunner(entry);
                           }}

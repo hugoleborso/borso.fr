@@ -10,6 +10,7 @@ import {
   formatLoopIndex,
   formatPace,
   formatPercent,
+  formatEditionYear,
   formatRaceDate,
   formatTimeOfDay,
 } from './formatters.utils';
@@ -36,6 +37,18 @@ describe('formatRaceDate', () => {
 
   it('spells the month out in English', () => {
     expect(formatRaceDate(new Date(2026, 5, 13), 'en-GB')).toBe('13 June 2026');
+  });
+});
+
+describe('formatEditionYear', () => {
+  it('reads the year of the edition race, not the year of today', () => {
+    expect(formatEditionYear('2027-05-01T10:00:00Z', new Date('2026-12-12T10:00:00Z'))).toBe(
+      '2027',
+    );
+  });
+
+  it('falls back to the year of today while no edition is announced', () => {
+    expect(formatEditionYear(null, new Date('2026-12-12T10:00:00Z'))).toBe('2026');
   });
 });
 

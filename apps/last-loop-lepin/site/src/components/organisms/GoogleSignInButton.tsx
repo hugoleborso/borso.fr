@@ -15,13 +15,18 @@ export function GoogleSignInButton({ clientId, onCredential }: GoogleSignInButto
   const [isUnavailable, setUnavailable] = useState(false);
   const attachButton = useCallback(
     (container: HTMLDivElement) => {
-      void mountGoogleSignInButton(container, {
-        clientId,
-        locale: i18n.language,
-        onCredential,
-      }).catch(() => {
+      const abandoned = new AbortController();
+      void mountGoogleSignInButton(
+        container,
+        { clientId, locale: i18n.language, onCredential },
+        abandoned.signal,
+      ).catch(() => {
+        if (abandoned.signal.aborted) return;
         setUnavailable(true);
       });
+      return () => {
+        abandoned.abort();
+      };
     },
     [clientId, i18n.language, onCredential],
   );

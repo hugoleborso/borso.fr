@@ -98,6 +98,8 @@ export interface PublicRegistrationSettingsDto {
   readonly shotgunOpensAt: string | null;
   readonly soloSeats: number;
   readonly relaySeats: number;
+  readonly soloSeatsLeft: number;
+  readonly relaySeatsLeft: number;
   readonly relayTeamSize: number;
   readonly priceCents: number | null;
   readonly relayPriceCents: number | null;
@@ -105,7 +107,10 @@ export interface PublicRegistrationSettingsDto {
   readonly stations: readonly StationDto[];
 }
 
-export interface EditionSettingsDto extends PublicRegistrationSettingsDto {
+export interface EditionSettingsDto extends Omit<
+  PublicRegistrationSettingsDto,
+  'soloSeatsLeft' | 'relaySeatsLeft'
+> {
   readonly organiserEmails: readonly string[];
   readonly payeeIban: string | null;
   readonly weroHandle: string | null;
@@ -160,6 +165,7 @@ export interface RegistrationDto {
   readonly transferDeclaredAt: string | null;
   readonly paymentInstructions: PaymentInstructionsDto | null;
   readonly bibLabel: string | null;
+  readonly runnerSlug: string | null;
   readonly whatsappUrl: string | null;
   readonly team: TeamDto | null;
   readonly waiver: WaiverStatusDto;

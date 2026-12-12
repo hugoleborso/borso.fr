@@ -2,10 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { testSeedRouter } from './__test/test-seed.controller';
 import { authRouter } from './auth/auth.controller';
-import {
-  adminEditionSettingsRouter,
-  editionRegistrationRouter,
-} from './edition/edition-settings.controller';
+import { adminEditionSettingsRouter } from './edition/edition-settings.controller';
 import { adminEditionRouter, editionRouter } from './edition/edition.controller';
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { answerUnhandledError } from './helpers/observability/unhandled-error.middleware';
@@ -17,7 +14,10 @@ import { adminPunchRouter } from './punch/punch.controller';
 import { selfPunchRouter } from './punch/self-punch.controller';
 import { rankingRouter } from './ranking/ranking.controller';
 import { adminRegistrationRouter } from './registration/admin-registration.controller';
-import { registrationRouter } from './registration/registration.controller';
+import {
+  editionRegistrationRouter,
+  registrationRouter,
+} from './registration/registration.controller';
 import { adminRunnerRouter, runnerRouter } from './runner/runner.controller';
 
 const TEST_SEED_FLAG = 'ALLOW_TEST_SEED';

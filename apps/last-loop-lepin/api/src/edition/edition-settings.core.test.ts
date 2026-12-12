@@ -8,6 +8,7 @@ import {
 } from './edition-settings.core';
 
 const OPENING = new Date('2027-01-17T11:00:00Z');
+const SEATS_LEFT = { solo: 12, relay: 1 };
 
 // @FollowsBlueprint test-pure-unit
 describe('edition settings', () => {
@@ -40,11 +41,12 @@ describe('edition settings', () => {
       whatsappUrl: 'https://chat.whatsapp.com/A',
       organiserEmails: ['a@example.fr'],
     };
-    const shown = projectPublicRegistrationSettings(settings);
+    const shown = projectPublicRegistrationSettings(settings, SEATS_LEFT);
     expect(shown.shotgunOpensAt).toBe('2027-01-17T11:00:00.000Z');
     expect(JSON.stringify(shown)).not.toMatch(/FR76|\+33|whatsapp|example\.fr/);
     expect(
-      projectPublicRegistrationSettings(buildDefaultEditionSettings('x')).shotgunOpensAt,
+      projectPublicRegistrationSettings(buildDefaultEditionSettings('x'), SEATS_LEFT)
+        .shotgunOpensAt,
     ).toBeNull();
   });
 
@@ -59,9 +61,18 @@ describe('edition settings', () => {
   it('shows the public the relay team price, or the bib price while none is set', () => {
     const settings = { ...buildDefaultEditionSettings('x'), priceCents: 4_000 };
     expect(
-      projectPublicRegistrationSettings({ ...settings, relayPriceCents: 10_000 }),
+      projectPublicRegistrationSettings({ ...settings, relayPriceCents: 10_000 }, SEATS_LEFT),
     ).toMatchObject({ priceCents: 4_000, relayPriceCents: 10_000 });
-    expect(projectPublicRegistrationSettings(settings).relayPriceCents).toBe(4_000);
+    expect(projectPublicRegistrationSettings(settings, SEATS_LEFT).relayPriceCents).toBe(4_000);
+  });
+
+  it('shows the public the seats left of each kind beside the seat counts', () => {
+    expect(
+      projectPublicRegistrationSettings(
+        { ...buildDefaultEditionSettings('x'), soloSeats: 50, relaySeats: 2 },
+        SEATS_LEFT,
+      ),
+    ).toMatchObject({ soloSeats: 50, relaySeats: 2, soloSeatsLeft: 12, relaySeatsLeft: 1 });
   });
 
   it('reads the seat counts per kind', () => {

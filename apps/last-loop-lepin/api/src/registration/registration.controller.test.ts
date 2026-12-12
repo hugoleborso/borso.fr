@@ -177,6 +177,24 @@ describe('registration controller', () => {
     expect(registration.paymentReference).toMatch(/^3L-[A-HJ-NP-Z2-9]{4}$/);
   });
 
+  it('shows the public one seat fewer for each bib held, and none once the seats are gone', async () => {
+    const seatsLeftSchema = z.object({
+      registration: z.object({ soloSeatsLeft: z.number(), relaySeatsLeft: z.number() }),
+    });
+    async function readSeatsLeft() {
+      const answer = await app.request(`/api/editions/${REGISTRATION_EDITION}/registration`);
+      return seatsLeftSchema.parse(await answer.json()).registration;
+    }
+    expect(await readSeatsLeft()).toEqual({ soloSeatsLeft: 2, relaySeatsLeft: 1 });
+    await click(await signInRunner(app, 'camille'));
+    expect(await readSeatsLeft()).toEqual({ soloSeatsLeft: 1, relaySeatsLeft: 1 });
+    vi.setSystemTime(new Date(AFTER_OPENING.getTime() + 1));
+    await click(await signInRunner(app, 'louis'));
+    vi.setSystemTime(new Date(AFTER_OPENING.getTime() + 2));
+    await click(await signInRunner(app, 'lou'));
+    expect(await readSeatsLeft()).toEqual({ soloSeatsLeft: 0, relaySeatsLeft: 1 });
+  });
+
   it('puts the third click on the waitlist of two seats, and refuses a second click by one person', async () => {
     const camille = await signInRunner(app, 'camille');
     await click(camille);

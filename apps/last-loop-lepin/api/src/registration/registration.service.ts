@@ -55,7 +55,10 @@ import type { RegistrationView, ShotgunRequestRecord } from './registration.type
 import { CURRENT_WAIVER_VERSION } from './waiver-text.core';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
-export { answerRegistrationError } from './registration-facts.service';
+export {
+  answerRegistrationError,
+  getPublicRegistrationSettings,
+} from './registration-facts.service';
 export { getTeamByCode, joinTeam } from './team.service';
 export { acceptWaiver, getCurrentWaiver } from './waiver.service';
 

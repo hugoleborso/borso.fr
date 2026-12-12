@@ -274,6 +274,7 @@ describe('projectRegistrationView', () => {
         weroHandle: '+33 6',
       },
       bibLabel: null,
+      runnerSlug: null,
       whatsappUrl: null,
       waiver: { currentVersion: '2027-01', acceptedVersion: null, acceptedAt: null },
     });
@@ -330,6 +331,7 @@ describe('projectRegistrationView', () => {
         teamId: 'team-1',
         paymentStatus: 'paid',
         transferDeclaredAt: NOW,
+        runnerSlug: 'les-lacustres',
       }),
       role: 'relay-captain',
       allocation: { requestId: 'request-1', status: 'confirmed', rank: 1, deadline: null },
@@ -347,6 +349,7 @@ describe('projectRegistrationView', () => {
     });
     expect(view).toMatchObject({
       bibLabel: 'R3',
+      runnerSlug: 'les-lacustres',
       whatsappUrl: 'https://chat.whatsapp.com/A',
       transferDeclaredAt: NOW.toISOString(),
       team: { completeness: { memberCount: 3, signedCount: 2, size: 4 } },

@@ -28,18 +28,23 @@ export function listOfferedKinds(
   return ['solo', 'relay'];
 }
 
-const SEAT_COUNT_BY_KIND: Readonly<
-  Record<RegistrationKindDto, (settings: PublicRegistrationSettingsDto) => number>
+export interface SeatTally {
+  readonly left: number;
+  readonly count: number;
+}
+
+const SEAT_TALLY_BY_KIND: Readonly<
+  Record<RegistrationKindDto, (settings: PublicRegistrationSettingsDto) => SeatTally>
 > = {
-  solo: (settings) => settings.soloSeats,
-  relay: (settings) => settings.relaySeats,
+  solo: (settings) => ({ left: settings.soloSeatsLeft, count: settings.soloSeats }),
+  relay: (settings) => ({ left: settings.relaySeatsLeft, count: settings.relaySeats }),
 };
 
-export function selectSeatCount(
+export function selectSeatTally(
   settings: PublicRegistrationSettingsDto,
   kind: RegistrationKindDto,
-): number {
-  return SEAT_COUNT_BY_KIND[kind](settings);
+): SeatTally {
+  return SEAT_TALLY_BY_KIND[kind](settings);
 }
 
 const PRICE_CENTS_BY_KIND: Readonly<

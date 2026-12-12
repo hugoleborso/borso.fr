@@ -56,3 +56,12 @@ export function isShowingAnnouncement(
   if (hasEditionFailed) return false;
   return selectSpectatorView(edition) === 'waiting';
 }
+
+export function canPunchForRunner(
+  isOrganiser: boolean,
+  ownRunnerSlug: string | null,
+  runnerSlug: string,
+): boolean {
+  if (isOrganiser) return true;
+  return ownRunnerSlug === runnerSlug;
+}

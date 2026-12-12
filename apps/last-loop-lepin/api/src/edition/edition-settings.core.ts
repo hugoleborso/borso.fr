@@ -29,6 +29,8 @@ export interface PublicRegistrationSettings {
   readonly shotgunOpensAt: string | null;
   readonly soloSeats: number;
   readonly relaySeats: number;
+  readonly soloSeatsLeft: number;
+  readonly relaySeatsLeft: number;
   readonly relayTeamSize: number;
   readonly priceCents: number | null;
   readonly relayPriceCents: number | null;
@@ -63,12 +65,15 @@ export function buildDefaultEditionSettings(editionSlug: string): EditionSetting
 
 export function projectPublicRegistrationSettings(
   settings: EditionSettings,
+  seatsLeft: SeatCounts,
 ): PublicRegistrationSettings {
   return {
     editionSlug: settings.editionSlug,
     shotgunOpensAt: settings.shotgunOpensAt?.toISOString() ?? null,
     soloSeats: settings.soloSeats,
     relaySeats: settings.relaySeats,
+    soloSeatsLeft: seatsLeft.solo,
+    relaySeatsLeft: seatsLeft.relay,
     relayTeamSize: settings.relayTeamSize,
     priceCents: settings.priceCents,
     relayPriceCents: selectRelayPriceCents(settings),

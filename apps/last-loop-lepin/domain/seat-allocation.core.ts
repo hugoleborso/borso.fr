@@ -142,6 +142,35 @@ export function allocateSeats(
   return [...allocateKind(solo, seats.solo, now), ...allocateKind(relay, seats.relay, now)];
 }
 
+const SEAT_TAKING_STATUSES: ReadonlySet<SeatStatus> = new Set(['holding', 'confirmed']);
+
+function countSeatsLeftOfKind(
+  kind: RegistrationKind,
+  requests: readonly Pick<SeatRequest, 'id' | 'kind'>[],
+  takenIds: ReadonlySet<string>,
+  seats: number,
+): number {
+  const taken = requests.filter((request) => request.kind === kind && takenIds.has(request.id));
+  return Math.max(seats - taken.length, 0);
+}
+
+// @FollowsBlueprint domain-shared-selection
+export function countSeatsLeft(
+  requests: readonly Pick<SeatRequest, 'id' | 'kind'>[],
+  allocations: readonly SeatAllocation[],
+  seats: SeatCounts,
+): SeatCounts {
+  const takenIds = new Set(
+    allocations
+      .filter((allocation) => SEAT_TAKING_STATUSES.has(allocation.status))
+      .map((allocation) => allocation.requestId),
+  );
+  return {
+    solo: countSeatsLeftOfKind('solo', requests, takenIds, seats.solo),
+    relay: countSeatsLeftOfKind('relay', requests, takenIds, seats.relay),
+  };
+}
+
 export function isHolding(allocation: SeatAllocation): allocation is HoldingAllocation {
   return allocation.status === 'holding';
 }

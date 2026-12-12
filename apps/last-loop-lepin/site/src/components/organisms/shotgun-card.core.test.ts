@@ -12,7 +12,7 @@ import {
   selectKindTabState,
   selectPriceCents,
   selectPriceLabelKey,
-  selectSeatCount,
+  selectSeatTally,
   selectSeatsLabelKey,
   selectShotgunPhase,
   splitCountdown,
@@ -30,6 +30,8 @@ function buildSettings(
     shotgunOpensAt: OPENS_AT,
     soloSeats: 50,
     relaySeats: 6,
+    soloSeatsLeft: 12,
+    relaySeatsLeft: 1,
     relayTeamSize: 4,
     priceCents: 4_000,
     relayPriceCents: 10_000,
@@ -69,10 +71,10 @@ describe('listOfferedKinds', () => {
   });
 });
 
-describe('selectSeatCount', () => {
-  it('reads the quota of the chosen kind', () => {
-    expect(selectSeatCount(buildSettings(), 'solo')).toBe(50);
-    expect(selectSeatCount(buildSettings(), 'relay')).toBe(6);
+describe('selectSeatTally', () => {
+  it('reads the seats left and the quota of the chosen kind', () => {
+    expect(selectSeatTally(buildSettings(), 'solo')).toEqual({ left: 12, count: 50 });
+    expect(selectSeatTally(buildSettings(), 'relay')).toEqual({ left: 1, count: 6 });
   });
 });
 

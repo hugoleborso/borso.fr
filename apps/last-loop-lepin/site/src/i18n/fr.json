@@ -15,7 +15,6 @@
   },
   "nav": {
     "brand": "Last Loop Lépin",
-    "edition-year": "2026",
     "race": "Course",
     "archives": "Archives",
     "admin": "Admin",
@@ -377,13 +376,16 @@
       "shotgun": "Aller au shotgun",
       "status": "Statut",
       "amount": "Montant",
-      "waiver": "Règlement signé",
+      "waiver": "Décharge",
+      "waiver-signed": "signée",
+      "waiver-unsigned": "non signée",
       "emergency-contact": "Contact d'urgence",
       "bib": "Dossard",
       "yes": "Oui",
       "no": "Non",
       "continue": "Continuer",
       "team": "Mon équipe",
+      "runner-sheet": "Ma fiche coureur",
       "whatsapp": "Groupe WhatsApp"
     }
   },
@@ -421,10 +423,10 @@
     "page-title": "Prends ton dossard",
     "no-edition": "Aucune édition n'est ouverte aux inscriptions.",
     "seats": {
-      "solo_one": "{{count}} dossard solo",
-      "solo_other": "{{count}} dossards solo",
-      "relay_one": "{{count}} dossard relais",
-      "relay_other": "{{count}} dossards relais"
+      "solo_one": "{{left}}/{{count}} dossard solo",
+      "solo_other": "{{left}}/{{count}} dossards solo",
+      "relay_one": "{{left}}/{{count}} dossard relais",
+      "relay_other": "{{left}}/{{count}} dossards relais"
     },
     "kind": {
       "solo": "Solo",
@@ -469,7 +471,7 @@
     "declare": "J'ai fait le virement",
     "declaring": "Envoi…",
     "details-pending": "Les orgas n'ont pas encore publié les coordonnées de paiement.",
-    "waitlisted": "Tu es numéro {{rank}} sur la liste d'attente. Nous t'écrirons si un dossard se libère.",
+    "waitlisted": "Tu es n° {{rank}} sur liste d'attente. Active les alertes : tu seras prévenu dès qu'un dossard se libère.",
     "see-confirmation": "Voir ma confirmation",
     "closed": "Cette inscription est close.",
     "waiver-title": "Signer le règlement",
@@ -638,5 +640,16 @@
     "start": "Suivre {{name}}",
     "stop": "Ne plus suivre {{name}}",
     "failed": "Le suivi n'a pas pu être enregistré. Réessaie."
+  },
+  "countdown": {
+    "separator": ":",
+    "unit": {
+      "days": "j",
+      "hours": "h"
+    },
+    "format": {
+      "minutes-seconds": "MM:SS",
+      "hours-minutes": "HH:MM"
+    }
   }
 }

@@ -26,6 +26,9 @@ Held by: `registration-sweep.service.test.ts` › announces the opening once to 
 - The first requests of each kind hold the seats, a paid request always keeps its seat, and withdrawn, refunded and expired requests hold none.
 Held by: `domain/seat-allocation.core.test.ts` › keeps a paid request confirmed even past the seat count, and counts it against the seats
 
+- The public sees the seats left of each kind: its seat count less its holding and confirmed requests, never below zero.
+Held by: `domain/seat-allocation.core.test.ts` › takes a seat off its own kind for each holding or paid request
+
 - A winner's 72 hours start at the click; a seat freed later starts its new holder's 72 hours when the sweep hands it over, never earlier.
 Held by: `domain/seat-allocation.core.test.ts` › seats raised after expiries give the waitlist a fresh deadline, not one already passed
 

@@ -1,10 +1,5 @@
 import { normaliseEmail } from '../auth/auth.core';
-import {
-  buildDefaultEditionSettings,
-  type EditionSettings,
-  projectPublicRegistrationSettings,
-  type PublicRegistrationSettings,
-} from './edition-settings.core';
+import { buildDefaultEditionSettings, type EditionSettings } from './edition-settings.core';
 import {
   findEditionSettings,
   listEditionSlugsWithOpenedShotgun,
@@ -34,12 +29,6 @@ export async function getEditionSettingsOfExistingEdition(
 ): Promise<EditionSettings> {
   await getEdition(editionSlug);
   return getEditionSettings(editionSlug);
-}
-
-export async function getPublicRegistrationSettings(
-  editionSlug: string,
-): Promise<PublicRegistrationSettings> {
-  return projectPublicRegistrationSettings(await getEditionSettingsOfExistingEdition(editionSlug));
 }
 
 // @FollowsBlueprint service-orchestration

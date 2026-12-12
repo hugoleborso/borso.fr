@@ -16,12 +16,24 @@ import {
   findMyRegistration,
   getCurrentWaiver,
   getMyProfile,
+  getPublicRegistrationSettings,
   getTeamByCode,
   joinTeam,
   replaceMyProfile,
   requestSeat,
   withdrawMyRegistration,
 } from './registration.service';
+
+// @FollowsBlueprint controller-public-router
+const editionRegistrationRouter = new Hono().get('/:slug/registration', async (context) => {
+  try {
+    const registration = await getPublicRegistrationSettings(context.req.param('slug'), new Date());
+    return context.json({ registration });
+  } catch (error) {
+    const refusal = answerRegistrationError(error);
+    return context.json(refusal.body, refusal.status);
+  }
+});
 
 // @FollowsBlueprint controller-public-router
 const registrationRouter = new Hono()
@@ -163,4 +175,4 @@ const registrationRouter = new Hono()
     },
   );
 
-export { registrationRouter };
+export { editionRegistrationRouter, registrationRouter };

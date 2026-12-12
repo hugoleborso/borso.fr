@@ -13,8 +13,8 @@ import {
   listOfferedKinds,
   selectPriceCents,
   selectPriceLabelKey,
-  selectSeatCount,
   selectSeatsLabelKey,
+  selectSeatTally,
   selectShotgunPhase,
   splitCountdown,
 } from './shotgun-card.core';
@@ -56,7 +56,7 @@ export function ShotgunCard({ settings, nowMs, locale, hasAction }: ShotgunCardP
         </h2>
         <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.1em]">
           {listOfferedKinds(settings)
-            .map((kind) => t(selectSeatsLabelKey(kind), { count: selectSeatCount(settings, kind) }))
+            .map((kind) => t(selectSeatsLabelKey(kind), { ...selectSeatTally(settings, kind) }))
             .join(' · ')}
         </span>
       </div>

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RegistrationDto, RunnerProfileDto } from '../../lib/race.types';
+import { composeEditionRunnerPath } from '../../routes/route.core';
 import { Show } from '../atoms/Show';
 import { ActionLink } from '../molecules/ActionLink';
 import {
@@ -72,8 +73,8 @@ export function RegistrationSummary({ registration, profile, locale }: Registrat
               value={t(
                 selectLabel(
                   hasSignedCurrentWaiver(current.waiver),
-                  'account.registration.yes',
-                  'account.registration.no',
+                  'account.registration.waiver-signed',
+                  'account.registration.waiver-unsigned',
                 ),
               )}
             />
@@ -99,6 +100,15 @@ export function RegistrationSummary({ registration, profile, locale }: Registrat
               {t('account.registration.team')}
             </ActionLink>
           </Show>
+          {listPresent(current.runnerSlug).map((runnerSlug) => (
+            <ActionLink
+              key="runner-sheet"
+              href={composeEditionRunnerPath(current.editionSlug, runnerSlug)}
+              variant="secondary"
+            >
+              {t('account.registration.runner-sheet')}
+            </ActionLink>
+          ))}
           {listPresent(current.whatsappUrl).map((whatsappUrl) => (
             <a
               key="whatsapp"

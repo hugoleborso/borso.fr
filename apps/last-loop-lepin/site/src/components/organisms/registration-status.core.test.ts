@@ -31,6 +31,7 @@ function buildRegistration(overrides: Partial<RegistrationDto> = {}): Registrati
     transferDeclaredAt: null,
     paymentInstructions: null,
     bibLabel: null,
+    runnerSlug: null,
     whatsappUrl: null,
     team: null,
     waiver: { currentVersion: '2027-01', acceptedVersion: null, acceptedAt: null },

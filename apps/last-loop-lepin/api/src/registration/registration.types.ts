@@ -126,6 +126,7 @@ export interface RegistrationView {
   readonly transferDeclaredAt: string | null;
   readonly paymentInstructions: PaymentInstructions | null;
   readonly bibLabel: string | null;
+  readonly runnerSlug: string | null;
   readonly whatsappUrl: string | null;
   readonly team: TeamView | null;
   readonly waiver: WaiverStatus;

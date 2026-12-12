@@ -4,6 +4,7 @@ import { projectCountdownDisplay } from './countdown.utils';
 const SECOND_MS = 1_000;
 const MINUTE_MS = 60 * SECOND_MS;
 const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
 
 // @FollowsBlueprint test-pure-unit
 describe('projectCountdownDisplay', () => {
@@ -34,13 +35,26 @@ describe('projectCountdownDisplay', () => {
     expect(display.rightDigits).toEqual(['4', '0']);
   });
 
-  it('caps the hour pair at ninety nine', () => {
-    const display = projectCountdownDisplay(150 * HOUR_MS);
-    expect(display.leftDigits).toEqual(['9', '9']);
+  it('still reads hours and minutes one second before one hundred hours', () => {
+    const display = projectCountdownDisplay(100 * HOUR_MS - SECOND_MS);
+    expect(display).toEqual({
+      leftDigits: ['9', '9'],
+      rightDigits: ['5', '9'],
+      format: 'HH:MM',
+    });
   });
 
-  it('announces the value and the format together', () => {
-    const display = projectCountdownDisplay(3 * MINUTE_MS + 7 * SECOND_MS);
-    expect(display.accessibleValue).toBe('03:07 MM:SS');
+  it('switches to days and hours at one hundred hours', () => {
+    const display = projectCountdownDisplay(100 * HOUR_MS);
+    expect(display).toEqual({ leftDigits: ['0', '4'], rightDigits: ['0', '4'], format: 'DD:HH' });
+  });
+
+  it('reads three digits of days and the hours left in the day, months before the start', () => {
+    const display = projectCountdownDisplay(139 * DAY_MS + 4 * HOUR_MS + 59 * MINUTE_MS);
+    expect(display).toEqual({
+      leftDigits: ['1', '3', '9'],
+      rightDigits: ['0', '4'],
+      format: 'DD:HH',
+    });
   });
 });

@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getCurrentTime } from '../../clock-store';
+import { formatEditionYear } from '../../lib/formatters.utils';
 import { useCurrentEdition } from '../../lib/queries/editions';
 import {
   navigate,
@@ -34,13 +36,17 @@ const ENTRIES: readonly NavigationEntry[] = [
 export function NavigationBar() {
   const { t } = useTranslation();
   const pathname = useSyncExternalStore(subscribeLocation, readPathname, readServerPathname);
-  useCurrentEdition();
+  const currentEdition = useCurrentEdition();
+  const editionYear = formatEditionYear(
+    currentEdition.data?.edition?.startsAt ?? null,
+    new Date(getCurrentTime()),
+  );
   return (
     <nav className="sticky top-0 z-5 flex flex-wrap items-center gap-4 min-h-14 px-6 py-2 border-b border-line bg-bg">
       <div className="flex items-center gap-3 font-display text-[14px] font-bold uppercase tracking-[0.02em]">
         <span className="relative shrink-0 w-[22px] h-[22px] rounded-full border-[1.5px] border-ink after:content-[''] after:absolute after:inset-1 after:rounded-full after:border-[1.5px] after:border-accent after:border-r-transparent after:border-b-transparent after:rotate-[-30deg]" />
         <span>{t('nav.brand')}</span>
-        <small className="ml-1 font-medium text-ink-3">{t('nav.edition-year')}</small>
+        <small className="ml-1 font-medium text-ink-3">{editionYear}</small>
       </div>
       <div className={NAVIGATION_LIST_CLASS}>
         {ENTRIES.map((entry) => (

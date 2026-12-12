@@ -3,6 +3,7 @@ import { buildBibLabel } from '@domain/bib-label.core';
 import { CAPTAIN_SLOT_INDEX } from '@domain/registration-limits.core';
 import type { SeatAllocation } from '@domain/seat-allocation.core';
 import { type EditionSettings, selectRelayPriceCents } from '../edition/edition-settings.core';
+import type { TaggedFailure } from '../helpers/observability/error-reporting.core';
 import { buildPaymentInstructions } from './payment-method.core';
 import type {
   AdminRegistrationRow,
@@ -142,11 +143,6 @@ export function buildPaymentChange(
   return { ...runnerChange, paymentStatus: 'paid', paidAt, paidByAccountId };
 }
 
-export interface TaggedRefusal {
-  readonly name: string;
-  readonly tags: Readonly<Record<string, string>>;
-}
-
 const SHOTGUN_TAG = 'shotgun';
 const SHOTGUN_REQUEST_REFUSED = 'ShotgunRequestRefused';
 const SHOTGUN_COMMIT_CONFLICT = 'ShotgunCommitConflict';
@@ -156,7 +152,7 @@ const COMMIT_CONFLICT_TAG_VALUE = 'commit-conflict';
 export function selectShotgunFailure(
   refusal: RegistrationRefusal | null,
   isCommitConflict: boolean,
-): TaggedRefusal | null {
+): TaggedFailure | null {
   if (refusal !== null) return { name: SHOTGUN_REQUEST_REFUSED, tags: { [SHOTGUN_TAG]: refusal } };
   if (isCommitConflict) {
     return { name: SHOTGUN_COMMIT_CONFLICT, tags: { [SHOTGUN_TAG]: COMMIT_CONFLICT_TAG_VALUE } };
@@ -167,7 +163,7 @@ export function selectShotgunFailure(
 const PAYMENT_TAG = 'payment';
 const PAYMENT_REFUSED = 'PaymentMarkRefused';
 
-export function buildPaymentRefusal(refusal: RegistrationRefusal): TaggedRefusal {
+export function buildPaymentRefusal(refusal: RegistrationRefusal): TaggedFailure {
   return { name: PAYMENT_REFUSED, tags: { [PAYMENT_TAG]: refusal } };
 }
 
@@ -283,6 +279,7 @@ export function projectRegistrationView(facts: RegistrationFacts): RegistrationV
     transferDeclaredAt: toIsoOrNull(request.transferDeclaredAt),
     paymentInstructions: projectPaymentInstructions(facts),
     bibLabel: facts.bib === null ? null : buildBibLabel(facts.bib, request.kind),
+    runnerSlug: request.runnerSlug,
     whatsappUrl: isConfirmed ? facts.settings.whatsappUrl : null,
     team: facts.team,
     waiver: {

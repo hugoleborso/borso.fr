@@ -89,18 +89,52 @@ export function selectButtonWidth(containerWidth: number): number {
   return Math.min(WIDEST_BUTTON_PIXELS, Math.max(NARROWEST_BUTTON_PIXELS, containerWidth));
 }
 
+interface CredentialTarget {
+  handle: (credential: string) => void;
+}
+
+interface InitializedGoogleIdentity {
+  readonly googleIdentity: GoogleAccountsId;
+  readonly credentialTarget: CredentialTarget;
+}
+
+const initializedIdentityByClientId = new Map<string, Promise<InitializedGoogleIdentity>>();
+
+function initializeGoogleIdentity(
+  clientId: string,
+  onCredential: (credential: string) => void,
+): Promise<InitializedGoogleIdentity> {
+  const initialized = initializedIdentityByClientId.get(clientId);
+  if (initialized !== undefined) return initialized;
+  const initializing = loadGoogleIdentity().then((googleIdentity) => {
+    const credentialTarget: CredentialTarget = { handle: onCredential };
+    googleIdentity.initialize({
+      client_id: clientId,
+      callback: (response) => {
+        credentialTarget.handle(response.credential);
+      },
+      ux_mode: 'popup',
+    });
+    return { googleIdentity, credentialTarget };
+  });
+  initializedIdentityByClientId.set(clientId, initializing);
+  initializing.catch(() => {
+    initializedIdentityByClientId.delete(clientId);
+  });
+  return initializing;
+}
+
 export async function mountGoogleSignInButton(
   container: HTMLElement,
   mount: GoogleSignInButtonMount,
+  signal: AbortSignal,
 ): Promise<void> {
-  const googleIdentity = await loadGoogleIdentity();
-  googleIdentity.initialize({
-    client_id: mount.clientId,
-    callback: (response) => {
-      mount.onCredential(response.credential);
-    },
-    ux_mode: 'popup',
-  });
+  const { googleIdentity, credentialTarget } = await initializeGoogleIdentity(
+    mount.clientId,
+    mount.onCredential,
+  );
+  if (signal.aborted) return;
+  credentialTarget.handle = mount.onCredential;
   googleIdentity.renderButton(container, {
     type: 'standard',
     theme: 'outline',

@@ -24,6 +24,10 @@ export function formatRaceDate(instant: Date, locale: string): string {
   });
 }
 
+export function formatEditionYear(startsAt: string | null, today: Date): string {
+  return `${new Date(startsAt ?? today).getFullYear()}`;
+}
+
 export function formatClockTime(instant: Date, locale: string): string {
   return instant.toLocaleTimeString(locale, {
     hour: '2-digit',

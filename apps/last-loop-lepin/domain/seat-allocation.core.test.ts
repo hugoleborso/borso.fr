@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocateSeats,
+  countSeatsLeft,
   isHolding,
   type SeatRequest,
   selectSweepActions,
@@ -228,5 +229,48 @@ describe('selectSweepActions', () => {
       later,
     );
     expect(allocation?.deadline).toEqual(new Date(later.getTime() + 72 * HOUR_MS));
+  });
+});
+
+function seatsLeft(requests: readonly SeatRequest[], seats = { solo: 3, relay: 2 }) {
+  return countSeatsLeft(requests, allocateSeats(requests, seats, NOW), seats);
+}
+
+describe('countSeatsLeft', () => {
+  it('leaves every seat free while nobody asked for one', () => {
+    expect(seatsLeft([])).toEqual({ solo: 3, relay: 2 });
+  });
+
+  it('takes a seat off its own kind for each holding or paid request', () => {
+    expect(
+      seatsLeft([
+        request('a'),
+        request('b', { paymentStatus: 'paid' }),
+        request('c', { kind: 'relay' }),
+      ]),
+    ).toEqual({ solo: 1, relay: 1 });
+  });
+
+  it('gives back the seat of a withdrawn, refunded or expired request', () => {
+    expect(
+      seatsLeft(
+        [
+          request('a', { withdrawnAt: NOW }),
+          request('b', { paymentStatus: 'refunded' }),
+          request('c', { expiredAt: NOW }),
+          request('d'),
+        ],
+        { solo: 2, relay: 0 },
+      ),
+    ).toEqual({ solo: 1, relay: 0 });
+  });
+
+  it('never goes below zero when paid bibs outnumber the seats left after a cut', () => {
+    expect(
+      seatsLeft(
+        [request('a', { paymentStatus: 'paid' }), request('b', { paymentStatus: 'paid' })],
+        { solo: 1, relay: 0 },
+      ),
+    ).toEqual({ solo: 0, relay: 0 });
   });
 });

@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
@@ -21,7 +22,13 @@ import {
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
-import { RUNNER_ROW_CLASS, RUNNER_ROW_RANK_CLASS } from './runner-row-styles';
+import { RUNNER_ROW_RANK_CLASS } from './runner-row-styles';
+
+const PUNCH_ROW_CLASS =
+  'grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 min-w-0 px-3 py-2.5 border-b border-line-soft sm:grid-cols-[32px_minmax(0,1fr)_auto_auto] sm:px-5';
+
+const PUNCH_TIME_CELL_CLASS =
+  'col-span-2 col-start-2 row-start-2 sm:col-span-1 sm:col-start-auto sm:row-start-auto';
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
@@ -74,7 +81,7 @@ function PunchTimeField({
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-1">
+    <span className={clsx('flex min-w-0 items-center gap-2', PUNCH_TIME_CELL_CLASS)}>
       <input
         type="time"
         className={INPUT_CLASS}
@@ -129,7 +136,7 @@ function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: Run
             <li className="py-1.5 text-ink-3">{t('admin.corrections.no-punch')}</li>
           </Show>
           {rows.map((punch) => (
-            <li key={punch.id} className={RUNNER_ROW_CLASS}>
+            <li key={punch.id} className={PUNCH_ROW_CLASS}>
               <span className={RUNNER_ROW_RANK_CLASS}>
                 {t('common.loop-short', { loop: punch.loopIndex })}
               </span>
@@ -144,19 +151,21 @@ function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: Run
                 />
               </Show>
               <Show when={punch.voidedAt !== null}>
-                <span className="font-mono tabular-nums text-ink-3">
+                <span className={clsx('font-mono tabular-nums text-ink-3', PUNCH_TIME_CELL_CLASS)}>
                   {formatHourMinute(new Date(punch.finishedAt))}
                 </span>
               </Show>
-              <Pill tone={selectPunchTone(punch.voidedAt)}>
-                {t(
-                  selectLabel(
-                    punch.voidedAt === null,
-                    'admin.corrections.valid',
-                    'admin.corrections.voided',
-                  ),
-                )}
-              </Pill>
+              <span>
+                <Pill tone={selectPunchTone(punch.voidedAt)}>
+                  {t(
+                    selectLabel(
+                      punch.voidedAt === null,
+                      'admin.corrections.valid',
+                      'admin.corrections.voided',
+                    ),
+                  )}
+                </Pill>
+              </span>
               <Show when={punch.voidedAt === null}>
                 <Button
                   variant="danger"

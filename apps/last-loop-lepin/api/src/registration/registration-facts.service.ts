@@ -1,11 +1,16 @@
-import { allocateSeats, type SeatAllocation } from '@domain/seat-allocation.core';
+import { allocateSeats, countSeatsLeft, type SeatAllocation } from '@domain/seat-allocation.core';
 import { collectAccountsById } from '../auth/auth.service';
 import {
   EditionNotFoundError,
   type EditionSettings,
   getEditionSettings,
+  getEditionSettingsOfExistingEdition,
   selectSeatCounts,
 } from '../edition/edition-settings.service';
+import {
+  projectPublicRegistrationSettings,
+  type PublicRegistrationSettings,
+} from '../edition/edition-settings.core';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import type { DatabaseExecutor } from '../database/client';
 import { hasRunnerAPassage } from '../passage/passage.service';
@@ -75,6 +80,21 @@ export async function readEditionAllocation(
     requests,
     allocationById: new Map(allocations.map((allocation) => [allocation.requestId, allocation])),
   };
+}
+
+// @FollowsBlueprint service-read-model
+export async function getPublicRegistrationSettings(
+  editionSlug: string,
+  now: Date,
+): Promise<PublicRegistrationSettings> {
+  const settings = await getEditionSettingsOfExistingEdition(editionSlug);
+  const allocation = await readEditionAllocation(settings, now);
+  const seatsLeft = countSeatsLeft(
+    allocation.requests,
+    [...allocation.allocationById.values()],
+    selectSeatCounts(settings),
+  );
+  return projectPublicRegistrationSettings(settings, seatsLeft);
 }
 
 export function getAllocation(allocation: EditionAllocation, requestId: string): SeatAllocation {

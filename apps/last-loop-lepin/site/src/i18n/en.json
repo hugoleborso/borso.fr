@@ -15,7 +15,6 @@
   },
   "nav": {
     "brand": "Last Loop Lépin",
-    "edition-year": "2026",
     "race": "Race",
     "archives": "Archives",
     "admin": "Admin",
@@ -377,13 +376,16 @@
       "shotgun": "Go to the shotgun",
       "status": "Status",
       "amount": "Amount",
-      "waiver": "Rules signed",
+      "waiver": "Waiver",
+      "waiver-signed": "signed",
+      "waiver-unsigned": "not signed",
       "emergency-contact": "Emergency contact",
       "bib": "Bib",
       "yes": "Yes",
       "no": "No",
       "continue": "Continue",
       "team": "My team",
+      "runner-sheet": "My runner sheet",
       "whatsapp": "WhatsApp group"
     }
   },
@@ -421,10 +423,10 @@
     "page-title": "Take your bib",
     "no-edition": "No edition is open for registration.",
     "seats": {
-      "solo_one": "{{count}} solo bib",
-      "solo_other": "{{count}} solo bibs",
-      "relay_one": "{{count}} relay bib",
-      "relay_other": "{{count}} relay bibs"
+      "solo_one": "{{left}}/{{count}} solo bib",
+      "solo_other": "{{left}}/{{count}} solo bibs",
+      "relay_one": "{{left}}/{{count}} relay bib",
+      "relay_other": "{{left}}/{{count}} relay bibs"
     },
     "kind": {
       "solo": "Solo",
@@ -469,7 +471,7 @@
     "declare": "I have sent the transfer",
     "declaring": "Sending…",
     "details-pending": "The organisers have not published the payment details yet.",
-    "waitlisted": "You are number {{rank}} on the waiting list. We will email you if a bib frees up.",
+    "waitlisted": "You are number {{rank}} on the waiting list. Turn on alerts to hear as soon as a bib frees up.",
     "see-confirmation": "See my confirmation",
     "closed": "This registration is closed.",
     "waiver-title": "Sign the rules",
@@ -638,5 +640,16 @@
     "start": "Follow {{name}}",
     "stop": "Stop following {{name}}",
     "failed": "Following could not be saved. Try again."
+  },
+  "countdown": {
+    "separator": ":",
+    "unit": {
+      "days": "d",
+      "hours": "h"
+    },
+    "format": {
+      "minutes-seconds": "MM:SS",
+      "hours-minutes": "HH:MM"
+    }
   }
 }

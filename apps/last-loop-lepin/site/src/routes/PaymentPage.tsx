@@ -8,6 +8,7 @@ import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
 import { WaiverConsent } from '../components/molecules/WaiverConsent';
 import { PaymentInstructionsCard } from '../components/organisms/PaymentInstructionsCard';
+import { PushAlertToggle } from '../components/organisms/PushAlertToggle';
 import {
   canDeclareTransfer,
   canWithdraw,
@@ -74,6 +75,9 @@ export function PaymentPage() {
           <p className="m-0 border-2 border-ink bg-sky p-4 text-[16px]">
             {t('payment.waitlisted', { rank: current.rank ?? 0 })}
           </p>
+          <div className="border-2 border-ink bg-forest p-3 text-paper">
+            <PushAlertToggle scope="my-registration" />
+          </div>
         </Show>
         <Show when={step === 'pay'}>
           {listPresent(current.paymentInstructions).map((instructions) => (

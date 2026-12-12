@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RaceEditionDto } from '../../lib/race.types';
 import {
+  canPunchForRunner,
   isRaceOver,
   listArchivedEditions,
   listFinishedEditions,
@@ -151,5 +152,21 @@ describe('isShowingAnnouncement', () => {
 
   it('is false once the edition is live', () => {
     expect(isShowingAnnouncement(false, buildEdition())).toBe(false);
+  });
+});
+
+describe('canPunchForRunner', () => {
+  it('lets the runner whose bib it is punch, or any member of that relay team through its runner', () => {
+    expect(canPunchForRunner(false, 'alice', 'alice')).toBe(true);
+    expect(canPunchForRunner(false, 'les-lacustres', 'les-lacustres')).toBe(true);
+  });
+
+  it('hides the punch from a spectator, signed in or not, and from another runner', () => {
+    expect(canPunchForRunner(false, null, 'alice')).toBe(false);
+    expect(canPunchForRunner(false, 'bob', 'alice')).toBe(false);
+  });
+
+  it('lets an organiser punch for any runner', () => {
+    expect(canPunchForRunner(true, null, 'alice')).toBe(true);
   });
 });
