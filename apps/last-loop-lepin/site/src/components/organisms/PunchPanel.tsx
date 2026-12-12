@@ -1,54 +1,77 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatBibNumber, formatLoopIndex, formatPace } from '../../lib/formatters.utils';
-import { useRegisterPunch } from '../../lib/queries/punches';
-import type { RaceEditionDto, RankedRunnerDto, RunnerDto } from '../../lib/race.types';
-import { countRunnersInRace } from '../../lib/runner-status.utils';
-import { initialsAvatar } from '../../lib/initials.utils';
-import { recordAnalyticsEvent } from '../../observability/sentry';
-import { Card, CardBody } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
-import { InitialsAvatar } from '../atoms/InitialsAvatar';
-import { Show } from '../atoms/Show';
-import { CardHeader } from '../atoms/CardHeader';
-import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
+import { formatLoopIndex } from '../../lib/formatters.utils';
+import { listPresent } from '../../lib/optional.utils';
+import { usePublicRegistrationSettings } from '../../lib/queries/edition-settings.queries';
 import {
+  useDeletePassage,
+  useEditionPassages,
+  useRecordPassage,
+} from '../../lib/queries/passages.queries';
+import { useRegisterPunch, useVoidPunch } from '../../lib/queries/punches';
+import type { RaceEditionDto, RankedRunnerDto, RunnerDto, StationDto } from '../../lib/race.types';
+import { recordAnalyticsEvent } from '../../observability/sentry';
+import { ErrorText } from '../atoms/ErrorText';
+import { type FilterChip, FilterChips } from '../atoms/FilterChips';
+import { HeadlineTicket } from '../atoms/HeadlineTicket';
+import { Select } from '../atoms/Select';
+import { Show } from '../atoms/Show';
+import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
+import { BibKeypad } from './BibKeypad';
+import {
+  buildUndoRequests,
+  collectStationPassers,
+  describeRunnerForPunch,
+  countPunchedTiles,
   EMPTY_PUNCH_OVERLAY,
+  filterPunchTiles,
+  FINISH_PLACE,
+  type LastMark,
   listPunchTiles,
+  listStationTiles,
   projectPunchLoopClock,
+  type PunchMode,
   type PunchOverlay,
+  type PunchTileFilter,
   type PunchTileTone,
+  readPunchId,
   selectPunchTileTone,
+  selectRunnerBibText,
   withoutPendingPunch,
   withPendingPunch,
 } from './punch-panel.core';
 
-const BIB_DIGITS = 3;
+const EMPTY_STATIONS: readonly StationDto[] = [];
+const EMPTY_PASSAGES: readonly {
+  readonly runnerSlug: string;
+  readonly stationId: string;
+  readonly loopIndex: number;
+}[] = [];
 
 const TILE_CLASS =
-  'relative flex flex-col gap-3 min-h-26 px-4 py-3 rounded-xl border text-left text-ink transition-[border-color,background,transform] duration-150 hover:border-ink-mute hover:bg-bg-elev-2 active:scale-[0.985] disabled:opacity-60 disabled:cursor-progress';
+  'flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
 
 const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
-  pending: 'bg-bg-elev border-line',
-  punched: 'bg-tile-punched border-accent',
-  late: 'bg-bg-elev border-warn-line',
+  pending: 'bg-bg-elev text-ink',
+  punched: 'bg-forest text-paper',
+  late: 'bg-bg-elev text-ink border-warn',
 };
 
-const CHECK_CLASS =
-  'absolute top-2.5 right-2.5 grid place-items-center w-5 h-5 rounded-full border-[1.5px] text-[12px] font-bold leading-none';
+const MODE_BUTTON_CLASS =
+  'min-h-11 font-mono text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors';
 
-const CHECK_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
-  pending: 'border-line text-transparent',
-  punched: 'bg-accent border-accent text-accent-ink',
-  late: 'border-line text-transparent',
-};
+const MODE_BUTTON_CLASS_BY_STATE = {
+  on: 'bg-ink text-paper',
+  off: 'bg-bg-elev text-ink',
+} as const;
 
-const META_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
-  pending: 'font-mono text-[11px] text-ink-3',
-  punched: 'font-mono text-[11px] font-semibold text-accent',
-  late: 'font-mono text-[11px] text-ink-3',
-};
+const PUNCH_MODES: readonly PunchMode[] = ['grid', 'keypad'];
+
+const MODE_LABEL_KEY = {
+  grid: 'admin.punch.mode-grid',
+  keypad: 'admin.punch.mode-keypad',
+} as const satisfies Readonly<Record<PunchMode, string>>;
 
 interface PunchPanelProps {
   readonly edition: RaceEditionDto;
@@ -66,102 +89,224 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
   const { t } = useTranslation();
   const [overlay, setOverlay] = useState<PunchOverlay>(EMPTY_PUNCH_OVERLAY);
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+  const [mode, setMode] = useState<PunchMode>('grid');
+  const [tileFilter, setTileFilter] = useState<PunchTileFilter>('to-punch');
+  const [punchPlace, setPunchPlace] = useState<string>(FINISH_PLACE);
+  const [lastMark, setLastMark] = useState<LastMark | null>(null);
   const registerPunch = useRegisterPunch();
+  const recordPassage = useRecordPassage();
+  const voidPunch = useVoidPunch();
+  const deletePassage = useDeletePassage();
+  const settings = usePublicRegistrationSettings(edition.slug);
+  const passages = useEditionPassages(edition.slug);
+  const stations = settings.data?.registration.stations ?? EMPTY_STATIONS;
 
   const clock = projectPunchLoopClock(edition.startsAt, edition.intervalMinutes, now.getTime());
-  const tiles = listPunchTiles(ranked, clock, overlay);
   const loopIndex = clock.currentLoopIndex;
+  const station = stations.find((candidate) => candidate.id === punchPlace) ?? null;
+  const tiles =
+    station === null
+      ? listPunchTiles(ranked, clock, overlay)
+      : listStationTiles(
+          ranked,
+          clock,
+          overlay,
+          collectStationPassers(passages.data?.passages ?? EMPTY_PASSAGES, station.id, loopIndex),
+        );
+  const isPending = registerPunch.isPending || recordPassage.isPending;
+  const punchedCount = countPunchedTiles(tiles);
+  const tileFilterChips: readonly FilterChip<PunchTileFilter>[] = [
+    {
+      value: 'to-punch',
+      label: t('admin.punch.filter-to-punch', { total: tiles.length - punchedCount }),
+      tone: 'alert',
+    },
+    {
+      value: 'punched',
+      label: t('admin.punch.filter-punched', { total: punchedCount }),
+      tone: 'done',
+    },
+  ];
 
-  function punchRunner(runner: RunnerDto): void {
+  function undoPending(runner: RunnerDto, error: unknown): void {
+    setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
+    setFailure(selectPunchError(error, runner.displayName));
+  }
+
+  function markRunner(runner: RunnerDto): void {
     setFailure(null);
     setOverlay((current) => withPendingPunch(current, loopIndex, runner.slug));
+    if (station !== null) {
+      recordPassage.mutate(
+        { editionSlug: edition.slug, runnerSlug: runner.slug, loopIndex, stationId: station.id },
+        {
+          onSuccess: () => {
+            setLastMark({
+              kind: 'passage',
+              stationId: station.id,
+              runnerSlug: runner.slug,
+              label: describeRunnerForPunch(runner),
+              loopIndex,
+            });
+          },
+          onError: (error: unknown) => {
+            undoPending(runner, error);
+          },
+        },
+      );
+      return;
+    }
     registerPunch.mutate(
       { editionSlug: edition.slug, runnerSlug: runner.slug },
       {
-        onSuccess: () => {
+        onSuccess: (body: unknown) => {
           recordAnalyticsEvent('loop_punched', {
             editionSlug: edition.slug,
             runnerSlug: runner.slug,
           });
+          const punchId = readPunchId(body);
+          if (punchId === null) return;
+          setLastMark({
+            kind: 'punch',
+            punchId,
+            runnerSlug: runner.slug,
+            label: describeRunnerForPunch(runner),
+            loopIndex,
+          });
         },
         onError: (error: unknown) => {
-          setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
-          setFailure(selectPunchError(error, runner.displayName));
+          undoPending(runner, error);
         },
       },
     );
   }
 
+  function undoLastMark(mark: LastMark): void {
+    setLastMark(null);
+    setOverlay((current) => withoutPendingPunch(current, mark.loopIndex, mark.runnerSlug));
+    const onError = (error: unknown) => {
+      setFailure(selectPunchError(error, mark.label));
+    };
+    const requests = buildUndoRequests(mark, edition.slug);
+    for (const variables of listPresent(requests.voidPunch))
+      voidPunch.mutate(variables, { onError });
+    for (const variables of listPresent(requests.deletePassage)) {
+      deletePassage.mutate(variables, { onError });
+    }
+  }
+
+  function selectPunchPlace(next: string): void {
+    setPunchPlace(next);
+    setOverlay(EMPTY_PUNCH_OVERLAY);
+    setLastMark(null);
+  }
+
   return (
-    <Card>
-      <CardHeader
-        title={t('admin.punch.title', { loop: formatLoopIndex(loopIndex) })}
-        hint={
-          <span className="font-mono tabular-nums text-ink-3">
-            {t('admin.punch.hint', {
-              minutes: clock.minutesToNextTop,
-              runners: countRunnersInRace(ranked),
-            })}
-          </span>
-        }
+    <section className="flex flex-col gap-3">
+      <HeadlineTicket
+        eyebrow={t('admin.punch.ticket.eyebrow')}
+        headline={t('admin.punch.ticket.loop', { loop: loopIndex })}
+        stubLabel={t('admin.punch.ticket.top-label')}
+        stubValue={t('admin.punch.ticket.top-minutes', { minutes: clock.minutesToNextTop })}
+        stubNote={t('admin.punch.ticket.punched', {
+          punched: punchedCount,
+          runners: tiles.length,
+        })}
       />
-      <CardBody padding="none">
-        <Show when={failure !== null}>
-          <ErrorText className="px-5 py-3">
-            {t(failure?.key ?? 'common.error-detail', failure?.parameters)}
-          </ErrorText>
-        </Show>
-        <Show when={tiles.length === 0}>
-          <div className="p-5 text-ink-3">{t('admin.punch.nobody')}</div>
-        </Show>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 px-5 py-4">
-          {tiles.map((tile) => {
-            const avatar = initialsAvatar(tile.entry.runner.displayName);
+      <Show when={stations.length > 0}>
+        <label className="flex flex-col gap-1.5" htmlFor="punch-place">
+          <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3">
+            {t('admin.punch.place-label')}
+          </span>
+          <Select
+            id="punch-place"
+            value={punchPlace}
+            options={[
+              { value: FINISH_PLACE, label: t('admin.punch.place-finish') },
+              ...stations.map((candidate) => ({ value: candidate.id, label: candidate.name })),
+            ]}
+            onSelect={selectPunchPlace}
+          />
+        </label>
+      </Show>
+      <div className="grid grid-cols-2 overflow-hidden border-2 border-ink">
+        {PUNCH_MODES.map((candidate) => (
+          <button
+            type="button"
+            key={candidate}
+            aria-pressed={mode === candidate}
+            className={clsx(
+              MODE_BUTTON_CLASS,
+              MODE_BUTTON_CLASS_BY_STATE[mode === candidate ? 'on' : 'off'],
+            )}
+            onClick={() => {
+              setMode(candidate);
+            }}
+          >
+            {t(MODE_LABEL_KEY[candidate])}
+          </button>
+        ))}
+      </div>
+      <Show when={failure !== null}>
+        <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+      </Show>
+      <Show when={tiles.length === 0}>
+        <div className="text-ink-3">{t('admin.punch.nobody')}</div>
+      </Show>
+      <Show when={mode === 'grid'}>
+        <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={setTileFilter} />
+        <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
+          {filterPunchTiles(tiles, tileFilter).map((tile) => {
             const tone = selectPunchTileTone(tile.isPunched, tile.isLate);
+            const runner = tile.entry.runner;
             return (
               <button
                 type="button"
                 className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tone])}
                 data-tone={tone}
-                key={tile.entry.runner.slug}
+                key={runner.slug}
+                aria-label={t('admin.punch.tile-label', {
+                  runner: describeRunnerForPunch(runner),
+                })}
                 onClick={() => {
-                  punchRunner(tile.entry.runner);
+                  markRunner(runner);
                 }}
-                disabled={registerPunch.isPending}
+                disabled={isPending}
               >
-                <span className={clsx(CHECK_CLASS, CHECK_CLASS_BY_TONE[tone])} aria-hidden>
-                  ✓
+                <span className="font-display text-[24px] leading-none tabular-nums">
+                  {selectRunnerBibText(runner.bib)}
                 </span>
-                <span className="flex items-center gap-3 min-w-0">
-                  <InitialsAvatar
-                    initials={avatar.initials}
-                    backgroundColor={avatar.backgroundColor}
-                  />
-                  <span className="flex flex-col min-w-0">
-                    <span className="font-mono text-[10px] tracking-[0.08em] text-ink-mute">
-                      #{formatBibNumber(tile.entry.runner.bib, BIB_DIGITS)}
-                    </span>
-                    <span className="truncate text-[14px] font-medium text-ink">
-                      {tile.entry.runner.displayName}
-                    </span>
-                  </span>
-                </span>
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className={META_CLASS_BY_TONE[tone]}>
-                    <Show when={tile.isPunched}>{t('admin.punch.punched')}</Show>
-                    <Show when={!tile.isPunched}>
-                      {t('admin.punch.loop-count', { count: tile.closedLoopCount })}
-                    </Show>
-                  </span>
-                  <span className="font-mono text-[10px] tracking-[0.04em] text-ink-mute">
-                    ~{formatPace(tile.entry.lastLoopDurationMs)}
-                  </span>
+                <span className="max-w-full truncate font-mono text-[9px] font-semibold">
+                  {runner.displayName}
                 </span>
               </button>
             );
           })}
         </div>
-      </CardBody>
-    </Card>
+      </Show>
+      <Show when={mode === 'keypad'}>
+        <BibKeypad tiles={tiles} isPending={isPending} onPunch={markRunner} />
+      </Show>
+      {lastMark === null ? null : (
+        <div className="sticky bottom-0 flex min-h-13 items-center gap-3 border-2 border-ink bg-ink py-1 pl-4 pr-1.5 font-mono text-[13px] font-semibold text-paper">
+          <span aria-hidden>✓</span>
+          <span className="min-w-0 flex-1 truncate">
+            {t('admin.punch.last-mark', {
+              runner: lastMark.label,
+              loop: formatLoopIndex(lastMark.loopIndex),
+            })}
+          </span>
+          <button
+            type="button"
+            className="min-h-11 border-2 border-paper px-3 text-[12px] uppercase tracking-[0.08em]"
+            onClick={() => {
+              undoLastMark(lastMark);
+            }}
+          >
+            {t('admin.punch.undo-action')}
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

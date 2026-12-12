@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { adminSessionCookie, truncateAllTables } from '../../../test/database-utils';
+import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { makeEdition, makeRunner } from '../../../test/fixtures';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
@@ -24,7 +24,7 @@ const conflictResponseSchema = z.object({
 });
 
 async function adminCookie(): Promise<string> {
-  return adminSessionCookie();
+  return organiserSessionCookie();
 }
 
 // @FollowsBlueprint test-back-e2e

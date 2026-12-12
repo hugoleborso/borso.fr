@@ -1,7 +1,9 @@
-export type SeedFixtureName =
+export type RaceFixtureName =
   | 'race-down-to-one-survivor'
   | 'race-finished'
   | 'top-with-dnf-candidates';
+
+export type SeedFixtureName = RaceFixtureName | 'registration-open';
 
 export type EditionStatusName = 'setup' | 'live' | 'finished';
 
@@ -171,13 +173,34 @@ function planRaceFinished(now: Date): SeedPlan {
   };
 }
 
-const PLANNER_BY_FIXTURE: Readonly<Record<SeedFixtureName, (now: Date) => SeedPlan>> = {
+const PLANNER_BY_FIXTURE: Readonly<Record<RaceFixtureName, (now: Date) => SeedPlan>> = {
   'race-down-to-one-survivor': planRaceDownToOneSurvivor,
   'top-with-dnf-candidates': planTopWithDidNotFinishCandidates,
   'race-finished': planRaceFinished,
 };
 
 // @FollowsBlueprint core-lookup-table
-export function planSeedFixture(fixture: SeedFixtureName, now: Date): SeedPlan {
+export function planSeedFixture(fixture: RaceFixtureName, now: Date): SeedPlan {
   return PLANNER_BY_FIXTURE[fixture](now);
+}
+
+const DAYS_BEFORE_REGISTRATION_RACE = 140;
+const HOURS_PER_DAY = 24;
+const SHOTGUN_OPENED_MINUTES_AGO = 1;
+
+export interface RegistrationFixturePlan {
+  readonly raceWindow: SeedEditionWindow;
+  readonly shotgunOpensAt: Date;
+}
+
+export function planRegistrationFixture(now: Date): RegistrationFixturePlan {
+  const startsAt = alignedToTopOfHour(now, DAYS_BEFORE_REGISTRATION_RACE * HOURS_PER_DAY);
+  return {
+    raceWindow: {
+      startsAt,
+      endsAt: offsetFromStart(startsAt, RACE_DURATION_HOURS),
+      status: 'setup',
+    },
+    shotgunOpensAt: new Date(now.getTime() - SHOTGUN_OPENED_MINUTES_AGO * MINUTE_MS),
+  };
 }

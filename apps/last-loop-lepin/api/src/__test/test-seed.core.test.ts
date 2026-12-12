@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planSeedFixture } from './test-seed.core';
+import { planRegistrationFixture, planSeedFixture } from './test-seed.core';
 
 const NOW = new Date('2026-06-13T14:37:24.000Z');
 const HOUR_MS = 60 * 60 * 1000;
@@ -120,5 +120,17 @@ describe('planSeedFixture', () => {
     expect(plan.didNotFinishes.map((entry) => entry.runnerSlug)).toEqual(['bob', 'carla', 'dan']);
     expect(plan.didNotFinishes.map((entry) => entry.reason)).toEqual(['late', 'late', 'manual']);
     expect(plan.didNotFinishes.map((entry) => entry.outAtLoop)).toEqual([3, 1, 0]);
+  });
+});
+
+describe('planRegistrationFixture', () => {
+  it('opened the shotgun a minute ago for an edition still in setup, months ahead', () => {
+    const plan = planRegistrationFixture(NOW);
+    expect(NOW.getTime() - plan.shotgunOpensAt.getTime()).toBe(60 * 1000);
+    expect(plan.raceWindow.status).toBe('setup');
+    expect(plan.raceWindow.startsAt.getTime() - NOW.getTime()).toBeGreaterThan(100 * 24 * HOUR_MS);
+    expect(plan.raceWindow.endsAt.getTime() - plan.raceWindow.startsAt.getTime()).toBe(
+      16 * HOUR_MS,
+    );
   });
 });

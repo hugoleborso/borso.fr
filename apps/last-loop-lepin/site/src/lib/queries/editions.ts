@@ -2,7 +2,7 @@ import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api';
-import { replaceEntityBySlug } from './optimistic.utils';
+import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
 
 const EDITIONS_WRITE_SCOPE = { id: 'editions-writes' } as const;
 
@@ -11,6 +11,7 @@ export const editionKeys = {
   all: ['editions'] as const,
   list: () => [...editionKeys.all, 'list'] as const,
   current: () => [...editionKeys.all, 'current'] as const,
+  detail: (slug: string) => [...editionKeys.all, 'detail', slug] as const,
 };
 
 type CachedCurrentEdition = InferResponseType<typeof api.api.editions.current.$get>;
@@ -25,14 +26,31 @@ function writeTheCurrentEditionDerivedFrom(
   });
 }
 
-function rollBackTheEditionCaches(
+export function rollBackTheEditionCaches(
   queryClient: QueryClient,
   previousList: CachedEditionList | undefined,
   previousCurrent: CachedCurrentEdition | undefined,
 ): void {
-  if (previousList === undefined) return;
-  queryClient.setQueryData(editionKeys.list(), previousList);
+  if (previousList !== undefined) queryClient.setQueryData(editionKeys.list(), previousList);
+  if (previousCurrent === undefined) {
+    void queryClient.resetQueries({ queryKey: editionKeys.current(), exact: true });
+    return;
+  }
   queryClient.setQueryData(editionKeys.current(), previousCurrent);
+}
+
+function writeTheStatusIntoTheCurrentEdition(
+  queryClient: QueryClient,
+  variables: TransitionEditionStatusVariables,
+): void {
+  const cached = queryClient.getQueryData<CachedCurrentEdition>(editionKeys.current());
+  if (cached === undefined) return;
+  queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), {
+    edition: rewriteEntityWithSlug(cached.edition, variables.slug, (edition) => ({
+      ...edition,
+      status: variables.status,
+    })),
+  });
 }
 
 async function snapshotTheEditionCaches(queryClient: QueryClient) {
@@ -64,6 +82,19 @@ export function useCurrentEdition() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
+  });
+}
+
+export function useEdition(slug: string) {
+  return useQuery({
+    queryKey: editionKeys.detail(slug),
+    queryFn: async () => {
+      const response = await api.api.editions[':slug'].$get({ param: { slug } });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    enabled: slug !== '',
   });
 }
 
@@ -175,6 +206,7 @@ export function useTransitionEditionStatus() {
             };
       if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
       writeTheCurrentEditionDerivedFrom(queryClient, nextList);
+      writeTheStatusIntoTheCurrentEdition(queryClient, variables);
       return snapshot;
     },
     onError: (_error, _variables, context) => {

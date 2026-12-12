@@ -16,6 +16,7 @@
   "include": [
     "persistence/**/*.ts",
     "http/**/*.ts",
+    "notifications/**/*.ts",
     "vitest.config.ts",
     "vitest.mutation.config.ts"
   ]

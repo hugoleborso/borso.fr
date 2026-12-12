@@ -33,11 +33,12 @@ export function selectMissedLoop(entry: RankedRunnerDto): number {
 const REASON_KEY_BY_REASON = {
   manual: 'admin.did-not-finish.reason-manual',
   late: 'admin.did-not-finish.reason-late',
+  'did-not-start': 'admin.did-not-finish.reason-did-not-start',
 } as const;
 
 export function selectOutReasonKey(
   entry: RankedRunnerDto,
-): 'admin.did-not-finish.reason-manual' | 'admin.did-not-finish.reason-late' {
+): (typeof REASON_KEY_BY_REASON)[keyof typeof REASON_KEY_BY_REASON] {
   if (entry.status.kind !== 'dnf') return REASON_KEY_BY_REASON.late;
   return REASON_KEY_BY_REASON[entry.status.reason];
 }

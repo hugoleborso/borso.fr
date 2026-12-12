@@ -7,9 +7,24 @@ import '../../i18n/i18n';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 
 const registerPunch = vi.fn();
+const voidPunch = vi.fn();
+const recordPassage = vi.fn();
+const deletePassage = vi.fn();
+const COL_STATION = { id: 'col', name: 'Col de la Crusille', distanceMeters: 2_400 };
 
 vi.mock('../../lib/queries/punches', () => ({
   useRegisterPunch: () => ({ mutate: registerPunch, isPending: false }),
+  useVoidPunch: () => ({ mutate: voidPunch, isPending: false }),
+}));
+
+vi.mock('../../lib/queries/passages.queries', () => ({
+  useEditionPassages: () => ({ data: { passages: [] } }),
+  useRecordPassage: () => ({ mutate: recordPassage, isPending: false }),
+  useDeletePassage: () => ({ mutate: deletePassage, isPending: false }),
+}));
+
+vi.mock('../../lib/queries/edition-settings.queries', () => ({
+  usePublicRegistrationSettings: () => ({ data: { registration: { stations: [COL_STATION] } } }),
 }));
 
 vi.mock('../../observability/sentry', () => ({
@@ -63,6 +78,9 @@ function Wrapper({ children }: { readonly children: ReactNode }) {
 describe('PunchPanel', () => {
   beforeEach(() => {
     registerPunch.mockReset();
+    voidPunch.mockReset();
+    recordPassage.mockReset();
+    deletePassage.mockReset();
   });
 
   afterEach(() => {
@@ -83,6 +101,8 @@ describe('PunchPanel', () => {
     });
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(registerPunch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /Alice/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Punched · 1' }));
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');
   });
 
@@ -93,19 +113,68 @@ describe('PunchPanel', () => {
       { wrapper: Wrapper },
     );
     await user.click(screen.getByRole('button', { name: /Alice/ }));
-    expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');
+    expect(screen.getByRole('button', { name: 'Punched · 1' })).toBeDefined();
 
     rerender(
       <PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS + HOUR_MS)} />,
     );
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).not.toBe('punched');
+    expect(screen.getByRole('button', { name: 'Punched · 0' })).toBeDefined();
   });
 
-  it('keeps showing a runner the server already credited as punched', () => {
+  it('keeps showing a runner the server already credited as punched', async () => {
+    const user = userEvent.setup();
     const credited: RankedRunnerDto = { ...ALICE, status: { kind: 'in-race', lastLoop: 1 } };
     render(<PunchPanel edition={EDITION} ranked={[credited]} now={new Date(RACE_START_MS)} />, {
       wrapper: Wrapper,
     });
+    await user.click(screen.getByRole('button', { name: 'Punched · 1' }));
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');
+  });
+
+  it('offers to undo the last punch, and voids it when the organiser asks', async () => {
+    registerPunch.mockImplementation(
+      (_variables: unknown, options: { readonly onSuccess: (body: unknown) => void }) => {
+        options.onSuccess({ punch: { id: 'punch-1' } });
+      },
+    );
+    const user = userEvent.setup();
+    render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {
+      wrapper: Wrapper,
+    });
+    await user.click(screen.getByRole('button', { name: /Alice/ }));
+    await user.click(screen.getByRole('button', { name: /undo|annuler/i }));
+    expect(voidPunch).toHaveBeenCalledWith(
+      { punchId: 'punch-1', editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+      expect.anything(),
+    );
+  });
+
+  it('records a station passage instead of a punch once a station is chosen', async () => {
+    const user = userEvent.setup();
+    render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {
+      wrapper: Wrapper,
+    });
+    await user.selectOptions(screen.getByRole('combobox'), 'col');
+    await user.click(screen.getByRole('button', { name: /Alice/ }));
+    expect(registerPunch).not.toHaveBeenCalled();
+    expect(recordPassage).toHaveBeenCalledWith(
+      { editionSlug: 'lepin-2026', runnerSlug: 'alice', loopIndex: 1, stationId: 'col' },
+      expect.anything(),
+    );
+  });
+
+  it('punches the runner whose bib the organiser types on the keypad', async () => {
+    const user = userEvent.setup();
+    render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {
+      wrapper: Wrapper,
+    });
+    await user.click(screen.getByRole('button', { name: /keypad|clavier/i }));
+    await user.click(screen.getByRole('button', { name: /(Digit|Chiffre) 1$/ }));
+    await user.click(screen.getByRole('button', { name: /^(punch|pointer)$/i }));
+    expect(registerPunch).toHaveBeenCalledWith(
+      { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+      expect.anything(),
+    );
   });
 });

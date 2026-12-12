@@ -1,21 +1,34 @@
+import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
-import { useRunnerPunches, useVoidPunch } from '../../lib/queries/punches';
+import { listPresent } from '../../lib/optional.utils';
+import { useCorrectPunch, useRunnerPunches, useVoidPunch } from '../../lib/queries/punches';
 import { useRunnerRoster } from '../../lib/queries/runners';
 import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
+import { INPUT_CLASS } from '../atoms/Input';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import { countValidPunches } from './runner-loop-history.core';
-import { selectPunchTone, selectToggledRunner } from './correction-panel.core';
-import { RUNNER_ROW_CLASS, RUNNER_ROW_RANK_CLASS } from './leaderboard.utils';
+import {
+  buildCorrectedFinishedAt,
+  selectPunchTone,
+  selectToggledRunner,
+} from './correction-panel.core';
+import { RUNNER_ROW_RANK_CLASS } from './runner-row-styles';
+
+const PUNCH_ROW_CLASS =
+  'grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 min-w-0 px-3 py-2.5 border-b border-line-soft sm:grid-cols-[32px_minmax(0,1fr)_auto_auto] sm:px-5';
+
+const PUNCH_TIME_CELL_CLASS =
+  'col-span-2 col-start-2 row-start-2 sm:col-span-1 sm:col-start-auto sm:row-start-auto';
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
@@ -27,6 +40,66 @@ interface RunnerPunchesProps {
   readonly isOpen: boolean;
   readonly onToggle: () => void;
   readonly onFailure: (failure: AdminErrorMessage) => void;
+}
+
+interface PunchTimeFieldProps {
+  readonly punchId: string;
+  readonly finishedAt: string;
+  readonly loopIndex: number;
+  readonly runner: RunnerDto;
+  readonly editionSlug: string;
+  readonly onFailure: (failure: AdminErrorMessage) => void;
+}
+
+function PunchTimeField({
+  punchId,
+  finishedAt,
+  loopIndex,
+  runner,
+  editionSlug,
+  onFailure,
+}: PunchTimeFieldProps) {
+  const { t } = useTranslation();
+  const correctPunch = useCorrectPunch();
+  const [timeOfDay, setTimeOfDay] = useState(() => formatHourMinute(new Date(finishedAt)));
+  const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
+
+  function saveCorrection(): void {
+    for (const corrected of listPresent(correctedFinishedAt)) {
+      correctPunch.mutate(
+        { punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected },
+        {
+          onSuccess: () => {
+            recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
+          },
+          onError: (error: unknown) => {
+            onFailure(selectPunchError(error, runner.displayName));
+          },
+        },
+      );
+    }
+  }
+
+  return (
+    <span className={clsx('flex min-w-0 items-center gap-2', PUNCH_TIME_CELL_CLASS)}>
+      <input
+        type="time"
+        className={INPUT_CLASS}
+        aria-label={t('admin.corrections.time-label', { loop: loopIndex })}
+        value={timeOfDay}
+        onChange={(event) => {
+          setTimeOfDay(event.target.value);
+        }}
+      />
+      <Button
+        size="small"
+        onClick={saveCorrection}
+        disabled={correctPunch.isPending || correctedFinishedAt === null}
+      >
+        {t('admin.corrections.correct-action')}
+      </Button>
+    </span>
+  );
 }
 
 function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: RunnerPunchesProps) {
@@ -63,22 +136,36 @@ function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: Run
             <li className="py-1.5 text-ink-3">{t('admin.corrections.no-punch')}</li>
           </Show>
           {rows.map((punch) => (
-            <li key={punch.id} className={RUNNER_ROW_CLASS}>
+            <li key={punch.id} className={PUNCH_ROW_CLASS}>
               <span className={RUNNER_ROW_RANK_CLASS}>
                 {t('common.loop-short', { loop: punch.loopIndex })}
               </span>
-              <span className="font-mono tabular-nums text-ink-3">
-                {formatHourMinute(new Date(punch.finishedAt))}
+              <Show when={punch.voidedAt === null}>
+                <PunchTimeField
+                  punchId={punch.id}
+                  finishedAt={punch.finishedAt}
+                  loopIndex={punch.loopIndex}
+                  runner={runner}
+                  editionSlug={editionSlug}
+                  onFailure={onFailure}
+                />
+              </Show>
+              <Show when={punch.voidedAt !== null}>
+                <span className={clsx('font-mono tabular-nums text-ink-3', PUNCH_TIME_CELL_CLASS)}>
+                  {formatHourMinute(new Date(punch.finishedAt))}
+                </span>
+              </Show>
+              <span>
+                <Pill tone={selectPunchTone(punch.voidedAt)}>
+                  {t(
+                    selectLabel(
+                      punch.voidedAt === null,
+                      'admin.corrections.valid',
+                      'admin.corrections.voided',
+                    ),
+                  )}
+                </Pill>
               </span>
-              <Pill tone={selectPunchTone(punch.voidedAt)}>
-                {t(
-                  selectLabel(
-                    punch.voidedAt === null,
-                    'admin.corrections.valid',
-                    'admin.corrections.voided',
-                  ),
-                )}
-              </Pill>
               <Show when={punch.voidedAt === null}>
                 <Button
                   variant="danger"
@@ -112,12 +199,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
 
   return (
     <Card>
-      <CardHeader
-        title={t('admin.corrections.title')}
-        hint={
-          <span className="font-mono tabular-nums text-ink-3">{t('admin.corrections.hint')}</span>
-        }
-      />
+      <CardHeader title={t('admin.corrections.title')} />
       <CardBody className="flex flex-col gap-3">
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>

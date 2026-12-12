@@ -17,7 +17,7 @@ import {
   RUNNER_ROW_DETAIL_CLASS,
   RUNNER_ROW_NAME_CLASS,
   RUNNER_ROW_RANK_CLASS,
-} from './leaderboard.utils';
+} from './runner-row-styles';
 import {
   selectMissedLoop,
   selectOutAtLoop,
@@ -95,7 +95,7 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
     const isConfirmed = globalThis.confirm(
       t('admin.did-not-finish.withdraw-confirm', {
         name: entry.runner.displayName,
-        loop: selectOutAtLoop(entry),
+        loop: selectMissedLoop(entry),
       }),
     );
     for (const confirmed of listWhen(isConfirmed, entry)) {
@@ -168,7 +168,6 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
                     reinstate(entry);
                   }}
                   disabled={busySlug !== null}
-                  title={t('admin.did-not-finish.catch-up-hint')}
                 >
                   {t('admin.did-not-finish.catch-up')}
                 </Button>
@@ -198,7 +197,6 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
           }
         />
         <CardBody className="flex flex-col gap-3">
-          <div className="text-[12px] text-ink-3">{t('admin.did-not-finish.reinstate-hint')}</div>
           <Show when={lists.allOut.length === 0}>
             <div className="text-ink-3">{t('admin.did-not-finish.reinstate-empty')}</div>
           </Show>
@@ -206,10 +204,10 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
             <RunnerRow
               key={`reinstate-${entry.runner.slug}`}
               entry={entry}
-              loopLabel={t('common.loop-short', { loop: selectOutAtLoop(entry) })}
+              loopLabel={t('common.loop-short', { loop: selectMissedLoop(entry) })}
               note={t('admin.did-not-finish.reason-line', {
                 reason: t(selectOutReasonKey(entry)),
-                loop: selectOutAtLoop(entry),
+                loop: selectMissedLoop(entry),
               })}
             >
               <Button
@@ -236,7 +234,6 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
           }
         />
         <CardBody className="flex flex-col gap-3">
-          <div className="text-[12px] text-ink-3">{t('admin.did-not-finish.withdrawal-hint')}</div>
           <Show when={lists.stillRunning.length === 0}>
             <div className="text-ink-3">{t('admin.did-not-finish.withdrawal-empty')}</div>
           </Show>

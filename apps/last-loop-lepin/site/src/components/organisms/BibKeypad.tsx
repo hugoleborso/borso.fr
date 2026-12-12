@@ -1,0 +1,132 @@
+import clsx from 'clsx';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { RunnerDto } from '../../lib/race.types';
+import { Show } from '../atoms/Show';
+import {
+  type BibKeypadKey,
+  type BibKeypadKeyKind,
+  type BibKeypadState,
+  EMPTY_BIB_KEYPAD,
+  findByBib,
+  formatTypedBib,
+  pressBibKey,
+  selectKeypadAriaLabelKey,
+  selectTypedBib,
+} from './bib-keypad.core';
+import type { PunchTile } from './punch-panel.core';
+
+const KEY_CLASS =
+  'h-16 border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
+
+const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
+
+interface KeypadKeyView {
+  readonly label: string;
+  readonly ariaKey: BibKeypadKeyKind;
+  readonly key: BibKeypadKey;
+}
+
+const DIGIT_KEYS: readonly KeypadKeyView[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(
+  (digit) => ({ label: digit, ariaKey: 'digit', key: { type: 'digit', digit } }),
+);
+
+const BOTTOM_ROW_KEYS: readonly KeypadKeyView[] = [
+  { label: 'R', ariaKey: 'relay', key: { type: 'relay' } },
+  { label: '0', ariaKey: 'digit', key: { type: 'digit', digit: '0' } },
+  { label: '⌫', ariaKey: 'delete', key: { type: 'delete' } },
+];
+
+const KEYPAD_KEYS: readonly KeypadKeyView[] = [...DIGIT_KEYS, ...BOTTOM_ROW_KEYS];
+
+interface BibKeypadProps {
+  readonly tiles: readonly PunchTile[];
+  readonly isPending: boolean;
+  readonly onPunch: (runner: RunnerDto) => void;
+}
+
+// @FollowsBlueprint organism-state-machine
+export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
+  const { t } = useTranslation();
+  const [keypad, setKeypad] = useState<BibKeypadState>(EMPTY_BIB_KEYPAD);
+  const match = findByBib(
+    tiles.map((tile) => ({ bib: tile.entry.runner.bib, tile })),
+    selectTypedBib(keypad),
+  );
+  const typed = formatTypedBib(keypad);
+  const canPunch = match !== null && !match.tile.isPunched && !isPending;
+
+  function press(key: BibKeypadKey): void {
+    setKeypad((current) => pressBibKey(current, key));
+  }
+
+  function punchTypedBib(): void {
+    if (match === null) return;
+    onPunch(match.tile.entry.runner);
+    setKeypad(EMPTY_BIB_KEYPAD);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-stretch border-2 border-ink overflow-hidden">
+        <div className="flex flex-1 items-center gap-3 px-4 py-2">
+          <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">#</span>
+          <span className="min-w-20 font-display text-[56px] leading-none tabular-nums text-ink">
+            {typed === '' ? t('common.empty-value') : typed}
+          </span>
+        </div>
+        <div
+          className="flex w-36 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-sky px-2 text-center"
+          aria-live="polite"
+        >
+          <span className="max-w-full truncate font-semibold text-ink">
+            {match?.tile.entry.runner.displayName ?? t('common.empty-value')}
+          </span>
+          <Show when={match !== null}>
+            <span
+              className={clsx(
+                'font-mono text-[10px] tracking-[0.08em]',
+                match?.tile.isPunched === true ? 'text-accent' : 'text-forest',
+              )}
+            >
+              {t(
+                match?.tile.isPunched === true
+                  ? 'admin.punch.keypad.already-punched'
+                  : 'admin.punch.keypad.to-punch',
+              )}
+            </span>
+          </Show>
+          <Show when={match === null && typed !== ''}>
+            <span className="font-mono text-[10px] tracking-[0.08em] text-ink-3">
+              {t('admin.punch.keypad.unknown-bib')}
+            </span>
+          </Show>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {KEYPAD_KEYS.map((view) => (
+          <button
+            type="button"
+            key={view.label}
+            className={clsx(KEY_CLASS, view.ariaKey !== 'digit' && FUNCTION_KEY_CLASS)}
+            aria-label={t(selectKeypadAriaLabelKey(view.ariaKey), { digit: view.label })}
+            aria-pressed={view.ariaKey === 'relay' ? keypad.isRelay : undefined}
+            onClick={() => {
+              press(view.key);
+            }}
+          >
+            {view.label}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="h-16 border-2 border-ink bg-accent font-display text-[26px] uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
+        disabled={!canPunch}
+        onClick={punchTypedBib}
+      >
+        {t('admin.punch.keypad.punch-action')}
+      </button>
+    </div>
+  );
+}

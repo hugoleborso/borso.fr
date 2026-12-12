@@ -1,0 +1,41 @@
+import clsx from 'clsx';
+
+export type TickerFigureTone = 'paper' | 'sky' | 'forest';
+
+const CELL_CLASS_BY_TONE: Readonly<Record<TickerFigureTone, string>> = {
+  paper: 'min-w-0 flex-1 flex-col px-3.5 py-1.5',
+  sky: 'w-28 shrink-0 flex-col items-center justify-center border-l-2 border-dashed border-ink bg-sky',
+  forest:
+    'w-[86px] shrink-0 flex-col-reverse items-center justify-center border-l-2 border-dashed border-ink bg-forest text-paper',
+};
+
+const VALUE_CLASS_BY_TONE: Readonly<Record<TickerFigureTone, string>> = {
+  paper: 'text-[44px]',
+  sky: 'text-[30px]',
+  forest: 'text-[30px]',
+};
+
+interface TickerFigureProps {
+  readonly label: string;
+  readonly value: string | number;
+  readonly tone: TickerFigureTone;
+  readonly isTimer?: boolean;
+}
+
+// @FollowsBlueprint atom-lookup-variants
+export function TickerFigure({ label, value, tone, isTimer = false }: TickerFigureProps) {
+  return (
+    <div className={clsx('flex gap-0.5', CELL_CLASS_BY_TONE[tone])}>
+      <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em]">{label}</dt>
+      <dd
+        className={clsx(
+          'm-0 font-display font-black leading-none tabular-nums',
+          VALUE_CLASS_BY_TONE[tone],
+        )}
+        role={isTimer ? 'timer' : undefined}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}

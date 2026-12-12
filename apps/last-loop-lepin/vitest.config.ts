@@ -33,6 +33,7 @@ export default defineConfig({
             'cdk/test/**/*.test.ts',
             'site/src/**/*.test.{ts,tsx}',
             'domain/**/*.core.test.ts',
+            'scripts/**/*.test.ts',
           ],
           sequence: { groupOrder: 0 },
           globalSetup: ['../../scripts/vitest-cdk-outdir-teardown.js'],

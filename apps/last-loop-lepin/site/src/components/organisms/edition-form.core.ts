@@ -135,10 +135,3 @@ export function selectCreateFormTitleKey(
   if (edition === null) return 'admin.setup.create-title';
   return 'admin.setup.create-another-title';
 }
-
-export function selectCreateFormHintKey(
-  edition: RaceEditionDto | null,
-): 'admin.setup.hint-initial' | 'admin.setup.hint-different-slug' {
-  if (edition === null) return 'admin.setup.hint-initial';
-  return 'admin.setup.hint-different-slug';
-}

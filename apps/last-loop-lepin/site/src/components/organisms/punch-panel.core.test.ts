@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import {
+  collectStationPassers,
+  countPunchedTiles,
+  buildUndoRequests,
+  filterPunchTiles,
+  describeRunnerForPunch,
+  listStationTiles,
+  readPunchId,
+  selectRunnerBibLabel,
+  selectRunnerBibText,
   selectPunchTileTone,
   EMPTY_PUNCH_OVERLAY,
   listPunchTiles,
@@ -163,5 +172,136 @@ describe('selectPunchTileTone', () => {
 
   it('lets punched win over late, which listPunchTiles never produces together', () => {
     expect(selectPunchTileTone(true, true)).toBe('punched');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('collectStationPassers', () => {
+  it('keeps the runners who passed that station on that loop', () => {
+    const passages = [
+      { runnerSlug: 'alice', stationId: 'col', loopIndex: 2 },
+      { runnerSlug: 'bob', stationId: 'col', loopIndex: 1 },
+      { runnerSlug: 'carla', stationId: 'lac', loopIndex: 2 },
+    ];
+    expect([...collectStationPassers(passages, 'col', 2)]).toEqual(['alice']);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('listStationTiles', () => {
+  const clock = projectPunchLoopClock(RACE_START, 60, RACE_START_MS + HOUR_MS + HOUR_MS * 0.95);
+
+  it('marks a runner punched once the server or the overlay holds the passage, never late', () => {
+    const ranked = [
+      buildRunner('alice', { status: { kind: 'in-race', lastLoop: 1 } }),
+      buildRunner('bob'),
+      buildRunner('carla'),
+      buildRunner('dora', { status: { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' } }),
+    ];
+    const overlay = withPendingPunch(EMPTY_PUNCH_OVERLAY, 2, 'bob');
+    const tiles = listStationTiles(ranked, clock, overlay, new Set(['alice']));
+    expect(tiles.map((tile) => [tile.entry.runner.slug, tile.isPunched, tile.isLate])).toEqual([
+      ['alice', true, false],
+      ['bob', true, false],
+      ['carla', false, false],
+    ]);
+    expect(tiles[0]?.closedLoopCount).toBe(1);
+    expect(countPunchedTiles(tiles)).toBe(2);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('filterPunchTiles', () => {
+  const clock = projectPunchLoopClock(RACE_START, 60, RACE_START_MS + HOUR_MS + HOUR_MS * 0.5);
+  const tiles = listPunchTiles(
+    [buildRunner('alice', { status: { kind: 'in-race', lastLoop: 2 } }), buildRunner('bob')],
+    clock,
+    EMPTY_PUNCH_OVERLAY,
+  );
+
+  it('keeps the runners still to punch on the to-punch filter', () => {
+    expect(filterPunchTiles(tiles, 'to-punch').map((tile) => tile.entry.runner.slug)).toEqual([
+      'bob',
+    ]);
+  });
+
+  it('keeps the runners already punched on the punched filter', () => {
+    expect(filterPunchTiles(tiles, 'punched').map((tile) => tile.entry.runner.slug)).toEqual([
+      'alice',
+    ]);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectRunnerBibLabel', () => {
+  it('labels a solo bib, a relay bib, and no bib', () => {
+    expect(selectRunnerBibLabel(17)).toBe('#17');
+    expect(selectRunnerBibLabel(1000)).toBe('#1000');
+    expect(selectRunnerBibLabel(1003)).toBe('R3');
+    expect(selectRunnerBibLabel(null)).toBe('');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectRunnerBibText', () => {
+  it('writes a solo bib bare, a relay bib with an R, and no bib as empty', () => {
+    expect(selectRunnerBibText(17)).toBe('17');
+    expect(selectRunnerBibText(1003)).toBe('R3');
+    expect(selectRunnerBibText(null)).toBe('');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('readPunchId', () => {
+  it('reads the id of the punch the server answered with', () => {
+    expect(readPunchId({ punch: { id: 'punch-1' } })).toBe('punch-1');
+  });
+
+  it('reads nothing from an answer without a punch id', () => {
+    expect(readPunchId(null)).toBeNull();
+    expect(readPunchId({ punch: null })).toBeNull();
+    expect(readPunchId({ punch: { id: 7 } })).toBeNull();
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('buildUndoRequests', () => {
+  it('voids the last punch', () => {
+    expect(
+      buildUndoRequests(
+        { kind: 'punch', punchId: 'punch-1', runnerSlug: 'alice', label: '#1 Alice', loopIndex: 2 },
+        'lepin-2026',
+      ),
+    ).toEqual({
+      voidPunch: { punchId: 'punch-1', editionSlug: 'lepin-2026', runnerSlug: 'alice' },
+      deletePassage: null,
+    });
+  });
+
+  it('deletes the last passage', () => {
+    expect(
+      buildUndoRequests(
+        { kind: 'passage', stationId: 'col', runnerSlug: 'alice', label: '#1 Alice', loopIndex: 2 },
+        'lepin-2026',
+      ),
+    ).toEqual({
+      voidPunch: null,
+      deletePassage: {
+        editionSlug: 'lepin-2026',
+        runnerSlug: 'alice',
+        loopIndex: 2,
+        stationId: 'col',
+      },
+    });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('describeRunnerForPunch', () => {
+  it('puts the bib label before the name, and the name alone without a bib', () => {
+    expect(describeRunnerForPunch({ bib: 1003, displayName: 'Les Lacustres' })).toBe(
+      'R3 Les Lacustres',
+    );
+    expect(describeRunnerForPunch({ bib: null, displayName: 'Alice' })).toBe('Alice');
   });
 });

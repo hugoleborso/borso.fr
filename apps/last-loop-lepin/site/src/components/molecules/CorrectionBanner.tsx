@@ -10,7 +10,12 @@ interface CorrectionBannerProps {
   readonly correctedAt: Date | null;
 }
 
-// @FollowsBlueprint molecule-clock-subscriber
+/**
+ * @Blueprint molecule-clock-subscriber
+ * @BlueprintName Molecule Reading The Shared Clock
+ * @BlueprintUsage Use for a component whose display has to advance with wall clock time rather than with a data refetch.
+ * @BlueprintDescription Reads the shared clock through `useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime)`, with all three arguments module level constants from `clock-store.ts` so a new function identity never resubscribes on a render. The tick is a number, and whether the banner shows comes from `isCorrectionBannerVisible`, a pure covered predicate, so the component holds no timer and no effect.
+ */
 export function CorrectionBanner({ correctedAt }: CorrectionBannerProps) {
   const { t } = useTranslation();
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);

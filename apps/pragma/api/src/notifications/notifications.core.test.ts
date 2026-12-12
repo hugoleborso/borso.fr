@@ -4,18 +4,16 @@ import {
   buildNotificationPayload,
   buildNotificationTag,
   buildNotificationUrl,
-  classifyPushFailure,
   countDelivered,
   isCategoryEnabled,
   NOTIFICATION_CATEGORIES,
   type NotificationEvent,
-  type PushDeliveryOutcome,
-  readPushFailureStatus,
   selectCategory,
   selectExpiredEndpoints,
   selectFailureReports,
   selectRecipients,
 } from './notifications.core';
+import type { PushDeliveryOutcome } from '@borso/shared/notifications/web-push-outcome';
 
 const ACTOR = 'member-hugo';
 const OTHER = 'member-lea';
@@ -68,26 +66,6 @@ const EXPIRED: PushDeliveryOutcome = { delivery: 'expired', statusCode: 410 };
 const FAILED: PushDeliveryOutcome = { delivery: 'failed', statusCode: 500 };
 
 // @FollowsBlueprint test-pure-unit
-describe('classifyPushFailure', () => {
-  it('reads a gone or unknown subscription as expired', () => {
-    expect(classifyPushFailure({ statusCode: 410 })).toBe('expired');
-    expect(classifyPushFailure({ statusCode: 404 })).toBe('expired');
-  });
-
-  it('reads any other failure as a failure', () => {
-    expect(classifyPushFailure({ statusCode: 500 })).toBe('failed');
-    expect(classifyPushFailure({ statusCode: 403 })).toBe('failed');
-    expect(classifyPushFailure(new Error('network'))).toBe('failed');
-  });
-});
-
-describe('readPushFailureStatus', () => {
-  it('reads the status a push service answered, or none', () => {
-    expect(readPushFailureStatus({ statusCode: 429 })).toBe(429);
-    expect(readPushFailureStatus(new Error('socket hang up'))).toBeNull();
-  });
-});
-
 describe('selectExpiredEndpoints', () => {
   it('keeps the endpoints whose delivery says the subscription expired', () => {
     expect(

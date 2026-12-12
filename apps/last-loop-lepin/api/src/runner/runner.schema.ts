@@ -13,6 +13,9 @@ export const runnersTable = pgTable(
     displayName: text('display_name').notNull(),
     photoKey: text('photo_key'),
     bib: integer('bib'),
+    kind: text('kind'),
+    accountId: text('account_id'),
+    teamId: text('team_id'),
   },
   (table) => [primaryKey({ columns: [table.editionSlug, table.slug] })],
 );

@@ -1,7 +1,6 @@
 import { MAXIMUM_INTERVAL_MINUTES, MINIMUM_INTERVAL_MINUTES } from '@domain/edition-limits.core';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MonoNote } from '../atoms/MonoNote';
 import { FormField } from '../molecules/FormField';
 import { type GpxErrorKey, GpxFileField } from '../molecules/GpxFileField';
 
@@ -115,7 +114,6 @@ export function EditionFormFields({
         required={isGpxRequired}
         errorKey={gpxErrorKey}
       />
-      <MonoNote>{t('admin.setup.sun-hint')}</MonoNote>
     </>
   );
 }

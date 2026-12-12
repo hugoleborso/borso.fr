@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { requireAdminSession } from '../auth/auth.middleware';
+import { requireOrganiser } from '../auth/auth.middleware';
 import {
   createEditionInputSchema,
   editionStatusUpdateSchema,
@@ -50,7 +50,7 @@ const editionRouter = new Hono()
 
 // @FollowsBlueprint controller-guarded-router
 const adminEditionRouter = new Hono()
-  .use('*', requireAdminSession)
+  .use('*', requireOrganiser)
   .post('/', zValidator('json', createEditionInputSchema, answerInvalidInput), async (context) => {
     try {
       const edition = await createEditionFromInput(context.req.valid('json'));

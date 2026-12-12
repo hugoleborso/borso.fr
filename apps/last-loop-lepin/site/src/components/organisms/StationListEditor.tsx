@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { Icon } from '../atoms/Icon';
+import { useTranslation } from 'react-i18next';
+import { listPresent } from '../../lib/optional.utils';
+import type { StationDto } from '../../lib/race.types';
+import { ErrorText } from '../atoms/ErrorText';
+import { Show } from '../atoms/Show';
+import { FormField } from '../molecules/FormField';
+import {
+  addStation,
+  buildStationCode,
+  formatStationKilometres,
+  removeStation,
+  type StationDraft,
+} from './station-list.utils';
+
+const EMPTY_DRAFT: StationDraft = { name: '', kilometres: '' };
+
+interface StationListEditorProps {
+  readonly stations: readonly StationDto[];
+  readonly locale: string;
+  readonly onStationsChange: (stations: readonly StationDto[]) => void;
+}
+
+// @FollowsBlueprint organism-presentational
+export function StationListEditor({ stations, locale, onStationsChange }: StationListEditorProps) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<StationDraft>(EMPTY_DRAFT);
+  const [isDraftRefused, setIsDraftRefused] = useState(false);
+
+  return (
+    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+      <legend className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
+        {t('admin.config.stations')}
+      </legend>
+      <ul className="m-0 flex list-none flex-col border-2 border-ink p-0">
+        <Show when={stations.length === 0}>
+          <li className="px-3 py-3 font-mono text-[12px] text-ink-3">
+            {t('admin.config.no-station')}
+          </li>
+        </Show>
+        {stations.map((station, index) => (
+          <li
+            key={station.id}
+            className="flex min-h-12 items-center gap-3 border-b border-line px-3 last:border-b-0"
+          >
+            <span className="w-8 font-mono text-[12px] font-semibold">
+              {buildStationCode(index)}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{station.name}</span>
+            <span className="font-mono text-[12px] tabular-nums">
+              {t('admin.config.station-km', {
+                kilometres: formatStationKilometres(station.distanceMeters, locale),
+              })}
+            </span>
+            <button
+              type="button"
+              className="flex min-h-11 min-w-11 items-center justify-center text-danger"
+              aria-label={t('admin.config.remove-station', { name: station.name })}
+              onClick={() => {
+                onStationsChange(removeStation(stations, station.id));
+              }}
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="grid grid-cols-[minmax(0,1fr)_96px] items-end gap-2">
+        <FormField
+          id="station-name"
+          label={t('admin.config.station-name')}
+          value={draft.name}
+          onValueChange={(name) => {
+            setDraft({ ...draft, name });
+          }}
+        />
+        <FormField
+          id="station-kilometres"
+          label={t('admin.config.station-kilometres')}
+          value={draft.kilometres}
+          onValueChange={(kilometres) => {
+            setDraft({ ...draft, kilometres });
+          }}
+        />
+      </div>
+      <Show when={isDraftRefused}>
+        <ErrorText>{t('admin.config.station-invalid')}</ErrorText>
+      </Show>
+      <button
+        type="button"
+        className="flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
+        onClick={() => {
+          const next = addStation(stations, draft);
+          setIsDraftRefused(next === null);
+          for (const added of listPresent(next)) {
+            onStationsChange(added);
+            setDraft(EMPTY_DRAFT);
+          }
+        }}
+      >
+        {t('admin.config.add-station')}
+      </button>
+    </fieldset>
+  );
+}

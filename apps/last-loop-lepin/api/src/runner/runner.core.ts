@@ -1,4 +1,5 @@
 import type { LoopPunch } from '../punch/punch.types';
+import type { RunnerKind } from './runner.types';
 
 const MAX_SLUG_LENGTH = 64;
 const DIACRITIC_PATTERN = /[̀-ͯ]/g;
@@ -22,4 +23,31 @@ export function elapsedSinceRaceStartMs(
   return punches
     .filter((punch) => punch.runnerSlug === runnerSlug && punch.voidedAt === null)
     .reduce((accumulator, punch) => Math.max(accumulator, punch.finishedAt.getTime() - startMs), 0);
+}
+
+const FALLBACK_RUNNER_SLUG = 'runner';
+const FIRST_SLUG_SUFFIX = 2;
+
+export function listRunnerSlugCandidates(displayName: string, count: number): readonly string[] {
+  const base = slugifyDisplayName(displayName) || FALLBACK_RUNNER_SLUG;
+  return Array.from({ length: count }, (_unused, index) =>
+    index === 0 ? base : `${base}-${index - 1 + FIRST_SLUG_SUFFIX}`,
+  );
+}
+
+// @FollowsBlueprint core-decision
+export function selectLowestFreeBib(
+  claimedBibs: readonly number[],
+  firstBib: number,
+  lastBib: number,
+): number | null {
+  const claimed = new Set(claimedBibs);
+  const free = Array.from({ length: lastBib - firstBib + 1 }, (_unused, index) => firstBib + index);
+  return free.find((bib) => !claimed.has(bib)) ?? null;
+}
+
+// @FollowsBlueprint core-decision
+export function narrowRunnerKind(raw: string | null): RunnerKind | null {
+  if (raw === 'solo' || raw === 'relay') return raw;
+  return null;
 }

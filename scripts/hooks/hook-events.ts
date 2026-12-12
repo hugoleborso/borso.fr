@@ -1,6 +1,7 @@
 // @FollowsBlueprint core-lookup-table
 import type { Check, HookEvent } from './check.core.ts';
 import { agentAfterRoute } from './checks/agent-after-route.core.ts';
+import { agentRunsInWorktree } from './checks/agent-runs-in-worktree.core.ts';
 import { agentWorkFolder } from './checks/agent-work-folder.core.ts';
 import { apiChangeNeedsValidation } from './checks/api-change-needs-validation.core.ts';
 import { emptyChecksMeansConflict } from './checks/empty-checks-means-conflict.core.ts';
@@ -57,6 +58,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     mergeStrandsNoWork,
     onePullRequestPerSession,
     agentWorkFolder,
+    agentRunsInWorktree,
     worktreeAgentStartsOnBranch,
     specBriefRunsASkill,
     noRelayedMergeClearance,

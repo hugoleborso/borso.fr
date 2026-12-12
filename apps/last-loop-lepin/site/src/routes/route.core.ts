@@ -1,19 +1,71 @@
-export type RouteName = 'spectator' | 'admin' | 'archives' | 'runner' | 'not-found';
+import { PAYMENT_REFERENCE_PREFIX } from '@domain/payment-reference.core';
+
+export type RouteName =
+  | 'spectator'
+  | 'admin'
+  | 'archives'
+  | 'account'
+  | 'shotgun'
+  | 'payment'
+  | 'confirmation'
+  | 'receipt'
+  | 'team'
+  | 'team-join'
+  | 'waiver'
+  | 'runner'
+  | 'not-found';
 
 export interface Route {
   readonly name: RouteName;
   readonly runnerSlug: string;
+  readonly editionSlug: string;
+  readonly teamCode: string;
 }
 
 const RUNNER_PATH_PREFIX = '/r/';
 const RUNNER_SLUG_PATTERN = /^[a-z0-9-]+$/;
+const TEAM_JOIN_PATH_PREFIX = '/e/';
+const TEAM_JOIN_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{4}$/;
 
 const ROUTE_BY_PATH: Readonly<Record<string, RouteName>> = {
   '/': 'spectator',
   '/spectator': 'spectator',
   '/admin': 'admin',
   '/archives': 'archives',
+  '/compte': 'account',
+  '/shotgun': 'shotgun',
+  '/paiement': 'payment',
+  '/confirmation': 'confirmation',
+  '/recu': 'receipt',
+  '/equipe': 'team',
+  '/reglement': 'waiver',
 };
+
+const NOT_FOUND: Route = { name: 'not-found', runnerSlug: '', editionSlug: '', teamCode: '' };
+
+const RUNNER_PATH_SEPARATOR = '/';
+
+function parseTeamJoinRoute(pathname: string): Route {
+  const code = decodeURIComponent(pathname.slice(TEAM_JOIN_PATH_PREFIX.length)).toUpperCase();
+  if (!TEAM_JOIN_CODE_PATTERN.test(code)) return NOT_FOUND;
+  return {
+    name: 'team-join',
+    runnerSlug: '',
+    editionSlug: '',
+    teamCode: `${PAYMENT_REFERENCE_PREFIX}${code}`,
+  };
+}
+
+function parseRunnerRoute(pathname: string): Route {
+  const path = pathname.slice(RUNNER_PATH_PREFIX.length);
+  const separatorIndex = path.indexOf(RUNNER_PATH_SEPARATOR);
+  const hasEdition = separatorIndex !== -1;
+  const editionSlug = hasEdition ? path.slice(0, separatorIndex) : '';
+  const runnerSlug = path.slice(separatorIndex + 1);
+  if (!RUNNER_SLUG_PATTERN.test(runnerSlug)) return NOT_FOUND;
+  if (hasEdition && !RUNNER_SLUG_PATTERN.test(editionSlug)) return NOT_FOUND;
+  return { name: 'runner', runnerSlug, editionSlug, teamCode: '' };
+}
 
 /**
  * @Blueprint route-table
@@ -23,20 +75,22 @@ const ROUTE_BY_PATH: Readonly<Record<string, RouteName>> = {
  */
 export function parseRoute(pathname: string): Route {
   const named = ROUTE_BY_PATH[pathname];
-  if (named !== undefined) return { name: named, runnerSlug: '' };
-  if (!pathname.startsWith(RUNNER_PATH_PREFIX)) return { name: 'not-found', runnerSlug: '' };
-  const runnerSlug = pathname.slice(RUNNER_PATH_PREFIX.length);
-  if (!RUNNER_SLUG_PATTERN.test(runnerSlug)) return { name: 'not-found', runnerSlug: '' };
-  return { name: 'runner', runnerSlug };
+  if (named !== undefined) return { name: named, runnerSlug: '', editionSlug: '', teamCode: '' };
+  if (pathname.startsWith(TEAM_JOIN_PATH_PREFIX)) return parseTeamJoinRoute(pathname);
+  if (!pathname.startsWith(RUNNER_PATH_PREFIX)) return NOT_FOUND;
+  return parseRunnerRoute(pathname);
 }
 
 export type NavigationItemState = 'active' | 'inactive';
 
-export function selectNavigationState(pathname: string, target: RouteName): NavigationItemState {
-  if (parseRoute(pathname).name === target) return 'active';
-  return 'inactive';
+export function composeRunnerPath(runnerSlug: string): string {
+  return `${RUNNER_PATH_PREFIX}${encodeURIComponent(runnerSlug)}`;
 }
 
-export function composeRunnerPath(runnerSlug: string): string {
-  return `/r/${encodeURIComponent(runnerSlug)}`;
+export function composeEditionRunnerPath(editionSlug: string, runnerSlug: string): string {
+  return `${RUNNER_PATH_PREFIX}${encodeURIComponent(editionSlug)}/${encodeURIComponent(runnerSlug)}`;
+}
+
+export function composeTeamJoinPath(teamCode: string): string {
+  return `${TEAM_JOIN_PATH_PREFIX}${encodeURIComponent(teamCode.replace(PAYMENT_REFERENCE_PREFIX, ''))}`;
 }

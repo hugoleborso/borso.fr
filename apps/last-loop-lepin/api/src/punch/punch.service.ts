@@ -3,6 +3,7 @@ import type { DatabaseExecutor } from '../database/client';
 import { loopIndexAt } from '../edition/edition.core';
 import { getEdition } from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
+import { findRunnerLockedWithin } from '../runner/runner.service';
 import { haversineDistanceMeters } from '@domain/haversine.core';
 
 import { z } from 'zod';
@@ -19,6 +20,8 @@ import {
   didClaimLoop,
   findActivePunchForLoop,
   findPunchById,
+  hasActivePunchOfRunner,
+  hasManualDidNotFinishOfRunner,
   insertManualDidNotFinish,
   insertPunch,
   listManualDidNotFinishesForEdition,
@@ -74,11 +77,14 @@ async function buildConflictError(
 
 async function recordPunchUnlessLoopTaken(
   punch: LoopPunch,
+  recordedByAccountId: string | null,
   alsoWithin?: (executor: DatabaseExecutor) => Promise<void>,
 ): Promise<LoopPunch> {
   const isRecorded = await runInOneTransaction(async (executor) => {
+    const runner = await findRunnerLockedWithin(executor, punch.editionSlug, punch.runnerSlug);
+    if (runner === null) throw new PunchRejectedError('runner-not-in-race');
     if (!(await didClaimLoop(executor, punch))) return false;
-    await insertPunch(executor, punch);
+    await insertPunch(executor, punch, recordedByAccountId);
     await alsoWithin?.(executor);
     return true;
   });
@@ -92,33 +98,47 @@ async function recordPunchUnlessLoopTaken(
  * @BlueprintUsage Use for a workflow that checks a request against what it reads, then writes. The read answers the ordinary case with a named reason; a rule about rows or a row another request can write at the same moment is claimed by the write, never decided from the read. The service is the only impure layer allowed to be interesting.
  * @BlueprintDescription Reads the edition through the repository, hands it to a pure decision function in punch.core.ts, throws a named domain error when the decision rejects, and writes through the repository. A rule that depends on rows other requests can write at the same moment, here one active punch per runner and loop, is never decided from a read: the write itself claims it under a primary key in the same transaction, and losing the claim is what raises the conflict. The branches live in the core file and the uniqueness lives in the key, so the service reads as a sequence of steps.
  */
-export async function registerPunch(input: RegisterPunchInput, now: Date): Promise<LoopPunch> {
+export async function registerPunch(
+  input: RegisterPunchInput,
+  now: Date,
+  recordedByAccountId: string,
+): Promise<LoopPunch> {
   const edition: RaceEdition = await getEdition(input.editionSlug);
   const validation = validatePunchTiming(edition, now);
   if (!validation.ok) throw new PunchRejectedError(validation.reason);
 
-  return await recordPunchUnlessLoopTaken({
-    id: randomUUID(),
-    editionSlug: input.editionSlug,
-    runnerSlug: input.runnerSlug,
-    loopIndex: validation.loopIndex,
-    finishedAt: now,
-    correctedAt: null,
-    voidedAt: null,
-    source: 'admin',
-    clientLat: null,
-    clientLng: null,
-    clientAccuracyM: null,
-    distanceFromCenterM: null,
-    userAgent: null,
-  });
+  return await recordPunchUnlessLoopTaken(
+    {
+      id: randomUUID(),
+      editionSlug: input.editionSlug,
+      runnerSlug: input.runnerSlug,
+      loopIndex: validation.loopIndex,
+      finishedAt: now,
+      correctedAt: null,
+      voidedAt: null,
+      source: 'admin',
+      clientLat: null,
+      clientLng: null,
+      clientAccuracyM: null,
+      distanceFromCenterM: null,
+      userAgent: null,
+      ranByAccountId: null,
+    },
+    recordedByAccountId,
+  );
 }
 
 export type SelfPunchInput = z.infer<typeof selfPunchInputSchema>;
 
+export interface SelfPunchAttribution {
+  readonly ranByAccountId: string | null;
+  readonly recordedByAccountId: string;
+  readonly userAgent: string | null;
+}
+
 export async function registerSelfPunch(
   input: SelfPunchInput,
-  userAgent: string | null,
+  attribution: SelfPunchAttribution,
   now: Date,
 ): Promise<LoopPunch> {
   const edition: RaceEdition = await getEdition(input.editionSlug);
@@ -133,43 +153,64 @@ export async function registerSelfPunch(
   const validation = validatePunchTiming(edition, now);
   if (!validation.ok) throw new PunchRejectedError(validation.reason);
 
-  return await recordPunchUnlessLoopTaken({
-    id: randomUUID(),
-    editionSlug: input.editionSlug,
-    runnerSlug: input.runnerSlug,
-    loopIndex: validation.loopIndex,
-    finishedAt: now,
-    correctedAt: null,
-    voidedAt: null,
-    source: 'self',
-    clientLat: input.clientLat,
-    clientLng: input.clientLng,
-    clientAccuracyM: input.clientAccuracyM,
-    distanceFromCenterM: distanceFromCenter,
-    userAgent,
-  });
+  return await recordPunchUnlessLoopTaken(
+    {
+      id: randomUUID(),
+      editionSlug: input.editionSlug,
+      runnerSlug: input.runnerSlug,
+      loopIndex: validation.loopIndex,
+      finishedAt: now,
+      correctedAt: null,
+      voidedAt: null,
+      source: 'self',
+      clientLat: input.clientLat,
+      clientLng: input.clientLng,
+      clientAccuracyM: input.clientAccuracyM,
+      distanceFromCenterM: distanceFromCenter,
+      userAgent: attribution.userAgent,
+      ranByAccountId: attribution.ranByAccountId,
+    },
+    attribution.recordedByAccountId,
+  );
 }
 
 export async function correctPunch(
   id: string,
   finishedAtIso: string,
   now: Date,
+  recordedByAccountId: string,
 ): Promise<LoopPunch> {
   const existing = await findPunchById(id);
   if (existing === null) throw new PunchNotFoundError(id);
   const newFinishedAt = new Date(finishedAtIso);
-  await markPunchCorrected(id, newFinishedAt, now);
+  await markPunchCorrected(id, newFinishedAt, now, recordedByAccountId);
   return { ...existing, finishedAt: newFinishedAt, correctedAt: now };
 }
 
-export async function voidPunch(id: string, now: Date): Promise<LoopPunch> {
+export async function voidPunch(
+  id: string,
+  now: Date,
+  recordedByAccountId: string,
+): Promise<LoopPunch> {
   const existing = await findPunchById(id);
   if (existing === null) throw new PunchNotFoundError(id);
   await runInOneTransaction(async (executor) => {
-    await markPunchVoided(executor, id, now);
+    await markPunchVoided(executor, id, now, recordedByAccountId);
     await releaseLoopClaim(executor, id);
   });
   return { ...existing, voidedAt: now };
+}
+
+async function recordDidNotFinishOfRunnerInRace(didNotFinish: ManualDidNotFinish): Promise<void> {
+  await runInOneTransaction(async (executor) => {
+    const runner = await findRunnerLockedWithin(
+      executor,
+      didNotFinish.editionSlug,
+      didNotFinish.runnerSlug,
+    );
+    if (runner === null) throw new PunchRejectedError('runner-not-in-race');
+    await insertManualDidNotFinish(executor, didNotFinish);
+  });
 }
 
 export type RecordDidNotFinishInput = z.infer<typeof createDidNotFinishInputSchema>;
@@ -179,7 +220,7 @@ export async function recordManualDidNotFinish(
   now: Date,
 ): Promise<ManualDidNotFinish> {
   const manualDidNotFinish: ManualDidNotFinish = { ...input, decidedAt: now };
-  await insertManualDidNotFinish(manualDidNotFinish);
+  await recordDidNotFinishOfRunnerInRace(manualDidNotFinish);
   return manualDidNotFinish;
 }
 
@@ -200,7 +241,11 @@ function lastInstantOfLoop(edition: RaceEdition, loopIndex: number): number {
   return hourlyTopOfLoopMs(edition, loopIndex + 1) - ONE_MILLISECOND;
 }
 
-export async function catchupPunch(input: CatchupPunchInput, now: Date): Promise<LoopPunch> {
+export async function catchupPunch(
+  input: CatchupPunchInput,
+  now: Date,
+  recordedByAccountId: string,
+): Promise<LoopPunch> {
   const edition = await getEdition(input.editionSlug);
   const currentLoopFloor = loopIndexAt(edition, now);
   if (input.loopIndex > currentLoopFloor) {
@@ -221,7 +266,9 @@ export async function catchupPunch(input: CatchupPunchInput, now: Date): Promise
       clientAccuracyM: null,
       distanceFromCenterM: null,
       userAgent: null,
+      ranByAccountId: null,
     },
+    recordedByAccountId,
     (executor) => deleteManualDidNotFinish(executor, input.editionSlug, input.runnerSlug),
   );
 }
@@ -240,9 +287,25 @@ export async function clearEditionPunchHistoryWithin(
 }
 
 export async function seedPunch(punch: LoopPunch): Promise<void> {
-  await recordPunchUnlessLoopTaken(punch);
+  await recordPunchUnlessLoopTaken(punch, null);
 }
 
 export async function seedManualDidNotFinish(didNotFinish: ManualDidNotFinish): Promise<void> {
-  await insertManualDidNotFinish(didNotFinish);
+  await recordDidNotFinishOfRunnerInRace(didNotFinish);
+}
+
+export async function hasRunnerAnActivePunch(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  return hasActivePunchOfRunner(executor, editionSlug, runnerSlug);
+}
+
+export async function hasRunnerAManualDidNotFinish(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  return hasManualDidNotFinishOfRunner(executor, editionSlug, runnerSlug);
 }

@@ -651,7 +651,8 @@
     "planSeedFixture": "core-lookup-table"
   },
   "apps/last-loop-lepin/api/src/__test/test-seed.service.ts": {
-    "applySeedFixture": "service-orchestration"
+    "applyRaceFixture": "service-orchestration",
+    "applySeedFixture": "core-lookup-table"
   },
   "apps/last-loop-lepin/api/src/app.test.ts": {
     "describe": "test-back-e2e"
@@ -803,9 +804,6 @@
   "apps/last-loop-lepin/api/src/ranking/ranking.controller.test.ts": {
     "describe": "test-back-e2e"
   },
-  "apps/last-loop-lepin/api/src/ranking/ranking.controller.ts": {
-    "rankingRouter": "controller-public-router"
-  },
   "apps/last-loop-lepin/api/src/ranking/ranking.core.test.ts": {
     "describe": "test-pure-unit"
   },
@@ -883,9 +881,6 @@
   "apps/last-loop-lepin/site/src/App.tsx": {
     "PAGE_BY_ROUTE": "component-lookup-table"
   },
-  "apps/last-loop-lepin/site/src/components/atoms/BigCount.tsx": {
-    "BigCount": "atom-plain"
-  },
   "apps/last-loop-lepin/site/src/components/atoms/ButtonLink.tsx": {
     "ButtonLink": "atom-lookup-variants"
   },
@@ -899,14 +894,8 @@
   "apps/last-loop-lepin/site/src/components/atoms/ErrorText.tsx": {
     "ErrorText": "atom-plain"
   },
-  "apps/last-loop-lepin/site/src/components/atoms/FastestLapBadge.tsx": {
-    "FastestLapBadge": "atom-plain"
-  },
   "apps/last-loop-lepin/site/src/components/atoms/FileInput.tsx": {
     "FileInput": "atom-plain"
-  },
-  "apps/last-loop-lepin/site/src/components/atoms/FlapDigit.tsx": {
-    "FlapDigit": "atom-plain"
   },
   "apps/last-loop-lepin/site/src/components/atoms/InitialsAvatar.tsx": {
     "InitialsAvatar": "atom-plain"
@@ -932,32 +921,14 @@
   "apps/last-loop-lepin/site/src/components/atoms/visibility.utils.ts": {
     "selectVisibility": "core-view-intent"
   },
-  "apps/last-loop-lepin/site/src/components/molecules/CorrectionBanner.tsx": {
-    "CorrectionBanner": "molecule-clock-subscriber"
-  },
   "apps/last-loop-lepin/site/src/components/molecules/FormField.tsx": {
     "FormField": "molecule-field"
-  },
-  "apps/last-loop-lepin/site/src/components/molecules/InRaceCounter.tsx": {
-    "InRaceCounter": "molecule-presentational"
-  },
-  "apps/last-loop-lepin/site/src/components/molecules/LanguageSwitcher.tsx": {
-    "LanguageSwitcher": "molecule-presentational"
-  },
-  "apps/last-loop-lepin/site/src/components/molecules/LeaderboardChip.tsx": {
-    "LeaderboardChip": "molecule-presentational"
   },
   "apps/last-loop-lepin/site/src/components/molecules/correction-banner.utils.test.ts": {
     "describe": "test-pure-unit"
   },
   "apps/last-loop-lepin/site/src/components/molecules/correction-banner.utils.ts": {
     "isCorrectionBannerVisible": "utils-pure-module"
-  },
-  "apps/last-loop-lepin/site/src/components/molecules/countdown.utils.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/molecules/countdown.utils.ts": {
-    "projectCountdownDisplay": "core-view-projection"
   },
   "apps/last-loop-lepin/site/src/components/molecules/leaderboard-chip.utils.test.ts": {
     "describe": "test-pure-unit"
@@ -970,9 +941,6 @@
   },
   "apps/last-loop-lepin/site/src/components/molecules/runner-avatar-view.utils.ts": {
     "selectRunnerAvatarView": "core-view-intent"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/AdminLoginForm.tsx": {
-    "AdminLoginForm": "organism-form"
   },
   "apps/last-loop-lepin/site/src/components/organisms/ArchivedEditionCard.tsx": {
     "ArchivedEditionCard": "organism-query-owning"
@@ -998,15 +966,8 @@
   "apps/last-loop-lepin/site/src/components/organisms/FinishRacePrompt.tsx": {
     "FinishRacePrompt": "organism-mutation-panel"
   },
-  "apps/last-loop-lepin/site/src/components/organisms/Leaderboard.tsx": {
-    "Leaderboard": "organism-presentational",
-    "WRAPPER_BY_INTERACTIVITY": "component-lookup-table"
-  },
   "apps/last-loop-lepin/site/src/components/organisms/NavigationBar.tsx": {
     "NavigationBar": "organism-shell"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/NextLoopCountdown.tsx": {
-    "NextLoopCountdown": "molecule-clock-subscriber"
   },
   "apps/last-loop-lepin/site/src/components/organisms/PunchPanel.test.tsx": {
     "describe": "test-component-render"
@@ -1023,17 +984,8 @@
   "apps/last-loop-lepin/site/src/components/organisms/StartedEditionCard.tsx": {
     "StartedEditionCard": "organism-mutation-panel"
   },
-  "apps/last-loop-lepin/site/src/components/organisms/UpcomingEditionCard.tsx": {
-    "UpcomingEditionCard": "organism-presentational"
-  },
   "apps/last-loop-lepin/site/src/components/organisms/admin-errors.core.test.ts": {
     "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/admin-login.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/admin-login.core.ts": {
-    "adminLoginSchema": "core-form-schema"
   },
   "apps/last-loop-lepin/site/src/components/organisms/admin-tabs.core.test.ts": {
     "describe": "test-pure-unit"
@@ -1084,12 +1036,6 @@
   "apps/last-loop-lepin/site/src/components/organisms/gpx-file.utils.ts": {
     "selectRequiredGpxResult": "utils-pure-module"
   },
-  "apps/last-loop-lepin/site/src/components/organisms/leaderboard.utils.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/leaderboard.utils.ts": {
-    "selectChipInteractivity": "core-view-intent"
-  },
   "apps/last-loop-lepin/site/src/components/organisms/punch-panel.core.test.ts": {
     "describe": "test-pure-unit"
   },
@@ -1101,9 +1047,6 @@
   },
   "apps/last-loop-lepin/site/src/components/organisms/runner-loop-history.core.test.ts": {
     "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/runner-loop-history.core.ts": {
-    "listClosedLoops": "core-view-projection"
   },
   "apps/last-loop-lepin/site/src/components/organisms/runner-photo.errors.ts": {
     "RunnerPhotoRejectedError": "named-domain-error"
@@ -1123,12 +1066,6 @@
   },
   "apps/last-loop-lepin/site/src/components/organisms/spectator.core.ts": {
     "selectSpectatorView": "core-view-intent"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/upcoming-edition.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/upcoming-edition.core.ts": {
-    "selectDistanceLabelKey": "core-label-key"
   },
   "apps/last-loop-lepin/site/src/components/organisms/useRunnerPhotoUpload.ts": {
     "useRunnerPhotoUpload": "hook-stateful-helper"
@@ -1782,7 +1719,7 @@
     "describe": "test-pure-unit"
   },
   "apps/pragma/api/src/notifications/notifications.core.ts": {
-    "classifyPushFailure": "core-decision"
+    "selectExpiredEndpoints": "core-decision"
   },
   "apps/pragma/api/src/notifications/notifications.fan-out.test.ts": {
     "describe": "test-back-e2e"
@@ -1800,12 +1737,6 @@
   "apps/pragma/api/src/notifications/notifications.service.ts": {
     "notifyBand": "service-orchestration",
     "readVapidPublicKey": "service-orchestration"
-  },
-  "apps/pragma/api/src/notifications/web-push.adapter.test.ts": {
-    "describe": "test-node-adapter"
-  },
-  "apps/pragma/api/src/notifications/web-push.adapter.ts": {
-    "deliverWebPush": "adapter-outcome-instead-of-a-throw"
   },
   "apps/pragma/api/src/oauth/bearer-session.middleware.ts": {
     "requireBearerSession": "middleware-session-gate"
@@ -4297,7 +4228,7 @@
     "buildPushRouter": "controller-guarded-router"
   },
   "apps/talos/api/src/push/push.core.ts": {
-    "classifyPushFailure": "core-decision"
+    "buildPushPayload": "core-decision"
   },
   "apps/talos/api/src/push/push.repository.ts": {
     "saveSubscription": "repository-idempotent-upsert"
@@ -4307,12 +4238,6 @@
   },
   "apps/talos/api/src/push/push.service.ts": {
     "readVapidPublicKey": "service-orchestration"
-  },
-  "apps/talos/api/src/push/web-push.adapter.test.ts": {
-    "describe": "test-node-adapter"
-  },
-  "apps/talos/api/src/push/web-push.adapter.ts": {
-    "deliverWebPush": "adapter-outcome-instead-of-a-throw"
   },
   "apps/talos/api/src/search/search.controller.test.ts": {
     "describe": "test-back-e2e"
@@ -5338,6 +5263,18 @@
   },
   "packages/shared/http/client-address.environment.ts": {
     "readClientAddress": "environment-reader"
+  },
+  "packages/shared/notifications/web-push.adapter.test.ts": {
+    "describe": "test-node-adapter"
+  },
+  "packages/shared/notifications/web-push.adapter.ts": {
+    "deliverWebPush": "adapter-outcome-instead-of-a-throw"
+  },
+  "packages/shared/notifications/web-push.core.test.ts": {
+    "describe": "test-pure-unit"
+  },
+  "packages/shared/notifications/web-push.core.ts": {
+    "classifyPushFailure": "core-decision"
   },
   "packages/shared/persistence/database/conflict-abort.core.test.ts": {
     "describe": "test-pure-unit"

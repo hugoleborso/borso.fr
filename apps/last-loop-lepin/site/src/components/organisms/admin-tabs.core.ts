@@ -1,7 +1,14 @@
 import type { RaceEditionDto } from '../../lib/race.types';
 import type { NavigationItemState } from '../../routes/route.core';
 
-export type AdminTabName = 'setup' | 'runners' | 'punch' | 'did-not-finish' | 'corrections';
+export type AdminTabName =
+  | 'setup'
+  | 'config'
+  | 'registrations'
+  | 'runners'
+  | 'punch'
+  | 'did-not-finish'
+  | 'corrections';
 
 export type EditionPanelTab = Exclude<AdminTabName, 'setup'>;
 
@@ -9,6 +16,8 @@ export interface AdminTab {
   readonly name: AdminTabName;
   readonly labelKey:
     | 'admin.tab.setup'
+    | 'admin.tab.config'
+    | 'admin.tab.registrations'
     | 'admin.tab.runners'
     | 'admin.tab.punch'
     | 'admin.tab.did-not-finish'
@@ -17,14 +26,21 @@ export interface AdminTab {
 
 // @FollowsBlueprint data-module
 export const ADMIN_TABS: readonly AdminTab[] = [
-  { name: 'setup', labelKey: 'admin.tab.setup' },
-  { name: 'runners', labelKey: 'admin.tab.runners' },
   { name: 'punch', labelKey: 'admin.tab.punch' },
+  { name: 'runners', labelKey: 'admin.tab.runners' },
   { name: 'did-not-finish', labelKey: 'admin.tab.did-not-finish' },
   { name: 'corrections', labelKey: 'admin.tab.corrections' },
+  { name: 'registrations', labelKey: 'admin.tab.registrations' },
+  { name: 'config', labelKey: 'admin.tab.config' },
+  { name: 'setup', labelKey: 'admin.tab.setup' },
 ];
 
-export const DEFAULT_ADMIN_TAB: AdminTabName = 'punch';
+// @FollowsBlueprint core-view-intent
+export function selectOpeningAdminTab(
+  edition: Pick<RaceEditionDto, 'status'> | null,
+): AdminTabName {
+  return edition?.status === 'setup' ? 'registrations' : 'punch';
+}
 
 export function selectTabState(currentTab: AdminTabName, tab: AdminTabName): NavigationItemState {
   if (currentTab === tab) return 'active';

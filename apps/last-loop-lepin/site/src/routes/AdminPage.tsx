@@ -4,15 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
 import { Show } from '../components/atoms/Show';
-import { AdminLoginForm } from '../components/organisms/AdminLoginForm';
 import {
   ADMIN_TABS,
   type AdminTabName,
-  DEFAULT_ADMIN_TAB,
   type EditionPanelTab,
   isTabBlockedByMissingEdition,
   selectEditionNeedingFinish,
   selectEditionPanelTab,
+  selectOpeningAdminTab,
   selectTabState,
 } from '../components/organisms/admin-tabs.core';
 import { CorrectionPanel } from '../components/organisms/CorrectionPanel';
@@ -24,13 +23,19 @@ import {
   NAVIGATION_LIST_CLASS,
 } from '../components/organisms/navigation-styles';
 import { PunchPanel } from '../components/organisms/PunchPanel';
+import { OrganiserBar } from '../components/organisms/OrganiserBar';
+import { RegistrationConfigPanel } from '../components/organisms/RegistrationConfigPanel';
+import { RegistrationsPanel } from '../components/organisms/RegistrationsPanel';
 import { RunnerAdminPanel } from '../components/organisms/RunnerAdminPanel';
 import { SetupPanel } from '../components/organisms/SetupPanel';
+import { SignInPanel } from '../components/organisms/SignInPanel';
 import { listPresent } from '../lib/optional.utils';
+import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
-import { countRunnersInRace } from '../lib/runner-status.utils';
+import { revealOpenTab } from '../lib/open-tab.adapter';
+import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
 
@@ -39,10 +44,15 @@ interface EditionTabProps {
   readonly ranked: readonly RankedRunnerDto[];
   readonly locale: string;
   readonly now: Date;
+  readonly signedInEmail: string;
 }
 
 // @FollowsBlueprint component-lookup-table
 const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) => ReactNode>> = {
+  config: ({ edition, locale, signedInEmail }) => (
+    <RegistrationConfigPanel edition={edition} locale={locale} signedInEmail={signedInEmail} />
+  ),
+  registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
   punch: ({ edition, ranked, now }) => <PunchPanel edition={edition} ranked={ranked} now={now} />,
   'did-not-finish': ({ edition, ranked }) => (
@@ -54,30 +64,39 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
 // @FollowsBlueprint route-list-page
 export function AdminPage() {
   const { t, i18n } = useTranslation();
-  const [isAuthenticated, setAuthenticated] = useState(false);
-  const [tab, setTab] = useState<AdminTabName>(DEFAULT_ADMIN_TAB);
+  const signedIn = useSignedInAccount();
+  const account = signedIn.data?.account ?? null;
+  const isOrganiser = account?.isOrganiser ?? false;
+  const [chosenTab, setTab] = useState<AdminTabName | null>(null);
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
+  const tab = chosenTab ?? selectOpeningAdminTab(edition);
   const standings = useStandings(edition?.slug ?? '');
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
+  const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RANKED;
+  const rankedWithRelays = [...ranked, ...relayRanked];
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const now = new Date(nowMs);
 
   return (
     <>
-      <Show when={!isAuthenticated}>
-        <div className="flex flex-col gap-4 p-6 min-h-0">
-          <AdminLoginForm
-            onAuthenticated={() => {
-              setAuthenticated(true);
-            }}
-          />
+      <Show when={signedIn.isSuccess && account === null}>
+        <div className="mx-auto flex w-full max-w-[560px] flex-col px-5 pt-[22px] pb-7">
+          <SignInPanel place="admin" />
         </div>
       </Show>
-      <Show when={isAuthenticated}>
+      <Show when={account !== null && !isOrganiser}>
+        <div className="mx-auto flex w-full max-w-[560px] flex-col px-5 pt-[22px] pb-7">
+          <Card>
+            <CardBody className="text-ink-3">{t('admin.not-organiser')}</CardBody>
+          </Card>
+        </div>
+      </Show>
+      <Show when={isOrganiser}>
         <div className="flex flex-col gap-3 p-6 min-h-0">
+          <OrganiserBar />
           {listPresent(
-            selectEditionNeedingFinish(edition, ranked.length, countRunnersInRace(ranked)),
+            selectEditionNeedingFinish(edition, ranked.length, countStandingRunners(ranked)),
           ).map((closingEdition) => (
             <FinishRacePrompt
               key={closingEdition.slug}
@@ -89,6 +108,7 @@ export function AdminPage() {
             {ADMIN_TABS.map((entry) => (
               <button
                 key={entry.name}
+                ref={entry.name === tab ? revealOpenTab : undefined}
                 type="button"
                 className={clsx(
                   NAVIGATION_ITEM_CLASS,
@@ -120,9 +140,10 @@ export function AdminPage() {
                 <Panel
                   key={panelTab}
                   edition={activeEdition}
-                  ranked={ranked}
+                  ranked={rankedWithRelays}
                   locale={i18n.language}
                   now={now}
+                  signedInEmail={account?.email ?? ''}
                 />
               );
             }),

@@ -1,5 +1,19 @@
 import { z } from 'zod';
 
+const MAXIMUM_TEST_SUBJECT_LENGTH = 255;
+const MAXIMUM_DISPLAY_NAME_LENGTH = 120;
+
 export const seedFixtureSchema = z.object({
-  fixture: z.enum(['race-down-to-one-survivor', 'race-finished', 'top-with-dnf-candidates']),
+  fixture: z.enum([
+    'race-down-to-one-survivor',
+    'race-finished',
+    'top-with-dnf-candidates',
+    'registration-open',
+  ]),
+});
+
+export const testSignInInputSchema = z.object({
+  subject: z.string().min(1).max(MAXIMUM_TEST_SUBJECT_LENGTH),
+  email: z.email(),
+  displayName: z.string().min(1).max(MAXIMUM_DISPLAY_NAME_LENGTH),
 });

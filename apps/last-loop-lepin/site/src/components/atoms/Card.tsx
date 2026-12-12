@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 export type CardBodyPadding = 'default' | 'none' | 'even';
 
-const CARD_CLASS = 'flex flex-col overflow-hidden rounded-xl border border-line bg-bg-elev';
+const CARD_CLASS = 'flex flex-col overflow-hidden border-2 border-ink bg-bg-elev';
 
 const CARD_BODY_CLASS = 'flex-1 overflow-auto';
 

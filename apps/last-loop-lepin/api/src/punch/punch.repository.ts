@@ -36,6 +36,7 @@ function rowToLoopPunch(row: LoopPunchRow): LoopPunch {
     clientAccuracyM: row.clientAccuracyM,
     distanceFromCenterM: row.distanceFromCenterM,
     userAgent: row.userAgent,
+    ranByAccountId: row.ranByAccountId,
   };
 }
 
@@ -45,7 +46,11 @@ export async function runInOneTransaction<Result>(
   return await getDatabase().transaction(work);
 }
 
-export async function insertPunch(executor: DatabaseExecutor, punch: LoopPunch): Promise<void> {
+export async function insertPunch(
+  executor: DatabaseExecutor,
+  punch: LoopPunch,
+  recordedByAccountId: string | null = null,
+): Promise<void> {
   await executor.insert(loopPunchesTable).values({
     id: punch.id,
     editionSlug: punch.editionSlug,
@@ -60,6 +65,8 @@ export async function insertPunch(executor: DatabaseExecutor, punch: LoopPunch):
     clientAccuracyM: punch.clientAccuracyM,
     distanceFromCenterM: punch.distanceFromCenterM,
     userAgent: punch.userAgent,
+    ranByAccountId: punch.ranByAccountId,
+    recordedByAccountId,
   });
 }
 
@@ -125,10 +132,11 @@ export async function markPunchCorrected(
   id: string,
   finishedAt: Date,
   correctedAt: Date,
+  recordedByAccountId: string | null = null,
 ): Promise<void> {
   await getDatabase()
     .update(loopPunchesTable)
-    .set({ finishedAt, correctedAt })
+    .set({ finishedAt, correctedAt, recordedByAccountId })
     .where(eq(loopPunchesTable.id, id));
 }
 
@@ -136,12 +144,19 @@ export async function markPunchVoided(
   executor: DatabaseExecutor,
   id: string,
   voidedAt: Date,
+  recordedByAccountId: string | null = null,
 ): Promise<void> {
-  await executor.update(loopPunchesTable).set({ voidedAt }).where(eq(loopPunchesTable.id, id));
+  await executor
+    .update(loopPunchesTable)
+    .set({ voidedAt, recordedByAccountId })
+    .where(eq(loopPunchesTable.id, id));
 }
 
-export async function insertManualDidNotFinish(didNotFinish: ManualDidNotFinish): Promise<void> {
-  await getDatabase().insert(manualDidNotFinishesTable).values(didNotFinish);
+export async function insertManualDidNotFinish(
+  executor: DatabaseExecutor,
+  didNotFinish: ManualDidNotFinish,
+): Promise<void> {
+  await executor.insert(manualDidNotFinishesTable).values(didNotFinish);
 }
 
 export async function deleteManualDidNotFinish(
@@ -186,4 +201,52 @@ export async function listManualDidNotFinishesForEdition(
     reason: row.reason === 'manual' ? 'manual' : 'late',
     decidedAt: row.decidedAt,
   }));
+}
+
+export async function findPunchRecorder(id: string): Promise<string | null> {
+  const rows = await getDatabase()
+    .select({ recordedByAccountId: loopPunchesTable.recordedByAccountId })
+    .from(loopPunchesTable)
+    .where(eq(loopPunchesTable.id, id))
+    .limit(1);
+  return rows[0]?.recordedByAccountId ?? null;
+}
+
+// @FollowsBlueprint repository-query
+export async function hasActivePunchOfRunner(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  const rows = await executor
+    .select({ id: loopPunchesTable.id })
+    .from(loopPunchesTable)
+    .where(
+      and(
+        eq(loopPunchesTable.editionSlug, editionSlug),
+        eq(loopPunchesTable.runnerSlug, runnerSlug),
+        isNull(loopPunchesTable.voidedAt),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+// @FollowsBlueprint repository-query
+export async function hasManualDidNotFinishOfRunner(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+  runnerSlug: string,
+): Promise<boolean> {
+  const rows = await executor
+    .select({ runnerSlug: manualDidNotFinishesTable.runnerSlug })
+    .from(manualDidNotFinishesTable)
+    .where(
+      and(
+        eq(manualDidNotFinishesTable.editionSlug, editionSlug),
+        eq(manualDidNotFinishesTable.runnerSlug, runnerSlug),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
 }

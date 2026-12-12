@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { replaceEntityBySlug } from './optimistic.utils';
+import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('replaceEntityBySlug', () => {
@@ -25,5 +25,25 @@ describe('replaceEntityBySlug', () => {
 
   it('returns an empty list for an empty list', () => {
     expect(replaceEntityBySlug([], 'lepin-2026', (edition) => edition)).toEqual([]);
+  });
+});
+
+describe('rewriteEntityWithSlug', () => {
+  const edition = { slug: 'lepin-2027', status: 'setup' };
+  const startTheRace = (entity: typeof edition) => ({ ...entity, status: 'live' });
+
+  it('rewrites the entity when its slug matches', () => {
+    expect(rewriteEntityWithSlug(edition, 'lepin-2027', startTheRace)).toEqual({
+      slug: 'lepin-2027',
+      status: 'live',
+    });
+  });
+
+  it('keeps an entity with another slug as it is', () => {
+    expect(rewriteEntityWithSlug(edition, 'lepin-2026', startTheRace)).toBe(edition);
+  });
+
+  it('keeps an absent entity absent', () => {
+    expect(rewriteEntityWithSlug(null, 'lepin-2027', startTheRace)).toBeNull();
   });
 });

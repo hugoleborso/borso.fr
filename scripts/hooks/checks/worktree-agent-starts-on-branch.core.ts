@@ -1,8 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, PASS } from '../check.core.ts';
 
-const ISOLATED_AGENT_TYPES = new Set(['technical-validator']);
-
 export const GUARD_RULE =
   "\nClaude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with `bash <file>`.";
 
@@ -17,8 +15,7 @@ export const worktreeAgentStartsOnBranch: Check = {
     const toolInput = input.tool_input ?? {};
     const prompt = toolInput['prompt'];
     if (typeof prompt !== 'string') return PASS;
-    const isForced = ISOLATED_AGENT_TYPES.has(String(toolInput['subagent_type']));
-    if (!isForced && toolInput['isolation'] !== 'worktree') return PASS;
+    if (toolInput['isolation'] !== 'worktree') return PASS;
     const git = (...args: string[]) => world.run('git', ['-C', world.projectDirectory, ...args]);
     const branch = git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
     const commit = git('rev-parse', 'HEAD').stdout.trim();
@@ -27,10 +24,10 @@ export const worktreeAgentStartsOnBranch: Check = {
       requiresBase ? describeBase(branch, commit) : '',
       prompt.includes(GUARD_RULE) ? '' : GUARD_RULE,
     ].join('');
-    if (additions === '' && toolInput['isolation'] === 'worktree') return PASS;
+    if (additions === '') return PASS;
     return {
       kind: 'rewrite',
-      updatedInput: { ...toolInput, isolation: 'worktree', prompt: `${prompt}${additions}` },
+      updatedInput: { ...toolInput, prompt: `${prompt}${additions}` },
       text: `[worktree-agent-starts-on-branch] The agent runs in its own worktree${requiresBase ? `, reset onto ${commit}` : ''}, and its brief says how the worktree guard reads a Bash call.`,
     };
   },

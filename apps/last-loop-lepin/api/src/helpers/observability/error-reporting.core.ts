@@ -4,6 +4,11 @@ const TRACE_SAMPLE_RATE = 1;
 
 export type ReportingStage = (typeof REPORTING_STAGES)[number];
 
+export interface TaggedFailure {
+  readonly name: string;
+  readonly tags: Readonly<Record<string, string>>;
+}
+
 export interface ErrorReportingInputs {
   readonly dsn: string | undefined;
   readonly stage: string | undefined;

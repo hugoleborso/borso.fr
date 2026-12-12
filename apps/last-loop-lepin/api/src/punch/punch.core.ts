@@ -1,4 +1,5 @@
-import { loopIndexAt } from '../edition/edition.core';
+import { canSelfPunch } from '@domain/self-punch-authority.core';
+import { selectPunchLoopIndex } from '@domain/punch-loop.core';
 import type { RaceEdition } from '../edition/edition.types';
 import type { LoopPunch } from './punch.types';
 
@@ -28,7 +29,7 @@ export function validatePunchTiming(edition: RaceEdition, now: Date): PunchValid
   if (now.getTime() > edition.endsAt.getTime()) {
     return { ok: false, reason: 'race-finished' };
   }
-  return { ok: true, loopIndex: Math.max(1, loopIndexAt(edition, now)) };
+  return { ok: true, loopIndex: selectPunchLoopIndex(edition, now.getTime()) };
 }
 
 export function hourlyTopOfLoopMs(edition: RaceEdition, loopIndex: number): number {
@@ -54,4 +55,56 @@ export function lastLoopDurationMs(
 
   if (deepestPunch === undefined) return null;
   return loopDurationMs(edition, deepestPunch);
+}
+
+export type SelfPunchRefusalReason = 'not-your-bib' | 'ran-by-required' | 'ran-by-not-in-team';
+
+export interface SelfPunchAccount {
+  readonly id: string;
+  readonly isOrganiser: boolean;
+}
+
+export interface SelfPunchRunner {
+  readonly accountId: string | null;
+  readonly teamId: string | null;
+}
+
+export interface SelfPunchTeamMember {
+  readonly slotIndex: number;
+  readonly accountId: string;
+}
+
+export type SelfPunchAuthority =
+  | { readonly ok: true; readonly ranByAccountId: string | null }
+  | { readonly ok: false; readonly reason: SelfPunchRefusalReason };
+
+function selectRelayRunner(
+  teamMembers: readonly SelfPunchTeamMember[],
+  ranBySlotIndex: number | null,
+  isOrganiser: boolean,
+): SelfPunchAuthority {
+  if (ranBySlotIndex === null) {
+    return isOrganiser
+      ? { ok: true, ranByAccountId: null }
+      : { ok: false, reason: 'ran-by-required' };
+  }
+  const runner = teamMembers.find((member) => member.slotIndex === ranBySlotIndex);
+  if (runner === undefined) return { ok: false, reason: 'ran-by-not-in-team' };
+  return { ok: true, ranByAccountId: runner.accountId };
+}
+
+// @FollowsBlueprint core-decision
+export function selectSelfPunchAuthority(
+  account: SelfPunchAccount,
+  runner: SelfPunchRunner,
+  teamMembers: readonly SelfPunchTeamMember[],
+  ranBySlotIndex: number | null,
+): SelfPunchAuthority {
+  const bibHolderIds =
+    runner.teamId === null ? [runner.accountId] : teamMembers.map((member) => member.accountId);
+  if (!canSelfPunch({ isOrganiser: account.isOrganiser, ownKey: account.id }, bibHolderIds)) {
+    return { ok: false, reason: 'not-your-bib' };
+  }
+  if (runner.teamId === null) return { ok: true, ranByAccountId: null };
+  return selectRelayRunner(teamMembers, ranBySlotIndex, account.isOrganiser);
 }

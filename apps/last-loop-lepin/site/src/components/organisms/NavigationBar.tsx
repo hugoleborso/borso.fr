@@ -1,64 +1,172 @@
 import clsx from 'clsx';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getCurrentTime } from '../../clock-store';
+import { formatEditionYear } from '../../lib/formatters.utils';
 import {
   navigate,
   readPathname,
   readServerPathname,
   subscribeLocation,
 } from '../../lib/navigation';
-import { type RouteName, selectNavigationState } from '../../routes/route.core';
-import { LanguageSwitcher } from '../molecules/LanguageSwitcher';
+import { useSignedInAccount } from '../../lib/queries/auth';
+import { useCurrentEdition } from '../../lib/queries/editions';
+import { parseRoute } from '../../routes/route.core';
+import { BrandLogo } from '../atoms/BrandLogo';
+import { Icon, type IconName } from '../atoms/Icon';
+import { Show } from '../atoms/Show';
+import { LanguageToggle } from '../atoms/LanguageToggle';
 import {
-  NAVIGATION_ITEM_CLASS,
-  NAVIGATION_ITEM_CLASS_BY_STATE,
-  NAVIGATION_LIST_CLASS,
-} from './navigation-styles';
+  APP_TABS,
+  type AppTab,
+  PATH_BY_TAB,
+  selectActiveTab,
+  selectAppTabState,
+} from './app-tabs.core';
+import { selectRacingEdition } from './spectator.core';
 
-interface NavigationEntry {
-  readonly path: string;
-  readonly route: RouteName;
-  readonly labelKey: 'nav.race' | 'nav.archives' | 'nav.admin';
+const HOME_PATH = '/';
+const ADMIN_PATH = '/admin';
+const LOGO_WIDTH_PX = 48;
+const BOTTOM_TAB_ICON_SIZE_PX = 24;
+const DESKTOP_TABS: readonly AppTab[] = ['course', 'live', 'archives'];
+
+const LABEL_KEY_BY_TAB = {
+  course: 'nav.race',
+  live: 'nav.live',
+  archives: 'nav.archives',
+  account: 'nav.account',
+} as const satisfies Readonly<Record<AppTab, string>>;
+
+const ICON_BY_TAB: Readonly<Record<AppTab, IconName>> = {
+  course: 'course',
+  live: 'live',
+  archives: 'archive',
+  account: 'account',
+};
+
+const DESKTOP_TAB_CLASS =
+  'flex h-11 items-center gap-2 border-2 px-4 font-mono text-[13px] font-semibold uppercase tracking-[2px] no-underline';
+
+const DESKTOP_TAB_CLASS_BY_STATE = {
+  active: 'border-ink bg-accent text-accent-ink',
+  inactive: 'border-transparent text-ink',
+} as const;
+
+const BOTTOM_TAB_CLASS =
+  'flex min-h-11 flex-col items-center justify-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[1px] no-underline';
+
+const BOTTOM_TAB_CLASS_BY_STATE = {
+  active: 'text-accent shadow-[inset_0_3px_0_var(--color-accent)]',
+  inactive: 'text-ink',
+} as const;
+
+function goTo(path: string) {
+  return (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+    navigate(path);
+  };
 }
 
-const ENTRIES: readonly NavigationEntry[] = [
-  { path: '/', route: 'spectator', labelKey: 'nav.race' },
-  { path: '/archives', route: 'archives', labelKey: 'nav.archives' },
-  { path: '/admin', route: 'admin', labelKey: 'nav.admin' },
-];
+interface TabLinkProps {
+  readonly tab: AppTab;
+  readonly activeTab: AppTab | null;
+}
+
+function DesktopTab({ tab, activeTab }: TabLinkProps) {
+  const { t } = useTranslation();
+  const state = selectAppTabState(activeTab, tab);
+  return (
+    <a
+      href={PATH_BY_TAB[tab]}
+      aria-current={state === 'active' ? 'page' : undefined}
+      className={clsx(DESKTOP_TAB_CLASS, DESKTOP_TAB_CLASS_BY_STATE[state])}
+      onClick={goTo(PATH_BY_TAB[tab])}
+    >
+      <Icon name={ICON_BY_TAB[tab]} />
+      {t(LABEL_KEY_BY_TAB[tab])}
+    </a>
+  );
+}
+
+function BottomTab({ tab, activeTab }: TabLinkProps) {
+  const { t } = useTranslation();
+  const state = selectAppTabState(activeTab, tab);
+  return (
+    <a
+      href={PATH_BY_TAB[tab]}
+      aria-current={state === 'active' ? 'page' : undefined}
+      className={clsx(BOTTOM_TAB_CLASS, BOTTOM_TAB_CLASS_BY_STATE[state])}
+      data-testid={`tab-${tab}`}
+      onClick={goTo(PATH_BY_TAB[tab])}
+    >
+      <Icon name={ICON_BY_TAB[tab]} size={BOTTOM_TAB_ICON_SIZE_PX} />
+      <span>{t(LABEL_KEY_BY_TAB[tab])}</span>
+    </a>
+  );
+}
 
 // @FollowsBlueprint organism-shell
 export function NavigationBar() {
   const { t } = useTranslation();
   const pathname = useSyncExternalStore(subscribeLocation, readPathname, readServerPathname);
+  const currentEdition = useCurrentEdition();
+  const signedIn = useSignedInAccount();
+  const edition = currentEdition.data?.edition ?? null;
+  const isRacing = selectRacingEdition(edition) !== null;
+  const isOrganiser = signedIn.data?.account?.isOrganiser ?? false;
+  const activeTab = selectActiveTab(parseRoute(pathname).name, isRacing);
+  const editionYear = formatEditionYear(edition?.startsAt ?? null, new Date(getCurrentTime()));
   return (
-    <nav className="sticky top-0 z-5 flex flex-wrap items-center gap-4 min-h-14 px-6 py-2 border-b border-line bg-bg">
-      <div className="flex items-center gap-3 font-display text-[14px] font-bold uppercase tracking-[0.02em]">
-        <span className="relative shrink-0 w-[22px] h-[22px] rounded-full border-[1.5px] border-ink after:content-[''] after:absolute after:inset-1 after:rounded-full after:border-[1.5px] after:border-accent after:border-r-transparent after:border-b-transparent after:rotate-[-30deg]" />
-        <span>{t('nav.brand')}</span>
-        <small className="ml-1 font-medium text-ink-3">{t('nav.edition-year')}</small>
-      </div>
-      <div className={NAVIGATION_LIST_CLASS}>
-        {ENTRIES.map((entry) => (
-          <a
-            key={entry.path}
-            href={entry.path}
-            className={clsx(
-              NAVIGATION_ITEM_CLASS,
-              NAVIGATION_ITEM_CLASS_BY_STATE[selectNavigationState(pathname, entry.route)],
-            )}
-            onClick={(event) => {
-              event.preventDefault();
-              navigate(entry.path);
-            }}
-          >
-            {t(entry.labelKey)}
-          </a>
+    <>
+      <header className="sticky top-0 z-5 flex h-[60px] items-center justify-between gap-3 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-7 md:pr-8 md:pl-5 print:hidden">
+        <a
+          href={HOME_PATH}
+          aria-label={t('nav.home')}
+          className="flex items-center gap-2 text-ink no-underline"
+          onClick={goTo(HOME_PATH)}
+        >
+          <BrandLogo width={LOGO_WIDTH_PX} label={t('nav.brand')} />
+          <span className="font-mono text-[12px] font-semibold tracking-[2px] md:text-[13px]">
+            {editionYear}
+          </span>
+        </a>
+        <nav aria-label={t('nav.main')} className="hidden gap-2 md:flex">
+          {DESKTOP_TABS.map((tab) => (
+            <DesktopTab key={tab} tab={tab} activeTab={activeTab} />
+          ))}
+        </nav>
+        <span className="hidden md:block md:flex-1" />
+        <Show when={isRacing}>
+          <span className="flex items-center gap-1.5 border-2 border-ink bg-accent px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[2px] text-accent-ink">
+            <span aria-hidden="true" className="block h-2 w-2 rounded-full bg-accent-ink" />
+            {t('spectator.live')}
+          </span>
+        </Show>
+        <div className="flex items-center gap-2">
+          <LanguageToggle />
+          <Show when={isOrganiser}>
+            <a
+              href={ADMIN_PATH}
+              className="hidden h-11 items-center border-2 border-ink bg-card px-4 font-mono text-[13px] font-semibold uppercase tracking-[2px] text-ink no-underline md:flex"
+              onClick={goTo(ADMIN_PATH)}
+            >
+              {t('account.organiser-space')}
+            </a>
+          </Show>
+          <div className="hidden md:flex">
+            <DesktopTab tab="account" activeTab={activeTab} />
+          </div>
+        </div>
+      </header>
+      <nav
+        aria-label={t('nav.main')}
+        className="fixed inset-x-0 bottom-0 z-5 grid h-[68px] grid-cols-4 border-t-2 border-ink bg-card md:hidden print:hidden"
+      >
+        {APP_TABS.map((tab) => (
+          <BottomTab key={tab} tab={tab} activeTab={activeTab} />
         ))}
-      </div>
-      <div className="ml-auto flex items-center gap-4">
-        <LanguageSwitcher />
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 }

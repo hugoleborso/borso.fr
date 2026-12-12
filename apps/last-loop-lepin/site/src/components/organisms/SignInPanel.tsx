@@ -1,0 +1,75 @@
+import { useTranslation } from 'react-i18next';
+import { listPresent } from '../../lib/optional.utils';
+import { useGoogleSignIn, useSignInConfiguration, useTestSignIn } from '../../lib/queries/auth';
+import { ErrorText } from '../atoms/ErrorText';
+import { MonoNote } from '../atoms/MonoNote';
+import { Show } from '../atoms/Show';
+import { GoogleSignInButton } from './GoogleSignInButton';
+import { selectSignInErrorKey } from './sign-in-errors.core';
+import { TestSignInForm } from './TestSignInForm';
+
+export type SignInPanelPlace = 'account' | 'admin';
+
+const TEXT_KEYS_BY_PLACE = {
+  account: { eyebrow: 'account.eyebrow', title: 'account.title', note: null },
+  admin: { eyebrow: 'admin.eyebrow', title: 'admin.title', note: 'admin.organisers-only' },
+} as const;
+
+interface SignInPanelProps {
+  readonly place: SignInPanelPlace;
+}
+
+// @FollowsBlueprint organism-mutation-panel
+export function SignInPanel({ place }: SignInPanelProps) {
+  const { t } = useTranslation();
+  const textKeys = TEXT_KEYS_BY_PLACE[place];
+  const configuration = useSignInConfiguration();
+  const googleSignIn = useGoogleSignIn();
+  const testSignIn = useTestSignIn();
+  const { mutate: signInWithGoogle } = googleSignIn;
+  const googleClientId = configuration.data?.googleClientId ?? null;
+  const isTestSignInOpen = configuration.data?.testSignIn ?? false;
+  const failure = googleSignIn.error ?? testSignIn.error;
+
+  return (
+    <section className="flex flex-col gap-[18px]">
+      <span className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
+        {t(textKeys.eyebrow)}
+      </span>
+      <h1 className="m-0 font-display text-[44px] font-black uppercase leading-[0.92] sm:text-[56px]">
+        {t(textKeys.title)}
+      </h1>
+      {listPresent(googleClientId).map((clientId) => (
+        <GoogleSignInButton
+          key={clientId}
+          clientId={clientId}
+          onCredential={(credential) => {
+            signInWithGoogle({ credential });
+          }}
+        />
+      ))}
+      <Show when={configuration.isSuccess && googleClientId === null && !isTestSignInOpen}>
+        <MonoNote>{t('account.google-not-configured')}</MonoNote>
+      </Show>
+      <Show when={googleSignIn.isPending || testSignIn.isPending}>
+        <MonoNote>{t('account.signing-in')}</MonoNote>
+      </Show>
+      {listPresent(failure).map((error) => (
+        <ErrorText key="sign-in-error">{t(selectSignInErrorKey(error))}</ErrorText>
+      ))}
+      <Show when={isTestSignInOpen}>
+        <TestSignInForm
+          isPending={testSignIn.isPending}
+          onSubmit={(variables) => {
+            testSignIn.mutate(variables);
+          }}
+        />
+      </Show>
+      {listPresent(textKeys.note).map((noteKey) => (
+        <p key={noteKey} className="m-0 font-mono text-[12px] text-ink-3">
+          {t(noteKey)}
+        </p>
+      ))}
+    </section>
+  );
+}

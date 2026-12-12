@@ -1,15 +1,25 @@
 import { type ReactNode, useSyncExternalStore } from 'react';
 import { NavigationBar } from './components/organisms/NavigationBar';
 import { readPathname, readServerPathname, subscribeLocation } from './lib/navigation';
+import { AccountPage } from './routes/AccountPage';
 import { AdminPage } from './routes/AdminPage';
 import { ArchivesPage } from './routes/ArchivesPage';
+import { ConfirmationPage } from './routes/ConfirmationPage';
 import { NotFoundPage } from './routes/NotFoundPage';
+import { PaymentPage } from './routes/PaymentPage';
+import { ReceiptPage } from './routes/ReceiptPage';
 import { parseRoute, type RouteName } from './routes/route.core';
 import { RunnerProfilePage } from './routes/RunnerProfilePage';
+import { ShotgunPage } from './routes/ShotgunPage';
 import { SpectatorPage } from './routes/SpectatorPage';
+import { TeamJoinPage } from './routes/TeamJoinPage';
+import { TeamPage } from './routes/TeamPage';
+import { WaiverPage } from './routes/WaiverPage';
 
 interface PageProps {
+  readonly editionSlug: string;
   readonly runnerSlug: string;
+  readonly teamCode: string;
 }
 
 // @FollowsBlueprint component-lookup-table
@@ -17,7 +27,21 @@ const PAGE_BY_ROUTE: Readonly<Record<RouteName, (props: PageProps) => ReactNode>
   spectator: () => <SpectatorPage />,
   admin: () => <AdminPage />,
   archives: () => <ArchivesPage />,
-  runner: ({ runnerSlug }) => <RunnerProfilePage runnerSlug={runnerSlug} />,
+  account: () => <AccountPage />,
+  runner: ({ editionSlug, runnerSlug }) => (
+    <RunnerProfilePage
+      key={`${editionSlug}/${runnerSlug}`}
+      editionSlug={editionSlug}
+      runnerSlug={runnerSlug}
+    />
+  ),
+  shotgun: () => <ShotgunPage />,
+  payment: () => <PaymentPage />,
+  confirmation: () => <ConfirmationPage />,
+  receipt: () => <ReceiptPage />,
+  team: () => <TeamPage />,
+  'team-join': ({ teamCode }) => <TeamJoinPage key={teamCode} teamCode={teamCode} />,
+  waiver: () => <WaiverPage />,
   'not-found': () => <NotFoundPage />,
 };
 
@@ -27,9 +51,13 @@ export function App() {
   const Page = PAGE_BY_ROUTE[route.name];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] min-h-screen bg-bg">
+    <div className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] min-h-screen bg-bg pb-[68px] md:pb-0 print:pb-0">
       <NavigationBar />
-      <Page runnerSlug={route.runnerSlug} />
+      <Page
+        editionSlug={route.editionSlug}
+        runnerSlug={route.runnerSlug}
+        teamCode={route.teamCode}
+      />
     </div>
   );
 }

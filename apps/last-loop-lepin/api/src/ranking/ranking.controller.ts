@@ -1,12 +1,19 @@
 import { Hono } from 'hono';
 import {
   EditionNotFoundError,
+  getArchivedEditionPodium,
   getLapsCsv,
+  getLiveEvents,
   getSpectatorStandings,
   getStandingsCsv,
 } from './ranking.service';
 
-// @FollowsBlueprint controller-public-router
+/**
+ * @Blueprint controller-public-router
+ * @BlueprintName Public Controller Router
+ * @BlueprintUsage Use for a router that is deliberately left ungated, so the missing guard reads as a choice a test pins rather than as an omission.
+ * @BlueprintDescription Builds the router with no authentication middleware, and names itself for the public surface it serves so the absent `requireOrganiser` is visible from the export. Its sibling test asserts the standings answer without any session, which is what keeps the choice from being reverted by accident.
+ */
 const rankingRouter = new Hono()
   .get('/standings/:editionSlug', async (context) => {
     try {
@@ -14,6 +21,26 @@ const rankingRouter = new Hono()
       const response = await getSpectatorStandings(editionSlug, new Date());
       context.header('Cache-Control', 'max-age=2, stale-while-revalidate=10');
       return context.json(response);
+    } catch (error) {
+      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      throw error;
+    }
+  })
+  .get('/standings/:editionSlug/podium', async (context) => {
+    try {
+      const podium = await getArchivedEditionPodium(context.req.param('editionSlug'), new Date());
+      context.header('Cache-Control', 'max-age=60, stale-while-revalidate=600');
+      return context.json(podium);
+    } catch (error) {
+      if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
+      throw error;
+    }
+  })
+  .get('/standings/:editionSlug/events', async (context) => {
+    try {
+      const events = await getLiveEvents(context.req.param('editionSlug'));
+      context.header('Cache-Control', 'max-age=2, stale-while-revalidate=10');
+      return context.json(events);
     } catch (error) {
       if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
       throw error;

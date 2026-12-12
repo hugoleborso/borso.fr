@@ -22,6 +22,7 @@
     "apps/borsouvertures/site/public/openings.json",
     "apps/borsouvertures/site/public/stockfish",
     "apps/borsouvertures/site/public/decks.json",
+    "apps/last-loop-lepin/site/src/assets/lepin-contours.json",
     ".claude/skills/plain-writing/SKILL.md",
     ".claude/skills/plain-writing/LICENSE",
     ".claude/skills/writing-great-skills/references/",

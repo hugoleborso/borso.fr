@@ -36,6 +36,48 @@
       "when": 1796925102747,
       "tag": "0004_one_bib_per_edition",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797015609344,
+      "tag": "0005_google_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797022166196,
+      "tag": "0006_registration_and_teams",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797024550324,
+      "tag": "0007_push_and_follows",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797025745018,
+      "tag": "0008_station_passages",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797028625565,
+      "tag": "0009_relay_price",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797046293001,
+      "tag": "0010_paid_amount",
+      "breakpoints": true
     }
   ]
 }

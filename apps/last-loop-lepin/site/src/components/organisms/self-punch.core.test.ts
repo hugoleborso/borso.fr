@@ -5,9 +5,9 @@ import {
   initialSelfPunchState,
   nextStep,
   readValidatedLoopIndex,
+  canConfirmSelfPunch,
   selectFailureEvent,
   selectRejectionEvent,
-  selectTargetLoopIndex,
   type SelfPunchState,
 } from './self-punch.core';
 
@@ -64,13 +64,30 @@ function buildOutRunner(): RankedRunnerDto {
 
 // @FollowsBlueprint test-pure-unit
 describe('nextStep — self-punch FSM', () => {
-  it('open(in-race runner) → confirm', () => {
-    const next = nextStep(initialSelfPunchState, { type: 'open', runner: buildInRaceRunner() });
+  it('opens on the confirm screen for a runner who has not punched the loop running now', () => {
+    const next = nextStep(initialSelfPunchState, {
+      type: 'open',
+      runner: buildInRaceRunner(),
+      loopIndex: 4,
+    });
     expect(next).toEqual<SelfPunchState>({ kind: 'confirm' });
   });
 
+  it('says before the tap that the loop running now is already punched, not the loop after it', () => {
+    const next = nextStep(initialSelfPunchState, {
+      type: 'open',
+      runner: buildRunner({ kind: 'in-race', lastLoop: 1 }),
+      loopIndex: 1,
+    });
+    expect(next).toEqual<SelfPunchState>({ kind: 'already-punched', punchedLoopIndex: 1 });
+  });
+
   it('opening for a runner already out goes straight to the already out screen', () => {
-    const next = nextStep(initialSelfPunchState, { type: 'open', runner: buildOutRunner() });
+    const next = nextStep(initialSelfPunchState, {
+      type: 'open',
+      runner: buildOutRunner(),
+      loopIndex: 1,
+    });
     expect(next).toEqual<SelfPunchState>({ kind: 'already-out' });
   });
 
@@ -154,22 +171,6 @@ describe('nextStep — self-punch FSM', () => {
   });
 });
 
-describe('selectTargetLoopIndex', () => {
-  it('targets the loop after the last one a running runner closed', () => {
-    expect(selectTargetLoopIndex(buildRunner({ kind: 'in-race', lastLoop: 3 }))).toBe(4);
-  });
-
-  it('targets the first loop for a runner with no closed loop', () => {
-    expect(selectTargetLoopIndex(buildRunner({ kind: 'in-race', lastLoop: 0 }))).toBe(1);
-  });
-
-  it('targets the first loop for a runner who is out', () => {
-    expect(selectTargetLoopIndex(buildRunner({ kind: 'dnf', outAtLoop: 2, reason: 'late' }))).toBe(
-      1,
-    );
-  });
-});
-
 describe('readValidatedLoopIndex', () => {
   it('returns zero for a body that is not an object', () => {
     expect(readValidatedLoopIndex('nope')).toBe(0);
@@ -233,5 +234,33 @@ describe('selectFailureEvent', () => {
       type: 'server-business-error',
       reason: 'already-punched-this-loop',
     });
+  });
+
+  it('reads a refusal of a bib that is not the account own', () => {
+    expect(selectFailureEvent(new ApiError(403, { error: 'not-your-bib' }))).toEqual({
+      type: 'server-business-error',
+      reason: 'not-your-bib',
+    });
+  });
+
+  it('asks to sign in when the API answers without a session', () => {
+    expect(selectFailureEvent(new ApiError(401, { error: 'sign-in required' }))).toEqual({
+      type: 'server-business-error',
+      reason: 'sign-in-required',
+    });
+  });
+});
+
+describe('canConfirmSelfPunch', () => {
+  const members = [{ slotIndex: 1 }, { slotIndex: 2 }];
+
+  it('confirms a solo punch at once', () => {
+    expect(canConfirmSelfPunch([], null)).toBe(true);
+  });
+
+  it('waits for a relay member to pick who ran', () => {
+    expect(canConfirmSelfPunch(members, null)).toBe(false);
+    expect(canConfirmSelfPunch(members, 3)).toBe(false);
+    expect(canConfirmSelfPunch(members, 2)).toBe(true);
   });
 });

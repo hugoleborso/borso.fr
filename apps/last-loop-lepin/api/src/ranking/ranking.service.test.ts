@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { truncateAllTables } from '../../../test/database-utils';
+import { sessionCookieFor, truncateAllTables } from '../../../test/database-utils';
 import { getDatabase } from '../database/client';
 import { makeEdition, makePunch, makeRunner } from '../../../test/fixtures';
 import { didInsertEdition } from '../edition/edition.repository';
 import { EditionNotFoundError } from '../edition/edition.service';
 import { insertPunch } from '../punch/punch.repository';
-import { didInsertRunner } from '../runner/runner.repository';
+import { didTakeTeamSlot } from '../registration/registration.repository';
+import { didInsertConfirmedRunner, didInsertRunner } from '../runner/runner.repository';
 import { computeStandingsForEdition } from './ranking.service';
 
 // @FollowsBlueprint test-repository-integration
@@ -45,7 +46,42 @@ describe('ranking.service', () => {
     vi.setSystemTime(new Date('2026-09-19T08:30:00+02:00'));
     const standings = await computeStandingsForEdition('lepin-2026', new Date());
     expect(standings.ranked[0]?.runner.slug).toBe('alice');
-    expect(standings.ranked[0]?.status.kind).toBe('in-race');
+    expect(standings.ranked[0]?.status.kind).toBe('finisher');
     expect(standings.ranked[1]?.status.kind).toBe('dnf');
+  });
+
+  it('ranks relay teams apart, naming the member who ran the latest loop', async () => {
+    await sessionCookieFor({
+      id: 'google-sub-nina',
+      email: 'nina@example.fr',
+      displayName: 'Nina',
+    });
+    await didInsertConfirmedRunner(getDatabase(), {
+      editionSlug: 'lepin-2026',
+      slug: 'les-lacustres',
+      displayName: 'Les Lacustres',
+      photoKey: null,
+      bib: 1001,
+      kind: 'relay',
+      accountId: 'google-sub-nina',
+      teamId: 'team-lacustres',
+    });
+    await didTakeTeamSlot(getDatabase(), {
+      teamId: 'team-lacustres',
+      slotIndex: 1,
+      accountId: 'google-sub-nina',
+      joinedAt: new Date('2027-01-17T12:00:00Z'),
+    });
+    await insertPunch(
+      getDatabase(),
+      makePunch('les-lacustres', 1, '2026-09-19T06:50:00+02:00', {
+        ranByAccountId: 'google-sub-nina',
+      }),
+    );
+
+    vi.setSystemTime(new Date('2026-09-19T06:55:00+02:00'));
+    const standings = await computeStandingsForEdition('lepin-2026', new Date());
+    expect(standings.ranked.map((entry) => entry.runner.slug).toSorted()).toEqual(['alice', 'bob']);
+    expect(standings.relayRanked.map((entry) => entry.currentRunnerName)).toEqual(['Nina']);
   });
 });
