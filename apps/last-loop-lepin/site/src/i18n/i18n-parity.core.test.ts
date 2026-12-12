@@ -31,6 +31,8 @@ const REASON_EACH_KEY_READS_THE_SAME_IN_BOTH_LANGUAGES: Readonly<Record<string, 
   'live.focus.margin-value': 'a placeholder and the unit abbreviation "min"',
   'live.race.solo': 'the same word with the same spelling',
   'live.relay.current-runner': 'a separator and the runner name, " · {{name}}"',
+  'live.ticker.finishers':
+    '"finisher" is the word French trail runners use for a runner who completed the race',
   'live.where.did-not-start': '"DNS" is the race acronym used in French too',
   'nav.archives': 'the same word with the same spelling',
   'nav.brand': 'the Last Loop Lépin brand',

@@ -600,7 +600,8 @@
     "ticker": {
       "loop": "Boucle",
       "top-in": "Top dans",
-      "in-race": "En course"
+      "in-race": "En course",
+      "finishers": "Finishers"
     },
     "followed": "Suivis",
     "followed-pick": "Voir {{name}} sur la carte",

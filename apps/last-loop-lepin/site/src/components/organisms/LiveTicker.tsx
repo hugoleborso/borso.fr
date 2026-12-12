@@ -6,10 +6,11 @@ interface LiveTickerProps {
   readonly loopIndex: number;
   readonly msUntilTop: number;
   readonly runnersInRace: number;
+  readonly isRaceOver: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
-export function LiveTicker({ loopIndex, msUntilTop, runnersInRace }: LiveTickerProps) {
+export function LiveTicker({ loopIndex, msUntilTop, runnersInRace, isRaceOver }: LiveTickerProps) {
   const { t } = useTranslation();
   return (
     <dl aria-live="off" className="m-0 flex border-2 border-ink bg-card text-ink">
@@ -20,7 +21,11 @@ export function LiveTicker({ loopIndex, msUntilTop, runnersInRace }: LiveTickerP
         value={formatLoopDuration(msUntilTop)}
         isTimer
       />
-      <TickerFigure tone="forest" label={t('live.ticker.in-race')} value={runnersInRace} />
+      <TickerFigure
+        tone="forest"
+        label={t(isRaceOver ? 'live.ticker.finishers' : 'live.ticker.in-race')}
+        value={runnersInRace}
+      />
     </dl>
   );
 }

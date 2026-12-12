@@ -148,7 +148,7 @@ describe('buildRunnerFocus', () => {
 describe('selectFocusRankLabel', () => {
   it.each([
     { language: 'fr', first: '1er', ranked: '3e', tied: 'ex æquo' },
-    { language: 'en', first: '#1 overall', ranked: '#3 overall', tied: 'tied' },
+    { language: 'en', first: '1st overall', ranked: 'Rank 3', tied: 'tied' },
   ])(
     'reads a tied runner as tied, the leader as first and a ranked runner by rank, in $language',
     ({ language, first, ranked, tied }) => {

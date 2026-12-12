@@ -159,6 +159,7 @@ export function SpectatorPage() {
               loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
               msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
               runnersInRace={countStandingRunners(ranked)}
+              isRaceOver={isOver}
             />
             <Show when={toggleFollow.isError}>
               <p role="alert" className="m-0 font-mono text-[12px] text-danger">

@@ -600,7 +600,8 @@
     "ticker": {
       "loop": "Loop",
       "top-in": "Next top in",
-      "in-race": "Still running"
+      "in-race": "Still running",
+      "finishers": "Finishers"
     },
     "followed": "Following",
     "followed-pick": "Show {{name}} on the map",
@@ -644,8 +645,8 @@
     },
     "focus": {
       "sheet": "{{name}}'s sheet",
-      "rank": "#{{rank}} overall",
-      "rank-first": "#1 overall",
+      "rank": "Rank {{rank}}",
+      "rank-first": "1st overall",
       "rank-tied": "tied",
       "bib": "{{bib}}",
       "distance": "{{kilometres}} KM",
