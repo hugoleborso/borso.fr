@@ -178,13 +178,18 @@
       "pending": "Mise à jour…"
     },
     "punch": {
-      "title": "Pointage · boucle {{loop}}",
+      "ticket": {
+        "eyebrow": "Pointage",
+        "loop": "Boucle {{loop}}",
+        "top-label": "Top",
+        "top-minutes": "{{minutes}}′",
+        "punched": "{{punched}}/{{runners}}"
+      },
       "nobody": "Personne en course.",
       "punched": "Pointé·e",
       "loop-count_one": "{{count}} boucle",
       "loop-count_other": "{{count}} boucles",
       "already-punched": "{{name}} a déjà pointé pour cette boucle.",
-      "progress": "top dans {{minutes}} min · {{punched}}/{{runners}} pointés",
       "place-label": "Lieu de pointage",
       "place-finish": "Arrivée",
       "mode-grid": "Grille",
@@ -359,9 +364,11 @@
         "withdrawn": "Retirer"
       }
     },
-    "organiser-space": "Espace orga",
-    "lock": "Verrouiller",
-    "locking": "Verrouillage…"
+    "organiser-bar": {
+      "title": "Espace orga",
+      "lock": "Verrouiller",
+      "locking": "Verrouillage…"
+    }
   },
   "account": {
     "eyebrow": "Compte",
@@ -659,6 +666,8 @@
       "empty": "Choisis un coureur dans la liste pour suivre sa boucle.",
       "sheet": "Fiche de {{name}}",
       "rank": "{{rank}}e",
+      "rank-first": "1er",
+      "rank-tied": "ex æquo",
       "bib": "{{bib}}",
       "next": "Prochain",
       "arrival": "Arrivée",

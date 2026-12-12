@@ -63,8 +63,13 @@ export function reportUnhandledError(error: unknown): void {
   Sentry.captureException(error);
 }
 
-export function reportTaggedFailure(failure: TaggedFailure): void {
-  Sentry.captureMessage(failure.name, { level: 'error', tags: { ...failure.tags } });
+export function reportTaggedFailure(failure: TaggedFailure, cause?: unknown): void {
+  const tags = { ...failure.tags };
+  if (cause === undefined) {
+    Sentry.captureMessage(failure.name, { level: 'error', tags });
+    return;
+  }
+  Sentry.captureException(cause, { level: 'error', tags, fingerprint: [failure.name] });
 }
 
 export async function flushErrorReports(): Promise<void> {

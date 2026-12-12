@@ -47,6 +47,20 @@ export function listFollowedRunners(
   return ranked.filter((entry) => followedSlugs.has(entry.runner.slug));
 }
 
+export type FocusRankLabel =
+  | { readonly key: 'live.focus.rank'; readonly rank: number }
+  | { readonly key: 'live.focus.rank-first' }
+  | { readonly key: 'live.focus.rank-tied' };
+
+const FIRST_RANK = 1;
+
+// @FollowsBlueprint core-decision
+export function selectFocusRankLabel(rank: RankedRunnerDto['rank']): FocusRankLabel {
+  if (rank === 'ex-aequo') return { key: 'live.focus.rank-tied' };
+  if (rank === FIRST_RANK) return { key: 'live.focus.rank-first' };
+  return { key: 'live.focus.rank', rank };
+}
+
 // @FollowsBlueprint core-decision
 export function selectFocusedRunner(
   ranked: readonly RankedRunnerDto[],

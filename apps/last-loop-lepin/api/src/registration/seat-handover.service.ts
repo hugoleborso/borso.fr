@@ -48,14 +48,28 @@ async function pushSeatsWon(requests: readonly ShotgunRequestRecord[], now: Date
   }
 }
 
+async function startHoldingFreedSeats(
+  settings: EditionSettings,
+  now: Date,
+): Promise<readonly string[]> {
+  const requests = await listEditionRequests(settings.editionSlug);
+  const { startHolding } = selectSweepActions(requests, selectSeatCounts(settings), now);
+  const seatsWon = await listWritten(startHolding, async (id) => didStartHolding(id, now));
+  await pushSeatsWon(listRequestsAmong(requests, seatsWon), now);
+  return seatsWon;
+}
+
 // @FollowsBlueprint service-orchestration
-export async function settleSeats(settings: EditionSettings, now: Date): Promise<SettledSeats> {
+export async function settleSeats(
+  readSettings: () => Promise<EditionSettings>,
+  now: Date,
+): Promise<SettledSeats> {
+  const settings = await readSettings();
   const requests = await listEditionRequests(settings.editionSlug);
   const actions = selectSweepActions(requests, selectSeatCounts(settings), now);
   const expired = await listWritten(actions.expire, async (id) => didExpire(id, now));
   const released = await listWritten(actions.releaseHolding, async (id) => didReleaseHolding(id));
-  const seatsWon = await listWritten(actions.startHolding, async (id) => didStartHolding(id, now));
-  await pushSeatsWon(listRequestsAmong(requests, seatsWon), now);
+  const seatsWon = await startHoldingFreedSeats(await readSettings(), now);
   return {
     editionSlug: settings.editionSlug,
     expired,
@@ -71,7 +85,7 @@ export async function handOverSeatsWithoutFailing(
 ): Promise<void> {
   try {
     await handOver();
-  } catch {
-    reportTaggedFailure(buildSeatHandoverFailure());
+  } catch (error: unknown) {
+    reportTaggedFailure(buildSeatHandoverFailure(), error);
   }
 }

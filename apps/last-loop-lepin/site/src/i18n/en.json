@@ -178,13 +178,18 @@
       "pending": "Updating…"
     },
     "punch": {
-      "title": "Punching · loop {{loop}}",
+      "ticket": {
+        "eyebrow": "Punching",
+        "loop": "Loop {{loop}}",
+        "top-label": "Top in",
+        "top-minutes": "{{minutes}}′",
+        "punched": "{{punched}}/{{runners}}"
+      },
       "nobody": "Nobody running.",
       "punched": "Punched",
       "loop-count_one": "{{count}} loop",
       "loop-count_other": "{{count}} loops",
       "already-punched": "{{name}} already punched this loop.",
-      "progress": "top in {{minutes}} min · {{punched}}/{{runners}} punched",
       "place-label": "Where you punch",
       "place-finish": "Finish line",
       "mode-grid": "Grid",
@@ -359,9 +364,11 @@
         "withdrawn": "Withdraw"
       }
     },
-    "organiser-space": "Organiser area",
-    "lock": "Lock",
-    "locking": "Locking…"
+    "organiser-bar": {
+      "title": "Organiser area",
+      "lock": "Lock",
+      "locking": "Locking…"
+    }
   },
   "account": {
     "eyebrow": "Account",
@@ -659,6 +666,8 @@
       "empty": "Pick a runner in the list to follow their loop.",
       "sheet": "{{name}}'s sheet",
       "rank": "#{{rank}} overall",
+      "rank-first": "#1 overall",
+      "rank-tied": "tied",
       "bib": "{{bib}}",
       "next": "Next",
       "arrival": "Finish",

@@ -12,12 +12,11 @@ import {
 import { useRegisterPunch, useVoidPunch } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto, RunnerDto, StationDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
-import { Card, CardBody } from '../atoms/Card';
-import { CardHeader } from '../atoms/CardHeader';
 import { ErrorText } from '../atoms/ErrorText';
+import { type FilterChip, FilterChips } from '../atoms/FilterChips';
+import { HeadlineTicket } from '../atoms/HeadlineTicket';
 import { Select } from '../atoms/Select';
 import { Show } from '../atoms/Show';
-import { PunchTileFilterChips } from './PunchTileFilterChips';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import { BibKeypad } from './BibKeypad';
 import {
@@ -116,10 +115,18 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
         );
   const isPending = registerPunch.isPending || recordPassage.isPending;
   const punchedCount = countPunchedTiles(tiles);
-  const countByFilter: Readonly<Record<PunchTileFilter, number>> = {
-    'to-punch': tiles.length - punchedCount,
-    punched: punchedCount,
-  };
+  const tileFilterChips: readonly FilterChip<PunchTileFilter>[] = [
+    {
+      value: 'to-punch',
+      label: t('admin.punch.filter-to-punch', { total: tiles.length - punchedCount }),
+      tone: 'alert',
+    },
+    {
+      value: 'punched',
+      label: t('admin.punch.filter-punched', { total: punchedCount }),
+      tone: 'done',
+    },
+  ];
 
   function undoPending(runner: RunnerDto, error: unknown): void {
     setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
@@ -195,119 +202,111 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
   }
 
   return (
-    <Card>
-      <CardHeader
-        title={t('admin.punch.title', { loop: formatLoopIndex(loopIndex) })}
-        hint={
-          <span className="font-mono tabular-nums text-ink-3">
-            {t('admin.punch.progress', {
-              minutes: clock.minutesToNextTop,
-              punched: punchedCount,
-              runners: tiles.length,
+    <section className="flex flex-col gap-3">
+      <HeadlineTicket
+        eyebrow={t('admin.punch.ticket.eyebrow')}
+        headline={t('admin.punch.ticket.loop', { loop: loopIndex })}
+        stubLabel={t('admin.punch.ticket.top-label')}
+        stubValue={t('admin.punch.ticket.top-minutes', { minutes: clock.minutesToNextTop })}
+        stubNote={t('admin.punch.ticket.punched', {
+          punched: punchedCount,
+          runners: tiles.length,
+        })}
+      />
+      <Show when={stations.length > 0}>
+        <label className="flex flex-col gap-1.5" htmlFor="punch-place">
+          <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3">
+            {t('admin.punch.place-label')}
+          </span>
+          <Select
+            id="punch-place"
+            value={punchPlace}
+            options={[
+              { value: FINISH_PLACE, label: t('admin.punch.place-finish') },
+              ...stations.map((candidate) => ({ value: candidate.id, label: candidate.name })),
+            ]}
+            onSelect={selectPunchPlace}
+          />
+        </label>
+      </Show>
+      <div className="grid grid-cols-2 overflow-hidden border-2 border-ink">
+        {PUNCH_MODES.map((candidate) => (
+          <button
+            type="button"
+            key={candidate}
+            aria-pressed={mode === candidate}
+            className={clsx(
+              MODE_BUTTON_CLASS,
+              MODE_BUTTON_CLASS_BY_STATE[mode === candidate ? 'on' : 'off'],
+            )}
+            onClick={() => {
+              setMode(candidate);
+            }}
+          >
+            {t(MODE_LABEL_KEY[candidate])}
+          </button>
+        ))}
+      </div>
+      <Show when={failure !== null}>
+        <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+      </Show>
+      <Show when={tiles.length === 0}>
+        <div className="text-ink-3">{t('admin.punch.nobody')}</div>
+      </Show>
+      <Show when={mode === 'grid'}>
+        <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={setTileFilter} />
+        <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
+          {filterPunchTiles(tiles, tileFilter).map((tile) => {
+            const tone = selectPunchTileTone(tile.isPunched, tile.isLate);
+            const runner = tile.entry.runner;
+            return (
+              <button
+                type="button"
+                className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tone])}
+                data-tone={tone}
+                key={runner.slug}
+                aria-label={t('admin.punch.tile-label', {
+                  runner: describeRunnerForPunch(runner),
+                })}
+                onClick={() => {
+                  markRunner(runner);
+                }}
+                disabled={isPending}
+              >
+                <span className="font-display text-[24px] leading-none tabular-nums">
+                  {selectRunnerBibText(runner.bib)}
+                </span>
+                <span className="max-w-full truncate font-mono text-[9px] font-semibold">
+                  {runner.displayName}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Show>
+      <Show when={mode === 'keypad'}>
+        <BibKeypad tiles={tiles} isPending={isPending} onPunch={markRunner} />
+      </Show>
+      {lastMark === null ? null : (
+        <div className="sticky bottom-0 flex min-h-13 items-center gap-3 border-2 border-ink bg-ink py-1 pl-4 pr-1.5 font-mono text-[13px] font-semibold text-paper">
+          <span aria-hidden>✓</span>
+          <span className="min-w-0 flex-1 truncate">
+            {t('admin.punch.last-mark', {
+              runner: lastMark.label,
+              loop: formatLoopIndex(lastMark.loopIndex),
             })}
           </span>
-        }
-      />
-      <CardBody className="flex flex-col gap-3">
-        <Show when={stations.length > 0}>
-          <label className="flex flex-col gap-1.5" htmlFor="punch-place">
-            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3">
-              {t('admin.punch.place-label')}
-            </span>
-            <Select
-              id="punch-place"
-              value={punchPlace}
-              options={[
-                { value: FINISH_PLACE, label: t('admin.punch.place-finish') },
-                ...stations.map((candidate) => ({ value: candidate.id, label: candidate.name })),
-              ]}
-              onSelect={selectPunchPlace}
-            />
-          </label>
-        </Show>
-        <div className="grid grid-cols-2 overflow-hidden border-2 border-ink">
-          {PUNCH_MODES.map((candidate) => (
-            <button
-              type="button"
-              key={candidate}
-              aria-pressed={mode === candidate}
-              className={clsx(
-                MODE_BUTTON_CLASS,
-                MODE_BUTTON_CLASS_BY_STATE[mode === candidate ? 'on' : 'off'],
-              )}
-              onClick={() => {
-                setMode(candidate);
-              }}
-            >
-              {t(MODE_LABEL_KEY[candidate])}
-            </button>
-          ))}
+          <button
+            type="button"
+            className="min-h-11 border-2 border-paper px-3 text-[12px] uppercase tracking-[0.08em]"
+            onClick={() => {
+              undoLastMark(lastMark);
+            }}
+          >
+            {t('admin.punch.undo-action')}
+          </button>
         </div>
-        <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-        </Show>
-        <Show when={tiles.length === 0}>
-          <div className="text-ink-3">{t('admin.punch.nobody')}</div>
-        </Show>
-        <Show when={mode === 'grid'}>
-          <PunchTileFilterChips
-            selected={tileFilter}
-            countByFilter={countByFilter}
-            onSelect={setTileFilter}
-          />
-          <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
-            {filterPunchTiles(tiles, tileFilter).map((tile) => {
-              const tone = selectPunchTileTone(tile.isPunched, tile.isLate);
-              const runner = tile.entry.runner;
-              return (
-                <button
-                  type="button"
-                  className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tone])}
-                  data-tone={tone}
-                  key={runner.slug}
-                  aria-label={t('admin.punch.tile-label', {
-                    runner: describeRunnerForPunch(runner),
-                  })}
-                  onClick={() => {
-                    markRunner(runner);
-                  }}
-                  disabled={isPending}
-                >
-                  <span className="font-display text-[24px] leading-none tabular-nums">
-                    {selectRunnerBibText(runner.bib)}
-                  </span>
-                  <span className="max-w-full truncate font-mono text-[9px] font-semibold">
-                    {runner.displayName}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </Show>
-        <Show when={mode === 'keypad'}>
-          <BibKeypad tiles={tiles} isPending={isPending} onPunch={markRunner} />
-        </Show>
-        {lastMark === null ? null : (
-          <div className="sticky bottom-0 flex min-h-13 items-center gap-3 border-2 border-ink bg-ink py-1 pl-4 pr-1.5 font-mono text-[13px] font-semibold text-paper">
-            <span aria-hidden>✓</span>
-            <span className="min-w-0 flex-1 truncate">
-              {t('admin.punch.last-mark', {
-                runner: lastMark.label,
-                loop: formatLoopIndex(lastMark.loopIndex),
-              })}
-            </span>
-            <button
-              type="button"
-              className="min-h-11 border-2 border-paper px-3 text-[12px] uppercase tracking-[0.08em]"
-              onClick={() => {
-                undoLastMark(lastMark);
-              }}
-            >
-              {t('admin.punch.undo-action')}
-            </button>
-          </div>
-        )}
-      </CardBody>
-    </Card>
+      )}
+    </section>
   );
 }

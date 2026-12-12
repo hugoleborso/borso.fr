@@ -21,8 +21,11 @@ import {
   subscribeDevice,
 } from '../../../test/push-utils';
 import { createApp } from '../app';
+import { getEditionSettings } from '../edition/edition-settings.service';
 import { withdrawRequest } from './registration-facts.service';
-import { handOverFreedSeats, sweepRegistrations } from './registration-sweep.service';
+import { sweepRegistrations } from './registration-sweep.service';
+import { didStartHolding } from './registration.repository';
+import { settleSeats } from './seat-handover.service';
 import { markRegistrationPaid } from './admin-registration.service';
 import { findMyRegistration } from './registration.service';
 
@@ -35,7 +38,12 @@ const viewSchema = z.object({
 });
 
 const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
 const AFTER_OPENING = new Date(SHOTGUN_OPENS_AT.getTime() + 1_000);
+
+async function readSettings() {
+  return getEditionSettings(REGISTRATION_EDITION);
+}
 
 async function readMine(name: string) {
   const registration = await findMyRegistration(
@@ -137,28 +145,66 @@ describe('registration sweep', () => {
     await subscribeRunner(louis, 2);
     const send = stubPushService();
     const atWithdrawal = new Date(AFTER_OPENING.getTime() + 2 * HOUR_MS);
+    const atSweep = new Date(atWithdrawal.getTime() + MINUTE_MS);
+    const atLateHandover = new Date(atWithdrawal.getTime() + 2 * MINUTE_MS);
     vi.setSystemTime(atWithdrawal);
     await withdrawRequest((await readMine(camille)).requestId, atWithdrawal);
     await openConnectionsForConcurrentRequests();
 
-    await runWithWritesToTableHeld(
+    const [handover, [sweep], lateHandover] = await runWithWritesToTableHeld(
       'shotgun_requests',
       3,
       async () =>
         await Promise.all([
-          handOverFreedSeats(REGISTRATION_EDITION, atWithdrawal),
-          sweepRegistrations(atWithdrawal),
-          handOverFreedSeats(REGISTRATION_EDITION, atWithdrawal),
+          settleSeats(readSettings, atWithdrawal),
+          sweepRegistrations(atSweep),
+          settleSeats(readSettings, atLateHandover),
         ]),
     );
 
+    const writers = [
+      { at: atWithdrawal, seatsWon: handover.seatsWon },
+      { at: atSweep, seatsWon: sweep?.seatsWon ?? [] },
+      { at: atLateHandover, seatsWon: lateHandover.seatsWon },
+    ].filter((writer) => writer.seatsWon.length > 0);
+    expect(writers.flatMap((writer) => writer.seatsWon)).toEqual([
+      (await readMine(louis)).requestId,
+    ]);
     expect(await readMine(louis)).toMatchObject({
       status: 'holding',
-      deadline: new Date(atWithdrawal.getTime() + 72 * HOUR_MS).toISOString(),
+      deadline: new Date((writers[0]?.at.getTime() ?? 0) + 72 * HOUR_MS).toISOString(),
     });
     expect(readSentNotifications(send)).toEqual([
       expect.objectContaining({ endpoint: deviceEndpoint(2), title: 'Tu as une place' }),
     ]);
+  });
+
+  it('starts no seat that a settings save took away while the sweep was settling, reading the seat count again before it hands a seat over', async () => {
+    await seedRegistrationEdition({ soloSeats: 1 });
+    await clickAs('camille', 0);
+    const louis = await clickAs('louis', 1);
+    await subscribeRunner(louis, 2);
+    const send = stubPushService();
+    const saved = await getEditionSettings(REGISTRATION_EDITION);
+    const readings = [{ ...saved, soloSeats: 2 }, saved];
+    const readSettingsChangedMidway = async () => await Promise.resolve(readings.shift() ?? saved);
+
+    const settled = await settleSeats(readSettingsChangedMidway, AFTER_OPENING);
+
+    expect(settled.seatsWon).toEqual([]);
+    expect((await readMine(louis)).status).toBe('waitlisted');
+    expect(readSentNotifications(send)).toEqual([]);
+  });
+
+  it('never starts the holding of a request withdrawn after the handover read it as first on the waitlist', async () => {
+    await seedRegistrationEdition({ soloSeats: 1 });
+    await clickAs('camille', 0);
+    const louis = await clickAs('louis', 1);
+    const { requestId } = await readMine(louis);
+    await withdrawRequest(requestId, AFTER_OPENING);
+
+    expect(await didStartHolding(requestId, AFTER_OPENING)).toBe(false);
+    expect((await readMine(louis)).status).toBe('withdrawn');
   });
 
   it('lets one of a mark-paid and an expiry racing on one seat win, never both', async () => {

@@ -7,9 +7,8 @@ import { composeEditionRunnerPath } from '../../routes/route.core';
 import { selectStanding } from '../../routes/runner-profile.core';
 import { Button } from '../atoms/Button';
 import { Show } from '../atoms/Show';
-import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { FollowStar } from './FollowStar';
-import type { RunnerFocus } from './runner-focus.core';
+import { type RunnerFocus, selectFocusRankLabel } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
 import { nameTimelineNode } from './station-timeline.core';
 
@@ -51,6 +50,7 @@ export function RunnerFocusCard({
   const { runner } = focus.entry;
   const standing = selectStanding(focus.entry.status, isRaceOver);
   const emptyValue = t('common.empty-value');
+  const rankLabel = selectFocusRankLabel(focus.entry.rank);
   return (
     <section className="flex flex-col gap-3 border-2 border-ink bg-card p-3">
       <div className="flex items-center gap-3">
@@ -69,7 +69,7 @@ export function RunnerFocusCard({
             {listPresent(runner.bib).map(
               (bib) => `${t('live.focus.bib', { bib: buildRunnerBibLabel(bib) })} · `,
             )}
-            {t('live.focus.rank', { rank: formatRank(focus.entry.rank, t('common.ex-aequo')) })}
+            {t(rankLabel.key, rankLabel)}
             {' · '}
             {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
           </span>

@@ -229,7 +229,12 @@ function listStillOpenConditions() {
 }
 
 export async function didStartHolding(id: string, holdingSince: Date): Promise<boolean> {
-  return didUpdateRequest(id, { holdingSince }, isNull(shotgunRequestsTable.holdingSince));
+  return didUpdateRequest(
+    id,
+    { holdingSince },
+    isNull(shotgunRequestsTable.holdingSince),
+    ...listStillOpenConditions(),
+  );
 }
 
 export async function didReleaseHolding(id: string): Promise<boolean> {

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { i18next } from '../../i18n/i18n';
 import type { RankedRunnerDto, RunnerStatusDto } from '../../lib/race.types';
 import {
   buildRunnerFocus,
   listFollowedRunners,
   type RunnerFocusInputs,
   selectFocusedRunner,
+  selectFocusRankLabel,
 } from './runner-focus.core';
 
 const STARTS_AT = '2027-05-01T08:00:00.000Z';
@@ -130,4 +132,23 @@ describe('buildRunnerFocus', () => {
     expect(focus.nextNode).toBeNull();
     expect(focus.arrival).toBeNull();
   });
+});
+
+describe('selectFocusRankLabel', () => {
+  it.each([
+    { language: 'fr', first: '1er', ranked: '3e', tied: 'ex æquo' },
+    { language: 'en', first: '#1 overall', ranked: '#3 overall', tied: 'tied' },
+  ])(
+    'reads a tied runner as tied, the leader as first and a ranked runner by rank, in $language',
+    ({ language, first, ranked, tied }) => {
+      const translate = i18next.getFixedT(language);
+      const tiedLabel = selectFocusRankLabel('ex-aequo');
+      const firstLabel = selectFocusRankLabel(1);
+      const rankedLabel = selectFocusRankLabel(3);
+
+      expect(translate(tiedLabel.key, tiedLabel)).toBe(tied);
+      expect(translate(firstLabel.key, firstLabel)).toBe(first);
+      expect(translate(rankedLabel.key, rankedLabel)).toBe(ranked);
+    },
+  );
 });

@@ -561,7 +561,10 @@ describe('admin registration controller', () => {
     expect(refunded.status).toBe(200);
     expect(settledSchema.parse(await refunded.json()).registration.paymentStatus).toBe('refunded');
     expect(failures.reportTaggedFailure.mock.calls).toEqual([
-      [{ name: 'SeatHandoverFailed', tags: { shotgun: 'handover-failed' } }],
+      [
+        { name: 'SeatHandoverFailed', tags: { shotgun: 'handover-failed' } },
+        new Error('the database refused the handover'),
+      ],
     ]);
     expect(readSentNotifications(send)).toEqual([]);
 

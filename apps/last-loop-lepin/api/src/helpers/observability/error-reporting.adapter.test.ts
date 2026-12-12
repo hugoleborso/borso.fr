@@ -101,6 +101,20 @@ describe('reportTaggedFailure', () => {
       tags: { push: 'failed', 'push.status': '500' },
     });
   });
+
+  it('sends the error that caused the failure as an exception, grouped under the failure name and carrying its tags', () => {
+    const cause = new Error('connection terminated');
+    reportTaggedFailure(
+      { name: 'SeatHandoverFailed', tags: { shotgun: 'handover-failed' } },
+      cause,
+    );
+
+    expect(sentry.captureException).toHaveBeenCalledWith(cause, {
+      level: 'error',
+      tags: { shotgun: 'handover-failed' },
+      fingerprint: ['SeatHandoverFailed'],
+    });
+  });
 });
 
 describe('flushErrorReports', () => {

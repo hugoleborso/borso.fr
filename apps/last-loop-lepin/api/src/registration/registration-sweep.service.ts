@@ -52,7 +52,7 @@ async function pushShotgunOpening(
 // @FollowsBlueprint service-orchestration
 export async function handOverFreedSeats(editionSlug: string, now: Date): Promise<void> {
   await handOverSeatsWithoutFailing(async () =>
-    settleSeats(await getEditionSettings(editionSlug), now),
+    settleSeats(async () => getEditionSettings(editionSlug), now),
   );
 }
 
@@ -63,7 +63,10 @@ async function sweepEdition(
 ): Promise<EditionSweep> {
   const settings = await getEditionSettings(editionSlug);
   await pushShotgunOpening(settings, editionName, now);
-  const { remindPayment, ...settled } = await settleSeats(settings, now);
+  const { remindPayment, ...settled } = await settleSeats(
+    async () => getEditionSettings(editionSlug),
+    now,
+  );
   await pushPaymentReminders(remindPayment, now);
   return { ...settled, paymentRemindersDue: remindPayment.map((request) => request.id) };
 }

@@ -49,7 +49,9 @@ export async function replaceEditionSettings(
     updatedByAccountId,
   };
   await upsertEditionSettings({ ...settings, updatedAt: now });
-  await handOverSeatsWithoutFailing(async () => settleSeats(settings, now));
+  await handOverSeatsWithoutFailing(async () =>
+    settleSeats(async () => getEditionSettings(editionSlug), now),
+  );
   return settings;
 }
 
