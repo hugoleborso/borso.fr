@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { MonoNote } from '../components/atoms/MonoNote';
 import { PageHeading } from '../components/atoms/PageHeading';
 import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
@@ -36,7 +35,6 @@ export function ReceiptPage() {
       ))}
       <Show when={isReceiptMissing}>
         <PageHeading eyebrow={t('receipt.eyebrow')} title={t('receipt.none-title')} />
-        <MonoNote>{t('receipt.none')}</MonoNote>
         <ActionLink href={ACCOUNT_PATH}>{t('confirmation.my-account')}</ActionLink>
       </Show>
     </div>

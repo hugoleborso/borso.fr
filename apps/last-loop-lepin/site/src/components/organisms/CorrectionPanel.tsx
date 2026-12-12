@@ -199,12 +199,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
 
   return (
     <Card>
-      <CardHeader
-        title={t('admin.corrections.title')}
-        hint={
-          <span className="font-mono tabular-nums text-ink-3">{t('admin.corrections.hint')}</span>
-        }
-      />
+      <CardHeader title={t('admin.corrections.title')} />
       <CardBody className="flex flex-col gap-3">
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>

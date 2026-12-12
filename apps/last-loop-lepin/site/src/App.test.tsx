@@ -63,6 +63,6 @@ describe('App', () => {
 
   it('announces that no edition is scheduled while the API has answered nothing', () => {
     render(<App />, { wrapper: Wrapper });
-    expect(screen.getByText("Pas d'édition annoncée pour l'instant.")).toBeDefined();
+    expect(screen.getByText('Aucune édition annoncée')).toBeDefined();
   });
 });

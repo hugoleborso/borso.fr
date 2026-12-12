@@ -168,7 +168,6 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
                     reinstate(entry);
                   }}
                   disabled={busySlug !== null}
-                  title={t('admin.did-not-finish.catch-up-hint')}
                 >
                   {t('admin.did-not-finish.catch-up')}
                 </Button>
@@ -198,7 +197,6 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
           }
         />
         <CardBody className="flex flex-col gap-3">
-          <div className="text-[12px] text-ink-3">{t('admin.did-not-finish.reinstate-hint')}</div>
           <Show when={lists.allOut.length === 0}>
             <div className="text-ink-3">{t('admin.did-not-finish.reinstate-empty')}</div>
           </Show>
@@ -236,7 +234,6 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
           }
         />
         <CardBody className="flex flex-col gap-3">
-          <div className="text-[12px] text-ink-3">{t('admin.did-not-finish.withdrawal-hint')}</div>
           <Show when={lists.stillRunning.length === 0}>
             <div className="text-ink-3">{t('admin.did-not-finish.withdrawal-empty')}</div>
           </Show>

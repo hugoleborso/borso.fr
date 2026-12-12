@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { initialsAvatar } from '../../lib/initials.utils';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import { Icon } from '../atoms/Icon';
-import { Show } from '../atoms/Show';
 
 const AVATAR_RING = {
   focused: 'border-[3px] border-ink',
@@ -63,9 +62,6 @@ export function FollowedRunnersStrip({
           <Icon name="plus" />
         </button>
       </div>
-      <Show when={followed.length === 0}>
-        <p className="m-0 text-[14px] text-ink-3">{t('live.followed-empty')}</p>
-      </Show>
     </section>
   );
 }

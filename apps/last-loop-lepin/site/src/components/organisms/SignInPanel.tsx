@@ -11,7 +11,7 @@ import { TestSignInForm } from './TestSignInForm';
 export type SignInPanelPlace = 'account' | 'admin';
 
 const TEXT_KEYS_BY_PLACE = {
-  account: { eyebrow: 'account.eyebrow', title: 'account.title', note: 'account.note' },
+  account: { eyebrow: 'account.eyebrow', title: 'account.title', note: null },
   admin: { eyebrow: 'admin.eyebrow', title: 'admin.title', note: 'admin.organisers-only' },
 } as const;
 
@@ -65,7 +65,11 @@ export function SignInPanel({ place }: SignInPanelProps) {
           }}
         />
       </Show>
-      <p className="m-0 font-mono text-[12px] text-ink-3">{t(textKeys.note)}</p>
+      {listPresent(textKeys.note).map((noteKey) => (
+        <p key={noteKey} className="m-0 font-mono text-[12px] text-ink-3">
+          {t(noteKey)}
+        </p>
+      ))}
     </section>
   );
 }

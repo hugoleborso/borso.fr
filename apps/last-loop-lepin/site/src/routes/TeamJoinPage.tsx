@@ -75,7 +75,6 @@ export function TeamJoinPage({ teamCode }: TeamJoinPageProps) {
                 size: joinedTeam.completeness.size,
               })}
             />
-            <MonoNote>{t('team.full.note')}</MonoNote>
           </Show>
           <Show when={canJoin && !isTeamFull(joinedTeam.completeness)}>
             {listPresent(settings.data?.registration).map((registrationSettings) =>

@@ -13,7 +13,6 @@ import { ErrorText } from '../atoms/ErrorText';
 import { FileInput } from '../atoms/FileInput';
 import { InitialsAvatar } from '../atoms/InitialsAvatar';
 import { Label } from '../atoms/Label';
-import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
 import { FormField } from '../molecules/FormField';
@@ -137,7 +136,6 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
             </Button>
           </div>
         </div>
-        <MonoNote>{t('admin.runners.photo-hint')}</MonoNote>
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
         </Show>

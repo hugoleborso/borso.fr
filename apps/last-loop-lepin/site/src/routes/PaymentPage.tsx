@@ -74,9 +74,14 @@ export function PaymentPage() {
           title={t(selectSeatStatusLabelKey(current.status))}
         />
         <Show when={step === 'waitlisted'}>
-          <p className="m-0 border-2 border-ink bg-sky p-4 text-[16px]">
-            {t('payment.waitlisted', { position: current.waitlistPosition ?? 0 })}
-          </p>
+          <dl className="m-0 flex items-baseline justify-between gap-3 border-2 border-ink bg-sky p-4">
+            <dt className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
+              {t('payment.waitlist-rank')}
+            </dt>
+            <dd className="m-0 font-display text-[32px] font-black leading-none tabular-nums">
+              {current.waitlistPosition ?? t('common.empty-value')}
+            </dd>
+          </dl>
           <div className="border-2 border-ink bg-forest p-3 text-paper">
             <PushAlertToggle scope="my-registration" />
           </div>

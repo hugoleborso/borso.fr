@@ -40,7 +40,7 @@ export function FinishRacePrompt({ edition, totalRunners }: FinishRacePromptProp
       <div className="flex flex-col gap-0.5 text-[13px]">
         <strong>{t('admin.finish.title')}</strong>
         <small className="text-[11px] text-ink-3">
-          {t('admin.finish.detail', { count: totalRunners })}
+          {t('admin.finish.out-count', { runners: totalRunners })}
         </small>
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>

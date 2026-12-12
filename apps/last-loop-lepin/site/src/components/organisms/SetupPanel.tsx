@@ -2,7 +2,6 @@ import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { CreateEditionForm } from './CreateEditionForm';
 import {
-  selectCreateFormHintKey,
   selectCreateFormTitleKey,
   selectEditableEdition,
   selectStartedEdition,
@@ -26,7 +25,6 @@ export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
       <CreateEditionForm
         currentEdition={currentEdition}
         titleKey={selectCreateFormTitleKey(currentEdition)}
-        hintKey={selectCreateFormHintKey(currentEdition)}
         now={now}
       />
       {listPresent(selectStartedEdition(currentEdition)).map((edition) => (

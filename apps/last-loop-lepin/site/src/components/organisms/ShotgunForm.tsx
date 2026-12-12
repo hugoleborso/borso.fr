@@ -127,7 +127,7 @@ export function ShotgunForm({
           }}
         />
         <p className="m-0 font-mono text-[12px] text-ink-3">
-          {t('shotgun.relay-note', { size: settings.relayTeamSize })}
+          {t('shotgun.relay-team-size', { size: settings.relayTeamSize })}
         </p>
       </Show>
       <RunnerProfileFields
@@ -148,9 +148,6 @@ export function ShotgunForm({
       {listPresent(failure).map((key) => (
         <ErrorText key={key}>{t(key)}</ErrorText>
       ))}
-      <Show when={!isOpen}>
-        <p className="m-0 font-mono text-[12px] text-ink-3">{t('shotgun.not-open-yet')}</p>
-      </Show>
       <Show when={isChosenKindFull && !areOfferedKindsFull(settings)}>
         <StubTicket
           testId="shotgun-full"

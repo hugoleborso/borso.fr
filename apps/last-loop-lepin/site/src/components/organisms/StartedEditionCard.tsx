@@ -35,12 +35,6 @@ const ACTION_KEY_BY_TRANSITION = {
   finished: 'admin.setup.finish-race',
 } as const;
 
-const TITLE_ATTRIBUTE_KEY_BY_TRANSITION = {
-  setup: 'admin.setup.reopen-hint',
-  live: 'admin.setup.start-race-hint',
-  finished: 'admin.setup.reopen-hint',
-} as const;
-
 interface StartedEditionCardProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
@@ -102,12 +96,7 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
         </Show>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="primary"
-            onClick={applyTransition}
-            disabled={transition.isPending}
-            title={t(TITLE_ATTRIBUTE_KEY_BY_TRANSITION[nextStatus])}
-          >
+          <Button variant="primary" onClick={applyTransition} disabled={transition.isPending}>
             {t(
               selectLabel(
                 transition.isPending,

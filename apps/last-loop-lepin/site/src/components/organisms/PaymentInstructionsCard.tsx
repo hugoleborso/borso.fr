@@ -69,7 +69,6 @@ export function PaymentInstructionsCard({
       {listPresent(instructions.weroHandle).map((handle) => (
         <CopyRow key="wero" label={t('payment.wero')} value={handle} />
       ))}
-      <p className="m-0 text-[14px] text-ink-2">{t('payment.reference-hint')}</p>
       {listPresent(transferDeclaredAt).map((declaredAt) => (
         <p key="declared" className="m-0 font-mono text-[12px] uppercase text-forest">
           {t('payment.declared', { date: formatRaceDate(new Date(declaredAt), locale) })}
