@@ -6,8 +6,8 @@ is relative to `apps/last-loop-lepin/`.
 
 ## Runner status
 
-- Once a field is decided, its winner is a finisher, however many tops pass
-  after. A top no one is expected to run marks no one out.
+- Once both fields are decided, the winner is a finisher, however many tops
+  pass after. A top no one is expected to run marks no one out.
 Held by: `ranking.core.test.ts` › makes the winner a finisher once the field is decided, however many tops pass after
 
 - A runner or relay team still in the race when the race reaches its end time is

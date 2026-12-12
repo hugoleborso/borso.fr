@@ -212,10 +212,9 @@ interface StationPassage { editionSlug: string; runnerSlug: string; stationId: s
 - **Unit tests at 100 %** on the pure cores:
   - shotgun ranking and seat assignment, including deadlines, withdrawals and seat-count changes;
   - payment reference generation;
-  - the system theme;
   - station passage ordering;
   - who may self-punch.
-- **Visual validation** drives every happy-path step and edge case above on the seeded local app, at 375 px and on desktop, in day and night.
+- **Visual validation** drives every happy-path step and edge case above on the seeded local app, at 375 px and on desktop, in the light and dark system themes.
 - **Technical validation** checks the diff against this spec.
 - **Burst test:** a script fires 500 concurrent shotgun clicks at a preview. Exactly `seats` holders come out, and no request fails with 40001.
 

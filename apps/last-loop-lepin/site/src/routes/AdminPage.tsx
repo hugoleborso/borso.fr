@@ -34,6 +34,7 @@ import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
+import { revealOpenTab } from '../lib/open-tab.adapter';
 import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
@@ -59,11 +60,6 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
   ),
   corrections: ({ edition }) => <CorrectionPanel edition={edition} />,
 };
-
-// @FollowsBlueprint ref-callback-browser-api
-function revealOpenTab(tabButton: HTMLButtonElement | null): void {
-  tabButton?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
 
 // @FollowsBlueprint route-list-page
 export function AdminPage() {
