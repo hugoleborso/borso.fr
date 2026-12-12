@@ -1,5 +1,6 @@
 import { usePushSender } from '@borso/shared/notifications/web-push';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   openConnectionsForConcurrentRequests,
@@ -21,10 +22,12 @@ import {
   subscribeDevice,
 } from '../../../test/push-utils';
 import { createApp } from '../app';
+import { getDatabase } from '../database/client';
 import { getEditionSettings } from '../edition/edition-settings.service';
 import { withdrawRequest } from './registration-facts.service';
 import { sweepRegistrations } from './registration-sweep.service';
 import { didStartHolding } from './registration.repository';
+import { shotgunRequestsTable } from './registration.schema';
 import { settleSeats } from './seat-handover.service';
 import { markRegistrationPaid } from './admin-registration.service';
 import { findMyRegistration } from './registration.service';
@@ -43,6 +46,16 @@ const AFTER_OPENING = new Date(SHOTGUN_OPENS_AT.getTime() + 1_000);
 
 async function readSettings() {
   return getEditionSettings(REGISTRATION_EDITION);
+}
+
+async function closeRequest(
+  requestId: string,
+  change: Partial<typeof shotgunRequestsTable.$inferInsert>,
+) {
+  await getDatabase()
+    .update(shotgunRequestsTable)
+    .set(change)
+    .where(eq(shotgunRequestsTable.id, requestId));
 }
 
 async function readMine(name: string) {
@@ -196,16 +209,35 @@ describe('registration sweep', () => {
     expect(readSentNotifications(send)).toEqual([]);
   });
 
-  it('never starts the holding of a request withdrawn after the handover read it as first on the waitlist', async () => {
-    await seedRegistrationEdition({ soloSeats: 1 });
-    await clickAs('camille', 0);
-    const louis = await clickAs('louis', 1);
-    const { requestId } = await readMine(louis);
-    await withdrawRequest(requestId, AFTER_OPENING);
+  it.each([
+    {
+      closure: 'withdrawn',
+      close: (requestId: string) => withdrawRequest(requestId, AFTER_OPENING),
+    },
+    {
+      closure: 'expired',
+      close: (requestId: string) => closeRequest(requestId, { expiredAt: AFTER_OPENING }),
+    },
+    {
+      closure: 'paid',
+      close: (requestId: string) => closeRequest(requestId, { paymentStatus: 'paid' }),
+    },
+    {
+      closure: 'refunded',
+      close: (requestId: string) => closeRequest(requestId, { paymentStatus: 'refunded' }),
+    },
+  ])(
+    'never starts the holding of a request $closure after the handover read it as first on the waitlist',
+    async ({ close }) => {
+      await seedRegistrationEdition({ soloSeats: 1 });
+      await clickAs('camille', 0);
+      const louis = await clickAs('louis', 1);
+      const { requestId } = await readMine(louis);
+      await close(requestId);
 
-    expect(await didStartHolding(requestId, AFTER_OPENING)).toBe(false);
-    expect((await readMine(louis)).status).toBe('withdrawn');
-  });
+      expect(await didStartHolding(requestId, AFTER_OPENING)).toBe(false);
+    },
+  );
 
   it('lets one of a mark-paid and an expiry racing on one seat win, never both', async () => {
     await seedRegistrationEdition({ soloSeats: 1 });
