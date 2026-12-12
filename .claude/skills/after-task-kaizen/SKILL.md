@@ -154,7 +154,12 @@ Conventions:
   - `fixed: <commit>`, a small change with no entry, shipped in the kaizen PR.
   - `no-op: <reason>`, already eradicated upstream or genuinely too small. A
     reason that names a change is not a no-op. "Worth a line in the hook's
-    message" is a fix, so make it here and record `fixed: <commit>`.
+    message" is a fix, so make it here and record `fixed: <commit>`. Two
+    reasons are never a no-op: "a rule allows it" (the rule is the cause) and
+    "the hook worked" (a reminder that fires during the task is the friction).
+    Before any no-op, grep earlier `docs/features/meta/lessons-from-pr-*/inventory.md`
+    for the same friction. A friction an earlier sweep already saw is a defect
+    of that sweep's decision: write the dantotsu, and cite the earlier rows.
 
 **Hard floor: every row has a decision. No `?` cells.**
 

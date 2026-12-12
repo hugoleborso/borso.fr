@@ -184,7 +184,7 @@ see [`docs/dantotsus/orchestrator-agency-overcorrected-on-product-decisions.md`]
 - **Implementation dispatches pass `model: 'opus'` explicitly** — never
   rely on an implicit "inherits from parent" default for the
   highest-capability stage.
-- **Rounds ≥ ~4 commits or ~20 files default to `isolation: "worktree"`**
+- **Every dispatch passes `isolation: "worktree"`**, as a hook enforces
   (verify with `git worktree list` right after dispatch; if the flag was
   dropped, fall back to one round at a time).
 - **Dispatch briefs name both halves of the gate**, oxlint *and*

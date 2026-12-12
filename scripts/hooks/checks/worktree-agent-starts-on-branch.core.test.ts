@@ -54,25 +54,11 @@ describe('worktreeAgentStartsOnBranch', () => {
     });
   });
 
-  it('moves a technical validator into its own worktree even when the brief asked for none', () => {
-    const brief = `Review ${COMMIT}.${GUARD_RULE}`;
-    const verdict = worktreeAgentStartsOnBranch.run(
-      agentCall({ prompt: brief, subagent_type: 'technical-validator' }),
-      ON_FEATURE,
-    );
-
-    expect(verdict).toEqual({
-      kind: 'rewrite',
-      updatedInput: { prompt: brief, subagent_type: 'technical-validator', isolation: 'worktree' },
-      text: '[worktree-agent-starts-on-branch] The agent runs in its own worktree, and its brief says how the worktree guard reads a Bash call.',
-    });
-  });
-
   it('leaves a brief alone without worktree isolation, or with the commit and the rule already in it', () => {
     expect(worktreeAgentStartsOnBranch.run(agentCall({ prompt: 'Read.' }), ON_FEATURE)).toBe(PASS);
     expect(
       worktreeAgentStartsOnBranch.run(
-        agentCall({ prompt: 'Read.', subagent_type: 'visual-validator' }),
+        agentCall({ prompt: 'Read.', subagent_type: 'technical-validator', isolation: 'remote' }),
         ON_FEATURE,
       ),
     ).toBe(PASS);
