@@ -1,3 +1,4 @@
+import { buildRunnerBibLabel } from '@domain/bib-label.core';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
@@ -63,7 +64,9 @@ export function RunnerFocusCard({
             {runner.displayName}
           </strong>
           <span className="truncate font-mono text-[12px] text-ink-3">
-            {listPresent(runner.bib).map((bib) => `${t('live.focus.bib', { bib })} · `)}
+            {listPresent(runner.bib).map(
+              (bib) => `${t('live.focus.bib', { bib: buildRunnerBibLabel(bib) })} · `,
+            )}
             {t('live.focus.rank', { rank: formatRank(focus.entry.rank, t('common.ex-aequo')) })}
             {' · '}
             {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}

@@ -273,6 +273,7 @@ describe('projectRegistrationView', () => {
         reference: '3L-K7QM',
         weroHandle: '+33 6',
       },
+      amountDueCents: 4_000,
       bibLabel: null,
       runnerSlug: null,
       whatsappUrl: null,
@@ -297,6 +298,23 @@ describe('projectRegistrationView', () => {
       projectRegistrationView({ ...facts, settings: { ...SETTINGS, priceCents: null } })
         .paymentInstructions?.amountCents,
     ).toBe(10_000);
+  });
+
+  it('keeps the amount due once the seat is confirmed, and none while the price is unset', () => {
+    const facts = {
+      request: request(),
+      role: 'solo' as const,
+      allocation: { requestId: 'request-1', status: 'confirmed' as const, rank: 1, deadline: null },
+      bib: 17,
+      team: null,
+      waiver: null,
+      currentWaiverVersion: '2027-01',
+    };
+    expect(projectRegistrationView({ ...facts, settings: SETTINGS }).amountDueCents).toBe(4_000);
+    expect(
+      projectRegistrationView({ ...facts, settings: { ...SETTINGS, priceCents: null } })
+        .amountDueCents,
+    ).toBeNull();
   });
 
   it('gives no payment instruction while the price is unset or the seat is not held', () => {

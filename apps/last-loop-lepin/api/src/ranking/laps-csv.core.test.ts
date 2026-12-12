@@ -159,6 +159,15 @@ describe('renderLapsCsv', () => {
     );
   });
 
+  it('writes a relay team bib with an R', () => {
+    const csv = renderLapsCsv(
+      EDITION,
+      [rankedOf({ ...ALICE, slug: 'lacustres', bib: 1001 }, 1)],
+      [],
+    );
+    expect(csv).toBe('bib,runner_slug,display_name,B1,B2,B3,B4\nR1,lacustres,"Alice",,,,\n');
+  });
+
   it('leaves the bib cell empty when a runner has no bib assigned', () => {
     const csv = renderLapsCsv(EDITION, [rankedOf(NO_BIB, 1)], []);
     expect(csv).toBe('bib,runner_slug,display_name,B1,B2,B3,B4\n,orphan,"Orphan",,,,\n');

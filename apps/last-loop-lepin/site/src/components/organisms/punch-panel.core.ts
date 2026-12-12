@@ -1,6 +1,5 @@
 import { MINIMUM_INTERVAL_MINUTES } from '@domain/edition-limits.core';
-import { buildBibLabel } from '@domain/bib-label.core';
-import { RELAY_BIB_OFFSET } from '@domain/registration-limits.core';
+import { buildBibText, buildRunnerBibLabel } from '@domain/bib-label.core';
 import type { RankedRunnerDto } from '../../lib/race.types';
 
 const MINUTES_TO_MS = 60_000;
@@ -156,7 +155,12 @@ export function countPunchedTiles(tiles: readonly PunchTile[]): number {
 
 export function selectRunnerBibLabel(bib: number | null): string {
   if (bib === null) return '';
-  return buildBibLabel(bib, bib > RELAY_BIB_OFFSET ? 'relay' : 'solo');
+  return buildRunnerBibLabel(bib);
+}
+
+export function selectRunnerBibText(bib: number | null): string {
+  if (bib === null) return '';
+  return buildBibText(bib);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

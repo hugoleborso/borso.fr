@@ -1,3 +1,4 @@
+import { buildBibText } from '@domain/bib-label.core';
 import { isRaceEndReached, loopIndexAt, totalHourlyTops } from '../edition/edition.core';
 import type { RaceEdition } from '../edition/edition.types';
 import { lastLoopDurationMs } from '../punch/punch.core';
@@ -247,7 +248,7 @@ function formatStandingsRow(entry: Standings['ranked'][number]): string {
   const finishedIso = entry.lastFinishedAt?.toISOString() ?? '';
   return [
     `${entry.rank}`,
-    entry.runner.bib ?? '',
+    entry.runner.bib === null ? '' : buildBibText(entry.runner.bib),
     entry.runner.slug,
     csvQuote(entry.runner.displayName),
     status,

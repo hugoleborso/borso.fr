@@ -1,3 +1,4 @@
+import { buildRunnerBibLabel } from '@domain/bib-label.core';
 import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
 import { Show } from '../atoms/Show';
@@ -37,7 +38,9 @@ export function RunnerProfileHeader({
           {displayName}
         </h1>
         <span className="font-mono text-[12px] uppercase">
-          {listPresent(bib).map((shownBib) => t('runner-profile.header', { bib: shownBib, rank }))}
+          {listPresent(bib).map((shownBib) =>
+            t('runner-profile.header', { bib: buildRunnerBibLabel(shownBib), rank }),
+          )}
           <Show when={bib === null}>{t('runner-profile.header-no-bib', { rank })}</Show>
         </span>
       </div>

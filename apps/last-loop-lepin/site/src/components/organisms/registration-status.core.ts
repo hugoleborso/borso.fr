@@ -83,6 +83,11 @@ export function canWithdraw(registration: RegistrationDto): boolean {
   return registration.role !== 'relay-member' && WITHDRAWABLE_STATUSES.has(registration.status);
 }
 
+export function selectPaidAmountCents(registration: RegistrationDto): number | null {
+  if (registration.paymentStatus !== 'paid') return null;
+  return registration.amountDueCents;
+}
+
 export function canDeclareTransfer(registration: RegistrationDto): boolean {
   return (
     registration.status === 'holding' &&

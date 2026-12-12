@@ -9,6 +9,7 @@ import {
   formatEuros,
   hasEmergencyContact,
   hasSignedCurrentWaiver,
+  selectPaidAmountCents,
   selectRegistrationPath,
   selectSeatStatusLabelKey,
 } from './registration-status.core';
@@ -34,14 +35,42 @@ function SummaryRow({ label, value }: SummaryRowProps) {
   );
 }
 
+interface PaidTicketProps {
+  readonly editionYear: string;
+  readonly amount: string;
+}
+
+function PaidTicket({ editionYear, amount }: PaidTicketProps) {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="flex flex-col gap-1.5 border-2 border-ink bg-card p-4"
+      data-testid="paid-ticket"
+    >
+      <span className="font-display text-[32px] font-black uppercase leading-[0.92]">
+        {t('account.registration.paid-edition', { year: editionYear })}
+      </span>
+      <span className="font-mono text-[12px] uppercase tabular-nums">
+        {t('account.registration.paid-amount', { amount })}
+      </span>
+    </div>
+  );
+}
+
 interface RegistrationSummaryProps {
   readonly registration: RegistrationDto | null;
   readonly profile: RunnerProfileDto | null;
   readonly locale: string;
+  readonly editionYear: string;
 }
 
 // @FollowsBlueprint organism-presentational
-export function RegistrationSummary({ registration, profile, locale }: RegistrationSummaryProps) {
+export function RegistrationSummary({
+  registration,
+  profile,
+  locale,
+  editionYear,
+}: RegistrationSummaryProps) {
   const { t } = useTranslation();
   return (
     <section className="flex flex-col gap-3 border-2 border-ink bg-card p-4">
@@ -56,6 +85,13 @@ export function RegistrationSummary({ registration, profile, locale }: Registrat
       </Show>
       {listPresent(registration).map((current) => (
         <div key={current.requestId} className="flex flex-col gap-3">
+          {listPresent(selectPaidAmountCents(current)).map((paidCents) => (
+            <PaidTicket
+              key="paid"
+              editionYear={editionYear}
+              amount={formatEuros(paidCents, locale)}
+            />
+          ))}
           <dl className="m-0 flex flex-col">
             <SummaryRow
               label={t('account.registration.status')}

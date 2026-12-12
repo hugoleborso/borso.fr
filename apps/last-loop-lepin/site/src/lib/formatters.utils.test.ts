@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatBibNumber,
+  formatBibLabel,
   formatClockTime,
   formatElevationMetres,
   formatHourMinute,
@@ -128,17 +128,17 @@ describe('formatPercent', () => {
   });
 });
 
-describe('formatBibNumber', () => {
+describe('formatBibLabel', () => {
   it('returns an em dash when the runner has no bib', () => {
-    expect(formatBibNumber(null, 3)).toBe('—');
+    expect(formatBibLabel(null)).toBe('—');
   });
 
-  it('pads the bib to the requested width', () => {
-    expect(formatBibNumber(7, 3)).toBe('007');
+  it('labels a solo bib with a hash', () => {
+    expect(formatBibLabel(7)).toBe('#7');
   });
 
-  it('leaves a bib wider than the requested width alone', () => {
-    expect(formatBibNumber(1234, 3)).toBe('1234');
+  it('labels a relay team bib with an R', () => {
+    expect(formatBibLabel(1004)).toBe('R4');
   });
 });
 

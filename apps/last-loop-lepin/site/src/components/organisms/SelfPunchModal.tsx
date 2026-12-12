@@ -1,14 +1,17 @@
+import { buildRunnerBibLabel } from '@domain/bib-label.core';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { initialsAvatar } from '../../lib/initials.utils';
+import { listPresent } from '../../lib/optional.utils';
 import { useSignedInAccount } from '../../lib/queries/auth';
 import { useSelfPunch } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
+import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
-import { composeRunnerPath } from '../../routes/route.core';
-import { RunnerAvatar } from '../molecules/RunnerAvatar';
+import { composeEditionRunnerPath } from '../../routes/route.core';
 import {
   canConfirmSelfPunch,
   initialSelfPunchState,
@@ -20,7 +23,9 @@ import {
   type SelfPunchStateKind,
 } from './self-punch.core';
 
-const AVATAR_SIZE_PX = 64;
+const CLOSE_ICON_SIZE_PX = 24;
+const VALIDATE_ICON_SIZE_PX = 22;
+const VALIDATED_ICON_SIZE_PX = 52;
 const ACCOUNT_PATH = '/compte';
 const NO_RELAY_MEMBERS: readonly TeamMemberDto[] = [];
 
@@ -32,6 +37,7 @@ interface SelfPunchModalProps {
 
 interface BodyProps {
   readonly runner: RankedRunnerDto;
+  readonly editionSlug: string;
   readonly state: SelfPunchState;
   readonly relayMembers: readonly TeamMemberDto[];
   readonly ranBySlotIndex: number | null;
@@ -45,13 +51,13 @@ function RelayRunnerPicker({ relayMembers, ranBySlotIndex, onPickRunner }: BodyP
   const { t } = useTranslation();
   return (
     <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
-      <legend className="mb-2 font-mono text-[12px] tracking-[0.08em] text-ink-3">
+      <legend className="mb-2 font-mono text-[12px] font-semibold uppercase tracking-[2px]">
         {t('self-punch.relay-runner-question')}
       </legend>
       {relayMembers.map((member) => (
         <label
           key={member.slotIndex}
-          className="flex items-center gap-3 min-h-11 px-3 rounded-lg border border-line bg-bg cursor-pointer"
+          className="flex min-h-11 cursor-pointer items-center gap-3 border-2 border-ink bg-card px-3"
         >
           <input
             type="radio"
@@ -68,31 +74,62 @@ function RelayRunnerPicker({ relayMembers, ranBySlotIndex, onPickRunner }: BodyP
   );
 }
 
+function PunchTicket({ runner }: { readonly runner: RankedRunnerDto }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex border-2 border-ink bg-card">
+      <div className="flex min-w-0 flex-1 flex-col px-4 py-3">
+        <span className="font-display text-[56px] font-black uppercase leading-[0.92]">
+          {t('self-punch.ticket-loop', { loop: selectTargetLoopIndex(runner) })}
+        </span>
+        <span className="truncate font-serif text-[20px] italic">{runner.runner.displayName}</span>
+      </div>
+      <div className="flex w-20 shrink-0 flex-col items-center justify-center gap-0.5 border-l-2 border-dashed border-ink bg-forest text-paper">
+        <span className="font-display text-[30px] font-black uppercase leading-[0.92]">
+          {initialsAvatar(runner.runner.displayName).initials}
+        </span>
+        {listPresent(runner.runner.bib).map((bib) => (
+          <span key="bib" className="font-mono text-[11px] tabular-nums">
+            {buildRunnerBibLabel(bib)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ConfirmBody(props: BodyProps) {
   const { t } = useTranslation();
   const { runner, relayMembers, ranBySlotIndex, onConfirm, onClose } = props;
   return (
     <>
-      <p>
-        {t('self-punch.confirm-question', {
-          name: runner.runner.displayName,
-          loop: selectTargetLoopIndex(runner),
-        })}
-      </p>
+      <div className="flex items-center justify-between">
+        <span className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
+          {t('self-punch.eyebrow')}
+        </span>
+        <button
+          type="button"
+          className="flex h-11 w-11 items-center justify-center border-0 bg-transparent p-0 text-ink"
+          aria-label={t('common.action.close')}
+          onClick={onClose}
+        >
+          <Icon name="close" size={CLOSE_ICON_SIZE_PX} />
+        </button>
+      </div>
+      <PunchTicket runner={runner} />
       <Show when={relayMembers.length > 0}>
         <RelayRunnerPicker {...props} />
       </Show>
-      <div className="flex justify-end gap-2">
-        <Button onClick={onClose}>{t('common.action.cancel')}</Button>
-        <Button
-          variant="primary"
-          onClick={onConfirm}
-          testId="self-punch-confirm"
-          disabled={!canConfirmSelfPunch(relayMembers, ranBySlotIndex)}
-        >
-          {t('self-punch.confirm-action')}
-        </Button>
-      </div>
+      <button
+        type="button"
+        className="flex h-14 w-full items-center justify-between gap-2.5 border-2 border-ink bg-rust px-[18px] font-mono text-[15px] font-semibold uppercase tracking-[1px] text-on-rust disabled:opacity-50"
+        onClick={onConfirm}
+        data-testid="self-punch-confirm"
+        disabled={!canConfirmSelfPunch(relayMembers, ranBySlotIndex)}
+      >
+        {t('self-punch.confirm-action')}
+        <Icon name="check-circle" size={VALIDATE_ICON_SIZE_PX} />
+      </button>
     </>
   );
 }
@@ -102,14 +139,25 @@ function SendingBody() {
   return <p>{t('self-punch.sending')}</p>;
 }
 
-function SuccessBody({ state, onClose }: BodyProps) {
+function SuccessBody({ runner, editionSlug, state }: BodyProps) {
   const { t } = useTranslation();
   return (
     <>
-      <p>{t('self-punch.success', { loop: state.validatedLoopIndex ?? 0 })}</p>
-      <Button variant="primary" onClick={onClose}>
-        {t('common.action.close')}
-      </Button>
+      <div className="flex items-center gap-3.5">
+        <span className="shrink-0 text-forest">
+          <Icon name="check-circle" size={VALIDATED_ICON_SIZE_PX} />
+        </span>
+        <span className="font-display text-[44px] font-black uppercase leading-[0.92]">
+          {t('self-punch.success', { loop: state.validatedLoopIndex ?? 0 })}
+        </span>
+      </div>
+      <a
+        href={composeEditionRunnerPath(editionSlug, runner.runner.slug)}
+        className="flex h-13 w-full items-center justify-between gap-2.5 border-2 border-ink bg-card px-4 font-mono text-[14px] font-semibold uppercase tracking-[1px] text-ink no-underline"
+      >
+        {t('self-punch.my-sheet')}
+        <Icon name="arrow-right" />
+      </a>
     </>
   );
 }
@@ -194,6 +242,7 @@ const BODY_BY_STATE: Readonly<Record<SelfPunchStateKind, (props: BodyProps) => R
  * @BlueprintUsage Use for a flow with several outcomes, where each step has to name why it happened rather than only whether it worked.
  * @BlueprintDescription Holds one `useState` over the union `SelfPunchState` and never writes it directly: every change goes through `nextStep`, the pure reducer in `self-punch.core.ts`, and a rejected request becomes an event through `selectFailureEvent` before it reaches the reducer. The state's `kind` then indexes `BODY_BY_STATE`, a frozen record of body components, so adding a state without a body is a type error and the shell contains no branch.
  */
+
 export function SelfPunchModal({ runner, editionSlug, onClose }: SelfPunchModalProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<SelfPunchState>(() =>
@@ -236,7 +285,7 @@ export function SelfPunchModal({ runner, editionSlug, onClose }: SelfPunchModalP
   const Body = BODY_BY_STATE[state.kind];
 
   return (
-    <div className="fixed inset-0 z-1000 flex items-center justify-center p-4 bg-bg/80 backdrop-blur-[6px]">
+    <div className="fixed inset-0 z-1000 flex items-end justify-center bg-scrim sm:items-center">
       <button
         type="button"
         className="absolute inset-0 p-0 bg-transparent border-0"
@@ -244,35 +293,22 @@ export function SelfPunchModal({ runner, editionSlug, onClose }: SelfPunchModalP
         onClick={onClose}
       />
       <div
-        className="relative z-1 flex flex-col gap-4 w-full max-w-[420px] p-5 rounded-xl border border-line bg-bg-elev shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
+        className="relative z-1 flex w-full flex-col gap-4 border-2 border-ink bg-paper px-5 pt-5 pb-7 text-ink sm:max-w-[480px]"
         role="dialog"
         aria-modal="true"
         aria-label={t('self-punch.dialog-label')}
       >
-        <div className="flex items-center gap-3">
-          <RunnerAvatar runner={runner.runner} size={AVATAR_SIZE_PX} surface="modal" />
-          <div className="flex flex-col gap-1 min-w-0">
-            <strong>{runner.runner.displayName}</strong>
-            <Show when={runner.runner.bib !== null}>
-              <span className="font-mono tabular-nums text-ink-3">#{runner.runner.bib}</span>
-            </Show>
-            <a className="text-ink-3" href={composeRunnerPath(runner.runner.slug)}>
-              {t('self-punch.profile-link')}
-            </a>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3">
-          <Body
-            runner={runner}
-            state={state}
-            relayMembers={relayMembers}
-            ranBySlotIndex={ranBySlotIndex}
-            onPickRunner={setRanBySlotIndex}
-            onConfirm={confirmPunch}
-            onRetry={retry}
-            onClose={onClose}
-          />
-        </div>
+        <Body
+          runner={runner}
+          editionSlug={editionSlug}
+          state={state}
+          relayMembers={relayMembers}
+          ranBySlotIndex={ranBySlotIndex}
+          onPickRunner={setRanBySlotIndex}
+          onConfirm={confirmPunch}
+          onRetry={retry}
+          onClose={onClose}
+        />
       </div>
     </div>
   );

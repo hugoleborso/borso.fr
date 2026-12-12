@@ -524,6 +524,27 @@ describe('formatStandingsAsCsv', () => {
     );
     expect(csv.split('\n')[1]).toBe('ex-aequo,,bob,"Bob ""Le Vieux"", Coureur",dnf,0,,');
   });
+
+  it('writes a relay team bib with an R', () => {
+    const csv = formatStandingsAsCsv(
+      standingsOf([
+        {
+          runner: {
+            editionSlug: 'lepin-2026',
+            slug: 'lacustres',
+            displayName: 'Les Lacustres',
+            photoKey: null,
+            bib: 1001,
+          },
+          rank: 1,
+          status: { kind: 'in-race', lastLoop: 2 },
+          lastLoopDurationMs: null,
+          lastFinishedAt: null,
+        },
+      ]),
+    );
+    expect(csv.split('\n')[1]).toBe('1,R1,lacustres,"Les Lacustres",in-race,,2,');
+  });
 });
 
 const RELAY_TEAMS: readonly Runner[] = [

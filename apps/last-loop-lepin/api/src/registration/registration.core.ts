@@ -244,15 +244,19 @@ export interface RegistrationFacts {
   readonly currentWaiverVersion: string;
 }
 
+function selectAmountDueCents({ request, settings }: RegistrationFacts): number | null {
+  return buildAmountDueCents(request.kind, {
+    solo: settings.priceCents,
+    relay: selectRelayPriceCents(settings),
+  });
+}
+
 function projectPaymentInstructions(
   facts: RegistrationFacts,
 ): RegistrationView['paymentInstructions'] {
   const { allocation, request, settings } = facts;
   if (allocation.status !== 'holding') return null;
-  const amountCents = buildAmountDueCents(request.kind, {
-    solo: settings.priceCents,
-    relay: selectRelayPriceCents(settings),
-  });
+  const amountCents = selectAmountDueCents(facts);
   if (amountCents === null) return null;
   return buildPaymentInstructions(request.paymentMethod, settings, {
     amountCents,
@@ -278,6 +282,7 @@ export function projectRegistrationView(facts: RegistrationFacts): RegistrationV
     paymentReference: request.paymentReference,
     transferDeclaredAt: toIsoOrNull(request.transferDeclaredAt),
     paymentInstructions: projectPaymentInstructions(facts),
+    amountDueCents: selectAmountDueCents(facts),
     bibLabel: facts.bib === null ? null : buildBibLabel(facts.bib, request.kind),
     runnerSlug: request.runnerSlug,
     whatsappUrl: isConfirmed ? facts.settings.whatsappUrl : null,

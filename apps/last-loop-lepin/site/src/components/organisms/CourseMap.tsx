@@ -264,7 +264,7 @@ export function CourseMap({
       </Show>
       <Show when={points.length > 0}>
         <div className="flex-1 overflow-auto p-0" style={MAP_FRAME_STYLE}>
-          <div className="relative flex flex-1 flex-col">
+          <div className="relative isolate flex flex-1 flex-col">
             <div
               ref={attachMap}
               className="course-map"

@@ -5,6 +5,8 @@ import { diffCatalogues, isInParity, listIdenticalValueKeys } from './i18n-parit
 
 // @FollowsBlueprint test-i18n-parity
 const REASON_EACH_KEY_READS_THE_SAME_IN_BOTH_LANGUAGES: Readonly<Record<string, string>> = {
+  'account.registration.paid-edition':
+    'the 3L race short name and a year placeholder, "3L {{year}}"',
   'admin.config.station-km': 'a unit symbol and a placeholder, "km {{kilometres}}"',
   'admin.corrections.title': 'the same word with the same spelling',
   'admin.setup.edition-summary': 'two placeholders, "{{name}} · {{status}}"',
@@ -23,6 +25,7 @@ const REASON_EACH_KEY_READS_THE_SAME_IN_BOTH_LANGUAGES: Readonly<Record<string, 
   'countdown.unit.hours': 'the unit symbol "h" reads the same in both languages',
   'course-map.summary': 'two placeholders, "{{distance}} · {{elevation}}"',
   'live.filter.out': '"out" is the word French trail runners use for a runner who left the race',
+  'live.focus.bib': 'a bare placeholder for a bib label such as "#17" or "R1"',
   'live.focus.margin-value': 'a placeholder and the unit abbreviation "min"',
   'live.race.solo': 'the same word with the same spelling',
   'live.where.did-not-start': '"DNS" is the race acronym used in French too',

@@ -1,3 +1,5 @@
+import { buildRunnerBibLabel } from '@domain/bib-label.core';
+
 const MILLISECONDS_PER_SECOND = 1_000;
 const SECONDS_PER_MINUTE = 60;
 const METRES_PER_KILOMETRE = 1_000;
@@ -79,9 +81,9 @@ export function formatPercent(fraction: number): string {
   return `${Math.round(fraction * PERCENT_SCALE)}`;
 }
 
-export function formatBibNumber(bib: number | null, digits: number): string {
+export function formatBibLabel(bib: number | null): string {
   if (bib === null) return EMPTY_VALUE;
-  return `${bib}`.padStart(digits, '0');
+  return buildRunnerBibLabel(bib);
 }
 
 export function formatLoopIndex(loopIndex: number): string {

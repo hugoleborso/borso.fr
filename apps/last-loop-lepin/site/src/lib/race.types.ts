@@ -164,6 +164,7 @@ export interface RegistrationDto {
   readonly paymentReference: string;
   readonly transferDeclaredAt: string | null;
   readonly paymentInstructions: PaymentInstructionsDto | null;
+  readonly amountDueCents: number | null;
   readonly bibLabel: string | null;
   readonly runnerSlug: string | null;
   readonly whatsappUrl: string | null;

@@ -35,7 +35,7 @@ import {
   type PunchTileTone,
   readPunchId,
   selectPunchTileTone,
-  selectRunnerBibLabel,
+  selectRunnerBibText,
   withoutPendingPunch,
   withPendingPunch,
 } from './punch-panel.core';
@@ -260,7 +260,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
                   disabled={isPending}
                 >
                   <span className="font-display text-[24px] leading-none tabular-nums">
-                    {selectRunnerBibLabel(runner.bib).replace('#', '')}
+                    {selectRunnerBibText(runner.bib)}
                   </span>
                   <span className="max-w-full truncate font-mono text-[9px] font-semibold">
                     {runner.displayName}

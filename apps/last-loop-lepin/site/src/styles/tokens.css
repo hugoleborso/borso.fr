@@ -42,6 +42,7 @@
   --color-chip-out: color-mix(in oklch, var(--color-danger) 4%, var(--color-bg-elev-2));
   --color-tile-punched: color-mix(in oklch, var(--color-accent) 14%, var(--color-bg-elev));
   --color-banner-warn: color-mix(in oklch, var(--color-warn) 16%, var(--color-bg-elev));
+  --color-scrim: color-mix(in oklch, #22281c 60%, transparent);
 
   --animate-live-pulse: live-pulse 1.6s ease-out infinite;
   --animate-flap: flap 0.4s ease-out;

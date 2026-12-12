@@ -13,6 +13,7 @@ import {
   selectRegistrationErrorKey,
   selectRegistrationPath,
   selectRegistrationStep,
+  selectPaidAmountCents,
   selectSeatStatusLabelKey,
 } from './registration-status.core';
 
@@ -30,6 +31,7 @@ function buildRegistration(overrides: Partial<RegistrationDto> = {}): Registrati
     paymentReference: '3L-7K2Q',
     transferDeclaredAt: null,
     paymentInstructions: null,
+    amountDueCents: 4_000,
     bibLabel: null,
     runnerSlug: null,
     whatsappUrl: null,
@@ -219,5 +221,15 @@ describe('hasEmergencyContact', () => {
 
   it('is false when the name is missing', () => {
     expect(hasEmergencyContact({ ...profile, emergencyContactName: null })).toBe(false);
+  });
+});
+
+describe('selectPaidAmountCents', () => {
+  it('gives the amount once the bib is paid', () => {
+    expect(selectPaidAmountCents(buildRegistration({ paymentStatus: 'paid' }))).toBe(4_000);
+  });
+
+  it('gives nothing while the transfer is only declared', () => {
+    expect(selectPaidAmountCents(buildRegistration({ paymentStatus: 'declared' }))).toBeNull();
   });
 });

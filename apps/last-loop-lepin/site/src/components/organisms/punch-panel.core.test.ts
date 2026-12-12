@@ -8,6 +8,7 @@ import {
   listStationTiles,
   readPunchId,
   selectRunnerBibLabel,
+  selectRunnerBibText,
   selectPunchTileTone,
   EMPTY_PUNCH_OVERLAY,
   listPunchTiles,
@@ -215,6 +216,15 @@ describe('selectRunnerBibLabel', () => {
     expect(selectRunnerBibLabel(1000)).toBe('#1000');
     expect(selectRunnerBibLabel(1003)).toBe('R3');
     expect(selectRunnerBibLabel(null)).toBe('');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectRunnerBibText', () => {
+  it('writes a solo bib bare, a relay bib with an R, and no bib as empty', () => {
+    expect(selectRunnerBibText(17)).toBe('17');
+    expect(selectRunnerBibText(1003)).toBe('R3');
+    expect(selectRunnerBibText(null)).toBe('');
   });
 });
 

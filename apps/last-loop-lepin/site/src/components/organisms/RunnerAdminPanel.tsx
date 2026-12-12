@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { selectLabel } from '../../lib/label.utils';
-import { formatBibNumber } from '../../lib/formatters.utils';
+import { formatBibLabel } from '../../lib/formatters.utils';
 import { useCreateRunner, useRunnerRoster } from '../../lib/queries/runners';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
@@ -32,7 +32,6 @@ import {
 } from './runner-form.core';
 import { useRunnerPhotoUpload } from './useRunnerPhotoUpload';
 
-const BIB_DIGITS = 0;
 const NAME_FIELD_ID = 'runner-name';
 const BIB_FIELD_ID = 'runner-bib';
 const PHOTO_FIELD_ID = 'runner-photo';
@@ -152,9 +151,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
             const avatar = initialsAvatar(runner.displayName);
             return (
               <li key={runner.slug} className={RUNNER_ROW_CLASS}>
-                <span className={RUNNER_ROW_RANK_CLASS}>
-                  #{formatBibNumber(runner.bib, BIB_DIGITS)}
-                </span>
+                <span className={RUNNER_ROW_RANK_CLASS}>{formatBibLabel(runner.bib)}</span>
                 <div className="flex items-center gap-3 min-w-0">
                   <InitialsAvatar
                     initials={avatar.initials}

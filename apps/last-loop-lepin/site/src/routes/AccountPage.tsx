@@ -3,6 +3,8 @@ import { AccountMenu } from '../components/organisms/AccountMenu';
 import { RegistrationSummary } from '../components/organisms/RegistrationSummary';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { Show } from '../components/atoms/Show';
+import { getCurrentTime } from '../clock-store';
+import { formatEditionYear } from '../lib/formatters.utils';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
@@ -32,6 +34,10 @@ export function AccountPage() {
           registration={registration.data?.registration ?? null}
           profile={profile.data?.profile ?? null}
           locale={i18n.language}
+          editionYear={formatEditionYear(
+            currentEdition.data?.edition?.startsAt ?? null,
+            new Date(getCurrentTime()),
+          )}
         />
       </Show>
     </div>
