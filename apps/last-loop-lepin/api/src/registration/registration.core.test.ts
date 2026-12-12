@@ -3,6 +3,7 @@ import { RELAY_BIB_OFFSET } from '@domain/registration-limits.core';
 import { buildDefaultEditionSettings } from '../edition/edition-settings.core';
 import {
   buildPaymentChange,
+  selectAmountDueCents,
   buildPaymentRefusal,
   buildRequestTeam,
   compareAdminRows,
@@ -48,6 +49,7 @@ function request(overrides: Partial<ShotgunRequestRecord> = {}): ShotgunRequestR
     transferDeclaredAt: null,
     paidAt: null,
     paidByAccountId: null,
+    paidAmountCents: null,
     refundedAt: null,
     refundedByAccountId: null,
     runnerSlug: null,
@@ -334,6 +336,13 @@ describe('projectRegistrationView', () => {
     };
     expect(projectRegistrationView({ ...facts, settings: SETTINGS }).amountDueCents).toBe(4_000);
     expect(
+      projectRegistrationView({
+        ...facts,
+        request: request({ paidAmountCents: 3_500 }),
+        settings: { ...SETTINGS, priceCents: 4_500 },
+      }).amountDueCents,
+    ).toBe(3_500);
+    expect(
       projectRegistrationView({ ...facts, settings: { ...SETTINGS, priceCents: null } })
         .amountDueCents,
     ).toBeNull();
@@ -461,23 +470,42 @@ describe('payment', () => {
     expect(isRequestPaid({ paymentStatus: 'declared' })).toBe(false);
   });
 
-  it('marks an unpaid request paid by the organiser, with its new runner', () => {
-    expect(
-      buildPaymentChange(request({ paymentStatus: 'declared' }), 'camille', 'organiser', NOW),
-    ).toEqual({
+  const PAYMENT = { runnerSlug: 'camille', paidByAccountId: 'organiser', paidAt: NOW };
+
+  it('marks an unpaid request paid by the organiser, with its new runner and the amount due now', () => {
+    expect(buildPaymentChange(request({ paymentStatus: 'declared' }), SETTINGS, PAYMENT)).toEqual({
       runnerSlug: 'camille',
       paymentStatus: 'paid',
       paidAt: NOW,
       paidByAccountId: 'organiser',
+      paidAmountCents: 4_000,
+    });
+  });
+
+  it('records the team price as the amount paid by a relay team', () => {
+    expect(buildPaymentChange(request({ kind: 'relay' }), SETTINGS, PAYMENT)).toMatchObject({
+      paidAmountCents: 10_000,
     });
   });
 
   it('keeps the first payment of a request paid twice, and the runner it already has', () => {
-    const paid = request({ paymentStatus: 'paid', runnerSlug: 'camille' });
-    expect(buildPaymentChange(paid, 'camille', 'organiser', NOW)).toEqual({});
-    expect(buildPaymentChange({ ...paid, runnerSlug: null }, 'camille', 'organiser', NOW)).toEqual({
+    const paid = request({ paymentStatus: 'paid', runnerSlug: 'camille', paidAmountCents: 3_500 });
+    expect(buildPaymentChange(paid, SETTINGS, PAYMENT)).toEqual({});
+    expect(buildPaymentChange({ ...paid, runnerSlug: null }, SETTINGS, PAYMENT)).toEqual({
       runnerSlug: 'camille',
     });
+  });
+
+  it('reads the amount recorded at payment, whatever the price says now', () => {
+    expect(selectAmountDueCents(request({ paidAmountCents: 3_500 }), SETTINGS)).toBe(3_500);
+    expect(
+      selectAmountDueCents(request({ paidAmountCents: 3_500 }), { ...SETTINGS, priceCents: null }),
+    ).toBe(3_500);
+  });
+
+  it('falls back to the current price for a bib paid before the amount was recorded', () => {
+    expect(selectAmountDueCents(request({ paymentStatus: 'paid' }), SETTINGS)).toBe(4_000);
+    expect(selectAmountDueCents(request({ kind: 'relay' }), SETTINGS)).toBe(10_000);
   });
 
   it('tags a refused payment with its reason', () => {

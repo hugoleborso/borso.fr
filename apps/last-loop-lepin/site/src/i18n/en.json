@@ -17,28 +17,21 @@
     "brand": "Last Loop Lépin",
     "race": "Race",
     "archives": "Archives",
-    "admin": "Admin",
-    "language": "Language",
-    "language-french": "Français",
-    "language-english": "English",
     "theme": "Theme",
     "theme-auto": "Automatic",
     "theme-day": "Day",
     "theme-night": "Night",
-    "account": "Account"
+    "account": "Account",
+    "live": "Live",
+    "home": "Home",
+    "main": "Main navigation",
+    "language-switch": "Switch the site to French",
+    "language-code": "EN"
   },
   "spectator": {
     "server-unreachable": "The server is not answering right now. Try again in a moment.",
-    "next-edition-title": "Last Loop Lépin",
     "location": "Lépin-le-Lac",
     "no-announced-edition": "No edition announced yet.",
-    "start-line": "Start: {{date}} · {{distance}} · {{elevation}}",
-    "track-pending": "Track to come",
-    "countdown-to-start": "Starts in",
-    "archives-title": "Archives",
-    "edition-count_one": "{{count}} edition",
-    "edition-count_other": "{{count}} editions",
-    "no-archived-edition": "No archived edition.",
     "race-over": "Race over — final standings shown.",
     "download-standings-csv": "Download the CSV",
     "next-top-title": "Next hourly top",
@@ -138,6 +131,7 @@
     "sending": "Sending…",
     "success": "Loop {{loop}} confirmed",
     "my-sheet": "My sheet",
+    "already-punched": "Loop {{loop}} is already punched for this bib. The next one can be punched after the next top.",
     "already-out": "This runner is already out — talk to the organisers to be reinstated.",
     "interrupted": "Punch interrupted. Try again.",
     "no-connection": "No connection. Try again.",
@@ -349,7 +343,7 @@
       "bib": "Bib {{bib}}",
       "confirm": "{{action}} for {{name}}?",
       "action": {
-        "paid": "Mark paid",
+        "paid": "Paid",
         "refunded": "Mark refunded",
         "withdrawn": "Withdraw"
       }
@@ -397,7 +391,8 @@
       "paid-amount": "{{amount}} · paid",
       "whatsapp": "WhatsApp group",
       "receipt": "Receipt"
-    }
+    },
+    "preferences": "Preferences"
   },
   "not-found": {
     "image-alt": "Page not found",
@@ -456,12 +451,11 @@
       "solo": "{{amount}} per bib",
       "relay": "{{amount}} per relay team"
     },
-    "take-my-bib": "Take my bib",
-    "prepare": "Get ready",
+    "take-my-bib": "My bib",
     "team-name": "Team name",
     "relay-note": "A relay team has exactly {{size}} runners and pays the team price once.",
     "not-open-yet": "You can fill the form now. The button unlocks when the shotgun opens.",
-    "submit": "Take my bib",
+    "submit": "My bib",
     "submitting": "Taking the bib…",
     "already-requested": "You already have a registration: {{status}}.",
     "see-my-registration": "See my registration",
@@ -516,6 +510,11 @@
     "no-registration": "You have no registration for this edition."
   },
   "team": {
+    "full": {
+      "title": "Team full",
+      "seats": "{{count}}/{{size}}",
+      "note": "Every place in this team is taken. Ask the captain, or register through the shotgun."
+    },
     "eyebrow": "Relay team",
     "captain": "Captain",
     "member": "Member",
@@ -532,7 +531,7 @@
     "join-sign-in": "Sign in to join",
     "join-not-found": "Team not found",
     "already-registered": "You already have a registration for this edition.",
-    "join": "Join the team",
+    "join": "Take my place",
     "joining": "Joining…",
     "completeness_one": "{{signed}}/{{size}} signed · {{count}} member",
     "completeness_other": "{{signed}}/{{size}} signed · {{count}} members",
@@ -572,9 +571,9 @@
   },
   "push": {
     "bell": {
-      "off-opening": "Alert me when it opens",
+      "off-opening": "Alert me",
       "on-opening": "Alert on",
-      "off-registration": "Get my alerts",
+      "off-registration": "Alert me",
       "on-registration": "Alerts on",
       "pending": "Turning on…",
       "blocked": "Alerts blocked in settings",
@@ -673,17 +672,6 @@
       "alert": "Alert at every finish",
       "alert-label": "Alerts for the runners I follow",
       "distance": "{{kilometres}} km"
-    }
-  },
-  "countdown": {
-    "separator": ":",
-    "unit": {
-      "days": "d",
-      "hours": "h"
-    },
-    "format": {
-      "minutes-seconds": "MM:SS",
-      "hours-minutes": "HH:MM"
     }
   },
   "receipt": {

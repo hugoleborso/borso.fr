@@ -48,7 +48,7 @@ const EMPTY_PASSAGES: readonly {
 }[] = [];
 
 const TILE_CLASS =
-  'flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border-2 border-ink px-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
+  'flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
 
 const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
   pending: 'bg-bg-elev text-ink',
@@ -216,7 +216,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
             />
           </label>
         </Show>
-        <div className="grid grid-cols-2 overflow-hidden rounded-lg border-2 border-ink">
+        <div className="grid grid-cols-2 overflow-hidden border-2 border-ink">
           {PUNCH_MODES.map((candidate) => (
             <button
               type="button"
@@ -274,7 +274,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
           <BibKeypad tiles={tiles} isPending={isPending} onPunch={markRunner} />
         </Show>
         {lastMark === null ? null : (
-          <div className="sticky bottom-0 flex min-h-13 items-center gap-3 rounded-lg bg-ink py-1 pl-4 pr-1.5 font-mono text-[13px] font-semibold text-paper">
+          <div className="sticky bottom-0 flex min-h-13 items-center gap-3 border-2 border-ink bg-ink py-1 pl-4 pr-1.5 font-mono text-[13px] font-semibold text-paper">
             <span aria-hidden>✓</span>
             <span className="min-w-0 flex-1 truncate">
               {t('admin.punch.last-mark', {
@@ -284,7 +284,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
             </span>
             <button
               type="button"
-              className="min-h-11 rounded-md border-2 border-paper px-3 text-[12px] uppercase tracking-[0.08em]"
+              className="min-h-11 border-2 border-paper px-3 text-[12px] uppercase tracking-[0.08em]"
               onClick={() => {
                 undoLastMark(lastMark);
               }}

@@ -8,7 +8,6 @@ import {
   canConfirmSelfPunch,
   selectFailureEvent,
   selectRejectionEvent,
-  selectTargetLoopIndex,
   type SelfPunchState,
 } from './self-punch.core';
 
@@ -65,13 +64,30 @@ function buildOutRunner(): RankedRunnerDto {
 
 // @FollowsBlueprint test-pure-unit
 describe('nextStep — self-punch FSM', () => {
-  it('open(in-race runner) → confirm', () => {
-    const next = nextStep(initialSelfPunchState, { type: 'open', runner: buildInRaceRunner() });
+  it('opens on the confirm screen for a runner who has not punched the loop running now', () => {
+    const next = nextStep(initialSelfPunchState, {
+      type: 'open',
+      runner: buildInRaceRunner(),
+      loopIndex: 4,
+    });
     expect(next).toEqual<SelfPunchState>({ kind: 'confirm' });
   });
 
+  it('says before the tap that the loop running now is already punched, not the loop after it', () => {
+    const next = nextStep(initialSelfPunchState, {
+      type: 'open',
+      runner: buildRunner({ kind: 'in-race', lastLoop: 1 }),
+      loopIndex: 1,
+    });
+    expect(next).toEqual<SelfPunchState>({ kind: 'already-punched', punchedLoopIndex: 1 });
+  });
+
   it('opening for a runner already out goes straight to the already out screen', () => {
-    const next = nextStep(initialSelfPunchState, { type: 'open', runner: buildOutRunner() });
+    const next = nextStep(initialSelfPunchState, {
+      type: 'open',
+      runner: buildOutRunner(),
+      loopIndex: 1,
+    });
     expect(next).toEqual<SelfPunchState>({ kind: 'already-out' });
   });
 
@@ -152,22 +168,6 @@ describe('nextStep — self-punch FSM', () => {
     expect(() => {
       Function.prototype.call.call(nextStep, null, initialSelfPunchState, malformed);
     }).toThrow(/unhandled self-punch event/);
-  });
-});
-
-describe('selectTargetLoopIndex', () => {
-  it('targets the loop after the last one a running runner closed', () => {
-    expect(selectTargetLoopIndex(buildRunner({ kind: 'in-race', lastLoop: 3 }))).toBe(4);
-  });
-
-  it('targets the first loop for a runner with no closed loop', () => {
-    expect(selectTargetLoopIndex(buildRunner({ kind: 'in-race', lastLoop: 0 }))).toBe(1);
-  });
-
-  it('targets the first loop for a runner who is out', () => {
-    expect(selectTargetLoopIndex(buildRunner({ kind: 'dnf', outAtLoop: 2, reason: 'late' }))).toBe(
-      1,
-    );
   });
 });
 

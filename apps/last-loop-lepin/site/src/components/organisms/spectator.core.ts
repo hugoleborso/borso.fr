@@ -25,18 +25,12 @@ export function projectNextLoopBoundaryMs(edition: RaceEditionDto, nowMs: number
   return startMs + (elapsedIntervals + 1) * intervalMs;
 }
 
-export function listFinishedEditions(
-  editions: readonly RaceEditionDto[],
-): readonly RaceEditionDto[] {
-  return editions.filter((edition) => edition.status === 'finished');
-}
-
 export function listArchivedEditions(
   editions: readonly RaceEditionDto[],
 ): readonly RaceEditionDto[] {
-  return listFinishedEditions(editions).toSorted(
-    (left, right) => new Date(right.endsAt).getTime() - new Date(left.endsAt).getTime(),
-  );
+  return editions
+    .filter((edition) => edition.status === 'finished')
+    .toSorted((left, right) => new Date(right.endsAt).getTime() - new Date(left.endsAt).getTime());
 }
 
 export function readCorrectionInstant(mostRecentCorrectionAt: string | null): Date | null {
@@ -55,13 +49,4 @@ export function isShowingAnnouncement(
 ): boolean {
   if (hasEditionFailed) return false;
   return selectSpectatorView(edition) === 'waiting';
-}
-
-export function canPunchForRunner(
-  isOrganiser: boolean,
-  ownRunnerSlug: string | null,
-  runnerSlug: string,
-): boolean {
-  if (isOrganiser) return true;
-  return ownRunnerSlug === runnerSlug;
 }

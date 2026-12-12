@@ -1,4 +1,5 @@
-import { loopIndexAt } from '../edition/edition.core';
+import { canSelfPunch } from '@domain/self-punch-authority.core';
+import { selectPunchLoopIndex } from '@domain/punch-loop.core';
 import type { RaceEdition } from '../edition/edition.types';
 import type { LoopPunch } from './punch.types';
 
@@ -28,7 +29,7 @@ export function validatePunchTiming(edition: RaceEdition, now: Date): PunchValid
   if (now.getTime() > edition.endsAt.getTime()) {
     return { ok: false, reason: 'race-finished' };
   }
-  return { ok: true, loopIndex: Math.max(1, loopIndexAt(edition, now)) };
+  return { ok: true, loopIndex: selectPunchLoopIndex(edition, now.getTime()) };
 }
 
 export function hourlyTopOfLoopMs(edition: RaceEdition, loopIndex: number): number {
@@ -99,12 +100,11 @@ export function selectSelfPunchAuthority(
   teamMembers: readonly SelfPunchTeamMember[],
   ranBySlotIndex: number | null,
 ): SelfPunchAuthority {
-  if (runner.teamId !== null) {
-    const isMember = teamMembers.some((member) => member.accountId === account.id);
-    if (!isMember && !account.isOrganiser) return { ok: false, reason: 'not-your-bib' };
-    return selectRelayRunner(teamMembers, ranBySlotIndex, account.isOrganiser);
+  const bibHolderIds =
+    runner.teamId === null ? [runner.accountId] : teamMembers.map((member) => member.accountId);
+  if (!canSelfPunch({ isOrganiser: account.isOrganiser, ownKey: account.id }, bibHolderIds)) {
+    return { ok: false, reason: 'not-your-bib' };
   }
-  const isRunner = runner.accountId === account.id;
-  if (!isRunner && !account.isOrganiser) return { ok: false, reason: 'not-your-bib' };
-  return { ok: true, ranByAccountId: null };
+  if (runner.teamId === null) return { ok: true, ranByAccountId: null };
+  return selectRelayRunner(teamMembers, ranBySlotIndex, account.isOrganiser);
 }

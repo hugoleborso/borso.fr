@@ -4,6 +4,7 @@ import {
   DEFAULT_LANGUAGE,
   flattenKeys,
   selectInitialLanguage,
+  selectOtherLanguage,
 } from './i18n.utils';
 
 // @FollowsBlueprint test-pure-unit
@@ -63,5 +64,16 @@ describe('compareCatalogueKeys', () => {
 
   it('treats two equal keys as equal', () => {
     expect(compareCatalogueKeys('nav', 'nav')).toBe(0);
+  });
+});
+
+describe('selectOtherLanguage', () => {
+  it('swaps French and English', () => {
+    expect(selectOtherLanguage('fr')).toBe('en');
+    expect(selectOtherLanguage('en')).toBe('fr');
+  });
+
+  it('offers English from a language the site does not speak, which reads as the French default', () => {
+    expect(selectOtherLanguage('de')).toBe('en');
   });
 });

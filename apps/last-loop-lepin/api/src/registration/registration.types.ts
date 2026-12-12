@@ -24,6 +24,7 @@ export interface ShotgunRequestRecord extends SeatRequest {
   readonly transferDeclaredAt: Date | null;
   readonly paidAt: Date | null;
   readonly paidByAccountId: string | null;
+  readonly paidAmountCents: number | null;
   readonly refundedAt: Date | null;
   readonly refundedByAccountId: string | null;
   readonly runnerSlug: string | null;
@@ -35,6 +36,7 @@ export type ShotgunRequestChange = Partial<
     | 'paymentStatus'
     | 'paidAt'
     | 'paidByAccountId'
+    | 'paidAmountCents'
     | 'refundedAt'
     | 'refundedByAccountId'
     | 'withdrawnAt'

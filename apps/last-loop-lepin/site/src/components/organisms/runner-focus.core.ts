@@ -52,12 +52,17 @@ export function selectFocusedRunner(
   ranked: readonly RankedRunnerDto[],
   followedSlugs: ReadonlySet<string>,
   chosenSlug: string | null,
+  ownSlug: string | null,
 ): RankedRunnerDto | null {
-  const chosen = ranked.find((entry) => entry.runner.slug === chosenSlug);
-  if (chosen !== undefined) return chosen;
+  const findBySlug = (slug: string | null) => ranked.find((entry) => entry.runner.slug === slug);
   const followed = listFollowedRunners(ranked, followedSlugs);
   return (
-    followed.find((entry) => entry.status.kind === 'in-race') ?? followed[0] ?? ranked[0] ?? null
+    findBySlug(chosenSlug) ??
+    findBySlug(ownSlug) ??
+    followed.find((entry) => entry.status.kind === 'in-race') ??
+    followed[0] ??
+    ranked[0] ??
+    null
   );
 }
 

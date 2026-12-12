@@ -8,6 +8,7 @@ import {
   organiserSessionCookie,
   runSecondWhileFirstWaitsOnHold,
   runWithWritesToTableHeld,
+  TEST_ORGANISER_EMAIL,
   truncateAllTables,
 } from '../../../test/database-utils';
 import { makePunch } from '../../../test/fixtures';
@@ -60,6 +61,23 @@ const settledSchema = z.object({
 });
 const clickSchema = z.object({ registration: z.object({ requestId: z.string() }) });
 const refusalSchema = z.object({ error: z.string() });
+const amountDueSchema = z.object({
+  registration: z.object({ amountDueCents: z.number().nullable() }),
+});
+
+const PRICED_SETTINGS_INPUT = {
+  organiserEmails: [TEST_ORGANISER_EMAIL],
+  shotgunOpensAt: SHOTGUN_OPENS_AT.toISOString(),
+  soloSeats: 1,
+  relaySeats: 1,
+  relayTeamSize: 4,
+  relayPriceCents: 10_000,
+  payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
+  weroHandle: null,
+  whatsappUrl: 'https://chat.whatsapp.com/lepin',
+  requiresLicenceOrPps: false,
+  stations: [],
+};
 
 const AFTER_OPENING = new Date(SHOTGUN_OPENS_AT.getTime() + 1_000);
 const HOUR_MS = 3_600_000;
@@ -425,6 +443,31 @@ describe('admin registration controller', () => {
         hasSignedWaiver: true,
       }),
     ]);
+  });
+
+  it('keeps the amount a runner paid on the receipt after the organisers change the price', async () => {
+    const { cookie, requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    const readAmountDue = async () => {
+      const answer = await app.request(`/api/me/registration?editionSlug=${REGISTRATION_EDITION}`, {
+        headers: { cookie },
+      });
+      return amountDueSchema.parse(await answer.json()).registration.amountDueCents;
+    };
+    const changePrice = async (priceCents: number | null) => {
+      const answer = await app.request(`/api/admin/editions/${REGISTRATION_EDITION}/settings`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie: organiser },
+        body: JSON.stringify({ ...PRICED_SETTINGS_INPUT, priceCents }),
+      });
+      expect(answer.status).toBe(200);
+    };
+    expect(await readAmountDue()).toBe(4_000);
+    await changePrice(4_500);
+    expect(await readAmountDue()).toBe(4_000);
+    await changePrice(null);
+    expect(await readAmountDue()).toBe(4_000);
   });
 
   it('answers 404 for a request that does not exist and 400 for an id that is not one', async () => {

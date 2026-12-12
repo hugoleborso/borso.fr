@@ -101,6 +101,30 @@ describe('registration sweep', () => {
     });
   });
 
+  it('keeps the deadline a withdrawal gave the runner it promoted, through every later sweep', async () => {
+    await seedRegistrationEdition({ soloSeats: 1 });
+    const camille = await clickAs('camille', 0);
+    const louis = await clickAs('louis', 1);
+    await subscribeRunner(louis, 2);
+    const send = stubPushService();
+    const atWithdrawal = new Date(AFTER_OPENING.getTime() + HOUR_MS);
+    vi.setSystemTime(atWithdrawal);
+    await postJson(app, '/api/me/registration/withdraw', await signInRunner(app, camille), {
+      editionSlug: REGISTRATION_EDITION,
+    });
+    const promised = new Date(atWithdrawal.getTime() + 72 * HOUR_MS).toISOString();
+    expect(await readMine(louis)).toMatchObject({ status: 'holding', deadline: promised });
+    expect(readSentNotifications(send)).toEqual([
+      expect.objectContaining({ endpoint: deviceEndpoint(2), title: 'Tu as une place' }),
+    ]);
+
+    const later = new Date(atWithdrawal.getTime() + 30_000);
+    vi.setSystemTime(later);
+    const [sweep] = await sweepRegistrations(later);
+    expect(sweep?.seatsWon).toEqual([]);
+    expect((await readMine(louis)).deadline).toBe(promised);
+  });
+
   it('lets one of a mark-paid and an expiry racing on one seat win, never both', async () => {
     await seedRegistrationEdition({ soloSeats: 1 });
     const camille = await clickAs('camille', 0);

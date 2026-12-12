@@ -897,9 +897,6 @@
   "apps/last-loop-lepin/site/src/components/atoms/FileInput.tsx": {
     "FileInput": "atom-plain"
   },
-  "apps/last-loop-lepin/site/src/components/atoms/FlapDigit.tsx": {
-    "FlapDigit": "atom-plain"
-  },
   "apps/last-loop-lepin/site/src/components/atoms/InitialsAvatar.tsx": {
     "InitialsAvatar": "atom-plain"
   },
@@ -924,26 +921,14 @@
   "apps/last-loop-lepin/site/src/components/atoms/visibility.utils.ts": {
     "selectVisibility": "core-view-intent"
   },
-  "apps/last-loop-lepin/site/src/components/molecules/CorrectionBanner.tsx": {
-    "CorrectionBanner": "molecule-clock-subscriber"
-  },
   "apps/last-loop-lepin/site/src/components/molecules/FormField.tsx": {
     "FormField": "molecule-field"
-  },
-  "apps/last-loop-lepin/site/src/components/molecules/LanguageSwitcher.tsx": {
-    "LanguageSwitcher": "molecule-presentational"
   },
   "apps/last-loop-lepin/site/src/components/molecules/correction-banner.utils.test.ts": {
     "describe": "test-pure-unit"
   },
   "apps/last-loop-lepin/site/src/components/molecules/correction-banner.utils.ts": {
     "isCorrectionBannerVisible": "utils-pure-module"
-  },
-  "apps/last-loop-lepin/site/src/components/molecules/countdown.utils.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/molecules/countdown.utils.ts": {
-    "projectCountdownDisplay": "core-view-projection"
   },
   "apps/last-loop-lepin/site/src/components/molecules/leaderboard-chip.utils.test.ts": {
     "describe": "test-pure-unit"
@@ -998,9 +983,6 @@
   },
   "apps/last-loop-lepin/site/src/components/organisms/StartedEditionCard.tsx": {
     "StartedEditionCard": "organism-mutation-panel"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/UpcomingEditionCard.tsx": {
-    "UpcomingEditionCard": "organism-presentational"
   },
   "apps/last-loop-lepin/site/src/components/organisms/admin-errors.core.test.ts": {
     "describe": "test-pure-unit"
@@ -1084,12 +1066,6 @@
   },
   "apps/last-loop-lepin/site/src/components/organisms/spectator.core.ts": {
     "selectSpectatorView": "core-view-intent"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/upcoming-edition.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/site/src/components/organisms/upcoming-edition.core.ts": {
-    "selectDistanceLabelKey": "core-label-key"
   },
   "apps/last-loop-lepin/site/src/components/organisms/useRunnerPhotoUpload.ts": {
     "useRunnerPhotoUpload": "hook-stateful-helper"

@@ -41,20 +41,24 @@ describe('App', () => {
 
   it('renders the navigation bar and the spectator screen at the root path', () => {
     render(<App />, { wrapper: Wrapper });
-    expect(screen.getByRole('navigation')).toBeDefined();
-    expect(screen.getByRole('heading', { name: 'Last Loop Lépin' })).toBeDefined();
+    expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(2);
+    expect(screen.getByRole('img', { name: 'Last Loop Lépin' })).toBeDefined();
   });
 
-  it('offers the three navigation destinations', () => {
+  it('offers the four tabs in the bottom bar', () => {
     render(<App />, { wrapper: Wrapper });
-    expect(screen.getByRole('link', { name: 'Course' })).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Archives' })).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Admin' })).toBeDefined();
+    const bottomBar = screen.getAllByRole('navigation', { name: 'Navigation principale' })[1];
+    expect(bottomBar?.querySelectorAll('a')).toHaveLength(4);
+    for (const name of ['Course', 'Live', 'Archives', 'Compte']) {
+      expect(screen.getAllByRole('link', { name }).length).toBeGreaterThan(0);
+    }
   });
 
-  it('offers a language switcher', () => {
+  it('offers a language toggle showing the current language', () => {
     render(<App />, { wrapper: Wrapper });
-    expect(screen.getByRole('combobox', { name: 'Langue' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Passer le site en anglais' }).textContent).toBe(
+      'FR',
+    );
   });
 
   it('announces that no edition is scheduled while the API has answered nothing', () => {

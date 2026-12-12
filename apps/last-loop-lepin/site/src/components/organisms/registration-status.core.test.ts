@@ -8,6 +8,7 @@ import {
   hasEmergencyContact,
   hasSignedCurrentWaiver,
   isRegistrationConfirmed,
+  isTeamFull,
   isTeamFullySigned,
   requiresWaiverSignature,
   selectRegistrationErrorKey,
@@ -103,6 +104,14 @@ describe('hasSignedCurrentWaiver', () => {
         acceptedAt: '2027-01-17T12:00:00.000Z',
       }),
     ).toBe(true);
+  });
+});
+
+describe('isTeamFull', () => {
+  it('is true once every slot of the team is taken, signed or not', () => {
+    expect(isTeamFull({ memberCount: 3, signedCount: 3, size: 4 })).toBe(false);
+    expect(isTeamFull({ memberCount: 4, signedCount: 1, size: 4 })).toBe(true);
+    expect(isTeamFull({ memberCount: 5, signedCount: 0, size: 4 })).toBe(true);
   });
 });
 

@@ -42,6 +42,7 @@ export const shotgunRequestsTable = pgTable('shotgun_requests', {
   transferDeclaredAt: instant('transfer_declared_at'),
   paidAt: instant('paid_at'),
   paidByAccountId: text('paid_by_account_id'),
+  paidAmountCents: integer('paid_amount_cents'),
   refundedAt: instant('refunded_at'),
   refundedByAccountId: text('refunded_by_account_id'),
   runnerSlug: text('runner_slug'),

@@ -84,6 +84,34 @@ async function pushShotgunOpening(
   );
 }
 
+async function settleSeats(
+  settings: EditionSettings,
+  now: Date,
+): Promise<
+  Omit<EditionSweep, 'paymentRemindersDue'> & {
+    readonly remindPayment: readonly ShotgunRequestRecord[];
+  }
+> {
+  const requests = await listEditionRequests(settings.editionSlug);
+  const actions = selectSweepActions(requests, selectSeatCounts(settings), now);
+  const expired = await listWritten(actions.expire, async (id) => didExpire(id, now));
+  const released = await listWritten(actions.releaseHolding, async (id) => didReleaseHolding(id));
+  const seatsWon = await listWritten(actions.startHolding, async (id) => didStartHolding(id, now));
+  await pushSeatsWon(listRequestsAmong(requests, seatsWon), now);
+  return {
+    editionSlug: settings.editionSlug,
+    expired,
+    seatsWon,
+    released,
+    remindPayment: listRequestsAmong(requests, actions.remindPayment),
+  };
+}
+
+// @FollowsBlueprint service-orchestration
+export async function handOverFreedSeats(editionSlug: string, now: Date): Promise<void> {
+  await settleSeats(await getEditionSettings(editionSlug), now);
+}
+
 async function sweepEdition(
   editionSlug: string,
   editionName: string,
@@ -91,20 +119,9 @@ async function sweepEdition(
 ): Promise<EditionSweep> {
   const settings = await getEditionSettings(editionSlug);
   await pushShotgunOpening(settings, editionName, now);
-  const requests = await listEditionRequests(editionSlug);
-  const actions = selectSweepActions(requests, selectSeatCounts(settings), now);
-  const expired = await listWritten(actions.expire, async (id) => didExpire(id, now));
-  const released = await listWritten(actions.releaseHolding, async (id) => didReleaseHolding(id));
-  const seatsWon = await listWritten(actions.startHolding, async (id) => didStartHolding(id, now));
-  await pushSeatsWon(listRequestsAmong(requests, seatsWon), now);
-  await pushPaymentReminders(listRequestsAmong(requests, actions.remindPayment), now);
-  return {
-    editionSlug,
-    expired,
-    seatsWon,
-    released,
-    paymentRemindersDue: actions.remindPayment,
-  };
+  const { remindPayment, ...settled } = await settleSeats(settings, now);
+  await pushPaymentReminders(remindPayment, now);
+  return { ...settled, paymentRemindersDue: remindPayment.map((request) => request.id) };
 }
 
 async function listSweptEditions(

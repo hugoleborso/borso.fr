@@ -31,6 +31,7 @@ import {
   readRefusalReason,
   withdrawRequest,
 } from './registration-facts.service';
+import { handOverFreedSeats } from './registration-sweep.service';
 import {
   buildRequestTeam,
   projectRegistrationView,
@@ -107,6 +108,7 @@ function buildShotgunRequest(
     transferDeclaredAt: null,
     paidAt: null,
     paidByAccountId: null,
+    paidAmountCents: null,
     refundedAt: null,
     refundedByAccountId: null,
     runnerSlug: null,
@@ -297,5 +299,6 @@ export async function withdrawMyRegistration(
 ): Promise<RegistrationView> {
   const request = await getOwnedRequest(accountId, editionSlug);
   await withdrawRequest(request.id, now);
+  await handOverFreedSeats(editionSlug, now);
   return getMyRegistration(accountId, editionSlug, now);
 }

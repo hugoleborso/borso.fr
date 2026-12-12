@@ -83,11 +83,6 @@ export function parseRoute(pathname: string): Route {
 
 export type NavigationItemState = 'active' | 'inactive';
 
-export function selectNavigationState(pathname: string, target: RouteName): NavigationItemState {
-  if (parseRoute(pathname).name === target) return 'active';
-  return 'inactive';
-}
-
 export function composeRunnerPath(runnerSlug: string): string {
   return `${RUNNER_PATH_PREFIX}${encodeURIComponent(runnerSlug)}`;
 }

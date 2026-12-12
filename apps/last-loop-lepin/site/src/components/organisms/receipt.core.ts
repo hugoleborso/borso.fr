@@ -1,4 +1,4 @@
-import type { PaymentMethodDto, RegistrationDto } from '../lib/race.types';
+import type { PaymentMethodDto, RegistrationDto } from '../../lib/race.types';
 
 export interface Receipt {
   readonly editionName: string;

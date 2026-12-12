@@ -71,6 +71,13 @@
       "when": 1797028625565,
       "tag": "0009_relay_price",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797046293001,
+      "tag": "0010_paid_amount",
+      "breakpoints": true
     }
   ]
 }

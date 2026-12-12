@@ -50,3 +50,12 @@ export function selectInitialLanguage(
   }
   return DEFAULT_LANGUAGE;
 }
+
+const OTHER_LANGUAGE: Readonly<Record<SupportedLanguage, SupportedLanguage>> = {
+  fr: 'en',
+  en: 'fr',
+};
+
+export function selectOtherLanguage(language: string): SupportedLanguage {
+  return isSupportedLanguage(language) ? OTHER_LANGUAGE[language] : 'en';
+}

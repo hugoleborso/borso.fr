@@ -68,6 +68,10 @@ describe('selectMissedLoop', () => {
   it('credits the loop after the one the runner went out on', () => {
     expect(selectMissedLoop(OUT_LATE)).toBe(3);
   });
+
+  it('names the loop a runner still going abandons in, as the runner sheet and the feed number it', () => {
+    expect(selectMissedLoop(RUNNING)).toBe(4);
+  });
 });
 
 describe('selectOutReasonKey', () => {

@@ -77,6 +77,10 @@ export function isTeamFullySigned(completeness: TeamCompletenessDto): boolean {
   return completeness.signedCount === completeness.size;
 }
 
+export function isTeamFull(completeness: TeamCompletenessDto): boolean {
+  return completeness.memberCount >= completeness.size;
+}
+
 const WITHDRAWABLE_STATUSES: ReadonlySet<SeatStatusDto> = new Set(['waitlisted', 'holding']);
 
 export function canWithdraw(registration: RegistrationDto): boolean {

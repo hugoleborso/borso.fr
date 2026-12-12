@@ -95,7 +95,7 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
     const isConfirmed = globalThis.confirm(
       t('admin.did-not-finish.withdraw-confirm', {
         name: entry.runner.displayName,
-        loop: selectOutAtLoop(entry),
+        loop: selectMissedLoop(entry),
       }),
     );
     for (const confirmed of listWhen(isConfirmed, entry)) {
@@ -206,10 +206,10 @@ export function DidNotFinishPanel({ edition, ranked }: DidNotFinishPanelProps) {
             <RunnerRow
               key={`reinstate-${entry.runner.slug}`}
               entry={entry}
-              loopLabel={t('common.loop-short', { loop: selectOutAtLoop(entry) })}
+              loopLabel={t('common.loop-short', { loop: selectMissedLoop(entry) })}
               note={t('admin.did-not-finish.reason-line', {
                 reason: t(selectOutReasonKey(entry)),
-                loop: selectOutAtLoop(entry),
+                loop: selectMissedLoop(entry),
               })}
             >
               <Button

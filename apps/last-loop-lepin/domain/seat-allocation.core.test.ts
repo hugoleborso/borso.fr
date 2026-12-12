@@ -250,6 +250,16 @@ describe('countSeatsLeft', () => {
         request('c', { kind: 'relay' }),
       ]),
     ).toEqual({ solo: 1, relay: 1 });
+    expect(
+      seatsLeft(
+        [
+          request('a', { paymentStatus: 'paid' }),
+          request('b', { paymentStatus: 'paid' }),
+          request('c', { kind: 'relay' }),
+        ],
+        { solo: 1, relay: 1 },
+      ),
+    ).toEqual({ solo: 0, relay: 0 });
   });
 
   it('gives back the seat of a withdrawn, refunded or expired request', () => {

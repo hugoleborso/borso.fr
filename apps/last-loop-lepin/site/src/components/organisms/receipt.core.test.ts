@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RegistrationDto } from '../lib/race.types';
+import type { RegistrationDto } from '../../lib/race.types';
 import { buildReceipt } from './receipt.core';
 
 function buildRegistration(overrides: Partial<RegistrationDto> = {}): RegistrationDto {

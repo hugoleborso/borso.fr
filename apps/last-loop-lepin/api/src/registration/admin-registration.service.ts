@@ -1,9 +1,11 @@
 import { collectAccountsById } from '../auth/auth.service';
+import { getEditionSettings } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { notifyAccounts } from '../notifications/notifications.service';
 import { createConfirmedRunner, getRunner } from '../runner/runner.service';
+import { handOverFreedSeats } from './registration-sweep.service';
 import {
   buildTeamViews,
   collectSignedAccountIds,
@@ -121,7 +123,9 @@ async function settlePayment(
   organiserAccountId: string,
   now: Date,
 ): Promise<SettledRequest> {
-  const displayName = await selectConfirmedRunnerName(await getRequestById(requestId));
+  const pending = await getRequestById(requestId);
+  const displayName = await selectConfirmedRunnerName(pending);
+  const settings = await getEditionSettings(pending.editionSlug);
   return settleRequestInOneTransaction(requestId, async (executor, request) => {
     const refusal = selectUnpayableRequestRefusal(request);
     if (refusal !== null) throw refusePayment(refusal);
@@ -136,7 +140,11 @@ async function settlePayment(
           teamId: request.teamId,
         })
       ).slug;
-    return buildPaymentChange(request, runnerSlug, organiserAccountId, now);
+    return buildPaymentChange(request, settings, {
+      runnerSlug,
+      paidByAccountId: organiserAccountId,
+      paidAt: now,
+    });
   });
 }
 
@@ -166,6 +174,7 @@ export async function markRegistrationRefunded(
   now: Date,
 ): Promise<SettledRegistration> {
   const { after } = await refundRequest(requestId, organiserAccountId, now);
+  await handOverFreedSeats(after.editionSlug, now);
   return describeSettled(after);
 }
 
@@ -175,6 +184,7 @@ export async function markRegistrationWithdrawn(
   now: Date,
 ): Promise<SettledRegistration> {
   const { after } = await withdrawRequest(requestId, now);
+  await handOverFreedSeats(after.editionSlug, now);
   return describeSettled(after);
 }
 

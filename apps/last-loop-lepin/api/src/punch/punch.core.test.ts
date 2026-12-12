@@ -205,6 +205,14 @@ describe('selectSelfPunchAuthority', () => {
     });
   });
 
+  it('lets every relay member punch the team bib, not only the account the runner row names', () => {
+    const nina = { id: 'google-sub-nina', isOrganiser: false };
+    expect(selectSelfPunchAuthority(nina, RELAY_TEAM, RELAY_MEMBERS, 2)).toEqual({
+      ok: true,
+      ranByAccountId: 'google-sub-nina',
+    });
+  });
+
   it('asks a relay member to say who ran', () => {
     expect(selectSelfPunchAuthority(CAMILLE, RELAY_TEAM, RELAY_MEMBERS, null)).toEqual({
       ok: false,

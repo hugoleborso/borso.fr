@@ -4,7 +4,6 @@ import {
   composeRunnerPath,
   composeTeamJoinPath,
   parseRoute,
-  selectNavigationState,
 } from './route.core';
 
 // @FollowsBlueprint test-pure-unit
@@ -105,20 +104,6 @@ describe('parseRoute', () => {
       editionSlug: '',
       teamCode: '',
     });
-  });
-});
-
-describe('selectNavigationState', () => {
-  it('marks the link of the page in view as active', () => {
-    expect(selectNavigationState('/archives', 'archives')).toBe('active');
-  });
-
-  it('marks the root as the spectator link', () => {
-    expect(selectNavigationState('/', 'spectator')).toBe('active');
-  });
-
-  it('leaves the other links inactive', () => {
-    expect(selectNavigationState('/admin', 'archives')).toBe('inactive');
   });
 });
 

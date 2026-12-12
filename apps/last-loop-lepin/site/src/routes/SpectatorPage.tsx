@@ -29,18 +29,18 @@ import { RunnerList } from '../components/organisms/RunnerList';
 import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { SelfPunchModal } from '../components/organisms/SelfPunchModal';
 import {
-  canPunchForRunner,
   isRaceOver,
   isShowingAnnouncement,
-  listFinishedEditions,
   projectNextLoopBoundaryMs,
   readCorrectionInstant,
   selectRacingEdition,
 } from '../components/organisms/spectator.core';
+import { selectPunchLoopIndex } from '@domain/punch-loop.core';
+import { canSelfPunch } from '@domain/self-punch-authority.core';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
-import { useCurrentEdition, useEditionList } from '../lib/queries/editions';
+import { useCurrentEdition } from '../lib/queries/editions';
 import { useFollowedRunners, useToggleFollow } from '../lib/queries/follows.queries';
 import { useMyRegistration } from '../lib/queries/registration.queries';
 import { useEditionPassages } from '../lib/queries/passages.queries';
@@ -67,7 +67,6 @@ const EMPTY_EVENTS: LiveEventsDto = { loopFinishes: [], runnersOut: [] };
 export function SpectatorPage() {
   const { t } = useTranslation();
   const currentEdition = useCurrentEdition();
-  const editionList = useEditionList();
   const edition = currentEdition.data?.edition ?? null;
   const editionSlug = edition?.slug ?? '';
   const standings = useStandings(editionSlug);
@@ -113,7 +112,6 @@ export function SpectatorPage() {
         <EditionAnnouncement
           edition={edition}
           settings={registrationSettings.data?.registration}
-          archives={listFinishedEditions(editionList.data?.editions ?? [])}
           stations={stations}
           nowMs={nowMs}
         />
@@ -131,7 +129,12 @@ export function SpectatorPage() {
           nowMs,
           observedFractions,
         );
-        const focusedRunner = selectFocusedRunner(everyEntry, followedSlugs, chosenSlug);
+        const focusedRunner = selectFocusedRunner(
+          everyEntry,
+          followedSlugs,
+          chosenSlug,
+          ownRunnerSlug,
+        );
         const feed = buildLiveFeed({
           timing: raceEdition,
           nowMs,
@@ -200,11 +203,9 @@ export function SpectatorPage() {
                           onToggleFollow={() => {
                             toggle(entry.runner.slug, isFollowing);
                           }}
-                          canPunch={canPunchForRunner(
-                            isOrganiser,
-                            ownRunnerSlug,
+                          canPunch={canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [
                             entry.runner.slug,
-                          )}
+                          ])}
                           onPunch={() => {
                             setPunchingRunner(entry);
                           }}
@@ -265,6 +266,7 @@ export function SpectatorPage() {
                 key={runner.runner.slug}
                 runner={runner}
                 editionSlug={raceEdition.slug}
+                loopIndex={selectPunchLoopIndex(raceEdition, nowMs)}
                 onClose={() => {
                   setPunchingRunner(null);
                 }}

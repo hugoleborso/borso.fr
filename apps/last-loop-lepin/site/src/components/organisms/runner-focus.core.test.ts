@@ -31,20 +31,31 @@ describe('selectFocusedRunner', () => {
   const ranked = [LEADER, OUT_FOLLOWED, RUNNING_FOLLOWED];
 
   it('keeps the runner the spectator chose', () => {
-    expect(selectFocusedRunner(ranked, new Set(['running']), 'out')).toBe(OUT_FOLLOWED);
+    expect(selectFocusedRunner(ranked, new Set(['running']), 'out', 'running')).toBe(OUT_FOLLOWED);
+  });
+
+  it('opens on the signed-in runner, or their relay team, until the spectator picks another', () => {
+    expect(selectFocusedRunner(ranked, new Set(['running']), null, 'out')).toBe(OUT_FOLLOWED);
+    expect(selectFocusedRunner(ranked, new Set(['running']), 'gone', 'out')).toBe(OUT_FOLLOWED);
+  });
+
+  it('skips an own runner missing from the standings', () => {
+    expect(selectFocusedRunner(ranked, new Set(['running']), null, 'gone')).toBe(RUNNING_FOLLOWED);
   });
 
   it('falls back to the first followed runner still in the race', () => {
-    expect(selectFocusedRunner(ranked, new Set(['out', 'running']), 'gone')).toBe(RUNNING_FOLLOWED);
+    expect(selectFocusedRunner(ranked, new Set(['out', 'running']), 'gone', null)).toBe(
+      RUNNING_FOLLOWED,
+    );
   });
 
   it('falls back to a followed runner who is out when none is running', () => {
-    expect(selectFocusedRunner(ranked, new Set(['out']), null)).toBe(OUT_FOLLOWED);
+    expect(selectFocusedRunner(ranked, new Set(['out']), null, null)).toBe(OUT_FOLLOWED);
   });
 
   it('falls back to the leader, then to nobody', () => {
-    expect(selectFocusedRunner(ranked, new Set(), null)).toBe(LEADER);
-    expect(selectFocusedRunner([], new Set(), null)).toBeNull();
+    expect(selectFocusedRunner(ranked, new Set(), null, null)).toBe(LEADER);
+    expect(selectFocusedRunner([], new Set(), null, null)).toBeNull();
   });
 });
 

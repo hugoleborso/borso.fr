@@ -2,7 +2,7 @@ import { buildAmountDueCents } from '@domain/amount-due.core';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { CAPTAIN_SLOT_INDEX } from '@domain/registration-limits.core';
 import type { SeatAllocation } from '@domain/seat-allocation.core';
-import { selectRelayPriceCents } from '../edition/edition-settings.core';
+import { type EditionSettings, selectRelayPriceCents } from '../edition/edition-settings.core';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.core';
 import { buildPaymentInstructions } from './payment-method.core';
 import type {
@@ -133,14 +133,19 @@ export function isRequestPaid(request: Pick<ShotgunRequestRecord, 'paymentStatus
 
 // @FollowsBlueprint core-decision
 export function buildPaymentChange(
-  request: Pick<ShotgunRequestRecord, 'paymentStatus' | 'runnerSlug'>,
-  runnerSlug: string,
-  paidByAccountId: string,
-  paidAt: Date,
+  request: Pick<ShotgunRequestRecord, 'kind' | 'paidAmountCents' | 'paymentStatus' | 'runnerSlug'>,
+  settings: Pick<EditionSettings, 'priceCents' | 'relayPriceCents'>,
+  payment: { readonly runnerSlug: string; readonly paidByAccountId: string; readonly paidAt: Date },
 ): ShotgunRequestChange {
-  const runnerChange = request.runnerSlug === null ? { runnerSlug } : {};
+  const runnerChange = request.runnerSlug === null ? { runnerSlug: payment.runnerSlug } : {};
   if (isRequestPaid(request)) return runnerChange;
-  return { ...runnerChange, paymentStatus: 'paid', paidAt, paidByAccountId };
+  return {
+    ...runnerChange,
+    paymentStatus: 'paid',
+    paidAt: payment.paidAt,
+    paidByAccountId: payment.paidByAccountId,
+    paidAmountCents: selectAmountDueCents(request, settings),
+  };
 }
 
 const SHOTGUN_TAG = 'shotgun';
@@ -233,7 +238,12 @@ export function projectTeamView(
   };
 }
 
-function selectAmountDueCents({ request, settings }: RegistrationFacts): number | null {
+// @FollowsBlueprint core-decision
+export function selectAmountDueCents(
+  request: Pick<ShotgunRequestRecord, 'kind' | 'paidAmountCents'>,
+  settings: Pick<EditionSettings, 'priceCents' | 'relayPriceCents'>,
+): number | null {
+  if (request.paidAmountCents !== null) return request.paidAmountCents;
   return buildAmountDueCents(request.kind, {
     solo: settings.priceCents,
     relay: selectRelayPriceCents(settings),
@@ -245,7 +255,7 @@ function projectPaymentInstructions(
 ): RegistrationView['paymentInstructions'] {
   const { allocation, request, settings } = facts;
   if (allocation.status !== 'holding') return null;
-  const amountCents = selectAmountDueCents(facts);
+  const amountCents = selectAmountDueCents(request, settings);
   if (amountCents === null) return null;
   return buildPaymentInstructions(request.paymentMethod, settings, {
     amountCents,
@@ -274,7 +284,7 @@ export function projectRegistrationView(facts: RegistrationFacts): RegistrationV
     transferDeclaredAt: toIsoOrNull(request.transferDeclaredAt),
     paidAt: toIsoOrNull(request.paidAt),
     paymentInstructions: projectPaymentInstructions(facts),
-    amountDueCents: selectAmountDueCents(facts),
+    amountDueCents: selectAmountDueCents(request, facts.settings),
     bibLabel: facts.bib === null ? null : buildBibLabel(facts.bib, request.kind),
     runnerSlug: request.runnerSlug,
     whatsappUrl: isConfirmed ? facts.settings.whatsappUrl : null,

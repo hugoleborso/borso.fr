@@ -1,5 +1,5 @@
 const SELECT_CLASS =
-  'px-2.5 py-1.5 rounded-lg border border-line bg-bg-elev text-[13px] font-medium text-ink-2';
+  'min-h-11 px-2.5 py-1.5 border-2 border-ink bg-bg-elev font-mono text-[13px] font-semibold text-ink';
 
 export interface SelectOption {
   readonly value: string;

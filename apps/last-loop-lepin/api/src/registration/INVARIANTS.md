@@ -35,6 +35,9 @@ Held by: `domain/seat-allocation.core.test.ts` › seats raised after expiries g
 - An unpaid seat expires at its deadline and goes to the first on the waitlist.
 Held by: `registration-sweep.service.test.ts` › moves an unpaid seat to the first on the waitlist at the deadline, with a fresh 72 hours
 
+- A seat a withdrawal frees goes to the first on the waitlist at the withdrawal, and no later sweep moves that runner's deadline.
+Held by: `registration-sweep.service.test.ts` › keeps the deadline a withdrawal gave the runner it promoted, through every later sweep
+
 - An expired seat cannot be marked paid; the organiser refunds it instead.
 Held by: `admin-registration.controller.test.ts` › refuses to mark paid a seat whose deadline passed, and lets the organiser refund it
 
@@ -43,6 +46,9 @@ Held by: `registration-sweep.service.test.ts` › lets one of a mark-paid and an
 
 - A bib is confirmed by payment alone, for a relay as well, and creates the runner with the lowest free bib of its kind.
 Held by: `admin-registration.controller.test.ts` › confirms a relay on payment alone and shows how many members signed
+
+- A paid request keeps the amount it was paid at, whatever price the organisers set later.
+Held by: `admin-registration.controller.test.ts` › keeps the amount a runner paid on the receipt after the organisers change the price
 
 - Two "Payé" taps at once on one request give it exactly one runner.
 Held by: `admin-registration.controller.test.ts` › gives two simultaneous "Payé" taps on one request exactly one runner

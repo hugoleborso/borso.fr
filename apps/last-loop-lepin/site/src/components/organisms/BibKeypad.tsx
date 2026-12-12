@@ -17,7 +17,7 @@ import {
 import type { PunchTile } from './punch-panel.core';
 
 const KEY_CLASS =
-  'h-16 rounded-lg border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
+  'h-16 border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
 
 const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
 
@@ -68,7 +68,7 @@ export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-stretch border-2 border-ink rounded-lg overflow-hidden">
+      <div className="flex items-stretch border-2 border-ink overflow-hidden">
         <div className="flex flex-1 items-center gap-3 px-4 py-2">
           <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">#</span>
           <span className="min-w-20 font-display text-[56px] leading-none tabular-nums text-ink">
@@ -121,7 +121,7 @@ export function BibKeypad({ tiles, isPending, onPunch }: BibKeypadProps) {
       </div>
       <button
         type="button"
-        className="h-16 rounded-lg border-2 border-ink bg-accent font-display text-[26px] uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
+        className="h-16 border-2 border-ink bg-accent font-display text-[26px] uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
         disabled={!canPunch}
         onClick={punchTypedBib}
       >

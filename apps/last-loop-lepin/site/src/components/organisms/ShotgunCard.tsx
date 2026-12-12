@@ -1,7 +1,6 @@
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
 import { formatRaceDate, formatTimeOfDay } from '../../lib/formatters.utils';
-import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { PublicRegistrationSettingsDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
@@ -119,9 +118,7 @@ export function ShotgunCard({ settings, nowMs, locale, hasAction }: ShotgunCardP
         <ActionLink href={SHOTGUN_PATH}>{t('shotgun.full.waitlist')}</ActionLink>
       </Show>
       <Show when={hasAction && !isFull}>
-        <ActionLink href={SHOTGUN_PATH}>
-          {t(selectLabel(phase === 'open', 'shotgun.take-my-bib', 'shotgun.prepare'))}
-        </ActionLink>
+        <ActionLink href={SHOTGUN_PATH}>{t('shotgun.take-my-bib')}</ActionLink>
       </Show>
     </section>
   );

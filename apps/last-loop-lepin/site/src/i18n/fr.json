@@ -17,28 +17,21 @@
     "brand": "Last Loop Lépin",
     "race": "Course",
     "archives": "Archives",
-    "admin": "Admin",
-    "language": "Langue",
-    "language-french": "Français",
-    "language-english": "English",
     "theme": "Thème",
     "theme-auto": "Auto",
     "theme-day": "Jour",
     "theme-night": "Nuit",
-    "account": "Compte"
+    "account": "Compte",
+    "live": "Live",
+    "home": "Accueil",
+    "main": "Navigation principale",
+    "language-switch": "Passer le site en anglais",
+    "language-code": "FR"
   },
   "spectator": {
     "server-unreachable": "Le serveur ne répond pas pour l'instant. Réessayez dans un instant.",
-    "next-edition-title": "Last Loop Lépin",
     "location": "Lépin-le-Lac",
     "no-announced-edition": "Pas d'édition annoncée pour l'instant.",
-    "start-line": "Départ : {{date}} · {{distance}} · {{elevation}}",
-    "track-pending": "Tracé à venir",
-    "countdown-to-start": "Départ dans",
-    "archives-title": "Archives",
-    "edition-count_one": "{{count}} édition",
-    "edition-count_other": "{{count}} éditions",
-    "no-archived-edition": "Aucune édition archivée.",
     "race-over": "Course terminée — classement final affiché.",
     "download-standings-csv": "Télécharger le CSV",
     "next-top-title": "Prochain top horaire",
@@ -138,6 +131,7 @@
     "sending": "Envoi en cours…",
     "success": "Boucle {{loop}} validée",
     "my-sheet": "Ma fiche",
+    "already-punched": "Boucle {{loop}} déjà pointée pour ce dossard. La suivante se pointe après le prochain top.",
     "already-out": "Ce coureur est déjà éliminé — adresse-toi à l'organisation si tu veux être réintégré.",
     "interrupted": "Pointage interrompu. Réessaie.",
     "no-connection": "Pas de connexion. Réessaie.",
@@ -349,7 +343,7 @@
       "bib": "Dossard {{bib}}",
       "confirm": "{{action}} pour {{name}} ?",
       "action": {
-        "paid": "Marquer payé",
+        "paid": "Payé",
         "refunded": "Marquer remboursé",
         "withdrawn": "Retirer"
       }
@@ -397,7 +391,8 @@
       "paid-amount": "{{amount}} · payé",
       "whatsapp": "Groupe WhatsApp",
       "receipt": "Reçu"
-    }
+    },
+    "preferences": "Préférences"
   },
   "not-found": {
     "image-alt": "Page introuvable",
@@ -456,12 +451,11 @@
       "solo": "{{amount}} le dossard",
       "relay": "{{amount}} par équipe relais"
     },
-    "take-my-bib": "Je prends mon dossard",
-    "prepare": "Se préparer",
+    "take-my-bib": "Mon dossard",
     "team-name": "Nom de l'équipe",
     "relay-note": "Une équipe relais compte exactement {{size}} coureurs et paie une seule fois le prix d'équipe.",
     "not-open-yet": "Tu peux remplir le formulaire dès maintenant. Le bouton s'active à l'ouverture.",
-    "submit": "Je prends mon dossard",
+    "submit": "Mon dossard",
     "submitting": "Réservation…",
     "already-requested": "Tu as déjà une inscription : {{status}}.",
     "see-my-registration": "Voir mon inscription",
@@ -516,6 +510,11 @@
     "no-registration": "Tu n'as pas d'inscription pour cette édition."
   },
   "team": {
+    "full": {
+      "title": "Équipe complète",
+      "seats": "{{count}}/{{size}}",
+      "note": "Toutes les places de cette équipe sont prises. Demande au capitaine ou inscris-toi au shotgun."
+    },
     "eyebrow": "Équipe relais",
     "captain": "Capitaine",
     "member": "Membre",
@@ -532,7 +531,7 @@
     "join-sign-in": "Connecte-toi pour rejoindre",
     "join-not-found": "Équipe introuvable",
     "already-registered": "Tu as déjà une inscription pour cette édition.",
-    "join": "Rejoindre l'équipe",
+    "join": "Prendre ma place",
     "joining": "Inscription…",
     "completeness_one": "{{signed}}/{{size}} signés · {{count}} membre",
     "completeness_other": "{{signed}}/{{size}} signés · {{count}} membres",
@@ -572,9 +571,9 @@
   },
   "push": {
     "bell": {
-      "off-opening": "M'alerter à l'ouverture",
+      "off-opening": "M'alerter",
       "on-opening": "Alerte activée",
-      "off-registration": "Recevoir mes alertes",
+      "off-registration": "M'alerter",
       "on-registration": "Alertes activées",
       "pending": "Activation…",
       "blocked": "Alertes bloquées dans les réglages",
@@ -673,17 +672,6 @@
       "alert": "Alerte à chaque arrivée",
       "alert-label": "Alertes pour mes suivis",
       "distance": "{{kilometres}} km"
-    }
-  },
-  "countdown": {
-    "separator": ":",
-    "unit": {
-      "days": "j",
-      "hours": "h"
-    },
-    "format": {
-      "minutes-seconds": "MM:SS",
-      "hours-minutes": "HH:MM"
     }
   },
   "receipt": {
