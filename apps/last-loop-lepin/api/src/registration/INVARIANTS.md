@@ -82,6 +82,9 @@ Held by: `admin-registration.controller.test.ts` › pushes the bib confirmation
 - The first on the waitlist takes a seat freed by an expired deadline, with a fresh 72 hours to pay.
 Held by: `registration-sweep.service.test.ts` › moves an unpaid seat to the first on the waitlist at the deadline, with a fresh 72 hours
 
+- A waitlisted runner reads their place on the waiting list of their kind, never their overall rank.
+Held by: `domain/seat-allocation.core.test.ts` › counts Lou fourth on the waiting list behind Eli, Fay and Gil, not seventh overall
+
 - The runner a freed seat passes to gets a seat-won push.
 Held by: `registration-sweep.service.test.ts` › pushes the seat to the runner it passes to, and the payment reminder once, 24 hours before the deadline
 

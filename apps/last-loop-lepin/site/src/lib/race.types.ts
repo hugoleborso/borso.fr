@@ -137,6 +137,8 @@ export interface TeamDto {
   readonly completeness: TeamCompletenessDto;
 }
 
+export type PaymentMethodDto = 'transfer';
+
 export interface PaymentInstructionsDto {
   readonly amountCents: number;
   readonly iban: string;
@@ -158,11 +160,14 @@ export interface RegistrationDto {
   readonly role: ParticipantRoleDto;
   readonly status: SeatStatusDto;
   readonly rank: number | null;
+  readonly waitlistPosition: number | null;
   readonly deadline: string | null;
   readonly requestedAt: string;
   readonly paymentStatus: PaymentStatusDto;
+  readonly paymentMethod: PaymentMethodDto;
   readonly paymentReference: string;
   readonly transferDeclaredAt: string | null;
+  readonly paidAt: string | null;
   readonly paymentInstructions: PaymentInstructionsDto | null;
   readonly amountDueCents: number | null;
   readonly bibLabel: string | null;

@@ -48,7 +48,8 @@
     "elevation-title": "Profil",
     "in-race-label": "en course",
     "did-not-finish-count": "{{runners}} DNF",
-    "in-race-count": "{{runners}} en course"
+    "in-race-count": "{{runners}} en course",
+    "days-left": "J-{{count}}"
   },
   "archives": {
     "title": "Archives",
@@ -92,15 +93,20 @@
       "did-not-start": "Absent"
     },
     "out-reason": {
-      "did-not-finish": "B{{loop}} · pas revenu avant le top",
-      "did-not-start": "B{{loop}} · pas au départ"
+      "did-not-start": "B{{loop}} · pas au départ",
+      "late": "B{{loop}} · pas revenu avant le top",
+      "withdrew": "B{{loop}} · abandon"
     },
     "final-rank": "Rang final",
     "position": "Position",
     "last-seen": "{{place}} · {{time}}",
     "best": "Meilleure {{duration}}",
     "average": "Moyenne {{duration}}",
-    "splits-label": "Temps par boucle"
+    "splits-label": "Temps par boucle",
+    "out-code": {
+      "did-not-finish": "DNF",
+      "did-not-start": "DNS"
+    }
   },
   "course-map": {
     "track-pending": "Tracé à venir.",
@@ -380,16 +386,17 @@
       "waiver": "Décharge",
       "waiver-signed": "signée",
       "waiver-unsigned": "non signée",
-      "emergency-contact": "Contact d'urgence",
+      "emergency-contact": "Urgence",
       "bib": "Dossard",
-      "yes": "Oui",
-      "no": "Non",
+      "yes": "OK",
+      "no": "À compléter",
       "continue": "Continuer",
       "team": "Mon équipe",
       "runner-sheet": "Ma fiche coureur",
       "paid-edition": "3L {{year}}",
       "paid-amount": "{{amount}} · payé",
-      "whatsapp": "Groupe WhatsApp"
+      "whatsapp": "Groupe WhatsApp",
+      "receipt": "Reçu"
     }
   },
   "not-found": {
@@ -404,7 +411,7 @@
     "copy-short": "Copier"
   },
   "waiver": {
-    "consent": "J'ai lu et j'accepte le règlement et la décharge de responsabilité.",
+    "consent": "Je signe la décharge",
     "read-link": "Lire le règlement",
     "eyebrow": "Règlement",
     "title": "Règlement et décharge",
@@ -457,15 +464,20 @@
     "submit": "Je prends mon dossard",
     "submitting": "Réservation…",
     "already-requested": "Tu as déjà une inscription : {{status}}.",
-    "see-my-registration": "Voir mon inscription"
+    "see-my-registration": "Voir mon inscription",
+    "full": {
+      "title": "Complet",
+      "seats": "{{taken}}/{{count}}",
+      "waitlist": "Liste d'attente"
+    }
   },
   "payment": {
     "eyebrow": "Paiement",
     "no-registration": "Pas encore d'inscription",
     "go-to-shotgun": "Aller au shotgun",
     "transfer": "Virement",
-    "deadline": "Avant le {{date}} à {{time}}",
-    "edition": "Dossard",
+    "deadline": "Avant {{date}} · {{time}}",
+    "edition": "3L {{year}}",
     "iban": "IBAN",
     "reference": "Référence",
     "wero": "Wero",
@@ -474,7 +486,7 @@
     "declare": "Virement envoyé",
     "declaring": "Envoi…",
     "details-pending": "Les orgas n'ont pas encore publié les coordonnées de paiement.",
-    "waitlisted": "Tu es n° {{rank}} sur liste d'attente. Active les alertes : tu seras prévenu dès qu'un dossard se libère.",
+    "waitlisted": "Tu es n° {{position}} sur liste d'attente. Active les alertes : tu seras prévenu dès qu'un dossard se libère.",
     "see-confirmation": "Voir ma confirmation",
     "closed": "Cette inscription est close.",
     "waiver-title": "Signer le règlement",
@@ -483,12 +495,16 @@
     "waiver-signed": "Règlement signé",
     "my-team": "Mon équipe",
     "withdraw": "Retirer mon inscription",
-    "confirm-withdraw": "Retirer ton inscription ? Ton dossard sera remis en jeu."
+    "confirm-withdraw": "Retirer ton inscription ? Ton dossard sera remis en jeu.",
+    "kind-title": {
+      "solo": "Dossard solo",
+      "relay": "Équipe relais"
+    }
   },
   "confirmation": {
     "eyebrow": "Confirmé",
     "title": "T'es dans la boucle",
-    "runner": "Coureur",
+    "runner": "Coureur·se",
     "bib": "Dossard {{bib}}",
     "sign-waiver": "Signer le règlement",
     "whatsapp": "Groupe WhatsApp",
@@ -503,10 +519,9 @@
     "eyebrow": "Équipe relais",
     "captain": "Capitaine",
     "member": "Membre",
-    "signed": "Signé",
-    "not-signed": "Non signé",
+    "signed": "Décharge ✓",
+    "not-signed": "À signer",
     "free-slot": "Place libre",
-    "completeness": "{{signed}}/{{size}} signés · {{members}} membres",
     "bib": "Dossard {{bib}}",
     "join-link": "Lien d'équipe",
     "complete": "Tous les membres ont signé le règlement.",
@@ -518,7 +533,11 @@
     "join-not-found": "Équipe introuvable",
     "already-registered": "Tu as déjà une inscription pour cette édition.",
     "join": "Rejoindre l'équipe",
-    "joining": "Inscription…"
+    "joining": "Inscription…",
+    "completeness_one": "{{signed}}/{{size}} signés · {{count}} membre",
+    "completeness_other": "{{signed}}/{{size}} signés · {{count}} membres",
+    "eyebrow-year": "Relais {{year}}",
+    "free-slot-link": "Lien"
   },
   "registration": {
     "status": {
@@ -605,9 +624,9 @@
       "did-not-start": "DNS"
     },
     "relay": {
-      "current": "Relayeur : {{name}}",
       "no-current": "Relayeur à venir",
-      "empty": "Aucune équipe relais."
+      "empty": "Aucune équipe relais.",
+      "current-runner": " · {{name}}"
     },
     "feed": {
       "filter": "Filtre du fil",
@@ -642,7 +661,19 @@
   "follow": {
     "start": "Suivre {{name}}",
     "stop": "Ne plus suivre {{name}}",
-    "failed": "Le suivi n'a pas pu être enregistré. Réessaie."
+    "failed": "Le suivi n'a pas pu être enregistré. Réessaie.",
+    "sheet": {
+      "title": "Suivre",
+      "count_one": "{{count}} suivi",
+      "count_other": "{{count}} suivis",
+      "dialog-label": "Suivre des coureurs",
+      "dismiss": "Fermer la liste",
+      "open": "Suivre un coureur",
+      "pick": "Voir {{name}} sur la carte",
+      "alert": "Alerte à chaque arrivée",
+      "alert-label": "Alertes pour mes suivis",
+      "distance": "{{kilometres}} km"
+    }
   },
   "countdown": {
     "separator": ":",
@@ -654,5 +685,27 @@
       "minutes-seconds": "MM:SS",
       "hours-minutes": "HH:MM"
     }
+  },
+  "receipt": {
+    "eyebrow": "Reçu",
+    "edition": "Édition",
+    "holder": "Au nom de",
+    "bib": "Dossard",
+    "amount": "Montant",
+    "reference": "Référence",
+    "payment-method": "Moyen de paiement",
+    "method": {
+      "transfer": "Virement"
+    },
+    "paid-at": "Payé le",
+    "note": "Reçu de l'inscription, émis par les organisateurs de Last Loop Lépin.",
+    "print": "Imprimer le reçu",
+    "none-title": "Pas encore de reçu",
+    "none": "Le reçu apparaît ici une fois ton paiement enregistré par les organisateurs."
+  },
+  "share-link": {
+    "share": "Partager le lien",
+    "copied": "Lien copié",
+    "failed": "Partage impossible"
   }
 }

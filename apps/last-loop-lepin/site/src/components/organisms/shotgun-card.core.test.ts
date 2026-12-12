@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicRegistrationSettingsDto } from '../../lib/race.types';
 import {
+  areOfferedKindsFull,
   buildProfileFormDefaults,
   buildProfilePayload,
   buildShotgunFormDefaults,
   buildShotgunRequestPayload,
+  countOfferedSeats,
+  isKindFull,
   isProfileFormComplete,
   isShotgunFormComplete,
   listOfferedKinds,
@@ -15,6 +18,7 @@ import {
   selectSeatTally,
   selectSeatsLabelKey,
   selectShotgunPhase,
+  selectSubmitLabelKey,
   splitCountdown,
   type ShotgunFormValues,
 } from './shotgun-card.core';
@@ -75,6 +79,35 @@ describe('selectSeatTally', () => {
   it('reads the seats left and the quota of the chosen kind', () => {
     expect(selectSeatTally(buildSettings(), 'solo')).toEqual({ left: 12, count: 50 });
     expect(selectSeatTally(buildSettings(), 'relay')).toEqual({ left: 1, count: 6 });
+  });
+});
+
+describe('isKindFull', () => {
+  it('calls a kind full once its last seat is taken', () => {
+    expect(isKindFull(buildSettings({ soloSeatsLeft: 0 }), 'solo')).toBe(true);
+    expect(isKindFull(buildSettings({ soloSeatsLeft: 1 }), 'solo')).toBe(false);
+    expect(isKindFull(buildSettings({ soloSeatsLeft: 0 }), 'relay')).toBe(false);
+  });
+});
+
+describe('areOfferedKindsFull', () => {
+  it('calls the shotgun full only when every offered kind is full', () => {
+    expect(areOfferedKindsFull(buildSettings({ soloSeatsLeft: 0, relaySeatsLeft: 0 }))).toBe(true);
+    expect(areOfferedKindsFull(buildSettings({ soloSeatsLeft: 0 }))).toBe(false);
+    expect(areOfferedKindsFull(buildSettings({ relaySeatsLeft: 0 }))).toBe(false);
+  });
+
+  it('ignores the relay when the edition offers none', () => {
+    expect(
+      areOfferedKindsFull(buildSettings({ soloSeatsLeft: 0, relaySeats: 0, relaySeatsLeft: 3 })),
+    ).toBe(true);
+  });
+});
+
+describe('countOfferedSeats', () => {
+  it('adds the seats of every offered kind', () => {
+    expect(countOfferedSeats(buildSettings())).toBe(56);
+    expect(countOfferedSeats(buildSettings({ relaySeats: 0 }))).toBe(50);
   });
 });
 
@@ -225,5 +258,16 @@ describe('selectKindTabState', () => {
   it('marks the chosen kind as active', () => {
     expect(selectKindTabState('relay', 'relay')).toBe('active');
     expect(selectKindTabState('relay', 'solo')).toBe('inactive');
+  });
+});
+
+describe('selectSubmitLabelKey', () => {
+  it('asks for a bib while seats are left, and for the waiting list once the kind is full', () => {
+    expect(selectSubmitLabelKey(false, false)).toBe('shotgun.submit');
+    expect(selectSubmitLabelKey(false, true)).toBe('shotgun.full.waitlist');
+  });
+
+  it('shows the request is on its way whatever the seats', () => {
+    expect(selectSubmitLabelKey(true, true)).toBe('shotgun.submitting');
   });
 });

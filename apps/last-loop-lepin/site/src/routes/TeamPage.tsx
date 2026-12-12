@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { getCurrentTime } from '../clock-store';
+import { formatEditionYear } from '../lib/formatters.utils';
 import { MonoNote } from '../components/atoms/MonoNote';
 import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
@@ -26,6 +28,10 @@ export function TeamPage() {
   const myRegistration = registration.data?.registration ?? null;
   const team = myRegistration?.team ?? null;
   const isTeamMissing = registration.isSuccess && team === null;
+  const editionYear = formatEditionYear(
+    currentEdition.data?.edition?.startsAt ?? null,
+    new Date(getCurrentTime()),
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-[18px] px-5 pt-[22px] pb-7">
@@ -34,7 +40,10 @@ export function TeamPage() {
       </Show>
       {listPresent(team).map((myTeam) => (
         <div key={myTeam.code} className="flex flex-col gap-[18px]">
-          <PageHeading eyebrow={t('team.eyebrow')} title={myTeam.name} />
+          <PageHeading
+            eyebrow={t('team.eyebrow-year', { year: editionYear })}
+            title={myTeam.name}
+          />
           <TeamRoster
             team={myTeam}
             bibLabel={myRegistration?.bibLabel ?? null}

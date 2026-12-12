@@ -5,6 +5,7 @@ import {
   listRunnerMarkers,
   listStationMarkers,
   overlayObservedFraction,
+  projectLoopProgressBySlug,
   projectCurrentLoopIndex,
   selectProjectionMode,
 } from './course-map-markers.core';
@@ -125,6 +126,7 @@ describe('listRunnerMarkers', () => {
   it('keys each marker by edition and runner slug', () => {
     const markers = listRunnerMarkers(buildEdition(), [buildRunner()], RACE_START_MS + HOUR_MS / 2);
     expect(markers[0]?.runnerKey).toBe('lepin-2026-alice');
+    expect(markers[0]?.runnerSlug).toBe('alice');
   });
 
   it('places the marker on the track and carries the avatar markup', () => {
@@ -252,5 +254,48 @@ describe('listRunnerMarkers with sightings', () => {
       new Map([['alice', 0.5]]),
     );
     expect(markers[0]?.titleParameters.percent).toBe('50');
+  });
+});
+
+describe('projectLoopProgressBySlug', () => {
+  it('gives the share of the current loop a running runner has covered', () => {
+    const progress = projectLoopProgressBySlug(
+      buildEdition(),
+      [buildRunner()],
+      RACE_START_MS + HOUR_MS / 4,
+    );
+    expect(progress.get('alice')).toBe(0.25);
+  });
+
+  it('moves a runner forward to the station they were last seen at', () => {
+    const progress = projectLoopProgressBySlug(
+      buildEdition(),
+      [buildRunner()],
+      RACE_START_MS + HOUR_MS / 10,
+      new Map([['alice', 0.5]]),
+    );
+    expect(progress.get('alice')).toBe(0.5);
+  });
+
+  it('fills the whole loop for a runner resting at the corral', () => {
+    const resting = buildRunner({ status: { kind: 'in-race', lastLoop: 2 } });
+    const progress = projectLoopProgressBySlug(buildEdition(), [resting], RACE_START_MS + HOUR_MS);
+    expect(progress.get('alice')).toBe(1);
+  });
+
+  it('never goes past the whole loop for a runner slower than the last lap', () => {
+    const slow = buildRunner({ lastLoopDurationMs: HOUR_MS / 2 });
+    const progress = projectLoopProgressBySlug(
+      buildEdition(),
+      [slow],
+      RACE_START_MS + HOUR_MS * 0.9,
+    );
+    expect(progress.get('alice')).toBe(1);
+  });
+
+  it('leaves out a runner who is no longer racing', () => {
+    const out = buildRunner({ status: { kind: 'dnf', outAtLoop: 1, reason: 'late' } });
+    const progress = projectLoopProgressBySlug(buildEdition(), [out], RACE_START_MS + HOUR_MS);
+    expect(progress.has('alice')).toBe(false);
   });
 });

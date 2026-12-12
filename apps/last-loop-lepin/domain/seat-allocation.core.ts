@@ -221,3 +221,24 @@ export function selectSweepActions(
     ),
   };
 }
+
+// @FollowsBlueprint domain-shared-selection
+export function selectWaitlistPosition(
+  requests: readonly Pick<SeatRequest, 'id' | 'kind'>[],
+  allocations: readonly SeatAllocation[],
+  requestId: string,
+): number | null {
+  const own = allocations.find((allocation) => allocation.requestId === requestId);
+  if (own?.status !== 'waitlisted') return null;
+  const kind = requests.find((request) => request.id === requestId)?.kind;
+  if (kind === undefined) return null;
+  const sameKindIds = new Set(
+    requests.filter((request) => request.kind === kind).map((request) => request.id),
+  );
+  return allocations.filter(
+    (allocation) =>
+      allocation.status === 'waitlisted' &&
+      sameKindIds.has(allocation.requestId) &&
+      allocation.rank <= own.rank,
+  ).length;
+}

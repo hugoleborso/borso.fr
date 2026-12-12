@@ -3,7 +3,6 @@ import clsx from 'clsx';
 import { useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
-import { selectLabel } from '../../lib/label.utils';
 import { navigate } from '../../lib/navigation';
 import { listPresent } from '../../lib/optional.utils';
 import {
@@ -14,18 +13,23 @@ import {
 import type { PublicRegistrationSettingsDto, RunnerProfileDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
+import { StubTicket } from '../atoms/StubTicket';
 import { FormField } from '../molecules/FormField';
 import { WaiverConsent } from '../molecules/WaiverConsent';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { RunnerProfileFields } from './RunnerProfileFields';
 import {
+  areOfferedKindsFull,
   buildProfilePayload,
   buildShotgunFormDefaults,
   buildShotgunRequestPayload,
+  isKindFull,
   isShotgunFormComplete,
   listOfferedKinds,
   selectKindLabelKey,
   selectKindTabState,
+  selectSeatTally,
+  selectSubmitLabelKey,
 } from './shotgun-card.core';
 
 const ID_PREFIX = 'shotgun';
@@ -82,6 +86,7 @@ export function ShotgunForm({
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const isComplete = isShotgunFormComplete(values, settings.requiresLicenceOrPps);
+  const isChosenKindFull = isOpen && isKindFull(settings, values.kind);
 
   return (
     <form
@@ -146,13 +151,23 @@ export function ShotgunForm({
       <Show when={!isOpen}>
         <p className="m-0 font-mono text-[12px] text-ink-3">{t('shotgun.not-open-yet')}</p>
       </Show>
+      <Show when={isChosenKindFull && !areOfferedKindsFull(settings)}>
+        <StubTicket
+          testId="shotgun-full"
+          title={t('shotgun.full.title')}
+          stub={t('shotgun.full.seats', {
+            taken: selectSeatTally(settings, values.kind).count,
+            count: selectSeatTally(settings, values.kind).count,
+          })}
+        />
+      </Show>
       <button
         type="submit"
         disabled={!isOpen || !isComplete || isSubmitting}
         className="flex min-h-14 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
       >
-        {t(selectLabel(isSubmitting, 'shotgun.submitting', 'shotgun.submit'))}
-        <Icon name="lock" />
+        {t(selectSubmitLabelKey(isSubmitting, isChosenKindFull))}
+        <Icon name={isChosenKindFull ? 'arrow-right' : 'lock'} />
       </button>
     </form>
   );

@@ -8,6 +8,7 @@ export type RouteName =
   | 'shotgun'
   | 'payment'
   | 'confirmation'
+  | 'receipt'
   | 'team'
   | 'team-join'
   | 'waiver'
@@ -35,6 +36,7 @@ const ROUTE_BY_PATH: Readonly<Record<string, RouteName>> = {
   '/shotgun': 'shotgun',
   '/paiement': 'payment',
   '/confirmation': 'confirmation',
+  '/recu': 'receipt',
   '/equipe': 'team',
   '/reglement': 'waiver',
 };

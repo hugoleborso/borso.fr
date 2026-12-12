@@ -2,12 +2,13 @@ export type ButtonVariant = 'default' | 'primary' | 'danger';
 export type ButtonSize = 'default' | 'small';
 export type ButtonJustify = 'center' | 'between';
 
-export const BUTTON_BASE_CLASS = 'inline-flex items-center gap-2 min-h-11 rounded-lg border';
+export const BUTTON_BASE_CLASS =
+  'inline-flex items-center gap-2 min-h-11 border-2 font-mono font-semibold uppercase tracking-[1px]';
 
 export const BUTTON_CLASS_BY_VARIANT: Readonly<Record<ButtonVariant, string>> = {
-  default: 'border-line bg-bg-elev text-ink font-medium',
-  primary: 'border-accent bg-accent text-accent-ink font-semibold',
-  danger: 'border-danger-line bg-transparent text-danger font-medium',
+  default: 'border-ink bg-card text-ink',
+  primary: 'border-ink bg-accent text-accent-ink',
+  danger: 'border-danger bg-transparent text-danger',
 };
 
 export const BUTTON_CLASS_BY_SIZE: Readonly<Record<ButtonSize, string>> = {

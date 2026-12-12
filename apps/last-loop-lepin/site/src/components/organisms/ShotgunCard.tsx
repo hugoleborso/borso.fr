@@ -5,11 +5,14 @@ import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { PublicRegistrationSettingsDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
+import { StubTicket } from '../atoms/StubTicket';
 import { ActionLink } from '../molecules/ActionLink';
 import { selectPushBellScope } from './push-permission.core';
 import { PushAlertToggle } from './PushAlertToggle';
 import { formatEuros } from './registration-status.core';
 import {
+  areOfferedKindsFull,
+  countOfferedSeats,
   listOfferedKinds,
   selectPriceCents,
   selectPriceLabelKey,
@@ -41,6 +44,7 @@ export function ShotgunCard({ settings, nowMs, locale, hasAction }: ShotgunCardP
   const phase = selectShotgunPhase(settings.shotgunOpensAt, nowMs);
   const opensAt = listPresent(settings.shotgunOpensAt).map((instant) => new Date(instant));
   const countdown = splitCountdown((opensAt[0]?.getTime() ?? nowMs) - nowMs);
+  const isFull = phase === 'open' && areOfferedKindsFull(settings);
 
   return (
     <section
@@ -100,8 +104,21 @@ export function ShotgunCard({ settings, nowMs, locale, hasAction }: ShotgunCardP
           </p>
         )),
       )}
+      <Show when={isFull}>
+        <StubTicket
+          testId="shotgun-full"
+          title={t('shotgun.full.title')}
+          stub={t('shotgun.full.seats', {
+            taken: countOfferedSeats(settings),
+            count: countOfferedSeats(settings),
+          })}
+        />
+      </Show>
       <PushAlertToggle scope={selectPushBellScope(phase)} />
-      <Show when={hasAction}>
+      <Show when={hasAction && isFull}>
+        <ActionLink href={SHOTGUN_PATH}>{t('shotgun.full.waitlist')}</ActionLink>
+      </Show>
+      <Show when={hasAction && !isFull}>
         <ActionLink href={SHOTGUN_PATH}>
           {t(selectLabel(phase === 'open', 'shotgun.take-my-bib', 'shotgun.prepare'))}
         </ActionLink>

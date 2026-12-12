@@ -2,11 +2,11 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 const TAB_CLASS =
-  '-mb-0.5 min-h-12 border-0 border-b-4 bg-transparent font-display text-[15px] font-black uppercase';
+  'min-h-12 border-0 border-l-2 border-ink font-mono text-[12px] font-semibold uppercase tracking-[2px] first:border-l-0';
 
 const TAB_CLASS_BY_STATE: Readonly<Record<'on' | 'off', string>> = {
-  on: 'border-rust text-ink',
-  off: 'border-transparent text-ink-3',
+  on: 'bg-ink text-paper',
+  off: 'bg-card text-ink',
 };
 
 interface TabButtonProps {

@@ -48,7 +48,8 @@
     "elevation-title": "Elevation",
     "in-race-label": "still running",
     "did-not-finish-count": "{{runners}} out",
-    "in-race-count": "{{runners}} still running"
+    "in-race-count": "{{runners}} still running",
+    "days-left": "D-{{count}}"
   },
   "archives": {
     "title": "Archives",
@@ -92,15 +93,20 @@
       "did-not-start": "Did not start"
     },
     "out-reason": {
-      "did-not-finish": "L{{loop}} · not back before the top",
-      "did-not-start": "L{{loop}} · missed the start"
+      "did-not-start": "L{{loop}} · missed the start",
+      "late": "L{{loop}} · not back before the top",
+      "withdrew": "L{{loop}} · withdrew"
     },
     "final-rank": "Final rank",
     "position": "Current position",
     "last-seen": "{{place}} · {{time}}",
     "best": "Best {{duration}}",
     "average": "Average {{duration}}",
-    "splits-label": "Time per loop"
+    "splits-label": "Time per loop",
+    "out-code": {
+      "did-not-finish": "DNF",
+      "did-not-start": "DNS"
+    }
   },
   "course-map": {
     "track-pending": "Track to come.",
@@ -380,16 +386,17 @@
       "waiver": "Waiver",
       "waiver-signed": "signed",
       "waiver-unsigned": "not signed",
-      "emergency-contact": "Emergency contact",
+      "emergency-contact": "Emergency",
       "bib": "Bib",
-      "yes": "Yes",
-      "no": "No",
+      "yes": "OK",
+      "no": "Missing",
       "continue": "Continue",
       "team": "My team",
       "runner-sheet": "My runner sheet",
       "paid-edition": "3L {{year}}",
       "paid-amount": "{{amount}} · paid",
-      "whatsapp": "WhatsApp group"
+      "whatsapp": "WhatsApp group",
+      "receipt": "Receipt"
     }
   },
   "not-found": {
@@ -404,7 +411,7 @@
     "copy-short": "Copy"
   },
   "waiver": {
-    "consent": "I have read and accept the rules and the release of liability.",
+    "consent": "I sign the release",
     "read-link": "Read the rules",
     "eyebrow": "Rules",
     "title": "Rules and release",
@@ -457,15 +464,20 @@
     "submit": "Take my bib",
     "submitting": "Taking the bib…",
     "already-requested": "You already have a registration: {{status}}.",
-    "see-my-registration": "See my registration"
+    "see-my-registration": "See my registration",
+    "full": {
+      "title": "Full",
+      "seats": "{{taken}}/{{count}}",
+      "waitlist": "Waiting list"
+    }
   },
   "payment": {
     "eyebrow": "Payment",
     "no-registration": "No registration yet",
     "go-to-shotgun": "Go to the shotgun",
     "transfer": "Bank transfer",
-    "deadline": "Before {{date}} at {{time}}",
-    "edition": "Bib",
+    "deadline": "Before {{date}} · {{time}}",
+    "edition": "3L {{year}}",
     "iban": "IBAN",
     "reference": "Reference",
     "wero": "Wero",
@@ -474,7 +486,7 @@
     "declare": "Transfer sent",
     "declaring": "Sending…",
     "details-pending": "The organisers have not published the payment details yet.",
-    "waitlisted": "You are number {{rank}} on the waiting list. Turn on alerts to hear as soon as a bib frees up.",
+    "waitlisted": "You are number {{position}} on the waiting list. Turn on alerts to hear as soon as a bib frees up.",
     "see-confirmation": "See my confirmation",
     "closed": "This registration is closed.",
     "waiver-title": "Sign the rules",
@@ -483,7 +495,11 @@
     "waiver-signed": "Rules signed",
     "my-team": "My team",
     "withdraw": "Withdraw my registration",
-    "confirm-withdraw": "Withdraw your registration? Your bib goes back to the pool."
+    "confirm-withdraw": "Withdraw your registration? Your bib goes back to the pool.",
+    "kind-title": {
+      "solo": "Solo bib",
+      "relay": "Relay team"
+    }
   },
   "confirmation": {
     "eyebrow": "Confirmed",
@@ -503,10 +519,9 @@
     "eyebrow": "Relay team",
     "captain": "Captain",
     "member": "Member",
-    "signed": "Signed",
-    "not-signed": "Not signed",
+    "signed": "Waiver ✓",
+    "not-signed": "To sign",
     "free-slot": "Free slot",
-    "completeness": "{{signed}}/{{size}} signed · {{members}} members",
     "bib": "Bib {{bib}}",
     "join-link": "Team link",
     "complete": "Every member has signed the rules.",
@@ -518,7 +533,11 @@
     "join-not-found": "Team not found",
     "already-registered": "You already have a registration for this edition.",
     "join": "Join the team",
-    "joining": "Joining…"
+    "joining": "Joining…",
+    "completeness_one": "{{signed}}/{{size}} signed · {{count}} member",
+    "completeness_other": "{{signed}}/{{size}} signed · {{count}} members",
+    "eyebrow-year": "Relay {{year}}",
+    "free-slot-link": "Link"
   },
   "registration": {
     "status": {
@@ -605,9 +624,9 @@
       "did-not-start": "DNS"
     },
     "relay": {
-      "current": "Running: {{name}}",
       "no-current": "Runner to come",
-      "empty": "No relay team."
+      "empty": "No relay team.",
+      "current-runner": " · {{name}}"
     },
     "feed": {
       "filter": "Feed filter",
@@ -642,7 +661,19 @@
   "follow": {
     "start": "Follow {{name}}",
     "stop": "Stop following {{name}}",
-    "failed": "Following could not be saved. Try again."
+    "failed": "Following could not be saved. Try again.",
+    "sheet": {
+      "title": "Follow",
+      "count_one": "{{count}} followed",
+      "count_other": "{{count}} followed",
+      "dialog-label": "Follow runners",
+      "dismiss": "Close the list",
+      "open": "Follow a runner",
+      "pick": "Show {{name}} on the map",
+      "alert": "Alert at every finish",
+      "alert-label": "Alerts for the runners I follow",
+      "distance": "{{kilometres}} km"
+    }
   },
   "countdown": {
     "separator": ":",
@@ -654,5 +685,27 @@
       "minutes-seconds": "MM:SS",
       "hours-minutes": "HH:MM"
     }
+  },
+  "receipt": {
+    "eyebrow": "Receipt",
+    "edition": "Edition",
+    "holder": "In the name of",
+    "bib": "Bib",
+    "amount": "Amount",
+    "reference": "Reference",
+    "payment-method": "Payment method",
+    "method": {
+      "transfer": "Bank transfer"
+    },
+    "paid-at": "Paid on",
+    "note": "Entry receipt, issued by the Last Loop Lépin organisers.",
+    "print": "Print the receipt",
+    "none-title": "No receipt yet",
+    "none": "The receipt shows here once the organisers have recorded your payment."
+  },
+  "share-link": {
+    "share": "Share the link",
+    "copied": "Link copied",
+    "failed": "Could not share"
   }
 }

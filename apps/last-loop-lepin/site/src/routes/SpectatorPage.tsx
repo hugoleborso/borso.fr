@@ -5,9 +5,14 @@ import { Card, CardBody } from '../components/atoms/Card';
 import { Show } from '../components/atoms/Show';
 import { CorrectionBanner } from '../components/molecules/CorrectionBanner';
 import { CourseMap } from '../components/organisms/CourseMap';
-import { collectObservedFractions } from '../components/organisms/course-map-markers.core';
+import {
+  collectObservedFractions,
+  projectLoopProgressBySlug,
+} from '../components/organisms/course-map-markers.core';
+import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement';
 import { ElevationProfile } from '../components/organisms/ElevationProfile';
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
+import { FollowSheet } from '../components/organisms/FollowSheet';
 import { buildLiveFeed } from '../components/organisms/live-feed.core';
 import { LiveFeed } from '../components/organisms/LiveFeed';
 import { LiveTabs } from '../components/organisms/LiveTabs';
@@ -23,7 +28,6 @@ import { RunnerFocusCard } from '../components/organisms/RunnerFocusCard';
 import { RunnerList } from '../components/organisms/RunnerList';
 import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { SelfPunchModal } from '../components/organisms/SelfPunchModal';
-import { ShotgunCard } from '../components/organisms/ShotgunCard';
 import {
   canPunchForRunner,
   isRaceOver,
@@ -33,7 +37,6 @@ import {
   readCorrectionInstant,
   selectRacingEdition,
 } from '../components/organisms/spectator.core';
-import { UpcomingEditionCard } from '../components/organisms/UpcomingEditionCard';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
@@ -62,7 +65,7 @@ const EMPTY_EVENTS: LiveEventsDto = { loopFinishes: [], runnersOut: [] };
 
 // @FollowsBlueprint route-list-page
 export function SpectatorPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const currentEdition = useCurrentEdition();
   const editionList = useEditionList();
   const edition = currentEdition.data?.edition ?? null;
@@ -79,6 +82,7 @@ export function SpectatorPage() {
   const myRegistration = useMyRegistration(racingSlug, account !== null);
   const [chosenSlug, setChosenSlug] = useState<string | null>(null);
   const [punchingRunner, setPunchingRunner] = useState<RankedRunnerDto | null>(null);
+  const [isFollowSheetOpen, setIsFollowSheetOpen] = useState(false);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const now = new Date(nowMs);
 
@@ -106,26 +110,12 @@ export function SpectatorPage() {
         </div>
       </Show>
       <Show when={isShowingAnnouncement(currentEdition.isError, edition)}>
-        <div className="mx-auto grid w-full max-w-xl gap-4 px-4 pt-6 sm:px-6 lg:max-w-none lg:grid-cols-2 lg:items-start">
-          {listPresent(registrationSettings.data?.registration).map((settings) => (
-            <ShotgunCard
-              key={settings.editionSlug}
-              settings={settings}
-              nowMs={nowMs}
-              locale={i18n.language}
-              hasAction
-            />
-          ))}
-          {listPresent(edition).map((announced) => (
-            <div key={announced.slug} className="border-2 border-ink bg-card">
-              <CourseMap edition={announced} ranked={EMPTY_RANKED} now={now} stations={stations} />
-            </div>
-          ))}
-        </div>
-        <UpcomingEditionCard
-          upcoming={edition}
+        <EditionAnnouncement
+          edition={edition}
+          settings={registrationSettings.data?.registration}
           archives={listFinishedEditions(editionList.data?.editions ?? [])}
-          locale={i18n.language}
+          stations={stations}
+          nowMs={nowMs}
         />
       </Show>
       {listPresent(selectRacingEdition(edition)).map((raceEdition) => {
@@ -134,6 +124,12 @@ export function SpectatorPage() {
           stations,
           passageRows,
           nowMs,
+        );
+        const progress = projectLoopProgressBySlug(
+          raceEdition,
+          everyEntry,
+          nowMs,
+          observedFractions,
         );
         const focusedRunner = selectFocusedRunner(everyEntry, followedSlugs, chosenSlug);
         const feed = buildLiveFeed({
@@ -171,6 +167,9 @@ export function SpectatorPage() {
                       followed={listFollowedRunners(everyEntry, followedSlugs)}
                       focusedSlug={focusedRunner?.runner.slug ?? null}
                       onPick={setChosenSlug}
+                      onOpenSheet={() => {
+                        setIsFollowSheetOpen(true);
+                      }}
                     />
                     <div className="border-2 border-ink bg-card">
                       <CourseMap
@@ -179,6 +178,7 @@ export function SpectatorPage() {
                         now={now}
                         stations={stations}
                         observedFractions={observedFractions}
+                        onPickRunner={setChosenSlug}
                       />
                     </div>
                     {listPresent(focusedRunner).map((entry) => {
@@ -226,6 +226,8 @@ export function SpectatorPage() {
                     editionSlug={raceEdition.slug}
                     ranked={ranked}
                     relayRanked={relayRanked}
+                    progressBySlug={progress}
+                    loopDistanceMetres={raceEdition.gpx.distanceMeters}
                     followedSlugs={followedSlugs}
                     isFollowPending={toggleFollow.isPending}
                     onToggleFollow={toggle}
@@ -241,6 +243,23 @@ export function SpectatorPage() {
                 ),
               }}
             />
+            <Show when={isFollowSheetOpen}>
+              <FollowSheet
+                entries={everyEntry}
+                progressBySlug={progress}
+                loopDistanceMetres={raceEdition.gpx.distanceMeters}
+                followedSlugs={followedSlugs}
+                isFollowPending={toggleFollow.isPending}
+                onToggleFollow={toggle}
+                onPick={(runnerSlug) => {
+                  setChosenSlug(runnerSlug);
+                  setIsFollowSheetOpen(false);
+                }}
+                onClose={() => {
+                  setIsFollowSheetOpen(false);
+                }}
+              />
+            </Show>
             {listPresent(punchingRunner).map((runner) => (
               <SelfPunchModal
                 key={runner.runner.slug}

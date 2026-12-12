@@ -42,7 +42,7 @@ export function NavigationBar() {
     new Date(getCurrentTime()),
   );
   return (
-    <nav className="sticky top-0 z-5 flex flex-wrap items-center gap-4 min-h-14 px-6 py-2 border-b border-line bg-bg">
+    <nav className="sticky top-0 z-5 flex flex-wrap print:hidden items-center gap-4 min-h-14 px-6 py-2 border-b border-line bg-bg">
       <div className="flex items-center gap-3 font-display text-[14px] font-bold uppercase tracking-[0.02em]">
         <span className="relative shrink-0 w-[22px] h-[22px] rounded-full border-[1.5px] border-ink after:content-[''] after:absolute after:inset-1 after:rounded-full after:border-[1.5px] after:border-accent after:border-r-transparent after:border-b-transparent after:rotate-[-30deg]" />
         <span>{t('nav.brand')}</span>

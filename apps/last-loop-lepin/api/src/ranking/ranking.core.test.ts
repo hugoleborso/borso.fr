@@ -263,7 +263,74 @@ describe('computeStandings', () => {
     expect(standings.raceEnded).toBe(true);
   });
 
-  it('marks raceEnded true when at most one runner is in-race', () => {
+  it('keeps the race going ten minutes in, with one solo runner and one relay team racing', () => {
+    const now = new Date('2026-09-19T06:10:00+02:00');
+    const standings = computeStandings(
+      EDITION,
+      [...RUNNERS.slice(0, 1), ...RELAY_TEAMS.slice(0, 1)],
+      [],
+      [],
+      now,
+      RELAYS,
+    );
+    expect(standings.raceEnded).toBe(false);
+  });
+
+  it('keeps the race going while the last runner in race runs the loop the others missed', () => {
+    const now = new Date('2026-09-19T07:30:00+02:00');
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:55:00+02:00'),
+      punch('bob', 1, '2026-09-19T06:56:00+02:00'),
+    ];
+    const withdrawn: ManualDidNotFinish = {
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'bob',
+      outAtLoop: 1,
+      reason: 'manual',
+      decidedAt: now,
+    };
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 2), punches, [withdrawn], now);
+    expect(standings.raceEnded).toBe(false);
+  });
+
+  it('keeps the race going while two runners are still in race, even a loop apart', () => {
+    const now = new Date('2026-09-19T07:30:00+02:00');
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:55:00+02:00'),
+      punch('alice', 2, '2026-09-19T07:25:00+02:00'),
+      punch('bob', 1, '2026-09-19T06:56:00+02:00'),
+    ];
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 2), punches, [], now);
+    expect(standings.raceEnded).toBe(false);
+  });
+
+  it('keeps the race going while one runner out has run as many loops as the last one in race', () => {
+    const now = new Date('2026-09-19T08:30:00+02:00');
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:55:00+02:00'),
+      punch('alice', 2, '2026-09-19T07:55:00+02:00'),
+      punch('bob', 1, '2026-09-19T06:56:00+02:00'),
+      punch('bob', 2, '2026-09-19T07:56:00+02:00'),
+      punch('carla', 1, '2026-09-19T06:57:00+02:00'),
+    ];
+    const withdrawn: ManualDidNotFinish = {
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'bob',
+      outAtLoop: 2,
+      reason: 'manual',
+      decidedAt: now,
+    };
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 3), punches, [withdrawn], now);
+    expect(standings.raceEnded).toBe(false);
+  });
+
+  it('ends the race once nobody is left in race', () => {
+    const now = new Date('2026-09-19T07:30:00+02:00');
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 1), [], [], now);
+    expect(standings.raceEnded).toBe(true);
+  });
+
+  it('marks raceEnded true when the last runner in race has run a loop the others did not', () => {
     const now = new Date('2026-09-19T08:30:00+02:00');
     const punches = [
       punch('alice', 1, '2026-09-19T06:55:00+02:00'),
@@ -663,7 +730,7 @@ describe('computeStandings with relay teams and runners who did not start', () =
     expect(standings.raceEnded).toBe(false);
   });
 
-  it('ends the race once at most one solo runner and one relay team are left', () => {
+  it('ends the race once the last solo runner and the last relay team are each a loop ahead', () => {
     const now = new Date('2026-09-19T07:30:00+02:00');
     const punches = [
       punch('alice', 1, '2026-09-19T06:50:00+02:00'),
@@ -671,7 +738,7 @@ describe('computeStandings with relay teams and runners who did not start', () =
     ];
     const standings = computeStandings(
       EDITION,
-      [...RUNNERS.slice(0, 1), ...RELAY_TEAMS],
+      [...RUNNERS.slice(0, 2), ...RELAY_TEAMS],
       punches,
       [],
       now,

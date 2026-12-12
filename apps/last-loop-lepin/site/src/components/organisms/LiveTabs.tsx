@@ -41,7 +41,7 @@ export function LiveTabs({ panels }: LiveTabsProps) {
       <div
         role="tablist"
         aria-label={t('live.tabs.label')}
-        className="grid grid-cols-3 border-b-2 border-ink lg:hidden"
+        className="grid grid-cols-3 border-2 border-ink lg:hidden"
       >
         {LIVE_TABS.map((tab) => (
           <TabButton

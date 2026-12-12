@@ -2,13 +2,14 @@ import { buildAmountDueCents } from '@domain/amount-due.core';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { CAPTAIN_SLOT_INDEX } from '@domain/registration-limits.core';
 import type { SeatAllocation } from '@domain/seat-allocation.core';
-import { type EditionSettings, selectRelayPriceCents } from '../edition/edition-settings.core';
+import { selectRelayPriceCents } from '../edition/edition-settings.core';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.core';
 import { buildPaymentInstructions } from './payment-method.core';
 import type {
   AdminRegistrationRow,
   ParticipantRole,
   RegistrationKind,
+  RegistrationFacts,
   RegistrationRefusal,
   RegistrationView,
   ShotgunRequestChange,
@@ -17,7 +18,6 @@ import type {
   TeamCompleteness,
   TeamMember,
   TeamView,
-  WaiverAcceptance,
 } from './registration.types';
 
 const HTTP_STATUS_BY_REFUSAL = {
@@ -233,17 +233,6 @@ export function projectTeamView(
   };
 }
 
-export interface RegistrationFacts {
-  readonly request: ShotgunRequestRecord;
-  readonly role: ParticipantRole;
-  readonly allocation: SeatAllocation;
-  readonly settings: EditionSettings;
-  readonly bib: number | null;
-  readonly team: TeamView | null;
-  readonly waiver: WaiverAcceptance | null;
-  readonly currentWaiverVersion: string;
-}
-
 function selectAmountDueCents({ request, settings }: RegistrationFacts): number | null {
   return buildAmountDueCents(request.kind, {
     solo: settings.priceCents,
@@ -276,11 +265,14 @@ export function projectRegistrationView(facts: RegistrationFacts): RegistrationV
     role: facts.role,
     status: allocation.status,
     rank: allocation.rank,
+    waitlistPosition: facts.waitlistPosition,
     deadline: toIsoOrNull(allocation.deadline),
     requestedAt: request.requestedAt.toISOString(),
     paymentStatus: request.paymentStatus,
+    paymentMethod: request.paymentMethod,
     paymentReference: request.paymentReference,
     transferDeclaredAt: toIsoOrNull(request.transferDeclaredAt),
+    paidAt: toIsoOrNull(request.paidAt),
     paymentInstructions: projectPaymentInstructions(facts),
     amountDueCents: selectAmountDueCents(facts),
     bibLabel: facts.bib === null ? null : buildBibLabel(facts.bib, request.kind),

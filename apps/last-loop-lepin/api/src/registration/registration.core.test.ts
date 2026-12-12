@@ -262,6 +262,7 @@ describe('projectRegistrationView', () => {
       team: null,
       waiver: null,
       currentWaiverVersion: '2027-01',
+      waitlistPosition: null,
     });
     expect(view).toMatchObject({
       status: 'holding',
@@ -281,6 +282,25 @@ describe('projectRegistrationView', () => {
     });
   });
 
+  it('carries the waiting-list position, the payment method and the paid date for the receipt', () => {
+    const view = projectRegistrationView({
+      request: request({ paidAt: new Date('2027-01-18T09:30:00Z') }),
+      role: 'solo',
+      allocation: { requestId: 'request-1', status: 'confirmed', rank: 1, deadline: null },
+      settings: SETTINGS,
+      bib: 17,
+      team: null,
+      waiver: null,
+      currentWaiverVersion: '2027-01',
+      waitlistPosition: 4,
+    });
+    expect(view).toMatchObject({
+      waitlistPosition: 4,
+      paymentMethod: 'transfer',
+      paidAt: '2027-01-18T09:30:00.000Z',
+    });
+  });
+
   it('asks a holding relay team its team price, even before the bib price is set', () => {
     const facts = {
       request: request({ kind: 'relay', teamId: 'team-1' }),
@@ -290,6 +310,7 @@ describe('projectRegistrationView', () => {
       team: null,
       waiver: null,
       currentWaiverVersion: '2027-01',
+      waitlistPosition: null,
     };
     expect(
       projectRegistrationView({ ...facts, settings: SETTINGS }).paymentInstructions?.amountCents,
@@ -309,6 +330,7 @@ describe('projectRegistrationView', () => {
       team: null,
       waiver: null,
       currentWaiverVersion: '2027-01',
+      waitlistPosition: null,
     };
     expect(projectRegistrationView({ ...facts, settings: SETTINGS }).amountDueCents).toBe(4_000);
     expect(
@@ -326,6 +348,7 @@ describe('projectRegistrationView', () => {
       team: null,
       waiver: null,
       currentWaiverVersion: '2027-01',
+      waitlistPosition: null,
     };
     expect(
       projectRegistrationView({
@@ -364,6 +387,7 @@ describe('projectRegistrationView', () => {
         acceptedAt: NOW,
       },
       currentWaiverVersion: '2027-01',
+      waitlistPosition: null,
     });
     expect(view).toMatchObject({
       bibLabel: 'R3',

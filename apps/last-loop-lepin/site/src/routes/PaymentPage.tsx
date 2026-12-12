@@ -20,6 +20,8 @@ import {
   selectSeatStatusLabelKey,
 } from '../components/organisms/registration-status.core';
 import { SignInPanel } from '../components/organisms/SignInPanel';
+import { getCurrentTime } from '../clock-store';
+import { formatEditionYear } from '../lib/formatters.utils';
 import { selectLabel } from '../lib/label.utils';
 import { listPresent, listWhen } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
@@ -73,7 +75,7 @@ export function PaymentPage() {
         />
         <Show when={step === 'waitlisted'}>
           <p className="m-0 border-2 border-ink bg-sky p-4 text-[16px]">
-            {t('payment.waitlisted', { rank: current.rank ?? 0 })}
+            {t('payment.waitlisted', { position: current.waitlistPosition ?? 0 })}
           </p>
           <div className="border-2 border-ink bg-forest p-3 text-paper">
             <PushAlertToggle scope="my-registration" />
@@ -85,6 +87,10 @@ export function PaymentPage() {
               key="instructions"
               instructions={instructions}
               kind={current.kind}
+              editionYear={formatEditionYear(
+                currentEdition.data?.edition?.startsAt ?? null,
+                new Date(getCurrentTime()),
+              )}
               locale={i18n.language}
               transferDeclaredAt={current.transferDeclaredAt}
               canDeclare={canDeclareTransfer(current)}

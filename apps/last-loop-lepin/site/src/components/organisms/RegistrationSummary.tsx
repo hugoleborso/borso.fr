@@ -1,8 +1,11 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
+import { navigate } from '../../lib/navigation';
 import { listPresent } from '../../lib/optional.utils';
 import type { RegistrationDto, RunnerProfileDto } from '../../lib/race.types';
 import { composeEditionRunnerPath } from '../../routes/route.core';
+import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import { ActionLink } from '../molecules/ActionLink';
 import {
@@ -15,22 +18,31 @@ import {
 } from './registration-status.core';
 
 const TEAM_PATH = '/equipe';
+const RECEIPT_PATH = '/recu';
 
 const ROW_CLASS =
   'flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-b-0';
 const ROW_LABEL_CLASS = 'font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3';
 const ROW_VALUE_CLASS = 'm-0 text-right text-[15px] font-semibold';
 
+type SummaryValueTone = 'plain' | 'done';
+
+const VALUE_TONE_CLASS: Readonly<Record<SummaryValueTone, string>> = {
+  plain: '',
+  done: 'bg-forest px-2 py-0.5 font-mono text-[13px] uppercase text-paper',
+};
+
 interface SummaryRowProps {
   readonly label: string;
   readonly value: string;
+  readonly tone?: SummaryValueTone;
 }
 
-function SummaryRow({ label, value }: SummaryRowProps) {
+function SummaryRow({ label, value, tone = 'plain' }: SummaryRowProps) {
   return (
     <div className={ROW_CLASS}>
       <dt className={ROW_LABEL_CLASS}>{label}</dt>
-      <dd className={ROW_VALUE_CLASS}>{value}</dd>
+      <dd className={clsx(ROW_VALUE_CLASS, VALUE_TONE_CLASS[tone])}>{value}</dd>
     </div>
   );
 }
@@ -43,16 +55,26 @@ interface PaidTicketProps {
 function PaidTicket({ editionYear, amount }: PaidTicketProps) {
   const { t } = useTranslation();
   return (
-    <div
-      className="flex flex-col gap-1.5 border-2 border-ink bg-card p-4"
-      data-testid="paid-ticket"
-    >
-      <span className="font-display text-[32px] font-black uppercase leading-[0.92]">
-        {t('account.registration.paid-edition', { year: editionYear })}
-      </span>
-      <span className="font-mono text-[12px] uppercase tabular-nums">
-        {t('account.registration.paid-amount', { amount })}
-      </span>
+    <div className="flex border-2 border-ink bg-card" data-testid="paid-ticket">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
+        <span className="font-display text-[32px] font-black uppercase leading-[0.92]">
+          {t('account.registration.paid-edition', { year: editionYear })}
+        </span>
+        <span className="font-mono text-[12px] uppercase tabular-nums">
+          {t('account.registration.paid-amount', { amount })}
+        </span>
+      </div>
+      <a
+        href={RECEIPT_PATH}
+        className="flex w-[92px] shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-sky text-ink no-underline"
+        onClick={(event) => {
+          event.preventDefault();
+          navigate(RECEIPT_PATH);
+        }}
+      >
+        <Icon name="download" />
+        <span className="font-mono text-[11px] uppercase">{t('account.registration.receipt')}</span>
+      </a>
     </div>
   );
 }
@@ -106,6 +128,7 @@ export function RegistrationSummary({
             ))}
             <SummaryRow
               label={t('account.registration.waiver')}
+              tone={hasSignedCurrentWaiver(current.waiver) ? 'done' : 'plain'}
               value={t(
                 selectLabel(
                   hasSignedCurrentWaiver(current.waiver),

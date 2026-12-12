@@ -30,16 +30,19 @@ Read this signal when the action implies operator-side closure:
 ## `standings.raceEnded` — computed engine truth
 
 A field on the standings DTO. Recomputed on every poll by
-`ranking.core.ts:165-168` as
+`computeStandings` in `ranking.core.ts` as
 
 ```
-raceEnded = isRaceEndReached(edition, now) || inRaceCount <= 1
+raceEnded = isRaceEndReached(edition, now) || (isDecided(solo) && isDecided(relay))
 ```
 
 - `isRaceEndReached(edition, now)` — true when wall-clock crosses
   `edition.endsAt`.
-- `inRaceCount <= 1` — true when at most one runner is still
-  `in-race` (backyard rule: the last runner standing wins).
+- `isDecided(field)` is true when nobody of that field is `in-race`, or
+  when exactly one is and they have completed more loops than every
+  other entrant of that field. The backyard rule makes the last runner
+  standing finish a loop alone. A lone entrant still racing is not a
+  decided race, so a field of one does not end the race at the start.
 
 This signal carries engine truth. Read it for any *behaviour-side*
 gate:

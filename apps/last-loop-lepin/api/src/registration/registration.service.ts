@@ -4,6 +4,7 @@ import {
   PAYMENT_REFERENCE_CODE_LENGTH,
 } from '@domain/payment-reference.core';
 import { CAPTAIN_SLOT_INDEX } from '@domain/registration-limits.core';
+import { selectWaitlistPosition } from '@domain/seat-allocation.core';
 import {
   type AccountProfile,
   type AccountWithProfile,
@@ -244,6 +245,11 @@ export async function getMyRegistration(
     team: team === null ? null : (teamViews.get(team.id) ?? null),
     waiver: facts.waivers.find((waiver) => waiver.accountId === accountId) ?? null,
     currentWaiverVersion: CURRENT_WAIVER_VERSION,
+    waitlistPosition: selectWaitlistPosition(
+      facts.requests,
+      [...facts.allocationById.values()],
+      request.id,
+    ),
   });
 }
 

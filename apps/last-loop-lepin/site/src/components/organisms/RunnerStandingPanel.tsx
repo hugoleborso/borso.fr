@@ -1,7 +1,14 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
 import { listPresent } from '../../lib/optional.utils';
-import type { RaceEditionDto, StationDto, StationPassageDto } from '../../lib/race.types';
+import type {
+  OutReasonDto,
+  RaceEditionDto,
+  StationDto,
+  StationPassageDto,
+} from '../../lib/race.types';
+import { selectRunnerOutReason } from '../../lib/runner-status.utils';
 import { isShowingLivePosition, selectRunnerStanding } from '../../routes/runner-profile.core';
 import { Show } from '../atoms/Show';
 import { buildRunnerFocus, type LoopFinish, type RunnerFocusInputs } from './runner-focus.core';
@@ -20,11 +27,23 @@ const OUT_TITLE_KEY_BY_KIND = {
   'did-not-start': 'runner-profile.out-title.did-not-start',
 } as const;
 
-const OUT_REASON_KEY_BY_KIND = {
-  'in-race': 'runner-profile.out-reason.did-not-finish',
-  'did-not-finish': 'runner-profile.out-reason.did-not-finish',
-  'did-not-start': 'runner-profile.out-reason.did-not-start',
+const BADGE_CLASS_BY_KIND = {
+  'in-race': 'border-ink bg-ink',
+  'did-not-finish': 'border-rust bg-rust',
+  'did-not-start': 'border-rust bg-rust',
 } as const;
+
+const OUT_CODE_KEY_BY_KIND = {
+  'in-race': 'runner-profile.out-code.did-not-finish',
+  'did-not-finish': 'runner-profile.out-code.did-not-finish',
+  'did-not-start': 'runner-profile.out-code.did-not-start',
+} as const;
+
+const OUT_REASON_KEY_BY_REASON = {
+  late: 'runner-profile.out-reason.late',
+  manual: 'runner-profile.out-reason.withdrew',
+  'did-not-start': 'runner-profile.out-reason.did-not-start',
+} as const satisfies Readonly<Record<OutReasonDto, string>>;
 
 const SECTION_LABEL_CLASS =
   'm-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3';
@@ -58,7 +77,12 @@ export function RunnerStandingPanel({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="border-2 border-ink bg-ink px-3 py-1 font-mono text-[12px] font-semibold uppercase text-paper">
+        <span
+          className={clsx(
+            'border-2 px-3 py-1 font-mono text-[12px] font-semibold uppercase text-paper',
+            BADGE_CLASS_BY_KIND[standing.kind],
+          )}
+        >
           {t(STANDING_KEY_BY_KIND[standing.kind], { loop: standing.loopIndex })}
         </span>
         <span className="font-mono text-[12px] uppercase text-ink-3">
@@ -66,18 +90,23 @@ export function RunnerStandingPanel({
         </span>
       </div>
       <Show when={standing.kind !== 'in-race'}>
-        <section className="flex items-center justify-between gap-4 border-2 border-rust bg-card p-4">
-          <div className="flex flex-col gap-1">
-            <strong className="font-display text-[22px] font-black uppercase text-rust">
-              {t(OUT_TITLE_KEY_BY_KIND[standing.kind])}
+        <section className="flex border-2 border-ink bg-card">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 p-4">
+            <span className={SECTION_LABEL_CLASS}>{t(OUT_TITLE_KEY_BY_KIND[standing.kind])}</span>
+            <strong className="font-display text-[56px] font-black uppercase leading-[0.9] text-rust">
+              {t(OUT_CODE_KEY_BY_KIND[standing.kind])}
             </strong>
-            <span className="font-mono text-[12px] text-ink-3">
-              {t(OUT_REASON_KEY_BY_KIND[standing.kind], { loop: standing.loopIndex })}
+            <span className="font-mono text-[12px] uppercase text-ink-3">
+              {t(OUT_REASON_KEY_BY_REASON[selectRunnerOutReason(entry.status)], {
+                loop: standing.loopIndex,
+              })}
             </span>
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <span className={SECTION_LABEL_CLASS}>{t('runner-profile.final-rank')}</span>
-            <strong className="font-display text-[28px] font-black">{rank}</strong>
+          <div className="flex w-[30%] max-w-[120px] shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-rust p-3 text-paper">
+            <span className="text-center font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
+              {t('runner-profile.final-rank')}
+            </span>
+            <strong className="font-display text-[40px] font-black leading-none">{rank}</strong>
           </div>
         </section>
       </Show>

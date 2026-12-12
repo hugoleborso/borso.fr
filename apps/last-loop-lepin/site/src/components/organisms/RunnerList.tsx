@@ -1,10 +1,14 @@
+import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
+import { listPresent } from '../../lib/optional.utils';
 import type { RankedRelayTeamDto, RankedRunnerDto } from '../../lib/race.types';
 import { composeEditionRunnerPath } from '../../routes/route.core';
 import { selectRunnerStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
+import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
@@ -33,12 +37,17 @@ const FILTER_LABEL_KEY = {
   out: 'live.filter.out',
 } as const;
 
+const ROW_CLASS_BY_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
+const AVATAR_CLASS_BY_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;
+
 const RACE_KIND_LABEL_KEY = { solo: 'live.race.solo', relay: 'live.race.relay' } as const;
 
 interface RunnerListProps {
   readonly editionSlug: string;
   readonly ranked: readonly RankedRunnerDto[];
   readonly relayRanked: readonly RankedRelayTeamDto[];
+  readonly progressBySlug: ReadonlyMap<string, number>;
+  readonly loopDistanceMetres: number;
   readonly followedSlugs: ReadonlySet<string>;
   readonly isFollowPending: boolean;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
@@ -49,11 +58,13 @@ export function RunnerList({
   editionSlug,
   ranked,
   relayRanked,
+  progressBySlug,
+  loopDistanceMetres,
   followedSlugs,
   isFollowPending,
   onToggleFollow,
 }: RunnerListProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<RunnerListFilter>('all');
   const [requestedKind, setRequestedKind] = useState<RaceKind>('solo');
@@ -90,7 +101,16 @@ export function RunnerList({
         />
       </Show>
       <Show when={raceKind === 'relay'}>
-        <RelayRanking editionSlug={editionSlug} relayRanked={relayRanked} search={search} />
+        <RelayRanking
+          editionSlug={editionSlug}
+          relayRanked={relayRanked}
+          progressBySlug={progressBySlug}
+          loopDistanceMetres={loopDistanceMetres}
+          search={search}
+          followedSlugs={followedSlugs}
+          isFollowPending={isFollowPending}
+          onToggleFollow={onToggleFollow}
+        />
       </Show>
       <Show when={raceKind === 'solo'}>
         <SegmentedChoice
@@ -109,10 +129,15 @@ export function RunnerList({
           {shown.map((entry) => {
             const standing = selectRunnerStanding(entry.status);
             const isFollowing = followedSlugs.has(entry.runner.slug);
+            const tone = isFollowing ? 'followed' : 'not-followed';
+            const progress = progressBySlug.get(entry.runner.slug);
             return (
               <li
                 key={entry.runner.slug}
-                className="flex min-h-14 items-center gap-2 border-b border-line pl-3 last:border-b-0"
+                className={clsx(
+                  'flex min-h-14 items-center gap-2 border-b border-line pl-3 last:border-b-0',
+                  ROW_CLASS_BY_TONE[tone],
+                )}
               >
                 <a
                   href={composeEditionRunnerPath(editionSlug, entry.runner.slug)}
@@ -121,15 +146,36 @@ export function RunnerList({
                   <span className="w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
                     {formatRank(entry.rank, t('common.ex-aequo'))}
                   </span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-forest font-display text-[14px] font-black uppercase text-paper">
+                  <span
+                    className={clsx(
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[14px] font-black uppercase text-paper',
+                      AVATAR_CLASS_BY_TONE[tone],
+                    )}
+                  >
                     {initialsAvatar(entry.runner.displayName).initials}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-semibold">
-                    {entry.runner.displayName}
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="truncate font-semibold">{entry.runner.displayName}</span>
+                    {listPresent(progress).map((fraction) => (
+                      <ProgressBar key="progress" fraction={fraction} tone={tone} />
+                    ))}
                   </span>
-                  <span className="shrink-0 font-mono text-[12px] uppercase text-ink-3">
-                    {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
-                  </span>
+                  {listPresent(progress).map((fraction) => (
+                    <span key="distance" className="shrink-0 font-mono text-[12px] tabular-nums">
+                      {t('follow.sheet.distance', {
+                        kilometres: formatCoveredKilometres(
+                          loopDistanceMetres,
+                          fraction,
+                          i18n.language,
+                        ),
+                      })}
+                    </span>
+                  ))}
+                  <Show when={progress === undefined}>
+                    <span className="shrink-0 font-mono text-[12px] uppercase text-ink-3">
+                      {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+                    </span>
+                  </Show>
                 </a>
                 <FollowStar
                   runnerName={entry.runner.displayName}

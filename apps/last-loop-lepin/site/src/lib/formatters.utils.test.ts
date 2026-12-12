@@ -11,7 +11,11 @@ import {
   formatPace,
   formatPercent,
   formatEditionYear,
+  formatDayMonthNumber,
   formatRaceDate,
+  formatRaceDays,
+  countDaysUntil,
+  formatCoveredKilometres,
   formatTimeOfDay,
 } from './formatters.utils';
 
@@ -27,6 +31,93 @@ describe('formatHourMinute', () => {
 
   it('keeps a two digit hour as it is', () => {
     expect(formatHourMinute(new Date(2026, 5, 13, 22, 31))).toBe('22:31');
+  });
+});
+
+describe('formatDayMonthNumber', () => {
+  it('writes the day and the month as two digits each', () => {
+    expect(formatDayMonthNumber(new Date(2027, 0, 20, 12))).toBe('20/01');
+    expect(formatDayMonthNumber(new Date(2027, 10, 5, 12))).toBe('05/11');
+  });
+});
+
+describe('formatRaceDays', () => {
+  it('writes a race over two days of one month as the canvas does', () => {
+    expect(formatRaceDays(new Date(2027, 4, 1, 10), new Date(2027, 4, 2, 10), 'fr-FR')).toBe(
+      '01·02 mai 2027',
+    );
+  });
+
+  it('uses the same pattern in English', () => {
+    expect(formatRaceDays(new Date(2027, 4, 1, 10), new Date(2027, 4, 2, 10), 'en-GB')).toBe(
+      '01·02 May 2027',
+    );
+  });
+
+  it('writes a race that starts and ends on one day once', () => {
+    expect(formatRaceDays(new Date(2027, 4, 1, 8), new Date(2027, 4, 1, 22), 'fr-FR')).toBe(
+      '01 mai 2027',
+    );
+  });
+
+  it('names both months when the race crosses into the next month', () => {
+    expect(formatRaceDays(new Date(2027, 3, 30, 10), new Date(2027, 4, 1, 10), 'fr-FR')).toBe(
+      '30 avril·01 mai 2027',
+    );
+  });
+
+  it('names both years when the race crosses into the next year', () => {
+    expect(formatRaceDays(new Date(2026, 11, 31, 10), new Date(2027, 0, 1, 10), 'fr-FR')).toBe(
+      '31 décembre 2026·01 janvier 2027',
+    );
+  });
+
+  it('tells two dates of the same day number in different months apart', () => {
+    expect(formatRaceDays(new Date(2027, 3, 1, 10), new Date(2027, 4, 1, 10), 'fr-FR')).toBe(
+      '01 avril·01 mai 2027',
+    );
+  });
+
+  it('tells two dates of the same month in different years apart', () => {
+    expect(formatRaceDays(new Date(2026, 4, 1, 10), new Date(2027, 4, 1, 10), 'fr-FR')).toBe(
+      '01 mai 2026·01 mai 2027',
+    );
+  });
+
+  it('shortens the year to two digits for the home ticket', () => {
+    expect(
+      formatRaceDays(new Date(2027, 4, 1, 10), new Date(2027, 4, 2, 10), 'fr-FR', '2-digit'),
+    ).toBe('01·02 mai 27');
+  });
+
+  it('shortens both years when the race crosses into the next year', () => {
+    expect(
+      formatRaceDays(new Date(2026, 11, 31, 10), new Date(2027, 0, 1, 10), 'fr-FR', '2-digit'),
+    ).toBe('31 décembre 26·01 janvier 27');
+  });
+});
+
+describe('formatCoveredKilometres', () => {
+  it('writes the distance covered on the loop with one decimal and a French comma', () => {
+    expect(formatCoveredKilometres(6_530, 0.68, 'fr-FR')).toBe('4,4');
+  });
+
+  it('keeps the decimal for a whole number in English', () => {
+    expect(formatCoveredKilometres(6_000, 0.5, 'en-GB')).toBe('3.0');
+  });
+});
+
+describe('countDaysUntil', () => {
+  it('counts a part of a day as a whole day left', () => {
+    expect(countDaysUntil(new Date(2027, 4, 1, 10), new Date(2027, 3, 29, 12))).toBe(2);
+  });
+
+  it('counts exactly one day as one', () => {
+    expect(countDaysUntil(new Date(2027, 4, 1, 10), new Date(2027, 3, 30, 10))).toBe(1);
+  });
+
+  it('stops at zero once the race has started', () => {
+    expect(countDaysUntil(new Date(2027, 4, 1, 10), new Date(2027, 4, 1, 11))).toBe(0);
   });
 });
 

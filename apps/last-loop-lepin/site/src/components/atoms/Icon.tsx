@@ -10,7 +10,10 @@ export type IconName =
   | 'chat-bubble'
   | 'close'
   | 'star'
-  | 'search';
+  | 'search'
+  | 'download'
+  | 'plus'
+  | 'share';
 
 // @AssetSource https://claude.ai/artifact/NAHvkdxnmCgGxzgG7YJi6r own-work-approved-canvas
 const SHAPES_BY_NAME: Readonly<Record<IconName, ReactNode>> = {
@@ -54,6 +57,9 @@ const SHAPES_BY_NAME: Readonly<Record<IconName, ReactNode>> = {
       <path d="M20 20l-4-4" />
     </>
   ),
+  download: <path d="M12 4v12M6 10l6 6 6-6M4 20h16" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  share: <path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8" />,
 };
 
 const DEFAULT_ICON_SIZE = 20;

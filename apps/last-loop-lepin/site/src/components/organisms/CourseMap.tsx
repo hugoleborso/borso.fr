@@ -27,6 +27,7 @@ interface CourseMapProps {
   readonly now: Date;
   readonly stations?: readonly StationDto[];
   readonly observedFractions?: ReadonlyMap<string, number>;
+  readonly onPickRunner?: (runnerSlug: string) => void;
 }
 
 const NO_STATION_MARKERS: readonly StationDto[] = [];
@@ -140,6 +141,7 @@ export function CourseMap({
   now,
   stations = NO_STATION_MARKERS,
   observedFractions = NO_OBSERVATIONS,
+  onPickRunner,
 }: CourseMapProps) {
   const { t } = useTranslation();
   const runnerLayerRef = useRef<L.LayerGroup | null>(null);
@@ -243,10 +245,14 @@ export function CourseMap({
             iconAnchor: RUNNER_ICON_ANCHOR,
           }),
           title: t(marker.titleKey, { ...marker.titleParameters }),
-        }).addTo(layer);
+        })
+          .on('click', () => {
+            onPickRunner?.(marker.runnerSlug);
+          })
+          .addTo(layer);
       }
     }
-  }, [edition, ranked, now, observedFractions, t]);
+  }, [edition, ranked, now, observedFractions, t, onPickRunner]);
 
   const distance = t('common.distance', {
     kilometres: formatKilometres(edition.gpx.distanceMeters),

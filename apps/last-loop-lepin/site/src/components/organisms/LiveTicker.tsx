@@ -12,17 +12,15 @@ interface LiveTickerProps {
 export function LiveTicker({ loopIndex, msUntilTop, runnersInRace }: LiveTickerProps) {
   const { t } = useTranslation();
   return (
-    <dl
-      aria-live="off"
-      className="m-0 grid grid-cols-3 border-2 border-ink bg-forest px-2 py-3 text-paper"
-    >
-      <TickerFigure label={t('live.ticker.loop')} value={loopIndex} />
+    <dl aria-live="off" className="m-0 flex border-2 border-ink bg-card text-ink">
+      <TickerFigure tone="paper" label={t('live.ticker.loop')} value={loopIndex} />
       <TickerFigure
+        tone="sky"
         label={t('live.ticker.top-in')}
         value={formatLoopDuration(msUntilTop)}
         isTimer
       />
-      <TickerFigure label={t('live.ticker.in-race')} value={runnersInRace} />
+      <TickerFigure tone="forest" label={t('live.ticker.in-race')} value={runnersInRace} />
     </dl>
   );
 }

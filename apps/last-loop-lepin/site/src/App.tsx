@@ -7,6 +7,7 @@ import { ArchivesPage } from './routes/ArchivesPage';
 import { ConfirmationPage } from './routes/ConfirmationPage';
 import { NotFoundPage } from './routes/NotFoundPage';
 import { PaymentPage } from './routes/PaymentPage';
+import { ReceiptPage } from './routes/ReceiptPage';
 import { parseRoute, type RouteName } from './routes/route.core';
 import { RunnerProfilePage } from './routes/RunnerProfilePage';
 import { ShotgunPage } from './routes/ShotgunPage';
@@ -37,6 +38,7 @@ const PAGE_BY_ROUTE: Readonly<Record<RouteName, (props: PageProps) => ReactNode>
   shotgun: () => <ShotgunPage />,
   payment: () => <PaymentPage />,
   confirmation: () => <ConfirmationPage />,
+  receipt: () => <ReceiptPage />,
   team: () => <TeamPage />,
   'team-join': ({ teamCode }) => <TeamJoinPage key={teamCode} teamCode={teamCode} />,
   waiver: () => <WaiverPage />,

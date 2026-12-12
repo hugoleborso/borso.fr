@@ -47,6 +47,24 @@ export function selectSeatTally(
   return SEAT_TALLY_BY_KIND[kind](settings);
 }
 
+export function isKindFull(
+  settings: PublicRegistrationSettingsDto,
+  kind: RegistrationKindDto,
+): boolean {
+  return selectSeatTally(settings, kind).left === 0;
+}
+
+export function areOfferedKindsFull(settings: PublicRegistrationSettingsDto): boolean {
+  return listOfferedKinds(settings).every((kind) => isKindFull(settings, kind));
+}
+
+export function countOfferedSeats(settings: PublicRegistrationSettingsDto): number {
+  return listOfferedKinds(settings).reduce(
+    (total, kind) => total + selectSeatTally(settings, kind).count,
+    0,
+  );
+}
+
 const PRICE_CENTS_BY_KIND: Readonly<
   Record<RegistrationKindDto, (settings: PublicRegistrationSettingsDto) => number | null>
 > = {
@@ -233,4 +251,15 @@ export function selectKindTabState(
 ): NavigationItemState {
   if (chosenKind === kind) return 'active';
   return 'inactive';
+}
+
+export type SubmitLabelKey = 'shotgun.submitting' | 'shotgun.full.waitlist' | 'shotgun.submit';
+
+export function selectSubmitLabelKey(
+  isSubmitting: boolean,
+  isChosenKindFull: boolean,
+): SubmitLabelKey {
+  if (isSubmitting) return 'shotgun.submitting';
+  if (isChosenKindFull) return 'shotgun.full.waitlist';
+  return 'shotgun.submit';
 }

@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { selectLabel } from '../../lib/label.utils';
@@ -6,6 +7,12 @@ import type { TeamDto } from '../../lib/race.types';
 import { composeTeamJoinPath } from '../../routes/route.core';
 import { Show } from '../atoms/Show';
 import { CopyRow } from '../molecules/CopyRow';
+import { ShareLinkButton } from '../molecules/ShareLinkButton';
+
+const WAIVER_CHIP_CLASS_BY_STATE = {
+  signed: 'bg-forest text-paper',
+  missing: 'border border-ink text-ink',
+} as const;
 
 interface TeamRosterProps {
   readonly team: TeamDto;
@@ -27,14 +34,21 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
             key={member.slotIndex}
             className="flex min-h-14 items-center gap-3 border-b border-line px-3 last:border-b-0"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-forest font-display text-[15px] font-black uppercase text-paper">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-display text-[15px] font-black uppercase text-paper">
               {initialsAvatar(member.displayName).initials}
             </span>
             <span className="min-w-0 flex-1 truncate font-semibold">{member.displayName}</span>
             <span className="font-mono text-[11px] uppercase text-ink-3">
               {t(selectLabel(member.isCaptain, 'team.captain', 'team.member'))}
             </span>
-            <span className="font-mono text-[11px] uppercase">
+            <span
+              className={clsx(
+                'px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase',
+                WAIVER_CHIP_CLASS_BY_STATE[
+                  selectLabel(member.hasSignedWaiver, 'signed', 'missing')
+                ],
+              )}
+            >
               {t(selectLabel(member.hasSignedWaiver, 'team.signed', 'team.not-signed'))}
             </span>
           </li>
@@ -42,16 +56,25 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
         {Array.from({ length: freeSlots }, (_unused, index) => (
           <li
             key={`free-${index}`}
-            className="flex min-h-14 items-center border-b border-line px-3 font-mono text-[12px] uppercase text-ink-3 last:border-b-0"
+            className="flex min-h-14 items-center gap-3 border-b border-line px-3 text-ink-3 last:border-b-0"
           >
-            {t('team.free-slot')}
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-line font-display text-[15px] font-black text-paper"
+            >
+              +
+            </span>
+            <span className="min-w-0 flex-1 font-semibold">{t('team.free-slot')}</span>
+            <span className="bg-line px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-ink">
+              {t('team.free-slot-link')}
+            </span>
           </li>
         ))}
         <li className="flex flex-wrap items-center justify-between gap-2 bg-sky px-3 py-2 font-mono text-[12px] uppercase">
           <span>
             {t('team.completeness', {
               signed: team.completeness.signedCount,
-              members: team.completeness.memberCount,
+              count: team.completeness.memberCount,
               size: team.completeness.size,
             })}
           </span>
@@ -62,6 +85,7 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
       </ul>
       <Show when={freeSlots > 0}>
         <CopyRow label={t('team.join-link')} value={joinUrl} />
+        <ShareLinkButton title={team.name} url={joinUrl} />
       </Show>
     </section>
   );

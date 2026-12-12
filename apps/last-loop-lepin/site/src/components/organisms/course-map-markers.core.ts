@@ -36,6 +36,7 @@ export interface MarkerTitleParameters {
 
 export interface RunnerMarker {
   readonly runnerKey: string;
+  readonly runnerSlug: string;
   readonly position: LatLngDto;
   readonly avatarHtml: string;
   readonly titleKey: MarkerTitleKey;
@@ -173,6 +174,7 @@ export function listRunnerMarkers(
     );
     markers.push({
       runnerKey: `${entry.runner.editionSlug}-${entry.runner.slug}`,
+      runnerSlug: entry.runner.slug,
       position: projectPosition(track, computed.fraction, pointTimeFractions),
       avatarHtml: avatarHtmlWithPhoto({
         displayName: entry.runner.displayName,
@@ -184,4 +186,27 @@ export function listRunnerMarkers(
     });
   }
   return markers;
+}
+
+// @FollowsBlueprint core-view-projection
+export function projectLoopProgressBySlug(
+  edition: RaceEditionDto,
+  ranked: readonly RankedRunnerDto[],
+  nowMs: number,
+  observedFractions: ReadonlyMap<string, number> = NO_OBSERVATIONS,
+): ReadonlyMap<string, number> {
+  const timingInputs: RaceTimingInputs = {
+    status: edition.status,
+    startsAt: edition.startsAt,
+    intervalMinutes: edition.intervalMinutes,
+  };
+  const progress = new Map<string, number>();
+  for (const entry of ranked) {
+    const projected = runnerDistanceFraction(timingInputs, entry, nowMs);
+    if (projected === null) continue;
+    const computed = overlayObservedFraction(projected, observedFractions.get(entry.runner.slug));
+    const fraction = computed.restingAtCorral ? WHOLE_LOOP_FRACTION : computed.fraction;
+    progress.set(entry.runner.slug, Math.min(fraction, WHOLE_LOOP_FRACTION));
+  }
+  return progress;
 }

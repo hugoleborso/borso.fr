@@ -29,6 +29,15 @@ const VALIDATED_ICON_SIZE_PX = 52;
 const ACCOUNT_PATH = '/compte';
 const NO_RELAY_MEMBERS: readonly TeamMemberDto[] = [];
 
+const DIALOG_CLASS =
+  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
+
+// @FollowsBlueprint ref-callback-browser-api
+function openAsModalDialog(dialog: HTMLDialogElement | null): () => void {
+  dialog?.showModal();
+  return () => dialog?.close();
+}
+
 interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;
   readonly editionSlug: string;
@@ -285,19 +294,22 @@ export function SelfPunchModal({ runner, editionSlug, onClose }: SelfPunchModalP
   const Body = BODY_BY_STATE[state.kind];
 
   return (
-    <div className="fixed inset-0 z-1000 flex items-end justify-center bg-scrim sm:items-center">
+    <dialog
+      ref={openAsModalDialog}
+      className={DIALOG_CLASS}
+      aria-label={t('self-punch.dialog-label')}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
       <button
         type="button"
         className="absolute inset-0 p-0 bg-transparent border-0"
         aria-label={t('self-punch.dismiss')}
         onClick={onClose}
       />
-      <div
-        className="relative z-1 flex w-full flex-col gap-4 border-2 border-ink bg-paper px-5 pt-5 pb-7 text-ink sm:max-w-[480px]"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('self-punch.dialog-label')}
-      >
+      <div className="relative z-1 flex w-full flex-col gap-4 border-2 border-ink bg-paper px-5 pt-5 pb-7 text-ink sm:max-w-[480px]">
         <Body
           runner={runner}
           editionSlug={editionSlug}
@@ -310,6 +322,6 @@ export function SelfPunchModal({ runner, editionSlug, onClose }: SelfPunchModalP
           onClose={onClose}
         />
       </div>
-    </div>
+    </dialog>
   );
 }

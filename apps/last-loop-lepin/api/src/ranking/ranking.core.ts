@@ -163,8 +163,18 @@ function selectCurrentRelayRunnerName(
   return memberNamesByAccountId.get(latestRun?.ranByAccountId ?? null) ?? null;
 }
 
-function countInRace(progresses: readonly RunnerProgress[]): number {
-  return progresses.filter((entry) => entry.status.kind === 'in-race').length;
+function completedLoops(progress: RunnerProgress): number {
+  return progress.status.kind === 'in-race' ? progress.status.lastLoop : progress.status.outAtLoop;
+}
+
+function isDecided(progresses: readonly RunnerProgress[]): boolean {
+  const inRace = progresses.filter((entry) => entry.status.kind === 'in-race');
+  const [survivor, ...others] = inRace;
+  if (survivor === undefined) return true;
+  if (others.length > 0) return false;
+  const rivals = progresses.filter((entry) => entry !== survivor);
+  if (rivals.length === 0) return false;
+  return rivals.every((rival) => completedLoops(rival) < completedLoops(survivor));
 }
 
 // @FollowsBlueprint core-projection
@@ -211,11 +221,11 @@ export function computeStandings(
     ),
   }));
 
-  const isLastOneStanding = countInRace(soloProgresses) <= 1 && countInRace(relayProgresses) <= 1;
+  const isEveryRaceDecided = isDecided(soloProgresses) && isDecided(relayProgresses);
   return {
     editionSlug: edition.slug,
     computedAt: now,
-    raceEnded: isRaceEndReached(edition, now) || isLastOneStanding,
+    raceEnded: isRaceEndReached(edition, now) || isEveryRaceDecided,
     ranked: rankProgresses(edition, soloProgresses, validPunches),
     relayRanked,
     fastestLap: fastestLap(edition, soloPunches),

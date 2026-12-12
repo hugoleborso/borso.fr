@@ -38,6 +38,7 @@ describe('parseRoute', () => {
     expect(parseRoute('/shotgun').name).toBe('shotgun');
     expect(parseRoute('/paiement').name).toBe('payment');
     expect(parseRoute('/confirmation').name).toBe('confirmation');
+    expect(parseRoute('/recu').name).toBe('receipt');
     expect(parseRoute('/equipe').name).toBe('team');
     expect(parseRoute('/reglement').name).toBe('waiver');
   });

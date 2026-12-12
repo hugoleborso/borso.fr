@@ -1,5 +1,11 @@
 import type { RegistrationKind } from '@domain/registration-limits.core';
-import type { PaymentStatus, SeatRequest, SeatStatus } from '@domain/seat-allocation.core';
+import type {
+  PaymentStatus,
+  SeatAllocation,
+  SeatRequest,
+  SeatStatus,
+} from '@domain/seat-allocation.core';
+import type { EditionSettings } from '../edition/edition-settings.core';
 import type { PaymentInstructions, PaymentMethod } from './payment-method.core';
 
 export type { RegistrationKind } from '@domain/registration-limits.core';
@@ -119,11 +125,14 @@ export interface RegistrationView {
   readonly role: ParticipantRole;
   readonly status: SeatStatus;
   readonly rank: number | null;
+  readonly waitlistPosition: number | null;
   readonly deadline: string | null;
   readonly requestedAt: string;
   readonly paymentStatus: PaymentStatus;
+  readonly paymentMethod: PaymentMethod;
   readonly paymentReference: string;
   readonly transferDeclaredAt: string | null;
+  readonly paidAt: string | null;
   readonly paymentInstructions: PaymentInstructions | null;
   readonly amountDueCents: number | null;
   readonly bibLabel: string | null;
@@ -131,6 +140,18 @@ export interface RegistrationView {
   readonly whatsappUrl: string | null;
   readonly team: TeamView | null;
   readonly waiver: WaiverStatus;
+}
+
+export interface RegistrationFacts {
+  readonly request: ShotgunRequestRecord;
+  readonly role: ParticipantRole;
+  readonly allocation: SeatAllocation;
+  readonly settings: EditionSettings;
+  readonly bib: number | null;
+  readonly team: TeamView | null;
+  readonly waiver: WaiverAcceptance | null;
+  readonly currentWaiverVersion: string;
+  readonly waitlistPosition: number | null;
 }
 
 export interface AdminRegistrationRow {

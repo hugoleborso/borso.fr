@@ -5,6 +5,7 @@ import {
   isHolding,
   type SeatRequest,
   selectSweepActions,
+  selectWaitlistPosition,
 } from './seat-allocation.core';
 
 const OPENING = new Date('2027-01-17T12:00:00Z');
@@ -272,5 +273,54 @@ describe('countSeatsLeft', () => {
         { solo: 1, relay: 0 },
       ),
     ).toEqual({ solo: 0, relay: 0 });
+  });
+});
+
+function waitlistPosition(
+  requests: readonly SeatRequest[],
+  requestId: string,
+  seats = { solo: 3, relay: 1 },
+) {
+  return selectWaitlistPosition(requests, allocateSeats(requests, seats, NOW), requestId);
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('selectWaitlistPosition', () => {
+  const field = [
+    request('bob', { requestedAt: hoursAfterOpening(0.1) }),
+    request('camille', { requestedAt: hoursAfterOpening(0.2) }),
+    request('dana', { requestedAt: hoursAfterOpening(0.3) }),
+    request('eli', { requestedAt: hoursAfterOpening(0.4) }),
+    request('fay', { requestedAt: hoursAfterOpening(0.5) }),
+    request('gil', { requestedAt: hoursAfterOpening(0.6) }),
+    request('lou', { requestedAt: hoursAfterOpening(0.7) }),
+    request('team-a', { kind: 'relay', requestedAt: hoursAfterOpening(0.05) }),
+    request('team-b', { kind: 'relay', requestedAt: hoursAfterOpening(0.06) }),
+  ];
+
+  it('counts Lou fourth on the waiting list behind Eli, Fay and Gil, not seventh overall', () => {
+    expect(waitlistPosition(field, 'lou')).toBe(4);
+  });
+
+  it('puts the first runner past the seats first on the list', () => {
+    expect(waitlistPosition(field, 'eli')).toBe(1);
+  });
+
+  it('leaves the waitlisted requests of the other kind out of the count', () => {
+    expect(waitlistPosition(field, 'team-b')).toBe(1);
+  });
+
+  it('gives no position to a request that holds a seat', () => {
+    expect(waitlistPosition(field, 'bob')).toBeNull();
+  });
+
+  it('gives no position to a request it does not know', () => {
+    expect(waitlistPosition(field, 'nobody')).toBeNull();
+  });
+
+  it('gives no position to a waitlisted allocation whose request is missing from the list', () => {
+    const allocations = allocateSeats(field, { solo: 3, relay: 1 }, NOW);
+    const withoutLou = field.filter((entry) => entry.id !== 'lou');
+    expect(selectWaitlistPosition(withoutLou, allocations, 'lou')).toBeNull();
   });
 });

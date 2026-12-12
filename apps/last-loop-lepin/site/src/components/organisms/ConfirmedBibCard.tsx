@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { formatRaceDate } from '../../lib/formatters.utils';
+import { formatRaceDays } from '../../lib/formatters.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto, RegistrationDto } from '../../lib/race.types';
 import { Icon } from '../atoms/Icon';
@@ -63,7 +63,9 @@ export function ConfirmedBibCard({
           ))}
         </div>
         <div className="flex flex-wrap justify-between gap-2 bg-sky px-4 py-2 font-mono text-[12px] uppercase">
-          <span>{formatRaceDate(new Date(edition.startsAt), locale)}</span>
+          <span>
+            {formatRaceDays(new Date(edition.startsAt), new Date(edition.endsAt), locale)}
+          </span>
           <span>{t('spectator.location')}</span>
         </div>
       </div>

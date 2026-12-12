@@ -1,3 +1,4 @@
+import { buildBibText } from '@domain/bib-label.core';
 import type { RankedRunnerDto } from '../../lib/race.types';
 
 export type RunnerListFilter = 'all' | 'followed' | 'out';
@@ -23,10 +24,17 @@ function normalise(text: string): string {
   return text.normalize(DECOMPOSED_FORM).replace(DIACRITIC_MARKS, '').toLowerCase().trim();
 }
 
+const BIB_MARK = /^#/;
+
+function isMatchingBib(bib: number | null, wanted: string): boolean {
+  if (bib === null) return false;
+  return normalise(buildBibText(bib)) === wanted.replace(BIB_MARK, '');
+}
+
 function isMatchingSearch(entry: RankedRunnerDto, search: string): boolean {
   const wanted = normalise(search);
   if (normalise(entry.runner.displayName).includes(wanted)) return true;
-  return entry.runner.bib?.toString() === wanted;
+  return isMatchingBib(entry.runner.bib, wanted);
 }
 
 function isOut(entry: RankedRunnerDto): boolean {

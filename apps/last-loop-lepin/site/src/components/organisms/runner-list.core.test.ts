@@ -69,6 +69,36 @@ describe('filterRunnerList', () => {
   });
 });
 
+describe('filterRunnerList with relay teams', () => {
+  const teams = [runner('lacustres', 'Les Lacustres', 1001), runner('raclette', 'Raclette', 1010)];
+
+  it('finds a relay team by its R bib, in either case', () => {
+    const upper = filterRunnerList(teams, { filter: 'all', search: 'R1', followedSlugs: NOBODY });
+    const lower = filterRunnerList(teams, { filter: 'all', search: 'r10', followedSlugs: NOBODY });
+    expect(upper.map((entry) => entry.runner.slug)).toEqual(['lacustres']);
+    expect(lower.map((entry) => entry.runner.slug)).toEqual(['raclette']);
+  });
+
+  it('does not take the number inside an R bib for a solo bib', () => {
+    const listed = filterRunnerList(teams, { filter: 'all', search: '1', followedSlugs: NOBODY });
+    expect(listed).toEqual([]);
+  });
+
+  it('never matches a runner who has no bib on the bib search', () => {
+    const listed = filterRunnerList(RANKED, {
+      filter: 'all',
+      search: 'null',
+      followedSlugs: NOBODY,
+    });
+    expect(listed).toEqual([]);
+  });
+
+  it('accepts a solo bib written with its hash', () => {
+    const listed = filterRunnerList(RANKED, { filter: 'all', search: '#9', followedSlugs: NOBODY });
+    expect(listed.map((entry) => entry.runner.slug)).toEqual(['mathis']);
+  });
+});
+
 describe('countRunnerList', () => {
   it('counts the runners in race and out', () => {
     expect(countRunnerList(RANKED)).toEqual({ inRace: 3, out: 1 });
