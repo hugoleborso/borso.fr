@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
 import { ApiError, api } from '../api';
 
 // @FollowsBlueprint query-module
@@ -118,6 +119,8 @@ export function useRequestSeat() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
+    retry: shouldRetryThrottledClick,
+    retryDelay: () => pickThrottledRetryDelay(Math.random),
     onSuccess: (answer, variables) => {
       queryClient.setQueryData(registrationKeys.mine(variables.editionSlug), answer);
     },

@@ -1,9 +1,14 @@
 import { z } from 'zod';
+import { ApiError } from '../../site/src/lib/api-error';
+import {
+  pickThrottledRetryDelay,
+  shouldRetryThrottledClick,
+} from '../../site/src/lib/throttled-click.utils';
 
 const SIGN_INS = 500;
 const EDITION_SLUG = 'lepin-2027';
 const PREVIEW_ORGANISER_EMAIL = 'organiser@last-loop-lepin.test';
-const SIGN_IN_BATCH_SIZE = 50;
+const SIGN_IN_BATCH_SIZE = 5;
 const SESSION_COOKIE_PATTERN = /lastloop_session=([^;]+)/;
 const SERVER_ERROR_STATUS = 500;
 const PROFILE = {
@@ -14,6 +19,8 @@ const PROFILE = {
   licenceOrPpsNumber: null,
 };
 
+let throttledRetries = 0;
+
 const seededSchema = z.object({ edition: z.string() });
 const settingsSchema = z.object({ registration: z.object({ soloSeats: z.number() }) });
 const rowsSchema = z.object({ registrations: z.array(z.object({ status: z.string() })) });
@@ -22,10 +29,17 @@ function readPreviewUrl(): string {
   const previewUrl = process.env.PREVIEW_URL;
   if (previewUrl === undefined || previewUrl.length === 0) {
     throw new Error(
-      'Set PREVIEW_URL to the preview origin, e.g. https://pr-123.last-loop-lepin.borso.fr',
+      'Set PREVIEW_URL to the preview site origin, e.g. https://last-loop-lepin-pr-123.preview.borso.fr',
     );
   }
   return previewUrl.replace(/\/+$/, '');
+}
+
+function composeApiOrigin(previewUrl: string): string {
+  const url = new URL(previewUrl);
+  const [siteLabel, ...domain] = url.hostname.split('.');
+  url.hostname = [`${siteLabel}-api`, ...domain].join('.');
+  return url.origin;
 }
 
 async function callPreview(
@@ -33,7 +47,7 @@ async function callPreview(
   path: string,
   init: { method?: string; cookie?: string; body?: unknown } = {},
 ): Promise<Response> {
-  return fetch(`${previewUrl}${path}`, {
+  return fetch(`${composeApiOrigin(previewUrl)}${path}`, {
     method: init.method ?? 'GET',
     headers: {
       'content-type': 'application/json',
@@ -71,6 +85,20 @@ async function signInEveryRunner(previewUrl: string): Promise<readonly string[]>
   return cookies;
 }
 
+async function clickLikeTheSite(previewUrl: string, cookie: string): Promise<number> {
+  for (let failureCount = 0; ; failureCount += 1) {
+    const answer = await callPreview(previewUrl, '/api/shotgun-requests', {
+      method: 'POST',
+      cookie,
+      body: { editionSlug: EDITION_SLUG, kind: 'solo' },
+    });
+    const error = new ApiError(answer.status, null);
+    if (answer.ok || !shouldRetryThrottledClick(failureCount, error)) return answer.status;
+    throttledRetries += 1;
+    await new Promise((resolve) => setTimeout(resolve, pickThrottledRetryDelay(Math.random)));
+  }
+}
+
 async function runBurst(): Promise<void> {
   const previewUrl = readPreviewUrl();
   const seeded = await callPreview(previewUrl, '/api/__test/seed?fixture=registration-open', {
@@ -84,14 +112,7 @@ async function runBurst(): Promise<void> {
 
   const startedAt = Date.now();
   const statuses = await Promise.all(
-    cookies.map(async (cookie) => {
-      const answer = await callPreview(previewUrl, '/api/shotgun-requests', {
-        method: 'POST',
-        cookie,
-        body: { editionSlug: EDITION_SLUG, kind: 'solo' },
-      });
-      return answer.status;
-    }),
+    cookies.map(async (cookie) => clickLikeTheSite(previewUrl, cookie)),
   );
   const burstMilliseconds = Date.now() - startedAt;
 
@@ -108,8 +129,15 @@ async function runBurst(): Promise<void> {
     clicks: statuses.length,
     created: statuses.filter((status) => status === 201).length,
     serverErrors: statuses.filter((status) => status >= SERVER_ERROR_STATUS).length,
+    statusCounts: Object.fromEntries(
+      [...new Set(statuses)].map((status) => [
+        status,
+        statuses.filter((each) => each === status).length,
+      ]),
+    ),
     seats: settings.registration.soloSeats,
     holders: rows.filter((row) => row.status === 'holding').length,
+    throttledRetries,
     burstMilliseconds,
   };
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
