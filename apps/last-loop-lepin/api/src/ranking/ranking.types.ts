@@ -2,6 +2,7 @@ import type { Runner } from '../runner/runner.types';
 
 export type RunnerStatus =
   | { readonly kind: 'in-race'; readonly lastLoop: number }
+  | { readonly kind: 'finisher'; readonly lastLoop: number }
   | { readonly kind: 'dnf'; readonly outAtLoop: number; readonly reason: OutReason };
 
 export type OutReason = 'late' | 'manual' | 'did-not-start';

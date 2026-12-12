@@ -17,10 +17,6 @@
     "brand": "Last Loop Lépin",
     "race": "Course",
     "archives": "Archives",
-    "theme": "Thème",
-    "theme-auto": "Auto",
-    "theme-day": "Jour",
-    "theme-night": "Nuit",
     "account": "Compte",
     "live": "Live",
     "home": "Accueil",
@@ -87,6 +83,7 @@
     "header-no-bib": "Rang {{rank}}",
     "standing": {
       "in-race": "En course · B{{loop}}",
+      "finisher": "Finisher · B{{loop}}",
       "did-not-finish": "DNF · B{{loop}}",
       "did-not-start": "DNS · B{{loop}}"
     },
@@ -412,8 +409,7 @@
       "paid-amount": "{{amount}} · payé",
       "whatsapp": "Groupe WhatsApp",
       "receipt": "Reçu"
-    },
-    "preferences": "Préférences"
+    }
   },
   "not-found": {
     "image-alt": "Page introuvable",
@@ -641,6 +637,7 @@
     "list-empty": "Aucun coureur ici.",
     "where": {
       "in-race": "B{{loop}}",
+      "finisher": "Finisher · B{{loop}}",
       "did-not-finish": "DNF · B{{loop}}",
       "did-not-start": "DNS"
     },

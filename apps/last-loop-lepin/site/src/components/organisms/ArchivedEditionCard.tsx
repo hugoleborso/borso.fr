@@ -5,7 +5,7 @@ import { formatRaceDate } from '../../lib/formatters.utils';
 import { useArchivedEditionPodium } from '../../lib/queries/standings';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { composeEditionRunnerPath } from '../../routes/route.core';
-import { selectFinalStanding } from '../../routes/runner-profile.core';
+import { isOutStanding, selectFinalStanding } from '../../routes/runner-profile.core';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
@@ -15,6 +15,7 @@ const STANDING_ICON_SIZE_PX = 44;
 
 const WHERE_KEY_BY_STANDING = {
   'in-race': 'common.loop-short',
+  finisher: 'live.where.finisher',
   'did-not-finish': 'live.where.did-not-finish',
   'did-not-start': 'live.where.did-not-start',
 } as const;
@@ -56,7 +57,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
               <Icon name="course" size={STANDING_ICON_SIZE_PX} />
             </span>
             <span className="font-display text-[34px] font-black leading-none tabular-nums">
-              {archive.data?.inRaceCount ?? 0}
+              {archive.data?.standingCount ?? 0}
             </span>
             <span className="font-mono text-[10px] uppercase">{t('archives.standing')}</span>
           </div>
@@ -87,7 +88,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
                   <span
                     className={clsx(
                       'shrink-0 uppercase',
-                      standing.kind === 'in-race' ? 'text-ink' : 'text-rust',
+                      isOutStanding(standing) ? 'text-rust' : 'text-ink',
                     )}
                   >
                     {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}

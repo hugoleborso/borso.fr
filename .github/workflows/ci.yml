@@ -225,6 +225,7 @@ jobs:
       - run: pnpm --filter "@borso-app/*" run synth
         env:
           CDK_DEFAULT_ACCOUNT: '000000000000'
+          LAST_LOOP_LEPIN_ORGANISER_EMAILS: ${{ vars.LAST_LOOP_LEPIN_ORGANISER_EMAILS }}
       - run: pnpm exec knip
 
   # Which apps this change actually touches. An `infra/cdk` change means all of

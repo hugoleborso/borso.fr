@@ -6,7 +6,6 @@ import { App } from './App';
 import './i18n/i18n';
 import { initSentry } from './observability/sentry';
 import './styles/tokens.css';
-import { startThemeStore } from './theme/theme.store';
 
 initSentry();
 
@@ -20,8 +19,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-startThemeStore(queryClient);
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

@@ -33,7 +33,7 @@ const podiumResponseSchema = z.object({
   ),
   loopCount: z.number(),
   starterCount: z.number(),
-  inRaceCount: z.number(),
+  standingCount: z.number(),
 });
 
 const eventsResponseSchema = z.object({
@@ -103,7 +103,7 @@ describe('ranking controller', () => {
     const response = await app.request('/api/standings/lepin-2026');
     const body = standingsResponseSchema.parse(await response.json());
     expect(body.standings.ranked[0]?.runner.slug).toBe('alice');
-    expect(body.standings.ranked[0]?.status.kind).toBe('in-race');
+    expect(body.standings.ranked[0]?.status.kind).toBe('finisher');
     expect(body.standings.ranked[1]?.runner.slug).toBe('bob');
     expect(body.standings.ranked[1]?.status.kind).toBe('dnf');
   });
@@ -191,8 +191,8 @@ describe('ranking controller', () => {
     expect(body.podium.map((entry) => entry.runner.slug)).toEqual(['alice', 'bob']);
     expect(body.loopCount).toBe(2);
     expect(body.starterCount).toBe(2);
-    expect(body.inRaceCount).toBe(1);
-    expect(body.podium[0]?.status).toEqual({ kind: 'in-race', lastLoop: 2 });
+    expect(body.standingCount).toBe(1);
+    expect(body.podium[0]?.status).toEqual({ kind: 'finisher', lastLoop: 2 });
   });
 
   it('returns 404 on the podium of an unknown edition', async () => {

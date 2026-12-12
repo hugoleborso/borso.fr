@@ -61,7 +61,7 @@ describe('summariseArchivedEdition', () => {
   it('counts the deepest loop reached, in race or out', () => {
     const summary = summariseArchivedEdition(
       standingsOf([
-        ranked('a', { kind: 'in-race', lastLoop: 12 }),
+        ranked('a', { kind: 'finisher', lastLoop: 12 }),
         ranked('b', { kind: 'dnf', outAtLoop: 15, reason: 'manual' }),
       ]),
     );
@@ -80,15 +80,15 @@ describe('summariseArchivedEdition', () => {
     expect(summary.starterCount).toBe(3);
   });
 
-  it('counts the runners still in race at the end as standing', () => {
+  it('counts the finishers as standing', () => {
     const summary = summariseArchivedEdition(
       standingsOf([
-        ranked('a', { kind: 'in-race', lastLoop: 15 }),
-        ranked('b', { kind: 'in-race', lastLoop: 15 }),
+        ranked('a', { kind: 'finisher', lastLoop: 15 }),
+        ranked('b', { kind: 'finisher', lastLoop: 15 }),
         ranked('c', { kind: 'dnf', outAtLoop: 12, reason: 'late' }),
       ]),
     );
-    expect(summary.inRaceCount).toBe(2);
+    expect(summary.standingCount).toBe(2);
   });
 
   it('answers zero loops and zero starters for an edition with no runner', () => {
@@ -96,7 +96,7 @@ describe('summariseArchivedEdition', () => {
       podium: [],
       loopCount: 0,
       starterCount: 0,
-      inRaceCount: 0,
+      standingCount: 0,
     });
   });
 });

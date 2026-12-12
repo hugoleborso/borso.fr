@@ -53,7 +53,7 @@ import type {
   StationDto,
   StationPassageDto,
 } from '../lib/race.types';
-import { countRunnersInRace } from '../lib/runner-status.utils';
+import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
 const EMPTY_RELAY_RANKED: readonly RankedRelayTeamDto[] = [];
@@ -158,7 +158,7 @@ export function SpectatorPage() {
             <LiveTicker
               loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
               msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
-              runnersInRace={countRunnersInRace(ranked)}
+              runnersInRace={countStandingRunners(ranked)}
             />
             <Show when={toggleFollow.isError}>
               <p role="alert" className="m-0 font-mono text-[12px] text-danger">

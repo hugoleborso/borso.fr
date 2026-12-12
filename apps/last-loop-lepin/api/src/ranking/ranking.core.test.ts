@@ -54,6 +54,12 @@ function punch(
 }
 
 // @FollowsBlueprint test-pure-unit
+function fullDistancePunches(slug: string): LoopPunch[] {
+  return Array.from({ length: 16 }, (_, index) =>
+    punch(slug, index + 1, `2026-09-19T${String(6 + index).padStart(2, '0')}:50:00+02:00`),
+  );
+}
+
 describe('computeStandings', () => {
   it('returns every runner in race before any punches', () => {
     const now = new Date('2026-09-19T06:30:00+02:00');
@@ -108,7 +114,7 @@ describe('computeStandings', () => {
     ];
     const standings = computeStandings(EDITION, RUNNERS, punches, [], now);
     const alice = standings.ranked.find((entry) => entry.runner.slug === 'alice');
-    expect(alice?.status).toEqual({ kind: 'in-race', lastLoop: 2 });
+    expect(alice?.status).toEqual({ kind: 'finisher', lastLoop: 2 });
     expect(alice?.lastFinishedAt).toEqual(new Date('2026-09-19T07:55:00+02:00'));
   });
 
@@ -339,7 +345,7 @@ describe('computeStandings', () => {
     const standings = computeStandings(EDITION, RUNNERS, punches, [], now);
     expect(standings.raceEnded).toBe(true);
     expect(standings.ranked[0]?.runner.slug).toBe('alice');
-    expect(standings.ranked[0]?.status.kind).toBe('in-race');
+    expect(standings.ranked[0]?.status.kind).toBe('finisher');
   });
 
   it('treats a punch with a missing intermediate loop as still in-race up to the gap', () => {
@@ -357,7 +363,7 @@ describe('computeStandings', () => {
     expect(alice?.status).toEqual({ kind: 'dnf', outAtLoop: 1, reason: 'late' });
   });
 
-  it('keeps the winner in race once the field is decided, however many tops pass after', () => {
+  it('makes the winner a finisher once the field is decided, however many tops pass after', () => {
     const tops = ['10:30', '11:30', '21:59', '23:30'];
     const punches = [
       punch('alice', 1, '2026-09-19T06:55:00+02:00'),
@@ -374,7 +380,7 @@ describe('computeStandings', () => {
       expect(
         standings.ranked.map((entry) => [entry.runner.slug, entry.rank, entry.status]),
       ).toEqual([
-        ['alice', 1, { kind: 'in-race', lastLoop: 3 }],
+        ['alice', 1, { kind: 'finisher', lastLoop: 3 }],
         ['bob', 2, { kind: 'dnf', outAtLoop: 2, reason: 'late' }],
         ['carla', 3, { kind: 'dnf', outAtLoop: 1, reason: 'late' }],
       ]);
@@ -432,14 +438,14 @@ describe('computeStandings', () => {
     expect(standings.fastestLap).toEqual([]);
   });
 
-  it('keeps full-distance finishers in-race when standings are recomputed long after endsAt', () => {
+  it('makes full-distance runners finishers when standings are recomputed long after endsAt', () => {
     const now = new Date('2026-09-21T22:30:00+02:00');
     const punches = Array.from({ length: 16 }, (_, index) =>
       punch('alice', index + 1, `2026-09-19T${String(6 + index).padStart(2, '0')}:55:00+02:00`),
     );
     const standings = computeStandings(EDITION, RUNNERS, punches, [], now);
     const alice = standings.ranked.find((entry) => entry.runner.slug === 'alice');
-    expect(alice?.status).toEqual({ kind: 'in-race', lastLoop: 16 });
+    expect(alice?.status).toEqual({ kind: 'finisher', lastLoop: 16 });
     expect(standings.raceEnded).toBe(true);
   });
 
@@ -480,7 +486,7 @@ describe('computeStandings', () => {
       'bob',
       'carla',
     ]);
-    expect(standings.ranked.slice(0, 3).every((entry) => entry.status.kind === 'in-race')).toBe(
+    expect(standings.ranked.slice(0, 3).every((entry) => entry.status.kind === 'finisher')).toBe(
       true,
     );
     expect(standings.ranked.slice(0, 3).map((entry) => entry.rank)).toEqual([1, 2, 3]);
@@ -816,5 +822,44 @@ describe('computeStandings with relay teams and runners who did not start', () =
       RELAYS,
     );
     expect(standings.raceEnded).toBe(true);
+  });
+
+  it('makes every solo runner and relay team still standing at endsAt a finisher', () => {
+    const now = new Date('2026-09-19T22:30:00+02:00');
+    const punches = ['alice', 'bob', 'lacustres', 'raclette'].flatMap(fullDistancePunches);
+    const standings = computeStandings(
+      EDITION,
+      [...RUNNERS.slice(0, 2), ...RELAY_TEAMS],
+      punches,
+      [],
+      now,
+      RELAYS,
+    );
+    expect(standings.ranked.map((entry) => entry.status)).toEqual([
+      { kind: 'finisher', lastLoop: 16 },
+      { kind: 'finisher', lastLoop: 16 },
+    ]);
+    expect(standings.relayRanked.map((entry) => entry.status.kind)).toEqual([
+      'finisher',
+      'finisher',
+    ]);
+  });
+
+  it('makes the runners still standing finishers once an organiser finishes the edition early', () => {
+    const now = new Date('2026-09-19T08:30:00+02:00');
+    const punches = ['alice', 'bob'].flatMap((slug) => [
+      punch(slug, 1, '2026-09-19T06:50:00+02:00'),
+      punch(slug, 2, '2026-09-19T07:50:00+02:00'),
+    ]);
+    const finishedEdition: RaceEdition = { ...EDITION, status: 'finished' };
+    const runners = RUNNERS.slice(0, 2);
+    expect(
+      computeStandings(EDITION, runners, punches, [], now).ranked.map((entry) => entry.status.kind),
+    ).toEqual(['in-race', 'in-race']);
+    expect(
+      computeStandings(finishedEdition, runners, punches, [], now).ranked.map(
+        (entry) => entry.status.kind,
+      ),
+    ).toEqual(['finisher', 'finisher']);
   });
 });

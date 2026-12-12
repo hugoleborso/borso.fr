@@ -61,6 +61,7 @@ export interface LoopPunchDto {
 
 export type RunnerStatusDto =
   | { readonly kind: 'in-race'; readonly lastLoop: number }
+  | { readonly kind: 'finisher'; readonly lastLoop: number }
   | { readonly kind: 'dnf'; readonly outAtLoop: number; readonly reason: OutReasonDto };
 
 export type OutReasonDto = 'late' | 'manual' | 'did-not-start';

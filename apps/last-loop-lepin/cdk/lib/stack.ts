@@ -92,11 +92,9 @@ export interface BuildLastLoopLepinAppStackProps {
   readonly organiserBootstrapEmails?: string;
 }
 
-function requireProductionSetting(value: string | undefined, contextKey: string): string {
+function requireProductionSetting(value: string | undefined, settingSource: string): string {
   if (value === undefined) {
-    throw new Error(
-      `${APP_SLUG}: prod needs the ${contextKey} context value in cdk.json, or nobody can open the admin.`,
-    );
+    throw new Error(`${APP_SLUG}: prod needs ${settingSource}, or nobody can open the admin.`);
   }
   return value;
 }
@@ -107,10 +105,13 @@ const SIGN_IN_ENVIRONMENT_BY_STAGE: Readonly<
   Record<SignInStage, (props: BuildLastLoopLepinAppStackProps) => Record<string, string>>
 > = {
   production: (props) => ({
-    GOOGLE_CLIENT_ID: requireProductionSetting(props.googleClientId, 'googleClientId:prod'),
+    GOOGLE_CLIENT_ID: requireProductionSetting(
+      props.googleClientId,
+      'the googleClientId:prod context value in cdk.json',
+    ),
     ORGANISER_BOOTSTRAP_EMAILS: requireProductionSetting(
       props.organiserBootstrapEmails,
-      'organiserBootstrapEmails:prod',
+      'the LAST_LOOP_LEPIN_ORGANISER_EMAILS repository variable',
     ),
   }),
   preview: (props) => ({

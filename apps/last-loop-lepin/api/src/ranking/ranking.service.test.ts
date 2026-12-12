@@ -46,7 +46,7 @@ describe('ranking.service', () => {
     vi.setSystemTime(new Date('2026-09-19T08:30:00+02:00'));
     const standings = await computeStandingsForEdition('lepin-2026', new Date());
     expect(standings.ranked[0]?.runner.slug).toBe('alice');
-    expect(standings.ranked[0]?.status.kind).toBe('in-race');
+    expect(standings.ranked[0]?.status.kind).toBe('finisher');
     expect(standings.ranked[1]?.status.kind).toBe('dnf');
   });
 

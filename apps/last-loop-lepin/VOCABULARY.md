@@ -215,7 +215,8 @@ Invariants: `api/src/runner/INVARIANTS.md`
 
 ## Runner status
 
-Whether a runner is still in the race, and which loop the answer refers to.
+Whether a runner is in the race, a finisher once the race is over, or out
+(did not finish, did not start), and which loop the answer refers to.
 
 Lives in: `api/src/ranking/`
 

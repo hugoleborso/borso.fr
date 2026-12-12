@@ -34,6 +34,7 @@ function readOptionalSetting(name: string): string | undefined {
 
 const errorReportingDsn = readOptionalSetting('LAST_LOOP_LEPIN_SENTRY_DSN');
 const release = readOptionalSetting('GITHUB_SHA');
+const organiserBootstrapEmails = readOptionalSetting('LAST_LOOP_LEPIN_ORGANISER_EMAILS');
 
 const prNumber = stage === 'preview' ? requirePrNumber() : undefined;
 const stackSuffix = stage === 'prod' ? 'prod' : `pr-${prNumber}`;
@@ -48,7 +49,6 @@ function readStageContext(name: string): string | undefined {
 }
 
 const googleClientId = readStageContext('googleClientId');
-const organiserBootstrapEmails = readStageContext('organiserBootstrapEmails');
 
 const env = { account, region: REGION };
 

@@ -81,15 +81,14 @@ Shape: `deliverWebPush(target: { endpoint; p256dh; auth }, payload, { vapidKeys,
 Boards: Système de design · Topo, Logo 3L, Accueil, Live, every Nuit board. No server change.
 
 Owns:
-- `site/src/styles/tokens.css` (day palette from the canvas: ink `#22281C`, paper `#F0ECE2`, card `#FBF9F3`, rust `#A8572F`, forest `#3D4F2E`, moss, sky, muted, lake, contour minor and major; night values under `[data-theme="night"]`; the existing semantic names `bg`, `ink`, `accent`… re-pointed so every current screen re-colours without edits);
-- `site/index.html` (Google Fonts link for Big Shoulders, Fraunces, IBM Plex Mono, Instrument Sans, the same mechanism as `apps/borso-fr/site/index.html`; `theme-color` meta);
-- `site/src/theme/theme-store.ts`, `site/src/theme/palette.utils.ts`, `palette.utils.test.ts` (new);
-- `site/src/components/molecules/ThemeToggle.tsx` (new), `site/src/components/organisms/NavigationBar.tsx`;
+- `site/src/styles/tokens.css` (day palette from the canvas: ink `#22281C`, paper `#F0ECE2`, card `#FBF9F3`, rust `#A8572F`, forest `#3D4F2E`, moss, sky, muted, lake, contour minor and major; night values under `@media (prefers-color-scheme: dark)` (Q.O.D. 11, 2026-12-12); the existing semantic names `bg`, `ink`, `accent`… re-pointed so every current screen re-colours without edits);
+- `site/index.html` (Google Fonts link for Big Shoulders, Fraunces, IBM Plex Mono, Instrument Sans, the same mechanism as `apps/borso-fr/site/index.html`; one `theme-color` meta per system theme);
+- no theme store, palette helper or toggle: the system theme drives the palette in CSS alone (Q.O.D. 11, 2026-12-12, replacing the stored-times store and the toggle);
 - `site/src/components/organisms/CourseMap.tsx`, `course-map.utils.ts`, `course-map.utils.test.ts`, `site/src/components/organisms/basemap.utils.ts`, `basemap.utils.test.ts`, `site/src/components/organisms/BasemapSwitcher.tsx` (new);
 - `site/src/assets/lepin-contours.json` (new, generated), `scripts/contours/generate-contours.setup.ts`, `scripts/contours/contours.utils.ts`, `contours.utils.test.ts` (new; marching squares ported from the canvas generator `topo.py`, reading Terrarium tiles at zoom 15, x 16909–16914, y 11715–11722, writing lat/lng polylines for minor and major levels);
-- `site/src/i18n/fr.json`, `en.json` (theme and basemap labels).
+- `site/src/i18n/fr.json`, `en.json` (basemap labels).
 
-`palette.utils.ts`: `selectPalette(now, edition: { sunsetAt; sunriseAt } | null, override: 'day' | 'night' | null): 'day' | 'night'`. Night holds from the current edition's `sunsetAt` until its `sunriseAt`, the override wins, and there is no edition means day.
+The night palette holds while the device's system theme is dark, and follows it live with no reload.
 
 ### S3 `google-accounts`, Google sign-in for everyone, organisers by email, the PIN removed
 
@@ -106,7 +105,7 @@ Owns:
 - `site/src/lib/google-identity.adapter.ts` (loads `accounts.google.com/gsi/client`, renders the button), `site/src/lib/queries/auth.ts`, `site/src/components/organisms/GoogleSignInButton.tsx`, `TestSignInForm.tsx` (shown only when `/api/auth/config` says `testSignIn: true`), `AccountMenu.tsx` (new); `AdminLoginForm.tsx`, `admin-login.core.ts` and test (deleted); `site/src/routes/AccountPage.tsx` (new), `site/src/routes/route.core.ts` and test (`/compte`), `site/src/App.tsx`, `site/src/routes/AdminPage.tsx`, `site/src/i18n/fr.json`, `en.json`;
 - `apps/last-loop-lepin/package.json`, `pnpm-lock.yaml` (`google-auth-library`);
 - `VOCABULARY.md` (Account, Account session, Organiser replace Admin session);
-- `docs/operator-backlog/last-loop-lepin-google-oauth-client.md` (create the OAuth client on Google Cloud, list `https://last-loop-lepin.borso.fr` and `http://localhost:5173` as origins, set the client id and the first organiser emails in `cdk.json` context).
+- `docs/operator-backlog/last-loop-lepin-google-oauth-client.md` (create the OAuth client on Google Cloud, list `https://last-loop-lepin.borso.fr` and `http://localhost:5173` as origins, set the client id in `cdk.json` context and the first organiser emails in the repository variable `LAST_LOOP_LEPIN_ORGANISER_EMAILS`).
 
 Session TTL is 30 days, since a runner must already be signed in when the shotgun opens. The organiser role is re-read at every request, so removing an email takes effect at once.
 
@@ -195,9 +194,9 @@ Owns:
 
 ## Pattern coherence
 
-- **New dependency:** `google-auth-library` (S3), decided by ADR-2026-12-11T1737. Nothing else is added. Fonts load through a Google Fonts link as `borso-fr` and `skull-king` do, so no `@fontsource` package; the night switch uses stored times, so no `suncalc`.
+- **New dependency:** `google-auth-library` (S3), decided by ADR-2026-12-11T1737. Nothing else is added. Fonts load through a Google Fonts link as `borso-fr` and `skull-king` do, so no `@fontsource` package; the night palette follows the system theme, so no `suncalc`.
 - **Moved dependency:** `web-push` moves into `@borso/shared` (S1), so the repository holds one adapter instead of two.
-- **State patterns:** theme, device id and clock all use the existing `external-store-module` blueprint (`site/src/clock-store.ts`); server state stays in TanStack Query. No new store library.
+- **State patterns:** device id and clock use the existing `external-store-module` blueprint (`site/src/clock-store.ts`); server state stays in TanStack Query. No new store library.
 - **Kept multiplicity:** the browser side of push (`push-subscription.adapter.ts`, `sw.js`) is copied from pragma's shape rather than shared. ADR-2026-12-11T1739 covers the server adapter only, and each app's service worker routes its own notification clicks. A second app importing the browser adapter would make it admissible to `@borso/shared` later.
 - **Kept leaflet:** the IGN layers and the Topo layer are Leaflet layers, so `leaflet` stays and no map library is added.
 
@@ -215,7 +214,10 @@ Owns:
 | Q8 | Station passage with a `source`; stations edited per edition | S4 `edition_settings.stations`; S5 `StationListEditor`; S7 `station_passages` | e2e: a passage at an unknown station id is refused with 400 |
 | Q9 | Self-punch only by the runner, a relay member, or an organiser | S7 `selectSelfPunchAuthority`, `requireAccount` on the route | `self-punch.controller.test.ts`: anonymous 401, other account 403 and `self_punch_refused`, runner 201 |
 | Q10 | Web Push, shared adapter, Home Screen explanation | S1, S6 | `npx tsx scripts/quality/check-shared-package-admission.ts` passes with three importers; `rg -l "from 'web-push'" apps --glob '!node_modules'` prints nothing after S1 (base: 7 files, 4 of them tests) |
-| Q11 | Stored sunset and sunrise plus a toggle | S2 `palette.utils.ts`, `theme-store.ts` | `palette.utils.test.ts` at 100 %; `rg -n suncalc apps/last-loop-lepin/package.json` prints nothing |
+| Q11 | The system theme, no toggle | S2 `tokens.css` `@media (prefers-color-scheme: dark)`, `index.html` | `rg -n "data-theme\|ThemeToggle\|lastloop.theme" apps/last-loop-lepin/site/src` prints nothing |
+| Q21 | Finisher, derived on read | `ranking.core.ts` `markFinisher` once the race is over or the edition finished; `runner-profile.core.ts` `finisher` standing | `ranking.core.test.ts` asserts `finisher` after `endsAt`, once decided and once finished early |
+| Q22 | Admin opens on Inscrits (the shotgun list) during setup, Pointage otherwise | `admin-tabs.core.ts` `selectOpeningAdminTab`, `AdminPage.tsx` | `admin-tabs.core.test.ts` |
+| Q24 | First organiser from the repository variable `LAST_LOOP_LEPIN_ORGANISER_EMAILS` | `cdk/bin/cdk.ts`, `deploy.yml`, `ci.yml` | `stack.test.ts` names the variable when it is missing; `rg -n organiserBootstrapEmails apps/last-loop-lepin/cdk.json` prints nothing |
 | Q12 | IGN Plan and Ortho, plus the Topo view | S2 `basemap.utils.ts`, `lepin-contours.json` | `rg -n arcgisonline apps/last-loop-lepin/site` prints nothing; the map shows `© IGN` on Plan and Photo |
 | Q13 | `/r/:edition/:slug` | S8 `route.core.ts`, `RunnerProfilePage.tsx` | `route.core.test.ts` parses both forms |
 | Q14 | Corrections tab calls `PUT /api/admin/punches/:id` | S7 `CorrectionPanel.tsx` | `rg -n "punches\[':id'\]\.\$put" apps/last-loop-lepin/site/src` prints one line in `lib/queries/punches.ts` |
@@ -224,7 +226,7 @@ Owns:
 | Changes → Test strategy | 100 % on the pure cores; burst test | `domain/*.core.ts`, `*.core.ts`, `*.utils.ts` in every slice | the coverage gate in pre-push |
 | Analytics | `shotgun_request_created`, `seat_won`, `seat_expired`, `bib_confirmed` (with seat-to-confirmation time), `self_punch_refused`, `push_sent`, `push_failed` (with delay) | wide-event fields set by S4, S6 and S7 services | each service test asserts its event name on the recorded wide event |
 | Zero-defect | Sentry tags `shotgun`, `payment`, `push`, `auth`; alerts | tags set in the services; alert rules in `docs/operator-backlog/last-loop-lepin-2027-sentry-alerts.md` (S6) | service tests assert the tag on a reported error |
-| Result → palette | Day palette, night at sunset | S2 | `/visual-validation` day and night boards |
+| Result → palette | Day palette, night when the system theme is dark | S2 | `/visual-validation` day and night boards |
 | Result → 375 px | Every screen at 375 px | S2, S5, S7, S8 | `/visual-validation` at 375 px |
 | Organiser tasks outside the site | Insurance, declaration, tax | (out of scope) | none |
 | Out of scope | Card payment, bank reconciliation, capture hardware, timing chips, native app | (out of scope) | none |
@@ -233,8 +235,6 @@ Owns:
 
 | State | External system | Call | History mode | When |
 |---|---|---|---|---|
-| Palette (`selectPalette`) | `document.documentElement.dataset.theme` | `theme-store.ts` sets it on subscribe and at each clock tick that changes the palette | N/A | before first paint, from `main.tsx` |
-| Palette override | `localStorage['lastloop.theme']` | `setItem` on toggle, `removeItem` on "auto" | N/A | on user action only |
 | Device id | `localStorage['lastloop.device']` | `setItem` of a random UUID when first read and absent | N/A | first push or follow action, never on load |
 | Basemap choice | `localStorage['lastloop.basemap']` | `setItem` on switch | N/A | on user action only |
 | Service worker | `navigator.serviceWorker` | `register('/sw.js')` | N/A | on the first bell or M'alerter tap, never on load |
@@ -268,7 +268,7 @@ Owns:
 - [ ] Magic numbers and strings extracted to named constants (72 h, 24 h, 30-day session, relay bib offset, slot count, schedule rate, alphabet of the reference).
 - [ ] No prose comments. `borso/no-comments` refuses every comment a machine does not read.
 - [ ] Function names describe the result, not the mechanism.
-- [ ] No `useEffect`: theme, device id and the Google script live in external stores or adapters.
+- [ ] No `useEffect`: device id and the Google script live in external stores or adapters.
 - [ ] Every visible string in `fr.json` and `en.json`; `i18n-parity.core.test.ts` passes.
 - [ ] Mobile first with `sm:`/`md:`/`lg:` on layout classes; every screen at 375 px.
 - [ ] Every pure helper lives in `<name>.utils.ts` or `<name>.core.ts` with a sibling test at 100 %.

@@ -7,7 +7,7 @@ export interface ArchivedEditionSummary {
   readonly podium: readonly RankedRunner[];
   readonly loopCount: number;
   readonly starterCount: number;
-  readonly inRaceCount: number;
+  readonly standingCount: number;
 }
 
 export interface PublicLoopFinish {
@@ -29,12 +29,12 @@ export interface LiveEvents {
 }
 
 function loopReachedBy(status: RunnerStatus): number {
-  return status.kind === 'in-race' ? status.lastLoop : status.outAtLoop;
+  return status.kind === 'dnf' ? status.outAtLoop : status.lastLoop;
 }
 
 function hasStarted(entry: RankedRunner): boolean {
-  // Stryker disable next-line ConditionalExpression,StringLiteral: equivalent mutant, an in-race status carries no reason, so the reason check alone already counts it as started.
-  return entry.status.kind === 'in-race' || entry.status.reason !== 'did-not-start';
+  // Stryker disable next-line ConditionalExpression,StringLiteral: equivalent mutant, a status still standing carries no reason, so the reason check alone already counts it as started.
+  return entry.status.kind !== 'dnf' || entry.status.reason !== 'did-not-start';
 }
 
 // @FollowsBlueprint core-view-projection
@@ -43,7 +43,7 @@ export function summariseArchivedEdition(standings: Standings): ArchivedEditionS
     podium: standings.ranked.slice(0, ARCHIVE_PODIUM_SIZE),
     loopCount: Math.max(0, ...standings.ranked.map((entry) => loopReachedBy(entry.status))),
     starterCount: standings.ranked.filter(hasStarted).length,
-    inRaceCount: standings.ranked.filter((entry) => entry.status.kind === 'in-race').length,
+    standingCount: standings.ranked.filter((entry) => entry.status.kind !== 'dnf').length,
   };
 }
 

@@ -2,7 +2,7 @@ import type { RunnerStatusDto } from '../lib/race.types';
 
 const EX_AEQUO = 'ex-aequo';
 
-export type RunnerStandingKind = 'in-race' | 'did-not-finish' | 'did-not-start';
+export type RunnerStandingKind = 'in-race' | 'finisher' | 'did-not-finish' | 'did-not-start';
 
 export interface RunnerStanding {
   readonly kind: RunnerStandingKind;
@@ -28,9 +28,14 @@ export function formatCurrentRank(
 // @FollowsBlueprint core-view-intent
 export function selectRunnerStanding(status: RunnerStatusDto): RunnerStanding {
   if (status.kind === 'in-race') return { kind: 'in-race', loopIndex: status.lastLoop + 1 };
+  if (status.kind === 'finisher') return { kind: 'finisher', loopIndex: status.lastLoop };
   const loopIndex = status.outAtLoop + 1;
   if (status.reason === 'did-not-start') return { kind: 'did-not-start', loopIndex };
   return { kind: 'did-not-finish', loopIndex };
+}
+
+export function isOutStanding(standing: RunnerStanding): boolean {
+  return standing.kind === 'did-not-finish' || standing.kind === 'did-not-start';
 }
 
 export function selectProfileEditionSlug(

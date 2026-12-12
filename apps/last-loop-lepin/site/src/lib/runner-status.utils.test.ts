@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RankedRunnerDto, RunnerStatusDto } from './race.types';
 import {
-  countRunnersInRace,
+  countStandingRunners,
   selectRunnerOutReason,
   selectRunnerStatusKind,
   selectRunnerStatusLoop,
@@ -47,6 +47,10 @@ describe('selectRunnerStatusLoop', () => {
   it('returns the loop a stopped runner went out on', () => {
     expect(selectRunnerStatusLoop(OUT_LATE)).toBe(2);
   });
+
+  it('returns the last loop a finisher completed', () => {
+    expect(selectRunnerStatusLoop({ kind: 'finisher', lastLoop: 15 })).toBe(15);
+  });
 });
 
 describe('selectRunnerOutReason', () => {
@@ -59,9 +63,9 @@ describe('selectRunnerOutReason', () => {
   });
 });
 
-describe('countRunnersInRace', () => {
+describe('countStandingRunners', () => {
   it('counts nobody in an empty field', () => {
-    expect(countRunnersInRace([])).toBe(0);
+    expect(countStandingRunners([])).toBe(0);
   });
 
   it('counts only the runners still going', () => {
@@ -70,6 +74,14 @@ describe('countRunnersInRace', () => {
       buildRankedRunner('bob', IN_RACE),
       buildRankedRunner('dan', OUT_LATE),
     ];
-    expect(countRunnersInRace(field)).toBe(2);
+    expect(countStandingRunners(field)).toBe(2);
+  });
+
+  it('counts a finisher as still standing', () => {
+    const field = [
+      buildRankedRunner('alice', { kind: 'finisher', lastLoop: 15 }),
+      buildRankedRunner('dan', OUT_LATE),
+    ];
+    expect(countStandingRunners(field)).toBe(1);
   });
 });

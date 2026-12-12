@@ -81,25 +81,27 @@
     color-scheme: light;
   }
 
-  :root[data-theme='night'] {
-    color-scheme: dark;
-    --color-paper: #141812;
-    --color-card: #1d231a;
-    --color-ink: #e6e1d3;
-    --color-rust: #d06b3c;
-    --color-rust-deep: #e08a5e;
-    --color-on-rust: #141812;
-    --color-forest: #a9c08f;
-    --color-moss: #6f8a62;
-    --color-bark: #b08a6a;
-    --color-sky: #263022;
-    --color-muted: #9ca38f;
-    --color-lake: #1f2a2a;
-    --color-contour-minor: #262e21;
-    --color-contour-major: #36402f;
-    --color-warn: #e0a84a;
-    --color-danger: #ef7166;
-    --color-fastest-lap: #c77dff;
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --color-paper: #141812;
+      --color-card: #1d231a;
+      --color-ink: #e6e1d3;
+      --color-rust: #d06b3c;
+      --color-rust-deep: #e08a5e;
+      --color-on-rust: #141812;
+      --color-forest: #a9c08f;
+      --color-moss: #6f8a62;
+      --color-bark: #b08a6a;
+      --color-sky: #263022;
+      --color-muted: #9ca38f;
+      --color-lake: #1f2a2a;
+      --color-contour-minor: #262e21;
+      --color-contour-major: #36402f;
+      --color-warn: #e0a84a;
+      --color-danger: #ef7166;
+      --color-fastest-lap: #c77dff;
+    }
   }
 
   html,
@@ -130,8 +132,10 @@
   background: var(--color-bg);
 }
 
-:root[data-theme='night'] .course-map .leaflet-tile {
-  filter: brightness(0.72) saturate(0.85);
+@media (prefers-color-scheme: dark) {
+  .course-map .leaflet-tile {
+    filter: brightness(0.72) saturate(0.85);
+  }
 }
 
 .course-map .contour-minor {

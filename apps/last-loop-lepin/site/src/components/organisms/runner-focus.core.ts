@@ -65,6 +65,7 @@ export function selectFocusRankLabel(rank: RankedRunnerDto['rank']): FocusRankLa
 
 const WHERE_KEY_BY_STANDING = {
   'in-race': 'live.where.in-race',
+  finisher: 'live.where.finisher',
   'did-not-finish': 'live.where.did-not-finish',
   'did-not-start': 'live.where.did-not-start',
 } as const;

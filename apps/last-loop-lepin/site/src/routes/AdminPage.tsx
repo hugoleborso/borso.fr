@@ -7,11 +7,11 @@ import { Show } from '../components/atoms/Show';
 import {
   ADMIN_TABS,
   type AdminTabName,
-  DEFAULT_ADMIN_TAB,
   type EditionPanelTab,
   isTabBlockedByMissingEdition,
   selectEditionNeedingFinish,
   selectEditionPanelTab,
+  selectOpeningAdminTab,
   selectTabState,
 } from '../components/organisms/admin-tabs.core';
 import { CorrectionPanel } from '../components/organisms/CorrectionPanel';
@@ -34,7 +34,7 @@ import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
-import { countRunnersInRace } from '../lib/runner-status.utils';
+import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
 
@@ -60,15 +60,21 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
   corrections: ({ edition }) => <CorrectionPanel edition={edition} />,
 };
 
+// @FollowsBlueprint ref-callback-browser-api
+function revealOpenTab(tabButton: HTMLButtonElement | null): void {
+  tabButton?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 // @FollowsBlueprint route-list-page
 export function AdminPage() {
   const { t, i18n } = useTranslation();
   const signedIn = useSignedInAccount();
   const account = signedIn.data?.account ?? null;
   const isOrganiser = account?.isOrganiser ?? false;
-  const [tab, setTab] = useState<AdminTabName>(DEFAULT_ADMIN_TAB);
+  const [chosenTab, setTab] = useState<AdminTabName | null>(null);
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
+  const tab = chosenTab ?? selectOpeningAdminTab(edition);
   const standings = useStandings(edition?.slug ?? '');
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RANKED;
@@ -94,7 +100,7 @@ export function AdminPage() {
         <div className="flex flex-col gap-3 p-6 min-h-0">
           <OrganiserBar />
           {listPresent(
-            selectEditionNeedingFinish(edition, ranked.length, countRunnersInRace(ranked)),
+            selectEditionNeedingFinish(edition, ranked.length, countStandingRunners(ranked)),
           ).map((closingEdition) => (
             <FinishRacePrompt
               key={closingEdition.slug}
@@ -106,6 +112,7 @@ export function AdminPage() {
             {ADMIN_TABS.map((entry) => (
               <button
                 key={entry.name}
+                ref={entry.name === tab ? revealOpenTab : undefined}
                 type="button"
                 className={clsx(
                   NAVIGATION_ITEM_CLASS,

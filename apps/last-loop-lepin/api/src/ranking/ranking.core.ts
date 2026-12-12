@@ -168,7 +168,7 @@ function selectCurrentRelayRunnerName(
 }
 
 function completedLoops(progress: RunnerProgress): number {
-  return progress.status.kind === 'in-race' ? progress.status.lastLoop : progress.status.outAtLoop;
+  return progress.status.kind === 'dnf' ? progress.status.outAtLoop : progress.status.lastLoop;
 }
 
 function isDecided(progresses: readonly RunnerProgress[]): boolean {
@@ -193,6 +193,11 @@ function settleField(field: readonly RunnerFacts[], expectedClosedLoop: number):
     return { progresses: progressesAt(field, expectedClosedLoop), isDecided: false };
   }
   return { progresses: progressesAt(field, decidedAt), isDecided: true };
+}
+
+function markFinisher<Entry extends RankedRunner>(entry: Entry): Entry {
+  if (entry.status.kind !== 'in-race') return entry;
+  return { ...entry, status: { kind: 'finisher', lastLoop: entry.status.lastLoop } };
 }
 
 // @FollowsBlueprint core-projection
@@ -237,12 +242,16 @@ export function computeStandings(
     ),
   }));
 
+  const raceEnded = isRaceEndReached(edition, now) || (solo.isDecided && relay.isDecided);
+  const isFieldOver = raceEnded || edition.status === 'finished';
+  const ranked = rankProgresses(edition, solo.progresses, validPunches);
+
   return {
     editionSlug: edition.slug,
     computedAt: now,
-    raceEnded: isRaceEndReached(edition, now) || (solo.isDecided && relay.isDecided),
-    ranked: rankProgresses(edition, solo.progresses, validPunches),
-    relayRanked,
+    raceEnded,
+    ranked: isFieldOver ? ranked.map(markFinisher) : ranked,
+    relayRanked: isFieldOver ? relayRanked.map(markFinisher) : relayRanked,
     fastestLap: fastestLap(edition, soloPunches),
   };
 }
@@ -269,7 +278,7 @@ function csvQuote(value: string): string {
 function formatStandingsRow(entry: Standings['ranked'][number]): string {
   const status = entry.status.kind;
   const outAtLoop = entry.status.kind === 'dnf' ? `${entry.status.outAtLoop}` : '';
-  const lastLoop = entry.status.kind === 'in-race' ? `${entry.status.lastLoop}` : '';
+  const lastLoop = entry.status.kind === 'dnf' ? '' : `${entry.status.lastLoop}`;
   const finishedIso = entry.lastFinishedAt?.toISOString() ?? '';
   return [
     `${entry.rank}`,

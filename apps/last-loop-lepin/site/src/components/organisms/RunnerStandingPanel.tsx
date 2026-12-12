@@ -9,7 +9,11 @@ import type {
   StationPassageDto,
 } from '../../lib/race.types';
 import { selectRunnerOutReason } from '../../lib/runner-status.utils';
-import { isShowingLivePosition, selectStanding } from '../../routes/runner-profile.core';
+import {
+  isOutStanding,
+  isShowingLivePosition,
+  selectStanding,
+} from '../../routes/runner-profile.core';
 import { Show } from '../atoms/Show';
 import { buildRunnerFocus, type LoopFinish, type RunnerFocusInputs } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
@@ -17,24 +21,28 @@ import { nameTimelineNode, selectLastSighting } from './station-timeline.core';
 
 const STANDING_KEY_BY_KIND = {
   'in-race': 'runner-profile.standing.in-race',
+  finisher: 'runner-profile.standing.finisher',
   'did-not-finish': 'runner-profile.standing.did-not-finish',
   'did-not-start': 'runner-profile.standing.did-not-start',
 } as const;
 
 const OUT_TITLE_KEY_BY_KIND = {
   'in-race': 'runner-profile.out-title.did-not-finish',
+  finisher: 'runner-profile.out-title.did-not-finish',
   'did-not-finish': 'runner-profile.out-title.did-not-finish',
   'did-not-start': 'runner-profile.out-title.did-not-start',
 } as const;
 
 const BADGE_CLASS_BY_KIND = {
   'in-race': 'border-ink bg-ink',
+  finisher: 'border-forest bg-forest',
   'did-not-finish': 'border-rust bg-rust',
   'did-not-start': 'border-rust bg-rust',
 } as const;
 
 const OUT_CODE_KEY_BY_KIND = {
   'in-race': 'runner-profile.out-code.did-not-finish',
+  finisher: 'runner-profile.out-code.did-not-finish',
   'did-not-finish': 'runner-profile.out-code.did-not-finish',
   'did-not-start': 'runner-profile.out-code.did-not-start',
 } as const;
@@ -91,7 +99,7 @@ export function RunnerStandingPanel({
           {t('runner-profile.validated-count', { count: validatedCount })}
         </span>
       </div>
-      <Show when={standing.kind !== 'in-race'}>
+      <Show when={isOutStanding(standing)}>
         <section className="flex border-2 border-ink bg-card">
           <div className="flex min-w-0 flex-1 flex-col gap-1 p-4">
             <span className={SECTION_LABEL_CLASS}>{t(OUT_TITLE_KEY_BY_KIND[standing.kind])}</span>

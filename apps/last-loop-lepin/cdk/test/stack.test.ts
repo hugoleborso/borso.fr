@@ -366,7 +366,7 @@ describe('last-loop-lepin app stack', () => {
     expect(() => buildBareAppStack('prod', {})).toThrow(/googleClientId:prod/);
     expect(() =>
       buildBareAppStack('prod', { googleClientId: PROD_SIGN_IN.googleClientId }),
-    ).toThrow(/organiserBootstrapEmails:prod/);
+    ).toThrow(/LAST_LOOP_LEPIN_ORGANISER_EMAILS/);
   });
 
   it('makes the test organiser the bootstrap organiser of a preview with no settings', () => {

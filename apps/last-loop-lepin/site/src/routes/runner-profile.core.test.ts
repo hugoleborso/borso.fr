@@ -8,6 +8,7 @@ import {
   selectLiveEditionSlug,
   formatCurrentRank,
   isLoadingRunnerProfile,
+  isOutStanding,
   selectProfileEditionSlug,
   selectRunnerStanding,
 } from './runner-profile.core';
@@ -61,6 +62,25 @@ describe('selectRunnerStanding', () => {
       kind: 'did-not-start',
       loopIndex: 1,
     });
+  });
+
+  it('shows a finisher on the last loop they completed', () => {
+    expect(selectRunnerStanding({ kind: 'finisher', lastLoop: 15 })).toEqual({
+      kind: 'finisher',
+      loopIndex: 15,
+    });
+  });
+});
+
+describe('isOutStanding', () => {
+  it('reads a runner who did not finish or did not start as out', () => {
+    expect(isOutStanding({ kind: 'did-not-finish', loopIndex: 4 })).toBe(true);
+    expect(isOutStanding({ kind: 'did-not-start', loopIndex: 1 })).toBe(true);
+  });
+
+  it('reads a runner in race or a finisher as standing', () => {
+    expect(isOutStanding({ kind: 'in-race', loopIndex: 4 })).toBe(false);
+    expect(isOutStanding({ kind: 'finisher', loopIndex: 15 })).toBe(false);
   });
 });
 

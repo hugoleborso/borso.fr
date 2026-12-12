@@ -4,6 +4,7 @@ import {
   ADMIN_TABS,
   selectEditionNeedingFinish,
   selectEditionPanelTab,
+  selectOpeningAdminTab,
   isRaceOverInPractice,
   isTabBlockedByMissingEdition,
   selectTabState,
@@ -21,6 +22,18 @@ describe('ADMIN_TABS', () => {
       'config',
       'setup',
     ]);
+  });
+});
+
+describe('selectOpeningAdminTab', () => {
+  it('opens on the shotgun registrations while the edition is in setup', () => {
+    expect(selectOpeningAdminTab({ status: 'setup' })).toBe('registrations');
+  });
+
+  it('opens on punch once the edition is live or finished, or when there is none', () => {
+    expect(selectOpeningAdminTab({ status: 'live' })).toBe('punch');
+    expect(selectOpeningAdminTab({ status: 'finished' })).toBe('punch');
+    expect(selectOpeningAdminTab(null)).toBe('punch');
   });
 });
 

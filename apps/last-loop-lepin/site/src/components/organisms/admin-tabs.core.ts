@@ -35,7 +35,12 @@ export const ADMIN_TABS: readonly AdminTab[] = [
   { name: 'setup', labelKey: 'admin.tab.setup' },
 ];
 
-export const DEFAULT_ADMIN_TAB: AdminTabName = 'punch';
+// @FollowsBlueprint core-view-intent
+export function selectOpeningAdminTab(
+  edition: Pick<RaceEditionDto, 'status'> | null,
+): AdminTabName {
+  return edition?.status === 'setup' ? 'registrations' : 'punch';
+}
 
 export function selectTabState(currentTab: AdminTabName, tab: AdminTabName): NavigationItemState {
   if (currentTab === tab) return 'active';

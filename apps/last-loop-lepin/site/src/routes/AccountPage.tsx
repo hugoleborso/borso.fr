@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { AccountMenu } from '../components/organisms/AccountMenu';
-import { AccountPreferences } from '../components/organisms/AccountPreferences';
 import { RegistrationSummary } from '../components/organisms/RegistrationSummary';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { Show } from '../components/atoms/Show';
@@ -41,7 +40,6 @@ export function AccountPage() {
           )}
         />
       </Show>
-      <AccountPreferences />
     </div>
   );
 }
