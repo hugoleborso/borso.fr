@@ -6,7 +6,6 @@ interface HeadlineTicketProps {
   readonly stubNote: string;
 }
 
-// @FollowsBlueprint atom-plain
 export function HeadlineTicket({
   eyebrow,
   headline,

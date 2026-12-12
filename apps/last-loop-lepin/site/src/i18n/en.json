@@ -669,6 +669,7 @@
       "rank-first": "#1 overall",
       "rank-tied": "tied",
       "bib": "{{bib}}",
+      "distance": "{{kilometres}} KM",
       "next": "Next",
       "arrival": "Finish",
       "margin": "Margin",

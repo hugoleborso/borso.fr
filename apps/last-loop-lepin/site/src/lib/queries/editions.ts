@@ -2,7 +2,7 @@ import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api';
-import { replaceEntityBySlug } from './optimistic.utils';
+import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
 
 const EDITIONS_WRITE_SCOPE = { id: 'editions-writes' } as const;
 
@@ -31,9 +31,22 @@ function rollBackTheEditionCaches(
   previousList: CachedEditionList | undefined,
   previousCurrent: CachedCurrentEdition | undefined,
 ): void {
-  if (previousList === undefined) return;
-  queryClient.setQueryData(editionKeys.list(), previousList);
+  if (previousList !== undefined) queryClient.setQueryData(editionKeys.list(), previousList);
   queryClient.setQueryData(editionKeys.current(), previousCurrent);
+}
+
+function writeTheStatusIntoTheCurrentEdition(
+  queryClient: QueryClient,
+  variables: TransitionEditionStatusVariables,
+): void {
+  const cached = queryClient.getQueryData<CachedCurrentEdition>(editionKeys.current());
+  if (cached === undefined) return;
+  queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), {
+    edition: rewriteEntityWithSlug(cached.edition, variables.slug, (edition) => ({
+      ...edition,
+      status: variables.status,
+    })),
+  });
 }
 
 async function snapshotTheEditionCaches(queryClient: QueryClient) {
@@ -189,6 +202,7 @@ export function useTransitionEditionStatus() {
             };
       if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
       writeTheCurrentEditionDerivedFrom(queryClient, nextList);
+      writeTheStatusIntoTheCurrentEdition(queryClient, variables);
       return snapshot;
     },
     onError: (_error, _variables, context) => {

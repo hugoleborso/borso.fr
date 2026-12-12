@@ -105,10 +105,6 @@ export function formatPace(durationMs: number | null): string {
   return `${minutes}'${padTwoDigits(seconds)}"`;
 }
 
-export function formatKilometres(distanceMetres: number): string {
-  return (distanceMetres / METRES_PER_KILOMETRE).toFixed(DISTANCE_DECIMALS);
-}
-
 export function formatLocaleKilometres(distanceMetres: number, locale: string): string {
   return (distanceMetres / METRES_PER_KILOMETRE).toLocaleString(locale, {
     minimumFractionDigits: DISTANCE_DECIMALS,

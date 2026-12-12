@@ -1,3 +1,4 @@
+import { i18next } from '../i18n/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   formatBibLabel,
@@ -5,7 +6,6 @@ import {
   formatElevationMetres,
   formatHourMinute,
   formatKilobytes,
-  formatKilometres,
   formatLocaleKilometres,
   formatLoopDuration,
   formatLoopIndex,
@@ -106,6 +106,15 @@ describe('formatCoveredKilometres', () => {
   it('keeps the decimal for a whole number in English', () => {
     expect(formatCoveredKilometres(6_000, 0.5, 'en-GB')).toBe('3.0');
   });
+
+  it.each([
+    { language: 'fr', expected: '5,8 KM' },
+    { language: 'en', expected: '5.8 KM' },
+  ])('reads as the canvas focus card writes it in $language', ({ language, expected }) => {
+    const translate = i18next.getFixedT(language);
+    const kilometres = formatCoveredKilometres(5_800, 1, language);
+    expect(translate('live.focus.distance', { kilometres })).toBe(expected);
+  });
 });
 
 describe('countDaysUntil', () => {
@@ -200,12 +209,6 @@ describe('formatLocaleKilometres', () => {
   it('renders metres as kilometres with two decimals in the reader locale', () => {
     expect(formatLocaleKilometres(6_528, 'fr')).toBe('6,53');
     expect(formatLocaleKilometres(5_800, 'en')).toBe('5.80');
-  });
-});
-
-describe('formatKilometres', () => {
-  it('renders metres as kilometres with two decimals', () => {
-    expect(formatKilometres(5_800)).toBe('5.80');
   });
 });
 

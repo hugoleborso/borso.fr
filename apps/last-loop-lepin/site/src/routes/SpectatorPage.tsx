@@ -191,7 +191,6 @@ export function SpectatorPage() {
                       const isFollowing = followedSlugs.has(entry.runner.slug);
                       return (
                         <RunnerFocusCard
-                          isRaceOver={isOver}
                           key={entry.runner.slug}
                           editionSlug={raceEdition.slug}
                           focus={buildRunnerFocus({
@@ -202,6 +201,8 @@ export function SpectatorPage() {
                             loopFinishes: events.data?.loopFinishes ?? EMPTY_EVENTS.loopFinishes,
                             nowMs: raceClockMs,
                           })}
+                          loopDistanceMetres={raceEdition.gpx.distanceMeters}
+                          loopFraction={progress.get(entry.runner.slug) ?? null}
                           isFollowing={isFollowing}
                           isFollowPending={toggleFollow.isPending}
                           onToggleFollow={() => {

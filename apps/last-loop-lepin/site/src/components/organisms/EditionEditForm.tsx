@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatElevationMetres, formatKilometres } from '../../lib/formatters.utils';
+import { formatElevationMetres, formatLocaleKilometres } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { listWhen } from '../../lib/optional.utils';
 import {
@@ -37,7 +37,7 @@ interface EditionEditFormProps {
 
 // @FollowsBlueprint organism-form
 export function EditionEditForm({ edition }: EditionEditFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const gpx = useGpxFile();
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const replaceEdition = useReplaceEdition();
@@ -168,7 +168,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
             <MonoNote>
               {t('admin.setup.gpx-current', {
                 distance: t('common.distance', {
-                  kilometres: formatKilometres(edition.gpx.distanceMeters),
+                  kilometres: formatLocaleKilometres(edition.gpx.distanceMeters, i18n.language),
                 }),
                 elevation: t('common.elevation-gain', {
                   metres: formatElevationMetres(edition.gpx.elevationGainMeters),

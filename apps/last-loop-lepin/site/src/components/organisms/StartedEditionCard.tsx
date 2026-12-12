@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   formatElevationMetres,
-  formatKilometres,
+  formatLocaleKilometres,
   formatTimeOfDay,
 } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
@@ -85,7 +85,7 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
         <div className="font-mono tabular-nums text-ink-3">
           {t('admin.setup.distance-line', {
             distance: t('common.distance', {
-              kilometres: formatKilometres(edition.gpx.distanceMeters),
+              kilometres: formatLocaleKilometres(edition.gpx.distanceMeters, locale),
             }),
             elevation: t('common.elevation-gain', {
               metres: formatElevationMetres(edition.gpx.elevationGainMeters),

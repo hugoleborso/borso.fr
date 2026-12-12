@@ -2,7 +2,7 @@ import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage
 import L from 'leaflet';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatElevationMetres, formatKilometres } from '../../lib/formatters.utils';
+import { formatElevationMetres, formatLocaleKilometres } from '../../lib/formatters.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto, RankedRunnerDto, StationDto } from '../../lib/race.types';
 import { recordDiagnosticEvent } from '../../observability/sentry';
@@ -145,7 +145,7 @@ export function CourseMap({
   onPickRunner,
   hasSummary = true,
 }: CourseMapProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const runnerLayerRef = useRef<L.LayerGroup | null>(null);
   const basemapLayerRef = useRef<L.LayerGroup | null>(null);
   const [basemap, setBasemap] = useState<BasemapId>(() => readSavedBasemap(deviceStorage));
@@ -257,7 +257,7 @@ export function CourseMap({
   }, [edition, ranked, now, observedFractions, t, onPickRunner]);
 
   const distance = t('common.distance', {
-    kilometres: formatKilometres(edition.gpx.distanceMeters),
+    kilometres: formatLocaleKilometres(edition.gpx.distanceMeters, i18n.language),
   });
   const elevation = t('common.elevation-gain', {
     metres: formatElevationMetres(edition.gpx.elevationGainMeters),

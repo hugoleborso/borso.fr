@@ -1,10 +1,9 @@
 import { buildRunnerBibLabel } from '@domain/bib-label.core';
 import { useTranslation } from 'react-i18next';
-import { formatHourMinute } from '../../lib/formatters.utils';
+import { formatCoveredKilometres, formatHourMinute } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { composeEditionRunnerPath } from '../../routes/route.core';
-import { selectStanding } from '../../routes/runner-profile.core';
 import { Button } from '../atoms/Button';
 import { Show } from '../atoms/Show';
 import { FollowStar } from './FollowStar';
@@ -14,12 +13,6 @@ import { nameTimelineNode } from './station-timeline.core';
 
 const MS_PER_MINUTE = 60_000;
 
-const WHERE_KEY_BY_STANDING = {
-  'in-race': 'live.where.in-race',
-  'did-not-finish': 'live.where.did-not-finish',
-  'did-not-start': 'live.where.did-not-start',
-} as const;
-
 const FIGURE_CLASS = 'flex min-w-0 flex-col gap-1 border-l-2 border-ink px-3 first:border-l-0';
 const FIGURE_LABEL_CLASS = 'font-mono text-[11px] font-semibold uppercase text-ink-3';
 const FIGURE_VALUE_CLASS = 'm-0 truncate font-display text-[18px] font-black tabular-nums';
@@ -27,28 +20,29 @@ const FIGURE_VALUE_CLASS = 'm-0 truncate font-display text-[18px] font-black tab
 interface RunnerFocusCardProps {
   readonly editionSlug: string;
   readonly focus: RunnerFocus;
+  readonly loopDistanceMetres: number;
+  readonly loopFraction: number | null;
   readonly isFollowing: boolean;
   readonly isFollowPending: boolean;
   readonly onToggleFollow: () => void;
   readonly canPunch: boolean;
   readonly onPunch: () => void;
-  readonly isRaceOver: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
 export function RunnerFocusCard({
   editionSlug,
   focus,
+  loopDistanceMetres,
+  loopFraction,
   isFollowing,
   isFollowPending,
   onToggleFollow,
   canPunch,
   onPunch,
-  isRaceOver,
 }: RunnerFocusCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { runner } = focus.entry;
-  const standing = selectStanding(focus.entry.status, isRaceOver);
   const emptyValue = t('common.empty-value');
   const rankLabel = selectFocusRankLabel(focus.entry.rank);
   return (
@@ -71,7 +65,12 @@ export function RunnerFocusCard({
             )}
             {t(rankLabel.key, rankLabel)}
             {' · '}
-            {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+            {listPresent(loopFraction).map((fraction) =>
+              t('live.focus.distance', {
+                kilometres: formatCoveredKilometres(loopDistanceMetres, fraction, i18n.language),
+              }),
+            )}
+            <Show when={loopFraction === null}>{emptyValue}</Show>
           </span>
         </a>
         <FollowStar
