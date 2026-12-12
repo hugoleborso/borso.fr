@@ -1,13 +1,13 @@
 import { buildRunnerBibLabel } from '@domain/bib-label.core';
 import { useTranslation } from 'react-i18next';
-import { formatCoveredKilometres, formatHourMinute } from '../../lib/formatters.utils';
+import { formatHourMinute } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { composeEditionRunnerPath } from '../../routes/route.core';
 import { Button } from '../atoms/Button';
 import { Show } from '../atoms/Show';
 import { FollowStar } from './FollowStar';
-import { type RunnerFocus, selectFocusRankLabel } from './runner-focus.core';
+import { type RunnerFocus, selectFocusRankLabel, selectFocusWhereLabel } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
 import { nameTimelineNode } from './station-timeline.core';
 
@@ -27,6 +27,7 @@ interface RunnerFocusCardProps {
   readonly onToggleFollow: () => void;
   readonly canPunch: boolean;
   readonly onPunch: () => void;
+  readonly isRaceOver: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -40,11 +41,19 @@ export function RunnerFocusCard({
   onToggleFollow,
   canPunch,
   onPunch,
+  isRaceOver,
 }: RunnerFocusCardProps) {
   const { t, i18n } = useTranslation();
   const { runner } = focus.entry;
   const emptyValue = t('common.empty-value');
   const rankLabel = selectFocusRankLabel(focus.entry.rank);
+  const whereLabel = selectFocusWhereLabel({
+    status: focus.entry.status,
+    isRaceOver,
+    loopDistanceMetres,
+    loopFraction,
+    language: i18n.language,
+  });
   return (
     <section className="flex flex-col gap-3 border-2 border-ink bg-card p-3">
       <div className="flex items-center gap-3">
@@ -65,12 +74,7 @@ export function RunnerFocusCard({
             )}
             {t(rankLabel.key, rankLabel)}
             {' · '}
-            {listPresent(loopFraction).map((fraction) =>
-              t('live.focus.distance', {
-                kilometres: formatCoveredKilometres(loopDistanceMetres, fraction, i18n.language),
-              }),
-            )}
-            <Show when={loopFraction === null}>{emptyValue}</Show>
+            {t(whereLabel.key, whereLabel)}
           </span>
         </a>
         <FollowStar

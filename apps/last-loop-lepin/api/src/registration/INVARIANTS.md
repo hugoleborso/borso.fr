@@ -51,7 +51,7 @@ Held by: `registration-sweep.service.test.ts` › promotes the next runner once 
 Held by: `registration-sweep.service.test.ts` › never starts the holding of a request $closure after the handover read it as first on the waitlist
 
 - A handover reads the seat count again just before it starts a holding; a save that lands after that read is undone by the next sweep, which releases the holding.
-Held by: `registration-sweep.service.test.ts` › starts no seat that a settings save took away while the sweep was settling, reading the seat count again before it hands a seat over
+Held by: `registration-sweep.service.test.ts` › starts no seat that a settings save took away before the handover read the seat count again, and releases at the next sweep a seat a save took away after that read
 
 - A handover that fails after the organiser's change is reported and never fails that change; the next sweep hands the seat over.
 Held by: `admin-registration.controller.test.ts` › answers the refund when handing the seat over fails, reports it, and leaves the handover to the sweep

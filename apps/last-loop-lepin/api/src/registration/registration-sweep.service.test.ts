@@ -192,7 +192,7 @@ describe('registration sweep', () => {
     ]);
   });
 
-  it('starts no seat that a settings save took away while the sweep was settling, reading the seat count again before it hands a seat over', async () => {
+  it('starts no seat that a settings save took away before the handover read the seat count again, and releases at the next sweep a seat a save took away after that read', async () => {
     await seedRegistrationEdition({ soloSeats: 1 });
     await clickAs('camille', 0);
     const louis = await clickAs('louis', 1);
@@ -207,6 +207,16 @@ describe('registration sweep', () => {
     expect(settled.seatsWon).toEqual([]);
     expect((await readMine(louis)).status).toBe('waitlisted');
     expect(readSentNotifications(send)).toEqual([]);
+
+    const savedAfterTheReread = async () => await Promise.resolve({ ...saved, soloSeats: 2 });
+    const handedOver = await settleSeats(savedAfterTheReread, AFTER_OPENING);
+    const { requestId } = await readMine(louis);
+    expect(handedOver.seatsWon).toEqual([requestId]);
+
+    const [nextSweep] = await sweepRegistrations(AFTER_OPENING);
+
+    expect(nextSweep?.released).toEqual([requestId]);
+    expect((await readMine(louis)).status).toBe('waitlisted');
   });
 
   it.each([

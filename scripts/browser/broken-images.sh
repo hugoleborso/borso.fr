@@ -6,7 +6,7 @@ set -euo pipefail
 
 SCAN="(async () => {
   const tags = [...document.querySelectorAll('img')].filter((img) => img.complete && img.naturalWidth === 0).map((img) => img.src.slice(0, 120));
-  const sources = new Set([...document.querySelectorAll('image')].map((image) => image.getAttribute('href') ?? ''));
+  const sources = new Set([...document.querySelectorAll('image')].map((image) => image.getAttribute('href') || image.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '').filter((source) => source !== ''));
   const decodes = await Promise.all([...sources].map((source) => Object.assign(new Image(), { src: source }).decode().then(() => [], () => [source.slice(0, 120)])));
   return JSON.stringify([...tags, ...decodes.flat()]);
 })()"

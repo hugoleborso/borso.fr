@@ -1,9 +1,11 @@
+import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import type {
   RaceEditionDto,
   RankedRunnerDto,
   StationDto,
   StationPassageDto,
 } from '../../lib/race.types';
+import { selectStanding } from '../../routes/runner-profile.core';
 import {
   currentLoopIndex,
   type LoopArrival,
@@ -59,6 +61,43 @@ export function selectFocusRankLabel(rank: RankedRunnerDto['rank']): FocusRankLa
   if (rank === 'ex-aequo') return { key: 'live.focus.rank-tied' };
   if (rank === FIRST_RANK) return { key: 'live.focus.rank-first' };
   return { key: 'live.focus.rank', rank };
+}
+
+const WHERE_KEY_BY_STANDING = {
+  'in-race': 'live.where.in-race',
+  'did-not-finish': 'live.where.did-not-finish',
+  'did-not-start': 'live.where.did-not-start',
+} as const;
+
+export type FocusWhereLabel =
+  | { readonly key: 'live.focus.distance'; readonly kilometres: string }
+  | {
+      readonly key: (typeof WHERE_KEY_BY_STANDING)[keyof typeof WHERE_KEY_BY_STANDING];
+      readonly loop: number;
+    };
+
+export interface FocusWhereInputs {
+  readonly status: RankedRunnerDto['status'];
+  readonly isRaceOver: boolean;
+  readonly loopDistanceMetres: number;
+  readonly loopFraction: number | null;
+  readonly language: string;
+}
+
+// @FollowsBlueprint core-decision
+export function selectFocusWhereLabel(inputs: FocusWhereInputs): FocusWhereLabel {
+  if (inputs.loopFraction !== null) {
+    return {
+      key: 'live.focus.distance',
+      kilometres: formatCoveredKilometres(
+        inputs.loopDistanceMetres,
+        inputs.loopFraction,
+        inputs.language,
+      ),
+    };
+  }
+  const standing = selectStanding(inputs.status, inputs.isRaceOver);
+  return { key: WHERE_KEY_BY_STANDING[standing.kind], loop: standing.loopIndex };
 }
 
 // @FollowsBlueprint core-decision

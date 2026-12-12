@@ -7,6 +7,7 @@ import {
   type RunnerFocusInputs,
   selectFocusedRunner,
   selectFocusRankLabel,
+  selectFocusWhereLabel,
 } from './runner-focus.core';
 
 const STARTS_AT = '2027-05-01T08:00:00.000Z';
@@ -149,6 +150,47 @@ describe('selectFocusRankLabel', () => {
       expect(translate(tiedLabel.key, tiedLabel)).toBe(tied);
       expect(translate(firstLabel.key, firstLabel)).toBe(first);
       expect(translate(rankedLabel.key, rankedLabel)).toBe(ranked);
+    },
+  );
+});
+
+describe('selectFocusWhereLabel', () => {
+  const LOOP_METRES = 6_700;
+  const OUT_AFTER_TWO_LOOPS = { kind: 'dnf', outAtLoop: 2, reason: 'manual' } as const;
+  const ABSENT = { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' } as const;
+  const RUNNING_LOOP_THREE = { kind: 'in-race', lastLoop: 2 } as const;
+
+  function readWhere(
+    language: string,
+    status: RunnerStatusDto,
+    loopFraction: number | null,
+    isRaceOver = false,
+  ) {
+    const label = selectFocusWhereLabel({
+      status,
+      isRaceOver,
+      loopDistanceMetres: LOOP_METRES,
+      loopFraction,
+      language,
+    });
+    return i18next.getFixedT(language)(label.key, label);
+  }
+
+  it('shows the distance covered on the loop while the runner is located', () => {
+    expect(readWhere('fr', RUNNING_LOOP_THREE, 0.5)).toBe('3,4 KM');
+    expect(readWhere('en', OUT_AFTER_TWO_LOOPS, 0.5)).toBe('3.4 KM');
+  });
+
+  it.each([
+    { language: 'fr', out: 'DNF · B3', absent: 'DNS', running: 'B3', over: 'B2' },
+    { language: 'en', out: 'DNF · L3', absent: 'DNS', running: 'L3', over: 'L2' },
+  ])(
+    'falls back to the standing of a runner the map does not locate, in $language',
+    ({ language, out, absent, running, over }) => {
+      expect(readWhere(language, OUT_AFTER_TWO_LOOPS, null)).toBe(out);
+      expect(readWhere(language, ABSENT, null)).toBe(absent);
+      expect(readWhere(language, RUNNING_LOOP_THREE, null)).toBe(running);
+      expect(readWhere(language, RUNNING_LOOP_THREE, null, true)).toBe(over);
     },
   );
 });

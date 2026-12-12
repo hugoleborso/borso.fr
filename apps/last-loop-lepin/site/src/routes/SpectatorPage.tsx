@@ -203,6 +203,7 @@ export function SpectatorPage() {
                           })}
                           loopDistanceMetres={raceEdition.gpx.distanceMeters}
                           loopFraction={progress.get(entry.runner.slug) ?? null}
+                          isRaceOver={isOver}
                           isFollowing={isFollowing}
                           isFollowPending={toggleFollow.isPending}
                           onToggleFollow={() => {

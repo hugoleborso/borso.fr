@@ -26,12 +26,16 @@ function writeTheCurrentEditionDerivedFrom(
   });
 }
 
-function rollBackTheEditionCaches(
+export function rollBackTheEditionCaches(
   queryClient: QueryClient,
   previousList: CachedEditionList | undefined,
   previousCurrent: CachedCurrentEdition | undefined,
 ): void {
   if (previousList !== undefined) queryClient.setQueryData(editionKeys.list(), previousList);
+  if (previousCurrent === undefined) {
+    void queryClient.resetQueries({ queryKey: editionKeys.current(), exact: true });
+    return;
+  }
   queryClient.setQueryData(editionKeys.current(), previousCurrent);
 }
 
