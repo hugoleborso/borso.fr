@@ -3,7 +3,6 @@ import { buildBibLabel } from '@domain/bib-label.core';
 import { CAPTAIN_SLOT_INDEX } from '@domain/registration-limits.core';
 import type { SeatAllocation } from '@domain/seat-allocation.core';
 import { type EditionSettings, selectRelayPriceCents } from '../edition/edition-settings.core';
-import type { TaggedFailure } from '../helpers/observability/error-reporting.core';
 import { buildPaymentInstructions } from './payment-method.core';
 import type {
   AdminRegistrationRow,
@@ -38,6 +37,7 @@ const HTTP_STATUS_BY_REFUSAL = {
   'runner-has-raced': 409,
   'request-not-found': 404,
   'waiver-version-unknown': 422,
+  'price-unset': 409,
 } as const satisfies Readonly<Record<RegistrationRefusal, number>>;
 
 export type RegistrationRefusalStatus =
@@ -120,10 +120,14 @@ export function listFreeSlotIndexes(
 // @FollowsBlueprint core-decision
 export function selectUnpayableRequestRefusal(
   request: ShotgunRequestRecord,
+  settings: Pick<EditionSettings, 'priceCents' | 'relayPriceCents'>,
 ): RegistrationRefusal | null {
   if (request.paymentStatus === 'refunded') return 'request-refunded';
   if (request.withdrawnAt !== null) return 'request-withdrawn';
   if (request.expiredAt !== null) return 'seat-expired';
+  if (!isRequestPaid(request) && selectAmountDueCents(request, settings) === null) {
+    return 'price-unset';
+  }
   return null;
 }
 
@@ -146,30 +150,6 @@ export function buildPaymentChange(
     paidByAccountId: payment.paidByAccountId,
     paidAmountCents: selectAmountDueCents(request, settings),
   };
-}
-
-const SHOTGUN_TAG = 'shotgun';
-const SHOTGUN_REQUEST_REFUSED = 'ShotgunRequestRefused';
-const SHOTGUN_COMMIT_CONFLICT = 'ShotgunCommitConflict';
-const COMMIT_CONFLICT_TAG_VALUE = 'commit-conflict';
-
-// @FollowsBlueprint core-decision
-export function selectShotgunFailure(
-  refusal: RegistrationRefusal | null,
-  isCommitConflict: boolean,
-): TaggedFailure | null {
-  if (refusal !== null) return { name: SHOTGUN_REQUEST_REFUSED, tags: { [SHOTGUN_TAG]: refusal } };
-  if (isCommitConflict) {
-    return { name: SHOTGUN_COMMIT_CONFLICT, tags: { [SHOTGUN_TAG]: COMMIT_CONFLICT_TAG_VALUE } };
-  }
-  return null;
-}
-
-const PAYMENT_TAG = 'payment';
-const PAYMENT_REFUSED = 'PaymentMarkRefused';
-
-export function buildPaymentRefusal(refusal: RegistrationRefusal): TaggedFailure {
-  return { name: PAYMENT_REFUSED, tags: { [PAYMENT_TAG]: refusal } };
 }
 
 export function buildRequestTeam(

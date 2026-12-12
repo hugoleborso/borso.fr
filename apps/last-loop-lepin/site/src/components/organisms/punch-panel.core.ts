@@ -153,6 +153,15 @@ export function countPunchedTiles(tiles: readonly PunchTile[]): number {
   return tiles.filter((tile) => tile.isPunched).length;
 }
 
+export type PunchTileFilter = 'to-punch' | 'punched';
+
+export function filterPunchTiles(
+  tiles: readonly PunchTile[],
+  filter: PunchTileFilter,
+): readonly PunchTile[] {
+  return tiles.filter((tile) => tile.isPunched === (filter === 'punched'));
+}
+
 export function selectRunnerBibLabel(bib: number | null): string {
   if (bib === null) return '';
   return buildRunnerBibLabel(bib);

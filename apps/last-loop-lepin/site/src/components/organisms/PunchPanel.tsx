@@ -17,6 +17,7 @@ import { CardHeader } from '../atoms/CardHeader';
 import { ErrorText } from '../atoms/ErrorText';
 import { Select } from '../atoms/Select';
 import { Show } from '../atoms/Show';
+import { PunchTileFilterChips } from './PunchTileFilterChips';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import { BibKeypad } from './BibKeypad';
 import {
@@ -25,6 +26,7 @@ import {
   describeRunnerForPunch,
   countPunchedTiles,
   EMPTY_PUNCH_OVERLAY,
+  filterPunchTiles,
   FINISH_PLACE,
   type LastMark,
   listPunchTiles,
@@ -32,6 +34,7 @@ import {
   projectPunchLoopClock,
   type PunchMode,
   type PunchOverlay,
+  type PunchTileFilter,
   type PunchTileTone,
   readPunchId,
   selectPunchTileTone,
@@ -88,6 +91,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
   const [overlay, setOverlay] = useState<PunchOverlay>(EMPTY_PUNCH_OVERLAY);
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const [mode, setMode] = useState<PunchMode>('grid');
+  const [tileFilter, setTileFilter] = useState<PunchTileFilter>('to-punch');
   const [punchPlace, setPunchPlace] = useState<string>(FINISH_PLACE);
   const [lastMark, setLastMark] = useState<LastMark | null>(null);
   const registerPunch = useRegisterPunch();
@@ -111,6 +115,11 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
           collectStationPassers(passages.data?.passages ?? EMPTY_PASSAGES, station.id, loopIndex),
         );
   const isPending = registerPunch.isPending || recordPassage.isPending;
+  const punchedCount = countPunchedTiles(tiles);
+  const countByFilter: Readonly<Record<PunchTileFilter, number>> = {
+    'to-punch': tiles.length - punchedCount,
+    punched: punchedCount,
+  };
 
   function undoPending(runner: RunnerDto, error: unknown): void {
     setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
@@ -193,7 +202,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
           <span className="font-mono tabular-nums text-ink-3">
             {t('admin.punch.progress', {
               minutes: clock.minutesToNextTop,
-              punched: countPunchedTiles(tiles),
+              punched: punchedCount,
               runners: tiles.length,
             })}
           </span>
@@ -241,8 +250,13 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
           <div className="text-ink-3">{t('admin.punch.nobody')}</div>
         </Show>
         <Show when={mode === 'grid'}>
+          <PunchTileFilterChips
+            selected={tileFilter}
+            countByFilter={countByFilter}
+            onSelect={setTileFilter}
+          />
           <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
-            {tiles.map((tile) => {
+            {filterPunchTiles(tiles, tileFilter).map((tile) => {
               const tone = selectPunchTileTone(tile.isPunched, tile.isLate);
               const runner = tile.entry.runner;
               return (

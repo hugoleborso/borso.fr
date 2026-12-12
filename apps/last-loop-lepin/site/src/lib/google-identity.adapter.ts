@@ -17,7 +17,7 @@ interface GoogleButtonOptions {
   readonly theme: 'outline';
   readonly size: 'large';
   readonly text: 'continue_with';
-  readonly shape: 'pill';
+  readonly shape: 'rectangular';
   readonly logo_alignment: 'left';
   readonly locale: string;
   readonly width: number;
@@ -140,7 +140,7 @@ export async function mountGoogleSignInButton(
     theme: 'outline',
     size: 'large',
     text: 'continue_with',
-    shape: 'pill',
+    shape: 'rectangular',
     logo_alignment: 'left',
     locale: mount.locale,
     width: selectButtonWidth(container.clientWidth),

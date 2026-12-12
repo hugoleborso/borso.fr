@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { apiUrl } from '../../lib/api';
 import { formatRaceDate } from '../../lib/formatters.utils';
@@ -6,8 +7,11 @@ import type { RaceEditionDto } from '../../lib/race.types';
 import { composeEditionRunnerPath } from '../../routes/route.core';
 import { selectFinalStanding } from '../../routes/runner-profile.core';
 import { ButtonLink } from '../atoms/ButtonLink';
+import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
+
+const STANDING_ICON_SIZE_PX = 44;
 
 const WHERE_KEY_BY_STANDING = {
   'in-race': 'common.loop-short',
@@ -28,53 +32,73 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
   const startsAt = new Date(edition.startsAt);
 
   return (
-    <article className="flex flex-col gap-3 border-2 border-ink bg-card p-4">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="m-0 font-display text-[40px] font-black leading-none">
-          {startsAt.getFullYear()}
-        </h2>
-        <span className="font-mono text-[12px] uppercase text-ink-3">
-          {formatRaceDate(startsAt, locale)}
-        </span>
-      </header>
-      <p className="m-0 font-mono text-[12px] font-semibold uppercase tracking-[0.08em]">
-        {edition.displayName}
-        {' · '}
-        {t('archives.loops-and-starters', {
-          loops: archive.data?.loopCount ?? 0,
-          starters: archive.data?.starterCount ?? 0,
-        })}
-      </p>
-      <Show when={archive.isError}>
-        <p className="m-0 text-ink-3">{t('archives.standings-unavailable')}</p>
-      </Show>
-      <ol
-        aria-label={t('archives.podium-label', { edition: edition.displayName })}
-        className="m-0 flex list-none flex-col border-t-2 border-ink p-0"
-      >
-        {podium.map((entry) => {
-          const standing = selectFinalStanding(entry.status);
-          return (
-            <li key={entry.runner.slug} className="border-b border-line last:border-b-0">
-              <a
-                href={composeEditionRunnerPath(edition.slug, entry.runner.slug)}
-                className="flex min-h-11 items-center gap-3 py-2 text-ink"
-              >
-                <span className="w-7 shrink-0 font-display text-[18px] font-black tabular-nums">
-                  {formatRank(entry.rank, t('common.ex-aequo'))}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-semibold">
-                  {entry.runner.displayName}
-                </span>
-                <span className="shrink-0 font-mono text-[12px] uppercase text-ink-3">
-                  {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="grid grid-cols-2 gap-2">
+    <article className="flex flex-col gap-3">
+      <div className="flex flex-col border-2 border-ink bg-card text-ink">
+        <div className="flex">
+          <header className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3.5">
+            <h2 className="m-0 font-display text-[64px] font-black leading-[0.92]">
+              {startsAt.getFullYear()}
+            </h2>
+            <span className="font-serif text-[17px] italic">
+              {formatRaceDate(startsAt, locale)}
+            </span>
+            <span className="font-mono text-[12px] uppercase">
+              {edition.displayName}
+              {' · '}
+              {t('archives.loops-and-starters', {
+                loops: archive.data?.loopCount ?? 0,
+                starters: archive.data?.starterCount ?? 0,
+              })}
+            </span>
+          </header>
+          <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-0.5 border-l-2 border-dashed border-ink bg-sky">
+            <span className="text-rust">
+              <Icon name="course" size={STANDING_ICON_SIZE_PX} />
+            </span>
+            <span className="font-display text-[34px] font-black leading-none tabular-nums">
+              {archive.data?.inRaceCount ?? 0}
+            </span>
+            <span className="font-mono text-[10px] uppercase">{t('archives.standing')}</span>
+          </div>
+        </div>
+        <Show when={archive.isError}>
+          <p className="m-0 border-t-2 border-dashed border-ink px-4 py-3 text-ink-3">
+            {t('archives.standings-unavailable')}
+          </p>
+        </Show>
+        <ol
+          aria-label={t('archives.podium-label', { edition: edition.displayName })}
+          className="m-0 flex list-none flex-col border-t-2 border-dashed border-ink p-0"
+        >
+          {podium.map((entry) => {
+            const standing = selectFinalStanding(entry.status);
+            return (
+              <li key={entry.runner.slug} className="border-b border-line last:border-b-0">
+                <a
+                  href={composeEditionRunnerPath(edition.slug, entry.runner.slug)}
+                  className="flex min-h-11 items-center gap-3 px-4 font-mono text-[13px] text-ink"
+                >
+                  <span className="w-7 shrink-0 font-semibold tabular-nums">
+                    {formatRank(entry.rank, t('common.ex-aequo'))}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">
+                    {entry.runner.displayName}
+                  </span>
+                  <span
+                    className={clsx(
+                      'shrink-0 uppercase',
+                      standing.kind === 'in-race' ? 'text-ink' : 'text-rust',
+                    )}
+                  >
+                    {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <ButtonLink
           size="small"
           href={apiUrl(`/api/standings/${encodeURIComponent(edition.slug)}/csv`)}

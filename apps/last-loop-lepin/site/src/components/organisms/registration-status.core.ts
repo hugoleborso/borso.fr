@@ -131,6 +131,7 @@ const REGISTRATION_REFUSALS = [
   'request-not-found',
   'waiver-version-unknown',
   'edition-not-found',
+  'price-unset',
 ] as const;
 
 export type RegistrationRefusalDto = (typeof REGISTRATION_REFUSALS)[number];

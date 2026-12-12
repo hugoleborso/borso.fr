@@ -1,6 +1,9 @@
-import type { RaceEditionDto } from '../../lib/race.types';
+import type { RaceEditionDto, RunnerStatusDto } from '../../lib/race.types';
+import { selectRunnerStatusLoop } from '../../lib/runner-status.utils';
 
 const MINUTES_TO_MS = 60_000;
+const FIRST_LOOP_INDEX = 1;
+const INSTANT_BEFORE_TOP_MS = 1;
 
 export type SpectatorView = 'waiting' | 'racing';
 
@@ -23,6 +26,33 @@ export function projectNextLoopBoundaryMs(edition: RaceEditionDto, nowMs: number
   const intervalMs = edition.intervalMinutes * MINUTES_TO_MS;
   const elapsedIntervals = Math.floor((nowMs - startMs) / intervalMs);
   return startMs + (elapsedIntervals + 1) * intervalMs;
+}
+
+// @FollowsBlueprint core-decision
+export function selectRaceClockMs(
+  edition: RaceEditionDto,
+  entries: readonly { readonly status: RunnerStatusDto }[],
+  nowMs: number,
+  isOver: boolean,
+): number {
+  if (!isOver) return nowMs;
+  const finalLoop = Math.max(
+    FIRST_LOOP_INDEX,
+    ...entries.map((entry) => selectRunnerStatusLoop(entry.status)),
+  );
+  const closingTopMs =
+    new Date(edition.startsAt).getTime() + finalLoop * edition.intervalMinutes * MINUTES_TO_MS;
+  return Math.min(nowMs, closingTopMs - INSTANT_BEFORE_TOP_MS);
+}
+
+export function listUpcomingEditions(
+  editions: readonly RaceEditionDto[],
+): readonly RaceEditionDto[] {
+  return editions
+    .filter((edition) => edition.status === 'setup')
+    .toSorted(
+      (left, right) => new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime(),
+    );
 }
 
 export function listArchivedEditions(

@@ -1,7 +1,11 @@
 import { usePushSender } from '@borso/shared/notifications/web-push';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { truncateAllTables } from '../../../test/database-utils';
+import {
+  openConnectionsForConcurrentRequests,
+  runWithWritesToTableHeld,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import {
   postJson,
   REGISTRATION_EDITION,
@@ -17,7 +21,8 @@ import {
   subscribeDevice,
 } from '../../../test/push-utils';
 import { createApp } from '../app';
-import { sweepRegistrations } from './registration-sweep.service';
+import { withdrawRequest } from './registration-facts.service';
+import { handOverFreedSeats, sweepRegistrations } from './registration-sweep.service';
 import { markRegistrationPaid } from './admin-registration.service';
 import { findMyRegistration } from './registration.service';
 
@@ -123,6 +128,37 @@ describe('registration sweep', () => {
     const [sweep] = await sweepRegistrations(later);
     expect(sweep?.seatsWon).toEqual([]);
     expect((await readMine(louis)).deadline).toBe(promised);
+  });
+
+  it('promotes the next runner once and pushes once when a withdrawal hands its seat over while the sweep runs', async () => {
+    await seedRegistrationEdition({ soloSeats: 1 });
+    const camille = await clickAs('camille', 0);
+    const louis = await clickAs('louis', 1);
+    await subscribeRunner(louis, 2);
+    const send = stubPushService();
+    const atWithdrawal = new Date(AFTER_OPENING.getTime() + 2 * HOUR_MS);
+    vi.setSystemTime(atWithdrawal);
+    await withdrawRequest((await readMine(camille)).requestId, atWithdrawal);
+    await openConnectionsForConcurrentRequests();
+
+    await runWithWritesToTableHeld(
+      'shotgun_requests',
+      3,
+      async () =>
+        await Promise.all([
+          handOverFreedSeats(REGISTRATION_EDITION, atWithdrawal),
+          sweepRegistrations(atWithdrawal),
+          handOverFreedSeats(REGISTRATION_EDITION, atWithdrawal),
+        ]),
+    );
+
+    expect(await readMine(louis)).toMatchObject({
+      status: 'holding',
+      deadline: new Date(atWithdrawal.getTime() + 72 * HOUR_MS).toISOString(),
+    });
+    expect(readSentNotifications(send)).toEqual([
+      expect.objectContaining({ endpoint: deviceEndpoint(2), title: 'Tu as une place' }),
+    ]);
   });
 
   it('lets one of a mark-paid and an expiry racing on one seat win, never both', async () => {

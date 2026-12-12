@@ -9,7 +9,7 @@ import type {
   StationPassageDto,
 } from '../../lib/race.types';
 import { selectRunnerOutReason } from '../../lib/runner-status.utils';
-import { isShowingLivePosition, selectRunnerStanding } from '../../routes/runner-profile.core';
+import { isShowingLivePosition, selectStanding } from '../../routes/runner-profile.core';
 import { Show } from '../atoms/Show';
 import { buildRunnerFocus, type LoopFinish, type RunnerFocusInputs } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
@@ -53,6 +53,7 @@ interface RunnerStandingPanelProps {
   readonly rank: string;
   readonly validatedCount: number;
   readonly liveEditionSlug: string;
+  readonly isRaceOver: boolean;
   readonly edition: RaceEditionDto | null;
   readonly stations: readonly StationDto[];
   readonly passages: readonly StationPassageDto[];
@@ -66,6 +67,7 @@ export function RunnerStandingPanel({
   rank,
   validatedCount,
   liveEditionSlug,
+  isRaceOver,
   edition,
   stations,
   passages,
@@ -73,7 +75,7 @@ export function RunnerStandingPanel({
   nowMs,
 }: RunnerStandingPanelProps) {
   const { t } = useTranslation();
-  const standing = selectRunnerStanding(entry.status);
+  const standing = selectStanding(entry.status, isRaceOver);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -110,7 +112,7 @@ export function RunnerStandingPanel({
           </div>
         </section>
       </Show>
-      <Show when={isShowingLivePosition(standing, liveEditionSlug)}>
+      <Show when={isShowingLivePosition(standing, liveEditionSlug, isRaceOver)}>
         {listPresent(edition).map((liveEdition) => {
           const focus = buildRunnerFocus({
             edition: liveEdition,

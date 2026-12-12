@@ -33,11 +33,13 @@ export function GoogleSignInButton({ clientId, onCredential }: GoogleSignInButto
 
   return (
     <div className="flex flex-col gap-2">
-      <div
-        ref={attachButton}
-        className="flex min-h-11 w-full justify-center"
-        data-testid="google-sign-in-button"
-      />
+      <div className="flex h-14 w-full items-center justify-center overflow-hidden border-2 border-ink bg-white">
+        <div
+          ref={attachButton}
+          className="flex w-full justify-center"
+          data-testid="google-sign-in-button"
+        />
+      </div>
       <Show when={isUnavailable}>
         <ErrorText>{t('account.google-unavailable')}</ErrorText>
       </Show>

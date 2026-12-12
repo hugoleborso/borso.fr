@@ -11,15 +11,15 @@ import {
 
 // @FollowsBlueprint test-pure-unit
 describe('ADMIN_TABS', () => {
-  it('lists the seven organiser tabs in order', () => {
+  it('lists the race-day tabs first, so the default punch tab shows at 375 px', () => {
     expect(ADMIN_TABS.map((tab) => tab.name)).toEqual([
-      'setup',
-      'config',
-      'registrations',
-      'runners',
       'punch',
+      'runners',
       'did-not-finish',
       'corrections',
+      'registrations',
+      'config',
+      'setup',
     ]);
   });
 });

@@ -59,6 +59,21 @@ export function selectFinalStanding(status: RunnerStatusDto): RunnerStanding {
   return selectRunnerStanding(status);
 }
 
-export function isShowingLivePosition(standing: RunnerStanding, liveEditionSlug: string): boolean {
-  return standing.kind === 'in-race' && liveEditionSlug !== '';
+export function selectStanding(status: RunnerStatusDto, isRaceOver: boolean): RunnerStanding {
+  return isRaceOver ? selectFinalStanding(status) : selectRunnerStanding(status);
+}
+
+export function hasRaceEnded(
+  edition: { readonly status: string } | null | undefined,
+  hasStandingsEnded: boolean,
+): boolean {
+  return hasStandingsEnded || edition?.status === 'finished';
+}
+
+export function isShowingLivePosition(
+  standing: RunnerStanding,
+  liveEditionSlug: string,
+  isRaceOver: boolean,
+): boolean {
+  return standing.kind === 'in-race' && liveEditionSlug !== '' && !isRaceOver;
 }

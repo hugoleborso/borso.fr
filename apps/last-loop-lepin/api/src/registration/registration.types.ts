@@ -92,7 +92,8 @@ export type RegistrationRefusal =
   | 'request-refunded'
   | 'runner-has-raced'
   | 'request-not-found'
-  | 'waiver-version-unknown';
+  | 'waiver-version-unknown'
+  | 'price-unset';
 
 export interface TeamMemberView {
   readonly slotIndex: number;

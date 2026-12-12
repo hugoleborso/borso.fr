@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   findRankedEntry,
+  hasRaceEnded,
   isShowingLivePosition,
   selectFinalStanding,
+  selectStanding,
   selectLiveEditionSlug,
   formatCurrentRank,
   isLoadingRunnerProfile,
@@ -102,11 +104,38 @@ describe('selectFinalStanding', () => {
   });
 });
 
+describe('selectStanding', () => {
+  it('names the loop being run while the race goes on, and the loop reached once it is over', () => {
+    expect(selectStanding({ kind: 'in-race', lastLoop: 3 }, false)).toEqual({
+      kind: 'in-race',
+      loopIndex: 4,
+    });
+    expect(selectStanding({ kind: 'in-race', lastLoop: 3 }, true)).toEqual({
+      kind: 'in-race',
+      loopIndex: 3,
+    });
+  });
+});
+
+describe('hasRaceEnded', () => {
+  it('ends the race on the standings signal or on the closed edition', () => {
+    expect(hasRaceEnded({ status: 'live' }, true)).toBe(true);
+    expect(hasRaceEnded({ status: 'finished' }, false)).toBe(true);
+    expect(hasRaceEnded({ status: 'live' }, false)).toBe(false);
+    expect(hasRaceEnded(undefined, false)).toBe(false);
+  });
+});
+
 describe('isShowingLivePosition', () => {
   it('shows the position of a runner still in a live race only', () => {
-    expect(isShowingLivePosition({ kind: 'in-race', loopIndex: 3 }, 'lepin-2027')).toBe(true);
-    expect(isShowingLivePosition({ kind: 'in-race', loopIndex: 3 }, '')).toBe(false);
-    expect(isShowingLivePosition({ kind: 'did-not-finish', loopIndex: 3 }, 'lepin-2027')).toBe(
+    expect(isShowingLivePosition({ kind: 'in-race', loopIndex: 3 }, 'lepin-2027', false)).toBe(
+      true,
+    );
+    expect(isShowingLivePosition({ kind: 'in-race', loopIndex: 3 }, '', false)).toBe(false);
+    expect(
+      isShowingLivePosition({ kind: 'did-not-finish', loopIndex: 3 }, 'lepin-2027', false),
+    ).toBe(false);
+    expect(isShowingLivePosition({ kind: 'in-race', loopIndex: 3 }, 'lepin-2027', true)).toBe(
       false,
     );
   });

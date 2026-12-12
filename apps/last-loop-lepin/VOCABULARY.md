@@ -219,6 +219,8 @@ Whether a runner is still in the race, and which loop the answer refers to.
 
 Lives in: `api/src/ranking/`
 
+Invariants: `api/src/ranking/INVARIANTS.md`
+
 ## Seat
 
 A place in the edition's field, solo or relay, held by a shotgun request. A

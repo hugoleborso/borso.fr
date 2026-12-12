@@ -5,7 +5,7 @@ import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RankedRunnerDto } from '../../lib/race.types';
-import { selectRunnerStanding } from '../../routes/runner-profile.core';
+import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
@@ -44,6 +44,7 @@ interface FollowSheetProps {
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
   readonly onPick: (runnerSlug: string) => void;
   readonly onClose: () => void;
+  readonly isRaceOver: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -56,6 +57,7 @@ export function FollowSheet({
   onToggleFollow,
   onPick,
   onClose,
+  isRaceOver,
 }: FollowSheetProps) {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
@@ -118,7 +120,7 @@ export function FollowSheet({
         </Show>
         <ul className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0">
           {shown.map((entry) => {
-            const standing = selectRunnerStanding(entry.status);
+            const standing = selectStanding(entry.status, isRaceOver);
             const isFollowing = followedSlugs.has(entry.runner.slug);
             const tone = isFollowing ? 'followed' : 'not-followed';
             const progress = progressBySlug.get(entry.runner.slug);

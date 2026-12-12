@@ -36,9 +36,9 @@ import {
   buildRequestTeam,
   projectRegistrationView,
   selectRoleForKind,
-  selectShotgunFailure,
   selectShotgunRefusal,
 } from './registration.core';
+import { selectShotgunFailure } from './registration-failure.core';
 import {
   didClaimParticipation,
   didClaimPaymentReference,

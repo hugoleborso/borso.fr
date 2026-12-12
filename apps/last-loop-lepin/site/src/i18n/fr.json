@@ -42,7 +42,14 @@
     "in-race-label": "en course",
     "did-not-finish-count": "{{runners}} DNF",
     "in-race-count": "{{runners}} en course",
-    "days-left": "J-{{count}}"
+    "days-left": "J-{{count}}",
+    "figures": {
+      "kilometres": "km",
+      "metres": "m",
+      "max": "max",
+      "climb": "+{{metres}}",
+      "limit": "{{minutes}}′"
+    }
   },
   "archives": {
     "title": "Archives",
@@ -57,7 +64,9 @@
     "out": "dnf",
     "eyebrow": "Archives",
     "loops-and-starters": "{{loops}} boucles · {{starters}} partants",
-    "podium-label": "Top 5 de {{edition}}"
+    "podium-label": "Top 5 de {{edition}}",
+    "standing": "Debout",
+    "upcoming": "À venir"
   },
   "runner-profile": {
     "not-found": "Coureur introuvable.",
@@ -191,7 +200,9 @@
         "key-digit": "Chiffre {{digit}}",
         "key-relay": "Dossard de relais",
         "key-delete": "Effacer le dernier chiffre"
-      }
+      },
+      "filter-to-punch": "À pointer · {{total}}",
+      "filter-punched": "Pointés · {{total}}"
     },
     "runners": {
       "title": "Coureurs inscrits",
@@ -347,7 +358,10 @@
         "refunded": "Marquer remboursé",
         "withdrawn": "Retirer"
       }
-    }
+    },
+    "organiser-space": "Espace orga",
+    "lock": "Verrouiller",
+    "locking": "Verrouillage…"
   },
   "account": {
     "eyebrow": "Compte",
@@ -566,7 +580,8 @@
       "request-not-found": "Cette inscription n'existe plus.",
       "waiver-version-unknown": "Le règlement a changé. Recharge la page et signe à nouveau.",
       "edition-not-found": "Cette édition n'existe pas.",
-      "generic": "Une erreur est survenue. Réessaie."
+      "generic": "Une erreur est survenue. Réessaie.",
+      "price-unset": "Le prix de ce dossard n'est pas encore fixé. Renseigne-le dans l'onglet Inscriptions avant de marquer le paiement."
     }
   },
   "push": {

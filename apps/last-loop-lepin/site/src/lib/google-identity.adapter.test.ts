@@ -85,7 +85,7 @@ describe('google-identity.adapter', () => {
       theme: 'outline',
       size: 'large',
       text: 'continue_with',
-      shape: 'pill',
+      shape: 'rectangular',
       logo_alignment: 'left',
       locale: 'fr',
       width: 200,

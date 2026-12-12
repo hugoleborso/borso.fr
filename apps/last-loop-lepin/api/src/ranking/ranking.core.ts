@@ -23,12 +23,19 @@ interface RunnerProgress {
   readonly status: RunnerStatus;
 }
 
-function progressFor(
+interface RunnerFacts {
+  readonly runner: Runner;
+  readonly lastValidLoop: number;
+  readonly lastFinishedAt: Date | null;
+  readonly hasPunched: boolean;
+  readonly manualDidNotFinish: ManualDidNotFinish | undefined;
+}
+
+function factsFor(
   runner: Runner,
   validPunches: readonly LoopPunch[],
   manualDidNotFinish: ManualDidNotFinish | undefined,
-  expectedClosedLoop: number,
-): RunnerProgress {
+): RunnerFacts {
   const sorted = validPunches
     .filter((punch) => punch.runnerSlug === runner.slug)
     .toSorted((left, right) => left.loopIndex - right.loopIndex);
@@ -41,45 +48,42 @@ function progressFor(
   }
 
   const lastPunch = sorted[sorted.length - 1];
-  const lastFinishedAt = lastPunch?.finishedAt ?? null;
-
-  if (manualDidNotFinish !== undefined) {
-    return {
-      runner,
-      lastValidLoop,
-      lastFinishedAt,
-      status: {
-        kind: 'dnf',
-        outAtLoop: manualDidNotFinish.outAtLoop,
-        reason: manualDidNotFinish.reason,
-      },
-    };
-  }
-
-  if (sorted.length === 0 && expectedClosedLoop >= FIRST_LOOP_INDEX) {
-    return {
-      runner,
-      lastValidLoop,
-      lastFinishedAt,
-      status: { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' },
-    };
-  }
-
-  if (lastValidLoop < expectedClosedLoop) {
-    return {
-      runner,
-      lastValidLoop,
-      lastFinishedAt,
-      status: { kind: 'dnf', outAtLoop: lastValidLoop, reason: 'late' },
-    };
-  }
-
   return {
     runner,
     lastValidLoop,
-    lastFinishedAt,
-    status: { kind: 'in-race', lastLoop: lastValidLoop },
+    lastFinishedAt: lastPunch?.finishedAt ?? null,
+    hasPunched: lastPunch !== undefined,
+    manualDidNotFinish,
   };
+}
+
+function statusAt(facts: RunnerFacts, closedLoop: number): RunnerStatus {
+  if (facts.manualDidNotFinish !== undefined) {
+    return {
+      kind: 'dnf',
+      outAtLoop: facts.manualDidNotFinish.outAtLoop,
+      reason: facts.manualDidNotFinish.reason,
+    };
+  }
+  if (!facts.hasPunched && closedLoop >= FIRST_LOOP_INDEX) {
+    return { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' };
+  }
+  if (facts.lastValidLoop < closedLoop) {
+    return { kind: 'dnf', outAtLoop: facts.lastValidLoop, reason: 'late' };
+  }
+  return { kind: 'in-race', lastLoop: facts.lastValidLoop };
+}
+
+function progressesAt(
+  field: readonly RunnerFacts[],
+  closedLoop: number,
+): readonly RunnerProgress[] {
+  return field.map((facts) => ({
+    runner: facts.runner,
+    lastValidLoop: facts.lastValidLoop,
+    lastFinishedAt: facts.lastFinishedAt,
+    status: statusAt(facts, closedLoop),
+  }));
 }
 
 function deepestLoopExpectedClosed(edition: RaceEdition, now: Date): number {
@@ -177,6 +181,20 @@ function isDecided(progresses: readonly RunnerProgress[]): boolean {
   return rivals.every((rival) => completedLoops(rival) < completedLoops(survivor));
 }
 
+interface SettledField {
+  readonly progresses: readonly RunnerProgress[];
+  readonly isDecided: boolean;
+}
+
+function settleField(field: readonly RunnerFacts[], expectedClosedLoop: number): SettledField {
+  const closedLoops = Array.from({ length: expectedClosedLoop + 1 }, (_, closedLoop) => closedLoop);
+  const decidedAt = closedLoops.find((closedLoop) => isDecided(progressesAt(field, closedLoop)));
+  if (decidedAt === undefined) {
+    return { progresses: progressesAt(field, expectedClosedLoop), isDecided: false };
+  }
+  return { progresses: progressesAt(field, decidedAt), isDecided: true };
+}
+
 // @FollowsBlueprint core-projection
 export function computeStandings(
   edition: RaceEdition,
@@ -193,24 +211,22 @@ export function computeStandings(
   const validPunches = punches.filter((punch) => punch.voidedAt === null);
   const expectedClosedLoop = deepestLoopExpectedClosed(edition, now);
 
-  const progresses = runners.map((runner) =>
-    progressFor(
-      runner,
-      validPunches,
-      manualDidNotFinishesBySlug.get(runner.slug),
-      expectedClosedLoop,
-    ),
+  const everyFacts = runners.map((runner) =>
+    factsFor(runner, validPunches, manualDidNotFinishesBySlug.get(runner.slug)),
   );
-  const isRelay = (progress: RunnerProgress) => relays.relayRunnerSlugs.has(progress.runner.slug);
-  const soloProgresses = progresses.filter((progress) => !isRelay(progress));
-  const relayProgresses = progresses.filter(isRelay);
+  const isRelay = (facts: RunnerFacts) => relays.relayRunnerSlugs.has(facts.runner.slug);
+  const solo = settleField(
+    everyFacts.filter((facts) => !isRelay(facts)),
+    expectedClosedLoop,
+  );
+  const relay = settleField(everyFacts.filter(isRelay), expectedClosedLoop);
   const soloPunches = validPunches.filter(
     (punch) => !relays.relayRunnerSlugs.has(punch.runnerSlug),
   );
 
   const relayRanked: readonly RankedRelayTeam[] = rankProgresses(
     edition,
-    relayProgresses,
+    relay.progresses,
     validPunches,
   ).map((entry) => ({
     ...entry,
@@ -221,12 +237,11 @@ export function computeStandings(
     ),
   }));
 
-  const isEveryRaceDecided = isDecided(soloProgresses) && isDecided(relayProgresses);
   return {
     editionSlug: edition.slug,
     computedAt: now,
-    raceEnded: isRaceEndReached(edition, now) || isEveryRaceDecided,
-    ranked: rankProgresses(edition, soloProgresses, validPunches),
+    raceEnded: isRaceEndReached(edition, now) || (solo.isDecided && relay.isDecided),
+    ranked: rankProgresses(edition, solo.progresses, validPunches),
     relayRanked,
     fastestLap: fastestLap(edition, soloPunches),
   };

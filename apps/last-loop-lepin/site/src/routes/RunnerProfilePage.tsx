@@ -21,6 +21,7 @@ import {
   findRankedEntry,
   formatCurrentRank,
   isLoadingRunnerProfile,
+  hasRaceEnded,
   selectLiveEditionSlug,
   selectProfileEditionSlug,
 } from './runner-profile.core';
@@ -108,6 +109,10 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
                 rank={rank}
                 validatedCount={countValidPunches(punchRows)}
                 liveEditionSlug={liveSlug}
+                isRaceOver={hasRaceEnded(
+                  edition.data?.edition,
+                  standings.data?.standings.raceEnded === true,
+                )}
                 edition={edition.data?.edition ?? null}
                 stations={settings.data?.registration.stations ?? EMPTY_STATIONS}
                 passages={passages.data?.passages ?? EMPTY_PASSAGES}

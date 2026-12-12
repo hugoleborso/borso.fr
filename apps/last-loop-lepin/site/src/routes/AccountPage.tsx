@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { ThemeToggle } from '../components/molecules/ThemeToggle';
 import { AccountMenu } from '../components/organisms/AccountMenu';
+import { AccountPreferences } from '../components/organisms/AccountPreferences';
 import { RegistrationSummary } from '../components/organisms/RegistrationSummary';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { Show } from '../components/atoms/Show';
@@ -13,7 +13,7 @@ import { useMyProfile, useMyRegistration } from '../lib/queries/registration.que
 
 // @FollowsBlueprint route-list-page
 export function AccountPage() {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const signedIn = useSignedInAccount();
   const account = signedIn.data?.account ?? null;
   const isSignedIn = account !== null;
@@ -41,15 +41,7 @@ export function AccountPage() {
           )}
         />
       </Show>
-      <section className="flex flex-col gap-3" aria-labelledby="account-preferences">
-        <h2
-          id="account-preferences"
-          className="m-0 font-mono text-[12px] font-semibold uppercase tracking-[2px]"
-        >
-          {t('account.preferences')}
-        </h2>
-        <ThemeToggle />
-      </section>
+      <AccountPreferences />
     </div>
   );
 }

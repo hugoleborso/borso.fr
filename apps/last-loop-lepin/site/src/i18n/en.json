@@ -42,7 +42,14 @@
     "in-race-label": "still running",
     "did-not-finish-count": "{{runners}} out",
     "in-race-count": "{{runners}} still running",
-    "days-left": "D-{{count}}"
+    "days-left": "D-{{count}}",
+    "figures": {
+      "kilometres": "km",
+      "metres": "m",
+      "max": "max",
+      "climb": "+{{metres}}",
+      "limit": "{{minutes}}′"
+    }
   },
   "archives": {
     "title": "Archives",
@@ -57,7 +64,9 @@
     "out": "out",
     "eyebrow": "Past editions",
     "loops-and-starters": "{{loops}} loops · {{starters}} starters",
-    "podium-label": "{{edition}} top 5"
+    "podium-label": "{{edition}} top 5",
+    "standing": "Standing",
+    "upcoming": "Coming up"
   },
   "runner-profile": {
     "not-found": "Runner not found.",
@@ -191,7 +200,9 @@
         "key-digit": "Digit {{digit}}",
         "key-relay": "Relay team bib",
         "key-delete": "Delete the last digit"
-      }
+      },
+      "filter-to-punch": "To punch · {{total}}",
+      "filter-punched": "Punched · {{total}}"
     },
     "runners": {
       "title": "Registered runners",
@@ -347,7 +358,10 @@
         "refunded": "Mark refunded",
         "withdrawn": "Withdraw"
       }
-    }
+    },
+    "organiser-space": "Organiser area",
+    "lock": "Lock",
+    "locking": "Locking…"
   },
   "account": {
     "eyebrow": "Account",
@@ -566,7 +580,8 @@
       "request-not-found": "This registration no longer exists.",
       "waiver-version-unknown": "The rules changed. Reload the page and sign again.",
       "edition-not-found": "This edition does not exist.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "price-unset": "The price of this bib is not set yet. Set it in the Registration tab before you mark the payment."
     }
   },
   "push": {

@@ -7,6 +7,7 @@ export interface ArchivedEditionSummary {
   readonly podium: readonly RankedRunner[];
   readonly loopCount: number;
   readonly starterCount: number;
+  readonly inRaceCount: number;
 }
 
 export interface PublicLoopFinish {
@@ -42,6 +43,7 @@ export function summariseArchivedEdition(standings: Standings): ArchivedEditionS
     podium: standings.ranked.slice(0, ARCHIVE_PODIUM_SIZE),
     loopCount: Math.max(0, ...standings.ranked.map((entry) => loopReachedBy(entry.status))),
     starterCount: standings.ranked.filter(hasStarted).length,
+    inRaceCount: standings.ranked.filter((entry) => entry.status.kind === 'in-race').length,
   };
 }
 

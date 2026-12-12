@@ -93,6 +93,7 @@ export interface ArchivedEditionPodium {
   readonly podium: readonly RankedRunnerWithDto[];
   readonly loopCount: number;
   readonly starterCount: number;
+  readonly inRaceCount: number;
 }
 
 // @FollowsBlueprint service-dto-mapping

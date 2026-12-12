@@ -33,6 +33,7 @@ import {
   isShowingAnnouncement,
   projectNextLoopBoundaryMs,
   readCorrectionInstant,
+  selectRaceClockMs,
   selectRacingEdition,
 } from '../components/organisms/spectator.core';
 import { selectPunchLoopIndex } from '@domain/punch-loop.core';
@@ -83,7 +84,6 @@ export function SpectatorPage() {
   const [punchingRunner, setPunchingRunner] = useState<RankedRunnerDto | null>(null);
   const [isFollowSheetOpen, setIsFollowSheetOpen] = useState(false);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
-  const now = new Date(nowMs);
 
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RELAY_RANKED;
@@ -117,16 +117,19 @@ export function SpectatorPage() {
         />
       </Show>
       {listPresent(selectRacingEdition(edition)).map((raceEdition) => {
+        const isOver = isRaceOver(raceEdition, standings.data?.standings.raceEnded === true);
+        const raceClockMs = selectRaceClockMs(raceEdition, everyEntry, nowMs, isOver);
+        const raceClock = new Date(raceClockMs);
         const observedFractions = collectObservedFractions(
           raceEdition,
           stations,
           passageRows,
-          nowMs,
+          raceClockMs,
         );
         const progress = projectLoopProgressBySlug(
           raceEdition,
           everyEntry,
-          nowMs,
+          raceClockMs,
           observedFractions,
         );
         const focusedRunner = selectFocusedRunner(
@@ -137,7 +140,7 @@ export function SpectatorPage() {
         );
         const feed = buildLiveFeed({
           timing: raceEdition,
-          nowMs,
+          nowMs: raceClockMs,
           ranked: everyEntry,
           events: events.data ?? EMPTY_EVENTS,
           passages: passageRows,
@@ -146,15 +149,15 @@ export function SpectatorPage() {
         });
         return (
           <div className="flex flex-col gap-4 p-4 sm:p-6" key={raceEdition.slug}>
-            <Show when={isRaceOver(raceEdition, standings.data?.standings.raceEnded === true)}>
+            <Show when={isOver}>
               <RaceOverBanner editionSlug={raceEdition.slug} />
             </Show>
             <CorrectionBanner
               correctedAt={readCorrectionInstant(standings.data?.mostRecentCorrectionAt ?? null)}
             />
             <LiveTicker
-              loopIndex={currentLoopIndex(raceEdition, nowMs)}
-              msUntilTop={projectNextLoopBoundaryMs(raceEdition, nowMs) - nowMs}
+              loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
+              msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
               runnersInRace={countRunnersInRace(ranked)}
             />
             <Show when={toggleFollow.isError}>
@@ -178,7 +181,7 @@ export function SpectatorPage() {
                       <CourseMap
                         edition={raceEdition}
                         ranked={everyEntry}
-                        now={now}
+                        now={raceClock}
                         stations={stations}
                         observedFractions={observedFractions}
                         onPickRunner={setChosenSlug}
@@ -188,6 +191,7 @@ export function SpectatorPage() {
                       const isFollowing = followedSlugs.has(entry.runner.slug);
                       return (
                         <RunnerFocusCard
+                          isRaceOver={isOver}
                           key={entry.runner.slug}
                           editionSlug={raceEdition.slug}
                           focus={buildRunnerFocus({
@@ -196,7 +200,7 @@ export function SpectatorPage() {
                             stations,
                             passages: passageRows,
                             loopFinishes: events.data?.loopFinishes ?? EMPTY_EVENTS.loopFinishes,
-                            nowMs,
+                            nowMs: raceClockMs,
                           })}
                           isFollowing={isFollowing}
                           isFollowPending={toggleFollow.isPending}
@@ -216,7 +220,7 @@ export function SpectatorPage() {
                       <ElevationProfile
                         edition={raceEdition}
                         ranked={everyEntry}
-                        now={now}
+                        now={raceClock}
                         observedFractions={observedFractions}
                       />
                     </div>
@@ -224,6 +228,7 @@ export function SpectatorPage() {
                 ),
                 list: (
                   <RunnerList
+                    isRaceOver={isOver}
                     editionSlug={raceEdition.slug}
                     ranked={ranked}
                     relayRanked={relayRanked}
@@ -246,6 +251,7 @@ export function SpectatorPage() {
             />
             <Show when={isFollowSheetOpen}>
               <FollowSheet
+                isRaceOver={isOver}
                 entries={everyEntry}
                 progressBySlug={progress}
                 loopDistanceMetres={raceEdition.gpx.distanceMeters}

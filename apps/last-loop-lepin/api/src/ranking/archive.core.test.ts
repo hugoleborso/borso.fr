@@ -80,11 +80,23 @@ describe('summariseArchivedEdition', () => {
     expect(summary.starterCount).toBe(3);
   });
 
+  it('counts the runners still in race at the end as standing', () => {
+    const summary = summariseArchivedEdition(
+      standingsOf([
+        ranked('a', { kind: 'in-race', lastLoop: 15 }),
+        ranked('b', { kind: 'in-race', lastLoop: 15 }),
+        ranked('c', { kind: 'dnf', outAtLoop: 12, reason: 'late' }),
+      ]),
+    );
+    expect(summary.inRaceCount).toBe(2);
+  });
+
   it('answers zero loops and zero starters for an edition with no runner', () => {
     expect(summariseArchivedEdition(standingsOf([]))).toEqual({
       podium: [],
       loopCount: 0,
       starterCount: 0,
+      inRaceCount: 0,
     });
   });
 });

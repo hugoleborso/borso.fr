@@ -26,13 +26,13 @@ export interface AdminTab {
 
 // @FollowsBlueprint data-module
 export const ADMIN_TABS: readonly AdminTab[] = [
-  { name: 'setup', labelKey: 'admin.tab.setup' },
-  { name: 'config', labelKey: 'admin.tab.config' },
-  { name: 'registrations', labelKey: 'admin.tab.registrations' },
-  { name: 'runners', labelKey: 'admin.tab.runners' },
   { name: 'punch', labelKey: 'admin.tab.punch' },
+  { name: 'runners', labelKey: 'admin.tab.runners' },
   { name: 'did-not-finish', labelKey: 'admin.tab.did-not-finish' },
   { name: 'corrections', labelKey: 'admin.tab.corrections' },
+  { name: 'registrations', labelKey: 'admin.tab.registrations' },
+  { name: 'config', labelKey: 'admin.tab.config' },
+  { name: 'setup', labelKey: 'admin.tab.setup' },
 ];
 
 export const DEFAULT_ADMIN_TAB: AdminTabName = 'punch';

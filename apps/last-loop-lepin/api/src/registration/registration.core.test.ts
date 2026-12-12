@@ -4,7 +4,6 @@ import { buildDefaultEditionSettings } from '../edition/edition-settings.core';
 import {
   buildPaymentChange,
   selectAmountDueCents,
-  buildPaymentRefusal,
   buildRequestTeam,
   compareAdminRows,
   isProfileComplete,
@@ -15,7 +14,6 @@ import {
   projectTeamView,
   selectHttpStatusForRefusal,
   selectRoleForKind,
-  selectShotgunFailure,
   selectShotgunRefusal,
   selectTeamJoinRefusal,
   selectUnpayableRequestRefusal,
@@ -203,12 +201,23 @@ describe('registration rules', () => {
   });
 
   it('says why a request can no longer be paid, and nothing for one already paid', () => {
-    expect(selectUnpayableRequestRefusal(request({ paymentStatus: 'refunded' }))).toBe(
+    const priced = { priceCents: 4_500, relayPriceCents: null };
+    expect(selectUnpayableRequestRefusal(request({ paymentStatus: 'refunded' }), priced)).toBe(
       'request-refunded',
     );
-    expect(selectUnpayableRequestRefusal(request({ withdrawnAt: NOW }))).toBe('request-withdrawn');
-    expect(selectUnpayableRequestRefusal(request({ expiredAt: NOW }))).toBe('seat-expired');
-    expect(selectUnpayableRequestRefusal(request({ paymentStatus: 'paid' }))).toBeNull();
+    expect(selectUnpayableRequestRefusal(request({ withdrawnAt: NOW }), priced)).toBe(
+      'request-withdrawn',
+    );
+    expect(selectUnpayableRequestRefusal(request({ expiredAt: NOW }), priced)).toBe('seat-expired');
+    expect(selectUnpayableRequestRefusal(request({ paymentStatus: 'paid' }), priced)).toBeNull();
+    expect(selectUnpayableRequestRefusal(request(), priced)).toBeNull();
+  });
+
+  it('refuses to take a payment while the price of its kind is unset', () => {
+    const unpriced = { priceCents: null, relayPriceCents: null };
+    expect(selectUnpayableRequestRefusal(request(), unpriced)).toBe('price-unset');
+    expect(selectUnpayableRequestRefusal(request({ kind: 'relay' }), unpriced)).toBe('price-unset');
+    expect(selectUnpayableRequestRefusal(request({ paymentStatus: 'paid' }), unpriced)).toBeNull();
   });
 
   it('makes a solo clicker a solo participant and a relay clicker the team captain', () => {
@@ -506,32 +515,5 @@ describe('payment', () => {
   it('falls back to the current price for a bib paid before the amount was recorded', () => {
     expect(selectAmountDueCents(request({ paymentStatus: 'paid' }), SETTINGS)).toBe(4_000);
     expect(selectAmountDueCents(request({ kind: 'relay' }), SETTINGS)).toBe(10_000);
-  });
-
-  it('tags a refused payment with its reason', () => {
-    expect(buildPaymentRefusal('seat-expired')).toEqual({
-      name: 'PaymentMarkRefused',
-      tags: { payment: 'seat-expired' },
-    });
-  });
-});
-
-describe('selectShotgunFailure', () => {
-  it('tags a refused click with its reason, even when it also conflicted', () => {
-    expect(selectShotgunFailure('already-registered', true)).toEqual({
-      name: 'ShotgunRequestRefused',
-      tags: { shotgun: 'already-registered' },
-    });
-  });
-
-  it('tags a click whose commit kept conflicting', () => {
-    expect(selectShotgunFailure(null, true)).toEqual({
-      name: 'ShotgunCommitConflict',
-      tags: { shotgun: 'commit-conflict' },
-    });
-  });
-
-  it('tags nothing for any other failure', () => {
-    expect(selectShotgunFailure(null, false)).toBeNull();
   });
 });

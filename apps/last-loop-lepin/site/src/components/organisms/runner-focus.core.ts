@@ -54,7 +54,8 @@ export function selectFocusedRunner(
   chosenSlug: string | null,
   ownSlug: string | null,
 ): RankedRunnerDto | null {
-  const findBySlug = (slug: string | null) => ranked.find((entry) => entry.runner.slug === slug);
+  const findBySlug = (slug: string | null) =>
+    ranked.find((entry) => entry.runner.slug === slug) ?? null;
   const followed = listFollowedRunners(ranked, followedSlugs);
   return (
     findBySlug(chosenSlug) ??

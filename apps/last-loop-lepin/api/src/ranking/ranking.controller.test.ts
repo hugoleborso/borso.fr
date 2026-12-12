@@ -25,9 +25,15 @@ const standingsResponseSchema = z.object({
 });
 
 const podiumResponseSchema = z.object({
-  podium: z.array(z.object({ runner: z.object({ slug: z.string() }) })),
+  podium: z.array(
+    z.object({
+      runner: z.object({ slug: z.string() }),
+      status: z.object({ kind: z.string() }).loose(),
+    }),
+  ),
   loopCount: z.number(),
   starterCount: z.number(),
+  inRaceCount: z.number(),
 });
 
 const eventsResponseSchema = z.object({
@@ -185,6 +191,8 @@ describe('ranking controller', () => {
     expect(body.podium.map((entry) => entry.runner.slug)).toEqual(['alice', 'bob']);
     expect(body.loopCount).toBe(2);
     expect(body.starterCount).toBe(2);
+    expect(body.inRaceCount).toBe(1);
+    expect(body.podium[0]?.status).toEqual({ kind: 'in-race', lastLoop: 2 });
   });
 
   it('returns 404 on the podium of an unknown edition', async () => {

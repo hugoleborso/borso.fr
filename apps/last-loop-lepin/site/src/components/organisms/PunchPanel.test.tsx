@@ -101,6 +101,8 @@ describe('PunchPanel', () => {
     });
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(registerPunch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /Alice/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Punched · 1' }));
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');
   });
 
@@ -111,19 +113,22 @@ describe('PunchPanel', () => {
       { wrapper: Wrapper },
     );
     await user.click(screen.getByRole('button', { name: /Alice/ }));
-    expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');
+    expect(screen.getByRole('button', { name: 'Punched · 1' })).toBeDefined();
 
     rerender(
       <PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS + HOUR_MS)} />,
     );
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).not.toBe('punched');
+    expect(screen.getByRole('button', { name: 'Punched · 0' })).toBeDefined();
   });
 
-  it('keeps showing a runner the server already credited as punched', () => {
+  it('keeps showing a runner the server already credited as punched', async () => {
+    const user = userEvent.setup();
     const credited: RankedRunnerDto = { ...ALICE, status: { kind: 'in-race', lastLoop: 1 } };
     render(<PunchPanel edition={EDITION} ranked={[credited]} now={new Date(RACE_START_MS)} />, {
       wrapper: Wrapper,
     });
+    await user.click(screen.getByRole('button', { name: 'Punched · 1' }));
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');
   });
 

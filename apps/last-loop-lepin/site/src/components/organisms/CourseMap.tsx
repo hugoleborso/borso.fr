@@ -28,6 +28,7 @@ interface CourseMapProps {
   readonly stations?: readonly StationDto[];
   readonly observedFractions?: ReadonlyMap<string, number>;
   readonly onPickRunner?: (runnerSlug: string) => void;
+  readonly hasSummary?: boolean;
 }
 
 const NO_STATION_MARKERS: readonly StationDto[] = [];
@@ -142,6 +143,7 @@ export function CourseMap({
   stations = NO_STATION_MARKERS,
   observedFractions = NO_OBSERVATIONS,
   onPickRunner,
+  hasSummary = true,
 }: CourseMapProps) {
   const { t } = useTranslation();
   const runnerLayerRef = useRef<L.LayerGroup | null>(null);
@@ -284,9 +286,11 @@ export function CourseMap({
               onSelect={chooseBasemap}
             />
           </div>
-          <div className="font-mono tabular-nums text-ink-3" style={FOOTER_STYLE}>
-            {t('course-map.summary', { distance, elevation })}
-          </div>
+          <Show when={hasSummary}>
+            <div className="font-mono tabular-nums text-ink-3" style={FOOTER_STYLE}>
+              {t('course-map.summary', { distance, elevation })}
+            </div>
+          </Show>
         </div>
       </Show>
     </>

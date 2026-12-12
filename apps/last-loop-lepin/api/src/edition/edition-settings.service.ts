@@ -1,4 +1,5 @@
 import { normaliseEmail } from '../auth/auth.core';
+import { handOverSeatsWithoutFailing, settleSeats } from '../registration/seat-handover.service';
 import { buildDefaultEditionSettings, type EditionSettings } from './edition-settings.core';
 import {
   findEditionSettings,
@@ -48,6 +49,7 @@ export async function replaceEditionSettings(
     updatedByAccountId,
   };
   await upsertEditionSettings({ ...settings, updatedAt: now });
+  await handOverSeatsWithoutFailing(async () => settleSeats(settings, now));
   return settings;
 }
 

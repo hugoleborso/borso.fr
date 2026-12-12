@@ -347,10 +347,52 @@ describe('computeStandings', () => {
     const punches = [
       punch('alice', 1, '2026-09-19T06:55:00+02:00'),
       punch('alice', 3, '2026-09-19T08:55:00+02:00'),
+      punch('bob', 1, '2026-09-19T06:56:00+02:00'),
+      punch('bob', 2, '2026-09-19T07:56:00+02:00'),
+      punch('carla', 1, '2026-09-19T06:57:00+02:00'),
+      punch('carla', 2, '2026-09-19T07:57:00+02:00'),
     ];
     const standings = computeStandings(EDITION, RUNNERS, punches, [], now);
     const alice = standings.ranked.find((entry) => entry.runner.slug === 'alice');
-    expect(alice?.status.kind).toBe('dnf');
+    expect(alice?.status).toEqual({ kind: 'dnf', outAtLoop: 1, reason: 'late' });
+  });
+
+  it('keeps the winner in race once the field is decided, however many tops pass after', () => {
+    const tops = ['10:30', '11:30', '21:59', '23:30'];
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:55:00+02:00'),
+      punch('alice', 2, '2026-09-19T07:55:00+02:00'),
+      punch('alice', 3, '2026-09-19T08:57:00+02:00'),
+      punch('bob', 1, '2026-09-19T06:57:00+02:00'),
+      punch('bob', 2, '2026-09-19T07:58:00+02:00'),
+      punch('carla', 1, '2026-09-19T06:58:00+02:00'),
+    ];
+    for (const top of tops) {
+      const now = new Date(`2026-09-19T${top}:00+02:00`);
+      const standings = computeStandings(EDITION, RUNNERS, punches, [], now);
+      expect(standings.raceEnded).toBe(true);
+      expect(
+        standings.ranked.map((entry) => [entry.runner.slug, entry.rank, entry.status]),
+      ).toEqual([
+        ['alice', 1, { kind: 'in-race', lastLoop: 3 }],
+        ['bob', 2, { kind: 'dnf', outAtLoop: 2, reason: 'late' }],
+        ['carla', 3, { kind: 'dnf', outAtLoop: 1, reason: 'late' }],
+      ]);
+    }
+  });
+
+  it('still marks the last runner out when every rival is out and the runner never ran a loop alone', () => {
+    const now = new Date('2026-09-19T08:30:00+02:00');
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:55:00+02:00'),
+      punch('bob', 1, '2026-09-19T06:57:00+02:00'),
+    ];
+    const standings = computeStandings(EDITION, RUNNERS.slice(0, 2), punches, [], now);
+    expect(standings.raceEnded).toBe(true);
+    expect(standings.ranked.map((entry) => entry.status)).toEqual([
+      { kind: 'dnf', outAtLoop: 1, reason: 'late' },
+      { kind: 'dnf', outAtLoop: 1, reason: 'late' },
+    ]);
   });
 
   it('reports a final ranking after endsAt — runners are ranked by depth and ex-aequo applied on equal last-loop time', () => {
@@ -403,8 +445,10 @@ describe('computeStandings', () => {
 
   it('keeps the DNF reason and outAtLoop honest for runners who stopped before the end, regardless of how long ago endsAt was', () => {
     const now = new Date('2026-09-21T22:30:00+02:00');
-    const punches = Array.from({ length: 10 }, (_, index) =>
-      punch('bob', index + 1, `2026-09-19T${String(6 + index).padStart(2, '0')}:55:00+02:00`),
+    const punches = ['alice', 'bob'].flatMap((slug) =>
+      Array.from({ length: slug === 'bob' ? 10 : 16 }, (_, index) =>
+        punch(slug, index + 1, `2026-09-19T${String(6 + index).padStart(2, '0')}:55:00+02:00`),
+      ),
     );
     const standings = computeStandings(EDITION, RUNNERS, punches, [], now);
     const bob = standings.ranked.find((entry) => entry.runner.slug === 'bob');
@@ -728,6 +772,33 @@ describe('computeStandings with relay teams and runners who did not start', () =
       RELAYS,
     );
     expect(standings.raceEnded).toBe(false);
+  });
+
+  it('keeps the solo winner in race while the relay field keeps racing past later tops', () => {
+    const now = new Date('2026-09-19T09:30:00+02:00');
+    const punches = [
+      punch('alice', 1, '2026-09-19T06:50:00+02:00'),
+      punch('bob', 1, '2026-09-19T06:52:00+02:00'),
+      punch('alice', 2, '2026-09-19T07:50:00+02:00'),
+      ...[1, 2, 3].flatMap((loopIndex) => [
+        punch('lacustres', loopIndex, `2026-09-19T0${5 + loopIndex}:40:00+02:00`),
+        punch('raclette', loopIndex, `2026-09-19T0${5 + loopIndex}:45:00+02:00`),
+      ]),
+    ];
+    const standings = computeStandings(
+      EDITION,
+      [...RUNNERS.slice(0, 2), ...RELAY_TEAMS],
+      punches,
+      [],
+      now,
+      RELAYS,
+    );
+    expect(standings.raceEnded).toBe(false);
+    expect(standings.ranked.map((entry) => entry.status)).toEqual([
+      { kind: 'in-race', lastLoop: 2 },
+      { kind: 'dnf', outAtLoop: 1, reason: 'late' },
+    ]);
+    expect(standings.relayRanked.map((entry) => entry.status.kind)).toEqual(['in-race', 'in-race']);
   });
 
   it('ends the race once the last solo runner and the last relay team are each a loop ahead', () => {

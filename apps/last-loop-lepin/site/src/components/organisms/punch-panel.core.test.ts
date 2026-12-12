@@ -4,6 +4,7 @@ import {
   collectStationPassers,
   countPunchedTiles,
   buildUndoRequests,
+  filterPunchTiles,
   describeRunnerForPunch,
   listStationTiles,
   readPunchId,
@@ -206,6 +207,28 @@ describe('listStationTiles', () => {
     ]);
     expect(tiles[0]?.closedLoopCount).toBe(1);
     expect(countPunchedTiles(tiles)).toBe(2);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('filterPunchTiles', () => {
+  const clock = projectPunchLoopClock(RACE_START, 60, RACE_START_MS + HOUR_MS + HOUR_MS * 0.5);
+  const tiles = listPunchTiles(
+    [buildRunner('alice', { status: { kind: 'in-race', lastLoop: 2 } }), buildRunner('bob')],
+    clock,
+    EMPTY_PUNCH_OVERLAY,
+  );
+
+  it('keeps the runners still to punch on the to-punch filter', () => {
+    expect(filterPunchTiles(tiles, 'to-punch').map((tile) => tile.entry.runner.slug)).toEqual([
+      'bob',
+    ]);
+  });
+
+  it('keeps the runners already punched on the punched filter', () => {
+    expect(filterPunchTiles(tiles, 'punched').map((tile) => tile.entry.runner.slug)).toEqual([
+      'alice',
+    ]);
   });
 });
 

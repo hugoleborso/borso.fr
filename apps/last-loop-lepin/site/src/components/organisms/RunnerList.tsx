@@ -6,7 +6,7 @@ import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RankedRelayTeamDto, RankedRunnerDto } from '../../lib/race.types';
 import { composeEditionRunnerPath } from '../../routes/route.core';
-import { selectRunnerStanding } from '../../routes/runner-profile.core';
+import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
@@ -51,6 +51,7 @@ interface RunnerListProps {
   readonly followedSlugs: ReadonlySet<string>;
   readonly isFollowPending: boolean;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly isRaceOver: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -63,6 +64,7 @@ export function RunnerList({
   followedSlugs,
   isFollowPending,
   onToggleFollow,
+  isRaceOver,
 }: RunnerListProps) {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
@@ -102,6 +104,7 @@ export function RunnerList({
       </Show>
       <Show when={raceKind === 'relay'}>
         <RelayRanking
+          isRaceOver={isRaceOver}
           editionSlug={editionSlug}
           relayRanked={relayRanked}
           progressBySlug={progressBySlug}
@@ -127,7 +130,7 @@ export function RunnerList({
         </Show>
         <ul className="m-0 flex list-none flex-col border-2 border-ink bg-card p-0">
           {shown.map((entry) => {
-            const standing = selectRunnerStanding(entry.status);
+            const standing = selectStanding(entry.status, isRaceOver);
             const isFollowing = followedSlugs.has(entry.runner.slug);
             const tone = isFollowing ? 'followed' : 'not-followed';
             const progress = progressBySlug.get(entry.runner.slug);

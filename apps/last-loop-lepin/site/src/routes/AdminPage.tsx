@@ -23,14 +23,14 @@ import {
   NAVIGATION_LIST_CLASS,
 } from '../components/organisms/navigation-styles';
 import { PunchPanel } from '../components/organisms/PunchPanel';
-import { RegistrationSettingsForm } from '../components/organisms/RegistrationSettingsForm';
+import { OrganiserBar } from '../components/organisms/OrganiserBar';
+import { RegistrationConfigPanel } from '../components/organisms/RegistrationConfigPanel';
 import { RegistrationsPanel } from '../components/organisms/RegistrationsPanel';
 import { RunnerAdminPanel } from '../components/organisms/RunnerAdminPanel';
 import { SetupPanel } from '../components/organisms/SetupPanel';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
-import { useAdminEditionSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
@@ -46,21 +46,11 @@ interface EditionTabProps {
   readonly signedInEmail: string;
 }
 
-function RegistrationConfigPanel({ edition, locale, signedInEmail }: EditionTabProps) {
-  const settings = useAdminEditionSettings(edition.slug);
-  return listPresent(settings.data?.settings).map((loadedSettings) => (
-    <RegistrationSettingsForm
-      key={loadedSettings.editionSlug}
-      settings={loadedSettings}
-      locale={locale}
-      signedInEmail={signedInEmail}
-    />
-  ));
-}
-
 // @FollowsBlueprint component-lookup-table
 const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) => ReactNode>> = {
-  config: (props) => <RegistrationConfigPanel {...props} />,
+  config: ({ edition, locale, signedInEmail }) => (
+    <RegistrationConfigPanel edition={edition} locale={locale} signedInEmail={signedInEmail} />
+  ),
   registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
   punch: ({ edition, ranked, now }) => <PunchPanel edition={edition} ranked={ranked} now={now} />,
@@ -102,6 +92,7 @@ export function AdminPage() {
       </Show>
       <Show when={isOrganiser}>
         <div className="flex flex-col gap-3 p-6 min-h-0">
+          <OrganiserBar />
           {listPresent(
             selectEditionNeedingFinish(edition, ranked.length, countRunnersInRace(ranked)),
           ).map((closingEdition) => (

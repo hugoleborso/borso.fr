@@ -34,11 +34,21 @@ import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.ser
 import { listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
 
-const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn() }));
+const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn(), isHandoverFailing: false }));
 vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
   ...(await importOriginal()),
   reportTaggedFailure: failures.reportTaggedFailure,
 }));
+vi.mock(import('./registration.repository'), async (importOriginal) => {
+  const original = await importOriginal();
+  return {
+    ...original,
+    didStartHolding: async (requestId: string, now: Date) => {
+      if (failures.isHandoverFailing) throw new Error('the database refused the handover');
+      return original.didStartHolding(requestId, now);
+    },
+  };
+});
 
 const rowsSchema = z.object({
   registrations: z.array(
@@ -63,6 +73,9 @@ const clickSchema = z.object({ registration: z.object({ requestId: z.string() })
 const refusalSchema = z.object({ error: z.string() });
 const amountDueSchema = z.object({
   registration: z.object({ amountDueCents: z.number().nullable() }),
+});
+const mineSchema = z.object({
+  registration: z.object({ status: z.string(), deadline: z.string().nullable() }),
 });
 
 const PRICED_SETTINGS_INPUT = {
@@ -107,6 +120,7 @@ describe('admin registration controller', () => {
   afterEach(() => {
     usePushSender(null);
     failures.reportTaggedFailure.mockClear();
+    failures.isHandoverFailing = false;
   });
 
   async function clickAs(name: string, body: Record<string, unknown> = { kind: 'solo' }) {
@@ -117,6 +131,34 @@ describe('admin registration controller', () => {
     });
     return { cookie, requestId: clickSchema.parse(await answer.json()).registration.requestId };
   }
+
+  async function readMine(cookie: string) {
+    const answer = await app.request(`/api/me/registration?editionSlug=${REGISTRATION_EDITION}`, {
+      headers: { cookie },
+    });
+    return mineSchema.parse(await answer.json()).registration;
+  }
+
+  async function saveSettings(organiser: string, overrides: Record<string, unknown>) {
+    return await app.request(`/api/admin/editions/${REGISTRATION_EDITION}/settings`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie: organiser },
+      body: JSON.stringify({ ...PRICED_SETTINGS_INPUT, priceCents: 4_000, ...overrides }),
+    });
+  }
+
+  async function holdSeatWithOneWaiting() {
+    const camille = await clickAs('camille');
+    vi.setSystemTime(new Date(AFTER_OPENING.getTime() + 1_000));
+    const louis = await clickAs('louis');
+    await subscribeDevice(app, 2, { cookie: louis.cookie });
+    return { camille, louis, send: stubPushService() };
+  }
+
+  const SEAT_WON = expect.objectContaining({
+    endpoint: deviceEndpoint(2),
+    title: 'Tu as une place',
+  });
 
   async function listRows(cookie: string) {
     const answer = await app.request(
@@ -468,6 +510,79 @@ describe('admin registration controller', () => {
     expect(await readAmountDue()).toBe(4_000);
     await changePrice(null);
     expect(await readAmountDue()).toBe(4_000);
+  });
+
+  it('refuses to mark a bib paid while its price is unset, and tags it for the payment alert', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    expect(
+      (await saveSettings(organiser, { priceCents: null, relayPriceCents: null })).status,
+    ).toBe(200);
+    const paid = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    expect(paid.status).toBe(409);
+    expect(refusalSchema.parse(await paid.json()).error).toBe('price-unset');
+    expect(failures.reportTaggedFailure.mock.calls).toEqual([
+      [{ name: 'PaymentMarkRefused', tags: { payment: 'price-unset' } }],
+    ]);
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([]);
+  });
+
+  it.each(['refunded', 'withdrawn'])(
+    'hands the seat to the first on the waitlist at once when an organiser marks a seat %s',
+    async (outcome) => {
+      const { camille, louis, send } = await holdSeatWithOneWaiting();
+      const organiser = await organiserSessionCookie();
+      const atSettlement = new Date(AFTER_OPENING.getTime() + HOUR_MS);
+      vi.setSystemTime(atSettlement);
+      const settled = await postJson(
+        app,
+        `/api/admin/registrations/${camille.requestId}/${outcome}`,
+        organiser,
+      );
+      expect(settled.status).toBe(200);
+      expect(readSentNotifications(send)).toEqual([SEAT_WON]);
+      vi.setSystemTime(new Date(atSettlement.getTime() + HOUR_MS));
+      expect(await readMine(louis.cookie)).toEqual({
+        status: 'holding',
+        deadline: new Date(atSettlement.getTime() + 72 * HOUR_MS).toISOString(),
+      });
+    },
+  );
+
+  it('answers the refund when handing the seat over fails, reports it, and leaves the handover to the sweep', async () => {
+    const { camille, louis, send } = await holdSeatWithOneWaiting();
+    const organiser = await organiserSessionCookie();
+    failures.isHandoverFailing = true;
+    const refunded = await postJson(
+      app,
+      `/api/admin/registrations/${camille.requestId}/refunded`,
+      organiser,
+    );
+    expect(refunded.status).toBe(200);
+    expect(settledSchema.parse(await refunded.json()).registration.paymentStatus).toBe('refunded');
+    expect(failures.reportTaggedFailure.mock.calls).toEqual([
+      [{ name: 'SeatHandoverFailed', tags: { shotgun: 'handover-failed' } }],
+    ]);
+    expect(readSentNotifications(send)).toEqual([]);
+
+    failures.isHandoverFailing = false;
+    await sweepRegistrations(new Date());
+    expect(readSentNotifications(send)).toEqual([SEAT_WON]);
+    expect((await readMine(louis.cookie)).status).toBe('holding');
+  });
+
+  it('hands the new seats over at once when an organiser raises the seat count', async () => {
+    const { louis, send } = await holdSeatWithOneWaiting();
+    const organiser = await organiserSessionCookie();
+    const atRaise = new Date(AFTER_OPENING.getTime() + HOUR_MS);
+    vi.setSystemTime(atRaise);
+    expect((await saveSettings(organiser, { soloSeats: 2 })).status).toBe(200);
+    expect(readSentNotifications(send)).toEqual([SEAT_WON]);
+    vi.setSystemTime(new Date(atRaise.getTime() + HOUR_MS));
+    expect(await readMine(louis.cookie)).toEqual({
+      status: 'holding',
+      deadline: new Date(atRaise.getTime() + 72 * HOUR_MS).toISOString(),
+    });
   });
 
   it('answers 404 for a request that does not exist and 400 for an id that is not one', async () => {

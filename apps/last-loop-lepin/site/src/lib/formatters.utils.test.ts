@@ -6,6 +6,7 @@ import {
   formatHourMinute,
   formatKilobytes,
   formatKilometres,
+  formatLocaleKilometres,
   formatLoopDuration,
   formatLoopIndex,
   formatPace,
@@ -192,6 +193,13 @@ describe('formatPace', () => {
 
   it('formats minutes and padded seconds', () => {
     expect(formatPace(58 * MINUTE_MS + 2 * SECOND_MS)).toBe('58\'02"');
+  });
+});
+
+describe('formatLocaleKilometres', () => {
+  it('renders metres as kilometres with two decimals in the reader locale', () => {
+    expect(formatLocaleKilometres(6_528, 'fr')).toBe('6,53');
+    expect(formatLocaleKilometres(5_800, 'en')).toBe('5.80');
   });
 });
 

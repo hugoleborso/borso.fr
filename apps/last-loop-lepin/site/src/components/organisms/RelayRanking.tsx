@@ -5,7 +5,7 @@ import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RankedRelayTeamDto } from '../../lib/race.types';
 import { composeEditionRunnerPath } from '../../routes/route.core';
-import { selectRunnerStanding } from '../../routes/runner-profile.core';
+import { selectStanding } from '../../routes/runner-profile.core';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
@@ -32,6 +32,7 @@ interface RelayRankingProps {
   readonly followedSlugs: ReadonlySet<string>;
   readonly isFollowPending: boolean;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly isRaceOver: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -44,6 +45,7 @@ export function RelayRanking({
   followedSlugs,
   isFollowPending,
   onToggleFollow,
+  isRaceOver,
 }: RelayRankingProps) {
   const { t, i18n } = useTranslation();
   const searched = [
@@ -57,7 +59,7 @@ export function RelayRanking({
       </Show>
       <ol className="m-0 flex list-none flex-col border-2 border-ink bg-card p-0">
         {searched.map((team) => {
-          const standing = selectRunnerStanding(team.status);
+          const standing = selectStanding(team.status, isRaceOver);
           const isFollowing = followedSlugs.has(team.runner.slug);
           const tone = isFollowing ? 'followed' : 'not-followed';
           const progress = progressBySlug.get(team.runner.slug);

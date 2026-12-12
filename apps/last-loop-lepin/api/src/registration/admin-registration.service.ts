@@ -19,9 +19,9 @@ import {
   settleRequestInOneTransaction,
   withdrawRequest,
 } from './registration-facts.service';
+import { buildPaymentRefusal } from './registration-failure.core';
 import {
   buildPaymentChange,
-  buildPaymentRefusal,
   compareAdminRows,
   isRequestPaid,
   projectAdminRegistrationRow,
@@ -127,7 +127,7 @@ async function settlePayment(
   const displayName = await selectConfirmedRunnerName(pending);
   const settings = await getEditionSettings(pending.editionSlug);
   return settleRequestInOneTransaction(requestId, async (executor, request) => {
-    const refusal = selectUnpayableRequestRefusal(request);
+    const refusal = selectUnpayableRequestRefusal(request, settings);
     if (refusal !== null) throw refusePayment(refusal);
     const runnerSlug =
       request.runnerSlug ??

@@ -4,7 +4,7 @@ import { formatHourMinute } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { composeEditionRunnerPath } from '../../routes/route.core';
-import { selectRunnerStanding } from '../../routes/runner-profile.core';
+import { selectStanding } from '../../routes/runner-profile.core';
 import { Button } from '../atoms/Button';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
@@ -33,6 +33,7 @@ interface RunnerFocusCardProps {
   readonly onToggleFollow: () => void;
   readonly canPunch: boolean;
   readonly onPunch: () => void;
+  readonly isRaceOver: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -44,10 +45,11 @@ export function RunnerFocusCard({
   onToggleFollow,
   canPunch,
   onPunch,
+  isRaceOver,
 }: RunnerFocusCardProps) {
   const { t } = useTranslation();
   const { runner } = focus.entry;
-  const standing = selectRunnerStanding(focus.entry.status);
+  const standing = selectStanding(focus.entry.status, isRaceOver);
   const emptyValue = t('common.empty-value');
   return (
     <section className="flex flex-col gap-3 border-2 border-ink bg-card p-3">

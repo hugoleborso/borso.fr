@@ -38,8 +38,20 @@ Held by: `registration-sweep.service.test.ts` › moves an unpaid seat to the fi
 - A seat a withdrawal frees goes to the first on the waitlist at the withdrawal, and no later sweep moves that runner's deadline.
 Held by: `registration-sweep.service.test.ts` › keeps the deadline a withdrawal gave the runner it promoted, through every later sweep
 
+- A seat a withdrawal or a refund frees, or a raised seat count adds, goes to the first on the waitlist at once.
+Held by: `admin-registration.controller.test.ts` › hands the new seats over at once when an organiser raises the seat count
+
+- A handover racing the sweep promotes the next runner once and pushes the seat once.
+Held by: `registration-sweep.service.test.ts` › promotes the next runner once and pushes once when a withdrawal hands its seat over while the sweep runs
+
+- A handover that fails after the organiser's change is reported and never fails that change; the next sweep hands the seat over.
+Held by: `admin-registration.controller.test.ts` › answers the refund when handing the seat over fails, reports it, and leaves the handover to the sweep
+
 - An expired seat cannot be marked paid; the organiser refunds it instead.
 Held by: `admin-registration.controller.test.ts` › refuses to mark paid a seat whose deadline passed, and lets the organiser refund it
+
+- A bib cannot be marked paid while the price of its kind is unset.
+Held by: `admin-registration.controller.test.ts` › refuses to mark a bib paid while its price is unset, and tags it for the payment alert
 
 - A mark-paid and an expiry racing on one seat leave exactly one outcome.
 Held by: `registration-sweep.service.test.ts` › lets one of a mark-paid and an expiry racing on one seat win, never both
