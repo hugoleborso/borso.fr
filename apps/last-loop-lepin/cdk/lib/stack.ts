@@ -92,30 +92,21 @@ export interface BuildLastLoopLepinAppStackProps {
   readonly organiserBootstrapEmails?: string;
 }
 
-function requireProductionSetting(value: string | undefined, settingSource: string): string {
-  if (value === undefined) {
-    throw new Error(`${APP_SLUG}: prod needs ${settingSource}, or nobody can open the admin.`);
-  }
-  return value;
-}
-
 type SignInStage = 'production' | 'preview';
+
+function composeOptionalVariable(name: string, value: string | undefined): Record<string, string> {
+  return value === undefined ? {} : { [name]: value };
+}
 
 const SIGN_IN_ENVIRONMENT_BY_STAGE: Readonly<
   Record<SignInStage, (props: BuildLastLoopLepinAppStackProps) => Record<string, string>>
 > = {
   production: (props) => ({
-    GOOGLE_CLIENT_ID: requireProductionSetting(
-      props.googleClientId,
-      'the googleClientId:prod context value in cdk.json',
-    ),
-    ORGANISER_BOOTSTRAP_EMAILS: requireProductionSetting(
-      props.organiserBootstrapEmails,
-      'the LAST_LOOP_LEPIN_ORGANISER_EMAILS repository variable',
-    ),
+    ...composeOptionalVariable('GOOGLE_CLIENT_ID', props.googleClientId),
+    ...composeOptionalVariable('ORGANISER_BOOTSTRAP_EMAILS', props.organiserBootstrapEmails),
   }),
   preview: (props) => ({
-    ...(props.googleClientId === undefined ? {} : { GOOGLE_CLIENT_ID: props.googleClientId }),
+    ...composeOptionalVariable('GOOGLE_CLIENT_ID', props.googleClientId),
     ORGANISER_BOOTSTRAP_EMAILS: props.organiserBootstrapEmails ?? PREVIEW_ORGANISER_EMAIL,
   }),
 };

@@ -159,7 +159,7 @@ function readPreviewClone(template: Template): Record<string, unknown> {
 function buildBareAppStack(
   stage: 'prod' | 'preview',
   signIn: { googleClientId?: string; organiserBootstrapEmails?: string },
-): void {
+): Record<string, unknown> {
   const app = new App();
   const env = { account: '123456789012', region: 'eu-west-3' };
   const clusterStack = new DsqlClusterStack(app, 'last-loop-lepin-cluster', {
@@ -178,6 +178,11 @@ function buildBareAppStack(
     cluster: clusterStack.cluster,
     ...signIn,
   });
+  const functions = Template.fromStack(stack).findResources('AWS::Lambda::Function');
+  const apiFunction = Object.entries(functions).find(([logicalId]) =>
+    logicalId.includes('AppApiFn'),
+  )?.[1];
+  return apiFunction === undefined ? {} : readEnvVars(apiFunction);
 }
 
 describe('last-loop-lepin read-only agent access (ADR-2026-10-25T0054)', () => {
@@ -362,11 +367,11 @@ describe('last-loop-lepin app stack', () => {
     });
   });
 
-  it('refuses to synthesize prod without a Google client id or a first organiser', () => {
-    expect(() => buildBareAppStack('prod', {})).toThrow(/googleClientId:prod/);
-    expect(() =>
-      buildBareAppStack('prod', { googleClientId: PROD_SIGN_IN.googleClientId }),
-    ).toThrow(/LAST_LOOP_LEPIN_ORGANISER_EMAILS/);
+  it('synthesizes prod without Google sign-in when no client id or first organiser is set', () => {
+    const variables = buildBareAppStack('prod', {});
+    expect(variables).not.toEqual({});
+    expect(variables).not.toHaveProperty('GOOGLE_CLIENT_ID');
+    expect(variables).not.toHaveProperty('ORGANISER_BOOTSTRAP_EMAILS');
   });
 
   it('makes the test organiser the bootstrap organiser of a preview with no settings', () => {
@@ -377,12 +382,15 @@ describe('last-loop-lepin app stack', () => {
   });
 
   it('passes a preview the client id and organisers it is given', () => {
-    expect(() =>
+    expect(
       buildBareAppStack('preview', {
         googleClientId: 'preview-client.apps.googleusercontent.com',
         organiserBootstrapEmails: 'someone@example.fr',
       }),
-    ).not.toThrow();
+    ).toMatchObject({
+      GOOGLE_CLIENT_ID: 'preview-client.apps.googleusercontent.com',
+      ORGANISER_BOOTSTRAP_EMAILS: 'someone@example.fr',
+    });
   });
 
   it('keeps accounts, sessions, registrations, push devices, the key pair and the payee details out of a preview clone', () => {

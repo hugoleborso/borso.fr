@@ -244,7 +244,7 @@ Owns:
 
 | Risk | Severity | Mitigation in plan | Detection if it slips |
 |---|---|---|---|
-| The PIN is gone at merge while prod has no Google client id or organiser email, so nobody can open the admin | high | S3 backlog file; `cdk/bin/cdk.ts` throws at synth for `prod` when either context value is missing | the prod synth in the merge deploy fails before anything changes |
+| The PIN is gone at merge while prod has no Google client id or organiser email, so nobody can open the admin | accepted (row 26) | S3 backlog file; prod deploys without the values and hides the Google button | the account page reads that Google sign-in is not open yet |
 | Personal data (birth date, phones, licence number, sessions, push endpoints) copied into previews or read by the agent reader | high | S3, S4, S6 add `accounts`, `account_sessions`, `push_subscriptions`, `follows`, `vapid_key_pair` to the reader block list and every registration table to the preview block list; `edition_settings.payee_iban` and `wero_handle` nullified on preview | `cdk/test/stack.test.ts` asserts each list against the schema barrel's table names |
 | A burst at opening fails with 40001 or two runners share a rank | high | Q3 shape: no row is updated by a click; ranks are read; claims are per account | burst script on the preview; Sentry tag `shotgun` and the 5xx alert after `shotgunOpensAt` |
 | A seat-count increase gives a waitlisted runner a deadline already passed | medium | `holding_since` and `expired_at` are written, never derived (S4) | `seat-allocation.core.test.ts` case "seats raised after expiries" |
@@ -300,7 +300,7 @@ Product decisions the spec left open. Neither blocks S1 to S3. The first is need
 2. **Does a relay bib need a complete team to be confirmed?** The spec says a team is complete with exactly `relay_team_size` signed members, and that a bib is confirmed when an organiser marks it paid. Options: payment alone confirms, and completeness is shown; confirmation waits for both. Recommendation: payment alone, with completeness on the Inscriptions row, so an organiser who received the money never sees it refused.
 3. **Who writes the waiver and rules text?** The site keeps the text's version and hash, and the canvas links `reglement-3l-2027.pdf`. Options: the implementer drafts a French text from the research findings (rules, risks, insurance notice) for the operator to correct in the pull request; the organisers supply it before merge. Recommendation: draft it, shown as a page rather than a PDF so its hash matches what the runner read.
 
-Inputs, not decisions, that block the merge: the Google OAuth client id and the first organiser emails (S3 backlog file).
+Inputs that open sign-in after the merge, without blocking it: the Google OAuth client id and the first organiser emails (S3 backlog file).
 
 Assumptions taken without a product call, because nobody sees the difference: the session lasts 30 days; one participation per account per edition; the bib is the lowest free number at confirmation, relay bibs shown `R<n>`; the registration sweep runs every minute; the payment reference doubles as the team's join code, as on the Équipe relais board.
 
