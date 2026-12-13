@@ -110,7 +110,7 @@ standard.
 A canonical example already in the repository, marked in place with a
 `@Blueprint` block. Code that copies it carries `// @FollowsBlueprint <id>`.
 
-Lives in: `.claude/skills/blueprint/`
+Lives in: the code it marks. `scripts/blueprint.sh list` prints them.
 
 Not to be confused with: a standard. When the two disagree, the standard wins
 and the blueprint is stale.
@@ -119,7 +119,7 @@ and the blueprint is stale.
 
 One file under `docs/adr/`, named by the UTC minute it was written, recording
 a choice that was hard to reverse and the options it was weighed against.
-Written with `/adr`.
+Started with `scripts/adr.sh new <slug>`.
 
 Lives in: `docs/adr/`
 

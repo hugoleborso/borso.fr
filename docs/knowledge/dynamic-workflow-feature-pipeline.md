@@ -59,8 +59,8 @@ the actions in [`.claude/commands/feature-pipeline.md`](../../.claude/commands/f
   validator was `PASS_EXCEPT_UNVERIFIABLE`, ready-for-review if both were
   `PASS`.
 - `needs-human-adr-ratification` — an ADR-trigger fired mid-implement.
-  Run `/adr` (piloted mode) in chat using the trigger details from
-  `state.json::pendingAdr`, commit the new ADR, re-launch
+  Run `scripts/adr.sh new <slug>` and fill the record in chat from the trigger
+  details in `state.json::pendingAdr`, commit the new ADR, re-launch
   `/feature-pipeline <spec-path>` — the script resumes where it stopped.
 - `spec-thin-on-tech-surface` — `/technical-conception` couldn't produce
   a plan because the spec's Q.O.D. is too thin. Run `/specification`

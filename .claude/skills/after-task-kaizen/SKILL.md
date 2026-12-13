@@ -168,8 +168,8 @@ parallel sweeps collide.
 ### 1c. Stamp the ADRs the merge shipped
 
 `git diff --name-only <merge>^ <merge> -- docs/adr/` lists the ADRs the PR
-added. Set each one still `- **Status:** proposed` to `accepted`, as `/adr`'s
-lifecycle says. No other step does it.
+added. Set each one still `- **Status:** proposed` to `accepted`, as the
+lifecycle in `docs/adr/README.md` says. No other step does it.
 
 ### 2. Re-read the table top to bottom, only now classify
 

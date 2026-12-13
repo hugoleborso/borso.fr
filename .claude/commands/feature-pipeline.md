@@ -1,16 +1,16 @@
 ---
-description: Launch a Dynamic Workflow that drives a ratified feature spec from plan → opened PR, invoking the existing skills as workflow subagents (`/specification` and `/adr` stay in chat; this command starts when those are done).
+description: Launch a Dynamic Workflow that drives a ratified feature spec from plan → opened PR, invoking the existing skills as workflow subagents (`/specification` and the ADRs stay in chat; this command starts when those are done).
 ---
 
 ## Pre-conditions (the workflow assumes these are already true)
 
-The workflow does not invoke `/specification` or `/adr`, which need the human
-and stay as chat Skills. Before running `/feature-pipeline`, confirm:
+The workflow does not invoke `/specification` and writes no ADR. Both need the
+human and stay in chat. Before running `/feature-pipeline`, confirm:
 
 - `docs/features/<app>/<slug>/spec/spec.md` exists, every perspective
   checkbox is ticked, the *Q.O.D.* table is filled, and you've ratified it.
-- Every ADR-trigger candidate from the spec has been ratified via `/adr`
-  (piloted mode), and the ADRs are committed under `docs/adr/` and named in
+- Every ADR-trigger candidate from the spec has been ratified by the operator
+  and written from `scripts/adr.sh new <slug>`, and the ADRs are committed under `docs/adr/` and named in
   the spec's *Architectural choices* section.
 - The branch the workflow pushes to is checked out.
 
@@ -43,6 +43,11 @@ conclusions. Every brief stands alone:
 
 - **Skill:** `/technical-conception`, given `args.specPath` and the ADR ids
   from the spec's *Architectural choices* table.
+- **Blueprints in the brief:** before spawning the planner, the orchestrator
+  runs `scripts/blueprint.sh show <layer>...` with each layer the spec
+  touches, and pastes the output into the brief. `scripts/blueprint.sh list`
+  prints the layer names. The plan names, for each new file, the blueprint id
+  it follows.
 - **Output:** `docs/features/<app>/<slug>/plan/plan.md`, referencing every
   ADR, and its verdict at `runs/<run-id>/agents/technical-conception-01.md`.
 - **Guard:** `status: question` exits with `outcome: needs-human-input` and
@@ -54,9 +59,10 @@ conclusions. Every brief stands alone:
 
 - **No skill.** The brief names the spec and the plan, restates neither, and
   adds only what no gate holds:
-  - run `scripts/reports.sh blueprints`, copy the blueprint of each layer the
-    plan touches from `.claude/skills/blueprint/blueprint-index.md`, and mark
-    new code `// @FollowsBlueprint <id>`;
+  - before a new file, run `scripts/blueprint.sh show <id>` with the blueprint
+    id the plan names for it, copy that shape, and mark the code
+    `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file under
+    `apps/` in a layer whose files mostly carry a marker;
   - after a screenshot of changed UI, run `scripts/browser/broken-images.sh`,
     and a non-zero exit means the slice is not done;
   - between slices, test only what changed, with

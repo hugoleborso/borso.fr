@@ -216,10 +216,13 @@ fi
 
 # Blueprint annotations and the convention baseline, whenever source changed.
 # Each refuses something a person did: an annotation naming no blueprint, a
-# question the tree had already answered being answered a second way.
-blueprint_scope='^. ([^ ]*\.(js|jsx|ts|tsx|mjs|cjs)|\.claude/skills/blueprint/.*)$'
+# question the tree had already answered being answered a second way, a new
+# file under apps/ with no `@FollowsBlueprint` in a layer whose files mostly
+# carry one. The last reads the staged additions, with renames detected, so a
+# moved file is not a new one. See scripts/blueprints/new-file-markers.core.ts.
+blueprint_scope='^. [^ ]*\.(js|jsx|ts|tsx|mjs|cjs)$'
 queue_node_check blueprint-index "$blueprint_scope" \
-  .claude/skills/blueprint/blueprint-indexing.ts --check
+  scripts/blueprints/blueprint-indexing.ts --check
 queue_node_check convention-drift "$blueprint_scope" \
   scripts/standards/convention-drift.ts --check
 

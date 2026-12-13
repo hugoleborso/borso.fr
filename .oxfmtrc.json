@@ -25,7 +25,7 @@
     ".claude/skills/impeccable/",
     ".claude/agents/impeccable-*.md",
     "**/*.md",
-    ".claude/skills/blueprint/blueprint-coverage.html",
+    "docs/standards/blueprint-coverage.html",
     "docs/architecture/*-architecture.html",
     "docs/architecture/*-architecture.json",
     "docs/architecture/index.html"

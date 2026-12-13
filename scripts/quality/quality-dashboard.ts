@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { inferLayer } from '../../.claude/skills/blueprint/blueprint-utils.js';
+import { inferLayer } from '../blueprints/blueprint-utils.js';
 import { REPOSITORY_ROOT, readDantotsuCorpus } from './dantotsu-corpus';
 import {
   FRONT_END_APPS,

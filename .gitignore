@@ -59,11 +59,13 @@ docs/architecture/*-architecture.json
 # read. They describe a branch, like the diff page beside them, so there is no
 # revision they would be true at.
 docs/architecture/*-diff.json
+docs/standards/blueprint-index.md
+docs/standards/blueprint-coverage.html
+# The blueprint generators wrote these until they moved to scripts/blueprints/,
+# and nothing has written the last since #224. A cloud session's clone restored
+# from an older environment snapshot still holds the files, and without these
+# lines they show as untracked. Keep the lines.
 .claude/skills/blueprint/blueprint-index.md
-# Nothing has written this since #224 removed its generator. A cloud session's
-# clone restored from an older environment snapshot still holds the file, and
-# without this line it shows as untracked. Keep the line.
-.claude/skills/blueprint/blueprint-context.json
 .claude/skills/blueprint/blueprint-coverage.html
 .claude/skills/blueprint/blueprint-context.json
 .claude/knowledge-triggers.json

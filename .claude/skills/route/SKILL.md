@@ -11,13 +11,13 @@ Pick the tier on evidence, before the work starts. No edit under `apps/`, by thi
 
 ## Size it first
 
-Answer all five. Answer them by **looking**, not by guessing: run the greps, open the folder, read the blueprint index. A tier chosen from a guess about blast radius is the same mistake as no tier at all.
+Answer all five. Answer them by **looking**, not by guessing: run the greps, open the folder, run `scripts/blueprint.sh list`. A tier chosen from a guess about blast radius is the same mistake as no tier at all.
 
 | Axis | Question | How to answer it |
 | --- | --- | --- |
 | Blast radius | How many files, layers and applications? | `rg` for the symbol, list the folder. The architecture maps run on demand only, through the `architecture` workflow, so do not wait on them |
 | Decisions | Is anything genuinely open about what to build? | If you can name two defensible answers and the user has not picked, it is open |
-| Precedent | Does a blueprint already cover every layer this touches? | `.claude/skills/blueprint/blueprint-index.md`, after `scripts/reports.sh blueprints` |
+| Precedent | Does a blueprint already cover every layer this touches? | `scripts/blueprint.sh show <layer>` |
 | Reversibility | Does it touch a schema, a shared construct, a secret, prod infrastructure? | A migration, `infra/shared/`, or anything in `docs/adr/`'s trigger list |
 | Proof | What would convince you it works? | A unit test, a browser pass, a device pass, or nothing available |
 
@@ -40,7 +40,7 @@ Task list:
 **Tier 2 — specified.** New user-visible behaviour, or a change crossing back end and front end, or any open decision.
 Task list:
 1. `/specification` — this is the stage that needs the human, so do not skip to the plan
-2. `/adr` for each decision matching a trigger: a new third-party dependency, a new secret, a schema column driven by an external service, a cross-cutting structural choice
+2. `scripts/adr.sh new <slug>` for each decision matching a trigger: a new third-party dependency, a new secret, a schema column driven by an external service, a cross-cutting structural choice
 3. `/feature-pipeline <spec-path>` — plan, implement, validate and open the PR
 
 **Tier 3 — fanned out.** The same change repeated across applications, a migration, an audit, or anything where coverage matters more than depth.

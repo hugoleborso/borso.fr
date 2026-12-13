@@ -31,7 +31,7 @@ A branch gets two rounds at most. Before reading anything, record `git rev-parse
 
 - The spec in full, and the plan if present.
 - The diff: `git diff <base_ref>...HEAD --name-status`, then per file.
-- The standards checklist: every bullet opening with `reviewer` in the `## Enforced by` section of each `docs/standards/NN-*.md`. List them with `grep -n -A6 '^- \`reviewer\`' docs/standards/[0-9]*.md` and read each in full. Run `scripts/reports.sh blueprints` first for the blueprint index, which is not in git.
+- The standards checklist: every bullet opening with `reviewer` in the `## Enforced by` section of each `docs/standards/NN-*.md`. List them with `grep -n -A6 '^- \`reviewer\`' docs/standards/[0-9]*.md` and read each in full.
 - `.oxlintrc.json` and the custom rules under `eslint-rules/`.
 - The test scripts in `apps/*/package.json` and `infra/*/package.json`.
 
@@ -74,7 +74,7 @@ One row per Q.O.D. with a behavioural decision and per *Changes → Files to cha
 
 ### B. Code cleanliness (repo rules and the standards checklist)
 
-**The standards checklist.** Read each changed source file under `apps/` or `infra/` (not tests, not `.d.ts`) and each changed `VOCABULARY.md` or `INVARIANTS.md` **in full**, against every `reviewer` bullet, and report every finding in this round. Nothing a lint rule already checks is in scope. Before judging a file's shape, open the blueprint for its layer in `.claude/skills/blueprint/blueprint-index.md`. A file carrying `// @FollowsBlueprint <id>` claims to copy it. Each finding quotes the line, names the bullet, and says `Introduced: <this branch | pre-existing>` and `Fix size: <one line | one file | N call sites>`. Something wrong that no bullet covers goes in Notes.
+**The standards checklist.** Read each changed source file under `apps/` or `infra/` (not tests, not `.d.ts`) and each changed `VOCABULARY.md` or `INVARIANTS.md` **in full**, against every `reviewer` bullet, and report every finding in this round. Nothing a lint rule already checks is in scope. Before judging a file's shape, print the blueprint it names with `scripts/blueprint.sh show <id>`, or the blueprints of its layer with `scripts/blueprint.sh show <layer>`. A file carrying `// @FollowsBlueprint <id>` claims to copy it. Each finding quotes the line, names the bullet, and says `Introduced: <this branch | pre-existing>` and `Fix size: <one line | one file | N call sites>`. Something wrong that no bullet covers goes in Notes.
 
 One row each:
 

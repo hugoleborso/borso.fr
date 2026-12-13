@@ -25,7 +25,7 @@ check is a rule that holds, and "put the service logic in the service" is not
 one until the file name says which file is the service.
 
 The resolution order lives in one place,
-[`.claude/skills/blueprint/blueprint-utils.ts`](../../.claude/skills/blueprint/blueprint-utils.ts),
+[`scripts/blueprints/blueprint-utils.ts`](../../scripts/blueprints/blueprint-utils.ts),
 shared with the blueprint scripts so the two can never disagree:
 
 1. **Composition roots by name.** `api/src/app.ts`, `api/src/main.ts`,

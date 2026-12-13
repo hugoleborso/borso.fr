@@ -81,8 +81,8 @@ jobs:
         run: |
           set -euo pipefail
           for generator in \
-            .claude/skills/blueprint/blueprint-indexing.ts \
-            .claude/skills/blueprint/blueprint-heatmap.ts \
+            scripts/blueprints/blueprint-indexing.ts \
+            scripts/blueprints/blueprint-heatmap.ts \
             scripts/blueprints/blueprint-defects.ts \
             scripts/standards/convention-drift.ts \
             scripts/standards/rule-provenance.ts \
@@ -93,8 +93,8 @@ jobs:
             pnpm exec tsx "$generator"
           done
           mkdir -p docs/architecture/reports
-          cp .claude/skills/blueprint/blueprint-index.md \
-             .claude/skills/blueprint/blueprint-coverage.html \
+          cp docs/standards/blueprint-index.md \
+             docs/standards/blueprint-coverage.html \
              docs/standards/blueprint-defects.md \
              docs/standards/convention-drift.md \
              docs/standards/rule-provenance.md \

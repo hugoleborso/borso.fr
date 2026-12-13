@@ -11,12 +11,12 @@ import {
   inferProject,
   type BlueprintProject,
 } from './blueprint-utils.js';
-import { isTestFile } from '../../../scripts/test-file.core.js';
+import { isTestFile } from '../test-file.core.js';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(scriptDirectory, '../../..');
+const REPOSITORY_ROOT = path.resolve(scriptDirectory, '../..');
 const SCAN_DIRECTORY_NAMES = ['apps', 'infra', 'packages', 'eslint-rules'];
-const OUTPUT_FILE = path.join(scriptDirectory, 'blueprint-coverage.html');
+const OUTPUT_FILE = path.join(REPOSITORY_ROOT, 'docs', 'standards', 'blueprint-coverage.html');
 const SKIPPED_DIRECTORY_NAMES = new Set([
   'node_modules',
   'dist',
@@ -136,7 +136,7 @@ function main(): void {
     const onDisk = fs.existsSync(OUTPUT_FILE) ? fs.readFileSync(OUTPUT_FILE, 'utf8') : '';
     if (onDisk !== page) {
       process.stderr.write(
-        `${relativeOutput} is out of date. Run \`pnpm exec tsx .claude/skills/blueprint/blueprint-heatmap.ts\`.\n`,
+        `${relativeOutput} is out of date. Run \`pnpm exec tsx scripts/blueprints/blueprint-heatmap.ts\`.\n`,
       );
       process.exitCode = 1;
       return;

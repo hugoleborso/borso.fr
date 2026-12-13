@@ -101,11 +101,11 @@ done
 # definition (PR #321, `implementation-02`). See
 # docs/features/meta/lessons-from-pr-321/inventory.md.
 layer_suffixes=$(
-  grep -oE "^  \['\.[a-z.]+\.ts'," .claude/skills/blueprint/blueprint-utils.ts |
+  grep -oE "^  \['\.[a-z.]+\.ts'," scripts/blueprints/blueprint-utils.ts |
     grep -oE "\.[a-z.]+\.ts" | sort -u
 )
 if [ -z "$layer_suffixes" ]; then
-  fail "read no suffixes out of LAYER_BY_FILE_SUFFIX in .claude/skills/blueprint/blueprint-utils.ts. The list changed shape and this check went blind."
+  fail "read no suffixes out of LAYER_BY_FILE_SUFFIX in scripts/blueprints/blueprint-utils.ts. The list changed shape and this check went blind."
 fi
 naming_table=$(sed -n '/^## A file name says what the file contains/,/^## /p' docs/standards/01-naming.md)
 while IFS= read -r suffix; do

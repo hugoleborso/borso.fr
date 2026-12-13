@@ -182,7 +182,7 @@ describe('describeVanishedFile', () => {
     expect(describeVanishedFile(RUNNER_REPOSITORY)).toBe(
       `${RUNNER_REPOSITORY}: docs/standards/blueprint-subjects.json still records markers for this ` +
         'file, which no longer carries any, or no longer exists. Drop the entry in the same commit: ' +
-        `\`pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept ${RUNNER_REPOSITORY}\`.`,
+        `\`pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --accept ${RUNNER_REPOSITORY}\`.`,
     );
   });
 });
@@ -199,7 +199,7 @@ describe('describeDetachedClaim', () => {
         '`listRunnersForEdition`, which the file still declares. A marker is bound to its subject ' +
         'by position, so a declaration inserted under one moves the claim without changing any ' +
         'count. Move the marker back, or accept the new subject in the same commit: ' +
-        `\`pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept ${RUNNER_REPOSITORY}\`.`,
+        `\`pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --accept ${RUNNER_REPOSITORY}\`.`,
     );
   });
 });

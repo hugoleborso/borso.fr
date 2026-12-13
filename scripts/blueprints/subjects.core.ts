@@ -81,7 +81,7 @@ export function describeDetachedClaim(claim: DetachedClaim): string {
     `\`${claim.subject}\`, which the file still declares. A marker is bound to its subject by ` +
     'position, so a declaration inserted under one moves the claim without changing any count. ' +
     'Move the marker back, or accept the new subject in the same commit: ' +
-    `\`pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept ${claim.filePath}\`.`
+    `\`pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --accept ${claim.filePath}\`.`
   );
 }
 
@@ -97,7 +97,7 @@ export function describeVanishedFile(filePath: string): string {
   return (
     `${filePath}: docs/standards/blueprint-subjects.json still records markers for this file, ` +
     'which no longer carries any, or no longer exists. Drop the entry in the same commit: ' +
-    `\`pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept ${filePath}\`.`
+    `\`pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --accept ${filePath}\`.`
   );
 }
 

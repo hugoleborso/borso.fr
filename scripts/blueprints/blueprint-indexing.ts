@@ -1,20 +1,17 @@
 #!/usr/bin/env tsx
 
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
-  ANNOTATION_SEARCH_RADIUS_LINES,
-  type BlueprintProject,
-  hasDeclarationOf,
-  extractFollowsBlueprint,
-  inferApplication,
-  inferLayer,
-  inferProject,
-  listAnnotationProblems,
-  resolveAnnotationSubject,
-  UNRESOLVED_SUBJECT,
-} from './blueprint-utils.js';
+  type Blueprint,
+  type BlueprintScan,
+  type FollowerReference,
+  REPOSITORY_ROOT,
+  scanBlueprints,
+} from './blueprint-scan.js';
+import { hasDeclarationOf, listAnnotationProblems, UNRESOLVED_SUBJECT } from './blueprint-utils.js';
+import { describeUnmarkedNewFile, listUnmarkedNewFiles } from './new-file-markers.core.js';
 import {
   acceptSubjects,
   describeDetachedClaim,
@@ -23,133 +20,15 @@ import {
   listVanishedFiles,
   parseSubjectBaseline,
   type MarkerClaim,
-} from '../../../scripts/blueprints/subjects.core.js';
+} from './subjects.core.js';
 
-const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(scriptDirectory, '../../..');
-const SCAN_DIRECTORIES = ['apps', 'infra', 'packages', 'eslint-rules'].map((name) =>
-  path.join(REPOSITORY_ROOT, name),
-);
-const OUTPUT_FILE = path.join(scriptDirectory, 'blueprint-index.md');
+const OUTPUT_FILE = path.join(REPOSITORY_ROOT, 'docs', 'standards', 'blueprint-index.md');
 const SUBJECT_BASELINE_FILE = path.join(
   REPOSITORY_ROOT,
   'docs',
   'standards',
   'blueprint-subjects.json',
 );
-const SKIPPED_DIRECTORY_NAMES = new Set([
-  'node_modules',
-  'dist',
-  'cdk.out',
-  'coverage',
-  'migrations',
-  'public',
-]);
-
-const BLUEPRINT_ID_PATTERN = /@Blueprint\s+(\S+)/;
-const BLUEPRINT_MARKER = 'Blueprint';
-const BLUEPRINT_NAME_PATTERN = /@BlueprintName\s+(.+)/;
-const BLUEPRINT_USAGE_PATTERN = /@BlueprintUsage\s+(.+)/;
-const BLUEPRINT_DESCRIPTION_PATTERN = /@BlueprintDescription\s+(.+)/;
-
-interface Blueprint {
-  readonly id: string;
-  readonly name: string;
-  readonly hasName: boolean;
-  readonly usage: string;
-  readonly description: string;
-  readonly filePath: string;
-  readonly lineNumber: number;
-  readonly layer: string;
-  readonly project: BlueprintProject;
-  readonly application: string;
-}
-
-interface FollowerReference {
-  readonly blueprintId: string;
-  readonly filePath: string;
-  readonly lineNumber: number;
-  readonly subject: string;
-}
-
-function listSourceFiles(directory: string): string[] {
-  return fs
-    .globSync('**/*.{ts,tsx,js}', {
-      cwd: directory,
-      exclude: (name) => SKIPPED_DIRECTORY_NAMES.has(path.basename(name)),
-    })
-    .map((file) => path.join(directory, file));
-}
-
-function readTagWithinBlock(
-  lines: readonly string[],
-  centreIndex: number,
-  pattern: RegExp,
-): string {
-  const firstIndex = Math.max(0, centreIndex - ANNOTATION_SEARCH_RADIUS_LINES);
-  const lastIndex = Math.min(lines.length, centreIndex + ANNOTATION_SEARCH_RADIUS_LINES);
-  let found = '';
-  for (let index = firstIndex; index < lastIndex; index++) {
-    const line = lines[index];
-    if (line === undefined) continue;
-    const captured = pattern.exec(line)?.[1];
-    if (captured !== undefined) {
-      found = captured.trim();
-    }
-  }
-  return found;
-}
-
-interface SourceFile {
-  readonly absolutePath: string;
-  readonly content: string;
-}
-
-function readSourceFile(absolutePath: string): SourceFile {
-  return { absolutePath, content: fs.readFileSync(absolutePath, 'utf8') };
-}
-
-function extractBlueprints({ absolutePath, content }: SourceFile): Blueprint[] {
-  if (!content.includes(BLUEPRINT_MARKER)) return [];
-  const lines = content.split('\n');
-  const relativePath = path.relative(REPOSITORY_ROOT, absolutePath);
-  const blueprints: Blueprint[] = [];
-
-  for (const [index, line] of lines.entries()) {
-    const idMatch = BLUEPRINT_ID_PATTERN.exec(line);
-    if (idMatch === null) {
-      continue;
-    }
-    const id = idMatch[1];
-    if (id === undefined) continue;
-    const name = readTagWithinBlock(lines, index, BLUEPRINT_NAME_PATTERN);
-    blueprints.push({
-      id,
-      name: name === '' ? id : name,
-      hasName: name !== '',
-      usage: readTagWithinBlock(lines, index, BLUEPRINT_USAGE_PATTERN),
-      description: readTagWithinBlock(lines, index, BLUEPRINT_DESCRIPTION_PATTERN),
-      filePath: relativePath,
-      lineNumber: index + 1,
-      layer: inferLayer(relativePath),
-      project: inferProject(relativePath),
-      application: inferApplication(relativePath),
-    });
-  }
-  return blueprints;
-}
-
-function extractFollowers({ absolutePath, content }: SourceFile): FollowerReference[] {
-  if (!content.includes(BLUEPRINT_MARKER)) return [];
-  const relativePath = path.relative(REPOSITORY_ROOT, absolutePath);
-  return extractFollowsBlueprint(content).map((entry) => ({
-    blueprintId: entry.blueprintId,
-    filePath: relativePath,
-    lineNumber: entry.lineNumber,
-    subject: resolveAnnotationSubject(content, entry.lineNumber),
-  }));
-}
-
 function countFollowersByBlueprintId(followers: readonly FollowerReference[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const follower of followers) {
@@ -160,7 +39,10 @@ function countFollowersByBlueprintId(followers: readonly FollowerReference[]): M
 
 function toIndexRow(blueprint: Blueprint, followerCount: number): string {
   const fileName = path.basename(blueprint.filePath);
-  const linkTarget = path.relative(scriptDirectory, path.join(REPOSITORY_ROOT, blueprint.filePath));
+  const linkTarget = path.relative(
+    path.dirname(OUTPUT_FILE),
+    path.join(REPOSITORY_ROOT, blueprint.filePath),
+  );
   const location = `[${fileName}:L${blueprint.lineNumber}](${linkTarget}#L${blueprint.lineNumber})`;
   return [
     blueprint.id,
@@ -204,8 +86,8 @@ function generateMarkdown(
 
   return `# Blueprint index
 
-Auto-generated by \`.claude/skills/blueprint/blueprint-indexing.ts\`. Do not edit
-by hand. Run \`/blueprint index\` after adding or changing an annotation.
+Auto-generated by \`scripts/blueprints/blueprint-indexing.ts\`. Do not edit
+by hand. Run \`scripts/reports.sh blueprints\` after adding or changing an annotation.
 
 A blueprint is a canonical example that already lives in this repository, marked
 in place with a \`@Blueprint\` JSDoc block. Code that follows one of them carries
@@ -213,7 +95,7 @@ a \`// @FollowsBlueprint <id>\` comment, and the follower count below shows how
 widely each pattern has actually been adopted.
 
 The rules a blueprint demonstrates are written down in
-[\`docs/standards/\`](../../../docs/standards/README.md). The standard states the
+[\`docs/standards/\`](./README.md). The standard states the
 rule, and the blueprint is the working example of it.
 
 ## Layer reference
@@ -305,13 +187,13 @@ function writeSubjectBaseline(followers: readonly FollowerReference[]): void {
 function listSubjectDrift(followers: readonly FollowerReference[]): string[] {
   if (!fs.existsSync(SUBJECT_BASELINE_FILE)) {
     return [
-      'docs/standards/blueprint-subjects.json is missing. Run `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept`.',
+      'docs/standards/blueprint-subjects.json is missing. Run `pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --accept`.',
     ];
   }
   const recorded = parseSubjectBaseline(fs.readFileSync(SUBJECT_BASELINE_FILE, 'utf8'));
   if (recorded === undefined) {
     return [
-      'docs/standards/blueprint-subjects.json does not read as a mapping of file to subject. Run `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept`.',
+      'docs/standards/blueprint-subjects.json does not read as a mapping of file to subject. Run `pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --accept`.',
     ];
   }
   const claims = toMarkerClaims(followers);
@@ -323,15 +205,37 @@ function listSubjectDrift(followers: readonly FollowerReference[]): string[] {
   ];
 }
 
+const ADDED_SINCE_FLAG = '--added-since=';
+const ADDED_FILES = ['--name-only', '--diff-filter=A', '--find-renames'];
+
+function listAddedPaths(): string[] {
+  const baseReference = process.argv
+    .find((argument) => argument.startsWith(ADDED_SINCE_FLAG))
+    ?.slice(ADDED_SINCE_FLAG.length);
+  const range =
+    baseReference === undefined ? ['--cached'] : [`--merge-base`, baseReference, 'HEAD'];
+  return execFileSync('git', ['diff', ...range, ...ADDED_FILES], {
+    cwd: REPOSITORY_ROOT,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter((line) => line.length > 0);
+}
+
+function listNewFilesWithoutMarker(scan: BlueprintScan): string[] {
+  return listUnmarkedNewFiles(listAddedPaths(), {
+    scannedPaths: scan.sourceFiles.map((file) => path.relative(REPOSITORY_ROOT, file.absolutePath)),
+    markedPaths: new Set([...scan.blueprints, ...scan.followers].map((entry) => entry.filePath)),
+    blueprints: scan.blueprints,
+    followerCounts: countFollowersByBlueprintId(scan.followers),
+  }).map(describeUnmarkedNewFile);
+}
+
 function main(): void {
   const isCheckOnly = process.argv.includes('--check');
   const isAccepting = process.argv.includes('--accept');
-  const sourceFiles = SCAN_DIRECTORIES.flatMap((directory) =>
-    fs.existsSync(directory) ? listSourceFiles(directory) : [],
-  ).map(readSourceFile);
-
-  const blueprints = sourceFiles.flatMap((file) => extractBlueprints(file));
-  const followers = sourceFiles.flatMap((file) => extractFollowers(file));
+  const scan = scanBlueprints();
+  const { sourceFiles, blueprints, followers } = scan;
   const markdown = generateMarkdown(blueprints, followers);
   const problems = listAnnotationProblems(blueprints, followers);
 
@@ -339,7 +243,7 @@ function main(): void {
     writeSubjectBaseline(followers);
     process.stdout.write('Accepted the blueprint marker subjects on disk.\n');
   } else if (isCheckOnly) {
-    problems.push(...listSubjectDrift(followers));
+    problems.push(...listSubjectDrift(followers), ...listNewFilesWithoutMarker(scan));
   }
 
   process.stdout.write(

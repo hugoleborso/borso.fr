@@ -39,7 +39,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Before writing code
 
 - `docs/standards/` wins over any summary here. `head -1 docs/standards/[0-9]*.md` prints each standard's title.
-- Before a new file in `apps/`, run `scripts/reports.sh blueprints`, copy the blueprint for that layer from `.claude/skills/blueprint/blueprint-index.md`, and mark the code `// @FollowsBlueprint <id>`.
+- Before a new file in `apps/`, run `scripts/blueprint.sh show <layer>`, copy the blueprint that fits, and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file in a layer whose files mostly carry one.
 - Read `apps/<app>/VOCABULARY.md` before naming a type, column, function or file, and the `INVARIANTS.md` of each folder you change before changing its rules. Repository terms are in `docs/VOCABULARY.md`.
 - A file name ends in its layer's suffix (`.service.ts`, `.core.ts`, `.queries.ts`, the rest in `docs/standards/01-naming.md`).
 - Reuse first. Look in this repo, then installed packages, then a maintained library. A new dependency is an ADR decision. When the operator asks for a library, that is his decision, so write the ADR.
@@ -83,7 +83,7 @@ They cover replies, documents, commits and PR bodies.
 ## Commits, pull requests, merges
 
 - Conventional commits. Scopes are `banana-rush`, `borso-fr`, `borsouvertures`, `last-loop-lepin`, `pragma`, `skull-king`, `talos`, `infra`, `ci`, `docs`, `deps`, `shared` (`packages/shared/`) and `meta` (skills, hooks, ADRs, `docs/features/meta/`).
-- Write ADRs with `/adr`. They are named `docs/adr/<YYYY-MM-DDTHHMM>-<slug>.md`, in UTC.
+- Start an ADR with `scripts/adr.sh new <slug>`. It names the file `docs/adr/<YYYY-MM-DDTHHMM>-<slug>.md`, in UTC.
 - Open pull requests with `/open-pr`. Previews deploy per PR, except for `talos`. A preview or a merge deploys an app only when its synthesized templates or assets differ from the base (`scripts/deploy/apps-whose-output-changed.ts`).
 - On a watched pull request, act on CI results, the merge state and what `hugoleborso`, the operator's login, writes.
 - Once a change is done, front-end above all, open its pull request without asking. The operator never tests a preview. A check only a device can make is a gap under *Validation*, never a task for him.

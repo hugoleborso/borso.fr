@@ -40,8 +40,8 @@ fi
 # outputs is a bug in the generator, not a state this flag has to model.
 output_of() {
   case "$1" in
-    *blueprint-indexing.ts) echo .claude/skills/blueprint/blueprint-index.md ;;
-    *blueprint-heatmap.ts) echo .claude/skills/blueprint/blueprint-coverage.html ;;
+    *blueprint-indexing.ts) echo docs/standards/blueprint-index.md ;;
+    *blueprint-heatmap.ts) echo docs/standards/blueprint-coverage.html ;;
     *blueprint-defects.ts) echo docs/standards/blueprint-defects.md ;;
     *convention-drift.ts) echo docs/standards/convention-drift.md ;;
     *rule-provenance.ts) echo docs/standards/rule-provenance.md ;;
@@ -56,13 +56,13 @@ output_of() {
 }
 
 INDEX_GENERATORS=(
-  .claude/skills/blueprint/blueprint-indexing.ts
+  scripts/blueprints/blueprint-indexing.ts
   scripts/knowledge-triggers.py
 )
 
 BLUEPRINT_GENERATORS=(
   "${INDEX_GENERATORS[@]}"
-  .claude/skills/blueprint/blueprint-heatmap.ts
+  scripts/blueprints/blueprint-heatmap.ts
   scripts/blueprints/blueprint-defects.ts
 )
 

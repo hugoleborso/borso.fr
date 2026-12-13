@@ -183,7 +183,12 @@ jobs:
       # files is committed, so `--check` regenerates and reports rather than
       # comparing bytes against a copy in git. What is gated is what a person
       # can get wrong.
-      - run: pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check
+      #
+      # On a pull request it also refuses a file the branch adds under apps/
+      # with no `@FollowsBlueprint`, in a layer whose files mostly carry one.
+      # The hook reads the staged additions and a runner has none, so the base
+      # branch is named here.
+      - run: pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --check ${{ github.event_name == 'pull_request' && format('--added-since=origin/{0}', github.base_ref) || '' }}
       # The dantotsu record: fixed value lists, fix commits that resolve on
       # main, no placeholder, a level its eradication paths support, and a
       # recurrence linked rather than retold. Mirrors the pre-commit hook, which
