@@ -1,21 +1,48 @@
 # Project workflows
 
-A Dynamic Workflow saved here is available to every clone of this repository
-as a named workflow, and `/feature-pipeline <spec-path>` executes it instead of
-generating a script from scratch.
+A workflow script saved here is a named workflow in every clone of this
+repository. `ls .claude/workflows/*.js` lists them.
 
-**Nothing is saved here yet.** Every launch regenerates the script from the
-[`/feature-pipeline` contract](../commands/feature-pipeline.md). The
-[operator runbook](../../docs/knowledge/dynamic-workflow-feature-pipeline.md)
-says to commit the script after the first successful run, and nobody ever did.
+[`feature-pipeline.js`](./feature-pipeline.js) drives a ratified spec from its
+plan to an opened pull request.
+[`/feature-pipeline <spec-path>`](../commands/feature-pipeline.md) runs it,
+and that page says what the main session does before and after. The script
+holds everything else, once: the stages, each brief, the model and isolation
+of each agent, and the outcomes.
 
-That costs correctness nothing: the contract is the durable artefact and the
-generated script is derived from it. This folder exists so that the sentences
-pointing at it are true, because
-[`scripts/check-named-paths-exist.sh`](../../scripts/check-named-paths-exist.sh)
-refuses a path an instruction names and the tree does not have.
+## How `feature-pipeline.js` is built
 
-To save one: run `/feature-pipeline`, then `/workflows` → select the run →
-press `s` → choose a path in this folder, and commit it. Update the two
-documents above in the same commit, because they currently say no script is
-committed.
+- The orchestrator reads verdicts and decides the next step. It reads no
+  code, no diff and no report body.
+- Each phase and each fix round is a fresh agent whose brief stands alone. It
+  carries the goal, the spec and plan paths, the operator's directives, the
+  previous report, the branch and the commit to work from.
+- Every agent that writes a tracked file runs in its own worktree, commits
+  there and returns its last commit. The next agent starts from that commit,
+  so the work is one line of commits. The `integrate` agent fast-forwards the
+  run branch onto it and pushes, before each validator and before the pull
+  request. A subagent cannot commit in the shared checkout, because
+  `scripts/hooks/checks/subagent-no-staging.core.ts` refuses it.
+- Implementation agents run with `model: 'opus'` and `isolation: 'worktree'`.
+- A validator is spawned as its own agent type, `technical-validator` or
+  `visual-validator`. Its brief is the template of its skill, which the script
+  names and does not copy.
+- A validator runs twice at most. A FAIL on the second run exits with
+  `needs-operator`.
+- The run record lives under `docs/features/<app>/<slug>/runs/<run-id>/`:
+  `state.json`, `journal.md.jsonl` and one verdict per agent under `agents/`.
+  The runtime has no filesystem, so an agent owns every write. A label
+  `<skill>-<NN>` counts every dispatch of that skill in the run and never
+  restarts, because it is also the agent's `--from` name and scratch folder.
+
+## Changing it
+
+The script is plain JavaScript with no import. The runtime supplies `agent`,
+`phase`, `log` and `args`, which `.oxlintrc.json` declares for this folder.
+`Date.now()`, `Math.random()` and `new Date()` throw in a script.
+
+No test runs the script against the real runtime.
+`scripts/feature-pipeline-workflow.test.ts` replays its control flow with
+stand-in agents that answer by label. It holds the order of the dispatches,
+the model and isolation of each one, the two runs at most and each outcome.
+Run it with `pnpm exec vitest run scripts/feature-pipeline-workflow`.

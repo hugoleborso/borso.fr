@@ -1,0 +1,433 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+type Answer = Readonly<Record<string, unknown>> | null | undefined;
+
+interface Dispatch {
+  readonly label: string;
+  readonly prompt: string;
+  readonly options: Readonly<Record<string, unknown>>;
+}
+
+interface Replay {
+  readonly outcome: unknown;
+  readonly dispatches: readonly Dispatch[];
+  readonly labels: readonly string[];
+  readonly phases: readonly string[];
+}
+
+type Workflow = (
+  agent: (prompt: string, options: Readonly<Record<string, unknown>>) => Promise<unknown>,
+  phase: (title: string) => void,
+  log: (message: string) => void,
+  args: unknown,
+) => Promise<unknown>;
+
+const SCRIPT_PATH = '.claude/workflows/feature-pipeline.js';
+const SPEC = 'docs/features/pragma/sign-up/spec/spec.md';
+const BASE_REF = 'b'.repeat(40);
+const BODY_START = '\nconst input';
+const source = readFileSync(SCRIPT_PATH, 'utf8');
+
+interface WorkflowModule {
+  readonly meta: unknown;
+  readonly run: Workflow;
+}
+
+function isWorkflowModule(loaded: unknown): loaded is WorkflowModule {
+  return typeof loaded === 'object' && loaded !== null && 'meta' in loaded && 'run' in loaded;
+}
+
+async function loadWorkflow(): Promise<WorkflowModule> {
+  const bodyStart = source.indexOf(BODY_START);
+  const modulePath = join(mkdtempSync(join(tmpdir(), 'feature-pipeline-')), 'workflow.mjs');
+  writeFileSync(
+    modulePath,
+    `${source.slice(0, bodyStart)}\nexport async function run(agent, phase, log, args) {${source.slice(bodyStart)}}\n`,
+  );
+  const loaded: unknown = await import(pathToFileURL(modulePath).href);
+  if (!isWorkflowModule(loaded)) throw new Error(`${SCRIPT_PATH} no longer opens with its meta`);
+  return loaded;
+}
+
+const workflow = await loadWorkflow();
+
+const START = {
+  ready: true,
+  reason: '',
+  branch: 'claude/topic',
+  headSha: 'h0',
+  checkout: '/repository',
+  runDir: 'docs/features/pragma/sign-up/runs/2026-12-13-1700-sign-up',
+  stage: 'plan',
+  slices: [],
+  slicesDone: 0,
+  adrIds: ['ADR-2026-12-01T0000'],
+  blueprints: 'BLUEPRINTS AS PRINTED',
+  isUiInScope: true,
+  hasDesignBundle: true,
+};
+
+function finish(extra: Readonly<Record<string, unknown>>): Answer {
+  return { status: 'done', summary: 'finished', artifacts: [], ...extra };
+}
+
+function fail(report: string, extra: Readonly<Record<string, unknown>> = {}): Answer {
+  return {
+    status: 'failed',
+    summary: 'blocking findings',
+    artifacts: [],
+    sha: `after-${report}`,
+    verdict: 'FAIL',
+    report,
+    disclosures: [],
+    ...extra,
+  };
+}
+
+function answerByDefault(label: string, count: number): Answer {
+  if (label === 'start') return START;
+  if (label.startsWith('integrate')) {
+    return finish({
+      sha: `integrated-${String(count)}`,
+      stamp: '2026-12-13-1700',
+      baseRef: BASE_REF,
+    });
+  }
+  if (label.startsWith('technical-conception'))
+    return finish({ sha: 'planned', slices: ['one', 'two'] });
+  if (label.startsWith('implementation')) return finish({ sha: `${label}-sha` });
+  if (label.endsWith('-setup')) {
+    return finish({
+      devUrl: 'http://localhost:5180/',
+      reportPath: '/repository/v.md',
+      evidenceDir: '/repository/e',
+      failUrl: 'https://fail',
+    });
+  }
+  if (label.endsWith('-record')) {
+    return finish({ sha: `${label}-sha`, verdict: 'PASS', report: `${label}.md`, disclosures: [] });
+  }
+  if (label.startsWith('open-pr')) return finish({ url: 'https://github.com/o/r/pull/1' });
+  return undefined;
+}
+
+async function replay(
+  args: unknown,
+  answers: Readonly<Record<string, Answer>> = {},
+): Promise<Replay> {
+  const dispatches: Dispatch[] = [];
+  const phases: string[] = [];
+  const outcome = await workflow.run(
+    async (prompt, options) => {
+      const label = String(options['label']);
+      dispatches.push({ label, prompt, options });
+      const answer = label in answers ? answers[label] : answerByDefault(label, dispatches.length);
+      return await Promise.resolve(answer === undefined ? 'report path' : answer);
+    },
+    (title) => phases.push(title),
+    () => undefined,
+    args,
+  );
+  return { outcome, dispatches, labels: dispatches.map((dispatch) => dispatch.label), phases };
+}
+
+function find(run: Replay, label: string): Dispatch {
+  const dispatch = run.dispatches.find((candidate) => candidate.label === label);
+  if (dispatch === undefined) throw new Error(`no dispatch labelled ${label}`);
+  return dispatch;
+}
+
+describe('the feature-pipeline workflow script', () => {
+  it('opens with a literal meta and calls nothing the runtime refuses', () => {
+    expect(source.startsWith('export const meta = {')).toBe(true);
+    expect(source).not.toMatch(/Date\.now|Math\.random|new Date\(\)|require\(|^import /mu);
+  });
+
+  it('declares every phase it enters', async () => {
+    const run = await replay(SPEC);
+
+    expect(run.phases).toEqual([
+      'Start',
+      'Plan',
+      'Implement',
+      'Validate (technical)',
+      'Validate (visual)',
+      'Ship',
+    ]);
+    expect(workflow.meta).toMatchObject({
+      name: 'feature-pipeline',
+      phases: run.phases.map((title) => ({ title })),
+    });
+  });
+
+  it('drives a spec from plan to a draft pull request when a validator could not verify a row', async () => {
+    const run = await replay(SPEC, {
+      'visual-validation-01-record': finish({
+        sha: 'visual',
+        verdict: 'PASS_EXCEPT_UNVERIFIABLE',
+        report: 'v.md',
+        disclosures: ['row 3 unverifiable'],
+      }),
+    });
+
+    expect(run.outcome).toEqual({
+      outcome: 'pr-opened',
+      url: 'https://github.com/o/r/pull/1',
+      draft: true,
+    });
+    expect(run.labels).toEqual([
+      'start',
+      'technical-conception-01',
+      'implementation-01',
+      'implementation-02',
+      'integrate-01',
+      'technical-validation-01',
+      'technical-validation-01-record',
+      'integrate-02',
+      'visual-validation-01-setup',
+      'visual-validation-01',
+      'visual-validation-01-record',
+      'integrate-03',
+      'open-pr-01',
+    ]);
+    expect(find(run, 'open-pr-01').prompt).toContain('row 3 unverifiable');
+    expect(find(run, 'open-pr-01').prompt).toContain('Open it as a draft');
+  });
+
+  it('pastes the printed blueprints and the ADR ids into the planner brief', async () => {
+    const planner = find(await replay(SPEC), 'technical-conception-01');
+
+    expect(planner.prompt).toContain('BLUEPRINTS AS PRINTED');
+    expect(planner.prompt).toContain('ADR-2026-12-01T0000');
+    expect(planner.options).toMatchObject({ isolation: 'worktree' });
+  });
+
+  it('pins the model and the isolation of every implementation agent, and names both lint halves', async () => {
+    const run = await replay(SPEC);
+
+    for (const label of ['implementation-01', 'implementation-02']) {
+      expect(find(run, label).options).toMatchObject({ model: 'opus', isolation: 'worktree' });
+      expect(find(run, label).prompt).toContain('oxlint --type-aware');
+      expect(find(run, label).prompt).toContain('oxfmt --check');
+      expect(find(run, label).prompt).toContain(`scripts/kaizen.sh log --from ${label}`);
+    }
+  });
+
+  it('starts each agent from the commit the one before it returned', async () => {
+    const run = await replay(SPEC);
+
+    expect(find(run, 'implementation-01').prompt).toContain('git reset --hard planned');
+    expect(find(run, 'implementation-02').prompt).toContain(
+      'git reset --hard implementation-01-sha',
+    );
+    expect(find(run, 'integrate-01').prompt).toContain('git merge --ff-only implementation-02-sha');
+  });
+
+  it('spawns each validator as its own agent type, with the inputs of its skill template', async () => {
+    const run = await replay(SPEC);
+    const technical = find(run, 'technical-validation-01');
+    const visual = find(run, 'visual-validation-01');
+
+    expect(technical.options).toMatchObject({
+      agentType: 'technical-validator',
+      isolation: 'worktree',
+    });
+    expect(technical.options['schema']).toBeUndefined();
+    expect(technical.prompt).toContain('.claude/skills/technical-validation/template.md');
+    expect(technical.prompt).toContain(`- base_ref: ${BASE_REF}`);
+    expect(technical.prompt).toContain('validation/technical-validation-2026-12-13-1700.md');
+    expect(technical.prompt).toContain('- round: 1');
+    expect(visual.options).toMatchObject({ agentType: 'visual-validator' });
+    expect(visual.options['isolation']).toBeUndefined();
+    expect(visual.prompt).toContain('- dev_url: http://localhost:5180/');
+    expect(visual.prompt).toContain('row 0');
+  });
+
+  it('runs one fix round and a second technical round after a FAIL, then ships', async () => {
+    const run = await replay(
+      { specPath: SPEC, goal: 'let a member sign up', directives: ['keep the form to one field'] },
+      {
+        start: { ...START, isUiInScope: false },
+        'technical-validation-01-record': fail('round-1.md'),
+      },
+    );
+    const fix = find(run, 'implementation-03');
+
+    expect(run.outcome).toEqual({
+      outcome: 'pr-opened',
+      url: 'https://github.com/o/r/pull/1',
+      draft: false,
+    });
+    expect(run.labels.slice(6)).toEqual([
+      'technical-validation-01-record',
+      'implementation-03',
+      'integrate-02',
+      'technical-validation-02',
+      'technical-validation-02-record',
+      'integrate-03',
+      'open-pr-01',
+    ]);
+    expect(fix.options).toMatchObject({ model: 'opus', isolation: 'worktree' });
+    expect(fix.prompt).toContain('Previous report: round-1.md');
+    expect(fix.prompt).toContain('let a member sign up');
+    expect(fix.prompt).toContain('(1) keep the form to one field');
+    expect(find(run, 'technical-validation-02').prompt).toContain('- round: 2');
+    expect(find(run, 'technical-validation-02').prompt).toContain('- previous_report: round-1.md');
+    expect(find(run, 'open-pr-01').prompt).toContain('not-applicable');
+  });
+
+  it('hands a FAIL on the second technical round to the operator, and never runs a third', async () => {
+    const run = await replay(SPEC, {
+      'technical-validation-01-record': fail('round-1.md'),
+      'technical-validation-02-record': fail('round-2.md'),
+    });
+
+    expect(run.outcome).toEqual({
+      outcome: 'needs-operator',
+      report: 'round-2.md',
+      summary: 'blocking findings',
+    });
+    expect(run.labels.at(-1)).toBe('integrate-03');
+    expect(
+      run.labels.filter((label) => /^(technical-validation-03|visual|open-pr)/u.test(label)),
+    ).toEqual([]);
+  });
+
+  it('starts no fix round for a FAIL the validator escalates', async () => {
+    const run = await replay(SPEC, {
+      'technical-validation-01-record': fail('round-1.md', {
+        next: { kind: 'escalate', reason: 'spec-gap-x' },
+      }),
+    });
+
+    expect(run.outcome).toMatchObject({ outcome: 'needs-operator', report: 'round-1.md' });
+    expect(run.labels).not.toContain('implementation-03');
+  });
+
+  it('re-runs the visual validation once after one fix', async () => {
+    const run = await replay(SPEC, { 'visual-validation-01-record': fail('visual-1.md') });
+
+    expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+    expect(run.labels).toContain('visual-validation-02');
+    expect(run.labels).not.toContain('visual-validation-03');
+  });
+
+  it.each([
+    [
+      'a blocked plan',
+      { status: 'blocked', summary: 'thin', artifacts: [], sha: 'h0', slices: [] },
+      { outcome: 'spec-thin-on-tech-surface' },
+    ],
+    [
+      'a planner question',
+      {
+        status: 'question',
+        summary: 'q',
+        artifacts: [],
+        sha: 'h0',
+        slices: [],
+        next: { kind: 'answer-needed', question: 'A or B?', options: ['A', 'B'] },
+      },
+      { outcome: 'needs-human-input', question: 'A or B?', options: ['A', 'B'] },
+    ],
+  ])('exits on %s', async (_shape, plan, outcome) => {
+    const run = await replay(SPEC, { 'technical-conception-01': plan });
+
+    expect(run.outcome).toMatchObject(outcome);
+    expect(run.labels).not.toContain('implementation-01');
+  });
+
+  it('lands the commits before it exits on a decision reserved for the operator', async () => {
+    const run = await replay(SPEC, {
+      'implementation-02': {
+        status: 'blocked',
+        summary: 'needs a payment provider',
+        artifacts: [],
+        sha: 'partial',
+        next: { kind: 'escalate', reason: 'adr-trigger: a new external service' },
+      },
+    });
+
+    expect(run.outcome).toEqual({
+      outcome: 'needs-human-adr-ratification',
+      trigger: 'adr-trigger: a new external service',
+      summary: 'needs a payment provider',
+    });
+    expect(run.labels.at(-1)).toBe('integrate-01');
+    expect(find(run, 'integrate-01').prompt).toContain('git merge --ff-only partial');
+  });
+
+  it('resumes at the recorded stage, and its labels go on counting', async () => {
+    const resumed = { ...START, isUiInScope: false, slices: ['one', 'two'], slicesDone: 2 };
+    const afterFix = await replay(SPEC, {
+      start: {
+        ...resumed,
+        stage: 'technical',
+        counts: { integrate: 1, 'technical-validation': 1 },
+        technical: { runs: 1, verdict: 'FAIL', report: 'round-1.md', fixed: true },
+      },
+    });
+    const midway = await replay(SPEC, {
+      start: { ...resumed, stage: 'implement', slicesDone: 1, counts: { implementation: 1 } },
+    });
+
+    expect(afterFix.labels).toEqual([
+      'start',
+      'integrate-02',
+      'technical-validation-02',
+      'technical-validation-02-record',
+      'integrate-03',
+      'open-pr-01',
+    ]);
+    expect(midway.labels.slice(0, 3)).toEqual(['start', 'implementation-02', 'integrate-01']);
+  });
+
+  it.each([
+    ['no spec path', undefined, {}, 0],
+    ['a path that is not a spec', 'docs/readme.md', {}, 0],
+    [
+      'a spec that is not ready',
+      SPEC,
+      { start: { ...START, ready: false, reason: 'a perspective is open' } },
+      1,
+    ],
+  ])('asks the operator when it gets %s', async (_shape, args, answers, dispatched) => {
+    const run = await replay(args, answers);
+
+    expect(run.outcome).toMatchObject({ outcome: 'needs-human-input' });
+    expect(run.dispatches).toHaveLength(dispatched);
+  });
+
+  it.each(['start', 'implementation-01', 'technical-validation-01-record', 'open-pr-01'])(
+    'hands the run to the operator when %s returns nothing',
+    async (label) => {
+      expect((await replay(SPEC, { [label]: null })).outcome).toMatchObject({
+        outcome: 'needs-operator',
+      });
+    },
+  );
+
+  it('hands a refused push to the operator with the message of the gate', async () => {
+    const run = await replay(SPEC, {
+      'integrate-01': {
+        status: 'failed',
+        summary: 'pre-push: knip',
+        artifacts: [],
+        sha: '',
+        stamp: '',
+        baseRef: '',
+      },
+    });
+
+    expect(run.outcome).toEqual({
+      outcome: 'needs-operator',
+      report: '',
+      summary: 'pre-push: knip',
+    });
+    expect(run.labels).not.toContain('technical-validation-01');
+  });
+});

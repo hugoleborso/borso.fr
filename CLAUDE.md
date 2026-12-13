@@ -112,6 +112,6 @@ After a merge, the same reply carries two follow-ups, and says so when either is
 
 ## Deeper references
 
-- `.claude/commands/feature-pipeline.md` describes the feature pipeline.
+- `.claude/workflows/feature-pipeline.js` is the feature pipeline, and `.claude/commands/feature-pipeline.md` says how to launch it.
 - Maps `docs/architecture/README.md`, AWS setup `docs/aws-setup.md`, root-cause analyses `docs/dantotsus/` (`/dantotsu`).
 - `docs/knowledge/` entries are printed by a hook when they apply. Read them when printed.
