@@ -31,7 +31,7 @@ A change under `apps/<app>/site/` is Tier 1 at least for the same reason. The `v
 **Tier 1 — chained.** Several files inside one application, no open product decision, precedent exists.
 Task list:
 1. write `docs/features/<app>/<slug>/spec/spec.md` before the code: who it is for, each behaviour with its evidence, what is out of scope. No `/specification` walk. Step 5 reviews the code against it, and a spec written after the code describes the code
-2. `/code-standards` for the layers you are touching
+2. `docs/standards/README.md`, then the standards of the layers you are touching
 3. implement, marking new files `// @FollowsBlueprint <id>`
 4. the affected tests (`pnpm --filter <app> exec vitest run --project core --changed <base>`, or `exec vitest run --changed <base>` on a front-end-only app); coverage, mutation and the whole suites run in CI
 5. `/technical-validation`, which also checks what lint cannot, two rounds at most

@@ -69,7 +69,7 @@ Gates that need human judgement (e.g. "review the screenshots") are still listed
 
 ### 5. Open questions + missing technical skills
 
-- **Open questions** are the ambiguities planning surfaced that the spec didn't resolve. They go back to the spec author. The plan does not proceed past them silently. Any item left here is a **hard block on `/implementation`** — the implementation skill's procedure step 1a refuses to walk the plan until every open question has an answer captured in the spec (or in a `## Decisions` section appended to the plan with the user's explicit confirmation).
+- **Open questions** are the ambiguities planning surfaced that the spec didn't resolve. They go back to the spec author. The plan does not proceed past them silently. Any item left here is a **hard block on implementation** until every open question has an answer captured in the spec (or in a `## Decisions` section appended to the plan with the user's explicit confirmation).
 - **Missing technical skills** are domains that would have benefited from a `.claude/skills/<name>/` skill but didn't have one. Seeded next iteration.
 
 ## Operating mode
@@ -78,7 +78,7 @@ Gates that need human judgement (e.g. "review the screenshots") are still listed
 |---|---|---|
 | 1 | Read `spec.md` end-to-end | mental model |
 | 2 | Inventory the technical surface | list of frameworks, pipelines, data stores — **read from `apps/<slug>/package.json` and its config files directly, not just from the spec. A surface in the live workspace that contradicts the spec is a re-spec trigger; escalate via `AskUserQuestion` before continuing.** |
-| 3 | Invoke any present sub-skills (`/vite`, `/three-js`, `/controller`, …) | their plan slices |
+| 3 | Invoke any present sub-skills | their plan slices |
 | 3.5 | **Pattern Coherence pass** — list deps the spec doesn't justify, list state-management patterns, ask whether new patterns absorb old ones | one row in section 1 (or one entry in *Open questions* if multiplicity is deliberate). See [`docs/knowledge/audit-imported-deps-and-patterns-when-planning.md`](../../../docs/knowledge/audit-imported-deps-and-patterns-when-planning.md). |
 | 4 | Map every Q.O.D. and every Changes entry to a code location | section 1 table |
 | 5 | Walk the spec's risks + your own | section 2 table |

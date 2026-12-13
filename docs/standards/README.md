@@ -105,7 +105,5 @@ author never sees it.
 
 ## Applying the standards
 
-The [`code-standards`](../../.claude/skills/code-standards/SKILL.md) skill
-walks an agent through the standards that apply to a change, and the
-`/implementation` and `/technical-validation` skills both defer to the same
+`CLAUDE.md` and the `/technical-validation` skill both defer to these
 documents, so there is one source of truth.

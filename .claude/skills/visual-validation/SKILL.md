@@ -104,12 +104,11 @@ item goes is `/open-pr`'s *Validation* step and `scripts/pr/check-pr-body.ts`.
   `scripts/hooks/checks/github-pr-body.core.ts` refuses the call. See
   [`docs/knowledge/github-mcp-pr-body-sanitizer.md`](../../../docs/knowledge/github-mcp-pr-body-sanitizer.md).
 
-## Verdict émis (when piloted by `/tech-lead-orchestrator`)
+## Verdict émis (when piloted by `/feature-pipeline`)
 
 When `docs/features/<app>/<slug>/runs/<run-id>/state.json` has
 `"pilotedByTechLead": true`, also write
 `runs/<run-id>/agents/visual-validation-<step>.md` per
-[`sub-agent-contract.md`](../tech-lead-orchestrator/sub-agent-contract.md),
+[`/feature-pipeline`'s *Verdict front matter*](../../commands/feature-pipeline.md#verdict-front-matter),
 mapped as `/technical-validation`'s *Verdict émis* table maps it. A feature
-with no UI is skipped by the orchestrator, which appends
-`visual_validation_skipped` and never calls this skill.
+with no UI is skipped by the workflow, which never calls this skill.

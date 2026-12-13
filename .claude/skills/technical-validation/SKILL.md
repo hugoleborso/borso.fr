@@ -98,18 +98,18 @@ The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable)
   where `/open-pr`'s *Validation* step puts them.
 - **PASS is mergeable** with no further disclosure.
 
-## Verdict émis (when piloted by `/tech-lead-orchestrator`)
+## Verdict émis (when piloted by `/feature-pipeline`)
 
 When `docs/features/<app>/<slug>/runs/<run-id>/state.json` has
 `"pilotedByTechLead": true`, also write
 `runs/<run-id>/agents/technical-validation-<step>.md` per
-[`sub-agent-contract.md`](../tech-lead-orchestrator/sub-agent-contract.md):
+[`/feature-pipeline`'s *Verdict front matter*](../../commands/feature-pipeline.md#verdict-front-matter):
 
 | Validator verdict | `status` | `next.kind` |
 |---|---|---|
 | PASS | `done` | (omit) |
 | PASS_EXCEPT_UNVERIFIABLE | `done` | (omit) — UNVERIFIABLE rows go in the body |
-| FAIL (local code defect) | `failed` | omit `next`; orchestrator's `nextAction` maps this to `fix` |
+| FAIL (local code defect) | `failed` | omit `next`; the workflow starts a fix round |
 | FAIL (plan flaw) | `failed` | `replan` with `scope: '<plan section>'` |
 | FAIL (spec gap) | `failed` | `escalate` with `reason: 'spec-gap-<short>'` |
 | FAIL (validator crash) | `failed` | `escalate` with `reason: 'validator-crash-<short>'` |

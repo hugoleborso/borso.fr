@@ -32,7 +32,7 @@ The plan can be ~one screen of dense table per concern. Brevity is a feature: a 
 
 ## Composing with technical sub-skills
 
-Every plan touches concrete tech: a router, a CSS pipeline, a data layer. As we build domain-specific skills (`/vite`, `/three-js`, `/controller`, `/database`, …) under `.claude/skills/`, this skill **invokes** them via the `Skill` tool when the spec touches that area.
+Every plan touches concrete tech: a router, a CSS pipeline, a data layer. When a skill under `.claude/skills/` covers that area, this skill **invokes** it via the `Skill` tool.
 
 Procedure:
 1. Scan the spec for technical surface (build tool, framework, data store, third-party integrations).
@@ -117,9 +117,9 @@ Walk these 7 steps, in order.
 - **Risks without detection.** Every risk needs a "how would I notice" column. A risk you can't detect when it slips is a future Sentry blind spot.
 - **Pre-flight gates without a runner.** Every gate must be a command or a skill invocation. "Make sure it works" is not a gate.
 - **Hidden assumptions.** Anything you assumed the spec said but didn't say belongs in "Open questions / unknowns" so it gets caught now, not in the post-mortem.
-- **Skipping sub-skills you have.** If `/vite` exists and the plan touches Vite, invoke it. The skill author knows things you don't.
-- **Pure helpers planned into `<name>.ts` instead of `<name>.utils.ts`.** Repo rule (CLAUDE.md "Clean code"): pure-function modules end in `.utils.ts` and ship at 100% coverage. The plan must commit to the suffix at planning time so the implementation skill doesn't have to rename files. Applies to every workspace, including frontend-only apps; no "too small to test" exemption. Each `*.utils.ts` row in *Files to change* is paired with the matching `*.utils.test.ts` row.
-- **Planning a feature without a test runner.** If the touched workspace has no Vitest (or equivalent) wired up and the plan introduces utilities, *the plan must include the runner setup as one of its rows* — wired up by `/implementation`, not deferred.
+- **Skipping sub-skills you have.** If a skill covers a surface the plan touches, invoke it. The skill author knows things you don't.
+- **Pure helpers planned into `<name>.ts` instead of `<name>.utils.ts`.** Repo rule (CLAUDE.md "Clean code"): pure-function modules end in `.utils.ts` and ship at 100% coverage. The plan must commit to the suffix at planning time so the implementer doesn't have to rename files. Applies to every workspace, including frontend-only apps; no "too small to test" exemption. Each `*.utils.ts` row in *Files to change* is paired with the matching `*.utils.test.ts` row.
+- **Planning a feature without a test runner.** If the touched workspace has no Vitest (or equivalent) wired up and the plan introduces utilities, *the plan must include the runner setup as one of its rows*, not deferred.
 - **Carrying forward imported deps and patterns without justification.** When a plan touches code that was ported in (or comes from a previous iteration that introduced a dep narrowly), question every dep and every state-management pattern instead of inheriting them. The trigger is *"introducing a new pattern"* — that's the moment to audit existing usages for unification. Run the **Pattern Coherence pass** in [step 3.5 of the operating mode](./standard.md#operating-mode) and write its outcome into section 1 of the plan or into *Open questions* if multiplicity is deliberate. Reference: [`docs/knowledge/audit-imported-deps-and-patterns-when-planning.md`](../../../docs/knowledge/audit-imported-deps-and-patterns-when-planning.md).
 
 ## Repo-specific notes
@@ -129,8 +129,6 @@ Walk these 7 steps, in order.
 - Pre-flight gate 5 (`/visual-validation`) only applies to UI work. Skip it for backend / infra.
 - Pre-flight gate 7 (`/technical-validation`) applies whenever code is added, period.
 
-## Auto-chain to `/implementation`
+## Verdict when piloted by `/feature-pipeline`
 
-When this skill finishes (the plan is written, all open questions are answered or escalated, the user has approved the plan), the agent immediately invokes `/implementation` via the `Skill` tool with the spec path as argument. Do not stop and wait for the user to type "/implementation" — the chain is operational, not documentary.
-
-**Conditional suppression when piloted by `/tech-lead-orchestrator`.** Before auto-chaining, check whether `docs/features/<app>/<slug>/runs/<run-id>/state.json` exists and contains `"pilotedByTechLead": true`. If yes, **do not auto-chain**. Instead, emit a verdict at `runs/<run-id>/agents/technical-conception-<step>.md` per [`.claude/skills/tech-lead-orchestrator/sub-agent-contract.md`](../tech-lead-orchestrator/sub-agent-contract.md) with `status: done`, `next: { kind: validate }`, and stop. The orchestrator handles the ADR pass and the implementation invocation itself.
+When `docs/features/<app>/<slug>/runs/<run-id>/state.json` exists and contains `"pilotedByTechLead": true`, emit a verdict at `runs/<run-id>/agents/technical-conception-<step>.md` per [`/feature-pipeline`'s *Verdict front matter*](../../commands/feature-pipeline.md#verdict-front-matter) with `status: done`, `next: { kind: validate }`, and stop. The workflow starts the implementation itself.

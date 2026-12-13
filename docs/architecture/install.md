@@ -113,7 +113,7 @@ next agent from writing `helpers.ts` is the layer below it.
 | ---------- | ------------- |
 | Every file resolves to a layer | The `layer-marker:<app>` budget in `docs/standards/convention-baseline.json`, which `convention-drift.ts --check` holds in pre-commit and in CI |
 | Pure modules are `*.core.ts` / `*.utils.ts` | The 100% coverage gate keyed on those suffixes: naming a file `.utils.ts` opts it into a threshold, so the name is load-bearing rather than decorative |
-| Controllers stay dispatchers | [`docs/standards/`](../standards/README.md), read by the `/code-standards` skill before any change in `apps/` |
+| Controllers stay dispatchers | [`docs/standards/`](../standards/README.md), whose `reviewer` bullets the technical validator checks |
 | A pattern is copied rather than reinvented | The blueprint annotations, with `blueprint-indexing.ts --check` in pre-commit and in CI |
 | The map matches the code | Nothing automatic. The maps are built on demand, by dispatching the `architecture` workflow, and that run posts the comment saying what moved |
 | Externals are declared once | The two-way manifest cross-check above, which runs only when someone builds the maps |

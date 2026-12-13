@@ -1,5 +1,5 @@
 ---
-description: Launch a Dynamic Workflow that drives a ratified feature spec from plan → opened PR, invoking the existing tech-lead skills as workflow subagents (the Skill stays for spec + ADR ratification; this command starts when those are done).
+description: Launch a Dynamic Workflow that drives a ratified feature spec from plan → opened PR, invoking the existing skills as workflow subagents (`/specification` and `/adr` stay in chat; this command starts when those are done).
 ---
 
 ## Pre-conditions (the workflow assumes these are already true)
@@ -22,9 +22,9 @@ or strand state for a forced exit-and-resume.
 ## What the workflow does
 
 One Dynamic Workflow drives `plan → implement → validate → ship`. Each stage
-spawns a subagent that invokes the existing skill of that name, whose
-`standard.md` is the durable contract. The workflow invokes them and never
-reimplements them.
+but `implement` spawns a subagent that invokes the existing skill of that
+name, whose `standard.md` is the durable contract. The workflow invokes them
+and never reimplements them.
 
 ### Thin orchestrator, fresh agents
 
@@ -52,7 +52,17 @@ conclusions. Every brief stands alone:
 
 ### Stage 2 — `implement` (loop, fix-rounds; `model: 'opus'`, `isolation: 'worktree'`)
 
-- **Skill per round:** `/implementation`.
+- **No skill.** The brief names the spec and the plan, restates neither, and
+  adds only what no gate holds:
+  - run `scripts/reports.sh blueprints`, copy the blueprint of each layer the
+    plan touches from `.claude/skills/blueprint/blueprint-index.md`, and mark
+    new code `// @FollowsBlueprint <id>`;
+  - after a screenshot of changed UI, run `scripts/browser/broken-images.sh`,
+    and a non-zero exit means the slice is not done;
+  - between slices, test only what changed, with
+    `pnpm --filter <app> exec vitest run --project core --changed <base>` and,
+    for an `api/` or `domain/` change,
+    `pnpm --filter <app> run test:e2e --changed <base>`.
 - **Hygiene:** every spawn passes `model: 'opus'` and
   `isolation: 'worktree'`, and its brief names both halves of the gate,
   oxlint with `--type-aware` and `oxfmt --check`, per
@@ -62,17 +72,21 @@ conclusions. Every brief stands alone:
   shape with its organising structure.
 - **Fix round:** after a validation FAIL, one fresh subagent gets the report
   path and fixes, dismisses with a concrete reason, or asks the operator for a
-  product call, per finding.
+  product call, per finding. Before editing a file, it reads that file against
+  the `reviewer` bullets of `docs/standards/` and fixes what else it finds,
+  because round 2 reads only the commits after round 1.
 - **Integrate before validating.** `isolation: 'worktree'` leaves a round's
   commits on that worktree's branch. After every implement round, before any
   validator starts, one subagent fast-forwards the run branch onto each
   round's branch (cherry-picking when two diverged) and returns the SHA every
   validator brief names. Without it, validators open a checkout holding only
   the plan.
-- **Guard, ADR trigger:** a verdict flagging a decision that
-  `tech-lead-orchestrator/standard.md` § *Decision boundary* reserves for the
+- **Guard, ADR trigger:** a verdict flagging a decision reserved for the
   human exits with `outcome: needs-human-adr-ratification` and serialises the
-  trigger to `runs/<run-id>/state.json::pendingAdr`.
+  trigger to `runs/<run-id>/state.json::pendingAdr`. Reserved are a new
+  third-party dependency or external service, a new secret, a new obligation
+  to a third party visible in prod, a schema column driven by an external
+  service, and any scope beyond the ratified spec.
 
 ### Validators are spawned as their own agent type
 
@@ -114,17 +128,34 @@ likewise `'visual-validator'`, with the brief the skill would have sent.
 
 ## State + persistence
 
-The workflow reuses the orchestrator's run-state schema. The runtime has no
-filesystem access, so a subagent owns every file write.
+The runtime has no filesystem access, so a subagent owns every file write.
 
-- `runs/<run-id>/state.json`: stage, retry counters, pending ADR triggers,
-  SHAs. Read at start (resume-safe), written at every transition.
+- `runs/<run-id>/state.json`: `"pilotedByTechLead": true`, which the skills
+  read to write a verdict and stop, then stage, retry counters, pending ADR
+  triggers and SHAs. Read at start (resume-safe), written at every transition.
 - `runs/<run-id>/journal.md.jsonl`: one line per dispatch, verdict and
   transition.
 - `runs/<run-id>/agents/<skill>-<NN>.md`: one verdict per invocation.
   `<NN>` counts every invocation of that skill in the run and never restarts
   at `01`, because the same name is the agent's `--from` label and scratch
   folder, and a reused number lands a second agent in the first one's files.
+
+### Verdict front matter
+
+Each verdict file opens with this block. The orchestrator reads nothing else,
+and a block it cannot parse counts as `blocked` with `next.kind: escalate`.
+
+```yaml
+---
+status: done | question | blocked | failed
+summary: <one sentence>
+artifacts:
+  - <relative path of a file produced or modified>
+next: # optional
+  kind: validate | answer-needed | replan | escalate
+  # answer-needed adds question and options, replan adds scope, escalate adds reason
+---
+```
 
 ## How to launch
 

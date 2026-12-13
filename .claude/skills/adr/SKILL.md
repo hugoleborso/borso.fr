@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Write an Architecture Decision Record under `docs/adr/<id>-<slug>.md`, where `<id>` is the UTC minute it was written, `YYYY-MM-DDTHHMM`. Two entry modes — (a) interactive: walk the operator through a 5-round decision-support trade-off (frame → criteria → options → score → choice + consequences), where the markdown file is the byproduct; (b) piloted: invoked by `/tech-lead-orchestrator`, or by any session that already weighed the options, with the slug, decision summary, alternatives, and triggers in hand, in which case the walk is skipped and the file is written from the inputs. Use when the user says "/adr", "I need to decide between X and Y", "help me pick", "draft an ADR", "record this choice", "write an ADR for X", or when `/tech-lead-orchestrator` calls it after the human ratifies an ADR candidate. Loads its standard and template from `.claude/skills/adr/`.
+description: Write an Architecture Decision Record under `docs/adr/<id>-<slug>.md`, where `<id>` is the UTC minute it was written, `YYYY-MM-DDTHHMM`. Two entry modes — (a) interactive: walk the operator through a 5-round decision-support trade-off (frame → criteria → options → score → choice + consequences), where the markdown file is the byproduct; (b) piloted: invoked by a session that already weighed the options, with the slug, decision summary, alternatives, and triggers in hand, in which case the walk is skipped and the file is written from the inputs. Use when the user says "/adr", "I need to decide between X and Y", "help me pick", "draft an ADR", "record this choice", "write an ADR for X". Loads its standard and template from `.claude/skills/adr/`.
 ---
 
 # ADR skill
@@ -8,7 +8,7 @@ description: Write an Architecture Decision Record under `docs/adr/<id>-<slug>.m
 One skill, two entry modes — both end with `docs/adr/<id>-<slug>.md` written and (when piloted) a verdict YAML emitted for the orchestrator.
 
 - **Interactive (default).** Human types `/adr` or asks for help on a trade-off. The skill walks the 5 rounds — *frame → criteria → options → score → choose* — and refuses to write the file if any round is shortcut. The 30-minute conversation the operator wishes they'd had before silently picking Option A.
-- **Piloted (called by `/tech-lead-orchestrator`).** The orchestrator has already mined the spec's Q.O.D. + Changes / Types sections, surfaced candidates to Hugo via `AskUserQuestion`, and is invoking `/adr` for each ratified candidate. The walk is **skipped** — the orchestrator hands over `{ slug, decision-summary, triggers, alternatives, supersedes? }` and expects the file written + a verdict YAML emitted per the [sub-agent contract](../tech-lead-orchestrator/sub-agent-contract.md).
+- **Piloted (called by a session that already chose).** The orchestrator has already mined the spec's Q.O.D. + Changes / Types sections, surfaced candidates to Hugo via `AskUserQuestion`, and is invoking `/adr` for each ratified candidate. The walk is **skipped** — the orchestrator hands over `{ slug, decision-summary, triggers, alternatives, supersedes? }` and expects the file written + a verdict YAML emitted per [`/feature-pipeline`'s *Verdict front matter*](../../commands/feature-pipeline.md#verdict-front-matter).
 
 Whichever mode runs, the skill calls the same **mechanical procedure** (id, conflict check, write, supersedes handling) — described in *Procedure* below.
 
@@ -90,7 +90,7 @@ The asymmetry is deliberate. An author-raised alternative is rejected by the rub
 
 Then call the *Procedure* below to write the file.
 
-## Mode B — Piloted by `/tech-lead-orchestrator` or by a session that already chose
+## Mode B — Piloted by a session that already chose
 
 A main session that weighed the options with the operator, or in its own spec, pilots the skill the same way: it passes the inputs below in `args`. It leaves out `feature-path`, `run-id` and `step`, and then no verdict YAML is written. The session of PR #353 had no such mode and wrote its ADR from the template by hand, outside *Procedure*'s id and conflict checks.
 
@@ -98,7 +98,7 @@ A main session that weighed the options with the operator, or in its own spec, p
 The orchestrator invokes this skill via the `Skill` tool with a payload describing one ratified ADR candidate. Expected inputs in the invocation prompt:
 
 - `slug` — kebab-case, ≤ 6 words, describes the **decision**, not the feature.
-- `triggers` — non-empty subset of the 4 ADR triggers (cf. [tech-lead-orchestrator/standard.md *ADR triggers*](../tech-lead-orchestrator/standard.md#adr-triggers-4-or)).
+- `triggers` — non-empty subset of the 4 ADR triggers: `multiple-alternatives`, `cross-cutting`, `diverges-from-convention`, `looks-standard`.
 - `decision-summary` — one paragraph naming the chosen path.
 - `alternatives` — list of ≥ 1 rejected option (+1 chosen = ≥ 2 total). Each entry carries `name`, `summary`, `rejection-rationale`.
 - `criteria` — list of 3–5 criteria with weights and a one-line "why it matters" anchored to the spec.

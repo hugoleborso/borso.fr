@@ -36,7 +36,7 @@ Delete the block-quoted prompt under each heading once the section is written.
 
 ## Code-quality self-check
 
-> *Pulled from CLAUDE.md, `docs/standards/`, and the repo's oxlint / knip / commitlint config. Sub-skills (`/vite`, `/three-js`, …) extend this. An unchecked box blocks push.*
+> *Pulled from CLAUDE.md, `docs/standards/`, and the repo's oxlint / knip / commitlint config. Sub-skills extend this. An unchecked box blocks push.*
 
 - [ ] Type assertions are only `as const` and `as unknown`.
 - [ ] No `any`.

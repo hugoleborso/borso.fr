@@ -63,13 +63,11 @@ The agents follow skills, plain markdown files in `.claude/skills/`:
 | `/route` | Sizes a task and picks how much process it deserves |
 | `/specification` | Drafts a spec that surfaces disagreements before code exists |
 | `/technical-conception` | Turns a spec into a plan, with risks and pre-flight gates |
-| `/implementation` | Writes the plan's code under the standards and blueprints |
 | `/technical-validation` | One review agent, typed blocking and non-blocking findings |
 | `/visual-validation` | One browser agent, one check per visible claim of the spec |
 | `/open-pr` | Writes a pull request that fits a fixed budget |
 | `/adr` | Records a decision with its options and criteria |
 | `/dantotsu` | Writes a root-cause analysis of a defect |
 | `/after-task-kaizen` | Sweeps a merged task into Dantotsus and knowledge |
-| `/tech-lead-orchestrator` | Chains the above from "I want X" to a pull request |
 
 The operator's instructions to every agent are in [`CLAUDE.md`](../CLAUDE.md).
