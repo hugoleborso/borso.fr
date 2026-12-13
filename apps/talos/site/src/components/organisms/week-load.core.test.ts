@@ -1,21 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import {
-  describeColumnHours,
-  describeMeetingHours,
-  selectBarFillRatio,
+  describeDuration,
+  joinPresentParts,
+  selectDayTone,
+  selectEveningTag,
   selectLoadLabelKey,
+  selectLoadRingClass,
+  selectTrackShares,
   selectVerdictLabelKey,
 } from './week-load.core';
 
-const FRENCH = 'fr-FR';
-
 // @FollowsBlueprint test-pure-unit
-describe('selectBarFillRatio', () => {
-  it('fills the bar by the meeting hours over eight, full at eight or more', () => {
-    expect(selectBarFillRatio(0)).toBe(0);
-    expect(selectBarFillRatio(4)).toBe(0.5);
-    expect(selectBarFillRatio(8)).toBe(1);
-    expect(selectBarFillRatio(12)).toBe(1);
+describe('selectTrackShares', () => {
+  it('fills the track by the meeting hours over eight, full at eight or more', () => {
+    expect(selectTrackShares(0, 0)).toStrictEqual({ filled: 0, pending: 0 });
+    expect(selectTrackShares(4, 0)).toStrictEqual({ filled: 0.5, pending: 0 });
+    expect(selectTrackShares(8, 0)).toStrictEqual({ filled: 1, pending: 0 });
+    expect(selectTrackShares(12, 0)).toStrictEqual({ filled: 1, pending: 0 });
+  });
+
+  it('adds the hours to confirm over eight after the meetings, cut where the track ends', () => {
+    expect(selectTrackShares(4, 2)).toStrictEqual({ filled: 0.5, pending: 0.25 });
+    expect(selectTrackShares(0, 10)).toStrictEqual({ filled: 0, pending: 1 });
+    expect(selectTrackShares(7, 2)).toStrictEqual({ filled: 0.875, pending: 0.125 });
+    expect(selectTrackShares(9, 1)).toStrictEqual({ filled: 1, pending: 0 });
   });
 });
 
@@ -36,28 +44,75 @@ describe('selectLoadLabelKey', () => {
   });
 });
 
-describe('describeMeetingHours', () => {
-  it('writes the hours with a decimal comma, and no meeting for zero', () => {
-    expect(describeMeetingHours(5.5, FRENCH)).toStrictEqual({
-      key: 'today.week.day.meeting-hours',
-      hours: '5,5',
-    });
-    expect(describeMeetingHours(0, FRENCH)).toStrictEqual({
-      key: 'today.week.day.no-meeting',
-      hours: '0',
-    });
+describe('selectLoadRingClass', () => {
+  it('outlines the station in the colour of the load, neutral when unknown', () => {
+    expect(selectLoadRingClass('green')).toBe('border-weather-green');
+    expect(selectLoadRingClass('orange')).toBe('border-weather-orange');
+    expect(selectLoadRingClass('red')).toBe('border-weather-red');
+    expect(selectLoadRingClass(null)).toBe('border-line-strong');
   });
 });
 
-describe('describeColumnHours', () => {
-  it('writes the hours of a column, a dash for zero', () => {
-    expect(describeColumnHours(7.25, FRENCH)).toStrictEqual({
-      key: 'today.week.column.hours',
-      hours: '7,3',
+describe('selectDayTone', () => {
+  it('draws today in the tone of now and the other days ahead', () => {
+    expect(selectDayTone('2026-12-13', '2026-12-13')).toBe('now');
+    expect(selectDayTone('2026-12-14', '2026-12-13')).toBe('ahead');
+  });
+});
+
+describe('selectEveningTag', () => {
+  it('tags an evening with its kind, and nothing without a kind or an evening', () => {
+    expect(selectEveningTag('Cadeaux', 'block')).toStrictEqual({
+      labelKey: 'today.week.evening-kind.block',
+      tone: 'dashed',
     });
-    expect(describeColumnHours(0, FRENCH)).toStrictEqual({
-      key: 'today.week.column.no-hours',
-      hours: '0',
+    expect(selectEveningTag('Pot de départ', 'meeting')).toStrictEqual({
+      labelKey: 'today.week.evening-kind.meeting',
+      tone: 'strong',
     });
+    expect(selectEveningTag('Concert', null)).toBeNull();
+    expect(selectEveningTag(null, 'block')).toBeNull();
+  });
+});
+
+describe('describeDuration', () => {
+  it('writes hours and minutes, the minutes on two digits', () => {
+    expect(describeDuration(5.5)).toStrictEqual({
+      key: 'today.week.duration.hours-and-minutes',
+      values: { hours: '5', minutes: '30' },
+    });
+    expect(describeDuration(7.75)).toStrictEqual({
+      key: 'today.week.duration.hours-and-minutes',
+      values: { hours: '7', minutes: '45' },
+    });
+    expect(describeDuration(1.1)).toStrictEqual({
+      key: 'today.week.duration.hours-and-minutes',
+      values: { hours: '1', minutes: '06' },
+    });
+  });
+
+  it('writes whole hours alone, rounding to the minute', () => {
+    expect(describeDuration(8)).toStrictEqual({
+      key: 'today.week.duration.whole-hours',
+      values: { hours: '8', minutes: '00' },
+    });
+    expect(describeDuration(1.9999)).toStrictEqual({
+      key: 'today.week.duration.whole-hours',
+      values: { hours: '2', minutes: '00' },
+    });
+  });
+
+  it('answers no duration at zero or below', () => {
+    expect(describeDuration(0)).toBeNull();
+    expect(describeDuration(-1)).toBeNull();
+  });
+});
+
+describe('joinPresentParts', () => {
+  it('joins the parts that are present with the separator', () => {
+    expect(joinPresentParts(['Repose-toi.', null, '1 échéance'], ' · ')).toBe(
+      'Repose-toi. · 1 échéance',
+    );
+    expect(joinPresentParts([null, null], ' · ')).toBe('');
   });
 });

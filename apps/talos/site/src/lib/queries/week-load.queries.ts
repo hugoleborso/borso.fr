@@ -9,6 +9,7 @@ export const weekLoadKeys = {
 
 type WeekLoadResponse = InferResponseType<(typeof api.api)['week-load']['$get'], 200>;
 export type ListedWeekDay = NonNullable<WeekLoadResponse['week']>['days'][number];
+export type WeekEveningKind = NonNullable<ListedWeekDay['eveningKind']>;
 
 // @FollowsBlueprint query-module
 export function useWeekLoad() {

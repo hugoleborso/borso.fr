@@ -3,11 +3,14 @@ import { z } from 'zod';
 import { parseJsonOrNull } from '../helpers/json/json.core';
 
 export type WeekVerdict = 'light' | 'normal' | 'busy';
+export type WeekEveningKind = 'meeting' | 'block';
 
 export interface WeekDay {
   readonly date: string;
   readonly meetingHours: number;
+  readonly hoursToConfirm: number;
   readonly evening: string | null;
+  readonly eveningKind: WeekEveningKind | null;
   readonly load: Weather | null;
   readonly sport: string | null;
 }
@@ -25,7 +28,7 @@ export interface WeekLoad {
 
 const LOWEST_SCORE = 1;
 const HIGHEST_SCORE = 5;
-const NO_MEETING_HOURS = 0;
+const NO_HOURS = 0;
 
 const VERDICT_BY_STATE_WORD: ReadonlyMap<unknown, WeekVerdict> = new Map([
   ['legere', 'light'],
@@ -33,7 +36,13 @@ const VERDICT_BY_STATE_WORD: ReadonlyMap<unknown, WeekVerdict> = new Map([
   ['chargee', 'busy'],
 ]);
 
+const EVENING_KIND_BY_STATE_WORD = {
+  reunion: 'meeting',
+  bloc: 'block',
+} as const satisfies Record<string, WeekEveningKind>;
+
 const presentTextSchema = z.string().min(1).nullable().catch(null);
+const hoursSchema = z.number().nonnegative().catch(NO_HOURS);
 
 const weekLoadFileSchema = z.object({
   genere: z.string().min(1),
@@ -48,8 +57,10 @@ const weekLoadFileSchema = z.object({
 
 const weekDaySchema = z.object({
   date: z.iso.date(),
-  heures_reunion: z.number().nonnegative().catch(NO_MEETING_HOURS),
+  heures_reunion: hoursSchema,
+  heures_a_confirmer: hoursSchema,
   soiree: presentTextSchema,
+  soiree_type: z.enum(['reunion', 'bloc']).nullable().catch(null),
   charge: z.string().nullable().catch(null),
   sport: presentTextSchema,
 });
@@ -60,7 +71,12 @@ function readWeekDay(entry: unknown): WeekDay | null {
   return {
     date: dayEntry.data.date,
     meetingHours: dayEntry.data.heures_reunion,
+    hoursToConfirm: dayEntry.data.heures_a_confirmer,
     evening: dayEntry.data.soiree,
+    eveningKind:
+      dayEntry.data.soiree_type === null
+        ? null
+        : EVENING_KIND_BY_STATE_WORD[dayEntry.data.soiree_type],
     load: readWeather(dayEntry.data.charge),
     sport: dayEntry.data.sport,
   };

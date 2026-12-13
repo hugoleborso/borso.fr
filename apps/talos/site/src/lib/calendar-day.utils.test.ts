@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDaysToIsoDay,
-  formatDayLetter,
-  formatDayNumber,
   formatDayWithYear,
   formatLongDay,
   formatDayAndMonth,
@@ -66,20 +64,6 @@ describe('the short day forms of the focus and the graph', () => {
 describe('formatDayWithYear', () => {
   it('writes the day, the full month and the year, without the weekday', () => {
     expect(formatDayWithYear('2026-10-05', FRENCH)).toBe('5 octobre 2026');
-  });
-});
-
-describe('formatDayLetter', () => {
-  it('writes the one letter of the weekday', () => {
-    expect(formatDayLetter('2026-12-07', FRENCH)).toBe('L');
-    expect(formatDayLetter('2026-12-13', FRENCH)).toBe('D');
-  });
-});
-
-describe('formatDayNumber', () => {
-  it('writes the day of the month without its leading zero', () => {
-    expect(formatDayNumber('2026-12-07')).toBe('7');
-    expect(formatDayNumber('2026-12-13')).toBe('13');
   });
 });
 

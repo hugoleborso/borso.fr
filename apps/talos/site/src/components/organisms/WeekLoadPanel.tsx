@@ -1,24 +1,14 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Card } from '../atoms/Card';
 import { QueryState } from '../molecules/QueryState';
-import { WeekDayColumn } from '../molecules/WeekDayColumn';
-import {
-  DISPLAY_LOCALE,
-  formatDayLetter,
-  formatDayNumber,
-  formatLongDay,
-  toIsoDay,
-} from '../../lib/calendar-day.utils';
+import { toIsoDay } from '../../lib/calendar-day.utils';
 import { useWeekLoad } from '../../lib/queries/week-load.queries';
-import { selectWeatherFillClass } from './weather-words.core';
-import {
-  describeColumnHours,
-  describeMeetingHours,
-  selectBarFillRatio,
-  selectLoadLabelKey,
-  selectVerdictLabelKey,
-} from './week-load.core';
+import { joinPresentParts, selectVerdictLabelKey } from './week-load.core';
+import { WeekDayRow } from './WeekDayRow';
 import { WeekDaySheet } from './WeekDaySheet';
+
+const NOTE_SEPARATOR = ' · ';
 
 // @FollowsBlueprint organism-query-owning
 export function WeekLoadPanel(): JSX.Element {
@@ -34,6 +24,13 @@ export function WeekLoadPanel(): JSX.Element {
     return <p className="m-0 py-3 text-body-sm text-ink-muted">{t('today.week.none')}</p>;
   }
   const openDay = week.days.find((day) => day.date === openDate);
+  const note = joinPresentParts(
+    [
+      week.advice,
+      week.deadlineCount === null ? null : t('today.week.deadlines', { count: week.deadlineCount }),
+    ],
+    NOTE_SEPARATOR,
+  );
   return (
     <section aria-label={t('today.week.label')} className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
@@ -49,40 +46,22 @@ export function WeekLoadPanel(): JSX.Element {
               {t(selectVerdictLabelKey(week.verdict))}
             </p>
           )}
-          {week.advice === null ? null : (
-            <p className="m-0 text-caption text-ink-muted">{week.advice}</p>
-          )}
-          {week.deadlineCount === null ? null : (
-            <p className="m-0 text-caption text-ink-muted">
-              {t('today.week.deadlines', { count: week.deadlineCount })}
-            </p>
-          )}
+          {note === '' ? null : <p className="m-0 text-caption text-ink-muted">{note}</p>}
         </div>
       </div>
-      <div className="grid grid-cols-7 gap-1">
-        {week.days.map((day) => {
-          const columnHours = describeColumnHours(day.meetingHours, DISPLAY_LOCALE);
-          const hours = describeMeetingHours(day.meetingHours, DISPLAY_LOCALE);
-          return (
-            <WeekDayColumn
+      <Card padding="none" className="px-1">
+        <ul className="m-0 p-0 list-none">
+          {week.days.map((day, position) => (
+            <WeekDayRow
               key={day.date}
-              letter={formatDayLetter(day.date, DISPLAY_LOCALE)}
-              dayNumber={formatDayNumber(day.date)}
-              fillRatio={selectBarFillRatio(day.meetingHours)}
-              fillClassName={selectWeatherFillClass(day.load)}
-              hoursLabel={t(columnHours.key, { hours: columnHours.hours })}
-              sportLabel={day.sport === null ? null : t('today.week.column.sport')}
-              isToday={day.date === today}
-              accessibleName={t('today.week.column.name', {
-                day: formatLongDay(day.date, DISPLAY_LOCALE),
-                hours: t(hours.key, { hours: hours.hours }),
-                load: t(selectLoadLabelKey(day.load)),
-              })}
+              day={day}
+              position={position}
+              today={today}
               onOpen={() => setOpenDate(day.date)}
             />
-          );
-        })}
-      </div>
+          ))}
+        </ul>
+      </Card>
       {openDay === undefined ? null : (
         <WeekDaySheet day={openDay} onClose={() => setOpenDate(null)} />
       )}
