@@ -5,13 +5,13 @@ import { DISPLAY_LOCALE, formatLongDay, formatWeekdayAndDay } from '../../lib/ca
 import type { ListedWeekDay } from '../../lib/queries/week-load.queries';
 import { selectMeanderLane } from './today-agenda.core';
 import {
+  deriveTrackShares,
   describeDuration,
   joinPresentParts,
   selectDayTone,
   selectEveningTag,
   selectLoadLabelKey,
   selectLoadRingClass,
-  selectTrackShares,
 } from './week-load.core';
 
 export interface WeekDayRowProps {
@@ -32,7 +32,7 @@ export function WeekDayRow({ day, position, today, onOpen }: WeekDayRowProps): J
   const toConfirmText = toConfirm === null ? null : t(toConfirm.key, toConfirm.values);
   const tag = selectEveningTag(day.evening, day.eveningKind);
   const eveningTag = tag === null ? null : { label: t(tag.labelKey), tone: tag.tone };
-  const shares = selectTrackShares(day.meetingHours, day.hoursToConfirm);
+  const shares = deriveTrackShares(day.meetingHours, day.hoursToConfirm);
   return (
     <WeekDayStation
       rail={{

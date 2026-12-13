@@ -38,7 +38,7 @@ type WeekDay = {
 - S2.1 Under the header, one row per day of the week, in date order, inside one card. A vertical line runs down the left of the card through every row and turns at a right angle at the top of each row after the first, the meander line of « Aujourd'hui ».
 - S2.2 The stretch of line through today's row is terracotta (`meander-now`); the rest is the quiet `meander` colour.
 - S2.3 Each row has a ring station on the line. Its outline is the colour of the day's load: `weather-green`, `weather-orange` or `weather-red`, neutral (`line-strong`) when the load is unknown. Today's ring also wears a terracotta ring around it.
-- S2.4 Left column: the short day in bold, such as « lun. 14 », and under it the meeting hours in the mono face: « 5 h 30 », « 8 h 30 », « 7 h 45 », « 8 h », and « libre » at 0.
+- S2.4 Left column: the short day in bold, such as « lun. 14 », and under it the meeting hours in the mono face: « 5 h 30 », « 8 h 30 », « 7 h 45 », « 8 h », and « libre » at 0. A duration rounds to the minute, and one that rounds to 0 minutes counts as 0, for the meeting hours and the hours to confirm alike.
 - S2.5 Right column, first a horizontal track. Its solid part is `ink` and is as wide as the meeting hours over 8 (full from 8 hours). Right after it, a hatched part is as wide as the hours to confirm over 8, cut where the track ends.
 - S2.6 Under the track, the evening's title, or « Soirée libre » in muted text when there is none. A long title wraps; nothing overflows the row.
 - S2.7 Beside the title, a tag « ton bloc » with a dashed outline when `eveningKind` is `block`, « avec d'autres » with a solid ink outline when it is `meeting`, and no tag when it is unknown or there is no evening.

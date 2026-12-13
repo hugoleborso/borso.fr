@@ -421,7 +421,7 @@ describe('the application shell', () => {
     );
     expect(rows[0]?.textContent).toContain('5 h 30');
     expect(rows[0]?.textContent).toContain('Dîner chez des amiston bloc+1 h 30 à confirmer');
-    expect(rows[1]?.textContent).toContain('libre');
+    expect(rows[1]?.querySelector('.font-mono')?.textContent).toBe('libre');
     expect(rows[1]?.textContent).toContain('Soirée libre');
     expect(rows[1]?.textContent).toContain('sport : Course 18:00');
     expect(rows[2]?.textContent).toContain("Concertavec d'autres");
@@ -447,6 +447,23 @@ describe('the application shell', () => {
     if (close === null || close === undefined) throw new Error('no close button');
     fireEvent.click(close);
     expect(container.querySelector('dialog')).toBeNull();
+    const secondRow = rows[1];
+    if (secondRow === undefined) throw new Error('no second row');
+    fireEvent.click(secondRow);
+    expect(container.querySelector('dialog[open] h2')?.textContent).toBe('Aucune réunion');
+    tree.unmount();
+  });
+
+  it('hides the score and the verdict of a week that has none', async () => {
+    const tree = await openDay(
+      { ...DAY_ROUTES, '/api/week-load': { week: { ...WEEK, score: null, verdict: null } } },
+      'Revue trimestrielle Atlas',
+    );
+    const { container } = tree;
+    fireEvent.click(getButton(container, 'Semaine'));
+    await flushUntil(() => container.textContent.includes('Garde tes soirées.'));
+    const week = container.querySelector('section[aria-label="Semaine"]');
+    expect(week?.firstElementChild?.textContent).toBe('Garde tes soirées. · 3 échéances');
     tree.unmount();
   });
 

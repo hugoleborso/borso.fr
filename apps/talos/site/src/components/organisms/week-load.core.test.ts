@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deriveTrackShares,
   describeDuration,
   joinPresentParts,
   selectDayTone,
   selectEveningTag,
   selectLoadLabelKey,
   selectLoadRingClass,
-  selectTrackShares,
   selectVerdictLabelKey,
 } from './week-load.core';
 
 // @FollowsBlueprint test-pure-unit
-describe('selectTrackShares', () => {
+describe('deriveTrackShares', () => {
   it('fills the track by the meeting hours over eight, full at eight or more', () => {
-    expect(selectTrackShares(0, 0)).toStrictEqual({ filled: 0, pending: 0 });
-    expect(selectTrackShares(4, 0)).toStrictEqual({ filled: 0.5, pending: 0 });
-    expect(selectTrackShares(8, 0)).toStrictEqual({ filled: 1, pending: 0 });
-    expect(selectTrackShares(12, 0)).toStrictEqual({ filled: 1, pending: 0 });
+    expect(deriveTrackShares(0, 0)).toStrictEqual({ filled: 0, pending: 0 });
+    expect(deriveTrackShares(4, 0)).toStrictEqual({ filled: 0.5, pending: 0 });
+    expect(deriveTrackShares(8, 0)).toStrictEqual({ filled: 1, pending: 0 });
+    expect(deriveTrackShares(12, 0)).toStrictEqual({ filled: 1, pending: 0 });
   });
 
   it('adds the hours to confirm over eight after the meetings, cut where the track ends', () => {
-    expect(selectTrackShares(4, 2)).toStrictEqual({ filled: 0.5, pending: 0.25 });
-    expect(selectTrackShares(0, 10)).toStrictEqual({ filled: 0, pending: 1 });
-    expect(selectTrackShares(7, 2)).toStrictEqual({ filled: 0.875, pending: 0.125 });
-    expect(selectTrackShares(9, 1)).toStrictEqual({ filled: 1, pending: 0 });
+    expect(deriveTrackShares(4, 2)).toStrictEqual({ filled: 0.5, pending: 0.25 });
+    expect(deriveTrackShares(0, 10)).toStrictEqual({ filled: 0, pending: 1 });
+    expect(deriveTrackShares(7, 2)).toStrictEqual({ filled: 0.875, pending: 0.125 });
+    expect(deriveTrackShares(9, 1)).toStrictEqual({ filled: 1, pending: 0 });
   });
 });
 
@@ -105,6 +105,14 @@ describe('describeDuration', () => {
   it('answers no duration at zero or below', () => {
     expect(describeDuration(0)).toBeNull();
     expect(describeDuration(-1)).toBeNull();
+  });
+
+  it('answers no duration when the hours round to zero minutes', () => {
+    expect(describeDuration(0.005)).toBeNull();
+    expect(describeDuration(0.01)).toStrictEqual({
+      key: 'today.week.duration.hours-and-minutes',
+      values: { hours: '0', minutes: '01' },
+    });
   });
 });
 

@@ -5,7 +5,7 @@ import type { WeekEveningKind } from '../../lib/queries/week-load.queries';
 import type { AgendaMeanderTone } from './today-agenda.core';
 
 const FULL_DAY_HOURS = 8;
-const NO_HOURS = 0;
+const NO_MINUTES = 0;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_DIGITS = 2;
 
@@ -54,7 +54,7 @@ export interface TrackShares {
 }
 
 // @FollowsBlueprint core-view-projection
-export function selectTrackShares(meetingHours: number, hoursToConfirm: number): TrackShares {
+export function deriveTrackShares(meetingHours: number, hoursToConfirm: number): TrackShares {
   const filled = Math.min(meetingHours / FULL_DAY_HOURS, 1);
   return { filled, pending: Math.min(hoursToConfirm / FULL_DAY_HOURS, 1 - filled) };
 }
@@ -83,8 +83,8 @@ export function selectEveningTag(
 }
 
 export function describeDuration(hours: number): DurationLabel | null {
-  if (hours <= NO_HOURS) return null;
   const totalMinutes = Math.round(hours * MINUTES_PER_HOUR);
+  if (totalMinutes <= NO_MINUTES) return null;
   const minutes = totalMinutes % MINUTES_PER_HOUR;
   return {
     key:
