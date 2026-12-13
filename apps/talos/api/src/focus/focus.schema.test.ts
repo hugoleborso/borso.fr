@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { focusUpdateSchema } from './focus.schema';
 
 describe('focusUpdateSchema', () => {
-  it('accepts up to three items', () => {
-    expect(focusUpdateSchema.safeParse({ items: [{ title: 'Acme' }] }).success).toBe(true);
+  it('accepts up to eight items, past the three recommended', () => {
+    const acme = { title: 'Acme' };
+    const eight = Array.from({ length: 8 }, () => acme);
+    expect(focusUpdateSchema.safeParse({ items: eight }).success).toBe(true);
   });
 
-  it('refuses a fourth item', () => {
+  it('refuses a ninth item', () => {
     const acme = { title: 'Acme' };
-    expect(focusUpdateSchema.safeParse({ items: [acme, acme, acme, acme] }).success).toBe(false);
+    const nine = Array.from({ length: 9 }, () => acme);
+    expect(focusUpdateSchema.safeParse({ items: nine }).success).toBe(false);
   });
 });

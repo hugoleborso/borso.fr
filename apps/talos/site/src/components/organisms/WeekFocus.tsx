@@ -1,3 +1,4 @@
+import { isFocusOverloaded, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -21,6 +22,7 @@ export function WeekFocus(): JSX.Element {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const missingQuery = [focus, topics].find((query) => query.data === undefined);
   const matchedItems = matchFocusTopics(focus.data?.items ?? [], topics.data?.topics ?? []);
+  const isOverloaded = isFocusOverloaded(matchedItems.length);
   const openItem = openIndex === null ? undefined : matchedItems[openIndex];
   return (
     <section>
@@ -52,6 +54,14 @@ export function WeekFocus(): JSX.Element {
                 );
               })}
             </ul>
+            {isOverloaded ? (
+              <p className="m-0 px-3 py-2 border-t border-line text-caption font-semibold text-danger">
+                {t('today.focus.overloaded', {
+                  count: matchedItems.length,
+                  recommended: RECOMMENDED_FOCUS_ITEMS,
+                })}
+              </p>
+            ) : null}
           </Card>
         )
       ) : (

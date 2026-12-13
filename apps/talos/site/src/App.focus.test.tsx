@@ -45,6 +45,7 @@ const focusBodySchema = z.object({
 
 interface FocusServer {
   readonly candidates: unknown;
+  readonly focusItems?: readonly { readonly title: string; readonly horizon?: string }[];
   readonly isWriteRefused?: boolean;
   readonly writes: z.infer<typeof focusBodySchema>[];
 }
@@ -60,7 +61,9 @@ function serve(server: FocusServer): FetchStub {
       server.writes.push(body);
       return jsonResponse({ updatedOn: '2026-12-07', items: body.items });
     }
-    if (path === '/api/focus') return jsonResponse({ updatedOn: null, items: [] });
+    if (path === '/api/focus') {
+      return jsonResponse({ updatedOn: null, items: server.focusItems ?? [] });
+    }
     if (path === '/api/topics') return jsonResponse({ generatedAt: null, topics: [] });
     return jsonResponse({ error: 'non' }, 500);
   });
@@ -72,6 +75,16 @@ function getCard(tree: MountedTree, title: string): HTMLButtonElement {
   );
   if (card === undefined) throw new Error(`no card ${title}`);
   return card;
+}
+
+function addOwnFocus(tree: MountedTree, title: string): void {
+  const field = tree.container.querySelector<HTMLInputElement>(
+    'input[aria-label="Ton propre sujet"]',
+  );
+  const form = field?.closest('form');
+  if (field === null || form === null || form === undefined) throw new Error('no own field');
+  fireEvent.change(field, { target: { value: title } });
+  fireEvent.submit(form);
 }
 
 function getValidate(tree: MountedTree): HTMLButtonElement {
@@ -103,7 +116,7 @@ describe('the Sunday focus', () => {
     return mounted;
   }
 
-  it('keeps three candidates in tap order, releases one, and writes them in rank order before opening « Jour »', async () => {
+  it('keeps candidates in tap order, flags a fourth, releases one, and writes them in rank order before opening « Jour »', async () => {
     const server: FocusServer = { candidates: CANDIDATES, writes: [] };
     tree = await openFocus(server, 'Livrer la revue Atlas');
     const mounted = tree;
@@ -113,11 +126,14 @@ describe('the Sunday focus', () => {
     fireEvent.click(getCard(mounted, 'Livrer la revue Atlas'));
     fireEvent.click(getCard(mounted, 'Ranger les photos'));
     fireEvent.click(getCard(mounted, 'Reprendre le sport'));
-    expect(getCard(mounted, 'Reprendre le sport').getAttribute('aria-pressed')).toBe('false');
+    expect(getCard(mounted, 'Reprendre le sport').textContent).toContain('4');
+    expect(mounted.container.textContent).toContain('4/3 choisis');
+    expect(mounted.container.textContent).toContain(
+      '4 sujets : au-delà de 3, ta semaine se disperse.',
+    );
     fireEvent.click(getCard(mounted, 'Ranger les photos'));
-    expect(getValidate(mounted).disabled).toBe(true);
-    fireEvent.click(getCard(mounted, 'Reprendre le sport'));
     expect(getCard(mounted, 'Reprendre le sport').textContent).toContain('3');
+    expect(mounted.container.textContent).not.toContain('ta semaine se disperse');
     expect(mounted.container.textContent).toContain('3/3 choisis');
     const dateFields = mounted.container.querySelectorAll<HTMLInputElement>('input[type="date"]');
     expect([...dateFields].map((field) => field.value)).toEqual(['2026-12-10', '', '2026-12-12']);
@@ -162,14 +178,55 @@ describe('the Sunday focus', () => {
     expect(mounted.container.textContent).toContain('2/3 choisis');
   });
 
-  it('says so without candidates, and shows no button', async () => {
-    tree = await openFocus(
-      { candidates: { generatedAt: null, candidates: [] }, writes: [] },
-      "Talos n'a pas encore proposé de focus cette semaine",
+  it('says so without candidates, and lets Hugo write his own focus', async () => {
+    const server: FocusServer = { candidates: { generatedAt: null, candidates: [] }, writes: [] };
+    tree = await openFocus(server, "Talos n'a pas encore proposé de focus cette semaine");
+    const mounted = tree;
+    expect(mounted.container.textContent).toContain('0/3 choisis');
+    expect(mounted.container.textContent).not.toContain('semaine du');
+    expect(getValidate(mounted).disabled).toBe(true);
+    addOwnFocus(mounted, '  Préparer Noël ');
+    expect(getCard(mounted, 'Préparer Noël').getAttribute('aria-pressed')).toBe('true');
+    expect(mounted.container.textContent).toContain('1/3 choisi');
+    fireEvent.click(getValidate(mounted));
+    await flushUntil(() => window.location.pathname === '/');
+    expect(server.writes).toEqual([{ items: [{ title: 'Préparer Noël' }] }]);
+  });
+
+  it('starts from the current focus, kept, and offers the candidates it does not hold yet', async () => {
+    const server: FocusServer = {
+      candidates: CANDIDATES,
+      focusItems: [{ title: 'Relancer Acme', horizon: '2026-12-20' }, { title: 'Voir Mamie' }],
+      writes: [],
+    };
+    tree = await openFocus(server, 'Voir Mamie');
+    const mounted = tree;
+    expect(mounted.container.textContent).toContain('2/3 choisis');
+    expect(getCard(mounted, 'Voir Mamie').getAttribute('aria-pressed')).toBe('true');
+    expect(getCard(mounted, 'Livrer la revue Atlas').getAttribute('aria-pressed')).toBe('false');
+    const acmeCards = [...mounted.container.querySelectorAll('button[aria-pressed]')].filter(
+      (button) => button.textContent.includes('Relancer Acme'),
     );
-    expect(tree.container.textContent).toContain('0/3 choisis');
-    expect(tree.container.textContent).not.toContain('semaine du');
-    expect(tree.container.textContent).not.toContain('Valider le focus');
+    expect(acmeCards).toHaveLength(1);
+    addOwnFocus(mounted, 'voir mamie');
+    expect(mounted.container.textContent).toContain('2/3 choisis');
+    fireEvent.click(getValidate(mounted));
+    await flushUntil(() => window.location.pathname === '/');
+    expect(server.writes).toEqual([
+      { items: [{ title: 'Relancer Acme', horizon: '2026-12-20' }, { title: 'Voir Mamie' }] },
+    ]);
+  });
+
+  it('flags on « Jour » a focus past three items', async () => {
+    stub = serve({
+      candidates: CANDIDATES,
+      focusItems: [{ title: 'Un' }, { title: 'Deux' }, { title: 'Trois' }, { title: 'Quatre' }],
+      writes: [],
+    });
+    tree = mountWithClient(createIsolatedQueryClient(), <App />);
+    const mounted = tree;
+    await flushUntil(() => mounted.container.textContent.includes('Quatre'));
+    expect(mounted.container.textContent).toContain('4 sujets, 3 conseillés');
   });
 
   it('links the « Focus de la semaine » label of « Jour » to the focus screen', async () => {

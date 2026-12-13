@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addOwnCandidate,
+  buildChoiceList,
   buildFocusItems,
+  canValidateSelection,
   readHorizon,
+  readOwnTitle,
+  selectInitialSelection,
   selectRank,
-  selectRequiredCount,
   selectWeekStart,
   toggleCandidate,
 } from './focus-choice.core';
@@ -19,11 +23,16 @@ const ACME = { title: 'Relancer Acme', why: 'Sans nouvelles.', horizon: '2026-12
 
 // @FollowsBlueprint test-pure-unit
 describe('toggleCandidate', () => {
-  it('keeps candidates in tap order, three at most, and releases one so the next ranks move up', () => {
+  it('keeps candidates in tap order and releases one so the next ranks move up', () => {
     const three = toggleCandidate(toggleCandidate(toggleCandidate([], 4), 0), 2);
     expect(three).toEqual([4, 0, 2]);
-    expect(toggleCandidate(three, 5)).toEqual([4, 0, 2]);
+    expect(toggleCandidate(three, 5)).toEqual([4, 0, 2, 5]);
     expect(toggleCandidate(three, 4)).toEqual([0, 2]);
+  });
+
+  it('keeps eight at most', () => {
+    const eight = [0, 1, 2, 3, 4, 5, 6, 7];
+    expect(toggleCandidate(eight, 8)).toEqual(eight);
   });
 });
 
@@ -35,11 +44,45 @@ describe('selectRank', () => {
   });
 });
 
-describe('selectRequiredCount', () => {
-  it('asks for three, or every candidate when fewer are offered', () => {
-    expect(selectRequiredCount(6)).toBe(3);
-    expect(selectRequiredCount(2)).toBe(2);
-    expect(selectRequiredCount(0)).toBe(0);
+describe('canValidateSelection', () => {
+  it('needs one kept candidate, however many', () => {
+    expect(canValidateSelection([])).toBe(false);
+    expect(canValidateSelection([0])).toBe(true);
+    expect(canValidateSelection([0, 1, 2, 3])).toBe(true);
+  });
+});
+
+describe('buildChoiceList', () => {
+  it('lists the current focus first, then the candidates it does not already hold', () => {
+    expect(
+      buildChoiceList([{ title: 'relancer acme ', horizon: '2026-12-20' }], [ATLAS, ACME]),
+    ).toEqual([{ title: 'relancer acme ', why: null, horizon: '2026-12-20', topic: null }, ATLAS]);
+  });
+});
+
+describe('selectInitialSelection', () => {
+  it('keeps the current focus in its order', () => {
+    expect(selectInitialSelection(2)).toEqual([0, 1]);
+    expect(selectInitialSelection(0)).toEqual([]);
+  });
+});
+
+describe('readOwnTitle', () => {
+  it('trims a valid title, and refuses an empty one, a duplicate or a forbidden character', () => {
+    expect(readOwnTitle([ATLAS], '  Préparer Noël ')).toBe('Préparer Noël');
+    expect(readOwnTitle([ATLAS], '   ')).toBeNull();
+    expect(readOwnTitle([ATLAS], 'livrer la REVUE atlas')).toBeNull();
+    expect(readOwnTitle([ATLAS], 'a | b')).toBeNull();
+    expect(readOwnTitle([ATLAS], '**gras**')).toBeNull();
+  });
+});
+
+describe('addOwnCandidate', () => {
+  it('appends the title as a bare candidate and keeps it last', () => {
+    expect(addOwnCandidate([ATLAS, SPORT], [1], 'Préparer Noël')).toEqual({
+      list: [ATLAS, SPORT, { title: 'Préparer Noël', why: null, horizon: null, topic: null }],
+      selection: [1, 2],
+    });
   });
 });
 
