@@ -9,7 +9,18 @@ export interface FocusCandidateShape {
   readonly topic: string | null;
 }
 
-export type FocusSelection = readonly number[];
+export interface FocusChoices {
+  readonly picks: readonly string[];
+  readonly released: readonly string[];
+}
+
+export interface FocusChoiceSources {
+  readonly currentItems: readonly FocusItem[];
+  readonly candidates: readonly FocusCandidateShape[];
+  readonly ownItems: readonly FocusCandidateShape[];
+}
+
+export const NO_FOCUS_CHOICES: FocusChoices = { picks: [], released: [] };
 
 export const FOCUS_PATH = '/focus';
 
@@ -17,22 +28,6 @@ const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}/;
 const DAYS_IN_A_WEEK = 7;
 const MONDAY = 1;
 const NOON_UTC = 'T12:00:00Z';
-
-// @FollowsBlueprint core-view-projection
-export function toggleCandidate(selection: FocusSelection, index: number): number[] {
-  if (selection.includes(index)) return selection.filter((kept) => kept !== index);
-  if (selection.length >= MAXIMUM_FOCUS_ITEMS) return [...selection];
-  return [...selection, index];
-}
-
-export function selectRank(selection: FocusSelection, index: number): number | null {
-  const position = selection.indexOf(index);
-  return position === -1 ? null : position + 1;
-}
-
-export function canValidateSelection(selection: FocusSelection): boolean {
-  return selection.length > 0;
-}
 
 function foldTitle(title: string): string {
   return foldForSearch(title.trim());
@@ -47,20 +42,54 @@ function toCandidate(focusItem: FocusItem): FocusCandidateShape {
   };
 }
 
-export function buildChoiceList(
-  currentItems: readonly FocusItem[],
-  candidates: readonly FocusCandidateShape[],
-): FocusCandidateShape[] {
-  const current = currentItems.map(toCandidate);
-  const currentTitles = new Set(current.map((item) => foldTitle(item.title)));
-  return [
-    ...current,
-    ...candidates.filter((candidate) => !currentTitles.has(foldTitle(candidate.title))),
+// @FollowsBlueprint core-view-projection
+export function buildChoiceList(sources: FocusChoiceSources): FocusCandidateShape[] {
+  const listed = [
+    ...sources.currentItems.map(toCandidate),
+    ...sources.candidates,
+    ...sources.ownItems,
   ];
+  return listed.filter(
+    (candidate, index) =>
+      listed.findIndex((other) => foldTitle(other.title) === foldTitle(candidate.title)) === index,
+  );
 }
 
-export function selectInitialSelection(currentItemCount: number): number[] {
-  return Array.from({ length: currentItemCount }, (_unused, index) => index);
+export function selectKeptCandidates(
+  list: readonly FocusCandidateShape[],
+  currentItems: readonly FocusItem[],
+  choices: FocusChoices,
+): FocusCandidateShape[] {
+  const keptCurrentTitles = currentItems
+    .map((focusItem) => foldTitle(focusItem.title))
+    .filter((title) => !choices.released.includes(title) && !choices.picks.includes(title));
+  const keptTitles = new Set([...keptCurrentTitles, ...choices.picks]);
+  return [...keptTitles]
+    .flatMap((title) => list.filter((candidate) => foldTitle(candidate.title) === title))
+    .slice(0, MAXIMUM_FOCUS_ITEMS);
+}
+
+export function toggleCandidate(
+  choices: FocusChoices,
+  kept: readonly FocusCandidateShape[],
+  title: string,
+): FocusChoices {
+  const folded = foldTitle(title);
+  const picks = choices.picks.filter((picked) => picked !== folded);
+  if (kept.some((candidate) => foldTitle(candidate.title) === folded))
+    return { picks, released: [...choices.released.filter((gone) => gone !== folded), folded] };
+  if (kept.length >= MAXIMUM_FOCUS_ITEMS) return choices;
+  return { picks: [...picks, folded], released: choices.released };
+}
+
+export function selectRank(kept: readonly FocusCandidateShape[], title: string): number | null {
+  const folded = foldTitle(title);
+  const position = kept.findIndex((candidate) => foldTitle(candidate.title) === folded);
+  return position === -1 ? null : position + 1;
+}
+
+export function canValidateSelection(kept: readonly FocusCandidateShape[]): boolean {
+  return kept.length > 0;
 }
 
 export function readOwnTitle(
@@ -74,12 +103,15 @@ export function readOwnTitle(
 }
 
 export function addOwnCandidate(
-  list: readonly FocusCandidateShape[],
-  selection: FocusSelection,
+  ownItems: readonly FocusCandidateShape[],
+  choices: FocusChoices,
+  kept: readonly FocusCandidateShape[],
   title: string,
-): { list: FocusCandidateShape[]; selection: number[] } {
-  const appended = [...list, { title, why: null, horizon: null, topic: null }];
-  return { list: appended, selection: toggleCandidate(selection, list.length) };
+): { ownItems: FocusCandidateShape[]; choices: FocusChoices } {
+  return {
+    ownItems: [...ownItems, { title, why: null, horizon: null, topic: null }],
+    choices: toggleCandidate(choices, kept, title),
+  };
 }
 
 export function selectWeekStart(generatedAt: string | null): string | null {
@@ -91,28 +123,30 @@ export function selectWeekStart(generatedAt: string | null): string | null {
 
 export function readHorizon(
   candidate: FocusCandidateShape,
-  editedHorizons: ReadonlyMap<number, string>,
-  index: number,
+  editedHorizons: ReadonlyMap<string, string>,
 ): string {
-  return editedHorizons.get(index) ?? candidate.horizon ?? '';
+  return editedHorizons.get(foldTitle(candidate.title)) ?? candidate.horizon ?? '';
+}
+
+export function editHorizon(
+  editedHorizons: ReadonlyMap<string, string>,
+  candidate: FocusCandidateShape,
+  horizon: string,
+): Map<string, string> {
+  return new Map([...editedHorizons, [foldTitle(candidate.title), horizon]]);
 }
 
 export function buildFocusItems(
-  candidates: readonly FocusCandidateShape[],
-  selection: FocusSelection,
-  editedHorizons: ReadonlyMap<number, string>,
+  kept: readonly FocusCandidateShape[],
+  editedHorizons: ReadonlyMap<string, string>,
 ): FocusItem[] {
-  return selection.flatMap((index) => {
-    const candidate = candidates[index];
-    if (candidate === undefined) return [];
-    const horizon = readHorizon(candidate, editedHorizons, index);
-    return [
-      {
-        title: candidate.title,
-        ...(candidate.why === null ? {} : { why: candidate.why }),
-        ...(horizon === '' ? {} : { horizon }),
-        ...(candidate.topic === null ? {} : { topic: candidate.topic }),
-      },
-    ];
+  return kept.map((candidate) => {
+    const horizon = readHorizon(candidate, editedHorizons);
+    return {
+      title: candidate.title,
+      ...(candidate.why === null ? {} : { why: candidate.why }),
+      ...(horizon === '' ? {} : { horizon }),
+      ...(candidate.topic === null ? {} : { topic: candidate.topic }),
+    };
   });
 }

@@ -4,9 +4,12 @@ import {
   buildChoiceList,
   buildFocusItems,
   canValidateSelection,
+  editHorizon,
+  type FocusChoices,
+  NO_FOCUS_CHOICES,
   readHorizon,
   readOwnTitle,
-  selectInitialSelection,
+  selectKeptCandidates,
   selectRank,
   selectWeekStart,
   toggleCandidate,
@@ -22,55 +25,125 @@ const SPORT = { title: 'Reprendre le sport', why: null, horizon: null, topic: nu
 const ACME = { title: 'Relancer Acme', why: 'Sans nouvelles.', horizon: '2026-12-12', topic: null };
 
 // @FollowsBlueprint test-pure-unit
-describe('toggleCandidate', () => {
+describe('buildChoiceList', () => {
+  it('lists the current focus first, then the candidates, then the own titles, each once', () => {
+    expect(
+      buildChoiceList({
+        currentItems: [{ title: 'relancer acme ', horizon: '2026-12-20' }],
+        candidates: [ATLAS, ACME],
+        ownItems: [SPORT, { ...ATLAS, why: null }],
+      }),
+    ).toEqual([
+      { title: 'relancer acme ', why: null, horizon: '2026-12-20', topic: null },
+      ATLAS,
+      SPORT,
+    ]);
+  });
+
+  it('lists once a candidate that differs from the current focus by its accents only', () => {
+    const summer = { title: 'preparer l’ete', why: null, horizon: null, topic: null };
+    expect(
+      buildChoiceList({
+        currentItems: [{ title: 'Préparer l’été' }],
+        candidates: [summer],
+        ownItems: [],
+      }),
+    ).toEqual([{ title: 'Préparer l’été', why: null, horizon: null, topic: null }]);
+  });
+});
+
+function keep(
+  list: readonly (typeof ATLAS | typeof SPORT | typeof ACME)[],
+  titles: readonly string[],
+): FocusChoices {
+  return titles.reduce(
+    (choices, title) => toggleCandidate(choices, selectKeptCandidates(list, [], choices), title),
+    NO_FOCUS_CHOICES,
+  );
+}
+
+describe('selectKeptCandidates and toggleCandidate', () => {
+  it('keeps the current focus in its order until Hugo releases an item', () => {
+    const list = [ATLAS, SPORT, ACME];
+    const current = [{ title: 'Relancer Acme' }, { title: 'livrer la revue atlas' }];
+    expect(selectKeptCandidates(list, current, NO_FOCUS_CHOICES)).toEqual([ACME, ATLAS]);
+    const released = toggleCandidate(NO_FOCUS_CHOICES, [ACME, ATLAS], 'Relancer Acme');
+    expect(selectKeptCandidates(list, current, released)).toEqual([ATLAS]);
+    const keptAgain = toggleCandidate(released, [ATLAS], 'Relancer Acme');
+    expect(keptAgain).toEqual({ picks: ['relancer acme'], released: ['relancer acme'] });
+    expect(selectKeptCandidates(list, current, keptAgain)).toEqual([ATLAS, ACME]);
+    expect(toggleCandidate(keptAgain, [ATLAS, ACME], 'Relancer Acme')).toEqual({
+      picks: [],
+      released: ['relancer acme'],
+    });
+  });
+
+  it('records a released title once, whatever else Hugo released', () => {
+    const released = {
+      picks: ['relancer acme'],
+      released: ['reprendre le sport', 'relancer acme'],
+    };
+    expect(toggleCandidate(released, [ACME], 'Relancer Acme')).toEqual({
+      picks: [],
+      released: ['reprendre le sport', 'relancer acme'],
+    });
+  });
+
   it('keeps candidates in tap order and releases one so the next ranks move up', () => {
-    const three = toggleCandidate(toggleCandidate(toggleCandidate([], 4), 0), 2);
-    expect(three).toEqual([4, 0, 2]);
-    expect(toggleCandidate(three, 5)).toEqual([4, 0, 2, 5]);
-    expect(toggleCandidate(three, 4)).toEqual([0, 2]);
+    const list = [ATLAS, SPORT, ACME];
+    const three = keep(list, ['Relancer Acme', 'Livrer la revue Atlas', 'Reprendre le sport']);
+    expect(selectKeptCandidates(list, [], three)).toEqual([ACME, ATLAS, SPORT]);
+    const two = toggleCandidate(three, [ACME, ATLAS, SPORT], 'relancer acme');
+    expect(selectKeptCandidates(list, [], two)).toEqual([ATLAS, SPORT]);
+  });
+
+  it('adds the current focus after Hugo’s picks when it arrives late, without dropping them', () => {
+    const list = [ATLAS, SPORT, ACME];
+    const picked = keep(list, ['Reprendre le sport', 'Relancer Acme']);
+    expect(
+      selectKeptCandidates(
+        list,
+        [{ title: 'Relancer Acme' }, { title: 'Livrer la revue Atlas' }],
+        picked,
+      ),
+    ).toEqual([ATLAS, SPORT, ACME]);
+  });
+
+  it('skips a picked title the list no longer holds', () => {
+    const picked = keep([ATLAS, SPORT], ['Reprendre le sport', 'Livrer la revue Atlas']);
+    expect(selectKeptCandidates([ATLAS], [], picked)).toEqual([ATLAS]);
   });
 
   it('keeps eight at most', () => {
-    const eight = [0, 1, 2, 3, 4, 5, 6, 7];
-    expect(toggleCandidate(eight, 8)).toEqual(eight);
+    const nine = Array.from({ length: 9 }, (_unused, index) => ({
+      ...SPORT,
+      title: `Sujet ${String(index)}`,
+    }));
+    const eightTitles = nine.slice(0, 8).map((candidate) => candidate.title);
+    const eight = keep(nine, eightTitles);
+    const kept = selectKeptCandidates(nine, [], eight);
+    expect(kept).toHaveLength(8);
+    expect(toggleCandidate(eight, kept, 'Sujet 8')).toBe(eight);
+    expect(selectKeptCandidates(nine, [{ title: 'Sujet 8' }], eight)).toEqual([
+      nine[8],
+      ...nine.slice(0, 7),
+    ]);
   });
 });
 
 describe('selectRank', () => {
-  it('numbers a kept candidate from one in tap order, and a free one not at all', () => {
-    expect(selectRank([4, 0], 4)).toBe(1);
-    expect(selectRank([4, 0], 0)).toBe(2);
-    expect(selectRank([4, 0], 2)).toBeNull();
+  it('numbers a kept candidate from one in rank order, whatever its case, and a free one not at all', () => {
+    expect(selectRank([ACME, ATLAS], 'Relancer Acme')).toBe(1);
+    expect(selectRank([ACME, ATLAS], 'livrer la revue atlas')).toBe(2);
+    expect(selectRank([ACME, ATLAS], 'Reprendre le sport')).toBeNull();
   });
 });
 
 describe('canValidateSelection', () => {
   it('needs one kept candidate, however many', () => {
     expect(canValidateSelection([])).toBe(false);
-    expect(canValidateSelection([0])).toBe(true);
-    expect(canValidateSelection([0, 1, 2, 3])).toBe(true);
-  });
-});
-
-describe('buildChoiceList', () => {
-  it('lists the current focus first, then the candidates it does not already hold', () => {
-    expect(
-      buildChoiceList([{ title: 'relancer acme ', horizon: '2026-12-20' }], [ATLAS, ACME]),
-    ).toEqual([{ title: 'relancer acme ', why: null, horizon: '2026-12-20', topic: null }, ATLAS]);
-  });
-
-  it('lists once a candidate that differs from the current focus by its accents only', () => {
-    const summer = { title: 'preparer l’ete', why: null, horizon: null, topic: null };
-    expect(buildChoiceList([{ title: 'Préparer l’été' }], [summer])).toEqual([
-      { title: 'Préparer l’été', why: null, horizon: null, topic: null },
-    ]);
-  });
-});
-
-describe('selectInitialSelection', () => {
-  it('keeps the current focus in its order', () => {
-    expect(selectInitialSelection(2)).toEqual([0, 1]);
-    expect(selectInitialSelection(0)).toEqual([]);
+    expect(canValidateSelection([ATLAS])).toBe(true);
+    expect(canValidateSelection([ATLAS, SPORT, ACME, ATLAS])).toBe(true);
   });
 });
 
@@ -86,17 +159,14 @@ describe('readOwnTitle', () => {
 });
 
 describe('addOwnCandidate', () => {
-  it('appends the title as a bare candidate and keeps it last', () => {
-    expect(addOwnCandidate([ATLAS, SPORT], [1], 'Préparer Noël')).toEqual({
-      list: [ATLAS, SPORT, { title: 'Préparer Noël', why: null, horizon: null, topic: null }],
-      selection: [1, 2],
-    });
-  });
-
-  it('leaves the title free when eight are already kept', () => {
-    const eight = [0, 1, 2, 3, 4, 5, 6, 7];
-    const list = eight.map((index) => ({ ...ATLAS, title: `Sujet ${String(index)}` }));
-    expect(addOwnCandidate(list, eight, 'Préparer Noël').selection).toEqual(eight);
+  it('appends the title as a bare own item and keeps it last', () => {
+    const choices = keep([ATLAS, SPORT], ['Reprendre le sport']);
+    const added = addOwnCandidate([SPORT], choices, [SPORT], 'Préparer Noël');
+    expect(added.ownItems).toEqual([
+      SPORT,
+      { title: 'Préparer Noël', why: null, horizon: null, topic: null },
+    ]);
+    expect(added.choices.picks).toEqual(['reprendre le sport', 'preparer noel']);
   });
 });
 
@@ -113,18 +183,24 @@ describe('selectWeekStart', () => {
   });
 });
 
-describe('readHorizon', () => {
-  it('reads the edited horizon, else the candidate one, else nothing', () => {
-    expect(readHorizon(ATLAS, new Map([[0, '2026-12-20']]), 0)).toBe('2026-12-20');
-    expect(readHorizon(ATLAS, new Map([[1, '2026-12-20']]), 0)).toBe('2026-12-10');
-    expect(readHorizon(SPORT, new Map(), 1)).toBe('');
+describe('readHorizon and editHorizon', () => {
+  it('reads the edited horizon of the same title, else the candidate one, else nothing', () => {
+    const edited = editHorizon(
+      new Map(),
+      { ...ATLAS, title: 'livrer la REVUE atlas' },
+      '2026-12-20',
+    );
+    expect(readHorizon(ATLAS, edited)).toBe('2026-12-20');
+    expect(readHorizon(ACME, edited)).toBe('2026-12-12');
+    expect(readHorizon(SPORT, edited)).toBe('');
+    expect(readHorizon(ATLAS, editHorizon(edited, ATLAS, '2026-12-21'))).toBe('2026-12-21');
+    expect(readHorizon(ACME, editHorizon(edited, ACME, ''))).toBe('');
   });
 });
 
 describe('buildFocusItems', () => {
   it('writes the kept candidates in rank order with their why, topic and horizon', () => {
-    const candidates = [ATLAS, SPORT, ACME];
-    expect(buildFocusItems(candidates, [2, 0, 1], new Map([[2, '']]))).toEqual([
+    expect(buildFocusItems([ACME, ATLAS, SPORT], editHorizon(new Map(), ACME, ''))).toEqual([
       { title: 'Relancer Acme', why: 'Sans nouvelles.' },
       {
         title: 'Livrer la revue Atlas',
@@ -134,9 +210,5 @@ describe('buildFocusItems', () => {
       },
       { title: 'Reprendre le sport' },
     ]);
-  });
-
-  it('skips an index no candidate holds', () => {
-    expect(buildFocusItems([SPORT], [3, 0], new Map())).toEqual([{ title: 'Reprendre le sport' }]);
   });
 });

@@ -45,7 +45,7 @@ const focusBodySchema = z.object({
 
 interface FocusServer {
   readonly candidates: unknown;
-  readonly focusItems?: readonly { readonly title: string; readonly horizon?: string }[];
+  focusItems?: readonly { readonly title: string; readonly horizon?: string }[];
   readonly isWriteRefused?: boolean;
   failingReads?: ReadonlySet<string>;
   readonly writes: z.infer<typeof focusBodySchema>[];
@@ -120,10 +120,14 @@ describe('the Sunday focus', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  async function openFocus(server: FocusServer, shownText: string): Promise<MountedTree> {
+  async function openFocus(
+    server: FocusServer,
+    shownText: string,
+    queryClient = createIsolatedQueryClient(),
+  ): Promise<MountedTree> {
     window.history.replaceState(null, '', '/focus');
     stub = serve(server);
-    const mounted = mountWithClient(createIsolatedQueryClient(), <App />);
+    const mounted = mountWithClient(queryClient, <App />);
     await flushUntil(() => mounted.container.textContent.includes(shownText));
     return mounted;
   }
@@ -279,7 +283,42 @@ describe('the Sunday focus', () => {
     expect(getValidate(mounted).disabled).toBe(false);
   });
 
-  it('flags on « Jour » a focus past three items', async () => {
+  it('keeps Hugo’s picks and own titles when a read fails on refetch, and adds the current focus once a retry loads it', async () => {
+    const server: FocusServer = { candidates: CANDIDATES, writes: [] };
+    const queryClient = createIsolatedQueryClient();
+    tree = await openFocus(server, 'Livrer la revue Atlas', queryClient);
+    const mounted = tree;
+    fireEvent.click(getCard(mounted, 'Livrer la revue Atlas'));
+    addOwnFocus(mounted, 'Préparer Noël');
+    await flushUntil(() => mounted.container.textContent.includes('Préparer Noël'));
+    expect(mounted.container.textContent).toContain('2/3 choisis');
+    server.failingReads = new Set(['/api/focus', '/api/focus/candidates']);
+    server.focusItems = [{ title: 'Voir Mamie' }];
+    await act(async () => {
+      await queryClient.refetchQueries();
+    });
+    await flushUntil(() => mounted.container.textContent.includes('Chargement impossible'));
+    expect(getCard(mounted, 'Livrer la revue Atlas').getAttribute('aria-pressed')).toBe('true');
+    expect(getCard(mounted, 'Préparer Noël').getAttribute('aria-pressed')).toBe('true');
+    expect(mounted.container.textContent).toContain('2/3 choisis');
+    server.failingReads = new Set();
+    fireEvent.click(getButton(mounted, 'Réessayer'));
+    await flushUntil(() => mounted.container.textContent.includes('Voir Mamie'));
+    expect(mounted.container.textContent).not.toContain('Chargement impossible');
+    expect(getCard(mounted, 'Voir Mamie').getAttribute('aria-pressed')).toBe('true');
+    expect(getCard(mounted, 'Livrer la revue Atlas').getAttribute('aria-pressed')).toBe('true');
+    expect(getCard(mounted, 'Préparer Noël').getAttribute('aria-pressed')).toBe('true');
+    expect(mounted.container.textContent).toContain('3/3 choisis');
+    fireEvent.click(getValidate(mounted));
+    await flushUntil(() => window.location.pathname === '/');
+    expect(server.writes.at(0)?.items.map((item) => item.title)).toEqual([
+      'Voir Mamie',
+      'Livrer la revue Atlas',
+      'Préparer Noël',
+    ]);
+  });
+
+  it('shows the focus on « Jour » as chips, dashed past three, without a count line', async () => {
     stub = serve({
       candidates: CANDIDATES,
       focusItems: [{ title: 'Un' }, { title: 'Deux' }, { title: 'Trois' }, { title: 'Quatre' }],
@@ -288,18 +327,15 @@ describe('the Sunday focus', () => {
     tree = mountWithClient(createIsolatedQueryClient(), <App />);
     const mounted = tree;
     await flushUntil(() => mounted.container.textContent.includes('Quatre'));
-    expect(mounted.container.textContent).toContain('4 sujets, 3 conseillés');
-  });
-
-  it('says nothing on « Jour » about a focus of three items', async () => {
-    stub = serve({
-      candidates: CANDIDATES,
-      focusItems: [{ title: 'Un' }, { title: 'Deux' }, { title: 'Trois' }],
-      writes: [],
-    });
-    tree = mountWithClient(createIsolatedQueryClient(), <App />);
-    const mounted = tree;
-    await flushUntil(() => mounted.container.textContent.includes('Trois'));
+    const chips = [...mounted.container.querySelectorAll('main section li button')].filter(
+      (button) => ['Un', 'Deux', 'Trois', 'Quatre'].includes(button.textContent),
+    );
+    expect(chips.map((chip) => chip.classList.contains('border-dashed'))).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
     expect(mounted.container.textContent).not.toContain('conseillés');
   });
 

@@ -285,7 +285,6 @@
   "today.todos.none-picked": "Pas de todo choisie pour aujourd'hui",
   "today.focus.label": "Focus de la semaine",
   "today.focus.none": "Pas de focus cette semaine",
-  "today.focus.overloaded": "{{count}} sujets, {{recommended}} conseillés",
   "today.focus.no-open-todo": "Aucune todo ouverte sur ce sujet",
   "today.focus.weather.green": "avance sans toi",
   "today.focus.weather.orange": "à pousser",

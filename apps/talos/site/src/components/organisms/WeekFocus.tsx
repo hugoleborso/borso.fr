@@ -1,11 +1,10 @@
-import { isFocusOverloaded, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
+import { RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { BlockLabel } from '../atoms/BlockLabel';
-import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
-import { FocusRow } from '../molecules/FocusRow';
+import { FocusChip } from '../molecules/FocusChip';
 import { QueryState } from '../molecules/QueryState';
 import { useFocus } from '../../lib/queries/focus.queries';
 import { useTopics } from '../../lib/queries/topics.queries';
@@ -22,7 +21,6 @@ export function WeekFocus(): JSX.Element {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const missingQuery = [focus, topics].find((query) => query.data === undefined);
   const matchedItems = matchFocusTopics(focus.data?.items ?? [], topics.data?.topics ?? []);
-  const isOverloaded = isFocusOverloaded(matchedItems.length);
   const openItem = openIndex === null ? undefined : matchedItems[openIndex];
   return (
     <section>
@@ -39,30 +37,21 @@ export function WeekFocus(): JSX.Element {
         matchedItems.length === 0 ? (
           <p className="m-0 py-2 text-body-sm text-ink-muted">{t('today.focus.none')}</p>
         ) : (
-          <Card padding="none">
-            <ul className="m-0 p-0 list-none">
-              {matchedItems.map(({ item, topic }, index) => {
-                const wordsKey = selectWeatherWordsKey(topic?.weather ?? null);
-                return (
-                  <FocusRow
-                    key={item.title}
-                    title={item.title}
-                    weatherWords={wordsKey === null ? null : t(wordsKey)}
-                    dotClassName={selectWeatherFillClass(topic?.weather ?? null)}
-                    onOpen={() => setOpenIndex(index)}
-                  />
-                );
-              })}
-            </ul>
-            {isOverloaded ? (
-              <p className="m-0 px-3 py-2 border-t border-line text-caption font-semibold text-danger">
-                {t('today.focus.overloaded', {
-                  count: matchedItems.length,
-                  recommended: RECOMMENDED_FOCUS_ITEMS,
-                })}
-              </p>
-            ) : null}
-          </Card>
+          <ul className="flex flex-wrap gap-x-1.5 gap-y-3 m-0 p-0 list-none">
+            {matchedItems.map(({ item, topic }, index) => {
+              const wordsKey = selectWeatherWordsKey(topic?.weather ?? null);
+              return (
+                <FocusChip
+                  key={item.title}
+                  title={item.title}
+                  weatherWords={wordsKey === null ? null : t(wordsKey)}
+                  dotClassName={selectWeatherFillClass(topic?.weather ?? null)}
+                  isBeyondRecommended={index >= RECOMMENDED_FOCUS_ITEMS}
+                  onOpen={() => setOpenIndex(index)}
+                />
+              );
+            })}
+          </ul>
         )
       ) : (
         <QueryState

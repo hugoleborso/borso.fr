@@ -7,6 +7,7 @@ import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Notice } from '../atoms/Notice';
 import { PageTitle } from '../atoms/PageTitle';
+import { Spinner } from '../atoms/Spinner';
 import { FocusCandidateCard } from '../molecules/FocusCandidateCard';
 import { QueryState } from '../molecules/QueryState';
 import { DISPLAY_LOCALE, formatDayAndMonth } from '../../lib/calendar-day.utils';
@@ -16,11 +17,13 @@ import {
   buildChoiceList,
   buildFocusItems,
   canValidateSelection,
+  editHorizon,
   type FocusCandidateShape,
-  type FocusSelection,
+  type FocusChoices,
+  NO_FOCUS_CHOICES,
   readHorizon,
   readOwnTitle,
-  selectInitialSelection,
+  selectKeptCandidates,
   selectRank,
   selectWeekStart,
   toggleCandidate,
@@ -37,14 +40,15 @@ export function FocusChoice(): JSX.Element {
     return (
       <div>
         <PageTitle>{t('focus.choice.title')}</PageTitle>
-        <QueryState isPending onRetry={() => undefined} />
+        <div className="py-6 flex justify-center">
+          <Spinner label={t('common.loading')} />
+        </div>
       </div>
     );
   }
   const failedQueries = [focus, candidates].filter((query) => query.isError);
   return (
     <FocusChoiceForm
-      key={failedQueries.length}
       currentItems={focus.data?.items ?? []}
       candidates={candidates.data?.candidates ?? []}
       generatedAt={candidates.data?.generatedAt ?? null}
@@ -78,28 +82,26 @@ function FocusChoiceForm({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const replaceFocus = useReplaceFocus();
-  const [list, setList] = useState<FocusCandidateShape[]>(() =>
-    buildChoiceList(currentItems, candidates),
-  );
-  const [selection, setSelection] = useState<FocusSelection>(() =>
-    selectInitialSelection(currentItems.length),
-  );
-  const [editedHorizons, setEditedHorizons] = useState<ReadonlyMap<number, string>>(new Map());
+  const [ownItems, setOwnItems] = useState<readonly FocusCandidateShape[]>([]);
+  const [choices, setChoices] = useState<FocusChoices>(NO_FOCUS_CHOICES);
+  const [editedHorizons, setEditedHorizons] = useState<ReadonlyMap<string, string>>(new Map());
+  const list = buildChoiceList({ currentItems, candidates, ownItems });
+  const kept = selectKeptCandidates(list, currentItems, choices);
   const ownItemForm = useForm({
     defaultValues: { title: '' },
     onSubmit: ({ value, formApi }) => {
       const ownTitle = readOwnTitle(list, value.title);
       if (ownTitle === null) return;
-      const added = addOwnCandidate(list, selection, ownTitle);
-      setList(added.list);
-      setSelection(added.selection);
+      const added = addOwnCandidate(ownItems, choices, kept, ownTitle);
+      setOwnItems(added.ownItems);
+      setChoices(added.choices);
       formApi.reset();
     },
   });
-  const isOverloaded = isFocusOverloaded(selection.length);
+  const isOverloaded = isFocusOverloaded(kept.length);
   const weekStart = selectWeekStart(generatedAt);
   const progress = t('focus.choice.progress', {
-    count: selection.length,
+    count: kept.length,
     recommended: RECOMMENDED_FOCUS_ITEMS,
   });
   return (
@@ -127,17 +129,17 @@ function FocusChoiceForm({
         <p className="m-0 py-2 text-body-sm text-ink-muted">{t('focus.choice.empty')}</p>
       ) : null}
       <ul className="flex flex-col gap-2 min-h-0 flex-1 m-0 p-0 list-none overflow-y-auto overscroll-contain">
-        {list.map((candidate, index) => (
+        {list.map((candidate) => (
           <FocusCandidateCard
-            key={`${String(index)}-${candidate.title}`}
+            key={candidate.title}
             title={candidate.title}
             why={candidate.why}
-            rank={selectRank(selection, index)}
-            horizon={readHorizon(candidate, editedHorizons, index)}
+            rank={selectRank(kept, candidate.title)}
+            horizon={readHorizon(candidate, editedHorizons)}
             horizonLabel={t('focus.choice.horizon')}
-            onToggle={() => setSelection((kept) => toggleCandidate(kept, index))}
+            onToggle={() => setChoices(toggleCandidate(choices, kept, candidate.title))}
             onHorizonChanged={(horizon) =>
-              setEditedHorizons((edited) => new Map([...edited, [index, horizon]]))
+              setEditedHorizons((edited) => editHorizon(edited, candidate, horizon))
             }
           />
         ))}
@@ -172,7 +174,7 @@ function FocusChoiceForm({
         <div className="mt-3 shrink-0">
           <Notice tone="danger">
             {t('focus.choice.overloaded', {
-              count: selection.length,
+              count: kept.length,
               recommended: RECOMMENDED_FOCUS_ITEMS,
             })}
           </Notice>
@@ -182,12 +184,10 @@ function FocusChoiceForm({
         variant="primary"
         size="lg"
         className="w-full mt-3 mb-4 shrink-0"
-        disabled={
-          isCurrentFocusUnknown || !canValidateSelection(selection) || replaceFocus.isPending
-        }
+        disabled={isCurrentFocusUnknown || !canValidateSelection(kept) || replaceFocus.isPending}
         onClick={() => {
           replaceFocus.mutate(
-            { items: buildFocusItems(list, selection, editedHorizons) },
+            { items: buildFocusItems(kept, editedHorizons) },
             { onSuccess: () => void navigate(TODAY_PATH) },
           );
         }}

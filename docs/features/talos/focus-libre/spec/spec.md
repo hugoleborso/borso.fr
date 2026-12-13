@@ -1,6 +1,6 @@
 # Hugo sets his own weekly focus, up to eight items, with three recommended
 
-The Sunday focus screen (`/focus`) let Hugo keep three of Talos's candidates and nothing else. A priority Talos did not guess could not enter the focus, and a fourth one could not either. This change lets him type his own item and keep up to eight. Three stay the advice: past three, the screen and « Jour » say the week spreads thin, in the alert colour, without refusing it.
+The Sunday focus screen (`/focus`) let Hugo keep three of Talos's candidates and nothing else. A priority Talos did not guess could not enter the focus, and a fourth one could not either. This change lets him type his own item and keep up to eight. Three stay the advice: past three, the screen says the week spreads thin, in the alert colour, without refusing it, and « Jour » draws the items past three with a dashed border.
 
 ## Data shape
 
@@ -16,6 +16,7 @@ The Sunday focus screen (`/focus`) let Hugo keep three of Talos's candidates and
 - S1.2 The subtitle reads « N/3 choisis » (« 1/3 choisi » for one), followed by « · semaine du <jour mois> » when the candidates carry a date. The title stays « Garde trois sujets ».
 - S1.3 A tap on a free item keeps it and shows its rank; a tap on a kept item releases it and the next ranks move up. With eight kept, a tap on a free item does nothing.
 - S1.4 « Valider le focus » is disabled with nothing kept and enabled from one kept item. It sends `PUT /focus` with the kept items in rank order, each with its `why`, `horizon` and `topic` when it has one, then opens « Jour ».
+- S1.5 When `GET /focus` or `GET /focus/candidates` fails, the screen stays, with what the other read gave and the add row, and a notice « Chargement impossible » with « Réessayer » shows above the list. « Valider le focus » stays disabled while the current focus is unknown, so a focus Hugo has not seen is never overwritten. A read failing, a background refetch and a retry succeeding never release a kept item nor drop an own title Hugo added. When the current focus arrives after a retry, its items join the list kept and ranked first, as in S1.1, and the items Hugo kept follow them in tap order, each title listed once (folded). Eight stay the most: past eight, the last items Hugo kept are left free.
 
 ## S2. Hugo adds his own item
 
@@ -31,18 +32,20 @@ The Sunday focus screen (`/focus`) let Hugo keep three of Talos's candidates and
 
 ## S4. « Jour » shows the whole focus
 
-- S4.1 The « Focus de la semaine » block of « Jour » lists every focus item, eight at most, in rank order, each with its topic weather as before.
-- S4.2 With four or more items, a line « N sujets, 3 conseillés » in the alert colour shows under the list, inside the same card. With three or fewer, it is absent.
-- S4.3 The « Focus de la semaine » label still opens `/focus`.
+- S4.1 The « Focus de la semaine » block of « Jour » shows every focus item, eight at most, in rank order, each as a chip: a rounded pill holding the weather dot of its topic and its title in bold, on the `surface` colour with a 1 px `line` border. The chips sit side by side and wrap onto the next line.
+- S4.2 The first three chips have a solid border. From the fourth on, past `RECOMMENDED_FOCUS_ITEMS`, the border is dashed. No line counts the items or the advice of three.
+- S4.3 The weather words (« avance sans toi », « à pousser », « bloqué ») are not shown on « Jour ». Each chip is a button whose accessible name holds the title, then the weather words when the topic has a weather. A tap on a chip opens the topic sheet as before, which still shows the weather words.
+- S4.4 A long title wraps inside its chip and never overflows.
+- S4.5 The « Focus de la semaine » label still opens `/focus`.
 
 ## S5. Layout at 375 px
 
 - S5.1 At 375 × 812, `/focus` with eight kept items shows the title, the list (which scrolls on its own), the add row, the notice and « Valider le focus » with nothing cut and no horizontal overflow. The add row's field shrinks so « Ajouter » stays whole.
-- S5.2 At 375 × 812, « Jour » with eight focus items shows every row and the « 8 sujets, 3 conseillés » line, with no horizontal overflow.
+- S5.2 At 375 × 812, « Jour » with eight focus items shows every chip, with no horizontal overflow, a long title wrapping inside its chip.
 
-## Open question
+## Resolved question
 
-- `CONTRAT.md` says nothing on « Jour » scrolls at 375 × 812. Measured on the local dev server on 2026-12-13: three focus items fit (page 812 px high), four with the « 4 sujets, 3 conseillés » line make the page 828 px, eight make it 1008 px. So every overloaded focus makes « Jour » scroll. Whether that is accepted, or « Jour » shows three items and a link to the rest, is the operator's call.
+- `CONTRAT.md` says nothing on « Jour » scrolls at 375 × 812. Measured on the local dev server on 2026-12-13 with one row per item: three focus items fit (page 812 px high), four with the old « 4 sujets, 3 conseillés » line made the page 828 px, eight made it 1008 px. Hugo chose the chips (S4), which put several short items on one line, and dropped the count line. The "nothing scrolls" sentence of `CONTRAT.md` stays. Very long titles at eight items can still take a line each and make « Jour » scroll. That case is accepted, not prevented.
 
 ## Out of scope
 
@@ -53,5 +56,5 @@ The Sunday focus screen (`/focus`) let Hugo keep three of Talos's candidates and
 
 ## Evidence
 
-- Vitest, core project: the domain constants and `isFocusOverloaded`, the schemas at eight and nine items, `planFocusSlots` at eight ranks, the screen's pure helpers (`buildChoiceList`, `selectInitialSelection`, `readOwnTitle`, `addOwnCandidate`, `toggleCandidate` at eight), and `App.focus.test.tsx` driving the screen and « Jour ».
+- Vitest, core project: the domain constants and `isFocusOverloaded`, the schemas at eight and nine items, `planFocusSlots` at eight ranks, the screen's pure helpers (`buildChoiceList`, `selectKeptCandidates`, `toggleCandidate` at eight, `readOwnTitle`, `addOwnCandidate`, `editHorizon`), and `App.focus.test.tsx` driving the screen, its failed reads and « Jour ».
 - `/visual-validation` at 375 × 812 on S1 to S5, with eight items seeded through `PUT /api/focus` on the local dev server.
