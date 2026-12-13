@@ -72,6 +72,7 @@ describe('readOwnTitle', () => {
     expect(readOwnTitle([ATLAS], '  Préparer Noël ')).toBe('Préparer Noël');
     expect(readOwnTitle([ATLAS], '   ')).toBeNull();
     expect(readOwnTitle([ATLAS], 'livrer la REVUE atlas')).toBeNull();
+    expect(readOwnTitle([ATLAS, SPORT], 'reprendre le sport')).toBeNull();
     expect(readOwnTitle([ATLAS], 'a | b')).toBeNull();
     expect(readOwnTitle([ATLAS], '**gras**')).toBeNull();
   });

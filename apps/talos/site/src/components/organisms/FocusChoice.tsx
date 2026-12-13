@@ -1,4 +1,5 @@
 import { type FocusItem, isFocusOverloaded, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
+import { useForm } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -74,11 +75,23 @@ function FocusChoiceForm({
     selectInitialSelection(currentItems.length),
   );
   const [editedHorizons, setEditedHorizons] = useState<ReadonlyMap<number, string>>(new Map());
-  const [typedTitle, setTypedTitle] = useState('');
-  const ownTitle = readOwnTitle(list, typedTitle);
+  const ownItemForm = useForm({
+    defaultValues: { title: '' },
+    onSubmit: ({ value, formApi }) => {
+      const ownTitle = readOwnTitle(list, value.title);
+      if (ownTitle === null) return;
+      const added = addOwnCandidate(list, selection, ownTitle);
+      setList(added.list);
+      setSelection(added.selection);
+      formApi.reset();
+    },
+  });
   const isOverloaded = isFocusOverloaded(selection.length);
   const weekStart = selectWeekStart(generatedAt);
-  const progress = t('focus.choice.progress', { count: selection.length });
+  const progress = t('focus.choice.progress', {
+    count: selection.length,
+    recommended: RECOMMENDED_FOCUS_ITEMS,
+  });
   return (
     <div className="flex flex-col h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
       <PageTitle
@@ -117,24 +130,28 @@ function FocusChoiceForm({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (ownTitle === null) return;
-          const added = addOwnCandidate(list, selection, ownTitle);
-          setList(added.list);
-          setSelection(added.selection);
-          setTypedTitle('');
+          void ownItemForm.handleSubmit();
         }}
         className="flex items-center gap-2 mt-3 shrink-0"
       >
-        <Input
-          value={typedTitle}
-          onChange={(event) => setTypedTitle(event.target.value)}
-          placeholder={t('focus.choice.own-placeholder')}
-          aria-label={t('focus.choice.own-placeholder')}
-          className="min-w-0 flex-1"
-        />
-        <Button type="submit" variant="secondary" disabled={ownTitle === null}>
-          {t('focus.choice.own-add')}
-        </Button>
+        <ownItemForm.Field name="title">
+          {(field) => (
+            <Input
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              placeholder={t('focus.choice.own-placeholder')}
+              aria-label={t('focus.choice.own-placeholder')}
+              className="min-w-0 flex-1"
+            />
+          )}
+        </ownItemForm.Field>
+        <ownItemForm.Subscribe selector={(state) => state.values.title}>
+          {(title) => (
+            <Button type="submit" variant="secondary" disabled={readOwnTitle(list, title) === null}>
+              {t('focus.choice.own-add')}
+            </Button>
+          )}
+        </ownItemForm.Subscribe>
       </form>
       {isOverloaded ? (
         <div className="mt-3 shrink-0">

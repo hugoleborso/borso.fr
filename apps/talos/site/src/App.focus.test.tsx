@@ -186,7 +186,12 @@ describe('the Sunday focus', () => {
     expect(mounted.container.textContent).not.toContain('semaine du');
     expect(getValidate(mounted).disabled).toBe(true);
     addOwnFocus(mounted, '  Préparer Noël ');
+    await flushUntil(() => mounted.container.textContent.includes('Préparer Noël'));
     expect(getCard(mounted, 'Préparer Noël').getAttribute('aria-pressed')).toBe('true');
+    expect(
+      mounted.container.querySelector<HTMLInputElement>('input[aria-label="Ton propre sujet"]')
+        ?.value,
+    ).toBe('');
     expect(mounted.container.textContent).toContain('1/3 choisi');
     fireEvent.click(getValidate(mounted));
     await flushUntil(() => window.location.pathname === '/');
@@ -227,6 +232,18 @@ describe('the Sunday focus', () => {
     const mounted = tree;
     await flushUntil(() => mounted.container.textContent.includes('Quatre'));
     expect(mounted.container.textContent).toContain('4 sujets, 3 conseillés');
+  });
+
+  it('says nothing on « Jour » about a focus of three items', async () => {
+    stub = serve({
+      candidates: CANDIDATES,
+      focusItems: [{ title: 'Un' }, { title: 'Deux' }, { title: 'Trois' }],
+      writes: [],
+    });
+    tree = mountWithClient(createIsolatedQueryClient(), <App />);
+    const mounted = tree;
+    await flushUntil(() => mounted.container.textContent.includes('Trois'));
+    expect(mounted.container.textContent).not.toContain('conseillés');
   });
 
   it('links the « Focus de la semaine » label of « Jour » to the focus screen', async () => {
