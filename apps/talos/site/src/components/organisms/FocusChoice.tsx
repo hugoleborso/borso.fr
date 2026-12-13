@@ -33,23 +33,29 @@ export function FocusChoice(): JSX.Element {
   const { t } = useTranslation();
   const focus = useFocus();
   const candidates = useFocusCandidates();
-  if (focus.data === undefined || candidates.data === undefined) {
-    const missingQuery = focus.data === undefined ? focus : candidates;
+  if (focus.isPending || candidates.isPending) {
     return (
       <div>
         <PageTitle>{t('focus.choice.title')}</PageTitle>
-        <QueryState
-          isPending={missingQuery.isPending}
-          onRetry={() => void missingQuery.refetch()}
-        />
+        <QueryState isPending onRetry={() => undefined} />
       </div>
     );
   }
+  const failedQueries = [focus, candidates].filter((query) => query.isError);
   return (
     <FocusChoiceForm
-      currentItems={focus.data.items}
-      candidates={candidates.data.candidates}
-      generatedAt={candidates.data.generatedAt}
+      key={failedQueries.length}
+      currentItems={focus.data?.items ?? []}
+      candidates={candidates.data?.candidates ?? []}
+      generatedAt={candidates.data?.generatedAt ?? null}
+      isCurrentFocusUnknown={focus.data === undefined}
+      onRetry={
+        failedQueries.length === 0
+          ? null
+          : () => {
+              for (const query of failedQueries) void query.refetch();
+            }
+      }
     />
   );
 }
@@ -58,12 +64,16 @@ interface FocusChoiceFormProps {
   readonly currentItems: readonly FocusItem[];
   readonly candidates: readonly FocusCandidateShape[];
   readonly generatedAt: string | null;
+  readonly isCurrentFocusUnknown: boolean;
+  readonly onRetry: (() => void) | null;
 }
 
 function FocusChoiceForm({
   currentItems,
   candidates,
   generatedAt,
+  isCurrentFocusUnknown,
+  onRetry,
 }: FocusChoiceFormProps): JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -108,7 +118,12 @@ function FocusChoiceForm({
       >
         {t('focus.choice.title')}
       </PageTitle>
-      {list.length === 0 ? (
+      {onRetry === null ? null : (
+        <div className="mb-3 shrink-0">
+          <QueryState isPending={false} onRetry={onRetry} />
+        </div>
+      )}
+      {list.length === 0 && onRetry === null ? (
         <p className="m-0 py-2 text-body-sm text-ink-muted">{t('focus.choice.empty')}</p>
       ) : null}
       <ul className="flex flex-col gap-2 min-h-0 flex-1 m-0 p-0 list-none overflow-y-auto overscroll-contain">
@@ -167,7 +182,9 @@ function FocusChoiceForm({
         variant="primary"
         size="lg"
         className="w-full mt-3 mb-4 shrink-0"
-        disabled={!canValidateSelection(selection) || replaceFocus.isPending}
+        disabled={
+          isCurrentFocusUnknown || !canValidateSelection(selection) || replaceFocus.isPending
+        }
         onClick={() => {
           replaceFocus.mutate(
             { items: buildFocusItems(list, selection, editedHorizons) },

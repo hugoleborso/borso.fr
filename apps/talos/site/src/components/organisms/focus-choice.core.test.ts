@@ -58,6 +58,13 @@ describe('buildChoiceList', () => {
       buildChoiceList([{ title: 'relancer acme ', horizon: '2026-12-20' }], [ATLAS, ACME]),
     ).toEqual([{ title: 'relancer acme ', why: null, horizon: '2026-12-20', topic: null }, ATLAS]);
   });
+
+  it('lists once a candidate that differs from the current focus by its accents only', () => {
+    const summer = { title: 'preparer l’ete', why: null, horizon: null, topic: null };
+    expect(buildChoiceList([{ title: 'Préparer l’été' }], [summer])).toEqual([
+      { title: 'Préparer l’été', why: null, horizon: null, topic: null },
+    ]);
+  });
 });
 
 describe('selectInitialSelection', () => {
@@ -84,6 +91,12 @@ describe('addOwnCandidate', () => {
       list: [ATLAS, SPORT, { title: 'Préparer Noël', why: null, horizon: null, topic: null }],
       selection: [1, 2],
     });
+  });
+
+  it('leaves the title free when eight are already kept', () => {
+    const eight = [0, 1, 2, 3, 4, 5, 6, 7];
+    const list = eight.map((index) => ({ ...ATLAS, title: `Sujet ${String(index)}` }));
+    expect(addOwnCandidate(list, eight, 'Préparer Noël').selection).toEqual(eight);
   });
 });
 

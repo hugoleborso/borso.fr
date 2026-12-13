@@ -47,6 +47,7 @@ interface FocusServer {
   readonly candidates: unknown;
   readonly focusItems?: readonly { readonly title: string; readonly horizon?: string }[];
   readonly isWriteRefused?: boolean;
+  failingReads?: ReadonlySet<string>;
   readonly writes: z.infer<typeof focusBodySchema>[];
 }
 
@@ -54,6 +55,8 @@ function serve(server: FocusServer): FetchStub {
   return stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
     if (path === '/api/session') return jsonResponse({ signedIn: true, registered: true });
+    if (request.method === 'GET' && server.failingReads?.has(path) === true)
+      return jsonResponse({ error: 'indisponible' }, 500);
     if (path === '/api/focus/candidates') return jsonResponse(server.candidates);
     if (path === '/api/focus' && request.method === 'PUT') {
       if (server.isWriteRefused === true) return jsonResponse({ error: 'Focus refusé.' }, 400);
@@ -78,21 +81,30 @@ function getCard(tree: MountedTree, title: string): HTMLButtonElement {
 }
 
 function addOwnFocus(tree: MountedTree, title: string): void {
-  const field = tree.container.querySelector<HTMLInputElement>(
-    'input[aria-label="Ton propre sujet"]',
-  );
-  const form = field?.closest('form');
-  if (field === null || form === null || form === undefined) throw new Error('no own field');
-  fireEvent.change(field, { target: { value: title } });
+  const form = typeOwnFocus(tree, title).closest('form');
+  if (form === null) throw new Error('no own form');
   fireEvent.submit(form);
 }
 
-function getValidate(tree: MountedTree): HTMLButtonElement {
+function getButton(tree: MountedTree, label: string): HTMLButtonElement {
   const button = [...tree.container.querySelectorAll('button')].find(
-    (candidate) => candidate.textContent === 'Valider le focus',
+    (candidate) => candidate.textContent === label,
   );
-  if (button === undefined) throw new Error('no validate button');
+  if (button === undefined) throw new Error(`no button ${label}`);
   return button;
+}
+
+function getValidate(tree: MountedTree): HTMLButtonElement {
+  return getButton(tree, 'Valider le focus');
+}
+
+function typeOwnFocus(tree: MountedTree, title: string): HTMLInputElement {
+  const field = tree.container.querySelector<HTMLInputElement>(
+    'input[aria-label="Ton propre sujet"]',
+  );
+  if (field === null) throw new Error('no own field');
+  fireEvent.change(field, { target: { value: title } });
+  return field;
 }
 
 describe('the Sunday focus', () => {
@@ -185,6 +197,9 @@ describe('the Sunday focus', () => {
     expect(mounted.container.textContent).toContain('0/3 choisis');
     expect(mounted.container.textContent).not.toContain('semaine du');
     expect(getValidate(mounted).disabled).toBe(true);
+    expect(getButton(mounted, 'Ajouter').disabled).toBe(true);
+    typeOwnFocus(mounted, '   ');
+    expect(getButton(mounted, 'Ajouter').disabled).toBe(true);
     addOwnFocus(mounted, '  Préparer Noël ');
     await flushUntil(() => mounted.container.textContent.includes('Préparer Noël'));
     expect(getCard(mounted, 'Préparer Noël').getAttribute('aria-pressed')).toBe('true');
@@ -193,6 +208,7 @@ describe('the Sunday focus', () => {
         ?.value,
     ).toBe('');
     expect(mounted.container.textContent).toContain('1/3 choisi');
+    expect(mounted.container.textContent).not.toContain('1/3 choisis');
     fireEvent.click(getValidate(mounted));
     await flushUntil(() => window.location.pathname === '/');
     expect(server.writes).toEqual([{ items: [{ title: 'Préparer Noël' }] }]);
@@ -213,6 +229,8 @@ describe('the Sunday focus', () => {
       (button) => button.textContent.includes('Relancer Acme'),
     );
     expect(acmeCards).toHaveLength(1);
+    typeOwnFocus(mounted, 'voir mamie');
+    expect(getButton(mounted, 'Ajouter').disabled).toBe(true);
     addOwnFocus(mounted, 'voir mamie');
     expect(mounted.container.textContent).toContain('2/3 choisis');
     fireEvent.click(getValidate(mounted));
@@ -220,6 +238,45 @@ describe('the Sunday focus', () => {
     expect(server.writes).toEqual([
       { items: [{ title: 'Relancer Acme', horizon: '2026-12-20' }, { title: 'Voir Mamie' }] },
     ]);
+  });
+
+  it('keeps the current focus and the own field when the candidates fail, and loads them on retry', async () => {
+    const server: FocusServer = {
+      candidates: CANDIDATES,
+      focusItems: [{ title: 'Voir Mamie' }],
+      failingReads: new Set(['/api/focus/candidates']),
+      writes: [],
+    };
+    tree = await openFocus(server, 'Chargement impossible');
+    const mounted = tree;
+    expect(getCard(mounted, 'Voir Mamie').getAttribute('aria-pressed')).toBe('true');
+    expect(mounted.container.querySelector('input[aria-label="Ton propre sujet"]')).not.toBeNull();
+    expect(mounted.container.textContent).not.toContain("Talos n'a pas encore proposé");
+    expect(getValidate(mounted).disabled).toBe(false);
+    server.failingReads = new Set();
+    fireEvent.click(getButton(mounted, 'Réessayer'));
+    await flushUntil(() => mounted.container.textContent.includes('Livrer la revue Atlas'));
+    expect(mounted.container.textContent).not.toContain('Chargement impossible');
+    expect(getCard(mounted, 'Voir Mamie').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('offers the candidates but refuses to validate while the current focus fails to load', async () => {
+    const server: FocusServer = {
+      candidates: CANDIDATES,
+      focusItems: [{ title: 'Voir Mamie' }],
+      failingReads: new Set(['/api/focus']),
+      writes: [],
+    };
+    tree = await openFocus(server, 'Chargement impossible');
+    const mounted = tree;
+    fireEvent.click(getCard(mounted, 'Livrer la revue Atlas'));
+    expect(getCard(mounted, 'Livrer la revue Atlas').getAttribute('aria-pressed')).toBe('true');
+    expect(getValidate(mounted).disabled).toBe(true);
+    server.failingReads = new Set();
+    fireEvent.click(getButton(mounted, 'Réessayer'));
+    await flushUntil(() => mounted.container.textContent.includes('Voir Mamie'));
+    expect(mounted.container.textContent).not.toContain('Chargement impossible');
+    expect(getValidate(mounted).disabled).toBe(false);
   });
 
   it('flags on « Jour » a focus past three items', async () => {
