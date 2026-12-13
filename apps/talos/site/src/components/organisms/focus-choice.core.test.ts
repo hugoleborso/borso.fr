@@ -79,6 +79,15 @@ describe('selectKeptCandidates and toggleCandidate', () => {
     });
   });
 
+  it('ranks a current focus item first even when Hugo picked the same title before the focus loaded', () => {
+    const list = [ACME, SPORT, ATLAS];
+    const picked = { picks: ['reprendre le sport', 'livrer la revue atlas'], released: [] };
+    expect(selectKeptCandidates(list, [{ title: 'Livrer la revue Atlas' }], picked)).toEqual([
+      ATLAS,
+      SPORT,
+    ]);
+  });
+
   it('records a released title once, whatever else Hugo released', () => {
     const released = {
       picks: ['relancer acme'],
@@ -98,7 +107,7 @@ describe('selectKeptCandidates and toggleCandidate', () => {
     expect(selectKeptCandidates(list, [], two)).toEqual([ATLAS, SPORT]);
   });
 
-  it('adds the current focus after Hugo’s picks when it arrives late, without dropping them', () => {
+  it('ranks the current focus first when it arrives late, then Hugo’s picks, without dropping them', () => {
     const list = [ATLAS, SPORT, ACME];
     const picked = keep(list, ['Reprendre le sport', 'Relancer Acme']);
     expect(
@@ -107,7 +116,7 @@ describe('selectKeptCandidates and toggleCandidate', () => {
         [{ title: 'Relancer Acme' }, { title: 'Livrer la revue Atlas' }],
         picked,
       ),
-    ).toEqual([ATLAS, SPORT, ACME]);
+    ).toEqual([ACME, ATLAS, SPORT]);
   });
 
   it('skips a picked title the list no longer holds', () => {

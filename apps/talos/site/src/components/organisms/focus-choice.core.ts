@@ -62,7 +62,7 @@ export function selectKeptCandidates(
 ): FocusCandidateShape[] {
   const keptCurrentTitles = currentItems
     .map((focusItem) => foldTitle(focusItem.title))
-    .filter((title) => !choices.released.includes(title) && !choices.picks.includes(title));
+    .filter((title) => !choices.released.includes(title));
   const keptTitles = new Set([...keptCurrentTitles, ...choices.picks]);
   return [...keptTitles]
     .flatMap((title) => list.filter((candidate) => foldTitle(candidate.title) === title))

@@ -37,7 +37,7 @@ export function WeekFocus(): JSX.Element {
         matchedItems.length === 0 ? (
           <p className="m-0 py-2 text-body-sm text-ink-muted">{t('today.focus.none')}</p>
         ) : (
-          <ul className="flex flex-wrap gap-x-1.5 gap-y-3 m-0 p-0 list-none">
+          <ul className="flex flex-wrap gap-1.5 m-0 p-0 list-none">
             {matchedItems.map(({ item, topic }, index) => {
               const wordsKey = selectWeatherWordsKey(topic?.weather ?? null);
               return (
