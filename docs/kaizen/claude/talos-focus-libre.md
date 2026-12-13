@@ -19,3 +19,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-13 22:53] `fix494c` Unknown command: viewport; the command is set viewport (where: agent-browser viewport 375 812)
 - [2026-12-13 22:53] `fix494c` Unknown command: route although agent-browser --help lists route; network route works (where: agent-browser route <url> --abort)
 - [2026-12-13 22:53] `fix494c` the retry test reached a failure by refetching queries that already held data, so no read went back to pending; the browser's failure was on the first load (where: apps/talos/site/src/App.focus.test.tsx (retry test at 37851e361))
+- [2026-12-13 23:02] `visual-validator` exit 1 with isOnTarget false on every event while the chip's topic sheet did open; a CSS selector on the same chip exited 0 (where: scripts/phone.sh touch 'text=Livrer la revue Atlas' on talos Jour)
+- [2026-12-13 23:02] `visual-validator` no way found to trigger a background refetch from agent-browser: visibilitychange, window focus and set offline on/off each captured no /api request (where: talos /focus, spec S1.5 background refetch)
