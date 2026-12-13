@@ -11,6 +11,7 @@ import {
   readOwnTitle,
   selectKeptCandidates,
   selectRank,
+  selectReadsPhase,
   selectWeekStart,
   toggleCandidate,
 } from './focus-choice.core';
@@ -210,5 +211,31 @@ describe('buildFocusItems', () => {
       },
       { title: 'Reprendre le sport' },
     ]);
+  });
+});
+
+describe('selectReadsPhase', () => {
+  const loaded = { isPending: false, isError: false, errorUpdateCount: 0 };
+  const firstLoad = { isPending: true, isError: false, errorUpdateCount: 0 };
+  const failed = { isPending: false, isError: true, errorUpdateCount: 1 };
+  const retrying = { isPending: true, isError: false, errorUpdateCount: 1 };
+
+  it('is a first load while a read has neither data nor a past failure', () => {
+    expect(selectReadsPhase([loaded, firstLoad])).toBe('first-load');
+    expect(selectReadsPhase([failed, firstLoad])).toBe('first-load');
+  });
+
+  it('is retrying while a read that failed loads again without data', () => {
+    expect(selectReadsPhase([retrying, loaded])).toBe('retrying');
+    expect(selectReadsPhase([failed, retrying])).toBe('retrying');
+  });
+
+  it('has failed while a read holds an error and none loads', () => {
+    expect(selectReadsPhase([loaded, failed])).toBe('failed');
+  });
+
+  it('is loaded once every read holds data', () => {
+    expect(selectReadsPhase([loaded, loaded])).toBe('loaded');
+    expect(selectReadsPhase([{ ...loaded, errorUpdateCount: 1 }, loaded])).toBe('loaded');
   });
 });

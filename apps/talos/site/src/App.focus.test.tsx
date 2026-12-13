@@ -48,6 +48,7 @@ interface FocusServer {
   focusItems?: readonly { readonly title: string; readonly horizon?: string }[];
   readonly isWriteRefused?: boolean;
   failingReads?: ReadonlySet<string>;
+  heldRead?: Promise<void>;
   readonly writes: z.infer<typeof focusBodySchema>[];
 }
 
@@ -55,6 +56,7 @@ function serve(server: FocusServer): FetchStub {
   return stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
     if (path === '/api/session') return jsonResponse({ signedIn: true, registered: true });
+    if (request.method === 'GET' && path.startsWith('/api/focus')) await server.heldRead;
     if (request.method === 'GET' && server.failingReads?.has(path) === true)
       return jsonResponse({ error: 'indisponible' }, 500);
     if (path === '/api/focus/candidates') return jsonResponse(server.candidates);
@@ -70,6 +72,19 @@ function serve(server: FocusServer): FetchStub {
     if (path === '/api/topics') return jsonResponse({ generatedAt: null, topics: [] });
     return jsonResponse({ error: 'non' }, 500);
   });
+}
+
+interface HeldRead {
+  readonly promise: Promise<void>;
+  readonly release: () => void;
+}
+
+function holdRead(): HeldRead {
+  const resolvers: { release?: () => void } = {};
+  const promise = new Promise<void>((resolve) => {
+    resolvers.release = resolve;
+  });
+  return { promise, release: () => resolvers.release?.() };
 }
 
 function getCard(tree: MountedTree, title: string): HTMLButtonElement {
@@ -244,7 +259,18 @@ describe('the Sunday focus', () => {
     ]);
   });
 
-  it('keeps the current focus and the own field when the candidates fail, and loads them on retry', async () => {
+  async function retryWhileReadIsHeld(mounted: MountedTree, heldRead: HeldRead): Promise<void> {
+    const ownField = mounted.container.querySelector('input[aria-label="Ton propre sujet"]');
+    fireEvent.click(getButton(mounted, 'Réessayer'));
+    await flushUntil(() => mounted.container.querySelector('[role="status"]') !== null);
+    expect(ownField?.isConnected).toBe(true);
+    expect(mounted.container.textContent).not.toContain('Chargement impossible');
+    heldRead.release();
+    await flushUntil(() => mounted.container.querySelector('[role="status"]') === null);
+    expect(ownField?.isConnected).toBe(true);
+  }
+
+  it('keeps the current focus, Hugo’s picks and own titles when the candidates fail, and loads them on retry', async () => {
     const server: FocusServer = {
       candidates: CANDIDATES,
       focusItems: [{ title: 'Voir Mamie' }],
@@ -257,14 +283,21 @@ describe('the Sunday focus', () => {
     expect(mounted.container.querySelector('input[aria-label="Ton propre sujet"]')).not.toBeNull();
     expect(mounted.container.textContent).not.toContain("Talos n'a pas encore proposé");
     expect(getValidate(mounted).disabled).toBe(false);
+    addOwnFocus(mounted, 'Mon idée');
+    await flushUntil(() => mounted.container.textContent.includes('Mon idée'));
+    expect(mounted.container.textContent).toContain('2/3 choisis');
+    const heldRead = holdRead();
+    server.heldRead = heldRead.promise;
     server.failingReads = new Set();
-    fireEvent.click(getButton(mounted, 'Réessayer'));
-    await flushUntil(() => mounted.container.textContent.includes('Livrer la revue Atlas'));
+    await retryWhileReadIsHeld(mounted, heldRead);
+    expect(mounted.container.textContent).toContain('Livrer la revue Atlas');
     expect(mounted.container.textContent).not.toContain('Chargement impossible');
     expect(getCard(mounted, 'Voir Mamie').getAttribute('aria-pressed')).toBe('true');
+    expect(getCard(mounted, 'Mon idée').getAttribute('aria-pressed')).toBe('true');
+    expect(mounted.container.textContent).toContain('2/3 choisis');
   });
 
-  it('offers the candidates but refuses to validate while the current focus fails to load', async () => {
+  it('offers the candidates but refuses to validate while the current focus fails to load, and keeps Hugo’s choices through the retry', async () => {
     const server: FocusServer = {
       candidates: CANDIDATES,
       focusItems: [{ title: 'Voir Mamie' }],
@@ -275,12 +308,31 @@ describe('the Sunday focus', () => {
     const mounted = tree;
     fireEvent.click(getCard(mounted, 'Livrer la revue Atlas'));
     expect(getCard(mounted, 'Livrer la revue Atlas').getAttribute('aria-pressed')).toBe('true');
+    addOwnFocus(mounted, 'Appeler le notaire');
+    await flushUntil(() => mounted.container.textContent.includes('Appeler le notaire'));
     expect(getValidate(mounted).disabled).toBe(true);
+    typeOwnFocus(mounted, 'Pas encore ajouté');
+    const heldRead = holdRead();
+    server.heldRead = heldRead.promise;
     server.failingReads = new Set();
-    fireEvent.click(getButton(mounted, 'Réessayer'));
-    await flushUntil(() => mounted.container.textContent.includes('Voir Mamie'));
+    await retryWhileReadIsHeld(mounted, heldRead);
+    expect(mounted.container.textContent).toContain('Voir Mamie');
     expect(mounted.container.textContent).not.toContain('Chargement impossible');
+    expect(getCard(mounted, 'Voir Mamie').getAttribute('aria-pressed')).toBe('true');
+    expect(getCard(mounted, 'Livrer la revue Atlas').getAttribute('aria-pressed')).toBe('true');
+    expect(getCard(mounted, 'Appeler le notaire').getAttribute('aria-pressed')).toBe('true');
+    expect(
+      mounted.container.querySelector<HTMLInputElement>('input[aria-label="Ton propre sujet"]')
+        ?.value,
+    ).toBe('Pas encore ajouté');
     expect(getValidate(mounted).disabled).toBe(false);
+    fireEvent.click(getValidate(mounted));
+    await flushUntil(() => window.location.pathname === '/');
+    expect(server.writes.at(0)?.items.map((item) => item.title)).toEqual([
+      'Voir Mamie',
+      'Livrer la revue Atlas',
+      'Appeler le notaire',
+    ]);
   });
 
   it('keeps Hugo’s picks and own titles when a read fails on refetch, and adds the current focus once a retry loads it', async () => {

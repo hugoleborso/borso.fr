@@ -150,3 +150,17 @@ export function buildFocusItems(
     };
   });
 }
+
+export interface FocusRead {
+  readonly isPending: boolean;
+  readonly isError: boolean;
+  readonly errorUpdateCount: number;
+}
+
+export type FocusReadsPhase = 'first-load' | 'retrying' | 'failed' | 'loaded';
+
+export function selectReadsPhase(reads: readonly FocusRead[]): FocusReadsPhase {
+  if (reads.some((read) => read.isPending && read.errorUpdateCount === 0)) return 'first-load';
+  if (reads.some((read) => read.isPending)) return 'retrying';
+  return reads.some((read) => read.isError) ? 'failed' : 'loaded';
+}

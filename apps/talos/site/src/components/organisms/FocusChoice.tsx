@@ -25,6 +25,7 @@ import {
   readOwnTitle,
   selectKeptCandidates,
   selectRank,
+  selectReadsPhase,
   selectWeekStart,
   toggleCandidate,
 } from './focus-choice.core';
@@ -36,7 +37,8 @@ export function FocusChoice(): JSX.Element {
   const { t } = useTranslation();
   const focus = useFocus();
   const candidates = useFocusCandidates();
-  if (focus.isPending || candidates.isPending) {
+  const readsPhase = selectReadsPhase([focus, candidates]);
+  if (readsPhase === 'first-load') {
     return (
       <div>
         <PageTitle>{t('focus.choice.title')}</PageTitle>
@@ -46,18 +48,20 @@ export function FocusChoice(): JSX.Element {
       </div>
     );
   }
-  const failedQueries = [focus, candidates].filter((query) => query.isError);
+  const haveReadsLoaded = readsPhase === 'loaded';
   return (
     <FocusChoiceForm
       currentItems={focus.data?.items ?? []}
       candidates={candidates.data?.candidates ?? []}
       generatedAt={candidates.data?.generatedAt ?? null}
       isCurrentFocusUnknown={focus.data === undefined}
+      isRetrying={readsPhase === 'retrying'}
       onRetry={
-        failedQueries.length === 0
+        haveReadsLoaded
           ? null
           : () => {
-              for (const query of failedQueries) void query.refetch();
+              const failedReads = [focus, candidates].filter((read) => read.isError);
+              for (const read of failedReads) void read.refetch();
             }
       }
     />
@@ -69,6 +73,7 @@ interface FocusChoiceFormProps {
   readonly candidates: readonly FocusCandidateShape[];
   readonly generatedAt: string | null;
   readonly isCurrentFocusUnknown: boolean;
+  readonly isRetrying: boolean;
   readonly onRetry: (() => void) | null;
 }
 
@@ -77,6 +82,7 @@ function FocusChoiceForm({
   candidates,
   generatedAt,
   isCurrentFocusUnknown,
+  isRetrying,
   onRetry,
 }: FocusChoiceFormProps): JSX.Element {
   const { t } = useTranslation();
@@ -109,9 +115,7 @@ function FocusChoiceForm({
       <PageTitle
         subtitle={
           <>
-            <span className={isOverloaded ? 'text-danger font-semibold' : undefined}>
-              {progress}
-            </span>
+            <span className={isOverloaded ? 'text-danger font-bold' : undefined}>{progress}</span>
             {weekStart === null
               ? null
               : t('focus.choice.week', { day: formatDayAndMonth(weekStart, DISPLAY_LOCALE) })}
@@ -122,7 +126,7 @@ function FocusChoiceForm({
       </PageTitle>
       {onRetry === null ? null : (
         <div className="mb-3 shrink-0">
-          <QueryState isPending={false} onRetry={onRetry} />
+          <QueryState isPending={isRetrying} onRetry={onRetry} />
         </div>
       )}
       {list.length === 0 && onRetry === null ? (
