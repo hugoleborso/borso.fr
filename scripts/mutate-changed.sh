@@ -52,6 +52,8 @@ uncommitted=$(git status --porcelain=v1 --untracked-files=all | sed 's/^...//;s/
 changed=$(printf '%s\n%s\n' "$committed" "$uncommitted" | sed '/^$/d' | sort -u)
 every_change="$changed"
 merge_base=$(git merge-base "$base" HEAD)
+# A path naming nothing filtered every change out: `talos` passed a .core.ts on PR #501.
+for scope in "$@"; do [ -e "$scope" ] || { echo "[mutate-changed] no path $scope from the root" >&2; exit 2; }; done
 if [ "$#" -gt 0 ]; then
   changed=$(for scope in "$@"; do
     echo "$changed" | awk -v scope="${scope%/}" '$0 == scope || index($0, scope "/") == 1'

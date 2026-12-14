@@ -23,7 +23,7 @@ import { readReportedEvent, type RecordedInputEvent, type TapPoint } from './tou
 
 const USAGE = [
   'usage: pnpm exec tsx scripts/browser/touch-drag.ts --from <target> (--to <target> | --by <dx>,<dy>)',
-  '         [--steps 8]',
+  '         [--steps 8] [--hold 60]',
   '         [--page <url part>] [--port 9222]',
   '',
   'Drags with a real touch through CDP Input.dispatchTouchEvent, on the Chromium',
@@ -37,6 +37,7 @@ const USAGE = [
   'pointercancel said the browser took the gesture to pan, and, with --to, the',
   'touch lifted over --to. A --by swipe accepts a pointercancel: touch events',
   'still reach the page, so read the page back for whether it acted.',
+  '--hold keeps the touch down that many ms, to screenshot the page mid-gesture.',
   'Whether the page acted on the drag is yours to read back.',
   '',
 ].join('\n');
@@ -144,7 +145,7 @@ async function didDragArriveAsTouch(options: TouchDragOptions): Promise<boolean>
         touchPoints: [toTouchPoint(point)],
       });
     }
-    await pause(TOUCH_STEP_MILLISECONDS);
+    await pause(options.holdMilliseconds);
     const isLiftOverDestination =
       options.offset !== null ||
       isOverDestination(

@@ -215,6 +215,17 @@ describe('kaizen.sh log', () => {
       '`agent` the agent saw that',
     );
   });
+
+  it("writes a validator's line from a worktree on no branch into the log of the checkout it came from", () => {
+    const repository = onBranch('claude/some-feature');
+    const worktree = join(repository.directory, 'validator-worktree');
+    repository.git('worktree', 'add', '-q', '--detach', worktree);
+
+    expect(repository.kaizen(worktree, 'log', '--from', 'validator', ...SEEN).status).toBe(0);
+    expect(readFileSync(join(repository.directory, FRICTION_LOG), 'utf8')).toContain(
+      '`validator` the list carries a count',
+    );
+  });
 });
 
 describe('the git hooks that log their own refusals', () => {
