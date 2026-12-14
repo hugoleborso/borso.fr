@@ -209,6 +209,12 @@ describe('the one todo tab', () => {
     expect(undatedRail).not.toBeNull();
     expect(tree.container.querySelector('[data-moment="undated"] .bg-meander-now')).toBeNull();
     expect(tree.container.querySelector('[data-moment="later"] [data-meander-line]')).toBeNull();
+    expect(
+      [...tree.container.querySelectorAll('[data-moment="undated"] li')].map(
+        (row) =>
+          row.querySelector('[data-meander-line]')?.getAttribute('data-meander-line') ?? null,
+      ),
+    ).toStrictEqual(['first', 'last']);
   });
 
   it('opens a prepared step in a new tab from its own link, outside the row text', async () => {
@@ -249,6 +255,15 @@ describe('the one todo tab', () => {
     expect(awaited?.querySelector('[data-awaited-station]')?.className).toContain('border-dashed');
     expect(awaited?.querySelector('input')).toBeNull();
     expect(tree.container.querySelector('section h2 .bg-weather-orange')).not.toBeNull();
+    const stretches = [...tree.container.querySelectorAll('[data-todo-list] > div > section')].map(
+      (section) =>
+        [...section.querySelectorAll('li')].map(
+          (row) =>
+            row.querySelector('[data-meander-line]')?.getAttribute('data-meander-line') ?? null,
+        ),
+    );
+    expect(stretches[0]).toStrictEqual(['first', 'middle', 'last']);
+    expect(stretches[2]?.at(-1)).toBe('last');
   });
 
   it('puts everything in « Sans sujet » under a line when the topics are not sorted yet', async () => {

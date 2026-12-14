@@ -43,7 +43,7 @@ export function MeanderRail({ lane, tone, stretch }: MeanderRailProps): JSX.Elem
     <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-11">
       {span === null ? null : (
         <span
-          data-meander-line=""
+          data-meander-line={stretch}
           className={composeClassName(
             'absolute w-[2px]',
             span,
