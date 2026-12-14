@@ -24,8 +24,9 @@ that session reads its own `get_session` `context_usage.used_tokens`.
 - **Under 250,000 tokens**, it runs this sweep itself, in the same reply that
   reports the merge. The operator chose this threshold. A session starts near
   106k before any work (measured on PR #466), so 150k sent most sweeps away.
-- **At 250,000 or more**, it proposes the kaizen, and once the operator approves starts it in a new session, as `/open-pr`'s
-  *After the merge* says.
+- **At 250,000 or more**, it starts the kaizen in a new session in the same
+  reply, without asking, as `/open-pr`'s *After the merge* says. The operator
+  asked for this on 2026-12-14: he no longer approves each kaizen.
 
 Write the reading in the inventory's header line, so the sweep shows which
 branch it took. When the operator says where to run it, that wins over the
