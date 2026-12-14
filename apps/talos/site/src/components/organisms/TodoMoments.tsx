@@ -5,7 +5,12 @@ import { BlockLabel } from '../atoms/BlockLabel';
 import { Card } from '../atoms/Card';
 import type { TodoViewProps } from './TodoTopics';
 import { ListedTodoRow } from './ListedTodoRow';
-import { selectMeanderLane, selectMomentTone, type TodoMoment } from './today-agenda.core';
+import {
+  selectMeanderLane,
+  selectMeanderStretch,
+  selectMomentTone,
+  type TodoMoment,
+} from './today-agenda.core';
 import { groupTodosByMoment } from './todo-moments.core';
 
 const MOMENT_LABEL_KEY: Readonly<Record<TodoMoment, ParseKeys>> = {
@@ -31,8 +36,8 @@ export function TodoMoments({ todos, topics, today }: TodoViewProps): JSX.Elemen
             {t(MOMENT_LABEL_KEY[group.moment])}
             <span className="font-normal tabular-nums">{group.openCount}</span>
           </BlockLabel>
-          <Card padding="none" className="px-1">
-            <ul className="m-0 p-0 list-none">
+          <Card padding="none" className="overflow-hidden">
+            <ul className="m-0 p-0 list-none *:px-1">
               {group.todos.map((todo, index) => (
                 <ListedTodoRow
                   key={`${todo.list}:${todo.id}`}
@@ -45,7 +50,7 @@ export function TodoMoments({ todos, topics, today }: TodoViewProps): JSX.Elemen
                   rail={{
                     lane: selectMeanderLane(index),
                     tone: selectMomentTone(group.moment),
-                    isFirst: index === 0,
+                    stretch: selectMeanderStretch(index, group.todos.length),
                   }}
                 />
               ))}

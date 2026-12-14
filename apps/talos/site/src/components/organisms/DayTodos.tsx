@@ -8,7 +8,7 @@ import { useDayPlan } from '../../lib/queries/day-plan.queries';
 import { useTodos } from '../../lib/queries/todos.queries';
 import { selectDayTodos } from './day-plan.core';
 import { ListedTodoRow } from './ListedTodoRow';
-import { selectMeanderLane } from './today-agenda.core';
+import { selectMeanderLane, selectMeanderStretch } from './today-agenda.core';
 import { mergeTodoLists } from './todo-list.core';
 
 const EMPTY_LINE_CLASS_NAME = 'm-0 py-3 text-body-sm text-ink-muted';
@@ -34,15 +34,19 @@ export function DayTodos(): JSX.Element {
   return (
     <section>
       <BlockLabel>{t('today.todos.label', { count: dayTodos.length })}</BlockLabel>
-      <Card padding="none" className="px-1">
-        <ul className="m-0 p-0 list-none">
+      <Card padding="none" className="overflow-hidden">
+        <ul className="m-0 p-0 list-none *:px-1">
           {dayTodos.map((todo, index) => (
             <ListedTodoRow
               key={todo.id}
               todo={todo}
               today={today}
               isDetailed={false}
-              rail={{ lane: selectMeanderLane(index), tone: 'now', isFirst: index === 0 }}
+              rail={{
+                lane: selectMeanderLane(index),
+                tone: 'now',
+                stretch: selectMeanderStretch(index, dayTodos.length),
+              }}
             />
           ))}
         </ul>

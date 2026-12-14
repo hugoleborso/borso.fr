@@ -15,7 +15,7 @@ import type { ListedTopic } from '../../lib/queries/topics.queries';
 import { buildCommitmentHref, selectPageName } from '../../lib/wikilinks.core';
 import { selectCommitmentHeadline } from './commitment-board.core';
 import { ListedTodoRow } from './ListedTodoRow';
-import { selectMeanderLane, selectMomentTone } from './today-agenda.core';
+import { selectMeanderLane, selectMeanderStretch, selectMomentTone } from './today-agenda.core';
 import type { ListedTodo } from './todo-list.core';
 import { selectTodoMoment } from './todo-moments.core';
 import { groupTodosByTopic, selectAwaitedCommitments } from './todo-topics.core';
@@ -61,8 +61,8 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
               )}
             </BlockLabel>
           )}
-          <Card padding="none" className="px-1">
-            <ul className="m-0 p-0 list-none">
+          <Card padding="none" className="overflow-hidden">
+            <ul className="m-0 p-0 list-none *:px-1">
               {group.todos.map((todo, index) => (
                 <ListedTodoRow
                   key={`${todo.list}:${todo.id}`}
@@ -72,7 +72,7 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
                   rail={{
                     lane: selectMeanderLane(index),
                     tone: selectMomentTone(selectTodoMoment(todo.dueDate, today)),
-                    isFirst: index === 0,
+                    stretch: selectMeanderStretch(index, group.todos.length + group.awaited.length),
                   }}
                 />
               ))}
@@ -96,7 +96,10 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
                     rail={{
                       lane: selectMeanderLane(position),
                       tone: 'ahead',
-                      isFirst: position === 0,
+                      stretch: selectMeanderStretch(
+                        position,
+                        group.todos.length + group.awaited.length,
+                      ),
                     }}
                     onLongPress={() => {
                       openActionSheet({
@@ -113,7 +116,7 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
               })}
             </ul>
             {group.isEmpty ? (
-              <p className="m-0 px-3 py-3 text-body-sm text-ink-muted">
+              <p className="m-0 px-4 py-3 text-body-sm text-ink-muted">
                 {t('todo.topic.nothing-open')}
               </p>
             ) : null}
