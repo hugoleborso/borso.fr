@@ -204,10 +204,11 @@ describe('the one todo tab', () => {
     );
     expect(getRow(tree, 'Fait ce matin').querySelector('.line-through')).not.toBeNull();
     const todayRail = tree.container.querySelector('[data-moment="today"] .bg-meander-now');
-    const laterRail = tree.container.querySelector('[data-moment="later"] .bg-meander');
+    const undatedRail = tree.container.querySelector('[data-moment="undated"] .bg-meander');
     expect(todayRail).not.toBeNull();
-    expect(laterRail).not.toBeNull();
-    expect(tree.container.querySelector('[data-moment="later"] .bg-meander-now')).toBeNull();
+    expect(undatedRail).not.toBeNull();
+    expect(tree.container.querySelector('[data-moment="undated"] .bg-meander-now')).toBeNull();
+    expect(tree.container.querySelector('[data-moment="later"] [data-meander-line]')).toBeNull();
   });
 
   it('opens a prepared step in a new tab from its own link, outside the row text', async () => {

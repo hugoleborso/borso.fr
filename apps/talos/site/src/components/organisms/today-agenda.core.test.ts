@@ -1,10 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { selectMeanderLane, selectMomentTone, selectTodoEmphasis } from './today-agenda.core';
+import {
+  selectMeanderLane,
+  selectMeanderStretch,
+  selectMomentTone,
+  selectTodoEmphasis,
+} from './today-agenda.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectMeanderLane', () => {
   it('turns the line at a right angle on every row, alternating its two lanes', () => {
     expect([0, 1, 2, 3].map(selectMeanderLane)).toStrictEqual(['inner', 'outer', 'inner', 'outer']);
+  });
+});
+
+describe('selectMeanderStretch', () => {
+  it('starts the line at the first station and ends it at the last one', () => {
+    expect([0, 1, 2, 3].map((position) => selectMeanderStretch(position, 4))).toStrictEqual([
+      'first',
+      'middle',
+      'middle',
+      'last',
+    ]);
+  });
+
+  it('draws no line through a card that holds one station', () => {
+    expect(selectMeanderStretch(0, 1)).toBe('only');
   });
 });
 

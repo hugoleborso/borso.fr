@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { WeekDayStation } from '../molecules/WeekDayStation';
 import { DISPLAY_LOCALE, formatLongDay, formatWeekdayAndDay } from '../../lib/calendar-day.utils';
 import type { ListedWeekDay } from '../../lib/queries/week-load.queries';
-import { selectMeanderLane } from './today-agenda.core';
+import { selectMeanderLane, selectMeanderStretch } from './today-agenda.core';
 import {
   deriveTrackShares,
   describeDuration,
@@ -17,6 +17,7 @@ import {
 export interface WeekDayRowProps {
   readonly day: ListedWeekDay;
   readonly position: number;
+  readonly dayCount: number;
   readonly today: string;
   readonly onOpen: () => void;
 }
@@ -24,7 +25,13 @@ export interface WeekDayRowProps {
 const ACCESSIBLE_NAME_SEPARATOR = ', ';
 
 // @FollowsBlueprint organism-presentational
-export function WeekDayRow({ day, position, today, onOpen }: WeekDayRowProps): JSX.Element {
+export function WeekDayRow({
+  day,
+  position,
+  dayCount,
+  today,
+  onOpen,
+}: WeekDayRowProps): JSX.Element {
   const { t } = useTranslation();
   const meeting = describeDuration(day.meetingHours);
   const meetingText = meeting === null ? null : t(meeting.key, meeting.values);
@@ -38,7 +45,7 @@ export function WeekDayRow({ day, position, today, onOpen }: WeekDayRowProps): J
       rail={{
         lane: selectMeanderLane(position),
         tone: selectDayTone(day.date, today),
-        isFirst: position === 0,
+        stretch: selectMeanderStretch(position, dayCount),
       }}
       ringClassName={selectLoadRingClass(day.load)}
       isToday={day.date === today}

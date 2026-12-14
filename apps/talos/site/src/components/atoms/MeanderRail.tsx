@@ -3,11 +3,12 @@ import { composeClassName } from './class-name.utils';
 
 export type MeanderLane = 'inner' | 'outer';
 export type MeanderTone = 'now' | 'ahead';
+export type MeanderStretch = 'only' | 'first' | 'middle' | 'last';
 
 export interface MeanderRailProps {
   readonly lane: MeanderLane;
   readonly tone: MeanderTone;
-  readonly isFirst: boolean;
+  readonly stretch: MeanderStretch;
 }
 
 const LANE_POSITION: Readonly<Record<MeanderLane, string>> = {
@@ -20,23 +21,42 @@ const TONE_COLOR: Readonly<Record<MeanderTone, string>> = {
   ahead: 'bg-meander',
 };
 
+const STRETCH_SPAN: Readonly<Record<MeanderStretch, string | null>> = {
+  only: null,
+  first: 'top-5 -bottom-px',
+  middle: 'top-0 -bottom-px',
+  last: 'top-0 h-5',
+};
+
+const STRETCH_TURNS: Readonly<Record<MeanderStretch, boolean>> = {
+  only: false,
+  first: false,
+  middle: true,
+  last: true,
+};
+
 // @FollowsBlueprint atom-plain
-export function MeanderRail({ lane, tone, isFirst }: MeanderRailProps): JSX.Element {
+export function MeanderRail({ lane, tone, stretch }: MeanderRailProps): JSX.Element {
+  const span = STRETCH_SPAN[stretch];
+  const hasTurn = STRETCH_TURNS[stretch];
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-11">
-      <span
-        className={composeClassName(
-          'absolute bottom-0 w-[2px]',
-          isFirst ? 'top-5' : 'top-0',
-          LANE_POSITION[lane],
-          TONE_COLOR[tone],
-        )}
-      />
-      {isFirst ? null : (
+      {span === null ? null : (
+        <span
+          data-meander-line=""
+          className={composeClassName(
+            'absolute w-[2px]',
+            span,
+            LANE_POSITION[lane],
+            TONE_COLOR[tone],
+          )}
+        />
+      )}
+      {hasTurn ? (
         <span
           className={composeClassName('absolute top-0 left-[19px] w-2 h-[2px]', TONE_COLOR[tone])}
         />
-      )}
+      ) : null}
     </span>
   );
 }

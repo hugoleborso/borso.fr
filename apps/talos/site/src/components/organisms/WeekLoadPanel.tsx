@@ -49,13 +49,14 @@ export function WeekLoadPanel(): JSX.Element {
           {note === '' ? null : <p className="m-0 text-caption text-ink-muted">{note}</p>}
         </div>
       </div>
-      <Card padding="none" className="px-1">
-        <ul className="m-0 p-0 list-none">
+      <Card padding="none" className="overflow-hidden">
+        <ul className="m-0 p-0 list-none *:px-1">
           {week.days.map((day, position) => (
             <WeekDayRow
               key={day.date}
               day={day}
               position={position}
+              dayCount={week.days.length}
               today={today}
               onOpen={() => setOpenDate(day.date)}
             />
