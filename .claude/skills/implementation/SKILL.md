@@ -12,12 +12,12 @@ The canonical standard lives at [`standard.md`](./standard.md). Read it before s
 ## When to invoke
 
 Invoke when:
-- A plan exists at `docs/features/<app>/<slug>/plan/plan.md` and is current.
+- A plan exists at `docs/features/<app>/<slug>/plan/plan.md` and is current, or `/route` chose Tier 1 and the spec stands alone. With no plan, the spec's *Behaviours* are the rows of step 3, and each one gets a test that fails when it is false.
 - The spec at `docs/features/<app>/<slug>/spec/spec.md` carries no `> ⚠️ Missing …` flag.
 - The user signals "go": `/implementation`, "ship it", "write the code", "let's do it now".
 
 Do **not** invoke when:
-- The plan is missing — run `/technical-conception` first.
+- The plan is missing on a Tier 2 or Tier 3 change — run `/technical-conception` first.
 - The spec is flagged — close the missing-perspective discussion before code.
 - The work is a one-line fix or a mechanical refactor — direct edit, no ceremony.
 
@@ -113,7 +113,7 @@ After the screenshot, run `scripts/browser/broken-images.sh`. A non-zero exit me
 1b. **Before any code, write three lines in your notes or the verdict:** the goal restated in one sentence; the smallest change that meets it; and the data shape with the structure that organises it (a state machine, a table, a typed model). If you cannot name the structure, you are not ready to write the code.
 2. **Inventory** technical surfaces. For each, invoke the matching sub-skill via `Skill` if one exists. Note any missing. **When a third-party library appears in the inventory, spend a minute on its current docs/changelog before re-implementing any of its capabilities** — many "I'll just write a quick X" moments dissolve when you discover the library already ships X natively. See [`docs/knowledge/audit-imported-deps-and-patterns-when-planning.md`](../../../docs/knowledge/audit-imported-deps-and-patterns-when-planning.md).
 2a. **Run `scripts/reports.sh blueprints`, then read `blueprint-index.md`** and open the blueprint for every layer the code map touches. The index is generated and not committed ([ADR-2026-08-20T1031](../../../docs/adr/2026-08-20T1031-generated-files-are-not-committed.md)), so it is absent in a fresh clone and in a subagent worktree, and stale the moment anyone adds a blueprint. Four seconds.
-3. **Walk the plan's "How each spec decision becomes code" table top-down.** For each row:
+3. **Walk the plan's "How each spec decision becomes code" table top-down**, or the spec's *Behaviours* when there is no plan. For each row:
    a. Open the file the row points at (or create it).
    b. Apply the change, copying the shape of that layer's blueprint.
    c. If the change is a pure helper, the file ends in `.utils.ts`; write the matching `.utils.test.ts` alongside it.
@@ -138,7 +138,7 @@ There are two rounds at most. Blocking findings left after round 2 go to the ope
 
 ## Failure modes to avoid
 
-- **Skipping `/technical-conception`** — implementing straight from the spec misses the plan's risk register and self-checks; the implementer ends up rediscovering the same questions.
+- **Skipping `/technical-conception` on a Tier 2 change** — implementing straight from the spec misses the plan's risk register and self-checks; the implementer ends up rediscovering the same questions.
 - **Naming a pure helper `something.ts`** — it isn't covered, the technical-validator FAILs the row, and you're rewriting filenames in a follow-up commit.
 - **"I'll add tests later"** — repo rule says no. The next commit is the test, not "later".
 - **Stuffing utilities into a file that also has DOM/network code** — split. The pure half is `<name>.utils.ts`; the rest stays in `<name>.ts`. Mixed files cannot be coverage-gated cleanly.
