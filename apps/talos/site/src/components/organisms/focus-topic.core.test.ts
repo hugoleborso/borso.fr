@@ -34,7 +34,7 @@ describe('matchFocusTopics', () => {
     ]);
   });
 
-  it('drops items without a title, then keeps three at most, in rank order', () => {
+  it('drops items without a title, then keeps eight at most, in rank order', () => {
     expect(
       matchFocusTopics(
         [
@@ -43,10 +43,15 @@ describe('matchFocusTopics', () => {
           { title: 'Deux' },
           { title: 'Trois' },
           { title: 'Quatre' },
+          { title: 'Cinq' },
+          { title: 'Six' },
+          { title: 'Sept' },
+          { title: 'Huit' },
+          { title: 'Neuf' },
         ],
         [],
       ).map((matched) => matched.item.title),
-    ).toStrictEqual(['Un', 'Deux', 'Trois']);
+    ).toStrictEqual(['Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit']);
   });
 });
 

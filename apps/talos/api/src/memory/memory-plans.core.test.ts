@@ -385,7 +385,7 @@ describe('mergeTodoExtra', () => {
 });
 
 describe('planFocusSlots', () => {
-  it('fills the three ranks, blanking the ones the new focus leaves empty', () => {
+  it('fills the eight ranks, blanking the ones the new focus leaves empty', () => {
     expect(
       planFocusSlots({
         op: 'focus.replace',
@@ -408,7 +408,13 @@ describe('planFocusSlots', () => {
         topic: 'second-brain/projets/revue-atlas',
       },
       { rank: 2, title: 'Sport', why: null, horizon: null, topic: null },
-      { rank: 3, title: '', why: null, horizon: null, topic: null },
+      ...[3, 4, 5, 6, 7, 8].map((rank) => ({
+        rank,
+        title: '',
+        why: null,
+        horizon: null,
+        topic: null,
+      })),
     ]);
   });
 });

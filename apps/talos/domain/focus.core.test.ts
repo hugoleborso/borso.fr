@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { focusItemSchema, focusItemsSchema } from './focus.core';
+import { focusItemSchema, focusItemsSchema, isFocusOverloaded } from './focus.core';
 
 describe('focusItemSchema', () => {
   it('trims the texts it accepts', () => {
@@ -36,9 +36,16 @@ describe('focusItemSchema', () => {
 });
 
 describe('focusItemsSchema', () => {
-  it('accepts three items and refuses a fourth', () => {
+  it('accepts eight items and refuses a ninth', () => {
     const acme = { title: 'a' };
-    expect(focusItemsSchema.safeParse([acme, acme, acme]).success).toBe(true);
-    expect(focusItemsSchema.safeParse([acme, acme, acme, acme]).success).toBe(false);
+    expect(focusItemsSchema.safeParse(Array.from({ length: 8 }, () => acme)).success).toBe(true);
+    expect(focusItemsSchema.safeParse(Array.from({ length: 9 }, () => acme)).success).toBe(false);
+  });
+});
+
+describe('isFocusOverloaded', () => {
+  it('flags a focus past the three recommended items', () => {
+    expect(isFocusOverloaded(3)).toBe(false);
+    expect(isFocusOverloaded(4)).toBe(true);
   });
 });

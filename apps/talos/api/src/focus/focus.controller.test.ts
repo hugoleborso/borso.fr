@@ -32,13 +32,13 @@ describe('the focus routes', () => {
     );
   });
 
-  it('refuses a fourth item with a French message, and keeps the stored focus', async () => {
+  it('refuses a ninth item with a French message, and keeps the stored focus', async () => {
     const { app } = buildTestContext();
     const cookie = await signIn();
     const acme = { title: 'Acme' };
     const response = await requestJson(app, '/api/focus', {
       method: 'PUT',
-      body: { items: [acme, acme, acme, acme] },
+      body: { items: Array.from({ length: 9 }, () => acme) },
       cookie,
     });
     expect(await (await requestJson(app, '/api/focus', { cookie })).json()).toMatchObject({

@@ -470,13 +470,15 @@ describe('the application shell', () => {
   it('lists the focus with the weather of its topic, and opens the open todos of that topic from both lists', async () => {
     const tree = await openDay(DAY_ROUTES, 'à pousser');
     const { container } = tree;
-    const focusRows = [...container.querySelectorAll('main section li button')].filter(
-      (button) => button.querySelector('svg.lucide-chevron-right') !== null,
+    const focusBlock = [...container.querySelectorAll('main section')].find((section) =>
+      section.textContent.startsWith('Focus de la semaine'),
     );
+    const focusRows = [...(focusBlock?.querySelectorAll('li button') ?? [])];
     expect(focusRows.map((row) => row.textContent)).toStrictEqual([
-      'revue atlasà pousser',
+      'revue atlas, à pousser',
       'Atelier Acme',
     ]);
+    expect(focusRows[0]?.querySelector('.sr-only')?.textContent).toBe(', à pousser');
     const first = focusRows[0];
     if (first === undefined) throw new Error('no focus row');
     fireEvent.click(first);
