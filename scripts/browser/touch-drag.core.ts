@@ -82,12 +82,14 @@ export interface TouchDragOptions {
   readonly toSelector: string;
   readonly offset: TapPoint | null;
   readonly steps: number;
+  readonly holdMilliseconds: number;
   readonly port: number;
   readonly pageUrlPart: string;
 }
 
 const DEFAULT_OPTIONS: Omit<TouchDragOptions, 'fromSelector' | 'toSelector' | 'offset'> = {
   steps: 8,
+  holdMilliseconds: 60,
   port: 9222,
   pageUrlPart: '',
 };
@@ -105,6 +107,7 @@ export function parseTouchDragArguments(
     toSelector,
     offset,
     steps: readNumberFlag(argumentsGiven, 'steps', DEFAULT_OPTIONS.steps),
+    holdMilliseconds: readNumberFlag(argumentsGiven, 'hold', DEFAULT_OPTIONS.holdMilliseconds),
     port: readNumberFlag(argumentsGiven, 'port', DEFAULT_OPTIONS.port),
     pageUrlPart: readFlag(argumentsGiven, 'page') ?? DEFAULT_OPTIONS.pageUrlPart,
   };
