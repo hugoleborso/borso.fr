@@ -403,13 +403,13 @@ describe('readPullRequestCall on gh api', () => {
     }
   });
 
-  it('reads a PATCH on one pull request as an update', () => {
-    expect(read('gh api repos/o/r/pulls/9 -X PATCH -f body=B')).toEqual({
+  it('reads a PATCH on one pull request as an update, with its new title', () => {
+    expect(read('gh api repos/o/r/pulls/9 -X PATCH -f title=T -f body=B')).toEqual({
       kind: 'update',
       owner: 'o',
       repo: 'r',
       number: '9',
-      title: null,
+      title: { text: 'T' },
       body: { text: 'B' },
     });
   });
