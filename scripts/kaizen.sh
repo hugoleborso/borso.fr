@@ -60,21 +60,26 @@ DEFAULT_BRANCH="main"
 
 USAGE='usage: scripts/kaizen.sh log [--from <label>] --where "<command, URL, screen or file:line>" "<what you saw>" | show | balance [<base-ref>]'
 
-# The branch's log, relative to the checkout. A checkout on main or on no
-# branch has no pull request to carry a log, so it gets none.
-log_path() {
-  local branch
-  branch="$(git -C "$REPO_ROOT" symbolic-ref --short -q HEAD || true)"
-  if [ -z "$branch" ] || [ "$branch" = "$DEFAULT_BRANCH" ]; then
+# The checkout and branch that own the log. A checkout on main or on no branch
+# has no pull request to carry a log, so it gets none. A validator's worktree is
+# reset onto the commit it reviews, so it is on no branch, and its lines belong
+# to the checkout it was made from, the first one `git worktree list` prints.
+log_owner() {
+  LOG_ROOT="$REPO_ROOT"
+  LOG_BRANCH="$(git -C "$LOG_ROOT" symbolic-ref --short -q HEAD || true)"
+  if [ -z "$LOG_BRANCH" ]; then
+    LOG_ROOT="$(git -C "$REPO_ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')"
+    LOG_BRANCH="$(git -C "$LOG_ROOT" symbolic-ref --short -q HEAD || true)"
+  fi
+  if [ -z "$LOG_BRANCH" ] || [ "$LOG_BRANCH" = "$DEFAULT_BRANCH" ]; then
     printf 'scripts/kaizen.sh: the log is committed with its branch, and this checkout is on %s. Branch first. Nothing logged.\n' \
-      "${branch:-no branch}" >&2
+      "${LOG_BRANCH:-no branch}" >&2
     return 1
   fi
-  printf '%s/%s.md' "$LOG_DIRECTORY" "$branch"
 }
 
 log_line() {
-  local writer="${KAIZEN_AGENT:-main}" where='' path file branch entry
+  local writer="${KAIZEN_AGENT:-main}" where='' path file entry
   while [ "${1:-}" = '--from' ] || [ "${1:-}" = '--where' ]; do
     [ -n "${2:-}" ] || { printf '%s\n' "$USAGE" >&2; exit 1; }
     if [ "$1" = '--from' ]; then writer="$2"; else where="$2"; fi
@@ -85,15 +90,15 @@ log_line() {
     printf 'scripts/kaizen.sh: say where you saw it with --where "<command, URL, screen or file:line>". Write what you saw, not why it happened: the sweep finds the cause. Nothing logged.\n%s\n' "$USAGE" >&2
     exit 1
   fi
-  path="$(log_path)" || exit 1
-  file="$REPO_ROOT/$path"
-  branch="${path#"$LOG_DIRECTORY"/}"
+  log_owner || exit 1
+  path="$LOG_DIRECTORY/$LOG_BRANCH.md"
+  file="$LOG_ROOT/$path"
   mkdir -p "$(dirname "$file")"
   # noclobber creates the file only when it is absent, so two agents starting
   # the log at once cannot truncate each other's first line.
   if (set -C; printf '# Friction log of %s\n\nAppended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.\n\n' \
-    "${branch%.md}" > "$file") 2>/dev/null; then
-    git -C "$REPO_ROOT" add -N -- "$path" 2>/dev/null || true
+    "$LOG_BRANCH" > "$file") 2>/dev/null; then
+    git -C "$LOG_ROOT" add -N -- "$path" 2>/dev/null || true
   fi
   # One line, one write. Newlines in the argument would break that guarantee,
   # so they collapse to spaces.
@@ -109,9 +114,10 @@ case "${1:-}" in
     log_line "$@"
     ;;
   show)
-    path="$(log_path)" || exit 1
-    [ -f "$REPO_ROOT/$path" ] || { printf 'no %s yet\n' "$path"; exit 0; }
-    cat "$REPO_ROOT/$path"
+    log_owner || exit 1
+    file="$LOG_ROOT/$LOG_DIRECTORY/$LOG_BRANCH.md"
+    [ -f "$file" ] || { printf 'no %s yet\n' "$file"; exit 0; }
+    cat "$file"
     ;;
   balance)
     # A sweep earns its additions by deleting or simplifying code, so only code
