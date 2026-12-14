@@ -1,5 +1,3 @@
-# A title that names what changed
-
 One paragraph a reviewer reads before deciding whether to open anything else.
 
 ## Flow

@@ -11,7 +11,7 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
 
 ## Steps
 
-1. **Draft into a file.** Copy [`template.md`](./template.md) to the scratchpad and fill it. Every section is optional and every decision cell may be empty; an absent section says there was nothing, which is information. The `# ` heading is the PR title and never reaches the body.
+1. **Write the body file you will post.** Copy [`template.md`](./template.md) to the scratchpad as `body.md`, fill it, and end it with the attribution footer the harness requires. Every section is optional and every decision cell may be empty; an absent section says there was nothing, which is information. The file is posted exactly as written, so the title lives only in the call's `title` field, never in the file.
 2. **Fill it from the tree, not from memory.** Each source answers one section:
    - **Decisions** — one row per ADR referenced by a commit on the branch, by a comment the diff touches, or by the plan. The ADR cell links it. A decision with no ADR goes in the row with an empty ADR cell and a line in *Notable* saying so.
    - **Flow** — the path the change added or moved, drawn from the diff.
@@ -19,14 +19,8 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
    - **Before merge** — the one command the operator runs before merging because the session lacks the rights, and what stays broken until he does. He never tests a preview, so a manual or device check is a gap under *Validation*. `check-pr-body.ts` refuses a block without exactly one command.
    - **Notable** — what a reviewer would otherwise find only by reading the diff.
 3. **Pick the block shape.** *Before merge* and *Validation* are each written as blocks. A `<details>` toggle is the better read and the GitHub MCP body sanitizer deletes it, keeping the contents and flattening them — measured on PR #60 and visible in that PR's own stored body, which says so in place of the toggles it lost. So a body posted through `mcp__github__*` uses `### ` headings, and only a body posted through an authenticated `gh` uses toggles. The checker accepts either and `scripts/hooks/checks/github-pr-body.core.ts` refuses the toggle on the call that would eat it.
-4. **Check it.** `pnpm exec tsx scripts/pr/check-pr-body.ts <draft.md>` — fix every violation it names rather than arguing with the count.
-5. **Post it.** Title from the `# ` line; body from `--render`, which strips that line and the attribution footer:
-
-   ```sh
-   pnpm exec tsx scripts/pr/check-pr-body.ts draft.md --render
-   ```
-
-   Add the attribution footer the harness requires to that output, save it as a file, and post it with REST. The hooks read the body before the command runs, so pass the file with `-F body=@<file>`. They refuse a body built with `$(...)` or a variable such as `$D/body.md`, so the path is literal and the file is written in an earlier call.
+4. **Check it.** `pnpm exec tsx scripts/pr/check-pr-body.ts body.md --title '<title>'` — fix every violation it names rather than arguing with the count. The `open-pr` hook runs the same check on the title and body of the call that posts them.
+5. **Post it** with REST, passing the same file. The hooks read the body before the command runs, so the path is literal and the file already exists: a body built with `$(...)`, a variable such as `$D/body.md`, or a file the same command writes is refused. Nothing is derived from the file between the check and the post.
 
    ```sh
    gh api repos/{owner}/{repo}/pulls -X POST -f head=<branch> -f base=main -f title='<title>' -F body=@body.md
@@ -101,7 +95,7 @@ The session that shipped the feature first decides whether a kaizen sweep is wor
 1. **`shared-deploy`.** If the merge changed `infra/shared/test/unit/__snapshots__/borso-shared.template.json`, ask the operator to dispatch it.
 2. **The kaizen task**, when it goes to a new conversation. Start it in the merge reply without asking, once `merged` is `true` on the pull request. Started before the merge landed, it timed out after 60 s on PR #228. Use whatever tool this session holds for opening a new session or queueing a task: the set changes between sessions, so read your own tools rather than reaching for a name you remember. Whichever it is, it starts a new conversation. Its prompt stands alone and names:
    - the merged pull request, as `owner/repo#N` with its URL;
-   - the instruction to run `/after-task-kaizen` on that pull request.
+   - the instruction to run the after-task-kaizen skill on that pull request, in words: `create_session` refuses a prompt that opens with `/`.
 
    Nothing else. The skill holds its own steps and reads every operator message from the transcript, so a step or a lesson restated here is a second copy the operator has to read twice.
 

@@ -234,8 +234,8 @@ the operator waives it, and his words go in the sweep's `balance-waiver.md`.
 `pnpm exec tsx scripts/quality/working-conditions.ts --check` must pass. Three unfiled lines
 about one wall are a wall to add to `docs/quality/working-conditions.md`.
 
-Draft the body from [`template.md`](./template.md) and check it with
-`pnpm exec tsx scripts/pr/check-pr-body.ts <draft.md>`.
+Fill [`template.md`](./template.md) into the body file you post, and check it
+with `pnpm exec tsx scripts/pr/check-pr-body.ts body.md --title '<title>'`.
 
 Apply the `kaizen` label with
 `gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. It is the visible signature of the loop. If the call
