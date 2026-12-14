@@ -24,8 +24,8 @@ const TONE_COLOR: Readonly<Record<MeanderTone, string>> = {
 const STRETCH_SPAN: Readonly<Record<MeanderStretch, string | null>> = {
   only: null,
   first: 'top-5 -bottom-px',
-  middle: 'top-0 -bottom-px',
-  last: 'top-0 h-5',
+  middle: '-top-px -bottom-px',
+  last: '-top-px h-[21px]',
 };
 
 const STRETCH_TURNS: Readonly<Record<MeanderStretch, boolean>> = {
@@ -54,7 +54,7 @@ export function MeanderRail({ lane, tone, stretch }: MeanderRailProps): JSX.Elem
       )}
       {hasTurn ? (
         <span
-          className={composeClassName('absolute top-0 left-[19px] w-2 h-[2px]', TONE_COLOR[tone])}
+          className={composeClassName('absolute -top-px left-[19px] w-2 h-[2px]', TONE_COLOR[tone])}
         />
       ) : null}
     </span>

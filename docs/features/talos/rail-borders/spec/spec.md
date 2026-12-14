@@ -16,7 +16,7 @@ Every card below holds rows on the meander line: « Tes N todos du jour » and �
 
 - B1 The card's border is whole all around, its four corners rounded. No row's background, line or station paints outside it.
 - B2 On the last row of a card, the line ends at that row's station. Below the last station, nothing of the line shows. A card with one row shows its station and no line.
-- B3 On every other row, the line runs from the top of the row to its bottom, as before, and turns at a right angle at the top of each row after the first, as before.
+- B3 On every other row, the line runs from the top of the row to its bottom, as before. Between two rows, its right-angle turn lies on the separator itself, covering it, not just under it (Hugo, 2026-12-14: « Met la bordure juste sur le délimiteur de lignes »).
 - B4 Between two rows, the separator is drawn under the line: the line is continuous through the junction, and the separator shows on both sides of it, from the card's left edge to its right edge.
 - B5 The last row of a card has no separator under it, as before.
 - B6 Swiping a todo row right or left still reveals its action colour inside the row, and nothing of it shows outside the card.
