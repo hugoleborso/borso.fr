@@ -10,3 +10,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-13 22:29] `visual-validator` timed out after 25000ms while document.querySelector('dialog[open], [role=dialog]') found the open sheet (where: agent-browser wait '[role=dialog]' on talos day sheet)
 - [2026-12-13 22:29] `visual-validator` printed Done and the Semaine view stayed unselected; an eval .click() after waiting for main h2 switched it (where: agent-browser find role button click --name Semaine --exact, talos / right after open)
 - [2026-12-13 22:35] `railfix` the subagent environment named worktree agent-a65c2b6c17b93ab16 on branch claude/talos-focus-libre as its primary directory, while the brief named agent-aca7cf59e321509cb on claude/talos-semaine-rail (where: subagent environment, primary working directory)
+- [2026-12-14 10:40] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-14 10:40] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
