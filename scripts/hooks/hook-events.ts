@@ -4,7 +4,6 @@ import { agentAfterRoute } from './checks/agent-after-route.core.ts';
 import { agentWorkFolder } from './checks/agent-work-folder.core.ts';
 import { apiChangeNeedsValidation } from './checks/api-change-needs-validation.core.ts';
 import { emptyChecksMeansConflict } from './checks/empty-checks-means-conflict.core.ts';
-import { eslintCacheReplaysAFixedError } from './checks/eslint-cache-replays-a-fixed-error.core.ts';
 import { formatWrite } from './checks/format-write.core.ts';
 import { ghPrCreate } from './checks/gh-pr-create.core.ts';
 import { githubPrBody } from './checks/github-pr-body.core.ts';
@@ -68,11 +67,10 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     formatWrite,
     lintWrite,
     emptyChecksMeansConflict,
-    eslintCacheReplaysAFixedError,
     knowledgeTriggersAfterTool,
     notificationGetsNoReply,
   ],
-  PostToolUseFailure: [eslintCacheReplaysAFixedError, knowledgeTriggersOnFailure],
+  PostToolUseFailure: [knowledgeTriggersOnFailure],
   Stop: [screensShown],
   SessionStart: [sessionStart, sessionEnv],
 };
