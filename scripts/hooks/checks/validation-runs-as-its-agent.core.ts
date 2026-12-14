@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS, refuse } from '../check.core.ts';
+import { type Check, PASS, type Verdict, refuse } from '../check.core.ts';
 
 const RULE = 'validation-runs-as-its-agent';
 const VALIDATIONS = [
@@ -7,10 +7,30 @@ const VALIDATIONS = [
   { skill: 'visual-validation', validator: 'visual-validator' },
 ];
 
+function refuseBriefThatValidates(prompt: string, agentType: string): Verdict {
+  const validation = VALIDATIONS.find(({ skill }) => prompt.includes(`/${skill}`));
+  const isValidator = VALIDATIONS.some(({ validator }) => validator === agentType);
+  if (validation === undefined || isValidator) return PASS;
+  const { skill, validator } = validation;
+  return refuse(RULE, `a brief hands /${skill} to a ${agentType} subagent, which cannot dispatch`, [
+    `/${skill} dispatches the isolated ${validator} agent, and the subagent this brief starts has no Agent tool.`,
+    'On PR #494 such a subagent reviewed its own fixes, and two of its four reports were not isolated.',
+    `Run /${skill} here in the main session, or call Agent with subagent_type "${validator}".`,
+    'A brief that only says the main session validates afterwards can say "validation" without the slash.',
+  ]);
+}
+
 export const validationRunsAsItsAgent: Check = {
   name: RULE,
-  tools: /^Skill$/u,
+  tools: /^(Skill|Agent|Task)$/u,
   run(input) {
+    if (input.tool_name !== 'Skill') {
+      const prompt = input.tool_input?.['prompt'];
+      const agentType = input.tool_input?.['subagent_type'] ?? 'general-purpose';
+      return typeof prompt === 'string'
+        ? refuseBriefThatValidates(prompt, String(agentType))
+        : PASS;
+    }
     const requested = input.tool_input?.['skill'];
     const validation = VALIDATIONS.find(({ skill }) => skill === requested);
     const isSubagent = input.agent_id !== undefined && input.agent_id !== '';

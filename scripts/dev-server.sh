@@ -59,7 +59,8 @@ case "$ACTION" in
   start)
     for other in "$STATE_DIR/$APP".*.pgid; do
       [[ -d "$REPO_ROOT/apps/$APP/api" && "$other" != "$GROUP_FILE" ]] && GROUP_FILE="$other" running_group >/dev/null || continue
-      echo "[dev-server] $APP already runs, and a second one would share its API ports. Use it: $(site_url "${other%.pgid}.log")" >&2
+      echo "[dev-server] $APP already runs, and a second one would share its API ports and its local database. Use it: $(site_url "${other%.pgid}.log")" >&2
+      echo "[dev-server] It serves the other checkout's code. Routing some /api calls to your own API leaves the rest on its API and its sessions, which signed a page out on PR #494. Wait until it stops." >&2
       exit 1
     done
     if running_group >/dev/null; then

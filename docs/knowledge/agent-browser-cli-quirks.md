@@ -376,3 +376,14 @@ open, as `ProposalBoard.test.tsx` does, is where that claim is checked.
 - `agent-browser wait --load networkidle` timed out after 25000 ms on the borsouvertures Explore screen, which had already rendered. Vite's dev server keeps a socket open, so the network never goes idle. Wait for an element instead.
 - `agent-browser errors` printed a bare `✗` with no text after a React render error, while `agent-browser console` held the message. Read the console.
 - `agent-browser console` keeps the lines of every earlier navigation. Run `console --clear` before each case you read on its own.
+
+## Five traps seen on PRs #494 and #496 (2026-12-13)
+
+- `click @ref` refused with `covered by <::after>` where the `::after` belongs to the clicked button itself, a talos focus chip that widens its tap area that way. Tap it with `scripts/phone.sh touch`, which resolves the chip's button (seen by the visual validator).
+
+- `agent-browser route <url> --abort` answers `Unknown command: route`, although `--help` lists routing. The command is `agent-browser network route <url> --abort` (measured on 0.45.0).
+- A relative path given to `screenshot` resolves against the directory the session's daemon started in, not the shell's. One agent's `row10.png` landed in another agent's scratchpad folder. Pass an absolute path.
+- `fill @ref ""` emptied the input on screen and left a React-controlled « Ajouter » enabled. Backspace presses fired the change and disabled it. Clear a controlled input with key presses (seen by the visual validator).
+- `wait '[role=dialog]'` timed out after 25000 ms while `document.querySelector('dialog[open], [role=dialog]')` found the open talos day sheet. Wait with `wait --fn` on that query instead (seen by the visual validator).
+
+Talos's opening animation covers the screen with a `fixed inset-0` layer that a tap or click closes, so the first input after a load lands on it. `scripts/phone.sh touch` now waits until nothing covers the target. `agent-browser click` does not, so wait for `[data-testid=opening]` to leave first.

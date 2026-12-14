@@ -112,3 +112,5 @@ that was fixed and should be removed.
   match: published page | published in an artifact | artifact type runs | renders it in a browser before | measures page width | a tooltip could hold
 - `unformatted-until-commit` · Build · A file an agent wrote outside the format hook reaches the commit unformatted and the oxfmt gate refuses it
   match: unformatted | oxfmt gate
+- `one-dev-server-per-app` · Build · A full-stack app runs once per machine, so two checkouts of one app cannot both run it
+  match: would share its API ports | already runs from worktree | --as gave no second server

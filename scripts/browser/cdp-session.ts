@@ -79,6 +79,8 @@ export const RESET_PROBE_SCRIPT = `window.${PROBE_GLOBAL}?.abort();
 export const PROBE_SIGNAL = `window.${PROBE_GLOBAL}.signal`;
 
 export const TEXT_TARGET_PREFIX = 'text=';
+const CONTROL_SELECTOR =
+  'button, a[href], label, summary, [role=button], [role=link], [role=tab], [role=option], [role=checkbox], [role=radio], [role=switch], [role=menuitem]';
 
 export const FIRST_VISIBLE_SCRIPT = `const firstVisible = (target) => {
       if (!target.startsWith(${JSON.stringify(TEXT_TARGET_PREFIX)})) {
@@ -92,7 +94,8 @@ export const FIRST_VISIBLE_SCRIPT = `const firstVisible = (target) => {
           ) &&
           element.checkVisibility(),
       );
-      return named.find((element) => !named.some((other) => other !== element && element.contains(other)));
+      const innermost = named.find((element) => !named.some((other) => other !== element && element.contains(other)));
+      return innermost?.closest(${JSON.stringify(CONTROL_SELECTOR)}) ?? innermost;
     };`;
 
 export const READ_PAGE_SCRIPT = `({

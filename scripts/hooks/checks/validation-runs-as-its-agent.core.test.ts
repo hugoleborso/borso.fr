@@ -20,9 +20,61 @@ function buildInput(skill: unknown, agentId?: string): HookInput {
 
 // @FollowsBlueprint test-pure-unit
 describe('validationRunsAsItsAgent', () => {
-  it('answers Skill calls only, like its settings matcher', () => {
+  it('answers Skill calls and the briefs of Agent and Task calls', () => {
     expect(validationRunsAsItsAgent.tools?.test('Skill')).toBe(true);
-    expect(validationRunsAsItsAgent.tools?.test('Agent')).toBe(false);
+    expect(validationRunsAsItsAgent.tools?.test('Agent')).toBe(true);
+    expect(validationRunsAsItsAgent.tools?.test('Task')).toBe(true);
+    expect(validationRunsAsItsAgent.tools?.test('Bash')).toBe(false);
+  });
+
+  it('refuses a brief that hands /technical-validation to a subagent that is not its validator', () => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: { prompt: 'Fix round, then run /technical-validation on the spec.' },
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toEqual({
+      kind: 'refuse',
+      rule: 'validation-runs-as-its-agent',
+      summary:
+        'a brief hands /technical-validation to a general-purpose subagent, which cannot dispatch',
+      lines: [
+        '[validation-runs-as-its-agent] /technical-validation dispatches the isolated technical-validator agent, and the subagent this brief starts has no Agent tool.',
+        '[validation-runs-as-its-agent] On PR #494 such a subagent reviewed its own fixes, and two of its four reports were not isolated.',
+        '[validation-runs-as-its-agent] Run /technical-validation here in the main session, or call Agent with subagent_type "technical-validator".',
+        '[validation-runs-as-its-agent] A brief that only says the main session validates afterwards can say "validation" without the slash.',
+      ],
+    });
+  });
+
+  it('names the subagent type and the visual validator for a /visual-validation brief', () => {
+    const verdict = validationRunsAsItsAgent.run(
+      {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Task',
+        tool_input: { prompt: 'Then /visual-validation.', subagent_type: 'Explore' },
+      },
+      WORLD,
+    );
+    expect(verdict.kind === 'refuse' && verdict.summary).toBe(
+      'a brief hands /visual-validation to a Explore subagent, which cannot dispatch',
+    );
+  });
+
+  it.each([
+    [
+      'the validator itself',
+      { prompt: 'Spec: /technical-validation', subagent_type: 'technical-validator' },
+    ],
+    ['a brief that names no validation skill', { prompt: 'Implement the plan, then stop.' }],
+    ['a brief with no prompt text', { prompt: 3 }],
+  ])('lets an Agent call through for %s', (_shape, toolInput) => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: toolInput,
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toBe(PASS);
   });
 
   it('refuses /technical-validation in a subagent, which has no Agent tool to dispatch the isolated validator', () => {
@@ -57,6 +109,11 @@ describe('validationRunsAsItsAgent', () => {
     ['a skill name that is not text', 7, 'agent-1'],
   ])('lets %s through', (_shape, skill, agentId) => {
     expect(validationRunsAsItsAgent.run(buildInput(skill, agentId), WORLD)).toBe(PASS);
+  });
+
+  it('lets an Agent call with no input through', () => {
+    const input: HookInput = { hook_event_name: 'PreToolUse', tool_name: 'Agent' };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toBe(PASS);
   });
 
   it('lets a call with no input through', () => {
