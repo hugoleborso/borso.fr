@@ -68,9 +68,9 @@ type WeekDay = {
 
 So the rail makes « Jour » scroll on « Semaine ». « Aujourd'hui » is unchanged. Whether that is accepted is the operator's call, recorded as an open question below.
 
-## Open questions
+## Resolved questions
 
-- « Jour » scrolls on « Semaine » with the rail (measured above). Accept it and update the sentence of `CONTRAT.md`, or keep the rule and shorten the rows.
+- « Jour » scrolls on « Semaine » with the rail (measured above). The operator accepted it on 2026-12-14, and the sentence of `CONTRAT.md` now says so.
 
 ## Out of scope
 
