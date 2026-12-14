@@ -5,11 +5,9 @@ import { LIMITS, validatePullRequest } from './pr-body.core';
 
 const REPOSITORY = 'hugoleborso/borso.fr';
 
-function readArguments(): {
-  readonly path?: string;
-  readonly title?: string;
-  readonly pr?: string;
-} {
+type Arguments = Readonly<Partial<Record<'path' | 'title' | 'pr', string>>>;
+
+function readArguments(): Arguments {
   try {
     const { values, positionals } = parseArgs({
       options: { title: { type: 'string' }, pr: { type: 'string' } },
@@ -34,10 +32,7 @@ if (path === undefined && pr === undefined) {
       "usage: pnpm exec tsx scripts/pr/check-pr-body.ts <body.md> --title '<title>'",
       '       pnpm exec tsx scripts/pr/check-pr-body.ts --pr <number>',
       '',
-      'Validates the body file you post, footer included, and the title you post',
-      'it with, against the limits. The file is posted as it is: -F body=@<body.md>.',
-      '--pr reads the title and body of an open pull request through `gh api`,',
-      'so a posted body is checked as GitHub kept it, without retyping it.',
+      'Checks the body file you post as it is, and its title. --pr checks what GitHub kept.',
       '',
       `title ${String(LIMITS.title)}, description ${String(LIMITS.description)}, flow nodes ${String(LIMITS.flowNodes)}`,
       `decisions ${String(LIMITS.decisionRows)} rows, cells ${String(LIMITS.decisionShortCell)} then ${String(LIMITS.decisionLongCell)}`,

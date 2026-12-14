@@ -159,14 +159,14 @@ describe('ghPrCreate', () => {
     const world = buildWorld({ '/work/body.md': SHORT_BODY });
     const longTitle = 'word '.repeat(20).trim();
 
-    const [rest] = readLines(
+    for (const command of [
       `gh api repos/o/r/pulls -X POST -f head=h -f title='${longTitle}' -F body=@body.md`,
-      world,
-    );
-    const [porcelain] = readLines(`gh pr create -t '${longTitle}' --body-file body.md`, world);
-
-    expect(rest).toMatch(/\[pr-body\] Title: \d+ countable chars, limit 72/u);
-    expect(porcelain).toMatch(/\[pr-body\] Title: \d+ countable chars, limit 72/u);
+      `gh pr create -t '${longTitle}' --body-file body.md`,
+    ]) {
+      expect(readLines(command, world)[0]).toMatch(
+        /\[pr-body\] Title: \d+ countable chars, limit 72/u,
+      );
+    }
   });
 
   it('reads a single-quoted --body when no double-quoted one is on the line', () => {
