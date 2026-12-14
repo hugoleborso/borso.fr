@@ -41,6 +41,13 @@ second assumption contradicted a document one `grep` away.
   Open the file and put its path and line in the bullet, or drop the sentence.
   For an API operation, the schema file is the source, not the contract
   document and not a message from another session.
+- **"As before" is the same claim.** PR #501's first spec kept the line's
+  turn "at the top of each row after the first, as before" (B3, commit
+  `c69be8f88`). The operator had asked for the line to sit over the
+  separator, and the turn was the part of the line just under it. He
+  corrected it eleven minutes later: « Met la bordure juste sur le
+  délimiteur de lignes » (transcript, 2026-12-14 16:30). Before writing "as
+  before", check that the request does not touch the part it keeps.
 - **A choice the owner did not make is a question.** Ask it before the
   implementer starts, in the words he sees on the screen, with one concrete
   example for each option, such as "an organisation's page scored 0 is
