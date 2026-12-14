@@ -12,9 +12,9 @@ import {
   readMermaidNodes,
   readUnclosedSlantedShapes,
   readTableRows,
-  renderBody,
   stripAttribution,
   validateBody,
+  validatePullRequest,
   withoutCommentLines,
   withoutFencedLines,
   withoutHiddenLines,
@@ -574,15 +574,19 @@ describe('a flow diagram that would not render', () => {
   });
 });
 
-describe('renderBody', () => {
-  it('drops the title heading and the footer, leaving what gets posted', () => {
-    expect(renderBody(draft('# T', '', 'D', ...ATTRIBUTION))).toBe('D');
+describe('validatePullRequest', () => {
+  it('reads the posted body as it is, footer included, under the title it is posted with', () => {
+    expect(validatePullRequest('T', draft('D', ...ATTRIBUTION))).toEqual([]);
   });
 
-  it('keeps a section heading and a comment that lives inside a command', () => {
-    const rendered = renderBody(draft('# T', '', 'D', '## Notable', '```sh', '# a comment', '```'));
-    expect(rendered).toContain('## Notable');
-    expect(rendered).toContain('# a comment');
+  it('checks the title it is given', () => {
+    expect(validatePullRequest(repeatWords(20), 'D')).toEqual([
+      { where: 'Title', problem: '110 countable chars, limit 72' },
+    ]);
+  });
+
+  it('checks the body alone when no title comes with it', () => {
+    expect(validatePullRequest(null, 'D')).toEqual([]);
   });
 });
 
@@ -971,11 +975,6 @@ describe('the parts a careless edit would silently change', () => {
   it('reads only list items as notable facts', () => {
     const paragraph = repeatWords(40);
     expect(validateBody(draft(MINIMAL, '## Notable', paragraph))).toEqual([]);
-  });
-
-  it('renders the body line by line, fences and section headings intact', () => {
-    const rendered = renderBody(draft('# T', '', 'D', '## Notable', '  ```sh', '# cmd', '  ```'));
-    expect(rendered).toBe('D\n## Notable\n  ```sh\n# cmd\n  ```');
   });
 });
 

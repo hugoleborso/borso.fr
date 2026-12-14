@@ -428,6 +428,8 @@ function isSectionName(name: string): name is SectionName {
   return SECTION_NAMES.some((known) => known === name);
 }
 
+const TITLE_PLACEHOLDER = 'title placeholder for the checker';
+
 export function validateBody(source: string): readonly Violation[] {
   const violations: Violation[] = [];
   const parsed = parseBody(source);
@@ -482,14 +484,6 @@ export function validateBody(source: string): readonly Violation[] {
   return violations;
 }
 
-export function renderBody(source: string): string {
-  const lines = stripAttribution(source.split('\n'));
-  const kept: string[] = [];
-  let isFenced = false;
-  for (const line of lines) {
-    if (line.trim().startsWith(FENCE)) isFenced = !isFenced;
-    if (!isFenced && line.startsWith('# ')) continue;
-    kept.push(line);
-  }
-  return kept.join('\n').trim();
+export function validatePullRequest(title: string | null, body: string): readonly Violation[] {
+  return validateBody(`# ${title ?? TITLE_PLACEHOLDER}\n\n${body}\n`);
 }

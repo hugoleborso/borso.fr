@@ -1,23 +1,26 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { LIMITS, renderBody, validateBody } from './pr-body.core';
+import { LIMITS, validatePullRequest } from './pr-body.core';
 
 const args = process.argv.slice(2);
-const RENDER_FLAG = '--render';
+const TITLE_FLAG = '--title';
 const PULL_REQUEST_FLAG = '--pr';
 const REPOSITORY = 'hugoleborso/borso.fr';
-const shouldRender = args.includes(RENDER_FLAG);
 const FLAG_PREFIX = '--';
+const titleIndex = args.indexOf(TITLE_FLAG);
+const title = titleIndex === -1 ? null : (args[titleIndex + 1] ?? null);
 const pullRequestIndex = args.indexOf(PULL_REQUEST_FLAG);
 const pullRequestNumber = pullRequestIndex === -1 ? undefined : args[pullRequestIndex + 1];
-const pullRequestNumberIndex = pullRequestIndex === -1 ? -1 : pullRequestIndex + 1;
+const flagValueIndexes = new Set(
+  [pullRequestIndex, titleIndex].filter((index) => index !== -1).map((index) => index + 1),
+);
 const positional = args.filter(
-  (argument, index) => !argument.startsWith(FLAG_PREFIX) && index !== pullRequestNumberIndex,
+  (argument, index) => !argument.startsWith(FLAG_PREFIX) && !flagValueIndexes.has(index),
 );
 const path = pullRequestIndex === -1 ? positional[0] : undefined;
 const unknownFlag = args.find(
   (argument) =>
-    argument.startsWith(FLAG_PREFIX) && argument !== RENDER_FLAG && argument !== PULL_REQUEST_FLAG,
+    argument.startsWith(FLAG_PREFIX) && argument !== TITLE_FLAG && argument !== PULL_REQUEST_FLAG,
 );
 const isPullRequestNumber = pullRequestNumber !== undefined && /^\d+$/.test(pullRequestNumber);
 
@@ -28,11 +31,11 @@ if (
 ) {
   process.stderr.write(
     [
-      'usage: pnpm exec tsx scripts/pr/check-pr-body.ts <draft.md> [--render]',
+      "usage: pnpm exec tsx scripts/pr/check-pr-body.ts <body.md> --title '<title>'",
       '       pnpm exec tsx scripts/pr/check-pr-body.ts --pr <number>',
       '',
-      'Validates a PR body draft against the limits, then --render prints the',
-      'body to post (the title heading and the attribution footer removed).',
+      'Validates the body file you post, footer included, and the title you post',
+      'it with, against the limits. The file is posted as it is: -F body=@<body.md>.',
       '--pr reads the title and body of an open pull request through `gh api`,',
       'so a posted body is checked as GitHub kept it, without retyping it.',
       '',
@@ -48,27 +51,23 @@ if (
   process.exit(2);
 }
 
-function readPullRequestAsDraft(number: string): string {
+function readPullRequest(number: string): { readonly title: string; readonly body: string } {
   const pullRequest: unknown = JSON.parse(
     execFileSync('gh', ['api', `repos/${REPOSITORY}/pulls/${number}`], { encoding: 'utf8' }),
   );
-  const title =
-    typeof pullRequest === 'object' && pullRequest !== null && 'title' in pullRequest
-      ? String(pullRequest.title)
-      : '';
-  const body =
-    typeof pullRequest === 'object' && pullRequest !== null && 'body' in pullRequest
-      ? String(pullRequest.body ?? '')
-      : '';
-  return `# ${title}\n\n${body}`;
+  const isObject = typeof pullRequest === 'object' && pullRequest !== null;
+  return {
+    title: isObject && 'title' in pullRequest ? String(pullRequest.title) : '',
+    body: isObject && 'body' in pullRequest ? String(pullRequest.body ?? '') : '',
+  };
 }
 
 const subject = path ?? `pull request #${String(pullRequestNumber)}`;
-const source =
+const posted =
   path === undefined
-    ? readPullRequestAsDraft(String(pullRequestNumber))
-    : readFileSync(path, 'utf8');
-const violations = validateBody(source);
+    ? readPullRequest(String(pullRequestNumber))
+    : { title, body: readFileSync(path, 'utf8') };
+const violations = validatePullRequest(posted.title, posted.body);
 
 if (violations.length > 0) {
   for (const violation of violations) {
@@ -78,5 +77,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-if (shouldRender) process.stdout.write(`${renderBody(source)}\n`);
-else process.stderr.write(`[pr-body] ${subject} is within every limit\n`);
+process.stderr.write(`[pr-body] ${subject} is within every limit\n`);

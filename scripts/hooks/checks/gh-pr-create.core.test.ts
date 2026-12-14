@@ -31,8 +31,8 @@ function readLines(command: string, world: HookWorld): readonly string[] {
 function composeOpenPrLines(reason: string): string[] {
   return [
     `[open-pr] ${reason}`,
-    '[open-pr] Draft from .claude/skills/open-pr/template.md and check it with',
-    '[open-pr]   node_modules/.bin/tsx scripts/pr/check-pr-body.ts <draft.md>',
+    '[open-pr] Fill .claude/skills/open-pr/template.md into the body file you post, and check it with',
+    "[open-pr]   node_modules/.bin/tsx scripts/pr/check-pr-body.ts <body.md> --title '<title>'",
   ];
 }
 
@@ -89,7 +89,7 @@ describe('ghPrCreate', () => {
       world,
     );
 
-    expect(first).toMatch(/^\[open-pr\] the body is outside the budget: /u);
+    expect(first).toMatch(/^\[open-pr\] the pull request is outside the budget: /u);
   });
 
   it('refuses a REST create with no body, and a REST update whose new body is outside the budget', () => {
@@ -144,15 +144,29 @@ describe('ghPrCreate', () => {
 
     const [first] = readLines('gh pr create --body-file body.md', world);
 
-    expect(first).toMatch(/^\[open-pr\] the body is outside the budget: /u);
+    expect(first).toMatch(/^\[open-pr\] the pull request is outside the budget: /u);
   });
 
   it('refuses a body outside the budget with the checker report', () => {
     const [first] = readLines(`gh pr create --body "${LONG_BODY}"`, buildWorld());
 
     expect(first).toMatch(
-      /^\[open-pr\] the body is outside the budget: \[pr-body\] Description: \d+ countable chars, limit 200\n\[pr-body\] 1 violation\(s\) in the body$/u,
+      /^\[open-pr\] the pull request is outside the budget: \[pr-body\] Description: \d+ countable chars, limit 200\n\[pr-body\] 1 violation\(s\) in the title and body$/u,
     );
+  });
+
+  it('checks the title a pull request is posted with, by REST and by porcelain', () => {
+    const world = buildWorld({ '/work/body.md': SHORT_BODY });
+    const longTitle = 'word '.repeat(20).trim();
+
+    const [rest] = readLines(
+      `gh api repos/o/r/pulls -X POST -f head=h -f title='${longTitle}' -F body=@body.md`,
+      world,
+    );
+    const [porcelain] = readLines(`gh pr create -t '${longTitle}' --body-file body.md`, world);
+
+    expect(rest).toMatch(/\[pr-body\] Title: \d+ countable chars, limit 72/u);
+    expect(porcelain).toMatch(/\[pr-body\] Title: \d+ countable chars, limit 72/u);
   });
 
   it('reads a single-quoted --body when no double-quoted one is on the line', () => {

@@ -36,6 +36,7 @@ const CREATE = {
   repo: '{repo}',
   head: '',
   base: '',
+  title: null,
   body: null,
 } as const;
 
@@ -93,7 +94,14 @@ describe('readPullRequestCall on the MCP tools', () => {
         tool('mcp__github__update_pull_request', { owner: 'o', repo: 'r', pullNumber: 12 }),
         buildWorld(),
       ),
-    ).toEqual({ kind: 'update', owner: 'o', repo: 'r', number: '12', body: null });
+    ).toEqual({
+      kind: 'update',
+      owner: 'o',
+      repo: 'r',
+      number: '12',
+      title: null,
+      body: null,
+    });
     expect(
       readPullRequestCall(
         tool('mcp__github__update_pull_request', { pullNumber: '13', body: 'b' }),
@@ -104,6 +112,7 @@ describe('readPullRequestCall on the MCP tools', () => {
       owner: '{owner}',
       repo: '{repo}',
       number: '13',
+      title: null,
       body: { text: 'b' },
     });
   });
@@ -223,6 +232,7 @@ describe('readPullRequestCall on gh pr', () => {
       owner: '{owner}',
       repo: '{repo}',
       number: '42',
+      title: null,
       body: { text: 'x' },
     });
   });
@@ -273,6 +283,7 @@ describe('readPullRequestCall on gh api', () => {
       ...CREATE,
       head: 'feature',
       base: 'main',
+      title: { text: 'T' },
       body: { text: 'Line one.\nLine two.' },
     });
   });
@@ -386,6 +397,7 @@ describe('readPullRequestCall on gh api', () => {
       expect(read('gh api repos/o/r/pulls --input in.json', { '/work/in.json': content })).toEqual({
         ...CREATE,
         ...OCTO,
+        title: { unreadable: '--input does not hold a JSON object' },
         body: { unreadable: '--input does not hold a JSON object' },
       });
     }
@@ -397,6 +409,7 @@ describe('readPullRequestCall on gh api', () => {
       owner: 'o',
       repo: 'r',
       number: '9',
+      title: null,
       body: { text: 'B' },
     });
   });
