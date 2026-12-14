@@ -62,10 +62,11 @@ const OPERATOR_COMMENT =
 function readArtifactComments(block: unknown): OperatorMessage[] {
   const result = toolResultSchema.safeParse(block);
   if (!result.success) return [];
-  const text = readTyped(result.data.content) ?? '';
-  return [...text.matchAll(OPERATOR_COMMENT)].map(([, at = '', comment = '']) => ({
-    at,
-    text: `(artifact comment) ${comment}`,
+  const text = readTyped(result.data.content);
+  if (text === null) return [];
+  return [...text.matchAll(OPERATOR_COMMENT)].map((match) => ({
+    at: String(match[1]),
+    text: `(artifact comment) ${String(match[2])}`,
     isAnswer: false,
   }));
 }
@@ -99,11 +100,11 @@ export function selectOperatorMessages(page: unknown): OperatorMessage[] {
         ? [{ at: event.data.created_at, text: typed, isAnswer: false }]
         : [];
     }
-    const blocks: unknown[] = Array.isArray(content) ? content : [];
-    const answers = blocks.flatMap((block) => readAnswer(block) ?? []);
+    if (!Array.isArray(content)) return [];
+    const answers = content.flatMap((block) => readAnswer(block) ?? []);
     return [
       ...answers.map((text) => ({ at: event.data.created_at, text, isAnswer: true })),
-      ...blocks.flatMap(readArtifactComments),
+      ...content.flatMap(readArtifactComments),
     ];
   });
 }

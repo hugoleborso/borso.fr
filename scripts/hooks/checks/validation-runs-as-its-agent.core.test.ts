@@ -111,6 +111,11 @@ describe('validationRunsAsItsAgent', () => {
     expect(validationRunsAsItsAgent.run(buildInput(skill, agentId), WORLD)).toBe(PASS);
   });
 
+  it('lets an Agent call with no input through', () => {
+    const input: HookInput = { hook_event_name: 'PreToolUse', tool_name: 'Agent' };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toBe(PASS);
+  });
+
   it('lets a call with no input through', () => {
     expect(
       validationRunsAsItsAgent.run(
