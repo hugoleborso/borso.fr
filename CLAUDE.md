@@ -29,7 +29,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 
 - Run `/route` before the first change to an app, and on anything else that is not obviously one file.
 - One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends at merge.
-- The main session orchestrates. It hands each phase (spec, plan, implementation, validation) and each fix round to a fresh subagent with one consolidated brief.
+- The main session orchestrates. It hands each phase (spec, plan, implementation) and each fix round to a fresh subagent with one consolidated brief. It runs `/technical-validation` and `/visual-validation` itself, because only it can dispatch their validator agents.
 - Name the data shape (types, tables, payloads) before writing code.
 - `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA.
 - Triage every finding skeptically. Fix it, dismiss it with a concrete reason, or ask.

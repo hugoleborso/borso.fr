@@ -81,6 +81,16 @@ routing or auth property must name *where* it holds — otherwise a later
 validator inherits the bare yes/no and flags a FAIL that's actually
 by-design. See [`preview-api-cross-origin.md`](./preview-api-cross-origin.md).
 
+
+## A subagent starts where the main session stands
+
+On PR #496 a fix subagent's environment named worktree `agent-a65c2b6c17b93ab16`
+(branch `claude/talos-focus-libre`) as its primary working directory, while its
+brief named `agent-aca7cf59e321509cb` (branch `claude/talos-semaine-rail`).
+The main session had last moved into the first one (inferred from the
+`hook:no-prettier` line logged with that path). Give a brief the absolute
+checkout path and have its first command check `git branch --show-current`.
+
 ## See also
 
 - [`tech-lead-orchestrator.md`](./tech-lead-orchestrator.md)

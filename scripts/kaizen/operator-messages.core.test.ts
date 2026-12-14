@@ -61,7 +61,6 @@ describe('selectOperatorMessages', () => {
       selectOperatorMessages(
         page(
           catchall('Stop hook feedback:\n[command hook 2]'),
-          catchall([{ type: 'text', text: '[Request interrupted by user]' }]),
           catchall('<system-reminder>only a reminder</system-reminder>'),
           catchall([{ type: 'text', text: 'mixed' }, { type: 'image' }]),
           catchall([]),
@@ -69,6 +68,37 @@ describe('selectOperatorMessages', () => {
         ),
       ),
     ).toEqual([]);
+  });
+
+  it('keeps an interrupt, which stops the turn as a correction would', () => {
+    expect(
+      selectOperatorMessages(
+        page(catchall([{ type: 'text', text: '[Request interrupted by user]' }])),
+      ),
+    ).toEqual([{ at: AT, text: '[Request interrupted by user]', isAnswer: false }]);
+  });
+
+  it('keeps the operator comments an artifact comments read returned, at their own time', () => {
+    const listing = [
+      'Thread 1',
+      '  [the user (owner) — 2026-12-13T17:18]',
+      '      7bb156c5| Enlève ce texte',
+      'Thread 2',
+      '  [someone (commenter) — 2026-12-13T17:19]',
+      '      1a2b3c4d| Not the operator',
+    ].join('\n');
+    expect(
+      selectOperatorMessages(
+        page(
+          catchall([{ type: 'tool_result', content: listing }]),
+          catchall([{ type: 'tool_result', content: [{ type: 'text', text: listing }] }]),
+          catchall([{ type: 'tool_result', content: 42 }]),
+        ),
+      ),
+    ).toEqual([
+      { at: '2026-12-13T17:18', text: '(artifact comment) Enlève ce texte', isAnswer: false },
+      { at: '2026-12-13T17:18', text: '(artifact comment) Enlève ce texte', isAnswer: false },
+    ]);
   });
 
   it('reads nothing from a page or an event of another shape', () => {

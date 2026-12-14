@@ -10,7 +10,6 @@ const HARNESS_MARKERS = [
   "This session's worker process was restarted",
   '<agent-message',
   '<artifact-view-context',
-  '[Request interrupted',
 ];
 
 const textBlockSchema = z.object({ type: z.literal('text'), text: z.string() });
@@ -57,6 +56,20 @@ function readAnswer(block: unknown): string | null {
   return ANSWER_PREFIXES.some((prefix) => text.startsWith(prefix)) ? text : null;
 }
 
+const OPERATOR_COMMENT =
+  /\[the user \((?:owner|editor|commenter)\) — ([^\]\n]+)\]\n\s+[0-9a-f]+\| ([^\n]+)/gu;
+
+function readArtifactComments(block: unknown): OperatorMessage[] {
+  const result = toolResultSchema.safeParse(block);
+  if (!result.success) return [];
+  const text = readTyped(result.data.content) ?? '';
+  return [...text.matchAll(OPERATOR_COMMENT)].map(([, at = '', comment = '']) => ({
+    at,
+    text: `(artifact comment) ${comment}`,
+    isAnswer: false,
+  }));
+}
+
 function readTyped(content: unknown): string | null {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return null;
@@ -86,10 +99,12 @@ export function selectOperatorMessages(page: unknown): OperatorMessage[] {
         ? [{ at: event.data.created_at, text: typed, isAnswer: false }]
         : [];
     }
-    const answers = Array.isArray(content)
-      ? content.flatMap((block) => readAnswer(block) ?? [])
-      : [];
-    return answers.map((text) => ({ at: event.data.created_at, text, isAnswer: true }));
+    const blocks: unknown[] = Array.isArray(content) ? content : [];
+    const answers = blocks.flatMap((block) => readAnswer(block) ?? []);
+    return [
+      ...answers.map((text) => ({ at: event.data.created_at, text, isAnswer: true })),
+      ...blocks.flatMap(readArtifactComments),
+    ];
   });
 }
 
