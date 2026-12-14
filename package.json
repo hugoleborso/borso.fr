@@ -38,7 +38,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-unicorn": "73.0.0",
     "husky": "^9.1.0",
-    "knip": "6.50.0",
+    "knip": "6.53.0",
     "oxc-parser": "0.161.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
@@ -46,7 +46,7 @@
     "playwright": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
-    "unbash": "6.0.5",
+    "unbash": "6.0.6",
     "vitest": "catalog:",
     "zod": "catalog:zod4"
   },
