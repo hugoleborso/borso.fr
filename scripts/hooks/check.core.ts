@@ -123,7 +123,7 @@ export function renderOutcome(event: HookEvent, verdicts: readonly Verdict[]): H
   );
 }
 
-const REFUSED_CALL_MAX_LENGTH = 200;
+const REFUSED_CALL_END_LENGTH = 100;
 
 // @FollowsBlueprint core-projection
 export function describeRefusedCall(input: HookInput): string {
@@ -131,5 +131,7 @@ export function describeRefusedCall(input: HookInput): string {
   const toolInput = input.tool_input ?? {};
   const target = toolInput['command'] ?? toolInput['file_path'] ?? toolInput['url'];
   if (typeof target !== 'string') return toolName;
-  return `${toolName} ${target.replace(/\s+/gu, ' ').slice(0, REFUSED_CALL_MAX_LENGTH)}`;
+  const call = target.replace(/\s+/gu, ' ');
+  if (call.length <= 2 * REFUSED_CALL_END_LENGTH) return `${toolName} ${call}`;
+  return `${toolName} ${call.slice(0, REFUSED_CALL_END_LENGTH)} … ${call.slice(-REFUSED_CALL_END_LENGTH)}`;
 }

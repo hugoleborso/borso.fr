@@ -37,8 +37,7 @@ const USAGE = [
   'pointercancel said the browser took the gesture to pan, and, with --to, the',
   'touch lifted over --to. A --by swipe accepts a pointercancel: touch events',
   'still reach the page, so read the page back for whether it acted.',
-  '--hold keeps the touch down that many ms before it lifts, long enough to',
-  'screenshot the page mid-gesture from a second shell.',
+  '--hold keeps the touch down that many ms, to screenshot the page mid-gesture.',
   'Whether the page acted on the drag is yours to read back.',
   '',
 ].join('\n');

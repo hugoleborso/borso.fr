@@ -27,7 +27,6 @@
     },
     "apps/banana-rush": {
       "entry": [
-        "cdk/bin/cdk.ts",
         "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
@@ -48,7 +47,6 @@
     },
     "apps/skull-king": {
       "entry": [
-        "cdk/bin/cdk.ts",
         "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
@@ -68,12 +66,11 @@
       ]
     },
     "apps/borso-fr": {
-      "entry": ["bin/app.ts", "site/**/*.utils.test.ts"],
+      "entry": ["site/**/*.utils.test.ts"],
       "project": ["bin/**/*.ts", "site/**/*.ts", "site/**/*.tsx", "site/**/*.css"]
     },
     "apps/borsouvertures": {
       "entry": [
-        "cdk/bin/cdk.ts",
         "cdk/test/**/*.test.ts",
         "site/**/*.utils.test.ts",
         "domain/**/*.core.test.ts",
@@ -97,7 +94,6 @@
     },
     "apps/last-loop-lepin": {
       "entry": [
-        "cdk/bin/cdk.ts",
         "api/src/main.ts",
         "api/src/**/*.test.ts",
         "site/src/**/*.utils.test.ts",
@@ -114,7 +110,6 @@
     },
     "apps/pragma": {
       "entry": [
-        "cdk/bin/cdk.ts",
         "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
@@ -134,7 +129,6 @@
     },
     "apps/talos": {
       "entry": [
-        "cdk/bin/cdk.ts",
         "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
@@ -170,10 +164,8 @@
       "project": ["persistence/**/*.ts", "http/**/*.ts"]
     },
     "infra/shared": {
-      "entry": ["bin/shared.ts", "test/unit/**/*.test.ts"],
-      "project": ["bin/**/*.ts", "lib/**/*.ts", "test/**/*.ts"],
-      "ignoreDependencies": ["tsx"]
+      "entry": ["test/unit/**/*.test.ts"],
+      "project": ["bin/**/*.ts", "lib/**/*.ts", "test/**/*.ts"]
     }
-  },
-  "ignoreUnresolved": ["./scripts/typescript-resolve.mjs"]
+  }
 }

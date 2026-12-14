@@ -135,13 +135,24 @@ describe('describeRefusedCall', () => {
     ).toBe('WebFetch https://example.com');
   });
 
-  it('keeps the first 200 characters of a long command', () => {
+  it('keeps both ends of a long command, where a chain puts the step a hook refused', () => {
     const described = describeRefusedCall({
       hook_event_name: 'PreToolUse',
       tool_name: 'Bash',
-      tool_input: { command: 'a'.repeat(300) },
+      tool_input: { command: `${'a'.repeat(250)} && npx prettier x.ts` },
     });
-    expect(described).toBe(`Bash ${'a'.repeat(200)}`);
+    expect(described).toBe(`Bash ${'a'.repeat(100)} … ${'a'.repeat(79)} && npx prettier x.ts`);
+  });
+
+  it('keeps a command of 200 characters whole', () => {
+    const command = 'a'.repeat(200);
+    expect(
+      describeRefusedCall({
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+      }),
+    ).toBe(`Bash ${command}`);
   });
 
   it('falls back to the tool name, then the event, when the call names no target', () => {
