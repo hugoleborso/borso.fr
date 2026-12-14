@@ -8,6 +8,8 @@ export const chipVariants = cva(
       tone: {
         neutral: 'bg-sunk text-ink-soft',
         outline: 'border border-line text-ink-muted',
+        dashed: 'border border-dashed border-line-strong text-ink-muted',
+        strong: 'border border-ink text-ink',
         bronze: 'bg-bronze-soft text-bronze',
         patina: 'bg-patina-soft text-patina',
         success: 'bg-success-soft text-success',

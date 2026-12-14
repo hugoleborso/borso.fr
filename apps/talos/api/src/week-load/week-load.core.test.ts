@@ -9,6 +9,7 @@ const MONDAY = {
   heures_reunion: 5.5,
   heures_a_confirmer: 1,
   soiree: 'Dîner chez des amis',
+  soiree_type: 'reunion',
   charge: 'orange',
   sport: null,
 };
@@ -43,7 +44,9 @@ describe('parseWeekLoad', () => {
         {
           date: '2026-12-07',
           meetingHours: 5.5,
+          hoursToConfirm: 1,
           evening: 'Dîner chez des amis',
+          eveningKind: 'meeting',
           load: 'orange',
           sport: null,
         },
@@ -139,6 +142,42 @@ describe('parseWeekLoad', () => {
       TODAY,
     );
     expect(week?.days.map((day) => day.meetingHours)).toStrictEqual([0, 0, 0, 0]);
+  });
+
+  it('reads hours to confirm that are not a number, or negative, as zero', () => {
+    const week = parseWeekLoad(
+      weekFile({
+        jours: [
+          { ...MONDAY, date: '2026-12-07', heures_a_confirmer: 1.5 },
+          { ...MONDAY, date: '2026-12-08', heures_a_confirmer: '1' },
+          { ...MONDAY, date: '2026-12-09', heures_a_confirmer: -1 },
+          { ...MONDAY, date: '2026-12-10', heures_a_confirmer: undefined },
+          { ...MONDAY, date: '2026-12-11', heures_a_confirmer: 0 },
+        ],
+      }),
+      TODAY,
+    );
+    expect(week?.days.map((day) => day.hoursToConfirm)).toStrictEqual([1.5, 0, 0, 0, 0]);
+  });
+
+  it.each([
+    ['reunion', 'meeting'],
+    ['bloc', 'block'],
+    ['solo', null],
+    [1, null],
+    [null, null],
+  ])('reads the evening type %s as %s', (soireeType, eveningKind) => {
+    const week = parseWeekLoad(
+      weekFile({ jours: [{ ...MONDAY, soiree_type: soireeType }] }),
+      TODAY,
+    );
+    expect(week?.days[0]?.eveningKind).toBe(eveningKind);
+  });
+
+  it('reads a missing evening type as none', () => {
+    const { soiree_type: _omitted, ...untypedMonday } = MONDAY;
+    const week = parseWeekLoad(weekFile({ jours: [untypedMonday] }), TODAY);
+    expect(week?.days[0]?.eveningKind).toBeNull();
   });
 
   it('reads an unknown load as none, and an empty evening or sport as none', () => {

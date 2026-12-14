@@ -77,7 +77,9 @@ const DAY_PLAN = {
 const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6].map((offset) => ({
   date: addDaysToIsoDay(TODAY, offset),
   meetingHours: offset === 0 ? 5.5 : 0,
-  evening: offset === 0 ? 'Dîner chez des amis' : null,
+  hoursToConfirm: offset === 0 ? 1.5 : 0,
+  evening: offset === 0 ? 'Dîner chez des amis' : offset === 2 ? 'Concert' : null,
+  eveningKind: offset === 0 ? 'block' : offset === 2 ? 'meeting' : null,
   load: offset === 0 ? 'orange' : 'green',
   sport: offset === 1 ? 'Course 18:00' : null,
 }));
@@ -401,38 +403,67 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
-  it('shows the week on its toggle, its score, its verdict and seven columns, and opens a day in a sheet that closes', async () => {
+  it('shows the week on its toggle, its score, its verdict and seven rows on the rail, and opens a day in a sheet that closes', async () => {
     const tree = await openDay(DAY_ROUTES, 'Revue trimestrielle Atlas');
     const { container } = tree;
     fireEvent.click(getButton(container, 'Semaine'));
     await flushUntil(() => container.textContent.includes('Semaine chargée'));
     const week = container.querySelector('section[aria-label="Semaine"]');
     expect(week?.textContent).toContain('4/5');
-    expect(week?.textContent).toContain('Garde tes soirées.');
-    expect(week?.textContent).toContain('3 échéances');
-    const columns = [...(week?.querySelectorAll<HTMLButtonElement>('.grid > button') ?? [])];
-    expect(columns).toHaveLength(7);
-    expect(columns[0]?.getAttribute('aria-label')).toBe(
-      `${formatLongDay(TODAY, DISPLAY_LOCALE)}, 5,5 h de réunions, charge soutenue`,
+    expect(week?.textContent).toContain('Garde tes soirées. · 3 échéances');
+    const rows = [...(week?.querySelectorAll<HTMLButtonElement>('li > button') ?? [])];
+    expect(rows).toHaveLength(7);
+    expect(rows[0]?.getAttribute('aria-label')).toBe(
+      `${formatLongDay(TODAY, DISPLAY_LOCALE)}, 5 h 30 de réunions, 1 h 30 à confirmer, Soirée : Dîner chez des amis, ton bloc, charge soutenue`,
     );
-    expect(columns[0]?.className).toContain('border-line-strong');
-    expect(columns[1]?.className).not.toContain('border-line-strong');
-    expect(columns[0]?.textContent).toContain('5,5 h');
-    expect(columns[1]?.textContent).toContain('-sport');
-    const bar = columns[0]?.querySelector<HTMLElement>('[data-load-bar]');
-    expect(bar?.style.height).toBe('68.75%');
-    expect(bar?.className).toContain('bg-weather-orange');
-    const firstColumn = columns[0];
-    if (firstColumn === undefined) throw new Error('no first column');
-    fireEvent.click(firstColumn);
+    expect(rows[1]?.getAttribute('aria-label')).toBe(
+      `${formatLongDay(addDaysToIsoDay(TODAY, 1), DISPLAY_LOCALE)}, Aucune réunion, Soirée : libre, Sport : Course 18:00, charge légère`,
+    );
+    expect(rows[0]?.textContent).toContain('5 h 30');
+    expect(rows[0]?.textContent).toContain('Dîner chez des amiston bloc+1 h 30 à confirmer');
+    expect(rows[1]?.querySelector('.font-mono')?.textContent).toBe('libre');
+    expect(rows[1]?.textContent).toContain('Soirée libre');
+    expect(rows[1]?.textContent).toContain('sport : Course 18:00');
+    expect(rows[2]?.textContent).toContain("Concertavec d'autres");
+    expect(rows[3]?.textContent).not.toContain('ton bloc');
+    const firstRing = rows[0]?.querySelector('[data-station-ring]');
+    expect(firstRing?.className).toContain('border-weather-orange');
+    expect(firstRing?.className).toContain('ring-meander-now');
+    expect(rows[1]?.querySelector('[data-station-ring]')?.className).not.toContain(
+      'ring-meander-now',
+    );
+    expect(rows[0]?.querySelector<HTMLElement>('[data-track-filled]')?.style.width).toBe('68.75%');
+    expect(rows[0]?.querySelector<HTMLElement>('[data-track-pending]')?.style.width).toBe('18.75%');
+    const firstRow = rows[0];
+    if (firstRow === undefined) throw new Error('no first row');
+    fireEvent.click(firstRow);
     const sheet = container.querySelector('dialog[open]');
-    expect(sheet?.textContent).toContain('5,5 h de réunions');
-    expect(sheet?.textContent).toContain('Soirée : Dîner chez des amis');
+    expect(sheet?.textContent).toContain('5 h 30 de réunions');
+    expect(sheet?.textContent).toContain('1 h 30 à confirmer');
+    expect(sheet?.textContent).toContain('Soirée : Dîner chez des amiston bloc');
     expect(sheet?.textContent).toContain('Sport : repos');
+    expect(sheet?.querySelector('.bg-weather-orange')).toBeNull();
     const close = sheet?.querySelector('button[aria-label="Fermer"]');
     if (close === null || close === undefined) throw new Error('no close button');
     fireEvent.click(close);
     expect(container.querySelector('dialog')).toBeNull();
+    const secondRow = rows[1];
+    if (secondRow === undefined) throw new Error('no second row');
+    fireEvent.click(secondRow);
+    expect(container.querySelector('dialog[open] h2')?.textContent).toBe('Aucune réunion');
+    tree.unmount();
+  });
+
+  it('hides the score and the verdict of a week that has none', async () => {
+    const tree = await openDay(
+      { ...DAY_ROUTES, '/api/week-load': { week: { ...WEEK, score: null, verdict: null } } },
+      'Revue trimestrielle Atlas',
+    );
+    const { container } = tree;
+    fireEvent.click(getButton(container, 'Semaine'));
+    await flushUntil(() => container.textContent.includes('Garde tes soirées.'));
+    const week = container.querySelector('section[aria-label="Semaine"]');
+    expect(week?.firstElementChild?.textContent).toBe('Garde tes soirées. · 3 échéances');
     tree.unmount();
   });
 

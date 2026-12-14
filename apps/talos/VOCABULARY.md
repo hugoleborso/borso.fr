@@ -132,7 +132,7 @@ How heavy the week is, read from the memory state `semaine` (`etat/semaine.json`
 
 Lives in: `api/src/week-load/`
 
-- Code: `WeekLoad` (`generatedAt` for `genere`, `from` for `du`, `to` for `au`, `score` for `note`, `verdict` for `verdict`, `advice` for `conseil`, `deadlineCount` for `echeances`, `days` for `jours`), `WeekVerdict` (`light`, `normal`, `busy` for `legere`, `normale`, `chargee`), `WeekDay` (`date`, `meetingHours` for `heures_reunion`, `evening` for `soiree`, `load` for `charge`, `sport`).
+- Code: `WeekLoad` (`generatedAt` for `genere`, `from` for `du`, `to` for `au`, `score` for `note`, `verdict` for `verdict`, `advice` for `conseil`, `deadlineCount` for `echeances`, `days` for `jours`), `WeekVerdict` (`light`, `normal`, `busy` for `legere`, `normale`, `chargee`), `WeekDay` (`date`, `meetingHours` for `heures_reunion`, `hoursToConfirm` for `heures_a_confirmer`, the meetings not yet accepted, `evening` for `soiree`, `eveningKind` for `soiree_type`, `load` for `charge`, `sport`), `WeekEveningKind` (`meeting`, `block` for `reunion`, `bloc`; a block is an evening the owner set aside alone, a meeting one with others). On screen, the week is drawn on the rail: one **station** per day on the meander line.
 
 Invariants: `api/src/week-load/INVARIANTS.md`
 
