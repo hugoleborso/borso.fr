@@ -1,34 +1,34 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { LIMITS, validatePullRequest } from './pr-body.core';
 
-const args = process.argv.slice(2);
-const TITLE_FLAG = '--title';
-const PULL_REQUEST_FLAG = '--pr';
 const REPOSITORY = 'hugoleborso/borso.fr';
-const FLAG_PREFIX = '--';
-const titleIndex = args.indexOf(TITLE_FLAG);
-const title = titleIndex === -1 ? null : (args[titleIndex + 1] ?? null);
-const pullRequestIndex = args.indexOf(PULL_REQUEST_FLAG);
-const pullRequestNumber = pullRequestIndex === -1 ? undefined : args[pullRequestIndex + 1];
-const flagValueIndexes = new Set(
-  [pullRequestIndex, titleIndex].filter((index) => index !== -1).map((index) => index + 1),
-);
-const positional = args.filter(
-  (argument, index) => !argument.startsWith(FLAG_PREFIX) && !flagValueIndexes.has(index),
-);
-const path = pullRequestIndex === -1 ? positional[0] : undefined;
-const unknownFlag = args.find(
-  (argument) =>
-    argument.startsWith(FLAG_PREFIX) && argument !== TITLE_FLAG && argument !== PULL_REQUEST_FLAG,
-);
-const isPullRequestNumber = pullRequestNumber !== undefined && /^\d+$/.test(pullRequestNumber);
 
-if (
-  (path === undefined && !isPullRequestNumber) ||
-  unknownFlag !== undefined ||
-  (pullRequestIndex !== -1 && positional.length > 0)
-) {
+function readArguments(): {
+  readonly path?: string;
+  readonly title?: string;
+  readonly pr?: string;
+} {
+  try {
+    const { values, positionals } = parseArgs({
+      options: { title: { type: 'string' }, pr: { type: 'string' } },
+      allowPositionals: true,
+    });
+    const isWellFormed =
+      values.pr === undefined
+        ? positionals.length === 1
+        : /^\d+$/.test(values.pr) && positionals.length === 0;
+    if (isWellFormed) return { ...values, path: positionals[0] };
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+const { path, title, pr } = readArguments();
+
+if (path === undefined && pr === undefined) {
   process.stderr.write(
     [
       "usage: pnpm exec tsx scripts/pr/check-pr-body.ts <body.md> --title '<title>'",
@@ -62,11 +62,11 @@ function readPullRequest(number: string): { readonly title: string; readonly bod
   };
 }
 
-const subject = path ?? `pull request #${String(pullRequestNumber)}`;
+const subject = path ?? `pull request #${String(pr)}`;
 const posted =
   path === undefined
-    ? readPullRequest(String(pullRequestNumber))
-    : { title, body: readFileSync(path, 'utf8') };
+    ? readPullRequest(String(pr))
+    : { title: title ?? null, body: readFileSync(path, 'utf8') };
 const violations = validatePullRequest(posted.title, posted.body);
 
 if (violations.length > 0) {
