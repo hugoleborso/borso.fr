@@ -1,3 +1,4 @@
+import { MAXIMUM_FOCUS_ITEMS } from '@domain/focus.core';
 import { readStoredExtra } from '../todos/todos.core';
 import { dropComputedLines } from './computed-sections.core';
 import { decodeAttributes } from './memory-changes.core';
@@ -19,8 +20,7 @@ export type EntityUpsertPlan =
     }
   | { readonly kind: 'version-conflict' };
 
-const FOCUS_SLOT_COUNT = 3;
-const FOCUS_RANKS = Array.from({ length: FOCUS_SLOT_COUNT }, (_unused, index) => index + 1);
+const FOCUS_RANKS = Array.from({ length: MAXIMUM_FOCUS_ITEMS }, (_unused, index) => index + 1);
 const FIRST_VERSION = 1;
 
 function isVersionStale(expectedVersion: number | undefined, currentVersion: number): boolean {

@@ -75,18 +75,18 @@ describe('changeOperationSchema', () => {
     expect(changeOperationSchema.safeParse({ op: 'entity.delete', slug: 'x' }).success).toBe(false);
   });
 
-  it('keeps the focus to three items at most', () => {
+  it('keeps the focus to eight items at most', () => {
     const focusItem = { title: 'Préparer l’atelier Acme' };
     expect(
       changeOperationSchema.safeParse({
         op: 'focus.replace',
-        items: [focusItem, focusItem, focusItem],
+        items: Array.from({ length: 8 }, () => focusItem),
       }).success,
     ).toBe(true);
     expect(
       changeOperationSchema.safeParse({
         op: 'focus.replace',
-        items: [focusItem, focusItem, focusItem, focusItem],
+        items: Array.from({ length: 9 }, () => focusItem),
       }).success,
     ).toBe(false);
   });

@@ -6,8 +6,8 @@ is relative to `apps/talos/`.
 
 ## Focus
 
-- The focus holds three items at most.
-Held by: `focus.controller.test.ts` › refuses a fourth item with a French message, and keeps the stored focus
+- The focus holds eight items at most; three are recommended, and the PWA flags a fourth.
+Held by: `focus.controller.test.ts` › refuses a ninth item with a French message, and keeps the stored focus
 
 ## Focus candidate
 

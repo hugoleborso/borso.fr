@@ -72,8 +72,19 @@ describe('chunkOperations', () => {
 
   it('counts a rename and a focus replacement heavier than a plain write', () => {
     expect(estimateWrittenRows({ op: 'entity.rename', from: 'a', to: 'b' })).toBe(500);
-    expect(estimateWrittenRows({ op: 'focus.replace', items: [] })).toBe(4);
+    expect(estimateWrittenRows({ op: 'focus.replace', items: [] })).toBe(10);
     expect(estimateWrittenRows(STATE)).toBe(2);
+  });
+
+  it('splits a call whose focus replacements write more rows than one transaction holds', () => {
+    const focusReplacements = Array.from({ length: 300 }, (): ChangeOperation => ({
+      op: 'focus.replace',
+      items: [],
+    }));
+    expect(chunkOperations(focusReplacements)).toEqual([
+      { from: 0, to: 249 },
+      { from: 250, to: 299 },
+    ]);
   });
 });
 

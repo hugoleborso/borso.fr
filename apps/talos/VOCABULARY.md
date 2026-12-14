@@ -8,7 +8,7 @@ words are in [`docs/VOCABULARY.md`](../../docs/VOCABULARY.md).
 
 ## Focus
 
-The owner's current priorities, three at most, read from `focus.md`.
+The owner's current priorities, three recommended and eight at most, read from `focus.md`.
 
 Lives in: `api/src/focus/`
 

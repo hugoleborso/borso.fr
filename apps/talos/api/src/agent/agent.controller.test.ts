@@ -1,3 +1,4 @@
+import { MAXIMUM_FOCUS_ITEMS } from '@domain/focus.core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildTestContext, requestJson, signIn, TEST_SECRETS } from '../../../test/app-utils';
@@ -641,7 +642,7 @@ describe('the focus.replace operation', () => {
     await truncateAllTables();
   });
 
-  it('stores the topic of an item and a null topic for a rank left empty', async () => {
+  it('stores the topic of an item and blanks every other rank up to eight', async () => {
     await postChanges([
       {
         op: 'focus.replace',
@@ -657,8 +658,11 @@ describe('the focus.replace operation', () => {
       tables: {
         memory_focus_item: [
           { rank: 1, topic: 'second-brain/projets/revue-atlas' },
-          { rank: 2, title: '', topic: null },
-          { rank: 3, title: '', topic: null },
+          ...Array.from({ length: MAXIMUM_FOCUS_ITEMS - 1 }, (_unused, index) => ({
+            rank: index + 2,
+            title: '',
+            topic: null,
+          })),
         ],
       },
     });
