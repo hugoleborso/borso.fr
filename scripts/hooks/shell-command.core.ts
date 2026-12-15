@@ -31,19 +31,16 @@ function visitAll(node: SyntaxNode, visit: (node: SyntaxNode) => void): void {
 }
 
 type Bindings = ReadonlyMap<string, string>;
+type Part = WordPart | DoubleQuotedChild;
 
-function readPartValue(part: WordPart | DoubleQuotedChild, bindings: Bindings): string | undefined {
+function readPartValue(part: Part, bindings: Bindings): string | undefined {
   if (part.type === 'DoubleQuoted') return joinPartValues(part.parts, bindings);
-  if (part.type === 'Literal' || part.type === 'SingleQuoted' || part.type === 'AnsiCQuoted') {
-    return part.value;
-  }
-  return bindings.get(part.text);
+  const isLiteral =
+    part.type === 'Literal' || part.type === 'SingleQuoted' || part.type === 'AnsiCQuoted';
+  return isLiteral ? part.value : bindings.get(part.text);
 }
 
-function joinPartValues(
-  parts: readonly (WordPart | DoubleQuotedChild)[],
-  bindings: Bindings,
-): string | undefined {
+function joinPartValues(parts: readonly Part[], bindings: Bindings): string | undefined {
   const values = parts.map((part) => readPartValue(part, bindings));
   return values.includes(undefined) ? undefined : values.join('');
 }

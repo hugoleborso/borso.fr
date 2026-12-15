@@ -1,9 +1,10 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { REPOSITORY_ROOT, runGit } from '../standards/git-history.adapter';
 import { readDantotsuDocument, type DantotsuDocument } from './dantotsu-record.core';
 
-export const REPOSITORY_ROOT = process.cwd();
+export { REPOSITORY_ROOT, runGit };
+
 export const DANTOTSUS_DIRECTORY = join(REPOSITORY_ROOT, 'docs', 'dantotsus');
 const NON_DANTOTSU_FILES: ReadonlySet<string> = new Set(['README.md', '_template.md']);
 const MARKDOWN_SUFFIX = /\.md$/;
@@ -18,14 +19,6 @@ export function readDantotsuCorpus(): readonly DantotsuDocument[] {
         readFileSync(join(DANTOTSUS_DIRECTORY, name), 'utf8'),
       ),
     );
-}
-
-export function runGit(argumentsList: readonly string[]): string {
-  return execFileSync('git', argumentsList, {
-    cwd: REPOSITORY_ROOT,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
 }
 
 function readListedPaths(listArguments: readonly string[]): ReadonlySet<string> {
