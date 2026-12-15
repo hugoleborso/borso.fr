@@ -11,7 +11,7 @@ import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
-import { INPUT_CLASS } from '../atoms/Input';
+import { DATE_TIME_INPUT_CLASS } from '../atoms/Input';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
@@ -84,7 +84,7 @@ function PunchTimeField({
     <span className={clsx('flex min-w-0 items-center gap-2', PUNCH_TIME_CELL_CLASS)}>
       <input
         type="time"
-        className={INPUT_CLASS}
+        className={DATE_TIME_INPUT_CLASS}
         aria-label={t('admin.corrections.time-label', { loop: loopIndex })}
         value={timeOfDay}
         onChange={(event) => {

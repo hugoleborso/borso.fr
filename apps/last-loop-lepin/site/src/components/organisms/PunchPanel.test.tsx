@@ -94,6 +94,34 @@ describe('PunchPanel', () => {
     expect(screen.getByRole('button', { name: /Alice/ })).toBeDefined();
   });
 
+  it('shows the race as over, with no loop and no countdown, once the edition is finished', () => {
+    render(
+      <PunchPanel
+        edition={{ ...EDITION, status: 'finished' }}
+        ranked={[ALICE]}
+        now={new Date(RACE_START_MS)}
+      />,
+      { wrapper: Wrapper },
+    );
+    expect(screen.getByText('Race over')).toBeDefined();
+    expect(screen.queryByText(/Loop \d/)).toBeNull();
+    expect(screen.queryByText('Top in')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Alice/ })).toBeNull();
+  });
+
+  it('shows the race as over once its end has passed, even while the edition is still live', () => {
+    render(
+      <PunchPanel
+        edition={EDITION}
+        ranked={[ALICE]}
+        now={new Date(new Date(EDITION.endsAt).getTime())}
+      />,
+      { wrapper: Wrapper },
+    );
+    expect(screen.getByText('Race over')).toBeDefined();
+    expect(screen.queryByText('Top in')).toBeNull();
+  });
+
   it('marks the tile as punched as soon as the organiser taps it', async () => {
     const user = userEvent.setup();
     render(<PunchPanel edition={EDITION} ranked={[ALICE]} now={new Date(RACE_START_MS)} />, {

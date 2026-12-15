@@ -210,9 +210,12 @@ export function SpectatorPage() {
                           onToggleFollow={() => {
                             toggle(entry.runner.slug, isFollowing);
                           }}
-                          canPunch={canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [
-                            entry.runner.slug,
-                          ])}
+                          canPunch={
+                            !isOver &&
+                            canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [
+                              entry.runner.slug,
+                            ])
+                          }
                           onPunch={() => {
                             setPunchingRunner(entry);
                           }}

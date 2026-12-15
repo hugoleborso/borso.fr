@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RaceEditionDto } from '../../lib/race.types';
 import {
+  hasEditionEnded,
+  isEditionLive,
   isRaceOver,
   listArchivedEditions,
   listUpcomingEditions,
@@ -67,6 +69,42 @@ describe('isRaceOver', () => {
 
   it('is true once the standings report the race ended', () => {
     expect(isRaceOver(buildEdition(), true)).toBe(true);
+  });
+});
+
+describe('hasEditionEnded', () => {
+  it('is false for a live edition one instant before its end', () => {
+    expect(hasEditionEnded(buildEdition(), END_MS - 1)).toBe(false);
+  });
+
+  it('is true for a live edition from its end on', () => {
+    expect(hasEditionEnded(buildEdition(), END_MS)).toBe(true);
+  });
+
+  it('is true for a finished edition before its end', () => {
+    expect(hasEditionEnded(buildEdition({ status: 'finished' }), START_MS)).toBe(true);
+  });
+});
+
+describe('isEditionLive', () => {
+  it('is false when there is no edition', () => {
+    expect(isEditionLive(null, START_MS)).toBe(false);
+  });
+
+  it('is true for a live edition before its end', () => {
+    expect(isEditionLive(buildEdition(), END_MS - 1)).toBe(true);
+  });
+
+  it('is false for a live edition past its end', () => {
+    expect(isEditionLive(buildEdition(), END_MS)).toBe(false);
+  });
+
+  it('is false for a finished edition', () => {
+    expect(isEditionLive(buildEdition({ status: 'finished' }), START_MS)).toBe(false);
+  });
+
+  it('is false for an edition in setup', () => {
+    expect(isEditionLive(buildEdition({ status: 'setup' }), START_MS)).toBe(false);
   });
 });
 
