@@ -41,3 +41,4 @@ Swept from the shipping session, which read 149,405 tokens at the merge, under t
 | 35 | implementation | The operator asked for the elevation as a tab and the followed runners elsewhere | transcript: 13:44 UTC | product direction | none | no-op: direction, shipped |
 | 36 | implementation | The operator answered « Reset par un orga » and « Garder Google gagne » | transcript: 13:35, 18:32 UTC | answers to the session's questions | none | no-op: recorded in spec rows 44 and 45 |
 | 37 | implementation | The operator asked for the 2026 GPX and checked the logo had the space | transcript: 13:21 UTC | direction | none | no-op: the invented logo was swept in PR #493's sweep |
+| 38 | post-merge | The sweep added code, so the balance asked for code removed | `scripts/kaizen.sh balance` | a scan for exports used only by their own test | none | fixed: this sweep deletes `nextHourlyTop` and borsouvertures' `listReceivedInstants`, which no code called |

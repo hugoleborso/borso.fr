@@ -5,7 +5,7 @@ detected-at: review
 severity: medium
 related-pr: '#504'
 fix-commits: [self]
-eradication-level: 3
+eradication-level: 1
 eradication-paths: [scripts/kaizen/operator-messages.core.ts, scripts/kaizen/operator-messages.core.test.ts]
 time-to-detect: hours
 tags: [meta, process, self-improvement-loop]
@@ -68,7 +68,7 @@ script, and its inventory carries a row for each correction among them.
 
 ## Eradication
 
-**Type:** a single reader of what the operator typed (level 3). The script
+**Type:** structural impossibility (level 1), for the two shapes seen. The script
 now keys on the harness's own mark of a human turn, `origin.kind`, on both
 shapes: a `user` line and a `queued_command` attachment. A message with
 images keeps its words and says how many images came with it. Compaction
