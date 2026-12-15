@@ -2,12 +2,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import {
-  listListedPages,
-  listLoggedLines,
-  readSavedPage,
-  selectOperatorMessages,
-} from './operator-messages.core';
+import { selectOperatorMessages } from './operator-messages.core';
 
 const sessionId = process.env.CLAUDE_CODE_SESSION_ID;
 if (sessionId === undefined) {
@@ -18,32 +13,24 @@ if (sessionId === undefined) {
 }
 
 const projects = join(homedir(), '.claude', 'projects');
-const transcripts = globSync([`*/${sessionId}.jsonl`, `*/${sessionId}/**/*.jsonl`], {
-  cwd: projects,
-});
-const pages = transcripts.flatMap((transcript) =>
-  listListedPages(readFileSync(join(projects, transcript), 'utf8').split('\n').filter(Boolean)),
+const transcripts = globSync(`*/${sessionId}.jsonl`, { cwd: projects });
+const events: unknown[] = transcripts.flatMap((transcript) =>
+  readFileSync(join(projects, transcript), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line): unknown => JSON.parse(line)),
 );
-
-const listed = pages.map((page) =>
-  readSavedPage('saved' in page ? page.saved : readFileSync(page.spilledTo, 'utf8')),
-);
-const operatorLines = listed
-  .flatMap(selectOperatorMessages)
+const operatorLines = selectOperatorMessages(events)
   .toSorted((first, second) => first.at.localeCompare(second.at))
   .map(
     (message) =>
       `- [${message.at}]${message.isAnswer ? ' (answer)' : ''} ${message.text.replaceAll('\n', ' ')}`,
   );
-const kaizenLines = listed.flatMap(listLoggedLines).map((line) => `- ${line}`);
-const inline = pages.filter((page) => 'saved' in page).length;
 process.stdout.write(
   [
-    `[operator-messages] ${pages.length} list_events page(s) read, ${inline} of them inline`,
+    `[operator-messages] ${transcripts.length} transcript(s) read, ${events.length} line(s)`,
     'Typed by the operator:',
     ...new Set(operatorLines),
-    'Friction the listed sessions logged, committed or not:',
-    ...new Set(kaizenLines),
     '',
   ].join('\n'),
 );

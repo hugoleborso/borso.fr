@@ -62,18 +62,14 @@ Catalogue **every** moment of friction, one row each, from these sources:
 - **Every operator message of the shipping session.** The log holds only what
   the session chose to write down. Find the session from the `Claude-Session:`
   trailer of the PR's commits, or the session link at the end of its body.
-  When the shipping session started this sweep, it is this session's parent
-  and holds its own transcript file. Send `@parent` one message asking for
-  each `user` event of its transcript whose `message.content` is a string,
-  with its timestamp, and wait for the reply. Paging a four-day session from
-  outside reached back two hours on PR #493's sweep (measured). Otherwise,
-  have one subagent list its transcript with the remote-session tool that
-  lists a session's events, `kinds: ["user"]`, paging back with `before_id`
-  until `has_more` is false. Then run
-  `pnpm exec tsx scripts/kaizen/operator-messages.ts`. It reads the pages this
-  session and its subagents listed, from their transcripts, and prints the
-  typed messages, the answers to questions, and every friction line the session
-  logged, late ones included. Give each its own row, classified as a request
+  Run `pnpm exec tsx scripts/kaizen/operator-messages.ts` in the shipping
+  session. It reads that session's own transcript and prints the typed
+  messages, the answers to questions and the artifact comments, with their
+  times. When the shipping session started this sweep, it is this session's
+  parent: send `@parent` one message asking it to run the script and send the
+  output back, and wait for the reply. Paging a four-day session from outside
+  with `list_events` reached back two hours on PR #493's sweep (measured).
+  Give each its own row, classified as a request
   the first brief could have carried, a correction of something shipped, a
   question the session should have asked first, or direction with no lesson.
   When no tool can read the transcript, say so in a row and ask the operator
