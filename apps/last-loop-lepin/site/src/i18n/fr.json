@@ -248,6 +248,7 @@
       "slug-taken": "Une édition avec ce slug existe déjà. Choisis-en un autre.",
       "invalid-input": "Données invalides (vérifier le GPX et les horaires).",
       "invalid-input-detail": "Données invalides → {{summary}}",
+      "ends-before-start": "La fin doit venir après le départ. Vérifie la date de fin.",
       "confirm-live": "Démarrer la course maintenant ? Le classement live devient visible côté spectateur.",
       "confirm-finished": "Terminer la course ? Plus aucun pointage ne sera accepté.",
       "confirm-setup": "Réouvrir l'édition en setup ? Tu pourras modifier le GPX et les horaires de nouveau.",

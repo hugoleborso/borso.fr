@@ -8,6 +8,9 @@ is relative to `apps/last-loop-lepin/`.
 
 - An edition starts before it ends.
 Held by: `edition.service.test.ts` › rejects startsAt >= endsAt on create and on replace, and stores neither
+- An edition that would end before it starts is refused as a bad request that
+  names the reason, never as a server error.
+Held by: `edition.controller.test.ts` › answers 400 ends-before-start, never 500, when an edition would end before it starts
 - An edition's slug is unique, even when two creations arrive at once.
 Held by: `edition.service.test.ts` › createEdition answers EditionAlreadyExistsError to the second of two simultaneous creates
 - An edition that has started can no longer be deleted.

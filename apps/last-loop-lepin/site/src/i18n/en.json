@@ -248,6 +248,7 @@
       "slug-taken": "An edition with this slug already exists. Choose another one.",
       "invalid-input": "Invalid data (check the GPX and the schedule).",
       "invalid-input-detail": "Invalid data → {{summary}}",
+      "ends-before-start": "The end must come after the start. Check the end date.",
       "confirm-live": "Start the race now? The live standings become visible to spectators.",
       "confirm-finished": "End the race? No further punch will be accepted.",
       "confirm-setup": "Reopen the edition in setup? You will be able to change the GPX and the schedule again.",

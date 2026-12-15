@@ -33,6 +33,12 @@ describe('selectEditionWriteError', () => {
     expect(selectEditionWriteError(new ApiError(400, null)).key).toBe('admin.setup.invalid-input');
   });
 
+  it('names an edition that would end before it starts', () => {
+    expect(
+      selectEditionWriteError(new ApiError(400, { error: 'x', reason: 'ends-before-start' })).key,
+    ).toBe('admin.setup.ends-before-start');
+  });
+
   it('reports the error message for an API failure it does not name', () => {
     expect(selectEditionWriteError(new ApiError(500, null)).key).toBe('common.error-detail');
   });

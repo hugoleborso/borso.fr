@@ -25,6 +25,8 @@ import {
   buildEditFormDefaults,
   buildReplaceEditionPayload,
   editionFormValuesSchema,
+  moveEndsAtWithStartsAt,
+  selectScheduleErrorKey,
 } from './edition-form.core';
 import { EditionFormFields } from './EditionFormFields';
 import { useGpxFile } from './useGpxFile';
@@ -129,6 +131,10 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
           startsAt={{
             value: values.startsAt,
             onValueChange: (next) => {
+              form.setFieldValue(
+                'endsAt',
+                moveEndsAtWithStartsAt(values.startsAt, values.endsAt, next),
+              );
               form.setFieldValue('startsAt', next);
             },
             onBlur: () => {
@@ -153,6 +159,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
               void form.validateField('intervalMinutes', 'blur');
             },
           }}
+          scheduleErrorKey={selectScheduleErrorKey(values.startsAt, values.endsAt)}
           isSlugLocked
           gpxLabel={t('admin.setup.gpx-replacement')}
           gpxFile={gpx.file}

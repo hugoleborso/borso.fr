@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
 import type { PhotoRejection } from './runner-form.core';
@@ -12,6 +13,7 @@ export type AdminErrorKey =
   | 'admin.setup.slug-taken'
   | 'admin.setup.invalid-input'
   | 'admin.setup.invalid-input-detail'
+  | 'admin.setup.ends-before-start'
   | 'admin.setup.delete-locked'
   | 'admin.runners.slug-taken'
   | 'admin.runners.bib-taken'
@@ -57,6 +59,8 @@ function isBibTaken(error: unknown): boolean {
   return error instanceof ApiError && bibTakenBodySchema.safeParse(error.body).success;
 }
 
+const endsBeforeStartBodySchema = z.object({ reason: z.literal(EDITION_ENDS_BEFORE_START_REASON) });
+
 function readStatus(error: unknown): number | null {
   if (error instanceof ApiError) return error.status;
   return null;
@@ -72,6 +76,9 @@ export function selectEditionWriteError(error: unknown): AdminErrorMessage {
   if (!(error instanceof ApiError)) return fallbackMessage(error);
   if (error.status === CONFLICT_STATUS) return buildMessage('admin.setup.slug-taken');
   if (error.status !== BAD_REQUEST_STATUS) return fallbackMessage(error);
+  if (endsBeforeStartBodySchema.safeParse(error.body).success) {
+    return buildMessage('admin.setup.ends-before-start');
+  }
   const summary = summariseZodError(error.body);
   if (summary === null) return buildMessage('admin.setup.invalid-input');
   return buildMessage('admin.setup.invalid-input-detail', { summary });

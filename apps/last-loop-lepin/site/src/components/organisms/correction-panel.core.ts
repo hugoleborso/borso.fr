@@ -8,6 +8,13 @@ export function selectToggledRunner(
   return tappedRunnerSlug;
 }
 
+export function countRunnerLoopFinishes(
+  loopFinishes: readonly { readonly runnerSlug: string }[],
+  runnerSlug: string,
+): number {
+  return loopFinishes.filter((loopFinish) => loopFinish.runnerSlug === runnerSlug).length;
+}
+
 // @FollowsBlueprint core-view-intent
 export function selectPunchTone(voidedAt: string | null): PillTone {
   if (voidedAt === null) return 'in-race';

@@ -1,4 +1,4 @@
-import { DEFAULT_INTERVAL_MINUTES } from '@domain/edition-limits.core';
+import { DEFAULT_INTERVAL_MINUTES, isEditionScheduleOrdered } from '@domain/edition-limits.core';
 import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type GpxTrack, parseGpx } from '../helpers/gpx/gpx.core';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
@@ -17,6 +17,7 @@ import {
 import type { GpxMetadata, RaceEdition } from './edition.types';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
 
 function trackJsonOmittingAbsentSeries(track: GpxTrack): GpxMetadata['trackJson'] {
   const base: GpxMetadata['trackJson'] = { points: track.points };
@@ -36,6 +37,11 @@ export class EditionAlreadyExistsError extends Error {
 // @FollowsBlueprint named-domain-error
 export class EditionNotFoundError extends Error {
   override readonly name = 'EditionNotFoundError';
+}
+
+// @FollowsBlueprint named-domain-error
+export class EditionScheduleInvertedError extends Error {
+  override readonly name = 'EditionScheduleInvertedError';
 }
 
 // @FollowsBlueprint named-domain-error
@@ -63,8 +69,8 @@ export interface CreateEditionInput {
 
 // @FollowsBlueprint service-orchestration
 export async function createEdition(input: CreateEditionInput): Promise<RaceEdition> {
-  if (input.startsAt.getTime() >= input.endsAt.getTime()) {
-    throw new Error('startsAt must precede endsAt');
+  if (!isEditionScheduleOrdered(input.startsAt, input.endsAt)) {
+    throw new EditionScheduleInvertedError('startsAt must precede endsAt');
   }
 
   const track = parseGpx(input.gpxXml);
@@ -175,8 +181,8 @@ export async function replaceSetupEdition(
   slug: string,
   input: UpdateSetupEditionInput,
 ): Promise<RaceEdition> {
-  if (input.startsAt.getTime() >= input.endsAt.getTime()) {
-    throw new Error('startsAt must precede endsAt');
+  if (!isEditionScheduleOrdered(input.startsAt, input.endsAt)) {
+    throw new EditionScheduleInvertedError('startsAt must precede endsAt');
   }
   const existing = await getEdition(slug);
   if (existing.status !== 'setup') throw new EditionNotInSetupError(slug);

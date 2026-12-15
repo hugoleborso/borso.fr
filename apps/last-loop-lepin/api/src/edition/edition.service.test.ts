@@ -11,6 +11,7 @@ import {
   EditionAlreadyExistsError,
   EditionNotFoundError,
   EditionNotInSetupError,
+  EditionScheduleInvertedError,
   getAllEditions,
   getEdition,
   removeSetupEdition,
@@ -55,7 +56,7 @@ describe('edition.service', () => {
     const endingBeforeTheStart = new Date('2026-09-19T05:00:00+02:00');
     await expect(
       createEdition({ ...input('lepin-svc-inverted'), endsAt: endingBeforeTheStart }),
-    ).rejects.toThrow(/startsAt must precede endsAt/);
+    ).rejects.toBeInstanceOf(EditionScheduleInvertedError);
     expect(await getAllEditions()).toEqual([]);
 
     await createEdition(input());
@@ -65,7 +66,7 @@ describe('edition.service', () => {
         startsAt: input().startsAt,
         endsAt: endingBeforeTheStart,
       }),
-    ).rejects.toThrow(/startsAt must precede endsAt/);
+    ).rejects.toBeInstanceOf(EditionScheduleInvertedError);
     expect((await getEdition('lepin-svc-1')).endsAt).toEqual(input().endsAt);
   });
 
