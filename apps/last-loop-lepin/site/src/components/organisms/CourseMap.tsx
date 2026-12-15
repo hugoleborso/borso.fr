@@ -115,7 +115,7 @@ function fitTrack(map: L.Map, latLngs: readonly L.LatLngTuple[]): void {
 
 interface BasemapTarget {
   readonly layer: L.LayerGroup;
-  readonly readChosenBasemap: () => BasemapId;
+  readonly readChosenBasemap: () => BasemapId | null;
   readonly onDrawnBoundsChange: (bounds: L.LatLngBounds | null) => void;
 }
 
@@ -176,6 +176,7 @@ export function CourseMap({
       });
       map.createPane(BASEMAP_PANE).style.zIndex = BASEMAP_PANE_Z_INDEX;
       let drawnBounds: L.LatLngBounds | null = null;
+      let isAttached = true;
       let isWholeTrackShown = true;
       let isMovedByCode = false;
       const moveByCode = (move: () => void) => {
@@ -191,7 +192,7 @@ export function CourseMap({
       });
       const basemapTarget: BasemapTarget = {
         layer: L.layerGroup().addTo(map),
-        readChosenBasemap: () => chosenBasemapRef.current,
+        readChosenBasemap: () => (isAttached ? chosenBasemapRef.current : null),
         onDrawnBoundsChange: (bounds) => {
           drawnBounds = bounds;
           moveByCode(() => {
@@ -242,6 +243,7 @@ export function CourseMap({
       });
       frameWatcher.observe(container);
       return () => {
+        isAttached = false;
         frameWatcher.disconnect();
         map.remove();
         runnerLayerRef.current = null;
