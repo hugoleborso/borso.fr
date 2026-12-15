@@ -107,6 +107,11 @@
       "did-not-start": "DNS"
     }
   },
+  "course-card": {
+    "label": "Course view",
+    "map": "Map",
+    "elevation": "Elevation"
+  },
   "course-map": {
     "track-pending": "Track to come.",
     "aria-label": "Loop track, {{distance}}",

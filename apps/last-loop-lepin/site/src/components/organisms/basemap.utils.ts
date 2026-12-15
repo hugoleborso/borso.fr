@@ -24,6 +24,8 @@ export interface BasemapStorage {
 
 export type CoordinatePair = [number, number];
 
+export type CoordinateBounds = [CoordinatePair, CoordinatePair];
+
 const DEFAULT_BASEMAP: BasemapId = 'topo';
 const IGN_WMTS_URL = 'https://data.geopf.fr/wmts';
 const IGN_MAXIMUM_NATIVE_ZOOM = 19;
@@ -96,6 +98,20 @@ export function pairCoordinates(flatLine: readonly number[]): CoordinatePair[] {
     pendingLatitude = null;
   }
   return pairs;
+}
+
+export function measureLinesBounds(
+  flatLines: readonly (readonly number[])[],
+): CoordinateBounds | null {
+  const [first, ...rest] = flatLines.flatMap(pairCoordinates);
+  if (first === undefined) return null;
+  return rest.reduce<CoordinateBounds>(
+    ([[south, west], [north, east]], [latitude, longitude]) => [
+      [Math.min(south, latitude), Math.min(west, longitude)],
+      [Math.max(north, latitude), Math.max(east, longitude)],
+    ],
+    [first, first],
+  );
 }
 
 export function parseBasemap(candidate: string | null): BasemapId {

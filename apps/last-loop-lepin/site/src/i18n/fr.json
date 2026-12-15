@@ -107,6 +107,11 @@
       "did-not-start": "DNS"
     }
   },
+  "course-card": {
+    "label": "Vue du parcours",
+    "map": "Carte",
+    "elevation": "Dénivelé"
+  },
   "course-map": {
     "track-pending": "Tracé à venir.",
     "aria-label": "Tracé de la boucle, {{distance}}",

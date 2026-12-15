@@ -14,20 +14,15 @@ interface ElevationProfileProps {
 
 const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
 
-const VIEWBOX_WIDTH_PER_HEIGHT = 4;
-const VIEWBOX_HEIGHT = 200;
-const VIEWBOX_WIDTH = VIEWBOX_HEIGHT * VIEWBOX_WIDTH_PER_HEIGHT;
-const MIN_HEIGHT_PX = 200;
-const AVATAR_RADIUS_PX = 10;
+const VIEWBOX_WIDTH = 480;
+const VIEWBOX_HEIGHT = 440;
+const AVATAR_RADIUS_PX = 12;
 const RADII_PER_DIAMETER = 2;
 const AVATAR_DIAMETER_PX = AVATAR_RADIUS_PX * RADII_PER_DIAMETER;
-const AVATAR_FONT_PX = 11;
+const AVATAR_FONT_PX = 13;
 const GRADIENT_ID = 'elevation-fill';
 const PASTILLE_SHADOW_ID = 'elevation-pastille-shadow';
 const EMPTY_ELEVATIONS: readonly number[] = [];
-
-const FRAME_STYLE = { minHeight: MIN_HEIGHT_PX } as const;
-const PLACEHOLDER_STYLE = { height: MIN_HEIGHT_PX } as const;
 
 // @FollowsBlueprint organism-presentational
 export function ElevationProfile({
@@ -54,9 +49,9 @@ export function ElevationProfile({
   );
 
   return (
-    <div className="flex flex-col flex-1 overflow-auto p-0 bg-bg-elev" style={FRAME_STYLE}>
+    <div className="flex h-full flex-col bg-bg-elev">
       <Show when={!hasSamples}>
-        <div className="flex items-center justify-center text-ink-3" style={PLACEHOLDER_STYLE}>
+        <div className="flex flex-1 items-center justify-center text-ink-3">
           {t('elevation.unavailable')}
         </div>
       </Show>
