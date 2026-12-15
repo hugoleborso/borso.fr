@@ -57,7 +57,7 @@ function locateCallerCheckout(input: HookInput): string {
 }
 
 function logRefusals(outcome: HookOutcome, input: HookInput): void {
-  if (process.env['KAIZEN_LOG_REFUSALS'] === '0' || outcome.refusals.length === 0) return;
+  if (input.session_id === undefined || outcome.refusals.length === 0) return;
   const checkout = locateCallerCheckout(input);
   for (const { rule, summary } of outcome.refusals) {
     const logged = runCommand(join(checkout, 'scripts/kaizen.sh'), [
