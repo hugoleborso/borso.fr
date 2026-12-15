@@ -48,8 +48,8 @@ const MONTHS_CLASS = 'flex flex-col gap-1 uppercase tracking-[0.12em]';
 const VENUE_LINK_CLASS =
   'flex items-center gap-2 font-display italic underline decoration-1 underline-offset-4';
 const ACTIONS_CLASS =
-  'fixed inset-x-0 bottom-0 z-10 flex gap-2.5 bg-linear-to-t from-paper from-80% to-transparent px-5 pt-4 ' +
-  'pb-[max(28px,env(safe-area-inset-bottom))] ticket-split:static ticket-split:mt-auto ticket-split:flex-wrap ticket-split:bg-none ticket-split:px-12 ticket-split:pt-9 ticket-split:pb-9 md:ticket-stacked:mx-auto md:ticket-stacked:max-w-120';
+  'fixed inset-x-0 bottom-0 z-10 flex flex-wrap gap-2.5 bg-linear-to-t from-paper from-80% to-transparent px-5 pt-4 ' +
+  'pb-[max(28px,env(safe-area-inset-bottom))] ticket-split:static ticket-split:mt-auto ticket-split:bg-none ticket-split:px-12 ticket-split:pt-9 ticket-split:pb-9 md:ticket-stacked:mx-auto md:ticket-stacked:max-w-120';
 const COUPON_CLASS =
   'block p-2 bg-highlight text-on-highlight ticket-split:rounded-bl-none ticket-split:rounded-br-sheet-inset';
 const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size';

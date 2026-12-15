@@ -1161,6 +1161,9 @@
     "signUpSheetTitle": "{{venue}} · {{date}}",
     "calendarShort": "Calendar",
     "addToCalendar": "Add to my calendar",
+    "googleCalendarShort": "Google",
+    "googleCalendar": "Google Calendar",
+    "addToGoogleCalendar": "Add to Google Calendar",
     "signUpFriend": "A friend",
     "signUpFriendLabel": "Sign up a friend"
   },

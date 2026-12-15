@@ -114,7 +114,7 @@ describe('the public concert sign-up page', () => {
     expect(screen.getByText('28')).toBeTruthy();
     expect(screen.getByText('November')).toBeTruthy();
     expect(screen.getByText('Saturday')).toBeTruthy();
-    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getAllByRole('link')).toHaveLength(3);
   });
 
   it('offers the concert as a calendar file, opened in place', async () => {
@@ -125,6 +125,16 @@ describe('the public concert sign-up page', () => {
       `/api/concert-registrations/concerts/${NEXT_CONCERT.sessionId}/calendar`,
     );
     expect(calendar.getAttribute('target')).toBeNull();
+  });
+
+  it('offers the concert as a prefilled Google Calendar event, opened in a new tab', async () => {
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)));
+    const google = await screen.findByRole('link', { name: 'Google Calendar' });
+    expect(google.getAttribute('title')).toBe('Add to Google Calendar');
+    expect(google.getAttribute('href')).toMatch(
+      /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/,
+    );
+    expect(google.getAttribute('target')).toBe('_blank');
   });
 
   it('moves the message after the prize coupon on a stacked ticket only when the concert has a poster', async () => {

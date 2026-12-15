@@ -1,6 +1,7 @@
 /** @Feature concert-registrations */
 
 import { BAND_TIME_ZONE } from '@domain/band-time-zone.core';
+import { computeConcertEnd, describeConcertSummary } from '@domain/concert-calendar-event.core';
 import type { ConcertPrizeIcon } from '@domain/concert-prize.core';
 import type { IconName } from '../../components/atoms/Icon';
 
@@ -15,6 +16,9 @@ export interface TicketDate {
 export type TicketLayout = 'poster' | 'date';
 
 const MAP_SEARCH_URL = 'https://www.google.com/maps/search/';
+const GOOGLE_CALENDAR_TEMPLATE_URL = 'https://calendar.google.com/calendar/render';
+const ISO_SEPARATORS = /[-:]/g;
+const ISO_MILLISECONDS = /\.\d{3}/;
 const ON_THE_HOUR = 0;
 const MINUTE_DIGITS = 2;
 const FRENCH = 'fr';
@@ -58,6 +62,28 @@ export function buildVenueMapUrl(venue: string): string {
 
 export function buildConcertCalendarUrl(apiBase: string, sessionId: string): string {
   return `${apiBase}/api/concert-registrations/concerts/${encodeURIComponent(sessionId)}/calendar`;
+}
+
+export interface GoogleCalendarEvent {
+  readonly date: string;
+  readonly venue: string | null;
+  readonly message: string | null;
+}
+
+function formatGoogleCalendarTime(date: Date): string {
+  return date.toISOString().replace(ISO_SEPARATORS, '').replace(ISO_MILLISECONDS, '');
+}
+
+export function buildGoogleCalendarUrl(concert: GoogleCalendarEvent): string {
+  const start = new Date(concert.date);
+  const query = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: describeConcertSummary(concert.venue),
+    dates: `${formatGoogleCalendarTime(start)}/${formatGoogleCalendarTime(computeConcertEnd(start))}`,
+  });
+  if (concert.venue !== null) query.set('location', concert.venue);
+  if (concert.message !== null) query.set('details', concert.message);
+  return `${GOOGLE_CALENDAR_TEMPLATE_URL}?${query.toString()}`;
 }
 
 export function selectTicketLayout(posterUrl: string | null): TicketLayout {
