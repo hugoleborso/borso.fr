@@ -75,31 +75,22 @@ function readArtifactComments(block: unknown): OperatorMessage[] {
   }));
 }
 
-function readTyped(content: unknown): string | null {
+function readTyped(content: unknown, isHuman = false): string | null {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return null;
   const texts = content.flatMap((block) => {
     const text = textBlockSchema.safeParse(block);
     return text.success ? [text.data.text] : [];
   });
-  return texts.length === content.length ? texts.join('\n') : null;
-}
-
-function readHumanTurn(content: unknown): string {
-  if (typeof content === 'string') return content;
-  if (!Array.isArray(content)) return '';
-  const texts = content.flatMap((block) => {
-    const text = textBlockSchema.safeParse(block);
-    return text.success ? [text.data.text] : [];
-  });
   const images = content.length - texts.length;
-  return [...texts, ...(images > 0 ? [`(${images} image(s) attached)`] : [])].join('\n');
+  if (images === 0) return texts.join('\n');
+  return isHuman ? [...texts, `(${images} image(s) attached)`].join('\n') : null;
 }
 
 function readQueuedCommand(raw: unknown): OperatorMessage[] {
   const queued = queuedCommandSchema.safeParse(raw);
   if (!queued.success) return [];
-  const text = stripHarnessWrappers(readHumanTurn(queued.data.attachment.prompt));
+  const text = stripHarnessWrappers(readTyped(queued.data.attachment.prompt, true) ?? '');
   return isTypedByTheOperator(text) ? [{ at: queued.data.timestamp, text, isAnswer: false }] : [];
 }
 
@@ -113,7 +104,7 @@ export function selectOperatorMessages(transcript: readonly unknown[]): Operator
       return [];
     }
     const { content } = message;
-    const typedRaw = origin?.kind === 'human' ? readHumanTurn(content) : readTyped(content);
+    const typedRaw = readTyped(content, origin?.kind === 'human');
     const typed = typedRaw === null ? null : stripHarnessWrappers(typedRaw);
     if (typed !== null) {
       return isTypedByTheOperator(typed) ? [{ at, text: typed, isAnswer: false }] : [];

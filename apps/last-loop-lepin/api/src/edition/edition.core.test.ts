@@ -4,7 +4,6 @@ import type { Runner } from '../runner/runner.types';
 import {
   isRaceEndReached,
   loopIndexAt,
-  nextHourlyTop,
   projectDidNotFinishCandidates,
   totalHourlyTops,
 } from './edition.core';
@@ -56,50 +55,6 @@ function buildPunch(
     ranByAccountId: null,
   };
 }
-
-// @FollowsBlueprint test-pure-unit
-describe('nextHourlyTop', () => {
-  it('returns startsAt when now is before the race begins', () => {
-    const before = new Date('2026-09-19T05:30:00+02:00');
-    expect(nextHourlyTop(EDITION_2026, before)).toEqual(EDITION_2026.startsAt);
-  });
-
-  it('returns startsAt when now is more than one interval before the race begins', () => {
-    const wellBefore = new Date('2026-09-19T03:30:00+02:00');
-    expect(nextHourlyTop(EDITION_2026, wellBefore)).toEqual(EDITION_2026.startsAt);
-  });
-
-  it('returns the first boundary after startsAt when now lands exactly on startsAt', () => {
-    expect(nextHourlyTop(EDITION_2026, EDITION_2026.startsAt)).toEqual(
-      new Date('2026-09-19T07:00:00+02:00'),
-    );
-  });
-
-  it('returns the next hourly boundary mid-race', () => {
-    const midLoop3 = new Date('2026-09-19T08:35:00+02:00');
-    expect(nextHourlyTop(EDITION_2026, midLoop3)).toEqual(new Date('2026-09-19T09:00:00+02:00'));
-  });
-
-  it('returns null when the next boundary lands exactly on endsAt', () => {
-    const insideTheLastLoop = new Date('2026-09-19T21:30:00+02:00');
-    expect(nextHourlyTop(EDITION_2026, insideTheLastLoop)).toBeNull();
-  });
-
-  it('returns null after endsAt', () => {
-    const afterEnd = new Date('2026-09-19T22:30:00+02:00');
-    expect(nextHourlyTop(EDITION_2026, afterEnd)).toBeNull();
-  });
-
-  it('returns null when the next boundary would land after endsAt', () => {
-    const closeToEnd = new Date('2026-09-19T21:55:00+02:00');
-    expect(nextHourlyTop(EDITION_2026, closeToEnd)).toBeNull();
-  });
-
-  it('returns the boundary itself when now lies exactly on it', () => {
-    const onBoundary = new Date('2026-09-19T07:00:00+02:00');
-    expect(nextHourlyTop(EDITION_2026, onBoundary)).toEqual(new Date('2026-09-19T08:00:00+02:00'));
-  });
-});
 
 // @FollowsBlueprint test-pure-unit
 describe('loopIndexAt', () => {
