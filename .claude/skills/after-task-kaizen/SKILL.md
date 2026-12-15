@@ -209,7 +209,8 @@ check that only guards the harness.
 - **A mechanism that changes how the operator works is his call.** That is one
   that changes when he is asked for something, when CI or a preview runs, or
   what a session waits for. Write its entry in analysis mode, ask him one
-  closed question, and build only the option he picks.
+  closed question, and build only the option he picks. Which rows a validator
+  reruns is not his call. He answered "never ask me" to it on 2026-12-15.
 - **No option hands the operator a task per pull request**, such as a manual
   check or a device walk-through. Ship a detection that needs nobody, such as
   a check the app runs on itself and reports to Sentry.
