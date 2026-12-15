@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, PASS, refuse } from '../check.core.ts';
-import { listSimpleCommands } from '../shell-command.core.ts';
+import { listShellCalls } from '../shell-command.core.ts';
 
 const RULE = 'no-prettier';
 const OXFMT_BINARY = 'node_modules/.bin/oxfmt';
@@ -25,8 +25,11 @@ export const noPrettier: Check = {
   run(input, world) {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string' || world.readText(OXFMT_BINARY) === null) return PASS;
-    const commands = listSimpleCommands(command);
-    if (!commands.some(({ name, args }) => isRunningPrettier([name, ...args]))) return PASS;
+    const calls = listShellCalls(command).map(({ name, words }) => [
+      name,
+      ...words.map(({ value }) => value),
+    ]);
+    if (!calls.some((call) => isRunningPrettier(call))) return PASS;
     return refuse(RULE, 'ran Prettier in a repository that formats with oxfmt', [
       'This repository formats with oxfmt, and Prettier rewrites lines oxfmt leaves alone.',
       'Format only the files you changed, with oxfmt:',

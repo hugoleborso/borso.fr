@@ -6,7 +6,7 @@ import {
   WORDY_ARTBOARD_LIMIT,
   type WordyArtboard,
 } from '../../mockup/mockup-copy.core.ts';
-import { type Check, type HookInput, type HookWorld, PASS } from '../check.core.ts';
+import { type Check, type HookInput, type HookWorld, PASS, isRecord } from '../check.core.ts';
 
 const MOCKUP_SUFFIX = '.dc.html';
 
@@ -14,10 +14,6 @@ interface PublishedSources {
   readonly workingDirectory: string;
   readonly root: string | undefined;
   readonly paths: readonly string[];
-}
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isOptionalText(value: unknown): value is string | undefined {

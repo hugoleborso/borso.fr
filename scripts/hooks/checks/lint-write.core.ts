@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { basename, dirname } from 'node:path';
-import { type Check, type HookWorld, PASS } from '../check.core.ts';
+import { type Check, type HookWorld, PASS, isRecord } from '../check.core.ts';
 import { AGENT_WORKTREE_ROOT } from './worktree-dependencies.core.ts';
 
 const LINTABLE_FILE = /\.(ts|tsx|js|jsx|mjs|cjs)$/u;
@@ -14,15 +14,6 @@ const WRITE_CONFIG = '.oxlintrc.write.json';
 interface ProjectFile {
   readonly root: string;
   readonly path: string;
-}
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return (
-    typeof value === 'object' &&
-    // Stryker disable next-line ConditionalExpression: equivalent mutant, no null reaches this guard with an outcome to change, because parseConfig answers null for a null config either way and a null options field becomes {} before it is checked.
-    value !== null &&
-    !Array.isArray(value)
-  );
 }
 
 function parseConfig(text: string): Readonly<Record<string, unknown>> | null {

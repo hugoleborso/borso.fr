@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import {
-  listShellCalls,
-  listSimpleCommands,
-  stripHeredocBodies,
-  stripStringBodies,
-} from './shell-command.core.ts';
+import { listShellCalls, stripHeredocBodies, stripStringBodies } from './shell-command.core.ts';
 
 // @FollowsBlueprint test-pure-unit
+function listSimpleCommands(command: string): { name: string; args: string[] }[] {
+  return listShellCalls(command).map(({ name, words }) => ({
+    name,
+    args: words.map(({ value }) => value),
+  }));
+}
+
 describe('listSimpleCommands', () => {
   it('lists every command of a chain, a pipeline and a substitution', () => {
     expect(listSimpleCommands('cd a && git push origin x | tail -3; echo $(pkill node)')).toEqual([
@@ -93,6 +95,32 @@ describe('listShellCalls', () => {
       true,
       false,
       true,
+    ]);
+  });
+
+  it('reads a variable the same command assigned a literal value, as the shell would', () => {
+    const calls = listShellCalls(
+      `D='/tmp/a b' 2>/dev/null && B="$D/body.md"; gh x $D \${D}/c "$B" \${D%/*} '$D' $U; D=$(pwd); gh y $D; T=(a); gh z $T`,
+    );
+
+    expect(calls.filter(({ name }) => name === 'gh').map(({ words }) => words)).toEqual([
+      [
+        { value: 'x', isExpanded: false },
+        { value: '/tmp/a b', isExpanded: false },
+        { value: '/tmp/a b/c', isExpanded: false },
+        { value: '/tmp/a b/body.md', isExpanded: false },
+        { value: '${D%/*}', isExpanded: true },
+        { value: '$D', isExpanded: false },
+        { value: '$U', isExpanded: true },
+      ],
+      [
+        { value: 'y', isExpanded: false },
+        { value: '$D', isExpanded: true },
+      ],
+      [
+        { value: 'z', isExpanded: false },
+        { value: '$T', isExpanded: true },
+      ],
     ]);
   });
 

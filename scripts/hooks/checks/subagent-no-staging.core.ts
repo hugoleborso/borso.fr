@@ -1,6 +1,13 @@
 // @FollowsBlueprint utils-pure-module
 import { posix } from 'node:path';
-import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
+import {
+  type Check,
+  type HookWorld,
+  PASS,
+  refuse,
+  type Verdict,
+  readGitPath,
+} from '../check.core.ts';
 import { stripStringBodies } from '../shell-command.core.ts';
 
 const RULE = 'subagent-no-staging';
@@ -35,11 +42,6 @@ function findExistingAncestor(world: HookWorld, directory: string): string {
     target = posix.dirname(target);
   }
   return target;
-}
-
-function readGitPath(world: HookWorld, directory: string, flag: string): string {
-  const result = world.run('git', ['-C', directory, 'rev-parse', '--path-format=absolute', flag]);
-  return result.status === 0 ? result.stdout.trim() : '';
 }
 
 export const subagentNoStaging: Check = {

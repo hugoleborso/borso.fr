@@ -66,7 +66,7 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
    Design canvas copy does not render on its own: each `project/*.dc.html`
    loads `./support.js`, which the Design viewer serves and the artifact does
    not publish. So also render the boards the spec leans on with
-   `/artifact-emulator` (type files plus `project/`, one `--click` per
+   `anthropic-skills:artifact-emulator`, a synced skill outside `.claude/skills/` (type files plus `project/`, one `--click` per
    artboard), copy the PNGs into `<evidence_dir>/design/`, and pass that folder
    as `design_screenshots`. If the emulator stops, pass none and say so.
    **Leave the served code alone until the report is back.** The dev server

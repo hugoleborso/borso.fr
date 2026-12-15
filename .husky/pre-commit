@@ -46,7 +46,9 @@ trap 'rm -rf "$results"' EXIT
 # anything another reads. The longest ones set the commit's wall time, so every
 # other check runs at a lower priority and yields the CPU to them. Each check's
 # output is held back and printed in the order below once all have finished,
-# so a failure reads the same as it would if they ran one after another.
+# so a failure reads the same as it would if they ran one after another. A check
+# that passes prints nothing: eight branch logs record agents sending a chatty
+# commit to /dev/null, which also threw away the refusals.
 cores=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
 max_parallel=$((cores * 2))
 LONGEST_CHECKS='oxlint typecheck-tooling node-checks'
@@ -427,9 +429,9 @@ failed=''
 for check in "$results"/*.check; do
   [ -f "$check" ] || continue
   slot="${check%.check}"
-  cat "$slot.out"
   read -r status <"$slot.result"
   if [ "$status" -ne 0 ]; then
+    cat "$slot.out"
     failed="${failed} $(sed -n 1p "$check")"
     # A refusal with no reason is the gate crashing, not judging: PR #354 lost
     # a round to check-spec-records.sh, where grep found no CREATE TABLE under

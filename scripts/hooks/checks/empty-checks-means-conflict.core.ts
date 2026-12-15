@@ -1,16 +1,8 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS, type Verdict } from '../check.core.ts';
+import { type Check, PASS, type Verdict, isRecord, isAbsent } from '../check.core.ts';
 
 const CHECK_METHODS: ReadonlySet<unknown> = new Set(['get_check_runs', 'get_status']);
 const INTEGER = /^-?[0-9]+$/u;
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isJqAbsent(value: unknown): boolean {
-  return value === undefined || value === null || value === false;
-}
 
 function parseJson(text: string): unknown {
   try {
@@ -28,7 +20,7 @@ export function parseChecksResponse(response: unknown): unknown {
 }
 
 function renderJqText(value: unknown): string {
-  if (isJqAbsent(value)) return '';
+  if (isAbsent(value)) return '';
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
@@ -96,7 +88,7 @@ come back. See https://github.com/hugoleborso/borso.fr/blob/main/docs/knowledge/
 }
 
 function readPullRequest(pullNumber: unknown): string {
-  return isJqAbsent(pullNumber) ? 'the pull request' : renderJqText(pullNumber);
+  return isAbsent(pullNumber) ? 'the pull request' : renderJqText(pullNumber);
 }
 
 export const emptyChecksMeansConflict: Check = {

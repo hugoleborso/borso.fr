@@ -23,7 +23,6 @@ function runGate(directory: string, ...paths: string[]): number {
     execFileSync(GATE, paths, {
       cwd: directory,
       stdio: 'pipe',
-      env: { ...process.env, KAIZEN_LOG_REFUSALS: '0' },
     });
     return 0;
   } catch (error) {

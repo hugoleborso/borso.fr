@@ -189,9 +189,9 @@ overlaps with `merge into <slug>`. Three sharp entries beat ten thin ones.
 [`/dantotsu`](../dantotsu/SKILL.md) in fix mode, and ship its eradication as
 code in this PR. Take a tag from `grep -h '^tags:' docs/dantotsus/*.md | sort -u`
 when one fits. Write the level's name beside its number in the entry's
-*Eradication* block, as in the PR's *Shipped* table. Feed a guard hook its
-proof with `KAIZEN_LOG_REFUSALS=0`, or the proof lands in the friction log as
-friction. Never add a check that only guards the harness.
+*Eradication* block, as in the PR's *Shipped* table. A proof fed to
+`scripts/hooks/hook.ts` without a `session_id` logs no refusal. Never add a
+check that only guards the harness.
 
 - **Look for a library before writing a check.** When a draft eradication is
   a lint rule, a hook, a CI script or a helper of our own, first ask whether a
@@ -209,7 +209,8 @@ friction. Never add a check that only guards the harness.
 - **A mechanism that changes how the operator works is his call.** That is one
   that changes when he is asked for something, when CI or a preview runs, or
   what a session waits for. Write its entry in analysis mode, ask him one
-  closed question, and build only the option he picks.
+  closed question, and build only the option he picks. Which rows a validator
+  reruns is not his call. He answered "never ask me" to it on 2026-12-15.
 - **No option hands the operator a task per pull request**, such as a manual
   check or a device walk-through. Ship a detection that needs nobody, such as
   a check the app runs on itself and reports to Sentry.
@@ -237,7 +238,7 @@ the operator waives it, and his words go in the sweep's `balance-waiver.md`.
 `pnpm exec tsx scripts/quality/working-conditions.ts --check` must pass. Three unfiled lines
 about one wall are a wall to add to `docs/quality/working-conditions.md`.
 
-Fill [`template.md`](./template.md) into the body file you post, and check it
+A sweep that changes `apps/*/api/` runs `/technical-validation` before it opens the pull request, or the `api-validation` hook refuses it. Fill [`template.md`](./template.md) into the body file you post, end it with the attribution lines the session's reminder gives, and check it
 with `pnpm exec tsx scripts/pr/check-pr-body.ts body.md --title '<title>'`.
 
 Apply the `kaizen` label with
