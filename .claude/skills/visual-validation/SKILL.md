@@ -50,7 +50,13 @@ visible result.
 4. **Dispatch the `visual-validator` agent** with the absolute paths, the dev
    URL and the seeded sign-in. When the spec links a claude.ai design
    artifact, read it first with the Artifact tool's `read` action and pass the
-   saved file as `design_path`, because the agent has no Artifact tool.
+   saved file as `design_path`, because the agent has no Artifact tool. A
+   Design canvas copy does not render on its own: each `project/*.dc.html`
+   loads `./support.js`, which the Design viewer serves and the artifact does
+   not publish. So also render the boards the spec leans on with
+   `/artifact-emulator` (type files plus `project/`, one `--click` per
+   artboard), copy the PNGs into `<evidence_dir>/design/`, and pass that folder
+   as `design_screenshots`. If the emulator stops, pass none and say so.
    **Leave the served code alone until the report is back.** The dev server
    reloads on every save, so an edit made meanwhile puts two builds in one
    report.

@@ -8,7 +8,7 @@ const VALIDATIONS = [
 ];
 
 function refuseBriefThatValidates(prompt: string, agentType: string): Verdict {
-  const validation = VALIDATIONS.find(({ skill }) => prompt.includes(`/${skill}`));
+  const validation = VALIDATIONS.find(({ skill }) => prompt.includes(skill));
   const isValidator = VALIDATIONS.some(({ validator }) => validator === agentType);
   if (validation === undefined || isValidator) return PASS;
   const { skill, validator } = validation;
@@ -16,7 +16,7 @@ function refuseBriefThatValidates(prompt: string, agentType: string): Verdict {
     `/${skill} dispatches the isolated ${validator} agent, and the subagent this brief starts has no Agent tool.`,
     'On PR #494 such a subagent reviewed its own fixes, and two of its four reports were not isolated.',
     `Run /${skill} here in the main session, or call Agent with subagent_type "${validator}".`,
-    'A brief that only says the main session validates afterwards can say "validation" without the slash.',
+    'A brief that only says the main session validates afterwards can say "validation" without naming the skill.',
   ]);
 }
 

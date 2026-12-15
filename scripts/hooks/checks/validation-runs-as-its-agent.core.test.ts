@@ -42,9 +42,27 @@ describe('validationRunsAsItsAgent', () => {
         '[validation-runs-as-its-agent] /technical-validation dispatches the isolated technical-validator agent, and the subagent this brief starts has no Agent tool.',
         '[validation-runs-as-its-agent] On PR #494 such a subagent reviewed its own fixes, and two of its four reports were not isolated.',
         '[validation-runs-as-its-agent] Run /technical-validation here in the main session, or call Agent with subagent_type "technical-validator".',
-        '[validation-runs-as-its-agent] A brief that only says the main session validates afterwards can say "validation" without the slash.',
+        '[validation-runs-as-its-agent] A brief that only says the main session validates afterwards can say "validation" without naming the skill.',
       ],
     });
+  });
+
+  it('refuses a brief that names the skill without its slash, as on PR #493', () => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: { prompt: 'Then run the technical-validation skill on the branch.' },
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toMatchObject({ kind: 'refuse' });
+  });
+
+  it('lets a brief through that only says the main session validates afterwards', () => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: { prompt: 'Fix the findings; the main session runs validation afterwards.' },
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toEqual({ kind: 'pass' });
   });
 
   it('names the subagent type and the visual validator for a /visual-validation brief', () => {

@@ -23,6 +23,7 @@ INPUTS:
 - evidence_dir: {{evidence_dir}}     # absolute path; save all screenshots here
 - fail_url:     {{fail_url}}         # URL folder a FAIL row cites its screenshot under
 - design_path:  {{design_path}}      # only when the spec links a design artifact; omit the line otherwise
+- design_screenshots: {{design_screenshots}}  # rendered boards of that design, when the emulator ran; omit the line otherwise
 
 Read the spec, build the assertion list per your standard, drive agent-browser, capture evidence inside evidence_dir as absolute paths, and write the report at report_path. Return only the report path.
 

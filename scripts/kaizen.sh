@@ -20,10 +20,12 @@
 # (the-sweep-handed-a-log-it-had-already-read). A file named after its branch
 # holds that branch's lines and no other, and goes wherever the branch goes.
 #
-# One branch, one file. An agent in its own worktree is on its own branch and
-# writes its own file, so the main session merging that worktree adds a file and
-# never meets a conflict. No merge driver is needed, and none is used: GitHub's
-# merge applies none (the-union-merge-only-this-checkout-could-see).
+# One branch, one file. A Claude Code agent worktree is on a throwaway branch
+# `worktree-agent-<id>`, so its lines go to the main checkout's log, the branch
+# the pull request ships. Each line is one O_APPEND write, so the main session
+# and its agents share the file without a conflict. No merge driver is needed,
+# and none is used: GitHub's merge applies none
+# (the-union-merge-only-this-checkout-could-see).
 #
 # A new log is registered with `git add -N`, so `git status`, `git commit -a`
 # and the merge hook's uncommitted-work check see it from its first line.
@@ -61,11 +63,14 @@ DEFAULT_BRANCH="main"
 USAGE='usage: scripts/kaizen.sh log [--from <label>] --where "<command, URL, screen or file:line>" "<what you saw>" | show | balance [<base-ref>]'
 
 # The checkout and branch that own the log. A validator's worktree is reset
-# onto a commit, so its lines go to the checkout it came from, listed first.
+# onto a commit and an agent's sits on a throwaway branch, so their lines go to
+# the checkout they came from, listed first.
 log_owner() {
   LOG_ROOT="$REPO_ROOT"
-  git -C "$LOG_ROOT" symbolic-ref -q HEAD >/dev/null ||
-    LOG_ROOT="$(git -C "$REPO_ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')"
+  case "$(git -C "$LOG_ROOT" symbolic-ref --short -q HEAD || true)" in
+    '' | worktree-agent-*)
+      LOG_ROOT="$(git -C "$REPO_ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')" ;;
+  esac
   LOG_BRANCH="$(git -C "$LOG_ROOT" symbolic-ref --short -q HEAD || true)"
   LOG_PATH="$LOG_DIRECTORY/$LOG_BRANCH.md"
   if [ -z "$LOG_BRANCH" ] || [ "$LOG_BRANCH" = "$DEFAULT_BRANCH" ]; then

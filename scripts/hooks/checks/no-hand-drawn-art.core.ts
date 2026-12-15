@@ -3,8 +3,14 @@ import { type Check, PASS, refuse } from '../check.core.ts';
 import { isTestFile } from '../../test-file.core.ts';
 
 const RULE = 'no-hand-drawn-art';
-const SITE_SOURCE = /\/apps\/[^/]+\/site\/src\/.*\.(tsx|ts|svg)$/u;
+const SITE_ART = /(?:^|\/)apps\/[^/]+\/site\/(?:src\/.*\.(?:tsx|ts|svg)|public\/.*\.svg)$/u;
 const PATH_DATA = /\bd(=\{?|: ?)["'`][Mm][^"'`\n]{24,}/u;
+const DRAWING_ELEMENT = /<(?:path|circle|rect|ellipse|polygon|polyline|line|text)\b/u;
+const WRITE_TARGETS = [
+  /(?<=(?:>|\btee\s+(?:-a\s+)?)\s*['"]?)[^\s'"<>|;&()]+/gu,
+  /(?<=\bopen\(\s*['"])[^'"]+(?=['"]\s*,\s*['"][wa])/gu,
+  /(?<=\bwriteFile(?:Sync)?\(\s*['"])[^'"]+/gu,
+];
 const ASSET_SOURCE = '@AssetSource';
 
 function readString(value: unknown): string | null {
@@ -25,8 +31,19 @@ function readWrittenText(toolInput: Readonly<Record<string, unknown>>): string {
   return [
     readString(toolInput['content']),
     readString(toolInput['new_string']),
+    readString(toolInput['command']),
     ...readEditTexts(toolInput['edits']),
   ].join('\n');
+}
+
+function listWrittenFiles(toolInput: Readonly<Record<string, unknown>>): unknown[] {
+  const command = toolInput['command'];
+  if (typeof command !== 'string') return [toolInput['file_path']];
+  return WRITE_TARGETS.flatMap((pattern) => [...command.matchAll(pattern)].map(([path]) => path));
+}
+
+function isDrawing(written: string, file: string): boolean {
+  return PATH_DATA.test(written) || (file.endsWith('.svg') && DRAWING_ELEMENT.test(written));
 }
 
 export const noHandDrawnArt: Check = {
@@ -34,13 +51,18 @@ export const noHandDrawnArt: Check = {
   tools: /^(Write|Edit|MultiEdit|NotebookEdit|Bash)$/u,
   run(input, world) {
     const toolInput = input.tool_input ?? {};
-    const file = toolInput['file_path'];
-    if (typeof file !== 'string' || !SITE_SOURCE.test(file) || isTestFile(file)) return PASS;
     const written = readWrittenText(toolInput);
-    if (!PATH_DATA.test(written) || written.includes(ASSET_SOURCE)) return PASS;
+    const file = listWrittenFiles(toolInput).find(
+      (path): path is string =>
+        typeof path === 'string' &&
+        SITE_ART.test(path) &&
+        !isTestFile(path) &&
+        isDrawing(written, path),
+    );
+    if (file === undefined || written.includes(ASSET_SOURCE)) return PASS;
     if (world.readText(file)?.includes(ASSET_SOURCE) === true) return PASS;
-    return refuse(RULE, 'wrote SVG path data with no named source, an illustration drawn by hand', [
-      'This writes SVG path data with no named source, so it is a drawing made by hand.',
+    return refuse(RULE, 'wrote SVG drawing with no named source, an illustration drawn by hand', [
+      'This writes SVG path data or shapes into site/src or site/public with no named source, so it is a drawing made by hand.',
       'Search free-licensed art instead: icons already installed (lucide-react), iconify, game-icons.net, CC0 packs.',
       'Composite two to four candidates on the real screen, side by side, publish that image and let the operator pick.',
       "Then put `@AssetSource <url> <license>` in the file and credit it in the app's CREDITS.md.",

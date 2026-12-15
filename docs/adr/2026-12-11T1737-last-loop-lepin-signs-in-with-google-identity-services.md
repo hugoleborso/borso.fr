@@ -1,6 +1,6 @@
 # ADR-2026-12-11T1737: last-loop-lepin signs everyone in with Google Identity Services, checked by its own API
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-11
 - **Deciders:** hugoleborso
 - **Tags:** edition-2027-registration-and-live, auth

@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: ignored launch flags, no `resize`, shared `eval` scope, wedged sessions, no-op clicks, `record start` cookie, uncorsed routes, leaky offline mode, Vite timing buffer and `networkidle`, origin-bound `cookies get`, lost or unholdable routes, the pragma poster, a bare `errors` mark, a console that keeps every page.'
+summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -9,6 +9,8 @@ triggers:
     - 'setBlockedURLs'
     - 'datetime-local'
   output:
+    - 'No element found by (text|label) '
+    - 'Element not found: text='
     - 'chrome-error://chromewebdata'
     - 'daemon already running'
     - 'Identifier ''\w+'' has already been declared'
@@ -135,6 +137,11 @@ not visible from inside the session.
 --session <name> close`, reopen the page and check whether the symptom survives
 a fresh browser.**
 
+A long-lived session can also report a resource as missing. On PR #493 the
+default session saw an IGN orthophoto tile answer 404, and
+`scripts/browser/broken-images.sh` failed on it, while `curl` and a fresh
+session got 200 for the same URL (observed by PR #493's visual validator).
+
 ## `find label … fill` can print `Done` and leave the field empty
 
 On PR #118's account page, `find label "SECRET ICAL ADDRESS" fill <url>`
@@ -201,9 +208,11 @@ _Measured on PR #193 (2026-10-24) and re-checked on 2026-10-25._
   the session cookie and the CDP port are gone, and the next step fails as if
   the application had logged you out. Export both variables once in the shell
   that drives the session, rather than setting them on one call.
-- **`addinitscript` is listed in `--help` and refused** as `Unknown command`.
-  Inject an init script over CDP (`Page.addScriptToEvaluateOnNewDocument`) or
-  with `eval` after load.
+- **`addinitscript` answers `Unknown command`.** It was listed in `--help` on
+  0.35.2. On 0.45.0 the help lists only `removeinitscript`, and the command is
+  still refused (measured 2026-12-15). Pass `--init-script` when the session
+  opens, inject over CDP (`Page.addScriptToEvaluateOnNewDocument`), or serve a
+  stub with `network route --body` as PR #493 did for the Google script.
 - **`fill @ref ""` keeps the old value** and prints `Done`. On PR #354 an
   empty-name case ran with the previous name still in the field. Clear a
   field with `eval` (set `value` to `''`, dispatch `input`) or select it and
@@ -324,9 +333,12 @@ judging the save. A select-all then `press Backspace` may clear it (not tested).
 
 ## A screenshot with a relative path lands in the daemon's folder
 
-Logged by PR #410's `perforation-agent`. `agent-browser screenshot shot.png`
-resolves the path against the daemon's working directory. That was another
-agent's folder, because the daemon was started there. Pass an absolute path.
+Logged by PR #410's `perforation-agent`, again on PR #494 and on PR #493.
+`agent-browser screenshot shot.png` resolves the path against the directory the
+session's daemon started in, not the shell's (measured on 0.45.0, 2026-12-15).
+On PR #410 and #494 that was another agent's scratchpad folder. On PR #493 it
+was the repository root, where `git add` can pick the PNG up. Pass an absolute
+path.
 
 ## No route holds a request pending
 
@@ -371,19 +383,74 @@ holding the write open. Two visual rounds of PR #465 graded P2.8
 UNVERIFIABLE for this (2026-12-08). A component test that holds the request
 open, as `ProposalBoard.test.tsx` does, is where that claim is checked.
 
-## Three traps seen on PR #480 (2026-12-10)
+## Traps seen on PR #480 (2026-12-10)
 
 - `agent-browser wait --load networkidle` timed out after 25000 ms on the borsouvertures Explore screen, which had already rendered. Vite's dev server keeps a socket open, so the network never goes idle. Wait for an element instead.
 - `agent-browser errors` printed a bare `✗` with no text after a React render error, while `agent-browser console` held the message. Read the console.
 - `agent-browser console` keeps the lines of every earlier navigation. Run `console --clear` before each case you read on its own.
 
-## Five traps seen on PRs #494 and #496 (2026-12-13)
+## Traps seen on PRs #494 and #496 (2026-12-13)
 
 - `click @ref` refused with `covered by <::after>` where the `::after` belongs to the clicked button itself, a talos focus chip that widens its tap area that way. Tap it with `scripts/phone.sh touch`, which resolves the chip's button (seen by the visual validator).
 
 - `agent-browser route <url> --abort` answers `Unknown command: route`, although `--help` lists routing. The command is `agent-browser network route <url> --abort` (measured on 0.45.0).
-- A relative path given to `screenshot` resolves against the directory the session's daemon started in, not the shell's. One agent's `row10.png` landed in another agent's scratchpad folder. Pass an absolute path.
 - `fill @ref ""` emptied the input on screen and left a React-controlled « Ajouter » enabled. Backspace presses fired the change and disabled it. Clear a controlled input with key presses (seen by the visual validator).
 - `wait '[role=dialog]'` timed out after 25000 ms while `document.querySelector('dialog[open], [role=dialog]')` found the open talos day sheet. Wait with `wait --fn` on that query instead (seen by the visual validator).
 
 Talos's opening animation covers the screen with a `fixed inset-0` layer that a tap or click closes, so the first input after a load lands on it. `scripts/phone.sh touch` now waits until nothing covers the target. `agent-browser click` does not, so wait for `[data-testid=opening]` to leave first.
+
+## `find` and `text=` match the DOM text, while the snapshot shows the screen
+
+_Measured on 0.45.0, 2026-12-15, on a `data:` page with
+`<button style="text-transform:uppercase">Valider</button>`._ `snapshot` names
+the button `"VALIDER"`, as the screen shows it. `find text VALIDER` answers
+`No element found by text 'VALIDER'`, and `find text Valider` finds it. A label
+uppercased by CSS behaves the same way: `find label 'ADRESSE E-MAIL' fill`
+found nothing, and `find label 'Adresse e-mail' fill` filled the textbox.
+`click 'text=Valider'` finds nothing with either spelling, so a `text=` target
+belongs to `find` or to `scripts/phone.sh`, never to `click`.
+
+So a name copied from a snapshot or a screenshot misses whenever the app
+uppercases with CSS, as last-loop-lepin does. PR #493 lost time on this three
+times, with `VALIDER`, `RUNNERS` and `KEYPAD`. Take the spelling from the i18n
+catalogue or from `get text`, or target a CSS selector such as `[role=tab]`.
+`scripts/phone.sh touch 'text=…'` also compares the rendered text since PR
+#493's kaizen, so it accepts either spelling (measured on the same page).
+
+## `find role … --name` clicks the first substring match
+
+The accessible name matches as a case-insensitive substring by default, and
+`find` acts on the first match without saying how many there were (measured
+on 0.45.0: `find role button text --name LL` returned `Suivre Camille Martin`).
+On PR #493 this tapped a runner's follow button instead of the `LL` marker,
+and `--name 'Marquer payé'` on a list confirmed the first row's runner, not the
+one intended. Pass `--exact`, which makes the name an exact, case-sensitive
+match, and take the ref of the intended row from `snapshot` when several rows
+carry the same button.
+
+## Traps seen on PR #493 (2026-12-11 to 2026-12-15)
+
+- `select @ref` with a ref taken before a navigation printed `Done` and changed
+  nothing. A ref from a fresh `snapshot` worked (observed by PR #493). Take a
+  new snapshot after every navigation.
+- `fill '(//input[@type="time"])[2]' '01:05'` printed `Done` and the time input
+  kept its old value. `fill @ref` from a snapshot worked (observed by PR #493).
+  Read a time or date field back with `get value`.
+- At 375 and 390 px, `click @ref` refused a button as covered by
+  `a.flex.min-h-11`, last-loop-lepin's fixed bottom navigation, even after
+  `scrollintoview`. `scroll down 150` before the click cleared it (observed by
+  PR #493). `scrollintoview` can park the target under any fixed bar.
+- `tab` takes stable ids such as `t1`, or a label you assign, not a position
+  (measured from `tab --help` on 0.45.0, whose main help still prints
+  `tab [new|list|close|<n>]`). On PR #493 `tab 0` was refused and the next
+  `find … click` ran on the other tab. Read the ids from `tab list`.
+- `wait 'nav'` timed out after 25000 ms on `/` and `/compte` while the snapshot
+  listed `navigation "Navigation principale"` (observed by PR #493; on a static
+  `data:` page `wait nav` returned at once, measured). Like the dialog case
+  above, wait with `wait --fn` on a `document.querySelector` instead.
+- A `curl` cookie jar marks an HttpOnly cookie by starting its line with
+  `#HttpOnly_`. A copy that drops comments with `grep -v '^#'` drops the
+  session cookie, and the page reads signed out (observed by PR #493). Strip
+  the `#HttpOnly_` prefix instead of the line before `cookies set`.
+- The Google sign-in button needs `/api/auth/config` mocked locally; see
+  [`last-loop-lepin-google-sign-in-runs-only-in-prod.md`](./last-loop-lepin-google-sign-in-runs-only-in-prod.md).

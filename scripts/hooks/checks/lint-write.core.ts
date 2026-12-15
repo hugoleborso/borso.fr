@@ -1,6 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { basename, dirname } from 'node:path';
 import { type Check, type HookWorld, PASS } from '../check.core.ts';
+import { AGENT_WORKTREE_ROOT } from './worktree-dependencies.core.ts';
 
 const LINTABLE_FILE = /\.(ts|tsx|js|jsx|mjs|cjs)$/u;
 const TWO_PATHS = /^([^\n]+)\n([^\n]+)\n$/u;
@@ -49,8 +50,8 @@ export function resolveProjectFile(file: string, world: HookWorld): ProjectFile 
   const root = stdout.slice(0, stdout.indexOf('\n'));
   const fileDirectory = stdout.slice(root.length + 1, -1);
   const path = `${fileDirectory}/${basename(file)}`;
-  const isWorktree = path.startsWith(`${root}/.claude/worktrees/`);
-  return !isWorktree && path.startsWith(`${root}/`) ? { root, path } : null;
+  if (!path.startsWith(`${root}/`)) return null;
+  return { root: AGENT_WORKTREE_ROOT.exec(path)?.[1] ?? root, path };
 }
 
 function isWriteConfigStale(root: string, world: HookWorld): boolean {
@@ -86,9 +87,8 @@ export function selectReportLines(report: string): string {
 }
 
 function lint({ root, path }: ProjectFile, world: HookWorld): string {
-  const relativePath = path.slice(root.length + 1);
   const oxlint = `${root}/node_modules/.bin/oxlint`;
-  const args = ['-c', WRITE_CONFIG, '--quiet', '--format=unix', relativePath];
+  const args = ['-c', `${root}/${WRITE_CONFIG}`, '--quiet', '--format=unix', path];
   const result = world.run(oxlint, args);
   return result.status === OXLINT_FOUND_PROBLEMS ? selectReportLines(result.stdout) : '';
 }

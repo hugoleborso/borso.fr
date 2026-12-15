@@ -103,10 +103,13 @@ describe('resolveProjectFile', () => {
     expect(calls).toEqual([{ command: 'realpath', args: ['-e', '--', '/repo', '/link/src'] }]);
   });
 
-  it('skips a subagent worktree, whose paths miss the config override globs', () => {
+  it('roots a subagent worktree file at that worktree, so its paths match the override globs', () => {
     const world = fakeWorld([], { realpaths: '/repo\n/repo/.claude/worktrees/agent-1/src\n' });
 
-    expect(resolveProjectFile('/x/a.ts', world)).toBeNull();
+    expect(resolveProjectFile('/x/a.ts', world)).toEqual({
+      root: '/repo/.claude/worktrees/agent-1',
+      path: '/repo/.claude/worktrees/agent-1/src/a.ts',
+    });
   });
 
   it('skips a file outside the root and a folder that does not resolve', () => {
@@ -136,7 +139,28 @@ describe('lintWrite', () => {
     });
     expect(calls.at(-1)).toEqual({
       command: '/repo/node_modules/.bin/oxlint',
-      args: ['-c', '.oxlintrc.write.json', '--quiet', '--format=unix', 'src/a.ts'],
+      args: ['-c', '/repo/.oxlintrc.write.json', '--quiet', '--format=unix', '/repo/src/a.ts'],
+    });
+  });
+
+  it('lints a subagent worktree file with that worktree own oxlint and config', () => {
+    const calls: RecordedCall[] = [];
+    const worktree = '/repo/.claude/worktrees/agent-1';
+    const world = fakeWorld(calls, {
+      realpaths: `/repo\n${worktree}/src\n`,
+      texts: { [`${worktree}/src/a.ts`]: 'code', [`${worktree}/.oxlintrc.json`]: SOURCE_CONFIG },
+    });
+
+    expect(lintWrite.run(writeCall(`${worktree}/src/a.ts`), world)).toBe(PASS);
+    expect(calls.at(-1)).toEqual({
+      command: `${worktree}/node_modules/.bin/oxlint`,
+      args: [
+        '-c',
+        `${worktree}/.oxlintrc.write.json`,
+        '--quiet',
+        '--format=unix',
+        `${worktree}/src/a.ts`,
+      ],
     });
   });
 
