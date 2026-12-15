@@ -5,3 +5,6 @@
   used as Google's
   [sign-in branding guidelines](https://developers.google.com/identity/branding-guidelines)
   allow for a "Continue with Google" button.
+- Logo: the Last Loop Lépin logo is the operator's own work. `BrandLogo`
+  traces it to SVG from the PNG he supplied, and the app icons in
+  `site/public/icons/` are renders of that atom.
