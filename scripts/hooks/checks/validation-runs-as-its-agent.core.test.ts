@@ -56,6 +56,18 @@ describe('validationRunsAsItsAgent', () => {
     expect(validationRunsAsItsAgent.run(input, WORLD)).toMatchObject({ kind: 'refuse' });
   });
 
+  it('lets a brief through that only names the skill files or a report path', () => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: {
+        prompt:
+          'Edit .claude/skills/visual-validation/template.md and read validation/visual-validation-2026-12-15-1050.md.',
+      },
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toEqual({ kind: 'pass' });
+  });
+
   it('lets a brief through that only says the main session validates afterwards', () => {
     const input: HookInput = {
       hook_event_name: 'PreToolUse',

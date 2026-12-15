@@ -8,7 +8,9 @@ const VALIDATIONS = [
 ];
 
 function refuseBriefThatValidates(prompt: string, agentType: string): Verdict {
-  const validation = VALIDATIONS.find(({ skill }) => prompt.includes(skill));
+  const validation = VALIDATIONS.find(({ skill }) =>
+    new RegExp(String.raw`(^|[\s"'(\x60])/?${skill}(?![\w/-])`, 'u').test(prompt),
+  );
   const isValidator = VALIDATIONS.some(({ validator }) => validator === agentType);
   if (validation === undefined || isValidator) return PASS;
   const { skill, validator } = validation;
