@@ -27,6 +27,7 @@ const TAB_BY_ROUTE: Readonly<Record<RouteName, AppTab | null>> = {
   'team-join': 'account',
   receipt: 'account',
   admin: 'account',
+  privacy: null,
   'not-found': null,
 };
 

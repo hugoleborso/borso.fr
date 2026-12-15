@@ -6,7 +6,10 @@ import {
 import type { DatabaseExecutor } from '../database/client';
 import { didClaimPaymentReference } from './registration.repository';
 import { selectKeptReference } from './shotgun-claim.core';
-import { hasParticipantClaimOn, movePaymentReferenceWithin } from './shotgun-claim.repository';
+import {
+  hasParticipantClaimOnForUpdate,
+  movePaymentReferenceWithin,
+} from './shotgun-claim.repository';
 import type { HeldPlace } from './registration.types';
 
 const PAYMENT_REFERENCE_ATTEMPTS = 8;
@@ -55,7 +58,9 @@ async function isPlaceShared(
   executor: DatabaseExecutor,
   formerPlace: HeldPlace | null,
 ): Promise<boolean> {
-  return formerPlace !== null && (await hasParticipantClaimOn(executor, formerPlace.request.id));
+  return (
+    formerPlace !== null && (await hasParticipantClaimOnForUpdate(executor, formerPlace.request.id))
+  );
 }
 
 // @FollowsBlueprint service-orchestration

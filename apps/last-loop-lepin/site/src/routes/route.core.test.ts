@@ -42,6 +42,10 @@ describe('parseRoute', () => {
     expect(parseRoute('/reglement').name).toBe('waiver');
   });
 
+  it('reads the privacy policy path', () => {
+    expect(parseRoute('/confidentialite').name).toBe('privacy');
+  });
+
   it('reads a team join link and carries the full team code', () => {
     expect(parseRoute('/e/7K2Q')).toEqual({
       name: 'team-join',

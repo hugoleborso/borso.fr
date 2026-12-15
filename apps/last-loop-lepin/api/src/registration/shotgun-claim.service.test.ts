@@ -32,6 +32,7 @@ import {
   editionParticipantClaimsTable,
   paymentReferenceClaimsTable,
   shotgunRequestsTable,
+  teamMembersTable,
   teamsTable,
 } from './registration.schema';
 
@@ -89,6 +90,7 @@ async function readStoredRows() {
     requests: await database.select().from(shotgunRequestsTable),
     references: await database.select().from(paymentReferenceClaimsTable),
     teams: await database.select().from(teamsTable),
+    teamMembers: await database.select().from(teamMembersTable),
   };
 }
 
@@ -663,6 +665,151 @@ describe('shotgun claim', () => {
       paymentReference: ended.paymentReference,
     });
     expect((await readStoredRows()).references).toHaveLength(1);
+  });
+
+  it('answers one signed-in click and refuses the other when an account whose place ended clicks twice at once', async () => {
+    await seedRegistrationEdition();
+    await clickSignedIn('camille', 0);
+    const camille = await signInRunner(app, 'camille');
+    await withdrawMine(camille);
+    vi.setSystemTime(atOffset(MINUTE_MS));
+    await openConnectionsForConcurrentRequests();
+    const click = { editionSlug: REGISTRATION_EDITION, kind: 'solo' };
+    const answers = await runWithWritesToTableHeld(
+      'edition_participant_claims',
+      2,
+      async () =>
+        await Promise.all([
+          postJson(app, '/api/shotgun-requests', camille, click),
+          postJson(app, '/api/shotgun-requests', camille, click),
+        ]),
+    );
+    expect(answers.map((answer) => answer.status).toSorted((left, right) => left - right)).toEqual([
+      201, 409,
+    ]);
+    const stored = await readStoredRows();
+    expect(stored.requests).toHaveLength(1);
+    expect(stored.references).toHaveLength(1);
+    expect(await readMine(camille)).toMatchObject({
+      requestId: stored.requests[0]?.id,
+      status: 'holding',
+    });
+  });
+
+  it.each([
+    {
+      ending: 'paid then refunded',
+      endPlace: async (requestId: string, organiser: string) => {
+        await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+        return 0;
+      },
+    },
+    {
+      ending: 'expired then refunded for a late transfer',
+      endPlace: async () => {
+        const pastDeadline = 73 * HOUR_MS;
+        await sweepRegistrations(atOffset(pastDeadline));
+        return pastDeadline;
+      },
+    },
+  ])(
+    'keeps a place $ending for its money history when the account clicks again',
+    async ({ endPlace }) => {
+      await seedRegistrationEdition();
+      const click = await clickSignedOut(0);
+      const camille = await signInRunner(app, 'camille');
+      expect((await claim(camille, click.requestId, click.claimToken)).status).toBe(200);
+      const endedAt = await endPlace(click.requestId, await organiserSessionCookie());
+      vi.setSystemTime(atOffset(endedAt + MINUTE_MS));
+      const refunded = await postJson(
+        app,
+        `/api/admin/registrations/${click.requestId}/refunded`,
+        await organiserSessionCookie(),
+      );
+      expect(refunded.status).toBe(200);
+      vi.setSystemTime(atOffset(endedAt + 2 * MINUTE_MS));
+      const signedInAgain = await signInRunner(app, 'camille');
+      const again = await postJson(app, '/api/shotgun-requests', signedInAgain, {
+        editionSlug: REGISTRATION_EDITION,
+        kind: 'solo',
+      });
+      expect(again.status).toBe(201);
+      const mine = await readMine(signedInAgain);
+      expect(mine.requestId).not.toBe(click.requestId);
+      const kept = (await readStoredRows()).requests.find(
+        (request) => request.id === click.requestId,
+      );
+      expect(kept?.refundedAt).toEqual(atOffset(endedAt + MINUTE_MS));
+      expect((await readAdminRows()).map((row) => [row.requestId, row.status])).toContainEqual([
+        click.requestId,
+        'refunded',
+      ]);
+    },
+  );
+
+  it('refuses a runner who joins a relay team while the claim of its captain drops that team', async () => {
+    await seedRegistrationEdition({ relaySeats: 1 });
+    await postJson(app, '/api/shotgun-requests', await signInRunner(app, 'louis'), {
+      editionSlug: REGISTRATION_EDITION,
+      kind: 'relay',
+      teamName: 'Les Rapides',
+    });
+    const relay = await clickSignedOut(1, { kind: 'relay', teamName: 'Les Ours' });
+    const solo = await clickSignedOut(2);
+    const ursula = await sessionCookieFor(testAccount('ursula'));
+    expect((await claim(ursula, relay.requestId, relay.claimToken)).status).toBe(200);
+    const teamCode = (await readMine(ursula)).paymentReference;
+    const martin = await signInRunner(app, 'martin');
+    await openConnectionsForConcurrentRequests();
+    const [claimed, joined] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('teams'),
+      async () => claim(ursula, solo.requestId, solo.claimToken),
+      async () => postJson(app, `/api/teams/${teamCode}/members`, martin),
+    );
+    expect(claimed.status).toBe(200);
+    expect(joined.status).toBe(404);
+    expect(refusalSchema.parse(await joined.json()).error).toBe('team-not-found');
+    const stored = await readStoredRows();
+    expect(stored.teams.map((team) => team.name)).toEqual(['Les Rapides']);
+    expect(stored.teamMembers.map((member) => member.accountId)).not.toContain(
+      testAccount('martin').id,
+    );
+    const martinRegistration = await app.request(
+      `/api/me/registration?editionSlug=${REGISTRATION_EDITION}`,
+      { headers: { cookie: martin } },
+    );
+    expect(martinRegistration.status).toBe(200);
+    expect(await martinRegistration.json()).toEqual({ registration: null });
+  });
+
+  it('keeps the relay team a runner joined before the claim of its captain drops it', async () => {
+    await seedRegistrationEdition({ relaySeats: 1 });
+    await postJson(app, '/api/shotgun-requests', await signInRunner(app, 'louis'), {
+      editionSlug: REGISTRATION_EDITION,
+      kind: 'relay',
+      teamName: 'Les Rapides',
+    });
+    const relay = await clickSignedOut(1, { kind: 'relay', teamName: 'Les Ours' });
+    const solo = await clickSignedOut(2);
+    const ursula = await sessionCookieFor(testAccount('ursula'));
+    expect((await claim(ursula, relay.requestId, relay.claimToken)).status).toBe(200);
+    const teamCode = (await readMine(ursula)).paymentReference;
+    const martin = await signInRunner(app, 'martin');
+    await openConnectionsForConcurrentRequests();
+    const [joined, claimed] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('team_members'),
+      async () => postJson(app, `/api/teams/${teamCode}/members`, martin),
+      async () => claim(ursula, solo.requestId, solo.claimToken),
+    );
+    expect(joined.status).toBe(201);
+    expect(claimed.status).toBe(200);
+    expect(await readMine(martin)).toMatchObject({
+      requestId: relay.requestId,
+      team: { name: 'Les Ours', code: teamCode },
+    });
+    const mine = await readMine(ursula);
+    expect(mine).toMatchObject({ requestId: solo.requestId, team: null });
+    expect(mine.paymentReference).not.toBe(teamCode);
   });
 
   it('keeps no team and no reference on a relay click an account drops for a held solo seat', async () => {

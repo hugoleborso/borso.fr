@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicRegistrationSettingsDto } from '../../lib/race.types';
 import {
+  selectClaimFooter,
   areOfferedKindsFull,
   buildProfileFormDefaults,
   buildProfilePayload,
@@ -286,6 +287,15 @@ describe('isShotgunFormShown', () => {
     for (const ended of ['expired', 'withdrawn', 'refunded'] as const) {
       expect(isShotgunFormShown({ ...SIGNED_IN, registrationStatus: ended })).toBe(true);
     }
+  });
+});
+
+describe('selectClaimFooter', () => {
+  it('asks a signed-out visitor to sign in and a signed-in runner to claim, only while a click is claimable', () => {
+    expect(selectClaimFooter(true, false)).toBe('sign-in');
+    expect(selectClaimFooter(true, true)).toBe('claim');
+    expect(selectClaimFooter(false, false)).toBe('none');
+    expect(selectClaimFooter(false, true)).toBe('none');
   });
 });
 

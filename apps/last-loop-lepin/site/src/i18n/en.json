@@ -722,5 +722,56 @@
     "share": "Share the link",
     "copied": "Link copied",
     "failed": "Could not share"
+  },
+  "privacy": {
+    "eyebrow": "Privacy",
+    "title": "Privacy policy",
+    "intro": "This site is run by the organisers of Last Loop Lépin, private individuals with no association. This policy lists what it keeps about you.",
+    "stored": {
+      "title": "What the site keeps",
+      "google-account": "Your Google account: name, e-mail address and account identifier, read at each sign-in. The site never sees your Google password.",
+      "runner-details": "Your runner details: birth date, emergency contact name and phone number, your phone number if you give it, and your licence or PPS number when the edition asks for one.",
+      "registration": "Your registration: each shotgun click and its time, solo or relay, the team name, your seat or waitlist rank, the payment reference, the payment status, the amount the organisers recorded, and the waiver version you signed with its date.",
+      "race": "Your race: bib, the photo the organisers add, each loop punched and its time, station passages and a withdrawal. When you punch your own loop, the site also keeps the browser description your phone sends.",
+      "session": "A lastloop_session cookie that keeps you signed in for 30 days. Signing out deletes it.",
+      "follows": "The runners you follow, tied to a random identifier of your device.",
+      "alerts": "If you turn alerts on: the push address your browser gives, its keys and your language.",
+      "browser": "In your browser only: that device identifier, your language, your map background, and the shotgun clicks you made signed out, with their claim token.",
+      "logs": "A technical log of each request: the route, the answer, the time it took, and your account identifier when you are signed in."
+    },
+    "purposes": {
+      "title": "Why",
+      "account": "Your account signs you in and ties your seat, your team and your bib to you.",
+      "runner-details": "Your runner details serve only the safety of the race: reaching your emergency contact, and checking the licence or PPS when the edition requires one.",
+      "registration": "Your registration ranks the shotgun in click order, matches your transfer to your seat and keeps proof of the signed waiver.",
+      "race": "Your race data builds the ranking and the live race.",
+      "alerts": "Your follows and your push address send only the alerts you asked for.",
+      "logs": "Logs and error reports are used to find and fix bugs."
+    },
+    "recipients": {
+      "title": "Who sees it",
+      "organisers": "The organisers see all of it from the admin screens.",
+      "public": "Everyone sees on the public pages: runner names, photos, bibs, loops, times and ranking, team names, and for a relay who ran each loop.",
+      "team": "Your relay team sees its members and whether each one signed the waiver.",
+      "error-reports": "Sentry, in its EU region, receives error reports and request timings. They can carry your account identifier, never your name, your e-mail, your cookies or what you type.",
+      "browser-services": "Your browser also contacts Google for sign-in and fonts, IGN for the map tiles, and your browser's push service for alerts."
+    },
+    "hosting": {
+      "title": "Where",
+      "aws": "The site, its data and its logs are hosted by Amazon Web Services in the eu-west-3 region, in Paris, France."
+    },
+    "never": {
+      "title": "What is never done",
+      "sale": "Your data is never sold, rented or given away.",
+      "advertising": "No advertising and no advertising cookie.",
+      "tracking": "No audience measurement and no tracking beyond what this page lists."
+    },
+    "rights": {
+      "title": "Your rights",
+      "request": "To see, correct or delete your data, write to hugo.borsoni@gmail.com."
+    }
+  },
+  "footer": {
+    "privacy": "Privacy"
   }
 }

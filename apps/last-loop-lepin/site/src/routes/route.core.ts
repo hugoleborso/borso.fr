@@ -12,6 +12,7 @@ export type RouteName =
   | 'team'
   | 'team-join'
   | 'waiver'
+  | 'privacy'
   | 'runner'
   | 'not-found';
 
@@ -39,6 +40,7 @@ const ROUTE_BY_PATH: Readonly<Record<string, RouteName>> = {
   '/recu': 'receipt',
   '/equipe': 'team',
   '/reglement': 'waiver',
+  '/confidentialite': 'privacy',
 };
 
 const NOT_FOUND: Route = { name: 'not-found', runnerSlug: '', editionSlug: '', teamCode: '' };

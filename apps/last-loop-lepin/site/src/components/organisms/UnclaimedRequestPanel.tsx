@@ -10,14 +10,14 @@ import {
 import { ReceiptRow } from '../atoms/ReceiptRow';
 import { Show } from '../atoms/Show';
 import { selectUnclaimedStatusLabelKey } from './registration-status.core';
+import type { ClaimFooter } from './shotgun-card.core';
 import { formatMinutesAndSeconds, selectKindLabelKey } from './shotgun-card.core';
 import { SignInPanel } from './SignInPanel';
 
 interface UnclaimedRequestPanelProps {
   readonly unclaimedRequests: readonly UnclaimedRequestDto[];
   readonly nowMs: number;
-  readonly isSignedIn: boolean;
-  readonly canClaim: boolean;
+  readonly footer: ClaimFooter;
   readonly isClaiming: boolean;
   readonly onClaim: () => void;
 }
@@ -26,8 +26,7 @@ interface UnclaimedRequestPanelProps {
 export function UnclaimedRequestPanel({
   unclaimedRequests,
   nowMs,
-  isSignedIn,
-  canClaim,
+  footer,
   isClaiming,
   onClaim,
 }: UnclaimedRequestPanelProps) {
@@ -67,10 +66,10 @@ export function UnclaimedRequestPanel({
           </Show>
         </dl>
       ))}
-      <Show when={canClaim && !isSignedIn}>
+      <Show when={footer === 'sign-in'}>
         <SignInPanel place="account" onSignedIn={onClaim} />
       </Show>
-      <Show when={canClaim && isSignedIn}>
+      <Show when={footer === 'claim'}>
         <button
           type="button"
           disabled={isClaiming}

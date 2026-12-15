@@ -13,7 +13,11 @@ import {
   selectSeatStatusLabelKey,
 } from '../components/organisms/registration-status.core';
 import { RunnerProfileForm } from '../components/organisms/RunnerProfileForm';
-import { isShotgunFormShown, selectShotgunPhase } from '../components/organisms/shotgun-card.core';
+import {
+  isShotgunFormShown,
+  selectClaimFooter,
+  selectShotgunPhase,
+} from '../components/organisms/shotgun-card.core';
 import { ShotgunCard } from '../components/organisms/ShotgunCard';
 import { ShotgunForm } from '../components/organisms/ShotgunForm';
 import { SignInPanel } from '../components/organisms/SignInPanel';
@@ -112,8 +116,7 @@ export function ShotgunPage() {
         <UnclaimedRequestPanel
           unclaimedRequests={unclaimedRequests}
           nowMs={nowMs}
-          isSignedIn={isSignedIn}
-          canClaim={claimableRequests.length > 0}
+          footer={selectClaimFooter(claimableRequests.length > 0, isSignedIn)}
           isClaiming={claim.isPending}
           onClaim={() => {
             claim.mutate({ editionSlug, unclaimedRequests: claimableRequests });

@@ -227,6 +227,14 @@ export function isShotgunFormShown(state: ShotgunPageState): boolean {
   return state.hasReadSignedInState && canClickAgain(state.registrationStatus);
 }
 
+export type ClaimFooter = 'none' | 'sign-in' | 'claim';
+
+// @FollowsBlueprint core-view-intent
+export function selectClaimFooter(hasClaimableRequest: boolean, isSignedIn: boolean): ClaimFooter {
+  if (!hasClaimableRequest) return 'none';
+  return isSignedIn ? 'claim' : 'sign-in';
+}
+
 export interface CountdownParts {
   readonly days: number;
   readonly hours: number;

@@ -1,5 +1,6 @@
 import { type ReactNode, useSyncExternalStore } from 'react';
 import { NavigationBar } from './components/organisms/NavigationBar';
+import { SiteFooter } from './components/organisms/SiteFooter';
 import { readPathname, readServerPathname, subscribeLocation } from './lib/navigation';
 import { AccountPage } from './routes/AccountPage';
 import { AdminPage } from './routes/AdminPage';
@@ -7,6 +8,7 @@ import { ArchivesPage } from './routes/ArchivesPage';
 import { ConfirmationPage } from './routes/ConfirmationPage';
 import { NotFoundPage } from './routes/NotFoundPage';
 import { PaymentPage } from './routes/PaymentPage';
+import { PrivacyPage } from './routes/PrivacyPage';
 import { ReceiptPage } from './routes/ReceiptPage';
 import { parseRoute, type RouteName } from './routes/route.core';
 import { RunnerProfilePage } from './routes/RunnerProfilePage';
@@ -42,6 +44,7 @@ const PAGE_BY_ROUTE: Readonly<Record<RouteName, (props: PageProps) => ReactNode>
   team: () => <TeamPage />,
   'team-join': ({ teamCode }) => <TeamJoinPage key={teamCode} teamCode={teamCode} />,
   waiver: () => <WaiverPage />,
+  privacy: () => <PrivacyPage />,
   'not-found': () => <NotFoundPage />,
 };
 
@@ -51,13 +54,14 @@ export function App() {
   const Page = PAGE_BY_ROUTE[route.name];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] min-h-screen bg-bg pb-[68px] md:pb-0 print:pb-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] min-h-screen bg-bg pb-[68px] md:pb-0 print:pb-0">
       <NavigationBar />
       <Page
         editionSlug={route.editionSlug}
         runnerSlug={route.runnerSlug}
         teamCode={route.teamCode}
       />
+      <SiteFooter />
     </div>
   );
 }

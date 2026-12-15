@@ -65,4 +65,21 @@ describe('App', () => {
     render(<App />, { wrapper: Wrapper });
     expect(screen.getByText('Aucune édition annoncée')).toBeDefined();
   });
+
+  it('links the privacy policy from the footer', () => {
+    render(<App />, { wrapper: Wrapper });
+    const footer = screen.getByRole('contentinfo');
+    expect(footer.querySelector('a')?.getAttribute('href')).toBe('/confidentialite');
+    expect(footer.textContent).toBe('Confidentialité');
+  });
+
+  it('shows the privacy policy to a signed-out visitor', () => {
+    window.history.pushState(null, '', '/confidentialite');
+    render(<App />, { wrapper: Wrapper });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Politique de confidentialité' }),
+    ).toBeDefined();
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(6);
+    window.history.pushState(null, '', '/');
+  });
 });

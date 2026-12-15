@@ -78,10 +78,15 @@ export async function movePaymentReferenceWithin(
 }
 
 // @FollowsBlueprint repository-query
-export async function hasParticipantClaimOn(
+export async function hasParticipantClaimOnForUpdate(
   executor: DatabaseExecutor,
   shotgunRequestId: string,
 ): Promise<boolean> {
+  await executor
+    .select({ id: shotgunRequestsTable.id })
+    .from(shotgunRequestsTable)
+    .where(eq(shotgunRequestsTable.id, shotgunRequestId))
+    .for('update');
   const rows = await executor
     .select({ accountId: editionParticipantClaimsTable.accountId })
     .from(editionParticipantClaimsTable)
@@ -90,7 +95,7 @@ export async function hasParticipantClaimOn(
   return rows.length > 0;
 }
 
-export async function didDeleteUnpaidEndedRequestWithin(
+export async function didDeleteMoneylessEndedRequestWithin(
   executor: DatabaseExecutor,
   id: string,
   accountId: string,
@@ -102,6 +107,7 @@ export async function didDeleteUnpaidEndedRequestWithin(
         eq(shotgunRequestsTable.id, id),
         eq(shotgunRequestsTable.accountId, accountId),
         isNull(shotgunRequestsTable.paidAt),
+        isNull(shotgunRequestsTable.refundedAt),
         or(isNotNull(shotgunRequestsTable.withdrawnAt), isNotNull(shotgunRequestsTable.expiredAt)),
       ),
     )

@@ -9,10 +9,10 @@ import { didClaimParticipation, updateShotgunRequest } from './registration.repo
 import { isPlaceEnded } from './shotgun-claim.core';
 import {
   deleteTeamWithin,
-  didDeleteUnpaidEndedRequestWithin,
+  didDeleteMoneylessEndedRequestWithin,
   didMoveParticipantClaim,
   findHeldPlaceWithin,
-  hasParticipantClaimOn,
+  hasParticipantClaimOnForUpdate,
 } from './shotgun-claim.repository';
 import type { HeldPlace, ParticipantClaim, ShotgunRequestRecord } from './registration.types';
 
@@ -46,7 +46,7 @@ export async function releaseFormerPlaceWithin(
   executor: DatabaseExecutor,
   former: FormerPlace,
 ): Promise<void> {
-  if (await hasParticipantClaimOn(executor, former.request.id)) return;
+  if (await hasParticipantClaimOnForUpdate(executor, former.request.id)) return;
   if (!former.hadEnded) {
     await updateShotgunRequest(executor, former.request.id, {
       teamId: null,
@@ -55,7 +55,7 @@ export async function releaseFormerPlaceWithin(
     await dropTeamOfWithin(executor, former.request);
     return;
   }
-  const isDeleted = await didDeleteUnpaidEndedRequestWithin(
+  const isDeleted = await didDeleteMoneylessEndedRequestWithin(
     executor,
     former.request.id,
     former.accountId,

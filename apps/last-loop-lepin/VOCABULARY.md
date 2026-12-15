@@ -187,7 +187,9 @@ The `3L-` code a seat holder writes on the transfer, four characters with no
 `0`, `O`, `1` or `I`. A relay team's reference is also its join code. It is
 drawn the first time a request of an account keeps a place: at a signed-in
 click, or at the claim of an unclaimed request, which has none. The account
-keeps it when it clicks again after its place ended.
+keeps it when it clicks again after its place ended, unless that place was a
+relay team another runner still belongs to. The team then keeps the reference
+as its join code, and the account draws a new one.
 
 Lives in: `domain/payment-reference.core.ts`, `api/src/registration/`
 

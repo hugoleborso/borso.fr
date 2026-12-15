@@ -13,6 +13,7 @@ import {
   didClaimParticipation,
   didTakeTeamSlot,
   findShotgunRequestByReference,
+  findShotgunRequestForUpdate,
   findTeam,
   listMembersOfTeams,
   listTeamMembers,
@@ -56,6 +57,11 @@ async function takeLowestFreeSlot(
   claimParticipation: Parameters<typeof didClaimParticipation>[1],
 ): Promise<void> {
   await runInOneTransaction(async (executor) => {
+    const teamRequest = await findShotgunRequestForUpdate(
+      executor,
+      claimParticipation.shotgunRequestId,
+    );
+    if (teamRequest?.teamId !== teamId) throw refuseRegistration('team-not-found');
     if (!(await didClaimParticipation(executor, claimParticipation))) {
       throw refuseRegistration('already-registered');
     }

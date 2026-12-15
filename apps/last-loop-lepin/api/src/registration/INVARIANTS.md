@@ -53,11 +53,23 @@ Held by: `shotgun-claim.core.test.ts` › always keeps a paid place and a live r
 - A relay click on the waiting list never drops a held solo seat of the same account.
 Held by: `shotgun-claim.service.test.ts` › keeps a held solo seat over an older relay click on the waiting list
 
-- A place an account drops at a claim keeps no relay team and no payment reference.
+- A place an account drops at a claim keeps no relay team and no payment reference, unless another runner's claim still points at it.
 Held by: `shotgun-claim.service.test.ts` › keeps no team and no reference on a relay click an account drops for a held solo seat
+
+- A runner who joins a relay team while its captain's claim drops it is refused.
+Held by: `shotgun-claim.service.test.ts` › refuses a runner who joins a relay team while the claim of its captain drops that team
+
+- A relay team a runner joined before its captain's claim drops it stays, under its join code.
+Held by: `shotgun-claim.service.test.ts` › keeps the relay team a runner joined before the claim of its captain drops it
+
+- A paid or refunded place the account drops when it clicks again stays, for its money history.
+Held by: `shotgun-claim.service.test.ts` › keeps a place $ending for its money history when the account clicks again
 
 - An account whose place ended and that claims two clicks at once keeps one live place.
 Held by: `shotgun-claim.service.test.ts` › keeps one live place for an account whose place ended when it claims two clicks at once
+
+- An account whose place ended and that clicks twice at once, signed in, gets one new place and one refusal.
+Held by: `shotgun-claim.service.test.ts` › answers one signed-in click and refuses the other when an account whose place ended clicks twice at once
 
 - A browser claims every click it kept, in any order, and the account keeps the best of them.
 Held by: `shotgun-claim.service.test.ts` › claims every click a browser kept in two tabs and keeps the best of them
@@ -207,7 +219,7 @@ Held by: `registration-sweep.service.test.ts` › pushes the seat to the runner 
 - No two accounts share a reference.
 Held by: `test/race-scenarios/shotgun-2027.test.ts` › records every click once, seats exactly 50 and ranks the rest by time then id
 
-- An account keeps one reference and one stored request through any number of clicks, claims and withdrawals.
+- An account keeps one reference and one stored request through any number of clicks, claims and withdrawals, except a paid or refunded place, which stays.
 Held by: `shotgun-claim.service.test.ts` › lets a runner whose place ended click and claim again, under one reference and one stored request
 
 - A reference is drawn when a click is claimed, never at a signed-out click.

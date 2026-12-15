@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { navigate } from '../../lib/navigation';
 import { Checkbox } from '../atoms/Checkbox';
+import { TextLink } from '../atoms/TextLink';
 
 const WAIVER_PATH = '/reglement';
 
@@ -19,16 +19,7 @@ export function WaiverConsent({ id, isChecked, onCheckedChange }: WaiverConsentP
         <Checkbox id={id} isChecked={isChecked} onCheckedChange={onCheckedChange} />
         {t('waiver.consent')}
       </label>
-      <a
-        href={WAIVER_PATH}
-        className="flex min-h-11 items-center font-mono text-[12px] uppercase text-ink underline underline-offset-4"
-        onClick={(event) => {
-          event.preventDefault();
-          navigate(WAIVER_PATH);
-        }}
-      >
-        {t('waiver.read-link')}
-      </a>
+      <TextLink href={WAIVER_PATH}>{t('waiver.read-link')}</TextLink>
     </div>
   );
 }

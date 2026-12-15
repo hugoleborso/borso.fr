@@ -23,6 +23,7 @@ describe('selectActiveTab', () => {
   it('lights Archives on the archives and nothing on a page off the map', () => {
     expect(selectActiveTab('archives', false)).toBe('archives');
     expect(selectActiveTab('not-found', true)).toBeNull();
+    expect(selectActiveTab('privacy', false)).toBeNull();
   });
 });
 

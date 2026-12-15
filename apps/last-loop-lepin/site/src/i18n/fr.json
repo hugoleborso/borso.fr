@@ -722,5 +722,56 @@
     "share": "Partager le lien",
     "copied": "Lien copié",
     "failed": "Partage impossible"
+  },
+  "privacy": {
+    "eyebrow": "Confidentialité",
+    "title": "Politique de confidentialité",
+    "intro": "Ce site est tenu par les organisateurs de Last Loop Lépin, des particuliers sans association. Cette politique liste ce qu'il garde sur toi.",
+    "stored": {
+      "title": "Ce que le site garde",
+      "google-account": "Ton compte Google : nom, adresse e-mail et identifiant de compte, lus à chaque connexion. Le site ne voit jamais ton mot de passe Google.",
+      "runner-details": "Tes infos coureur : date de naissance, nom et téléphone du contact d'urgence, ton téléphone si tu le donnes, et ton numéro de licence ou de PPS quand l'édition le demande.",
+      "registration": "Ton inscription : chaque clic au shotgun et son heure, solo ou relais, le nom d'équipe, ta place ou ton rang sur liste d'attente, la référence de paiement, le statut du paiement, le montant noté par les organisateurs, et la version de la décharge signée avec sa date.",
+      "race": "Ta course : dossard, la photo ajoutée par les organisateurs, chaque boucle pointée et son heure, les passages aux postes et un abandon. Quand tu pointes ta propre boucle, le site garde aussi la description du navigateur envoyée par ton téléphone.",
+      "session": "Un cookie lastloop_session qui te garde connecté 30 jours. Te déconnecter le supprime.",
+      "follows": "Les coureurs que tu suis, liés à un identifiant aléatoire de ton appareil.",
+      "alerts": "Si tu actives les alertes : l'adresse de notification donnée par ton navigateur, ses clés et ta langue.",
+      "browser": "Dans ton navigateur seulement : cet identifiant d'appareil, ta langue, ton fond de carte, et les clics au shotgun faits sans être connecté, avec leur jeton.",
+      "logs": "Un journal technique de chaque requête : la route, la réponse, la durée, et ton identifiant de compte quand tu es connecté."
+    },
+    "purposes": {
+      "title": "Pourquoi",
+      "account": "Ton compte te connecte et te lie à ta place, ton équipe et ton dossard.",
+      "runner-details": "Tes infos coureur servent seulement à la sécurité de la course : joindre ton contact d'urgence, et vérifier la licence ou le PPS quand l'édition l'exige.",
+      "registration": "Ton inscription classe le shotgun dans l'ordre des clics, rapproche ton virement de ta place et garde la preuve de la décharge signée.",
+      "race": "Tes données de course font le classement et le live.",
+      "alerts": "Tes suivis et ton adresse de notification envoient seulement les alertes que tu as demandées.",
+      "logs": "Les journaux et les rapports d'erreur servent à trouver et corriger les bugs."
+    },
+    "recipients": {
+      "title": "Qui les voit",
+      "organisers": "Les organisateurs voient tout depuis les écrans d'admin.",
+      "public": "Tout le monde voit sur les pages publiques : noms des coureurs, photos, dossards, boucles, temps et classement, noms d'équipe, et pour un relais qui a couru chaque boucle.",
+      "team": "Ton équipe relais voit ses membres et si chacun a signé la décharge.",
+      "error-reports": "Sentry, dans sa région UE, reçoit les rapports d'erreur et les temps des requêtes. Ils peuvent porter ton identifiant de compte, jamais ton nom, ton e-mail, tes cookies ou ce que tu tapes.",
+      "browser-services": "Ton navigateur contacte aussi Google pour la connexion et les polices, l'IGN pour les fonds de carte, et le service de notification de ton navigateur pour les alertes."
+    },
+    "hosting": {
+      "title": "Où",
+      "aws": "Le site, ses données et ses journaux sont hébergés par Amazon Web Services dans la région eu-west-3, à Paris, en France."
+    },
+    "never": {
+      "title": "Ce qui n'est jamais fait",
+      "sale": "Tes données ne sont jamais vendues, louées ou données.",
+      "advertising": "Aucune publicité et aucun cookie publicitaire.",
+      "tracking": "Aucune mesure d'audience et aucun pistage au-delà de ce que liste cette page."
+    },
+    "rights": {
+      "title": "Tes droits",
+      "request": "Pour voir, corriger ou supprimer tes données, écris à hugo.borsoni@gmail.com."
+    }
+  },
+  "footer": {
+    "privacy": "Confidentialité"
   }
 }
