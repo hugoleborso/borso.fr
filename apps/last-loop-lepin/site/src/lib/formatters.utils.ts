@@ -78,8 +78,10 @@ export function formatClockTime(instant: Date, locale: string): string {
   });
 }
 
+const TWENTY_FOUR_HOUR_CYCLE = 'h23';
+
 export function formatTimeOfDay(instant: Date, locale: string): string {
-  return instant.toLocaleTimeString(locale);
+  return instant.toLocaleTimeString(locale, { hourCycle: TWENTY_FOUR_HOUR_CYCLE });
 }
 
 /**

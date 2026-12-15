@@ -55,7 +55,11 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
   ),
   registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
-  punch: ({ edition, ranked, now }) => <PunchPanel edition={edition} ranked={ranked} now={now} />,
+  punch: ({ edition, ranked, now }) => (
+    <div className="contents" data-hides-bottom-navigation>
+      <PunchPanel edition={edition} ranked={ranked} now={now} />
+    </div>
+  ),
   'did-not-finish': ({ edition, ranked }) => (
     <DidNotFinishPanel edition={edition} ranked={ranked} />
   ),

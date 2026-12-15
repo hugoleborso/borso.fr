@@ -214,7 +214,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
   }
 
   return (
-    <section className="flex flex-col gap-3" data-hides-bottom-navigation>
+    <section className="flex flex-col gap-3">
       <HeadlineTicket
         eyebrow={t('admin.punch.ticket.eyebrow')}
         headline={t('admin.punch.ticket.loop', { loop: loopIndex })}

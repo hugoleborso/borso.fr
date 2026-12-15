@@ -31,16 +31,17 @@ export function selectScheduleErrorKey(startsAt: string, endsAt: string): Schedu
   return 'admin.setup.ends-before-start';
 }
 
-export function moveEndsAtWithStartsAt(
-  startsAt: string,
-  endsAt: string,
-  nextStartsAt: string,
-): string {
-  const start = readLocalDateTime(startsAt);
-  const end = readLocalDateTime(endsAt);
+export interface EditionSchedule {
+  readonly startsAt: string;
+  readonly endsAt: string;
+}
+
+export function moveEndsAtWithStartsAt(anchor: EditionSchedule, nextStartsAt: string): string {
+  const start = readLocalDateTime(anchor.startsAt);
+  const end = readLocalDateTime(anchor.endsAt);
   const nextStart = readLocalDateTime(nextStartsAt);
-  if (start === null || end === null || nextStart === null) return endsAt;
-  if (!isEditionScheduleOrdered(start, end)) return endsAt;
+  if (start === null || end === null || nextStart === null) return anchor.endsAt;
+  if (!isEditionScheduleOrdered(start, end)) return anchor.endsAt;
   return isoLocal(new Date(nextStart.getTime() + end.getTime() - start.getTime()));
 }
 

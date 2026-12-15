@@ -107,6 +107,12 @@ function keepViewInside(map: L.Map, bounds: L.LatLngBounds | null): void {
   map.setMaxBounds(bounds);
 }
 
+function fitTrack(map: L.Map, latLngs: readonly L.LatLngTuple[]): void {
+  const frame = map.getSize();
+  if (frame.x === 0 || frame.y === 0) return;
+  map.fitBounds(L.latLngBounds([...latLngs]), { padding: FIT_BOUNDS_PADDING, animate: false });
+}
+
 interface BasemapTarget {
   readonly layer: L.LayerGroup;
   readonly readChosenBasemap: () => BasemapId;
@@ -170,12 +176,27 @@ export function CourseMap({
       });
       map.createPane(BASEMAP_PANE).style.zIndex = BASEMAP_PANE_Z_INDEX;
       let drawnBounds: L.LatLngBounds | null = null;
+      let isWholeTrackShown = true;
+      let isMovedByCode = false;
+      const moveByCode = (move: () => void) => {
+        isMovedByCode = true;
+        move();
+        isMovedByCode = false;
+      };
+      map.on('dragstart', () => {
+        isWholeTrackShown = false;
+      });
+      map.on('zoomstart', () => {
+        if (!isMovedByCode) isWholeTrackShown = false;
+      });
       const basemapTarget: BasemapTarget = {
         layer: L.layerGroup().addTo(map),
         readChosenBasemap: () => chosenBasemapRef.current,
         onDrawnBoundsChange: (bounds) => {
           drawnBounds = bounds;
-          keepViewInside(map, bounds);
+          moveByCode(() => {
+            keepViewInside(map, bounds);
+          });
         },
       };
       basemapTargetRef.current = basemapTarget;
@@ -205,14 +226,19 @@ export function CourseMap({
         }).addTo(map);
       }
       runnerLayerRef.current = L.layerGroup().addTo(map);
-      map.fitBounds(latLngs, { padding: FIT_BOUNDS_PADDING });
+      moveByCode(() => {
+        map.fitBounds(latLngs, { padding: FIT_BOUNDS_PADDING });
+      });
       drawBasemap(basemapTarget, chosenBasemapRef.current, {
         ign: ignAttribution,
         topo: topoAttribution,
       });
       const frameWatcher = new ResizeObserver(() => {
-        map.invalidateSize();
-        keepViewInside(map, drawnBounds);
+        moveByCode(() => {
+          map.invalidateSize({ animate: false });
+          if (isWholeTrackShown) fitTrack(map, latLngs);
+          keepViewInside(map, drawnBounds);
+        });
       });
       frameWatcher.observe(container);
       return () => {

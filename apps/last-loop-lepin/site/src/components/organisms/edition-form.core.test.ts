@@ -237,27 +237,44 @@ describe('selectScheduleErrorKey', () => {
 
 describe('moveEndsAtWithStartsAt', () => {
   it('keeps the race length when the start moves to another day', () => {
-    expect(moveEndsAtWithStartsAt('2026-12-15T06:00', '2026-12-15T22:00', '2027-05-15T05:00')).toBe(
-      '2027-05-15T21:00',
-    );
+    expect(
+      moveEndsAtWithStartsAt(
+        { startsAt: '2026-12-15T06:00', endsAt: '2026-12-15T22:00' },
+        '2027-05-15T05:00',
+      ),
+    ).toBe('2027-05-15T21:00');
   });
 
   it('keeps an overnight race overnight', () => {
-    expect(moveEndsAtWithStartsAt('2027-05-15T20:00', '2027-05-16T12:00', '2027-05-22T20:00')).toBe(
-      '2027-05-23T12:00',
-    );
+    expect(
+      moveEndsAtWithStartsAt(
+        { startsAt: '2027-05-15T20:00', endsAt: '2027-05-16T12:00' },
+        '2027-05-22T20:00',
+      ),
+    ).toBe('2027-05-23T12:00');
+  });
+
+  it('follows a year still being typed and lands on the typed year', () => {
+    const anchor = { startsAt: '2026-12-15T06:00', endsAt: '2026-12-15T22:00' };
+    expect(moveEndsAtWithStartsAt(anchor, '0002-12-15T06:00')).toBe('0002-12-15T22:00');
+    expect(moveEndsAtWithStartsAt(anchor, '2027-12-15T06:00')).toBe('2027-12-15T22:00');
   });
 
   it('leaves the end alone while the schedule is inverted or a field is empty', () => {
-    expect(moveEndsAtWithStartsAt('2027-05-15T05:00', '2026-12-15T22:00', '2027-05-16T05:00')).toBe(
-      '2026-12-15T22:00',
-    );
-    expect(moveEndsAtWithStartsAt('', '2026-12-15T22:00', '2027-05-15T05:00')).toBe(
-      '2026-12-15T22:00',
-    );
-    expect(moveEndsAtWithStartsAt('2026-12-15T06:00', '', '2027-05-15T05:00')).toBe('');
-    expect(moveEndsAtWithStartsAt('2026-12-15T06:00', '2026-12-15T22:00', '')).toBe(
-      '2026-12-15T22:00',
-    );
+    expect(
+      moveEndsAtWithStartsAt(
+        { startsAt: '2027-05-15T05:00', endsAt: '2026-12-15T22:00' },
+        '2027-05-16T05:00',
+      ),
+    ).toBe('2026-12-15T22:00');
+    expect(
+      moveEndsAtWithStartsAt({ startsAt: '', endsAt: '2026-12-15T22:00' }, '2027-05-15T05:00'),
+    ).toBe('2026-12-15T22:00');
+    expect(
+      moveEndsAtWithStartsAt({ startsAt: '2026-12-15T06:00', endsAt: '' }, '2027-05-15T05:00'),
+    ).toBe('');
+    expect(
+      moveEndsAtWithStartsAt({ startsAt: '2026-12-15T06:00', endsAt: '2026-12-15T22:00' }, ''),
+    ).toBe('2026-12-15T22:00');
   });
 });

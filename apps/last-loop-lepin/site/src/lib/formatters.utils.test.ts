@@ -167,6 +167,11 @@ describe('formatTimeOfDay', () => {
   it('formats an instant in the given locale', () => {
     expect(formatTimeOfDay(new Date(2026, 5, 13, 7, 5, 9), 'fr-FR')).toBe('07:05:09');
   });
+
+  it('reads English on a 24 h clock', () => {
+    expect(formatTimeOfDay(new Date(2026, 11, 15, 14, 46, 24), 'en')).toBe('14:46:24');
+    expect(formatTimeOfDay(new Date(2026, 11, 15, 0, 5, 0), 'en')).toBe('00:05:00');
+  });
 });
 
 describe('formatLoopDuration', () => {
