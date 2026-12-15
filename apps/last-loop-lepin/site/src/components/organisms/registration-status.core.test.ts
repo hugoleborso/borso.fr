@@ -6,6 +6,7 @@ import {
   canWithdraw,
   formatEuros,
   hasSignedCurrentWaiver,
+  isPlaceLive,
   isRegistrationConfirmed,
   isRunnerProfileRefusal,
   isTeamFull,
@@ -210,6 +211,20 @@ describe('requiresWaiverSignature', () => {
 
   it('stops asking once the request is closed', () => {
     expect(requiresWaiverSignature(buildRegistration({ status: 'withdrawn' }))).toBe(false);
+  });
+});
+
+describe('isPlaceLive', () => {
+  it('keeps a waitlisted, held or confirmed place live, so the shotgun page links to it and asks for its profile', () => {
+    for (const live of ['waitlisted', 'holding', 'confirmed'] as const) {
+      expect(isPlaceLive(live)).toBe(true);
+    }
+  });
+
+  it('ends an expired, withdrawn or refunded place, so the shotgun page offers no link to it and no second profile form', () => {
+    for (const ended of ['expired', 'withdrawn', 'refunded'] as const) {
+      expect(isPlaceLive(ended)).toBe(false);
+    }
   });
 });
 

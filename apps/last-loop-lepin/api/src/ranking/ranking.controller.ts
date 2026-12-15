@@ -8,6 +8,8 @@ import {
   getStandingsCsv,
 } from './ranking.service';
 
+const LIVE_CACHE_CONTROL = 'no-store';
+
 /**
  * @Blueprint controller-public-router
  * @BlueprintName Public Controller Router
@@ -19,7 +21,7 @@ const rankingRouter = new Hono()
     try {
       const editionSlug = context.req.param('editionSlug');
       const response = await getSpectatorStandings(editionSlug, new Date());
-      context.header('Cache-Control', 'max-age=2, stale-while-revalidate=10');
+      context.header('Cache-Control', LIVE_CACHE_CONTROL);
       return context.json(response);
     } catch (error) {
       if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);
@@ -39,7 +41,7 @@ const rankingRouter = new Hono()
   .get('/standings/:editionSlug/events', async (context) => {
     try {
       const events = await getLiveEvents(context.req.param('editionSlug'));
-      context.header('Cache-Control', 'max-age=2, stale-while-revalidate=10');
+      context.header('Cache-Control', LIVE_CACHE_CONTROL);
       return context.json(events);
     } catch (error) {
       if (error instanceof EditionNotFoundError) return context.json({ error: error.message }, 404);

@@ -17,7 +17,7 @@ import {
 import type { PunchTile } from './punch-panel.core';
 
 const KEY_CLASS =
-  'h-16 border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
+  'h-12 sm:h-16 border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
 
 const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
 

@@ -67,11 +67,11 @@ describe('ranking controller', () => {
     expect(response.status).toBe(404);
   });
 
-  it('returns 200 with cache headers and ranked array shape', async () => {
+  it('returns 200 with the ranked array shape, which no browser may store and serve stale', async () => {
     vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
     const response = await app.request('/api/standings/lepin-2026');
     expect(response.status).toBe(200);
-    expect(response.headers.get('cache-control')).toMatch(/max-age=\d+/);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     const body = standingsResponseSchema.parse(await response.json());
     expect(body.standings.ranked).toHaveLength(2);
   });
@@ -217,6 +217,7 @@ describe('ranking controller', () => {
     const response = await app.request('/api/standings/lepin-2026/events');
 
     expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     const body = eventsResponseSchema.parse(await response.json());
     expect(body.loopFinishes.map((finish) => finish.runnerSlug)).toEqual(['alice']);
     expect(body.runnersOut.map((out) => out.runnerSlug)).toEqual(['bob']);

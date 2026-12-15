@@ -1,5 +1,5 @@
 import { isRunnerProfileComplete } from '@domain/runner-profile.core';
-import { useSyncExternalStore } from 'react';
+import { Fragment, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { ErrorText } from '../components/atoms/ErrorText';
@@ -8,6 +8,7 @@ import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
 import {
+  isPlaceLive,
   selectRegistrationErrorKey,
   selectRegistrationPath,
   selectSeatStatusLabelKey,
@@ -24,7 +25,7 @@ import { SignInPanel } from '../components/organisms/SignInPanel';
 import { UnclaimedRequestPanel } from '../components/organisms/UnclaimedRequestPanel';
 import { listPresent, listWhen } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
-import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
+import { useShotgunScheduleSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition } from '../lib/queries/editions';
 import {
   useCurrentWaiver,
@@ -44,7 +45,7 @@ export function ShotgunPage() {
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const editionSlug = edition?.slug ?? '';
-  const settings = usePublicRegistrationSettings(editionSlug);
+  const settings = useShotgunScheduleSettings(editionSlug);
   const signedIn = useSignedInAccount();
   const account = signedIn.data?.account ?? null;
   const isSignedIn = account !== null;
@@ -99,17 +100,21 @@ export function ShotgunPage() {
               status: t(selectSeatStatusLabelKey(existing.status)),
             })}
           </p>
-          {profileToComplete.map((incomplete) => (
-            <RunnerProfileForm
-              key="runner-profile"
-              profile={incomplete}
-              requiresLicenceOrPps={publicSettings?.requiresLicenceOrPps ?? false}
-              nextPath={selectRegistrationPath(existing)}
-            />
+          {listWhen(isPlaceLive(existing.status), existing).map((live) => (
+            <Fragment key="live-place">
+              {profileToComplete.map((incomplete) => (
+                <RunnerProfileForm
+                  key="runner-profile"
+                  profile={incomplete}
+                  requiresLicenceOrPps={publicSettings?.requiresLicenceOrPps ?? false}
+                  nextPath={selectRegistrationPath(live)}
+                />
+              ))}
+              <ActionLink href={selectRegistrationPath(live)}>
+                {t('shotgun.see-my-registration')}
+              </ActionLink>
+            </Fragment>
           ))}
-          <ActionLink href={selectRegistrationPath(existing)}>
-            {t('shotgun.see-my-registration')}
-          </ActionLink>
         </section>
       ))}
       <Show when={unclaimedRequests.length > 0}>

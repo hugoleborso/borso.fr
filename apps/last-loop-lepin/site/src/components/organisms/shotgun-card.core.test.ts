@@ -27,6 +27,8 @@ import {
   splitCountdown,
   type ShotgunFormValues,
   selectOpeningLabelKey,
+  selectScheduleRefetchIntervalMs,
+  SHOTGUN_SCHEDULE_POLL_INTERVAL_MS,
 } from './shotgun-card.core';
 
 const OPENS_AT = '2027-01-17T11:00:00.000Z';
@@ -257,6 +259,22 @@ describe('isShotgunFormReady', () => {
     expect(isShotgunFormReady({ ...empty, kind: 'relay' }, false, false)).toBe(false);
     expect(isShotgunFormReady(empty, false, true)).toBe(false);
     expect(isShotgunFormReady(FILLED, false, true)).toBe(true);
+  });
+});
+
+describe('selectScheduleRefetchIntervalMs', () => {
+  it('keeps reading the opening time the server holds while the shotgun is not open, so a moved time reaches an open page', () => {
+    expect(selectScheduleRefetchIntervalMs(buildSettings(), OPENS_AT_MS - 1)).toBe(
+      SHOTGUN_SCHEDULE_POLL_INTERVAL_MS,
+    );
+    expect(
+      selectScheduleRefetchIntervalMs(buildSettings({ shotgunOpensAt: null }), OPENS_AT_MS),
+    ).toBe(SHOTGUN_SCHEDULE_POLL_INTERVAL_MS);
+  });
+
+  it('stops once the shotgun is open, and before the first answer', () => {
+    expect(selectScheduleRefetchIntervalMs(buildSettings(), OPENS_AT_MS)).toBe(false);
+    expect(selectScheduleRefetchIntervalMs(undefined, OPENS_AT_MS)).toBe(false);
   });
 });
 

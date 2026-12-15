@@ -12,7 +12,7 @@ import type {
   SeatStatusDto,
 } from '../../lib/race.types';
 import type { NavigationItemState } from '../../routes/route.core';
-import { selectRegistrationStep } from './registration-status.core';
+import { isPlaceLive } from './registration-status.core';
 
 export type ShotgunPhase = 'unscheduled' | 'before-opening' | 'open';
 
@@ -21,6 +21,17 @@ export function selectShotgunPhase(opensAt: string | null, nowMs: number): Shotg
   if (opensAt === null) return 'unscheduled';
   if (new Date(opensAt).getTime() > nowMs) return 'before-opening';
   return 'open';
+}
+
+export const SHOTGUN_SCHEDULE_POLL_INTERVAL_MS = 5_000;
+
+export function selectScheduleRefetchIntervalMs(
+  settings: PublicRegistrationSettingsDto | undefined,
+  nowMs: number,
+): number | false {
+  if (settings === undefined) return false;
+  if (selectShotgunPhase(settings.shotgunOpensAt, nowMs) === 'open') return false;
+  return SHOTGUN_SCHEDULE_POLL_INTERVAL_MS;
 }
 
 export type OpeningLabelKey = 'shotgun.opens-at' | 'shotgun.opened-at';
@@ -217,7 +228,7 @@ export interface ShotgunPageState {
 }
 
 function canClickAgain(registrationStatus: SeatStatusDto | null): boolean {
-  return registrationStatus === null || selectRegistrationStep(registrationStatus) === 'closed';
+  return registrationStatus === null || !isPlaceLive(registrationStatus);
 }
 
 // @FollowsBlueprint core-view-intent

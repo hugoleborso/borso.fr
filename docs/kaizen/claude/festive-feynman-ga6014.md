@@ -145,3 +145,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-15 11:15] `visual-validator` pages opened before the organiser saved a new shotgun time kept the old time and their countdown, and opened 53 s later than the server (where: http://localhost:5173/shotgun after an Admin config save)
 - [2026-12-15 11:15] `visual-validator` no local schedule runs sweepRegistrations; claim expiry and payment deadline seat handover need a scratchpad tsx script against the dev database (where: local sweep)
 - [2026-12-15 11:15] `visual-validator` M'ALERTER answers 'Alerts blocked in settings'; no push row of the spec can be driven locally (where: Web Push in headless agent-browser)
+- [2026-12-15 11:29] `fix113` inserting '{}' into organiser_emails was accepted by Postgres, then every /api/auth/me and /api/editions/:slug/registration answered 500 SyntaxError from parseOrganiserEmails (where: psql edition_settings.organiser_emails)

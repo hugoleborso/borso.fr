@@ -36,6 +36,10 @@ const PATH_BY_STEP: Readonly<Record<RegistrationStep, RegistrationPath>> = {
   closed: '/paiement',
 };
 
+export function isPlaceLive(status: SeatStatusDto): boolean {
+  return selectRegistrationStep(status) !== 'closed';
+}
+
 export function selectRegistrationPath(registration: RegistrationDto | null): RegistrationPath {
   if (registration === null) return '/shotgun';
   return PATH_BY_STEP[selectRegistrationStep(registration.status)];
