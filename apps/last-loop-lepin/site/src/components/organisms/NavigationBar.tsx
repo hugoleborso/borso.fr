@@ -161,7 +161,7 @@ export function NavigationBar() {
       </header>
       <nav
         aria-label={t('nav.main')}
-        className="fixed inset-x-0 bottom-0 z-5 grid h-[68px] grid-cols-4 border-t-2 border-ink bg-card md:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-5 grid h-[68px] grid-cols-4 border-t-2 border-ink bg-card group-has-[[data-hides-bottom-navigation]]/app:hidden md:hidden print:hidden"
       >
         {APP_TABS.map((tab) => (
           <BottomTab key={tab} tab={tab} activeTab={activeTab} />

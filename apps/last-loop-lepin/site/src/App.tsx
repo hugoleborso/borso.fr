@@ -54,7 +54,7 @@ export function App() {
   const Page = PAGE_BY_ROUTE[route.name];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] min-h-screen bg-bg pb-[68px] md:pb-0 print:pb-0">
+    <div className="group/app grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] min-h-screen bg-bg pb-[68px] has-[[data-hides-bottom-navigation]]:pb-0 md:pb-0 print:pb-0">
       <NavigationBar />
       <Page
         editionSlug={route.editionSlug}

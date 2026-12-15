@@ -73,6 +73,14 @@ const MODE_LABEL_KEY = {
   keypad: 'admin.punch.mode-keypad',
 } as const satisfies Readonly<Record<PunchMode, string>>;
 
+const LAST_MARK_BAR_CLASS =
+  'flex min-h-13 items-center gap-3 border-2 border-ink bg-ink py-1 pl-4 pr-1.5 font-mono text-[13px] font-semibold text-paper';
+
+const LAST_MARK_BAR_POSITION_CLASS_BY_MODE = {
+  grid: 'sticky bottom-0',
+  keypad: '',
+} as const satisfies Readonly<Record<PunchMode, string>>;
+
 interface PunchPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
@@ -202,7 +210,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
   }
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3" data-hides-bottom-navigation>
       <HeadlineTicket
         eyebrow={t('admin.punch.ticket.eyebrow')}
         headline={t('admin.punch.ticket.loop', { loop: loopIndex })}
@@ -288,7 +296,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
         <BibKeypad tiles={tiles} isPending={isPending} onPunch={markRunner} />
       </Show>
       {lastMark === null ? null : (
-        <div className="sticky bottom-0 flex min-h-13 items-center gap-3 border-2 border-ink bg-ink py-1 pl-4 pr-1.5 font-mono text-[13px] font-semibold text-paper">
+        <div className={clsx(LAST_MARK_BAR_CLASS, LAST_MARK_BAR_POSITION_CLASS_BY_MODE[mode])}>
           <span aria-hidden>✓</span>
           <span className="min-w-0 flex-1 truncate">
             {t('admin.punch.last-mark', {
