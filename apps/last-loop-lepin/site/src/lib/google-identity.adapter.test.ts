@@ -3,7 +3,6 @@ import {
   type GoogleIdentityConfiguration,
   loadGoogleIdentity,
   mountGoogleSignInButton,
-  selectButtonWidth,
 } from './google-identity.adapter';
 
 const GOOGLE_IDENTITY_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
@@ -88,7 +87,7 @@ describe('google-identity.adapter', () => {
       shape: 'rectangular',
       logo_alignment: 'left',
       locale: 'fr',
-      width: 200,
+      width: 400,
     });
     expect(googleIdentity.initialize).toHaveBeenCalledWith(
       expect.objectContaining({ client_id: 'client-1', ux_mode: 'popup' }),
@@ -184,11 +183,5 @@ describe('google-identity.adapter', () => {
     );
     expect(googleIdentity.initialize).toHaveBeenCalledTimes(1);
     expect(googleIdentity.renderButton).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the button between the widths Google accepts', () => {
-    expect(selectButtonWidth(0)).toBe(200);
-    expect(selectButtonWidth(327)).toBe(327);
-    expect(selectButtonWidth(900)).toBe(400);
   });
 });

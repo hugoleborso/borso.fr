@@ -25,8 +25,10 @@ import {
   buildEditFormDefaults,
   buildReplaceEditionPayload,
   editionFormValuesSchema,
+  selectScheduleErrorKey,
 } from './edition-form.core';
 import { EditionFormFields } from './EditionFormFields';
+import { useEndFollowingStart } from './end-following-start.hook';
 import { useGpxFile } from './useGpxFile';
 
 const ID_PREFIX = 'setup';
@@ -43,6 +45,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
   const replaceEdition = useReplaceEdition();
   const deleteEdition = useDeleteEdition();
   const transition = useTransitionEditionStatus();
+  const endFollowingStart = useEndFollowingStart();
 
   const form = useForm({
     defaultValues: buildEditFormDefaults(edition),
@@ -129,15 +132,18 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
           startsAt={{
             value: values.startsAt,
             onValueChange: (next) => {
+              form.setFieldValue('endsAt', endFollowingStart.followStart(values, next));
               form.setFieldValue('startsAt', next);
             },
             onBlur: () => {
+              endFollowingStart.releaseStart();
               void form.validateField('startsAt', 'blur');
             },
           }}
           endsAt={{
             value: values.endsAt,
             onValueChange: (next) => {
+              endFollowingStart.releaseStart();
               form.setFieldValue('endsAt', next);
             },
             onBlur: () => {
@@ -153,6 +159,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
               void form.validateField('intervalMinutes', 'blur');
             },
           }}
+          scheduleErrorKey={selectScheduleErrorKey(values.startsAt, values.endsAt)}
           isSlugLocked
           gpxLabel={t('admin.setup.gpx-replacement')}
           gpxFile={gpx.file}

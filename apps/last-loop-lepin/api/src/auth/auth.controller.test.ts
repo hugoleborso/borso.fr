@@ -2,7 +2,11 @@ import { OAuth2Client } from 'google-auth-library';
 import { CertificateFormat } from 'google-auth-library/build/src/auth/oauth2client.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { truncateAllTables } from '../../../test/database-utils';
+import {
+  organiserSessionCookie,
+  runnerSessionCookie,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import {
   makeGoogleIdToken,
   TEST_GOOGLE_CERTIFICATES,
@@ -41,6 +45,14 @@ async function signInWithGoogleCredential(credential: string) {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN },
     body: JSON.stringify({ credential }),
+  });
+}
+
+async function postJson(path: string, body: unknown) {
+  return createApp().request(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN },
+    body: JSON.stringify(body),
   });
 }
 
@@ -177,5 +189,180 @@ describe('auth controller', () => {
       headers: { origin: ALLOWED_ORIGIN },
     });
     expect(logout.status).toBe(200);
+  });
+
+  it('signs up with a password, signs out, then signs in with it onto the same account', async () => {
+    const signUp = await postJson('/api/auth/password/sign-up', {
+      email: 'lou@example.fr',
+      password: 'loop after loop',
+      displayName: 'Lou',
+    });
+    expect(signUp.status).toBe(200);
+    const signUpCookie = signUp.headers.get('set-cookie') ?? '';
+    expect(signUpCookie).toMatch(/HttpOnly/);
+    expect(signUpCookie).toMatch(new RegExp(`Max-Age=${THIRTY_DAYS_SECONDS}`));
+    const created = signedInResponseSchema.parse(await signUp.json());
+    expect(created.account).toMatchObject({ email: 'lou@example.fr', isOrganiser: false });
+    const signUpSession = readCookieValue(signUpCookie, 'lastloop_session') ?? '';
+
+    await createApp().request('/api/auth/logout', {
+      method: 'POST',
+      headers: { origin: ALLOWED_ORIGIN, cookie: `lastloop_session=${signUpSession}` },
+    });
+
+    const signIn = await postJson('/api/auth/password/sign-in', {
+      email: 'Lou@Example.fr',
+      password: 'loop after loop',
+    });
+    expect(signIn.status).toBe(200);
+    const sessionId = readCookieValue(signIn.headers.get('set-cookie'), 'lastloop_session');
+    const signedIn = await createApp().request('/api/auth/me', {
+      headers: { cookie: `lastloop_session=${sessionId}` },
+    });
+    expect(meResponseSchema.parse(await signedIn.json()).account).toMatchObject({
+      id: created.account.id,
+      isOrganiser: false,
+    });
+  });
+
+  it('POST /password/sign-in answers 401 invalid-credentials and sets no cookie', async () => {
+    const response = await postJson('/api/auth/password/sign-in', {
+      email: 'ghost@example.fr',
+      password: 'whatever1',
+    });
+    expect(response.status).toBe(401);
+    expect(deniedResponseSchema.parse(await response.json()).reason).toBe('invalid-credentials');
+    expect(response.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('POST /password/sign-up answers 409 email-uses-google for a Google email', async () => {
+    await signInWithGoogleCredential(makeGoogleIdToken());
+    const response = await postJson('/api/auth/password/sign-up', {
+      email: 'camille@example.fr',
+      password: 'loop after loop',
+      displayName: 'Camille',
+    });
+    expect(response.status).toBe(409);
+    expect(deniedResponseSchema.parse(await response.json()).reason).toBe('email-uses-google');
+  });
+
+  it('POST /password/sign-up answers 400 for a password under 8 characters', async () => {
+    const response = await postJson('/api/auth/password/sign-up', {
+      email: 'lou@example.fr',
+      password: 'short',
+      displayName: 'Lou',
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it('POST /password/sign-in refuses a foreign Origin with 403', async () => {
+    const response = await createApp().request('/api/auth/password/sign-in', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example.com' },
+      body: JSON.stringify({ email: 'lou@example.fr', password: 'loop after loop' }),
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('POST /google takes over the password account of its email, then the password answers 409 email-uses-google', async () => {
+    const camille = { email: 'camille@example.fr', password: 'loop after loop' };
+    const signUp = await postJson('/api/auth/password/sign-up', {
+      ...camille,
+      displayName: 'Camille',
+    });
+    const passwordAccountId = signedInResponseSchema.parse(await signUp.json()).account.id;
+    const response = await signInWithGoogleCredential(makeGoogleIdToken());
+    expect(response.status).toBe(200);
+    expect(signedInResponseSchema.parse(await response.json()).account.id).toBe(passwordAccountId);
+    const passwordSignIn = await postJson('/api/auth/password/sign-in', camille);
+    expect(passwordSignIn.status).toBe(409);
+    expect(deniedResponseSchema.parse(await passwordSignIn.json()).reason).toBe(
+      'email-uses-google',
+    );
+  });
+
+  it('lets an organiser set a temporary password that its owner must replace at sign-in', async () => {
+    await postJson('/api/auth/password/sign-up', {
+      email: 'lou@example.fr',
+      password: 'loop after loop',
+      displayName: 'Lou',
+    });
+    const reset = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: ALLOWED_ORIGIN,
+        cookie: await organiserSessionCookie(),
+      },
+      body: JSON.stringify({ email: 'lou@example.fr', temporaryPassword: 'temporary-123' }),
+    });
+    expect(reset.status).toBe(200);
+    const required = await postJson('/api/auth/password/sign-in', {
+      email: 'lou@example.fr',
+      password: 'temporary-123',
+    });
+    expect(required.status).toBe(409);
+    expect(deniedResponseSchema.parse(await required.json()).reason).toBe(
+      'password-change-required',
+    );
+    const chosen = await postJson('/api/auth/password/sign-in', {
+      email: 'lou@example.fr',
+      password: 'temporary-123',
+      newPassword: 'my own choice',
+    });
+    expect(chosen.status).toBe(200);
+  });
+
+  it('answers 404 to an organiser resetting a Google account', async () => {
+    await signInWithGoogleCredential(makeGoogleIdToken());
+    const reset = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: ALLOWED_ORIGIN,
+        cookie: await organiserSessionCookie(),
+      },
+      body: JSON.stringify({ email: 'camille@example.fr', temporaryPassword: 'temporary-123' }),
+    });
+    expect(reset.status).toBe(404);
+  });
+
+  it('refuses a reset by a runner with 403 and by a signed-out visitor with 401', async () => {
+    const body = JSON.stringify({ email: 'lou@example.fr', temporaryPassword: 'temporary-123' });
+    const byRunner = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: ALLOWED_ORIGIN,
+        cookie: await runnerSessionCookie(),
+      },
+      body,
+    });
+    expect(byRunner.status).toBe(403);
+    const signedOut = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN },
+      body,
+    });
+    expect(signedOut.status).toBe(401);
+  });
+
+  it('refuses a reset by a password account whose email is on the organiser list with 403', async () => {
+    const signUp = await postJson('/api/auth/password/sign-up', {
+      email: 'camille@example.fr',
+      password: 'loop after loop',
+      displayName: 'Camille',
+    });
+    const sessionId = readCookieValue(signUp.headers.get('set-cookie'), 'lastloop_session');
+    const reset = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: ALLOWED_ORIGIN,
+        cookie: `lastloop_session=${sessionId}`,
+      },
+      body: JSON.stringify({ email: 'camille@example.fr', temporaryPassword: 'temporary-123' }),
+    });
+    expect(reset.status).toBe(403);
   });
 });

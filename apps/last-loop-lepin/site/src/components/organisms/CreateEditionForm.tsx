@@ -15,8 +15,10 @@ import {
   buildCreateEditionPayload,
   buildCreateFormDefaults,
   editionFormValuesSchema,
+  selectScheduleErrorKey,
 } from './edition-form.core';
 import { EditionFormFields } from './EditionFormFields';
+import { useEndFollowingStart } from './end-following-start.hook';
 import { useGpxFile } from './useGpxFile';
 
 const ID_PREFIX = 'create';
@@ -38,6 +40,7 @@ export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditi
   const gpx = useGpxFile();
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const createEdition = useCreateEdition();
+  const endFollowingStart = useEndFollowingStart();
 
   const form = useForm({
     defaultValues: buildCreateFormDefaults(currentEdition, now),
@@ -94,15 +97,18 @@ export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditi
           startsAt={{
             value: values.startsAt,
             onValueChange: (next) => {
+              form.setFieldValue('endsAt', endFollowingStart.followStart(values, next));
               form.setFieldValue('startsAt', next);
             },
             onBlur: () => {
+              endFollowingStart.releaseStart();
               void form.validateField('startsAt', 'blur');
             },
           }}
           endsAt={{
             value: values.endsAt,
             onValueChange: (next) => {
+              endFollowingStart.releaseStart();
               form.setFieldValue('endsAt', next);
             },
             onBlur: () => {
@@ -118,6 +124,7 @@ export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditi
               void form.validateField('intervalMinutes', 'blur');
             },
           }}
+          scheduleErrorKey={selectScheduleErrorKey(values.startsAt, values.endsAt)}
           isSlugLocked={false}
           gpxLabel={t('admin.setup.gpx')}
           gpxFile={gpx.file}

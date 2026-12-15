@@ -4,13 +4,13 @@ import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
 import { Show } from '../components/atoms/Show';
 import { CorrectionBanner } from '../components/molecules/CorrectionBanner';
-import { CourseMap } from '../components/organisms/CourseMap';
+import { CourseSummary } from '../components/molecules/CourseSummary';
+import { CourseCard } from '../components/organisms/CourseCard';
 import {
   collectObservedFractions,
   projectLoopProgressBySlug,
 } from '../components/organisms/course-map-markers.core';
 import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement';
-import { ElevationProfile } from '../components/organisms/ElevationProfile';
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
 import { FollowSheet } from '../components/organisms/FollowSheet';
 import { buildLiveFeed } from '../components/organisms/live-feed.core';
@@ -170,24 +170,16 @@ export function SpectatorPage() {
               panels={{
                 map: (
                   <>
-                    <FollowedRunnersStrip
-                      followed={listFollowedRunners(everyEntry, followedSlugs)}
-                      focusedSlug={focusedRunner?.runner.slug ?? null}
-                      onPick={setChosenSlug}
-                      onOpenSheet={() => {
-                        setIsFollowSheetOpen(true);
-                      }}
+                    <CourseCard
+                      edition={raceEdition}
+                      ranked={everyEntry}
+                      now={raceClock}
+                      stations={stations}
+                      observedFractions={observedFractions}
+                      onPickRunner={setChosenSlug}
+                      layout="ratio"
+                      footer={<CourseSummary edition={raceEdition} />}
                     />
-                    <div className="border-2 border-ink bg-card">
-                      <CourseMap
-                        edition={raceEdition}
-                        ranked={everyEntry}
-                        now={raceClock}
-                        stations={stations}
-                        observedFractions={observedFractions}
-                        onPickRunner={setChosenSlug}
-                      />
-                    </div>
                     {listPresent(focusedRunner).map((entry) => {
                       const isFollowing = followedSlugs.has(entry.runner.slug);
                       return (
@@ -210,37 +202,42 @@ export function SpectatorPage() {
                           onToggleFollow={() => {
                             toggle(entry.runner.slug, isFollowing);
                           }}
-                          canPunch={canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [
-                            entry.runner.slug,
-                          ])}
+                          canPunch={
+                            !isOver &&
+                            canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [
+                              entry.runner.slug,
+                            ])
+                          }
                           onPunch={() => {
                             setPunchingRunner(entry);
                           }}
                         />
                       );
                     })}
-                    <div className="border-2 border-ink bg-card">
-                      <ElevationProfile
-                        edition={raceEdition}
-                        ranked={everyEntry}
-                        now={raceClock}
-                        observedFractions={observedFractions}
-                      />
-                    </div>
                   </>
                 ),
                 list: (
-                  <RunnerList
-                    isRaceOver={isOver}
-                    editionSlug={raceEdition.slug}
-                    ranked={ranked}
-                    relayRanked={relayRanked}
-                    progressBySlug={progress}
-                    loopDistanceMetres={raceEdition.gpx.distanceMeters}
-                    followedSlugs={followedSlugs}
-                    isFollowPending={toggleFollow.isPending}
-                    onToggleFollow={toggle}
-                  />
+                  <>
+                    <FollowedRunnersStrip
+                      followed={listFollowedRunners(everyEntry, followedSlugs)}
+                      focusedSlug={focusedRunner?.runner.slug ?? null}
+                      onPick={setChosenSlug}
+                      onOpenSheet={() => {
+                        setIsFollowSheetOpen(true);
+                      }}
+                    />
+                    <RunnerList
+                      isRaceOver={isOver}
+                      editionSlug={raceEdition.slug}
+                      ranked={ranked}
+                      relayRanked={relayRanked}
+                      progressBySlug={progress}
+                      loopDistanceMetres={raceEdition.gpx.distanceMeters}
+                      followedSlugs={followedSlugs}
+                      isFollowPending={toggleFollow.isPending}
+                      onToggleFollow={toggle}
+                    />
+                  </>
                 ),
                 feed: (
                   <>

@@ -48,7 +48,13 @@ export async function sessionCookieFor(account: TestAccount): Promise<string> {
   const now = new Date();
   await getDatabase()
     .insert(accountsTable)
-    .values({ ...account, createdAt: now, updatedAt: now })
+    .values({
+      ...account,
+      googleSubject: account.id,
+      signInMethod: 'google',
+      createdAt: now,
+      updatedAt: now,
+    })
     .onConflictDoNothing();
   const sessionId = randomBytes(16).toString('hex');
   const expiresAt = new Date(now.getTime() + TEST_SESSION_TTL_MS);

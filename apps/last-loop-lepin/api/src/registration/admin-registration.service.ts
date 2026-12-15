@@ -61,6 +61,7 @@ export async function listRegistrations(
         allocation: getAllocation(facts, request.id),
         displayName: owner?.displayName ?? '',
         email: owner?.email ?? '',
+        usesPassword: owner?.signInMethod === 'password',
         team: request.teamId === null ? null : (teamViews.get(request.teamId) ?? null),
         hasSignedWaiver: signed.has(request.accountId ?? ''),
         bib:

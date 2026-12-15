@@ -11,6 +11,8 @@ import {
   EditionAlreadyExistsError,
   EditionNotFoundError,
   EditionNotInSetupError,
+  EditionScheduleInvertedError,
+  EDITION_ENDS_BEFORE_START_REASON,
   getAllEditions,
   getCurrentEdition,
   getEdition,
@@ -58,6 +60,11 @@ const adminEditionRouter = new Hono()
     } catch (error) {
       if (error instanceof EditionAlreadyExistsError)
         return context.json({ error: error.message }, 409);
+      if (error instanceof EditionScheduleInvertedError)
+        return context.json(
+          { error: error.message, reason: EDITION_ENDS_BEFORE_START_REASON },
+          400,
+        );
       if (error instanceof GpxParseError)
         return context.json({ error: 'gpx parse error', detail: error.message }, 400);
       if (error instanceof SunCalculationError)
@@ -80,6 +87,11 @@ const adminEditionRouter = new Hono()
           return context.json({ error: error.message }, 404);
         if (error instanceof EditionNotInSetupError)
           return context.json({ error: 'edition has already started; setup is locked' }, 409);
+        if (error instanceof EditionScheduleInvertedError)
+          return context.json(
+            { error: error.message, reason: EDITION_ENDS_BEFORE_START_REASON },
+            400,
+          );
         if (error instanceof GpxParseError)
           return context.json({ error: 'gpx parse error', detail: error.message }, 400);
         if (error instanceof SunCalculationError)

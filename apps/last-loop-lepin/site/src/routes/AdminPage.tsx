@@ -22,6 +22,7 @@ import {
   NAVIGATION_ITEM_CLASS_BY_STATE,
   NAVIGATION_LIST_CLASS,
 } from '../components/organisms/navigation-styles';
+import { PasswordResetCard } from '../components/organisms/PasswordResetCard';
 import { PunchPanel } from '../components/organisms/PunchPanel';
 import { OrganiserBar } from '../components/organisms/OrganiserBar';
 import { RegistrationConfigPanel } from '../components/organisms/RegistrationConfigPanel';
@@ -54,7 +55,11 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
   ),
   registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
-  punch: ({ edition, ranked, now }) => <PunchPanel edition={edition} ranked={ranked} now={now} />,
+  punch: ({ edition, ranked, now }) => (
+    <div className="contents" data-hides-bottom-navigation>
+      <PunchPanel edition={edition} ranked={ranked} now={now} />
+    </div>
+  ),
   'did-not-finish': ({ edition, ranked }) => (
     <DidNotFinishPanel edition={edition} ranked={ranked} />
   ),
@@ -148,6 +153,10 @@ export function AdminPage() {
               );
             }),
           )}
+
+          <Show when={tab === 'registrations'}>
+            <PasswordResetCard />
+          </Show>
         </div>
       </Show>
     </>

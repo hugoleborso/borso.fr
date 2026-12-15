@@ -6,19 +6,20 @@ import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { useCorrectPunch, useRunnerPunches, useVoidPunch } from '../../lib/queries/punches';
 import { useRunnerRoster } from '../../lib/queries/runners';
+import { useLiveEvents } from '../../lib/queries/standings';
 import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
 import { ErrorText } from '../atoms/ErrorText';
-import { INPUT_CLASS } from '../atoms/Input';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
+import { TimeOfDayField } from '../molecules/TimeOfDayField';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
-import { countValidPunches } from './runner-loop-history.core';
 import {
   buildCorrectedFinishedAt,
+  countRunnerLoopFinishes,
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
@@ -37,6 +38,7 @@ interface CorrectionPanelProps {
 interface RunnerPunchesProps {
   readonly runner: RunnerDto;
   readonly editionSlug: string;
+  readonly validLoopCount: number;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
   readonly onFailure: (failure: AdminErrorMessage) => void;
@@ -82,14 +84,10 @@ function PunchTimeField({
 
   return (
     <span className={clsx('flex min-w-0 items-center gap-2', PUNCH_TIME_CELL_CLASS)}>
-      <input
-        type="time"
-        className={INPUT_CLASS}
-        aria-label={t('admin.corrections.time-label', { loop: loopIndex })}
+      <TimeOfDayField
+        label={t('admin.corrections.time-label', { loop: loopIndex })}
         value={timeOfDay}
-        onChange={(event) => {
-          setTimeOfDay(event.target.value);
-        }}
+        onValueChange={setTimeOfDay}
       />
       <Button
         size="small"
@@ -102,9 +100,16 @@ function PunchTimeField({
   );
 }
 
-function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: RunnerPunchesProps) {
+function RunnerPunches({
+  runner,
+  editionSlug,
+  validLoopCount,
+  isOpen,
+  onToggle,
+  onFailure,
+}: RunnerPunchesProps) {
   const { t } = useTranslation();
-  const punches = useRunnerPunches(editionSlug, runner.slug);
+  const punches = useRunnerPunches(editionSlug, runner.slug, isOpen);
   const voidPunch = useVoidPunch();
   const rows = punches.data?.punches ?? [];
 
@@ -127,7 +132,7 @@ function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: Run
       <Button onClick={onToggle} justify="between">
         <span>{runner.displayName}</span>
         <span className="font-mono tabular-nums text-ink-3">
-          {t('admin.corrections.loop-count', { count: countValidPunches(rows) })}
+          {t('admin.corrections.loop-count', { count: validLoopCount })}
         </span>
       </Button>
       <Show when={isOpen}>
@@ -193,6 +198,8 @@ function RunnerPunches({ runner, editionSlug, isOpen, onToggle, onFailure }: Run
 export function CorrectionPanel({ edition }: CorrectionPanelProps) {
   const { t } = useTranslation();
   const roster = useRunnerRoster(edition.slug);
+  const events = useLiveEvents(edition.slug);
+  const loopFinishes = events.data?.loopFinishes ?? [];
   const [openRunnerSlug, setOpenRunnerSlug] = useState<string | null>(null);
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const runners = roster.data?.runners ?? [];
@@ -212,6 +219,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
             key={runner.slug}
             runner={runner}
             editionSlug={edition.slug}
+            validLoopCount={countRunnerLoopFinishes(loopFinishes, runner.slug)}
             isOpen={openRunnerSlug === runner.slug}
             onToggle={() => {
               setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));

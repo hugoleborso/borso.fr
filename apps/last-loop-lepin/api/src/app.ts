@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { testSeedRouter } from './__test/test-seed.controller';
 import { authRouter } from './auth/auth.controller';
+import { adminPasswordAccountRouter } from './auth/password-account.controller';
 import { adminEditionSettingsRouter } from './edition/edition-settings.controller';
 import { adminEditionRouter, editionRouter } from './edition/edition.controller';
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
@@ -46,7 +47,8 @@ function buildAppRouter() {
     .route('/api/admin/runners', adminRunnerRouter)
     .route('/api/admin', adminPunchRouter)
     .route('/api/admin', adminPassageRouter)
-    .route('/api/admin/media', mediaRouter);
+    .route('/api/admin/media', mediaRouter)
+    .route('/api/admin/password-accounts', adminPasswordAccountRouter);
 }
 
 export type AppType = ReturnType<typeof buildAppRouter>;

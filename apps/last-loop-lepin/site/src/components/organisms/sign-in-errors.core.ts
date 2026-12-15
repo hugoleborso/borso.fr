@@ -1,28 +1,38 @@
+import { PASSWORD_SIGN_IN_WINDOW_MINUTES } from '@domain/account-limits.core';
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error';
 
-export type SignInErrorKey =
-  | 'account.error.invalid-token'
-  | 'account.error.email-unverified'
-  | 'account.error.misconfigured'
-  | 'account.error.sign-in-failed';
+const DENIAL_REASONS = [
+  'invalid-token',
+  'email-unverified',
+  'misconfigured',
+  'invalid-credentials',
+  'too-many-attempts',
+  'email-uses-google',
+  'email-uses-password',
+  'password-change-required',
+] as const;
 
-const deniedBodySchema = z.object({
-  reason: z.enum(['invalid-token', 'email-unverified', 'misconfigured']),
-});
+type DenialReason = (typeof DENIAL_REASONS)[number];
 
-type DenialReason = z.infer<typeof deniedBodySchema>['reason'];
+export const SIGN_IN_ERROR_VALUES = { minutes: PASSWORD_SIGN_IN_WINDOW_MINUTES } as const;
 
-const KEY_BY_DENIAL_REASON: Readonly<Record<DenialReason, SignInErrorKey>> = {
-  'invalid-token': 'account.error.invalid-token',
-  'email-unverified': 'account.error.email-unverified',
-  misconfigured: 'account.error.misconfigured',
-};
+export type SignInErrorKey = `account.error.${DenialReason}` | 'account.error.sign-in-failed';
+
+const deniedBodySchema = z.object({ reason: z.enum(DENIAL_REASONS) });
+
+function readDenialReason(error: unknown): DenialReason | null {
+  if (!(error instanceof ApiError)) return null;
+  const denied = deniedBodySchema.safeParse(error.body);
+  return denied.success ? denied.data.reason : null;
+}
 
 // @FollowsBlueprint core-error-to-key
 export function selectSignInErrorKey(error: unknown): SignInErrorKey {
-  if (!(error instanceof ApiError)) return 'account.error.sign-in-failed';
-  const denied = deniedBodySchema.safeParse(error.body);
-  if (!denied.success) return 'account.error.sign-in-failed';
-  return KEY_BY_DENIAL_REASON[denied.data.reason];
+  const reason = readDenialReason(error);
+  return reason === null ? 'account.error.sign-in-failed' : `account.error.${reason}`;
+}
+
+export function isPasswordChangeRequired(error: unknown): boolean {
+  return readDenialReason(error) === 'password-change-required';
 }

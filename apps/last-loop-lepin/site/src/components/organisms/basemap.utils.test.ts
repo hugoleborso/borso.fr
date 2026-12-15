@@ -4,6 +4,7 @@ import {
   type BasemapStorage,
   buildIgnTileUrlTemplate,
   fillTileUrl,
+  measureLinesBounds,
   pairCoordinates,
   parseBasemap,
   readSavedBasemap,
@@ -86,6 +87,31 @@ describe('selectThumbnailUrl', () => {
     expect(selectThumbnailUrl('plan', LEPIN_START)).toBe(
       'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image%2Fpng&TILEMATRIX=15&TILEROW=11717&TILECOL=16912',
     );
+  });
+});
+
+describe('measureLinesBounds', () => {
+  it('spans the southmost, westmost, northmost and eastmost points of every line', () => {
+    expect(
+      measureLinesBounds([
+        [45.52, 5.8, 45.56, 5.77],
+        [45.49, 5.83, 45.53, 5.79],
+      ]),
+    ).toEqual([
+      [45.49, 5.77],
+      [45.56, 5.83],
+    ]);
+  });
+
+  it('bounds a single point by itself', () => {
+    expect(measureLinesBounds([[45.5, 5.8]])).toEqual([
+      [45.5, 5.8],
+      [45.5, 5.8],
+    ]);
+  });
+
+  it('has no bounds without a point', () => {
+    expect(measureLinesBounds([[], [45.5]])).toBeNull();
   });
 });
 

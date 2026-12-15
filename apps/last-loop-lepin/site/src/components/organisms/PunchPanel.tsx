@@ -41,6 +41,8 @@ import {
   withoutPendingPunch,
   withPendingPunch,
 } from './punch-panel.core';
+import { RaceOverBanner } from './RaceOverBanner';
+import { hasEditionEnded } from './spectator.core';
 
 const EMPTY_STATIONS: readonly StationDto[] = [];
 const EMPTY_PASSAGES: readonly {
@@ -108,6 +110,8 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
   const settings = usePublicRegistrationSettings(edition.slug);
   const passages = useEditionPassages(edition.slug);
   const stations = settings.data?.registration.stations ?? EMPTY_STATIONS;
+
+  if (hasEditionEnded(edition, now.getTime())) return <RaceOverBanner editionSlug={edition.slug} />;
 
   const clock = projectPunchLoopClock(edition.startsAt, edition.intervalMinutes, now.getTime());
   const loopIndex = clock.currentLoopIndex;
@@ -210,7 +214,7 @@ export function PunchPanel({ edition, ranked, now }: PunchPanelProps) {
   }
 
   return (
-    <section className="flex flex-col gap-3" data-hides-bottom-navigation>
+    <section className="flex flex-col gap-3">
       <HeadlineTicket
         eyebrow={t('admin.punch.ticket.eyebrow')}
         headline={t('admin.punch.ticket.loop', { loop: loopIndex })}

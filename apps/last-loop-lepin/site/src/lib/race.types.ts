@@ -187,6 +187,7 @@ export interface AdminRegistrationRowDto {
   readonly deadline: string | null;
   readonly displayName: string;
   readonly email: string;
+  readonly usesPassword: boolean;
   readonly teamName: string | null;
   readonly teamCompleteness: TeamCompletenessDto | null;
   readonly paymentReference: string | null;

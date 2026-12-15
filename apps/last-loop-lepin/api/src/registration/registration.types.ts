@@ -206,6 +206,7 @@ export interface AdminRegistrationRow {
   readonly deadline: string | null;
   readonly displayName: string;
   readonly email: string;
+  readonly usesPassword: boolean;
   readonly teamName: string | null;
   readonly teamCompleteness: TeamCompleteness | null;
   readonly paymentReference: string | null;

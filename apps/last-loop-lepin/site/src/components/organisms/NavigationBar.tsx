@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getCurrentTime } from '../../clock-store';
+import { getCurrentTime, readServerTime, subscribeClock } from '../../clock-store';
 import { formatEditionYear } from '../../lib/formatters.utils';
 import {
   navigate,
@@ -23,7 +23,7 @@ import {
   selectActiveTab,
   selectAppTabState,
 } from './app-tabs.core';
-import { selectRacingEdition } from './spectator.core';
+import { isEditionLive, selectRacingEdition } from './spectator.core';
 
 const HOME_PATH = '/';
 const ADMIN_PATH = '/admin';
@@ -46,7 +46,7 @@ const ICON_BY_TAB: Readonly<Record<AppTab, IconName>> = {
 };
 
 const DESKTOP_TAB_CLASS =
-  'flex h-11 items-center gap-2 border-2 px-4 font-mono text-[13px] font-semibold uppercase tracking-[2px] no-underline';
+  'flex h-11 items-center gap-2 border-2 px-2.5 font-mono text-[13px] font-semibold uppercase tracking-[1px] no-underline lg:px-4 lg:tracking-[2px]';
 
 const DESKTOP_TAB_CLASS_BY_STATE = {
   active: 'border-ink bg-accent text-accent-ink',
@@ -115,11 +115,12 @@ export function NavigationBar() {
   const edition = currentEdition.data?.edition ?? null;
   const isRacing = selectRacingEdition(edition) !== null;
   const isOrganiser = signedIn.data?.account?.isOrganiser ?? false;
+  const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const activeTab = selectActiveTab(parseRoute(pathname).name, isRacing);
-  const editionYear = formatEditionYear(edition?.startsAt ?? null, new Date(getCurrentTime()));
+  const editionYear = formatEditionYear(edition?.startsAt ?? null, new Date(nowMs));
   return (
     <>
-      <header className="sticky top-0 z-5 flex h-[60px] items-center justify-between gap-3 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-7 md:pr-8 md:pl-5 print:hidden">
+      <header className="sticky top-0 z-5 flex h-[60px] items-center justify-between gap-3 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 lg:gap-7 lg:pr-8 print:hidden">
         <a
           href={HOME_PATH}
           aria-label={t('nav.home')}
@@ -137,7 +138,7 @@ export function NavigationBar() {
           ))}
         </nav>
         <span className="hidden md:block md:flex-1" />
-        <Show when={isRacing}>
+        <Show when={isEditionLive(edition, nowMs)}>
           <span className="flex items-center gap-1.5 border-2 border-ink bg-accent px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[2px] text-accent-ink">
             <span aria-hidden="true" className="block h-2 w-2 rounded-full bg-accent-ink" />
             {t('spectator.live')}
@@ -148,7 +149,7 @@ export function NavigationBar() {
           <Show when={isOrganiser}>
             <a
               href={ADMIN_PATH}
-              className="hidden h-11 items-center border-2 border-ink bg-card px-4 font-mono text-[13px] font-semibold uppercase tracking-[2px] text-ink no-underline md:flex"
+              className="hidden h-11 items-center border-2 border-ink bg-card px-2.5 font-mono text-[13px] font-semibold uppercase tracking-[1px] text-ink no-underline md:flex lg:px-4 lg:tracking-[2px]"
               onClick={goTo(ADMIN_PATH)}
             >
               {t('account.organiser-space')}

@@ -33,6 +33,8 @@ const SECRET_TABLES = [
   'auth_attempts',
   'accounts',
   'account_sessions',
+  'password_credentials',
+  'password_sign_in_failures',
 ];
 
 const REGISTRATION_TABLES = [

@@ -1,5 +1,15 @@
-import { pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import {
+  MAXIMUM_DISPLAY_NAME_LENGTH,
+  MAXIMUM_EMAIL_LENGTH,
+  MAXIMUM_PASSWORD_LENGTH,
+  MINIMUM_PASSWORD_LENGTH,
+} from '@domain/account-limits.core';
+
+export const SIGN_IN_METHODS = ['google', 'password'] as const;
+
+export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
 // @FollowsBlueprint schema-dsql-constraints
 export const accountsTable = pgTable('accounts', {
@@ -11,6 +21,8 @@ export const accountsTable = pgTable('accounts', {
   emergencyContactPhone: text('emergency_contact_phone'),
   phone: text('phone'),
   licenceOrPpsNumber: text('licence_or_pps_number'),
+  signInMethod: text('sign_in_method', { enum: SIGN_IN_METHODS }),
+  googleSubject: text('google_subject'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
@@ -22,8 +34,44 @@ export const accountSessionsTable = pgTable('account_sessions', {
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
 
+// @FollowsBlueprint schema-dsql-constraints
+export const passwordCredentialsTable = pgTable('password_credentials', {
+  email: text('email').primaryKey(),
+  accountId: text('account_id').notNull(),
+  passwordHash: text('password_hash').notNull(),
+  mustChoosePassword: boolean('must_choose_password').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+});
+
+export const passwordSignInFailuresTable = pgTable('password_sign_in_failures', {
+  email: text('email').primaryKey(),
+  attemptCount: integer('attempt_count').notNull(),
+  windowStartedAt: timestamp('window_started_at', { withTimezone: true, mode: 'date' }).notNull(),
+});
+
 const MAXIMUM_ID_TOKEN_LENGTH = 4_096;
 
 export const googleSignInInputSchema = z.object({
   credential: z.string().min(1).max(MAXIMUM_ID_TOKEN_LENGTH),
+});
+
+const emailInputSchema = z.email().max(MAXIMUM_EMAIL_LENGTH);
+
+const newPasswordSchema = z.string().min(MINIMUM_PASSWORD_LENGTH).max(MAXIMUM_PASSWORD_LENGTH);
+
+export const passwordSignInInputSchema = z.object({
+  email: emailInputSchema,
+  password: z.string().min(1).max(MAXIMUM_PASSWORD_LENGTH),
+  newPassword: newPasswordSchema.optional(),
+});
+
+export const passwordResetInputSchema = z.object({
+  email: emailInputSchema,
+  temporaryPassword: newPasswordSchema,
+});
+
+export const passwordSignUpInputSchema = z.object({
+  email: emailInputSchema,
+  password: newPasswordSchema,
+  displayName: z.string().trim().min(1).max(MAXIMUM_DISPLAY_NAME_LENGTH),
 });

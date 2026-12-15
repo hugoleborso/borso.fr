@@ -18,7 +18,7 @@ import { DateTicket } from '../atoms/DateTicket';
 import { FigureStrip, type StripFigure } from '../atoms/FigureStrip';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
-import { CourseMap } from './CourseMap';
+import { CourseCard } from './CourseCard';
 import { ShotgunCard } from './ShotgunCard';
 
 const NO_RUNNERS: readonly RankedRunnerDto[] = [];
@@ -104,20 +104,20 @@ export function EditionAnnouncement({
                 />
               ))}
             </div>
-            <div className="flex flex-col border-2 border-ink bg-card">
-              <CourseMap
-                edition={announced}
-                ranked={NO_RUNNERS}
-                now={now}
-                stations={stations}
-                hasSummary={false}
-              />
-              <FigureStrip
-                figures={figures}
-                size="compact"
-                className="border-t-2 border-ink lg:hidden"
-              />
-            </div>
+            <CourseCard
+              edition={announced}
+              ranked={NO_RUNNERS}
+              now={now}
+              stations={stations}
+              layout="stretch"
+              footer={
+                <FigureStrip
+                  figures={figures}
+                  size="compact"
+                  className="border-t-2 border-ink lg:hidden"
+                />
+              }
+            />
           </Fragment>
         );
       })}

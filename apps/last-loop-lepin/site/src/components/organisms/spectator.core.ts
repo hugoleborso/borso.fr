@@ -18,6 +18,21 @@ export function isRaceOver(edition: RaceEditionDto, hasStandingsEnded: boolean):
   return edition.status === 'finished' || hasStandingsEnded;
 }
 
+export function hasEditionEnded(
+  edition: Pick<RaceEditionDto, 'status' | 'endsAt'>,
+  nowMs: number,
+): boolean {
+  return edition.status === 'finished' || nowMs >= new Date(edition.endsAt).getTime();
+}
+
+export function isEditionLive(
+  edition: Pick<RaceEditionDto, 'status' | 'endsAt'> | null,
+  nowMs: number,
+): boolean {
+  if (edition === null) return false;
+  return edition.status === 'live' && !hasEditionEnded(edition, nowMs);
+}
+
 export function projectNextLoopBoundaryMs(edition: RaceEditionDto, nowMs: number): number {
   const startMs = new Date(edition.startsAt).getTime();
   const endMs = new Date(edition.endsAt).getTime();

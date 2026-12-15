@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { InferRequestType, InferResponseType } from 'hono/client';
 import { ApiError, api, testSeedApi } from '../api';
 
 // @FollowsBlueprint query-module
@@ -12,6 +13,16 @@ export interface TestSignInVariables {
   readonly subject: string;
   readonly email: string;
   readonly displayName: string;
+}
+
+type CachedSignedInAccount = InferResponseType<typeof api.api.auth.me.$get>;
+
+type SignedInAnswer = InferResponseType<typeof api.api.auth.google.$post, 200>;
+
+function writeTheSignedInAccount(queryClient: QueryClient, answer: SignedInAnswer): void {
+  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), {
+    account: answer.account,
+  });
 }
 
 export function useSignInConfiguration() {
@@ -50,8 +61,63 @@ export function useGoogleSignIn() {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: authKeys.all });
+    onSuccess: (answer) => {
+      writeTheSignedInAccount(queryClient, answer);
+    },
+  });
+}
+
+type PasswordSignInVariables = InferRequestType<
+  (typeof api.api.auth.password)['sign-in']['$post']
+>['json'];
+
+type PasswordSignUpVariables = InferRequestType<
+  (typeof api.api.auth.password)['sign-up']['$post']
+>['json'];
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: PasswordSignInVariables) => {
+      const response = await api.api.auth.password['sign-in'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    onSuccess: (answer) => {
+      writeTheSignedInAccount(queryClient, answer);
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordSignUp() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: PasswordSignUpVariables) => {
+      const response = await api.api.auth.password['sign-up'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    onSuccess: (answer) => {
+      writeTheSignedInAccount(queryClient, answer);
+    },
+  });
+}
+
+type PasswordResetVariables = InferRequestType<
+  (typeof api.api.admin)['password-accounts']['reset']['$post']
+>['json'];
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordReset() {
+  return useMutation({
+    mutationFn: async (variables: PasswordResetVariables) => {
+      const response = await api.api.admin['password-accounts'].reset.$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
     },
   });
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildCorrectedFinishedAt,
+  countRunnerLoopFinishes,
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
@@ -47,5 +48,13 @@ describe('buildCorrectedFinishedAt', () => {
     for (const typed of ['', '7:48', '24:00', '07:60', '07:48:10', 'midi']) {
       expect(buildCorrectedFinishedAt(original, typed)).toBeNull();
     }
+  });
+});
+
+describe('countRunnerLoopFinishes', () => {
+  it('counts the loops one runner finished out of the edition-wide list', () => {
+    const loopFinishes = [{ runnerSlug: 'alice' }, { runnerSlug: 'bob' }, { runnerSlug: 'alice' }];
+    expect(countRunnerLoopFinishes(loopFinishes, 'alice')).toBe(2);
+    expect(countRunnerLoopFinishes(loopFinishes, 'carol')).toBe(0);
   });
 });

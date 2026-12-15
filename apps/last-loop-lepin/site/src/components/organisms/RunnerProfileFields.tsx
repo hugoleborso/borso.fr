@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Show } from '../atoms/Show';
+import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import type { RunnerProfileFormValues } from './shotgun-card.core';
 
@@ -22,10 +23,10 @@ export function RunnerProfileFields({
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
-      <FormField
+      <DatePickerField
         id={`${idPrefix}-birth-date`}
         label={t('profile.birth-date')}
-        type="date"
+        kind="date"
         required
         autoComplete="bday"
         value={values.birthDate}

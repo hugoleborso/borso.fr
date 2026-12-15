@@ -107,6 +107,11 @@
       "did-not-start": "DNS"
     }
   },
+  "course-card": {
+    "label": "Course view",
+    "map": "Map",
+    "elevation": "Elevation"
+  },
   "course-map": {
     "track-pending": "Track to come.",
     "aria-label": "Loop track, {{distance}}",
@@ -248,6 +253,7 @@
       "slug-taken": "An edition with this slug already exists. Choose another one.",
       "invalid-input": "Invalid data (check the GPX and the schedule).",
       "invalid-input-detail": "Invalid data → {{summary}}",
+      "ends-before-start": "The end must come after the start. Check the end date.",
       "confirm-live": "Start the race now? The live standings become visible to spectators.",
       "confirm-finished": "End the race? No further punch will be accepted.",
       "confirm-setup": "Reopen the edition in setup? You will be able to change the GPX and the schedule again.",
@@ -355,6 +361,17 @@
       "title": "Organiser area",
       "lock": "Lock",
       "locking": "Locking…"
+    },
+    "password-reset": {
+      "title": "Forgotten password",
+      "email": "Account email",
+      "temporary-password": "Temporary password",
+      "submit": "Set",
+      "done": "Temporary password set for {{email}}.",
+      "not-found": "No password account for this email.",
+      "failed": "Cannot reset. Try again.",
+      "row-action": "New password",
+      "cancel": "Cancel"
     }
   },
   "account": {
@@ -363,11 +380,17 @@
     "signing-in": "Signing in…",
     "google-unavailable": "The Google button could not load. Reload the page.",
     "google-not-configured": "Google sign-in is not open on this site yet.",
+    "continue-with-google": "Continue with Google",
     "error": {
       "invalid-token": "Google did not confirm who you are. Try again.",
       "email-unverified": "Your Google address is not verified.",
       "misconfigured": "Google sign-in is not set up on this site.",
-      "sign-in-failed": "Cannot sign in. Try again."
+      "sign-in-failed": "Cannot sign in. Try again.",
+      "invalid-credentials": "Wrong email or password.",
+      "too-many-attempts": "Too many attempts. Try again in {{minutes}} minutes.",
+      "email-uses-google": "This email signs in with Google.",
+      "email-uses-password": "This email already has a password account. Sign in.",
+      "password-change-required": "Choose a new password."
     },
     "organiser-space": "Organiser area",
     "sign-out": "Sign out",
@@ -398,6 +421,19 @@
       "paid-amount": "{{amount}} · paid",
       "whatsapp": "WhatsApp group",
       "receipt": "Receipt"
+    },
+    "or": "or",
+    "password": {
+      "mode": "Email sign-in",
+      "sign-in": "Sign in",
+      "sign-up": "Create an account",
+      "email": "Email address",
+      "password": "Password",
+      "new-password": "New password",
+      "display-name": "First and last name",
+      "submit-sign-in": "Sign in",
+      "submit-sign-up": "Create my account",
+      "submit-new-password": "Save and sign in"
     }
   },
   "not-found": {

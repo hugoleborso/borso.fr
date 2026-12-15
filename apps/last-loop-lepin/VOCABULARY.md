@@ -14,9 +14,11 @@ words are in [`docs/VOCABULARY.md`](../../docs/VOCABULARY.md).
 
 ## Account
 
-A person signed in with Google, one row per Google subject. Runners, relay
-members and organisers all have one. Its email and display name are refreshed
-from Google at every sign-in.
+A person signed in to the site. Runners, relay members and organisers all have
+one. Its sign-in method is either Google, one account per Google subject whose
+email and display name are refreshed at every sign-in, or a password. A Google
+sign-in on the email of a password account takes that account over, and it
+becomes a Google account. Only a Google account can be an organiser.
 
 Lives in: `api/src/auth/`
 
@@ -180,6 +182,19 @@ admin screens and their routes. The role is read again at every request.
 Lives in: `api/src/auth/`
 
 Invariants: `api/src/auth/INVARIANTS.md`
+
+## Password credential
+
+The salted scrypt hash a password account signs in with, one per email. An
+organiser can replace it with a temporary password, which its owner must change
+at the next sign-in.
+
+Lives in: `api/src/auth/`
+
+Invariants: `api/src/auth/INVARIANTS.md`
+
+Not to be confused with: the claim token, which claims a signed-out shotgun
+click and signs nobody in.
 
 ## Payment reference
 

@@ -107,6 +107,11 @@
       "did-not-start": "DNS"
     }
   },
+  "course-card": {
+    "label": "Vue du parcours",
+    "map": "Carte",
+    "elevation": "Dénivelé"
+  },
   "course-map": {
     "track-pending": "Tracé à venir.",
     "aria-label": "Tracé de la boucle, {{distance}}",
@@ -248,6 +253,7 @@
       "slug-taken": "Une édition avec ce slug existe déjà. Choisis-en un autre.",
       "invalid-input": "Données invalides (vérifier le GPX et les horaires).",
       "invalid-input-detail": "Données invalides → {{summary}}",
+      "ends-before-start": "La fin doit venir après le départ. Vérifie la date de fin.",
       "confirm-live": "Démarrer la course maintenant ? Le classement live devient visible côté spectateur.",
       "confirm-finished": "Terminer la course ? Plus aucun pointage ne sera accepté.",
       "confirm-setup": "Réouvrir l'édition en setup ? Tu pourras modifier le GPX et les horaires de nouveau.",
@@ -355,6 +361,17 @@
       "title": "Espace orga",
       "lock": "Verrouiller",
       "locking": "Verrouillage…"
+    },
+    "password-reset": {
+      "title": "Mot de passe oublié",
+      "email": "Adresse e-mail du compte",
+      "temporary-password": "Mot de passe provisoire",
+      "submit": "Définir",
+      "done": "Mot de passe provisoire défini pour {{email}}.",
+      "not-found": "Aucun compte avec mot de passe pour cette adresse.",
+      "failed": "Réinitialisation impossible. Réessaie.",
+      "row-action": "Nouveau mot de passe",
+      "cancel": "Annuler"
     }
   },
   "account": {
@@ -363,11 +380,17 @@
     "signing-in": "Connexion…",
     "google-unavailable": "Le bouton Google n'a pas pu se charger. Recharge la page.",
     "google-not-configured": "La connexion Google n'est pas encore ouverte sur ce site.",
+    "continue-with-google": "Continuer avec Google",
     "error": {
       "invalid-token": "Google n'a pas confirmé ton identité. Réessaie.",
       "email-unverified": "Ton adresse Google n'est pas vérifiée.",
       "misconfigured": "La connexion Google n'est pas configurée sur ce site.",
-      "sign-in-failed": "Connexion impossible. Réessaie."
+      "sign-in-failed": "Connexion impossible. Réessaie.",
+      "invalid-credentials": "Adresse ou mot de passe incorrect.",
+      "too-many-attempts": "Trop d'essais. Réessaie dans {{minutes}} minutes.",
+      "email-uses-google": "Cette adresse se connecte avec Google.",
+      "email-uses-password": "Cette adresse a déjà un compte avec mot de passe. Connecte-toi.",
+      "password-change-required": "Choisis un nouveau mot de passe."
     },
     "organiser-space": "Espace orga",
     "sign-out": "Déconnexion",
@@ -398,6 +421,19 @@
       "paid-amount": "{{amount}} · payé",
       "whatsapp": "Groupe WhatsApp",
       "receipt": "Reçu"
+    },
+    "or": "ou",
+    "password": {
+      "mode": "Connexion par e-mail",
+      "sign-in": "Se connecter",
+      "sign-up": "Créer un compte",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "new-password": "Nouveau mot de passe",
+      "display-name": "Prénom et nom",
+      "submit-sign-in": "Se connecter",
+      "submit-sign-up": "Créer mon compte",
+      "submit-new-password": "Enregistrer et se connecter"
     }
   },
   "not-found": {

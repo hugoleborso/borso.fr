@@ -276,6 +276,7 @@ export interface AdminRowFacts {
   readonly allocation: SeatAllocation;
   readonly displayName: string;
   readonly email: string;
+  readonly usesPassword: boolean;
   readonly team: TeamView | null;
   readonly hasSignedWaiver: boolean;
   readonly bib: number | null;
@@ -293,6 +294,7 @@ export function projectAdminRegistrationRow(facts: AdminRowFacts): AdminRegistra
     deadline: toIsoOrNull(allocation.deadline),
     displayName: facts.displayName,
     email: facts.email,
+    usesPassword: facts.usesPassword,
     teamName: facts.team?.name ?? null,
     teamCompleteness: facts.team?.completeness ?? null,
     paymentReference: request.paymentReference,

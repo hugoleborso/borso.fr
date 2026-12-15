@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   httpStatusForAuthDenial,
   isOrganiser,
+  isOverBudget,
   isRequestOriginRejected,
   normaliseEmail,
+  PASSWORD_SIGN_IN_BUDGET,
   parseAllowedOrigins,
   parseEmailList,
   sessionExpiryFrom,
+  windowFloorFor,
 } from './auth.core';
 
 // @FollowsBlueprint test-pure-unit
@@ -21,6 +24,20 @@ describe('httpStatusForAuthDenial', () => {
 
   it('answers 500 when the stage has no Google client id', () => {
     expect(httpStatusForAuthDenial('misconfigured')).toBe(500);
+  });
+
+  it('answers 401 for an unknown email or a wrong password alike', () => {
+    expect(httpStatusForAuthDenial('invalid-credentials')).toBe(401);
+  });
+
+  it('answers 429 once an email has run out of sign-in attempts', () => {
+    expect(httpStatusForAuthDenial('too-many-attempts')).toBe(429);
+  });
+
+  it('answers 409 when the email signs in with the other method or must pick a new password', () => {
+    expect(httpStatusForAuthDenial('email-uses-google')).toBe(409);
+    expect(httpStatusForAuthDenial('email-uses-password')).toBe(409);
+    expect(httpStatusForAuthDenial('password-change-required')).toBe(409);
   });
 });
 
@@ -101,23 +118,37 @@ describe('parseEmailList', () => {
 // @FollowsBlueprint test-pure-unit
 describe('isOrganiser', () => {
   it('recognises an email listed in an edition config, whatever its case', () => {
-    expect(isOrganiser('Camille@Example.fr', ['camille@example.fr'], [])).toBe(true);
+    expect(isOrganiser('Camille@Example.fr', 'google', ['camille@example.fr'], [])).toBe(true);
   });
 
   it('recognises an email listed only in the bootstrap variable', () => {
-    expect(isOrganiser('first@example.fr', [], ['first@example.fr'])).toBe(true);
+    expect(isOrganiser('first@example.fr', 'google', [], ['first@example.fr'])).toBe(true);
   });
 
   it('recognises one organiser among several', () => {
-    expect(isOrganiser('orga@example.fr', ['other@example.fr', 'orga@example.fr'], [])).toBe(true);
+    expect(
+      isOrganiser('orga@example.fr', 'google', ['other@example.fr', 'orga@example.fr'], []),
+    ).toBe(true);
   });
 
   it('refuses an email listed nowhere', () => {
-    expect(isOrganiser('runner@example.fr', ['orga@example.fr'], ['first@example.fr'])).toBe(false);
+    expect(
+      isOrganiser('runner@example.fr', 'google', ['orga@example.fr'], ['first@example.fr']),
+    ).toBe(false);
   });
 
   it('compares a listed email that was stored with surrounding spaces', () => {
-    expect(isOrganiser('orga@example.fr', ['  ORGA@example.fr '], [])).toBe(true);
+    expect(isOrganiser('orga@example.fr', 'google', ['  ORGA@example.fr '], [])).toBe(true);
+  });
+
+  it('never makes an organiser of a password account, even with a listed email', () => {
+    expect(
+      isOrganiser('orga@example.fr', 'password', ['orga@example.fr'], ['orga@example.fr']),
+    ).toBe(false);
+  });
+
+  it('never makes an organiser of an account whose method is unknown', () => {
+    expect(isOrganiser('orga@example.fr', null, ['orga@example.fr'], [])).toBe(false);
   });
 });
 
@@ -132,5 +163,22 @@ describe('sessionExpiryFrom', () => {
     expect(sessionExpiryFrom(new Date('2027-01-01T12:00:00Z'))).toEqual(
       new Date('2027-01-31T12:00:00Z'),
     );
+  });
+});
+
+describe('the password sign-in budget', () => {
+  it('allows 5 attempts per email over 15 minutes', () => {
+    expect(PASSWORD_SIGN_IN_BUDGET).toEqual({ maximumAttempts: 5, windowMilliseconds: 900_000 });
+  });
+
+  it('starts the window 15 minutes before now', () => {
+    expect(windowFloorFor(new Date('2027-01-17T12:00:00Z'), PASSWORD_SIGN_IN_BUDGET)).toEqual(
+      new Date('2027-01-17T11:45:00Z'),
+    );
+  });
+
+  it('refuses from the sixth attempt, not the fifth', () => {
+    expect(isOverBudget(5, PASSWORD_SIGN_IN_BUDGET)).toBe(false);
+    expect(isOverBudget(6, PASSWORD_SIGN_IN_BUDGET)).toBe(true);
   });
 });

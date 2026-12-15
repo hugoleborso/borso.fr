@@ -1,6 +1,6 @@
-import { and, eq, gt, inArray, lt } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
-import { accountSessionsTable, accountsTable } from './auth.schema';
+import { and, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { accountSessionsTable, accountsTable, type SignInMethod } from './auth.schema';
 
 export interface AccountIdentity {
   readonly id: string;
@@ -8,15 +8,52 @@ export interface AccountIdentity {
   readonly displayName: string;
 }
 
+export interface AccountSummary extends AccountIdentity {
+  readonly signInMethod: SignInMethod | null;
+}
+
+export interface GoogleAccount extends AccountIdentity {
+  readonly googleSubject: string;
+}
+
+export async function runInOneTransaction<Result>(
+  work: (executor: DatabaseExecutor) => Promise<Result>,
+): Promise<Result> {
+  return await getDatabase().transaction(work);
+}
+
 // @FollowsBlueprint repository-idempotent-upsert
-export async function upsertAccountIdentity(identity: AccountIdentity, now: Date): Promise<void> {
-  await getDatabase()
+export async function upsertGoogleAccount(
+  account: GoogleAccount,
+  now: Date,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<void> {
+  await executor
     .insert(accountsTable)
-    .values({ ...identity, createdAt: now, updatedAt: now })
+    .values({ ...account, signInMethod: 'google', createdAt: now, updatedAt: now })
     .onConflictDoUpdate({
       target: accountsTable.id,
-      set: { email: identity.email, displayName: identity.displayName, updatedAt: now },
+      set: {
+        email: account.email,
+        displayName: account.displayName,
+        googleSubject: account.googleSubject,
+        signInMethod: 'google',
+        updatedAt: now,
+      },
     });
+}
+
+// @FollowsBlueprint repository-query
+export async function findAccountIdOfGoogleSubject(
+  googleSubject: string,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<string | null> {
+  const rows = await executor
+    .select({ id: accountsTable.id })
+    .from(accountsTable)
+    .where(eq(accountsTable.googleSubject, googleSubject))
+    .limit(1);
+  return rows[0]?.id ?? null;
 }
 
 export interface AccountSession {
@@ -26,20 +63,24 @@ export interface AccountSession {
   readonly createdAt: Date;
 }
 
-export async function createSession(session: AccountSession): Promise<void> {
-  await getDatabase().insert(accountSessionsTable).values(session);
+export async function createSession(
+  session: AccountSession,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<void> {
+  await executor.insert(accountSessionsTable).values(session);
 }
 
 // @FollowsBlueprint repository-query
 export async function findSessionAccount(
   sessionId: string,
   now: Date,
-): Promise<AccountIdentity | null> {
+): Promise<AccountSummary | null> {
   const rows = await getDatabase()
     .select({
       id: accountsTable.id,
       email: accountsTable.email,
       displayName: accountsTable.displayName,
+      signInMethod: accountsTable.signInMethod,
     })
     .from(accountSessionsTable)
     .innerJoin(accountsTable, eq(accountsTable.id, accountSessionsTable.accountId))
@@ -52,8 +93,11 @@ export async function deleteSession(sessionId: string): Promise<void> {
   await getDatabase().delete(accountSessionsTable).where(eq(accountSessionsTable.id, sessionId));
 }
 
-export async function purgeExpiredSessions(now: Date): Promise<void> {
-  await getDatabase().delete(accountSessionsTable).where(lt(accountSessionsTable.expiresAt, now));
+export async function purgeExpiredSessions(
+  now: Date,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<void> {
+  await executor.delete(accountSessionsTable).where(lt(accountSessionsTable.expiresAt, now));
 }
 
 export interface AccountProfile {
@@ -101,16 +145,40 @@ export async function findAccountWithProfile(
 }
 
 // @FollowsBlueprint repository-query
-export async function listAccountIdentities(
+export async function listAccountSummaries(
   accountIds: readonly string[],
-): Promise<readonly AccountIdentity[]> {
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<readonly AccountSummary[]> {
   if (accountIds.length === 0) return [];
-  return getDatabase()
+  return executor
     .select({
       id: accountsTable.id,
       email: accountsTable.email,
       displayName: accountsTable.displayName,
+      signInMethod: accountsTable.signInMethod,
     })
     .from(accountsTable)
     .where(inArray(accountsTable.id, [...accountIds]));
+}
+
+export async function deleteAccountSessions(
+  accountId: string,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<void> {
+  await executor.delete(accountSessionsTable).where(eq(accountSessionsTable.accountId, accountId));
+}
+
+// @FollowsBlueprint repository-query
+export async function isEmailHeldByGoogleAccount(normalisedEmail: string): Promise<boolean> {
+  const rows = await getDatabase()
+    .select({ id: accountsTable.id })
+    .from(accountsTable)
+    .where(
+      and(
+        eq(sql`lower(trim(${accountsTable.email}))`, normalisedEmail),
+        eq(accountsTable.signInMethod, 'google'),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
 }
