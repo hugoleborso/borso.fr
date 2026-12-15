@@ -16,7 +16,7 @@ Google sign-in replaces the admin PIN. The merge drops the PIN tables, so the pr
 "googleClientId:prod": "CLIENT_ID.apps.googleusercontent.com"
 ```
 
-4. Set the first organiser emails, comma separated, as a repository variable. The deploy and CI workflows pass it to the synthesis, so no email sits in a tracked file:
+4. Set the first organiser emails, comma separated, as a repository variable (done on 2026-12-15). The deploy and CI workflows pass it to the synthesis, so no email sits in a tracked file:
 
 ```sh
 gh variable set LAST_LOOP_LEPIN_ORGANISER_EMAILS --repo hugoleborso/borso.fr --body "first.organiser@example.fr"
