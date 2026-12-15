@@ -56,6 +56,7 @@ describe('selectOperatorMessages', () => {
         transcript(
           user('Stop hook feedback:\n[command hook 2]'),
           user('<system-reminder>only a reminder</system-reminder>'),
+          user('This session is being continued from a previous conversation that ran out'),
           user([{ type: 'text', text: 'mixed' }, { type: 'image' }]),
           user([]),
           user(42),
@@ -136,6 +137,44 @@ describe('selectOperatorMessages on what the harness files as user lines', () =>
     const picked = user('Yes, start it', { clientPlatform: 'ios', textNotTyped: true });
     expect(selectOperatorMessages(transcript(picked))).toEqual([
       { at: AT, text: 'Yes, start it', isAnswer: false },
+    ]);
+  });
+});
+
+describe('selectOperatorMessages, human turns', () => {
+  it('keeps the words of a message the operator sent with a screenshot', () => {
+    const withImage = user([{ type: 'image' }, { type: 'text', text: 'moche' }], {
+      origin: { kind: 'human' },
+    });
+    const imageOnly = user([{ type: 'image' }], { origin: { kind: 'human' } });
+    const textOnly = user([{ type: 'text', text: 'Oui' }], { origin: { kind: 'human' } });
+    expect(selectOperatorMessages(transcript(textOnly, withImage, imageOnly))).toEqual([
+      { at: AT, text: 'Oui', isAnswer: false },
+      { at: AT, text: 'moche\n(1 image(s) attached)', isAnswer: false },
+      { at: AT, text: '(1 image(s) attached)', isAnswer: false },
+    ]);
+  });
+
+  it('keeps a message the operator typed while a turn was running', () => {
+    const queued = (prompt: unknown, kind: string) => ({
+      type: 'attachment',
+      timestamp: AT,
+      attachment: { type: 'queued_command', prompt, origin: { kind } },
+    });
+    expect(
+      selectOperatorMessages(
+        transcript(
+          queued('Reset par un orga', 'human'),
+          queued([{ type: 'image' }, { type: 'text', text: 'following ailleurs' }], 'human'),
+          queued('[Subagent hand-back] report', 'peer'),
+          queued('<system-reminder>only a reminder</system-reminder>', 'human'),
+          queued(42, 'human'),
+          { type: 'attachment', timestamp: AT, attachment: { type: 'date' } },
+        ),
+      ),
+    ).toEqual([
+      { at: AT, text: 'Reset par un orga', isAnswer: false },
+      { at: AT, text: 'following ailleurs\n(1 image(s) attached)', isAnswer: false },
     ]);
   });
 });

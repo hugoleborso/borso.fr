@@ -69,6 +69,13 @@ When any of the three is missing, say so and return a partial verdict. Do not
 resize a desktop Chromium window and report it as a phone result, because the
 four differences above are exactly what the phone pass exists to catch.
 
+When the operator asks what a session needs for an iOS check, the answer is
+his Mac. A cloud session can attach one folder of his computer through Remote
+Control (`list_computer_folders`, then `request_computer_folder`). On a Mac
+with Xcode, `xcrun simctl` boots an iPhone simulator whose Safari opens the
+preview URL. The operator asked this on PR #505, after a gap said only
+Chromium runs here. Whether his Mac has Xcode installed is unknown.
+
 The operator never tests a preview. A pull request names what only a device
 can confirm as a gap under *Validation*, and a check the app runs on itself,
 such as `ScreenPlacementBreach`, reports it from real phones once live. CI
