@@ -11,8 +11,9 @@ that file), the 76 commits, the CI runs of the branch, the 12 technical and 12
 visual validation reports, the PR body, and the operator's typed messages.
 Listing the shipping transcript from outside reached back only to
 2026-12-15 11:05 of a session started 2026-12-11 08:58 (16 pages, measured), so
-the operator rows come from the messages the shipping session returned about
-itself, see row 60.
+the operator rows (96 to 107) come from the messages the shipping session
+read from its own transcript and sent back, which start at 2026-12-11 17:03,
+see row 60.
 
 Decisions name the entry under `docs/dantotsus/` or `docs/knowledge/` that
 holds the lesson.
@@ -114,3 +115,15 @@ holds the lesson.
 | 93 | conception | Self-punch never sends a position and the server never answers out-of-zone, and the correction API has no caller | L6, L7 | inventory findings before the spec | none | no-op: inputs to the spec, which ruled on them |
 | 94 | implementation | Hook notices for spec briefs, swallowed push errors and `--` to pnpm test fired | L5, L8, L18, L65, L102 | the hooks fired as designed | none | no-op: each rewrote or refused before harm, no repeated cost |
 | 95 | post-merge | Four ADRs merged still `proposed` | `docs/adr/2026-12-11T1737` to `T1740` | nothing stamps them but this sweep | `/adr` lifecycle | fixed: stamped `accepted` in this PR |
+| 96 | spec | The operator added that the race is run by no association, may need a waiver rather than a PPS, and takes relay and solo entries | transcript: 2026-12-11 17:12 | the first brief named neither | none | no-op: direction with no lesson, the spec carried it from then on |
+| 97 | implementation | The operator asked twice for no more questions until the PR | transcript: 2026-12-11 17:37, 20:34 (interrupted a tool call) | the session asked while the operator had said to go | none | no-op: direction, and `CLAUDE.md` *Never block on the human* already says it |
+| 98 | implementation | The operator made the relay team price configurable after it shipped fixed | transcript: 2026-12-11 22:36 | a choice the spec made without asking | none | no-op: recorded as decision 15 in the spec; the operator had asked to decide without him |
+| 99 | validation | The operator answered the open product questions in one message: finisher status, system theme, admin opens on the shotgun, never an explanation sentence, his Gmail as first organiser | transcript: 2026-12-12 11:27 | product calls the session listed in the PR | none | no-op: the flow asks product calls this way |
+| 100 | implementation | The operator saw friction again because agents ran outside worktrees, and asked why no kaizen had caught it and the hook reminders | transcript: 2026-12-12 11:37 to 11:42 | rows 15 and 16 | the sweep's no-op rule | no-op: PR #493 itself shipped the `agent-runs-in-worktree` hook and the skill rule that "the hook worked" is never a no-op; row 01 is what that change broke |
+| 101 | deploy | The operator asked whether prod needs the Google client at all | transcript: 2026-12-13 16:13 | row 92 | none | merge into row 92 |
+| 102 | implementation | The operator rejected account-first registration and the session rebuilt it as click-first, three days after the first PR draft | transcript: 2026-12-15 08:27 to 08:29; three technical and three visual runs on 2026-12-15 | the spec chose an account before the click without asking | `twelve-visual-runs-each-reopened-by-the-last-fix` | merge into `twelve-visual-runs-each-reopened-by-the-last-fix`; the choice itself was the operator's "decide without me" |
+| 103 | validation | The operator answered « j'ai rien compris » to a question about re-claiming an expired place | transcript: 2026-12-15 10:04 | the question named the review's terms, not what he would see | `CLAUDE.md` *Writing* asks for his on-screen words and an example | no-op: first occurrence (grep of earlier inventories finds none); he answered once it was rephrased |
+| 104 | deploy | The operator asked step by step for the OAuth setup: links, project, logo, privacy page | transcript: 2026-12-15 10:22 to 10:59 | the session handed over one piece per question | none | knowledge: `last-loop-lepin-google-sign-in-runs-only-in-prod`, prod readiness section |
+| 105 | implementation | The operator asked for the logo PNG and got the invented one | transcript: 2026-12-15 10:26, 10:27, 10:32 « tu feras du kaizen sur ces faux logos » | row 08 | row 08 | merge into `the-app-icons-drawn-when-the-logo-board-was-missing` |
+| 106 | implementation | The operator asked for a mock-up of navigation and chose to hide the bar | transcript: 2026-12-15 11:39, 11:46 | product call | none | no-op: direction, recorded as a product call in the PR body |
+| 107 | conception | The operator wished for a WhatsApp join link and liked night mode | transcript, mid-turn messages | direction | none | no-op: direction with no lesson |

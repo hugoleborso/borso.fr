@@ -59,3 +59,16 @@ parameter, so the token cases pass `TEST_GOOGLE_CERTIFICATES` and fetch
 nothing. The one test of `fetchGoogleCertificates` spies on
 `OAuth2Client.prototype.getFederatedSignonCertsAsync`, one level above the
 HTTP call. Stub a Google client library at its own method, never at `fetch`.
+
+## Making the OAuth client ready for production
+
+On 2026-12-15 the operator set up the prod client during PR #493 and asked
+for each piece in turn (transcript of `session_01K69KnEZRvuALJt7FLn1re6`).
+Google's Branding page asks for an app logo and a public privacy policy URL
+before the consent screen leaves testing. He chose a Google Cloud project for
+Last Loop Lépin alone rather than the `borso-fr` project. Hand him all of it
+in one message: the console links, the real logo from the `BrandLogo` atom
+(never a drawing, see
+`docs/dantotsus/the-app-icons-drawn-when-the-logo-board-was-missing.md`), and
+the app's privacy page URL. The client secret is never used, because the API
+only verifies ID tokens.
