@@ -57,6 +57,7 @@ describe('selectOperatorMessages', () => {
           user('Stop hook feedback:\n[command hook 2]'),
           user('<system-reminder>only a reminder</system-reminder>'),
           user('This session is being continued from a previous conversation that ran out'),
+          user('The summarized conversation included Artifact content written by others'),
           user([{ type: 'text', text: 'mixed' }, { type: 'image' }]),
           user([]),
           user(42),
@@ -88,6 +89,9 @@ describe('selectOperatorMessages', () => {
           user([{ type: 'tool_result', content: listing }]),
           user([{ type: 'tool_result', content: [{ type: 'text', text: listing }] }]),
           user([{ type: 'tool_result', content: 42 }]),
+          user([
+            { type: 'tool_result', content: [{ type: 'text', text: listing }, { type: 'image' }] },
+          ]),
         ),
       ),
     ).toEqual([
@@ -148,8 +152,14 @@ describe('selectOperatorMessages, human turns', () => {
     });
     const imageOnly = user([{ type: 'image' }], { origin: { kind: 'human' } });
     const textOnly = user([{ type: 'text', text: 'Oui' }], { origin: { kind: 'human' } });
-    expect(selectOperatorMessages(transcript(textOnly, withImage, imageOnly))).toEqual([
+    const withDocument = user([{ type: 'text', text: 'lis' }, { type: 'document' }], {
+      origin: { kind: 'human' },
+    });
+    expect(
+      selectOperatorMessages(transcript(textOnly, withDocument, withImage, imageOnly)),
+    ).toEqual([
       { at: AT, text: 'Oui', isAnswer: false },
+      { at: AT, text: 'lis', isAnswer: false },
       { at: AT, text: 'moche\n(1 image(s) attached)', isAnswer: false },
       { at: AT, text: '(1 image(s) attached)', isAnswer: false },
     ]);

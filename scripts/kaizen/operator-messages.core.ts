@@ -15,6 +15,7 @@ const HARNESS_MARKERS = [
 ];
 
 const textBlockSchema = z.object({ type: z.literal('text'), text: z.string() });
+const imageBlockSchema = z.object({ type: z.literal('image') });
 const toolResultSchema = z.object({ type: z.literal('tool_result'), content: z.unknown() });
 const userLineSchema = z.object({
   type: z.literal('user'),
@@ -66,7 +67,7 @@ const OPERATOR_COMMENT =
 function readArtifactComments(block: unknown): OperatorMessage[] {
   const result = toolResultSchema.safeParse(block);
   if (!result.success) return [];
-  const text = readTyped(result.data.content);
+  const text = readTyped(result.data.content, false);
   if (text === null) return [];
   return [...text.matchAll(OPERATOR_COMMENT)].map((match) => ({
     at: String(match[1]),
@@ -75,16 +76,17 @@ function readArtifactComments(block: unknown): OperatorMessage[] {
   }));
 }
 
-function readTyped(content: unknown, isHuman = false): string | null {
+function readTyped(content: unknown, isHuman: boolean): string | null {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return null;
   const texts = content.flatMap((block) => {
     const text = textBlockSchema.safeParse(block);
     return text.success ? [text.data.text] : [];
   });
-  const images = content.length - texts.length;
-  if (images === 0) return texts.join('\n');
-  return isHuman ? [...texts, `(${images} image(s) attached)`].join('\n') : null;
+  if (texts.length === content.length) return texts.join('\n');
+  if (!isHuman) return null;
+  const images = content.filter((block) => imageBlockSchema.safeParse(block).success).length;
+  return [...texts, ...(images > 0 ? [`(${images} image(s) attached)`] : [])].join('\n');
 }
 
 function readQueuedCommand(raw: unknown): OperatorMessage[] {
