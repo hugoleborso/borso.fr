@@ -2,6 +2,6 @@
   "app": "tsx cdk/bin/cdk.ts",
   "context": {
     "@aws-cdk/aws-iam:minimizePolicies": true,
-    "googleClientId:prod": "6150956891-vj8rj03p0gnl3n550c2dioqp44purk3u.apps.googleusercontent.com"
+    "googleClientId:prod": "790933993409-a9fj4nrchigpvsb04pi1hq3fpt593lai.apps.googleusercontent.com"
   }
 }

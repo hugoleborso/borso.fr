@@ -10,7 +10,7 @@ Google sign-in replaces the admin PIN. The merge drops the PIN tables, so the pr
 
 1. In Google Cloud, create an OAuth client of type Web application, with the consent screen in production mode.
 2. List one authorised JavaScript origin: `https://last-loop-lepin.borso.fr`. Local and preview servers sign in through the test form, so they need none. No redirect URI is needed, because the button uses the popup flow.
-3. Put the client id under `context` in `apps/last-loop-lepin/cdk.json` (done on 2026-12-15, in a dedicated Google Cloud project for this site):
+3. Put the client id under `context` in `apps/last-loop-lepin/cdk.json` (done on 2026-12-15, in the dedicated Google Cloud project "Last Loop Lépin"):
 
 ```json
 "googleClientId:prod": "CLIENT_ID.apps.googleusercontent.com"
