@@ -25,13 +25,11 @@ export const noPrettier: Check = {
   run(input, world) {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string' || world.readText(OXFMT_BINARY) === null) return PASS;
-    const commands = listShellCalls(command);
-    if (
-      !commands.some(({ name, words }) =>
-        isRunningPrettier([name, ...words.map(({ value }) => value)]),
-      )
-    )
-      return PASS;
+    const calls = listShellCalls(command).map(({ name, words }) => [
+      name,
+      ...words.map(({ value }) => value),
+    ]);
+    if (!calls.some((call) => isRunningPrettier(call))) return PASS;
     return refuse(RULE, 'ran Prettier in a repository that formats with oxfmt', [
       'This repository formats with oxfmt, and Prettier rewrites lines oxfmt leaves alone.',
       'Format only the files you changed, with oxfmt:',
