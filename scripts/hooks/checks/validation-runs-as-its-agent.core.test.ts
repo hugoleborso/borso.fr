@@ -42,9 +42,39 @@ describe('validationRunsAsItsAgent', () => {
         '[validation-runs-as-its-agent] /technical-validation dispatches the isolated technical-validator agent, and the subagent this brief starts has no Agent tool.',
         '[validation-runs-as-its-agent] On PR #494 such a subagent reviewed its own fixes, and two of its four reports were not isolated.',
         '[validation-runs-as-its-agent] Run /technical-validation here in the main session, or call Agent with subagent_type "technical-validator".',
-        '[validation-runs-as-its-agent] A brief that only says the main session validates afterwards can say "validation" without the slash.',
+        '[validation-runs-as-its-agent] A brief that only says the main session validates afterwards can say "validation" without naming the skill.',
       ],
     });
+  });
+
+  it('refuses a brief that names the skill without its slash, as on PR #493', () => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: { prompt: 'Then run the technical-validation skill on the branch.' },
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toMatchObject({ kind: 'refuse' });
+  });
+
+  it('lets a brief through that only names the skill files or a report path', () => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: {
+        prompt:
+          'Edit .claude/skills/visual-validation/template.md and read validation/visual-validation-2026-12-15-1050.md.',
+      },
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toEqual({ kind: 'pass' });
+  });
+
+  it('lets a brief through that only says the main session validates afterwards', () => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: { prompt: 'Fix the findings; the main session runs validation afterwards.' },
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toEqual({ kind: 'pass' });
   });
 
   it('names the subagent type and the visual validator for a /visual-validation brief', () => {
@@ -116,6 +146,15 @@ describe('validationRunsAsItsAgent', () => {
     expect(validationRunsAsItsAgent.run(input, WORLD)).toBe(PASS);
   });
 
+  it('lets an Agent call through whose prompt is not text', () => {
+    const input: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Agent',
+      tool_input: { prompt: ['run /technical-validation'] },
+    };
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toBe(PASS);
+  });
+
   it('lets a call with no input through', () => {
     expect(
       validationRunsAsItsAgent.run(
@@ -123,5 +162,63 @@ describe('validationRunsAsItsAgent', () => {
         WORLD,
       ),
     ).toBe(PASS);
+  });
+});
+
+const FOLDER = '/repository/docs/features/pragma/setlists/validation';
+const NEXT_REPORT = `report_path:  ${FOLDER}/visual-validation-2026-12-16-0900.md`;
+
+function worldWithReports(stdout: string): HookWorld {
+  return {
+    ...WORLD,
+    run: (command, args) => {
+      const isTheFolderListed =
+        command === 'find' &&
+        JSON.stringify(args) ===
+          JSON.stringify([FOLDER, '-maxdepth', '1', '-name', 'visual-validation-*.md']);
+      return { status: 0, stdout: isTheFolderListed ? stdout : '', stderr: '' };
+    },
+  };
+}
+
+function visualBrief(prompt: string): HookInput {
+  return {
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Agent',
+    tool_input: { subagent_type: 'visual-validator', prompt },
+  };
+}
+
+const HELD = worldWithReports(`${FOLDER}/visual-validation-2026-12-15-1050.md\n`);
+
+describe('validationRunsAsItsAgent on a visual recheck', () => {
+  it('refuses a full run briefed into a folder that already holds a report', () => {
+    const input = visualBrief(`${NEXT_REPORT}\n- rows_to_check: all`);
+    expect(validationRunsAsItsAgent.run(input, HELD)).toEqual({
+      kind: 'refuse',
+      rule: 'validation-runs-as-its-agent',
+      summary: `a full visual run is briefed into ${FOLDER}, which holds a report`,
+      lines: [
+        '[validation-runs-as-its-agent] A run after the first is a recheck. On PR #493, twelve full runs each walked 66 to 91 rows.',
+        '[validation-runs-as-its-agent] Set rows_to_check to the FAIL and UNVERIFIABLE rows of the latest report, plus each row the change since it touched. Never ask the operator, who chose this on 2026-12-15.',
+      ],
+    });
+  });
+
+  it('treats a brief with no rows_to_check, or an empty one, as a full run', () => {
+    expect(validationRunsAsItsAgent.run(visualBrief(NEXT_REPORT), HELD).kind).toBe('refuse');
+    const empty = visualBrief(`rows_to_check:\n${NEXT_REPORT}`);
+    expect(validationRunsAsItsAgent.run(empty, HELD).kind).toBe('refuse');
+  });
+
+  it('lets a recheck through that lists its rows', () => {
+    const input = visualBrief(`${NEXT_REPORT}\nrows_to_check:  03, 07, 12`);
+    expect(validationRunsAsItsAgent.run(input, HELD)).toBe(PASS);
+  });
+
+  it('lets the first full run through, and a brief with no report_path', () => {
+    const input = visualBrief(`${NEXT_REPORT}\nrows_to_check: all`);
+    expect(validationRunsAsItsAgent.run(input, worldWithReports(''))).toBe(PASS);
+    expect(validationRunsAsItsAgent.run(visualBrief('rows_to_check: all'), HELD)).toBe(PASS);
   });
 });

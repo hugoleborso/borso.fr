@@ -1,6 +1,6 @@
 # ADR-2026-12-11T1738: last-loop-lepin organisers sign in with Google only, and the shared PIN goes
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-11
 - **Deciders:** hugoleborso
 - **Tags:** edition-2027-registration-and-live, auth

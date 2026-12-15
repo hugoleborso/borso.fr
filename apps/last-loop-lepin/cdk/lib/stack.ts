@@ -19,7 +19,10 @@ import {
   ObjectOwnership,
 } from 'aws-cdk-lib/aws-s3';
 import type { Construct } from 'constructs';
-import { REGISTRATION_SWEEP_JOB } from '../../api/src/helpers/lambda-event/lambda-event.core.js';
+import {
+  REGISTRATION_SWEEP_INTERVAL_MINUTES,
+  REGISTRATION_SWEEP_JOB,
+} from '../../api/src/helpers/lambda-event/lambda-event.core.js';
 
 const APP_SLUG = 'last-loop-lepin';
 const PHOTOS_CDN_PROD_HOSTNAME = 'photos-cdn.borso.fr';
@@ -47,7 +50,7 @@ const PUSH_TABLES = ['push_subscriptions', 'follows', 'notification_deliveries',
 
 const PUSH_TABLES_HIDDEN_FROM_THE_READER = ['push_subscriptions', 'follows', 'vapid_key_pair'];
 
-const REGISTRATION_SWEEP_INTERVAL = Duration.minutes(1);
+const REGISTRATION_SWEEP_INTERVAL = Duration.minutes(REGISTRATION_SWEEP_INTERVAL_MINUTES);
 const REGISTRATION_SWEEP_RETRY_ATTEMPTS = 0;
 
 const PREVIEW_ORGANISER_EMAIL = 'organiser@last-loop-lepin.test';

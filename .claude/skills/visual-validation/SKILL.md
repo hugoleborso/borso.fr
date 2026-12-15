@@ -24,6 +24,18 @@ of what to look for.
 Skip the gate when there is no spec at the expected path or the feature has no
 visible result.
 
+## One full run, then rechecks
+
+The first run of a feature walks the whole spec, at the end. Every later run is
+a recheck. Its brief's `rows_to_check` lists each FAIL and UNVERIFIABLE row of
+the latest report in `validation/`, plus each spec row whose screen or
+behaviour `git diff $(git log -1 --format=%H -- <latest report>)..HEAD`
+touched. Derive that list
+here, never ask the operator, and never re-walk the whole spec. The operator
+chose this on 2026-12-15, after PR #493 ran twelve full runs
+([dantotsu](../../../docs/dantotsus/twelve-visual-runs-each-reopened-by-the-last-fix.md)).
+A hook refuses a later brief whose `rows_to_check` is `all` or missing.
+
 ## How this phase works (skill, in the main session)
 
 0. **Push the branch first.** `pre-push` runs typecheck, knip, oxlint and the
@@ -50,7 +62,13 @@ visible result.
 4. **Dispatch the `visual-validator` agent** with the absolute paths, the dev
    URL and the seeded sign-in. When the spec links a claude.ai design
    artifact, read it first with the Artifact tool's `read` action and pass the
-   saved file as `design_path`, because the agent has no Artifact tool.
+   saved file as `design_path`, because the agent has no Artifact tool. A
+   Design canvas copy does not render on its own: each `project/*.dc.html`
+   loads `./support.js`, which the Design viewer serves and the artifact does
+   not publish. So also render the boards the spec leans on with
+   `/artifact-emulator` (type files plus `project/`, one `--click` per
+   artboard), copy the PNGs into `<evidence_dir>/design/`, and pass that folder
+   as `design_screenshots`. If the emulator stops, pass none and say so.
    **Leave the served code alone until the report is back.** The dev server
    reloads on every save, so an edit made meanwhile puts two builds in one
    report.

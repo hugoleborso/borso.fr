@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { getEditionSettings, seedEditionSettings } from '../edition/edition-settings.service';
-import { computeSunriseSunset, seedEdition } from '../edition/edition.service';
+import {
+  computeSunriseSunset,
+  getEditionOrNull,
+  seedEdition,
+  transitionEditionStatus,
+} from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
 import {
   clearEditionPunchHistory,
@@ -135,8 +140,14 @@ async function applyRaceFixture(fixture: RaceFixtureName, now: Date): Promise<Se
   return { fixture, editionSlug: EDITION_SLUG, runnerCount: runners.length };
 }
 
+async function retireRaceEdition(): Promise<void> {
+  if ((await getEditionOrNull(EDITION_SLUG)) === null) return;
+  await transitionEditionStatus(EDITION_SLUG, 'finished');
+}
+
 async function applyRegistrationFixture(now: Date): Promise<SeedResult> {
   const plan = planRegistrationFixture(now);
+  await retireRaceEdition();
   await clearEditionRegistrations(REGISTRATION_EDITION_SLUG);
   await clearEditionRunners(REGISTRATION_EDITION_SLUG);
   await seedEdition(

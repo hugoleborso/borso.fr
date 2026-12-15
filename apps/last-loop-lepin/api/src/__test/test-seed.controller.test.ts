@@ -62,6 +62,22 @@ describe('__test/test-seed.controller', () => {
     expect(edition).not.toBeNull();
   });
 
+  it('finishes the live race edition when registration-open is seeded, so the 2027 edition becomes current', async () => {
+    expect((await seed('race-down-to-one-survivor')).status).toBe(200);
+    expect((await findEditionBySlug('lepin-2026'))?.status).toBe('live');
+
+    expect((await seed('registration-open')).status).toBe(200);
+
+    expect((await findEditionBySlug('lepin-2026'))?.status).toBe('finished');
+    const current = await createApp().request('/api/editions/current');
+    expect(await current.json()).toMatchObject({ edition: { slug: 'lepin-2027' } });
+  });
+
+  it('seeds registration-open on an empty database', async () => {
+    expect((await seed('registration-open')).status).toBe(200);
+    expect(await findEditionBySlug('lepin-2026')).toBeNull();
+  });
+
   it('signs a validator in without Google and answers the account behind the cookie', async () => {
     process.env.ORGANISER_BOOTSTRAP_EMAILS = TEST_ORGANISER_EMAIL;
     const signIn = await signInAsTestAccount(TEST_ORGANISER_EMAIL);

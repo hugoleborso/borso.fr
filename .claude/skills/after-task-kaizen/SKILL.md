@@ -54,24 +54,22 @@ Catalogue **every** moment of friction, one row each, from these sources:
 - **The friction log (primary input).** `git fetch origin main`, then
   `git diff <merge-sha>^ <merge-sha> -- docs/kaizen`. Each branch logs to its
   own `docs/kaizen/<branch>.md`, so the lines that diff adds are this pull
-  request's and no other's, worktree agents' files included. A worktree the
-  session set aside never merged, so also read
-  `.claude/worktrees/*/docs/kaizen/*.md`: PR #478's six agents logged 13
-  lines there. Map every line to a row. Many lines resolve to
+  request's and no other's, worktree agents' lines included. Map every line to a row. Many lines resolve to
   `no-op: already eradicated by <existing entry>` once cross-checked against
   the corpus, and that cross-check is the point. A missing or empty log is
   itself a row. Then rebuild the inventory from the commits, the review threads
   and any run journal under `docs/features/<app>/<slug>/runs/`.
 - **Every operator message of the shipping session.** The log holds only what
   the session chose to write down. Find the session from the `Claude-Session:`
-  trailer of the PR's commits, or the session link at the end of its body,
-  then have one subagent list its transcript with the remote-session tool that
-  lists a session's events, `kinds: ["user"]`, paging back with `before_id`
-  until `has_more` is false. Then run
-  `pnpm exec tsx scripts/kaizen/operator-messages.ts`. It reads the pages this
-  session and its subagents listed, from their transcripts, and prints the
-  typed messages, the answers to questions, and every friction line the session
-  logged, late ones included. Give each its own row, classified as a request
+  trailer of the PR's commits, or the session link at the end of its body.
+  Run `pnpm exec tsx scripts/kaizen/operator-messages.ts` in the shipping
+  session. It reads that session's own transcript and prints the typed
+  messages, the answers to questions and the artifact comments, with their
+  times. When the shipping session started this sweep, it is this session's
+  parent: send `@parent` one message asking it to run the script and send the
+  output back, and wait for the reply. Paging a four-day session from outside
+  with `list_events` reached back two hours on PR #493's sweep (measured).
+  Give each its own row, classified as a request
   the first brief could have carried, a correction of something shipped, a
   question the session should have asked first, or direction with no lesson.
   When no tool can read the transcript, say so in a row and ask the operator

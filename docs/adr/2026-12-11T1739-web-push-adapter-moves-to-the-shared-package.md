@@ -1,6 +1,6 @@
 # ADR-2026-12-11T1739: The Web Push adapter moves to the shared package, and last-loop-lepin sends Web Push
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-11
 - **Deciders:** hugoleborso
 - **Tags:** edition-2027-registration-and-live, shared, notifications
