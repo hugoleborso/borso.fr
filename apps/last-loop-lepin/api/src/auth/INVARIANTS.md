@@ -24,6 +24,32 @@ Held by: `auth.service.test.ts` › refuses an account whose email Google has no
 - One Google subject is one account, and a later sign-in refreshes its email and name.
 Held by: `auth.repository.test.ts` › keeps one account per Google subject and refreshes its email and name
 
+- A Google sign-in is refused for an email that has a password account.
+Held by: `auth.service.test.ts` › refuses a Google sign-in for an email that has a password account
+
+## Password credential
+
+- One email has at most one password account, whatever its case.
+Held by: `password-account.service.test.ts` › refuses a second password account for the same email, whatever its case
+
+- An email a Google account holds cannot create a password account.
+Held by: `password-account.service.test.ts` › refuses a password account for an email a Google account holds
+
+- A password is stored as a salted scrypt hash, with its own salt per account.
+Held by: `password-account.service.test.ts` › gives two accounts two different salts for the same password
+
+- An unknown email and a wrong password get the same answer.
+Held by: `password-account.service.test.ts` › answers the same reason for an unknown email and for a wrong password
+
+- More than 5 sign-in attempts on one email within 15 minutes are refused, the right password included.
+Held by: `password-account.service.test.ts` › refuses the sixth attempt within 15 minutes, the right password included, then lets the email in again
+
+- After an organiser's reset, the account signs in only once its owner chose a new password.
+Held by: `password-account.service.test.ts` › makes the owner of a reset account choose a new password, then signs in with it
+
+- Only an organiser can reset a password, and only of a password account.
+Held by: `auth.controller.test.ts` › refuses a reset by a runner with 403 and by a signed-out visitor with 401
+
 ## Account session
 
 - A session lasts 30 days and its cookie is httpOnly and SameSite=Lax.
@@ -39,6 +65,9 @@ Held by: `auth.controller.test.ts` › POST /logout deletes the session and clea
 Held by: `auth.middleware.test.ts` › rejects a state-changing request with a foreign Origin header (403)
 
 ## Organiser
+
+- A password account is never an organiser, even with a listed email.
+Held by: `password-account.service.test.ts` › never makes an organiser of a password account whose email is listed
 
 - An account is an organiser when its email, in any case, is on the bootstrap organiser
   list the stack sets.

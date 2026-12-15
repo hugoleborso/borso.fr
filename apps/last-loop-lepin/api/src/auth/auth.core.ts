@@ -1,4 +1,14 @@
-export type AuthDenialReason = 'invalid-token' | 'email-unverified' | 'misconfigured';
+import type { SignInMethod } from './auth.schema';
+
+export type AuthDenialReason =
+  | 'invalid-token'
+  | 'email-unverified'
+  | 'misconfigured'
+  | 'invalid-credentials'
+  | 'too-many-attempts'
+  | 'email-uses-google'
+  | 'email-uses-password'
+  | 'password-change-required';
 
 /**
  * @Blueprint core-lookup-table
@@ -10,6 +20,11 @@ const HTTP_STATUS_BY_DENIAL_REASON = {
   'invalid-token': 401,
   'email-unverified': 403,
   misconfigured: 500,
+  'invalid-credentials': 401,
+  'too-many-attempts': 429,
+  'email-uses-google': 409,
+  'email-uses-password': 409,
+  'password-change-required': 409,
 } as const;
 
 export type AuthDenialStatus =
@@ -60,9 +75,11 @@ export function parseEmailList(raw: string | undefined): readonly string[] {
 // @FollowsBlueprint core-decision
 export function isOrganiser(
   email: string,
+  signInMethod: SignInMethod | null,
   organiserEmails: readonly string[],
   bootstrapEmails: readonly string[],
 ): boolean {
+  if (signInMethod !== 'google') return false;
   const candidate = normaliseEmail(email);
   return [...organiserEmails, ...bootstrapEmails].some(
     (organiserEmail) => normaliseEmail(organiserEmail) === candidate,
@@ -76,4 +93,27 @@ export const SESSION_TTL_SECONDS = SESSION_TTL_DAYS * SECONDS_PER_DAY;
 
 export function sessionExpiryFrom(now: Date): Date {
   return new Date(now.getTime() + SESSION_TTL_SECONDS * MILLISECONDS_PER_SECOND);
+}
+
+const MILLISECONDS_PER_MINUTE = 60_000;
+const PASSWORD_SIGN_IN_WINDOW_MINUTES = 15;
+const PASSWORD_SIGN_IN_MAXIMUM_ATTEMPTS = 5;
+
+export interface SignInBudget {
+  readonly maximumAttempts: number;
+  readonly windowMilliseconds: number;
+}
+
+export const PASSWORD_SIGN_IN_BUDGET: SignInBudget = {
+  maximumAttempts: PASSWORD_SIGN_IN_MAXIMUM_ATTEMPTS,
+  windowMilliseconds: PASSWORD_SIGN_IN_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE,
+};
+
+export function windowFloorFor(now: Date, budget: SignInBudget): Date {
+  return new Date(now.getTime() - budget.windowMilliseconds);
+}
+
+// @FollowsBlueprint core-decision
+export function isOverBudget(attemptsInWindow: number, budget: SignInBudget): boolean {
+  return attemptsInWindow > budget.maximumAttempts;
 }

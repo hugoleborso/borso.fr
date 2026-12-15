@@ -266,6 +266,74 @@ const CLAIM_WINDOW_MINUTES = 10; // domain/registration-limits.core.ts, read by 
 
 **Gates.** `pnpm --filter @borso-app/last-loop-lepin run test:core` at 100 % coverage, `scripts/mutate-changed.sh HEAD apps/last-loop-lepin` at 100, `pnpm --filter @borso-app/last-loop-lepin run test:e2e api/src/registration`, `typecheck`, `lint`, `bash scripts/check-vocabulary-paths.sh`, `bash scripts/check-migration-sql-dsql-compat.sh`.
 
+### S10 `password-accounts`, an email and a password next to Google
+
+Q.O.D. rows 38 to 44. Goal: a runner creates an account and signs in on `/compte` with an email and a password, and gets the same session a Google sign-in gives. Smallest change: one credential table keyed by the email, one failure counter keyed by the email, one column on `accounts` naming how it signs in, two routes, and one form under the Google button.
+
+**Rule that must hold.** The organiser role reads `accounts.sign_in_method = 'google'` first, then the email lists. A null or `'password'` never makes an organiser, so the check fails closed.
+
+**Data shape.**
+
+| Table | Primary key | Columns |
+|---|---|---|
+| `accounts` (changed) | unchanged | adds `sign_in_method` text, `'google'` or `'password'`. Nullable with no default, because DSQL adds only such columns (`docs/knowledge/dsql-postgres-compat-gaps.md` §10). The migration sets `'google'` on every existing row, and every write names it. |
+| `password_credentials` | `email` (trimmed, lowercased) | `account_id`, `password_hash` (`scrypt$<salt hex>$<key hex>`), `must_choose_password` (true after an organiser's reset, until the owner picks one), `created_at` |
+| `password_sign_in_failures` | `email` (trimmed, lowercased) | `attempt_count` integer, `window_started_at` |
+
+The credential is its own table, not columns on `accounts`, for two reasons. Its primary key holds one password account per email without a unique index, which DSQL builds only asynchronously. And the hash stays out of every `accounts` read. The counter has the shape of the `auth_attempts` table 0005 dropped, keyed by email instead of address. Both new tables join `accounts` in the stack's secret tables, so the AI reader and the preview clone never see them. Migration `0013_password_accounts.sql` creates the two tables, adds the column and backfills it.
+
+A password account's id is a random UUID. A Google account's id stays the Google `sub`, which is all digits, so the two never collide.
+
+```ts
+type SignInMethod = 'google' | 'password';
+interface PasswordSignUpInput { email: string; password: string; displayName: string } // password 8 to 128 characters, name 1 to 80
+interface PasswordSignInInput { email: string; password: string; newPassword?: string } // newPassword answers password-change-required
+interface PasswordResetInput { email: string; temporaryPassword: string } // organisers only
+type AuthDenialReason = 'invalid-token' | 'email-unverified' | 'misconfigured'
+  | 'invalid-credentials' | 'too-many-attempts' | 'email-uses-google' | 'email-uses-password'
+  | 'password-change-required';
+// AdminRegistrationRow adds usesPassword: boolean, so a row offers the reset only for a password account.
+interface SignInBudget { maxAttempts: number; windowMilliseconds: number } // 5 attempts per 15 minutes
+```
+
+**Endpoints.** Both answer exactly what `POST /api/auth/google` answers on success, `200 { account, expiresAt }` and the `lastloop_session` cookie, through `answerSignedIn`.
+
+| Route | Refusals |
+|---|---|
+| `POST /api/auth/password/sign-up` `{ email, password, displayName }` | `400` invalid input, `409 email-uses-google`, `409 email-uses-password` |
+| `POST /api/auth/password/sign-in` `{ email, password }` | `400` invalid input, `401 invalid-credentials` for an unknown email and for a wrong password alike, `409 email-uses-google`, `429 too-many-attempts` |
+| `POST /api/auth/password/sign-in` with `newPassword` | `409 password-change-required` when the credential carries `must_choose_password` and no `newPassword` came; with one, the hash is replaced, the flag cleared and the session opens |
+| `POST /api/admin/password-accounts/reset` `{ email, temporaryPassword }` | `200 { ok }`. `401` signed out, `403` not an organiser, `404` no password account for that email (a Google account included), `400` invalid input |
+| `POST /api/auth/google` (changed) | adds `409 email-uses-password` when the Google email has a password account |
+
+**Rules.**
+1. Sign-up refuses an email any Google account holds, compared trimmed and lowercased. Then one transaction inserts the credential, refused by the email primary key when a password account exists, and the account with `sign_in_method = 'password'`. Then the session opens as for Google.
+2. Sign-in first bumps the email's failure counter in one `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` (blueprint `repository-atomic-counter`), and refuses past 5 within the window, the right password included. A success deletes the counter. Each sign-in also deletes counters whose window has ended. The counter counts unknown emails too, so the limit itself tells nothing about an email.
+3. The hash is `scrypt` from `node:crypto` with Node's default cost, a 16-byte random salt per password and a 64-byte key. The check recomputes the key with the stored salt and compares with `timingSafeEqual`. The hash and the check live in `password-hash.utils.ts`, deterministic for a given salt. The service draws the salt.
+4. A reset writes the temporary hash with `must_choose_password = true`, deletes every session of the account and its failure counter. Q.O.D. row 44.
+5. Sign-in answers `email-uses-google` for an email with no credential that a Google account holds. Sign-up already reveals that (row 40), so the sign-in hides nothing more by saying it.
+
+**Code.**
+- `api/src/auth/password-hash.utils.ts`, `auth.core.ts` (`isOrganiser` takes the method, the sign-in budget), `auth.schema.ts` (the two tables, the column, the two input schemas), `auth.repository.ts` (the credential, the counter, the Google-email lookup), `password-account.service.ts` (sign-up and sign-in), `auth.controller.ts` (the two routes).
+- `auth.service.ts` keeps the session opening and the organiser rule, and `signInWithGoogle` refuses an email with a password account.
+- `password-account.controller.ts` holds the organiser route, mounted at `/api/admin/password-accounts`.
+- Admin site: `PasswordResetForm.tsx`, in `PasswordResetCard.tsx` on the Inscriptions tab and inline on a password account's row of `RegistrationsPanel.tsx`; `usePasswordReset`; `password-reset.core.ts` maps the 404.
+- Site: `PasswordSignInForm.tsx` under the Google button in `SignInPanel.tsx` for `place = 'account'` only, `usePasswordSignIn` and `usePasswordSignUp` in `lib/queries/auth.ts`, the four new reasons in `sign-in-errors.core.ts`, fr and en keys under `account.password`.
+
+**Risks.**
+
+| Risk | Likelihood | Mitigation | Detection |
+|---|---|---|---|
+| A password account takes an organiser's email and reaches the admin | high impact | `isOrganiser` refuses any method but `'google'` | e2e "never makes an organiser of a password account whose email is listed" |
+| Password guessing | medium | 5 attempts per email per 15 minutes, counted atomically | e2e "refuses the sixth attempt within 15 minutes, the right password included" |
+| A Google account and a password account created for one email at the same instant | low | Accepted. Each path checks the other before writing, and the window is one request | none |
+| An account row written before the migration reads with a null method and loses the organiser role | certain for a moment, prod only | The migration backfills `'google'` before the new code reads it, and a Google sign-in writes it again | the organiser's next admin load |
+| Scripted sign-ups fill the accounts table | low | Out of scope, as signed-out clicks are | `http.route` = `/api/auth/password/sign-up` volume |
+| A forgotten password needs an organiser | certain | Row 44, the organiser sets a temporary password the owner replaces at sign-in | e2e "lets an organiser set a temporary password that its owner must replace at sign-in" |
+| A temporary password told aloud is reused by someone else | low | The owner must replace it at the first sign-in, and the reset signs every device out | e2e "makes the owner of a reset account choose a new password" |
+
+**Gates.** `pnpm exec vitest run --project core --coverage` at 100 %, `pnpm run typecheck`, `pnpm run lint`, `scripts/mutate-changed.sh HEAD apps/last-loop-lepin` at 100, `bash scripts/check-vocabulary-paths.sh`, the back-e2e files of `api/src/auth/` and `test/race-scenarios/shotgun-2027.test.ts`, and a screen check at 375 and 1280 px, light and dark, fr and en.
+
 ## Pattern coherence
 
 - **New dependency:** `google-auth-library` (S3), decided by ADR-2026-12-11T1737. Nothing else is added. Fonts load through a Google Fonts link as `borso-fr` and `skull-king` do, so no `@fontsource` package; the night palette follows the system theme, so no `suncalc`.
@@ -295,6 +363,13 @@ const CLAIM_WINDOW_MINUTES = 10; // domain/registration-limits.core.ts, read by 
 | Q29 | Public privacy page at `/confidentialite`, linked from a footer | `route.core.ts` `privacy`, `routes/PrivacyPage.tsx`, `components/organisms/SiteFooter.tsx`, `privacy.*` and `footer.*` keys in `fr.json` and `en.json` | `route.core.test.ts` parses `/confidentialite`; `App.test.tsx` renders the page signed out and the footer link; `i18n-parity.core.test.ts` |
 | Q30 | Bottom navigation hidden while the admin Pointage tab is open | `PunchPanel.tsx` renders `data-hides-bottom-navigation` on its root; `App.tsx` names its shell `group/app` and drops `pb-[68px]` with `has-[[data-hides-bottom-navigation]]:pb-0`; `NavigationBar.tsx` hides the bottom bar with `group-has-[[data-hides-bottom-navigation]]/app:hidden` (CSS `:has()`, Tailwind 4, no `useEffect`, no prop) | browser at 375 × 812, with and without a station: PUNCH visible without scrolling, UNDO at the screen bottom, the bar back on RUNNERS |
 | Q31 | The visible button is ours; Google's sits on top of it, transparent | `GoogleSignInButton.tsx` draws the face (`GoogleLogo.tsx`, `account.continue-with-google`); `google-identity.adapter.ts` always renders Google's button at its 400 px maximum, centred over the face and scaled 1.5 by 1.8, so it covers any face up to 600 by 72 px while the widest column is 520 px (`max-w-[560px]` less `px-5`) and the face is 56 px high. Compared: capping the face at 400 px narrows it on desktop against the full-width mockup; measuring the face and rescaling on resize needs a `ResizeObserver`; `prompt()` from our own button is One Tap, held back by its cooldown and not a click-driven popup; the OAuth code or token client returns no ID token, or needs the client secret | `GoogleSignInButton.test.tsx` shows the label; `google-identity.adapter.test.ts` asserts `width: 400`; screenshots at 375 and 1280 px |
+| Q38 | Email and password accounts, same session cookie | S10 `password-account.service.ts`, `POST /api/auth/password/sign-up` and `/sign-in`, `answerSignedIn` | `auth.controller.test.ts` signs up, signs out, signs in and reads `/me` |
+| Q39 | Never an organiser from a password account | S10 `isOrganiser` reads `accounts.sign_in_method` | `password-account.service.test.ts` with the email on the bootstrap list |
+| Q40 | One method per email | S10 `findGoogleAccountByEmail`, `findPasswordCredential`, `signInWithGoogle` | `password-account.service.test.ts` and `auth.service.test.ts` refuse each way |
+| Q41 | Salted scrypt, 5 attempts per email per 15 minutes | S10 `password-hash.utils.ts`, `password_sign_in_failures`, `PASSWORD_SIGN_IN_BUDGET` | `password-hash.utils.test.ts`; the sixth attempt refused in `password-account.service.test.ts` |
+| Q42 | No email check, no self-service reset | (nothing sends an email) | `rg -n "ses\|nodemailer" apps/last-loop-lepin/api/src` prints nothing |
+| Q44 | An organiser sets a temporary password | S10 `resetPassword`, `POST /api/admin/password-accounts/reset`, `PasswordResetForm.tsx` | `auth.controller.test.ts` 200 for an organiser, 403 for a runner, 404 for a Google account |
+| Q43 | The form under the Google button, account places only | S10 `PasswordSignInForm.tsx`, `SignInPanel.tsx` | screen check at 375 and 1280 px |
 | Q12 | IGN Plan and Ortho, plus the Topo view | S2 `basemap.utils.ts`, `lepin-contours.json` | `rg -n arcgisonline apps/last-loop-lepin/site` prints nothing; the map shows `© IGN` on Plan and Photo |
 | Q13 | `/r/:edition/:slug` | S8 `route.core.ts`, `RunnerProfilePage.tsx` | `route.core.test.ts` parses both forms |
 | Q14 | Corrections tab calls `PUT /api/admin/punches/:id` | S7 `CorrectionPanel.tsx` | `rg -n "punches\[':id'\]\.\$put" apps/last-loop-lepin/site/src` prints one line in `lib/queries/punches.ts` |

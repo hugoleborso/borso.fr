@@ -1,0 +1,157 @@
+import { useForm } from '@tanstack/react-form';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
+import { listPresent } from '../../lib/optional.utils';
+import { usePasswordSignIn, usePasswordSignUp } from '../../lib/queries/auth';
+import { Button } from '../atoms/Button';
+import { ErrorText } from '../atoms/ErrorText';
+import { SegmentedChoice } from '../atoms/SegmentedChoice';
+import { Show } from '../atoms/Show';
+import { FormField } from '../molecules/FormField';
+import {
+  buildPasswordSignInPayload,
+  buildPasswordSignUpPayload,
+  describePasswordFormStep,
+  PASSWORD_FORM_MODES,
+  type PasswordFormMode,
+  type PasswordFormValues,
+  selectPasswordFormStep,
+} from './password-form.core';
+import { isPasswordChangeRequired, selectSignInErrorKey } from './sign-in-errors.core';
+
+const EMAIL_ID = 'password-sign-in-email';
+const PASSWORD_ID = 'password-sign-in-password';
+const DISPLAY_NAME_ID = 'password-sign-in-name';
+const NEW_PASSWORD_ID = 'password-sign-in-new-password';
+
+const MODE_LABEL_KEYS = {
+  'sign-in': 'account.password.sign-in',
+  'sign-up': 'account.password.sign-up',
+} as const satisfies Readonly<Record<PasswordFormMode, string>>;
+
+interface PasswordSignInFormProps {
+  readonly onSignedIn?: () => void;
+}
+
+// @FollowsBlueprint organism-form
+export function PasswordSignInForm({ onSignedIn }: PasswordSignInFormProps) {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState<PasswordFormMode>('sign-in');
+  const signIn = usePasswordSignIn();
+  const signUp = usePasswordSignUp();
+  const mutationByMode = { 'sign-in': signIn, 'sign-up': signUp };
+  const failure = mutationByMode[mode].error;
+  const step = selectPasswordFormStep(mode, isPasswordChangeRequired(signIn.error));
+  const view = describePasswordFormStep(step);
+  const submitByMode = {
+    'sign-in': (values: PasswordFormValues) => {
+      signIn.mutate(buildPasswordSignInPayload(values, step), { onSuccess: onSignedIn });
+    },
+    'sign-up': (values: PasswordFormValues) => {
+      signUp.mutate(buildPasswordSignUpPayload(values), { onSuccess: onSignedIn });
+    },
+  };
+  const form = useForm({
+    defaultValues: { email: '', password: '', displayName: '', newPassword: '' },
+    onSubmit: ({ value }) => {
+      submitByMode[mode](value);
+    },
+  });
+
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <SegmentedChoice
+        label={t('account.password.mode')}
+        options={PASSWORD_FORM_MODES.map((value) => ({
+          value,
+          label: t(MODE_LABEL_KEYS[value]),
+        }))}
+        selected={mode}
+        onSelect={(chosen) => {
+          signIn.reset();
+          signUp.reset();
+          setMode(chosen);
+        }}
+      />
+      <Show when={view.asksDisplayName}>
+        <form.Field name="displayName">
+          {(field) => (
+            <FormField
+              id={DISPLAY_NAME_ID}
+              label={t('account.password.display-name')}
+              value={field.state.value}
+              onValueChange={field.handleChange}
+              onBlur={field.handleBlur}
+              autoComplete="name"
+              required
+            />
+          )}
+        </form.Field>
+      </Show>
+      <form.Field name="email">
+        {(field) => (
+          <FormField
+            id={EMAIL_ID}
+            label={t('account.password.email')}
+            type="email"
+            value={field.state.value}
+            onValueChange={field.handleChange}
+            onBlur={field.handleBlur}
+            autoComplete="email"
+            required
+          />
+        )}
+      </form.Field>
+      <form.Field name="password">
+        {(field) => (
+          <FormField
+            id={PASSWORD_ID}
+            label={t('account.password.password')}
+            type="password"
+            value={field.state.value}
+            onValueChange={field.handleChange}
+            onBlur={field.handleBlur}
+            autoComplete={view.passwordAutoComplete}
+            minimumLength={view.passwordMinimumLength}
+            required
+          />
+        )}
+      </form.Field>
+      <Show when={view.asksNewPassword}>
+        <form.Field name="newPassword">
+          {(field) => (
+            <FormField
+              id={NEW_PASSWORD_ID}
+              label={t('account.password.new-password')}
+              type="password"
+              value={field.state.value}
+              onValueChange={field.handleChange}
+              onBlur={field.handleBlur}
+              autoComplete="new-password"
+              minimumLength={MINIMUM_PASSWORD_LENGTH}
+              required
+            />
+          )}
+        </form.Field>
+      </Show>
+      {listPresent(failure).map((error) => (
+        <ErrorText key="password-sign-in-error">{t(selectSignInErrorKey(error))}</ErrorText>
+      ))}
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={signIn.isPending || signUp.isPending}
+        testId="password-sign-in-submit"
+      >
+        {t(view.submitKey)}
+      </Button>
+    </form>
+  );
+}

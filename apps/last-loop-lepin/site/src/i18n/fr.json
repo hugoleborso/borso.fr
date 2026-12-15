@@ -356,6 +356,17 @@
       "title": "Espace orga",
       "lock": "Verrouiller",
       "locking": "Verrouillage…"
+    },
+    "password-reset": {
+      "title": "Mot de passe oublié",
+      "email": "Adresse e-mail du compte",
+      "temporary-password": "Mot de passe provisoire",
+      "submit": "Définir",
+      "done": "Mot de passe provisoire défini pour {{email}}.",
+      "not-found": "Aucun compte avec mot de passe pour cette adresse.",
+      "failed": "Réinitialisation impossible. Réessaie.",
+      "row-action": "Nouveau mot de passe",
+      "cancel": "Annuler"
     }
   },
   "account": {
@@ -369,7 +380,12 @@
       "invalid-token": "Google n'a pas confirmé ton identité. Réessaie.",
       "email-unverified": "Ton adresse Google n'est pas vérifiée.",
       "misconfigured": "La connexion Google n'est pas configurée sur ce site.",
-      "sign-in-failed": "Connexion impossible. Réessaie."
+      "sign-in-failed": "Connexion impossible. Réessaie.",
+      "invalid-credentials": "Adresse ou mot de passe incorrect.",
+      "too-many-attempts": "Trop d'essais. Réessaie dans 15 minutes.",
+      "email-uses-google": "Cette adresse se connecte avec Google.",
+      "email-uses-password": "Cette adresse a déjà un compte avec mot de passe. Connecte-toi.",
+      "password-change-required": "Choisis un nouveau mot de passe."
     },
     "organiser-space": "Espace orga",
     "sign-out": "Déconnexion",
@@ -400,6 +416,19 @@
       "paid-amount": "{{amount}} · payé",
       "whatsapp": "Groupe WhatsApp",
       "receipt": "Reçu"
+    },
+    "or": "ou",
+    "password": {
+      "mode": "Connexion par e-mail",
+      "sign-in": "Se connecter",
+      "sign-up": "Créer un compte",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "new-password": "Nouveau mot de passe",
+      "display-name": "Prénom et nom",
+      "submit-sign-in": "Se connecter",
+      "submit-sign-up": "Créer mon compte",
+      "submit-new-password": "Enregistrer et se connecter"
     }
   },
   "not-found": {

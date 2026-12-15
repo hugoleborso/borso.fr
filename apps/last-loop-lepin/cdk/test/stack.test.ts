@@ -10,7 +10,12 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { getTableName } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { accountSessionsTable, accountsTable } from '../../api/src/auth/auth.schema';
+import {
+  accountSessionsTable,
+  accountsTable,
+  passwordCredentialsTable,
+  passwordSignInFailuresTable,
+} from '../../api/src/auth/auth.schema';
 import {
   editionParticipantClaimsTable,
   paymentReferenceClaimsTable,
@@ -42,7 +47,12 @@ const PROD_SIGN_IN = {
   googleClientId: 'prod-client.apps.googleusercontent.com',
   organiserBootstrapEmails: 'first.organiser@example.fr',
 };
-const ACCOUNT_TABLE_NAMES = [getTableName(accountsTable), getTableName(accountSessionsTable)];
+const ACCOUNT_TABLE_NAMES = [
+  accountsTable,
+  accountSessionsTable,
+  passwordCredentialsTable,
+  passwordSignInFailuresTable,
+].map(getTableName);
 const REGISTRATION_TABLE_NAMES = [
   editionParticipantClaimsTable,
   shotgunRequestsTable,
@@ -197,7 +207,7 @@ describe('last-loop-lepin read-only agent access (ADR-2026-10-25T0054)', () => {
     );
   });
 
-  it('keeps the reader off the old PIN tables, the accounts, their sessions, the push devices and the key pair', () => {
+  it('keeps the reader off the old PIN tables, the accounts, their sessions and passwords, the push devices and the key pair', () => {
     expect(readSchemaReaderBlocklist(synthAppStack('prod'))).toStrictEqual([
       'admin_credentials',
       'admin_sessions',

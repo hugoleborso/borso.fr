@@ -1,0 +1,90 @@
+import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
+
+export type PasswordFormMode = 'sign-in' | 'sign-up';
+
+export type PasswordFormStep = PasswordFormMode | 'new-password';
+
+export const PASSWORD_FORM_MODES = [
+  'sign-in',
+  'sign-up',
+] as const satisfies readonly PasswordFormMode[];
+
+interface PasswordFormStepView {
+  readonly submitKey:
+    | 'account.password.submit-sign-in'
+    | 'account.password.submit-sign-up'
+    | 'account.password.submit-new-password';
+  readonly passwordAutoComplete: 'current-password' | 'new-password';
+  readonly passwordMinimumLength: number;
+  readonly asksDisplayName: boolean;
+  readonly asksNewPassword: boolean;
+}
+
+const ANY_LENGTH = 1;
+
+const VIEW_BY_STEP: Readonly<Record<PasswordFormStep, PasswordFormStepView>> = {
+  'sign-in': {
+    submitKey: 'account.password.submit-sign-in',
+    passwordAutoComplete: 'current-password',
+    passwordMinimumLength: ANY_LENGTH,
+    asksDisplayName: false,
+    asksNewPassword: false,
+  },
+  'sign-up': {
+    submitKey: 'account.password.submit-sign-up',
+    passwordAutoComplete: 'new-password',
+    passwordMinimumLength: MINIMUM_PASSWORD_LENGTH,
+    asksDisplayName: true,
+    asksNewPassword: false,
+  },
+  'new-password': {
+    submitKey: 'account.password.submit-new-password',
+    passwordAutoComplete: 'current-password',
+    passwordMinimumLength: ANY_LENGTH,
+    asksDisplayName: false,
+    asksNewPassword: true,
+  },
+};
+
+// @FollowsBlueprint core-view-intent
+export function selectPasswordFormStep(
+  mode: PasswordFormMode,
+  isPasswordChangeRequired: boolean,
+): PasswordFormStep {
+  if (mode === 'sign-in' && isPasswordChangeRequired) return 'new-password';
+  return mode;
+}
+
+export function describePasswordFormStep(step: PasswordFormStep): PasswordFormStepView {
+  return VIEW_BY_STEP[step];
+}
+
+export interface PasswordFormValues {
+  readonly email: string;
+  readonly password: string;
+  readonly displayName: string;
+  readonly newPassword: string;
+}
+
+export interface PasswordSignInPayload {
+  readonly email: string;
+  readonly password: string;
+  readonly newPassword?: string;
+}
+
+export function buildPasswordSignInPayload(
+  values: PasswordFormValues,
+  step: PasswordFormStep,
+): PasswordSignInPayload {
+  const credentials = { email: values.email.trim(), password: values.password };
+  if (step !== 'new-password') return credentials;
+  return { ...credentials, newPassword: values.newPassword };
+}
+
+export function buildPasswordSignUpPayload(values: PasswordFormValues) {
+  return {
+    email: values.email.trim(),
+    password: values.password,
+    displayName: values.displayName.trim(),
+  };
+}

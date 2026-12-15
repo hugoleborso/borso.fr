@@ -1,0 +1,4 @@
+export const MINIMUM_PASSWORD_LENGTH = 8;
+export const MAXIMUM_PASSWORD_LENGTH = 128;
+export const MAXIMUM_EMAIL_LENGTH = 254;
+export const MAXIMUM_DISPLAY_NAME_LENGTH = 80;

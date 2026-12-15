@@ -22,6 +22,7 @@ function buildRow(overrides: Partial<AdminRegistrationRowDto> = {}): AdminRegist
     deadline: '2027-01-20T11:00:00.100Z',
     displayName: 'Camille Exemple',
     email: 'camille@example.test',
+    usesPassword: false,
     teamName: null,
     teamCompleteness: null,
     paymentReference: '3L-7K2Q',

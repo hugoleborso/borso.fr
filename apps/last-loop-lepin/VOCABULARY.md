@@ -14,9 +14,10 @@ words are in [`docs/VOCABULARY.md`](../../docs/VOCABULARY.md).
 
 ## Account
 
-A person signed in with Google, one row per Google subject. Runners, relay
-members and organisers all have one. Its email and display name are refreshed
-from Google at every sign-in.
+A person signed in to the site. Runners, relay members and organisers all have
+one. Its sign-in method is either Google, one row per Google subject whose email
+and display name are refreshed at every sign-in, or a password. Only a Google
+account can be an organiser.
 
 Lives in: `api/src/auth/`
 
@@ -30,6 +31,7 @@ by the opaque `lastloop_session` cookie value.
 Lives in: `api/src/auth/`
 
 Invariants: `api/src/auth/INVARIANTS.md`
+
 
 ## Bib
 
@@ -181,6 +183,18 @@ Lives in: `api/src/auth/`
 
 Invariants: `api/src/auth/INVARIANTS.md`
 
+## Password credential
+
+The salted scrypt hash a password account signs in with, one per email. An
+organiser can replace it with a temporary password, which its owner must change
+at the next sign-in.
+
+Lives in: `api/src/auth/`
+
+Invariants: `api/src/auth/INVARIANTS.md`
+
+Not to be confused with: the claim token, which claims a signed-out shotgun
+click and signs nobody in.
 ## Payment reference
 
 The `3L-` code a seat holder writes on the transfer, four characters with no

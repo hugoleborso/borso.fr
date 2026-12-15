@@ -2,7 +2,13 @@ import { randomBytes } from 'node:crypto';
 import { listOrganiserEmails } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { type AuthDenialReason, isOrganiser, parseEmailList, sessionExpiryFrom } from './auth.core';
+import {
+  type AuthDenialReason,
+  isOrganiser,
+  normaliseEmail,
+  parseEmailList,
+  sessionExpiryFrom,
+} from './auth.core';
 import {
   isTestSignInEnabled,
   readGoogleClientId,
@@ -11,20 +17,27 @@ import {
 import {
   type AccountIdentity,
   type AccountProfile,
+  type AccountSummary,
   type AccountWithProfile,
   createSession,
   deleteSession,
   didUpdateAccountProfile,
   findAccountWithProfile,
+  findPasswordCredential,
   findSessionAccount,
-  listAccountIdentities,
+  listAccountSummaries,
   purgeExpiredSessions,
-  upsertAccountIdentity,
+  upsertGoogleAccountIdentity,
 } from './auth.repository';
 import { type GoogleIdentityVerifier, verifyGoogleIdToken } from './google-identity.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
-export type { AccountIdentity, AccountProfile, AccountWithProfile } from './auth.repository';
+export type {
+  AccountIdentity,
+  AccountProfile,
+  AccountSummary,
+  AccountWithProfile,
+} from './auth.repository';
 
 // @FollowsBlueprint service-facade-reexport
 export { httpStatusForAuthDenial } from './auth.core';
@@ -58,23 +71,29 @@ export interface SignInResult {
   readonly account: SignedInAccount;
 }
 
-async function describeAccount(identity: AccountIdentity): Promise<SignedInAccount> {
+async function describeAccount(account: AccountSummary): Promise<SignedInAccount> {
   const organiserEmails = await listOrganiserEmails();
   const bootstrapEmails = parseEmailList(readOrganiserBootstrapEmails());
   return {
-    ...identity,
-    isOrganiser: isOrganiser(identity.email, organiserEmails, bootstrapEmails),
+    id: account.id,
+    email: account.email,
+    displayName: account.displayName,
+    isOrganiser: isOrganiser(account.email, account.signInMethod, organiserEmails, bootstrapEmails),
   };
 }
 
-async function openSession(identity: AccountIdentity, now: Date): Promise<SignInResult> {
-  await upsertAccountIdentity(identity, now);
+export async function startSession(account: AccountSummary, now: Date): Promise<SignInResult> {
   await purgeExpiredSessions(now);
   const sessionId = randomBytes(SESSION_ID_BYTES).toString('hex');
   const expiresAt = sessionExpiryFrom(now);
-  await createSession({ id: sessionId, accountId: identity.id, expiresAt, createdAt: now });
-  addWideEventFields({ 'account.id': identity.id });
-  return { sessionId, expiresAt, account: await describeAccount(identity) };
+  await createSession({ id: sessionId, accountId: account.id, expiresAt, createdAt: now });
+  addWideEventFields({ 'account.id': account.id });
+  return { sessionId, expiresAt, account: await describeAccount(account) };
+}
+
+async function openGoogleSession(identity: AccountIdentity, now: Date): Promise<SignInResult> {
+  await upsertGoogleAccountIdentity(identity, now);
+  return startSession({ ...identity, signInMethod: 'google' }, now);
 }
 
 // @FollowsBlueprint service-orchestration
@@ -88,7 +107,10 @@ export async function signInWithGoogle(
   const identity = await verifyIdentity(idToken, clientId);
   if (identity === null) throw denySignIn('invalid-token');
   if (!identity.emailVerified) throw denySignIn('email-unverified');
-  return openSession(
+  if ((await findPasswordCredential(normaliseEmail(identity.email))) !== null) {
+    throw denySignIn('email-uses-password');
+  }
+  return openGoogleSession(
     { id: identity.subject, email: identity.email, displayName: identity.displayName },
     now,
   );
@@ -104,7 +126,7 @@ export async function signInWithoutGoogle(
   input: TestSignInInput,
   now: Date,
 ): Promise<SignInResult> {
-  return openSession(
+  return openGoogleSession(
     { id: input.subject, email: input.email, displayName: input.displayName },
     now,
   );
@@ -157,7 +179,7 @@ export async function replaceAccountProfile(
 
 export async function collectAccountsById(
   accountIds: readonly string[],
-): Promise<ReadonlyMap<string, AccountIdentity>> {
-  const accounts = await listAccountIdentities([...new Set(accountIds)]);
+): Promise<ReadonlyMap<string, AccountSummary>> {
+  const accounts = await listAccountSummaries([...new Set(accountIds)]);
   return new Map(accounts.map((account) => [account.id, account]));
 }

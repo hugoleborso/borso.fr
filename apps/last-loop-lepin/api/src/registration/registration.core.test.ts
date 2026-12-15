@@ -97,6 +97,7 @@ function waitlistedRow(requestId: string, requestedAt: string) {
     allocation: { requestId, status: 'waitlisted', rank: 1, deadline: null },
     displayName: '',
     email: '',
+    usesPassword: false,
     team: null,
     hasSignedWaiver: false,
     bib: null,
@@ -428,12 +429,14 @@ describe('projectAdminRegistrationRow', () => {
       allocation: { requestId: 'request-1', status: 'confirmed', rank: 2, deadline: null },
       displayName: 'Camille',
       email: 'camille@example.fr',
+      usesPassword: true,
       team: TEAM_VIEW,
       hasSignedWaiver: true,
       bib: RELAY_BIB_OFFSET + 1,
     });
     expect(row).toMatchObject({
       rank: 2,
+      usesPassword: true,
       teamName: 'Les Lents',
       teamCompleteness: { memberCount: 3, signedCount: 2, size: 4 },
       paidAt: NOW.toISOString(),
@@ -449,11 +452,13 @@ describe('projectAdminRegistrationRow', () => {
       allocation: { requestId: 'request-1', status: 'holding', rank: 1, deadline: DEADLINE },
       displayName: 'Camille',
       email: 'camille@example.fr',
+      usesPassword: false,
       team: null,
       hasSignedWaiver: false,
       bib: null,
     });
     expect(row).toMatchObject({
+      usesPassword: false,
       teamName: null,
       teamCompleteness: null,
       bibLabel: null,

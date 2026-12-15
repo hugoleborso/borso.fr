@@ -29,6 +29,7 @@ import {
   selectActionVariant,
   selectRowDisplayName,
 } from './registrations-panel.core';
+import { PasswordResetForm } from './PasswordResetForm';
 import { selectKindLabelKey } from './shotgun-card.core';
 
 const EMPTY_ROWS: readonly AdminRegistrationRowDto[] = [];
@@ -46,6 +47,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
   const markRefunded = useAdminRegistrationAction(edition.slug, 'refunded');
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
   const counts = countRegistrations(rows);
@@ -156,6 +158,33 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                   <span key="bib">{t('admin.registrations.bib', { bib: bibLabel })}</span>
                 ))}
               </div>
+              <Show when={row.usesPassword}>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setResettingRequestId(
+                        resettingRequestId === row.requestId ? null : row.requestId,
+                      );
+                    }}
+                  >
+                    {t(
+                      selectLabel(
+                        resettingRequestId === row.requestId,
+                        'admin.password-reset.cancel',
+                        'admin.password-reset.row-action',
+                      ),
+                    )}
+                  </Button>
+                </div>
+                <Show when={resettingRequestId === row.requestId}>
+                  <PasswordResetForm
+                    idPrefix={`password-reset-${row.requestId}`}
+                    email={row.email}
+                    asksEmail={false}
+                  />
+                </Show>
+              </Show>
               <Show when={listRowActions(row).length > 0}>
                 <div className="flex flex-wrap gap-2">
                   {listRowActions(row).map((action) => (

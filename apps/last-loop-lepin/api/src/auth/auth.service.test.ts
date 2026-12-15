@@ -15,6 +15,7 @@ import {
   signOut,
 } from './auth.service';
 import { type GoogleIdentityVerifier, verifyGoogleIdToken } from './google-identity.adapter';
+import { signUpWithPassword } from './password-account.service';
 
 const NOW = new Date();
 const THIRTY_DAYS_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
@@ -63,6 +64,7 @@ describe('auth.service', () => {
       id: '108000000000000000001',
       email: 'camille@example.fr',
       displayName: 'Camille Exemple',
+      signInMethod: 'google',
     });
   });
 
@@ -117,6 +119,16 @@ describe('auth.service', () => {
     });
     const signIn = await signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates);
     expect(signIn.account.isOrganiser).toBe(true);
+  });
+
+  it('refuses a Google sign-in for an email that has a password account', async () => {
+    await signUpWithPassword(
+      { email: 'Camille@Example.fr', password: 'long enough', displayName: 'Camille' },
+      NOW,
+    );
+    await expect(
+      signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates),
+    ).rejects.toMatchObject({ reason: 'email-uses-password' });
   });
 
   it('re-reads the organiser role on every request', async () => {

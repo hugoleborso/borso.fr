@@ -1,6 +1,12 @@
-import { and, eq, gt, inArray, lt } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, lte, sql } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
-import { accountSessionsTable, accountsTable } from './auth.schema';
+import {
+  accountSessionsTable,
+  accountsTable,
+  passwordCredentialsTable,
+  passwordSignInFailuresTable,
+  type SignInMethod,
+} from './auth.schema';
 
 export interface AccountIdentity {
   readonly id: string;
@@ -8,14 +14,26 @@ export interface AccountIdentity {
   readonly displayName: string;
 }
 
+export interface AccountSummary extends AccountIdentity {
+  readonly signInMethod: SignInMethod | null;
+}
+
 // @FollowsBlueprint repository-idempotent-upsert
-export async function upsertAccountIdentity(identity: AccountIdentity, now: Date): Promise<void> {
+export async function upsertGoogleAccountIdentity(
+  identity: AccountIdentity,
+  now: Date,
+): Promise<void> {
   await getDatabase()
     .insert(accountsTable)
-    .values({ ...identity, createdAt: now, updatedAt: now })
+    .values({ ...identity, signInMethod: 'google', createdAt: now, updatedAt: now })
     .onConflictDoUpdate({
       target: accountsTable.id,
-      set: { email: identity.email, displayName: identity.displayName, updatedAt: now },
+      set: {
+        email: identity.email,
+        displayName: identity.displayName,
+        signInMethod: 'google',
+        updatedAt: now,
+      },
     });
 }
 
@@ -34,12 +52,13 @@ export async function createSession(session: AccountSession): Promise<void> {
 export async function findSessionAccount(
   sessionId: string,
   now: Date,
-): Promise<AccountIdentity | null> {
+): Promise<AccountSummary | null> {
   const rows = await getDatabase()
     .select({
       id: accountsTable.id,
       email: accountsTable.email,
       displayName: accountsTable.displayName,
+      signInMethod: accountsTable.signInMethod,
     })
     .from(accountSessionsTable)
     .innerJoin(accountsTable, eq(accountsTable.id, accountSessionsTable.accountId))
@@ -101,16 +120,146 @@ export async function findAccountWithProfile(
 }
 
 // @FollowsBlueprint repository-query
-export async function listAccountIdentities(
+export async function listAccountSummaries(
   accountIds: readonly string[],
-): Promise<readonly AccountIdentity[]> {
+): Promise<readonly AccountSummary[]> {
   if (accountIds.length === 0) return [];
   return getDatabase()
     .select({
       id: accountsTable.id,
       email: accountsTable.email,
       displayName: accountsTable.displayName,
+      signInMethod: accountsTable.signInMethod,
     })
     .from(accountsTable)
     .where(inArray(accountsTable.id, [...accountIds]));
+}
+
+export async function deleteAccountSessions(accountId: string): Promise<void> {
+  await getDatabase()
+    .delete(accountSessionsTable)
+    .where(eq(accountSessionsTable.accountId, accountId));
+}
+
+// @FollowsBlueprint repository-query
+export async function isEmailHeldByGoogleAccount(normalisedEmail: string): Promise<boolean> {
+  const rows = await getDatabase()
+    .select({ id: accountsTable.id })
+    .from(accountsTable)
+    .where(
+      and(
+        eq(sql`lower(trim(${accountsTable.email}))`, normalisedEmail),
+        eq(accountsTable.signInMethod, 'google'),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+export interface PasswordCredential {
+  readonly email: string;
+  readonly accountId: string;
+  readonly passwordHash: string;
+  readonly mustChoosePassword: boolean;
+}
+
+// @FollowsBlueprint repository-query
+export async function findPasswordCredential(
+  normalisedEmail: string,
+): Promise<PasswordCredential | null> {
+  const rows = await getDatabase()
+    .select({
+      email: passwordCredentialsTable.email,
+      accountId: passwordCredentialsTable.accountId,
+      passwordHash: passwordCredentialsTable.passwordHash,
+      mustChoosePassword: passwordCredentialsTable.mustChoosePassword,
+    })
+    .from(passwordCredentialsTable)
+    .where(eq(passwordCredentialsTable.email, normalisedEmail))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export interface NewPasswordAccount {
+  readonly identity: AccountIdentity;
+  readonly passwordHash: string;
+}
+
+// @FollowsBlueprint repository-write-refused-by-the-primary-key
+export async function didCreatePasswordAccount(
+  account: NewPasswordAccount,
+  now: Date,
+): Promise<boolean> {
+  return getDatabase().transaction(async (transaction) => {
+    const claimed = await transaction
+      .insert(passwordCredentialsTable)
+      .values({
+        email: account.identity.email,
+        accountId: account.identity.id,
+        passwordHash: account.passwordHash,
+        mustChoosePassword: false,
+        createdAt: now,
+      })
+      .onConflictDoNothing({ target: passwordCredentialsTable.email })
+      .returning({ email: passwordCredentialsTable.email });
+    if (claimed.length === 0) return false;
+    await transaction.insert(accountsTable).values({
+      ...account.identity,
+      signInMethod: 'password',
+      createdAt: now,
+      updatedAt: now,
+    });
+    return true;
+  });
+}
+
+export interface PasswordReplacement {
+  readonly email: string;
+  readonly passwordHash: string;
+  readonly mustChoosePassword: boolean;
+}
+
+export async function didReplacePassword(replacement: PasswordReplacement): Promise<boolean> {
+  const written = await getDatabase()
+    .update(passwordCredentialsTable)
+    .set({
+      passwordHash: replacement.passwordHash,
+      mustChoosePassword: replacement.mustChoosePassword,
+    })
+    .where(eq(passwordCredentialsTable.email, replacement.email))
+    .returning({ email: passwordCredentialsTable.email });
+  return written.length > 0;
+}
+
+// @FollowsBlueprint repository-atomic-counter
+export async function countSignInAttempt(
+  normalisedEmail: string,
+  now: Date,
+  windowFloor: Date,
+): Promise<number> {
+  const isWindowOver = sql`${passwordSignInFailuresTable.windowStartedAt} <= ${windowFloor.toISOString()}::timestamptz`;
+  const rows = await getDatabase()
+    .insert(passwordSignInFailuresTable)
+    .values({ email: normalisedEmail, attemptCount: 1, windowStartedAt: now })
+    .onConflictDoUpdate({
+      target: passwordSignInFailuresTable.email,
+      set: {
+        attemptCount: sql`CASE WHEN ${isWindowOver} THEN 1 ELSE ${passwordSignInFailuresTable.attemptCount} + 1 END`,
+        windowStartedAt: sql`CASE WHEN ${isWindowOver} THEN ${now.toISOString()}::timestamptz ELSE ${passwordSignInFailuresTable.windowStartedAt} END`,
+      },
+    })
+    .returning({ attemptCount: passwordSignInFailuresTable.attemptCount });
+  return rows[0]?.attemptCount ?? 1;
+}
+
+export async function forgetSignInAttempts(normalisedEmail: string): Promise<void> {
+  await getDatabase()
+    .delete(passwordSignInFailuresTable)
+    .where(eq(passwordSignInFailuresTable.email, normalisedEmail));
+}
+
+export async function purgeEndedSignInWindows(windowFloor: Date): Promise<void> {
+  await getDatabase()
+    .delete(passwordSignInFailuresTable)
+    .where(lte(passwordSignInFailuresTable.windowStartedAt, windowFloor));
 }

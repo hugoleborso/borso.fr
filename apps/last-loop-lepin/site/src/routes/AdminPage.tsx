@@ -22,6 +22,7 @@ import {
   NAVIGATION_ITEM_CLASS_BY_STATE,
   NAVIGATION_LIST_CLASS,
 } from '../components/organisms/navigation-styles';
+import { PasswordResetCard } from '../components/organisms/PasswordResetCard';
 import { PunchPanel } from '../components/organisms/PunchPanel';
 import { OrganiserBar } from '../components/organisms/OrganiserBar';
 import { RegistrationConfigPanel } from '../components/organisms/RegistrationConfigPanel';
@@ -148,6 +149,10 @@ export function AdminPage() {
               );
             }),
           )}
+
+          <Show when={tab === 'registrations'}>
+            <PasswordResetCard />
+          </Show>
         </div>
       </Show>
     </>

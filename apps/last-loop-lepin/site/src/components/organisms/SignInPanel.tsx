@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
 import { useGoogleSignIn, useSignInConfiguration, useTestSignIn } from '../../lib/queries/auth';
@@ -5,14 +6,25 @@ import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { PasswordSignInForm } from './PasswordSignInForm';
 import { selectSignInErrorKey } from './sign-in-errors.core';
 import { TestSignInForm } from './TestSignInForm';
 
 export type SignInPanelPlace = 'account' | 'admin';
 
 const TEXT_KEYS_BY_PLACE = {
-  account: { eyebrow: 'account.eyebrow', title: 'account.title', note: null },
-  admin: { eyebrow: 'admin.eyebrow', title: 'admin.title', note: 'admin.organisers-only' },
+  account: {
+    eyebrow: 'account.eyebrow',
+    title: 'account.title',
+    note: null,
+    offersPassword: true,
+  },
+  admin: {
+    eyebrow: 'admin.eyebrow',
+    title: 'admin.title',
+    note: 'admin.organisers-only',
+    offersPassword: false,
+  },
 } as const;
 
 interface SignInPanelProps {
@@ -41,13 +53,24 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
         {t(textKeys.title)}
       </h1>
       {listPresent(googleClientId).map((clientId) => (
-        <GoogleSignInButton
-          key={clientId}
-          clientId={clientId}
-          onCredential={(credential) => {
-            signInWithGoogle({ credential }, { onSuccess: onSignedIn });
-          }}
-        />
+        <Fragment key={clientId}>
+          <GoogleSignInButton
+            clientId={clientId}
+            onCredential={(credential) => {
+              signInWithGoogle({ credential }, { onSuccess: onSignedIn });
+            }}
+          />
+          <Show when={textKeys.offersPassword}>
+            <div
+              aria-hidden="true"
+              className="flex items-center gap-3 font-mono text-[12px] font-semibold uppercase tracking-[2px] text-ink-3"
+            >
+              <span className="h-0.5 flex-1 bg-line" />
+              {t('account.or')}
+              <span className="h-0.5 flex-1 bg-line" />
+            </div>
+          </Show>
+        </Fragment>
       ))}
       <Show when={configuration.isSuccess && googleClientId === null && !isTestSignInOpen}>
         <MonoNote>{t('account.google-not-configured')}</MonoNote>
@@ -58,6 +81,9 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
       {listPresent(failure).map((error) => (
         <ErrorText key="sign-in-error">{t(selectSignInErrorKey(error))}</ErrorText>
       ))}
+      <Show when={textKeys.offersPassword}>
+        <PasswordSignInForm onSignedIn={onSignedIn} />
+      </Show>
       <Show when={isTestSignInOpen}>
         <TestSignInForm
           isPending={testSignIn.isPending}

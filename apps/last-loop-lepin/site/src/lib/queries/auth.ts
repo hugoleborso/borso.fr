@@ -56,6 +56,66 @@ export function useGoogleSignIn() {
   });
 }
 
+export interface PasswordSignInVariables {
+  readonly email: string;
+  readonly password: string;
+  readonly newPassword?: string;
+}
+
+export interface PasswordSignUpVariables {
+  readonly email: string;
+  readonly password: string;
+  readonly displayName: string;
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: PasswordSignInVariables) => {
+      const response = await api.api.auth.password['sign-in'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: authKeys.all });
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordSignUp() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: PasswordSignUpVariables) => {
+      const response = await api.api.auth.password['sign-up'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: authKeys.all });
+    },
+  });
+}
+
+export interface PasswordResetVariables {
+  readonly email: string;
+  readonly temporaryPassword: string;
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordReset() {
+  return useMutation({
+    mutationFn: async (variables: PasswordResetVariables) => {
+      const response = await api.api.admin['password-accounts'].reset.$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+    },
+  });
+}
+
 // @FollowsBlueprint query-pessimistic-mutation
 export function useTestSignIn() {
   const queryClient = useQueryClient();

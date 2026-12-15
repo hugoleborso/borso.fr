@@ -1,20 +1,40 @@
 import { zValidator } from '@hono/zod-validator';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import {
   answerSignedIn,
   forgetSessionCookie,
   readSessionAccount,
   rejectForeignOrigin,
 } from './auth.middleware';
-import { googleSignInInputSchema } from './auth.schema';
+import {
+  googleSignInInputSchema,
+  passwordSignInInputSchema,
+  passwordSignUpInputSchema,
+} from './auth.schema';
 import {
   answerInvalidInput,
   AuthDeniedError,
   httpStatusForAuthDenial,
   readSignInConfiguration,
+  type SignInResult,
   signInWithGoogle,
   signOut,
 } from './auth.service';
+import { signInWithPassword, signUpWithPassword } from './password-account.service';
+
+async function answerSignIn(context: Context, signingIn: () => Promise<SignInResult>) {
+  try {
+    return answerSignedIn(context, await signingIn());
+  } catch (error) {
+    if (error instanceof AuthDeniedError) {
+      return context.json(
+        { error: 'auth denied', reason: error.reason },
+        httpStatusForAuthDenial(error.reason),
+      );
+    }
+    throw error;
+  }
+}
 
 // @FollowsBlueprint controller-public-router
 const authRouter = new Hono()
@@ -24,20 +44,24 @@ const authRouter = new Hono()
     '/google',
     rejectForeignOrigin,
     zValidator('json', googleSignInInputSchema, answerInvalidInput),
-    async (context) => {
-      try {
-        const signIn = await signInWithGoogle(context.req.valid('json').credential, new Date());
-        return answerSignedIn(context, signIn);
-      } catch (error) {
-        if (error instanceof AuthDeniedError) {
-          return context.json(
-            { error: 'auth denied', reason: error.reason },
-            httpStatusForAuthDenial(error.reason),
-          );
-        }
-        throw error;
-      }
-    },
+    async (context) =>
+      answerSignIn(context, () =>
+        signInWithGoogle(context.req.valid('json').credential, new Date()),
+      ),
+  )
+  .post(
+    '/password/sign-up',
+    rejectForeignOrigin,
+    zValidator('json', passwordSignUpInputSchema, answerInvalidInput),
+    async (context) =>
+      answerSignIn(context, () => signUpWithPassword(context.req.valid('json'), new Date())),
+  )
+  .post(
+    '/password/sign-in',
+    rejectForeignOrigin,
+    zValidator('json', passwordSignInInputSchema, answerInvalidInput),
+    async (context) =>
+      answerSignIn(context, () => signInWithPassword(context.req.valid('json'), new Date())),
   )
   .post('/logout', rejectForeignOrigin, async (context) => {
     const sessionId = forgetSessionCookie(context);
