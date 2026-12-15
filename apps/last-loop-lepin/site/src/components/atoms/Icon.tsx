@@ -6,6 +6,8 @@ export type IconName =
   | 'arrow-right'
   | 'bell'
   | 'calendar'
+  | 'chevron-left'
+  | 'chevron-right'
   | 'copy'
   | 'live'
   | 'lock'
@@ -51,6 +53,8 @@ const SHAPES_BY_NAME: Readonly<Record<IconName, ReactNode>> = {
       <path d="M3 10h18M8 3v4M16 3v4" />
     </>
   ),
+  'chevron-left': <path d="M15 5l-7 7 7 7" />,
+  'chevron-right': <path d="M9 5l7 7-7 7" />,
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" />

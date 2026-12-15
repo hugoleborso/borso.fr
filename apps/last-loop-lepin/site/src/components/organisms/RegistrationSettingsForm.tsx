@@ -7,6 +7,7 @@ import type { EditionSettingsDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
+import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
@@ -71,10 +72,10 @@ export function RegistrationSettingsForm({
         void form.handleSubmit();
       }}
     >
-      <FormField
+      <DatePickerField
         id="config-shotgun-opens-at"
         label={t('admin.config.shotgun-opens-at')}
-        type="datetime-local"
+        kind="date-time"
         value={values.shotgunOpensAt}
         onValueChange={(value) => {
           form.setFieldValue('shotgunOpensAt', value);

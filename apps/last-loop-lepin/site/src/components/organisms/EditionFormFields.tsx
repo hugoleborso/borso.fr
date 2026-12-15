@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
+import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { type GpxErrorKey, GpxFileField } from '../molecules/GpxFileField';
 import type { ScheduleErrorKey } from './edition-form.core';
@@ -76,20 +77,20 @@ export function EditionFormFields({
         required
       />
       <div className="flex flex-wrap items-center gap-3">
-        <FormField
+        <DatePickerField
           id={`${idPrefix}-start`}
           label={t('admin.setup.starts-at')}
-          type="datetime-local"
+          kind="date-time"
           value={startsAt.value}
           onValueChange={startsAt.onValueChange}
           onBlur={startsAt.onBlur}
           required
           style={WIDE_FIELD_STYLE}
         />
-        <FormField
+        <DatePickerField
           id={`${idPrefix}-end`}
           label={t('admin.setup.ends-at')}
-          type="datetime-local"
+          kind="date-time"
           value={endsAt.value}
           onValueChange={endsAt.onValueChange}
           onBlur={endsAt.onBlur}

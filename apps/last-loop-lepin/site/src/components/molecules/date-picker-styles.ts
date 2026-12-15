@@ -1,0 +1,27 @@
+export const DATE_FIELD_FRAME_CLASS =
+  'flex w-full min-h-11 items-center border-0 border-b-2 border-ink bg-card font-mono text-[13px] text-ink data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-accent data-invalid:border-danger';
+
+export const DATE_INPUT_CLASS = 'flex min-w-0 flex-1 items-center px-3 py-2.5 tabular-nums';
+
+export const TIME_INPUT_CLASS = `${DATE_FIELD_FRAME_CLASS} px-3 py-2.5 tabular-nums`;
+
+export const DATE_SEGMENT_CLASS =
+  'whitespace-pre rounded-none px-px caret-transparent outline-none data-placeholder:text-ink-3 data-[type=literal]:px-0 data-focused:bg-accent data-focused:text-accent-ink';
+
+export const CALENDAR_TRIGGER_CLASS =
+  'flex size-11 shrink-0 cursor-pointer items-center justify-center text-ink-3 outline-none data-hovered:text-ink data-pressed:text-accent data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-accent';
+
+export const CALENDAR_POPOVER_CLASS =
+  'z-50 max-w-[calc(100vw-24px)] border-2 border-ink bg-paper p-3 text-ink outline-none';
+
+export const CALENDAR_NAVIGATION_CLASS =
+  'flex size-11 cursor-pointer items-center justify-center text-ink outline-none data-hovered:bg-bg-elev-2 data-disabled:text-ink-mute data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-accent';
+
+export const CALENDAR_HEADING_CLASS =
+  'm-0 flex-1 text-center font-display text-[20px] font-black uppercase leading-none tracking-[0.02em]';
+
+export const CALENDAR_WEEKDAY_CLASS =
+  'pb-1 text-center text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3';
+
+export const CALENDAR_DAY_CLASS =
+  'flex size-11 cursor-pointer items-center justify-center font-mono text-[13px] tabular-nums outline-none data-hovered:bg-bg-elev-2 data-selected:bg-accent data-selected:font-semibold data-selected:text-accent-ink data-outside-month:invisible data-disabled:cursor-default data-disabled:text-ink-mute data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-ink';
