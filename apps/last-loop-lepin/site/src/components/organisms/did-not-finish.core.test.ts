@@ -68,6 +68,10 @@ describe('selectMissedLoop', () => {
   it('credits the loop after the one the runner went out on', () => {
     expect(selectMissedLoop(OUT_LATE)).toBe(3);
   });
+
+  it('names the loop a runner still going abandons in, as the runner sheet and the feed number it', () => {
+    expect(selectMissedLoop(RUNNING)).toBe(4);
+  });
 });
 
 describe('selectOutReasonKey', () => {
@@ -77,6 +81,11 @@ describe('selectOutReasonKey', () => {
 
   it('names an automatic exit', () => {
     expect(selectOutReasonKey(OUT_LATE)).toBe('admin.did-not-finish.reason-late');
+  });
+
+  it('names a runner who did not start', () => {
+    const notStarted = buildRunner('dora', { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' });
+    expect(selectOutReasonKey(notStarted)).toBe('admin.did-not-finish.reason-did-not-start');
   });
 
   it('falls back to the automatic reason for a runner still going', () => {

@@ -1,3 +1,5 @@
+import { buildRunnerBibLabel } from '@domain/bib-label.core';
+
 const MILLISECONDS_PER_SECOND = 1_000;
 const SECONDS_PER_MINUTE = 60;
 const METRES_PER_KILOMETRE = 1_000;
@@ -16,12 +18,56 @@ export function formatHourMinute(instant: Date): string {
   return `${padTwoDigits(instant.getHours())}:${padTwoDigits(instant.getMinutes())}`;
 }
 
+export function formatDayMonthNumber(instant: Date): string {
+  return `${padTwoDigits(instant.getDate())}/${padTwoDigits(instant.getMonth() + 1)}`;
+}
+
 export function formatRaceDate(instant: Date, locale: string): string {
   return instant.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
+}
+
+const RACE_DAYS_SEPARATOR = '·';
+
+function formatDayMonth(instant: Date, locale: string): string {
+  return `${padTwoDigits(instant.getDate())} ${instant.toLocaleDateString(locale, { month: 'long' })}`;
+}
+
+export type YearDigits = 'numeric' | '2-digit';
+
+function formatDayMonthYear(instant: Date, locale: string, yearDigits: YearDigits): string {
+  const monthYear = instant.toLocaleDateString(locale, { month: 'long', year: yearDigits });
+  return `${padTwoDigits(instant.getDate())} ${monthYear}`;
+}
+
+export function formatRaceDays(
+  startsAt: Date,
+  endsAt: Date,
+  locale: string,
+  yearDigits: YearDigits = 'numeric',
+): string {
+  const lastDay = formatDayMonthYear(endsAt, locale, yearDigits);
+  const isSameYear = startsAt.getFullYear() === endsAt.getFullYear();
+  const isSameMonth = isSameYear && startsAt.getMonth() === endsAt.getMonth();
+  if (isSameMonth && startsAt.getDate() === endsAt.getDate()) return lastDay;
+  if (isSameMonth) return `${padTwoDigits(startsAt.getDate())}${RACE_DAYS_SEPARATOR}${lastDay}`;
+  const firstDay = isSameYear
+    ? formatDayMonth(startsAt, locale)
+    : formatDayMonthYear(startsAt, locale, yearDigits);
+  return `${firstDay}${RACE_DAYS_SEPARATOR}${lastDay}`;
+}
+
+const DAY_MS = 86_400_000;
+
+export function countDaysUntil(target: Date, now: Date): number {
+  return Math.max(0, Math.ceil((target.getTime() - now.getTime()) / DAY_MS));
+}
+
+export function formatEditionYear(startsAt: string | null, today: Date): string {
+  return `${new Date(startsAt ?? today).getFullYear()}`;
 }
 
 export function formatClockTime(instant: Date, locale: string): string {
@@ -59,8 +105,24 @@ export function formatPace(durationMs: number | null): string {
   return `${minutes}'${padTwoDigits(seconds)}"`;
 }
 
-export function formatKilometres(distanceMetres: number): string {
-  return (distanceMetres / METRES_PER_KILOMETRE).toFixed(DISTANCE_DECIMALS);
+export function formatLocaleKilometres(distanceMetres: number, locale: string): string {
+  return (distanceMetres / METRES_PER_KILOMETRE).toLocaleString(locale, {
+    minimumFractionDigits: DISTANCE_DECIMALS,
+    maximumFractionDigits: DISTANCE_DECIMALS,
+  });
+}
+
+const COVERED_DISTANCE_DIGITS = 1;
+
+export function formatCoveredKilometres(
+  loopDistanceMetres: number,
+  fraction: number,
+  locale: string,
+): string {
+  return ((loopDistanceMetres * fraction) / METRES_PER_KILOMETRE).toLocaleString(locale, {
+    minimumFractionDigits: COVERED_DISTANCE_DIGITS,
+    maximumFractionDigits: COVERED_DISTANCE_DIGITS,
+  });
 }
 
 export function formatElevationMetres(elevationMetres: number): string {
@@ -75,9 +137,9 @@ export function formatPercent(fraction: number): string {
   return `${Math.round(fraction * PERCENT_SCALE)}`;
 }
 
-export function formatBibNumber(bib: number | null, digits: number): string {
+export function formatBibLabel(bib: number | null): string {
   if (bib === null) return EMPTY_VALUE;
-  return `${bib}`.padStart(digits, '0');
+  return buildRunnerBibLabel(bib);
 }
 
 export function formatLoopIndex(loopIndex: number): string {

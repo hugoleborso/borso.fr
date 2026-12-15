@@ -1,5 +1,15 @@
+/**
+ * @DependsOnExternal web-push
+ */
+
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { describeThrownValue } from '../helpers/observability/wide-event.core';
+import {
+  deliverWebPush,
+  generateVapidKeyPair,
+  type PushDeliveryOutcome,
+  type VapidKeys,
+} from '@borso/shared/notifications/web-push';
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import type { DatabaseExecutor } from '../database/client';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
@@ -14,7 +24,6 @@ import {
   type NotificationEvent,
   type NotificationPayload,
   type PersonalPushOutcome,
-  type PushDeliveryOutcome,
   type PushFailureReport,
   selectCategory,
   selectExpiredEndpoints,
@@ -37,7 +46,6 @@ import {
   saveSubscription,
 } from './notifications.repository';
 import type { PreferencesUpdateInput, PushSubscriptionInput } from './notifications.schema';
-import { deliverWebPush, generateVapidKeyPair, type VapidKeys } from './web-push.adapter';
 
 export type { NotificationEvent, PersonalPushOutcome, WriteActor } from './notifications.core';
 
@@ -57,6 +65,8 @@ export interface PersonalPush {
 }
 
 const PUSH_SEND_DEADLINE_MILLISECONDS = 5_000;
+const PUSH_SOCKET_TIMEOUT_MILLISECONDS = 3_000;
+const VAPID_SUBJECT = 'https://pragma-music.fr';
 const PUSH_SEND_FAILED = 'PushSendFailed';
 const PUSH_SEND_TIMED_OUT = 'PushSendTimedOut';
 const NOTIFY_BAND_FAILED = 'NotifyBandFailed';
@@ -165,7 +175,11 @@ async function deliverPayload(
     Promise.all(
       recipients.map(
         async (recipient) =>
-          await deliverWebPush(recipient, encodedNotification, { vapidKeys: delivery.vapidKeys }),
+          await deliverWebPush(recipient, encodedNotification, {
+            vapidKeys: delivery.vapidKeys,
+            subject: VAPID_SUBJECT,
+            timeoutMilliseconds: PUSH_SOCKET_TIMEOUT_MILLISECONDS,
+          }),
       ),
     ),
   );

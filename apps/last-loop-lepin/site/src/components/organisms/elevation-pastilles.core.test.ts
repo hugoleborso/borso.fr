@@ -186,3 +186,18 @@ describe('listElevationPastilles', () => {
     expect(pastilles[0]?.initials).toBe('BM');
   });
 });
+
+describe('listElevationPastilles with sightings', () => {
+  it('moves a runner to the station they were last seen at', () => {
+    const edition = buildEdition();
+    const pastilles = listElevationPastilles(
+      edition,
+      [buildRunner()],
+      RACE_START_MS + HOUR_MS / 10,
+      buildGeometry(edition),
+      VIEWBOX_WIDTH,
+      new Map([['alice', 0.5]]),
+    );
+    expect(pastilles[0]?.centerX).toBeCloseTo(VIEWBOX_WIDTH / 2, 5);
+  });
+});

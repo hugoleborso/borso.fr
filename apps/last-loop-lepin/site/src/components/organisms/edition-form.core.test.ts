@@ -9,7 +9,6 @@ import {
   editionFormValuesSchema,
   type EditionFormValues,
   readIntervalMinutes,
-  selectCreateFormHintKey,
   selectCreateFormTitleKey,
   selectEditableEdition,
   selectNextTransition,
@@ -202,15 +201,5 @@ describe('selectCreateFormTitleKey', () => {
 
   it('offers another edition when one already exists', () => {
     expect(selectCreateFormTitleKey(buildEdition())).toBe('admin.setup.create-another-title');
-  });
-});
-
-describe('selectCreateFormHintKey', () => {
-  it('describes the first setup when there is no edition', () => {
-    expect(selectCreateFormHintKey(null)).toBe('admin.setup.hint-initial');
-  });
-
-  it('asks for a different slug when one already exists', () => {
-    expect(selectCreateFormHintKey(buildEdition())).toBe('admin.setup.hint-different-slug');
   });
 });

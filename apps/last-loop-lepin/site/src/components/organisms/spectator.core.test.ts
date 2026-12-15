@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { RaceEditionDto } from '../../lib/race.types';
 import {
-  collectFastestLapSlugs,
   isRaceOver,
   listArchivedEditions,
-  listFinishedEditions,
+  listUpcomingEditions,
   projectNextLoopBoundaryMs,
   isShowingAnnouncement,
   readCorrectionInstant,
+  selectRaceClockMs,
   selectRacingEdition,
   selectSpectatorView,
 } from './spectator.core';
@@ -94,10 +94,49 @@ describe('projectNextLoopBoundaryMs', () => {
   });
 });
 
-describe('listFinishedEditions', () => {
-  it('keeps only the finished ones', () => {
-    const editions = [buildEdition(), buildEdition({ slug: 'lepin-2025', status: 'finished' })];
-    expect(listFinishedEditions(editions).map((edition) => edition.slug)).toEqual(['lepin-2025']);
+describe('selectRaceClockMs', () => {
+  const ENTRIES = [
+    { status: { kind: 'in-race', lastLoop: 3 } },
+    { status: { kind: 'dnf', outAtLoop: 2, reason: 'late' } },
+  ] as const;
+
+  it('follows the wall clock while the race runs', () => {
+    expect(selectRaceClockMs(buildEdition(), ENTRIES, START_MS + 9 * HOUR_MS, false)).toBe(
+      START_MS + 9 * HOUR_MS,
+    );
+  });
+
+  it('freezes one instant before the top that closed the deepest loop once the race is over', () => {
+    expect(selectRaceClockMs(buildEdition(), ENTRIES, START_MS + 9 * HOUR_MS, true)).toBe(
+      START_MS + 3 * HOUR_MS - 1,
+    );
+  });
+
+  it('keeps the wall clock when it is still before that top', () => {
+    expect(selectRaceClockMs(buildEdition(), ENTRIES, START_MS + HOUR_MS, true)).toBe(
+      START_MS + HOUR_MS,
+    );
+  });
+
+  it('freezes on the first loop when nobody completed one', () => {
+    expect(selectRaceClockMs(buildEdition(), [], START_MS + 9 * HOUR_MS, true)).toBe(
+      START_MS + HOUR_MS - 1,
+    );
+  });
+});
+
+describe('listUpcomingEditions', () => {
+  it('keeps the announced editions only, the soonest first', () => {
+    const editions = [
+      buildEdition({ slug: 'later', status: 'setup', startsAt: '2028-05-01T04:00:00.000Z' }),
+      buildEdition({ slug: 'sooner', status: 'setup', startsAt: '2027-05-01T04:00:00.000Z' }),
+      buildEdition({ slug: 'done', status: 'finished' }),
+      buildEdition({ slug: 'live-one' }),
+    ];
+    expect(listUpcomingEditions(editions).map((edition) => edition.slug)).toEqual([
+      'sooner',
+      'later',
+    ]);
   });
 });
 
@@ -123,18 +162,6 @@ describe('readCorrectionInstant', () => {
   it('parses the recorded instant', () => {
     expect(readCorrectionInstant('2026-06-13T07:30:00.000Z')).toEqual(
       new Date('2026-06-13T07:30:00.000Z'),
-    );
-  });
-});
-
-describe('collectFastestLapSlugs', () => {
-  it('returns an empty set when no loop has been closed', () => {
-    expect(collectFastestLapSlugs([]).size).toBe(0);
-  });
-
-  it('collects every runner holding the record', () => {
-    expect(collectFastestLapSlugs([{ runnerSlug: 'alice' }, { runnerSlug: 'bob' }])).toEqual(
-      new Set(['alice', 'bob']),
     );
   });
 });

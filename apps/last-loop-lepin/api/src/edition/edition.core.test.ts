@@ -53,6 +53,7 @@ function buildPunch(
     clientAccuracyM: null,
     distanceFromCenterM: null,
     userAgent: null,
+    ranByAccountId: null,
   };
 }
 

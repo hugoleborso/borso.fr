@@ -52,6 +52,7 @@ jobs:
       VITE_STAGE: prod
       AWS_REGION: ${{ vars.AWS_REGION }}
       CDK_DEFAULT_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
+      LAST_LOOP_LEPIN_ORGANISER_EMAILS: ${{ vars.LAST_LOOP_LEPIN_ORGANISER_EMAILS }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -133,6 +134,8 @@ jobs:
       SKULL_KING_SENTRY_DSN: ${{ matrix.app == 'skull-king' && vars.SENTRY_DSN || '' }}
       TALOS_SENTRY_DSN: ${{ matrix.app == 'talos' && vars.SENTRY_DSN || '' }}
       BORSOUVERTURES_SENTRY_DSN: ${{ matrix.app == 'borsouvertures' && vars.SENTRY_DSN || '' }}
+      # The first Last Loop Lépin organisers. A variable keeps their emails out of the repository.
+      LAST_LOOP_LEPIN_ORGANISER_EMAILS: ${{ matrix.app == 'last-loop-lepin' && vars.LAST_LOOP_LEPIN_ORGANISER_EMAILS || '' }}
       SENTRY_AUTH_TOKEN: ${{ matrix.app == 'pragma' && secrets.SENTRY_AUTH_TOKEN || '' }}
       SENTRY_ORG: ${{ vars.SENTRY_ORG }}
       SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}

@@ -4,7 +4,7 @@
 
 import * as Sentry from '@sentry/aws-serverless';
 import { redactDatabaseSpan } from './database-span.core';
-import type { ErrorReportingSettings } from './error-reporting.core';
+import type { ErrorReportingSettings, TaggedFailure } from './error-reporting.core';
 
 const FLUSH_TIMEOUT_MILLISECONDS = 2_000;
 
@@ -61,6 +61,19 @@ export function startErrorReporting(settings: ErrorReportingSettings | undefined
 
 export function reportUnhandledError(error: unknown): void {
   Sentry.captureException(error);
+}
+
+export function reportTaggedFailure(failure: TaggedFailure, cause?: unknown): void {
+  const tags = { ...failure.tags };
+  if (cause === undefined) {
+    Sentry.captureMessage(failure.name, { level: 'error', tags });
+    return;
+  }
+  Sentry.captureException(cause, { level: 'error', tags, fingerprint: [failure.name] });
+}
+
+export async function flushErrorReports(): Promise<void> {
+  await Sentry.flush(FLUSH_TIMEOUT_MILLISECONDS);
 }
 
 export function recordAttributesOnActiveSpan(

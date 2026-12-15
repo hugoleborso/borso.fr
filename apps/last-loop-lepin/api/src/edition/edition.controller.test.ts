@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { adminSessionCookie, truncateAllTables } from '../../../test/database-utils';
+import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
 import { getAllEditions } from './edition.service';
 
@@ -27,7 +27,7 @@ const MINIMAL_GPX = `<?xml version="1.0" encoding="UTF-8"?>
 </trkseg></trk></gpx>`;
 
 async function adminCookie(): Promise<string> {
-  return adminSessionCookie();
+  return organiserSessionCookie();
 }
 
 // @FollowsBlueprint test-back-e2e

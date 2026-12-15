@@ -1,4 +1,4 @@
-export type AuthDenialReason = 'rate-limited' | 'invalid-pin' | 'misconfigured';
+export type AuthDenialReason = 'invalid-token' | 'email-unverified' | 'misconfigured';
 
 /**
  * @Blueprint core-lookup-table
@@ -7,9 +7,9 @@ export type AuthDenialReason = 'rate-limited' | 'invalid-pin' | 'misconfigured';
  * @BlueprintDescription Freezes the mapping as one `as const` record and reads it through a total function whose return type is derived from the table, so adding a reason without a status fails to compile and the function itself holds no condition.
  */
 const HTTP_STATUS_BY_DENIAL_REASON = {
-  'rate-limited': 429,
+  'invalid-token': 401,
+  'email-unverified': 403,
   misconfigured: 500,
-  'invalid-pin': 401,
 } as const;
 
 export type AuthDenialStatus =
@@ -21,14 +21,20 @@ export function httpStatusForAuthDenial(reason: AuthDenialReason): AuthDenialSta
 
 const STATE_CHANGING_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-const ALLOWED_ORIGIN_SEPARATOR = ',';
+const LIST_SEPARATOR = ',';
+
+function splitList(raw: string | undefined): readonly string[] {
+  if (raw === undefined) return [];
+  return raw
+    .split(LIST_SEPARATOR)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
 
 export function parseAllowedOrigins(raw: string | undefined): readonly string[] | null {
-  if (raw === undefined || raw.length === 0) return null;
-  return raw
-    .split(ALLOWED_ORIGIN_SEPARATOR)
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
+  const origins = splitList(raw);
+  if (origins.length === 0) return null;
+  return origins;
 }
 
 // @FollowsBlueprint core-decision
@@ -43,15 +49,31 @@ export function isRequestOriginRejected(
   return !allowed.some((allowedOrigin) => allowedOrigin === origin);
 }
 
-export interface RateLimitBudget {
-  readonly maxAttempts: number;
-  readonly windowMs: number;
+export function normaliseEmail(email: string): string {
+  return email.trim().toLowerCase();
 }
 
-export function windowFloorFor(now: Date, budget: RateLimitBudget): Date {
-  return new Date(now.getTime() - budget.windowMs);
+export function parseEmailList(raw: string | undefined): readonly string[] {
+  return splitList(raw).map(normaliseEmail);
 }
 
-export function isOverBudget(attemptsInWindow: number, budget: RateLimitBudget): boolean {
-  return attemptsInWindow > budget.maxAttempts;
+// @FollowsBlueprint core-decision
+export function isOrganiser(
+  email: string,
+  organiserEmails: readonly string[],
+  bootstrapEmails: readonly string[],
+): boolean {
+  const candidate = normaliseEmail(email);
+  return [...organiserEmails, ...bootstrapEmails].some(
+    (organiserEmail) => normaliseEmail(organiserEmail) === candidate,
+  );
+}
+
+const SECONDS_PER_DAY = 86_400;
+const MILLISECONDS_PER_SECOND = 1_000;
+const SESSION_TTL_DAYS = 30;
+export const SESSION_TTL_SECONDS = SESSION_TTL_DAYS * SECONDS_PER_DAY;
+
+export function sessionExpiryFrom(now: Date): Date {
+  return new Date(now.getTime() + SESSION_TTL_SECONDS * MILLISECONDS_PER_SECOND);
 }

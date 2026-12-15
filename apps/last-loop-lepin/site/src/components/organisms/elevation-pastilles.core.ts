@@ -1,9 +1,11 @@
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { buildRunnerAvatar } from '../../lib/runner-avatar.utils';
+import { overlayObservedFraction } from './course-map-markers.core';
 import { type RaceTimingInputs, runnerDistanceFraction } from './course-map.utils';
 import type { ProfileGeometry } from './elevation-profile.utils';
 
 const MINIMUM_PROFILE_POINTS = 2;
+const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
 
 export interface ElevationPastille {
   readonly runnerKey: string;
@@ -29,6 +31,7 @@ export function listElevationPastilles(
   nowMs: number,
   geometry: ProfileGeometry,
   viewBoxWidth: number,
+  observedFractions: ReadonlyMap<string, number> = NO_OBSERVATIONS,
 ): readonly ElevationPastille[] {
   const timingInputs: RaceTimingInputs = {
     status: edition.status,
@@ -37,8 +40,9 @@ export function listElevationPastilles(
   };
   const pastilles: ElevationPastille[] = [];
   for (const entry of ranked) {
-    const computed = runnerDistanceFraction(timingInputs, entry, nowMs);
-    if (computed === null) continue;
+    const projected = runnerDistanceFraction(timingInputs, entry, nowMs);
+    if (projected === null) continue;
+    const computed = overlayObservedFraction(projected, observedFractions.get(entry.runner.slug));
     if (computed.restingAtCorral) continue;
     const avatar = buildRunnerAvatar({
       displayName: entry.runner.displayName,

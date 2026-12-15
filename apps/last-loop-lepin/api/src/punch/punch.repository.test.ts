@@ -73,7 +73,7 @@ describe('punch.repository', () => {
   });
 
   it('insertManualDidNotFinish + listManualDidNotFinishesForEdition', async () => {
-    await insertManualDidNotFinish({
+    await insertManualDidNotFinish(getDatabase(), {
       editionSlug: 'lepin-2026',
       runnerSlug: 'alice',
       outAtLoop: 1,

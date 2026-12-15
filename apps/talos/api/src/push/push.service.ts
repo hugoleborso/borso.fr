@@ -1,3 +1,8 @@
+/**
+ * @DependsOnExternal web-push
+ */
+
+import { deliverWebPush, type VapidKeys } from '@borso/shared/notifications/web-push';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import { readTalosSecret } from '../helpers/secrets/secrets.setup';
 import {
@@ -11,9 +16,10 @@ import {
 } from './push.core';
 import { deleteSubscription, listSubscriptions, saveSubscription } from './push.repository';
 import type { PushSubscriptionInput } from './push.schema';
-import { deliverWebPush, type VapidKeys } from './web-push.adapter';
 
 export type { DeliveryReport, PushMessage } from './push.core';
+
+const VAPID_SUBJECT = 'https://talos.borso.fr';
 
 async function readVapidKeys(): Promise<VapidKeys> {
   const [publicKey, privateKey] = await Promise.all([
@@ -51,10 +57,18 @@ export async function pushToEverySubscription(push: PushMessage): Promise<Delive
   const urgency = selectPushUrgency(push);
   const subscriptions = await listSubscriptions();
   const deliveries = await Promise.all(
-    subscriptions.map(
-      async (subscription) =>
-        await deliverWebPush(subscription, pushPayload, { vapidKeys, urgency }),
-    ),
+    subscriptions.map(async (subscription) => {
+      const outcome = await deliverWebPush(
+        {
+          endpoint: subscription.endpoint,
+          p256dh: subscription.publicKey,
+          auth: subscription.authenticationSecret,
+        },
+        pushPayload,
+        { vapidKeys, subject: VAPID_SUBJECT, urgency },
+      );
+      return outcome.delivery;
+    }),
   );
   await Promise.all(selectExpiredEndpoints(subscriptions, deliveries).map(deleteSubscription));
   return summarizeDeliveries(deliveries);

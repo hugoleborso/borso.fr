@@ -25,9 +25,9 @@ default — they check against a written spec rather than generating new
 code. Audit cheaply on session resume: spot-check one sub-agent
 transcript and confirm the model.
 
-## `isolation: "worktree"` for any round ≥ ~4 commits or ≥ ~20 files
+## `isolation: "worktree"` for every dispatch
 
-A long multi-commit round dispatched *without* worktree isolation edits
+The `agent-runs-in-worktree` hook refuses a dispatch without it. A round dispatched *without* worktree isolation edits
 the main working tree. Symptoms: the stop hook fires every turn
 flagging in-flight WIP as uncommitted, and the orchestrator can't safely
 commit it (the sub-agent races on its own `git add`). Worktree-isolated

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { adminSessionCookie } from '../../../test/database-utils';
+import { organiserSessionCookie } from '../../../test/database-utils';
 import { createApp } from '../app';
 
 const presignResponseSchema = z.object({
@@ -10,7 +10,7 @@ const presignResponseSchema = z.object({
 });
 
 async function adminCookie(): Promise<string> {
-  return adminSessionCookie();
+  return organiserSessionCookie();
 }
 
 // @FollowsBlueprint test-back-e2e

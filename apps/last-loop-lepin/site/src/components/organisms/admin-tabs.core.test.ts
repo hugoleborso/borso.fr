@@ -4,6 +4,7 @@ import {
   ADMIN_TABS,
   selectEditionNeedingFinish,
   selectEditionPanelTab,
+  selectOpeningAdminTab,
   isRaceOverInPractice,
   isTabBlockedByMissingEdition,
   selectTabState,
@@ -11,14 +12,28 @@ import {
 
 // @FollowsBlueprint test-pure-unit
 describe('ADMIN_TABS', () => {
-  it('lists the five organiser tabs in order', () => {
+  it('lists the race-day tabs first, so the default punch tab shows at 375 px', () => {
     expect(ADMIN_TABS.map((tab) => tab.name)).toEqual([
-      'setup',
-      'runners',
       'punch',
+      'runners',
       'did-not-finish',
       'corrections',
+      'registrations',
+      'config',
+      'setup',
     ]);
+  });
+});
+
+describe('selectOpeningAdminTab', () => {
+  it('opens on the shotgun registrations while the edition is in setup', () => {
+    expect(selectOpeningAdminTab({ status: 'setup' })).toBe('registrations');
+  });
+
+  it('opens on punch once the edition is live or finished, or when there is none', () => {
+    expect(selectOpeningAdminTab({ status: 'live' })).toBe('punch');
+    expect(selectOpeningAdminTab({ status: 'finished' })).toBe('punch');
+    expect(selectOpeningAdminTab(null)).toBe('punch');
   });
 });
 
@@ -43,6 +58,8 @@ describe('isTabBlockedByMissingEdition', () => {
 
   it('blocks every other tab with no edition', () => {
     expect(isTabBlockedByMissingEdition('corrections', false)).toBe(true);
+    expect(isTabBlockedByMissingEdition('config', false)).toBe(true);
+    expect(isTabBlockedByMissingEdition('registrations', false)).toBe(true);
   });
 });
 

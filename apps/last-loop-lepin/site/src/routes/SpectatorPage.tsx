@@ -1,57 +1,106 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
-import { CorrectionBanner } from '../components/molecules/CorrectionBanner';
-import { InRaceCounter } from '../components/molecules/InRaceCounter';
-import { CourseMap } from '../components/organisms/CourseMap';
-import { ElevationProfile } from '../components/organisms/ElevationProfile';
-import { Leaderboard } from '../components/organisms/Leaderboard';
-import { NextLoopCountdown } from '../components/organisms/NextLoopCountdown';
-import { SelfPunchModal } from '../components/organisms/SelfPunchModal';
-import {
-  collectFastestLapSlugs,
-  isRaceOver,
-  isShowingAnnouncement,
-  listFinishedEditions,
-  readCorrectionInstant,
-  selectRacingEdition,
-} from '../components/organisms/spectator.core';
-import { UpcomingEditionCard } from '../components/organisms/UpcomingEditionCard';
-import { ButtonLink } from '../components/atoms/ButtonLink';
 import { Card, CardBody } from '../components/atoms/Card';
 import { Show } from '../components/atoms/Show';
-import { CardHeader } from '../components/atoms/CardHeader';
-import { apiUrl } from '../lib/api';
-import { formatElevationMetres } from '../lib/formatters.utils';
+import { CorrectionBanner } from '../components/molecules/CorrectionBanner';
+import { CourseMap } from '../components/organisms/CourseMap';
+import {
+  collectObservedFractions,
+  projectLoopProgressBySlug,
+} from '../components/organisms/course-map-markers.core';
+import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement';
+import { ElevationProfile } from '../components/organisms/ElevationProfile';
+import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
+import { FollowSheet } from '../components/organisms/FollowSheet';
+import { buildLiveFeed } from '../components/organisms/live-feed.core';
+import { LiveFeed } from '../components/organisms/LiveFeed';
+import { LiveTabs } from '../components/organisms/LiveTabs';
+import { LiveTicker } from '../components/organisms/LiveTicker';
+import { PushAlertToggle } from '../components/organisms/PushAlertToggle';
+import { RaceOverBanner } from '../components/organisms/RaceOverBanner';
+import {
+  buildRunnerFocus,
+  listFollowedRunners,
+  selectFocusedRunner,
+} from '../components/organisms/runner-focus.core';
+import { RunnerFocusCard } from '../components/organisms/RunnerFocusCard';
+import { RunnerList } from '../components/organisms/RunnerList';
+import { currentLoopIndex } from '../components/organisms/runner-splits.core';
+import { SelfPunchModal } from '../components/organisms/SelfPunchModal';
+import {
+  isRaceOver,
+  isShowingAnnouncement,
+  projectNextLoopBoundaryMs,
+  readCorrectionInstant,
+  selectRaceClockMs,
+  selectRacingEdition,
+} from '../components/organisms/spectator.core';
+import { selectPunchLoopIndex } from '@domain/punch-loop.core';
+import { canSelfPunch } from '@domain/self-punch-authority.core';
 import { listPresent } from '../lib/optional.utils';
-import { useCurrentEdition, useEditionList } from '../lib/queries/editions';
-import { useStandings } from '../lib/queries/standings';
-import type { RankedRunnerDto } from '../lib/race.types';
-import { countRunnersInRace } from '../lib/runner-status.utils';
+import { useSignedInAccount } from '../lib/queries/auth';
+import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
+import { useCurrentEdition } from '../lib/queries/editions';
+import { useFollowedRunners, useToggleFollow } from '../lib/queries/follows.queries';
+import { useMyRegistration } from '../lib/queries/registration.queries';
+import { useEditionPassages } from '../lib/queries/passages.queries';
+import { useLiveEvents, useStandings } from '../lib/queries/standings';
+import type {
+  LiveEventsDto,
+  RankedRelayTeamDto,
+  RankedRunnerDto,
+  StationDto,
+  StationPassageDto,
+} from '../lib/race.types';
+import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
-const EMPTY_FASTEST_LAP: readonly { readonly runnerSlug: string }[] = [];
-
-const SPECTATOR_GRID_CLASS =
-  'grid grid-cols-[minmax(0,1fr)] gap-4 flex-initial min-h-0 min-[901px]:grid-cols-[minmax(280px,2fr)_minmax(0,1fr)] min-[901px]:grid-rows-[auto_1fr] min-[901px]:flex-1';
+const EMPTY_RELAY_RANKED: readonly RankedRelayTeamDto[] = [];
+const EMPTY_FASTEST_LAP: readonly { readonly runnerSlug: string; readonly durationMs: number }[] =
+  [];
+const EMPTY_STATIONS: readonly StationDto[] = [];
+const EMPTY_PASSAGES: readonly StationPassageDto[] = [];
+const EMPTY_FOLLOWED: readonly string[] = [];
+const EMPTY_EVENTS: LiveEventsDto = { loopFinishes: [], runnersOut: [] };
 
 // @FollowsBlueprint route-list-page
 export function SpectatorPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const currentEdition = useCurrentEdition();
-  const editionList = useEditionList();
   const edition = currentEdition.data?.edition ?? null;
-  const standings = useStandings(edition?.slug ?? '');
-  const [selectedRunner, setSelectedRunner] = useState<RankedRunnerDto | null>(null);
+  const editionSlug = edition?.slug ?? '';
+  const standings = useStandings(editionSlug);
+  const registrationSettings = usePublicRegistrationSettings(editionSlug);
+  const racingSlug = selectRacingEdition(edition)?.slug ?? '';
+  const passages = useEditionPassages(racingSlug);
+  const events = useLiveEvents(racingSlug);
+  const followed = useFollowedRunners(racingSlug);
+  const toggleFollow = useToggleFollow(racingSlug);
+  const signedIn = useSignedInAccount();
+  const account = signedIn.data?.account ?? null;
+  const myRegistration = useMyRegistration(racingSlug, account !== null);
+  const [chosenSlug, setChosenSlug] = useState<string | null>(null);
+  const [punchingRunner, setPunchingRunner] = useState<RankedRunnerDto | null>(null);
+  const [isFollowSheetOpen, setIsFollowSheetOpen] = useState(false);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
-  const now = new Date(nowMs);
 
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
+  const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RELAY_RANKED;
+  const everyEntry = [...ranked, ...relayRanked];
+  const stations = registrationSettings.data?.registration.stations ?? EMPTY_STATIONS;
+  const passageRows = passages.data?.passages ?? EMPTY_PASSAGES;
+  const followedSlugs = new Set(followed.data?.runnerSlugs ?? EMPTY_FOLLOWED);
+  const isOrganiser = account?.isOrganiser ?? false;
+  const ownRunnerSlug = myRegistration.data?.registration?.runnerSlug ?? null;
+  const toggle = (runnerSlug: string, isFollowing: boolean) => {
+    toggleFollow.mutate({ runnerSlug, isFollowing });
+  };
 
   return (
     <>
       <Show when={currentEdition.isError}>
-        <div className="flex flex-col gap-4 p-6 min-h-0">
+        <div className="flex flex-col gap-4 p-4 sm:p-6">
           <Card>
             <CardBody className="font-mono text-[12px] text-danger">
               {t('spectator.server-unreachable')}
@@ -60,102 +109,181 @@ export function SpectatorPage() {
         </div>
       </Show>
       <Show when={isShowingAnnouncement(currentEdition.isError, edition)}>
-        <UpcomingEditionCard
-          upcoming={edition}
-          archives={listFinishedEditions(editionList.data?.editions ?? [])}
-          locale={i18n.language}
+        <EditionAnnouncement
+          edition={edition}
+          settings={registrationSettings.data?.registration}
+          stations={stations}
+          nowMs={nowMs}
         />
       </Show>
-      {listPresent(selectRacingEdition(edition)).map((raceEdition) => (
-        <div className="flex flex-col gap-4 p-6 min-h-0" key={raceEdition.slug}>
-          <Show when={isRaceOver(raceEdition, standings.data?.standings.raceEnded === true)}>
-            <div className="flex items-center justify-between gap-3 px-5 py-3 text-center font-mono text-[12px] bg-warn/20 text-warn border-b border-warn/40">
-              <span>{t('spectator.race-over')}</span>
-              <ButtonLink
-                size="small"
-                href={apiUrl(`/api/standings/${encodeURIComponent(raceEdition.slug)}/csv`)}
-              >
-                {t('spectator.download-standings-csv')}
-              </ButtonLink>
-            </div>
-          </Show>
-          <CorrectionBanner
-            correctedAt={readCorrectionInstant(standings.data?.mostRecentCorrectionAt ?? null)}
-          />
-          <div className={SPECTATOR_GRID_CLASS}>
-            <Card>
-              <CardHeader
-                title={t('spectator.next-top-title')}
-                hint={
-                  <span className="font-mono tabular-nums text-ink-3">
-                    {raceEdition.displayName}
-                  </span>
-                }
-              />
-              <CardBody className="flex flex-col gap-3">
-                <NextLoopCountdown edition={raceEdition} label="" />
-                <InRaceCounter ranked={ranked} />
-              </CardBody>
-            </Card>
-            <Card>
-              <CardHeader
-                title={t('spectator.track-title')}
-                hint={
-                  <span className="font-mono tabular-nums text-ink-3">
-                    {t('spectator.in-race-count', { runners: countRunnersInRace(ranked) })}
-                  </span>
-                }
-              />
-              <CourseMap edition={raceEdition} ranked={ranked} now={now} />
-            </Card>
-            <Card className="order-4 min-h-0 min-[901px]:order-0">
-              <CardHeader
-                title={t('spectator.standings-title')}
-                hint={
-                  <Show when={raceEdition.status === 'live'}>
-                    <span className="inline-flex items-center gap-2 py-[5px] pl-2 pr-2.5 rounded-full border border-accent/35 bg-accent/14 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-accent before:content-[''] before:w-[7px] before:h-[7px] before:rounded-full before:bg-accent before:animate-live-pulse">
-                      {t('spectator.live')}
-                    </span>
-                  </Show>
-                }
-              />
-              <CardBody padding="none">
-                <Leaderboard
-                  ranked={ranked}
-                  fastestLapSlugs={collectFastestLapSlugs(
-                    standings.data?.standings.fastestLap ?? EMPTY_FASTEST_LAP,
-                  )}
-                  onChipSelect={setSelectedRunner}
-                  locale={i18n.language}
-                />
-              </CardBody>
-            </Card>
-            <Card className="order-3 min-h-0 min-[901px]:order-0">
-              <CardHeader
-                title={t('spectator.elevation-title')}
-                hint={
-                  <span className="font-mono tabular-nums text-ink-3">
-                    {t('common.elevation-gain', {
-                      metres: formatElevationMetres(raceEdition.gpx.elevationGainMeters),
+      {listPresent(selectRacingEdition(edition)).map((raceEdition) => {
+        const isOver = isRaceOver(raceEdition, standings.data?.standings.raceEnded === true);
+        const raceClockMs = selectRaceClockMs(raceEdition, everyEntry, nowMs, isOver);
+        const raceClock = new Date(raceClockMs);
+        const observedFractions = collectObservedFractions(
+          raceEdition,
+          stations,
+          passageRows,
+          raceClockMs,
+        );
+        const progress = projectLoopProgressBySlug(
+          raceEdition,
+          everyEntry,
+          raceClockMs,
+          observedFractions,
+        );
+        const focusedRunner = selectFocusedRunner(
+          everyEntry,
+          followedSlugs,
+          chosenSlug,
+          ownRunnerSlug,
+        );
+        const feed = buildLiveFeed({
+          timing: raceEdition,
+          nowMs: raceClockMs,
+          ranked: everyEntry,
+          events: events.data ?? EMPTY_EVENTS,
+          passages: passageRows,
+          stations,
+          fastestLap: standings.data?.standings.fastestLap ?? EMPTY_FASTEST_LAP,
+        });
+        return (
+          <div className="flex flex-col gap-4 p-4 sm:p-6" key={raceEdition.slug}>
+            <Show when={isOver}>
+              <RaceOverBanner editionSlug={raceEdition.slug} />
+            </Show>
+            <CorrectionBanner
+              correctedAt={readCorrectionInstant(standings.data?.mostRecentCorrectionAt ?? null)}
+            />
+            <LiveTicker
+              loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
+              msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
+              runnersInRace={countStandingRunners(ranked)}
+              isRaceOver={isOver}
+            />
+            <Show when={toggleFollow.isError}>
+              <p role="alert" className="m-0 font-mono text-[12px] text-danger">
+                {t('follow.failed')}
+              </p>
+            </Show>
+            <LiveTabs
+              panels={{
+                map: (
+                  <>
+                    <FollowedRunnersStrip
+                      followed={listFollowedRunners(everyEntry, followedSlugs)}
+                      focusedSlug={focusedRunner?.runner.slug ?? null}
+                      onPick={setChosenSlug}
+                      onOpenSheet={() => {
+                        setIsFollowSheetOpen(true);
+                      }}
+                    />
+                    <div className="border-2 border-ink bg-card">
+                      <CourseMap
+                        edition={raceEdition}
+                        ranked={everyEntry}
+                        now={raceClock}
+                        stations={stations}
+                        observedFractions={observedFractions}
+                        onPickRunner={setChosenSlug}
+                      />
+                    </div>
+                    {listPresent(focusedRunner).map((entry) => {
+                      const isFollowing = followedSlugs.has(entry.runner.slug);
+                      return (
+                        <RunnerFocusCard
+                          key={entry.runner.slug}
+                          editionSlug={raceEdition.slug}
+                          focus={buildRunnerFocus({
+                            edition: raceEdition,
+                            entry,
+                            stations,
+                            passages: passageRows,
+                            loopFinishes: events.data?.loopFinishes ?? EMPTY_EVENTS.loopFinishes,
+                            nowMs: raceClockMs,
+                          })}
+                          loopDistanceMetres={raceEdition.gpx.distanceMeters}
+                          loopFraction={progress.get(entry.runner.slug) ?? null}
+                          isRaceOver={isOver}
+                          isFollowing={isFollowing}
+                          isFollowPending={toggleFollow.isPending}
+                          onToggleFollow={() => {
+                            toggle(entry.runner.slug, isFollowing);
+                          }}
+                          canPunch={canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [
+                            entry.runner.slug,
+                          ])}
+                          onPunch={() => {
+                            setPunchingRunner(entry);
+                          }}
+                        />
+                      );
                     })}
-                  </span>
-                }
-              />
-              <ElevationProfile edition={raceEdition} ranked={ranked} now={now} />
-            </Card>
-          </div>
-          {listPresent(selectedRunner).map((runner) => (
-            <SelfPunchModal
-              key={runner.runner.slug}
-              runner={runner}
-              editionSlug={raceEdition.slug}
-              onClose={() => {
-                setSelectedRunner(null);
+                    <div className="border-2 border-ink bg-card">
+                      <ElevationProfile
+                        edition={raceEdition}
+                        ranked={everyEntry}
+                        now={raceClock}
+                        observedFractions={observedFractions}
+                      />
+                    </div>
+                  </>
+                ),
+                list: (
+                  <RunnerList
+                    isRaceOver={isOver}
+                    editionSlug={raceEdition.slug}
+                    ranked={ranked}
+                    relayRanked={relayRanked}
+                    progressBySlug={progress}
+                    loopDistanceMetres={raceEdition.gpx.distanceMeters}
+                    followedSlugs={followedSlugs}
+                    isFollowPending={toggleFollow.isPending}
+                    onToggleFollow={toggle}
+                  />
+                ),
+                feed: (
+                  <>
+                    <div className="border-2 border-ink bg-forest p-3 text-paper">
+                      <PushAlertToggle scope="my-registration" />
+                    </div>
+                    <LiveFeed entries={feed} followedSlugs={followedSlugs} />
+                  </>
+                ),
               }}
             />
-          ))}
-        </div>
-      ))}
+            <Show when={isFollowSheetOpen}>
+              <FollowSheet
+                isRaceOver={isOver}
+                entries={everyEntry}
+                progressBySlug={progress}
+                loopDistanceMetres={raceEdition.gpx.distanceMeters}
+                followedSlugs={followedSlugs}
+                isFollowPending={toggleFollow.isPending}
+                onToggleFollow={toggle}
+                onPick={(runnerSlug) => {
+                  setChosenSlug(runnerSlug);
+                  setIsFollowSheetOpen(false);
+                }}
+                onClose={() => {
+                  setIsFollowSheetOpen(false);
+                }}
+              />
+            </Show>
+            {listPresent(punchingRunner).map((runner) => (
+              <SelfPunchModal
+                key={runner.runner.slug}
+                runner={runner}
+                editionSlug={raceEdition.slug}
+                loopIndex={selectPunchLoopIndex(raceEdition, nowMs)}
+                onClose={() => {
+                  setPunchingRunner(null);
+                }}
+              />
+            ))}
+          </div>
+        );
+      })}
     </>
   );
 }

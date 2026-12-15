@@ -13,7 +13,7 @@ pragma previews clone the production schema ([ADR-2026-08-09T1654](./2026-08-09T
 
 ## Decision
 
-**Copy the talos shape.** `web-push` 3.6.7, the version talos pins, moves into the pnpm catalog so both applications read one version. It is imported by one file, `api/src/notifications/web-push.adapter.ts`, modelled on [`apps/talos/api/src/push/web-push.adapter.ts`](../../apps/talos/api/src/push/web-push.adapter.ts), which returns a delivery outcome instead of throwing. The API Lambda sends inline after the triggering write commits. Every send is bounded by a timeout, and a failed send never fails the write. The key pair is two SSM SecureStrings per stage, `/pragma/<stage>/vapid-public` and `/pragma/<stage>/vapid-private`, read the way `SPOTIFY_CREDENTIALS_PARAMETER` is. `push_subscription` joins the preview clone's `tableBlocklist`.
+**Copy the talos shape.** `web-push` 3.6.7, the version talos pins, moves into the pnpm catalog so both applications read one version. It is imported by one file, `api/src/notifications/web-push.adapter.ts`, modelled on `apps/talos/api/src/push/web-push.adapter.ts` (since moved to [`packages/shared/notifications/web-push.adapter.ts`](../../packages/shared/notifications/web-push.adapter.ts)), which returns a delivery outcome instead of throwing. The API Lambda sends inline after the triggering write commits. Every send is bounded by a timeout, and a failed send never fails the write. The key pair is two SSM SecureStrings per stage, `/pragma/<stage>/vapid-public` and `/pragma/<stage>/vapid-private`, read the way `SPOTIFY_CREDENTIALS_PARAMETER` is. `push_subscription` joins the preview clone's `tableBlocklist`.
 
 ## Consequences
 

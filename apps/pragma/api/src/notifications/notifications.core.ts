@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import type { PushDeliveryOutcome } from '@borso/shared/notifications/web-push-outcome';
 
 export const NOTIFICATION_CATEGORIES = [
   'takes',
@@ -75,14 +75,7 @@ export type NotificationEvent =
   | SongLineupChangedEvent
   | TransitionChangedEvent;
 
-export type PushDelivery = 'delivered' | 'expired' | 'failed';
-
 export type PersonalPushOutcome = 'already-sent' | 'sent' | 'timed-out';
-
-export interface PushDeliveryOutcome {
-  readonly delivery: PushDelivery;
-  readonly statusCode: number | null;
-}
 
 export interface RecipientSubscription {
   readonly memberId: string;
@@ -110,26 +103,7 @@ export interface PushFailureReport {
   readonly statusCode: number | null;
 }
 
-const NOT_FOUND_STATUS = 404;
-const GONE_STATUS = 410;
-const EXPIRED_SUBSCRIPTION_STATUSES: ReadonlySet<number | null> = new Set<number | null>([
-  NOT_FOUND_STATUS,
-  GONE_STATUS,
-]);
-
-const statusCodeSchema = z.object({ statusCode: z.number() });
-
-export function readPushFailureStatus(failure: unknown): number | null {
-  const withStatus = statusCodeSchema.safeParse(failure);
-  return withStatus.success ? withStatus.data.statusCode : null;
-}
-
 // @FollowsBlueprint core-decision
-export function classifyPushFailure(failure: unknown): PushDelivery {
-  const isExpired = EXPIRED_SUBSCRIPTION_STATUSES.has(readPushFailureStatus(failure));
-  return isExpired ? 'expired' : 'failed';
-}
-
 export function selectExpiredEndpoints(
   targets: readonly { readonly endpoint: string }[],
   outcomes: readonly PushDeliveryOutcome[],

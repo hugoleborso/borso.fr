@@ -7,6 +7,7 @@ const TAG_LINE_PATTERNS = [
   /^@FollowsBlueprint\s/,
   /^@Feature\s/,
   /^@DependsOnExternal\s/,
+  /^@AssetSource\s/,
   /^@generated\b/,
   /^@(type|typedef|template|satisfies|import)\s/,
   /^globals?\s+[A-Za-z_$][\w$]*(\s*[,:]\s*(readonly|writable|off|true|false)?\s*[A-Za-z_$]?[\w$]*)*\s*$/,

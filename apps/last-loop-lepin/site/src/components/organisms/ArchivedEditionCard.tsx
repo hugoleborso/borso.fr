@@ -1,37 +1,23 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { apiUrl } from '../../lib/api';
-import {
-  formatElevationMetres,
-  formatKilometres,
-  formatRaceDate,
-} from '../../lib/formatters.utils';
-import { useStandings } from '../../lib/queries/standings';
+import { formatRaceDate } from '../../lib/formatters.utils';
+import { useArchivedEditionPodium } from '../../lib/queries/standings';
 import type { RaceEditionDto } from '../../lib/race.types';
-import { selectRunnerStatusKind, selectRunnerStatusLoop } from '../../lib/runner-status.utils';
+import { composeEditionRunnerPath } from '../../routes/route.core';
+import { isOutStanding, selectFinalStanding } from '../../routes/runner-profile.core';
 import { ButtonLink } from '../atoms/ButtonLink';
-import { CardBody } from '../atoms/Card';
-import { MonoNote } from '../atoms/MonoNote';
-import { Pill } from '../atoms/Pill';
+import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
-import {
-  RUNNER_ROW_CLASS,
-  RUNNER_ROW_DETAIL_CLASS,
-  RUNNER_ROW_NAME_CLASS,
-  RUNNER_ROW_RANK_CLASS,
-} from './leaderboard.utils';
-import { composeRunnerPath } from '../../routes/route.core';
 
-const PODIUM_SIZE = 5;
+const STANDING_ICON_SIZE_PX = 44;
 
-const STATUS_KEY_BY_KIND = {
-  'in-race': 'archives.still-running',
-  out: 'archives.out',
-} as const;
-
-const LOOP_KEY_BY_KIND = {
+const WHERE_KEY_BY_STANDING = {
   'in-race': 'common.loop-short',
-  out: 'leaderboard.did-not-finish',
+  finisher: 'live.where.finisher',
+  'did-not-finish': 'live.where.did-not-finish',
+  'did-not-start': 'live.where.did-not-start',
 } as const;
 
 interface ArchivedEditionCardProps {
@@ -42,52 +28,78 @@ interface ArchivedEditionCardProps {
 // @FollowsBlueprint organism-query-owning
 export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProps) {
   const { t } = useTranslation();
-  const standings = useStandings(edition.slug);
-  const ranked = standings.data?.standings.ranked ?? [];
+  const archive = useArchivedEditionPodium(edition.slug);
+  const podium = archive.data?.podium ?? [];
+  const startsAt = new Date(edition.startsAt);
 
   return (
-    <CardBody className="flex flex-col gap-3 border-b border-line-soft">
-      <div className="flex items-center justify-between gap-3">
-        <strong>{edition.displayName}</strong>
-        <span className="font-mono tabular-nums text-ink-3">
-          {formatRaceDate(new Date(edition.startsAt), locale)}
-        </span>
-      </div>
-      <MonoNote>
-        {t('archives.summary', {
-          distance: t('common.distance', {
-            kilometres: formatKilometres(edition.gpx.distanceMeters),
-          }),
-          elevation: t('common.elevation-gain', {
-            metres: formatElevationMetres(edition.gpx.elevationGainMeters),
-          }),
-        })}
-      </MonoNote>
-      <CardBody padding="none" className="pt-2">
-        <Show when={ranked.length === 0}>
-          <div className="text-ink-3">{t('archives.standings-unavailable')}</div>
+    <article className="flex flex-col gap-3">
+      <div className="flex flex-col border-2 border-ink bg-card text-ink">
+        <div className="flex">
+          <header className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3.5">
+            <h2 className="m-0 font-display text-[64px] font-black leading-[0.92]">
+              {startsAt.getFullYear()}
+            </h2>
+            <span className="font-serif text-[17px] italic">
+              {formatRaceDate(startsAt, locale)}
+            </span>
+            <span className="font-mono text-[12px] uppercase">
+              {edition.displayName}
+              {' · '}
+              {t('archives.loops-and-starters', {
+                loops: archive.data?.loopCount ?? 0,
+                starters: archive.data?.starterCount ?? 0,
+              })}
+            </span>
+          </header>
+          <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-0.5 border-l-2 border-dashed border-ink bg-sky">
+            <span className="text-rust">
+              <Icon name="course" size={STANDING_ICON_SIZE_PX} />
+            </span>
+            <span className="font-display text-[34px] font-black leading-none tabular-nums">
+              {archive.data?.standingCount ?? 0}
+            </span>
+            <span className="font-mono text-[10px] uppercase">{t('archives.standing')}</span>
+          </div>
+        </div>
+        <Show when={archive.isError}>
+          <p className="m-0 border-t-2 border-dashed border-ink px-4 py-3 text-ink-3">
+            {t('archives.standings-unavailable')}
+          </p>
         </Show>
-        <ul>
-          {ranked.slice(0, PODIUM_SIZE).map((entry) => {
-            const statusKind = selectRunnerStatusKind(entry.status);
+        <ol
+          aria-label={t('archives.podium-label', { edition: edition.displayName })}
+          className="m-0 flex list-none flex-col border-t-2 border-dashed border-ink p-0"
+        >
+          {podium.map((entry) => {
+            const standing = selectFinalStanding(entry.status);
             return (
-              <li key={entry.runner.slug} className={RUNNER_ROW_CLASS}>
-                <span className={RUNNER_ROW_RANK_CLASS}>
-                  {formatRank(entry.rank, t('common.ex-aequo'))}
-                </span>
-                <a href={composeRunnerPath(entry.runner.slug)} className={RUNNER_ROW_NAME_CLASS}>
-                  {entry.runner.displayName}
+              <li key={entry.runner.slug} className="border-b border-line last:border-b-0">
+                <a
+                  href={composeEditionRunnerPath(edition.slug, entry.runner.slug)}
+                  className="flex min-h-11 items-center gap-3 px-4 font-mono text-[13px] text-ink"
+                >
+                  <span className="w-7 shrink-0 font-semibold tabular-nums">
+                    {formatRank(entry.rank, t('common.ex-aequo'))}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">
+                    {entry.runner.displayName}
+                  </span>
+                  <span
+                    className={clsx(
+                      'shrink-0 uppercase',
+                      isOutStanding(standing) ? 'text-rust' : 'text-ink',
+                    )}
+                  >
+                    {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+                  </span>
                 </a>
-                <span className={RUNNER_ROW_DETAIL_CLASS}>
-                  {t(LOOP_KEY_BY_KIND[statusKind], { loop: selectRunnerStatusLoop(entry.status) })}
-                </span>
-                <Pill tone={statusKind}>{t(STATUS_KEY_BY_KIND[statusKind])}</Pill>
               </li>
             );
           })}
-        </ul>
-      </CardBody>
-      <div className="flex items-center gap-3 mt-2">
+        </ol>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <ButtonLink
           size="small"
           href={apiUrl(`/api/standings/${encodeURIComponent(edition.slug)}/csv`)}
@@ -101,6 +113,6 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
           {t('archives.laps-csv')}
         </ButtonLink>
       </div>
-    </CardBody>
+    </article>
   );
 }

@@ -1,24 +1,30 @@
 import { Hono } from 'hono';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { truncateAllTables } from '../../../test/database-utils';
-import { AUTH_COOKIE_NAME, requireAdminSession } from './auth.middleware';
-import { createSession } from './auth.repository';
+import {
+  organiserSessionCookie,
+  runnerSessionCookie,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import { requireAccount, requireOrganiser, SESSION_COOKIE_NAME } from './auth.middleware';
+import { createSession, upsertAccountIdentity } from './auth.repository';
 
 function buildGuardedApp() {
   const app = new Hono();
-  app.use('*', requireAdminSession);
-  app.get('/secret', (context) => context.json({ ok: true }));
-  app.post('/mutate', (context) => context.json({ ok: true }));
+  app.use('/organiser/*', requireOrganiser);
+  app.use('/account/*', requireAccount);
+  app.get('/organiser/secret', (context) => context.json({ ok: true }));
+  app.post('/organiser/mutate', (context) => context.json({ ok: true }));
+  app.get('/account/me', (context) => context.json({ ok: true }));
   return app;
 }
 
 const ALLOWED_ORIGIN = 'https://last-loop-lepin.borso.fr';
 
-function restoreAllowedOriginForTheSuitesThatFollow(original: string | undefined): void {
+function restoreVariable(name: string, original: string | undefined): void {
   if (original === undefined) {
-    delete process.env.ALLOWED_ORIGIN;
+    delete process.env[name];
   } else {
-    process.env.ALLOWED_ORIGIN = original;
+    process.env[name] = original;
   }
 }
 
@@ -30,6 +36,7 @@ function restoreAllowedOriginForTheSuitesThatFollow(original: string | undefined
  */
 describe('auth.middleware', () => {
   const originalOrigin = process.env.ALLOWED_ORIGIN;
+  const originalBootstrap = process.env.ORGANISER_BOOTSTRAP_EMAILS;
 
   beforeAll(() => {
     process.env.ALLOWED_ORIGIN = ALLOWED_ORIGIN;
@@ -40,7 +47,8 @@ describe('auth.middleware', () => {
   });
 
   afterAll(() => {
-    restoreAllowedOriginForTheSuitesThatFollow(originalOrigin);
+    restoreVariable('ALLOWED_ORIGIN', originalOrigin);
+    restoreVariable('ORGANISER_BOOTSTRAP_EMAILS', originalBootstrap);
   });
 
   beforeEach(async () => {
@@ -48,91 +56,78 @@ describe('auth.middleware', () => {
   });
 
   it('returns 401 when no cookie is present', async () => {
-    const app = buildGuardedApp();
-    const response = await app.request('/secret');
+    const response = await buildGuardedApp().request('/organiser/secret');
     expect(response.status).toBe(401);
   });
 
   it('returns 401 when the cookie carries an unknown session id', async () => {
-    const app = buildGuardedApp();
-    const response = await app.request('/secret', {
-      headers: { cookie: `${AUTH_COOKIE_NAME}=unknown-id` },
+    const response = await buildGuardedApp().request('/organiser/secret', {
+      headers: { cookie: `${SESSION_COOKIE_NAME}=unknown-id` },
     });
     expect(response.status).toBe(401);
   });
 
-  it('returns 401 + clears the cookie when the session has expired', async () => {
+  it('returns 401 and clears the cookie when the session has expired', async () => {
     const now = new Date();
+    const account = { id: 'google-sub-expired', email: 'late@example.fr', displayName: 'Late' };
+    await upsertAccountIdentity(account, now);
     await createSession({
       id: 'expired-id',
+      accountId: account.id,
       expiresAt: new Date(now.getTime() - 60_000),
+      createdAt: now,
     });
-    const app = buildGuardedApp();
-    const response = await app.request('/secret', {
-      headers: { cookie: `${AUTH_COOKIE_NAME}=expired-id` },
+    const response = await buildGuardedApp().request('/account/me', {
+      headers: { cookie: `${SESSION_COOKIE_NAME}=expired-id` },
     });
     expect(response.status).toBe(401);
-    expect(response.headers.get('set-cookie')).toMatch(/lastloop_admin=;/);
+    expect(response.headers.get('set-cookie')).toMatch(/lastloop_session=;/);
   });
 
-  it('lets a GET through when the cookie maps to a live session', async () => {
-    const now = new Date();
-    await createSession({
-      id: 'live-id',
-      expiresAt: new Date(now.getTime() + 60_000),
+  it('lets any signed-in account through requireAccount', async () => {
+    const response = await buildGuardedApp().request('/account/me', {
+      headers: { cookie: await runnerSessionCookie() },
     });
-    const app = buildGuardedApp();
-    const response = await app.request('/secret', {
-      headers: { cookie: `${AUTH_COOKIE_NAME}=live-id` },
+    expect(response.status).toBe(200);
+  });
+
+  it('refuses a signed-in account that is not an organiser with 403', async () => {
+    process.env.ORGANISER_BOOTSTRAP_EMAILS = 'someone-else@example.fr';
+    const response = await buildGuardedApp().request('/organiser/secret', {
+      headers: { cookie: await runnerSessionCookie() },
+    });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'organiser required' });
+  });
+
+  it('lets an organiser GET through', async () => {
+    const response = await buildGuardedApp().request('/organiser/secret', {
+      headers: { cookie: await organiserSessionCookie() },
     });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
   });
 
-  it('rejects state-changing requests with a missing Origin header (403)', async () => {
-    const now = new Date();
-    await createSession({
-      id: 'live-id-2',
-      expiresAt: new Date(now.getTime() + 60_000),
-    });
-    const app = buildGuardedApp();
-    const response = await app.request('/mutate', {
+  it('rejects a state-changing request with no Origin header (403)', async () => {
+    const response = await buildGuardedApp().request('/organiser/mutate', {
       method: 'POST',
-      headers: { cookie: `${AUTH_COOKIE_NAME}=live-id-2` },
+      headers: { cookie: await organiserSessionCookie() },
     });
     expect(response.status).toBe(403);
   });
 
-  it('rejects state-changing requests with a foreign Origin header (403)', async () => {
-    const now = new Date();
-    await createSession({
-      id: 'live-id-3',
-      expiresAt: new Date(now.getTime() + 60_000),
-    });
-    const app = buildGuardedApp();
-    const response = await app.request('/mutate', {
+  it('rejects a state-changing request with a foreign Origin header (403)', async () => {
+    const response = await buildGuardedApp().request('/organiser/mutate', {
       method: 'POST',
-      headers: {
-        cookie: `${AUTH_COOKIE_NAME}=live-id-3`,
-        origin: 'https://evil.example.com',
-      },
+      headers: { cookie: await organiserSessionCookie(), origin: 'https://evil.example.com' },
     });
     expect(response.status).toBe(403);
   });
 
-  it('lets state-changing requests through when Origin matches ALLOWED_ORIGIN', async () => {
-    const now = new Date();
-    await createSession({
-      id: 'live-id-4',
-      expiresAt: new Date(now.getTime() + 60_000),
-    });
-    const app = buildGuardedApp();
-    const response = await app.request('/mutate', {
+  it('lets a state-changing request through when Origin matches ALLOWED_ORIGIN', async () => {
+    const response = await buildGuardedApp().request('/organiser/mutate', {
       method: 'POST',
-      headers: {
-        cookie: `${AUTH_COOKIE_NAME}=live-id-4`,
-        origin: ALLOWED_ORIGIN,
-      },
+      headers: { cookie: await organiserSessionCookie(), origin: ALLOWED_ORIGIN },
     });
     expect(response.status).toBe(200);
   });

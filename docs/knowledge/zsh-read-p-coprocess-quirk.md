@@ -18,9 +18,9 @@ read: -p: no coprocess
 ```
 
 First hit in PR #27 while running an inline copy-paste DSQL seed
-snippet on a macOS terminal. The `scripts/seed-admin-pin.sh` shell
-script that triggered this is committed at
-`scripts/seed-admin-pin.sh` and uses the portable shape below.
+snippet on a macOS terminal, for the last-loop-lepin admin PIN, which
+Google sign-in has since replaced. `scripts/seed-operator-credential.sh`
+uses the portable shape below.
 
 ## Portable shape (bash + zsh + sh)
 

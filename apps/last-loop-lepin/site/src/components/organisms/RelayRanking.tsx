@@ -1,0 +1,137 @@
+import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
+import { formatCoveredKilometres } from '../../lib/formatters.utils';
+import { initialsAvatar } from '../../lib/initials.utils';
+import { listPresent } from '../../lib/optional.utils';
+import type { RankedRelayTeamDto } from '../../lib/race.types';
+import { composeEditionRunnerPath } from '../../routes/route.core';
+import { selectStanding } from '../../routes/runner-profile.core';
+import { ProgressBar } from '../atoms/ProgressBar';
+import { Show } from '../atoms/Show';
+import { formatRank } from '../molecules/leaderboard-chip.utils';
+import { FollowStar } from './FollowStar';
+import { filterRunnerList } from './runner-list.core';
+
+const NOBODY: ReadonlySet<string> = new Set();
+
+const ROW_CLASS_BY_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
+const AVATAR_CLASS_BY_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;
+
+const WHERE_KEY_BY_STANDING = {
+  'in-race': 'live.where.in-race',
+  finisher: 'live.where.finisher',
+  'did-not-finish': 'live.where.did-not-finish',
+  'did-not-start': 'live.where.did-not-start',
+} as const;
+
+interface RelayRankingProps {
+  readonly editionSlug: string;
+  readonly relayRanked: readonly RankedRelayTeamDto[];
+  readonly progressBySlug: ReadonlyMap<string, number>;
+  readonly loopDistanceMetres: number;
+  readonly search: string;
+  readonly followedSlugs: ReadonlySet<string>;
+  readonly isFollowPending: boolean;
+  readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly isRaceOver: boolean;
+}
+
+// @FollowsBlueprint organism-presentational
+export function RelayRanking({
+  editionSlug,
+  relayRanked,
+  progressBySlug,
+  loopDistanceMetres,
+  search,
+  followedSlugs,
+  isFollowPending,
+  onToggleFollow,
+  isRaceOver,
+}: RelayRankingProps) {
+  const { t, i18n } = useTranslation();
+  const searched = [
+    ...filterRunnerList(relayRanked, { filter: 'all', search, followedSlugs: NOBODY }),
+    ...filterRunnerList(relayRanked, { filter: 'out', search, followedSlugs: NOBODY }),
+  ];
+  return (
+    <>
+      <Show when={searched.length === 0}>
+        <p className="m-0 text-ink-3">{t('live.relay.empty')}</p>
+      </Show>
+      <ol className="m-0 flex list-none flex-col border-2 border-ink bg-card p-0">
+        {searched.map((team) => {
+          const standing = selectStanding(team.status, isRaceOver);
+          const isFollowing = followedSlugs.has(team.runner.slug);
+          const tone = isFollowing ? 'followed' : 'not-followed';
+          const progress = progressBySlug.get(team.runner.slug);
+          return (
+            <li
+              key={team.runner.slug}
+              className={clsx(
+                'flex items-center gap-2 border-b border-line pl-3 last:border-b-0',
+                ROW_CLASS_BY_TONE[tone],
+              )}
+            >
+              <a
+                href={composeEditionRunnerPath(editionSlug, team.runner.slug)}
+                className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-ink"
+              >
+                <span className="w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
+                  {formatRank(team.rank, t('common.ex-aequo'))}
+                </span>
+                <span
+                  className={clsx(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[14px] font-black uppercase text-paper',
+                    AVATAR_CLASS_BY_TONE[tone],
+                  )}
+                >
+                  {initialsAvatar(team.runner.displayName).initials}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="truncate font-semibold">
+                    {team.runner.displayName}
+                    {listPresent(team.currentRunnerName).map((name) => (
+                      <span key="current">{t('live.relay.current-runner', { name })}</span>
+                    ))}
+                  </span>
+                  {listPresent(progress).map((fraction) => (
+                    <ProgressBar key="progress" fraction={fraction} tone={tone} />
+                  ))}
+                  <Show when={team.currentRunnerName === null}>
+                    <span className="truncate font-mono text-[11px] uppercase text-ink-3">
+                      {t('live.relay.no-current')}
+                    </span>
+                  </Show>
+                </span>
+                {listPresent(progress).map((fraction) => (
+                  <span key="distance" className="shrink-0 font-mono text-[12px] tabular-nums">
+                    {t('follow.sheet.distance', {
+                      kilometres: formatCoveredKilometres(
+                        loopDistanceMetres,
+                        fraction,
+                        i18n.language,
+                      ),
+                    })}
+                  </span>
+                ))}
+                <Show when={progress === undefined}>
+                  <span className="shrink-0 font-mono text-[12px] uppercase text-ink-3">
+                    {t(WHERE_KEY_BY_STANDING[standing.kind], { loop: standing.loopIndex })}
+                  </span>
+                </Show>
+              </a>
+              <FollowStar
+                runnerName={team.runner.displayName}
+                isFollowing={isFollowing}
+                isPending={isFollowPending}
+                onToggle={() => {
+                  onToggleFollow(team.runner.slug, isFollowing);
+                }}
+              />
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}

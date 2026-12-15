@@ -1,12 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, api } from '../api';
 
-const POLL_INTERVAL_MS = 2_000;
+export const LIVE_STATUS_POLL_INTERVAL_MS = 2_000;
+const ARCHIVE_STALE_MS = 60_000;
 
 // @FollowsBlueprint query-module
 export const standingKeys = {
   all: ['standings'] as const,
   forEdition: (editionSlug: string) => [...standingKeys.all, editionSlug] as const,
+  podium: (editionSlug: string) => [...standingKeys.all, editionSlug, 'podium'] as const,
+  events: (editionSlug: string) => [...standingKeys.all, editionSlug, 'events'] as const,
 };
 
 /**
@@ -24,7 +27,40 @@ export function useStandings(editionSlug: string) {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    refetchInterval: POLL_INTERVAL_MS,
+    refetchInterval: LIVE_STATUS_POLL_INTERVAL_MS,
+    enabled: editionSlug !== '',
+  });
+}
+
+export function useArchivedEditionPodium(editionSlug: string) {
+  return useQuery({
+    queryKey: standingKeys.podium(editionSlug),
+    queryFn: async () => {
+      const response = await api.api.standings[':editionSlug'].podium.$get({
+        param: { editionSlug },
+      });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    staleTime: ARCHIVE_STALE_MS,
+    enabled: editionSlug !== '',
+  });
+}
+
+// @FollowsBlueprint query-polling
+export function useLiveEvents(editionSlug: string) {
+  return useQuery({
+    queryKey: standingKeys.events(editionSlug),
+    queryFn: async () => {
+      const response = await api.api.standings[':editionSlug'].events.$get({
+        param: { editionSlug },
+      });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    refetchInterval: LIVE_STATUS_POLL_INTERVAL_MS,
     enabled: editionSlug !== '',
   });
 }

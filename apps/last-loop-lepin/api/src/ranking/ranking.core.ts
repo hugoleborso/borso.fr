@@ -1,10 +1,20 @@
+import { buildBibText } from '@domain/bib-label.core';
 import { isRaceEndReached, loopIndexAt, totalHourlyTops } from '../edition/edition.core';
 import type { RaceEdition } from '../edition/edition.types';
 import { lastLoopDurationMs } from '../punch/punch.core';
 import type { LoopPunch, ManualDidNotFinish } from '../punch/punch.types';
 import type { Runner } from '../runner/runner.types';
 import { fastestLap } from './fastest-lap.core';
-import type { RankedRunner, RunnerStatus, Standings } from './ranking.types';
+import type {
+  RankedRelayTeam,
+  RankedRunner,
+  RelayFacts,
+  RunnerStatus,
+  Standings,
+} from './ranking.types';
+
+const NO_RELAYS: RelayFacts = { relayRunnerSlugs: new Set(), memberNamesByAccountId: new Map() };
+const FIRST_LOOP_INDEX = 1;
 
 interface RunnerProgress {
   readonly runner: Runner;
@@ -13,12 +23,19 @@ interface RunnerProgress {
   readonly status: RunnerStatus;
 }
 
-function progressFor(
+interface RunnerFacts {
+  readonly runner: Runner;
+  readonly lastValidLoop: number;
+  readonly lastFinishedAt: Date | null;
+  readonly hasPunched: boolean;
+  readonly manualDidNotFinish: ManualDidNotFinish | undefined;
+}
+
+function factsFor(
   runner: Runner,
   validPunches: readonly LoopPunch[],
   manualDidNotFinish: ManualDidNotFinish | undefined,
-  expectedClosedLoop: number,
-): RunnerProgress {
+): RunnerFacts {
   const sorted = validPunches
     .filter((punch) => punch.runnerSlug === runner.slug)
     .toSorted((left, right) => left.loopIndex - right.loopIndex);
@@ -31,36 +48,42 @@ function progressFor(
   }
 
   const lastPunch = sorted[sorted.length - 1];
-  const lastFinishedAt = lastPunch?.finishedAt ?? null;
-
-  if (manualDidNotFinish !== undefined) {
-    return {
-      runner,
-      lastValidLoop,
-      lastFinishedAt,
-      status: {
-        kind: 'dnf',
-        outAtLoop: manualDidNotFinish.outAtLoop,
-        reason: manualDidNotFinish.reason,
-      },
-    };
-  }
-
-  if (lastValidLoop < expectedClosedLoop) {
-    return {
-      runner,
-      lastValidLoop,
-      lastFinishedAt,
-      status: { kind: 'dnf', outAtLoop: lastValidLoop, reason: 'late' },
-    };
-  }
-
   return {
     runner,
     lastValidLoop,
-    lastFinishedAt,
-    status: { kind: 'in-race', lastLoop: lastValidLoop },
+    lastFinishedAt: lastPunch?.finishedAt ?? null,
+    hasPunched: lastPunch !== undefined,
+    manualDidNotFinish,
   };
+}
+
+function statusAt(facts: RunnerFacts, closedLoop: number): RunnerStatus {
+  if (facts.manualDidNotFinish !== undefined) {
+    return {
+      kind: 'dnf',
+      outAtLoop: facts.manualDidNotFinish.outAtLoop,
+      reason: facts.manualDidNotFinish.reason,
+    };
+  }
+  if (!facts.hasPunched && closedLoop >= FIRST_LOOP_INDEX) {
+    return { kind: 'dnf', outAtLoop: 0, reason: 'did-not-start' };
+  }
+  if (facts.lastValidLoop < closedLoop) {
+    return { kind: 'dnf', outAtLoop: facts.lastValidLoop, reason: 'late' };
+  }
+  return { kind: 'in-race', lastLoop: facts.lastValidLoop };
+}
+
+function progressesAt(
+  field: readonly RunnerFacts[],
+  closedLoop: number,
+): readonly RunnerProgress[] {
+  return field.map((facts) => ({
+    runner: facts.runner,
+    lastValidLoop: facts.lastValidLoop,
+    lastFinishedAt: facts.lastFinishedAt,
+    status: statusAt(facts, closedLoop),
+  }));
 }
 
 function deepestLoopExpectedClosed(edition: RaceEdition, now: Date): number {
@@ -95,33 +118,12 @@ function areTiedForRanking(left: RunnerProgress, right: RunnerProgress): boolean
   return leftMs === rightMs;
 }
 
-// @FollowsBlueprint core-projection
-export function computeStandings(
+function rankProgresses(
   edition: RaceEdition,
-  runners: readonly Runner[],
-  punches: readonly LoopPunch[],
-  manualDidNotFinishes: readonly ManualDidNotFinish[],
-  now: Date,
-): Standings {
-  const manualDidNotFinishesBySlug = new Map<string, ManualDidNotFinish>();
-  for (const didNotFinish of manualDidNotFinishes)
-    manualDidNotFinishesBySlug.set(didNotFinish.runnerSlug, didNotFinish);
-
-  const validPunches = punches.filter((punch) => punch.voidedAt === null);
-  const expectedClosedLoop = deepestLoopExpectedClosed(edition, now);
-
-  const progresses = runners
-    .map((runner) =>
-      progressFor(
-        runner,
-        validPunches,
-        manualDidNotFinishesBySlug.get(runner.slug),
-        expectedClosedLoop,
-      ),
-    )
-    .toSorted(compareProgresses);
-
-  const rankingPass = progresses.reduce<RankAccumulator>(
+  progresses: readonly RunnerProgress[],
+  validPunches: readonly LoopPunch[],
+): readonly RankedRunner[] {
+  const rankingPass = progresses.toSorted(compareProgresses).reduce<RankAccumulator>(
     (accumulator, progress) => {
       const isTied =
         accumulator.previous !== null && areTiedForRanking(accumulator.previous, progress);
@@ -151,16 +153,106 @@ export function computeStandings(
     },
     { ranked: [], previous: null, currentRank: 0 },
   );
+  return rankingPass.ranked;
+}
 
-  const ranked = rankingPass.ranked;
+function selectCurrentRelayRunnerName(
+  runnerSlug: string,
+  validPunches: readonly LoopPunch[],
+  memberNamesByAccountId: ReadonlyMap<string | null, string>,
+): string | null {
+  const latestRun = validPunches
+    .filter((punch) => punch.runnerSlug === runnerSlug && punch.ranByAccountId !== null)
+    .toSorted((left, right) => right.loopIndex - left.loopIndex)[0];
+  return memberNamesByAccountId.get(latestRun?.ranByAccountId ?? null) ?? null;
+}
 
-  const inRaceCount = progresses.filter((entry) => entry.status.kind === 'in-race').length;
+function completedLoops(progress: RunnerProgress): number {
+  return progress.status.kind === 'dnf' ? progress.status.outAtLoop : progress.status.lastLoop;
+}
+
+function isDecided(progresses: readonly RunnerProgress[]): boolean {
+  const inRace = progresses.filter((entry) => entry.status.kind === 'in-race');
+  const [survivor, ...others] = inRace;
+  if (survivor === undefined) return true;
+  if (others.length > 0) return false;
+  const rivals = progresses.filter((entry) => entry !== survivor);
+  if (rivals.length === 0) return false;
+  return rivals.every((rival) => completedLoops(rival) < completedLoops(survivor));
+}
+
+interface SettledField {
+  readonly progresses: readonly RunnerProgress[];
+  readonly isDecided: boolean;
+}
+
+function settleField(field: readonly RunnerFacts[], expectedClosedLoop: number): SettledField {
+  const closedLoops = Array.from({ length: expectedClosedLoop + 1 }, (_, closedLoop) => closedLoop);
+  const decidedAt = closedLoops.find((closedLoop) => isDecided(progressesAt(field, closedLoop)));
+  if (decidedAt === undefined) {
+    return { progresses: progressesAt(field, expectedClosedLoop), isDecided: false };
+  }
+  return { progresses: progressesAt(field, decidedAt), isDecided: true };
+}
+
+function markFinisher<Entry extends RankedRunner>(entry: Entry): Entry {
+  if (entry.status.kind !== 'in-race') return entry;
+  return { ...entry, status: { kind: 'finisher', lastLoop: entry.status.lastLoop } };
+}
+
+// @FollowsBlueprint core-projection
+export function computeStandings(
+  edition: RaceEdition,
+  runners: readonly Runner[],
+  punches: readonly LoopPunch[],
+  manualDidNotFinishes: readonly ManualDidNotFinish[],
+  now: Date,
+  relays: RelayFacts = NO_RELAYS,
+): Standings {
+  const manualDidNotFinishesBySlug = new Map<string, ManualDidNotFinish>();
+  for (const didNotFinish of manualDidNotFinishes)
+    manualDidNotFinishesBySlug.set(didNotFinish.runnerSlug, didNotFinish);
+
+  const validPunches = punches.filter((punch) => punch.voidedAt === null);
+  const expectedClosedLoop = deepestLoopExpectedClosed(edition, now);
+
+  const everyFacts = runners.map((runner) =>
+    factsFor(runner, validPunches, manualDidNotFinishesBySlug.get(runner.slug)),
+  );
+  const isRelay = (facts: RunnerFacts) => relays.relayRunnerSlugs.has(facts.runner.slug);
+  const solo = settleField(
+    everyFacts.filter((facts) => !isRelay(facts)),
+    expectedClosedLoop,
+  );
+  const relay = settleField(everyFacts.filter(isRelay), expectedClosedLoop);
+  const soloPunches = validPunches.filter(
+    (punch) => !relays.relayRunnerSlugs.has(punch.runnerSlug),
+  );
+
+  const relayRanked: readonly RankedRelayTeam[] = rankProgresses(
+    edition,
+    relay.progresses,
+    validPunches,
+  ).map((entry) => ({
+    ...entry,
+    currentRunnerName: selectCurrentRelayRunnerName(
+      entry.runner.slug,
+      validPunches,
+      relays.memberNamesByAccountId,
+    ),
+  }));
+
+  const raceEnded = isRaceEndReached(edition, now) || (solo.isDecided && relay.isDecided);
+  const isFieldOver = raceEnded || edition.status === 'finished';
+  const ranked = rankProgresses(edition, solo.progresses, validPunches);
+
   return {
     editionSlug: edition.slug,
     computedAt: now,
-    raceEnded: isRaceEndReached(edition, now) || inRaceCount <= 1,
-    ranked,
-    fastestLap: fastestLap(edition, validPunches),
+    raceEnded,
+    ranked: isFieldOver ? ranked.map(markFinisher) : ranked,
+    relayRanked: isFieldOver ? relayRanked.map(markFinisher) : relayRanked,
+    fastestLap: fastestLap(edition, soloPunches),
   };
 }
 
@@ -186,11 +278,11 @@ function csvQuote(value: string): string {
 function formatStandingsRow(entry: Standings['ranked'][number]): string {
   const status = entry.status.kind;
   const outAtLoop = entry.status.kind === 'dnf' ? `${entry.status.outAtLoop}` : '';
-  const lastLoop = entry.status.kind === 'in-race' ? `${entry.status.lastLoop}` : '';
+  const lastLoop = entry.status.kind === 'dnf' ? '' : `${entry.status.lastLoop}`;
   const finishedIso = entry.lastFinishedAt?.toISOString() ?? '';
   return [
     `${entry.rank}`,
-    entry.runner.bib ?? '',
+    entry.runner.bib === null ? '' : buildBibText(entry.runner.bib),
     entry.runner.slug,
     csvQuote(entry.runner.displayName),
     status,
@@ -202,6 +294,6 @@ function formatStandingsRow(entry: Standings['ranked'][number]): string {
 
 // @FollowsBlueprint core-serializer
 export function formatStandingsAsCsv(standings: Standings): string {
-  const lines = standings.ranked.map(formatStandingsRow);
+  const lines = [...standings.ranked, ...standings.relayRanked].map(formatStandingsRow);
   return `${CSV_HEADER}\n${lines.join('\n')}\n`;
 }
