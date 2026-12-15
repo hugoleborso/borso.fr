@@ -13,3 +13,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-15 13:26] `finished` max-lines 300 tripped at 302 after adding a two-line early return; folded it onto one line to pass (where: apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx)
 - [2026-12-15 13:26] `finished` only Chromium is installed, so the iOS Safari rendering of date inputs the operator saw cannot be reproduced here (where: /opt/pw-browsers)
 - [2026-12-15 13:26] `finished` dev server seeds no edition; race-finished fixture dates the race hours ago, so a May 2026 finished edition needed a hand SQL shift (where: apps/last-loop-lepin/test/dev-database.setup.ts)
+- [2026-12-15 13:29] `hook:spec-brief-runs-a-skill` a brief names a spec but no skill that reads it (where: Agent)
