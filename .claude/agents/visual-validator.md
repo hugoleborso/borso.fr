@@ -19,6 +19,7 @@ A self-contained brief with these fields, and nothing else:
 - `fail_url`: the URL folder where the skill publishes the screenshots a FAIL row cites, on the branch's orphan `screenshots/<branch>` branch.
 - `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it. A Design canvas copy (`*.dc.html`) loads a `./support.js` only the Design viewer serves, so never open it in a browser: read its markup.
 - `design_screenshots`, when given: the boards of that design as rendered by the Design viewer. Use them for side-by-side layout judgements. Without them, say in the report that layout was judged from markup.
+- `rows_to_check`: `all`, or the spec rows of a recheck. On a recheck, build and check only those rows, open the report with a `- Continues: <previous report path>` line, and ask nothing, because the rows are already chosen.
 
 ## Tooling: `agent-browser`
 
@@ -56,7 +57,7 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
 ## Procedure
 
 1. **Read the spec** in full, and `design_path` when given.
-2. **Build the assertion list** before driving the browser, one row per item, in this order:
+2. **Build the assertion list** before driving the browser, one row per item, in this order. On a recheck, keep only the rows `rows_to_check` names, with their numbers from the spec's walk:
    0. **Design-bundle fidelity**, when `docs/features/<app>/<slug>/spec/design-bundle/` exists. For each `.jsx` under `design-bundle/project/src/screens/`, open the prototype (`design-bundle/project/Pragma.html`) and the matching route, save both screenshots as `<screen>-design.png` and `<screen>-impl.png`, and give the screen one row. It PASSes only when all of these match: the typography stack (computed `font-family` on the matching node); the layout regions, their order and comparable spacing; the affordances, such as filter pills with counts, status chips and drag handles, because what the prototype shows the implementation has; every named CSS variable of `design-bundle/project/src/styles.css`, declared in the app's token stylesheet and referenced where the prototype references it; and the microcopy, verbatim through its i18n keys. Token-level matches alone are not fidelity. A FAIL names each divergence concretely, such as "filter pills absent on `/catalog`". When the prototype and the spec disagree on a visible detail, note the conflict and judge by the prototype.
    1. **Result.** Read each paragraph as a list, write the list out, and give every item a row. One row per artefact the screen carries, never one per interaction: a row asking whether a control responds covers that control only. An item you cannot reach is UNVERIFIABLE, never absent.
    2. **Use cases, happy path**: each numbered step, with a concrete browser action.

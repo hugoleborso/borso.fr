@@ -5,8 +5,8 @@ detected-at: review
 severity: medium
 related-pr: '#493'
 fix-commits: [self]
-eradication-level: 5
-eradication-paths: [docs/dantotsus/twelve-visual-runs-each-reopened-by-the-last-fix.md]
+eradication-level: 2
+eradication-paths: [scripts/hooks/checks/validation-runs-as-its-agent.core.ts, scripts/hooks/checks/validation-runs-as-its-agent.core.test.ts, scripts/hooks/hook-events.ts]
 time-to-detect: days
 tags: [meta, review, agents, cost, self-improvement-loop]
 zone: .claude/skills/visual-validation/SKILL.md
@@ -65,26 +65,35 @@ That entry's eradication is level 5.
 
 ## Countermeasure
 
-None in code yet. This entry is in analysis mode, because the mechanism
-changes what a session waits for, which is the operator's call
-(`/after-task-kaizen`, *A mechanism that changes how the operator works*).
+The operator chose on 2026-12-15, in his words, "rows that failed and what
+could have been affected by the change. Never ask me".
+
+The first visual run of a feature walks the whole spec. Every later run is a
+recheck. Its brief carries `rows_to_check`, which lists each FAIL and
+UNVERIFIABLE row of the latest report in the feature's `validation/` folder,
+plus each spec row whose screen or behaviour the diff since that report
+touched. The main session derives the list and never asks the operator.
+`/visual-validation`, its brief template and the `visual-validator` agent say
+so, and the validator names the report it continues.
 
 ## Eradication
 
-**Type:** knowledge (level 5), pending the operator's choice below.
+Level 2, DevX check. `validation-runs-as-its-agent`, registered for
+`PreToolUse` in `scripts/hooks/hook-events.ts`, already read every `Agent` and
+`Task` brief. It now also reads one whose `subagent_type` is
+`visual-validator`. It lists `visual-validation-*.md` in the folder of the
+brief's `report_path`. When one exists and `rows_to_check` is `all` or
+missing, it refuses the call and says to brief the failed rows plus the rows
+the change could affect, without asking the operator. A first run, with no
+report in the folder, passes. The technical review rounds of the same PR are
+outside this check, because the operator's choice covered the visual runs.
 
-The options, as he would see them day to day:
+**Proof it can fail** (measured, the real `scripts/hooks/hook.ts` fed with
+`KAIZEN_LOG_REFUSALS=0`):
 
-1. **A re-check covers only the rows that failed (recommended).** After a
-   fix, the next visual run is briefed with the FAIL rows of the last report
-   and checks only those. A hook refuses a full run when a report of the same
-   revision exists. The one full run stays at the end. Sessions stop
-   re-walking 80 rows to confirm one.
-2. **Two full runs, then ask.** A hook refuses a third visual or technical
-   run per revision. The session stops and asks him whether to continue, so
-   an overnight run can end in a question waiting for him in the morning.
-3. **Keep the prose.** Sessions keep looping as on this PR.
-
-Whichever he picks ships as a PreToolUse check on `Agent` calls whose
-`subagent_type` is `visual-validator` or `technical-validator`, counting the
-reports under the brief's `validation/` folder.
+| Brief | Folder | Exit |
+| --- | --- | --- |
+| `rows_to_check: all` | `docs/features/borso-fr/12-travaux/validation`, holding 2 reports | 2, refused with the two lines its test pins |
+| no `rows_to_check` | the same folder | 2, refused |
+| `rows_to_check: 03, 07, 12` | the same folder | 0 |
+| `rows_to_check: all` | `docs/features/meta/lessons-from-pr-493/validation`, holding no visual report | 0 |

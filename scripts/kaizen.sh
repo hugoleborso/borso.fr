@@ -8,17 +8,10 @@
 #   scripts/kaizen.sh balance [<base-ref>]
 #
 # The log is `docs/kaizen/<branch>.md`, a tracked file the branch commits like
-# any other. It used to be a gitignored `KAIZEN.md` per checkout, copied into
-# the branch by an `archive` step, and every defect of that copy came from the
-# log and the branch living in two places: a container reclaimed before the
-# copy (the-friction-log-that-never-left-the-container), a second copy that
-# overwrote the first (the-sweep-that-overwrote-the-log-it-exists-to-read), one
-# session's two pull requests sharing a log (the-friction-log-that-arrived-twice),
-# a local checkout handing one session's lines to the next
-# (the-friction-log-that-adopted-another-sessions-lines), and a sweep handed a
-# file instead of the lines its merge added
-# (the-sweep-handed-a-log-it-had-already-read). A file named after its branch
-# holds that branch's lines and no other, and goes wherever the branch goes.
+# any other, so it goes wherever the branch goes. Every defect of the gitignored
+# per-checkout `KAIZEN.md` it replaced came from the log and the branch living
+# in two places. `grep -l 'kaizen.sh archive' docs/dantotsus/*.md` finds them,
+# with the log's other defects.
 #
 # One branch, one file. A Claude Code agent worktree is on a throwaway branch
 # `worktree-agent-<id>`, so its lines go to the main checkout's log, the branch

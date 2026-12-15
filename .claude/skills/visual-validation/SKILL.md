@@ -24,6 +24,18 @@ of what to look for.
 Skip the gate when there is no spec at the expected path or the feature has no
 visible result.
 
+## One full run, then rechecks
+
+The first run of a feature walks the whole spec, at the end. Every later run is
+a recheck. Its brief's `rows_to_check` lists each FAIL and UNVERIFIABLE row of
+the latest report in `validation/`, plus each spec row whose screen or
+behaviour `git diff $(git log -1 --format=%H -- <latest report>)..HEAD`
+touched. Derive that list
+here, never ask the operator, and never re-walk the whole spec. The operator
+chose this on 2026-12-15, after PR #493 ran twelve full runs
+([dantotsu](../../../docs/dantotsus/twelve-visual-runs-each-reopened-by-the-last-fix.md)).
+A hook refuses a later brief whose `rows_to_check` is `all` or missing.
+
 ## How this phase works (skill, in the main session)
 
 0. **Push the branch first.** `pre-push` runs typecheck, knip, oxlint and the
