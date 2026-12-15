@@ -331,6 +331,12 @@ describe('readPullRequestCall on gh api', () => {
     });
   });
 
+  it('reads a body file named through a variable the same command assigned', () => {
+    expect(
+      read('B=/s/body.md && gh api repos/o/r/pulls -F body=@$B', { '/s/body.md': 'B' }),
+    ).toMatchObject({ body: { text: 'B' } });
+  });
+
   it('reads -F body=@- from the heredoc of the same command', () => {
     expect(read("gh api repos/o/r/pulls -F body=@- <<'EOF'\nB\nEOF")).toMatchObject({
       body: { text: 'B\n' },

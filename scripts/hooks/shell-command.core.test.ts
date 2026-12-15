@@ -96,6 +96,32 @@ describe('listShellCalls', () => {
     ]);
   });
 
+  it('reads a variable the same command assigned a literal value, as the shell would', () => {
+    const calls = listShellCalls(
+      `D='/tmp/a b' 2>/dev/null && B="$D/body.md"; gh x $D \${D}/c "$B" \${D%/*} '$D' $U; D=$(pwd); gh y $D; T=(a); gh z $T`,
+    );
+
+    expect(calls.filter(({ name }) => name === 'gh').map(({ words }) => words)).toEqual([
+      [
+        { value: 'x', isExpanded: false },
+        { value: '/tmp/a b', isExpanded: false },
+        { value: '/tmp/a b/c', isExpanded: false },
+        { value: '/tmp/a b/body.md', isExpanded: false },
+        { value: '${D%/*}', isExpanded: true },
+        { value: '$D', isExpanded: false },
+        { value: '$U', isExpanded: true },
+      ],
+      [
+        { value: 'y', isExpanded: false },
+        { value: '$D', isExpanded: true },
+      ],
+      [
+        { value: 'z', isExpanded: false },
+        { value: '$T', isExpanded: true },
+      ],
+    ]);
+  });
+
   it('marks an assignment argument, whose value is kept as written', () => {
     expect(listShellCalls('export FOO="a b"')[0]?.words).toEqual([
       { value: 'FOO="a b"', isExpanded: true },

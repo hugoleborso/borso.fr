@@ -24,21 +24,47 @@ interface TextEdit {
 }
 
 const LONE_URL = /^https?:\/\/[^\s'"]+$/u;
-const LITERAL_PART_TYPES: ReadonlySet<string> = new Set(['Literal', 'SingleQuoted', 'AnsiCQuoted']);
 
 function visitAll(node: SyntaxNode, visit: (node: SyntaxNode) => void): void {
   visit(node);
   forEachChild(node, (child) => visitAll(child, visit));
 }
 
-function isLiteralPart(part: WordPart | DoubleQuotedChild): boolean {
-  if (part.type === 'DoubleQuoted') return part.parts.every(isLiteralPart);
-  return LITERAL_PART_TYPES.has(part.type);
+type Bindings = ReadonlyMap<string, string>;
+
+function readPartValue(part: WordPart | DoubleQuotedChild, bindings: Bindings): string | undefined {
+  if (part.type === 'DoubleQuoted') return joinPartValues(part.parts, bindings);
+  if (part.type === 'Literal' || part.type === 'SingleQuoted' || part.type === 'AnsiCQuoted') {
+    return part.value;
+  }
+  return bindings.get(part.text);
 }
 
-function readWord(argument: Command['args'][number]): ShellWord {
+function joinPartValues(
+  parts: readonly (WordPart | DoubleQuotedChild)[],
+  bindings: Bindings,
+): string | undefined {
+  const values = parts.map((part) => readPartValue(part, bindings));
+  return values.includes(undefined) ? undefined : values.join('');
+}
+
+function readWord(argument: Command['args'][number], bindings: Bindings): ShellWord {
   if (argument.type !== 'Word') return { value: argument.text, isExpanded: true };
-  return { value: argument.value, isExpanded: !(argument.parts ?? []).every(isLiteralPart) };
+  const resolved =
+    argument.parts === undefined ? argument.value : joinPartValues(argument.parts, bindings);
+  return { value: resolved ?? argument.value, isExpanded: resolved === undefined };
+}
+
+function bindAssignments(node: Command, bindings: Map<string, string>): void {
+  for (const assignment of node.prefix) {
+    if (assignment.type !== 'Assignment') continue;
+    // Stryker disable next-line ConditionalExpression: equivalent mutant, because readWord reads any node that is not a word as expanded.
+    const word = assignment.value.type === 'Word' ? readWord(assignment.value, bindings) : null;
+    for (const expansion of [`$${assignment.name}`, `\${${assignment.name}}`]) {
+      if (word === null || word.isExpanded) bindings.delete(expansion);
+      else bindings.set(expansion, word.value);
+    }
+  }
 }
 
 function readHereDocument(node: Command): string | null {
@@ -65,12 +91,17 @@ function withWrappedCalls(call: ShellCall): ShellCall[] {
 
 export function listShellCalls(command: string): ShellCall[] {
   const calls: ShellCall[] = [];
+  const bindings = new Map<string, string>();
   visitAll(parse(command), (node) => {
-    if (node.type !== 'Command' || node.name === undefined) return;
+    if (node.type !== 'Command') return;
+    if (node.name === undefined) {
+      bindAssignments(node, bindings);
+      return;
+    }
     calls.push(
       ...withWrappedCalls({
         name: node.name.value,
-        words: node.args.map(readWord),
+        words: node.args.map((argument) => readWord(argument, bindings)),
         stdin: readHereDocument(node),
       }),
     );
