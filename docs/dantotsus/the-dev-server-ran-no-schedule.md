@@ -86,5 +86,6 @@ controller test fails with the fixture change commented out (measured,
 1 failed, 6 passed).
 
 **Similar instances:** `grep -rn 'ScheduleExpression\|Schedule(' apps/*/cdk`
-lists the apps with a scheduled Lambda. Each one's `main.dev.ts` should run the
-same jobs.
+lists the apps with a scheduled Lambda. pragma's daily `StreakReminderSchedule`
+has no dev timer yet; a daily push has no state a validator waits on, so no
+friction line asked for it.
