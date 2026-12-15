@@ -35,7 +35,6 @@ declare global {
 }
 
 const GOOGLE_IDENTITY_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
-const NARROWEST_BUTTON_PIXELS = 200;
 const WIDEST_BUTTON_PIXELS = 400;
 
 export interface GoogleSignInButtonMount {
@@ -83,10 +82,6 @@ export function loadGoogleIdentity(): Promise<GoogleAccountsId> {
   });
   pendingScriptByUrl.set(GOOGLE_IDENTITY_SCRIPT_URL, loading);
   return loading;
-}
-
-export function selectButtonWidth(containerWidth: number): number {
-  return Math.min(WIDEST_BUTTON_PIXELS, Math.max(NARROWEST_BUTTON_PIXELS, containerWidth));
 }
 
 interface CredentialTarget {
@@ -143,6 +138,6 @@ export async function mountGoogleSignInButton(
     shape: 'rectangular',
     logo_alignment: 'left',
     locale: mount.locale,
-    width: selectButtonWidth(container.clientWidth),
+    width: WIDEST_BUTTON_PIXELS,
   });
 }

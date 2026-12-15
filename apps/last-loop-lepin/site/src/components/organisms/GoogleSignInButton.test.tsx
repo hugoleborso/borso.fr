@@ -9,7 +9,7 @@ function installGoogleIdentity() {
   const googleIdentity = {
     initialize: vi.fn<(configuration: GoogleIdentityConfiguration) => void>(),
     renderButton: vi.fn((parent: HTMLElement) => {
-      parent.replaceChildren('Continue with Google');
+      parent.replaceChildren('Google iframe');
     }),
   };
   window.google = { accounts: { id: googleIdentity } };
@@ -23,7 +23,7 @@ describe('GoogleSignInButton', () => {
     delete window.google;
   });
 
-  it('initialises Google once and shows no error once the button renders, even mounted twice by StrictMode', async () => {
+  it('shows its own label, initialises Google once and shows no error once the button renders, even mounted twice by StrictMode', async () => {
     const googleIdentity = installGoogleIdentity();
     render(
       <StrictMode>
@@ -31,10 +31,11 @@ describe('GoogleSignInButton', () => {
       </StrictMode>,
     );
     await waitFor(() => {
-      expect(screen.getByText('Continue with Google')).toBeDefined();
+      expect(screen.getByText('Google iframe')).toBeDefined();
     });
     await Promise.resolve();
     expect(googleIdentity.initialize).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(i18next.t('account.continue-with-google'))).toBeDefined();
     expect(screen.queryByText(i18next.t('account.google-unavailable'))).toBeNull();
   });
 });

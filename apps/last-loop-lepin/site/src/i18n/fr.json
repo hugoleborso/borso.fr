@@ -363,6 +363,7 @@
     "signing-in": "Connexion…",
     "google-unavailable": "Le bouton Google n'a pas pu se charger. Recharge la page.",
     "google-not-configured": "La connexion Google n'est pas encore ouverte sur ce site.",
+    "continue-with-google": "Continuer avec Google",
     "error": {
       "invalid-token": "Google n'a pas confirmé ton identité. Réessaie.",
       "email-unverified": "Ton adresse Google n'est pas vérifiée.",

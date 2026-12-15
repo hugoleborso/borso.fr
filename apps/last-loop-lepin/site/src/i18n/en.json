@@ -363,6 +363,7 @@
     "signing-in": "Signing in…",
     "google-unavailable": "The Google button could not load. Reload the page.",
     "google-not-configured": "Google sign-in is not open on this site yet.",
+    "continue-with-google": "Continue with Google",
     "error": {
       "invalid-token": "Google did not confirm who you are. Try again.",
       "email-unverified": "Your Google address is not verified.",
