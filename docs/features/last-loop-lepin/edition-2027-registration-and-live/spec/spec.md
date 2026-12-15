@@ -65,7 +65,7 @@ Approved by the operator on 2026-12-11: "ok go pour le plan, enchaine jusqu'à l
 ## Use cases / edge cases
 
 ```
-Runner:     sign in (Google) ─► shotgun opens ─► click ─► seat won ─► pay (transfer) ─► waiver ─► confirmed
+Runner:     shotgun opens ─► click (no account) ─► sign in (Google) within 10 min ─► seat won ─► pay (transfer) ─► waiver ─► confirmed
                                          └─► rank > seats ─► waitlist ─► seat freed ─► seat won ─► …
 Organiser:  config (date, seats, price, GPX, stations, WhatsApp) ─► mark paid ─► race day: punches, DNF
 Spectator:  live ─► follow runner ─► push at each passage and finish
@@ -75,14 +75,14 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 1. Camille opens the site before the shotgun.
    - She sees the opening date and a countdown.
    - She taps "M'alerter" to get a push when it opens.
-2. She signs in with Google and fills in her profile:
+2. At opening time "Mon dossard" becomes active, with no account needed.
+   - She picks solo or relay, and for a relay, the team name.
+   - Her click records a request with the server time, tied to this browser.
+   - Her rank decides whether she holds a seat or is on the waitlist, from that click.
+3. The page then asks her to sign in with Google. Signing in moves the click to her account, and she fills in her profile:
    - name;
    - date of birth;
-   - emergency contact;
-   - solo or relay, and for a relay, the team.
-3. At opening time "Mon dossard" becomes active.
-   - Her click records a request with the server time.
-   - Her rank decides whether she holds a seat or is on the waitlist.
+   - emergency contact.
 4. With a seat, she sees how to pay:
    - the amount;
    - the IBAN, with a copy button;
@@ -101,6 +101,9 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 
 **Edge cases**
 - Two clicks at the same millisecond: the order comes from the stored server timestamp, then the request id.
+- A click with no sign-in within 10 minutes is lost. Its seat goes to the next in line, as when a payment deadline passes.
+- One account keeps one click, its oldest. A person who clicked from several tabs or devices keeps the best rank, and the other clicks are withdrawn when they sign in.
+- A signed-in runner clicks as today: the click goes straight to the account.
 - A seat holder misses the payment deadline: the seat frees, the first waitlisted runner gets it, a push, and a new deadline.
 - A runner withdraws:
   - after paying, an organiser refunds by hand and marks it refunded;
@@ -113,6 +116,7 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 
 **Error cases**
 - The shotgun is not open yet: the click is refused with the opening time.
+- The browser that clicked is not the one that signs in (cleared storage, another device): the click cannot be claimed and is lost after 10 minutes.
 - Google sign-in fails or is cancelled: the runner stays on the account screen with the reason.
 - A self-punch by someone who is neither that runner nor an organiser: refused.
 - A push subscription has expired: it is deleted at the first failed send.
@@ -139,6 +143,7 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 | 24 | Where does prod read the first organiser? | `cdk.json` context · **a GitHub repository variable** | **The repository variable `LAST_LOOP_LEPIN_ORGANISER_EMAILS`** (operator, 2026-12-12, who named his own address as the only first organiser). No email is written in a tracked file. Later organisers are added from Admin config. |
 | 25 | Will the seat count change after opening? | — | **No** (operator, 2026-12-12). The handover's seat-count race (technical validation, E03) stays covered by the next sweep and needs no more work. |
 | 26 | Does prod need the Google client to deploy? | Refuse to synthesize · **deploy with no Google button** | **Deploy without it** (operator, 2026-12-13). With no client id the Google button is hidden and nobody can sign in until it is set. |
+| 27 | Must a runner have an account before the shotgun click? | Sign in first · **click first, sign in after** | **Click first, sign in after** (operator, 2026-12-15). The click holds its rank and its seat with no account. Signing in with Google within 10 minutes claims it, or it is lost and its seat goes to the next in line. One account keeps its oldest click. |
 | 20 | Is there a receipt? | No · a printable page from Mon compte | **A printable page** (session, 2026-12-12, from the canvas "REÇU" stub). It states the amount recorded when the organiser marked the bib paid, not the current price. Every relay member sees the team's receipt, because the team paid once. |
 | 8 | Station passages | Volunteer, QR or NFC, GPS | Capture is decided in another session (operator, 2026-12-11). This spec stores a `station passage` with a `source`, and the admin edits the station list per edition: name and km along the track. |
 | 9 | Self-punch | **Only the signed-in runner for their own bib, and organisers for everyone** · keep it open | **Runner and organisers** (operator, 2026-12-11). A signed-in runner punches their own finish. For a relay, any member punches the team's loop and picks who ran it. Organisers punch everyone from the admin. Spectators no longer see a punch button. |
