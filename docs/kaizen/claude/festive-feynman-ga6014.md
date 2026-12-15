@@ -146,3 +146,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-15 11:15] `visual-validator` no local schedule runs sweepRegistrations; claim expiry and payment deadline seat handover need a scratchpad tsx script against the dev database (where: local sweep)
 - [2026-12-15 11:15] `visual-validator` M'ALERTER answers 'Alerts blocked in settings'; no push row of the spec can be driven locally (where: Web Push in headless agent-browser)
 - [2026-12-15 11:29] `fix113` inserting '{}' into organiser_emails was accepted by Postgres, then every /api/auth/me and /api/editions/:slug/registration answered 500 SyntaxError from parseOrganiserEmails (where: psql edition_settings.organiser_emails)
+- [2026-12-15 11:40] `main` The job failed at the PR comment step with GitHub's 'Something went wrong while executing your query' on an unchanged preview (where: deploy (pragma), run 49531145830)
