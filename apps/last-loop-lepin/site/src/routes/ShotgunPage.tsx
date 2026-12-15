@@ -1,27 +1,35 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
+import { ErrorText } from '../components/atoms/ErrorText';
 import { MonoNote } from '../components/atoms/MonoNote';
 import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
 import {
+  isRunnerProfileComplete,
+  selectRegistrationErrorKey,
   selectRegistrationPath,
   selectSeatStatusLabelKey,
 } from '../components/organisms/registration-status.core';
-import { selectShotgunPhase } from '../components/organisms/shotgun-card.core';
+import { RunnerProfileForm } from '../components/organisms/RunnerProfileForm';
+import { isShotgunFormShown, selectShotgunPhase } from '../components/organisms/shotgun-card.core';
 import { ShotgunCard } from '../components/organisms/ShotgunCard';
 import { ShotgunForm } from '../components/organisms/ShotgunForm';
 import { SignInPanel } from '../components/organisms/SignInPanel';
+import { UnclaimedRequestPanel } from '../components/organisms/UnclaimedRequestPanel';
 import { listPresent, listWhen } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition } from '../lib/queries/editions';
 import {
+  useClaimShotgunRequest,
   useCurrentWaiver,
   useMyProfile,
   useMyRegistration,
+  useUnclaimedRequest,
 } from '../lib/queries/registration.queries';
+import { isClaimOpen } from '../lib/unclaimed-request.utils';
 
 // @FollowsBlueprint route-list-page
 export function ShotgunPage() {
@@ -34,17 +42,31 @@ export function ShotgunPage() {
   const signedIn = useSignedInAccount();
   const account = signedIn.data?.account ?? null;
   const isSignedIn = account !== null;
+  const isSignedOut = signedIn.isSuccess && account === null;
   const registration = useMyRegistration(editionSlug, isSignedIn);
   const profile = useMyProfile(isSignedIn);
   const waiver = useCurrentWaiver();
+  const unclaimed = useUnclaimedRequest(editionSlug);
+  const claim = useClaimShotgunRequest();
   const publicSettings = settings.data?.registration ?? null;
   const myRegistration = registration.data?.registration ?? null;
+  const myProfile = profile.data?.profile ?? null;
+  const liveUnclaimedRequest = listPresent(unclaimed.data).filter((stored) =>
+    isClaimOpen(stored, nowMs),
+  );
   const formInputs = listWhen(
-    registration.isSuccess && myRegistration === null && profile.isSuccess,
-    {
-      profile: profile.data?.profile ?? null,
-      waiverVersion: waiver.data?.waiver.version ?? null,
-    },
+    isShotgunFormShown({
+      isSignedOut,
+      hasReadSignedInState: registration.isSuccess && profile.isSuccess,
+      hasRegistration: myRegistration !== null,
+      hasLiveUnclaimedRequest: liveUnclaimedRequest.length > 0,
+    }),
+    { profile: myProfile, waiverVersion: waiver.data?.waiver.version ?? null },
+  );
+  const profileToComplete = listWhen(
+    profile.isSuccess &&
+      !isRunnerProfileComplete(myProfile, publicSettings?.requiresLicenceOrPps ?? false),
+    myProfile,
   );
 
   return (
@@ -65,9 +87,6 @@ export function ShotgunPage() {
           hasAction={false}
         />
       ))}
-      <Show when={signedIn.isSuccess && account === null}>
-        <SignInPanel place="account" />
-      </Show>
       {listPresent(myRegistration).map((existing) => (
         <section key={existing.requestId} className="flex flex-col gap-3">
           <p className="m-0 text-[16px]">
@@ -75,10 +94,33 @@ export function ShotgunPage() {
               status: t(selectSeatStatusLabelKey(existing.status)),
             })}
           </p>
+          {profileToComplete.map((incomplete) => (
+            <RunnerProfileForm
+              key="runner-profile"
+              profile={incomplete}
+              requiresLicenceOrPps={publicSettings?.requiresLicenceOrPps ?? false}
+              nextPath={selectRegistrationPath(existing)}
+            />
+          ))}
           <ActionLink href={selectRegistrationPath(existing)}>
             {t('shotgun.see-my-registration')}
           </ActionLink>
         </section>
+      ))}
+      {liveUnclaimedRequest.map((unclaimedRequest) => (
+        <UnclaimedRequestPanel
+          key={unclaimedRequest.requestId}
+          unclaimedRequest={unclaimedRequest}
+          nowMs={nowMs}
+          isSignedIn={isSignedIn}
+          isClaiming={claim.isPending}
+          onClaim={() => {
+            claim.mutate(unclaimedRequest);
+          }}
+        />
+      ))}
+      {listPresent(claim.error).map((error) => (
+        <ErrorText key="claim-error">{t(selectRegistrationErrorKey(error))}</ErrorText>
       ))}
       {listPresent(publicSettings).map((registrationSettings) =>
         formInputs.map((inputs) =>
@@ -90,10 +132,14 @@ export function ShotgunPage() {
               profile={inputs.profile}
               waiverVersion={waiverVersion}
               isOpen={selectShotgunPhase(registrationSettings.shotgunOpensAt, nowMs) === 'open'}
+              isSignedIn={isSignedIn}
             />
           )),
         ),
       )}
+      <Show when={isSignedOut && liveUnclaimedRequest.length === 0}>
+        <SignInPanel place="account" />
+      </Show>
     </div>
   );
 }

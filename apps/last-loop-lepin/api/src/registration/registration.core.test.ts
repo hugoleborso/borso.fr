@@ -3,6 +3,8 @@ import { RELAY_BIB_OFFSET } from '@domain/registration-limits.core';
 import { buildDefaultEditionSettings } from '../edition/edition-settings.core';
 import {
   buildPaymentChange,
+  selectShotgunOpeningRefusal,
+  selectRunnerProfileRefusal,
   selectAmountDueCents,
   buildRequestTeam,
   compareAdminRows,
@@ -35,6 +37,9 @@ function request(overrides: Partial<ShotgunRequestRecord> = {}): ShotgunRequestR
     id: 'request-1',
     editionSlug: 'lepin-2027',
     accountId: 'camille',
+    claimTokenSha256: null,
+    claimDeadline: null,
+    pendingTeamName: null,
     kind: 'solo',
     teamId: null,
     requestedAt: new Date('2027-01-17T11:00:00Z'),
@@ -188,6 +193,10 @@ describe('registration rules', () => {
     expect(selectHttpStatusForRefusal('not-request-owner')).toBe(403);
     expect(selectHttpStatusForRefusal('team-not-found')).toBe(404);
     expect(selectHttpStatusForRefusal('runner-has-raced')).toBe(409);
+    expect(selectHttpStatusForRefusal('claim-token-invalid')).toBe(403);
+    expect(selectHttpStatusForRefusal('claim-expired')).toBe(409);
+    expect(selectHttpStatusForRefusal('click-already-claimed')).toBe(409);
+    expect(selectHttpStatusForRefusal('request-unclaimed')).toBe(409);
   });
 
   it('reads a profile as complete with a birth date and an emergency contact', () => {
@@ -515,5 +524,33 @@ describe('payment', () => {
   it('falls back to the current price for a bib paid before the amount was recorded', () => {
     expect(selectAmountDueCents(request({ paymentStatus: 'paid' }), SETTINGS)).toBe(4_000);
     expect(selectAmountDueCents(request({ kind: 'relay' }), SETTINGS)).toBe(10_000);
+  });
+});
+
+describe('selectShotgunOpeningRefusal', () => {
+  it('lets a click through once the shotgun is open, whatever the profile', () => {
+    expect(
+      selectShotgunOpeningRefusal({ isShotgunOpen: true, kind: 'relay', relaySeats: 1 }),
+    ).toBeNull();
+    expect(selectShotgunOpeningRefusal({ isShotgunOpen: false, kind: 'solo', relaySeats: 1 })).toBe(
+      'shotgun-not-open',
+    );
+    expect(selectShotgunOpeningRefusal({ isShotgunOpen: true, kind: 'relay', relaySeats: 0 })).toBe(
+      'relay-unavailable',
+    );
+  });
+});
+
+describe('selectRunnerProfileRefusal', () => {
+  it('asks a claimed click for the runner details, and the licence when the edition asks for one, before payment', () => {
+    expect(selectRunnerProfileRefusal(null, false)).toBe('profile-incomplete');
+    expect(selectRunnerProfileRefusal({ ...COMPLETE_PROFILE, birthDate: null }, false)).toBe(
+      'profile-incomplete',
+    );
+    expect(selectRunnerProfileRefusal(COMPLETE_PROFILE, true)).toBe('licence-required');
+    expect(selectRunnerProfileRefusal(COMPLETE_PROFILE, false)).toBeNull();
+    expect(
+      selectRunnerProfileRefusal({ ...COMPLETE_PROFILE, licenceOrPpsNumber: 'PPS-123' }, true),
+    ).toBeNull();
   });
 });

@@ -29,7 +29,10 @@ export const editionParticipantClaimsTable = pgTable(
 export const shotgunRequestsTable = pgTable('shotgun_requests', {
   id: text('id').primaryKey(),
   editionSlug: text('edition_slug').notNull(),
-  accountId: text('account_id').notNull(),
+  accountId: text('account_id'),
+  claimTokenSha256: text('claim_token_sha256'),
+  claimDeadline: instant('claim_deadline'),
+  pendingTeamName: text('pending_team_name'),
   kind: text('kind').notNull(),
   teamId: text('team_id'),
   requestedAt: instant('requested_at').notNull(),
@@ -128,3 +131,9 @@ export const teamCodeParamSchema = z.object({
 });
 
 export const requestIdParamSchema = z.object({ id: z.uuid() });
+
+const CLAIM_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+export const claimInputSchema = z.object({
+  claimToken: z.string().regex(CLAIM_TOKEN_PATTERN, 'a claim token'),
+});

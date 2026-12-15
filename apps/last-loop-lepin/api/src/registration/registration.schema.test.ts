@@ -2,6 +2,7 @@ import { getTableName } from 'drizzle-orm';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
+  claimInputSchema,
   editionParticipantClaimsTable,
   paymentReferenceClaimsTable,
   profileInputSchema,
@@ -95,5 +96,12 @@ describe('registration.schema', () => {
       waiverInputSchema.safeParse({ editionSlug: 'lepin-2027', textVersion: '' }).success,
     ).toBe(false);
     expect(requestIdParamSchema.safeParse({ id: 'not-a-uuid' }).success).toBe(false);
+  });
+
+  it('reads a claim token of 43 base64url characters, and nothing else', () => {
+    expect(claimInputSchema.safeParse({ claimToken: `${'a'.repeat(42)}-` }).success).toBe(true);
+    expect(claimInputSchema.safeParse({ claimToken: 'a'.repeat(42) }).success).toBe(false);
+    expect(claimInputSchema.safeParse({ claimToken: `x${'a'.repeat(43)}` }).success).toBe(false);
+    expect(claimInputSchema.safeParse({ claimToken: `${'a'.repeat(42)}=` }).success).toBe(false);
   });
 });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildClaimDeadline,
   buildPaymentDeadline,
   buildPaymentReminderMoment,
   CAPTAIN_SLOT_INDEX,
+  CLAIM_WINDOW_MINUTES,
   MAXIMUM_RELAY_TEAM_SIZE,
   MINIMUM_RELAY_TEAM_SIZE,
   PAYMENT_DEADLINE_HOURS,
@@ -23,6 +25,13 @@ describe('registration limits', () => {
   it('builds the deadline 72 hours after the seat was won', () => {
     expect(buildPaymentDeadline(new Date('2027-01-17T12:00:00Z'))).toEqual(
       new Date('2027-01-20T12:00:00Z'),
+    );
+  });
+
+  it('lets a click be claimed for 10 minutes after it was recorded', () => {
+    expect(CLAIM_WINDOW_MINUTES).toBe(10);
+    expect(buildClaimDeadline(new Date('2027-01-17T12:00:00.250Z'))).toEqual(
+      new Date('2027-01-17T12:10:00.250Z'),
     );
   });
 

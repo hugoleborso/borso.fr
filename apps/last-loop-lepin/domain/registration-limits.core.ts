@@ -4,6 +4,7 @@ export const REGISTRATION_KINDS = ['solo', 'relay'] as const satisfies readonly 
 
 export const PAYMENT_DEADLINE_HOURS = 72;
 export const PAYMENT_REMINDER_HOURS_BEFORE_DEADLINE = 24;
+export const CLAIM_WINDOW_MINUTES = 10;
 
 export const RELAY_BIB_OFFSET = 1_000;
 
@@ -19,6 +20,7 @@ export const MAXIMUM_PRICE_CENTS = 100_000;
 export const IBAN_PATTERN = /^[A-Z]{2}[0-9]{2}[A-Z0-9 ]{11,40}$/;
 export const PHONE_PATTERN = /^\+?[0-9 .()-]{6,24}$/;
 
+const MILLISECONDS_PER_MINUTE = 60_000;
 const MILLISECONDS_PER_HOUR = 3_600_000;
 
 const FIRST_BIB_BY_KIND = {
@@ -40,6 +42,10 @@ function addHours(moment: Date, hours: number): Date {
 // @FollowsBlueprint domain-shared-selection
 export function buildPaymentDeadline(holdingSince: Date): Date {
   return addHours(holdingSince, PAYMENT_DEADLINE_HOURS);
+}
+
+export function buildClaimDeadline(requestedAt: Date): Date {
+  return new Date(requestedAt.getTime() + CLAIM_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE);
 }
 
 export function buildPaymentReminderMoment(deadline: Date): Date {

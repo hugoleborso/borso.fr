@@ -7,6 +7,7 @@ import {
 import { getEditionOrNull } from '../edition/edition.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { notifyAccounts, notifyShotgunOpening } from '../notifications/notifications.service';
+import { listRequestAccountIds } from './shotgun-claim.core';
 import type { ShotgunRequestRecord } from './registration.types';
 import { handOverSeatsWithoutFailing, settleSeats } from './seat-handover.service';
 
@@ -25,7 +26,7 @@ async function pushPaymentReminders(
   for (const request of requests) {
     const deadline = buildPaymentDeadline(request.holdingSince ?? now);
     await notifyAccounts(
-      [request.accountId],
+      listRequestAccountIds(request),
       {
         kind: 'payment-reminder',
         requestId: request.id,

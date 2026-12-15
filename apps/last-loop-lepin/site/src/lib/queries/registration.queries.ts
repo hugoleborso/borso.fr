@@ -1,11 +1,20 @@
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UnclaimedRequestDto } from '../race.types';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
+import {
+  forgetUnclaimedRequest,
+  isClaimRefusedForGood,
+  keepUnclaimedRequest,
+  readUnclaimedRequest,
+} from '../unclaimed-request.utils';
 import { ApiError, api } from '../api';
 
 // @FollowsBlueprint query-module
 export const registrationKeys = {
   all: ['registration'] as const,
   mine: (editionSlug: string) => [...registrationKeys.all, 'mine', editionSlug] as const,
+  unclaimed: (editionSlug: string) => [...registrationKeys.all, 'unclaimed', editionSlug] as const,
   profile: () => [...registrationKeys.all, 'profile'] as const,
   waiver: () => [...registrationKeys.all, 'waiver'] as const,
   team: (code: string) => [...registrationKeys.all, 'team', code] as const,
@@ -37,6 +46,15 @@ export function useMyRegistration(editionSlug: string, isEnabled = true) {
       return response.json();
     },
     enabled: isEnabled && editionSlug !== '',
+  });
+}
+
+export function useUnclaimedRequest(editionSlug: string) {
+  return useQuery({
+    queryKey: registrationKeys.unclaimed(editionSlug),
+    queryFn: () => readUnclaimedRequest(deviceStorage, editionSlug),
+    enabled: editionSlug !== '',
+    staleTime: Number.POSITIVE_INFINITY,
   });
 }
 
@@ -122,7 +140,51 @@ export function useRequestSeat() {
     retry: shouldRetryThrottledClick,
     retryDelay: () => pickThrottledRetryDelay(Math.random),
     onSuccess: (answer, variables) => {
+      if ('unclaimedRequest' in answer) {
+        keepUnclaimedRequest(deviceStorage, answer.unclaimedRequest);
+        queryClient.setQueryData(
+          registrationKeys.unclaimed(variables.editionSlug),
+          answer.unclaimedRequest,
+        );
+        return;
+      }
       queryClient.setQueryData(registrationKeys.mine(variables.editionSlug), answer);
+    },
+  });
+}
+
+function dropUnclaimedRequest(
+  queryClient: ReturnType<typeof useQueryClient>,
+  unclaimedRequest: UnclaimedRequestDto,
+): void {
+  forgetUnclaimedRequest(deviceStorage);
+  queryClient.setQueryData(registrationKeys.unclaimed(unclaimedRequest.editionSlug), null);
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useClaimShotgunRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (unclaimedRequest: UnclaimedRequestDto) => {
+      const response = await api.api['shotgun-requests'][':id'].claim.$post({
+        param: { id: unclaimedRequest.requestId },
+        json: { claimToken: unclaimedRequest.claimToken },
+      });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    retry: shouldRetryThrottledClick,
+    retryDelay: () => pickThrottledRetryDelay(Math.random),
+    onSuccess: async (answer, unclaimedRequest) => {
+      const mine = registrationKeys.mine(unclaimedRequest.editionSlug);
+      await queryClient.cancelQueries({ queryKey: mine });
+      queryClient.setQueryData(mine, answer);
+      dropUnclaimedRequest(queryClient, unclaimedRequest);
+    },
+    onError: (error, unclaimedRequest) => {
+      const isRefusedForGood = isClaimRefusedForGood(error);
+      if (isRefusedForGood) dropUnclaimedRequest(queryClient, unclaimedRequest);
     },
   });
 }

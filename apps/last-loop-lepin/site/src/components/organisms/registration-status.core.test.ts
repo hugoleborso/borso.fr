@@ -11,7 +11,9 @@ import {
   isTeamFull,
   isTeamFullySigned,
   requiresWaiverSignature,
+  isRunnerProfileComplete,
   selectRegistrationErrorKey,
+  selectUnclaimedStatusLabelKey,
   selectRegistrationPath,
   selectRegistrationStep,
   selectPaidAmountCents,
@@ -156,6 +158,15 @@ describe('formatEuros', () => {
 });
 
 describe('selectRegistrationErrorKey', () => {
+  it.each(['claim-token-invalid', 'click-already-claimed', 'claim-expired', 'request-unclaimed'])(
+    'names the claim refusal %s',
+    (refusal) => {
+      expect(selectRegistrationErrorKey(new ApiError(409, { error: refusal }))).toBe(
+        `registration.error.${refusal}`,
+      );
+    },
+  );
+
   it('names the refusal the server gave', () => {
     expect(selectRegistrationErrorKey(new ApiError(409, { error: 'shotgun-not-open' }))).toBe(
       'registration.error.shotgun-not-open',
@@ -243,5 +254,33 @@ describe('selectPaidAmountCents', () => {
 
   it('gives nothing while the transfer is only declared', () => {
     expect(selectPaidAmountCents(buildRegistration({ paymentStatus: 'declared' }))).toBeNull();
+  });
+});
+
+describe('isRunnerProfileComplete', () => {
+  const COMPLETE = {
+    birthDate: '1990-04-12',
+    emergencyContactName: 'Dominique',
+    emergencyContactPhone: '+33 6 00 00 00 00',
+    phone: null,
+    licenceOrPpsNumber: null,
+  };
+
+  it('asks for the birth date and the emergency contact, and the licence only when the edition does', () => {
+    expect(isRunnerProfileComplete(COMPLETE, false)).toBe(true);
+    expect(isRunnerProfileComplete(null, false)).toBe(false);
+    expect(isRunnerProfileComplete({ ...COMPLETE, birthDate: null }, false)).toBe(false);
+    expect(isRunnerProfileComplete({ ...COMPLETE, emergencyContactPhone: null }, false)).toBe(
+      false,
+    );
+    expect(isRunnerProfileComplete(COMPLETE, true)).toBe(false);
+    expect(isRunnerProfileComplete({ ...COMPLETE, licenceOrPpsNumber: 'PPS-1' }, true)).toBe(true);
+  });
+});
+
+describe('selectUnclaimedStatusLabelKey', () => {
+  it('reads a seat held by a signed-out click as reserved, and every other status as usual', () => {
+    expect(selectUnclaimedStatusLabelKey('holding')).toBe('shotgun.claim.held');
+    expect(selectUnclaimedStatusLabelKey('waitlisted')).toBe('registration.status.waitlisted');
   });
 });

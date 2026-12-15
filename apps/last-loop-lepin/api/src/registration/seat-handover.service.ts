@@ -10,6 +10,7 @@ import {
   didStartHolding,
   listEditionRequests,
 } from './registration.repository';
+import { listRequestAccountIds } from './shotgun-claim.core';
 import type { ShotgunRequestRecord } from './registration.types';
 
 export interface SettledSeats {
@@ -41,7 +42,7 @@ function listRequestsAmong(
 async function pushSeatsWon(requests: readonly ShotgunRequestRecord[], now: Date): Promise<void> {
   for (const request of requests) {
     await notifyAccounts(
-      [request.accountId],
+      listRequestAccountIds(request),
       { kind: 'seat-won', requestId: request.id, deadline: buildPaymentDeadline(now) },
       { occurredAt: now, now },
     );

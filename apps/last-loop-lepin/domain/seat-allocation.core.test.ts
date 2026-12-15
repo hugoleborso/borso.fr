@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocateSeats,
+  compareByArrival,
   countSeatsLeft,
   isHolding,
   type SeatRequest,
@@ -25,6 +26,7 @@ function request(id: string, overrides: Partial<SeatRequest> = {}): SeatRequest 
     expiredAt: null,
     withdrawnAt: null,
     paymentStatus: 'unpaid',
+    claimDeadline: null,
     ...overrides,
   };
 }
@@ -147,6 +149,16 @@ describe('allocateSeats', () => {
   });
 });
 
+describe('compareByArrival', () => {
+  it('orders by request time, then by id', () => {
+    const early = request('z');
+    const late = request('a', { requestedAt: hoursAfterOpening(1) });
+    expect(compareByArrival(early, late)).toBeLessThan(0);
+    expect(compareByArrival(late, early)).toBeGreaterThan(0);
+    expect(compareByArrival(request('a'), request('b'))).toBeLessThan(0);
+  });
+});
+
 describe('selectSweepActions', () => {
   it('starts the 72 hours of a holder whose holding time is not written yet', () => {
     const actions = selectSweepActions(
@@ -178,6 +190,24 @@ describe('selectSweepActions', () => {
     );
     expect(actions.expire).toEqual(['a']);
     expect(actions.startHolding).toEqual(['b']);
+  });
+
+  it('expires an unclaimed click at its claim deadline, holding or waitlisted, and hands its seat on', () => {
+    const claimDeadline = new Date(OPENING.getTime() + 10 * 60_000);
+    const requests = [
+      request('a', { holdingSince: OPENING, claimDeadline }),
+      request('b', { requestedAt: hoursAfterOpening(0.01), claimDeadline }),
+      request('c', { requestedAt: hoursAfterOpening(0.02) }),
+      request('d', { requestedAt: hoursAfterOpening(0.03), claimDeadline, withdrawnAt: OPENING }),
+      request('e', { requestedAt: hoursAfterOpening(0.04), claimDeadline, paymentStatus: 'paid' }),
+    ];
+    const seats = { solo: 2, relay: 0 };
+    const beforeDeadline = new Date(claimDeadline.getTime() - 1);
+    expect(selectSweepActions(requests, seats, beforeDeadline).expire).toEqual([]);
+    const atDeadline = selectSweepActions(requests, seats, claimDeadline);
+    expect(atDeadline.expire).toEqual(['a', 'b']);
+    expect(atDeadline.startHolding).toEqual(['c']);
+    expect(atDeadline.remindPayment).toEqual([]);
   });
 
   it('expires nothing a minute before the deadline, and sends the reminder from 24 hours before it', () => {

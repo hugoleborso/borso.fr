@@ -78,6 +78,13 @@
       "when": 1797046293001,
       "tag": "0010_paid_amount",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797323877053,
+      "tag": "0011_click_first",
+      "breakpoints": true
     }
   ]
 }

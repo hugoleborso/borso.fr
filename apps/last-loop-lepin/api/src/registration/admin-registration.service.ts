@@ -1,4 +1,4 @@
-import { collectAccountsById } from '../auth/auth.service';
+import { collectAccountsById, getAccountWithProfile } from '../auth/auth.service';
 import { getEditionSettings } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
@@ -20,11 +20,13 @@ import {
   withdrawRequest,
 } from './registration-facts.service';
 import { buildPaymentRefusal } from './registration-failure.core';
+import { isRequestClaimed, listRequestAccountIds } from './shotgun-claim.core';
 import {
   buildPaymentChange,
   compareAdminRows,
   isRequestPaid,
   projectAdminRegistrationRow,
+  selectRunnerProfileRefusal,
   selectUnpayableRequestRefusal,
 } from './registration.core';
 import {
@@ -50,31 +52,32 @@ export async function listRegistrations(
   const facts = await readEditionFacts(editionSlug, now);
   const teams = await listEditionTeams(editionSlug);
   const teamViews = await buildTeamViews(teams, facts.requests, facts);
-  const accounts = await collectAccountsById(facts.requests.map((request) => request.accountId));
+  const accounts = await collectAccountsById(facts.requests.flatMap(listRequestAccountIds));
   const signed = collectSignedAccountIds(facts.waivers);
   return facts.requests
-    .map((request) =>
-      projectAdminRegistrationRow({
+    .map((request) => {
+      const owner = accounts.get(request.accountId ?? '');
+      return projectAdminRegistrationRow({
         request,
         allocation: getAllocation(facts, request.id),
-        displayName: accounts.get(request.accountId)?.displayName ?? '',
-        email: accounts.get(request.accountId)?.email ?? '',
+        displayName: owner?.displayName ?? '',
+        email: owner?.email ?? '',
         team: request.teamId === null ? null : (teamViews.get(request.teamId) ?? null),
-        hasSignedWaiver: signed.has(request.accountId),
+        hasSignedWaiver: signed.has(request.accountId ?? ''),
         bib:
           request.runnerSlug === null
             ? null
             : (facts.bibByRunnerSlug.get(request.runnerSlug) ?? null),
-      }),
-    )
+      });
+    })
     .toSorted(compareAdminRows);
 }
 
 async function selectConfirmedRunnerName(request: ShotgunRequestRecord): Promise<string> {
   const team = request.teamId === null ? null : await findTeam(request.teamId);
   if (team !== null) return team.name;
-  const accounts = await collectAccountsById([request.accountId]);
-  return accounts.get(request.accountId)?.displayName ?? request.paymentReference;
+  const [owner] = (await collectAccountsById(listRequestAccountIds(request))).values();
+  return owner?.displayName ?? request.paymentReference;
 }
 
 export interface SettledRegistration {
@@ -92,9 +95,11 @@ function describeSettled(request: ShotgunRequestRecord): SettledRegistration {
 }
 
 async function listConfirmedAccountIds(request: ShotgunRequestRecord): Promise<readonly string[]> {
-  if (request.teamId === null) return [request.accountId];
+  if (request.teamId === null) return listRequestAccountIds(request);
   const members = await listMembersOfTeams([request.teamId]);
-  return [...new Set([request.accountId, ...members.map((member) => member.accountId)])];
+  return [
+    ...new Set([...listRequestAccountIds(request), ...members.map((member) => member.accountId)]),
+  ];
 }
 
 async function pushBibConfirmed(request: ShotgunRequestRecord, now: Date): Promise<void> {
@@ -126,9 +131,14 @@ async function settlePayment(
   const pending = await getRequestById(requestId);
   const displayName = await selectConfirmedRunnerName(pending);
   const settings = await getEditionSettings(pending.editionSlug);
+  const ownerProfile =
+    pending.accountId === null ? null : await getAccountWithProfile(pending.accountId);
   return settleRequestInOneTransaction(requestId, async (executor, request) => {
+    if (!isRequestClaimed(request)) throw refusePayment('request-unclaimed');
     const refusal = selectUnpayableRequestRefusal(request, settings);
     if (refusal !== null) throw refusePayment(refusal);
+    const profileRefusal = selectRunnerProfileRefusal(ownerProfile, settings.requiresLicenceOrPps);
+    if (profileRefusal !== null) throw refusePayment(profileRefusal);
     const runnerSlug =
       request.runnerSlug ??
       (

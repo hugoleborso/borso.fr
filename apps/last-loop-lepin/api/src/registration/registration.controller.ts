@@ -1,9 +1,11 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { requireAccount } from '../auth/auth.middleware';
+import { readSessionAccount, rejectForeignOrigin, requireAccount } from '../auth/auth.middleware';
 import {
+  claimInputSchema,
   editionSlugInputSchema,
   profileInputSchema,
+  requestIdParamSchema,
   shotgunRequestInputSchema,
   teamCodeParamSchema,
   waiverInputSchema,
@@ -20,9 +22,10 @@ import {
   getTeamByCode,
   joinTeam,
   replaceMyProfile,
-  requestSeat,
   withdrawMyRegistration,
 } from './registration.service';
+import { claimShotgunRequest } from './shotgun-claim.service';
+import { requestSeat, requestSeatWithoutAccount } from './shotgun-request.service';
 
 // @FollowsBlueprint controller-public-router
 const editionRegistrationRouter = new Hono().get('/:slug/registration', async (context) => {
@@ -57,16 +60,40 @@ const registrationRouter = new Hono()
   )
   .post(
     '/shotgun-requests',
-    requireAccount,
+    rejectForeignOrigin,
     zValidator('json', shotgunRequestInputSchema, answerInvalidInput),
     async (context) => {
       try {
-        const registration = await requestSeat(
+        const account = await readSessionAccount(context);
+        if (account === null) {
+          const unclaimedRequest = await requestSeatWithoutAccount(
+            context.req.valid('json'),
+            new Date(),
+          );
+          return context.json({ unclaimedRequest }, 201);
+        }
+        const registration = await requestSeat(account.id, context.req.valid('json'), new Date());
+        return context.json({ registration }, 201);
+      } catch (error) {
+        const refusal = answerRegistrationError(error);
+        return context.json(refusal.body, refusal.status);
+      }
+    },
+  )
+  .post(
+    '/shotgun-requests/:id/claim',
+    requireAccount,
+    zValidator('param', requestIdParamSchema, answerInvalidInput),
+    zValidator('json', claimInputSchema, answerInvalidInput),
+    async (context) => {
+      try {
+        const registration = await claimShotgunRequest(
           context.get('accountId'),
-          context.req.valid('json'),
+          context.req.valid('param').id,
+          context.req.valid('json').claimToken,
           new Date(),
         );
-        return context.json({ registration }, 201);
+        return context.json({ registration });
       } catch (error) {
         const refusal = answerRegistrationError(error);
         return context.json(refusal.body, refusal.status);

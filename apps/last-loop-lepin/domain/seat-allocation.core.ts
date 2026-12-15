@@ -22,6 +22,7 @@ export interface SeatRequest {
   readonly expiredAt: Date | null;
   readonly withdrawnAt: Date | null;
   readonly paymentStatus: PaymentStatus;
+  readonly claimDeadline: Date | null;
 }
 
 export interface SeatCounts {
@@ -82,7 +83,10 @@ function isPaid(request: SeatRequest): boolean {
   return request.paymentStatus === 'paid';
 }
 
-function compareByArrival(left: SeatRequest, right: SeatRequest): number {
+export function compareByArrival(
+  left: Pick<SeatRequest, 'id' | 'requestedAt'>,
+  right: Pick<SeatRequest, 'id' | 'requestedAt'>,
+): number {
   const byTime = left.requestedAt.getTime() - right.requestedAt.getTime();
   return byTime === 0 ? left.id.localeCompare(right.id) : byTime;
 }
@@ -185,16 +189,38 @@ function listHoldingIds(
     .map((allocation) => allocation.requestId);
 }
 
+const QUEUED_STATUSES: ReadonlySet<SeatStatus> = new Set(['holding', 'waitlisted']);
+
+function listExpiringIds(
+  requests: readonly SeatRequest[],
+  allocations: readonly SeatAllocation[],
+  now: Date,
+): readonly string[] {
+  const unclaimedPastDeadlineIds = new Set(
+    requests
+      .filter(
+        (request) =>
+          request.claimDeadline !== null && request.claimDeadline.getTime() <= now.getTime(),
+      )
+      .map((request) => request.id),
+  );
+  return allocations
+    .filter(
+      (allocation) =>
+        (isHolding(allocation) && allocation.deadline.getTime() <= now.getTime()) ||
+        (QUEUED_STATUSES.has(allocation.status) &&
+          unclaimedPastDeadlineIds.has(allocation.requestId)),
+    )
+    .map((allocation) => allocation.requestId);
+}
+
 // @FollowsBlueprint domain-shared-selection
 export function selectSweepActions(
   requests: readonly SeatRequest[],
   seats: SeatCounts,
   now: Date,
 ): SweepActions {
-  const expire = listHoldingIds(
-    allocateSeats(requests, seats, now),
-    (allocation) => allocation.deadline.getTime() <= now.getTime(),
-  );
+  const expire = listExpiringIds(requests, allocateSeats(requests, seats, now), now);
   const expiring = new Set(expire);
   const afterExpiry = requests.filter((request) => !expiring.has(request.id));
   const writtenHolderIds = new Set(

@@ -24,7 +24,7 @@ import {
   buildShotgunFormDefaults,
   buildShotgunRequestPayload,
   isKindFull,
-  isShotgunFormComplete,
+  isShotgunFormReady,
   listOfferedKinds,
   selectKindLabelKey,
   selectKindTabState,
@@ -49,6 +49,7 @@ interface ShotgunFormProps {
   readonly profile: RunnerProfileDto | null;
   readonly waiverVersion: string;
   readonly isOpen: boolean;
+  readonly isSignedIn: boolean;
 }
 
 // @FollowsBlueprint organism-form
@@ -58,6 +59,7 @@ export function ShotgunForm({
   profile,
   waiverVersion,
   isOpen,
+  isSignedIn,
 }: ShotgunFormProps) {
   const { t } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
@@ -69,6 +71,14 @@ export function ShotgunForm({
     defaultValues: buildShotgunFormDefaults(profile),
     onSubmit: async ({ value }) => {
       setFailure(null);
+      if (!isSignedIn) {
+        await requestSeat
+          .mutateAsync(buildShotgunRequestPayload(editionSlug, value))
+          .catch((error: unknown) => {
+            setFailure(selectRegistrationErrorKey(error));
+          });
+        return;
+      }
       await replaceProfile
         .mutateAsync(buildProfilePayload(value))
         .then(async () => requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, value)))
@@ -85,7 +95,7 @@ export function ShotgunForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const isComplete = isShotgunFormComplete(values, settings.requiresLicenceOrPps);
+  const isComplete = isShotgunFormReady(values, settings.requiresLicenceOrPps, isSignedIn);
   const isChosenKindFull = isOpen && isKindFull(settings, values.kind);
 
   return (
@@ -130,21 +140,23 @@ export function ShotgunForm({
           {t('shotgun.relay-team-size', { size: settings.relayTeamSize })}
         </p>
       </Show>
-      <RunnerProfileFields
-        idPrefix={ID_PREFIX}
-        values={values}
-        requiresLicenceOrPps={settings.requiresLicenceOrPps}
-        onFieldChange={(name, value) => {
-          form.setFieldValue(name, value);
-        }}
-      />
-      <WaiverConsent
-        id={`${ID_PREFIX}-waiver`}
-        isChecked={values.hasAcceptedWaiver}
-        onCheckedChange={(isChecked) => {
-          form.setFieldValue('hasAcceptedWaiver', isChecked);
-        }}
-      />
+      <Show when={isSignedIn}>
+        <RunnerProfileFields
+          idPrefix={ID_PREFIX}
+          values={values}
+          requiresLicenceOrPps={settings.requiresLicenceOrPps}
+          onFieldChange={(name, value) => {
+            form.setFieldValue(name, value);
+          }}
+        />
+        <WaiverConsent
+          id={`${ID_PREFIX}-waiver`}
+          isChecked={values.hasAcceptedWaiver}
+          onCheckedChange={(isChecked) => {
+            form.setFieldValue('hasAcceptedWaiver', isChecked);
+          }}
+        />
+      </Show>
       {listPresent(failure).map((key) => (
         <ErrorText key={key}>{t(key)}</ErrorText>
       ))}

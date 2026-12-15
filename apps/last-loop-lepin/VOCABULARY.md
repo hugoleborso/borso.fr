@@ -50,6 +50,25 @@ Lives in: `api/src/punch/`
 
 Invariants: `api/src/punch/INVARIANTS.md`
 
+## Claim deadline
+
+The moment an unclaimed click is lost: 10 minutes after the server recorded
+it. The sweep expires the click then and its seat goes to the next in line.
+
+Lives in: `domain/registration-limits.core.ts`
+
+Invariants: `api/src/registration/INVARIANTS.md`
+
+## Claim token
+
+The random secret the API answers a signed-out click with. The site keeps it in
+the browser and sends it with the sign-in to claim the click. The API stores
+only its SHA-256.
+
+Lives in: `api/src/registration/`, `site/src/lib/unclaimed-request.utils.ts`
+
+Invariants: `api/src/registration/INVARIANTS.md`
+
 ## Corral
 
 The waiting area where a runner who has finished their loop early stands until
@@ -248,7 +267,8 @@ Invariants: `api/src/punch/INVARIANTS.md`
 ## Shotgun request
 
 One click on "Mon dossard" once the shotgun opens. It is recorded with the
-server time and ranked on read, by that time and then by its id.
+server time and ranked on read, by that time and then by its id. A signed-out
+click is an unclaimed request until an account claims it with its claim token.
 
 Lives in: `api/src/registration/`
 
@@ -304,6 +324,18 @@ bib.
 Lives in: `api/src/registration/`
 
 Invariants: `api/src/registration/INVARIANTS.md`
+
+## Unclaimed request
+
+A shotgun request clicked signed out, with no account yet. It holds its seat or
+its waitlist place from the click, and is lost at its claim deadline. The
+participant claim and the relay team are created when an account claims it.
+
+Lives in: `api/src/registration/shotgun-claim.service.ts`
+
+Invariants: `api/src/registration/INVARIANTS.md`
+
+Not to be confused with: a withdrawn request, which an account gave up.
 
 ## VAPID key pair
 

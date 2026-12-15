@@ -132,6 +132,10 @@ const REGISTRATION_REFUSALS = [
   'waiver-version-unknown',
   'edition-not-found',
   'price-unset',
+  'claim-token-invalid',
+  'click-already-claimed',
+  'claim-expired',
+  'request-unclaimed',
 ] as const;
 
 export type RegistrationRefusalDto = (typeof REGISTRATION_REFUSALS)[number];
@@ -148,6 +152,28 @@ export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey
   const refusal = refusalBodySchema.safeParse(error.body);
   if (!refusal.success) return 'registration.error.generic';
   return `registration.error.${refusal.data.error}`;
+}
+
+export function isRunnerProfileComplete(
+  profile: RunnerProfileDto | null,
+  requiresLicenceOrPps: boolean,
+): boolean {
+  if (profile === null) return false;
+  if (profile.birthDate === null) return false;
+  if (!hasEmergencyContact(profile)) return false;
+  return !requiresLicenceOrPps || profile.licenceOrPpsNumber !== null;
+}
+
+export type UnclaimedStatusLabelKey = SeatStatusLabelKey | 'shotgun.claim.held';
+
+const UNCLAIMED_LABEL_KEY_BY_STATUS: Readonly<Record<SeatStatusDto, UnclaimedStatusLabelKey>> = {
+  ...LABEL_KEY_BY_STATUS,
+  holding: 'shotgun.claim.held',
+};
+
+// @FollowsBlueprint core-label-key
+export function selectUnclaimedStatusLabelKey(status: SeatStatusDto): UnclaimedStatusLabelKey {
+  return UNCLAIMED_LABEL_KEY_BY_STATUS[status];
 }
 
 export function hasEmergencyContact(profile: RunnerProfileDto | null): boolean {

@@ -1,0 +1,424 @@
+import { usePushSender } from '@borso/shared/notifications/web-push';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import {
+  openConnectionsForConcurrentRequests,
+  organiserSessionCookie,
+  runWithWritesToTableHeld,
+  sessionCookieFor,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import {
+  COMPLETE_PROFILE,
+  postJson,
+  REGISTRATION_EDITION,
+  seedRegistrationEdition,
+  SHOTGUN_OPENS_AT,
+  signInRunner,
+  testAccount,
+} from '../../../test/registration-utils';
+import {
+  deviceEndpoint,
+  readSentNotifications,
+  stubPushService,
+  subscribeDevice,
+} from '../../../test/push-utils';
+import { createApp } from '../app';
+import { getDatabase } from '../database/client';
+import { sweepRegistrations } from './registration-sweep.service';
+import { editionParticipantClaimsTable } from './registration.schema';
+
+const unclaimedSchema = z.object({
+  unclaimedRequest: z.object({
+    requestId: z.string(),
+    editionSlug: z.string(),
+    kind: z.string(),
+    status: z.string(),
+    rank: z.number().nullable(),
+    waitlistPosition: z.number().nullable(),
+    claimDeadline: z.string().nullable(),
+    claimToken: z.string(),
+  }),
+});
+
+const registrationSchema = z.object({
+  registration: z.object({
+    requestId: z.string(),
+    role: z.string(),
+    status: z.string(),
+    rank: z.number().nullable(),
+    deadline: z.string().nullable(),
+    team: z.object({ name: z.string(), code: z.string() }).nullable(),
+  }),
+});
+
+const refusalSchema = z.object({ error: z.string() });
+const adminRowsSchema = z.object({
+  registrations: z.array(
+    z.object({ requestId: z.string(), status: z.string(), displayName: z.string() }),
+  ),
+});
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
+const AFTER_OPENING = new Date(SHOTGUN_OPENS_AT.getTime() + 1_000);
+const FORGED_TOKEN = 'A'.repeat(43);
+
+function atOffset(milliseconds: number): Date {
+  return new Date(AFTER_OPENING.getTime() + milliseconds);
+}
+
+async function expectRefusals(answers: readonly Response[], reason: string) {
+  for (const answer of answers) {
+    expect(answer.status).toBe(422);
+    expect(refusalSchema.parse(await answer.json()).error).toBe(reason);
+  }
+}
+
+// @FollowsBlueprint test-back-e2e
+describe('shotgun claim', () => {
+  const app = createApp();
+
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
+  beforeEach(async () => {
+    vi.setSystemTime(AFTER_OPENING);
+    await truncateAllTables();
+  });
+
+  afterEach(() => {
+    usePushSender(null);
+  });
+
+  async function clickSignedOut(offset: number, body: Record<string, unknown> = { kind: 'solo' }) {
+    vi.setSystemTime(atOffset(offset));
+    const answer = await app.request('/api/shotgun-requests', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ editionSlug: REGISTRATION_EDITION, ...body }),
+    });
+    expect(answer.status).toBe(201);
+    return unclaimedSchema.parse(await answer.json()).unclaimedRequest;
+  }
+
+  async function clickSignedIn(name: string, offset: number) {
+    vi.setSystemTime(atOffset(offset));
+    await postJson(app, '/api/shotgun-requests', await signInRunner(app, name), {
+      editionSlug: REGISTRATION_EDITION,
+      kind: 'solo',
+    });
+  }
+
+  async function claim(cookie: string, requestId: string, claimToken: string) {
+    return postJson(app, `/api/shotgun-requests/${requestId}/claim`, cookie, { claimToken });
+  }
+
+  async function readMine(cookie: string) {
+    const answer = await app.request(`/api/me/registration?editionSlug=${REGISTRATION_EDITION}`, {
+      headers: { cookie },
+    });
+    return registrationSchema.parse(await answer.json()).registration;
+  }
+
+  async function readAdminRows() {
+    const answer = await app.request(
+      `/api/admin/registrations?editionSlug=${REGISTRATION_EDITION}`,
+      { headers: { cookie: await organiserSessionCookie() } },
+    );
+    return adminRowsSchema.parse(await answer.json()).registrations;
+  }
+
+  it('takes a signed-out click, holds its seat from the click and answers its claim token', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0);
+    expect(click).toMatchObject({
+      editionSlug: REGISTRATION_EDITION,
+      kind: 'solo',
+      status: 'holding',
+      rank: 1,
+      waitlistPosition: null,
+      claimDeadline: atOffset(10 * MINUTE_MS).toISOString(),
+    });
+    expect(click.claimToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const seats = await app.request(`/api/editions/${REGISTRATION_EDITION}/registration`);
+    expect(await seats.json()).toMatchObject({ registration: { soloSeatsLeft: 1 } });
+  });
+
+  it('answers a signed-out click past the seats with its place on the waiting list', async () => {
+    await seedRegistrationEdition({ soloSeats: 1 });
+    await clickSignedIn('camille', 0);
+    expect(await clickSignedOut(1)).toMatchObject({
+      status: 'waitlisted',
+      rank: 2,
+      waitlistPosition: 1,
+    });
+  });
+
+  it('refuses a signed-out click before the opening, with the opening time', async () => {
+    await seedRegistrationEdition();
+    vi.setSystemTime(new Date(SHOTGUN_OPENS_AT.getTime() - 1_000));
+    const answer = await app.request('/api/shotgun-requests', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ editionSlug: REGISTRATION_EDITION, kind: 'solo' }),
+    });
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toEqual({
+      error: 'shotgun-not-open',
+      opensAt: SHOTGUN_OPENS_AT.toISOString(),
+    });
+  });
+
+  it('moves a claimed click to the account, with its rank and the 72 hours from the click', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0);
+    vi.setSystemTime(atOffset(5 * MINUTE_MS));
+    const camille = await sessionCookieFor(testAccount('camille'));
+    const answer = await claim(camille, click.requestId, click.claimToken);
+    expect(answer.status).toBe(200);
+    const expected = {
+      requestId: click.requestId,
+      role: 'solo',
+      status: 'holding',
+      rank: 1,
+      deadline: atOffset(72 * HOUR_MS).toISOString(),
+    };
+    expect(registrationSchema.parse(await answer.json()).registration).toMatchObject(expected);
+    expect(await readMine(camille)).toMatchObject(expected);
+    const again = await claim(camille, click.requestId, click.claimToken);
+    expect(again.status).toBe(200);
+  });
+
+  it('keeps the seat a signed-out winner holds when the click is claimed, and never bumps a later winner', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0);
+    await clickSignedIn('louis', 1);
+    await clickSignedIn('zoe', 2);
+    vi.setSystemTime(atOffset(9 * MINUTE_MS));
+    const camille = await sessionCookieFor(testAccount('camille'));
+    await claim(camille, click.requestId, click.claimToken);
+    expect(await readMine(camille)).toMatchObject({ status: 'holding', rank: 1 });
+    expect(await readMine(await signInRunner(app, 'louis'))).toMatchObject({
+      status: 'holding',
+      rank: 2,
+    });
+    expect(await readMine(await signInRunner(app, 'zoe'))).toMatchObject({
+      status: 'waitlisted',
+      rank: 3,
+    });
+  });
+
+  it('loses a click nobody claims at its deadline and pushes its seat to the next in line', async () => {
+    await seedRegistrationEdition({ soloSeats: 1 });
+    const click = await clickSignedOut(0);
+    const waiting = await clickSignedOut(1);
+    await clickSignedIn('louis', 2);
+    await subscribeDevice(app, 1, { cookie: await signInRunner(app, 'louis') });
+    const send = stubPushService();
+
+    const atDeadline = atOffset(10 * MINUTE_MS);
+    vi.setSystemTime(atDeadline);
+    const [sweep] = await sweepRegistrations(atDeadline);
+    expect(sweep?.expired).toEqual([click.requestId]);
+    expect(sweep?.seatsWon).toEqual([waiting.requestId]);
+    expect(send).not.toHaveBeenCalled();
+
+    const atSecondDeadline = atOffset(10 * MINUTE_MS + 1);
+    vi.setSystemTime(atSecondDeadline);
+    const [second] = await sweepRegistrations(atSecondDeadline);
+    expect(second?.expired).toEqual([waiting.requestId]);
+    expect(readSentNotifications(send).map((sent) => sent.endpoint)).toEqual([deviceEndpoint(1)]);
+
+    const late = await claim(
+      await sessionCookieFor(testAccount('camille')),
+      click.requestId,
+      click.claimToken,
+    );
+    expect(late.status).toBe(409);
+    expect(refusalSchema.parse(await late.json()).error).toBe('claim-expired');
+  });
+
+  it('refuses a forged token, an unknown request and a click another account claimed', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0);
+    const camille = await sessionCookieFor(testAccount('camille'));
+    const louis = await sessionCookieFor(testAccount('louis'));
+
+    const forged = await claim(camille, click.requestId, FORGED_TOKEN);
+    expect(forged.status).toBe(403);
+    expect(refusalSchema.parse(await forged.json()).error).toBe('claim-token-invalid');
+
+    const unknown = await claim(camille, crypto.randomUUID(), click.claimToken);
+    expect(unknown.status).toBe(404);
+
+    expect((await claim(camille, click.requestId, click.claimToken)).status).toBe(200);
+    const stolen = await claim(louis, click.requestId, click.claimToken);
+    expect(stolen.status).toBe(409);
+    expect(refusalSchema.parse(await stolen.json()).error).toBe('click-already-claimed');
+  });
+
+  it('asks for a signed-in account and a well-formed token before a claim', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0);
+    const anonymous = await app.request(`/api/shotgun-requests/${click.requestId}/claim`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ claimToken: click.claimToken }),
+    });
+    expect(anonymous.status).toBe(401);
+    const camille = await sessionCookieFor(testAccount('camille'));
+    expect((await claim(camille, click.requestId, 'short')).status).toBe(400);
+  });
+
+  it('creates the relay team at the claim, under the team name of the click', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0, { kind: 'relay', teamName: 'Les Lents' });
+    const camille = await sessionCookieFor(testAccount('camille'));
+    const answer = await claim(camille, click.requestId, click.claimToken);
+    expect(registrationSchema.parse(await answer.json()).registration).toMatchObject({
+      role: 'relay-captain',
+      status: 'holding',
+      team: { name: 'Les Lents' },
+    });
+  });
+
+  it('shows an unclaimed click to the organisers with no name, and refuses to mark it paid', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0);
+    expect(await readAdminRows()).toEqual([
+      expect.objectContaining({ requestId: click.requestId, status: 'holding', displayName: '' }),
+    ]);
+    const paid = await postJson(
+      app,
+      `/api/admin/registrations/${click.requestId}/paid`,
+      await organiserSessionCookie(),
+    );
+    expect(paid.status).toBe(409);
+    expect(refusalSchema.parse(await paid.json()).error).toBe('request-unclaimed');
+  });
+
+  async function claimSignedOutClick() {
+    const click = await clickSignedOut(0);
+    const camille = await sessionCookieFor(testAccount('camille'));
+    expect((await claim(camille, click.requestId, click.claimToken)).status).toBe(200);
+    const organiser = await organiserSessionCookie();
+    return {
+      declareTransfer: async () =>
+        postJson(app, '/api/me/registration/transfer-declared', camille, {
+          editionSlug: REGISTRATION_EDITION,
+        }),
+      markPaid: async () =>
+        postJson(app, `/api/admin/registrations/${click.requestId}/paid`, organiser),
+    };
+  }
+
+  it('refuses the transfer declaration and the mark-paid of a claimed click until the runner details are complete', async () => {
+    await seedRegistrationEdition();
+    const { declareTransfer, markPaid } = await claimSignedOutClick();
+    await expectRefusals([await declareTransfer(), await markPaid()], 'profile-incomplete');
+    await signInRunner(app, 'camille');
+    expect((await declareTransfer()).status).toBe(200);
+    expect((await markPaid()).status).toBe(200);
+  });
+
+  it('refuses the transfer declaration and the mark-paid of a claimed click without the licence the edition asks for', async () => {
+    await seedRegistrationEdition({ requiresLicenceOrPps: true });
+    const { declareTransfer, markPaid } = await claimSignedOutClick();
+    await signInRunner(app, 'camille');
+    await expectRefusals([await declareTransfer(), await markPaid()], 'licence-required');
+    await signInRunner(app, 'camille', { ...COMPLETE_PROFILE, licenceOrPpsNumber: 'PPS-123' });
+    expect((await declareTransfer()).status).toBe(200);
+    expect((await markPaid()).status).toBe(200);
+  });
+
+  it.each([
+    { order: 'the newer token first', tokens: ['newer', 'older'] as const },
+    { order: 'the older token first', tokens: ['older', 'newer'] as const },
+  ])(
+    'keeps the oldest click of an account that claims two tokens, with $order',
+    async ({ tokens }) => {
+      await seedRegistrationEdition();
+      const clicks = { older: await clickSignedOut(0), newer: await clickSignedOut(1) };
+      const camille = await sessionCookieFor(testAccount('camille'));
+      vi.setSystemTime(atOffset(2 * MINUTE_MS));
+      for (const token of tokens) {
+        const answer = await claim(camille, clicks[token].requestId, clicks[token].claimToken);
+        expect(answer.status).toBe(200);
+      }
+      expect(await readMine(camille)).toMatchObject({
+        requestId: clicks.older.requestId,
+        status: 'holding',
+        rank: 1,
+      });
+      const statusById = Object.fromEntries(
+        (await readAdminRows()).map((row) => [row.requestId, row.status]),
+      );
+      expect(statusById).toEqual({
+        [clicks.older.requestId]: 'holding',
+        [clicks.newer.requestId]: 'withdrawn',
+      });
+    },
+  );
+
+  it('keeps the click a signed-in runner made before a click the same person claims later', async () => {
+    await seedRegistrationEdition();
+    await clickSignedIn('camille', 0);
+    const click = await clickSignedOut(1);
+    const camille = await signInRunner(app, 'camille');
+    const mine = await readMine(camille);
+    expect((await claim(camille, click.requestId, click.claimToken)).status).toBe(200);
+    expect(await readMine(camille)).toMatchObject({ requestId: mine.requestId, status: 'holding' });
+  });
+
+  it('claims one token once when two accounts send it at once', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0);
+    const camille = await sessionCookieFor(testAccount('camille'));
+    const louis = await sessionCookieFor(testAccount('louis'));
+    await openConnectionsForConcurrentRequests();
+    const answers = await runWithWritesToTableHeld(
+      'edition_participant_claims',
+      2,
+      async () =>
+        await Promise.all([
+          claim(camille, click.requestId, click.claimToken),
+          claim(louis, click.requestId, click.claimToken),
+        ]),
+    );
+    expect(answers.map((answer) => answer.status).toSorted((left, right) => left - right)).toEqual([
+      200, 409,
+    ]);
+    expect(await getDatabase().select().from(editionParticipantClaimsTable)).toHaveLength(1);
+  });
+
+  it('keeps one click for an account that claims two tokens at once', async () => {
+    await seedRegistrationEdition();
+    const older = await clickSignedOut(0);
+    const newer = await clickSignedOut(1);
+    const camille = await sessionCookieFor(testAccount('camille'));
+    await openConnectionsForConcurrentRequests();
+    const answers = await runWithWritesToTableHeld(
+      'edition_participant_claims',
+      2,
+      async () =>
+        await Promise.all([
+          claim(camille, newer.requestId, newer.claimToken),
+          claim(camille, older.requestId, older.claimToken),
+        ]),
+    );
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+    expect(await getDatabase().select().from(editionParticipantClaimsTable)).toEqual([
+      expect.objectContaining({
+        accountId: testAccount('camille').id,
+        shotgunRequestId: older.requestId,
+      }),
+    ]);
+    expect(await readMine(camille)).toMatchObject({ requestId: older.requestId });
+  });
+});

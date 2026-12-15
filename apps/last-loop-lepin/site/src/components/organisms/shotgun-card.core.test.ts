@@ -9,7 +9,11 @@ import {
   countOfferedSeats,
   isKindFull,
   isProfileFormComplete,
+  formatMinutesAndSeconds,
+  isClickFormComplete,
   isShotgunFormComplete,
+  isShotgunFormReady,
+  isShotgunFormShown,
   listOfferedKinds,
   selectKindLabelKey,
   selectKindTabState,
@@ -225,6 +229,55 @@ describe('isShotgunFormComplete', () => {
 
   it('checks the profile last', () => {
     expect(isShotgunFormComplete({ ...FILLED, birthDate: '' }, false)).toBe(false);
+  });
+});
+
+describe('isClickFormComplete', () => {
+  it('lets a solo click through, and a relay click only with a team name', () => {
+    expect(isClickFormComplete({ kind: 'solo', teamName: '' })).toBe(true);
+    expect(isClickFormComplete({ kind: 'relay', teamName: ' ' })).toBe(false);
+    expect(isClickFormComplete({ kind: 'relay', teamName: 'Lacustres' })).toBe(true);
+  });
+});
+
+describe('isShotgunFormReady', () => {
+  it('asks a signed-out visitor only for the kind and a relay team name', () => {
+    const empty = { ...FILLED, birthDate: '', hasAcceptedWaiver: false };
+    expect(isShotgunFormReady(empty, true, false)).toBe(true);
+    expect(isShotgunFormReady({ ...empty, kind: 'relay' }, false, false)).toBe(false);
+    expect(isShotgunFormReady(empty, false, true)).toBe(false);
+    expect(isShotgunFormReady(FILLED, false, true)).toBe(true);
+  });
+});
+
+describe('isShotgunFormShown', () => {
+  const SIGNED_OUT = {
+    isSignedOut: true,
+    hasReadSignedInState: false,
+    hasRegistration: false,
+    hasLiveUnclaimedRequest: false,
+  };
+  const SIGNED_IN = { ...SIGNED_OUT, isSignedOut: false, hasReadSignedInState: true };
+
+  it('shows the click to a signed-out visitor until this browser holds a click to claim', () => {
+    expect(isShotgunFormShown(SIGNED_OUT)).toBe(true);
+    expect(isShotgunFormShown({ ...SIGNED_OUT, hasLiveUnclaimedRequest: true })).toBe(false);
+  });
+
+  it('shows the click to a signed-in runner with no registration, once both are read', () => {
+    expect(isShotgunFormShown(SIGNED_IN)).toBe(true);
+    expect(isShotgunFormShown({ ...SIGNED_IN, hasReadSignedInState: false })).toBe(false);
+    expect(isShotgunFormShown({ ...SIGNED_IN, hasRegistration: true })).toBe(false);
+    expect(isShotgunFormShown({ ...SIGNED_IN, hasLiveUnclaimedRequest: true })).toBe(false);
+  });
+});
+
+describe('formatMinutesAndSeconds', () => {
+  it('shows the time left to claim as minutes and two-digit seconds', () => {
+    expect(formatMinutesAndSeconds(9 * 60_000 + 5_999)).toBe('9:05');
+    expect(formatMinutesAndSeconds(10 * 60_000)).toBe('10:00');
+    expect(formatMinutesAndSeconds(61 * 60_000 + 12_000)).toBe('61:12');
+    expect(formatMinutesAndSeconds(-1)).toBe('0:00');
   });
 });
 

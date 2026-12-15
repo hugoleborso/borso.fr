@@ -12,14 +12,65 @@ Held by: `registration.controller.test.ts` › refuses a click before the openin
 - One person takes one place per edition, solo or in a team, even when two clicks arrive at once.
 Held by: `registration.controller.test.ts` › refuses the second of two clicks one person sends at once
 
-- A click is refused as needing a licence when the edition asks for a licence or PPS number and the profile has none.
+- A signed-in click is refused as needing a licence when the edition asks for one and the profile has none.
 Held by: `registration.controller.test.ts` › refuses a click with licence-required when the switch is on and the number is empty
+
+- A signed-out click is recorded with the server time, holds its seat or waitlist place from that time, and is answered with a claim token.
+Held by: `shotgun-claim.service.test.ts` › takes a signed-out click, holds its seat from the click and answers its claim token
+
+- A signed-out click before the opening is refused, with the opening time.
+Held by: `shotgun-claim.service.test.ts` › refuses a signed-out click before the opening, with the opening time
 
 - 100 clicks at once are each recorded, and ranked by request time then id.
 Held by: `test/race-scenarios/shotgun-2027.test.ts` › records every click once, seats exactly 50 and ranks the rest by time then id
 
 - The shotgun opening is pushed once to the devices that asked for it.
 Held by: `registration-sweep.service.test.ts` › announces the opening once to the devices that asked, during the hour after it
+
+## Unclaimed request
+
+- A claimed click keeps its rank, and its 72 hours count from the click.
+Held by: `shotgun-claim.service.test.ts` › moves a claimed click to the account, with its rank and the 72 hours from the click
+
+- A click claimed later never bumps a runner already shown "seat won".
+Held by: `shotgun-claim.service.test.ts` › keeps the seat a signed-out winner holds when the click is claimed, and never bumps a later winner
+
+- One account keeps its oldest click, whether it claims two tokens one after the other or already holds a place.
+Held by: `shotgun-claim.service.test.ts` › keeps the oldest click of an account that claims two tokens, with $order
+
+- A click claimed later never replaces a place the account already holds from an older click.
+Held by: `shotgun-claim.service.test.ts` › keeps the click a signed-in runner made before a click the same person claims later
+
+- One account claiming two tokens at once keeps one click.
+Held by: `shotgun-claim.service.test.ts` › keeps one click for an account that claims two tokens at once
+
+- The relay team of a signed-out click is created at the claim, under the name given at the click.
+Held by: `shotgun-claim.service.test.ts` › creates the relay team at the claim, under the team name of the click
+
+- A claimed click is neither declared transferred nor marked paid until the runner details are complete.
+Held by: `shotgun-claim.service.test.ts` › refuses the transfer declaration and the mark-paid of a claimed click until the runner details are complete
+
+- A claimed click is neither declared transferred nor marked paid without the licence the edition asks for.
+Held by: `shotgun-claim.service.test.ts` › refuses the transfer declaration and the mark-paid of a claimed click without the licence the edition asks for
+
+- An unclaimed click cannot be marked paid.
+Held by: `shotgun-claim.service.test.ts` › shows an unclaimed click to the organisers with no name, and refuses to mark it paid
+
+## Claim deadline
+
+- A click nobody claims is lost at its claim deadline, 10 minutes after the click, and its seat goes to the next in line with the seat-won push.
+Held by: `shotgun-claim.service.test.ts` › loses a click nobody claims at its deadline and pushes its seat to the next in line
+
+- The sweep expires an unclaimed click at its claim deadline, whether it holds a seat or waits.
+Held by: `domain/seat-allocation.core.test.ts` › expires an unclaimed click at its claim deadline, holding or waitlisted, and hands its seat on
+
+## Claim token
+
+- A claim needs a signed-in account and the click's own token; a forged token, an unknown click and a click another account claimed are refused.
+Held by: `shotgun-claim.service.test.ts` › refuses a forged token, an unknown request and a click another account claimed
+
+- One token is claimed by one account, even when two accounts send it at once.
+Held by: `shotgun-claim.service.test.ts` › claims one token once when two accounts send it at once
 
 ## Seat
 

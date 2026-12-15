@@ -466,6 +466,20 @@
       "title": "Complet",
       "seats": "{{taken}}/{{count}}",
       "waitlist": "Liste d'attente"
+    },
+    "claim": {
+      "status": "Statut",
+      "held": "Dossard réservé",
+      "rank": "Rang",
+      "waitlist-position": "Liste d'attente",
+      "time-left": "Temps pour réclamer",
+      "submit": "Réclamer mon dossard",
+      "submitting": "Réclamation…"
+    },
+    "profile": {
+      "title": "Profil coureur",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…"
     }
   },
   "payment": {
@@ -551,7 +565,7 @@
     "error": {
       "shotgun-not-open": "Le shotgun n'est pas encore ouvert.",
       "relay-unavailable": "Il n'y a pas de dossard relais pour cette édition.",
-      "profile-incomplete": "Complète d'abord tes informations coureur.",
+      "profile-incomplete": "Il manque la date de naissance ou le contact d'urgence du coureur.",
       "licence-required": "Un numéro de licence ou de PPS est demandé pour cette édition.",
       "already-registered": "Tu as déjà une inscription pour cette édition.",
       "not-registered": "Tu n'as pas d'inscription pour cette édition.",
@@ -568,7 +582,11 @@
       "waiver-version-unknown": "Le règlement a changé. Recharge la page et signe à nouveau.",
       "edition-not-found": "Cette édition n'existe pas.",
       "generic": "Une erreur est survenue. Réessaie.",
-      "price-unset": "Le prix de ce dossard n'est pas encore fixé. Renseigne-le dans l'onglet Inscriptions avant de marquer le paiement."
+      "price-unset": "Le prix de ce dossard n'est pas encore fixé. Renseigne-le dans l'onglet Inscriptions avant de marquer le paiement.",
+      "claim-token-invalid": "Ce clic a été fait depuis un autre navigateur.",
+      "click-already-claimed": "Ce clic appartient déjà à un autre compte.",
+      "claim-expired": "Le délai pour réclamer ce clic est passé et le dossard est reparti.",
+      "request-unclaimed": "Ce dossard n'a pas encore de compte. Le paiement attend la connexion du coureur."
     }
   },
   "push": {

@@ -23,7 +23,7 @@ import type {
 
 type ShotgunRequestRow = typeof shotgunRequestsTable.$inferSelect;
 
-function toShotgunRequest(row: ShotgunRequestRow): ShotgunRequestRecord {
+export function toShotgunRequest(row: ShotgunRequestRow): ShotgunRequestRecord {
   return {
     ...row,
     kind: registrationKindSchema.parse(row.kind),
@@ -165,6 +165,7 @@ export async function findParticipantClaim(
   return row === undefined ? null : { ...row, role: participantRoleSchema.parse(row.role) };
 }
 
+// @FollowsBlueprint repository-query
 // @FollowsBlueprint repository-query
 export async function listEditionTeams(editionSlug: string): Promise<readonly Team[]> {
   return getDatabase().select().from(teamsTable).where(eq(teamsTable.editionSlug, editionSlug));

@@ -178,6 +178,17 @@ export interface RegistrationDto {
   readonly waiver: WaiverStatusDto;
 }
 
+export interface UnclaimedRequestDto {
+  readonly requestId: string;
+  readonly editionSlug: string;
+  readonly kind: RegistrationKindDto;
+  readonly status: SeatStatusDto;
+  readonly rank: number | null;
+  readonly waitlistPosition: number | null;
+  readonly claimDeadline: string;
+  readonly claimToken: string;
+}
+
 export interface AdminRegistrationRowDto {
   readonly requestId: string;
   readonly kind: RegistrationKindDto;

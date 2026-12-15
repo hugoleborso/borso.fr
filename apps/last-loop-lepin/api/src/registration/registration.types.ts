@@ -17,7 +17,9 @@ export type ParticipantRole = 'solo' | 'relay-captain' | 'relay-member';
 
 export interface ShotgunRequestRecord extends SeatRequest {
   readonly editionSlug: string;
-  readonly accountId: string;
+  readonly accountId: string | null;
+  readonly claimTokenSha256: string | null;
+  readonly pendingTeamName: string | null;
   readonly teamId: string | null;
   readonly paymentMethod: PaymentMethod;
   readonly paymentReference: string;
@@ -41,8 +43,25 @@ export type ShotgunRequestChange = Partial<
     | 'refundedByAccountId'
     | 'withdrawnAt'
     | 'runnerSlug'
+    | 'accountId'
+    | 'claimDeadline'
+    | 'teamId'
   >
 >;
+
+export type ShotgunRequestOwner =
+  | { readonly kind: 'account'; readonly accountId: string }
+  | { readonly kind: 'browser'; readonly claimTokenSha256: string };
+
+export type RequestClaimStep =
+  | { readonly kind: 'claim' }
+  | { readonly kind: 'already-claimed' }
+  | { readonly kind: 'refused'; readonly reason: RegistrationRefusal };
+
+export interface HeldPlace {
+  readonly claim: ParticipantClaim;
+  readonly request: ShotgunRequestRecord;
+}
 
 export interface ParticipantClaim {
   readonly editionSlug: string;
@@ -93,7 +112,11 @@ export type RegistrationRefusal =
   | 'runner-has-raced'
   | 'request-not-found'
   | 'waiver-version-unknown'
-  | 'price-unset';
+  | 'price-unset'
+  | 'claim-token-invalid'
+  | 'click-already-claimed'
+  | 'claim-expired'
+  | 'request-unclaimed';
 
 export interface TeamMemberView {
   readonly slotIndex: number;
@@ -143,6 +166,17 @@ export interface RegistrationView {
   readonly whatsappUrl: string | null;
   readonly team: TeamView | null;
   readonly waiver: WaiverStatus;
+}
+
+export interface UnclaimedRequestView {
+  readonly requestId: string;
+  readonly editionSlug: string;
+  readonly kind: RegistrationKind;
+  readonly status: SeatStatus;
+  readonly rank: number | null;
+  readonly waitlistPosition: number | null;
+  readonly claimDeadline: string;
+  readonly claimToken: string;
 }
 
 export interface RegistrationFacts {

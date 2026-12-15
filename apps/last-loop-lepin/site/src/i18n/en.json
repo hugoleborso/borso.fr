@@ -466,6 +466,20 @@
       "title": "Full",
       "seats": "{{taken}}/{{count}}",
       "waitlist": "Waiting list"
+    },
+    "claim": {
+      "status": "Status",
+      "held": "Bib reserved",
+      "rank": "Rank",
+      "waitlist-position": "Waiting list",
+      "time-left": "Time left to claim",
+      "submit": "Claim my bib",
+      "submitting": "Claiming…"
+    },
+    "profile": {
+      "title": "Runner profile",
+      "save": "Save",
+      "saving": "Saving…"
     }
   },
   "payment": {
@@ -551,7 +565,7 @@
     "error": {
       "shotgun-not-open": "The shotgun is not open yet.",
       "relay-unavailable": "There are no relay bibs for this edition.",
-      "profile-incomplete": "Complete your runner details first.",
+      "profile-incomplete": "The runner's birth date or emergency contact is missing.",
       "licence-required": "A licence or PPS number is required for this edition.",
       "already-registered": "You already have a registration for this edition.",
       "not-registered": "You have no registration for this edition.",
@@ -568,7 +582,11 @@
       "waiver-version-unknown": "The rules changed. Reload the page and sign again.",
       "edition-not-found": "This edition does not exist.",
       "generic": "Something went wrong. Try again.",
-      "price-unset": "The price of this bib is not set yet. Set it in the Registration tab before you mark the payment."
+      "price-unset": "The price of this bib is not set yet. Set it in the Registration tab before you mark the payment.",
+      "claim-token-invalid": "This click was made from another browser.",
+      "click-already-claimed": "This click already belongs to another account.",
+      "claim-expired": "The time to claim this click has passed and the bib went back into play.",
+      "request-unclaimed": "This bib has no account yet. Payment waits for the runner to sign in."
     }
   },
   "push": {

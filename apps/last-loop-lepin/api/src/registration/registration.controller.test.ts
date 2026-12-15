@@ -102,15 +102,6 @@ describe('registration controller', () => {
     });
   }
 
-  it('asks for a signed-in account before a click', async () => {
-    const answer = await app.request('/api/shotgun-requests', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ editionSlug: REGISTRATION_EDITION, kind: 'solo' }),
-    });
-    expect(answer.status).toBe(401);
-  });
-
   it('refuses a click before the opening and says when it opens', async () => {
     vi.setSystemTime(new Date(SHOTGUN_OPENS_AT.getTime() - 1_000));
     const answer = await click(await signInRunner(app, 'camille'));

@@ -17,10 +17,11 @@ const TEXT_KEYS_BY_PLACE = {
 
 interface SignInPanelProps {
   readonly place: SignInPanelPlace;
+  readonly onSignedIn?: () => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function SignInPanel({ place }: SignInPanelProps) {
+export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
   const { t } = useTranslation();
   const textKeys = TEXT_KEYS_BY_PLACE[place];
   const configuration = useSignInConfiguration();
@@ -44,7 +45,7 @@ export function SignInPanel({ place }: SignInPanelProps) {
           key={clientId}
           clientId={clientId}
           onCredential={(credential) => {
-            signInWithGoogle({ credential });
+            signInWithGoogle({ credential }, { onSuccess: onSignedIn });
           }}
         />
       ))}
@@ -61,7 +62,7 @@ export function SignInPanel({ place }: SignInPanelProps) {
         <TestSignInForm
           isPending={testSignIn.isPending}
           onSubmit={(variables) => {
-            testSignIn.mutate(variables);
+            testSignIn.mutate(variables, { onSuccess: onSignedIn });
           }}
         />
       </Show>

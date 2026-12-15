@@ -192,6 +192,65 @@ Owns:
 - `api/src/ranking/ranking.controller.ts` and test (archived edition top 5 by slug), `api/src/runner/runner.controller.ts` and test (runner by edition and slug, public);
 - `site/src/lib/queries/standings.ts`, `runners.ts`, `editions.ts`, `site/src/i18n/fr.json`, `en.json`.
 
+### S9 `click-first`, the shotgun click before the sign-in
+
+Q.O.D. row 27, Happy path steps 2 and 3, the three new Edge cases and the new Error case. Goal: a runner clicks "Mon dossard" with no account, then signs in with Google, and the click keeps its rank. Smallest change: an unclaimed click is a `shotgun_requests` row with no account, a hashed claim token and a claim deadline. It is ranked, holds its seat and is expired by the same allocation, sweep and handover as any other request. Signing in moves it to the account.
+
+**Rule that must hold.** A click claimed later never bumps a runner already shown "seat won". An unclaimed click counts in the ranking from its server `requested_at`, exactly like a claimed one, and a winner's `holding_since` is written at the click whether or not it has an account.
+
+**Data shape.**
+
+| Table | Change |
+|---|---|
+| `shotgun_requests` | `account_id` becomes nullable: null while the click is unclaimed. Adds `claim_token_sha256` (hex SHA-256 of the token the browser keeps, null for a signed-in click), `claim_deadline` (`requested_at` + 10 minutes while unclaimed, null once claimed or for a signed-in click) and `pending_team_name` (a relay click's team name until the claim creates the team). |
+| `edition_participant_claims`, `teams`, `team_members` | Unchanged. The participant claim, and for a relay the team and the captain slot, are written at the claim instead of at the click. |
+
+DSQL cannot drop a `NOT NULL` (`docs/knowledge/dsql-postgres-compat-gaps.md` §10), and `0006_registration_and_teams.sql` is not on `main` (measured with `git ls-tree origin/main`), so prod has never held a `shotgun_requests` row. Migration `0011_click_first.sql` drops `shotgun_requests` and creates it again with the new shape, then empties `edition_participant_claims`, `payment_reference_claims`, `team_members` and `teams`, whose rows point at the dropped requests. In prod all five tables are empty when it runs, in the same deploy as `0006`. The preview of this pull request loses its test registrations.
+
+```ts
+interface SeatRequest { /* existing fields */ readonly claimDeadline: Date | null }
+interface ShotgunRequestRecord extends SeatRequest { readonly accountId: string | null; readonly claimTokenSha256: string | null; readonly pendingTeamName: string | null; /* existing fields */ }
+interface UnclaimedRequestView { requestId: string; editionSlug: string; kind: RegistrationKind; status: SeatStatus; rank: number | null; waitlistPosition: number | null; claimDeadline: string | null; claimToken: string }
+type RegistrationRefusal = /* existing */ | 'claim-token-invalid' | 'click-already-claimed' | 'claim-expired' | 'request-unclaimed';
+const CLAIM_WINDOW_MINUTES = 10; // domain/registration-limits.core.ts, read by buildClaimDeadline
+```
+
+**Endpoints.**
+
+| Route | Who | Answer |
+|---|---|---|
+| `POST /api/shotgun-requests` | anyone | Signed in: `201 { registration }`, as today. Signed out: `201 { unclaimedRequest }` with the token, shown once. A signed-out click skips the profile and licence checks, which the profile form after the claim asks for. |
+| `POST /api/shotgun-requests/:id/claim` `{ claimToken }` | signed in | `200 { registration }`. `403 claim-token-invalid`, `404 request-not-found`, `409 click-already-claimed` (another account), `409 claim-expired` (deadline passed, expired or withdrawn). The same account claiming the same token again gets its registration. |
+
+**Claim rules**, in one transaction that the database client retries on a conflict abort:
+1. Read the click `FOR UPDATE` and decide with `selectRequestClaimStep` (`shotgun-claim.core.ts`): token, owner, deadline.
+2. Insert the participant claim `(edition_slug, account_id)`. Written: create the team for a relay, then set `account_id`, clear `claim_deadline`, set `team_id`.
+3. Refused by the primary key: the account already holds a place. `isClaimedRequestKept` (`shotgun-claim.core.ts`) keeps the older of the two by `requested_at` then id, except that a paid request and a relay membership are always kept. The click kept takes the participant claim, and the other is withdrawn. The withdrawn click also records the account, so a second claim of that token by the same account answers the registration.
+4. After the commit, `handOverFreedSeats` passes a seat the withdrawal freed to the next in line.
+
+**Code.** The click lives in `shotgun-request.service.ts`, the claim in `shotgun-claim.service.ts`, `shotgun-claim.core.ts` and `shotgun-claim.repository.ts`, so `registration.*` stays under the 300-line lint limit.
+
+**Sweep.** `selectSweepActions` expires an unclaimed request at its claim deadline whether it holds a seat or waits on the list. A holding click's deadline is its claim deadline until it is claimed, then the 72 hours from its `holding_since`. The seat goes to the next in line with the seat-won push the sweep already sends. A seat won by an unclaimed click is pushed to nobody, since the click has no account.
+
+**Site.**
+- `unclaimed-request.utils.ts` keeps one unclaimed request per browser in `deviceStorage` (`last-loop-lepin.unclaimed-request`), parsed with `parseStoredRecord`.
+- The Shotgun page shows the kind switch, the team name and "Mon dossard" to a signed-out visitor. While this browser holds a live unclaimed request, the button is hidden and the page shows the click's status and rank, "Temps pour réclamer" with the minutes and seconds left, and the sign-in panel. A second click from that browser is not possible until the deadline passes.
+- The sign-in panel takes an `onSignedIn` callback. The Shotgun page passes the claim, so the claim follows the sign-in at once. Signed in with a live unclaimed request, the page shows a claim button, for a sign-in made elsewhere or a claim that failed on the network.
+- Signed in with a registration and no emergency contact or birth date, the page shows the profile form (date of birth, emergency contact, phone, licence when the edition asks for it).
+- fr and en, parity test, mobile first at 375 px. Labels and values only (row 23).
+
+**Risks.**
+
+| Risk | Likelihood | Mitigation | Detection |
+|---|---|---|---|
+| Scripted anonymous clicks fill the seats and the waitlist with clicks nobody claims | medium | Each holds its seat 10 minutes at most, then the seat passes on. One unclaimed request per browser is enforced by the site only. Nothing on the server bounds anonymous clicks per person or per IP: the API has no rate limit (`rg -i throttl apps/last-loop-lepin/cdk` prints nothing). | `shotgun_request_claimed` and `shotgun_request_created` wide events, `registration.owner` = `browser`; admin rows with an empty name past 10 minutes |
+| Two claims of one token, or two tokens of one account, at once | medium | Row lock on the click, participant claim by primary key, client retry on 40001 | e2e "claims one token once when two accounts send it at once" and "keeps one click for an account that claims two tokens at once" |
+| A claimed click bumps a runner shown "seat won" | high impact | Rank reads `requested_at`, written at the click; `holding_since` written at the click for a winner | e2e "keeps the seat a signed-out winner holds when the click is claimed, and never bumps a later winner" |
+| A claimed click reaches a paid seat without the runner details or the licence the edition asks for | low | The claim stays unconditional. `transfer-declared` and the organiser's mark-paid refuse with `profile-incomplete` or `licence-required`, the reasons the signed-in click uses, until the profile form after the claim is filled | e2e "refuses the transfer declaration and the mark-paid of a claimed click until the runner details are complete" and "... without the licence the edition asks for" |
+| The migration empties the preview's registrations | certain, preview only | Prod has none yet | the preview deploy log |
+
+**Gates.** `pnpm --filter @borso-app/last-loop-lepin run test:core` at 100 % coverage, `scripts/mutate-changed.sh HEAD apps/last-loop-lepin` at 100, `pnpm --filter @borso-app/last-loop-lepin run test:e2e api/src/registration`, `typecheck`, `lint`, `bash scripts/check-vocabulary-paths.sh`, `bash scripts/check-migration-sql-dsql-compat.sh`.
+
 ## Pattern coherence
 
 - **New dependency:** `google-auth-library` (S3), decided by ADR-2026-12-11T1737. Nothing else is added. Fonts load through a Google Fonts link as `borso-fr` and `skull-king` do, so no `@fontsource` package; the night palette follows the system theme, so no `suncalc`.

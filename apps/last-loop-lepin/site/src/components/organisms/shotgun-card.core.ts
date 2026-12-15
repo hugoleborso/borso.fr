@@ -179,13 +179,40 @@ export function isProfileFormComplete(
 
 const teamNameSchema = z.string().trim().min(1).max(MAXIMUM_TEAM_NAME_LENGTH);
 
+export function isClickFormComplete(values: Pick<ShotgunFormValues, 'kind' | 'teamName'>): boolean {
+  return values.kind === 'solo' || teamNameSchema.safeParse(values.teamName).success;
+}
+
 export function isShotgunFormComplete(
   values: ShotgunFormValues,
   requiresLicenceOrPps: boolean,
 ): boolean {
   if (!values.hasAcceptedWaiver) return false;
-  if (values.kind === 'relay' && !teamNameSchema.safeParse(values.teamName).success) return false;
+  if (!isClickFormComplete(values)) return false;
   return isProfileFormComplete(values, requiresLicenceOrPps);
+}
+
+export function isShotgunFormReady(
+  values: ShotgunFormValues,
+  requiresLicenceOrPps: boolean,
+  isSignedIn: boolean,
+): boolean {
+  if (!isSignedIn) return isClickFormComplete(values);
+  return isShotgunFormComplete(values, requiresLicenceOrPps);
+}
+
+export interface ShotgunPageState {
+  readonly isSignedOut: boolean;
+  readonly hasReadSignedInState: boolean;
+  readonly hasRegistration: boolean;
+  readonly hasLiveUnclaimedRequest: boolean;
+}
+
+// @FollowsBlueprint core-view-intent
+export function isShotgunFormShown(state: ShotgunPageState): boolean {
+  if (state.hasLiveUnclaimedRequest) return false;
+  if (state.isSignedOut) return true;
+  return state.hasReadSignedInState && !state.hasRegistration;
 }
 
 export interface CountdownParts {
@@ -210,6 +237,14 @@ export function splitCountdown(remainingMs: number): CountdownParts {
     minutes: Math.floor((totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE),
     seconds: totalSeconds % SECONDS_PER_MINUTE,
   };
+}
+
+const TWO_DIGITS = 2;
+
+export function formatMinutesAndSeconds(remainingMs: number): string {
+  const { hours, minutes, seconds } = splitCountdown(remainingMs);
+  const totalMinutes = hours * MINUTES_PER_HOUR + minutes;
+  return `${totalMinutes}:${String(seconds).padStart(TWO_DIGITS, '0')}`;
 }
 
 export type SeatsLabelKey = 'shotgun.seats.solo' | 'shotgun.seats.relay';
