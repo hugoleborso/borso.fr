@@ -74,8 +74,16 @@ the same way, with the same interval constant.
 
 **Reference:** this entry's commit.
 
-**Proof it can fail:** the proof is recorded once the dev-server run of this
-change is observed.
+**Proof it can fail:** on the dev server started with
+`scripts/dev-server.sh start last-loop-lepin --as impl-app`, a signed-out
+click at 13:13:56 UTC on 2026-12-15 answered `claimDeadline: 13:23:56`. The
+API log printed one sweep line a minute, and at 13:25:04 the line read
+`"registration.click_lost_count":1`, 68 s after the deadline (measured by the
+sweep's `impl-app` agent). Before the change the dev log printed no sweep line
+at all. Seeding `race-down-to-one-survivor` then `registration-open` left
+`/api/editions/current` on `lepin-2027` and `lepin-2026` finished. The new
+controller test fails with the fixture change commented out (measured,
+1 failed, 6 passed).
 
 **Similar instances:** `grep -rn 'ScheduleExpression\|Schedule(' apps/*/cdk`
 lists the apps with a scheduled Lambda. Each one's `main.dev.ts` should run the
