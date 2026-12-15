@@ -344,6 +344,7 @@
       "deadline": "À payer avant {{date}} {{time}}",
       "bib": "Dossard {{bib}}",
       "confirm": "{{action}} pour {{name}} ?",
+      "confirm-unclaimed": "{{action}} ce clic sans compte ?",
       "action": {
         "paid": "Payé",
         "refunded": "Marquer remboursé",
@@ -471,6 +472,7 @@
     },
     "claim": {
       "status": "Statut",
+      "kind": "Formule",
       "held": "Dossard réservé",
       "rank": "Rang",
       "waitlist-position": "Liste d'attente",
@@ -497,6 +499,7 @@
     "declared": "Virement déclaré le {{date}}",
     "declare": "Virement envoyé",
     "declaring": "Envoi…",
+    "runner-details": "Mes infos coureur",
     "details-pending": "Coordonnées à venir",
     "waitlist-rank": "Rang sur liste d'attente",
     "see-confirmation": "Voir ma confirmation",

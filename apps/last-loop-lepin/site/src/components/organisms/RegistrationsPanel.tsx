@@ -24,6 +24,7 @@ import {
   formatRankLabel,
   isActionDestructive,
   listRowActions,
+  selectActionConfirmKey,
   selectActionLabelKey,
   selectActionVariant,
   selectRowDisplayName,
@@ -53,7 +54,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
     const isConfirmed =
       !isActionDestructive(action) ||
       globalThis.confirm(
-        t('admin.registrations.confirm', {
+        t(selectActionConfirmKey(row), {
           action: t(selectActionLabelKey(action)),
           name: selectRowDisplayName(row, t('admin.registrations.unclaimed')),
         }),

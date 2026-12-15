@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { isPaymentReference } from '@domain/payment-reference.core';
 import {
   MAXIMUM_CONTACT_NAME_LENGTH,
+  MAXIMUM_CLICKS_PER_LOOKUP,
   MAXIMUM_LICENCE_LENGTH,
   MAXIMUM_TEAM_NAME_LENGTH,
   PHONE_PATTERN,
@@ -137,8 +138,6 @@ const CLAIM_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const claimTokenSchema = z.string().regex(CLAIM_TOKEN_PATTERN, 'a claim token');
 
 export const claimInputSchema = z.object({ claimToken: claimTokenSchema });
-
-const MAXIMUM_CLICKS_PER_LOOKUP = 10;
 
 export const unclaimedLookupInputSchema = z.object({
   editionSlug: editionSlugSchema,

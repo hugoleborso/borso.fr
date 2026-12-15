@@ -7,6 +7,7 @@ import {
   formatEuros,
   hasSignedCurrentWaiver,
   isRegistrationConfirmed,
+  isRunnerProfileRefusal,
   isTeamFull,
   isTeamFullySigned,
   requiresWaiverSignature,
@@ -233,5 +234,14 @@ describe('selectUnclaimedStatusLabelKey', () => {
   it('reads a seat held by a signed-out click as reserved, and every other status as usual', () => {
     expect(selectUnclaimedStatusLabelKey('holding')).toBe('shotgun.claim.held');
     expect(selectUnclaimedStatusLabelKey('waitlisted')).toBe('registration.status.waitlisted');
+  });
+});
+
+describe('isRunnerProfileRefusal', () => {
+  it('points a refusal about the runner details to the profile form, and no other', () => {
+    expect(isRunnerProfileRefusal('registration.error.profile-incomplete')).toBe(true);
+    expect(isRunnerProfileRefusal('registration.error.licence-required')).toBe(true);
+    expect(isRunnerProfileRefusal('registration.error.not-holding')).toBe(false);
+    expect(isRunnerProfileRefusal('registration.error.generic')).toBe(false);
   });
 });

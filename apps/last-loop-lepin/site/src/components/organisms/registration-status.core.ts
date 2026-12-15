@@ -153,6 +153,15 @@ export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey
   return `registration.error.${refusal.data.error}`;
 }
 
+const RUNNER_PROFILE_REFUSAL_KEYS: ReadonlySet<RegistrationErrorKey> = new Set([
+  'registration.error.profile-incomplete',
+  'registration.error.licence-required',
+]);
+
+export function isRunnerProfileRefusal(key: RegistrationErrorKey): boolean {
+  return RUNNER_PROFILE_REFUSAL_KEYS.has(key);
+}
+
 export type UnclaimedStatusLabelKey = SeatStatusLabelKey | 'shotgun.claim.held';
 
 const UNCLAIMED_LABEL_KEY_BY_STATUS: Readonly<Record<SeatStatusDto, UnclaimedStatusLabelKey>> = {

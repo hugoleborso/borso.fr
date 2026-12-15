@@ -130,7 +130,7 @@ export function useRequestSeat() {
         queryKey: editionSettingsKeys.public(variables.editionSlug),
       });
       if ('unclaimedRequest' in answer) {
-        keepUnclaimedRequest(deviceStorage, answer.unclaimedRequest, Date.now());
+        keepUnclaimedRequest(deviceStorage, answer.unclaimedRequest);
         queryClient.setQueryData(
           registrationKeys.unclaimed(variables.editionSlug),
           (current: readonly UnclaimedRequestDto[] | undefined) => [

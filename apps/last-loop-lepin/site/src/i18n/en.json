@@ -344,6 +344,7 @@
       "deadline": "Pay before {{date}} {{time}}",
       "bib": "Bib {{bib}}",
       "confirm": "{{action}} for {{name}}?",
+      "confirm-unclaimed": "{{action}} this click with no account?",
       "action": {
         "paid": "Paid",
         "refunded": "Mark refunded",
@@ -471,6 +472,7 @@
     },
     "claim": {
       "status": "Status",
+      "kind": "Format",
       "held": "Bib reserved",
       "rank": "Rank",
       "waitlist-position": "Waiting list",
@@ -497,6 +499,7 @@
     "declared": "Transfer declared on {{date}}",
     "declare": "Transfer sent",
     "declaring": "Sending…",
+    "runner-details": "My runner details",
     "details-pending": "Payment details to come",
     "waitlist-rank": "Waiting list rank",
     "see-confirmation": "See my confirmation",

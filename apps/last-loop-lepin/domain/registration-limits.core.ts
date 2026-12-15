@@ -5,6 +5,7 @@ export const REGISTRATION_KINDS = ['solo', 'relay'] as const satisfies readonly 
 export const PAYMENT_DEADLINE_HOURS = 72;
 export const PAYMENT_REMINDER_HOURS_BEFORE_DEADLINE = 24;
 export const CLAIM_WINDOW_MINUTES = 10;
+export const MAXIMUM_CLICKS_PER_LOOKUP = 10;
 
 export const RELAY_BIB_OFFSET = 1_000;
 

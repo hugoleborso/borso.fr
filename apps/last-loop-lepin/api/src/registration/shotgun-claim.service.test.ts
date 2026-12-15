@@ -2,8 +2,10 @@ import { usePushSender } from '@borso/shared/notifications/web-push';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
+  holdWritesToTable,
   openConnectionsForConcurrentRequests,
   organiserSessionCookie,
+  runSecondWhileFirstWaitsOnHold,
   runWithWritesToTableHeld,
   sessionCookieFor,
   truncateAllTables,
@@ -26,7 +28,12 @@ import {
 import { createApp } from '../app';
 import { getDatabase } from '../database/client';
 import { sweepRegistrations } from './registration-sweep.service';
-import { editionParticipantClaimsTable, paymentReferenceClaimsTable } from './registration.schema';
+import {
+  editionParticipantClaimsTable,
+  paymentReferenceClaimsTable,
+  shotgunRequestsTable,
+  teamsTable,
+} from './registration.schema';
 
 const unclaimedRequestSchema = z.object({
   requestId: z.string(),
@@ -48,6 +55,7 @@ const registrationSchema = z.object({
     status: z.string(),
     rank: z.number().nullable(),
     deadline: z.string().nullable(),
+    paymentReference: z.string(),
     team: z.object({ name: z.string(), code: z.string() }).nullable(),
   }),
 });
@@ -73,6 +81,15 @@ async function expectRefusals(answers: readonly Response[], reason: string) {
     expect(answer.status).toBe(422);
     expect(refusalSchema.parse(await answer.json()).error).toBe(reason);
   }
+}
+
+async function readStoredRows() {
+  const database = getDatabase();
+  return {
+    requests: await database.select().from(shotgunRequestsTable),
+    references: await database.select().from(paymentReferenceClaimsTable),
+    teams: await database.select().from(teamsTable),
+  };
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -134,6 +151,13 @@ describe('shotgun claim', () => {
       headers: { cookie },
     });
     return registrationSchema.parse(await answer.json()).registration;
+  }
+
+  async function withdrawMine(cookie: string) {
+    const answer = await postJson(app, '/api/me/registration/withdraw', cookie, {
+      editionSlug: REGISTRATION_EDITION,
+    });
+    expect(answer.status).toBe(200);
   }
 
   async function readAdminRows() {
@@ -554,5 +578,149 @@ describe('shotgun claim', () => {
     expect((await claim(camille, held.requestId, held.claimToken)).status).toBe(200);
     expect(await readMine(camille)).toMatchObject({ requestId: held.requestId, status: 'holding' });
     expect(await lookUpClicks([waitlisted, held])).toEqual([]);
+  });
+
+  it('lets a runner whose place ended click and claim again, under one reference and one stored request', async () => {
+    await seedRegistrationEdition();
+    const camille = await signInRunner(app, 'camille');
+    const references = new Set<string>();
+    for (const round of [1, 2, 3]) {
+      const click = await clickSignedOut(round * MINUTE_MS);
+      const answer = await claim(camille, click.requestId, click.claimToken);
+      expect(answer.status).toBe(200);
+      const claimed = registrationSchema.parse(await answer.json()).registration;
+      expect(claimed).toMatchObject({ requestId: click.requestId, status: 'holding' });
+      references.add(claimed.paymentReference);
+      await withdrawMine(camille);
+      const stored = await readStoredRows();
+      expect(stored.requests).toHaveLength(1);
+      expect(stored.references).toEqual([
+        { reference: claimed.paymentReference, shotgunRequestId: click.requestId },
+      ]);
+    }
+    expect(references.size).toBe(1);
+    vi.setSystemTime(atOffset(4 * MINUTE_MS));
+    const again = await postJson(app, '/api/shotgun-requests', camille, {
+      editionSlug: REGISTRATION_EDITION,
+      kind: 'solo',
+    });
+    expect(again.status).toBe(201);
+    const mine = await readMine(camille);
+    expect(mine).toMatchObject({ status: 'holding', paymentReference: [...references][0] });
+    const stored = await readStoredRows();
+    expect(stored.requests.map((request) => request.id)).toEqual([mine.requestId]);
+    expect(stored.references).toEqual([
+      { reference: mine.paymentReference, shotgunRequestId: mine.requestId },
+    ]);
+  });
+
+  it('ranks the click of a runner whose place ended from its own time, and refuses a runner with a bib', async () => {
+    await seedRegistrationEdition({ soloSeats: 1 });
+    await clickSignedIn('camille', 0);
+    const camille = await signInRunner(app, 'camille');
+    await withdrawMine(camille);
+    await clickSignedIn('louis', 1);
+    await clickSignedIn('camille', 2);
+    expect(await readMine(camille)).toMatchObject({ status: 'waitlisted', rank: 2 });
+    const louis = await readMine(await signInRunner(app, 'louis'));
+    const organiser = await organiserSessionCookie();
+    expect(
+      (await postJson(app, `/api/admin/registrations/${louis.requestId}/paid`, organiser)).status,
+    ).toBe(200);
+    const bib = await postJson(app, '/api/shotgun-requests', await signInRunner(app, 'louis'), {
+      editionSlug: REGISTRATION_EDITION,
+      kind: 'solo',
+    });
+    expect(bib.status).toBe(409);
+    expect(refusalSchema.parse(await bib.json()).error).toBe('already-registered');
+  });
+
+  it('keeps one live place for an account whose place ended when it claims two clicks at once', async () => {
+    await seedRegistrationEdition();
+    await clickSignedIn('camille', 0);
+    const camille = await signInRunner(app, 'camille');
+    const ended = await readMine(camille);
+    await withdrawMine(camille);
+    const older = await clickSignedOut(1);
+    const newer = await clickSignedOut(2);
+    await openConnectionsForConcurrentRequests();
+    const answers = await runWithWritesToTableHeld(
+      'edition_participant_claims',
+      2,
+      async () =>
+        await Promise.all([
+          claim(camille, older.requestId, older.claimToken),
+          claim(camille, newer.requestId, newer.claimToken),
+        ]),
+    );
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+    const live = (await readAdminRows()).filter((row) =>
+      ['holding', 'waitlisted'].includes(row.status),
+    );
+    expect(live.map((row) => row.requestId)).toEqual([older.requestId]);
+    expect(await readMine(camille)).toMatchObject({
+      requestId: older.requestId,
+      paymentReference: ended.paymentReference,
+    });
+    expect((await readStoredRows()).references).toHaveLength(1);
+  });
+
+  it('keeps no team and no reference on a relay click an account drops for a held solo seat', async () => {
+    await seedRegistrationEdition({ relaySeats: 1 });
+    await postJson(app, '/api/shotgun-requests', await signInRunner(app, 'louis'), {
+      editionSlug: REGISTRATION_EDITION,
+      kind: 'relay',
+      teamName: 'Les Rapides',
+    });
+    const relay = await clickSignedOut(1, { kind: 'relay', teamName: 'Les Ours' });
+    const solo = await clickSignedOut(2);
+    const ursula = await sessionCookieFor(testAccount('ursula'));
+    expect((await claim(ursula, relay.requestId, relay.claimToken)).status).toBe(200);
+    const relayReference = (await readMine(ursula)).paymentReference;
+    expect((await claim(ursula, solo.requestId, solo.claimToken)).status).toBe(200);
+    expect(await readMine(ursula)).toMatchObject({
+      requestId: solo.requestId,
+      status: 'holding',
+      paymentReference: relayReference,
+      team: null,
+    });
+    const stored = await readStoredRows();
+    expect(stored.teams.map((team) => team.name)).toEqual(['Les Rapides']);
+    expect(stored.requests.find((request) => request.id === relay.requestId)).toMatchObject({
+      teamId: null,
+      paymentReference: null,
+    });
+    expect(stored.references).toHaveLength(2);
+  });
+
+  it('never deletes a click claimed between the read and the delete of the sweep', async () => {
+    await seedRegistrationEdition();
+    const click = await clickSignedOut(0);
+    const camille = await sessionCookieFor(testAccount('camille'));
+    vi.setSystemTime(atOffset(10 * MINUTE_MS - 1));
+    await openConnectionsForConcurrentRequests();
+    const [sweeps, answer] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('shotgun_requests'),
+      async () => sweepRegistrations(atOffset(10 * MINUTE_MS)),
+      async () => claim(camille, click.requestId, click.claimToken),
+    );
+    expect(answer.status).toBe(200);
+    expect(sweeps[0]?.lost).toEqual([]);
+    expect(await readMine(camille)).toMatchObject({ requestId: click.requestId });
+  });
+
+  it('reads at most 10 clicks in one lookup', async () => {
+    await seedRegistrationEdition();
+    const clicks = Array.from({ length: 11 }, () => ({
+      requestId: crypto.randomUUID(),
+      claimToken: FORGED_TOKEN,
+    }));
+    expect(await lookUpClicks(clicks.slice(0, 10))).toEqual([]);
+    const tooMany = await app.request('/api/shotgun-requests/lookup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ editionSlug: REGISTRATION_EDITION, clicks }),
+    });
+    expect(tooMany.status).toBe(400);
   });
 });

@@ -6,10 +6,12 @@ import {
   buildRequestOwnership,
   hashClaimToken,
   isClaimedRequestKept,
+  isPlaceEnded,
   isRequestClaimed,
   listRequestAccountIds,
   listWithdrawnOnClaim,
   projectUnclaimedRequestView,
+  selectKeptReference,
   selectReadableClicks,
   selectRequestClaimStep,
   selectUnclaimedReadRefusal,
@@ -158,10 +160,22 @@ describe('signed-out clicks', () => {
       }
     });
 
-    it('always keeps a paid place and a relay membership', () => {
-      expect(isClaimedRequestKept(placed('b', 1, 'holding'), held('x', 2, 'withdrawn', true))).toBe(
+    it('always keeps a paid place and a live relay membership', () => {
+      expect(isClaimedRequestKept(placed('b', 1, 'holding'), held('x', 2, 'confirmed', true))).toBe(
         false,
       );
+      expect(isClaimedRequestKept(placed('b', 1, 'holding'), held('x', 2, 'holding', true))).toBe(
+        false,
+      );
+      expect(isClaimedRequestKept(placed('b', 1, 'holding'), held('x', 2, 'withdrawn', true))).toBe(
+        true,
+      );
+      expect(
+        isClaimedRequestKept(placed('b', 1, 'holding'), {
+          ...held('x', 2, 'withdrawn'),
+          role: 'relay-member',
+        }),
+      ).toBe(true);
       expect(
         isClaimedRequestKept(placed('b', 1, 'holding'), {
           ...held('x', 2, 'waitlisted'),
@@ -182,6 +196,23 @@ describe('signed-out clicks', () => {
       for (const ended of ['confirmed', 'expired', 'withdrawn', 'refunded'] as const) {
         expect(listWithdrawnOnClaim(placed('x', 1, ended))).toEqual([]);
       }
+    });
+
+    it('lets a runner click again once the place ended, never while it is live or a bib', () => {
+      for (const ended of ['expired', 'withdrawn', 'refunded'] as const) {
+        expect(isPlaceEnded(ended)).toBe(true);
+      }
+      for (const live of ['holding', 'waitlisted', 'confirmed'] as const) {
+        expect(isPlaceEnded(live)).toBe(false);
+      }
+    });
+
+    it('keeps the reference of a place the account made alone, and draws one otherwise', () => {
+      expect(selectKeptReference(request(), 'camille', false)).toBe('3L-K7QM');
+      expect(selectKeptReference(request(), 'camille', true)).toBeNull();
+      expect(selectKeptReference(request(), 'louis', false)).toBeNull();
+      expect(selectKeptReference(null, 'camille', false)).toBeNull();
+      expect(selectKeptReference(request({ paymentReference: null }), 'camille', false)).toBeNull();
     });
   });
 
@@ -243,10 +274,11 @@ describe('signed-out clicks', () => {
     expect(isRequestClaimed({ ...UNCLAIMED, paymentReference: '3L-AB2C' })).toBe(false);
   });
 
-  it('shows a signed-out clicker the rank, the waiting place, the claim deadline and the token', () => {
+  it('shows a signed-out clicker the rank, the waiting place, the claim deadline it holds and the token', () => {
+    const heldDeadline = new Date(CLAIM_DEADLINE.getTime() + 1);
     expect(
       projectUnclaimedRequestView({
-        request: UNCLAIMED,
+        request: { ...UNCLAIMED, claimDeadline: heldDeadline },
         allocation: { requestId: 'request-1', status: 'waitlisted', rank: 3, deadline: null },
         waitlistPosition: 1,
         claimToken: 'token-of-this-browser',
@@ -258,8 +290,16 @@ describe('signed-out clicks', () => {
       status: 'waitlisted',
       rank: 3,
       waitlistPosition: 1,
-      claimDeadline: CLAIM_DEADLINE.toISOString(),
+      claimDeadline: heldDeadline.toISOString(),
       claimToken: 'token-of-this-browser',
     });
+    expect(
+      projectUnclaimedRequestView({
+        request: { ...UNCLAIMED, claimDeadline: null },
+        allocation: { requestId: 'request-1', status: 'withdrawn', rank: null, deadline: null },
+        waitlistPosition: null,
+        claimToken: 'token-of-this-browser',
+      }).claimDeadline,
+    ).toBeNull();
   });
 });

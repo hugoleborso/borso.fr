@@ -1,8 +1,4 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import {
-  buildPaymentReference,
-  PAYMENT_REFERENCE_CODE_LENGTH,
-} from '@domain/payment-reference.core';
 import { CAPTAIN_SLOT_INDEX } from '@domain/registration-limits.core';
 import { selectWaitlistPosition } from '@domain/seat-allocation.core';
 import { getAccountWithProfile } from '../auth/auth.service';
@@ -16,6 +12,8 @@ import type { DatabaseExecutor } from '../database/client';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { DEFAULT_PAYMENT_METHOD } from './payment-method.core';
+import { claimAccountPlaceWithin, releaseFormerPlaceWithin } from './former-place.service';
+import { settleReferenceWithin, withFreshPaymentReference } from './payment-reference.service';
 import {
   getAllocation,
   readEditionAllocation,
@@ -31,7 +29,6 @@ import {
 import { selectShotgunFailure } from './registration-failure.core';
 import {
   didClaimParticipation,
-  didClaimPaymentReference,
   didStartHolding,
   didTakeTeamSlot,
   insertShotgunRequest,
@@ -53,13 +50,7 @@ import type {
   UnclaimedRequestView,
 } from './registration.types';
 
-const PAYMENT_REFERENCE_ATTEMPTS = 8;
 const CLAIM_TOKEN_BYTES = 32;
-
-// @FollowsBlueprint named-domain-error
-class PaymentReferenceTakenError extends Error {
-  override readonly name = 'PaymentReferenceTakenError';
-}
 
 function buildShotgunRequest(
   id: string,
@@ -120,62 +111,62 @@ export async function didTakeAccountPlaceWithin(
   if (team !== null) await insertTeamWithCaptain(executor, team);
   return true;
 }
-
-export async function claimPaymentReferenceWithin(
-  executor: DatabaseExecutor,
-  reference: string,
-  requestId: string,
-): Promise<void> {
-  if (!(await didClaimPaymentReference(executor, reference, requestId))) {
-    throw new PaymentReferenceTakenError(reference);
-  }
-}
-
-function drawPaymentReference(): string {
-  return buildPaymentReference([...randomBytes(PAYMENT_REFERENCE_CODE_LENGTH)]);
-}
-
-// @FollowsBlueprint service-orchestration
-export async function withFreshPaymentReference<Result>(
-  writeUnderReference: (reference: string) => Promise<Result>,
-): Promise<Result> {
-  for (let attempt = 1; attempt < PAYMENT_REFERENCE_ATTEMPTS; attempt += 1) {
-    try {
-      return await writeUnderReference(drawPaymentReference());
-    } catch (error) {
-      if (!(error instanceof PaymentReferenceTakenError)) throw error;
-    }
-  }
-  return writeUnderReference(drawPaymentReference());
+interface AccountClick {
+  readonly accountId: string;
+  readonly input: ShotgunRequestInput;
+  readonly settings: EditionSettings;
+  readonly now: Date;
 }
 
 async function insertAccountRequestUnderReference(
-  accountId: string,
-  input: ShotgunRequestInput,
-  reference: string,
-  now: Date,
+  click: AccountClick,
+  drawnReference: string,
 ): Promise<ShotgunRequestRecord> {
+  const { accountId, input, now } = click;
   const team = buildRequestTeam(input, randomUUID(), accountId, now);
-  const owner = { kind: 'account', accountId } as const;
-  const request = buildShotgunRequest(randomUUID(), owner, input, team?.id ?? null, reference, now);
-  await runInOneTransaction(async (executor) => {
-    if (!(await didTakeAccountPlaceWithin(executor, accountId, request, team))) {
-      throw refuseRegistration('already-registered');
-    }
-    await claimPaymentReferenceWithin(executor, reference, request.id);
+  const requestId = randomUUID();
+  const claim = {
+    editionSlug: input.editionSlug,
+    accountId,
+    role: selectRoleForKind(input.kind),
+    shotgunRequestId: requestId,
+    teamId: team?.id ?? null,
+  };
+  return runInOneTransaction(async (executor) => {
+    const endedPlace = await claimAccountPlaceWithin(executor, claim, click.settings, now);
+    if (team !== null) await insertTeamWithCaptain(executor, team);
+    const reference = await settleReferenceWithin(executor, {
+      accountId,
+      formerPlace: endedPlace,
+      drawnReference,
+      requestId,
+    });
+    const owner = { kind: 'account', accountId } as const;
+    const request = buildShotgunRequest(requestId, owner, input, claim.teamId, reference, now);
     await insertShotgunRequest(executor, request);
+    if (endedPlace !== null) {
+      await releaseFormerPlaceWithin(executor, {
+        request: endedPlace.request,
+        accountId,
+        hadEnded: true,
+      });
+    }
+    return request;
   });
-  return request;
 }
 
 async function insertShotgunRequestOf(
   owner: ShotgunRequestOwner,
   input: ShotgunRequestInput,
+  settings: EditionSettings,
   now: Date,
 ): Promise<ShotgunRequestRecord> {
   if (owner.kind === 'account') {
     return withFreshPaymentReference(async (reference) =>
-      insertAccountRequestUnderReference(owner.accountId, input, reference, now),
+      insertAccountRequestUnderReference(
+        { accountId: owner.accountId, input, settings, now },
+        reference,
+      ),
     );
   }
   const request = buildShotgunRequest(randomUUID(), owner, input, null, null, now);
@@ -200,7 +191,7 @@ async function placeShotgunRequest(
   settings: EditionSettings,
   now: Date,
 ): Promise<ShotgunRequestRecord> {
-  const request = await insertShotgunRequestOf(owner, input, now);
+  const request = await insertShotgunRequestOf(owner, input, settings, now);
   addWideEventFields({
     'registration.event': 'shotgun_request_created',
     'registration.kind': input.kind,

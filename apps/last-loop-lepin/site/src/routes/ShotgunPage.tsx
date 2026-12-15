@@ -31,7 +31,7 @@ import {
   useClaimShotgunRequests,
   useUnclaimedRequests,
 } from '../lib/queries/unclaimed-request.queries';
-import { isClaimOpen } from '../lib/unclaimed-request.utils';
+import { isClaimable } from '../lib/unclaimed-request.utils';
 
 // @FollowsBlueprint route-list-page
 export function ShotgunPage() {
@@ -53,15 +53,14 @@ export function ShotgunPage() {
   const publicSettings = settings.data?.registration ?? null;
   const myRegistration = registration.data?.registration ?? null;
   const myProfile = profile.data?.profile ?? null;
-  const liveUnclaimedRequests = (unclaimed.data ?? []).filter((stored) =>
-    isClaimOpen(stored, nowMs),
-  );
+  const unclaimedRequests = unclaimed.data ?? [];
+  const claimableRequests = unclaimedRequests.filter((stored) => isClaimable(stored, nowMs));
   const formInputs = listWhen(
     isShotgunFormShown({
       isSignedOut,
       hasReadSignedInState: registration.isSuccess && profile.isSuccess,
-      hasRegistration: myRegistration !== null,
-      hasLiveUnclaimedRequest: liveUnclaimedRequests.length > 0,
+      registrationStatus: myRegistration?.status ?? null,
+      hasLiveUnclaimedRequest: claimableRequests.length > 0,
     }),
     { profile: myProfile, waiverVersion: waiver.data?.waiver.version ?? null },
   );
@@ -109,14 +108,15 @@ export function ShotgunPage() {
           </ActionLink>
         </section>
       ))}
-      <Show when={liveUnclaimedRequests.length > 0}>
+      <Show when={unclaimedRequests.length > 0}>
         <UnclaimedRequestPanel
-          unclaimedRequests={liveUnclaimedRequests}
+          unclaimedRequests={unclaimedRequests}
           nowMs={nowMs}
           isSignedIn={isSignedIn}
+          canClaim={claimableRequests.length > 0}
           isClaiming={claim.isPending}
           onClaim={() => {
-            claim.mutate({ editionSlug, unclaimedRequests: liveUnclaimedRequests });
+            claim.mutate({ editionSlug, unclaimedRequests: claimableRequests });
           }}
         />
       </Show>
@@ -138,7 +138,7 @@ export function ShotgunPage() {
           )),
         ),
       )}
-      <Show when={isSignedOut && liveUnclaimedRequests.length === 0}>
+      <Show when={isSignedOut && claimableRequests.length === 0}>
         <SignInPanel place="account" />
       </Show>
     </div>

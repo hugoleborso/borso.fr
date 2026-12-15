@@ -13,6 +13,7 @@ import {
   canDeclareTransfer,
   canWithdraw,
   hasSignedCurrentWaiver,
+  isRunnerProfileRefusal,
   requiresWaiverSignature,
   type RegistrationErrorKey,
   selectRegistrationErrorKey,
@@ -51,6 +52,7 @@ export function PaymentPage() {
   const acceptWaiver = useAcceptWaiver();
   const [hasTickedWaiver, setHasTickedWaiver] = useState(false);
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const [declareFailure, setDeclareFailure] = useState<RegistrationErrorKey | null>(null);
   const myRegistration = registration.data?.registration ?? null;
 
   function reportFailure(error: unknown): void {
@@ -101,10 +103,24 @@ export function PaymentPage() {
               canDeclare={canDeclareTransfer(current)}
               isDeclaring={declareTransfer.isPending}
               onDeclare={() => {
-                setFailure(null);
-                declareTransfer.mutate(editionSlug, { onError: reportFailure });
+                setDeclareFailure(null);
+                declareTransfer.mutate(editionSlug, {
+                  onError: (error) => {
+                    setDeclareFailure(selectRegistrationErrorKey(error));
+                  },
+                });
               }}
             />
+          ))}
+          {listPresent(declareFailure).map((key) => (
+            <div key={key} className="flex flex-col gap-3">
+              <ErrorText>{t(key)}</ErrorText>
+              <Show when={isRunnerProfileRefusal(key)}>
+                <ActionLink href={SHOTGUN_PATH} variant="secondary">
+                  {t('payment.runner-details')}
+                </ActionLink>
+              </Show>
+            </div>
           ))}
           <Show when={current.paymentInstructions === null}>
             <MonoNote>{t('payment.details-pending')}</MonoNote>

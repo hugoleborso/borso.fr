@@ -1,10 +1,13 @@
-import { and, eq, isNull, lte } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { toShotgunRequest } from './registration.repository';
 import {
   editionParticipantClaimsTable,
   participantRoleSchema,
+  paymentReferenceClaimsTable,
   shotgunRequestsTable,
+  teamMembersTable,
+  teamsTable,
 } from './registration.schema';
 import type { HeldPlace, ParticipantClaim } from './registration.types';
 
@@ -55,16 +58,58 @@ export async function didMoveParticipantClaim(
   return written.length > 0;
 }
 
-export async function didDeleteLostClick(id: string, now: Date): Promise<boolean> {
+export async function didDeleteLostClick(id: string): Promise<boolean> {
   const deleted = await getDatabase()
+    .delete(shotgunRequestsTable)
+    .where(and(eq(shotgunRequestsTable.id, id), isNull(shotgunRequestsTable.accountId)))
+    .returning({ id: shotgunRequestsTable.id });
+  return deleted.length > 0;
+}
+
+export async function movePaymentReferenceWithin(
+  executor: DatabaseExecutor,
+  reference: string,
+  toRequestId: string,
+): Promise<void> {
+  await executor
+    .update(paymentReferenceClaimsTable)
+    .set({ shotgunRequestId: toRequestId })
+    .where(eq(paymentReferenceClaimsTable.reference, reference));
+}
+
+// @FollowsBlueprint repository-query
+export async function hasParticipantClaimOn(
+  executor: DatabaseExecutor,
+  shotgunRequestId: string,
+): Promise<boolean> {
+  const rows = await executor
+    .select({ accountId: editionParticipantClaimsTable.accountId })
+    .from(editionParticipantClaimsTable)
+    .where(eq(editionParticipantClaimsTable.shotgunRequestId, shotgunRequestId))
+    .limit(1);
+  return rows.length > 0;
+}
+
+export async function didDeleteUnpaidEndedRequestWithin(
+  executor: DatabaseExecutor,
+  id: string,
+  accountId: string,
+): Promise<boolean> {
+  const deleted = await executor
     .delete(shotgunRequestsTable)
     .where(
       and(
         eq(shotgunRequestsTable.id, id),
-        isNull(shotgunRequestsTable.accountId),
-        lte(shotgunRequestsTable.claimDeadline, now),
+        eq(shotgunRequestsTable.accountId, accountId),
+        isNull(shotgunRequestsTable.paidAt),
+        or(isNotNull(shotgunRequestsTable.withdrawnAt), isNotNull(shotgunRequestsTable.expiredAt)),
       ),
     )
     .returning({ id: shotgunRequestsTable.id });
   return deleted.length > 0;
+}
+
+export async function deleteTeamWithin(executor: DatabaseExecutor, teamId: string): Promise<void> {
+  await executor.delete(teamMembersTable).where(eq(teamMembersTable.teamId, teamId));
+  await executor.delete(teamsTable).where(eq(teamsTable.id, teamId));
 }

@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from './api-error';
 import {
   forgetUnclaimedRequest,
+  isClaimable,
   isClaimOpen,
   isClaimRefusedForGood,
   keepUnclaimedRequest,
   NothingToClaimError,
   readUnclaimedRequests,
-  replaceUnclaimedRequests,
+  replaceLookedUpRequests,
   selectClaimAnswer,
   selectClaimTimeLeftMs,
+  selectShownClaimStatus,
   UNCLAIMED_REQUESTS_STORAGE_KEY,
   type UnclaimedRequestDto,
   type UnclaimedRequestStorage,
@@ -34,9 +36,6 @@ const OTHER_TAB_CLICK: UnclaimedRequestDto = {
   claimToken: 'token-of-the-other-tab',
 };
 
-const BEFORE_DEADLINES_MS = new Date('2027-01-17T11:05:00.000Z').getTime();
-const BETWEEN_DEADLINES_MS = new Date('2027-01-17T11:10:05.000Z').getTime();
-
 function buildStorage(initial: string | null = null) {
   const written = new Map<string, string>();
   if (initial !== null) written.set(UNCLAIMED_REQUESTS_STORAGE_KEY, initial);
@@ -54,58 +53,66 @@ function buildStorage(initial: string | null = null) {
 describe('unclaimed request storage', () => {
   it('keeps every click of this browser, one per tab, and reads them back for their edition only', () => {
     const { storage, written } = buildStorage();
-    keepUnclaimedRequest(storage, CLICK, BEFORE_DEADLINES_MS);
-    keepUnclaimedRequest(storage, OTHER_TAB_CLICK, BEFORE_DEADLINES_MS);
-    keepUnclaimedRequest(storage, { ...CLICK, rank: 3 }, BEFORE_DEADLINES_MS);
+    keepUnclaimedRequest(storage, CLICK);
+    keepUnclaimedRequest(storage, OTHER_TAB_CLICK);
+    keepUnclaimedRequest(storage, { ...CLICK, rank: 3 });
     expect(written.has(UNCLAIMED_REQUESTS_STORAGE_KEY)).toBe(true);
-    expect(readUnclaimedRequests(storage, 'lepin-2027', BEFORE_DEADLINES_MS)).toEqual([
+    expect(readUnclaimedRequests(storage, 'lepin-2027')).toEqual([
       OTHER_TAB_CLICK,
       { ...CLICK, rank: 3 },
     ]);
-    expect(readUnclaimedRequests(storage, 'lepin-2028', BEFORE_DEADLINES_MS)).toEqual([]);
+    expect(readUnclaimedRequests(storage, 'lepin-2028')).toEqual([]);
   });
 
-  it('prunes the clicks past their claim deadline', () => {
-    const { storage, written } = buildStorage(JSON.stringify([CLICK, OTHER_TAB_CLICK]));
-    expect(readUnclaimedRequests(storage, 'lepin-2027', BETWEEN_DEADLINES_MS)).toEqual([
-      OTHER_TAB_CLICK,
-    ]);
-    keepUnclaimedRequest(storage, { ...OTHER_TAB_CLICK, rank: 1 }, BETWEEN_DEADLINES_MS);
-    expect(written.get(UNCLAIMED_REQUESTS_STORAGE_KEY)).toBe(
-      JSON.stringify([{ ...OTHER_TAB_CLICK, rank: 1 }]),
-    );
+  it('keeps a click past its claim deadline until a lookup no longer answers it', () => {
+    const { storage } = buildStorage(JSON.stringify([CLICK, OTHER_TAB_CLICK]));
+    expect(readUnclaimedRequests(storage, 'lepin-2027')).toEqual([CLICK, OTHER_TAB_CLICK]);
+    replaceLookedUpRequests(storage, [CLICK.requestId], []);
+    expect(readUnclaimedRequests(storage, 'lepin-2027')).toEqual([OTHER_TAB_CLICK]);
   });
 
   it('reads nothing on a browser that never clicked, or from entries it cannot parse', () => {
-    expect(readUnclaimedRequests(buildStorage().storage, 'lepin-2027', 0)).toEqual([]);
-    expect(
-      readUnclaimedRequests(buildStorage('[{"requestId":1}]').storage, 'lepin-2027', 0),
-    ).toEqual([]);
+    expect(readUnclaimedRequests(buildStorage().storage, 'lepin-2027')).toEqual([]);
+    expect(readUnclaimedRequests(buildStorage('[{"requestId":1}]').storage, 'lepin-2027')).toEqual(
+      [],
+    );
   });
 
-  it('replaces the clicks of one edition with the ones the server still answers', () => {
-    const otherEdition = { ...OTHER_TAB_CLICK, editionSlug: 'lepin-2028' };
+  it('replaces the clicks a lookup sent with the ones the server still answers, and keeps the others', () => {
+    const otherEdition = {
+      ...OTHER_TAB_CLICK,
+      requestId: '8b3e4d0a-5f6c-4b7d-9e8f-9a0b1c2d3e4f',
+      editionSlug: 'lepin-2028',
+    };
     const { storage } = buildStorage(JSON.stringify([CLICK, OTHER_TAB_CLICK, otherEdition]));
-    replaceUnclaimedRequests(
+    replaceLookedUpRequests(
       storage,
-      'lepin-2027',
+      [CLICK.requestId, OTHER_TAB_CLICK.requestId],
       [{ ...CLICK, status: 'holding' }],
-      BEFORE_DEADLINES_MS,
     );
-    expect(readUnclaimedRequests(storage, 'lepin-2027', BEFORE_DEADLINES_MS)).toEqual([
-      { ...CLICK, status: 'holding' },
-    ]);
-    expect(readUnclaimedRequests(storage, 'lepin-2028', BEFORE_DEADLINES_MS)).toEqual([
-      otherEdition,
+    expect(readUnclaimedRequests(storage, 'lepin-2027')).toEqual([{ ...CLICK, status: 'holding' }]);
+    expect(readUnclaimedRequests(storage, 'lepin-2028')).toEqual([otherEdition]);
+  });
+
+  it('keeps a click another tab stored between the read of a lookup and its answer', () => {
+    const { storage } = buildStorage(JSON.stringify([CLICK]));
+    const sent = readUnclaimedRequests(storage, 'lepin-2027');
+    keepUnclaimedRequest(storage, OTHER_TAB_CLICK);
+    replaceLookedUpRequests(
+      storage,
+      sent.map(({ requestId }) => requestId),
+      [{ ...CLICK, waitlistPosition: 1 }],
+    );
+    expect(readUnclaimedRequests(storage, 'lepin-2027')).toEqual([
+      { ...CLICK, waitlistPosition: 1 },
+      OTHER_TAB_CLICK,
     ]);
   });
 
   it('forgets one click once it is claimed or lost, and keeps the others', () => {
     const { storage } = buildStorage(JSON.stringify([CLICK, OTHER_TAB_CLICK]));
-    forgetUnclaimedRequest(storage, CLICK.requestId, BEFORE_DEADLINES_MS);
-    expect(readUnclaimedRequests(storage, 'lepin-2027', BEFORE_DEADLINES_MS)).toEqual([
-      OTHER_TAB_CLICK,
-    ]);
+    forgetUnclaimedRequest(storage, CLICK.requestId);
+    expect(readUnclaimedRequests(storage, 'lepin-2027')).toEqual([OTHER_TAB_CLICK]);
   });
 });
 
@@ -117,9 +124,25 @@ describe('isClaimOpen', () => {
     expect(isClaimOpen(CLICK, deadlineMs)).toBe(false);
   });
 
-  it('counts the time left to claim down to zero, never below', () => {
+  it('counts the time left to claim down to zero, never below, and none without a deadline', () => {
     expect(selectClaimTimeLeftMs(CLICK, deadlineMs - 61_000)).toBe(61_000);
     expect(selectClaimTimeLeftMs(CLICK, deadlineMs + 1)).toBe(0);
+    expect(selectClaimTimeLeftMs({ ...CLICK, claimDeadline: null }, -61_000)).toBe(0);
+  });
+
+  it('claims an open click that is not withdrawn', () => {
+    expect(isClaimable(CLICK, deadlineMs - 1)).toBe(true);
+    expect(isClaimable(CLICK, deadlineMs)).toBe(false);
+    expect(isClaimable({ ...CLICK, status: 'withdrawn' }, deadlineMs - 1)).toBe(false);
+  });
+
+  it('shows a click past its deadline as expired, and a withdrawn click as withdrawn', () => {
+    expect(selectShownClaimStatus(CLICK, deadlineMs - 1)).toBe('waitlisted');
+    expect(selectShownClaimStatus(CLICK, deadlineMs)).toBe('expired');
+    expect(selectShownClaimStatus({ ...CLICK, status: 'withdrawn' }, deadlineMs - 1)).toBe(
+      'withdrawn',
+    );
+    expect(selectShownClaimStatus({ ...CLICK, status: 'withdrawn' }, deadlineMs)).toBe('withdrawn');
   });
 });
 

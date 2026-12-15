@@ -263,7 +263,7 @@ describe('isShotgunFormShown', () => {
   const SIGNED_OUT = {
     isSignedOut: true,
     hasReadSignedInState: false,
-    hasRegistration: false,
+    registrationStatus: null,
     hasLiveUnclaimedRequest: false,
   };
   const SIGNED_IN = { ...SIGNED_OUT, isSignedOut: false, hasReadSignedInState: true };
@@ -276,8 +276,16 @@ describe('isShotgunFormShown', () => {
   it('shows the click to a signed-in runner with no registration, once both are read', () => {
     expect(isShotgunFormShown(SIGNED_IN)).toBe(true);
     expect(isShotgunFormShown({ ...SIGNED_IN, hasReadSignedInState: false })).toBe(false);
-    expect(isShotgunFormShown({ ...SIGNED_IN, hasRegistration: true })).toBe(false);
     expect(isShotgunFormShown({ ...SIGNED_IN, hasLiveUnclaimedRequest: true })).toBe(false);
+  });
+
+  it('hides the click from a runner with a live place or a bib, and shows it again once the place ended', () => {
+    for (const live of ['waitlisted', 'holding', 'confirmed'] as const) {
+      expect(isShotgunFormShown({ ...SIGNED_IN, registrationStatus: live })).toBe(false);
+    }
+    for (const ended of ['expired', 'withdrawn', 'refunded'] as const) {
+      expect(isShotgunFormShown({ ...SIGNED_IN, registrationStatus: ended })).toBe(true);
+    }
   });
 });
 

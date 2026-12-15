@@ -181,7 +181,7 @@ export interface UnclaimedRequestView {
   readonly status: SeatStatus;
   readonly rank: number | null;
   readonly waitlistPosition: number | null;
-  readonly claimDeadline: string;
+  readonly claimDeadline: string | null;
   readonly claimToken: string;
 }
 

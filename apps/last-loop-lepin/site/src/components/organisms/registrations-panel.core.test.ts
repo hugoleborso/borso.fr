@@ -8,6 +8,7 @@ import {
   selectActionLabelKey,
   selectActionVariant,
   sortRegistrationRows,
+  selectActionConfirmKey,
   selectRowDisplayName,
 } from './registrations-panel.core';
 
@@ -139,5 +140,14 @@ describe('selectRowDisplayName', () => {
   it('names the runner, and labels a click no account has claimed yet', () => {
     expect(selectRowDisplayName({ displayName: 'Camille' }, 'No account yet')).toBe('Camille');
     expect(selectRowDisplayName({ displayName: '' }, 'No account yet')).toBe('No account yet');
+  });
+});
+
+describe('selectActionConfirmKey', () => {
+  it('names the runner in the confirmation, and words it for a click with no account yet', () => {
+    expect(selectActionConfirmKey({ displayName: 'Camille' })).toBe('admin.registrations.confirm');
+    expect(selectActionConfirmKey({ displayName: '' })).toBe(
+      'admin.registrations.confirm-unclaimed',
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { parseStoredList } from '@borso/shared/persistence/browser/stored-value';
 import { z } from 'zod';
 import { ApiError } from './api-error';
+import { listPresent } from './optional.utils';
 
 export interface UnclaimedRequestStorage {
   readonly getItem: (key: string) => string | null;
@@ -16,7 +17,7 @@ const unclaimedRequestSchema = z.object({
   status: z.enum(['waitlisted', 'holding', 'confirmed', 'expired', 'withdrawn', 'refunded']),
   rank: z.number().nullable(),
   waitlistPosition: z.number().nullable(),
-  claimDeadline: z.string(),
+  claimDeadline: z.string().nullable(),
   claimToken: z.string(),
 });
 
@@ -24,12 +25,8 @@ export type UnclaimedRequestDto = z.infer<typeof unclaimedRequestSchema>;
 
 function readEveryUnclaimedRequest(
   storage: Pick<UnclaimedRequestStorage, 'getItem'>,
-  nowMs: number,
 ): readonly UnclaimedRequestDto[] {
-  return parseStoredList(
-    storage.getItem(UNCLAIMED_REQUESTS_STORAGE_KEY),
-    unclaimedRequestSchema,
-  ).filter((stored) => isClaimOpen(stored, nowMs));
+  return parseStoredList(storage.getItem(UNCLAIMED_REQUESTS_STORAGE_KEY), unclaimedRequestSchema);
 }
 
 function writeUnclaimedRequests(
@@ -43,48 +40,45 @@ function writeUnclaimedRequests(
 export function readUnclaimedRequests(
   storage: Pick<UnclaimedRequestStorage, 'getItem'>,
   editionSlug: string,
-  nowMs: number,
 ): readonly UnclaimedRequestDto[] {
-  return readEveryUnclaimedRequest(storage, nowMs).filter(
-    (stored) => stored.editionSlug === editionSlug,
-  );
+  return readEveryUnclaimedRequest(storage).filter((stored) => stored.editionSlug === editionSlug);
 }
 
 export function keepUnclaimedRequest(
   storage: Pick<UnclaimedRequestStorage, 'getItem' | 'setItem'>,
   unclaimedRequest: UnclaimedRequestDto,
-  nowMs: number,
 ): void {
   writeUnclaimedRequests(storage, [
-    ...readEveryUnclaimedRequest(storage, nowMs).filter(
+    ...readEveryUnclaimedRequest(storage).filter(
       (stored) => stored.requestId !== unclaimedRequest.requestId,
     ),
     unclaimedRequest,
   ]);
 }
 
-export function replaceUnclaimedRequests(
+export function replaceLookedUpRequests(
   storage: Pick<UnclaimedRequestStorage, 'getItem' | 'setItem'>,
-  editionSlug: string,
+  sentRequestIds: readonly string[],
   liveRequests: readonly UnclaimedRequestDto[],
-  nowMs: number,
 ): void {
-  writeUnclaimedRequests(storage, [
-    ...readEveryUnclaimedRequest(storage, nowMs).filter(
-      (stored) => stored.editionSlug !== editionSlug,
-    ),
-    ...liveRequests,
-  ]);
+  const sent = new Set(sentRequestIds);
+  const answered = new Map(liveRequests.map((live) => [live.requestId, live]));
+  writeUnclaimedRequests(
+    storage,
+    readEveryUnclaimedRequest(storage).flatMap((stored) => {
+      if (!sent.has(stored.requestId)) return [stored];
+      return listPresent(answered.get(stored.requestId));
+    }),
+  );
 }
 
 export function forgetUnclaimedRequest(
   storage: Pick<UnclaimedRequestStorage, 'getItem' | 'setItem'>,
   requestId: string,
-  nowMs: number,
 ): void {
   writeUnclaimedRequests(
     storage,
-    readEveryUnclaimedRequest(storage, nowMs).filter((stored) => stored.requestId !== requestId),
+    readEveryUnclaimedRequest(storage).filter((stored) => stored.requestId !== requestId),
   );
 }
 
@@ -92,11 +86,29 @@ export function selectClaimTimeLeftMs(
   unclaimedRequest: UnclaimedRequestDto,
   nowMs: number,
 ): number {
+  if (unclaimedRequest.claimDeadline === null) return 0;
   return Math.max(0, new Date(unclaimedRequest.claimDeadline).getTime() - nowMs);
 }
 
 export function isClaimOpen(unclaimedRequest: UnclaimedRequestDto, nowMs: number): boolean {
   return selectClaimTimeLeftMs(unclaimedRequest, nowMs) > 0;
+}
+
+export function isClaimable(unclaimedRequest: UnclaimedRequestDto, nowMs: number): boolean {
+  return unclaimedRequest.status !== 'withdrawn' && isClaimOpen(unclaimedRequest, nowMs);
+}
+
+export type ShownClaimStatus = UnclaimedRequestDto['status'];
+
+// @FollowsBlueprint core-view-intent
+export function selectShownClaimStatus(
+  unclaimedRequest: UnclaimedRequestDto,
+  nowMs: number,
+): ShownClaimStatus {
+  if (unclaimedRequest.status === 'withdrawn' || isClaimOpen(unclaimedRequest, nowMs)) {
+    return unclaimedRequest.status;
+  }
+  return 'expired';
 }
 
 const FINAL_CLAIM_REFUSAL_STATUSES: ReadonlySet<number> = new Set([403, 404, 409]);

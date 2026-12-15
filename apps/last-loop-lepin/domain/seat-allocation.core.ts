@@ -190,7 +190,7 @@ function listHoldingIds(
     .map((allocation) => allocation.requestId);
 }
 
-const QUEUED_STATUSES: ReadonlySet<SeatStatus> = new Set(['holding', 'waitlisted']);
+const LOSABLE_STATUSES: ReadonlySet<SeatStatus> = new Set(['holding', 'waitlisted', 'withdrawn']);
 
 function listLostClickIds(
   requests: readonly SeatRequest[],
@@ -208,7 +208,7 @@ function listLostClickIds(
   return allocateSeats(requests, seats, now)
     .filter(
       (allocation) =>
-        QUEUED_STATUSES.has(allocation.status) && pastClaimDeadlineIds.has(allocation.requestId),
+        LOSABLE_STATUSES.has(allocation.status) && pastClaimDeadlineIds.has(allocation.requestId),
     )
     .map((allocation) => allocation.requestId);
 }

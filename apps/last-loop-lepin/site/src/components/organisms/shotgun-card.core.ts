@@ -9,8 +9,10 @@ import type {
   PublicRegistrationSettingsDto,
   RegistrationKindDto,
   RunnerProfileDto,
+  SeatStatusDto,
 } from '../../lib/race.types';
 import type { NavigationItemState } from '../../routes/route.core';
+import { selectRegistrationStep } from './registration-status.core';
 
 export type ShotgunPhase = 'unscheduled' | 'before-opening' | 'open';
 
@@ -210,15 +212,19 @@ export function isShotgunFormReady(
 export interface ShotgunPageState {
   readonly isSignedOut: boolean;
   readonly hasReadSignedInState: boolean;
-  readonly hasRegistration: boolean;
+  readonly registrationStatus: SeatStatusDto | null;
   readonly hasLiveUnclaimedRequest: boolean;
+}
+
+function canClickAgain(registrationStatus: SeatStatusDto | null): boolean {
+  return registrationStatus === null || selectRegistrationStep(registrationStatus) === 'closed';
 }
 
 // @FollowsBlueprint core-view-intent
 export function isShotgunFormShown(state: ShotgunPageState): boolean {
   if (state.hasLiveUnclaimedRequest) return false;
   if (state.isSignedOut) return true;
-  return state.hasReadSignedInState && !state.hasRegistration;
+  return state.hasReadSignedInState && canClickAgain(state.registrationStatus);
 }
 
 export interface CountdownParts {

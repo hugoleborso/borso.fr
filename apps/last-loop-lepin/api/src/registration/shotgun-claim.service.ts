@@ -26,17 +26,15 @@ import {
   buildClaimTeam,
   hashClaimToken,
   isClaimedRequestKept,
+  isPlaceEnded,
   listWithdrawnOnClaim,
   projectUnclaimedRequestView,
   selectReadableClicks,
   selectRequestClaimStep,
 } from './shotgun-claim.core';
-import {
-  claimPaymentReferenceWithin,
-  didTakeAccountPlaceWithin,
-  insertTeamWithCaptain,
-  withFreshPaymentReference,
-} from './shotgun-request.service';
+import { PlaceRaceError, refuseOnRace, releaseFormerPlaceWithin } from './former-place.service';
+import { settleReferenceWithin, withFreshPaymentReference } from './payment-reference.service';
+import { didTakeAccountPlaceWithin, insertTeamWithCaptain } from './shotgun-request.service';
 import type { UnclaimedLookupInput } from './registration.schema';
 import type {
   HeldPlace,
@@ -45,14 +43,6 @@ import type {
   Team,
   UnclaimedRequestView,
 } from './registration.types';
-
-const SERIALIZATION_FAILURE_CODE = '40001';
-
-// @FollowsBlueprint named-domain-error
-class ClaimRaceError extends Error {
-  override readonly name = 'ClaimRaceError';
-  readonly code = SERIALIZATION_FAILURE_CODE;
-}
 
 interface ClaimOutcome {
   readonly editionSlug: string;
@@ -68,17 +58,21 @@ interface ClaimWrite {
   readonly now: Date;
 }
 
-function refuseOnRace(hasWritten: boolean): void {
-  if (!hasWritten) throw new ClaimRaceError('the place this claim read moved before its write');
-}
-
-async function keepClaimedRequestWithin(write: ClaimWrite): Promise<void> {
-  await claimPaymentReferenceWithin(write.executor, write.reference, write.request.id);
+async function keepClaimedRequestWithin(
+  write: ClaimWrite,
+  formerPlace: HeldPlace | null,
+): Promise<void> {
+  const reference = await settleReferenceWithin(write.executor, {
+    accountId: write.accountId,
+    formerPlace,
+    drawnReference: write.reference,
+    requestId: write.request.id,
+  });
   await updateShotgunRequest(write.executor, write.request.id, {
     accountId: write.accountId,
     claimDeadline: null,
     teamId: write.team?.id ?? null,
-    paymentReference: write.reference,
+    paymentReference: reference,
   });
 }
 
@@ -118,7 +112,12 @@ async function moveHeldPlaceToClaimedRequest(
       await didWithdrawOpenRequestWithin(write.executor, requestId, { withdrawnAt: write.now }),
     );
   }
-  await keepClaimedRequestWithin(write);
+  await keepClaimedRequestWithin(write, held);
+  await releaseFormerPlaceWithin(write.executor, {
+    request: held.request,
+    accountId: write.accountId,
+    hadEnded: isPlaceEnded(heldPlacement.status),
+  });
 }
 
 async function settleHeldPlaceWithin(write: ClaimWrite): Promise<void> {
@@ -127,7 +126,7 @@ async function settleHeldPlaceWithin(write: ClaimWrite): Promise<void> {
     write.request.editionSlug,
     write.accountId,
   );
-  if (held === null) throw new ClaimRaceError('the participant claim vanished before the read');
+  if (held === null) throw new PlaceRaceError('the participant claim vanished before the read');
   const settings = await getEditionSettings(write.request.editionSlug);
   const allocation = await readEditionAllocation(settings, write.now, write.executor);
   const isKept = isClaimedRequestKept(
@@ -153,7 +152,7 @@ async function didWithdrawAClickWithin(write: ClaimWrite): Promise<boolean> {
     write.team,
   );
   if (hasTakenAccountPlace) {
-    await keepClaimedRequestWithin(write);
+    await keepClaimedRequestWithin(write, null);
     return false;
   }
   await settleHeldPlaceWithin(write);

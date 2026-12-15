@@ -102,8 +102,15 @@ function compareByPlacement(left: PlacedRequest, right: PlacedRequest): number {
   return byStatus === 0 ? compareByArrival(left.request, right.request) : byStatus;
 }
 
+const ENDED_STATUSES: ReadonlySet<SeatStatus> = new Set(['expired', 'withdrawn', 'refunded']);
+
+export function isPlaceEnded(status: SeatStatus): boolean {
+  return ENDED_STATUSES.has(status);
+}
+
 // @FollowsBlueprint core-decision
 export function isClaimedRequestKept(claimed: PlacedRequest, held: HeldPlacement): boolean {
+  if (isPlaceEnded(held.status)) return true;
   if (held.role === 'relay-member' || isRequestPaid(held.request)) return false;
   return compareByPlacement(claimed, held) < 0;
 }
@@ -112,6 +119,16 @@ const WITHDRAWABLE_STATUSES: ReadonlySet<SeatStatus> = new Set(['holding', 'wait
 
 export function listWithdrawnOnClaim(held: PlacedRequest): readonly string[] {
   return WITHDRAWABLE_STATUSES.has(held.status) ? [held.request.id] : [];
+}
+
+// @FollowsBlueprint core-decision
+export function selectKeptReference(
+  former: Pick<ShotgunRequestRecord, 'accountId' | 'paymentReference'> | null,
+  accountId: string,
+  isFormerShared: boolean,
+): string | null {
+  if (former === null || isFormerShared || former.accountId !== accountId) return null;
+  return former.paymentReference;
 }
 
 // @FollowsBlueprint core-decision
@@ -187,7 +204,7 @@ export function projectUnclaimedRequestView(facts: UnclaimedRequestFacts): Uncla
     status: facts.allocation.status,
     rank: facts.allocation.rank,
     waitlistPosition: facts.waitlistPosition,
-    claimDeadline: buildClaimDeadline(facts.request.requestedAt).toISOString(),
+    claimDeadline: facts.request.claimDeadline?.toISOString() ?? null,
     claimToken: facts.claimToken,
   };
 }

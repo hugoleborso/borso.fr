@@ -89,6 +89,19 @@ export function formatRankLabel(rank: number | null): string {
   return `#${rank}`;
 }
 
+export type ActionConfirmKey =
+  | 'admin.registrations.confirm'
+  | 'admin.registrations.confirm-unclaimed';
+
+// @FollowsBlueprint core-label-key
+export function selectActionConfirmKey(
+  row: Pick<AdminRegistrationRowDto, 'displayName'>,
+): ActionConfirmKey {
+  return row.displayName === ''
+    ? 'admin.registrations.confirm-unclaimed'
+    : 'admin.registrations.confirm';
+}
+
 export function selectRowDisplayName(
   row: Pick<AdminRegistrationRowDto, 'displayName'>,
   unclaimedLabel: string,

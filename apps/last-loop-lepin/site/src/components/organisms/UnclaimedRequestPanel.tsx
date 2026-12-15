@@ -2,17 +2,22 @@ import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { UnclaimedRequestDto } from '../../lib/unclaimed-request.utils';
-import { selectClaimTimeLeftMs } from '../../lib/unclaimed-request.utils';
+import {
+  isClaimable,
+  selectClaimTimeLeftMs,
+  selectShownClaimStatus,
+} from '../../lib/unclaimed-request.utils';
 import { ReceiptRow } from '../atoms/ReceiptRow';
 import { Show } from '../atoms/Show';
 import { selectUnclaimedStatusLabelKey } from './registration-status.core';
-import { formatMinutesAndSeconds } from './shotgun-card.core';
+import { formatMinutesAndSeconds, selectKindLabelKey } from './shotgun-card.core';
 import { SignInPanel } from './SignInPanel';
 
 interface UnclaimedRequestPanelProps {
   readonly unclaimedRequests: readonly UnclaimedRequestDto[];
   readonly nowMs: number;
   readonly isSignedIn: boolean;
+  readonly canClaim: boolean;
   readonly isClaiming: boolean;
   readonly onClaim: () => void;
 }
@@ -22,6 +27,7 @@ export function UnclaimedRequestPanel({
   unclaimedRequests,
   nowMs,
   isSignedIn,
+  canClaim,
   isClaiming,
   onClaim,
 }: UnclaimedRequestPanelProps) {
@@ -34,8 +40,14 @@ export function UnclaimedRequestPanel({
           className="m-0 flex flex-col border-2 border-ink bg-card px-4"
         >
           <ReceiptRow
+            label={t('shotgun.claim.kind')}
+            value={t(selectKindLabelKey(unclaimedRequest.kind))}
+          />
+          <ReceiptRow
             label={t('shotgun.claim.status')}
-            value={t(selectUnclaimedStatusLabelKey(unclaimedRequest.status))}
+            value={t(
+              selectUnclaimedStatusLabelKey(selectShownClaimStatus(unclaimedRequest, nowMs)),
+            )}
           />
           {listPresent(unclaimedRequest.rank).map((rank) => (
             <ReceiptRow key="rank" label={t('shotgun.claim.rank')} value={String(rank)} />
@@ -47,16 +59,18 @@ export function UnclaimedRequestPanel({
               value={String(position)}
             />
           ))}
-          <ReceiptRow
-            label={t('shotgun.claim.time-left')}
-            value={formatMinutesAndSeconds(selectClaimTimeLeftMs(unclaimedRequest, nowMs))}
-          />
+          <Show when={isClaimable(unclaimedRequest, nowMs)}>
+            <ReceiptRow
+              label={t('shotgun.claim.time-left')}
+              value={formatMinutesAndSeconds(selectClaimTimeLeftMs(unclaimedRequest, nowMs))}
+            />
+          </Show>
         </dl>
       ))}
-      <Show when={!isSignedIn}>
+      <Show when={canClaim && !isSignedIn}>
         <SignInPanel place="account" onSignedIn={onClaim} />
       </Show>
-      <Show when={isSignedIn}>
+      <Show when={canClaim && isSignedIn}>
         <button
           type="button"
           disabled={isClaiming}

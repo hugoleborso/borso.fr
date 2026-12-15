@@ -1,3 +1,4 @@
+import { MAXIMUM_CLICKS_PER_LOOKUP } from '@domain/registration-limits.core';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
@@ -6,7 +7,7 @@ import {
   isClaimRefusedForGood,
   type ClaimOutcome,
   readUnclaimedRequests,
-  replaceUnclaimedRequests,
+  replaceLookedUpRequests,
   selectClaimAnswer,
   type UnclaimedRequestDto,
 } from '../unclaimed-request.utils';
@@ -16,18 +17,25 @@ import { LIVE_STATUS_POLL_INTERVAL_MS } from './standings';
 
 // @FollowsBlueprint query-module
 async function lookUpLiveClicks(editionSlug: string): Promise<readonly UnclaimedRequestDto[]> {
-  const stored = readUnclaimedRequests(deviceStorage, editionSlug, Date.now());
-  if (stored.length === 0) return [];
+  const sent = readUnclaimedRequests(deviceStorage, editionSlug).slice(
+    0,
+    MAXIMUM_CLICKS_PER_LOOKUP,
+  );
+  if (sent.length === 0) return [];
   const response = await api.api['shotgun-requests'].lookup.$post({
     json: {
       editionSlug,
-      clicks: stored.map(({ requestId, claimToken }) => ({ requestId, claimToken })),
+      clicks: sent.map(({ requestId, claimToken }) => ({ requestId, claimToken })),
     },
   });
   if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
   const { unclaimedRequests } = await response.json();
-  replaceUnclaimedRequests(deviceStorage, editionSlug, unclaimedRequests, Date.now());
-  return unclaimedRequests;
+  replaceLookedUpRequests(
+    deviceStorage,
+    sent.map(({ requestId }) => requestId),
+    unclaimedRequests,
+  );
+  return readUnclaimedRequests(deviceStorage, editionSlug);
 }
 
 function hasLiveClicks(unclaimedRequests: readonly UnclaimedRequestDto[] | undefined): boolean {
@@ -50,7 +58,7 @@ async function claimOneClick(unclaimedRequest: UnclaimedRequestDto) {
     json: { claimToken: unclaimedRequest.claimToken },
   });
   if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
-  forgetUnclaimedRequest(deviceStorage, unclaimedRequest.requestId, Date.now());
+  forgetUnclaimedRequest(deviceStorage, unclaimedRequest.requestId);
   return response.json();
 }
 
@@ -61,7 +69,7 @@ async function claimOneClickOutcome(
     return { answer: await claimOneClick(unclaimedRequest), refusal: null };
   } catch (error) {
     if (!isClaimRefusedForGood(error)) throw error;
-    forgetUnclaimedRequest(deviceStorage, unclaimedRequest.requestId, Date.now());
+    forgetUnclaimedRequest(deviceStorage, unclaimedRequest.requestId);
     return { answer: null, refusal: error };
   }
 }

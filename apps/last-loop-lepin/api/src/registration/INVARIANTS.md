@@ -12,6 +12,9 @@ Held by: `registration.controller.test.ts` › refuses a click before the openin
 - One person takes one place per edition, solo or in a team, even when two clicks arrive at once.
 Held by: `registration.controller.test.ts` › refuses the second of two clicks one person sends at once
 
+- A runner whose place ended, by its deadline, a withdrawal or a refund, may click again and ranks from the new click. A runner with a bib may not.
+Held by: `shotgun-claim.service.test.ts` › ranks the click of a runner whose place ended from its own time, and refuses a runner with a bib
+
 - A signed-in click is refused as needing a licence when the edition asks for one and the profile has none.
 Held by: `registration.controller.test.ts` › refuses a click with licence-required when the switch is on and the number is empty
 
@@ -35,11 +38,8 @@ Held by: `shotgun-claim.service.test.ts` › moves a claimed click to the accoun
 - A click claimed later never bumps a runner already shown "seat won".
 Held by: `shotgun-claim.service.test.ts` › keeps the seat a signed-out winner holds when the click is claimed, and never bumps a later winner
 
-- One account keeps its oldest click, whether it claims two tokens one after the other or already holds a place.
+- Of two clicks of one account that rank alike, the account keeps the older, in whichever order it claims them.
 Held by: `shotgun-claim.service.test.ts` › keeps the oldest click of an account that claims two tokens, with $order
-
-- A click claimed later never replaces a place the account already holds from an older click.
-Held by: `shotgun-claim.service.test.ts` › keeps the click a signed-in runner made before a click the same person claims later
 
 - One account claiming two tokens at once keeps one click.
 Held by: `shotgun-claim.service.test.ts` › keeps one click for an account that claims two tokens at once
@@ -47,17 +47,29 @@ Held by: `shotgun-claim.service.test.ts` › keeps one click for an account that
 - One account claiming two clicks at once while it holds a signed-in click keeps exactly one request; the others are withdrawn.
 Held by: `shotgun-claim.service.test.ts` › keeps one request for an account that claims two clicks at once while it holds a signed-in click
 
-- Of two places of one account, the account keeps a paid place, then a relay membership, then a held seat before a waitlist place, then the older.
-Held by: `shotgun-claim.core.test.ts` › keeps a held seat before a waitlist place, whatever their age
+- Of two places of one account, the account keeps a paid place, then a live relay membership, then a held seat before a waitlist place. A place that ended always gives way.
+Held by: `shotgun-claim.core.test.ts` › always keeps a paid place and a live relay membership
 
 - A relay click on the waiting list never drops a held solo seat of the same account.
 Held by: `shotgun-claim.service.test.ts` › keeps a held solo seat over an older relay click on the waiting list
+
+- A place an account drops at a claim keeps no relay team and no payment reference.
+Held by: `shotgun-claim.service.test.ts` › keeps no team and no reference on a relay click an account drops for a held solo seat
+
+- An account whose place ended and that claims two clicks at once keeps one live place.
+Held by: `shotgun-claim.service.test.ts` › keeps one live place for an account whose place ended when it claims two clicks at once
 
 - A browser claims every click it kept, in any order, and the account keeps the best of them.
 Held by: `shotgun-claim.service.test.ts` › claims every click a browser kept in two tabs and keeps the best of them
 
 - Anyone holding a click's token reads its live status; a forged token, an unknown click and a claimed click are left out.
 Held by: `shotgun-claim.service.test.ts` › reads the live status of a signed-out click by its token
+
+- One lookup reads at most 10 clicks.
+Held by: `shotgun-claim.service.test.ts` › reads at most 10 clicks in one lookup
+
+- A browser forgets only the clicks a lookup sent and the server no longer answers, and keeps a click another tab stored meanwhile.
+Held by: `site/src/lib/unclaimed-request.utils.test.ts` › keeps a click another tab stored between the read of a lookup and its answer
 
 - The relay team of a signed-out click is created at the claim, under the name given at the click.
 Held by: `shotgun-claim.service.test.ts` › creates the relay team at the claim, under the team name of the click
@@ -79,8 +91,11 @@ Held by: `shotgun-claim.service.test.ts` › shows an unclaimed click to the org
 - A click nobody claims is lost and deleted at its claim deadline, 10 minutes after the click, and its seat goes to the next in line with the seat-won push.
 Held by: `shotgun-claim.service.test.ts` › loses a click nobody claims at its deadline and pushes its seat to the next in line
 
-- The sweep loses an unclaimed click at its claim deadline, whether it holds a seat or waits.
-Held by: `domain/seat-allocation.core.test.ts` › loses an unclaimed click at its claim deadline, holding or waitlisted, and hands its seat on
+- The sweep loses an unclaimed click at its claim deadline, whether it holds a seat, waits or was withdrawn.
+Held by: `domain/seat-allocation.core.test.ts` › loses an unclaimed click at its claim deadline, holding, waitlisted or withdrawn, and hands its seat on
+
+- The sweep never deletes a click an account claimed after the sweep read it.
+Held by: `shotgun-claim.service.test.ts` › never deletes a click claimed between the read and the delete of the sweep
 
 - A claim past the claim deadline is refused even before the sweep runs.
 Held by: `shotgun-claim.service.test.ts` › refuses a claim one millisecond past the deadline the sweep has not reached yet
@@ -189,8 +204,11 @@ Held by: `registration-sweep.service.test.ts` › pushes the seat to the runner 
 
 ## Payment reference
 
-- No two requests share a reference.
+- No two accounts share a reference.
 Held by: `test/race-scenarios/shotgun-2027.test.ts` › records every click once, seats exactly 50 and ranks the rest by time then id
+
+- An account keeps one reference and one stored request through any number of clicks, claims and withdrawals.
+Held by: `shotgun-claim.service.test.ts` › lets a runner whose place ended click and claim again, under one reference and one stored request
 
 - A reference is drawn when a click is claimed, never at a signed-out click.
 Held by: `shotgun-claim.service.test.ts` › draws the payment reference at the claim, never at a signed-out click

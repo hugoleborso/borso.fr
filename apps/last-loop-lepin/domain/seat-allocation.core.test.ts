@@ -193,7 +193,7 @@ describe('selectSweepActions', () => {
     expect(actions.startHolding).toEqual(['b']);
   });
 
-  it('loses an unclaimed click at its claim deadline, holding or waitlisted, and hands its seat on', () => {
+  it('loses an unclaimed click at its claim deadline, holding, waitlisted or withdrawn, and hands its seat on', () => {
     const claimDeadline = new Date(OPENING.getTime() + 10 * 60_000);
     const requests = [
       request('a', { holdingSince: OPENING, claimDeadline }),
@@ -206,7 +206,7 @@ describe('selectSweepActions', () => {
     const beforeDeadline = new Date(claimDeadline.getTime() - 1);
     expect(selectSweepActions(requests, seats, beforeDeadline).lose).toEqual([]);
     const atDeadline = selectSweepActions(requests, seats, claimDeadline);
-    expect(atDeadline.lose).toEqual(['a', 'b']);
+    expect(atDeadline.lose).toEqual(['a', 'b', 'd']);
     expect(atDeadline.expire).toEqual([]);
     expect(atDeadline.startHolding).toEqual(['c']);
     expect(atDeadline.remindPayment).toEqual([]);
