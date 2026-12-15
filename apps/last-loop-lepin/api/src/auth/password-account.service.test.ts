@@ -1,13 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { truncateAllTables } from '../../../test/database-utils';
-import { upsertOrganiserEmails } from '../edition/edition-settings.repository';
 import {
-  createSession,
-  findPasswordCredential,
-  findSessionAccount,
-  upsertGoogleAccountIdentity,
-} from './auth.repository';
-import { findSignedInAccount } from './auth.service';
+  openConnectionsForConcurrentRequests,
+  runWithWritesToTableHeld,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import { upsertOrganiserEmails } from '../edition/edition-settings.repository';
+import { createSession, findSessionAccount, upsertGoogleAccount } from './auth.repository';
+import { findPasswordCredential } from './password-account.repository';
+import { AuthDeniedError, findSignedInAccount } from './auth.service';
 import {
   PasswordAccountNotFoundError,
   resetPassword,
@@ -20,6 +20,12 @@ const ONE_MINUTE_MILLISECONDS = 60_000;
 const FIFTEEN_MINUTES_MILLISECONDS = 15 * ONE_MINUTE_MILLISECONDS;
 const LOU = { email: 'Lou@Example.fr ', password: 'loop after loop', displayName: ' Lou Coureur ' };
 const MAXIMUM_ATTEMPTS = 5;
+const LOU_GOOGLE = {
+  id: '108000000000000000001',
+  email: 'lou@example.fr',
+  displayName: 'Lou',
+  googleSubject: '108000000000000000001',
+};
 
 const originalBootstrapEmails = process.env.ORGANISER_BOOTSTRAP_EMAILS;
 
@@ -27,6 +33,10 @@ async function failSignIn(password: string, attemptedAt: Date): Promise<unknown>
   return signInWithPassword({ email: LOU.email, password }, attemptedAt).catch(
     (error: unknown) => error,
   );
+}
+
+function isRefusedFor(outcome: unknown, reason: string): boolean {
+  return outcome instanceof AuthDeniedError && outcome.reason === reason;
 }
 
 // @FollowsBlueprint test-repository-integration
@@ -76,13 +86,47 @@ describe('password-account.service', () => {
   });
 
   it('refuses a password account for an email a Google account holds', async () => {
-    await upsertGoogleAccountIdentity(
-      { id: '108000000000000000001', email: 'lou@example.fr', displayName: 'Lou' },
-      NOW,
-    );
+    await upsertGoogleAccount(LOU_GOOGLE, NOW);
     await expect(signUpWithPassword(LOU, NOW)).rejects.toMatchObject({
       reason: 'email-uses-google',
     });
+  });
+
+  it('creates one password account out of two sign-ups for one email sent at once', async () => {
+    await openConnectionsForConcurrentRequests();
+    const outcomes = await runWithWritesToTableHeld(
+      'password_credentials',
+      2,
+      async () =>
+        await Promise.allSettled([
+          signUpWithPassword(LOU, NOW),
+          signUpWithPassword({ ...LOU, email: 'LOU@example.fr' }, NOW),
+        ]),
+    );
+    expect(outcomes.map((outcome) => outcome.status).toSorted()).toEqual(['fulfilled', 'rejected']);
+    expect(outcomes.find((outcome) => outcome.status === 'rejected')).toMatchObject({
+      reason: { reason: 'email-uses-password' },
+    });
+  });
+
+  it('lets at most 5 of 6 attempts on one email sent at once reach the password check', async () => {
+    await signUpWithPassword(LOU, NOW);
+    const attemptCount = MAXIMUM_ATTEMPTS + 1;
+    await openConnectionsForConcurrentRequests();
+    const outcomes = await runWithWritesToTableHeld(
+      'password_sign_in_failures',
+      attemptCount,
+      async () =>
+        await Promise.all(
+          Array.from({ length: attemptCount }, async () => failSignIn('wrong password', NOW)),
+        ),
+    );
+    expect(outcomes.filter((outcome) => isRefusedFor(outcome, 'invalid-credentials'))).toHaveLength(
+      MAXIMUM_ATTEMPTS,
+    );
+    expect(outcomes.filter((outcome) => isRefusedFor(outcome, 'too-many-attempts'))).toHaveLength(
+      attemptCount - MAXIMUM_ATTEMPTS,
+    );
   });
 
   it('signs in with the email in any case and the right password, onto the same account', async () => {
@@ -106,10 +150,7 @@ describe('password-account.service', () => {
   });
 
   it('tells a Google account to sign in with Google', async () => {
-    await upsertGoogleAccountIdentity(
-      { id: '108000000000000000001', email: 'lou@example.fr', displayName: 'Lou' },
-      NOW,
-    );
+    await upsertGoogleAccount(LOU_GOOGLE, NOW);
     await expect(
       signInWithPassword({ email: LOU.email, password: LOU.password }, NOW),
     ).rejects.toMatchObject({ reason: 'email-uses-google' });
@@ -216,8 +257,8 @@ describe('password-account.service', () => {
   });
 
   it('refuses to reset a Google account or an unknown email', async () => {
-    await upsertGoogleAccountIdentity(
-      { id: '108000000000000000001', email: 'camille@example.fr', displayName: 'Camille' },
+    await upsertGoogleAccount(
+      { ...LOU_GOOGLE, email: 'camille@example.fr', displayName: 'Camille' },
       NOW,
     );
     await createSession({

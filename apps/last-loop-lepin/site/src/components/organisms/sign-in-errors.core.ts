@@ -1,3 +1,4 @@
+import { PASSWORD_SIGN_IN_WINDOW_MINUTES } from '@domain/account-limits.core';
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error';
 
@@ -13,6 +14,8 @@ const DENIAL_REASONS = [
 ] as const;
 
 type DenialReason = (typeof DENIAL_REASONS)[number];
+
+export const SIGN_IN_ERROR_VALUES = { minutes: PASSWORD_SIGN_IN_WINDOW_MINUTES } as const;
 
 export type SignInErrorKey = `account.error.${DenialReason}` | 'account.error.sign-in-failed';
 

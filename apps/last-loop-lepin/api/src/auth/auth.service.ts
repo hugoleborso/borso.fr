@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import type { DatabaseExecutor } from '../database/client';
 import { listOrganiserEmails } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
@@ -20,15 +21,18 @@ import {
   type AccountSummary,
   type AccountWithProfile,
   createSession,
+  deleteAccountSessions,
   deleteSession,
   didUpdateAccountProfile,
+  findAccountIdOfGoogleSubject,
   findAccountWithProfile,
-  findPasswordCredential,
   findSessionAccount,
   listAccountSummaries,
   purgeExpiredSessions,
-  upsertGoogleAccountIdentity,
+  runInOneTransaction,
+  upsertGoogleAccount,
 } from './auth.repository';
+import { deletePasswordCredential, forgetSignInAttempts } from './password-account.repository';
 import { type GoogleIdentityVerifier, verifyGoogleIdToken } from './google-identity.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
@@ -82,18 +86,51 @@ async function describeAccount(account: AccountSummary): Promise<SignedInAccount
   };
 }
 
-export async function startSession(account: AccountSummary, now: Date): Promise<SignInResult> {
-  await purgeExpiredSessions(now);
+export async function startSession(
+  account: AccountSummary,
+  now: Date,
+  executor?: DatabaseExecutor,
+): Promise<SignInResult> {
+  await purgeExpiredSessions(now, executor);
   const sessionId = randomBytes(SESSION_ID_BYTES).toString('hex');
   const expiresAt = sessionExpiryFrom(now);
-  await createSession({ id: sessionId, accountId: account.id, expiresAt, createdAt: now });
+  await createSession(
+    { id: sessionId, accountId: account.id, expiresAt, createdAt: now },
+    executor,
+  );
   addWideEventFields({ 'account.id': account.id });
   return { sessionId, expiresAt, account: await describeAccount(account) };
 }
 
-async function openGoogleSession(identity: AccountIdentity, now: Date): Promise<SignInResult> {
-  await upsertGoogleAccountIdentity(identity, now);
-  return startSession({ ...identity, signInMethod: 'google' }, now);
+interface GoogleIdentity {
+  readonly subject: string;
+  readonly email: string;
+  readonly displayName: string;
+}
+
+async function takeOverPasswordAccount(
+  executor: DatabaseExecutor,
+  normalisedEmail: string,
+): Promise<string | null> {
+  const takenAccountId = await deletePasswordCredential(executor, normalisedEmail);
+  if (takenAccountId === null) return null;
+  await deleteAccountSessions(takenAccountId, executor);
+  await forgetSignInAttempts(normalisedEmail, executor);
+  addWideEventFields({ 'auth.password_account_taken_over': takenAccountId });
+  return takenAccountId;
+}
+
+async function openGoogleSession(identity: GoogleIdentity, now: Date): Promise<SignInResult> {
+  return runInOneTransaction(async (executor) => {
+    const takenAccountId = await takeOverPasswordAccount(executor, normaliseEmail(identity.email));
+    const accountId =
+      (await findAccountIdOfGoogleSubject(identity.subject, executor)) ??
+      takenAccountId ??
+      identity.subject;
+    const account = { id: accountId, email: identity.email, displayName: identity.displayName };
+    await upsertGoogleAccount({ ...account, googleSubject: identity.subject }, now, executor);
+    return startSession({ ...account, signInMethod: 'google' }, now, executor);
+  });
 }
 
 // @FollowsBlueprint service-orchestration
@@ -107,11 +144,8 @@ export async function signInWithGoogle(
   const identity = await verifyIdentity(idToken, clientId);
   if (identity === null) throw denySignIn('invalid-token');
   if (!identity.emailVerified) throw denySignIn('email-unverified');
-  if ((await findPasswordCredential(normaliseEmail(identity.email))) !== null) {
-    throw denySignIn('email-uses-password');
-  }
   return openGoogleSession(
-    { id: identity.subject, email: identity.email, displayName: identity.displayName },
+    { subject: identity.subject, email: identity.email, displayName: identity.displayName },
     now,
   );
 }
@@ -126,10 +160,7 @@ export async function signInWithoutGoogle(
   input: TestSignInInput,
   now: Date,
 ): Promise<SignInResult> {
-  return openGoogleSession(
-    { id: input.subject, email: input.email, displayName: input.displayName },
-    now,
-  );
+  return openGoogleSession(input, now);
 }
 
 export async function findSignedInAccount(

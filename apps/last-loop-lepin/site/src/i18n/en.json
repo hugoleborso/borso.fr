@@ -387,7 +387,7 @@
       "misconfigured": "Google sign-in is not set up on this site.",
       "sign-in-failed": "Cannot sign in. Try again.",
       "invalid-credentials": "Wrong email or password.",
-      "too-many-attempts": "Too many attempts. Try again in 15 minutes.",
+      "too-many-attempts": "Too many attempts. Try again in {{minutes}} minutes.",
       "email-uses-google": "This email signs in with Google.",
       "email-uses-password": "This email already has a password account. Sign in.",
       "password-change-required": "Choose a new password."

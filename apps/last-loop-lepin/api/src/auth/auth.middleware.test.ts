@@ -6,7 +6,7 @@ import {
   truncateAllTables,
 } from '../../../test/database-utils';
 import { requireAccount, requireOrganiser, SESSION_COOKIE_NAME } from './auth.middleware';
-import { createSession, upsertGoogleAccountIdentity } from './auth.repository';
+import { createSession, upsertGoogleAccount } from './auth.repository';
 
 function buildGuardedApp() {
   const app = new Hono();
@@ -70,7 +70,7 @@ describe('auth.middleware', () => {
   it('returns 401 and clears the cookie when the session has expired', async () => {
     const now = new Date();
     const account = { id: 'google-sub-expired', email: 'late@example.fr', displayName: 'Late' };
-    await upsertGoogleAccountIdentity(account, now);
+    await upsertGoogleAccount({ ...account, googleSubject: account.id }, now);
     await createSession({
       id: 'expired-id',
       accountId: account.id,

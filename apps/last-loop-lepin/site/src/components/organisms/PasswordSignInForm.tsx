@@ -13,12 +13,13 @@ import {
   buildPasswordSignInPayload,
   buildPasswordSignUpPayload,
   describePasswordFormStep,
+  isNewPasswordAsked,
   PASSWORD_FORM_MODES,
   type PasswordFormMode,
   type PasswordFormValues,
   selectPasswordFormStep,
 } from './password-form.core';
-import { isPasswordChangeRequired, selectSignInErrorKey } from './sign-in-errors.core';
+import { SIGN_IN_ERROR_VALUES, selectSignInErrorKey } from './sign-in-errors.core';
 
 const EMAIL_ID = 'password-sign-in-email';
 const PASSWORD_ID = 'password-sign-in-password';
@@ -42,7 +43,7 @@ export function PasswordSignInForm({ onSignedIn }: PasswordSignInFormProps) {
   const signUp = usePasswordSignUp();
   const mutationByMode = { 'sign-in': signIn, 'sign-up': signUp };
   const failure = mutationByMode[mode].error;
-  const step = selectPasswordFormStep(mode, isPasswordChangeRequired(signIn.error));
+  const step = selectPasswordFormStep(mode, isNewPasswordAsked(signIn.error, signIn.variables));
   const view = describePasswordFormStep(step);
   const submitByMode = {
     'sign-in': (values: PasswordFormValues) => {
@@ -142,7 +143,9 @@ export function PasswordSignInForm({ onSignedIn }: PasswordSignInFormProps) {
         </form.Field>
       </Show>
       {listPresent(failure).map((error) => (
-        <ErrorText key="password-sign-in-error">{t(selectSignInErrorKey(error))}</ErrorText>
+        <ErrorText key="password-sign-in-error">
+          {t(selectSignInErrorKey(error), SIGN_IN_ERROR_VALUES)}
+        </ErrorText>
       ))}
       <Button
         type="submit"

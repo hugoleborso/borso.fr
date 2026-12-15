@@ -387,7 +387,7 @@
       "misconfigured": "La connexion Google n'est pas configurée sur ce site.",
       "sign-in-failed": "Connexion impossible. Réessaie.",
       "invalid-credentials": "Adresse ou mot de passe incorrect.",
-      "too-many-attempts": "Trop d'essais. Réessaie dans 15 minutes.",
+      "too-many-attempts": "Trop d'essais. Réessaie dans {{minutes}} minutes.",
       "email-uses-google": "Cette adresse se connecte avec Google.",
       "email-uses-password": "Cette adresse a déjà un compte avec mot de passe. Connecte-toi.",
       "password-change-required": "Choisis un nouveau mot de passe."

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { ApiError } from '../../lib/api-error';
 import {
   buildPasswordSignInPayload,
   buildPasswordSignUpPayload,
   describePasswordFormStep,
+  isNewPasswordAsked,
   PASSWORD_FORM_MODES,
   selectPasswordFormStep,
 } from './password-form.core';
@@ -31,6 +33,30 @@ describe('selectPasswordFormStep', () => {
 
   it('keeps sign-up on sign-up, since a sign-up never meets a temporary password', () => {
     expect(selectPasswordFormStep('sign-up', true)).toBe('sign-up');
+  });
+});
+
+describe('isNewPasswordAsked', () => {
+  const changeRequired = new ApiError(409, { reason: 'password-change-required' });
+  const credentials = { email: 'lou@example.fr', password: 'temporary-123' };
+
+  it('asks once the server answered that a temporary password was used', () => {
+    expect(isNewPasswordAsked(changeRequired, credentials)).toBe(true);
+  });
+
+  it('keeps asking while a new password is on its way and after it is refused', () => {
+    const resubmitted = { ...credentials, newPassword: 'my own choice' };
+    expect(isNewPasswordAsked(null, resubmitted)).toBe(true);
+    expect(
+      isNewPasswordAsked(new ApiError(401, { reason: 'invalid-credentials' }), resubmitted),
+    ).toBe(true);
+  });
+
+  it('asks nothing before any answer, nor after a plain refusal', () => {
+    expect(isNewPasswordAsked(null, undefined)).toBe(false);
+    expect(
+      isNewPasswordAsked(new ApiError(401, { reason: 'invalid-credentials' }), credentials),
+    ).toBe(false);
   });
 });
 

@@ -1,4 +1,5 @@
 import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
+import { isPasswordChangeRequired } from './sign-in-errors.core';
 
 export type PasswordFormMode = 'sign-in' | 'sign-up';
 
@@ -49,9 +50,9 @@ const VIEW_BY_STEP: Readonly<Record<PasswordFormStep, PasswordFormStepView>> = {
 // @FollowsBlueprint core-view-intent
 export function selectPasswordFormStep(
   mode: PasswordFormMode,
-  isPasswordChangeRequired: boolean,
+  hasServerAskedNewPassword: boolean,
 ): PasswordFormStep {
-  if (mode === 'sign-in' && isPasswordChangeRequired) return 'new-password';
+  if (mode === 'sign-in' && hasServerAskedNewPassword) return 'new-password';
   return mode;
 }
 
@@ -70,6 +71,13 @@ export interface PasswordSignInPayload {
   readonly email: string;
   readonly password: string;
   readonly newPassword?: string;
+}
+
+export function isNewPasswordAsked(
+  lastSignInError: unknown,
+  lastSentSignIn: PasswordSignInPayload | undefined,
+): boolean {
+  return isPasswordChangeRequired(lastSignInError) || lastSentSignIn?.newPassword !== undefined;
 }
 
 export function buildPasswordSignInPayload(

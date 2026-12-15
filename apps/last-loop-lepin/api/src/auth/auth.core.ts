@@ -1,3 +1,7 @@
+import {
+  PASSWORD_SIGN_IN_MAXIMUM_ATTEMPTS,
+  PASSWORD_SIGN_IN_WINDOW_MINUTES,
+} from '@domain/account-limits.core';
 import type { SignInMethod } from './auth.schema';
 
 export type AuthDenialReason =
@@ -96,8 +100,6 @@ export function sessionExpiryFrom(now: Date): Date {
 }
 
 const MILLISECONDS_PER_MINUTE = 60_000;
-const PASSWORD_SIGN_IN_WINDOW_MINUTES = 15;
-const PASSWORD_SIGN_IN_MAXIMUM_ATTEMPTS = 5;
 
 export interface SignInBudget {
   readonly maximumAttempts: number;

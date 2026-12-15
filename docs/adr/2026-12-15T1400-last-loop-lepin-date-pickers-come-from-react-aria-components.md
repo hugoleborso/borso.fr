@@ -29,7 +29,7 @@ last-loop-lepin has five date and time fields: the edition start and end, the re
 - `+` The same versions as pragma, so the lockfile carries one copy of each package.
 - `-` Phones lose their native wheel and calendar picker. A tap on a segment opens the numeric keyboard, and the calendar is the site's popover.
 - `-` About 78 KB gzipped of JavaScript for the parts imported, locale strings included (measured, `esbuild --minify` with React external, `gzip -9`).
-- `~` The English field follows the bare `en` locale the site already uses, so it reads month, day, year.
+- `~` The English field reads its locale as `en-GB`, not the bare `en` the site uses elsewhere, so it reads day, month, year with weeks from Monday, as spec row 36 asks (measured, `date-picker-value.utils.test.ts`).
 
 ## Alternatives considered
 

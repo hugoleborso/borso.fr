@@ -264,15 +264,21 @@ describe('auth controller', () => {
     expect(response.status).toBe(403);
   });
 
-  it('POST /google answers 409 email-uses-password for an email with a password account', async () => {
-    await postJson('/api/auth/password/sign-up', {
-      email: 'camille@example.fr',
-      password: 'loop after loop',
+  it('POST /google takes over the password account of its email, then the password answers 409 email-uses-google', async () => {
+    const camille = { email: 'camille@example.fr', password: 'loop after loop' };
+    const signUp = await postJson('/api/auth/password/sign-up', {
+      ...camille,
       displayName: 'Camille',
     });
+    const passwordAccountId = signedInResponseSchema.parse(await signUp.json()).account.id;
     const response = await signInWithGoogleCredential(makeGoogleIdToken());
-    expect(response.status).toBe(409);
-    expect(deniedResponseSchema.parse(await response.json()).reason).toBe('email-uses-password');
+    expect(response.status).toBe(200);
+    expect(signedInResponseSchema.parse(await response.json()).account.id).toBe(passwordAccountId);
+    const passwordSignIn = await postJson('/api/auth/password/sign-in', camille);
+    expect(passwordSignIn.status).toBe(409);
+    expect(deniedResponseSchema.parse(await passwordSignIn.json()).reason).toBe(
+      'email-uses-google',
+    );
   });
 
   it('lets an organiser set a temporary password that its owner must replace at sign-in', async () => {

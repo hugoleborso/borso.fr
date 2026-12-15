@@ -7,7 +7,7 @@ import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { PasswordSignInForm } from './PasswordSignInForm';
-import { selectSignInErrorKey } from './sign-in-errors.core';
+import { SIGN_IN_ERROR_VALUES, selectSignInErrorKey } from './sign-in-errors.core';
 import { TestSignInForm } from './TestSignInForm';
 
 export type SignInPanelPlace = 'account' | 'admin';
@@ -79,7 +79,9 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
         <MonoNote>{t('account.signing-in')}</MonoNote>
       </Show>
       {listPresent(failure).map((error) => (
-        <ErrorText key="sign-in-error">{t(selectSignInErrorKey(error))}</ErrorText>
+        <ErrorText key="sign-in-error">
+          {t(selectSignInErrorKey(error), SIGN_IN_ERROR_VALUES)}
+        </ErrorText>
       ))}
       <Show when={textKeys.offersPassword}>
         <PasswordSignInForm onSignedIn={onSignedIn} />

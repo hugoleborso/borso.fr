@@ -22,6 +22,7 @@ export const accountsTable = pgTable('accounts', {
   phone: text('phone'),
   licenceOrPpsNumber: text('licence_or_pps_number'),
   signInMethod: text('sign_in_method', { enum: SIGN_IN_METHODS }),
+  googleSubject: text('google_subject'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
 });

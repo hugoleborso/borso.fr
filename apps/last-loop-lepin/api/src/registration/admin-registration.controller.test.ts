@@ -1,6 +1,6 @@
 import { usePushSender } from '@borso/shared/notifications/web-push';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   holdWritesToTable,
@@ -13,6 +13,7 @@ import {
 } from '../../../test/database-utils';
 import { makePunch } from '../../../test/fixtures';
 import {
+  COMPLETE_PROFILE,
   postJson,
   REGISTRATION_EDITION,
   seedRegistrationEdition,
@@ -26,6 +27,8 @@ import {
   subscribeDevice,
 } from '../../../test/push-utils';
 import { createApp } from '../app';
+import { accountsTable } from '../auth/auth.schema';
+import { signUpWithPassword } from '../auth/password-account.service';
 import { getDatabase } from '../database/client';
 import { didInsertPassage } from '../passage/passage.repository';
 import { insertPunch } from '../punch/punch.repository';
@@ -63,6 +66,7 @@ const rowsSchema = z.object({
       paymentStatus: z.string(),
       bibLabel: z.string().nullable(),
       hasSignedWaiver: z.boolean(),
+      usesPassword: z.boolean(),
     }),
   ),
 });
@@ -585,6 +589,35 @@ describe('admin registration controller', () => {
     expect(await readMine(louis.cookie)).toEqual({
       status: 'holding',
       deadline: new Date(atRaise.getTime() + 72 * HOUR_MS).toISOString(),
+    });
+  });
+
+  it('marks only the rows of a password account as using a password', async () => {
+    await clickAs('camille');
+    await clickAs('dominique');
+    await getDatabase()
+      .update(accountsTable)
+      .set({ signInMethod: null })
+      .where(eq(accountsTable.id, 'google-sub-dominique'));
+    const signUp = await signUpWithPassword(
+      { email: 'lou@example.fr', password: 'loop after loop', displayName: 'lou' },
+      new Date(),
+    );
+    const lou = `lastloop_session=${signUp.sessionId}`;
+    await app.request('/api/me/profile', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie: lou },
+      body: JSON.stringify(COMPLETE_PROFILE),
+    });
+    await postJson(app, '/api/shotgun-requests', lou, {
+      editionSlug: REGISTRATION_EDITION,
+      kind: 'solo',
+    });
+    const rows = await listRows(await organiserSessionCookie());
+    expect(Object.fromEntries(rows.map((row) => [row.displayName, row.usesPassword]))).toEqual({
+      camille: false,
+      dominique: false,
+      lou: true,
     });
   });
 
