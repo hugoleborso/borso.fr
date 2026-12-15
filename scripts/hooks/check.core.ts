@@ -63,6 +63,19 @@ export interface HookOutcome {
 
 export const PASS: Verdict = { kind: 'pass' };
 
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function isAbsent(value: unknown): boolean {
+  return value === undefined || value === null || value === false;
+}
+
+export function readGitPath(world: HookWorld, directory: string, flag: string): string {
+  const result = world.run('git', ['-C', directory, 'rev-parse', '--path-format=absolute', flag]);
+  return result.status === 0 ? result.stdout.trim() : '';
+}
+
 const NOTHING_RAN =
   '[hook] Nothing in this call ran. In a chained command, rerun the other steps on their own.';
 

@@ -1,6 +1,13 @@
 // @FollowsBlueprint utils-pure-module
 import { isCommentOnlyEdit } from './comment-only-change.core.ts';
-import { type Check, type HookInput, type HookWorld, PASS, type Verdict } from '../check.core.ts';
+import {
+  type Check,
+  type HookInput,
+  type HookWorld,
+  PASS,
+  type Verdict,
+  isRecord,
+} from '../check.core.ts';
 import { readPullRequestCall } from '../pull-request-call.core.ts';
 
 type Row = Readonly<Record<string, unknown>>;
@@ -40,10 +47,6 @@ export const PENDING_REASON =
   'still wait in .pending-upload/. Publish them as open-pr step 5b says, then delete the folder.';
 
 class NotATranscript extends Error {}
-
-function isRecord(value: unknown): value is Row {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function isTruthy(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;

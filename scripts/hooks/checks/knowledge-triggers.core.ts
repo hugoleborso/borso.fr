@@ -1,5 +1,13 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, type HookInput, type HookWorld, PASS, type Verdict } from '../check.core.ts';
+import {
+  type Check,
+  type HookInput,
+  type HookWorld,
+  PASS,
+  type Verdict,
+  isRecord,
+  isAbsent,
+} from '../check.core.ts';
 import { stripStringBodies } from '../shell-command.core.ts';
 
 type TriggerKind = 'paths' | 'commands' | 'output';
@@ -30,14 +38,6 @@ const MOMENTS: Readonly<Record<TriggerKind, string>> = {
   commands: 'The command about to run',
   output: 'What that call printed',
 };
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isAbsent(value: unknown): boolean {
-  return value === undefined || value === null || value === false;
-}
 
 function jqToString(value: unknown): string {
   if (typeof value === 'string') return value;

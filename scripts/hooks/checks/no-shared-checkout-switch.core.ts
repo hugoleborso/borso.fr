@@ -7,6 +7,7 @@ import {
   PASS,
   refuse,
   type Verdict,
+  readGitPath,
 } from '../check.core.ts';
 import { stripStringBodies } from '../shell-command.core.ts';
 
@@ -30,11 +31,6 @@ function selectTarget(
   const leadingCd = findFirstMatch(lines, LEADING_CD)?.[1];
   const explicitDirectory = EXPLICIT_DIRECTORY.exec(switchText)?.[1];
   return explicitDirectory ?? leadingCd ?? (input.cwd || world.projectDirectory);
-}
-
-function readGitPath(world: HookWorld, directory: string, flag: string): string {
-  const result = world.run('git', ['-C', directory, 'rev-parse', '--path-format=absolute', flag]);
-  return result.status === 0 ? result.stdout.trim() : '';
 }
 
 export const noSharedCheckoutSwitch: Check = {
