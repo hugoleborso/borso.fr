@@ -1,5 +1,6 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS, type Verdict, refuse } from '../check.core.ts';
+import { dirname } from 'node:path';
+import { type Check, type HookWorld, PASS, type Verdict, refuse } from '../check.core.ts';
 
 const RULE = 'validation-runs-as-its-agent';
 const VALIDATIONS = [
@@ -8,7 +9,9 @@ const VALIDATIONS = [
 ];
 
 function refuseBriefThatValidates(prompt: string, agentType: string): Verdict {
-  const validation = VALIDATIONS.find(({ skill }) => prompt.includes(`/${skill}`));
+  const validation = VALIDATIONS.find(({ skill }) =>
+    new RegExp(String.raw`(^|[\s"'(\x60])/?${skill}(?![\w/-])`).test(prompt),
+  );
   const isValidator = VALIDATIONS.some(({ validator }) => validator === agentType);
   if (validation === undefined || isValidator) return PASS;
   const { skill, validator } = validation;
@@ -16,20 +19,34 @@ function refuseBriefThatValidates(prompt: string, agentType: string): Verdict {
     `/${skill} dispatches the isolated ${validator} agent, and the subagent this brief starts has no Agent tool.`,
     'On PR #494 such a subagent reviewed its own fixes, and two of its four reports were not isolated.',
     `Run /${skill} here in the main session, or call Agent with subagent_type "${validator}".`,
-    'A brief that only says the main session validates afterwards can say "validation" without the slash.',
+    'A brief that only says the main session validates afterwards can say "validation" without naming the skill.',
+  ]);
+}
+
+function refuseFullRecheck(prompt: string, world: HookWorld): Verdict {
+  const reportPath = /report_path:\s*(\S+)/u.exec(prompt)?.[1];
+  const rows = /rows_to_check:[ \t]*(\S+)/u.exec(prompt)?.[1] ?? 'all';
+  if (reportPath === undefined || rows !== 'all') return PASS;
+  const folder = dirname(reportPath);
+  const reports = ['-maxdepth', '1', '-name', 'visual-validation-*.md'];
+  if (world.run('find', [folder, ...reports]).stdout === '') return PASS;
+  return refuse(RULE, `a full visual run is briefed into ${folder}, which holds a report`, [
+    'A run after the first is a recheck. On PR #493, twelve full runs each walked 66 to 91 rows.',
+    'Set rows_to_check to the FAIL and UNVERIFIABLE rows of the latest report, plus each row the change since it touched. Never ask the operator, who chose this on 2026-12-15.',
   ]);
 }
 
 export const validationRunsAsItsAgent: Check = {
   name: RULE,
   tools: /^(Skill|Agent|Task)$/u,
-  run(input) {
+  run(input, world) {
     if (input.tool_name !== 'Skill') {
       const prompt = input.tool_input?.['prompt'];
       const agentType = input.tool_input?.['subagent_type'] ?? 'general-purpose';
-      return typeof prompt === 'string'
-        ? refuseBriefThatValidates(prompt, String(agentType))
-        : PASS;
+      if (typeof prompt !== 'string') return PASS;
+      return agentType === 'visual-validator'
+        ? refuseFullRecheck(prompt, world)
+        : refuseBriefThatValidates(prompt, String(agentType));
     }
     const requested = input.tool_input?.['skill'];
     const validation = VALIDATIONS.find(({ skill }) => skill === requested);

@@ -1,11 +1,15 @@
 ---
-summary: 'Aurora DSQL is not Postgres: no DROP COLUMN, no jsonb, no foreign keys, one DDL per transaction, no partial indexes, no advisory locks, retries need `IF NOT EXISTS`.'
+summary: 'Aurora DSQL is not Postgres: no DROP COLUMN, no jsonb, no foreign keys, one DDL per transaction, no partial indexes, no advisory locks, retries need `IF NOT EXISTS`, and `drizzle-kit generate` writes a `DROP NOT NULL` DSQL rejects or stops on a TTY prompt.'
 triggers:
   paths:
     - 'apps/*/api/src/database/migrations/*.sql'
     - 'docs/features/*/*/plan/plan.md'
     - 'infra/cdk/src/internal/migration-runner/*.ts'
+  commands:
+    - 'drizzle-kit\s+generate'
+    - '\bdb:generate\b'
   output:
+    - 'Interactive prompts require a TTY'
     - 'datatype \w+ not supported'
     - 'unsupported ALTER TABLE'
     - 'multiple ddl statements not supported'
@@ -216,6 +220,17 @@ on `CREATE TABLE` statements. For a column added by a later migration:
   state and (b) make every future `drizzle-kit generate` emit an
   `ALTER COLUMN SET NOT NULL` that DSQL rejects.
 
+**Making a column nullable is a drop and a recreate.** `drizzle-kit generate`
+writes `ALTER TABLE … ALTER COLUMN … DROP NOT NULL` for a column whose
+`.notNull()` was removed, and DSQL rejects it like `SET NOT NULL` (observed on
+PR #493 for `shotgun_requests.account_id`). No production table held rows yet,
+so `apps/last-loop-lepin/api/src/database/migrations/0011_click_first.sql`
+was rewritten by hand into `DROP TABLE IF EXISTS` then `CREATE TABLE` with
+the new shape, one statement per breakpoint, and also empties the claim
+tables whose rows pointed at the dropped requests (measured, read
+2026-12-15). On a table with production rows that recipe loses data. Create
+a new table, copy the rows, and switch the code to it instead (inferred).
+
 For the worked example see commits `20bbed6` (the §10 trap surfacing
 when the first fallback failed) and the follow-up that strips
 `.notNull().default()` from `loopPunchesTable.source` in
@@ -285,6 +300,18 @@ lists as `submitted` or `processing`, read from its `object_name`
 in the same replays. See
 [`docs/dantotsus/a-table-dropped-while-its-index-was-still-building.md`](../dantotsus/a-table-dropped-while-its-index-was-still-building.md).
 
+## 12. `drizzle-kit generate` stops on a create-or-rename prompt without a TTY
+
+When a schema change adds tables in the same run that drops others,
+drizzle-kit 0.31 asks, for each new table, `Is <name> table created or renamed
+from another table?` (wording read from its `bin.cjs`). An agent's shell has no
+TTY, so `pnpm db:generate` stops with `Interactive prompts require a TTY
+terminal` (observed on PR #493). Running it under `script -qec 'pnpm
+db:generate' /dev/null` with carriage returns piped in accepts the first
+choice, which is "create", and got through (observed on PR #493). Read the
+generated SQL afterwards: an answer you did not choose can turn a rename into
+a drop and a create.
+
 ## Symptoms quick-table
 
 If you see this error… | …it's this divergence
@@ -301,6 +328,8 @@ If you see this error… | …it's this divergence
 - `unsupported ALTER TABLE ALTER COLUMN ... SET NOT NULL statement` → §10
 - `unsupported mode. please use CREATE INDEX ASYNC` → §11
 - `column "<x>" does not exist` on a fresh preview, where a later migration drops `<x>`'s table → §11
+- a generated `ALTER COLUMN … DROP NOT NULL` in a migration → §10
+- `Interactive prompts require a TTY terminal` from `pnpm db:generate` → §12
 
 ## See also
 

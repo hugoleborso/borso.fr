@@ -1,6 +1,6 @@
 # ADR-2026-12-11T1740: last-loop-lepin bibs are paid by bank transfer or Wero, behind a payment-method seam
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-11
 - **Deciders:** hugoleborso
 - **Tags:** edition-2027-registration-and-live, payment

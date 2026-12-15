@@ -23,11 +23,15 @@ INPUTS:
 - evidence_dir: {{evidence_dir}}     # absolute path; save all screenshots here
 - fail_url:     {{fail_url}}         # URL folder a FAIL row cites its screenshot under
 - design_path:  {{design_path}}      # only when the spec links a design artifact; omit the line otherwise
+- design_screenshots: {{design_screenshots}}  # rendered boards of that design, when the emulator ran; omit the line otherwise
+- rows_to_check: {{rows_to_check}}  # `all` on the feature's first run; otherwise the spec rows listed below
 
-Read the spec, build the assertion list per your standard, drive agent-browser, capture evidence inside evidence_dir as absolute paths, and write the report at report_path. Return only the report path.
+Read the spec, build the assertion list per your standard, drive agent-browser, capture evidence inside evidence_dir as absolute paths, and write the report at report_path. When rows_to_check is not `all`, check only those rows and name the previous report this one continues. Return only the report path.
 
-Do not ask the user questions. Do not summarise the implementation. Do not skip edge cases.
+Do not ask the user questions. Do not summarise the implementation. Do not skip the edge cases of the rows you check.
 ```
+
+`rows_to_check` is `all` only when `validation/` holds no `visual-validation-*.md` yet. Otherwise it lists each FAIL and UNVERIFIABLE row of the latest report, plus each spec row whose screen or behaviour `git diff $(git log -1 --format=%H -- <latest report>)..HEAD` touched. The main session derives that list itself and never asks the operator. `scripts/hooks/checks/validation-runs-as-its-agent.core.ts` refuses a later brief whose `rows_to_check` is `all` or missing.
 
 The brief is intentionally short. The agent's standard, tooling rules, report format, and verdict semantics live in its definition file (`.claude/agents/visual-validator.md`). The brief only carries the *task-specific* paths.
 
