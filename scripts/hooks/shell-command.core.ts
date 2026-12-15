@@ -2,11 +2,6 @@
 import { forEachChild, parse } from 'unbash';
 import type { Command, DoubleQuotedChild, HereDoc, SyntaxNode, WordPart } from 'unbash';
 
-export interface SimpleCommand {
-  readonly name: string;
-  readonly args: readonly string[];
-}
-
 export interface ShellWord {
   readonly value: string;
   readonly isExpanded: boolean;
@@ -104,13 +99,6 @@ export function listShellCalls(command: string): ShellCall[] {
     );
   });
   return calls;
-}
-
-export function listSimpleCommands(command: string): SimpleCommand[] {
-  return listShellCalls(command).map(({ name, words }) => ({
-    name,
-    args: words.map(({ value }) => value),
-  }));
 }
 
 function selectHereDocEdit(hereDoc: HereDoc, command: string): TextEdit {

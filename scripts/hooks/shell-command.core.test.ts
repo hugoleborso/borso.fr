@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import {
-  listShellCalls,
-  listSimpleCommands,
-  stripHeredocBodies,
-  stripStringBodies,
-} from './shell-command.core.ts';
+import { listShellCalls, stripHeredocBodies, stripStringBodies } from './shell-command.core.ts';
 
 // @FollowsBlueprint test-pure-unit
+function listSimpleCommands(command: string): { name: string; args: string[] }[] {
+  return listShellCalls(command).map(({ name, words }) => ({
+    name,
+    args: words.map(({ value }) => value),
+  }));
+}
+
 describe('listSimpleCommands', () => {
   it('lists every command of a chain, a pipeline and a substitution', () => {
     expect(listSimpleCommands('cd a && git push origin x | tail -3; echo $(pkill node)')).toEqual([

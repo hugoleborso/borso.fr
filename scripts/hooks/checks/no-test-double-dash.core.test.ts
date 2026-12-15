@@ -31,7 +31,7 @@ describe('noTestDoubleDash', () => {
         '[no-test-double-dash] pnpm passes the -- on to Vitest, which then drops your file filter and runs every file.',
         '[no-test-double-dash] Drop the --:',
         '[no-test-double-dash]   pnpm --filter <pkg> run test:e2e <files>',
-        '[no-test-double-dash] Or call Vitest with its project:',
+        '[no-test-double-dash] Or, outside back-e2e, whose setup needs the DATABASE_URL the script exports, call Vitest:',
         '[no-test-double-dash]   pnpm exec vitest run --project <name> <files>',
       ],
     });
