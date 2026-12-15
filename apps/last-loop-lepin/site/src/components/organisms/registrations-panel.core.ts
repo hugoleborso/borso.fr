@@ -88,3 +88,10 @@ export function formatRankLabel(rank: number | null): string {
   if (rank === null) return NO_RANK_LABEL;
   return `#${rank}`;
 }
+
+export function selectRowDisplayName(
+  row: Pick<AdminRegistrationRowDto, 'displayName'>,
+  unclaimedLabel: string,
+): string {
+  return row.displayName === '' ? unclaimedLabel : row.displayName;
+}

@@ -170,6 +170,7 @@ describe('selectSweepActions', () => {
       NOW,
     );
     expect(actions).toEqual({
+      lose: [],
       expire: [],
       startHolding: ['a'],
       releaseHolding: [],
@@ -192,7 +193,7 @@ describe('selectSweepActions', () => {
     expect(actions.startHolding).toEqual(['b']);
   });
 
-  it('expires an unclaimed click at its claim deadline, holding or waitlisted, and hands its seat on', () => {
+  it('loses an unclaimed click at its claim deadline, holding or waitlisted, and hands its seat on', () => {
     const claimDeadline = new Date(OPENING.getTime() + 10 * 60_000);
     const requests = [
       request('a', { holdingSince: OPENING, claimDeadline }),
@@ -203,11 +204,23 @@ describe('selectSweepActions', () => {
     ];
     const seats = { solo: 2, relay: 0 };
     const beforeDeadline = new Date(claimDeadline.getTime() - 1);
-    expect(selectSweepActions(requests, seats, beforeDeadline).expire).toEqual([]);
+    expect(selectSweepActions(requests, seats, beforeDeadline).lose).toEqual([]);
     const atDeadline = selectSweepActions(requests, seats, claimDeadline);
-    expect(atDeadline.expire).toEqual(['a', 'b']);
+    expect(atDeadline.lose).toEqual(['a', 'b']);
+    expect(atDeadline.expire).toEqual([]);
     expect(atDeadline.startHolding).toEqual(['c']);
     expect(atDeadline.remindPayment).toEqual([]);
+  });
+
+  it('loses an unclaimed holder past its 72 hours rather than expiring it', () => {
+    const atDeadline = hoursAfterOpening(72);
+    const actions = selectSweepActions(
+      [request('a', { holdingSince: OPENING, claimDeadline: hoursAfterOpening(0.1) })],
+      { solo: 1, relay: 0 },
+      atDeadline,
+    );
+    expect(actions.lose).toEqual(['a']);
+    expect(actions.expire).toEqual([]);
   });
 
   it('expires nothing a minute before the deadline, and sends the reminder from 24 hours before it', () => {
@@ -249,6 +262,7 @@ describe('selectSweepActions', () => {
       later,
     );
     expect(actions).toEqual({
+      lose: [],
       expire: [],
       startHolding: ['b'],
       releaseHolding: [],

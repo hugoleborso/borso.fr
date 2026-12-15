@@ -1,4 +1,4 @@
-import { collectAccountsById, getAccountWithProfile } from '../auth/auth.service';
+import { collectAccountsById } from '../auth/auth.service';
 import { getEditionSettings } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
@@ -26,7 +26,6 @@ import {
   compareAdminRows,
   isRequestPaid,
   projectAdminRegistrationRow,
-  selectRunnerProfileRefusal,
   selectUnpayableRequestRefusal,
 } from './registration.core';
 import {
@@ -77,7 +76,7 @@ async function selectConfirmedRunnerName(request: ShotgunRequestRecord): Promise
   const team = request.teamId === null ? null : await findTeam(request.teamId);
   if (team !== null) return team.name;
   const [owner] = (await collectAccountsById(listRequestAccountIds(request))).values();
-  return owner?.displayName ?? request.paymentReference;
+  return owner?.displayName ?? request.paymentReference ?? '';
 }
 
 export interface SettledRegistration {
@@ -131,14 +130,10 @@ async function settlePayment(
   const pending = await getRequestById(requestId);
   const displayName = await selectConfirmedRunnerName(pending);
   const settings = await getEditionSettings(pending.editionSlug);
-  const ownerProfile =
-    pending.accountId === null ? null : await getAccountWithProfile(pending.accountId);
   return settleRequestInOneTransaction(requestId, async (executor, request) => {
     if (!isRequestClaimed(request)) throw refusePayment('request-unclaimed');
     const refusal = selectUnpayableRequestRefusal(request, settings);
     if (refusal !== null) throw refusePayment(refusal);
-    const profileRefusal = selectRunnerProfileRefusal(ownerProfile, settings.requiresLicenceOrPps);
-    if (profileRefusal !== null) throw refusePayment(profileRefusal);
     const runnerSlug =
       request.runnerSlug ??
       (

@@ -44,25 +44,46 @@ Held by: `shotgun-claim.service.test.ts` › keeps the click a signed-in runner 
 - One account claiming two tokens at once keeps one click.
 Held by: `shotgun-claim.service.test.ts` › keeps one click for an account that claims two tokens at once
 
+- One account claiming two clicks at once while it holds a signed-in click keeps exactly one request; the others are withdrawn.
+Held by: `shotgun-claim.service.test.ts` › keeps one request for an account that claims two clicks at once while it holds a signed-in click
+
+- Of two places of one account, the account keeps a paid place, then a relay membership, then a held seat before a waitlist place, then the older.
+Held by: `shotgun-claim.core.test.ts` › keeps a held seat before a waitlist place, whatever their age
+
+- A relay click on the waiting list never drops a held solo seat of the same account.
+Held by: `shotgun-claim.service.test.ts` › keeps a held solo seat over an older relay click on the waiting list
+
+- A browser claims every click it kept, in any order, and the account keeps the best of them.
+Held by: `shotgun-claim.service.test.ts` › claims every click a browser kept in two tabs and keeps the best of them
+
+- Anyone holding a click's token reads its live status; a forged token, an unknown click and a claimed click are left out.
+Held by: `shotgun-claim.service.test.ts` › reads the live status of a signed-out click by its token
+
 - The relay team of a signed-out click is created at the claim, under the name given at the click.
 Held by: `shotgun-claim.service.test.ts` › creates the relay team at the claim, under the team name of the click
 
-- A claimed click is neither declared transferred nor marked paid until the runner details are complete.
-Held by: `shotgun-claim.service.test.ts` › refuses the transfer declaration and the mark-paid of a claimed click until the runner details are complete
+- A claimed click is not declared transferred until the runner details are complete.
+Held by: `shotgun-claim.service.test.ts` › refuses the transfer declaration of a claimed click until the runner details are complete
 
-- A claimed click is neither declared transferred nor marked paid without the licence the edition asks for.
-Held by: `shotgun-claim.service.test.ts` › refuses the transfer declaration and the mark-paid of a claimed click without the licence the edition asks for
+- A claimed click is not declared transferred without the licence the edition asks for.
+Held by: `shotgun-claim.service.test.ts` › refuses the transfer declaration of a claimed click without the licence the edition asks for
+
+- An organiser holding the money marks a claimed click paid whatever its runner details.
+Held by: `shotgun-claim.service.test.ts` › lets an organiser holding the money mark a claimed click paid whatever the runner details
 
 - An unclaimed click cannot be marked paid.
 Held by: `shotgun-claim.service.test.ts` › shows an unclaimed click to the organisers with no name, and refuses to mark it paid
 
 ## Claim deadline
 
-- A click nobody claims is lost at its claim deadline, 10 minutes after the click, and its seat goes to the next in line with the seat-won push.
+- A click nobody claims is lost and deleted at its claim deadline, 10 minutes after the click, and its seat goes to the next in line with the seat-won push.
 Held by: `shotgun-claim.service.test.ts` › loses a click nobody claims at its deadline and pushes its seat to the next in line
 
-- The sweep expires an unclaimed click at its claim deadline, whether it holds a seat or waits.
-Held by: `domain/seat-allocation.core.test.ts` › expires an unclaimed click at its claim deadline, holding or waitlisted, and hands its seat on
+- The sweep loses an unclaimed click at its claim deadline, whether it holds a seat or waits.
+Held by: `domain/seat-allocation.core.test.ts` › loses an unclaimed click at its claim deadline, holding or waitlisted, and hands its seat on
+
+- A claim past the claim deadline is refused even before the sweep runs.
+Held by: `shotgun-claim.service.test.ts` › refuses a claim one millisecond past the deadline the sweep has not reached yet
 
 ## Claim token
 
@@ -170,6 +191,9 @@ Held by: `registration-sweep.service.test.ts` › pushes the seat to the runner 
 
 - No two requests share a reference.
 Held by: `test/race-scenarios/shotgun-2027.test.ts` › records every click once, seats exactly 50 and ranks the rest by time then id
+
+- A reference is drawn when a click is claimed, never at a signed-out click.
+Held by: `shotgun-claim.service.test.ts` › draws the payment reference at the claim, never at a signed-out click
 
 - The payment method seam gives a transfer the amount, IBAN, reference, Wero number and deadline from the edition's payee details.
 Held by: `payment-method.core.test.ts` › gives a transfer the amount, the IBAN, the reference, the Wero number and the deadline

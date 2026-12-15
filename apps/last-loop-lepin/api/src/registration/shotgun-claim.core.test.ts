@@ -1,3 +1,4 @@
+import type { SeatStatus } from '@domain/seat-allocation.core';
 import { describe, expect, it } from 'vitest';
 import type { ShotgunRequestRecord } from './registration.types';
 import {
@@ -7,8 +8,11 @@ import {
   isClaimedRequestKept,
   isRequestClaimed,
   listRequestAccountIds,
+  listWithdrawnOnClaim,
   projectUnclaimedRequestView,
+  selectReadableClicks,
   selectRequestClaimStep,
+  selectUnclaimedReadRefusal,
 } from './shotgun-claim.core';
 
 const NOW = new Date('2027-01-17T11:05:00Z');
@@ -41,11 +45,27 @@ function request(overrides: Partial<ShotgunRequestRecord> = {}): ShotgunRequestR
   };
 }
 
+function atSecond(second: number): Date {
+  return new Date(`2027-01-17T11:00:0${second}Z`);
+}
+
+function placed(id: string, second: number, status: SeatStatus, isPaid = false) {
+  return {
+    request: { id, requestedAt: atSecond(second), paymentStatus: isPaid ? 'paid' : 'unpaid' },
+    status,
+  } as const;
+}
+
+function held(id: string, second: number, status: SeatStatus, isPaid = false) {
+  return { ...placed(id, second, status, isPaid), role: 'solo' as const };
+}
+
 describe('signed-out clicks', () => {
   const CLAIM_DEADLINE = new Date('2027-01-17T11:10:00Z');
   const TOKEN_HASH = hashClaimToken('token-of-this-browser');
   const UNCLAIMED = request({
     accountId: null,
+    paymentReference: null,
     claimTokenSha256: TOKEN_HASH,
     claimDeadline: CLAIM_DEADLINE,
   });
@@ -111,29 +131,80 @@ describe('signed-out clicks', () => {
     ).toEqual({ kind: 'claim' });
   });
 
-  it('keeps the older of a claimed click and the place an account holds, unless that place is paid or a relay membership', () => {
-    const claimed = request({ id: 'b', requestedAt: new Date('2027-01-17T11:00:01Z') });
-    const claim = {
-      editionSlug: 'lepin-2027',
-      accountId: 'camille',
-      role: 'solo' as const,
-      shotgunRequestId: 'x',
-      teamId: null,
-    };
-    const older = request({ id: 'x', requestedAt: new Date('2027-01-17T11:00:00Z') });
-    const newer = request({ id: 'x', requestedAt: new Date('2027-01-17T11:00:02Z') });
-    expect(isClaimedRequestKept(claimed, [])).toBe(true);
-    expect(isClaimedRequestKept(claimed, [{ claim, request: newer }])).toBe(true);
-    expect(isClaimedRequestKept(claimed, [{ claim, request: older }])).toBe(false);
-    expect(isClaimedRequestKept(claimed, [{ claim, request: claimed }])).toBe(false);
-    expect(
-      isClaimedRequestKept(claimed, [{ claim, request: { ...newer, paymentStatus: 'paid' } }]),
-    ).toBe(false);
-    expect(
-      isClaimedRequestKept(claimed, [
-        { claim: { ...claim, role: 'relay-member' }, request: newer },
-      ]),
-    ).toBe(false);
+  describe('the click an account keeps', () => {
+    it('keeps the older of two places that rank alike', () => {
+      expect(isClaimedRequestKept(placed('b', 1, 'holding'), held('x', 2, 'holding'))).toBe(true);
+      expect(isClaimedRequestKept(placed('b', 1, 'holding'), held('x', 0, 'holding'))).toBe(false);
+      expect(isClaimedRequestKept(placed('x', 1, 'holding'), held('x', 1, 'holding'))).toBe(false);
+    });
+
+    it('keeps a held seat before a waitlist place, whatever their age', () => {
+      expect(isClaimedRequestKept(placed('b', 1, 'waitlisted'), held('x', 2, 'holding'))).toBe(
+        false,
+      );
+      expect(isClaimedRequestKept(placed('b', 2, 'holding'), held('x', 1, 'waitlisted'))).toBe(
+        true,
+      );
+    });
+
+    it('keeps a confirmed place first, and a live place before an ended one', () => {
+      expect(isClaimedRequestKept(placed('b', 2, 'confirmed'), held('x', 1, 'holding'))).toBe(true);
+      expect(isClaimedRequestKept(placed('b', 2, 'holding'), held('x', 1, 'confirmed'))).toBe(
+        false,
+      );
+      for (const ended of ['expired', 'withdrawn', 'refunded'] as const) {
+        expect(isClaimedRequestKept(placed('b', 2, 'waitlisted'), held('x', 1, ended))).toBe(true);
+        expect(isClaimedRequestKept(placed('b', 1, ended), held('x', 2, ended))).toBe(true);
+      }
+    });
+
+    it('always keeps a paid place and a relay membership', () => {
+      expect(isClaimedRequestKept(placed('b', 1, 'holding'), held('x', 2, 'withdrawn', true))).toBe(
+        false,
+      );
+      expect(
+        isClaimedRequestKept(placed('b', 1, 'holding'), {
+          ...held('x', 2, 'waitlisted'),
+          role: 'relay-member',
+        }),
+      ).toBe(false);
+      expect(
+        isClaimedRequestKept(placed('b', 1, 'holding'), {
+          ...held('x', 2, 'waitlisted'),
+          role: 'relay-captain',
+        }),
+      ).toBe(true);
+    });
+
+    it('withdraws the place it drops only while that place is live', () => {
+      expect(listWithdrawnOnClaim(placed('x', 1, 'holding'))).toEqual(['x']);
+      expect(listWithdrawnOnClaim(placed('x', 1, 'waitlisted'))).toEqual(['x']);
+      for (const ended of ['confirmed', 'expired', 'withdrawn', 'refunded'] as const) {
+        expect(listWithdrawnOnClaim(placed('x', 1, ended))).toEqual([]);
+      }
+    });
+  });
+
+  it('reads an unclaimed click only with its own token, and never once claimed', () => {
+    expect(selectUnclaimedReadRefusal(UNCLAIMED, TOKEN_HASH)).toBeNull();
+    expect(selectUnclaimedReadRefusal(UNCLAIMED, hashClaimToken('other'))).toBe(
+      'claim-token-invalid',
+    );
+    expect(selectUnclaimedReadRefusal({ ...UNCLAIMED, accountId: 'camille' }, TOKEN_HASH)).toBe(
+      'click-already-claimed',
+    );
+  });
+
+  it('reads back only the clicks still unclaimed whose token matches', () => {
+    const other = request({ id: 'request-2', accountId: null, paymentReference: null });
+    const clicks = [
+      { requestId: 'request-1', claimToken: 'token-of-this-browser' },
+      { requestId: 'request-2', claimToken: 'token-of-this-browser' },
+      { requestId: 'request-3', claimToken: 'token-of-this-browser' },
+    ];
+    expect(selectReadableClicks([UNCLAIMED, other], clicks)).toEqual([
+      { request: UNCLAIMED, claimToken: 'token-of-this-browser' },
+    ]);
   });
 
   it('builds the team a relay click named, at the claim, and none for a solo click', () => {
@@ -166,6 +237,10 @@ describe('signed-out clicks', () => {
     expect(listRequestAccountIds(UNCLAIMED)).toEqual([]);
     expect(isRequestClaimed(request())).toBe(true);
     expect(isRequestClaimed(UNCLAIMED)).toBe(false);
+    expect(isRequestClaimed({ ...UNCLAIMED, accountId: 'camille', paymentReference: null })).toBe(
+      false,
+    );
+    expect(isRequestClaimed({ ...UNCLAIMED, paymentReference: '3L-AB2C' })).toBe(false);
   });
 
   it('shows a signed-out clicker the rank, the waiting place, the claim deadline and the token', () => {

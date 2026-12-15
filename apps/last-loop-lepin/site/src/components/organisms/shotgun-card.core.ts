@@ -21,6 +21,12 @@ export function selectShotgunPhase(opensAt: string | null, nowMs: number): Shotg
   return 'open';
 }
 
+export type OpeningLabelKey = 'shotgun.opens-at' | 'shotgun.opened-at';
+
+export function selectOpeningLabelKey(phase: ShotgunPhase): OpeningLabelKey {
+  return phase === 'open' ? 'shotgun.opened-at' : 'shotgun.opens-at';
+}
+
 export function listOfferedKinds(
   settings: PublicRegistrationSettingsDto,
 ): readonly RegistrationKindDto[] {

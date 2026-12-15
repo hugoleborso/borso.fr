@@ -1,82 +1,162 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseExecutor } from '../database/client';
+import { selectWaitlistPosition } from '@domain/seat-allocation.core';
+import {
+  getEditionSettings,
+  getEditionSettingsOfExistingEdition,
+} from '../edition/edition-settings.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { refuseRegistration } from './registration-facts.service';
+import {
+  type EditionAllocation,
+  getAllocation,
+  readEditionAllocation,
+  refuseRegistration,
+} from './registration-facts.service';
 import { handOverFreedSeats } from './registration-sweep.service';
 import { selectRoleForKind } from './registration.core';
 import {
+  didWithdrawOpenRequestWithin,
   findShotgunRequestForUpdate,
   runInOneTransaction,
   updateShotgunRequest,
 } from './registration.repository';
 import { getMyRegistration } from './registration.service';
-import { listHeldPlacesWithin, moveParticipantClaim } from './shotgun-claim.repository';
+import { didMoveParticipantClaim, findHeldPlaceWithin } from './shotgun-claim.repository';
 import {
   buildClaimTeam,
   hashClaimToken,
   isClaimedRequestKept,
+  listWithdrawnOnClaim,
+  projectUnclaimedRequestView,
+  selectReadableClicks,
   selectRequestClaimStep,
 } from './shotgun-claim.core';
-import { didTakeAccountPlaceWithin, insertTeamWithCaptain } from './shotgun-request.service';
-import type { RegistrationView, ShotgunRequestRecord, Team } from './registration.types';
+import {
+  claimPaymentReferenceWithin,
+  didTakeAccountPlaceWithin,
+  insertTeamWithCaptain,
+  withFreshPaymentReference,
+} from './shotgun-request.service';
+import type { UnclaimedLookupInput } from './registration.schema';
+import type {
+  HeldPlace,
+  RegistrationView,
+  ShotgunRequestRecord,
+  Team,
+  UnclaimedRequestView,
+} from './registration.types';
+
+const SERIALIZATION_FAILURE_CODE = '40001';
+
+// @FollowsBlueprint named-domain-error
+class ClaimRaceError extends Error {
+  override readonly name = 'ClaimRaceError';
+  readonly code = SERIALIZATION_FAILURE_CODE;
+}
 
 interface ClaimOutcome {
   readonly editionSlug: string;
   readonly hasWithdrawnAClick: boolean;
 }
 
-async function moveHeldPlaceToClaimedRequest(
-  executor: DatabaseExecutor,
-  accountId: string,
-  request: ShotgunRequestRecord,
-  team: Team | null,
-  now: Date,
-): Promise<void> {
-  const heldPlaces = await listHeldPlacesWithin(executor, request.editionSlug, accountId);
-  const isKept = isClaimedRequestKept(request, heldPlaces);
-  if (!isKept) {
-    await updateShotgunRequest(executor, request.id, {
-      accountId,
-      claimDeadline: null,
-      withdrawnAt: now,
-    });
-    return;
-  }
-  await moveParticipantClaim(executor, {
-    editionSlug: request.editionSlug,
-    accountId,
-    role: selectRoleForKind(request.kind),
-    shotgunRequestId: request.id,
-    teamId: team?.id ?? null,
-  });
-  if (team !== null) await insertTeamWithCaptain(executor, team);
-  for (const held of heldPlaces) {
-    await updateShotgunRequest(executor, held.request.id, { withdrawnAt: now });
-  }
-  await updateShotgunRequest(executor, request.id, {
-    accountId,
+interface ClaimWrite {
+  readonly executor: DatabaseExecutor;
+  readonly accountId: string;
+  readonly request: ShotgunRequestRecord;
+  readonly team: Team | null;
+  readonly reference: string;
+  readonly now: Date;
+}
+
+function refuseOnRace(hasWritten: boolean): void {
+  if (!hasWritten) throw new ClaimRaceError('the place this claim read moved before its write');
+}
+
+async function keepClaimedRequestWithin(write: ClaimWrite): Promise<void> {
+  await claimPaymentReferenceWithin(write.executor, write.reference, write.request.id);
+  await updateShotgunRequest(write.executor, write.request.id, {
+    accountId: write.accountId,
     claimDeadline: null,
-    teamId: team?.id ?? null,
+    teamId: write.team?.id ?? null,
+    paymentReference: write.reference,
   });
 }
 
-async function didWithdrawAClickWithin(
-  executor: DatabaseExecutor,
-  accountId: string,
-  request: ShotgunRequestRecord,
-  now: Date,
-): Promise<boolean> {
-  const team = buildClaimTeam(request, randomUUID(), accountId, now);
-  const hasTakenAccountPlace = await didTakeAccountPlaceWithin(executor, accountId, request, team);
-  if (hasTakenAccountPlace) {
-    await updateShotgunRequest(executor, request.id, {
-      accountId,
+async function keepHeldPlaceWithin(write: ClaimWrite, held: HeldPlace): Promise<void> {
+  refuseOnRace(
+    await didMoveParticipantClaim(write.executor, held.claim, held.claim.shotgunRequestId),
+  );
+  refuseOnRace(
+    await didWithdrawOpenRequestWithin(write.executor, write.request.id, {
+      accountId: write.accountId,
       claimDeadline: null,
-      teamId: team?.id ?? null,
-    });
+      withdrawnAt: write.now,
+    }),
+  );
+}
+
+async function moveHeldPlaceToClaimedRequest(
+  write: ClaimWrite,
+  held: HeldPlace,
+  allocation: EditionAllocation,
+): Promise<void> {
+  const claim = {
+    editionSlug: write.request.editionSlug,
+    accountId: write.accountId,
+    role: selectRoleForKind(write.request.kind),
+    shotgunRequestId: write.request.id,
+    teamId: write.team?.id ?? null,
+  };
+  refuseOnRace(await didMoveParticipantClaim(write.executor, claim, held.request.id));
+  if (write.team !== null) await insertTeamWithCaptain(write.executor, write.team);
+  const heldPlacement = {
+    request: held.request,
+    status: getAllocation(allocation, held.request.id).status,
+  };
+  for (const requestId of listWithdrawnOnClaim(heldPlacement)) {
+    refuseOnRace(
+      await didWithdrawOpenRequestWithin(write.executor, requestId, { withdrawnAt: write.now }),
+    );
+  }
+  await keepClaimedRequestWithin(write);
+}
+
+async function settleHeldPlaceWithin(write: ClaimWrite): Promise<void> {
+  const held = await findHeldPlaceWithin(
+    write.executor,
+    write.request.editionSlug,
+    write.accountId,
+  );
+  if (held === null) throw new ClaimRaceError('the participant claim vanished before the read');
+  const settings = await getEditionSettings(write.request.editionSlug);
+  const allocation = await readEditionAllocation(settings, write.now, write.executor);
+  const isKept = isClaimedRequestKept(
+    { request: write.request, status: getAllocation(allocation, write.request.id).status },
+    {
+      request: held.request,
+      status: getAllocation(allocation, held.request.id).status,
+      role: held.claim.role,
+    },
+  );
+  if (!isKept) {
+    await keepHeldPlaceWithin(write, held);
+    return;
+  }
+  await moveHeldPlaceToClaimedRequest(write, held, allocation);
+}
+
+async function didWithdrawAClickWithin(write: ClaimWrite): Promise<boolean> {
+  const hasTakenAccountPlace = await didTakeAccountPlaceWithin(
+    write.executor,
+    write.accountId,
+    write.request,
+    write.team,
+  );
+  if (hasTakenAccountPlace) {
+    await keepClaimedRequestWithin(write);
     return false;
   }
-  await moveHeldPlaceToClaimedRequest(executor, accountId, request, team, now);
+  await settleHeldPlaceWithin(write);
   return true;
 }
 
@@ -84,6 +164,7 @@ async function settleClaim(
   accountId: string,
   requestId: string,
   claimToken: string,
+  reference: string,
   now: Date,
 ): Promise<ClaimOutcome> {
   return runInOneTransaction(async (executor) => {
@@ -95,8 +176,10 @@ async function settleClaim(
       now,
     });
     if (step.kind === 'refused') throw refuseRegistration(step.reason);
+    const team = buildClaimTeam(request, randomUUID(), accountId, now);
     const hasWithdrawnAClick =
-      step.kind === 'claim' && (await didWithdrawAClickWithin(executor, accountId, request, now));
+      step.kind === 'claim' &&
+      (await didWithdrawAClickWithin({ executor, accountId, request, team, reference, now }));
     return { editionSlug: request.editionSlug, hasWithdrawnAClick };
   });
 }
@@ -108,7 +191,9 @@ export async function claimShotgunRequest(
   claimToken: string,
   now: Date,
 ): Promise<RegistrationView> {
-  const outcome = await settleClaim(accountId, requestId, claimToken, now);
+  const outcome = await withFreshPaymentReference(async (reference) =>
+    settleClaim(accountId, requestId, claimToken, reference, now),
+  );
   addWideEventFields({
     'registration.event': 'shotgun_request_claimed',
     'registration.request_id': requestId,
@@ -116,4 +201,22 @@ export async function claimShotgunRequest(
   });
   if (outcome.hasWithdrawnAClick) await handOverFreedSeats(outcome.editionSlug, now);
   return getMyRegistration(accountId, outcome.editionSlug, now);
+}
+
+// @FollowsBlueprint service-read-model
+export async function lookUpUnclaimedRequests(
+  input: UnclaimedLookupInput,
+  now: Date,
+): Promise<readonly UnclaimedRequestView[]> {
+  const settings = await getEditionSettingsOfExistingEdition(input.editionSlug);
+  const facts = await readEditionAllocation(settings, now);
+  const allocations = [...facts.allocationById.values()];
+  return selectReadableClicks(facts.requests, input.clicks).map(({ request, claimToken }) =>
+    projectUnclaimedRequestView({
+      request,
+      allocation: getAllocation(facts, request.id),
+      waitlistPosition: selectWaitlistPosition(facts.requests, allocations, request.id),
+      claimToken,
+    }),
+  );
 }

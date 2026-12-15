@@ -56,6 +56,7 @@ export interface InactiveAllocation {
 export type SeatAllocation = HoldingAllocation | QueuedAllocation | InactiveAllocation;
 
 export interface SweepActions {
+  readonly lose: readonly string[];
   readonly expire: readonly string[];
   readonly startHolding: readonly string[];
   readonly releaseHolding: readonly string[];
@@ -191,12 +192,12 @@ function listHoldingIds(
 
 const QUEUED_STATUSES: ReadonlySet<SeatStatus> = new Set(['holding', 'waitlisted']);
 
-function listExpiringIds(
+function listLostClickIds(
   requests: readonly SeatRequest[],
-  allocations: readonly SeatAllocation[],
+  seats: SeatCounts,
   now: Date,
 ): readonly string[] {
-  const unclaimedPastDeadlineIds = new Set(
+  const pastClaimDeadlineIds = new Set(
     requests
       .filter(
         (request) =>
@@ -204,14 +205,19 @@ function listExpiringIds(
       )
       .map((request) => request.id),
   );
-  return allocations
+  return allocateSeats(requests, seats, now)
     .filter(
       (allocation) =>
-        (isHolding(allocation) && allocation.deadline.getTime() <= now.getTime()) ||
-        (QUEUED_STATUSES.has(allocation.status) &&
-          unclaimedPastDeadlineIds.has(allocation.requestId)),
+        QUEUED_STATUSES.has(allocation.status) && pastClaimDeadlineIds.has(allocation.requestId),
     )
     .map((allocation) => allocation.requestId);
+}
+
+function listExpiringIds(allocations: readonly SeatAllocation[], now: Date): readonly string[] {
+  return listHoldingIds(
+    allocations,
+    (allocation) => allocation.deadline.getTime() <= now.getTime(),
+  );
 }
 
 // @FollowsBlueprint domain-shared-selection
@@ -220,14 +226,18 @@ export function selectSweepActions(
   seats: SeatCounts,
   now: Date,
 ): SweepActions {
-  const expire = listExpiringIds(requests, allocateSeats(requests, seats, now), now);
+  const lose = listLostClickIds(requests, seats, now);
+  const lost = new Set(lose);
+  const kept = requests.filter((request) => !lost.has(request.id));
+  const expire = listExpiringIds(allocateSeats(kept, seats, now), now);
   const expiring = new Set(expire);
-  const afterExpiry = requests.filter((request) => !expiring.has(request.id));
+  const afterExpiry = kept.filter((request) => !expiring.has(request.id));
   const writtenHolderIds = new Set(
     afterExpiry.filter((request) => request.holdingSince !== null).map((request) => request.id),
   );
   const after = allocateSeats(afterExpiry, seats, now);
   return {
+    lose,
     expire,
     startHolding: listHoldingIds(
       after,

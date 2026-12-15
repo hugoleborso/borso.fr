@@ -1,3 +1,4 @@
+import { isRunnerProfileComplete } from '@domain/runner-profile.core';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
@@ -7,7 +8,6 @@ import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
 import {
-  isRunnerProfileComplete,
   selectRegistrationErrorKey,
   selectRegistrationPath,
   selectSeatStatusLabelKey,
@@ -23,12 +23,14 @@ import { useSignedInAccount } from '../lib/queries/auth';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition } from '../lib/queries/editions';
 import {
-  useClaimShotgunRequest,
   useCurrentWaiver,
   useMyProfile,
   useMyRegistration,
-  useUnclaimedRequest,
 } from '../lib/queries/registration.queries';
+import {
+  useClaimShotgunRequests,
+  useUnclaimedRequests,
+} from '../lib/queries/unclaimed-request.queries';
 import { isClaimOpen } from '../lib/unclaimed-request.utils';
 
 // @FollowsBlueprint route-list-page
@@ -46,12 +48,12 @@ export function ShotgunPage() {
   const registration = useMyRegistration(editionSlug, isSignedIn);
   const profile = useMyProfile(isSignedIn);
   const waiver = useCurrentWaiver();
-  const unclaimed = useUnclaimedRequest(editionSlug);
-  const claim = useClaimShotgunRequest();
+  const unclaimed = useUnclaimedRequests(editionSlug);
+  const claim = useClaimShotgunRequests();
   const publicSettings = settings.data?.registration ?? null;
   const myRegistration = registration.data?.registration ?? null;
   const myProfile = profile.data?.profile ?? null;
-  const liveUnclaimedRequest = listPresent(unclaimed.data).filter((stored) =>
+  const liveUnclaimedRequests = (unclaimed.data ?? []).filter((stored) =>
     isClaimOpen(stored, nowMs),
   );
   const formInputs = listWhen(
@@ -59,7 +61,7 @@ export function ShotgunPage() {
       isSignedOut,
       hasReadSignedInState: registration.isSuccess && profile.isSuccess,
       hasRegistration: myRegistration !== null,
-      hasLiveUnclaimedRequest: liveUnclaimedRequest.length > 0,
+      hasLiveUnclaimedRequest: liveUnclaimedRequests.length > 0,
     }),
     { profile: myProfile, waiverVersion: waiver.data?.waiver.version ?? null },
   );
@@ -107,18 +109,17 @@ export function ShotgunPage() {
           </ActionLink>
         </section>
       ))}
-      {liveUnclaimedRequest.map((unclaimedRequest) => (
+      <Show when={liveUnclaimedRequests.length > 0}>
         <UnclaimedRequestPanel
-          key={unclaimedRequest.requestId}
-          unclaimedRequest={unclaimedRequest}
+          unclaimedRequests={liveUnclaimedRequests}
           nowMs={nowMs}
           isSignedIn={isSignedIn}
           isClaiming={claim.isPending}
           onClaim={() => {
-            claim.mutate(unclaimedRequest);
+            claim.mutate({ editionSlug, unclaimedRequests: liveUnclaimedRequests });
           }}
         />
-      ))}
+      </Show>
       {listPresent(claim.error).map((error) => (
         <ErrorText key="claim-error">{t(selectRegistrationErrorKey(error))}</ErrorText>
       ))}
@@ -137,7 +138,7 @@ export function ShotgunPage() {
           )),
         ),
       )}
-      <Show when={isSignedOut && liveUnclaimedRequest.length === 0}>
+      <Show when={isSignedOut && liveUnclaimedRequests.length === 0}>
         <SignInPanel place="account" />
       </Show>
     </div>

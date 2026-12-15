@@ -1,15 +1,13 @@
-import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
+import { parseStoredList } from '@borso/shared/persistence/browser/stored-value';
 import { z } from 'zod';
 import { ApiError } from './api-error';
-import type { UnclaimedRequestDto } from './race.types';
 
 export interface UnclaimedRequestStorage {
   readonly getItem: (key: string) => string | null;
   readonly setItem: (key: string, value: string) => boolean;
-  readonly removeItem: (key: string) => void;
 }
 
-export const UNCLAIMED_REQUEST_STORAGE_KEY = 'last-loop-lepin.unclaimed-request';
+export const UNCLAIMED_REQUESTS_STORAGE_KEY = 'last-loop-lepin.unclaimed-requests';
 
 const unclaimedRequestSchema = z.object({
   requestId: z.string(),
@@ -22,28 +20,72 @@ const unclaimedRequestSchema = z.object({
   claimToken: z.string(),
 });
 
+export type UnclaimedRequestDto = z.infer<typeof unclaimedRequestSchema>;
+
+function readEveryUnclaimedRequest(
+  storage: Pick<UnclaimedRequestStorage, 'getItem'>,
+  nowMs: number,
+): readonly UnclaimedRequestDto[] {
+  return parseStoredList(
+    storage.getItem(UNCLAIMED_REQUESTS_STORAGE_KEY),
+    unclaimedRequestSchema,
+  ).filter((stored) => isClaimOpen(stored, nowMs));
+}
+
+function writeUnclaimedRequests(
+  storage: Pick<UnclaimedRequestStorage, 'setItem'>,
+  unclaimedRequests: readonly UnclaimedRequestDto[],
+): void {
+  storage.setItem(UNCLAIMED_REQUESTS_STORAGE_KEY, JSON.stringify(unclaimedRequests));
+}
+
 // @FollowsBlueprint injected-storage-slice
-export function readUnclaimedRequest(
+export function readUnclaimedRequests(
   storage: Pick<UnclaimedRequestStorage, 'getItem'>,
   editionSlug: string,
-): UnclaimedRequestDto | null {
-  const stored = parseStoredRecord(
-    storage.getItem(UNCLAIMED_REQUEST_STORAGE_KEY),
-    unclaimedRequestSchema,
+  nowMs: number,
+): readonly UnclaimedRequestDto[] {
+  return readEveryUnclaimedRequest(storage, nowMs).filter(
+    (stored) => stored.editionSlug === editionSlug,
   );
-  if (stored?.editionSlug !== editionSlug) return null;
-  return stored;
 }
 
 export function keepUnclaimedRequest(
-  storage: Pick<UnclaimedRequestStorage, 'setItem'>,
+  storage: Pick<UnclaimedRequestStorage, 'getItem' | 'setItem'>,
   unclaimedRequest: UnclaimedRequestDto,
+  nowMs: number,
 ): void {
-  storage.setItem(UNCLAIMED_REQUEST_STORAGE_KEY, JSON.stringify(unclaimedRequest));
+  writeUnclaimedRequests(storage, [
+    ...readEveryUnclaimedRequest(storage, nowMs).filter(
+      (stored) => stored.requestId !== unclaimedRequest.requestId,
+    ),
+    unclaimedRequest,
+  ]);
 }
 
-export function forgetUnclaimedRequest(storage: Pick<UnclaimedRequestStorage, 'removeItem'>): void {
-  storage.removeItem(UNCLAIMED_REQUEST_STORAGE_KEY);
+export function replaceUnclaimedRequests(
+  storage: Pick<UnclaimedRequestStorage, 'getItem' | 'setItem'>,
+  editionSlug: string,
+  liveRequests: readonly UnclaimedRequestDto[],
+  nowMs: number,
+): void {
+  writeUnclaimedRequests(storage, [
+    ...readEveryUnclaimedRequest(storage, nowMs).filter(
+      (stored) => stored.editionSlug !== editionSlug,
+    ),
+    ...liveRequests,
+  ]);
+}
+
+export function forgetUnclaimedRequest(
+  storage: Pick<UnclaimedRequestStorage, 'getItem' | 'setItem'>,
+  requestId: string,
+  nowMs: number,
+): void {
+  writeUnclaimedRequests(
+    storage,
+    readEveryUnclaimedRequest(storage, nowMs).filter((stored) => stored.requestId !== requestId),
+  );
 }
 
 export function selectClaimTimeLeftMs(
@@ -61,4 +103,23 @@ const FINAL_CLAIM_REFUSAL_STATUSES: ReadonlySet<number> = new Set([403, 404, 409
 
 export function isClaimRefusedForGood(error: unknown): boolean {
   return error instanceof ApiError && FINAL_CLAIM_REFUSAL_STATUSES.has(error.status);
+}
+
+export interface ClaimOutcome<Answer> {
+  readonly answer: Answer | null;
+  readonly refusal: unknown;
+}
+
+export class NothingToClaimError extends Error {
+  override readonly name = 'NothingToClaimError';
+}
+
+function toError(refusal: unknown): Error {
+  return refusal instanceof Error ? refusal : new NothingToClaimError('no click to claim');
+}
+
+export function selectClaimAnswer<Answer>(outcomes: readonly ClaimOutcome<Answer>[]): Answer {
+  const lastAnswered = outcomes.findLast((outcome) => outcome.answer !== null);
+  if (lastAnswered?.answer != null) return lastAnswered.answer;
+  throw toError(outcomes.at(0)?.refusal);
 }

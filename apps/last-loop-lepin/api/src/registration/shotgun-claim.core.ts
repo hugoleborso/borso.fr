@@ -1,9 +1,15 @@
 import { createHash } from 'node:crypto';
 import { buildClaimDeadline } from '@domain/registration-limits.core';
-import { compareByArrival, type SeatAllocation } from '@domain/seat-allocation.core';
+import {
+  compareByArrival,
+  type SeatAllocation,
+  type SeatStatus,
+} from '@domain/seat-allocation.core';
 import { isRequestPaid } from './registration.core';
 import type {
-  HeldPlace,
+  ClaimedShotgunRequest,
+  ParticipantRole,
+  RegistrationRefusal,
   RequestClaimStep,
   ShotgunRequestOwner,
   ShotgunRequestRecord,
@@ -73,16 +79,69 @@ export function selectRequestClaimStep(
   return { kind: 'claim' };
 }
 
+export interface PlacedRequest {
+  readonly request: Pick<ShotgunRequestRecord, 'id' | 'requestedAt' | 'paymentStatus'>;
+  readonly status: SeatStatus;
+}
+
+export interface HeldPlacement extends PlacedRequest {
+  readonly role: ParticipantRole;
+}
+
+const PLACEMENT_ORDER_BY_STATUS = {
+  confirmed: 0,
+  holding: 1,
+  waitlisted: 2,
+  expired: 3,
+  withdrawn: 3,
+  refunded: 3,
+} as const satisfies Readonly<Record<SeatStatus, number>>;
+
+function compareByPlacement(left: PlacedRequest, right: PlacedRequest): number {
+  const byStatus = PLACEMENT_ORDER_BY_STATUS[left.status] - PLACEMENT_ORDER_BY_STATUS[right.status];
+  return byStatus === 0 ? compareByArrival(left.request, right.request) : byStatus;
+}
+
 // @FollowsBlueprint core-decision
-export function isClaimedRequestKept(
-  request: Pick<ShotgunRequestRecord, 'id' | 'requestedAt'>,
-  heldPlaces: readonly HeldPlace[],
-): boolean {
-  return heldPlaces.every(
-    (held) =>
-      held.claim.role !== 'relay-member' &&
-      !isRequestPaid(held.request) &&
-      compareByArrival(request, held.request) < 0,
+export function isClaimedRequestKept(claimed: PlacedRequest, held: HeldPlacement): boolean {
+  if (held.role === 'relay-member' || isRequestPaid(held.request)) return false;
+  return compareByPlacement(claimed, held) < 0;
+}
+
+const WITHDRAWABLE_STATUSES: ReadonlySet<SeatStatus> = new Set(['holding', 'waitlisted']);
+
+export function listWithdrawnOnClaim(held: PlacedRequest): readonly string[] {
+  return WITHDRAWABLE_STATUSES.has(held.status) ? [held.request.id] : [];
+}
+
+// @FollowsBlueprint core-decision
+export function selectUnclaimedReadRefusal(
+  request: Pick<ShotgunRequestRecord, 'accountId' | 'claimTokenSha256'>,
+  claimTokenSha256: string,
+): RegistrationRefusal | null {
+  if (request.claimTokenSha256 !== claimTokenSha256) return 'claim-token-invalid';
+  if (request.accountId !== null) return 'click-already-claimed';
+  return null;
+}
+
+export interface ReadableClick {
+  readonly request: ShotgunRequestRecord;
+  readonly claimToken: string;
+}
+
+// @FollowsBlueprint core-decision
+export function selectReadableClicks(
+  requests: readonly ShotgunRequestRecord[],
+  clicks: readonly { readonly requestId: string; readonly claimToken: string }[],
+): readonly ReadableClick[] {
+  return clicks.flatMap((click) =>
+    requests
+      .filter(
+        (request) =>
+          request.id === click.requestId &&
+          selectUnclaimedReadRefusal(request, hashClaimToken(click.claimToken)) === null,
+      )
+      .map((request) => ({ request, claimToken: click.claimToken })),
   );
 }
 
@@ -102,10 +161,8 @@ export function buildClaimTeam(
   };
 }
 
-export type ClaimedShotgunRequest = ShotgunRequestRecord & { readonly accountId: string };
-
 export function isRequestClaimed(request: ShotgunRequestRecord): request is ClaimedShotgunRequest {
-  return request.accountId !== null;
+  return request.accountId !== null && request.paymentReference !== null;
 }
 
 export function listRequestAccountIds(

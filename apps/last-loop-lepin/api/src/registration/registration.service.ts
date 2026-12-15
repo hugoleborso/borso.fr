@@ -1,3 +1,4 @@
+import { selectRunnerProfileGap } from '@domain/runner-profile.core';
 import { selectWaitlistPosition } from '@domain/seat-allocation.core';
 import {
   type AccountProfile,
@@ -9,14 +10,14 @@ import { getEditionSettings } from '../edition/edition-settings.service';
 import {
   buildTeamViews,
   getAllocation,
-  getRequestAmong,
+  getClaimedRequestAmong,
   readEditionAllocation,
   readEditionFacts,
   refuseRegistration,
   withdrawRequest,
 } from './registration-facts.service';
 import { handOverFreedSeats } from './registration-sweep.service';
-import { projectRegistrationView, selectRunnerProfileRefusal } from './registration.core';
+import { projectRegistrationView } from './registration.core';
 import {
   didDeclareTransfer,
   findParticipantClaim,
@@ -56,7 +57,7 @@ export async function getMyRegistration(
   const claim = await findParticipantClaim(editionSlug, accountId);
   if (claim === null) throw refuseRegistration('not-registered');
   const facts = await readEditionFacts(editionSlug, now);
-  const request = getRequestAmong(facts.requests, claim.shotgunRequestId);
+  const request = getClaimedRequestAmong(facts.requests, claim.shotgunRequestId);
   const team = request.teamId === null ? null : await findTeam(request.teamId);
   const teamViews = await buildTeamViews(team === null ? [] : [team], [request], facts);
   return projectRegistrationView({
@@ -109,7 +110,7 @@ export async function declareTransferSent(
   const settings = await getEditionSettings(editionSlug);
   const allocation = getAllocation(await readEditionAllocation(settings, now), request.id);
   if (allocation.status !== 'holding') throw refuseRegistration('not-holding');
-  const profileRefusal = selectRunnerProfileRefusal(
+  const profileRefusal = selectRunnerProfileGap(
     await getAccountWithProfile(accountId),
     settings.requiresLicenceOrPps,
   );

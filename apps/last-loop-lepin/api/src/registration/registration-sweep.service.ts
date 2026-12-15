@@ -7,12 +7,13 @@ import {
 import { getEditionOrNull } from '../edition/edition.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { notifyAccounts, notifyShotgunOpening } from '../notifications/notifications.service';
-import { listRequestAccountIds } from './shotgun-claim.core';
+import { isRequestClaimed, listRequestAccountIds } from './shotgun-claim.core';
 import type { ShotgunRequestRecord } from './registration.types';
 import { handOverSeatsWithoutFailing, settleSeats } from './seat-handover.service';
 
 export interface EditionSweep {
   readonly editionSlug: string;
+  readonly lost: readonly string[];
   readonly expired: readonly string[];
   readonly seatsWon: readonly string[];
   readonly released: readonly string[];
@@ -23,7 +24,7 @@ async function pushPaymentReminders(
   requests: readonly ShotgunRequestRecord[],
   now: Date,
 ): Promise<void> {
-  for (const request of requests) {
+  for (const request of requests.filter(isRequestClaimed)) {
     const deadline = buildPaymentDeadline(request.holdingSince ?? now);
     await notifyAccounts(
       listRequestAccountIds(request),
@@ -90,6 +91,7 @@ export async function sweepRegistrations(now: Date): Promise<readonly EditionSwe
   addWideEventFields({
     'scheduled.job': 'registration-sweep',
     'registration.edition_count': sweeps.length,
+    'registration.click_lost_count': sweeps.reduce((total, sweep) => total + sweep.lost.length, 0),
     'registration.seat_expired_count': sweeps.reduce(
       (total, sweep) => total + sweep.expired.length,
       0,

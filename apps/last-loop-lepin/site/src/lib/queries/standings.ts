@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, api } from '../api';
 
-const POLL_INTERVAL_MS = 2_000;
+export const LIVE_STATUS_POLL_INTERVAL_MS = 2_000;
 const ARCHIVE_STALE_MS = 60_000;
 
 // @FollowsBlueprint query-module
@@ -27,7 +27,7 @@ export function useStandings(editionSlug: string) {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    refetchInterval: POLL_INTERVAL_MS,
+    refetchInterval: LIVE_STATUS_POLL_INTERVAL_MS,
     enabled: editionSlug !== '',
   });
 }
@@ -60,7 +60,7 @@ export function useLiveEvents(editionSlug: string) {
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
     },
-    refetchInterval: POLL_INTERVAL_MS,
+    refetchInterval: LIVE_STATUS_POLL_INTERVAL_MS,
     enabled: editionSlug !== '',
   });
 }

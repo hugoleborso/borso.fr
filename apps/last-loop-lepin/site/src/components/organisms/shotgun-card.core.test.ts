@@ -25,6 +25,7 @@ import {
   selectSubmitLabelKey,
   splitCountdown,
   type ShotgunFormValues,
+  selectOpeningLabelKey,
 } from './shotgun-card.core';
 
 const OPENS_AT = '2027-01-17T11:00:00.000Z';
@@ -69,6 +70,14 @@ describe('selectShotgunPhase', () => {
   it('counts down until the opening, then opens at the exact millisecond', () => {
     expect(selectShotgunPhase(OPENS_AT, OPENS_AT_MS - 1)).toBe('before-opening');
     expect(selectShotgunPhase(OPENS_AT, OPENS_AT_MS)).toBe('open');
+  });
+});
+
+describe('selectOpeningLabelKey', () => {
+  it('says when the shotgun opens, then when it opened', () => {
+    expect(selectOpeningLabelKey('before-opening')).toBe('shotgun.opens-at');
+    expect(selectOpeningLabelKey('unscheduled')).toBe('shotgun.opens-at');
+    expect(selectOpeningLabelKey('open')).toBe('shotgun.opened-at');
   });
 });
 

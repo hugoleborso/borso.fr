@@ -35,7 +35,9 @@ import {
   runInOneTransaction,
   updateShotgunRequest,
 } from './registration.repository';
+import { isRequestClaimed } from './shotgun-claim.core';
 import type {
+  ClaimedShotgunRequest,
   RegistrationRefusal,
   ShotgunRequestChange,
   ShotgunRequestRecord,
@@ -73,8 +75,9 @@ export interface EditionAllocation {
 export async function readEditionAllocation(
   settings: EditionSettings,
   now: Date,
+  executor?: DatabaseExecutor,
 ): Promise<EditionAllocation> {
-  const requests = await listEditionRequests(settings.editionSlug);
+  const requests = await listEditionRequests(settings.editionSlug, executor);
   const allocations = allocateSeats(requests, selectSeatCounts(settings), now);
   return {
     requests,
@@ -141,9 +144,11 @@ export async function buildTeamViews(
     [...accounts.values()].map((account) => [account.id, account.displayName]),
   );
   const codeByTeamId = new Map(
-    requests.flatMap((request) =>
-      request.teamId === null ? [] : [[request.teamId, request.paymentReference] as const],
-    ),
+    requests
+      .filter(isRequestClaimed)
+      .flatMap((request) =>
+        request.teamId === null ? [] : [[request.teamId, request.paymentReference] as const],
+      ),
   );
   const signed = collectSignedAccountIds(facts.waivers);
   return new Map(
@@ -161,12 +166,21 @@ export async function buildTeamViews(
   );
 }
 
-export function getRequestAmong(
+function getRequestAmong(
   requests: readonly ShotgunRequestRecord[],
   requestId: string,
 ): ShotgunRequestRecord {
   const request = requests.find((candidate) => candidate.id === requestId);
   if (request === undefined) throw refuseRegistration('request-not-found');
+  return request;
+}
+
+export function getClaimedRequestAmong(
+  requests: readonly ShotgunRequestRecord[],
+  requestId: string,
+): ClaimedShotgunRequest {
+  const request = getRequestAmong(requests, requestId);
+  if (!isRequestClaimed(request)) throw refuseRegistration('request-unclaimed');
   return request;
 }
 

@@ -178,17 +178,6 @@ export interface RegistrationDto {
   readonly waiver: WaiverStatusDto;
 }
 
-export interface UnclaimedRequestDto {
-  readonly requestId: string;
-  readonly editionSlug: string;
-  readonly kind: RegistrationKindDto;
-  readonly status: SeatStatusDto;
-  readonly rank: number | null;
-  readonly waitlistPosition: number | null;
-  readonly claimDeadline: string;
-  readonly claimToken: string;
-}
-
 export interface AdminRegistrationRowDto {
   readonly requestId: string;
   readonly kind: RegistrationKindDto;
@@ -200,7 +189,7 @@ export interface AdminRegistrationRowDto {
   readonly email: string;
   readonly teamName: string | null;
   readonly teamCompleteness: TeamCompletenessDto | null;
-  readonly paymentReference: string;
+  readonly paymentReference: string | null;
   readonly paymentStatus: PaymentStatusDto;
   readonly transferDeclaredAt: string | null;
   readonly paidAt: string | null;

@@ -110,8 +110,9 @@ export async function listMembersOfTeams(
 // @FollowsBlueprint repository-query
 export async function listEditionRequests(
   editionSlug: string,
+  executor: DatabaseExecutor = getDatabase(),
 ): Promise<readonly ShotgunRequestRecord[]> {
-  const rows = await getDatabase()
+  const rows = await executor
     .select()
     .from(shotgunRequestsTable)
     .where(eq(shotgunRequestsTable.editionSlug, editionSlug));
@@ -165,7 +166,6 @@ export async function findParticipantClaim(
   return row === undefined ? null : { ...row, role: participantRoleSchema.parse(row.role) };
 }
 
-// @FollowsBlueprint repository-query
 // @FollowsBlueprint repository-query
 export async function listEditionTeams(editionSlug: string): Promise<readonly Team[]> {
   return getDatabase().select().from(teamsTable).where(eq(teamsTable.editionSlug, editionSlug));
@@ -244,6 +244,19 @@ export async function didReleaseHolding(id: string): Promise<boolean> {
 
 export async function didExpire(id: string, expiredAt: Date): Promise<boolean> {
   return didUpdateRequest(id, { expiredAt }, ...listStillOpenConditions());
+}
+
+export async function didWithdrawOpenRequestWithin(
+  executor: DatabaseExecutor,
+  id: string,
+  change: ShotgunRequestChange & { readonly withdrawnAt: Date },
+): Promise<boolean> {
+  const written = await executor
+    .update(shotgunRequestsTable)
+    .set(change)
+    .where(and(eq(shotgunRequestsTable.id, id), ...listStillOpenConditions()))
+    .returning({ id: shotgunRequestsTable.id });
+  return written.length > 0;
 }
 
 export async function didDeclareTransfer(id: string, declaredAt: Date): Promise<boolean> {

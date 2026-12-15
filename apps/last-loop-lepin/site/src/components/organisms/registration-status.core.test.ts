@@ -5,13 +5,11 @@ import {
   canDeclareTransfer,
   canWithdraw,
   formatEuros,
-  hasEmergencyContact,
   hasSignedCurrentWaiver,
   isRegistrationConfirmed,
   isTeamFull,
   isTeamFullySigned,
   requiresWaiverSignature,
-  isRunnerProfileComplete,
   selectRegistrationErrorKey,
   selectUnclaimedStatusLabelKey,
   selectRegistrationPath,
@@ -221,32 +219,6 @@ describe('isRegistrationConfirmed', () => {
   });
 });
 
-describe('hasEmergencyContact', () => {
-  const profile = {
-    birthDate: '1990-04-02',
-    emergencyContactName: 'Claire',
-    emergencyContactPhone: '+33600000000',
-    phone: null,
-    licenceOrPpsNumber: null,
-  };
-
-  it('is false without a profile', () => {
-    expect(hasEmergencyContact(null)).toBe(false);
-  });
-
-  it('is true when the name and the phone are set', () => {
-    expect(hasEmergencyContact(profile)).toBe(true);
-  });
-
-  it('is false when the phone is missing', () => {
-    expect(hasEmergencyContact({ ...profile, emergencyContactPhone: null })).toBe(false);
-  });
-
-  it('is false when the name is missing', () => {
-    expect(hasEmergencyContact({ ...profile, emergencyContactName: null })).toBe(false);
-  });
-});
-
 describe('selectPaidAmountCents', () => {
   it('gives the amount once the bib is paid', () => {
     expect(selectPaidAmountCents(buildRegistration({ paymentStatus: 'paid' }))).toBe(4_000);
@@ -254,27 +226,6 @@ describe('selectPaidAmountCents', () => {
 
   it('gives nothing while the transfer is only declared', () => {
     expect(selectPaidAmountCents(buildRegistration({ paymentStatus: 'declared' }))).toBeNull();
-  });
-});
-
-describe('isRunnerProfileComplete', () => {
-  const COMPLETE = {
-    birthDate: '1990-04-12',
-    emergencyContactName: 'Dominique',
-    emergencyContactPhone: '+33 6 00 00 00 00',
-    phone: null,
-    licenceOrPpsNumber: null,
-  };
-
-  it('asks for the birth date and the emergency contact, and the licence only when the edition does', () => {
-    expect(isRunnerProfileComplete(COMPLETE, false)).toBe(true);
-    expect(isRunnerProfileComplete(null, false)).toBe(false);
-    expect(isRunnerProfileComplete({ ...COMPLETE, birthDate: null }, false)).toBe(false);
-    expect(isRunnerProfileComplete({ ...COMPLETE, emergencyContactPhone: null }, false)).toBe(
-      false,
-    );
-    expect(isRunnerProfileComplete(COMPLETE, true)).toBe(false);
-    expect(isRunnerProfileComplete({ ...COMPLETE, licenceOrPpsNumber: 'PPS-1' }, true)).toBe(true);
   });
 });
 

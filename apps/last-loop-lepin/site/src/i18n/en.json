@@ -336,6 +336,7 @@
       "title": "Entries",
       "counts": "{{confirmed}} confirmed · {{holding}} to pay ({{declared}} declared) · {{waitlisted}} waiting",
       "empty": "No entry yet.",
+      "unclaimed": "No account yet",
       "team-signed": "{{signed}}/{{size}} signed",
       "waiver-signed": "Rules signed",
       "waiver-missing": "Rules not signed",
@@ -444,6 +445,7 @@
     "kind-label": "Race format",
     "unscheduled": "Date to come",
     "opens-at": "Opens {{date}} at {{time}}",
+    "opened-at": "Opened {{date}} at {{time}}",
     "countdown-label": "Time left before the shotgun opens",
     "unit": {
       "days": "D",
@@ -565,7 +567,7 @@
     "error": {
       "shotgun-not-open": "The shotgun is not open yet.",
       "relay-unavailable": "There are no relay bibs for this edition.",
-      "profile-incomplete": "The runner's birth date or emergency contact is missing.",
+      "profile-incomplete": "Complete your runner details first.",
       "licence-required": "A licence or PPS number is required for this edition.",
       "already-registered": "You already have a registration for this edition.",
       "not-registered": "You have no registration for this edition.",

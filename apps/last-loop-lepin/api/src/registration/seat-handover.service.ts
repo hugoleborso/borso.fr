@@ -11,10 +11,12 @@ import {
   listEditionRequests,
 } from './registration.repository';
 import { listRequestAccountIds } from './shotgun-claim.core';
+import { didDeleteLostClick } from './shotgun-claim.repository';
 import type { ShotgunRequestRecord } from './registration.types';
 
 export interface SettledSeats {
   readonly editionSlug: string;
+  readonly lost: readonly string[];
   readonly expired: readonly string[];
   readonly seatsWon: readonly string[];
   readonly released: readonly string[];
@@ -68,11 +70,13 @@ export async function settleSeats(
   const settings = await readSettings();
   const requests = await listEditionRequests(settings.editionSlug);
   const actions = selectSweepActions(requests, selectSeatCounts(settings), now);
+  const lost = await listWritten(actions.lose, async (id) => didDeleteLostClick(id, now));
   const expired = await listWritten(actions.expire, async (id) => didExpire(id, now));
   const released = await listWritten(actions.releaseHolding, async (id) => didReleaseHolding(id));
   const seatsWon = await startHoldingFreedSeats(await readSettings(), now);
   return {
     editionSlug: settings.editionSlug,
+    lost,
     expired,
     seatsWon,
     released,

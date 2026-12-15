@@ -336,6 +336,7 @@
       "title": "Inscrits",
       "counts": "{{confirmed}} confirmés · {{holding}} à payer ({{declared}} déclarés) · {{waitlisted}} en attente",
       "empty": "Aucun inscrit pour le moment.",
+      "unclaimed": "Sans compte",
       "team-signed": "{{signed}}/{{size}} signés",
       "waiver-signed": "Règlement signé",
       "waiver-missing": "Règlement non signé",
@@ -444,6 +445,7 @@
     "kind-label": "Format de course",
     "unscheduled": "Date à venir",
     "opens-at": "Ouverture le {{date}} à {{time}}",
+    "opened-at": "Ouvert le {{date}} à {{time}}",
     "countdown-label": "Temps restant avant l'ouverture du shotgun",
     "unit": {
       "days": "J",
@@ -565,7 +567,7 @@
     "error": {
       "shotgun-not-open": "Le shotgun n'est pas encore ouvert.",
       "relay-unavailable": "Il n'y a pas de dossard relais pour cette édition.",
-      "profile-incomplete": "Il manque la date de naissance ou le contact d'urgence du coureur.",
+      "profile-incomplete": "Complète d'abord tes informations coureur.",
       "licence-required": "Un numéro de licence ou de PPS est demandé pour cette édition.",
       "already-registered": "Tu as déjà une inscription pour cette édition.",
       "not-registered": "Tu n'as pas d'inscription pour cette édition.",

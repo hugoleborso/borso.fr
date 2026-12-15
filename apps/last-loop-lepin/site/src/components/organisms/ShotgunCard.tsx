@@ -16,6 +16,7 @@ import {
   selectPriceCents,
   selectPriceLabelKey,
   selectSeatsLabelKey,
+  selectOpeningLabelKey,
   selectSeatTally,
   selectShotgunPhase,
   splitCountdown,
@@ -69,7 +70,7 @@ export function ShotgunCard({ settings, nowMs, locale, hasAction }: ShotgunCardP
       {opensAt.map((instant) => (
         <p key="opens-at" className="m-0 flex items-center gap-2 font-mono text-[13px] uppercase">
           <Icon name="calendar" />
-          {t('shotgun.opens-at', {
+          {t(selectOpeningLabelKey(phase), {
             date: formatRaceDate(instant, locale),
             time: formatTimeOfDay(instant, locale),
           })}

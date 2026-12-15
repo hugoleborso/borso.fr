@@ -8,6 +8,7 @@ import {
   requestIdParamSchema,
   shotgunRequestInputSchema,
   teamCodeParamSchema,
+  unclaimedLookupInputSchema,
   waiverInputSchema,
 } from './registration.schema';
 import {
@@ -24,7 +25,7 @@ import {
   replaceMyProfile,
   withdrawMyRegistration,
 } from './registration.service';
-import { claimShotgunRequest } from './shotgun-claim.service';
+import { claimShotgunRequest, lookUpUnclaimedRequests } from './shotgun-claim.service';
 import { requestSeat, requestSeatWithoutAccount } from './shotgun-request.service';
 
 // @FollowsBlueprint controller-public-router
@@ -74,6 +75,22 @@ const registrationRouter = new Hono()
         }
         const registration = await requestSeat(account.id, context.req.valid('json'), new Date());
         return context.json({ registration }, 201);
+      } catch (error) {
+        const refusal = answerRegistrationError(error);
+        return context.json(refusal.body, refusal.status);
+      }
+    },
+  )
+  .post(
+    '/shotgun-requests/lookup',
+    zValidator('json', unclaimedLookupInputSchema, answerInvalidInput),
+    async (context) => {
+      try {
+        const unclaimedRequests = await lookUpUnclaimedRequests(
+          context.req.valid('json'),
+          new Date(),
+        );
+        return context.json({ unclaimedRequests });
       } catch (error) {
         const refusal = answerRegistrationError(error);
         return context.json(refusal.body, refusal.status);

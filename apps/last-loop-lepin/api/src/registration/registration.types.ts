@@ -22,7 +22,7 @@ export interface ShotgunRequestRecord extends SeatRequest {
   readonly pendingTeamName: string | null;
   readonly teamId: string | null;
   readonly paymentMethod: PaymentMethod;
-  readonly paymentReference: string;
+  readonly paymentReference: string | null;
   readonly transferDeclaredAt: Date | null;
   readonly paidAt: Date | null;
   readonly paidByAccountId: string | null;
@@ -31,6 +31,11 @@ export interface ShotgunRequestRecord extends SeatRequest {
   readonly refundedByAccountId: string | null;
   readonly runnerSlug: string | null;
 }
+
+export type ClaimedShotgunRequest = ShotgunRequestRecord & {
+  readonly accountId: string;
+  readonly paymentReference: string;
+};
 
 export type ShotgunRequestChange = Partial<
   Pick<
@@ -46,6 +51,7 @@ export type ShotgunRequestChange = Partial<
     | 'accountId'
     | 'claimDeadline'
     | 'teamId'
+    | 'paymentReference'
   >
 >;
 
@@ -180,7 +186,7 @@ export interface UnclaimedRequestView {
 }
 
 export interface RegistrationFacts {
-  readonly request: ShotgunRequestRecord;
+  readonly request: ClaimedShotgunRequest;
   readonly role: ParticipantRole;
   readonly allocation: SeatAllocation;
   readonly settings: EditionSettings;
@@ -202,7 +208,7 @@ export interface AdminRegistrationRow {
   readonly email: string;
   readonly teamName: string | null;
   readonly teamCompleteness: TeamCompleteness | null;
-  readonly paymentReference: string;
+  readonly paymentReference: string | null;
   readonly paymentStatus: PaymentStatus;
   readonly transferDeclaredAt: string | null;
   readonly paidAt: string | null;

@@ -4,11 +4,9 @@ import { buildDefaultEditionSettings } from '../edition/edition-settings.core';
 import {
   buildPaymentChange,
   selectShotgunOpeningRefusal,
-  selectRunnerProfileRefusal,
   selectAmountDueCents,
   buildRequestTeam,
   compareAdminRows,
-  isProfileComplete,
   isRequestPaid,
   listFreeSlotIndexes,
   projectAdminRegistrationRow,
@@ -20,7 +18,7 @@ import {
   selectTeamJoinRefusal,
   selectUnpayableRequestRefusal,
 } from './registration.core';
-import type { ShotgunRequestRecord } from './registration.types';
+import type { ClaimedShotgunRequest } from './registration.types';
 
 const NOW = new Date('2027-01-17T11:05:00Z');
 const DEADLINE = new Date('2027-01-20T11:00:00Z');
@@ -32,7 +30,7 @@ const COMPLETE_PROFILE = {
   licenceOrPpsNumber: null,
 };
 
-function request(overrides: Partial<ShotgunRequestRecord> = {}): ShotgunRequestRecord {
+function request(overrides: Partial<ClaimedShotgunRequest> = {}): ClaimedShotgunRequest {
   return {
     id: 'request-1',
     editionSlug: 'lepin-2027',
@@ -197,11 +195,6 @@ describe('registration rules', () => {
     expect(selectHttpStatusForRefusal('claim-expired')).toBe(409);
     expect(selectHttpStatusForRefusal('click-already-claimed')).toBe(409);
     expect(selectHttpStatusForRefusal('request-unclaimed')).toBe(409);
-  });
-
-  it('reads a profile as complete with a birth date and an emergency contact', () => {
-    expect(isProfileComplete(COMPLETE_PROFILE)).toBe(true);
-    expect(isProfileComplete({ ...COMPLETE_PROFILE, birthDate: null })).toBe(false);
   });
 
   it('lists the free slots of a team, captain slot first', () => {
@@ -538,19 +531,5 @@ describe('selectShotgunOpeningRefusal', () => {
     expect(selectShotgunOpeningRefusal({ isShotgunOpen: true, kind: 'relay', relaySeats: 0 })).toBe(
       'relay-unavailable',
     );
-  });
-});
-
-describe('selectRunnerProfileRefusal', () => {
-  it('asks a claimed click for the runner details, and the licence when the edition asks for one, before payment', () => {
-    expect(selectRunnerProfileRefusal(null, false)).toBe('profile-incomplete');
-    expect(selectRunnerProfileRefusal({ ...COMPLETE_PROFILE, birthDate: null }, false)).toBe(
-      'profile-incomplete',
-    );
-    expect(selectRunnerProfileRefusal(COMPLETE_PROFILE, true)).toBe('licence-required');
-    expect(selectRunnerProfileRefusal(COMPLETE_PROFILE, false)).toBeNull();
-    expect(
-      selectRunnerProfileRefusal({ ...COMPLETE_PROFILE, licenceOrPpsNumber: 'PPS-123' }, true),
-    ).toBeNull();
   });
 });

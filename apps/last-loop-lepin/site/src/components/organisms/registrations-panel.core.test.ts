@@ -8,6 +8,7 @@ import {
   selectActionLabelKey,
   selectActionVariant,
   sortRegistrationRows,
+  selectRowDisplayName,
 } from './registrations-panel.core';
 
 function buildRow(overrides: Partial<AdminRegistrationRowDto> = {}): AdminRegistrationRowDto {
@@ -131,5 +132,12 @@ describe('formatRankLabel', () => {
   it('shows the rank, or a dash for a request outside the ranking', () => {
     expect(formatRankLabel(3)).toBe('#3');
     expect(formatRankLabel(null)).toBe('—');
+  });
+});
+
+describe('selectRowDisplayName', () => {
+  it('names the runner, and labels a click no account has claimed yet', () => {
+    expect(selectRowDisplayName({ displayName: 'Camille' }, 'No account yet')).toBe('Camille');
+    expect(selectRowDisplayName({ displayName: '' }, 'No account yet')).toBe('No account yet');
   });
 });

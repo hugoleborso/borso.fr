@@ -1,3 +1,4 @@
+import { hasEmergencyContact } from '@domain/runner-profile.core';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
@@ -10,7 +11,6 @@ import { Show } from '../atoms/Show';
 import { ActionLink } from '../molecules/ActionLink';
 import {
   formatEuros,
-  hasEmergencyContact,
   hasSignedCurrentWaiver,
   selectPaidAmountCents,
   selectRegistrationPath,

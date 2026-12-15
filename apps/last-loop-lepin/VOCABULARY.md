@@ -53,7 +53,7 @@ Invariants: `api/src/punch/INVARIANTS.md`
 ## Claim deadline
 
 The moment an unclaimed click is lost: 10 minutes after the server recorded
-it. The sweep expires the click then and its seat goes to the next in line.
+it. The sweep deletes the click then and its seat goes to the next in line.
 
 Lives in: `domain/registration-limits.core.ts`
 
@@ -184,7 +184,9 @@ Invariants: `api/src/auth/INVARIANTS.md`
 ## Payment reference
 
 The `3L-` code a seat holder writes on the transfer, four characters with no
-`0`, `O`, `1` or `I`. A relay team's reference is also its join code.
+`0`, `O`, `1` or `I`. A relay team's reference is also its join code. It is
+drawn when a request gets an account: at a signed-in click, or at the claim of
+an unclaimed request, which has none.
 
 Lives in: `domain/payment-reference.core.ts`, `api/src/registration/`
 
@@ -329,7 +331,8 @@ Invariants: `api/src/registration/INVARIANTS.md`
 
 A shotgun request clicked signed out, with no account yet. It holds its seat or
 its waitlist place from the click, and is lost at its claim deadline. The
-participant claim and the relay team are created when an account claims it.
+participant claim, the payment reference and the relay team are created when
+an account claims it. A browser keeps every live one it made and reads their status by token.
 
 Lives in: `api/src/registration/shotgun-claim.service.ts`
 

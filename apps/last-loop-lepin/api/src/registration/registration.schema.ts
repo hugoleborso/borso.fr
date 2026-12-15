@@ -40,7 +40,7 @@ export const shotgunRequestsTable = pgTable('shotgun_requests', {
   expiredAt: instant('expired_at'),
   withdrawnAt: instant('withdrawn_at'),
   paymentMethod: text('payment_method').notNull(),
-  paymentReference: text('payment_reference').notNull(),
+  paymentReference: text('payment_reference'),
   paymentStatus: text('payment_status').notNull(),
   transferDeclaredAt: instant('transfer_declared_at'),
   paidAt: instant('paid_at'),
@@ -134,6 +134,17 @@ export const requestIdParamSchema = z.object({ id: z.uuid() });
 
 const CLAIM_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
-export const claimInputSchema = z.object({
-  claimToken: z.string().regex(CLAIM_TOKEN_PATTERN, 'a claim token'),
+const claimTokenSchema = z.string().regex(CLAIM_TOKEN_PATTERN, 'a claim token');
+
+export const claimInputSchema = z.object({ claimToken: claimTokenSchema });
+
+const MAXIMUM_CLICKS_PER_LOOKUP = 10;
+
+export const unclaimedLookupInputSchema = z.object({
+  editionSlug: editionSlugSchema,
+  clicks: z
+    .array(z.object({ requestId: z.uuid(), claimToken: claimTokenSchema }))
+    .max(MAXIMUM_CLICKS_PER_LOOKUP),
 });
+
+export type UnclaimedLookupInput = z.infer<typeof unclaimedLookupInputSchema>;

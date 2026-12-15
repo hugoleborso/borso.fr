@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { ApiError } from '../../lib/api-error';
 import type {
   RegistrationDto,
-  RunnerProfileDto,
   SeatStatusDto,
   TeamCompletenessDto,
   WaiverStatusDto,
@@ -154,16 +153,6 @@ export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey
   return `registration.error.${refusal.data.error}`;
 }
 
-export function isRunnerProfileComplete(
-  profile: RunnerProfileDto | null,
-  requiresLicenceOrPps: boolean,
-): boolean {
-  if (profile === null) return false;
-  if (profile.birthDate === null) return false;
-  if (!hasEmergencyContact(profile)) return false;
-  return !requiresLicenceOrPps || profile.licenceOrPpsNumber !== null;
-}
-
 export type UnclaimedStatusLabelKey = SeatStatusLabelKey | 'shotgun.claim.held';
 
 const UNCLAIMED_LABEL_KEY_BY_STATUS: Readonly<Record<SeatStatusDto, UnclaimedStatusLabelKey>> = {
@@ -174,9 +163,4 @@ const UNCLAIMED_LABEL_KEY_BY_STATUS: Readonly<Record<SeatStatusDto, UnclaimedSta
 // @FollowsBlueprint core-label-key
 export function selectUnclaimedStatusLabelKey(status: SeatStatusDto): UnclaimedStatusLabelKey {
   return UNCLAIMED_LABEL_KEY_BY_STATUS[status];
-}
-
-export function hasEmergencyContact(profile: RunnerProfileDto | null): boolean {
-  if (profile === null) return false;
-  return profile.emergencyContactName !== null && profile.emergencyContactPhone !== null;
 }

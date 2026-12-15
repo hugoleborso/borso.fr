@@ -1,6 +1,7 @@
 import { buildAmountDueCents } from '@domain/amount-due.core';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { CAPTAIN_SLOT_INDEX } from '@domain/registration-limits.core';
+import { type RunnerProfileFields, selectRunnerProfileGap } from '@domain/runner-profile.core';
 import type { SeatAllocation } from '@domain/seat-allocation.core';
 import { type EditionSettings, selectRelayPriceCents } from '../edition/edition-settings.core';
 import { buildPaymentInstructions } from './payment-method.core';
@@ -52,30 +53,7 @@ export function selectHttpStatusForRefusal(reason: RegistrationRefusal): Registr
   return HTTP_STATUS_BY_REFUSAL[reason];
 }
 
-export interface RunnerProfile {
-  readonly birthDate: string | null;
-  readonly emergencyContactName: string | null;
-  readonly emergencyContactPhone: string | null;
-  readonly licenceOrPpsNumber: string | null;
-}
-
-export function isProfileComplete(profile: RunnerProfile): boolean {
-  return (
-    profile.birthDate !== null &&
-    profile.emergencyContactName !== null &&
-    profile.emergencyContactPhone !== null
-  );
-}
-
-// @FollowsBlueprint core-decision
-export function selectRunnerProfileRefusal(
-  profile: RunnerProfile | null,
-  requiresLicenceOrPps: boolean,
-): RegistrationRefusal | null {
-  if (profile === null || !isProfileComplete(profile)) return 'profile-incomplete';
-  if (requiresLicenceOrPps && profile.licenceOrPpsNumber === null) return 'licence-required';
-  return null;
-}
+export type RunnerProfile = RunnerProfileFields;
 
 export interface ShotgunOpening {
   readonly isShotgunOpen: boolean;
@@ -99,7 +77,7 @@ export function selectShotgunOpeningRefusal(opening: ShotgunOpening): Registrati
 export function selectShotgunRefusal(eligibility: ShotgunEligibility): RegistrationRefusal | null {
   return (
     selectShotgunOpeningRefusal(eligibility) ??
-    selectRunnerProfileRefusal(eligibility.profile, eligibility.requiresLicenceOrPps)
+    selectRunnerProfileGap(eligibility.profile, eligibility.requiresLicenceOrPps)
   );
 }
 
@@ -120,7 +98,7 @@ export function selectTeamJoinRefusal(
   eligibility: TeamJoinEligibility,
 ): RegistrationRefusal | null {
   if (CLOSED_TEAM_STATUSES.has(eligibility.teamStatus)) return 'team-closed';
-  return selectRunnerProfileRefusal(eligibility.profile, eligibility.requiresLicenceOrPps);
+  return selectRunnerProfileGap(eligibility.profile, eligibility.requiresLicenceOrPps);
 }
 
 export function listFreeSlotIndexes(

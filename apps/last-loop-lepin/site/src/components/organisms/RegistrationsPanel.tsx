@@ -26,6 +26,7 @@ import {
   listRowActions,
   selectActionLabelKey,
   selectActionVariant,
+  selectRowDisplayName,
 } from './registrations-panel.core';
 import { selectKindLabelKey } from './shotgun-card.core';
 
@@ -54,7 +55,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
       globalThis.confirm(
         t('admin.registrations.confirm', {
           action: t(selectActionLabelKey(action)),
-          name: row.displayName,
+          name: selectRowDisplayName(row, t('admin.registrations.unclaimed')),
         }),
       );
     for (const requestId of listWhen(isConfirmed, row.requestId)) {
@@ -99,7 +100,9 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                 <span className="font-mono text-[13px] font-semibold tabular-nums">
                   {formatRankLabel(row.rank)}
                 </span>
-                <strong className="min-w-0 flex-1 truncate">{row.displayName}</strong>
+                <strong className="min-w-0 flex-1 truncate">
+                  {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
+                </strong>
                 <span className="font-mono text-[11px] uppercase text-ink-3">
                   {t(selectKindLabelKey(row.kind))}
                 </span>
