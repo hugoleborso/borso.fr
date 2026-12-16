@@ -41,7 +41,7 @@ The operator asked on 2026-12-16: « aussi le bouton fond de carte, icone plutô
 
 The operator found the Topo map empty around a small drawn square once zoomed out, and asked on 2026-12-16: « topo avec dézoom, trouve le bon fond de carte ».
 
-15. On the Topo basemap, at every zoom the map allows, the whole map shows relief lines, with no empty background. At the first view, the drawn contours show as before. Once zoomed out past them, contour lines from IGN take over, in the same muted tone, in light and dark theme. The lake stays drawn.
+15. On the Topo basemap, at every zoom the map allows, the whole map shows relief lines, with no empty background. At the first view, the drawn contours show as before. Once the view leaves them, by zooming out or by panning, contour lines from IGN take over, in the same muted tone, in light and dark theme. The lake then shows whole, filled from IGN's water layer in the lake's muted tone, never cut at the edge of the drawn frame.
 
 ## Out of scope
 

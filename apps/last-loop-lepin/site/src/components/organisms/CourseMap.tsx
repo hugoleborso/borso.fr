@@ -12,7 +12,7 @@ import {
   measureLinesBounds,
   pairCoordinates,
   readSavedBasemap,
-  CONTOUR_TILE_SOURCE,
+  TOPO_FALLBACK_TILE_SOURCES,
   selectTileSource,
   writeSavedBasemap,
 } from './basemap.utils';
@@ -98,12 +98,8 @@ function capZoomOut(map: L.Map, trackBounds: L.LatLngBounds): void {
   map.setMinZoom(map.getBoundsZoom(trackBounds) - ZOOM_LEVELS_PAST_TRACK);
 }
 
-function markPastContours(
-  map: L.Map,
-  container: HTMLElement,
-  contourBounds: L.LatLngBounds | null,
-): void {
-  const isPast = contourBounds !== null && map.getZoom() < map.getBoundsZoom(contourBounds, true);
+function markPastContours(map: L.Map, container: HTMLElement, drawn: L.LatLngBounds | null): void {
+  const isPast = drawn !== null && !drawn.contains(map.getBounds());
   container.classList.toggle(PAST_CONTOURS_CLASS, isPast);
 }
 
@@ -124,13 +120,15 @@ function drawBasemap(target: BasemapTarget, basemap: BasemapId, labels: BasemapL
   layer.clearLayers();
   const source = selectTileSource(basemap);
   if (source === null) {
-    L.tileLayer(CONTOUR_TILE_SOURCE.urlTemplate, {
-      pane: BASEMAP_PANE,
-      className: 'contour-tiles',
-      maxNativeZoom: CONTOUR_TILE_SOURCE.maxNativeZoom,
-      maxZoom: MAXIMUM_ZOOM,
-      attribution: labels.ign,
-    }).addTo(layer);
+    for (const source of TOPO_FALLBACK_TILE_SOURCES) {
+      L.tileLayer(source.urlTemplate, {
+        pane: BASEMAP_PANE,
+        className: source.className,
+        maxNativeZoom: source.maxNativeZoom,
+        maxZoom: MAXIMUM_ZOOM,
+        attribution: labels.ign,
+      }).addTo(layer);
+    }
     void loadContourLines().then((contours) => {
       if (target.readChosenBasemap() !== 'topo') return;
       drawContours(layer, contours, labels.topo);
@@ -198,7 +196,7 @@ export function CourseMap({
       map.on('zoomstart', () => {
         if (!isMovedByCode) isWholeTrackShown = false;
       });
-      map.on('zoomend', () => {
+      map.on('moveend', () => {
         markPastContours(map, container, drawnBounds);
       });
       const basemapTarget: BasemapTarget = {
@@ -248,7 +246,6 @@ export function CourseMap({
           if (isWholeTrackShown) fitTrack(map, latLngs);
           capZoomOut(map, trackBounds);
         });
-        markPastContours(map, container, drawnBounds);
       });
       frameWatcher.observe(container);
       return () => {
