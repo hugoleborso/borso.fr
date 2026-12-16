@@ -810,5 +810,16 @@
   },
   "footer": {
     "privacy": "Confidentialité"
+  },
+  "form-gap": {
+    "missing": "Il manque : {{fields}}.",
+    "invalid": "À corriger : {{fields}}.",
+    "team-name": "le nom de l'équipe",
+    "birth-date": "ta date de naissance",
+    "emergency-name": "le nom du contact d'urgence",
+    "emergency-phone": "le téléphone du contact d'urgence",
+    "phone": "ton téléphone",
+    "licence-or-pps": "ton numéro de licence ou de PPS",
+    "waiver": "la décharge signée"
   }
 }

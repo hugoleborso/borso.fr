@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import {
+  deriveProfileFormGaps,
+  deriveShotgunFormGaps,
+  deriveTeamJoinFormGaps,
+  hasNoGap,
+  selectSubmitIconName,
+} from './form-gaps.core';
+import {
+  buildProfileFormDefaults,
+  buildShotgunFormDefaults,
+  type ShotgunFormValues,
+} from './shotgun-card.core';
+
+const FILLED: ShotgunFormValues = {
+  kind: 'solo',
+  teamName: '',
+  hasAcceptedWaiver: true,
+  birthDate: '1990-04-12',
+  emergencyContactName: 'Dominique Roux',
+  emergencyContactPhone: '+33 6 12 34 56 78',
+  phone: '',
+  licenceOrPpsNumber: '',
+};
+
+// @FollowsBlueprint test-pure-unit
+describe('deriveProfileFormGaps', () => {
+  it('finds no gap in a filled profile', () => {
+    expect(deriveProfileFormGaps(FILLED, false)).toEqual({ missing: [], invalid: [] });
+  });
+
+  it('names each empty required field as missing, in the order of the form', () => {
+    const empty = buildProfileFormDefaults(null);
+    expect(deriveProfileFormGaps(empty, true)).toEqual({
+      missing: [
+        'form-gap.birth-date',
+        'form-gap.emergency-name',
+        'form-gap.emergency-phone',
+        'form-gap.licence-or-pps',
+      ],
+      invalid: [],
+    });
+  });
+
+  it('counts a blank-only field as empty', () => {
+    expect(
+      deriveProfileFormGaps({ ...FILLED, emergencyContactName: '   ' }, false).missing,
+    ).toEqual(['form-gap.emergency-name']);
+  });
+
+  it('asks for a licence or PPS number only when the edition requires one', () => {
+    expect(deriveProfileFormGaps(FILLED, false).missing).toEqual([]);
+    expect(deriveProfileFormGaps(FILLED, true).missing).toEqual(['form-gap.licence-or-pps']);
+    expect(deriveProfileFormGaps({ ...FILLED, licenceOrPpsNumber: 'PPS-1' }, true).missing).toEqual(
+      [],
+    );
+  });
+
+  it('names a filled field that fails its format as invalid, never as missing', () => {
+    const gaps = deriveProfileFormGaps(
+      {
+        ...FILLED,
+        emergencyContactPhone: 'call me',
+        phone: 'not a phone',
+        birthDate: '1990-13-45',
+      },
+      false,
+    );
+    expect(gaps).toEqual({
+      missing: [],
+      invalid: ['form-gap.birth-date', 'form-gap.emergency-phone', 'form-gap.phone'],
+    });
+  });
+
+  it('flags a licence number past its length limit as invalid', () => {
+    expect(
+      deriveProfileFormGaps({ ...FILLED, licenceOrPpsNumber: 'x'.repeat(500) }, false).invalid,
+    ).toEqual(['form-gap.licence-or-pps']);
+  });
+});
+
+describe('deriveTeamJoinFormGaps', () => {
+  it('adds the unsigned release to the profile gaps', () => {
+    expect(deriveTeamJoinFormGaps(FILLED, false, false).missing).toEqual(['form-gap.waiver']);
+    expect(deriveTeamJoinFormGaps(FILLED, false, true)).toEqual({ missing: [], invalid: [] });
+  });
+});
+
+describe('deriveShotgunFormGaps', () => {
+  it('asks a signed-out visitor only for a relay team name', () => {
+    const empty = buildShotgunFormDefaults(null);
+    expect(deriveShotgunFormGaps(empty, true, false)).toEqual({ missing: [], invalid: [] });
+    expect(deriveShotgunFormGaps({ ...empty, kind: 'relay' }, false, false).missing).toEqual([
+      'form-gap.team-name',
+    ]);
+  });
+
+  it('flags a team name past its length limit as invalid', () => {
+    expect(
+      deriveShotgunFormGaps({ ...FILLED, kind: 'relay', teamName: 'x'.repeat(500) }, false, true)
+        .invalid,
+    ).toEqual(['form-gap.team-name']);
+  });
+
+  it('asks a signed-in runner for the team name, the profile and the release, in that order', () => {
+    const empty = { ...buildShotgunFormDefaults(null), kind: 'relay' as const };
+    expect(deriveShotgunFormGaps(empty, false, true).missing).toEqual([
+      'form-gap.team-name',
+      'form-gap.birth-date',
+      'form-gap.emergency-name',
+      'form-gap.emergency-phone',
+      'form-gap.waiver',
+    ]);
+  });
+
+  it('finds no gap in a filled solo form', () => {
+    expect(hasNoGap(deriveShotgunFormGaps(FILLED, false, true))).toBe(true);
+  });
+});
+
+describe('hasNoGap', () => {
+  it('is false while anything is missing or invalid', () => {
+    expect(hasNoGap({ missing: [], invalid: [] })).toBe(true);
+    expect(hasNoGap({ missing: ['form-gap.waiver'], invalid: [] })).toBe(false);
+    expect(hasNoGap({ missing: [], invalid: ['form-gap.phone'] })).toBe(false);
+  });
+});
+
+describe('selectSubmitIconName', () => {
+  it('opens the lock once the bib can be taken, and points onward to a full waiting list', () => {
+    expect(selectSubmitIconName(false, false)).toBe('lock');
+    expect(selectSubmitIconName(true, false)).toBe('arrow-right');
+    expect(selectSubmitIconName(false, true)).toBe('arrow-right');
+  });
+});
