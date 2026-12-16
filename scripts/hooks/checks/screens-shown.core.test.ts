@@ -28,7 +28,14 @@ const text = (value: unknown): object => ({ type: 'text', text: value });
 const tool = (name: string, input: object = {}): object => ({ type: 'tool_use', name, input });
 const toolResult = user([{ type: 'tool_result', content: 'ok' }]);
 const PUSHED = said(tool('Bash', { command: 'git push origin HEAD' }));
-const OPENED = said(tool('mcp__github__create_pull_request'));
+const OPENED = said(
+  tool('mcp__github__create_pull_request', {
+    owner: 'o',
+    repo: 'r',
+    head: 'feature',
+    base: 'main',
+  }),
+);
 
 function lines(...rows: readonly object[]): string {
   return rows.map((row) => JSON.stringify(row)).join('\n');
@@ -235,6 +242,13 @@ describe('screensShown', () => {
     });
   });
 
+  it('lets a push end when the pull request opened earlier in the session is another branch, whose screenshots a running validator may still be writing', () => {
+    const found = '/repo/docs/features/a/b/validation/.pending-upload/r/s.png';
+
+    expect(judge(lines(OPENED, user('x'), PUSHED), { found, branch: 'other' })).toBe(PASS);
+    expect(judge(lines(OPENED, user('x'), PUSHED), { found, branch: null })).toBe(PASS);
+  });
+
   it('lets a push end before any pull request exists, since the upload needs its number', () => {
     const found = '/repo/docs/features/a/b/validation/.pending-upload/r/s.png';
 
@@ -245,7 +259,7 @@ describe('screensShown', () => {
     const fake = createWorld({ transcript: lines(OPENED, user('x'), PUSHED) });
     screensShown.run({ hook_event_name: 'Stop', transcript_path: TRANSCRIPT }, fake.world);
 
-    expect(fake.runs[0]).toEqual([
+    expect(fake.runs.find((run) => run[0] === 'find')).toEqual([
       'find',
       '-L',
       './docs/features',
@@ -265,7 +279,7 @@ describe('screensShown', () => {
 
   it('blocks the turn that opens the pull request with REST while screenshots wait, the form sessions use since the MCP server retired', () => {
     const opened = said(
-      tool('Bash', { command: 'gh api repos/o/r/pulls -X POST -f head=h -f body=b' }),
+      tool('Bash', { command: 'gh api repos/o/r/pulls -X POST -f head=o:feature -f body=b' }),
     );
     const found = '/repo/docs/features/a/b/validation/.pending-upload/r/s.png';
 
@@ -283,7 +297,11 @@ describe('screensShown', () => {
       { type: 'text', text: 'gh api repos/o/r/pulls -X POST' },
       tool('Bash', { command: 'gh api repos/o/r/pulls/3' }),
       { type: 'tool_use', name: 'Bash', input: 'gh api repos/o/r/pulls -X POST' },
-      { type: 'text', name: 'Bash', input: { command: 'gh api repos/o/r/pulls -f body=b' } },
+      {
+        type: 'text',
+        name: 'Bash',
+        input: { command: 'gh api repos/o/r/pulls -f head=feature -f body=b' },
+      },
       { type: 'tool_use' },
     );
 
