@@ -29,6 +29,7 @@ import { noTestDoubleDash } from './checks/no-test-double-dash.core.ts';
 import { notificationGetsNoReply } from './checks/notification-gets-no-reply.core.ts';
 import { onePullRequestPerSession } from './checks/one-pull-request-per-session.core.ts';
 import { screensShown } from './checks/screens-shown.core.ts';
+import { screenshotPageHealth } from './checks/screenshot-page-health.core.ts';
 import { sessionEnv } from './checks/session-env.core.ts';
 import { sessionStart } from './checks/session-start.core.ts';
 import { specBriefRunsASkill } from './checks/spec-brief-runs-a-skill.core.ts';
@@ -71,6 +72,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     emptyChecksMeansConflict,
     knowledgeTriggersAfterTool,
     notificationGetsNoReply,
+    screenshotPageHealth,
   ],
   PostToolUseFailure: [knowledgeTriggersOnFailure],
   Stop: [screensShown],
