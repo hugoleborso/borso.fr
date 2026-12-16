@@ -33,6 +33,10 @@ Python edit and a mutation run.
       and `Write`, so the session formats by hand and reaches for Prettier.
   - Since PR #359 (2026-11-15) the commit formats what it stages
     (`.husky/pre-commit`), so formatting by hand was never needed.
+  - The guard still matters. The session image ships Prettier 3.8.1 at
+    `/opt/node22/bin/prettier`, so `pnpm exec prettier` runs it though no
+    package installs it (measured, with the hook off). Deleting the hook was
+    tried in this sweep and reverted for that reason.
   - The refusal said « Format only the files you changed, with oxfmt », which
     told the session to keep formatting by hand.
 - Thirty-one sweep inventories name the hook
