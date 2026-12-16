@@ -39,8 +39,7 @@ const STATION_ICON_SIZE: L.PointTuple = [STATION_ICON_SIZE_PX, STATION_ICON_SIZE
 const STATION_ICON_ANCHOR: L.PointTuple = [STATION_ICON_ANCHOR_PX, STATION_ICON_ANCHOR_PX];
 const STATION_DOT_CLASS = 'block h-3.5 w-3.5 rotate-45 border-2 border-ink bg-card';
 
-const WORLD_ZOOM = 0;
-const ZOOM_LEVELS_PAST_CONTOURS = 3;
+const ZOOM_LEVELS_PAST_TRACK = 3;
 const MAXIMUM_ZOOM = 20;
 const BASEMAP_PANE = 'basemap';
 const BASEMAP_PANE_Z_INDEX = '250';
@@ -96,16 +95,15 @@ function drawContours(layer: L.LayerGroup, contours: ContourLines, attribution: 
   }).addTo(layer);
 }
 
-function keepViewInside(map: L.Map, bounds: L.LatLngBounds | null): void {
-  if (bounds === null) {
-    map.setMaxBounds(null);
-    map.setMinZoom(WORLD_ZOOM);
-    return;
-  }
+function keepViewInside(
+  map: L.Map,
+  trackBounds: L.LatLngBounds,
+  basemapBounds: L.LatLngBounds | null,
+): void {
+  map.setMaxBounds(basemapBounds);
   const frame = map.getSize();
   if (frame.x === 0 || frame.y === 0) return;
-  map.setMinZoom(map.getBoundsZoom(bounds, true) - ZOOM_LEVELS_PAST_CONTOURS);
-  map.setMaxBounds(bounds);
+  map.setMinZoom(map.getBoundsZoom(trackBounds) - ZOOM_LEVELS_PAST_TRACK);
 }
 
 function fitTrack(map: L.Map, latLngs: readonly L.LatLngTuple[]): void {
@@ -170,6 +168,7 @@ export function CourseMap({
   const attachMap = useCallback(
     (container: HTMLDivElement) => {
       const latLngs: L.LatLngTuple[] = points.map((point) => [point.lat, point.lng]);
+      const trackBounds = L.latLngBounds(latLngs);
       const map = L.map(container, {
         attributionControl: true,
         zoomControl: true,
@@ -197,7 +196,7 @@ export function CourseMap({
         onDrawnBoundsChange: (bounds) => {
           drawnBounds = bounds;
           moveByCode(() => {
-            keepViewInside(map, bounds);
+            keepViewInside(map, trackBounds, bounds);
           });
         },
       };
@@ -239,7 +238,7 @@ export function CourseMap({
         moveByCode(() => {
           map.invalidateSize({ animate: false });
           if (isWholeTrackShown) fitTrack(map, latLngs);
-          keepViewInside(map, drawnBounds);
+          keepViewInside(map, trackBounds, drawnBounds);
         });
       });
       frameWatcher.observe(container);

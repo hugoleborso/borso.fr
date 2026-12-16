@@ -1,4 +1,5 @@
 const Y_TOP_MARGIN_FRACTION = 0.05;
+const Y_BOTTOM_MARGIN_FRACTION = 0.03;
 const VERTICAL_MIDPOINT_FRACTION = 0.5;
 const MAXIMUM_VERTICAL_EXAGGERATION = 10;
 const MAXIMUM_GRIDLINE_INTERVALS = 6;
@@ -139,20 +140,20 @@ export function buildProfileGeometry(
     };
   }
   const { firstSample, lastSample, minElevation, maxElevation, totalDistance } = stats;
-  const heightBelowTopMargin = height * (1 - Y_TOP_MARGIN_FRACTION);
+  const plotHeight = height * (1 - Y_TOP_MARGIN_FRACTION - Y_BOTTOM_MARGIN_FRACTION);
+  const plotFloorY = height * (1 - Y_BOTTOM_MARGIN_FRACTION);
   const scale = chooseAltitudeScale({
     minElevation,
     maxElevation,
     totalDistance,
     width,
-    plotHeight: heightBelowTopMargin,
+    plotHeight,
   });
   const scaleSpan = scale.ceilingMetres - scale.floorMetres;
 
   function yForElevation(elevation: number): number {
-    const heightAboveCanvasFloor =
-      ((elevation - scale.floorMetres) / scaleSpan) * heightBelowTopMargin;
-    return height - heightAboveCanvasFloor;
+    const heightAbovePlotFloor = ((elevation - scale.floorMetres) / scaleSpan) * plotHeight;
+    return plotFloorY - heightAbovePlotFloor;
   }
 
   function xForCumulative(cumulative: number): number {

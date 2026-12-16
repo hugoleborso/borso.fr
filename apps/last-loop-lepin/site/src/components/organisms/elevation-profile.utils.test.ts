@@ -4,12 +4,13 @@ import { buildProfileGeometry, chooseAltitudeScale } from './elevation-profile.u
 const PROFILE_WIDTH = 200;
 const PROFILE_HEIGHT = 100;
 const TOP_MARGIN = PROFILE_HEIGHT * 0.05;
-const PLOT_HEIGHT = PROFILE_HEIGHT - TOP_MARGIN;
+const PLOT_FLOOR = PROFILE_HEIGHT * (1 - 0.03);
+const PLOT_HEIGHT = PLOT_FLOOR - TOP_MARGIN;
 const CLIMB_FLOOR = 50;
 const CLIMB_CEILING = 300;
 
 function climbY(elevation: number): number {
-  return PROFILE_HEIGHT - ((elevation - CLIMB_FLOOR) / (CLIMB_CEILING - CLIMB_FLOOR)) * PLOT_HEIGHT;
+  return PLOT_FLOOR - ((elevation - CLIMB_FLOOR) / (CLIMB_CEILING - CLIMB_FLOOR)) * PLOT_HEIGHT;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -65,7 +66,8 @@ describe('buildProfileGeometry', () => {
     expect(geometry.gridlines.map((gridline) => gridline.altitudeMetres)).toEqual([
       50, 100, 150, 200, 250, 300,
     ]);
-    expect(geometry.gridlines[0]?.y).toBeCloseTo(PROFILE_HEIGHT, 5);
+    expect(geometry.gridlines[0]?.y).toBeCloseTo(PLOT_FLOOR, 5);
+    expect(geometry.gridlines[0]?.y).toBeLessThan(PROFILE_HEIGHT);
     expect(geometry.gridlines[1]?.y).toBeCloseTo(climbY(100), 5);
     expect(geometry.gridlines[5]?.y).toBeCloseTo(TOP_MARGIN, 5);
   });
@@ -84,7 +86,7 @@ describe('buildProfileGeometry', () => {
       viewBoxHeight,
     );
     const peakHeightFraction = (viewBoxHeight - geometry.yAt(0.5)) / viewBoxHeight;
-    expect(peakHeightFraction).toBeCloseTo(0.538, 3);
+    expect(peakHeightFraction).toBeCloseTo(0.568, 3);
     expect(geometry.gridlines.map((gridline) => gridline.altitudeMetres)).toEqual([
       300, 400, 500, 600, 700, 800,
     ]);
@@ -181,7 +183,7 @@ describe('buildProfileGeometry', () => {
       PROFILE_HEIGHT,
     );
     const fractionFor200 = (200 - 50) / (400 - 50);
-    expect(geometry.yAt(0.5)).toBeCloseTo(PROFILE_HEIGHT - fractionFor200 * PLOT_HEIGHT, 5);
+    expect(geometry.yAt(0.5)).toBeCloseTo(PLOT_FLOOR - fractionFor200 * PLOT_HEIGHT, 5);
   });
 
   it('reads the very last sample at fraction 1 when the track ends on a repeated distance, so 1 reads 300 and not the 400 before it', () => {
@@ -192,7 +194,7 @@ describe('buildProfileGeometry', () => {
       PROFILE_HEIGHT,
     );
     const fractionFor300 = (300 - 50) / (400 - 50);
-    expect(geometry.yAt(1)).toBeCloseTo(PROFILE_HEIGHT - fractionFor300 * PLOT_HEIGHT, 5);
+    expect(geometry.yAt(1)).toBeCloseTo(PLOT_FLOOR - fractionFor300 * PLOT_HEIGHT, 5);
   });
 
   it('clamps fraction outside [0, 1]', () => {
@@ -216,7 +218,7 @@ describe('buildProfileGeometry', () => {
   it('zero-length track, every cumulative at 0: yAt returns the first sample y instead of dividing by zero', () => {
     const geometry = buildProfileGeometry([100, 200], [0, 0], PROFILE_WIDTH, PROFILE_HEIGHT);
     const fractionFor100 = (100 - 80) / (200 - 80);
-    expect(geometry.yAt(0.5)).toBeCloseTo(PROFILE_HEIGHT - fractionFor100 * PLOT_HEIGHT, 5);
+    expect(geometry.yAt(0.5)).toBeCloseTo(PLOT_FLOOR - fractionFor100 * PLOT_HEIGHT, 5);
   });
 
   it('truncates at the shorter input when cumulativeDistances is shorter than pointElevations, dropping the trailing elevations', () => {
@@ -244,7 +246,7 @@ describe('buildProfileGeometry', () => {
       PROFILE_HEIGHT,
     );
     const fractionFor100 = (100 - 0) / (500 - 0);
-    expect(geometry.yAt(0)).toBeCloseTo(PROFILE_HEIGHT - fractionFor100 * PLOT_HEIGHT, 5);
+    expect(geometry.yAt(0)).toBeCloseTo(PLOT_FLOOR - fractionFor100 * PLOT_HEIGHT, 5);
   });
 });
 
