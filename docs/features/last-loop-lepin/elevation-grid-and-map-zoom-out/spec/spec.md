@@ -31,6 +31,12 @@ The operator added on 2026-12-16, with a screenshot of the shotgun form whose da
 12. The profile form on the registration page and the team join form show the same lines above their buttons.
 13. At 375 px, the lines wrap inside the card and stay readable in light and dark theme.
 
+## Basemap button
+
+The operator asked on 2026-12-16: « aussi le bouton fond de carte, icone plutôt que texte stp ».
+
+14. The basemap button on the map shows a layers icon instead of text, is at least 44 px square, and a screen reader still announces it as the basemap button.
+
 ## Out of scope
 
 The tab layout, the basemap choice and the runner markers stay as they are.
