@@ -46,6 +46,7 @@ const STATION_DOT_CLASS = 'block h-3.5 w-3.5 rotate-45 border-2 border-ink bg-ca
 
 const ZOOM_LEVELS_PAST_TRACK = 3;
 const PAST_CONTOURS_CLASS = 'is-past-contours';
+const OVERLAY_TILE_BUFFER_ROWS = 4;
 const MAXIMUM_ZOOM = 20;
 const BASEMAP_PANE = 'basemap';
 const BASEMAP_PANE_Z_INDEX = '250';
@@ -124,6 +125,8 @@ function drawBasemap(target: BasemapTarget, basemap: BasemapId, labels: BasemapL
       L.tileLayer(source.urlTemplate, {
         pane: BASEMAP_PANE,
         className: source.className,
+        updateWhenIdle: false,
+        keepBuffer: OVERLAY_TILE_BUFFER_ROWS,
         maxNativeZoom: source.maxNativeZoom,
         maxZoom: MAXIMUM_ZOOM,
         attribution: labels.ign,
@@ -196,7 +199,7 @@ export function CourseMap({
       map.on('zoomstart', () => {
         if (!isMovedByCode) isWholeTrackShown = false;
       });
-      map.on('moveend', () => {
+      map.on('move', () => {
         markPastContours(map, container, drawnBounds);
       });
       const basemapTarget: BasemapTarget = {

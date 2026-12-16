@@ -139,11 +139,11 @@
 }
 
 .course-map .contour-tiles {
-  filter: grayscale(1) sepia(0.25) brightness(1.2) opacity(0.4);
+  filter: grayscale(1) sepia(0.25) brightness(1.2) opacity(0.6);
 }
 
 .course-map .water-tiles {
-  filter: grayscale(1) sepia(0.3) hue-rotate(40deg) saturate(0.8) brightness(1.02) opacity(0.8);
+  filter: grayscale(1) sepia(0.3) hue-rotate(40deg) saturate(1) brightness(0.91);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -152,7 +152,7 @@
   }
 
   .course-map .water-tiles {
-    filter: grayscale(1) invert(1) brightness(0.3) sepia(0.4) hue-rotate(150deg) opacity(0.8);
+    filter: grayscale(1) invert(1) brightness(0.32) sepia(1) hue-rotate(130deg) saturate(1.2);
   }
 }
 
