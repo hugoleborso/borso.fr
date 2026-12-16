@@ -60,8 +60,16 @@ session from outside reached back two hours in 16 pages (measured).
 it runs in, `~/.claude/projects/*/<CLAUDE_CODE_SESSION_ID>.jsonl`, and prints
 the operator's typed messages, answers to questions and artifact comments,
 with their times. Only that session holds the file. So a sweep that runs in
-the shipping session runs the script itself, and a sweep in another session
-asks the shipping session, its parent, to run it and send back the output.
+the shipping session runs the script itself. A shipping session that hands
+the sweep to a new session commits the output to the sweep branch first, as
+`/open-pr`'s *After the merge* says. Never ask for it by message.
+
+When neither happened, as on PR #513, paging from outside is the only route.
+That session ran 70 minutes. Its 12 unfiltered pages each spilled to a file of
+160k to 1.3M characters, and one subagent spent about 120k tokens reading them
+(measured on PR #513's sweep). Delegate it to one subagent, and skip every
+event with `isSynthetic: true`: skill bodies, Stop hook feedback and the
+compaction summary carry it, and look typed otherwise.
 
 In that file a typed message is a `user` line whose `message.content` is a
 string or text blocks. A line with `isMeta` (skill bodies, hook feedback) or
