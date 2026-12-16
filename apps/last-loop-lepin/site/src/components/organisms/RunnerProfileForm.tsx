@@ -8,12 +8,10 @@ import { useReplaceProfile } from '../../lib/queries/registration.queries';
 import type { RunnerProfileDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
+import { FormGapsNote } from './FormGapsNote';
+import { deriveProfileFormGaps, hasNoGap } from './form-gaps.core';
 import { RunnerProfileFields } from './RunnerProfileFields';
-import {
-  buildProfileFormDefaults,
-  buildProfilePayload,
-  isProfileFormComplete,
-} from './shotgun-card.core';
+import { buildProfileFormDefaults, buildProfilePayload } from './shotgun-card.core';
 
 const ID_PREFIX = 'runner-profile';
 
@@ -48,6 +46,7 @@ export function RunnerProfileForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
+  const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
 
   return (
     <form
@@ -72,9 +71,10 @@ export function RunnerProfileForm({
       {listPresent(failure).map((key) => (
         <ErrorText key={key}>{t(key)}</ErrorText>
       ))}
+      <FormGapsNote gaps={gaps} />
       <button
         type="submit"
-        disabled={!isProfileFormComplete(values, requiresLicenceOrPps) || isSubmitting}
+        disabled={!hasNoGap(gaps) || isSubmitting}
         className="flex min-h-14 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSubmitting, 'shotgun.profile.saving', 'shotgun.profile.save'))}

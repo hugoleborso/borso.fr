@@ -151,7 +151,8 @@
   },
   "elevation": {
     "unavailable": "Elevation unavailable",
-    "aria-label": "Elevation profile of the loop"
+    "aria-label": "Elevation profile of the loop",
+    "altitude": "{{metres}} m"
   },
   "correction-banner": {
     "message": "Punch corrected at {{time}}"
@@ -832,5 +833,16 @@
   },
   "footer": {
     "privacy": "Privacy"
+  },
+  "form-gap": {
+    "missing": "Still missing: {{fields}}.",
+    "invalid": "To fix: {{fields}}.",
+    "team-name": "the team name",
+    "birth-date": "your date of birth",
+    "emergency-name": "the emergency contact name",
+    "emergency-phone": "the emergency contact phone",
+    "phone": "your phone",
+    "licence-or-pps": "your licence or PPS number",
+    "waiver": "the signed release"
   }
 }

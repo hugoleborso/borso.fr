@@ -1,0 +1,136 @@
+import { MAXIMUM_TEAM_NAME_LENGTH } from '@domain/registration-limits.core';
+import { z } from 'zod';
+import {
+  runnerProfileFormSchema,
+  type RunnerProfileFormValues,
+  type ShotgunFormValues,
+} from './shotgun-card.core';
+
+export type FormGapKey =
+  | 'form-gap.team-name'
+  | 'form-gap.birth-date'
+  | 'form-gap.emergency-name'
+  | 'form-gap.emergency-phone'
+  | 'form-gap.phone'
+  | 'form-gap.licence-or-pps'
+  | 'form-gap.waiver';
+
+export interface FormGaps {
+  readonly missing: readonly FormGapKey[];
+  readonly invalid: readonly FormGapKey[];
+}
+
+interface FieldCheck {
+  readonly gap: FormGapKey;
+  readonly isEmpty: boolean;
+  readonly isValid: boolean;
+  readonly isRequired: boolean;
+}
+
+function checkText(
+  gap: FormGapKey,
+  value: string,
+  schema: z.ZodType,
+  isRequired: boolean,
+): FieldCheck {
+  return {
+    gap,
+    isEmpty: value.trim() === '',
+    isValid: schema.safeParse(value).success,
+    isRequired,
+  };
+}
+
+const teamNameSchema = z.string().trim().min(1).max(MAXIMUM_TEAM_NAME_LENGTH);
+const profileShape = runnerProfileFormSchema.shape;
+
+function listProfileChecks(
+  values: RunnerProfileFormValues,
+  requiresLicenceOrPps: boolean,
+): readonly FieldCheck[] {
+  return [
+    checkText('form-gap.birth-date', values.birthDate, profileShape.birthDate, true),
+    checkText(
+      'form-gap.emergency-name',
+      values.emergencyContactName,
+      profileShape.emergencyContactName,
+      true,
+    ),
+    checkText(
+      'form-gap.emergency-phone',
+      values.emergencyContactPhone,
+      profileShape.emergencyContactPhone,
+      true,
+    ),
+    checkText('form-gap.phone', values.phone, profileShape.phone, false),
+    checkText(
+      'form-gap.licence-or-pps',
+      values.licenceOrPpsNumber,
+      profileShape.licenceOrPpsNumber,
+      requiresLicenceOrPps,
+    ),
+  ];
+}
+
+function checkWaiver(hasAcceptedWaiver: boolean): FieldCheck {
+  return { gap: 'form-gap.waiver', isEmpty: !hasAcceptedWaiver, isValid: true, isRequired: true };
+}
+
+function collectGaps(checks: readonly FieldCheck[]): FormGaps {
+  return {
+    missing: checks.filter((check) => check.isEmpty && check.isRequired).map((check) => check.gap),
+    invalid: checks.filter((check) => !check.isEmpty && !check.isValid).map((check) => check.gap),
+  };
+}
+
+export function hasNoGap(gaps: FormGaps): boolean {
+  return gaps.missing.length === 0 && gaps.invalid.length === 0;
+}
+
+// @FollowsBlueprint core-view-intent
+export function deriveProfileFormGaps(
+  values: RunnerProfileFormValues,
+  requiresLicenceOrPps: boolean,
+): FormGaps {
+  return collectGaps(listProfileChecks(values, requiresLicenceOrPps));
+}
+
+// @FollowsBlueprint core-view-intent
+export function deriveTeamJoinFormGaps(
+  values: RunnerProfileFormValues,
+  requiresLicenceOrPps: boolean,
+  hasAcceptedWaiver: boolean,
+): FormGaps {
+  return collectGaps([
+    ...listProfileChecks(values, requiresLicenceOrPps),
+    checkWaiver(hasAcceptedWaiver),
+  ]);
+}
+
+// @FollowsBlueprint core-view-intent
+export function deriveShotgunFormGaps(
+  values: ShotgunFormValues,
+  requiresLicenceOrPps: boolean,
+  isSignedIn: boolean,
+): FormGaps {
+  const clickChecks =
+    values.kind === 'relay'
+      ? [checkText('form-gap.team-name', values.teamName, teamNameSchema, true)]
+      : [];
+  if (!isSignedIn) return collectGaps(clickChecks);
+  return collectGaps([
+    ...clickChecks,
+    ...listProfileChecks(values, requiresLicenceOrPps),
+    checkWaiver(values.hasAcceptedWaiver),
+  ]);
+}
+
+export type SubmitIconName = 'arrow-right' | 'lock';
+
+// @FollowsBlueprint core-view-intent
+export function selectSubmitIconName(
+  canSubmit: boolean,
+  isChosenKindFull: boolean,
+): SubmitIconName {
+  return canSubmit || isChosenKindFull ? 'arrow-right' : 'lock';
+}

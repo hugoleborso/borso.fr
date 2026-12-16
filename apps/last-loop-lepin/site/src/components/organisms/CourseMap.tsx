@@ -12,6 +12,7 @@ import {
   measureLinesBounds,
   pairCoordinates,
   readSavedBasemap,
+  TOPO_FALLBACK_TILE_SOURCES,
   selectTileSource,
   writeSavedBasemap,
 } from './basemap.utils';
@@ -33,13 +34,31 @@ interface CourseMapProps {
 
 const NO_STATION_MARKERS: readonly StationDto[] = [];
 const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
-const STATION_ICON_SIZE_PX = 14;
-const STATION_ICON_ANCHOR_PX = 7;
-const STATION_ICON_SIZE: L.PointTuple = [STATION_ICON_SIZE_PX, STATION_ICON_SIZE_PX];
-const STATION_ICON_ANCHOR: L.PointTuple = [STATION_ICON_ANCHOR_PX, STATION_ICON_ANCHOR_PX];
+const STATION_ICON_PX = 14;
+const START_ICON_PX = 16;
+const RUNNER_ICON_PX = 28;
+const HALF = 0.5;
+
+function centredMarker(
+  position: L.LatLngTuple,
+  html: string,
+  sizePx: number,
+  title: string,
+): L.Marker {
+  const half = sizePx * HALF;
+  const icon = L.divIcon({
+    className: 'bg-transparent border-0',
+    html,
+    iconSize: [sizePx, sizePx],
+    iconAnchor: [half, half],
+  });
+  return L.marker(position, { icon, title });
+}
 const STATION_DOT_CLASS = 'block h-3.5 w-3.5 rotate-45 border-2 border-ink bg-card';
 
-const WORLD_ZOOM = 0;
+const ZOOM_LEVELS_PAST_TRACK = 3;
+const PAST_CONTOURS_CLASS = 'is-past-contours';
+const OVERLAY_TILE_BUFFER_ROWS = 4;
 const MAXIMUM_ZOOM = 20;
 const BASEMAP_PANE = 'basemap';
 const BASEMAP_PANE_Z_INDEX = '250';
@@ -49,15 +68,7 @@ const TRACK_COLOR = 'var(--color-accent)';
 const TRACK_WEIGHT = 4;
 const TRACK_OPACITY = 0.9;
 const FIT_BOUNDS_PADDING_PX = 24;
-const START_ICON_SIZE_PX = 16;
-const START_ICON_ANCHOR_PX = 8;
-const RUNNER_ICON_SIZE_PX = 28;
-const RUNNER_ICON_ANCHOR_PX = 14;
 const FIT_BOUNDS_PADDING: L.PointTuple = [FIT_BOUNDS_PADDING_PX, FIT_BOUNDS_PADDING_PX];
-const START_ICON_SIZE: L.PointTuple = [START_ICON_SIZE_PX, START_ICON_SIZE_PX];
-const START_ICON_ANCHOR: L.PointTuple = [START_ICON_ANCHOR_PX, START_ICON_ANCHOR_PX];
-const RUNNER_ICON_SIZE: L.PointTuple = [RUNNER_ICON_SIZE_PX, RUNNER_ICON_SIZE_PX];
-const RUNNER_ICON_ANCHOR: L.PointTuple = [RUNNER_ICON_ANCHOR_PX, RUNNER_ICON_ANCHOR_PX];
 const START_DOT_CLASS =
   'block w-3.5 h-3.5 rounded-full bg-ink border-2 border-bg shadow-[0_0_0_1px_var(--color-ink)]';
 
@@ -66,11 +77,7 @@ interface BasemapLabels {
   readonly topo: string;
 }
 
-interface ContourLines {
-  readonly minor: readonly (readonly number[])[];
-  readonly major: readonly (readonly number[])[];
-  readonly lake: readonly (readonly number[])[];
-}
+type ContourLines = Readonly<Record<'minor' | 'major' | 'lake', readonly (readonly number[])[]>>;
 
 async function loadContourLines(): Promise<ContourLines> {
   const contoursModule = await import('../../assets/lepin-contours.json');
@@ -79,7 +86,6 @@ async function loadContourLines(): Promise<ContourLines> {
 
 function drawContours(layer: L.LayerGroup, contours: ContourLines, attribution: string): void {
   const shared = { pane: BASEMAP_PANE, interactive: false, attribution } as const;
-  layer.clearLayers();
   L.polygon(contours.lake.map(pairCoordinates), { ...shared, className: 'contour-lake' }).addTo(
     layer,
   );
@@ -95,16 +101,15 @@ function drawContours(layer: L.LayerGroup, contours: ContourLines, attribution: 
   }).addTo(layer);
 }
 
-function keepViewInside(map: L.Map, bounds: L.LatLngBounds | null): void {
-  if (bounds === null) {
-    map.setMaxBounds(null);
-    map.setMinZoom(WORLD_ZOOM);
-    return;
-  }
+function capZoomOut(map: L.Map, trackBounds: L.LatLngBounds): void {
   const frame = map.getSize();
   if (frame.x === 0 || frame.y === 0) return;
-  map.setMinZoom(map.getBoundsZoom(bounds, true));
-  map.setMaxBounds(bounds);
+  map.setMinZoom(map.getBoundsZoom(trackBounds) - ZOOM_LEVELS_PAST_TRACK);
+}
+
+function markPastContours(map: L.Map, container: HTMLElement, drawn: L.LatLngBounds | null): void {
+  const isPast = drawn !== null && !drawn.contains(map.getBounds());
+  container.classList.toggle(PAST_CONTOURS_CLASS, isPast);
 }
 
 function fitTrack(map: L.Map, latLngs: readonly L.LatLngTuple[]): void {
@@ -124,11 +129,30 @@ function drawBasemap(target: BasemapTarget, basemap: BasemapId, labels: BasemapL
   layer.clearLayers();
   const source = selectTileSource(basemap);
   if (source === null) {
+    for (const source of TOPO_FALLBACK_TILE_SOURCES) {
+      L.tileLayer(source.urlTemplate, {
+        pane: BASEMAP_PANE,
+        className: source.className,
+        updateWhenIdle: false,
+        keepBuffer: OVERLAY_TILE_BUFFER_ROWS,
+        maxNativeZoom: source.maxNativeZoom,
+        maxZoom: MAXIMUM_ZOOM,
+        attribution: labels.ign,
+      }).addTo(layer);
+    }
     void loadContourLines().then((contours) => {
       if (target.readChosenBasemap() !== 'topo') return;
-      drawContours(layer, contours, labels.topo);
       const drawnBounds = measureLinesBounds([...contours.minor, ...contours.major]);
-      target.onDrawnBoundsChange(drawnBounds === null ? null : L.latLngBounds(drawnBounds));
+      const frame = drawnBounds === null ? null : L.latLngBounds(drawnBounds);
+      const backdrop = {
+        pane: BASEMAP_PANE,
+        className: 'contour-backdrop',
+        stroke: false,
+        interactive: false,
+      };
+      if (frame !== null) L.rectangle(frame, backdrop).addTo(layer);
+      drawContours(layer, contours, labels.topo);
+      target.onDrawnBoundsChange(frame);
     });
     return;
   }
@@ -169,6 +193,7 @@ export function CourseMap({
   const attachMap = useCallback(
     (container: HTMLDivElement) => {
       const latLngs: L.LatLngTuple[] = points.map((point) => [point.lat, point.lng]);
+      const trackBounds = L.latLngBounds(latLngs);
       const map = L.map(container, {
         attributionControl: true,
         zoomControl: true,
@@ -190,14 +215,15 @@ export function CourseMap({
       map.on('zoomstart', () => {
         if (!isMovedByCode) isWholeTrackShown = false;
       });
+      map.on('move', () => {
+        markPastContours(map, container, drawnBounds);
+      });
       const basemapTarget: BasemapTarget = {
         layer: L.layerGroup().addTo(map),
         readChosenBasemap: () => (isAttached ? chosenBasemapRef.current : null),
         onDrawnBoundsChange: (bounds) => {
           drawnBounds = bounds;
-          moveByCode(() => {
-            keepViewInside(map, bounds);
-          });
+          markPastContours(map, container, bounds);
         },
       };
       basemapTargetRef.current = basemapTarget;
@@ -206,29 +232,16 @@ export function CourseMap({
         weight: TRACK_WEIGHT,
         opacity: TRACK_OPACITY,
       }).addTo(map);
-      L.marker([startLat, startLng], {
-        icon: L.divIcon({
-          className: 'bg-transparent border-0',
-          html: `<span class="${START_DOT_CLASS}"></span>`,
-          iconSize: START_ICON_SIZE,
-          iconAnchor: START_ICON_ANCHOR,
-        }),
-        title: startMarkerTitle,
-      }).addTo(map);
-      for (const station of listStationMarkers(points, stations)) {
-        L.marker([station.position.lat, station.position.lng], {
-          icon: L.divIcon({
-            className: 'bg-transparent border-0',
-            html: `<span class="${STATION_DOT_CLASS}"></span>`,
-            iconSize: STATION_ICON_SIZE,
-            iconAnchor: STATION_ICON_ANCHOR,
-          }),
-          title: station.name,
-        }).addTo(map);
+      const startHtml = `<span class="${START_DOT_CLASS}"></span>`;
+      centredMarker([startLat, startLng], startHtml, START_ICON_PX, startMarkerTitle).addTo(map);
+      const stationHtml = `<span class="${STATION_DOT_CLASS}"></span>`;
+      for (const { position, name } of listStationMarkers(points, stations)) {
+        centredMarker([position.lat, position.lng], stationHtml, STATION_ICON_PX, name).addTo(map);
       }
       runnerLayerRef.current = L.layerGroup().addTo(map);
       moveByCode(() => {
         map.fitBounds(latLngs, { padding: FIT_BOUNDS_PADDING });
+        capZoomOut(map, trackBounds);
       });
       drawBasemap(basemapTarget, chosenBasemapRef.current, {
         ign: ignAttribution,
@@ -238,7 +251,7 @@ export function CourseMap({
         moveByCode(() => {
           map.invalidateSize({ animate: false });
           if (isWholeTrackShown) fitTrack(map, latLngs);
-          keepViewInside(map, drawnBounds);
+          capZoomOut(map, trackBounds);
         });
       });
       frameWatcher.observe(container);
@@ -271,15 +284,9 @@ export function CourseMap({
         mode: selectProjectionMode(edition.gpx.trackJson.pointTimeFractions),
       });
       for (const marker of listRunnerMarkers(edition, ranked, now.getTime(), observedFractions)) {
-        L.marker([marker.position.lat, marker.position.lng], {
-          icon: L.divIcon({
-            className: 'bg-transparent border-0',
-            html: marker.avatarHtml,
-            iconSize: RUNNER_ICON_SIZE,
-            iconAnchor: RUNNER_ICON_ANCHOR,
-          }),
-          title: t(marker.titleKey, { ...marker.titleParameters }),
-        })
+        const title = t(marker.titleKey, { ...marker.titleParameters });
+        const runnerPosition: L.LatLngTuple = [marker.position.lat, marker.position.lng];
+        centredMarker(runnerPosition, marker.avatarHtml, RUNNER_ICON_PX, title)
           .on('click', () => {
             onPickRunner?.(marker.runnerSlug);
           })
