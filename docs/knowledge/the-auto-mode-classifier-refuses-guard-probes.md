@@ -1,5 +1,5 @@
 ---
-summary: 'Auto mode refuses a Bash command whose text reads as a production read, a destructive write or a privileged grant, guard probes included. Split it into one action per call, prove the guard without the payload, and before an IAM write have the operator name the exact change; rewording is not the answer.'
+summary: 'Auto mode refuses a Bash command whose text reads as a production read, a destructive write or a privileged grant, guard probes included, and at times a validator Agent dispatch it lets through minutes later. Split it into one action per call, prove the guard without the payload, and before an IAM write have the operator name the exact change; rewording is not the answer.'
 triggers:
   output:
     - 'denied by the Claude Code auto mode classifier'
@@ -71,6 +71,23 @@ downloads and runs a package the repository never pinned. Use the scanners
 already installed. `pnpm knip --include files,exports` lists unused files and
 exports, and it reported none on 2026-12-16 (measured). A duplicate-code
 scanner is a new dependency, so it takes an ADR first.
+
+## It refuses a validator dispatch, then lets the same one through
+
+On PR #510 the classifier refused an `Agent` call to a validator three times,
+each as « Auto-Mode Bypass »: the visual validator at 19:11:46, the technical
+validator at 01:19:23 and the visual validator at 01:24:40 UTC (measured, the
+shipping session's transcript). Briefs identical to the refused ones but for
+their timestamps went through at 01:24:36 and 01:46:33. The operator had
+approved the dispatch in chat at 01:24:27, and the visual one was still
+refused 13 seconds later. So the refusal does not follow the brief's text,
+and a go-ahead in chat does not reliably clear it (measured, one session).
+
+The operator does not want to be asked when it happens (his words, 01:24).
+Do not stop the task on it. Carry on with the work that does not need the
+report, say in the reply that the validator was refused, and let the
+operator's next message decide. Whether a permission rule should allow the two
+validator agents outright is his call, asked in PR #510's sweep.
 
 ## A broad go-ahead does not cover an IAM write
 

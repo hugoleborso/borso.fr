@@ -17,8 +17,7 @@ export type TicketLayout = 'poster' | 'date';
 
 const MAP_SEARCH_URL = 'https://www.google.com/maps/search/';
 const GOOGLE_CALENDAR_TEMPLATE_URL = 'https://calendar.google.com/calendar/render';
-const ISO_SEPARATORS = /[-:]/g;
-const ISO_MILLISECONDS = /\.\d{3}/;
+const ISO_SEPARATORS_AND_MILLISECONDS = /[-:]|\.\d{3}/g;
 const ON_THE_HOUR = 0;
 const MINUTE_DIGITS = 2;
 const FRENCH = 'fr';
@@ -71,7 +70,7 @@ export interface GoogleCalendarEvent {
 }
 
 function formatGoogleCalendarTime(date: Date): string {
-  return date.toISOString().replace(ISO_SEPARATORS, '').replace(ISO_MILLISECONDS, '');
+  return date.toISOString().replace(ISO_SEPARATORS_AND_MILLISECONDS, '');
 }
 
 export function buildGoogleCalendarUrl(concert: GoogleCalendarEvent): string {

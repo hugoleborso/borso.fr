@@ -5,7 +5,7 @@ import { NEW_TAB_ATTRIBUTES } from './new-tab.utils';
 
 export interface ButtonAnchorProps extends ButtonVariantProps {
   readonly href: string;
-  readonly mark: ReactNode;
+  readonly mark: JSX.Element;
   readonly children: ReactNode;
   readonly opensInPlace?: boolean;
   readonly className?: string;

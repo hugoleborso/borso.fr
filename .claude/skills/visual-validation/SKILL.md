@@ -59,8 +59,8 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
    ```
    `mkdir -p` the evidence directory. It is gitignored, so a screenshot
    reaches git only when step 7 moves it out.
-4. **Dispatch the `visual-validator` agent** with the absolute paths, the dev
-   URL and the seeded sign-in. When the spec links a claude.ai design
+4. **Dispatch the `visual-validator` agent** with `isolation: "worktree"`,
+   the absolute paths, the dev URL and the seeded sign-in. When the spec links a claude.ai design
    artifact, read it first with the Artifact tool's `read` action and pass the
    saved file as `design_path`, because the agent has no Artifact tool. A
    Design canvas copy does not render on its own: each `project/*.dc.html`
@@ -93,6 +93,13 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
 
 The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable)
 | FAIL (N failing)> — see <report_path>`.
+
+## When auto mode refuses the dispatch
+
+Never ask the operator to approve a validator. Say in the reply that auto mode
+refused it, carry on with what does not need the report, and let his next
+message decide. He asked for this on PR #510. The refusal pattern is in
+[`the-auto-mode-classifier-refuses-guard-probes`](../../../docs/knowledge/the-auto-mode-classifier-refuses-guard-probes.md).
 
 ## Verdict acceptance rules
 

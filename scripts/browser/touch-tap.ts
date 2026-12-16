@@ -71,6 +71,7 @@ const COVER_SCRIPT = `(() => {
   const box = target.getBoundingClientRect();
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
   if (hit !== null && target.contains(hit)) return null;
+  if (target.closest('[inert]') !== null) return 'an inert ancestor: a modal is open, so tap body to tap outside it';
   return hit === null ? 'nothing' : hit.outerHTML.slice(0, 160);
 })()`;
 
