@@ -95,8 +95,11 @@ committed had its first visual dispatch refused the same way on 2026-12-16 at
 10:05 UTC, with both lines present in `.claude/settings.json` (measured). So
 the rule is not read too late. Auto mode does not let an allow rule for
 `Agent` override its own refusal (inferred from these two sessions). The
-allow lines do not help in auto mode, and a validator runs only when the
-operator approves the dispatch himself or runs the session outside auto mode.
+allow lines do not help in auto mode. In that same session the operator
+answered "Run visual recheck", and the dispatch that followed at 13:52 UTC was
+refused again (measured). So a go-ahead in chat does not clear it either. The
+validator ran in neither session. Only a session outside auto mode is left
+untried.
 
 ## A broad go-ahead does not cover an IAM write
 
