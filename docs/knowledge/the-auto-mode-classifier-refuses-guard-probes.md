@@ -103,7 +103,13 @@ ran through that rewrite earlier in the session, when auto mode let them
 pass as written.
 
 The allow rules for `Agent(technical-validator)` and `Agent(visual-validator)`
-had no effect on this refusal (measured, two sessions).
+had no effect on this refusal (measured, two sessions). The documentation says
+why: « On entering auto mode, broad allow rules that grant arbitrary code
+execution are dropped, including: … `Agent` allow rules »
+(<https://code.claude.com/docs/en/permission-modes.md>, read 2026-12-16). And
+default mode starts a subagent without asking. So such a rule does nothing in
+either mode, and PR #510's sweep removed both. `autoMode.allow` is not read
+from `.claude/settings.json` either (<https://code.claude.com/docs/en/auto-mode-config.md>).
 
 ## A broad go-ahead does not cover an IAM write
 
