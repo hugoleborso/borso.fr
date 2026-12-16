@@ -24,27 +24,31 @@ describe('noPrettier', () => {
     expect(noPrettier.tools?.test('BashOutput')).toBe(false);
   });
 
-  it('refuses Prettier behind a package runner, because it rewrites lines oxfmt leaves alone', () => {
-    expect(noPrettier.run(buildInput('pnpm exec prettier --write src'), WITH_OXFMT)).toEqual({
-      kind: 'refuse',
-      rule: 'no-prettier',
-      summary: 'ran Prettier in a repository that formats with oxfmt',
-      lines: [
-        '[no-prettier] This repository formats with oxfmt, and Prettier rewrites lines oxfmt leaves alone.',
-        '[no-prettier] Format only the files you changed, with oxfmt:',
-        '[no-prettier]   pnpm exec oxfmt <files>          (writes)',
-        '[no-prettier]   pnpm exec oxfmt --check <files>  (checks)',
-      ],
+  it('drops a Prettier step and runs the rest, because the commit formats what it stages', () => {
+    const command =
+      "python3 - <<'EOF'\nprint(1)\nEOF\npnpm exec prettier --write a.ts >/dev/null 2>&1; echo m=$?";
+    expect(noPrettier.run(buildInput(command), WITH_OXFMT)).toEqual({
+      kind: 'rewrite',
+      updatedInput: { command: "python3 - <<'EOF'\nprint(1)\nEOF\ntrue; echo m=$?" },
+      text: '[no-prettier] This repository formats with oxfmt, and the commit formats what it stages (.husky/pre-commit), so nothing is formatted by hand. The Prettier step of this call was replaced with `true`, and the rest ran.',
     });
   });
 
   it.each([
-    ['bare, after a chain', 'cd site && prettier --check .'],
-    ['by path', 'node_modules/.bin/prettier -w a.ts'],
-    ['behind a runner and its flags', 'npx --yes prettier --check .'],
-    ['inside a substitution', 'echo $(yarn prettier -c .)'],
-  ])('refuses Prettier run %s', (_shape, command) => {
-    expect(noPrettier.run(buildInput(command), WITH_OXFMT).kind).toBe('refuse');
+    ['bare, after a chain', 'cd site && prettier --check .', 'cd site && true'],
+    ['by path', 'node_modules/.bin/prettier -w a.ts', 'true'],
+    ['behind a runner and its flags', 'npx --yes prettier --check . | tail -1', 'true | tail -1'],
+    ['inside a substitution', 'echo $(yarn prettier -c .)', 'echo $(true)'],
+    [
+      'behind a wrapper that is itself a match',
+      'timeout 9 pnpm exec prettier -c . && ls',
+      'true && ls',
+    ],
+    ['twice', 'prettier -c a; ls; prettier -c b', 'true; ls; true'],
+  ])('drops Prettier run %s', (_shape, command, rewritten) => {
+    expect(noPrettier.run(buildInput(command), WITH_OXFMT)).toMatchObject({
+      updatedInput: { command: rewritten },
+    });
   });
 
   it.each([
