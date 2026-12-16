@@ -1133,6 +1133,7 @@
   },
   "concerts": {
     "pageTitle": "Le prochain concert de pragma",
+    "instagram": "pragma sur Instagram",
     "empty": "Pas de concert prévu pour l'instant. Reviens bientôt !",
     "loadFailed": "Les concerts n'ont pas pu se charger.",
     "venueUnknown": "Lieu à venir",
@@ -1161,9 +1162,13 @@
     "signUpSheetTitle": "{{venue}} · {{date}}",
     "calendarShort": "Agenda",
     "addToCalendar": "Ajouter à mon calendrier",
-    "googleCalendarShort": "Google",
     "googleCalendar": "Google Agenda",
-    "addToGoogleCalendar": "Ajouter à Google Agenda",
+    "nativeCalendar": {
+      "apple": "Calendrier Apple",
+      "outlook": "Outlook",
+      "phone": "Agenda du téléphone",
+      "file": "Fichier agenda (.ics)"
+    },
     "signUpFriend": "Un·e ami·e",
     "signUpFriendLabel": "Inscrire un·e ami·e"
   },
