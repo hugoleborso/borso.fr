@@ -5,7 +5,7 @@ import type {
 } from '@domain/standings.types';
 import type { Runner } from '../runner/runner.types';
 
-export type { OutReason, RelayFacts, RunnerStatus } from '@domain/standings.types';
+export type { RelayFacts, RunnerStatus } from '@domain/standings.types';
 
 export type RankedRunner = RankedRunnerOf<Runner>;
 
