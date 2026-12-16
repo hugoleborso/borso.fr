@@ -12,17 +12,19 @@ import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
+import type { FollowControls } from './follow-controls.types';
 import { FollowStar } from './FollowStar';
 import { RelayRanking } from './RelayRanking';
 import {
   countRunnerList,
   filterRunnerList,
+  listRunnerListFilters,
   type RaceKind,
   type RunnerListFilter,
   selectRaceKind,
 } from './runner-list.core';
 
-const LIST_FILTERS: readonly RunnerListFilter[] = ['all', 'followed', 'out'];
+const NOBODY: ReadonlySet<string> = new Set();
 const RACE_KINDS: readonly RaceKind[] = ['solo', 'relay'];
 
 const WHERE_KEY_BY_STANDING = {
@@ -49,9 +51,7 @@ interface RunnerListProps {
   readonly relayRanked: readonly RankedRelayTeamDto[];
   readonly progressBySlug: ReadonlyMap<string, number>;
   readonly loopDistanceMetres: number;
-  readonly followedSlugs: ReadonlySet<string>;
-  readonly isFollowPending: boolean;
-  readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly follow: FollowControls | null;
   readonly isRaceOver: boolean;
 }
 
@@ -62,9 +62,7 @@ export function RunnerList({
   relayRanked,
   progressBySlug,
   loopDistanceMetres,
-  followedSlugs,
-  isFollowPending,
-  onToggleFollow,
+  follow,
   isRaceOver,
 }: RunnerListProps) {
   const { t, i18n } = useTranslation();
@@ -72,6 +70,7 @@ export function RunnerList({
   const [filter, setFilter] = useState<RunnerListFilter>('all');
   const [requestedKind, setRequestedKind] = useState<RaceKind>('solo');
   const raceKind = selectRaceKind(requestedKind, relayRanked.length);
+  const followedSlugs = follow?.followedSlugs ?? NOBODY;
   const counts = countRunnerList(ranked);
   const filterCounts: Readonly<Record<RunnerListFilter, number>> = {
     all: counts.inRace,
@@ -111,15 +110,13 @@ export function RunnerList({
           progressBySlug={progressBySlug}
           loopDistanceMetres={loopDistanceMetres}
           search={search}
-          followedSlugs={followedSlugs}
-          isFollowPending={isFollowPending}
-          onToggleFollow={onToggleFollow}
+          follow={follow}
         />
       </Show>
       <Show when={raceKind === 'solo'}>
         <SegmentedChoice
           label={t('live.list-filter')}
-          options={LIST_FILTERS.map((option) => ({
+          options={listRunnerListFilters(follow !== null).map((option) => ({
             value: option,
             label: t(FILTER_LABEL_KEY[option], { count: filterCounts[option] }),
           }))}
@@ -181,14 +178,17 @@ export function RunnerList({
                     </span>
                   </Show>
                 </a>
-                <FollowStar
-                  runnerName={entry.runner.displayName}
-                  isFollowing={isFollowing}
-                  isPending={isFollowPending}
-                  onToggle={() => {
-                    onToggleFollow(entry.runner.slug, isFollowing);
-                  }}
-                />
+                {listPresent(follow).map((controls) => (
+                  <FollowStar
+                    key="follow"
+                    runnerName={entry.runner.displayName}
+                    isFollowing={isFollowing}
+                    isPending={controls.isPending}
+                    onToggle={() => {
+                      controls.onToggle(entry.runner.slug, isFollowing);
+                    }}
+                  />
+                ))}
               </li>
             );
           })}

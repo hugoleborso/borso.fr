@@ -1,168 +1,103 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
-import { stripStringBodies } from '../shell-command.core.ts';
-import { AGENT_WORKTREE_ROOT } from './worktree-dependencies.core.ts';
+import { type Check, PASS, type Verdict } from '../check.core.ts';
+import { type CommandSpan, listCommandSpans } from '../shell-command.core.ts';
 
 const RULE = 'no-discarding-reset';
-const UNREADABLE_DIRECTORY = 'unreadable';
-const STARTING_DIRECTORY = '.';
+const SAVED_WORK_DIRECTORY = '"$HOME/.cache/discarded-work"';
+const PATCH_FILE = `${SAVED_WORK_DIRECTORY}/"$(date +%Y%m%dT%H%M%S%N)".patch`;
+const DISCARDING_RESET_MODES: ReadonlySet<string> = new Set(['--hard', '--merge', '--keep']);
+const STAGED_FLAGS: ReadonlySet<string> = new Set(['--staged', '-S']);
+const WORKTREE_FLAGS: ReadonlySet<string> = new Set(['--worktree', '-W']);
+const SOURCE_FLAGS: ReadonlySet<string> = new Set(['--source', '-s']);
+const GIT_OPTIONS_WITH_A_VALUE: ReadonlySet<string> = new Set(['-C', '-c']);
 
-const GIT_INVOCATION = String.raw`(^|[;&|({\s])git(\s+-C\s+[^\s;&|]+)?\s+`;
-const DISCARDS_WORKING_TREE = new RegExp(
-  String.raw`${GIT_INVOCATION}(reset\s+(--hard|--merge|--keep)|checkout\s+--\s|restore\s)`,
-  'u',
-);
-const RESTORE = new RegExp(String.raw`${GIT_INVOCATION}restore\s`, 'u');
-const STAGED_FLAG = /(^|\s)(--staged|-S)(\s|$)/u;
-const WORKTREE_FLAG = /(^|\s)(--worktree|-W)(\s|$)/u;
-const LEADING_GROUPING = /^[\s(){}!]+/u;
-const CHANGE_DIRECTORY_TO = /^(cd|pushd)(\s+(\S+))?\s*$/u;
-const CHANGE_DIRECTORY_OTHERWISE = /^(cd|pushd|popd)(\s|$)/u;
-const EXPLICIT_DIRECTORY = /git\s+-C\s+(\S+)/u;
-const SHELL_EXPANDED = /[$`"'*?]/u;
-const CHECKOUT_WORD = /\scheckout\s/u;
+const SAVED_CONTEXT = [
+  `[${RULE}] The discard ran after git diff saved what it drops to a patch in ~/.cache/discarded-work.`,
+  `[${RULE}] To bring it back, from the same checkout: git apply "$(ls -t ~/.cache/discarded-work/*.patch | head -1)"`,
+].join('\n');
 
-interface Walk {
-  readonly world: HookWorld;
-  readonly baseArgs: readonly string[];
-  readonly home: string;
+interface Discard {
+  readonly gitOptions: readonly string[];
+  readonly isFromHead: boolean;
+  readonly paths: readonly string[];
 }
 
-function refuseUnreadableCheckout(reason: string): Verdict {
-  return refuse(RULE, 'ran a discarding git command on a checkout the hook could not read', [
-    `cannot tell whether this discards uncommitted work: ${reason}.`,
-    'The hook reads the command before the shell expands it, so a variable,',
-    'a quoted path or a directory that does not exist names no checkout it can read.',
-    'Name the checkout with a literal path:',
-    '  git -C /absolute/path/to/worktree reset --hard',
-  ]);
+function listRestoredPaths(words: readonly string[]): string[] {
+  const separator = words.indexOf('--');
+  if (separator !== -1) return words.slice(separator + 1);
+  return words.filter(
+    (word, index) =>
+      !word.startsWith('-') &&
+      !words.slice(index - 1, index).some((previous) => SOURCE_FLAGS.has(previous)),
+  );
 }
 
-function resolveDirectory(base: string, path: string, home: string): string {
-  const isUnreadable =
-    base === UNREADABLE_DIRECTORY || path === '' || path === '-' || SHELL_EXPANDED.test(path);
-  if (isUnreadable) return UNREADABLE_DIRECTORY;
-  const expanded = path.startsWith('~') ? home + path.slice(1) : path;
-  return expanded.startsWith('/') ? expanded : `${base}/${expanded}`;
+function readRestore(gitOptions: readonly string[], words: readonly string[]): Discard | null {
+  const isStaged = words.some((word) => STAGED_FLAGS.has(word));
+  if (isStaged && !words.some((word) => WORKTREE_FLAGS.has(word))) return null;
+  const hasSource = words.some((word) => SOURCE_FLAGS.has(word) || word.startsWith('--source='));
+  return { gitOptions, isFromHead: isStaged || hasSource, paths: listRestoredPaths(words) };
 }
 
-function isStagedOnlyRestore(segment: string): boolean {
-  return RESTORE.test(segment) && STAGED_FLAG.test(segment) && !WORKTREE_FLAG.test(segment);
-}
-
-function listNamedPaths(segment: string): string[] {
-  const isCheckout = CHECKOUT_WORD.test(segment);
-  const paths: string[] = [];
-  let isSubcommandSeen = false;
-  let isAfterSeparator = false;
-  let isSkippingValue = false;
-  for (const word of segment.trim().split(/\s+/u)) {
-    if (!isSubcommandSeen) {
-      isSubcommandSeen = word === 'restore' || word === 'checkout';
-    } else if (isSkippingValue) {
-      isSkippingValue = false;
-    } else if (isAfterSeparator) {
-      paths.push(word);
-    } else if (word === '--') {
-      isAfterSeparator = true;
-    } else if (word === '-s' || word === '--source') {
-      isSkippingValue = true;
-    } else if (!word.startsWith('-') && !isCheckout) {
-      paths.push(word);
-    }
+function readDiscard(words: readonly string[]): Discard | null {
+  if (words[0] !== 'git') return null;
+  let index = 1;
+  for (let word = words[index]; word?.startsWith('-') === true; word = words[index]) {
+    index += GIT_OPTIONS_WITH_A_VALUE.has(word) ? 2 : 1;
   }
-  return paths;
+  const gitOptions = words.slice(1, index);
+  const rest = words.slice(index + 1);
+  switch (words[index]) {
+    case 'reset':
+      return rest.some((word) => DISCARDING_RESET_MODES.has(word))
+        ? { gitOptions, isFromHead: true, paths: [] }
+        : null;
+    case 'checkout':
+      return rest[0] === '--' ? { gitOptions, isFromHead: false, paths: rest.slice(1) } : null;
+    case 'restore':
+      return readRestore(gitOptions, rest);
+    default:
+      return null;
+  }
 }
 
-function listOutputLines(stdout: string): string[] {
-  const output = stdout.replace(/\n+$/u, '');
-  return output === '' ? [] : output.split('\n');
-}
-
-function refuseDiscardingChanges(
-  walk: Walk,
-  segment: string,
-  target: string,
-  paths: readonly string[],
-): Verdict {
-  const changed = walk.world.run('git', [
-    ...walk.baseArgs,
-    '-C',
-    target,
+function saveFirst(discard: Discard, original: string): string {
+  const diff = [
+    'git',
+    ...discard.gitOptions,
     'diff',
-    '--name-only',
-    '--',
-    ...paths,
-  ]);
-  const stash =
-    paths.length > 0
-      ? `  git stash push -m 'before the probe' -- ${paths.join(' ')}`
-      : "  git stash push -u -m 'before the probe'";
-  return refuse(RULE, `ran \`${segment.slice(0, 120)}\`, which would discard uncommitted work`, [
-    `\`${segment}\` discards tracked changes that are not committed in ${target}:`,
-    ...listOutputLines(changed.stdout).map((path) => `    ${path}`),
-    'Commit them first — a commit is cheap and amendable:',
-    "  git add <those paths> && git commit -m 'wip'   …   git reset --soft HEAD~1",
-    'Or park them where the command cannot reach:',
-    stash,
-  ]);
+    '--binary',
+    '--no-color',
+    ...(discard.isFromHead ? ['HEAD'] : []),
+    ...(discard.paths.length > 0 ? ['--', ...discard.paths] : []),
+  ].join(' ');
+  return `{ mkdir -p ${SAVED_WORK_DIRECTORY} && ${diff} > ${PATCH_FILE} && ${original}; }`;
 }
 
-function judgeDiscard(walk: Walk, segment: string, currentDirectory: string): Verdict {
-  const explicitDirectory = EXPLICIT_DIRECTORY.exec(segment)?.[1];
-  const target =
-    explicitDirectory === undefined
-      ? currentDirectory
-      : resolveDirectory(currentDirectory, explicitDirectory, walk.home);
-  if (target === UNREADABLE_DIRECTORY) {
-    return refuseUnreadableCheckout(
-      `\`${segment}\` names its checkout through something only the shell can expand`,
-    );
+function rewriteDiscards(command: string, spans: readonly CommandSpan[]): string {
+  let rewritten = command;
+  for (const span of [...spans].reverse()) {
+    const discard = readDiscard(span.words);
+    if (discard === null) continue;
+    const original = rewritten.slice(span.start, span.end);
+    rewritten =
+      rewritten.slice(0, span.start) + saveFirst(discard, original) + rewritten.slice(span.end);
   }
-  const gitArgs = [...walk.baseArgs, '-C', target];
-  if (walk.world.run('git', [...gitArgs, 'rev-parse', '--is-inside-work-tree']).status !== 0) {
-    return refuseUnreadableCheckout(`${target} is not a git checkout the hook can read`);
-  }
-  const paths = listNamedPaths(segment);
-  const diffStatus = walk.world.run('git', [...gitArgs, 'diff', '--quiet', '--', ...paths]).status;
-  if (diffStatus === 0) return PASS;
-  if (diffStatus !== 1) return refuseUnreadableCheckout(`git diff failed in ${target}`);
-  return refuseDiscardingChanges(walk, segment, target, paths);
-}
-
-function selectNextDirectory(
-  segment: string,
-  currentDirectory: string,
-  home: string,
-): string | null {
-  const changeTo = CHANGE_DIRECTORY_TO.exec(segment);
-  if (changeTo !== null) return resolveDirectory(currentDirectory, changeTo[3] || home, home);
-  return CHANGE_DIRECTORY_OTHERWISE.test(segment) ? UNREADABLE_DIRECTORY : null;
+  return rewritten;
 }
 
 export const noDiscardingReset: Check = {
   name: RULE,
   tools: /^Bash$/u,
-  run(input, world): Verdict {
+  run(input): Verdict {
     const command = input.tool_input?.['command'];
-    if (typeof command !== 'string' || AGENT_WORKTREE_ROOT.test(String(input.cwd))) return PASS;
-    const walk: Walk = {
-      world,
-      baseArgs: input.cwd ? ['-C', input.cwd] : [],
-      home: world.readEnvironment('HOME') ?? '',
+    if (typeof command !== 'string') return PASS;
+    const rewritten = rewriteDiscards(command, listCommandSpans(command));
+    if (rewritten === command) return PASS;
+    return {
+      kind: 'rewrite',
+      updatedInput: { ...input.tool_input, command: rewritten },
+      text: SAVED_CONTEXT,
     };
-    let currentDirectory = STARTING_DIRECTORY;
-    for (const rawSegment of stripStringBodies(command).split(/[;&|\n]/u)) {
-      const segment = rawSegment.replace(LEADING_GROUPING, '');
-      const nextDirectory = selectNextDirectory(segment, currentDirectory, walk.home);
-      if (nextDirectory !== null) {
-        currentDirectory = nextDirectory;
-        continue;
-      }
-      if (!DISCARDS_WORKING_TREE.test(segment) || isStagedOnlyRestore(segment)) continue;
-      const verdict = judgeDiscard(walk, segment, currentDirectory);
-      if (verdict.kind !== 'pass') return verdict;
-    }
-    return PASS;
   },
 };

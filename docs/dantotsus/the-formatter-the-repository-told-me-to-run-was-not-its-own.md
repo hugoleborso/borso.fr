@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#2'
 fix-commits: [b507ea56d, 9dcf74547]
 eradication-level: 1
-eradication-paths: [.claude/settings.json, scripts/hooks/checks/no-prettier.core.ts]
+eradication-paths: [.claude/settings.json, scripts/install-repo-deps.sh]
 time-to-detect: months (wired 2026-05-01, seen 2026-08-17 on PR #49)
 tags: [prettier, pnpm, tooling, agent-harness, gates]
 zone: .claude/settings.json
@@ -117,3 +117,8 @@ and passes a command that only mentions it.
 turning it into `rtk git`. See
 [`the-rewrite-that-hid-git-from-the-guard`](./the-rewrite-that-hid-git-from-the-guard.md),
 which led to its removal.
+
+**Superseded in PR #507's sweep:** the `no-prettier` hook is deleted. In a
+hosted session `prettier` now runs oxfmt (`scripts/install-repo-deps.sh`,
+step 6b), so a Prettier call formats the oxfmt way and nothing is refused
+(`the-hook-that-sent-agents-back-to-format-by-hand`).

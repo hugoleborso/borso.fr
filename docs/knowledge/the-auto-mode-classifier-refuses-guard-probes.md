@@ -4,6 +4,7 @@ triggers:
   output:
     - 'denied by the Claude Code auto mode classifier'
     - 'Production Reads'
+    - 'Undermining Oversight'
     - 'Cloud Storage Mass Delete'
   commands:
     - 'db-read\.sh'
@@ -61,6 +62,15 @@ privileged action per call**. A chain is read as a whole, and the classifier
 judges the text it is given, not the actions it would take in order. A refusal
 on a chain says nothing about which link caused it, so splitting is both the
 workaround and the diagnosis.
+
+## It refuses a scan pulled from the network
+
+On PR #507's sweep, `npx -y jscpd@4 scripts` was refused as « Undermining
+Oversight » (measured, that session's transcript at 01:45 UTC). The command
+downloads and runs a package the repository never pinned. Use the scanners
+already installed. `pnpm knip --include files,exports` lists unused files and
+exports, and it reported none on 2026-12-16 (measured). A duplicate-code
+scanner is a new dependency, so it takes an ADR first.
 
 ## A broad go-ahead does not cover an IAM write
 

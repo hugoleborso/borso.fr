@@ -182,6 +182,9 @@ export function SpectatorPage() {
                     />
                     {listPresent(focusedRunner).map((entry) => {
                       const isFollowing = followedSlugs.has(entry.runner.slug);
+                      const canPunchRunner =
+                        !isOver &&
+                        canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [entry.runner.slug]);
                       return (
                         <RunnerFocusCard
                           key={entry.runner.slug}
@@ -197,20 +200,20 @@ export function SpectatorPage() {
                           loopDistanceMetres={raceEdition.gpx.distanceMeters}
                           loopFraction={progress.get(entry.runner.slug) ?? null}
                           isRaceOver={isOver}
-                          isFollowing={isFollowing}
-                          isFollowPending={toggleFollow.isPending}
-                          onToggleFollow={() => {
-                            toggle(entry.runner.slug, isFollowing);
+                          follow={{
+                            isFollowing,
+                            isPending: toggleFollow.isPending,
+                            onToggle: () => {
+                              toggle(entry.runner.slug, isFollowing);
+                            },
                           }}
-                          canPunch={
-                            !isOver &&
-                            canSelfPunch({ isOrganiser, ownKey: ownRunnerSlug }, [
-                              entry.runner.slug,
-                            ])
+                          onPunch={
+                            canPunchRunner
+                              ? () => {
+                                  setPunchingRunner(entry);
+                                }
+                              : null
                           }
-                          onPunch={() => {
-                            setPunchingRunner(entry);
-                          }}
                         />
                       );
                     })}
@@ -233,9 +236,11 @@ export function SpectatorPage() {
                       relayRanked={relayRanked}
                       progressBySlug={progress}
                       loopDistanceMetres={raceEdition.gpx.distanceMeters}
-                      followedSlugs={followedSlugs}
-                      isFollowPending={toggleFollow.isPending}
-                      onToggleFollow={toggle}
+                      follow={{
+                        followedSlugs,
+                        isPending: toggleFollow.isPending,
+                        onToggle: toggle,
+                      }}
                     />
                   </>
                 ),

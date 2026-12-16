@@ -153,6 +153,22 @@ function applyEdits(command: string, edits: readonly TextEdit[]): string {
   return result + command.slice(cursor);
 }
 
+export interface CommandSpan {
+  readonly start: number;
+  readonly end: number;
+  readonly words: readonly string[];
+}
+
+export function listCommandSpans(command: string): CommandSpan[] {
+  const spans: CommandSpan[] = [];
+  visitAll(parse(command), (node) => {
+    if (node.type !== 'Command' || node.name === undefined) return;
+    const words = [node.name.text, ...node.args.map((argument) => argument.text)];
+    spans.push({ start: node.pos, end: node.end, words });
+  });
+  return spans;
+}
+
 export function stripStringBodies(command: string): string {
   return applyEdits(command, collectEdits(command, true));
 }

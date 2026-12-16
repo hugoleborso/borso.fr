@@ -28,8 +28,7 @@ try.
 3. Bring the local branch back in line with what the remote now holds, keeping
    the working tree: `git fetch origin <branch>` then
    `git reset --keep origin/<branch>`, and check `git diff origin/<branch>` is
-   empty. `--keep` refuses to discard uncommitted work, which is what the
-   `no-discarding-reset` hook asks for.
+   empty. `--keep` refuses to discard uncommitted work.
 
 ## What it costs
 

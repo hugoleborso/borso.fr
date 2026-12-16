@@ -44,10 +44,12 @@ The symmetric hazard, already recorded:
 Two more losses happened after this entry was written, the second of them in the
 sweep that read it. A written warning about a command you have typed a thousand
 times is consulted by nobody at the moment it matters, so
-`scripts/hooks/checks/no-discarding-reset.core.ts` refuses `git reset --hard`,
-`git checkout -- <path>` and `git restore <path>` while tracked modifications
-exist, lists them, and names the two ways through. On a clean tree the command
-runs untouched.
+`scripts/hooks/checks/no-discarding-reset.core.ts` first refused these commands
+over tracked changes. Since the sweep of PR #508 it rewrites them instead.
+`git reset --hard`, `git checkout -- <path>` and `git restore <path>` run, after
+a `git diff --binary` of what they drop lands in `~/.cache/discarded-work/`. The
+session gets the `git apply` line that brings it back. See
+[`the-guard-that-refused-every-discard-it-saw`](../dantotsus/the-guard-that-refused-every-discard-it-saw.md).
 
 This entry stays because its examples are the evidence for the gate. See
 [`a-warning-that-had-to-become-a-gate`](../dantotsus/a-warning-that-had-to-become-a-gate.md).
