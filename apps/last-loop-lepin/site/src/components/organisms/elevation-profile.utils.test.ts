@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { buildProfileGeometry } from './elevation-profile.utils';
+import { buildProfileGeometry, chooseAltitudeScale } from './elevation-profile.utils';
 
 const PROFILE_WIDTH = 200;
 const PROFILE_HEIGHT = 100;
+const TOP_MARGIN = PROFILE_HEIGHT * 0.05;
+const PLOT_HEIGHT = PROFILE_HEIGHT - TOP_MARGIN;
+const CLIMB_FLOOR = 50;
+const CLIMB_CEILING = 300;
+
+function climbY(elevation: number): number {
+  return PROFILE_HEIGHT - ((elevation - CLIMB_FLOOR) / (CLIMB_CEILING - CLIMB_FLOOR)) * PLOT_HEIGHT;
+}
 
 // @FollowsBlueprint test-pure-unit
 describe('buildProfileGeometry', () => {
@@ -18,43 +26,78 @@ describe('buildProfileGeometry', () => {
     expect(geometry.height).toBe(PROFILE_HEIGHT);
   });
 
-  it('flat profile: every Y, in yAt and in the polyline alike, collapses to height/2 (no divide-by-zero)', () => {
+  it('flat profile: every Y, in yAt and in the polyline alike, sits on one line inside the canvas (no divide-by-zero)', () => {
     const geometry = buildProfileGeometry(
       [100, 100, 100],
       [0, 50, 100],
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    expect(geometry.yAt(0)).toBe(PROFILE_HEIGHT / 2);
-    expect(geometry.yAt(0.5)).toBe(PROFILE_HEIGHT / 2);
-    expect(geometry.yAt(1)).toBe(PROFILE_HEIGHT / 2);
+    expect(geometry.yAt(0)).toBeCloseTo(TOP_MARGIN, 5);
+    expect(geometry.yAt(0.5)).toBeCloseTo(TOP_MARGIN, 5);
+    expect(geometry.yAt(1)).toBeCloseTo(TOP_MARGIN, 5);
     const yCoords = geometry.linePolylinePoints
       .split(' ')
       .map((pair) => Number.parseFloat(pair.split(',')[1] ?? '0'));
     for (const y of yCoords) {
-      expect(y).toBe(PROFILE_HEIGHT / 2);
+      expect(y).toBeCloseTo(TOP_MARGIN, 5);
     }
   });
 
-  it('monotonic climb: the lowest elevation lands on the canvas floor and the highest 5 % below the top', () => {
+  it('monotonic climb: the lowest elevation sits above the gridline below it and the highest 5 % below the top', () => {
     const geometry = buildProfileGeometry(
       [100, 200, 300],
       [0, 50, 100],
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    expect(geometry.yAt(0)).toBeCloseTo(PROFILE_HEIGHT, 5);
-    expect(geometry.yAt(1)).toBeCloseTo(PROFILE_HEIGHT * 0.05, 5);
+    expect(geometry.yAt(0)).toBeCloseTo(climbY(100), 5);
+    expect(geometry.yAt(1)).toBeCloseTo(TOP_MARGIN, 5);
   });
 
-  it('V-shape: yAt(0.5) hits the lowest elevation at the canvas floor, SVG Y being inverted', () => {
+  it('draws a gridline every 50 m from the round altitude below the lowest sample up to the top', () => {
+    const geometry = buildProfileGeometry(
+      [100, 200, 300],
+      [0, 50, 100],
+      PROFILE_WIDTH,
+      PROFILE_HEIGHT,
+    );
+    expect(geometry.gridlines.map((gridline) => gridline.altitudeMetres)).toEqual([
+      50, 100, 150, 200, 250, 300,
+    ]);
+    expect(geometry.gridlines[0]?.y).toBeCloseTo(PROFILE_HEIGHT, 5);
+    expect(geometry.gridlines[1]?.y).toBeCloseTo(climbY(100), 5);
+    expect(geometry.gridlines[5]?.y).toBeCloseTo(TOP_MARGIN, 5);
+  });
+
+  it('draws no gridline for an empty series', () => {
+    expect(buildProfileGeometry([], [], PROFILE_WIDTH, PROFILE_HEIGHT).gridlines).toEqual([]);
+  });
+
+  it('caps the 2026 loop at a tenfold vertical exaggeration, so its 243 m of relief fills well under the height', () => {
+    const viewBoxWidth = 480;
+    const viewBoxHeight = 440;
+    const geometry = buildProfileGeometry(
+      [379, 622, 379],
+      [0, 3264, 6528],
+      viewBoxWidth,
+      viewBoxHeight,
+    );
+    const peakHeightFraction = (viewBoxHeight - geometry.yAt(0.5)) / viewBoxHeight;
+    expect(peakHeightFraction).toBeCloseTo(0.538, 3);
+    expect(geometry.gridlines.map((gridline) => gridline.altitudeMetres)).toEqual([
+      300, 400, 500, 600, 700, 800,
+    ]);
+  });
+
+  it('V-shape: yAt(0.5) hits the lowest elevation, lower on the canvas than the sides, SVG Y being inverted', () => {
     const geometry = buildProfileGeometry(
       [300, 100, 300],
       [0, 50, 100],
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    expect(geometry.yAt(0.5)).toBeCloseTo(PROFILE_HEIGHT, 5);
+    expect(geometry.yAt(0.5)).toBeCloseTo(climbY(100), 5);
   });
 
   it('large N: a 50-sample sine profile, whose min differs from its max, yields N + 2 polygon vertices (bottom-left, samples, bottom-right)', () => {
@@ -69,14 +112,14 @@ describe('buildProfileGeometry', () => {
     expect(vertexCount).toBe(elevations.length + 2);
   });
 
-  it('yAt(0) returns the y of the first elevation sample, the canvas floor when it is the minimum', () => {
+  it('yAt(0) returns the y of the first elevation sample', () => {
     const geometry = buildProfileGeometry(
       [100, 200, 300],
       [0, 50, 100],
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    expect(geometry.yAt(0)).toBeCloseTo(PROFILE_HEIGHT, 5);
+    expect(geometry.yAt(0)).toBeCloseTo(climbY(100), 5);
   });
 
   it('yAt(1) returns the y of the last elevation sample', () => {
@@ -86,7 +129,7 @@ describe('buildProfileGeometry', () => {
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    expect(geometry.yAt(1)).toBeCloseTo(PROFILE_HEIGHT * 0.05, 5);
+    expect(geometry.yAt(1)).toBeCloseTo(TOP_MARGIN, 5);
   });
 
   it('yAt(0.25) lerps to elevation 150, halfway between the two surrounding samples of [100, 200, 300]', () => {
@@ -96,10 +139,7 @@ describe('buildProfileGeometry', () => {
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    const usableHeight = PROFILE_HEIGHT * (1 - 0.05);
-    const normalisedFor150 = 0.25;
-    const expectedY = PROFILE_HEIGHT - normalisedFor150 * usableHeight;
-    expect(geometry.yAt(0.25)).toBeCloseTo(expectedY, 5);
+    expect(geometry.yAt(0.25)).toBeCloseTo(climbY(150), 5);
   });
 
   it('yAt(0.75) lerps to elevation 250 from the sample before it, not from the start of the track', () => {
@@ -109,10 +149,7 @@ describe('buildProfileGeometry', () => {
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    const usableHeight = PROFILE_HEIGHT * (1 - 0.05);
-    const normalisedFor250 = 0.75;
-    const expectedY = PROFILE_HEIGHT - normalisedFor250 * usableHeight;
-    expect(geometry.yAt(0.75)).toBeCloseTo(expectedY, 5);
+    expect(geometry.yAt(0.75)).toBeCloseTo(climbY(250), 5);
   });
 
   it('spreads the samples across the full width', () => {
@@ -143,9 +180,8 @@ describe('buildProfileGeometry', () => {
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    const usableHeight = PROFILE_HEIGHT * (1 - 0.05);
-    const normalisedFor200 = (200 - 100) / (400 - 100);
-    expect(geometry.yAt(0.5)).toBeCloseTo(PROFILE_HEIGHT - normalisedFor200 * usableHeight, 5);
+    const fractionFor200 = (200 - 50) / (400 - 50);
+    expect(geometry.yAt(0.5)).toBeCloseTo(PROFILE_HEIGHT - fractionFor200 * PLOT_HEIGHT, 5);
   });
 
   it('reads the very last sample at fraction 1 when the track ends on a repeated distance, so 1 reads 300 and not the 400 before it', () => {
@@ -155,9 +191,8 @@ describe('buildProfileGeometry', () => {
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    const usableHeight = PROFILE_HEIGHT * (1 - 0.05);
-    const normalisedFor300 = (300 - 100) / (400 - 100);
-    expect(geometry.yAt(1)).toBeCloseTo(PROFILE_HEIGHT - normalisedFor300 * usableHeight, 5);
+    const fractionFor300 = (300 - 50) / (400 - 50);
+    expect(geometry.yAt(1)).toBeCloseTo(PROFILE_HEIGHT - fractionFor300 * PLOT_HEIGHT, 5);
   });
 
   it('clamps fraction outside [0, 1]', () => {
@@ -171,16 +206,17 @@ describe('buildProfileGeometry', () => {
     expect(geometry.yAt(2)).toBeCloseTo(geometry.yAt(1), 9);
   });
 
-  it('single-point series: the elevation span is zero, so yAt always returns the mid-line', () => {
+  it('single-point series: the elevation span is zero, so the point sits one 10 m gridline above the floor', () => {
     const geometry = buildProfileGeometry([500], [0], PROFILE_WIDTH, PROFILE_HEIGHT);
-    expect(geometry.yAt(0)).toBe(PROFILE_HEIGHT / 2);
-    expect(geometry.yAt(0.5)).toBe(PROFILE_HEIGHT / 2);
-    expect(geometry.yAt(1)).toBe(PROFILE_HEIGHT / 2);
+    expect(geometry.yAt(0)).toBeCloseTo(TOP_MARGIN, 5);
+    expect(geometry.yAt(0.5)).toBeCloseTo(TOP_MARGIN, 5);
+    expect(geometry.gridlines.map((gridline) => gridline.altitudeMetres)).toEqual([490, 500]);
   });
 
   it('zero-length track, every cumulative at 0: yAt returns the first sample y instead of dividing by zero', () => {
     const geometry = buildProfileGeometry([100, 200], [0, 0], PROFILE_WIDTH, PROFILE_HEIGHT);
-    expect(geometry.yAt(0.5)).toBeCloseTo(PROFILE_HEIGHT, 5);
+    const fractionFor100 = (100 - 80) / (200 - 80);
+    expect(geometry.yAt(0.5)).toBeCloseTo(PROFILE_HEIGHT - fractionFor100 * PLOT_HEIGHT, 5);
   });
 
   it('truncates at the shorter input when cumulativeDistances is shorter than pointElevations, dropping the trailing elevations', () => {
@@ -197,7 +233,7 @@ describe('buildProfileGeometry', () => {
     );
     const fallback = geometry.yAt(0.9);
     expect(Number.isFinite(fallback)).toBe(true);
-    expect(fallback).toBeCloseTo(PROFILE_HEIGHT * 0.05, 5);
+    expect(fallback).toBeCloseTo(TOP_MARGIN, 5);
   });
 
   it('non-monotonic cumulative: the fraction-0 short-circuit reads the first sample rather than extrapolating backwards to the last', () => {
@@ -207,6 +243,51 @@ describe('buildProfileGeometry', () => {
       PROFILE_WIDTH,
       PROFILE_HEIGHT,
     );
-    expect(geometry.yAt(0)).toBeCloseTo(PROFILE_HEIGHT, 5);
+    const fractionFor100 = (100 - 0) / (500 - 0);
+    expect(geometry.yAt(0)).toBeCloseTo(PROFILE_HEIGHT - fractionFor100 * PLOT_HEIGHT, 5);
+  });
+});
+
+describe('chooseAltitudeScale', () => {
+  const LOOP_2026 = {
+    minElevation: 379,
+    maxElevation: 622,
+    totalDistance: 6528,
+    width: 480,
+    plotHeight: 418,
+  };
+
+  it('stretches a gentle loop to a span of one tenth of its horizontal metres per unit, from the round altitude below it', () => {
+    const scale = chooseAltitudeScale(LOOP_2026);
+    const tenfoldSpan = ((6528 / 480) * 418) / 10;
+    expect(scale.floorMetres).toBe(300);
+    expect(scale.stepMetres).toBe(100);
+    expect(scale.ceilingMetres).toBeCloseTo(300 + tenfoldSpan, 5);
+  });
+
+  it('keeps the relief itself when it is steeper than the cap, topping out at the highest sample', () => {
+    const scale = chooseAltitudeScale({ ...LOOP_2026, totalDistance: 1000 });
+    expect(scale.ceilingMetres).toBe(622);
+  });
+
+  it('puts the floor one step below a lowest sample that lands on a gridline', () => {
+    const scale = chooseAltitudeScale({ ...LOOP_2026, minElevation: 400 });
+    expect(scale.floorMetres).toBe(300);
+  });
+
+  it('picks the finest step that keeps the span within six intervals', () => {
+    const flatTrack = { totalDistance: 0, width: 480, plotHeight: 418 };
+    expect(
+      chooseAltitudeScale({ ...flatTrack, minElevation: 100, maxElevation: 160 }).stepMetres,
+    ).toBe(10);
+    expect(
+      chooseAltitudeScale({ ...flatTrack, minElevation: 100, maxElevation: 161 }).stepMetres,
+    ).toBe(20);
+    expect(
+      chooseAltitudeScale({ ...flatTrack, minElevation: 0, maxElevation: 3000 }).stepMetres,
+    ).toBe(500);
+    expect(
+      chooseAltitudeScale({ ...flatTrack, minElevation: 0, maxElevation: 3001 }).stepMetres,
+    ).toBe(1000);
   });
 });

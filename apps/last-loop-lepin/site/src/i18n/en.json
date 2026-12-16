@@ -128,7 +128,8 @@
   },
   "elevation": {
     "unavailable": "Elevation unavailable",
-    "aria-label": "Elevation profile of the loop"
+    "aria-label": "Elevation profile of the loop",
+    "altitude": "{{metres}} m"
   },
   "correction-banner": {
     "message": "Punch corrected at {{time}}"

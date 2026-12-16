@@ -40,6 +40,7 @@ const STATION_ICON_ANCHOR: L.PointTuple = [STATION_ICON_ANCHOR_PX, STATION_ICON_
 const STATION_DOT_CLASS = 'block h-3.5 w-3.5 rotate-45 border-2 border-ink bg-card';
 
 const WORLD_ZOOM = 0;
+const ZOOM_LEVELS_PAST_CONTOURS = 3;
 const MAXIMUM_ZOOM = 20;
 const BASEMAP_PANE = 'basemap';
 const BASEMAP_PANE_Z_INDEX = '250';
@@ -103,7 +104,7 @@ function keepViewInside(map: L.Map, bounds: L.LatLngBounds | null): void {
   }
   const frame = map.getSize();
   if (frame.x === 0 || frame.y === 0) return;
-  map.setMinZoom(map.getBoundsZoom(bounds, true));
+  map.setMinZoom(map.getBoundsZoom(bounds, true) - ZOOM_LEVELS_PAST_CONTOURS);
   map.setMaxBounds(bounds);
 }
 

@@ -128,7 +128,8 @@
   },
   "elevation": {
     "unavailable": "Profil indisponible",
-    "aria-label": "Profil de dénivelé de la boucle"
+    "aria-label": "Profil de dénivelé de la boucle",
+    "altitude": "{{metres}} m"
   },
   "correction-banner": {
     "message": "Pointage corrigé à {{time}}"

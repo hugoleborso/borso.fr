@@ -1,12 +1,76 @@
 const Y_TOP_MARGIN_FRACTION = 0.05;
 const VERTICAL_MIDPOINT_FRACTION = 0.5;
+const MAXIMUM_VERTICAL_EXAGGERATION = 10;
+const MAXIMUM_GRIDLINE_INTERVALS = 6;
+const TEN_METRES = 10;
+const TWENTY_METRES = 20;
+const FIFTY_METRES = 50;
+const ONE_HUNDRED_METRES = 100;
+const TWO_HUNDRED_METRES = 200;
+const FIVE_HUNDRED_METRES = 500;
+const GRIDLINE_STEPS_METRES: readonly number[] = [
+  TEN_METRES,
+  TWENTY_METRES,
+  FIFTY_METRES,
+  ONE_HUNDRED_METRES,
+  TWO_HUNDRED_METRES,
+  FIVE_HUNDRED_METRES,
+];
+const WIDEST_GRIDLINE_STEP_METRES = 1000;
+
+interface AltitudeGridline {
+  readonly altitudeMetres: number;
+  readonly y: number;
+}
+
+interface AltitudeScale {
+  readonly floorMetres: number;
+  readonly ceilingMetres: number;
+  readonly stepMetres: number;
+}
 
 export interface ProfileGeometry {
   readonly areaPolygonPoints: string;
   readonly linePolylinePoints: string;
+  readonly gridlines: readonly AltitudeGridline[];
   readonly yAt: (distanceFraction: number) => number;
   readonly width: number;
   readonly height: number;
+}
+
+interface AltitudeScaleInputs {
+  readonly minElevation: number;
+  readonly maxElevation: number;
+  readonly totalDistance: number;
+  readonly width: number;
+  readonly plotHeight: number;
+}
+
+function chooseGridlineStep(spanMetres: number): number {
+  const fitting = GRIDLINE_STEPS_METRES.find(
+    (step) => spanMetres <= step * MAXIMUM_GRIDLINE_INTERVALS,
+  );
+  return fitting ?? WIDEST_GRIDLINE_STEP_METRES;
+}
+
+// @FollowsBlueprint utils-geometry
+export function chooseAltitudeScale(inputs: AltitudeScaleInputs): AltitudeScale {
+  const { minElevation, maxElevation, totalDistance, width, plotHeight } = inputs;
+  const metresPerUnitAcross = totalDistance / width;
+  const minimumSpan = (metresPerUnitAcross * plotHeight) / MAXIMUM_VERTICAL_EXAGGERATION;
+  const stepMetres = chooseGridlineStep(Math.max(maxElevation - minElevation, minimumSpan));
+  const floorMetres = Math.ceil(minElevation / stepMetres) * stepMetres - stepMetres;
+  const ceilingMetres = floorMetres + Math.max(maxElevation - floorMetres, minimumSpan);
+  return { floorMetres, ceilingMetres, stepMetres };
+}
+
+function listGridlineAltitudes(scale: AltitudeScale): readonly number[] {
+  const intervalCount = Math.floor((scale.ceilingMetres - scale.floorMetres) / scale.stepMetres);
+  const altitudes: number[] = [];
+  for (let index = 0; index <= intervalCount; index += 1) {
+    altitudes.push(scale.floorMetres + index * scale.stepMetres);
+  }
+  return altitudes;
 }
 
 interface Sample {
@@ -68,19 +132,26 @@ export function buildProfileGeometry(
     return {
       areaPolygonPoints: `${bottomLeftCorner} ${bottomRightCorner}`,
       linePolylinePoints: '',
+      gridlines: [],
       yAt: () => midLineY,
       width,
       height,
     };
   }
   const { firstSample, lastSample, minElevation, maxElevation, totalDistance } = stats;
-  const elevationSpan = maxElevation - minElevation;
   const heightBelowTopMargin = height * (1 - Y_TOP_MARGIN_FRACTION);
+  const scale = chooseAltitudeScale({
+    minElevation,
+    maxElevation,
+    totalDistance,
+    width,
+    plotHeight: heightBelowTopMargin,
+  });
+  const scaleSpan = scale.ceilingMetres - scale.floorMetres;
 
   function yForElevation(elevation: number): number {
-    if (elevationSpan === 0) return midLineY;
     const heightAboveCanvasFloor =
-      ((elevation - minElevation) / elevationSpan) * heightBelowTopMargin;
+      ((elevation - scale.floorMetres) / scaleSpan) * heightBelowTopMargin;
     return height - heightAboveCanvasFloor;
   }
 
@@ -129,5 +200,10 @@ export function buildProfileGeometry(
     return yForElevation(interpolatedElevation);
   }
 
-  return { areaPolygonPoints, linePolylinePoints, yAt, width, height };
+  const gridlines = listGridlineAltitudes(scale).map((altitudeMetres) => ({
+    altitudeMetres,
+    y: yForElevation(altitudeMetres),
+  }));
+
+  return { areaPolygonPoints, linePolylinePoints, gridlines, yAt, width, height };
 }
