@@ -1,15 +1,17 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS } from '../check.core.ts';
+import { type Check, PASS, refuse } from '../check.core.ts';
+
+const RULE = 'worktree-agent-starts-on-branch';
 
 export const GUARD_RULE =
-  "\nClaude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with `bash <file>`.";
+  "Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with `bash <file>`.";
 
 export function describeBase(branch: string, commit: string): string {
-  return `\nYour worktree starts on main, not on this session's branch ${branch}. Before you read or change anything, run \`git reset --hard ${commit}\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log in the main checkout.`;
+  return `Your worktree starts on main, not on this session's branch ${branch}. Before you read or change anything, run \`git reset --hard ${commit}\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log in the main checkout.`;
 }
 
 export const worktreeAgentStartsOnBranch: Check = {
-  name: 'worktree-agent-starts-on-branch',
+  name: RULE,
   tools: /^(Agent|Task)$/u,
   run: (input, world) => {
     const toolInput = input.tool_input ?? {};
@@ -19,16 +21,17 @@ export const worktreeAgentStartsOnBranch: Check = {
     const git = (...args: string[]) => world.run('git', ['-C', world.projectDirectory, ...args]);
     const branch = git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
     const commit = git('rev-parse', 'HEAD').stdout.trim();
-    const requiresBase = !['', 'main'].includes(branch) && !prompt.includes(commit);
-    const additions = [
-      requiresBase ? describeBase(branch, commit) : '',
-      prompt.includes(GUARD_RULE) ? '' : GUARD_RULE,
-    ].join('');
-    if (additions === '') return PASS;
-    return {
-      kind: 'rewrite',
-      updatedInput: { ...toolInput, prompt: `${prompt}${additions}` },
-      text: `[worktree-agent-starts-on-branch] The agent runs in its own worktree${requiresBase ? `, reset onto ${commit}` : ''}, and its brief says how the worktree guard reads a Bash call.`,
-    };
+    const base = describeBase(branch, commit);
+    const requiresBase = !['', 'main'].includes(branch) && commit !== '' && !prompt.includes(base);
+    const missing = [
+      ...(requiresBase ? [base] : []),
+      ...(prompt.includes(GUARD_RULE) ? [] : [GUARD_RULE]),
+    ];
+    if (missing.length === 0) return PASS;
+    return refuse(RULE, 'a worktree brief lacks its base commit or the guard rule', [
+      'A worktree agent starts on origin/main, and Claude Code refuses an Agent call whose input a hook changed.',
+      'So the brief carries these lines itself. Append each one to the prompt verbatim, without this tag:',
+      ...missing,
+    ]);
   },
 };
