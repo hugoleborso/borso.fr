@@ -88,7 +88,11 @@ Do not stop the task on it. Carry on with the work that does not need the
 report, say in the reply that the validator was refused, and let the
 operator's next message decide. On that sweep he chose to allow both outright:
 `.claude/settings.json` lists `Agent(technical-validator)` and
-`Agent(visual-validator)` under `permissions.allow`.
+`Agent(visual-validator)` under `permissions.allow`. In the session that
+added the rule, the next visual dispatch was still refused as « Auto-Mode
+Bypass » (measured, 10:03 UTC). Whether a running session reads the rule only
+at its start, or auto mode does not apply allow rules to `Agent`, is unknown.
+The first validator dispatch of a session started after the rule tells which.
 
 ## A broad go-ahead does not cover an IAM write
 
