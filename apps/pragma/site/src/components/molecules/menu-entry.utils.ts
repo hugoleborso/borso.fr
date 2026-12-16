@@ -1,3 +1,4 @@
+import { NEW_TAB_ATTRIBUTES } from '../atoms/new-tab.utils';
 import type { MenuEntry } from './Menu';
 
 export interface MenuEntryTarget {
@@ -7,13 +8,8 @@ export interface MenuEntryTarget {
   readonly rel?: string;
 }
 
-const NEW_TAB_TARGET: Pick<MenuEntryTarget, 'target' | 'rel'> = {
-  target: '_blank',
-  rel: 'noreferrer noopener',
-};
-
 // @FollowsBlueprint utils-pure-module
 export function readMenuEntryTarget(entry: MenuEntry): MenuEntryTarget {
   if (!('href' in entry)) return { onAction: entry.onSelect };
-  return entry.opensInNewTab ? { href: entry.href, ...NEW_TAB_TARGET } : { href: entry.href };
+  return entry.opensInNewTab ? { href: entry.href, ...NEW_TAB_ATTRIBUTES } : { href: entry.href };
 }
