@@ -11,8 +11,6 @@ export interface ShellCall {
   readonly name: string;
   readonly words: readonly ShellWord[];
   readonly stdin: string | null;
-  readonly start: number;
-  readonly end: number;
 }
 
 interface TextEdit {
@@ -71,12 +69,11 @@ function readHereDocument(node: Command): string | null {
 const WRAPPERS: ReadonlySet<string> = new Set(['timeout', 'env', 'nice', 'nohup']);
 const WORD_BEFORE_THE_WRAPPED_COMMAND = /^(?:-|[A-Za-z_]\w*=|\d)/u;
 
-function readWrappedCall(call: ShellCall): ShellCall | null {
-  const { name, words } = call;
+function readWrappedCall({ name, words, stdin }: ShellCall): ShellCall | null {
   const nameIndex = words.findIndex(({ value }) => !WORD_BEFORE_THE_WRAPPED_COMMAND.test(value));
   const wrapped = words[nameIndex];
   if (!WRAPPERS.has(name) || wrapped === undefined) return null;
-  return { ...call, name: wrapped.value, words: words.slice(nameIndex + 1) };
+  return { name: wrapped.value, words: words.slice(nameIndex + 1), stdin };
 }
 
 function withWrappedCalls(call: ShellCall): ShellCall[] {
@@ -98,8 +95,6 @@ export function listShellCalls(command: string): ShellCall[] {
         name: node.name.value,
         words: node.args.map((argument) => readWord(argument, bindings)),
         stdin: readHereDocument(node),
-        start: node.pos,
-        end: node.end,
       }),
     );
   });
