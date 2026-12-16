@@ -90,9 +90,13 @@ operator's next message decide. On that sweep he chose to allow both outright:
 `.claude/settings.json` lists `Agent(technical-validator)` and
 `Agent(visual-validator)` under `permissions.allow`. In the session that
 added the rule, the next visual dispatch was still refused as « Auto-Mode
-Bypass » (measured, 10:03 UTC). Whether a running session reads the rule only
-at its start, or auto mode does not apply allow rules to `Agent`, is unknown.
-The first validator dispatch of a session started after the rule tells which.
+Bypass » (measured, 10:03 UTC). A session started after the rule was
+committed had its first visual dispatch refused the same way on 2026-12-16 at
+10:05 UTC, with both lines present in `.claude/settings.json` (measured). So
+the rule is not read too late. Auto mode does not let an allow rule for
+`Agent` override its own refusal (inferred from these two sessions). The
+allow lines do not help in auto mode, and a validator runs only when the
+operator approves the dispatch himself or runs the session outside auto mode.
 
 ## A broad go-ahead does not cover an IAM write
 
