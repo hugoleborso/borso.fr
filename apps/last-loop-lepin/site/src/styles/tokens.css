@@ -138,6 +138,24 @@
   }
 }
 
+.course-map .contour-tiles {
+  filter: grayscale(1) sepia(0.25) brightness(1.2);
+  opacity: 0.4;
+}
+
+@media (prefers-color-scheme: dark) {
+  .course-map .contour-tiles {
+    filter: grayscale(1) invert(1) brightness(0.35) sepia(0.4);
+    opacity: 0.7;
+  }
+}
+
+.course-map:not(.is-past-contours) .contour-tiles,
+.course-map.is-past-contours .contour-minor,
+.course-map.is-past-contours .contour-major {
+  display: none;
+}
+
 .course-map .contour-minor {
   stroke: var(--color-contour-minor);
 }

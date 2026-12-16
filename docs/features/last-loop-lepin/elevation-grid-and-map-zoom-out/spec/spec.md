@@ -37,6 +37,12 @@ The operator asked on 2026-12-16: « aussi le bouton fond de carte, icone plutô
 
 14. The basemap button on the map shows a layers icon instead of text, is at least 44 px square, and a screen reader still announces it as the basemap button.
 
+## Topo past the drawn contours
+
+The operator found the Topo map empty around a small drawn square once zoomed out, and asked on 2026-12-16: « topo avec dézoom, trouve le bon fond de carte ».
+
+15. On the Topo basemap, at every zoom the map allows, the whole map shows relief lines, with no empty background. At the first view, the drawn contours show as before. Once zoomed out past them, contour lines from IGN take over, in the same muted tone, in light and dark theme. The lake stays drawn.
+
 ## Out of scope
 
 The tab layout, the basemap choice and the runner markers stay as they are.

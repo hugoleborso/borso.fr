@@ -60,6 +60,13 @@ const TILE_SOURCE_BY_BASEMAP: Readonly<Record<BasemapId, TileSource | null>> = {
   },
 };
 
+const IGN_CONTOUR_MAXIMUM_NATIVE_ZOOM = 18;
+
+export const CONTOUR_TILE_SOURCE: TileSource = {
+  urlTemplate: buildIgnTileUrlTemplate('ELEVATION.CONTOUR.LINE', 'image/png'),
+  maxNativeZoom: IGN_CONTOUR_MAXIMUM_NATIVE_ZOOM,
+};
+
 // @FollowsBlueprint utils-geometry
 export function selectTileSource(basemap: BasemapId): TileSource | null {
   return TILE_SOURCE_BY_BASEMAP[basemap];
