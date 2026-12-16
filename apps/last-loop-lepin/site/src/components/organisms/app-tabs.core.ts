@@ -22,6 +22,7 @@ const TAB_BY_ROUTE: Readonly<Record<RouteName, AppTab | null>> = {
   waiver: 'course',
   runner: 'live',
   archives: 'archives',
+  'archived-race': 'archives',
   account: 'account',
   team: 'account',
   'team-join': 'account',

@@ -9,6 +9,7 @@ import { selectStanding } from '../../routes/runner-profile.core';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
+import type { FollowControls } from './follow-controls.types';
 import { FollowStar } from './FollowStar';
 import { filterRunnerList } from './runner-list.core';
 
@@ -30,9 +31,7 @@ interface RelayRankingProps {
   readonly progressBySlug: ReadonlyMap<string, number>;
   readonly loopDistanceMetres: number;
   readonly search: string;
-  readonly followedSlugs: ReadonlySet<string>;
-  readonly isFollowPending: boolean;
-  readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly follow: FollowControls | null;
   readonly isRaceOver: boolean;
 }
 
@@ -43,12 +42,11 @@ export function RelayRanking({
   progressBySlug,
   loopDistanceMetres,
   search,
-  followedSlugs,
-  isFollowPending,
-  onToggleFollow,
+  follow,
   isRaceOver,
 }: RelayRankingProps) {
   const { t, i18n } = useTranslation();
+  const followedSlugs = follow?.followedSlugs ?? NOBODY;
   const searched = [
     ...filterRunnerList(relayRanked, { filter: 'all', search, followedSlugs: NOBODY }),
     ...filterRunnerList(relayRanked, { filter: 'out', search, followedSlugs: NOBODY }),
@@ -120,14 +118,17 @@ export function RelayRanking({
                   </span>
                 </Show>
               </a>
-              <FollowStar
-                runnerName={team.runner.displayName}
-                isFollowing={isFollowing}
-                isPending={isFollowPending}
-                onToggle={() => {
-                  onToggleFollow(team.runner.slug, isFollowing);
-                }}
-              />
+              {listPresent(follow).map((controls) => (
+                <FollowStar
+                  key="follow"
+                  runnerName={team.runner.displayName}
+                  isFollowing={isFollowing}
+                  isPending={controls.isPending}
+                  onToggle={() => {
+                    controls.onToggle(team.runner.slug, isFollowing);
+                  }}
+                />
+              ))}
             </li>
           );
         })}

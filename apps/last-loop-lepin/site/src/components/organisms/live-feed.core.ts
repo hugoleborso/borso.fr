@@ -112,8 +112,10 @@ function listDeducedOutEntries(
   inputs: LiveFeedInputs,
   names: RunnerNames,
 ): readonly LiveFeedEntry[] {
+  const decidedSlugs = new Set(inputs.events.runnersOut.map((out) => out.runnerSlug));
   return inputs.ranked.flatMap((entry) => {
-    if (entry.status.kind !== 'dnf' || entry.status.reason === 'manual') return [];
+    if (entry.status.kind !== 'dnf') return [];
+    if (decidedSlugs.has(entry.runner.slug)) return [];
     const missedLoop = entry.status.outAtLoop + 1;
     const atMs = loopStartMs(inputs.timing, entry.status.outAtLoop + LOOPS_AFTER_THE_MISSED_ONE);
     if (atMs > inputs.nowMs) return [];
@@ -172,6 +174,13 @@ export function buildLiveFeed(inputs: LiveFeedInputs): readonly LiveFeedEntry[] 
 }
 
 export type LiveFeedFilter = 'all' | 'followed';
+
+const FEED_FILTERS_WITH_FOLLOW: readonly LiveFeedFilter[] = ['all', 'followed'];
+const FEED_FILTERS_WITHOUT_FOLLOW: readonly LiveFeedFilter[] = ['all'];
+
+export function listLiveFeedFilters(canFollow: boolean): readonly LiveFeedFilter[] {
+  return canFollow ? FEED_FILTERS_WITH_FOLLOW : FEED_FILTERS_WITHOUT_FOLLOW;
+}
 
 // @FollowsBlueprint core-view-intent
 export function filterLiveFeed(

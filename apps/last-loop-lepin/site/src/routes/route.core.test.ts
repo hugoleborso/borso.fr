@@ -25,6 +25,20 @@ describe('parseRoute', () => {
     expect(parseRoute('/admin').name).toBe('admin');
   });
 
+  it('reads an archived race path and carries the edition slug', () => {
+    expect(parseRoute('/archives/lepin-2026')).toEqual({
+      name: 'archived-race',
+      runnerSlug: '',
+      editionSlug: 'lepin-2026',
+      teamCode: '',
+    });
+  });
+
+  it('falls through to not found for an archived race path with a slug it cannot be', () => {
+    expect(parseRoute('/archives/Lepin 2026').name).toBe('not-found');
+    expect(parseRoute('/archives/').name).toBe('not-found');
+  });
+
   it('reads the archives path', () => {
     expect(parseRoute('/archives').name).toBe('archives');
   });

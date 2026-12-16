@@ -13,19 +13,28 @@ export type RecordPassageVariables = Parameters<typeof api.api.admin.passages.$p
 
 export type DeletePassageVariables = Parameters<typeof api.api.admin.passages.$delete>[0]['json'];
 
+async function fetchEditionPassages(editionSlug: string) {
+  const response = await api.api.editions[':editionSlug'].passages.$get({
+    param: { editionSlug },
+  });
+  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  return response.json();
+}
+
 // @FollowsBlueprint query-polling
 export function useEditionPassages(editionSlug: string) {
   return useQuery({
     queryKey: passageKeys.forEdition(editionSlug),
-    queryFn: async () => {
-      const response = await api.api.editions[':editionSlug'].passages.$get({
-        param: { editionSlug },
-      });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
-      return response.json();
-    },
+    queryFn: async () => fetchEditionPassages(editionSlug),
     refetchInterval: POLL_INTERVAL_MS,
+    enabled: editionSlug !== '',
+  });
+}
+
+export function useArchivedEditionPassages(editionSlug: string) {
+  return useQuery({
+    queryKey: passageKeys.forEdition(editionSlug),
+    queryFn: async () => fetchEditionPassages(editionSlug),
     enabled: editionSlug !== '',
   });
 }

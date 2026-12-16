@@ -4,6 +4,7 @@ import { SiteFooter } from './components/organisms/SiteFooter';
 import { readPathname, readServerPathname, subscribeLocation } from './lib/navigation';
 import { AccountPage } from './routes/AccountPage';
 import { AdminPage } from './routes/AdminPage';
+import { ArchivedRacePage } from './routes/ArchivedRacePage';
 import { ArchivesPage } from './routes/ArchivesPage';
 import { ConfirmationPage } from './routes/ConfirmationPage';
 import { NotFoundPage } from './routes/NotFoundPage';
@@ -29,6 +30,9 @@ const PAGE_BY_ROUTE: Readonly<Record<RouteName, (props: PageProps) => ReactNode>
   spectator: () => <SpectatorPage />,
   admin: () => <AdminPage />,
   archives: () => <ArchivesPage />,
+  'archived-race': ({ editionSlug }) => (
+    <ArchivedRacePage key={editionSlug} editionSlug={editionSlug} />
+  ),
   account: () => <AccountPage />,
   runner: ({ editionSlug, runnerSlug }) => (
     <RunnerProfilePage

@@ -62,7 +62,30 @@
     "loops-and-starters": "{{loops}} boucles · {{starters}} partants",
     "podium-label": "Top 5 de {{edition}}",
     "standing": "Debout",
-    "upcoming": "À venir"
+    "upcoming": "À venir",
+    "replay": "Revoir la course"
+  },
+  "archived-race": {
+    "back": "Archives",
+    "banner-archive": "Archive · {{date}}",
+    "banner-replay": "Replay · {{date}}",
+    "not-archived": "Cette édition n'est pas dans les archives.",
+    "replay-label": "Replay de la course",
+    "play": "Lancer le replay",
+    "pause": "Mettre le replay en pause",
+    "speed": "Vitesse du replay",
+    "speed-value": "×{{speed}}",
+    "cursor": "Instant du replay",
+    "loop-at": "Boucle {{loop}} · {{clock}}",
+    "end-at": "Fin · {{clock}}",
+    "loop-mark": "B{{loop}}",
+    "caption": {
+      "start": "Départ de la course",
+      "out": "{{name}} out à la fin de la boucle {{loop}}",
+      "did-not-start": "{{name}} n'a pas pris le départ",
+      "finish_one": "{{names}}, seul debout après {{loop}} boucles",
+      "finish_other": "{{names}}, debout après {{loop}} boucles"
+    }
   },
   "runner-profile": {
     "not-found": "Coureur introuvable.",
