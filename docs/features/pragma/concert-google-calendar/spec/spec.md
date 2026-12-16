@@ -12,7 +12,8 @@ Icons matter to him: each choice carries its own. The members' app at
 1. The ticket keeps one calendar button where it was, before the sign-up and
    after it. It reads "Agenda" (English: "Calendar") from 1024 px and shows
    its calendar icon alone below. Its accessible name and tooltip are
-   "Ajouter à mon calendrier" (English: "Add to my calendar").
+   "Ajouter à mon agenda" (English: "Add to my calendar"), so the visible
+   "Agenda" is part of the name a voice-control user says.
 2. A tap opens a menu above the button with two choices, each with its icon:
    - "Google Agenda" (English: "Google Calendar"), with the Google logo.
    - The device's own calendar, named and drawn after the device: "Calendrier

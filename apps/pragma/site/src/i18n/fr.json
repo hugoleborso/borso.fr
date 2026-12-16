@@ -1161,7 +1161,7 @@
     "validate": "Valider",
     "signUpSheetTitle": "{{venue}} · {{date}}",
     "calendarShort": "Agenda",
-    "addToCalendar": "Ajouter à mon calendrier",
+    "addToCalendar": "Ajouter à mon agenda",
     "googleCalendar": "Google Agenda",
     "nativeCalendar": {
       "apple": "Calendrier Apple",
