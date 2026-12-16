@@ -1133,6 +1133,7 @@
   },
   "concerts": {
     "pageTitle": "pragma's next gig",
+    "instagram": "pragma on Instagram",
     "empty": "No gig planned yet. Come back soon!",
     "loadFailed": "The gigs could not load.",
     "venueUnknown": "Venue to be announced",
@@ -1161,6 +1162,13 @@
     "signUpSheetTitle": "{{venue}} · {{date}}",
     "calendarShort": "Calendar",
     "addToCalendar": "Add to my calendar",
+    "googleCalendar": "Google Calendar",
+    "nativeCalendar": {
+      "apple": "Apple Calendar",
+      "outlook": "Outlook",
+      "phone": "Phone calendar",
+      "file": "Calendar file (.ics)"
+    },
     "signUpFriend": "A friend",
     "signUpFriendLabel": "Sign up a friend"
   },

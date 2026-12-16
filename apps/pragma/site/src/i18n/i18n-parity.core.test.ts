@@ -58,6 +58,7 @@ const IDENTICAL_BY_DESIGN: readonly IdenticalByDesign[] = [
   { key: 'common.actions', readsTheSameBecause: 'same word, same spelling' },
   { key: 'compos.defaultTitle', readsTheSameBecause: 'same word, same spelling' },
   { key: 'concerts.email', readsTheSameBecause: 'same word, same spelling' },
+  { key: 'concerts.nativeCalendar.outlook', readsTheSameBecause: 'a brand name, never translated' },
   { key: 'concerts.signUpSheetTitle', readsTheSameBecause: 'two placeholders and a dot, no word' },
   { key: 'gear.item', readsTheSameBecause: '"item" is the word the band uses for a gear line' },
   {

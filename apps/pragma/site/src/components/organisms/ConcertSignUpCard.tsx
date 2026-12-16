@@ -17,15 +17,11 @@ import {
   selectErrorKeyAt,
   selectSignUpScreen,
 } from '../../routes/concerts/concert-sign-up.core';
-import { API_BASE } from '../../lib/api.client';
-import {
-  buildConcertCalendarUrl,
-  formatTicketDate,
-} from '../../routes/concerts/concert-ticket.core';
+import { formatTicketDate } from '../../routes/concerts/concert-ticket.core';
 import { Button } from '../atoms/Button';
-import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
 import { useIsOnline } from '../molecules/online-status.hook';
+import { CalendarChoiceMenu } from './CalendarChoiceMenu';
 import { ConcertSignUpSheet } from './ConcertSignUpSheet';
 import { ConcertTicket } from './ConcertTicket';
 import { OpeningScreen } from './OpeningScreen';
@@ -40,9 +36,6 @@ const WIDE_BUTTON_CLASS = 'min-h-14 w-full ticket-split:w-auto ticket-split:px-8
 const REGISTERED_CLASS =
   'm-0 flex min-h-14 flex-[1.3] items-center justify-center gap-2 rounded-pill bg-good-soft ' +
   'font-semibold text-good ticket-split:flex-none ticket-split:px-8';
-const CALENDAR_CLASS =
-  'min-h-14 shrink-0 border border-rule-strong bg-paper max-lg:w-14 max-lg:px-0 lg:px-6';
-const CALENDAR_LABEL_CLASS = 'max-lg:sr-only';
 const FRIEND_CLASS =
   'min-h-14 flex-1 border border-rule-strong bg-paper font-medium ticket-split:flex-none ticket-split:px-6';
 const IS_FOLLOW_UP_ASKED = false;
@@ -106,19 +99,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
     if (signUp.variables !== undefined) send(signUp.variables);
   };
 
-  const calendarLink = (
-    <ButtonAnchor
-      href={buildConcertCalendarUrl(API_BASE, concert.sessionId)}
-      opensInPlace
-      variant="quiet"
-      size="lg"
-      className={CALENDAR_CLASS}
-      title={t('concerts.addToCalendar')}
-      mark={<Icon name="calendar" size="md" />}
-    >
-      <span className={CALENDAR_LABEL_CLASS}>{t('concerts.calendarShort')}</span>
-    </ButtonAnchor>
-  );
+  const calendarMenu = <CalendarChoiceMenu concert={concert} />;
 
   const actions = isRegistered ? (
     <>
@@ -136,7 +117,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
       >
         {t('concerts.signUpFriend')}
       </Button>
-      {calendarLink}
+      {calendarMenu}
     </>
   ) : (
     <>
@@ -149,7 +130,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
       >
         {t('concerts.signUp')}
       </Button>
-      {calendarLink}
+      {calendarMenu}
     </>
   );
 

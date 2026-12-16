@@ -8,6 +8,7 @@ import {
 } from 'react-aria-components';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
+import { readMenuEntryTarget } from './menu-entry.utils';
 
 export interface MenuItem {
   readonly label: string;
@@ -16,10 +17,37 @@ export interface MenuItem {
   readonly onSelect: () => void;
 }
 
+export interface MenuLinkItem {
+  readonly label: string;
+  readonly icon: IconName;
+  readonly tone: 'default';
+  readonly href: string;
+  readonly opensInNewTab: boolean;
+}
+
+export type MenuEntry = MenuItem | MenuLinkItem;
+
+export interface MenuTriggerLook {
+  readonly icon: IconName;
+  readonly text: string;
+  readonly className: string;
+  readonly textClassName: string;
+}
+
 export interface MenuProps {
   readonly label: string;
-  readonly items: readonly MenuItem[];
+  readonly items: readonly MenuEntry[];
+  readonly trigger?: MenuTriggerLook;
+  readonly placement?: 'bottom end' | 'top end';
 }
+
+const MORE_TRIGGER: MenuTriggerLook = {
+  icon: 'more',
+  text: '',
+  className:
+    'inline-flex size-11 cursor-pointer items-center justify-center rounded-pill border-0 bg-transparent text-ink hover:bg-hover',
+  textClassName: 'sr-only',
+};
 
 const ITEM_TONE_CLASS = {
   default: 'text-ink',
@@ -29,19 +57,25 @@ const ITEM_TONE_CLASS = {
 const GAP_BELOW_THE_BUTTON_PX = 4;
 
 // @FollowsBlueprint molecule-presentational
-export function Menu({ label, items }: MenuProps): JSX.Element {
+export function Menu({
+  label,
+  items,
+  trigger = MORE_TRIGGER,
+  placement = 'bottom end',
+}: MenuProps): JSX.Element {
   return (
     <MenuTrigger>
       <MenuButton
         aria-label={label}
         render={(buttonProps) => <button {...buttonProps} title={label} />}
-        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-pill border-0 bg-transparent text-ink hover:bg-hover"
+        className={trigger.className}
       >
-        <Icon name="more" size="md" />
+        <Icon name={trigger.icon} size="md" />
+        <span className={trigger.textClassName}>{trigger.text}</span>
       </MenuButton>
       <Popover
         aria-label={label}
-        placement="bottom end"
+        placement={placement}
         offset={GAP_BELOW_THE_BUTTON_PX}
         className="before:pointer-events-none before:fixed before:inset-0 before:-z-10 before:bg-scrim"
       >
@@ -53,7 +87,7 @@ export function Menu({ label, items }: MenuProps): JSX.Element {
             <MenuListItem
               key={item.label}
               textValue={item.label}
-              onAction={item.onSelect}
+              {...readMenuEntryTarget(item)}
               className={composeClassName(
                 'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-3 text-left text-meta hover:bg-hover',
                 ITEM_TONE_CLASS[item.tone],
