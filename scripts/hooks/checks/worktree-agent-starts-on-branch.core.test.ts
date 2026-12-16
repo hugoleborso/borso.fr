@@ -3,6 +3,7 @@ import { type CommandResult, type HookInput, type HookWorld, PASS } from '../che
 import {
   describeBase,
   GUARD_RULE,
+  RESEND_WITH,
   worktreeAgentStartsOnBranch,
 } from './worktree-agent-starts-on-branch.core.ts';
 
@@ -37,21 +38,25 @@ describe('worktreeAgentStartsOnBranch', () => {
     expect(worktreeAgentStartsOnBranch.tools?.test('TaskList')).toBe(false);
   });
 
-  it("appends the session's commit and the guard rule to a worktree brief, keeping the other fields", () => {
+  it("blocks a worktree brief without the session's commit and the guard rule, and names the exact lines to add", () => {
     const verdict = worktreeAgentStartsOnBranch.run(
       agentCall({ prompt: 'Restore the rules.', isolation: 'worktree', description: 'restore' }),
       ON_FEATURE,
     );
 
     expect(verdict).toEqual({
-      kind: 'rewrite',
-      updatedInput: {
-        prompt: `Restore the rules.${describeBase('claude/feature', COMMIT)}${GUARD_RULE}`,
-        isolation: 'worktree',
-        description: 'restore',
-      },
-      text: `[worktree-agent-starts-on-branch] The agent runs in its own worktree, reset onto ${COMMIT}, and its brief says how the worktree guard reads a Bash call.`,
+      kind: 'block',
+      reason: `${RESEND_WITH}${describeBase('claude/feature', COMMIT)}${GUARD_RULE}`,
     });
+  });
+
+  it('never rewrites a call, because auto mode reviewed the call as written', () => {
+    const verdict = worktreeAgentStartsOnBranch.run(
+      agentCall({ prompt: 'Restore.', isolation: 'worktree' }),
+      ON_FEATURE,
+    );
+
+    expect(verdict.kind).not.toBe('rewrite');
   });
 
   it('leaves a brief alone without worktree isolation, or with the commit and the rule already in it', () => {
@@ -99,11 +104,7 @@ describe('worktreeAgentStartsOnBranch', () => {
     const onMain = worldOn({ status: 0, stdout: 'main\n', stderr: '' });
     const detached = worldOn({ status: 1, stdout: '', stderr: '' });
     const brief = agentCall({ prompt: 'Restore.', isolation: 'worktree' });
-    const guardOnly = {
-      kind: 'rewrite',
-      updatedInput: { prompt: `Restore.${GUARD_RULE}`, isolation: 'worktree' },
-      text: '[worktree-agent-starts-on-branch] The agent runs in its own worktree, and its brief says how the worktree guard reads a Bash call.',
-    };
+    const guardOnly = { kind: 'block', reason: `${RESEND_WITH}${GUARD_RULE}` };
 
     expect(worktreeAgentStartsOnBranch.run(brief, onMain)).toEqual(guardOnly);
     expect(worktreeAgentStartsOnBranch.run(brief, detached)).toEqual(guardOnly);

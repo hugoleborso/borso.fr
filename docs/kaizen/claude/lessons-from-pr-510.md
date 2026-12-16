@@ -12,3 +12,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-16 13:53] `hook:agent-runs-in-worktree` a subagent call has no worktree isolation (where: Agent)
 - [2026-12-16 10:05] `main` first visual-validator dispatch of a session started after the settings.json allow rule was refused as Auto-Mode Bypass (where: Agent(visual-validator) dispatch, 10:05 UTC)
 - [2026-12-16 13:53] `main` visual-validator dispatch refused as Auto-Mode Bypass right after the operator answered Run visual recheck (where: Agent(visual-validator) dispatch, 13:52 UTC)
+- [2026-12-16 14:00] `hook:agent-runs-in-worktree` a subagent call has no worktree isolation (where: Agent)
+- [2026-12-16 14:07] `visual-validator` click refused with 'covered by <::after>' while elementFromPoint at the centre returns the anchor itself; its ::after is absolute with empty content (where: agent-browser click @ref on pragma a[data-variant] (/sessions 'Trouver un créneau', song 'Modifier'))
+- [2026-12-16 14:07] `main` Agent refusal said auto mode flagged the call as written and a hook then changed it (where: scripts/hooks/checks/worktree-agent-starts-on-branch.core.ts)

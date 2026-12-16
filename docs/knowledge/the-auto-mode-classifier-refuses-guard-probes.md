@@ -1,5 +1,5 @@
 ---
-summary: 'Auto mode refuses a Bash command whose text reads as a production read, a destructive write or a privileged grant, guard probes included, and at times a validator Agent dispatch it lets through minutes later. Split it into one action per call, prove the guard without the payload, and before an IAM write have the operator name the exact change; rewording is not the answer.'
+summary: 'Auto mode refuses a Bash command whose text reads as a production read, a destructive write or a privileged grant, guard probes included, and any Agent call a PreToolUse hook rewrites after review. Split it into one action per call, prove the guard without the payload, and before an IAM write have the operator name the exact change; rewording is not the answer.'
 triggers:
   output:
     - 'denied by the Claude Code auto mode classifier'
@@ -72,34 +72,37 @@ already installed. `pnpm knip --include files,exports` lists unused files and
 exports, and it reported none on 2026-12-16 (measured). A duplicate-code
 scanner is a new dependency, so it takes an ADR first.
 
-## It refuses a validator dispatch, then lets the same one through
+## It refuses any Agent call a hook rewrites
 
-On PR #510 the classifier refused an `Agent` call to a validator three times,
-each as « Auto-Mode Bypass »: the visual validator at 19:11:46, the technical
-validator at 01:19:23 and the visual validator at 01:24:40 UTC (measured, the
-shipping session's transcript). Briefs identical to the refused ones but for
-their timestamps went through at 01:24:36 and 01:46:33. The operator had
-approved the dispatch in chat at 01:24:27, and the visual one was still
-refused 13 seconds later. So the refusal does not follow the brief's text,
-and a go-ahead in chat does not reliably clear it (measured, one session).
+On PR #510 and its sweep, auto mode refused `Agent` calls to the validators as
+« Auto-Mode Bypass », in three sessions (measured, the transcripts).
+Neither the `Agent(visual-validator)` allow rule in `.claude/settings.json` nor
+the operator's go-ahead in chat cleared it. A harmless `Explore` agent asked
+to run one `ls` in a worktree was refused the same way, so the validators were
+not the cause (measured, 2026-12-16 at 13:58 UTC).
 
-The operator does not want to be asked when it happens (his words, 01:24).
-Do not stop the task on it. Carry on with the work that does not need the
-report, say in the reply that the validator was refused, and let the
-operator's next message decide. On that sweep he chose to allow both outright:
-`.claude/settings.json` lists `Agent(technical-validator)` and
-`Agent(visual-validator)` under `permissions.allow`. In the session that
-added the rule, the next visual dispatch was still refused as « Auto-Mode
-Bypass » (measured, 10:03 UTC). A session started after the rule was
-committed had its first visual dispatch refused the same way on 2026-12-16 at
-10:05 UTC, with both lines present in `.claude/settings.json` (measured). So
-the rule is not read too late. Auto mode does not let an allow rule for
-`Agent` override its own refusal (inferred from these two sessions). The
-allow lines do not help in auto mode. In that same session the operator
-answered "Run visual recheck", and the dispatch that followed at 13:52 UTC was
-refused again (measured). So a go-ahead in chat does not clear it either. The
-validator ran in neither session. Only a session outside auto mode is left
-untried.
+The cause was the `worktree-agent-starts-on-branch` hook. Auto mode reviews a
+call as the session wrote it. The hook then returned `updatedInput`, adding the
+branch's commit and the git guard rule to the brief. So the call that would
+run was one no reviewer had seen, and auto mode refused it. One refusal said
+so outright: « Auto mode flagged this Agent call as written, and a hook then
+changed it, so nothing has reviewed what would run » (measured, 14:00 UTC).
+Sent again with the hook's text already in the prompt, the hook had nothing
+to add, and the call ran (measured, an `Explore` probe at 14:00 UTC and the
+visual validator at 14:03 UTC). This also explains why some identical briefs
+went through on PR #510: a brief already holding both lines is not rewritten.
+
+The hook now refuses a worktree brief that lacks those lines, and quotes them
+exactly. The session resends the call with them, and auto mode reviews what
+runs. Never rewrite an `Agent` call from a `PreToolUse` hook. A Bash rewrite
+meets the same refusal whenever auto mode flags the original: the commit of
+this fix, which `no-swallowed-push` prefixed with `set -o pipefail`, was
+refused with the same message (measured, 14:10 UTC). The same push commands
+ran through that rewrite earlier in the session, when auto mode let them
+pass as written.
+
+The allow rules for `Agent(technical-validator)` and `Agent(visual-validator)`
+had no effect on this refusal (measured, two sessions).
 
 ## A broad go-ahead does not cover an IAM write
 
