@@ -51,13 +51,14 @@ describe('listSessionViews', () => {
     );
   });
 
-  it('adds the public page view to a concert only, after its details', () => {
+  it('adds the public page and sign-ups views to a concert only, after its details', () => {
     expect(listSessionViews({ isConcert: true, isPractice: false, isPickerShown: false })).toEqual([
       'setlist',
       'tasks',
       'takes',
       'details',
       'public',
+      'registrations',
     ]);
     expect(
       readSessionView(

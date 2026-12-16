@@ -19,6 +19,7 @@ const SESSION_VIEW_LABEL_KEY = {
   takes: 'sessions.view.takes',
   details: 'sessions.view.details',
   public: 'sessions.view.public',
+  registrations: 'sessions.view.registrations',
 } as const satisfies Readonly<Record<SessionView, string>>;
 const SESSION_VIEW_ICON = {
   setlist: 'setlist',
@@ -27,6 +28,7 @@ const SESSION_VIEW_ICON = {
   takes: 'mic',
   details: 'edit',
   public: 'eye',
+  registrations: 'userPlus',
 } as const satisfies Readonly<Record<SessionView, IconName>>;
 
 // @FollowsBlueprint molecule-presentational

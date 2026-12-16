@@ -10,8 +10,11 @@ import {
 import { pickDrawWinners } from '../../routes/concerts/concert-public-page.core';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
+import { Icon } from '../atoms/Icon';
+import { Input } from '../atoms/Input';
 import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
+import { filterRegistrations } from './registration-search.core';
 
 const SECTION_TITLE_CLASS = 'm-0 font-display text-heading text-ink';
 
@@ -66,6 +69,55 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
             artist: registration.wishedSong.artist,
           })}
         </span>
+      )}
+    </>
+  );
+}
+
+interface SearchableRegistrationListProps {
+  readonly registrations: readonly ConcertRegistrationEntry[];
+  readonly onRemove: (registration: ConcertRegistrationEntry) => void;
+}
+
+function SearchableRegistrationList({
+  registrations,
+  onRemove,
+}: SearchableRegistrationListProps): JSX.Element {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState('');
+  const shownRegistrations = filterRegistrations(registrations, query);
+  return (
+    <>
+      <div className="relative">
+        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-soft">
+          <Icon name="search" />
+        </span>
+        <Input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t('sessions.registrationsSearch')}
+          aria-label={t('sessions.registrationsSearch')}
+          className="pl-9"
+        />
+      </div>
+      {shownRegistrations.length === 0 ? (
+        <p className="m-0 text-meta text-ink-soft">
+          {t('sessions.registrationsNoMatch', { query: query.trim() })}
+        </p>
+      ) : (
+        <ul
+          aria-label={t('sessions.registrationsListLabel')}
+          className="m-0 flex list-none flex-col p-0"
+        >
+          {shownRegistrations.map((registration) => (
+            <RegistrationRow
+              key={registration.id}
+              registration={registration}
+              onRemove={onRemove}
+            />
+          ))}
+        </ul>
       )}
     </>
   );
@@ -136,15 +188,10 @@ export function ConcertRegistrationsCard({
         {registeredPeople.length === 0 ? (
           <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
         ) : (
-          <ul className="m-0 flex list-none flex-col p-0">
-            {registeredPeople.map((registration) => (
-              <RegistrationRow
-                key={registration.id}
-                registration={registration}
-                onRemove={setRegistrationToRemove}
-              />
-            ))}
-          </ul>
+          <SearchableRegistrationList
+            registrations={registeredPeople}
+            onRemove={setRegistrationToRemove}
+          />
         )}
       </Card>
       {registrationToRemove === null ? null : (

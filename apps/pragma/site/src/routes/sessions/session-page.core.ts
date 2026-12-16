@@ -198,7 +198,15 @@ export function isSessionPillRowCrowded(pills: SessionPills): boolean {
 }
 
 export const SESSION_VIEW_PARAM = 'view';
-export const SESSION_VIEWS = ['setlist', 'songs', 'tasks', 'takes', 'details', 'public'] as const;
+export const SESSION_VIEWS = [
+  'setlist',
+  'songs',
+  'tasks',
+  'takes',
+  'details',
+  'public',
+  'registrations',
+] as const;
 export type SessionView = (typeof SESSION_VIEWS)[number];
 const DEFAULT_SESSION_VIEW: SessionView = 'setlist';
 
@@ -214,7 +222,7 @@ export function listSessionViews(input: SessionViewsInput): readonly SessionView
   const views: SessionView[] = [firstView, 'tasks', 'takes'];
   const hasDetails = input.isConcert || input.isPickerShown;
   const withDetails: SessionView[] = hasDetails ? [...views, 'details'] : views;
-  return input.isConcert ? [...withDetails, 'public'] : withDetails;
+  return input.isConcert ? [...withDetails, 'public', 'registrations'] : withDetails;
 }
 
 // @FollowsBlueprint core-decision

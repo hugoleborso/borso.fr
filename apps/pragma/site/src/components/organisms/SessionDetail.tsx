@@ -43,6 +43,7 @@ import { ConcertFriendsCard } from './ConcertFriendsCard';
 import { ConcertGearCard } from './ConcertGearCard';
 import { ConcertPublicPagePanel } from './ConcertPublicPagePanel';
 import { ConcertReadView } from './ConcertReadView';
+import { ConcertRegistrationsCard } from './ConcertRegistrationsCard';
 import { SessionSetlistPreviews } from './SessionSetlistPreviews';
 import { SessionTakes } from './SessionTakes';
 import { SessionTasks } from './SessionTasks';
@@ -107,10 +108,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     () => selectUpcomingConcerts(sessions, nowEpochMs),
     [sessions, nowEpochMs],
   );
-  const friendsTotal = useMemo(
-    () => Object.values(friendsCounts).reduce((accumulator, value) => accumulator + value, 0),
-    [friendsCounts],
-  );
+  const friendsTotal = Object.values(friendsCounts).reduce((total, value) => total + value, 0);
   const isPractice = session.kind === 'practice';
   const songs = songsQuery.data?.songs ?? NO_ROWS;
   const practiceSongs = usePracticeSongs(isPractice, setlists, songs);
@@ -245,6 +243,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
     takes: <SessionTakes sessionId={session.id} />,
     details: detailsPanel,
     public: isConcert ? <ConcertPublicPagePanel sessionId={session.id} /> : null,
+    registrations: isConcert ? <ConcertRegistrationsCard sessionId={session.id} /> : null,
   };
 
   return (
