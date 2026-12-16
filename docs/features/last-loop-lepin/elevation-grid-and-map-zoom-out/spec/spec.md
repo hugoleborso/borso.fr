@@ -19,6 +19,18 @@ A runner or a visitor who reads the 3L course card before or during the race. To
 7. Zooming out works on the other basemap too.
 8. Zooming out stops after a few levels, so the track never disappears into a dot the size of a pixel.
 
+## Registration forms say what blocks them
+
+The operator added on 2026-12-16, with a screenshot of the shotgun form whose date of birth was empty and whose button stayed locked:
+
+> Pas d'erreur clair 😕
+
+9. Signed in, on the shotgun form, while a required field is empty, a line above the submit button names each empty field, such as "Il manque : ta date de naissance." in French and "Still missing: your date of birth." in English. The release checkbox counts as a field.
+10. A filled field whose format is wrong, such as a phone number "call me", is named on a separate line, "À corriger : …" or "To fix: …", and never as missing.
+11. The shotgun button shows a lock while it cannot be pressed, and an arrow once every field is right and the shotgun is open.
+12. The profile form on the registration page and the team join form show the same lines above their buttons.
+13. At 375 px, the lines wrap inside the card and stay readable in light and dark theme.
+
 ## Out of scope
 
 The tab layout, the basemap choice and the runner markers stay as they are.
