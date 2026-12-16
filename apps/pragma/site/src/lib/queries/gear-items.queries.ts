@@ -5,7 +5,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import { writeKeepingStaleness } from './cache-write.queries';
-import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+import { replaceChangedFields, replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
 
 const GEAR_ITEMS_WRITE_SCOPE = { id: 'gear-items-writes' } as const;
 
@@ -144,15 +144,18 @@ export function useUpdateGearItem() {
       await writeChecklist(queryClient, sessionId, (items) =>
         replaceEntityById(items, id, (item) => ({ ...item, ...change })),
       ),
-    onSuccess: (data, variables) => {
-      const isLaterWritePending = queryClient.isMutating({ mutationKey: gearItemKeys.all }) > 1;
-      if (!('item' in data) || isLaterWritePending) return;
-      settleChecklist(queryClient, variables.sessionId, (items) =>
-        replaceEntityById(items, variables.id, () => data.item),
+    onSuccess: (data, { sessionId, id, ...change }) => {
+      if (!('item' in data)) return;
+      settleChecklist(queryClient, sessionId, (items) =>
+        replaceEntityById(items, id, (item) => replaceChangedFields(item, data.item, change)),
       );
     },
-    onError: (_error, _variables, context) => {
-      restoreChecklist(queryClient, context);
+    onError: (_error, { sessionId, id, ...change }, context) => {
+      const previous = context?.previous?.items.find((item) => item.id === id);
+      if (previous === undefined) return;
+      settleChecklist(queryClient, sessionId, (items) =>
+        replaceEntityById(items, id, (item) => replaceChangedFields(item, previous, change)),
+      );
     },
   });
 }

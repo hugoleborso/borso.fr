@@ -1,6 +1,6 @@
 import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -8,7 +8,6 @@ import {
   createIsolatedQueryClient,
   deferred,
   type FetchStub,
-  flushMicrotasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
@@ -71,7 +70,7 @@ interface GearApi {
   readonly copySource: object | null;
   readonly gearStatus?: number;
   readonly writeStatus?: number;
-  readonly firstWrite?: Promise<Response>;
+  readonly writeAnswers?: readonly Promise<Response>[];
 }
 
 const activeStubs: FetchStub[] = [];
@@ -93,7 +92,8 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
     if (request.method !== 'GET') {
       const body: unknown = request.method === 'DELETE' ? null : await request.clone().json();
       writes.push({ method: request.method, path, body });
-      if (api.firstWrite !== undefined && writes.length === 1) return await api.firstWrite;
+      const answer = api.writeAnswers?.[writes.length - 1];
+      if (answer !== undefined) return await answer;
       if (api.writeStatus !== undefined) return jsonResponse({ error: 'boom' }, api.writeStatus);
       if (path.endsWith('/copy')) return jsonResponse({ items: [MULTIPRISE] }, 201);
       const written = api.items.find((item) => path.endsWith(item.id)) ?? MULTIPRISE;
@@ -129,6 +129,18 @@ function sectionTitled(title: string): HTMLElement {
   const section = screen.getByRole('heading', { name: new RegExp(`^${title}`) }).closest('section');
   if (section === null) throw new Error(`no section ${title}`);
   return section;
+}
+
+function readInstalledCheckbox(label: string): HTMLInputElement {
+  return screen.getByRole<HTMLInputElement>('checkbox', { name: `${label}: installed` });
+}
+
+function tick(label: string): void {
+  fireEvent.click(readInstalledCheckbox(label));
+}
+
+function isTicked(label: string): boolean {
+  return readInstalledCheckbox(label).checked;
 }
 
 // @FollowsBlueprint test-component-render
@@ -382,35 +394,39 @@ describe('the gear page of a concert', () => {
     });
 
     it('keeps a second change on screen while the first one answers', async () => {
-      const firstAnswer = deferred<Response>();
-      stubGearApi({ items: STAGED, copySource: null, firstWrite: firstAnswer.promise });
+      const answers = [deferred<Response>(), deferred<Response>()];
+      const writes = stubGearApi({
+        items: STAGED,
+        copySource: null,
+        writeAnswers: answers.map((answer) => answer.promise),
+      });
       renderGearPage();
       fireEvent.change(await screen.findByRole('combobox', { name: 'Who has XLR 3' }), {
         target: { value: COSYN.id },
       });
-      fireEvent.click(screen.getByRole('checkbox', { name: 'XLR 3: installed' }));
-      const isTicked = (): boolean =>
-        screen.getByRole<HTMLInputElement>('checkbox', { name: 'XLR 3: installed' }).checked;
-      await waitFor(() => expect(isTicked()).toBe(true));
-      await act(async () => {
-        firstAnswer.resolve(
-          jsonResponse({ item: { ...CABLE, status: 'have', memberId: COSYN.id } }),
-        );
-        await flushMicrotasks();
-      });
-      expect(isTicked()).toBe(true);
+      tick('XLR 3');
+      await waitFor(() => expect(isTicked('XLR 3')).toBe(true));
+      answers[0]?.resolve(jsonResponse({ item: { ...CABLE, status: 'have', memberId: COSYN.id } }));
+      await waitFor(() => expect(writes).toHaveLength(2));
+      expect(isTicked('XLR 3')).toBe(true);
     });
 
-    it('says a write failed even when another one followed it', async () => {
-      const firstAnswer = deferred<Response>();
-      stubGearApi({ items: STAGED, copySource: null, firstWrite: firstAnswer.promise });
-      renderGearPage();
-      fireEvent.change(await screen.findByRole('combobox', { name: 'Who has XLR 3' }), {
-        target: { value: COSYN.id },
+    it('takes back the write that failed alone, and says so', async () => {
+      const answers = [deferred<Response>(), deferred<Response>()];
+      const writes = stubGearApi({
+        items: STAGED,
+        copySource: null,
+        writeAnswers: answers.map((answer) => answer.promise),
       });
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Micro voix: installed' }));
-      firstAnswer.resolve(jsonResponse({ error: 'boom' }, 500));
+      renderGearPage();
+      await screen.findByRole('checkbox', { name: 'Micro voix: installed' });
+      tick('Micro voix');
+      tick('XLR 3');
+      await waitFor(() => expect(isTicked('XLR 3')).toBe(true));
+      answers[0]?.resolve(jsonResponse({ error: 'boom' }, 500));
       expect(await screen.findByRole('alert')).toBeTruthy();
+      await waitFor(() => expect(writes).toHaveLength(2));
+      expect([isTicked('Micro voix'), isTicked('XLR 3')]).toEqual([false, true]);
     });
 
     it('keeps the list when the device cannot draw the stage', async () => {
