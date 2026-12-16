@@ -6,7 +6,7 @@ severity: high
 related-pr: '#8'
 fix-commits: [3a6a89c64c]
 eradication-level: 2
-eradication-paths: [scripts/browser/page-health.sh, scripts/hooks/checks/screenshot-page-health.core.ts]
+eradication-paths: [scripts/hooks/checks/screenshot-page-health.core.ts]
 time-to-detect: hours
 tags: [visual-validation, agent-browser, screenshots, react]
 zone: .claude/skills/visual-validation
@@ -85,15 +85,15 @@ agent remembered the line. That was an instruction, so the level was 5.
 
 **Shipped in PR #507's sweep:** the `screenshot-page-health` PostToolUse
 check (`scripts/hooks/checks/screenshot-page-health.core.ts`) runs the
-script, renamed `scripts/browser/page-health.sh`, after every
-`agent-browser … screenshot` with the same `--session`. It tells the session
+script's scan, now folded into it, after every `agent-browser … screenshot`
+with the same `--session`. It tells the session
 the page is broken whatever the picture shows, whoever took it and whatever
 brief they had. The two written lines now only say what the hook's
-`[page-health]` output means. The script also fails on a page error since
+`[page-health]` output means. The check also fails on a page error since
 `the-leaflet-crash-no-screenshot-asked-about` (level 2, DevX check).
 
 **Proof it can fail:** the check's tests feed it a screenshot call and a
-script that exits 1, and expect the context. Fed a real screenshot of a
+page answering a broken image or an error, and expect the context. Fed a real screenshot of a
 page that throws and loses an image, `scripts/hooks/hook.ts` printed both
 failures (run 2026-12-16 in PR #507's sweep).
 

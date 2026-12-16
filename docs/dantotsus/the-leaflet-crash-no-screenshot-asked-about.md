@@ -6,7 +6,7 @@ severity: low
 related-pr: '#505'
 fix-commits: [ca13faba8, self]
 eradication-level: 2
-eradication-paths: [scripts/browser/page-health.sh, scripts/hooks/checks/screenshot-page-health.core.ts]
+eradication-paths: [scripts/hooks/checks/screenshot-page-health.core.ts]
 time-to-detect: hours
 tags: [harness, hooks, agents, visual-validation, screenshots]
 zone: scripts/hooks/checks
@@ -70,13 +70,14 @@ its map is detached, so the contour callback returns.
 
 ## Eradication
 
-**Type:** DevX check (level 2). `scripts/browser/broken-images.sh` becomes
-`scripts/browser/page-health.sh`. It also fails on every page error thrown
-since its last run, then clears the buffer it read. A new PostToolUse check,
-`screenshot-page-health`, runs it after every `agent-browser … screenshot`
-with the same flags, and tells the session the page is broken. The written
-lines in `visual-validator.md` and `/implementation` that asked agents to run
-the script now only say what its output means.
+**Type:** DevX check (level 2). A PostToolUse check,
+`screenshot-page-health`, runs after every `agent-browser … screenshot` with
+the same flags. It scans the images as `broken-images.sh` did, reads every
+page error since its last run, clears the buffer, and tells the session the
+page is broken. The script is gone, folded into the check, which has tests
+where the script had none. The written lines in `visual-validator.md` and
+`/implementation` that asked agents to run the script now only say what the
+check's `[page-health]` output means.
 
 The hook is a check, not a structural impossibility. A library could not
 remove this class: `react-leaflet` hands the same map instance to an async
@@ -85,7 +86,7 @@ contract). So no library was adopted.
 
 **Reference:** this entry's commit, in the kaizen pull request of PR #507.
 
-**Proof it can fail:** fed a real `agent-browser --session kz2 screenshot` of
+**Proof it can fail:** fed a real `agent-browser --session kz6 screenshot` of
 a page that throws and loses an image, `scripts/hooks/hook.ts` printed the
 `[page-health]` context with the `TypeError` (run 2026-12-16 in this sweep).
 The check's tests reach a mutation score of 100.

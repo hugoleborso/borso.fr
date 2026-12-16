@@ -139,7 +139,7 @@ a fresh browser.**
 
 A long-lived session can also report a resource as missing. On PR #493 the
 default session saw an IGN orthophoto tile answer 404, and
-`scripts/browser/page-health.sh`, then named `broken-images.sh`, failed on it, while `curl` and a fresh
+`scripts/browser/broken-images.sh`, now the `screenshot-page-health` hook, failed on it, while `curl` and a fresh
 session got 200 for the same URL (observed by PR #493's visual validator).
 
 ## `find label … fill` can print `Done` and leave the field empty
@@ -462,7 +462,7 @@ Seen on PR #507's sweep (2026-12-16).
 - `agent-browser errors` lists every page error since the session started or
   was last cleared. A TypeError thrown on one page was still listed after
   `open about:blank` (measured). `errors --clear` empties it.
-  `scripts/browser/page-health.sh` reads and clears it after each screenshot.
+  The `screenshot-page-health` hook reads and clears it after each screenshot.
 - To try a check on a page that throws or loses an image, write the HTML to
   your scratchpad and `agent-browser open file://<absolute path>`. It loads,
   throws and reports like a served page (measured), so no `http.server` is
