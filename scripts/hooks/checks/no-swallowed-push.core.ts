@@ -50,8 +50,7 @@ export const noSwallowedPush: Check = {
     }
     if (hasLineMatching(commandToRun.split('\n'), PIPEFAIL_ON)) return PASS;
     if (hasLineMatching(pipelines, GIT_INTO_PIPE)) {
-      const updatedInput = { ...input.tool_input, command: `set -o pipefail; ${command}` };
-      return { kind: 'rewrite', updatedInput, text: PIPEFAIL_CONTEXT };
+      return { kind: 'rewrite', command: `set -o pipefail; ${command}`, text: PIPEFAIL_CONTEXT };
     }
     return PASS;
   },

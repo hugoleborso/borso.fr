@@ -19,7 +19,7 @@ function bash(command: unknown): HookInput {
 function rewrite(command: unknown): string | null {
   const verdict = noDiscardingReset.run(bash(command), NO_WORLD);
   if (verdict.kind === 'pass') return null;
-  return verdict.kind === 'rewrite' ? String(verdict.updatedInput['command']) : verdict.kind;
+  return verdict.kind === 'rewrite' ? verdict.command : verdict.kind;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -36,10 +36,7 @@ describe('noDiscardingReset', () => {
     );
     expect(verdict).toEqual({
       kind: 'rewrite',
-      updatedInput: {
-        command: `${SAVE} git diff --binary --no-color HEAD ${PATCH} git reset --hard; }`,
-        timeout: 5,
-      },
+      command: `${SAVE} git diff --binary --no-color HEAD ${PATCH} git reset --hard; }`,
       text: [
         '[no-discarding-reset] The discard ran after git diff saved what it drops to a patch in ~/.cache/discarded-work.',
         '[no-discarding-reset] To bring it back, from the same checkout: git apply "$(ls -t ~/.cache/discarded-work/*.patch | head -1)"',

@@ -5,20 +5,25 @@ import { agentAfterRoute } from './agent-after-route.core.ts';
 interface WorldSetup {
   readonly transcript?: string;
   readonly addedSpecs?: string;
+  readonly untrackedSpecs?: string;
   readonly changedApps?: string;
 }
 
 const SPEC_DIFF =
-  '-C /repo diff --name-only --diff-filter=A origin/main...HEAD -- docs/features/*/*/spec/spec.md';
+  '-C /repo diff --name-only --diff-filter=A origin/main -- docs/features/*/*/spec/spec.md';
+const SPEC_UNTRACKED =
+  '-C /repo ls-files --others --exclude-standard -- docs/features/*/*/spec/spec.md';
 const APP_STATUS = '-C /repo status --porcelain -- apps/';
 
 function fakeWorld({
   transcript,
   addedSpecs = '',
+  untrackedSpecs = '',
   changedApps = ' M apps/pragma/a.ts\n',
 }: WorldSetup): HookWorld {
   const outputs: Readonly<Record<string, string>> = {
     [SPEC_DIFF]: addedSpecs,
+    [SPEC_UNTRACKED]: untrackedSpecs,
     [APP_STATUS]: changedApps,
   };
   return {
@@ -109,5 +114,11 @@ describe('agentAfterRoute', () => {
     const framed = fakeWorld({ addedSpecs: 'docs/features/pragma/x/spec/spec.md\n' });
 
     expect(agentAfterRoute.run(APP_EDIT, framed)).toBe(PASS);
+  });
+
+  it('passes once a spec is written, before it is committed', () => {
+    const written = fakeWorld({ untrackedSpecs: 'docs/features/pragma/x/spec/spec.md\n' });
+
+    expect(agentAfterRoute.run(APP_EDIT, written)).toBe(PASS);
   });
 });

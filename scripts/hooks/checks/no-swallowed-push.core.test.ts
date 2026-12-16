@@ -72,7 +72,7 @@ describe('noSwallowedPush', () => {
   it('runs a git push piped into another command again with pipefail on, and says so', () => {
     expect(judge('git push origin b 2>&1 | tail -5')).toEqual({
       kind: 'rewrite',
-      updatedInput: { command: 'set -o pipefail; git push origin b 2>&1 | tail -5' },
+      command: 'set -o pipefail; git push origin b 2>&1 | tail -5',
       text: '[no-swallowed-push] The command ran with set -o pipefail in front, so a failed git exits non-zero. A later stage can too on its own: grep exits 1 when nothing matches, after a push that succeeded. Before calling a push failed, read git ls-remote origin <branch>.',
     });
   });

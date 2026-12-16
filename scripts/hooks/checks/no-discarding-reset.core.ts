@@ -94,10 +94,6 @@ export const noDiscardingReset: Check = {
     if (typeof command !== 'string') return PASS;
     const rewritten = rewriteDiscards(command, listCommandSpans(command));
     if (rewritten === command) return PASS;
-    return {
-      kind: 'rewrite',
-      updatedInput: { ...input.tool_input, command: rewritten },
-      text: SAVED_CONTEXT,
-    };
+    return { kind: 'rewrite', command: rewritten, text: SAVED_CONTEXT };
   },
 };
