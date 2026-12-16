@@ -17,10 +17,11 @@ const PREAMBLE = [
   `${TAG} So the brief carries these lines itself. Append each one to the prompt verbatim, without this tag:`,
 ];
 
-function worldOn(branch: CommandResult, commit = `${COMMIT}\n`): HookWorld {
+function worldOn(branch: CommandResult, commit = `${COMMIT}\n`, status = ''): HookWorld {
   const answers = new Map<string, CommandResult>([
     ['git -C /repo symbolic-ref --short -q HEAD', branch],
     ['git -C /repo rev-parse HEAD', { status: 0, stdout: commit, stderr: '' }],
+    ['git -C /repo status --porcelain', { status: 0, stdout: status, stderr: '' }],
   ]);
   return {
     projectDirectory: '/repo',
@@ -125,5 +126,63 @@ describe('worktreeAgentStartsOnBranch', () => {
 
     expect(worktreeAgentStartsOnBranch.run(brief, onMain)).toMatchObject({ lines: guardOnly });
     expect(worktreeAgentStartsOnBranch.run(brief, detached)).toMatchObject({ lines: guardOnly });
+  });
+
+  it('refuses while the checkout holds a change the reset worktree would not see', () => {
+    const dirty = worldOn(
+      { status: 0, stdout: 'claude/feature\n', stderr: '' },
+      `${COMMIT}\n`,
+      ' M docs/features/app/slug/spec/spec.md\n M a.ts\n M b.ts\n M c.ts\n M docs/kaizen/claude/feature.md\n',
+    );
+
+    const verdict = worktreeAgentStartsOnBranch.run(
+      agentCall({ prompt: 'Validate.', isolation: 'worktree', subagent_type: 'visual-validator' }),
+      dirty,
+    );
+
+    expect(verdict).toEqual({
+      kind: 'refuse',
+      rule: 'worktree-agent-starts-on-branch',
+      summary: 'a worktree agent would start without uncommitted changes',
+      lines: [
+        `${TAG} The agent's worktree is reset onto ${COMMIT} and cannot see these changes. Commit them first, as /visual-validation step 0 says:`,
+        `${TAG}  M docs/features/app/slug/spec/spec.md`,
+        `${TAG}  M a.ts`,
+        `${TAG}  M b.ts`,
+        `${TAG}  M c.ts`,
+      ],
+    });
+  });
+
+  it('lets the friction log stay uncommitted, since agents append to it from their worktrees', () => {
+    const logOnly = worldOn(
+      { status: 0, stdout: 'claude/feature\n', stderr: '' },
+      `${COMMIT}\n`,
+      ' M docs/kaizen/claude/feature.md\n',
+    );
+    const prompt = `Validate.\n${describeBase('claude/feature', COMMIT)}\n${GUARD_RULE}`;
+
+    expect(
+      worktreeAgentStartsOnBranch.run(
+        agentCall({ prompt, isolation: 'worktree', subagent_type: 'technical-validator' }),
+        logOnly,
+      ),
+    ).toBe(PASS);
+  });
+
+  it('leaves an agent that is not a validator free to start over uncommitted work', () => {
+    const dirty = worldOn(
+      { status: 0, stdout: 'claude/feature\n', stderr: '' },
+      `${COMMIT}\n`,
+      ' M apps/app/site/src/main.tsx\n',
+    );
+    const prompt = `Build.\n${describeBase('claude/feature', COMMIT)}\n${GUARD_RULE}`;
+
+    expect(
+      worktreeAgentStartsOnBranch.run(
+        agentCall({ prompt, isolation: 'worktree', subagent_type: 'general-purpose' }),
+        dirty,
+      ),
+    ).toBe(PASS);
   });
 });

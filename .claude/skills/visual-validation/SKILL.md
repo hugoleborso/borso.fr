@@ -73,6 +73,10 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
    **Leave the served code alone until the report is back.** The dev server
    reloads on every save, so an edit made meanwhile puts two builds in one
    report.
+4a. **Wait by ending the turn.** The agent runs in the background even when
+   the call says `run_in_background: false`, as on PR #511. Its hand-back
+   wakes the session. A shell loop that sleeps until the report appears
+   holds the turn for nothing.
 4b. **Bring the run back** once the agent hands back. The task notification
    names its worktree `W`. Copy the report and move the evidence:
    `cp $W/<report_path> <report_path>`, then
@@ -81,6 +85,11 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
    failing rows verbatim and stop: the next move is a fix, not a ship. On
    **PASS_EXCEPT_UNVERIFIABLE**, list the UNVERIFIABLE rows verbatim for the
    PR description. Add no summary of your own: the operator reads the report.
+   Then read every Notes bullet. A bullet that describes something wrong on
+   screen is a defect, whatever label the agent gave it: fix it in this pull
+   request as you would a FAIL row. A `Question:` bullet goes to the operator
+   as one closed question. Never move either into the PR's Decisions as a
+   consequence.
 6. **Stop the dev server** with `scripts/dev-server.sh stop <app>`, with the
    same `--as` label.
 7. **Publish FAIL evidence to the orphan branch.** Run

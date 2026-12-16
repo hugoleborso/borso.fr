@@ -61,6 +61,8 @@ const SAMPLE_GPX = {
       { lat: 45.555, lng: 5.795 },
       { lat: 45.55, lng: 5.78 },
     ],
+    // eslint-disable-next-line no-magic-numbers -- seed data: one altitude in metres per point above, rising 250 m as elevationGainMeters says
+    pointElevations: [450, 530, 700, 610, 450],
   },
   startLatLng: SAMPLE_START_LATLNG,
 };
