@@ -8,6 +8,7 @@ import {
   selectGearHolderIds,
   selectGearCopySource,
 } from '@domain/gear-status.core';
+import { UNPLACED_GEAR } from '@domain/stage-plot.core';
 import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import { readLineupNames, resolveMemberId } from '../instruments/instruments.service';
@@ -80,6 +81,11 @@ function valuesFromUpdate(input: GearItemUpdateInput): GearItemPersistedUpdate {
   if (input.label !== undefined) out.label = input.label;
   if (input.status !== undefined) out.status = input.status;
   if (input.memberId !== undefined) out.memberId = input.memberId;
+  if (input.isInstalled !== undefined) out.isInstalled = input.isInstalled;
+  if (input.stageObject !== undefined) out.stageObject = input.stageObject;
+  if (input.model !== undefined) out.model = input.model;
+  if (input.placement !== undefined) out.placement = input.placement;
+  if (input.note !== undefined) out.note = input.note;
   return out;
 }
 
@@ -195,6 +201,8 @@ export async function copyGearItems(
         status: holding.status,
         memberId: holding.memberId,
         position,
+        ...UNPLACED_GEAR,
+        model: item.model,
       };
     });
     return { kind: 'ok', items: await insertGearItemsWithin(executor, copies) };
@@ -224,12 +232,15 @@ export async function addGearItemFromTool(
   sessionId: string,
   label: string,
   holding: GearHolding | undefined,
+  isInstalled = false,
 ): Promise<GearItemCreateOutcome> {
   return await createGearItem(sessionId, {
     id: randomUUID(),
     label,
     status: holding?.status ?? DEFAULT_GEAR_STATUS,
     memberId: holding?.memberId ?? null,
+    ...UNPLACED_GEAR,
+    isInstalled,
   });
 }
 

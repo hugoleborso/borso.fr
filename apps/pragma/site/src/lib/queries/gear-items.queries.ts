@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
@@ -13,11 +14,11 @@ export const gearItemKeys = {
   checklist: (sessionId: string) => [...gearItemKeys.all, 'checklist', sessionId] as const,
 };
 
-type GearChecklistResponse = InferResponseType<
+export type GearChecklist = InferResponseType<
   (typeof api.api)['gear-items'][':sessionId']['$get'],
   200
 >;
-export type GearItemRecord = GearChecklistResponse['items'][number];
+export type GearItemRecord = GearChecklist['items'][number];
 
 export interface GearItemCreation {
   readonly sessionId: string;
@@ -28,12 +29,12 @@ export interface GearItemCreation {
 }
 
 export type GearItemChange = { readonly sessionId: string; readonly id: string } & Partial<
-  Pick<GearItemRecord, 'label' | 'status' | 'memberId'>
+  Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled'>
 >;
 
 interface ChecklistSnapshot {
   readonly sessionId: string;
-  readonly previous: GearChecklistResponse | undefined;
+  readonly previous: GearChecklist | undefined;
 }
 
 async function throwUnlessSuccessful(
@@ -53,10 +54,8 @@ function settleChecklist(
   sessionId: string,
   rewrite: (items: readonly GearItemRecord[]) => GearItemRecord[],
 ): void {
-  writeKeepingStaleness<GearChecklistResponse>(
-    queryClient,
-    gearItemKeys.checklist(sessionId),
-    (old) => (old === undefined ? old : { ...old, items: rewrite(old.items) }),
+  writeKeepingStaleness<GearChecklist>(queryClient, gearItemKeys.checklist(sessionId), (old) =>
+    old === undefined ? old : { ...old, items: rewrite(old.items) },
   );
 }
 
@@ -67,7 +66,7 @@ async function writeChecklist(
 ): Promise<ChecklistSnapshot> {
   const key = gearItemKeys.checklist(sessionId);
   await queryClient.cancelQueries({ queryKey: key });
-  const previous = queryClient.getQueryData<GearChecklistResponse>(key);
+  const previous = queryClient.getQueryData<GearChecklist>(key);
   settleChecklist(queryClient, sessionId, rewrite);
   return { sessionId, previous };
 }
@@ -113,7 +112,7 @@ export function useCreateGearItem() {
     onMutate: async ({ sessionId, ...item }) =>
       await writeChecklist(queryClient, sessionId, (items) => [
         ...items.filter((listed) => listed.id !== item.id),
-        { ...item, sessionId, position: nextPosition(items) },
+        { ...UNPLACED_GEAR, ...item, sessionId, position: nextPosition(items) },
       ]),
     onSuccess: (data, variables) => {
       if (!('item' in data)) return;

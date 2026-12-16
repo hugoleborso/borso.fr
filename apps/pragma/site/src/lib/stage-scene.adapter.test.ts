@@ -1,0 +1,194 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StageScenery } from './stage-interaction.core';
+import {
+  openStageScene,
+  STAGE_LABEL_ATTRIBUTE,
+  STAGE_LABEL_PINNED_ATTRIBUTE,
+  type StageControl,
+} from './stage-scene.adapter';
+
+const renderer = vi.hoisted(() => ({
+  open: vi.fn(),
+  shadowMap: { enabled: false },
+  render: vi.fn((_scene: unknown, camera: { updateMatrixWorld: () => void }) =>
+    camera.updateMatrixWorld(),
+  ),
+  dispose: vi.fn(),
+  forceContextLoss: vi.fn(),
+  setSize: vi.fn(),
+  setPixelRatio: vi.fn(),
+}));
+
+vi.mock('three', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('three')>()),
+  WebGLRenderer: class {
+    domElement = document.createElement('canvas');
+    shadowMap = renderer.shadowMap;
+    constructor(options: unknown) {
+      renderer.open(options);
+    }
+    render = renderer.render;
+    dispose = renderer.dispose;
+    forceContextLoss = renderer.forceContextLoss;
+    setSize = renderer.setSize;
+    setPixelRatio = renderer.setPixelRatio;
+  },
+}));
+
+const SCENERY: StageScenery = {
+  selected: null,
+  litCables: null,
+  areCablesShown: true,
+  areMusiciansShown: true,
+};
+const WIDTH = 800;
+const HEIGHT = 500;
+
+function addLabel(host: HTMLElement, name: string, isPinned = false): HTMLElement {
+  const label = document.createElement('span');
+  label.setAttribute(STAGE_LABEL_ATTRIBUTE, name);
+  if (isPinned) label.setAttribute(STAGE_LABEL_PINNED_ATTRIBUTE, '');
+  host.append(label);
+  return label;
+}
+
+describe('openStageScene', () => {
+  const observeSize = vi.fn();
+  const stopObservingSize = vi.fn();
+  const onPick = vi.fn();
+  let host: HTMLElement;
+  let canvas: HTMLCanvasElement;
+  let stage: StageControl;
+  let frames: FrameRequestCallback[];
+  let now: number;
+
+  function drawFrames(): void {
+    now += 1000;
+    for (const frame of frames.splice(0)) frame(now);
+  }
+
+  function point(type: string, clientX: number, clientY: number, pointerType = 'mouse'): void {
+    canvas.dispatchEvent(new PointerEvent(type, { clientX, clientY, pointerType }));
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    frames = [];
+    now = 0;
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = observeSize;
+        disconnect = stopObservingSize;
+      },
+    );
+    host = document.createElement('div');
+    Object.defineProperty(host, 'clientWidth', { value: WIDTH });
+    Object.defineProperty(host, 'clientHeight', { value: HEIGHT });
+    stage = openStageScene(host, onPick);
+    canvas = host.querySelector('canvas') ?? document.createElement('canvas');
+    canvas.setPointerCapture = vi.fn();
+    canvas.releasePointerCapture = vi.fn();
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, WIDTH, HEIGHT));
+    drawFrames();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('fits its host and draws once per request', () => {
+    expect(renderer.setSize).toHaveBeenCalledWith(WIDTH, HEIGHT);
+    expect(observeSize).toHaveBeenCalledWith(host);
+    expect(renderer.open).toHaveBeenCalledExactlyOnceWith({ antialias: true });
+    expect(renderer.setPixelRatio).toHaveBeenCalledWith(1);
+    expect(renderer.shadowMap.enabled).toBe(true);
+    expect(renderer.render.mock.lastCall?.[1]).toMatchObject({ aspect: WIDTH / HEIGHT });
+    expect(renderer.render).toHaveBeenCalledOnce();
+    stage.show(SCENERY);
+    stage.show(SCENERY);
+    frames.splice(1);
+    drawFrames();
+    expect(renderer.render).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts each name over its object, and hides a name with no object', () => {
+    const consoleLabel = addLabel(host, 'console');
+    const unknown = addLabel(host, 'nothing');
+    stage.show({ ...SCENERY, selected: 'console' });
+    drawFrames();
+    expect(consoleLabel.style.visibility).toBe('visible');
+    expect(consoleLabel.style.transform).toMatch(/^translate\(/);
+    expect(unknown.style.visibility).toBe('hidden');
+  });
+
+  it('keeps the pinned name even when another holds its place', () => {
+    const first = addLabel(host, 'console');
+    const pinned = addLabel(host, 'console', true);
+    stage.show({ ...SCENERY, selected: 'console' });
+    drawFrames();
+    expect([first, pinned].map((label) => label.style.visibility)).toEqual(['visible', 'visible']);
+  });
+
+  it('picks the object in the middle of the view it flew to', () => {
+    stage.show({ ...SCENERY, selected: 'guitar-amp' });
+    drawFrames();
+    point('pointerdown', WIDTH / 2, HEIGHT / 2);
+    point('pointerup', WIDTH / 2, HEIGHT / 2);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('guitar-amp');
+  });
+
+  it('turns the stage without picking when the finger moves', () => {
+    stage.show({ ...SCENERY, selected: 'guitar-amp' });
+    drawFrames();
+    point('pointerdown', WIDTH / 2 - 60, HEIGHT / 2);
+    point('pointerup', WIDTH / 2, HEIGHT / 2);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('flies to a view', () => {
+    stage.fly('top');
+    drawFrames();
+    expect(renderer.render.mock.lastCall?.[1]).toMatchObject({ position: { y: 9 } });
+  });
+
+  it('picks nothing after a drag, nor in the empty room', () => {
+    point('pointerdown', 10, 10);
+    point('pointerup', 90, 10);
+    point('pointerdown', 1, 1);
+    point('pointerup', 1, 1);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('shows what can be clicked under the mouse only', () => {
+    stage.show({ ...SCENERY, selected: 'guitar-amp' });
+    drawFrames();
+    point('pointermove', WIDTH / 2, HEIGHT / 2, 'touch');
+    expect(canvas.style.cursor).not.toBe('pointer');
+    point('pointermove', WIDTH / 2, HEIGHT / 2);
+    expect(canvas.style.cursor).toBe('pointer');
+    stage.fly('audience');
+    drawFrames();
+    point('pointermove', 1, 1);
+    expect(canvas.style.cursor).toBe('grab');
+  });
+
+  it('gives everything back when closed', () => {
+    stage.show(SCENERY);
+    stage.close();
+    expect(window.cancelAnimationFrame).toHaveBeenCalledOnce();
+    expect(renderer.dispose).toHaveBeenCalledOnce();
+    expect(stopObservingSize).toHaveBeenCalledOnce();
+    expect(renderer.forceContextLoss).toHaveBeenCalledOnce();
+    expect(host.querySelector('canvas')).toBeNull();
+  });
+
+  it('closes between two frames', () => {
+    drawFrames();
+    drawFrames();
+    stage.close();
+    expect(window.cancelAnimationFrame).not.toHaveBeenCalled();
+  });
+});

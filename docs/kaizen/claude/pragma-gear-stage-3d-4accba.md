@@ -1,0 +1,7 @@
+# Friction log of claude/pragma-gear-stage-3d-4accba
+
+Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.
+
+- [2026-12-15 13:32] `main` both fail: /usr/lib/postgresql/16/bin is absent, and flock and setsid are not found (where: scripts/local-postgres.sh and scripts/dev-server.sh on macOS)
+- [2026-12-16 01:13] `main` on macOS, env bash is 3.2 and four pre-commit checks stop on declare -A; the commit passed once Homebrew bash 5.3 was installed (where: scripts/lint-staged-files.sh:87)
+- [2026-12-16 01:16] `hook:no-broad-kill` reached for `pkill -f "gear-stage-3d-4accba.*vite"` on a machine other agents share (where: Bash sed -i '' 's/\*Nobody yet\*/*Nobody*/; s/Nobody yet/Nobody/' docs/features/pragma/gear-stage-3d/spec … gear-stage-3d-4accba.md | cut -c1-400 timeout 100 scripts/dev-server.sh start pragma 2>&1 | tail -15)

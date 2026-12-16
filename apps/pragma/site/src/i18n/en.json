@@ -534,6 +534,51 @@
       "empty": "Name the item.",
       "tooLong": "This name is too long."
     },
+    "stage": {
+      "title": "Stage in 3D",
+      "loading": "The stage is loading…",
+      "unavailable": "This device cannot draw the stage in 3D. The list works.",
+      "tabsLabel": "Gear and channels",
+      "gearTab": "Gear",
+      "channelsTab": "Channels",
+      "viewsLabel": "Views of the stage",
+      "views": {
+        "audience": "Audience",
+        "top": "Top",
+        "guitar": "Guitar",
+        "drums": "Drums",
+        "piano": "Piano",
+        "bass": "Bass",
+        "console": "Console"
+      },
+      "layersLabel": "What the stage shows",
+      "layers": {
+        "cables": "Cables",
+        "names": "Names",
+        "musicians": "Musicians"
+      },
+      "holdersLabel": "Filter by person",
+      "nobody": "Nobody",
+      "venue": "The venue",
+      "tile": "{{name}}: {{installed}} installed out of {{total}}",
+      "hideInstalled": "Hide installed",
+      "installed": "Installed",
+      "isInstalled": "{{label}}: installed",
+      "holderOf": "Who has {{label}}",
+      "show": "Show {{label}}",
+      "nothing": "Nothing to show.",
+      "backToList": "The whole list",
+      "placement": "Where",
+      "length": "Length",
+      "metres": "About {{count}} m, with no slack",
+      "note": "Good to know",
+      "connected": "Connected to",
+      "channel": {
+        "input": "Channel {{channel}}",
+        "aux": "AUX input {{channel}}",
+        "output": "Output {{channel}}"
+      }
+    },
     "saveFailed": "The item could not be saved. Try again.",
     "writeFailed": "The change could not be saved. Try again.",
     "summary": {

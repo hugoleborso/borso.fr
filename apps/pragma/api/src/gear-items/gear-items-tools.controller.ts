@@ -18,20 +18,20 @@ export const GEAR_ITEM_TOOLS = [
   defineTool({
     name: 'save_gear_item',
     description:
-      "Add a concert's gear item (`label`), or, with `item`, change it; `holder` is a name, `me`, `venue` or null for still to find.",
+      "Add a concert's gear item (`label`), or, with `item`, change it; `holder` is a name, `me`, `venue` or null for still to find; `installed` once in place.",
     routes: ['POST /api/gear-items/:sessionId', 'PUT /api/gear-items/:sessionId/:id'],
     inputSchema: gearItemSaveToolInputSchema,
-    run: async ({ session, item, label, holder }, actor) => {
+    run: async ({ session, item, label, holder, installed }, actor) => {
       const sessionId = await resolveSessionId(session, actor.now);
       const holding = await resolveGearHolding(holder, actor.memberId);
       if (item === undefined) {
         const fields = parseToolFields(gearItemToolCreateSchema, { label });
-        const outcome = await addGearItemFromTool(sessionId, fields.label, holding);
+        const outcome = await addGearItemFromTool(sessionId, fields.label, holding, installed);
         if (outcome.kind !== 'ok') return { kind: 'refused', body: { error: outcome.kind } };
         return { kind: 'answered', body: { id: outcome.item.id } };
       }
       const id = await resolveGearItemId(sessionId, item);
-      const update = buildGearToolUpdate(label, holding);
+      const update = buildGearToolUpdate(label, holding, installed);
       const outcome = await patchGearItem(sessionId, id, update);
       if (outcome.kind === 'empty') return { kind: 'refused', body: { error: 'empty-update' } };
       if (outcome.kind !== 'ok') return { kind: 'refused', body: { error: outcome.kind } };
