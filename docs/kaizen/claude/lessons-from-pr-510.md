@@ -3,3 +3,6 @@
 Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.
 
 - [2026-12-16 09:15] `operator-messages-510` a kinds=[user] page of 100 events came back inline at about 45k characters into the agent's context, while kinds=[user,assistant] pages of the same session spilled to files of 78k to 696k characters; each page covered 2 to 10 minutes of activity, 15 pages for the whole session (where: mcp__claude-code-remote__list_events session_01K69KnArSGTk5W63c6wrWgu kinds=[user])
+- [2026-12-16 09:31] `visual-validator` No element found by text, while the snapshot listed link "Trouver un créneau"; an eval element.click() on a[href="/sessions/slots"] worked (where: agent-browser find text "Trouver un créneau" click on http://localhost:5174/sessions)
+- [2026-12-16 09:31] `visual-validator` Spec names /app/sessions/find; the route is /sessions/slots, reached from the Sessions page link (where: docs/features/meta/lessons-from-pr-510/spec/spec.md item 2)
+- [2026-12-16 09:31] `visual-validator` Every seeded song has only a Spotify search link; Deezer, YouTube and other listen links needed three links added through the song edit page (where: pragma seed, /catalog/<id>)
