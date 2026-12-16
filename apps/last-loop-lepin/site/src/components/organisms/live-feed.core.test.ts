@@ -4,6 +4,7 @@ import {
   buildLiveFeed,
   filterLiveFeed,
   LIVE_FEED_LIMIT,
+  listLiveFeedFilters,
   type LiveFeedInputs,
 } from './live-feed.core';
 
@@ -286,5 +287,13 @@ describe('filterLiveFeed', () => {
     expect(
       filterLiveFeed(feed, 'followed', new Set(['lea'])).map((entry) => entry.runnerSlug),
     ).toEqual(['lea']);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('listLiveFeedFilters', () => {
+  it('offers the followed filter only where following is possible', () => {
+    expect(listLiveFeedFilters(true)).toEqual(['all', 'followed']);
+    expect(listLiveFeedFilters(false)).toEqual(['all']);
   });
 });

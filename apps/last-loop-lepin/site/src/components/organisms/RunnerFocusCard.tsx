@@ -17,16 +17,19 @@ const FIGURE_CLASS = 'flex min-w-0 flex-col gap-1 border-l-2 border-ink px-3 fir
 const FIGURE_LABEL_CLASS = 'font-mono text-[11px] font-semibold uppercase text-ink-3';
 const FIGURE_VALUE_CLASS = 'm-0 truncate font-display text-[18px] font-black tabular-nums';
 
+interface FocusFollowControls {
+  readonly isFollowing: boolean;
+  readonly isPending: boolean;
+  readonly onToggle: () => void;
+}
+
 interface RunnerFocusCardProps {
   readonly editionSlug: string;
   readonly focus: RunnerFocus;
   readonly loopDistanceMetres: number;
   readonly loopFraction: number | null;
-  readonly isFollowing: boolean;
-  readonly isFollowPending: boolean;
-  readonly onToggleFollow: () => void;
-  readonly canPunch: boolean;
-  readonly onPunch: () => void;
+  readonly follow: FocusFollowControls | null;
+  readonly onPunch: (() => void) | null;
   readonly isRaceOver: boolean;
 }
 
@@ -36,10 +39,7 @@ export function RunnerFocusCard({
   focus,
   loopDistanceMetres,
   loopFraction,
-  isFollowing,
-  isFollowPending,
-  onToggleFollow,
-  canPunch,
+  follow,
   onPunch,
   isRaceOver,
 }: RunnerFocusCardProps) {
@@ -77,12 +77,15 @@ export function RunnerFocusCard({
             {t(whereLabel.key, whereLabel)}
           </span>
         </a>
-        <FollowStar
-          runnerName={runner.displayName}
-          isFollowing={isFollowing}
-          isPending={isFollowPending}
-          onToggle={onToggleFollow}
-        />
+        {listPresent(follow).map((controls) => (
+          <FollowStar
+            key="follow"
+            runnerName={runner.displayName}
+            isFollowing={controls.isFollowing}
+            isPending={controls.isPending}
+            onToggle={controls.onToggle}
+          />
+        ))}
       </div>
       <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />
       <dl className="m-0 grid grid-cols-3 border-t-2 border-ink pt-3">
@@ -114,11 +117,11 @@ export function RunnerFocusCard({
           </dd>
         </div>
       </dl>
-      <Show when={canPunch}>
-        <Button variant="primary" onClick={onPunch}>
+      {listPresent(onPunch).map((punch) => (
+        <Button key="punch" variant="primary" onClick={punch}>
           {t('live.focus.punch')}
         </Button>
-      </Show>
+      ))}
     </section>
   );
 }

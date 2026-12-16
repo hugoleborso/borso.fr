@@ -244,6 +244,14 @@ Lives in: `api/src/edition/edition-settings.core.ts`, `domain/amount-due.core.ts
 
 Invariants: `api/src/edition/INVARIANTS.md`
 
+## Replay
+
+A finished edition's race screen shown again at an instant a visitor picks
+with a cursor, from the race start to its end. It reads the final data, so a
+correction made after the race shows from the start.
+
+Lives in: `site/src/routes/archived-race.core.ts`
+
 ## Runner
 
 A person entered in one edition. The runners of one edition are its roster.

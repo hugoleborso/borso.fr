@@ -5,6 +5,7 @@ import { formatHourMinute, formatLoopDuration } from '../../lib/formatters.utils
 import { Show } from '../atoms/Show';
 import {
   filterLiveFeed,
+  listLiveFeedFilters,
   type LiveFeedEntry,
   type LiveFeedFilter,
   type LiveFeedKind,
@@ -20,7 +21,7 @@ const DOT_CLASS_BY_KIND: Readonly<Record<LiveFeedKind, string>> = {
   'loop-start': 'border-ink bg-ink',
 };
 
-const FEED_FILTERS: readonly LiveFeedFilter[] = ['all', 'followed'];
+const NOBODY: ReadonlySet<string> = new Set();
 
 const FILTER_LABEL_KEY = {
   all: 'live.feed.all',
@@ -48,19 +49,19 @@ function describeEntry(entry: LiveFeedEntry, translate: ReturnType<typeof useTra
 
 interface LiveFeedProps {
   readonly entries: readonly LiveFeedEntry[];
-  readonly followedSlugs: ReadonlySet<string>;
+  readonly followedSlugs: ReadonlySet<string> | null;
 }
 
 // @FollowsBlueprint organism-presentational
 export function LiveFeed({ entries, followedSlugs }: LiveFeedProps) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<LiveFeedFilter>('all');
-  const shown = filterLiveFeed(entries, filter, followedSlugs);
+  const shown = filterLiveFeed(entries, filter, followedSlugs ?? NOBODY);
   return (
     <section className="flex flex-col gap-3">
       <SegmentedChoice
         label={t('live.feed.filter')}
-        options={FEED_FILTERS.map((option) => ({
+        options={listLiveFeedFilters(followedSlugs !== null).map((option) => ({
           value: option,
           label: t(FILTER_LABEL_KEY[option]),
         }))}

@@ -5,6 +5,13 @@ export type RunnerListFilter = 'all' | 'followed' | 'out';
 
 export type RaceKind = 'solo' | 'relay';
 
+const FILTERS_WITH_FOLLOW: readonly RunnerListFilter[] = ['all', 'followed', 'out'];
+const FILTERS_WITHOUT_FOLLOW: readonly RunnerListFilter[] = ['all', 'out'];
+
+export function listRunnerListFilters(canFollow: boolean): readonly RunnerListFilter[] {
+  return canFollow ? FILTERS_WITH_FOLLOW : FILTERS_WITHOUT_FOLLOW;
+}
+
 export interface RunnerListQuery {
   readonly filter: RunnerListFilter;
   readonly search: string;
