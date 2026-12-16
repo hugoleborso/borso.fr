@@ -86,8 +86,9 @@ and a go-ahead in chat does not reliably clear it (measured, one session).
 The operator does not want to be asked when it happens (his words, 01:24).
 Do not stop the task on it. Carry on with the work that does not need the
 report, say in the reply that the validator was refused, and let the
-operator's next message decide. Whether a permission rule should allow the two
-validator agents outright is his call, asked in PR #510's sweep.
+operator's next message decide. On that sweep he chose to allow both outright:
+`.claude/settings.json` lists `Agent(technical-validator)` and
+`Agent(visual-validator)` under `permissions.allow`.
 
 ## A broad go-ahead does not cover an IAM write
 
