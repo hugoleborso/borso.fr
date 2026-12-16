@@ -149,6 +149,15 @@ mutant on each, because removing either changes no answer. Parsing the raw
 value with one schema that states the whole rule, `z.url({ protocol })`,
 deleted both lines and both mutants.
 
+## Test data built at module level reaches no test
+
+last-loop-lepin PR #513, `archived-race.core.test.ts`. The replay marks were
+built once, at the top of the test file. Stryker runs a mutant only against
+the tests that covered the mutated line, and a line run while the file loads
+belongs to no test. 16 mutants of `archived-race.core.ts` survived (measured
+in the PR's technical validation, C03). Building the data inside each `it`,
+or in a function the test calls, gave every line a test, and they died.
+
 ## See also
 
 - [`docs/standards/10-testing.md`](../standards/10-testing.md) for what the gates cover and why.

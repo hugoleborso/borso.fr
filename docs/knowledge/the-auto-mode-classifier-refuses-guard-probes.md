@@ -94,7 +94,8 @@ went through on PR #510: a brief already holding both lines is not rewritten.
 
 The hook now refuses a worktree brief that lacks those lines, and quotes them
 exactly. The session resends the call with them, and auto mode reviews what
-runs. Never rewrite an `Agent` call from a `PreToolUse` hook. A Bash rewrite
+runs. PR #513's sweep reached the same cause from another refusal, in
+[`a-rewritten-brief-the-harness-would-not-send`](../dantotsus/a-rewritten-brief-the-harness-would-not-send.md). Never rewrite an `Agent` call from a `PreToolUse` hook. A Bash rewrite
 meets the same refusal whenever auto mode flags the original: the commit of
 this fix, which `no-swallowed-push` prefixed with `set -o pipefail`, was
 refused with the same message (measured, 14:10 UTC). The same push commands
