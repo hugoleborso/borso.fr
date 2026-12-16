@@ -128,7 +128,7 @@ Lives in: `api/src/edition/`
 
 The shortest single loop of the whole edition.
 
-Lives in: `api/src/ranking/`
+Lives in: `domain/fastest-lap.core.ts`
 
 ## Follow
 
@@ -232,7 +232,7 @@ Invariants: `api/src/notifications/INVARIANTS.md`
 
 A runner's place in the standings.
 
-Lives in: `api/src/ranking/`
+Lives in: `domain/standings.core.ts`
 
 ## Relay team price
 
@@ -257,9 +257,9 @@ Invariants: `api/src/runner/INVARIANTS.md`
 Whether a runner is in the race, a finisher once the race is over, or out
 (did not finish, did not start), and which loop the answer refers to.
 
-Lives in: `api/src/ranking/`
+Lives in: `domain/standings.core.ts`
 
-Invariants: `api/src/ranking/INVARIANTS.md`
+Invariants: `domain/INVARIANTS.md`
 
 ## Seat
 
@@ -305,9 +305,10 @@ Invariants: `api/src/edition/INVARIANTS.md`
 
 ## Standings
 
-The whole field, ranked, at one moment.
+The whole field, ranked, at one moment. The API computes them for now, and
+the replay computes them for the cursor instant, with the same rules.
 
-Lives in: `api/src/ranking/`
+Lives in: `domain/standings.core.ts`, `api/src/ranking/`
 
 ## Station
 

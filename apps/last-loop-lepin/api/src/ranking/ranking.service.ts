@@ -11,7 +11,8 @@ import { listMembersOfRelayTeams } from '../registration/team.service';
 import { listRunnerParticipations, listRunners } from '../runner/runner.service';
 import { type LiveEvents, buildLiveEvents, summariseArchivedEdition } from './archive.core';
 import { renderLapsCsv } from './laps-csv.core';
-import { computeStandings, formatStandingsAsCsv, mostRecentCorrectionAt } from './ranking.core';
+import { computeStandings } from '@domain/standings.core';
+import { formatStandingsAsCsv, mostRecentCorrectionAt } from './ranking.core';
 import type { RankedRelayTeam, RankedRunner, RelayFacts, Standings } from './ranking.types';
 
 export type RankedRunnerWithDto = Omit<RankedRunner, 'runner'> & { readonly runner: RunnerDto };

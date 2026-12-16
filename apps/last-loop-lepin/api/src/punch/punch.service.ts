@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseExecutor } from '../database/client';
-import { loopIndexAt } from '../edition/edition.core';
+import { hourlyTopOfLoopMs, loopIndexAt } from '@domain/race-clock.core';
 import { getEdition } from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
 import { findRunnerLockedWithin } from '../runner/runner.service';
 import { haversineDistanceMeters } from '@domain/haversine.core';
 
 import { z } from 'zod';
-import { hourlyTopOfLoopMs, type PunchRejectReason, validatePunchTiming } from './punch.core';
+import { type PunchRejectReason, validatePunchTiming } from './punch.core';
 import {
   catchupPunchInputSchema,
   createDidNotFinishInputSchema,

@@ -697,13 +697,6 @@
     "adminEditionRouter": "controller-guarded-router",
     "editionRouter": "controller-public-router"
   },
-  "apps/last-loop-lepin/api/src/edition/edition.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/api/src/edition/edition.core.ts": {
-    "isRaceEndReached": "core-decision",
-    "projectDidNotFinishCandidates": "core-projection"
-  },
   "apps/last-loop-lepin/api/src/edition/edition.repository.test.ts": {
     "describe": "test-repository-integration"
   },
@@ -791,12 +784,6 @@
   },
   "apps/last-loop-lepin/api/src/punch/self-punch.controller.test.ts": {
     "describe": "test-back-e2e"
-  },
-  "apps/last-loop-lepin/api/src/ranking/fastest-lap.core.test.ts": {
-    "describe": "test-pure-unit"
-  },
-  "apps/last-loop-lepin/api/src/ranking/fastest-lap.core.ts": {
-    "fastestLap": "core-projection"
   },
   "apps/last-loop-lepin/api/src/ranking/laps-csv.core.test.ts": {
     "describe": "test-pure-unit"
