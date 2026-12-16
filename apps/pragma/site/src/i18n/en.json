@@ -966,7 +966,7 @@
     },
     "uploadForm": {
       "title": "Upload a take of {{title}}",
-      "other": "Other calendar",
+      "file": "Audio file",
       "recordedAt": "Recorded at",
       "session": "Session",
       "noSession": "No session"

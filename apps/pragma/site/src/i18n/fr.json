@@ -966,7 +966,7 @@
     },
     "uploadForm": {
       "title": "Importer une prise de {{title}}",
-      "other": "Autre agenda",
+      "file": "Fichier audio",
       "recordedAt": "Enregistrée le",
       "session": "Séance",
       "noSession": "Sans séance"
@@ -1161,7 +1161,7 @@
     "validate": "Valider",
     "signUpSheetTitle": "{{venue}} · {{date}}",
     "calendarShort": "Agenda",
-    "addToCalendar": "Ajouter à mon calendrier",
+    "addToCalendar": "Ajouter à mon agenda",
     "googleCalendar": "Google Agenda",
     "nativeCalendar": {
       "apple": "Calendrier Apple",
