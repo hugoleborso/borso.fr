@@ -145,7 +145,7 @@ describe('worktreeAgentStartsOnBranch', () => {
       rule: 'worktree-agent-starts-on-branch',
       summary: 'a worktree agent would start without uncommitted changes',
       lines: [
-        `${TAG} The agent's worktree is reset onto ${COMMIT} and cannot see these changes. Commit them first, as /visual-validation step 0 says:`,
+        `${TAG} The agent's worktree is reset onto ${COMMIT} and cannot see these changes. Commit them first: a validator reviews only what is committed.`,
         `${TAG}  M docs/features/app/slug/spec/spec.md`,
         `${TAG}  M a.ts`,
         `${TAG}  M b.ts`,

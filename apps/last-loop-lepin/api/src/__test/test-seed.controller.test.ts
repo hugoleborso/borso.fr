@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_ORGANISER_EMAIL, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
 import { findEditionBySlug } from '../edition/edition.repository';
+import { smoothedElevationGainMeters } from '../helpers/geo/geo.core';
 import { listRunnersForEdition } from '../runner/runner.repository';
 
 const TEST_SEED_FLAG = 'ALLOW_TEST_SEED';
@@ -50,7 +51,9 @@ describe('__test/test-seed.controller', () => {
     const response = await seed('race-down-to-one-survivor');
     expect(response.status).toBe(200);
     const edition = await findEditionBySlug('lepin-2026');
-    expect(edition).not.toBeNull();
+    const elevations = edition?.gpx.trackJson.pointElevations ?? [];
+    expect(elevations).toHaveLength(edition?.gpx.trackJson.points.length ?? -1);
+    expect(smoothedElevationGainMeters(elevations)).toBe(edition?.gpx.elevationGainMeters);
     const runners = await listRunnersForEdition('lepin-2026');
     expect(runners.length).toBeGreaterThanOrEqual(3);
   });

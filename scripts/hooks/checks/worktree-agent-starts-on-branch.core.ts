@@ -28,7 +28,7 @@ export const worktreeAgentStartsOnBranch: Check = {
     const unseen = isValidator ? listUncommitted(git('status', '--porcelain').stdout) : [];
     if (unseen.length > 0) {
       return refuse(RULE, 'a worktree agent would start without uncommitted changes', [
-        `The agent's worktree is reset onto ${commit} and cannot see these changes. Commit them first, as /visual-validation step 0 says:`,
+        `The agent's worktree is reset onto ${commit} and cannot see these changes. Commit them first: a validator reviews only what is committed.`,
         ...unseen,
       ]);
     }

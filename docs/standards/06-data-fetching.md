@@ -324,3 +324,5 @@ one test serve every site.
   whose options carry `onMutate` and no `scope`.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of
   `useState`, and that a grid goes through `useReactTable`.
+- `reviewer` checks that a submit button disabled until the form is complete
+  has a line beside it saying what is missing, as `FormGapsNote` does.
