@@ -76,5 +76,6 @@ check is possible.
 **Proof it can fail:** none. A level-5 rule has no check to fail.
 
 **Similar instances:** `grep -n "keeps only\|is gone" docs/features/*/*/spec/spec.md`
-prints six removals in four other specs (measured). This sweep did not check
-whether a question named each of them, so their cover is unknown.
+prints a match in six other specs (measured again in PR #507's sweep, after
+PR #505's validator found the first count wrong). Which of them remove an
+element, and whether a question named it, is unchecked.

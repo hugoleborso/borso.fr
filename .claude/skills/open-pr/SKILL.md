@@ -97,7 +97,9 @@ The session that shipped the feature first decides whether a kaizen sweep is wor
    - the merged pull request, as `owner/repo#N` with its URL;
    - the instruction to run the after-task-kaizen skill on that pull request, in words: `create_session` refuses a prompt that opens with `/`.
 
-   Nothing else. The skill holds its own steps and reads every operator message from the transcript, so a step or a lesson restated here is a second copy the operator has to read twice.
+   Nothing else. The skill holds its own steps, so a step or a lesson restated here is a second copy the operator has to read twice.
+
+   Before starting it, seed its branch, because only this session can read its own transcript. Create `claude/lessons-from-pr-<N>` from `origin/main`, write the output of `pnpm exec tsx scripts/kaizen/operator-messages.ts` to `docs/features/meta/lessons-from-pr-<N>/operator-messages.md`, commit it with any friction you logged after the merge, and push. Start the new session on that branch (`source_revision`). Never send the messages by `send_message`: they ask for the merge, and `no-relayed-merge-clearance` refuses that.
 
    Title it `Kaizen sweep for PR #N`. When the session holds no such tool, give the operator the same prompt to paste into a new session. Then unsubscribe from the pull request and end the turn.
 

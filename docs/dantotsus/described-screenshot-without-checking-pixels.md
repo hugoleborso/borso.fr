@@ -5,8 +5,8 @@ detected-at: review
 severity: high
 related-pr: '#8'
 fix-commits: [3a6a89c64c]
-eradication-level: 5
-eradication-paths: [scripts/browser/broken-images.sh, .claude/agents/visual-validator.md, .claude/skills/implementation/SKILL.md]
+eradication-level: 2
+eradication-paths: [scripts/hooks/checks/screenshot-page-health.core.ts]
 time-to-detect: hours
 tags: [visual-validation, agent-browser, screenshots, react]
 zone: .claude/skills/visual-validation
@@ -69,7 +69,7 @@ Commit e8adcc5 fixed the pieces, the banner order and the label. Commit
 
 ## Eradication
 
-**Type:** knowledge (level 5).
+**Type:** DevX check (level 2), since PR #507's sweep. Knowledge (level 5) before it.
 
 **Reference:** commit [`3a6a89c64c`](https://github.com/hugoleborso/borso.fr/commit/3a6a89c64c)
 added the self-screenshot rule to `/implementation`. The inline
@@ -78,22 +78,25 @@ c122c579d replaced it with `scripts/browser/broken-images.sh`, which exits
 1 and lists each `<img>` that fell back to its alt text and each SVG
 `<image>` that fails to decode.
 
-What holds today is that script and two written lines that tell an agent
+Until PR #507's sweep, what held was that script and two written lines that told an agent
 to run it: `.claude/agents/visual-validator.md:68` and
-`.claude/skills/implementation/SKILL.md:107`. The script only runs when an
-agent remembers the line. That is an instruction, so the level is 5, not
-the level 2 the original text claimed.
+`.claude/skills/implementation/SKILL.md:107`. The script only ran when an
+agent remembered the line. That was an instruction, so the level was 5.
 
-**Proof it can fail:** not rerun for this rewrite. The script compares the
-scan's result to `"[]"` and exits 1 otherwise (read from its source).
+**Shipped in PR #507's sweep:** the `screenshot-page-health` PostToolUse
+check (`scripts/hooks/checks/screenshot-page-health.core.ts`) runs the
+script's scan, now folded into it, after every `agent-browser … screenshot`
+with the same `--session`. It tells the session
+the page is broken whatever the picture shows, whoever took it and whatever
+brief they had. The two written lines now only say what the hook's
+`[page-health]` output means. The check also fails on a page error since
+`the-leaflet-crash-no-screenshot-asked-about` (level 2, DevX check).
 
-**Proposed:** a `PostToolUse` check under `scripts/hooks/checks/`, on
-`Bash` calls matching `agent-browser … screenshot`. It would run
-`scripts/browser/broken-images.sh` with the same `--session` and fail the
-call on a non-zero exit. A screenshot of a page with a broken image could
-then never pass silently, whoever took it and whatever brief they had.
-The two written lines could then be deleted.
+**Proof it can fail:** the check's tests feed it a screenshot call and a
+page answering a broken image or an error, and expect the context. Fed a real screenshot of a
+page that throws and loses an image, `scripts/hooks/hook.ts` printed both
+failures (run 2026-12-16 in PR #507's sweep).
 
-**Similar instances:** `grep -rn broken-images .claude scripts` finds the
-two callers above and no others. The third-party sprite class is gone from
-`apps/borsouvertures` since 6533eeb.
+**Similar instances:** `grep -rn page-health .claude scripts` finds the
+hook, its test and the two lines that read its output. The third-party
+sprite class is gone from `apps/borsouvertures` since 6533eeb.

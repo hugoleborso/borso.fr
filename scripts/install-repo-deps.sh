@@ -149,6 +149,11 @@ else
   note_missing agent-browser "agent-browser did not install; /visual-validation cannot drive a browser and will report a FAIL row rather than a verdict."
 fi
 
+# 6b. The hosted image ships a global Prettier; this repository formats with
+# oxfmt, which takes the same --write and --check. See
+# docs/dantotsus/the-hook-that-sent-agents-back-to-format-by-hand.md.
+[ "${CLAUDE_CODE_REMOTE:-}" != true ] || ln -sf "$(readlink -f "$REPO_ROOT/node_modules/oxfmt/bin/oxfmt")" "$HOME/.local/bin/prettier"
+
 # 7. CDK staging folders fill the disk. See
 # docs/knowledge/cdk-out-tmp-fills-the-sandbox-disk.md.
 find /tmp -maxdepth 1 -name 'cdk.out*' -type d -exec rm -rf {} + 2>/dev/null || true

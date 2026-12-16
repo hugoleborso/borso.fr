@@ -6,10 +6,10 @@ severity: low
 related-pr: '#252'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/hooks/checks/no-prettier.core.ts, .claude/settings.json]
+eradication-paths: [scripts/install-repo-deps.sh, .claude/settings.json]
 time-to-detect: minutes
 tags: [tooling, hooks, harness, agents]
-zone: scripts/hooks/checks/no-prettier.core.ts
+zone: scripts/install-repo-deps.sh
 weak-point: none
 recurs: none (no earlier entry covers a second formatter; the-formatter-reached-outside-the-repository is about where oxfmt runs, not which formatter)
 ---
@@ -114,3 +114,8 @@ docs`. The command-word match replaced it.
 **Similar instances:** `ls -a | grep -iE 'eslintrc|biome|prettier'` at the root
 finds nothing else left from a retired tool. `format-write.core.ts` runs oxfmt on
 every Write and Edit, so the session rarely needs to call a formatter at all.
+
+**Superseded in PR #507's sweep:** the `no-prettier` hook is deleted. In a
+hosted session `prettier` now runs oxfmt (`scripts/install-repo-deps.sh`,
+step 6b), so a Prettier call formats the oxfmt way and nothing is refused
+(`the-hook-that-sent-agents-back-to-format-by-hand`).

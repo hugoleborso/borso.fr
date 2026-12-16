@@ -104,7 +104,7 @@ If the slice you just shipped touches visible UI, **open it in the running dev s
 
 The cost is two `agent-browser` commands per slice. The cost of *not* doing this is the implementer reporting the slice green, the visual-validator catching it next, and the user catching it after that.
 
-After the screenshot, run `scripts/browser/broken-images.sh`. A non-zero exit means the slice is not done.
+A hook checks the page after the screenshot. When it prints `[page-health]`, the slice is not done.
 
 ## Procedure
 
