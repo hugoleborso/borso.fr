@@ -165,10 +165,10 @@ export function selectStageFocus(
 }
 
 export function selectStageScenery(focus: StageFocus, layers: StageLayers): StageScenery {
-  const litCables = focus.selected === null ? focus.filtered : listLitCables(focus.selected);
+  const litObjects = focus.selected === null ? focus.filtered : listLitCables(focus.selected);
   return {
     selected: focus.selected,
-    litCables,
+    litObjects,
     areCablesShown: layers.cables,
     areMusiciansShown: layers.musicians,
   };

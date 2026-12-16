@@ -8,7 +8,7 @@ import {
   selectGearHolderIds,
   selectGearCopySource,
 } from '@domain/gear-status.core';
-import { UNPLACED_GEAR } from '@domain/stage-plot.core';
+import { isFixedStageObject, UNPLACED_GEAR } from '@domain/stage-plot.core';
 import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import { readLineupNames, resolveMemberId } from '../instruments/instruments.service';
@@ -27,7 +27,7 @@ import {
   readGearHolderReference,
 } from './gear-item-tool.core';
 import {
-  countGearItemsPerSession,
+  countBandGearPerSession,
   deleteGearItem,
   findGearItem,
   findGearItemWithin,
@@ -101,7 +101,7 @@ async function findCopySource(target: {
   readonly id: string;
   readonly date: Date;
 }): Promise<GearCopySource | null> {
-  const [sessions, itemCounts] = await Promise.all([listSessions(), countGearItemsPerSession()]);
+  const [sessions, itemCounts] = await Promise.all([listSessions(), countBandGearPerSession()]);
   const concerts = sessions
     .filter((session) => session.kind === CONCERT_KIND)
     .map((session) => ({ ...session, gearItemCount: itemCounts.get(session.id) ?? 0 }));
@@ -190,7 +190,8 @@ export async function copyGearItems(
     if (!isConcertClaimed) return { kind: 'not-a-concert' };
     const existing = await listGearItemsOfSessionWithin(executor, targetSessionId);
     if (existing.length > 0) return { kind: 'gear-not-empty' };
-    const source = await listGearItemsOfSessionWithin(executor, fromSessionId);
+    const listed = await listGearItemsOfSessionWithin(executor, fromSessionId);
+    const source = listed.filter((item) => !isFixedStageObject(item.stageObject));
     const presentMemberIds = await claimPresentMembersWithin(executor, source);
     const copies = source.map((item, position): GearItemRow => {
       const holding = keepHoldingOfPresentMember(item, presentMemberIds);

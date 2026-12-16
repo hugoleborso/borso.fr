@@ -188,6 +188,54 @@ describe('gear items controller (back-e2e)', () => {
     ]);
   });
 
+  it('changes where an item stands on the stage', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const concertId = await createConcert(app, cookieHeader, EARLIER_CONCERT_DATE);
+    const created = await readJson(
+      await addItem(app, cookieHeader, concertId, { label: 'Micro' }),
+      itemEnvelope,
+    );
+    const stage = {
+      stageObject: 'bass-voice-mic',
+      model: 'Shure Beta 58',
+      placement: 'À jardin',
+      note: 'Prévoir une bonnette',
+    };
+
+    const changed = await jsonRequest(app, `/api/gear-items/${concertId}/${created.item.id}`, {
+      method: 'PUT',
+      body: stage,
+      cookieHeader,
+    });
+
+    expect(changed.status).toBe(200);
+    expect((await readChecklist(app, cookieHeader, concertId)).items).toMatchObject([
+      { label: 'Micro', isInstalled: false, ...stage },
+    ]);
+  });
+
+  it('copies what the band brings, and leaves the fixed objects of the venue behind', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const earlier = await createConcert(app, cookieHeader, EARLIER_CONCERT_DATE);
+    const later = await createConcert(app, cookieHeader, LATER_CONCERT_DATE);
+    await addItem(app, cookieHeader, earlier, { label: 'Prise', stageObject: 'left-wall-socket' });
+    await addItem(app, cookieHeader, earlier, { label: 'Micro', stageObject: 'lead-voice-mic' });
+    await addItem(app, cookieHeader, earlier, { label: 'Sono' });
+
+    const { copySource } = await readChecklist(app, cookieHeader, later);
+    await jsonRequest(app, `/api/gear-items/${later}/copy`, {
+      method: 'POST',
+      body: { fromSessionId: earlier },
+      cookieHeader,
+    });
+
+    expect(copySource).toMatchObject({ sessionId: earlier, itemCount: 2 });
+    expect((await readChecklist(app, cookieHeader, later)).items).toMatchObject([
+      { label: 'Micro', position: 0 },
+      { label: 'Sono', position: 1 },
+    ]);
+  });
+
   it('keeps both changes when one member takes an item and another installs it', async () => {
     const { app, cookieHeader, memberId } = await buildAuthenticatedApp();
     const concertId = await createConcert(app, cookieHeader, EARLIER_CONCERT_DATE);

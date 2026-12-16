@@ -157,13 +157,20 @@ describe('selectWalkedSight', () => {
   });
 
   it('comes back without a jump from a view taken outside the room', () => {
-    const outside: StageSight = { eye: { x: 7, y: 2, z: 12 }, target: { x: 7, y: 0, z: 0 } };
-    expect(selectWalkedSight(outside, { ...walk, keys: ['ArrowUp'] }).eye.z).toBeCloseTo(11.1);
-    expect(selectWalkedSight(outside, { ...walk, keys: ['ArrowDown'] }).eye.z).toBe(12);
+    const outside: StageSight = { eye: { x: 7, y: 2, z: 20 }, target: { x: 7, y: 0, z: 0 } };
+    expect(selectWalkedSight(outside, { ...walk, keys: ['ArrowUp'] }).eye.z).toBeCloseTo(19.1);
+    expect(selectWalkedSight(outside, { ...walk, keys: ['ArrowDown'] }).eye.z).toBe(20);
     expect(selectWalkedSight(outside, { ...walk, keys: ['ArrowRight'] }).eye.x).toBe(7);
     const behind: StageSight = { eye: { x: -7, y: 2, z: -4 }, target: { x: -7, y: 0, z: -9 } };
     expect(selectWalkedSight(behind, { ...walk, keys: ['ArrowUp'] }).eye.z).toBe(-4);
     expect(selectWalkedSight(behind, { ...walk, keys: ['ArrowLeft'] }).eye.x).toBe(-7);
+  });
+
+  it('walks back to where the audience stands, however narrow the stage', () => {
+    const start = selectViewSight('audience', 0.8);
+    const inside = selectWalkedSight(start, { ...walk, seconds: 2, keys: ['ArrowUp'] });
+    const back = selectWalkedSight(inside, { ...walk, seconds: 2, keys: ['ArrowDown'] });
+    expect(back.eye.z).toBeCloseTo(start.eye.z);
   });
 
   it('runs when asked to', () => {
@@ -189,7 +196,7 @@ describe('selectWalkedSight', () => {
 
   it.each([
     ['ArrowUp', 0, -1.6],
-    ['ArrowDown', 0, 8],
+    ['ArrowDown', 0, 16],
     ['ArrowLeft', -5, 4],
     ['ArrowRight', 5, 4],
   ] as const)('stops at the edge of the room with %s', (key, eyeX, eyeZ) => {

@@ -10,7 +10,7 @@ vi.mock('./stage-scene.adapter', () => ({ openStageScene: drawnScene.open }));
 
 const SCENERY: StageScenery = {
   selected: 'console',
-  litCables: null,
+  litObjects: null,
   areCablesShown: true,
   areMusiciansShown: true,
 };

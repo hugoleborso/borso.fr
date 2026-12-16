@@ -147,7 +147,7 @@ const WALK_STEPS = {
 export type WalkKey = keyof typeof WALK_STEPS;
 
 const WALK_METRES_PER_SECOND = { slow: 1.8, fast: 4 } as const;
-const WALK_AREA = { left: -5, right: 5, back: -1.6, front: 8 } as const;
+const WALK_AREA = { left: -5, right: 5, back: -1.6, front: 16 } as const;
 
 function measureStep(from: number, towards: number, lowest: number, highest: number): number {
   const kept = Math.max(Math.min(lowest, from), Math.min(Math.max(highest, from), towards));

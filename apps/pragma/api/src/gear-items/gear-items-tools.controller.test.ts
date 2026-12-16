@@ -54,6 +54,7 @@ describe('gear item tools (back-e2e)', () => {
       session: 'next-concert',
       label: 'Ampli basse',
       holder: 'me',
+      installed: true,
     });
     await callTool(band.assistant, 'save_gear_item', {
       session: 'next-concert',
@@ -76,7 +77,7 @@ describe('gear item tools (back-e2e)', () => {
       session: {
         gear: [
           { label: 'Sono', holder: 'venue' },
-          { label: 'Ampli basse', holder: 'Hugo' },
+          { label: 'Ampli basse', holder: 'Hugo', installed: true },
           { label: 'Multiprise', holder: 'Léa', installed: true },
         ],
       },

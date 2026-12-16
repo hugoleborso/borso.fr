@@ -145,7 +145,8 @@ export function useUpdateGearItem() {
         replaceEntityById(items, id, (item) => ({ ...item, ...change })),
       ),
     onSuccess: (data, variables) => {
-      if (!('item' in data)) return;
+      const isLaterWritePending = queryClient.isMutating({ mutationKey: gearItemKeys.all }) > 1;
+      if (!('item' in data) || isLaterWritePending) return;
       settleChecklist(queryClient, variables.sessionId, (items) =>
         replaceEntityById(items, variables.id, () => data.item),
       );

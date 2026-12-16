@@ -80,7 +80,7 @@ export function SessionGearPage(): JSX.Element {
 
   const changeItem = (change: Omit<GearItemChange, 'sessionId'>): void => {
     setIsWriteFailed(false);
-    updateItem.mutate({ sessionId, ...change }, { onError: reportFailure });
+    updateItem.mutateAsync({ sessionId, ...change }).catch(reportFailure);
   };
 
   const saveDraft = async (draft: GearItemDraft): Promise<void> => {

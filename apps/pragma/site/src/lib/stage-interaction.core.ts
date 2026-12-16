@@ -4,7 +4,7 @@ import { findStageCable } from './stage-wiring.core';
 
 export interface StageScenery {
   readonly selected: StageObject | null;
-  readonly litCables: readonly StageObject[] | null;
+  readonly litObjects: readonly StageObject[] | null;
   readonly areCablesShown: boolean;
   readonly areMusiciansShown: boolean;
 }
@@ -115,8 +115,8 @@ export function isOverhead(name: string): boolean {
   return OVERHEAD_NAMES.has(name);
 }
 
-export function isUnderOverhead(eyeHeight: number): boolean {
-  return eyeHeight < OVERHEAD_HEIGHT;
+export function isOverheadShown(eyeHeight: number, isMarked: boolean): boolean {
+  return isMarked || eyeHeight < OVERHEAD_HEIGHT;
 }
 
 export interface NamedNode {
@@ -138,8 +138,12 @@ export function isNodeShown(node: ShownNode): boolean {
   return node.visible && (node.parent === null || isNodeShown(node.parent));
 }
 
-export function isHaloShown(selected: StageObject | null): boolean {
-  return selected !== null && findStageCable(selected) === null;
+export function listHaloedObjects({
+  selected,
+  litObjects,
+}: Pick<StageScenery, 'selected' | 'litObjects'>): readonly StageObject[] {
+  const marked = selected === null ? (litObjects ?? []) : [selected];
+  return marked.filter((stageObject) => findStageCable(stageObject) === null);
 }
 
 export function areAllOpaque(materials: readonly { readonly transparent: boolean }[]): boolean {

@@ -16,7 +16,7 @@ import { buildStageModel, type StageModel } from './stage-model.adapter';
 
 const SCENERY: StageScenery = {
   selected: null,
-  litCables: null,
+  litObjects: null,
   areCablesShown: true,
   areMusiciansShown: true,
 };
@@ -35,10 +35,10 @@ function readMeshes(root: Object3D | undefined): Mesh[] {
   return meshes;
 }
 
-function readHalo(model: StageModel): Box3Helper {
-  const halo = model.root.children.find((child) => child instanceof Box3Helper);
-  if (!(halo instanceof Box3Helper)) throw new TypeError('no halo');
-  return halo;
+function readHalos(model: StageModel): Box3Helper[] {
+  return model.root.children
+    .filter((child) => child instanceof Box3Helper)
+    .filter((halo) => halo.visible);
 }
 
 describe('buildStageModel', () => {
@@ -76,7 +76,7 @@ describe('buildStageModel', () => {
   });
 
   it('lights the cables asked for and dims the others', () => {
-    model.show({ ...SCENERY, selected: 'lead-voice-mic', litCables: ['cable-3'] });
+    model.show({ ...SCENERY, selected: 'lead-voice-mic', litObjects: ['cable-3'] });
     const readOpacity = (name: string): unknown => {
       const wire = model.root.getObjectByName(name)?.children[0];
       return wire !== undefined && 'material' in wire ? wire.material : null;
@@ -109,15 +109,27 @@ describe('buildStageModel', () => {
   });
 
   it('frames the selected object, and nothing at first', () => {
-    const halo = readHalo(model);
-    expect(halo.visible).toBe(false);
-    expect(halo).toMatchObject({ material: { color: { r: 1 } } });
+    expect(readHalos(model)).toEqual([]);
     model.show({ ...SCENERY, selected: 'console' });
-    expect(halo.visible).toBe(true);
+    const [halo, ...others] = readHalos(model);
+    expect(others).toEqual([]);
+    expect(halo).toMatchObject({ material: { color: { r: 1 } } });
     const anchor = model.findAnchor('console') ?? new Vector3(0, 99, 0);
-    expect(halo.box.containsPoint(anchor)).toBe(true);
+    expect(halo?.box.containsPoint(anchor)).toBe(true);
     model.show({ ...SCENERY, selected: 'cable-3' });
-    expect(halo.visible).toBe(false);
+    expect(readHalos(model)).toEqual([]);
+  });
+
+  it('frames each object a holder brings', () => {
+    model.show({ ...SCENERY, litObjects: ['console', 'cable-3', 'keyboard'] });
+    expect(readHalos(model)).toHaveLength(2);
+  });
+
+  it('keeps the lights drawn from above while they are selected', () => {
+    model.show({ ...SCENERY, selected: 'stage-lights' });
+    model.hideOverheadFrom(9);
+    expect(model.root.getObjectByName('stage-lights')?.visible).toBe(true);
+    expect(model.root.getObjectByName('beam')?.visible).toBe(false);
   });
 
   it('casts shadows from what is opaque only', () => {

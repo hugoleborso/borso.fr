@@ -110,6 +110,16 @@ describe('openStageCamera', () => {
     expect(requestRender).toHaveBeenCalledOnce();
   });
 
+  it('leaves the arrows to a control inside a dialog', () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    const confirm = document.createElement('button');
+    dialog.append(confirm);
+    document.body.append(dialog);
+    press('ArrowUp', {}, confirm);
+    expect(requestRender).not.toHaveBeenCalled();
+  });
+
   it('asks for a frame when a hand turns the stage', () => {
     canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
     stage.advance(1000);

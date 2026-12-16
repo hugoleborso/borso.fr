@@ -1,12 +1,14 @@
 import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
+  flushMicrotasks,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
@@ -69,6 +71,7 @@ interface GearApi {
   readonly copySource: object | null;
   readonly gearStatus?: number;
   readonly writeStatus?: number;
+  readonly firstWrite?: Promise<Response>;
 }
 
 const activeStubs: FetchStub[] = [];
@@ -90,6 +93,7 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
     if (request.method !== 'GET') {
       const body: unknown = request.method === 'DELETE' ? null : await request.clone().json();
       writes.push({ method: request.method, path, body });
+      if (api.firstWrite !== undefined && writes.length === 1) return await api.firstWrite;
       if (api.writeStatus !== undefined) return jsonResponse({ error: 'boom' }, api.writeStatus);
       if (path.endsWith('/copy')) return jsonResponse({ items: [MULTIPRISE] }, 201);
       const written = api.items.find((item) => path.endsWith(item.id)) ?? MULTIPRISE;
@@ -375,6 +379,38 @@ describe('the gear page of a concert', () => {
       expect(screen.getByText('La piste 5 est HS')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: /Micro voix/ }));
       expect(screen.getByRole('article', { name: 'Micro voix' })).toBeTruthy();
+    });
+
+    it('keeps a second change on screen while the first one answers', async () => {
+      const firstAnswer = deferred<Response>();
+      stubGearApi({ items: STAGED, copySource: null, firstWrite: firstAnswer.promise });
+      renderGearPage();
+      fireEvent.change(await screen.findByRole('combobox', { name: 'Who has XLR 3' }), {
+        target: { value: COSYN.id },
+      });
+      fireEvent.click(screen.getByRole('checkbox', { name: 'XLR 3: installed' }));
+      const isTicked = (): boolean =>
+        screen.getByRole<HTMLInputElement>('checkbox', { name: 'XLR 3: installed' }).checked;
+      await waitFor(() => expect(isTicked()).toBe(true));
+      await act(async () => {
+        firstAnswer.resolve(
+          jsonResponse({ item: { ...CABLE, status: 'have', memberId: COSYN.id } }),
+        );
+        await flushMicrotasks();
+      });
+      expect(isTicked()).toBe(true);
+    });
+
+    it('says a write failed even when another one followed it', async () => {
+      const firstAnswer = deferred<Response>();
+      stubGearApi({ items: STAGED, copySource: null, firstWrite: firstAnswer.promise });
+      renderGearPage();
+      fireEvent.change(await screen.findByRole('combobox', { name: 'Who has XLR 3' }), {
+        target: { value: COSYN.id },
+      });
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Micro voix: installed' }));
+      firstAnswer.resolve(jsonResponse({ error: 'boom' }, 500));
+      expect(await screen.findByRole('alert')).toBeTruthy();
     });
 
     it('keeps the list when the device cannot draw the stage', async () => {

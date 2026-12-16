@@ -30,11 +30,11 @@ import {
 import {
   areAllOpaque,
   findStageObjectAround,
-  isHaloShown,
   isLayerShown,
   isNodeShown,
   isOverhead,
-  isUnderOverhead,
+  isOverheadShown,
+  listHaloedObjects,
   type StageScenery,
   selectCableLook,
 } from './stage-interaction.core';
@@ -167,23 +167,31 @@ export function buildStageModel(requestRender: () => void): StageModel {
     const isAboveTheStage = isOverhead(node.name);
     if (isAboveTheStage) overhead.push(node);
   });
-  const halo = new Box3Helper(new Box3(), HALO_COLOR);
-  halo.visible = false;
-  root.add(halo);
+  const halos = new Map(
+    [...objects].map(([name, object]) => {
+      const box = new Box3().setFromObject(object).expandByScalar(HALO_MARGIN);
+      const halo = new Box3Helper(box, HALO_COLOR);
+      halo.visible = false;
+      return [name, halo];
+    }),
+  );
+  root.add(...halos.values());
 
   return {
     root,
     show: (scenery) => {
       for (const [name, cable] of cables) {
-        cable.material.setValues(selectCableLook(name, scenery.litCables));
+        cable.material.setValues(selectCableLook(name, scenery.litObjects));
       }
       for (const layer of root.children) layer.visible = isLayerShown(layer.name, scenery);
-      const selected = objects.get(String(scenery.selected));
-      halo.visible = isHaloShown(scenery.selected);
-      if (selected !== undefined) halo.box.setFromObject(selected).expandByScalar(HALO_MARGIN);
+      const haloed = new Set<string>(listHaloedObjects(scenery));
+      for (const [name, halo] of halos) halo.visible = haloed.has(name);
     },
     hideOverheadFrom: (eyeHeight) => {
-      for (const node of overhead) node.visible = isUnderOverhead(eyeHeight);
+      for (const node of overhead) {
+        const isMarked = halos.get(node.name)?.visible === true;
+        node.visible = isOverheadShown(eyeHeight, isMarked);
+      }
     },
     pick: (raycaster) => {
       const pickable = [...objects.values()].filter(isNodeShown);

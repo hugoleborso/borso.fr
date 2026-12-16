@@ -26,5 +26,7 @@ Held by: `gear-items.controller.test.ts` › copies once when two copies into on
 - Taking an item and marking it installed are two writes, and neither undoes
   the other.
 Held by: `gear-items.controller.test.ts` › keeps both changes when one member takes an item and another installs it
+- A fixed stage object is never copied, and never counted as gear to copy.
+Held by: `gear-items.controller.test.ts` › copies what the band brings, and leaves the fixed objects of the venue behind
 - A copied item keeps its model, and starts off the stage and not installed.
 Held by: `gear-items.controller.test.ts` › copies the model of an item, and neither its place on the stage nor its installed mark

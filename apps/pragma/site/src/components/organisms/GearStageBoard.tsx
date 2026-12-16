@@ -46,7 +46,7 @@ type StageTab = 'gear' | 'channels';
 
 const EVERY_LAYER: StageLayers = { cables: true, names: true, musicians: true };
 
-// @FollowsBlueprint organism-query-owning
+// @FollowsBlueprint organism-presentational
 export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const { items, members, onChange, onOpenSheet } = props;
   const { t } = useTranslation();

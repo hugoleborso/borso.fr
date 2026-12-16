@@ -1,9 +1,9 @@
-import { and, asc, count, eq, inArray, max } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, max, notInArray, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
 import { DEFAULT_GEAR_STATUS, GEAR_STATUSES, type GearStatus } from '@domain/gear-status.core';
-import { STAGE_OBJECTS, type StageObject } from '@domain/stage-plot.core';
+import { FIXED_STAGE_OBJECTS, STAGE_OBJECTS, type StageObject } from '@domain/stage-plot.core';
 import { gearItemTable } from './gear-items.schema';
 
 const gearStatusSchema = z.enum(GEAR_STATUSES);
@@ -80,10 +80,16 @@ export async function listGearItemsOfSessions(
   return rows.map(toGearItemRow);
 }
 
-export async function countGearItemsPerSession(): Promise<ReadonlyMap<string, number>> {
+export async function countBandGearPerSession(): Promise<ReadonlyMap<string, number>> {
   const rows = await getDatabase()
     .select({ sessionId: gearItemTable.sessionId, itemCount: count() })
     .from(gearItemTable)
+    .where(
+      or(
+        isNull(gearItemTable.stageObject),
+        notInArray(gearItemTable.stageObject, [...FIXED_STAGE_OBJECTS]),
+      ),
+    )
     .groupBy(gearItemTable.sessionId);
   return new Map(rows.map((row) => [row.sessionId, row.itemCount]));
 }

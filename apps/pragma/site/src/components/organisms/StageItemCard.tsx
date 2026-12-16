@@ -133,9 +133,11 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
           </ul>
         </section>
       )}
-      <Button icon="edit" className="self-start" onClick={props.onEdit}>
-        {t('common.edit')}
-      </Button>
+      {isFixed ? null : (
+        <Button icon="edit" className="self-start" onClick={props.onEdit}>
+          {t('common.edit')}
+        </Button>
+      )}
     </article>
   );
 }

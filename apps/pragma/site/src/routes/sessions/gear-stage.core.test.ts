@@ -170,19 +170,22 @@ describe('selectStageScenery', () => {
       areMusiciansShown: false,
     });
     expect(
-      selectStageScenery({ selected: 'lead-voice-mic', filtered: null }, layers).litCables,
+      selectStageScenery({ selected: 'lead-voice-mic', filtered: null }, layers).litObjects,
     ).toEqual(['cable-3']);
+    expect(selectStageScenery({ selected: 'console', filtered: null }, layers).litObjects).toEqual(
+      expect.arrayContaining(['cable-1', 'cable-3', 'cable-a1', 'cable-m2']),
+    );
   });
 
   it('lights what the holder brings, or every cable without a focus', () => {
     const hiddenCables = { ...layers, cables: false };
     expect(selectStageScenery({ selected: null, filtered: ['cable-1'] }, hiddenCables)).toEqual({
       selected: null,
-      litCables: ['cable-1'],
+      litObjects: ['cable-1'],
       areCablesShown: false,
       areMusiciansShown: false,
     });
-    expect(selectStageScenery(NO_FOCUS, layers).litCables).toBeNull();
+    expect(selectStageScenery(NO_FOCUS, layers).litObjects).toBeNull();
   });
 });
 

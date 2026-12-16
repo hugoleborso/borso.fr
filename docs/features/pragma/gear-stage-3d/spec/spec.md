@@ -50,7 +50,7 @@ venue's name and the other pages keep their words. No fourth status is added.
 3. A change made by one account shows for another account after a reload.
 4. Copying the gear of an earlier concert keeps the label, the holding and the
    model. It drops the stage object, the placement and the note, and no copied
-   item is installed.
+   item is installed. A fixed object of the venue is not copied and not counted.
 5. The assistant tool `save_gear_item` sets `installed`.
 
 ### The page with a stage
@@ -61,20 +61,23 @@ venue's name and the other pages keep their words. No fourth status is added.
 7. three.js loads only when a stage opens. No other page loads it.
 8. The panel opens with one tile per holder, the members, the venue and
    *Nobody*, each with installed over total and a bar. A tile filters the
-   list and lights that holder's objects. A second tap clears the filter.
+   list, lights that holder's objects and flies the camera back to *Audience*. A
+   second tap clears the filter.
 9. *Hide installed* removes installed rows from the list.
 10. Each row carries the label, its channel and model, a *who has it* choice and
-    an *installed* checkbox. Both save at once.
+    an *installed* checkbox. Both save at once. A cable's row leaves its channel
+    out, because its label carries it. The card shows it.
 11. A tap on a row opens the item's card and flies the camera to the object. A
     tap on an object of the stage opens the same card.
 12. The card carries the two fields, the placement, the cable length when the
     item is a cable, the note, and a link to each connected item. *Edit* opens
     the existing sheet.
 13. The wall sockets and the ceiling lights belong to the venue. They open a
-    card with no holder and no checkbox, and count nowhere.
+    card with no holder, no checkbox and no *Edit*, and count nowhere.
 14. An item with no stage object stays in the list, and its card opens without
     moving the camera.
-15. The **Channels** tab lists the console inputs and outputs with their source.
+15. The **Channels** tab shows the console's note, then lists its inputs and
+    outputs with their source.
     A tap opens the source's card.
 
 ### The stage

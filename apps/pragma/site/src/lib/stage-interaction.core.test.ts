@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   areAllOpaque,
   findStageObjectAround,
-  isHaloShown,
   isHovering,
   isLayerShown,
   isNodeShown,
   isOverhead,
   isTap,
-  isUnderOverhead,
+  isOverheadShown,
+  listHaloedObjects,
   type StageScenery,
   selectAspect,
   selectCableLook,
@@ -21,7 +21,7 @@ import {
 
 const SCENERY: StageScenery = {
   selected: null,
-  litCables: null,
+  litObjects: null,
   areCablesShown: true,
   areMusiciansShown: true,
 };
@@ -130,8 +130,9 @@ describe('isOverhead', () => {
   });
 
   it('hides it from an eye as high as it is', () => {
-    expect(isUnderOverhead(2.6)).toBe(true);
-    expect(isUnderOverhead(2.65)).toBe(false);
+    expect(isOverheadShown(2.6, false)).toBe(true);
+    expect(isOverheadShown(2.65, false)).toBe(false);
+    expect(isOverheadShown(9, true)).toBe(true);
   });
 });
 
@@ -157,11 +158,18 @@ describe('isNodeShown', () => {
   });
 });
 
-describe('isHaloShown', () => {
-  it('frames an object, never a cable', () => {
-    expect(isHaloShown('console')).toBe(true);
-    expect(isHaloShown('cable-3')).toBe(false);
-    expect(isHaloShown(null)).toBe(false);
+describe('listHaloedObjects', () => {
+  it('marks the selected object alone, unless it is a cable', () => {
+    expect(listHaloedObjects({ selected: 'console', litObjects: ['cable-3', 'keyboard'] })).toEqual(
+      ['console'],
+    );
+    expect(listHaloedObjects({ selected: 'cable-3', litObjects: ['cable-3'] })).toEqual([]);
+  });
+
+  it('marks every object a holder brings, without its cables', () => {
+    const litObjects = ['cable-3', 'keyboard', 'console'] as const;
+    expect(listHaloedObjects({ selected: null, litObjects })).toEqual(['keyboard', 'console']);
+    expect(listHaloedObjects({ selected: null, litObjects: null })).toEqual([]);
   });
 });
 

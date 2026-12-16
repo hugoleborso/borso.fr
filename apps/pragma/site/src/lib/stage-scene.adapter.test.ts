@@ -37,7 +37,7 @@ vi.mock('three', async (importOriginal) => ({
 
 const SCENERY: StageScenery = {
   selected: null,
-  litCables: null,
+  litObjects: null,
   areCablesShown: true,
   areMusiciansShown: true,
 };
