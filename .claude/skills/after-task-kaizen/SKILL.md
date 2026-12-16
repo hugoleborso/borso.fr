@@ -238,7 +238,9 @@ commit, run `scripts/kaizen.sh balance` and paste its line under the body's
 description. It counts code only, so a skill, a doc or an entry is never cut to
 pass it. When it refuses, delete the code each addition replaces, or simplify
 code elsewhere. CI (`kaizen-balance`) and `pre-push` run the same command. Only
-the operator waives it, and his words go in the sweep's `balance-waiver.md`.
+the operator waives it, on his own initiative, and his words go in the sweep's
+`balance-waiver.md`. Never ask him for one: he refused the waiver both times a
+sweep asked (PRs #401 and #507).
 
 `pnpm exec tsx scripts/quality/working-conditions.ts --check` must pass. Three unfiled lines
 about one wall are a wall to add to `docs/quality/working-conditions.md`.

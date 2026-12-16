@@ -152,7 +152,7 @@ fi
 # 6b. The hosted image ships a global Prettier; this repository formats with
 # oxfmt, which takes the same --write and --check. See
 # docs/dantotsus/the-hook-that-sent-agents-back-to-format-by-hand.md.
-[ "${CLAUDE_CODE_REMOTE:-}" != true ] || ln -sf "$(readlink -f "$REPO_ROOT/node_modules/oxfmt/bin/oxfmt")" "$HOME/.local/bin/prettier"
+[ "${CLAUDE_CODE_REMOTE:-}" != true ] || ln -sf "$REPO_ROOT/node_modules/oxfmt/bin/oxfmt" "$HOME/.local/bin/prettier"
 
 # 7. CDK staging folders fill the disk. See
 # docs/knowledge/cdk-out-tmp-fills-the-sandbox-disk.md.
