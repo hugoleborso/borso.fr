@@ -4,19 +4,6 @@ import type { RaceEdition } from './edition.types';
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
-export function nextHourlyTop(edition: RaceEdition, now: Date): Date | null {
-  const intervalMs = edition.intervalMinutes * MILLISECONDS_PER_MINUTE;
-  const elapsedMs = now.getTime() - edition.startsAt.getTime();
-  const NO_BOUNDARY_BEFORE_THE_START = 0;
-  const boundariesPassed = Math.max(
-    NO_BOUNDARY_BEFORE_THE_START,
-    Math.floor(elapsedMs / intervalMs) + 1,
-  );
-  const nextBoundaryMs = edition.startsAt.getTime() + boundariesPassed * intervalMs;
-  if (nextBoundaryMs >= edition.endsAt.getTime()) return null;
-  return new Date(nextBoundaryMs);
-}
-
 export function loopIndexAt(edition: RaceEdition, now: Date): number {
   if (now.getTime() <= edition.startsAt.getTime()) return 0;
   const intervalMs = edition.intervalMinutes * MILLISECONDS_PER_MINUTE;

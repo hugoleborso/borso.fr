@@ -1,6 +1,6 @@
 # ADR-2026-12-15T1400: last-loop-lepin date pickers come from React Aria Components
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-15
 - **Deciders:** Hugo
 - **Tags:** last-loop-lepin, edition-2027-registration-and-live, front-end, dependencies

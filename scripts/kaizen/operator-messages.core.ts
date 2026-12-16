@@ -10,9 +10,12 @@ const HARNESS_MARKERS = [
   "This session's worker process was restarted",
   '<agent-message',
   '<artifact-view-context',
+  'The summarized conversation included',
+  'This session is being continued from a previous conversation',
 ];
 
 const textBlockSchema = z.object({ type: z.literal('text'), text: z.string() });
+const imageBlockSchema = z.object({ type: z.literal('image') });
 const toolResultSchema = z.object({ type: z.literal('tool_result'), content: z.unknown() });
 const userLineSchema = z.object({
   type: z.literal('user'),
@@ -21,6 +24,16 @@ const userLineSchema = z.object({
   isMeta: z.boolean().optional(),
   isSidechain: z.boolean().optional(),
   clientPlatform: z.string().optional(),
+  origin: z.object({ kind: z.string() }).optional(),
+});
+const queuedCommandSchema = z.object({
+  type: z.literal('attachment'),
+  timestamp: z.string(),
+  attachment: z.object({
+    type: z.literal('queued_command'),
+    prompt: z.unknown(),
+    origin: z.object({ kind: z.literal('human') }),
+  }),
 });
 
 export interface OperatorMessage {
@@ -54,7 +67,7 @@ const OPERATOR_COMMENT =
 function readArtifactComments(block: unknown): OperatorMessage[] {
   const result = toolResultSchema.safeParse(block);
   if (!result.success) return [];
-  const text = readTyped(result.data.content);
+  const text = readTyped(result.data.content, false);
   if (text === null) return [];
   return [...text.matchAll(OPERATOR_COMMENT)].map((match) => ({
     at: String(match[1]),
@@ -63,27 +76,37 @@ function readArtifactComments(block: unknown): OperatorMessage[] {
   }));
 }
 
-function readTyped(content: unknown): string | null {
+function readTyped(content: unknown, isHuman: boolean): string | null {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return null;
   const texts = content.flatMap((block) => {
     const text = textBlockSchema.safeParse(block);
     return text.success ? [text.data.text] : [];
   });
-  return texts.length === content.length ? texts.join('\n') : null;
+  if (texts.length === content.length) return texts.join('\n');
+  if (!isHuman) return null;
+  const images = content.filter((block) => imageBlockSchema.safeParse(block).success).length;
+  return [...texts, ...(images > 0 ? [`(${images} image(s) attached)`] : [])].join('\n');
+}
+
+function readQueuedCommand(raw: unknown): OperatorMessage[] {
+  const queued = queuedCommandSchema.safeParse(raw);
+  if (!queued.success) return [];
+  const text = stripHarnessWrappers(readTyped(queued.data.attachment.prompt, true) ?? '');
+  return isTypedByTheOperator(text) ? [{ at: queued.data.timestamp, text, isAnswer: false }] : [];
 }
 
 // @FollowsBlueprint utils-pure-module
 export function selectOperatorMessages(transcript: readonly unknown[]): OperatorMessage[] {
   return transcript.flatMap((raw): OperatorMessage[] => {
     const line = userLineSchema.safeParse(raw);
-    if (!line.success) return [];
-    const { timestamp: at, message, isMeta, isSidechain, clientPlatform } = line.data;
+    if (!line.success) return readQueuedCommand(raw);
+    const { timestamp: at, message, isMeta, isSidechain, clientPlatform, origin } = line.data;
     if (isMeta === true || isSidechain === true || clientPlatform === 'claude_code_mcp_seed') {
       return [];
     }
     const { content } = message;
-    const typedRaw = readTyped(content);
+    const typedRaw = readTyped(content, origin?.kind === 'human');
     const typed = typedRaw === null ? null : stripHarnessWrappers(typedRaw);
     if (typed !== null) {
       return isTypedByTheOperator(typed) ? [{ at, text: typed, isAnswer: false }] : [];

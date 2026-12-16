@@ -70,14 +70,6 @@ export function formatEditionYear(startsAt: string | null, today: Date): string 
   return `${new Date(startsAt ?? today).getFullYear()}`;
 }
 
-export function formatClockTime(instant: Date, locale: string): string {
-  return instant.toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-}
-
 const TWENTY_FOUR_HOUR_CYCLE = 'h23';
 
 export function formatTimeOfDay(instant: Date, locale: string): string {

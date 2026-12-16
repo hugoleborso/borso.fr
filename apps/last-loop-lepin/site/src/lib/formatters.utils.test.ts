@@ -2,7 +2,6 @@ import { i18next } from '../i18n/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   formatBibLabel,
-  formatClockTime,
   formatElevationMetres,
   formatHourMinute,
   formatKilobytes,
@@ -150,16 +149,6 @@ describe('formatEditionYear', () => {
 
   it('falls back to the year of today while no edition is announced', () => {
     expect(formatEditionYear(null, new Date('2026-12-12T10:00:00Z'))).toBe('2026');
-  });
-});
-
-describe('formatClockTime', () => {
-  it('includes the seconds', () => {
-    expect(formatClockTime(new Date(2026, 5, 13, 7, 5, 9), 'fr-FR')).toBe('07:05:09');
-  });
-
-  it('pads the hour to two digits in a locale that would drop the leading zero, which is what lines the chips up in a column', () => {
-    expect(formatClockTime(new Date(2026, 5, 13, 7, 5, 9), 'en-US')).toBe('07:05:09 AM');
   });
 });
 
