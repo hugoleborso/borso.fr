@@ -129,7 +129,9 @@ function passage(passedAt: string): StationPassageDto {
 }
 
 const BOUNDS = selectReplayBounds(INPUT);
-const MARKS = projectReplayMarks(INPUT, BOUNDS);
+function projectMarks(): ReturnType<typeof projectReplayMarks> {
+  return projectReplayMarks(INPUT, BOUNDS);
+}
 
 function statusOf(ranked: readonly RankedRunnerDto[], slug: string) {
   return ranked.find((entry) => entry.runner.slug === slug)?.status;
@@ -163,18 +165,31 @@ describe('selectReplayBounds', () => {
 // @FollowsBlueprint test-pure-unit
 describe('projectReplayMarks', () => {
   it('puts one tick at the start of each loop', () => {
-    expect(MARKS.loopStarts.map((mark) => mark.loopIndex)).toEqual([1, 2, 3, 4, 5]);
-    expect(MARKS.loopStarts[0]?.fraction).toBe(0);
-    expect(MARKS.loopStarts[1]?.fraction).toBeCloseTo(HOUR_MS / (5 * HOUR_MS - 1));
+    const marks = projectMarks();
+    expect(marks.loopStarts.map((mark) => mark.loopIndex)).toEqual([1, 2, 3, 4, 5]);
+    expect(marks.loopStarts.map((mark) => mark.key)).toEqual([
+      'loop-1',
+      'loop-2',
+      'loop-3',
+      'loop-4',
+      'loop-5',
+    ]);
+    expect(marks.loopStarts[0]?.fraction).toBe(0);
+    expect(marks.loopStarts[1]?.fraction).toBeCloseTo(HOUR_MS / (5 * HOUR_MS - 1));
   });
 
   it('puts each elimination at its decision, or at the top that closed the missed loop', () => {
     expect(
-      MARKS.eliminations.map((mark) => [mark.runnerName, mark.atMs - START_MS, mark.outAtLoop]),
+      projectMarks().eliminations.map((mark) => [
+        mark.key,
+        mark.runnerName,
+        mark.atMs - START_MS,
+        mark.outAtLoop,
+      ]),
     ).toEqual([
-      ['Dan', 20 * 60_000, 0],
-      ['Carla', 3 * HOUR_MS, 2],
-      ['Bob', 5 * HOUR_MS - 1, 4],
+      ['out-dan', 'Dan', 20 * 60_000, 0],
+      ['out-carla', 'Carla', 3 * HOUR_MS, 2],
+      ['out-bob', 'Bob', 5 * HOUR_MS - 1, 4],
     ]);
   });
 });
@@ -251,7 +266,7 @@ describe('selectPassagesUpTo', () => {
 // @FollowsBlueprint test-pure-unit
 describe('describeReplayInstant', () => {
   it('names the race start before anything happened', () => {
-    expect(describeReplayInstant(INPUT, BOUNDS, MARKS, START_MS + 60_000)).toEqual({
+    expect(describeReplayInstant(INPUT, BOUNDS, projectMarks(), START_MS + 60_000)).toEqual({
       key: 'archived-race.loop-at',
       loop: 1,
       clockMs: START_MS + 60_000,
@@ -260,24 +275,52 @@ describe('describeReplayInstant', () => {
   });
 
   it('names a runner who did not start', () => {
-    expect(describeReplayInstant(INPUT, BOUNDS, MARKS, START_MS + 30 * 60_000).caption).toEqual({
+    expect(
+      describeReplayInstant(INPUT, BOUNDS, projectMarks(), START_MS + 30 * 60_000).caption,
+    ).toEqual({
       key: 'archived-race.caption.did-not-start',
       name: 'Dan',
     });
   });
 
   it('names the latest runner out and the loop under way', () => {
-    const label = describeReplayInstant(INPUT, BOUNDS, MARKS, START_MS + 3 * HOUR_MS + 1);
+    const label = describeReplayInstant(INPUT, BOUNDS, projectMarks(), START_MS + 3 * HOUR_MS + 1);
     expect(label.loop).toBe(4);
     expect(label.caption).toEqual({ key: 'archived-race.caption.out', name: 'Carla', loop: 2 });
   });
 
   it('names the finishers at the end', () => {
-    expect(describeReplayInstant(INPUT, BOUNDS, MARKS, BOUNDS.endMs)).toEqual({
+    expect(describeReplayInstant(INPUT, BOUNDS, projectMarks(), BOUNDS.endMs)).toEqual({
       key: 'archived-race.end-at',
       loop: 5,
       clockMs: BOUNDS.endMs,
       caption: { key: 'archived-race.caption.finish', names: 'Alice', count: 1, loop: 5 },
+    });
+  });
+
+  it('joins the names of several finishers', () => {
+    const twoFinishers: ReplayInput = {
+      ...INPUT,
+      finalStandings: {
+        ...INPUT.finalStandings,
+        ranked: FINAL_RANKED.map((entry) =>
+          entry.runner.slug === 'bob'
+            ? { ...entry, status: { kind: 'finisher', lastLoop: 5 } }
+            : entry,
+        ),
+      },
+    };
+    const caption = describeReplayInstant(
+      twoFinishers,
+      BOUNDS,
+      projectReplayMarks(twoFinishers, BOUNDS),
+      BOUNDS.endMs,
+    ).caption;
+    expect(caption).toEqual({
+      key: 'archived-race.caption.finish',
+      names: 'Alice, Bob',
+      count: 2,
+      loop: 5,
     });
   });
 

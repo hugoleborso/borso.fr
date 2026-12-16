@@ -176,6 +176,7 @@ function toStandingsEdition(edition: RaceEditionDto): StandingsEdition {
     startsAt: new Date(edition.startsAt),
     endsAt: new Date(edition.endsAt),
     intervalMinutes: edition.intervalMinutes,
+    // Stryker disable next-line StringLiteral: equivalent mutant, computeStandings only compares the status with 'finished', so an empty status reads as live exactly like this one.
     status: 'live',
   };
 }

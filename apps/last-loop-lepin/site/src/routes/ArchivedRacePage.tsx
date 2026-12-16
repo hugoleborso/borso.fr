@@ -74,13 +74,13 @@ function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
   const bounds = selectReplayBounds(input);
   const [playback, setPlayback] = useState<ReplayPlayback>(() => openPlayback(bounds));
   const [chosenSlug, setChosenSlug] = useState<string | null>(null);
+  const isRunning = isPlaybackRunning(playback, bounds, readReplayFrameTime());
   const frameMs = useSyncExternalStore(
-    playback.isPlaying ? subscribeReplayFrame : subscribeNoReplayFrame,
+    isRunning ? subscribeReplayFrame : subscribeNoReplayFrame,
     readReplayFrameTime,
     readServerReplayFrameTime,
   );
   const instantMs = readPlaybackInstant(playback, bounds, frameMs);
-  const isRunning = isPlaybackRunning(playback, bounds, frameMs);
   const edition = input.edition;
   const standings = selectStandingsAt(input, bounds, instantMs);
   const everyEntry = [...standings.ranked, ...standings.relayRanked];
@@ -173,13 +173,13 @@ function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
         isRunning={isRunning}
         speed={playback.speed}
         onToggle={() => {
-          setPlayback(togglePlayback(playback, bounds, Date.now()));
+          setPlayback((current) => togglePlayback(current, bounds, Date.now()));
         }}
         onSeek={(seekedMs) => {
-          setPlayback(seekPlayback(playback, bounds, seekedMs, Date.now()));
+          setPlayback((current) => seekPlayback(current, bounds, seekedMs, Date.now()));
         }}
         onSpeed={(speed) => {
-          setPlayback(changePlaybackSpeed(playback, bounds, speed, Date.now()));
+          setPlayback((current) => changePlaybackSpeed(current, bounds, speed, Date.now()));
         }}
       />
     </div>
