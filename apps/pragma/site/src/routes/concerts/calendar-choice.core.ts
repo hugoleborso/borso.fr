@@ -3,7 +3,7 @@
 import type { IconName } from '../../components/atoms/Icon';
 import { guessDeviceName } from '../../lib/device.utils';
 
-export type NativeCalendar = 'apple' | 'outlook' | 'phone' | 'file';
+export type NativeCalendar = 'apple' | 'outlook' | 'phone' | 'other';
 
 const NATIVE_CALENDAR_BY_DEVICE: ReadonlyMap<string | null, NativeCalendar> = new Map([
   ['iPhone', 'apple'],
@@ -13,7 +13,7 @@ const NATIVE_CALENDAR_BY_DEVICE: ReadonlyMap<string | null, NativeCalendar> = ne
   ['Windows', 'outlook'],
   ['Android', 'phone'],
 ]);
-const FALLBACK_NATIVE_CALENDAR: NativeCalendar = 'file';
+const FALLBACK_NATIVE_CALENDAR: NativeCalendar = 'other';
 
 // @FollowsBlueprint core-decision
 export function selectNativeCalendar(userAgent: string, maxTouchPoints: number): NativeCalendar {
@@ -27,12 +27,12 @@ export const NATIVE_CALENDAR_ICON = {
   apple: 'apple',
   outlook: 'calendar',
   phone: 'calendar',
-  file: 'download',
+  other: 'calendar',
 } as const satisfies Readonly<Record<NativeCalendar, IconName>>;
 
 export const NATIVE_CALENDAR_LABEL_KEY = {
   apple: 'concerts.nativeCalendar.apple',
   outlook: 'concerts.nativeCalendar.outlook',
   phone: 'concerts.nativeCalendar.phone',
-  file: 'concerts.nativeCalendar.file',
+  other: 'concerts.nativeCalendar.other',
 } as const satisfies Readonly<Record<NativeCalendar, string>>;

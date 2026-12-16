@@ -24,17 +24,17 @@ describe('the native calendar offered beside Google Calendar', () => {
     expect(selectNativeCalendar(ANDROID, 5)).toBe('phone');
   });
 
-  it('offers the calendar file on a device it cannot name a calendar for', () => {
-    expect(selectNativeCalendar(LINUX, 0)).toBe('file');
-    expect(selectNativeCalendar('', 0)).toBe('file');
+  it('offers another calendar on a device it cannot name a calendar for', () => {
+    expect(selectNativeCalendar(LINUX, 0)).toBe('other');
+    expect(selectNativeCalendar('', 0)).toBe('other');
   });
 
-  it('draws the Apple logo for Apple Calendar and a download for the bare file', () => {
+  it('draws the Apple logo for Apple Calendar and a calendar for every other one', () => {
     expect(NATIVE_CALENDAR_ICON).toStrictEqual({
       apple: 'apple',
       outlook: 'calendar',
       phone: 'calendar',
-      file: 'download',
+      other: 'calendar',
     });
   });
 
@@ -43,7 +43,7 @@ describe('the native calendar offered beside Google Calendar', () => {
       apple: 'concerts.nativeCalendar.apple',
       outlook: 'concerts.nativeCalendar.outlook',
       phone: 'concerts.nativeCalendar.phone',
-      file: 'concerts.nativeCalendar.file',
+      other: 'concerts.nativeCalendar.other',
     });
   });
 });

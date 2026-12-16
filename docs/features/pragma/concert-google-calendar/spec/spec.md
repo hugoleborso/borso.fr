@@ -18,8 +18,8 @@ Icons matter to him: each choice carries its own. The members' app at
    - The device's own calendar, named and drawn after the device: "Calendrier
      Apple" with the Apple logo on an iPhone, an iPad or a Mac; "Outlook"
      with a calendar icon on Windows; "Agenda du téléphone" (English: "Phone
-     calendar") with a calendar icon on Android; "Fichier agenda (.ics)"
-     (English: "Calendar file (.ics)") with a download icon anywhere else.
+     calendar") with a calendar icon on Android; "Autre agenda" (English:
+     "Other calendar") with a calendar icon anywhere else.
 3. "Google Agenda" opens Google Calendar's new-event page in a new tab,
    prefilled with the same event the calendar file holds.
 4. The device's calendar opens the concert's calendar file in the same tab,

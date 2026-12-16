@@ -130,7 +130,7 @@ describe('the public concert sign-up page', () => {
       /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/,
     );
     expect(google?.getAttribute('target')).toBe('_blank');
-    expect(file?.textContent).toBe('Calendar file (.ics)');
+    expect(file?.textContent).toBe('Other calendar');
     expect(file?.getAttribute('href')).toBe(
       `/api/concert-registrations/concerts/${NEXT_CONCERT.sessionId}/calendar`,
     );

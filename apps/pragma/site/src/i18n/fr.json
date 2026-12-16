@@ -966,7 +966,7 @@
     },
     "uploadForm": {
       "title": "Importer une prise de {{title}}",
-      "file": "Fichier audio",
+      "other": "Autre agenda",
       "recordedAt": "Enregistrée le",
       "session": "Séance",
       "noSession": "Sans séance"
@@ -1167,7 +1167,7 @@
       "apple": "Calendrier Apple",
       "outlook": "Outlook",
       "phone": "Agenda du téléphone",
-      "file": "Fichier agenda (.ics)"
+      "other": "Autre agenda"
     },
     "signUpFriend": "Un·e ami·e",
     "signUpFriendLabel": "Inscrire un·e ami·e"
