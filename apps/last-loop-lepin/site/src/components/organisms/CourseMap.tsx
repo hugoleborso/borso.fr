@@ -39,8 +39,20 @@ const START_ICON_PX = 16;
 const RUNNER_ICON_PX = 28;
 const HALF = 0.5;
 
-function centredIconBox(sizePx: number): Pick<L.DivIconOptions, 'iconSize' | 'iconAnchor'> {
-  return { iconSize: [sizePx, sizePx], iconAnchor: [sizePx * HALF, sizePx * HALF] };
+function centredMarker(
+  position: L.LatLngTuple,
+  html: string,
+  sizePx: number,
+  title: string,
+): L.Marker {
+  const half = sizePx * HALF;
+  const icon = L.divIcon({
+    className: 'bg-transparent border-0',
+    html,
+    iconSize: [sizePx, sizePx],
+    iconAnchor: [half, half],
+  });
+  return L.marker(position, { icon, title });
 }
 const STATION_DOT_CLASS = 'block h-3.5 w-3.5 rotate-45 border-2 border-ink bg-card';
 
@@ -65,11 +77,7 @@ interface BasemapLabels {
   readonly topo: string;
 }
 
-interface ContourLines {
-  readonly minor: readonly (readonly number[])[];
-  readonly major: readonly (readonly number[])[];
-  readonly lake: readonly (readonly number[])[];
-}
+type ContourLines = Readonly<Record<'minor' | 'major' | 'lake', readonly (readonly number[])[]>>;
 
 async function loadContourLines(): Promise<ContourLines> {
   const contoursModule = await import('../../assets/lepin-contours.json');
@@ -134,9 +142,17 @@ function drawBasemap(target: BasemapTarget, basemap: BasemapId, labels: BasemapL
     }
     void loadContourLines().then((contours) => {
       if (target.readChosenBasemap() !== 'topo') return;
-      drawContours(layer, contours, labels.topo);
       const drawnBounds = measureLinesBounds([...contours.minor, ...contours.major]);
-      target.onDrawnBoundsChange(drawnBounds === null ? null : L.latLngBounds(drawnBounds));
+      const frame = drawnBounds === null ? null : L.latLngBounds(drawnBounds);
+      const backdrop = {
+        pane: BASEMAP_PANE,
+        className: 'contour-backdrop',
+        stroke: false,
+        interactive: false,
+      };
+      if (frame !== null) L.rectangle(frame, backdrop).addTo(layer);
+      drawContours(layer, contours, labels.topo);
+      target.onDrawnBoundsChange(frame);
     });
     return;
   }
@@ -216,23 +232,11 @@ export function CourseMap({
         weight: TRACK_WEIGHT,
         opacity: TRACK_OPACITY,
       }).addTo(map);
-      L.marker([startLat, startLng], {
-        icon: L.divIcon({
-          className: 'bg-transparent border-0',
-          html: `<span class="${START_DOT_CLASS}"></span>`,
-          ...centredIconBox(START_ICON_PX),
-        }),
-        title: startMarkerTitle,
-      }).addTo(map);
-      for (const station of listStationMarkers(points, stations)) {
-        L.marker([station.position.lat, station.position.lng], {
-          icon: L.divIcon({
-            className: 'bg-transparent border-0',
-            html: `<span class="${STATION_DOT_CLASS}"></span>`,
-            ...centredIconBox(STATION_ICON_PX),
-          }),
-          title: station.name,
-        }).addTo(map);
+      const startHtml = `<span class="${START_DOT_CLASS}"></span>`;
+      centredMarker([startLat, startLng], startHtml, START_ICON_PX, startMarkerTitle).addTo(map);
+      const stationHtml = `<span class="${STATION_DOT_CLASS}"></span>`;
+      for (const { position, name } of listStationMarkers(points, stations)) {
+        centredMarker([position.lat, position.lng], stationHtml, STATION_ICON_PX, name).addTo(map);
       }
       runnerLayerRef.current = L.layerGroup().addTo(map);
       moveByCode(() => {
@@ -280,14 +284,9 @@ export function CourseMap({
         mode: selectProjectionMode(edition.gpx.trackJson.pointTimeFractions),
       });
       for (const marker of listRunnerMarkers(edition, ranked, now.getTime(), observedFractions)) {
-        L.marker([marker.position.lat, marker.position.lng], {
-          icon: L.divIcon({
-            className: 'bg-transparent border-0',
-            html: marker.avatarHtml,
-            ...centredIconBox(RUNNER_ICON_PX),
-          }),
-          title: t(marker.titleKey, { ...marker.titleParameters }),
-        })
+        const title = t(marker.titleKey, { ...marker.titleParameters });
+        const runnerPosition: L.LatLngTuple = [marker.position.lat, marker.position.lng];
+        centredMarker(runnerPosition, marker.avatarHtml, RUNNER_ICON_PX, title)
           .on('click', () => {
             onPickRunner?.(marker.runnerSlug);
           })
