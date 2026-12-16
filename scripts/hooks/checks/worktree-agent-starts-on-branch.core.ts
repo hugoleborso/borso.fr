@@ -23,15 +23,13 @@ export const worktreeAgentStartsOnBranch: Check = {
     const commit = git('rev-parse', 'HEAD').stdout.trim();
     const base = describeBase(branch, commit);
     const requiresBase = !['', 'main'].includes(branch) && commit !== '' && !prompt.includes(base);
-    const missing = [
-      ...(requiresBase ? [base] : []),
-      ...(prompt.includes(GUARD_RULE) ? [] : [GUARD_RULE]),
-    ];
-    if (missing.length === 0) return PASS;
+    const missing = [requiresBase && base, !prompt.includes(GUARD_RULE) && GUARD_RULE];
+    const lines = missing.filter((line) => line !== false);
+    if (lines.length === 0) return PASS;
     return refuse(RULE, 'a worktree brief lacks its base commit or the guard rule', [
       'A worktree agent starts on origin/main, and Claude Code refuses an Agent call whose input a hook changed.',
       'So the brief carries these lines itself. Append each one to the prompt verbatim, without this tag:',
-      ...missing,
+      ...lines,
     ]);
   },
 };
