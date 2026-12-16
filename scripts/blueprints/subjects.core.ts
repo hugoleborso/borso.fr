@@ -1,3 +1,5 @@
+import { isRecord } from '../hooks/check.core.ts';
+
 export interface MarkerClaim {
   readonly filePath: string;
   readonly blueprintId: string;
@@ -33,17 +35,13 @@ export function buildSubjectBaseline(claims: readonly MarkerClaim[]): SubjectBas
   return baseline;
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 export function parseSubjectBaseline(raw: string): SubjectBaseline | undefined {
   const parsed: unknown = JSON.parse(raw);
-  if (!isPlainObject(parsed)) return undefined;
+  if (!isRecord(parsed)) return undefined;
 
   const baseline: Record<string, Record<string, string>> = {};
   for (const [filePath, claimed] of Object.entries(parsed)) {
-    if (!isPlainObject(claimed)) return undefined;
+    if (!isRecord(claimed)) return undefined;
     const subjects: Record<string, string> = {};
     for (const [subject, blueprintId] of Object.entries(claimed)) {
       if (typeof blueprintId !== 'string') return undefined;
