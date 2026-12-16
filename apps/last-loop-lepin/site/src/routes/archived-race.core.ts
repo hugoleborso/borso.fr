@@ -78,6 +78,16 @@ function listFinalEntries(standings: ReplayStandings): readonly RankedRunnerDto[
   return [...standings.ranked, ...standings.relayRanked];
 }
 
+// @FollowsBlueprint core-decision
+export function selectEditionAt(
+  edition: RaceEditionDto,
+  bounds: ReplayBounds,
+  instantMs: number,
+): RaceEditionDto {
+  if (isAtReplayEnd(instantMs, bounds)) return edition;
+  return { ...edition, status: 'live' };
+}
+
 // @FollowsBlueprint core-projection
 export function selectReplayBounds(input: ReplayInput): ReplayBounds {
   const startMs = new Date(input.edition.startsAt).getTime();

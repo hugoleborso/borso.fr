@@ -12,6 +12,7 @@ import {
   describeReplayInstant,
   projectReplayMarks,
   type ReplayInput,
+  selectEditionAt,
   selectEventsUpTo,
   selectPassagesUpTo,
   selectReplayBounds,
@@ -159,6 +160,17 @@ describe('selectReplayBounds', () => {
       startMs: START_MS,
       endMs: START_MS + HOUR_MS - 1,
     });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectEditionAt', () => {
+  it('shows the edition live before the end, so the map places the runners', () => {
+    expect(selectEditionAt(EDITION, BOUNDS, START_MS + HOUR_MS).status).toBe('live');
+  });
+
+  it('shows the edition as it is at the end', () => {
+    expect(selectEditionAt(EDITION, BOUNDS, BOUNDS.endMs)).toBe(EDITION);
   });
 });
 

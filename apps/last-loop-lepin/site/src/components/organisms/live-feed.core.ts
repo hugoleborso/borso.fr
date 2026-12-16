@@ -112,8 +112,10 @@ function listDeducedOutEntries(
   inputs: LiveFeedInputs,
   names: RunnerNames,
 ): readonly LiveFeedEntry[] {
+  const decidedSlugs = new Set(inputs.events.runnersOut.map((out) => out.runnerSlug));
   return inputs.ranked.flatMap((entry) => {
-    if (entry.status.kind !== 'dnf' || entry.status.reason === 'manual') return [];
+    if (entry.status.kind !== 'dnf') return [];
+    if (decidedSlugs.has(entry.runner.slug)) return [];
     const missedLoop = entry.status.outAtLoop + 1;
     const atMs = loopStartMs(inputs.timing, entry.status.outAtLoop + LOOPS_AFTER_THE_MISSED_ONE);
     if (atMs > inputs.nowMs) return [];

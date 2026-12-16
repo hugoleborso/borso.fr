@@ -187,6 +187,38 @@ describe('buildLiveFeed', () => {
     ]);
   });
 
+  it('lists a late runner the server recorded once, at the time it was recorded', () => {
+    const feed = buildLiveFeed(
+      inputs({
+        nowMs: new Date('2027-05-01T11:00:00.000Z').getTime(),
+        ranked: [runner('zoe', { kind: 'dnf', outAtLoop: 1, reason: 'late' })],
+        events: {
+          loopFinishes: [],
+          runnersOut: [
+            {
+              runnerSlug: 'zoe',
+              outAtLoop: 1,
+              reason: 'late',
+              decidedAt: '2027-05-01T10:00:30.000Z',
+            },
+          ],
+        },
+      }),
+    );
+    expect(feed.filter((entry) => entry.kind !== 'loop-start')).toEqual([
+      {
+        key: 'out-zoe-2-',
+        at: '2027-05-01T10:00:30.000Z',
+        kind: 'out',
+        runnerSlug: 'zoe',
+        runnerName: 'ZOE',
+        loopIndex: 2,
+        stationName: '',
+        durationMs: 0,
+      },
+    ]);
+  });
+
   it('lists a late runner and a runner who did not start at the end of the loop they missed', () => {
     const feed = buildLiveFeed(
       inputs({

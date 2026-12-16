@@ -38,6 +38,7 @@ import {
   describeReplayInstant,
   projectReplayMarks,
   type ReplayInput,
+  selectEditionAt,
   selectEventsUpTo,
   selectPassagesUpTo,
   selectReplayBounds,
@@ -81,7 +82,7 @@ function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
     readServerReplayFrameTime,
   );
   const instantMs = readPlaybackInstant(playback, bounds, frameMs);
-  const edition = input.edition;
+  const edition = selectEditionAt(input.edition, bounds, instantMs);
   const standings = selectStandingsAt(input, bounds, instantMs);
   const everyEntry = [...standings.ranked, ...standings.relayRanked];
   const marks = projectReplayMarks(input, bounds);
