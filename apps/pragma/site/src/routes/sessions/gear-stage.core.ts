@@ -280,3 +280,20 @@ export function formatItemDetail(item: StageGearItem): string {
     .filter((part) => part.length > 0)
     .join(CHANNEL_SEPARATOR);
 }
+
+export interface ChannelSheet {
+  readonly heading: string;
+  readonly note: string | null;
+  readonly rows: readonly ChannelRow[];
+}
+
+function formatChannelLine({ channel, label, model }: ChannelRow): string {
+  return model === null
+    ? `${channel}${CHANNEL_SEPARATOR}${label}`
+    : `${channel}${CHANNEL_SEPARATOR}${label} (${model})`;
+}
+
+export function formatChannelSheet({ heading, note, rows }: ChannelSheet): string {
+  const header = note === null ? [heading] : [heading, note];
+  return [...header, '', ...rows.map(formatChannelLine)].join('\n');
+}

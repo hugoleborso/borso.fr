@@ -541,6 +541,10 @@
       "tabsLabel": "Matériel et pistes",
       "gearTab": "Matériel",
       "channelsTab": "Pistes",
+      "copyChannels": "Copier les pistes",
+      "channelsHeading": "Pistes · {{concert}}",
+      "channelsCopied": "Pistes copiées.",
+      "copyChannelsFailed": "Le navigateur a refusé la copie.",
       "viewsLabel": "Vues de la scène",
       "views": {
         "audience": "Public",

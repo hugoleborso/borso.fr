@@ -384,13 +384,42 @@ describe('the gear page of a concert', () => {
       expect(await screen.findByRole('dialog', { name: 'Edit the item' })).toBeTruthy();
     });
 
-    it('lists the channels of the console, each opening its item', async () => {
+    it('lists the channels without the stage, each opening its item on the stage', async () => {
       stubGearApi({ items: STAGED, copySource: null });
       renderGearPage();
       fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
       expect(screen.getByText('La piste 5 est HS')).toBeTruthy();
+      expect(screen.queryByRole('region', { name: 'Stage in 3D' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: /Micro voix/ }));
       expect(screen.getByRole('article', { name: 'Micro voix' })).toBeTruthy();
+      expect(screen.getByRole('region', { name: 'Stage in 3D' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'The whole list' }));
+      expect(screen.getByRole('tab', { name: 'Gear', selected: true })).toBeTruthy();
+    });
+
+    it('copies the channels as plain text, and says so', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Copy the channels' }));
+      expect(await screen.findByText('Channels copied.')).toBeTruthy();
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Channels · .+\nLa piste 5 est HS\n\n3 · Micro voix \(Micro dynamique\)$/,
+        ),
+      );
+    });
+
+    it('says the browser refused the copy', async () => {
+      const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Copy the channels' }));
+      expect(await screen.findByText('The browser refused to copy.')).toBeTruthy();
     });
 
     it('keeps a second change on screen while the first one answers', async () => {

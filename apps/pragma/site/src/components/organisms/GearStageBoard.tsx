@@ -3,6 +3,7 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import stageCables from '../../assets/stage-cables.json';
+import { useCopyText } from '../../lib/copy-text.hook';
 import { scrollPageToTop } from '../../lib/page-scroll.adapter';
 import type { GearItemChange, GearItemRecord } from '../../lib/queries/gear-items.queries';
 import { createStageBridge } from '../../lib/stage-bridge.adapter';
@@ -11,6 +12,7 @@ import { findStageCable } from '../../lib/stage-wiring.core';
 import {
   findConsoleNote,
   findSelectedItem,
+  formatChannelSheet,
   listChannelRows,
   listConnectedItems,
   listHolderTiles,
@@ -22,6 +24,7 @@ import {
   type StageLayers,
   type StageMember,
 } from '../../routes/sessions/gear-stage.core';
+import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { IconButton } from '../atoms/IconButton';
 import { EmptyState } from '../molecules/EmptyState';
@@ -56,9 +59,14 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const [tab, setTab] = useState<StageTab>('gear');
   const [layers, setLayers] = useState<StageLayers>(EVERY_LAYER);
   const [load, setLoad] = useState<StageLoad>('loading');
+  const copyText = useCopyText();
   const select = (key: string | null): void => {
     setSelectedKey(key);
     scrollPageToTop();
+  };
+  const showOnStage = (key: string): void => {
+    setTab('gear');
+    select(key);
   };
   const [bridge] = useState(() =>
     createStageBridge({
@@ -121,23 +129,51 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
       )}
     </>
   );
-  const isGearTab = tab === 'gear';
-  const tabPanel = isGearTab ? (
-    gearList
-  ) : (
-    <StageChannelList
-      rows={listChannelRows(items)}
-      note={findConsoleNote(items)}
-      onSelect={select}
-    />
+  const channelRows = listChannelRows(items);
+  const consoleNote = findConsoleNote(items);
+  const copyChannels = (): void =>
+    copyText.copy(
+      formatChannelSheet({
+        heading: t('gear.stage.channelsHeading', { concert: props.back.label }),
+        note: consoleNote,
+        rows: channelRows,
+      }),
+    );
+  const channelList = (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="secondary" icon="copy" onClick={copyChannels}>
+          {t('gear.stage.copyChannels')}
+        </Button>
+        {copyText.feedback === null ? null : (
+          <p
+            role={copyText.feedback === 'copied' ? 'status' : 'alert'}
+            className="m-0 text-meta text-ink-soft"
+          >
+            {copyText.feedback === 'copied'
+              ? t('gear.stage.channelsCopied')
+              : t('gear.stage.copyChannelsFailed')}
+          </p>
+        )}
+      </div>
+      <StageChannelList rows={channelRows} note={consoleNote} onSelect={showOnStage} />
+    </>
   );
+  const isStageShown = tab === 'gear';
 
   return (
     <div
-      data-gear-stage
-      className="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_20rem]"
+      data-gear-stage={isStageShown ? '' : undefined}
+      className={
+        isStageShown
+          ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_20rem]'
+          : 'max-w-[960px]'
+      }
     >
-      <div className="sticky top-(--page-header-height,0px) z-10 h-[42svh] self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-2.5rem)] stage-landscape:top-0 stage-landscape:h-svh">
+      <div
+        hidden={!isStageShown}
+        className="sticky top-(--page-header-height,0px) z-10 h-[42svh] self-start lg:top-[calc(var(--page-header-height,0px)+1rem)] lg:h-[calc(100svh-var(--page-header-height,0px)-2.5rem)] stage-landscape:top-0 stage-landscape:h-svh"
+      >
         <ConcertStage
           bridge={bridge}
           load={load}
@@ -157,7 +193,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
               value={tab}
               onChange={setTab}
             />
-            {tabPanel}
+            {isStageShown ? gearList : channelList}
           </>
         ) : (
           <StageItemCard

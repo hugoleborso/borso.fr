@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   findConsoleNote,
   findSelectedItem,
+  formatChannelSheet,
   formatChannels,
   formatItemDetail,
   isCableItem,
@@ -271,5 +272,24 @@ describe('formatItemDetail', () => {
     expect(formatChannels(null)).toBe('');
     expect(isCableItem('cable-3')).toBe(true);
     expect(isCableItem('console')).toBe(false);
+  });
+});
+
+describe('formatChannelSheet', () => {
+  const rows = [
+    { channel: '1', kind: 'input', itemId: 'a', label: 'Guitar amp mic', model: 'SM57' },
+    { channel: 'M1', kind: 'output', itemId: 'b', label: 'Centre monitor', model: null },
+  ] as const;
+
+  it('writes the heading, a blank line, then one line per channel with its model', () => {
+    expect(formatChannelSheet({ heading: 'Channels · Gig', note: null, rows })).toBe(
+      'Channels · Gig\n\n1 · Guitar amp mic (SM57)\nM1 · Centre monitor',
+    );
+  });
+
+  it('puts the console note under the heading', () => {
+    expect(formatChannelSheet({ heading: 'Channels', note: 'Bring XLR', rows: [] })).toBe(
+      'Channels\nBring XLR\n',
+    );
   });
 });
