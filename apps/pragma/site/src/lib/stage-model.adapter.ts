@@ -1,6 +1,6 @@
 /** @Feature sessions */
 
-import { isStageObject, type StageObject } from '@domain/stage-plot.core';
+import type { StageObject } from '@domain/stage-plot.core';
 import {
   Box3,
   Box3Helper,
@@ -32,9 +32,11 @@ import {
   findStageObjectAround,
   isLayerShown,
   isNodeShown,
+  isObjectDrawn,
   isOverhead,
   isOverheadShown,
   listHaloedObjects,
+  pairStageObjects,
   type StageScenery,
   selectCableLook,
 } from './stage-interaction.core';
@@ -154,11 +156,8 @@ export function buildStageModel(requestRender: () => void): StageModel {
   root.add(cableGroup);
   root.updateMatrixWorld();
 
-  const objects = new Map(
-    [...root.children, ...cableGroup.children]
-      .filter((child) => isStageObject(child.name))
-      .map((child) => [child.name, child]),
-  );
+  const stageNodes = pairStageObjects([...root.children, ...cableGroup.children]);
+  const objects = new Map<string, Object3D>(stageNodes);
   const anchors = new Map(
     [...objects].map(([name, object]) => [name, cables.get(name)?.anchor ?? findAnchorOf(object)]),
   );
@@ -184,6 +183,7 @@ export function buildStageModel(requestRender: () => void): StageModel {
         cable.material.setValues(selectCableLook(name, scenery.litObjects));
       }
       for (const layer of root.children) layer.visible = isLayerShown(layer.name, scenery);
+      for (const [name, object] of stageNodes) object.visible = isObjectDrawn(name, scenery);
       const haloed = new Set<string>(listHaloedObjects(scenery));
       for (const [name, halo] of halos) halo.visible = haloed.has(name);
     },

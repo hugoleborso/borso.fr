@@ -164,11 +164,16 @@ export function selectStageFocus(
   };
 }
 
-export function selectStageScenery(focus: StageFocus, layers: StageLayers): StageScenery {
+export function selectStageScenery(
+  items: readonly StageGearItem[],
+  focus: StageFocus,
+  layers: StageLayers,
+): StageScenery {
   const litObjects = focus.selected === null ? focus.filtered : listLitCables(focus.selected);
   return {
     selected: focus.selected,
     litObjects,
+    listedObjects: items.flatMap((item) => (item.stageObject === null ? [] : [item.stageObject])),
     areCablesShown: layers.cables,
     areMusiciansShown: layers.musicians,
   };

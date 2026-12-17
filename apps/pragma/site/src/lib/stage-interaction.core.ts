@@ -1,10 +1,11 @@
-import { isStageObject, type StageObject } from '@domain/stage-plot.core';
+import { isFixedStageObject, isStageObject, type StageObject } from '@domain/stage-plot.core';
 import type { WalkKey } from './stage-geometry.core';
 import { findStageCable } from './stage-wiring.core';
 
 export interface StageScenery {
   readonly selected: StageObject | null;
   readonly litObjects: readonly StageObject[] | null;
+  readonly listedObjects: readonly StageObject[];
   readonly areCablesShown: boolean;
   readonly areMusiciansShown: boolean;
 }
@@ -106,6 +107,23 @@ export function isLayerShown(name: string, scenery: StageScenery): boolean {
   if (name === 'musicians') return scenery.areMusiciansShown;
   if (name === 'cables' || name === 'wireless-links') return scenery.areCablesShown;
   return true;
+}
+
+export function isObjectDrawn(
+  stageObject: StageObject,
+  { listedObjects }: Pick<StageScenery, 'listedObjects'>,
+): boolean {
+  return isFixedStageObject(stageObject) || listedObjects.includes(stageObject);
+}
+
+export function pairStageObjects<Node extends { readonly name: string }>(
+  nodes: readonly Node[],
+): readonly (readonly [StageObject, Node])[] {
+  const pairs: (readonly [StageObject, Node])[] = [];
+  for (const node of nodes) {
+    if (isStageObject(node.name)) pairs.push([node.name, node]);
+  }
+  return pairs;
 }
 
 const OVERHEAD_NAMES: ReadonlySet<string> = new Set(['beam', 'stage-lights']);

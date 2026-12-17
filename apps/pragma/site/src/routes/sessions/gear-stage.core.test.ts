@@ -164,28 +164,38 @@ describe('selectStageScenery', () => {
   const layers = { cables: true, names: true, musicians: false };
 
   it('lights the cables of the selected object', () => {
-    expect(selectStageScenery({ selected: 'console', filtered: null }, layers)).toMatchObject({
+    expect(selectStageScenery([], { selected: 'console', filtered: null }, layers)).toMatchObject({
       selected: 'console',
       areCablesShown: true,
       areMusiciansShown: false,
     });
     expect(
-      selectStageScenery({ selected: 'lead-voice-mic', filtered: null }, layers).litObjects,
+      selectStageScenery([], { selected: 'lead-voice-mic', filtered: null }, layers).litObjects,
     ).toEqual(['cable-3']);
-    expect(selectStageScenery({ selected: 'console', filtered: null }, layers).litObjects).toEqual(
-      expect.arrayContaining(['cable-1', 'cable-3', 'cable-a1', 'cable-m2']),
-    );
+    expect(
+      selectStageScenery([], { selected: 'console', filtered: null }, layers).litObjects,
+    ).toEqual(expect.arrayContaining(['cable-1', 'cable-3', 'cable-a1', 'cable-m2']));
   });
 
   it('lights what the holder brings, or every cable without a focus', () => {
     const hiddenCables = { ...layers, cables: false };
-    expect(selectStageScenery({ selected: null, filtered: ['cable-1'] }, hiddenCables)).toEqual({
-      selected: null,
-      litObjects: ['cable-1'],
-      areCablesShown: false,
-      areMusiciansShown: false,
-    });
-    expect(selectStageScenery(NO_FOCUS, layers).litObjects).toBeNull();
+    expect(selectStageScenery([], { selected: null, filtered: ['cable-1'] }, hiddenCables)).toEqual(
+      {
+        selected: null,
+        litObjects: ['cable-1'],
+        listedObjects: [],
+        areCablesShown: false,
+        areMusiciansShown: false,
+      },
+    );
+    expect(selectStageScenery([], NO_FOCUS, layers).litObjects).toBeNull();
+  });
+
+  it('lists the stage objects the gear items stand for', () => {
+    const standAndLoose = [gear('stand', 1, { stageObject: 'guitar-stand' }), gear('loose', 2)];
+    expect(selectStageScenery(standAndLoose, NO_FOCUS, layers).listedObjects).toEqual([
+      'guitar-stand',
+    ]);
   });
 });
 
