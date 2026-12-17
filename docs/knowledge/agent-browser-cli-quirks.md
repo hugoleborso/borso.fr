@@ -1,15 +1,17 @@
 ---
-summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused, a click refused for an empty `::after`.'
+summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused, a click refused for an empty `::after`, an empty recording of a WebGL canvas.'
 triggers:
   commands:
     - '\bagent-browser\b'
     - 'AGENT_BROWSER_(USER_AGENT|ARGS)'
     - '\baddinitscript\b'
     - '\brecord\s+start\b'
+    - '\brecord\s+stop\b'
     - 'setBlockedURLs'
     - 'datetime-local'
   output:
     - 'No element found by (text|label) '
+    - 'encoder fell more than'
     - 'Element not found: text='
     - 'chrome-error://chromewebdata'
     - 'daemon already running'
@@ -490,3 +492,11 @@ returned the anchor itself, and its `::after` is absolute with empty content
 counts the pseudo-element as another element. Click through
 `eval "document.querySelector('<selector>').click()"`, or tap with
 `scripts/phone.sh touch '<selector>'`.
+
+## `record stop` on a WebGL canvas leaves an empty file
+
+_Logged by `visual-validator` on PR #523._ On pragma's 3D stage at 1440 by
+900, `record stop` printed "Recording encoder fell more than 500 ms behind
+capture" and left a 0-byte `.webm`. A page that redraws a WebGL canvas every
+frame outruns the encoder here. Show the change as a sequence of numbered
+screenshots, before and after, which the *Screenshots* comment pairs.

@@ -16,6 +16,12 @@ describe('the seeded gear checklist', () => {
     );
   });
 
+  it('opens the stage with some gear on it and some only in the list', () => {
+    const stageObjects = SEED_GEAR_ITEMS.map((item) => item.stageObject);
+    expect(stageObjects).toContain('snare-drum');
+    expect(stageObjects).toContain(null);
+  });
+
   it('holds only valid pairs of status and member', () => {
     for (const item of SEED_GEAR_ITEMS) {
       expect(isGearHoldingValid(selectSeedGearHolding(item, MEMBER_ID_BY_NAME))).toBe(true);
@@ -24,7 +30,10 @@ describe('the seeded gear checklist', () => {
 
   it('refuses a holder the fixture does not declare', () => {
     expect(() =>
-      selectSeedGearHolding({ label: 'Sono', status: 'have', holderFirstName: 'Zoé' }, new Map()),
+      selectSeedGearHolding(
+        { label: 'Sono', status: 'have', holderFirstName: 'Zoé', stageObject: null },
+        new Map(),
+      ),
     ).toThrow('the seeded gear names no seeded member');
   });
 });

@@ -13,6 +13,7 @@ export async function seedConcertGear(
       id: randomUUID(),
       label: item.label,
       ...UNPLACED_GEAR,
+      stageObject: item.stageObject,
       ...selectSeedGearHolding(item, memberIdByName),
     });
     if (outcome.kind !== 'ok') throw new Error(`the seeded gear item was refused: ${outcome.kind}`);
