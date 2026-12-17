@@ -88,6 +88,10 @@ Act on CI results and the merge state. Skip every review thread and comment, bot
 
 Once the pull request is open and green: say once that it waits on its reviewers, and end the turn — that is how a session waits. Act when an event arrives, because a red check, a conflict or a comment from the operator is work then. The one thing a subscription misses is an event GitHub never sends, such as a workflow that was never triggered; look for that once, when something else wakes the session.
 
+## The reply that reports the pull request
+
+Name the changed screen by its full preview URL and the path to it in the app, and say what data it needs to appear. On PR #509 the operator asked « Elle est où la page ??? » on the day he needed it, because the reply linked only the pull request and the screen stayed hidden until a list was filled.
+
 ## After the merge
 
 The session that shipped the feature first decides whether a kaizen sweep is worth running. When it is, it runs the sweep itself or hands it to a new conversation, by its context size. Both rules are in `/after-task-kaizen` *When to invoke*. When the operator names where to run it, it runs there without asking again. The merge reply carries two follow-ups, and says so when either is not needed.

@@ -8,7 +8,7 @@
 # caller's process group, so the only way left to stop it was a name pattern,
 # and `scripts/hooks/checks/no-broad-kill.core.ts` refused that 86 times across the archived
 # friction logs by 2026-11-16. This script starts the server as the leader of
-# its own session and keeps that id, so `stop` kills exactly its group.
+# its own process group and keeps that id, so `stop` kills exactly its group.
 # The label tells two agents running the same app apart. It defaults to main.
 #
 # See docs/dantotsus/the-dev-server-nobody-could-stop.md.
@@ -68,9 +68,10 @@ case "$ACTION" in
     else
       rm -f "$GROUP_FILE"
       : >"$LOG_FILE"
-      setsid bash -c 'echo $$ >"$1"; cd "$2" && exec pnpm dev' _ "$GROUP_FILE" "$REPO_ROOT/apps/$APP" \
-        >"$LOG_FILE" 2>&1 </dev/null &
-      until [[ -s "$GROUP_FILE" ]]; do sleep 0.1; done
+      set -m
+      bash -c 'cd "$1" && exec pnpm dev' _ "$REPO_ROOT/apps/$APP" >"$LOG_FILE" 2>&1 </dev/null &
+      set +m
+      echo "$!" >"$GROUP_FILE"
     fi
     for ((second = 0; second < START_TIMEOUT_SECONDS; second++)); do
       site_url >/dev/null && api_answers && break

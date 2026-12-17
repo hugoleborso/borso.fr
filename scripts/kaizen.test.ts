@@ -211,6 +211,22 @@ describe('kaizen.sh log', () => {
     expect(existsSync(join(worktree, 'docs/kaizen/worktree-agent-x.md'))).toBe(false);
   });
 
+  it("writes an agent's line into the session's own worktree when the main checkout is on main", () => {
+    const repository = createRepository(ONE_COMMIT);
+    const session = join(repository.directory, 'session-worktree');
+    const agent = join(repository.directory, 'agent-worktree');
+    repository.git('worktree', 'add', '-q', '-b', 'claude/some-feature', session);
+    repository.git('worktree', 'add', '-q', '-b', 'worktree-agent-x', agent);
+
+    expect(repository.kaizen(agent, 'log', '--from', 'agent', ...SEEN).status).toBe(0);
+    expect(readFileSync(join(session, FRICTION_LOG), 'utf8')).toContain(
+      '`agent` the list carries a count',
+    );
+
+    repository.git('worktree', 'add', '-q', '-b', 'claude/another', join(session, 'another'));
+    expect(repository.kaizen(agent, 'log', '--from', 'agent', ...SEEN).status).toBe(1);
+  });
+
   it("writes a validator's line from a worktree on no branch into the log of the checkout it came from", () => {
     const repository = onBranch('claude/some-feature');
     const worktree = join(repository.directory, 'validator-worktree');

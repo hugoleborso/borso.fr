@@ -1,39 +1,17 @@
 #!/usr/bin/env bash
-# Boot a sandbox-owned Postgres for any borso app that wants a real
-# Postgres (Drizzle / postgres-js) without Docker.
-#
-# Why this exists: testcontainers needs a Docker daemon, which the
-# claude.ai/code sandbox doesn't ship. This script uses the system
-# `/usr/lib/postgresql/16/bin/initdb` + `pg_ctl` to spin up a private
-# cluster under `/tmp/borso-pg-<app>` on a per-app port, with trust auth
-# and a `<app>_test_<checkout>` database pre-created, one per git checkout.
-#
-# Reusability contract (for the next app):
-#   1. Add a `pretest` script that calls `scripts/local-postgres.sh start
-#      <app-slug>` and prints `DATABASE_URL`.
-#   2. The vitest `globalSetup` reads `DATABASE_URL` from the env — if
-#      set, it skips testcontainers and uses the existing Postgres.
-#   3. CI on GitHub Actions keeps using a `services: postgres:` block
-#      that also exposes `DATABASE_URL`; the globalSetup uses the same
-#      branch.
-#
-# Subcommands:
-#   start <app-slug> [purpose]  init + start cluster, create
-#                        `<app>_<purpose>_<checkout>` db, print DATABASE_URL to
-#                        stdout. Idempotent. `purpose` defaults to
-#                        `test`; a dev server passes `dev` so the test
-#                        harness, which drops the whole `public` schema
-#                        before replaying the migrations, cannot reach
-#                        the database a dev server is reading.
-#   stop  <app-slug>     stop the cluster (cluster files kept).
-#   wipe  <app-slug>     stop + rm -rf the cluster data dir.
-#   url   <app-slug> [purpose]  just print the DATABASE_URL (cluster
-#                        must run).
+# Boot a private Postgres for an app without Docker, which the claude.ai/code
+# sandbox doesn't ship: the `initdb` and `pg_ctl` of apt or Homebrew run a
+# cluster per app under `/tmp/borso-pg-<app>`, one database per git checkout.
+# docs/knowledge/local-postgres-without-docker.md says how an app uses it.
 
 set -euo pipefail
 
 PG_VERSION="${PG_VERSION:-16}"
 PG_BIN="/usr/lib/postgresql/${PG_VERSION}/bin"
+if [ "$(uname -s)" = Darwin ]; then
+  PG_BIN="${HOMEBREW_PREFIX:-/opt/homebrew}/opt/postgresql@${PG_VERSION}/bin"
+  export LC_ALL=en_US.UTF-8
+fi
 PG_USER_OS="postgres"
 PG_USER_DB="lastloop"   # Same role for every app; the schema is the app's database.
 
@@ -51,10 +29,6 @@ wipe  <app>   stop and rm -rf the cluster data dir.
 url   <app> [purpose]   just echo DATABASE_URL (cluster must be running).
 EOF
   exit 64
-}
-
-require_app_slug() {
-  if [ -z "${1:-}" ]; then usage; fi
 }
 
 resolve_paths() {
@@ -84,7 +58,7 @@ resolve_paths() {
 
 ensure_pg_installed() {
   if [ ! -x "${PG_BIN}/initdb" ]; then
-    echo "fatal: ${PG_BIN}/initdb is missing. Install postgresql-${PG_VERSION} (apt-get install postgresql)." >&2
+    echo "fatal: ${PG_BIN}/initdb is missing. Run \`apt-get install postgresql\`, or \`brew install postgresql@${PG_VERSION}\` on macOS." >&2
     exit 70
   fi
 }
@@ -105,6 +79,10 @@ run_as_postgres() {
   fi
 }
 
+give_to_postgres() {
+  [ "$(id -u)" -ne 0 ] || chown -R "${PG_USER_OS}:${PG_USER_OS}" "${PG_HOME}"
+}
+
 is_running() {
   run_as_postgres "${PG_BIN}/pg_ctl -D '${PG_HOME}' status" >/dev/null 2>&1
 }
@@ -118,11 +96,11 @@ cmd_start() {
   # releases the lock automatically. `9>&-` on the run_as_postgres calls
   # prevents the postgres daemon from inheriting (and pinning) the FD.
   (
-    flock 9
+    perl -MFcntl=:flock -e 'open(my $lock, ">&=", 9); flock($lock, LOCK_EX) or die "lock: $!"'
     if [ ! -f "${PG_HOME}/PG_VERSION" ]; then
       rm -rf "${PG_HOME}"
       mkdir -p "${PG_HOME}"
-      chown "${PG_USER_OS}:${PG_USER_OS}" "${PG_HOME}"
+      give_to_postgres
       run_as_postgres "${PG_BIN}/initdb -D '${PG_HOME}' -U '${PG_USER_DB}' --auth=trust --no-sync --encoding=UTF8" >/dev/null
     fi
 
@@ -132,7 +110,7 @@ cmd_start() {
     fi
 
     if ! is_running; then
-      chown -R "${PG_USER_OS}:${PG_USER_OS}" "${PG_HOME}"
+      give_to_postgres
       run_as_postgres "${PG_BIN}/pg_ctl -D '${PG_HOME}' -l '${PG_LOG}' -o '-p ${PG_PORT} -h 127.0.0.1 -F' start" >/dev/null
     fi
 
@@ -171,9 +149,8 @@ cmd_url() {
   printf 'postgresql://%s@127.0.0.1:%d/%s\n' "${PG_USER_DB}" "${PG_PORT}" "${DB_NAME}"
 }
 
-[ $# -ge 1 ] || usage
+[ -n "${2:-}" ] || usage
 SUBCOMMAND="$1"
-require_app_slug "${2:-}"
 resolve_paths "$2" "${3:-test}"
 
 case "${SUBCOMMAND}" in

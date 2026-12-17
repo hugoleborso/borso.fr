@@ -45,18 +45,18 @@ describe('planConcurrencyRetry', () => {
   it('retries a concurrency conflict after a delay that doubles each attempt', () => {
     expect(planConcurrencyRetry(CATALOG_CONFLICT, 1)).toStrictEqual({
       isRetried: true,
-      delayMilliseconds: 2_000,
+      delayMilliseconds: 100,
     });
     expect(planConcurrencyRetry(CATALOG_CONFLICT, 2)).toStrictEqual({
       isRetried: true,
-      delayMilliseconds: 4_000,
+      delayMilliseconds: 200,
     });
     expect(
       planConcurrencyRetry(CATALOG_CONFLICT, CONCURRENCY_RETRY_MAX_ATTEMPTS - 1),
-    ).toStrictEqual({ isRetried: true, delayMilliseconds: 16_000 });
+    ).toStrictEqual({ isRetried: true, delayMilliseconds: 6_400 });
   });
 
-  it('gives up on the last attempt so the deploy still fails inside the runner timeout', () => {
+  it('gives up on the last attempt so a statement that always loses still fails the deploy', () => {
     expect(planConcurrencyRetry(CATALOG_CONFLICT, CONCURRENCY_RETRY_MAX_ATTEMPTS)).toStrictEqual({
       isRetried: false,
       delayMilliseconds: 0,
