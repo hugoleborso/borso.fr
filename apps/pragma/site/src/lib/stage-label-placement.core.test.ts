@@ -18,10 +18,10 @@ const LABEL: LabelCandidate = {
 const BOX = { left: 80, top: 31, right: 120, bottom: 41 };
 
 describe('selectLabelFrame', () => {
-  it('keeps clear of the edges, the layer buttons and the view buttons', () => {
+  it('keeps clear of the edges and of the view buttons', () => {
     expect(selectLabelFrame({ width: 400, height: 300 })).toEqual({
       left: 2,
-      top: 56,
+      top: 6,
       right: 398,
       bottom: 242,
     });
@@ -74,12 +74,14 @@ describe('placeLabels', () => {
   });
 
   it('keeps a pinned label over another one', () => {
-    expect(placeLabels([LABEL, { ...LABEL, isPinned: true }], FRAME)).toEqual([BOX, BOX]);
+    const low = { ...LABEL, y: 80 };
+    const lowBox = { ...BOX, top: 61, bottom: 71 };
+    expect(placeLabels([low, { ...low, isPinned: true }], FRAME)).toEqual([lowBox, lowBox]);
   });
 
   it('lowers a pinned label the top edge would cut, under the layer buttons', () => {
     expect(placeLabels([{ ...LABEL, y: 15, isPinned: true }], FRAME)).toEqual([
-      { ...BOX, top: 0, bottom: 10 },
+      { ...BOX, top: 56, bottom: 66 },
     ]);
   });
 
