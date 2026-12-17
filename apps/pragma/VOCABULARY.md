@@ -199,8 +199,10 @@ Not to be confused with: the **home**, the members' start screen at `/app`.
 ## Concert calendar file
 
 The `.ics` file of one upcoming concert that a visitor of the **concert
-sign-up page** opens with "Ajouter à mon calendrier", to put the concert in
-their own calendar app.
+sign-up page** opens from the calendar menu's device entry ("Calendrier
+Apple", "Outlook", "Agenda du téléphone" or "Fichier agenda (.ics)"), to put
+the concert in their own calendar app. The menu's other entry opens Google
+Calendar prefilled with the same event.
 
 Lives in: `api/src/concert-registrations/` (`concert-calendar.core.ts`)
 

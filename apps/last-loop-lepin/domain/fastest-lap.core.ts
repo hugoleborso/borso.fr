@@ -1,11 +1,5 @@
-import type { RaceEdition } from '../edition/edition.types';
-import { loopDurationMs } from '../punch/punch.core';
-import type { LoopPunch } from '../punch/punch.types';
-
-export interface FastestLapEntry {
-  readonly runnerSlug: string;
-  readonly durationMs: number;
-}
+import { loopDurationMs } from './race-clock.core';
+import type { FastestLapEntry, RaceClockTiming, StandingsPunch } from './standings.types';
 
 interface CandidateEntry {
   readonly runnerSlug: string;
@@ -14,14 +8,14 @@ interface CandidateEntry {
 
 // @FollowsBlueprint core-projection
 export function fastestLap(
-  edition: RaceEdition,
-  punches: readonly LoopPunch[],
+  timing: Pick<RaceClockTiming, 'startsAt' | 'intervalMinutes'>,
+  punches: readonly Pick<StandingsPunch, 'runnerSlug' | 'loopIndex' | 'finishedAt' | 'voidedAt'>[],
 ): readonly FastestLapEntry[] {
   const candidates = punches
     .filter((punch) => punch.voidedAt === null)
     .map((punch) => ({
       runnerSlug: punch.runnerSlug,
-      durationMs: loopDurationMs(edition, punch),
+      durationMs: loopDurationMs(timing, punch),
     }))
     .filter((candidate): candidate is CandidateEntry => candidate.durationMs !== null);
 

@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@600;700;800;900&family=Fraunces:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #f0ece2;
+        --card: #fbf9f3;
+        --ink: #22281c;
+        --rust: #a8572f;
+        --forest: #3d4f2e;
+        --sky: #dfe5d8;
+        --muted: #5b6350;
+        --line: #c4bba4;
+        --lake: #c9d3be;
+        --contour: #d8d1bf;
+        --display: 'Big Shoulders', 'Arial Narrow', sans-serif;
+        --mono: 'IBM Plex Mono', monospace;
+        --serif: 'Fraunces', Georgia, serif;
+        --body: 'Instrument Sans', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #d9d4c7;
+        font-family: var(--body);
+        color: var(--ink);
+        padding: 28px;
+      }
+      .row {
+        display: flex;
+        gap: 28px;
+        align-items: flex-start;
+      }
+      .col {
+        width: 390px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .cap {
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.45;
+        min-height: 112px;
+      }
+      .cap b {
+        font-family: var(--display);
+        font-size: 22px;
+        text-transform: uppercase;
+        display: block;
+        letter-spacing: 0.02em;
+      }
+      .phone {
+        width: 390px;
+        height: 844px;
+        background: var(--paper);
+        border: 2px solid var(--ink);
+        position: relative;
+        overflow: hidden;
+      }
+      .top {
+        height: 58px;
+        border-bottom: 2px solid var(--ink);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .logo {
+        font-family: var(--display);
+        font-weight: 900;
+        font-size: 22px;
+        letter-spacing: 0.04em;
+      }
+      .body {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0;
+        font-family: var(--display);
+        font-weight: 900;
+        font-size: 32px;
+        text-transform: uppercase;
+        line-height: 1;
+      }
+      .box {
+        border: 2px solid var(--ink);
+        background: var(--card);
+      }
+      .btn {
+        border: 2px solid var(--ink);
+        background: var(--card);
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 10px;
+        text-align: center;
+      }
+      .btn.primary {
+        background: var(--rust);
+        color: #fff;
+        border-color: var(--ink);
+        font-size: 13px;
+        gap: 10px;
+        min-height: 52px;
+      }
+      .btn.ink {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .nav {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 68px;
+        border-top: 2px solid var(--ink);
+        background: var(--card);
+        display: flex;
+      }
+      .nav div {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+      .nav .on {
+        color: var(--rust);
+        border-top: 3px solid var(--rust);
+        margin-top: -2px;
+      }
+      .nav i {
+        width: 18px;
+        height: 18px;
+        border: 2px solid currentColor;
+        border-radius: 4px;
+        display: block;
+      }
+      .podium li {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 13px;
+      }
+      .podium {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 2px dashed var(--ink);
+      }
+      .podium li:last-child {
+        border-bottom: 0;
+      }
+      .out {
+        color: var(--rust);
+      }
+      .ticker {
+        display: flex;
+        border: 2px solid var(--ink);
+        background: var(--card);
+      }
+      .ticker div {
+        flex: 1;
+        padding: 8px 14px;
+      }
+      .ticker div + div {
+        border-left: 2px dashed var(--ink);
+      }
+      .ticker small {
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        display: block;
+      }
+      .ticker strong {
+        font-family: var(--display);
+        font-weight: 900;
+        font-size: 40px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .t-sky {
+        background: var(--sky);
+      }
+      .t-forest {
+        background: var(--forest);
+        color: var(--paper);
+        text-align: center;
+      }
+      .tabs {
+        display: flex;
+        border: 2px solid var(--ink);
+      }
+      .tabs div {
+        flex: 1;
+        text-align: center;
+        padding: 12px 0;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        background: var(--card);
+      }
+      .tabs div + div {
+        border-left: 2px solid var(--ink);
+      }
+      .tabs .on {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .map {
+        height: 250px;
+        background: var(--sky);
+        position: relative;
+        overflow: hidden;
+      }
+      .archbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border: 2px solid var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+        padding: 8px 12px;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .archbar a {
+        color: var(--paper);
+        text-decoration: underline;
+      }
+      .replay {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 68px;
+        background: var(--card);
+        border-top: 2px solid var(--ink);
+        padding: 10px 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .rp-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .play {
+        width: 44px;
+        height: 44px;
+        border: 2px solid var(--ink);
+        background: var(--rust);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+      .rp-time {
+        flex: 1;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      .rp-time strong {
+        font-family: var(--display);
+        font-size: 24px;
+        font-weight: 900;
+        display: block;
+        line-height: 1;
+      }
+      .speed {
+        display: flex;
+        border: 2px solid var(--ink);
+      }
+      .speed span {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 6px 7px;
+      }
+      .speed span + span {
+        border-left: 2px solid var(--ink);
+      }
+      .speed .on {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .track {
+        position: relative;
+        height: 30px;
+      }
+      .rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 13px;
+        height: 4px;
+        background: var(--line);
+      }
+      .fill {
+        position: absolute;
+        left: 0;
+        top: 13px;
+        height: 4px;
+        background: var(--rust);
+      }
+      .knob {
+        position: absolute;
+        top: 3px;
+        width: 24px;
+        height: 24px;
+        margin-left: -12px;
+        background: var(--card);
+        border: 3px solid var(--rust);
+        border-radius: 50%;
+      }
+      .tick {
+        position: absolute;
+        top: 8px;
+        width: 2px;
+        height: 14px;
+        background: var(--ink);
+      }
+      .tl {
+        position: absolute;
+        top: 24px;
+        font-family: var(--mono);
+        font-size: 9px;
+        transform: translateX(-50%);
+        color: var(--muted);
+      }
+      .ev {
+        position: absolute;
+        top: 0;
+        width: 8px;
+        height: 8px;
+        margin-left: -4px;
+        background: var(--rust);
+        transform: rotate(45deg);
+      }
+      .list li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 13px;
+      }
+      .list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .av {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--lake);
+        border: 2px solid var(--ink);
+        flex-shrink: 0;
+      }
+      .bar {
+        height: 6px;
+        background: var(--line);
+        flex: 1;
+        max-width: 70px;
+        position: relative;
+      }
+      .bar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--forest);
+      }
+      .note {
+        position: absolute;
+        border: 2px dashed var(--rust);
+        border-radius: 6px;
+        pointer-events: none;
+      }
+      .pin {
+        position: absolute;
+        background: var(--rust);
+        color: #fff;
+        font-family: var(--mono);
+        font-weight: 700;
+        font-size: 11px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #fff;
+      }
+      .legend {
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.5;
+        background: var(--card);
+        border: 2px solid var(--ink);
+        padding: 12px 14px;
+      }
+      .legend span {
+        display: inline-flex;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--rust);
+        color: #fff;
+        font-weight: 700;
+        font-size: 10px;
+        align-items: center;
+        justify-content: center;
+        margin-right: 6px;
+      }
+      .announce {
+        background: var(--forest);
+        color: var(--paper);
+        padding: 16px;
+        border: 2px solid var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <!-- 1. Archives -->
+      <div class="col">
+        <div class="cap">
+          <b>1 · Archives</b>Le shotgun 2027 est ouvert, l'accueil montre l'annonce. Dans Archives,
+          la carte 2026 gagne un bouton principal « Revoir la course ».
+        </div>
+        <div class="phone">
+          <div class="top"><span class="logo">LAST LOOP</span><span>FR</span></div>
+          <div class="body">
+            <div>
+              <div class="eyebrow">Éditions passées</div>
+              <h1>Archives</h1>
+              <div class="eyebrow" style="font-weight: 400">1 édition</div>
+            </div>
+            <div class="box">
+              <div style="display: flex">
+                <div style="flex: 1; padding: 12px 16px">
+                  <div
+                    style="
+                      font-family: var(--display);
+                      font-weight: 900;
+                      font-size: 60px;
+                      line-height: 0.92;
+                    "
+                  >
+                    2026
+                  </div>
+                  <div style="font-family: var(--serif); font-style: italic; font-size: 17px">
+                    15 décembre 2026
+                  </div>
+                  <div class="eyebrow" style="color: var(--ink); font-weight: 400; margin-top: 4px">
+                    Last Loop Lépin 2026 · 5 boucles · 4 partants
+                  </div>
+                </div>
+                <div
+                  style="
+                    width: 92px;
+                    border-left: 2px dashed var(--ink);
+                    background: var(--sky);
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <span style="font-family: var(--display); font-weight: 900; font-size: 34px"
+                    >1</span
+                  ><span class="eyebrow" style="color: var(--ink); font-size: 10px">debout</span>
+                </div>
+              </div>
+              <ol class="podium">
+                <li><b>1</b><span style="flex: 1">Alice</span>FINISHER · B5</li>
+                <li><b>2</b><span style="flex: 1">Bob</span><span class="out">OUT · B4</span></li>
+                <li><b>3</b><span style="flex: 1">Carla</span><span class="out">OUT · B2</span></li>
+              </ol>
+            </div>
+            <div class="btn primary" style="position: relative">▶&nbsp; Revoir la course</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+              <div class="btn">Classement (CSV)</div>
+              <div class="btn">Stats par boucle (CSV)</div>
+            </div>
+            <div
+              style="
+                border: 2px dashed var(--ink);
+                padding: 14px 16px;
+                display: flex;
+                justify-content: space-between;
+                font-family: var(--display);
+                font-weight: 900;
+                font-size: 28px;
+                color: var(--muted);
+              "
+            >
+              2027<span class="eyebrow" style="align-self: center">à venir</span>
+            </div>
+          </div>
+          <div class="note" style="left: 10px; top: 410px; width: 370px; height: 64px"></div>
+          <div class="pin" style="left: 352px; top: 400px">A</div>
+          <div class="nav">
+            <div><i></i>Course</div>
+            <div><i></i>Live</div>
+            <div class="on"><i></i>Archives</div>
+            <div><i></i>Compte</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Archived race, end state -->
+      <div class="col">
+        <div class="cap">
+          <b>2 · Mode course de 2026</b>Adresse <code>/archives/lepin-2026</code>. Le même écran que
+          le live d'hier, figé à la fin. Bandeau « Archive » pour ne pas le confondre avec le live.
+          Pas d'étoile de suivi, pas de pointage.
+        </div>
+        <div class="phone">
+          <div class="top"><span class="logo">LAST LOOP</span><span>FR</span></div>
+          <div class="body">
+            <div class="archbar"><a>← Archives</a><span>Archive · 15 déc. 2026</span></div>
+            <div class="ticker">
+              <div><small>Boucle</small><strong>5</strong></div>
+              <div class="t-forest"><strong>1</strong><small>finisher</small></div>
+            </div>
+            <div class="tabs">
+              <div class="on">Carte</div>
+              <div>Coureurs</div>
+              <div>Fil</div>
+            </div>
+            <div class="box">
+              <div class="map">
+                <svg width="100%" height="100%" viewBox="0 0 356 250">
+                  <g fill="none" stroke="#d8d1bf" stroke-width="1.2">
+                    <path d="M-10 60 C80 20 160 90 380 40" />
+                    <path d="M-10 110 C90 70 170 140 380 90" />
+                    <path d="M-10 160 C100 120 180 190 380 140" />
+                    <path d="M-10 210 C110 170 190 240 380 190" />
+                  </g>
+                  <path
+                    d="M90 190 L200 20 L265 100 Z"
+                    fill="none"
+                    stroke="#a8572f"
+                    stroke-width="3.5"
+                  />
+                  <circle cx="90" cy="190" r="9" fill="#22281c" stroke="#fff" stroke-width="2" />
+                  <text
+                    x="90"
+                    y="194"
+                    text-anchor="middle"
+                    font-family="IBM Plex Mono"
+                    font-size="9"
+                    fill="#fff"
+                    font-weight="700"
+                  >
+                    A
+                  </text>
+                </svg>
+              </div>
+              <div
+                style="
+                  border-top: 2px solid var(--ink);
+                  padding: 10px 16px;
+                  font-family: var(--mono);
+                  font-size: 12px;
+                  color: var(--muted);
+                "
+              >
+                5,80 km · 250 m de D+
+              </div>
+            </div>
+          </div>
+          <div class="replay">
+            <div class="rp-head">
+              <div class="play">▶</div>
+              <div class="rp-time">
+                <strong>Fin · 14:15</strong>Alice seule debout après 5 boucles
+              </div>
+              <div class="speed"><span>×60</span><span class="on">×300</span><span>×900</span></div>
+            </div>
+            <div class="track">
+              <div class="rail"></div>
+              <div class="fill" style="width: 100%"></div>
+              <div class="tick" style="left: 0%"></div>
+              <div class="tick" style="left: 20%"></div>
+              <div class="tick" style="left: 40%"></div>
+              <div class="tick" style="left: 60%"></div>
+              <div class="tick" style="left: 80%"></div>
+              <div class="tick" style="left: 100%"></div>
+              <div class="ev" style="left: 20%"></div>
+              <div class="ev" style="left: 40%"></div>
+              <div class="ev" style="left: 80%"></div>
+              <div class="knob" style="left: 100%"></div>
+            </div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-family: var(--mono);
+                font-size: 9px;
+                color: var(--muted);
+                margin-top: -6px;
+              "
+            >
+              <span>Départ</span><span>B1</span><span>B2</span><span>B3</span><span>B4</span
+              ><span>B5</span>
+            </div>
+          </div>
+          <div class="note" style="left: 8px; top: 72px; width: 374px; height: 42px"></div>
+          <div class="pin" style="left: 352px; top: 62px">B</div>
+          <div class="note" style="left: 4px; top: 640px; width: 382px; height: 134px"></div>
+          <div class="pin" style="left: 356px; top: 630px">C</div>
+          <div class="nav">
+            <div><i></i>Course</div>
+            <div><i></i>Live</div>
+            <div class="on"><i></i>Archives</div>
+            <div><i></i>Compte</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Replay in progress -->
+      <div class="col">
+        <div class="cap">
+          <b>3 · Replay en cours</b>On glisse le curseur ou on appuie sur ▶. Tout l'écran se
+          recalcule à l'instant choisi : boucle, compte à rebours du top, coureurs encore en course,
+          points sur la carte.
+        </div>
+        <div class="phone">
+          <div class="top"><span class="logo">LAST LOOP</span><span>FR</span></div>
+          <div class="body">
+            <div class="archbar"><a>← Archives</a><span>Replay · 15 déc. 2026</span></div>
+            <div class="ticker">
+              <div><small>Boucle</small><strong>3</strong></div>
+              <div class="t-sky"><small>Top dans</small><strong>18:04</strong></div>
+              <div class="t-forest"><strong>2</strong><small>en course</small></div>
+            </div>
+            <div class="tabs">
+              <div class="on">Carte</div>
+              <div>Coureurs</div>
+              <div>Fil</div>
+            </div>
+            <div class="box">
+              <div class="map">
+                <svg width="100%" height="100%" viewBox="0 0 356 250">
+                  <g fill="none" stroke="#d8d1bf" stroke-width="1.2">
+                    <path d="M-10 60 C80 20 160 90 380 40" />
+                    <path d="M-10 110 C90 70 170 140 380 90" />
+                    <path d="M-10 160 C100 120 180 190 380 140" />
+                    <path d="M-10 210 C110 170 190 240 380 190" />
+                  </g>
+                  <path
+                    d="M90 190 L200 20 L265 100 Z"
+                    fill="none"
+                    stroke="#a8572f"
+                    stroke-width="3.5"
+                  />
+                  <circle cx="243" cy="73" r="9" fill="#22281c" stroke="#fff" stroke-width="2" />
+                  <text
+                    x="243"
+                    y="77"
+                    text-anchor="middle"
+                    font-family="IBM Plex Mono"
+                    font-size="9"
+                    fill="#fff"
+                    font-weight="700"
+                  >
+                    A
+                  </text>
+                  <circle cx="200" cy="130" r="9" fill="#22281c" stroke="#fff" stroke-width="2" />
+                  <text
+                    x="200"
+                    y="134"
+                    text-anchor="middle"
+                    font-family="IBM Plex Mono"
+                    font-size="9"
+                    fill="#fff"
+                    font-weight="700"
+                  >
+                    B
+                  </text>
+                </svg>
+              </div>
+              <div
+                style="
+                  border-top: 2px solid var(--ink);
+                  padding: 10px 16px;
+                  font-family: var(--mono);
+                  font-size: 12px;
+                  color: var(--muted);
+                "
+              >
+                5,80 km · 250 m de D+
+              </div>
+            </div>
+          </div>
+          <div class="replay">
+            <div class="rp-head">
+              <div class="play">❚❚</div>
+              <div class="rp-time">
+                <strong>Boucle 3 · 11:42</strong>Carla out à la fin de la boucle 2
+              </div>
+              <div class="speed"><span>×60</span><span class="on">×300</span><span>×900</span></div>
+            </div>
+            <div class="track">
+              <div class="rail"></div>
+              <div class="fill" style="width: 48%"></div>
+              <div class="tick" style="left: 0%"></div>
+              <div class="tick" style="left: 20%"></div>
+              <div class="tick" style="left: 40%"></div>
+              <div class="tick" style="left: 60%"></div>
+              <div class="tick" style="left: 80%"></div>
+              <div class="tick" style="left: 100%"></div>
+              <div class="ev" style="left: 20%"></div>
+              <div class="ev" style="left: 40%"></div>
+              <div class="ev" style="left: 80%"></div>
+              <div class="knob" style="left: 48%"></div>
+            </div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-family: var(--mono);
+                font-size: 9px;
+                color: var(--muted);
+                margin-top: -6px;
+              "
+            >
+              <span>Départ</span><span>B1</span><span>B2</span><span>B3</span><span>B4</span
+              ><span>B5</span>
+            </div>
+          </div>
+          <div class="nav">
+            <div><i></i>Course</div>
+            <div><i></i>Live</div>
+            <div class="on"><i></i>Archives</div>
+            <div><i></i>Compte</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Runners tab at T -->
+      <div class="col">
+        <div class="cap">
+          <b>4 · Coureurs à 11:42</b>Le classement est celui de l'instant du curseur. Un coureur pas
+          encore éliminé à cet instant est encore « en course », avec sa progression dans la boucle.
+        </div>
+        <div class="phone">
+          <div class="top"><span class="logo">LAST LOOP</span><span>FR</span></div>
+          <div class="body">
+            <div class="archbar"><a>← Archives</a><span>Replay · 15 déc. 2026</span></div>
+            <div class="ticker">
+              <div><small>Boucle</small><strong>3</strong></div>
+              <div class="t-sky"><small>Top dans</small><strong>18:04</strong></div>
+              <div class="t-forest"><strong>2</strong><small>en course</small></div>
+            </div>
+            <div class="tabs">
+              <div>Carte</div>
+              <div class="on">Coureurs</div>
+              <div>Fil</div>
+            </div>
+            <ul class="list box">
+              <li>
+                <b>1</b><span class="av"></span><span style="flex: 1; font-weight: 600">Alice</span
+                ><span class="bar"><i style="width: 62%"></i></span><span>B3</span>
+              </li>
+              <li>
+                <b>1</b><span class="av"></span><span style="flex: 1; font-weight: 600">Bob</span
+                ><span class="bar"><i style="width: 41%"></i></span><span>B3</span>
+              </li>
+              <li>
+                <b>3</b><span class="av"></span><span style="flex: 1; font-weight: 600">Carla</span
+                ><span class="out">OUT · B2</span>
+              </li>
+              <li>
+                <b>4</b><span class="av"></span><span style="flex: 1; font-weight: 600">Dan</span
+                ><span class="out">OUT · B1</span>
+              </li>
+            </ul>
+          </div>
+          <div class="replay">
+            <div class="rp-head">
+              <div class="play">❚❚</div>
+              <div class="rp-time">
+                <strong>Boucle 3 · 11:42</strong>Carla out à la fin de la boucle 2
+              </div>
+              <div class="speed"><span>×60</span><span class="on">×300</span><span>×900</span></div>
+            </div>
+            <div class="track">
+              <div class="rail"></div>
+              <div class="fill" style="width: 48%"></div>
+              <div class="tick" style="left: 0%"></div>
+              <div class="tick" style="left: 20%"></div>
+              <div class="tick" style="left: 40%"></div>
+              <div class="tick" style="left: 60%"></div>
+              <div class="tick" style="left: 80%"></div>
+              <div class="tick" style="left: 100%"></div>
+              <div class="ev" style="left: 20%"></div>
+              <div class="ev" style="left: 40%"></div>
+              <div class="ev" style="left: 80%"></div>
+              <div class="knob" style="left: 48%"></div>
+            </div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-family: var(--mono);
+                font-size: 9px;
+                color: var(--muted);
+                margin-top: -6px;
+              "
+            >
+              <span>Départ</span><span>B1</span><span>B2</span><span>B3</span><span>B4</span
+              ><span>B5</span>
+            </div>
+          </div>
+          <div class="nav">
+            <div><i></i>Course</div>
+            <div><i></i>Live</div>
+            <div class="on"><i></i>Archives</div>
+            <div><i></i>Compte</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="width: 1648px; margin-top: 20px">
+      <div class="legend" style="font-size: 13px">
+        <b style="font-family: var(--display); font-size: 18px; text-transform: uppercase"
+          >Repères</b
+        ><br />
+        <span>A</span>Le bouton qui ouvre le replay depuis Archives.<br />
+        <span>B</span>Le bandeau qui distingue l'archive du live.<br />
+        <span>C</span>Le curseur : un trait par top horaire, un losange par élimination. Glisser, ou
+        ▶ à ×60, ×300 ou ×900.
+      </div>
+    </div>
+  </body>
+</html>

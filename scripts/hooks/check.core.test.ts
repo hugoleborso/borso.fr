@@ -30,7 +30,7 @@ describe('selectChecksFor', () => {
 
 describe('renderOutcome', () => {
   it('refuses with every refusal line, tagged by rule, and says nothing ran before a tool', () => {
-    const outcome = renderOutcome('PreToolUse', [
+    const outcome = renderOutcome({ hook_event_name: 'PreToolUse' }, [
       refuse('no-prettier', 'ran Prettier', ['Use oxfmt.']),
       { kind: 'context', text: 'ignored once something refuses' },
     ]);
@@ -46,14 +46,16 @@ describe('renderOutcome', () => {
   });
 
   it('refuses after a tool ran without claiming that nothing ran', () => {
-    expect(renderOutcome('PostToolUse', [refuse('lint', 'broke a rule', ['Fix it.'])]).stderr).toBe(
-      '[lint] Fix it.\n',
-    );
+    expect(
+      renderOutcome({ hook_event_name: 'PostToolUse' }, [
+        refuse('lint', 'broke a rule', ['Fix it.']),
+      ]).stderr,
+    ).toBe('[lint] Fix it.\n');
   });
 
   it('blocks a stop with every reason', () => {
     expect(
-      renderOutcome('Stop', [
+      renderOutcome({ hook_event_name: 'Stop' }, [
         { kind: 'block', reason: 'first' },
         { kind: 'block', reason: 'second' },
       ]),
@@ -67,7 +69,7 @@ describe('renderOutcome', () => {
 
   it('joins every context for the event that fired', () => {
     expect(
-      renderOutcome('PostToolUse', [
+      renderOutcome({ hook_event_name: 'PostToolUse' }, [
         { kind: 'context', text: 'a' },
         PASS,
         { kind: 'context', text: 'b' },
@@ -81,24 +83,23 @@ describe('renderOutcome', () => {
     });
   });
 
-  it('hands back the rewritten input of a repairing check beside every note', () => {
+  it('hands back the call with its command rewritten, beside every note', () => {
     expect(
-      renderOutcome('PreToolUse', [
-        { kind: 'context', text: 'a' },
-        {
-          kind: 'rewrite',
-          updatedInput: { command: 'set -o pipefail; git push | tail' },
-          text: 'b',
-        },
-      ]).stdout,
+      renderOutcome(
+        { hook_event_name: 'PreToolUse', tool_input: { command: 'git push | tail', timeout: 5 } },
+        [
+          { kind: 'context', text: 'a' },
+          { kind: 'rewrite', command: 'set -o pipefail; git push | tail', text: 'b' },
+        ],
+      ).stdout,
     ).toBe(
       '{"hookSpecificOutput":{"hookEventName":"PreToolUse",' +
-        '"updatedInput":{"command":"set -o pipefail; git push | tail"},"additionalContext":"a\\n\\nb"}}',
+        '"updatedInput":{"command":"set -o pipefail; git push | tail","timeout":5},"additionalContext":"a\\n\\nb"}}',
     );
   });
 
   it('prints nothing when every check passes', () => {
-    expect(renderOutcome('PreToolUse', [PASS])).toEqual({
+    expect(renderOutcome({ hook_event_name: 'PreToolUse' }, [PASS])).toEqual({
       exitCode: 0,
       stdout: '',
       stderr: '',

@@ -4,6 +4,7 @@ export type RouteName =
   | 'spectator'
   | 'admin'
   | 'archives'
+  | 'archived-race'
   | 'account'
   | 'shotgun'
   | 'payment'
@@ -24,6 +25,7 @@ export interface Route {
 }
 
 const RUNNER_PATH_PREFIX = '/r/';
+const ARCHIVED_RACE_PATH_PREFIX = '/archives/';
 const RUNNER_SLUG_PATTERN = /^[a-z0-9-]+$/;
 const TEAM_JOIN_PATH_PREFIX = '/e/';
 const TEAM_JOIN_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{4}$/;
@@ -58,6 +60,12 @@ function parseTeamJoinRoute(pathname: string): Route {
   };
 }
 
+function parseArchivedRaceRoute(pathname: string): Route {
+  const editionSlug = pathname.slice(ARCHIVED_RACE_PATH_PREFIX.length);
+  if (!RUNNER_SLUG_PATTERN.test(editionSlug)) return NOT_FOUND;
+  return { name: 'archived-race', runnerSlug: '', editionSlug, teamCode: '' };
+}
+
 function parseRunnerRoute(pathname: string): Route {
   const path = pathname.slice(RUNNER_PATH_PREFIX.length);
   const separatorIndex = path.indexOf(RUNNER_PATH_SEPARATOR);
@@ -79,6 +87,7 @@ export function parseRoute(pathname: string): Route {
   const named = ROUTE_BY_PATH[pathname];
   if (named !== undefined) return { name: named, runnerSlug: '', editionSlug: '', teamCode: '' };
   if (pathname.startsWith(TEAM_JOIN_PATH_PREFIX)) return parseTeamJoinRoute(pathname);
+  if (pathname.startsWith(ARCHIVED_RACE_PATH_PREFIX)) return parseArchivedRaceRoute(pathname);
   if (!pathname.startsWith(RUNNER_PATH_PREFIX)) return NOT_FOUND;
   return parseRunnerRoute(pathname);
 }

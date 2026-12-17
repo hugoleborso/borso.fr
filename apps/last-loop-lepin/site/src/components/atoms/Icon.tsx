@@ -9,6 +9,7 @@ export type IconName =
   | 'chevron-left'
   | 'chevron-right'
   | 'copy'
+  | 'layers'
   | 'live'
   | 'lock'
   | 'check-circle'
@@ -59,6 +60,12 @@ const SHAPES_BY_NAME: Readonly<Record<IconName, ReactNode>> = {
     <>
       <rect x="8" y="8" width="12" height="12" />
       <path d="M16 8V4H4v12h4" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="M12 3 3 8l9 5 9-5Z" />
+      <path d="M3 12.5l9 5 9-5M3 17l9 5 9-5" />
     </>
   ),
   live: (

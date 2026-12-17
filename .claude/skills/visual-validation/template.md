@@ -19,14 +19,14 @@ You are validating a feature spec against a running implementation.
 INPUTS:
 - spec_path:    {{spec_path}}        # e.g. docs/features/borso-fr/mondrian-atelier/spec/spec.md
 - dev_url:      {{dev_url}}          # e.g. http://localhost:5173/art/mondrian/, plus the seeded sign-in
-- report_path:  {{report_path}}      # absolute path you must write to
-- evidence_dir: {{evidence_dir}}     # absolute path; save all screenshots here
+- report_path:  {{report_path}}      # relative to the repository root, written in your worktree
+- evidence_dir: {{evidence_dir}}     # relative to the repository root; save all screenshots there, in your worktree
 - fail_url:     {{fail_url}}         # URL folder a FAIL row cites its screenshot under
 - design_path:  {{design_path}}      # only when the spec links a design artifact; omit the line otherwise
 - design_screenshots: {{design_screenshots}}  # rendered boards of that design, when the emulator ran; omit the line otherwise
 - rows_to_check: {{rows_to_check}}  # `all` on the feature's first run; otherwise the spec rows listed below
 
-Read the spec, build the assertion list per your standard, drive agent-browser, capture evidence inside evidence_dir as absolute paths, and write the report at report_path. When rows_to_check is not `all`, check only those rows and name the previous report this one continues. Return only the report path.
+Read the spec, build the assertion list per your standard, drive agent-browser, capture evidence inside evidence_dir as absolute paths under your worktree, and write the report at report_path. When rows_to_check is not `all`, check only those rows and name the previous report this one continues. Return only the report path.
 
 Do not ask the user questions. Do not summarise the implementation. Do not skip the edge cases of the rows you check.
 ```

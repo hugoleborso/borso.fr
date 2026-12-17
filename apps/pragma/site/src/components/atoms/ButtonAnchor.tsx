@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import { type ButtonVariantProps, buttonVariants, DEFAULT_BUTTON_VARIANT } from './button.variants';
 import { composeClassName } from './class-name.utils';
+import { NEW_TAB_ATTRIBUTES } from './new-tab.utils';
 
 export interface ButtonAnchorProps extends ButtonVariantProps {
   readonly href: string;
@@ -10,8 +11,6 @@ export interface ButtonAnchorProps extends ButtonVariantProps {
   readonly className?: string;
   readonly title?: string;
 }
-
-const NEW_TAB_ATTRIBUTES = { target: '_blank', rel: 'noreferrer noopener' } as const;
 
 // @FollowsBlueprint atom-variant
 export function ButtonAnchor({

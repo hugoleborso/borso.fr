@@ -62,7 +62,30 @@
     "loops-and-starters": "{{loops}} loops · {{starters}} starters",
     "podium-label": "{{edition}} top 5",
     "standing": "Standing",
-    "upcoming": "Coming up"
+    "upcoming": "Coming up",
+    "replay": "Replay the race"
+  },
+  "archived-race": {
+    "back": "Archives",
+    "banner-archive": "Archive · {{date}}",
+    "banner-replay": "Replay · {{date}}",
+    "not-archived": "This edition is not in the archives.",
+    "replay-label": "Race replay",
+    "play": "Play the replay",
+    "pause": "Pause the replay",
+    "speed": "Replay speed",
+    "speed-value": "×{{speed}}",
+    "cursor": "Replay instant",
+    "loop-at": "Loop {{loop}} · {{clock}}",
+    "end-at": "End · {{clock}}",
+    "loop-mark": "L{{loop}}",
+    "caption": {
+      "start": "Race start",
+      "out": "{{name}} out after loop {{loop}}",
+      "did-not-start": "{{name}} did not start",
+      "finish_one": "{{names}}, last one standing after {{loop}} loops",
+      "finish_other": "{{names}}, standing after {{loop}} loops"
+    }
   },
   "runner-profile": {
     "not-found": "Runner not found.",
@@ -128,7 +151,8 @@
   },
   "elevation": {
     "unavailable": "Elevation unavailable",
-    "aria-label": "Elevation profile of the loop"
+    "aria-label": "Elevation profile of the loop",
+    "altitude": "{{metres}} m"
   },
   "correction-banner": {
     "message": "Punch corrected at {{time}}"
@@ -809,5 +833,16 @@
   },
   "footer": {
     "privacy": "Privacy"
+  },
+  "form-gap": {
+    "missing": "Still missing: {{fields}}.",
+    "invalid": "To fix: {{fields}}.",
+    "team-name": "the team name",
+    "birth-date": "your date of birth",
+    "emergency-name": "the emergency contact name",
+    "emergency-phone": "the emergency contact phone",
+    "phone": "your phone",
+    "licence-or-pps": "your licence or PPS number",
+    "waiver": "the signed release"
   }
 }

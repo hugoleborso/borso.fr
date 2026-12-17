@@ -1,7 +1,6 @@
 import { buildBibText } from '@domain/bib-label.core';
-import { totalHourlyTops } from '../edition/edition.core';
+import { loopDurationMs, totalHourlyTops } from '@domain/race-clock.core';
 import type { RaceEdition } from '../edition/edition.types';
-import { loopDurationMs } from '../punch/punch.core';
 import type { LoopPunch } from '../punch/punch.types';
 import type { RankedRunner } from './ranking.types';
 

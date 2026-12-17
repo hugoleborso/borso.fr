@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Simple Icons
+
+The path data of the `instagram`, `google` and `apple` glyphs in `site/src/components/atoms/InterfaceGlyphs.tsx` is copied from Simple Icons (https://simpleicons.org), version 16.41.0, under CC0 1.0, which asks for no notice. It is listed here so the source stays findable. The marks themselves remain trademarks of Instagram, Google and Apple, used only to name their own services.
+
 ## Lucide
 
 The path data of these glyphs in `site/src/components/atoms/Icon.tsx` is copied from Lucide (https://lucide.dev), version 1.52: `arrowR` (arrow-right), `fingerprint` (fingerprint-pattern), `unlink`, `expand`, `bulb` (lightbulb), `reorder` (arrow-down-up), `swap` (arrow-left-right), `clipboard`, `camera`, `refresh` (refresh-cw), `minus`, `pint` (beer), `gift`, `ticket`, `shirt`, `mapPin` (map-pin), `clock` and `userPlus` (user-plus). Lucide is distributed under the ISC licence:

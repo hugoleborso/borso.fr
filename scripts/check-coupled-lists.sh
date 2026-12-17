@@ -35,8 +35,8 @@ fail() {
 
 # The formatter the repository tells you to run used to be checked here: the
 # agent harness rewrote `pnpm exec prettier` into a build of its own. Prettier
-# is gone and oxfmt replaced it. A Prettier call is now refused before it runs,
-# by scripts/hooks/checks/no-prettier.core.ts. See
+# is gone and oxfmt replaced it. In a hosted session `prettier` runs oxfmt,
+# linked by scripts/install-repo-deps.sh. See
 # docs/adr/2026-10-27T2320-oxlint-and-oxfmt-replace-eslint-and-prettier.md.
 
 # 5. pragma's preview clone and the decision that sets it.

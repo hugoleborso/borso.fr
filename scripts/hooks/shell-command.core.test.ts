@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { listShellCalls, stripHeredocBodies, stripStringBodies } from './shell-command.core.ts';
+import {
+  listCommandSpans,
+  listShellCalls,
+  stripHeredocBodies,
+  stripStringBodies,
+} from './shell-command.core.ts';
 
 // @FollowsBlueprint test-pure-unit
 function listSimpleCommands(command: string): { name: string; args: string[] }[] {
@@ -209,5 +214,16 @@ describe('stripHeredocBodies, for a hook that reads quoted flag values', () => {
     expect(stripHeredocBodies("gh pr create --body \"x\" <<'EOF'\nbody\nEOF\necho 'y'\n")).toBe(
       'gh pr create --body "x" \necho \'y\'\n',
     );
+  });
+});
+
+describe('listCommandSpans, for a hook that rewrites one command in place', () => {
+  it('gives each named command its raw words and the span that holds its redirects', () => {
+    const command = 'X=1; ( git -C "$W" checkout -- a 2>&1 | tail )';
+    expect(listCommandSpans(command)).toEqual([
+      { start: 7, end: 37, words: ['git', '-C', '"$W"', 'checkout', '--', 'a'] },
+      { start: 40, end: 44, words: ['tail'] },
+    ]);
+    expect(command.slice(7, 37)).toBe('git -C "$W" checkout -- a 2>&1');
   });
 });

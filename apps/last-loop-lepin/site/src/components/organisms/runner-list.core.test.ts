@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { RankedRunnerDto, RunnerStatusDto } from '../../lib/race.types';
-import { countRunnerList, filterRunnerList, selectRaceKind } from './runner-list.core';
+import {
+  countRunnerList,
+  filterRunnerList,
+  listRunnerListFilters,
+  selectRaceKind,
+} from './runner-list.core';
 
 function runner(
   slug: string,
@@ -112,5 +117,13 @@ describe('selectRaceKind', () => {
 
   it('falls back to solo when the edition has no relay team', () => {
     expect(selectRaceKind('relay', 0)).toBe('solo');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('listRunnerListFilters', () => {
+  it('offers the followed filter only where following is possible', () => {
+    expect(listRunnerListFilters(true)).toEqual(['all', 'followed', 'out']);
+    expect(listRunnerListFilters(false)).toEqual(['all', 'out']);
   });
 });

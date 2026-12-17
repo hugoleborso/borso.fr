@@ -1,22 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { RaceEdition } from '../edition/edition.types';
-import type { LoopPunch } from '../punch/punch.types';
 import { fastestLap } from './fastest-lap.core';
+import type { StandingsEdition, StandingsPunch } from './standings.types';
 
-const EDITION: RaceEdition = {
+const EDITION: StandingsEdition = {
   slug: 'lepin-2026',
-  displayName: '2026',
   startsAt: new Date('2026-09-19T06:00:00+02:00'),
   endsAt: new Date('2026-09-19T22:00:00+02:00'),
-  sunriseAt: new Date('2026-09-19T07:15:00+02:00'),
-  sunsetAt: new Date('2026-09-19T19:45:00+02:00'),
   intervalMinutes: 60,
-  gpx: {
-    distanceMeters: 5800,
-    elevationGainMeters: 250,
-    trackJson: { points: [{ lat: 45.55, lng: 5.78 }] },
-    startLatLng: { lat: 45.55, lng: 5.78 },
-  },
   status: 'live',
 };
 
@@ -25,21 +15,12 @@ function buildPunch(
   loopIndex: number,
   finishedAtIso: string,
   voidedAtIso: string | null = null,
-): LoopPunch {
+): StandingsPunch {
   return {
-    id: `${runnerSlug}-${loopIndex}`,
-    editionSlug: 'lepin-2026',
     runnerSlug,
     loopIndex,
     finishedAt: new Date(finishedAtIso),
-    correctedAt: null,
     voidedAt: voidedAtIso === null ? null : new Date(voidedAtIso),
-    source: 'admin',
-    clientLat: null,
-    clientLng: null,
-    clientAccuracyM: null,
-    distanceFromCenterM: null,
-    userAgent: null,
     ranByAccountId: null,
   };
 }
@@ -131,7 +112,7 @@ describe('fastestLap', () => {
       buildPunch('alice', 2, '2026-09-19T07:44:00+02:00'),
     ];
     const shuffled = [sorted[2], sorted[0], sorted[1]].filter(
-      (punch): punch is LoopPunch => punch !== undefined,
+      (punch): punch is StandingsPunch => punch !== undefined,
     );
     expect(fastestLap(EDITION, shuffled)).toEqual(fastestLap(EDITION, sorted));
   });

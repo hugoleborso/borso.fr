@@ -21,7 +21,6 @@ import { mockupReadsVisualRules } from './checks/mockup-reads-visual-rules.core.
 import { noBroadKill } from './checks/no-broad-kill.core.ts';
 import { noDiscardingReset } from './checks/no-discarding-reset.core.ts';
 import { noHandDrawnArt } from './checks/no-hand-drawn-art.core.ts';
-import { noPrettier } from './checks/no-prettier.core.ts';
 import { noRelayedMergeClearance } from './checks/no-relayed-merge-clearance.core.ts';
 import { noSharedCheckoutSwitch } from './checks/no-shared-checkout-switch.core.ts';
 import { noSwallowedPush } from './checks/no-swallowed-push.core.ts';
@@ -29,6 +28,7 @@ import { noTestDoubleDash } from './checks/no-test-double-dash.core.ts';
 import { notificationGetsNoReply } from './checks/notification-gets-no-reply.core.ts';
 import { onePullRequestPerSession } from './checks/one-pull-request-per-session.core.ts';
 import { screensShown } from './checks/screens-shown.core.ts';
+import { screenshotPageHealth } from './checks/screenshot-page-health.core.ts';
 import { sessionEnv } from './checks/session-env.core.ts';
 import { sessionStart } from './checks/session-start.core.ts';
 import { specBriefRunsASkill } from './checks/spec-brief-runs-a-skill.core.ts';
@@ -45,9 +45,8 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     apiChangeNeedsValidation,
     noBroadKill,
     noTestDoubleDash,
-    noPrettier,
-    noSwallowedPush,
     noDiscardingReset,
+    noSwallowedPush,
     noSharedCheckoutSwitch,
     subagentNoStaging,
     githubPrBody,
@@ -71,6 +70,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     emptyChecksMeansConflict,
     knowledgeTriggersAfterTool,
     notificationGetsNoReply,
+    screenshotPageHealth,
   ],
   PostToolUseFailure: [knowledgeTriggersOnFailure],
   Stop: [screensShown],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildConcertCalendarUrl,
+  buildGoogleCalendarUrl,
   buildVenueMapUrl,
   formatTicketDate,
   PRIZE_ICON_GLYPH,
@@ -67,5 +68,34 @@ describe('the concert ticket', () => {
     expect(buildConcertCalendarUrl('', 'abc')).toBe(
       '/api/concert-registrations/concerts/abc/calendar',
     );
+  });
+
+  it('prefills a Google Calendar event with the summary, the two-hour slot in UTC, the venue and the message', () => {
+    const url = new URL(
+      buildGoogleCalendarUrl({
+        date: '2026-12-20T19:30:00.000Z',
+        venue: 'Le Pop In',
+        message: 'Entrée libre',
+      }),
+    );
+    expect(`${url.origin}${url.pathname}`).toBe('https://calendar.google.com/calendar/render');
+    expect(Object.fromEntries(url.searchParams)).toStrictEqual({
+      action: 'TEMPLATE',
+      text: 'pragma · Le Pop In',
+      dates: '20261220T193000Z/20261220T213000Z',
+      location: 'Le Pop In',
+      details: 'Entrée libre',
+    });
+  });
+
+  it('leaves the location and the details out of the Google Calendar event when the concert has none', () => {
+    const url = new URL(
+      buildGoogleCalendarUrl({ date: '2026-12-20T19:30:00.000Z', venue: null, message: null }),
+    );
+    expect(Object.fromEntries(url.searchParams)).toStrictEqual({
+      action: 'TEMPLATE',
+      text: 'pragma',
+      dates: '20261220T193000Z/20261220T213000Z',
+    });
   });
 });

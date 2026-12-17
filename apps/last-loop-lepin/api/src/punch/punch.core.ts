@@ -1,9 +1,6 @@
 import { canSelfPunch } from '@domain/self-punch-authority.core';
 import { selectPunchLoopIndex } from '@domain/punch-loop.core';
 import type { RaceEdition } from '../edition/edition.types';
-import type { LoopPunch } from './punch.types';
-
-const MILLISECONDS_PER_MINUTE = 60_000;
 
 export type PunchTimingRejectReason = 'race-not-started' | 'race-finished';
 
@@ -30,31 +27,6 @@ export function validatePunchTiming(edition: RaceEdition, now: Date): PunchValid
     return { ok: false, reason: 'race-finished' };
   }
   return { ok: true, loopIndex: selectPunchLoopIndex(edition, now.getTime()) };
-}
-
-export function hourlyTopOfLoopMs(edition: RaceEdition, loopIndex: number): number {
-  const intervalMs = edition.intervalMinutes * MILLISECONDS_PER_MINUTE;
-  return edition.startsAt.getTime() + (loopIndex - 1) * intervalMs;
-}
-
-export function loopDurationMs(edition: RaceEdition, punch: LoopPunch): number | null {
-  const elapsedSinceOwnHourlyTop =
-    punch.finishedAt.getTime() - hourlyTopOfLoopMs(edition, punch.loopIndex);
-  return elapsedSinceOwnHourlyTop >= 0 ? elapsedSinceOwnHourlyTop : null;
-}
-
-export function lastLoopDurationMs(
-  edition: RaceEdition,
-  runnerSlug: string,
-  punches: readonly LoopPunch[],
-): number | null {
-  const punchesInLoopOrder = punches
-    .filter((punch) => punch.runnerSlug === runnerSlug && punch.voidedAt === null)
-    .toSorted((left, right) => left.loopIndex - right.loopIndex);
-  const deepestPunch = punchesInLoopOrder.at(-1);
-
-  if (deepestPunch === undefined) return null;
-  return loopDurationMs(edition, deepestPunch);
 }
 
 export type SelfPunchRefusalReason = 'not-your-bib' | 'ran-by-required' | 'ran-by-not-in-team';

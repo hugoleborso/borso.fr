@@ -4,6 +4,7 @@ import { apiUrl } from '../../lib/api';
 import { formatRaceDate } from '../../lib/formatters.utils';
 import { useArchivedEditionPodium } from '../../lib/queries/standings';
 import type { RaceEditionDto } from '../../lib/race.types';
+import { composeArchivedRacePath } from '../../routes/archived-race.core';
 import { composeEditionRunnerPath } from '../../routes/route.core';
 import { isOutStanding, selectFinalStanding } from '../../routes/runner-profile.core';
 import { ButtonLink } from '../atoms/ButtonLink';
@@ -99,6 +100,9 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
           })}
         </ol>
       </div>
+      <ButtonLink href={composeArchivedRacePath(edition.slug)} variant="primary">
+        {`▶ ${t('archives.replay')}`}
+      </ButtonLink>
       <div className="grid grid-cols-2 gap-3">
         <ButtonLink
           size="small"

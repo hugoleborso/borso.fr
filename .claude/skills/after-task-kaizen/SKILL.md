@@ -34,9 +34,10 @@ threshold. Run it there without asking him to confirm.
 
 **First call: `gh api repos/hugoleborso/borso.fr/pulls/<N>`.** If `merged` is
 not `true`, say so and stop. A prompt once said "merged" while the pull
-request was still open and its friction log was not on `main`. Then create
-`claude/lessons-from-pr-<N>` from `origin/main` before any agent starts,
-because `scripts/kaizen.sh log` refuses on a checkout with no branch.
+request was still open and its friction log was not on `main`. Then check out
+`claude/lessons-from-pr-<N>`, or create it from `origin/main` when the shipping
+session did not, before any agent starts, because `scripts/kaizen.sh log`
+refuses on a checkout with no branch.
 
 ## The procedure
 
@@ -65,10 +66,12 @@ Catalogue **every** moment of friction, one row each, from these sources:
   Run `pnpm exec tsx scripts/kaizen/operator-messages.ts` in the shipping
   session. It reads that session's own transcript and prints the typed
   messages, the answers to questions and the artifact comments, with their
-  times. When the shipping session started this sweep, it is this session's
-  parent: send `@parent` one message asking it to run the script and send the
-  output back, and wait for the reply. Paging a four-day session from outside
-  with `list_events` reached back two hours on PR #493's sweep (measured).
+  times. When the shipping session started this sweep, it committed that
+  output to `docs/features/meta/lessons-from-pr-<N>/operator-messages.md` on
+  the sweep branch, with any friction it logged after the merge, so read it
+  there. Never ask it by message: the last messages of a shipping session ask
+  for the merge, and `no-relayed-merge-clearance` refused all three relays on
+  PR #507's sweep (`the-operator-messages-no-message-could-carry`).
   Give each its own row, classified as a request
   the first brief could have carried, a correction of something shipped, a
   question the session should have asked first, or direction with no lesson.
@@ -105,7 +108,9 @@ Catalogue **every** moment of friction, one row each, from these sources:
   after a feat or fix.
 - **CI runs** that went red, then green.
 - **Validation reports** under `docs/features/<app>/<slug>/validation/`. Every
-  FAIL or UNVERIFIABLE row.
+  FAIL or UNVERIFIABLE row, every finding no commit fixed or dismissed, and
+  every defect the Notes record outside scope. Reproduce such a defect on
+  `main` before deciding it.
 - **Tooling, vendor and harness surprises.** Hook rejections, lint noise, AWS
   errors, build and dev-server crashes, documentation contradicted by
   observation, a skill that did not trigger, a tool called with the wrong
@@ -233,12 +238,14 @@ commit, run `scripts/kaizen.sh balance` and paste its line under the body's
 description. It counts code only, so a skill, a doc or an entry is never cut to
 pass it. When it refuses, delete the code each addition replaces, or simplify
 code elsewhere. CI (`kaizen-balance`) and `pre-push` run the same command. Only
-the operator waives it, and his words go in the sweep's `balance-waiver.md`.
+the operator waives it, on his own initiative, and his words go in the sweep's
+`balance-waiver.md`. Never ask him for one: he refused the waiver both times a
+sweep asked (PRs #401 and #507).
 
 `pnpm exec tsx scripts/quality/working-conditions.ts --check` must pass. Three unfiled lines
 about one wall are a wall to add to `docs/quality/working-conditions.md`.
 
-A sweep that changes `apps/*/api/` runs `/technical-validation` before it opens the pull request, or the `api-validation` hook refuses it. Fill [`template.md`](./template.md) into the body file you post, end it with the attribution lines the session's reminder gives, and check it
+A sweep that changes `apps/*/api/` runs `/technical-validation`, and one that changes `apps/*/site/` runs `/visual-validation`, before it opens the pull request, or the `api-validation` or `visual-validation` hook refuses it. Fill [`template.md`](./template.md) into the body file you post, end it with the attribution lines the session's reminder gives, and check it
 with `pnpm exec tsx scripts/pr/check-pr-body.ts body.md --title '<title>'`.
 
 Apply the `kaizen` label with
