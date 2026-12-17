@@ -8,7 +8,9 @@ export interface SearchableRegistration {
 const COMBINING_MARKS = /\p{Diacritic}/gu;
 
 function foldForSearch(text: string): string {
-  return text.normalize('NFD').replaceAll(COMBINING_MARKS, '').trim().toLowerCase();
+  const withoutAccents = text.normalize('NFD').replaceAll(COMBINING_MARKS, '').trim();
+  // Stryker disable next-line MethodExpression: equivalent mutant. The search and the name and email go through this same fold, so folding them all to upper case matches the same registrations.
+  return withoutAccents.toLowerCase();
 }
 
 function isMatchingNeedle(registration: SearchableRegistration, needle: string): boolean {
