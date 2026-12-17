@@ -12,6 +12,10 @@ const TECHNICAL_REPORT =
 const VISUAL_REPORT = /^docs\/features\/[^/]+\/[^/]+\/validation\/visual-validation-[^/]+\.md$/u;
 const LISTED_FILES = 3;
 
+function isFrontEndCode(path: string): boolean {
+  return SITE_FILE.test(path) && !isTestFile(path) && !MARKDOWN_FILE.test(path);
+}
+
 function readHeadToCompare(input: HookInput, world: HookWorld): string | null {
   const call = readPullRequestCall(input, world);
   return call?.kind === 'create' ? call.head : null;
@@ -52,17 +56,10 @@ export const apiChangeNeedsValidation: Check = {
     const changed = stdout.split('\n');
     const base = world.run('git', ['merge-base', 'origin/main', comparedHead]).stdout.trim();
     const isCodeChange = changesCode(base, comparedHead, world);
-    const siteFiles = changed.filter(
-      (path) =>
-        SITE_FILE.test(path) &&
-        !isTestFile(path) &&
-        !MARKDOWN_FILE.test(path) &&
-        isCodeChange(path),
+    const codeFiles = changed.filter(
+      (path) => (API_FILE.test(path) || isFrontEndCode(path)) && isCodeChange(path),
     );
-    const codeFiles = [
-      ...changed.filter((path) => API_FILE.test(path) && isCodeChange(path)),
-      ...siteFiles,
-    ];
+    const siteFiles = codeFiles.filter(isFrontEndCode);
     if (codeFiles.length > 0 && !changed.some((path) => TECHNICAL_REPORT.test(path))) {
       return refuse(
         'technical-validation',
