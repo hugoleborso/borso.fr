@@ -41,12 +41,12 @@ export interface FrameSize {
   readonly height: number;
 }
 
-const FRAME_MARGIN = { side: 2, top: 6, viewButtons: 58 } as const;
+const FRAME_MARGIN = { side: 2, layerButtons: 56, viewButtons: 58 } as const;
 
 export function selectLabelFrame({ width, height }: FrameSize): LabelBox {
   return {
     left: FRAME_MARGIN.side,
-    top: FRAME_MARGIN.top,
+    top: FRAME_MARGIN.layerButtons,
     right: width - FRAME_MARGIN.side,
     bottom: height - FRAME_MARGIN.viewButtons,
   };
@@ -66,6 +66,11 @@ export function toFramePoint(
   };
 }
 
+function lowerIntoFrame(box: LabelBox, frame: LabelBox): LabelBox {
+  const drop = Math.max(0, frame.top - box.top);
+  return { ...box, top: box.top + drop, bottom: box.bottom + drop };
+}
+
 // @FollowsBlueprint core-view-projection
 export function placeLabels(
   candidates: readonly LabelCandidate[],
@@ -81,7 +86,8 @@ export function placeLabels(
     };
     const isFree = isBoxWithin(box, frame) && ![...taken].some((other) => isBoxOver(box, other));
     if (!candidate.isInFront || (!isFree && !candidate.isPinned)) return null;
-    taken.add(box);
-    return box;
+    const placed = candidate.isPinned ? lowerIntoFrame(box, frame) : box;
+    taken.add(placed);
+    return placed;
   });
 }
