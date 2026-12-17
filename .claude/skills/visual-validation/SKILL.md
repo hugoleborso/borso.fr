@@ -43,7 +43,9 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
    means stopping them and starting again, as on PR #458, where the
    design-token test refused a class once both were running.
 1. **Parse the argument.** `spec_path = docs/features/<app>/<slug>/spec/spec.md`,
-   and `<app>` is the segment after `docs/features/`.
+   and `<app>` is the segment after `docs/features/`. A kaizen sweep passes its
+   `inventory.md` and names in `rows_to_check` each row whose screen it changed,
+   with the behaviour to see in the row's own words.
 2. **Start the dev server** with `scripts/dev-server.sh start <app>`. It
    prints the site URL and the seeded sign-in. Pass `--as <label>` when
    another agent may run the same app.
