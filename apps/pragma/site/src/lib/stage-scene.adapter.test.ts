@@ -125,7 +125,9 @@ describe('openStageScene', () => {
   it('keeps its last size while its host is hidden, so a flight still frames its object', () => {
     hostSize = { width: 0, height: 0 };
     refit();
-    expect(renderer.setSize).not.toHaveBeenCalledWith(0, 0);
+    hostSize = { width: 400, height: 0 };
+    refit();
+    expect(renderer.setSize).toHaveBeenLastCalledWith(WIDTH, HEIGHT);
     stage.show({ ...SCENERY, selected: 'console' });
     drawFrames();
     expect(renderer.render.mock.lastCall?.[1]).toMatchObject({ aspect: WIDTH / HEIGHT });
