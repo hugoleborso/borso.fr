@@ -100,6 +100,8 @@ export function openStageScene(
   const fly = (view: StageViewKey): void =>
     stageCamera.flyTo(selectViewSight(view, stageCamera.camera.aspect));
   const fitHost = (): void => {
+    const isHostShown = Math.min(host.clientWidth, host.clientHeight) > 0;
+    if (!isHostShown) return;
     renderer.setSize(host.clientWidth, host.clientHeight);
     stageCamera.resize(selectAspect(host.clientWidth, host.clientHeight));
     requestRender();

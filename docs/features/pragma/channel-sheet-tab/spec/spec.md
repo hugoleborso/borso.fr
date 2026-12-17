@@ -20,7 +20,7 @@ asked for both on 2026-12-17.
 4. A tap on a channel opens the **Gear** tab with the source's card and flies
    the camera to it, as it did before. Closing the card returns to the gear
    list.
-5. The stage stays loaded while the **Channels** tab shows, so going back to
+5. The stage stays loaded, and keeps its last size, while the **Channels** tab shows, so going back to
    **Gear** does not load the scene again.
 6. The **Channels** tab carries a *Copy the channels* button. It puts plain text
    on the clipboard and says *Channels copied.* for two seconds, or says the browser
