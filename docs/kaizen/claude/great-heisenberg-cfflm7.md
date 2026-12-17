@@ -7,3 +7,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-16 16:24] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base commit or the guard rule (where: Agent)
 - [2026-12-16 16:24] `hook:agent-runs-in-worktree` a subagent call has no worktree isolation (where: Agent)
 - [2026-12-16 16:24] `main` isolation worktree was denied by the permission prompt, and the agent-runs-in-worktree hook refused the call without isolation, so no validator agent could run. (where: Agent tool, technical-validator dispatch)
+- [2026-12-17 09:03] `main` auto mode classifier denied the remote validator as Undermining Oversight, after the worktree dispatch was denied again on resume; the operator said he does not want to be asked. (where: Agent tool, technical-validator with isolation remote)
