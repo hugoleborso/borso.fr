@@ -66,11 +66,6 @@ export function toFramePoint(
   };
 }
 
-function lowerIntoFrame(box: LabelBox, frame: LabelBox): LabelBox {
-  const drop = Math.max(0, frame.top - box.top);
-  return { ...box, top: box.top + drop, bottom: box.bottom + drop };
-}
-
 // @FollowsBlueprint core-view-projection
 export function placeLabels(
   candidates: readonly LabelCandidate[],
@@ -86,7 +81,8 @@ export function placeLabels(
     };
     const isFree = isBoxWithin(box, frame) && ![...taken].some((other) => isBoxOver(box, other));
     if (!candidate.isInFront || (!isFree && !candidate.isPinned)) return null;
-    const placed = candidate.isPinned ? lowerIntoFrame(box, frame) : box;
+    const drop = candidate.isPinned ? Math.max(0, frame.top - box.top) : 0;
+    const placed = { ...box, top: box.top + drop, bottom: box.bottom + drop };
     taken.add(placed);
     return placed;
   });
