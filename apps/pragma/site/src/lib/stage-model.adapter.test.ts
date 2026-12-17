@@ -1,3 +1,4 @@
+import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import {
   Box3Helper,
   CurvePath,
@@ -17,6 +18,7 @@ import { buildStageModel, type StageModel } from './stage-model.adapter';
 const SCENERY: StageScenery = {
   selected: null,
   litObjects: null,
+  listedObjects: STAGE_OBJECTS,
   areCablesShown: true,
   areMusiciansShown: true,
 };
@@ -83,6 +85,17 @@ describe('buildStageModel', () => {
     };
     expect(readOpacity('cable-3')).toMatchObject({ opacity: 1 });
     expect(readOpacity('cable-1')).toMatchObject({ opacity: 0.12 });
+  });
+
+  it("hides a band object no gear item stands for, and keeps the venue's", () => {
+    model.show({ ...SCENERY, listedObjects: ['console'] });
+    model.hideOverheadFrom(1);
+    expect(model.root.getObjectByName('guitar-music-stand')?.visible).toBe(false);
+    expect(model.root.getObjectByName('cable-3')?.visible).toBe(false);
+    expect(model.root.getObjectByName('console')?.visible).toBe(true);
+    expect(model.root.getObjectByName('left-wall-socket')?.visible).toBe(true);
+    expect(model.root.getObjectByName('stage-lights')?.visible).toBe(true);
+    expect(model.pick(aimAt(model, 'guitar-music-stand'))).not.toBe('guitar-music-stand');
   });
 
   it('hides the musicians on their own', () => {

@@ -1,3 +1,4 @@
+import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StageScenery } from './stage-interaction.core';
 import {
@@ -38,6 +39,7 @@ vi.mock('three', async (importOriginal) => ({
 const SCENERY: StageScenery = {
   selected: null,
   litObjects: null,
+  listedObjects: STAGE_OBJECTS,
   areCablesShown: true,
   areMusiciansShown: true,
 };

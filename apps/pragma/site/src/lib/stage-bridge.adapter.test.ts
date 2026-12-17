@@ -1,3 +1,4 @@
+import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStageBridge } from './stage-bridge.adapter';
 import type { StageScenery } from './stage-interaction.core';
@@ -11,6 +12,7 @@ vi.mock('./stage-scene.adapter', () => ({ openStageScene: drawnScene.open }));
 const SCENERY: StageScenery = {
   selected: 'console',
   litObjects: null,
+  listedObjects: STAGE_OBJECTS,
   areCablesShown: true,
   areMusiciansShown: true,
 };

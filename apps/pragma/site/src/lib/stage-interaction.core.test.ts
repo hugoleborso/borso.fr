@@ -5,10 +5,12 @@ import {
   isHovering,
   isLayerShown,
   isNodeShown,
+  isObjectDrawn,
   isOverhead,
   isTap,
   isOverheadShown,
   listHaloedObjects,
+  pairStageObjects,
   type StageScenery,
   selectAspect,
   selectCableLook,
@@ -22,6 +24,7 @@ import {
 const SCENERY: StageScenery = {
   selected: null,
   litObjects: null,
+  listedObjects: [],
   areCablesShown: true,
   areMusiciansShown: true,
 };
@@ -177,5 +180,25 @@ describe('areAllOpaque', () => {
   it('needs every side of a thing to be opaque', () => {
     expect(areAllOpaque([{ transparent: false }, { transparent: false }])).toBe(true);
     expect(areAllOpaque([{ transparent: false }, { transparent: true }])).toBe(false);
+  });
+});
+
+describe('isObjectDrawn', () => {
+  it('draws a band object only while a gear item stands for it', () => {
+    expect(isObjectDrawn('guitar-music-stand', SCENERY)).toBe(false);
+    expect(isObjectDrawn('guitar-music-stand', { listedObjects: ['guitar-music-stand'] })).toBe(
+      true,
+    );
+  });
+
+  it('always draws what belongs to the venue', () => {
+    expect(isObjectDrawn('left-wall-socket', SCENERY)).toBe(true);
+  });
+});
+
+describe('pairStageObjects', () => {
+  it('keeps the nodes named after a stage object, under that name', () => {
+    const console = { name: 'console' };
+    expect(pairStageObjects([{ name: 'beam' }, console])).toEqual([['console', console]]);
   });
 });

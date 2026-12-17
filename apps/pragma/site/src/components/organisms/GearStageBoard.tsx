@@ -141,7 +141,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
         <ConcertStage
           bridge={bridge}
           load={load}
-          scenery={selectStageScenery(focus, layers)}
+          scenery={selectStageScenery(items, focus, layers)}
           labels={listStageLabels(items, focus, layers.names)}
           layers={layers}
           back={props.back}
