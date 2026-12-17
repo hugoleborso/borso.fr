@@ -534,6 +534,51 @@
       "empty": "Nomme l’item.",
       "tooLong": "Ce nom est trop long."
     },
+    "stage": {
+      "title": "Scène en 3D",
+      "loading": "La scène arrive…",
+      "unavailable": "La 3D ne s’affiche pas sur cet appareil. La liste marche.",
+      "tabsLabel": "Matériel et pistes",
+      "gearTab": "Matériel",
+      "channelsTab": "Pistes",
+      "viewsLabel": "Vues de la scène",
+      "views": {
+        "audience": "Public",
+        "top": "Dessus",
+        "guitar": "Guitare",
+        "drums": "Batterie",
+        "piano": "Piano",
+        "bass": "Basse",
+        "console": "Console"
+      },
+      "layersLabel": "Ce que la scène montre",
+      "layers": {
+        "cables": "Câbles",
+        "names": "Noms",
+        "musicians": "Musiciens"
+      },
+      "holdersLabel": "Filtrer par personne",
+      "nobody": "Personne",
+      "venue": "La salle",
+      "tile": "{{name}} : {{installed}} installés sur {{total}}",
+      "hideInstalled": "Masquer l’installé",
+      "installed": "Installé",
+      "isInstalled": "{{label}} : installé",
+      "holderOf": "Qui a {{label}}",
+      "show": "Voir {{label}}",
+      "nothing": "Rien à afficher.",
+      "backToList": "Toute la liste",
+      "placement": "Où",
+      "length": "Longueur",
+      "metres": "Environ {{count}} m, sans marge",
+      "note": "À savoir",
+      "connected": "Relié à",
+      "channel": {
+        "input": "Piste {{channel}}",
+        "aux": "Entrée AUX {{channel}}",
+        "output": "Sortie {{channel}}"
+      }
+    },
     "saveFailed": "L’item n’a pas pu être enregistré. Réessaie.",
     "writeFailed": "Le changement n’a pas pu être enregistré. Réessaie.",
     "summary": {

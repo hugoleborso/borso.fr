@@ -22,7 +22,7 @@ export function BottomTabBar(props: BottomTabBarProps): JSX.Element {
   return (
     <nav
       data-bottom-bar
-      className="lg:hidden fixed bottom-(--visual-viewport-bottom-gap) inset-x-0 z-40 flex items-stretch bg-leaf border-t border-rule pb-[env(safe-area-inset-bottom)] while-typing:hidden"
+      className="lg:hidden fixed bottom-(--visual-viewport-bottom-gap) inset-x-0 z-40 flex items-stretch bg-leaf border-t border-rule pb-[env(safe-area-inset-bottom)] while-typing:hidden stage-landscape:hidden"
       aria-label={t('nav.bottomBar')}
     >
       {props.tabs.map((tab) => {

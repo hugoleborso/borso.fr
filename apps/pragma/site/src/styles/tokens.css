@@ -24,6 +24,14 @@
   }
 }
 
+@custom-variant stage-landscape {
+  @media (orientation: landscape) and (height < 32rem) and (width < 64rem) {
+    html:has([data-gear-stage]) & {
+      @slot;
+    }
+  }
+}
+
 @theme static {
   --color-*: initial;
   --text-*: initial;

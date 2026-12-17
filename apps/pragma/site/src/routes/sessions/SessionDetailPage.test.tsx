@@ -42,9 +42,11 @@ const sessionSetlists: { current: readonly (typeof SESSION_SETLIST)[] } = { curr
 const CONCERT_GEAR = [
   { status: 'have', memberId: 'ffffffff-6666-4666-8666-666666666666' },
   { status: 'asked_of_venue', memberId: null },
+  { status: 'asked_of_venue', memberId: null, stageObject: 'stage-lights' },
   { status: 'to_find', memberId: null },
   { status: 'to_find', memberId: null },
 ].map((holding, position) => ({
+  stageObject: null,
   ...holding,
   id: `0000000${String(position)}-7777-4777-8777-777777777777`,
   sessionId: CONCERT.id,

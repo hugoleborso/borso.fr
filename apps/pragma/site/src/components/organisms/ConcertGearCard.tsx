@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useGearChecklist } from '../../lib/queries/gear-items.queries';
 import { selectGearSummary } from '../../routes/sessions/gear-page.core';
+import { listBandGear } from '../../routes/sessions/gear-stage.core';
 import { Card } from '../atoms/Card';
 
 export interface ConcertGearCardProps {
@@ -16,7 +17,10 @@ const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medi
 // @FollowsBlueprint organism-query-owning
 export function ConcertGearCard({ sessionId }: ConcertGearCardProps): JSX.Element {
   const { t } = useTranslation();
-  const gearSummary = selectGearSummary(useGearChecklist(sessionId).data?.items ?? null);
+  const checklist = useGearChecklist(sessionId).data;
+  const gearSummary = selectGearSummary(
+    checklist === undefined ? null : listBandGear(checklist.items),
+  );
   return (
     <Link
       to={`/sessions/${sessionId}/gear`}
