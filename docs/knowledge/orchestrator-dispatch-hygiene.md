@@ -25,9 +25,20 @@ default — they check against a written spec rather than generating new
 code. Audit cheaply on session resume: spot-check one sub-agent
 transcript and confirm the model.
 
-## `isolation: "worktree"` for every dispatch
+## `isolation: "worktree"` for every dispatch that can write
 
-The `agent-runs-in-worktree` hook refuses a dispatch without it. A round dispatched *without* worktree isolation edits
+The `agent-runs-in-worktree` hook refuses a dispatch without it. It
+refuses the read-only types (`Explore`, `Plan`, `web-fetch`,
+`claude-code-guide`) *with* it. A worktree starts on main, and on PR
+#515's merge day an `Explore` probe declined the brief's `git reset` as a
+state change and read main's `ddc41e74d` instead of the branch (measured,
+the parent session's transcript at 2026-12-17 09:20).
+
+A subagent file can also set `isolation: worktree` in its frontmatter
+(<https://code.claude.com/docs/en/sub-agents.md>, read 2026-12-17). The
+page does not say what a call that omits `isolation` then does, and the
+agent registry is read at session start, so the hook still asks for the
+field on the call. A round dispatched *without* worktree isolation edits
 the main working tree. Symptoms: the stop hook fires every turn
 flagging in-flight WIP as uncommitted, and the orchestrator can't safely
 commit it (the sub-agent races on its own `git add`). Worktree-isolated
