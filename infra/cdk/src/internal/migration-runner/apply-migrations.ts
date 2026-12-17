@@ -1,10 +1,10 @@
-import type postgres from 'postgres';
 import { nameFailedStatement } from './failed-statement.utils.js';
 import { isDropOfPendingBuild } from './index-build-barrier.utils.js';
 import type { StatementRow } from './index-build-jobs.utils.js';
 import { settleInFlightIndexBuilds, settleIndexBuild } from './index-build-wait.js';
 import { selectPendingMigrations } from './pending-migrations.utils.js';
 import { splitStatements } from './statement-rewrites.utils.js';
+import type { SchemaConnection } from './schema-connection.js';
 
 export interface Migration {
   readonly name: string;
@@ -22,7 +22,7 @@ interface SubmittedMigration {
 }
 
 export async function readAppliedMigrationNames(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
 ): Promise<ReadonlySet<string>> {
   const applied = await sql.unsafe<{ name: string }[]>(
@@ -32,19 +32,19 @@ export async function readAppliedMigrationNames(
 }
 
 async function runStatement(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   migrationName: string,
   statement: string,
 ): Promise<readonly StatementRow[]> {
   try {
-    return await sql.unsafe(statement);
+    return await sql.unsafe<StatementRow[]>(statement);
   } catch (error) {
     throw nameFailedStatement(error, migrationName, statement);
   }
 }
 
 async function settleStatements(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   statements: readonly SubmittedStatement[],
   indexBuildDeadline: number,
@@ -55,7 +55,7 @@ async function settleStatements(
 }
 
 async function settleAndRecord(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   migrations: readonly SubmittedMigration[],
   indexBuildDeadline: number,
@@ -70,7 +70,7 @@ async function settleAndRecord(
 }
 
 export async function applyMigrations(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   migrations: readonly Migration[],
   indexBuildDeadline: number,

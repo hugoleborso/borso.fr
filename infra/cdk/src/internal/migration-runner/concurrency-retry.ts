@@ -1,15 +1,15 @@
 import { planConcurrencyRetry } from './concurrency-retry.utils.js';
 
-export async function runRetryingConcurrencyConflicts(
-  work: () => Promise<void>,
+export async function runRetryingConcurrencyConflicts<Result>(
+  work: () => Promise<Result>,
   attempt = 1,
-): Promise<void> {
+): Promise<Result> {
   try {
-    await work();
+    return await work();
   } catch (error) {
     const step = planConcurrencyRetry(error, attempt);
     if (!step.isRetried) throw error;
     await new Promise((resolve) => setTimeout(resolve, step.delayMilliseconds));
-    await runRetryingConcurrencyConflicts(work, attempt + 1);
+    return runRetryingConcurrencyConflicts(work, attempt + 1);
   }
 }
