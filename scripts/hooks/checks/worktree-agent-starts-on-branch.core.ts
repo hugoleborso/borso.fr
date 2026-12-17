@@ -6,8 +6,8 @@ const RULE = 'worktree-agent-starts-on-branch';
 export const GUARD_RULE =
   "Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with `bash <file>`.";
 
-export function describeBase(branch: string, commit: string): string {
-  return `Your worktree starts on main, not on this session's branch ${branch}. Before you read or change anything, run \`git reset --hard ${commit}\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log in the main checkout.`;
+export function describeBase(branch: string): string {
+  return `Your worktree starts on main, not on this session's branch ${branch}. Before you read or change anything, run \`git reset --hard ${branch}\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log in the main checkout.`;
 }
 
 export const worktreeAgentStartsOnBranch: Check = {
@@ -18,12 +18,11 @@ export const worktreeAgentStartsOnBranch: Check = {
     if (typeof prompt !== 'string' || isolation !== 'worktree') return PASS;
     const git = (...args: string[]) => world.run('git', ['-C', world.projectDirectory, ...args]);
     const branch = git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
-    const commit = git('rev-parse', 'HEAD').stdout.trim();
-    const isOnBranch = !['', 'main'].includes(branch) && commit !== '';
-    const wanted = isOnBranch ? [describeBase(branch, commit), GUARD_RULE] : [GUARD_RULE];
+    const isOnBranch = !['', 'main'].includes(branch);
+    const wanted = isOnBranch ? [describeBase(branch), GUARD_RULE] : [GUARD_RULE];
     const lines = wanted.filter((line) => !prompt.includes(line));
     if (lines.length === 0) return PASS;
-    return refuse(RULE, 'a worktree brief lacks its base commit or the guard rule', [
+    return refuse(RULE, 'a worktree brief lacks its base branch or the guard rule', [
       'A worktree agent starts on origin/main, and Claude Code refuses an Agent call whose input a hook changed. So append each line below to the prompt verbatim, without this tag:',
       ...lines,
     ]);
