@@ -1,5 +1,3 @@
-/** @Feature setlists */
-
 import { useState } from 'react';
 import { didCopyTextToClipboard } from './clipboard.adapter';
 

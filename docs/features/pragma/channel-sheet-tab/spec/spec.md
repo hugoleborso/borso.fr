@@ -11,7 +11,8 @@ asked for both on 2026-12-17.
 ## Behaviours
 
 1. On the **Channels** tab, the page shows no 3D stage. The tabs and the channel
-   list take the full width and height under the page header.
+   list take the width under the page header, up to the 960 px cap the gear
+   page without a stage already uses.
 2. On the **Gear** tab, the page is as it was: the stage, then the gear list.
 3. A phone turned to landscape on the **Channels** tab keeps its page header and
    tab bar, because the full-height stage mode applies only while the stage

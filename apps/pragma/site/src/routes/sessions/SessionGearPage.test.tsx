@@ -407,7 +407,7 @@ describe('the gear page of a concert', () => {
       expect(await screen.findByText('Channels copied.')).toBeTruthy();
       expect(writeText).toHaveBeenCalledWith(
         expect.stringMatching(
-          /^Channels · .+\nLa piste 5 est HS\n\n3 · Micro voix \(Micro dynamique\)$/,
+          /^Channels · Concert · .+ · Punk Paradise\nLa piste 5 est HS\n\n3 · Micro voix \(Micro dynamique\)$/,
         ),
       );
     });
