@@ -662,7 +662,8 @@
       "tasks": "Tasks",
       "takes": "Takes",
       "details": "Details",
-      "public": "Public page"
+      "public": "Public page",
+      "registrations": "Signed up"
     },
     "when": {
       "label": "Sessions to show",
@@ -680,6 +681,9 @@
     "publicPageSaveFailed": "The public page could not be saved.",
     "registrationsTitle": "Signed up ({{count}})",
     "registrationsEmpty": "Nobody has signed up yet.",
+    "registrationsSearch": "Search a first name or an email",
+    "registrationsNoMatch": "Nobody matches “{{query}}”.",
+    "registrationsListLabel": "Signed-up people",
     "registrationRemove": "Remove",
     "registrationRemoveLabel": "Remove {{name}}",
     "registrationRemoveConfirm": "Remove {{name}} ({{email}}) from this concert? They leave the draw. Their wished song stays in the catalogue.",
@@ -690,6 +694,8 @@
     "winnersTitle": "Winners",
     "posterReplace": "Replace",
     "posterRemove": "Remove",
+    "posterRemoveConfirm": "Remove this concert's poster? The public page stops showing it.",
+    "posterRemoveTitle": "Remove the poster",
     "posterTypes": "PDF, JPEG, PNG or WebP",
     "posterCurrent": "Current poster",
     "prizeLabel": "Prize to win",

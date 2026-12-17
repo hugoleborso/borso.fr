@@ -662,7 +662,8 @@
       "tasks": "Tâches",
       "takes": "Prises",
       "details": "Détails",
-      "public": "Page publique"
+      "public": "Page publique",
+      "registrations": "Inscrits"
     },
     "when": {
       "label": "Sessions à afficher",
@@ -680,6 +681,9 @@
     "publicPageSaveFailed": "La page publique n'a pas pu être enregistrée.",
     "registrationsTitle": "Inscrits ({{count}})",
     "registrationsEmpty": "Personne n'est encore inscrit.",
+    "registrationsSearch": "Rechercher un prénom ou un email",
+    "registrationsNoMatch": "Personne ne correspond à « {{query}} ».",
+    "registrationsListLabel": "Liste des inscrits",
     "registrationRemove": "Retirer",
     "registrationRemoveLabel": "Retirer {{name}}",
     "registrationRemoveConfirm": "Retirer {{name}} ({{email}}) de ce concert ? Cette personne sort du tirage au sort. Son morceau souhaité reste au catalogue.",
@@ -690,6 +694,8 @@
     "winnersTitle": "Gagnants",
     "posterReplace": "Remplacer",
     "posterRemove": "Retirer",
+    "posterRemoveConfirm": "Retirer l'affiche de ce concert ? La page publique ne la montre plus.",
+    "posterRemoveTitle": "Retirer l'affiche",
     "posterTypes": "PDF, JPEG, PNG ou WebP",
     "posterCurrent": "Affiche actuelle",
     "prizeLabel": "Lot à gagner",

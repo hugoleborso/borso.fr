@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
-  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
@@ -32,31 +31,8 @@ const POSTER_S3_KEY = 'concert-posters/poster.png';
 
 const activeStubs: FetchStub[] = [];
 
-const LEA = {
-  id: 'cccccccc-3333-4333-8333-333333333333',
-  firstName: 'Léa',
-  email: 'lea@example.com',
-  registeredAt: '2026-11-20T18:00:00.000Z',
-  comingFor: null,
-  wishedSong: null,
-};
-const MAX = {
-  ...LEA,
-  id: 'dddddddd-4444-4444-8444-444444444444',
-  firstName: 'Max',
-  email: 'max@example.com',
-};
-
-function answerRemovalWith(status: number): (request: Request) => Promise<Response> {
-  return () => Promise.resolve(new Response(null, { status }));
-}
-
-function renderPanel(
-  registrations: readonly unknown[] = [],
-  answerRemoval = answerRemovalWith(204),
-): FetchStub {
+function renderPanel(): FetchStub {
   const fetchStub = stubFetch(async (request) => {
-    if (request.method === 'DELETE') return await answerRemoval(request);
     if (request.method === 'PATCH') {
       const changes: unknown = await request.clone().json();
       return jsonResponse({ ...ANNOUNCEMENT, ...Object(changes), posterUrl: null });
@@ -64,7 +40,6 @@ function renderPanel(
     if (request.url.includes('/poster-upload')) {
       return jsonResponse({ uploadUrl: UPLOAD_URL, s3Key: POSTER_S3_KEY });
     }
-    if (request.url.includes('/registrations')) return jsonResponse({ registrations });
     return jsonResponse(ANNOUNCEMENT);
   });
   activeStubs.push(fetchStub);
@@ -86,16 +61,18 @@ async function sentPatches(fetchStub: FetchStub): Promise<unknown[]> {
   return await Promise.all(patches.map(readBody));
 }
 
-async function confirmRemovalOf(firstName: string): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: `Remove ${firstName}` }));
-  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
-}
-
 // @FollowsBlueprint test-component-render
 describe('the public page tab of a concert', () => {
   afterEach(() => {
     cleanup();
     for (const stub of activeStubs.splice(0)) stub.restore();
+  });
+
+  it('leaves the sign-ups to their own tab', async () => {
+    renderPanel();
+    expect(await screen.findByRole('button', { name: 'Remove' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Draw 3 winners' })).toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
   it('opens the visitor QR code from the top of the tab', () => {
@@ -104,74 +81,6 @@ describe('the public page tab of a concert', () => {
     expect(firstButton?.textContent).toBe('Visitor QR code');
     fireEvent.click(screen.getByRole('button', { name: 'Visitor QR code' }));
     expect(screen.getByRole('dialog', { name: 'Visitor QR code' })).toBeTruthy();
-  });
-
-  it('removes a registration once confirmed, so it leaves the list and the draw', async () => {
-    const fetchStub = renderPanel([LEA, MAX]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
-    expect(screen.getByText(/Remove Léa \(lea@example.com\) from this concert\?/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(fetchStub.calls.some((call) => call.method === 'DELETE')).toBe(false);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Léa' }));
-    fireEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
-    );
-    await waitFor(() => {
-      expect(screen.queryByText('lea@example.com')).toBeNull();
-    });
-    const removal = fetchStub.calls.find((call) => call.method === 'DELETE');
-    expect(removal?.url).toContain(
-      `/api/concert-registrations/concerts/${A_CONCERT}/registrations/${LEA.id}`,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
-    expect(screen.getByRole('status').textContent).toContain('Max (max@example.com)');
-    expect(screen.getByRole('status').textContent).not.toContain('Léa');
-  });
-
-  it('puts a registration back and says so when the removal fails', async () => {
-    renderPanel([LEA], answerRemovalWith(500));
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
-    fireEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
-    );
-    expect(await screen.findByText(/The registration was not removed/)).toBeTruthy();
-    expect(screen.getByText('lea@example.com')).toBeTruthy();
-  });
-
-  it('keeps a registration out of the list when its removal succeeds after an earlier one failed', async () => {
-    const leaRemoval = deferred<Response>();
-    const maxRemoval = deferred<Response>();
-    renderPanel(
-      [LEA, MAX],
-      async (request) =>
-        await (request.url.endsWith(LEA.id) ? leaRemoval.promise : maxRemoval.promise),
-    );
-    await confirmRemovalOf('Léa');
-    await confirmRemovalOf('Max');
-    leaRemoval.resolve(new Response(null, { status: 500 }));
-    expect(await screen.findByText('lea@example.com')).toBeTruthy();
-    maxRemoval.resolve(new Response(null, { status: 204 }));
-    await waitFor(() => {
-      expect(screen.queryByText('max@example.com')).toBeNull();
-    });
-    expect(screen.getByText('lea@example.com')).toBeTruthy();
-  });
-
-  it('takes a removed registration off the winners already drawn, and hides them once none is left', async () => {
-    renderPanel([LEA, MAX]);
-    await screen.findByText('max@example.com');
-    fireEvent.click(screen.getByRole('button', { name: 'Draw 3 winners' }));
-    expect(screen.getByRole('status').textContent).toContain('Léa (lea@example.com)');
-    await confirmRemovalOf('Léa');
-    await waitFor(() => {
-      expect(screen.getByRole('status').textContent).not.toContain('Léa');
-    });
-    expect(screen.getByRole('status').textContent).toContain('Max (max@example.com)');
-    await confirmRemovalOf('Max');
-    await waitFor(() => {
-      expect(screen.queryByRole('status')).toBeNull();
-    });
   });
 
   it('saves the prize with the icon picked, and clears a blank message', async () => {
@@ -238,9 +147,18 @@ describe('the public page tab of a concert', () => {
     expect(sendFileToPresignedUrl).toHaveBeenCalledWith(UPLOAD_URL, drawnPoster);
   });
 
-  it('removes the poster', async () => {
+  it('removes the poster only once confirmed', async () => {
     const fetchStub = renderPanel();
     fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+    expect(screen.getByText(/Remove this concert's poster\?/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(fetchStub.calls.some((call) => call.method === 'PATCH')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove the poster' }),
+    );
     await waitFor(async () => {
       expect(await sentPatches(fetchStub)).toEqual([{ posterS3Key: null }]);
     });
