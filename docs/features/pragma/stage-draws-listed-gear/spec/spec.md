@@ -15,7 +15,7 @@ Measured on production on 2026-12-17: the one staged concert has 67 placed gear 
 1. The stage draws a stage object that is not fixed only while a gear item of the concert stands for it.
    Deleting that item hides the object, and adding it back shows it again, without a reload.
 2. A fixed stage object (a wall socket, the stage lights) stays drawn whatever the list holds, because it belongs to the venue.
-3. A hidden object cannot be tapped, and its cable is hidden like any other object.
+3. A hidden object cannot be tapped. A cable is a stage object with its own gear item, so it hides when its own item is deleted, not when the item it runs to is.
 4. Today this hides the guitar music stand on the production concert and nothing else.
 
 ## Acceptance

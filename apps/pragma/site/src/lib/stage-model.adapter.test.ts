@@ -94,6 +94,7 @@ describe('buildStageModel', () => {
     expect(model.root.getObjectByName('cable-3')?.visible).toBe(false);
     expect(model.root.getObjectByName('console')?.visible).toBe(true);
     expect(model.root.getObjectByName('left-wall-socket')?.visible).toBe(true);
+    expect(model.root.getObjectByName('stage-lights')?.visible).toBe(true);
     expect(model.pick(aimAt(model, 'guitar-music-stand'))).not.toBe('guitar-music-stand');
   });
 
