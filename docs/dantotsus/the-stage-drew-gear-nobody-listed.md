@@ -83,8 +83,9 @@ new caller of the stage has to answer the question this defect skipped.
 `selectStageScenery` takes the items first for the same reason.
 
 The seed now places two of its four items on the stage, the PA and the
-snare, and leaves the other two in the list only. Every local run and preview opens the stage with a few
-objects and the venue's, so the hide path is what a validator sees first.
+snare, and leaves the other two in the list only. Every local run and preview
+opens the stage with a few objects and the venue's, so the hide path is what a
+validator sees first.
 
 **Proof it can fail:** planting `return true ||` in `isObjectDrawn` fails
 "hides a band object no gear item stands for, and keeps the venue's" in

@@ -9,7 +9,7 @@ const MEMBER_ID_BY_NAME = new Map(
 
 // @FollowsBlueprint test-pure-unit
 describe('the seeded gear checklist', () => {
-  it('shows every status, and one item held by the member a preview signs in as', () => {
+  it('shows every status, an item held by the signed-in member, and two on the stage', () => {
     expect(new Set(SEED_GEAR_ITEMS.map((item) => item.status))).toEqual(new Set(GEAR_STATUSES));
     expect(SEED_GEAR_ITEMS.map((item) => item.holderFirstName)).toContain(
       SEED_MEMBERS[0]?.firstName,

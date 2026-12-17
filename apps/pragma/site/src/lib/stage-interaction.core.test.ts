@@ -127,7 +127,7 @@ describe('isLayerShown', () => {
 });
 
 describe('isOverheadShown', () => {
-  it('hides it from an eye as high as it is', () => {
+  it('hides the beam and the lights from an eye as high as they are', () => {
     expect(isOverheadShown(2.6, false)).toBe(true);
     expect(isOverheadShown(2.65, false)).toBe(false);
     expect(isOverheadShown(9, true)).toBe(true);
