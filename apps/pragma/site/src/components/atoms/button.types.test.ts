@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Button } from './Button';
+import { ButtonAnchor } from './ButtonAnchor';
 import { ButtonLink } from './ButtonLink';
 import { IconButton } from './IconButton';
 
@@ -12,6 +13,17 @@ describe('the button atoms', () => {
     const linkWithoutIcon = createElement(ButtonLink, { to: '/', children: 'Open' });
     // @ts-expect-error -- an IconButton without a label has no accessible name
     const iconButtonWithoutLabel = createElement(IconButton, { icon: 'close' });
-    expect([buttonWithoutIcon, linkWithoutIcon, iconButtonWithoutLabel]).toHaveLength(3);
+    const anchorWithoutIcon = createElement(ButtonAnchor, {
+      href: '/',
+      // @ts-expect-error -- a ButtonAnchor whose mark is no icon is the type error this test pins
+      mark: null,
+      children: 'Open',
+    });
+    expect([
+      buttonWithoutIcon,
+      linkWithoutIcon,
+      iconButtonWithoutLabel,
+      anchorWithoutIcon,
+    ]).toHaveLength(4);
   });
 });

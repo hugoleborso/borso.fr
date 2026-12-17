@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused.'
+summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused, a click refused for an empty `::after`.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -15,6 +15,7 @@ triggers:
     - 'daemon already running'
     - 'Identifier ''\w+'' has already been declared'
     - 'MissingAllowOriginHeader'
+    - 'covered by <::after>'
 ---
 
 # `agent-browser` CLI quirks worth remembering
@@ -478,3 +479,14 @@ Each line was logged by a visual validator at the place named, and the sweep did
 - `agent-browser click 'text=AERIAL'` found nothing while the snapshot named the button AERIAL. A loop over basemaps then ran on the one already shown. Click through snapshot refs.
 - `agent-browser press ArrowUp` on a focused Leaflet map moved it once, by 80 px, and not on the 49 presses after. Drag with `scripts/phone.sh swipe` instead.
 - A session driven about forty times got HTTP 404 for IGN tiles (`data.geopf.fr`) that `curl` and a refetch in the page loaded with 200. A fresh session loaded 84 of 84. Close and reopen the session before calling a tile missing.
+
+## `click` refuses a target covered by its own empty `::after`
+
+On PR #515's sweep, `click @ref` on pragma's `a[data-variant]` buttons
+(« Trouver un créneau » on `/sessions`, « Modifier » on a song) was refused
+with « covered by <::after> ». `document.elementFromPoint` at the centre
+returned the anchor itself, and its `::after` is absolute with empty content
+(measured by the `visual-validator`, 2026-12-16 14:07). The click hit-test
+counts the pseudo-element as another element. Click through
+`eval "document.querySelector('<selector>').click()"`, or tap with
+`scripts/phone.sh touch '<selector>'`.

@@ -1,17 +1,23 @@
-import { and, asc, count, eq, inArray, max } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, max, notInArray, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
 import { DEFAULT_GEAR_STATUS, GEAR_STATUSES, type GearStatus } from '@domain/gear-status.core';
+import { FIXED_STAGE_OBJECTS, STAGE_OBJECTS, type StageObject } from '@domain/stage-plot.core';
 import { gearItemTable } from './gear-items.schema';
 
 const gearStatusSchema = z.enum(GEAR_STATUSES);
+const storedStageObjectSchema = z.enum(STAGE_OBJECTS).nullable().catch(null);
 
 type GearItemTableRow = typeof gearItemTable.$inferSelect;
 
-export type GearItemRow = Omit<GearItemTableRow, 'status'> & { status: GearStatus };
+export type GearItemRow = Omit<GearItemTableRow, 'status' | 'isInstalled' | 'stageObject'> & {
+  status: GearStatus;
+  isInstalled: boolean;
+  stageObject: StageObject | null;
+};
 
-export type GearItemPersistedUpdate = Partial<Pick<GearItemRow, 'label' | 'status' | 'memberId'>>;
+export type GearItemPersistedUpdate = Partial<Omit<GearItemRow, 'id' | 'sessionId' | 'position'>>;
 
 // @FollowsBlueprint repository-projection
 const PROJECTION = {
@@ -21,12 +27,22 @@ const PROJECTION = {
   status: gearItemTable.status,
   memberId: gearItemTable.memberId,
   position: gearItemTable.position,
+  isInstalled: gearItemTable.isInstalled,
+  stageObject: gearItemTable.stageObject,
+  model: gearItemTable.model,
+  placement: gearItemTable.placement,
+  note: gearItemTable.note,
 } as const;
 
 const LIST_ORDER = [asc(gearItemTable.position), asc(gearItemTable.label), asc(gearItemTable.id)];
 
 function toGearItemRow(row: GearItemTableRow): GearItemRow {
-  return { ...row, status: gearStatusSchema.parse(row.status) };
+  return {
+    ...row,
+    status: gearStatusSchema.parse(row.status),
+    isInstalled: row.isInstalled ?? false,
+    stageObject: storedStageObjectSchema.parse(row.stageObject),
+  };
 }
 
 // @FollowsBlueprint repository-owned-transaction
@@ -64,10 +80,16 @@ export async function listGearItemsOfSessions(
   return rows.map(toGearItemRow);
 }
 
-export async function countGearItemsPerSession(): Promise<ReadonlyMap<string, number>> {
+export async function countBandGearPerSession(): Promise<ReadonlyMap<string, number>> {
   const rows = await getDatabase()
     .select({ sessionId: gearItemTable.sessionId, itemCount: count() })
     .from(gearItemTable)
+    .where(
+      or(
+        isNull(gearItemTable.stageObject),
+        notInArray(gearItemTable.stageObject, [...FIXED_STAGE_OBJECTS]),
+      ),
+    )
     .groupBy(gearItemTable.sessionId);
   return new Map(rows.map((row) => [row.sessionId, row.itemCount]));
 }

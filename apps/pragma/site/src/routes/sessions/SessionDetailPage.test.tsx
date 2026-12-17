@@ -42,9 +42,11 @@ const sessionSetlists: { current: readonly (typeof SESSION_SETLIST)[] } = { curr
 const CONCERT_GEAR = [
   { status: 'have', memberId: 'ffffffff-6666-4666-8666-666666666666' },
   { status: 'asked_of_venue', memberId: null },
+  { status: 'asked_of_venue', memberId: null, stageObject: 'stage-lights' },
   { status: 'to_find', memberId: null },
   { status: 'to_find', memberId: null },
 ].map((holding, position) => ({
+  stageObject: null,
   ...holding,
   id: `0000000${String(position)}-7777-4777-8777-777777777777`,
   sessionId: CONCERT.id,
@@ -148,6 +150,7 @@ describe('the concert page', () => {
       'Takes',
       'Details',
       'Public page',
+      'Signed up',
     ]);
     expect(screen.queryByRole('heading', { name: 'Who does what' })).toBeNull();
 
@@ -156,12 +159,14 @@ describe('the concert page', () => {
     expect(screen.queryByText(/No setlist on this session yet/)).toBeNull();
   });
 
-  it('opens the public page of a concert in its own tab, from a link to it, and not under the details', async () => {
-    renderSessionPage('?view=public');
+  it('opens the sign-ups of a concert in their own tab, from a link to it, apart from the public page', async () => {
+    renderSessionPage('?view=registrations');
     expect(await screen.findByRole('button', { name: 'Draw 3 winners' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Public page' }));
+    expect(await screen.findByRole('button', { name: 'Visitor QR code' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Draw 3 winners' })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect(await screen.findByRole('link', { name: /^Gear/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Draw 3 winners' })).toBeNull();
   });
 
   it('gives the session its start time on the band clock in Paris, under its title', async () => {

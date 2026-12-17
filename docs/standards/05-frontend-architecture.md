@@ -143,6 +143,9 @@ a sentence to be understood, change the control.
   button variant on a link: `iconButtonVariants` in pragma), named through
   `aria-label` and `title`, so it costs no width and still reads to a screen
   reader.
+- A new button, link drawn as a button or menu entry carries its icon, and a
+  brand or a device carries its own logo (Google, Apple, Instagram). The
+  operator asked for it on PR #510, after a text-only Google button shipped.
 - A page header is the title, plus a subtitle only when it carries data: a
   date, a venue, a count no other control on the screen already shows.
 - A placeholder names the thing (`New task`), not the procedure (`New task,

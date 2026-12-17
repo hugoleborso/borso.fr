@@ -102,6 +102,7 @@ function AddressField({ onSave, onCancel }: AddressFieldProps): JSX.Element {
         <ButtonAnchor
           href={GOOGLE_CALENDAR_SETTINGS_ADDRESS}
           variant="secondary"
+          className="max-w-full py-2 text-center whitespace-normal"
           mark={<Icon name="external" size="md" />}
         >
           {t('account.calendarGuide.openSettings')}
