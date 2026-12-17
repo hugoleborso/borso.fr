@@ -14,8 +14,10 @@ A self-contained brief with these fields, and nothing else:
 
 - `spec_path`: `docs/features/<app>/<slug>/spec/spec.md`.
 - `dev_url`: the base URL of the running app, and the seeded sign-in.
-- `report_path`: where you write the verdict report. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
-- `evidence_dir`: the folder for your screenshots, `<validation_dir>/.pending-upload/<timestamp>/`.
+- `report_path`: where you write the verdict report, relative to the repository root. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
+- `evidence_dir`: the folder for your screenshots, `<validation_dir>/.pending-upload/<timestamp>/`, relative to the repository root.
+
+Resolve both inside your own worktree, your working directory, and `mkdir -p` the evidence folder there. Never write them into the main checkout, even with `cp`: the main session brings them back when you hand back, and a file you put there mid-run trips its Stop hooks.
 - `fail_url`: the URL folder where the skill publishes the screenshots a FAIL row cites, on the branch's orphan `screenshots/<branch>` branch.
 - `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it. A Design canvas copy (`*.dc.html`) loads a `./support.js` only the Design viewer serves, so never open it in a browser: read its markup.
 - `design_screenshots`, when given: the boards of that design as rendered by the Design viewer. Use them for side-by-side layout judgements. Without them, say in the report that layout was judged from markup.

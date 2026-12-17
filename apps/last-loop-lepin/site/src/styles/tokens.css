@@ -138,12 +138,46 @@
   }
 }
 
+.course-map .contour-tiles {
+  filter: grayscale(1) sepia(0.25) brightness(1.2) opacity(0.6);
+}
+
+.course-map .water-tiles {
+  filter: grayscale(1) sepia(0.3) hue-rotate(40deg) saturate(1) brightness(0.91);
+}
+
+@media (prefers-color-scheme: dark) {
+  .course-map .contour-tiles {
+    filter: grayscale(1) invert(1) brightness(0.35) sepia(0.4) opacity(0.7);
+  }
+
+  .course-map .water-tiles {
+    filter: grayscale(1) invert(1) brightness(0.32) sepia(1) hue-rotate(130deg) saturate(1.2);
+  }
+}
+
+.course-map.is-past-contours .contour-backdrop,
+.course-map.is-past-contours .contour-minor,
+.course-map.is-past-contours .contour-major,
+.course-map.is-past-contours .contour-lake {
+  display: none;
+}
+
 .course-map .contour-minor {
   stroke: var(--color-contour-minor);
 }
 
 .course-map .contour-major {
   stroke: var(--color-contour-major);
+}
+
+.course-map .leaflet-basemap-pane > svg {
+  z-index: 2;
+}
+
+.course-map .contour-backdrop {
+  fill: var(--color-bg);
+  fill-opacity: 1;
 }
 
 .course-map .contour-lake {

@@ -1,7 +1,6 @@
 import {
   MAXIMUM_CONTACT_NAME_LENGTH,
   MAXIMUM_LICENCE_LENGTH,
-  MAXIMUM_TEAM_NAME_LENGTH,
   PHONE_PATTERN,
 } from '@domain/registration-limits.core';
 import { z } from 'zod';
@@ -186,38 +185,6 @@ export function buildShotgunRequestPayload(
   values: ShotgunFormValues,
 ): ShotgunRequestPayload {
   return REQUEST_BY_KIND[values.kind](editionSlug, values.teamName);
-}
-
-export function isProfileFormComplete(
-  values: RunnerProfileFormValues,
-  requiresLicenceOrPps: boolean,
-): boolean {
-  if (!runnerProfileFormSchema.safeParse(values).success) return false;
-  return !requiresLicenceOrPps || values.licenceOrPpsNumber.trim() !== '';
-}
-
-const teamNameSchema = z.string().trim().min(1).max(MAXIMUM_TEAM_NAME_LENGTH);
-
-export function isClickFormComplete(values: Pick<ShotgunFormValues, 'kind' | 'teamName'>): boolean {
-  return values.kind === 'solo' || teamNameSchema.safeParse(values.teamName).success;
-}
-
-export function isShotgunFormComplete(
-  values: ShotgunFormValues,
-  requiresLicenceOrPps: boolean,
-): boolean {
-  if (!values.hasAcceptedWaiver) return false;
-  if (!isClickFormComplete(values)) return false;
-  return isProfileFormComplete(values, requiresLicenceOrPps);
-}
-
-export function isShotgunFormReady(
-  values: ShotgunFormValues,
-  requiresLicenceOrPps: boolean,
-  isSignedIn: boolean,
-): boolean {
-  if (!isSignedIn) return isClickFormComplete(values);
-  return isShotgunFormComplete(values, requiresLicenceOrPps);
 }
 
 export interface ShotgunPageState {

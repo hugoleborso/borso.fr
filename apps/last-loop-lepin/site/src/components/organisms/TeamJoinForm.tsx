@@ -13,12 +13,10 @@ import type { RunnerProfileDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
 import { WaiverConsent } from '../molecules/WaiverConsent';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
+import { FormGapsNote } from './FormGapsNote';
+import { deriveTeamJoinFormGaps, hasNoGap } from './form-gaps.core';
 import { RunnerProfileFields } from './RunnerProfileFields';
-import {
-  buildProfileFormDefaults,
-  buildProfilePayload,
-  isProfileFormComplete,
-} from './shotgun-card.core';
+import { buildProfileFormDefaults, buildProfilePayload } from './shotgun-card.core';
 
 const ID_PREFIX = 'team-join';
 const TEAM_PATH = '/equipe';
@@ -65,7 +63,8 @@ export function TeamJoinForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const isReady = hasAcceptedWaiver && isProfileFormComplete(values, requiresLicenceOrPps);
+  const gaps = deriveTeamJoinFormGaps(values, requiresLicenceOrPps, hasAcceptedWaiver);
+  const isReady = hasNoGap(gaps);
 
   return (
     <form
@@ -91,6 +90,7 @@ export function TeamJoinForm({
       {listPresent(failure).map((key) => (
         <ErrorText key={key}>{t(key)}</ErrorText>
       ))}
+      <FormGapsNote gaps={gaps} />
       <button
         type="submit"
         disabled={!isReady || isSubmitting}
