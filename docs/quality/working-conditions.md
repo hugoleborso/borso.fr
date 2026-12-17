@@ -88,6 +88,8 @@ that was fixed and should be removed.
   match: dependabot | catalog-only bump | zod-validator | vitest 5 bump | lockfile
 - `guard-hooks-refuse-a-command` · Build · A guard hook refuses a command, sometimes one that was harmless
   match: no-swallowed-push | no-broad-kill | no-discarding-reset | hook:pr-body | auto-mode classifier | the harness blocked
+- `validator-agent-cannot-start` · Build · The session refuses every way to start a validator agent, so no report can be written
+  match: isolation:worktree has been denied | no validator agent could run | undermining oversight
 - `sandbox-lacks-a-tool` · Build · The container lacks a tool that the work or the instructions need
   match: is not installed | virtual-authenticator | virtual authenticator | has no browser | nothing in this sandbox | cannot open a link on a phone
 - `file-size-cap` · Build · A file crosses the line cap because two changes added to it

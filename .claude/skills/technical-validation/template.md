@@ -42,6 +42,9 @@ Run lint and tests; do not assume. Quote code with file:line. Tag every row PASS
 Write the report at report_path. Return only the report path.
 
 Do not ask the user questions. Do not summarise the implementation. Do not skip categories.
+
+Your worktree starts on main, not on this session's branch {{branch}}. Before you read or change anything, run `git reset --hard {{branch}}` in it. You then read the branch's files, and `scripts/kaizen.sh log` writes to that branch's log in the main checkout.
+Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with `bash <file>`.
 ```
 
 The brief is intentionally short. The agent's standard, procedure, and report format live in its definition file (`.claude/agents/technical-validator.md`).

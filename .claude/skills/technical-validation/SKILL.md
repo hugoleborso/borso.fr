@@ -56,7 +56,7 @@ branch has no diff, or when the change is documentation only.
    `plan_path`, `base_ref`, `app_pkg`, `report_path`, `round`, and
    `previous_report` on round 2, and `isolation: "worktree"`. The worktree
    starts on `origin/main`, so the brief tells the agent to reset onto this
-   checkout's commit. The `worktree-agent-starts-on-branch` hook refuses a
+   checkout's branch. The `worktree-agent-starts-on-branch` hook refuses a
    brief without that line and prints it to paste. Its probes never reach a dev server and
    you may keep working here meanwhile. Commit first: it reviews only what is
    committed. It cannot write outside that worktree, so it writes
