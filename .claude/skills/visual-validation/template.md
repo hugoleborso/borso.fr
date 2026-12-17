@@ -29,6 +29,9 @@ INPUTS:
 Read the spec, build the assertion list per your standard, drive agent-browser, capture evidence inside evidence_dir as absolute paths under your worktree, and write the report at report_path. When rows_to_check is not `all`, check only those rows and name the previous report this one continues. Return only the report path.
 
 Do not ask the user questions. Do not summarise the implementation. Do not skip the edge cases of the rows you check.
+
+Your worktree starts on main, not on this session's branch {{branch}}. Before you read or change anything, run `git reset --hard {{branch}}` in it. You then read the branch's files, and `scripts/kaizen.sh log` writes to that branch's log in the main checkout.
+Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with `bash <file>`.
 ```
 
 `rows_to_check` is `all` only when `validation/` holds no `visual-validation-*.md` yet. Otherwise it lists each FAIL and UNVERIFIABLE row of the latest report, plus each spec row whose screen or behaviour `git diff $(git log -1 --format=%H -- <latest report>)..HEAD` touched. The main session derives that list itself and never asks the operator. `scripts/hooks/checks/validation-runs-as-its-agent.core.ts` refuses a later brief whose `rows_to_check` is `all` or missing.

@@ -126,12 +126,8 @@ export function pairStageObjects<Node extends { readonly name: string }>(
   return pairs;
 }
 
-const OVERHEAD_NAMES: ReadonlySet<string> = new Set(['beam', 'stage-lights']);
+export const OVERHEAD_NAMES = ['beam', 'stage-lights'] as const;
 const OVERHEAD_HEIGHT = 2.65;
-
-export function isOverhead(name: string): boolean {
-  return OVERHEAD_NAMES.has(name);
-}
 
 export function isOverheadShown(eyeHeight: number, isMarked: boolean): boolean {
   return isMarked || eyeHeight < OVERHEAD_HEIGHT;
