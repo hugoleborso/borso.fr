@@ -145,11 +145,11 @@ function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
     .stdout.split('\n')
     .some((path) => {
       if (!SITE_SOURCE.test(path) || NOT_A_SCREEN.test(path)) return false;
-      const [after, before] = moves.map((move) => {
+      const [after, before, onMain] = [...moves, 'origin/main'].map((move) => {
         const shown = world.run('git', ['show', `${move}:${path}`]);
         return shown.status === 0 ? shown.stdout : null;
       });
-      return !isCommentOnlyEdit(path, before, after);
+      return (onMain === null || after !== onMain) && !isCommentOnlyEdit(path, before, after);
     });
 }
 
