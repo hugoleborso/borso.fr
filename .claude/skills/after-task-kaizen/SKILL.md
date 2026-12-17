@@ -245,7 +245,7 @@ sweep asked (PRs #401 and #507).
 `pnpm exec tsx scripts/quality/working-conditions.ts --check` must pass. Three unfiled lines
 about one wall are a wall to add to `docs/quality/working-conditions.md`.
 
-A sweep that changes `apps/*/api/` runs `/technical-validation`, and one that changes `apps/*/site/` runs `/visual-validation`, before it opens the pull request, or the `api-validation` or `visual-validation` hook refuses it. Fill [`template.md`](./template.md) into the body file you post, end it with the attribution lines the session's reminder gives, and check it
+A sweep that changes `apps/*/api/` or `apps/*/site/` runs `/technical-validation`, and one that changes `apps/*/site/` also runs `/visual-validation`, before it opens the pull request, or the `technical-validation` or `visual-validation` hook refuses it. Fill [`template.md`](./template.md) into the body file you post, end it with the attribution lines the session's reminder gives, and check it
 with `pnpm exec tsx scripts/pr/check-pr-body.ts body.md --title '<title>'`.
 
 Apply the `kaizen` label with

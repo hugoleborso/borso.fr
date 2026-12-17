@@ -25,8 +25,8 @@ Answer all five. Answer them by **looking**, not by guessing: run the greps, ope
 
 **Tier 0 — do it.** One or two files, no open decision, a blueprint exists, and a test can prove it.
 No spec, no plan, no task list. Write it, test it, commit it. Reaching for a skill here is the waste this repo's north star names.
-A change under `apps/<app>/api/` is Tier 1 at least, whatever its size. The `api-validation` hook refuses its pull request without a `/technical-validation` report, and that report reads a spec.
-A change under `apps/<app>/site/` is Tier 1 at least for the same reason. The `visual-validation` hook refuses its pull request without a `/visual-validation` report, and that report reads a spec too.
+A change under `apps/<app>/api/` or `apps/<app>/site/` is Tier 1 at least, whatever its size. The `technical-validation` hook refuses its pull request without a `/technical-validation` report, and that report reads a spec.
+A change under `apps/<app>/site/` also needs a `/visual-validation` report, or the `visual-validation` hook refuses it. That report reads a spec too.
 
 **Tier 1 — chained.** Several files inside one application, no open product decision, precedent exists.
 Task list:

@@ -52,7 +52,6 @@ export const apiChangeNeedsValidation: Check = {
     const changed = stdout.split('\n');
     const base = world.run('git', ['merge-base', 'origin/main', comparedHead]).stdout.trim();
     const isCodeChange = changesCode(base, comparedHead, world);
-    const apiFiles = changed.filter((path) => API_FILE.test(path) && isCodeChange(path));
     const siteFiles = changed.filter(
       (path) =>
         SITE_FILE.test(path) &&
@@ -60,16 +59,20 @@ export const apiChangeNeedsValidation: Check = {
         !MARKDOWN_FILE.test(path) &&
         isCodeChange(path),
     );
-    if (apiFiles.length > 0 && !changed.some((path) => TECHNICAL_REPORT.test(path))) {
+    const codeFiles = [
+      ...changed.filter((path) => API_FILE.test(path) && isCodeChange(path)),
+      ...siteFiles,
+    ];
+    if (codeFiles.length > 0 && !changed.some((path) => TECHNICAL_REPORT.test(path))) {
       return refuse(
-        'api-validation',
-        'opened a pull request changing an API without a technical-validation report',
+        'technical-validation',
+        'opened a pull request changing app code without a technical-validation report',
         [
-          `this branch changes ${String(apiFiles.length)} file(s) under apps/*/api/ and commits no technical-validation report.`,
+          `this branch changes ${String(codeFiles.length)} file(s) under apps/*/api/ or apps/*/site/ and commits no technical-validation report.`,
           'Run /technical-validation, commit its report under docs/features/<app>/<slug>/validation/, then open the pull request.',
           'Run it on finished work. A branch gets two rounds, and a round run on unfinished code to get past this gate is spent: PR #298 merged on a FAIL verdict that way.',
           'If the work needs its preview before it is finished, ask the operator.',
-          `First files: ${composeFirstFiles(apiFiles)}`,
+          `First files: ${composeFirstFiles(codeFiles)}`,
         ],
       );
     }
