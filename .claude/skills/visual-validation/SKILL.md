@@ -60,8 +60,8 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
    Both paths stay relative to the repository root. The agent writes them in
    its own worktree, so nothing lands in this checkout while it runs and no
    Stop hook here reads its half-written run.
-4. **Dispatch the `visual-validator` agent** with those relative paths, the dev
-   URL and the seeded sign-in. When the spec links a claude.ai design
+4. **Dispatch the `visual-validator` agent** with `isolation: "worktree"`,
+   those relative paths, the dev URL and the seeded sign-in. When the spec links a claude.ai design
    artifact, read it first with the Artifact tool's `read` action and pass the
    saved file as `design_path`, because the agent has no Artifact tool. A
    Design canvas copy does not render on its own: each `project/*.dc.html`
@@ -98,6 +98,13 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
 
 The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable)
 | FAIL (N failing)> — see <report_path>`.
+
+## When auto mode refuses the dispatch
+
+Never ask the operator to approve a validator. Say in the reply that auto mode
+refused it, carry on with what does not need the report, and let his next
+message decide. He asked for this on PR #510. The refusal pattern is in
+[`the-auto-mode-classifier-refuses-guard-probes`](../../../docs/knowledge/the-auto-mode-classifier-refuses-guard-probes.md).
 
 ## Verdict acceptance rules
 

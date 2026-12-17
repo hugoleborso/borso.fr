@@ -1,3 +1,5 @@
+import { isRecord } from '../hooks/check.core.ts';
+
 export type InvocationOutcome =
   | {
       readonly kind: 'rows';
@@ -8,10 +10,6 @@ export type InvocationOutcome =
     }
   | { readonly kind: 'refused'; readonly reason: string }
   | { readonly kind: 'failed'; readonly reason: string };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function describeFunctionError(payload: unknown): string {
   if (!isRecord(payload)) return 'the reader function failed and returned no error payload.';
