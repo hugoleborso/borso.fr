@@ -33,9 +33,9 @@ import {
   isLayerShown,
   isNodeShown,
   isObjectDrawn,
-  isOverhead,
   isOverheadShown,
   listHaloedObjects,
+  OVERHEAD_NAMES,
   pairStageObjects,
   type StageScenery,
   selectCableLook,
@@ -161,11 +161,7 @@ export function buildStageModel(requestRender: () => void): StageModel {
   const anchors = new Map(
     [...objects].map(([name, object]) => [name, cables.get(name)?.anchor ?? findAnchorOf(object)]),
   );
-  const overhead: Object3D[] = [];
-  root.traverse((node) => {
-    const isAboveTheStage = isOverhead(node.name);
-    if (isAboveTheStage) overhead.push(node);
-  });
+  const overhead = OVERHEAD_NAMES.flatMap((name) => root.getObjectsByProperty('name', name));
   const halos = new Map(
     [...objects].map(([name, object]) => {
       const box = new Box3().setFromObject(object).expandByScalar(HALO_MARGIN);
