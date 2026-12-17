@@ -13,8 +13,7 @@ const FAILED: CommandResult = { status: 1, stdout: '', stderr: '' };
 const TAG = '[worktree-agent-starts-on-branch]';
 
 const PREAMBLE = [
-  `${TAG} A worktree agent starts on origin/main, and Claude Code refuses an Agent call whose input a hook changed.`,
-  `${TAG} So the brief carries these lines itself. Append each one to the prompt verbatim, without this tag:`,
+  `${TAG} A worktree agent starts on origin/main, and Claude Code refuses an Agent call whose input a hook changed. So append each line below to the prompt verbatim, without this tag:`,
 ];
 
 function worldOn(branch: CommandResult, commit = `${COMMIT}\n`): HookWorld {

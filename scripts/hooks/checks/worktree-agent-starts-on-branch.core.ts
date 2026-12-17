@@ -14,21 +14,17 @@ export const worktreeAgentStartsOnBranch: Check = {
   name: RULE,
   tools: /^(Agent|Task)$/u,
   run: (input, world) => {
-    const toolInput = input.tool_input ?? {};
-    const prompt = toolInput['prompt'];
-    if (typeof prompt !== 'string') return PASS;
-    if (toolInput['isolation'] !== 'worktree') return PASS;
+    const { prompt, isolation } = input.tool_input ?? {};
+    if (typeof prompt !== 'string' || isolation !== 'worktree') return PASS;
     const git = (...args: string[]) => world.run('git', ['-C', world.projectDirectory, ...args]);
     const branch = git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
     const commit = git('rev-parse', 'HEAD').stdout.trim();
-    const base = describeBase(branch, commit);
-    const requiresBase = !['', 'main'].includes(branch) && commit !== '' && !prompt.includes(base);
-    const missing = [requiresBase && base, !prompt.includes(GUARD_RULE) && GUARD_RULE];
-    const lines = missing.filter((line) => line !== false);
+    const isOnBranch = !['', 'main'].includes(branch) && commit !== '';
+    const wanted = isOnBranch ? [describeBase(branch, commit), GUARD_RULE] : [GUARD_RULE];
+    const lines = wanted.filter((line) => !prompt.includes(line));
     if (lines.length === 0) return PASS;
     return refuse(RULE, 'a worktree brief lacks its base commit or the guard rule', [
-      'A worktree agent starts on origin/main, and Claude Code refuses an Agent call whose input a hook changed.',
-      'So the brief carries these lines itself. Append each one to the prompt verbatim, without this tag:',
+      'A worktree agent starts on origin/main, and Claude Code refuses an Agent call whose input a hook changed. So append each line below to the prompt verbatim, without this tag:',
       ...lines,
     ]);
   },

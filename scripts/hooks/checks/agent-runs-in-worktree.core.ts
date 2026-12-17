@@ -9,19 +9,14 @@ export const agentRunsInWorktree: Check = {
   name: RULE,
   tools: /^(Agent|Task)$/u,
   run(input) {
-    const isolation = String(input.tool_input?.['isolation']);
-    if (READ_ONLY_AGENTS.has(String(input.tool_input?.['subagent_type']))) {
-      if (isolation !== 'worktree') return PASS;
-      return refuse(RULE, 'a read-only agent call asks for a worktree', [
-        "A worktree starts on main, and a read-only agent will not reset it to this session's branch, so it reads main.",
-        'It writes nothing, so it needs no worktree. Drop `isolation` from this call.',
+    const isReadOnly = READ_ONLY_AGENTS.has(String(input.tool_input?.['subagent_type']));
+    if (isReadOnly !== ISOLATIONS.has(String(input.tool_input?.['isolation']))) return PASS;
+    if (isReadOnly)
+      return refuse(RULE, 'a read-only agent call asks for isolation', [
+        'An isolated agent starts on main, which a read-only one reads instead of this branch. Drop `isolation`.',
       ]);
-    }
-    if (ISOLATIONS.has(isolation)) return PASS;
     return refuse(RULE, 'a subagent call has no worktree isolation', [
-      'Every subagent that can write runs in its own git worktree, as CLAUDE.md says.',
-      'An agent in the shared checkout sees and stages the half-written files of every other agent.',
-      'Add `isolation: "worktree"` to this call, or `isolation: "remote"` for a remote agent.',
+      'A subagent that can write runs in its own worktree, or it sees and stages the half-written files of every other agent. Add `isolation: "worktree"`, or `"remote"` for a remote agent.',
     ]);
   },
 };
