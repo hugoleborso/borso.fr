@@ -1,8 +1,11 @@
 ---
 summary: 'Auto mode refuses a Bash command whose text reads as a production read, a destructive write or a privileged grant, guard probes included, and any Agent call a PreToolUse hook rewrites after review. Split it into one action per call, prove the guard without the payload, and before an IAM write have the operator name the exact change; rewording is not the answer.'
 triggers:
+  paths:
+    - '.claude/settings.json'
   output:
     - 'denied by the Claude Code auto mode classifier'
+    - 'Auto-Mode Bypass'
     - 'Production Reads'
     - 'Undermining Oversight'
     - 'Cloud Storage Mass Delete'

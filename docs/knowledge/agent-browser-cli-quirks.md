@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused.'
+summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused, a click refused for an empty `::after`.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -15,6 +15,7 @@ triggers:
     - 'daemon already running'
     - 'Identifier ''\w+'' has already been declared'
     - 'MissingAllowOriginHeader'
+    - 'covered by <::after>'
 ---
 
 # `agent-browser` CLI quirks worth remembering
@@ -467,3 +468,14 @@ Seen on PR #507's sweep (2026-12-16).
   your scratchpad and `agent-browser open file://<absolute path>`. It loads,
   throws and reports like a served page (measured), so no `http.server` is
   started and none is left to stop.
+
+## `click` refuses a target covered by its own empty `::after`
+
+On PR #515's sweep, `click @ref` on pragma's `a[data-variant]` buttons
+(« Trouver un créneau » on `/sessions`, « Modifier » on a song) was refused
+with « covered by <::after> ». `document.elementFromPoint` at the centre
+returned the anchor itself, and its `::after` is absolute with empty content
+(measured by the `visual-validator`, 2026-12-16 14:07). The click hit-test
+counts the pseudo-element as another element. Click through
+`eval "document.querySelector('<selector>').click()"`, or tap with
+`scripts/phone.sh touch '<selector>'`.
