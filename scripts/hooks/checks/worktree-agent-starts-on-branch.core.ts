@@ -14,10 +14,21 @@ export const worktreeAgentStartsOnBranch: Check = {
   name: RULE,
   tools: /^(Agent|Task)$/u,
   run: (input, world) => {
-    const { prompt, isolation } = input.tool_input ?? {};
+    const { prompt, isolation, subagent_type: agentType } = input.tool_input ?? {};
     if (typeof prompt !== 'string' || isolation !== 'worktree') return PASS;
     const git = (...args: string[]) => world.run('git', ['-C', world.projectDirectory, ...args]);
     const branch = git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
+    const isValidator = String(agentType).endsWith('-validator');
+    const status = isValidator ? git('status', '--porcelain').stdout : '';
+    const unseen = status
+      .split('\n')
+      .filter((line) => line !== '' && !line.includes(' docs/kaizen/'));
+    if (unseen.length > 0) {
+      return refuse(RULE, 'a worktree agent would start without uncommitted changes', [
+        `The agent's worktree is reset onto ${branch} and cannot see these changes. Commit them first, since a validator reviews only what is committed:`,
+        ...unseen,
+      ]);
+    }
     const isOnBranch = !['', 'main'].includes(branch);
     const wanted = isOnBranch ? [describeBase(branch), GUARD_RULE] : [GUARD_RULE];
     const lines = wanted.filter((line) => !prompt.includes(line));

@@ -140,41 +140,29 @@ function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
     .stdout.split(/\s/u)
     .filter((move) => move !== '');
   if (moves.length !== 2) return false;
-  const readAt =
-    (path: string) =>
-    (move: string): string | null => {
-      const shown = world.run('git', ['show', `${move}:${path}`]);
-      return shown.status === 0 ? shown.stdout : null;
-    };
   return world
     .run('git', ['diff', '--name-only', ...moves.toReversed()])
     .stdout.split('\n')
     .some((path) => {
       if (!SITE_SOURCE.test(path) || NOT_A_SCREEN.test(path)) return false;
-      const [after, before] = moves.map(readAt(path));
-      return !isCommentOnlyEdit(path, before, after);
+      const [after, before, onMain] = [...moves, 'origin/main'].map((move) => {
+        const shown = world.run('git', ['show', `${move}:${path}`]);
+        return shown.status === 0 ? shown.stdout : null;
+      });
+      return (onMain === null || after !== onMain) && !isCommentOnlyEdit(path, before, after);
     });
-}
-
-function readCreatedHead(block: unknown, world: HookWorld): string | null {
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, because a block that is not a record has no type, so the tool_use test refuses it too.
-  if (!isRecord(block) || block['type'] !== 'tool_use') return null;
-  const call = readPullRequestCall(
-    {
-      tool_name: String(block['name']),
-      tool_input: isRecord(block['input']) ? block['input'] : {},
-    },
-    world,
-  );
-  if (call?.kind !== 'create') return null;
-  return call.head.slice(call.head.indexOf(':') + 1);
 }
 
 function listCreatedHeads(rows: readonly Row[], world: HookWorld): readonly string[] {
   return rows.flatMap((row) =>
     readBlocks(row).flatMap((block) => {
-      const head = readCreatedHead(block, world);
-      return head === null ? [] : [head];
+      if (!isRecord(block) || block['type'] !== 'tool_use') return [];
+      const input = isRecord(block['input']) ? block['input'] : {};
+      const call = readPullRequestCall(
+        { tool_name: String(block['name']), tool_input: input },
+        world,
+      );
+      return call?.kind === 'create' ? [call.head.slice(call.head.indexOf(':') + 1)] : [];
     }),
   );
 }
@@ -186,8 +174,7 @@ function readBranch(world: HookWorld): string | null {
 
 function isBranchPullRequestOpen(session: readonly Row[], world: HookWorld): boolean {
   const heads = listCreatedHeads(session, world);
-  if (heads.length === 0) return false;
-  const branch = readBranch(world);
+  const branch = heads.length === 0 ? null : readBranch(world);
   // Stryker disable next-line ConditionalExpression: equivalent mutant, because the heads are strings and never hold null, so a detached head matches none of them either way; the guard is for the type checker.
   return branch !== null && heads.includes(branch);
 }

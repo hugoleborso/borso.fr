@@ -469,6 +469,17 @@ Seen on PR #507's sweep (2026-12-16).
   throws and reports like a served page (measured), so no `http.server` is
   started and none is left to stop.
 
+## Traps seen on PR #511 (2026-12-16)
+
+Each line was logged by a visual validator at the place named, and the sweep did not run it again.
+
+- `agent-browser wait '<selector>'` timed out at 25 s while the element was already there. It happened with `[role=tab]` on the 3L home page and with `.leaflet-drag-target` in the `phone` session, where an `eval` in the same session read the class. Poll with an `eval` script instead.
+- `agent-browser fill <ref> ""` printed `Done` and left the input's value in place. `press Control+a` then `press Backspace` cleared it.
+- `agent-browser find role button click --name <text>` printed `Done` with no button of that name. The page changed language anyway, so read the page state rather than the exit line.
+- `agent-browser click 'text=AERIAL'` found nothing while the snapshot named the button AERIAL. A loop over basemaps then ran on the one already shown. Click through snapshot refs.
+- `agent-browser press ArrowUp` on a focused Leaflet map moved it once, by 80 px, and not on the 49 presses after. Drag with `scripts/phone.sh swipe` instead.
+- A session driven about forty times got HTTP 404 for IGN tiles (`data.geopf.fr`) that `curl` and a refetch in the page loaded with 200. A fresh session loaded 84 of 84. Close and reopen the session before calling a tile missing.
+
 ## `click` refuses a target covered by its own empty `::after`
 
 On PR #515's sweep, `click @ref` on pragma's `a[data-variant]` buttons

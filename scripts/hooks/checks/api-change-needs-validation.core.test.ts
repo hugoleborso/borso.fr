@@ -60,15 +60,27 @@ describe('apiChangeNeedsValidation', () => {
 
     expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toEqual({
       kind: 'refuse',
-      rule: 'api-validation',
-      summary: 'opened a pull request changing an API without a technical-validation report',
+      rule: 'technical-validation',
+      summary: 'opened a pull request changing app code without a technical-validation report',
       lines: [
-        '[api-validation] this branch changes 4 file(s) under apps/*/api/ and commits no technical-validation report.',
-        '[api-validation] Run /technical-validation, commit its report under docs/features/<app>/<slug>/validation/, then open the pull request.',
-        '[api-validation] Run it on finished work. A branch gets two rounds, and a round run on unfinished code to get past this gate is spent: PR #298 merged on a FAIL verdict that way.',
-        '[api-validation] If the work needs its preview before it is finished, ask the operator.',
-        '[api-validation] First files: apps/pragma/api/src/a.ts apps/pragma/api/src/b.ts apps/pragma/api/src/c.ts ',
+        '[technical-validation] this branch changes 4 file(s) under apps/*/api/ or apps/*/site/ and commits no technical-validation report.',
+        '[technical-validation] Run /technical-validation, commit its report under docs/features/<app>/<slug>/validation/, then open the pull request.',
+        '[technical-validation] Run it on finished work. A branch gets two rounds, and a round run on unfinished code to get past this gate is spent: PR #298 merged on a FAIL verdict that way.',
+        '[technical-validation] If the work needs its preview before it is finished, ask the operator.',
+        '[technical-validation] First files: apps/pragma/api/src/a.ts apps/pragma/api/src/b.ts apps/pragma/api/src/c.ts ',
       ],
+    });
+  });
+
+  it('refuses a front-end change with a visual report and no technical one, as PR #511 opened', () => {
+    const world = buildWorld(['apps/pragma/site/src/Page.tsx', VISUAL_REPORT]);
+
+    expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toMatchObject({
+      kind: 'refuse',
+      rule: 'technical-validation',
+      lines: expect.arrayContaining([
+        '[technical-validation] First files: apps/pragma/site/src/Page.tsx ',
+      ]),
     });
   });
 
@@ -195,7 +207,7 @@ describe('apiChangeNeedsValidation', () => {
 
     expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toMatchObject({
       kind: 'refuse',
-      rule: 'visual-validation',
+      rule: 'technical-validation',
     });
   });
 });
