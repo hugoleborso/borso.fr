@@ -113,9 +113,10 @@ export function rankRunners(runners: readonly Runner[], now: Date): Ranking {
   type. They are off inside test files, where a fixture is allowed to be a
   literal.
 - `types:Button.tsx` makes `icon` a required prop of pragma's `Button` and
-  `ButtonLink`, and `label` a required prop of `IconButton`, so a button with no
-  icon or an icon with no name does not compile; `button.types.test.ts` pins
-  both with `@ts-expect-error`.
+  `ButtonLink`, `mark` a `JSX.Element` of `ButtonAnchor`, and `label` a
+  required prop of `IconButton`, so a button with no icon or an icon with no
+  name does not compile; `button.types.test.ts` pins each with
+  `@ts-expect-error`.
 - `oxlint:no-restricted-imports` refuses `buttonVariants` imported anywhere in
   pragma's site outside `components/atoms/`, because a link given that class
   by hand is drawn as a pill the type check above never sees, which is how

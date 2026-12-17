@@ -29,9 +29,8 @@ const USAGE = [
   'the control (button, link, label, role) around the innermost element whose aria-label',
   'or text, as written or as rendered (CSS uppercase), is exactly <name>. It waits until nothing',
   "covers the target's centre, then taps with a real touch",
-  'through CDP Input.dispatchTouchEvent, on the Chromium listening on --port',
-  '(scripts/phone.sh passes its agent-browser session), with touch emulation on,',
-  'at the viewport the session already has, and prints which events reached it.',
+  'through CDP Input.dispatchTouchEvent on the Chromium at --port (phone.sh passes its session),',
+  'with touch emulation at the current viewport, and prints which events reached it.',
   'Exits 1 when the tap did not arrive as touch on the element. A longer --hold is a long',
   'press: it prints the page during the hold too, and needs no click on the element.',
   '',
@@ -71,6 +70,7 @@ const COVER_SCRIPT = `(() => {
   const box = target.getBoundingClientRect();
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
   if (hit !== null && target.contains(hit)) return null;
+  if (target.closest('[inert]') !== null) return 'an inert ancestor: a modal is open, so tap body to tap outside it';
   return hit === null ? 'nothing' : hit.outerHTML.slice(0, 160);
 })()`;
 

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { formatElevationMetres } from '../../lib/formatters.utils';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
 import { indexTrack } from './course-map.utils';
@@ -20,6 +21,9 @@ const AVATAR_RADIUS_PX = 12;
 const RADII_PER_DIAMETER = 2;
 const AVATAR_DIAMETER_PX = AVATAR_RADIUS_PX * RADII_PER_DIAMETER;
 const AVATAR_FONT_PX = 13;
+const GRIDLINE_LABEL_FONT_PX = 15;
+const GRIDLINE_LABEL_INSET_PX = 6;
+const GRIDLINE_LABEL_LIFT_PX = 5;
 const GRADIENT_ID = 'elevation-fill';
 const PASTILLE_SHADOW_ID = 'elevation-pastille-shadow';
 const EMPTY_ELEVATIONS: readonly number[] = [];
@@ -74,7 +78,34 @@ export function ElevationProfile({
               <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodOpacity="0.35" />
             </filter>
           </defs>
+          {geometry.gridlines.map((gridline) => (
+            <line
+              key={gridline.altitudeMetres}
+              x1={0}
+              x2={VIEWBOX_WIDTH}
+              y1={gridline.y}
+              y2={gridline.y}
+              stroke="var(--color-line)"
+              strokeWidth="1"
+              strokeDasharray="4 4"
+            />
+          ))}
           <polygon points={geometry.areaPolygonPoints} fill={`url(#${GRADIENT_ID})`} />
+          {geometry.gridlines.map((gridline) => (
+            <text
+              key={gridline.altitudeMetres}
+              x={GRIDLINE_LABEL_INSET_PX}
+              y={gridline.y - GRIDLINE_LABEL_LIFT_PX}
+              fontSize={GRIDLINE_LABEL_FONT_PX}
+              className="font-mono tabular-nums"
+              fill="var(--color-ink-3)"
+              stroke="var(--color-bg-elev)"
+              strokeWidth="3"
+              paintOrder="stroke"
+            >
+              {t('elevation.altitude', { metres: formatElevationMetres(gridline.altitudeMetres) })}
+            </text>
+          ))}
           <polyline
             points={geometry.linePolylinePoints}
             fill="none"

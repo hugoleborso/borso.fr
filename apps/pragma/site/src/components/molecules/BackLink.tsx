@@ -6,10 +6,11 @@ import { useStepBackTo } from './step-back.hook';
 export interface BackLinkProps {
   readonly to: string;
   readonly label: string;
+  readonly isLabelShown?: boolean;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function BackLink({ to, label }: BackLinkProps): JSX.Element {
+export function BackLink({ to, label, isLabelShown = true }: BackLinkProps): JSX.Element {
   const stepBackToParent = useStepBackTo(to);
   return (
     <Link
@@ -19,7 +20,7 @@ export function BackLink({ to, label }: BackLinkProps): JSX.Element {
       className="inline-flex self-start items-center gap-1.5 min-h-11 -ml-1 px-1 text-meta text-ink-soft hover:text-ink transition-colors no-underline"
     >
       <Icon name="chevL" size="sm" />
-      {label}
+      {isLabelShown ? label : <span className="sr-only">{label}</span>}
     </Link>
   );
 }

@@ -60,6 +60,25 @@ const TILE_SOURCE_BY_BASEMAP: Readonly<Record<BasemapId, TileSource | null>> = {
   },
 };
 
+const IGN_OVERLAY_MAXIMUM_NATIVE_ZOOM = 18;
+
+export interface ClassedTileSource extends TileSource {
+  readonly className: string;
+}
+
+export const TOPO_FALLBACK_TILE_SOURCES: readonly ClassedTileSource[] = [
+  {
+    urlTemplate: buildIgnTileUrlTemplate('HYDROGRAPHY.HYDROGRAPHY', 'image/png'),
+    maxNativeZoom: IGN_OVERLAY_MAXIMUM_NATIVE_ZOOM,
+    className: 'water-tiles',
+  },
+  {
+    urlTemplate: buildIgnTileUrlTemplate('ELEVATION.CONTOUR.LINE', 'image/png'),
+    maxNativeZoom: IGN_OVERLAY_MAXIMUM_NATIVE_ZOOM,
+    className: 'contour-tiles',
+  },
+];
+
 // @FollowsBlueprint utils-geometry
 export function selectTileSource(basemap: BasemapId): TileSource | null {
   return TILE_SOURCE_BY_BASEMAP[basemap];

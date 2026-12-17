@@ -57,21 +57,26 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
    evidence_dir     = <validation_dir>/.pending-upload/<timestamp>/
    fail_url         = $(scripts/pr/publish-screenshots.sh --url <validation_dir>/visual-validation-<timestamp>)
    ```
-   `mkdir -p` the evidence directory. It is gitignored, so a screenshot
-   reaches git only when step 7 moves it out.
-4. **Dispatch the `visual-validator` agent** with the absolute paths, the dev
-   URL and the seeded sign-in. When the spec links a claude.ai design
+   Both paths stay relative to the repository root. The agent writes them in
+   its own worktree, so nothing lands in this checkout while it runs and no
+   Stop hook here reads its half-written run.
+4. **Dispatch the `visual-validator` agent** with `isolation: "worktree"`,
+   those relative paths, the dev URL and the seeded sign-in. When the spec links a claude.ai design
    artifact, read it first with the Artifact tool's `read` action and pass the
    saved file as `design_path`, because the agent has no Artifact tool. A
    Design canvas copy does not render on its own: each `project/*.dc.html`
    loads `./support.js`, which the Design viewer serves and the artifact does
    not publish. So also render the boards the spec leans on with
    `anthropic-skills:artifact-emulator`, a synced skill outside `.claude/skills/` (type files plus `project/`, one `--click` per
-   artboard), copy the PNGs into `<evidence_dir>/design/`, and pass that folder
-   as `design_screenshots`. If the emulator stops, pass none and say so.
+   artboard), copy the PNGs into a folder of your scratchpad, and pass its
+   absolute path as `design_screenshots`. If the emulator stops, pass none and say so.
    **Leave the served code alone until the report is back.** The dev server
    reloads on every save, so an edit made meanwhile puts two builds in one
    report.
+4b. **Bring the run back** once the agent hands back. The task notification
+   names its worktree `W`. Copy the report and move the evidence:
+   `cp $W/<report_path> <report_path>`, then
+   `mkdir -p <validation_dir>/.pending-upload && mv $W/<evidence_dir> <evidence_dir>`.
 5. **Read the report.** Give the verdict in one line. On **FAIL**, list the
    failing rows verbatim and stop: the next move is a fix, not a ship. On
    **PASS_EXCEPT_UNVERIFIABLE**, list the UNVERIFIABLE rows verbatim for the
@@ -93,6 +98,13 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
 
 The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable)
 | FAIL (N failing)> — see <report_path>`.
+
+## When auto mode refuses the dispatch
+
+Never ask the operator to approve a validator. Say in the reply that auto mode
+refused it, carry on with what does not need the report, and let his next
+message decide. He asked for this on PR #510. The refusal pattern is in
+[`the-auto-mode-classifier-refuses-guard-probes`](../../../docs/knowledge/the-auto-mode-classifier-refuses-guard-probes.md).
 
 ## Verdict acceptance rules
 

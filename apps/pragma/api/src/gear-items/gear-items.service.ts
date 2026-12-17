@@ -8,6 +8,7 @@ import {
   selectGearHolderIds,
   selectGearCopySource,
 } from '@domain/gear-status.core';
+import { isFixedStageObject, UNPLACED_GEAR } from '@domain/stage-plot.core';
 import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import { readLineupNames, resolveMemberId } from '../instruments/instruments.service';
@@ -26,7 +27,7 @@ import {
   readGearHolderReference,
 } from './gear-item-tool.core';
 import {
-  countGearItemsPerSession,
+  countBandGearPerSession,
   deleteGearItem,
   findGearItem,
   findGearItemWithin,
@@ -80,6 +81,11 @@ function valuesFromUpdate(input: GearItemUpdateInput): GearItemPersistedUpdate {
   if (input.label !== undefined) out.label = input.label;
   if (input.status !== undefined) out.status = input.status;
   if (input.memberId !== undefined) out.memberId = input.memberId;
+  if (input.isInstalled !== undefined) out.isInstalled = input.isInstalled;
+  if (input.stageObject !== undefined) out.stageObject = input.stageObject;
+  if (input.model !== undefined) out.model = input.model;
+  if (input.placement !== undefined) out.placement = input.placement;
+  if (input.note !== undefined) out.note = input.note;
   return out;
 }
 
@@ -95,7 +101,7 @@ async function findCopySource(target: {
   readonly id: string;
   readonly date: Date;
 }): Promise<GearCopySource | null> {
-  const [sessions, itemCounts] = await Promise.all([listSessions(), countGearItemsPerSession()]);
+  const [sessions, itemCounts] = await Promise.all([listSessions(), countBandGearPerSession()]);
   const concerts = sessions
     .filter((session) => session.kind === CONCERT_KIND)
     .map((session) => ({ ...session, gearItemCount: itemCounts.get(session.id) ?? 0 }));
@@ -184,7 +190,8 @@ export async function copyGearItems(
     if (!isConcertClaimed) return { kind: 'not-a-concert' };
     const existing = await listGearItemsOfSessionWithin(executor, targetSessionId);
     if (existing.length > 0) return { kind: 'gear-not-empty' };
-    const source = await listGearItemsOfSessionWithin(executor, fromSessionId);
+    const listed = await listGearItemsOfSessionWithin(executor, fromSessionId);
+    const source = listed.filter((item) => !isFixedStageObject(item.stageObject));
     const presentMemberIds = await claimPresentMembersWithin(executor, source);
     const copies = source.map((item, position): GearItemRow => {
       const holding = keepHoldingOfPresentMember(item, presentMemberIds);
@@ -195,6 +202,8 @@ export async function copyGearItems(
         status: holding.status,
         memberId: holding.memberId,
         position,
+        ...UNPLACED_GEAR,
+        model: item.model,
       };
     });
     return { kind: 'ok', items: await insertGearItemsWithin(executor, copies) };
@@ -224,12 +233,15 @@ export async function addGearItemFromTool(
   sessionId: string,
   label: string,
   holding: GearHolding | undefined,
+  isInstalled = false,
 ): Promise<GearItemCreateOutcome> {
   return await createGearItem(sessionId, {
     id: randomUUID(),
     label,
     status: holding?.status ?? DEFAULT_GEAR_STATUS,
     memberId: holding?.memberId ?? null,
+    ...UNPLACED_GEAR,
+    isInstalled,
   });
 }
 

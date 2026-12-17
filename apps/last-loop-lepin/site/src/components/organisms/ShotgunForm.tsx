@@ -17,6 +17,8 @@ import { StubTicket } from '../atoms/StubTicket';
 import { FormField } from '../molecules/FormField';
 import { WaiverConsent } from '../molecules/WaiverConsent';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
+import { FormGapsNote } from './FormGapsNote';
+import { deriveShotgunFormGaps, hasNoGap, selectSubmitIconName } from './form-gaps.core';
 import { RunnerProfileFields } from './RunnerProfileFields';
 import {
   areOfferedKindsFull,
@@ -24,7 +26,6 @@ import {
   buildShotgunFormDefaults,
   buildShotgunRequestPayload,
   isKindFull,
-  isShotgunFormReady,
   listOfferedKinds,
   selectKindLabelKey,
   selectKindTabState,
@@ -95,7 +96,9 @@ export function ShotgunForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const isComplete = isShotgunFormReady(values, settings.requiresLicenceOrPps, isSignedIn);
+  const gaps = deriveShotgunFormGaps(values, settings.requiresLicenceOrPps, isSignedIn);
+  const isComplete = hasNoGap(gaps);
+  const canSubmit = isOpen && isComplete && !isSubmitting;
   const isChosenKindFull = isOpen && isKindFull(settings, values.kind);
 
   return (
@@ -170,13 +173,14 @@ export function ShotgunForm({
           })}
         />
       </Show>
+      <FormGapsNote gaps={gaps} />
       <button
         type="submit"
-        disabled={!isOpen || !isComplete || isSubmitting}
+        disabled={!canSubmit}
         className="flex min-h-14 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectSubmitLabelKey(isSubmitting, isChosenKindFull))}
-        <Icon name={isChosenKindFull ? 'arrow-right' : 'lock'} />
+        <Icon name={selectSubmitIconName(canSubmit, isChosenKindFull)} />
       </button>
     </form>
   );

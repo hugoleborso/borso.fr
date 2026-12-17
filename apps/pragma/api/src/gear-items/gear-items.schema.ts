@@ -1,6 +1,7 @@
-import { GEAR_ITEM_LABEL_MAX_LENGTH } from '@domain/input-limits.core';
+import { GEAR_ITEM_DETAIL_MAX_LENGTH, GEAR_ITEM_LABEL_MAX_LENGTH } from '@domain/input-limits.core';
+import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import { DEFAULT_GEAR_STATUS, GEAR_STATUSES } from '@domain/gear-status.core';
-import { integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { referenceSchema } from '../mcp/tool-input.schema';
 
@@ -12,12 +13,24 @@ export const gearItemTable = pgTable('gear_item', {
   status: text('status').notNull(),
   memberId: uuid('member_id'),
   position: integer('position').notNull(),
+  isInstalled: boolean('is_installed'),
+  stageObject: text('stage_object'),
+  model: text('model'),
+  placement: text('placement'),
+  note: text('note'),
 });
+
+const gearItemDetailSchema = z.string().trim().min(1).max(GEAR_ITEM_DETAIL_MAX_LENGTH).nullable();
 
 const gearItemFieldShape = {
   label: z.string().trim().min(1).max(GEAR_ITEM_LABEL_MAX_LENGTH),
   status: z.enum(GEAR_STATUSES),
   memberId: z.guid().nullable(),
+  isInstalled: z.boolean(),
+  stageObject: z.enum(STAGE_OBJECTS).nullable(),
+  model: gearItemDetailSchema,
+  placement: gearItemDetailSchema,
+  note: gearItemDetailSchema,
 };
 
 export const gearItemCreateSchema = z
@@ -26,6 +39,11 @@ export const gearItemCreateSchema = z
     ...gearItemFieldShape,
     status: gearItemFieldShape.status.default(DEFAULT_GEAR_STATUS),
     memberId: gearItemFieldShape.memberId.default(null),
+    isInstalled: gearItemFieldShape.isInstalled.default(false),
+    stageObject: gearItemFieldShape.stageObject.default(null),
+    model: gearItemDetailSchema.default(null),
+    placement: gearItemDetailSchema.default(null),
+    note: gearItemDetailSchema.default(null),
   })
   .strict();
 
@@ -42,6 +60,7 @@ export const gearItemSaveToolInputSchema = z.object({
   item: referenceSchema.optional(),
   label: gearItemFieldShape.label.optional(),
   holder: referenceSchema.nullable().optional(),
+  installed: z.boolean().optional(),
 });
 
 export const gearItemToolCreateSchema = z.object({ label: gearItemFieldShape.label });

@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LatLngDto } from '../../lib/race.types';
+import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import { BASEMAP_IDS, type BasemapId, selectThumbnailUrl } from './basemap.utils';
 
@@ -62,12 +63,14 @@ export function BasemapSwitcher({ selected, center, onSelect }: BasemapSwitcherP
       <button
         type="button"
         aria-expanded={isOpen}
+        aria-label={t('course-map.basemap')}
+        title={t('course-map.basemap')}
         onClick={() => {
           setIsOpen(!isOpen);
         }}
-        className="inline-flex items-center min-h-11 px-3 border-2 border-ink bg-bg-elev font-mono text-[11px] font-semibold uppercase text-ink"
+        className="inline-flex items-center justify-center w-11 h-11 border-2 border-ink bg-bg-elev text-ink"
       >
-        {t('course-map.basemap')}
+        <Icon name="layers" />
       </button>
       <Show when={isOpen}>
         <div

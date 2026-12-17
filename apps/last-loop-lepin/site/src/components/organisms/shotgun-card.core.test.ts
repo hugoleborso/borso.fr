@@ -9,11 +9,7 @@ import {
   buildShotgunRequestPayload,
   countOfferedSeats,
   isKindFull,
-  isProfileFormComplete,
   formatMinutesAndSeconds,
-  isClickFormComplete,
-  isShotgunFormComplete,
-  isShotgunFormReady,
   isShotgunFormShown,
   listOfferedKinds,
   selectKindLabelKey,
@@ -206,59 +202,6 @@ describe('buildShotgunRequestPayload', () => {
         teamName: ' Les Lacustres ',
       }),
     ).toEqual({ editionSlug: 'lepin-2027', kind: 'relay', teamName: 'Les Lacustres' });
-  });
-});
-
-describe('isProfileFormComplete', () => {
-  it('asks for a birth date, an emergency contact and a valid phone', () => {
-    expect(isProfileFormComplete(FILLED, false)).toBe(true);
-    expect(isProfileFormComplete({ ...FILLED, birthDate: '' }, false)).toBe(false);
-    expect(isProfileFormComplete({ ...FILLED, emergencyContactPhone: 'call me' }, false)).toBe(
-      false,
-    );
-    expect(isProfileFormComplete({ ...FILLED, phone: 'not a phone' }, false)).toBe(false);
-  });
-
-  it('asks for a licence or PPS number only when the edition requires one', () => {
-    expect(isProfileFormComplete(FILLED, true)).toBe(false);
-    expect(isProfileFormComplete({ ...FILLED, licenceOrPpsNumber: 'PPS-1' }, true)).toBe(true);
-    expect(isProfileFormComplete({ ...FILLED, licenceOrPpsNumber: '   ' }, true)).toBe(false);
-  });
-});
-
-describe('isShotgunFormComplete', () => {
-  it('needs the waiver ticked', () => {
-    expect(isShotgunFormComplete(FILLED, false)).toBe(true);
-    expect(isShotgunFormComplete({ ...FILLED, hasAcceptedWaiver: false }, false)).toBe(false);
-  });
-
-  it('needs a team name for a relay', () => {
-    expect(isShotgunFormComplete({ ...FILLED, kind: 'relay' }, false)).toBe(false);
-    expect(isShotgunFormComplete({ ...FILLED, kind: 'relay', teamName: 'Lacustres' }, false)).toBe(
-      true,
-    );
-  });
-
-  it('checks the profile last', () => {
-    expect(isShotgunFormComplete({ ...FILLED, birthDate: '' }, false)).toBe(false);
-  });
-});
-
-describe('isClickFormComplete', () => {
-  it('lets a solo click through, and a relay click only with a team name', () => {
-    expect(isClickFormComplete({ kind: 'solo', teamName: '' })).toBe(true);
-    expect(isClickFormComplete({ kind: 'relay', teamName: ' ' })).toBe(false);
-    expect(isClickFormComplete({ kind: 'relay', teamName: 'Lacustres' })).toBe(true);
-  });
-});
-
-describe('isShotgunFormReady', () => {
-  it('asks a signed-out visitor only for the kind and a relay team name', () => {
-    const empty = { ...FILLED, birthDate: '', hasAcceptedWaiver: false };
-    expect(isShotgunFormReady(empty, true, false)).toBe(true);
-    expect(isShotgunFormReady({ ...empty, kind: 'relay' }, false, false)).toBe(false);
-    expect(isShotgunFormReady(empty, false, true)).toBe(false);
-    expect(isShotgunFormReady(FILLED, false, true)).toBe(true);
   });
 });
 

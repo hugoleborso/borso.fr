@@ -263,7 +263,9 @@ books the slot.
 One thing the band needs at one concert, such as "Ampli basse", planned
 about a week ahead. It is held by exactly one of a member (`have`, "J'ai"),
 the venue (`asked_of_venue`, "Demandé à la salle") or nobody yet
-(`to_find`, "À trouver").
+(`to_find`, "À trouver"). It is also **installed** or not, whoever holds it.
+A gear item may stand for one **stage object**, with its model, its placement
+and a note.
 
 Lives in: `api/src/gear-items/` (`gear_item`), with its rule in `domain/gear-status.core.ts`
 
@@ -278,7 +280,8 @@ replaced and no code reads.
 The page of one concert's **gear items**, at `/sessions/:id/gear`, opened
 from the gear card of the concert's Details tab. Status sections, filter
 chips and a "Moi" chip; a tap on an item's mark moves it to the next
-**gear status**.
+**gear status**. Once one item stands for a **stage object**, the page shows
+the **stage** beside the list, and filters by holder instead.
 
 Lives in: `site/src/routes/sessions/`
 
@@ -731,6 +734,26 @@ How many days a member, or the band, has kept practising, counted back from
 today.
 
 Lives in: `domain/` (`practice-flame.core.ts`), served by `api/src/streaks/`
+
+## Stage
+
+The 3D drawing of a concert's stage on the **gear page**, seen from a chosen
+view or walked through with the arrow keys. It draws fixed furniture,
+**stage objects** and the cables between them. `domain/stage-plot.core.ts`
+names the objects of the one stage drawn today.
+
+Lives in: `site/src/lib/` (`stage-*`), drawn from `site/src/assets/stage-*.json`
+
+Not to be confused with: the **scene view**, which shows one song at a time
+to a member playing it.
+
+## Stage object
+
+One thing the **stage** draws and a tap selects, such as a mic, its stand or
+a cable. A **gear item** names the one it stands for. A fixed stage object
+belongs to the venue's walls, so nobody holds or installs it.
+
+Lives in: `domain/stage-plot.core.ts`
 
 ## Streak
 

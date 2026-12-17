@@ -86,6 +86,10 @@ After round 1 with blocking findings, fix them and run round 2. After round 2,
 any blocking finding still open goes to the operator with the report. Never
 run a third round, because each round rereads code nobody changed.
 
+## When auto mode refuses the dispatch
+
+Do as [`/visual-validation`](../visual-validation/SKILL.md) says for the same refusal.
+
 ## Verdict acceptance + PR disclosure
 
 The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable)
