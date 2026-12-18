@@ -24,7 +24,8 @@ import { useSetlist } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { useStepBackTo } from '../../components/molecules/step-back.hook';
-import { useCopySetlistOrder } from './copy-setlist-order.hook';
+import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
+import { useCopyText } from '../../lib/copy-text.hook';
 import { selectMissingSetlistMessageKey } from './missing-setlist.core';
 import { ORDER_BACK_PARAM, selectOrderExitPath } from './setlist-order.core';
 
@@ -59,7 +60,11 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
     () => Object.fromEntries((songsQuery.data?.songs ?? NO_ROWS).map((song) => [song.id, song])),
     [songsQuery.data],
   );
-  const copyOrder = useCopySetlistOrder(setlistEntries, songsById);
+  const copyText = useCopyText();
+  const copyOrder = {
+    feedback: copyText.feedback,
+    copy: () => copyText.copy(formatSetlistOrder(setlistEntries, songsById)),
+  };
   const setlist = setlistQuery.data?.setlist ?? null;
 
   if (entriesQuery.isError) {

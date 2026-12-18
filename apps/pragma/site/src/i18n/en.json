@@ -541,6 +541,10 @@
       "tabsLabel": "Gear and channels",
       "gearTab": "Gear",
       "channelsTab": "Channels",
+      "copyChannels": "Copy the channels",
+      "channelsHeading": "Channels · {{concert}}",
+      "channelsCopied": "Channels copied.",
+      "copyChannelsFailed": "The browser refused to copy.",
       "viewsLabel": "Views of the stage",
       "views": {
         "audience": "Audience",

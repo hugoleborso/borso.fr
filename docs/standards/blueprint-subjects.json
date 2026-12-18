@@ -3814,9 +3814,6 @@
   "apps/pragma/site/src/routes/setlists/SetlistsPage.tsx": {
     "SetlistsPage": "route-list-page"
   },
-  "apps/pragma/site/src/routes/setlists/copy-setlist-order.hook.ts": {
-    "useCopySetlistOrder": "hook-timer-owned-by-handlers"
-  },
   "apps/pragma/site/src/routes/setlists/setlist-header.core.ts": {
     "buildSetlistHeader": "core-view-intent"
   },
