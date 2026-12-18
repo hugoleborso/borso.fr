@@ -218,7 +218,7 @@ export interface StageLabel {
   readonly isPinned: boolean;
 }
 
-const CHANNEL_SEPARATOR = ' · ';
+export const CHANNEL_SEPARATOR = ' · ';
 
 export function formatChannels(stageObject: StageObject | null): string {
   return listStageChannels(stageObject).join(CHANNEL_SEPARATOR);

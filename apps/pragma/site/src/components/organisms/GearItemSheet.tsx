@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 import {
   type ChannelChoice,
-  findChannelChoice,
+  formatChannelOption,
+  selectChannelChoice,
   NO_CHANNEL_CHOICE,
   readChannelChoice,
 } from '../../routes/sessions/gear-channel.core';
@@ -60,7 +61,6 @@ const EMPTY_DRAFT: GearItemDraft = {
   holding: { status: DEFAULT_GEAR_STATUS, memberId: null },
   stageObject: null,
 };
-const CHANNEL_SEPARATOR = ' · ';
 const RADIO_CLASS =
   'flex size-11 cursor-pointer items-center justify-center rounded-pill border-2 border-transparent text-ink-soft ' +
   'data-selected:border-ink data-focus-visible:outline-3 data-focus-visible:outline-focus';
@@ -98,7 +98,7 @@ export function GearItemSheet({
     defaultValues: {
       label: draft.label,
       holderChoice: gearHoldingChoiceKey(draft.holding),
-      channelChoice: findChannelChoice(draft.stageObject),
+      channelChoice: selectChannelChoice(draft.stageObject),
     },
     onSubmit: async ({ value }) => {
       const refusal = selectGearLabelRefusal(value.label);
@@ -225,7 +225,10 @@ export function GearItemSheet({
               <option value={NO_CHANNEL_CHOICE}>{t('gear.channelField.none')}</option>
               {channels.map(({ source, channels: sourceChannels, sourceNameKey }) => (
                 <option key={source} value={source}>
-                  {`${sourceChannels}${CHANNEL_SEPARATOR}${t(sourceNameKey, { channel: sourceChannels })}`}
+                  {formatChannelOption(
+                    sourceChannels,
+                    t(sourceNameKey, { channel: sourceChannels }),
+                  )}
                 </option>
               ))}
             </select>

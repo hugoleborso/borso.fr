@@ -1,7 +1,7 @@
 import type { StageObject } from '@domain/stage-plot.core';
 import type { ParseKeys } from 'i18next';
 import { STAGE_CHANNELS, type StageChannel } from '../../lib/stage-wiring.core';
-import { CHANNEL_LABEL_KEY } from './gear-stage.core';
+import { CHANNEL_LABEL_KEY, CHANNEL_SEPARATOR } from './gear-stage.core';
 
 export const NO_CHANNEL_CHOICE = 'none';
 
@@ -10,8 +10,6 @@ export interface ChannelChoice {
   readonly channels: string;
   readonly sourceNameKey: ParseKeys;
 }
-
-const CHANNEL_SEPARATOR = ' · ';
 
 const CHANNEL_SOURCE_NAME_KEY: ReadonlyMap<StageObject, ParseKeys> = new Map([
   ['guitar-amp-mic', 'gear.channelField.sources.guitarAmpMic'],
@@ -60,7 +58,7 @@ export function listChannelChoices(
 }
 
 // @FollowsBlueprint core-decision
-export function findChannelChoice(stageObject: StageObject | null): string {
+export function selectChannelChoice(stageObject: StageObject | null): string {
   return STAGE_CHANNELS.find(({ source }) => source === stageObject)?.source ?? NO_CHANNEL_CHOICE;
 }
 
@@ -68,7 +66,7 @@ export function readChannelChoice(
   choice: string,
   previous: StageObject | null,
 ): StageObject | null {
-  if (choice === findChannelChoice(previous)) return previous;
+  if (choice === selectChannelChoice(previous)) return previous;
   return STAGE_CHANNELS.find(({ source }) => source === choice)?.source ?? null;
 }
 
@@ -77,4 +75,9 @@ export function selectStageObjectChange(
   next: StageObject | null,
 ): { readonly stageObject?: StageObject | null } {
   return previous === next ? {} : { stageObject: next };
+}
+
+// @FollowsBlueprint core-view-projection
+export function formatChannelOption(channels: string, sourceName: string): string {
+  return `${channels}${CHANNEL_SEPARATOR}${sourceName}`;
 }

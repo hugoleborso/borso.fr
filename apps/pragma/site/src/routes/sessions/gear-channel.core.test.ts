@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE_CHANNELS } from '../../lib/stage-wiring.core';
 import {
-  findChannelChoice,
+  formatChannelOption,
   listChannelChoices,
   NO_CHANNEL_CHOICE,
   readChannelChoice,
+  selectChannelChoice,
   selectChannelSourceNameKey,
   selectStageObjectChange,
 } from './gear-channel.core';
@@ -96,16 +97,16 @@ describe('selectChannelSourceNameKey', () => {
   });
 });
 
-describe('findChannelChoice', () => {
+describe('selectChannelChoice', () => {
   it('opens on the source of an item on the patch', () => {
-    expect(findChannelChoice('lead-voice-mic')).toBe('lead-voice-mic');
-    expect(findChannelChoice('keyboard')).toBe('keyboard');
+    expect(selectChannelChoice('lead-voice-mic')).toBe('lead-voice-mic');
+    expect(selectChannelChoice('keyboard')).toBe('keyboard');
   });
 
   it('opens on no channel for an item off the patch', () => {
-    expect(findChannelChoice('console')).toBe(NO_CHANNEL_CHOICE);
-    expect(findChannelChoice('cable-3')).toBe(NO_CHANNEL_CHOICE);
-    expect(findChannelChoice(null)).toBe(NO_CHANNEL_CHOICE);
+    expect(selectChannelChoice('console')).toBe(NO_CHANNEL_CHOICE);
+    expect(selectChannelChoice('cable-3')).toBe(NO_CHANNEL_CHOICE);
+    expect(selectChannelChoice(null)).toBe(NO_CHANNEL_CHOICE);
   });
 });
 
@@ -146,5 +147,11 @@ describe('selectStageObjectChange', () => {
   it('sends the new place, cleared or not', () => {
     expect(selectStageObjectChange(null, 'kick-mic')).toStrictEqual({ stageObject: 'kick-mic' });
     expect(selectStageObjectChange('kick-mic', null)).toStrictEqual({ stageObject: null });
+  });
+});
+
+describe('formatChannelOption', () => {
+  it('writes the channels, then what plugs into them, as the Channels tab does', () => {
+    expect(formatChannelOption('A1 · A2', 'Keyboard')).toBe('A1 · A2 · Keyboard');
   });
 });
