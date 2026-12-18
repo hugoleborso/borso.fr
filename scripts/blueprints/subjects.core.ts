@@ -4,7 +4,7 @@ export interface MarkerClaim {
   readonly subject: string;
 }
 
-type SubjectBaseline = Readonly<Record<string, Readonly<Record<string, string>>>>;
+type ClaimsByFile = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 export interface DetachedClaim {
   readonly filePath: string;
@@ -20,7 +20,7 @@ function byKey([left]: readonly [string, unknown], [right]: readonly [string, un
   return left < right ? -1 : 1;
 }
 
-export function buildSubjectBaseline(claims: readonly MarkerClaim[]): SubjectBaseline {
+export function groupClaimsByFile(claims: readonly MarkerClaim[]): ClaimsByFile {
   const byFilePath = new Map<string, Map<string, string>>();
   for (const claim of claims) {
     const alreadySeen = byFilePath.get(claim.filePath);
@@ -29,11 +29,11 @@ export function buildSubjectBaseline(claims: readonly MarkerClaim[]): SubjectBas
     byFilePath.set(claim.filePath, subjects);
   }
 
-  const baseline: Record<string, Record<string, string>> = {};
+  const grouped: Record<string, Record<string, string>> = {};
   for (const [filePath, subjects] of [...byFilePath.entries()].toSorted(byKey)) {
-    baseline[filePath] = Object.fromEntries([...subjects.entries()].toSorted(byKey));
+    grouped[filePath] = Object.fromEntries([...subjects.entries()].toSorted(byKey));
   }
-  return baseline;
+  return grouped;
 }
 
 function subjectsClaiming(
@@ -75,9 +75,9 @@ export function listDetachedClaims(
   isDeclaredNow: DeclarationLookup,
   wasDeclaredAtBase: DeclarationLookup,
 ): DetachedClaim[] {
-  const recorded = buildSubjectBaseline(atBase);
-  const claimedNow = buildSubjectBaseline(current);
-  return Object.entries(recorded).flatMap(([filePath, subjectsAtBase]) =>
+  const claimedAtBase = groupClaimsByFile(atBase);
+  const claimedNow = groupClaimsByFile(current);
+  return Object.entries(claimedAtBase).flatMap(([filePath, subjectsAtBase]) =>
     listFileDetachedClaims(
       filePath,
       subjectsAtBase,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildSubjectBaseline,
+  groupClaimsByFile,
   describeDetachedClaim,
   listDetachedClaims,
   type MarkerClaim,
@@ -27,19 +27,19 @@ function declaredAtBase(...subjects: string[]): (filePath: string, subject: stri
   return (_filePath, subject) => subjects.includes(subject);
 }
 
-describe('buildSubjectBaseline', () => {
-  it('records the blueprint each subject claims', () => {
-    expect(buildSubjectBaseline([claim()])).toStrictEqual({
+describe('groupClaimsByFile', () => {
+  it('maps each subject to the blueprint it claims', () => {
+    expect(groupClaimsByFile([claim()])).toStrictEqual({
       [RUNNER_REPOSITORY]: { listRunnersForEdition: 'repository-query' },
     });
   });
 
   it('groups several markers in one file under that file', () => {
-    const baseline = buildSubjectBaseline([
+    const grouped = groupClaimsByFile([
       claim({ subject: 'listRunnersForEdition' }),
       claim({ subject: 'countRunnersForEdition' }),
     ]);
-    expect(baseline).toStrictEqual({
+    expect(grouped).toStrictEqual({
       [RUNNER_REPOSITORY]: {
         countRunnersForEdition: 'repository-query',
         listRunnersForEdition: 'repository-query',
@@ -48,33 +48,33 @@ describe('buildSubjectBaseline', () => {
   });
 
   it('sorts files and subjects so the order does not depend on the scan', () => {
-    const baseline = buildSubjectBaseline([
+    const grouped = groupClaimsByFile([
       claim({ filePath: RUNNER_REPOSITORY, subject: 'zeroRunners' }),
       claim({ filePath: EDITION_REPOSITORY, subject: 'listEditions' }),
       claim({ filePath: RUNNER_REPOSITORY, subject: 'allRunners' }),
     ]);
-    expect(Object.keys(baseline)).toStrictEqual([EDITION_REPOSITORY, RUNNER_REPOSITORY]);
-    expect(Object.keys(baseline[RUNNER_REPOSITORY] ?? {})).toStrictEqual([
+    expect(Object.keys(grouped)).toStrictEqual([EDITION_REPOSITORY, RUNNER_REPOSITORY]);
+    expect(Object.keys(grouped[RUNNER_REPOSITORY] ?? {})).toStrictEqual([
       'allRunners',
       'zeroRunners',
     ]);
   });
 
   it('sorts files and subjects that arrive already in order', () => {
-    const baseline = buildSubjectBaseline([
+    const grouped = groupClaimsByFile([
       claim({ filePath: EDITION_REPOSITORY, subject: 'allEditions' }),
       claim({ filePath: RUNNER_REPOSITORY, subject: 'allRunners' }),
       claim({ filePath: RUNNER_REPOSITORY, subject: 'zeroRunners' }),
     ]);
-    expect(Object.keys(baseline)).toStrictEqual([EDITION_REPOSITORY, RUNNER_REPOSITORY]);
-    expect(Object.keys(baseline[RUNNER_REPOSITORY] ?? {})).toStrictEqual([
+    expect(Object.keys(grouped)).toStrictEqual([EDITION_REPOSITORY, RUNNER_REPOSITORY]);
+    expect(Object.keys(grouped[RUNNER_REPOSITORY] ?? {})).toStrictEqual([
       'allRunners',
       'zeroRunners',
     ]);
   });
 
-  it('records no file for an empty claim set', () => {
-    expect(buildSubjectBaseline([])).toStrictEqual({});
+  it('holds no file for an empty claim set', () => {
+    expect(groupClaimsByFile([])).toStrictEqual({});
   });
 });
 

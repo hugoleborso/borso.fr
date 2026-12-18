@@ -23,11 +23,23 @@ import {
 } from '../../../scripts/blueprints/subjects.core.js';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(scriptDirectory, '../../..');
+const ROOT_FLAG = '--root';
+const BASE_BRANCH = 'origin/main';
+
+function readRepositoryRoot(argumentList: readonly string[]): string {
+  const flagIndex = argumentList.indexOf(ROOT_FLAG);
+  if (flagIndex === -1) return path.resolve(scriptDirectory, '../../..');
+  const root = argumentList[flagIndex + 1];
+  if (root === undefined) throw new Error(`${ROOT_FLAG} needs a directory.`);
+  return path.resolve(root);
+}
+
+const REPOSITORY_ROOT = readRepositoryRoot(process.argv);
+const OUTPUT_DIRECTORY = path.join(REPOSITORY_ROOT, '.claude/skills/blueprint');
 const SCAN_DIRECTORIES = ['apps', 'infra', 'packages', 'eslint-rules'].map((name) =>
   path.join(REPOSITORY_ROOT, name),
 );
-const OUTPUT_FILE = path.join(scriptDirectory, 'blueprint-index.md');
+const OUTPUT_FILE = path.join(OUTPUT_DIRECTORY, 'blueprint-index.md');
 const SKIPPED_DIRECTORY_NAMES = new Set([
   'node_modules',
   'dist',
@@ -151,7 +163,10 @@ function countFollowersByBlueprintId(followers: readonly FollowerReference[]): M
 
 function toIndexRow(blueprint: Blueprint, followerCount: number): string {
   const fileName = path.basename(blueprint.filePath);
-  const linkTarget = path.relative(scriptDirectory, path.join(REPOSITORY_ROOT, blueprint.filePath));
+  const linkTarget = path.relative(
+    OUTPUT_DIRECTORY,
+    path.join(REPOSITORY_ROOT, blueprint.filePath),
+  );
   const location = `[${fileName}:L${blueprint.lineNumber}](${linkTarget}#L${blueprint.lineNumber})`;
   return [
     blueprint.id,
@@ -286,8 +301,11 @@ function git(argumentList: readonly string[]): string {
 
 function readBaseRevision(): string {
   try {
-    return git(['merge-base', 'origin/main', 'HEAD']).trim();
+    return git(['merge-base', BASE_BRANCH, 'HEAD']).trim();
   } catch {
+    process.stderr.write(
+      `Blueprint subjects: ${BASE_BRANCH} has no merge base with HEAD here, so markers are compared against HEAD and only uncommitted changes are checked.\n`,
+    );
     return 'HEAD';
   }
 }
