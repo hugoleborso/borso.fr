@@ -21,9 +21,12 @@ and `gearItemUpdateSchema` already accept `stageObject`
 
 1. The gear item sheet, in both its add and its edit form, has a **Channel**
    field after the holder choice.
-2. Its options are *No channel*, then one option per entry of `STAGE_CHANNELS`
-   in that order, each written `<channel> · <what plugs into it>`, for example
-   `3 · Lead vocal mic`. Each source has a name in French and English.
+2. Its options are *No channel*, then one option per channel source of
+   `STAGE_CHANNELS`, in the order of its first channel, each written
+   `<its channels> · <what plugs into it>`, for example `3 · Lead vocal mic` or
+   `A1 · A2 · Keyboard` for a source with two channels. One option per source,
+   because the value saved is the source's `stageObject`, so the form reopens
+   on what the band picked. Each source has a name in French and English.
 3. A channel another item of the same concert already holds is not offered,
    because the Channels tab shows one item per channel. The edited item's own
    channel stays offered.
