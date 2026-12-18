@@ -96,9 +96,18 @@ so no file can be missing from it.
 - This also removes the merge conflicts and the 60 to 1,400-line `--accept`
   rewrites the earlier sweeps logged.
 
-One case still reads as the defect. Someone removes marker B from a function
-that stays, and adds a new function marked B in the same change. The refusal
-asks them to keep the old marker or move it onto the new function.
+Three cases the rule does not read as a person would:
 
-`subjects.core.ts`: 39 tests, 100% coverage, mutation score 100 (49 killed),
-measured by the agent.
+- A false positive. Someone removes marker B from a function that stays, and
+  adds a new function marked B in the same change. The refusal asks them to
+  keep the old marker or move it onto the new function.
+- A false negative. When the same change also adds marker B to a declaration
+  that already existed in that file, that addition counts as a move and
+  forgives one lost claim, so an insertion beside it passes (probe 2 of the
+  technical review of this sweep). The old gate caught that shape, but only
+  in the 1,666 files it recorded.
+- A file renamed in the change is not compared (`--no-renames
+  --diff-filter=M`).
+
+`subjects.core.ts`: 18 tests in `subjects.core.test.ts`, 100% coverage,
+mutation score 100 (49 killed), measured by the agent.
