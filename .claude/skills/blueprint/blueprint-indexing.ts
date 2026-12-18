@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,12 +17,8 @@ import {
   UNRESOLVED_SUBJECT,
 } from './blueprint-utils.js';
 import {
-  acceptSubjects,
   describeDetachedClaim,
-  describeVanishedFile,
   listDetachedClaims,
-  listVanishedFiles,
-  parseSubjectBaseline,
   type MarkerClaim,
 } from '../../../scripts/blueprints/subjects.core.js';
 
@@ -31,12 +28,6 @@ const SCAN_DIRECTORIES = ['apps', 'infra', 'packages', 'eslint-rules'].map((name
   path.join(REPOSITORY_ROOT, name),
 );
 const OUTPUT_FILE = path.join(scriptDirectory, 'blueprint-index.md');
-const SUBJECT_BASELINE_FILE = path.join(
-  REPOSITORY_ROOT,
-  'docs',
-  'standards',
-  'blueprint-subjects.json',
-);
 const SKIPPED_DIRECTORY_NAMES = new Set([
   'node_modules',
   'dist',
@@ -285,47 +276,58 @@ function toMarkerClaims(followers: readonly FollowerReference[]): MarkerClaim[] 
     }));
 }
 
-function readAcceptedPaths(): readonly string[] {
-  const acceptIndex = process.argv.indexOf('--accept');
-  return process.argv
-    .slice(acceptIndex + 1)
-    .filter((argument) => !argument.startsWith('--'))
-    .map((argument) => path.relative(REPOSITORY_ROOT, path.resolve(argument)));
+function git(argumentList: readonly string[]): string {
+  return execFileSync('git', argumentList, {
+    cwd: REPOSITORY_ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 }
 
-function writeSubjectBaseline(followers: readonly FollowerReference[]): void {
-  const acceptedPaths = readAcceptedPaths();
-  const recorded = fs.existsSync(SUBJECT_BASELINE_FILE)
-    ? (parseSubjectBaseline(fs.readFileSync(SUBJECT_BASELINE_FILE, 'utf8')) ?? {})
-    : {};
-  const baseline = acceptSubjects(recorded, toMarkerClaims(followers), acceptedPaths);
-  fs.writeFileSync(SUBJECT_BASELINE_FILE, `${JSON.stringify(baseline, null, 2)}\n`, 'utf8');
+function readBaseRevision(): string {
+  try {
+    return git(['merge-base', 'origin/main', 'HEAD']).trim();
+  } catch {
+    return 'HEAD';
+  }
+}
+
+function buildChangedFileSet(baseRevision: string): Set<string> {
+  const changed = git([
+    'diff',
+    '-z',
+    '--name-only',
+    '--no-renames',
+    '--diff-filter=M',
+    baseRevision,
+  ]);
+  return new Set(changed.split('\0'));
 }
 
 function listSubjectDrift(followers: readonly FollowerReference[]): string[] {
-  if (!fs.existsSync(SUBJECT_BASELINE_FILE)) {
-    return [
-      'docs/standards/blueprint-subjects.json is missing. Run `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept`.',
-    ];
-  }
-  const recorded = parseSubjectBaseline(fs.readFileSync(SUBJECT_BASELINE_FILE, 'utf8'));
-  if (recorded === undefined) {
-    return [
-      'docs/standards/blueprint-subjects.json does not read as a mapping of file to subject. Run `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept`.',
-    ];
-  }
-  const claims = toMarkerClaims(followers);
-  return [
-    ...listVanishedFiles(recorded, claims).map(describeVanishedFile),
-    ...listDetachedClaims(recorded, claims, (filePath, subject) =>
+  const baseRevision = readBaseRevision();
+  const changedFiles = buildChangedFileSet(baseRevision);
+  const current = toMarkerClaims(followers).filter((claim) => changedFiles.has(claim.filePath));
+  const comparedFiles = [...new Set(current.map((claim) => claim.filePath))];
+  const contentAtBase = new Map(
+    comparedFiles.map((filePath) => [filePath, git(['show', `${baseRevision}:${filePath}`])]),
+  );
+  const atBase = toMarkerClaims(
+    [...contentAtBase].flatMap(([filePath, content]) =>
+      extractFollowers({ absolutePath: path.join(REPOSITORY_ROOT, filePath), content }),
+    ),
+  );
+  return listDetachedClaims(
+    atBase,
+    current,
+    (filePath, subject) =>
       hasDeclarationOf(fs.readFileSync(path.join(REPOSITORY_ROOT, filePath), 'utf8'), subject),
-    ).map(describeDetachedClaim),
-  ];
+    (filePath, subject) => hasDeclarationOf(contentAtBase.get(filePath) ?? '', subject),
+  ).map(describeDetachedClaim);
 }
 
 function main(): void {
   const isCheckOnly = process.argv.includes('--check');
-  const isAccepting = process.argv.includes('--accept');
   const sourceFiles = SCAN_DIRECTORIES.flatMap((directory) =>
     fs.existsSync(directory) ? listSourceFiles(directory) : [],
   ).map(readSourceFile);
@@ -335,10 +337,7 @@ function main(): void {
   const markdown = generateMarkdown(blueprints, followers);
   const problems = listAnnotationProblems(blueprints, followers);
 
-  if (isAccepting) {
-    writeSubjectBaseline(followers);
-    process.stdout.write('Accepted the blueprint marker subjects on disk.\n');
-  } else if (isCheckOnly) {
+  if (isCheckOnly) {
     problems.push(...listSubjectDrift(followers));
   }
 
