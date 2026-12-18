@@ -143,6 +143,22 @@ function isTicked(label: string): boolean {
   return readInstalledCheckbox(label).checked;
 }
 
+async function openEditSheet(label: string): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: `Show ${label}` }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  return await screen.findByRole('dialog', { name: 'Edit the item' });
+}
+
+function readChannelField(sheet: HTMLElement): HTMLSelectElement {
+  return within(sheet).getByRole<HTMLSelectElement>('combobox', { name: 'Channel' });
+}
+
+function listChannelOptions(sheet: HTMLElement): (string | null)[] {
+  return within(readChannelField(sheet))
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+}
+
 // @FollowsBlueprint test-component-render
 describe('the gear page of a concert', () => {
   afterEach(() => {
@@ -244,6 +260,23 @@ describe('the gear page of a concert', () => {
       path: `/api/gear-items/${CONCERT_ID}`,
       body: { label: 'Multiprise', status: 'to_find', memberId: null },
     });
+  });
+
+  it('adds an item on a channel, which then shows on the Channels tab', async () => {
+    const writes = stubGearApi({ items: [], copySource: null });
+    renderGearPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add an item' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
+    fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'SM58' } });
+    fireEvent.change(readChannelField(sheet), { target: { value: 'lead-voice-mic' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(writes[0]).toMatchObject({
+      method: 'POST',
+      body: { label: 'SM58', stageObject: 'lead-voice-mic' },
+    });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+    expect(screen.getByRole('button', { name: /SM58/ })).toBeTruthy();
   });
 
   it('keeps the sheet and its text open when the item cannot be saved', async () => {
@@ -382,6 +415,43 @@ describe('the gear page of a concert', () => {
       ]);
       fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
       expect(await screen.findByRole('dialog', { name: 'Edit the item' })).toBeTruthy();
+    });
+
+    it('offers no channel another item holds, and keeps the edited item its own', async () => {
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      const consoleSheet = await openEditSheet('Console');
+      expect(listChannelOptions(consoleSheet)).not.toContain('3 · Lead vocal mic');
+      fireEvent.click(within(consoleSheet).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'The whole list' }));
+      const micSheet = await openEditSheet('Micro voix');
+      expect(listChannelOptions(micSheet)).toContain('3 · Lead vocal mic');
+      expect(readChannelField(micSheet).value).toBe('lead-voice-mic');
+    });
+
+    it('saves an item off the patch without moving it when the channel is left alone', async () => {
+      const writes = stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      const sheet = await openEditSheet('Console');
+      expect(readChannelField(sheet).value).toBe('none');
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]?.body).toStrictEqual({
+        label: 'Console',
+        status: 'asked_of_venue',
+        memberId: null,
+      });
+    });
+
+    it('clears the place of an item taken off its channel', async () => {
+      const writes = stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      const sheet = await openEditSheet('Micro voix');
+      fireEvent.change(readChannelField(sheet), { target: { value: 'none' } });
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]?.body).toMatchObject({ stageObject: null });
     });
 
     it('lists the channels without the stage, each opening its item on the stage', async () => {

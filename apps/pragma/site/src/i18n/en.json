@@ -526,6 +526,25 @@
     "item": "Item",
     "holderLegend": "Who has it",
     "memberHas": "{{name}} has it",
+    "channelField": {
+      "label": "Channel",
+      "none": "No channel",
+      "sources": {
+        "guitarAmpMic": "Guitar amp mic",
+        "guitarVoiceMic": "Guitar vocal mic",
+        "leadVoiceMic": "Lead vocal mic",
+        "drumsVoiceMic": "Drums vocal mic",
+        "kickMic": "Kick drum mic",
+        "snareMic": "Snare mic",
+        "bassDi": "Bass DI",
+        "bassVoiceMic": "Bass vocal mic",
+        "pianoVoiceMic": "Piano vocal mic",
+        "keyboard": "Keyboard",
+        "guitarReceiver": "Guitar wireless receiver",
+        "centreMonitor": "Centre monitor",
+        "rightMonitor": "Right monitor"
+      }
+    },
     "cycle": "Change who has {{label}}",
     "edit": "Edit {{label}}",
     "copy": "Reuse {{source}} · {{count}}",
