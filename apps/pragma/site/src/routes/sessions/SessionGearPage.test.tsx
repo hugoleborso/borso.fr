@@ -458,6 +458,14 @@ describe('the gear page of a concert', () => {
       expect([isTicked('Micro voix'), isTicked('XLR 3')]).toEqual([false, true]);
     });
 
+    it('says no channel is set, and offers no copy, when nothing on stage takes a channel', async () => {
+      stubGearApi({ items: [LIGHTS], copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+      expect(screen.getByText('No channel is set for this concert yet.')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Copy the channels' })).toBeNull();
+    });
+
     it('keeps the list when the device cannot draw the stage', async () => {
       stubGearApi({ items: STAGED, copySource: null });
       renderGearPage();

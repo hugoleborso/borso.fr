@@ -545,6 +545,7 @@
       "channelsHeading": "Channels · {{concert}}",
       "channelsCopied": "Channels copied.",
       "copyChannelsFailed": "The browser refused to copy.",
+      "noChannels": "No channel is set for this concert yet.",
       "viewsLabel": "Views of the stage",
       "views": {
         "audience": "Audience",

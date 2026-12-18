@@ -139,26 +139,29 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
         rows: channelRows,
       }),
     );
-  const channelList = (
-    <>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" icon="copy" onClick={copyChannels}>
-          {t('gear.stage.copyChannels')}
-        </Button>
-        {copyText.feedback === null ? null : (
-          <p
-            role={copyText.feedback === 'copied' ? 'status' : 'alert'}
-            className="m-0 text-meta text-ink-soft"
-          >
-            {copyText.feedback === 'copied'
-              ? t('gear.stage.channelsCopied')
-              : t('gear.stage.copyChannelsFailed')}
-          </p>
-        )}
-      </div>
-      <StageChannelList rows={channelRows} note={consoleNote} onSelect={showOnStage} />
-    </>
-  );
+  const channelList =
+    channelRows.length === 0 ? (
+      <EmptyState icon="clipboard">{t('gear.stage.noChannels')}</EmptyState>
+    ) : (
+      <>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" icon="copy" onClick={copyChannels}>
+            {t('gear.stage.copyChannels')}
+          </Button>
+          {copyText.feedback === null ? null : (
+            <p
+              role={copyText.feedback === 'copied' ? 'status' : 'alert'}
+              className="m-0 text-meta text-ink-soft"
+            >
+              {copyText.feedback === 'copied'
+                ? t('gear.stage.channelsCopied')
+                : t('gear.stage.copyChannelsFailed')}
+            </p>
+          )}
+        </div>
+        <StageChannelList rows={channelRows} note={consoleNote} onSelect={showOnStage} />
+      </>
+    );
   const isStageShown = tab === 'gear';
 
   return (
