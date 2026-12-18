@@ -91,6 +91,15 @@ Lives in: `api/src/audience/`
 Not to be confused with: a member credential, which signs a band member in
 and reaches gated routes a ballot never does.
 
+## Channel
+
+A numbered input of the console, such as `3`, `A1` or `M2`, fixed by the
+cable that runs to it from one **stage object**, its source. A **gear item**
+is on a channel when it names that source. The **Channels** tab lists one item
+per channel, and the gear sheet offers each source with its channels.
+
+Lives in: `site/src/lib/stage-wiring.core.ts` (`STAGE_CHANNELS`)
+
 ## Member credential
 
 The username and password one member signs in with.

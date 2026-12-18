@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acceptSubjects,
-  buildSubjectBaseline,
+  groupClaimsByFile,
   describeDetachedClaim,
-  describeVanishedFile,
   listDetachedClaims,
-  listVanishedFiles,
-  parseSubjectBaseline,
   type MarkerClaim,
 } from './subjects.core';
 
@@ -24,20 +20,26 @@ function claim(overrides: Partial<MarkerClaim> = {}): MarkerClaim {
 
 const hasEveryDeclaration = (): boolean => true;
 const hasNoDeclaration = (): boolean => false;
+const isDeclaredNowExceptTheOldName = (_filePath: string, subject: string): boolean =>
+  subject !== 'listRunnersForEdition';
 
-describe('buildSubjectBaseline', () => {
-  it('records the blueprint each subject claims', () => {
-    expect(buildSubjectBaseline([claim()])).toStrictEqual({
+function declaredAtBase(...subjects: string[]): (filePath: string, subject: string) => boolean {
+  return (_filePath, subject) => subjects.includes(subject);
+}
+
+describe('groupClaimsByFile', () => {
+  it('maps each subject to the blueprint it claims', () => {
+    expect(groupClaimsByFile([claim()])).toStrictEqual({
       [RUNNER_REPOSITORY]: { listRunnersForEdition: 'repository-query' },
     });
   });
 
   it('groups several markers in one file under that file', () => {
-    const baseline = buildSubjectBaseline([
+    const grouped = groupClaimsByFile([
       claim({ subject: 'listRunnersForEdition' }),
       claim({ subject: 'countRunnersForEdition' }),
     ]);
-    expect(baseline).toStrictEqual({
+    expect(grouped).toStrictEqual({
       [RUNNER_REPOSITORY]: {
         countRunnersForEdition: 'repository-query',
         listRunnersForEdition: 'repository-query',
@@ -45,204 +47,232 @@ describe('buildSubjectBaseline', () => {
     });
   });
 
-  it('sorts files and subjects so the recorded file reads as a stable diff', () => {
-    const baseline = buildSubjectBaseline([
+  it('sorts files and subjects so the order does not depend on the scan', () => {
+    const grouped = groupClaimsByFile([
       claim({ filePath: RUNNER_REPOSITORY, subject: 'zeroRunners' }),
       claim({ filePath: EDITION_REPOSITORY, subject: 'listEditions' }),
       claim({ filePath: RUNNER_REPOSITORY, subject: 'allRunners' }),
     ]);
-    expect(Object.keys(baseline)).toStrictEqual([EDITION_REPOSITORY, RUNNER_REPOSITORY]);
-    expect(Object.keys(baseline[RUNNER_REPOSITORY] ?? {})).toStrictEqual([
+    expect(Object.keys(grouped)).toStrictEqual([EDITION_REPOSITORY, RUNNER_REPOSITORY]);
+    expect(Object.keys(grouped[RUNNER_REPOSITORY] ?? {})).toStrictEqual([
       'allRunners',
       'zeroRunners',
     ]);
   });
 
   it('sorts files and subjects that arrive already in order', () => {
-    const baseline = buildSubjectBaseline([
+    const grouped = groupClaimsByFile([
       claim({ filePath: EDITION_REPOSITORY, subject: 'allEditions' }),
       claim({ filePath: RUNNER_REPOSITORY, subject: 'allRunners' }),
       claim({ filePath: RUNNER_REPOSITORY, subject: 'zeroRunners' }),
     ]);
-    expect(Object.keys(baseline)).toStrictEqual([EDITION_REPOSITORY, RUNNER_REPOSITORY]);
-    expect(Object.keys(baseline[RUNNER_REPOSITORY] ?? {})).toStrictEqual([
+    expect(Object.keys(grouped)).toStrictEqual([EDITION_REPOSITORY, RUNNER_REPOSITORY]);
+    expect(Object.keys(grouped[RUNNER_REPOSITORY] ?? {})).toStrictEqual([
       'allRunners',
       'zeroRunners',
     ]);
   });
 
-  it('records no file for an empty claim set', () => {
-    expect(buildSubjectBaseline([])).toStrictEqual({});
-  });
-});
-
-describe('parseSubjectBaseline', () => {
-  it('reads back what it wrote', () => {
-    const baseline = buildSubjectBaseline([claim()]);
-    expect(parseSubjectBaseline(JSON.stringify(baseline))).toStrictEqual(baseline);
-  });
-
-  it.each([
-    ['[]', 'an array is not a mapping of files'],
-    ['null', 'null is not a mapping of files'],
-    ['"a string"', 'a string is not a mapping of files'],
-  ])('refuses %s, because %s', (raw) => {
-    expect(parseSubjectBaseline(raw)).toBeUndefined();
-  });
-
-  it.each([
-    ['{"a.ts": []}', 'a file maps subjects, not a list'],
-    ['{"a.ts": null}', 'a file maps subjects, not null'],
-    ['{"a.ts": "repository-query"}', 'a file maps subjects, not one id'],
-  ])('refuses %s, because %s', (raw) => {
-    expect(parseSubjectBaseline(raw)).toBeUndefined();
-  });
-
-  it('refuses a subject whose blueprint id is not a string', () => {
-    expect(parseSubjectBaseline('{"a.ts": {"listRunners": 7}}')).toBeUndefined();
+  it('holds no file for an empty claim set', () => {
+    expect(groupClaimsByFile([])).toStrictEqual({});
   });
 });
 
 describe('listDetachedClaims', () => {
   it('reports a marker that moved onto a declaration inserted under it', () => {
-    const recorded = buildSubjectBaseline([claim()]);
     const afterTheInsertion = [claim({ subject: 'deleteAllEditionRunners' })];
 
-    expect(listDetachedClaims(recorded, afterTheInsertion, hasEveryDeclaration)).toStrictEqual([
+    expect(
+      listDetachedClaims(
+        [claim()],
+        afterTheInsertion,
+        hasEveryDeclaration,
+        declaredAtBase('listRunnersForEdition'),
+      ),
+    ).toStrictEqual([
       {
         filePath: RUNNER_REPOSITORY,
         blueprintId: 'repository-query',
         subject: 'listRunnersForEdition',
+        insertedSubject: 'deleteAllEditionRunners',
+      },
+    ]);
+  });
+
+  it('reports an insertion beside a marker that kept its subject', () => {
+    const atBase = [claim(), claim({ subject: 'countRunnersForEdition' })];
+    const afterTheInsertion = [claim(), claim({ subject: 'deleteAllEditionRunners' })];
+    expect(
+      listDetachedClaims(
+        atBase,
+        afterTheInsertion,
+        hasEveryDeclaration,
+        declaredAtBase('listRunnersForEdition', 'countRunnersForEdition'),
+      ),
+    ).toStrictEqual([
+      {
+        filePath: RUNNER_REPOSITORY,
+        blueprintId: 'repository-query',
+        subject: 'countRunnersForEdition',
+        insertedSubject: 'deleteAllEditionRunners',
+      },
+    ]);
+  });
+
+  it('accepts a marker moved onto a declaration that already existed at the base', () => {
+    const afterTheMove = [claim({ subject: 'countRunnersForEdition' })];
+    expect(
+      listDetachedClaims(
+        [claim()],
+        afterTheMove,
+        hasEveryDeclaration,
+        declaredAtBase('listRunnersForEdition', 'countRunnersForEdition'),
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it('accepts a move and a new marked declaration in the same change', () => {
+    const afterBoth = [
+      claim({ subject: 'countRunnersForEdition' }),
+      claim({ subject: 'deleteAllEditionRunners' }),
+    ];
+    expect(
+      listDetachedClaims(
+        [claim()],
+        afterBoth,
+        hasEveryDeclaration,
+        declaredAtBase('listRunnersForEdition', 'countRunnersForEdition'),
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it('pairs each claim lost beyond the moves with the next inserted declaration', () => {
+    const atBase = [claim({ subject: 'alpha' }), claim({ subject: 'beta' })];
+    const afterTheInsertions = [claim({ subject: 'gamma' }), claim({ subject: 'delta' })];
+    expect(
+      listDetachedClaims(
+        atBase,
+        afterTheInsertions,
+        hasEveryDeclaration,
+        declaredAtBase('alpha', 'beta'),
+      ),
+    ).toStrictEqual([
+      {
+        filePath: RUNNER_REPOSITORY,
+        blueprintId: 'repository-query',
+        subject: 'alpha',
+        insertedSubject: 'delta',
+      },
+      {
+        filePath: RUNNER_REPOSITORY,
+        blueprintId: 'repository-query',
+        subject: 'beta',
+        insertedSubject: 'gamma',
       },
     ]);
   });
 
   it('reports nothing when every marker still names its subject', () => {
-    const recorded = buildSubjectBaseline([claim()]);
-    expect(listDetachedClaims(recorded, [claim()], hasEveryDeclaration)).toStrictEqual([]);
+    expect(
+      listDetachedClaims([claim()], [claim()], hasEveryDeclaration, hasNoDeclaration),
+    ).toStrictEqual([]);
   });
 
   it('reports nothing when a marker is added, which claims no earlier subject', () => {
-    const recorded = buildSubjectBaseline([claim()]);
     const withOneMore = [claim(), claim({ subject: 'countRunnersForEdition' })];
-    expect(listDetachedClaims(recorded, withOneMore, hasEveryDeclaration)).toStrictEqual([]);
+    expect(
+      listDetachedClaims([claim()], withOneMore, hasEveryDeclaration, hasNoDeclaration),
+    ).toStrictEqual([]);
   });
 
-  it('reports nothing when the subject was deleted or renamed rather than unclaimed', () => {
-    const recorded = buildSubjectBaseline([claim()]);
+  it('reports nothing when a marker is removed and none is added', () => {
+    expect(listDetachedClaims([claim()], [], hasEveryDeclaration, hasNoDeclaration)).toStrictEqual(
+      [],
+    );
+  });
+
+  it('reports nothing when the subject was renamed rather than unclaimed', () => {
     const afterTheRename = [claim({ subject: 'listEditionRunners' })];
-    expect(listDetachedClaims(recorded, afterTheRename, hasNoDeclaration)).toStrictEqual([]);
+    expect(
+      listDetachedClaims(
+        [claim()],
+        afterTheRename,
+        isDeclaredNowExceptTheOldName,
+        declaredAtBase('listRunnersForEdition'),
+      ),
+    ).toStrictEqual([]);
   });
 
-  it('reports nothing when the whole file is gone', () => {
-    const recorded = buildSubjectBaseline([claim()]);
-    expect(listDetachedClaims(recorded, [], hasEveryDeclaration)).toStrictEqual([]);
-  });
-
-  it('reports a subject whose marker now names a different blueprint', () => {
-    const recorded = buildSubjectBaseline([claim()]);
+  it('reports nothing when a marker switches to another blueprint on the same subject', () => {
     const afterTheSwap = [claim({ blueprintId: 'repository-row-mapper' })];
-    expect(listDetachedClaims(recorded, afterTheSwap, hasEveryDeclaration)).toStrictEqual([
+    expect(
+      listDetachedClaims(
+        [claim()],
+        afterTheSwap,
+        hasEveryDeclaration,
+        declaredAtBase('listRunnersForEdition'),
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it('pairs an inserted declaration only with a claim of its own blueprint', () => {
+    const atBase = [claim(), claim({ subject: 'toRunner', blueprintId: 'repository-row-mapper' })];
+    const afterTheInsertion = [
+      claim(),
+      claim({ subject: 'toEdition', blueprintId: 'repository-row-mapper' }),
+    ];
+    expect(
+      listDetachedClaims(
+        atBase,
+        afterTheInsertion,
+        hasEveryDeclaration,
+        declaredAtBase('listRunnersForEdition', 'toRunner'),
+      ),
+    ).toStrictEqual([
       {
         filePath: RUNNER_REPOSITORY,
-        blueprintId: 'repository-query',
-        subject: 'listRunnersForEdition',
+        blueprintId: 'repository-row-mapper',
+        subject: 'toRunner',
+        insertedSubject: 'toEdition',
       },
     ]);
   });
 
-  it('asks whether the file still declares the subject it lost', () => {
-    const asked: string[] = [];
+  it('asks each file about its own subjects', () => {
+    const askedNow: string[] = [];
+    const askedAtBase: string[] = [];
     listDetachedClaims(
-      buildSubjectBaseline([claim()]),
-      [claim({ subject: 'other' })],
+      [claim({ filePath: EDITION_REPOSITORY, subject: 'findEdition' })],
+      [claim({ filePath: EDITION_REPOSITORY, subject: 'other' })],
       (filePath, subject) => {
-        asked.push(`${filePath}:${subject}`);
+        askedNow.push(`${filePath}:${subject}`);
+        return true;
+      },
+      (filePath, subject) => {
+        askedAtBase.push(`${filePath}:${subject}`);
         return false;
       },
     );
-    expect(asked).toStrictEqual([`${RUNNER_REPOSITORY}:listRunnersForEdition`]);
-  });
-});
-
-describe('listVanishedFiles', () => {
-  it('reports a recorded file that carries no marker any more', () => {
-    const recorded = buildSubjectBaseline([claim(), claim({ filePath: EDITION_REPOSITORY })]);
-    expect(listVanishedFiles(recorded, [claim()])).toStrictEqual([EDITION_REPOSITORY]);
-  });
-
-  it('reports nothing while every recorded file still carries a marker', () => {
-    const recorded = buildSubjectBaseline([claim()]);
-    expect(listVanishedFiles(recorded, [claim({ subject: 'other' })])).toStrictEqual([]);
-  });
-});
-
-describe('describeVanishedFile', () => {
-  it('names the file and the command that drops its entry', () => {
-    expect(describeVanishedFile(RUNNER_REPOSITORY)).toBe(
-      `${RUNNER_REPOSITORY}: docs/standards/blueprint-subjects.json still records markers for this ` +
-        'file, which no longer carries any, or no longer exists. Drop the entry in the same commit: ' +
-        `\`pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept ${RUNNER_REPOSITORY}\`.`,
-    );
+    expect(askedNow).toStrictEqual([`${EDITION_REPOSITORY}:findEdition`]);
+    expect(askedAtBase).toStrictEqual([`${EDITION_REPOSITORY}:other`]);
   });
 });
 
 describe('describeDetachedClaim', () => {
-  it('names the file, the blueprint and the symbol the marker left behind', () => {
+  it('names the file, the blueprint, both subjects and the fix', () => {
     const message = describeDetachedClaim({
       filePath: RUNNER_REPOSITORY,
       blueprintId: 'repository-query',
       subject: 'listRunnersForEdition',
+      insertedSubject: 'deleteAllEditionRunners',
     });
     expect(message).toBe(
-      `${RUNNER_REPOSITORY}: the \`@FollowsBlueprint repository-query\` marker no longer names ` +
-        '`listRunnersForEdition`, which the file still declares. A marker is bound to its subject ' +
-        'by position, so a declaration inserted under one moves the claim without changing any ' +
-        'count. Move the marker back, or accept the new subject in the same commit: ' +
-        `\`pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept ${RUNNER_REPOSITORY}\`.`,
+      `${RUNNER_REPOSITORY}: the \`@FollowsBlueprint repository-query\` marker that named ` +
+        '`listRunnersForEdition` at the base revision now names `deleteAllEditionRunners`, a ' +
+        'declaration inserted under it, and `listRunnersForEdition` is still declared without ' +
+        'one. A marker binds to the declaration right below it. Move the marker back above ' +
+        '`listRunnersForEdition`, and give `deleteAllEditionRunners` its own marker if it ' +
+        'follows a blueprint.',
     );
-  });
-});
-
-describe('acceptSubjects', () => {
-  const recorded = {
-    [RUNNER_REPOSITORY]: { listRunnersForEdition: 'repository-query' },
-    [EDITION_REPOSITORY]: { findEdition: 'repository-query' },
-  };
-
-  it('rewrites only the files it is given and keeps every other recorded claim', () => {
-    const moved = claim({ subject: 'deleteAllEditionRunners' });
-    const unrecorded = claim({ filePath: 'apps/x/new.core.ts', subject: 'select' });
-    expect(acceptSubjects(recorded, [moved, unrecorded], [RUNNER_REPOSITORY])).toStrictEqual({
-      [EDITION_REPOSITORY]: { findEdition: 'repository-query' },
-      [RUNNER_REPOSITORY]: { deleteAllEditionRunners: 'repository-query' },
-    });
-  });
-
-  it('drops a given file that no longer carries a marker', () => {
-    expect(acceptSubjects(recorded, [], [RUNNER_REPOSITORY])).toStrictEqual({
-      [EDITION_REPOSITORY]: { findEdition: 'repository-query' },
-    });
-  });
-
-  it('refreshes every recorded file and records no new one when given no path', () => {
-    const moved = claim({ subject: 'deleteAllEditionRunners' });
-    const unrecorded = claim({ filePath: 'apps/x/new.core.ts', subject: 'select' });
-    expect(acceptSubjects(recorded, [moved, unrecorded], [])).toStrictEqual({
-      [RUNNER_REPOSITORY]: { deleteAllEditionRunners: 'repository-query' },
-    });
-  });
-
-  it('records only the files it is given when nothing is recorded yet', () => {
-    const unrecorded = claim({ filePath: 'apps/x/new.core.ts', subject: 'select' });
-    expect(acceptSubjects({}, [claim(), unrecorded], [RUNNER_REPOSITORY])).toStrictEqual({
-      [RUNNER_REPOSITORY]: { listRunnersForEdition: 'repository-query' },
-    });
-  });
-
-  it('builds the whole map from the markers on disk when nothing is recorded yet', () => {
-    expect(acceptSubjects({}, [claim()], [])).toStrictEqual({
-      [RUNNER_REPOSITORY]: { listRunnersForEdition: 'repository-query' },
-    });
   });
 });

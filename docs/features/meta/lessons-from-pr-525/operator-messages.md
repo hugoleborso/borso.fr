@@ -1,0 +1,4 @@
+[operator-messages] 1 transcript(s) read, 1361 line(s)
+Typed by the operator:
+- [2026-12-17T18:19:49.131Z] Tu m'aurais expliqué ça, Claude, c'est quand on veut regarder les patchs, le problème c'est qu'on voit aussi la scène 3D qui prend la moitié de la place et du coup on voit pas tous les patchs à la suite. Et ce serait cool de pouvoir aussi exporter facilement les patchs, donc la liste des pistes. Donc pour les patchs, tu veux une page à part et tu veux un bouton export qui te sort du texte. Oui, du texte. Genre un texte que tu colles sur WhatsApp. Oui. Ça copie dans ton presse-papier du texte. Ok, et c'est un onglet différent les patchs. Je veux qu'on sépare l'onglet piste sur Pragma et de l'onglet scène 3D et qu'on puisse exporter par texte l'onglet piste, le contenu de l'onglet piste en mode copier dans le presse-papier.
+- [2026-12-18T09:28:44.643Z] merge la PR

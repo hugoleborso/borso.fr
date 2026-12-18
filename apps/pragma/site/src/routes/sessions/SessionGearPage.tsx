@@ -23,13 +23,18 @@ import { type ListedMember, useMembersList } from '../../lib/queries/members.que
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSession } from '../../lib/queries/sessions.queries';
 import { useSessionLabel } from '../../lib/session-label.hook';
+import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
 import { selectMissingSessionMessageKey } from './missing-session.core';
 
 const NO_MEMBERS: readonly ListedMember[] = [];
 
 function toDraft(item: GearItemRecord): GearItemDraft {
-  return { label: item.label, holding: { status: item.status, memberId: item.memberId } };
+  return {
+    label: item.label,
+    holding: { status: item.status, memberId: item.memberId },
+    stageObject: item.stageObject,
+  };
 }
 
 // @FollowsBlueprint route-detail-page
@@ -87,8 +92,16 @@ export function SessionGearPage(): JSX.Element {
     setIsWriteFailed(false);
     const written = { sessionId, label: draft.label, ...draft.holding };
     await (editedItem === null
-      ? createItem.mutateAsync({ ...written, id: crypto.randomUUID() })
-      : updateItem.mutateAsync({ ...written, id: editedItem.id }));
+      ? createItem.mutateAsync({
+          ...written,
+          stageObject: draft.stageObject,
+          id: crypto.randomUUID(),
+        })
+      : updateItem.mutateAsync({
+          ...written,
+          ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
+          id: editedItem.id,
+        }));
     setIsSheetOpen(false);
   };
 
@@ -145,6 +158,7 @@ export function SessionGearPage(): JSX.Element {
       {isSheetOpen ? (
         <GearItemSheet
           members={members}
+          channels={listChannelChoices(checklist.items, editedItem?.stageObject ?? null)}
           initial={editedItem === null ? null : toDraft(editedItem)}
           onSave={saveDraft}
           onDelete={removeEditedItem}

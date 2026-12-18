@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused, a click refused for an empty `::after`, an empty recording of a WebGL canvas.'
+summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` and CSS uppercase, `--name` substrings, `tab` ids, `addinitscript` refused, an empty `::after` blocking a click, empty WebGL recordings, a clipboard needing a CDP grant.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -18,6 +18,7 @@ triggers:
     - 'Identifier ''\w+'' has already been declared'
     - 'MissingAllowOriginHeader'
     - 'covered by <::after>'
+    - '(Write|Read) permission denied'
 ---
 
 # `agent-browser` CLI quirks worth remembering
@@ -500,3 +501,41 @@ _Logged by `visual-validator` on PR #523._ On pragma's 3D stage at 1440 by
 capture" and left a 0-byte `.webm`. A page that redraws a WebGL canvas every
 frame outruns the encoder here. Show the change as a sequence of numbered
 screenshots, before and after, which the *Screenshots* comment pairs.
+
+## The clipboard refuses until a CDP grant is held open
+
+_Logged by `visual-validator` on PR #525, and on PR #493 before it._ On
+`http://localhost`, `agent-browser clipboard write` and `clipboard read` both
+fail with `NotAllowedError: ... Write permission denied` (or `Read`). Headless
+Chromium grants no clipboard permission. A `data:` page fails earlier, because
+it is not a secure context and `navigator.clipboard` is undefined.
+
+Grant it over CDP, with the page's origin, and keep that CDP session open
+while you copy (measured 2026-12-18, `write` then `read` returned the text).
+A grant sent from a process that exits at once is gone by the next command.
+
+```js
+// grant-clipboard.cjs <cdp-url> <origin>; run it in the background
+const { chromium } = require('playwright');
+(async () => {
+  const browser = await chromium.connectOverCDP(process.argv[2]);
+  const session = await browser.newBrowserCDPSession();
+  await session.send('Browser.grantPermissions', {
+    origin: process.argv[3],
+    permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
+  });
+  setInterval(() => {}, 60_000);
+})();
+```
+
+A copy button the validator clicks is different. Its `writeText` runs on a
+user gesture and succeeds with no grant, so the page's success message proves
+nothing about the text (`visual-validator` on the PR #525 sweep, 2026-12-18).
+Reading the text back still needs the grant.
+
+Take the URL from `agent-browser get cdp-url`, start the script with
+`run_in_background`, then click the page's copy button and read the text with
+`agent-browser clipboard read`. Stop the script by its task id. Wrapping
+`navigator.clipboard.writeText` with `eval` still works when only the argument
+matters, but it never proves the browser accepted the write.
+

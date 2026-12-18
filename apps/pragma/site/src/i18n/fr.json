@@ -526,6 +526,25 @@
     "item": "Item",
     "holderLegend": "Qui l’a",
     "memberHas": "{{name}} l’a",
+    "channelField": {
+      "label": "Piste",
+      "none": "Aucune piste",
+      "sources": {
+        "guitarAmpMic": "Micro de l’ampli guitare",
+        "guitarVoiceMic": "Micro voix guitare",
+        "leadVoiceMic": "Micro voix lead",
+        "drumsVoiceMic": "Micro voix batterie",
+        "kickMic": "Micro grosse caisse",
+        "snareMic": "Micro caisse claire",
+        "bassDi": "DI basse",
+        "bassVoiceMic": "Micro voix basse",
+        "pianoVoiceMic": "Micro voix piano",
+        "keyboard": "Clavier",
+        "guitarReceiver": "Récepteur HF guitare",
+        "centreMonitor": "Retour central",
+        "rightMonitor": "Retour droit"
+      }
+    },
     "cycle": "Changer qui a {{label}}",
     "edit": "Modifier {{label}}",
     "copy": "Reprendre {{source}} · {{count}}",
@@ -545,6 +564,7 @@
       "channelsHeading": "Pistes · {{concert}}",
       "channelsCopied": "Pistes copiées.",
       "copyChannelsFailed": "Le navigateur a refusé la copie.",
+      "noChannels": "Aucune piste n’est encore définie pour ce concert.",
       "viewsLabel": "Vues de la scène",
       "views": {
         "audience": "Public",
