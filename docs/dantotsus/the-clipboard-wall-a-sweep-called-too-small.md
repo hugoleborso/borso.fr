@@ -57,7 +57,9 @@ The grant that makes the real clipboard work was measured on 2026-12-18. Sent
 over CDP with the page's origin, `Browser.grantPermissions` with
 `clipboardReadWrite` lets `clipboard write` then `clipboard read` return the
 text, while its CDP session stays open. A grant from a process that exits at
-once is gone by the next command.
+once is gone by the next command. A copy button clicked by the validator
+writes without any grant, because the click is a user gesture, so only reading
+the text back needs it (`visual-validator`, PR #525 sweep).
 
 ## Eradication
 

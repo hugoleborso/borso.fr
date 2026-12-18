@@ -528,6 +528,11 @@ const { chromium } = require('playwright');
 })();
 ```
 
+A copy button the validator clicks is different. Its `writeText` runs on a
+user gesture and succeeds with no grant, so the page's success message proves
+nothing about the text (`visual-validator` on the PR #525 sweep, 2026-12-18).
+Reading the text back still needs the grant.
+
 Take the URL from `agent-browser get cdp-url`, start the script with
 `run_in_background`, then click the page's copy button and read the text with
 `agent-browser clipboard read`. Stop the script by its task id. Wrapping
