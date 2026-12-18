@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useTimedOffer } from '../components/molecules/timed-offer.hook';
 import { didCopyTextToClipboard } from './clipboard.adapter';
 
 const COPY_FEEDBACK_MS = 2000;
@@ -10,13 +10,12 @@ export interface CopyText {
   readonly copy: (text: string) => void;
 }
 
-// @FollowsBlueprint hook-timer-owned-by-handlers
+// @FollowsBlueprint hook-stateless-callback
 export function useCopyText(): CopyText {
-  const [feedback, setFeedback] = useState<CopyFeedback>(null);
+  const feedback = useTimedOffer<'copied' | 'failed'>(COPY_FEEDBACK_MS);
   const copyAndTell = async (text: string): Promise<void> => {
     const isCopied = await didCopyTextToClipboard(text);
-    setFeedback(isCopied ? 'copied' : 'failed');
-    window.setTimeout(() => setFeedback(null), COPY_FEEDBACK_MS);
+    feedback.present(isCopied ? 'copied' : 'failed');
   };
-  return { feedback, copy: (text) => void copyAndTell(text) };
+  return { feedback: feedback.offered, copy: (text) => void copyAndTell(text) };
 }
