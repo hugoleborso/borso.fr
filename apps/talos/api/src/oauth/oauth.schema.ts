@@ -12,10 +12,6 @@ const CLIENT_ID_MAX_LENGTH = 100;
 const STATE_MAX_LENGTH = 1_000;
 const SCOPE_MAX_LENGTH = 1_000;
 const CODE_CHALLENGE_MAX_LENGTH = 200;
-const OPAQUE_TOKEN_MAX_LENGTH = 200;
-const CODE_VERIFIER_MIN_LENGTH = 43;
-const CODE_VERIFIER_MAX_LENGTH = 128;
-const CODE_VERIFIER_PATTERN = /^[A-Za-z0-9\-._~]+$/;
 
 // @FollowsBlueprint schema-dsql-constraints
 export const oauthClientTable = pgTable('oauth_client', {
@@ -89,35 +85,15 @@ export const authorizationQuerySchema = z.object({
 
 export type AuthorizationQuery = z.infer<typeof authorizationQuerySchema>;
 
-export const consentOptionsSchema = z.object({ authorization: authorizationQuerySchema });
+const OAUTH_QUERY_MAX_LENGTH = 8_000;
+
+const oauthQuerySchema = z.string().max(OAUTH_QUERY_MAX_LENGTH);
+
+export const consentOptionsSchema = z.object({ oauthQuery: oauthQuerySchema });
 
 export const consentApprovalSchema = z.object({
-  authorization: authorizationQuerySchema,
+  oauthQuery: oauthQuerySchema,
   response: z.unknown(),
-});
-
-export const tokenRequestSchema = z.object({
-  grant_type: z.string().max(METADATA_FIELD_MAX_LENGTH),
-  client_id: z.string().max(CLIENT_ID_MAX_LENGTH).optional(),
-  code: z.string().max(OPAQUE_TOKEN_MAX_LENGTH).optional(),
-  redirect_uri: z.string().max(REDIRECT_URI_MAX_LENGTH).optional(),
-  code_verifier: z
-    .string()
-    .min(CODE_VERIFIER_MIN_LENGTH)
-    .max(CODE_VERIFIER_MAX_LENGTH)
-    .regex(CODE_VERIFIER_PATTERN)
-    .optional(),
-  refresh_token: z.string().max(OPAQUE_TOKEN_MAX_LENGTH).optional(),
-  scope: z.string().max(SCOPE_MAX_LENGTH).optional(),
-  resource: z.string().max(REDIRECT_URI_MAX_LENGTH).optional(),
-});
-
-export type TokenRequest = z.infer<typeof tokenRequestSchema>;
-
-export const revocationRequestSchema = z.object({
-  token: z.string().min(1).max(OPAQUE_TOKEN_MAX_LENGTH),
-  token_type_hint: z.string().max(METADATA_FIELD_MAX_LENGTH).optional(),
-  client_id: z.string().max(CLIENT_ID_MAX_LENGTH).optional(),
 });
 
 export const grantIdParamSchema = z.object({ id: z.uuid() });

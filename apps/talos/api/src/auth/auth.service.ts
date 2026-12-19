@@ -1,49 +1,33 @@
-import { randomBytes } from 'node:crypto';
+import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
+import { toBetterAuthOAuthRequest } from '@borso/shared/account-handling/oauth-path-alias';
 import { areSecretsEqual } from '../helpers/crypto/secret-comparison.utils';
 import { TalosError, type TalosErrorCode } from '../helpers/errors/talos-error.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { readTalosSecret } from '../helpers/secrets/secrets.setup';
+import { selectTalosErrorForAccountHandlingCode } from './account-handling-error.core';
+import { getAccountHandling } from './account-handling.adapter';
 import {
   decidePasskeyRemoval,
   decideRegistrationAccess,
   type PasskeyRemoval,
   type RegistrationAccess,
-  selectAssertionPolicy,
+  withOwnerRegistrationDefaults,
 } from './auth.core';
-import { readRelyingParty } from './auth.environment';
 import {
   countPasskeys,
-  deleteExpiredChallenges,
-  deleteExpiredSessions,
   deletePasskey,
-  incrementAttempt,
-  deleteSession,
   findPasskeyByCredentialId,
-  findSession,
-  insertChallenge,
-  insertPasskey,
-  insertSession,
+  incrementAttempt,
   listPasskeyIdsForUpdate,
   listPasskeys,
   runInAuthTransaction,
-  takeChallenge,
-  updatePasskeyCounter,
 } from './auth.repository';
 import { hashIp } from './ip-hash.utils';
 import {
-  type AuthenticationOptions,
-  buildAuthenticationOptions,
-  buildRegistrationOptions,
-  checkAuthentication,
-  checkRegistration,
-  type RegistrationOptions,
-} from './passkey.adapter';
-import {
-  type AssertionPurpose,
-  type ChallengePurpose,
-  isChallengeUsable,
-  readChallengeFromResponse,
-  readCredentialIdFromResponse,
-  readTransportsFromResponse,
+  describePasskeySignInFailure,
+  readAuthenticationResponse,
+  toRecord,
+  withKnownTransports,
 } from './passkey.core';
 import {
   ATTEMPT_BUDGETS,
@@ -52,21 +36,12 @@ import {
   selectAttemptKey,
   windowFloorFor,
 } from './rate-limit.utils';
-import { buildSessionCookie, verifySessionCookie } from './session-cookie.utils';
-import { isStoredSessionLive, SESSION_LIFETIME_MS } from './session.core';
 
-export { SESSION_COOKIE_NAME } from './session-cookie.utils';
-export { SESSION_LIFETIME_MS } from './session.core';
-export { isSecureCookieStage } from './auth.core';
-export { readStage } from './auth.environment';
 export { readClientAddress } from '@borso/shared/http/client-address';
 
-const CHALLENGE_LIFETIME_MINUTES = 5;
-const CHALLENGE_LIFETIME_MS = CHALLENGE_LIFETIME_MINUTES * 60 * 1000;
-const SESSION_ID_BYTES = 32;
-
-export interface IssuedSession {
-  readonly cookieValue: string;
+export interface AccountHandlingAnswer<Body> {
+  readonly body: Body;
+  readonly setCookies: readonly string[];
 }
 
 export interface RegisteredPasskey {
@@ -81,37 +56,35 @@ export interface SessionStatus {
 
 interface RegistrationRequest {
   readonly code?: string | undefined;
-  readonly cookie?: string | undefined;
+  readonly headers: Headers;
   readonly clientAddress: string;
   readonly now: Date;
 }
 
-async function readSessionKey(): Promise<string> {
-  const key = await readTalosSecret('session-hmac');
-  if (key === undefined) throw new TalosError('not-configured');
-  return key;
+function readSetCookies(headers: Headers): readonly string[] {
+  return headers.getSetCookie();
 }
 
-export async function resolveSessionId(
-  cookie: string | undefined,
-  now: Date,
-): Promise<string | null> {
-  if (cookie === undefined) return null;
-  const verdict = verifySessionCookie(cookie, await readSessionKey(), now.getTime());
-  if (!verdict.ok) return null;
-  const stored = await findSession(verdict.payload.sessionId);
-  return isStoredSessionLive(stored, now.getTime()) ? verdict.payload.sessionId : null;
+async function refusingWithTalosErrors<Outcome>(call: () => Promise<Outcome>): Promise<Outcome> {
+  try {
+    return await call();
+  } catch (error) {
+    const talosError = selectTalosErrorForAccountHandlingCode(readAccountHandlingErrorCode(error));
+    if (talosError === null) throw error;
+    throw new TalosError(talosError);
+  }
 }
 
-async function issueSession(now: Date): Promise<IssuedSession> {
-  const sessionId = randomBytes(SESSION_ID_BYTES).toString('base64url');
-  await deleteExpiredSessions(now);
-  await insertSession({
-    id: sessionId,
-    createdAt: now,
-    expiresAt: new Date(now.getTime() + SESSION_LIFETIME_MS),
-  });
-  return { cookieValue: buildSessionCookie(await readSessionKey(), now.getTime(), sessionId) };
+function readResponseRecord(response: unknown): Record<string, unknown> {
+  const record = toRecord(response);
+  if (record === null) throw new TalosError('passkey-verification-failed');
+  return record;
+}
+
+export async function isSignedIn(headers: Headers): Promise<boolean> {
+  const accountHandling = await getAccountHandling();
+  const session = await accountHandling.api.getSession({ headers });
+  return session !== null;
 }
 
 export async function isAttemptOverBudget(
@@ -129,36 +102,9 @@ export async function isAttemptOverBudget(
   return isRateLimited(bucket, budget);
 }
 
-async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
+export async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
   const isOverBudget = await isAttemptOverBudget(clientAddress, 'authentication', now);
   if (isOverBudget) throw new TalosError('rate-limited');
-}
-
-async function rememberChallenge(
-  challenge: string,
-  purpose: ChallengePurpose,
-  now: Date,
-): Promise<void> {
-  await deleteExpiredChallenges(now);
-  await insertChallenge({
-    challenge,
-    purpose,
-    expiresAt: new Date(now.getTime() + CHALLENGE_LIFETIME_MS),
-  });
-}
-
-async function takeUsableChallenge(
-  response: unknown,
-  purpose: ChallengePurpose,
-  now: Date,
-): Promise<string> {
-  const challenge = readChallengeFromResponse(response);
-  if (challenge === null) throw new TalosError('passkey-verification-failed');
-  const stored = await takeChallenge(challenge);
-  if (!isChallengeUsable(stored, purpose, now.getTime())) {
-    throw new TalosError('passkey-verification-failed');
-  }
-  return challenge;
 }
 
 async function verifyBootstrapCode(request: RegistrationRequest): Promise<void> {
@@ -184,125 +130,102 @@ const REGISTRATION_GATES: Readonly<
   closed: refuseRegistration,
 };
 
-async function readRegistrationAccess(
-  cookie: string | undefined,
-  now: Date,
-): Promise<RegistrationAccess> {
-  const [passkeyCount, sessionId] = await Promise.all([
-    countPasskeys(),
-    resolveSessionId(cookie, now),
-  ]);
-  return decideRegistrationAccess({ hasPasskey: passkeyCount > 0, isSignedIn: sessionId !== null });
+async function readRegistrationAccess(headers: Headers): Promise<RegistrationAccess> {
+  const [passkeyCount, signedIn] = await Promise.all([countPasskeys(), isSignedIn(headers)]);
+  return decideRegistrationAccess({ hasPasskey: passkeyCount > 0, isSignedIn: signedIn });
 }
 
 // @FollowsBlueprint service-orchestration
-export async function readSessionStatus(
-  cookie: string | undefined,
-  now: Date,
-): Promise<SessionStatus> {
-  const [sessionId, passkeyCount] = await Promise.all([
-    resolveSessionId(cookie, now),
-    countPasskeys(),
-  ]);
-  return { signedIn: sessionId !== null, registered: passkeyCount > 0 };
+export async function readSessionStatus(headers: Headers): Promise<SessionStatus> {
+  const [signedIn, passkeyCount] = await Promise.all([isSignedIn(headers), countPasskeys()]);
+  return { signedIn, registered: passkeyCount > 0 };
 }
 
-export async function startRegistration(
-  request: RegistrationRequest,
-): Promise<RegistrationOptions> {
-  const access = await readRegistrationAccess(request.cookie, request.now);
+export async function startRegistration(request: RegistrationRequest) {
+  const access = await readRegistrationAccess(request.headers);
   await REGISTRATION_GATES[access](request);
-  const options = await buildRegistrationOptions({
-    relyingParty: readRelyingParty(),
-    existing: await listPasskeys(),
+  const accountHandling = await getAccountHandling();
+  const { headers, response } = await accountHandling.api.generatePasskeyRegistrationOptions({
+    headers: request.headers,
+    query: {},
+    returnHeaders: true,
   });
-  await rememberChallenge(options.challenge, 'registration', request.now);
-  return options;
+  return { body: withOwnerRegistrationDefaults(response), setCookies: readSetCookies(headers) };
 }
 
 export async function finishRegistration(params: {
   readonly response: unknown;
-  readonly cookie: string | undefined;
-  readonly now: Date;
-}): Promise<IssuedSession> {
-  const challenge = await takeUsableChallenge(params.response, 'registration', params.now);
-  const access = await readRegistrationAccess(params.cookie, params.now);
+  readonly headers: Headers;
+}): Promise<AccountHandlingAnswer<null>> {
+  const response = withKnownTransports(readResponseRecord(params.response));
+  const access = await readRegistrationAccess(params.headers);
   if (access === 'closed') throw new TalosError('registration-closed');
-  const verdict = await checkRegistration({
-    relyingParty: readRelyingParty(),
-    response: params.response,
-    challenge,
-  });
-  if (verdict === null) throw new TalosError('passkey-verification-failed');
-  await insertPasskey({
-    credentialId: verdict.credentialId,
-    publicKey: verdict.publicKey,
-    signCounter: verdict.signCounter,
-    transports: JSON.stringify(readTransportsFromResponse(params.response)),
-    createdAt: params.now,
-  });
-  return await issueSession(params.now);
-}
-
-export async function startPasskeyAssertion(
-  now: Date,
-  purpose: AssertionPurpose,
-): Promise<AuthenticationOptions> {
-  const options = await buildAuthenticationOptions(
-    readRelyingParty(),
-    selectAssertionPolicy(purpose),
+  const accountHandling = await getAccountHandling();
+  const { headers } = await refusingWithTalosErrors(
+    async () =>
+      await accountHandling.api.verifyPasskeyRegistration({
+        body: { response, createSession: true },
+        headers: params.headers,
+        returnHeaders: true,
+      }),
   );
-  await rememberChallenge(options.challenge, purpose, now);
-  return options;
+  return { body: null, setCookies: readSetCookies(headers) };
 }
 
-export async function startAuthentication(now: Date): Promise<AuthenticationOptions> {
-  return await startPasskeyAssertion(now, 'authentication');
-}
-
-export interface PasskeyAssertion {
-  readonly response: unknown;
-  readonly clientAddress: string;
-  readonly now: Date;
-  readonly purpose: AssertionPurpose;
-}
-
-export async function verifyPasskeyAssertion(assertion: PasskeyAssertion): Promise<void> {
-  await consumeAttempt(assertion.clientAddress, assertion.now);
-  const challenge = await takeUsableChallenge(assertion.response, assertion.purpose, assertion.now);
-  const credentialId = readCredentialIdFromResponse(assertion.response) ?? '';
-  const passkey = await findPasskeyByCredentialId(credentialId);
-  if (passkey === null) throw new TalosError('passkey-verification-failed');
-  const verdict = await checkAuthentication({
-    relyingParty: readRelyingParty(),
-    response: assertion.response,
-    challenge,
-    passkey,
-    policy: selectAssertionPolicy(assertion.purpose),
+export async function startAuthentication(requestHeaders: Headers) {
+  const accountHandling = await getAccountHandling();
+  const { headers, response } = await accountHandling.api.generatePasskeyAuthenticationOptions({
+    headers: requestHeaders,
+    returnHeaders: true,
   });
-  if (verdict === null) throw new TalosError('passkey-verification-failed');
-  await updatePasskeyCounter(credentialId, verdict.signCounter);
+  return { body: response, setCookies: readSetCookies(headers) };
 }
 
 export async function finishAuthentication(params: {
   readonly response: unknown;
+  readonly headers: Headers;
   readonly clientAddress: string;
   readonly now: Date;
-}): Promise<IssuedSession> {
-  await verifyPasskeyAssertion({ ...params, purpose: 'authentication' });
-  return await issueSession(params.now);
+}): Promise<AccountHandlingAnswer<null>> {
+  await consumeAttempt(params.clientAddress, params.now);
+  const response = readAuthenticationResponse(params.response);
+  if (response === null) throw new TalosError('passkey-verification-failed');
+  const accountHandling = await getAccountHandling();
+  try {
+    const { headers } = await refusingWithTalosErrors(
+      async () =>
+        await accountHandling.api.verifyPasskeyAuthentication({
+          body: { response },
+          headers: params.headers,
+          returnHeaders: true,
+        }),
+    );
+    return { body: null, setCookies: readSetCookies(headers) };
+  } catch (error) {
+    await recordPasskeySignInFailure(response.id);
+    throw error;
+  }
 }
 
-export async function endSession(cookie: string | undefined, now: Date): Promise<void> {
-  const sessionId = await resolveSessionId(cookie, now);
-  if (sessionId !== null) await deleteSession(sessionId);
+async function recordPasskeySignInFailure(credentialId: string): Promise<void> {
+  const passkey = await findPasskeyByCredentialId(credentialId);
+  addWideEventFields(describePasskeySignInFailure(passkey));
+}
+
+export async function endSession(requestHeaders: Headers): Promise<AccountHandlingAnswer<null>> {
+  const accountHandling = await getAccountHandling();
+  const { headers } = await accountHandling.api.signOut({
+    headers: requestHeaders,
+    returnHeaders: true,
+  });
+  return { body: null, setCookies: readSetCookies(headers) };
 }
 
 export async function listRegisteredPasskeys(): Promise<RegisteredPasskey[]> {
   const passkeys = await listPasskeys();
   return passkeys.map((passkey) => ({
     id: passkey.id,
-    createdAt: passkey.createdAt.toISOString(),
+    createdAt: passkey.createdAt?.toISOString() ?? '',
   }));
 }
 
@@ -321,4 +244,9 @@ export async function removePasskey(id: string): Promise<void> {
     if (removal !== 'removable') throw new TalosError(PASSKEY_REMOVAL_FAILURES[removal]);
     await deletePasskey(executor, id);
   });
+}
+
+export async function answerOAuthRequest(request: Request): Promise<Response> {
+  const accountHandling = await getAccountHandling();
+  return await accountHandling.handler(await toBetterAuthOAuthRequest(request));
 }

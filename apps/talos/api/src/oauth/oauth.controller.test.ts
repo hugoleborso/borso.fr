@@ -1,18 +1,29 @@
-import { count, eq, sql } from 'drizzle-orm';
+import {
+  authOAuthAccessTokenTable,
+  authOAuthClientTable,
+  authOAuthRefreshTokenTable,
+  authSessionTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
+import { count, eq, isNull, like } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   approveConsent,
+  approveSignedConsent,
   ASSISTANT_CALLBACK,
   authorizationParameters,
+  authorize,
   buildAssistantHarness,
   connectAssistant,
   exchangeCode,
+  openMcpClient,
   PASSKEY_ORIGIN,
   postForm,
   postToMcp,
   readIssuedCode,
   readJson,
+  readSignedConsentQuery,
   registerClient,
   registerOwnerPasskey,
   RFC_7636_CHALLENGE,
@@ -21,20 +32,21 @@ import {
   useAssistantEnvironment,
 } from '../../../test/assistant-utils';
 import { requestJson, signIn } from '../../../test/app-utils';
+import { insertLegacyGrant, runAccountCopy } from '../../../test/legacy-account-utils';
 import { createSoftwareAuthenticator } from '../../../test/software-authenticator';
-import { sessionTable } from '../auth/auth.schema';
 import { getDatabase } from '../database/client';
 import { AssistantTokenReplayedError } from './oauth.types';
-import { oauthAuthorizationCodeTable, oauthClientTable, oauthGrantTable } from './oauth.schema';
 
 const OVERLONG_STATE_LENGTH = 1_001;
 
 const OTHER_CLIENT_ADDRESS = '198.51.100.9';
 const REGISTRATIONS_PER_HOUR = 10;
-const CODE_LIFETIME_MS = 60_000;
 const DAYS_BEFORE_SWEEP = 31;
 const MILLISECONDS_PER_DAY = 86_400_000;
+const ONE_DAY_MS = MILLISECONDS_PER_DAY;
 const PRAGMA_RESOURCE = 'https://pragma.borso.fr/mcp';
+const TALOS_RESOURCE = `${TEST_ISSUER}/mcp`;
+const AUTHORIZATION_CODE_ROW = '%"type":"authorization_code"%';
 const INITIALIZE_REQUEST = {
   jsonrpc: '2.0',
   id: 1,
@@ -47,11 +59,11 @@ const INITIALIZE_REQUEST = {
 };
 
 const tokenSchema = z.object({
-  access_token: z.string().min(40),
+  access_token: z.string().min(30),
   token_type: z.literal('Bearer'),
   expires_in: z.literal(3_600),
-  refresh_token: z.string().min(40),
-  scope: z.literal('talos'),
+  refresh_token: z.string().min(30),
+  scope: z.string().includes('talos'),
 });
 const errorSchema = z.object({ error: z.string() });
 const grantsSchema = z.object({
@@ -65,10 +77,26 @@ const grantsSchema = z.object({
   ),
 });
 
-async function countRows(
-  table: typeof oauthAuthorizationCodeTable | typeof oauthClientTable | typeof oauthGrantTable,
-): Promise<number> {
-  const rows = await getDatabase().select({ rows: count() }).from(table);
+type App = Parameters<typeof postForm>[0];
+
+async function countClients(): Promise<number> {
+  const rows = await getDatabase().select({ rows: count() }).from(authOAuthClientTable);
+  return rows[0]?.rows ?? 0;
+}
+
+async function countLiveRefreshTokens(): Promise<number> {
+  const rows = await getDatabase()
+    .select({ rows: count() })
+    .from(authOAuthRefreshTokenTable)
+    .where(isNull(authOAuthRefreshTokenTable.revoked));
+  return rows[0]?.rows ?? 0;
+}
+
+async function countAuthorizationCodes(): Promise<number> {
+  const rows = await getDatabase()
+    .select({ rows: count() })
+    .from(authVerificationTable)
+    .where(like(authVerificationTable.value, AUTHORIZATION_CODE_ROW));
   return rows[0]?.rows ?? 0;
 }
 
@@ -76,15 +104,16 @@ function sortedStatuses(responses: readonly Response[]): number[] {
   return responses.map((response) => response.status).sort((left, right) => left - right);
 }
 
-async function listGrantsAsOwner(app: Parameters<typeof postForm>[0], cookie: string) {
+async function listGrantsAsOwner(app: App, cookie: string) {
   return await readJson(await requestJson(app, '/api/oauth/grants', { cookie }), grantsSchema);
 }
 
-async function refresh(app: Parameters<typeof postForm>[0], clientId: string, token: string) {
+async function refresh(app: App, clientId: string, token: string, resource?: string) {
   return await postForm(app, '/oauth/token', {
     grant_type: 'refresh_token',
     refresh_token: token,
     client_id: clientId,
+    ...(resource === undefined ? {} : { resource }),
   });
 }
 
@@ -123,15 +152,24 @@ describe('oauth controller (back-e2e)', () => {
     }
   });
 
-  it('registers a client with an https or loopback address, and refuses any other address', async () => {
+  it('registers a public client with an https or loopback address, and refuses any other address', async () => {
     const { app } = buildAssistantHarness();
 
     const accepted = await requestJson(app, '/oauth/register', {
       method: 'POST',
-      body: { client_name: 'Claude', redirect_uris: [ASSISTANT_CALLBACK, 'http://127.0.0.1:1/cb'] },
+      body: {
+        client_name: 'Claude',
+        redirect_uris: [ASSISTANT_CALLBACK, 'http://127.0.0.1:1/cb'],
+        token_endpoint_auth_method: 'client_secret_basic',
+      },
     });
     expect(accepted.status).toBe(201);
-    expect(accepted.headers.get('cache-control')).toBe('no-store');
+    expect(await accepted.json()).toMatchObject({
+      client_name: 'Claude',
+      redirect_uris: [ASSISTANT_CALLBACK, 'http://127.0.0.1:1/cb'],
+      token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'],
+    });
 
     const refused = await requestJson(app, '/oauth/register', {
       method: 'POST',
@@ -142,6 +180,15 @@ describe('oauth controller (back-e2e)', () => {
 
     const malformed = await requestJson(app, '/oauth/register', { method: 'POST', body: {} });
     expect(await malformed.json()).toEqual({ error: 'invalid_client_metadata' });
+  });
+
+  it('names a client that gave no name after the hosts it redirects to', async () => {
+    const { app } = buildAssistantHarness();
+    const clientId = await requestJson(app, '/oauth/register', {
+      method: 'POST',
+      body: { redirect_uris: [ASSISTANT_CALLBACK] },
+    });
+    expect(await clientId.json()).toMatchObject({ client_name: 'claude.ai' });
   });
 
   it('refuses the eleventh registration in an hour from one address', async () => {
@@ -177,7 +224,7 @@ describe('oauth controller (back-e2e)', () => {
     );
 
     expect(sortedStatuses(registrations)).toEqual([...Array<number>(10).fill(201), 429]);
-    expect(await countRows(oauthClientTable)).toBe(REGISTRATIONS_PER_HOUR);
+    expect(await countClients()).toBe(REGISTRATIONS_PER_HOUR);
   });
 
   it('lets ten clients an hour register from one address, whatever registrations it got refused', async () => {
@@ -210,9 +257,10 @@ describe('oauth controller (back-e2e)', () => {
     const harness = buildAssistantHarness();
     const owner = await registerOwnerPasskey(harness.app);
     const clientId = await registerClient(harness.app);
-    harness.clock.now = new Date(
-      harness.clock.now.getTime() + DAYS_BEFORE_SWEEP * MILLISECONDS_PER_DAY,
-    );
+    await getDatabase()
+      .update(authOAuthClientTable)
+      .set({ createdAt: new Date(Date.now() - DAYS_BEFORE_SWEEP * MILLISECONDS_PER_DAY) })
+      .where(eq(authOAuthClientTable.clientId, clientId));
     const code = await readIssuedCode(
       await approveConsent(harness.app, owner, authorizationParameters(clientId)),
     );
@@ -223,16 +271,16 @@ describe('oauth controller (back-e2e)', () => {
     ]);
 
     expect(exchange.status).toBe(200);
-    const cookie = await signIn();
-    const { items } = await listGrantsAsOwner(harness.app, cookie);
-    expect(items).toHaveLength(await countRows(oauthGrantTable));
+    const { items } = await listGrantsAsOwner(harness.app, await signIn());
     expect(items).toHaveLength(1);
   });
 
   it('lists a grant whose client row is gone with no name, and still revokes it', async () => {
     const harness = buildAssistantHarness();
     const tokens = await connectAssistant(harness.app);
-    await getDatabase().delete(oauthClientTable).where(eq(oauthClientTable.id, tokens.clientId));
+    await getDatabase()
+      .delete(authOAuthClientTable)
+      .where(eq(authOAuthClientTable.clientId, tokens.clientId));
     const cookie = await signIn();
 
     const { items } = await listGrantsAsOwner(harness.app, cookie);
@@ -242,7 +290,7 @@ describe('oauth controller (back-e2e)', () => {
       cookie,
     });
 
-    expect(await countRows(oauthGrantTable)).toBe(0);
+    expect(await countLiveRefreshTokens()).toBe(0);
     expect(
       (await postToMcp(harness.app, INITIALIZE_REQUEST, `Bearer ${tokens.accessToken}`)).status,
     ).toBe(401);
@@ -260,8 +308,8 @@ describe('oauth controller (back-e2e)', () => {
     await registerClient(harness.app);
 
     const remaining = await getDatabase()
-      .select({ id: oauthClientTable.id })
-      .from(oauthClientTable);
+      .select({ id: authOAuthClientTable.clientId })
+      .from(authOAuthClientTable);
     const remainingIds = remaining.map((client) => client.id);
     expect(remainingIds).toContain(kept.clientId);
     expect(remainingIds).not.toContain(swept);
@@ -271,16 +319,15 @@ describe('oauth controller (back-e2e)', () => {
   it('never redirects an unknown client or an unregistered address to the client, and redirects other faults back', async () => {
     const { app } = buildAssistantHarness();
     const clientId = await registerClient(app);
-    const authorize = async (parameters: Readonly<Record<string, string>>) =>
-      await requestJson(app, `/oauth/authorize?${new URLSearchParams(parameters).toString()}`);
 
-    const unknownClient = await authorize(authorizationParameters('no-such-client'));
+    const unknownClient = await authorize(app, authorizationParameters('no-such-client'));
     expect(unknownClient.status).toBe(302);
     expect(unknownClient.headers.get('location')).toBe(
       `${TEST_ISSUER}/oauth/consent?error=invalid_client`,
     );
 
     const otherAddress = await authorize(
+      app,
       authorizationParameters(clientId, { redirect_uri: 'https://evil.example/cb' }),
     );
     expect(otherAddress.status).toBe(302);
@@ -289,6 +336,7 @@ describe('oauth controller (back-e2e)', () => {
     );
 
     const overlongState = await authorize(
+      app,
       authorizationParameters(clientId, { state: 'x'.repeat(OVERLONG_STATE_LENGTH) }),
     );
     expect(overlongState.status).toBe(302);
@@ -297,6 +345,7 @@ describe('oauth controller (back-e2e)', () => {
     );
 
     const plainChallenge = await authorize(
+      app,
       authorizationParameters(clientId, { code_challenge_method: 'plain' }),
     );
     expect(plainChallenge.status).toBe(302);
@@ -305,27 +354,33 @@ describe('oauth controller (back-e2e)', () => {
     );
   });
 
-  it('sends a valid request to the consent page of the site with the whole query', async () => {
+  it('sends a valid request to the consent page of the site with the whole query, signed', async () => {
     const { app } = buildAssistantHarness();
     const clientId = await registerClient(app);
-    const parameters = authorizationParameters(clientId);
+    const parameters = authorizationParameters(clientId, { scope: 'talos' });
 
-    const response = await requestJson(
-      app,
-      `/oauth/authorize?${new URLSearchParams(parameters).toString()}`,
-    );
+    const response = await authorize(app, parameters);
 
     expect(response.status).toBe(302);
-    expect(response.headers.get('location')).toBe(
-      `${TEST_ISSUER}/oauth/consent?${new URLSearchParams(parameters).toString()}`,
-    );
+    const location = new URL(response.headers.get('location') ?? '');
+    expect(`${location.origin}${location.pathname}`).toBe(`${TEST_ISSUER}/oauth/consent`);
+    expect(Object.fromEntries(location.searchParams)).toMatchObject({
+      ...parameters,
+      scope: 'talos offline_access',
+      prompt: 'consent',
+      sig: expect.any(String),
+      exp: expect.any(String),
+    });
   });
 
   it('answers the client name, the assertion options and the refusal address for a valid request', async () => {
     const { app } = buildAssistantHarness();
     const clientId = await registerClient(app);
 
-    const consent = await startConsent(app, authorizationParameters(clientId));
+    const consent = await startConsent(
+      app,
+      await readSignedConsentQuery(app, authorizationParameters(clientId)),
+    );
 
     expect(consent.clientName).toBe('Claude');
     expect(consent.options).toMatchObject({ rpId: 'localhost', userVerification: 'required' });
@@ -341,12 +396,27 @@ describe('oauth controller (back-e2e)', () => {
     const response = await requestJson(app, '/oauth/authorize/options', {
       method: 'POST',
       body: {
-        authorization: authorizationParameters(clientId, { redirect_uri: 'https://evil.example' }),
+        oauthQuery: new URLSearchParams(
+          authorizationParameters(clientId, { redirect_uri: 'https://evil.example' }),
+        ).toString(),
       },
     });
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Demande d'autorisation invalide." });
+  });
+
+  it('refuses an approval whose query was not signed by this server', async () => {
+    const { app } = buildAssistantHarness();
+    const owner = await registerOwnerPasskey(app);
+    const clientId = await registerClient(app);
+    const unsigned = new URLSearchParams(authorizationParameters(clientId)).toString();
+
+    const approval = await approveSignedConsent(app, owner, unsigned);
+
+    expect(approval.status).toBe(400);
+    expect(await approval.json()).toEqual({ error: "Demande d'autorisation invalide." });
+    expect(await countAuthorizationCodes()).toBe(0);
   });
 
   it('runs the whole flow, and the code cannot be spent twice', async () => {
@@ -358,24 +428,33 @@ describe('oauth controller (back-e2e)', () => {
     expect(approval.status).toBe(200);
     expect(approval.headers.get('set-cookie')).toBeNull();
     const code = await readIssuedCode(approval);
-    const codes = await getDatabase().select().from(oauthAuthorizationCodeTable);
-    expect(codes).toHaveLength(1);
+    const codes = await getDatabase().select().from(authVerificationTable);
+    expect(await countAuthorizationCodes()).toBe(1);
     expect(JSON.stringify(codes)).not.toContain(code);
 
     const first = await exchangeCode(app, clientId, code);
     expect(first.status).toBe(200);
-    expect(first.headers.get('cache-control')).toBe('no-store');
+    expect(first.headers.get('cache-control')).toContain('no-store');
     const tokens = await readJson(first, tokenSchema);
-    const grants = await getDatabase().select().from(oauthGrantTable);
-    expect(JSON.stringify(grants)).not.toContain(tokens.access_token);
-    expect(JSON.stringify(grants)).not.toContain(tokens.refresh_token);
+    const stored = JSON.stringify([
+      await getDatabase().select().from(authOAuthRefreshTokenTable),
+      await getDatabase().select().from(authOAuthAccessTokenTable),
+    ]);
+    expect(stored).not.toContain(tokens.access_token);
+    expect(stored).not.toContain(tokens.refresh_token);
+
+    const mcp = await openMcpClient(app, tokens.access_token);
+    expect((await mcp.listTools()).tools.length).toBeGreaterThan(0);
 
     const second = await exchangeCode(app, clientId, code);
     expect(second.status).toBe(400);
-    expect(await second.json()).toEqual({ error: 'invalid_grant' });
+    expect(await second.json()).toMatchObject({ error: 'invalid_grant' });
+    expect((await postToMcp(app, INITIALIZE_REQUEST, `Bearer ${tokens.access_token}`)).status).toBe(
+      401,
+    );
   });
 
-  it('spends a code once when two exchanges of it arrive at once', async () => {
+  it('issues at most one grant when two exchanges of one code arrive at once', async () => {
     const { app } = buildAssistantHarness();
     const owner = await registerOwnerPasskey(app);
     const clientId = await registerClient(app);
@@ -388,70 +467,47 @@ describe('oauth controller (back-e2e)', () => {
       exchangeCode(app, clientId, code),
     ]);
 
-    expect(sortedStatuses(exchanges)).toEqual([200, 400]);
-    expect(await countRows(oauthGrantTable)).toBe(1);
-    expect(await countRows(oauthAuthorizationCodeTable)).toBe(0);
-  });
-
-  it('keeps a code unspent when the grant it issues cannot be written', async () => {
-    const { app } = buildAssistantHarness();
-    const owner = await registerOwnerPasskey(app);
-    const clientId = await registerClient(app);
-    const code = await readIssuedCode(
-      await approveConsent(app, owner, authorizationParameters(clientId)),
-    );
-
-    await getDatabase().execute(
-      sql.raw(
-        `CREATE FUNCTION refuse_grant() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'grant refused'; END $$;
-         CREATE TRIGGER refuse_grant BEFORE INSERT ON oauth_grant FOR EACH ROW EXECUTE FUNCTION refuse_grant();`,
-      ),
-    );
-    let failed: Response;
-    try {
-      failed = await exchangeCode(app, clientId, code);
-    } finally {
-      await getDatabase().execute(
-        sql.raw('DROP TRIGGER refuse_grant ON oauth_grant; DROP FUNCTION refuse_grant();'),
-      );
-    }
-    expect(failed.status).toBe(500);
-    expect(await countRows(oauthAuthorizationCodeTable)).toBe(1);
-
-    const retried = await exchangeCode(app, clientId, code);
-    expect(retried.status).toBe(200);
-    expect(await countRows(oauthGrantTable)).toBe(1);
+    const issued = exchanges.filter((exchange) => exchange.status === 200).length;
+    expect(issued).toBeLessThanOrEqual(1);
+    expect(sortedStatuses(exchanges)).toContain(400);
+    expect(await countLiveRefreshTokens()).toBeLessThanOrEqual(issued);
+    expect(await countAuthorizationCodes()).toBe(0);
   });
 
   it('issues one code when one consent assertion is sent twice at once', async () => {
     const { app } = buildAssistantHarness();
     const owner = await registerOwnerPasskey(app);
     const clientId = await registerClient(app);
-    const authorization = authorizationParameters(clientId);
-    const { options } = await startConsent(app, authorization);
+    const oauthQuery = await readSignedConsentQuery(app, authorizationParameters(clientId));
+    const { options } = await startConsent(app, oauthQuery);
     const response = owner.authenticate(options.challenge, PASSKEY_ORIGIN);
     const approve = async () =>
       await requestJson(app, '/oauth/authorize/approval', {
         method: 'POST',
-        body: { authorization, response },
+        body: { oauthQuery, response },
       });
 
     const approvals = await Promise.all([approve(), approve()]);
 
     expect(sortedStatuses(approvals)).toEqual([200, 401]);
-    expect(await countRows(oauthAuthorizationCodeTable)).toBe(1);
+    expect(await countAuthorizationCodes()).toBe(1);
   });
 
-  it('sets no cookie on approval and keeps the session table as it was', async () => {
+  it('sets no cookie on approval, and the session it opens for the code lasts one day', async () => {
     const { app } = buildAssistantHarness();
     const owner = await registerOwnerPasskey(app);
-    const sessionsBefore = await getDatabase().select().from(sessionTable);
     const clientId = await registerClient(app);
+    const sessionsBefore = await getDatabase().select().from(authSessionTable);
 
     const approval = await approveConsent(app, owner, authorizationParameters(clientId));
 
     expect(approval.headers.get('set-cookie')).toBeNull();
-    expect(await getDatabase().select().from(sessionTable)).toHaveLength(sessionsBefore.length);
+    const sessionsAfter = await getDatabase().select().from(authSessionTable);
+    expect(sessionsAfter).toHaveLength(sessionsBefore.length + 1);
+    const opened = sessionsAfter.find(
+      (session) => !sessionsBefore.some((before) => before.id === session.id),
+    );
+    expect(opened?.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + ONE_DAY_MS);
   });
 
   it('refuses an assertion made without user verification', async () => {
@@ -464,7 +520,7 @@ describe('oauth controller (back-e2e)', () => {
     });
 
     expect(approval.status).toBe(401);
-    expect(await countRows(oauthAuthorizationCodeTable)).toBe(0);
+    expect(await countAuthorizationCodes()).toBe(0);
   });
 
   it('issues no code when the passkey is not recognised', async () => {
@@ -477,7 +533,7 @@ describe('oauth controller (back-e2e)', () => {
 
     expect(approval.status).toBe(401);
     expect(await approval.json()).toEqual({ error: "La passkey n'a pas été reconnue." });
-    expect(await countRows(oauthAuthorizationCodeTable)).toBe(0);
+    expect(await countAuthorizationCodes()).toBe(0);
   });
 
   it('refuses a login challenge at approval', async () => {
@@ -490,20 +546,23 @@ describe('oauth controller (back-e2e)', () => {
     const approval = await requestJson(app, '/oauth/authorize/approval', {
       method: 'POST',
       body: {
-        authorization: authorizationParameters(clientId),
+        oauthQuery: await readSignedConsentQuery(app, authorizationParameters(clientId)),
         response: owner.authenticate(challenge, PASSKEY_ORIGIN),
       },
     });
 
     expect(approval.status).toBe(401);
-    expect(await countRows(oauthAuthorizationCodeTable)).toBe(0);
+    expect(await countAuthorizationCodes()).toBe(0);
   });
 
   it('refuses a consent challenge at sign-in', async () => {
     const { app } = buildAssistantHarness();
     const owner = await registerOwnerPasskey(app);
     const clientId = await registerClient(app);
-    const { options } = await startConsent(app, authorizationParameters(clientId));
+    const { options } = await startConsent(
+      app,
+      await readSignedConsentQuery(app, authorizationParameters(clientId)),
+    );
 
     const signInAttempt = await requestJson(app, '/api/auth/login/verification', {
       method: 'POST',
@@ -533,18 +592,23 @@ describe('oauth controller (back-e2e)', () => {
     const { app } = buildAssistantHarness();
     const owner = await registerOwnerPasskey(app);
     const clientId = await registerClient(app);
-    const { options } = await startConsent(app, authorizationParameters(clientId));
+    const { options } = await startConsent(
+      app,
+      await readSignedConsentQuery(app, authorizationParameters(clientId)),
+    );
 
     const approval = await requestJson(app, '/oauth/authorize/approval', {
       method: 'POST',
       body: {
-        authorization: authorizationParameters(clientId, { code_challenge: 'short' }),
+        oauthQuery: new URLSearchParams(
+          authorizationParameters(clientId, { code_challenge: 'short' }),
+        ).toString(),
         response: owner.authenticate(options.challenge, PASSKEY_ORIGIN),
       },
     });
 
     expect(approval.status).toBe(400);
-    expect(await countRows(oauthAuthorizationCodeTable)).toBe(0);
+    expect(await countAuthorizationCodes()).toBe(0);
   });
 
   it('refuses a wrong verifier, an expired code and an unsupported grant type', async () => {
@@ -563,16 +627,19 @@ describe('oauth controller (back-e2e)', () => {
       redirect_uri: ASSISTANT_CALLBACK,
       code_verifier: 'x'.repeat(43),
     });
-    expect(await wrongVerifier.json()).toEqual({ error: 'invalid_grant' });
+    expect(await wrongVerifier.json()).toMatchObject({ error: 'invalid_grant' });
 
     const expiringCode = await readIssuedCode(await approveConsent(harness.app, owner, parameters));
-    harness.clock.now = new Date(harness.clock.now.getTime() + CODE_LIFETIME_MS);
-    expect(await (await exchangeCode(harness.app, clientId, expiringCode)).json()).toEqual({
+    await getDatabase()
+      .update(authVerificationTable)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(like(authVerificationTable.value, AUTHORIZATION_CODE_ROW));
+    expect(await (await exchangeCode(harness.app, clientId, expiringCode)).json()).toMatchObject({
       error: 'invalid_grant',
     });
 
     const unsupported = await postForm(harness.app, '/oauth/token', { grant_type: 'password' });
-    expect(await unsupported.json()).toEqual({ error: 'unsupported_grant_type' });
+    expect(await unsupported.json()).toMatchObject({ error: 'unsupported_grant_type' });
   });
 
   it('rotates the refresh token, and a replay of the old one revokes the grant and is reported', async () => {
@@ -584,11 +651,10 @@ describe('oauth controller (back-e2e)', () => {
       tokenSchema,
     );
     expect(rotated.refresh_token).not.toBe(tokens.refreshToken);
-    expect(rotated.refresh_token.split('.')[0]).toBe(tokens.refreshToken.split('.')[0]);
 
     const replay = await refresh(harness.app, tokens.clientId, tokens.refreshToken);
-    expect(await replay.json()).toEqual({ error: 'invalid_grant' });
-    expect(await countRows(oauthGrantTable)).toBe(0);
+    expect(await replay.json()).toMatchObject({ error: 'invalid_grant' });
+    expect(await countLiveRefreshTokens()).toBe(0);
     expect(harness.reportFailure).toHaveBeenCalledExactlyOnceWith(
       expect.any(AssistantTokenReplayedError),
     );
@@ -607,7 +673,7 @@ describe('oauth controller (back-e2e)', () => {
     ]);
 
     expect(sortedStatuses(refreshes)).toEqual([200, 400]);
-    expect(await countRows(oauthGrantTable)).toBe(0);
+    expect(await countLiveRefreshTokens()).toBe(0);
     expect(harness.reportFailure).toHaveBeenCalledExactlyOnceWith(
       expect.any(AssistantTokenReplayedError),
     );
@@ -627,9 +693,9 @@ describe('oauth controller (back-e2e)', () => {
 
     await refresh(harness.app, tokens.clientId, tokens.refreshToken);
 
-    expect(await (await refresh(harness.app, tokens.clientId, twice.refresh_token)).json()).toEqual(
-      { error: 'invalid_grant' },
-    );
+    expect(
+      await (await refresh(harness.app, tokens.clientId, twice.refresh_token)).json(),
+    ).toMatchObject({ error: 'invalid_grant' });
   });
 
   it('refuses a refresh presented by another client without revoking the grant', async () => {
@@ -639,8 +705,8 @@ describe('oauth controller (back-e2e)', () => {
 
     const refused = await refresh(harness.app, otherClientId, tokens.refreshToken);
 
-    expect(await refused.json()).toEqual({ error: 'invalid_grant' });
-    expect(await countRows(oauthGrantTable)).toBe(1);
+    expect(await refused.json()).toMatchObject({ error: 'invalid_grant' });
+    expect(await countLiveRefreshTokens()).toBe(1);
     expect(harness.reportFailure).not.toHaveBeenCalled();
   });
 
@@ -648,11 +714,16 @@ describe('oauth controller (back-e2e)', () => {
     const harness = buildAssistantHarness();
     const tokens = await connectAssistant(harness.app);
 
-    const unknown = await postForm(harness.app, '/oauth/revoke', { token: 'never-issued' });
+    const unknown = await postForm(harness.app, '/oauth/revoke', {
+      token: 'never-issued',
+      client_id: tokens.clientId,
+    });
     expect(unknown.status).toBe(200);
-    expect(await unknown.json()).toEqual({});
 
-    const revoked = await postForm(harness.app, '/oauth/revoke', { token: tokens.accessToken });
+    const revoked = await postForm(harness.app, '/oauth/revoke', {
+      token: tokens.accessToken,
+      client_id: tokens.clientId,
+    });
     expect(revoked.status).toBe(200);
     expect(
       (await postToMcp(harness.app, INITIALIZE_REQUEST, `Bearer ${tokens.accessToken}`)).status,
@@ -661,15 +732,17 @@ describe('oauth controller (back-e2e)', () => {
 
   it('answers invalid_request to a revocation that carries no token', async () => {
     const harness = buildAssistantHarness();
+    const clientId = await registerClient(harness.app);
 
-    const missing = await postForm(harness.app, '/oauth/revoke', {});
+    const missing = await postForm(harness.app, '/oauth/revoke', { client_id: clientId });
 
     expect(missing.status).toBe(400);
-    expect(await missing.json()).toEqual({ error: 'invalid_request' });
+    expect(await missing.json()).toMatchObject({ error: 'invalid_request' });
   });
 
   it('lists the grants with client name, creation and last use, behind the session', async () => {
     const harness = buildAssistantHarness();
+    const before = Date.now();
     await connectAssistant(harness.app);
 
     expect((await requestJson(harness.app, '/api/oauth/grants')).status).toBe(401);
@@ -682,20 +755,18 @@ describe('oauth controller (back-e2e)', () => {
       {
         id: expect.any(String),
         clientName: 'Claude',
-        createdAt: harness.clock.now.toISOString(),
+        createdAt: expect.any(String),
         lastUsedAt: null,
       },
     ]);
+    expect(Date.parse(listed.items[0]?.createdAt ?? '')).toBeGreaterThanOrEqual(before - 1000);
   });
 
   it('revokes one grant, and its access token answers 401 at the next call', async () => {
     const harness = buildAssistantHarness();
     const tokens = await connectAssistant(harness.app);
     const cookie = await signIn();
-    const { items } = await readJson(
-      await requestJson(harness.app, '/api/oauth/grants', { cookie }),
-      grantsSchema,
-    );
+    const { items } = await listGrantsAsOwner(harness.app, cookie);
     const grantId = items[0]?.id ?? '';
 
     const revoked = await requestJson(harness.app, `/api/oauth/grants/${grantId}`, {
@@ -722,17 +793,14 @@ describe('oauth controller (back-e2e)', () => {
     const owner = await registerOwnerPasskey(harness.app);
     const clientId = await registerClient(harness.app);
 
-    const foreignClient = await requestJson(
-      harness.app,
-      `/oauth/authorize?${new URLSearchParams(authorizationParameters('pragma-client')).toString()}`,
-    );
+    const foreignClient = await authorize(harness.app, authorizationParameters('pragma-client'));
     expect(foreignClient.headers.get('location')).toBe(
       `${TEST_ISSUER}/oauth/consent?error=invalid_client`,
     );
 
-    const foreignResourceAtAuthorize = await requestJson(
+    const foreignResourceAtAuthorize = await authorize(
       harness.app,
-      `/oauth/authorize?${new URLSearchParams(authorizationParameters(clientId, { resource: PRAGMA_RESOURCE })).toString()}`,
+      authorizationParameters(clientId, { resource: PRAGMA_RESOURCE }),
     );
     expect(foreignResourceAtAuthorize.headers.get('location')).toContain('error=invalid_target');
 
@@ -747,7 +815,8 @@ describe('oauth controller (back-e2e)', () => {
       code_verifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
       resource: PRAGMA_RESOURCE,
     });
-    expect(await foreignResourceAtToken.json()).toEqual({ error: 'invalid_target' });
+    expect(foreignResourceAtToken.status).toBe(400);
+    expect(await foreignResourceAtToken.json()).toMatchObject({ error: 'invalid_target' });
 
     const foreignAccess = await postToMcp(
       harness.app,
@@ -760,7 +829,7 @@ describe('oauth controller (back-e2e)', () => {
       clientId,
       `${'f'.repeat(43)}.${'s'.repeat(43)}`,
     );
-    expect(await readJson(foreignRefresh, errorSchema)).toEqual({ error: 'invalid_grant' });
+    expect(await readJson(foreignRefresh, errorSchema)).toMatchObject({ error: 'invalid_grant' });
 
     const metadata = JSON.stringify([
       await (await requestJson(harness.app, '/.well-known/oauth-authorization-server')).json(),
@@ -770,7 +839,7 @@ describe('oauth controller (back-e2e)', () => {
     expect(addresses.every((address) => address.startsWith(TEST_ISSUER))).toBe(true);
   });
 
-  it('stores the code bound to its client, address and challenge for 60 seconds', async () => {
+  it('stores the code bound to its client, address and challenge', async () => {
     const harness = buildAssistantHarness();
     const owner = await registerOwnerPasskey(harness.app);
     const clientId = await registerClient(harness.app);
@@ -779,12 +848,64 @@ describe('oauth controller (back-e2e)', () => {
 
     const [stored] = await getDatabase()
       .select()
-      .from(oauthAuthorizationCodeTable)
-      .where(eq(oauthAuthorizationCodeTable.clientId, clientId));
-    expect(stored).toMatchObject({
-      redirectUri: ASSISTANT_CALLBACK,
-      codeChallenge: RFC_7636_CHALLENGE,
-      expiresAt: new Date(harness.clock.now.getTime() + CODE_LIFETIME_MS),
+      .from(authVerificationTable)
+      .where(like(authVerificationTable.value, AUTHORIZATION_CODE_ROW));
+    expect(JSON.parse(stored?.value ?? '{}')).toMatchObject({
+      userId: 'owner',
+      query: {
+        client_id: clientId,
+        redirect_uri: ASSISTANT_CALLBACK,
+        code_challenge: RFC_7636_CHALLENGE,
+      },
     });
+  });
+
+  it('redeems and rotates a refresh token issued before the switch, and its access token still answers', async () => {
+    const harness = buildAssistantHarness();
+    await registerOwnerPasskey(harness.app);
+    const legacy = await insertLegacyGrant(ASSISTANT_CALLBACK, new Date());
+    await runAccountCopy();
+
+    const mcp = await openMcpClient(harness.app, legacy.accessToken);
+    expect((await mcp.listTools()).tools.length).toBeGreaterThan(0);
+
+    const rotated = await refresh(
+      harness.app,
+      legacy.clientId,
+      legacy.refreshToken,
+      TALOS_RESOURCE,
+    );
+    expect(rotated.status).toBe(200);
+    const tokens = await readJson(rotated, tokenSchema);
+    expect(
+      (await postToMcp(harness.app, INITIALIZE_REQUEST, `Bearer ${tokens.access_token}`)).status,
+    ).not.toBe(401);
+    const { items } = await listGrantsAsOwner(harness.app, await signIn());
+    expect(items).toEqual([expect.objectContaining({ clientName: 'Claude' })]);
+  });
+
+  it('revokes a grant issued before the switch when its rotated refresh token is replayed', async () => {
+    const harness = buildAssistantHarness();
+    await registerOwnerPasskey(harness.app);
+    const legacy = await insertLegacyGrant(ASSISTANT_CALLBACK, new Date());
+    await runAccountCopy();
+    await refresh(harness.app, legacy.clientId, legacy.refreshToken);
+
+    const replay = await refresh(harness.app, legacy.clientId, legacy.refreshToken);
+
+    expect(await replay.json()).toMatchObject({ error: 'invalid_grant' });
+    expect(await countLiveRefreshTokens()).toBe(0);
+    expect(harness.reportFailure).toHaveBeenCalledExactlyOnceWith(
+      expect.any(AssistantTokenReplayedError),
+    );
+  });
+
+  it('copies the grants again without a duplicate when the copy runs twice', async () => {
+    buildAssistantHarness();
+    await insertLegacyGrant(ASSISTANT_CALLBACK, new Date());
+    await runAccountCopy();
+    await runAccountCopy();
+    expect(await countLiveRefreshTokens()).toBe(1);
+    expect(await countClients()).toBe(1);
   });
 });

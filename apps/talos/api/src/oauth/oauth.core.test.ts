@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AUTHORIZATION_CODE_LIFETIME_MS,
   buildAuthorizationErrorLocation,
-  buildConsentLocation,
   buildRefusalLocation,
+  describeAssistantGrant,
   describeAuthorizationServer,
   describeProtectedResource,
   isAcceptedResource,
   judgeAuthorizationRequest,
   judgeClientRegistration,
-  selectCodeExpiry,
+  readQueryParameters,
+  selectConsentPage,
   selectProtectedResource,
   selectProtectedResourceMetadataUrl,
   selectSweepFloor,
   UNUSED_CLIENT_LIFETIME_MS,
+  withConsentPrompt,
 } from './oauth.core';
 import type { AuthorizationQuery } from './oauth.schema';
 import type { AssistantClient } from './oauth.types';
@@ -77,51 +78,39 @@ describe('isAcceptedResource', () => {
 });
 
 describe('judgeClientRegistration', () => {
-  it('registers a public client named as it asked, whatever auth method it asked for', () => {
-    const verdict = judgeClientRegistration(
-      {
-        client_name: 'Claude Code',
-        redirect_uris: ['http://localhost:47823/callback'],
-        token_endpoint_auth_method: 'client_secret_post',
-      },
-      'client-1',
-      NOW,
-    );
+  it('forwards a public client named as it asked, whatever auth method it asked for', () => {
+    const verdict = judgeClientRegistration({
+      client_name: 'Claude Code',
+      redirect_uris: ['http://localhost:47823/callback'],
+      token_endpoint_auth_method: 'client_secret_post',
+      scope: 'openid',
+    });
 
     expect(verdict).toEqual({
       kind: 'valid',
-      client: {
-        id: 'client-1',
-        name: 'Claude Code',
-        redirectUris: ['http://localhost:47823/callback'],
-      },
-      information: {
-        client_id: 'client-1',
-        client_id_issued_at: 1_793_095_200,
+      registration: {
         client_name: 'Claude Code',
         redirect_uris: ['http://localhost:47823/callback'],
         grant_types: ['authorization_code', 'refresh_token'],
         response_types: ['code'],
         token_endpoint_auth_method: 'none',
+        application_type: 'native',
       },
     });
   });
 
   it('names an unnamed client after the distinct hosts it redirects to', () => {
-    const verdict = judgeClientRegistration(
-      {
-        redirect_uris: [
-          'http://127.0.0.1/callback',
-          'http://127.0.0.1/other',
-          'https://chat.mistral.ai/cb',
-        ],
-      },
-      'client-2',
-      new Date(1_500),
-    );
+    const verdict = judgeClientRegistration({
+      redirect_uris: [
+        'http://127.0.0.1/callback',
+        'http://127.0.0.1/other',
+        'https://chat.mistral.ai/cb',
+      ],
+    });
 
-    expect(verdict.kind === 'valid' && verdict.client.name).toBe('127.0.0.1, chat.mistral.ai');
-    expect(verdict.kind === 'valid' && verdict.information.client_id_issued_at).toBe(1);
+    expect(verdict.kind === 'valid' && verdict.registration.client_name).toBe(
+      '127.0.0.1, chat.mistral.ai',
+    );
   });
 
   it('cuts the name derived from many long hosts to 200 characters', () => {
@@ -130,18 +119,14 @@ describe('judgeClientRegistration', () => {
       (_, index) => `https://${String(index).padStart(60, 'h')}.example/cb`,
     );
 
-    const verdict = judgeClientRegistration({ redirect_uris: redirectUris }, 'client-4', NOW);
+    const verdict = judgeClientRegistration({ redirect_uris: redirectUris });
 
-    expect(verdict.kind === 'valid' && verdict.client.name).toHaveLength(200);
+    expect(verdict.kind === 'valid' && verdict.registration.client_name).toHaveLength(200);
   });
 
   it('refuses a registration with any unacceptable redirect address', () => {
     expect(
-      judgeClientRegistration(
-        { redirect_uris: ['https://claude.ai/cb', 'http://example.com/cb'] },
-        'client-3',
-        NOW,
-      ),
+      judgeClientRegistration({ redirect_uris: ['https://claude.ai/cb', 'http://example.com/cb'] }),
     ).toEqual({ kind: 'invalid-redirect-uri' });
   });
 });
@@ -240,11 +225,98 @@ describe('judgeAuthorizationRequest', () => {
   });
 });
 
-describe('buildConsentLocation', () => {
-  it('carries the whole authorization request to the site consent page', () => {
-    expect(buildConsentLocation('https://talos.borso.fr', VALID_QUERY)).toBe(
-      'https://talos.borso.fr/oauth/consent?response_type=code&client_id=client-1&redirect_uri=http%3A%2F%2F127.0.0.1%3A47823%2Fcallback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=opaque-state',
+describe('selectConsentPage', () => {
+  it('is the site consent page, which also signs the owner in', () => {
+    expect(selectConsentPage('https://talos.borso.fr')).toBe(
+      'https://talos.borso.fr/oauth/consent',
     );
+  });
+});
+
+describe('withConsentPrompt', () => {
+  it('asks for consent on every authorization, whatever the request carried', () => {
+    expect(
+      withConsentPrompt('https://talos.borso.fr/oauth/authorize?client_id=a&prompt=none'),
+    ).toBe('https://talos.borso.fr/oauth/authorize?client_id=a&prompt=consent');
+  });
+});
+
+describe('readQueryParameters', () => {
+  it('reads every parameter of a query string, with or without its question mark', () => {
+    expect(readQueryParameters('client_id=a&state=b%20c')).toEqual({
+      client_id: 'a',
+      state: 'b c',
+    });
+    expect(readQueryParameters('?client_id=a')).toEqual({ client_id: 'a' });
+  });
+});
+
+describe('describeAssistantGrant', () => {
+  const GRANTED_AT = new Date('2026-12-01T10:00:00.000Z');
+  const REFRESHED_AT = new Date('2026-12-10T10:00:00.000Z');
+
+  it('dates a grant from its consent and reads its last refresh as its last use', () => {
+    expect(
+      describeAssistantGrant({
+        id: 'grant-1',
+        clientName: 'Claude',
+        authTime: GRANTED_AT,
+        createdAt: REFRESHED_AT,
+      }),
+    ).toEqual({
+      id: 'grant-1',
+      clientName: 'Claude',
+      createdAt: '2026-12-01T10:00:00.000Z',
+      lastUsedAt: '2026-12-10T10:00:00.000Z',
+    });
+  });
+
+  it('reads the code exchange that follows the consent as no use yet', () => {
+    const exchangedAt = new Date(GRANTED_AT.getTime() + 10 * 60 * 1000);
+    expect(
+      describeAssistantGrant({
+        id: 'grant-1',
+        clientName: null,
+        authTime: GRANTED_AT,
+        createdAt: exchangedAt,
+      }).lastUsedAt,
+    ).toBeNull();
+    expect(
+      describeAssistantGrant({
+        id: 'grant-1',
+        clientName: null,
+        authTime: GRANTED_AT,
+        createdAt: new Date(exchangedAt.getTime() + 1),
+      }).lastUsedAt,
+    ).toBe('2026-12-01T10:10:00.001Z');
+  });
+
+  it('shows no last use for a grant never refreshed', () => {
+    expect(
+      describeAssistantGrant({
+        id: 'grant-1',
+        clientName: null,
+        authTime: GRANTED_AT,
+        createdAt: GRANTED_AT,
+      }),
+    ).toEqual({
+      id: 'grant-1',
+      clientName: null,
+      createdAt: '2026-12-01T10:00:00.000Z',
+      lastUsedAt: null,
+    });
+  });
+
+  it('falls back on the token date when no consent date was kept, and on nothing at all', () => {
+    expect(
+      describeAssistantGrant({ id: 'g', clientName: null, authTime: null, createdAt: GRANTED_AT }),
+    ).toMatchObject({ createdAt: '2026-12-01T10:00:00.000Z', lastUsedAt: null });
+    expect(
+      describeAssistantGrant({ id: 'g', clientName: null, authTime: null, createdAt: null }),
+    ).toMatchObject({ createdAt: '', lastUsedAt: null });
+    expect(
+      describeAssistantGrant({ id: 'g', clientName: null, authTime: GRANTED_AT, createdAt: null }),
+    ).toMatchObject({ createdAt: '2026-12-01T10:00:00.000Z', lastUsedAt: null });
   });
 });
 
@@ -257,10 +329,8 @@ describe('buildAuthorizationErrorLocation', () => {
 });
 
 describe('lifetimes', () => {
-  it('lets a code live 60 seconds and an unused client 30 days', () => {
-    expect(AUTHORIZATION_CODE_LIFETIME_MS).toBe(60_000);
+  it('lets an unused client live 30 days', () => {
     expect(UNUSED_CLIENT_LIFETIME_MS).toBe(2_592_000_000);
-    expect(selectCodeExpiry(NOW)).toEqual(new Date('2026-10-27T10:01:00.000Z'));
     expect(selectSweepFloor(NOW)).toEqual(new Date('2026-09-27T10:00:00.000Z'));
   });
 });

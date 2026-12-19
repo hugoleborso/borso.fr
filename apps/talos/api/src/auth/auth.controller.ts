@@ -1,42 +1,33 @@
 import { type Context, Hono } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import {
   passkeyIdValidator,
   registrationOptionsValidator,
   webauthnResponseValidator,
 } from './auth.schema';
 import {
+  type AccountHandlingAnswer,
   endSession,
   finishAuthentication,
   finishRegistration,
-  type IssuedSession,
-  isSecureCookieStage,
   listRegisteredPasskeys,
   readClientAddress,
   readSessionStatus,
-  readStage,
   removePasskey,
-  SESSION_COOKIE_NAME,
-  SESSION_LIFETIME_MS,
   startAuthentication,
   startRegistration,
 } from './auth.service';
 import { requireSession } from './session.middleware';
 
-const SESSION_COOKIE_MAX_AGE_SECONDS = SESSION_LIFETIME_MS / 1000;
+const SET_COOKIE_HEADER = 'set-cookie';
+const OK_BODY = { ok: true } as const;
 
 export interface BuildAuthRouterOptions {
   readonly clock?: () => Date;
 }
 
-function writeSessionCookie(context: Context, session: IssuedSession): void {
-  setCookie(context, SESSION_COOKIE_NAME, session.cookieValue, {
-    httpOnly: true,
-    secure: isSecureCookieStage(readStage()),
-    sameSite: 'Strict',
-    maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
-    path: '/',
-  });
+function forwardSetCookies(context: Context, answer: AccountHandlingAnswer<unknown>): void {
+  for (const cookie of answer.setCookies)
+    context.header(SET_COOKIE_HEADER, cookie, { append: true });
 }
 
 // @FollowsBlueprint controller-split-routers
@@ -44,43 +35,46 @@ export function buildAuthRouter(options: BuildAuthRouterOptions = {}) {
   const clock = options.clock ?? (() => new Date());
 
   const sessionRouter = new Hono().get('/', async (context) =>
-    context.json(await readSessionStatus(getCookie(context, SESSION_COOKIE_NAME), clock())),
+    context.json(await readSessionStatus(context.req.raw.headers)),
   );
 
   const ceremonyRouter = new Hono()
-    .post('/registration/options', registrationOptionsValidator, async (context) =>
-      context.json(
-        await startRegistration({
-          code: context.req.valid('json').code,
-          cookie: getCookie(context, SESSION_COOKIE_NAME),
-          clientAddress: readClientAddress(context),
-          now: clock(),
-        }),
-      ),
-    )
-    .post('/registration/verification', webauthnResponseValidator, async (context) => {
-      const session = await finishRegistration({
-        response: context.req.valid('json').response,
-        cookie: getCookie(context, SESSION_COOKIE_NAME),
-        now: clock(),
-      });
-      writeSessionCookie(context, session);
-      return context.json({ ok: true });
-    })
-    .post('/login/options', async (context) => context.json(await startAuthentication(clock())))
-    .post('/login/verification', webauthnResponseValidator, async (context) => {
-      const session = await finishAuthentication({
-        response: context.req.valid('json').response,
+    .post('/registration/options', registrationOptionsValidator, async (context) => {
+      const answer = await startRegistration({
+        code: context.req.valid('json').code,
+        headers: context.req.raw.headers,
         clientAddress: readClientAddress(context),
         now: clock(),
       });
-      writeSessionCookie(context, session);
-      return context.json({ ok: true });
+      forwardSetCookies(context, answer);
+      return context.json(answer.body);
+    })
+    .post('/registration/verification', webauthnResponseValidator, async (context) => {
+      const answer = await finishRegistration({
+        response: context.req.valid('json').response,
+        headers: context.req.raw.headers,
+      });
+      forwardSetCookies(context, answer);
+      return context.json(OK_BODY);
+    })
+    .post('/login/options', async (context) => {
+      const answer = await startAuthentication(context.req.raw.headers);
+      forwardSetCookies(context, answer);
+      return context.json(answer.body);
+    })
+    .post('/login/verification', webauthnResponseValidator, async (context) => {
+      const answer = await finishAuthentication({
+        response: context.req.valid('json').response,
+        headers: context.req.raw.headers,
+        clientAddress: readClientAddress(context),
+        now: clock(),
+      });
+      forwardSetCookies(context, answer);
+      return context.json(OK_BODY);
     })
     .post('/logout', async (context) => {
-      await endSession(getCookie(context, SESSION_COOKIE_NAME), clock());
-      deleteCookie(context, SESSION_COOKIE_NAME, { path: '/' });
-      return context.json({ ok: true });
+      forwardSetCookies(context, await endSession(context.req.raw.headers));
+      return context.json(OK_BODY);
     });
 
   const passkeysRouter = new Hono()
@@ -88,7 +82,7 @@ export function buildAuthRouter(options: BuildAuthRouterOptions = {}) {
     .get('/', async (context) => context.json({ items: await listRegisteredPasskeys() }))
     .delete('/:id', passkeyIdValidator, async (context) => {
       await removePasskey(context.req.valid('param').id);
-      return context.json({ ok: true });
+      return context.json(OK_BODY);
     });
 
   return { sessionRouter, ceremonyRouter, passkeysRouter };

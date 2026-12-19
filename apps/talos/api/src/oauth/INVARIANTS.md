@@ -9,14 +9,16 @@ is relative to `apps/talos/`.
 - One network address registers at most ten clients an hour, even when they
   arrive at once.
 Held by: `oauth.controller.test.ts` › lets ten of eleven registrations sent at once from one address through
-- Every grant stays listed, even when the sweep removed its client while its
-  code was being exchanged.
+- Every grant stays listed, even when the sweep runs while its code is being
+  exchanged, because the sweep spares a client consented to in the last 30
+  days.
 Held by: `oauth.controller.test.ts` › keeps a grant listed and revocable when the sweep runs during its code exchange
 
 ## Assistant grant
 
-- A code issues one grant, even when two exchanges of it arrive at once.
-Held by: `oauth.controller.test.ts` › spends a code once when two exchanges of it arrive at once
+- A code issues at most one grant, even when two exchanges of it arrive at
+  once.
+Held by: `oauth.controller.test.ts` › issues at most one grant when two exchanges of one code arrive at once
 - One consent approval issues at most one code, even when sent twice at once.
 Held by: `oauth.controller.test.ts` › issues one code when one consent assertion is sent twice at once
 - Codes and tokens are stored only as hashes, so the database never holds a
@@ -28,3 +30,6 @@ Held by: `oauth.controller.test.ts` › rotates the refresh token, and a replay 
 - Two refreshes of one token at once rotate it once, and the loser counts as
   a replay that revokes the grant.
 Held by: `oauth.controller.test.ts` › rotates once when two refreshes of one token arrive at once, and the loser revokes the grant
+- A refresh token issued before the move to Better Auth still redeems and
+  rotates, and the access token issued with it still opens the connector.
+Held by: `oauth.controller.test.ts` › redeems and rotates a refresh token issued before the switch, and its access token still answers

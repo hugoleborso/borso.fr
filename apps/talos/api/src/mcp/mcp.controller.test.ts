@@ -1,3 +1,4 @@
+import { authOAuthRefreshTokenTable } from '@borso/shared/account-handling/account-handling-schema';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
@@ -5,16 +6,19 @@ import {
   callTool,
   connectAssistant,
   openMcpClient,
+  postForm,
   postToMcp,
   readJson,
   TEST_ISSUER,
   useAssistantEnvironment,
 } from '../../../test/assistant-utils';
+import { requestJson, signIn } from '../../../test/app-utils';
 import { getDatabase } from '../database/client';
 import { memoryStateTable } from '../memory/memory-records.schema';
-import { oauthGrantTable } from '../oauth/oauth.schema';
 
 const ONE_HOUR_MS = 3_600_000;
+const ONE_MINUTE_MS = 60_000;
+const ONE_DAY_MS = 86_400_000;
 const EXPECTED_CHALLENGE = `Bearer resource_metadata="${TEST_ISSUER}/.well-known/oauth-protected-resource/mcp"`;
 const INITIALIZE_MESSAGE = {
   jsonrpc: '2.0',
@@ -52,11 +56,13 @@ const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true };
 
 const errorSchema = z.object({ error: z.string() });
 
-async function readLastUsedAt(): Promise<Date | null> {
-  const rows = await getDatabase()
-    .select({ lastUsedAt: oauthGrantTable.lastUsedAt })
-    .from(oauthGrantTable);
-  return rows[0]?.lastUsedAt ?? null;
+const grantsSchema = z.object({
+  items: z.array(z.object({ createdAt: z.string(), lastUsedAt: z.string().nullable() })),
+});
+
+async function readLastUsedAt(app: Parameters<typeof postToMcp>[0]): Promise<string | null> {
+  const response = await requestJson(app, '/api/oauth/grants', { cookie: await signIn() });
+  return (await readJson(response, grantsSchema)).items[0]?.lastUsedAt ?? null;
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -70,7 +76,7 @@ describe('mcp controller (back-e2e)', () => {
     const anonymous = await postToMcp(harness.app, INITIALIZE_MESSAGE);
     const unknownToken = await postToMcp(harness.app, INITIALIZE_MESSAGE, 'Bearer not-a-token');
     const otherScheme = await postToMcp(harness.app, INITIALIZE_MESSAGE, 'Basic dXNlcjpwYXNz');
-    harness.clock.now = new Date(harness.clock.now.getTime() + ONE_HOUR_MS);
+    harness.clock.now = new Date(Date.now() + ONE_HOUR_MS + ONE_MINUTE_MS);
     const expired = await postToMcp(
       harness.app,
       INITIALIZE_MESSAGE,
@@ -158,18 +164,24 @@ describe('mcp controller (back-e2e)', () => {
     });
   });
 
-  it('records the last use of the grant on each call', async () => {
+  it('shows the last refresh of the grant as its last use', async () => {
     const harness = buildAssistantHarness();
     const tokens = await connectAssistant(harness.app);
-    expect(await readLastUsedAt()).toBeNull();
-
     const client = await openMcpClient(harness.app, tokens.accessToken);
-    const firstUse = harness.clock.now;
-    expect(await readLastUsedAt()).toEqual(firstUse);
-
-    harness.clock.now = new Date(firstUse.getTime() + 1_000);
     await client.listTools();
-    expect(await readLastUsedAt()).toEqual(harness.clock.now);
+    expect(await readLastUsedAt(harness.app)).toBeNull();
+    await getDatabase()
+      .update(authOAuthRefreshTokenTable)
+      .set({ authTime: new Date(Date.now() - ONE_DAY_MS) });
+
+    const refreshed = await postForm(harness.app, '/oauth/token', {
+      grant_type: 'refresh_token',
+      refresh_token: tokens.refreshToken,
+      client_id: tokens.clientId,
+    });
+
+    expect(refreshed.status).toBe(200);
+    expect(await readLastUsedAt(harness.app)).toEqual(expect.any(String));
   });
 
   it('answers a refusal as a tool error carrying its code', async () => {

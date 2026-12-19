@@ -16,7 +16,6 @@ export interface DevelopmentServer {
 const DEFAULT_BOOTSTRAP_CODE = 'talos-dev';
 const LINE_PREFIX = '[dev:api]';
 const FIXED_DEVELOPMENT_SECRETS = {
-  'session-hmac': 'talos-dev-session-hmac',
   'notify-secret': 'talos-dev-notify',
   'vapid-public':
     'BETuWdutrn7_RTt1NXs7g5lGCtPBs9g7cfeZlYtFmaSaDzDaWnPnBfWCZFxi8lBChY9S6kMLWGySeXdwmyv9LQ4',

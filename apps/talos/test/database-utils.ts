@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { ensureTalosOAuthResource } from '../api/src/auth/account-handling.adapter';
 import { getDatabase } from '../api/src/database/client';
 import {
   createLockHelpers,
@@ -10,6 +11,7 @@ const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || 
 // @FollowsBlueprint test-database-isolation
 export async function truncateAllTables(): Promise<void> {
   await getDatabase().execute(sql.raw(TRUNCATE_EVERY_PUBLIC_TABLE));
+  await ensureTalosOAuthResource();
 }
 
 export { holdWritesToTable };

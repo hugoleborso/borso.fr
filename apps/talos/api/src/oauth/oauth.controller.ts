@@ -7,8 +7,6 @@ import {
   consentApprovalValidator,
   consentOptionsValidator,
   grantIdParamValidator,
-  revocationRequestSchema,
-  tokenRequestSchema,
 } from './oauth.schema';
 import {
   approveConsent,
@@ -68,8 +66,11 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
         if (result.success) return undefined;
         return context.redirect(locateMalformedAuthorization(), 302);
       }),
-      async (context) =>
-        context.redirect(await beginAuthorization(context.req.valid('query')), 302),
+      async (context) => {
+        const outcome = await beginAuthorization(context.req.valid('query'), context.req.raw);
+        if (outcome.kind === 'redirect') return context.redirect(outcome.location, 302);
+        return outcome.response;
+      },
     )
     .post(
       '/register',
@@ -84,42 +85,25 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
         if (outcome.kind === 'invalid-redirect-uri') {
           return context.json({ error: 'invalid_redirect_uri' }, 400);
         }
-        return context.json(outcome.information, 201, NO_STORE_HEADERS);
+        return outcome.response;
       },
     )
     .post(
       '/token',
-      zValidator('form', tokenRequestSchema, answerInvalidWith('invalid_request')),
-      async (context) => {
-        const outcome = await exchangeToken({
-          request: context.req.valid('form'),
-          now: clock(),
-          reportFailure,
-        });
-        if (outcome.kind === 'refused') {
-          return context.json({ error: outcome.error }, 400, NO_STORE_HEADERS);
-        }
-        return context.json(outcome.tokens, 200, NO_STORE_HEADERS);
-      },
+      async (context) =>
+        await exchangeToken({ request: context.req.raw, now: clock(), reportFailure }),
     )
-    .post(
-      '/revoke',
-      zValidator('form', revocationRequestSchema, answerInvalidWith('invalid_request')),
-      async (context) => {
-        await revokeToken(context.req.valid('form').token);
-        return context.json({}, 200, NO_STORE_HEADERS);
-      },
-    );
+    .post('/revoke', async (context) => await revokeToken(context.req.raw));
 
   const consentRouter = new Hono()
     .post('/options', consentOptionsValidator, async (context) =>
-      context.json(await startConsent(context.req.valid('json').authorization, clock())),
+      context.json(await startConsent(context.req.valid('json').oauthQuery, clock())),
     )
     .post('/approval', consentApprovalValidator, async (context) => {
-      const { authorization, response } = context.req.valid('json');
+      const { oauthQuery, response } = context.req.valid('json');
       return context.json(
         await approveConsent({
-          query: authorization,
+          oauthQuery,
           response,
           clientAddress: readClientAddress(context),
           now: clock(),
@@ -129,7 +113,7 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
 
   const grantsRouter = new Hono()
     .use('*', requireSession)
-    .get('/', async (context) => context.json({ items: await listAssistantGrants() }))
+    .get('/', async (context) => context.json({ items: await listAssistantGrants(clock()) }))
     .delete('/:id', grantIdParamValidator, async (context) => {
       await revokeAssistantGrant(context.req.valid('param').id);
       return context.json({ ok: true });
