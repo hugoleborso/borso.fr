@@ -72,10 +72,10 @@ Edge cases:
 - A skull-king guest plays without an account. Unchanged.
 - talos consent still asks for a fresh passkey, not the cookie.
 - Deleting an account removes its passkeys. Better Auth does not, without a hook (measured, prototype `pk.ts.txt`).
-- A replayed refresh token revokes its chain, as today (measured, prototype `oauth-flow.ts.txt`).
+- A replayed refresh token revokes its chain, as today (measured, prototype `oauth-flow.ts.txt`). Exception: a token already rotated before the switch is unknown to the new tables, because the old servers kept only the current hash, so its replay revokes nothing (read in the old schema by the plan, 2026-12-19).
 
 Error cases:
-- Better Auth returns an error code. The site shows the message it shows today for that case, in each locale its `i18n.setup.ts` declares, never Better Auth's English text.
+- Better Auth returns an error code. Each API maps it to the error its site already reads, so the site shows the message it shows today for that case, in each locale its `i18n.setup.ts` declares, never Better Auth's English text.
 - A copied passkey with a wrong relying-party ID fails. The RP ID and origin of each app stay as they are.
 - A migration that DSQL rejects stops the preview deploy before prod.
 
