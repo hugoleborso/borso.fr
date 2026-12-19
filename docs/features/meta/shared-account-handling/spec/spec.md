@@ -1,13 +1,12 @@
 # Members of pragma, skull-king, talos and last-loop-lepin keep their accounts on one shared sign-in library
 
-> ⚠️ Missing Developer discussion (invisible choices listed in the decisions table)
 
 ## Perspectives confronted
 
 - [x] **Client / business**: the operator chose Better Auth on 2026-12-19 and confirmed the scope the same day: pragma, skull-king, talos and last-loop-lepin move; borsouvertures (one admin password) and banana-rush (game tokens, no accounts) stay.
 - [x] **Product**: each member signs in once more at the switch, with their existing passkey, Google account or password; no cookie bridge (operator, 2026-12-19).
 - [x] **Tech-lead**: the operator chose one pull request for all four apps, and asked for `@aws/dsql-lint` as the DSQL migration gate in the same pull request (2026-12-19).
-- [ ] **Developer**: open. The invisible choices in *Questions, Options and Decisions* (username plugin, synthetic skull-king emails, talos owner user, old tables kept until a later pull request) await the operator's read.
+- [x] **Developer**: operator approved the username plugin for pragma, the talos owner user and keeping old tables; rejected a placeholder email for skull-king in favour of a username built from the name and id; asked for the old-table drop to be prepared on Friday 2026-12-25 (2026-12-19).
 - [x] **Designer**: every sign-in, passkey and password screen keeps its layout, buttons and messages; each app maps Better Auth error codes to the messages it already has, in each locale (operator, 2026-12-19).
 
 ## Why
@@ -93,9 +92,9 @@ Error cases:
 | One pull request or four? | one / per app | One (operator, 2026-12-19). |
 | DSQL migration gate | keep ours / AWS linter / both | Both: `@aws/dsql-lint` primary; ours keeps only `jsonb`, `DROP COLUMN`, `ALTER COLUMN … NOT NULL/DEFAULT` and partial indexes, which the AWS linter passes but our deploys failed on. AWS rules `index_async` and `index_using` are muted because the migration runner rewrites those. The AWS linter alone caught Better Auth's `text[]` columns (measured, `lint-corpus/`, 2026-12-19). Operator asked for the linter, 2026-12-19. |
 | Sign-out at the switch | everyone signs in once / bridge old cookies | Everyone signs in once; no temporary bridge to delete later (operator, 2026-12-19). |
-| pragma username sign-in | Better Auth `username` plugin / switch to email | Username plugin: members see no change, and pragma emails are optional and not unique. |
-| skull-king accounts have no email | synthetic email / require email | Synthetic `<id>@skull-king.invalid`, never shown: no visible change. |
-| talos has no user row | synthetic owner user | One owner user created by the migration; passkeys and grants attach to it. |
+| pragma username sign-in | Better Auth `username` plugin / switch to email | Username plugin: members see no change, and pragma emails are optional and not unique (operator, 2026-12-19). Better Auth's mandatory `email` field maps to a column named `login`, holding `<username>-<member id>`, never shown. |
+| skull-king accounts have no email | placeholder email / username from name and id | No email. Better Auth requires a unique non-null `email` field (`required: true, unique: true` in `@better-auth/core` 1.7.31 `get-tables`), so it maps to a column named `username`, holding `<name>-<account id>`, never shown (operator rejected a placeholder email, 2026-12-19). |
+| talos has no user row | synthetic owner user | One owner user created by the migration; passkeys and grants attach to it (operator, 2026-12-19). |
 
 **Out of scope:** borsouvertures and banana-rush; email sending (no flow here sends mail); replacing the migration runner with `@aws/aurora-dsql-drizzle`; new sign-in methods.
 
@@ -123,7 +122,7 @@ type AccountHandlingOptions = {
 ```
 
 ### Database changes
-Per app, one migration adds the Better Auth tables (`user`, `session`, `account`, `verification`, `passkey`, plus the `oauth_*` tables in pragma and talos) without foreign keys, then one data migration copies the rows. The old tables stay until a later pull request drops them, so a rollback keeps every credential. Shape: `prototype/oauth-migration.sql`.
+Per app, one migration adds the Better Auth tables (`user`, `session`, `account`, `verification`, `passkey`, plus the `oauth_*` tables in pragma and talos) without foreign keys, then one data migration copies the rows. The old tables stay until a later pull request drops them, so a rollback keeps every credential (operator, 2026-12-19). A scheduled task prepares that pull request on Friday 2026-12-25, after checking the merge happened and sign-in failures did not rise; the operator merges it. Shape: `prototype/oauth-migration.sql`.
 
 ### Records
 
@@ -140,7 +139,7 @@ Per app, one migration adds the Better Auth tables (`user`, `session`, `account`
 Found with `ls apps/{pragma,skull-king,talos,last-loop-lepin}/api/src/{auth,accounts,oauth,me}` and `rg -l simplewebauthn apps`; the plan lists them.
 
 ### Test strategy
-- Unit tests at 100% on the new `*.utils.ts`: passkey row conversion, legacy hash verification, token hash, synthetic email.
+- Unit tests at 100% on the new `*.utils.ts`: passkey row conversion, legacy hash verification, token hash, login identifier built from name and id.
 - One back-end test per happy path and edge case above, run against the seeded local Postgres with a copied legacy row: legacy passkey assertion, legacy argon2id and scrypt sign-in, Google `sub` lookup, legacy refresh token redemption, replay revocation, account deletion removing passkeys.
 - `/visual-validation` drives sign-in on each app's dev server with the seeded member. It proves the input metrics only.
 - `/technical-validation` on the diff.
