@@ -1,14 +1,12 @@
 # Friends play Archipel, an original island-settling board game, on their phones
 
-> ⚠️ Missing Designer discussion. The mockups are in progress. The box is ticked once the operator has picked a direction on them.
-
 ## Perspectives confronted
 
 - [x] **Client / business**: the operator named what the app must beat first on Colonist.io: the paywall and ads, and the disconnections and weak bots (2026-12-19).
 - [x] **Product**: the operator chose the modes, the rush rules, the dropped-player rule, dice, history with replay, reactions and friend groups (2026-12-19, see Q.O.D.).
 - [x] **Tech-lead**: the operator ruled out an always-on server for cost, so the game runs on the repository's Lambda, DSQL and push-only WebSocket base (2026-12-19).
 - [x] **Developer**: the operator chose one scenario test per rule as the proof, without mass simulated games as a CI gate (2026-12-19).
-- [ ] **Designer**: waiting for the operator's choice on the mockups.
+- [x] **Designer**: the operator rejected two rounds (cluttered and overflowing, then too bare), set two rules (no words in the game interface, no hand-drawn icons) and picked the direction "Émail marin" (2026-12-19).
 
 ## Why
 
@@ -24,7 +22,7 @@ The operator and his friends play a hex-board settling and trading game online. 
 
 ## Result
 
-`archipel.borso.fr`, an installable PWA, portrait, usable at 375 px, in French and English. Mockups: `mockups/index.html` beside this file (in progress). Audience: anyone holding an invite link can join that game. There is no public lobby and no matchmaking.
+`archipel.borso.fr`, an installable PWA, portrait, usable at 375 px, in French and English. Mockups: the Design canvas [Archipel, maquettes mobile](https://claude.ai/artifact/RySvigJuSpo13hTyhX9v5Q), private to the operator. He picked the direction "Émail marin" on it (2026-12-19). The UX reasoning is in `mockups/ux-rationale.md` beside this file; its visual descriptions predate that choice. Audience: anyone holding an invite link can join that game. There is no public lobby and no matchmaking.
 
 - **Classic**: turn-based, 2 to 6 players, the genre's base rules (two starting settlements in snake order, dice production, a blocker on 7, bank, port and player trades, development cards, two bonus awards, 10 points to win, configurable).
 - **Rush**: real time, no turns. Dice roll on a clock the host sets (30 s by default) and roll at once when every active player has tapped "done". Everyone builds, buys and trades in parallel. The first build the server receives wins a contested spot. The game pauses only on a 7. The right to move the blocker rotates by seat. Player trade offers stay open and expire alone.
@@ -105,7 +103,10 @@ Error cases:
 | What proves the rules and bots? | Scenario tests · plus mass simulated games in CI | One scenario test per rule. No simulated-games gate in CI (operator, 2026-12-19) |
 | How is a game stored? | State snapshot only · action log only · log plus snapshot | Seeded action log plus a snapshot at the current revision. Replay needs the log, a fast read needs the snapshot |
 | Where does the Expert bot compute? | In the API request · in the browser | Open. Decided by a measured prototype in the plan |
-| Names of the blocker, the cards and the two expansions | Proposed with the mockups | Open, with the Designer question |
+| Visual direction | Paper-calm · native dark · bold blue (all three rejected as too bare) · wooden table · sea enamel | "Émail marin": the sea fills the screen, enamel panels, cards with a white rim. It shows at all times what Colonist.io shows: bank, full opponent panels, ports, dice, build costs, the hand as cards, the log (operator, 2026-12-19) |
+| Text in the game interface | Labels · icons | No words in the game interface except player names and log entries. Numerals stay (operator, 2026-12-19) |
+| Where do icons and illustrations come from? | Drawn for the app · existing sets | Never hand-drawn. Game icons from game-icons.net (CC-BY-3.0, credit line in the app), interface icons from Lucide, terrain tiles from Kenney's Hexagon Pack (CC0) (operator, 2026-12-19) |
+| Names of the blocker, the cards and the two expansions | La Brume, Almanach, Haute Mer, Remparts et Vigies · alternatives in the rationale | Open. The working names are used meanwhile. With no words on screen they mostly live in the log and the rules |
 
 **Out of scope:** public matchmaking, ranked play, text chat, a trained-model bot, a map editor, hand-written scenarios, landscape and desktop layouts beyond "it works", native store apps, payments.
 
@@ -117,6 +118,7 @@ Error cases:
 | to write | Amazon SES sends account e-mails | Domain identity in `infra/shared`, sandbox exit in `docs/operator-backlog/ses-production-access-for-archipel.md` |
 | to write | A game is a seeded action log reduced by pure rules, with a revision per game | Every rule is a pure function in `apps/archipel/domain/`. Bots, replay and tests read the same reducer |
 | to write | Clients wake the server at each deadline, the server alone decides | No scheduler and no always-on process. One request per action, to stay under the 10 concurrent runs of a function |
+| to write | Game icons come from the game-icons.net set and terrain art from Kenney's Hexagon Pack | New dependency and third-party assets. A credits screen names game-icons.net (CC-BY-3.0) |
 | to write | Bot heuristics are ported from the MIT-licensed `jvstokes/catan` scripted bots | The license notice ships with the port |
 
 ## Changes
