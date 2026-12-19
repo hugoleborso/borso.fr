@@ -2,6 +2,7 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
   appSecretTable,
+  authUserTable,
   passkeyTable,
   registrationOptionsSchema,
   registrationSchema,
@@ -18,6 +19,16 @@ describe('the account tables', () => {
   it('stores the session key as bytes', () => {
     const key = getTableConfig(appSecretTable).columns.find((column) => column.name === 'hmac_key');
     expect(key?.getSQLType()).toBe('bytea');
+  });
+});
+
+describe('the Better Auth user of an account', () => {
+  it('keeps the login Better Auth requires unique, in the username column', () => {
+    const username = getTableConfig(authUserTable).columns.find(
+      (column) => column.name === 'username',
+    );
+    expect(username?.isUnique).toBe(true);
+    expect(username?.notNull).toBe(true);
   });
 });
 

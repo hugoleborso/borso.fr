@@ -10,8 +10,18 @@ is relative to `apps/skull-king/`.
   that cannot be stored leaves no account behind.
 Held by: `accounts.controller.test.ts` › creates no account when its first passkey cannot be stored
 
+## Passkey
+
+- A passkey registered before the move to Better Auth still signs in, and its
+  counter still rises.
+Held by: `accounts.controller.test.ts` › signs in with a %s passkey registered before the switch, and its counter rises
+
 ## Session
 
-- Two first sign-ins at the same instant agree on one session key, so
+- A session cookie signed before the move to Better Auth reads as a guest, so
+  nobody carries a session across the move.
+Held by: `accounts.controller.test.ts` › reads a session cookie signed before the switch as a guest
+
+- Two first sign-ins at the same instant agree on one signing secret, so
   neither session is lost.
-Held by: `accounts.controller.test.ts` › keeps one session key when the first two sign-ins write it at the same instant
+Held by: `../../packages/shared/account-handling/signing-secret.repository.test.ts` › claims again after a write conflict with a concurrent first claim

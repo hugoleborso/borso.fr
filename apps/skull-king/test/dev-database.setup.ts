@@ -1,12 +1,24 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import postgres from 'postgres';
 import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
 import { type BonusCounts, NO_BONUS } from '@domain/scoring.core';
 import { setup as applyMigrations } from './setup-postgres';
+import { createSoftwareAuthenticator } from './software-authenticator';
 
 const JOIN_CODE = 'BRIG';
 const CURRENT_ROUND = 5;
 const CURRENT_PHASE = 'bidding';
+const LOCAL_RELYING_PARTY_ID = 'localhost';
+const MEMBER_NAME = 'Hugo';
+const MEMBER_KEY_FILE = join(tmpdir(), 'skull-king-dev-member.json');
+const ACCOUNT_COPY_MIGRATION = new URL(
+  '../api/src/database/migrations/0009_copy_accounts_into_better_auth.sql',
+  import.meta.url,
+);
+const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 
 interface SeededPlayer {
   readonly name: string;
@@ -68,16 +80,36 @@ async function seedMidGame(sql: postgres.Sql, now: Date): Promise<void> {
   }
 }
 
+async function seedMemberFromBeforeTheSwitch(sql: postgres.Sql, now: Date): Promise<void> {
+  const accountId = randomUUID();
+  const authenticator = createSoftwareAuthenticator(LOCAL_RELYING_PARTY_ID);
+  await sql`INSERT INTO account (id, name, icon, color, created_at)
+    VALUES (${accountId}, ${MEMBER_NAME}, 'skull', 'gold', ${now})`;
+  await sql`INSERT INTO passkey (credential_id, account_id, public_key, counter, created_at)
+    VALUES (${authenticator.credentialId}, ${accountId},
+    ${Buffer.from(authenticator.cosePublicKey)}, 0, ${now})`;
+  const copyStatements = readFileSync(ACCOUNT_COPY_MIGRATION, 'utf8')
+    .split(STATEMENT_BREAKPOINT)
+    .map((statement) => statement.trim())
+    .filter((statement) => statement.length > 0);
+  for (const statement of copyStatements) await sql.unsafe(statement);
+  writeFileSync(MEMBER_KEY_FILE, JSON.stringify({ accountId, ...authenticator.save() }));
+}
+
 async function prepareDevelopmentDatabase(): Promise<void> {
   await applyMigrations();
   const sql = postgres(process.env.DATABASE_URL ?? '', { max: 1, onnotice: () => undefined });
   try {
     await seedMidGame(sql, new Date());
+    await seedMemberFromBeforeTheSwitch(sql, new Date());
   } finally {
     await sql.end({ timeout: 5 });
   }
   process.stdout.write(
     `[dev:db] migrations applied, game ${JOIN_CODE} seeded in round ${CURRENT_ROUND}, open /?game=${JOIN_CODE}\n`,
+  );
+  process.stdout.write(
+    `[dev:db] member ${MEMBER_NAME} seeded with a passkey registered before the switch and copied by migration 0009; its software key is in ${MEMBER_KEY_FILE}\n`,
   );
 }
 

@@ -1,5 +1,6 @@
 import { customType, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { authUserBaseColumns } from '@borso/shared/account-handling/account-handling-schema';
 import { PLAYER_COLORS, PLAYER_ICONS, PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 
 const bytea = customType<{ data: Buffer; default: false }>({
@@ -35,6 +36,11 @@ export const appSecretTable = pgTable('app_secret', {
   id: integer('id').primaryKey(),
   hmacKey: bytea('hmac_key').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+});
+
+export const authUserTable = pgTable('auth_user', {
+  ...authUserBaseColumns(),
+  username: text('username').notNull().unique(),
 });
 
 const nameSchema = z.string().trim().min(1).max(PLAYER_NAME_MAX_LENGTH);

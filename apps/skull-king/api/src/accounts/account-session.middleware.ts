@@ -1,21 +1,13 @@
 import type { Context, MiddlewareHandler } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { readSessionAccount } from './accounts.service';
-import { SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from './session-cookie.utils';
 
 const ACCOUNT_ID_KEY = 'accountId';
-
-const COOKIE_ATTRIBUTES = {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'None',
-  path: '/',
-} as const;
+const SET_COOKIE_HEADER = 'set-cookie';
 
 // @FollowsBlueprint middleware-session-gate
 export const readOptionalSession: MiddlewareHandler = async (context, next) => {
-  const accountId = await readSessionAccount(getCookie(context, SESSION_COOKIE_NAME), new Date());
+  const accountId = await readSessionAccount(context.req.raw.headers);
   context.set(ACCOUNT_ID_KEY, accountId);
   if (accountId !== null) addWideEventFields({ 'account.id': accountId });
   await next();
@@ -33,13 +25,6 @@ export function readVisit(context: Context): {
   return { accountId: readAccountId(context), now: new Date() };
 }
 
-export function writeSessionCookie(context: Context, cookieValue: string): void {
-  setCookie(context, SESSION_COOKIE_NAME, cookieValue, {
-    ...COOKIE_ATTRIBUTES,
-    maxAge: SESSION_TTL_SECONDS,
-  });
-}
-
-export function clearSessionCookie(context: Context): void {
-  deleteCookie(context, SESSION_COOKIE_NAME, COOKIE_ATTRIBUTES);
+export function writeCookies(context: Context, cookies: readonly string[]): void {
+  for (const cookie of cookies) context.header(SET_COOKIE_HEADER, cookie, { append: true });
 }
