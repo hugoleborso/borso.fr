@@ -52,10 +52,19 @@ describe('account-handling.adapter', () => {
     vi.stubEnv('STAGE', 'prod');
   });
 
-  it('builds the talos instance once: passkeys for the owner and the assistant server', async () => {
+  it('inserts the protected resource again on the next call once the first, cold call failed to, building one talos instance: passkeys for the owner and the assistant server', async () => {
+    ensureOAuthResource.mockRejectedValueOnce(new Error('resource insert lost'));
+
+    await expect(getAccountHandling()).rejects.toThrow('resource insert lost');
     expect(await getAccountHandling()).toBe(INSTANCE);
     expect(await getAccountHandling()).toBe(INSTANCE);
 
+    expect(ensureOAuthResource).toHaveBeenCalledTimes(2);
+    expect(ensureOAuthResource).toHaveBeenLastCalledWith(
+      DATABASE,
+      'https://talos.borso.fr/mcp',
+      'talos',
+    );
     expect(createAccountHandling).toHaveBeenCalledExactlyOnceWith({
       appName: 'Talos',
       baseUrl: ISSUER,
@@ -86,11 +95,15 @@ describe('account-handling.adapter', () => {
       refreshTokenLifetimeSeconds: 7_776_000,
       refreshReuseIntervalSeconds: 0,
     });
-    expect(ensureOAuthResource).toHaveBeenCalledExactlyOnceWith(
-      DATABASE,
-      'https://talos.borso.fr/mcp',
-      'talos',
-    );
+  });
+
+  it('keeps that one instance and its ensured resource on later calls', async () => {
+    ensureOAuthResource.mockClear();
+    expect(await getAccountHandling()).toBe(INSTANCE);
+    expect(await getAccountHandling()).toBe(INSTANCE);
+
+    expect(createAccountHandling).toHaveBeenCalledOnce();
+    expect(ensureOAuthResource).not.toHaveBeenCalled();
   });
 
   it('registers every passkey to the owner, whose account it creates when missing', async () => {
@@ -118,25 +131,5 @@ describe('account-handling.adapter', () => {
       'https://talos.borso.fr/mcp',
       'talos',
     );
-  });
-
-  it('inserts the protected resource again on the next call once a cold start failed to, without a second instance', async () => {
-    vi.resetModules();
-    const coldInstance = await import('./account-handling.adapter');
-    createAccountHandling.mockClear();
-    ensureOAuthResource.mockClear();
-    ensureOAuthResource.mockRejectedValueOnce(new Error('resource insert lost'));
-
-    await expect(coldInstance.getAccountHandling()).rejects.toThrow('resource insert lost');
-    expect(await coldInstance.getAccountHandling()).toBe(INSTANCE);
-    expect(await coldInstance.getAccountHandling()).toBe(INSTANCE);
-
-    expect(ensureOAuthResource).toHaveBeenCalledTimes(2);
-    expect(ensureOAuthResource).toHaveBeenLastCalledWith(
-      DATABASE,
-      'https://talos.borso.fr/mcp',
-      'talos',
-    );
-    expect(createAccountHandling).toHaveBeenCalledOnce();
   });
 });
