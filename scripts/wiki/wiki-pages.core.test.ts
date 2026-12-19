@@ -43,8 +43,8 @@ describe('pageNameFor', () => {
   });
 
   it('drops the dot of a hidden folder', () => {
-    expect(pageNameFor('.claude/skills/blueprint/blueprint-index.md')).toBe(
-      'claude-skills-blueprint-blueprint-index',
+    expect(pageNameFor('.claude/commands/feature-pipeline.md')).toBe(
+      'claude-commands-feature-pipeline',
     );
   });
 
@@ -221,7 +221,7 @@ describe('renderReports', () => {
   it('lists the generated reports present, then the pages on GitHub Pages', () => {
     const documents = [
       { path: 'docs/standards/hotspots.md', content: '# Hotspots' },
-      { path: '.claude/skills/blueprint/blueprint-index.md', content: '# Blueprint index' },
+      { path: 'docs/standards/blueprint-index.md', content: '# Blueprint index' },
     ];
     expect(renderReports(documents, SOURCE)).toBe(
       [
@@ -230,7 +230,7 @@ describe('renderReports', () => {
         'Generated from the code on every merge to `main`, so they describe the commit in the footer.',
         '',
         '- [Hotspots: the files that change most](standards-hotspots)',
-        '- [Blueprint index: the canonical example of each layer](claude-skills-blueprint-blueprint-index)',
+        '- [Blueprint index: the canonical example of each layer](standards-blueprint-index)',
         '',
         '## Interactive, on GitHub Pages',
         '',

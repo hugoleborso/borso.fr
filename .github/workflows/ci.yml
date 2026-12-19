@@ -88,6 +88,16 @@ jobs:
       # And that no skill, agent or standard tells an agent to run a command
       # this repository does not install. Prose has no build step.
       - run: ./scripts/check-instructions-name-installed-tools.sh
+      # And that no skill of our own outgrows the size a session loads whole.
+      - run: pnpm exec tsx scripts/docs/check-skill-size.ts
+      # And, on a kaizen sweep, that every wall of the working-conditions board
+      # is well declared and still files a friction line. A sweep is where walls
+      # are added, and nothing else read them before the page was built.
+      - if: >-
+          github.event_name == 'pull_request' &&
+          (startsWith(github.head_ref, 'claude/lessons-from-pr-') ||
+          startsWith(github.event.pull_request.title, 'docs: lessons from PR'))
+        run: pnpm exec tsx scripts/quality/working-conditions.ts
       # And that a document a script, hook or workflow cites is there. The
       # markdown link check does not read them, so their citations went unread.
       - run: ./scripts/check-named-paths-exist.sh
@@ -186,7 +196,12 @@ jobs:
       # files is committed, so `--check` regenerates and reports rather than
       # comparing bytes against a copy in git. What is gated is what a person
       # can get wrong.
-      - run: pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check
+      #
+      # On a pull request it also refuses a file the branch adds under apps/
+      # with no `@FollowsBlueprint`, in a layer whose files mostly carry one.
+      # The hook reads the staged additions and a runner has none, so the base
+      # branch is named here.
+      - run: pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --check ${{ github.event_name == 'pull_request' && format('--added-since=origin/{0}', github.base_ref) || '' }}
       # The dantotsu record: fixed value lists, fix commits that resolve on
       # main, no placeholder, a level its eradication paths support, and a
       # recurrence linked rather than retold. Mirrors the pre-commit hook, which
@@ -403,7 +418,7 @@ jobs:
   mutation:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -517,6 +532,13 @@ jobs:
       # Every commit of the range, not the final diff: a merge keeps each branch
       # commit in main's history, so an image added then deleted still lands.
       - run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"
+      # A pull request that changes an app's API or site carries the spec, the
+      # plan and the validation report(s) of that change, and its newest
+      # technical report reviewed a commit of this branch. The Claude hook
+      # `api-change-needs-validation` refuses the same at opening, for Claude
+      # Code alone. Here and never in pre-push: a hosted container is lost when
+      # it stops, so an unvalidated work-in-progress push has to go through.
+      - run: pnpm exec tsx scripts/pr/check-feature-records.ts "origin/${{ github.base_ref }}"
 
   # A kaizen sweep removes at least as much as it adds. A red check here keeps
   # the session from merging the sweep itself, so the operator sees the count

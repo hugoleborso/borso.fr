@@ -56,10 +56,7 @@ export const GENERATED_REPORTS: readonly (readonly [string, string])[] = [
   ['docs/standards/convention-drift.md', 'Convention drift: where the code leaves its blueprints'],
   ['docs/standards/rule-provenance.md', 'Rule provenance: which defect each rule answers'],
   ['docs/standards/blueprint-defects.md', 'Blueprint defects'],
-  [
-    '.claude/skills/blueprint/blueprint-index.md',
-    'Blueprint index: the canonical example of each layer',
-  ],
+  ['docs/standards/blueprint-index.md', 'Blueprint index: the canonical example of each layer'],
 ];
 
 const PUBLISHED_PAGES: readonly (readonly [string, string])[] = [

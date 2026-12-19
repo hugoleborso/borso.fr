@@ -29,7 +29,7 @@ to production. ADR-2026-10-10T0141 records why this board exists.
 Each wall is one list item, `` `id` · Area · what the wall is ``, followed by
 one `match:` line holding the terms that file a friction line under it,
 separated by ` | `. A term is a plain substring, not a pattern.
-`working-conditions.ts --check` fails on an area outside Build, Observe and
+`working-conditions.ts` fails on an area outside Build, Observe and
 Ship, on a wall with no term, on a duplicated id, and on a wall that files no
 line, because a wall nothing hits is a term that was mistyped or a condition
 that was fixed and should be removed.

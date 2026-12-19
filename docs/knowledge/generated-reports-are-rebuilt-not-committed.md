@@ -4,8 +4,8 @@ triggers:
   paths:
     - '.gitignore'
     - 'docs/standards/enforcement-ledger.md'
-    - '.claude/skills/blueprint/blueprint-index.md'
-    - '.claude/skills/blueprint/blueprint-coverage.html'
+    - 'docs/standards/blueprint-index.md'
+    - 'docs/standards/blueprint-coverage.html'
   commands:
     - 'scripts/reports\.sh'
 ---

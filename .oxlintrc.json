@@ -999,6 +999,22 @@
       }
     },
     {
+      "files": [".claude/workflows/*.js"],
+      "globals": {
+        "agent": "readonly",
+        "args": "readonly",
+        "budget": "readonly",
+        "log": "readonly",
+        "parallel": "readonly",
+        "phase": "readonly",
+        "pipeline": "readonly",
+        "workflow": "readonly"
+      },
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    {
       "files": ["**/*.code.js"],
       "rules": {
         "prefer-template": "off",

@@ -106,10 +106,7 @@ The history belongs in `git log`, in the pull request, and in
 
 ## How these documents are written
 
-The prose follows the rules in
-[`.claude/skills/plain-writing/SKILL.md`](../../.claude/skills/plain-writing/SKILL.md),
-which is installed in this repository so that every agent session applies it by
-default.
+The prose follows the *Writing* section of [`CLAUDE.md`](../../CLAUDE.md).
 
 Two audiences read these documents, and both are badly served by vagueness. The
 first is an engineer who has never seen this repository, and the second is an
@@ -122,11 +119,6 @@ Every relative link in a document names a file, and that is a claim the tree can
 settle, so it is checked like any other. A dead link costs more than a missing
 one: the reader follows it, finds nothing, and concludes the document describes
 a state the repository has left, when the only stale thing was the path.
-
-The routing table in the `/code-standards` skill — whose entire job is sending a
-reader to the right standard — carried thirteen dead links, every one a single
-`../` short of the repository root. A rendered preview cannot show that, and
-nothing else was reading them.
 
 Three kinds of link are not a claim about the tree, and the checker knows all
 three: a placeholder the reader fills in, a target GitHub resolves against the
@@ -157,8 +149,7 @@ generated artefact is therefore named in prose and never linked.
   which is markup rather than prose.
 - `script:scripts/docs/check-doc-links.ts` fails a document that links a file
   which is not there. It skips a placeholder, a GitHub-relative target and
-  anything inside a fenced block, and it is the reason the `/code-standards`
-  routing table's thirteen dead links are gone. What it skips beyond that is a
+  anything inside a fenced block. What it skips beyond that is a
   **dated record** — a `validation/` verdict or a `runs/` agent journal — whose
   links describe a tree that has since moved and which nobody may edit anyway;
   `scripts/check-dated-records-are-append-only.sh` is the gate that says so.

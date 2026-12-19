@@ -2,7 +2,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { inferLayer } from '../../.claude/skills/blueprint/blueprint-utils.js';
+import { inferLayer } from '../blueprints/blueprint-utils.js';
 import {
   buildBaseline,
   countDivergentFiles,
