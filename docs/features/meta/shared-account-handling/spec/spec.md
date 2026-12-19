@@ -102,8 +102,8 @@ Error cases:
 
 | ADR | Decision | What it constrains downstream |
 |---|---|---|
-| `docs/adr/<UTC>-better-auth-carries-every-app-account.md` (to write) | Better Auth with Drizzle on DSQL: no foreign keys, `jsonText` columns, custom password verify, sha256 token hash for the OAuth provider. Supersedes the SimpleWebAuthn, pragma OAuth and talos OAuth ADRs for these apps. | Every app with accounts, archipel included, builds its instance from `packages/shared/`. |
-| `docs/adr/<UTC>-aws-dsql-lint-gates-migrations.md` (to write) | `@aws/dsql-lint` is the primary migration gate; the local script keeps the forms it misses. | Pre-commit and CI run both; the runner keeps its index rewrites. |
+| [ADR-2026-12-19T1234](../../../../adr/2026-12-19T1234-better-auth-carries-every-app-account.md) | Better Auth with Drizzle on DSQL: no foreign keys, `jsonText` columns, custom password verify, sha256 token hash for the OAuth provider. Supersedes the SimpleWebAuthn, pragma OAuth and talos OAuth ADRs for these apps. | Every app with accounts, archipel included, builds its instance from `packages/shared/`. |
+| [ADR-2026-12-19T1235](../../../../adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md) | `@aws/dsql-lint` is the primary migration gate; the local script keeps the forms it misses. | Pre-commit and CI run both; the runner keeps its index rewrites. |
 
 ## Changes
 
