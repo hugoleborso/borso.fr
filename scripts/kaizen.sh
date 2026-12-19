@@ -20,8 +20,9 @@
 # and none is used: GitHub's merge applies none
 # (the-union-merge-only-this-checkout-could-see).
 #
-# A new log is registered with `git add -N`, so `git status`, `git commit -a`
+# A new log is staged with `git add`, so `git status`, `git commit -a`
 # and the merge hook's uncommitted-work check see it from its first line.
+# `git add -N` made every `git stash` on the branch fail with "not uptodate".
 #
 # `--from` names the writer, because the sweep reads differently depending on
 # who hit the friction: the same line from four different agents is a systemic
@@ -92,7 +93,7 @@ log_line() {
   # the log at once cannot truncate each other's first line.
   if (set -C; printf '# Friction log of %s\n\nAppended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.\n\n' \
     "$LOG_BRANCH" > "$file") 2>/dev/null; then
-    git -C "$LOG_ROOT" add -N -- "$LOG_PATH" 2>/dev/null || true
+    git -C "$LOG_ROOT" add -- "$LOG_PATH" 2>/dev/null || true
   fi
   # One line, one write. Newlines in the argument would break that guarantee,
   # so they collapse to spaces.
