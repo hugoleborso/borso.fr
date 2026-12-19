@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { closeOnEscape } from '../../lib/close-on-escape.adapter';
 
 export interface SheetProps {
   readonly label: string;
@@ -9,7 +10,10 @@ export interface SheetProps {
 // @FollowsBlueprint atom-plain
 export function Sheet({ label, onClose, children }: SheetProps) {
   return (
-    <div className="fixed inset-0 z-10 flex flex-col justify-end bg-scrim">
+    <div
+      ref={closeOnEscape(onClose)}
+      className="fixed inset-0 z-10 flex flex-col justify-end bg-scrim"
+    >
       <button
         type="button"
         aria-label={label}
