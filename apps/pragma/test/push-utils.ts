@@ -1,4 +1,4 @@
-import webPush from 'web-push';
+import { type PushSender, usePushSender } from '@borso/shared/notifications/web-push';
 import { vi } from 'vitest';
 import { z } from 'zod';
 import { type AuthenticatedApp, jsonRequest } from './auth-utils';
@@ -21,7 +21,9 @@ export function stubPushService(
   answer: () => Promise<typeof DELIVERED_ANSWER> = async () =>
     await Promise.resolve(DELIVERED_ANSWER),
 ) {
-  return vi.spyOn(webPush, 'sendNotification').mockImplementation(answer);
+  const send = vi.fn<PushSender>().mockImplementation(answer);
+  usePushSender(send);
+  return send;
 }
 
 export function readSentNotifications(

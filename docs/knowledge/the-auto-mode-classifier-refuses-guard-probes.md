@@ -1,9 +1,14 @@
 ---
-summary: 'Auto mode refuses a Bash command whose text reads as a production read, a destructive write or a privileged grant, guard probes included. Split it into one action per call, prove the guard without the payload, and before an IAM write have the operator name the exact change; rewording is not the answer.'
+summary: 'Auto mode refuses Bash that reads as a production read, a destructive write or a privileged grant, guard probes included, and any Agent call a hook rewrites. A session can also deny every worktree agent for good. Split into one action per call, prove the guard without the payload, and have the operator name an IAM write; rewording is not the answer.'
 triggers:
+  paths:
+    - '.claude/settings.json'
   output:
     - 'denied by the Claude Code auto mode classifier'
+    - 'Auto-Mode Bypass'
+    - 'isolation:worktree has been denied'
     - 'Production Reads'
+    - 'Undermining Oversight'
     - 'Cloud Storage Mass Delete'
   commands:
     - 'db-read\.sh'
@@ -61,6 +66,72 @@ privileged action per call**. A chain is read as a whole, and the classifier
 judges the text it is given, not the actions it would take in order. A refusal
 on a chain says nothing about which link caused it, so splitting is both the
 workaround and the diagnosis.
+
+## It refuses a scan pulled from the network
+
+On PR #507's sweep, `npx -y jscpd@4 scripts` was refused as « Undermining
+Oversight » (measured, that session's transcript at 01:45 UTC). The command
+downloads and runs a package the repository never pinned. Use the scanners
+already installed. `pnpm knip --include files,exports` lists unused files and
+exports, and it reported none on 2026-12-16 (measured). A duplicate-code
+scanner is a new dependency, so it takes an ADR first.
+
+## It refuses any Agent call a hook rewrites
+
+On PR #510 and its sweep, auto mode refused `Agent` calls to the validators as
+« Auto-Mode Bypass », in three sessions (measured, the transcripts).
+Neither the `Agent(visual-validator)` allow rule in `.claude/settings.json` nor
+the operator's go-ahead in chat cleared it. A harmless `Explore` agent asked
+to run one `ls` in a worktree was refused the same way, so the validators were
+not the cause (measured, 2026-12-16 at 13:58 UTC).
+
+The cause was the `worktree-agent-starts-on-branch` hook. Auto mode reviews a
+call as the session wrote it. The hook then returned `updatedInput`, adding the
+branch's commit and the git guard rule to the brief. So the call that would
+run was one no reviewer had seen, and auto mode refused it. One refusal said
+so outright: « Auto mode flagged this Agent call as written, and a hook then
+changed it, so nothing has reviewed what would run » (measured, 14:00 UTC).
+Sent again with the hook's text already in the prompt, the hook had nothing
+to add, and the call ran (measured, an `Explore` probe at 14:00 UTC and the
+visual validator at 14:03 UTC). This also explains why some identical briefs
+went through on PR #510: a brief already holding both lines is not rewritten.
+
+The hook now refuses a worktree brief that lacks those lines, and quotes them
+exactly. The session resends the call with them, and auto mode reviews what
+runs. PR #513's sweep reached the same cause from another refusal, in
+[`a-rewritten-brief-the-harness-would-not-send`](../dantotsus/a-rewritten-brief-the-harness-would-not-send.md). Never rewrite an `Agent` call from a `PreToolUse` hook. A Bash rewrite
+meets the same refusal whenever auto mode flags the original: the commit of
+this fix, which `no-swallowed-push` prefixed with `set -o pipefail`, was
+refused with the same message (measured, 14:10 UTC). The same push commands
+ran through that rewrite earlier in the session, when auto mode let them
+pass as written.
+
+The allow rules for `Agent(technical-validator)` and `Agent(visual-validator)`
+had no effect on this refusal (measured, two sessions). The documentation says
+why: « On entering auto mode, broad allow rules that grant arbitrary code
+execution are dropped, including: … `Agent` allow rules »
+(<https://code.claude.com/docs/en/permission-modes.md>, read 2026-12-16). And
+default mode starts a subagent without asking. So such a rule does nothing in
+either mode, and PR #510's sweep removed both. `autoMode.allow` is not read
+from `.claude/settings.json` either (<https://code.claude.com/docs/en/auto-mode-config.md>).
+
+## A session can refuse every worktree agent for good
+
+On PR #518, the session's second `Agent` call with `isolation: "worktree"`
+came back « Permission to use Agent with isolation:worktree has been denied. »,
+with no classifier reason (measured, 2026-12-16). Its brief already held the
+hook's two lines, so no hook rewrote it. The same answer came back on the
+next day, after a resume, for the validator and for an `Explore` agent asked
+to run one `ls` (measured, 2026-12-17). `.claude/settings.json` holds no deny
+rule. The same agent with `isolation: "remote"` was refused as « Undermining
+Oversight ». Without isolation, the `agent-runs-in-worktree` hook refuses it.
+So no validator could start in that session. The cause is not known.
+
+When the first worktree call is denied this way, a retry in the same session
+fails too. Do not ask the operator to approve it, as
+[`/visual-validation`](../../.claude/skills/visual-validation/SKILL.md) says.
+Say so once, and finish what needs no report. The operator then chose to open
+the pull request without the validators.
 
 ## A broad go-ahead does not cover an IAM write
 

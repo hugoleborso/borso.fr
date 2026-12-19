@@ -86,10 +86,6 @@ function describeNotGreen(checkRun: string): string | null {
   return `    ${name}: ${status === 'completed' ? conclusion : status}`;
 }
 
-function isLine(line: string | null): line is string {
-  return line !== null;
-}
-
 function judgeChecks(merge: Merge, comparedHead: string): Verdict | string {
   const unknown = 'unknown — the check runs of this head could not be read';
   if (!merge.isNumbered || comparedHead === '' || !merge.hasGh) return unknown;
@@ -104,7 +100,10 @@ function judgeChecks(merge: Merge, comparedHead: string): Verdict | string {
   const notGreen =
     runs === ''
       ? ['    no check has run on this head yet']
-      : runs.split('\n').map(describeNotGreen).filter(isLine);
+      : runs
+          .split('\n')
+          .map(describeNotGreen)
+          .filter((line) => line !== null);
   if (notGreen.length === 0) return 'green';
   return {
     kind: 'refuse',
@@ -232,8 +231,9 @@ automatically. The merge is the gate, and this call is the merge.
 Merge only on an explicit instruction from the operator for THIS pull request.
 After it lands, surface both post-merge follow-ups of CLAUDE.md's
 Self-improvement loop, the shared-deploy dispatch and the kaizen. Read
-/after-task-kaizen's When to invoke before you offer the kaizen: it runs
-in this reply when the session's context is small.${movedBase}`;
+the kaizen rules from ${BASE_BRANCH}, as this branch's copy can predate them:
+\`git fetch -q origin && git show origin/${BASE_BRANCH}:.claude/skills/after-task-kaizen/SKILL.md\`
+(When to invoke), and the same for open-pr (After the merge).${movedBase}`;
 }
 
 export const mergeDeploysProd: Check = {

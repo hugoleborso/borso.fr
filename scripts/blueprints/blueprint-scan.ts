@@ -12,7 +12,17 @@ import {
 } from './blueprint-utils.js';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
-export const REPOSITORY_ROOT = path.resolve(scriptDirectory, '../..');
+const ROOT_FLAG = '--root';
+
+function readRepositoryRoot(argumentList: readonly string[]): string {
+  const flagIndex = argumentList.indexOf(ROOT_FLAG);
+  if (flagIndex === -1) return path.resolve(scriptDirectory, '../..');
+  const root = argumentList[flagIndex + 1];
+  if (root === undefined) throw new Error(`${ROOT_FLAG} needs a directory.`);
+  return path.resolve(root);
+}
+
+export const REPOSITORY_ROOT = readRepositoryRoot(process.argv);
 const SCAN_DIRECTORIES = ['apps', 'infra', 'packages', 'eslint-rules'].map((name) =>
   path.join(REPOSITORY_ROOT, name),
 );
@@ -118,7 +128,7 @@ function extractBlueprints({ absolutePath, content }: SourceFile): Blueprint[] {
   return blueprints;
 }
 
-function extractFollowers({ absolutePath, content }: SourceFile): FollowerReference[] {
+export function extractFollowers({ absolutePath, content }: SourceFile): FollowerReference[] {
   if (!content.includes(BLUEPRINT_MARKER)) return [];
   const relativePath = path.relative(REPOSITORY_ROOT, absolutePath);
   return extractFollowsBlueprint(content).map((entry) => ({

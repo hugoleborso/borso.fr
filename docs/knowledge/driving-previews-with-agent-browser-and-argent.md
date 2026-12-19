@@ -170,3 +170,9 @@ and check the image shows what the row claims.
 a fixed bottom bar, such as every Pragma screen, the full-page image draws them
 again in the middle of the content, so the evidence looks broken. Scroll and
 take viewport screenshots instead. A validator on PR #367 hit it.
+
+## `scripts/phone.sh` timing, seen on PR #511 (2026-12-16)
+
+- `scripts/phone.sh swipe '.leaflet-container' 120 120 9000`, started in the background, began its touch about 7 s after launch. A screenshot taken 5.5 s in showed the map not yet moved. Wait for the command's own output before reading the screen.
+- `scripts/phone.sh touch '<marker selector>'` printed `isOnTarget: false` for all four events on its first run, and `true` for all four when run again straight after. Read the line before trusting a tap that changed nothing.
+

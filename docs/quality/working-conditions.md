@@ -88,6 +88,8 @@ that was fixed and should be removed.
   match: dependabot | catalog-only bump | zod-validator | vitest 5 bump | lockfile
 - `guard-hooks-refuse-a-command` · Build · A guard hook refuses a command, sometimes one that was harmless
   match: no-swallowed-push | no-broad-kill | no-discarding-reset | hook:pr-body | auto-mode classifier | the harness blocked
+- `validator-agent-cannot-start` · Build · The session refuses every way to start a validator agent, so no report can be written
+  match: isolation:worktree has been denied | no validator agent could run | undermining oversight
 - `sandbox-lacks-a-tool` · Build · The container lacks a tool that the work or the instructions need
   match: is not installed | virtual-authenticator | virtual authenticator | has no browser | nothing in this sandbox | cannot open a link on a phone
 - `file-size-cap` · Build · A file crosses the line cap because two changes added to it
@@ -108,7 +110,11 @@ that was fixed and should be removed.
   match: two branches | both added adr | numbered a migration | renumber
 - `pull-request-body-refused` · Ship · The pull-request body budget refuses a draft
   match: pr body | body checker | budget's limits | second body
+- `pull-request-body-file-unread` · Ship · The open-pr hook cannot read a body file the same command writes or names through a variable
+  match: points at a missing path | which this hook reads before the shell expands it
 - `page-nobody-renders-here` · Build · A page ships to an artifact store that no dev server, preview or validation renders, so the operator's screen is its first
   match: published page | published in an artifact | artifact type runs | renders it in a browser before | measures page width | a tooltip could hold
 - `unformatted-until-commit` · Build · A file an agent wrote outside the format hook reaches the commit unformatted and the oxfmt gate refuses it
   match: unformatted | oxfmt gate
+- `one-dev-server-per-app` · Build · A full-stack app runs once per machine, so two checkouts of one app cannot both run it
+  match: would share its API ports | already runs from worktree | --as gave no second server

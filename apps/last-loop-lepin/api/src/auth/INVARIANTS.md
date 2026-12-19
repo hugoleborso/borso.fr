@@ -4,8 +4,94 @@ The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this fol
 and the test that holds each one. A `Held by` file name sits in this folder, and a path
 is relative to `apps/last-loop-lepin/`.
 
-## Admin session
+## Account
 
-- After five failed logins from one address, the next are refused, even when the
-  attempts arrive at once.
-Held by: `auth.controller.test.ts` › counts concurrent attempts one by one rather than once
+- A Google ID token opens no session when Google signed it for another client.
+Held by: `auth.service.test.ts` › refuses a token issued for another client id
+
+- A Google ID token opens no session when it comes from an issuer other than Google.
+Held by: `auth.service.test.ts` › refuses a token from another issuer
+
+- A Google ID token opens no session once it has expired.
+Held by: `auth.service.test.ts` › refuses an expired token
+
+- A Google ID token whose signature does not match its claims is refused.
+Held by: `google-identity.adapter.test.ts` › refuses a token whose signature was tampered with
+
+- An account whose email Google has not verified is refused.
+Held by: `auth.service.test.ts` › refuses an account whose email Google has not verified
+
+- One Google subject is one account, and a later sign-in refreshes its email and name.
+Held by: `auth.repository.test.ts` › keeps one account per Google subject and refreshes its email and name
+
+- A Google sign-in on the email of a password account takes that account over: it keeps its id,
+  becomes a Google account, and loses its password credential, its sessions and its failed attempts.
+Held by: `auth.service.test.ts` › takes a password account over on a Google sign-in for its email, and keeps its id
+
+- When a Google account and a password account hold one email, the next Google sign-in keeps the
+  Google account and removes the password credential.
+Held by: `auth.service.test.ts` › keeps the Google account and shuts the password account out when both exist for one email
+
+## Password credential
+
+- One email has at most one password account, whatever its case.
+Held by: `password-account.service.test.ts` › refuses a second password account for the same email, whatever its case
+
+- Two sign-ups for one email sent at once create one password account.
+Held by: `password-account.service.test.ts` › creates one password account out of two sign-ups for one email sent at once
+
+- An email a Google account holds cannot create a password account.
+Held by: `password-account.service.test.ts` › refuses a password account for an email a Google account holds
+
+- A password is stored as a salted scrypt hash, with its own salt per account.
+Held by: `password-account.service.test.ts` › gives two accounts two different salts for the same password
+
+- An unknown email and a wrong password get the same answer.
+Held by: `password-account.service.test.ts` › answers the same reason for an unknown email and for a wrong password
+
+- More than 5 sign-in attempts on one email within 15 minutes are refused, the right password included.
+Held by: `password-account.service.test.ts` › refuses the sixth attempt within 15 minutes, the right password included, then lets the email in again
+
+- Attempts sent at once are counted one by one, so no more than 5 reach the password check.
+Held by: `password-account.service.test.ts` › lets at most 5 of 6 attempts on one email sent at once reach the password check
+
+- After an organiser's reset, the account signs in only once its owner chose a new password.
+Held by: `password-account.service.test.ts` › makes the owner of a reset account choose a new password, then signs in with it
+
+- Only an organiser can reset a password.
+Held by: `auth.controller.test.ts` › refuses a reset by a runner with 403 and by a signed-out visitor with 401
+
+- A reset reaches only a password account, so an organiser resetting a Google account gets 404.
+Held by: `auth.controller.test.ts` › answers 404 to an organiser resetting a Google account
+
+## Account session
+
+- A session lasts 30 days and its cookie is httpOnly and SameSite=Lax.
+Held by: `auth.controller.test.ts` › POST /google sets a 30-day httpOnly SameSite=Lax cookie and answers the account
+
+- An expired or unknown session reads as signed out, and the cookie is cleared.
+Held by: `auth.middleware.test.ts` › returns 401 and clears the cookie when the session has expired
+
+- Signing out deletes the session row.
+Held by: `auth.controller.test.ts` › POST /logout deletes the session and clears the cookie
+
+- A state-changing request from another origin is refused.
+Held by: `auth.middleware.test.ts` › rejects a state-changing request with a foreign Origin header (403)
+
+## Organiser
+
+- A password account is never an organiser, even with a listed email.
+Held by: `password-account.service.test.ts` › never makes an organiser of a password account whose email is listed
+
+- An account is an organiser when its email, in any case, is on the bootstrap organiser
+  list the stack sets.
+Held by: `auth.service.test.ts` › makes an organiser of an email listed in the bootstrap variable, whatever its case
+
+- An account is an organiser when its email is on an edition's organiser list.
+Held by: `auth.service.test.ts` › makes an organiser of an email listed in an edition settings row
+
+- The role is read again at every request, so removing an email takes effect at once.
+Held by: `auth.service.test.ts` › re-reads the organiser role on every request
+
+- A signed-in account that is not an organiser is refused the admin routes.
+Held by: `auth.middleware.test.ts` › refuses a signed-in account that is not an organiser with 403

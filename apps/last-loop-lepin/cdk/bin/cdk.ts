@@ -34,6 +34,7 @@ function readOptionalSetting(name: string): string | undefined {
 
 const errorReportingDsn = readOptionalSetting('LAST_LOOP_LEPIN_SENTRY_DSN');
 const release = readOptionalSetting('GITHUB_SHA');
+const organiserBootstrapEmails = readOptionalSetting('LAST_LOOP_LEPIN_ORGANISER_EMAILS');
 
 const prNumber = stage === 'preview' ? requirePrNumber() : undefined;
 const stackSuffix = stage === 'prod' ? 'prod' : `pr-${prNumber}`;
@@ -41,6 +42,14 @@ const appStackName = `${APP_SLUG}-${stackSuffix}`;
 const clusterStackName = `${APP_SLUG}-cluster`;
 
 const app = new App();
+
+function readStageContext(name: string): string | undefined {
+  const value: unknown = app.node.tryGetContext(`${name}:${stage}`);
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+const googleClientId = readStageContext('googleClientId');
+
 const env = { account, region: REGION };
 
 const clusterStack = new DsqlClusterStack(app, clusterStackName, { app: APP_SLUG, env });
@@ -56,6 +65,8 @@ buildLastLoopLepinAppStack({
   apiEntry: API_ENTRY,
   migrationsPath: MIGRATIONS_PATH,
   cluster: clusterStack.cluster,
+  ...(googleClientId === undefined ? {} : { googleClientId }),
+  ...(organiserBootstrapEmails === undefined ? {} : { organiserBootstrapEmails }),
   ...(errorReportingDsn === undefined
     ? {}
     : {

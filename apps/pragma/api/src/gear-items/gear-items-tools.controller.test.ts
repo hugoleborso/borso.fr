@@ -54,6 +54,7 @@ describe('gear item tools (back-e2e)', () => {
       session: 'next-concert',
       label: 'Ampli basse',
       holder: 'me',
+      installed: true,
     });
     await callTool(band.assistant, 'save_gear_item', {
       session: 'next-concert',
@@ -63,17 +64,21 @@ describe('gear item tools (back-e2e)', () => {
       session: 'next-concert',
       item: 'multiprise',
       holder: 'Léa',
+      installed: true,
     });
     const read = await callTool(band.assistant, 'get_session', { session: 'next-concert' });
     const deleted = await callTool(band.assistant, 'delete', { kind: 'gear_item', id: 'Sono' });
 
-    expect(updated).toMatchObject({ isError: false, body: { updated: ['status', 'memberId'] } });
+    expect(updated).toMatchObject({
+      isError: false,
+      body: { updated: ['status', 'memberId', 'isInstalled'] },
+    });
     expect(read.body).toMatchObject({
       session: {
         gear: [
           { label: 'Sono', holder: 'venue' },
-          { label: 'Ampli basse', holder: 'Hugo' },
-          { label: 'Multiprise', holder: 'Léa' },
+          { label: 'Ampli basse', holder: 'Hugo', installed: true },
+          { label: 'Multiprise', holder: 'Léa', installed: true },
         ],
       },
     });

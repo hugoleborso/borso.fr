@@ -24,8 +24,9 @@ that session reads its own `get_session` `context_usage.used_tokens`.
 - **Under 250,000 tokens**, it runs this sweep itself, in the same reply that
   reports the merge. The operator chose this threshold. A session starts near
   106k before any work (measured on PR #466), so 150k sent most sweeps away.
-- **At 250,000 or more**, it proposes the kaizen, and once the operator approves starts it in a new session, as `/open-pr`'s
-  *After the merge* says.
+- **At 250,000 or more**, it starts the kaizen in a new session in the same
+  reply, without asking, as `/open-pr`'s *After the merge* says. The operator
+  asked for this on 2026-12-14: he no longer approves each kaizen.
 
 Write the reading in the inventory's header line, so the sweep shows which
 branch it took. When the operator says where to run it, that wins over the
@@ -33,9 +34,10 @@ threshold. Run it there without asking him to confirm.
 
 **First call: `gh api repos/hugoleborso/borso.fr/pulls/<N>`.** If `merged` is
 not `true`, say so and stop. A prompt once said "merged" while the pull
-request was still open and its friction log was not on `main`. Then create
-`claude/lessons-from-pr-<N>` from `origin/main` before any agent starts,
-because `scripts/kaizen.sh log` refuses on a checkout with no branch.
+request was still open and its friction log was not on `main`. Then check out
+`claude/lessons-from-pr-<N>`, or create it from `origin/main` when the shipping
+session did not, before any agent starts, because `scripts/kaizen.sh log`
+refuses on a checkout with no branch.
 
 ## The procedure
 
@@ -53,24 +55,24 @@ Catalogue **every** moment of friction, one row each, from these sources:
 - **The friction log (primary input).** `git fetch origin main`, then
   `git diff <merge-sha>^ <merge-sha> -- docs/kaizen`. Each branch logs to its
   own `docs/kaizen/<branch>.md`, so the lines that diff adds are this pull
-  request's and no other's, worktree agents' files included. A worktree the
-  session set aside never merged, so also read
-  `.claude/worktrees/*/docs/kaizen/*.md`: PR #478's six agents logged 13
-  lines there. Map every line to a row. Many lines resolve to
+  request's and no other's, worktree agents' lines included. Map every line to a row. Many lines resolve to
   `no-op: already eradicated by <existing entry>` once cross-checked against
   the corpus, and that cross-check is the point. A missing or empty log is
   itself a row. Then rebuild the inventory from the commits, the review threads
   and any run journal under `docs/features/<app>/<slug>/runs/`.
 - **Every operator message of the shipping session.** The log holds only what
   the session chose to write down. Find the session from the `Claude-Session:`
-  trailer of the PR's commits, or the session link at the end of its body,
-  then have one subagent list its transcript with the remote-session tool that
-  lists a session's events, `kinds: ["user"]`, paging back with `before_id`
-  until `has_more` is false. Then run
-  `pnpm exec tsx scripts/kaizen/operator-messages.ts`. It reads the pages this
-  session and its subagents listed, from their transcripts, and prints the
-  typed messages, the answers to questions, and every friction line the session
-  logged, late ones included. Give each its own row, classified as a request
+  trailer of the PR's commits, or the session link at the end of its body.
+  Run `pnpm exec tsx scripts/kaizen/operator-messages.ts` in the shipping
+  session. It reads that session's own transcript and prints the typed
+  messages, the answers to questions and the artifact comments, with their
+  times. When the shipping session started this sweep, it committed that
+  output to `docs/features/meta/lessons-from-pr-<N>/operator-messages.md` on
+  the sweep branch, with any friction it logged after the merge, so read it
+  there. Never ask it by message: the last messages of a shipping session ask
+  for the merge, and `no-relayed-merge-clearance` refused all three relays on
+  PR #507's sweep (`the-operator-messages-no-message-could-carry`).
+  Give each its own row, classified as a request
   the first brief could have carried, a correction of something shipped, a
   question the session should have asked first, or direction with no lesson.
   When no tool can read the transcript, say so in a row and ask the operator
@@ -106,7 +108,9 @@ Catalogue **every** moment of friction, one row each, from these sources:
   after a feat or fix.
 - **CI runs** that went red, then green.
 - **Validation reports** under `docs/features/<app>/<slug>/validation/`. Every
-  FAIL or UNVERIFIABLE row.
+  FAIL or UNVERIFIABLE row, every finding no commit fixed or dismissed, and
+  every defect the Notes record outside scope. Reproduce such a defect on
+  `main` before deciding it.
 - **Tooling, vendor and harness surprises.** Hook rejections, lint noise, AWS
   errors, build and dev-server crashes, documentation contradicted by
   observation, a skill that did not trigger, a tool called with the wrong
@@ -154,7 +158,12 @@ Conventions:
   - `fixed: <commit>`, a small change with no entry, shipped in the kaizen PR.
   - `no-op: <reason>`, already eradicated upstream or genuinely too small. A
     reason that names a change is not a no-op. "Worth a line in the hook's
-    message" is a fix, so make it here and record `fixed: <commit>`.
+    message" is a fix, so make it here and record `fixed: <commit>`. Two
+    reasons are never a no-op: "a rule allows it" (the rule is the cause) and
+    "the hook worked" (a reminder that fires during the task is the friction).
+    Before any no-op, grep earlier `docs/features/meta/lessons-from-pr-*/inventory.md`
+    for the same friction. A friction an earlier sweep already saw is a defect
+    of that sweep's decision: write the dantotsu, and cite the earlier rows.
 
 **Hard floor: every row has a decision. No `?` cells.**
 
@@ -185,9 +194,9 @@ overlaps with `merge into <slug>`. Three sharp entries beat ten thin ones.
 [`/dantotsu`](../dantotsu/SKILL.md) in fix mode, and ship its eradication as
 code in this PR. Take a tag from `grep -h '^tags:' docs/dantotsus/*.md | sort -u`
 when one fits. Write the level's name beside its number in the entry's
-*Eradication* block, as in the PR's *Shipped* table. Feed a guard hook its
-proof with `KAIZEN_LOG_REFUSALS=0`, or the proof lands in the friction log as
-friction. Never add a check that only guards the harness.
+*Eradication* block, as in the PR's *Shipped* table. A proof fed to
+`scripts/hooks/hook.ts` without a `session_id` logs no refusal. Never add a
+check that only guards the harness.
 
 - **Look for a library before writing a check.** When a draft eradication is
   a lint rule, a hook, a CI script or a helper of our own, first ask whether a
@@ -205,7 +214,8 @@ friction. Never add a check that only guards the harness.
 - **A mechanism that changes how the operator works is his call.** That is one
   that changes when he is asked for something, when CI or a preview runs, or
   what a session waits for. Write its entry in analysis mode, ask him one
-  closed question, and build only the option he picks.
+  closed question, and build only the option he picks. Which rows a validator
+  reruns is not his call. He answered "never ask me" to it on 2026-12-15.
 - **No option hands the operator a task per pull request**, such as a manual
   check or a device walk-through. Ship a detection that needs nobody, such as
   a check the app runs on itself and reports to Sentry.
@@ -228,13 +238,15 @@ commit, run `scripts/kaizen.sh balance` and paste its line under the body's
 description. It counts code only, so a skill, a doc or an entry is never cut to
 pass it. When it refuses, delete the code each addition replaces, or simplify
 code elsewhere. CI (`kaizen-balance`) and `pre-push` run the same command. Only
-the operator waives it, and his words go in the sweep's `balance-waiver.md`.
+the operator waives it, on his own initiative, and his words go in the sweep's
+`balance-waiver.md`. Never ask him for one: he refused the waiver both times a
+sweep asked (PRs #401 and #507).
 
 `pnpm exec tsx scripts/quality/working-conditions.ts --check` must pass. Three unfiled lines
 about one wall are a wall to add to `docs/quality/working-conditions.md`.
 
-Draft the body from [`template.md`](./template.md) and check it with
-`pnpm exec tsx scripts/pr/check-pr-body.ts <draft.md>`.
+A sweep that changes `apps/*/api/` or `apps/*/site/` runs `/technical-validation`, and one that changes `apps/*/site/` also runs `/visual-validation`, before it opens the pull request, or the `technical-validation` or `visual-validation` hook refuses it. Fill [`template.md`](./template.md) into the body file you post, end it with the attribution lines the session's reminder gives, and check it
+with `pnpm exec tsx scripts/pr/check-pr-body.ts body.md --title '<title>'`.
 
 Apply the `kaizen` label with
 `gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. It is the visible signature of the loop. If the call

@@ -15,7 +15,6 @@ const API_FILE = /^apps\/[^/]+\/api\//u;
 const SITE_FILE = /^apps\/[^/]+\/site\//u;
 const MARKDOWN_FILE = /\.md$/u;
 const SPEC = /^docs\/features\/[^/]+\/[^/]+\/spec\/spec\.md$/u;
-const PLAN = /^docs\/features\/[^/]+\/[^/]+\/plan\/plan\.md$/u;
 const TECHNICAL_REPORT =
   /^docs\/features\/[^/]+\/[^/]+\/validation\/technical-validation-[^/]+\.md$/u;
 const VISUAL_REPORT = /^docs\/features\/[^/]+\/[^/]+\/validation\/visual-validation-[^/]+\.md$/u;
@@ -35,14 +34,13 @@ export function isVisualReport(path: string): boolean {
   return VISUAL_REPORT.test(path);
 }
 
-export function selectApiCode(changed: readonly string[], isCodeChange: IsCodeChange): string[] {
-  return changed.filter((path) => API_FILE.test(path) && isCodeChange(path));
+export function isFrontEndCode(path: string): boolean {
+  return SITE_FILE.test(path) && !isTestFile(path) && !MARKDOWN_FILE.test(path);
 }
 
-export function selectSiteCode(changed: readonly string[], isCodeChange: IsCodeChange): string[] {
+export function selectAppCode(changed: readonly string[], isCodeChange: IsCodeChange): string[] {
   return changed.filter(
-    (path) =>
-      SITE_FILE.test(path) && !isTestFile(path) && !MARKDOWN_FILE.test(path) && isCodeChange(path),
+    (path) => (API_FILE.test(path) || isFrontEndCode(path)) && isCodeChange(path),
   );
 }
 
@@ -119,15 +117,10 @@ function checkApp(
   const missing = [
     ...(records.some((path) => SPEC.test(path))
       ? []
-      : [`${RULE}   - a spec. Run /specification, which writes ${folder}/spec/spec.md.`]),
-    ...(records.some((path) => PLAN.test(path))
-      ? []
       : [
-          `${RULE}   - a plan. Run /technical-conception with the spec path, which writes ${folder}/plan/plan.md.`,
+          `${RULE}   - a spec. Write ${folder}/spec/spec.md, by hand on a /route Tier 1 change or with /specification.`,
         ]),
-    ...(apiFiles.length === 0
-      ? []
-      : checkReviewedCommit(records.filter(isTechnicalReport), folder, head, run)),
+    ...checkReviewedCommit(records.filter(isTechnicalReport), folder, head, run),
     ...(siteFiles.length === 0 || records.some(isVisualReport)
       ? []
       : [
@@ -152,8 +145,9 @@ export function checkFeatureRecords(base: string, head: string, run: RunGit): st
   const start = mergeBase.stdout.trim();
   const { changed, kept } = readBranchChange(start, head, run);
   const isCodeChange = changesCode(start, head, run);
-  const apiFiles = selectApiCode(changed, isCodeChange);
-  const siteFiles = selectSiteCode(changed, isCodeChange);
+  const codeFiles = selectAppCode(changed, isCodeChange);
+  const siteFiles = codeFiles.filter(isFrontEndCode);
+  const apiFiles = codeFiles.filter((path) => !isFrontEndCode(path));
   const apps = new Set(
     [...apiFiles, ...siteFiles].map((path) =>
       path.slice(APPS_FOLDER.length, path.indexOf('/', APPS_FOLDER.length)),

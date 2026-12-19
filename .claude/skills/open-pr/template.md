@@ -1,5 +1,3 @@
-# A title that names what changed
-
 One paragraph a reviewer reads before deciding whether to open anything else.
 
 ## Flow
@@ -30,7 +28,7 @@ aws ssm put-parameter --name /example --value literal --region eu-west-3
 
 ### What was checked
 
-How it was checked and what came back.
+How it was checked and what came back, in items of at most 100 characters.
 
 ## Notable
 

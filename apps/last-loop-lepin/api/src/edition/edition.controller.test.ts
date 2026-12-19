@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { adminSessionCookie, truncateAllTables } from '../../../test/database-utils';
+import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
 import { getAllEditions } from './edition.service';
 
@@ -19,6 +19,8 @@ const editionEnvelopeSchema = z.object({
 
 const errorEnvelopeSchema = z.object({ error: z.string() });
 
+const reasonEnvelopeSchema = z.object({ error: z.string(), reason: z.string() });
+
 const MINIMAL_GPX = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="test"><trk><trkseg>
   <trkpt lat="45.550" lon="5.780"><ele>400.0</ele></trkpt>
@@ -27,7 +29,7 @@ const MINIMAL_GPX = `<?xml version="1.0" encoding="UTF-8"?>
 </trkseg></trk></gpx>`;
 
 async function adminCookie(): Promise<string> {
-  return adminSessionCookie();
+  return organiserSessionCookie();
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -126,6 +128,38 @@ describe('admin edition controller', () => {
     expect(response.status).toBe(400);
     const body = errorEnvelopeSchema.parse(await response.json());
     expect(body.error).toBe('sun calculation failed');
+  });
+
+  it('answers 400 ends-before-start, never 500, when an edition would end before it starts', async () => {
+    const cookie = await adminCookie();
+    const inverted = {
+      startsAt: '2027-05-15T05:00:00+02:00',
+      endsAt: '2026-12-15T22:00:00+01:00',
+    };
+    const created = await postEdition(
+      { slug: 'lepin-2027', displayName: 'inverted', ...inverted, gpxXml: MINIMAL_GPX },
+      cookie,
+    );
+    expect(created.status).toBe(400);
+    expect(reasonEnvelopeSchema.parse(await created.json()).reason).toBe('ends-before-start');
+
+    await postEdition(
+      {
+        slug: 'lepin-2033',
+        displayName: 'valid',
+        startsAt: '2033-05-14T05:00:00+02:00',
+        endsAt: '2033-05-14T20:00:00+02:00',
+        gpxXml: MINIMAL_GPX,
+      },
+      cookie,
+    );
+    const replaced = await app.request('/api/admin/editions/lepin-2033', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ displayName: 'inverted', ...inverted }),
+    });
+    expect(replaced.status).toBe(400);
+    expect(reasonEnvelopeSchema.parse(await replaced.json()).reason).toBe('ends-before-start');
   });
 
   it('refuses to create an edition without admin cookie', async () => {

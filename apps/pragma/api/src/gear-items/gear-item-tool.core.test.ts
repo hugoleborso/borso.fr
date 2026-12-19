@@ -14,9 +14,9 @@ describe('projectGearItemsForTool', () => {
     expect(
       projectGearItemsForTool(
         [
-          { label: 'Ampli basse', status: 'have', memberId: BORSO_ID },
-          { label: 'Sono', status: 'asked_of_venue', memberId: null },
-          { label: 'Multiprise', status: 'to_find', memberId: null },
+          { label: 'Ampli basse', status: 'have', memberId: BORSO_ID, isInstalled: false },
+          { label: 'Sono', status: 'asked_of_venue', memberId: null, isInstalled: false },
+          { label: 'Multiprise', status: 'to_find', memberId: null, isInstalled: false },
         ],
         MEMBERS,
       ),
@@ -31,8 +31,8 @@ describe('projectGearItemsForTool', () => {
     expect(
       projectGearItemsForTool(
         [
-          { label: 'Pied de micro', status: 'have', memberId: 'member-gone' },
-          { label: 'Câble', status: 'have', memberId: null },
+          { label: 'Pied de micro', status: 'have', memberId: 'member-gone', isInstalled: false },
+          { label: 'Câble', status: 'have', memberId: null, isInstalled: false },
         ],
         MEMBERS,
       ),
@@ -40,6 +40,17 @@ describe('projectGearItemsForTool', () => {
       { label: 'Pied de micro', holder: 'member-gone' },
       { label: 'Câble', holder: null },
     ]);
+  });
+});
+
+describe('projectGearItemsForTool on an installed item', () => {
+  it('says so, and stays silent on the others', () => {
+    expect(
+      projectGearItemsForTool(
+        [{ label: 'Sono', status: 'asked_of_venue', memberId: null, isInstalled: true }],
+        MEMBERS,
+      ),
+    ).toStrictEqual([{ label: 'Sono', holder: 'venue', installed: true }]);
   });
 });
 
@@ -68,12 +79,12 @@ describe('readGearHolderReference', () => {
 });
 
 describe('buildGearToolUpdate', () => {
-  it('keeps only the label and the holding given', () => {
-    expect(buildGearToolUpdate('Sono', undefined)).toStrictEqual({ label: 'Sono' });
-    expect(buildGearToolUpdate(undefined, { status: 'to_find', memberId: null })).toStrictEqual({
-      status: 'to_find',
-      memberId: null,
-    });
-    expect(buildGearToolUpdate(undefined, undefined)).toStrictEqual({});
+  it('keeps only the label, the holding and the installed mark given', () => {
+    expect(buildGearToolUpdate('Sono', undefined, undefined)).toStrictEqual({ label: 'Sono' });
+    expect(
+      buildGearToolUpdate(undefined, { status: 'to_find', memberId: null }, undefined),
+    ).toStrictEqual({ status: 'to_find', memberId: null });
+    expect(buildGearToolUpdate(undefined, undefined, false)).toStrictEqual({ isInstalled: false });
+    expect(buildGearToolUpdate(undefined, undefined, undefined)).toStrictEqual({});
   });
 });

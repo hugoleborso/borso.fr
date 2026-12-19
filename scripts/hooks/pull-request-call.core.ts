@@ -15,11 +15,13 @@ export type PullRequestCall =
       readonly kind: 'create';
       readonly head: string;
       readonly base: string;
+      readonly title: TextReading | null;
       readonly body: TextReading | null;
     })
   | (PullRequestTarget & {
       readonly kind: 'update';
       readonly number: string;
+      readonly title: TextReading | null;
       readonly body: TextReading | null;
     })
   | (PullRequestTarget & {
@@ -74,6 +76,8 @@ const PORCELAIN_FLAGS: ReadonlyMap<string, string> = new Map([
   ['--base', 'base'],
   ['-H', 'head'],
   ['--head', 'head'],
+  ['-t', 'title'],
+  ['--title', 'title'],
   ['-b', 'body'],
   ['--body', 'body'],
   ['-F', 'body-file'],
@@ -172,10 +176,13 @@ function buildCall(
       repo,
       head: readText(readField('head')),
       base: readText(readField('base')),
+      title: readField('title'),
       body: readField('body'),
     };
   }
-  if (kind === 'update') return { kind, owner, repo, number, body: readField('body') };
+  if (kind === 'update') {
+    return { kind, owner, repo, number, title: readField('title'), body: readField('body') };
+  }
   return { kind, owner, repo, number, expectedSha: readText(readField('sha')) };
 }
 

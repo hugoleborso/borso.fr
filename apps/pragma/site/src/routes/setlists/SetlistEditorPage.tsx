@@ -21,7 +21,8 @@ import { useSongsList } from '../../lib/queries/songs.queries';
 import { joinSummaryItems } from '../../components/molecules/summary-line.utils';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { useSetlistSessions } from '../../lib/setlist-sessions.hook';
-import { useCopySetlistOrder } from './copy-setlist-order.hook';
+import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
+import { useCopyText } from '../../lib/copy-text.hook';
 import { buildSetlistHeader } from './setlist-header.core';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import {
@@ -85,7 +86,11 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
     setSearchParams(buildSetlistViewParams(view, memberId), { replace: true });
   };
 
-  const copyOrder = useCopySetlistOrder(setlistEntries, songsById);
+  const copyText = useCopyText();
+  const copyOrder = {
+    feedback: copyText.feedback,
+    copy: () => copyText.copy(formatSetlistOrder(setlistEntries, songsById)),
+  };
   const copyFeedback = copyOrder.feedback;
 
   if (setlistQuery.isLoading) {

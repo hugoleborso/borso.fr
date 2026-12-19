@@ -1,0 +1,61 @@
+/** @Feature sessions */
+
+import type { JSX } from 'react';
+import { useTranslation } from 'react-i18next';
+import { type HolderTile, NOBODY_HOLDER_KEY } from '../../routes/sessions/gear-stage.core';
+import { Chip } from '../atoms/Chip';
+
+export interface HolderTileGroupProps {
+  readonly tiles: readonly HolderTile[];
+  readonly venueName: string;
+  readonly pickedKey: string | null;
+  readonly onPick: (holderKey: string | null) => void;
+}
+
+// @FollowsBlueprint molecule-presentational
+export function HolderTileGroup({
+  tiles,
+  venueName,
+  pickedKey,
+  onPick,
+}: HolderTileGroupProps): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="group"
+      aria-label={t('gear.stage.holdersLabel')}
+      className="grid grid-cols-4 gap-1.5 stage-landscape:grid-cols-3"
+    >
+      {tiles.map((tile) => {
+        const isNobody = tile.holderKey === NOBODY_HOLDER_KEY;
+        const otherName = isNobody ? t('gear.stage.nobody') : venueName;
+        const name = tile.member?.firstName ?? otherName;
+        const isPicked = tile.holderKey === pickedKey;
+        return (
+          <Chip
+            key={tile.holderKey}
+            pressed={isPicked}
+            onPress={() => onPick(isPicked ? null : tile.holderKey)}
+            aria-label={t('gear.stage.tile', {
+              name,
+              installed: tile.installedCount,
+              total: tile.totalCount,
+            })}
+            className="min-w-0 flex-col items-stretch gap-1 rounded-md px-2 py-2 text-left"
+          >
+            <span className="truncate">{name}</span>
+            <span className="font-mono text-body tabular-nums">
+              {tile.installedCount}/{tile.totalCount}
+            </span>
+            <span aria-hidden="true" className="h-1 overflow-hidden rounded-sm bg-rule-strong">
+              <span
+                className="block h-full bg-good"
+                style={{ width: `${tile.installedPercent}%` }}
+              />
+            </span>
+          </Chip>
+        );
+      })}
+    </div>
+  );
+}

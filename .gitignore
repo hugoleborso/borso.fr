@@ -22,8 +22,6 @@ coverage/
 
 # Working file for the current refactoring branch (see the PR description).
 REFACTORING-BRIEF.md
-.eslintcache
-.eslintcache-*
 node_modules/.cache
 .stryker-tmp
 reports
@@ -41,10 +39,8 @@ reports
 # resolving them by hand is a step nobody can do correctly by reading it.
 #
 # What stays, because each is an input: `convention-baseline.json`, a count a
-# person accepted with `--accept`; `blueprint-subjects.json`, which symbol each
-# `@FollowsBlueprint` marker was accepted against, since a marker moved to a
-# neighbouring function leaves every count identical; and the CloudFormation
-# template snapshots, whose diff IS the review artefact.
+# person accepted with `--accept`; and the CloudFormation template snapshots,
+# whose diff IS the review artefact.
 #
 # Where the outputs went instead: `scripts/reports.sh` regenerates them on
 # demand, and `pages.yml` publishes them when someone dispatches it. The

@@ -353,7 +353,7 @@ const SCREEN_NODE_PREFIX = 'screen:';
 const UI_NODE_PREFIX = 'ui:';
 const GESTURE_NODE_PREFIX = 'gesture:';
 
-function overviewGraphIdOf(journeyId: string): string {
+export function overviewGraphIdOf(journeyId: string): string {
   return `${journeyId}${OVERVIEW_GRAPH_SUFFIX}`;
 }
 

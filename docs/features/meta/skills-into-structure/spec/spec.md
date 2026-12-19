@@ -22,7 +22,7 @@ An agent that works on this repository follows a rule when a gate refuses the mi
 - `scripts/blueprint.sh show <id-or-layer>` prints a blueprint, so a plan step can inject it, and the `blueprint` skill shrinks to what the CLI cannot say.
 - A commit that adds a file under `apps/` in a layer that has a blueprint is refused without `// @FollowsBlueprint <id>`.
 - `/feature-pipeline` runs a workflow script saved in `.claude/workflows/`.
-- A pull request that changes an API or a site without its spec, plan and validation report fails a check that any harness meets.
+- A pull request that changes an API or a site without its spec and its validation reports fails a check that any harness meets. It asks for no plan, because a `/route` Tier 1 change has none.
 - **Audience**: agents and the operator, inside the repository. Nothing is published.
 
 ## Use cases / edge cases
@@ -44,6 +44,8 @@ An agent that works on this repository follows a rule when a gate refuses the mi
 | Do the Claude hooks stay? | remove, or keep | Keep (operator, 2026-12-13) |
 | One `pnpm check` for everything? | yes, or no | No. End-to-end tests are too slow for local work (operator, 2026-12-13) |
 | Where does the validation-report check run? | pre-push, or CI | CI. A pre-push refusal would strand unvalidated work in a container that is about to be lost |
+| Does the check ask for a plan? | spec, plan and reports, or spec and reports | Spec and reports. PR #502 let a `/route` Tier 1 change walk its spec's *Behaviours* with no plan while this branch was open, and PR #516 made a site change need a technical-validation report too (merge of `main`, 2026-12-19) |
+| Where does the Tier 1 rule live once `/implementation` is gone? | a skill, or `/route` and the brief hook | Step 3 of `/route` Tier 1 says it, and `spec-brief-runs-a-skill` lets a brief through when it names the spec's *Behaviours* (merge of `main`, 2026-12-19) |
 | Is `impeccable` kept? | delete, or keep | Keep. It produced `apps/talos/DESIGN.md` and `apps/borsouvertures/DESIGN.md` (measured, `git log -- apps/*/DESIGN.md`) |
 
 ### Records

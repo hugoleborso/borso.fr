@@ -29,7 +29,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 
 - Run `/route` before the first change to an app, and on anything else that is not obviously one file.
 - One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends at merge.
-- The main session orchestrates. It hands each phase (spec, plan, implementation, validation) and each fix round to a fresh subagent with one consolidated brief.
+- The main session orchestrates. It hands each phase (spec, plan, implementation) and each fix round to a fresh subagent with one consolidated brief. It runs `/technical-validation` and `/visual-validation` itself, because only it can dispatch their validator agents.
 - Name the data shape (types, tables, payloads) before writing code.
 - `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA.
 - Triage every finding skeptically. Fix it, dismiss it with a concrete reason, or ask.
@@ -76,7 +76,7 @@ They cover replies, documents, commits and PR bodies.
 
 ## Parallel agents
 
-- Two or more agents that write code at the same time each run with `isolation: "worktree"`, so none sees another's half-written files. Subagents never commit. While an agent writes in the shared checkout, stage explicit paths, never `git add -A`. A dependency added in one app rewrites the root `pnpm-lock.yaml` every agent shares, so commit the lockfile once, after the last agent that adds a dependency has finished.
+- Every subagent that can write runs with `isolation: "worktree"`, so neither it nor the main session sees the other's half-written files. A read-only one (`Explore`, `Plan`, `web-fetch`, `claude-code-guide`) runs without, because a worktree starts on main and it would read main. Subagents never commit. The main session brings a worktree's changes back in one piece and stages explicit paths, never `git add -A`. A dependency added in one app rewrites the root `pnpm-lock.yaml` every agent shares, so commit the lockfile once, after the last agent that adds a dependency has finished.
 - Run `scripts/reports.sh` once, after every agent has finished.
 - Each agent works in `<scratchpad>/<its-label>/` and logs friction with `scripts/kaizen.sh log --from <its-label> --where "<command, URL or file:line>" "<what it saw>"`. Put that line in every brief.
 

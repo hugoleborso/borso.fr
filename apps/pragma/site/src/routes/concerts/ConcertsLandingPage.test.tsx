@@ -1,5 +1,6 @@
 import { dehydrate, hydrate, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -117,14 +118,30 @@ describe('the public concert sign-up page', () => {
     expect(screen.getAllByRole('link')).toHaveLength(2);
   });
 
-  it('offers the concert as a calendar file, opened in place', async () => {
+  it('opens a calendar menu offering Google Calendar in a new tab and the calendar file in place', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)));
-    const calendar = await screen.findByRole('link', { name: 'Calendar' });
-    expect(calendar.getAttribute('title')).toBe('Add to my calendar');
-    expect(calendar.getAttribute('href')).toBe(
+    const user = userEvent.setup();
+    const trigger = await screen.findByRole('button', { name: 'Add to my calendar' });
+    expect(trigger.getAttribute('title')).toBe('Add to my calendar');
+    await user.click(trigger);
+    const [google, file] = screen.getAllByRole('menuitem');
+    expect(google?.textContent).toBe('Google Calendar');
+    expect(google?.getAttribute('href')).toMatch(
+      /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/,
+    );
+    expect(google?.getAttribute('target')).toBe('_blank');
+    expect(file?.textContent).toBe('Calendar file (.ics)');
+    expect(file?.getAttribute('href')).toBe(
       `/api/concert-registrations/concerts/${NEXT_CONCERT.sessionId}/calendar`,
     );
-    expect(calendar.getAttribute('target')).toBeNull();
+    expect(file?.getAttribute('target')).toBeNull();
+  });
+
+  it("links to the band's Instagram in a new tab", async () => {
+    renderPage(() => Promise.resolve(jsonResponse({}, 500)));
+    const instagram = await screen.findByRole('link', { name: 'pragma on Instagram' });
+    expect(instagram.getAttribute('href')).toBe('https://www.instagram.com/pragma.musik/');
+    expect(instagram.getAttribute('target')).toBe('_blank');
   });
 
   it('moves the message after the prize coupon on a stacked ticket only when the concert has a poster', async () => {
@@ -284,7 +301,7 @@ describe('the public concert sign-up page', () => {
     expect(await screen.findByText('Signed up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: "I'll be there!" })).toBeNull();
     expect(screen.queryByLabelText('Email')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Calendar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add to my calendar' })).toBeTruthy();
   });
 
   it('offers the sign-up again when the band removed the registration this browser remembers', async () => {

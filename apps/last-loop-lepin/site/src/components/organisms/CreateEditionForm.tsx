@@ -15,8 +15,10 @@ import {
   buildCreateEditionPayload,
   buildCreateFormDefaults,
   editionFormValuesSchema,
+  selectScheduleErrorKey,
 } from './edition-form.core';
 import { EditionFormFields } from './EditionFormFields';
+import { useEndFollowingStart } from './end-following-start.hook';
 import { useGpxFile } from './useGpxFile';
 
 const ID_PREFIX = 'create';
@@ -24,7 +26,6 @@ const ID_PREFIX = 'create';
 interface CreateEditionFormProps {
   readonly currentEdition: RaceEditionDto | null;
   readonly titleKey: 'admin.setup.create-title' | 'admin.setup.create-another-title';
-  readonly hintKey: 'admin.setup.hint-initial' | 'admin.setup.hint-different-slug';
   readonly now: Date;
 }
 
@@ -34,16 +35,12 @@ interface CreateEditionFormProps {
  * @BlueprintUsage Use for a screen region that collects fields and writes them through a mutation.
  * @BlueprintDescription Holds one `useForm` whose `defaultValues`, `validators` and payload all come from `edition-form.core.ts`, so the schema, the starting values and the request body are pure and tested away from React. Field values are read with `useSelector` rather than mirrored into `useState`, the submit handler calls `mutateAsync` directly instead of watching a flag in an effect, and a rejected write becomes a translation key through `selectEditionWriteError`.
  */
-export function CreateEditionForm({
-  currentEdition,
-  titleKey,
-  hintKey,
-  now,
-}: CreateEditionFormProps) {
+export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditionFormProps) {
   const { t } = useTranslation();
   const gpx = useGpxFile();
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const createEdition = useCreateEdition();
+  const endFollowingStart = useEndFollowingStart();
 
   const form = useForm({
     defaultValues: buildCreateFormDefaults(currentEdition, now),
@@ -69,10 +66,7 @@ export function CreateEditionForm({
 
   return (
     <Card>
-      <CardHeader
-        title={t(titleKey)}
-        hint={<span className="font-mono tabular-nums text-ink-3">{t(hintKey)}</span>}
-      />
+      <CardHeader title={t(titleKey)} />
       <form
         className="flex flex-col gap-3 flex-1 overflow-auto px-5 py-4"
         onSubmit={(event) => {
@@ -103,15 +97,18 @@ export function CreateEditionForm({
           startsAt={{
             value: values.startsAt,
             onValueChange: (next) => {
+              form.setFieldValue('endsAt', endFollowingStart.followStart(values, next));
               form.setFieldValue('startsAt', next);
             },
             onBlur: () => {
+              endFollowingStart.releaseStart();
               void form.validateField('startsAt', 'blur');
             },
           }}
           endsAt={{
             value: values.endsAt,
             onValueChange: (next) => {
+              endFollowingStart.releaseStart();
               form.setFieldValue('endsAt', next);
             },
             onBlur: () => {
@@ -127,6 +124,7 @@ export function CreateEditionForm({
               void form.validateField('intervalMinutes', 'blur');
             },
           }}
+          scheduleErrorKey={selectScheduleErrorKey(values.startsAt, values.endsAt)}
           isSlugLocked={false}
           gpxLabel={t('admin.setup.gpx')}
           gpxFile={gpx.file}

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const TWO_DIGITS = 2;
+const FOUR_DIGITS = 4;
 
 function padTwoDigits(value: number): string {
   return `${value}`.padStart(TWO_DIGITS, '0');
@@ -12,7 +13,8 @@ export function isoLocal(date: Date): string {
   const day = padTwoDigits(date.getDate());
   const hours = padTwoDigits(date.getHours());
   const minutes = padTwoDigits(date.getMinutes());
-  return `${date.getFullYear()}-${month}-${day}T${hours}:${minutes}`;
+  const year = `${date.getFullYear()}`.padStart(FOUR_DIGITS, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
 const FIRST_EDITION_SLUG = 'lepin-2026';

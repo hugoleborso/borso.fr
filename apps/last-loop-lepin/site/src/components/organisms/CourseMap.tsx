@@ -1,68 +1,188 @@
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import L from 'leaflet';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatElevationMetres, formatKilometres } from '../../lib/formatters.utils';
+import { formatLocaleKilometres } from '../../lib/formatters.utils';
 import { listPresent } from '../../lib/optional.utils';
-import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
+import type { RaceEditionDto, RankedRunnerDto, StationDto } from '../../lib/race.types';
 import { recordDiagnosticEvent } from '../../observability/sentry';
 import { Show } from '../atoms/Show';
-import { listRunnerMarkers, selectProjectionMode } from './course-map-markers.core';
+import {
+  type BasemapId,
+  measureLinesBounds,
+  pairCoordinates,
+  readSavedBasemap,
+  TOPO_FALLBACK_TILE_SOURCES,
+  selectTileSource,
+  writeSavedBasemap,
+} from './basemap.utils';
+import { BasemapSwitcher } from './BasemapSwitcher';
+import {
+  listRunnerMarkers,
+  listStationMarkers,
+  selectProjectionMode,
+} from './course-map-markers.core';
 
 interface CourseMapProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly now: Date;
+  readonly stations?: readonly StationDto[];
+  readonly observedFractions?: ReadonlyMap<string, number>;
+  readonly onPickRunner?: (runnerSlug: string) => void;
 }
 
-const MIN_MAP_HEIGHT_PX = 320;
-const MAP_FOOTER_HEIGHT_PX = 40;
-const TILE_URL =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
-const TILE_ATTRIBUTION =
-  'Tiles &copy; <a href="https://www.esri.com">Esri</a> · &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-const MAXIMUM_NATIVE_ZOOM = 16;
+const NO_STATION_MARKERS: readonly StationDto[] = [];
+const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
+const STATION_ICON_PX = 14;
+const START_ICON_PX = 16;
+const RUNNER_ICON_PX = 28;
+const HALF = 0.5;
+
+function centredMarker(
+  position: L.LatLngTuple,
+  html: string,
+  sizePx: number,
+  title: string,
+): L.Marker {
+  const half = sizePx * HALF;
+  const icon = L.divIcon({
+    className: 'bg-transparent border-0',
+    html,
+    iconSize: [sizePx, sizePx],
+    iconAnchor: [half, half],
+  });
+  return L.marker(position, { icon, title });
+}
+const STATION_DOT_CLASS = 'block h-3.5 w-3.5 rotate-45 border-2 border-ink bg-card';
+
+const ZOOM_LEVELS_PAST_TRACK = 3;
+const PAST_CONTOURS_CLASS = 'is-past-contours';
+const OVERLAY_TILE_BUFFER_ROWS = 4;
 const MAXIMUM_ZOOM = 20;
+const BASEMAP_PANE = 'basemap';
+const BASEMAP_PANE_Z_INDEX = '250';
+const MINOR_CONTOUR_WEIGHT = 0.8;
+const MAJOR_CONTOUR_WEIGHT = 1.4;
 const TRACK_COLOR = 'var(--color-accent)';
 const TRACK_WEIGHT = 4;
 const TRACK_OPACITY = 0.9;
 const FIT_BOUNDS_PADDING_PX = 24;
-const START_ICON_SIZE_PX = 16;
-const START_ICON_ANCHOR_PX = 8;
-const RUNNER_ICON_SIZE_PX = 28;
-const RUNNER_ICON_ANCHOR_PX = 14;
 const FIT_BOUNDS_PADDING: L.PointTuple = [FIT_BOUNDS_PADDING_PX, FIT_BOUNDS_PADDING_PX];
-const START_ICON_SIZE: L.PointTuple = [START_ICON_SIZE_PX, START_ICON_SIZE_PX];
-const START_ICON_ANCHOR: L.PointTuple = [START_ICON_ANCHOR_PX, START_ICON_ANCHOR_PX];
-const RUNNER_ICON_SIZE: L.PointTuple = [RUNNER_ICON_SIZE_PX, RUNNER_ICON_SIZE_PX];
-const RUNNER_ICON_ANCHOR: L.PointTuple = [RUNNER_ICON_ANCHOR_PX, RUNNER_ICON_ANCHOR_PX];
 const START_DOT_CLASS =
   'block w-3.5 h-3.5 rounded-full bg-ink border-2 border-bg shadow-[0_0_0_1px_var(--color-ink)]';
 
-const FOOTER_STYLE = {
-  padding: '12px 20px',
-  fontSize: 12,
-  borderTop: '1px solid var(--color-line-soft)',
-} as const;
+interface BasemapLabels {
+  readonly ign: string;
+  readonly topo: string;
+}
 
-const MAP_FRAME_STYLE = {
-  display: 'flex',
-  flexDirection: 'column',
-  minHeight: MIN_MAP_HEIGHT_PX,
-} as const;
+type ContourLines = Readonly<Record<'minor' | 'major' | 'lake', readonly (readonly number[])[]>>;
 
-const MAP_CANVAS_STYLE = {
-  flex: 1,
-  minHeight: MIN_MAP_HEIGHT_PX - MAP_FOOTER_HEIGHT_PX,
-  width: '100%',
-} as const;
+async function loadContourLines(): Promise<ContourLines> {
+  const contoursModule = await import('../../assets/lepin-contours.json');
+  return contoursModule.default;
+}
 
-export function CourseMap({ edition, ranked, now }: CourseMapProps) {
-  const { t } = useTranslation();
+function drawContours(layer: L.LayerGroup, contours: ContourLines, attribution: string): void {
+  const shared = { pane: BASEMAP_PANE, interactive: false, attribution } as const;
+  L.polygon(contours.lake.map(pairCoordinates), { ...shared, className: 'contour-lake' }).addTo(
+    layer,
+  );
+  L.polyline(contours.minor.map(pairCoordinates), {
+    ...shared,
+    className: 'contour-minor',
+    weight: MINOR_CONTOUR_WEIGHT,
+  }).addTo(layer);
+  L.polyline(contours.major.map(pairCoordinates), {
+    ...shared,
+    className: 'contour-major',
+    weight: MAJOR_CONTOUR_WEIGHT,
+  }).addTo(layer);
+}
+
+function capZoomOut(map: L.Map, trackBounds: L.LatLngBounds): void {
+  const frame = map.getSize();
+  if (frame.x === 0 || frame.y === 0) return;
+  map.setMinZoom(map.getBoundsZoom(trackBounds) - ZOOM_LEVELS_PAST_TRACK);
+}
+
+function markPastContours(map: L.Map, container: HTMLElement, drawn: L.LatLngBounds | null): void {
+  const isPast = drawn !== null && !drawn.contains(map.getBounds());
+  container.classList.toggle(PAST_CONTOURS_CLASS, isPast);
+}
+
+function fitTrack(map: L.Map, latLngs: readonly L.LatLngTuple[]): void {
+  const frame = map.getSize();
+  if (frame.x === 0 || frame.y === 0) return;
+  map.fitBounds(L.latLngBounds([...latLngs]), { padding: FIT_BOUNDS_PADDING, animate: false });
+}
+
+interface BasemapTarget {
+  readonly layer: L.LayerGroup;
+  readonly readChosenBasemap: () => BasemapId | null;
+  readonly onDrawnBoundsChange: (bounds: L.LatLngBounds | null) => void;
+}
+
+function drawBasemap(target: BasemapTarget, basemap: BasemapId, labels: BasemapLabels): void {
+  const { layer } = target;
+  layer.clearLayers();
+  const source = selectTileSource(basemap);
+  if (source === null) {
+    for (const source of TOPO_FALLBACK_TILE_SOURCES) {
+      L.tileLayer(source.urlTemplate, {
+        pane: BASEMAP_PANE,
+        className: source.className,
+        updateWhenIdle: false,
+        keepBuffer: OVERLAY_TILE_BUFFER_ROWS,
+        maxNativeZoom: source.maxNativeZoom,
+        maxZoom: MAXIMUM_ZOOM,
+        attribution: labels.ign,
+      }).addTo(layer);
+    }
+    void loadContourLines().then((contours) => {
+      if (target.readChosenBasemap() !== 'topo') return;
+      const drawnBounds = measureLinesBounds([...contours.minor, ...contours.major]);
+      const frame = drawnBounds === null ? null : L.latLngBounds(drawnBounds);
+      const backdrop = {
+        pane: BASEMAP_PANE,
+        className: 'contour-backdrop',
+        stroke: false,
+        interactive: false,
+      };
+      if (frame !== null) L.rectangle(frame, backdrop).addTo(layer);
+      drawContours(layer, contours, labels.topo);
+      target.onDrawnBoundsChange(frame);
+    });
+    return;
+  }
+  target.onDrawnBoundsChange(null);
+  L.tileLayer(source.urlTemplate, {
+    maxNativeZoom: source.maxNativeZoom,
+    maxZoom: MAXIMUM_ZOOM,
+    attribution: labels.ign,
+  }).addTo(layer);
+}
+
+export function CourseMap({
+  edition,
+  ranked,
+  now,
+  stations = NO_STATION_MARKERS,
+  observedFractions = NO_OBSERVATIONS,
+  onPickRunner,
+}: CourseMapProps) {
+  const { t, i18n } = useTranslation();
   const runnerLayerRef = useRef<L.LayerGroup | null>(null);
+  const basemapTargetRef = useRef<BasemapTarget | null>(null);
+  const [basemap, setBasemap] = useState<BasemapId>(() => readSavedBasemap(deviceStorage));
+  const chosenBasemapRef = useRef<BasemapId>(basemap);
   const points = edition.gpx.trackJson.points;
   const startLat = edition.gpx.startLatLng.lat;
   const startLng = edition.gpx.startLatLng.lng;
   const startMarkerTitle = t('course-map.start-marker');
+  const ignAttribution = t('course-map.attribution-ign');
+  const topoAttribution = t('course-map.attribution-topo');
 
   /**
    * @Blueprint organism-imperative-bridge
@@ -73,35 +193,87 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
   const attachMap = useCallback(
     (container: HTMLDivElement) => {
       const latLngs: L.LatLngTuple[] = points.map((point) => [point.lat, point.lng]);
-      const map = L.map(container, { attributionControl: true, zoomControl: true });
-      L.tileLayer(TILE_URL, {
-        maxNativeZoom: MAXIMUM_NATIVE_ZOOM,
+      const trackBounds = L.latLngBounds(latLngs);
+      const map = L.map(container, {
+        attributionControl: true,
+        zoomControl: true,
         maxZoom: MAXIMUM_ZOOM,
-        attribution: TILE_ATTRIBUTION,
-      }).addTo(map);
+      });
+      map.createPane(BASEMAP_PANE).style.zIndex = BASEMAP_PANE_Z_INDEX;
+      let drawnBounds: L.LatLngBounds | null = null;
+      let isAttached = true;
+      let isWholeTrackShown = true;
+      let isMovedByCode = false;
+      const moveByCode = (move: () => void) => {
+        isMovedByCode = true;
+        move();
+        isMovedByCode = false;
+      };
+      map.on('dragstart', () => {
+        isWholeTrackShown = false;
+      });
+      map.on('zoomstart', () => {
+        if (!isMovedByCode) isWholeTrackShown = false;
+      });
+      map.on('move', () => {
+        markPastContours(map, container, drawnBounds);
+      });
+      const basemapTarget: BasemapTarget = {
+        layer: L.layerGroup().addTo(map),
+        readChosenBasemap: () => (isAttached ? chosenBasemapRef.current : null),
+        onDrawnBoundsChange: (bounds) => {
+          drawnBounds = bounds;
+          markPastContours(map, container, bounds);
+        },
+      };
+      basemapTargetRef.current = basemapTarget;
       L.polyline(latLngs, {
         color: TRACK_COLOR,
         weight: TRACK_WEIGHT,
         opacity: TRACK_OPACITY,
       }).addTo(map);
-      L.marker([startLat, startLng], {
-        icon: L.divIcon({
-          className: 'bg-transparent border-0',
-          html: `<span class="${START_DOT_CLASS}"></span>`,
-          iconSize: START_ICON_SIZE,
-          iconAnchor: START_ICON_ANCHOR,
-        }),
-        title: startMarkerTitle,
-      }).addTo(map);
+      const startHtml = `<span class="${START_DOT_CLASS}"></span>`;
+      centredMarker([startLat, startLng], startHtml, START_ICON_PX, startMarkerTitle).addTo(map);
+      const stationHtml = `<span class="${STATION_DOT_CLASS}"></span>`;
+      for (const { position, name } of listStationMarkers(points, stations)) {
+        centredMarker([position.lat, position.lng], stationHtml, STATION_ICON_PX, name).addTo(map);
+      }
       runnerLayerRef.current = L.layerGroup().addTo(map);
-      map.fitBounds(latLngs, { padding: FIT_BOUNDS_PADDING });
+      moveByCode(() => {
+        map.fitBounds(latLngs, { padding: FIT_BOUNDS_PADDING });
+        capZoomOut(map, trackBounds);
+      });
+      drawBasemap(basemapTarget, chosenBasemapRef.current, {
+        ign: ignAttribution,
+        topo: topoAttribution,
+      });
+      const frameWatcher = new ResizeObserver(() => {
+        moveByCode(() => {
+          map.invalidateSize({ animate: false });
+          if (isWholeTrackShown) fitTrack(map, latLngs);
+          capZoomOut(map, trackBounds);
+        });
+      });
+      frameWatcher.observe(container);
       return () => {
+        isAttached = false;
+        frameWatcher.disconnect();
         map.remove();
         runnerLayerRef.current = null;
+        basemapTargetRef.current = null;
       };
     },
-    [points, startLat, startLng, startMarkerTitle],
+    [points, stations, startLat, startLng, startMarkerTitle, ignAttribution, topoAttribution],
   );
+
+  const chooseBasemap = (next: BasemapId) => {
+    setBasemap(next);
+    chosenBasemapRef.current = next;
+    writeSavedBasemap(deviceStorage, next);
+    for (const target of listPresent(basemapTargetRef.current)) {
+      drawBasemap(target, next, { ign: ignAttribution, topo: topoAttribution });
+    }
+  };
 
   // @FollowsBlueprint lint-exception
   // eslint-disable-next-line borso/no-use-effect -- Leaflet owns the map instance lifecycle, so each standings tick has to be pushed into its layer group by hand.
@@ -111,46 +283,42 @@ export function CourseMap({ edition, ranked, now }: CourseMapProps) {
       recordDiagnosticEvent('course_map', 'runner_positions_projected', {
         mode: selectProjectionMode(edition.gpx.trackJson.pointTimeFractions),
       });
-      for (const marker of listRunnerMarkers(edition, ranked, now.getTime())) {
-        L.marker([marker.position.lat, marker.position.lng], {
-          icon: L.divIcon({
-            className: 'bg-transparent border-0',
-            html: marker.avatarHtml,
-            iconSize: RUNNER_ICON_SIZE,
-            iconAnchor: RUNNER_ICON_ANCHOR,
-          }),
-          title: t(marker.titleKey, { ...marker.titleParameters }),
-        }).addTo(layer);
+      for (const marker of listRunnerMarkers(edition, ranked, now.getTime(), observedFractions)) {
+        const title = t(marker.titleKey, { ...marker.titleParameters });
+        const runnerPosition: L.LatLngTuple = [marker.position.lat, marker.position.lng];
+        centredMarker(runnerPosition, marker.avatarHtml, RUNNER_ICON_PX, title)
+          .on('click', () => {
+            onPickRunner?.(marker.runnerSlug);
+          })
+          .addTo(layer);
       }
     }
-  }, [edition, ranked, now, t]);
+  }, [edition, ranked, now, observedFractions, t, onPickRunner]);
 
   const distance = t('common.distance', {
-    kilometres: formatKilometres(edition.gpx.distanceMeters),
-  });
-  const elevation = t('common.elevation-gain', {
-    metres: formatElevationMetres(edition.gpx.elevationGainMeters),
+    kilometres: formatLocaleKilometres(edition.gpx.distanceMeters, i18n.language),
   });
 
   return (
     <>
       <Show when={points.length === 0}>
-        <div className="flex-1 overflow-auto px-5 py-4 text-ink-3">
+        <div className="flex h-full items-center px-5 py-4 text-ink-3">
           {t('course-map.track-pending')}
         </div>
       </Show>
       <Show when={points.length > 0}>
-        <div className="flex-1 overflow-auto p-0" style={MAP_FRAME_STYLE}>
+        <div className="relative isolate h-full w-full">
           <div
             ref={attachMap}
-            className="course-map"
+            className="course-map absolute inset-0"
             role="img"
             aria-label={t('course-map.aria-label', { distance })}
-            style={MAP_CANVAS_STYLE}
           />
-          <div className="font-mono tabular-nums text-ink-3" style={FOOTER_STYLE}>
-            {t('course-map.summary', { distance, elevation })}
-          </div>
+          <BasemapSwitcher
+            selected={basemap}
+            center={edition.gpx.startLatLng}
+            onSelect={chooseBasemap}
+          />
         </div>
       </Show>
     </>

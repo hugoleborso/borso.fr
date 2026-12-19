@@ -22,6 +22,7 @@
     "apps/borsouvertures/site/public/openings.json",
     "apps/borsouvertures/site/public/stockfish",
     "apps/borsouvertures/site/public/decks.json",
+    "apps/last-loop-lepin/site/src/assets/lepin-contours.json",
     ".claude/skills/impeccable/",
     ".claude/agents/impeccable-*.md",
     "**/*.md",

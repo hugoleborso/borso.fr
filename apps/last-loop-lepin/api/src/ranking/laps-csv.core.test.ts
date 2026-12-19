@@ -64,6 +64,7 @@ function punch(
     clientAccuracyM: null,
     distanceFromCenterM: null,
     userAgent: null,
+    ranByAccountId: null,
   };
 }
 
@@ -156,6 +157,15 @@ describe('renderLapsCsv', () => {
     expect(csv).toBe(
       'bib,runner_slug,display_name,B1,B2,B3,B4\n2,bob,"Bob ""Le Vieux"", Coureur",,,,\n',
     );
+  });
+
+  it('writes a relay team bib with an R', () => {
+    const csv = renderLapsCsv(
+      EDITION,
+      [rankedOf({ ...ALICE, slug: 'lacustres', bib: 1001 }, 1)],
+      [],
+    );
+    expect(csv).toBe('bib,runner_slug,display_name,B1,B2,B3,B4\nR1,lacustres,"Alice",,,,\n');
   });
 
   it('leaves the bib cell empty when a runner has no bib assigned', () => {

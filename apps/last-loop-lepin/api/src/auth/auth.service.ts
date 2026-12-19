@@ -1,45 +1,52 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import type { DatabaseExecutor } from '../database/client';
+import { listOrganiserEmails } from '../edition/edition-settings.service';
+import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import {
   type AuthDenialReason,
-  isOverBudget,
-  type RateLimitBudget,
-  windowFloorFor,
+  isOrganiser,
+  normaliseEmail,
+  parseEmailList,
+  sessionExpiryFrom,
 } from './auth.core';
 import {
-  type AdminSession,
+  isTestSignInEnabled,
+  readGoogleClientId,
+  readOrganiserBootstrapEmails,
+} from './auth.environment';
+import {
+  type AccountIdentity,
+  type AccountProfile,
+  type AccountSummary,
+  type AccountWithProfile,
   createSession,
-  deleteAllBuckets,
-  deleteBucket,
+  deleteAccountSessions,
   deleteSession,
-  findAdminPinHash,
-  findValidSession,
-  incrementBucket,
+  didUpdateAccountProfile,
+  findAccountIdOfGoogleSubject,
+  findAccountWithProfile,
+  findSessionAccount,
+  listAccountSummaries,
   purgeExpiredSessions,
+  runInOneTransaction,
+  upsertGoogleAccount,
 } from './auth.repository';
+import { deletePasswordCredential, forgetSignInAttempts } from './password-account.repository';
+import { type GoogleIdentityVerifier, verifyGoogleIdToken } from './google-identity.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export type {
+  AccountIdentity,
+  AccountProfile,
+  AccountSummary,
+  AccountWithProfile,
+} from './auth.repository';
 
 // @FollowsBlueprint service-facade-reexport
 export { httpStatusForAuthDenial } from './auth.core';
-export { readClientAddress } from '@borso/shared/http/client-address';
 
-const MILLISECONDS_PER_SECOND = 1_000;
-const SECONDS_PER_MINUTE = 60;
-const MINUTES_PER_HOUR = 60;
-const MILLISECONDS_PER_MINUTE = SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
-const MILLISECONDS_PER_HOUR = MINUTES_PER_HOUR * MILLISECONDS_PER_MINUTE;
-const RATE_LIMIT_WINDOW_MINUTES = 5;
-const RATE_LIMIT_WINDOW_MS = RATE_LIMIT_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE;
-const RATE_LIMIT_MAX_ATTEMPTS = 5;
-const SCRYPT_KEY_LENGTH = 64;
-const SCRYPT_PARTS_COUNT = 3;
-const SESSION_TTL_HOURS = 12;
-const SESSION_TTL_MS = SESSION_TTL_HOURS * MILLISECONDS_PER_HOUR;
 const SESSION_ID_BYTES = 32;
-const ADMIN_LOGIN_BUDGET: RateLimitBudget = {
-  maxAttempts: RATE_LIMIT_MAX_ATTEMPTS,
-  windowMs: RATE_LIMIT_WINDOW_MS,
-};
 
 // @FollowsBlueprint named-domain-error
 export class AuthDeniedError extends Error {
@@ -49,62 +56,161 @@ export class AuthDeniedError extends Error {
   }
 }
 
-function isPinMatchingHash(pin: string, hashedPin: string): boolean {
-  const parts = hashedPin.split('$');
-  if (parts.length !== SCRYPT_PARTS_COUNT || parts[0] !== 'scrypt') return false;
-  const saltHex = parts[1];
-  const expectedKeyHex = parts[2];
-  if (saltHex === undefined || expectedKeyHex === undefined) return false;
-  const salt = Buffer.from(saltHex, 'hex');
-  const expectedKey = Buffer.from(expectedKeyHex, 'hex');
-  const candidateKey = scryptSync(pin, salt, SCRYPT_KEY_LENGTH);
-  if (candidateKey.length !== expectedKey.length) return false;
-  return timingSafeEqual(candidateKey, expectedKey);
+const AUTH_TAG = 'auth';
+const SIGN_IN_DENIED = 'GoogleSignInDenied';
+
+function denySignIn(reason: AuthDenialReason): AuthDeniedError {
+  addWideEventFields({ 'auth.denial': reason });
+  reportTaggedFailure({ name: SIGN_IN_DENIED, tags: { [AUTH_TAG]: reason } });
+  return new AuthDeniedError(reason);
 }
 
-async function consumeRateLimit(ipAddress: string, now: Date): Promise<void> {
-  const bucket = await incrementBucket(ipAddress, now, windowFloorFor(now, ADMIN_LOGIN_BUDGET));
-  if (isOverBudget(bucket.count, ADMIN_LOGIN_BUDGET)) {
-    throw new AuthDeniedError('rate-limited');
-  }
+export interface SignedInAccount extends AccountIdentity {
+  readonly isOrganiser: boolean;
 }
 
-export async function resetAllRateLimits(): Promise<void> {
-  await deleteAllBuckets();
-}
-
-export interface LoginInput {
-  readonly pin: string;
-  readonly ipAddress: string;
-}
-
-export interface LoginResult {
+export interface SignInResult {
   readonly sessionId: string;
   readonly expiresAt: Date;
+  readonly account: SignedInAccount;
+}
+
+async function describeAccount(account: AccountSummary): Promise<SignedInAccount> {
+  const organiserEmails = await listOrganiserEmails();
+  const bootstrapEmails = parseEmailList(readOrganiserBootstrapEmails());
+  return {
+    id: account.id,
+    email: account.email,
+    displayName: account.displayName,
+    isOrganiser: isOrganiser(account.email, account.signInMethod, organiserEmails, bootstrapEmails),
+  };
+}
+
+export async function startSession(
+  account: AccountSummary,
+  now: Date,
+  executor?: DatabaseExecutor,
+): Promise<SignInResult> {
+  await purgeExpiredSessions(now, executor);
+  const sessionId = randomBytes(SESSION_ID_BYTES).toString('hex');
+  const expiresAt = sessionExpiryFrom(now);
+  await createSession(
+    { id: sessionId, accountId: account.id, expiresAt, createdAt: now },
+    executor,
+  );
+  addWideEventFields({ 'account.id': account.id });
+  return { sessionId, expiresAt, account: await describeAccount(account) };
+}
+
+interface GoogleIdentity {
+  readonly subject: string;
+  readonly email: string;
+  readonly displayName: string;
+}
+
+async function takeOverPasswordAccount(
+  executor: DatabaseExecutor,
+  normalisedEmail: string,
+): Promise<string | null> {
+  const takenAccountId = await deletePasswordCredential(executor, normalisedEmail);
+  if (takenAccountId === null) return null;
+  await deleteAccountSessions(takenAccountId, executor);
+  await forgetSignInAttempts(normalisedEmail, executor);
+  addWideEventFields({ 'auth.password_account_taken_over': takenAccountId });
+  return takenAccountId;
+}
+
+async function openGoogleSession(identity: GoogleIdentity, now: Date): Promise<SignInResult> {
+  return runInOneTransaction(async (executor) => {
+    const takenAccountId = await takeOverPasswordAccount(executor, normaliseEmail(identity.email));
+    const accountId =
+      (await findAccountIdOfGoogleSubject(identity.subject, executor)) ??
+      takenAccountId ??
+      identity.subject;
+    const account = { id: accountId, email: identity.email, displayName: identity.displayName };
+    await upsertGoogleAccount({ ...account, googleSubject: identity.subject }, now, executor);
+    return startSession({ ...account, signInMethod: 'google' }, now, executor);
+  });
 }
 
 // @FollowsBlueprint service-orchestration
-export async function login(input: LoginInput, now: Date): Promise<LoginResult> {
-  const pinHash = await findAdminPinHash();
-  if (pinHash === null) {
-    throw new AuthDeniedError('misconfigured');
-  }
-  await consumeRateLimit(input.ipAddress, now);
-  if (!isPinMatchingHash(input.pin, pinHash)) {
-    throw new AuthDeniedError('invalid-pin');
-  }
-  await deleteBucket(input.ipAddress);
-  await purgeExpiredSessions(now);
-  const sessionId = randomBytes(SESSION_ID_BYTES).toString('hex');
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
-  await createSession({ id: sessionId, expiresAt });
-  return { sessionId, expiresAt };
+export async function signInWithGoogle(
+  idToken: string,
+  now: Date,
+  verifyIdentity: GoogleIdentityVerifier = verifyGoogleIdToken,
+): Promise<SignInResult> {
+  const clientId = readGoogleClientId();
+  if (clientId === undefined) throw denySignIn('misconfigured');
+  const identity = await verifyIdentity(idToken, clientId);
+  if (identity === null) throw denySignIn('invalid-token');
+  if (!identity.emailVerified) throw denySignIn('email-unverified');
+  return openGoogleSession(
+    { subject: identity.subject, email: identity.email, displayName: identity.displayName },
+    now,
+  );
 }
 
-export async function verifySession(sessionId: string, now: Date): Promise<AdminSession | null> {
-  return findValidSession(sessionId, now);
+export interface TestSignInInput {
+  readonly subject: string;
+  readonly email: string;
+  readonly displayName: string;
 }
 
-export async function logout(sessionId: string): Promise<void> {
+export async function signInWithoutGoogle(
+  input: TestSignInInput,
+  now: Date,
+): Promise<SignInResult> {
+  return openGoogleSession(input, now);
+}
+
+export async function findSignedInAccount(
+  sessionId: string,
+  now: Date,
+): Promise<SignedInAccount | null> {
+  const identity = await findSessionAccount(sessionId, now);
+  if (identity === null) return null;
+  return describeAccount(identity);
+}
+
+export async function signOut(sessionId: string): Promise<void> {
   await deleteSession(sessionId);
+}
+
+export interface SignInConfiguration {
+  readonly googleClientId: string | null;
+  readonly testSignIn: boolean;
+}
+
+export function readSignInConfiguration(): SignInConfiguration {
+  return { googleClientId: readGoogleClientId() ?? null, testSignIn: isTestSignInEnabled() };
+}
+
+// @FollowsBlueprint named-domain-error
+export class AccountNotFoundError extends Error {
+  override readonly name = 'AccountNotFoundError';
+}
+
+export async function getAccountWithProfile(accountId: string): Promise<AccountWithProfile> {
+  const account = await findAccountWithProfile(accountId);
+  if (account === null) throw new AccountNotFoundError(`account "${accountId}" not found`);
+  return account;
+}
+
+// @FollowsBlueprint service-orchestration
+export async function replaceAccountProfile(
+  accountId: string,
+  profile: AccountProfile,
+  now: Date,
+): Promise<AccountWithProfile> {
+  if (!(await didUpdateAccountProfile(accountId, profile, now))) {
+    throw new AccountNotFoundError(`account "${accountId}" not found`);
+  }
+  return getAccountWithProfile(accountId);
+}
+
+export async function collectAccountsById(
+  accountIds: readonly string[],
+): Promise<ReadonlyMap<string, AccountSummary>> {
+  const accounts = await listAccountSummaries([...new Set(accountIds)]);
+  return new Map(accounts.map((account) => [account.id, account]));
 }

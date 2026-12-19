@@ -123,8 +123,13 @@ Manager entry into a per-schema row precisely so each stage would carry its own,
 and cloning the row from prod would put the sharing back by another route.
 
 **The consequence, which is the part that confuses an operator:** a freshly
-deployed preview has **no admin PIN at all**, so its admin area is unreachable
-until someone seeds the row. That is by design, not a broken deploy.
+deployed preview had **no admin PIN at all**, so its admin area was unreachable
+until someone seeded the row. That was by design, not a broken deploy.
+
+Google sign-in has since replaced the PIN. The preview clone now also blocks
+`accounts` and `account_sessions`, and a preview signs organisers in through
+the test sign-in form instead (`POST /api/__test/sign-in`, behind
+`ALLOW_TEST_SEED`).
 
 `pragma` can afford the opposite because there the *data* is the secret and the
 password is what guards it; here the cloned data is race results that production

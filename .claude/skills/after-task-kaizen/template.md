@@ -1,5 +1,3 @@
-# docs: lessons from PR #<n>
-
 <!--
 `scripts/pr/check-pr-body.ts` holds the budget below. It counts letters and
 digits only: punctuation, pipes, backticks and the target inside a markdown

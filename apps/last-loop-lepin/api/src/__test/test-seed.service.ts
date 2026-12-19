@@ -1,19 +1,45 @@
 import { randomUUID } from 'node:crypto';
-import { resetAllRateLimits } from '../auth/auth.service';
-import { computeSunriseSunset, seedEdition } from '../edition/edition.service';
+import { getEditionSettings, seedEditionSettings } from '../edition/edition-settings.service';
+import {
+  computeSunriseSunset,
+  getEditionOrNull,
+  seedEdition,
+  transitionEditionStatus,
+} from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
 import {
   clearEditionPunchHistory,
   seedManualDidNotFinish,
   seedPunch,
 } from '../punch/punch.service';
-import { listRunners, seedRunner } from '../runner/runner.service';
-import { planSeedFixture, type SeedEditionWindow, type SeedFixtureName } from './test-seed.core';
+import { clearEditionRegistrations } from '../registration/admin-registration.service';
+import { clearEditionRunners, listRunners, seedRunner } from '../runner/runner.service';
+import {
+  planRegistrationFixture,
+  planSeedFixture,
+  type RaceFixtureName,
+  type SeedEditionWindow,
+  type SeedFixtureName,
+} from './test-seed.core';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export { signInWithoutGoogle } from '../auth/auth.service';
 
 const EDITION_SLUG = 'lepin-2026';
 const EDITION_NAME = 'Last Loop Lépin 2026';
+const REGISTRATION_EDITION_SLUG = 'lepin-2027';
+const REGISTRATION_EDITION_NAME = 'Last Loop Lépin 2027';
+const REGISTRATION_SOLO_SEATS = 3;
+const REGISTRATION_RELAY_SEATS = 1;
+const REGISTRATION_RELAY_TEAM_SIZE = 4;
+const REGISTRATION_PRICE_CENTS = 4_000;
+const REGISTRATION_RELAY_PRICE_CENTS = 10_000;
+const REGISTRATION_PAYEE_IBAN = 'FR76 3000 6000 0112 3456 7890 189';
+const REGISTRATION_GROUP_URL = 'https://chat.whatsapp.com/last-loop-lepin-preview';
+const REGISTRATION_STATIONS = [
+  { id: 'col', name: 'Col du Banchet', distanceMeters: 2_100 },
+  { id: 'lac', name: 'Bord du lac', distanceMeters: 4_300 },
+];
 const LOOP_INTERVAL_MINUTES = 60;
 
 const SAMPLE_RUNNERS: readonly { slug: string; displayName: string; bib: number }[] = [
@@ -35,15 +61,21 @@ const SAMPLE_GPX = {
       { lat: 45.555, lng: 5.795 },
       { lat: 45.55, lng: 5.78 },
     ],
+    // eslint-disable-next-line no-magic-numbers -- seed data: one altitude in metres per point above, rising 250 m as elevationGainMeters says
+    pointElevations: [450, 530, 700, 610, 450],
   },
   startLatLng: SAMPLE_START_LATLNG,
 };
 
-function buildFixtureEdition(raceWindow: SeedEditionWindow): RaceEdition {
+function buildFixtureEdition(
+  raceWindow: SeedEditionWindow,
+  slug = EDITION_SLUG,
+  displayName = EDITION_NAME,
+): RaceEdition {
   const { sunriseAt, sunsetAt } = computeSunriseSunset(SAMPLE_START_LATLNG, raceWindow.startsAt);
   return {
-    slug: EDITION_SLUG,
-    displayName: EDITION_NAME,
+    slug,
+    displayName,
     startsAt: raceWindow.startsAt,
     endsAt: raceWindow.endsAt,
     sunriseAt,
@@ -61,7 +93,7 @@ export interface SeedResult {
 }
 
 // @FollowsBlueprint service-orchestration
-export async function applySeedFixture(fixture: SeedFixtureName, now: Date): Promise<SeedResult> {
+async function applyRaceFixture(fixture: RaceFixtureName, now: Date): Promise<SeedResult> {
   const plan = planSeedFixture(fixture, now);
 
   await clearEditionPunchHistory(EDITION_SLUG);
@@ -92,6 +124,7 @@ export async function applySeedFixture(fixture: SeedFixtureName, now: Date): Pro
       clientAccuracyM: null,
       distanceFromCenterM: null,
       userAgent: null,
+      ranByAccountId: null,
     });
   }
 
@@ -109,6 +142,47 @@ export async function applySeedFixture(fixture: SeedFixtureName, now: Date): Pro
   return { fixture, editionSlug: EDITION_SLUG, runnerCount: runners.length };
 }
 
-export async function resetRateLimits(): Promise<void> {
-  await resetAllRateLimits();
+async function retireRaceEdition(): Promise<void> {
+  if ((await getEditionOrNull(EDITION_SLUG)) === null) return;
+  await transitionEditionStatus(EDITION_SLUG, 'finished');
+}
+
+async function applyRegistrationFixture(now: Date): Promise<SeedResult> {
+  const plan = planRegistrationFixture(now);
+  await retireRaceEdition();
+  await clearEditionRegistrations(REGISTRATION_EDITION_SLUG);
+  await clearEditionRunners(REGISTRATION_EDITION_SLUG);
+  await seedEdition(
+    buildFixtureEdition(plan.raceWindow, REGISTRATION_EDITION_SLUG, REGISTRATION_EDITION_NAME),
+  );
+  const existing = await getEditionSettings(REGISTRATION_EDITION_SLUG);
+  await seedEditionSettings(
+    {
+      ...existing,
+      shotgunOpensAt: plan.shotgunOpensAt,
+      soloSeats: REGISTRATION_SOLO_SEATS,
+      relaySeats: REGISTRATION_RELAY_SEATS,
+      relayTeamSize: REGISTRATION_RELAY_TEAM_SIZE,
+      priceCents: REGISTRATION_PRICE_CENTS,
+      relayPriceCents: REGISTRATION_RELAY_PRICE_CENTS,
+      payeeIban: REGISTRATION_PAYEE_IBAN,
+      whatsappUrl: REGISTRATION_GROUP_URL,
+      requiresLicenceOrPps: false,
+      stations: REGISTRATION_STATIONS,
+    },
+    now,
+  );
+  return { fixture: 'registration-open', editionSlug: REGISTRATION_EDITION_SLUG, runnerCount: 0 };
+}
+
+const SEEDER_BY_FIXTURE: Readonly<Record<SeedFixtureName, (now: Date) => Promise<SeedResult>>> = {
+  'race-down-to-one-survivor': async (now) => applyRaceFixture('race-down-to-one-survivor', now),
+  'race-finished': async (now) => applyRaceFixture('race-finished', now),
+  'top-with-dnf-candidates': async (now) => applyRaceFixture('top-with-dnf-candidates', now),
+  'registration-open': applyRegistrationFixture,
+};
+
+// @FollowsBlueprint core-lookup-table
+export async function applySeedFixture(fixture: SeedFixtureName, now: Date): Promise<SeedResult> {
+  return SEEDER_BY_FIXTURE[fixture](now);
 }

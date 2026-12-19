@@ -1,6 +1,9 @@
-import type { RaceEditionDto } from '../../lib/race.types';
+import type { RaceEditionDto, RunnerStatusDto } from '../../lib/race.types';
+import { selectRunnerStatusLoop } from '../../lib/runner-status.utils';
 
 const MINUTES_TO_MS = 60_000;
+const FIRST_LOOP_INDEX = 1;
+const INSTANT_BEFORE_TOP_MS = 1;
 
 export type SpectatorView = 'waiting' | 'racing';
 
@@ -15,6 +18,21 @@ export function isRaceOver(edition: RaceEditionDto, hasStandingsEnded: boolean):
   return edition.status === 'finished' || hasStandingsEnded;
 }
 
+export function hasEditionEnded(
+  edition: Pick<RaceEditionDto, 'status' | 'endsAt'>,
+  nowMs: number,
+): boolean {
+  return edition.status === 'finished' || nowMs >= new Date(edition.endsAt).getTime();
+}
+
+export function isEditionLive(
+  edition: Pick<RaceEditionDto, 'status' | 'endsAt'> | null,
+  nowMs: number,
+): boolean {
+  if (edition === null) return false;
+  return edition.status === 'live' && !hasEditionEnded(edition, nowMs);
+}
+
 export function projectNextLoopBoundaryMs(edition: RaceEditionDto, nowMs: number): number {
   const startMs = new Date(edition.startsAt).getTime();
   const endMs = new Date(edition.endsAt).getTime();
@@ -25,29 +43,44 @@ export function projectNextLoopBoundaryMs(edition: RaceEditionDto, nowMs: number
   return startMs + (elapsedIntervals + 1) * intervalMs;
 }
 
-export function listFinishedEditions(
+// @FollowsBlueprint core-decision
+export function selectRaceClockMs(
+  edition: RaceEditionDto,
+  entries: readonly { readonly status: RunnerStatusDto }[],
+  nowMs: number,
+  isOver: boolean,
+): number {
+  if (!isOver) return nowMs;
+  const finalLoop = Math.max(
+    FIRST_LOOP_INDEX,
+    ...entries.map((entry) => selectRunnerStatusLoop(entry.status)),
+  );
+  const closingTopMs =
+    new Date(edition.startsAt).getTime() + finalLoop * edition.intervalMinutes * MINUTES_TO_MS;
+  return Math.min(nowMs, closingTopMs - INSTANT_BEFORE_TOP_MS);
+}
+
+export function listUpcomingEditions(
   editions: readonly RaceEditionDto[],
 ): readonly RaceEditionDto[] {
-  return editions.filter((edition) => edition.status === 'finished');
+  return editions
+    .filter((edition) => edition.status === 'setup')
+    .toSorted(
+      (left, right) => new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime(),
+    );
 }
 
 export function listArchivedEditions(
   editions: readonly RaceEditionDto[],
 ): readonly RaceEditionDto[] {
-  return listFinishedEditions(editions).toSorted(
-    (left, right) => new Date(right.endsAt).getTime() - new Date(left.endsAt).getTime(),
-  );
+  return editions
+    .filter((edition) => edition.status === 'finished')
+    .toSorted((left, right) => new Date(right.endsAt).getTime() - new Date(left.endsAt).getTime());
 }
 
 export function readCorrectionInstant(mostRecentCorrectionAt: string | null): Date | null {
   if (mostRecentCorrectionAt === null) return null;
   return new Date(mostRecentCorrectionAt);
-}
-
-export function collectFastestLapSlugs(
-  fastestLap: readonly { readonly runnerSlug: string }[],
-): ReadonlySet<string> {
-  return new Set(fastestLap.map((entry) => entry.runnerSlug));
 }
 
 export function selectRacingEdition(edition: RaceEditionDto | null): RaceEditionDto | null {

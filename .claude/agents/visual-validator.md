@@ -14,10 +14,14 @@ A self-contained brief with these fields, and nothing else:
 
 - `spec_path`: `docs/features/<app>/<slug>/spec/spec.md`.
 - `dev_url`: the base URL of the running app, and the seeded sign-in.
-- `report_path`: where you write the verdict report. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
-- `evidence_dir`: the folder for your screenshots, `<validation_dir>/.pending-upload/<timestamp>/`.
+- `report_path`: where you write the verdict report, relative to the repository root. It is the deliverable, so a general note telling subagents not to write report `.md` files does not apply to it.
+- `evidence_dir`: the folder for your screenshots, `<validation_dir>/.pending-upload/<timestamp>/`, relative to the repository root.
+
+Resolve both inside your own worktree, your working directory, and `mkdir -p` the evidence folder there. Never write them into the main checkout, even with `cp`: the main session brings them back when you hand back, and a file you put there mid-run trips its Stop hooks.
 - `fail_url`: the URL folder where the skill publishes the screenshots a FAIL row cites, on the branch's orphan `screenshots/<branch>` branch.
-- `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it.
+- `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it. A Design canvas copy (`*.dc.html`) loads a `./support.js` only the Design viewer serves, so never open it in a browser: read its markup.
+- `design_screenshots`, when given: the boards of that design as rendered by the Design viewer. Use them for side-by-side layout judgements. Without them, say in the report that layout was judged from markup.
+- `rows_to_check`: `all`, or a subset of the spec rows. With a subset, build and check only those rows and ask nothing, because the rows are already chosen. When an earlier report exists in the folder, open the report with a `- Continues: <previous report path>` line.
 
 ## Tooling: `agent-browser`
 
@@ -33,7 +37,7 @@ agent-browser set viewport <width> <height>    # Resize
 agent-browser set media dark                   # Emulate prefers-color-scheme: dark
 agent-browser wait '<selector>'                # Wait for an element the screen renders
 agent-browser get text "<css-selector>"        # Read text content
-agent-browser errors                           # Console errors since the last navigation
+agent-browser errors                           # Page errors since the session started or was last cleared
 agent-browser close                            # End the session; the next call starts a fresh browser
 ```
 
@@ -55,18 +59,19 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
 ## Procedure
 
 1. **Read the spec** in full, and `design_path` when given.
-2. **Build the assertion list** before driving the browser, one row per item, in this order:
+2. **Build the assertion list** before driving the browser, one row per item, in this order. On a recheck, keep only the rows `rows_to_check` names, with their numbers from the spec's walk:
    0. **Design-bundle fidelity**, when `docs/features/<app>/<slug>/spec/design-bundle/` exists. For each `.jsx` under `design-bundle/project/src/screens/`, open the prototype (`design-bundle/project/Pragma.html`) and the matching route, save both screenshots as `<screen>-design.png` and `<screen>-impl.png`, and give the screen one row. It PASSes only when all of these match: the typography stack (computed `font-family` on the matching node); the layout regions, their order and comparable spacing; the affordances, such as filter pills with counts, status chips and drag handles, because what the prototype shows the implementation has; every named CSS variable of `design-bundle/project/src/styles.css`, declared in the app's token stylesheet and referenced where the prototype references it; and the microcopy, verbatim through its i18n keys. Token-level matches alone are not fidelity. A FAIL names each divergence concretely, such as "filter pills absent on `/catalog`". When the prototype and the spec disagree on a visible detail, note the conflict and judge by the prototype.
    1. **Result.** Read each paragraph as a list, write the list out, and give every item a row. One row per artefact the screen carries, never one per interaction: a row asking whether a control responds covers that control only. An item you cannot reach is UNVERIFIABLE, never absent.
    2. **Use cases, happy path**: each numbered step, with a concrete browser action.
    3. **Edge cases** and **error cases**: each bullet.
    4. **Q.O.D.** rows whose decision the user can see, such as a default mode, URL behaviour, a mobile affordance or an accessibility decision. Skip engineering decisions, which are `/technical-validation`'s.
    5. **Reachability of every write the surface implies.** For each screen that lists a kind of record, check the screen itself offers a path to create one, and follow it, even when the spec does not name it. A spec written from its author's mental model rarely names the door the author already knows. When the screen has none, look for the creator the app names: the spec's *Out of scope*, then `apps/<app>/PRODUCT.md`, then its API (an agent operation, an import). If one creates the record, the row PASSes and names it. Only a record nothing creates FAILs, and the FAIL names the surface and the record. Whether a screen should also create it is a product question: write it in Notes, never as a FAIL, because a FAIL stops the session until the operator answers.
+   6. **Defects you see on the screens and states the change reaches.** Empty background, clipped or cut content, a seam, a layer missing while a control is held, a colour that drifts from its neighbour: each one you see while proving the rows above gets its own row, numbered `D1`, `D2`, with `From` set to `Seen`, and it FAILs, even when no spec line names it. The spec's silence is how the defect got through, not a reason to let it pass. On PR #511 the validator wrote twice that Topo showed empty background past its drawn contours, as "observed, not a spec claim", and the session shipped it as a consequence until the operator found it on the preview ([dantotsu](../../docs/dantotsus/a-defect-the-validator-filed-as-an-observation.md)). Notes keep only what is not a defect: a choice between two behaviours that both work, which is the operator's.
 
    Skip the Production strategy section, an observability concern. A spec in the short form has only a goal, a data shape, behaviour sections under any heading, and *Out of scope*. Take one row per behaviour bullet that only a running browser can show (motion, timing, counts of what is seen, layout at a width), which `technical-validator` routes to you. An empty list from a short-form spec is a misreading, not a result.
 3. **Open the app.** `agent-browser open <dev_url>`, `agent-browser wait '<selector>'` on an element the screen renders (a Vite dev server keeps a socket open, so `--load networkidle` never settles), then a 600 ms settle, before any screenshot of an animated UI. Use deterministic seeds where the spec supports them (`?seed=DEADBEEF`).
 4. **For each assertion**, run the browser action that proves it and capture evidence: a screenshot at `<evidence_dir>/<row-id>-<short-slug>.png`, or a one-line note for a deterministic check (URL match, attribute equal, text present). Then:
-   - **Pixel-content check, after every screenshot.** Run `scripts/browser/broken-images.sh` with the screenshot's `--session` flag. A non-zero exit means an `<img>` fell back to its alt text or an SVG `<image>` failed to decode, so the row FAILs and Notes name the broken sources, whatever the DOM says. Compare asserted text verbatim with `textContent`, and asserted placement with `getBoundingClientRect()`.
+   - A hook checks the page after every `agent-browser screenshot`. When it prints `[page-health]`, the row FAILs and Notes quote what it listed. Compare asserted text verbatim with `textContent`, and asserted placement with `getBoundingClientRect()`.
    - Tag the row PASS, FAIL or UNVERIFIABLE with its evidence.
 5. **Walk the edge cases the spec implies**, however much setup they need:
    - Narrow viewports: `agent-browser set viewport <w> <h>`, and re-check the layout claims. At each width, list the elements whose right edge passes the viewport, in each locale the app ships. Write `[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))` to a `.js` file in your scratchpad, and a `.sh` file beside it that runs `agent-browser eval --stdin < <that .js>`, then run `bash <the .sh>`. The worktree guard refuses any `agent-browser eval` typed on the command line, so every page script you run goes through a file the same way. An empty `scrollWidth` excess proves nothing on a page whose `html` hides horizontal overflow, as pragma's does: the element is clipped and the page never scrolls ([dantotsu](../../docs/dantotsus/an-hour-clipped-by-a-page-that-could-not-scroll-sideways.md)).
@@ -107,7 +112,7 @@ Write exactly this layout to `report_path`:
 
 ## Notes
 
-> *One bullet per FAIL or UNVERIFIABLE row, expanding what was observed and what was missing. PASS rows do not need a note.*
+> *One bullet per FAIL or UNVERIFIABLE row, expanding what was observed and what was missing. PASS rows do not need a note. A defect is never a note: it is a `D` row. A bullet that is no row's expansion is a product question, and starts with `Question:`.*
 
 -
 

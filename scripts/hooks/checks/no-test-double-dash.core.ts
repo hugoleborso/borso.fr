@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, PASS, refuse } from '../check.core.ts';
-import { listSimpleCommands } from '../shell-command.core.ts';
+import { listShellCalls } from '../shell-command.core.ts';
 
 const RULE = 'no-test-double-dash';
 const TEST_SCRIPT = /^test(:[a-z0-9-]+)?$/u;
@@ -21,14 +21,14 @@ export const noTestDoubleDash: Check = {
   run(input) {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
-    const commands = listSimpleCommands(command);
-    if (!commands.some(({ name, args }) => name === 'pnpm' && isPassingDoubleDashToTest(args)))
+    const pnpmCalls = listShellCalls(command).filter(({ name }) => name === 'pnpm');
+    if (!pnpmCalls.some(({ words }) => isPassingDoubleDashToTest(words.map(({ value }) => value))))
       return PASS;
     return refuse(RULE, 'passed -- to a pnpm test script, which makes Vitest run every file', [
       'pnpm passes the -- on to Vitest, which then drops your file filter and runs every file.',
       'Drop the --:',
       '  pnpm --filter <pkg> run test:e2e <files>',
-      'Or call Vitest with its project:',
+      'Or, outside back-e2e, whose setup needs the DATABASE_URL the script exports, call Vitest:',
       '  pnpm exec vitest run --project <name> <files>',
     ]);
   },

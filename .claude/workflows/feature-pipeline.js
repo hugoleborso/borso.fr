@@ -131,9 +131,10 @@ const VISUAL_SETUP_SCHEMA = verdictSchema(
     reportPath: { type: 'string' },
     evidenceDir: { type: 'string' },
     failUrl: { type: 'string' },
+    rowsToCheck: { type: 'string' },
     designPath: { type: 'string' },
   },
-  ['devUrl', 'reportPath', 'evidenceDir', 'failUrl'],
+  ['devUrl', 'reportPath', 'evidenceDir', 'failUrl', 'rowsToCheck'],
 );
 const REVIEW_SCHEMA = verdictSchema(
   {
@@ -274,7 +275,7 @@ async function implement(task, previousReport, patch) {
       'The spec and the plan say what to build, so this brief restates neither. What no gate holds:',
       '- before writing code, name the goal, the smallest change that meets it, and the data shape with its organising structure;',
       '- before a new file, run `scripts/blueprint.sh show <id>` with the blueprint id the plan names for it, copy that shape and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file under apps/ in a layer whose files mostly carry a marker;',
-      '- after a screenshot of changed UI, run `scripts/browser/broken-images.sh`. A non-zero exit means the slice is not done;',
+      '- a hook checks the page after each `agent-browser screenshot` of changed UI. When it prints `[page-health]`, the slice is not done;',
       `- test only what changed, with \`pnpm --filter ${workspace} exec vitest run --project core --changed ${work.head}\` and, for an api/ or domain/ change, \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`;`,
       '- the lint gate has two halves and you run both on the files you changed: `pnpm exec oxlint --type-aware <files>` and `node_modules/.bin/oxfmt --check <files>`.',
       '',
@@ -382,7 +383,8 @@ async function review(kind, run, previousReport) {
           `Prepare the visual validation of ${specPath}, in the shared checkout ${start.checkout}. Follow steps 2 to 4 of .claude/skills/visual-validation/SKILL.md and dispatch nothing.`,
           '',
           `- Start the dev server of each app the spec asserts on, with \`scripts/dev-server.sh start <app> --as ${label}\`. Return as devUrl every URL it prints with the seeded sign-in.`,
-          `- Build the run paths under ${start.checkout}/${validationDir} with a stamp printed by \`date -u +%Y-%m-%d-%H%M\`. Return reportPath and evidenceDir as absolute paths, and failUrl.`,
+          `- Build the run paths under ${validationDir} with a stamp printed by \`date -u +%Y-%m-%d-%H%M\`. Return reportPath and evidenceDir relative to the repository root, and failUrl. Create neither: the validator writes them in its own worktree.`,
+          `- Return rowsToCheck. It is \`all\` when ${validationDir} holds no visual-validation-*.md at ${work.head}. Otherwise derive the rows as "One full run, then rechecks" of that skill says, and ask nobody.`,
           '- When the spec links a design artifact, save it and return designPath.',
           'Commit nothing.',
         ].join('\n'),
@@ -395,6 +397,7 @@ async function review(kind, run, previousReport) {
       `- report_path: ${setup.reportPath}`,
       `- evidence_dir: ${setup.evidenceDir}`,
       `- fail_url: ${setup.failUrl}`,
+      `- rows_to_check: ${setup.rowsToCheck}`,
       ...(setup.designPath ? [`- design_path: ${setup.designPath}`] : []),
       ...(start.hasDesignBundle
         ? [
@@ -402,22 +405,17 @@ async function review(kind, run, previousReport) {
           ]
         : []),
     ];
-    found = `the report is at ${setup.reportPath} in the shared checkout. Move it to ${validationDir}/ in your worktree, so no untracked copy stays behind. Then, from ${start.checkout}, run \`scripts/dev-server.sh stop <app> --as ${label}\` for each app it started and step 7 of .claude/skills/visual-validation/SKILL.md for each file a FAIL row cites.`;
+    found = `the report and its screenshots are in the validator's worktree, which \`git worktree list\` names. Copy ${setup.reportPath} to the same path in yours, and move ${setup.evidenceDir} to the same path under ${start.checkout}, where it is gitignored. Then, from ${start.checkout}, run \`scripts/dev-server.sh stop <app> --as ${label}\` for each app it started and step 7 of .claude/skills/visual-validation/SKILL.md for each file a FAIL row cites.`;
   }
   await agent(
     [
       `Your brief is the dispatch-brief template in .claude/skills/${skill}/template.md, section 1, with these inputs:`,
       ...inputs,
-      ...(kind === 'technical'
-        ? ['', inWorktree(), 'Commit nothing: write the report and return its path.']
-        : []),
+      '',
+      inWorktree(),
+      'Commit nothing: write the report and return its path.',
     ].join('\n'),
-    {
-      label,
-      phase: phaseTitle,
-      agentType,
-      ...(kind === 'technical' ? { isolation: 'worktree' } : {}),
-    },
+    { label, phase: phaseTitle, agentType, isolation: 'worktree' },
   );
   const isLastRun = run === TWO_RUNS;
   const closed = (await agent(

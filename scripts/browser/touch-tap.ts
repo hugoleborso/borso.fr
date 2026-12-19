@@ -1,5 +1,6 @@
 import {
   closeSession,
+  type CdpSend,
   createSender,
   emulateTouch,
   openSession,
@@ -25,10 +26,11 @@ const USAGE = [
   '         [--port 9222] [--hold <ms>]',
   '',
   'Taps the first visible element matching the CSS selector, or, given text=<name>,',
-  'the innermost one whose aria-label or text is exactly <name>, with a real touch',
-  'through CDP Input.dispatchTouchEvent, on the Chromium listening on --port',
-  '(scripts/phone.sh passes its agent-browser session), with touch emulation on,',
-  'at the viewport the session already has, and prints which events reached it.',
+  'the control (button, link, label, role) around the innermost element whose aria-label',
+  'or text, as written or as rendered (CSS uppercase), is exactly <name>. It waits until nothing',
+  "covers the target's centre, then taps with a real touch",
+  'through CDP Input.dispatchTouchEvent on the Chromium at --port (phone.sh passes its session),',
+  'with touch emulation at the current viewport, and prints which events reached it.',
   'Exits 1 when the tap did not arrive as touch on the element. A longer --hold is a long',
   'press: it prints the page during the hold too, and needs no click on the element.',
   '',
@@ -37,6 +39,9 @@ const USAGE = [
 const PAGE_LEFT = 'the tap navigated away before the page could be read';
 const SETTLE_MILLISECONDS = 300;
 const TOUCH_RADIUS = 12;
+const TAP_TARGET_GLOBAL = '__borsoTapTarget';
+const COVER_WAIT_MILLISECONDS = 5000;
+const COVER_POLL_MILLISECONDS = 100;
 
 function buildPreparationScript(selector: string): string {
   return `(() => {
@@ -44,6 +49,7 @@ function buildPreparationScript(selector: string): string {
     const target = firstVisible(${JSON.stringify(selector)});
     if (target === undefined) return null;
     target.scrollIntoView({ block: 'center' });
+    window.${TAP_TARGET_GLOBAL} = target;
     ${RESET_PROBE_SCRIPT}
     for (const type of ['pointerdown', 'touchstart', 'touchend', 'click']) {
       document.addEventListener(type, (event) => {
@@ -57,6 +63,25 @@ function buildPreparationScript(selector: string): string {
     const box = target.getBoundingClientRect();
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   })()`;
+}
+
+const COVER_SCRIPT = `(() => {
+  const target = window.${TAP_TARGET_GLOBAL};
+  const box = target.getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  if (hit !== null && target.contains(hit)) return null;
+  if (target.closest('[inert]') !== null) return 'an inert ancestor: a modal is open, so tap body to tap outside it';
+  return hit === null ? 'nothing' : hit.outerHTML.slice(0, 160);
+})()`;
+
+async function waitUntilUncovered(send: CdpSend): Promise<void> {
+  let cover: unknown = null;
+  for (let waited = 0; waited <= COVER_WAIT_MILLISECONDS; waited += COVER_POLL_MILLISECONDS) {
+    cover = await send('Runtime.evaluate', { expression: COVER_SCRIPT, returnByValue: true });
+    if (cover === null) return;
+    await pause(COVER_POLL_MILLISECONDS);
+  }
+  throw new Error(`the target's centre stayed covered by ${String(cover)}`);
 }
 
 async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
@@ -83,6 +108,7 @@ async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
       }),
     );
     if (point === null) throw new Error(`no visible element matches ${options.selector}`);
+    await waitUntilUncovered(send);
     const touchPoint = { ...point, radiusX: TOUCH_RADIUS, radiusY: TOUCH_RADIUS, force: 1 };
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint] });
     await pause(options.holdMilliseconds);

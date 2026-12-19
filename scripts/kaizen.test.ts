@@ -199,20 +199,26 @@ describe('kaizen.sh log', () => {
     },
   );
 
-  it("keeps a worktree agent's lines in its own file, so merging its branch back meets no conflict", () => {
+  it("writes a worktree agent's line into the log of the checkout it came from, never a file of its throwaway branch", () => {
     const repository = onBranch('claude/some-feature');
     const worktree = join(repository.directory, 'agent-worktree');
-    repository.git('worktree', 'add', '-q', '-b', 'worktree-agent-1', worktree);
+    repository.git('worktree', 'add', '-q', '-b', 'worktree-agent-x', worktree);
 
-    repository.kaizen(repository.directory, 'log', '--where', 'main', 'the main session saw this');
-    repository.kaizen(worktree, 'log', '--from', 'agent', '--where', 'wt', 'the agent saw that');
-    repository.git('-C', worktree, 'commit', '-q', '-am', 'agent');
-    repository.git('commit', '-q', '-am', 'main');
-    repository.git('merge', '-q', '--no-edit', 'worktree-agent-1');
+    expect(repository.kaizen(worktree, 'log', '--from', 'agent', ...SEEN).status).toBe(0);
+    expect(readFileSync(join(repository.directory, FRICTION_LOG), 'utf8')).toContain(
+      '`agent` the list carries a count',
+    );
+    expect(existsSync(join(worktree, 'docs/kaizen/worktree-agent-x.md'))).toBe(false);
+  });
 
-    expect(repository.git('show', `HEAD:${FRICTION_LOG}`)).toContain('the main session saw this');
-    expect(repository.git('show', 'HEAD:docs/kaizen/worktree-agent-1.md')).toContain(
-      '`agent` the agent saw that',
+  it("writes a validator's line from a worktree on no branch into the log of the checkout it came from", () => {
+    const repository = onBranch('claude/some-feature');
+    const worktree = join(repository.directory, 'validator-worktree');
+    repository.git('worktree', 'add', '-q', '--detach', worktree);
+
+    expect(repository.kaizen(worktree, 'log', '--from', 'validator', ...SEEN).status).toBe(0);
+    expect(readFileSync(join(repository.directory, FRICTION_LOG), 'utf8')).toContain(
+      '`validator` the list carries a count',
     );
   });
 });

@@ -458,11 +458,12 @@ review.
   has nothing staged.
 - `script:scripts/pr/check-feature-records.ts` fails a pull request that
   changes code under `apps/<app>/api/` or `apps/<app>/site/` when its branch
-  does not add or change a `spec/spec.md`, a `plan/plan.md` and the matching
-  report under `docs/features/<app>/` or `docs/features/meta/`: a
-  technical-validation report for an API, a visual-validation report for a
-  site. The newest technical report must name, on its `Reviewed:` line, a
-  commit that is an ancestor of the head. A file whose comments alone changed
+  does not add or change a `spec/spec.md` and the matching reports under
+  `docs/features/<app>/` or `docs/features/meta/`: a technical-validation
+  report for any of that code, and a visual-validation report as well for a
+  site. It asks for no `plan/plan.md`, because a `/route` Tier 1 change walks
+  its spec and writes none. The newest technical report must name, on its
+  `Reviewed:` line, a commit that is an ancestor of the head. A file whose comments alone changed
   is not counted, and neither is a site test or a site markdown file. It runs
   in CI only, in the `commitlint` job. A pre-push refusal would strand
   unvalidated work in a hosted container that is lost when it stops. The hook

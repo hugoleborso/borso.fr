@@ -23,7 +23,7 @@ import { readReportedEvent, type RecordedInputEvent, type TapPoint } from './tou
 
 const USAGE = [
   'usage: pnpm exec tsx scripts/browser/touch-drag.ts --from <target> (--to <target> | --by <dx>,<dy>)',
-  '         [--steps 8]',
+  '         [--steps 8] [--hold 60]',
   '         [--page <url part>] [--port 9222]',
   '',
   'Drags with a real touch through CDP Input.dispatchTouchEvent, on the Chromium',
@@ -32,11 +32,13 @@ const USAGE = [
   'visible --from match, --steps touchMove events, touchEnd at the centre of the',
   'first visible --to match, or --by CSS pixels away from where it started (a',
   'swipe, such as --by -120,0). A target is a CSS selector, or text=<name> for',
-  'the innermost element whose aria-label or text is exactly <name>. Prints which events reached the page. Exits 1',
+  'the innermost element whose aria-label or text, as written or as rendered (CSS uppercase), is exactly <name>.',
+  'Prints which events reached the page. Exits 1',
   'unless a touchstart reached --from, a touchmove and a touchend fired, no',
   'pointercancel said the browser took the gesture to pan, and, with --to, the',
   'touch lifted over --to. A --by swipe accepts a pointercancel: touch events',
   'still reach the page, so read the page back for whether it acted.',
+  '--hold keeps the touch down that many ms, to screenshot the page mid-gesture.',
   'Whether the page acted on the drag is yours to read back.',
   '',
 ].join('\n');
@@ -144,7 +146,7 @@ async function didDragArriveAsTouch(options: TouchDragOptions): Promise<boolean>
         touchPoints: [toTouchPoint(point)],
       });
     }
-    await pause(TOUCH_STEP_MILLISECONDS);
+    await pause(options.holdMilliseconds);
     const isLiftOverDestination =
       options.offset !== null ||
       isOverDestination(

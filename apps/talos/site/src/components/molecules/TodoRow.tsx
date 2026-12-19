@@ -99,7 +99,7 @@ export function TodoRow({
   const isSwipingRight = press.swipeOffset > 0;
   const isSwipingLeft = press.swipeOffset < 0;
   return (
-    <li className="relative overflow-hidden border-b border-line last:border-b-0">
+    <li className="relative overflow-x-clip border-b border-line last:border-b-0">
       <span
         aria-hidden="true"
         className={composeClassName(

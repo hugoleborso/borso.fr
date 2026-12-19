@@ -54,8 +54,10 @@ branch has no diff, or when the change is documentation only.
    to that report's `Reviewed:` SHA, and gets its own round 2.
 7. **Dispatch the `technical-validator` agent** with `spec_path`,
    `plan_path`, `base_ref`, `app_pkg`, `report_path`, `round`, and
-   `previous_report` on round 2. A hook moves it into its own worktree, reset
-   onto this checkout's commit, so its probes never reach a dev server and
+   `previous_report` on round 2, and `isolation: "worktree"`. The worktree
+   starts on `origin/main`, so the brief tells the agent to reset onto this
+   checkout's branch. The `worktree-agent-starts-on-branch` hook refuses a
+   brief without that line and prints it to paste. Its probes never reach a dev server and
    you may keep working here meanwhile. Commit first: it reviews only what is
    committed. It cannot write outside that worktree, so it writes
    `report_path` there.
@@ -83,6 +85,10 @@ Be skeptical: a reviewer that read the diff cold is often wrong about intent.
 After round 1 with blocking findings, fix them and run round 2. After round 2,
 any blocking finding still open goes to the operator with the report. Never
 run a third round, because each round rereads code nobody changed.
+
+## When auto mode refuses the dispatch
+
+Do as [`/visual-validation`](../visual-validation/SKILL.md) says for the same refusal.
 
 ## Verdict acceptance + PR disclosure
 

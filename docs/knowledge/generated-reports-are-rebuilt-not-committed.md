@@ -18,9 +18,10 @@ decision and its measurements.
 
 An input is something a person wrote or accepted that no command can recompute.
 The committed inputs are `docs/standards/convention-baseline.json` (a count
-accepted with `--accept`), `docs/standards/blueprint-subjects.json` (the symbol
-each `@FollowsBlueprint` marker was accepted against) and the CloudFormation
-template snapshots, whose diff is the review artefact. Everything else a
+accepted with `--accept`) and the CloudFormation template snapshots, whose diff
+is the review artefact. The symbol each `@FollowsBlueprint` marker names is not
+recorded anywhere: `blueprint-indexing.ts --check` reads it from each changed
+file at the merge base with `origin/main`. Everything else a
 generator writes is listed in `.gitignore`.
 
 ## What follows from it

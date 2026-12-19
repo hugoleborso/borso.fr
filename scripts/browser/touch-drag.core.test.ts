@@ -173,17 +173,19 @@ describe('parseTouchDragArguments', () => {
       toSelector: '',
       offset: { x: -120, y: 8 },
       steps: 8,
+      holdMilliseconds: 60,
       port: 9222,
       pageUrlPart: '',
     });
   });
 
-  it('defaults to eight steps on CDP 9222, on whichever page comes first', () => {
+  it('defaults to eight steps and a 60 ms hold on CDP 9222, on whichever page comes first', () => {
     expect(parseTouchDragArguments(['--from', '#a', '--to', '#b'])).toStrictEqual({
       fromSelector: '#a',
       toSelector: '#b',
       offset: null,
       steps: 8,
+      holdMilliseconds: 60,
       port: 9222,
       pageUrlPart: '',
     });
@@ -198,6 +200,8 @@ describe('parseTouchDragArguments', () => {
         '[data-square="e4"]',
         '--steps',
         '12',
+        '--hold',
+        '3000',
         '--port',
         '9333',
         '--page',
@@ -208,6 +212,7 @@ describe('parseTouchDragArguments', () => {
       toSelector: '[data-square="e4"]',
       offset: null,
       steps: 12,
+      holdMilliseconds: 3000,
       port: 9333,
       pageUrlPart: 'localhost:5173',
     });

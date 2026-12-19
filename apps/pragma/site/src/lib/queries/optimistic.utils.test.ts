@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { reorderById, replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+import {
+  reorderById,
+  replaceChangedFields,
+  replaceEntityById,
+  settleTemporaryEntity,
+} from './optimistic.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('replaceEntityById', () => {
@@ -29,6 +34,18 @@ describe('replaceEntityById', () => {
 
   it('leaves an empty list empty', () => {
     expect(replaceEntityById([], 'first', (entity) => entity)).toStrictEqual([]);
+  });
+});
+
+describe('replaceChangedFields', () => {
+  it('takes the fields of the change from the source, and keeps the others', () => {
+    const shown = { id: 'first', name: 'Le Klub', capacity: 80 };
+    const answered = { id: 'first', name: 'Le Sous', capacity: 50 };
+    expect(replaceChangedFields(shown, answered, { name: 'Le Sous ' })).toStrictEqual({
+      id: 'first',
+      name: 'Le Sous',
+      capacity: 80,
+    });
   });
 });
 

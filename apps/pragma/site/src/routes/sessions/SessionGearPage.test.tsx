@@ -1,10 +1,12 @@
+import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
@@ -26,7 +28,7 @@ const CONCERT = {
   preparedConcertId: null,
 };
 
-interface GearItemShape {
+interface GearItemShape extends GearPlacement {
   readonly id: string;
   readonly sessionId: string;
   readonly label: string;
@@ -48,6 +50,7 @@ function gearItem(
     status,
     memberId,
     position,
+    ...UNPLACED_GEAR,
   };
 }
 
@@ -67,12 +70,19 @@ interface GearApi {
   readonly copySource: object | null;
   readonly gearStatus?: number;
   readonly writeStatus?: number;
+  readonly writeAnswers?: readonly Promise<Response>[];
 }
 
 const activeStubs: FetchStub[] = [];
 
 function readChanges(body: unknown): object {
   return typeof body === 'object' && body !== null ? body : {};
+}
+
+function readShownRows(): (string | null)[] {
+  return screen
+    .getAllByRole('button', { name: /^Show / })
+    .map((row) => row.getAttribute('aria-label'));
 }
 
 function stubGearApi(api: GearApi): RecordedWrite[] {
@@ -82,9 +92,12 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
     if (request.method !== 'GET') {
       const body: unknown = request.method === 'DELETE' ? null : await request.clone().json();
       writes.push({ method: request.method, path, body });
+      const answer = api.writeAnswers?.[writes.length - 1];
+      if (answer !== undefined) return await answer;
       if (api.writeStatus !== undefined) return jsonResponse({ error: 'boom' }, api.writeStatus);
       if (path.endsWith('/copy')) return jsonResponse({ items: [MULTIPRISE] }, 201);
-      return jsonResponse({ item: { ...MULTIPRISE, ...readChanges(body) } }, 201);
+      const written = api.items.find((item) => path.endsWith(item.id)) ?? MULTIPRISE;
+      return jsonResponse({ item: { ...written, ...readChanges(body) } }, 201);
     }
     if (path === `/api/sessions/${CONCERT_ID}`) return jsonResponse({ session: CONCERT });
     if (path === `/api/gear-items/${CONCERT_ID}`) {
@@ -116,6 +129,34 @@ function sectionTitled(title: string): HTMLElement {
   const section = screen.getByRole('heading', { name: new RegExp(`^${title}`) }).closest('section');
   if (section === null) throw new Error(`no section ${title}`);
   return section;
+}
+
+function readInstalledCheckbox(label: string): HTMLInputElement {
+  return screen.getByRole<HTMLInputElement>('checkbox', { name: `${label}: installed` });
+}
+
+function tick(label: string): void {
+  fireEvent.click(readInstalledCheckbox(label));
+}
+
+function isTicked(label: string): boolean {
+  return readInstalledCheckbox(label).checked;
+}
+
+async function openEditSheet(label: string): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: `Show ${label}` }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  return await screen.findByRole('dialog', { name: 'Edit the item' });
+}
+
+function readChannelField(sheet: HTMLElement): HTMLSelectElement {
+  return within(sheet).getByRole<HTMLSelectElement>('combobox', { name: 'Channel' });
+}
+
+function listChannelOptions(sheet: HTMLElement): (string | null)[] {
+  return within(readChannelField(sheet))
+    .getAllByRole('option')
+    .map((option) => option.textContent);
 }
 
 // @FollowsBlueprint test-component-render
@@ -221,6 +262,23 @@ describe('the gear page of a concert', () => {
     });
   });
 
+  it('adds an item on a channel, which then shows on the Channels tab', async () => {
+    const writes = stubGearApi({ items: [], copySource: null });
+    renderGearPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add an item' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
+    fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'SM58' } });
+    fireEvent.change(readChannelField(sheet), { target: { value: 'lead-voice-mic' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(writes[0]).toMatchObject({
+      method: 'POST',
+      body: { label: 'SM58', stageObject: 'lead-voice-mic' },
+    });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+    expect(screen.getByRole('button', { name: /SM58/ })).toBeTruthy();
+  });
+
   it('keeps the sheet and its text open when the item cannot be saved', async () => {
     stubGearApi({ items: [], copySource: null, writeStatus: 400 });
     renderGearPage();
@@ -252,5 +310,243 @@ describe('the gear page of a concert', () => {
     stubGearApi({ items: [], copySource: null, gearStatus: 404 });
     renderGearPage();
     expect(await screen.findByText('This session is no longer in the schedule.')).toBeTruthy();
+  });
+
+  describe('with gear placed on the stage', () => {
+    const MIC = {
+      ...gearItem(0, 'Micro voix', 'have', BORSO.id),
+      stageObject: 'lead-voice-mic',
+      model: 'Micro dynamique',
+      placement: 'Au centre',
+      note: 'Tester le larsen',
+    } as const;
+    const CABLE = { ...gearItem(1, 'XLR 3', 'to_find'), stageObject: 'cable-3' } as const;
+    const CONSOLE = {
+      ...gearItem(2, 'Console', 'asked_of_venue'),
+      stageObject: 'console',
+      isInstalled: true,
+      note: 'La piste 5 est HS',
+    } as const;
+    const LIGHTS = {
+      ...gearItem(3, 'Lumières', 'asked_of_venue'),
+      stageObject: 'stage-lights',
+    } as const;
+    const STAGED = [MIC, CABLE, CONSOLE, LIGHTS];
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('counts what is installed per holder, without what is fixed to the venue', async () => {
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      await screen.findByRole('button', { name: 'Borso: 0 installed out of 1' });
+      expect(screen.getByRole('button', { name: 'Cosyn: 0 installed out of 0' })).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: 'Punk Paradise: 1 installed out of 1' }),
+      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Nobody: 0 installed out of 1' })).toBeTruthy();
+      expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
+    });
+
+    it('filters by holder and hides what is installed', async () => {
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      const venue = await screen.findByRole('button', { name: /^Punk Paradise: / });
+      fireEvent.click(venue);
+      expect(readShownRows()).toEqual(['Show Console']);
+      fireEvent.click(screen.getByRole('button', { name: 'Hide installed' }));
+      expect(screen.getByText('Nothing to show.')).toBeTruthy();
+      fireEvent.click(venue);
+      expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3']);
+    });
+
+    it('writes who has an item and whether it is installed, each on its own', async () => {
+      const writes = stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.change(await screen.findByRole('combobox', { name: 'Who has XLR 3' }), {
+        target: { value: COSYN.id },
+      });
+      await waitFor(() => expect(writes).toHaveLength(1));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Micro voix: installed' }));
+      await waitFor(() => expect(writes).toHaveLength(2));
+      expect(writes.map((write) => [write.method, write.path, write.body])).toEqual([
+        [
+          'PUT',
+          `/api/gear-items/${CONCERT_ID}/${CABLE.id}`,
+          { status: 'have', memberId: COSYN.id },
+        ],
+        ['PUT', `/api/gear-items/${CONCERT_ID}/${MIC.id}`, { isInstalled: true }],
+      ]);
+    });
+
+    it('opens the card of an item, walks to what it is connected to, and comes back', async () => {
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('button', { name: 'Show Micro voix' }));
+      const card = screen.getByRole('article', { name: 'Micro voix' });
+      expect(within(card).getByText('Channel 3')).toBeTruthy();
+      expect(within(card).getByText('Au centre')).toBeTruthy();
+      expect(within(card).getByText('Tester le larsen')).toBeTruthy();
+      fireEvent.click(within(card).getByRole('button', { name: /XLR 3/ }));
+      const cable = screen.getByRole('article', { name: 'XLR 3' });
+      expect(within(cable).getByText(/^About \d+ m, with no slack$/)).toBeTruthy();
+      fireEvent.click(within(cable).getByRole('button', { name: 'The whole list' }));
+      expect(readShownRows()).toHaveLength(3);
+    });
+
+    it('writes from the card, and opens the edit sheet', async () => {
+      const writes = stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('button', { name: 'Show Micro voix' }));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Who has Micro voix' }), {
+        target: { value: 'asked_of_venue' },
+      });
+      await waitFor(() => expect(writes).toHaveLength(1));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Micro voix: installed' }));
+      await waitFor(() => expect(writes).toHaveLength(2));
+      expect(writes.map((write) => write.body)).toEqual([
+        { status: 'asked_of_venue', memberId: null },
+        { isInstalled: true },
+      ]);
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      expect(await screen.findByRole('dialog', { name: 'Edit the item' })).toBeTruthy();
+    });
+
+    it('offers no channel another item holds, and keeps the edited item its own', async () => {
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      const consoleSheet = await openEditSheet('Console');
+      expect(listChannelOptions(consoleSheet)).not.toContain('3 · Lead vocal mic');
+      fireEvent.click(within(consoleSheet).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'The whole list' }));
+      const micSheet = await openEditSheet('Micro voix');
+      expect(listChannelOptions(micSheet)).toContain('3 · Lead vocal mic');
+      expect(readChannelField(micSheet).value).toBe('lead-voice-mic');
+    });
+
+    it('saves an item off the patch without moving it when the channel is left alone', async () => {
+      const writes = stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      const sheet = await openEditSheet('Console');
+      expect(readChannelField(sheet).value).toBe('none');
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]?.body).toStrictEqual({
+        label: 'Console',
+        status: 'asked_of_venue',
+        memberId: null,
+      });
+    });
+
+    it('clears the place of an item taken off its channel', async () => {
+      const writes = stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      const sheet = await openEditSheet('Micro voix');
+      fireEvent.change(readChannelField(sheet), { target: { value: 'none' } });
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]?.body).toMatchObject({ stageObject: null });
+    });
+
+    it('lists the channels without the stage, each opening its item on the stage', async () => {
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+      expect(screen.getByText('La piste 5 est HS')).toBeTruthy();
+      expect(screen.queryByRole('region', { name: 'Stage in 3D' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /Micro voix/ }));
+      expect(screen.getByRole('article', { name: 'Micro voix' })).toBeTruthy();
+      expect(screen.getByRole('region', { name: 'Stage in 3D' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'The whole list' }));
+      expect(screen.getByRole('tab', { name: 'Gear', selected: true })).toBeTruthy();
+    });
+
+    it('copies the channels as plain text, and says so', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Copy the channels' }));
+      expect(await screen.findByText('Channels copied.')).toBeTruthy();
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Channels · Concert · .+ · Punk Paradise\nLa piste 5 est HS\n\n3 · Micro voix \(Micro dynamique\)$/,
+        ),
+      );
+    });
+
+    it('says the browser refused the copy', async () => {
+      const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Copy the channels' }));
+      expect(await screen.findByText('The browser refused to copy.')).toBeTruthy();
+    });
+
+    it('keeps a second change on screen while the first one answers', async () => {
+      const answers = [deferred<Response>(), deferred<Response>()];
+      const writes = stubGearApi({
+        items: STAGED,
+        copySource: null,
+        writeAnswers: answers.map((answer) => answer.promise),
+      });
+      renderGearPage();
+      fireEvent.change(await screen.findByRole('combobox', { name: 'Who has XLR 3' }), {
+        target: { value: COSYN.id },
+      });
+      tick('XLR 3');
+      await waitFor(() => expect(isTicked('XLR 3')).toBe(true));
+      answers[0]?.resolve(jsonResponse({ item: { ...CABLE, status: 'have', memberId: COSYN.id } }));
+      await waitFor(() => expect(writes).toHaveLength(2));
+      expect(isTicked('XLR 3')).toBe(true);
+    });
+
+    it('takes back the write that failed alone, and says so', async () => {
+      const answers = [deferred<Response>(), deferred<Response>()];
+      const writes = stubGearApi({
+        items: STAGED,
+        copySource: null,
+        writeAnswers: answers.map((answer) => answer.promise),
+      });
+      renderGearPage();
+      await screen.findByRole('checkbox', { name: 'Micro voix: installed' });
+      tick('Micro voix');
+      tick('XLR 3');
+      await waitFor(() => expect(isTicked('XLR 3')).toBe(true));
+      answers[0]?.resolve(jsonResponse({ error: 'boom' }, 500));
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      await waitFor(() => expect(writes).toHaveLength(2));
+      expect([isTicked('Micro voix'), isTicked('XLR 3')]).toEqual([false, true]);
+    });
+
+    it('says no channel is set, and offers no copy, when nothing on stage takes a channel', async () => {
+      stubGearApi({ items: [LIGHTS], copySource: null });
+      renderGearPage();
+      fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
+      expect(screen.getByText('No channel is set for this concert yet.')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Copy the channels' })).toBeNull();
+    });
+
+    it('keeps the list when the device cannot draw the stage', async () => {
+      stubGearApi({ items: STAGED, copySource: null });
+      renderGearPage();
+      expect(
+        await screen.findByText('This device cannot draw the stage in 3D. The list works.'),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Names' }));
+      expect(screen.getByRole('button', { name: 'Names' }).getAttribute('aria-pressed')).toBe(
+        'false',
+      );
+      expect(readShownRows()).toHaveLength(3);
+    });
   });
 });

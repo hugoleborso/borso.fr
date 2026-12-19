@@ -18,6 +18,12 @@ describe('isoLocal', () => {
     const date = new Date(2026, 11, 31, 23, 59);
     expect(isoLocal(date)).toBe('2026-12-31T23:59');
   });
+
+  it('pads a year still being typed to four digits', () => {
+    const date = new Date(2026, 11, 15, 22, 0);
+    date.setFullYear(2);
+    expect(isoLocal(date)).toBe('0002-12-15T22:00');
+  });
 });
 
 describe('defaultStartsAt / defaultEndsAt', () => {

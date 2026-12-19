@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { seedAdminCredentials, truncateAllTables } from '../../../test/database-utils';
+import { TEST_ORGANISER_EMAIL, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
 import { findEditionBySlug } from '../edition/edition.repository';
+import { smoothedElevationGainMeters } from '../helpers/geo/geo.core';
 import { listRunnersForEdition } from '../runner/runner.repository';
 
 const TEST_SEED_FLAG = 'ALLOW_TEST_SEED';
@@ -13,19 +14,12 @@ async function seed(fixture: string) {
   });
 }
 
-const VALIDATOR_ADDRESS = '198.51.100.90';
-const LOGIN_BUDGET = 5;
-
-async function loginWithWrongPin() {
-  return createApp().request(
-    '/api/admin/auth/login',
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ pin: 'totallywrong' }),
-    },
-    { event: { requestContext: { http: { sourceIp: VALIDATOR_ADDRESS } } } },
-  );
+async function signInAsTestAccount(email: string) {
+  return createApp().request('/api/__test/sign-in', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ subject: 'google-sub-validator', email, displayName: 'Validator' }),
+  });
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -57,7 +51,9 @@ describe('__test/test-seed.controller', () => {
     const response = await seed('race-down-to-one-survivor');
     expect(response.status).toBe(200);
     const edition = await findEditionBySlug('lepin-2026');
-    expect(edition).not.toBeNull();
+    const elevations = edition?.gpx.trackJson.pointElevations ?? [];
+    expect(elevations).toHaveLength(edition?.gpx.trackJson.points.length ?? -1);
+    expect(smoothedElevationGainMeters(elevations)).toBe(edition?.gpx.elevationGainMeters);
     const runners = await listRunnersForEdition('lepin-2026');
     expect(runners.length).toBeGreaterThanOrEqual(3);
   });
@@ -69,14 +65,35 @@ describe('__test/test-seed.controller', () => {
     expect(edition).not.toBeNull();
   });
 
-  it('lets a validator reopen the admin sign-in after exhausting its budget', async () => {
-    await seedAdminCredentials();
-    for (let attempt = 0; attempt < LOGIN_BUDGET; attempt += 1) {
-      await loginWithWrongPin();
-    }
-    expect((await loginWithWrongPin()).status).toBe(429);
-    const reset = await createApp().request('/api/__test/rate-limits/reset', { method: 'POST' });
-    expect(reset.status).toBe(200);
-    expect((await loginWithWrongPin()).status).toBe(401);
+  it('finishes the live race edition when registration-open is seeded, so the 2027 edition becomes current', async () => {
+    expect((await seed('race-down-to-one-survivor')).status).toBe(200);
+    expect((await findEditionBySlug('lepin-2026'))?.status).toBe('live');
+
+    expect((await seed('registration-open')).status).toBe(200);
+
+    expect((await findEditionBySlug('lepin-2026'))?.status).toBe('finished');
+    const current = await createApp().request('/api/editions/current');
+    expect(await current.json()).toMatchObject({ edition: { slug: 'lepin-2027' } });
+  });
+
+  it('seeds registration-open on an empty database', async () => {
+    expect((await seed('registration-open')).status).toBe(200);
+    expect(await findEditionBySlug('lepin-2026')).toBeNull();
+  });
+
+  it('signs a validator in without Google and answers the account behind the cookie', async () => {
+    process.env.ORGANISER_BOOTSTRAP_EMAILS = TEST_ORGANISER_EMAIL;
+    const signIn = await signInAsTestAccount(TEST_ORGANISER_EMAIL);
+    expect(signIn.status).toBe(200);
+    const cookie = signIn.headers.get('set-cookie')?.split(';')[0] ?? '';
+    expect(cookie).toMatch(/^lastloop_session=/);
+    const signedInAnswer = await createApp().request('/api/auth/me', { headers: { cookie } });
+    expect(await signedInAnswer.json()).toMatchObject({
+      account: { email: TEST_ORGANISER_EMAIL, isOrganiser: true },
+    });
+  });
+
+  it('answers 400 on a test sign-in without a valid email', async () => {
+    expect((await signInAsTestAccount('not-an-email')).status).toBe(400);
   });
 });

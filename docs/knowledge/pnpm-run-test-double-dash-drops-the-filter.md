@@ -1,5 +1,5 @@
 ---
-summary: '`pnpm run test:e2e -- <path>` passes the `--` on to Vitest, which then ignores the path and runs every file; write `pnpm run test:e2e <path>` or call `pnpm exec vitest run --project <name> <path>`.'
+summary: '`pnpm run test:e2e -- <path>` passes the `--` on to Vitest, which then ignores the path and runs every file; write `pnpm run test:e2e <path>` or call `pnpm exec vitest run --project <name> <path>`, except for `back-e2e`, whose globalSetup needs the `DATABASE_URL` only the script exports.'
 triggers:
   commands:
     - 'pnpm\b[^|;&]*\brun\s+test(:[a-z0-9-]+)?\s+--\s'

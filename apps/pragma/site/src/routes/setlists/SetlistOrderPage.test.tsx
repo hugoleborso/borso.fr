@@ -9,7 +9,15 @@ function SessionProbe(): JSX.Element {
   return <p>{`${location.search} by ${useNavigationType()}`}</p>;
 }
 
+interface SeededSong {
+  readonly id: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly tonalityStart: string | null;
+}
+
 const order = vi.hoisted(() => ({
+  songs: new Array<SeededSong>(),
   entries: {
     data: {
       entries: [
@@ -40,7 +48,7 @@ vi.mock('../../lib/queries/setlist-breaks.queries', () => ({
 }));
 
 vi.mock('../../lib/queries/songs.queries', () => ({
-  useSongsList: () => ({ data: { songs: [] }, isLoading: false }),
+  useSongsList: () => ({ data: { songs: order.songs }, isLoading: false }),
 }));
 
 const { SetlistOrderPage } = await import('./SetlistOrderPage');
@@ -70,6 +78,7 @@ describe('SetlistOrderPage', () => {
     order.entries.isFetchedAfterMount = false;
     order.updateEntry.mockReset();
     order.reorder.mockReset();
+    order.songs = [];
     vi.restoreAllMocks();
   });
 
@@ -205,5 +214,46 @@ describe('SetlistOrderPage', () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
       'The change was not saved. Check the connection and try again.',
     );
+  });
+
+  function seedTwoSongsAndCopyOrder(writeText: ReturnType<typeof vi.fn>): void {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    order.songs = [
+      { id: 'song-1', title: 'Take Five', artist: 'Dave Brubeck', tonalityStart: 'Ebm' },
+      { id: 'song-2', title: 'So What', artist: 'Miles Davis', tonalityStart: null },
+    ];
+    order.entries.isFetchedAfterMount = true;
+    renderPage();
+    const copy = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Copy order',
+    );
+    act(() => {
+      copy?.click();
+    });
+  }
+
+  it('copies the running order with each key, and says so', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    seedTwoSongsAndCopyOrder(writeText);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      '1. Take Five — Dave Brubeck (Ebm)\n2. So What — Miles Davis',
+    );
+    const feedback = container.querySelector('p[role]');
+    expect([feedback?.getAttribute('role'), feedback?.textContent]).toEqual(['status', 'Copied!']);
+  });
+
+  it('says the order could not be copied when the browser refuses', async () => {
+    seedTwoSongsAndCopyOrder(vi.fn().mockRejectedValue(new Error('denied')));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const feedback = container.querySelector('p[role]');
+    expect([feedback?.getAttribute('role'), feedback?.textContent]).toEqual([
+      'alert',
+      'The running order could not be copied to the clipboard.',
+    ]);
   });
 });

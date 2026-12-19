@@ -22,6 +22,11 @@ const itemSchema = z.object({
   status: z.enum(['to_find', 'asked_of_venue', 'have']),
   memberId: z.guid().nullable(),
   position: z.number().int(),
+  isInstalled: z.boolean(),
+  stageObject: z.string().nullable(),
+  model: z.string().nullable(),
+  placement: z.string().nullable(),
+  note: z.string().nullable(),
 });
 const itemEnvelope = z.object({ item: itemSchema });
 const itemsEnvelope = z.object({ items: z.array(itemSchema) });
@@ -162,6 +167,130 @@ describe('gear items controller (back-e2e)', () => {
     expect(remove.status).toBe(200);
     expect(await remove.json()).toEqual({ id: created.item.id, deleted: true });
     expect((await readChecklist(app, cookieHeader, concertId)).items).toHaveLength(1);
+  });
+
+  it('keeps where an item stands on the stage, and starts it not installed', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const concertId = await createConcert(app, cookieHeader, EARLIER_CONCERT_DATE);
+    const stage = {
+      stageObject: 'lead-voice-mic',
+      model: 'Shure SM58',
+      placement: 'Au centre',
+      note: 'Test de larsen',
+    };
+
+    await addItem(app, cookieHeader, concertId, { label: 'Micro', ...stage });
+    await addItem(app, cookieHeader, concertId, { label: 'Sono' });
+
+    expect((await readChecklist(app, cookieHeader, concertId)).items).toMatchObject([
+      { label: 'Micro', isInstalled: false, ...stage },
+      { label: 'Sono', isInstalled: false, stageObject: null, model: null },
+    ]);
+  });
+
+  it('changes where an item stands on the stage', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const concertId = await createConcert(app, cookieHeader, EARLIER_CONCERT_DATE);
+    const created = await readJson(
+      await addItem(app, cookieHeader, concertId, { label: 'Micro' }),
+      itemEnvelope,
+    );
+    const stage = {
+      stageObject: 'bass-voice-mic',
+      model: 'Shure Beta 58',
+      placement: 'À jardin',
+      note: 'Prévoir une bonnette',
+    };
+
+    const changed = await jsonRequest(app, `/api/gear-items/${concertId}/${created.item.id}`, {
+      method: 'PUT',
+      body: stage,
+      cookieHeader,
+    });
+
+    expect(changed.status).toBe(200);
+    expect((await readChecklist(app, cookieHeader, concertId)).items).toMatchObject([
+      { label: 'Micro', isInstalled: false, ...stage },
+    ]);
+  });
+
+  it('copies what the band brings, and leaves the fixed objects of the venue behind', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const earlier = await createConcert(app, cookieHeader, EARLIER_CONCERT_DATE);
+    const later = await createConcert(app, cookieHeader, LATER_CONCERT_DATE);
+    await addItem(app, cookieHeader, earlier, { label: 'Prise', stageObject: 'left-wall-socket' });
+    await addItem(app, cookieHeader, earlier, { label: 'Micro', stageObject: 'lead-voice-mic' });
+    await addItem(app, cookieHeader, earlier, { label: 'Sono' });
+
+    const { copySource } = await readChecklist(app, cookieHeader, later);
+    await jsonRequest(app, `/api/gear-items/${later}/copy`, {
+      method: 'POST',
+      body: { fromSessionId: earlier },
+      cookieHeader,
+    });
+
+    expect(copySource).toMatchObject({ sessionId: earlier, itemCount: 2 });
+    expect((await readChecklist(app, cookieHeader, later)).items).toMatchObject([
+      { label: 'Micro', position: 0 },
+      { label: 'Sono', position: 1 },
+    ]);
+  });
+
+  it('keeps both changes when one member takes an item and another installs it', async () => {
+    const { app, cookieHeader, memberId } = await buildAuthenticatedApp();
+    const concertId = await createConcert(app, cookieHeader, EARLIER_CONCERT_DATE);
+    const created = await readJson(
+      await addItem(app, cookieHeader, concertId, { label: 'Micro' }),
+      itemEnvelope,
+    );
+    const change = async (body: Record<string, unknown>): Promise<Response> =>
+      await jsonRequest(app, `/api/gear-items/${concertId}/${created.item.id}`, {
+        method: 'PUT',
+        body,
+        cookieHeader,
+      });
+
+    const [taken, installed] = await runSecondWhileFirstWaitsOnHold(
+      holdGearItemRow(created.item.id),
+      async () => await change({ status: 'have', memberId }),
+      async () => await change({ isInstalled: true }),
+    );
+
+    expect([taken.status, installed.status]).toEqual([200, 200]);
+    expect((await readChecklist(app, cookieHeader, concertId)).items).toMatchObject([
+      { status: 'have', memberId, isInstalled: true },
+    ]);
+  });
+
+  it('copies the model of an item, and neither its place on the stage nor its installed mark', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const earlier = await createConcert(app, cookieHeader, EARLIER_CONCERT_DATE);
+    const later = await createConcert(app, cookieHeader, LATER_CONCERT_DATE);
+    await addItem(app, cookieHeader, earlier, {
+      label: 'Micro',
+      isInstalled: true,
+      stageObject: 'lead-voice-mic',
+      model: 'Shure SM58',
+      placement: 'Au centre',
+      note: 'Test de larsen',
+    });
+
+    await jsonRequest(app, `/api/gear-items/${later}/copy`, {
+      method: 'POST',
+      body: { fromSessionId: earlier },
+      cookieHeader,
+    });
+
+    expect((await readChecklist(app, cookieHeader, later)).items).toMatchObject([
+      {
+        label: 'Micro',
+        isInstalled: false,
+        stageObject: null,
+        model: 'Shure SM58',
+        placement: null,
+        note: null,
+      },
+    ]);
   });
 
   it('lands a retried create on the same row', async () => {

@@ -526,6 +526,25 @@
     "item": "Item",
     "holderLegend": "Qui l’a",
     "memberHas": "{{name}} l’a",
+    "channelField": {
+      "label": "Piste",
+      "none": "Aucune piste",
+      "sources": {
+        "guitarAmpMic": "Micro de l’ampli guitare",
+        "guitarVoiceMic": "Micro voix guitare",
+        "leadVoiceMic": "Micro voix lead",
+        "drumsVoiceMic": "Micro voix batterie",
+        "kickMic": "Micro grosse caisse",
+        "snareMic": "Micro caisse claire",
+        "bassDi": "DI basse",
+        "bassVoiceMic": "Micro voix basse",
+        "pianoVoiceMic": "Micro voix piano",
+        "keyboard": "Clavier",
+        "guitarReceiver": "Récepteur HF guitare",
+        "centreMonitor": "Retour central",
+        "rightMonitor": "Retour droit"
+      }
+    },
     "cycle": "Changer qui a {{label}}",
     "edit": "Modifier {{label}}",
     "copy": "Reprendre {{source}} · {{count}}",
@@ -533,6 +552,56 @@
     "refusal": {
       "empty": "Nomme l’item.",
       "tooLong": "Ce nom est trop long."
+    },
+    "stage": {
+      "title": "Scène en 3D",
+      "loading": "La scène arrive…",
+      "unavailable": "La 3D ne s’affiche pas sur cet appareil. La liste marche.",
+      "tabsLabel": "Matériel et pistes",
+      "gearTab": "Matériel",
+      "channelsTab": "Pistes",
+      "copyChannels": "Copier les pistes",
+      "channelsHeading": "Pistes · {{concert}}",
+      "channelsCopied": "Pistes copiées.",
+      "copyChannelsFailed": "Le navigateur a refusé la copie.",
+      "noChannels": "Aucune piste n’est encore définie pour ce concert.",
+      "viewsLabel": "Vues de la scène",
+      "views": {
+        "audience": "Public",
+        "top": "Dessus",
+        "guitar": "Guitare",
+        "drums": "Batterie",
+        "piano": "Piano",
+        "bass": "Basse",
+        "console": "Console"
+      },
+      "layersLabel": "Ce que la scène montre",
+      "layers": {
+        "cables": "Câbles",
+        "names": "Noms",
+        "musicians": "Musiciens"
+      },
+      "holdersLabel": "Filtrer par personne",
+      "nobody": "Personne",
+      "venue": "La salle",
+      "tile": "{{name}} : {{installed}} installés sur {{total}}",
+      "hideInstalled": "Masquer l’installé",
+      "installed": "Installé",
+      "isInstalled": "{{label}} : installé",
+      "holderOf": "Qui a {{label}}",
+      "show": "Voir {{label}}",
+      "nothing": "Rien à afficher.",
+      "backToList": "Toute la liste",
+      "placement": "Où",
+      "length": "Longueur",
+      "metres": "Environ {{count}} m, sans marge",
+      "note": "À savoir",
+      "connected": "Relié à",
+      "channel": {
+        "input": "Piste {{channel}}",
+        "aux": "Entrée AUX {{channel}}",
+        "output": "Sortie {{channel}}"
+      }
     },
     "saveFailed": "L’item n’a pas pu être enregistré. Réessaie.",
     "writeFailed": "Le changement n’a pas pu être enregistré. Réessaie.",
@@ -617,7 +686,8 @@
       "tasks": "Tâches",
       "takes": "Prises",
       "details": "Détails",
-      "public": "Page publique"
+      "public": "Page publique",
+      "registrations": "Inscrits"
     },
     "when": {
       "label": "Sessions à afficher",
@@ -635,6 +705,9 @@
     "publicPageSaveFailed": "La page publique n'a pas pu être enregistrée.",
     "registrationsTitle": "Inscrits ({{count}})",
     "registrationsEmpty": "Personne n'est encore inscrit.",
+    "registrationsSearch": "Rechercher un prénom ou un email",
+    "registrationsNoMatch": "Personne ne correspond à « {{query}} ».",
+    "registrationsListLabel": "Liste des inscrits",
     "registrationRemove": "Retirer",
     "registrationRemoveLabel": "Retirer {{name}}",
     "registrationRemoveConfirm": "Retirer {{name}} ({{email}}) de ce concert ? Cette personne sort du tirage au sort. Son morceau souhaité reste au catalogue.",
@@ -645,6 +718,8 @@
     "winnersTitle": "Gagnants",
     "posterReplace": "Remplacer",
     "posterRemove": "Retirer",
+    "posterRemoveConfirm": "Retirer l'affiche de ce concert ? La page publique ne la montre plus.",
+    "posterRemoveTitle": "Retirer l'affiche",
     "posterTypes": "PDF, JPEG, PNG ou WebP",
     "posterCurrent": "Affiche actuelle",
     "prizeLabel": "Lot à gagner",
@@ -1133,6 +1208,7 @@
   },
   "concerts": {
     "pageTitle": "Le prochain concert de pragma",
+    "instagram": "pragma sur Instagram",
     "empty": "Pas de concert prévu pour l'instant. Reviens bientôt !",
     "loadFailed": "Les concerts n'ont pas pu se charger.",
     "venueUnknown": "Lieu à venir",
@@ -1160,7 +1236,14 @@
     "validate": "Valider",
     "signUpSheetTitle": "{{venue}} · {{date}}",
     "calendarShort": "Agenda",
-    "addToCalendar": "Ajouter à mon calendrier",
+    "addToCalendar": "Ajouter à mon agenda",
+    "googleCalendar": "Google Agenda",
+    "nativeCalendar": {
+      "apple": "Calendrier Apple",
+      "outlook": "Outlook",
+      "phone": "Agenda du téléphone",
+      "file": "Fichier agenda (.ics)"
+    },
     "signUpFriend": "Un·e ami·e",
     "signUpFriendLabel": "Inscrire un·e ami·e"
   },

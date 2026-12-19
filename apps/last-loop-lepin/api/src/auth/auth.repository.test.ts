@@ -1,116 +1,269 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  seedAdminCredentials,
-  TEST_ADMIN_PIN_SCRYPT_HASH,
-  truncateAllTables,
-} from '../../../test/database-utils';
+import { truncateAllTables } from '../../../test/database-utils';
+import { getDatabase } from '../database/client';
 import {
   createSession,
-  deleteAllBuckets,
-  deleteBucket,
+  deleteAccountSessions,
+  findAccountIdOfGoogleSubject,
+  isEmailHeldByGoogleAccount,
   deleteSession,
-  findAdminPinHash,
-  incrementBucket,
-  findValidSession,
+  didUpdateAccountProfile,
+  findAccountWithProfile,
+  findSessionAccount,
+  listAccountSummaries,
   purgeExpiredSessions,
+  runInOneTransaction,
+  upsertGoogleAccount,
 } from './auth.repository';
+import {
+  countSignInAttempt,
+  deletePasswordCredential,
+  didClaimPasswordCredential,
+  findPasswordCredential,
+  forgetSignInAttempts,
+  insertPasswordAccount,
+  type NewPasswordAccount,
+  purgeEndedSignInWindows,
+  replacePassword,
+  replaceVerifiedPassword,
+} from './password-account.repository';
+
+const NOW = new Date('2027-01-17T11:00:00Z');
+const ONE_MINUTE_MILLISECONDS = 60_000;
+const CAMILLE = { id: 'google-sub-camille', email: 'camille@example.fr', displayName: 'Camille' };
+const CAMILLE_GOOGLE = { ...CAMILLE, googleSubject: CAMILLE.id };
+const LOU_ACCOUNT: NewPasswordAccount = {
+  identity: { id: 'uuid-1', email: 'lou@example.fr', displayName: 'Lou' },
+  passwordHash: 'h1',
+};
+
+async function didCreatePasswordAccount(account: NewPasswordAccount): Promise<boolean> {
+  return runInOneTransaction(async (executor) => {
+    if (!(await didClaimPasswordCredential(executor, account, NOW))) return false;
+    await insertPasswordAccount(executor, account.identity, NOW);
+    return true;
+  });
+}
+
+function sessionFor(id: string, expiresAt: Date) {
+  return { id, accountId: CAMILLE.id, expiresAt, createdAt: NOW };
+}
 
 // @FollowsBlueprint test-repository-integration
-describe('auth.repository — rate limit buckets', () => {
+describe('auth.repository', () => {
   beforeEach(async () => {
     await truncateAllTables();
+    await upsertGoogleAccount(CAMILLE_GOOGLE, NOW);
   });
 
-  const windowStart = new Date('2026-09-19T06:00:00+02:00');
-  const insideWindowFloor = new Date(windowStart.getTime() - 1);
-
-  it('incrementBucket opens a bucket at one and counts up inside the window', async () => {
-    expect((await incrementBucket('10.1.1.1', windowStart, insideWindowFloor)).count).toBe(1);
-    const later = new Date(windowStart.getTime() + 1_000);
-    const bumped = await incrementBucket('10.1.1.1', later, insideWindowFloor);
-    expect(bumped.count).toBe(2);
-    expect(bumped.windowStartedAt).toEqual(windowStart);
-  });
-
-  it('incrementBucket restarts the window once the stored start is at or before the floor', async () => {
-    await incrementBucket('10.1.1.2', windowStart, insideWindowFloor);
-    await incrementBucket('10.1.1.2', windowStart, insideWindowFloor);
-    const later = new Date(windowStart.getTime() + 60_000);
-    const restarted = await incrementBucket('10.1.1.2', later, windowStart);
-    expect(restarted.count).toBe(1);
-    expect(restarted.windowStartedAt).toEqual(later);
-  });
-
-  it('deleteBucket and deleteAllBuckets drop the counts', async () => {
-    await incrementBucket('10.1.1.3', windowStart, insideWindowFloor);
-    await incrementBucket('10.1.1.4', windowStart, insideWindowFloor);
-    await deleteBucket('10.1.1.3');
-    expect((await incrementBucket('10.1.1.3', windowStart, insideWindowFloor)).count).toBe(1);
-    await deleteAllBuckets();
-    expect((await incrementBucket('10.1.1.4', windowStart, insideWindowFloor)).count).toBe(1);
-  });
-});
-
-// @FollowsBlueprint test-repository-integration
-describe('auth.repository — admin credentials', () => {
-  beforeEach(async () => {
-    await truncateAllTables();
-  });
-
-  it('findAdminPinHash returns null when the table is empty', async () => {
-    expect(await findAdminPinHash()).toBeNull();
-  });
-
-  it('findAdminPinHash returns the seeded hash', async () => {
-    await seedAdminCredentials();
-    expect(await findAdminPinHash()).toBe(TEST_ADMIN_PIN_SCRYPT_HASH);
-  });
-});
-
-// @FollowsBlueprint test-repository-integration
-describe('auth.repository — admin sessions', () => {
-  beforeEach(async () => {
-    await truncateAllTables();
-  });
-
-  it('createSession + findValidSession round-trips an unexpired session', async () => {
-    const now = new Date('2026-09-19T06:00:00+02:00');
-    const expiresAt = new Date(now.getTime() + 60_000);
-    await createSession({ id: 'sess-a', expiresAt });
-    const found = await findValidSession('sess-a', now);
-    expect(found?.id).toBe('sess-a');
-  });
-
-  it('findValidSession returns null when expires_at is in the past', async () => {
-    const now = new Date('2026-09-19T06:00:00+02:00');
-    const expiresAt = new Date(now.getTime() - 60_000);
-    await createSession({ id: 'sess-b', expiresAt });
-    expect(await findValidSession('sess-b', now)).toBeNull();
-  });
-
-  it('deleteSession removes the row', async () => {
-    const now = new Date('2026-09-19T06:00:00+02:00');
-    await createSession({
-      id: 'sess-c',
-      expiresAt: new Date(now.getTime() + 60_000),
+  it('finds the account behind an unexpired session', async () => {
+    await createSession(
+      sessionFor('session-live', new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS)),
+    );
+    expect(await findSessionAccount('session-live', NOW)).toEqual({
+      ...CAMILLE,
+      signInMethod: 'google',
     });
-    await deleteSession('sess-c');
-    expect(await findValidSession('sess-c', now)).toBeNull();
   });
 
-  it('purgeExpiredSessions drops only the rows whose expires_at has passed', async () => {
-    const now = new Date('2026-09-19T06:00:00+02:00');
-    await createSession({
-      id: 'sess-live',
-      expiresAt: new Date(now.getTime() + 60_000),
+  it('finds nothing behind an expired or unknown session', async () => {
+    await createSession(
+      sessionFor('session-dead', new Date(NOW.getTime() - ONE_MINUTE_MILLISECONDS)),
+    );
+    expect(await findSessionAccount('session-dead', NOW)).toBeNull();
+    expect(await findSessionAccount('no-such-session', NOW)).toBeNull();
+  });
+
+  it('keeps one account per Google subject and refreshes its email and name', async () => {
+    await upsertGoogleAccount(
+      { ...CAMILLE_GOOGLE, email: 'camille@new.fr', displayName: 'Cam' },
+      NOW,
+    );
+    await createSession(sessionFor('session-a', new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS)));
+    expect(await findSessionAccount('session-a', NOW)).toEqual({
+      id: CAMILLE.id,
+      email: 'camille@new.fr',
+      displayName: 'Cam',
+      signInMethod: 'google',
     });
-    await createSession({
-      id: 'sess-dead',
-      expiresAt: new Date(now.getTime() - 60_000),
-    });
-    await purgeExpiredSessions(now);
-    expect(await findValidSession('sess-live', now)).not.toBeNull();
+  });
+
+  it('deleteSession signs the session out', async () => {
+    await createSession(sessionFor('session-b', new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS)));
+    await deleteSession('session-b');
+    expect(await findSessionAccount('session-b', NOW)).toBeNull();
+  });
+
+  it('purgeExpiredSessions drops only the sessions whose expiry has passed', async () => {
+    await createSession(
+      sessionFor('session-live', new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS)),
+    );
+    await createSession(
+      sessionFor('session-dead', new Date(NOW.getTime() - ONE_MINUTE_MILLISECONDS)),
+    );
+    await purgeExpiredSessions(NOW);
+    expect(await findSessionAccount('session-live', NOW)).not.toBeNull();
     const beforeAnySessionCouldExpire = new Date(0);
-    expect(await findValidSession('sess-dead', beforeAnySessionCouldExpire)).toBeNull();
+    expect(await findSessionAccount('session-dead', beforeAnySessionCouldExpire)).toBeNull();
+  });
+
+  it('keeps the profile a runner filled in when Google refreshes the name at the next sign-in', async () => {
+    const profile = {
+      birthDate: '1990-04-12',
+      emergencyContactName: 'Dominique',
+      emergencyContactPhone: '+33 6 00 00 00 00',
+      phone: null,
+      licenceOrPpsNumber: null,
+    };
+    expect(await didUpdateAccountProfile(CAMILLE.id, profile, NOW)).toBe(true);
+    await upsertGoogleAccount({ ...CAMILLE_GOOGLE, displayName: 'Camille R.' }, NOW);
+    expect(await findAccountWithProfile(CAMILLE.id)).toEqual({
+      ...CAMILLE,
+      displayName: 'Camille R.',
+      ...profile,
+    });
+  });
+
+  it('updates no profile and finds no account behind an unknown subject', async () => {
+    const profile = {
+      birthDate: null,
+      emergencyContactName: null,
+      emergencyContactPhone: null,
+      phone: null,
+      licenceOrPpsNumber: null,
+    };
+    expect(await didUpdateAccountProfile('google-sub-ghost', profile, NOW)).toBe(false);
+    expect(await findAccountWithProfile('google-sub-ghost')).toBeNull();
+  });
+
+  it('lists the identities of the accounts asked for, and nothing for an empty list', async () => {
+    expect(await listAccountSummaries([CAMILLE.id, 'google-sub-ghost'])).toEqual([
+      { ...CAMILLE, signInMethod: 'google' },
+    ]);
+    expect(await listAccountSummaries([])).toEqual([]);
+  });
+
+  it('finds a Google account by its email whatever its case, and never a password account', async () => {
+    expect(await isEmailHeldByGoogleAccount('camille@example.fr')).toBe(true);
+    await upsertGoogleAccount({ ...CAMILLE_GOOGLE, email: ' Camille@Example.FR ' }, NOW);
+    expect(await isEmailHeldByGoogleAccount('camille@example.fr')).toBe(true);
+    await didCreatePasswordAccount(LOU_ACCOUNT);
+    expect(await isEmailHeldByGoogleAccount('lou@example.fr')).toBe(false);
+  });
+
+  it('creates one password account per email, and refuses the second with no account row', async () => {
+    const second = {
+      identity: { id: 'uuid-2', email: 'lou@example.fr', displayName: 'Lou 2' },
+      passwordHash: 'h2',
+    };
+    expect(await didCreatePasswordAccount(LOU_ACCOUNT)).toBe(true);
+    expect(await didCreatePasswordAccount(second)).toBe(false);
+    expect(await findPasswordCredential('lou@example.fr')).toEqual({
+      email: 'lou@example.fr',
+      accountId: 'uuid-1',
+      passwordHash: 'h1',
+      mustChoosePassword: false,
+    });
+    expect(await listAccountSummaries(['uuid-1', 'uuid-2'])).toEqual([
+      { id: 'uuid-1', email: 'lou@example.fr', displayName: 'Lou', signInMethod: 'password' },
+    ]);
+  });
+
+  it('replaces a password and its flag, answers its account, and finds no credential for an unknown email', async () => {
+    await didCreatePasswordAccount(LOU_ACCOUNT);
+    expect(
+      await replacePassword(getDatabase(), {
+        email: 'lou@example.fr',
+        passwordHash: 'h2',
+        mustChoosePassword: true,
+      }),
+    ).toBe('uuid-1');
+    expect(await findPasswordCredential('lou@example.fr')).toMatchObject({
+      passwordHash: 'h2',
+      mustChoosePassword: true,
+    });
+    expect(
+      await replacePassword(getDatabase(), {
+        email: 'nobody@example.fr',
+        passwordHash: 'h',
+        mustChoosePassword: true,
+      }),
+    ).toBeNull();
+    expect(await findPasswordCredential('nobody@example.fr')).toBeNull();
+  });
+
+  it('replaces a password only while it still has the hash the sign-in verified', async () => {
+    await didCreatePasswordAccount(LOU_ACCOUNT);
+    const settled = { email: 'lou@example.fr', passwordHash: 'h2', mustChoosePassword: false };
+    expect(
+      await replaceVerifiedPassword(getDatabase(), { ...settled, verifiedPasswordHash: 'h0' }),
+    ).toBeNull();
+    expect(await findPasswordCredential('lou@example.fr')).toMatchObject({ passwordHash: 'h1' });
+    expect(
+      await replaceVerifiedPassword(getDatabase(), { ...settled, verifiedPasswordHash: 'h1' }),
+    ).toBe('uuid-1');
+    expect(await findPasswordCredential('lou@example.fr')).toMatchObject({ passwordHash: 'h2' });
+  });
+
+  it('deletes a password credential once and answers the account it held', async () => {
+    await didCreatePasswordAccount(LOU_ACCOUNT);
+    expect(await deletePasswordCredential(getDatabase(), 'lou@example.fr')).toBe('uuid-1');
+    expect(await deletePasswordCredential(getDatabase(), 'lou@example.fr')).toBeNull();
+    expect(await findPasswordCredential('lou@example.fr')).toBeNull();
+  });
+
+  it('finds the account a Google subject signs in to, and nothing for an unknown subject', async () => {
+    await upsertGoogleAccount(
+      {
+        id: 'uuid-1',
+        email: 'lou@example.fr',
+        displayName: 'Lou',
+        googleSubject: 'google-sub-lou',
+      },
+      NOW,
+    );
+    expect(await findAccountIdOfGoogleSubject('google-sub-lou')).toBe('uuid-1');
+    expect(await findAccountIdOfGoogleSubject(CAMILLE.id)).toBe(CAMILLE.id);
+    expect(await findAccountIdOfGoogleSubject('google-sub-ghost')).toBeNull();
+  });
+
+  it('deletes every session of one account and only of it', async () => {
+    const later = new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS);
+    await createSession(sessionFor('session-1', later));
+    await createSession(sessionFor('session-2', later));
+    await createSession({
+      id: 'session-other',
+      accountId: 'someone-else',
+      expiresAt: later,
+      createdAt: NOW,
+    });
+    await deleteAccountSessions(CAMILLE.id);
+    expect(await findSessionAccount('session-1', NOW)).toBeNull();
+    expect(await findSessionAccount('session-2', NOW)).toBeNull();
+  });
+
+  it('counts the attempts of a window, then starts again once the window has ended', async () => {
+    const floor = new Date(NOW.getTime() - 15 * ONE_MINUTE_MILLISECONDS);
+    expect(await countSignInAttempt('lou@example.fr', NOW, floor)).toBe(1);
+    expect(await countSignInAttempt('lou@example.fr', NOW, floor)).toBe(2);
+    expect(await countSignInAttempt('other@example.fr', NOW, floor)).toBe(1);
+    const afterTheWindow = new Date(NOW.getTime() + 15 * ONE_MINUTE_MILLISECONDS);
+    expect(await countSignInAttempt('lou@example.fr', afterTheWindow, NOW)).toBe(1);
+    expect(await countSignInAttempt('lou@example.fr', afterTheWindow, NOW)).toBe(2);
+  });
+
+  it("forgets one email's attempts, and purges only the windows that have ended", async () => {
+    const floor = new Date(NOW.getTime() - ONE_MINUTE_MILLISECONDS);
+    await countSignInAttempt('lou@example.fr', NOW, floor);
+    await countSignInAttempt(
+      'old@example.fr',
+      new Date(NOW.getTime() - 2 * ONE_MINUTE_MILLISECONDS),
+      floor,
+    );
+    await forgetSignInAttempts('lou@example.fr');
+    expect(await countSignInAttempt('lou@example.fr', NOW, floor)).toBe(1);
+    await purgeEndedSignInWindows(floor);
+    expect(await countSignInAttempt('old@example.fr', NOW, new Date(0))).toBe(1);
+    expect(await countSignInAttempt('lou@example.fr', NOW, new Date(0))).toBe(2);
   });
 });

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { formatElevationMetres } from '../../lib/formatters.utils';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
 import { indexTrack } from './course-map.utils';
@@ -9,25 +10,31 @@ interface ElevationProfileProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly now: Date;
+  readonly observedFractions?: ReadonlyMap<string, number>;
 }
 
-const VIEWBOX_WIDTH_PER_HEIGHT = 4;
-const VIEWBOX_HEIGHT = 200;
-const VIEWBOX_WIDTH = VIEWBOX_HEIGHT * VIEWBOX_WIDTH_PER_HEIGHT;
-const MIN_HEIGHT_PX = 200;
-const AVATAR_RADIUS_PX = 10;
+const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
+
+const VIEWBOX_WIDTH = 480;
+const VIEWBOX_HEIGHT = 440;
+const AVATAR_RADIUS_PX = 12;
 const RADII_PER_DIAMETER = 2;
 const AVATAR_DIAMETER_PX = AVATAR_RADIUS_PX * RADII_PER_DIAMETER;
-const AVATAR_FONT_PX = 11;
+const AVATAR_FONT_PX = 13;
+const GRIDLINE_LABEL_FONT_PX = 15;
+const GRIDLINE_LABEL_INSET_PX = 6;
+const GRIDLINE_LABEL_LIFT_PX = 5;
 const GRADIENT_ID = 'elevation-fill';
 const PASTILLE_SHADOW_ID = 'elevation-pastille-shadow';
 const EMPTY_ELEVATIONS: readonly number[] = [];
 
-const FRAME_STYLE = { minHeight: MIN_HEIGHT_PX } as const;
-const PLACEHOLDER_STYLE = { height: MIN_HEIGHT_PX } as const;
-
 // @FollowsBlueprint organism-presentational
-export function ElevationProfile({ edition, ranked, now }: ElevationProfileProps) {
+export function ElevationProfile({
+  edition,
+  ranked,
+  now,
+  observedFractions = NO_OBSERVATIONS,
+}: ElevationProfileProps) {
   const { t } = useTranslation();
   const hasSamples = hasElevationSamples(edition);
   const geometry = buildProfileGeometry(
@@ -36,12 +43,19 @@ export function ElevationProfile({ edition, ranked, now }: ElevationProfileProps
     VIEWBOX_WIDTH,
     VIEWBOX_HEIGHT,
   );
-  const pastilles = listElevationPastilles(edition, ranked, now.getTime(), geometry, VIEWBOX_WIDTH);
+  const pastilles = listElevationPastilles(
+    edition,
+    ranked,
+    now.getTime(),
+    geometry,
+    VIEWBOX_WIDTH,
+    observedFractions,
+  );
 
   return (
-    <div className="flex flex-col flex-1 overflow-auto p-0 bg-bg-elev" style={FRAME_STYLE}>
+    <div className="flex h-full flex-col bg-bg-elev">
       <Show when={!hasSamples}>
-        <div className="flex items-center justify-center text-ink-3" style={PLACEHOLDER_STYLE}>
+        <div className="flex flex-1 items-center justify-center text-ink-3">
           {t('elevation.unavailable')}
         </div>
       </Show>
@@ -64,7 +78,34 @@ export function ElevationProfile({ edition, ranked, now }: ElevationProfileProps
               <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodOpacity="0.35" />
             </filter>
           </defs>
+          {geometry.gridlines.map((gridline) => (
+            <line
+              key={gridline.altitudeMetres}
+              x1={0}
+              x2={VIEWBOX_WIDTH}
+              y1={gridline.y}
+              y2={gridline.y}
+              stroke="var(--color-line)"
+              strokeWidth="1"
+              strokeDasharray="4 4"
+            />
+          ))}
           <polygon points={geometry.areaPolygonPoints} fill={`url(#${GRADIENT_ID})`} />
+          {geometry.gridlines.map((gridline) => (
+            <text
+              key={gridline.altitudeMetres}
+              x={GRIDLINE_LABEL_INSET_PX}
+              y={gridline.y - GRIDLINE_LABEL_LIFT_PX}
+              fontSize={GRIDLINE_LABEL_FONT_PX}
+              className="font-mono tabular-nums"
+              fill="var(--color-ink-3)"
+              stroke="var(--color-bg-elev)"
+              strokeWidth="3"
+              paintOrder="stroke"
+            >
+              {t('elevation.altitude', { metres: formatElevationMetres(gridline.altitudeMetres) })}
+            </text>
+          ))}
           <polyline
             points={geometry.linePolylinePoints}
             fill="none"

@@ -8,11 +8,12 @@ import {
   buildReplaceEditionPayload,
   editionFormValuesSchema,
   type EditionFormValues,
+  moveEndsAtWithStartsAt,
   readIntervalMinutes,
-  selectCreateFormHintKey,
   selectCreateFormTitleKey,
   selectEditableEdition,
   selectNextTransition,
+  selectScheduleErrorKey,
   selectStartedEdition,
 } from './edition-form.core';
 
@@ -70,6 +71,14 @@ describe('editionFormValuesSchema', () => {
 
   it('rejects an empty end', () => {
     expect(editionFormValuesSchema.safeParse({ ...VALUES, endsAt: '' }).success).toBe(false);
+  });
+
+  it('rejects an end before the start, on the end field', () => {
+    const invertedSchedule = editionFormValuesSchema.safeParse({
+      ...VALUES,
+      endsAt: '2026-12-15T22:00',
+    });
+    expect(invertedSchedule.error?.issues.map((issue) => issue.path)).toEqual([['endsAt']]);
   });
 
   it('rejects an interval of zero minutes', () => {
@@ -205,12 +214,67 @@ describe('selectCreateFormTitleKey', () => {
   });
 });
 
-describe('selectCreateFormHintKey', () => {
-  it('describes the first setup when there is no edition', () => {
-    expect(selectCreateFormHintKey(null)).toBe('admin.setup.hint-initial');
+describe('selectScheduleErrorKey', () => {
+  it('says nothing about a schedule that ends after it starts, overnight included', () => {
+    expect(selectScheduleErrorKey('2027-05-15T05:00', '2027-05-15T20:00')).toBeNull();
+    expect(selectScheduleErrorKey('2027-05-15T20:00', '2027-05-16T12:00')).toBeNull();
   });
 
-  it('asks for a different slug when one already exists', () => {
-    expect(selectCreateFormHintKey(buildEdition())).toBe('admin.setup.hint-different-slug');
+  it('names an end at or before the start', () => {
+    expect(selectScheduleErrorKey('2027-05-15T05:00', '2026-12-15T22:00')).toBe(
+      'admin.setup.ends-before-start',
+    );
+    expect(selectScheduleErrorKey('2027-05-15T05:00', '2027-05-15T05:00')).toBe(
+      'admin.setup.ends-before-start',
+    );
+  });
+
+  it('leaves an empty or half typed field to the required check', () => {
+    expect(selectScheduleErrorKey('', '2026-12-15T22:00')).toBeNull();
+    expect(selectScheduleErrorKey('2027-05-15T05:00', '')).toBeNull();
+  });
+});
+
+describe('moveEndsAtWithStartsAt', () => {
+  it('keeps the race length when the start moves to another day', () => {
+    expect(
+      moveEndsAtWithStartsAt(
+        { startsAt: '2026-12-15T06:00', endsAt: '2026-12-15T22:00' },
+        '2027-05-15T05:00',
+      ),
+    ).toBe('2027-05-15T21:00');
+  });
+
+  it('keeps an overnight race overnight', () => {
+    expect(
+      moveEndsAtWithStartsAt(
+        { startsAt: '2027-05-15T20:00', endsAt: '2027-05-16T12:00' },
+        '2027-05-22T20:00',
+      ),
+    ).toBe('2027-05-23T12:00');
+  });
+
+  it('follows a year still being typed and lands on the typed year', () => {
+    const anchor = { startsAt: '2026-12-15T06:00', endsAt: '2026-12-15T22:00' };
+    expect(moveEndsAtWithStartsAt(anchor, '0002-12-15T06:00')).toBe('0002-12-15T22:00');
+    expect(moveEndsAtWithStartsAt(anchor, '2027-12-15T06:00')).toBe('2027-12-15T22:00');
+  });
+
+  it('leaves the end alone while the schedule is inverted or a field is empty', () => {
+    expect(
+      moveEndsAtWithStartsAt(
+        { startsAt: '2027-05-15T05:00', endsAt: '2026-12-15T22:00' },
+        '2027-05-16T05:00',
+      ),
+    ).toBe('2026-12-15T22:00');
+    expect(
+      moveEndsAtWithStartsAt({ startsAt: '', endsAt: '2026-12-15T22:00' }, '2027-05-15T05:00'),
+    ).toBe('2026-12-15T22:00');
+    expect(
+      moveEndsAtWithStartsAt({ startsAt: '2026-12-15T06:00', endsAt: '' }, '2027-05-15T05:00'),
+    ).toBe('');
+    expect(
+      moveEndsAtWithStartsAt({ startsAt: '2026-12-15T06:00', endsAt: '2026-12-15T22:00' }, ''),
+    ).toBe('2026-12-15T22:00');
   });
 });

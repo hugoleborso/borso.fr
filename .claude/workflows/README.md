@@ -25,7 +25,8 @@ of each agent, and the outcomes.
   `scripts/hooks/checks/subagent-no-staging.core.ts` refuses it.
 - Implementation agents run with `model: 'opus'` and `isolation: 'worktree'`.
 - A validator is spawned as its own agent type, `technical-validator` or
-  `visual-validator`. Its brief is the template of its skill, which the script
+  `visual-validator`. Each runs in its own worktree and writes its report
+  there. Its brief is the template of its skill, which the script
   names and does not copy.
 - A validator runs twice at most. A FAIL on the second run exits with
   `needs-operator`.

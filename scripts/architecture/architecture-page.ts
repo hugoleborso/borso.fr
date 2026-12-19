@@ -1,5 +1,5 @@
 import { GRAPH_RUNTIME_SCRIPT, GRAPH_STYLES } from './architecture-graph-view';
-import type { JourneyModel, SourceEntry } from './architecture-journeys';
+import { type JourneyModel, overviewGraphIdOf, type SourceEntry } from './architecture-journeys';
 import type { LevelLayout } from './architecture-layout';
 import type { ArchitectureFile } from './architecture-model';
 import type {
@@ -202,12 +202,7 @@ function renderActionCount(journeys: JourneyModel, routeTotal: number): string {
 }
 
 const NO_JOURNEY_CHANGE: JourneyChange = { status: '', touched: 0 };
-const OVERVIEW_GRAPH_SUFFIX = ':__all__';
 const PAGE_ACTION_INFIX = ':page:';
-
-function overviewGraphIdOf(featureId: string): string {
-  return `${featureId}${OVERVIEW_GRAPH_SUFFIX}`;
-}
 
 function renderTouchedBadge(change: JourneyChange): string {
   if (change.status === '') return '';

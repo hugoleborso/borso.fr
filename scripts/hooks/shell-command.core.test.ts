@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+  listCommandSpans,
   listShellCalls,
-  listSimpleCommands,
   stripHeredocBodies,
   stripStringBodies,
 } from './shell-command.core.ts';
 
 // @FollowsBlueprint test-pure-unit
+function listSimpleCommands(command: string): { name: string; args: string[] }[] {
+  return listShellCalls(command).map(({ name, words }) => ({
+    name,
+    args: words.map(({ value }) => value),
+  }));
+}
+
 describe('listSimpleCommands', () => {
   it('lists every command of a chain, a pipeline and a substitution', () => {
     expect(listSimpleCommands('cd a && git push origin x | tail -3; echo $(pkill node)')).toEqual([
@@ -96,6 +103,32 @@ describe('listShellCalls', () => {
     ]);
   });
 
+  it('reads a variable the same command assigned a literal value, as the shell would', () => {
+    const calls = listShellCalls(
+      `D='/tmp/a b' 2>/dev/null && B="$D/body.md"; gh x $D \${D}/c "$B" \${D%/*} '$D' $U; D=$(pwd); gh y $D; T=(a); gh z $T`,
+    );
+
+    expect(calls.filter(({ name }) => name === 'gh').map(({ words }) => words)).toEqual([
+      [
+        { value: 'x', isExpanded: false },
+        { value: '/tmp/a b', isExpanded: false },
+        { value: '/tmp/a b/c', isExpanded: false },
+        { value: '/tmp/a b/body.md', isExpanded: false },
+        { value: '${D%/*}', isExpanded: true },
+        { value: '$D', isExpanded: false },
+        { value: '$U', isExpanded: true },
+      ],
+      [
+        { value: 'y', isExpanded: false },
+        { value: '$D', isExpanded: true },
+      ],
+      [
+        { value: 'z', isExpanded: false },
+        { value: '$T', isExpanded: true },
+      ],
+    ]);
+  });
+
   it('marks an assignment argument, whose value is kept as written', () => {
     expect(listShellCalls('export FOO="a b"')[0]?.words).toEqual([
       { value: 'FOO="a b"', isExpanded: true },
@@ -181,5 +214,16 @@ describe('stripHeredocBodies, for a hook that reads quoted flag values', () => {
     expect(stripHeredocBodies("gh pr create --body \"x\" <<'EOF'\nbody\nEOF\necho 'y'\n")).toBe(
       'gh pr create --body "x" \necho \'y\'\n',
     );
+  });
+});
+
+describe('listCommandSpans, for a hook that rewrites one command in place', () => {
+  it('gives each named command its raw words and the span that holds its redirects', () => {
+    const command = 'X=1; ( git -C "$W" checkout -- a 2>&1 | tail )';
+    expect(listCommandSpans(command)).toEqual([
+      { start: 7, end: 37, words: ['git', '-C', '"$W"', 'checkout', '--', 'a'] },
+      { start: 40, end: 44, words: ['tail'] },
+    ]);
+    expect(command.slice(7, 37)).toBe('git -C "$W" checkout -- a 2>&1');
   });
 });

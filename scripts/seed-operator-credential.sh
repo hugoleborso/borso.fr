@@ -13,7 +13,7 @@
 # Prompts for the password (silent), hashes it with the API's own function
 # (`apps/borsouvertures/api/scripts/hash-password.ts`) so the format cannot
 # drift, then UPSERTs over `psql` with a freshly issued DSQL admin token under
-# the `borso-admin` SSO profile. Follows `scripts/seed-admin-pin.sh`.
+# the `borso-admin` SSO profile.
 set -euo pipefail
 
 PROFILE="${PROFILE:-borso-admin}"

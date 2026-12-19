@@ -34,3 +34,12 @@ does not bring it back. `--reporter=default` does.
 
 A failing test still prints its console, so the trap is only when you log in
 order to read a value.
+
+## A scratch test that matches no include runs nothing
+
+On PR #496 a scratch `api/src/week-load/zz-dbg.test.ts` printed nothing, even
+with `--reporter=default`. It never ran. Talos's `core` project includes only
+layer suffixes under `api/src` (`*.core.test.ts`, `*.utils.test.ts`,
+`*.adapter.test.ts`, `*.schema.test.ts`), so Vitest answers with its filter and
+include lists and no test (measured on 2026-12-14 with a `zz-probe.test.ts`).
+Name a scratch test with its layer's suffix, such as `zz-probe.core.test.ts`.

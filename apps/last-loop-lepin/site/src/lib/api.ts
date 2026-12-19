@@ -1,4 +1,4 @@
-import type { AppType } from '@api/app';
+import type { AppType, TestSeedRouterType } from '@api/app';
 import { hc } from 'hono/client';
 import { composeApiOrigin, composeApiUrl, selectApiBase } from './api-base.utils';
 import { readApiBaseSetting } from './environment';
@@ -13,6 +13,10 @@ export function apiUrl(pathname: string): string {
 
 // @FollowsBlueprint typed-api-client
 export const api = hc<AppType>(composeApiOrigin(API_BASE), {
+  init: { credentials: 'include' },
+});
+
+export const testSeedApi = hc<TestSeedRouterType>(composeApiUrl(API_BASE, '/api/__test'), {
   init: { credentials: 'include' },
 });
 

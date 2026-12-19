@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatElevationMetres, formatKilometres } from '../../lib/formatters.utils';
+import { formatElevationMetres, formatLocaleKilometres } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { listWhen } from '../../lib/optional.utils';
 import {
@@ -25,8 +25,10 @@ import {
   buildEditFormDefaults,
   buildReplaceEditionPayload,
   editionFormValuesSchema,
+  selectScheduleErrorKey,
 } from './edition-form.core';
 import { EditionFormFields } from './EditionFormFields';
+import { useEndFollowingStart } from './end-following-start.hook';
 import { useGpxFile } from './useGpxFile';
 
 const ID_PREFIX = 'setup';
@@ -37,12 +39,13 @@ interface EditionEditFormProps {
 
 // @FollowsBlueprint organism-form
 export function EditionEditForm({ edition }: EditionEditFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const gpx = useGpxFile();
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const replaceEdition = useReplaceEdition();
   const deleteEdition = useDeleteEdition();
   const transition = useTransitionEditionStatus();
+  const endFollowingStart = useEndFollowingStart();
 
   const form = useForm({
     defaultValues: buildEditFormDefaults(edition),
@@ -98,12 +101,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
 
   return (
     <Card>
-      <CardHeader
-        title={t('admin.setup.edit-title')}
-        hint={
-          <span className="font-mono tabular-nums text-ink-3">{t('admin.setup.hint-editing')}</span>
-        }
-      />
+      <CardHeader title={t('admin.setup.edit-title')} />
       <form
         className="flex flex-col gap-3 flex-1 overflow-auto px-5 py-4"
         onSubmit={(event) => {
@@ -134,15 +132,18 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
           startsAt={{
             value: values.startsAt,
             onValueChange: (next) => {
+              form.setFieldValue('endsAt', endFollowingStart.followStart(values, next));
               form.setFieldValue('startsAt', next);
             },
             onBlur: () => {
+              endFollowingStart.releaseStart();
               void form.validateField('startsAt', 'blur');
             },
           }}
           endsAt={{
             value: values.endsAt,
             onValueChange: (next) => {
+              endFollowingStart.releaseStart();
               form.setFieldValue('endsAt', next);
             },
             onBlur: () => {
@@ -158,6 +159,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
               void form.validateField('intervalMinutes', 'blur');
             },
           }}
+          scheduleErrorKey={selectScheduleErrorKey(values.startsAt, values.endsAt)}
           isSlugLocked
           gpxLabel={t('admin.setup.gpx-replacement')}
           gpxFile={gpx.file}
@@ -168,7 +170,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
             <MonoNote>
               {t('admin.setup.gpx-current', {
                 distance: t('common.distance', {
-                  kilometres: formatKilometres(edition.gpx.distanceMeters),
+                  kilometres: formatLocaleKilometres(edition.gpx.distanceMeters, i18n.language),
                 }),
                 elevation: t('common.elevation-gain', {
                   metres: formatElevationMetres(edition.gpx.elevationGainMeters),
@@ -190,12 +192,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
               ),
             )}
           </Button>
-          <Button
-            variant="primary"
-            onClick={startRace}
-            disabled={isBusy}
-            title={t('admin.setup.start-race-hint')}
-          >
+          <Button variant="primary" onClick={startRace} disabled={isBusy}>
             {t(selectLabel(transition.isPending, 'admin.setup.starting', 'admin.setup.start-race'))}
           </Button>
           <Button variant="danger" onClick={removeEdition} disabled={isBusy}>

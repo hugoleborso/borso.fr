@@ -103,8 +103,9 @@ function answerByDefault(label: string, count: number): Answer {
   if (label.endsWith('-setup')) {
     return finish({
       devUrl: 'http://localhost:5180/',
-      reportPath: '/repository/v.md',
-      evidenceDir: '/repository/e',
+      reportPath: 'docs/features/pragma/sign-up/validation/visual-validation-2026-12-13-1701.md',
+      evidenceDir: 'docs/features/pragma/sign-up/validation/.pending-upload/2026-12-13-1701',
+      rowsToCheck: 'all',
       failUrl: 'https://fail',
     });
   }
@@ -241,8 +242,12 @@ describe('the feature-pipeline workflow script', () => {
     expect(technical.prompt).toContain(`- base_ref: ${BASE_REF}`);
     expect(technical.prompt).toContain('validation/technical-validation-2026-12-13-1700.md');
     expect(technical.prompt).toContain('- round: 1');
-    expect(visual.options).toMatchObject({ agentType: 'visual-validator' });
-    expect(visual.options['isolation']).toBeUndefined();
+    expect(visual.options).toMatchObject({ agentType: 'visual-validator', isolation: 'worktree' });
+    expect(visual.prompt).toContain('- rows_to_check: all');
+    expect(visual.prompt).toContain(
+      '- report_path: docs/features/pragma/sign-up/validation/visual-validation-2026-12-13-1701.md',
+    );
+    expect(visual.prompt).toContain('git reset --hard');
     expect(visual.prompt).toContain('- dev_url: http://localhost:5180/');
     expect(visual.prompt).toContain('row 0');
   });

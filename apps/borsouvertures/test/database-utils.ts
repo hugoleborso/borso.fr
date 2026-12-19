@@ -28,12 +28,6 @@ export async function countDeckLineEvents(): Promise<number> {
   return rows[0]?.total ?? 0;
 }
 
-export async function listReceivedInstants(): Promise<readonly string[]> {
-  const rows = await testSql()<{ id: string; received_at: Date }[]>`
-    SELECT id, received_at FROM review_event ORDER BY received_at, id`;
-  return rows.map((row) => `${row.id} ${row.received_at.toISOString()}`);
-}
-
 export async function countOperatorCredentials(): Promise<number> {
   const rows = await testSql()<{ total: number }[]>`
     SELECT count(*)::int AS total FROM operator_credential`;

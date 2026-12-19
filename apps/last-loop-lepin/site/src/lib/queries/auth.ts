@@ -1,14 +1,153 @@
-import { useMutation } from '@tanstack/react-query';
-import { ApiError, api } from '../api';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { InferRequestType, InferResponseType } from 'hono/client';
+import { ApiError, api, testSeedApi } from '../api';
 
-// @FollowsBlueprint query-uncached-mutation
-export function useAdminLogin() {
-  return useMutation({
-    mutationFn: async (variables: { pin: string }) => {
-      const response = await api.api.admin.auth.login.$post({ json: { pin: variables.pin } });
+// @FollowsBlueprint query-module
+export const authKeys = {
+  all: ['auth'] as const,
+  configuration: () => [...authKeys.all, 'configuration'] as const,
+  signedInAccount: () => [...authKeys.all, 'me'] as const,
+};
+
+export interface TestSignInVariables {
+  readonly subject: string;
+  readonly email: string;
+  readonly displayName: string;
+}
+
+type CachedSignedInAccount = InferResponseType<typeof api.api.auth.me.$get>;
+
+type SignedInAnswer = InferResponseType<typeof api.api.auth.google.$post, 200>;
+
+function writeTheSignedInAccount(queryClient: QueryClient, answer: SignedInAnswer): void {
+  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), {
+    account: answer.account,
+  });
+}
+
+export function useSignInConfiguration() {
+  return useQuery({
+    queryKey: authKeys.configuration(),
+    queryFn: async () => {
+      const response = await api.api.auth.config.$get();
       if (!response.ok)
         throw new ApiError(response.status, await response.json().catch(() => null));
       return response.json();
+    },
+  });
+}
+
+export function useSignedInAccount() {
+  return useQuery({
+    queryKey: authKeys.signedInAccount(),
+    queryFn: async () => {
+      const response = await api.api.auth.me.$get();
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useGoogleSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: { readonly credential: string }) => {
+      const response = await api.api.auth.google.$post({
+        json: { credential: variables.credential },
+      });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    onSuccess: (answer) => {
+      writeTheSignedInAccount(queryClient, answer);
+    },
+  });
+}
+
+type PasswordSignInVariables = InferRequestType<
+  (typeof api.api.auth.password)['sign-in']['$post']
+>['json'];
+
+type PasswordSignUpVariables = InferRequestType<
+  (typeof api.api.auth.password)['sign-up']['$post']
+>['json'];
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: PasswordSignInVariables) => {
+      const response = await api.api.auth.password['sign-in'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    onSuccess: (answer) => {
+      writeTheSignedInAccount(queryClient, answer);
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordSignUp() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: PasswordSignUpVariables) => {
+      const response = await api.api.auth.password['sign-up'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+      return response.json();
+    },
+    onSuccess: (answer) => {
+      writeTheSignedInAccount(queryClient, answer);
+    },
+  });
+}
+
+type PasswordResetVariables = InferRequestType<
+  (typeof api.api.admin)['password-accounts']['reset']['$post']
+>['json'];
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function usePasswordReset() {
+  return useMutation({
+    mutationFn: async (variables: PasswordResetVariables) => {
+      const response = await api.api.admin['password-accounts'].reset.$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useTestSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: TestSignInVariables) => {
+      const response = await testSeedApi['sign-in'].$post({ json: variables });
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: authKeys.all });
+    },
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useSignOut() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const response = await api.api.auth.logout.$post();
+      if (!response.ok)
+        throw new ApiError(response.status, await response.json().catch(() => null));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: authKeys.all });
     },
   });
 }

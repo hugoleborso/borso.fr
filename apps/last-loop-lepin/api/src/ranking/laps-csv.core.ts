@@ -1,6 +1,6 @@
-import { totalHourlyTops } from '../edition/edition.core';
+import { buildBibText } from '@domain/bib-label.core';
+import { loopDurationMs, totalHourlyTops } from '@domain/race-clock.core';
 import type { RaceEdition } from '../edition/edition.types';
-import { loopDurationMs } from '../punch/punch.core';
 import type { LoopPunch } from '../punch/punch.types';
 import type { RankedRunner } from './ranking.types';
 
@@ -60,7 +60,7 @@ export function renderLapsCsv(
 
   const rows = ranked.map((entry) => {
     const cells: string[] = [
-      entry.runner.bib === null ? '' : `${entry.runner.bib}`,
+      entry.runner.bib === null ? '' : buildBibText(entry.runner.bib),
       entry.runner.slug,
       escapeCsvField(entry.runner.displayName),
     ];

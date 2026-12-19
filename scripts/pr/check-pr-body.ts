@@ -1,40 +1,38 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { LIMITS, renderBody, validateBody } from './pr-body.core';
+import { parseArgs } from 'node:util';
+import { LIMITS, validatePullRequest } from './pr-body.core';
 
-const args = process.argv.slice(2);
-const RENDER_FLAG = '--render';
-const PULL_REQUEST_FLAG = '--pr';
 const REPOSITORY = 'hugoleborso/borso.fr';
-const shouldRender = args.includes(RENDER_FLAG);
-const FLAG_PREFIX = '--';
-const pullRequestIndex = args.indexOf(PULL_REQUEST_FLAG);
-const pullRequestNumber = pullRequestIndex === -1 ? undefined : args[pullRequestIndex + 1];
-const pullRequestNumberIndex = pullRequestIndex === -1 ? -1 : pullRequestIndex + 1;
-const positional = args.filter(
-  (argument, index) => !argument.startsWith(FLAG_PREFIX) && index !== pullRequestNumberIndex,
-);
-const path = pullRequestIndex === -1 ? positional[0] : undefined;
-const unknownFlag = args.find(
-  (argument) =>
-    argument.startsWith(FLAG_PREFIX) && argument !== RENDER_FLAG && argument !== PULL_REQUEST_FLAG,
-);
-const isPullRequestNumber = pullRequestNumber !== undefined && /^\d+$/.test(pullRequestNumber);
 
-if (
-  (path === undefined && !isPullRequestNumber) ||
-  unknownFlag !== undefined ||
-  (pullRequestIndex !== -1 && positional.length > 0)
-) {
+type Arguments = Readonly<Partial<Record<'path' | 'title' | 'pr', string>>>;
+
+function readArguments(): Arguments {
+  try {
+    const { values, positionals } = parseArgs({
+      options: { title: { type: 'string' }, pr: { type: 'string' } },
+      allowPositionals: true,
+    });
+    const isWellFormed =
+      values.pr === undefined
+        ? positionals.length === 1
+        : /^\d+$/.test(values.pr) && positionals.length === 0;
+    if (isWellFormed) return { ...values, path: positionals[0] };
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+const { path, title, pr } = readArguments();
+
+if (path === undefined && pr === undefined) {
   process.stderr.write(
     [
-      'usage: pnpm exec tsx scripts/pr/check-pr-body.ts <draft.md> [--render]',
+      "usage: pnpm exec tsx scripts/pr/check-pr-body.ts <body.md> --title '<title>'",
       '       pnpm exec tsx scripts/pr/check-pr-body.ts --pr <number>',
       '',
-      'Validates a PR body draft against the limits, then --render prints the',
-      'body to post (the title heading and the attribution footer removed).',
-      '--pr reads the title and body of an open pull request through `gh api`,',
-      'so a posted body is checked as GitHub kept it, without retyping it.',
+      'Checks the body file you post as it is, and its title. --pr checks what GitHub kept.',
       '',
       `title ${String(LIMITS.title)}, description ${String(LIMITS.description)}, flow nodes ${String(LIMITS.flowNodes)}`,
       `decisions ${String(LIMITS.decisionRows)} rows, cells ${String(LIMITS.decisionShortCell)} then ${String(LIMITS.decisionLongCell)}`,
@@ -48,27 +46,23 @@ if (
   process.exit(2);
 }
 
-function readPullRequestAsDraft(number: string): string {
+function readPullRequest(number: string): { readonly title: string; readonly body: string } {
   const pullRequest: unknown = JSON.parse(
     execFileSync('gh', ['api', `repos/${REPOSITORY}/pulls/${number}`], { encoding: 'utf8' }),
   );
-  const title =
-    typeof pullRequest === 'object' && pullRequest !== null && 'title' in pullRequest
-      ? String(pullRequest.title)
-      : '';
-  const body =
-    typeof pullRequest === 'object' && pullRequest !== null && 'body' in pullRequest
-      ? String(pullRequest.body ?? '')
-      : '';
-  return `# ${title}\n\n${body}`;
+  const isObject = typeof pullRequest === 'object' && pullRequest !== null;
+  return {
+    title: isObject && 'title' in pullRequest ? String(pullRequest.title) : '',
+    body: isObject && 'body' in pullRequest ? String(pullRequest.body ?? '') : '',
+  };
 }
 
-const subject = path ?? `pull request #${String(pullRequestNumber)}`;
-const source =
+const subject = path ?? `pull request #${String(pr)}`;
+const posted =
   path === undefined
-    ? readPullRequestAsDraft(String(pullRequestNumber))
-    : readFileSync(path, 'utf8');
-const violations = validateBody(source);
+    ? readPullRequest(String(pr))
+    : { title: title ?? null, body: readFileSync(path, 'utf8') };
+const violations = validatePullRequest(posted.title, posted.body);
 
 if (violations.length > 0) {
   for (const violation of violations) {
@@ -78,5 +72,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-if (shouldRender) process.stdout.write(`${renderBody(source)}\n`);
-else process.stderr.write(`[pr-body] ${subject} is within every limit\n`);
+process.stderr.write(`[pr-body] ${subject} is within every limit\n`);

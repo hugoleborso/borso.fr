@@ -9,7 +9,7 @@ export const COMMIT_HEADING_PATTERN = /^[0-9a-f]{40}$/;
 const DEFAULT_COMMIT_WINDOW = 400;
 const MAXIMUM_GIT_OUTPUT_BYTES = 64 * 1024 * 1024;
 
-function runGit(argumentsList: readonly string[]): string {
+export function runGit(argumentsList: readonly string[]): string {
   return execFileSync('git', argumentsList, {
     cwd: REPOSITORY_ROOT,
     encoding: 'utf8',

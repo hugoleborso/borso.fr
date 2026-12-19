@@ -16,6 +16,7 @@ createRuleTester().run('no-comments', rule, {
     `// ${annotation('ts-expect-error the vendor types are wrong here')}\nconst value = api.call();`,
     `// ${annotation('Feature catalog')}\nexport function CatalogGrid() {}`,
     `// ${annotation('DependsOnExternal deezer')}\nexport async function searchExternal() {}`,
+    `// ${annotation('AssetSource https://game-icons.net/1x1/lorc/stitched-wound.html CC-BY-3.0')}\nexport function Scar() {}`,
     '// prettier-ignore\nconst matrix = [1, 0, 0];',
     '// SPDX-License-Identifier: MIT\n// SPDX-FileCopyrightText: 2024 David Haz\nexport const SHADER = `void main() {}`;',
     `/**\n * ${annotation('vitest-environment node')}\n */\nimport { it } from 'vitest';`,

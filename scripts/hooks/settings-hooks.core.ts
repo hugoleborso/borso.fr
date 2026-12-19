@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-import type { Check, HookEvent } from './check.core.ts';
+import { type Check, type HookEvent, isRecord } from './check.core.ts';
 
 export const HOOK_COMMAND =
   'NODE_COMPILE_CACHE="${TMPDIR:-/tmp}/borso-hook-compile-cache" node "$CLAUDE_PROJECT_DIR"/scripts/hooks/hook.ts';
@@ -8,10 +8,6 @@ interface SettingsHookCommand {
   readonly event: string;
   readonly command: string;
   readonly matcher: string;
-}
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function readArray(value: unknown): readonly unknown[] {

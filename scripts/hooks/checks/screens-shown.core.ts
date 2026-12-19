@@ -1,6 +1,13 @@
 // @FollowsBlueprint utils-pure-module
 import { isCommentOnlyEdit } from './comment-only-change.core.ts';
-import { type Check, type HookInput, type HookWorld, PASS, type Verdict } from '../check.core.ts';
+import {
+  type Check,
+  type HookInput,
+  type HookWorld,
+  PASS,
+  type Verdict,
+  isRecord,
+} from '../check.core.ts';
 import { readPullRequestCall } from '../pull-request-call.core.ts';
 
 type Row = Readonly<Record<string, unknown>>;
@@ -40,10 +47,6 @@ export const PENDING_REASON =
   'still wait in .pending-upload/. Publish them as open-pr step 5b says, then delete the folder.';
 
 class NotATranscript extends Error {}
-
-function isRecord(value: unknown): value is Row {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function isTruthy(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
@@ -130,45 +133,50 @@ export function dumpAssistantInputs(turn: readonly Row[]): string {
 
 function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
   if (!PUSH.test(inputs) || SCREENSHOTS_TAKEN.test(inputs)) return false;
-  const branch = world.run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']);
-  if (branch.status !== 0) return false;
+  const branch = readBranch(world);
+  if (branch === null) return false;
   const moves = world
-    .run('git', ['reflog', '--format=%H', '-n', '2', `refs/remotes/origin/${branch.stdout.trim()}`])
+    .run('git', ['reflog', '--format=%H', '-n', '2', `refs/remotes/origin/${branch}`])
     .stdout.split(/\s/u)
     .filter((move) => move !== '');
   if (moves.length !== 2) return false;
-  const readAt =
-    (path: string) =>
-    (move: string): string | null => {
-      const shown = world.run('git', ['show', `${move}:${path}`]);
-      return shown.status === 0 ? shown.stdout : null;
-    };
   return world
     .run('git', ['diff', '--name-only', ...moves.toReversed()])
     .stdout.split('\n')
     .some((path) => {
       if (!SITE_SOURCE.test(path) || NOT_A_SCREEN.test(path)) return false;
-      const [after, before] = moves.map(readAt(path));
-      return !isCommentOnlyEdit(path, before, after);
+      const [after, before, onMain] = [...moves, 'origin/main'].map((move) => {
+        const shown = world.run('git', ['show', `${move}:${path}`]);
+        return shown.status === 0 ? shown.stdout : null;
+      });
+      return (onMain === null || after !== onMain) && !isCommentOnlyEdit(path, before, after);
     });
 }
 
-function opensPullRequest(world: HookWorld): (block: unknown) => boolean {
-  return (block) =>
-    // Stryker disable next-line ConditionalExpression: equivalent mutant, because a block that is not a record has no type, so the tool_use test refuses it too.
-    isRecord(block) &&
-    block['type'] === 'tool_use' &&
-    readPullRequestCall(
-      {
-        tool_name: String(block['name']),
-        tool_input: isRecord(block['input']) ? block['input'] : {},
-      },
-      world,
-    )?.kind === 'create';
+function listCreatedHeads(rows: readonly Row[], world: HookWorld): readonly string[] {
+  return rows.flatMap((row) =>
+    readBlocks(row).flatMap((block) => {
+      if (!isRecord(block) || block['type'] !== 'tool_use') return [];
+      const input = isRecord(block['input']) ? block['input'] : {};
+      const call = readPullRequestCall(
+        { tool_name: String(block['name']), tool_input: input },
+        world,
+      );
+      return call?.kind === 'create' ? [call.head.slice(call.head.indexOf(':') + 1)] : [];
+    }),
+  );
 }
 
-function hasOpenedPullRequest(rows: readonly Row[], world: HookWorld): boolean {
-  return rows.some((row) => readBlocks(row).some(opensPullRequest(world)));
+function readBranch(world: HookWorld): string | null {
+  const branch = world.run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  return branch.status === 0 ? branch.stdout.trim() : null;
+}
+
+function isBranchPullRequestOpen(session: readonly Row[], world: HookWorld): boolean {
+  const heads = listCreatedHeads(session, world);
+  const branch = heads.length === 0 ? null : readBranch(world);
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, because the heads are strings and never hold null, so a detached head matches none of them either way; the guard is for the type checker.
+  return branch !== null && heads.includes(branch);
 }
 
 function hasLeftScreenshotsUnpublished(
@@ -178,8 +186,8 @@ function hasLeftScreenshotsUnpublished(
   root: string,
   world: HookWorld,
 ): boolean {
-  const isOpenedThisTurn = hasOpenedPullRequest(turn, world);
-  if (!isOpenedThisTurn && !(PUSH.test(inputs) && hasOpenedPullRequest(session, world)))
+  const isOpenedThisTurn = listCreatedHeads(turn, world).length > 0;
+  if (!isOpenedThisTurn && !(PUSH.test(inputs) && isBranchPullRequestOpen(session, world)))
     return false;
   const features = `${root}/${FEATURES}`;
   const found = world.run('find', ['-L', features, '-mindepth', '6', '-maxdepth', '6']).stdout;

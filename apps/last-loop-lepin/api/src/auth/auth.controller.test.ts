@@ -1,155 +1,368 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { OAuth2Client } from 'google-auth-library';
+import { CertificateFormat } from 'google-auth-library/build/src/auth/oauth2client.js';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
-  readStoredLoginAttempts,
-  seedAdminCredentials,
-  TEST_ADMIN_PIN,
+  organiserSessionCookie,
+  runnerSessionCookie,
   truncateAllTables,
 } from '../../../test/database-utils';
+import {
+  makeGoogleIdToken,
+  TEST_GOOGLE_CERTIFICATES,
+  TEST_GOOGLE_CLIENT_ID,
+} from '../../../test/fixtures';
 import { createApp } from '../app';
-import { findValidSession } from './auth.repository';
+import { findSessionAccount } from './auth.repository';
 
-const loginResponseSchema = z.object({ expiresAt: z.string() });
-const errorResponseSchema = z.object({ error: z.string(), reason: z.string() });
+const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn() }));
+vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  reportTaggedFailure: failures.reportTaggedFailure,
+}));
+
+const signedInResponseSchema = z.object({
+  account: z.object({ id: z.string(), email: z.string(), isOrganiser: z.boolean() }),
+  expiresAt: z.string(),
+});
+const deniedResponseSchema = z.object({ error: z.string(), reason: z.string() });
+const meResponseSchema = z.object({
+  account: z.object({ id: z.string(), isOrganiser: z.boolean() }).nullable(),
+});
 
 const ALLOWED_ORIGIN = 'https://last-loop-lepin.borso.fr';
+const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
 
 function readCookieValue(setCookie: string | null, name: string): string | null {
   if (setCookie === null) return null;
   const cookie = setCookie.split(',').find((part) => part.trim().startsWith(`${name}=`));
   if (cookie === undefined) return null;
-  const valuePart = cookie.split(';')[0]?.split('=')[1];
-  return valuePart ?? null;
+  return cookie.split(';')[0]?.split('=')[1] ?? null;
 }
 
-async function login(
-  pin: string,
-  ipAddress = '127.0.0.1',
-  extraHeaders: Record<string, string> = {},
-) {
-  return createApp().request(
-    '/api/admin/auth/login',
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...extraHeaders },
-      body: JSON.stringify({ pin }),
-    },
-    { event: { requestContext: { http: { sourceIp: ipAddress } } } },
-  );
+async function signInWithGoogleCredential(credential: string) {
+  return createApp().request('/api/auth/google', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN },
+    body: JSON.stringify({ credential }),
+  });
 }
 
-function restoreAllowedOriginForTheSuitesThatFollow(original: string | undefined): void {
-  if (original === undefined) {
-    delete process.env.ALLOWED_ORIGIN;
-  } else {
-    process.env.ALLOWED_ORIGIN = original;
+async function postJson(path: string, body: unknown) {
+  return createApp().request(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN },
+    body: JSON.stringify(body),
+  });
+}
+
+const ENVIRONMENT_NAMES = ['ALLOWED_ORIGIN', 'GOOGLE_CLIENT_ID', 'ORGANISER_BOOTSTRAP_EMAILS'];
+const originalEnvironment = new Map(ENVIRONMENT_NAMES.map((name) => [name, process.env[name]]));
+
+function restoreEnvironment(): void {
+  for (const [name, value] of originalEnvironment) {
+    if (value === undefined) {
+      delete process.env[name];
+    } else {
+      process.env[name] = value;
+    }
   }
 }
 
 // @FollowsBlueprint test-back-e2e
-describe('admin auth controller', () => {
-  const originalOrigin = process.env.ALLOWED_ORIGIN;
-
+describe('auth controller', () => {
   beforeAll(() => {
     process.env.ALLOWED_ORIGIN = ALLOWED_ORIGIN;
   });
 
+  beforeEach(async () => {
+    await truncateAllTables();
+    process.env.GOOGLE_CLIENT_ID = TEST_GOOGLE_CLIENT_ID;
+    process.env.ORGANISER_BOOTSTRAP_EMAILS = 'camille@example.fr';
+    vi.spyOn(OAuth2Client.prototype, 'getFederatedSignonCertsAsync').mockResolvedValue({
+      certs: TEST_GOOGLE_CERTIFICATES,
+      format: CertificateFormat.PEM,
+    });
+  });
+
   afterEach(() => {
-    process.env.ALLOWED_ORIGIN = ALLOWED_ORIGIN;
+    vi.restoreAllMocks();
+    failures.reportTaggedFailure.mockClear();
   });
 
   afterAll(() => {
-    restoreAllowedOriginForTheSuitesThatFollow(originalOrigin);
+    restoreEnvironment();
   });
 
-  beforeEach(async () => {
-    await truncateAllTables();
-    await seedAdminCredentials();
-  });
-
-  it('returns 200 and sets the lastloop_admin cookie with SameSite=Lax on a correct PIN', async () => {
-    const response = await login(TEST_ADMIN_PIN);
+  it('GET /config answers the Google client id', async () => {
+    const response = await createApp().request('/api/auth/config');
     expect(response.status).toBe(200);
-    const body = loginResponseSchema.parse(await response.json());
-    expect(body.expiresAt).toBeTruthy();
-    const setCookie = response.headers.get('set-cookie');
-    expect(setCookie).toMatch(/lastloop_admin=/);
-    expect(setCookie).toMatch(/HttpOnly/i);
-    expect(setCookie).toMatch(/SameSite=Lax/i);
+    expect(await response.json()).toMatchObject({ googleClientId: TEST_GOOGLE_CLIENT_ID });
   });
 
-  it('persists the session in the DB so verifySession can find it', async () => {
-    const response = await login(TEST_ADMIN_PIN);
-    const sessionId = readCookieValue(response.headers.get('set-cookie'), 'lastloop_admin');
-    expect(sessionId).not.toBeNull();
-    if (sessionId === null) throw new Error('session cookie missing');
-    const session = await findValidSession(sessionId, new Date());
-    expect(session?.id).toBe(sessionId);
+  it('POST /google sets a 30-day httpOnly SameSite=Lax cookie and answers the account', async () => {
+    const response = await signInWithGoogleCredential(makeGoogleIdToken());
+    expect(response.status).toBe(200);
+    const setCookie = response.headers.get('set-cookie') ?? '';
+    expect(setCookie).toMatch(/lastloop_session=/);
+    expect(setCookie).toMatch(/HttpOnly/);
+    expect(setCookie).toMatch(/SameSite=Lax/);
+    expect(setCookie).toMatch(new RegExp(`Max-Age=${THIRTY_DAYS_SECONDS}`));
+    const body = signedInResponseSchema.parse(await response.json());
+    expect(body.account).toMatchObject({ email: 'camille@example.fr', isOrganiser: true });
+    const sessionId = readCookieValue(setCookie, 'lastloop_session') ?? '';
+    expect(await findSessionAccount(sessionId, new Date())).not.toBeNull();
   });
 
-  it('returns 401 on an incorrect PIN', async () => {
-    const response = await login('totallywrong');
-    expect(response.status).toBe(401);
-    const body = errorResponseSchema.parse(await response.json());
-    expect(body.reason).toBe('invalid-pin');
-  });
-
-  it('returns 429 once the rate-limit window is full', async () => {
-    const ipAddress = '198.51.100.42';
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const intermediate = await login('totallywrong', ipAddress);
-      expect(intermediate.status).toBe(401);
-    }
-    const blocked = await login('totallywrong', ipAddress);
-    expect(blocked.status).toBe(429);
-    const body = errorResponseSchema.parse(await blocked.json());
-    expect(body.reason).toBe('rate-limited');
-  });
-
-  it('keeps the limit when every attempt forges a fresh X-Forwarded-For', async () => {
-    const ipAddress = '198.51.100.44';
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      await login('totallywrong', ipAddress, { 'x-forwarded-for': `10.0.0.${attempt}` });
-    }
-    const blocked = await login('totallywrong', ipAddress, { 'x-forwarded-for': '10.0.0.99' });
-    expect(blocked.status).toBe(429);
-  });
-
-  it('counts concurrent attempts one by one rather than once', async () => {
-    const ipAddress = '198.51.100.45';
-    const statuses = await Promise.all(
-      Array.from({ length: 8 }, async () => (await login('totallywrong', ipAddress)).status),
+  it('POST /google answers 401 invalid-token for a token signed for another client', async () => {
+    const response = await signInWithGoogleCredential(
+      makeGoogleIdToken({ aud: 'someone-else.apps.googleusercontent.com' }),
     );
-    expect(statuses.filter((status) => status === 429).length).toBe(3);
-    expect(await readStoredLoginAttempts(ipAddress)).toBe(8);
+    expect(response.status).toBe(401);
+    expect(deniedResponseSchema.parse(await response.json()).reason).toBe('invalid-token');
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(failures.reportTaggedFailure.mock.calls).toEqual([
+      [{ name: 'GoogleSignInDenied', tags: { auth: 'invalid-token' } }],
+    ]);
   });
 
-  it('resets the rate-limit window after a successful login', async () => {
-    const ipAddress = '198.51.100.43';
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      await login('totallywrong', ipAddress);
-    }
-    const success = await login(TEST_ADMIN_PIN, ipAddress);
-    expect(success.status).toBe(200);
-    const nextAttempt = await login('totallywrong', ipAddress);
-    expect(nextAttempt.status).toBe(401);
+  it('POST /google answers 403 email-unverified for an unverified Google email', async () => {
+    const response = await signInWithGoogleCredential(makeGoogleIdToken({ email_verified: false }));
+    expect(response.status).toBe(403);
+    expect(deniedResponseSchema.parse(await response.json()).reason).toBe('email-unverified');
+  });
+
+  it('POST /google answers 500 misconfigured when no client id is set', async () => {
+    delete process.env.GOOGLE_CLIENT_ID;
+    const response = await signInWithGoogleCredential(makeGoogleIdToken());
+    expect(response.status).toBe(500);
+    expect(deniedResponseSchema.parse(await response.json()).reason).toBe('misconfigured');
+  });
+
+  it('POST /google answers 400 when the credential is missing', async () => {
+    const response = await createApp().request('/api/auth/google', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN },
+      body: JSON.stringify({}),
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it('POST /google refuses a foreign Origin with 403', async () => {
+    const response = await createApp().request('/api/auth/google', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example.com' },
+      body: JSON.stringify({ credential: makeGoogleIdToken() }),
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('GET /me answers null when signed out and the account when signed in', async () => {
+    const signedOut = await createApp().request('/api/auth/me');
+    expect(meResponseSchema.parse(await signedOut.json()).account).toBeNull();
+    const signIn = await signInWithGoogleCredential(makeGoogleIdToken());
+    const sessionId = readCookieValue(signIn.headers.get('set-cookie'), 'lastloop_session');
+    const signedIn = await createApp().request('/api/auth/me', {
+      headers: { cookie: `lastloop_session=${sessionId}` },
+    });
+    expect(meResponseSchema.parse(await signedIn.json()).account).toMatchObject({
+      id: '108000000000000000001',
+      isOrganiser: true,
+    });
   });
 
   it('POST /logout deletes the session and clears the cookie', async () => {
-    const loginResponse = await login(TEST_ADMIN_PIN);
-    const sessionId = readCookieValue(loginResponse.headers.get('set-cookie'), 'lastloop_admin');
-    expect(sessionId).not.toBeNull();
-    if (sessionId === null) throw new Error('session cookie missing');
+    const signIn = await signInWithGoogleCredential(makeGoogleIdToken());
+    const sessionId = readCookieValue(signIn.headers.get('set-cookie'), 'lastloop_session') ?? '';
+    const logout = await createApp().request('/api/auth/logout', {
+      method: 'POST',
+      headers: { origin: ALLOWED_ORIGIN, cookie: `lastloop_session=${sessionId}` },
+    });
+    expect(logout.status).toBe(200);
+    expect(logout.headers.get('set-cookie')).toMatch(/lastloop_session=;/);
+    expect(await findSessionAccount(sessionId, new Date())).toBeNull();
+  });
 
-    const logoutResponse = await createApp().request('/api/admin/auth/logout', {
+  it('POST /logout without a cookie still answers 200', async () => {
+    const logout = await createApp().request('/api/auth/logout', {
+      method: 'POST',
+      headers: { origin: ALLOWED_ORIGIN },
+    });
+    expect(logout.status).toBe(200);
+  });
+
+  it('signs up with a password, signs out, then signs in with it onto the same account', async () => {
+    const signUp = await postJson('/api/auth/password/sign-up', {
+      email: 'lou@example.fr',
+      password: 'loop after loop',
+      displayName: 'Lou',
+    });
+    expect(signUp.status).toBe(200);
+    const signUpCookie = signUp.headers.get('set-cookie') ?? '';
+    expect(signUpCookie).toMatch(/HttpOnly/);
+    expect(signUpCookie).toMatch(new RegExp(`Max-Age=${THIRTY_DAYS_SECONDS}`));
+    const created = signedInResponseSchema.parse(await signUp.json());
+    expect(created.account).toMatchObject({ email: 'lou@example.fr', isOrganiser: false });
+    const signUpSession = readCookieValue(signUpCookie, 'lastloop_session') ?? '';
+
+    await createApp().request('/api/auth/logout', {
+      method: 'POST',
+      headers: { origin: ALLOWED_ORIGIN, cookie: `lastloop_session=${signUpSession}` },
+    });
+
+    const signIn = await postJson('/api/auth/password/sign-in', {
+      email: 'Lou@Example.fr',
+      password: 'loop after loop',
+    });
+    expect(signIn.status).toBe(200);
+    const sessionId = readCookieValue(signIn.headers.get('set-cookie'), 'lastloop_session');
+    const signedIn = await createApp().request('/api/auth/me', {
+      headers: { cookie: `lastloop_session=${sessionId}` },
+    });
+    expect(meResponseSchema.parse(await signedIn.json()).account).toMatchObject({
+      id: created.account.id,
+      isOrganiser: false,
+    });
+  });
+
+  it('POST /password/sign-in answers 401 invalid-credentials and sets no cookie', async () => {
+    const response = await postJson('/api/auth/password/sign-in', {
+      email: 'ghost@example.fr',
+      password: 'whatever1',
+    });
+    expect(response.status).toBe(401);
+    expect(deniedResponseSchema.parse(await response.json()).reason).toBe('invalid-credentials');
+    expect(response.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('POST /password/sign-up answers 409 email-uses-google for a Google email', async () => {
+    await signInWithGoogleCredential(makeGoogleIdToken());
+    const response = await postJson('/api/auth/password/sign-up', {
+      email: 'camille@example.fr',
+      password: 'loop after loop',
+      displayName: 'Camille',
+    });
+    expect(response.status).toBe(409);
+    expect(deniedResponseSchema.parse(await response.json()).reason).toBe('email-uses-google');
+  });
+
+  it('POST /password/sign-up answers 400 for a password under 8 characters', async () => {
+    const response = await postJson('/api/auth/password/sign-up', {
+      email: 'lou@example.fr',
+      password: 'short',
+      displayName: 'Lou',
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it('POST /password/sign-in refuses a foreign Origin with 403', async () => {
+    const response = await createApp().request('/api/auth/password/sign-in', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example.com' },
+      body: JSON.stringify({ email: 'lou@example.fr', password: 'loop after loop' }),
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('POST /google takes over the password account of its email, then the password answers 409 email-uses-google', async () => {
+    const camille = { email: 'camille@example.fr', password: 'loop after loop' };
+    const signUp = await postJson('/api/auth/password/sign-up', {
+      ...camille,
+      displayName: 'Camille',
+    });
+    const passwordAccountId = signedInResponseSchema.parse(await signUp.json()).account.id;
+    const response = await signInWithGoogleCredential(makeGoogleIdToken());
+    expect(response.status).toBe(200);
+    expect(signedInResponseSchema.parse(await response.json()).account.id).toBe(passwordAccountId);
+    const passwordSignIn = await postJson('/api/auth/password/sign-in', camille);
+    expect(passwordSignIn.status).toBe(409);
+    expect(deniedResponseSchema.parse(await passwordSignIn.json()).reason).toBe(
+      'email-uses-google',
+    );
+  });
+
+  it('lets an organiser set a temporary password that its owner must replace at sign-in', async () => {
+    await postJson('/api/auth/password/sign-up', {
+      email: 'lou@example.fr',
+      password: 'loop after loop',
+      displayName: 'Lou',
+    });
+    const reset = await createApp().request('/api/admin/password-accounts/reset', {
       method: 'POST',
       headers: {
-        cookie: `lastloop_admin=${sessionId}`,
+        'content-type': 'application/json',
         origin: ALLOWED_ORIGIN,
+        cookie: await organiserSessionCookie(),
       },
+      body: JSON.stringify({ email: 'lou@example.fr', temporaryPassword: 'temporary-123' }),
     });
-    expect(logoutResponse.status).toBe(200);
-    expect(logoutResponse.headers.get('set-cookie')).toMatch(/lastloop_admin=;/);
-    expect(await findValidSession(sessionId, new Date())).toBeNull();
+    expect(reset.status).toBe(200);
+    const required = await postJson('/api/auth/password/sign-in', {
+      email: 'lou@example.fr',
+      password: 'temporary-123',
+    });
+    expect(required.status).toBe(409);
+    expect(deniedResponseSchema.parse(await required.json()).reason).toBe(
+      'password-change-required',
+    );
+    const chosen = await postJson('/api/auth/password/sign-in', {
+      email: 'lou@example.fr',
+      password: 'temporary-123',
+      newPassword: 'my own choice',
+    });
+    expect(chosen.status).toBe(200);
+  });
+
+  it('answers 404 to an organiser resetting a Google account', async () => {
+    await signInWithGoogleCredential(makeGoogleIdToken());
+    const reset = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: ALLOWED_ORIGIN,
+        cookie: await organiserSessionCookie(),
+      },
+      body: JSON.stringify({ email: 'camille@example.fr', temporaryPassword: 'temporary-123' }),
+    });
+    expect(reset.status).toBe(404);
+  });
+
+  it('refuses a reset by a runner with 403 and by a signed-out visitor with 401', async () => {
+    const body = JSON.stringify({ email: 'lou@example.fr', temporaryPassword: 'temporary-123' });
+    const byRunner = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: ALLOWED_ORIGIN,
+        cookie: await runnerSessionCookie(),
+      },
+      body,
+    });
+    expect(byRunner.status).toBe(403);
+    const signedOut = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN },
+      body,
+    });
+    expect(signedOut.status).toBe(401);
+  });
+
+  it('refuses a reset by a password account whose email is on the organiser list with 403', async () => {
+    const signUp = await postJson('/api/auth/password/sign-up', {
+      email: 'camille@example.fr',
+      password: 'loop after loop',
+      displayName: 'Camille',
+    });
+    const sessionId = readCookieValue(signUp.headers.get('set-cookie'), 'lastloop_session');
+    const reset = await createApp().request('/api/admin/password-accounts/reset', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: ALLOWED_ORIGIN,
+        cookie: `lastloop_session=${sessionId}`,
+      },
+      body: JSON.stringify({ email: 'camille@example.fr', temporaryPassword: 'temporary-123' }),
+    });
+    expect(reset.status).toBe(403);
   });
 });

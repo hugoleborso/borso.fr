@@ -57,7 +57,7 @@ function locateCallerCheckout(input: HookInput): string {
 }
 
 function logRefusals(outcome: HookOutcome, input: HookInput): void {
-  if (process.env['KAIZEN_LOG_REFUSALS'] === '0' || outcome.refusals.length === 0) return;
+  if (input.session_id === undefined || outcome.refusals.length === 0) return;
   const checkout = locateCallerCheckout(input);
   for (const { rule, summary } of outcome.refusals) {
     const logged = runCommand(join(checkout, 'scripts/kaizen.sh'), [
@@ -76,7 +76,7 @@ export function runHook(checksByEvent: Readonly<Record<HookEvent, readonly Check
   const input: HookInput = JSON.parse(readFileSync(0, 'utf8'));
   const checks = checksByEvent[input.hook_event_name] ?? [];
   const verdicts = selectChecksFor(checks, input.tool_name).map((check) => runSafely(check, input));
-  const outcome = renderOutcome(input.hook_event_name, verdicts);
+  const outcome = renderOutcome(input, verdicts);
   logRefusals(outcome, input);
   process.stdout.write(outcome.stdout);
   process.stderr.write(outcome.stderr);

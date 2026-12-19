@@ -115,6 +115,7 @@ describe('the gear item writes', () => {
       label: 'Sono',
       status: 'asked_of_venue',
       memberId: null,
+      stageObject: null,
     });
     await flushMicrotasks();
     expect(readChecklist(queryClient)?.items[1]).toMatchObject({ id: SONO_ID, position: 1 });

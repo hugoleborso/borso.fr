@@ -25,9 +25,20 @@ default — they check against a written spec rather than generating new
 code. Audit cheaply on session resume: spot-check one sub-agent
 transcript and confirm the model.
 
-## `isolation: "worktree"` for any round ≥ ~4 commits or ≥ ~20 files
+## `isolation: "worktree"` for every dispatch that can write
 
-A long multi-commit round dispatched *without* worktree isolation edits
+The `agent-runs-in-worktree` hook refuses a dispatch without it. It
+refuses the read-only types (`Explore`, `Plan`, `web-fetch`,
+`claude-code-guide`) *with* it. A worktree starts on main, and on PR
+#515's merge day an `Explore` probe declined the brief's `git reset` as a
+state change and read main's `ddc41e74d` instead of the branch (measured,
+the parent session's transcript at 2026-12-17 09:20).
+
+A subagent file can also set `isolation: worktree` in its frontmatter
+(<https://code.claude.com/docs/en/sub-agents.md>, read 2026-12-17). The
+page does not say what a call that omits `isolation` then does, and the
+agent registry is read at session start, so the hook still asks for the
+field on the call. A round dispatched *without* worktree isolation edits
 the main working tree. Symptoms: the stop hook fires every turn
 flagging in-flight WIP as uncommitted, and the orchestrator can't safely
 commit it (the sub-agent races on its own `git add`). Worktree-isolated
@@ -80,6 +91,16 @@ so a brief that drops the flag is the same failure in a third disguise.
 routing or auth property must name *where* it holds — otherwise a later
 validator inherits the bare yes/no and flags a FAIL that's actually
 by-design. See [`preview-api-cross-origin.md`](./preview-api-cross-origin.md).
+
+
+## A subagent starts where the main session stands
+
+On PR #496 a fix subagent's environment named worktree `agent-a65c2b6c17b93ab16`
+(branch `claude/talos-focus-libre`) as its primary working directory, while its
+brief named `agent-aca7cf59e321509cb` (branch `claude/talos-semaine-rail`).
+The main session had last moved into the first one (inferred from the
+`hook:no-prettier` line logged with that path). Give a brief the absolute
+checkout path and have its first command check `git branch --show-current`.
 
 ## See also
 

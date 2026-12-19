@@ -1,7 +1,8 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { applySeedFixture, resetRateLimits, answerInvalidInput } from './test-seed.service';
-import { seedFixtureSchema } from './test-seed.schema';
+import { answerSignedIn } from '../auth/auth.middleware';
+import { applySeedFixture, answerInvalidInput, signInWithoutGoogle } from './test-seed.service';
+import { seedFixtureSchema, testSignInInputSchema } from './test-seed.schema';
 
 // @FollowsBlueprint controller-public-router
 const testSeedRouter = new Hono()
@@ -14,9 +15,13 @@ const testSeedRouter = new Hono()
       runners: seeded.runnerCount,
     });
   })
-  .post('/rate-limits/reset', async (context) => {
-    await resetRateLimits();
-    return context.json({ ok: true });
-  });
+  .post(
+    '/sign-in',
+    zValidator('json', testSignInInputSchema, answerInvalidInput),
+    async (context) => {
+      const signIn = await signInWithoutGoogle(context.req.valid('json'), new Date());
+      return answerSignedIn(context, signIn);
+    },
+  );
 
 export { testSeedRouter };

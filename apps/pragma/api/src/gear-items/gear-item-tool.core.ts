@@ -9,11 +9,13 @@ export interface ToolGearItem {
   readonly label: string;
   readonly status: GearStatus;
   readonly memberId: string | null;
+  readonly isInstalled: boolean;
 }
 
 export interface GearItemToolView {
   readonly label: string;
   readonly holder: string | null;
+  readonly installed?: true;
 }
 
 function nameHolder(item: ToolGearItem, members: readonly NamedEntity[]): string | null {
@@ -28,7 +30,11 @@ export function projectGearItemsForTool(
   items: readonly ToolGearItem[],
   members: readonly NamedEntity[],
 ): GearItemToolView[] {
-  return items.map((item) => ({ label: item.label, holder: nameHolder(item, members) }));
+  return items.map((item) => ({
+    label: item.label,
+    holder: nameHolder(item, members),
+    ...(item.isInstalled ? { installed: true as const } : {}),
+  }));
 }
 
 export type GearHolderReading =
@@ -54,6 +60,11 @@ export function readGearHolderReference(
 export function buildGearToolUpdate(
   label: string | undefined,
   holding: GearHolding | undefined,
+  isInstalled: boolean | undefined,
 ): GearItemUpdateInput {
-  return { ...(label === undefined ? {} : { label }), ...holding };
+  return {
+    ...(label === undefined ? {} : { label }),
+    ...holding,
+    ...(isInstalled === undefined ? {} : { isInstalled }),
+  };
 }

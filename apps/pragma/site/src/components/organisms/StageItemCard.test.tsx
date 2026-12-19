@@ -1,0 +1,52 @@
+import { UNPLACED_GEAR } from '@domain/stage-plot.core';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import '../../i18n/i18n.setup';
+import { type StageCardItem, StageItemCard } from './StageItemCard';
+
+const LIGHTS: StageCardItem = {
+  ...UNPLACED_GEAR,
+  id: '00000003-7777-4777-8777-777777777777',
+  label: 'Ceiling lights',
+  status: 'asked_of_venue',
+  memberId: null,
+  position: 0,
+  stageObject: 'stage-lights',
+  note: 'The venue runs them.',
+};
+
+function renderCard(item: StageCardItem): void {
+  render(
+    <StageItemCard
+      item={item}
+      cableMetres={null}
+      connectedItems={[]}
+      members={[]}
+      venueName="Le Garage"
+      onSelect={() => undefined}
+      onHoldingChange={() => undefined}
+      onInstalledChange={() => undefined}
+      onEdit={() => undefined}
+    />,
+  );
+}
+
+// @FollowsBlueprint test-component-render
+describe('StageItemCard', () => {
+  afterEach(cleanup);
+
+  it('gives a fixed object of the venue nothing to hold, install or edit', () => {
+    renderCard(LIGHTS);
+    expect(screen.getByText('The venue runs them.')).toBeTruthy();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('gives any other object the three', () => {
+    renderCard({ ...LIGHTS, stageObject: 'lead-voice-mic' });
+    expect(screen.getByRole('combobox')).toBeTruthy();
+    expect(screen.getByRole('checkbox')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+  });
+});

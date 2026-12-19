@@ -54,13 +54,28 @@ sweep (inferred, 2026-10-29).
 
 ## Finding what the operator typed
 
-Do not read a page, inline or spilled. `scripts/kaizen/operator-messages.ts`
-finds every page in this session's own transcript, where an inline page is
-kept in the shape a spilled one is saved in. The operator's own messages are `user` events whose
-`message.content` is a string. A closed question is an `assistant` event's
-`tool_use` named `AskUserQuestion`, and its answer is the next `tool_result`.
-The sweep of PR #310 found both in three pages this way, where the pull
-request held no review thread.
+Do not page `list_events` for it. On PR #493's sweep, paging a four-day
+session from outside reached back two hours in 16 pages (measured).
+`scripts/kaizen/operator-messages.ts` reads the transcript file of the session
+it runs in, `~/.claude/projects/*/<CLAUDE_CODE_SESSION_ID>.jsonl`, and prints
+the operator's typed messages, answers to questions and artifact comments,
+with their times. Only that session holds the file. So a sweep that runs in
+the shipping session runs the script itself. A shipping session that hands
+the sweep to a new session commits the output to the sweep branch first, as
+`/open-pr`'s *After the merge* says. Never ask for it by message.
+
+When neither happened, as on PR #513, paging from outside is the only route.
+That session ran 70 minutes. Its 12 unfiltered pages each spilled to a file of
+160k to 1.3M characters, and one subagent spent about 120k tokens reading them
+(measured on PR #513's sweep). Delegate it to one subagent, and skip every
+event with `isSynthetic: true`: skill bodies, Stop hook feedback and the
+compaction summary carry it, and look typed otherwise.
+
+In that file a typed message is a `user` line whose `message.content` is a
+string or text blocks. A line with `isMeta` (skill bodies, hook feedback) or
+`clientPlatform: claude_code_mcp_seed` (a seeded prompt) is not the
+operator's. An answer to `AskUserQuestion` is a `tool_result` that starts
+with "The user answered:" or "Your questions have been answered:".
 
 ## Two agents, one prompt
 

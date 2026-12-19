@@ -1,0 +1,3 @@
+| PR | Kind | Sessions | Cost | Final context | Cache-write ceiling | Review rounds | Swept by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| #511 | fix | `session_01K69KnEZRvuALJt7FLn1re6`, all commits, the session that shipped #493, #505 and #507 | between $42.28 and $62.93: $658.41 at the merge minus the $616.13 PR #507's sweep read, plus at most the $20.65 that row's ceiling held after the #507 merge (inferred) | 222,550 at the merge | unknown, the session's `cache_write_tokens` mix four pull requests | 0 technical, 7 visual runs (0139, 0147, 0156, 1358, 1411, 1422, 1438) | lessons from PR #511, in the shipping session |

@@ -1,8 +1,10 @@
+import { hasPunchedLoop } from '@domain/punch-loop.core';
 import { ApiError } from '../../lib/api-error';
 import type { RankedRunnerDto } from '../../lib/race.types';
 
 export type SelfPunchStateKind =
   | 'confirm'
+  | 'already-punched'
   | 'awaiting-geo'
   | 'success'
   | 'out-of-zone'
@@ -16,17 +18,22 @@ export type SelfPunchBusinessReason =
   | 'race-not-started'
   | 'race-finished'
   | 'already-punched-this-loop'
-  | 'runner-not-in-race';
+  | 'runner-not-in-race'
+  | 'not-your-bib'
+  | 'ran-by-required'
+  | 'ran-by-not-in-team'
+  | 'sign-in-required';
 
 export interface SelfPunchState {
   readonly kind: SelfPunchStateKind;
   readonly distanceMeters?: number;
   readonly validatedLoopIndex?: number;
+  readonly punchedLoopIndex?: number;
   readonly businessReason?: SelfPunchBusinessReason;
 }
 
 export type SelfPunchEvent =
-  | { readonly type: 'open'; readonly runner: RankedRunnerDto }
+  | { readonly type: 'open'; readonly runner: RankedRunnerDto; readonly loopIndex: number }
   | { readonly type: 'confirm-tap' }
   | { readonly type: 'geo-out-of-zone'; readonly distanceMeters: number }
   | { readonly type: 'geo-denied' }
@@ -39,6 +46,14 @@ export type SelfPunchEvent =
   | { readonly type: 'retry' };
 
 const INITIAL_STATE: SelfPunchState = { kind: 'confirm' };
+
+function selectOpeningState(runner: RankedRunnerDto, loopIndex: number): SelfPunchState {
+  if (runner.status.kind === 'dnf') return { kind: 'already-out' };
+  if (hasPunchedLoop(runner.status.lastLoop, loopIndex)) {
+    return { kind: 'already-punched', punchedLoopIndex: loopIndex };
+  }
+  return INITIAL_STATE;
+}
 
 function assertNever(value: never): never {
   throw new Error(`unhandled self-punch event: ${JSON.stringify(value)}`);
@@ -53,7 +68,7 @@ function assertNever(value: never): never {
 export function nextStep(_current: SelfPunchState, event: SelfPunchEvent): SelfPunchState {
   switch (event.type) {
     case 'open':
-      return event.runner.status.kind === 'dnf' ? { kind: 'already-out' } : { kind: 'confirm' };
+      return selectOpeningState(event.runner, event.loopIndex);
     case 'confirm-tap':
       return { kind: 'awaiting-geo' };
     case 'geo-out-of-zone':
@@ -86,18 +101,17 @@ const BUSINESS_REASONS: readonly SelfPunchBusinessReason[] = [
   'race-finished',
   'already-punched-this-loop',
   'runner-not-in-race',
+  'not-your-bib',
+  'ran-by-required',
+  'ran-by-not-in-team',
 ];
 
+const UNAUTHORISED_STATUS = 401;
+
 const OUT_OF_ZONE_ERROR = 'out-of-zone';
-const FIRST_LOOP_INDEX = 1;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
-}
-
-export function selectTargetLoopIndex(runner: RankedRunnerDto): number {
-  if (runner.status.kind !== 'in-race') return FIRST_LOOP_INDEX;
-  return runner.status.lastLoop + FIRST_LOOP_INDEX;
 }
 
 export function readValidatedLoopIndex(body: unknown): number {
@@ -117,6 +131,17 @@ export function selectRejectionEvent(body: unknown): SelfPunchEvent {
 }
 
 export function selectFailureEvent(error: unknown): SelfPunchEvent {
+  if (error instanceof ApiError && error.status === UNAUTHORISED_STATUS) {
+    return { type: 'server-business-error', reason: 'sign-in-required' };
+  }
   if (error instanceof ApiError) return selectRejectionEvent(error.body);
   return { type: 'network-error' };
+}
+
+export function canConfirmSelfPunch(
+  relayMembers: readonly { readonly slotIndex: number }[],
+  ranBySlotIndex: number | null,
+): boolean {
+  if (relayMembers.length === 0) return true;
+  return relayMembers.some((member) => member.slotIndex === ranBySlotIndex);
 }

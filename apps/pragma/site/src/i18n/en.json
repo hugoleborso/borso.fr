@@ -526,6 +526,25 @@
     "item": "Item",
     "holderLegend": "Who has it",
     "memberHas": "{{name}} has it",
+    "channelField": {
+      "label": "Channel",
+      "none": "No channel",
+      "sources": {
+        "guitarAmpMic": "Guitar amp mic",
+        "guitarVoiceMic": "Guitar vocal mic",
+        "leadVoiceMic": "Lead vocal mic",
+        "drumsVoiceMic": "Drums vocal mic",
+        "kickMic": "Kick drum mic",
+        "snareMic": "Snare mic",
+        "bassDi": "Bass DI",
+        "bassVoiceMic": "Bass vocal mic",
+        "pianoVoiceMic": "Piano vocal mic",
+        "keyboard": "Keyboard",
+        "guitarReceiver": "Guitar wireless receiver",
+        "centreMonitor": "Centre monitor",
+        "rightMonitor": "Right monitor"
+      }
+    },
     "cycle": "Change who has {{label}}",
     "edit": "Edit {{label}}",
     "copy": "Reuse {{source}} · {{count}}",
@@ -533,6 +552,56 @@
     "refusal": {
       "empty": "Name the item.",
       "tooLong": "This name is too long."
+    },
+    "stage": {
+      "title": "Stage in 3D",
+      "loading": "The stage is loading…",
+      "unavailable": "This device cannot draw the stage in 3D. The list works.",
+      "tabsLabel": "Gear and channels",
+      "gearTab": "Gear",
+      "channelsTab": "Channels",
+      "copyChannels": "Copy the channels",
+      "channelsHeading": "Channels · {{concert}}",
+      "channelsCopied": "Channels copied.",
+      "copyChannelsFailed": "The browser refused to copy.",
+      "noChannels": "No channel is set for this concert yet.",
+      "viewsLabel": "Views of the stage",
+      "views": {
+        "audience": "Audience",
+        "top": "Top",
+        "guitar": "Guitar",
+        "drums": "Drums",
+        "piano": "Piano",
+        "bass": "Bass",
+        "console": "Console"
+      },
+      "layersLabel": "What the stage shows",
+      "layers": {
+        "cables": "Cables",
+        "names": "Names",
+        "musicians": "Musicians"
+      },
+      "holdersLabel": "Filter by person",
+      "nobody": "Nobody",
+      "venue": "The venue",
+      "tile": "{{name}}: {{installed}} installed out of {{total}}",
+      "hideInstalled": "Hide installed",
+      "installed": "Installed",
+      "isInstalled": "{{label}}: installed",
+      "holderOf": "Who has {{label}}",
+      "show": "Show {{label}}",
+      "nothing": "Nothing to show.",
+      "backToList": "The whole list",
+      "placement": "Where",
+      "length": "Length",
+      "metres": "About {{count}} m, with no slack",
+      "note": "Good to know",
+      "connected": "Connected to",
+      "channel": {
+        "input": "Channel {{channel}}",
+        "aux": "AUX input {{channel}}",
+        "output": "Output {{channel}}"
+      }
     },
     "saveFailed": "The item could not be saved. Try again.",
     "writeFailed": "The change could not be saved. Try again.",
@@ -617,7 +686,8 @@
       "tasks": "Tasks",
       "takes": "Takes",
       "details": "Details",
-      "public": "Public page"
+      "public": "Public page",
+      "registrations": "Signed up"
     },
     "when": {
       "label": "Sessions to show",
@@ -635,6 +705,9 @@
     "publicPageSaveFailed": "The public page could not be saved.",
     "registrationsTitle": "Signed up ({{count}})",
     "registrationsEmpty": "Nobody has signed up yet.",
+    "registrationsSearch": "Search a first name or an email",
+    "registrationsNoMatch": "Nobody matches “{{query}}”.",
+    "registrationsListLabel": "Signed-up people",
     "registrationRemove": "Remove",
     "registrationRemoveLabel": "Remove {{name}}",
     "registrationRemoveConfirm": "Remove {{name}} ({{email}}) from this concert? They leave the draw. Their wished song stays in the catalogue.",
@@ -645,6 +718,8 @@
     "winnersTitle": "Winners",
     "posterReplace": "Replace",
     "posterRemove": "Remove",
+    "posterRemoveConfirm": "Remove this concert's poster? The public page stops showing it.",
+    "posterRemoveTitle": "Remove the poster",
     "posterTypes": "PDF, JPEG, PNG or WebP",
     "posterCurrent": "Current poster",
     "prizeLabel": "Prize to win",
@@ -1133,6 +1208,7 @@
   },
   "concerts": {
     "pageTitle": "pragma's next gig",
+    "instagram": "pragma on Instagram",
     "empty": "No gig planned yet. Come back soon!",
     "loadFailed": "The gigs could not load.",
     "venueUnknown": "Venue to be announced",
@@ -1161,6 +1237,13 @@
     "signUpSheetTitle": "{{venue}} · {{date}}",
     "calendarShort": "Calendar",
     "addToCalendar": "Add to my calendar",
+    "googleCalendar": "Google Calendar",
+    "nativeCalendar": {
+      "apple": "Apple Calendar",
+      "outlook": "Outlook",
+      "phone": "Phone calendar",
+      "file": "Calendar file (.ics)"
+    },
     "signUpFriend": "A friend",
     "signUpFriendLabel": "Sign up a friend"
   },

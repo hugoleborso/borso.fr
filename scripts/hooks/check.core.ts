@@ -43,7 +43,7 @@ export type Verdict =
   | { readonly kind: 'context'; readonly text: string }
   | {
       readonly kind: 'rewrite';
-      readonly updatedInput: Readonly<Record<string, unknown>>;
+      readonly command: string;
       readonly text: string;
     }
   | { readonly kind: 'block'; readonly reason: string };
@@ -62,6 +62,19 @@ export interface HookOutcome {
 }
 
 export const PASS: Verdict = { kind: 'pass' };
+
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function isAbsent(value: unknown): boolean {
+  return value === undefined || value === null || value === false;
+}
+
+export function readGitPath(world: HookWorld, directory: string, flag: string): string {
+  const result = world.run('git', ['-C', directory, 'rev-parse', '--path-format=absolute', flag]);
+  return result.status === 0 ? result.stdout.trim() : '';
+}
 
 const NOTHING_RAN =
   '[hook] Nothing in this call ran. In a chained command, rerun the other steps on their own.';
@@ -99,31 +112,40 @@ function renderBlocks(verdicts: readonly Verdict[]): HookOutcome | null {
   };
 }
 
-function renderContexts(event: HookEvent, verdicts: readonly Verdict[]): HookOutcome {
+function renderContexts(input: HookInput, verdicts: readonly Verdict[]): HookOutcome {
   const notes = verdicts.filter(
     (verdict) => verdict.kind === 'context' || verdict.kind === 'rewrite',
   );
   if (notes.length === 0) return { exitCode: 0, stdout: '', stderr: '', refusals: [] };
   const rewrite = verdicts.find((verdict) => verdict.kind === 'rewrite');
   const additionalContext = notes.map((note) => note.text).join('\n\n');
-  const updatedInput = rewrite === undefined ? {} : { updatedInput: rewrite.updatedInput };
+  const updatedInput =
+    rewrite === undefined
+      ? {}
+      : { updatedInput: { ...input.tool_input, command: rewrite.command } };
   return {
     exitCode: 0,
     stdout: JSON.stringify({
-      hookSpecificOutput: { hookEventName: event, ...updatedInput, additionalContext },
+      hookSpecificOutput: {
+        hookEventName: input.hook_event_name,
+        ...updatedInput,
+        additionalContext,
+      },
     }),
     stderr: '',
     refusals: [],
   };
 }
 
-export function renderOutcome(event: HookEvent, verdicts: readonly Verdict[]): HookOutcome {
+export function renderOutcome(input: HookInput, verdicts: readonly Verdict[]): HookOutcome {
   return (
-    renderRefusals(event, verdicts) ?? renderBlocks(verdicts) ?? renderContexts(event, verdicts)
+    renderRefusals(input.hook_event_name, verdicts) ??
+    renderBlocks(verdicts) ??
+    renderContexts(input, verdicts)
   );
 }
 
-const REFUSED_CALL_MAX_LENGTH = 200;
+const REFUSED_CALL_END_LENGTH = 100;
 
 // @FollowsBlueprint core-projection
 export function describeRefusedCall(input: HookInput): string {
@@ -131,5 +153,7 @@ export function describeRefusedCall(input: HookInput): string {
   const toolInput = input.tool_input ?? {};
   const target = toolInput['command'] ?? toolInput['file_path'] ?? toolInput['url'];
   if (typeof target !== 'string') return toolName;
-  return `${toolName} ${target.replace(/\s+/gu, ' ').slice(0, REFUSED_CALL_MAX_LENGTH)}`;
+  const call = target.replace(/\s+/gu, ' ');
+  if (call.length <= 2 * REFUSED_CALL_END_LENGTH) return `${toolName} ${call}`;
+  return `${toolName} ${call.slice(0, REFUSED_CALL_END_LENGTH)} … ${call.slice(-REFUSED_CALL_END_LENGTH)}`;
 }

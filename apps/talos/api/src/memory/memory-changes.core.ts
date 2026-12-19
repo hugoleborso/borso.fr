@@ -1,3 +1,4 @@
+import { MAXIMUM_FOCUS_ITEMS } from '@domain/focus.core';
 import { z } from 'zod';
 import type { ChangeOperation } from './memory-changes.schema';
 import type { AttributeMap } from './page-rendering.core';
@@ -10,7 +11,7 @@ export const MAXIMUM_BYTES_PER_TRANSACTION = MAXIMUM_MEBIBYTES_PER_TRANSACTION *
 export const MAXIMUM_CONFLICT_ATTEMPTS = 3;
 const SERIALIZATION_FAILURE_CODE = '40001';
 const ROWS_PER_SIMPLE_OPERATION = 2;
-const ROWS_PER_FOCUS_REPLACEMENT = 4;
+const ROWS_PER_FOCUS_REPLACEMENT = MAXIMUM_FOCUS_ITEMS + ROWS_PER_SIMPLE_OPERATION;
 const ROWS_PER_RENAME = 500;
 const BYTES_PER_COPY_OF_A_ROW = 2;
 const LINE_BREAK = '\n';

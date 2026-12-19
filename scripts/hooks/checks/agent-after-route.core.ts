@@ -13,17 +13,11 @@ function hasRunFramingSkill(input: HookInput, world: HookWorld): boolean {
 }
 
 function hasBranchAddedSpec(world: HookWorld): boolean {
-  const { stdout } = world.run('git', [
-    '-C',
-    world.projectDirectory,
-    'diff',
-    '--name-only',
-    '--diff-filter=A',
-    'origin/main...HEAD',
-    '--',
-    ADDED_SPEC_PATTERN,
-  ]);
-  return stdout.trim() !== '';
+  const git = (...args: string[]) =>
+    world.run('git', ['-C', world.projectDirectory, ...args, '--', ADDED_SPEC_PATTERN]).stdout;
+  const committedOrStaged = git('diff', '--name-only', '--diff-filter=A', 'origin/main');
+  const untracked = git('ls-files', '--others', '--exclude-standard');
+  return `${committedOrStaged}${untracked}`.trim() !== '';
 }
 
 const CHANGED_PATH = /^.. (.+)$/mu;

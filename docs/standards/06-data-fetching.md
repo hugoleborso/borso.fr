@@ -157,6 +157,14 @@ the same Zod schema the back end uses, so the two cannot disagree.
 Six `useState` calls for six fields, with a hand-written submit handler, is
 banned.
 
+A submit button the form disables says why, in a line beside it, while it is
+disabled. The line names each field still missing and each field to fix, in
+the person's words, as last-loop-lepin's `FormGapsNote` does from
+`form-gaps.core.ts`. On PR #511 the operator found the shotgun form's button
+greyed with nothing to say which of seven fields held it (« PAs d'erreur
+clair »). `grep -rn 'disabled={!' apps/*/site/src --include=*.tsx` lists the
+candidates.
+
 ## Tables
 
 A table, a grid, or a matrix uses `@tanstack/react-table` in its headless form,
@@ -316,3 +324,5 @@ one test serve every site.
   whose options carry `onMutate` and no `scope`.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of
   `useState`, and that a grid goes through `useReactTable`.
+- `reviewer` checks that a submit button disabled until the form is complete
+  has a line beside it saying what is missing, as `FormGapsNote` does.

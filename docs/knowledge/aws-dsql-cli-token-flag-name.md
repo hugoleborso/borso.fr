@@ -50,7 +50,7 @@ but ship with `--hostname` so any current operator's shell works.
 
 ## Repo touch-points
 
-- `scripts/seed-admin-pin.sh` — uses `--hostname`.
+- `scripts/seed-operator-credential.sh` — uses `--hostname`.
 - `scripts/dsql-shell.sh` — used `--identifier` until PR
   `./lessons-from-pr-27`, fixed to `--hostname` in the same
   kaizen sweep that landed this knowledge entry.

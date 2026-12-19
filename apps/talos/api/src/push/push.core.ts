@@ -1,6 +1,4 @@
-import { z } from 'zod';
-
-export type PushDelivery = 'delivered' | 'expired' | 'failed';
+import type { PushDelivery } from '@borso/shared/notifications/web-push-outcome';
 
 export interface PushMessage {
   readonly title: string;
@@ -14,9 +12,6 @@ export interface DeliveryReport {
   readonly removed: number;
 }
 
-const NOT_FOUND_STATUS = 404;
-const GONE_STATUS = 410;
-const EXPIRED_SUBSCRIPTION_STATUSES = new Set([NOT_FOUND_STATUS, GONE_STATUS]);
 const DEFAULT_URL = '/';
 
 export const TEST_PUSH: PushMessage = {
@@ -24,16 +19,8 @@ export const TEST_PUSH: PushMessage = {
   message: 'Notification de test : les notifications arrivent bien.',
   url: '/settings',
 };
-const statusCodeSchema = z.object({ statusCode: z.number() });
 
 // @FollowsBlueprint core-decision
-export function classifyPushFailure(failure: unknown): PushDelivery {
-  const withStatus = statusCodeSchema.safeParse(failure);
-  const isExpired =
-    withStatus.success && EXPIRED_SUBSCRIPTION_STATUSES.has(withStatus.data.statusCode);
-  return isExpired ? 'expired' : 'failed';
-}
-
 export function buildPushPayload(push: PushMessage): string {
   return JSON.stringify({
     title: push.title,

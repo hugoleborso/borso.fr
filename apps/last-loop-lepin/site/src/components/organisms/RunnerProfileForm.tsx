@@ -1,0 +1,84 @@
+import { useForm, useSelector } from '@tanstack/react-form';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { selectLabel } from '../../lib/label.utils';
+import { navigate } from '../../lib/navigation';
+import { listPresent } from '../../lib/optional.utils';
+import { useReplaceProfile } from '../../lib/queries/registration.queries';
+import type { RunnerProfileDto } from '../../lib/race.types';
+import { ErrorText } from '../atoms/ErrorText';
+import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
+import { FormGapsNote } from './FormGapsNote';
+import { deriveProfileFormGaps, hasNoGap } from './form-gaps.core';
+import { RunnerProfileFields } from './RunnerProfileFields';
+import { buildProfileFormDefaults, buildProfilePayload } from './shotgun-card.core';
+
+const ID_PREFIX = 'runner-profile';
+
+interface RunnerProfileFormProps {
+  readonly profile: RunnerProfileDto | null;
+  readonly requiresLicenceOrPps: boolean;
+  readonly nextPath: string;
+}
+
+// @FollowsBlueprint organism-form
+export function RunnerProfileForm({
+  profile,
+  requiresLicenceOrPps,
+  nextPath,
+}: RunnerProfileFormProps) {
+  const { t } = useTranslation();
+  const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const replaceProfile = useReplaceProfile();
+  const form = useForm({
+    defaultValues: buildProfileFormDefaults(profile),
+    onSubmit: async ({ value }) => {
+      setFailure(null);
+      await replaceProfile
+        .mutateAsync(buildProfilePayload(value))
+        .then(() => {
+          navigate(nextPath);
+        })
+        .catch((error: unknown) => {
+          setFailure(selectRegistrationErrorKey(error));
+        });
+    },
+  });
+  const values = useSelector(form.store, (state) => state.values);
+  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
+  const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      data-testid="runner-profile-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <h2 className="m-0 font-display text-[28px] font-black uppercase leading-none">
+        {t('shotgun.profile.title')}
+      </h2>
+      <RunnerProfileFields
+        idPrefix={ID_PREFIX}
+        values={values}
+        requiresLicenceOrPps={requiresLicenceOrPps}
+        onFieldChange={(name, value) => {
+          form.setFieldValue(name, value);
+        }}
+      />
+      {listPresent(failure).map((key) => (
+        <ErrorText key={key}>{t(key)}</ErrorText>
+      ))}
+      <FormGapsNote gaps={gaps} />
+      <button
+        type="submit"
+        disabled={!hasNoGap(gaps) || isSubmitting}
+        className="flex min-h-14 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+      >
+        {t(selectLabel(isSubmitting, 'shotgun.profile.saving', 'shotgun.profile.save'))}
+      </button>
+    </form>
+  );
+}

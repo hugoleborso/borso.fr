@@ -6,29 +6,19 @@ import * as path from 'node:path';
 import {
   type Blueprint,
   type BlueprintScan,
+  extractFollowers,
   type FollowerReference,
   REPOSITORY_ROOT,
   scanBlueprints,
 } from './blueprint-scan.js';
 import { hasDeclarationOf, listAnnotationProblems, UNRESOLVED_SUBJECT } from './blueprint-utils.js';
 import { describeUnmarkedNewFile, listUnmarkedNewFiles } from './new-file-markers.core.js';
-import {
-  acceptSubjects,
-  describeDetachedClaim,
-  describeVanishedFile,
-  listDetachedClaims,
-  listVanishedFiles,
-  parseSubjectBaseline,
-  type MarkerClaim,
-} from './subjects.core.js';
+import { describeDetachedClaim, listDetachedClaims, type MarkerClaim } from './subjects.core.js';
 
+const BASE_BRANCH = 'origin/main';
+const MERGED_REVISION = 'MERGE_HEAD';
 const OUTPUT_FILE = path.join(REPOSITORY_ROOT, 'docs', 'standards', 'blueprint-index.md');
-const SUBJECT_BASELINE_FILE = path.join(
-  REPOSITORY_ROOT,
-  'docs',
-  'standards',
-  'blueprint-subjects.json',
-);
+
 function countFollowersByBlueprintId(followers: readonly FollowerReference[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const follower of followers) {
@@ -167,59 +157,84 @@ function toMarkerClaims(followers: readonly FollowerReference[]): MarkerClaim[] 
     }));
 }
 
-function readAcceptedPaths(): readonly string[] {
-  const acceptIndex = process.argv.indexOf('--accept');
-  return process.argv
-    .slice(acceptIndex + 1)
-    .filter((argument) => !argument.startsWith('--'))
-    .map((argument) => path.relative(REPOSITORY_ROOT, path.resolve(argument)));
+function git(argumentList: readonly string[]): string {
+  return execFileSync('git', argumentList, {
+    cwd: REPOSITORY_ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 }
 
-function writeSubjectBaseline(followers: readonly FollowerReference[]): void {
-  const acceptedPaths = readAcceptedPaths();
-  const recorded = fs.existsSync(SUBJECT_BASELINE_FILE)
-    ? (parseSubjectBaseline(fs.readFileSync(SUBJECT_BASELINE_FILE, 'utf8')) ?? {})
-    : {};
-  const baseline = acceptSubjects(recorded, toMarkerClaims(followers), acceptedPaths);
-  fs.writeFileSync(SUBJECT_BASELINE_FILE, `${JSON.stringify(baseline, null, 2)}\n`, 'utf8');
+function readBaseRevision(): string {
+  try {
+    return git(['merge-base', BASE_BRANCH, 'HEAD']).trim();
+  } catch {
+    process.stderr.write(
+      `Blueprint subjects: ${BASE_BRANCH} has no merge base with HEAD here, so markers are compared against HEAD and only uncommitted changes are checked.\n`,
+    );
+    return 'HEAD';
+  }
+}
+
+function isMerging(): boolean {
+  try {
+    git(['rev-parse', '-q', '--verify', MERGED_REVISION]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function listPaths(diffArguments: readonly string[]): string[] {
+  return git(['diff', '-z', '--name-only', ...diffArguments])
+    .split('\0')
+    .filter((filePath) => filePath.length > 0);
+}
+
+function listPathsOfThisBranch(diffArguments: readonly string[], revision: string): string[] {
+  const sinceRevision = listPaths([...diffArguments, revision]);
+  if (!isMerging()) return sinceRevision;
+  const broughtByThisBranch = new Set(listPaths([...diffArguments, MERGED_REVISION]));
+  return sinceRevision.filter((filePath) => broughtByThisBranch.has(filePath));
+}
+
+function buildChangedFileSet(baseRevision: string): Set<string> {
+  return new Set(listPathsOfThisBranch(['--no-renames', '--diff-filter=M'], baseRevision));
 }
 
 function listSubjectDrift(followers: readonly FollowerReference[]): string[] {
-  if (!fs.existsSync(SUBJECT_BASELINE_FILE)) {
-    return [
-      'docs/standards/blueprint-subjects.json is missing. Run `pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --accept`.',
-    ];
-  }
-  const recorded = parseSubjectBaseline(fs.readFileSync(SUBJECT_BASELINE_FILE, 'utf8'));
-  if (recorded === undefined) {
-    return [
-      'docs/standards/blueprint-subjects.json does not read as a mapping of file to subject. Run `pnpm exec tsx scripts/blueprints/blueprint-indexing.ts --accept`.',
-    ];
-  }
-  const claims = toMarkerClaims(followers);
-  return [
-    ...listVanishedFiles(recorded, claims).map(describeVanishedFile),
-    ...listDetachedClaims(recorded, claims, (filePath, subject) =>
+  const baseRevision = readBaseRevision();
+  const changedFiles = buildChangedFileSet(baseRevision);
+  const current = toMarkerClaims(followers).filter((claim) => changedFiles.has(claim.filePath));
+  const comparedFiles = [...new Set(current.map((claim) => claim.filePath))];
+  const contentAtBase = new Map(
+    comparedFiles.map((filePath) => [filePath, git(['show', `${baseRevision}:${filePath}`])]),
+  );
+  const atBase = toMarkerClaims(
+    [...contentAtBase].flatMap(([filePath, content]) =>
+      extractFollowers({ absolutePath: path.join(REPOSITORY_ROOT, filePath), content }),
+    ),
+  );
+  return listDetachedClaims(
+    atBase,
+    current,
+    (filePath, subject) =>
       hasDeclarationOf(fs.readFileSync(path.join(REPOSITORY_ROOT, filePath), 'utf8'), subject),
-    ).map(describeDetachedClaim),
-  ];
+    (filePath, subject) => hasDeclarationOf(contentAtBase.get(filePath) ?? '', subject),
+  ).map(describeDetachedClaim);
 }
 
 const ADDED_SINCE_FLAG = '--added-since=';
-const ADDED_FILES = ['--name-only', '--diff-filter=A', '--find-renames'];
+const ADDED_FILES = ['--diff-filter=A', '--find-renames'];
 
 function listAddedPaths(): string[] {
   const baseReference = process.argv
     .find((argument) => argument.startsWith(ADDED_SINCE_FLAG))
     ?.slice(ADDED_SINCE_FLAG.length);
-  const range =
-    baseReference === undefined ? ['--cached'] : [`--merge-base`, baseReference, 'HEAD'];
-  return execFileSync('git', ['diff', ...range, ...ADDED_FILES], {
-    cwd: REPOSITORY_ROOT,
-    encoding: 'utf8',
-  })
-    .split('\n')
-    .filter((line) => line.length > 0);
+  if (baseReference !== undefined) {
+    return listPaths([...ADDED_FILES, '--merge-base', baseReference, 'HEAD']);
+  }
+  return listPathsOfThisBranch(['--cached', ...ADDED_FILES], 'HEAD');
 }
 
 function listNewFilesWithoutMarker(scan: BlueprintScan): string[] {
@@ -233,16 +248,12 @@ function listNewFilesWithoutMarker(scan: BlueprintScan): string[] {
 
 function main(): void {
   const isCheckOnly = process.argv.includes('--check');
-  const isAccepting = process.argv.includes('--accept');
   const scan = scanBlueprints();
   const { sourceFiles, blueprints, followers } = scan;
   const markdown = generateMarkdown(blueprints, followers);
   const problems = listAnnotationProblems(blueprints, followers);
 
-  if (isAccepting) {
-    writeSubjectBaseline(followers);
-    process.stdout.write('Accepted the blueprint marker subjects on disk.\n');
-  } else if (isCheckOnly) {
+  if (isCheckOnly) {
     problems.push(...listSubjectDrift(followers), ...listNewFilesWithoutMarker(scan));
   }
 

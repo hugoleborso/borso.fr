@@ -1,9 +1,12 @@
 import { MAXIMUM_INTERVAL_MINUTES, MINIMUM_INTERVAL_MINUTES } from '@domain/edition-limits.core';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MonoNote } from '../atoms/MonoNote';
+import { ErrorText } from '../atoms/ErrorText';
+import { Show } from '../atoms/Show';
+import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { type GpxErrorKey, GpxFileField } from '../molecules/GpxFileField';
+import type { ScheduleErrorKey } from './edition-form.core';
 
 const WIDE_FIELD_STYLE = { flex: 1 } as const;
 const INTERVAL_FIELD_STYLE = { flex: '0 0 140px' } as const;
@@ -24,6 +27,7 @@ interface EditionFormFieldsProps {
   readonly startsAt: EditionFieldBinding;
   readonly endsAt: EditionFieldBinding;
   readonly intervalMinutes: EditionFieldBinding;
+  readonly scheduleErrorKey: ScheduleErrorKey | null;
   readonly isSlugLocked: boolean;
   readonly gpxLabel: string;
   readonly gpxFile: File | null;
@@ -41,6 +45,7 @@ export function EditionFormFields({
   startsAt,
   endsAt,
   intervalMinutes,
+  scheduleErrorKey,
   isSlugLocked,
   gpxLabel,
   gpxFile,
@@ -72,20 +77,20 @@ export function EditionFormFields({
         required
       />
       <div className="flex flex-wrap items-center gap-3">
-        <FormField
+        <DatePickerField
           id={`${idPrefix}-start`}
           label={t('admin.setup.starts-at')}
-          type="datetime-local"
+          kind="date-time"
           value={startsAt.value}
           onValueChange={startsAt.onValueChange}
           onBlur={startsAt.onBlur}
           required
           style={WIDE_FIELD_STYLE}
         />
-        <FormField
+        <DatePickerField
           id={`${idPrefix}-end`}
           label={t('admin.setup.ends-at')}
-          type="datetime-local"
+          kind="date-time"
           value={endsAt.value}
           onValueChange={endsAt.onValueChange}
           onBlur={endsAt.onBlur}
@@ -106,6 +111,9 @@ export function EditionFormFields({
           style={INTERVAL_FIELD_STYLE}
         />
       </div>
+      <Show when={scheduleErrorKey !== null}>
+        <ErrorText>{t(scheduleErrorKey ?? 'admin.setup.ends-before-start')}</ErrorText>
+      </Show>
       {gpxNote}
       <GpxFileField
         id={`${idPrefix}-gpx`}
@@ -115,7 +123,6 @@ export function EditionFormFields({
         required={isGpxRequired}
         errorKey={gpxErrorKey}
       />
-      <MonoNote>{t('admin.setup.sun-hint')}</MonoNote>
     </>
   );
 }

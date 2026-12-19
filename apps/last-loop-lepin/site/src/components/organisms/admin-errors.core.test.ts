@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
 import {
-  selectAdminLoginError,
   selectEditionDeleteError,
   selectEditionWriteError,
   selectPunchError,
@@ -32,6 +31,12 @@ describe('selectEditionWriteError', () => {
 
   it('falls back to the generic message when the body is not a validation body', () => {
     expect(selectEditionWriteError(new ApiError(400, null)).key).toBe('admin.setup.invalid-input');
+  });
+
+  it('names an edition that would end before it starts', () => {
+    expect(
+      selectEditionWriteError(new ApiError(400, { error: 'x', reason: 'ends-before-start' })).key,
+    ).toBe('admin.setup.ends-before-start');
   });
 
   it('reports the error message for an API failure it does not name', () => {
@@ -119,19 +124,5 @@ describe('selectPunchError', () => {
 
   it('reports the error message otherwise', () => {
     expect(selectPunchError(new Error('offline'), 'Alice').key).toBe('common.error-detail');
-  });
-});
-
-describe('selectAdminLoginError', () => {
-  it('explains a rate limited sign in', () => {
-    expect(selectAdminLoginError(new ApiError(429, null)).key).toBe('admin.rate-limited');
-  });
-
-  it('explains a refused PIN', () => {
-    expect(selectAdminLoginError(new ApiError(401, null)).key).toBe('admin.pin-invalid');
-  });
-
-  it('falls back to a generic sign in failure', () => {
-    expect(selectAdminLoginError(new Error('offline')).key).toBe('admin.sign-in-failed');
   });
 });
