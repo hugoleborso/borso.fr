@@ -1,13 +1,12 @@
 # Members of pragma, skull-king, talos and last-loop-lepin keep their accounts on one shared sign-in library
 
-> ⚠️ Missing Product discussion (the one-time sign-out at the switch)
 > ⚠️ Missing Designer discussion (sign-in screens unchanged)
 > ⚠️ Missing Developer discussion (invisible choices listed in the decisions table)
 
 ## Perspectives confronted
 
 - [x] **Client / business**: the operator chose Better Auth on 2026-12-19 and confirmed the scope the same day: pragma, skull-king, talos and last-loop-lepin move; borsouvertures (one admin password) and banana-rush (game tokens, no accounts) stay.
-- [ ] **Product**: open. Does each member sign in once more at the switch, or does the old cookie carry over?
+- [x] **Product**: each member signs in once more at the switch, with their existing passkey, Google account or password; no cookie bridge (operator, 2026-12-19).
 - [x] **Tech-lead**: the operator chose one pull request for all four apps, and asked for `@aws/dsql-lint` as the DSQL migration gate in the same pull request (2026-12-19).
 - [ ] **Developer**: open. The invisible choices in *Questions, Options and Decisions* (username plugin, synthetic skull-king emails, talos owner user, old tables kept until a later pull request) await the operator's read.
 - [ ] **Designer**: open. Every sign-in screen keeps its look and wording.
@@ -35,7 +34,7 @@ All three passkey apps store the credential ID as base64url text and the public 
 
 ## Result
 
-No screen changes. A member opens the app, signs in the way they always have, and lands where they did before. Under the hood:
+No screen changes. On the first visit after the merge, a member is signed out once, signs in the way they always have, and lands where they did before. Under the hood:
 
 - Each app's API mounts one Better Auth instance built by a factory in `packages/shared/`.
 - `@aws/dsql-lint` runs on every migration in pre-commit and CI, beside a local checker trimmed to the forms the AWS linter misses.
@@ -93,7 +92,7 @@ Error cases:
 | Which apps? | four / add borsouvertures | Four (operator, 2026-12-19). |
 | One pull request or four? | one / per app | One (operator, 2026-12-19). |
 | DSQL migration gate | keep ours / AWS linter / both | Both: `@aws/dsql-lint` primary; ours keeps only `jsonb`, `DROP COLUMN`, `ALTER COLUMN … NOT NULL/DEFAULT` and partial indexes, which the AWS linter passes but our deploys failed on. AWS rules `index_async` and `index_using` are muted because the migration runner rewrites those. The AWS linter alone caught Better Auth's `text[]` columns (measured, `lint-corpus/`, 2026-12-19). Operator asked for the linter, 2026-12-19. |
-| Sign-out at the switch | everyone signs in once / bridge old cookies | **Open** (Product). |
+| Sign-out at the switch | everyone signs in once / bridge old cookies | Everyone signs in once; no temporary bridge to delete later (operator, 2026-12-19). |
 | pragma username sign-in | Better Auth `username` plugin / switch to email | Username plugin: members see no change, and pragma emails are optional and not unique. |
 | skull-king accounts have no email | synthetic email / require email | Synthetic `<id>@skull-king.invalid`, never shown: no visible change. |
 | talos has no user row | synthetic owner user | One owner user created by the migration; passkeys and grants attach to it. |
