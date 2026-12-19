@@ -106,6 +106,8 @@ Error cases:
 | Visual direction | Paper-calm · native dark · bold blue (all three rejected as too bare) · wooden table · sea enamel | "Émail marin": the sea fills the screen, enamel panels, cards with a white rim. It shows at all times what Colonist.io shows: bank, full opponent panels, ports, dice, build costs, the hand as cards, the log (operator, 2026-12-19) |
 | Text in the game interface | Labels · icons | No words in the game interface except player names and log entries. Numerals stay (operator, 2026-12-19) |
 | Where do icons and illustrations come from? | Drawn for the app · existing sets | Never hand-drawn. Game icons from game-icons.net (CC-BY-3.0, credit line in the app), interface icons from Lucide, terrain tiles from Kenney's Hexagon Pack (CC0) (operator, 2026-12-19) |
+| How is a player told apart on the board? | Colour and a shape per player · colour only | Colour only. Every player has the same piece shapes. The six colours differ in lightness as well as hue (operator, 2026-12-19) |
+| Which screen sizes must the game fit? | 390 x 844 edge to edge · real usable area | 375 x 667 with no scrolling as the minimum, and 390 x 844 minus the system areas. The board spans the full width and takes the largest share of the height (operator, 2026-12-19) |
 | Names of the blocker, the cards and the two expansions | La Brume, Almanach, Haute Mer, Remparts et Vigies · alternatives in the rationale | Open. The working names are used meanwhile. With no words on screen they mostly live in the log and the rules |
 
 **Out of scope:** public matchmaking, ranked play, text chat, a trained-model bot, a map editor, hand-written scenarios, landscape and desktop layouts beyond "it works", native store apps, payments.
