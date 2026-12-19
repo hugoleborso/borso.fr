@@ -37,6 +37,7 @@ export function PirateSheet({ player, onChange, onRemove, onClaim, onClose }: Pi
   return (
     <Sheet
       label={t('pirate.title')}
+      closeLabel={t('common.close')}
       onClose={() => {
         commitName();
         onClose();

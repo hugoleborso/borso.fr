@@ -3,12 +3,13 @@ import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 
 export interface SheetProps {
   readonly label: string;
+  readonly closeLabel: string;
   readonly onClose: () => void;
   readonly children: ReactNode;
 }
 
 // @FollowsBlueprint atom-plain
-export function Sheet({ label, onClose, children }: SheetProps) {
+export function Sheet({ label, closeLabel, onClose, children }: SheetProps) {
   return (
     <dialog
       ref={openAsModalDialog}
@@ -24,7 +25,7 @@ export function Sheet({ label, onClose, children }: SheetProps) {
       </div>
       <button
         type="button"
-        aria-label={label}
+        aria-label={closeLabel}
         tabIndex={-1}
         onClick={onClose}
         className="order-first min-h-0 flex-1 cursor-default"

@@ -3,6 +3,7 @@
   "common": {
     "loading": "Loading…",
     "back": "Back",
+    "close": "Close",
     "round": "Round {{number}}",
     "roundProgress": "Round {{number}} of {{total}}",
     "scores": "Scores",
