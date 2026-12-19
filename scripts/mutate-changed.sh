@@ -61,7 +61,6 @@ if [ "$#" -gt 0 ]; then
 fi
 failed=()
 runs=0
-mutated_workspaces=()
 toolchain=(pnpm-lock.yaml stryker.shared.js stryker-zero-test-guard.js)
 
 # Prints the flags for the incremental file of one run. Arguments: the directory
@@ -99,64 +98,32 @@ run_mutation() {
   "$@" || failed+=("$label")
 }
 
-for app in $(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u); do
-  gated_files=$(echo "$changed" |
-    sed -n "s|^apps/$app/||p" |
+# One run per workspace over its changed gated files. A changed test pulls in
+# its sibling source. Arguments: label, workspace, regex of gated paths inside
+# it, regex of the paths its tests can import, then pnpm's workspace flags.
+mutate_changed_in() {
+  local label="$1" directory="$2" gated="$3" scope="$4" files
+  shift 4
+  files=$(echo "$changed" |
+    { if [ "$directory" = . ]; then cat; else sed -n "s|^$directory/||p"; fi; } |
     sed -E 's/\.(core|utils|adapter|hook)\.test\.tsx?$/.\1.ts/' |
-    { grep -E '\.(core|utils|adapter|hook)\.tsx?$' || true; } |
-    while read -r gated; do if [ -n "$gated" ] && [ -f "apps/$app/$gated" ]; then echo "$gated"; fi; done |
+    { grep -E "$gated" || true; } |
+    while read -r file; do if [ -n "$file" ] && [ -f "$directory/$file" ]; then echo "$file"; fi; done |
     sort -u)
-  [ -z "$gated_files" ] && continue
-  mutated_workspaces+=("apps/$app")
+  [ -z "$files" ] && return
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
-  run_mutation "$app: $(echo "$gated_files" | grep -c .) file(s)" \
-    pnpm --filter "@borso-app/$app" exec stryker run \
-    $(incremental_for "apps/$app" "^apps/$app/" "$(echo "$gated_files" | sed "s|^|apps/$app/|")") \
-    --mutate "$(echo "$gated_files" | paste -sd, -)"
+  run_mutation "$label: $(echo "$files" | grep -c .) file(s)" pnpm "$@" exec stryker run \
+    $(incremental_for "$directory" "$scope" "$(echo "$files" | sed "s|^|$directory/|; s|^\./||")") \
+    --mutate "$(echo "$files" | paste -sd, -)"
+}
+
+for app in $(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u); do
+  mutate_changed_in "$app" "apps/$app" '\.(core|utils|adapter|hook)\.tsx?$' "^apps/$app/" --filter "@borso-app/$app"
 done
-
-tooling_files=$(echo "$changed" |
-  sed -E 's/\.(core|utils)\.test\.ts$/.\1.ts/' |
-  { grep -E '^scripts/.*\.(core|utils)\.ts$' || true; } |
-  while read -r gated; do if [ -n "$gated" ] && [ -f "$gated" ]; then echo "$gated"; fi; done |
-  sort -u)
-if [ -n "$tooling_files" ]; then
-  mutated_workspaces+=(.)
-  # shellcheck disable=SC2046 # the flags hold no space but the one between them
-  run_mutation "tooling: $(echo "$tooling_files" | grep -c .) file(s)" \
-    pnpm exec stryker run $(incremental_for . '^([^/]+$|scripts/|\.claude/)' "$tooling_files") \
-    --mutate "$(echo "$tooling_files" | paste -sd, -)"
-fi
-
-infra_files=$(echo "$changed" |
-  sed -E 's/\.utils\.test\.ts$/.utils.ts/' |
-  sed -n 's|^infra/cdk/||p' |
-  { grep -E '^src/.*\.utils\.ts$' || true; } |
-  while read -r gated; do if [ -n "$gated" ] && [ -f "infra/cdk/$gated" ]; then echo "$gated"; fi; done |
-  sort -u)
-if [ -n "$infra_files" ]; then
-  mutated_workspaces+=(infra/cdk)
-  # shellcheck disable=SC2046 # the flags hold no space but the one between them
-  run_mutation "infra-cdk: $(echo "$infra_files" | grep -c .) file(s)" \
-    pnpm --filter @borso/infra exec stryker run \
-    $(incremental_for infra/cdk '^infra/cdk/' "$(echo "$infra_files" | sed 's|^|infra/cdk/|')") \
-    --mutate "$(echo "$infra_files" | paste -sd, -)"
-fi
-
+mutate_changed_in tooling . '^scripts/.*\.(core|utils)\.ts$' '^([^/]+$|scripts/|\.claude/)'
+mutate_changed_in infra-cdk infra/cdk '^src/.*\.utils\.ts$' '^infra/cdk/' --filter @borso/infra
 for package in $(echo "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort -u); do
-  package_files=$(echo "$changed" |
-    sed -n "s|^packages/$package/||p" |
-    sed -E 's/\.(core|utils|adapter)\.test\.ts$/.\1.ts/' |
-    { grep -E '\.(core|utils|adapter)\.ts$' || true; } |
-    while read -r gated; do if [ -n "$gated" ] && [ -f "packages/$package/$gated" ]; then echo "$gated"; fi; done |
-    sort -u)
-  [ -z "$package_files" ] && continue
-  mutated_workspaces+=("packages/$package")
-  # shellcheck disable=SC2046 # the flags hold no space but the one between them
-  run_mutation "packages-$package: $(echo "$package_files" | grep -c .) file(s)" \
-    pnpm --filter "@borso/$package" exec stryker run \
-    $(incremental_for "packages/$package" "^packages/$package/" "$(echo "$package_files" | sed "s|^|packages/$package/|")") \
-    --mutate "$(echo "$package_files" | paste -sd, -)"
+  mutate_changed_in "packages-$package" "packages/$package" '\.(core|utils|adapter)\.ts$' "^packages/$package/" --filter "@borso/$package"
 done
 
 # A workspace's Stryker and Vitest configs are read by every run and listed by
@@ -164,8 +131,11 @@ done
 # borso-fr's vitest.config.ts import a file outside the app folder, which
 # Stryker's sandbox does not hold, and every full-suite run on main then failed
 # to build (docs/dantotsus/a-config-change-no-mutation-run-read.md). Such a
-# change now dry-runs its workspace, unless a real run above already read the
-# same configs. The shared Stryker files reach every workspace.
+# change now dry-runs its workspace. A changed `mutate` glob also mutates the
+# files it newly selects, because a dry run scores nothing and a widened glob
+# turned main red after PR #527, while a full run blew the 10-minute budget
+# (docs/dantotsus/the-full-suite-that-mutated-hooks-gated-on-change-only.md).
+# The shared Stryker files reach every workspace.
 if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js'; then
   setup_workspaces=$(find . -maxdepth 3 -name stryker.config.js -not -path '*/node_modules/*' |
     sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
@@ -177,10 +147,29 @@ else
       if [ -f "$workspace/stryker.config.js" ]; then echo "$workspace"; fi
     done)
 fi
+newly_mutated() {
+  local base_config="$1/.stryker.base.config.mjs"
+  git show "$merge_base:${1#./}/stryker.config.js" > "$base_config" 2>/dev/null || echo 'export default {};' > "$base_config"
+  node --input-type=module -e '
+    import { globSync } from "node:fs";
+    import { resolve } from "node:path";
+    const [workspace, base] = process.argv.slice(1);
+    const selected = async (config) =>
+      new Set(((await import(resolve(config))).default.mutate ?? []).flatMap((glob) => globSync(glob, { cwd: workspace })));
+    const before = await selected(base);
+    console.log([...(await selected(`${workspace}/stryker.config.js`))].filter((file) => !before.has(file)).join(","));
+  ' "$1" "$base_config"
+  rm -f "$base_config"
+}
 for workspace in $(echo "$setup_workspaces" | sed '/^$/d' | sort -u); do
-  if printf '%s\n' ${mutated_workspaces[@]+"${mutated_workspaces[@]}"} | grep -qxF "$workspace"; then continue; fi
-  run_mutation "$workspace: dry run, its mutation setup changed" \
-    pnpm --dir "$workspace" exec stryker run --dryRunOnly
+  added=$(newly_mutated "$workspace")
+  if [ -n "$added" ]; then
+    run_mutation "$workspace: the files its changed mutate glob adds" \
+      pnpm --dir "$workspace" exec stryker run --mutate "$added"
+  else
+    run_mutation "$workspace: dry run, its mutation setup changed" \
+      pnpm --dir "$workspace" exec stryker run --dryRunOnly
+  fi
 done
 
 if [ "${#failed[@]}" -gt 0 ]; then

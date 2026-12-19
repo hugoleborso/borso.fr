@@ -36,7 +36,7 @@ Read each source to its end:
 
 **Elsewhere** names the other place this friction is a symptom of, or `none` with why. A validator's miss may reveal a spec that never named the case. The decision then targets that place.
 
-**Decision** is one per row: `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A reason that names a change is a fix, so make it here. "A rule allows it" and "the hook worked" are never no-ops, because the rule is the cause and a reminder that fires during the task is the friction. Before any no-op, grep the earlier `lessons-from-pr-*/inventory.md`. A friction an earlier sweep saw is a defect of its decision.
+**Decision** is one per row: `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A reason that names a change is a fix, so make it here. "A rule allows it", "the hook worked" and "the session got it another way" are never no-ops, because each leaves the cause in place. Before any no-op, grep the earlier `lessons-from-pr-*/inventory.md`. A friction an earlier sweep saw is a defect of its decision.
 
 ## 2. Classify, then write the entries
 
