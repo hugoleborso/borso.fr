@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: ci
 severity: medium
 related-pr: '#528'
-fix-commits: none (proposal under review)
-eradication-level: 5
-eradication-paths: []
+fix-commits: [self]
+eradication-level: 2
+eradication-paths: [.github/workflows/ci.yml, scripts/ci-runtime-budget.test.ts]
 time-to-detect: 60 minutes
 tags: [kaizen, stryker, ci, budget]
 zone: .github/workflows/ci.yml
@@ -14,8 +14,6 @@ recurs: none (the-full-suite-that-mutated-hooks-gated-on-change-only is a glob t
 ---
 
 # The mutation job the ten-minute budget never capped
-
-Status: a proposal. The cap changes when a pull request's CI fails, so it waits on the operator's pick.
 
 ## User impact
 
@@ -52,9 +50,8 @@ The operator waited from 12:51 to 15:29 on a pull request he had asked to merge 
 
 ## Eradication
 
-Proposed, two options for the operator.
+**Type:** DevX check (level 2). `mutation` takes `timeout-minutes: 10`, and `scripts/ci-runtime-budget.test.ts` fails while any `ci.yml` job carries no cap or one past 10 min. The operator picked this option over a named 60-minute exception on 2026-12-19. A pull request whose changed pure files take longer goes red at minute 10. 11 of the last 300 green runs would have, so their sessions narrow the mutated set.
 
-- **Cap at 10 min (recommended):** `mutation` takes `timeout-minutes: 10`, and a test fails while any `ci.yml` job carries more than 10. A pull request whose changed pure files take longer goes red at minute 10. 11 of the last 300 green runs would have, so their sessions narrow the mutated set or split the pure-file change. Level 2, DevX check.
-- **Keep 60 as the one named exception:** standard 14 lists `mutation` at 60 min and the test holds every other job at 10. Day to day nothing changes. A pull request can again wait up to an hour on mutation. Level 2, DevX check.
+**Proof it can fail:** the test fails on `mutation` with the old cap of 60 and passes with 10 (this session).
 
-**Library:** none needed. The test reads `ci.yml` as text, since no YAML parser is a root dependency (`package.json`, read this session).
+**Library:** none. The test reads `ci.yml` as text, since no YAML parser is a root dependency (`package.json`, read this session).
