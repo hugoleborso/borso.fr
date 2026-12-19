@@ -5,6 +5,7 @@ import { stripStringBodies } from '../shell-command.core.ts';
 const RULE = 'no-broad-kill';
 const NAME_KILL = /(?<=^|[;&|\s])(?:pkill|killall|killall5)(?:[^\S\n][^;&|\n]*)?(?=[;&|\n]|$)/mu;
 const PGREP_INTO_XARGS_KILL = /pgrep[^|\n]*\|[^\S\n]*xargs[^\S\n]+(-\S+[^\S\n]+)*kill/u;
+const PORT_NAMED = /(?:--port[=\s]+|http\.server\s+|localhost:|127\.0\.0\.1:)(\d{2,5})(?!\d)/u;
 const BROWSER_CLOSE_ALL =
   /(^|[;&|\s])agent-browser([^\S\n]+[^;&|\n]*)?[^\S\n]close[^\S\n]+([^;&|\n]*[^\S\n])?--all(\s|$)/mu;
 const NAME_KILLS = [
@@ -42,7 +43,15 @@ export const noBroadKill: Check = {
       const segment = [...command.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))]
         .map(([match]) => match)
         .find((match) => stripStringBodies(match) === kill[0]);
-      return refuseNameKill((segment ?? kill[0]).trim(), reason);
+      const typed = (segment ?? kill[0]).trim();
+      const port = PORT_NAMED.exec(typed)?.[1];
+      if (port === undefined) return refuseNameKill(typed, reason);
+      const stop = `{ kill $(lsof -t -iTCP:${port} -sTCP:LISTEN) 2>/dev/null || echo "nothing listens on port ${port}"; }`;
+      return {
+        kind: 'rewrite',
+        command: command.replace(typed, stop),
+        text: `[${RULE}] \`${typed}\` names port ${port}, so it now stops the one process listening there, and no other agent's.`,
+      };
     }
     if (!BROWSER_CLOSE_ALL.test(commandToRun)) return PASS;
     return refuse(RULE, 'reached for agent-browser close --all on a machine other agents share', [
