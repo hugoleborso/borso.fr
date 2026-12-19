@@ -1,7 +1,3 @@
-/**
- * @DependsOnExternal better-auth
- */
-
 import { serializeSigned } from 'hono/utils/cookie';
 import { z } from 'zod';
 import {

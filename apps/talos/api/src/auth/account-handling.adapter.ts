@@ -1,7 +1,3 @@
-/**
- * @DependsOnExternal better-auth
- */
-
 import {
   type AccountHandling,
   buildOAuthServerPlugin,
