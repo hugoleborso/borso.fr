@@ -3,7 +3,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { z } from 'zod';
 import { inferLayer } from '../blueprints/blueprint-utils.js';
 import { REPOSITORY_ROOT, readDantotsuCorpus } from './dantotsu-corpus';
 import {
@@ -26,7 +25,6 @@ import {
   type SentryReading,
   type SentrySnapshot,
   type SourceResult,
-  snapshotSchema,
 } from './quality-dashboard.core';
 import {
   buildBucketRows,
@@ -71,22 +69,13 @@ function selectSentry(
 }
 
 const HELP_FLAG = '--help';
-const SCHEMA_KEYS_TOO_NOISY_TO_PRINT = new Set(['$schema', 'pattern', 'maximum']);
-
 function printHelp(): void {
-  const shape = JSON.stringify(
-    z.toJSONSchema(snapshotSchema, { io: 'input' }),
-    (key, value: unknown) => (SCHEMA_KEYS_TOO_NOISY_TO_PRINT.has(key) ? undefined : value),
-  );
   process.stdout.write(
     [
       'Builds the datasets the 3S board reads, so the board is data plus a static page and',
       'nothing generated is committed. It reads CloudWatch and pnpm audit itself. Every other',
       'source arrives in a snapshot file a session collects, because a session holds the',
       'access CI lacks. A source it cannot read is reported and left out, never guessed.',
-      '',
-      'The snapshot it accepts, printed from the schema that refuses a malformed one:',
-      shape,
       '',
     ].join('\n'),
   );

@@ -87,6 +87,14 @@ jobs:
       - run: ./scripts/check-instructions-name-installed-tools.sh
       # And that no skill of our own outgrows the size a session loads whole.
       - run: pnpm exec tsx scripts/docs/check-skill-size.ts
+      # And, on a kaizen sweep, that every wall of the working-conditions board
+      # is well declared and still files a friction line. A sweep is where walls
+      # are added, and nothing else read them before the page was built.
+      - if: >-
+          github.event_name == 'pull_request' &&
+          (startsWith(github.head_ref, 'claude/lessons-from-pr-') ||
+          startsWith(github.event.pull_request.title, 'docs: lessons from PR'))
+        run: pnpm exec tsx scripts/quality/working-conditions.ts
       # And that a document a script, hook or workflow cites is there. The
       # markdown link check does not read them, so their citations went unread.
       - run: ./scripts/check-named-paths-exist.sh

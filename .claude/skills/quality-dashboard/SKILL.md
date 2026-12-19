@@ -11,7 +11,7 @@ Refresh only when the operator asks.
 
 ## 1. Collect the snapshot
 
-Goal: `<scratchpad>/quality-dashboard/snapshot.json` holds one key per source the builder cannot read itself. `pnpm exec tsx scripts/quality/quality-dashboard.ts --help` prints the keys and the shape of each, from the schema that refuses a malformed file. A source that cannot be read is `{ "unavailable": "<why, one sentence>" }`, never a zero and never a missing key.
+Goal: `<scratchpad>/quality-dashboard/snapshot.json` holds one key per source the builder cannot read itself. The builder refuses a malformed file and names each faulty key. `snapshotSchema` in `scripts/quality/quality-dashboard.core.ts` holds the shape of each. A source that cannot be read is `{ "unavailable": "<why, one sentence>" }`, never a zero and never a missing key.
 
 What the shape does not say:
 

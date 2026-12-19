@@ -879,7 +879,7 @@ function sourceSchema<Schema extends z.ZodType>(schema: Schema) {
   ]);
 }
 
-export const snapshotSchema = z.object({
+const snapshotSchema = z.object({
   sentry: sourceSchema(
     z.object({
       rolling: z.array(sentryCountSchema),
@@ -898,7 +898,14 @@ export const snapshotSchema = z.object({
 });
 
 export function readSnapshot(raw: unknown): Snapshot {
-  const snapshot = snapshotSchema.parse(raw);
+  const parsed = snapshotSchema.safeParse(raw);
+  if (!parsed.success) {
+    const faults = parsed.error.issues.map(
+      (issue) => `${String(issue.path[0] ?? 'the file')} (${issue.message})`,
+    );
+    throw new Error(`the snapshot is malformed at ${faults.join(', ')}`);
+  }
+  const snapshot = parsed.data;
   return {
     sentry: mapResult(snapshot.sentry, (sentry) => ({
       week: { rolling: sentry.rolling, history: new Map(Object.entries(sentry.weekly)) },

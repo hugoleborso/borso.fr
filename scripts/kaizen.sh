@@ -142,7 +142,7 @@ case "${1:-}" in
     }
     ;;
   help | --help)
-    # Reason and goal only. The forms are $USAGE, the line a wrong call prints.
+    # Reason and goal only. A wrong call prints the forms.
     cat <<HELP
 The friction log is what a post-merge sweep starts from. Log a friction the
 moment it happens, as what you saw and where you saw it, never the cause or the
@@ -154,8 +154,6 @@ the same one.
 balance is the sweep's own gate. A sweep earns the code it adds by deleting or
 simplifying code, and this prints the count and refuses a sweep that adds more
 than it removes. Only the operator waives it, on his own initiative.
-
-$USAGE
 HELP
     ;;
   *)

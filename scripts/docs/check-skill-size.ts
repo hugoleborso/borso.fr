@@ -17,8 +17,6 @@ const PREFIX = '[check-skill-size]';
 if (process.argv.includes('--help')) {
   process.stdout.write(
     [
-      'usage: pnpm exec tsx scripts/docs/check-skill-size.ts',
-      '',
       `Refuses a ${SKILLS_DIRECTORY}/<name>/${SKILL_FILE} over ${String(SKILL_CHARACTER_LIMIT)} characters, counted as wc -m counts them.`,
       'A folder that holds PROVENANCE.md is a vendored skill and is not read.',
       '',
