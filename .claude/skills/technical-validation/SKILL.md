@@ -1,6 +1,6 @@
 ---
 name: technical-validation
-description: Dispatch the dedicated `technical-validator` agent to read the spec, the plan, and the diff on the current branch, and produce the branch's one code-review verdict covering correctness-vs-spec, code cleanliness vs repo rules and the standards reviewer checklist, test pass status, and whether tests cover what the spec asks. Two rounds at most; only blocking findings fail it. Use when the user says "/technical-validation", "review the code", "code review against the spec", "review this against the standards", or as the gate-7 step in a `/technical-conception` plan. Takes a path to `docs/features/<app>/<slug>/spec/spec.md` as the only required argument; the skill discovers the matching plan, the workspace package, and the base ref. The validator runs in isolation, so its verdict is not biased by what the implementer already convinced themselves of. Produces a verdict report at `docs/features/<app>/<slug>/validation/technical-validation-<timestamp>.md` and returns PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
+description: Dispatch the `technical-validator` agent for the branch's one code review against its spec, covering correctness, the standards only a reviewer checks, tests and scale. Use on "/technical-validation", "review the code", "review this against the spec" or as a plan's validation gate. Takes the path of the feature's `spec.md`. Writes a report under the feature's `validation/` folder and returns PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
 ---
 
 # Technical-validation skill
@@ -14,11 +14,11 @@ Why it exists and what it leaves out are in [`standard.md`](./standard.md).
 
 ## The standalone-agent rule
 
-Dispatch the dedicated `technical-validator` agent in a fresh `Agent` call,
-never `general-purpose`, whose context lacks the agent's rules. The
-implementer has already convinced itself the code is fine, and inheriting that
-bias defeats the gate. Pass the brief from [`template.md`](./template.md) and
-nothing else: no summary of the implementation.
+Dispatch the `technical-validator` agent in a fresh `Agent` call, never
+`general-purpose`, whose context lacks the agent's rules. Pass the brief from
+[`template.md`](./template.md) and no summary of the implementation, because
+the implementer has already convinced itself the code is fine and that bias
+defeats the gate.
 
 Skip the gate when there is no spec and no ADR stands in for one, when the
 branch has no diff, or when the change is documentation only.
@@ -54,13 +54,9 @@ branch has no diff, or when the change is documentation only.
    to that report's `Reviewed:` SHA, and gets its own round 2.
 7. **Dispatch the `technical-validator` agent** with `spec_path`,
    `plan_path`, `base_ref`, `app_pkg`, `report_path`, `round`, and
-   `previous_report` on round 2, and `isolation: "worktree"`. The worktree
-   starts on `origin/main`, so the brief tells the agent to reset onto this
-   checkout's branch. The `worktree-agent-starts-on-branch` hook refuses a
-   brief without that line and prints it to paste. Its probes never reach a dev server and
-   you may keep working here meanwhile. Commit first: it reviews only what is
-   committed. It cannot write outside that worktree, so it writes
-   `report_path` there.
+   `previous_report` on round 2, and `isolation: "worktree"`. Commit first,
+   because it reviews only what is committed. It writes `report_path` in its
+   own worktree, and you may keep working here meanwhile.
 8. **Copy the report into this checkout** from the worktree path the
    agent's completion notice names, plus `report_path`. Then read its
    verdict and its two finding lists, not the tables. On

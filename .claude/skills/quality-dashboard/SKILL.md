@@ -19,13 +19,6 @@ The Dashboard type runs the page's own JavaScript and gives it d3, a Sources pan
 
 Read the type's own `SKILL.md` and `artifact-type/reference/design-defaults.md` on the dashboard before changing the page. The store refuses a document over 256 KB, so the page stays one file and the data stays in assets.
 
-## What the board shows
-
-- **Speed** and **Stability** sit under a range filter: `week by week`, `last 12 hours`, `last 60 minutes`. The filter is `dash/params.range`; every range is already in `indicators` and `buckets`, so switching redraws without re-reading anything.
-- **Security**, **Engaged weak points** and the **Defect map** are repository state and a defect record, not a rate, so no range applies.
-- A row is one indicator holding every application. Open it for a chip per application with the value, its ceiling and a sparkline; click a chip for the full chart with axes, gridlines, a ceiling line and hover.
-- An indicator is ok or ko against its ceiling in [docs/quality/targets.md](../../../docs/quality/targets.md), measured on the rolling window of the selected range. No ceiling means neither, and it counts in no score.
-
 ## 1. Collect the snapshot
 
 Write `<scratchpad>/quality-dashboard/snapshot.json`. Each key holds its data, or `{ "unavailable": "<why, one sentence>" }` when the source cannot be read. The builder refuses a malformed file, so fix the file rather than the builder.
@@ -90,5 +83,3 @@ Give the link and the two or three values that moved since the last refresh. Say
 **The type runs each `<script>` in a scope of its own.** A `function` or `const` declared in one is invisible to the next, and the call throws only in the published page. Everything two scripts share goes on `window.s3`. The page must also fit 375 px with every row open, because a card that floors at its widest child scrolls the whole board sideways.
 
 `pnpm exec tsx scripts/quality/check-dashboard-page.ts` is what holds both. It loads this page in Chromium with real d3, a `dash` stubbed from `scripts/quality/dashboard/fixture.json`, and each script body wrapped in its own scope, opens every row, and refuses on a page error, on a document wider than the viewport at 390, 768 or 1280 px, and on a sparkline or enlarged chart that drew no bar. The pre-commit hook runs it whenever the page moves. Run it before you write `files/index.html`.
-
-`scripts/quality/*.core.ts` is gated at 100% statements, branches, functions and lines plus a 100% mutation score, so a new branch needs a test in the same commit. `scripts/quality/quality-datasets.core.ts` turns indicators into rows; `quality-dashboard.core.ts` reads the sources.

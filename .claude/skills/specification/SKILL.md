@@ -23,10 +23,9 @@ A spec is **a conversation, not a writing task**. Drive it with `AskUserQuestion
 
 A perspective that was never challenged leaves `> ⚠️ Missing <perspective> discussion` at the top of the spec, and a flagged spec is not ready for implementation. Say so when the user tries to move on.
 
-Push back in real time on the standard's common mistakes, and on two more:
+Push back in real time on the standard's common mistakes, and on one more:
 
 - **"I'll click around to check it."** The spec is approved when `/visual-validation` and `/technical-validation` can clear it with no human clicking through anything. Split a manual assertion into a unit test or a visual-validation row. A manual check survives only as a post-deploy smoke check.
-- **"Frontend-only apps don't need tests."** Pure helpers go in `*.utils.ts` at 100% coverage in every app.
 
 ## Auto-chain to `/technical-conception`
 

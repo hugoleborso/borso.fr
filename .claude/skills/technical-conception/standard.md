@@ -28,7 +28,7 @@ The plan has fewer audiences than the spec. It exists for:
 
 ## Required sections
 
-Five sections, in this order. The empty template lives at [`template.md`](./template.md).
+Four sections, in this order. The empty template lives at [`template.md`](./template.md).
 
 ### 1. How each spec decision becomes code
 
@@ -50,13 +50,7 @@ The killer column is the last one. *Every* risk that can ship needs an answer to
 
 Severity is `low` / `medium` / `high`. High-severity risks block the pre-flight gates; low-severity ones land in the open-questions list and get re-evaluated post-merge.
 
-### 3. Code-quality self-check
-
-A checkbox list of the repo's standing rules — pulled from CLAUDE.md, `docs/standards/`, `eslint.config.js`, the ban-list of type assertions, the no-abbreviations rule, the magic-numbers rule. The agent ticks each box as it checks the implementation against the rule. **An unchecked box is a blocker.**
-
-This section is repo-specific. The template carries a starter list pulled from CLAUDE.md; sub-skills extend it.
-
-### 4. Pre-flight gates
+### 3. Pre-flight gates
 
 A numbered list of commands or skill invocations to run before push. These are the gates the plan author commits to running. Every gate must be:
 
@@ -67,7 +61,7 @@ A numbered list of commands or skill invocations to run before push. These are t
 
 Gates that need human judgement (e.g. "review the screenshots") are still listed, but as `human:` gates. They are real gates; they just don't pass automatically.
 
-### 5. Open questions + missing technical skills
+### 4. Open questions + missing technical skills
 
 - **Open questions** are the ambiguities planning surfaced that the spec didn't resolve. They go back to the spec author. The plan does not proceed past them silently. Any item left here is a **hard block on implementation** until every open question has an answer captured in the spec (or in a `## Decisions` section appended to the plan with the user's explicit confirmation).
 - **Missing technical skills** are domains that would have benefited from a `.claude/skills/<name>/` skill but didn't have one. Seeded next iteration.
@@ -82,9 +76,8 @@ Gates that need human judgement (e.g. "review the screenshots") are still listed
 | 3.5 | **Pattern Coherence pass** — list deps the spec doesn't justify, list state-management patterns, ask whether new patterns absorb old ones | one row in section 1 (or one entry in *Open questions* if multiplicity is deliberate). See [`docs/knowledge/audit-imported-deps-and-patterns-when-planning.md`](../../../docs/knowledge/audit-imported-deps-and-patterns-when-planning.md). |
 | 4 | Map every Q.O.D. and every Changes entry to a code location | section 1 table |
 | 5 | Walk the spec's risks + your own | section 2 table |
-| 6 | Self-check repo code-quality rules | section 3 checkboxes |
-| 7 | List pre-flight gates | section 4 list |
-| 8 | List open questions and missing skills | section 5 |
+| 6 | List pre-flight gates | section 3 list |
+| 7 | List open questions and missing skills | section 4 |
 
 ## Common mistakes
 
@@ -95,7 +88,7 @@ Gates that need human judgement (e.g. "review the screenshots") are still listed
 | Pre-flight gates that require interpretation ("looks right", "feels good") | They get skipped under time pressure. |
 | Hidden assumptions inlined into the table without flagging | Surface as defects later, with no record they were assumed. |
 | Skipping a present sub-skill because the agent thinks it knows the domain | Sub-skill rules go unenforced; defects predicted by the sub-skill ship anyway. |
-| Plan never re-read after written | Plans rot. Re-read at the end of step 8 with one question in mind: "would a future Dantotsu trace defects to anything I wrote here?" If not, cut the row and try again. |
+| Plan never re-read after written | Plans rot. Re-read at the end of step 7 with one question in mind: "would a future Dantotsu trace defects to anything I wrote here?" If not, cut the row and try again. |
 | Carrying forward imported deps and patterns without justifying them | Vendor surface propagates by inertia; introducing a new pattern without re-evaluating existing ones leaves two parallel patterns the next maintainer has to learn. Run a Pattern Coherence pass — see [`docs/knowledge/audit-imported-deps-and-patterns-when-planning.md`](../../../docs/knowledge/audit-imported-deps-and-patterns-when-planning.md). The borsouvertures plan kept `zustand` next to two new `useSyncExternalStore` machines until the reviewer asked "why zustand?" — the audit should have surfaced it before the plan landed. |
-| A surface a model calls is planned as a mirror of the HTTP routes | A model pays for every tool in its list and every character of every answer, which a browser never does. PR #206 planned one MCP tool per route with the route's body as the result, and a gate that required it: 87 tools, 46,737 characters of tool list, and ten band tasks in 42 calls and 104,194 characters. The operator asked twice before it reached 35 tools. When a spec adds tools, an agent API or anything else a model reads, section 4 carries a budget gate for it — tool count, list size, and calls and characters per named task — held by a test like `apps/pragma/api/src/mcp/tool-budget.test.ts`. |
+| A surface a model calls is planned as a mirror of the HTTP routes | A model pays for every tool in its list and every character of every answer, which a browser never does. PR #206 planned one MCP tool per route with the route's body as the result, and a gate that required it: 87 tools, 46,737 characters of tool list, and ten band tasks in 42 calls and 104,194 characters. The operator asked twice before it reached 35 tools. When a spec adds tools, an agent API or anything else a model reads, section 3 carries a budget gate for it — tool count, list size, and calls and characters per named task — held by a test like `apps/pragma/api/src/mcp/tool-budget.test.ts`. |
 | Inventory mirrors the spec instead of the live workspace | If the spec carried a stale picture of the workspace's toolchain (typical when the brief comes from a hand-off README or external design bundle), the plan inherits the picture and the ADR ratifies it. The fix is mechanical: `ls apps/<slug>/` and `cat apps/<slug>/package.json` *before* listing surfaces. Divergences become Q.O.D. clarifications back to the spec, not silent "we'll handle it in code". See [`docs/dantotsus/believed-the-bundle-readme-not-the-live-package-json.md`](../../../docs/dantotsus/believed-the-bundle-readme-not-the-live-package-json.md). |

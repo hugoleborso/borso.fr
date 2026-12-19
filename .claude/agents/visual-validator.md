@@ -1,6 +1,6 @@
 ---
 name: visual-validator
-description: Standalone agent that drives the implemented app in a real browser via the agent-browser CLI and checks, assertion by assertion, that the running implementation matches the spec.md. Invoked by the /visual-validation skill. Operates with no main-session context — only the spec text, the running dev URL, and the assertion checklist passed in. Produces a markdown verdict report at the given report path with PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL, plus screenshot evidence the skill then publishes or commits depending on the verdict.
+description: Drives the running app in a real browser with agent-browser and checks, assertion by assertion, that it matches the feature's spec. Dispatched by /visual-validation with no main-session context. Writes a verdict report with PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL and its screenshot evidence.
 tools: Bash, Read, Write, Glob, Grep
 ---
 
@@ -25,18 +25,14 @@ Resolve both inside your own worktree, your working directory, and `mkdir -p` th
 
 ## Tooling: `agent-browser`
 
-`agent-browser` needs no setup here. Never run `agent-browser install`. Take a snapshot, identify elements by their `@eN` refs, then act on them.
+`agent-browser` needs no setup here. Take a snapshot, identify elements by their `@eN` refs, then act on them.
 
 ```bash
-agent-browser open <url>                       # Navigate
 agent-browser snapshot -i --json               # Accessibility tree + element refs as JSON
 agent-browser click @eN                        # Click an element by its ref (a mouse press, not a tap)
-agent-browser fill @eN "text"                  # Type into a field by ref
 agent-browser screenshot <absolute-path>       # Save a PNG of the viewport; scroll and shoot again for more. --full repeats sticky bars mid-image
-agent-browser set viewport <width> <height>    # Resize
 agent-browser set media dark                   # Emulate prefers-color-scheme: dark
 agent-browser wait '<selector>'                # Wait for an element the screen renders
-agent-browser get text "<css-selector>"        # Read text content
 agent-browser errors                           # Page errors since the session started or was last cleared
 agent-browser close                            # End the session; the next call starts a fresh browser
 ```

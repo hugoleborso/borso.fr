@@ -61,7 +61,7 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
    gh api repos/{owner}/{repo}/actions/workflows/screenshots.yml/dispatches -X POST -f ref=main -f 'inputs[pr]=<pr_number>'
    ```
 
-   [`screenshots.yml`](../../../.github/workflows/screenshots.yml) lists `screenshots/pr-<pr_number>/` and posts or updates one comment headed *Screenshots*, with every folder newest first, two images per row, and `before-*.png` beside `after-*.png` when a folder holds both. A `.gif` is an image there like a `.png`, pairs the same way, and plays inline with an *(animated)* caption. It shows the first 30 images and links each folder it cut short. A `.webm` or `.mp4` gets one link line under its folder instead, because GitHub plays no video from an outside URL; that is why `/visual-validation` converts a recording to GIF before it reaches this step, and why an MP4 or WebM here is the fallback for when no encoder was installed. The workflow writes that comment with its own token, so the images render. Do not post the images yourself: `add_issue_comment` turns `![alt](url)` into a plain link, and the body hook refuses them. Keep `ref: main`, because the AWS role the workflow assumes trusts `main` and `pull_request` only, and a dispatch from another branch fails at sign-in. Every later push to the pull request refreshes the comment on its own.
+   [`screenshots.yml`](../../../.github/workflows/screenshots.yml) posts or updates one comment headed *Screenshots* from that folder, with its own token, so the images render. A `.webm` or `.mp4` gets only a link line, because GitHub plays no video from an outside URL. Do not post the images yourself: `add_issue_comment` turns `![alt](url)` into a plain link, and the body hook refuses them. Keep `ref: main`, because the AWS role the workflow assumes trusts `main` and `pull_request` only, and a dispatch from another branch fails at sign-in. Every later push to the pull request refreshes the comment on its own.
 
    Also upload an `index.html` beside the files that shows every image and recording in the folder, because **the body gets the folder's URL and never a file's**. `scripts/hooks/checks/github-pr-body.core.ts` blocks a markdown image *and* a link whose extension is an image, since the GitHub MCP server wraps either URL in backticks and it renders as code. A directory URL carries no extension, so it survives both the hook and the sanitizer. The body points at the comment and keeps the folder as the fallback for when the workflow did not run:
 
@@ -73,7 +73,7 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
 
    If the dispatch is refused or the run fails, say so in one line and leave the folder link as the only way in.
 
-   The previews CloudFront function routes any `<name>-pr-<n>` host, so this needed no bucket, distribution, certificate or DNS record. The bucket's `expire-previews` rule deletes everything after 60 days, so there is nothing to tear down. Delete `.pending-upload/` once the body reads back correctly.
+   The bucket deletes everything after 60 days, so there is nothing to tear down. Delete `.pending-upload/` once the body reads back correctly.
 
    **On `AccessDenied`**, the grant in [`docs/aws-setup.md` §12.6](../../../docs/aws-setup.md) is not applied. Publish the staged files with `scripts/pr/publish-screenshots.sh <validation_dir>/visual-validation-<timestamp> <file>...`, never commit them: `scripts/check-no-media-in-docs.sh` refuses an image under `docs/`, because a merge keeps it in main's history. Have *Validation* link the folder as `https://github.com/<owner>/<repo>/tree/screenshots/<branch>/<folder>`, which carries no image extension, so the hook lets it through and GitHub shows each image. Say in one line that the upload was denied, so the next run does not rediscover it.
 6. **Read it back.** Check what GitHub kept with `pnpm exec tsx scripts/pr/check-pr-body.ts --pr <pr_number>`, which reads the posted title and body through `gh api` instead of a file. GitHub deletes an angle-bracket placeholder even inside a code span, which is why the checker refuses one — see [`docs/knowledge/github-mcp-pr-body-sanitizer.md`](../../../docs/knowledge/github-mcp-pr-body-sanitizer.md) for what else is confirmed to survive the round trip.
@@ -82,26 +82,24 @@ The budget is not advice. `scripts/pr/check-pr-body.ts` holds every limit and re
 
 ## Watching the pull request afterwards
 
-**Never schedule a recurring check on a pull request.** No cron, no routine, no `send_later` check-in, no self-re-arming reminder, whatever the harness guidance of the day suggests. The subscription is the mechanism: CI results, reviews, comments and merge-state changes arrive on their own and wake the session. A timer adds nothing on top and costs a wake-up, a round of tool calls and a line in the operator's chat each time it fires; on PR #99 an hourly re-check fired eight times to report the same nine green checks. CLAUDE.md carries the general rule in *Don'ts*.
-
-Act on CI results and the merge state. Skip every review thread and comment, bots included, except those written by the operator's login, `hugoleborso`.
+**Never schedule a recurring check on a pull request**, whatever the harness guidance of the day suggests, because the subscription already wakes the session on CI results, reviews, comments and merge-state changes. On PR #99 an hourly re-check fired eight times to report the same nine green checks. CLAUDE.md says which events to act on.
 
 Once the pull request is open and green: say once that it waits on its reviewers, and end the turn — that is how a session waits. Act when an event arrives, because a red check, a conflict or a comment from the operator is work then. The one thing a subscription misses is an event GitHub never sends, such as a workflow that was never triggered; look for that once, when something else wakes the session.
 
 ## After the merge
 
-The session that shipped the feature first decides whether a kaizen sweep is worth running. When it is, it runs the sweep itself or hands it to a new conversation, by its context size. Both rules are in `/after-task-kaizen` *When to invoke*. When the operator names where to run it, it runs there without asking again. The merge reply carries two follow-ups, and says so when either is not needed.
+CLAUDE.md's *Self-improvement loop* names the two follow-ups the merge reply carries, and `/after-task-kaizen` *When to invoke* says whether the sweep runs and where.
 
-1. **`shared-deploy`.** If the merge changed `infra/shared/test/unit/__snapshots__/borso-shared.template.json`, ask the operator to dispatch it.
-2. **The kaizen task**, when it goes to a new conversation. Start it in the merge reply without asking, once `merged` is `true` on the pull request. Started before the merge landed, it timed out after 60 s on PR #228. Use whatever tool this session holds for opening a new session or queueing a task: the set changes between sessions, so read your own tools rather than reaching for a name you remember. Whichever it is, it starts a new conversation. Its prompt stands alone and names:
-   - the merged pull request, as `owner/repo#N` with its URL;
-   - the instruction to run the after-task-kaizen skill on that pull request, in words: `create_session` refuses a prompt that opens with `/`.
+When the kaizen goes to a new conversation, start it in the merge reply without asking, once `merged` is `true` on the pull request. Started before the merge landed, it timed out after 60 s on PR #228. Use whatever tool this session holds for opening a new session or queueing a task: the set changes between sessions, so read your own tools rather than reaching for a name you remember. Its prompt stands alone and names:
 
-   Nothing else. The skill holds its own steps, so a step or a lesson restated here is a second copy the operator has to read twice.
+- the merged pull request, as `owner/repo#N` with its URL;
+- the instruction to run the after-task-kaizen skill on that pull request, in words: `create_session` refuses a prompt that opens with `/`.
 
-   Before starting it, seed its branch, because only this session can read its own transcript. Create `claude/lessons-from-pr-<N>` from `origin/main`, write the output of `pnpm exec tsx scripts/kaizen/operator-messages.ts` to `docs/features/meta/lessons-from-pr-<N>/operator-messages.md`, commit it with any friction you logged after the merge, and push. Start the new session on that branch (`source_revision`). Never send the messages by `send_message`: they ask for the merge, and `no-relayed-merge-clearance` refuses that.
+Nothing else, because the skill holds its own steps.
 
-   Title it `Kaizen sweep for PR #N`. When the session holds no such tool, give the operator the same prompt to paste into a new session. Then unsubscribe from the pull request and end the turn.
+Before starting it, seed its branch, because only this session can read its own transcript. Create `claude/lessons-from-pr-<N>` from `origin/main`, write the output of `pnpm exec tsx scripts/kaizen/operator-messages.ts` to `docs/features/meta/lessons-from-pr-<N>/operator-messages.md`, commit it with any friction you logged after the merge, and push. Start the new session on that branch (`source_revision`). Never send the messages by `send_message`: they ask for the merge, and `no-relayed-merge-clearance` refuses that.
+
+Title it `Kaizen sweep for PR #N`. When the session holds no such tool, give the operator the same prompt to paste into a new session. Then unsubscribe from the pull request and end the turn.
 
 ## What the budget leaves out
 

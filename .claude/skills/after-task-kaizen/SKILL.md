@@ -41,16 +41,14 @@ refuses on a checkout with no branch.
 
 ## The procedure
 
-Spend a long time on the problem before any solution. The instinct is to read
-the PR, name two or three lessons and write the dantotsus. That is
-solution-oriented thinking, the failure this skill exists to prevent. Step 1 is
-the heart of the skill. Do it exhaustively, in writing, **before** classifying anything.
-Fewer than about ten rows for a non-trivial PR means you are skimming, so
-restart.
+Spend a long time on the problem before any solution. Reading the PR, naming
+two or three lessons and writing the dantotsus is the failure this skill
+prevents. Finish step 1 in writing before classifying anything. Fewer than
+about ten rows for a non-trivial PR means you are skimming, so restart.
 
-### 1. Build the friction inventory, exhaustive, not curated
+### 1. Build the friction inventory
 
-Catalogue **every** moment of friction, one row each, from these sources:
+Catalogue every moment of friction, one row each, from these sources:
 
 - **The friction log (primary input).** `git fetch origin main`, then
   `git diff <merge-sha>^ <merge-sha> -- docs/kaizen`. Each branch logs to its
@@ -165,7 +163,7 @@ Conventions:
     for the same friction. A friction an earlier sweep already saw is a defect
     of that sweep's decision: write the dantotsu, and cite the earlier rows.
 
-**Hard floor: every row has a decision. No `?` cells.**
+Every row has a decision.
 
 ### 1b. Measure what the pull request cost
 
@@ -249,7 +247,7 @@ A sweep that changes `apps/*/api/` or `apps/*/site/` runs `/technical-validation
 with `pnpm exec tsx scripts/pr/check-pr-body.ts body.md --title '<title>'`.
 
 Apply the `kaizen` label with
-`gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. It is the visible signature of the loop. If the call
+`gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. If the call
 fails, tell the operator and do not merge.
 
 **Merge it yourself when it is tooling only.** Once CI is green, merge without

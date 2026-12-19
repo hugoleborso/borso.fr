@@ -11,7 +11,7 @@ Pick the tier on evidence, before the work starts. No edit under `apps/`, by thi
 
 ## Size it first
 
-Answer all five. Answer them by **looking**, not by guessing: run the greps, open the folder, run `scripts/blueprint.sh list`. A tier chosen from a guess about blast radius is the same mistake as no tier at all.
+Answer all five by looking: run the greps, open the folder, run `scripts/blueprint.sh list`. A guessed blast radius picks the wrong tier.
 
 | Axis | Question | How to answer it |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Answer all five. Answer them by **looking**, not by guessing: run the greps, ope
 ## The tiers
 
 **Tier 0 — do it.** One or two files, no open decision, a blueprint exists, and a test can prove it.
-No spec, no plan, no task list. Write it, test it, commit it. Reaching for a skill here is the waste this repo's north star names.
+No spec, no plan, no task list.
 A change under `apps/<app>/api/` or `apps/<app>/site/` is Tier 1 at least, whatever its size. The `technical-validation` hook refuses its pull request without a `/technical-validation` report, and that report reads a spec.
 A change under `apps/<app>/site/` also needs a `/visual-validation` report, or the `visual-validation` hook refuses it. That report reads a spec too.
 
@@ -32,7 +32,7 @@ A change under `apps/<app>/site/` also needs a `/visual-validation` report, or t
 Task list:
 1. write `docs/features/<app>/<slug>/spec/spec.md` before the code: who it is for, each behaviour with its evidence, what is out of scope. No `/specification` walk. Step 5 reviews the code against it, and a spec written after the code describes the code
 2. `docs/standards/README.md`, then the standards of the layers you are touching
-3. implement by walking the spec's *Behaviours* in place of a plan, with one test per behaviour that fails when the behaviour is false, and mark new files `// @FollowsBlueprint <id>`. A brief that hands this step to an agent names the spec path, says to walk its *Behaviours*, and restates none of them (`scripts/hooks/checks/spec-brief-runs-a-skill.core.ts`)
+3. implement by walking the spec's *Behaviours* in place of a plan, with one test per behaviour that fails when the behaviour is false. A brief that hands this step to an agent names the spec path, says to walk its *Behaviours*, and restates none of them (`scripts/hooks/checks/spec-brief-runs-a-skill.core.ts`)
 4. the affected tests (`pnpm --filter <app> exec vitest run --project core --changed <base>`, or `exec vitest run --changed <base>` on a front-end-only app); coverage, mutation and the whole suites run in CI
 5. `/technical-validation`, which also checks what lint cannot, two rounds at most
 6. `/visual-validation` when the change touches `apps/<app>/site/`, once, at the end

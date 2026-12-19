@@ -5,14 +5,6 @@ category by category, live once in
 [`../../agents/technical-validator.md`](../../agents/technical-validator.md).
 The dispatch brief is in [`template.md`](./template.md).
 
-## Why standalone
-
-The agent that wrote the code thinks the code is fine. The validator runs in a
-fresh Agent invocation with no chat history and no implementation summary,
-reading only the spec, the plan, the diff and the test results. The dedicated
-agent's definition carries the rules, which is why `general-purpose` is never
-dispatched.
-
 ## Why this matters (Jidoka)
 
 Visual validation catches *visible* defects. Technical validation catches the
@@ -52,14 +44,7 @@ was real.
 - **Accessibility audit** beyond what the spec asserts.
 - **Architectural fit** beyond what the spec and plan named.
 
-## Verdict semantics
+## Verdicts
 
-One tag per row:
-
-- **PASS**: observed to hold, with evidence in the row.
-- **FAIL (blocking)** or **FAIL (non-blocking)**: observed not to hold, and
-  typed.
-- **UNVERIFIABLE**: undeterminable (missing input, ambiguous spec).
-
-The aggregation is in the agent's *Verdict semantics*, and acceptance in
+The row tags and their aggregation are in the agent's *Verdict semantics*, and acceptance in
 [`SKILL.md`](./SKILL.md#verdict-acceptance--pr-disclosure).

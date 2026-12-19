@@ -1,6 +1,6 @@
 ---
 name: visual-validation
-description: Dispatch the dedicated `visual-validator` agent to open the implemented feature in a real browser (via the agent-browser CLI) and check, point by point, that every visible and behavioural assertion in the spec actually holds. Use when the user says "/visual-validation", "validate visually", "check the spec is implemented", or as the gate-5 step in a `/technical-conception` plan. Takes a path to `docs/features/<app>/<slug>/spec/spec.md` as the only required argument. The validator runs in isolation, so its verdict is not biased by what the implementer already convinced themselves of. Produces a verdict report at `docs/features/<app>/<slug>/validation/visual-validation-<timestamp>.md` plus screenshot evidence that is published to the previews CDN or, for a FAIL row, pushed to the orphan branch `screenshots/<branch>`, never committed on the feature branch, and returns PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
+description: Dispatch the `visual-validator` agent to open the implemented feature in a real browser and check each visible assertion of its spec. Use on "/visual-validation", "validate visually", "check the spec is implemented" or as a plan's visual gate. Takes the path of the feature's `spec.md`. Writes a report under the feature's `validation/` folder, publishes its screenshots outside the feature branch, and returns PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
 ---
 
 # Visual-validation skill
@@ -59,9 +59,8 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
    evidence_dir     = <validation_dir>/.pending-upload/<timestamp>/
    fail_url         = $(scripts/pr/publish-screenshots.sh --url <validation_dir>/visual-validation-<timestamp>)
    ```
-   Both paths stay relative to the repository root. The agent writes them in
-   its own worktree, so nothing lands in this checkout while it runs and no
-   Stop hook here reads its half-written run.
+   Both paths stay relative to the repository root, because the agent writes
+   them in its own worktree.
 4. **Dispatch the `visual-validator` agent** with `isolation: "worktree"`,
    those relative paths, the dev URL and the seeded sign-in. When the spec links a claude.ai design
    artifact, read it first with the Artifact tool's `read` action and pass the
@@ -97,15 +96,12 @@ A hook refuses a later brief whose `rows_to_check` is `all` or missing.
 7. **Publish FAIL evidence to the orphan branch.** Run
    `scripts/pr/publish-screenshots.sh <validation_dir>/visual-validation-<timestamp> <file>...`
    with each file a FAIL row cites. It pushes them to `screenshots/<branch>`,
-   a branch with no commit in common with main, at the `fail_url` the report
-   already cites. No image is committed on the feature branch: a merge keeps
-   every branch commit in main's history, and `scripts/check-no-media-in-docs.sh`
-   refuses one in pre-commit and CI. Leave the rest in `.pending-upload/`.
+   at the `fail_url` the report already cites. Leave the rest in
+   `.pending-upload/`.
    **The upload happens in [`/open-pr`](../open-pr/SKILL.md)**,
    because its host, `screenshots-pr-<n>`, needs a PR number that does not
-   exist yet. The report keeps `<n>` literal: it is a dated record that
-   `scripts/check-dated-records-are-append-only.sh` refuses to see edited, so
-   the PR's *Screenshots* comment is where the number is filled in.
+   exist yet. The report keeps `<n>` literal, and the PR's *Screenshots*
+   comment is where the number is filled in.
 
 The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable)
 | FAIL (N failing)> — see <report_path>`.
@@ -129,21 +125,16 @@ message decide. He asked for this on PR #510. The refusal pattern is in
 
 ## What the pull request has to carry
 
-A reviewer reads the PR description without opening the report. **Where** each
-item goes is `/open-pr`'s *Validation* step and `scripts/pr/check-pr-body.ts`.
+`/open-pr`'s *Validation* step says where each item goes, and
+`scripts/pr/check-pr-body.ts` checks it.
 
-- **Every UNVERIFIABLE row, on a `PASS_EXCEPT_UNVERIFIABLE` verdict**: the row
-  number, the assertion verbatim, the one-line reason from the report's Notes,
-  and the report path. A tool gap's reason points at its `docs/knowledge/`
-  entry, and a deferred row's at the other validator's report, so a tool-side
-  limit never reaches main silently. A PASS needs only the report path.
-- **The screenshots, on any verdict.** A published screenshot reaches the
-  reviewer through the *Screenshots* comment that
-  `.github/workflows/screenshots.yml` posts once `/open-pr` has uploaded it. A
-  committed one renders in *Files changed*. Never embed either as a markdown
-  image: the GitHub MCP server defuses those, and
-  `scripts/hooks/checks/github-pr-body.core.ts` refuses the call. See
-  [`docs/knowledge/github-mcp-pr-body-sanitizer.md`](../../../docs/knowledge/github-mcp-pr-body-sanitizer.md).
+- **Every UNVERIFIABLE row, on a `PASS_EXCEPT_UNVERIFIABLE` verdict**, with
+  its number, the assertion verbatim, the one-line reason from the report's
+  Notes and the report path, so a tool-side limit never reaches main
+  silently. A PASS needs only the report path.
+- **The screenshots, on any verdict**, through the *Screenshots* comment, never
+  as a markdown image, which `scripts/hooks/checks/github-pr-body.core.ts`
+  refuses.
 
 ## Verdict émis (when piloted by `/feature-pipeline`)
 

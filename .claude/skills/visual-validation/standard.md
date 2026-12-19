@@ -14,14 +14,6 @@ do what the spec says, edge cases the implementer never tried, and a layout
 right only at the developer's resolution. A failing one halts the push. There
 is no half-credit.
 
-## Why standalone
-
-The agent that implemented a feature, asked to validate it, finds it fine. The
-validator runs in a fresh Agent invocation with no chat history, no
-implementation summary and no narrative pressure. The dedicated agent's
-definition carries the rules, which is why `general-purpose` is never
-dispatched.
-
 ## Why the row rules exist
 
 - **One row per artefact.** The band's panel in `pragma`'s audience-voting spec
@@ -46,17 +38,6 @@ dispatched.
 - Pixel-perfect diff against a golden image, unless the spec asks for it and
   the golden images are checked in. Design-bundle fidelity is the exception
   the agent describes.
-
-## Verdict semantics
-
-One tag per assertion:
-
-- **PASS**: observed to hold, with a screenshot or a deterministic check in
-  the row.
-- **FAIL**: observed not to hold, with the screenshot or the contradicting
-  value.
-- **UNVERIFIABLE**: not concrete enough to test, or a tooling limit prevents
-  observing the state, with a one-line note.
 
 ## Where evidence lives
 

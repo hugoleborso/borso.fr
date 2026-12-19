@@ -44,7 +44,7 @@ Copy [`docs/dantotsus/_template.md`](../../../docs/dantotsus/_template.md)
 to `docs/dantotsus/<slug>.md`. Its `##` headings are the only sections:
 `check-dantotsu-front-matter.ts` refuses an added or missing one in an entry
 dated 2026-11-01 or later. Evidence that fits no section goes in the one it
-qualifies. Write short sentences with nothing superfluous. The title names the problem,
+qualifies. The title names the problem,
 never the solution, and sparks curiosity. Long evidence (a screenshot, a
 log dump) goes in a `<details>` block so the entry stays short.
 
@@ -148,23 +148,13 @@ by `## Eradication`.
 `scripts/quality/check-dantotsu-front-matter.ts` refuses a wrong one in
 pre-commit, pre-push and CI.
 
-- `introduced-at`, `detected-at`, `severity` and `eradication-level` take
-  only the values the template lists.
-- `related-pr` is `'#<n>'` or `none (<reason>)`. There is no field for the fixing pull request: its number is unknown when the entry is written, and `git log` on the fix commit names it.
+- `related-pr` is the pull request that introduced the defect. There is no field for the fixing pull request: its number is unknown when the entry is written, and `git log` on the fix commit names it.
 - `fix-commits` is `[self]` when the eradication ships in the same commit as
   the entry (a squash merge renames branch commits), or `none (<reason>)`,
   and then the level is 5.
-- `eradication-paths` lists the files the eradication lives in. Levels 1 to
-  4 need one that is not markdown. An edit to a skill, an agent, CLAUDE.md
-  or a standard is level 5.
-- `zone` is the path where the defect lived, not where the fix landed. It
-  must exist.
-- `weak-point` names a row of
-  [`docs/quality/weak-points.md`](../../../docs/quality/weak-points.md)
-  when the defect belongs to one.
-- `recurs` names the entry this repeats, or `none (<why it is a different
-  class>)` when it shares two or more tags without repeating.
-- No placeholder anywhere.
+- `eradication-paths` lists the files the eradication lives in. An edit to
+  a skill, an agent, CLAUDE.md or a standard is level 5.
+- `zone` is the path where the defect lived, not where the fix landed.
 
 ## Where else things go
 

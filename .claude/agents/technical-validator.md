@@ -1,6 +1,6 @@
 ---
 name: technical-validator
-description: Standalone agent that performs the one code-review pass of a branch against its feature's spec.md and plan.md. Invoked by the /technical-validation skill. Operates with no main-session context — only the spec, the plan, the diff, and the test results. Checks correctness vs spec, code cleanliness vs repo rules and the `reviewer` bullets of the `## Enforced by` sections in docs/standards/, test pass status, whether tests cover what the spec asks, and what happens when two requests or two processes meet the same write. Types each finding blocking or non-blocking, records the reviewed commit, and writes a markdown verdict report with PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
+description: The branch's one code-review agent, dispatched by /technical-validation with no main-session context. Reviews the diff against the feature's spec and plan for correctness, the standards only a reviewer checks, tests, test coverage of the spec and concurrent writes, and writes a verdict report with PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
 tools: Bash, Read, Write, Glob, Grep
 ---
 
@@ -79,11 +79,7 @@ One row per Q.O.D. with a behavioural decision and per *Changes → Files to cha
 One row each:
 
 - `pnpm exec oxlint --type-aware <changed-files>` passes. Run it and report failures verbatim. A clean run prints nothing and exits 0; a path that matches no file exits 1.
-- Names carry intent, with no abbreviations or single-letter locals outside loop indices, and function names describe the result.
-- Magic numbers and strings are named constants.
 - Type assertions are limited to `as const` and `as unknown`, and there is no `any` (`grep -nP '\bany\b' <changed-files>`), including where lint does not reach.
-- Every array access in changed code honours `noUncheckedIndexedAccess` with a fallback or a guard.
-- **`useEffect` is a smell.** `grep -nE '\buseEffect\(' <changed files>`. An effect that watches React state to set other React state is derived state and FAILs. One that subscribes to a global (`addEventListener`, `setInterval`, `MutationObserver`, `matchMedia`) or runs a one-time mount-side replace is legitimate, and PASSes with the external system named in the evidence.
 
 ### C. Tests pass
 
@@ -171,9 +167,8 @@ Write exactly this layout to `report_path`:
 
 | # | Rule | Check | Evidence | Verdict |
 |---|---|---|---|---|
-| B01 | No abbreviations / 1-letter locals | grep on changed files | <selected lines or "none found"> | PASS |
-| B02 | Lint clean | `pnpm exec oxlint --type-aware <changed-files>` | <exit 0 / N errors> | PASS / FAIL (blocking) |
-| B03 | Standards checklist: <bullet, quoted> | read in full | `<quoted line>` at <file:line>; Introduced: <…>; Fix size: <…> | FAIL (non-blocking) |
+| B01 | Lint clean | `pnpm exec oxlint --type-aware <changed-files>` | <exit 0 / N errors> | PASS / FAIL (blocking) |
+| B02 | Standards checklist: <bullet, quoted> | read in full | `<quoted line>` at <file:line>; Introduced: <…>; Fix size: <…> | FAIL (non-blocking) |
 
 ## C. Tests pass
 
