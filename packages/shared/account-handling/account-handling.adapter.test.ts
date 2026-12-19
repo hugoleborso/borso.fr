@@ -68,6 +68,7 @@ function buildPragmaShapedOptions(
         consentPage: 'https://pragma.example/oauth/consent',
         accessTokenLifetimeSeconds: ONE_HOUR_SECONDS,
         refreshTokenLifetimeSeconds: NINETY_DAYS_SECONDS,
+        refreshReuseIntervalSeconds: 2,
       }),
     ],
   };

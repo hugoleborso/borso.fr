@@ -53,6 +53,11 @@ export const oauthGrantTable = pgTable(
   ],
 );
 
+export const assistantGrantUseTable = pgTable('assistant_grant_use', {
+  clientId: text('client_id').primaryKey(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'date' }).notNull(),
+});
+
 const metadataListSchema = z
   .array(z.string().max(METADATA_FIELD_MAX_LENGTH))
   .max(METADATA_LIST_MAX_COUNT)

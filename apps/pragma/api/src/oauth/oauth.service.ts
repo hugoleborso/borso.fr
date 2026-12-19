@@ -1,3 +1,4 @@
+import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import {
   answerOAuthRequest,
@@ -17,6 +18,7 @@ import {
   describeAuthorizationServer,
   describeProtectedResource,
   judgeClientRegistration,
+  readErrorPageRefusal,
   readOAuthErrorCode,
   selectSweepFloor,
   withConsentPrompt,
@@ -35,7 +37,7 @@ import {
 } from './oauth.repository';
 import type { AuthorizationQuery, ClientRegistration, TokenRequest } from './oauth.schema';
 import type { AssistantGrantSummary, ConsentDecision } from './oauth.types';
-import { buildBearerChallenge, hashToken, isLastUseStale, readBearerToken } from './token.core';
+import { buildBearerChallenge, isLastUseStale, readBearerToken } from './token.core';
 
 const REGISTRATION_RATE_LIMITED_FAILURE = 'OAuthRegistrationRateLimited';
 const TOKEN_REFUSED_FAILURE = 'OAuthTokenRefused';
@@ -70,10 +72,19 @@ function buildForwardedRequest(original: Request, contentType: string, body: str
   return new Request(original.url, { method: POST_METHOD, headers, body });
 }
 
-export async function answerAuthorization(request: Request): Promise<Response> {
-  return await answerOAuthRequest(
+export type AuthorizationAnswer =
+  | { kind: 'answered'; response: Response }
+  | { kind: 'refused'; error: string };
+
+export async function answerAuthorization(request: Request): Promise<AuthorizationAnswer> {
+  const response = await answerOAuthRequest(
     new Request(withConsentPrompt(request.url), { headers: request.headers }),
   );
+  const error = readErrorPageRefusal(
+    response.headers.get('location') ?? '',
+    readAuthorizationServerIssuer(),
+  );
+  return error === null ? { kind: 'answered', response } : { kind: 'refused', error };
 }
 
 export type RegistrationOutcome =
@@ -232,7 +243,7 @@ export type BearerVerdict =
   | { kind: 'refused'; challenge: string };
 
 async function recordGrantUse(token: string, now: Date): Promise<void> {
-  const use = await findGrantUseOfAccessToken(hashToken(token));
+  const use = await findGrantUseOfAccessToken(hashTokenHex(token));
   if (use === null || !isLastUseStale(use.lastUsedAt, now)) return;
   try {
     await recordGrantUseAt(use.consentId, now);

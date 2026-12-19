@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBearerChallenge,
-  hashToken,
   isLastUseStale,
   LAST_USE_WRITE_INTERVAL_MS,
   readBearerToken,
@@ -12,14 +11,6 @@ const NOW = new Date('2026-10-27T10:00:00.000Z');
 const ONE_MILLISECOND = 1;
 
 // @FollowsBlueprint test-pure-unit
-describe('hashToken', () => {
-  it('answers the hex SHA-256 of the token', () => {
-    expect(hashToken('abc')).toBe(
-      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
-  });
-});
-
 describe('readBearerToken', () => {
   it.each([
     ['Bearer abc', 'abc'],

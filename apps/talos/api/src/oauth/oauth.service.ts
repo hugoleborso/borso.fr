@@ -1,3 +1,5 @@
+import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
+import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import { answerOAuthRequest, isAttemptOverBudget } from '../auth/auth.service';
 import {
   consentAsOwner,
@@ -8,6 +10,7 @@ import { TalosError } from '../helpers/errors/talos-error.types';
 import { readBearerToken } from '../helpers/http/bearer-token.core';
 import { parseJsonOrNull } from '../helpers/json/json.core';
 import { reportUnhandledError } from '../helpers/observability/error-reporting.adapter';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import {
   type AuthorizationVerdict,
   buildAuthorizationErrorLocation,
@@ -26,9 +29,11 @@ import {
   deleteClientsWithoutGrantRegisteredBefore,
   deleteTokensOfGrantClient,
   findAssistantClient,
+  findGrantUseOfAccessToken,
   findLiveAccessTokenOwner,
   findRefreshTokenByHash,
   listGrants,
+  recordGrantUseAt,
   revokeTokensOfClient,
 } from './oauth.repository';
 import {
@@ -44,8 +49,8 @@ import {
 import { buildRedirectLocation } from './redirect-uri.core';
 import {
   buildBearerChallenge,
-  hashToken,
   isGrantRefusal,
+  isLastUseStale,
   isReplayedRefresh,
   isUnknownTokenRevocation,
   type PresentedRefresh,
@@ -194,7 +199,7 @@ async function answerRefresh(
   presented: PresentedRefresh,
   params: ExchangeTokenParams,
 ): Promise<Response> {
-  const tokenHash = hashToken(presented.refreshToken);
+  const tokenHash = hashTokenHex(presented.refreshToken);
   const before = await findRefreshTokenByHash(tokenHash);
   const response = await answerOAuthRequest(params.request);
   const isRefused = isGrantRefusal(await readRefusal(response));
@@ -227,15 +232,31 @@ export async function revokeToken(request: Request): Promise<Response> {
 
 export type BearerVerdict = { kind: 'authenticated' } | { kind: 'refused'; challenge: string };
 
+async function recordGrantUse(token: string, now: Date): Promise<void> {
+  const use = await findGrantUseOfAccessToken(hashTokenHex(token));
+  if (use === null || !isLastUseStale(use.lastUsedAt, now)) return;
+  try {
+    await recordGrantUseAt(use.clientId, now);
+  } catch (error) {
+    if (!isConflictAbort(error)) throw error;
+    addWideEventFields({ 'oauth.last_use_conflict_client_id': use.clientId });
+  }
+}
+
 // @FollowsBlueprint service-clock-injected
 export async function authenticateAccessToken(
   authorization: string | undefined,
   now: Date,
 ): Promise<BearerVerdict> {
+  const refused: BearerVerdict = {
+    kind: 'refused',
+    challenge: buildBearerChallenge(readOAuthIssuer()),
+  };
   const token = readBearerToken(authorization ?? '');
-  const owner = token === null ? null : await findLiveAccessTokenOwner(token, now);
-  if (owner === null)
-    return { kind: 'refused', challenge: buildBearerChallenge(readOAuthIssuer()) };
+  if (token === null) return refused;
+  const owner = await findLiveAccessTokenOwner(token, now);
+  if (owner === null) return refused;
+  await recordGrantUse(token, now);
   return { kind: 'authenticated' };
 }
 

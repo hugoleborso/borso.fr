@@ -26,6 +26,7 @@ const SECONDS_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
 const SESSION_LIFETIME_DAYS = 30;
 const REFRESH_TOKEN_LIFETIME_DAYS = 90;
 const ACCESS_TOKEN_LIFETIME_SECONDS = MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
+const REUSE_SECONDS_COVERING_PARALLEL_REFRESHES_OF_ONE_CONNECTOR = 2;
 const PRAGMA_SCOPE = 'pragma';
 const CONSENT_PATH = '/oauth/consent';
 const MCP_PATH = '/mcp';
@@ -69,6 +70,7 @@ export function buildAccountHandlingSettings(environment: AccountHandlingEnviron
       consentPage: `${environment.consentOrigin}${CONSENT_PATH}`,
       accessTokenLifetimeSeconds: ACCESS_TOKEN_LIFETIME_SECONDS,
       refreshTokenLifetimeSeconds: REFRESH_TOKEN_LIFETIME_DAYS * SECONDS_PER_DAY,
+      refreshReuseIntervalSeconds: REUSE_SECONDS_COVERING_PARALLEL_REFRESHES_OF_ONE_CONNECTOR,
     }),
   ];
   return {

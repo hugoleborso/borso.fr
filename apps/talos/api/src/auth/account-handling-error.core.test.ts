@@ -29,14 +29,12 @@ describe('selectTalosErrorForOAuthRefusal', () => {
   it.each(['invalid_signature', 'invalid_request', 'invalid_client'])(
     'shows the invalid authorization request for %s',
     (error) => {
-      expect(selectTalosErrorForOAuthRefusal({ body: { error } })).toBe(
-        'invalid-authorization-request',
-      );
+      expect(selectTalosErrorForOAuthRefusal(error)).toBe('invalid-authorization-request');
     },
   );
 
-  it('leaves an unknown refusal or a failure of another shape to the caller', () => {
-    expect(selectTalosErrorForOAuthRefusal({ body: { error: 'server_error' } })).toBeNull();
-    expect(selectTalosErrorForOAuthRefusal(new Error('boom'))).toBeNull();
+  it('leaves an unknown refusal or a failure that names none to the caller', () => {
+    expect(selectTalosErrorForOAuthRefusal('server_error')).toBeNull();
+    expect(selectTalosErrorForOAuthRefusal(null)).toBeNull();
   });
 });

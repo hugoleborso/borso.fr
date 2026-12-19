@@ -1,7 +1,10 @@
 import { createAccountHandling } from '@borso/shared/account-handling/account-handling';
-import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
+import {
+  readAccountHandlingErrorCode,
+  readOAuthRefusalCode,
+} from '@borso/shared/account-handling/account-handling-error';
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
-import { toBetterAuthOAuthRequest } from '@borso/shared/account-handling/oauth-path-alias';
+import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '@borso/shared/account-handling/oauth-request';
 import { ensureOAuthResource } from '@borso/shared/account-handling/oauth-resource';
 import { getDatabase } from '../database/client';
 import {
@@ -11,7 +14,6 @@ import {
   readAccountHandlingEnvironment,
   selectProtectedResourceIdentifier,
 } from './account-handling.adapter';
-import { readOAuthRefusalCode } from './account-handling-error.core';
 import { authUserTable } from './credentials.schema';
 import { isWebauthnResponse } from './passkey.core';
 
@@ -238,7 +240,7 @@ export async function decideAssistantConsent(input: {
 export async function answerOAuthRequest(request: Request): Promise<Response> {
   const auth = await getAccountHandling();
   await ensureResourceOfThisStage();
-  return await auth.handler(await toBetterAuthOAuthRequest(request));
+  return await answerBetterAuthOAuthRequest(auth, request);
 }
 
 export interface IssuedSessionToken {

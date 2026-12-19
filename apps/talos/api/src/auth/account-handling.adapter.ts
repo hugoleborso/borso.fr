@@ -19,6 +19,7 @@ import { authUserTable } from './auth.schema';
 export type TalosAccountHandling = AccountHandling<[PasskeyPlugin, OAuthServerPlugin]>;
 
 const OAUTH_RESOURCE_NAME = 'talos';
+const REUSE_SECONDS_SO_A_REPLAYED_REFRESH_ALWAYS_REVOKES = 0;
 
 let readAccountHandling: (() => Promise<TalosAccountHandling>) | null = null;
 
@@ -61,6 +62,7 @@ function buildAccountHandling(): () => Promise<TalosAccountHandling> {
         consentPage: selectConsentPage(issuer),
         accessTokenLifetimeSeconds: ACCESS_TOKEN_LIFETIME_SECONDS,
         refreshTokenLifetimeSeconds: REFRESH_TOKEN_LIFETIME_SECONDS,
+        refreshReuseIntervalSeconds: REUSE_SECONDS_SO_A_REPLAYED_REFRESH_ALWAYS_REVOKES,
       }),
     ],
   });

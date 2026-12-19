@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import {
   MILLISECONDS_PER_DAY,
@@ -10,20 +9,24 @@ import {
 } from './oauth.core';
 
 const REFRESH_TOKEN_LIFETIME_DAYS = 90;
+const LAST_USE_WRITE_INTERVAL_MINUTES = 5;
 const INVALID_GRANT = 'invalid_grant';
 const BAD_REQUEST_STATUS = 400;
 
 export const ACCESS_TOKEN_LIFETIME_SECONDS = MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
 export const REFRESH_TOKEN_LIFETIME_SECONDS =
   (REFRESH_TOKEN_LIFETIME_DAYS * MILLISECONDS_PER_DAY) / MILLISECONDS_PER_SECOND;
+export const LAST_USE_WRITE_INTERVAL_MS =
+  LAST_USE_WRITE_INTERVAL_MINUTES * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
 
 // @FollowsBlueprint core-decision
-export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
-
 export function buildBearerChallenge(issuer: string): string {
   return `Bearer resource_metadata="${selectProtectedResourceMetadataUrl(issuer)}"`;
+}
+
+export function isLastUseStale(lastUsedAt: Date | null, now: Date): boolean {
+  if (lastUsedAt === null) return true;
+  return now.getTime() - lastUsedAt.getTime() >= LAST_USE_WRITE_INTERVAL_MS;
 }
 
 export interface PresentedRefresh {

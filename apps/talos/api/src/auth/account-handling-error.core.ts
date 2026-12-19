@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import type { TalosErrorCode } from '../helpers/errors/talos-error.types';
 
 const PASSKEY_VERIFICATION_FAILED: TalosErrorCode = 'passkey-verification-failed';
@@ -14,22 +13,17 @@ const TALOS_ERROR_BY_ACCOUNT_HANDLING_CODE: ReadonlyMap<string | null, TalosErro
   ['VALIDATION_ERROR', PASSKEY_VERIFICATION_FAILED],
 ]);
 
-const TALOS_ERROR_BY_OAUTH_ERROR: ReadonlyMap<string, TalosErrorCode> = new Map([
+const TALOS_ERROR_BY_OAUTH_ERROR: ReadonlyMap<string | null, TalosErrorCode> = new Map([
   ['invalid_signature', INVALID_AUTHORIZATION_REQUEST],
   ['invalid_request', INVALID_AUTHORIZATION_REQUEST],
   ['invalid_client', INVALID_AUTHORIZATION_REQUEST],
 ]);
-
-const oauthRefusalSchema = z.object({ body: z.object({ error: z.string() }) });
 
 // @FollowsBlueprint core-lookup-table
 export function selectTalosErrorForAccountHandlingCode(code: string | null): TalosErrorCode | null {
   return TALOS_ERROR_BY_ACCOUNT_HANDLING_CODE.get(code) ?? null;
 }
 
-export function selectTalosErrorForOAuthRefusal(refusal: unknown): TalosErrorCode | null {
-  const oauthRefusal = oauthRefusalSchema.safeParse(refusal);
-  return oauthRefusal.success
-    ? (TALOS_ERROR_BY_OAUTH_ERROR.get(oauthRefusal.data.body.error) ?? null)
-    : null;
+export function selectTalosErrorForOAuthRefusal(error: string | null): TalosErrorCode | null {
+  return TALOS_ERROR_BY_OAUTH_ERROR.get(error) ?? null;
 }

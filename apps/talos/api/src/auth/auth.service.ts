@@ -1,5 +1,5 @@
 import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
-import { toBetterAuthOAuthRequest } from '@borso/shared/account-handling/oauth-path-alias';
+import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '@borso/shared/account-handling/oauth-request';
 import { areSecretsEqual } from '../helpers/crypto/secret-comparison.utils';
 import { TalosError, type TalosErrorCode } from '../helpers/errors/talos-error.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
@@ -248,5 +248,5 @@ export async function removePasskey(id: string): Promise<void> {
 
 export async function answerOAuthRequest(request: Request): Promise<Response> {
   const accountHandling = await getAccountHandling();
-  return await accountHandling.handler(await toBetterAuthOAuthRequest(request));
+  return await answerBetterAuthOAuthRequest(accountHandling, request);
 }

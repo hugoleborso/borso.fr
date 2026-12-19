@@ -4,6 +4,7 @@ import {
   describeAuthorizationServer,
   describeProtectedResource,
   judgeClientRegistration,
+  readErrorPageRefusal,
   readOAuthErrorCode,
   selectProtectedResource,
   selectProtectedResourceMetadataUrl,
@@ -113,6 +114,32 @@ describe('withConsentPrompt', () => {
     expect(
       withConsentPrompt('https://pragma.borso.fr/oauth/authorize?client_id=a&prompt=none'),
     ).toBe('https://pragma.borso.fr/oauth/authorize?client_id=a&prompt=consent');
+  });
+});
+
+describe('readErrorPageRefusal', () => {
+  const issuer = ISSUER;
+
+  it('reads the refusal Better Auth sends to its error page, under the name pragma answered before', () => {
+    expect(
+      readErrorPageRefusal(`${issuer}/error?error=invalid_client&error_description=x`, issuer),
+    ).toBe('invalid_client');
+    expect(readErrorPageRefusal(`${issuer}/error?error=invalid_redirect`, issuer)).toBe(
+      'invalid_redirect_uri',
+    );
+    expect(readErrorPageRefusal(`${issuer}/error`, issuer)).toBe('invalid_request');
+  });
+
+  it('reads nothing from a redirect to the consent page, the client, or no redirect at all', () => {
+    expect(
+      readErrorPageRefusal('https://site.pragma.borso.fr/oauth/consent?x=1', issuer),
+    ).toBeNull();
+    expect(
+      readErrorPageRefusal('http://localhost:47823/error?error=access_denied', issuer),
+    ).toBeNull();
+    expect(readErrorPageRefusal(`${issuer}/errors?error=invalid_client`, issuer)).toBeNull();
+    expect(readErrorPageRefusal('not a url', issuer)).toBeNull();
+    expect(readErrorPageRefusal('', issuer)).toBeNull();
   });
 });
 

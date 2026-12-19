@@ -1,4 +1,3 @@
-import { authOAuthRefreshTokenTable } from '@borso/shared/account-handling/account-handling-schema';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
@@ -6,7 +5,6 @@ import {
   callTool,
   connectAssistant,
   openMcpClient,
-  postForm,
   postToMcp,
   readJson,
   TEST_ISSUER,
@@ -15,10 +13,10 @@ import {
 import { requestJson, signIn } from '../../../test/app-utils';
 import { getDatabase } from '../database/client';
 import { memoryStateTable } from '../memory/memory-records.schema';
+import { LAST_USE_WRITE_INTERVAL_MS } from '../oauth/token.core';
 
 const ONE_HOUR_MS = 3_600_000;
 const ONE_MINUTE_MS = 60_000;
-const ONE_DAY_MS = 86_400_000;
 const EXPECTED_CHALLENGE = `Bearer resource_metadata="${TEST_ISSUER}/.well-known/oauth-protected-resource/mcp"`;
 const INITIALIZE_MESSAGE = {
   jsonrpc: '2.0',
@@ -164,24 +162,18 @@ describe('mcp controller (back-e2e)', () => {
     });
   });
 
-  it('shows the last refresh of the grant as its last use', async () => {
+  it('records the last call to /mcp as the last use of the grant', async () => {
     const harness = buildAssistantHarness();
     const tokens = await connectAssistant(harness.app);
-    const client = await openMcpClient(harness.app, tokens.accessToken);
-    await client.listTools();
     expect(await readLastUsedAt(harness.app)).toBeNull();
-    await getDatabase()
-      .update(authOAuthRefreshTokenTable)
-      .set({ authTime: new Date(Date.now() - ONE_DAY_MS) });
 
-    const refreshed = await postForm(harness.app, '/oauth/token', {
-      grant_type: 'refresh_token',
-      refresh_token: tokens.refreshToken,
-      client_id: tokens.clientId,
-    });
+    const client = await openMcpClient(harness.app, tokens.accessToken);
+    const firstUse = harness.clock.now;
+    expect(await readLastUsedAt(harness.app)).toBe(firstUse.toISOString());
 
-    expect(refreshed.status).toBe(200);
-    expect(await readLastUsedAt(harness.app)).toEqual(expect.any(String));
+    harness.clock.now = new Date(firstUse.getTime() + LAST_USE_WRITE_INTERVAL_MS);
+    await client.listTools();
+    expect(await readLastUsedAt(harness.app)).toBe(harness.clock.now.toISOString());
   });
 
   it('answers a refusal as a tool error carrying its code', async () => {

@@ -21,6 +21,7 @@ export {
   webauthnChallengeTable,
 } from '../auth/auth.schema';
 export {
+  assistantGrantUseTable,
   oauthAuthorizationCodeTable,
   oauthClientTable,
   oauthGrantTable,

@@ -7,6 +7,12 @@ import { hashTokenHex } from './token-hash.utils';
 
 export const ACCOUNT_HANDLING_BASE_PATH = '/';
 
+const AUTHORIZATION_CODE_LIFETIME_SECONDS = 60;
+const MILLISECONDS_PER_SECOND = 1000;
+
+export const AUTHORIZATION_CODE_LIFETIME_MS =
+  AUTHORIZATION_CODE_LIFETIME_SECONDS * MILLISECONDS_PER_SECOND;
+
 export type UserAdditionalFields = Record<string, DBFieldAttribute>;
 
 export type EmailField = 'email' | 'login' | 'username';
@@ -181,6 +187,7 @@ export interface OAuthServerSettings {
   readonly consentPage: string;
   readonly accessTokenLifetimeSeconds: number;
   readonly refreshTokenLifetimeSeconds: number;
+  readonly refreshReuseIntervalSeconds: number;
 }
 
 export function buildOAuthServerOptions(settings: OAuthServerSettings): OAuthOptions<Scope[]> {
@@ -197,5 +204,7 @@ export function buildOAuthServerOptions(settings: OAuthServerSettings): OAuthOpt
     clientRegistrationDefaultScopes: scopes,
     accessTokenExpiresIn: settings.accessTokenLifetimeSeconds,
     refreshTokenExpiresIn: settings.refreshTokenLifetimeSeconds,
+    refreshTokenReuseInterval: settings.refreshReuseIntervalSeconds,
+    codeExpiresIn: AUTHORIZATION_CODE_LIFETIME_SECONDS,
   };
 }

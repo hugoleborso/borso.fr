@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readAccountHandlingErrorCode } from './account-handling-error.utils';
+import { readAccountHandlingErrorCode, readOAuthRefusalCode } from './account-handling-error.utils';
 
 class RefusalLikeApiError extends Error {
   readonly body: { readonly code: string; readonly message: string };
@@ -26,5 +26,19 @@ describe('readAccountHandlingErrorCode', () => {
     expect(readAccountHandlingErrorCode({ body: {} })).toBeNull();
     expect(readAccountHandlingErrorCode({ body: { code: 42 } })).toBeNull();
     expect(readAccountHandlingErrorCode(null)).toBeNull();
+  });
+});
+
+describe('readOAuthRefusalCode', () => {
+  it('reads the OAuth error Better Auth puts in the body, which carries no code', () => {
+    expect(readOAuthRefusalCode({ body: { error: 'invalid_signature' } })).toBe(
+      'invalid_signature',
+    );
+  });
+
+  it('answers null for any other error, so the caller lets it through', () => {
+    expect(readOAuthRefusalCode(new Error('database down'))).toBeNull();
+    expect(readOAuthRefusalCode({ body: { code: 'INVALID_PASSWORD' } })).toBeNull();
+    expect(readOAuthRefusalCode({ body: { error: 42 } })).toBeNull();
   });
 });

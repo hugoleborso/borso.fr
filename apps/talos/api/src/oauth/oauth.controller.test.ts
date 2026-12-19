@@ -35,7 +35,9 @@ import { requestJson, signIn } from '../../../test/app-utils';
 import { insertLegacyGrant, runAccountCopy } from '../../../test/legacy-account-utils';
 import { createSoftwareAuthenticator } from '../../../test/software-authenticator';
 import { getDatabase } from '../database/client';
+import { assistantGrantUseTable } from './oauth.schema';
 import { AssistantTokenReplayedError } from './oauth.types';
+import { LAST_USE_WRITE_INTERVAL_MS } from './token.core';
 
 const OVERLONG_STATE_LENGTH = 1_001;
 
@@ -454,7 +456,7 @@ describe('oauth controller (back-e2e)', () => {
     );
   });
 
-  it('issues at most one grant when two exchanges of one code arrive at once', async () => {
+  it('spends a code once when two exchanges of it arrive at once', async () => {
     const { app } = buildAssistantHarness();
     const owner = await registerOwnerPasskey(app);
     const clientId = await registerClient(app);
@@ -467,10 +469,8 @@ describe('oauth controller (back-e2e)', () => {
       exchangeCode(app, clientId, code),
     ]);
 
-    const issued = exchanges.filter((exchange) => exchange.status === 200).length;
-    expect(issued).toBeLessThanOrEqual(1);
-    expect(sortedStatuses(exchanges)).toContain(400);
-    expect(await countLiveRefreshTokens()).toBeLessThanOrEqual(issued);
+    expect(sortedStatuses(exchanges)).toEqual([200, 400]);
+    expect(await countLiveRefreshTokens()).toBe(1);
     expect(await countAuthorizationCodes()).toBe(0);
   });
 
@@ -762,6 +762,34 @@ describe('oauth controller (back-e2e)', () => {
     expect(Date.parse(listed.items[0]?.createdAt ?? '')).toBeGreaterThanOrEqual(before - 1000);
   });
 
+  it('shows the last call to /mcp as the last use, never a refresh, written at most every five minutes', async () => {
+    const harness = buildAssistantHarness();
+    const tokens = await connectAssistant(harness.app);
+    const cookie = await signIn();
+    const callMcp = async () =>
+      await postToMcp(harness.app, INITIALIZE_REQUEST, `Bearer ${tokens.accessToken}`);
+    const readLastUse = async () =>
+      (await listGrantsAsOwner(harness.app, cookie)).items[0]?.lastUsedAt;
+    const firstCall = harness.clock.now;
+
+    const rotated = await refresh(harness.app, tokens.clientId, tokens.refreshToken);
+    const afterRefresh = await readLastUse();
+    await callMcp();
+    const afterFirstCall = await readLastUse();
+    harness.clock.now = new Date(firstCall.getTime() + LAST_USE_WRITE_INTERVAL_MS - 1);
+    await callMcp();
+    const withinInterval = await readLastUse();
+    harness.clock.now = new Date(firstCall.getTime() + LAST_USE_WRITE_INTERVAL_MS);
+    await callMcp();
+    const afterInterval = await readLastUse();
+
+    expect(rotated.status).toBe(200);
+    expect(afterRefresh).toBeNull();
+    expect(afterFirstCall).toBe(firstCall.toISOString());
+    expect(withinInterval).toBe(firstCall.toISOString());
+    expect(afterInterval).toBe(harness.clock.now.toISOString());
+  });
+
   it('revokes one grant, and its access token answers 401 at the next call', async () => {
     const harness = buildAssistantHarness();
     const tokens = await connectAssistant(harness.app);
@@ -786,6 +814,7 @@ describe('oauth controller (back-e2e)', () => {
     expect(
       (await requestJson(harness.app, `/api/oauth/grants/${grantId}`, { method: 'DELETE' })).status,
     ).toBe(401);
+    expect(await getDatabase().select().from(assistantGrantUseTable)).toEqual([]);
   });
 
   it('refuses every token, code, client and resource another authorization server issued', async () => {
@@ -898,6 +927,18 @@ describe('oauth controller (back-e2e)', () => {
     expect(harness.reportFailure).toHaveBeenCalledExactlyOnceWith(
       expect.any(AssistantTokenReplayedError),
     );
+  });
+
+  it('keeps the last use a grant issued before the switch recorded', async () => {
+    const harness = buildAssistantHarness();
+    await registerOwnerPasskey(harness.app);
+    const lastUsedAt = new Date('2026-12-18T09:30:00.000Z');
+    await insertLegacyGrant(ASSISTANT_CALLBACK, new Date(), lastUsedAt);
+    await runAccountCopy();
+
+    const { items } = await listGrantsAsOwner(harness.app, await signIn());
+
+    expect(items).toEqual([expect.objectContaining({ lastUsedAt: lastUsedAt.toISOString() })]);
   });
 
   it('copies the grants again without a duplicate when the copy runs twice', async () => {

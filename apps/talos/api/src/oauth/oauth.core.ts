@@ -188,21 +188,11 @@ export function readQueryParameters(query: string): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(query));
 }
 
-const CODE_EXCHANGE_WINDOW_MINUTES = 10;
-const CODE_EXCHANGE_WINDOW_MS =
-  CODE_EXCHANGE_WINDOW_MINUTES * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
-
-function selectLastRefresh(grant: AssistantGrantSummary): Date | null {
-  const { authTime, createdAt } = grant;
-  if (authTime === null || createdAt === null) return null;
-  return createdAt.getTime() - authTime.getTime() > CODE_EXCHANGE_WINDOW_MS ? createdAt : null;
-}
-
 export function describeAssistantGrant(grant: AssistantGrantSummary): ListedAssistantGrant {
   return {
     id: grant.id,
     clientName: grant.clientName,
     createdAt: (grant.authTime ?? grant.createdAt)?.toISOString() ?? '',
-    lastUsedAt: selectLastRefresh(grant)?.toISOString() ?? null,
+    lastUsedAt: grant.lastUsedAt?.toISOString() ?? null,
   };
 }

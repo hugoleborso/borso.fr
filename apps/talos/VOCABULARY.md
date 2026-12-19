@@ -248,11 +248,11 @@ Not to be confused with: an agent, which holds a static token; or the owner, who
 
 ## Assistant grant
 
-What an assistant client holds once the owner allowed it with his passkey: an access token and a chain of refresh tokens. Its current refresh token is the live row of `auth_oauth_refresh_token`, revocable from Réglages; its access tokens are rows of `auth_oauth_access_token`.
+What an assistant client holds once the owner allowed it with his passkey: an access token and a chain of refresh tokens. Its current refresh token is the live row of `auth_oauth_refresh_token`, revocable from Réglages; its access tokens are rows of `auth_oauth_access_token`. Its last use is the last call its client made to `/mcp`, one row of `assistant_grant_use` per client.
 
 Lives in: `api/src/oauth/`
 
-- Code: `AssistantGrantSummary` (`clientName`, `authTime` the consent, `createdAt` the last refresh), listed as `ListedAssistantGrant` (`createdAt`, `lastUsedAt`), `requireAssistantGrant` gating `/mcp`; the tools the grant reaches are `ToolDefinition`s in `api/src/mcp/`.
+- Code: `AssistantGrantSummary` (`clientName`, `authTime` the consent, `createdAt` the last refresh, `lastUsedAt` the last call to `/mcp`), `GrantUse`, listed as `ListedAssistantGrant` (`createdAt`, `lastUsedAt`), `requireAssistantGrant` gating `/mcp`; the tools the grant reaches are `ToolDefinition`s in `api/src/mcp/`.
 
 Invariants: `api/src/oauth/INVARIANTS.md`
 

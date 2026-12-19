@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readOAuthRefusalCode } from '@borso/shared/account-handling/account-handling-error';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import { selectTalosErrorForOAuthRefusal } from './account-handling-error.core';
 import { getAccountHandling } from './account-handling.adapter';
@@ -92,7 +93,7 @@ export async function consentAsOwner(oauthQuery: string): Promise<string> {
     });
     return consent.url;
   } catch (error) {
-    const talosError = selectTalosErrorForOAuthRefusal(error);
+    const talosError = selectTalosErrorForOAuthRefusal(readOAuthRefusalCode(error));
     if (talosError === null) throw error;
     throw new TalosError(talosError);
   }

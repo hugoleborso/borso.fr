@@ -112,6 +112,21 @@ export function withConsentPrompt(authorizationUrl: string): string {
   return url.toString();
 }
 
+const ERROR_PAGE_PATH = '/error';
+const ERROR_PARAMETER = 'error';
+const INVALID_REQUEST = 'invalid_request';
+const REFUSAL_BY_ERROR_PAGE_ERROR: ReadonlyMap<string, string> = new Map([
+  ['invalid_redirect', 'invalid_redirect_uri'],
+]);
+
+export function readErrorPageRefusal(location: string, issuer: string): string | null {
+  if (!URL.canParse(location)) return null;
+  const url = new URL(location);
+  if (`${url.origin}${url.pathname}` !== `${issuer}${ERROR_PAGE_PATH}`) return null;
+  const error = url.searchParams.get(ERROR_PARAMETER) ?? INVALID_REQUEST;
+  return REFUSAL_BY_ERROR_PAGE_ERROR.get(error) ?? error;
+}
+
 const oauthErrorSchema = z.object({ error: z.string() });
 
 export function readOAuthErrorCode(body: unknown): string | null {

@@ -7,6 +7,7 @@ import {
   type AccountHandlingSettings,
   type AfterPasskeyVerification,
   buildBetterAuthOptions,
+  AUTHORIZATION_CODE_LIFETIME_MS,
   buildOAuthServerOptions,
   buildPasskeyOptions,
   buildUsernameOptions,
@@ -22,6 +23,8 @@ const USERNAME_MIN_LENGTH = 3;
 const USERNAME_MAX_LENGTH = 32;
 const ONE_HOUR_SECONDS = 3600;
 const NINETY_DAYS_SECONDS = 90 * 24 * 60 * 60;
+const TWO_SECONDS = 2;
+const ONE_MINUTE_SECONDS = 60;
 
 const passwordHashing: PasswordHashing = {
   hash: async (password) => await Promise.resolve(`hashed:${password}`),
@@ -187,6 +190,7 @@ function buildPragmaOAuthServerOptions(): ReturnType<typeof buildOAuthServerOpti
     consentPage: 'https://pragma.example/oauth/consent',
     accessTokenLifetimeSeconds: ONE_HOUR_SECONDS,
     refreshTokenLifetimeSeconds: NINETY_DAYS_SECONDS,
+    refreshReuseIntervalSeconds: TWO_SECONDS,
   });
 }
 
@@ -219,5 +223,14 @@ describe('buildOAuthServerOptions', () => {
     expect(options.allowUnauthenticatedClientRegistration).toBe(true);
     expect(options.accessTokenExpiresIn).toBe(ONE_HOUR_SECONDS);
     expect(options.refreshTokenExpiresIn).toBe(NINETY_DAYS_SECONDS);
+  });
+
+  it('lets an authorization code live one minute, as both servers before Better Auth did', () => {
+    expect(buildPragmaOAuthServerOptions().codeExpiresIn).toBe(ONE_MINUTE_SECONDS);
+    expect(AUTHORIZATION_CODE_LIFETIME_MS).toBe(ONE_MINUTE_SECONDS * 1000);
+  });
+
+  it('answers a rotated refresh token again within the interval the app sets', () => {
+    expect(buildPragmaOAuthServerOptions().refreshTokenReuseInterval).toBe(TWO_SECONDS);
   });
 });

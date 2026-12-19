@@ -61,6 +61,7 @@ export interface AssistantGrantSummary {
   readonly clientName: string | null;
   readonly authTime: Date | null;
   readonly createdAt: Date | null;
+  readonly lastUsedAt: Date | null;
 }
 
 export interface ConsentOptions {

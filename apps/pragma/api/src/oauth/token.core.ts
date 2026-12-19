@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   MILLISECONDS_PER_SECOND,
   SECONDS_PER_MINUTE,
@@ -12,10 +11,6 @@ export const LAST_USE_WRITE_INTERVAL_MS =
   LAST_USE_WRITE_INTERVAL_MINUTES * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
 
 // @FollowsBlueprint core-decision
-export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
-
 export function readBearerToken(authorization: string | undefined): string | null {
   if (authorization === undefined) return null;
   if (!authorization.toLowerCase().startsWith(BEARER_PREFIX)) return null;

@@ -63,7 +63,11 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
     .get(
       '/authorize',
       zValidator('query', authorizationQuerySchema, answerInvalidWith('invalid_request')),
-      async (context) => await answerAuthorization(context.req.raw),
+      async (context) => {
+        const outcome = await answerAuthorization(context.req.raw);
+        if (outcome.kind === 'refused') return context.json({ error: outcome.error }, 400);
+        return outcome.response;
+      },
     )
     .post(
       '/register',

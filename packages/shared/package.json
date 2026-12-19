@@ -16,10 +16,11 @@
     "./account-handling/account-handling-schema": "./account-handling/account-handling.schema.ts",
     "./account-handling/oauth-resource": "./account-handling/oauth-resource.repository.ts",
     "./account-handling/oauth-bearer": "./account-handling/oauth-bearer.repository.ts",
-    "./account-handling/oauth-path-alias": "./account-handling/oauth-path-alias.utils.ts",
     "./account-handling/login-identifier": "./account-handling/login-identifier.utils.ts",
     "./account-handling/account-handling-error": "./account-handling/account-handling-error.utils.ts",
-    "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts"
+    "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts",
+    "./account-handling/oauth-request": "./account-handling/oauth-request.adapter.ts",
+    "./account-handling/token-hash": "./account-handling/token-hash.utils.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -5,7 +5,9 @@ import {
   authVerificationTable,
 } from '@borso/shared/account-handling/account-handling-schema';
 import { ensureOAuthResource } from '@borso/shared/account-handling/oauth-resource';
-import { isNull } from 'drizzle-orm';
+import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
+import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
+import { isNotNull, isNull } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -22,13 +24,16 @@ import {
   TEST_HOST,
   TEST_PASSWORD,
 } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  abortCommitsWritingTable,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import { insertLegacyCredential, runAccountCopyMigration } from '../../../test/passkey-utils';
 import { createApp } from '../app';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { deleteMemberWithLinks } from '../members/members.repository';
 import { assistantClientTable, assistantGrantTable } from './oauth.schema';
-import { hashToken } from './token.core';
 
 const ISSUER = 'https://pragma.test';
 const CONSENT_ORIGIN = 'https://site.pragma.test';
@@ -40,6 +45,8 @@ const OTHER_CLIENT_ADDRESS = '198.51.100.9';
 const REGISTRATIONS_PER_HOUR = 10;
 const DAYS_BEFORE_SWEEP = 31;
 const MILLISECONDS_PER_DAY = 86_400_000;
+const MILLISECONDS_PER_SECOND = 1_000;
+const AUTHORIZATION_CODE_LIFETIME_MS = 60_000;
 const PRESERVED_ENVIRONMENT = {
   issuer: process.env.OAUTH_ISSUER,
   consentOrigin: process.env.OAUTH_CONSENT_ORIGIN,
@@ -261,6 +268,13 @@ async function countGrants(): Promise<number> {
   return rows.length;
 }
 
+async function endRefreshReuseWindow(): Promise<void> {
+  await testDatabase()
+    .update(authOAuthRefreshTokenTable)
+    .set({ rotationReplayExpiresAt: new Date(Date.now() - MILLISECONDS_PER_SECOND) })
+    .where(isNotNull(authOAuthRefreshTokenTable.rotatedAt));
+}
+
 function byAscendingNumber(left: number, right: number): number {
   return left - right;
 }
@@ -295,10 +309,10 @@ async function seedGrantIssuedBeforeTheSwitch(app: Hono): Promise<{ clientId: st
       id: crypto.randomUUID(),
       clientId,
       memberId,
-      refreshTokenHash: hashToken(LEGACY_REFRESH_TOKEN),
-      refreshFamilyHash: hashToken('legacy-family'),
+      refreshTokenHash: hashTokenHex(LEGACY_REFRESH_TOKEN),
+      refreshFamilyHash: hashTokenHex('legacy-family'),
       refreshExpiresAt: new Date(now.getTime() + MILLISECONDS_PER_DAY),
-      accessTokenHash: hashToken(LEGACY_ACCESS_TOKEN),
+      accessTokenHash: hashTokenHex(LEGACY_ACCESS_TOKEN),
       accessExpiresAt: new Date(now.getTime() + MILLISECONDS_PER_DAY),
       sessionEpoch: 1,
       createdAt: now,
@@ -414,10 +428,14 @@ describe('oauth controller (back-e2e)', () => {
     expect(remaining.map((row) => row.clientId)).not.toContain(abandonedClientId);
   });
 
-  it('never redirects back to an unregistered address, and redirects other faults back', async () => {
+  it('never redirects an unknown client or an unregistered address, and redirects other faults back', async () => {
     const { app } = buildHarness();
     const clientId = await registerClient(app);
 
+    const unknownClient = await jsonRequest(
+      app,
+      `/oauth/authorize?${authorizationQuery('00000000-0000-4000-8000-000000000000')}`,
+    );
     const unregistered = await jsonRequest(
       app,
       `/oauth/authorize?${authorizationQuery(clientId, { redirect_uri: 'https://evil.example/cb' })}`,
@@ -427,7 +445,12 @@ describe('oauth controller (back-e2e)', () => {
       `/oauth/authorize?${authorizationQuery(clientId, { code_challenge_method: 'plain' })}`,
     );
 
-    expect(unregistered.headers.get('location') ?? '').not.toContain('evil.example');
+    expect(unknownClient.status).toBe(400);
+    expect(unknownClient.headers.get('location')).toBeNull();
+    expect(await readJson(unknownClient, errorSchema)).toEqual({ error: 'invalid_client' });
+    expect(unregistered.status).toBe(400);
+    expect(unregistered.headers.get('location')).toBeNull();
+    expect(await readJson(unregistered, errorSchema)).toEqual({ error: 'invalid_redirect_uri' });
     const faultBack = new URL(plain.headers.get('location') ?? '');
     expect(`${faultBack.origin}${faultBack.pathname}`).toBe(CLAUDE_CODE_CALLBACK);
     expect(faultBack.searchParams.get('error')).toBe('invalid_request');
@@ -515,6 +538,9 @@ describe('oauth controller (back-e2e)', () => {
     expect(storedValues).not.toContain(tokens.access_token);
     expect(storedValues).not.toContain(tokens.refresh_token);
     expect(JSON.stringify(storedCodes)).not.toContain(code);
+    expect(storedCodes[0]?.expiresAt.getTime() ?? 0).toBeLessThanOrEqual(
+      Date.now() + AUTHORIZATION_CODE_LIFETIME_MS,
+    );
     expect(recordedProductEvents(stdoutWrite)).toEqual(['assistant_grant_created']);
   });
 
@@ -618,6 +644,7 @@ describe('oauth controller (back-e2e)', () => {
     const first = await issueTokens(app, clientId, member);
 
     const rotated = await readJson(await refresh(app, clientId, first.refresh_token), tokenSchema);
+    await endRefreshReuseWindow();
     const replayed = await refresh(app, clientId, first.refresh_token);
     const afterReplay = await refresh(app, clientId, rotated.refresh_token);
 
@@ -632,7 +659,46 @@ describe('oauth controller (back-e2e)', () => {
     });
   });
 
-  it('answers two racing refreshes with no server error and renews at most once', async () => {
+  it('revokes the grant when a token two rotations old is replayed after a thief refreshed twice', async () => {
+    const { app, reportFailure } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    const stolen = await issueTokens(app, clientId, member);
+
+    const second = await readJson(await refresh(app, clientId, stolen.refresh_token), tokenSchema);
+    const third = await readJson(await refresh(app, clientId, second.refresh_token), tokenSchema);
+    await endRefreshReuseWindow();
+    const replayed = await refresh(app, clientId, stolen.refresh_token);
+    const thiefRefresh = await refresh(app, clientId, third.refresh_token);
+
+    expect((await readJson(replayed, errorSchema)).error).toBe('invalid_grant');
+    expect((await readJson(thiefRefresh, errorSchema)).error).toBe('invalid_grant');
+    expect(await countGrants()).toBe(0);
+    expect(reportFailure).toHaveBeenCalledWith({
+      name: 'OAuthTokenRefused',
+      tags: { 'oauth.client': clientId },
+    });
+  });
+
+  it('answers a refresh sent again right after its rotation with the same tokens, and keeps the grant', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    const tokens = await issueTokens(app, clientId, member);
+
+    const rotated = await readJson(await refresh(app, clientId, tokens.refresh_token), tokenSchema);
+    const sentAgain = await readJson(
+      await refresh(app, clientId, tokens.refresh_token),
+      tokenSchema,
+    );
+    const renewedAfter = await refresh(app, clientId, rotated.refresh_token);
+
+    expect(sentAgain.refresh_token).toBe(rotated.refresh_token);
+    expect(sentAgain.access_token).toBe(rotated.access_token);
+    expect(renewedAfter.status).toBe(200);
+  });
+
+  it('answers two racing refreshes with no server error, and the renewed token keeps renewing', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
@@ -643,12 +709,36 @@ describe('oauth controller (back-e2e)', () => {
       refresh(app, clientId, tokens.refresh_token),
     ]);
 
-    const statuses = answers.map((answer) => answer.status).toSorted(byAscendingNumber);
-    expect(statuses[1]).toBe(400);
-    expect([200, 400]).toContain(statuses[0]);
+    const renewed = answers.find((answer) => answer.status === 200) ?? Response.error();
+    const renewedTokens = await readJson(renewed, tokenSchema);
+    expect(answers.every((answer) => answer.status === 200 || answer.status === 400)).toBe(true);
+    expect((await refresh(app, clientId, renewedTokens.refresh_token)).status).toBe(200);
+    expect(await countGrants()).toBe(1);
   });
 
-  it('answers two racing exchanges of one code with no server error and issues at most one grant', async () => {
+  it('keeps the refresh token usable when every attempt to rotate it loses a commit conflict', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    const tokens = await issueTokens(app, clientId, member);
+    const removeSimulatedConflict = await abortCommitsWritingTable(
+      'auth_oauth_refresh_token',
+      CONFLICTED_WRITE_MAX_ATTEMPTS,
+    );
+    let conflicted: Response;
+    try {
+      conflicted = await refresh(app, clientId, tokens.refresh_token);
+    } finally {
+      await removeSimulatedConflict();
+    }
+    const retried = await refresh(app, clientId, tokens.refresh_token);
+
+    expect(conflicted.status).toBe(500);
+    expect(retried.status).toBe(200);
+    expect(await countGrants()).toBe(1);
+  });
+
+  it('spends a code once when two exchanges race, with no server error', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
@@ -659,13 +749,33 @@ describe('oauth controller (back-e2e)', () => {
       exchangeCode(app, clientId, code),
     ]);
 
-    const statuses = answers.map((answer) => answer.status).toSorted(byAscendingNumber);
-    expect(statuses[1]).toBe(400);
-    expect([200, 400]).toContain(statuses[0]);
-    expect(await countGrants()).toBeLessThanOrEqual(1);
+    expect(answers.map((answer) => answer.status).toSorted(byAscendingNumber)).toEqual([200, 400]);
+    expect(await countGrants()).toBe(1);
   });
 
-  it('refuses a refresh presented by another client', async () => {
+  it('keeps a code for a retry when every attempt to claim it loses a commit conflict', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    const code = await obtainCode(app, clientId, member);
+    const removeSimulatedConflict = await abortCommitsWritingTable(
+      'auth_verification',
+      CONFLICTED_WRITE_MAX_ATTEMPTS,
+    );
+    let conflicted: Response;
+    try {
+      conflicted = await exchangeCode(app, clientId, code);
+    } finally {
+      await removeSimulatedConflict();
+    }
+    const retried = await exchangeCode(app, clientId, code);
+
+    expect(conflicted.status).toBe(500);
+    expect(retried.status).toBe(200);
+    expect(await countGrants()).toBe(1);
+  });
+
+  it('refuses a refresh presented by another client without revoking the grant', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
@@ -674,7 +784,9 @@ describe('oauth controller (back-e2e)', () => {
 
     const response = await refresh(app, otherClientId, tokens.refresh_token);
 
-    expect(response.status).toBe(400);
+    expect((await readJson(response, errorSchema)).error).toBe('invalid_grant');
+    expect(await countGrants()).toBe(1);
+    expect((await refresh(app, clientId, tokens.refresh_token)).status).toBe(200);
   });
 
   it('redeems and rotates a refresh token issued before the switch, with or without the resource', async () => {

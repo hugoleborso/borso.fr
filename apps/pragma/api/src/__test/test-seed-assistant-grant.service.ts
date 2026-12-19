@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
 import { readCredentialOfMember } from '../auth/credentials.service';
 import {
   MILLISECONDS_PER_DAY,
@@ -7,7 +8,6 @@ import {
   PRAGMA_SCOPE,
   SECONDS_PER_MINUTE,
 } from '../oauth/oauth.core';
-import { hashToken } from '../oauth/token.core';
 import { SEED_ASSISTANT_GRANT } from './test-seed-assistant-grant.core';
 import { insertSeedAssistantGrant } from './test-seed.repository';
 
@@ -20,7 +20,7 @@ const SEED_ASSISTANT_SCOPE = PRAGMA_SCOPE;
 const OFFLINE_ACCESS_SCOPE = 'offline_access';
 
 function mintSeedTokenHash(): string {
-  return hashToken(randomBytes(SEED_TOKEN_BYTES).toString('base64url'));
+  return hashTokenHex(randomBytes(SEED_TOKEN_BYTES).toString('base64url'));
 }
 
 // @FollowsBlueprint service-orchestration

@@ -254,50 +254,33 @@ describe('readQueryParameters', () => {
 describe('describeAssistantGrant', () => {
   const GRANTED_AT = new Date('2026-12-01T10:00:00.000Z');
   const REFRESHED_AT = new Date('2026-12-10T10:00:00.000Z');
+  const CALLED_AT = new Date('2026-12-11T10:00:00.000Z');
 
-  it('dates a grant from its consent and reads its last refresh as its last use', () => {
+  it('dates a grant from its consent and shows its last call to /mcp as its last use', () => {
     expect(
       describeAssistantGrant({
         id: 'grant-1',
         clientName: 'Claude',
         authTime: GRANTED_AT,
         createdAt: REFRESHED_AT,
+        lastUsedAt: CALLED_AT,
       }),
     ).toEqual({
       id: 'grant-1',
       clientName: 'Claude',
       createdAt: '2026-12-01T10:00:00.000Z',
-      lastUsedAt: '2026-12-10T10:00:00.000Z',
+      lastUsedAt: '2026-12-11T10:00:00.000Z',
     });
   });
 
-  it('reads the code exchange that follows the consent as no use yet', () => {
-    const exchangedAt = new Date(GRANTED_AT.getTime() + 10 * 60 * 1000);
+  it('shows no last use for a grant whose assistant never called, even after a refresh', () => {
     expect(
       describeAssistantGrant({
         id: 'grant-1',
         clientName: null,
         authTime: GRANTED_AT,
-        createdAt: exchangedAt,
-      }).lastUsedAt,
-    ).toBeNull();
-    expect(
-      describeAssistantGrant({
-        id: 'grant-1',
-        clientName: null,
-        authTime: GRANTED_AT,
-        createdAt: new Date(exchangedAt.getTime() + 1),
-      }).lastUsedAt,
-    ).toBe('2026-12-01T10:10:00.001Z');
-  });
-
-  it('shows no last use for a grant never refreshed', () => {
-    expect(
-      describeAssistantGrant({
-        id: 'grant-1',
-        clientName: null,
-        authTime: GRANTED_AT,
-        createdAt: GRANTED_AT,
+        createdAt: REFRESHED_AT,
+        lastUsedAt: null,
       }),
     ).toEqual({
       id: 'grant-1',
@@ -308,15 +291,16 @@ describe('describeAssistantGrant', () => {
   });
 
   it('falls back on the token date when no consent date was kept, and on nothing at all', () => {
+    const undated = { id: 'g', clientName: null, lastUsedAt: null };
     expect(
-      describeAssistantGrant({ id: 'g', clientName: null, authTime: null, createdAt: GRANTED_AT }),
-    ).toMatchObject({ createdAt: '2026-12-01T10:00:00.000Z', lastUsedAt: null });
+      describeAssistantGrant({ ...undated, authTime: null, createdAt: GRANTED_AT }),
+    ).toMatchObject({ createdAt: '2026-12-01T10:00:00.000Z' });
+    expect(describeAssistantGrant({ ...undated, authTime: null, createdAt: null })).toMatchObject({
+      createdAt: '',
+    });
     expect(
-      describeAssistantGrant({ id: 'g', clientName: null, authTime: null, createdAt: null }),
-    ).toMatchObject({ createdAt: '', lastUsedAt: null });
-    expect(
-      describeAssistantGrant({ id: 'g', clientName: null, authTime: GRANTED_AT, createdAt: null }),
-    ).toMatchObject({ createdAt: '2026-12-01T10:00:00.000Z', lastUsedAt: null });
+      describeAssistantGrant({ ...undated, authTime: GRANTED_AT, createdAt: null }),
+    ).toMatchObject({ createdAt: '2026-12-01T10:00:00.000Z' });
   });
 });
 

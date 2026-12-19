@@ -84,6 +84,7 @@ describe('account-handling.adapter', () => {
       consentPage: 'https://talos.borso.fr/oauth/consent',
       accessTokenLifetimeSeconds: 3_600,
       refreshTokenLifetimeSeconds: 7_776_000,
+      refreshReuseIntervalSeconds: 0,
     });
     expect(ensureOAuthResource).toHaveBeenCalledExactlyOnceWith(
       DATABASE,

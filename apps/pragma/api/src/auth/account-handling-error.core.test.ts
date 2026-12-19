@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readOAuthRefusalCode, selectAccountHandlingRefusal } from './account-handling-error.core';
+import { selectAccountHandlingRefusal } from './account-handling-error.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('the refusal pragma answers for a Better Auth error code', () => {
@@ -36,18 +36,5 @@ describe('the refusal pragma answers for a Better Auth error code', () => {
   it('answers nothing for a code it does not know, so the caller lets the error through', () => {
     expect(selectAccountHandlingRefusal('FAILED_TO_CREATE_SESSION')).toBeNull();
     expect(selectAccountHandlingRefusal('toString')).toBeNull();
-  });
-});
-
-describe('the refusal an OAuth endpoint throws', () => {
-  it('reads the OAuth error it names, as a tampered consent query throws it', () => {
-    expect(readOAuthRefusalCode({ body: { error: 'invalid_signature' } })).toBe(
-      'invalid_signature',
-    );
-  });
-
-  it('reads nothing from any other error, so the caller lets it through', () => {
-    expect(readOAuthRefusalCode(new Error('database down'))).toBeNull();
-    expect(readOAuthRefusalCode({ body: { code: 'INVALID_PASSWORD' } })).toBeNull();
   });
 });

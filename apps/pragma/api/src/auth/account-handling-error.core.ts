@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 export type AccountHandlingRefusal =
   | 'invalid-credentials'
   | 'invalid-password'
@@ -34,11 +32,4 @@ function isKnownBetterAuthCode(code: string): code is KnownBetterAuthCode {
 export function selectAccountHandlingRefusal(code: string): AccountHandlingRefusal | null {
   if (!isKnownBetterAuthCode(code)) return null;
   return REFUSAL_BY_BETTER_AUTH_CODE[code];
-}
-
-const oauthRefusalSchema = z.object({ body: z.object({ error: z.string() }) });
-
-export function readOAuthRefusalCode(error: unknown): string | null {
-  const refusal = oauthRefusalSchema.safeParse(error);
-  return refusal.success ? refusal.data.body.error : null;
 }

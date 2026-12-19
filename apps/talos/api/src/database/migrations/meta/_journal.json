@@ -50,6 +50,13 @@
       "when": 1797686593827,
       "tag": "0006_copy_accounts_into_better_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797692899334,
+      "tag": "0007_assistant_grant_use",
+      "breakpoints": true
     }
   ]
 }

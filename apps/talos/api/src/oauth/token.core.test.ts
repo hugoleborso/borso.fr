@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   ACCESS_TOKEN_LIFETIME_SECONDS,
   buildBearerChallenge,
-  hashToken,
   isGrantRefusal,
+  isLastUseStale,
+  LAST_USE_WRITE_INTERVAL_MS,
   isReplayedRefresh,
   isUnknownTokenRevocation,
   readPresentedRefresh,
@@ -15,14 +16,6 @@ const PRESENTED = { refreshToken: 'family.secret', clientId: 'client-1' };
 const ROTATED_AT = new Date('2026-12-19T10:00:00.000Z');
 
 // @FollowsBlueprint test-pure-unit
-describe('hashToken', () => {
-  it('answers the hex SHA-256 of the token', () => {
-    expect(hashToken('abc')).toBe(
-      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
-  });
-});
-
 describe('token lifetimes', () => {
   it('lets an access token live one hour and a refresh token 90 days', () => {
     expect(ACCESS_TOKEN_LIFETIME_SECONDS).toBe(3_600);
@@ -118,5 +111,21 @@ describe('isUnknownTokenRevocation', () => {
     expect(
       isUnknownTokenRevocation({ status: 401, body: { error_description: 'token not found' } }),
     ).toBe(false);
+  });
+});
+
+describe('isLastUseStale', () => {
+  const now = new Date('2026-12-19T10:00:00.000Z');
+
+  it('writes the first use, and a use five minutes or more after the last one written', () => {
+    expect(isLastUseStale(null, now)).toBe(true);
+    expect(isLastUseStale(new Date(now.getTime() - LAST_USE_WRITE_INTERVAL_MS), now)).toBe(true);
+    expect(LAST_USE_WRITE_INTERVAL_MS).toBe(300_000);
+  });
+
+  it('skips a use less than five minutes after the last one written', () => {
+    expect(isLastUseStale(new Date(now.getTime() - LAST_USE_WRITE_INTERVAL_MS + 1), now)).toBe(
+      false,
+    );
   });
 });

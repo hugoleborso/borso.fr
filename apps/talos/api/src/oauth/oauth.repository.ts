@@ -8,6 +8,7 @@ import { findAccessTokenOwner } from '@borso/shared/account-handling/oauth-beare
 import { and, desc, eq, gt, gte, isNull, lt, notExists } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDatabase } from '../database/client';
+import { assistantGrantUseTable } from './oauth.schema';
 import type { AssistantClient, AssistantGrantSummary } from './oauth.types';
 import type { StoredRefreshToken } from './token.core';
 
@@ -66,11 +67,16 @@ export async function listGrants(now: Date): Promise<AssistantGrantSummary[]> {
       clientName: authOAuthClientTable.name,
       authTime: authOAuthRefreshTokenTable.authTime,
       createdAt: authOAuthRefreshTokenTable.createdAt,
+      lastUsedAt: assistantGrantUseTable.lastUsedAt,
     })
     .from(authOAuthRefreshTokenTable)
     .leftJoin(
       authOAuthClientTable,
       eq(authOAuthClientTable.clientId, authOAuthRefreshTokenTable.clientId),
+    )
+    .leftJoin(
+      assistantGrantUseTable,
+      eq(assistantGrantUseTable.clientId, authOAuthRefreshTokenTable.clientId),
     )
     .where(
       and(
@@ -109,6 +115,9 @@ export async function deleteTokensOfGrantClient(grantId: string): Promise<void> 
     await executor
       .delete(authOAuthRefreshTokenTable)
       .where(eq(authOAuthRefreshTokenTable.clientId, clientId));
+    await executor
+      .delete(assistantGrantUseTable)
+      .where(eq(assistantGrantUseTable.clientId, clientId));
   });
 }
 
@@ -137,4 +146,32 @@ export async function revokeTokensOfClient(clientId: string, now: Date): Promise
 
 export async function findLiveAccessTokenOwner(token: string, now: Date): Promise<string | null> {
   return await findAccessTokenOwner(getDatabase(), token, now);
+}
+
+export interface GrantUse {
+  readonly clientId: string;
+  readonly lastUsedAt: Date | null;
+}
+
+export async function findGrantUseOfAccessToken(tokenHash: string): Promise<GrantUse | null> {
+  const rows = await getDatabase()
+    .select({
+      clientId: authOAuthAccessTokenTable.clientId,
+      lastUsedAt: assistantGrantUseTable.lastUsedAt,
+    })
+    .from(authOAuthAccessTokenTable)
+    .leftJoin(
+      assistantGrantUseTable,
+      eq(assistantGrantUseTable.clientId, authOAuthAccessTokenTable.clientId),
+    )
+    .where(eq(authOAuthAccessTokenTable.token, tokenHash))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function recordGrantUseAt(clientId: string, usedAt: Date): Promise<void> {
+  await getDatabase()
+    .insert(assistantGrantUseTable)
+    .values({ clientId, lastUsedAt: usedAt })
+    .onConflictDoUpdate({ target: assistantGrantUseTable.clientId, set: { lastUsedAt: usedAt } });
 }

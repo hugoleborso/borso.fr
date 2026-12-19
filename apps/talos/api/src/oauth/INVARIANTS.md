@@ -16,9 +16,8 @@ Held by: `oauth.controller.test.ts` › keeps a grant listed and revocable when 
 
 ## Assistant grant
 
-- A code issues at most one grant, even when two exchanges of it arrive at
-  once.
-Held by: `oauth.controller.test.ts` › issues at most one grant when two exchanges of one code arrive at once
+- A code issues one grant, even when two exchanges of it arrive at once.
+Held by: `oauth.controller.test.ts` › spends a code once when two exchanges of it arrive at once
 - One consent approval issues at most one code, even when sent twice at once.
 Held by: `oauth.controller.test.ts` › issues one code when one consent assertion is sent twice at once
 - Codes and tokens are stored only as hashes, so the database never holds a
@@ -30,6 +29,11 @@ Held by: `oauth.controller.test.ts` › rotates the refresh token, and a replay 
 - Two refreshes of one token at once rotate it once, and the loser counts as
   a replay that revokes the grant.
 Held by: `oauth.controller.test.ts` › rotates once when two refreshes of one token arrive at once, and the loser revokes the grant
+- Réglages shows, per assistant, its last call to /mcp as its last use, never
+  a refresh, written at most once every five minutes.
+Held by: `oauth.controller.test.ts` › shows the last call to /mcp as the last use, never a refresh, written at most every five minutes
+- A grant issued before the move to Better Auth keeps the last use it recorded.
+Held by: `oauth.controller.test.ts` › keeps the last use a grant issued before the switch recorded
 - A refresh token issued before the move to Better Auth still redeems and
   rotates, and the access token issued with it still opens the connector.
 Held by: `oauth.controller.test.ts` › redeems and rotates a refresh token issued before the switch, and its access token still answers
