@@ -36,6 +36,14 @@ const CHALLENGE_LIFETIME_MILLISECONDS = 300_000;
 const CHALLENGE_ISSUED_AT = Date.parse('2026-11-22T20:00:00.000Z');
 const LEGACY_REGISTERED_AT = new Date('2026-11-23T20:00:00.000Z');
 
+function isSignedWith(setCookie: string, secret: string): boolean {
+  const encodedValue = setCookie.split(';')[0]?.split('=').slice(1).join('=') ?? '';
+  const value = decodeURIComponent(encodedValue);
+  const separator = value.lastIndexOf('.');
+  const signature = createHmac('sha256', secret).update(value.slice(0, separator)).digest('base64');
+  return separator > 0 && value.slice(separator + 1) === signature;
+}
+
 async function loadColdAccountHandling() {
   vi.resetModules();
   return await import('./account-handling.adapter');
@@ -641,6 +649,13 @@ describe('passkey accounts, end to end', () => {
 
     expect(answers.map((answer) => typeof answer.body.challenge)).toEqual(['string', 'string']);
     expect(await countRows('SELECT count(*) FROM auth_signing_secret', [])).toBe(1);
+    const [stored] = z
+      .array(z.object({ secret: z.string() }))
+      .parse(await readRows('SELECT secret FROM auth_signing_secret', []));
+    const isSignedByStoredSecret = answers.map((answer) =>
+      answer.cookies.some((cookie) => isSignedWith(cookie, stored?.secret ?? '')),
+    );
+    expect(isSignedByStoredSecret).toEqual([true, true]);
   });
 
   it('gives a seat to the first of two accounts claiming it at the same instant', async () => {
