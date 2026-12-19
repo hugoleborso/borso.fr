@@ -122,18 +122,21 @@ type AccountHandlingOptions = {
 ```
 
 ### Database changes
-Per app, one migration adds the Better Auth tables (`user`, `session`, `account`, `verification`, `passkey`, plus the `oauth_*` tables in pragma and talos) without foreign keys, then one data migration copies the rows. The old tables stay until a later pull request drops them, so a rollback keeps every credential (operator, 2026-12-19). A scheduled task prepares that pull request on Friday 2026-12-25, after checking the merge happened and sign-in failures did not rise; the operator merges it. Shape: `prototype/oauth-migration.sql`.
+Per app, one migration adds the Better Auth tables (`auth_user`, `auth_session`, `auth_account`, `auth_verification`, `auth_passkey`, plus the `auth_oauth_*` tables in pragma and talos) without foreign keys, then one data migration copies the rows. The old tables stay until a later pull request drops them, so a rollback keeps every credential (operator, 2026-12-19). A scheduled task prepares that pull request on Friday 2026-12-25, after checking the merge happened and sign-in failures did not rise; the operator merges it. Shape: `prototype/oauth-migration.sql`.
 
 ### Records
 
 | Record | Its own record, or part of what | Created from | Operator's answer |
 | --- | --- | --- | --- |
-| user | (to ask) | | |
-| session | | | |
-| account | | | |
-| verification | | | |
-| passkey | | | |
-| oauth_client, oauth_refresh_token, oauth_access_token, oauth_consent | | | |
+| auth_user | part of the existing pragma member, skull-king account, last-loop-lepin account or talos owner: its sign-in side, same id | skull-king registration, last-loop-lepin sign-up and first Google sign-in; the migration for existing members and the talos owner | part of the existing member, same id, 2026-12-19 |
+| auth_session | part of auth_user | every sign-in screen | part of the member, 2026-12-19 |
+| auth_account | part of auth_user, one per sign-in method (password, Google) | sign-up, first Google sign-in, password change | part of the member, 2026-12-19 |
+| auth_verification | part of a sign-in flow, short-lived challenge | passkey and assistant-connection screens | part of the sign-in flow, 2026-12-19 |
+| auth_passkey | part of auth_user | passkey screens of pragma, skull-king and talos | part of the member, 2026-12-19 |
+| auth_oauth_client | its own record | a connector registering (claude.ai, Le Chat) | own record, 2026-12-19 |
+| auth_oauth_refresh_token, auth_oauth_access_token, auth_oauth_consent | part of auth_user and auth_oauth_client | the consent screen of pragma and talos | part of the member, 2026-12-19 |
+
+Every Better Auth table carries the `auth_` prefix, because skull-king already has `account` and `passkey` tables and talos has `passkey` and `session`.
 
 ### Files to change
 Found with `ls apps/{pragma,skull-king,talos,last-loop-lepin}/api/src/{auth,accounts,oauth,me}` and `rg -l simplewebauthn apps`; the plan lists them.
