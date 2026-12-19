@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Archipel · maquettes</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        background: #e6e0d4;
+      }
+      body {
+        font-family: Nunito, system-ui, sans-serif;
+        color: #08161b;
+        padding: 40px 44px 56px;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: #5ee6c5;
+        color: #04221c;
+      }
+      .pagehead {
+        max-width: 1500px;
+        margin: 0 0 30px;
+      }
+      .pagehead h1 {
+        font-family: Newsreader, serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: 40px;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+      }
+      .pagehead p {
+        font-size: 16px;
+        color: #4a5a5e;
+        max-width: 72ch;
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      .pagehead a {
+        color: #0f5e52;
+        font-weight: 800;
+        text-underline-offset: 3px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 56px 52px;
+        align-items: flex-start;
+      }
+      figure.shot {
+        width: 375px;
+      }
+      figcaption {
+        margin-top: 22px;
+        font-size: 14px;
+        line-height: 1.45;
+        color: #3f4f53;
+        max-width: 375px;
+      }
+      figcaption b {
+        display: block;
+        color: #08161b;
+        font-size: 16px;
+        margin-bottom: 2px;
+      }
+      .phone {
+        width: 375px;
+        height: 812px;
+        border-radius: 50px;
+        overflow: hidden;
+        position: relative;
+        background: #0d1f26;
+        color: #f4ecde;
+        box-shadow:
+          0 0 0 9px #050b0d,
+          0 0 0 10.5px #3a474b,
+          0 28px 50px -10px rgba(10, 20, 25, 0.55);
+        isolation: isolate;
+      }
+      .phone .board {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .sb {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 47px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 26px 0 34px;
+        z-index: 50;
+        font-weight: 800;
+        font-size: 16px;
+        pointer-events: none;
+      }
+      .sb-r {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .island {
+        position: absolute;
+        left: 50%;
+        top: 11px;
+        transform: translateX(-50%);
+        width: 122px;
+        height: 35px;
+        border-radius: 20px;
+        background: #000;
+      }
+      .hi {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 134px;
+        height: 5px;
+        border-radius: 3px;
+        z-index: 60;
+      }
+      .ic {
+        flex: none;
+        display: block;
+      }
+      .topscrim {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 150px;
+        background: linear-gradient(
+          rgba(8, 22, 27, 0.92),
+          rgba(8, 22, 27, 0.6) 55%,
+          rgba(8, 22, 27, 0)
+        );
+        z-index: 15;
+        pointer-events: none;
+      }
+      .botb {
+        font-size: 9px;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        background: rgba(244, 236, 222, 0.16);
+        color: #a9bec2;
+        padding: 1px 4px;
+        border-radius: 4px;
+        vertical-align: 2px;
+        margin-left: 2px;
+      }
+      .strip {
+        position: absolute;
+        top: 50px;
+        left: 0;
+        right: 0;
+        display: flex;
+        gap: 6px;
+        padding: 0 10px;
+        z-index: 20;
+      }
+      .opp {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        background: rgba(11, 28, 35, 0.86);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(244, 236, 222, 0.08);
+        border-radius: 16px;
+        padding: 5px 8px 5px 5px;
+        position: relative;
+        height: 46px;
+      }
+      .opp.act {
+        border-color: rgba(94, 230, 197, 0.55);
+        background: rgba(13, 46, 48, 0.92);
+      }
+      .opp-b {
+        min-width: 0;
+      }
+      .opp-n {
+        font-size: 12.5px;
+        font-weight: 800;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.2;
+      }
+      .opp-s {
+        display: flex;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 800;
+        color: #a9bec2;
+        margin-top: 2px;
+        align-items: center;
+      }
+      .opp-s span {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .opp-s .vp {
+        color: #f4ecde;
+      }
+      .opp-s .vp .ic {
+        color: #ffb04a;
+      }
+      .badge-road,
+      .badge-army {
+        position: absolute;
+        top: -6px;
+        right: -4px;
+        width: 20px;
+        height: 20px;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        background: #f4ecde;
+        color: #08161b;
+        border: 1.5px solid #08161b;
+      }
+      .wish {
+        position: absolute;
+        bottom: -7px;
+        right: 6px;
+        background: #f4ecde;
+        border-radius: 8px;
+        padding: 1px 3px;
+        border: 1.5px solid #08161b;
+        display: flex;
+      }
+      .emote {
+        position: absolute;
+        top: 44px;
+        left: 8px;
+        background: #f4ecde;
+        color: #08161b;
+        font-size: 12px;
+        font-weight: 900;
+        padding: 4px 9px;
+        border-radius: 12px 12px 12px 3px;
+        white-space: nowrap;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+        z-index: 3;
+      }
+      .fognext {
+        position: absolute;
+        bottom: -8px;
+        left: -2px;
+        width: 22px;
+        height: 20px;
+        border-radius: 8px;
+        background: #c9cfe0;
+        color: #24324a;
+        display: grid;
+        place-items: center;
+        border: 1.5px solid #08161b;
+      }
+      .ostate {
+        position: absolute;
+        bottom: -9px;
+        right: 4px;
+        font-size: 10.5px;
+        font-weight: 900;
+        padding: 1px 6px;
+        border-radius: 7px;
+        border: 1.5px solid #08161b;
+        white-space: nowrap;
+      }
+      .ostate.g {
+        background: #5ee6c5;
+        color: #04221c;
+      }
+      .ostate.w {
+        background: #ffb04a;
+        color: #2a1700;
+      }
+      .ostate.r {
+        background: #5b6a6e;
+        color: #fff;
+      }
+      .strip.compact {
+        gap: 5px;
+        padding: 0 8px;
+      }
+      .strip.compact .opp {
+        padding: 4px 6px 4px 4px;
+        gap: 5px;
+        flex: 1;
+        min-width: 0;
+      }
+      .strip.compact .opp-n {
+        display: none;
+      }
+      .strip.compact .opp-s {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+        margin: 0;
+        font-size: 12px;
+      }
+      .strip.compact .opp-s .dc {
+        display: none;
+      }
+      .dock {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(#10262f, #0d1f26);
+        border-radius: 26px 26px 0 0;
+        padding: 10px 12px 40px;
+        z-index: 30;
+        box-shadow: 0 -14px 30px rgba(4, 12, 15, 0.45);
+        border-top: 1px solid rgba(244, 236, 222, 0.07);
+      }
+      .merow {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 4px;
+        font-size: 14px;
+      }
+      .merow b {
+        font-size: 18px;
+        font-weight: 900;
+      }
+      .merow .mut {
+        color: #a9bec2;
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .sp {
+        flex: 1;
+      }
+      .mut {
+        color: #a9bec2;
+      }
+      .hand {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .rc,
+      .devc {
+        width: 52px;
+        height: 68px;
+        border-radius: 12px;
+        background: #f4ecde;
+        color: #08161b;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+      }
+      .rc .ri {
+        margin-top: -2px;
+      }
+      .rc-n {
+        font-size: 20px;
+        font-weight: 900;
+        line-height: 1;
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .rc-l {
+        font-size: 9.5px;
+        font-weight: 800;
+        color: #5b6a6e;
+        margin-top: 2px;
+      }
+      .rc.zero {
+        background: rgba(244, 236, 222, 0.16);
+        color: #a9bec2;
+      }
+      .rc.zero .ri {
+        opacity: 0.5;
+      }
+      .rc.zero .rc-l {
+        color: #7f979c;
+      }
+      .rc.sel {
+        outline: 3px solid #5ee6c5;
+        outline-offset: 2px;
+        transform: translateY(-6px);
+      }
+      .devc {
+        background: #1c3c47;
+        color: #f4ecde;
+        margin-left: auto;
+        border: 1.5px dashed rgba(244, 236, 222, 0.3);
+      }
+      .devc .rc-l {
+        color: #a9bec2;
+      }
+      .devc .dot {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #5ee6c5;
+      }
+      .delta {
+        position: absolute;
+        top: -9px;
+        right: -5px;
+        background: #5ee6c5;
+        color: #04221c;
+        font-size: 12px;
+        font-weight: 900;
+        padding: 1px 6px;
+        border-radius: 9px;
+        border: 2px solid #10262f;
+      }
+      .selb {
+        position: absolute;
+        top: -9px;
+        right: -5px;
+        background: #ff6b5e;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 900;
+        padding: 1px 6px;
+        border-radius: 9px;
+        border: 2px solid #10262f;
+      }
+      .acts {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .btn {
+        white-space: nowrap;
+        height: 54px;
+        border-radius: 18px;
+        border: 0;
+        font: inherit;
+        font-size: 17px;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 18px;
+        flex: 1;
+        letter-spacing: -0.005em;
+      }
+      .btn.pri {
+        background: #5ee6c5;
+        color: #04221c;
+        box-shadow:
+          0 3px 0 #2fa98c,
+          0 10px 24px -6px rgba(94, 230, 197, 0.45);
+      }
+      .btn.sec {
+        background: #1c3c47;
+        color: #f4ecde;
+      }
+      .btn.ghost {
+        background: transparent;
+        color: #f4ecde;
+        border: 1.5px solid rgba(244, 236, 222, 0.22);
+      }
+      .btn.dis {
+        background: #1c3c47;
+        color: #7f979c;
+        box-shadow: none;
+      }
+      .btn.warn {
+        background: #ffb04a;
+        color: #2a1700;
+        box-shadow: 0 3px 0 #c47d1e;
+      }
+      .btn.sm {
+        height: 44px;
+        font-size: 15px;
+        border-radius: 14px;
+        padding: 0 14px;
+      }
+      .sq {
+        width: 68px;
+        height: 54px;
+        border-radius: 18px;
+        border: 0;
+        background: #1c3c47;
+        color: #f4ecde;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        position: relative;
+        flex: none;
+      }
+      .sq.on {
+        background: #f4ecde;
+        color: #08161b;
+      }
+      .sq.lit {
+        box-shadow: inset 0 0 0 2px #5ee6c5;
+      }
+      .nb {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: #5ee6c5;
+        color: #04221c;
+        font-style: normal;
+        font-size: 11.5px;
+        font-weight: 900;
+        display: grid;
+        place-items: center;
+        padding: 0 5px;
+        border: 2px solid #10262f;
+      }
+      .fab {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        border-radius: 15px;
+        border: 1px solid rgba(244, 236, 222, 0.1);
+        background: rgba(11, 28, 35, 0.86);
+        backdrop-filter: blur(10px);
+        color: #f4ecde;
+        display: grid;
+        place-items: center;
+        z-index: 25;
+      }
+      .pill {
+        position: absolute;
+        z-index: 25;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(11, 28, 35, 0.9);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(244, 236, 222, 0.1);
+        border-radius: 16px;
+        padding: 8px 12px;
+        font-size: 13.5px;
+        font-weight: 800;
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #14303a;
+        border-radius: 28px 28px 0 0;
+        z-index: 40;
+        padding: 8px 16px 42px;
+        box-shadow: 0 -20px 40px rgba(2, 8, 10, 0.55);
+        border-top: 1px solid rgba(244, 236, 222, 0.08);
+      }
+      .grab {
+        width: 38px;
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(244, 236, 222, 0.28);
+        margin: 0 auto 10px;
+      }
+      .sh-h {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .sh-h h2 {
+        font-size: 21px;
+        font-weight: 900;
+        letter-spacing: -0.01em;
+      }
+      .sh-h .x {
+        margin-left: auto;
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        background: #1c3c47;
+        display: grid;
+        place-items: center;
+        color: #a9bec2;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(4, 12, 15, 0.45);
+        z-index: 35;
+      }
+      .seg {
+        display: flex;
+        background: #10262f;
+        border-radius: 14px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .seg span {
+        flex: 1;
+        text-align: center;
+        font-size: 14px;
+        font-weight: 800;
+        padding: 9px 6px;
+        border-radius: 11px;
+        color: #a9bec2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .seg span.on {
+        background: #f4ecde;
+        color: #08161b;
+      }
+      .cost {
+        display: inline-flex;
+        gap: 4px;
+      }
+      .cc {
+        display: inline-flex;
+        align-items: center;
+        gap: 1px;
+        background: #f4ecde;
+        color: #08161b;
+        border-radius: 8px;
+        padding: 2px 4px;
+        font-size: 12px;
+        font-weight: 900;
+      }
+      .cc.miss {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px rgba(255, 107, 94, 0.9);
+        color: #f4ecde;
+      }
+      .cc.miss .ri {
+        opacity: 0.55;
+      }
+      .lbl {
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #a9bec2;
+      }
+      .toast {
+        position: absolute;
+        z-index: 45;
+        left: 12px;
+        right: 12px;
+        background: #f4ecde;
+        color: #08161b;
+        border-radius: 20px;
+        padding: 12px 14px;
+        box-shadow: 0 16px 36px rgba(2, 8, 10, 0.5);
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 900;
+        padding: 3px 8px;
+        border-radius: 9px;
+        background: #1c3c47;
+        color: #f4ecde;
+      }
+      .tag.g {
+        background: rgba(94, 230, 197, 0.16);
+        color: #5ee6c5;
+      }
+      .tag.w {
+        background: rgba(255, 176, 74, 0.16);
+        color: #ffb04a;
+      }
+      .tag.r {
+        background: rgba(255, 107, 94, 0.16);
+        color: #ff6b5e;
+      }
+      .list {
+        background: #10262f;
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        min-height: 56px;
+        border-bottom: 1px solid rgba(244, 236, 222, 0.07);
+      }
+      .li:last-child {
+        border-bottom: 0;
+      }
+      .li .t {
+        font-size: 15.5px;
+        font-weight: 800;
+      }
+      .li .s {
+        font-size: 12.5px;
+        color: #a9bec2;
+        font-weight: 700;
+        margin-top: 1px;
+      }
+      .tog {
+        width: 51px;
+        height: 31px;
+        border-radius: 16px;
+        background: #2a4a55;
+        position: relative;
+        flex: none;
+        margin-left: auto;
+      }
+      .tog::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 27px;
+        height: 27px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .tog.on {
+        background: #5ee6c5;
+      }
+      .tog.on::after {
+        left: 22px;
+      }
+      .stepper {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        background: #1c3c47;
+        border-radius: 12px;
+        margin-left: auto;
+      }
+      .stepper i {
+        width: 40px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        font-style: normal;
+        color: #f4ecde;
+      }
+      .stepper b {
+        min-width: 26px;
+        text-align: center;
+        font-size: 17px;
+        font-weight: 900;
+      }
+      .navbar {
+        position: absolute;
+        top: 47px;
+        left: 0;
+        right: 0;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        padding: 0 8px;
+        z-index: 20;
+      }
+      .navbar .nb-b {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        color: #f4ecde;
+      }
+      .navbar h1 {
+        font-size: 17px;
+        font-weight: 900;
+        flex: 1;
+        text-align: center;
+      }
+      .tabbar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 84px;
+        background: rgba(13, 31, 38, 0.94);
+        backdrop-filter: blur(16px);
+        border-top: 1px solid rgba(244, 236, 222, 0.08);
+        display: flex;
+        padding: 7px 18px 0;
+        z-index: 30;
+      }
+      .tabbar div {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 11px;
+        font-weight: 800;
+        color: #7f979c;
+      }
+      .tabbar div.on {
+        color: #5ee6c5;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ix {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        gap: 28px;
+        max-width: 1500px;
+      }
+      .ix a {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        background: #f3efe7;
+        border-radius: 22px;
+        padding: 18px 20px;
+        border: 1px solid #d6cfc2;
+      }
+      .ix h2 {
+        font-size: 19px;
+        font-weight: 900;
+        color: #08161b;
+      }
+      .ix ul {
+        list-style: none;
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .ix li {
+        font-size: 14px;
+        line-height: 1.4;
+        color: #3f4f53;
+      }
+      .ix li b {
+        color: #08161b;
+      }
+      .ix img {
+        width: 100%;
+        border-radius: 12px;
+        margin-top: 12px;
+        display: block;
+        background: #e0d9cc;
+      }
+    </style>
+    <link rel="stylesheet" href="fonts.css" />
+  </head>
+  <body>
+    <header class="pagehead">
+      <h1>Archipel · maquettes mobiles</h1>
+      <p>
+        Jeu de plateau original d'îles, de récoltes et d'échanges, pensé comme une app native.
+        Portrait, 375 px, pouce d'abord. Raisonnement complet dans
+        <a href="ux-rationale.md">ux-rationale.md</a>.
+      </p>
+    </header>
+    <div class="ix">
+      <a href="01-home.html"
+        ><h2>Accueil, invitation et compte</h2>
+        <ul>
+          <li><b>Accueil.</b> Reprendre une partie en un tap.</li>
+          <li>
+            <b>Lien d'invitation ouvert.</b> Pseudo déjà au clavier, emblème libre présélectionné,
+            un seul bouton.
+          </li>
+          <li>
+            <b>Compte facultatif.</b> Proposé après la première partie ou depuis Profil, jamais
+            avant de jouer.
+          </li>
+        </ul></a
+      ><a href="02-create-room.html"
+        ><h2>Créer une partie</h2>
+        <ul>
+          <li>
+            <b>Mode, règles, extensions.</b> Le mode est un choix visuel, les réglages fins sont des
+            contrôles natifs.
+          </li>
+          <li>
+            <b>Sièges et bots.</b> Quatre niveaux de bot par siège, et un style de jeu lisible en
+            une phrase.
+          </li>
+        </ul></a
+      ><a href="03-lobby.html"
+        ><h2>Salle d'attente</h2>
+        <ul>
+          <li>
+            <b>Hôte.</b> Code lisible à voix haute, partage natif, QR pour le voisin de canapé.
+          </li>
+          <li><b>Invité.</b> Les réglages sont visibles avant de jouer.</li>
+        </ul></a
+      ><a href="04-setup.html"
+        ><h2>Placement initial</h2>
+        <ul>
+          <li>
+            <b>Premier Hameau.</b> Seuls les points légaux brillent, chacun avec son score de
+            récolte.
+          </li>
+          <li><b>Chemin de départ.</b> La caméra zoome sur le Hameau posé.</li>
+        </ul></a
+      ><a href="05-main-turn.html"
+        ><h2>Tour principal</h2>
+        <ul>
+          <li><b>Début de tour.</b> Un seul bouton principal, sous le pouce droit : lancer.</li>
+          <li>
+            <b>Après le lancer.</b> Les tuiles du 8 s'allument, chaque gain s'affiche sur la pièce
+            qui le produit et une ligne résume la récolte de tous.
+          </li>
+          <li>
+            <b>Mode construction.</b> Zoom automatique, seuls les emplacements légaux brillent.
+          </li>
+          <li>
+            <b>Partie à 6, chantier entre deux tours.</b> Avec 5 ou 6 joueurs, une courte fenêtre de
+            construction s'ouvre entre deux tours.
+          </li>
+        </ul></a
+      ><a href="06-trade.html"
+        ><h2>Échanges entre joueurs</h2>
+        <ul>
+          <li>
+            <b>Composer une offre.</b> Toucher une ressource ajoute une carte, le petit moins en
+            retire.
+          </li>
+          <li>
+            <b>Réponses en direct.</b> Chaque joueur répond sur sa ligne : accepte, contre-offre ou
+            réfléchit.
+          </li>
+          <li>
+            <b>Offre reçue hors de son tour.</b> Une carte descend sous les adversaires, le plateau
+            reste visible.
+          </li>
+          <li><b>Contre-offre.</b> L'offre d'origine est préremplie.</li>
+        </ul></a
+      ><a href="07-waiting.html"
+        ><h2>Pendant le tour des autres</h2>
+        <ul>
+          <li><b>Tour de Léa.</b> Ce que fait Léa s'affiche au fil de l'eau.</li>
+          <li><b>Roue de réactions.</b> Pas de chat texte.</li>
+          <li>
+            <b>Un joueur s'absente.</b> Après un court délai de grâce, un bot Amateur joue le siège.
+          </li>
+          <li>
+            <b>Retour après la veille.</b> Un résumé de ce qui a changé, puis un seul bouton pour
+            reprendre le siège.
+          </li>
+        </ul></a
+      ><a href="08-robber.html"
+        ><h2>Le 7 et la Brume</h2>
+        <ul>
+          <li>
+            <b>Défausse.</b> Chaque ressource touchée passe en défausse, le compteur dit ce qu'il
+            reste à choisir.
+          </li>
+          <li><b>Déplacer la Brume.</b> Toute la tuile est la cible, pas un petit pion.</li>
+          <li>
+            <b>Choisir la victime.</b> Deux cartes de joueur, leur main en éventail et le nombre de
+            cartes.
+          </li>
+        </ul></a
+      ><a href="09-rush.html"
+        ><h2>Mode Rush, temps réel</h2>
+        <ul>
+          <li><b>Partie en cours.</b> L'horloge et le vote « J'ai fini » sont toujours en haut.</li>
+          <li><b>Place prise.</b> Le premier arrivé l'emporte.</li>
+          <li>
+            <b>Offres en direct.</b> La liste s'ouvre depuis la barre et chaque offre se vide comme
+            un sablier.
+          </li>
+          <li><b>Pause sur un 7.</b> Seul moment où le jeu s'arrête.</li>
+        </ul></a
+      ><a href="10-expansions.html"
+        ><h2>Extensions</h2>
+        <ul>
+          <li>
+            <b>Haute Mer.</b> Les Navires tracent des routes sur l'eau, les tuiles grises sont à
+            découvrir.
+          </li>
+          <li>
+            <b>Remparts et Vigies.</b> La jauge de la Grande Marée reste visible sous les
+            adversaires, avec le rapport Vigies contre Bourgs.
+          </li>
+        </ul></a
+      ><a href="11-end.html"
+        ><h2>Fin de partie</h2>
+        <ul>
+          <li><b>Victoire et revanche.</b> Classement avec le détail des points.</li>
+          <li>
+            <b>Statistiques et équité des dés.</b> Barres sorties contre trait attendu, et une
+            phrase qui dit si les dés ont été justes.
+          </li>
+        </ul></a
+      ><a href="12-history.html"
+        ><h2>Historique et revoir une partie</h2>
+        <ul>
+          <li><b>Parties.</b> Liste par période, filtrable par groupe.</li>
+          <li><b>Résumé.</b> Score, durée, moments clés.</li>
+          <li>
+            <b>Replay.</b> Barre de lecture avec les moments clés en repères, coup précédent ou
+            suivant, lecture et vitesse.
+          </li>
+        </ul></a
+      ><a href="13-groups.html"
+        ><h2>Groupes d'amis</h2>
+        <ul>
+          <li><b>Mes groupes.</b> Chaque groupe montre ses membres, son activité et qui mène.</li>
+          <li><b>Page du groupe.</b> Victoires par joueur, en classique, en rush et au total.</li>
+        </ul></a
+      ><a href="14-account.html"
+        ><h2>Compte facultatif</h2>
+        <ul>
+          <li><b>Écran Compte.</b> On voit ce que le compte apporte en chiffres réels.</li>
+          <li><b>E-mail et mot de passe.</b> Une seule feuille pour créer ou se connecter.</li>
+          <li>
+            <b>Mot de passe oublié.</b> Confirmation qui ne révèle pas si le compte existe, renvoi
+            temporisé, et rappel qu'on peut jouer pendant ce temps.
+          </li>
+        </ul></a
+      ><a href="15-spectator.html"
+        ><h2>Spectateur</h2>
+        <ul>
+          <li><b>Lien d'une partie pleine.</b> Pas de message d'erreur.</li>
+          <li>
+            <b>Regarder une partie.</b> Le plateau et les adversaires en direct, sans aucune main
+            visible.
+          </li>
+        </ul></a
+      >
+    </div>
+  </body>
+</html>
