@@ -5,8 +5,8 @@ detected-at: ci
 severity: medium
 related-pr: '#527'
 fix-commits: [self]
-eradication-level: 5
-eradication-paths: []
+eradication-level: 2
+eradication-paths: [scripts/mutate-changed.sh]
 time-to-detect: minutes
 tags: [kaizen, stryker]
 zone: apps/borso-fr/stryker.config.js
@@ -14,9 +14,6 @@ recurs: [a-config-change-no-mutation-run-read]
 ---
 
 # The full suite that mutated hooks gated on change only
-
-Status: the countermeasure ships in this pull request. The eradication is a
-proposal waiting on the operator's answer.
 
 ## User impact
 
@@ -75,14 +72,20 @@ in pragma scored 100.00 (6 killed).
 
 ## Eradication
 
-The class is "a config change widens what the full suite scores, and no
-pull request run scores it". Both options are the operator's call, because
-they change how long a pull request's CI takes.
+**Type:** DevX check (level 2). A pull request that changes a workspace's
+Stryker or mutation Vitest config, or a shared Stryker file, now runs that
+workspace's whole mutation suite instead of a dry run. A widened glob is
+scored before the merge, so it can no longer turn `main` red. The operator
+chose this over keeping the dry run on 2026-12-19, knowing such pull requests
+wait for a full run (borso-fr 3 min 9 s and banana-rush 4 min 17 s in run
+50483875764).
 
-| Option | What he sees day to day | Cost |
-| --- | --- | --- |
-| A pull request that changes a workspace's Stryker or mutation Vitest config runs that workspace's full mutation instead of a dry run | Such pull requests (config edits, rare) wait for a full mutation; a config can no longer turn `main` red | borso-fr took 3 min 9 s and banana-rush 4 min 17 s in run 50483875764; a change to `stryker.shared.js` runs every workspace |
-| Keep the dry run | No change | A widened config is first scored on `main`, and the next sweep finds it |
+**Property kept:** the full run builds the same sandbox, so the sandbox
+failure `a-config-change-no-mutation-run-read` caught still fails the gate.
+The skip for a workspace whose changed files already ran is gone, because
+that partial run scores only those files.
 
-Recommended: the first. It is a one-flag change in `mutate-changed.sh` and
-makes the defect impossible to merge (level 2, DevX check).
+**Proof it can fail:** with the script before this change, 5 of the 8 cases
+of `scripts/mutate-changed.test.ts` fail; with it, all 8 pass (this session).
+
+**Library:** none. Stryker is already the role.
