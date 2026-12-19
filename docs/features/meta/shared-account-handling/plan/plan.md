@@ -374,6 +374,9 @@ Agent tokens (`api/src/agent/`) and notify tokens (`api/src/notify/`) are not to
 
 ## Risk register
 
+- **DSQL caps a transaction at 3,000 modified rows** (AWS quota page, read by the last-loop-lepin agent 2026-12-19). Each copy statement is one transaction. last-loop-lepin got accounts on 2026-12-15 (PR #493) and production holds 24 runners, 0 shotgun requests and 0 waivers (measured 2026-12-19 with `scripts/db-read.sh`); skull-king has 0 accounts linked to a player and pragma 5 members (measured). No copy approaches the cap (inferred), so no statement is split. Detection: the migration fails and stops the deploy before the Lambda switches.
+
+
 | Risk | Severity | Mitigation in plan | Detection if it slips |
 |---|---|---|---|
 | Copied passkeys fail to decode because Postgres wraps base64 | high | `replace(encode(...), E'\n', '')` in every passkey copy | back-e2e with a 77-byte and an RS256 key; `account.sign_in_failed=passkey` with `account.credential_copied=true` in the wide events after merge |
