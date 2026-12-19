@@ -18,14 +18,14 @@ The sweep first reads `gh api repos/hugoleborso/borso.fr/pulls/<N>`, and stops w
 
 ## 1. Build the inventory before any solution
 
-Naming two or three lessons and writing their entries is the failure this skill prevents. Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`, and classify nothing until the table is whole. Under about ten rows on a non-trivial task, you are skimming.
+Naming two or three lessons is the failure this skill prevents. Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`, and classify nothing until the table is whole. Under about ten rows on a non-trivial task, you are skimming.
 
 Its columns are #, When, Friction, Sources / evidence, Cause, Elsewhere and Decision.
 
 Read each source to its end:
 
 - The friction log, which is what `git diff <merge-sha>^ <merge-sha> -- docs/kaizen` adds. Every line is a row, and an empty log is a row too.
-- Every operator message of the shipping session, which `scripts/kaizen/operator-messages.ts` prints there and a hand-off commits as `operator-messages.md` beside the inventory: a request the first brief could have carried, a correction, a question the session should have asked, or direction.
+- Every operator message of the shipping session, which `scripts/kaizen/operator-messages.ts` prints there and a hand-off commits as `operator-messages.md` beside the inventory on `claude/lessons-from-pr-<N>`, the branch to use: a request the first brief could have carried, a correction, a question the session should have asked, or direction.
 - The shipping session's own turns when the sweep runs there, hook refusals included. A sweep that read only its three logged lines missed 17 rows of 29.
 - The inventory of each open `kaizen` pull request. A row one already eradicates is `merge into PR #<n>`.
 - The pull request's conversation, commits, red CI runs, validation reports and tooling surprises.
