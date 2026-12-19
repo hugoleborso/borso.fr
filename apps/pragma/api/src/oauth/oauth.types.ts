@@ -20,6 +20,14 @@ export interface ProtectedResourceMetadata {
   readonly bearer_methods_supported: readonly string[];
 }
 
+export interface AssistantGrantRow {
+  readonly id: string;
+  readonly clientId: string;
+  readonly clientName: string | null;
+  readonly createdAt: Date | null;
+  readonly lastUsedAt: Date | null;
+}
+
 export interface AssistantGrantSummary {
   readonly id: string;
   readonly clientName: string;

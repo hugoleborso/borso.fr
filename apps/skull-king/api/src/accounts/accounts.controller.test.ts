@@ -6,6 +6,7 @@ import {
   copyAccountsIntoAccountHandling,
   countRows,
   holdGameRow,
+  holdWritesToTable,
   readRows,
   runWritersWhileHeld,
   seedLegacyMember,
@@ -34,6 +35,11 @@ const SESSION_LIFETIME_MILLISECONDS = 30 * 86_400_000;
 const CHALLENGE_LIFETIME_MILLISECONDS = 300_000;
 const CHALLENGE_ISSUED_AT = Date.parse('2026-11-22T20:00:00.000Z');
 const LEGACY_REGISTERED_AT = new Date('2026-11-23T20:00:00.000Z');
+
+async function loadColdAccountHandling() {
+  vi.resetModules();
+  return await import('./account-handling.adapter');
+}
 
 const accountSchema = z
   .object({ id: z.string(), name: z.string(), icon: z.string(), color: z.string() })
@@ -621,6 +627,20 @@ describe('passkey accounts, end to end', () => {
       null,
       null,
     ]);
+  });
+
+  it('agrees on one signing secret when the first two claims write it at the same instant', async () => {
+    const firstInstance = await loadColdAccountHandling();
+    const secondInstance = await loadColdAccountHandling();
+
+    const answers = await runWritersWhileHeld(
+      holdWritesToTable('auth_signing_secret'),
+      async () => await firstInstance.startPasskeySignIn(),
+      async () => await secondInstance.startPasskeySignIn(),
+    );
+
+    expect(answers.map((answer) => typeof answer.body.challenge)).toEqual(['string', 'string']);
+    expect(await countRows('SELECT count(*) FROM auth_signing_secret', [])).toBe(1);
   });
 
   it('gives a seat to the first of two accounts claiming it at the same instant', async () => {

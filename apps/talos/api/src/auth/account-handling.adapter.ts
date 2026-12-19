@@ -22,6 +22,7 @@ const OAUTH_RESOURCE_NAME = 'talos';
 const REUSE_SECONDS_SO_A_REPLAYED_REFRESH_ALWAYS_REVOKES = 0;
 
 let readAccountHandling: (() => Promise<TalosAccountHandling>) | null = null;
+let ensuredResource: Promise<void> | null = null;
 
 async function resolveOwner(): Promise<typeof OWNER_PASSKEY_USER> {
   return await Promise.resolve(OWNER_PASSKEY_USER);
@@ -76,11 +77,17 @@ export async function ensureTalosOAuthResource(): Promise<void> {
   );
 }
 
+async function ensureResourceOfThisInstance(): Promise<void> {
+  ensuredResource ??= ensureTalosOAuthResource().catch((error: unknown) => {
+    ensuredResource = null;
+    throw error;
+  });
+  await ensuredResource;
+}
+
 // @FollowsBlueprint adapter-external-service
 export async function getAccountHandling(): Promise<TalosAccountHandling> {
-  if (readAccountHandling === null) {
-    readAccountHandling = buildAccountHandling();
-    await ensureTalosOAuthResource();
-  }
+  readAccountHandling ??= buildAccountHandling();
+  await ensureResourceOfThisInstance();
   return await readAccountHandling();
 }

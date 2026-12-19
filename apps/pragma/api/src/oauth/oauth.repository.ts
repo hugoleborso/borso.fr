@@ -10,7 +10,7 @@ import { and, desc, eq, exists, gt, isNull, like, lt, notExists } from 'drizzle-
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { memberTable } from '../members/members.schema';
 import { assistantGrantUseTable } from './oauth.schema';
-import type { AssistantGrantSummary } from './oauth.types';
+import type { AssistantGrantRow } from './oauth.types';
 
 const AUTHORIZATION_CODE_VALUE_MARKER = '%"type":"authorization_code"%';
 
@@ -59,9 +59,9 @@ export async function deleteClientsWithoutGrantCreatedBefore(floor: Date): Promi
 export async function listGrantsOfMember(
   memberId: string,
   now: Date,
-): Promise<AssistantGrantSummary[]> {
+): Promise<AssistantGrantRow[]> {
   const database = getDatabase();
-  const rows = await database
+  return await database
     .select({
       id: authOAuthConsentTable.id,
       clientId: authOAuthClientTable.clientId,
@@ -85,12 +85,6 @@ export async function listGrantsOfMember(
       ),
     )
     .orderBy(desc(authOAuthConsentTable.createdAt));
-  return rows.map((row) => ({
-    id: row.id,
-    clientName: row.clientName ?? row.clientId,
-    createdAt: row.createdAt ?? now,
-    lastUsedAt: row.lastUsedAt,
-  }));
 }
 
 // @FollowsBlueprint repository-owned-transaction

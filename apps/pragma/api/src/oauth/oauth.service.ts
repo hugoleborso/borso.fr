@@ -21,6 +21,7 @@ import {
   readErrorPageRefusal,
   readOAuthErrorCode,
   selectSweepFloor,
+  summarizeAssistantGrant,
   withConsentPrompt,
 } from './oauth.core';
 import { readOAuthOrigins } from './oauth.environment';
@@ -215,7 +216,8 @@ export async function listAssistantGrants(
   memberId: string,
   now: Date,
 ): Promise<AssistantGrantSummary[]> {
-  return await listGrantsOfMember(memberId, now);
+  const rows = await listGrantsOfMember(memberId, now);
+  return rows.map((row) => summarizeAssistantGrant(row, now));
 }
 
 export type GrantRevocationOutcome = { kind: 'revoked' } | { kind: 'assistant-grant-not-found' };

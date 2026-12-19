@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { selectAccountHandlingRefusal } from './account-handling-error.core';
+import {
+  readCodelessRefusalCode,
+  selectAccountHandlingRefusal,
+} from './account-handling-error.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('the refusal pragma answers for a Better Auth error code', () => {
@@ -29,12 +32,25 @@ describe('the refusal pragma answers for a Better Auth error code', () => {
     'YOU_ARE_NOT_ALLOWED_TO_REGISTER_THIS_PASSKEY',
     'SESSION_REQUIRED',
     'VALIDATION_ERROR',
+    'USER_NOT_FOUND',
   ])('answers every passkey failure as the one passkey message, here %s', (code) => {
     expect(selectAccountHandlingRefusal(code)).toBe('passkey-verification-failed');
   });
 
   it('answers nothing for a code it does not know, so the caller lets the error through', () => {
     expect(selectAccountHandlingRefusal('FAILED_TO_CREATE_SESSION')).toBeNull();
+    expect(selectAccountHandlingRefusal('UNABLE_TO_CREATE_SESSION')).toBeNull();
     expect(selectAccountHandlingRefusal('toString')).toBeNull();
+  });
+});
+
+describe('the code pragma reads from a Better Auth error that carries none', () => {
+  it('reads the passkey sign-in of a member whose account is gone as USER_NOT_FOUND', () => {
+    expect(readCodelessRefusalCode({ body: { message: 'User not found' } })).toBe('USER_NOT_FOUND');
+  });
+
+  it('reads nothing from another message or from an error with no body', () => {
+    expect(readCodelessRefusalCode({ body: { message: 'Unable to create session' } })).toBeNull();
+    expect(readCodelessRefusalCode(new Error('User not found'))).toBeNull();
   });
 });

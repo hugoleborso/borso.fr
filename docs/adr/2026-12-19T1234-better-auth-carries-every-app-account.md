@@ -84,3 +84,11 @@ A fix lands four times or drifts. The operator chose Better Auth on 2026-12-19 a
 - Commit: stamped by /after-task-kaizen on merge
 - Files: `packages/shared/` account factory, each app's `api/src/auth`
 - Related ADRs: supersedes ADR-2026-09-14T1904, ADR-2026-10-23T0228 and ADR-2026-11-29T1244; builds on ADR-2026-12-11T1737 (the Google button stays, Better Auth checks its token).
+
+## Revision 2026-12-19
+
+- **Grant:** the `auth_*` tables may declare an inline `UNIQUE` constraint inside their `CREATE TABLE`, which `docs/standards/11-database.md` otherwise allows only with an ADR. This covers `auth_user.email`, `auth_user.username`, `auth_passkey.credential_id`, `auth_oauth_resource.identifier` and the OAuth token columns Better Auth looks rows up by.
+- **Why:** Better Auth finds a row by each of these values, so each value must name one row.
+- **Unverified:** that Aurora DSQL enforces an inline `UNIQUE` from the first row, rather than building its index asynchronously as it does for `CREATE INDEX ASYNC`. The local Postgres suites enforce it, and they cannot answer this for DSQL.
+- **The check:** the first pragma or skull-king preview deploy that applies the migration.
+

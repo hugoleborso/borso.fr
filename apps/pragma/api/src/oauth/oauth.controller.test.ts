@@ -29,6 +29,7 @@ import {
   testDatabase,
   truncateAllTables,
 } from '../../../test/database-utils';
+import { postToMcp } from '../../../test/mcp-utils';
 import { insertLegacyCredential, runAccountCopyMigration } from '../../../test/passkey-utils';
 import { createApp } from '../app';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';
@@ -52,6 +53,17 @@ const PRESERVED_ENVIRONMENT = {
   consentOrigin: process.env.OAUTH_CONSENT_ORIGIN,
 };
 const PROTECTED_RESOURCE = `${ISSUER}/mcp`;
+const PRODUCTION_RESOURCE = 'https://pragma-music.fr/mcp';
+const MCP_INITIALIZE_MESSAGE = {
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'initialize',
+  params: {
+    protocolVersion: '2025-06-18',
+    capabilities: {},
+    clientInfo: { name: 'curl', version: '1' },
+  },
+};
 
 const CLAUDE_CODE_REGISTRATION = {
   client_name: 'Claude Code (pragma)',
@@ -99,6 +111,7 @@ const productEventSchema = z.object({ event: z.string() }).loose();
 
 interface SignedInMember {
   readonly memberId: string;
+  readonly username: string;
   readonly cookieHeader: string;
 }
 
@@ -133,7 +146,7 @@ async function signInMember(app: Hono, firstName: string): Promise<SignedInMembe
   await giveMemberCredentials({ memberId, username });
   const value = extractSessionCookie(await loginAsMember(app, username));
   if (value === null) throw new Error('signing in did not return a session cookie');
-  return { memberId, cookieHeader: `${SESSION_COOKIE_NAME}=${value}` };
+  return { memberId, username, cookieHeader: `${SESSION_COOKIE_NAME}=${value}` };
 }
 
 async function postForm(
@@ -273,6 +286,36 @@ async function endRefreshReuseWindow(): Promise<void> {
     .update(authOAuthRefreshTokenTable)
     .set({ rotationReplayExpiresAt: new Date(Date.now() - MILLISECONDS_PER_SECOND) })
     .where(isNotNull(authOAuthRefreshTokenTable.rotatedAt));
+}
+
+const CHANGED_PASSWORD = 'another-horse-battery';
+
+async function changePassword(
+  app: Hono,
+  member: SignedInMember,
+  currentPassword = TEST_PASSWORD,
+): Promise<Response> {
+  return await jsonRequest(app, '/api/me/password', {
+    method: 'PUT',
+    body: { currentPassword, newPassword: CHANGED_PASSWORD },
+    cookieHeader: member.cookieHeader,
+  });
+}
+
+async function changePasswordWhileCommitsAbort(
+  app: Hono,
+  member: SignedInMember,
+  tableName: string,
+): Promise<Response> {
+  const removeSimulatedConflict = await abortCommitsWritingTable(
+    tableName,
+    CONFLICTED_WRITE_MAX_ATTEMPTS,
+  );
+  try {
+    return await changePassword(app, member);
+  } finally {
+    await removeSimulatedConflict();
+  }
 }
 
 function byAscendingNumber(left: number, right: number): number {
@@ -794,13 +837,28 @@ describe('oauth controller (back-e2e)', () => {
     const { clientId } = await seedGrantIssuedBeforeTheSwitch(app);
 
     const renewed = await refresh(app, clientId, LEGACY_REFRESH_TOKEN, {
-      resource: 'https://pragma-music.fr/mcp',
+      resource: PRODUCTION_RESOURCE,
     });
     const tokens = await readJson(renewed, tokenSchema);
     const renewedAgain = await refresh(app, clientId, tokens.refresh_token);
 
     expect(renewed.status).toBe(200);
     expect(renewedAgain.status).toBe(200);
+  });
+
+  it('answers /mcp for an access token copied from before the switch and for one rotated from a copied grant', async () => {
+    const { app } = buildHarness();
+    const { clientId } = await seedGrantIssuedBeforeTheSwitch(app);
+
+    const copied = await postToMcp(app, MCP_INITIALIZE_MESSAGE, `Bearer ${LEGACY_ACCESS_TOKEN}`);
+    const renewed = await readJson(
+      await refresh(app, clientId, LEGACY_REFRESH_TOKEN, { resource: PRODUCTION_RESOURCE }),
+      tokenSchema,
+    );
+    const rotated = await postToMcp(app, MCP_INITIALIZE_MESSAGE, `Bearer ${renewed.access_token}`);
+
+    expect(copied.status).toBe(200);
+    expect(rotated.status).toBe(200);
   });
 
   it('ends every grant of a member who changes password', async () => {
@@ -819,6 +877,45 @@ describe('oauth controller (back-e2e)', () => {
     expect(changed.status).toBe(200);
     expect(response.status).toBe(400);
     expect(await countGrants()).toBe(0);
+  });
+
+  it('keeps every grant of a member whose current password is wrong', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    await issueTokens(app, clientId, member);
+
+    const refused = await changePassword(app, member, 'not-the-current-password');
+
+    expect(refused.status).toBe(401);
+    expect(await countGrants()).toBe(1);
+  });
+
+  it('keeps the password and every grant when ending the grants of a password change loses every commit conflict', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    await issueTokens(app, clientId, member);
+
+    const conflicted = await changePasswordWhileCommitsAbort(app, member, 'auth_oauth_consent');
+
+    expect(conflicted.status).toBe(500);
+    expect(await countGrants()).toBe(1);
+    expect((await loginAsMember(app, member.username, CHANGED_PASSWORD)).status).toBe(401);
+    expect((await loginAsMember(app, member.username, TEST_PASSWORD)).status).toBe(200);
+  });
+
+  it('ends every grant before the password changes, so losing the password write leaves none alive', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    await issueTokens(app, clientId, member);
+
+    const conflicted = await changePasswordWhileCommitsAbort(app, member, 'auth_account');
+
+    expect(conflicted.status).toBe(500);
+    expect(await countGrants()).toBe(0);
+    expect((await loginAsMember(app, member.username, CHANGED_PASSWORD)).status).toBe(401);
   });
 
   it('stops listing the grants of a member who changes password before any assistant calls again', async () => {

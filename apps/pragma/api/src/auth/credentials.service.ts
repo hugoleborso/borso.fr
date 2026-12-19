@@ -1,5 +1,6 @@
 import { isCopiedAccount } from '@borso/shared/account-handling/copied-credential';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { isLostInsertRace } from '../helpers/persistence/unique-violation.core';
 import type { DatabaseExecutor } from '../database/client';
 import { selectAccountHandlingRefusal } from './account-handling-error.core';
 import { SESSION_LIFETIME_MS } from './account-handling.adapter';
@@ -8,6 +9,7 @@ import {
   readSessionUserId,
   type Refused,
   signInWithUsername,
+  verifyAccountPassword,
 } from './account-handling.repository';
 import { deleteAttemptBucket, incrementAttemptBucket } from './auth.repository';
 import { getAppConfig } from './auth.service';
@@ -19,6 +21,8 @@ import {
   findCredentialByUsername,
   findPasswordAccountOfUsername,
   insertCredential,
+  type NewCredential,
+  runInOneCredentialTransaction,
   updateCredentialPassword,
 } from './credentials.repository';
 import { usernameSchema } from './credentials.schema';
@@ -179,9 +183,11 @@ export async function recoverPassword(
   const credential = await findCredentialByUsername(params.username);
   if (credential === null) return { kind: 'invalid-recovery' };
   const passwordHash = await hashPassword(params.newPassword);
-  await updateCredentialPassword(credential.memberId, passwordHash, params.now);
-  await deleteSessionsOfMember(credential.memberId);
-  await deleteAssistantGrantsOfMember(credential.memberId);
+  await runInOneCredentialTransaction(async (executor) => {
+    await updateCredentialPassword(executor, credential.memberId, passwordHash, params.now);
+    await deleteSessionsOfMember(executor, credential.memberId);
+    await deleteAssistantGrantsOfMember(executor, credential.memberId);
+  });
   const signedIn = await signInAfterReset(credential.username, params.newPassword, params.headers);
   await deleteAttemptBucket(attempt.bucketKey);
   return {
@@ -196,6 +202,16 @@ export type CreateCredentialOutcome =
   | { kind: 'already-enrolled' }
   | { kind: 'username-taken' };
 
+async function hasInsertedCredential(credential: NewCredential): Promise<boolean> {
+  try {
+    await insertCredential(credential);
+    return true;
+  } catch (error) {
+    if (!isLostInsertRace(error)) throw error;
+    return false;
+  }
+}
+
 export async function createCredentialForMember(params: {
   readonly memberId: string;
   readonly username: string;
@@ -207,19 +223,26 @@ export async function createCredentialForMember(params: {
   if (existing !== null) return { kind: 'already-enrolled' };
   const takenByAnother = await findCredentialByUsername(username);
   if (takenByAnother !== null) return { kind: 'username-taken' };
-  await insertCredential({
+  const isInserted = await hasInsertedCredential({
     memberId: params.memberId,
     username,
     passwordHash: await hashPassword(params.password),
     createdAt: params.now,
   });
-  return { kind: 'ok' };
+  if (isInserted) return { kind: 'ok' };
+  const enrolledMeanwhile = await findCredentialByMemberId(params.memberId);
+  return { kind: enrolledMeanwhile === null ? 'username-taken' : 'already-enrolled' };
 }
 
 export type PasswordChangeOutcome =
   | { kind: 'ok'; session: IssuedSession }
   | { kind: 'invalid-password' }
   | { kind: 'unknown-member' };
+
+function selectPasswordChangeRefusal(refused: Refused): PasswordChangeOutcome {
+  const refusal = expectRefusal(refused);
+  return { kind: refusal === 'unknown-member' ? 'unknown-member' : 'invalid-password' };
+}
 
 export async function changePassword(params: {
   readonly memberId: string;
@@ -228,12 +251,15 @@ export async function changePassword(params: {
   readonly now: Date;
   readonly headers: Headers;
 }): Promise<PasswordChangeOutcome> {
+  const verified = await verifyAccountPassword({
+    password: params.currentPassword,
+    headers: params.headers,
+  });
+  if (verified.kind === 'refused') return selectPasswordChangeRefusal(verified);
+  await runInOneCredentialTransaction(async (executor) => {
+    await deleteAssistantGrantsOfMember(executor, params.memberId);
+  });
   const changed = await changeAccountPassword(params);
-  const isRefused = changed.kind === 'refused';
-  if (isRefused) {
-    const refusal = expectRefusal(changed);
-    return { kind: refusal === 'unknown-member' ? 'unknown-member' : 'invalid-password' };
-  }
-  await deleteAssistantGrantsOfMember(params.memberId);
+  if (changed.kind === 'refused') return selectPasswordChangeRefusal(changed);
   return { kind: 'ok', session: issueSessionAnswer(changed.setCookies, params.now) };
 }

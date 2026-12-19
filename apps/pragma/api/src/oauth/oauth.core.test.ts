@@ -9,6 +9,7 @@ import {
   selectProtectedResource,
   selectProtectedResourceMetadataUrl,
   selectSweepFloor,
+  summarizeAssistantGrant,
   UNUSED_CLIENT_LIFETIME_MS,
   withConsentPrompt,
 } from './oauth.core';
@@ -170,5 +171,27 @@ describe('lifetimes', () => {
   it('lets an unused client live 30 days', () => {
     expect(UNUSED_CLIENT_LIFETIME_MS).toBe(2_592_000_000);
     expect(selectSweepFloor(NOW)).toEqual(new Date('2026-09-27T10:00:00.000Z'));
+  });
+});
+
+describe('assistant grant summary', () => {
+  it('names a grant after its client, or its client id when the client registered no name', () => {
+    const lastUsedAt = new Date('2026-10-26T09:00:00.000Z');
+    const createdAt = new Date('2026-10-01T09:00:00.000Z');
+    const row = { id: 'consent-1', clientId: 'client-1', createdAt, lastUsedAt };
+
+    expect(summarizeAssistantGrant({ ...row, clientName: 'Claude' }, NOW)).toEqual({
+      id: 'consent-1',
+      clientName: 'Claude',
+      createdAt,
+      lastUsedAt,
+    });
+    expect(summarizeAssistantGrant({ ...row, clientName: null }, NOW).clientName).toBe('client-1');
+  });
+
+  it('dates a grant whose consent carries no creation time at now', () => {
+    const row = { id: 'consent-1', clientId: 'client-1', clientName: null, lastUsedAt: null };
+
+    expect(summarizeAssistantGrant({ ...row, createdAt: null }, NOW).createdAt).toBe(NOW);
   });
 });

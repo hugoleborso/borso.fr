@@ -1,3 +1,8 @@
+import { z } from 'zod';
+
+const MISSING_PASSKEY_USER_MESSAGE = 'User not found';
+const MISSING_PASSKEY_USER_CODE = 'USER_NOT_FOUND';
+
 export type AccountHandlingRefusal =
   | 'invalid-credentials'
   | 'invalid-password'
@@ -20,6 +25,7 @@ const REFUSAL_BY_BETTER_AUTH_CODE = {
   YOU_ARE_NOT_ALLOWED_TO_REGISTER_THIS_PASSKEY: 'passkey-verification-failed',
   SESSION_REQUIRED: 'passkey-verification-failed',
   VALIDATION_ERROR: 'passkey-verification-failed',
+  [MISSING_PASSKEY_USER_CODE]: 'passkey-verification-failed',
 } as const satisfies Record<string, AccountHandlingRefusal>;
 
 type KnownBetterAuthCode = keyof typeof REFUSAL_BY_BETTER_AUTH_CODE;
@@ -32,4 +38,12 @@ function isKnownBetterAuthCode(code: string): code is KnownBetterAuthCode {
 export function selectAccountHandlingRefusal(code: string): AccountHandlingRefusal | null {
   if (!isKnownBetterAuthCode(code)) return null;
   return REFUSAL_BY_BETTER_AUTH_CODE[code];
+}
+
+const missingPasskeyUserErrorSchema = z.object({
+  body: z.object({ message: z.literal(MISSING_PASSKEY_USER_MESSAGE) }),
+});
+
+export function readCodelessRefusalCode(error: unknown): string | null {
+  return missingPasskeyUserErrorSchema.safeParse(error).success ? MISSING_PASSKEY_USER_CODE : null;
 }

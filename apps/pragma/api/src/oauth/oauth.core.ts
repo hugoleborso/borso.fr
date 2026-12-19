@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { isAcceptedRedirectUri } from './redirect-uri.core';
 import type { ClientRegistration } from './oauth.schema';
-import type { AuthorizationServerMetadata, ProtectedResourceMetadata } from './oauth.types';
+import type {
+  AssistantGrantRow,
+  AssistantGrantSummary,
+  AuthorizationServerMetadata,
+  ProtectedResourceMetadata,
+} from './oauth.types';
 
 export const MILLISECONDS_PER_SECOND = 1_000;
 export const SECONDS_PER_MINUTE = 60;
@@ -149,4 +154,13 @@ export function classifyTokenAnswer(
 
 export function selectSweepFloor(now: Date): Date {
   return new Date(now.getTime() - UNUSED_CLIENT_LIFETIME_MS);
+}
+
+export function summarizeAssistantGrant(row: AssistantGrantRow, now: Date): AssistantGrantSummary {
+  return {
+    id: row.id,
+    clientName: row.clientName ?? row.clientId,
+    createdAt: row.createdAt ?? now,
+    lastUsedAt: row.lastUsedAt,
+  };
 }

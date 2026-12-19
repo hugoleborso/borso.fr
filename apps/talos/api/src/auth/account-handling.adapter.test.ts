@@ -119,4 +119,24 @@ describe('account-handling.adapter', () => {
       'talos',
     );
   });
+
+  it('inserts the protected resource again on the next call once a cold start failed to, without a second instance', async () => {
+    vi.resetModules();
+    const coldInstance = await import('./account-handling.adapter');
+    createAccountHandling.mockClear();
+    ensureOAuthResource.mockClear();
+    ensureOAuthResource.mockRejectedValueOnce(new Error('resource insert lost'));
+
+    await expect(coldInstance.getAccountHandling()).rejects.toThrow('resource insert lost');
+    expect(await coldInstance.getAccountHandling()).toBe(INSTANCE);
+    expect(await coldInstance.getAccountHandling()).toBe(INSTANCE);
+
+    expect(ensureOAuthResource).toHaveBeenCalledTimes(2);
+    expect(ensureOAuthResource).toHaveBeenLastCalledWith(
+      DATABASE,
+      'https://talos.borso.fr/mcp',
+      'talos',
+    );
+    expect(createAccountHandling).toHaveBeenCalledOnce();
+  });
 });

@@ -24,4 +24,4 @@ Held by: `accounts.controller.test.ts` › reads a session cookie signed before 
 
 - Two first sign-ins at the same instant agree on one signing secret, so
   neither session is lost.
-Held by: `../../packages/shared/account-handling/signing-secret.repository.test.ts` › claims again after a write conflict with a concurrent first claim
+Held by: `accounts.controller.test.ts` › agrees on one signing secret when the first two claims write it at the same instant

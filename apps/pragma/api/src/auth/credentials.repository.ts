@@ -106,12 +106,20 @@ export async function insertCredential(credential: NewCredential): Promise<void>
   });
 }
 
+// @FollowsBlueprint repository-owned-transaction
+export async function runInOneCredentialTransaction<Result>(
+  work: (executor: DatabaseExecutor) => Promise<Result>,
+): Promise<Result> {
+  return await getDatabase().transaction(work);
+}
+
 export async function updateCredentialPassword(
+  executor: DatabaseExecutor,
   memberId: string,
   passwordHash: string,
   now: Date,
 ): Promise<void> {
-  await getDatabase()
+  await executor
     .update(authAccountTable)
     .set({ password: passwordHash, updatedAt: now })
     .where(
@@ -122,12 +130,15 @@ export async function updateCredentialPassword(
     );
 }
 
-export async function deleteSessionsOfMember(memberId: string): Promise<void> {
-  await getDatabase().delete(authSessionTable).where(eq(authSessionTable.userId, memberId));
+export async function deleteSessionsOfMember(
+  executor: DatabaseExecutor,
+  memberId: string,
+): Promise<void> {
+  await executor.delete(authSessionTable).where(eq(authSessionTable.userId, memberId));
 }
 
-export async function deleteEverySession(): Promise<void> {
-  await getDatabase().delete(authSessionTable);
+export async function deleteEverySession(executor: DatabaseExecutor): Promise<void> {
+  await executor.delete(authSessionTable);
 }
 
 export async function findPasswordAccountOfUsername(
@@ -159,8 +170,8 @@ export async function findPasskeyByCredentialId(
 }
 
 export async function deleteAssistantGrantsOfMember(
+  executor: DatabaseExecutor,
   memberId: string,
-  executor: DatabaseExecutor = getDatabase(),
 ): Promise<void> {
   await executor
     .delete(authOAuthAccessTokenTable)
@@ -175,7 +186,7 @@ export async function deleteCredentialsForMember(
   executor: DatabaseExecutor,
   memberId: string,
 ): Promise<void> {
-  await deleteAssistantGrantsOfMember(memberId, executor);
+  await deleteAssistantGrantsOfMember(executor, memberId);
   await executor.delete(authPasskeyTable).where(eq(authPasskeyTable.userId, memberId));
   await executor.delete(authSessionTable).where(eq(authSessionTable.userId, memberId));
   await executor.delete(authAccountTable).where(eq(authAccountTable.userId, memberId));

@@ -6,7 +6,7 @@ import {
   loadAppConfig,
   updateAppConfig,
 } from './auth.repository';
-import { deleteEverySession } from './credentials.repository';
+import { deleteEverySession, runInOneCredentialTransaction } from './credentials.repository';
 import { hashPassword } from './password-hash.utils';
 
 const HMAC_KEY_BYTES = 32;
@@ -33,8 +33,10 @@ export async function rotatePassword(password: string, now: Date): Promise<Rotat
   if (existing === null) return { kind: 'not-bootstrapped' };
   const hash = await hashPassword(password);
   const hmacKey = randomBytes(HMAC_KEY_BYTES);
-  await updateAppConfig(hash, hmacKey, now);
-  await deleteEverySession();
+  await runInOneCredentialTransaction(async (executor) => {
+    await updateAppConfig(executor, hash, hmacKey, now);
+    await deleteEverySession(executor);
+  });
   return { kind: 'ok' };
 }
 

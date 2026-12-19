@@ -156,6 +156,6 @@ Found with `ls apps/{pragma,skull-king,talos,last-loop-lepin}/api/src/{auth,acco
 **Output metric:** the next auth change touches `packages/shared/` only. Checked by the operator at the next auth pull request.
 
 ### Zero-defect strategy
-- `legacy_credential_verify_failed` log field when a copied passkey or hash fails, with app and method.
+- `account.sign_in_failed` and `account.credential_copied` fields on the request's wide event when a sign-in fails. The first names the method (`password`, `passkey` or `google`), the second says whether the credential was copied before the switch, and the event's `service.name` names the app.
 - An alarm on `invalid_grant` above the pre-merge daily count on pragma and talos.
 - Rollback: the old tables stay, so reverting the code restores the old sign-in.

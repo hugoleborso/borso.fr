@@ -1,3 +1,5 @@
+import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
+import { eq } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -11,6 +13,7 @@ import {
   TEST_PASSWORD,
 } from '../../../test/auth-utils';
 import {
+  abortCommitsWritingTable,
   runWithWritesToTableHeld,
   testDatabase,
   truncateAllTables,
@@ -56,6 +59,21 @@ async function copyLegacyMember(app: Hono, username: string) {
   const memberId = await createMemberDirectly(app, 'Legacy');
   await insertLegacyCredential({ memberId, username });
   return memberId;
+}
+
+async function whileCommitsWritingTableAbort(
+  tableName: string,
+  call: () => Promise<Response>,
+): Promise<Response> {
+  const removeSimulatedConflict = await abortCommitsWritingTable(
+    tableName,
+    CONFLICTED_WRITE_MAX_ATTEMPTS,
+  );
+  try {
+    return await call();
+  } finally {
+    await removeSimulatedConflict();
+  }
 }
 
 function readWrittenWideEvents(stdoutWrite: { mock: { calls: unknown[][] } }): string[] {
@@ -191,6 +209,20 @@ describe('member auth controller (back-e2e)', () => {
     expect(olderBrowser.status).toBe(401);
   });
 
+  it('keeps the old password when ending the sessions of a recovery loses every commit conflict', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    await signInOneMember(app);
+
+    const conflicted = await whileCommitsWritingTableAbort('auth_session', () =>
+      recoverPassword(app, { newPassword: NEW_PASSWORD }),
+    );
+
+    expect(conflicted.status).toBe(500);
+    expect((await loginAsMember(app, 'tester', NEW_PASSWORD, '203.0.113.41')).status).toBe(401);
+    expect((await loginAsMember(app, 'tester', TEST_PASSWORD, '203.0.113.42')).status).toBe(200);
+  });
+
   it('keeps the member passkeys alive through a recovery', async () => {
     const app = buildAppWithProtectedRoute();
     await bootstrapSharedPassword(app);
@@ -239,6 +271,21 @@ describe('member auth controller (back-e2e)', () => {
     expect(readWrittenWideEvents(stdoutWrite).join('\n')).toContain(
       '"account.sign_in_failed":"passkey"',
     );
+  });
+
+  it('refuses a passkey whose member account is gone as it refuses a passkey nobody registered', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    const memberId = await copyLegacyMember(app, 'legacy');
+    const authenticator = createTestAuthenticator();
+    await insertLegacyPasskey({ memberId, authenticator, label: 'Phone' });
+    await runAccountCopyMigration();
+    await testDatabase().delete(authUserTable).where(eq(authUserTable.id, memberId));
+
+    const refused = await signInWithPasskey(app, authenticator);
+
+    expect(refused.status).toBe(401);
+    expect(await refused.json()).toEqual({ error: 'passkey-verification-failed' });
   });
 
   it('signs in with a password hashed before the switch, under a username holding a dash', async () => {
@@ -558,5 +605,26 @@ describe('member auth controller (back-e2e)', () => {
       headers: { cookie },
     });
     expect(afterRotation.status).toBe(401);
+  });
+
+  it('keeps the band password when ending every session of a rotation loses every commit conflict', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    const { response } = await signInOneMember(app);
+    const cookie = `pragma_session=${extractSessionCookie(response)}`;
+    const configBefore = await loadAppConfig();
+
+    const conflicted = await whileCommitsWritingTableAbort(
+      'auth_session',
+      async () =>
+        await app.request(`${TEST_HOST}/api/admin/rotate-password`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie },
+          body: JSON.stringify({ password: NEW_PASSWORD }),
+        }),
+    );
+
+    expect(conflicted.status).toBe(500);
+    expect((await loadAppConfig())?.passwordHash).toBe(configBefore?.passwordHash);
   });
 });

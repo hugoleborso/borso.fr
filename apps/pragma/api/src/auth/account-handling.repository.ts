@@ -14,8 +14,9 @@ import {
   readAccountHandlingEnvironment,
   selectProtectedResourceIdentifier,
 } from './account-handling.adapter';
+import { readCodelessRefusalCode } from './account-handling-error.core';
 import { authUserTable } from './credentials.schema';
-import { isWebauthnResponse } from './passkey.core';
+import { readPasskeyAuthenticationResponse } from './passkey.core';
 
 const JSON_MEDIA_TYPE = 'application/json';
 
@@ -53,7 +54,11 @@ export interface Refused {
 }
 
 function readRefusalCode(error: unknown): string | null {
-  return readAccountHandlingErrorCode(error) ?? readOAuthRefusalCode(error);
+  return (
+    readAccountHandlingErrorCode(error) ??
+    readOAuthRefusalCode(error) ??
+    readCodelessRefusalCode(error)
+  );
 }
 
 async function answeringRefusal<Answer>(call: () => Promise<Answer>): Promise<Answer | Refused> {
@@ -96,6 +101,21 @@ export async function signInWithUsername(input: {
       userId: answer.response.user.id,
       setCookies: answer.headers.getSetCookie(),
     };
+  });
+}
+
+export interface PasswordVerified {
+  readonly kind: 'verified';
+}
+
+export async function verifyAccountPassword(input: {
+  readonly password: string;
+  readonly headers: Headers;
+}): Promise<PasswordVerified | Refused> {
+  const auth = await getAccountHandling();
+  return await answeringRefusal(async () => {
+    await auth.api.verifyPassword({ body: { password: input.password }, headers: input.headers });
+    return { kind: 'verified' };
   });
 }
 
@@ -182,25 +202,15 @@ export async function startPasskeySignInCeremony(headers: Headers): Promise<Cere
   };
 }
 
-type PasskeyAuthenticationResponse = NonNullable<
-  Parameters<PragmaAccountHandling['api']['verifyPasskeyAuthentication']>[0]
->['body']['response'];
-
 const UNREADABLE_ANSWER: Refused = { kind: 'refused', code: 'VALIDATION_ERROR' };
-
-function isPasskeyAuthenticationResponse(
-  response: unknown,
-): response is PasskeyAuthenticationResponse {
-  return isWebauthnResponse(response);
-}
 
 export async function finishPasskeySignInCeremony(input: {
   readonly response: unknown;
   readonly headers: Headers;
 }): Promise<SignedIn | Refused> {
   const auth = await getAccountHandling();
-  if (!isPasskeyAuthenticationResponse(input.response)) return UNREADABLE_ANSWER;
-  const response = input.response;
+  const response = readPasskeyAuthenticationResponse(input.response);
+  if (response === null) return UNREADABLE_ANSWER;
   return await answeringRefusal(async () => {
     const answer = await auth.api.verifyPasskeyAuthentication({
       body: { response },
