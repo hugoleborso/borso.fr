@@ -28,3 +28,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-19 12:45] `cap` wc -m printed 15762 where LC_ALL=C.UTF-8 wc -m printed 15758 (where: wc -m .claude/skills/after-task-kaizen/SKILL.md, hosted shell with LANG unset)
 - [2026-12-19 12:45] `cap` the skill said the pre-commit hook runs check-dashboard-page.ts and only pre-push and ci.yml name it (where: .claude/skills/quality-dashboard/SKILL.md, last paragraph, against .husky/pre-push:345)
 - [2026-12-19 12:45] `cap` --help was passed to git diff as a ref and printed git's usage with exit 1 (where: pnpm exec tsx scripts/pr/deploy-fanout.ts --help)
+- [2026-12-19 12:51] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-19 12:51] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
