@@ -212,7 +212,7 @@ describe('__test/test-seed.controller (back-e2e)', () => {
     const summary = z.object({ assistantClientId: z.string() }).parse(await response.json());
     const hugo = (await listMembers()).find((member) => member.firstName === 'Hugo');
     if (hugo === undefined) throw new Error('the seed wrote no Hugo');
-    const grants = await listGrantsOfMember(hugo.id);
+    const grants = await listGrantsOfMember(hugo.id, new Date());
     expect(grants.map((grant) => grant.clientName)).toEqual(['Claude Code']);
     expect(grants[0]?.lastUsedAt?.getTime()).toBeLessThan(grants[0]?.createdAt.getTime() ?? 0);
     expect(summary.assistantClientId.length).toBeGreaterThan(0);

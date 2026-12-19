@@ -14,6 +14,7 @@ const OPAQUE_TOKEN_MAX_LENGTH = 200;
 const CODE_VERIFIER_MIN_LENGTH = 43;
 const CODE_VERIFIER_MAX_LENGTH = 128;
 const CODE_VERIFIER_PATTERN = /^[A-Za-z0-9\-._~]+$/;
+const OAUTH_QUERY_MAX_LENGTH = 8_000;
 
 // @FollowsBlueprint schema-dsql-constraints
 export const assistantClientTable = pgTable('assistant_client', {
@@ -58,6 +59,11 @@ export const assistantGrantTable = pgTable(
   ],
 );
 
+export const assistantGrantUseTable = pgTable('assistant_grant_use', {
+  consentId: text('consent_id').primaryKey(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'date' }).notNull(),
+});
+
 const metadataListSchema = z
   .array(z.string().max(METADATA_FIELD_MAX_LENGTH))
   .max(METADATA_LIST_MAX_COUNT)
@@ -90,8 +96,9 @@ export const authorizationQuerySchema = z.object({
 
 export type AuthorizationQuery = z.infer<typeof authorizationQuerySchema>;
 
-export const consentDecisionSchema = authorizationQuerySchema.extend({
+export const consentDecisionSchema = z.object({
   decision: z.enum(['allow', 'deny']),
+  oauthQuery: z.string().min(1).max(OAUTH_QUERY_MAX_LENGTH),
 });
 
 export const tokenRequestSchema = z.object({

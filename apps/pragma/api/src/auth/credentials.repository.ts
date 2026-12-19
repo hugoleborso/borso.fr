@@ -1,120 +1,193 @@
-import { and, eq, lt } from 'drizzle-orm';
-import { type DatabaseExecutor, getDatabase } from '../database/client';
 import {
-  memberCredentialTable,
-  memberPasskeyTable,
-  webauthnChallengeTable,
-} from './credentials.schema';
+  authAccountTable,
+  authOAuthAccessTokenTable,
+  authOAuthConsentTable,
+  authOAuthRefreshTokenTable,
+  authPasskeyTable,
+  authSessionTable,
+} from '@borso/shared/account-handling/account-handling-schema';
+import { buildLoginIdentifier } from '@borso/shared/account-handling/login-identifier';
+import { and, eq } from 'drizzle-orm';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { memberTable } from '../members/members.schema';
+import { authUserTable } from './credentials.schema';
 
-export type CredentialRow = Omit<typeof memberCredentialTable.$inferSelect, 'createdAt'>;
+const PASSWORD_PROVIDER_ID = 'credential';
 
-export type PasskeyRow = typeof memberPasskeyTable.$inferSelect;
+export interface CredentialRow {
+  readonly memberId: string;
+  readonly username: string;
+}
+
+export interface PasskeyRow {
+  readonly id: string;
+  readonly label: string;
+  readonly createdAt: Date | null;
+}
 
 // @FollowsBlueprint repository-projection
 const CREDENTIAL_PROJECTION = {
-  memberId: memberCredentialTable.memberId,
-  username: memberCredentialTable.username,
-  passwordHash: memberCredentialTable.passwordHash,
-  sessionEpoch: memberCredentialTable.sessionEpoch,
+  memberId: authUserTable.id,
+  username: authUserTable.username,
 } as const;
 
 const PASSKEY_PROJECTION = {
-  id: memberPasskeyTable.id,
-  memberId: memberPasskeyTable.memberId,
-  credentialId: memberPasskeyTable.credentialId,
-  publicKey: memberPasskeyTable.publicKey,
-  signCounter: memberPasskeyTable.signCounter,
-  transports: memberPasskeyTable.transports,
-  label: memberPasskeyTable.label,
-  createdAt: memberPasskeyTable.createdAt,
+  id: authPasskeyTable.id,
+  label: authPasskeyTable.name,
+  createdAt: authPasskeyTable.createdAt,
 } as const;
+
+function toCredentialRow(row: { memberId: string; username: string | null }): CredentialRow {
+  return { memberId: row.memberId, username: row.username ?? '' };
+}
+
+function toPasskeyRow(row: {
+  id: string;
+  label: string | null;
+  createdAt: Date | null;
+}): PasskeyRow {
+  return { id: row.id, label: row.label ?? '', createdAt: row.createdAt };
+}
 
 // @FollowsBlueprint repository-query
 export async function findCredentialByUsername(username: string): Promise<CredentialRow | null> {
-  const database = getDatabase();
-  const rows = await database
+  const rows = await getDatabase()
     .select(CREDENTIAL_PROJECTION)
-    .from(memberCredentialTable)
-    .where(eq(memberCredentialTable.username, username))
+    .from(authUserTable)
+    .where(eq(authUserTable.username, username))
     .limit(1);
-  return rows[0] ?? null;
+  const row = rows[0];
+  return row === undefined ? null : toCredentialRow(row);
 }
 
 export async function findCredentialByMemberId(memberId: string): Promise<CredentialRow | null> {
-  const database = getDatabase();
-  const rows = await database
+  const rows = await getDatabase()
     .select(CREDENTIAL_PROJECTION)
-    .from(memberCredentialTable)
-    .where(eq(memberCredentialTable.memberId, memberId))
+    .from(authUserTable)
+    .where(eq(authUserTable.id, memberId))
+    .limit(1);
+  const row = rows[0];
+  return row === undefined ? null : toCredentialRow(row);
+}
+
+export interface NewCredential {
+  readonly memberId: string;
+  readonly username: string;
+  readonly passwordHash: string;
+  readonly createdAt: Date;
+}
+
+// @FollowsBlueprint repository-owned-transaction
+export async function insertCredential(credential: NewCredential): Promise<void> {
+  await getDatabase().transaction(async (transaction) => {
+    const [member] = await transaction
+      .select({ firstName: memberTable.firstName })
+      .from(memberTable)
+      .where(eq(memberTable.id, credential.memberId))
+      .limit(1);
+    await transaction.insert(authUserTable).values({
+      id: credential.memberId,
+      name: member?.firstName ?? credential.username,
+      login: buildLoginIdentifier(credential.username, credential.memberId),
+      username: credential.username,
+      displayUsername: credential.username,
+      createdAt: credential.createdAt,
+      updatedAt: credential.createdAt,
+    });
+    await transaction.insert(authAccountTable).values({
+      id: crypto.randomUUID(),
+      accountId: credential.memberId,
+      providerId: PASSWORD_PROVIDER_ID,
+      userId: credential.memberId,
+      password: credential.passwordHash,
+      createdAt: credential.createdAt,
+      updatedAt: credential.createdAt,
+    });
+  });
+}
+
+export async function updateCredentialPassword(
+  memberId: string,
+  passwordHash: string,
+  now: Date,
+): Promise<void> {
+  await getDatabase()
+    .update(authAccountTable)
+    .set({ password: passwordHash, updatedAt: now })
+    .where(
+      and(
+        eq(authAccountTable.userId, memberId),
+        eq(authAccountTable.providerId, PASSWORD_PROVIDER_ID),
+      ),
+    );
+}
+
+export async function deleteSessionsOfMember(memberId: string): Promise<void> {
+  await getDatabase().delete(authSessionTable).where(eq(authSessionTable.userId, memberId));
+}
+
+export async function deleteEverySession(): Promise<void> {
+  await getDatabase().delete(authSessionTable);
+}
+
+export async function findPasswordAccountOfUsername(
+  username: string,
+): Promise<{ readonly id: string } | null> {
+  const rows = await getDatabase()
+    .select({ id: authAccountTable.id })
+    .from(authAccountTable)
+    .innerJoin(authUserTable, eq(authUserTable.id, authAccountTable.userId))
+    .where(
+      and(
+        eq(authUserTable.username, username),
+        eq(authAccountTable.providerId, PASSWORD_PROVIDER_ID),
+      ),
+    )
     .limit(1);
   return rows[0] ?? null;
 }
 
-export async function insertCredential(values: {
-  memberId: string;
-  username: string;
-  passwordHash: string;
-  sessionEpoch: number;
-  createdAt: Date;
-}): Promise<void> {
-  const database = getDatabase();
-  await database.insert(memberCredentialTable).values(values);
+export async function findPasskeyByCredentialId(
+  credentialId: string,
+): Promise<{ readonly aaguid: string | null } | null> {
+  const rows = await getDatabase()
+    .select({ aaguid: authPasskeyTable.aaguid })
+    .from(authPasskeyTable)
+    .where(eq(authPasskeyTable.credentialID, credentialId))
+    .limit(1);
+  return rows[0] ?? null;
 }
 
-export async function updateCredentialSecret(
+export async function deleteAssistantGrantsOfMember(
   memberId: string,
-  passwordHash: string,
-  sessionEpoch: number,
+  executor: DatabaseExecutor = getDatabase(),
 ): Promise<void> {
-  const database = getDatabase();
-  await database
-    .update(memberCredentialTable)
-    .set({ passwordHash, sessionEpoch })
-    .where(eq(memberCredentialTable.memberId, memberId));
+  await executor
+    .delete(authOAuthAccessTokenTable)
+    .where(eq(authOAuthAccessTokenTable.userId, memberId));
+  await executor
+    .delete(authOAuthRefreshTokenTable)
+    .where(eq(authOAuthRefreshTokenTable.userId, memberId));
+  await executor.delete(authOAuthConsentTable).where(eq(authOAuthConsentTable.userId, memberId));
 }
 
 export async function deleteCredentialsForMember(
   executor: DatabaseExecutor,
   memberId: string,
 ): Promise<void> {
-  await executor.delete(memberCredentialTable).where(eq(memberCredentialTable.memberId, memberId));
-  await executor.delete(memberPasskeyTable).where(eq(memberPasskeyTable.memberId, memberId));
+  await deleteAssistantGrantsOfMember(memberId, executor);
+  await executor.delete(authPasskeyTable).where(eq(authPasskeyTable.userId, memberId));
+  await executor.delete(authSessionTable).where(eq(authSessionTable.userId, memberId));
+  await executor.delete(authAccountTable).where(eq(authAccountTable.userId, memberId));
+  await executor.delete(authUserTable).where(eq(authUserTable.id, memberId));
 }
 
 export async function listPasskeysForMember(memberId: string): Promise<PasskeyRow[]> {
-  const database = getDatabase();
-  return await database
+  const rows = await getDatabase()
     .select(PASSKEY_PROJECTION)
-    .from(memberPasskeyTable)
-    .where(eq(memberPasskeyTable.memberId, memberId));
-}
-
-export async function findPasskeyByCredentialId(credentialId: string): Promise<PasskeyRow | null> {
-  const database = getDatabase();
-  const rows = await database
-    .select(PASSKEY_PROJECTION)
-    .from(memberPasskeyTable)
-    .where(eq(memberPasskeyTable.credentialId, credentialId))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-export async function insertPasskey(values: {
-  memberId: string;
-  credentialId: string;
-  publicKey: Buffer;
-  signCounter: number;
-  transports: string;
-  label: string;
-  createdAt: Date;
-}): Promise<PasskeyRow> {
-  const database = getDatabase();
-  const [inserted] = await database
-    .insert(memberPasskeyTable)
-    .values(values)
-    .returning(PASSKEY_PROJECTION);
-  if (inserted === undefined) throw new Error('inserting a passkey returned no row');
-  return inserted;
+    .from(authPasskeyTable)
+    .where(eq(authPasskeyTable.userId, memberId));
+  return rows.map(toPasskeyRow);
 }
 
 export async function updatePasskeyLabel(
@@ -122,60 +195,18 @@ export async function updatePasskeyLabel(
   passkeyId: string,
   label: string,
 ): Promise<PasskeyRow | null> {
-  const database = getDatabase();
-  const [updated] = await database
-    .update(memberPasskeyTable)
-    .set({ label })
-    .where(and(eq(memberPasskeyTable.memberId, memberId), eq(memberPasskeyTable.id, passkeyId)))
+  const [updated] = await getDatabase()
+    .update(authPasskeyTable)
+    .set({ name: label })
+    .where(and(eq(authPasskeyTable.userId, memberId), eq(authPasskeyTable.id, passkeyId)))
     .returning(PASSKEY_PROJECTION);
-  return updated ?? null;
-}
-
-export async function updatePasskeyCounter(
-  credentialId: string,
-  signCounter: number,
-): Promise<void> {
-  const database = getDatabase();
-  await database
-    .update(memberPasskeyTable)
-    .set({ signCounter })
-    .where(eq(memberPasskeyTable.credentialId, credentialId));
+  return updated === undefined ? null : toPasskeyRow(updated);
 }
 
 export async function deletePasskey(memberId: string, passkeyId: string): Promise<number> {
-  const database = getDatabase();
-  const deleted = await database
-    .delete(memberPasskeyTable)
-    .where(and(eq(memberPasskeyTable.memberId, memberId), eq(memberPasskeyTable.id, passkeyId)))
-    .returning({ id: memberPasskeyTable.id });
+  const deleted = await getDatabase()
+    .delete(authPasskeyTable)
+    .where(and(eq(authPasskeyTable.userId, memberId), eq(authPasskeyTable.id, passkeyId)))
+    .returning({ id: authPasskeyTable.id });
   return deleted.length;
-}
-
-export async function insertChallenge(values: {
-  challenge: string;
-  memberId: string | null;
-  expiresAt: Date;
-}): Promise<void> {
-  const database = getDatabase();
-  await database.insert(webauthnChallengeTable).values(values);
-}
-
-export async function takeChallenge(
-  challenge: string,
-): Promise<{ challenge: string; memberId: string | null; expiresAt: Date } | null> {
-  const database = getDatabase();
-  const deleted = await database
-    .delete(webauthnChallengeTable)
-    .where(eq(webauthnChallengeTable.challenge, challenge))
-    .returning({
-      challenge: webauthnChallengeTable.challenge,
-      memberId: webauthnChallengeTable.memberId,
-      expiresAt: webauthnChallengeTable.expiresAt,
-    });
-  return deleted[0] ?? null;
-}
-
-export async function deleteExpiredChallenges(now: Date): Promise<void> {
-  const database = getDatabase();
-  await database.delete(webauthnChallengeTable).where(lt(webauthnChallengeTable.expiresAt, now));
 }

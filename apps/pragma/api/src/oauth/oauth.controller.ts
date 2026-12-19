@@ -10,7 +10,7 @@ import {
   tokenRequestSchema,
 } from './oauth.schema';
 import {
-  beginAuthorization,
+  answerAuthorization,
   decideConsent,
   describeAuthorizationServerMetadata,
   describeConsent,
@@ -63,11 +63,7 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
     .get(
       '/authorize',
       zValidator('query', authorizationQuerySchema, answerInvalidWith('invalid_request')),
-      async (context) => {
-        const outcome = await beginAuthorization(context.req.valid('query'));
-        if (outcome.kind === 'refused') return context.json({ error: outcome.error }, 400);
-        return context.redirect(outcome.location, 302);
-      },
+      async (context) => await answerAuthorization(context.req.raw),
     )
     .post(
       '/register',
@@ -75,6 +71,7 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
       async (context) => {
         const outcome = await registerAssistantClient({
           registration: context.req.valid('json'),
+          request: context.req.raw,
           clientAddress: readClientAddress(context),
           now: clock(),
           reportFailure,
@@ -83,29 +80,24 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
         if (outcome.kind === 'invalid-redirect-uri') {
           return context.json({ error: 'invalid_redirect_uri' }, 400);
         }
-        return context.json(outcome.information, 201, NO_STORE_HEADERS);
+        return outcome.response;
       },
     )
     .post(
       '/token',
       zValidator('form', tokenRequestSchema, answerInvalidWith('invalid_request')),
-      async (context) => {
-        const outcome = await exchangeToken({
-          request: context.req.valid('form'),
-          now: clock(),
+      async (context) =>
+        await exchangeToken({
+          request: context.req.raw,
+          form: context.req.valid('form'),
           reportFailure,
-        });
-        if (outcome.kind === 'refused') {
-          return context.json({ error: outcome.error }, 400, NO_STORE_HEADERS);
-        }
-        return context.json(outcome.tokens, 200, NO_STORE_HEADERS);
-      },
+        }),
     )
     .post(
       '/revoke',
       zValidator('form', revocationRequestSchema, answerInvalidWith('invalid_request')),
       async (context) => {
-        await revokeToken(context.req.valid('form').token);
+        await revokeToken(context.req.raw, context.req.valid('form'));
         return context.json({}, 200, NO_STORE_HEADERS);
       },
     );
@@ -123,12 +115,11 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
       });
     })
     .post('/consent', zValidator('json', consentDecisionSchema), async (context) => {
-      const { decision, ...query } = context.req.valid('json');
+      const { decision, oauthQuery } = context.req.valid('json');
       const outcome = await decideConsent({
-        query,
+        oauthQuery,
         decision,
-        memberId: readMemberId(context),
-        now: clock(),
+        headers: context.req.raw.headers,
       });
       if (outcome.kind === 'invalid-authorization-request') {
         return context.json({ error: outcome.kind }, 400);
@@ -139,7 +130,7 @@ export function buildOAuthRouters(options: BuildOAuthRoutersOptions = {}) {
   const grantsRouter = new Hono()
     .use('*', requireMemberSession)
     .get('/', async (context) => {
-      const grants = await listAssistantGrants(readMemberId(context));
+      const grants = await listAssistantGrants(readMemberId(context), clock());
       return context.json({ grants });
     })
     .delete('/:grantId', zValidator('param', assistantGrantIdParamSchema), async (context) => {

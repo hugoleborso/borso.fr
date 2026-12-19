@@ -1,17 +1,28 @@
-import { randomBytes } from 'node:crypto';
-import { argon2id, argon2Verify } from 'hash-wasm';
+import { isCopiedAccount } from '@borso/shared/account-handling/copied-credential';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import type { DatabaseExecutor } from '../database/client';
+import { selectAccountHandlingRefusal } from './account-handling-error.core';
+import { SESSION_LIFETIME_MS } from './account-handling.adapter';
+import {
+  changeAccountPassword,
+  readSessionUserId,
+  type Refused,
+  signInWithUsername,
+} from './account-handling.repository';
 import { deleteAttemptBucket, incrementAttemptBucket } from './auth.repository';
 import { getAppConfig } from './auth.service';
-import type { DatabaseExecutor } from '../database/client';
 import {
+  deleteAssistantGrantsOfMember,
   deleteCredentialsForMember,
+  deleteSessionsOfMember,
   findCredentialByMemberId,
   findCredentialByUsername,
+  findPasswordAccountOfUsername,
   insertCredential,
-  updateCredentialSecret,
+  updateCredentialPassword,
 } from './credentials.repository';
 import { usernameSchema } from './credentials.schema';
-import { nextSessionEpoch } from './member-session.core';
+import { hashPassword, isPasswordMatchingHash } from './password-hash.utils';
 import {
   bucketKeyFor,
   isRateLimited,
@@ -21,17 +32,19 @@ import {
   SHARED_PASSWORD_BUDGET,
   windowFloorFor,
 } from './rate-limit.utils';
-import { buildCookie, SESSION_TTL_MS } from './session-cookie.utils';
 
-const ARGON2_SALT_BYTES = 16;
-const ARGON2_HASH_LENGTH = 32;
-const ARGON2_MEMORY_KIB = 65536;
-const ARGON2_ITERATIONS = 3;
-const ARGON2_PARALLELISM = 4;
-const FIRST_SESSION_EPOCH = 1;
+const PASSWORD_SIGN_IN_METHOD = 'password';
 
 // @FollowsBlueprint service-facade-reexport
 export { readClientAddress } from '@borso/shared/http/client-address';
+export { answerOAuthRequest, decideAssistantConsent } from './account-handling.repository';
+
+export class UnexpectedAccountHandlingRefusal extends Error {
+  constructor(code: string) {
+    super(`Better Auth refused with ${code}`);
+    this.name = 'UnexpectedAccountHandlingRefusal';
+  }
+}
 
 interface ConsumedAttempt {
   readonly bucketKey: string;
@@ -52,18 +65,6 @@ export async function consumeAttempt(
   return { bucketKey, isLimited: isRateLimited(bucket, budget) };
 }
 
-export async function hashPassword(password: string): Promise<string> {
-  return await argon2id({
-    password,
-    salt: randomBytes(ARGON2_SALT_BYTES),
-    iterations: ARGON2_ITERATIONS,
-    parallelism: ARGON2_PARALLELISM,
-    memorySize: ARGON2_MEMORY_KIB,
-    hashLength: ARGON2_HASH_LENGTH,
-    outputType: 'encoded',
-  });
-}
-
 // @FollowsBlueprint repository-owned-transaction
 export async function deleteCredentialsOfMember(
   executor: DatabaseExecutor,
@@ -76,22 +77,33 @@ export async function readCredentialOfMember(memberId: string) {
   return await findCredentialByMemberId(memberId);
 }
 
+export async function readSessionMemberId(headers: Headers): Promise<string | null> {
+  return await readSessionUserId(headers);
+}
+
 export interface IssuedSession {
-  readonly cookieValue: string;
+  readonly setCookies: readonly string[];
   readonly expiresAt: string;
 }
 
-async function issueSession(
-  memberId: string,
-  epoch: number,
-  nowMillis: number,
-): Promise<IssuedSession | null> {
-  const config = await getAppConfig();
-  if (config === null) return null;
-  return {
-    cookieValue: buildCookie(config.hmacKey, nowMillis, memberId, epoch),
-    expiresAt: new Date(nowMillis + SESSION_TTL_MS).toISOString(),
-  };
+export function issueSessionAnswer(setCookies: readonly string[], now: Date): IssuedSession {
+  return { setCookies, expiresAt: new Date(now.getTime() + SESSION_LIFETIME_MS).toISOString() };
+}
+
+export function expectRefusal(
+  refused: Refused,
+): NonNullable<ReturnType<typeof selectAccountHandlingRefusal>> {
+  const refusal = selectAccountHandlingRefusal(refused.code);
+  if (refusal === null) throw new UnexpectedAccountHandlingRefusal(refused.code);
+  return refusal;
+}
+
+async function recordPasswordSignInFailure(username: string): Promise<void> {
+  const account = await findPasswordAccountOfUsername(username);
+  addWideEventFields({
+    'account.sign_in_failed': PASSWORD_SIGN_IN_METHOD,
+    'account.credential_copied': account !== null && isCopiedAccount(account),
+  });
 }
 
 export type MemberLoginOutcome =
@@ -105,6 +117,7 @@ export interface AttemptMemberLoginParams {
   readonly password: string;
   readonly clientAddress: string;
   readonly now: Date;
+  readonly headers: Headers;
 }
 
 // @FollowsBlueprint service-orchestration
@@ -113,27 +126,20 @@ export async function attemptMemberLogin(
 ): Promise<MemberLoginOutcome> {
   const attempt = await consumeAttempt(MEMBER_LOGIN_BUDGET, params.clientAddress, params.now);
   if (attempt.isLimited) return { kind: 'rate-limited' };
-  const nowMillis = params.now.getTime();
-  const credential = await findCredentialByUsername(params.username);
-  if (credential === null) return { kind: 'invalid-credentials' };
-  const isPasswordOk = await argon2Verify({
-    password: params.password,
-    hash: credential.passwordHash,
-  });
-  if (!isPasswordOk) return { kind: 'invalid-credentials' };
-  const session = await issueSession(credential.memberId, credential.sessionEpoch, nowMillis);
-  if (session === null) return { kind: 'not-bootstrapped' };
+  if ((await getAppConfig()) === null) return { kind: 'not-bootstrapped' };
+  const signedIn = await signInWithUsername(params);
+  const isRefused = signedIn.kind === 'refused';
+  if (isRefused) {
+    expectRefusal(signedIn);
+    await recordPasswordSignInFailure(params.username);
+    return { kind: 'invalid-credentials' };
+  }
   await deleteAttemptBucket(attempt.bucketKey);
-  return { kind: 'ok', session, memberId: credential.memberId };
-}
-
-export async function issueSessionForMember(
-  memberId: string,
-  now: Date,
-): Promise<IssuedSession | null> {
-  const credential = await findCredentialByMemberId(memberId);
-  if (credential === null) return null;
-  return await issueSession(memberId, credential.sessionEpoch, now.getTime());
+  return {
+    kind: 'ok',
+    session: issueSessionAnswer(signedIn.setCookies, params.now),
+    memberId: signedIn.userId,
+  };
 }
 
 export type RecoverPasswordOutcome =
@@ -148,6 +154,13 @@ export interface RecoverPasswordParams {
   readonly newPassword: string;
   readonly clientAddress: string;
   readonly now: Date;
+  readonly headers: Headers;
+}
+
+async function signInAfterReset(username: string, password: string, headers: Headers) {
+  const signedIn = await signInWithUsername({ username, password, headers });
+  if (signedIn.kind === 'refused') throw new UnexpectedAccountHandlingRefusal(signedIn.code);
+  return signedIn;
 }
 
 // @FollowsBlueprint service-orchestration
@@ -156,22 +169,26 @@ export async function recoverPassword(
 ): Promise<RecoverPasswordOutcome> {
   const attempt = await consumeAttempt(SHARED_PASSWORD_BUDGET, params.clientAddress, params.now);
   if (attempt.isLimited) return { kind: 'rate-limited' };
-  const nowMillis = params.now.getTime();
   const config = await getAppConfig();
   if (config === null) return { kind: 'not-bootstrapped' };
-  const isSharedPasswordOk = await argon2Verify({
+  const isSharedPasswordOk = await isPasswordMatchingHash({
     password: params.sharedPassword,
     hash: config.passwordHash,
   });
   if (!isSharedPasswordOk) return { kind: 'invalid-recovery' };
   const credential = await findCredentialByUsername(params.username);
   if (credential === null) return { kind: 'invalid-recovery' };
-  const epoch = nextSessionEpoch(credential.sessionEpoch);
-  await updateCredentialSecret(credential.memberId, await hashPassword(params.newPassword), epoch);
-  const session = await issueSession(credential.memberId, epoch, nowMillis);
-  if (session === null) return { kind: 'not-bootstrapped' };
+  const passwordHash = await hashPassword(params.newPassword);
+  await updateCredentialPassword(credential.memberId, passwordHash, params.now);
+  await deleteSessionsOfMember(credential.memberId);
+  await deleteAssistantGrantsOfMember(credential.memberId);
+  const signedIn = await signInAfterReset(credential.username, params.newPassword, params.headers);
   await deleteAttemptBucket(attempt.bucketKey);
-  return { kind: 'ok', session, memberId: credential.memberId };
+  return {
+    kind: 'ok',
+    session: issueSessionAnswer(signedIn.setCookies, params.now),
+    memberId: credential.memberId,
+  };
 }
 
 export type CreateCredentialOutcome =
@@ -194,7 +211,6 @@ export async function createCredentialForMember(params: {
     memberId: params.memberId,
     username,
     passwordHash: await hashPassword(params.password),
-    sessionEpoch: FIRST_SESSION_EPOCH,
     createdAt: params.now,
   });
   return { kind: 'ok' };
@@ -203,25 +219,21 @@ export async function createCredentialForMember(params: {
 export type PasswordChangeOutcome =
   | { kind: 'ok'; session: IssuedSession }
   | { kind: 'invalid-password' }
-  | { kind: 'unknown-member' }
-  | { kind: 'not-bootstrapped' };
+  | { kind: 'unknown-member' };
 
 export async function changePassword(params: {
   readonly memberId: string;
   readonly currentPassword: string;
   readonly newPassword: string;
   readonly now: Date;
+  readonly headers: Headers;
 }): Promise<PasswordChangeOutcome> {
-  const credential = await findCredentialByMemberId(params.memberId);
-  if (credential === null) return { kind: 'unknown-member' };
-  const isPasswordOk = await argon2Verify({
-    password: params.currentPassword,
-    hash: credential.passwordHash,
-  });
-  if (!isPasswordOk) return { kind: 'invalid-password' };
-  const epoch = nextSessionEpoch(credential.sessionEpoch);
-  await updateCredentialSecret(params.memberId, await hashPassword(params.newPassword), epoch);
-  const session = await issueSession(params.memberId, epoch, params.now.getTime());
-  if (session === null) return { kind: 'not-bootstrapped' };
-  return { kind: 'ok', session };
+  const changed = await changeAccountPassword(params);
+  const isRefused = changed.kind === 'refused';
+  if (isRefused) {
+    const refusal = expectRefusal(changed);
+    return { kind: refusal === 'unknown-member' ? 'unknown-member' : 'invalid-password' };
+  }
+  await deleteAssistantGrantsOfMember(params.memberId);
+  return { kind: 'ok', session: issueSessionAnswer(changed.setCookies, params.now) };
 }

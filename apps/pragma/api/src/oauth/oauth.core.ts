@@ -1,17 +1,7 @@
-import {
-  buildRedirectLocation,
-  isAcceptedRedirectUri,
-  isRegisteredRedirectUri,
-} from './redirect-uri.core';
-import type { AuthorizationQuery, ClientRegistration } from './oauth.schema';
-import type {
-  AuthorizationRequest,
-  AuthorizationServerMetadata,
-  KnownAssistantClient,
-  OAuthErrorCode,
-  ProtectedResourceMetadata,
-  RegisteredClientInformation,
-} from './oauth.types';
+import { z } from 'zod';
+import { isAcceptedRedirectUri } from './redirect-uri.core';
+import type { ClientRegistration } from './oauth.schema';
+import type { AuthorizationServerMetadata, ProtectedResourceMetadata } from './oauth.types';
 
 export const MILLISECONDS_PER_SECOND = 1_000;
 export const SECONDS_PER_MINUTE = 60;
@@ -19,11 +9,8 @@ export const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 export const MILLISECONDS_PER_DAY =
   HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
-const AUTHORIZATION_CODE_LIFETIME_SECONDS = 60;
 const UNUSED_CLIENT_LIFETIME_DAYS = 30;
 
-export const AUTHORIZATION_CODE_LIFETIME_MS =
-  AUTHORIZATION_CODE_LIFETIME_SECONDS * MILLISECONDS_PER_SECOND;
 export const UNUSED_CLIENT_LIFETIME_MS = UNUSED_CLIENT_LIFETIME_DAYS * MILLISECONDS_PER_DAY;
 
 export const PRAGMA_SCOPE = 'pragma';
@@ -32,13 +19,13 @@ export const REFRESH_TOKEN_GRANT = 'refresh_token';
 const RESOURCE_NAME = 'pragma';
 const MCP_PATH = '/mcp';
 const PROTECTED_RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource';
-const CONSENT_PATH = '/oauth/consent';
 const AUTHORIZATION_CODE_RESPONSE_TYPE = 'code';
+const PROMPT_PARAMETER = 'prompt';
+const CONSENT_PROMPT = 'consent';
 const PKCE_METHOD = 'S256';
 const CLIENT_NAME_HOST_SEPARATOR = ', ';
 const PUBLIC_CLIENT_AUTH_METHOD = 'none';
 const BEARER_HEADER_METHOD = 'header';
-const S256_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 // @FollowsBlueprint core-decision
 export function selectProtectedResource(issuer: string): string {
@@ -75,9 +62,25 @@ export function describeProtectedResource(issuer: string): ProtectedResourceMeta
   };
 }
 
+export interface PublicClientRegistration extends ClientRegistration {
+  readonly client_name: string;
+  readonly token_endpoint_auth_method: typeof PUBLIC_CLIENT_AUTH_METHOD;
+  readonly grant_types: string[];
+  readonly response_types: string[];
+  readonly application_type: ApplicationType;
+}
+
+type ApplicationType = 'native' | 'web';
+
+const LOOPBACK_HTTP_PREFIX = 'http:';
+
+function selectApplicationType(redirectUris: readonly string[]): ApplicationType {
+  return redirectUris.some((uri) => uri.startsWith(LOOPBACK_HTTP_PREFIX)) ? 'native' : 'web';
+}
+
 export type ClientRegistrationVerdict =
   | { kind: 'invalid-redirect-uri' }
-  | { kind: 'valid'; client: KnownAssistantClient; information: RegisteredClientInformation };
+  | { kind: 'valid'; registration: PublicClientRegistration };
 
 function selectClientName(registration: ClientRegistration): string {
   const hosts = new Set(registration.redirect_uris.map((uri) => new URL(uri).hostname));
@@ -86,84 +89,47 @@ function selectClientName(registration: ClientRegistration): string {
 
 export function judgeClientRegistration(
   registration: ClientRegistration,
-  clientId: string,
-  now: Date,
 ): ClientRegistrationVerdict {
   if (!registration.redirect_uris.every(isAcceptedRedirectUri)) {
     return { kind: 'invalid-redirect-uri' };
   }
-  const name = selectClientName(registration);
   return {
     kind: 'valid',
-    client: { id: clientId, name, redirectUris: registration.redirect_uris },
-    information: {
-      client_id: clientId,
-      client_id_issued_at: Math.floor(now.getTime() / MILLISECONDS_PER_SECOND),
-      client_name: name,
-      redirect_uris: registration.redirect_uris,
+    registration: {
+      ...registration,
+      client_name: selectClientName(registration),
+      token_endpoint_auth_method: PUBLIC_CLIENT_AUTH_METHOD,
       grant_types: [AUTHORIZATION_CODE_GRANT, REFRESH_TOKEN_GRANT],
       response_types: [AUTHORIZATION_CODE_RESPONSE_TYPE],
-      token_endpoint_auth_method: PUBLIC_CLIENT_AUTH_METHOD,
+      application_type: selectApplicationType(registration.redirect_uris),
     },
   };
 }
 
-export type AuthorizationVerdict =
-  | { kind: 'refused'; error: OAuthErrorCode }
-  | {
-      kind: 'redirect-with-error';
-      redirectUri: string;
-      error: OAuthErrorCode;
-      state: string | undefined;
-    }
-  | { kind: 'valid'; request: AuthorizationRequest };
-
-export function isAcceptedResource(resource: string | undefined, issuer: string): boolean {
-  return resource === undefined || resource === selectProtectedResource(issuer);
+export function withConsentPrompt(authorizationUrl: string): string {
+  const url = new URL(authorizationUrl);
+  url.searchParams.set(PROMPT_PARAMETER, CONSENT_PROMPT);
+  return url.toString();
 }
 
-function readWellFormedChallenge(query: AuthorizationQuery): string | null {
-  const challenge = String(query.code_challenge);
-  const isWellFormed =
-    query.code_challenge_method === PKCE_METHOD && S256_CHALLENGE_PATTERN.test(challenge);
-  return isWellFormed ? challenge : null;
+const oauthErrorSchema = z.object({ error: z.string() });
+
+export function readOAuthErrorCode(body: unknown): string | null {
+  const refusal = oauthErrorSchema.safeParse(body);
+  return refusal.success ? refusal.data.error : null;
 }
 
-export function judgeAuthorizationRequest(
-  query: AuthorizationQuery,
-  client: KnownAssistantClient | null,
-  issuer: string,
-): AuthorizationVerdict {
-  if (client === null) return { kind: 'refused', error: 'invalid_client' };
-  const redirectUri = query.redirect_uri;
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, an absent address does not parse, so isRegisteredRedirectUri refuses it exactly like this early answer.
-  if (redirectUri === undefined || !isRegisteredRedirectUri(redirectUri, client.redirectUris)) {
-    return { kind: 'refused', error: 'invalid_redirect_uri' };
-  }
-  const refuseWith = (error: OAuthErrorCode): AuthorizationVerdict => ({
-    kind: 'redirect-with-error',
-    redirectUri,
-    error,
-    state: query.state,
-  });
-  if (query.response_type !== AUTHORIZATION_CODE_RESPONSE_TYPE) {
-    return refuseWith('unsupported_response_type');
-  }
-  const codeChallenge = readWellFormedChallenge(query);
-  if (codeChallenge === null) return refuseWith('invalid_request');
-  if (!isAcceptedResource(query.resource, issuer)) return refuseWith('invalid_target');
-  return {
-    kind: 'valid',
-    request: { clientId: client.id, redirectUri, codeChallenge, state: query.state },
-  };
-}
+export type TokenAnswer = 'grant-created' | 'grant-refused' | 'other';
 
-export function buildConsentLocation(consentOrigin: string, query: AuthorizationQuery): string {
-  return buildRedirectLocation(`${consentOrigin}${CONSENT_PATH}`, query);
-}
+const INVALID_GRANT = 'invalid_grant';
 
-export function selectCodeExpiry(now: Date): Date {
-  return new Date(now.getTime() + AUTHORIZATION_CODE_LIFETIME_MS);
+export function classifyTokenAnswer(
+  isIssued: boolean,
+  grantType: string,
+  refusal: string | null,
+): TokenAnswer {
+  if (isIssued) return grantType === AUTHORIZATION_CODE_GRANT ? 'grant-created' : 'other';
+  return refusal === INVALID_GRANT ? 'grant-refused' : 'other';
 }
 
 export function selectSweepFloor(now: Date): Date {

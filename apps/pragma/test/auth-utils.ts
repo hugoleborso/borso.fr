@@ -1,10 +1,11 @@
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import type { Hono } from 'hono';
 import type { z } from 'zod';
 import { createApp } from '../api/src/app';
+import { createSessionToken } from '../api/src/auth/account-handling.repository';
 import { didInsertInitialAppConfig, loadAppConfig } from '../api/src/auth/auth.repository';
 import { insertCredential } from '../api/src/auth/credentials.repository';
-import { hashPassword, issueSessionForMember } from '../api/src/auth/credentials.service';
+import { hashPassword } from '../api/src/auth/password-hash.utils';
 
 export const TEST_HOST = 'http://localhost';
 export const TEST_PASSWORD = 'correct-horse-battery';
@@ -109,7 +110,6 @@ export interface AuthenticatedApp {
 }
 
 const HMAC_KEY_BYTES = 32;
-const FIRST_SESSION_EPOCH = 1;
 
 let sharedPasswordHash: Promise<string> | undefined;
 let memberPasswordHash: Promise<string> | undefined;
@@ -130,9 +130,14 @@ async function enrolMemberWithTestPassword(
     memberId,
     username,
     passwordHash: await memberPasswordHash,
-    sessionEpoch: FIRST_SESSION_EPOCH,
     createdAt: now,
   });
+}
+
+export async function issueSessionCookieValue(memberId: string): Promise<string> {
+  const { token, secret } = await createSessionToken(memberId);
+  const signature = createHmac('sha256', secret).update(token).digest('base64');
+  return encodeURIComponent(`${token}.${signature}`);
 }
 
 export async function buildAuthenticatedApp(firstName = 'Tester'): Promise<AuthenticatedApp> {
@@ -142,9 +147,8 @@ export async function buildAuthenticatedApp(firstName = 'Tester'): Promise<Authe
   const memberId = await createMemberDirectly(app, firstName);
   const username = `${TEST_USERNAME}-${memberId}`;
   await enrolMemberWithTestPassword(memberId, username, now);
-  const session = await issueSessionForMember(memberId, now);
-  if (session === null) throw new Error('issuing a session for the test member failed');
-  return { app, cookieHeader: `${SESSION_COOKIE_NAME}=${session.cookieValue}`, memberId };
+  const cookieValue = await issueSessionCookieValue(memberId);
+  return { app, cookieHeader: `${SESSION_COOKIE_NAME}=${cookieValue}`, memberId };
 }
 
 export interface JsonRequestOptions {

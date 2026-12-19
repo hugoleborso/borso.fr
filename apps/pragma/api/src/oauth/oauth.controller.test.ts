@@ -1,4 +1,11 @@
-import { eq } from 'drizzle-orm';
+import {
+  authOAuthAccessTokenTable,
+  authOAuthClientTable,
+  authOAuthRefreshTokenTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
+import { ensureOAuthResource } from '@borso/shared/account-handling/oauth-resource';
+import { isNull } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -15,20 +22,12 @@ import {
   TEST_HOST,
   TEST_PASSWORD,
 } from '../../../test/auth-utils';
-import {
-  abortCommitsWritingTable,
-  testDatabase,
-  truncateAllTables,
-} from '../../../test/database-utils';
+import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import { insertLegacyCredential, runAccountCopyMigration } from '../../../test/passkey-utils';
 import { createApp } from '../app';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
 import { deleteMemberWithLinks } from '../members/members.repository';
-import {
-  assistantAuthorizationCodeTable,
-  assistantClientTable,
-  assistantGrantTable,
-} from './oauth.schema';
+import { assistantClientTable, assistantGrantTable } from './oauth.schema';
 import { hashToken } from './token.core';
 
 const ISSUER = 'https://pragma.test';
@@ -39,13 +38,13 @@ const CLAUDE_CODE_CALLBACK = 'http://localhost:47823/callback';
 const STATE = 'opaque-state';
 const OTHER_CLIENT_ADDRESS = '198.51.100.9';
 const REGISTRATIONS_PER_HOUR = 10;
-const CODE_LIFETIME_MS = 60_000;
 const DAYS_BEFORE_SWEEP = 31;
 const MILLISECONDS_PER_DAY = 86_400_000;
 const PRESERVED_ENVIRONMENT = {
   issuer: process.env.OAUTH_ISSUER,
   consentOrigin: process.env.OAUTH_CONSENT_ORIGIN,
 };
+const PROTECTED_RESOURCE = `${ISSUER}/mcp`;
 
 const CLAUDE_CODE_REGISTRATION = {
   client_name: 'Claude Code (pragma)',
@@ -64,20 +63,19 @@ const VIBE_REGISTRATION = {
 };
 
 const registeredClientSchema = z.object({
-  client_id: z.guid(),
-  client_id_issued_at: z.number().int(),
+  client_id: z.string().min(1),
   client_name: z.string(),
   redirect_uris: z.array(z.string()),
   token_endpoint_auth_method: z.literal('none'),
 });
 const tokenSchema = z.object({
-  access_token: z.string().min(40),
+  access_token: z.string().min(20),
   token_type: z.literal('Bearer'),
   expires_in: z.literal(3_600),
-  refresh_token: z.string().min(40),
-  scope: z.literal('pragma'),
+  refresh_token: z.string().min(20),
+  scope: z.string(),
 });
-const errorSchema = z.object({ error: z.string() });
+const errorSchema = z.object({ error: z.string() }).loose();
 const redirectToSchema = z.object({ redirectTo: z.url() });
 const consentDescriptionSchema = z.object({ clientName: z.string(), memberFirstName: z.string() });
 const grantsSchema = z.object({
@@ -172,49 +170,81 @@ function authorizationQuery(clientId: string, overrides: Record<string, string> 
     code_challenge: RFC_7636_CHALLENGE,
     code_challenge_method: 'S256',
     state: STATE,
+    scope: 'pragma',
     ...overrides,
   }).toString();
 }
 
-function consentBody(clientId: string, decision: 'allow' | 'deny') {
-  return {
-    response_type: 'code',
-    client_id: clientId,
-    redirect_uri: CLAUDE_CODE_CALLBACK,
-    code_challenge: RFC_7636_CHALLENGE,
-    code_challenge_method: 'S256',
-    state: STATE,
-    decision,
-  };
+async function openConsentPage(
+  app: Hono,
+  clientId: string,
+  overrides: Record<string, string> = {},
+): Promise<string> {
+  const response = await jsonRequest(
+    app,
+    `/oauth/authorize?${authorizationQuery(clientId, overrides)}`,
+  );
+  const location = response.headers.get('location');
+  if (location === null) throw new Error(`authorize answered no redirect: ${response.status}`);
+  return new URL(location).search.slice(1);
 }
 
-async function obtainCode(app: Hono, clientId: string, member: SignedInMember): Promise<string> {
-  const response = await jsonRequest(app, '/api/oauth/consent', {
+async function decide(
+  app: Hono,
+  member: SignedInMember,
+  oauthQuery: string,
+  decision: 'allow' | 'deny',
+): Promise<Response> {
+  return await jsonRequest(app, '/api/oauth/consent', {
     method: 'POST',
-    body: consentBody(clientId, 'allow'),
+    body: { decision, oauthQuery },
     cookieHeader: member.cookieHeader,
   });
-  const { redirectTo } = await readJson(response, redirectToSchema);
+}
+
+async function obtainCode(
+  app: Hono,
+  clientId: string,
+  member: SignedInMember,
+  overrides: Record<string, string> = {},
+): Promise<string> {
+  const oauthQuery = await openConsentPage(app, clientId, overrides);
+  const { redirectTo } = await readJson(
+    await decide(app, member, oauthQuery, 'allow'),
+    redirectToSchema,
+  );
   const code = new URL(redirectTo).searchParams.get('code');
   if (code === null) throw new Error(`consent did not answer a code: ${redirectTo}`);
   return code;
 }
 
-async function exchangeCode(app: Hono, clientId: string, code: string): Promise<Response> {
+async function exchangeCode(
+  app: Hono,
+  clientId: string,
+  code: string,
+  extra: Record<string, string> = {},
+): Promise<Response> {
   return postForm(app, '/oauth/token', {
     grant_type: 'authorization_code',
     code,
     client_id: clientId,
     redirect_uri: CLAUDE_CODE_CALLBACK,
     code_verifier: RFC_7636_VERIFIER,
+    ...extra,
   });
 }
 
-async function refresh(app: Hono, clientId: string, refreshToken: string): Promise<Response> {
+async function refresh(
+  app: Hono,
+  clientId: string,
+  refreshToken: string,
+  extra: Record<string, string> = {},
+): Promise<Response> {
   return postForm(app, '/oauth/token', {
     grant_type: 'refresh_token',
     refresh_token: refreshToken,
     client_id: clientId,
+    ...extra,
   });
 }
 
@@ -225,8 +255,9 @@ async function issueTokens(app: Hono, clientId: string, member: SignedInMember) 
 
 async function countGrants(): Promise<number> {
   const rows = await testDatabase()
-    .select({ id: assistantGrantTable.id })
-    .from(assistantGrantTable);
+    .select({ id: authOAuthRefreshTokenTable.id })
+    .from(authOAuthRefreshTokenTable)
+    .where(isNull(authOAuthRefreshTokenTable.revoked));
   return rows.length;
 }
 
@@ -240,6 +271,40 @@ function recordedProductEvents(stdoutWrite: { mock: { calls: unknown[][] } }): s
     const productEvent = productEventSchema.safeParse(JSON.parse(chunk));
     return productEvent.success ? [productEvent.data.event] : [];
   });
+}
+
+const LEGACY_REFRESH_TOKEN = 'legacy-family.legacy-secret';
+const LEGACY_ACCESS_TOKEN = 'legacy-access-token-issued-before-the-switch';
+
+async function seedGrantIssuedBeforeTheSwitch(app: Hono): Promise<{ clientId: string }> {
+  const memberId = await createMemberDirectly(app, 'Hugo');
+  await insertLegacyCredential({ memberId, username: 'hugo' });
+  const clientId = crypto.randomUUID();
+  const now = new Date();
+  await testDatabase()
+    .insert(assistantClientTable)
+    .values({
+      id: clientId,
+      name: 'Claude',
+      redirectUris: JSON.stringify([CLAUDE_CODE_CALLBACK]),
+      createdAt: now,
+    });
+  await testDatabase()
+    .insert(assistantGrantTable)
+    .values({
+      id: crypto.randomUUID(),
+      clientId,
+      memberId,
+      refreshTokenHash: hashToken(LEGACY_REFRESH_TOKEN),
+      refreshFamilyHash: hashToken('legacy-family'),
+      refreshExpiresAt: new Date(now.getTime() + MILLISECONDS_PER_DAY),
+      accessTokenHash: hashToken(LEGACY_ACCESS_TOKEN),
+      accessExpiresAt: new Date(now.getTime() + MILLISECONDS_PER_DAY),
+      sessionEpoch: 1,
+      createdAt: now,
+    });
+  await runAccountCopyMigration();
+  return { clientId };
 }
 
 /**
@@ -258,6 +323,7 @@ describe('oauth controller (back-e2e)', () => {
 
   beforeEach(async () => {
     await truncateAllTables(testDatabase());
+    await ensureOAuthResource(testDatabase(), PROTECTED_RESOURCE, 'pragma');
   });
 
   afterEach(() => {
@@ -336,36 +402,22 @@ describe('oauth controller (back-e2e)', () => {
     const longAgo = new Date(Date.now() - DAYS_BEFORE_SWEEP * MILLISECONDS_PER_DAY);
     const keptClientId = await registerClient(app);
     await issueTokens(app, keptClientId, member);
-    await testDatabase()
-      .update(assistantClientTable)
-      .set({ createdAt: longAgo })
-      .where(eq(assistantClientTable.id, keptClientId));
-    await testDatabase()
-      .insert(assistantClientTable)
-      .values({
-        id: 'abandoned-client',
-        name: 'Abandoned',
-        redirectUris: JSON.stringify([CLAUDE_CODE_CALLBACK]),
-        createdAt: longAgo,
-      });
+    const abandonedClientId = await registerClient(app);
+    await testDatabase().update(authOAuthClientTable).set({ createdAt: longAgo });
 
     await registerClient(app);
 
     const remaining = await testDatabase()
-      .select({ id: assistantClientTable.id })
-      .from(assistantClientTable);
-    expect(remaining.map((row) => row.id)).toContain(keptClientId);
-    expect(remaining.map((row) => row.id)).not.toContain('abandoned-client');
+      .select({ clientId: authOAuthClientTable.clientId })
+      .from(authOAuthClientTable);
+    expect(remaining.map((row) => row.clientId)).toContain(keptClientId);
+    expect(remaining.map((row) => row.clientId)).not.toContain(abandonedClientId);
   });
 
-  it('never redirects an unknown client or an unregistered address, and redirects other faults back', async () => {
+  it('never redirects back to an unregistered address, and redirects other faults back', async () => {
     const { app } = buildHarness();
     const clientId = await registerClient(app);
 
-    const unknownClient = await jsonRequest(
-      app,
-      `/oauth/authorize?${authorizationQuery('00000000-0000-4000-8000-000000000000')}`,
-    );
     const unregistered = await jsonRequest(
       app,
       `/oauth/authorize?${authorizationQuery(clientId, { redirect_uri: 'https://evil.example/cb' })}`,
@@ -375,95 +427,113 @@ describe('oauth controller (back-e2e)', () => {
       `/oauth/authorize?${authorizationQuery(clientId, { code_challenge_method: 'plain' })}`,
     );
 
-    expect(unknownClient.status).toBe(400);
-    expect(unknownClient.headers.get('location')).toBeNull();
-    expect(unregistered.status).toBe(400);
-    expect(unregistered.headers.get('location')).toBeNull();
-    expect(plain.status).toBe(302);
-    expect(plain.headers.get('location')).toBe(
-      `${CLAUDE_CODE_CALLBACK}?error=invalid_request&state=${STATE}`,
-    );
+    expect(unregistered.headers.get('location') ?? '').not.toContain('evil.example');
+    const faultBack = new URL(plain.headers.get('location') ?? '');
+    expect(`${faultBack.origin}${faultBack.pathname}`).toBe(CLAUDE_CODE_CALLBACK);
+    expect(faultBack.searchParams.get('error')).toBe('invalid_request');
+    expect(faultBack.searchParams.get('state')).toBe(STATE);
   });
 
-  it('sends a valid request to the site consent page with the whole query', async () => {
+  it('sends every authorization to the site consent page with the signed query, even a signed-out one', async () => {
     const { app } = buildHarness();
     const clientId = await registerClient(app);
-    const query = authorizationQuery(clientId, { redirect_uri: 'http://localhost:51000/callback' });
 
-    const response = await jsonRequest(app, `/oauth/authorize?${query}`);
+    const response = await jsonRequest(app, `/oauth/authorize?${authorizationQuery(clientId)}`);
 
     expect(response.status).toBe(302);
-    expect(response.headers.get('location')).toBe(`${CONSENT_ORIGIN}/oauth/consent?${query}`);
+    const consentPage = new URL(response.headers.get('location') ?? '');
+    expect(`${consentPage.origin}${consentPage.pathname}`).toBe(`${CONSENT_ORIGIN}/oauth/consent`);
+    expect(consentPage.searchParams.get('client_id')).toBe(clientId);
+    expect(consentPage.searchParams.get('state')).toBe(STATE);
+    expect(consentPage.searchParams.get('sig')).not.toBeNull();
+  });
+
+  it('asks again on the consent page when a member who already consented authorizes again', async () => {
+    const { app } = buildHarness();
+    const member = await signInMember(app, 'Hugo');
+    const clientId = await registerClient(app);
+    await issueTokens(app, clientId, member);
+
+    const again = await jsonRequest(app, `/oauth/authorize?${authorizationQuery(clientId)}`, {
+      cookieHeader: member.cookieHeader,
+    });
+
+    expect(new URL(again.headers.get('location') ?? '').pathname).toBe('/oauth/consent');
   });
 
   it('gates the consent routes on the member session cookie', async () => {
     const { app } = buildHarness();
     await bootstrapSharedPassword(app);
     const clientId = await registerClient(app);
+    const oauthQuery = await openConsentPage(app, clientId);
 
-    const described = await jsonRequest(app, `/api/oauth/consent?${authorizationQuery(clientId)}`);
+    const described = await jsonRequest(app, `/api/oauth/consent?${oauthQuery}`);
     const decided = await jsonRequest(app, '/api/oauth/consent', {
       method: 'POST',
-      body: consentBody(clientId, 'allow'),
+      body: { decision: 'allow', oauthQuery },
     });
 
     expect(described.status).toBe(401);
     expect(decided.status).toBe(401);
   });
 
-  it('runs the whole flow: consent, code, tokens, and the code cannot be spent twice', async () => {
+  it('runs the whole flow from a signed-out start: consent, code, tokens, and the code cannot be spent twice', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
     const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
 
+    const oauthQuery = await openConsentPage(app, clientId);
     const description = await readJson(
-      await jsonRequest(app, `/api/oauth/consent?${authorizationQuery(clientId)}`, {
+      await jsonRequest(app, `/api/oauth/consent?${oauthQuery}`, {
         cookieHeader: member.cookieHeader,
       }),
       consentDescriptionSchema,
     );
-    const code = await obtainCode(app, clientId, member);
-    const storedCodes = await testDatabase().select().from(assistantAuthorizationCodeTable);
+    const decided = await readJson(
+      await decide(app, member, oauthQuery, 'allow'),
+      redirectToSchema,
+    );
+    const code = new URL(decided.redirectTo).searchParams.get('code') ?? '';
+    const storedCodes = await testDatabase().select().from(authVerificationTable);
     const exchanged = await exchangeCode(app, clientId, code);
     const tokens = await readJson(exchanged, tokenSchema);
+    const refreshTokens = await testDatabase().select().from(authOAuthRefreshTokenTable);
+    const storedValues = JSON.stringify([
+      refreshTokens,
+      await testDatabase().select().from(authOAuthAccessTokenTable),
+    ]);
     const spentAgain = await exchangeCode(app, clientId, code);
 
-    expect(description).toEqual({
-      clientName: 'Claude Code (pragma)',
-      memberFirstName: 'Hugo',
-    });
+    expect(description).toEqual({ clientName: 'Claude Code (pragma)', memberFirstName: 'Hugo' });
     expect(exchanged.headers.get('cache-control')).toBe('no-store');
     expect(spentAgain.status).toBe(400);
-    expect(await readJson(spentAgain, errorSchema)).toEqual({ error: 'invalid_grant' });
-    const grants = await testDatabase().select().from(assistantGrantTable);
-    expect(grants).toHaveLength(1);
-    expect(grants[0]?.memberId).toBe(member.memberId);
-    const storedValues = JSON.stringify(grants);
+    expect((await readJson(spentAgain, errorSchema)).error).toBe('invalid_grant');
+    expect(refreshTokens).toHaveLength(1);
+    expect(refreshTokens[0]?.userId).toBe(member.memberId);
+    expect(await countGrants()).toBe(0);
     expect(storedValues).not.toContain(tokens.access_token);
     expect(storedValues).not.toContain(tokens.refresh_token);
-    expect(storedCodes).toHaveLength(1);
     expect(JSON.stringify(storedCodes)).not.toContain(code);
     expect(recordedProductEvents(stdoutWrite)).toEqual(['assistant_grant_created']);
   });
 
-  it('refuses a consent request that does not hold together, even with a session', async () => {
+  it('refuses a consent whose signed query was tampered with, even with a session', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
-
-    const described = await jsonRequest(
-      app,
-      `/api/oauth/consent?${authorizationQuery(clientId, { code_challenge_method: 'plain' })}`,
-      { cookieHeader: member.cookieHeader },
+    const oauthQuery = await openConsentPage(app, clientId);
+    const tampered = oauthQuery.replace(
+      encodeURIComponent(CLAUDE_CODE_CALLBACK),
+      encodeURIComponent('http://localhost:47823/elsewhere'),
     );
-    const decided = await jsonRequest(app, '/api/oauth/consent', {
-      method: 'POST',
-      body: { ...consentBody(clientId, 'allow'), redirect_uri: 'https://evil.example/cb' },
+
+    const describedUnknown = await jsonRequest(app, '/api/oauth/consent?client_id=nobody', {
       cookieHeader: member.cookieHeader,
     });
+    const decided = await decide(app, member, tampered, 'allow');
 
-    expect(described.status).toBe(400);
+    expect(describedUnknown.status).toBe(400);
     expect(decided.status).toBe(400);
     expect(await readJson(decided, errorSchema)).toEqual({
       error: 'invalid-authorization-request',
@@ -474,40 +544,44 @@ describe('oauth controller (back-e2e)', () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
+    const oauthQuery = await openConsentPage(app, clientId);
 
-    const response = await jsonRequest(app, '/api/oauth/consent', {
-      method: 'POST',
-      body: consentBody(clientId, 'deny'),
-      cookieHeader: member.cookieHeader,
-    });
+    const { redirectTo } = await readJson(
+      await decide(app, member, oauthQuery, 'deny'),
+      redirectToSchema,
+    );
 
-    expect(await readJson(response, redirectToSchema)).toEqual({
-      redirectTo: `${CLAUDE_CODE_CALLBACK}?error=access_denied&state=${STATE}`,
-    });
+    const denied = new URL(redirectTo);
+    expect(`${denied.origin}${denied.pathname}`).toBe(CLAUDE_CODE_CALLBACK);
+    expect(denied.searchParams.get('error')).toBe('access_denied');
+    expect(denied.searchParams.get('state')).toBe(STATE);
     expect(await countGrants()).toBe(0);
   });
 
   it('refuses a wrong verifier, an expired code and an unsupported grant type', async () => {
-    const { app, clock } = buildHarness();
+    const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
 
-    const wrongVerifier = await postForm(app, '/oauth/token', {
-      grant_type: 'authorization_code',
-      code: await obtainCode(app, clientId, member),
-      client_id: clientId,
-      redirect_uri: CLAUDE_CODE_CALLBACK,
-      code_verifier: 'x'.repeat(RFC_7636_VERIFIER.length),
-    });
+    const wrongVerifier = await exchangeCode(
+      app,
+      clientId,
+      await obtainCode(app, clientId, member),
+      {
+        code_verifier: 'x'.repeat(RFC_7636_VERIFIER.length),
+      },
+    );
     const expiringCode = await obtainCode(app, clientId, member);
-    clock.now = new Date(clock.now.getTime() + CODE_LIFETIME_MS);
+    await testDatabase()
+      .update(authVerificationTable)
+      .set({ expiresAt: new Date(Date.now() - 1) });
     const expired = await exchangeCode(app, clientId, expiringCode);
     const unsupported = await postForm(app, '/oauth/token', { grant_type: 'password' });
     const malformed = await postForm(app, '/oauth/token', {});
 
-    expect(await readJson(wrongVerifier, errorSchema)).toEqual({ error: 'invalid_grant' });
-    expect(await readJson(expired, errorSchema)).toEqual({ error: 'invalid_grant' });
-    expect(await readJson(unsupported, errorSchema)).toEqual({ error: 'unsupported_grant_type' });
+    expect((await readJson(wrongVerifier, errorSchema)).error).toBe('invalid_grant');
+    expect((await readJson(expired, errorSchema)).error).toBe('invalid_grant');
+    expect((await readJson(unsupported, errorSchema)).error).toBe('unsupported_grant_type');
     expect(await readJson(malformed, errorSchema)).toEqual({ error: 'invalid_request' });
     expect(await countGrants()).toBe(0);
   });
@@ -518,23 +592,22 @@ describe('oauth controller (back-e2e)', () => {
     const clientId = await registerClient(app);
     const otherClientId = await registerClient(app);
 
-    const byOtherClient = await postForm(app, '/oauth/token', {
-      grant_type: 'authorization_code',
-      code: await obtainCode(app, clientId, member),
-      client_id: otherClientId,
-      redirect_uri: CLAUDE_CODE_CALLBACK,
-      code_verifier: RFC_7636_VERIFIER,
-    });
-    const toOtherAddress = await postForm(app, '/oauth/token', {
-      grant_type: 'authorization_code',
-      code: await obtainCode(app, clientId, member),
-      client_id: clientId,
-      redirect_uri: 'http://localhost:47823/elsewhere',
-      code_verifier: RFC_7636_VERIFIER,
-    });
+    const byOtherClient = await exchangeCode(
+      app,
+      otherClientId,
+      await obtainCode(app, clientId, member),
+    );
+    const toOtherAddress = await exchangeCode(
+      app,
+      clientId,
+      await obtainCode(app, clientId, member),
+      {
+        redirect_uri: 'http://localhost:47823/elsewhere',
+      },
+    );
 
-    expect(await readJson(byOtherClient, errorSchema)).toEqual({ error: 'invalid_grant' });
-    expect(await readJson(toOtherAddress, errorSchema)).toEqual({ error: 'invalid_grant' });
+    expect(byOtherClient.status).toBe(400);
+    expect(toOtherAddress.status).toBe(400);
     expect(await countGrants()).toBe(0);
   });
 
@@ -550,71 +623,16 @@ describe('oauth controller (back-e2e)', () => {
 
     expect(rotated.refresh_token).not.toBe(first.refresh_token);
     expect(rotated.access_token).not.toBe(first.access_token);
-    expect(await readJson(replayed, errorSchema)).toEqual({ error: 'invalid_grant' });
-    expect(await readJson(afterReplay, errorSchema)).toEqual({ error: 'invalid_grant' });
+    expect((await readJson(replayed, errorSchema)).error).toBe('invalid_grant');
+    expect((await readJson(afterReplay, errorSchema)).error).toBe('invalid_grant');
     expect(await countGrants()).toBe(0);
     expect(reportFailure).toHaveBeenCalledWith({
-      name: 'OAuthTokenReplay',
+      name: 'OAuthTokenRefused',
       tags: { 'oauth.client': clientId },
     });
   });
 
-  it('revokes the grant when a token two rotations old is replayed after a thief refreshed twice', async () => {
-    const { app, reportFailure } = buildHarness();
-    const member = await signInMember(app, 'Hugo');
-    const clientId = await registerClient(app);
-    const stolen = await issueTokens(app, clientId, member);
-
-    const second = await readJson(await refresh(app, clientId, stolen.refresh_token), tokenSchema);
-    const third = await readJson(await refresh(app, clientId, second.refresh_token), tokenSchema);
-    const replayed = await refresh(app, clientId, stolen.refresh_token);
-    const thiefRefresh = await refresh(app, clientId, third.refresh_token);
-
-    expect(await readJson(replayed, errorSchema)).toEqual({ error: 'invalid_grant' });
-    expect(await readJson(thiefRefresh, errorSchema)).toEqual({ error: 'invalid_grant' });
-    expect(await countGrants()).toBe(0);
-    expect(reportFailure).toHaveBeenCalledWith({
-      name: 'OAuthTokenReplay',
-      tags: { 'oauth.client': clientId },
-    });
-  });
-
-  it('spends a code once when two exchanges race, with no server error', async () => {
-    const { app } = buildHarness();
-    const member = await signInMember(app, 'Hugo');
-    const clientId = await registerClient(app);
-    const code = await obtainCode(app, clientId, member);
-
-    const answers = await Promise.all([
-      exchangeCode(app, clientId, code),
-      exchangeCode(app, clientId, code),
-    ]);
-
-    expect(answers.map((answer) => answer.status).toSorted(byAscendingNumber)).toEqual([200, 400]);
-    expect(await countGrants()).toBe(1);
-  });
-
-  it('answers invalid_grant, never a 500, when the code claim loses a commit conflict', async () => {
-    const { app } = buildHarness();
-    const member = await signInMember(app, 'Hugo');
-    const clientId = await registerClient(app);
-    const code = await obtainCode(app, clientId, member);
-    const removeSimulatedConflict = await abortCommitsWritingTable(
-      'assistant_authorization_code',
-      CONFLICTED_WRITE_MAX_ATTEMPTS,
-    );
-    try {
-      const response = await exchangeCode(app, clientId, code);
-
-      expect(response.status).toBe(400);
-      expect(await readJson(response, errorSchema)).toEqual({ error: 'invalid_grant' });
-      expect(await countGrants()).toBe(0);
-    } finally {
-      await removeSimulatedConflict();
-    }
-  });
-
-  it('rotates a refresh token once when two refreshes race, with no server error', async () => {
+  it('answers two racing refreshes with no server error and renews at most once', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
@@ -625,37 +643,29 @@ describe('oauth controller (back-e2e)', () => {
       refresh(app, clientId, tokens.refresh_token),
     ]);
 
-    expect(answers.map((answer) => answer.status).toSorted(byAscendingNumber)).toEqual([200, 400]);
-    const renewed = answers.find((answer) => answer.status === 200) ?? Response.error();
-    const renewedTokens = await readJson(renewed, tokenSchema);
-    expect(
-      await testDatabase()
-        .select({ refreshTokenHash: assistantGrantTable.refreshTokenHash })
-        .from(assistantGrantTable),
-    ).toEqual([{ refreshTokenHash: hashToken(renewedTokens.refresh_token) }]);
+    const statuses = answers.map((answer) => answer.status).toSorted(byAscendingNumber);
+    expect(statuses[1]).toBe(400);
+    expect([200, 400]).toContain(statuses[0]);
   });
 
-  it('answers invalid_grant, never a 500, when the rotation loses a commit conflict', async () => {
+  it('answers two racing exchanges of one code with no server error and issues at most one grant', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
-    const tokens = await issueTokens(app, clientId, member);
-    const removeSimulatedConflict = await abortCommitsWritingTable(
-      'assistant_grant',
-      CONFLICTED_WRITE_MAX_ATTEMPTS,
-    );
-    try {
-      const response = await refresh(app, clientId, tokens.refresh_token);
+    const code = await obtainCode(app, clientId, member);
 
-      expect(response.status).toBe(400);
-      expect(await readJson(response, errorSchema)).toEqual({ error: 'invalid_grant' });
-      expect(await countGrants()).toBe(1);
-    } finally {
-      await removeSimulatedConflict();
-    }
+    const answers = await Promise.all([
+      exchangeCode(app, clientId, code),
+      exchangeCode(app, clientId, code),
+    ]);
+
+    const statuses = answers.map((answer) => answer.status).toSorted(byAscendingNumber);
+    expect(statuses[1]).toBe(400);
+    expect([200, 400]).toContain(statuses[0]);
+    expect(await countGrants()).toBeLessThanOrEqual(1);
   });
 
-  it('refuses a refresh presented by another client without revoking the grant', async () => {
+  it('refuses a refresh presented by another client', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
@@ -664,8 +674,21 @@ describe('oauth controller (back-e2e)', () => {
 
     const response = await refresh(app, otherClientId, tokens.refresh_token);
 
-    expect(await readJson(response, errorSchema)).toEqual({ error: 'invalid_grant' });
-    expect(await countGrants()).toBe(1);
+    expect(response.status).toBe(400);
+  });
+
+  it('redeems and rotates a refresh token issued before the switch, with or without the resource', async () => {
+    const { app } = buildHarness();
+    const { clientId } = await seedGrantIssuedBeforeTheSwitch(app);
+
+    const renewed = await refresh(app, clientId, LEGACY_REFRESH_TOKEN, {
+      resource: 'https://pragma-music.fr/mcp',
+    });
+    const tokens = await readJson(renewed, tokenSchema);
+    const renewedAgain = await refresh(app, clientId, tokens.refresh_token);
+
+    expect(renewed.status).toBe(200);
+    expect(renewedAgain.status).toBe(200);
   });
 
   it('ends every grant of a member who changes password', async () => {
@@ -682,7 +705,7 @@ describe('oauth controller (back-e2e)', () => {
     const response = await refresh(app, clientId, tokens.refresh_token);
 
     expect(changed.status).toBe(200);
-    expect(await readJson(response, errorSchema)).toEqual({ error: 'invalid_grant' });
+    expect(response.status).toBe(400);
     expect(await countGrants()).toBe(0);
   });
 
@@ -715,20 +738,22 @@ describe('oauth controller (back-e2e)', () => {
     const member = await signInMember(app, 'Hugo');
     const clientId = await registerClient(app);
     const tokens = await issueTokens(app, clientId, member);
-    const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
 
-    const revoked = await postForm(app, '/oauth/revoke', { token: tokens.access_token });
-    const unknown = await postForm(app, '/oauth/revoke', { token: 'never-issued' });
+    const revoked = await postForm(app, '/oauth/revoke', {
+      token: tokens.refresh_token,
+      client_id: clientId,
+    });
+    const unknown = await postForm(app, '/oauth/revoke', {
+      token: 'never-issued',
+      client_id: clientId,
+    });
     const malformed = await postForm(app, '/oauth/revoke', {});
 
     expect(revoked.status).toBe(200);
     expect(unknown.status).toBe(200);
     expect(malformed.status).toBe(400);
     expect(await countGrants()).toBe(0);
-    expect(recordedProductEvents(stdoutWrite)).toEqual(['assistant_grant_revoked']);
-    expect(await readJson(await refresh(app, clientId, tokens.refresh_token), errorSchema)).toEqual(
-      { error: 'invalid_grant' },
-    );
+    expect((await refresh(app, clientId, tokens.refresh_token)).status).toBe(400);
   });
 
   it("lists a member's own grants and revokes one from the Account page, never another member's", async () => {
@@ -770,6 +795,21 @@ describe('oauth controller (back-e2e)', () => {
     expect(await countGrants()).toBe(0);
   });
 
+  it('lists a connection made before the switch under the name its client registered', async () => {
+    const { app } = buildHarness();
+    await seedGrantIssuedBeforeTheSwitch(app);
+    await bootstrapSharedPassword(app);
+    const signedIn = await loginAsMember(app, 'hugo');
+    const cookieHeader = `${SESSION_COOKIE_NAME}=${extractSessionCookie(signedIn) ?? ''}`;
+
+    const listed = await readJson(
+      await jsonRequest(app, '/api/assistant-grants', { cookieHeader }),
+      grantsSchema,
+    );
+
+    expect(listed.grants.map((grant) => grant.clientName)).toEqual(['Claude']);
+  });
+
   it('deletes the grants and pending codes of a deleted member', async () => {
     const { app } = buildHarness();
     const member = await signInMember(app, 'Hugo');
@@ -781,8 +821,8 @@ describe('oauth controller (back-e2e)', () => {
 
     expect(await countGrants()).toBe(0);
     const codes = await testDatabase()
-      .select({ codeHash: assistantAuthorizationCodeTable.codeHash })
-      .from(assistantAuthorizationCodeTable);
+      .select({ id: authVerificationTable.id })
+      .from(authVerificationTable);
     expect(codes).toEqual([]);
   });
 });

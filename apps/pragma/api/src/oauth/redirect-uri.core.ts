@@ -19,32 +19,3 @@ export function isAcceptedRedirectUri(uri: string): boolean {
   if (url.username !== '' || url.password !== '') return false;
   return url.protocol === HTTPS_PROTOCOL || isLoopbackHttp(url);
 }
-
-function isSameLoopbackAddressOnAnyPort(requested: URL, registered: string): boolean {
-  const registeredUrl = parseUrlOrNull(registered);
-  if (registeredUrl === null || !isLoopbackHttp(registeredUrl)) return false;
-  return (
-    requested.hostname === registeredUrl.hostname &&
-    requested.pathname === registeredUrl.pathname &&
-    requested.search === registeredUrl.search
-  );
-}
-
-export function isRegisteredRedirectUri(requested: string, registered: readonly string[]): boolean {
-  if (!isAcceptedRedirectUri(requested)) return false;
-  if (registered.includes(requested)) return true;
-  const requestedUrl = new URL(requested);
-  if (!isLoopbackHttp(requestedUrl)) return false;
-  return registered.some((candidate) => isSameLoopbackAddressOnAnyPort(requestedUrl, candidate));
-}
-
-export function buildRedirectLocation(
-  redirectUri: string,
-  parameters: Readonly<Record<string, string | undefined>>,
-): string {
-  const url = new URL(redirectUri);
-  for (const [name, value] of Object.entries(parameters)) {
-    if (value !== undefined) url.searchParams.set(name, value);
-  }
-  return url.toString();
-}
