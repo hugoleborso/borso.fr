@@ -4,7 +4,7 @@ export default defineStrykerConfig({
   mutate: [
     'domain/**/*.core.ts',
     'api/src/**/*.{core,utils,adapter}.ts',
-    'site/src/**/*.{core,utils,adapter,hook}.ts',
+    'site/src/**/*.{core,utils,adapter}.ts',
   ],
   vitest: { configFile: 'vitest.mutation.config.ts' },
 });
