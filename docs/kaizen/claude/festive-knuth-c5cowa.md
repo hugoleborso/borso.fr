@@ -19,3 +19,8 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-19 11:51] `hook:spec-brief-runs-a-skill` a brief names a spec but no skill that reads it (where: Agent)
 - [2026-12-19 11:52] `hook:spec-brief-runs-a-skill` a brief names a spec but no skill that reads it (where: Agent)
 - [2026-12-19 11:52] `main` a brief asking an agent for mockups of a spec's interface was refused twice; the accepted skill list holds no design skill (where: scripts/hooks/checks/spec-brief-runs-a-skill.core.ts:6)
+- [2026-12-19 12:06] `mockups-v2` TARGET_SELECTION_REQUIRED: no apps/archipel exists, so the launcher lists other apps and loads no context (where: impeccable context (skill launcher))
+- [2026-12-19 12:06] `mockups-v2` brief asked for A1-tour.dc.html as entry; the type text asks for Main.dc.html (where: Design type SKILL.md 'name the first artboard Main.dc.html')
+- [2026-12-19 12:16] `main` the operator called the second mockups hideous and far too simple; the brief had turned his words 'pas assez clean' into 'far fewer elements on screen' and removed ports, opponent names, card counts and awards (where: operator's answer on the three directions, artifact RySvigJuSpo13hTyhX9v5Q)
+- [2026-12-19 12:29] `mockups-v3` 403 Forbidden served by nginx on kenney.nl (where: https://kenney.nl/assets/hexagon-pack)
+- [2026-12-19 12:29] `mockups-v3` 403 GitHub path not available, sessions are bound to their configured repositories (where: https://github.com/KenneyNL)

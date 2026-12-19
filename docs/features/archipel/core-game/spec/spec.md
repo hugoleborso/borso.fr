@@ -113,7 +113,7 @@ Error cases:
 
 | ADR | Decision | What it constrains downstream |
 |---|---|---|
-| to write | Better Auth carries accounts (anonymous, Google, passkey, e-mail and password) | New dependency. Its tables must work on Aurora DSQL, proven by a prototype before the ADR is accepted |
+| `2026-12-19T1234-better-auth-carries-every-app-account`, written on branch `claude/better-auth-migration`, not on this branch yet | Better Auth carries accounts (anonymous, Google, passkey, e-mail and password) | New dependency. Reported by the migration session for Better Auth 1.7.31 on DSQL, to verify here before relying on it: its three foreign keys must be removed, `jsonb` and `text[]` plugin columns must be stored as text, every user needs a unique non-null e-mail (an anonymous seat needs a placeholder one), and deleting a user leaves its passkeys behind |
 | to write | Amazon SES sends account e-mails | Domain identity in `infra/shared`, sandbox exit in `docs/operator-backlog/ses-production-access-for-archipel.md` |
 | to write | A game is a seeded action log reduced by pure rules, with a revision per game | Every rule is a pure function in `apps/archipel/domain/`. Bots, replay and tests read the same reducer |
 | to write | Clients wake the server at each deadline, the server alone decides | No scheduler and no always-on process. One request per action, to stay under the 10 concurrent runs of a function |
