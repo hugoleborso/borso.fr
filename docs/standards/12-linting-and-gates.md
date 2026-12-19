@@ -456,6 +456,21 @@ review.
   finding from months earlier. Adding a report is the point; changing one is
   not. It reads the index on commit and a branch range in CI, because a runner
   has nothing staged.
+- `script:scripts/pr/check-feature-records.ts` fails a pull request that
+  changes code under `apps/<app>/api/` or `apps/<app>/site/` when its branch
+  does not add or change a `spec/spec.md` and the matching reports under
+  `docs/features/<app>/` or `docs/features/meta/`: a technical-validation
+  report for any of that code, and a visual-validation report as well for a
+  site. It asks for no `plan/plan.md`, because a `/route` Tier 1 change walks
+  its spec and writes none. The newest technical report must name, on its
+  `Reviewed:` line, a commit that is an ancestor of the head. A file whose comments alone changed
+  is not counted, and neither is a site test or a site markdown file. It runs
+  in CI only, in the `commitlint` job. A pre-push refusal would strand
+  unvalidated work in a hosted container that is lost when it stops. The hook
+  `scripts/hooks/checks/api-change-needs-validation.core.ts` refuses the
+  missing report when Claude Code opens the pull request, and both read
+  `scripts/pr/feature-records.core.ts`. The check reads no verdict, because a
+  branch gets two rounds and the operator decides what a second FAIL becomes.
 - `script:scripts/check-no-racy-pipelines.sh` fails a `set -o pipefail` script
   that pipes a directory walk into `head` or `grep -q`. The consumer closes the
   pipe first and the producer's write error fails the script, and whether that
@@ -512,6 +527,11 @@ review.
   refuses both — as it refused an earlier draft of this very sentence. Naming
   a retired tool in prose is what an ADR and a dantotsu are for. It skips
   itself, saying so, when `node_modules/.bin` is absent.
+- `script:scripts/docs/check-skill-size.ts` fails a `.claude/skills/<name>/SKILL.md`
+  over the limit `scripts/docs/skill-size.core.ts` holds, on commit and in CI.
+  A skill is loaded whole, so every line of it is paid at each use, and a rule
+  a script, a hook or a gate can hold belongs there. A vendored skill, whose
+  folder holds a `PROVENANCE.md`, is not read.
 - `script:scripts/check-non-module-scripts.sh` fails an application's HTML
   carrying a `<script src>` without `type="module"`, which ships un-bundled and
   404s.

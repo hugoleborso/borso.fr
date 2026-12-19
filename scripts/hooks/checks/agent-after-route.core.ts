@@ -2,7 +2,7 @@
 import { type Check, type HookInput, type HookWorld, PASS, refuse } from '../check.core.ts';
 
 const FRAMING_SKILL_IN_TRANSCRIPT =
-  /"skill": ?"(route|specification|tech-lead-orchestrator|feature-pipeline|after-task-kaizen)"|<command-name>\/(route|specification|tech-lead-orchestrator|feature-pipeline|after-task-kaizen)<\/command-name>/u;
+  /"skill": ?"(route|specification|feature-pipeline|after-task-kaizen)"|<command-name>\/(route|specification|feature-pipeline|after-task-kaizen)<\/command-name>/u;
 
 const ADDED_SPEC_PATTERN = 'docs/features/*/*/spec/spec.md';
 

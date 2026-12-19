@@ -19,7 +19,7 @@ You are not a fact checker. Check a fact only when a conclusion of the entry res
 
 Read these once, in full, before the first entry.
 
-- `.claude/skills/dantotsu/standard.md`: the Theodo Academy standard, the 4M, the lessons of the simulators and the agentic template's checkpoints.
+- `.claude/skills/dantotsu/standard.md`: the Theodo Academy standard, the 4M and the lessons of the simulators.
 - `.claude/skills/dantotsu/SKILL.md`, section *The entry*.
 - `docs/dantotsus/README.md`, for the eradication ladder.
 
@@ -57,10 +57,8 @@ Check a fact only when the chain, the root cause or the eradication depends on i
 
 ## Procedure
 
-1. Read the standard, as above.
-2. For each entry, read it in full, then answer the three questions in order.
-3. Use `git show`, `git log`, `git grep`, `grep` and `Read` to dig. `gh` answers only `gh api -X GET search/...` here.
-4. Log friction as it happens with `scripts/kaizen.sh --from dantotsu-reviewer --where "<command, URL or file:line>" "<what you saw>"`.
+- `gh` answers only `gh api -X GET search/...` here, so dig with `git show`, `git log`, `git grep` and `grep`.
+- Log friction as it happens with `scripts/kaizen.sh --from dantotsu-reviewer --where "<command, URL or file:line>" "<what you saw>"`.
 
 ## Report format
 

@@ -1,4 +1,4 @@
-import { TEST_FILE_PATTERN } from '../../../scripts/test-file.core.js';
+import { TEST_FILE_PATTERN } from '../test-file.core.js';
 export type BlueprintProject = 'api' | 'site' | 'domain' | 'cdk' | 'infra' | 'shared' | 'tooling';
 
 const API_PATH_SEGMENT = '/api/src/';

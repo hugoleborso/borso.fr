@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { inferLayer } from '../../.claude/skills/blueprint/blueprint-utils.js';
+import { inferLayer } from '../blueprints/blueprint-utils.js';
 import { REPOSITORY_ROOT, readDantotsuCorpus } from './dantotsu-corpus';
 import {
   FRONT_END_APPS,
@@ -68,7 +68,24 @@ function selectSentry(
   return { kind: 'ok', value: sentry.value[range.id] };
 }
 
+const HELP_FLAG = '--help';
+function printHelp(): void {
+  process.stdout.write(
+    [
+      'Builds the datasets the 3S board reads, so the board is data plus a static page and',
+      'nothing generated is committed. It reads CloudWatch and pnpm audit itself. Every other',
+      'source arrives in a snapshot file a session collects, because a session holds the',
+      'access CI lacks. A source it cannot read is reported and left out, never guessed.',
+      '',
+    ].join('\n'),
+  );
+}
+
 function main(): void {
+  if (process.argv.includes(HELP_FLAG)) {
+    printHelp();
+    return;
+  }
   const { values } = parseArgs({
     options: { snapshot: { type: 'string' }, output: { type: 'string' } },
   });

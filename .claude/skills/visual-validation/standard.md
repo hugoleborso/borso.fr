@@ -14,14 +14,6 @@ do what the spec says, edge cases the implementer never tried, and a layout
 right only at the developer's resolution. A failing one halts the push. There
 is no half-credit.
 
-## Why standalone
-
-The agent that implemented a feature, asked to validate it, finds it fine. The
-validator runs in a fresh Agent invocation with no chat history, no
-implementation summary and no narrative pressure. The dedicated agent's
-definition carries the rules, which is why `general-purpose` is never
-dispatched.
-
 ## Why the row rules exist
 
 - **One row per artefact.** The band's panel in `pragma`'s audience-voting spec
@@ -47,17 +39,6 @@ dispatched.
   the golden images are checked in. Design-bundle fidelity is the exception
   the agent describes.
 
-## Verdict semantics
-
-One tag per assertion:
-
-- **PASS**: observed to hold, with a screenshot or a deterministic check in
-  the row.
-- **FAIL**: observed not to hold, with the screenshot or the contradicting
-  value.
-- **UNVERIFIABLE**: not concrete enough to test, or a tooling limit prevents
-  observing the state, with a one-line note.
-
 ## Where evidence lives
 
 The report is always committed. No screenshot is, per
@@ -69,8 +50,8 @@ refuses one under `docs/` in pre-commit and CI.
 - **A screenshot a FAIL row references goes to the orphan branch `screenshots/<branch>`**,
   through `scripts/pr/publish-screenshots.sh`. A FAIL report without the screenshot it
   references is unrebuttable, and that branch keeps it as long as the branch lives.
-- **Every other screenshot waits in the gitignored `.pending-upload/`**, then `/open-pr`
-  publishes it to the previews CDN, which expires it after 60 days. The report cites it by its
+- **Every other screenshot waits in the gitignored `.pending-upload/`**, then
+  `scripts/pr/publish-screenshots.sh --pr` publishes it to the previews CDN, which expires it after 60 days. The report cites it by its
   published URL, never by a local path.
 
 **When the CDN upload is denied, publish everything to the orphan branch.** A denial is not a

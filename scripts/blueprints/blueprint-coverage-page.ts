@@ -1,4 +1,4 @@
-import { escapeHtml } from '../../../scripts/quality/quality-page.core.js';
+import { escapeHtml } from '../quality/quality-page.core.js';
 
 export interface CoverageBucket {
   readonly application: string;

@@ -14,15 +14,9 @@ than a merge. Anything specific to this repository goes in the present file.
 every `SKILL.md` under `.claude/skills/`, `CLAUDE.md`, and anything under
 `docs/standards/` that an agent reads while writing code.
 
-[`plain-writing`](../plain-writing/SKILL.md) governs prose a person reads,
-which means commit bodies, pull request descriptions, the dantotsus, and the
-architecture decision records.
-
-The two agree on pruning and on single sources of truth. They disagree on
-sentence shape, because `plain-writing` asks for longer explanatory sentences
-and `writing-for-agents` asks for the fewest tokens that change behaviour.
-When a document has both audiences, follow `writing-for-agents` for the
-instruction lines and `plain-writing` for the surrounding explanation.
+The *Writing* section of `CLAUDE.md` governs prose a person reads, which means
+commit bodies, pull request descriptions, the dantotsus, and the architecture
+decision records.
 
 ## This repository's constraint on skills
 

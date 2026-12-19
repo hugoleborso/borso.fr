@@ -4,6 +4,19 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { selectOperatorMessages } from './operator-messages.core';
 
+if (process.argv.includes('--help')) {
+  process.stdout.write(
+    [
+      'Prints what the operator typed in this session, with the time of each message. A',
+      'post-merge sweep reads it because the friction log holds only what the session chose',
+      'to write down. Only the session itself can read its transcript, so a sweep that runs',
+      'elsewhere needs this output committed on its branch first.',
+      '',
+    ].join('\n'),
+  );
+  process.exit(0);
+}
+
 const sessionId = process.env.CLAUDE_CODE_SESSION_ID;
 if (sessionId === undefined) {
   process.stderr.write(

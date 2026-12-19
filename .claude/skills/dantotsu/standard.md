@@ -1,9 +1,7 @@
 # Dantotsu — Radical Quality Improvement (the standard)
 
-This is the canonical Dantotsu standard, kept here verbatim so the
-agent's behaviour stays anchored to it. The
-[`SKILL.md`](./SKILL.md) summarises and adapts; this file is the
-reference.
+The Dantotsu standard. [`SKILL.md`](./SKILL.md) adapts it and holds each
+section's checkpoints.
 
 ## Intent
 
@@ -27,32 +25,7 @@ reference.
 | Including lots of unnecessary context | If it's poorly written, it's poorly understood. Allowing wordy explanations misses the opportunity for clarity and sharp thinking. |
 | Facilitating Dantotsu like a courtroom where the developer must justify their mistake | Developers will prefer to avoid these sessions |
 
-## Key challenges
-
-- Overcoming developer resistance or ego — helping them acknowledge mistakes without discouraging them
-- Finding time despite delivery pressures
-- Conducting the analysis when the defect is old
-
 ## How-to
-
-### 0. Pick a Defect
-
-To get started, schedule dedicated time slots several times per week
-to run a root cause analysis.
-
-Before each session, choose a specific defect to work on.
-
-At the beginning, pick a **simple defect**:
-- The gap is obvious
-- The developer who introduced the defect is available
-- You have the full setup to reproduce the issue and dig into it
-
-A good first example: a crash during validation in a staging
-environment.
-
-Once the gesture becomes familiar, you can analyze defects seen in
-production and **skip the dedicated slot** by doing it in real time
-throughout the day.
 
 ### 1. Identify the User-Facing Defect
 
@@ -60,8 +33,8 @@ Add a visual that shows both the problematic situation and the
 expected normal outcome.
 
 Some tips:
-- Take a screenshot (cmd+shift+4) and annotate the difference vs.
-  the expected behavior
+- Take a screenshot and annotate the difference vs. the expected
+  behavior
 - If the bug has already been fixed, you can reproduce it by
   reverting the fix or checking out an earlier commit
 
@@ -179,9 +152,6 @@ detection failure causes.
   staging)
 - Clean up excessive alerts to avoid developer fatigue
 
-If a major refactor or technical change is required, ask for support
-(from your EM or principal tech) to negotiate with the client.
-
 The core tool for eradication is to tell the Dantotsu story — walk
 through these steps with everyone who might make the same mistake.
 
@@ -190,13 +160,9 @@ through these steps with everyone who might make the same mistake.
 Use **Weak Point Management** to track recurring patterns and defect
 categories.
 
-In this repository, an entry joins that map through its front matter:
-`zone:` is where the defect lived, `weak-point:` names an engaged weak
-point from `docs/quality/weak-points.md`, and `recurs:` names the entry it
-repeats. `scripts/quality/weak-points.ts` draws the map and the weekly
-count from those fields, and `scripts/quality/check-dantotsu-front-matter.ts`
-refuses an entry that leaves them unusable. The *Front matter* section of
-[`SKILL.md`](./SKILL.md#front-matter) gives the rules for each field.
+In this repository, an entry joins that map through its `zone:`,
+`weak-point:` and `recurs:` front matter, which
+[`SKILL.md`](./SKILL.md#front-matter) describes.
 
 ## Reframes
 
@@ -316,28 +282,3 @@ they teach, condensed:
 - Sharing the knowledge alone is acceptable for a genuine one-off. Watch the
   weak point if it comes back.
 - A fix too large for the team is escalated, not dropped.
-
-## The agentic template's checkpoints
-
-The Future of Software guild's template for dantotsus written with an agent
-adds these checkpoints to the standard.
-
-- **General:** hyper concise and readable by a person, short sentences,
-  nothing superfluous. The template is kept as is, with the same headings and
-  no added section. The title describes the problem, not the solution. Proof
-  images sit in collapsed blocks to keep the entry short.
-- **User impact:** describes the problem without the solution, in the text
-  and the visuals. Visual proof of what the user saw against what they should
-  have seen. Exact numbers, citing who measured them.
-- **Causal chain:** cascading bullets, each nested under the point it
-  explains. It reads with "Why?" between each point. One branch per cause when
-  several combine. Each point is a fact that happened, never the absence of a
-  solution. Ideally a causal diagram.
-- **Root cause of occurrence:** names the real misconception, not an element
-  of the context. States the fact, without "we did not know", which is
-  implicit and names nobody. Sourced, with a link, a quotation and a capture.
-- **Eradication:** not a to-do list, but the mechanism that guarantees the
-  problem never returns, such as an automated test in the repository. The
-  mechanism was tried, at least locally. Similar instances were searched and
-  listed. "Eradicated" only if no problem of the same type can recur, not just
-  this one.
