@@ -21,6 +21,7 @@
     "typecheck:tooling": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@aws/dsql-lint": "0.2.22",
     "@commitlint/cli": "^19.6.0",
     "@commitlint/config-conventional": "^19.6.0",
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",

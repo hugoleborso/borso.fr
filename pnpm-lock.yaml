@@ -207,6 +207,9 @@ importers:
 
   .:
     devDependencies:
+      '@aws/dsql-lint':
+        specifier: 0.2.22
+        version: 0.2.22
       '@commitlint/cli':
         specifier: ^19.6.0
         version: 19.8.1(@types/node@24.19.2)(typescript@7.0.2)
@@ -1606,6 +1609,40 @@ packages:
   '@aws-sdk/xml-builder@3.972.45':
     resolution: {integrity: sha512-sUQoJdm6x7UTNYZmHFG+gBiV7A66T+e4Olc1FupTmigT0wbARd/nmLZk0/KkC4qi9YXHE6RaALGiSZf0iETinQ==}
     engines: {node: '>=20.0.0'}
+
+  '@aws/dsql-lint-darwin-arm64@0.2.22':
+    resolution: {integrity: sha512-B0jHmq8PNIkFLnSq2hguMX8IqgrUyJBQKgpElmgvxz8cRZUUCSSwRhuu+Yy5IfucRb3Ign40gj6C18ldYza2qw==}
+    cpu: [arm64]
+    os: [darwin]
+    hasBin: true
+
+  '@aws/dsql-lint-darwin-x64@0.2.22':
+    resolution: {integrity: sha512-Z+tZcDAEYKwiaDEG4aMFOg0oHeeDj0s/SMPTmwol3+JN8XVcy1u5Ybh1w0FH8Kcis08LMy/t43MomkuLeAjpiQ==}
+    cpu: [x64]
+    os: [darwin]
+    hasBin: true
+
+  '@aws/dsql-lint-linux-arm64@0.2.22':
+    resolution: {integrity: sha512-hWzEjSB7P1X20RPp9gFvHMb4qoo1xBAX1YbC9lIfJmrDgNxzVaYb4Vh8l2FUHNJVJGUB0zSp0qNQhcIeyVTwLA==}
+    cpu: [arm64]
+    os: [linux]
+    hasBin: true
+
+  '@aws/dsql-lint-linux-x64@0.2.22':
+    resolution: {integrity: sha512-McsWDs2hMjpZkTHoPKTKGuC/rXtYO+pWX0TEDyD1jdDzrO0IywI1Vabw/wglCl1jEJHL/dVliJdgfpu3vjoHwQ==}
+    cpu: [x64]
+    os: [linux]
+    hasBin: true
+
+  '@aws/dsql-lint-win32-x64@0.2.22':
+    resolution: {integrity: sha512-wBD9c9wDZTb55U24YnDDcUfd03IR1HvMafleQV/Muyv6x9xF2d66ltmw0zIVjJoL9j7GEmhRFMZzS4sXq1BIng==}
+    cpu: [x64]
+    os: [win32]
+    hasBin: true
+
+  '@aws/dsql-lint@0.2.22':
+    resolution: {integrity: sha512-ygQxj4oySisWEBXeGkuOfa1sxvhW5VlO0v1+YIvQ9nWf7B+QfkhfaoaQ1LKkBrqKPG/eR7DCCvkkV/YXHPG4ew==}
+    hasBin: true
 
   '@aws/lambda-invoke-store@0.3.0':
     resolution: {integrity: sha512-sl4Bm6yiMNYrZKkqqDFWN0UfnWhlS8ivKxrYl+6t0gCLrqr8y3B2IqZZbFRkfaVVp7C/baApyh71P+LeE1A2sQ==}
@@ -8413,6 +8450,29 @@ snapshots:
     dependencies:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
+
+  '@aws/dsql-lint-darwin-arm64@0.2.22':
+    optional: true
+
+  '@aws/dsql-lint-darwin-x64@0.2.22':
+    optional: true
+
+  '@aws/dsql-lint-linux-arm64@0.2.22':
+    optional: true
+
+  '@aws/dsql-lint-linux-x64@0.2.22':
+    optional: true
+
+  '@aws/dsql-lint-win32-x64@0.2.22':
+    optional: true
+
+  '@aws/dsql-lint@0.2.22':
+    optionalDependencies:
+      '@aws/dsql-lint-darwin-arm64': 0.2.22
+      '@aws/dsql-lint-darwin-x64': 0.2.22
+      '@aws/dsql-lint-linux-arm64': 0.2.22
+      '@aws/dsql-lint-linux-x64': 0.2.22
+      '@aws/dsql-lint-win32-x64': 0.2.22
 
   '@aws/lambda-invoke-store@0.3.0': {}
 

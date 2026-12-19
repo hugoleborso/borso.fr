@@ -268,8 +268,12 @@ queue_node_check doc-links '\.md$|^D ' scripts/docs/check-doc-links.ts --staged
 
 launch_node_checks
 
-# DSQL compatibility of staged migration SQL. Rung-2 eradication of
-# docs/dantotsus/dsql-alter-table-only-add-column.md.
+# DSQL compatibility of staged migration SQL: AWS's @aws/dsql-lint, then the
+# local checks for what it passes. Rung-2 eradication of
+# docs/dantotsus/dsql-alter-table-only-add-column.md; the split is
+# docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md.
+run_check_on_files migration-sql-dsql-lint 'api/src/database/migrations/.*\.sql$' \
+  node --import ./scripts/typescript-resolve.mjs scripts/check-migration-sql-dsql-lint.ts
 run_check_on_files migration-sql 'api/src/database/migrations/.*\.sql$' \
   scripts/check-migration-sql-dsql-compat.sh
 
