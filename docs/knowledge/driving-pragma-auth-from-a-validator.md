@@ -47,6 +47,10 @@ into a brief.
 
 ## A cookie alone still lands on /login
 
+`POST /api/auth/login` takes `{ "username": ..., "password": ... }`. A body
+with `name` answers 400 without naming the field, as a validator of PR #526
+found (`usernameSchema` in `apps/pragma/api/src/auth/credentials.schema.ts`).
+
 Signing in through `POST /api/auth/login` sets the session cookie, but the site
 also reads a `localStorage` marker, `pragma.session-seen` set to `1`
 (`apps/pragma/site/src/lib/session-marker.adapter.ts`). Without it every page

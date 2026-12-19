@@ -148,7 +148,7 @@ Write exactly this layout to `report_path`:
 
 - Spec: [`../spec/spec.md`](../spec/spec.md)
 - Plan: [`../plan/plan.md`](../plan/plan.md)
-- Branch: <current branch>
+- Branch: <the branch the brief names; a worktree reports its own `worktree-agent-*` name>
 - Base: <base_ref>
 - Run at: <ISO 8601 timestamp>
 - Round: <1 | 2>

@@ -5,6 +5,8 @@ triggers:
     - 'No test files found, exiting with code 1'
     - 'ERR_PNPM_RECURSIVE_EXEC_NO_PACKAGE'
     - 'apps/\w[\w-]*/\.claude/skills'
+  commands:
+    - 'pnpm\s+exec\s+tsx\s+\.\./'
 ---
 
 # Every repo tool has a directory it expects, and says so badly
@@ -43,3 +45,8 @@ right pattern for anything this repository owns. The two that do not are
 rather than to us: `tsx` resolves the path argument against `cwd` by definition,
 and vitest's project config is per-workspace on purpose. Wrapping them would add
 a layer to maintain in exchange for a lookup that this table now answers.
+
+`pnpm exec tsx ../<path>` run from a subdirectory such as `scripts/` resolves
+the relative path from the package root, not the shell's directory, and fails
+with `ERR_MODULE_NOT_FOUND` for a path one level above the checkout (PR #526,
+`gate-from-git` agent). Run it from the repository root with the full path.
