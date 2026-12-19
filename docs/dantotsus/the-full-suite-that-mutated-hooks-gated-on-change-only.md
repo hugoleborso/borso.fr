@@ -73,19 +73,21 @@ in pragma scored 100.00 (6 killed).
 ## Eradication
 
 **Type:** DevX check (level 2). A pull request that changes a workspace's
-Stryker or mutation Vitest config, or a shared Stryker file, now runs that
-workspace's whole mutation suite instead of a dry run. A widened glob is
-scored before the merge, so it can no longer turn `main` red. The operator
-chose this over keeping the dry run on 2026-12-19, knowing such pull requests
-wait for a full run (borso-fr 3 min 9 s and banana-rush 4 min 17 s in run
-50483875764).
+`stryker.config.js` now mutates the files its new `mutate` glob selects and
+the base glob did not. Other setup changes keep the dry run. A widened glob
+is scored before the merge, so it can no longer turn `main` red.
 
-**Property kept:** the full run builds the same sandbox, so the sandbox
-failure `a-config-change-no-mutation-run-read` caught still fails the gate.
-The skip for a workspace whose changed files already ran is gone, because
-that partial run scores only those files.
+**Why not the full run:** the operator first chose a full run per changed
+config. On this pull request it ran the apps one after another and hit the
+60-minute job limit (borsouvertures alone 36 min 5 s, job 155779511181). He
+then set a 10-minute budget for the check. Only the newly selected files fit.
 
-**Proof it can fail:** with the script before this change, 5 of the 8 cases
-of `scripts/mutate-changed.test.ts` fail; with it, all 8 pass (this session).
+**Gap:** a narrowed Vitest `include` that drops a test is still only
+dry-run.
 
-**Library:** none. Stryker is already the role.
+**Proof it can fail:** the case "mutates only the files a widened mutate
+glob adds" of `scripts/mutate-changed.test.ts` fails on the full-run script
+and passes on this one (this session). On this branch, which narrows every
+glob, the gate makes 7 dry runs (a fake `pnpm` recorded the calls).
+
+**Library:** none. Node's `fs.globSync` reads the globs.

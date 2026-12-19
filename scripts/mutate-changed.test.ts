@@ -85,14 +85,14 @@ afterEach(() => {
 });
 
 describe('mutate-changed.sh on a change to the mutation setup alone', () => {
-  it('runs the whole mutation suite of the one workspace whose Vitest config changed', () => {
+  it('dry-runs the one workspace whose Vitest config changed', () => {
     const repository = createRepository();
     repository.writeFiles({ 'apps/web/vitest.config.ts': 'export default { changed: 1 };\n' });
 
     const { status, calls } = repository.mutateChanged();
 
     expect(status).toBe(0);
-    expect(calls).toEqual(['--dir apps/web exec stryker run']);
+    expect(calls).toEqual(['--dir apps/web exec stryker run --dryRunOnly']);
   });
 
   it.each(['stryker.shared.js', 'stryker-zero-test-guard.js'])(
@@ -104,14 +104,14 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
       const { calls } = repository.mutateChanged();
 
       expect(calls).toEqual([
-        '--dir . exec stryker run',
-        '--dir apps/game exec stryker run',
-        '--dir apps/web exec stryker run',
+        '--dir . exec stryker run --dryRunOnly',
+        '--dir apps/game exec stryker run --dryRunOnly',
+        '--dir apps/web exec stryker run --dryRunOnly',
       ]);
     },
   );
 
-  it('runs the whole suite of a workspace whose setup changed, even after its changed files ran', () => {
+  it('dry-runs a workspace whose setup changed, even after its changed files ran', () => {
     const repository = createRepository();
     repository.writeFiles({
       'apps/web/vitest.config.ts': 'export default { changed: 1 };\n',
@@ -126,9 +126,20 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
       /^--filter @borso-app\/web exec stryker run .*--mutate site\/src\/menu\.core\.ts$/,
     );
     expect(calls.slice(1)).toEqual([
-      '--dir apps/game exec stryker run',
-      '--dir apps/web exec stryker run',
+      '--dir apps/game exec stryker run --dryRunOnly',
+      '--dir apps/web exec stryker run --dryRunOnly',
     ]);
+  });
+
+  it('mutates only the files a widened mutate glob adds', () => {
+    const repository = createRepository();
+    repository.writeFiles({
+      'apps/web/stryker.config.js': "export default { mutate: ['site/src/**/*.hook.ts'] };\n",
+    });
+
+    const { calls } = repository.mutateChanged();
+
+    expect(calls).toEqual(['--dir apps/web exec stryker run --mutate site/src/copy.hook.ts']);
   });
 
   it('runs nothing for a Vitest config in a folder Stryker never starts in', () => {
@@ -141,14 +152,14 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
     expect(calls).toEqual([]);
   });
 
-  it('fails, naming the workspace, when its full run fails', () => {
+  it('fails, naming the workspace, when its dry run fails', () => {
     const repository = createRepository();
     repository.writeFiles({ 'apps/game/stryker.config.js': 'export default { changed: 1 };\n' });
 
     const { status, stderr } = repository.mutateChanged(1);
 
     expect(status).toBe(1);
-    expect(stderr).toContain('apps/game: full run, its mutation setup changed');
+    expect(stderr).toContain('apps/game: dry run, its mutation setup changed');
   });
 });
 
