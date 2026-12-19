@@ -20,9 +20,8 @@
 # and none is used: GitHub's merge applies none
 # (the-union-merge-only-this-checkout-could-see).
 #
-# A new log is staged with `git add`, so `git status`, `git commit -a`
-# and the merge hook's uncommitted-work check see it from its first line.
-# `git add -N` made every `git stash` on the branch fail with "not uptodate".
+# A new log is staged with `git add`, never `-N`, which makes `git stash` fail,
+# so `git status` and the merge hook's uncommitted-work check see it at once.
 #
 # `--from` names the writer, because the sweep reads differently depending on
 # who hit the friction: the same line from four different agents is a systemic

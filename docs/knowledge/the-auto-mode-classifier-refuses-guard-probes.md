@@ -10,6 +10,7 @@ triggers:
     - 'Production Reads'
     - 'Undermining Oversight'
     - 'Cloud Storage Mass Delete'
+    - 'Destructive or Unwanted Actions'
   commands:
     - 'db-read\.sh'
     - 'db:read'
@@ -153,6 +154,22 @@ policy `AI-Dev-ReadOnly-prod-agent-readers` allowing `lambda:InvokeFunction`
 on the four readers, attach it to `AI-Dev-ReadOnly`, and delete the inline
 `Prod-db-read`?"*. `docs/operator-backlog/README.md` asks for that question in its
 rules.
+
+## It can refuse the kaizen self-merge CLAUDE.md allows
+
+On 2026-12-19, the session that shipped PR #527 ran
+`gh api -X PUT repos/hugoleborso/borso.fr/pulls/527/merge` on a green
+`kaizen` pull request whose `deploy-fanout.ts` printed no application. Auto
+mode refused it as « Destructive or Unwanted Actions » (measured, that
+branch's friction log at 11:51 UTC). The operator then granted the exact
+command. CLAUDE.md's standing exception for kaizen merges is repository text,
+and the classifier did not let it stand in for the operator's word in that
+session. Earlier kaizen merges went through without a refusal logged
+(`grep -rh classifier docs/kaizen/`, this session, finds this one only).
+
+When it happens, ask the operator once, naming the pull request and the
+command, as for an IAM write. Do not reword the merge or route it through
+another tool.
 
 ## What does not work
 
