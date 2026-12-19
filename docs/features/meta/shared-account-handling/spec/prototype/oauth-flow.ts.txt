@@ -1,0 +1,34 @@
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { oauthProvider } from '@better-auth/oauth-provider';
+import { createHash, randomBytes } from 'node:crypto';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import * as schema from './oauth-schema.ts';
+const client = postgres(process.env.DATABASE_URL!);
+const sha256Hex = (t: string) => createHash('sha256').update(t).digest('hex');
+const auth = betterAuth({
+  baseURL: 'http://localhost:3000', secret: 'probe-secret-probe-secret-probe-secret',
+  database: drizzleAdapter(drizzle(client, { schema }), { provider: 'pg', schema }),
+  emailAndPassword: { enabled: true },
+  plugins: [oauthProvider({ loginPage: '/sign-in', consentPage: '/consent', disableJwtPlugin: true,
+    allowDynamicClientRegistration: true, allowUnauthenticatedClientRegistration: true,
+    scopes: ['pragma', 'offline_access'], storeTokens: { hash: (t: string) => sha256Hex(t) } })],
+});
+const call = async (path: string, init: RequestInit) => { const r = await auth.handler(new Request('http://localhost:3000/api/auth' + path, init)); const t = await r.text(); return { status: r.status, body: t }; };
+
+const reg = await call('/oauth2/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Legacy connector', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], scope: 'pragma offline_access' }) });
+console.log('register', reg.status, reg.body.slice(0, 160));
+const clientId = JSON.parse(reg.body).client_id;
+const user = await auth.api.signUpEmail({ body: { email: 'm@probe.test', password: 'probe-password-1', name: 'M' } });
+const legacy = `${randomBytes(32).toString('base64url')}.${randomBytes(32).toString('base64url')}`;
+await client`insert into oauth_refresh_token (id, token, client_id, user_id, scopes, expires_at, created_at, auth_time) values ('legacy1', ${sha256Hex(legacy)}, ${clientId}, ${user.user.id}, '["pragma","offline_access"]', now() + interval '90 days', now(), now())`;
+const body = (rt: string) => new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rt, client_id: clientId });
+const r1 = await call('/oauth2/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: body(legacy) });
+console.log('legacy refresh', r1.status, r1.body.slice(0, 220));
+const next = JSON.parse(r1.body).refresh_token;
+const r2 = await call('/oauth2/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: body(legacy) });
+console.log('replay legacy', r2.status, r2.body.slice(0, 160));
+const r3 = await call('/oauth2/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: body(next) });
+console.log('rotated token after replay', r3.status, r3.body.slice(0, 160));
+await client.end();

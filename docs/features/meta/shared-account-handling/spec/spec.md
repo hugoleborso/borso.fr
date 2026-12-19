@@ -1,0 +1,160 @@
+# Members of pragma, skull-king, talos and last-loop-lepin keep their accounts on one shared sign-in library
+
+> ⚠️ Missing Product discussion (the one-time sign-out at the switch)
+> ⚠️ Missing Designer discussion (sign-in screens unchanged)
+> ⚠️ Missing Developer discussion (invisible choices listed in the decisions table)
+
+## Perspectives confronted
+
+- [x] **Client / business**: the operator chose Better Auth on 2026-12-19 and confirmed the scope the same day: pragma, skull-king, talos and last-loop-lepin move; borsouvertures (one admin password) and banana-rush (game tokens, no accounts) stay.
+- [ ] **Product**: open. Does each member sign in once more at the switch, or does the old cookie carry over?
+- [x] **Tech-lead**: the operator chose one pull request for all four apps, and asked for `@aws/dsql-lint` as the DSQL migration gate in the same pull request (2026-12-19).
+- [ ] **Developer**: open. The invisible choices in *Questions, Options and Decisions* (username plugin, synthetic skull-king emails, talos owner user, old tables kept until a later pull request) await the operator's read.
+- [ ] **Designer**: open. Every sign-in screen keeps its look and wording.
+
+## Why
+
+Four apps carry four hand-written account systems: three passkey stacks, four signed-cookie modules, two copies of an OAuth server of about 1,000 lines each, two password hash formats (measured by reading the code, see *Gemba*). Each fix lands four times or drifts. The operator wants one mechanism, Better Auth, so a fix or a new sign-in method lands once in `packages/shared/`.
+
+- **Output metric**: a change to sign-in lands in one place. Measured out of band: the next auth fix touches `packages/shared/` and no app's own auth folder.
+- **Input metrics**:
+  - Every existing member signs in with the credential they already have: passkey, Google, or password. Zero re-enrolments, zero password resets.
+  - Every assistant connector of pragma and talos keeps answering after the switch, with no reconnect.
+  - Every migration in the repo passes `@aws/dsql-lint` and the trimmed local checker.
+
+**Gemba** (read this session, 2026-12-19):
+
+| App | Sign-in today | User id | Session | OAuth server |
+|---|---|---|---|---|
+| pragma | username + password (argon2id), passkey, shared-password recovery | uuid | stateless HMAC cookie + `session_epoch` | yes |
+| skull-king | passkey only, guests play without account | uuid | stateless HMAC cookie, `SameSite=None` | no |
+| talos | passkey only, single owner, bootstrap code, no user table | none | HMAC cookie over a `session` row | yes, consent needs a fresh passkey |
+| last-loop-lepin | Google ID token, email + password (scrypt) | text (Google `sub` or uuid) | opaque id in `account_sessions` | no |
+
+All three passkey apps store the credential ID as base64url text and the public key as raw COSE bytes (`bytea`), from `@simplewebauthn/server` 14. Better Auth's passkey plugin stores the same credential ID and the same COSE bytes as base64 text (read in `@better-auth/passkey` 1.7.31 source).
+
+## Result
+
+No screen changes. A member opens the app, signs in the way they always have, and lands where they did before. Under the hood:
+
+- Each app's API mounts one Better Auth instance built by a factory in `packages/shared/`.
+- `@aws/dsql-lint` runs on every migration in pre-commit and CI, beside a local checker trimmed to the forms the AWS linter misses.
+- **Audience:** members of the four apps, and the next maintainer.
+
+## Use cases / edge cases
+
+```mermaid
+sequenceDiagram
+  participant M as Member
+  participant S as Site
+  participant A as App API (Better Auth)
+  participant D as DSQL
+  Note over D: migration copies members, passkeys,<br/>password hashes, Google subjects,<br/>OAuth clients and grants into Better Auth tables
+  M->>S: open app
+  S->>A: sign in (passkey / Google / password)
+  A->>D: find credential copied from the old table
+  A-->>S: Better Auth session cookie
+  Note over M,S: assistant connector
+  S->>A: POST /oauth/token (old refresh token)
+  A->>D: sha256(token) matches copied grant
+  A-->>S: new access + refresh tokens
+```
+
+Happy path:
+1. A pragma member signs in with username and password. The argon2id hash copied from `member_credential` verifies.
+2. A pragma, skull-king or talos member signs in with their existing passkey. The copied credential verifies and the counter advances.
+3. A last-loop-lepin runner signs in with Google. The copied Google `sub` finds their account, same id, same registrations.
+4. A last-loop-lepin runner signs in with email and password. The copied scrypt hash verifies.
+5. A claude.ai or Le Chat connector refreshes its token on pragma or talos. The copied grant redeems, rotates, and `/mcp` answers.
+
+Edge cases:
+- A pragma member recovers a password with the band's shared password. Still works.
+- A password change in pragma ends the member's other sessions and assistant grants, as `session_epoch` does today.
+- A Google sign-in on a last-loop-lepin password account removes the password, as today (`0014`).
+- A last-loop-lepin organiser stays an organiser: the rule still reads `edition_settings.organiser_emails` and Google sign-in.
+- A skull-king guest plays without an account. Unchanged.
+- talos consent still asks for a fresh passkey, not the cookie.
+- Deleting an account removes its passkeys. Better Auth does not, without a hook (measured, prototype `pk.ts.txt`).
+- A replayed refresh token revokes its chain, as today (measured, prototype `oauth-flow.ts.txt`).
+
+Error cases:
+- A copied passkey with a wrong relying-party ID fails. The RP ID and origin of each app stay as they are.
+- A migration that DSQL rejects stops the preview deploy before prod.
+
+## Questions, Options and Decisions
+
+| Question | Options | Decision (date) |
+| --- | --- | --- |
+| Does Better Auth's Drizzle adapter work on DSQL? | prototype / give up | Works without foreign keys. Every flow passes on a foreign-key-free schema, and Better Auth deletes sessions and accounts in code (measured locally, prototype `flows.ts.txt`, 2026-12-19). Not yet applied on a real cluster; the first preview deploy is that check. |
+| How to store Better Auth's `jsonb` and `text[]` fields, which DSQL rejects? | adapter provider hack / custom Drizzle column | A `jsonText` custom column stores both as JSON text; the adapter is untouched (measured, `oauth-schema.ts.txt`, 2026-12-19). |
+| Do assistant connectors need reconnecting? | reconnect / copy grants | Copy. Better Auth's OAuth server accepts a custom token hash; with sha256 hex it redeems a refresh token our server issued, rotates it, and revokes the chain on replay (measured, `oauth-flow*.ts.txt`, 2026-12-19). |
+| Do members re-enrol passkeys? | re-enrol / copy | Copy: same credential ID, COSE bytes re-encoded as base64 (read in both sources, 2026-12-19). |
+| Do members reset passwords? | reset / custom verify | Custom verify: Better Auth's `password.verify` hook checks the stored argon2id and scrypt formats (read in `@better-auth/core` 1.7.31 types, 2026-12-19). |
+| Which apps? | four / add borsouvertures | Four (operator, 2026-12-19). |
+| One pull request or four? | one / per app | One (operator, 2026-12-19). |
+| DSQL migration gate | keep ours / AWS linter / both | Both: `@aws/dsql-lint` primary; ours keeps only `jsonb`, `DROP COLUMN`, `ALTER COLUMN … NOT NULL/DEFAULT` and partial indexes, which the AWS linter passes but our deploys failed on. AWS rules `index_async` and `index_using` are muted because the migration runner rewrites those. The AWS linter alone caught Better Auth's `text[]` columns (measured, `lint-corpus/`, 2026-12-19). Operator asked for the linter, 2026-12-19. |
+| Sign-out at the switch | everyone signs in once / bridge old cookies | **Open** (Product). |
+| pragma username sign-in | Better Auth `username` plugin / switch to email | Username plugin: members see no change, and pragma emails are optional and not unique. |
+| skull-king accounts have no email | synthetic email / require email | Synthetic `<id>@skull-king.invalid`, never shown: no visible change. |
+| talos has no user row | synthetic owner user | One owner user created by the migration; passkeys and grants attach to it. |
+
+**Out of scope:** borsouvertures and banana-rush; email sending (no flow here sends mail); replacing the migration runner with `@aws/aurora-dsql-drizzle`; new sign-in methods.
+
+## Architectural choices
+
+| ADR | Decision | What it constrains downstream |
+|---|---|---|
+| `docs/adr/<UTC>-better-auth-carries-every-app-account.md` (to write) | Better Auth with Drizzle on DSQL: no foreign keys, `jsonText` columns, custom password verify, sha256 token hash for the OAuth provider. Supersedes the SimpleWebAuthn, pragma OAuth and talos OAuth ADRs for these apps. | Every app with accounts, archipel included, builds its instance from `packages/shared/`. |
+| `docs/adr/<UTC>-aws-dsql-lint-gates-migrations.md` (to write) | `@aws/dsql-lint` is the primary migration gate; the local script keeps the forms it misses. | Pre-commit and CI run both; the runner keeps its index rewrites. |
+
+## Changes
+
+### Types / domain model
+```ts
+// packages/shared: one factory, each app passes what differs.
+type AccountHandlingOptions = {
+  appName: string;              // relying-party name
+  relyingPartyId: string;       // unchanged per app, e.g. 'talos.borso.fr'
+  origin: string;
+  database: DrizzleDatabase;    // the app's postgres-js Drizzle instance
+  signInMethods: { passkey?: true; username?: true; emailPassword?: true; google?: GoogleOptions };
+  legacyPasswordVerify?: (hash: string, password: string) => Promise<boolean>; // argon2id or scrypt
+  oauthServer?: { scopes: string[]; consentPage: string };                   // pragma, talos
+};
+```
+
+### Database changes
+Per app, one migration adds the Better Auth tables (`user`, `session`, `account`, `verification`, `passkey`, plus the `oauth_*` tables in pragma and talos) without foreign keys, then one data migration copies the rows. The old tables stay until a later pull request drops them, so a rollback keeps every credential. Shape: `prototype/oauth-migration.sql`.
+
+### Records
+
+| Record | Its own record, or part of what | Created from | Operator's answer |
+| --- | --- | --- | --- |
+| user | (to ask) | | |
+| session | | | |
+| account | | | |
+| verification | | | |
+| passkey | | | |
+| oauth_client, oauth_refresh_token, oauth_access_token, oauth_consent | | | |
+
+### Files to change
+Found with `ls apps/{pragma,skull-king,talos,last-loop-lepin}/api/src/{auth,accounts,oauth,me}` and `rg -l simplewebauthn apps`; the plan lists them.
+
+### Test strategy
+- Unit tests at 100% on the new `*.utils.ts`: passkey row conversion, legacy hash verification, token hash, synthetic email.
+- One back-end test per happy path and edge case above, run against the seeded local Postgres with a copied legacy row: legacy passkey assertion, legacy argon2id and scrypt sign-in, Google `sub` lookup, legacy refresh token redemption, replay revocation, account deletion removing passkeys.
+- `/visual-validation` drives sign-in on each app's dev server with the seeded member. It proves the input metrics only.
+- `/technical-validation` on the diff.
+- The lint corpus in `prototype/lint-corpus/` becomes the test suite of the trimmed local checker.
+
+## Production strategy
+
+### Analytics
+**Input metrics:** sign-in failures per method per app in the API logs, for one week after merge, against the week before. Any rise in passkey or legacy password failures is a defect. `/oauth/token` `invalid_grant` count per day on pragma and talos.
+
+**Output metric:** the next auth change touches `packages/shared/` only. Checked by the operator at the next auth pull request.
+
+### Zero-defect strategy
+- `legacy_credential_verify_failed` log field when a copied passkey or hash fails, with app and method.
+- An alarm on `invalid_grant` above the pre-merge daily count on pragma and talos.
+- Rollback: the old tables stay, so reverting the code restores the old sign-in.
