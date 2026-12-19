@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { listSourceFiles } from '../../../scripts/source-files.adapter.js';
 import { fileURLToPath } from 'node:url';
 import {
   ANNOTATION_SEARCH_RADIUS_LINES,
@@ -40,15 +41,6 @@ const SCAN_DIRECTORIES = ['apps', 'infra', 'packages', 'eslint-rules'].map((name
   path.join(REPOSITORY_ROOT, name),
 );
 const OUTPUT_FILE = path.join(OUTPUT_DIRECTORY, 'blueprint-index.md');
-const SKIPPED_DIRECTORY_NAMES = new Set([
-  'node_modules',
-  'dist',
-  'cdk.out',
-  'coverage',
-  'migrations',
-  'public',
-]);
-
 const BLUEPRINT_ID_PATTERN = /@Blueprint\s+(\S+)/;
 const BLUEPRINT_MARKER = 'Blueprint';
 const BLUEPRINT_NAME_PATTERN = /@BlueprintName\s+(.+)/;
@@ -73,15 +65,6 @@ interface FollowerReference {
   readonly filePath: string;
   readonly lineNumber: number;
   readonly subject: string;
-}
-
-function listSourceFiles(directory: string): string[] {
-  return fs
-    .globSync('**/*.{ts,tsx,js}', {
-      cwd: directory,
-      exclude: (name) => SKIPPED_DIRECTORY_NAMES.has(path.basename(name)),
-    })
-    .map((file) => path.join(directory, file));
 }
 
 function readTagWithinBlock(

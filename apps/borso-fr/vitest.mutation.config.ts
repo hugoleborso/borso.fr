@@ -8,11 +8,8 @@ export default defineConfig({
         test: {
           name: 'pure',
           environment: 'jsdom',
-          include: [
-            'site/src/**/*.core.test.ts',
-            'site/src/**/*.utils.test.ts',
-            'site/src/**/*.adapter.test.ts',
-          ],
+          setupFiles: ['./site/src/test-setup.ts'],
+          include: ['site/src/**/*.{core,utils,adapter,hook}.test.{ts,tsx}'],
         },
       },
     ],

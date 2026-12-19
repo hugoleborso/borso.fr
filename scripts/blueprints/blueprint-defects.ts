@@ -2,6 +2,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { listSourceFiles } from '../source-files.adapter';
 import { readDantotsuCorpus } from '../quality/dantotsu-corpus';
 import { readField, readListValue } from '../quality/dantotsu-record.core';
 import {
@@ -17,24 +18,6 @@ import {
 const REPOSITORY_ROOT = process.cwd();
 const OUTPUT_FILE = path.join(REPOSITORY_ROOT, 'docs', 'standards', 'blueprint-defects.md');
 const SCAN_DIRECTORIES = ['apps', 'infra', 'eslint-rules'];
-const SKIPPED_DIRECTORY_NAMES = new Set([
-  'node_modules',
-  'dist',
-  'cdk.out',
-  'coverage',
-  'migrations',
-  'public',
-]);
-
-function listSourceFiles(directory: string): string[] {
-  return fs
-    .globSync('**/*.{ts,tsx,js}', {
-      cwd: directory,
-      exclude: (name) => SKIPPED_DIRECTORY_NAMES.has(path.basename(name)),
-    })
-    .map((file) => path.join(directory, file));
-}
-
 function readAdoptions(): readonly BlueprintAdoption[] {
   const followerCounts = new Map<string, number>();
   const adoptions: BlueprintAdoption[] = [];

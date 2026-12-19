@@ -3,6 +3,7 @@ summary: 'Proving an eradication by breaking the code, then `git checkout --` or
 triggers:
   commands:
     - '\bgit\s+(-C\s+\S+\s+)?(checkout\s+--|checkout\s+\S+\s+--|restore\b|reset\s+--hard|stash\s+(pop|drop|apply))'
+    - 'git\s+show\s+\S+:\S+\s*>'
 ---
 
 # Verifying a fix by breaking the code costs you the fix, three times running
@@ -80,3 +81,11 @@ git checkout 4885ef9 -- docs/
 The three stash commits are recognisable by their subjects — `WIP on`,
 `index on`, and `untracked files on`. Prefer `git stash pop`; when a pathspec
 restore is what you want, do it from the untracked parent as well.
+
+## Restoring a file with `git show <ref>:<path> > <path>`
+
+The shell empties `<path>` before `git show` runs. When the path does not
+exist on that ref, `git show` fails and leaves the file empty. The
+`channel-field` agent of PR #526 lost a committed file this way and restored
+it from `HEAD`. `git restore --source=<ref> -- <path>` fails without touching
+the file, so restore with it instead.
