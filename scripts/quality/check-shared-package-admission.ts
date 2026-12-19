@@ -9,22 +9,11 @@ import {
   readExportedSpecifiers,
   selectUnderusedModules,
 } from './shared-package-admission.core';
+import { listSourceFiles } from '../source-files.adapter';
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const APPS_DIRECTORY = join(REPOSITORY_ROOT, 'apps');
 const SHARED_MANIFEST = join(REPOSITORY_ROOT, 'packages', 'shared', 'package.json');
-const SOURCE_FILE = /\.(ts|tsx|js|mjs)$/u;
-const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'cdk.out', 'coverage', 'reports']);
-
-function listSourceFiles(directory: string): readonly string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory())
-      return SKIPPED_DIRECTORIES.has(entry.name) ? [] : listSourceFiles(path);
-    return SOURCE_FILE.test(entry.name) ? [path] : [];
-  });
-}
-
 function readAppSources(): readonly AppSource[] {
   return readdirSync(APPS_DIRECTORY, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

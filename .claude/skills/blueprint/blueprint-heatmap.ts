@@ -2,6 +2,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { listSourceFiles } from '../../../scripts/source-files.adapter.js';
 import { fileURLToPath } from 'node:url';
 import { renderCoveragePage } from './blueprint-coverage-page.js';
 import {
@@ -17,15 +18,6 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(scriptDirectory, '../../..');
 const SCAN_DIRECTORY_NAMES = ['apps', 'infra', 'packages', 'eslint-rules'];
 const OUTPUT_FILE = path.join(scriptDirectory, 'blueprint-coverage.html');
-const SKIPPED_DIRECTORY_NAMES = new Set([
-  'node_modules',
-  'dist',
-  'cdk.out',
-  'coverage',
-  'migrations',
-  'public',
-]);
-
 const LAYER_EXCLUDED_FROM_COVERAGE = 'declaration';
 
 const BLUEPRINT_ID_PATTERN = /@Blueprint\s+(\S+)/g;
@@ -38,15 +30,6 @@ interface MarkedFile {
   readonly isTest: boolean;
   readonly blueprintCount: number;
   readonly followerCount: number;
-}
-
-function listSourceFiles(directory: string): string[] {
-  return fs
-    .globSync('**/*.{ts,tsx,js}', {
-      cwd: directory,
-      exclude: (name) => SKIPPED_DIRECTORY_NAMES.has(path.basename(name)),
-    })
-    .map((file) => path.join(directory, file));
 }
 
 function readMarkedFile(absolutePath: string): MarkedFile {
