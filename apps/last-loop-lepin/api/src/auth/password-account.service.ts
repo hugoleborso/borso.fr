@@ -1,6 +1,8 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
+import { isCopiedAccount } from '@borso/shared/account-handling/copied-credential';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { type OpenedSession, openPasswordSession } from './account-handling.adapter';
 import {
   type AuthDenialReason,
   isOverBudget,
@@ -10,39 +12,64 @@ import {
 } from './auth.core';
 import {
   deleteAccountSessions,
+  deleteSessionOfToken,
+  didInsertSignInUser,
+  insertAccountIdentity,
   isEmailHeldByGoogleAccount,
-  listAccountSummaries,
   runInOneTransaction,
 } from './auth.repository';
 import {
   countSignInAttempt,
-  didClaimPasswordCredential,
   findPasswordCredential,
   forgetSignInAttempts,
-  insertPasswordAccount,
+  insertPasswordSignIn,
   type PasswordCredential,
   purgeEndedSignInWindows,
   replacePassword,
   replaceVerifiedPassword,
-  type VerifiedPasswordReplacement,
 } from './password-account.repository';
 import type {
   passwordResetInputSchema,
   passwordSignInInputSchema,
   passwordSignUpInputSchema,
 } from './auth.schema';
-import { AuthDeniedError, type SignInResult, startSession } from './auth.service';
-import { hashPassword, isPasswordMatchingHash } from './password-hash.utils';
-
-const SALT_BYTES = 16;
-
-async function hashWithFreshSalt(password: string): Promise<string> {
-  return hashPassword(password, randomBytes(SALT_BYTES));
-}
+import {
+  type AccountSummary,
+  AuthDeniedError,
+  completeSignIn,
+  listAccountSummaries,
+  type SignInResult,
+} from './auth.service';
+import { hashWithFreshSalt } from './password-hash.utils';
 
 function denyPasswordSignIn(reason: AuthDenialReason): AuthDeniedError {
   addWideEventFields({ 'auth.denial': reason });
   return new AuthDeniedError(reason);
+}
+
+async function readEmailHolderReason(normalisedEmail: string): Promise<AuthDenialReason> {
+  const isGoogle = await isEmailHeldByGoogleAccount(normalisedEmail);
+  return isGoogle ? 'email-uses-google' : 'email-uses-password';
+}
+
+async function readPasswordSession(
+  normalisedEmail: string,
+  password: string,
+  credential: PasswordCredential,
+): Promise<OpenedSession> {
+  const opening = await openPasswordSession(normalisedEmail, password);
+  if (opening.outcome === 'opened') return opening.session;
+  addWideEventFields({
+    'account.sign_in_failed': 'password',
+    'account.credential_copied': isCopiedAccount({ id: credential.signInId }),
+  });
+  throw denyPasswordSignIn(opening.reason);
+}
+
+async function readSignedInSummary(accountId: string): Promise<AccountSummary> {
+  const [account] = await listAccountSummaries([accountId]);
+  if (account === undefined) throw denyPasswordSignIn('invalid-credentials');
+  return account;
 }
 
 export type PasswordSignUpInput = z.infer<typeof passwordSignUpInputSchema>;
@@ -56,13 +83,17 @@ export async function signUpWithPassword(
   if (await isEmailHeldByGoogleAccount(email)) throw denyPasswordSignIn('email-uses-google');
   const identity = { id: randomUUID(), email, displayName: input.displayName.trim() };
   const passwordHash = await hashWithFreshSalt(input.password);
-  const signUp = await runInOneTransaction(async (executor) => {
-    if (!(await didClaimPasswordCredential(executor, { identity, passwordHash }, now))) return null;
-    await insertPasswordAccount(executor, identity, now);
-    return startSession({ ...identity, signInMethod: 'password' }, now, executor);
+  const isCreated = await runInOneTransaction(async (executor) => {
+    const user = { id: identity.id, normalisedEmail: email, displayName: identity.displayName };
+    if (!(await didInsertSignInUser(executor, user, now))) return false;
+    await insertPasswordSignIn(executor, { accountId: identity.id, passwordHash }, now);
+    await insertAccountIdentity(executor, identity, now);
+    return true;
   });
-  if (signUp === null) throw denyPasswordSignIn('email-uses-password');
-  return signUp;
+  if (!isCreated) throw denyPasswordSignIn(await readEmailHolderReason(email));
+  const session = await openPasswordSession(email, input.password);
+  if (session.outcome === 'refused') throw denyPasswordSignIn(session.reason);
+  return completeSignIn(session.session, { ...identity, signInMethod: 'password' }, now);
 }
 
 export type PasswordSignInInput = z.infer<typeof passwordSignInInputSchema>;
@@ -76,35 +107,30 @@ async function consumeSignInAttempt(email: string, now: Date): Promise<void> {
   }
 }
 
-async function readMatchingCredential(
-  email: string,
-  password: string,
-): Promise<PasswordCredential> {
+async function readCredential(email: string): Promise<PasswordCredential> {
   const credential = await findPasswordCredential(email);
-  if (credential === null) {
-    if (await isEmailHeldByGoogleAccount(email)) throw denyPasswordSignIn('email-uses-google');
-    throw denyPasswordSignIn('invalid-credentials');
-  }
-  if (!(await isPasswordMatchingHash(password, credential.passwordHash))) {
-    throw denyPasswordSignIn('invalid-credentials');
-  }
-  return credential;
+  if (credential !== null) return credential;
+  if (await isEmailHeldByGoogleAccount(email)) throw denyPasswordSignIn('email-uses-google');
+  throw denyPasswordSignIn('invalid-credentials');
 }
 
-async function buildSettledPassword(
+async function settleChosenPassword(
+  email: string,
   credential: PasswordCredential,
   newPassword: string | undefined,
-): Promise<VerifiedPasswordReplacement> {
-  const settled = {
-    email: credential.email,
-    verifiedPasswordHash: credential.passwordHash,
-    mustChoosePassword: false,
-  };
-  if (!credential.mustChoosePassword) {
-    return { ...settled, passwordHash: credential.passwordHash };
-  }
+): Promise<void> {
+  if (!credential.mustChoosePassword) return;
   if (newPassword === undefined) throw denyPasswordSignIn('password-change-required');
-  return { ...settled, passwordHash: await hashWithFreshSalt(newPassword) };
+  const accountId = await runInOneTransaction(
+    async (executor) =>
+      await replaceVerifiedPassword(executor, {
+        email,
+        passwordHash: await hashWithFreshSalt(newPassword),
+        mustChoosePassword: false,
+        verifiedPasswordHash: credential.passwordHash,
+      }),
+  );
+  if (accountId === null) throw denyPasswordSignIn('invalid-credentials');
 }
 
 // @FollowsBlueprint service-orchestration
@@ -114,16 +140,16 @@ export async function signInWithPassword(
 ): Promise<SignInResult> {
   const email = normaliseEmail(input.email);
   await consumeSignInAttempt(email, now);
-  const credential = await readMatchingCredential(email, input.password);
+  const credential = await readCredential(email);
+  const session = await readPasswordSession(email, input.password, credential);
   await forgetSignInAttempts(email);
-  const settled = await buildSettledPassword(credential, input.newPassword);
-  return runInOneTransaction(async (executor) => {
-    const accountId = await replaceVerifiedPassword(executor, settled);
-    if (accountId === null) throw denyPasswordSignIn('invalid-credentials');
-    const [account] = await listAccountSummaries([accountId], executor);
-    if (account === undefined) throw denyPasswordSignIn('invalid-credentials');
-    return startSession(account, now, executor);
-  });
+  try {
+    await settleChosenPassword(email, credential, input.newPassword);
+    return await completeSignIn(session, await readSignedInSummary(credential.accountId), now);
+  } catch (error) {
+    await deleteSessionOfToken(session.token);
+    throw error;
+  }
 }
 
 // @FollowsBlueprint named-domain-error

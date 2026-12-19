@@ -115,3 +115,31 @@ export function makeGoogleIdToken(overrides: Partial<GoogleIdTokenClaims> = {}):
   const signature = createSign('RSA-SHA256').update(signedPart).sign(testGoogleKeyPair.privateKey);
   return `${signedPart}.${signature.toString('base64url')}`;
 }
+
+const GOOGLE_SIGNING_KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
+
+export const TEST_GOOGLE_SIGNING_KEYS = {
+  keys: [
+    {
+      ...testGoogleKeyPair.publicKey.export({ format: 'jwk' }),
+      kid: TEST_GOOGLE_KEY_ID,
+      alg: 'RS256',
+      use: 'sig',
+    },
+  ],
+};
+
+function readRequestUrl(input: string | URL | Request): string {
+  if (typeof input === 'string') return input;
+  if (input instanceof URL) return input.href;
+  return input.url;
+}
+
+// @FollowsBlueprint test-fixtures-object-mother
+export async function answerWithTestGoogleSigningKeys(
+  input: string | URL | Request,
+): Promise<Response> {
+  const url = readRequestUrl(input);
+  if (url !== GOOGLE_SIGNING_KEYS_URL) throw new Error(`unexpected outbound request to ${url}`);
+  return Response.json(TEST_GOOGLE_SIGNING_KEYS);
+}

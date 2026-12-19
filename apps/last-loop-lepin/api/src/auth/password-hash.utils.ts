@@ -1,9 +1,10 @@
-import { type BinaryLike, scrypt, timingSafeEqual } from 'node:crypto';
+import { type BinaryLike, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const HASH_SCHEME = 'scrypt';
 const HASH_SEPARATOR = '$';
 const KEY_LENGTH_BYTES = 64;
+const SALT_BYTES = 16;
 
 const deriveScryptKey = promisify<BinaryLike, BinaryLike, number, Buffer>(scrypt);
 
@@ -15,6 +16,10 @@ function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
 export async function hashPassword(password: string, salt: Buffer): Promise<string> {
   const key = await deriveKey(password, salt);
   return [HASH_SCHEME, salt.toString('hex'), key.toString('hex')].join(HASH_SEPARATOR);
+}
+
+export async function hashWithFreshSalt(password: string): Promise<string> {
+  return hashPassword(password, randomBytes(SALT_BYTES));
 }
 
 interface StoredHash {

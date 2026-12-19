@@ -6,6 +6,7 @@ import {
   holdWritesToTable,
   openConnectionsForConcurrentRequests,
   organiserSessionCookie,
+  readCookiePair,
   runSecondWhileFirstWaitsOnHold,
   runWithWritesToTableHeld,
   TEST_ORGANISER_EMAIL,
@@ -27,7 +28,7 @@ import {
   subscribeDevice,
 } from '../../../test/push-utils';
 import { createApp } from '../app';
-import { accountsTable } from '../auth/auth.schema';
+import { authAccountTable } from '@borso/shared/account-handling/account-handling-schema';
 import { signUpWithPassword } from '../auth/password-account.service';
 import { getDatabase } from '../database/client';
 import { didInsertPassage } from '../passage/passage.repository';
@@ -596,14 +597,13 @@ describe('admin registration controller', () => {
     await clickAs('camille');
     await clickAs('dominique');
     await getDatabase()
-      .update(accountsTable)
-      .set({ signInMethod: null })
-      .where(eq(accountsTable.id, 'google-sub-dominique'));
+      .delete(authAccountTable)
+      .where(eq(authAccountTable.userId, 'google-sub-dominique'));
     const signUp = await signUpWithPassword(
       { email: 'lou@example.fr', password: 'loop after loop', displayName: 'lou' },
       new Date(),
     );
-    const lou = `lastloop_session=${signUp.sessionId}`;
+    const lou = readCookiePair(signUp.setCookieHeaders);
     await app.request('/api/me/profile', {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie: lou },

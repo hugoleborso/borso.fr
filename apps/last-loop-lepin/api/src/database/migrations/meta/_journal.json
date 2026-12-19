@@ -106,6 +106,20 @@
       "when": 1797344402575,
       "tag": "0014_google_takeover",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797686624337,
+      "tag": "0015_better_auth_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797686634072,
+      "tag": "0016_copy_accounts_into_better_auth",
+      "breakpoints": true
     }
   ]
 }

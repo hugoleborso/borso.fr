@@ -5,8 +5,9 @@ import {
   runnerSessionCookie,
   truncateAllTables,
 } from '../../../test/database-utils';
+import { authSessionTable } from '@borso/shared/account-handling/account-handling-schema';
+import { getDatabase } from '../database/client';
 import { requireAccount, requireOrganiser, SESSION_COOKIE_NAME } from './auth.middleware';
-import { createSession, upsertGoogleAccount } from './auth.repository';
 
 function buildGuardedApp() {
   const app = new Hono();
@@ -68,17 +69,18 @@ describe('auth.middleware', () => {
   });
 
   it('returns 401 and clears the cookie when the session has expired', async () => {
-    const now = new Date();
-    const account = { id: 'google-sub-expired', email: 'late@example.fr', displayName: 'Late' };
-    await upsertGoogleAccount({ ...account, googleSubject: account.id }, now);
-    await createSession({
-      id: 'expired-id',
-      accountId: account.id,
-      expiresAt: new Date(now.getTime() - 60_000),
-      createdAt: now,
-    });
+    const cookie = await runnerSessionCookie();
+    await getDatabase()
+      .update(authSessionTable)
+      .set({ expiresAt: new Date(Date.now() - 60_000) });
+    const response = await buildGuardedApp().request('/account/me', { headers: { cookie } });
+    expect(response.status).toBe(401);
+    expect(response.headers.get('set-cookie')).toMatch(/lastloop_session=;/);
+  });
+
+  it('reads a session cookie set before the switch as signed out', async () => {
     const response = await buildGuardedApp().request('/account/me', {
-      headers: { cookie: `${SESSION_COOKIE_NAME}=expired-id` },
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${'ab'.repeat(32)}` },
     });
     expect(response.status).toBe(401);
     expect(response.headers.get('set-cookie')).toMatch(/lastloop_session=;/);
