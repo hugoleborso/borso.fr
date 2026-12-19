@@ -117,6 +117,17 @@ describe('kaizen.sh balance', () => {
     expect(status).toBe(1);
   });
 
+  it('counts what an agent wrote and never committed, untracked files included', () => {
+    const repository = createRepository([{ [ENTRY]: lines(4) }]);
+    writeFileSync(join(repository.directory, ENTRY), lines(1));
+    writeFileSync(join(repository.directory, 'scripts/new.ts'), lines(2));
+    writeFileSync(join(repository.directory, 'scripts/new.test.ts'), lines(9));
+    const { status, stdout } = repository.kaizen(repository.directory, 'balance', 'HEAD');
+
+    expect(stdout).toContain('Balance: added 2, removed 3 outside');
+    expect(status).toBe(0);
+  });
+
   it('passes a sweep that removes as much as it adds, and leaves out what a sweep does not count', () => {
     const sweep = {
       [INVENTORY]: lines(9),

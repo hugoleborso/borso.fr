@@ -120,8 +120,11 @@ case "${1:-}" in
     # waiver in his words and lets the sweep through.
     not_counted='.*[.]md|pnpm-lock[.]yaml|.*/__snapshots__/.*|.*[.]test[.](ts|tsx|js)'
     base="${2:-origin/main}"
-    numstat="$(git -C "$REPO_ROOT" diff --numstat --no-renames "$base...HEAD")" ||
+    merge_base="$(git -C "$REPO_ROOT" merge-base "$base" HEAD)" ||
       { printf 'scripts/kaizen.sh: cannot compare with %s; fetch origin first\n' "$base" >&2; exit 2; }
+    numstat="$(git -C "$REPO_ROOT" diff --numstat --no-renames "$merge_base"
+      git -C "$REPO_ROOT" ls-files -z --others --exclude-standard |
+        (cd "$REPO_ROOT" && xargs -0 -r wc -l) | awk '$2 != "total" { print $1 "\t0\t" $2 }')"
     read -r added removed < <(printf '%s\n' "$numstat" |
       grep -vE "	($not_counted)\$" |
       awk '{ added += $1; if ($3 !~ /^[.]claude[/](skills|agents)[/]/) removed += $2 }
