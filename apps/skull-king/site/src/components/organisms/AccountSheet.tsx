@@ -27,6 +27,7 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
   const createAccount = useCreateAccount();
   const [draft, setDraft] = useState<RosterPlayer | null>(null);
   const failure = readRejectionCode(signIn.error ?? signOut.error ?? createAccount.error);
+  const registrationFailure = readRejectionCode(createAccount.error);
   const draftName = trimPlayerName(draft?.name ?? '');
 
   if (account !== null) {
@@ -81,7 +82,7 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
             setDraft({ ...draft, color });
           }}
         />
-        <ErrorNote code={failure} />
+        <ErrorNote code={registrationFailure} />
         <Button
           variant="primary"
           aria-label={t('account.createWithPasskey')}
