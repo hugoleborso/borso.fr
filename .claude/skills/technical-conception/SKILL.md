@@ -1,6 +1,6 @@
 ---
 name: technical-conception
-description: Translate a finished feature `spec.md` into a `plan.md` that maps every spec decision to where it lands in code, names every risk with its detection, and lists the pre-flight gates. Use on "/technical-conception", "write the plan", "spec is done, plan it". Skip when there is no `spec.md`, when it still carries a `> ⚠️ Missing <perspective>` flag, or when the work is a one-line fix or a dependency bump.
+description: Translate a finished feature `spec.md` into a `plan.md` that maps every spec decision to where it lands in code, names every risk with its detection, and lists the pre-flight gates. Use on "/technical-conception" or "write the plan". Skip when there is no `spec.md`, when it still carries a `> ⚠️ Missing <perspective>` flag, or when the work is a one-line fix or a dependency bump.
 ---
 
 # Technical-conception skill
@@ -34,7 +34,3 @@ For tone and depth, mirror the worked example at [`../../../docs/features/borso-
 The standard's *Common mistakes* lists them. One more is specific to this repository:
 
 - **Planning a feature without a test runner.** When the touched workspace has no Vitest wired up and the plan introduces pure helpers, the runner setup is one of the plan's rows, because a missing runner is a missing gate.
-
-## Verdict when piloted by `/feature-pipeline`
-
-When `docs/features/<app>/<slug>/runs/<run-id>/state.json` exists and contains `"pilotedByTechLead": true`, emit a verdict at `runs/<run-id>/agents/technical-conception-<step>.md` per [`/feature-pipeline`'s *Verdict front matter*](../../commands/feature-pipeline.md#verdict-front-matter) with `status: done`, `next: { kind: validate }`, and stop. The workflow starts the implementation itself.

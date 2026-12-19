@@ -25,12 +25,6 @@ A perspective that was never challenged leaves `> ⚠️ Missing <perspective> d
 
 Push back in real time on the standard's common mistakes, and on one more:
 
-- **"I'll click around to check it."** The spec is approved when `/visual-validation` and `/technical-validation` can clear it with no human clicking through anything. Split a manual assertion into a unit test or a visual-validation row. A manual check survives only as a post-deploy smoke check.
+- **"I'll click around to check it."** The spec is approved when the two validators can clear it with no human clicking through anything. Split a manual assertion into a unit test or a row the visual validator walks. A manual check survives only as a post-deploy smoke check.
 
-## Auto-chain to `/technical-conception`
-
-When no `> ⚠️ Missing` flag remains, every perspective box is ticked, and the user has approved the spec, invoke `/technical-conception` via the `Skill` tool with the spec path, without waiting for the user to type it. Never start implementation from a spec directly: the plan is the artefact a future Dantotsu traces defects back to.
-
-**A piloted subagent cannot ask.** A subagent has no `AskUserQuestion`. When `state.json` says `"pilotedByTechLead": true`, write the draft with its `> ⚠️ Missing` flags, and return `status: question` with `next: { kind: answer-needed, question, options }` for the first open perspective. The orchestrator asks the operator and re-invokes you with the answer. Ask about every perspective before any decision that depends on it, because a late answer reopens the decisions built on it.
-
-**Conditional suppression when piloted.** Before auto-chaining, check whether `docs/features/<app>/<slug>/runs/<run-id>/state.json` exists and contains `"pilotedByTechLead": true`. If yes, **do not auto-chain**. Instead, emit a verdict at `runs/<run-id>/agents/specification-<step>.md` per [`/feature-pipeline`'s *Verdict front matter*](../../commands/feature-pipeline.md#verdict-front-matter) with `status: done`, `next: { kind: validate }`, and stop.
+The spec is done when no `> ⚠️ Missing` flag remains, every perspective box is ticked and the user has approved it.

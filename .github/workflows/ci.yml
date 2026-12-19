@@ -85,6 +85,8 @@ jobs:
       # And that no skill, agent or standard tells an agent to run a command
       # this repository does not install. Prose has no build step.
       - run: ./scripts/check-instructions-name-installed-tools.sh
+      # And that no skill of our own outgrows the size a session loads whole.
+      - run: pnpm exec tsx scripts/docs/check-skill-size.ts
       # And that a document a script, hook or workflow cites is there. The
       # markdown link check does not read them, so their citations went unread.
       - run: ./scripts/check-named-paths-exist.sh

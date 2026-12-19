@@ -50,8 +50,8 @@ refuses one under `docs/` in pre-commit and CI.
 - **A screenshot a FAIL row references goes to the orphan branch `screenshots/<branch>`**,
   through `scripts/pr/publish-screenshots.sh`. A FAIL report without the screenshot it
   references is unrebuttable, and that branch keeps it as long as the branch lives.
-- **Every other screenshot waits in the gitignored `.pending-upload/`**, then `/open-pr`
-  publishes it to the previews CDN, which expires it after 60 days. The report cites it by its
+- **Every other screenshot waits in the gitignored `.pending-upload/`**, then
+  `scripts/pr/publish-screenshots.sh --pr` publishes it to the previews CDN, which expires it after 60 days. The report cites it by its
   published URL, never by a local path.
 
 **When the CDN upload is denied, publish everything to the orphan branch.** A denial is not a

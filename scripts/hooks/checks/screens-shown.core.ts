@@ -41,10 +41,10 @@ export const REASON =
   'See docs/dantotsus/the-screens-described-instead-of-shown.md.';
 export const PUSH_REASON =
   '[screens-shown] This turn pushed a change to a screen and posted no new screenshot. ' +
-  'Publish the changed screens as open-pr step 5b says. See docs/dantotsus/a-screen-pushed-without-its-picture.md.';
+  'Publish the changed screens with scripts/pr/publish-screenshots.sh --pr <number> <folder>. See docs/dantotsus/a-screen-pushed-without-its-picture.md.';
 export const PENDING_REASON =
   '[screens-shown] This turn pushed or opened a pull request while validation screenshots ' +
-  'still wait in .pending-upload/. Publish them as open-pr step 5b says, then delete the folder.';
+  'still wait in .pending-upload/. Publish them with scripts/pr/publish-screenshots.sh --pr <number> <folder>, then delete the folder.';
 
 class NotATranscript extends Error {}
 

@@ -53,7 +53,7 @@ REPO_ROOT="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/.." && pwd)"
 LOG_DIRECTORY="docs/kaizen"
 DEFAULT_BRANCH="main"
 
-USAGE='usage: scripts/kaizen.sh log [--from <label>] --where "<command, URL, screen or file:line>" "<what you saw>" | show | balance [<base-ref>]'
+USAGE='usage: scripts/kaizen.sh log [--from <label>] --where "<command, URL, screen or file:line>" "<what you saw>" | show | balance [<base-ref>] | help'
 
 # The checkout and branch that own the log. A validator's worktree is reset
 # onto a commit and an agent's sits on a throwaway branch, so their lines go to
@@ -137,6 +137,23 @@ case "${1:-}" in
       printf 'Then remove what each addition replaces, or clean up elsewhere, until this passes.\n' >&2
       exit 1
     }
+    ;;
+  help | --help)
+    # Reason and goal only. The forms are $USAGE, the line a wrong call prints.
+    cat <<HELP
+The friction log is what a post-merge sweep starts from. Log a friction the
+moment it happens, as what you saw and where you saw it, never the cause or the
+fix: a cause written in the moment is the guess you already held, and it steers
+the sweep toward the eradication that guess implies. The log is a tracked file
+of the branch, so it ships with the work and every agent of the task writes to
+the same one.
+
+balance is the sweep's own gate. A sweep earns the code it adds by deleting or
+simplifying code, and this prints the count and refuses a sweep that adds more
+than it removes. Only the operator waives it, on his own initiative.
+
+$USAGE
+HELP
     ;;
   *)
     printf 'scripts/kaizen.sh: "%s" is not a subcommand. Nothing logged.\n%s\n' "${1:-}" "$USAGE" >&2

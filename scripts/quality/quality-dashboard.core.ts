@@ -879,7 +879,7 @@ function sourceSchema<Schema extends z.ZodType>(schema: Schema) {
   ]);
 }
 
-const snapshotSchema = z.object({
+export const snapshotSchema = z.object({
   sentry: sourceSchema(
     z.object({
       rolling: z.array(sentryCountSchema),

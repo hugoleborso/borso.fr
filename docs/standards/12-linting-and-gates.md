@@ -527,6 +527,11 @@ review.
   refuses both — as it refused an earlier draft of this very sentence. Naming
   a retired tool in prose is what an ADR and a dantotsu are for. It skips
   itself, saying so, when `node_modules/.bin` is absent.
+- `script:scripts/docs/check-skill-size.ts` fails a `.claude/skills/<name>/SKILL.md`
+  over the limit `scripts/docs/skill-size.core.ts` holds, on commit and in CI.
+  A skill is loaded whole, so every line of it is paid at each use, and a rule
+  a script, a hook or a gate can hold belongs there. A vendored skill, whose
+  folder holds a `PROVENANCE.md`, is not read.
 - `script:scripts/check-non-module-scripts.sh` fails an application's HTML
   carrying a `<script src>` without `type="module"`, which ships un-bundled and
   404s.

@@ -4,10 +4,9 @@
 #
 #   scripts/adr.sh new <slug>
 #
-# It writes `docs/adr/<YYYY-MM-DDTHHMM>-<slug>.md` from `docs/adr/template.md`
-# and prints the path, then what the gates will ask of the record. The
-# template carries the rules no gate holds, as comments beside the section
-# each one governs.
+# It prints the path of the record it wrote, then what the gates will ask of
+# it. The template carries the rules no gate holds, as comments beside the
+# section each one governs.
 #
 # The id is the UTC minute, so two branches open at once take different ids
 # without reading each other's folder. A sequential number was the highest in
@@ -29,6 +28,11 @@ usage() {
   echo "  <slug> is kebab-case and names the decision, not the feature." >&2
   exit 2
 }
+
+if [ "${1:-}" = --help ]; then
+  sed -n '2,/^set -euo pipefail$/{/^set /d;s/^# \{0,1\}//;p;}' "$0" | sed '/^  scripts\//d' | cat -s
+  exit 0
+fi
 
 if [ "${1:-}" != 'new' ] || [ "$#" -ne 2 ]; then usage; fi
 slug="$2"

@@ -1,164 +1,77 @@
 ---
 name: dantotsu
-description: Use when the user asks for a Dantotsu, root-cause analysis (RCA), five whys or post-mortem of a defect, or types `/dantotsu`. Writes one entry under `docs/dantotsus/` on the Future of Software guild's template (user impact, causal chain, root cause of occurrence, detection failure causes, countermeasure, eradication), with each section's checkpoints. Stops at a proposal when the operator asked for analysis; ships a code-level eradication when the fix is chosen.
+description: Use when the user asks for a Dantotsu, a root-cause analysis (RCA), five whys or a post-mortem of a defect. Writes one entry under `docs/dantotsus/`, as a proposal when he asked for analysis and with a shipped eradication when the fix is chosen.
 ---
 
 # Dantotsu: one defect, understood to its misconception
 
-A dantotsu investigates one defect until the developer understands the
-belief that made the faulty code feel right, then makes that class of
-defect unable to return. The spirit, the typical mistakes and the reframes
-are in [`standard.md`](./standard.md). Read it before writing one.
-
-The entry follows the structure of the Future of Software guild's template:
-six sections, in this order, each answered from the user's side first.
+A dantotsu investigates one defect until the developer understands the belief that made the faulty code feel right, then makes that class of defect unable to return. Read [`standard.md`](./standard.md) first, for the spirit, the typical mistakes and the reframes.
 
 ## Two modes
 
-- **Analysis.** The operator asked to understand a defect, or asked for a
-  dantotsu before choosing a fix. Write the entry with the countermeasure
-  and eradication as proposals, each option with its cost, then stop and
-  ask which one to ship. Change no product code. The front matter then
-  carries `eradication-level: 5`, `eradication-paths: []` and
-  `fix-commits: none (proposal under review)`, and the entry opens with a
-  one-line status saying it is a proposal.
-- **Fix.** The operator chose the fix, or `/after-task-kaizen` called this
-  skill after a merge. Ship the countermeasure and the eradication, and
-  record them in the entry.
+- **Analysis.** The operator asked to understand a defect, or asked for a dantotsu before choosing a fix. Write the countermeasure and the eradication as proposals, each option with its cost, then stop and ask which one to ship. Change no product code. The entry opens with a one-line status saying so, at level 5 with `fix-commits: none (proposal under review)`.
+- **Fix.** The operator chose the fix, or a post-merge sweep is writing its defects. Ship the countermeasure and the eradication, and record them in the entry.
 
 When the request does not say which, it is analysis.
 
 ## Before writing
 
-1. List the existing entries and find any this defect repeats:
-   `pnpm exec tsx .claude/skills/dantotsu/scripts/list.ts` (add `--json`
-   for ndjson). Read every entry sharing two or more tags.
-2. Reproduce the defect, or gather its artefacts (logs, rows, traces,
-   screenshots). Label every claim measured, inferred or guess, in the
-   same sentence.
-3. If the feature is no longer used, propose deleting the code instead.
+- Check the stock. `pnpm exec tsx .claude/skills/dantotsu/scripts/list.ts` lists the entries, and you read each one sharing two or more tags with this defect. A defect an entry already covers is a failure of that entry's eradication.
+- Reproduce the defect, or gather its artefacts.
+- If the feature is no longer used, propose deleting the code.
 
 ## The entry
 
-Copy [`docs/dantotsus/_template.md`](../../../docs/dantotsus/_template.md)
-to `docs/dantotsus/<slug>.md`. Its `##` headings are the only sections:
-`check-dantotsu-front-matter.ts` refuses an added or missing one in an entry
-dated 2026-11-01 or later. Evidence that fits no section goes in the one it
-qualifies. The title names the problem,
-never the solution, and sparks curiosity. Long evidence (a screenshot, a
-log dump) goes in a `<details>` block so the entry stays short.
-
-Each section below ends on its checkpoints. The section is done when every
-checkpoint holds.
+Copy [`docs/dantotsus/_template.md`](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. Its `##` headings are the only sections, in that order, and `scripts/quality/check-dantotsu-front-matter.ts` refuses an entry that adds or drops one, or whose front matter a tool cannot read. The title names the problem, never the solution. A section is done when each of its checkpoints holds.
 
 ### User impact
 
-What the user saw against what they should have seen.
-
-- Describes the problem without the solution, in the text and the visuals.
-- Shows seen against expected, as a screenshot or a two-column table.
-- Gives exact numbers and names who measured them (the original report, the
-  reproduction).
+What the user saw against what they should have seen, without the solution, with exact numbers and who measured them.
 
 ### Causal chain
 
 The sequence of events from what the user saw back to the faulty line.
 
-- Nested bullets: each point sits under the one it explains.
-- Reads top to bottom with "Why?" between each point and the next.
-- One branch per cause when several causes combine.
-- Every point is an event that happened, never a missing solution ("we did
-  not do X").
+- Nested bullets, each under the one it explains, with "Why?" between them and one branch per cause.
+- Every point is an event that happened, never a missing solution ("we did not do X").
 - Names the faulty line, with at most 20 lines of code.
 
 ### Root cause of occurrence
 
-The technical or business misconception that made the faulty code feel
-right, in the form *thought ___, actually ___*.
+The misconception that made the faulty code feel right, in the form *thought ___, actually ___*.
 
-- Names the actual misconception, not an element of the context.
-- States the fact, without "we did not know".
-- Is sourced: a link to the documentation or source you read this session,
-  with the quoted passage.
-- Passes the test: had the developer known the "actually" part, they would
-  have written correct code first time.
+- Names the misconception itself, not an element of the context, without "we did not know".
+- Is sourced: the documentation or source you read this session, with the quoted passage.
+- Passes the test: had the developer known the "actually" part, they would have written correct code first time.
 
 ### Detection failure causes
 
-Why each layer that could have caught the defect did not, in firing order:
-typing, linter, local validation, CI, review, QA, monitoring.
+A second question, separate from occurrence: why each layer that could have caught the defect did not, in firing order (typing, linter, local validation, CI, review, QA, monitoring).
 
 - Each cause names the specific reason that layer missed it.
-- "There was no test" is pushed one step further, to why no test covered
-  the path.
+- "There was no test" is pushed one step further, to why no test covered the path.
 
 ### Countermeasure
 
-The minimal change that restores the behaviour and shows the cause was
-understood. In analysis mode, the options side by side with what the user
-sees and what each costs.
+The minimal change that restores the behaviour and shows the cause was understood.
 
-- Removes the misconception, rather than wrapping the failing path in a
-  condition.
-- Names how it was verified (the reproduction now passing), or, for a
-  proposal, how it will be.
+- Removes the misconception, rather than wrapping the failing path in a condition.
+- Names how it was verified.
 
 ### Eradication
 
-The mechanism that guarantees this class of defect cannot come back. Keep
-this heading word: `scripts/standards/provenance.core.ts` reads the section
-by `## Eradication`.
+The mechanism that guarantees this class of defect cannot come back. Keep this heading word, which `scripts/standards/provenance.core.ts` reads.
 
-- A mechanism, not a to-do list. Pick the highest rung reachable:
-  1. **Structural impossibility**: a type or API shape that cannot express
-     the misconception.
-  2. **DevX check**: a rule under `eslint-rules/`, a hook or a type guard
-     that refuses it at lint or commit time.
-  3. **Vendor patch**: `patches/<lib>/<short>.patch` applied with
-     `pnpm patch`, plus `patches/<lib>/<short>.md` holding the upstream PR
-     body for the operator to send. Open pull requests only against
-     `hugoleborso/*`.
-  4. **Detection**: an alarm, a synth-time test or an integration test on
-     the path that had none.
-  5. **Triggered knowledge entry**: a `docs/knowledge/` file whose
-     `triggers:` name the file, command or output at which the symptom
-     shows. Only when rungs 1 to 4 are impossible.
-- The mechanism has been tried: plant the defect on a scratch copy, run the
-  check, paste its refusal here, revert.
-- Subtract first: a mechanism whose removal makes the defect impossible
-  beats a new check.
-- A list kept by hand is not an eradication. When a check needs a fact
-  another file already holds, such as which tests run in an isolated project,
-  read it from that file or remove the need for it. A second copy drifts: the
-  `vi.mock` exemption list of PR #295's sweep was wrong within the hour, and
-  removing `isolate: false` made the whole list unnecessary.
-- Do not shy away from the largest option. A new endpoint, a reshaped API or
-  a migration often stops the whole class for good. It also speeds up every
-  change that follows. Weigh each option by what it removes, not by its size,
-  and recommend the large one when it eradicates and the smaller ones only
-  detect.
-- Similar instances were searched for and listed, with the command that
-  found them.
-- Says "eradicated" only when no defect of the same class can recur, not
-  just this one.
-- Links the commit, the PR and a diff snippet once shipped.
+- A mechanism, not a to-do list, at the highest rung reachable of the ladder in [`docs/dantotsus/README.md`](../../../docs/dantotsus/README.md): 1 structural impossibility, 2 DevX check, 3 vendor patch, 4 detection, 5 triggered knowledge entry. An edit to a skill, an agent, CLAUDE.md or a standard is level 5, however it is described.
+- Subtract first. A mechanism whose removal makes the defect impossible beats a new check.
+- Weigh each option by what it removes, not by its size. Recommend a new endpoint, a reshaped API or a migration when it eradicates and the smaller options only detect.
+- A list kept by hand is not an eradication, because a second copy drifts. Read the fact from the file that already holds it, or remove the need for it.
+- The mechanism has been tried: plant the defect on a scratch copy, run the check, paste its refusal, revert.
+- Similar instances were searched for and listed, with the command that found them.
+- A vendor patch stops at `patches/<lib>/`, with the upstream pull request's body beside it. The operator decides whether to send it.
 
 ## Front matter
 
-`scripts/quality/check-dantotsu-front-matter.ts` refuses a wrong one in
-pre-commit, pre-push and CI.
+The gate cannot check two meanings: `related-pr` is the pull request that introduced the defect, and `zone` is the path where the defect lived, not where the fix landed.
 
-- `related-pr` is the pull request that introduced the defect. There is no field for the fixing pull request: its number is unknown when the entry is written, and `git log` on the fix commit names it.
-- `fix-commits` is `[self]` when the eradication ships in the same commit as
-  the entry (a squash merge renames branch commits), or `none (<reason>)`,
-  and then the level is 5.
-- `eradication-paths` lists the files the eradication lives in. An edit to
-  a skill, an agent, CLAUDE.md or a standard is level 5.
-- `zone` is the path where the defect lived, not where the fix landed.
-
-## Where else things go
-
-- A vendor quirk or a convention with no causal chain goes to
-  `docs/knowledge/`, not here.
-- After a merge, [`/after-task-kaizen`](../after-task-kaizen/SKILL.md) calls
-  this skill once per real defect, in fix mode.
+A vendor quirk or a convention with no causal chain is a `docs/knowledge/` entry, not a dantotsu.
