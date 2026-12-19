@@ -1,27 +1,99 @@
 #!/usr/bin/env bash
-# Publishes screenshots to the orphan branch `screenshots/<current branch>`, so
-# they never enter a commit that reaches main.
+# Puts screenshots where a pull request can show them, and never in a commit
+# that reaches main.
 #
 #   scripts/pr/publish-screenshots.sh --url <folder>
 #   scripts/pr/publish-screenshots.sh <folder> <file>...
+#   scripts/pr/publish-screenshots.sh --pr <number> <pending-folder>
 #
-# `--url` prints the URL a file in <folder> will have, without publishing
-# anything, so a report can cite it before the upload. The second form copies
-# each file into <folder>/ on the orphan branch, pushes, and prints each URL.
+# Why it exists. A merge into main is a true merge commit, so every blob a
+# feature branch ever committed stays in main's history even once a later
+# commit deletes it. Screenshots therefore never enter the branch.
 #
-# A merge into main is a true merge commit, so every blob a feature branch ever
-# committed stays in main's history even once a later commit deletes it. The
-# orphan branch shares no commit with main and is never merged, so its blobs
-# leave with it when the branch is deleted. See
-# docs/adr/2026-12-08T1126-screenshots-live-on-an-orphan-branch-per-pull-request.md.
+# What it gives the caller. Before the pull request exists, a report can cite a
+# screenshot on the orphan branch `screenshots/<current branch>`, which shares
+# no commit with main and leaves with the branch. Once the pull request has a
+# number, a passing run's folder goes to the previews CDN, which expires it,
+# and GitHub Actions posts the Screenshots comment that shows the images. The
+# script then prints the one URL the pull request body links, and says what to
+# do when a step is refused. A call it cannot read prints its forms. See
+# docs/adr/2026-12-08T1126-screenshots-live-on-an-orphan-branch-per-pull-request.md
+# and docs/adr/2026-09-21T0819-validation-screenshots-leave-git-for-the-previews-cdn.md.
 set -euo pipefail
 
+header() {
+  sed -n '2,/^set -euo pipefail$/{/^set /d;s/^# \{0,1\}//;p;}' "$0"
+}
+
 usage() {
-  sed -n '4,5s/^#   //p' "$0" >&2
+  header | sed -n '/^  scripts\//p' >&2
   exit 2
 }
 
+if [ "${1:-}" = --help ]; then
+  header | sed '/^  scripts\//d' | cat -s
+  exit 0
+fi
+
 [ "$#" -ge 2 ] || usage
+
+repository=$(git remote get-url origin | sed -E 's#\.git$##; s#^.*[:/]([^/]+/[^/]+)$#\1#')
+
+# Writes <folder>/index.html, a page showing every image and recording beside
+# it. The pull request body links the folder and never a file, because the
+# GitHub MCP server breaks a link whose target ends in an image extension.
+write_gallery_page() {
+  local folder="$1" file name tag
+  {
+    printf '<!doctype html><meta charset=utf-8><title>%s</title>' "$(basename "$folder")"
+    printf '<style>body{margin:0;padding:2rem;background:#111;color:#eee;'
+    printf 'font:14px system-ui}figure{margin:0 0 2rem}img,video{max-width:100%%;'
+    printf 'border:1px solid #333}figcaption{padding:.5rem 0}</style>'
+    for file in "$folder"/*; do
+      name=$(basename "$file")
+      case "$name" in
+        *.png | *.gif) tag="<img src=\"$name\">" ;;
+        *.webm | *.mp4) tag="<video src=\"$name\" controls loop muted></video>" ;;
+        *) continue ;;
+      esac
+      printf '<figure><figcaption>%s</figcaption>%s</figure>' "$name" "$tag"
+    done
+  } > "$folder/index.html"
+}
+
+publish_to_cdn() {
+  local number="$1" folder="${2%/}" stamp bucket url
+  case "$number" in '' | *[!0-9]*) usage ;; esac
+  [ -d "$folder" ] || {
+    echo "[publish-screenshots] not a folder: $folder" >&2
+    exit 2
+  }
+  stamp=$(basename "$folder")
+  url="https://screenshots-pr-$number.preview.borso.fr/$stamp/"
+  write_gallery_page "$folder"
+  if ! bucket=$(aws ssm get-parameter --name /borso/shared/previews-bucket-name \
+    --query Parameter.Value --output text) ||
+    ! aws s3 cp "$folder" "s3://$bucket/screenshots/pr-$number/$stamp/" \
+      --recursive --only-show-errors; then
+    echo "[publish-screenshots] the upload was refused, so nothing is on the CDN. The grant of docs/aws-setup.md §12.6 is probably not applied." >&2
+    echo "[publish-screenshots] Publish the same files to the orphan branch with the second form of this command, link its folder as https://github.com/$repository/tree/screenshots/<branch>/<folder> under Validation, and say in one line that the upload was denied." >&2
+    exit 1
+  fi
+  # The role screenshots.yml assumes trusts main only, so the dispatch names main.
+  if gh api "repos/$repository/actions/workflows/screenshots.yml/dispatches" \
+    -X POST -f ref=main -f "inputs[pr]=$number" >/dev/null; then
+    echo "[publish-screenshots] uploaded, and screenshots.yml will post the Screenshots comment. Name that comment under Validation and link the URL below. Delete $folder once the body reads back." >&2
+  else
+    echo "[publish-screenshots] uploaded, but the dispatch of screenshots.yml was refused. Say so in one line under Validation: the URL below is the only way in until the next push refreshes the comment." >&2
+  fi
+  printf '%s\n' "$url"
+}
+
+if [ "$1" = --pr ]; then
+  [ "$#" -eq 3 ] || usage
+  publish_to_cdn "$2" "$3"
+  exit 0
+fi
 
 feature_branch=$(git branch --show-current)
 case "$feature_branch" in
@@ -31,8 +103,6 @@ case "$feature_branch" in
     ;;
 esac
 orphan_branch="screenshots/$feature_branch"
-
-repository=$(git remote get-url origin | sed -E 's#\.git$##; s#^.*[:/]([^/]+/[^/]+)$#\1#')
 
 folder_url() {
   printf 'https://raw.githubusercontent.com/%s/refs/heads/%s/%s' \

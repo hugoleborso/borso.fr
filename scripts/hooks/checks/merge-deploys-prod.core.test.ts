@@ -80,7 +80,13 @@ After it lands, surface both post-merge follow-ups of CLAUDE.md's
 Self-improvement loop, the shared-deploy dispatch and the kaizen. Read
 the kaizen rules from main, as this branch's copy can predate them:
 \`git fetch -q origin && git show origin/main:.claude/skills/after-task-kaizen/SKILL.md\`
-(When to invoke), and the same for open-pr (After the merge).${movedBase}`;
+(When to invoke). A sweep sent to a new session cannot read this session's
+transcript. Seed it first: push claude/lessons-from-pr-<N>, cut from
+origin/main, holding the output of
+\`node_modules/.bin/tsx scripts/kaizen/operator-messages.ts\` as
+docs/features/meta/lessons-from-pr-<N>/operator-messages.md, and start the
+session on that branch. Its prompt names the pull request and the skill in
+words.${movedBase}`;
 }
 
 const SHARED_OWED =

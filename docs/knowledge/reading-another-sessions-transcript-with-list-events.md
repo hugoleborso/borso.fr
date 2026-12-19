@@ -62,7 +62,7 @@ the operator's typed messages, answers to questions and artifact comments,
 with their times. Only that session holds the file. So a sweep that runs in
 the shipping session runs the script itself. A shipping session that hands
 the sweep to a new session commits the output to the sweep branch first, as
-`/open-pr`'s *After the merge* says. Never ask for it by message.
+the `merge-deploys-prod` hook's message says. Never ask for it by message.
 
 When neither happened, as on PR #513, paging from outside is the only route.
 That session ran 70 minutes. Its 12 unfiltered pages each spilled to a file of

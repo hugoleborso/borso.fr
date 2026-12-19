@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { LIMITS, validatePullRequest } from './pr-body.core';
 
 const REPOSITORY = 'hugoleborso/borso.fr';
+const HELP_FLAG = '--help';
 
 type Arguments = Readonly<Partial<Record<'path' | 'title' | 'pr', string>>>;
 
@@ -24,6 +25,29 @@ function readArguments(): Arguments {
   }
 }
 
+const LIMIT_LINES = [
+  `title ${String(LIMITS.title)}, description ${String(LIMITS.description)}, flow nodes ${String(LIMITS.flowNodes)}`,
+  `decisions ${String(LIMITS.decisionRows)} rows, cells ${String(LIMITS.decisionShortCell)} then ${String(LIMITS.decisionLongCell)}`,
+  `before merge ${String(LIMITS.beforeMerge)}, validation ${String(LIMITS.evidenceItems)} items of ${String(LIMITS.evidenceTitle)} and ${String(LIMITS.evidenceBody)}`,
+  `notable facts ${String(LIMITS.notableFact)}`,
+  '',
+  'Only letters and digits count. Punctuation, spaces, markup and link targets do not.',
+  '',
+];
+
+if (process.argv.includes(HELP_FLAG)) {
+  process.stdout.write(
+    [
+      'A pull request body is the one artefact a reviewer reads end to end, and nothing else',
+      'checks it. This refuses a title or a body outside the budget below, and names each',
+      'section that is over, so a draft is cut before it is posted and read back after.',
+      '',
+      ...LIMIT_LINES,
+    ].join('\n'),
+  );
+  process.exit(0);
+}
+
 const { path, title, pr } = readArguments();
 
 if (path === undefined && pr === undefined) {
@@ -34,13 +58,7 @@ if (path === undefined && pr === undefined) {
       '',
       'Checks the body file you post as it is, and its title. --pr checks what GitHub kept.',
       '',
-      `title ${String(LIMITS.title)}, description ${String(LIMITS.description)}, flow nodes ${String(LIMITS.flowNodes)}`,
-      `decisions ${String(LIMITS.decisionRows)} rows, cells ${String(LIMITS.decisionShortCell)} then ${String(LIMITS.decisionLongCell)}`,
-      `before merge ${String(LIMITS.beforeMerge)}, validation ${String(LIMITS.evidenceItems)} items of ${String(LIMITS.evidenceTitle)} and ${String(LIMITS.evidenceBody)}`,
-      `notable facts ${String(LIMITS.notableFact)}`,
-      '',
-      'Only letters and digits count. Punctuation, spaces, markup and link targets do not.',
-      '',
+      ...LIMIT_LINES,
     ].join('\n'),
   );
   process.exit(2);

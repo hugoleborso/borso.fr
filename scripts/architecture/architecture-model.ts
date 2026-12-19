@@ -10,11 +10,7 @@ import {
   type ParsedSource,
   type SyntaxNode,
 } from './syntax-tree';
-import {
-  inferApplication,
-  inferLayer,
-  inferProject,
-} from '../../.claude/skills/blueprint/blueprint-utils';
+import { inferApplication, inferLayer, inferProject } from '../blueprints/blueprint-utils';
 
 export interface ExportedSymbol {
   readonly name: string;

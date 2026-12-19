@@ -6,11 +6,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const REPOSITORY_ROOT = resolve(import.meta.dirname, '../..');
 const TSX = join(REPOSITORY_ROOT, 'node_modules/.bin/tsx');
-const INDEXER = join(REPOSITORY_ROOT, '.claude/skills/blueprint/blueprint-indexing.ts');
+const INDEXER = join(REPOSITORY_ROOT, 'scripts/blueprints/blueprint-indexing.ts');
 const SPAWN_TIMEOUT_MILLISECONDS = 60_000;
 
 const REFERENCE_FILE = 'apps/demo/api/src/reference.repository.ts';
 const FOLLOWER_FILE = 'apps/demo/api/src/things.repository.ts';
+const MERGED_FILE = 'apps/demo/api/src/merged.repository.ts';
+const STAGED_FILE = 'apps/demo/api/src/staged.repository.ts';
 
 const REFERENCE = `/**
  * @Blueprint repository-query
@@ -78,7 +80,7 @@ function createRepository(files: Record<string, string>): Repository {
     return { status, stderr };
   };
 
-  mkdirSync(join(directory, '.claude/skills/blueprint'), { recursive: true });
+  mkdirSync(join(directory, 'docs/standards'), { recursive: true });
   git('init', '-q', '-b', 'main');
   for (const [filePath, content] of Object.entries(files)) write(filePath, content);
   git('add', '-A');
@@ -126,6 +128,38 @@ describe('blueprint-indexing --check against git', () => {
 
       expect(stderr).toBe('');
       expect(status).toBe(0);
+    },
+    SPAWN_TIMEOUT_MILLISECONDS,
+  );
+
+  it(
+    'holds a new unmarked file this branch stages, and not one a merge brings in',
+    () => {
+      const repository = createRepository({
+        [REFERENCE_FILE]: REFERENCE,
+        [FOLLOWER_FILE]: `${MARKER}${LIST_THINGS}`,
+      });
+      repository.git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+      repository.git('checkout', '-q', '-b', 'other');
+      repository.write(MERGED_FILE, COUNT_THINGS);
+      repository.write(FOLLOWER_FILE, `${MARKER}${COUNT_THINGS}\n${LIST_THINGS}`);
+      repository.git('add', '-A');
+      repository.git('commit', '-q', '-m', 'an unmarked file and a detached marker, on other');
+      repository.git('checkout', '-q', 'main');
+      repository.write(REFERENCE_FILE, `${REFERENCE}\n${COUNT_THINGS}`);
+      repository.git('commit', '-q', '-am', 'main moves on');
+      repository.git('merge', '-q', '--no-commit', '--no-ff', 'other');
+
+      expect(repository.check()).toEqual({ status: 0, stderr: '' });
+
+      repository.write(STAGED_FILE, LIST_THINGS);
+      repository.git('add', STAGED_FILE);
+      const { status, stderr } = repository.check();
+
+      expect(stderr).toContain(`${STAGED_FILE}: a new \`repository\` file carries no`);
+      expect(stderr).not.toContain(MERGED_FILE);
+      expect(stderr).not.toContain(DETACHED_LIST_THINGS);
+      expect(status).toBe(1);
     },
     SPAWN_TIMEOUT_MILLISECONDS,
   );

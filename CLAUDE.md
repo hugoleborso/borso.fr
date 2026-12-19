@@ -1,6 +1,6 @@
 # borso.fr monorepo
 
-One operator, many agents in parallel, each shipping one feature in its own sandbox without hand-holding. pnpm workspaces, Node 24, AWS eu-west-3 (ACM in us-east-1). `docs/` is the source of truth for how things work.
+One operator, many agents in parallel, each shipping one feature in its own sandbox without hand-holding. `docs/` is the source of truth for how things work.
 
 ## Principles
 
@@ -20,14 +20,12 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 
 ## Layout
 
-- `apps/<slug>/` holds one app, openable on its own with `pnpm dev`. Apps share code only through `packages/shared/` (`@borso/shared`), never by importing each other. A module enters it once two apps import it, and `scripts/quality/check-shared-package-admission.ts` fails while fewer than two do. A static app has only `site/`. A full-stack app adds `api/` (Hono on Lambda), `cdk/`, and `domain/` for rules both sides read (`@domain/*`). `ls -d apps/*/api` lists the full-stack ones.
-- `infra/cdk/` holds the shared CDK constructs, gated at 100% coverage. `infra/shared/` holds account-level singletons.
-- `.claude/` holds the skills, agents, commands and hooks, as plain files.
-- `docs/features/<app|meta>/<slug>/` holds a feature's spec, plan and validation. `docs/kaizen/<branch>.md` holds a branch's friction log.
+- Apps share code only through `packages/shared/` (`@borso/shared`), never by importing each other. A module enters it once two apps import it, and `scripts/quality/check-shared-package-admission.ts` fails while fewer than two do. Rules an app's site and API both read go in its `domain/` (`@domain/*`).
 
 ## Feature flow
 
 - Run `/route` before the first change to an app, and on anything else that is not obviously one file.
+- The skills chain here and nowhere else, so the order has one home and a skill never names the next one. Tier 0 edits, tests and runs `/open-pr`. Tier 1 writes its spec by hand, implements, then runs `/technical-validation`, `/visual-validation` when a site changed, and `/open-pr`. Tier 2 starts at `/specification`, the one stage that needs the operator, and `/feature-pipeline` then takes the ratified spec through `/technical-conception`, the implementation, both validations and `/open-pr`. After the merge comes `/after-task-kaizen`, which writes each defect with `/dantotsu` and ships through `/open-pr`. `ls .claude/workflows` lists the chains saved as workflows.
 - One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends at merge.
 - The main session orchestrates. It hands each phase (spec, plan, implementation) and each fix round to a fresh subagent with one consolidated brief. It runs `/technical-validation` and `/visual-validation` itself, because only it can dispatch their validator agents.
 - Name the data shape (types, tables, payloads) before writing code.
@@ -38,8 +36,8 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 
 ## Before writing code
 
-- `/code-standards` routes you into `docs/standards/`, which wins over any summary here.
-- Before a new file in `apps/`, run `scripts/reports.sh blueprints`, copy the blueprint for that layer from `.claude/skills/blueprint/blueprint-index.md`, and mark the code `// @FollowsBlueprint <id>`.
+- `docs/standards/` wins over any summary here. `head -1 docs/standards/[0-9]*.md` prints each standard's title.
+- Before a new file in `apps/`, run `scripts/blueprint.sh show <layer>`, copy the blueprint that fits, and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file in a layer whose files mostly carry one.
 - Read `apps/<app>/VOCABULARY.md` before naming a type, column, function or file, and the `INVARIANTS.md` of each folder you change before changing its rules. Repository terms are in `docs/VOCABULARY.md`.
 - A file name ends in its layer's suffix (`.service.ts`, `.core.ts`, `.queries.ts`, the rest in `docs/standards/01-naming.md`).
 - Reuse first. Look in this repo, then installed packages, then a maintained library. A new dependency is an ADR decision. When the operator asks for a library, that is his decision, so write the ADR.
@@ -54,7 +52,6 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - A `refactor:` or `chore:` commit that replaces a mechanism names the property the old one had and the new one drops.
 - Each destructive action gets its own confirmation, never a ride on a related cleanup.
 - No recurring job, scheduled check-in or polling loop the operator did not ask for. Webhooks wake the session, so end the turn to wait.
-- A new app needs `.github/path-filters.yml` and the commitlint scopes (`scripts/check-app-registration.sh`).
 
 The rest of `docs/standards/` is enforced by oxlint, the git hooks and CI. When a gate fails, read its message and the standard it names. An exception goes on the line, as `// eslint-disable-next-line <rule> -- <checkable reason>`.
 
@@ -72,7 +69,7 @@ They cover replies, documents, commits and PR bodies.
 - Ask one closed question at a time, in the words the operator sees on the screen, with one concrete example, its options and your recommendation. Each option says what he would see happen day to day once it ships, such as CI running again at every push. He reads no file in the repository: a session, often "Borso Admin", reads them for him, so no option asks him to.
 - Do not narrate what is done. Report the result and what is left.
 - Never document what goes stale or makes writers collide, such as a list of files, entries, apps or a count of them. Say how to find them instead, with `ls` or `grep`.
-- Long prose also follows `/plain-writing`, and documents for agents `/writing-for-agents`. These rules live here because `/plain-writing` was invoked in none of six sampled sessions (measured). Markdown is formatted by hand.
+- Documents for agents also follow `/writing-for-agents`. Markdown is formatted by hand.
 
 ## Parallel agents
 
@@ -82,12 +79,12 @@ They cover replies, documents, commits and PR bodies.
 
 ## Commits, pull requests, merges
 
-- Conventional commits. Scopes are `banana-rush`, `borso-fr`, `borsouvertures`, `last-loop-lepin`, `pragma`, `skull-king`, `talos`, `infra`, `ci`, `docs`, `deps`, `shared` (`packages/shared/`) and `meta` (skills, hooks, ADRs, `docs/features/meta/`).
-- Write ADRs with `/adr`. They are named `docs/adr/<YYYY-MM-DDTHHMM>-<slug>.md`, in UTC.
+- Conventional commits. `commitlint.config.js` lists the scopes. `shared` is `packages/shared/` and `meta` is skills, hooks, ADRs and `docs/features/meta/`.
+- Start an ADR with `scripts/adr.sh new <slug>`.
 - Open pull requests with `/open-pr`. Previews deploy per PR, except for `talos`. A preview or a merge deploys an app only when its synthesized templates or assets differ from the base (`scripts/deploy/apps-whose-output-changed.ts`).
 - On a watched pull request, act on CI results, the merge state and what `hugoleborso`, the operator's login, writes.
 - Once a change is done, front-end above all, open its pull request without asking. The operator never tests a preview. A check only a device can make is a gap under *Validation*, never a task for him.
-- Generated reports are not committed. Run `scripts/reports.sh [blueprints|standards|maps|all]` before reading one. The architecture maps build only when the operator dispatches `.github/workflows/architecture.yml`.
+- Run `scripts/reports.sh [blueprints|standards|maps|all]` before reading a generated report, because none is committed. The architecture maps build only when the operator dispatches `.github/workflows/architecture.yml`.
 - `infra/shared` deploys only when the operator dispatches `shared-deploy`. Do not propose a confirmation step.
 
 ## Self-improvement loop
@@ -112,6 +109,5 @@ After a merge, the same reply carries two follow-ups, and says so when either is
 
 ## Deeper references
 
-- `.claude/commands/feature-pipeline.md` describes the feature pipeline.
 - Maps `docs/architecture/README.md`, AWS setup `docs/aws-setup.md`, root-cause analyses `docs/dantotsus/` (`/dantotsu`).
 - `docs/knowledge/` entries are printed by a hook when they apply. Read them when printed.

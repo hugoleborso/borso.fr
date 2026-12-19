@@ -5,9 +5,9 @@ triggers:
     - 'docs/features/*/*/runs/**'
 ---
 
-# Tech-lead-orchestrator dispatch hygiene
+# Orchestrator dispatch hygiene
 
-Hard-won mechanics for how the orchestrator should spawn its
+Hard-won mechanics for how an orchestrating session should spawn its
 implementation/validation sub-agents. None of these are defects that
 shipped a bug — they're the operating knobs that, set wrong, cost time
 across run `2026-05-19-1937-pragma`.
@@ -104,6 +104,5 @@ checkout path and have its first command check `git branch --show-current`.
 
 ## See also
 
-- [`tech-lead-orchestrator.md`](./tech-lead-orchestrator.md)
 - [`../dantotsus/orchestrator-skipped-validation-between-rounds.md`](../dantotsus/orchestrator-skipped-validation-between-rounds.md)
 - [`../dantotsus/orchestrator-agency-overcorrected-on-product-decisions.md`](../dantotsus/orchestrator-agency-overcorrected-on-product-decisions.md)

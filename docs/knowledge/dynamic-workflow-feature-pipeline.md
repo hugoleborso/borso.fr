@@ -8,108 +8,85 @@ triggers:
 
 # Running the feature-pipeline Dynamic Workflow
 
-Operator runbook for `/feature-pipeline` — the Claude Code Dynamic Workflow
-that drives `plan → ship` for a ratified feature spec. The substrate
-choice is in [ADR-2026-06-05T2337](../adr/2026-06-05T2337-dynamic-workflows-for-orchestration.md);
-the stage-by-stage contract is in
-[`.claude/commands/feature-pipeline.md`](../../.claude/commands/feature-pipeline.md).
+Operator runbook for `/feature-pipeline`, the Claude Code Dynamic Workflow
+that drives a ratified feature spec from its plan to an opened pull request.
+The substrate choice is in
+[ADR-2026-06-05T2337](../adr/2026-06-05T2337-dynamic-workflows-for-orchestration.md).
+The script is
+[`.claude/workflows/feature-pipeline.js`](../../.claude/workflows/feature-pipeline.js),
+and [`.claude/workflows/README.md`](../../.claude/workflows/README.md) says
+how it is built. The ADR planned to save the script a first run generated.
+Nobody did, so the script was written by hand from the contract on 2026-12-13
+and no run had executed it on that date.
 
-## TL;DR
+## Launch
 
 ```text
 > /feature-pipeline docs/features/<app>/<slug>/spec/spec.md
 ```
 
-(First run: prefix with `ultracode:` per the slash command's body —
-Claude writes the JS, the runtime executes it, you save the script
-with `/workflows` → `s` → `.claude/workflows/feature-pipeline.js`.
-Future runs invoke the saved script directly.)
+The command runs the saved workflow with the spec path. Nothing is generated.
 
 ## Before you run
 
-- Spec ratified + every perspective checkbox ticked.
-- ADRs ratified, committed under `docs/adr/`, referenced from the spec.
-- Branch checked out — the workflow's subagents push to the current branch.
-- Workflows enabled in `/config` (Pro plan toggle) or in the `claude.com/admin-settings/claude-code` page (enterprise).
+- The spec is ratified and every perspective checkbox is ticked.
+- The ADRs are ratified, committed under `docs/adr/` and named in the spec.
+- The branch is checked out and its working tree is clean. The workflow
+  pushes to it.
+- Workflows are enabled in `/config`, or in the admin settings of the
+  organisation.
 
-If any of those is missing, **don't launch** — workflows can't pause for
-mid-run input, and forcing a relaunch after a half-built spec means the
-state file accumulates non-canonical entries.
+If one is missing, do not launch. A workflow cannot pause for an answer. The
+first agent of the script checks the same and stops the run.
 
-## What you'll see while it runs
+## What you see while it runs
 
-- The session stays responsive — the runtime executes the script in an
-  isolated environment, separate from the chat.
-- `/workflows` opens the progress view: each phase with its agent count,
-  token usage, elapsed time. Arrows navigate phases; Enter drills into a
-  specific agent to read its prompt + tool calls + result.
-- The task panel below the input shows a one-line progress summary.
-- File edits made by spawned subagents auto-approve (workflows run
-  subagents in `acceptEdits` mode); shell commands and MCP tools that
-  aren't in your allowlist still prompt mid-run, so add them ahead of
-  time if you're stepping away.
+- The session stays responsive. The runtime executes the script apart from
+  the chat.
+- `/workflows` opens the progress view: each phase with its agents, their
+  token usage and their elapsed time. Enter opens one agent's prompt, tool
+  calls and result.
+- A shell command or an MCP tool outside the allowlist still prompts
+  mid-run, so add them first when stepping away.
 
-## Possible exit outcomes
+## Outcomes
 
-The workflow surfaces a structured outcome at end-of-run. They map to
-the actions in [`.claude/commands/feature-pipeline.md`](../../.claude/commands/feature-pipeline.md)
-§ "Possible exit outcomes" (the full table is the source of truth).
+The workflow returns one outcome, and
+[`.claude/commands/feature-pipeline.md`](../../.claude/commands/feature-pipeline.md)
+says what the main session does with each.
 
-- `pr-opened` — happy path. PR URL is in the outcome. PR is draft if any
-  validator was `PASS_EXCEPT_UNVERIFIABLE`, ready-for-review if both were
-  `PASS`.
-- `needs-human-adr-ratification` — an ADR-trigger fired mid-implement.
-  Run `/adr` (piloted mode) in chat using the trigger details from
-  `state.json::pendingAdr`, commit the new ADR, re-launch
-  `/feature-pipeline <spec-path>` — the script resumes where it stopped.
-- `spec-thin-on-tech-surface` — `/technical-conception` couldn't produce
-  a plan because the spec's Q.O.D. is too thin. Run `/specification`
-  in chat to deepen, then re-launch.
-- `needs-operator` — blocking findings remain after the second technical
-  round, or after the one visual re-run. The outcome names the report;
-  decide each finding: fix by hand, dismiss with a reason, or re-spec.
+- `pr-opened`. The pull request is a draft when a validator answered
+  `PASS_EXCEPT_UNVERIFIABLE`.
+- `needs-human-input`. An agent met a product call, or the spec is not ready.
+- `needs-human-adr-ratification`. An implementer met a decision reserved for
+  the operator. Its trigger is in `state.json` as `pendingAdr`.
+- `spec-thin-on-tech-surface`. `/technical-conception` could not plan from
+  the spec.
+- `needs-operator`. Blocking findings remain after the second run of a
+  validator, a push was refused, or an agent returned nothing.
 
-## Save the script after the first successful run
+## Recovery
 
-This is the moment the workflow becomes a repo artefact:
+- The run record is under `docs/features/<app>/<slug>/runs/<run-id>/`. Each
+  agent appends a line to `journal.md.jsonl` and writes its verdict under
+  `agents/`.
+- The agents commit in their own worktrees, and the `integrate` agent brings
+  the branch onto their commits before each validator, before the pull
+  request and before an exit. Commits of an agent that died before the next
+  `integrate` stay on its worktree branch, which `git worktree list` names.
+- In the same session, the runtime resumes a run from its cache. In a new
+  session, launch again: the first agent reads `state.json` and the script
+  starts at the stage it records.
 
-1. After the run finishes (`outcome: pr-opened`), open `/workflows`.
-2. Select the run.
-3. Press `s`.
-4. In the save dialog, `Tab` toggles location. Pick
-   **`.claude/workflows/`** (project-shared) so every clone of the repo
-   sees `/feature-pipeline` autocomplete.
-5. Name: `feature-pipeline`.
+## Cost and caps
 
-Once a saved script exists, `/feature-pipeline <spec-path>` runs it
-directly. The `ultracode:` keyword and the launch prompt in
-`.claude/commands/feature-pipeline.md` are needed only while no script is
-saved.
-
-## Cost + caps
-
-- Workflows count toward your plan's usage like any session.
-- Up to 16 concurrent subagents, 1000 total per run — per Claude Code
-  docs. Our pipeline runs well under both even on a long fix-round
-  cycle.
-- Run on a small feature first to gauge cost (a slug with one route,
-  one component) before launching on a sprawling spec.
-
-## Observability + recovery
-
-- Every stage transition writes a line to
-  `runs/<run-id>/journal.md.jsonl`. Tail it during a long run.
-- The verdict YAMLs at `runs/<run-id>/agents/<skill>-<NN>.md` are the
-  authoritative record of what each subagent decided.
-- If the run aborts (Claude Code exit, network drop, runtime crash),
-  resume is *not* automatic across sessions. Re-launch
-  `/feature-pipeline <spec-path>`; the script reads `state.json`, skips
-  already-completed stages, and continues.
+- A workflow counts toward the plan's usage like any session.
+- The runtime caps a run at 1000 agents. This script runs its agents one at a
+  time.
+- Run it on a small feature first to see what it costs.
 
 ## See also
 
 - [ADR-2026-06-05T2337](../adr/2026-06-05T2337-dynamic-workflows-for-orchestration.md)
-- [`.claude/commands/feature-pipeline.md`](../../.claude/commands/feature-pipeline.md)
-- [`.claude/skills/tech-lead-orchestrator/standard.md`](../../.claude/skills/tech-lead-orchestrator/standard.md)
 - [`docs/knowledge/orchestrator-dispatch-hygiene.md`](./orchestrator-dispatch-hygiene.md)
-- [Anthropic — Orchestrate subagents at scale with dynamic workflows](https://code.claude.com/docs/en/workflows)
+- [Anthropic, Orchestrate subagents at scale with dynamic workflows](https://code.claude.com/docs/en/workflows)
