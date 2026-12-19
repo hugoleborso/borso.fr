@@ -32,6 +32,10 @@ for record in docs/adr/[0-9]*.md; do
     failures=$((failures + 1))
     continue
   fi
+  if grep -qE '<!--|\{\{[a-z0-9]' "$record"; then
+    echo "[check-adr-criteria] $record: a template comment or a {{placeholder}} is left unfilled" >&2
+    failures=$((failures + 1))
+  fi
   section="$(sed -n "${criteria_line},${decision_line}p" "$record")"
   if ! grep -q '| Raised by |' <<<"$section"; then
     echo "[check-adr-criteria] $record: the criteria table has no Raised by column" >&2

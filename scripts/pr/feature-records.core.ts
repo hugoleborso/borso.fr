@@ -136,7 +136,7 @@ function checkApp(
 }
 
 export function checkFeatureRecords(base: string, head: string, run: RunGit): string[] {
-  const mergeBase = run(['merge-base', base, head]);
+  const mergeBase = run(['merge-base', '--end-of-options', base, head]);
   if (mergeBase.status !== 0) {
     return [
       `${RULE} cannot find where ${head} left ${base}. Fetch the whole history of both, then run scripts/pr/check-feature-records.ts ${base} again.`,

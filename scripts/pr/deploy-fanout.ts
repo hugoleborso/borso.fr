@@ -24,7 +24,7 @@ const head = operands[1] ?? DEFAULT_HEAD;
 
 let changedPaths: string[];
 try {
-  changedPaths = git(['diff', '--name-only', `${base}...${head}`])
+  changedPaths = git(['diff', '--name-only', '--end-of-options', `${base}...${head}`])
     .split('\n')
     .filter(Boolean);
 } catch {

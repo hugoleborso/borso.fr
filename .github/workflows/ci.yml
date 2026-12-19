@@ -529,8 +529,8 @@ jobs:
       # Every commit of the range, not the final diff: a merge keeps each branch
       # commit in main's history, so an image added then deleted still lands.
       - run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"
-      # A pull request that changes an app's API or site carries the spec, the
-      # plan and the validation report(s) of that change, and its newest
+      # A pull request that changes an app's API or site carries the spec and
+      # the validation report(s) of that change, and its newest
       # technical report reviewed a commit of this branch. The Claude hook
       # `api-change-needs-validation` refuses the same at opening, for Claude
       # Code alone. Here and never in pre-push: a hosted container is lost when

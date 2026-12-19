@@ -2,11 +2,8 @@ set -e
 
 # Pre-push gates the commits being pushed, not the branch.
 #
-# It used to key every check on `git merge-base HEAD origin/main`, which on a
-# long branch means "everything, every time": a one-line change to a shell
-# script re-ran four coverage suites and four full mutation suites, about fifty
-# minutes, to prove that nothing had moved. A gate that expensive gets skipped,
-# and a skipped gate is the thing this repository keeps rediscovering.
+# Gating the whole branch re-ran every coverage and mutation suite on each push
+# of a long branch, about fifty minutes, and a gate that expensive gets skipped.
 #
 # So the range is the push itself. Git feeds this hook one line per ref:
 #
@@ -15,8 +12,7 @@ set -e
 # and <remote sha> is the commit the remote branch is currently at, or all
 # zeros when the branch is new. Gating on <remote sha>..HEAD means each push
 # pays only for what it adds. The chain holds as long as no push is skipped,
-# which is what the full suite in CD exists to backstop — see
-# .github/workflows/full-suite.yml, which runs everything unscoped on main.
+# which .github/workflows/full-suite.yml backstops by running everything on main.
 #
 # The cheap per-commit invariants live in .husky/pre-commit.
 
@@ -61,9 +57,7 @@ fi
 # The remote branch sits on a commit this checkout has never fetched: another
 # session pushed to the same branch. Git refuses a plain push over it only after
 # every gate below has run, and a force push would discard that session's work,
-# so stop before either. Twice on PR #118 two sessions merged main into one
-# branch at once and the second push waited out ten minutes of gates to be
-# rejected. See docs/dantotsus/two-sessions-one-branch.md.
+# so stop before either. See docs/dantotsus/two-sessions-one-branch.md.
 if [ -n "$push_base" ] && ! git cat-file -e "$push_base^{commit}" 2>/dev/null; then
   echo "[pre-push] origin/$pushed_ref is at $push_base, a commit this checkout has never fetched:" >&2
   echo "  another session pushed to this branch. Bring its work in, then push again:" >&2
@@ -73,12 +67,10 @@ fi
 
 # Both bases below are read off the local `origin/main`, and nothing in an
 # ordinary session updates that ref. A hosted container clones once and never
-# fetches again, so it can be tens of commits behind by the time anything is
-# pushed — measured here on 2026-08-20, twenty-five commits, which turned a
-# one-line change to .claude/settings.json into 520 gated files and six full
-# mutation suites. The same push gated 1 file once main was fetched. This hook
-# is about to open a connection to the same remote either way, so the refresh
-# costs one round-trip and buys back the scoping this file exists for.
+# fetches again. Twenty-five commits behind, on 2026-08-20, a one-line change
+# gated 520 files, and 1 file once main was fetched. This hook is about to open
+# a connection to the same remote either way, so the refresh costs one
+# round-trip and buys back the scoping this file exists for.
 git fetch --quiet origin main 2>/dev/null || true
 
 # A sweep removes at least as much as it adds. CI ran this only once the pull
@@ -87,26 +79,15 @@ case "$(git branch --show-current)" in
   claude/lessons-from-*) scripts/kaizen.sh balance || exit 1 ;;
 esac
 
-# A branch that conflicts with main gets no CI at all. GitHub cannot build
-# refs/pull/<n>/merge for it, so it dispatches no workflow run: no red check, an
-# empty list. See docs/knowledge/a-conflicted-pull-request-gets-no-checks.md.
-# This used to be a warning printed after every gate had run and the push had
-# landed. On PR #252 main moved under the branch, the warning came after the
-# push, and CI stayed silent until origin/main was merged in. So it refuses
-# here, before the gates, on the main this hook has just fetched.
+# A branch that conflicts with main gets no CI at all, so refuse it here, before
+# the gates, on the main this hook has just fetched. See
+# docs/knowledge/a-conflicted-pull-request-gets-no-checks.md and
+# docs/dantotsus/the-conflict-warning-that-spoke-after-the-push.md.
 #
-# It asks the merge GitHub makes, not the one this checkout would make. Local
-# merges read `.gitattributes` from the worktree, and GitHub's merge ref honours
-# no merge driver. On PR #351 the branch still declared `merge=union` for
-# docs/adr/README.md, which main had dropped: the local merge came out clean, the
-# guard let 4c0193b through, and GitHub ran no CI on it for 80 minutes. The same
-# union merge, on PR #353, put back on main the ADR index PR #352 had deleted.
-# Attributes are read from the empty tree here, so no driver applies. Git before
-# 2.40 ignores GIT_ATTR_SOURCE and falls back to the worktree's.
-#
-# `merge-tree --write-tree` exits 1 on a conflict and above 1 on an error.
-# Best-effort: a missing origin/main (shallow clone, fresh worktree) or an error
-# skips it rather than blocking a push over a diagnostic.
+# It asks the merge GitHub makes: attributes are read from the empty tree, so no
+# merge driver of this worktree applies. Git before 2.40 ignores GIT_ATTR_SOURCE.
+# See docs/dantotsus/the-union-merge-only-this-checkout-could-see.md. A missing
+# origin/main or a merge-tree error (exit above 1) skips the check.
 if git rev-parse --verify --quiet origin/main >/dev/null; then
   empty_tree=$(git hash-object -t tree /dev/null)
   conflict_status=0
@@ -116,7 +97,6 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
     echo "[pre-push] this branch conflicts with origin/main, so GitHub would run no CI on it." >&2
     echo "  Merge main in, resolve, then push again:" >&2
     echo "    git merge origin/main" >&2
-    echo "[hook] Nothing in this call ran. In a chained command, rerun the other steps on their own." >&2
     [ -n "${CLAUDECODE:-}" ] && [ "${KAIZEN_LOG_REFUSALS:-1}" != 0 ] &&
       scripts/kaizen.sh log --from hook:pre-push-conflict --where .husky/pre-push "pre-push refused a branch that conflicts with origin/main" >/dev/null 2>&1
     exit 1
@@ -233,10 +213,9 @@ fi
 
 # Every gate below reads node_modules, and a branch restarted from a newer main
 # carries a lockfile the session never installed: knip then reports the new
-# application's dependencies as unused and its binaries as unlisted. PR #107's
-# sweep answered that with a warning on one restart path; PR #136 restarted by
-# another and hit it again. pnpm keeps a copy of the lockfile it installed, so
-# comparing the two is exact and costs nothing when they agree.
+# application's dependencies as unused and its binaries as unlisted. pnpm keeps
+# a copy of the lockfile it installed, so comparing the two is exact and costs
+# nothing when they agree.
 scripts/ensure-installed.sh pre-push
 
 # The type checker, per changed app, started before anything else because it is

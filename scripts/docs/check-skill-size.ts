@@ -17,7 +17,7 @@ const PREFIX = '[check-skill-size]';
 if (process.argv.includes('--help')) {
   process.stdout.write(
     [
-      `Refuses a ${SKILLS_DIRECTORY}/<name>/${SKILL_FILE} over ${String(SKILL_CHARACTER_LIMIT)} characters, counted as wc -m counts them.`,
+      `Refuses a ${SKILLS_DIRECTORY}/<name>/${SKILL_FILE} over ${String(SKILL_CHARACTER_LIMIT)} code points, which LC_ALL=C.UTF-8 wc -m prints.`,
       'A folder that holds PROVENANCE.md is a vendored skill and is not read.',
       '',
     ].join('\n'),

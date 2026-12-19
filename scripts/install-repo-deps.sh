@@ -163,9 +163,13 @@ find /tmp -maxdepth 1 -name 'cdk.out*' -type d -exec rm -rf {} + 2>/dev/null || 
 "$REPO_ROOT/scripts/check-branch-context.sh" || true
 
 # 8b. A red main, see docs/dantotsus/a-red-main-reported-to-a-page-nobody-opens.md.
-runs='repos/{owner}/{repo}/actions/workflows/full-suite.yml/runs?branch=main&status=completed&per_page=1'
-red_run=$(gh api "$runs" --jq '.workflow_runs[0] | select(.conclusion == "failure") | .html_url' 2>/dev/null || true)
-[ -z "$red_run" ] || log "WARN: main is red, full-suite failed at $red_run. Fix it in its own pull request first."
+runs='repos/{owner}/{repo}/actions/workflows/full-suite.yml/runs?branch=main&per_page=10'
+red='.workflow_runs as $all | [$all[] | select(.status == "completed")] as $done | $done[0] | select(.conclusion == "failure") | .html_url + ", red since \"" + ($done[(($done | map(.conclusion == "failure") | index(false)) // ($done | length)) - 1].head_commit.message | split("\n")[0]) + "\"" + (if $all[0].status == "completed" then "" else ", and the run of a later commit has not finished" end)'
+red_run=$(gh api "$runs" --jq "$red" 2>/dev/null || true)
+if [ -n "$red_run" ]; then
+  open_pulls=$(gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=30' --jq 'map("#\(.number) \(.title)") | join("; ")' 2>/dev/null || true)
+  log "WARN: main is red, full-suite failed at $red_run. Fix it in its own pull request first, unless an open one already does: ${open_pulls:-none could be listed}."
+fi
 
 # 9. The blueprint index and the knowledge-trigger lookup, both generated.
 log 'generating the blueprint index and the knowledge-trigger lookup'
