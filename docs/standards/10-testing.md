@@ -6,7 +6,8 @@ Vitest runs every test in this repository. Every `.core.ts` and `.utils.ts`
 file reaches full coverage and survives mutation testing with no surviving
 mutants. Mutation runs in CI on each pull request, scoped to what it changed;
 coverage runs in CI, because a per-file threshold cannot be read off a
-changed-only selection.
+changed-only selection. A `.hook.ts` file a pull request changes also survives
+mutation testing, through its sibling `.hook.test.ts(x)`.
 
 ## Reason
 
@@ -140,6 +141,7 @@ second is why it can be written at all.
 | `.service.ts`   | yes, orchestration          | no, it needs the database     | no, covered end to end |
 | `.repository.ts`| yes, queries                | no, and a mocked query proves nothing | no, covered end to end |
 | `.schema.ts`    | yes, a missing constraint is behaviour | yes, zod parses in process | coverage only, `api/src` |
+| `.hook.ts`      | yes: timers, retries, state rules | yes, `renderHook` and fake timers | mutation on change only; the copy timer of PR #525 shipped in a hook Stryker scored 0.00 ([the dantotsu](../dantotsus/the-hooks-the-mutation-gate-never-reads.md)) |
 | `.queries.ts`   | yes, optimistic updates     | its pure half already moves to `.core.ts` / `.utils.ts` | no |
 | `.variants.ts`, `.types.ts`, `.d.ts`, `.config.ts` | declarative, the type checker is the test | n/a | no |
 

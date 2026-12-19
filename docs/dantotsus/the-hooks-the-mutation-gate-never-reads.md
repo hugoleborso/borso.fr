@@ -51,16 +51,27 @@ never asked about `.hook.ts`. 50 hook files exist under `apps/` and
 
 ## Countermeasure
 
-None yet. The operator decides whether a hook a pull request changes joins
-the mutation gate, because it changes when CI fails a pull request.
+The operator chose on 2026-12-19 that a hook a pull request changes joins the
+mutation gate. `scripts/mutate-changed.sh` now selects a changed `.hook.ts`,
+or the hook whose `.hook.test.ts(x)` changed, and every app's Stryker and
+mutation Vitest configs include hooks and their tests. The whole-suite
+coverage gate stays off hooks, so the 39 hooks with no test need one only
+when a pull request changes them. The testing standard has a `.hook.ts` row.
 
 ## Eradication
 
-**Type:** DevX check (level 2), pending the operator's answer.
+**Type:** DevX check (level 2). A changed hook whose tests miss a mutant now
+fails CI.
 
-**Proposed:** add `hook` to the suffix lists of `scripts/mutate-changed.sh`
-and the mutation configs, scoped to the hooks a pull request changes, and add
-a `.hook.ts` row to the standard's table. The whole-suite coverage gate stays
-off hooks, so the 39 hooks with no test do not all need one at once.
+**Proof it can fail:** before, `mutate-changed.sh` ran nothing on
+`copy-text.hook.ts` and Stryker by hand scored it 0.00 (friction log of
+PR #526). Now Stryker in `apps/pragma` mutates it with the new configs and
+scores 100 (6 killed) on the fixed hook. The two new cases of
+`scripts/mutate-changed.test.ts`, a changed hook and a changed hook test,
+fail on the old script and pass on the new one (this session). The mutation
+configs now pick up exactly the 11 sibling hook tests and no other file
+(`vitest list --filesOnly` before and after, per app), and borso-fr's config
+gained its `test-setup.ts`, whose cleanup its hook test needed. Dry runs of
+borso-fr, talos and last-loop-lepin succeeded.
 
 **Library:** none. Stryker is already the role.

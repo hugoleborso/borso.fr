@@ -2,13 +2,9 @@ import { defineStrykerConfig } from '../../stryker.shared.js';
 
 export default defineStrykerConfig({
   mutate: [
-    'site/src/**/*.core.ts',
-    'site/src/**/*.utils.ts',
-    'site/src/**/*.adapter.ts',
+    'site/src/**/*.{core,utils,adapter,hook}.ts',
     'domain/**/*.core.ts',
-    'api/src/**/*.core.ts',
-    'api/src/**/*.utils.ts',
-    'api/src/**/*.adapter.ts',
+    'api/src/**/*.{core,utils,adapter}.ts',
     'scripts/**/*.core.ts',
     'scripts/**/*.adapter.ts',
   ],
