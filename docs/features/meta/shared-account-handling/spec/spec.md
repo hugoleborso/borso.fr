@@ -1,6 +1,5 @@
 # Members of pragma, skull-king, talos and last-loop-lepin keep their accounts on one shared sign-in library
 
-> ⚠️ Missing Designer discussion (sign-in screens unchanged)
 > ⚠️ Missing Developer discussion (invisible choices listed in the decisions table)
 
 ## Perspectives confronted
@@ -9,7 +8,7 @@
 - [x] **Product**: each member signs in once more at the switch, with their existing passkey, Google account or password; no cookie bridge (operator, 2026-12-19).
 - [x] **Tech-lead**: the operator chose one pull request for all four apps, and asked for `@aws/dsql-lint` as the DSQL migration gate in the same pull request (2026-12-19).
 - [ ] **Developer**: open. The invisible choices in *Questions, Options and Decisions* (username plugin, synthetic skull-king emails, talos owner user, old tables kept until a later pull request) await the operator's read.
-- [ ] **Designer**: open. Every sign-in screen keeps its look and wording.
+- [x] **Designer**: every sign-in, passkey and password screen keeps its layout, buttons and messages; each app maps Better Auth error codes to the messages it already has, in each locale (operator, 2026-12-19).
 
 ## Why
 
@@ -77,6 +76,7 @@ Edge cases:
 - A replayed refresh token revokes its chain, as today (measured, prototype `oauth-flow.ts.txt`).
 
 Error cases:
+- Better Auth returns an error code. The site shows the message it shows today for that case, in each locale its `i18n.setup.ts` declares, never Better Auth's English text.
 - A copied passkey with a wrong relying-party ID fails. The RP ID and origin of each app stay as they are.
 - A migration that DSQL rejects stops the preview deploy before prod.
 
