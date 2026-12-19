@@ -118,6 +118,6 @@ export function describeUnmarkedNewFile(file: UnmarkedNewFile): string {
     `Run \`scripts/blueprint.sh show ${file.mostFollowedBlueprintId}\`, copy its shape, and put ` +
     `\`// @FollowsBlueprint ${file.mostFollowedBlueprintId}\` on the line above the declaration that follows it.` +
     others +
-    ' If none fits, the file is a new pattern, so declare it with a `@Blueprint` block, as `scripts/blueprint.sh help` shows.'
+    ' If none fits, the file is a new pattern, so declare it with a `@Blueprint` block, as `scripts/blueprint.sh show <id>` prints one.'
   );
 }

@@ -1,5 +1,13 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -73,13 +81,23 @@ describe('adr.sh new', () => {
     expect(body).not.toContain('{{date}}');
   });
 
-  it('writes a record both ADR gates accept, so a gate failure later is about what was filled in', () => {
+  it('writes a record the gates refuse only for what is left unfilled', () => {
     const directory = makeRepository();
     runAdr(directory, ['new', 'wide-events']);
+    const record = join(directory, 'docs/adr', String(listRecords(directory)[0]));
+    const runGate = (gate: string) =>
+      spawnSync(join(directory, 'scripts', gate), { encoding: 'utf8' });
 
-    for (const gate of GATES) {
-      expect(() => execFileSync(join(directory, 'scripts', gate), { stdio: 'pipe' })).not.toThrow();
-    }
+    expect(runGate('check-adr-numbers-resolve.sh').status).toBe(0);
+    expect(runGate('check-adr-criteria.sh').stderr.split('\n')[0]).toMatch(/left unfilled$/u);
+    expect(runGate('check-adr-criteria.sh').stderr).not.toMatch(/Criteria section before|Raised/u);
+
+    const filled = readFileSync(record, 'utf8')
+      .replace(/<!--[^]*?-->/gu, '')
+      .replace(/\{\{[^]*?\}\}/gu, 'filled');
+    writeFileSync(record, filled);
+
+    expect(runGate('check-adr-criteria.sh').status).toBe(0);
   });
 
   it('names each gate it prints a demand of', () => {

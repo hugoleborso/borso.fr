@@ -196,6 +196,22 @@ describe('readPullRequestCall on gh pr', () => {
     });
   });
 
+  it('reads a --body-file the same command writes from a heredoc before the call', () => {
+    const written = "mkdir -p out && cd out\ncat > body.md <<'EOF'\nWritten here.\nEOF\n";
+    expect(
+      read(`${written}gh pr create --body-file body.md`, { '/work/out/body.md': 'Stale.' }),
+    ).toMatchObject({ body: { text: 'Written here.\n' } });
+    expect(read("cat > $(mktemp) <<'EOF'\nx\nEOF\ngh pr create -F body.md")).toMatchObject({
+      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+    });
+    expect(read("gh pr create -F body.md; cat > body.md <<'EOF'\nLate.\nEOF")).toMatchObject({
+      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+    });
+    expect(read('echo text > body.md; gh pr create -F body.md')).toMatchObject({
+      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+    });
+  });
+
   it('names why a body cannot be read before the command runs', () => {
     expect(read('cat b.md | gh pr create --body-file -')).toMatchObject({
       body: {
