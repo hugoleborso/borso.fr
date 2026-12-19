@@ -20,6 +20,7 @@ const WORKSPACE_FILES = {
   'apps/web/stryker.config.js': 'export default {};\n',
   'apps/web/vitest.config.ts': 'export default {};\n',
   'apps/web/site/src/menu.core.ts': 'export const menu = 1;\n',
+  'apps/web/site/src/copy.hook.ts': 'export const useCopy = () => 1;\n',
   'apps/game/stryker.config.js': 'export default {};\n',
   'apps/game/vitest.mutation.config.ts': 'export default {};\n',
   'infra/shared/vitest.config.ts': 'export default {};\n',
@@ -145,5 +146,19 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
 
     expect(status).toBe(1);
     expect(stderr).toContain('apps/game: dry run, its mutation setup changed');
+  });
+});
+
+describe('mutate-changed.sh on an app hook', () => {
+  it.each([
+    ['the hook', 'apps/web/site/src/copy.hook.ts'],
+    ['its test alone', 'apps/web/site/src/copy.hook.test.tsx'],
+  ])('mutates a hook when %s changed', (_change, changedPath) => {
+    const repository = createRepository();
+    repository.writeFiles({ [changedPath]: 'export const changed = 2;\n' });
+
+    const { calls } = repository.mutateChanged();
+
+    expect(calls.at(-1)).toMatch(/--mutate site\/src\/copy\.hook\.ts$/u);
   });
 });

@@ -4,7 +4,7 @@
 # CI calls it on every pull request with the base branch, so a surviving mutant
 # fails the pull request instead of the push: Stryker took 194 s of one
 # 244 s push on PR #216, and every push that touched a gated file paid it.
-# Gated files are the `.core`, `.utils` and `.adapter` modules of each app, the
+# Gated files are the `.core`, `.utils`, `.adapter` and `.hook` modules of each app, the
 # `.core` and `.utils` modules under scripts/, the `.utils` modules of
 # infra/cdk, and the `.core`, `.utils` and `.adapter` modules of packages/. A changed test file pulls in its sibling source, because weakening
 # a test is how a mutant comes back to life without the source moving.
@@ -102,8 +102,8 @@ run_mutation() {
 for app in $(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u); do
   gated_files=$(echo "$changed" |
     sed -n "s|^apps/$app/||p" |
-    sed -E 's/\.(core|utils|adapter)\.test\.tsx?$/.\1.ts/' |
-    { grep -E '\.(core|utils|adapter)\.tsx?$' || true; } |
+    sed -E 's/\.(core|utils|adapter|hook)\.test\.tsx?$/.\1.ts/' |
+    { grep -E '\.(core|utils|adapter|hook)\.tsx?$' || true; } |
     while read -r gated; do if [ -n "$gated" ] && [ -f "apps/$app/$gated" ]; then echo "$gated"; fi; done |
     sort -u)
   [ -z "$gated_files" ] && continue
