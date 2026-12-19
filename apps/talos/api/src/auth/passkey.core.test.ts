@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describePasskeySignInFailure,
   isChallengeUsable,
   isWebauthnResponse,
-  parseTransports,
+  parseStoredTransports,
+  readAuthenticationResponse,
   readChallengeFromResponse,
   readCredentialIdFromResponse,
   readTransportsFromResponse,
+  selectConsentChallengeIdentifier,
+  toRecord,
+  withKnownTransports,
 } from './passkey.core';
 
 function encodeClientData(payload: unknown): string {
@@ -48,16 +53,13 @@ describe('passkey.core', () => {
     expect(readCredentialIdFromResponse(42)).toBeNull();
   });
 
-  it('keeps only the transports the specification names', () => {
-    expect(parseTransports(JSON.stringify(['usb', 'carrier-pigeon', 'internal']))).toEqual([
-      'usb',
-      'internal',
-    ]);
+  it('keeps only the stored transports the specification names', () => {
+    expect(parseStoredTransports('usb,carrier-pigeon,internal')).toEqual(['usb', 'internal']);
   });
 
-  it('answers an empty list for stored text that is not a JSON array', () => {
-    expect(parseTransports('not-json')).toEqual([]);
-    expect(parseTransports(JSON.stringify({ usb: true }))).toEqual([]);
+  it('answers an empty list for a passkey stored without transports', () => {
+    expect(parseStoredTransports('')).toEqual([]);
+    expect(parseStoredTransports(null)).toEqual([]);
   });
 
   it('recognises a browser response by its identifier fields', () => {
@@ -75,28 +77,23 @@ describe('isWebauthnResponse needs both identifiers', () => {
 
 describe('isChallengeUsable', () => {
   const NOW = 1_700_000_000_000;
-  const stored = { purpose: 'registration', expiresAt: new Date(NOW + 1) };
 
-  it('accepts an unexpired challenge issued for the same ceremony', () => {
-    expect(isChallengeUsable(stored, 'registration', NOW)).toBe(true);
-  });
-
-  it('refuses a challenge issued for the other ceremony', () => {
-    expect(isChallengeUsable(stored, 'authentication', NOW)).toBe(false);
-  });
-
-  it('keeps a sign-in challenge and a consent challenge apart', () => {
-    const signIn = { purpose: 'authentication', expiresAt: new Date(NOW + 1) };
-    expect(isChallengeUsable(signIn, 'consent', NOW)).toBe(false);
-    expect(isChallengeUsable({ ...signIn, purpose: 'consent' }, 'consent', NOW)).toBe(true);
+  it('accepts an unexpired challenge', () => {
+    expect(isChallengeUsable({ expiresAt: new Date(NOW + 1) }, NOW)).toBe(true);
   });
 
   it('refuses a challenge at its expiry instant', () => {
-    expect(isChallengeUsable(stored, 'registration', NOW + 1)).toBe(false);
+    expect(isChallengeUsable({ expiresAt: new Date(NOW) }, NOW)).toBe(false);
   });
 
   it('refuses a challenge that was never issued or already used', () => {
-    expect(isChallengeUsable(null, 'registration', NOW)).toBe(false);
+    expect(isChallengeUsable(null, NOW)).toBe(false);
+  });
+});
+
+describe('selectConsentChallengeIdentifier', () => {
+  it('keeps a consent challenge apart from the challenges of sign-in', () => {
+    expect(selectConsentChallengeIdentifier('abc')).toBe('talos-consent:abc');
   });
 });
 
@@ -109,5 +106,67 @@ describe('readTransportsFromResponse', () => {
 
   it('answers an empty list when the response declares none', () => {
     expect(readTransportsFromResponse({ response: {} })).toEqual([]);
+  });
+});
+
+describe('toRecord', () => {
+  it('reads an object and refuses anything else', () => {
+    expect(toRecord({ a: 1 })).toEqual({ a: 1 });
+    expect(toRecord('a')).toBeNull();
+  });
+});
+
+describe('withKnownTransports', () => {
+  it('keeps only the known transports the authenticator declared', () => {
+    expect(
+      withKnownTransports({ id: 'a', response: { transports: ['internal', 'pigeon'], x: 1 } }),
+    ).toEqual({ id: 'a', response: { transports: ['internal'], x: 1 } });
+  });
+
+  it('declares no transport for a response that named none', () => {
+    expect(withKnownTransports({ response: {} })).toEqual({ response: { transports: [] } });
+  });
+
+  it('leaves a response without an inner response untouched', () => {
+    expect(withKnownTransports({ id: 'a' })).toEqual({ id: 'a' });
+  });
+});
+
+describe('readAuthenticationResponse', () => {
+  const ASSERTION = {
+    id: 'credential-1',
+    rawId: 'credential-1',
+    type: 'public-key',
+    response: { clientDataJSON: 'c', authenticatorData: 'a', signature: 's' },
+    clientExtensionResults: {},
+  };
+
+  it('reads a browser assertion', () => {
+    expect(readAuthenticationResponse(ASSERTION)).toEqual(ASSERTION);
+  });
+
+  it('refuses an assertion missing its signature or its extension results', () => {
+    expect(readAuthenticationResponse({ id: 'x', rawId: 'x' })).toBeNull();
+    expect(readAuthenticationResponse({ ...ASSERTION, clientExtensionResults: 'none' })).toBeNull();
+  });
+});
+
+describe('describePasskeySignInFailure', () => {
+  it('tells a refused passkey copied before the switch from a new one', () => {
+    expect(describePasskeySignInFailure({ aaguid: null })).toEqual({
+      'account.sign_in_failed': 'passkey',
+      'account.credential_copied': true,
+    });
+    expect(describePasskeySignInFailure({ aaguid: 'aaguid-1' })).toEqual({
+      'account.sign_in_failed': 'passkey',
+      'account.credential_copied': false,
+    });
+  });
+
+  it('reads a passkey nobody registered as not copied', () => {
+    expect(describePasskeySignInFailure(null)).toEqual({
+      'account.sign_in_failed': 'passkey',
+      'account.credential_copied': false,
+    });
   });
 });

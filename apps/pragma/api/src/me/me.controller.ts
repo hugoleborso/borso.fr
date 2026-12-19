@@ -1,6 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { Hono } from 'hono';
-import { setCookie } from 'hono/cookie';
+import { type Context, Hono } from 'hono';
 import {
   passkeyIdParamSchema,
   passkeyLabelSchema,
@@ -23,13 +22,14 @@ import {
   renamePasskey,
   saveCalendarFeed,
   saveOwnContactDetails,
-  SESSION_COOKIE_NAME,
-  SESSION_TTL_MS,
   startPasskeyRegistration,
 } from './me.service';
 
-const MILLISECONDS_PER_SECOND = 1_000;
-const SESSION_COOKIE_MAX_AGE_S = SESSION_TTL_MS / MILLISECONDS_PER_SECOND;
+const SET_COOKIE_HEADER = 'set-cookie';
+
+function forwardCookies(context: Context, setCookies: readonly string[]): void {
+  for (const cookie of setCookies) context.header(SET_COOKIE_HEADER, cookie, { append: true });
+}
 
 function readNow(): Date {
   return new Date();
@@ -89,38 +89,34 @@ export function buildMeRouter() {
         currentPassword,
         newPassword,
         now: readNow(),
+        headers: context.req.raw.headers,
       });
       if (outcome.kind === 'unknown-member') return context.json({ error: 'unknown-member' }, 404);
-      if (outcome.kind === 'not-bootstrapped') {
-        return context.json({ error: 'auth-not-bootstrapped' }, 503);
-      }
       if (outcome.kind === 'invalid-password') {
         return context.json({ error: 'invalid-password' }, 401);
       }
-      setCookie(context, SESSION_COOKIE_NAME, outcome.session.cookieValue, {
-        httpOnly: true,
-        secure: process.env.STAGE !== 'dev',
-        sameSite: 'Strict',
-        maxAge: SESSION_COOKIE_MAX_AGE_S,
-        path: '/',
-      });
+      forwardCookies(context, outcome.session.setCookies);
       return context.json({ expiresAt: outcome.session.expiresAt });
     })
     .get('/passkeys', async (context) => {
       return context.json({ passkeys: await listPasskeys(readMemberId(context)) });
     })
     .post('/passkeys/options', async (context) => {
-      const outcome = await startPasskeyRegistration(readMemberId(context), readNow());
+      const outcome = await startPasskeyRegistration(
+        readMemberId(context),
+        context.req.raw.headers,
+      );
       if (outcome.kind === 'unknown-member') return context.json({ error: 'unknown-member' }, 404);
+      forwardCookies(context, outcome.setCookies);
       return context.json(outcome.options);
     })
     .post('/passkeys', zValidator('json', passkeyRegistrationSchema), async (context) => {
       const { label, response } = context.req.valid('json');
       const outcome = await finishPasskeyRegistration({
-        memberId: readMemberId(context),
         label,
         response,
         now: readNow(),
+        headers: context.req.raw.headers,
       });
       if (outcome.kind === 'verification-failed') {
         return context.json({ error: 'passkey-verification-failed' }, 401);

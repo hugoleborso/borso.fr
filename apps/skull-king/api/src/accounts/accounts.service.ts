@@ -1,34 +1,24 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
+import { isCopiedPasskey } from '@borso/shared/account-handling/copied-credential';
 import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
 import { listMyGames, type Visit } from '../games/games.service';
 import { GameError } from '../helpers/errors/game-error.types';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import {
+  type CeremonyAnswer,
+  endSession,
+  finishPasskeyRegistration,
+  finishPasskeySignIn,
+  readSessionMemberId,
+  startPasskeyRegistration,
+  startPasskeySignIn,
+} from './account-handling.adapter';
+import { describeSignInRefusal, selectPasskeyRefusal } from './account-handling-error.core';
 import type { RegistrationInput } from './accounts.schema';
-import {
-  type AccountRow,
-  claimHmacKey,
-  findAccount,
-  findHmacKey,
-  findPasskey,
-  insertAccount,
-  insertChallenge,
-  insertPasskey,
-  runInOneTransaction,
-  takeChallenge,
-  updatePasskeyCounter,
-} from './accounts.repository';
-import {
-  buildAuthenticationOptions,
-  buildRegistrationOptions,
-  checkAuthentication,
-  checkRegistration,
-} from './passkey.adapter';
-import { readChallengeFromResponse, readCredentialIdFromResponse } from './passkey.core';
-import { buildSessionCookie, readSessionAccountId } from './session-cookie.utils';
+import { type AccountRow, findAccount, findPasskeyOrigin } from './accounts.repository';
+import { type AuthenticationResponse, readAuthenticationResponse } from './passkey.core';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
-
-const CHALLENGE_TTL_MILLISECONDS = 120_000;
-const HMAC_KEY_BYTES = 32;
 
 export interface AccountView {
   readonly id: string;
@@ -39,110 +29,80 @@ export interface AccountView {
 
 export interface SignedIn {
   readonly account: AccountView;
-  readonly cookieValue: string;
+  readonly cookies: readonly string[];
+}
+
+export interface CeremonyStart {
+  readonly options: Record<string, unknown>;
+  readonly cookies: readonly string[];
 }
 
 function describeAccount(account: AccountRow): AccountView {
   return { id: account.id, name: account.name, icon: account.icon, color: account.color };
 }
 
-async function loadHmacKey(now: Date): Promise<Buffer> {
-  return (await findHmacKey()) ?? (await claimHmacKey(randomBytes(HMAC_KEY_BYTES), now));
+function toCeremonyStart(answer: CeremonyAnswer<Record<string, unknown>>): CeremonyStart {
+  return { options: answer.body, cookies: answer.cookies };
 }
 
-async function signIn(account: AccountRow, now: Date): Promise<SignedIn> {
-  const hmacKey = await loadHmacKey(now);
-  return {
-    account: describeAccount(account),
-    cookieValue: buildSessionCookie(hmacKey, now.getTime(), account.id),
-  };
+function translateRefusal(error: unknown): unknown {
+  const refusal = selectPasskeyRefusal(readAccountHandlingErrorCode(error));
+  return refusal === null ? error : new GameError(refusal);
 }
 
-async function rememberChallenge(
-  options: Record<string, unknown>,
-  accountId: string | null,
-  now: Date,
-): Promise<void> {
-  const challenge = readChallengeFromResponse(options);
-  if (challenge === null) throw new Error('the passkey options carry no challenge');
-  await insertChallenge(
-    { challenge, accountId, expiresAt: new Date(now.getTime() + CHALLENGE_TTL_MILLISECONDS) },
-    now,
-  );
+async function answeringRefusals<Answer>(pending: Promise<Answer>): Promise<Answer> {
+  try {
+    return await pending;
+  } catch (error) {
+    throw translateRefusal(error);
+  }
 }
 
-async function takeLiveChallenge(response: unknown, now: Date) {
-  const clientChallenge = readChallengeFromResponse(response);
-  if (clientChallenge === null) throw new GameError('passkey-not-verified');
-  const stored = await takeChallenge(clientChallenge);
-  if (stored === null || now >= stored.expiresAt) throw new GameError('passkey-not-verified');
-  return stored;
+async function recordSignInRefusal(response: AuthenticationResponse): Promise<void> {
+  const passkey = await findPasskeyOrigin(response.id);
+  addWideEventFields(describeSignInRefusal(passkey !== null && isCopiedPasskey(passkey)));
 }
 
 // @FollowsBlueprint service-orchestration
-export async function startRegistration(name: string, now: Date): Promise<Record<string, unknown>> {
-  const accountId = randomUUID();
-  const options = await buildRegistrationOptions({ accountId, name });
-  await rememberChallenge(options, accountId, now);
-  return options;
+export async function startRegistration(name: string): Promise<CeremonyStart> {
+  return toCeremonyStart(await startPasskeyRegistration(name));
 }
 
-export async function finishRegistration(input: RegistrationInput, now: Date): Promise<SignedIn> {
-  const stored = await takeLiveChallenge(input.response, now);
-  if (stored.accountId === null) throw new GameError('passkey-not-verified');
-  const verdict = await checkRegistration({
-    response: input.response,
-    challenge: stored.challenge,
-  });
-  if (verdict === null) throw new GameError('passkey-not-verified');
-  const accountId = stored.accountId;
-  const account = await runInOneTransaction(async (executor) => {
-    const inserted = await insertAccount(executor, {
-      id: accountId,
-      name: input.name,
-      icon: input.icon,
-      color: input.color,
-      createdAt: now,
-    });
-    await insertPasskey(executor, {
-      credentialId: verdict.credentialId,
-      accountId,
-      publicKey: verdict.publicKey,
-      counter: verdict.counter,
-      createdAt: now,
-    });
-    return inserted;
-  });
-  return await signIn(account, now);
+export async function finishRegistration(
+  input: RegistrationInput,
+  requestHeaders: Headers,
+): Promise<SignedIn> {
+  const mark = { name: input.name, icon: input.icon, color: input.color };
+  const answer = await answeringRefusals(
+    finishPasskeyRegistration(mark, input.response, requestHeaders),
+  );
+  return { account: { id: answer.body.memberId, ...mark }, cookies: answer.cookies };
 }
 
-export async function startSignIn(now: Date): Promise<Record<string, unknown>> {
-  const options = await buildAuthenticationOptions();
-  await rememberChallenge(options, null, now);
-  return options;
+export async function startSignIn(): Promise<CeremonyStart> {
+  return toCeremonyStart(await startPasskeySignIn());
 }
 
-export async function finishSignIn(response: unknown, now: Date): Promise<SignedIn> {
-  const stored = await takeLiveChallenge(response, now);
-  const credentialId = readCredentialIdFromResponse(response);
-  const passkey = credentialId === null ? null : await findPasskey(credentialId);
-  if (passkey === null) throw new GameError('passkey-not-verified');
-  const verdict = await checkAuthentication({ response, challenge: stored.challenge, passkey });
-  if (verdict === null) throw new GameError('passkey-not-verified');
-  await updatePasskeyCounter(passkey.credentialId, verdict.counter);
-  const account = await findAccount(passkey.accountId);
+export async function finishSignIn(response: unknown, requestHeaders: Headers): Promise<SignedIn> {
+  const assertion = readAuthenticationResponse(response);
+  if (assertion === null) throw new GameError('passkey-not-verified');
+  const answer = await answeringRefusals(
+    finishPasskeySignIn(assertion, requestHeaders).catch(async (error: unknown) => {
+      await recordSignInRefusal(assertion);
+      throw error;
+    }),
+  );
+  const account = await findAccount(answer.body.memberId);
   if (account === null) throw new GameError('passkey-not-verified');
-  return await signIn(account, now);
+  return { account: describeAccount(account), cookies: answer.cookies };
 }
 
-export async function readSessionAccount(
-  cookieValue: string | undefined,
-  now: Date,
-): Promise<string | null> {
-  if (cookieValue === undefined) return null;
-  const hmacKey = await findHmacKey();
-  if (hmacKey === null) return null;
-  return readSessionAccountId(cookieValue, hmacKey, now.getTime());
+export async function signOut(requestHeaders: Headers): Promise<readonly string[]> {
+  return await endSession(requestHeaders);
+}
+
+export async function readSessionAccount(requestHeaders: Headers): Promise<string | null> {
+  return await readSessionMemberId(requestHeaders);
 }
 
 export async function readMe(accountId: string | null): Promise<AccountView | null> {

@@ -3,6 +3,7 @@
   "common": {
     "loading": "Chargement…",
     "back": "Retour",
+    "close": "Fermer",
     "round": "Manche {{number}}",
     "roundProgress": "Manche {{number}} sur {{total}}",
     "scores": "Scores",

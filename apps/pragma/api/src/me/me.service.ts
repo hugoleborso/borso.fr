@@ -10,7 +10,6 @@ import { readStudiesOverviewForTool } from '../studies/studies.service';
 
 export { changePassword } from '../auth/credentials.service';
 export { removeCalendarFeed, saveCalendarFeed } from '../calendar-feeds/calendar-feeds.service';
-export { SESSION_COOKIE_NAME, SESSION_TTL_MS } from '../auth/session-cookie.utils';
 export {
   finishPasskeyRegistration,
   listPasskeys,

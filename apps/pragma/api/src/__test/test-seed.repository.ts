@@ -1,13 +1,15 @@
 import { sql } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import * as schema from '../database/schema';
-import { assistantClientTable, assistantGrantTable } from '../oauth/oauth.schema';
+import { assistantGrantUseTable } from '../oauth/oauth.schema';
 import { PRODUCTION_SCHEMA, readErrorCode } from './schema-boundary.core';
 
 const TABLES_THE_SEED_KEEPS: ReadonlySet<unknown> = new Set([
   schema.appConfigTable,
   schema.vapidKeyPairTable,
   schema.authAttemptTable,
+  schema.authSigningSecretTable,
+  schema.authOAuthResourceTable,
 ]);
 
 // @FollowsBlueprint repository-query
@@ -18,14 +20,20 @@ export async function deleteAllDomainRows(): Promise<void> {
 }
 
 export interface SeedAssistantGrantRows {
-  readonly client: typeof assistantClientTable.$inferInsert;
-  readonly grant: typeof assistantGrantTable.$inferInsert;
+  readonly client: typeof schema.authOAuthClientTable.$inferInsert;
+  readonly refreshToken: typeof schema.authOAuthRefreshTokenTable.$inferInsert;
+  readonly accessToken: typeof schema.authOAuthAccessTokenTable.$inferInsert;
+  readonly consent: typeof schema.authOAuthConsentTable.$inferInsert;
+  readonly use: typeof assistantGrantUseTable.$inferInsert;
 }
 
 export async function insertSeedAssistantGrant(rows: SeedAssistantGrantRows): Promise<void> {
   const database = getDatabase();
-  await database.insert(assistantClientTable).values(rows.client);
-  await database.insert(assistantGrantTable).values(rows.grant);
+  await database.insert(schema.authOAuthClientTable).values(rows.client);
+  await database.insert(schema.authOAuthRefreshTokenTable).values(rows.refreshToken);
+  await database.insert(schema.authOAuthAccessTokenTable).values(rows.accessToken);
+  await database.insert(schema.authOAuthConsentTable).values(rows.consent);
+  await database.insert(assistantGrantUseTable).values(rows.use);
 }
 
 export async function tryReadingProductionMembers(): Promise<string | null> {

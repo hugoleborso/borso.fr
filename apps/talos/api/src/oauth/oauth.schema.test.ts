@@ -7,12 +7,9 @@ import {
   consentOptionsSchema,
   grantIdParamSchema,
   oauthGrantTable,
-  revocationRequestSchema,
-  tokenRequestSchema,
 } from './oauth.schema';
 
-const VERIFIER_FLOOR = 43;
-const VERIFIER_CEILING = 128;
+const OAUTH_QUERY_CEILING = 8_000;
 const REDIRECT_URIS_CEILING = 10;
 
 // @FollowsBlueprint test-pure-unit
@@ -51,39 +48,22 @@ describe('authorizationQuerySchema and the consent bodies', () => {
     expect(authorizationQuerySchema.safeParse({}).success).toBe(true);
   });
 
-  it('wraps the authorization parameters in the options and approval bodies', () => {
-    expect(consentOptionsSchema.safeParse({ authorization: {} }).success).toBe(true);
+  it('carries the signed authorization query whole in the options and approval bodies', () => {
+    expect(consentOptionsSchema.safeParse({ oauthQuery: 'client_id=a&sig=b' }).success).toBe(true);
     expect(consentOptionsSchema.safeParse({}).success).toBe(false);
-    expect(consentApprovalSchema.safeParse({ authorization: {}, response: {} }).success).toBe(true);
+    expect(
+      consentOptionsSchema.safeParse({ oauthQuery: 'a'.repeat(OAUTH_QUERY_CEILING + 1) }).success,
+    ).toBe(false);
+    expect(consentApprovalSchema.safeParse({ oauthQuery: '', response: {} }).success).toBe(true);
   });
 });
 
-function isVerifierAccepted(codeVerifier: string): boolean {
-  return tokenRequestSchema.safeParse({
-    grant_type: 'authorization_code',
-    code_verifier: codeVerifier,
-  }).success;
-}
-
-describe('tokenRequestSchema', () => {
-  it('bounds the code verifier to the 43 to 128 unreserved characters of RFC 7636', () => {
-    expect(isVerifierAccepted('a'.repeat(VERIFIER_FLOOR))).toBe(true);
-    expect(isVerifierAccepted('a'.repeat(VERIFIER_CEILING))).toBe(true);
-    expect(isVerifierAccepted('a'.repeat(VERIFIER_FLOOR - 1))).toBe(false);
-    expect(isVerifierAccepted('a'.repeat(VERIFIER_CEILING + 1))).toBe(false);
-    expect(isVerifierAccepted(`${'a'.repeat(VERIFIER_FLOOR)}+`)).toBe(false);
-  });
-
-  it('requires a grant type', () => {
-    expect(tokenRequestSchema.safeParse({}).success).toBe(false);
-  });
-});
-
-describe('revocationRequestSchema and grantIdParamSchema', () => {
-  it('requires a token to revoke and a uuid grant id', () => {
-    expect(revocationRequestSchema.safeParse({ token: '' }).success).toBe(false);
-    expect(revocationRequestSchema.safeParse({ token: 'abc' }).success).toBe(true);
+describe('grantIdParamSchema', () => {
+  it('requires a uuid grant id', () => {
     expect(grantIdParamSchema.safeParse({ id: 'nope' }).success).toBe(false);
+    expect(
+      grantIdParamSchema.safeParse({ id: '00000000-0000-4000-8000-000000000000' }).success,
+    ).toBe(true);
   });
 });
 

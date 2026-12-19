@@ -7,6 +7,7 @@ import { createApp } from '../api/src/app';
 import {
   DEFAULT_CLIENT_ADDRESS,
   lambdaEnvironmentFrom,
+  readCookieHeader,
   requestJson,
   TEST_HOST,
   TEST_SECRETS,
@@ -104,10 +105,12 @@ export async function registerOwnerPasskey(app: Hono): Promise<SoftwareAuthentic
     method: 'POST',
     body: { code: TEST_SECRETS['bootstrap-code'] },
   });
+  const challengeCookie = readCookieHeader(options);
   const { challenge } = await readJson(options, challengeSchema);
   await requestJson(app, '/api/auth/registration/verification', {
     method: 'POST',
     body: { response: authenticator.register(challenge, PASSKEY_ORIGIN) },
+    cookie: challengeCookie,
   });
   return authenticator;
 }
@@ -139,12 +142,46 @@ export function authorizationParameters(
   };
 }
 
-export async function startConsent(app: Hono, authorization: AuthorizationParameters) {
+export async function authorize(
+  app: Hono,
+  authorization: AuthorizationParameters,
+): Promise<Response> {
+  return await requestJson(
+    app,
+    `/oauth/authorize?${new URLSearchParams(authorization).toString()}`,
+  );
+}
+
+export async function readSignedConsentQuery(
+  app: Hono,
+  authorization: AuthorizationParameters,
+): Promise<string> {
+  const location = (await authorize(app, authorization)).headers.get('location') ?? '';
+  return new URL(location).search.slice(1);
+}
+
+export async function startConsent(app: Hono, oauthQuery: string) {
   const response = await requestJson(app, '/oauth/authorize/options', {
     method: 'POST',
-    body: { authorization },
+    body: { oauthQuery },
   });
   return await readJson(response, consentOptionsSchema);
+}
+
+export async function approveSignedConsent(
+  app: Hono,
+  authenticator: SoftwareAuthenticator,
+  oauthQuery: string,
+  assertion: AssertionOptions = {},
+): Promise<Response> {
+  const { options } = await startConsent(app, oauthQuery);
+  return await requestJson(app, '/oauth/authorize/approval', {
+    method: 'POST',
+    body: {
+      oauthQuery,
+      response: authenticator.authenticate(options.challenge, PASSKEY_ORIGIN, assertion),
+    },
+  });
 }
 
 export async function approveConsent(
@@ -153,14 +190,8 @@ export async function approveConsent(
   authorization: AuthorizationParameters,
   assertion: AssertionOptions = {},
 ): Promise<Response> {
-  const { options } = await startConsent(app, authorization);
-  return await requestJson(app, '/oauth/authorize/approval', {
-    method: 'POST',
-    body: {
-      authorization,
-      response: authenticator.authenticate(options.challenge, PASSKEY_ORIGIN, assertion),
-    },
-  });
+  const oauthQuery = await readSignedConsentQuery(app, authorization);
+  return await approveSignedConsent(app, authenticator, oauthQuery, assertion);
 }
 
 export async function postForm(

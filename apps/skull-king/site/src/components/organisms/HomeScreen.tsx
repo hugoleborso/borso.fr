@@ -31,6 +31,7 @@ import { Glyph } from '../atoms/Glyph';
 import { TextInput } from '../atoms/TextInput';
 import { MyGamesStrip } from '../molecules/MyGamesStrip';
 import { RosterMark } from '../molecules/RosterMark';
+import { focusWhenPainted } from '../../lib/focus-when-painted.adapter';
 import { AccountSheet } from './AccountSheet';
 import { PirateSheet } from './PirateSheet';
 
@@ -255,6 +256,7 @@ export function HomeScreen() {
           }}
           onClose={() => {
             setIsAccountOpen(false);
+            focusWhenPainted(`[aria-label="${CSS.escape(t('account.title'))}"]`);
           }}
         />
       ) : null}

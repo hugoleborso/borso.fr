@@ -64,8 +64,8 @@ const authRouter = new Hono()
       answerSignIn(context, () => signInWithPassword(context.req.valid('json'), new Date())),
   )
   .post('/logout', rejectForeignOrigin, async (context) => {
-    const sessionId = forgetSessionCookie(context);
-    if (sessionId !== undefined) await signOut(sessionId);
+    const cookieHeader = forgetSessionCookie(context);
+    if (cookieHeader !== undefined) await signOut(cookieHeader);
     return context.json({ ok: true });
   });
 

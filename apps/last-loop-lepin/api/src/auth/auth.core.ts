@@ -90,14 +90,38 @@ export function isOrganiser(
   );
 }
 
+export const SESSION_COOKIE_NAME = 'lastloop_session';
+
+// @FollowsBlueprint core-decision
+export function signInMethodOf(
+  hasGoogleSignIn: boolean,
+  hasPasswordSignIn: boolean,
+): SignInMethod | null {
+  if (hasGoogleSignIn) return 'google';
+  if (hasPasswordSignIn) return 'password';
+  return null;
+}
+
+export interface GoogleAccountCandidates {
+  readonly subjectOwnerId: string | null;
+  readonly takenOverAccountId: string | null;
+  readonly googleSubject: string;
+}
+
+export function chooseGoogleAccountId(candidates: GoogleAccountCandidates): string {
+  return candidates.subjectOwnerId ?? candidates.takenOverAccountId ?? candidates.googleSubject;
+}
+
+export function accountReleasingTheEmail(
+  emailHolderId: string | null,
+  accountId: string,
+): string | null {
+  return emailHolderId === accountId ? null : emailHolderId;
+}
+
 const SECONDS_PER_DAY = 86_400;
-const MILLISECONDS_PER_SECOND = 1_000;
 const SESSION_TTL_DAYS = 30;
 export const SESSION_TTL_SECONDS = SESSION_TTL_DAYS * SECONDS_PER_DAY;
-
-export function sessionExpiryFrom(now: Date): Date {
-  return new Date(now.getTime() + SESSION_TTL_SECONDS * MILLISECONDS_PER_SECOND);
-}
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 

@@ -25,11 +25,13 @@ import {
   postToMcp,
   useOAuthOrigins,
 } from '../../../test/mcp-utils';
-import { assistantGrantTable } from '../oauth/oauth.schema';
+import { authOAuthConsentTable } from '@borso/shared/account-handling/account-handling-schema';
+import { assistantGrantUseTable } from '../oauth/oauth.schema';
 
 const ASSISTANT_USERNAME = 'assistant-owner';
 const ONE_HOUR_MS = 3_600_000;
 const FOUR_MINUTES_MS = 240_000;
+const ONE_MINUTE_MS = 60_000;
 const FIVE_MINUTES_MS = 300_000;
 const EXPECTED_CHALLENGE = `Bearer resource_metadata="${MCP_TEST_ISSUER}/.well-known/oauth-protected-resource/mcp"`;
 const SERVED_TOOLS = [
@@ -97,9 +99,13 @@ async function signInOwner(harness: AssistantHarness): Promise<AuthenticatedApp>
 
 async function readLastUsedAt(memberId: string): Promise<Date | null> {
   const rows = await testDatabase()
-    .select({ lastUsedAt: assistantGrantTable.lastUsedAt })
-    .from(assistantGrantTable)
-    .where(eq(assistantGrantTable.memberId, memberId));
+    .select({ lastUsedAt: assistantGrantUseTable.lastUsedAt })
+    .from(assistantGrantUseTable)
+    .innerJoin(
+      authOAuthConsentTable,
+      eq(authOAuthConsentTable.id, assistantGrantUseTable.consentId),
+    )
+    .where(eq(authOAuthConsentTable.userId, memberId));
   return rows[0]?.lastUsedAt ?? null;
 }
 
@@ -273,13 +279,20 @@ describe('mcp controller (back-e2e)', () => {
     const owner = await signInOwner(harness);
     const tokens = await connectAssistant(harness.app, owner);
 
-    harness.clock.now = new Date(harness.clock.now.getTime() + ONE_HOUR_MS);
+    harness.clock.now = new Date(Date.now() + ONE_HOUR_MS - ONE_MINUTE_MS);
+    const stillLive = await postToMcp(
+      harness.app,
+      INITIALIZE_MESSAGE,
+      `Bearer ${tokens.accessToken}`,
+    );
+    harness.clock.now = new Date(Date.now() + ONE_HOUR_MS);
     const expired = await postToMcp(
       harness.app,
       INITIALIZE_MESSAGE,
       `Bearer ${tokens.accessToken}`,
     );
 
+    expect(stillLive.status).toBe(200);
     expect(expired.status).toBe(401);
   });
 

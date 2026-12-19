@@ -1,17 +1,22 @@
-import { eq, lt } from 'drizzle-orm';
-import { type DatabaseExecutor, getDatabase } from '../database/client';
-import {
-  accountTable,
-  appSecretTable,
-  passkeyTable,
-  webauthnChallengeTable,
-} from './accounts.schema';
+import { eq } from 'drizzle-orm';
+import { authPasskeyTable } from '@borso/shared/account-handling/account-handling-schema';
+import { type Database, getDatabase } from '../database/client';
+import { accountTable, authUserTable } from './accounts.schema';
 
 export type AccountRow = typeof accountTable.$inferSelect;
-export type PasskeyRow = typeof passkeyTable.$inferSelect;
-export type ChallengeRow = typeof webauthnChallengeTable.$inferSelect;
 
-const APP_SECRET_ID = 1;
+export interface NewMember {
+  readonly account: AccountRow;
+  readonly username: string;
+}
+
+export interface StoredPasskeyOrigin {
+  readonly aaguid: string | null;
+}
+
+export function lendAccountHandlingDatabase(): Database {
+  return getDatabase();
+}
 
 // @FollowsBlueprint repository-query
 export async function findAccount(accountId: string): Promise<AccountRow | null> {
@@ -24,88 +29,33 @@ export async function findAccount(accountId: string): Promise<AccountRow | null>
   return rows[0] ?? null;
 }
 
-export async function findPasskey(credentialId: string): Promise<PasskeyRow | null> {
+export async function findPasskeyOrigin(credentialId: string): Promise<StoredPasskeyOrigin | null> {
   const database = getDatabase();
   const rows = await database
-    .select()
-    .from(passkeyTable)
-    .where(eq(passkeyTable.credentialId, credentialId))
+    .select({ aaguid: authPasskeyTable.aaguid })
+    .from(authPasskeyTable)
+    .where(eq(authPasskeyTable.credentialID, credentialId))
     .limit(1);
   return rows[0] ?? null;
 }
 
-// @FollowsBlueprint repository-write-refused-by-the-primary-key
-export async function claimHmacKey(candidate: Buffer, now: Date): Promise<Buffer> {
-  const database = getDatabase();
-  return await database.transaction(async (transaction) => {
-    const written = await transaction
-      .insert(appSecretTable)
-      .values({ id: APP_SECRET_ID, hmacKey: candidate, createdAt: now })
-      .onConflictDoNothing()
-      .returning({ hmacKey: appSecretTable.hmacKey });
-    const own = written[0];
-    if (own !== undefined) return own.hmacKey;
-    const [stored] = await transaction
-      .select({ hmacKey: appSecretTable.hmacKey })
-      .from(appSecretTable)
-      .where(eq(appSecretTable.id, APP_SECRET_ID));
-    if (stored === undefined) throw new Error('the session key was neither written nor found');
-    return stored.hmacKey;
+export async function insertMember(member: NewMember): Promise<void> {
+  const { account } = member;
+  await getDatabase().transaction(async (transaction) => {
+    await transaction.insert(authUserTable).values({
+      id: account.id,
+      name: account.name,
+      username: member.username,
+      createdAt: account.createdAt,
+      updatedAt: account.createdAt,
+    });
+    await transaction.insert(accountTable).values(account);
   });
 }
 
-export async function findHmacKey(): Promise<Buffer | null> {
-  const database = getDatabase();
-  const rows = await database
-    .select({ hmacKey: appSecretTable.hmacKey })
-    .from(appSecretTable)
-    .where(eq(appSecretTable.id, APP_SECRET_ID))
-    .limit(1);
-  return rows[0]?.hmacKey ?? null;
-}
-
-export async function insertChallenge(values: ChallengeRow, now: Date): Promise<void> {
-  const database = getDatabase();
-  await database.delete(webauthnChallengeTable).where(lt(webauthnChallengeTable.expiresAt, now));
-  await database.insert(webauthnChallengeTable).values(values);
-}
-
-export async function takeChallenge(challenge: string): Promise<ChallengeRow | null> {
-  const database = getDatabase();
-  const [row] = await database
-    .delete(webauthnChallengeTable)
-    .where(eq(webauthnChallengeTable.challenge, challenge))
-    .returning();
-  return row ?? null;
-}
-
-// @FollowsBlueprint repository-owned-transaction
-export async function runInOneTransaction<Result>(
-  work: (executor: DatabaseExecutor) => Promise<Result>,
-): Promise<Result> {
-  return await getDatabase().transaction(work);
-}
-
-export async function insertAccount(
-  executor: DatabaseExecutor,
-  account: AccountRow,
-): Promise<AccountRow> {
-  const [row] = await executor.insert(accountTable).values(account).returning();
-  if (row === undefined) throw new Error('insert returned no account row');
-  return row;
-}
-
-export async function insertPasskey(
-  executor: DatabaseExecutor,
-  passkey: PasskeyRow,
-): Promise<void> {
-  await executor.insert(passkeyTable).values(passkey);
-}
-
-export async function updatePasskeyCounter(credentialId: string, counter: number): Promise<void> {
-  const database = getDatabase();
-  await database
-    .update(passkeyTable)
-    .set({ counter })
-    .where(eq(passkeyTable.credentialId, credentialId));
+export async function deleteMember(accountId: string): Promise<void> {
+  await getDatabase().transaction(async (transaction) => {
+    await transaction.delete(accountTable).where(eq(accountTable.id, accountId));
+    await transaction.delete(authUserTable).where(eq(authUserTable.id, accountId));
+  });
 }

@@ -69,6 +69,45 @@ describe('listUndecidedCredentialTables', () => {
     ).toStrictEqual(['app_config']);
   });
 
+  it('names every Better Auth table that holds a credential, and none that does not', () => {
+    const betterAuthMigration = [
+      'auth_user',
+      'auth_account',
+      'auth_session',
+      'auth_passkey',
+      'auth_verification',
+      'auth_signing_secret',
+      'auth_oauth_client',
+      'auth_oauth_refresh_token',
+      'auth_oauth_access_token',
+      'auth_oauth_consent',
+    ].map((table) => `CREATE TABLE "${table}" ("id" text PRIMARY KEY);`);
+
+    expect(listUndecidedCredentialTables({}, betterAuthMigration)).toStrictEqual([
+      'auth_account',
+      'auth_session',
+      'auth_passkey',
+      'auth_verification',
+      'auth_signing_secret',
+      'auth_oauth_refresh_token',
+      'auth_oauth_access_token',
+    ]);
+    expect(
+      listUndecidedCredentialTables(
+        {
+          tableBlocklist: ['auth_session', 'auth_verification', 'auth_oauth_access_token'],
+          tablesToReplace: [
+            'auth_account',
+            'auth_passkey',
+            'auth_signing_secret',
+            'auth_oauth_refresh_token',
+          ],
+        },
+        betterAuthMigration,
+      ),
+    ).toStrictEqual([]);
+  });
+
   it('does not fire on a migration that merely references the table', () => {
     expect(
       listUndecidedCredentialTables({}, ['ALTER TABLE app_config ADD COLUMN hmac_key text;']),

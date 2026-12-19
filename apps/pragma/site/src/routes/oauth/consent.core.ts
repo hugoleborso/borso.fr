@@ -25,6 +25,12 @@ export function readAuthorizationQuery(search: string): ConsentAuthorizationQuer
   return query;
 }
 
+const QUERY_MARK = '?';
+
+export function readSignedOAuthQuery(search: string): string {
+  return search.startsWith(QUERY_MARK) ? search.slice(QUERY_MARK.length) : search;
+}
+
 export type ConsentView = 'loading' | 'invalid' | 'ready';
 
 export interface ConsentRequestState {

@@ -1,19 +1,19 @@
-import { asc, count, eq, lt, sql } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
 import {
-  authAttemptTable,
-  passkeyTable,
-  sessionTable,
-  webauthnChallengeTable,
-} from './auth.schema';
+  authPasskeyTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
+import { asc, count, eq, lt, sql } from 'drizzle-orm';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { getDatabase } from '../database/client';
+import { authAttemptTable, authUserTable } from './auth.schema';
 
 type AuthDatabase = ReturnType<typeof getDatabase>;
 export type AuthExecutor = AuthDatabase | Parameters<Parameters<AuthDatabase['transaction']>[0]>[0];
 
-export type PasskeyRow = typeof passkeyTable.$inferSelect;
-export type ChallengeRow = typeof webauthnChallengeTable.$inferSelect;
-export type SessionRow = typeof sessionTable.$inferSelect;
+export type PasskeyRow = typeof authPasskeyTable.$inferSelect;
+export type VerificationRow = typeof authVerificationTable.$inferSelect;
 export type AttemptRow = typeof authAttemptTable.$inferSelect;
+export type NewUserRow = Pick<typeof authUserTable.$inferInsert, 'id' | 'name' | 'login'>;
 
 // @FollowsBlueprint repository-owned-transaction
 export async function runInAuthTransaction<Outcome>(
@@ -22,85 +22,73 @@ export async function runInAuthTransaction<Outcome>(
   return await getDatabase().transaction(work);
 }
 
+export function readAccountHandlingDatabase(): PostgresJsDatabase<Record<string, unknown>> {
+  return getDatabase();
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
+export async function insertUserIfMissing(user: NewUserRow, now: Date): Promise<void> {
+  await getDatabase()
+    .insert(authUserTable)
+    .values({ ...user, emailVerified: false, createdAt: now, updatedAt: now })
+    .onConflictDoNothing();
+}
+
 // @FollowsBlueprint repository-query
 export async function listPasskeys(): Promise<PasskeyRow[]> {
-  return await getDatabase().select().from(passkeyTable).orderBy(asc(passkeyTable.createdAt));
+  return await getDatabase()
+    .select()
+    .from(authPasskeyTable)
+    .orderBy(asc(authPasskeyTable.createdAt), asc(authPasskeyTable.id));
 }
 
 export async function countPasskeys(): Promise<number> {
-  const rows = await getDatabase().select({ total: count() }).from(passkeyTable);
+  const rows = await getDatabase().select({ total: count() }).from(authPasskeyTable);
   return rows[0]?.total ?? 0;
 }
 
 export async function findPasskeyByCredentialId(credentialId: string): Promise<PasskeyRow | null> {
   const rows = await getDatabase()
     .select()
-    .from(passkeyTable)
-    .where(eq(passkeyTable.credentialId, credentialId))
+    .from(authPasskeyTable)
+    .where(eq(authPasskeyTable.credentialID, credentialId))
     .limit(1);
   return rows[0] ?? null;
 }
 
 export async function listPasskeyIdsForUpdate(executor: AuthExecutor): Promise<string[]> {
-  const rows = await executor.select({ id: passkeyTable.id }).from(passkeyTable).for('update');
+  const rows = await executor
+    .select({ id: authPasskeyTable.id })
+    .from(authPasskeyTable)
+    .for('update');
   return rows.map((row) => row.id);
 }
 
 export async function deletePasskey(executor: AuthExecutor, id: string): Promise<void> {
-  await executor.delete(passkeyTable).where(eq(passkeyTable.id, id));
+  await executor.delete(authPasskeyTable).where(eq(authPasskeyTable.id, id));
 }
 
-export async function insertPasskey(values: typeof passkeyTable.$inferInsert): Promise<void> {
-  await getDatabase().insert(passkeyTable).values(values);
-}
-
-export async function updatePasskeyCounter(
-  credentialId: string,
-  signCounter: number,
-): Promise<void> {
+export async function updatePasskeyCounter(credentialId: string, counter: number): Promise<void> {
   await getDatabase()
-    .update(passkeyTable)
-    .set({ signCounter })
-    .where(eq(passkeyTable.credentialId, credentialId));
+    .update(authPasskeyTable)
+    .set({ counter })
+    .where(eq(authPasskeyTable.credentialID, credentialId));
 }
 
-export async function insertChallenge(values: ChallengeRow): Promise<void> {
-  await getDatabase().insert(webauthnChallengeTable).values(values);
+export async function insertVerification(values: VerificationRow): Promise<void> {
+  await getDatabase().insert(authVerificationTable).values(values);
 }
 
-export async function takeChallenge(challenge: string): Promise<ChallengeRow | null> {
+export async function takeVerification(identifier: string): Promise<VerificationRow | null> {
   const deleted = await getDatabase()
-    .delete(webauthnChallengeTable)
-    .where(eq(webauthnChallengeTable.challenge, challenge))
+    .delete(authVerificationTable)
+    .where(eq(authVerificationTable.identifier, identifier))
     .returning();
   return deleted[0] ?? null;
 }
 
-export async function deleteExpiredChallenges(now: Date): Promise<void> {
-  await getDatabase()
-    .delete(webauthnChallengeTable)
-    .where(lt(webauthnChallengeTable.expiresAt, now));
-}
-
-export async function insertSession(values: SessionRow): Promise<void> {
-  await getDatabase().insert(sessionTable).values(values);
-}
-
-export async function findSession(id: string): Promise<SessionRow | null> {
-  const rows = await getDatabase()
-    .select()
-    .from(sessionTable)
-    .where(eq(sessionTable.id, id))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-export async function deleteSession(id: string): Promise<void> {
-  await getDatabase().delete(sessionTable).where(eq(sessionTable.id, id));
-}
-
-export async function deleteExpiredSessions(now: Date): Promise<void> {
-  await getDatabase().delete(sessionTable).where(lt(sessionTable.expiresAt, now));
+export async function deleteExpiredVerifications(now: Date): Promise<void> {
+  await getDatabase().delete(authVerificationTable).where(lt(authVerificationTable.expiresAt, now));
 }
 
 // @FollowsBlueprint repository-atomic-counter

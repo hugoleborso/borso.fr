@@ -3,7 +3,6 @@ import { readSecureParameter } from './parameter-store.client';
 export type SecretName =
   | 'vapid-public'
   | 'vapid-private'
-  | 'session-hmac'
   | 'bootstrap-code'
   | 'notify-secret'
   | 'fire-url'

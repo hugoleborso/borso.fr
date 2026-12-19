@@ -49,9 +49,14 @@ describe('authorizationQuerySchema and consentDecisionSchema', () => {
     expect(authorizationQuerySchema.safeParse({}).success).toBe(true);
   });
 
-  it('requires an allow or deny decision on consent', () => {
-    expect(consentDecisionSchema.safeParse({ decision: 'allow' }).success).toBe(true);
-    expect(consentDecisionSchema.safeParse({ decision: 'maybe' }).success).toBe(false);
+  it('requires an allow or deny decision on consent, with the signed query it answers', () => {
+    const oauthQuery = 'client_id=client-1&sig=signature';
+    expect(consentDecisionSchema.safeParse({ decision: 'allow', oauthQuery }).success).toBe(true);
+    expect(consentDecisionSchema.safeParse({ decision: 'maybe', oauthQuery }).success).toBe(false);
+    expect(consentDecisionSchema.safeParse({ decision: 'allow' }).success).toBe(false);
+    expect(consentDecisionSchema.safeParse({ decision: 'allow', oauthQuery: '' }).success).toBe(
+      false,
+    );
   });
 });
 
