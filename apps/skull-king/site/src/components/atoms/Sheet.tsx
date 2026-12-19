@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { closeOnEscape } from '../../lib/close-on-escape.adapter';
+import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 
 export interface SheetProps {
   readonly label: string;
@@ -10,25 +10,25 @@ export interface SheetProps {
 // @FollowsBlueprint atom-plain
 export function Sheet({ label, onClose, children }: SheetProps) {
   return (
-    <div
-      ref={closeOnEscape(onClose)}
-      className="fixed inset-0 z-10 flex flex-col justify-end bg-scrim"
+    <dialog
+      ref={openAsModalDialog}
+      aria-label={label}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="m-0 h-dvh max-h-none w-full max-w-none flex-col justify-end bg-scrim p-0 backdrop:bg-transparent open:flex"
     >
+      <div className="mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-sheet px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-outline bg-panel">
+        {children}
+      </div>
       <button
         type="button"
         aria-label={label}
         tabIndex={-1}
         onClick={onClose}
-        className="min-h-0 flex-1 cursor-default"
+        className="order-first min-h-0 flex-1 cursor-default"
       />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        className="mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-sheet px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-outline bg-panel"
-      >
-        {children}
-      </div>
-    </div>
+    </dialog>
   );
 }
