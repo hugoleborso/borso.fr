@@ -72,7 +72,7 @@ export function selectPendingCountKey(
   proposals: readonly { readonly slug: string; readonly category: string }[] | undefined,
   slug: string,
 ): PendingCountKey {
-  const decided = (proposals ?? []).find((proposal) => proposal.slug === slug);
+  const decided = proposals?.find((proposal) => proposal.slug === slug);
   return decided !== undefined && isLearning(decided)
     ? 'pendingLearningCount'
     : 'pendingProposalCount';

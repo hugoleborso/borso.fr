@@ -193,6 +193,11 @@ describe('parseProposal on a learning', () => {
     ).toStrictEqual({ destination: '', branch: '', commit: '', diff: '' });
   });
 
+  it('reads an empty fenced block as no diff', () => {
+    const empty = '---\ntype: proposition\ncategorie: apprentissage\n---\n## Diff\n```diff\n```\n';
+    expect(parseProposal('x', empty)?.learning?.diff).toBe('');
+  });
+
   it('gives no learning to another category', () => {
     expect(parseProposal('2026-10-04-cv', PROPOSAL_FILE)).not.toHaveProperty('learning');
   });

@@ -16,7 +16,7 @@ import { ProposalDecisionForm } from './ProposalDecisionForm';
 
 export interface LearningSheetProps {
   readonly learning: Proposal;
-  readonly isPending: boolean;
+  readonly isUndecided: boolean;
   readonly isWriting: boolean;
   readonly onDecide: (payload: DecisionPayload) => void;
   readonly onRevoke: () => void;
@@ -28,7 +28,7 @@ const NO_OPTIONS: readonly string[] = [];
 // @FollowsBlueprint organism-presentational
 export function LearningSheet({
   learning,
-  isPending,
+  isUndecided,
   isWriting,
   onDecide,
   onRevoke,
@@ -44,7 +44,7 @@ export function LearningSheet({
         <div className="flex items-center gap-2 text-caption text-ink-muted">
           <KindDot colorVariable={look.colorVariable} />
           <span className="font-semibold text-ink-soft">{t(look.labelKey)}</span>
-          {isPending ? null : (
+          {isUndecided ? null : (
             <span className="ml-auto">
               <Chip tone={selectStatusTone(learning.status)}>
                 {t(selectStatusLabelKey(learning.status))}
@@ -75,7 +75,7 @@ export function LearningSheet({
             </pre>
           )}
         </section>
-        {isPending ? (
+        {isUndecided ? (
           <ProposalDecisionForm
             slug={learning.slug}
             options={NO_OPTIONS}

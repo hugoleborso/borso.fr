@@ -15,6 +15,7 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { dismissToast } from '../../lib/toast.hook';
 import { ActionSheet } from './ActionSheet';
+import { PendingLearningsLink } from './PendingLearningsLink';
 import { ProposalBoard } from './ProposalBoard';
 
 // @FollowsBlueprint test-jsdom-gap-stub
@@ -68,9 +69,19 @@ const DECISION_PATH = /^\/api\/proposals\/([a-z0-9-]+)\/decision$/;
 const decisionBodySchema = z.object({ decision: z.string(), comment: z.string().optional() });
 const sentDecisions: { slug: string; decision: string; comment?: string }[] = [];
 
-function serveLearnings(learnings: StoredLearning[]): FetchStub {
+function serveLearnings(learnings: StoredLearning[], held?: Promise<unknown>): FetchStub {
   return stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
+    if (path === '/api/today') {
+      return jsonResponse({
+        pendingProposalCount: 0,
+        pendingLearningCount: learnings.filter((learning) => learning.status === 'proposee').length,
+        commitmentCounts: { owed: 0, awaited: 0 },
+        readyDraftCount: 0,
+        lastRuns: null,
+      });
+    }
+    if (request.method === 'POST') await held;
     if (path === '/api/proposals') return jsonResponse(learnings);
     if (path === '/api/drafts') return jsonResponse({ items: [] });
     if (path === '/api/routine/runs') return jsonResponse([]);
@@ -92,6 +103,7 @@ function mountBoard(): MountedTree {
   return mountWithClient(
     createIsolatedQueryClient(),
     <MemoryRouter initialEntries={['/learnings']}>
+      <PendingLearningsLink />
       <ProposalBoard initialView="learnings" />
       <ActionSheet />
     </MemoryRouter>,
@@ -210,6 +222,29 @@ describe('« Apprentissages »', () => {
     click(findButton(document, 'Refuser'));
     await flushUntil(() => sentDecisions.length === 1);
     expect(sentDecisions).toEqual([{ slug: '2026-12-13-appris-reprise', decision: 'refusee' }]);
+    tree.unmount();
+  });
+
+  it('lowers the count of « Jour » as soon as a learning is decided, before the answer', async () => {
+    const releasers: ((value: undefined) => void)[] = [];
+    const held = new Promise((resolve) => {
+      releasers.push(resolve);
+    });
+    fetchStub = serveLearnings(
+      [
+        buildLearning('2026-12-13-appris-reprise', 'proposee', 'Le scan calcule la reprise'),
+        buildLearning('2026-12-12-appris-lieu', 'proposee', 'Lire le lieu'),
+      ],
+      held,
+    );
+    const tree = mountBoard();
+    await flushUntil(() => tree.container.textContent.includes('2 apprentissages à trancher'));
+    click(findButton(tree.container, "Ouvrir l'apprentissage : Le scan calcule la reprise"));
+    click(findButton(openedSheet() ?? document, 'Accepter'));
+    await flushUntil(() => tree.container.textContent.includes('1 apprentissage à trancher'));
+    expect(sentDecisions).toEqual([]);
+    for (const release of releasers) release(undefined);
+    await flushUntil(() => sentDecisions.length === 1);
     tree.unmount();
   });
 });

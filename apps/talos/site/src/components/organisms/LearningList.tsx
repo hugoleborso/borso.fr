@@ -91,7 +91,7 @@ export function LearningList(): JSX.Element {
       {opened === null ? null : (
         <LearningSheet
           learning={opened}
-          isPending={pending.includes(opened)}
+          isUndecided={pending.includes(opened)}
           isWriting={isWriting}
           onDecide={(payload) => {
             decideProposal.mutate({ slug: opened.slug, ...payload });
