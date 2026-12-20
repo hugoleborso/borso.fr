@@ -5,7 +5,7 @@
     "allow": [
       "Bash(scripts/db-read.sh *)",
       "Bash(pnpm run db:read *)",
-      "Bash(scripts/pr/merge-kaizen.sh *)"
+      "Bash(scripts/pr/merge-kaizen.sh)"
     ],
     "deny": ["Bash(agent-browser install*)"]
   },

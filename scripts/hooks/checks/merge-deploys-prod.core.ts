@@ -229,7 +229,7 @@ automatically. The merge is the gate, and this call is the merge.
   Checks on the head:              ${checks}
 
 Merge only on an explicit instruction from the operator for THIS pull request.
-A kaizen pull request merges with scripts/pr/merge-kaizen.sh <n> instead.
+A kaizen pull request merges with scripts/pr/merge-kaizen.sh, run from its branch.
 After it lands, surface both post-merge follow-ups of CLAUDE.md's
 Self-improvement loop, the shared-deploy dispatch and the kaizen. Read
 the kaizen rules from ${BASE_BRANCH}, as this branch's copy can predate them:

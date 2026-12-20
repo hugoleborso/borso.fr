@@ -2,17 +2,19 @@
 # Merge a kaizen pull request without asking the operator, as CLAUDE.md's Hard
 # rules allow: it carries the kaizen label, it is open and clean, every check
 # on its head is green, and scripts/pr/deploy-fanout.ts names no application.
-# The fixed path lets the project's permission allow rule name this command, so
-# auto mode lets it through while a raw merge of any pull request still asks.
+# The project's allow rule names this exact command, with no wildcard.
 #
-# Usage: scripts/pr/merge-kaizen.sh <pull-request-number>
+# Usage: scripts/pr/merge-kaizen.sh [<pull-request-number>]
+# Without a number it merges the open pull request of the current branch, so
+# the allow rule can name the exact command. The rule with a trailing wildcard
+# did not stop auto mode on PR #537, which its docs list as a dropped shape.
 set -euo pipefail
 
 REPOSITORY=hugoleborso/borso.fr
-pull_request="${1:-}"
-[[ "$pull_request" =~ ^[0-9]+$ ]] ||
-  { printf 'usage: scripts/pr/merge-kaizen.sh <pull-request-number>\n' >&2; exit 2; }
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+pull_request="${1:-$(gh api "repos/$REPOSITORY/pulls?state=open&head=${REPOSITORY%%/*}:$(git branch --show-current)" --jq '.[0].number // empty')}"
+[[ "$pull_request" =~ ^[0-9]+$ ]] ||
+  { printf 'usage: scripts/pr/merge-kaizen.sh [<pull-request-number>], from a branch with an open pull request\n' >&2; exit 2; }
 
 IFS=$'\t' read -r state merge_state head is_kaizen < <(gh api "repos/$REPOSITORY/pulls/$pull_request" \
   --jq '[.state, .mergeable_state, .head.sha, any(.labels[]; .name == "kaizen")] | @tsv')

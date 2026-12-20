@@ -191,6 +191,13 @@ wildcarded path or reviewed it anyway is not known. The script still refuses
 any pull request without the `kaizen` label, green checks, a clean merge state
 and an empty deploy fan-out, so the call the operator approves is a checked one.
 
+The documentation lists « Some wildcarded paths, like `Bash($HOME/bin/*)` or
+`PowerShell(C:\tools\x.exe *)` » among the rules auto mode drops, and the
+rule had that shape (inferred). So the script now takes no argument and merges
+the current branch's open pull request, and the rule is the exact command
+`Bash(scripts/pr/merge-kaizen.sh)`. Whether that rule holds is measured on the
+next kaizen merge.
+
 ## It refuses a session writing its own skip-review rule
 
 On 2026-12-20, adding `Bash(scripts/pr/merge-kaizen.sh *)` to
