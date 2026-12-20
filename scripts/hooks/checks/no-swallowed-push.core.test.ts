@@ -80,12 +80,25 @@ describe('noSwallowedPush', () => {
     },
   );
 
-  it('runs a git push piped into another command again with pipefail on, and says so', () => {
+  it('refuses a git push piped into another command and quotes it with pipefail on', () => {
     expect(judge('git push origin b 2>&1 | tail -5')).toEqual({
-      kind: 'rewrite',
-      command: 'set -o pipefail; git push origin b 2>&1 | tail -5',
-      text: '[no-swallowed-push] The command ran with set -o pipefail in front, so a failed git exits non-zero. A later stage can too on its own: grep exits 1 when nothing matches, after a push that succeeded. Before calling a push failed, read git ls-remote origin <branch>.',
+      kind: 'refuse',
+      rule: 'no-swallowed-push',
+      summary: 'piped git push or git commit without pipefail',
+      lines: [
+        '[no-swallowed-push] A pipe exits with its last stage, so a failed git push or commit reads as a success.',
+        '[no-swallowed-push] With set -o pipefail in front, a failed git exits non-zero. A later stage can too on its own: grep exits 1 when nothing matches, after a push that succeeded. Before calling a push failed, read git ls-remote origin <branch>.',
+        '[no-swallowed-push] Send this instead:',
+        '[no-swallowed-push] set -o pipefail; git push origin b 2>&1 | tail -5',
+      ],
     });
+  });
+
+  it('passes the command its refusal quotes, so a resend runs', () => {
+    const refusal = judge('cd a && git commit -m x | tail');
+    const quoted = refusal.kind === 'refuse' ? refusal.lines.at(-1) : undefined;
+    expect(quoted).toBe('[no-swallowed-push] set -o pipefail; cd a && git commit -m x | tail');
+    expect(judge(quoted?.replace('[no-swallowed-push] ', '')).kind).toBe('pass');
   });
 
   it.each(['set -o pipefail; git push | tail', 'set -euo pipefail\ngit commit -m x | tail'])(

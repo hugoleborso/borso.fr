@@ -75,13 +75,16 @@ describe('noBroadKill', () => {
       ' && echo done',
     ],
   ])(
-    'rewrites a name kill on %s into a stop of the one process on that port',
+    'refuses a name kill on %s and quotes a stop of the one process on that port',
     (_shape, command, port, tail) => {
       const verdict = noBroadKill.run(buildInput(command), WORLD);
       const stop = `{ kill $(lsof -t -iTCP:${port} -sTCP:LISTEN) 2>/dev/null || echo "nothing listens on port ${port}"; }`;
-      expect(verdict).toMatchObject({ kind: 'rewrite' });
-      expect(verdict.kind === 'rewrite' && verdict.command.endsWith(`${stop}${tail}`)).toBe(true);
-      expect(verdict.kind === 'rewrite' && verdict.text).toContain(`names port ${port}`);
+      const lines = verdict.kind === 'refuse' ? verdict.lines : [];
+      expect(lines.at(-3)).toContain(`names port ${port}`);
+      expect(lines.at(-2)).toBe('[no-broad-kill] Send this instead:');
+      expect(lines.at(-1)?.endsWith(`${stop}${tail}`)).toBe(true);
+      const quoted = lines.at(-1)?.replace('[no-broad-kill] ', '');
+      expect(noBroadKill.run(buildInput(quoted), WORLD)).toBe(PASS);
     },
   );
 

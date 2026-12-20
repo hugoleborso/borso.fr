@@ -46,10 +46,11 @@ Two more losses happened after this entry was written, the second of them in the
 sweep that read it. A written warning about a command you have typed a thousand
 times is consulted by nobody at the moment it matters, so
 `scripts/hooks/checks/no-discarding-reset.core.ts` first refused these commands
-over tracked changes. Since the sweep of PR #508 it rewrites them instead.
-`git reset --hard`, `git checkout -- <path>` and `git restore <path>` run, after
-a `git diff --binary` of what they drop lands in `~/.cache/discarded-work/`. The
-session gets the `git apply` line that brings it back. See
+over tracked changes. It now refuses `git reset --hard`, `git checkout -- <path>`
+and `git restore <path>` and quotes the command to send instead, the discard
+behind a `git diff --binary` that saves what it drops to
+`~/.cache/discarded-work/`. That quoted command passes, and the refusal carries
+the `git apply` line that brings the work back. See
 [`the-guard-that-refused-every-discard-it-saw`](../dantotsus/the-guard-that-refused-every-discard-it-saw.md).
 
 This entry stays because its examples are the evidence for the gate. See

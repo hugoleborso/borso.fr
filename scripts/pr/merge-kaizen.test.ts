@@ -11,6 +11,7 @@ const FAKE_GH = `#!/usr/bin/env bash
 echo "gh $*" >> "$CALLS"
 case "$*" in
   *"-X PUT"*) echo "[merge-kaizen] merged pull request 7 as 1234567" ;;
+  *"pulls?state=open"*) printf '%s' "$FAKE_OPEN" ;;
   *check-runs*) printf '%s' "$FAKE_NOT_GREEN" ;;
   *pulls/*) printf '%s\\n' "$FAKE_PULL" ;;
 esac
@@ -33,7 +34,7 @@ interface PullRequestFacts {
 
 const directories: string[] = [];
 
-function mergeKaizen(argument: string, facts: PullRequestFacts = {}) {
+function mergeKaizen(argument: string | null, facts: PullRequestFacts = {}, open = '7') {
   const directory = mkdtempSync(join(tmpdir(), 'merge-kaizen-'));
   directories.push(directory);
   const fakeBin = join(directory, 'bin');
@@ -50,13 +51,14 @@ function mergeKaizen(argument: string, facts: PullRequestFacts = {}) {
     HEAD_SHA,
     String(facts.isKaizen ?? true),
   ].join('\t');
-  const result = spawnSync(MERGE_KAIZEN_SCRIPT, [argument], {
+  const result = spawnSync(MERGE_KAIZEN_SCRIPT, argument === null ? [] : [argument], {
     encoding: 'utf8',
     env: {
       ...process.env,
       PATH: `${fakeBin}:${process.env.PATH ?? ''}`,
       CALLS: calls,
       FAKE_PULL: pull,
+      FAKE_OPEN: open,
       FAKE_NOT_GREEN: facts.notGreen ?? '',
       FAKE_FANOUT: facts.fanout ?? 'none — no application path changed.',
     },
@@ -96,6 +98,18 @@ describe('merge-kaizen.sh', () => {
     const run = mergeKaizen('7', facts);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(reason);
+    expect(run.calls.some((call) => call.includes('-X PUT'))).toBe(false);
+  });
+
+  it("merges the current branch's open pull request when given no number", () => {
+    const run = mergeKaizen(null);
+    expect(run.status).toBe(0);
+    expect(run.calls.some((call) => call.includes('pulls/7/merge'))).toBe(true);
+  });
+
+  it('refuses when the current branch has no open pull request', () => {
+    const run = mergeKaizen(null, {}, '');
+    expect(run.status).toBe(2);
     expect(run.calls.some((call) => call.includes('-X PUT'))).toBe(false);
   });
 
