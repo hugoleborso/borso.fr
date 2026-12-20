@@ -406,7 +406,7 @@ describe('mergeDeploysProd', () => {
         '[merge-on-moved-base] Files both sides changed:',
         '    apps/pragma/a.ts',
         `    ${SNAPSHOT}`,
-        '[merge-on-moved-base] Merge main into the branch, push, wait for the check_suite event, then merge.',
+        '[merge-on-moved-base] Merge main into the branch, push, subscribe to this pull request so its check_suite event wakes this session, then merge.',
       ],
     });
   });

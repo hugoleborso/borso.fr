@@ -1,0 +1,3 @@
+| PR | Kind | Sessions | Cost | Final context | Cache-write ceiling | Review rounds | Swept by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| #535 | kaizen sweep of PR #532 | `session_01K69KnEyubWhmrj1UPXjSMe` (3 commits) and `session_01K69KnBipuPys1JLC6UhFuc` (2 commits and a merge of main) | $26.34: $17.26 read on 2026-12-20 for the first, plus $9.08 for the second, the rise of its `cost_usd` from $191.31 to $200.39 across the window (inferred, it includes the stack delete) | 357,662 at the merge | $4.29 (536,735 tokens, first session only) | 0 | a new session, the shipping one was over 250,000 |
