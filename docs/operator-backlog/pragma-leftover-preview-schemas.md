@@ -41,3 +41,5 @@ merges (inferred).
 
 3. `aws cloudformation delete-stack --stack-name pragma-pr-532 --region eu-west-3 --retain-resources AppDbSchemaE757C77A`, then `aws cloudformation wait stack-delete-complete` on it.
 4. From a local `Borso-Admin` session connected to pragma's cluster as `admin`, run one `DROP TABLE IF EXISTS "pr_532"."<table>"` per row of `SELECT table_name FROM information_schema.tables WHERE table_schema = 'pr_532'`, then `DROP SCHEMA IF EXISTS "pr_532" CASCADE`, and drop the roles `api_pr_532` and `ai_reader_pr_532` if they exist (`database-role.utils.ts` names them). Run it with step 2.
+
+On 2026-12-20 (measured): step 3 is done. After the operator's confirmation, a `Borso-Admin` session deleted `pragma-pr-532` keeping `AppDbSchemaE757C77A`; `describe-stacks` says the stack does not exist. Step 4 and step 2 still need a local `Borso-Admin` session.
