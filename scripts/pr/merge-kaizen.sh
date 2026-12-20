@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Merge a kaizen pull request without asking the operator, as CLAUDE.md's Hard
-# rules allow: it carries the kaizen label, it is open and clean, every check
-# on its head is green, and scripts/pr/deploy-fanout.ts names no application.
+# rules allow: it carries the kaizen label, it is open and clean, a check has
+# run on its head, and scripts/pr/deploy-fanout.ts names no application.
 #
 # Usage: scripts/pr/merge-kaizen.sh [<pull-request-number>]
 # Without a number it merges the open pull request of the current branch.
@@ -21,13 +21,9 @@ refusals=()
 [ "$state" = open ] || refusals+=("it is $state")
 [ "$merge_state" = clean ] || refusals+=("GitHub reports its merge state as $merge_state, not clean")
 
-not_green="$(gh api "repos/$REPOSITORY/commits/$head/check-runs?per_page=100" --jq '
-  if (.check_runs | length) == 0 then "no check has run on its head"
-  else .check_runs[]
-    | select(.status != "completed" or (.conclusion | IN("success", "skipped", "neutral") | not))
-    | "\(.name): \(.conclusion // .status)"
-  end')"
-[ -z "$not_green" ] || refusals+=("checks not green: $(paste -sd ';' <<< "$not_green")")
+# Main is unprotected, so any pending or red check reads unstable, never clean.
+[ "$(gh api "repos/$REPOSITORY/commits/$head/check-runs" --jq .total_count)" -gt 0 ] ||
+  refusals+=('no check has run on its head')
 
 git fetch -q origin main "pull/$pull_request/head"
 fanout="$(pnpm exec tsx scripts/pr/deploy-fanout.ts origin/main "$head")"

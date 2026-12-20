@@ -294,15 +294,8 @@ function readShellCall(
   world: HookWorld,
 ): PullRequestCall | null {
   const [command, verb] = call.words;
-  if (KAIZEN_MERGE.test(call.name)) {
-    return {
-      kind: 'merge',
-      owner: OWNER,
-      repo: REPO,
-      number: command?.value ?? '',
-      expectedSha: '',
-    };
-  }
+  const target = { owner: OWNER, repo: REPO, number: command?.value ?? '' };
+  if (KAIZEN_MERGE.test(call.name)) return buildCall('merge', target, () => null);
   if (call.name !== 'gh' || command === undefined) return null;
   const located: Located = { directory, stdin: call.stdin, world };
   if (command.value === 'api') return readApiCall(call.words, located);

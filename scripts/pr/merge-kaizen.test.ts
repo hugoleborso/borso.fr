@@ -12,7 +12,7 @@ echo "gh $*" >> "$CALLS"
 case "$*" in
   *"-X PUT"*) echo "[merge-kaizen] merged pull request 7 as 1234567" ;;
   *"pulls?state=open"*) printf '%s' "$FAKE_OPEN" ;;
-  *check-runs*) printf '%s' "$FAKE_NOT_GREEN" ;;
+  *check-runs*) printf '%s' "$FAKE_CHECKS" ;;
   *pulls/*) printf '%s\\n' "$FAKE_PULL" ;;
 esac
 `;
@@ -28,7 +28,7 @@ interface PullRequestFacts {
   readonly state?: string;
   readonly mergeState?: string;
   readonly isKaizen?: boolean;
-  readonly notGreen?: string;
+  readonly checks?: string;
   readonly fanout?: string;
 }
 
@@ -59,7 +59,7 @@ function mergeKaizen(argument: string | null, facts: PullRequestFacts = {}, open
       CALLS: calls,
       FAKE_PULL: pull,
       FAKE_OPEN: open,
-      FAKE_NOT_GREEN: facts.notGreen ?? '',
+      FAKE_CHECKS: facts.checks ?? '3',
       FAKE_FANOUT: facts.fanout ?? 'none — no application path changed.',
     },
   });
@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 describe('merge-kaizen.sh', () => {
-  it('squash-merges a green, clean kaizen pull request that deploys nothing, at its head', () => {
+  it('squash-merges a clean kaizen pull request that deploys nothing, at its head', () => {
     const run = mergeKaizen('7');
     expect(run.status).toBe(0);
     expect(run.calls).toContain(
@@ -88,7 +88,7 @@ describe('merge-kaizen.sh', () => {
     ['carries no kaizen label', { isKaizen: false }, 'it carries no kaizen label'],
     ['is already merged', { state: 'closed' }, 'it is closed'],
     ['is not clean', { mergeState: 'unstable' }, 'merge state as unstable, not clean'],
-    ['has a red check', { notGreen: 'build: failure' }, 'checks not green: build: failure'],
+    ['has no check yet', { checks: '0' }, 'no check has run on its head'],
     [
       'deploys an application',
       { fanout: 'pragma — its synthesized output changed.' },
