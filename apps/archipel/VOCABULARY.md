@@ -447,13 +447,25 @@ Lives in: `domain/game-state.types.ts`
 ## Rush
 
 The real-time mode. Every seat acts at once, the dice roll on a clock or as
-soon as every active seat has voted done, and the game pauses only on a 7.
+soon as every active seat has voted done, and the clock pauses while a seat owes a decision: after a 7, a knight, a defender chase or displacement, a pillage, a gold choice or an aqueduct choice.
 
 Lives in: `domain/rush/`
 
 Invariants: `domain/rush/INVARIANTS.md`
 
 - Code: `RushState`, `RushClock`, `vote-done`, `rush-rolled`, `prepareRushSeatAction`
+
+## Combination
+
+A mode played with one or both expansions, or the two expansions played
+together, such as a rush with the sea expansion. Where the rules of two
+folders meet, the combination settles them.
+
+Lives in: `domain/combinations/`
+
+Invariants: `domain/combinations/INVARIANTS.md`
+
+- Code: `prepareRushRoll`, `listBlockersBeside`
 
 ## Build window
 

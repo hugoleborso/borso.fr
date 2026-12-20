@@ -5,6 +5,7 @@ import { decidePlay, type Play, refusePlay } from '../rules/play.core';
 import { measureMillisecondsUntil, pauseRush, type RushGame, resumeRush } from './rush-clock.core';
 import { settleRushVictory } from './rush-victory.core';
 import { prepareVoteDone } from './rush-vote.core';
+import type { RushPause } from './rush.types';
 
 export type PrepareSeatAction = (state: GameState, seat: SeatIndex, action: Action) => Play;
 
@@ -33,14 +34,27 @@ function viewAsTurn(state: RushGame, seat: SeatIndex): GameState {
   };
 }
 
-function returnToRush(before: RushGame, applied: GameState, occurredAt: string): GameState {
+function selectSeatPause(action: Action): RushPause {
+  return action.type === 'play-development-card' ? 'knight' : 'defender';
+}
+
+function returnToRush(
+  before: RushGame,
+  action: Action,
+  applied: GameState,
+  occurredAt: string,
+): GameState {
   const settled: RushGame = { ...applied, rush: before.rush, turn: null };
   const clock = before.rush.clock;
   const isLive = applied.phase === 'main';
   if (clock.kind === 'running') {
     return isLive
       ? { ...settled, phase: 'rush-live' }
-      : pauseRush(settled, 'knight', measureMillisecondsUntil(clock.nextRollAt, occurredAt));
+      : pauseRush(
+          settled,
+          selectSeatPause(action),
+          measureMillisecondsUntil(clock.nextRollAt, occurredAt),
+        );
   }
   return isLive ? resumeRush(settled, clock, occurredAt) : { ...settled, phase: 'rush-paused' };
 }
@@ -56,6 +70,6 @@ export function prepareRushSeatAction(
   if (refusal !== null) return refusePlay(refusal);
   const play = prepareInTurn(viewAsTurn(state, seat), seat, action);
   return decidePlay(play.refusal, (context) =>
-    settleRushVictory(returnToRush(state, play.apply(context), context.at), seat),
+    settleRushVictory(returnToRush(state, action, play.apply(context), context.at), seat),
   );
 }

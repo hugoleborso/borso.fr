@@ -9,6 +9,9 @@ and the test that holds each one. A `Held by` file name sits in this folder.
 Held by: `improvement.core.test.ts` › buys the next level of a track for as many of its commodity as that level
 - A seat needs a city to improve, and a track stops at its fifth level.
 Held by: `improvement.core.test.ts` › refuses a maxed track, a seat with no city and a seat short of the commodity
+- From the third trade level a seat trades commodities with the bank at two
+  for one.
+Held by: `domain/rules/trade-rate.core.test.ts` › trades commodities two for one from the third trade level, and at the base rate below it
 - A city on forest, pasture or mountains yields one resource and one
   commodity, and a settlement never yields a commodity.
 Held by: `city-yield.core.test.ts` › gives a city its commodity beside its resource, and a settlement no commodity
@@ -38,6 +41,8 @@ Held by: `pillage.core.test.ts` › reduces the chosen city to a settlement, dro
 
 ## Defender
 
+- A defender stands only on land, never at open sea at the end of a ship.
+Held by: `defender.core.test.ts` › stands a defender only on land, never at open sea at the end of a ship
 - A defender stands only on a free vertex of its owner's road network.
 Held by: `defender.core.test.ts` › refuses a taken vertex, a vertex off the network, a third basic defender and a short hand
 - A defender reaches the mighty level only from the third politics level.

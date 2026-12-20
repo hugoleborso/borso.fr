@@ -1,7 +1,7 @@
 import type { Refusal, ServerEvent } from '../action.types';
 import type { GameState } from '../game-state.types';
 import { requireAt } from '../board/board-graph.core';
-import { prepareRushRoll } from '../rush/rush-clock.core';
+import { prepareRushRoll } from '../combinations/rush-roll.core';
 import { prepareCloseBuildWindow } from './build-window.core';
 import { scheduleTurnTimer } from './deadline.core';
 import { isSeatAtTable, requireSeat, updateSeat } from './game-access.core';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SeatController } from '../game-state.types';
+import { prepareRushRoll } from '../combinations/rush-roll.core';
 import { IllegalStateError } from '../illegal-state.core';
 import { reduceRecord } from '../reduce.core';
 import {
@@ -15,7 +16,6 @@ import { selectSetupSeat } from '../rules/setup.core';
 import {
   isRushClockAllowed,
   measureMillisecondsUntil,
-  prepareRushRoll,
   RUSH_CLOCK_MAXIMUM_SECONDS,
   RUSH_CLOCK_MINIMUM_SECONDS,
 } from './rush-clock.core';
@@ -119,7 +119,7 @@ describe('the rush roll', () => {
       1,
       { kind: 'running', nextRollAt: secondsLater(2 * RUSH_CLOCK) },
       [{ kind: 'rush-roll', at: secondsLater(2 * RUSH_CLOCK) }],
-      [{ revision: 1, dice: [4, 4], eventDie: null, roller: null }],
+      [{ revision: 1, dice: [4, 4], eventDie: null, roller: 0 }],
     ]);
   });
 

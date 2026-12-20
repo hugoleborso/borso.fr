@@ -28,6 +28,29 @@ function listTypes(actions: readonly Action[]): string[] {
 
 // @FollowsBlueprint test-pure-unit
 describe('listLegalActions', () => {
+  it('lists bank trades of commodities only once the city expansion is on', () => {
+    const bankTrades = (state: GameState): Action[] =>
+      listLegalActions(withHand(state, 0, { coin: 4, wood: 4 }), 0).filter(
+        (action) => action.type === 'trade-with-bank',
+      );
+    const coinForPaper: Action = {
+      type: 'trade-with-bank',
+      give: { coin: 4 },
+      receive: { paper: 1 },
+    };
+    const woodForCloth: Action = {
+      type: 'trade-with-bank',
+      give: { wood: 4 },
+      receive: { cloth: 1 },
+    };
+    const cities = bankTrades(makeMainPhase(0, { expansions: ['cities'] }));
+    expect([cities.length, cities]).toEqual([
+      14,
+      expect.arrayContaining([coinForPaper, woodForCloth]),
+    ]);
+    expect(bankTrades(makeMainPhase(0)).length).toBe(4);
+  });
+
   it('lists nothing in the lobby', () => {
     expect(listLegalActions(makeLobby(), 0)).toEqual([]);
   });

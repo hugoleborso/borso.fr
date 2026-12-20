@@ -8,9 +8,10 @@ import { moveCardsFromBank } from '../rules/build-cost.core';
 import { BLOCKER_TOTAL, sumDice } from '../rules/dice.core';
 import { refuseTurnAction, requireSeat, requireTurn } from '../rules/game-access.core';
 import { countCards, readCount } from '../rules/hand.core';
-import { decidePlay, type Play, requireOutcome } from '../rules/play.core';
+import { decidePlay, type Play, type PlayContext, requireOutcome } from '../rules/play.core';
 import { produceResources } from '../rules/production.core';
 import { recordRoll } from '../rules/roll.core';
+import { startGoldChoices } from '../sea/gold.core';
 import { advanceBarbarians } from './barbarian.core';
 import { dropCitiesDecision, refuseCitiesDecision, updateCities } from './cities-access.core';
 import { readImprovement } from './improvement.core';
@@ -25,12 +26,13 @@ function offerAqueduct(before: GameState, after: GameState): GameState {
       (current) =>
         hasBankResource &&
         readImprovement(after, current.seat, 'science') >= AQUEDUCT_LEVEL &&
+        !after.pending.some((decision) => decision.seat === current.seat) &&
         countCards(current.hand) === countCards(requireSeat(before, current.seat).hand),
     )
     .map((current): PendingDecision => ({ kind: 'choose-aqueduct-resource', seat: current.seat }));
   return decisions.length === 0
     ? after
-    : { ...after, phase: 'awaiting-decisions', pending: decisions };
+    : { ...after, phase: 'awaiting-decisions', pending: [...after.pending, ...decisions] };
 }
 
 // @FollowsBlueprint core-decision-table-for-a-lifecycle
@@ -38,33 +40,38 @@ export function continueCitiesRoll(state: GameState): GameState {
   const total = sumDice(requireAt(state.diceHistory, state.diceHistory.length - 1).dice);
   const ready: GameState = { ...state, phase: 'main' };
   if (total === BLOCKER_TOTAL) return startSeven(ready, requireTurn(state).seat);
-  return offerAqueduct(ready, produceResources(ready, total));
+  return offerAqueduct(ready, startGoldChoices(produceResources(ready, total), total));
+}
+
+export function applyCitiesRoll(
+  state: GameState,
+  seat: SeatIndex,
+  context: PlayContext,
+): GameState {
+  const dice = requireOutcome(context, 'dice');
+  const face = requireOutcome(context, 'eventDie');
+  const rolled = updateCities(recordRoll(state, seat, dice, face, context.revision), (cities) => ({
+    defenders: cities.defenders.map((defender) => ({ ...defender, hasActedThisTurn: false })),
+  }));
+  const evented =
+    face === 'barbarians'
+      ? advanceBarbarians(rolled)
+      : drawProgressCards(
+          rolled,
+          face,
+          readRedDie(dice),
+          requireOutcome(context, 'progressCards'),
+          context.revision,
+        );
+  return evented.pending.length === 0
+    ? continueCitiesRoll(evented)
+    : { ...evented, phase: 'awaiting-decisions' };
 }
 
 export function prepareCitiesRoll(state: GameState, seat: SeatIndex): Play {
-  return decidePlay(refuseTurnAction(state, seat, ['roll']), (context) => {
-    const dice = requireOutcome(context, 'dice');
-    const face = requireOutcome(context, 'eventDie');
-    const rolled = updateCities(
-      recordRoll(state, seat, dice, face, context.revision),
-      (cities) => ({
-        defenders: cities.defenders.map((defender) => ({ ...defender, hasActedThisTurn: false })),
-      }),
-    );
-    const evented =
-      face === 'barbarians'
-        ? advanceBarbarians(rolled)
-        : drawProgressCards(
-            rolled,
-            face,
-            readRedDie(dice),
-            requireOutcome(context, 'progressCards'),
-            context.revision,
-          );
-    return evented.pending.length === 0
-      ? continueCitiesRoll(evented)
-      : { ...evented, phase: 'awaiting-decisions' };
-  });
+  return decidePlay(refuseTurnAction(state, seat, ['roll']), (context) =>
+    applyCitiesRoll(state, seat, context),
+  );
 }
 
 function refuseAqueduct(state: GameState, seat: SeatIndex, resource: Resource): Refusal | null {

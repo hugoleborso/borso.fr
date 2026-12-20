@@ -1,6 +1,6 @@
 import type { Refusal } from '../action.types';
 import type { VertexId } from '../board/board.types';
-import { requireVertex } from '../board/board-graph.core';
+import { listBlockersBeside } from '../combinations/sea-with-cities.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
 import { startBlockerMove } from '../rules/blocker.core';
@@ -122,11 +122,11 @@ export function prepareRelocateDefender(
 function refuseChase(state: GameState, seat: SeatIndex, vertex: VertexId): Refusal | null {
   const turnRefusal = refuseDefenderTurn(state, seat, vertex);
   if (turnRefusal !== null) return turnRefusal;
-  return requireVertex(state.board, vertex).tiles.includes(state.blocker) ? null : 'spot-not-legal';
+  return listBlockersBeside(state, vertex).length > 0 ? null : 'spot-not-legal';
 }
 
 export function prepareChaseBlocker(state: GameState, seat: SeatIndex, vertex: VertexId): Play {
   return decidePlay(refuseChase(state, seat, vertex), () =>
-    startBlockerMove(spendDefender(state, vertex, vertex), seat),
+    startBlockerMove(spendDefender(state, vertex, vertex), seat, listBlockersBeside(state, vertex)),
   );
 }

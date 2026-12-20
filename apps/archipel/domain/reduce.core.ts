@@ -138,6 +138,10 @@ function prepareExpansionAction<Type extends ExpansionActionType>(
   return handler(state, seat, action);
 }
 
+function prepareSeatActionAtSea(state: GameState, seat: SeatIndex, action: Action): Play {
+  return followSeaPlacement(state, seat, action, prepareSeatAction(state, seat, action));
+}
+
 // @FollowsBlueprint core-decision-table-for-a-lifecycle
 export function prepareAction(state: GameState, seat: SeatIndex, action: Action): Play {
   return prepareRecordPlay(state, seat, action);
@@ -164,10 +168,9 @@ function prepareRecordPlay(
   if (state.phase === 'finished') return refusePlay('game-finished');
   if (isServerEvent(entry)) return prepareServerEvent(state, entry);
   if (seat === null) return refusePlay('seat-not-yours');
-  const play = isRushRunning(state)
-    ? prepareRushSeatAction(state, seat, entry, prepareSeatAction)
-    : prepareSeatAction(state, seat, entry);
-  return followSeaPlacement(state, seat, entry, play);
+  return isRushRunning(state)
+    ? prepareRushSeatAction(state, seat, entry, prepareSeatActionAtSea)
+    : prepareSeatActionAtSea(state, seat, entry);
 }
 
 function readActingSeat(actor: Actor): SeatIndex | null {

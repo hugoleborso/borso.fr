@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { requireEdge, requireTile, requireVertex } from '../board/board-graph.core';
+import { isLandTile } from '../board/coast.core';
+import { getSeaRoute } from '../combinations/combination-fixture.test-utils';
 import type { GameState } from '../game-state.types';
 import {
   act,
   getEdgeBetween,
+  makeMainPhase,
   refusalOf,
   withBuilding,
   withHand,
   withRoads,
 } from '../rules/game-fixture.test-utils';
+import { withShips } from '../sea/sea-fixture.test-utils';
 import {
+  CITIES_POINT_TARGET,
   makeCitiesMain,
   makeDefender,
   withDefenders,
@@ -23,6 +29,28 @@ function makeRecruiter(): GameState {
 
 // @FollowsBlueprint test-pure-unit
 describe('prepareBuildDefender', () => {
+  it('stands a defender only on land, never at open sea at the end of a ship', () => {
+    const main = withHand(
+      makeMainPhase(0, { expansions: ['sea', 'cities'], pointTarget: CITIES_POINT_TARGET }),
+      0,
+      { wool: 1, ore: 1 },
+    );
+    const route = getSeaRoute(main);
+    const sailing = withShips(withBuilding(main, 0, route.coast), 0, route.edges);
+    const openSea =
+      route.edges
+        .flatMap((edge) => requireEdge(main.board, edge).vertices)
+        .find((vertex) =>
+          requireVertex(main.board, vertex).tiles.every(
+            (tile) => !isLandTile(requireTile(main.board, tile)),
+          ),
+        ) ?? 0;
+    expect(refusalOf(sailing, 0, { type: 'build-defender', vertex: openSea })).toBe(
+      'spot-not-legal',
+    );
+    expect(refusalOf(sailing, 0, { type: 'build-defender', vertex: 9999 })).toBe('spot-not-legal');
+  });
+
   it('stands a basic inactive defender on a free vertex of the seat road network', () => {
     const built = act(makeRecruiter(), 0, { type: 'build-defender', vertex: 2 });
     expect(built.cities?.defenders).toEqual([makeDefender(0, 2)]);

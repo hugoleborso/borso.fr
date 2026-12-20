@@ -102,11 +102,17 @@ Held by: `production.core.test.ts` › gives a lone claimant what the bank has l
 - A bank trade meets the seat's best rate exactly, from its ports.
 Held by: `trade.core.test.ts` › refuses a rate not met, an uneven count, a malformed trade, cards not held and an empty bank
 
+- With the city expansion on, commodities trade with the bank at the seat's
+  base rate.
+Held by: `trade.core.test.ts` › trades commodities with the bank at the base rate, and two for one from the third trade level
+
 ## Offer
 
 - Only the seat that made an offer confirms it, with a partner who accepted
   or countered and still holds the cards.
 Held by: `trade.core.test.ts` › refuses a closed offer, a seat that did not make it, a partner who did not agree and missing cards
+- Seats trade commodities with each other only once the city expansion is on.
+Held by: `trade.core.test.ts` › trades commodities between seats once the city expansion is on, and refuses them without it
 - Every open offer closes when the turn ends.
 Held by: `turn-flow.core.test.ts` › passes the dice clockwise and closes every open offer
 

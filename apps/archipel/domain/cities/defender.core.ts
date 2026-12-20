@@ -1,6 +1,7 @@
 import type { Refusal } from '../action.types';
 import type { HandCardCounts, VertexId } from '../board/board.types';
-import { requireAt } from '../board/board-graph.core';
+import { requireAt, requireTile } from '../board/board-graph.core';
+import { isLandTile } from '../board/coast.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
 import { moveCardsToBank } from '../rules/build-cost.core';
@@ -36,6 +37,9 @@ export function refuseFreeSpot(
   seat: SeatIndex,
   vertex: VertexId,
 ): Refusal | null {
+  const spot = state.board.vertices[vertex];
+  const isOnLand = spot?.tiles.some((tile) => isLandTile(requireTile(state.board, tile)));
+  if (isOnLand !== true) return 'spot-not-legal';
   if (findBuilding(state, vertex) !== null || findDefender(state, vertex) !== null) {
     return 'spot-taken';
   }

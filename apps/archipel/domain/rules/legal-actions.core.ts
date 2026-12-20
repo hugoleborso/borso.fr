@@ -5,6 +5,7 @@ import type { GameState } from '../game-state.types';
 import { listCitiesCandidates } from '../cities/cities-candidates.core';
 import { prepareAction } from '../reduce.core';
 import { listSeaCandidates } from '../sea/sea-handlers.core';
+import { HAND_CARDS } from './hand.core';
 import { computeTradeRates } from './trade-rate.core';
 
 function listYearOfPlentyPairs(): DevelopmentCardPlay[] {
@@ -27,8 +28,10 @@ function listDevelopmentCardPlays(): DevelopmentCardPlay[] {
 
 function listBankTrades(state: GameState, seat: SeatIndex): Action[] {
   const rates = computeTradeRates(state, seat);
-  return RESOURCES.flatMap((give) =>
-    RESOURCES.map((receive): Action => ({
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, refuseBankTrade refuses every commodity without the city expansion, so listing them changes the cost and never the result.
+  const cards = state.cities === null ? RESOURCES : HAND_CARDS;
+  return cards.flatMap((give) =>
+    cards.map((receive): Action => ({
       type: 'trade-with-bank',
       give: { [give]: rates[give] },
       receive: { [receive]: 1 },

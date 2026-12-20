@@ -17,13 +17,18 @@ export const HAND_LIMIT = 7;
 export const DISCARD_SHARE_DIVISOR = 2;
 export const FRIENDLY_BLOCKER_MAXIMUM_POINTS = 2;
 
-function decideMoveBlocker(state: GameState, seat: SeatIndex): ClassicDecision {
-  return { kind: 'move-blocker', seat, blockers: state.sea === null ? ['blocker'] : BLOCKER_KINDS };
+function listMovableBlockers(state: GameState): readonly BlockerKind[] {
+  return state.sea === null ? ['blocker'] : BLOCKER_KINDS;
 }
 
 // @FollowsBlueprint core-decision
-export function startBlockerMove(state: GameState, seat: SeatIndex): GameState {
-  return { ...state, phase: 'awaiting-decisions', pending: [decideMoveBlocker(state, seat)] };
+export function startBlockerMove(
+  state: GameState,
+  seat: SeatIndex,
+  blockers: readonly BlockerKind[] = listMovableBlockers(state),
+): GameState {
+  const decision: ClassicDecision = { kind: 'move-blocker', seat, blockers };
+  return { ...state, phase: 'awaiting-decisions', pending: [decision] };
 }
 
 export function startSeven(state: GameState, roller: SeatIndex): GameState {
@@ -118,8 +123,9 @@ function refuseBlockerSpot(
   blocker: BlockerKind,
   tile: TileId,
 ): Refusal | null {
-  if (findDecision(state, seat, 'move-blocker') === undefined) return 'nothing-to-decide';
-  if (blocker !== 'blocker') return 'blocker-inactive';
+  const decision = findDecision(state, seat, 'move-blocker');
+  if (decision === undefined) return 'nothing-to-decide';
+  if (blocker !== 'blocker' || !decision.blockers.includes('blocker')) return 'blocker-inactive';
   if (state.board.tiles[tile] === undefined) return 'spot-not-legal';
   if (tile === state.blocker) return 'blocker-must-move';
   if (!isBlockerSpot(state, tile)) return 'spot-not-legal';

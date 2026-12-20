@@ -1,6 +1,6 @@
 import type { SeatIndex } from '../game-settings.types';
 
-export const RUSH_PAUSES = ['seven', 'knight'] as const;
+export const RUSH_PAUSES = ['seven', 'knight', 'defender', 'roll-decisions'] as const;
 export type RushPause = (typeof RUSH_PAUSES)[number];
 
 export type RushClock =

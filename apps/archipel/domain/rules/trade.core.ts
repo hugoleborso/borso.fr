@@ -1,11 +1,12 @@
 import type { Refusal } from '../action.types';
-import { type HandCardCounts, RESOURCES } from '../board/board.types';
+import type { HandCardCounts } from '../board/board.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState, OfferId, TradeAnswer, TradeOffer } from '../game-state.types';
 import { moveCardsBetweenSeats, moveCardsFromBank, moveCardsToBank } from './build-cost.core';
 import { isSeatAtTable, refuseTurnAction, requireSeat } from './game-access.core';
 import {
   countCards,
+  HAND_CARDS,
   hasCommonCard,
   hasOnlyResources,
   hasCards,
@@ -21,12 +22,12 @@ export interface TradeTerms {
   readonly receive: HandCardCounts;
 }
 
-export function isWellFormedTrade(terms: TradeTerms): boolean {
+export function isWellFormedTrade(state: Pick<GameState, 'cities'>, terms: TradeTerms): boolean {
+  const hasCommodities = state.cities !== null;
   return (
     isCountableHand(terms.give) &&
     isCountableHand(terms.receive) &&
-    hasOnlyResources(terms.give) &&
-    hasOnlyResources(terms.receive) &&
+    (hasCommodities || (hasOnlyResources(terms.give) && hasOnlyResources(terms.receive))) &&
     countCards(terms.give) > 0 &&
     countCards(terms.receive) > 0 &&
     !hasCommonCard(terms.give, terms.receive)
@@ -34,13 +35,11 @@ export function isWellFormedTrade(terms: TradeTerms): boolean {
 }
 
 function refuseBankTrade(state: GameState, seat: SeatIndex, terms: TradeTerms): Refusal | null {
-  if (!isWellFormedTrade(terms)) return 'invalid-trade';
+  if (!isWellFormedTrade(state, terms)) return 'invalid-trade';
   const rates = computeTradeRates(state, seat);
-  const isMultiple = RESOURCES.every(
-    (resource) => readCount(terms.give, resource) % rates[resource] === 0,
-  );
-  const bought = RESOURCES.reduce(
-    (total, resource) => total + readCount(terms.give, resource) / rates[resource],
+  const isMultiple = HAND_CARDS.every((card) => readCount(terms.give, card) % rates[card] === 0);
+  const bought = HAND_CARDS.reduce(
+    (total, card) => total + readCount(terms.give, card) / rates[card],
     0,
   );
   if (!isMultiple || bought !== countCards(terms.receive)) return 'rate-not-met';
@@ -68,7 +67,7 @@ function refuseOffer(
     recipients.length > 0 &&
     new Set(recipients).size === recipients.length &&
     recipients.every(isValidRecipient);
-  if (!isWellFormedTrade(terms) || !hasValidRecipients) return 'invalid-trade';
+  if (!isWellFormedTrade(state, terms) || !hasValidRecipients) return 'invalid-trade';
   return hasCards(requireSeat(state, seat).hand, terms.give) ? null : 'insufficient-resources';
 }
 
@@ -128,7 +127,7 @@ function refuseAnswer(
     case 'accept':
       return hasCards(hand, offer.receive) ? null : 'insufficient-resources';
     case 'counter':
-      if (!isWellFormedTrade(answer)) return 'invalid-trade';
+      if (!isWellFormedTrade(state, answer)) return 'invalid-trade';
       return hasCards(hand, answer.give) ? null : 'insufficient-resources';
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, TradeOffer } from '../game-state.types';
+import { withImprovement } from '../cities/cities-fixture.test-utils';
 import { IllegalStateError } from '../illegal-state.core';
 import {
   act,
@@ -15,6 +16,7 @@ import {
   requireOffer,
   selectAgreedTerms,
 } from './trade.core';
+import { TRADE_HOUSE_LEVEL } from './trade-rate.core';
 
 const WOOD_PORT_CORNER = 3;
 
@@ -40,7 +42,8 @@ function readyToTrade(): GameState {
 // @FollowsBlueprint test-pure-unit
 describe('isWellFormedTrade', () => {
   it('needs whole resource cards on both sides and none on both', () => {
-    expect(isWellFormedTrade({ give: { wood: 1 }, receive: { ore: 1 } })).toBe(true);
+    const classic = makeMainPhase(0);
+    expect(isWellFormedTrade(classic, { give: { wood: 1 }, receive: { ore: 1 } })).toBe(true);
     expect(
       [
         { give: {}, receive: { ore: 1 } },
@@ -50,8 +53,19 @@ describe('isWellFormedTrade', () => {
         { give: { wood: 1 }, receive: { ore: 0.5 } },
         { give: { coin: 1 }, receive: { ore: 1 } },
         { give: { wood: 1 }, receive: { paper: 1 } },
-      ].map(isWellFormedTrade),
+      ].map((terms) => isWellFormedTrade(classic, terms)),
     ).toEqual([false, false, false, false, false, false, false]);
+  });
+
+  it('takes commodities on either side once the city expansion is on', () => {
+    const cities = makeMainPhase(0, { expansions: ['cities'] });
+    expect(
+      [
+        { give: { coin: 1 }, receive: { ore: 1 } },
+        { give: { wood: 1 }, receive: { paper: 1 } },
+        { give: { cloth: 1 }, receive: { cloth: 1 } },
+      ].map((terms) => isWellFormedTrade(cities, terms)),
+    ).toEqual([true, true, false]);
   });
 });
 
@@ -113,6 +127,53 @@ describe('trading with the bank', () => {
     expect(
       refusalOf(ready, 1, { type: 'trade-with-bank', give: { wood: 4 }, receive: { ore: 1 } }),
     ).toBe('not-your-turn');
+  });
+});
+
+describe('trading commodities', () => {
+  it('trades commodities with the bank at the base rate, and two for one from the third trade level', () => {
+    const holding = withHand(makeMainPhase(0, { expansions: ['cities'] }), 0, {
+      coin: 4,
+      cloth: 2,
+    });
+    const bought = act(holding, 0, {
+      type: 'trade-with-bank',
+      give: { coin: 4 },
+      receive: { paper: 1 },
+    });
+    expect([bought.seats[0]?.hand, bought.bank.coin, bought.bank.paper]).toEqual([
+      { cloth: 2, paper: 1 },
+      16,
+      11,
+    ]);
+    const cheap = { type: 'trade-with-bank', give: { cloth: 2 }, receive: { wood: 1 } } as const;
+    expect(refusalOf(holding, 0, cheap)).toBe('rate-not-met');
+    const house = withImprovement(holding, 0, 'trade', TRADE_HOUSE_LEVEL);
+    expect(act(house, 0, cheap).seats[0]?.hand).toEqual({ coin: 4, wood: 1 });
+  });
+
+  it('trades commodities between seats once the city expansion is on, and refuses them without it', () => {
+    const cities = withHand(
+      withHand(makeMainPhase(0, { expansions: ['cities'] }), 0, { coin: 1 }),
+      1,
+      { ore: 1 },
+    );
+    const offer = {
+      type: 'offer-trade',
+      give: { coin: 1 },
+      receive: { ore: 1 },
+      recipients: [1],
+    } as const;
+    const offered = act(cities, 0, offer);
+    const accepted = act(offered, 1, {
+      type: 'answer-trade',
+      offer: 1,
+      answer: { kind: 'accept' },
+    });
+    const traded = act(accepted, 0, { type: 'confirm-trade', offer: 1, partner: 1 });
+    expect([traded.seats[0]?.hand, traded.seats[1]?.hand]).toEqual([{ ore: 1 }, { coin: 1 }]);
+    const classic = withHand(makeMainPhase(0), 0, { coin: 1 });
+    expect(refusalOf(classic, 0, offer)).toBe('invalid-trade');
   });
 });
 

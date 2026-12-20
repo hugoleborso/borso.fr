@@ -5,7 +5,7 @@ import type { GameState } from '../game-state.types';
 import { startSeven } from './blocker.core';
 import { BLOCKER_TOTAL, drawBalancedPair, sumDice } from './dice.core';
 import { refuseTurnAction, requireTurn } from './game-access.core';
-import { decidePlay, type Play, requireOutcome } from './play.core';
+import { decidePlay, type Play, type PlayContext, requireOutcome } from './play.core';
 import { produceResources } from './production.core';
 import { startGoldChoices } from '../sea/gold.core';
 
@@ -30,13 +30,17 @@ export function recordRoll(
   };
 }
 
+export function applyRoll(state: GameState, seat: SeatIndex, context: PlayContext): GameState {
+  const dice = requireOutcome(context, 'dice');
+  const rolled = recordRoll(state, seat, dice, null, context.revision);
+  const total = sumDice(dice);
+  return total === BLOCKER_TOTAL
+    ? startSeven(rolled, seat)
+    : startGoldChoices(produceResources(rolled, total), total);
+}
+
 export function prepareRoll(state: GameState, seat: SeatIndex): Play {
-  return decidePlay(refuseTurnAction(state, seat, ['roll']), (context) => {
-    const dice = requireOutcome(context, 'dice');
-    const rolled = recordRoll(state, seat, dice, null, context.revision);
-    const total = sumDice(dice);
-    return total === BLOCKER_TOTAL
-      ? startSeven(rolled, seat)
-      : startGoldChoices(produceResources(rolled, total), total);
-  });
+  return decidePlay(refuseTurnAction(state, seat, ['roll']), (context) =>
+    applyRoll(state, seat, context),
+  );
 }
