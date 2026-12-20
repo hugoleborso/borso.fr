@@ -62,7 +62,7 @@ export function findProposal<Proposal extends { readonly slug: string }>(
 }
 
 export function selectProposalStatus(
-  proposal: Pick<ProposalShape, 'status' | 'expiresOn'>,
+  proposal: Pick<ProposalShape, 'status' | 'expiresOn' | 'category'>,
   today: string,
 ): string {
   return isProposalExpired(proposal, today) ? EXPIRED_STATUS : proposal.status;

@@ -1,5 +1,7 @@
 import { listWikilinkTargets } from '@domain/markdown-page.core';
+import { decodeAttributes } from './memory-changes.core';
 import type { MemoryObjectType } from './memory-search.core';
+import { type ProposalRecord, renderProposalPage, renderRecordPage } from './page-rendering.core';
 
 export interface MemoryPageView {
   readonly slug: string;
@@ -33,7 +35,13 @@ interface ContentRow {
 
 export interface SelectedRecord {
   readonly type: MemoryObjectType;
-  readonly record: RecordWithBody;
+  readonly markdown: string;
+}
+
+type StoredProposal = Omit<ProposalRecord, 'attributes'> & RecordWithBody;
+
+function renderStored(record: RecordWithBody): string {
+  return renderRecordPage(decodeAttributes(record.attributes), record.body);
 }
 
 export function isDraftVisible(draft: { readonly removed: boolean | null }): boolean {
@@ -42,12 +50,20 @@ export function isDraftVisible(draft: { readonly removed: boolean | null }): boo
 
 export function selectRecord(
   commitment: RecordWithBody | null,
-  proposal: RecordWithBody | null,
+  proposal: StoredProposal | null,
   draft: (RecordWithBody & { readonly removed: boolean | null }) | null,
 ): SelectedRecord | null {
-  if (commitment !== null) return { type: 'commitment', record: commitment };
-  if (proposal !== null) return { type: 'proposal', record: proposal };
-  if (draft !== null && isDraftVisible(draft)) return { type: 'draft', record: draft };
+  if (commitment !== null) return { type: 'commitment', markdown: renderStored(commitment) };
+  if (proposal !== null) {
+    const attributes = decodeAttributes(proposal.attributes);
+    return {
+      type: 'proposal',
+      markdown: renderProposalPage({ ...proposal, attributes }),
+    };
+  }
+  if (draft !== null && isDraftVisible(draft)) {
+    return { type: 'draft', markdown: renderStored(draft) };
+  }
   return null;
 }
 

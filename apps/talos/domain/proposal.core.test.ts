@@ -6,6 +6,7 @@ import {
   formatDecisionLine,
   isDecisionActionable,
   isDecisionRevocable,
+  isLearning,
   isProposalExpired,
   isProposalPending,
   MAXIMUM_DECISION_COMMENT_LENGTH,
@@ -142,6 +143,68 @@ describe('parseProposal', () => {
   });
 });
 
+const LEARNING_FILE = [
+  '---',
+  'type: proposition',
+  'categorie: apprentissage',
+  'statut: proposee',
+  'titre: Le scan calcule la date de reprise par un script',
+  'priorite: normale',
+  'cree: 2026-12-13',
+  'expire: 2026-12-20',
+  'destination: controle',
+  'branche: apprendre/2026-12-13-reprise',
+  'commit: 139ae83',
+  '---',
+  '## Pourquoi',
+  '« la date de reprise est encore fausse »',
+  '',
+  '## Diff',
+  '',
+  '```diff',
+  '--- a/scripts/reprise.py',
+  '+++ b/scripts/reprise.py',
+  '-debut = 2025',
+  '+debut = calculer_debut()',
+  '```',
+  '',
+].join('\n');
+
+describe('parseProposal on a learning', () => {
+  it('reads the destination, the branch, the commit and the fenced diff', () => {
+    expect(parseProposal('2026-12-13-reprise', LEARNING_FILE)?.learning).toStrictEqual({
+      destination: 'controle',
+      branch: 'apprendre/2026-12-13-reprise',
+      commit: '139ae83',
+      diff: '--- a/scripts/reprise.py\n+++ b/scripts/reprise.py\n-debut = 2025\n+debut = calculer_debut()',
+    });
+  });
+
+  it('keeps an unfenced diff section as written and gives empty values for missing keys', () => {
+    const bare = '---\ntype: proposition\ncategorie: apprentissage\n---\n## Diff\n+ une ligne\n';
+    expect(parseProposal('x', bare)?.learning).toStrictEqual({
+      destination: '',
+      branch: '',
+      commit: '',
+      diff: '+ une ligne',
+    });
+    expect(
+      parseProposal('x', '---\ntype: proposition\ncategorie: apprentissage\n---\n')?.learning,
+    ).toStrictEqual({ destination: '', branch: '', commit: '', diff: '' });
+  });
+
+  it('gives no learning to another category', () => {
+    expect(parseProposal('2026-10-04-cv', PROPOSAL_FILE)).not.toHaveProperty('learning');
+  });
+});
+
+describe('isLearning', () => {
+  it('tells a learning from another proposal', () => {
+    expect(isLearning({ category: 'apprentissage' })).toBe(true);
+    expect(isLearning({ category: 'construction' })).toBe(false);
+  });
+});
+
 describe('isDecisionActionable', () => {
   it('acts on an acceptance, with or without a choice', () => {
     expect(isDecisionActionable('acceptee')).toBe(true);
@@ -167,6 +230,15 @@ describe('isProposalPending', () => {
 
   it('drops a proposal already decided', () => {
     expect(isProposalPending(buildProposal({ status: 'acceptee' }), '2026-10-01')).toBe(false);
+  });
+
+  it('keeps a learning pending past its expiry, until the owner decides', () => {
+    const learning = buildProposal({
+      category: 'apprentissage',
+      expiresOn: '2026-12-20',
+    });
+    expect(isProposalPending(learning, '2027-03-01')).toBe(true);
+    expect(isProposalExpired(learning, '2027-03-01')).toBe(false);
   });
 });
 
@@ -246,7 +318,11 @@ describe('formatDecisionLine', () => {
 
   it('writes the option alone when no comment comes with it', () => {
     expect(
-      formatDecisionLine({ decision: 'acceptee', option: 'mardi', decidedAt: '2026-11-15 10:12' }),
+      formatDecisionLine({
+        decision: 'acceptee',
+        option: 'mardi',
+        decidedAt: '2026-11-15 10:12',
+      }),
     ).toBe('- 2026-11-15 10:12 : acceptée (mardi)');
   });
 
@@ -295,7 +371,10 @@ describe('applyProposalDecision', () => {
   it('keeps the decision inside its section when another section follows', () => {
     const markdown = '---\ntype: proposition\n---\n## Décision\n- ancienne\n\n## Suivi\n- rien\n';
     expect(
-      applyProposalDecision(markdown, { decision: 'refusee', decidedAt: '2026-10-05 09:00' }),
+      applyProposalDecision(markdown, {
+        decision: 'refusee',
+        decidedAt: '2026-10-05 09:00',
+      }),
     ).toBe(
       '---\ntype: proposition\nstatut: refusee\n---\n## Décision\n- ancienne\n- 2026-10-05 09:00 : refusée\n\n## Suivi\n- rien\n',
     );

@@ -210,3 +210,31 @@ export function renderEntityPage(
 export function renderRecordPage(attributes: AttributeMap, body: string): string {
   return `${renderRecordFrontMatter(attributes)}${LINE_BREAK}${body}`;
 }
+
+export interface ProposalRecord {
+  readonly category: string;
+  readonly status: string;
+  readonly title: string;
+  readonly priority: string;
+  readonly createdOn: string;
+  readonly expiresOn: string | null;
+  readonly attributes: AttributeMap;
+  readonly body: string;
+}
+
+const PROPOSAL_TYPE = 'proposition';
+
+export function renderProposalPage(proposal: ProposalRecord): string {
+  const expiry: [string, string][] =
+    proposal.expiresOn === null ? [] : [['expire', proposal.expiresOn]];
+  const columns: AttributeMap = Object.fromEntries([
+    [TYPE_KEY, PROPOSAL_TYPE],
+    ['categorie', proposal.category],
+    ['statut', proposal.status],
+    ['titre', proposal.title],
+    ['priorite', proposal.priority],
+    ['cree', proposal.createdOn],
+    ...expiry,
+  ]);
+  return renderRecordPage({ ...columns, ...proposal.attributes, ...columns }, proposal.body);
+}

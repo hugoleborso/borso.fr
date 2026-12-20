@@ -8,6 +8,7 @@ import {
   type RelationLine,
   renderEntityPage,
   renderFrontMatter,
+  renderProposalPage,
   renderRecordPage,
 } from './page-rendering.core';
 
@@ -194,7 +195,10 @@ describe('renderEntityPage', () => {
         fact({ section: 'history', value: 'Paris', until: '2025' }),
       ],
       [
-        relation({ position: 1, raw: 'client → [[second-brain/organisations/acme]]' }),
+        relation({
+          position: 1,
+          raw: 'client → [[second-brain/organisations/acme]]',
+        }),
         relation({ position: 0 }),
       ],
     );
@@ -225,7 +229,10 @@ describe('renderEntityPage', () => {
       ),
     ).toBe(true);
     const placed = renderEntityPage(
-      { ...ENTITY, body: '# Jardin\n\n## Faits récents\n\n## Comprend  \n\n## Chronologie\n' },
+      {
+        ...ENTITY,
+        body: '# Jardin\n\n## Faits récents\n\n## Comprend  \n\n## Chronologie\n',
+      },
       [],
       [],
       computed,
@@ -238,7 +245,10 @@ describe('renderEntityPage', () => {
   });
 
   it('puts a computed section whose heading the body lacks before the heading of a later one', () => {
-    const contained = { heading: 'Comprend', lines: ['[[second-brain/projets/potager]]'] };
+    const contained = {
+      heading: 'Comprend',
+      lines: ['[[second-brain/projets/potager]]'],
+    };
     const recent = { heading: 'Faits récents', lines: ['2026-11-02 | semis'] };
     const body = '# Jardin\n\n## Faits récents  \n\n## Chronologie\n';
     expect(
@@ -265,5 +275,43 @@ describe('renderRecordPage', () => {
         '# Devis Acme',
       ),
     ).toBe('---\ntype: engagement\nstatut: ouvert\n---\n# Devis Acme');
+  });
+});
+
+describe('renderProposalPage', () => {
+  const ROW = {
+    category: 'idee',
+    status: 'proposee',
+    title: 'Apprentissages',
+    priority: 'normale',
+    createdOn: '2026-12-13',
+    attributes: Object.fromEntries([
+      ['branche', 'apprendre/2026-12-13-semaine'],
+      ['statut', 'expiree'],
+    ]),
+    body: '## Pourquoi\nx',
+  };
+
+  it('writes the columns first, then the other attributes, a column winning over an attribute', () => {
+    expect(renderProposalPage({ ...ROW, expiresOn: '2026-12-20' })).toBe(
+      [
+        '---',
+        'type: proposition',
+        'categorie: idee',
+        'statut: proposee',
+        'titre: Apprentissages',
+        'priorite: normale',
+        'cree: 2026-12-13',
+        'expire: 2026-12-20',
+        'branche: apprendre/2026-12-13-semaine',
+        '---',
+        '## Pourquoi',
+        'x',
+      ].join('\n'),
+    );
+  });
+
+  it('leaves the expiry out when the column is empty', () => {
+    expect(renderProposalPage({ ...ROW, expiresOn: null })).not.toContain('expire:');
   });
 });
