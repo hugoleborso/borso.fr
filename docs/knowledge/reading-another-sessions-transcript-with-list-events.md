@@ -73,9 +73,21 @@ subagents, and stopped for context at 251k tokens with 2.5 hours unread
 (measured). Seven pages came back inline at about 20k tokens each.
 That session ran 70 minutes. Its 12 unfiltered pages each spilled to a file of
 160k to 1.3M characters, and one subagent spent about 120k tokens reading them
-(measured on PR #513's sweep). Delegate it to one subagent, and skip every
-event with `isSynthetic: true`: skill bodies, Stop hook feedback and the
+(measured on PR #513's sweep). Delegate it to one `Explore` subagent, and skip
+every event with `isSynthetic: true`: skill bodies, Stop hook feedback and the
 compaction summary carry it, and look typed otherwise.
+
+The seed holds one session's messages. When the commits' `Claude-Session`
+trailers name a second session, read that one from outside for the window of
+the pull request. On PR #535 the shipping session of PR #532 tried the merge,
+merged `main` and deleted a stack on the sweep's branch, and three pages of
+`kinds: [user, assistant]` covered 90 minutes of it (measured). A button tap
+on a `WrapUp` choice arrives as a `user` event with `text_not_typed: true`.
+
+A spilled page opens with an `<other-session>` wrapper line, so `json.load`
+fails at its first character. Seek the first `{"ccr"` and decode from there
+(measured, PR #535's sweep). A spill also fires the output triggers of
+`docs/knowledge/` entries that the other session's own commands matched.
 
 In that file a typed message is a `user` line whose `message.content` is a
 string or text blocks. A line with `isMeta` (skill bodies, hook feedback) or
