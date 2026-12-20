@@ -69,7 +69,7 @@ link (measured: `pnpm exec prettier --version` from `apps/talos` printed
 `Version: 0.81.0`). Its message points at `pnpm run`, which lists the package
 scripts, answering the operator's second question.
 
-A refusal and not a rewrite, because open kaizen PR #537 removes the hooks'
+A refusal and not a rewrite, because kaizen PR #537 removed the hooks'
 `rewrite` verdict: auto mode refuses a call a hook changed whenever it flagged
 the original. PR #508 measured 19 refused calls a month for Prettier, and the
 logs hold eight `npx` lines in all, so the refusal costs little.
