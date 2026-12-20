@@ -1,5 +1,6 @@
 ---
-status: open
+status: done
+closed: 2026-12-20
 found-in: 'fix/preview-orphan-schema'
 right: 'AWS write: CloudFormation delete-stack on a preview stack, and a DSQL admin connection to pragma''s cluster'
 ---
@@ -43,3 +44,11 @@ merges (inferred).
 4. From a local `Borso-Admin` session connected to pragma's cluster as `admin`, run one `DROP TABLE IF EXISTS "pr_532"."<table>"` per row of `SELECT table_name FROM information_schema.tables WHERE table_schema = 'pr_532'`, then `DROP SCHEMA IF EXISTS "pr_532" CASCADE`, and drop the roles `api_pr_532` and `ai_reader_pr_532` if they exist (`database-role.utils.ts` names them). Run it with step 2.
 
 On 2026-12-20 (measured): step 3 is done. After the operator's confirmation, a `Borso-Admin` session deleted `pragma-pr-532` keeping `AppDbSchemaE757C77A`; `describe-stacks` says the stack does not exist. Step 4 and step 2 still need a local `Borso-Admin` session.
+
+## Evidence
+
+On 2026-12-20, a `Borso-Admin` cloud session could not reach port 5432 (`Connection refused`), so after the operator's confirmation for each schema it invoked `pragma-prod-AppDbMigrationRunner05F80CA0-mwO6q0MvjttY`, the one runner deployed after the per-table drop merged, once per schema with a hand-written `Delete` event naming `pr_532` (roles `api_pr_532`, `ai_reader_pr_532`), then `pr_436`. Each answered without a function error. Afterwards (measured with `APP=pragma scripts/db-read.sh`):
+
+- `pg_namespace` lists `pr_362`, `pr_521` and `prod`; PRs #362 and #521 are open and their stacks stand.
+- No role ends in `pr_532` or `pr_436`.
+- `prod` still holds 5 members.
