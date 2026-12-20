@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: review
 severity: medium
 related-pr: '#495'
-fix-commits: none (proposal under review)
+fix-commits: [self]
 eradication-level: 5
-eradication-paths: []
+eradication-paths: [CLAUDE.md]
 time-to-detect: hours
 tags: [process, merge, operator, agents, meta]
 zone: CLAUDE.md
@@ -15,7 +15,7 @@ recurs: none (no earlier entry records a session waiting for a merge the operato
 
 # A fix the operator ordered waited for his merge
 
-Status: a proposal. Who merges a fix the operator ordered is his call, so nothing here ships until he picks.
+Status: decided. The operator picked the second option on 2026-12-20, and it ships in this pull request.
 
 ## User impact
 
@@ -63,7 +63,6 @@ Closing a pull request the session opened itself, once it is empty or superseded
 
 ## Eradication
 
-Proposed, once the operator picks:
+The operator chose on 2026-12-20: the session merges a fix he ordered when it deploys no application, and a fix that changes an app still waits for his "merge". His words: "B oui c'est le flux normal".
 
-- **A or B:** one sentence beside the kaizen exception in CLAUDE.md's *Hard rules*. For B it reuses the test that exception already names, `scripts/pr/deploy-fanout.ts` printing no application. Level 5, because whether he "ordered" a fix is a meaning no gate reads. The hook `merge-deploys-prod` keeps refusing a merge that deploys without his word.
-- **C:** nothing changes, and this entry records why.
+CLAUDE.md's *Hard rules* now carry it beside the kaizen exception, on the test that exception already names, `scripts/pr/deploy-fanout.ts` printing no application. Level 5, because whether he "ordered" a fix is a meaning no gate reads. The hook `merge-deploys-prod` keeps refusing a merge that deploys without his word.
