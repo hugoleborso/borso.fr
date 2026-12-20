@@ -482,13 +482,7 @@
   "graph.week.links_one": "Nouveaux liens · {{count}}",
   "graph.week.links_other": "Nouveaux liens · {{count}}",
   "graph.week.empty": "Rien de nouveau cette semaine",
-  "learnings.title": "Apprentissages",
-  "learnings.view-label": "Apprentissages à afficher",
-  "learnings.view.pending": "À trancher",
-  "learnings.view.decided": "Tranchés",
-  "learnings.view-count": "{{name}} · {{count}}",
   "learnings.empty": "Rien à trancher.",
-  "learnings.decided-empty": "Aucun apprentissage tranché pour l'instant.",
   "learnings.destination.check": "Contrôle",
   "learnings.destination.skill": "Skill",
   "learnings.destination.rule": "Règle",
@@ -502,5 +496,8 @@
   "learnings.no-diff": "Aucun diff joint.",
   "learnings.open": "Ouvrir l'apprentissage : {{title}}",
   "learnings.home_one": "{{count}} apprentissage à trancher",
-  "learnings.home_other": "{{count}} apprentissages à trancher"
+  "learnings.home_other": "{{count}} apprentissages à trancher",
+  "proposals.board.view.learnings": "Apprentissages",
+  "learnings.decided_one": "{{count}} tranché",
+  "learnings.decided_other": "{{count}} tranchés"
 }

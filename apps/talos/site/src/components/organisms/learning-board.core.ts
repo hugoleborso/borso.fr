@@ -1,5 +1,6 @@
-import { isLearning, isProposalPending } from '@domain/proposal.core';
+import { isLearning, isProposalPending, type ProposalDecision } from '@domain/proposal.core';
 import type { ParseKeys } from 'i18next';
+import type { IconName } from '../atoms/Icon';
 
 export const LEARNINGS_PATH = '/learnings';
 
@@ -36,7 +37,7 @@ export interface DestinationLook {
 const DESTINATION_LOOK: Readonly<Record<string, DestinationLook>> = {
   controle: { labelKey: 'learnings.destination.check', colorVariable: '--color-danger' },
   skill: { labelKey: 'learnings.destination.skill', colorVariable: '--color-info' },
-  regle: { labelKey: 'learnings.destination.rule', colorVariable: '--color-bronze' },
+  regle: { labelKey: 'learnings.destination.rule', colorVariable: '--color-warning' },
   exemple: { labelKey: 'learnings.destination.example', colorVariable: '--color-patina' },
   'sans-suite': { labelKey: 'learnings.destination.none', colorVariable: '--color-ink-faint' },
 };
@@ -49,3 +50,12 @@ const UNKNOWN_DESTINATION_LOOK: DestinationLook = {
 export function selectDestinationLook(destination: string): DestinationLook {
   return DESTINATION_LOOK[destination] ?? UNKNOWN_DESTINATION_LOOK;
 }
+
+export const LEARNING_SHEET_ACTIONS: readonly {
+  readonly decision: ProposalDecision;
+  readonly labelKey: ParseKeys;
+  readonly icon: IconName;
+}[] = [
+  { decision: 'acceptee', labelKey: 'proposals.accept', icon: 'check' },
+  { decision: 'refusee', labelKey: 'proposals.refuse', icon: 'close' },
+];

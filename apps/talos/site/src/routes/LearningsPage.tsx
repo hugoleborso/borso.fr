@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
-import { LearningBoard } from '../components/organisms/LearningBoard';
+import { ProposalBoard } from '../components/organisms/ProposalBoard';
 
 // @FollowsBlueprint route-list-page
 export function LearningsPage(): JSX.Element {
-  return <LearningBoard />;
+  return <ProposalBoard initialView="learnings" />;
 }

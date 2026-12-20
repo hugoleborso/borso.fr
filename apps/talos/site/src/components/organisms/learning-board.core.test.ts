@@ -29,7 +29,7 @@ describe('selectDestinationLook', () => {
   it.each([
     ['controle', 'learnings.destination.check', '--color-danger'],
     ['skill', 'learnings.destination.skill', '--color-info'],
-    ['regle', 'learnings.destination.rule', '--color-bronze'],
+    ['regle', 'learnings.destination.rule', '--color-warning'],
     ['exemple', 'learnings.destination.example', '--color-patina'],
     ['sans-suite', 'learnings.destination.none', '--color-ink-faint'],
     ['', 'learnings.destination.other', '--color-line-strong'],

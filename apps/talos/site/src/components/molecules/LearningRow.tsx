@@ -1,5 +1,7 @@
 import type { JSX } from 'react';
+import { composeClassName } from '../atoms/class-name.utils';
 import { KindDot } from '../atoms/KindDot';
+import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 
 export interface LearningRowProps {
   readonly dateLabel: string;
@@ -10,6 +12,7 @@ export interface LearningRowProps {
   readonly accessibleName: string;
   readonly trailing?: string;
   readonly onOpen: () => void;
+  readonly onLongPress: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
@@ -22,14 +25,20 @@ export function LearningRow({
   accessibleName,
   trailing,
   onOpen,
+  onLongPress,
 }: LearningRowProps): JSX.Element {
+  const press = usePressGesture({ onLongPress });
   return (
     <li className="border-b border-line last:border-b-0">
       <button
         type="button"
+        {...press.handlers}
         aria-label={accessibleName}
         onClick={onOpen}
-        className="flex flex-col gap-1 w-full py-3 px-1 text-left bg-transparent border-0 cursor-pointer active:bg-sunk rounded-sm"
+        className={composeClassName(
+          'flex flex-col gap-1 w-full py-3 px-1 text-left bg-transparent border-0 cursor-pointer active:bg-sunk rounded-sm',
+          PRESSABLE_CLASS_NAME,
+        )}
       >
         <span className="flex items-center gap-2 text-caption text-ink-muted">
           <KindDot colorVariable={colorVariable} />

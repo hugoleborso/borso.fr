@@ -14,7 +14,8 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { dismissToast } from '../../lib/toast.hook';
-import { LearningBoard } from './LearningBoard';
+import { ActionSheet } from './ActionSheet';
+import { ProposalBoard } from './ProposalBoard';
 
 // @FollowsBlueprint test-jsdom-gap-stub
 beforeAll(() => {
@@ -71,6 +72,7 @@ function serveLearnings(learnings: StoredLearning[]): FetchStub {
   return stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
     if (path === '/api/proposals') return jsonResponse(learnings);
+    if (path === '/api/drafts') return jsonResponse({ items: [] });
     if (path === '/api/routine/runs') return jsonResponse([]);
     const slug = DECISION_PATH.exec(path)?.[1] ?? '';
     const learning = learnings.find((candidate) => candidate.slug === slug);
@@ -90,7 +92,8 @@ function mountBoard(): MountedTree {
   return mountWithClient(
     createIsolatedQueryClient(),
     <MemoryRouter initialEntries={['/learnings']}>
-      <LearningBoard />
+      <ProposalBoard initialView="learnings" />
+      <ActionSheet />
     </MemoryRouter>,
   );
 }
@@ -130,9 +133,9 @@ describe('« Apprentissages »', () => {
       { ...buildLearning('2026-12-12-autre', 'proposee', 'Une proposition'), category: 'action' },
     ]);
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('À trancher · 2'));
-    expect(tree.container.textContent).toContain('Tranchés · 1');
-    const rows = [...tree.container.querySelectorAll('[data-learning-list] li')];
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 2'));
+    expect(tree.container.textContent).toContain('1 tranché');
+    const rows = [...tree.container.querySelectorAll('[data-proposal-list] > div > ul > li')];
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Le scan calcule la reprise'),
       expect.stringContaining('Ancien correctif'),
@@ -148,7 +151,7 @@ describe('« Apprentissages »', () => {
       buildLearning('2026-12-13-appris-reprise', 'proposee', 'Le scan calcule la reprise'),
     ]);
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('À trancher · 1'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 1'));
     click(findButton(tree.container, "Ouvrir l'apprentissage : Le scan calcule la reprise"));
     const sheet = openedSheet();
     expect(sheet?.querySelector('[data-learning-diff]')?.textContent).toBe(
@@ -164,7 +167,7 @@ describe('« Apprentissages »', () => {
     expect(sentDecisions).toEqual([
       { slug: '2026-12-13-appris-reprise', decision: 'acceptee', comment: 'garde le test' },
     ]);
-    await flushUntil(() => tree.container.textContent.includes('À trancher · 0'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 0'));
     expect(openedSheet()).toBeNull();
     expect(tree.container.textContent).toContain('Rien à trancher.');
     tree.unmount();
@@ -178,15 +181,35 @@ describe('« Apprentissages »', () => {
       },
     ]);
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('Tranchés · 1'));
-    click(findButton(tree.container, 'Tranchés · 1'));
-    expect(tree.container.querySelector('[data-learning-list] li')?.textContent).toContain(
-      'Refusée',
-    );
+    await flushUntil(() => tree.container.textContent.includes('1 tranché'));
+    expect(tree.container.querySelector('details li')?.textContent).toContain('Refusée');
     click(findButton(tree.container, "Ouvrir l'apprentissage : Correctif tranché"));
     expect(openedSheet()?.textContent).toContain('2026-12-12 09:00 : refusée');
     click(findButton(openedSheet() ?? document, 'Revenir sur ma décision'));
-    await flushUntil(() => tree.container.textContent.includes('À trancher · 1'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 1'));
+    tree.unmount();
+  });
+
+  it('offers « Discuter », accept and refuse on a long press, and refuses from the sheet', async () => {
+    fetchStub = serveLearnings([
+      buildLearning('2026-12-13-appris-reprise', 'proposee', 'Le scan calcule la reprise'),
+    ]);
+    const tree = mountBoard();
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 1'));
+    const row = findButton(tree.container, "Ouvrir l'apprentissage : Le scan calcule la reprise");
+    if (row === undefined) throw new Error('no row');
+    fireEvent.pointerDown(row, { button: 0, clientX: 10, clientY: 10 });
+    await flushUntil(() => document.querySelector('dialog') !== null);
+    fireEvent.pointerUp(row);
+    fireEvent.click(row);
+    const labels = [...document.querySelectorAll('dialog a, dialog button')].map(
+      (control) => control.textContent,
+    );
+    expect(labels).toEqual(expect.arrayContaining(['Discuter', 'Accepter', 'Refuser', 'Ouvrir']));
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
+    click(findButton(document, 'Refuser'));
+    await flushUntil(() => sentDecisions.length === 1);
+    expect(sentDecisions).toEqual([{ slug: '2026-12-13-appris-reprise', decision: 'refusee' }]);
     tree.unmount();
   });
 });

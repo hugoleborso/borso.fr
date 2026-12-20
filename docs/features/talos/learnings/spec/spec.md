@@ -27,19 +27,20 @@ One learning is one `memory_proposal` row, written by Talos with `proposal.upser
 - S1.1 A pending learning stays pending whatever its `expires_on`. A test holds it.
 - S1.2 Other categories expire as before.
 
-## S2. The « Apprentissages » screen, at `/learnings`
+## S2. « Apprentissages », a view of the « Décider » tab, at `/learnings`
 
-- S2.1 A title, a two-way switch « À trancher (N) » and « Tranchés (M) », then the list, the only part that scrolls. The page itself does not scroll at 375 × 667.
-- S2.2 One row per learning: its date, a colored dot and the label of its destination, the fix in one line, and what happened, cut after two lines. Pending learnings come newest first, decided ones newest first.
-- S2.3 A tap on a row opens a sheet over the list: what happened in full, the fix, the branch and the commit, the diff in monospace that scrolls on its own, and Refuser and Accepter with an optional comment.
-- S2.4 Accepter and Refuser call `POST /api/proposals/:slug/decision`, as a proposal does. Accepting fires the Talos routine with `proposition: <slug>` so Talos merges the branch. Refusing fires nothing. The sheet closes and the row leaves « À trancher ».
-- S2.5 A decided row shows its status and its decision lines, and offers « Revenir sur ma décision » as the proposals board does.
-- S2.6 With nothing to decide, « À trancher » says so in one line.
-- S2.7 The proposals board (« Décider ») no longer lists learnings, so each appears in one place.
+- S2.1 The « Décider » toggle reads « Propositions · N », « Apprentissages · N » and « Brouillons · M ». `/learnings` opens the tab on « Apprentissages » and lights the « Décider » tab. The list is the only part that scrolls. The page itself does not scroll at 375 × 667.
+- S2.2 One row per pending learning, newest first: a colored dot and the label of its destination, its date, the fix in one line, and what happened, cut after two lines. Decided learnings fold under « N tranchés », newest first, each with its status.
+- S2.3 A tap on a row opens a sheet over the list: what happened in full, the fix, the branch and the commit, the diff in monospace that scrolls on its own, and Refuser, Accepter and Commenter.
+- S2.4 A long press on a row opens the action sheet of every item of data: « Discuter » first, which opens Claude Code on `proposition: etat/propositions/<slug>`, then Accepter and Refuser on a pending learning, then Ouvrir.
+- S2.5 Accepter and Refuser call `POST /api/proposals/:slug/decision`, as a proposal does. Accepting fires the Talos routine with `proposition: <slug>` so Talos merges the branch. Refusing fires nothing. The sheet closes and the row leaves the pending list.
+- S2.6 The sheet of a decided learning shows its status, its decision lines and « Revenir sur ma décision ».
+- S2.7 With nothing to decide, the view says so in one line.
+- S2.8 The « Propositions » view no longer lists learnings, so each appears in one place.
 
 ## S3. The home shows how many wait
 
-- S3.1 When at least one learning is pending, « Jour » shows one line under its header: a bronze dot and « N apprentissages à trancher », a link to `/learnings`.
+- S3.1 When at least one learning is pending, « Jour » shows one line under its header: a terracotta dot and « N apprentissages à trancher », a link to `/learnings`.
 - S3.2 With none pending, or before the count loads, the line is absent.
 - S3.3 Deciding a learning lowers the count at once, and an undo raises it back.
 
