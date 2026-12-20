@@ -206,7 +206,7 @@ own CI run, which is the first test of the combination.`;
       ...subjects.split('\n'),
       '[merge-on-moved-base] Files both sides changed:',
       ...both.map((path) => `    ${path}`),
-      `[merge-on-moved-base] Merge ${BASE_BRANCH} into the branch, push, wait for the check_suite event, then merge.`,
+      `[merge-on-moved-base] Merge ${BASE_BRANCH} into the branch, push, subscribe to this pull request so its check_suite event wakes this session, then merge.`,
     ],
   };
 }

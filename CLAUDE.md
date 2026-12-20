@@ -94,7 +94,7 @@ Log friction as it happens with `scripts/kaizen.sh log --where "<command, URL or
 After a merge, the same reply carries two follow-ups, and says so when either is not needed.
 
 1. If the merge changed `infra/shared/test/unit/__snapshots__/borso-shared.template.json`, ask the operator to dispatch `shared-deploy`.
-2. Decide whether a kaizen is worth running, and where, by `/after-task-kaizen`'s *When to invoke*. Its hand-off prompt names the merged PR, `/after-task-kaizen`, and nothing the skill already says.
+2. Decide whether a kaizen is worth running, and where, by `/after-task-kaizen`'s *When to invoke*. Its hand-off prompt names the merged PR and the after-task-kaizen skill, and nothing the skill already says. It never opens with `/`, which `create_session` refuses.
 
 ## Checking a screen
 
@@ -104,7 +104,7 @@ After a merge, the same reply carries two follow-ups, and says so when either is
 
 ## AWS and production data
 
-- Sessions get read-only AWS, except in the "Borso Admin" environment, which runs as `Borso-Admin` (`docs/aws-setup.md` §12.8). If SessionStart printed `AWS unavailable`, the credentials are placeholders, so do not debug the account. `iam:*` is denied, so probe the one call you need.
+- SessionStart prints the AWS identity the session runs as, `Borso-Admin` in the "Borso Admin" environment and read-only elsewhere (`docs/aws-setup.md` §12.8). `AWS unavailable` means placeholder credentials, so do not debug the account. `iam:*` is denied, so probe the one call you need.
 - Read production with `APP=<app> scripts/db-read.sh "<one SELECT>"` for the apps its header lists. `talos` is read through its own `POST /api/agent/sql`.
 
 ## Deeper references

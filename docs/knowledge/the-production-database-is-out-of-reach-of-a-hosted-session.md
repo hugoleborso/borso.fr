@@ -140,6 +140,13 @@ When the answer gates a merge, as it did here, say so in the pull
 request's *Before merge* block. No check in CI can see a production table,
 so a human or the read path above owns that line.
 
+## Row counts need `count(*)`
+
+`pg_stat_user_tables` returns no row to the reader. On pragma's prod schema on
+2026-12-20 it held 0 rows, while `information_schema.tables` listed 33 tables
+and `pg_class` 63 relations (measured with `db-read.sh`). Whether DSQL or the
+role empties it is unknown. Count rows with one `count(*)` per table.
+
 ## Related
 
 - [`scripts/dsql-shell.sh`](../../scripts/dsql-shell.sh) now requires `APP`;
