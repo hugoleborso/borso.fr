@@ -55,8 +55,12 @@ describe('noSwallowedPush', () => {
     });
   });
 
-  it('refuses git push errors sent to /dev/null, because pre-push refusals print on stderr', () => {
-    expect(judge('git push -u origin b 2>&1 >/dev/null')).toEqual({
+  it.each([
+    'git push -u origin b 2>/dev/null',
+    'git push -u origin b >/dev/null 2>&1',
+    'git commit -m x &> /dev/null',
+  ])('refuses %j, because pre-push and pre-commit refusals print on stderr', (command) => {
+    expect(judge(command)).toEqual({
       kind: 'refuse',
       rule: 'no-swallowed-push',
       summary: 'sent git push or git commit errors to /dev/null',
@@ -68,6 +72,13 @@ describe('noSwallowedPush', () => {
       ],
     });
   });
+
+  it.each(['git push origin b > /dev/null 2>push.log', 'git push -u origin b 2>&1 >/dev/null'])(
+    'lets %j through, because stderr still reaches a file or the terminal',
+    (command) => {
+      expect(judge(command).kind).toBe('pass');
+    },
+  );
 
   it('runs a git push piped into another command again with pipefail on, and says so', () => {
     expect(judge('git push origin b 2>&1 | tail -5')).toEqual({

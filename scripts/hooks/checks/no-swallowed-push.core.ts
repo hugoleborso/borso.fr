@@ -7,7 +7,8 @@ const RULE = 'no-swallowed-push';
 const MUTATION_INTO_HEAD = /(stryker\s+run|test:mutation)(\s[^|]*)?\|\s*head(\s|$)/u;
 const SKIPPED_GIT_HOOKS =
   /(^|\s)(HUSKY=0\s+)?git\s+(commit|push)(\s[^|]*)?\s--no-verify\b|HUSKY=0\s+git\s+(commit|push)\b/u;
-const GIT_INTO_DEV_NULL = /(^|[|\s])git\s+(push|commit)(\s[^|]*)?>\s*\/dev\/null/u;
+const GIT_INTO_DEV_NULL =
+  /(^|[|\s])git\s+(push|commit)(\s[^|]*)?((2|&)>|>&)\s*\/dev\/null|(^|[|\s])git\s+(push|commit)(\s[^|]*)?(?<!\d)>\s*\/dev\/null(\s[^|]*)?\s2>&1/u;
 const PIPEFAIL_ON = /set -[a-zA-Z]*o\s+pipefail|set -o pipefail/u;
 const GIT_INTO_PIPE = /(^|[|\s])git\s+(push|commit)(\s[^|]*)?\|/u;
 
