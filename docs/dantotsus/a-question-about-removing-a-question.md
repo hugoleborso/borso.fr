@@ -47,7 +47,7 @@ CLAUDE.md, *Principles*: « Removing, narrowing or adding anything a user sees b
 
 ## Countermeasure
 
-PR #534 built `scripts/pr/merge-kaizen.sh` and its allow rule after his answer. This sweep's own merge is its first live use.
+PR #534 built `scripts/pr/merge-kaizen.sh` and its allow rule after his answer. Its first live run, this sweep's merge, was still refused by auto mode (measured 2026-12-20 19:02 UTC), so the question it removed came back as an approval prompt.
 
 ## Eradication
 

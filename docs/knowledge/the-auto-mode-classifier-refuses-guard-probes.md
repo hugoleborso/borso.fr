@@ -180,11 +180,16 @@ and the classifier did not let it stand in for the operator's word in that
 session. Earlier kaizen merges went through without a refusal logged
 (`grep -rh classifier docs/kaizen/`, this session, finds this one only).
 
-It refused PR #530's merge on 2026-12-19 too. A kaizen pull request now merges
-with `scripts/pr/merge-kaizen.sh <n>`, which the project's permission allow
-rule names, so auto mode does not review it. The script refuses any pull
-request without the `kaizen` label, green checks, a clean merge state and an
-empty deploy fan-out. Any other merge still waits for the operator's word.
+It refused PR #530's merge on 2026-12-19 too. PR #534 then added
+`scripts/pr/merge-kaizen.sh <n>` and the allow rule
+`Bash(scripts/pr/merge-kaizen.sh *)`, on the belief that a narrow rule skips
+the classifier. Its first live run, `scripts/pr/merge-kaizen.sh 537` on
+2026-12-20 at 19:02 UTC, was refused as « Destructive or Unwanted Actions »,
+in a session that started with the rule in `.claude/settings.json` (measured).
+So the classifier still reviews it. Whether auto mode dropped the rule as a
+wildcarded path or reviewed it anyway is not known. The script still refuses
+any pull request without the `kaizen` label, green checks, a clean merge state
+and an empty deploy fan-out, so the call the operator approves is a checked one.
 
 ## It refuses a session writing its own skip-review rule
 
