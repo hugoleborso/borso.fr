@@ -1,0 +1,17 @@
+{
+  "app": {
+    "name": "Archipel",
+    "tagline": "Settle islands with friends, each on their own phone."
+  },
+  "home": {
+    "preparing": "The table is being set. The first games are coming soon."
+  },
+  "pieces": {
+    "settlement": "Settlement",
+    "city": "City",
+    "road": "Road",
+    "developmentCard": "Development card",
+    "blocker": "Robber",
+    "knight": "Knight"
+  }
+}

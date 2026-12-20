@@ -1,0 +1,53 @@
+{
+  "name": "@borso-app/archipel",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,site -c yellow,green 'pnpm dev:api' 'pnpm dev:site'",
+    "dev:api": "STAGE=dev tsx watch api/src/main.dev.ts",
+    "dev:site": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "../../scripts/lint-workspace.sh",
+    "typecheck": "tsc -p tsconfig.cdk.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/tsconfig.cdk.tsbuildinfo && tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/tsconfig.tsbuildinfo",
+    "test:core": "vitest run --project core",
+    "test:e2e": "vitest run --project back-e2e",
+    "test:full-suite": "pnpm run test:core && pnpm run test:e2e",
+    "synth": "pnpm build && cdk synth --all",
+    "diff": "pnpm build && cdk diff --all",
+    "deploy": "pnpm build && cdk synth --all && ../../scripts/preflight-cloudfront-aliases.sh cdk.out && cdk deploy --all --require-approval never",
+    "destroy": "pnpm build && cdk destroy \"archipel-pr-${PR_NUMBER}\" --force",
+    "test:mutation": "stryker run"
+  },
+  "dependencies": {
+    "@borso/infra": "workspace:*",
+    "@hono/aws-lambda": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "hono": "catalog:",
+    "i18next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-i18next": "catalog:",
+    "tailwindcss": "catalog:"
+  },
+  "devDependencies": {
+    "@hono/node-server": "catalog:",
+    "@stryker-mutator/core": "catalog:",
+    "@stryker-mutator/vitest-runner": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "aws-cdk": "catalog:",
+    "aws-cdk-lib": "catalog:",
+    "concurrently": "catalog:",
+    "constructs": "catalog:",
+    "jsdom": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

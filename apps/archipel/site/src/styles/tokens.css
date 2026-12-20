@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-oak: #7a4e2d;
+  --color-oak-deep: #4f3019;
+  --color-parchment: #f2e6c9;
+  --color-ink: #2b2118;
+  --color-muted: #5e4a36;
+  --color-sea: #3e6f8e;
+
+  --font-display: 'Bree Serif', 'Georgia', serif;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+
+  --radius-panel: 6px;
+  --radius-card: 4px;
+  --radius-chip: 3px;
+
+  --shadow-panel: 0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+@utility bg-table {
+  background-color: var(--color-oak);
+  background-image: linear-gradient(160deg, var(--color-oak), var(--color-oak-deep));
+}

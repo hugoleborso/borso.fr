@@ -31,6 +31,7 @@ export default {
       2,
       'always',
       [
+        'archipel',
         'banana-rush',
         'borso-fr',
         'borsouvertures',
