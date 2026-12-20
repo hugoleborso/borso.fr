@@ -9,6 +9,7 @@ export interface LearningRowProps {
   readonly colorVariable: string;
   readonly fix: string;
   readonly whatHappened: string;
+  readonly effect?: string;
   readonly accessibleName: string;
   readonly trailing?: string;
   readonly onOpen: () => void;
@@ -22,6 +23,7 @@ export function LearningRow({
   colorVariable,
   fix,
   whatHappened,
+  effect,
   accessibleName,
   trailing,
   onOpen,
@@ -49,6 +51,9 @@ export function LearningRow({
         </span>
         <span className="text-body-sm font-semibold text-ink">{fix}</span>
         <span className="text-body-sm text-ink-muted line-clamp-2">{whatHappened}</span>
+        {effect === undefined ? null : (
+          <span className="text-caption font-semibold text-patina">→ {effect}</span>
+        )}
       </button>
     </li>
   );

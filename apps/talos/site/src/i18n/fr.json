@@ -499,5 +499,14 @@
   "learnings.home_other": "{{count}} apprentissages à trancher",
   "proposals.board.view.learnings": "Apprentissages",
   "learnings.decided_one": "{{count}} tranché",
-  "learnings.decided_other": "{{count}} tranchés"
+  "learnings.decided_other": "{{count}} tranchés",
+  "learnings.effect.check": "Ajoute un contrôle à {{target}}",
+  "learnings.effect.skill": "Modifie le skill {{target}}",
+  "learnings.effect.rule": "Ajoute une règle à {{target}}",
+  "learnings.effect.example": "Ajoute un exemple à {{target}}",
+  "learnings.effect.other": "Modifie {{target}}",
+  "learnings.effect.none": "Aucun changement",
+  "learnings.next.label": "Ensuite",
+  "learnings.next.accept": "Si tu acceptes, Talos fusionne la branche dans main : le correctif s'applique dès sa prochaine session.",
+  "learnings.next.refuse": "Si tu refuses, rien n'est fusionné et Talos supprime la branche."
 }

@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../atoms/BottomSheet';
 import { Chip } from '../atoms/Chip';
+import { Icon } from '../atoms/Icon';
 import { KindDot } from '../atoms/KindDot';
 import { RevokeDecisionButton } from '../molecules/RevokeDecisionButton';
 import { selectDestinationLook } from './learning-board.core';
@@ -75,6 +76,21 @@ export function LearningSheet({
             </pre>
           )}
         </section>
+        {isUndecided ? (
+          <section
+            aria-label={t('learnings.next.label')}
+            className="flex flex-col gap-1.5 p-3 rounded-md border border-line text-body-sm"
+          >
+            <p className="flex gap-2 m-0 text-ink">
+              <Icon name="check" size={16} className="shrink-0 mt-0.5" />
+              {t('learnings.next.accept')}
+            </p>
+            <p className="flex gap-2 m-0 text-ink-soft">
+              <Icon name="close" size={16} className="shrink-0 mt-0.5" />
+              {t('learnings.next.refuse')}
+            </p>
+          </section>
+        ) : null}
         {isUndecided ? (
           <ProposalDecisionForm
             slug={learning.slug}

@@ -16,6 +16,7 @@ import {
   LEARNING_SHEET_ACTIONS,
   partitionLearnings,
   selectDestinationLook,
+  selectLearningEffect,
 } from './learning-board.core';
 import { LearningSheet } from './LearningSheet';
 import {
@@ -44,7 +45,9 @@ export function LearningList(): JSX.Element {
     decideProposal.mutate({ slug, decision });
   };
   const renderRow = (learning: (typeof pending)[number], isDecided: boolean): JSX.Element => {
-    const look = selectDestinationLook(learning.learning?.destination ?? '');
+    const details = learning.learning ?? { destination: '', diff: '' };
+    const look = selectDestinationLook(details.destination);
+    const effect = selectLearningEffect(details);
     return (
       <LearningRow
         key={learning.slug}
@@ -55,6 +58,7 @@ export function LearningList(): JSX.Element {
         whatHappened={selectReasonText(learning.why)}
         accessibleName={t('learnings.open', { title: learning.title })}
         {...(isDecided ? { trailing: t(selectStatusLabelKey(learning.status)) } : {})}
+        {...(effect === null ? {} : { effect: t(effect.key, { target: effect.target }) })}
         onOpen={() => setOpenSlug(learning.slug)}
         onLongPress={() => {
           openActionSheet({

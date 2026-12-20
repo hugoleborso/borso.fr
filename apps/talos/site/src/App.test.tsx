@@ -565,6 +565,25 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
+  it('opens « Décider » on its « Apprentissages » view at /learnings, the tab lit', async () => {
+    window.history.replaceState(null, '', '/learnings');
+    restoreFetch = stubFetch(
+      answerFrom({
+        '/api/session': { signedIn: true, registered: true },
+        '/api/proposals': [],
+        '/api/drafts': { items: [] },
+      }),
+    ).restore;
+    const tree = mountWithClient(createIsolatedQueryClient(), <App />);
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 0'));
+    const pressed = tree.container.querySelector('[role="group"] button[aria-pressed="true"]');
+    expect(pressed?.textContent).toBe('Apprentissages · 0');
+    expect(tree.container.querySelector('nav a[aria-current="page"]')?.textContent).toContain(
+      'Décider',
+    );
+    tree.unmount();
+  });
+
   it('puts « Parler à Talos » in the tab bar of every screen, opening Claude Code on the build environment', async () => {
     window.history.replaceState(null, '', '/recurring');
     restoreFetch = stubFetch(answerFrom(TALK_ROUTES)).restore;

@@ -34,6 +34,35 @@ export interface DestinationLook {
   readonly colorVariable: string;
 }
 
+const CHANGED_FILE_PATTERN = /^\+\+\+ b\/(\S+)/m;
+const SKILL_FOLDER_PATTERN = /^skills\/([^/]+)\//;
+
+const EFFECT_KEY: Readonly<Record<string, ParseKeys>> = {
+  controle: 'learnings.effect.check',
+  skill: 'learnings.effect.skill',
+  regle: 'learnings.effect.rule',
+  exemple: 'learnings.effect.example',
+};
+
+export interface LearningEffect {
+  readonly key: ParseKeys;
+  readonly target: string;
+}
+
+export function selectLearningEffect(learning: {
+  readonly destination: string;
+  readonly diff: string;
+}): LearningEffect | null {
+  if (learning.destination === 'sans-suite') return { key: 'learnings.effect.none', target: '' };
+  const file = CHANGED_FILE_PATTERN.exec(learning.diff)?.[1];
+  if (file === undefined) return null;
+  const skill = SKILL_FOLDER_PATTERN.exec(file)?.[1];
+  if (learning.destination === 'skill' && skill !== undefined) {
+    return { key: 'learnings.effect.skill', target: skill };
+  }
+  return { key: EFFECT_KEY[learning.destination] ?? 'learnings.effect.other', target: file };
+}
+
 const DESTINATION_LOOK: Readonly<Record<string, DestinationLook>> = {
   controle: { labelKey: 'learnings.destination.check', colorVariable: '--color-danger' },
   skill: { labelKey: 'learnings.destination.skill', colorVariable: '--color-info' },

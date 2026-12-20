@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { partitionLearnings, selectDestinationLook } from './learning-board.core';
+import {
+  partitionLearnings,
+  selectDestinationLook,
+  selectLearningEffect,
+} from './learning-board.core';
 
 function learning(slug: string, status: string, createdOn: string) {
   return { slug, status, category: 'apprentissage', createdOn, expiresOn: '2026-01-01' };
@@ -35,5 +39,56 @@ describe('selectDestinationLook', () => {
     ['', 'learnings.destination.other', '--color-line-strong'],
   ])('gives %s its label and its dot color', (destination, labelKey, colorVariable) => {
     expect(selectDestinationLook(destination)).toEqual({ labelKey, colorVariable });
+  });
+});
+
+function diff(path: string): string {
+  return `--- a/${path}\n+++ b/${path}\n+x`;
+}
+
+describe('selectLearningEffect', () => {
+  it('names what an accepted learning changes, from its destination and its first changed file', () => {
+    expect(
+      selectLearningEffect({ destination: 'controle', diff: diff('scripts/curseurs.py') }),
+    ).toEqual({
+      key: 'learnings.effect.check',
+      target: 'scripts/curseurs.py',
+    });
+    expect(selectLearningEffect({ destination: 'regle', diff: diff('regles/a.md') })?.key).toBe(
+      'learnings.effect.rule',
+    );
+    expect(selectLearningEffect({ destination: 'exemple', diff: diff('ex/a.md') })?.key).toBe(
+      'learnings.effect.example',
+    );
+    expect(selectLearningEffect({ destination: '', diff: diff('a.md') })?.key).toBe(
+      'learnings.effect.other',
+    );
+  });
+
+  it('names a skill by its folder, and a skill destination outside skills/ by its file', () => {
+    expect(
+      selectLearningEffect({ destination: 'skill', diff: diff('skills/creneaux/SKILL.md') }),
+    ).toEqual({
+      key: 'learnings.effect.skill',
+      target: 'creneaux',
+    });
+    expect(selectLearningEffect({ destination: 'skill', diff: diff('regles/a.md') })).toEqual({
+      key: 'learnings.effect.skill',
+      target: 'regles/a.md',
+    });
+    expect(
+      selectLearningEffect({ destination: 'controle', diff: diff('skills/creneaux/x.py') }),
+    ).toEqual({
+      key: 'learnings.effect.check',
+      target: 'skills/creneaux/x.py',
+    });
+  });
+
+  it('says « Aucun changement » for a learning without follow-up, and nothing without a changed file', () => {
+    expect(selectLearningEffect({ destination: 'sans-suite', diff: '' })).toEqual({
+      key: 'learnings.effect.none',
+      target: '',
+    });
+    expect(selectLearningEffect({ destination: 'controle', diff: '-debut = 2025' })).toBeNull();
   });
 });

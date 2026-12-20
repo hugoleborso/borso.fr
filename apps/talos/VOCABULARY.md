@@ -54,7 +54,7 @@ Not to be confused with: a draft, which Talos prepares for the owner to send.
 
 ## Learning
 
-The fix Talos drew from one friction, a proposal of category `apprentissage` that never expires, decided on the « Apprentissages » screen.
+The fix Talos drew from one friction, a proposal of category `apprentissage` that never expires, decided in the « Apprentissages » view of « Décider ».
 
 Lives in: `domain/proposal.core.ts`, `site/src/components/organisms/learning-board.core.ts`
 

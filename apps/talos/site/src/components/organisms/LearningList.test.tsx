@@ -60,7 +60,7 @@ function buildLearning(slug: string, status: string, title: string): StoredLearn
       destination: 'controle',
       branch: 'apprendre/reprise',
       commit: '139ae83',
-      diff: '-debut = 2025\n+debut = calculer_debut()',
+      diff: '--- a/scripts/reprise.py\n+++ b/scripts/reprise.py\n-debut = 2025\n+debut = calculer_debut()',
     },
   };
 }
@@ -154,6 +154,7 @@ describe('« Apprentissages »', () => {
     ]);
     expect(rows[0]?.textContent).toContain('Contrôle');
     expect(rows[0]?.textContent).toContain('« la date de reprise est encore fausse »');
+    expect(rows[0]?.textContent).toContain('→ Ajoute un contrôle à scripts/reprise.py');
     expect(tree.container.textContent).not.toContain('Une proposition');
     tree.unmount();
   });
@@ -167,7 +168,11 @@ describe('« Apprentissages »', () => {
     click(findButton(tree.container, "Ouvrir l'apprentissage : Le scan calcule la reprise"));
     const sheet = openedSheet();
     expect(sheet?.querySelector('[data-learning-diff]')?.textContent).toBe(
-      '-debut = 2025\n+debut = calculer_debut()',
+      '--- a/scripts/reprise.py\n+++ b/scripts/reprise.py\n-debut = 2025\n+debut = calculer_debut()',
+    );
+    expect(sheet?.textContent).toContain('Si tu acceptes, Talos fusionne la branche dans main');
+    expect(sheet?.textContent).toContain(
+      "Si tu refuses, rien n'est fusionné et Talos supprime la branche.",
     );
     expect(sheet?.textContent).toContain('apprendre/reprise · 139ae83');
     click(findButton(sheet ?? document, 'Commenter'));
@@ -195,8 +200,21 @@ describe('« Apprentissages »', () => {
     const tree = mountBoard();
     await flushUntil(() => tree.container.textContent.includes('1 tranché'));
     expect(tree.container.querySelector('details li')?.textContent).toContain('Refusée');
-    click(findButton(tree.container, "Ouvrir l'apprentissage : Correctif tranché"));
+    const decidedRow = findButton(tree.container, "Ouvrir l'apprentissage : Correctif tranché");
+    if (decidedRow === undefined) throw new Error('no decided row');
+    fireEvent.pointerDown(decidedRow, { button: 0, clientX: 10, clientY: 10 });
+    await flushUntil(() => document.querySelector('dialog') !== null);
+    fireEvent.pointerUp(decidedRow);
+    fireEvent.click(decidedRow);
+    expect(
+      [...document.querySelectorAll('dialog a, dialog button')].map(
+        (control) => control.textContent,
+      ),
+    ).toEqual(['', 'Discuter', 'Ouvrir']);
+    click(findButton(document, 'Ouvrir'));
     expect(openedSheet()?.textContent).toContain('2026-12-12 09:00 : refusée');
+    expect(openedSheet()?.textContent).toContain('Refusée');
+    expect(openedSheet()?.textContent).not.toContain('Si tu acceptes');
     click(findButton(openedSheet() ?? document, 'Revenir sur ma décision'));
     await flushUntil(() => tree.container.textContent.includes('Apprentissages · 1'));
     tree.unmount();
