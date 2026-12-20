@@ -10,6 +10,7 @@ import {
   selectPointsTone,
 } from '@site/lib/game-scores.core';
 import type { GamePlayer, GameRound } from '@site/lib/game-view.core';
+import { scoreCellKey } from '@site/lib/score-cell-key.core';
 import { selectRoundCheck } from '@site/lib/round-results.core';
 import { NamedMark } from '../atoms/NamedMark';
 import { ScoreCell } from '../atoms/ScoreCell';
@@ -77,6 +78,7 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
               tone={selectPointsTone(points)}
               detail={formatEntryDetail(selectEntry(round, player.id))}
               label={t('scores.cell', { name: player.name, round: round.number, points: shown })}
+              cellKey={scoreCellKey(round.number, player.id)}
               onPress={() => {
                 onOpenCell(round.number, player.id);
               }}

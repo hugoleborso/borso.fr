@@ -4,7 +4,7 @@
   "workspaces": {
     ".": {
       "ignoreBinaries": ["build"],
-      "ignoreDependencies": ["@sentry/cli", "agent-browser", "d3", "esbuild"],
+      "ignoreDependencies": ["@aws/dsql-lint", "@sentry/cli", "agent-browser", "d3", "esbuild"],
       "entry": [
         "scripts/architecture/*.ts",
         "scripts/blueprints/*.ts",

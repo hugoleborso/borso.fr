@@ -1,14 +1,23 @@
-import { randomBytes } from 'node:crypto';
 import type { DatabaseExecutor } from '../database/client';
 import { listOrganiserEmails } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { isCopiedAccount } from '@borso/shared/account-handling/copied-credential';
+import {
+  closeSession,
+  type OpenedSession,
+  openGoogleSession,
+  openSessionWithoutCredential,
+  readSessionAccountId,
+} from './account-handling.adapter';
 import {
   type AuthDenialReason,
+  chooseGoogleAccountId,
+  accountReleasingTheEmail,
   isOrganiser,
   normaliseEmail,
   parseEmailList,
-  sessionExpiryFrom,
+  signInMethodOf,
 } from './auth.core';
 import {
   isTestSignInEnabled,
@@ -18,35 +27,33 @@ import {
 import {
   type AccountIdentity,
   type AccountProfile,
-  type AccountSummary,
+  type AccountSignInRow,
   type AccountWithProfile,
-  createSession,
   deleteAccountSessions,
-  deleteSession,
+  deleteSignInUser,
+  didInsertSignInUser,
+  didRefreshSignInUser,
   didUpdateAccountProfile,
-  findAccountIdOfGoogleSubject,
   findAccountWithProfile,
-  findSessionAccount,
-  listAccountSummaries,
+  findEmailHolder,
+  findGoogleSubjectOwner,
+  findSessionExpiry,
+  type GoogleSignInOwner,
+  insertGoogleSignIn,
+  listAccountSignInRows,
   purgeExpiredSessions,
   runInOneTransaction,
-  upsertGoogleAccount,
+  upsertAccountIdentity,
 } from './auth.repository';
+import type { SignInMethod } from './auth.schema';
 import { deletePasswordCredential, forgetSignInAttempts } from './password-account.repository';
 import { type GoogleIdentityVerifier, verifyGoogleIdToken } from './google-identity.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
-export type {
-  AccountIdentity,
-  AccountProfile,
-  AccountSummary,
-  AccountWithProfile,
-} from './auth.repository';
+export type { AccountIdentity, AccountProfile, AccountWithProfile } from './auth.repository';
 
 // @FollowsBlueprint service-facade-reexport
 export { httpStatusForAuthDenial } from './auth.core';
-
-const SESSION_ID_BYTES = 32;
 
 // @FollowsBlueprint named-domain-error
 export class AuthDeniedError extends Error {
@@ -65,14 +72,36 @@ function denySignIn(reason: AuthDenialReason): AuthDeniedError {
   return new AuthDeniedError(reason);
 }
 
+export interface AccountSummary extends AccountIdentity {
+  readonly signInMethod: SignInMethod | null;
+}
+
 export interface SignedInAccount extends AccountIdentity {
   readonly isOrganiser: boolean;
 }
 
 export interface SignInResult {
-  readonly sessionId: string;
+  readonly sessionToken: string;
+  readonly setCookieHeaders: readonly string[];
   readonly expiresAt: Date;
   readonly account: SignedInAccount;
+}
+
+function summariseAccount(row: AccountSignInRow): AccountSummary {
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.displayName,
+    signInMethod: signInMethodOf(row.hasGoogleSignIn, row.hasPasswordSignIn),
+  };
+}
+
+export async function listAccountSummaries(
+  accountIds: readonly string[],
+  executor?: DatabaseExecutor,
+): Promise<readonly AccountSummary[]> {
+  const rows = await listAccountSignInRows(accountIds, executor);
+  return rows.map(summariseAccount);
 }
 
 async function describeAccount(account: AccountSummary): Promise<SignedInAccount> {
@@ -86,23 +115,24 @@ async function describeAccount(account: AccountSummary): Promise<SignedInAccount
   };
 }
 
-export async function startSession(
+export async function completeSignIn(
+  session: OpenedSession,
   account: AccountSummary,
   now: Date,
-  executor?: DatabaseExecutor,
 ): Promise<SignInResult> {
-  await purgeExpiredSessions(now, executor);
-  const sessionId = randomBytes(SESSION_ID_BYTES).toString('hex');
-  const expiresAt = sessionExpiryFrom(now);
-  await createSession(
-    { id: sessionId, accountId: account.id, expiresAt, createdAt: now },
-    executor,
-  );
+  await purgeExpiredSessions(now);
+  const expiresAt = await findSessionExpiry(session.token);
+  if (expiresAt === null) throw new Error('the session just opened was not found');
   addWideEventFields({ 'account.id': account.id });
-  return { sessionId, expiresAt, account: await describeAccount(account) };
+  return {
+    sessionToken: session.token,
+    setCookieHeaders: session.setCookieHeaders,
+    expiresAt,
+    account: await describeAccount(account),
+  };
 }
 
-interface GoogleIdentity {
+export interface GoogleIdentity {
   readonly subject: string;
   readonly email: string;
   readonly displayName: string;
@@ -110,9 +140,11 @@ interface GoogleIdentity {
 
 async function takeOverPasswordAccount(
   executor: DatabaseExecutor,
+  emailHolderId: string | null,
   normalisedEmail: string,
 ): Promise<string | null> {
-  const takenAccountId = await deletePasswordCredential(executor, normalisedEmail);
+  if (emailHolderId === null) return null;
+  const takenAccountId = await deletePasswordCredential(executor, emailHolderId);
   if (takenAccountId === null) return null;
   await deleteAccountSessions(takenAccountId, executor);
   await forgetSignInAttempts(normalisedEmail, executor);
@@ -120,17 +152,76 @@ async function takeOverPasswordAccount(
   return takenAccountId;
 }
 
-async function openGoogleSession(identity: GoogleIdentity, now: Date): Promise<SignInResult> {
+async function releaseEmailFromOtherAccount(
+  executor: DatabaseExecutor,
+  emailHolderId: string | null,
+  accountId: string,
+): Promise<void> {
+  const releasingAccountId = accountReleasingTheEmail(emailHolderId, accountId);
+  if (releasingAccountId === null) return;
+  await deleteAccountSessions(releasingAccountId, executor);
+  await deletePasswordCredential(executor, releasingAccountId);
+  await deleteSignInUser(executor, releasingAccountId);
+  addWideEventFields({ 'auth.email_released_from_account': releasingAccountId });
+}
+
+interface EnsuredGoogleAccount {
+  readonly account: AccountSummary;
+  readonly owner: GoogleSignInOwner | null;
+}
+
+async function ensureGoogleAccountOnce(
+  identity: GoogleIdentity,
+  now: Date,
+): Promise<EnsuredGoogleAccount | null> {
   return runInOneTransaction(async (executor) => {
-    const takenAccountId = await takeOverPasswordAccount(executor, normaliseEmail(identity.email));
-    const accountId =
-      (await findAccountIdOfGoogleSubject(identity.subject, executor)) ??
-      takenAccountId ??
-      identity.subject;
+    const normalisedEmail = normaliseEmail(identity.email);
+    const owner = await findGoogleSubjectOwner(identity.subject, executor);
+    const emailHolderId = await findEmailHolder(normalisedEmail, executor);
+    const takenOverAccountId = await takeOverPasswordAccount(
+      executor,
+      emailHolderId,
+      normalisedEmail,
+    );
+    const accountId = chooseGoogleAccountId({
+      subjectOwnerId: owner?.accountId ?? null,
+      takenOverAccountId,
+      googleSubject: identity.subject,
+    });
+    await releaseEmailFromOtherAccount(executor, emailHolderId, accountId);
+    const user = { id: accountId, normalisedEmail, displayName: identity.displayName };
+    const isRefreshed = await didRefreshSignInUser(executor, user, now);
+    const isWritten = isRefreshed || (await didInsertSignInUser(executor, user, now));
+    if (!isWritten) return null;
     const account = { id: accountId, email: identity.email, displayName: identity.displayName };
-    await upsertGoogleAccount({ ...account, googleSubject: identity.subject }, now, executor);
-    return startSession({ ...account, signInMethod: 'google' }, now, executor);
+    await upsertAccountIdentity(executor, account, now);
+    if (owner === null) {
+      await insertGoogleSignIn(executor, { accountId, googleSubject: identity.subject }, now);
+    }
+    return { account: { ...account, signInMethod: 'google' }, owner };
   });
+}
+
+async function ensureGoogleAccount(
+  identity: GoogleIdentity,
+  now: Date,
+): Promise<EnsuredGoogleAccount> {
+  const ensured =
+    (await ensureGoogleAccountOnce(identity, now)) ??
+    (await ensureGoogleAccountOnce(identity, now));
+  if (ensured === null) throw new Error('another sign-in kept taking the email of this account');
+  return ensured;
+}
+
+function refuseGoogleSession(
+  reason: AuthDenialReason,
+  owner: GoogleSignInOwner | null,
+): AuthDeniedError {
+  addWideEventFields({
+    'account.sign_in_failed': 'google',
+    'account.credential_copied': isCopiedAccount({ id: owner?.signInId ?? '' }),
+  });
+  return denySignIn(reason);
 }
 
 // @FollowsBlueprint service-orchestration
@@ -144,36 +235,34 @@ export async function signInWithGoogle(
   const identity = await verifyIdentity(idToken, clientId);
   if (identity === null) throw denySignIn('invalid-token');
   if (!identity.emailVerified) throw denySignIn('email-unverified');
-  return openGoogleSession(
+  const ensured = await ensureGoogleAccount(
     { subject: identity.subject, email: identity.email, displayName: identity.displayName },
     now,
   );
-}
-
-export interface TestSignInInput {
-  readonly subject: string;
-  readonly email: string;
-  readonly displayName: string;
+  const opening = await openGoogleSession(idToken);
+  if (opening.outcome === 'refused') throw refuseGoogleSession(opening.reason, ensured.owner);
+  return completeSignIn(opening.session, ensured.account, now);
 }
 
 export async function signInWithoutGoogle(
-  input: TestSignInInput,
+  identity: GoogleIdentity,
   now: Date,
 ): Promise<SignInResult> {
-  return openGoogleSession(input, now);
+  const ensured = await ensureGoogleAccount(identity, now);
+  const session = await openSessionWithoutCredential(ensured.account.id);
+  return completeSignIn(session, ensured.account, now);
 }
 
-export async function findSignedInAccount(
-  sessionId: string,
-  now: Date,
-): Promise<SignedInAccount | null> {
-  const identity = await findSessionAccount(sessionId, now);
-  if (identity === null) return null;
-  return describeAccount(identity);
+export async function findSignedInAccount(cookieHeader: string): Promise<SignedInAccount | null> {
+  const accountId = await readSessionAccountId(cookieHeader);
+  if (accountId === null) return null;
+  const [account] = await listAccountSummaries([accountId]);
+  if (account === undefined) return null;
+  return describeAccount(account);
 }
 
-export async function signOut(sessionId: string): Promise<void> {
-  await deleteSession(sessionId);
+export async function signOut(cookieHeader: string): Promise<void> {
+  await closeSession(cookieHeader);
 }
 
 export interface SignInConfiguration {

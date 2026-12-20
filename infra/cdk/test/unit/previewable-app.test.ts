@@ -86,6 +86,18 @@ describe('PreviewableApp (prod, full)', () => {
     });
   });
 
+  it('starts the API function only after its migrations have run', () => {
+    const [schemaLogicalId] = Object.keys(
+      stageTpl.findResources('AWS::CloudFormation::CustomResource'),
+    );
+    const apiFunctions = Object.entries(stageTpl.findResources('AWS::Lambda::Function')).filter(
+      ([logicalId]) => logicalId.startsWith('AppApiFn'),
+    );
+
+    expect(apiFunctions).toHaveLength(1);
+    expect(apiFunctions[0]?.[1].DependsOn).toContain(schemaLogicalId);
+  });
+
   it('publishes the cluster ARN/endpoint SSM params from the cluster stack', () => {
     clusterTpl.hasResourceProperties('AWS::SSM::Parameter', {
       Name: '/borso/test-app/dsql-cluster-arn',

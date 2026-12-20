@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { appConfigTable, authAttemptTable } from './auth.schema';
 
 export interface AppConfig {
@@ -42,12 +42,12 @@ export async function didInsertInitialAppConfig(
 }
 
 export async function updateAppConfig(
+  executor: DatabaseExecutor,
   passwordHash: string,
   hmacKey: Buffer,
   now: Date,
 ): Promise<void> {
-  const database = getDatabase();
-  await database
+  await executor
     .update(appConfigTable)
     .set({ passwordHash, hmacKey, rotatedAt: now })
     .where(eq(appConfigTable.id, SINGLETON_ID));

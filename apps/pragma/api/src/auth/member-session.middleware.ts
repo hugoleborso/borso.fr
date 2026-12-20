@@ -1,18 +1,18 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { SESSION_COOKIE_NAME } from './account-handling.adapter';
 import { getAppConfig } from './auth.service';
-import { findCredentialByMemberId } from './credentials.repository';
-import { judgeMemberSession } from './member-session.core';
-import { SESSION_COOKIE_NAME, verifyCookie } from './session-cookie.utils';
+import { readSessionMemberId } from './credentials.service';
 
 const MEMBER_ID_KEY = 'memberId';
+const UNKNOWN_SESSION_REASON = 'unknown-session';
 
 /**
  * @Blueprint middleware-session-gate
  * @BlueprintName Middleware Session Gate
  * @BlueprintUsage Use for the gate a router applies to every route it carries.
- * @BlueprintDescription Typed as `MiddlewareHandler`, and every failure answers with a response instead of calling `next`: a server that was never bootstrapped returns 503, and a missing, malformed, wrongly signed, expired or superseded cookie returns 401 carrying the reason. The verdict of the cookie and the verdict of the credential behind it are two separate reads, because only the second can see a password change. `next` is awaited on the success path only, after the resolved member is written to the context.
+ * @BlueprintDescription Typed as `MiddlewareHandler`, and every failure answers with a response instead of calling `next`: a server that was never bootstrapped returns 503, a missing cookie returns 401 `session-required`, and a cookie Better Auth finds no live session for returns 401 `session-invalid`. The session lives in `auth_session`, so a password change or a recovery, which delete the member's other sessions, ends it on the next request. `next` is awaited on the success path only, after the resolved member is written to the context.
  */
 export const requireMemberSession: MiddlewareHandler = async (context, next) => {
   const config = await getAppConfig();
@@ -23,16 +23,11 @@ export const requireMemberSession: MiddlewareHandler = async (context, next) => 
   if (cookie === undefined) {
     return context.json({ error: 'session-required' }, 401);
   }
-  const session = verifyCookie(cookie, config.hmacKey, Date.now());
-  if (!session.ok) {
-    return context.json({ error: 'session-invalid', reason: session.reason }, 401);
+  const memberId = await readSessionMemberId(context.req.raw.headers);
+  if (memberId === null) {
+    return context.json({ error: 'session-invalid', reason: UNKNOWN_SESSION_REASON }, 401);
   }
-  const credential = await findCredentialByMemberId(session.payload.memberId);
-  const verdict = judgeMemberSession(session.payload, credential, Date.now());
-  if (verdict.kind !== 'valid') {
-    return context.json({ error: 'session-invalid', reason: verdict.kind }, 401);
-  }
-  rememberMemberId(context, verdict.memberId);
+  rememberMemberId(context, memberId);
   await next();
   return;
 };

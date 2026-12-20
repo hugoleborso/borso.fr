@@ -1,9 +1,16 @@
+import { readFileSync } from 'node:fs';
 import postgres, { type TransactionSql } from 'postgres';
 import { z } from 'zod';
 import {
   type StatementRunner,
   waitForLockWaiters,
 } from '@borso/shared/persistence/database/lock-waiters';
+
+const ACCOUNT_COPY_MIGRATION = new URL(
+  '../api/src/database/migrations/0009_copy_accounts_into_better_auth.sql',
+  import.meta.url,
+);
+const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 
 const TRUNCATE_EVERY_PUBLIC_TABLE = `DO $$ BEGIN EXECUTE (SELECT 'TRUNCATE ' || string_agg(format('%I', tablename), ', ') || ' CASCADE' FROM pg_tables WHERE schemaname = 'public'); END $$`;
 
@@ -110,4 +117,36 @@ export async function runWritersWhileHeld<First, Second>(
 export async function countRows(query: string, parameters: readonly string[]): Promise<number> {
   const rows: unknown = await testSql().unsafe(query, [...parameters]);
   return z.array(z.object({ count: z.coerce.number() })).parse(rows)[0]?.count ?? 0;
+}
+
+export interface LegacyMember {
+  readonly accountId: string;
+  readonly name: string;
+  readonly credentialId: string;
+  readonly cosePublicKey: Uint8Array;
+  readonly counter: number;
+  readonly createdAt: Date;
+}
+
+// @FollowsBlueprint test-database-isolation
+export async function seedLegacyMember(member: LegacyMember): Promise<void> {
+  const sql = testSql();
+  await sql`INSERT INTO account (id, name, icon, color, created_at)
+    VALUES (${member.accountId}, ${member.name}, 'skull', 'gold', ${member.createdAt})`;
+  await sql`INSERT INTO passkey (credential_id, account_id, public_key, counter, created_at)
+    VALUES (${member.credentialId}, ${member.accountId}, ${Buffer.from(member.cosePublicKey)},
+    ${member.counter}, ${member.createdAt})`;
+}
+
+export async function copyAccountsIntoAccountHandling(): Promise<void> {
+  const statements = readFileSync(ACCOUNT_COPY_MIGRATION, 'utf8')
+    .split(STATEMENT_BREAKPOINT)
+    .map((statement) => statement.trim())
+    .filter((statement) => statement.length > 0);
+  for (const statement of statements) await testSql().unsafe(statement);
+}
+
+export async function readRows(query: string, parameters: readonly string[]): Promise<unknown> {
+  const rows: unknown = await testSql().unsafe(query, [...parameters]);
+  return rows;
 }

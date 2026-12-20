@@ -9,8 +9,9 @@ is relative to `apps/talos/`.
 - One network address registers at most ten clients an hour, even when they
   arrive at once.
 Held by: `oauth.controller.test.ts` › lets ten of eleven registrations sent at once from one address through
-- Every grant stays listed, even when the sweep removed its client while its
-  code was being exchanged.
+- Every grant stays listed, even when the sweep runs while its code is being
+  exchanged, because the sweep spares a client consented to in the last 30
+  days.
 Held by: `oauth.controller.test.ts` › keeps a grant listed and revocable when the sweep runs during its code exchange
 
 ## Assistant grant
@@ -28,3 +29,11 @@ Held by: `oauth.controller.test.ts` › rotates the refresh token, and a replay 
 - Two refreshes of one token at once rotate it once, and the loser counts as
   a replay that revokes the grant.
 Held by: `oauth.controller.test.ts` › rotates once when two refreshes of one token arrive at once, and the loser revokes the grant
+- Réglages shows, per assistant, its last call to /mcp as its last use, never
+  a refresh, written at most once every five minutes.
+Held by: `oauth.controller.test.ts` › shows the last call to /mcp as the last use, never a refresh, written at most every five minutes
+- A grant issued before the move to Better Auth keeps the last use it recorded.
+Held by: `oauth.controller.test.ts` › keeps the last use a grant issued before the switch recorded
+- A refresh token issued before the move to Better Auth still redeems and
+  rotates, and the access token issued with it still opens the connector.
+Held by: `oauth.controller.test.ts` › redeems and rotates a refresh token issued before the switch, and its access token still answers

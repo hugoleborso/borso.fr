@@ -27,7 +27,7 @@ const REFUSAL = 'https://claude.ai/cb?error=access_denied&state=s-1';
 const REDIRECT_TO = 'https://claude.ai/cb?code=the-code&state=s-1';
 const ASSERTION = { id: 'credential-1', rawId: 'credential-1' };
 const approvalSchema = z.object({
-  authorization: z.record(z.string(), z.string()),
+  oauthQuery: z.string(),
   response: z.unknown(),
 });
 
@@ -117,14 +117,7 @@ describe('ConsentPanel', () => {
     expect(startPasskeyLogin).toHaveBeenCalledWith({ challenge: 'challenge-1' });
     expect(consent.served.approvals).toEqual([
       {
-        authorization: {
-          response_type: 'code',
-          client_id: 'client-1',
-          redirect_uri: 'https://claude.ai/cb',
-          code_challenge: 'abc',
-          code_challenge_method: 'S256',
-          state: 's-1',
-        },
+        oauthQuery: SEARCH.slice(1),
         response: ASSERTION,
       },
     ]);

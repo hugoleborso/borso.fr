@@ -175,7 +175,8 @@ Invariants: `api/src/games/INVARIANTS.md`
 
 A player who chose to sign in with a passkey, so they can find their games
 again. An account is a name and a mark. It never gates a write: a guest at
-the table can still enter and correct anything.
+the table can still enter and correct anything. Its Better Auth user in
+`auth_user` carries the same id.
 
 Lives in: `api/src/accounts/`
 
@@ -187,14 +188,17 @@ may hold one seat in many games, through a claim.
 ## Passkey
 
 The credential a phone keeps for an account. It is discoverable, so signing
-in asks for no name.
+in asks for no name. Better Auth keeps it in `auth_passkey`.
 
 Lives in: `api/src/accounts/`
 
+Invariants: `api/src/accounts/INVARIANTS.md`
+
 ## Session
 
-The signed cookie that tells the API which account is at this phone. Every
-route reads it, and a missing or bad one reads as a guest.
+The row Better Auth keeps in `auth_session`, named by the signed cookie that
+tells the API which account is at this phone. Every route reads it, and a
+missing, bad or ended one reads as a guest.
 
 Lives in: `api/src/accounts/`
 

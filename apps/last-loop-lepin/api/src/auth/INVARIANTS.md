@@ -22,15 +22,26 @@ Held by: `google-identity.adapter.test.ts` › refuses a token whose signature w
 Held by: `auth.service.test.ts` › refuses an account whose email Google has not verified
 
 - One Google subject is one account, and a later sign-in refreshes its email and name.
-Held by: `auth.repository.test.ts` › keeps one account per Google subject and refreshes its email and name
+Held by: `auth.service.test.ts` › keeps one account per Google subject and refreshes its email and name
 
 - A Google sign-in on the email of a password account takes that account over: it keeps its id,
   becomes a Google account, and loses its password credential, its sessions and its failed attempts.
 Held by: `auth.service.test.ts` › takes a password account over on a Google sign-in for its email, and keeps its id
 
-- When a Google account and a password account hold one email, the next Google sign-in keeps the
-  Google account and removes the password credential.
-Held by: `auth.service.test.ts` › keeps the Google account and shuts the password account out when both exist for one email
+- When a Google account and a password account held one email before the switch, the Google
+  account keeps it and the password account loses password sign-in.
+Held by: `api/src/database/copy-accounts-migration.test.ts` › keeps the Google account and shuts the password account out when both exist for one email
+
+- A Google sign-in takes its email from any other account holding it, and that account
+  keeps its id at its next Google sign-in.
+Held by: `auth.service.test.ts` › gives the email to the Google account signing in, and the other one keeps its id under its new email
+
+- Every account keeps its id, its Google subject and its password hash across the switch to Better Auth,
+  and the copy inserts nothing new when it runs again.
+Held by: `api/src/database/copy-accounts-migration.test.ts` › copies each account with its id, its Google subject and its password hash
+
+- A Google subject signed in before the switch opens the same account after it.
+Held by: `auth.service.test.ts` › keeps the account id of a Google sign-in made before the switch
 
 ## Password credential
 
@@ -45,6 +56,9 @@ Held by: `password-account.service.test.ts` › refuses a password account for a
 
 - A password is stored as a salted scrypt hash, with its own salt per account.
 Held by: `password-account.service.test.ts` › gives two accounts two different salts for the same password
+
+- A password hashed before the switch to Better Auth still signs in, onto the same account.
+Held by: `password-account.service.test.ts` › signs in with a password hashed before the switch, onto the same account id
 
 - An unknown email and a wrong password get the same answer.
 Held by: `password-account.service.test.ts` › answers the same reason for an unknown email and for a wrong password
@@ -71,6 +85,9 @@ Held by: `auth.controller.test.ts` › POST /google sets a 30-day httpOnly SameS
 
 - An expired or unknown session reads as signed out, and the cookie is cleared.
 Held by: `auth.middleware.test.ts` › returns 401 and clears the cookie when the session has expired
+
+- A session cookie set before the switch to Better Auth reads as signed out, so each member signs in once more.
+Held by: `auth.middleware.test.ts` › reads a session cookie set before the switch as signed out
 
 - Signing out deletes the session row.
 Held by: `auth.controller.test.ts` › POST /logout deletes the session and clears the cookie

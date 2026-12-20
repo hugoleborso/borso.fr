@@ -11,8 +11,15 @@ import { getTableName } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  authAccountTable,
+  authSessionTable,
+  authSigningSecretTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
+import {
   accountSessionsTable,
   accountsTable,
+  authUserTable,
   passwordCredentialsTable,
   passwordSignInFailuresTable,
 } from '../../api/src/auth/auth.schema';
@@ -52,6 +59,11 @@ const ACCOUNT_TABLE_NAMES = [
   accountSessionsTable,
   passwordCredentialsTable,
   passwordSignInFailuresTable,
+  authUserTable,
+  authSessionTable,
+  authAccountTable,
+  authVerificationTable,
+  authSigningSecretTable,
 ].map(getTableName);
 const REGISTRATION_TABLE_NAMES = [
   editionParticipantClaimsTable,

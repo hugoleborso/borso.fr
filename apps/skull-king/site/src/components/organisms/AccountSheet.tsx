@@ -27,11 +27,17 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
   const createAccount = useCreateAccount();
   const [draft, setDraft] = useState<RosterPlayer | null>(null);
   const failure = readRejectionCode(signIn.error ?? signOut.error ?? createAccount.error);
+  const registrationFailure = readRejectionCode(createAccount.error);
   const draftName = trimPlayerName(draft?.name ?? '');
 
   if (account !== null) {
     return (
-      <Sheet label={t('account.title')} onClose={onClose}>
+      <Sheet
+        key="signed-in"
+        label={t('account.title')}
+        closeLabel={t('common.close')}
+        onClose={onClose}
+      >
         <NamedMark
           avatar={account.avatar}
           color={account.color}
@@ -58,7 +64,12 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
 
   if (draft !== null) {
     return (
-      <Sheet label={t('account.create')} onClose={onClose}>
+      <Sheet
+        key="create"
+        label={t('account.create')}
+        closeLabel={t('common.close')}
+        onClose={onClose}
+      >
         <div className="flex items-center gap-4">
           <PlayerMark avatar={draft.avatar} color={draft.color} size="hero" />
           <label className="flex min-w-0 flex-1">
@@ -81,7 +92,7 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
             setDraft({ ...draft, color });
           }}
         />
-        <ErrorNote code={failure} />
+        <ErrorNote code={registrationFailure} />
         <Button
           variant="primary"
           aria-label={t('account.createWithPasskey')}
@@ -98,7 +109,12 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
   }
 
   return (
-    <Sheet label={t('account.title')} onClose={onClose}>
+    <Sheet
+      key="signed-out"
+      label={t('account.title')}
+      closeLabel={t('common.close')}
+      onClose={onClose}
+    >
       <ErrorNote code={failure} />
       <div className="flex gap-3">
         <Button

@@ -1,6 +1,6 @@
 # ADR-2026-10-23T0228: pragma is its own OAuth 2.1 authorization server, and an assistant signs in through the member's existing session
 
-- **Status:** accepted
+- **Status:** superseded by ADR-2026-12-19T1234
 - **Date:** 2026-10-23
 - **Deciders:** Hugo Borsoni
 - **Tags:** assistants-act-on-pragma, security, data

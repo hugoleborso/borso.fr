@@ -135,10 +135,14 @@ describe('skull-king read-only agent access (ADR-2026-10-25T0054)', () => {
     );
   });
 
-  it('hides the session key and the pending challenges from the reader, since the key can sign in as anyone', () => {
+  it('hides the session keys, the sessions and the pending challenges from the reader, since each can sign in as anyone', () => {
     expect(readSchemaReaderBlocklist(synthAppStack('prod'))).toEqual([
       'app_secret',
       'webauthn_challenge',
+      'auth_signing_secret',
+      'auth_session',
+      'auth_verification',
+      'auth_account',
     ]);
   });
 

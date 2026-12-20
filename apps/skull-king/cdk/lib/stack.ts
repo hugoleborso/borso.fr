@@ -19,7 +19,14 @@ const DSQL_SCHEMA_VARIABLE = 'DSQL_SCHEMA';
 const DSQL_ROLE_VARIABLE = 'DSQL_ROLE';
 const ERROR_REPORTING_DSN_VARIABLE = 'SENTRY_DSN';
 const ERROR_REPORTING_RELEASE_VARIABLE = 'SENTRY_RELEASE';
-const READER_TABLE_BLOCKLIST = ['app_secret', 'webauthn_challenge'];
+const READER_TABLE_BLOCKLIST = [
+  'app_secret',
+  'webauthn_challenge',
+  'auth_signing_secret',
+  'auth_session',
+  'auth_verification',
+  'auth_account',
+];
 const RELYING_PARTY_ID_VARIABLE = 'WEBAUTHN_RELYING_PARTY_ID';
 const SITE_ORIGIN_VARIABLE = 'WEBAUTHN_ORIGIN';
 

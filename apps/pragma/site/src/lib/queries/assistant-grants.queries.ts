@@ -87,9 +87,9 @@ export function useConsentDescription(query: AuthorizationQuery, authorizationSe
 
 export function useDecideConsent() {
   return useMutation({
-    mutationFn: async (variables: { query: AuthorizationQuery; decision: ConsentDecision }) => {
+    mutationFn: async (variables: { oauthQuery: string; decision: ConsentDecision }) => {
       const response = await api.api.oauth.consent.$post({
-        json: { ...variables.query, decision: variables.decision },
+        json: { oauthQuery: variables.oauthQuery, decision: variables.decision },
       });
       await throwOnFailure(response, 'consent-decision');
       const body = await response.json();

@@ -10,14 +10,10 @@ import {
   useConsentDescription,
   useDecideConsent,
 } from '../../lib/queries/assistant-grants.queries';
-import {
-  type ConsentAuthorizationQuery,
-  readAuthorizationQuery,
-  selectConsentView,
-} from './consent.core';
+import { readAuthorizationQuery, readSignedOAuthQuery, selectConsentView } from './consent.core';
 
 interface ConsentQuestionProps {
-  readonly query: ConsentAuthorizationQuery;
+  readonly oauthQuery: string;
   readonly clientName: string;
   readonly memberFirstName: string;
 }
@@ -26,7 +22,7 @@ function ConsentQuestion(props: ConsentQuestionProps): JSX.Element {
   const { t } = useTranslation();
   const decideConsent = useDecideConsent();
   const decide = (decision: ConsentDecision): void => {
-    decideConsent.mutate({ query: props.query, decision });
+    decideConsent.mutate({ oauthQuery: props.oauthQuery, decision });
   };
   return (
     <>
@@ -83,7 +79,7 @@ export function ConsentPage(): JSX.Element {
     ),
     ready: () => (
       <ConsentQuestion
-        query={query}
+        oauthQuery={readSignedOAuthQuery(location.search)}
         clientName={description.data?.clientName ?? ''}
         memberFirstName={description.data?.memberFirstName ?? ''}
       />

@@ -1,18 +1,17 @@
-import { and, eq, lte, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { and, eq, inArray, lte, sql } from 'drizzle-orm';
+import { authAccountTable } from '@borso/shared/account-handling/account-handling-schema';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import type { AccountIdentity } from './auth.repository';
-import {
-  accountsTable,
-  passwordCredentialsTable,
-  passwordSignInFailuresTable,
-} from './auth.schema';
+import { authUserTable, PASSWORD_PROVIDER_ID, passwordSignInFailuresTable } from './auth.schema';
 
 export interface PasswordCredential {
-  readonly email: string;
+  readonly signInId: string;
   readonly accountId: string;
   readonly passwordHash: string;
   readonly mustChoosePassword: boolean;
 }
+
+const isPasswordSignIn = eq(authAccountTable.providerId, PASSWORD_PROVIDER_ID);
 
 // @FollowsBlueprint repository-query
 export async function findPasswordCredential(
@@ -20,60 +19,54 @@ export async function findPasswordCredential(
 ): Promise<PasswordCredential | null> {
   const rows = await getDatabase()
     .select({
-      email: passwordCredentialsTable.email,
-      accountId: passwordCredentialsTable.accountId,
-      passwordHash: passwordCredentialsTable.passwordHash,
-      mustChoosePassword: passwordCredentialsTable.mustChoosePassword,
+      signInId: authAccountTable.id,
+      accountId: authUserTable.id,
+      passwordHash: authAccountTable.password,
+      mustChoosePassword: authUserTable.mustChoosePassword,
     })
-    .from(passwordCredentialsTable)
-    .where(eq(passwordCredentialsTable.email, normalisedEmail))
+    .from(authUserTable)
+    .innerJoin(
+      authAccountTable,
+      and(eq(authAccountTable.userId, authUserTable.id), isPasswordSignIn),
+    )
+    .where(eq(authUserTable.email, normalisedEmail))
     .limit(1);
-  return rows[0] ?? null;
+  const [row] = rows;
+  if (row === undefined) return null;
+  const { passwordHash } = row;
+  if (passwordHash === null) return null;
+  return { ...row, passwordHash };
 }
 
-export interface NewPasswordAccount {
-  readonly identity: AccountIdentity;
+export interface PasswordSignIn {
+  readonly accountId: string;
   readonly passwordHash: string;
 }
 
-// @FollowsBlueprint repository-write-refused-by-the-primary-key
-export async function didClaimPasswordCredential(
+export async function insertPasswordSignIn(
   executor: DatabaseExecutor,
-  account: NewPasswordAccount,
-  now: Date,
-): Promise<boolean> {
-  const claimed = await executor
-    .insert(passwordCredentialsTable)
-    .values({
-      email: account.identity.email,
-      accountId: account.identity.id,
-      passwordHash: account.passwordHash,
-      mustChoosePassword: false,
-      createdAt: now,
-    })
-    .onConflictDoNothing({ target: passwordCredentialsTable.email })
-    .returning({ email: passwordCredentialsTable.email });
-  return claimed.length > 0;
-}
-
-export async function insertPasswordAccount(
-  executor: DatabaseExecutor,
-  identity: AccountIdentity,
+  signIn: PasswordSignIn,
   now: Date,
 ): Promise<void> {
-  await executor
-    .insert(accountsTable)
-    .values({ ...identity, signInMethod: 'password', createdAt: now, updatedAt: now });
+  await executor.insert(authAccountTable).values({
+    id: randomUUID(),
+    accountId: signIn.accountId,
+    providerId: PASSWORD_PROVIDER_ID,
+    userId: signIn.accountId,
+    password: signIn.passwordHash,
+    createdAt: now,
+    updatedAt: now,
+  });
 }
 
 export async function deletePasswordCredential(
   executor: DatabaseExecutor,
-  normalisedEmail: string,
+  accountId: string,
 ): Promise<string | null> {
   const deleted = await executor
-    .delete(passwordCredentialsTable)
-    .where(eq(passwordCredentialsTable.email, normalisedEmail))
-    .returning({ accountId: passwordCredentialsTable.accountId });
+    .delete(authAccountTable)
+    .where(and(eq(authAccountTable.userId, accountId), isPasswordSignIn))
+    .returning({ accountId: authAccountTable.userId });
   return deleted[0]?.accountId ?? null;
 }
 
@@ -83,19 +76,34 @@ export interface PasswordReplacement {
   readonly mustChoosePassword: boolean;
 }
 
+async function writePasswordReplacement(
+  executor: DatabaseExecutor,
+  replacement: PasswordReplacement,
+  credentialCondition: ReturnType<typeof and>,
+): Promise<string | null> {
+  const holder = executor
+    .select({ id: authUserTable.id })
+    .from(authUserTable)
+    .where(eq(authUserTable.email, replacement.email));
+  const written = await executor
+    .update(authAccountTable)
+    .set({ password: replacement.passwordHash })
+    .where(and(isPasswordSignIn, inArray(authAccountTable.userId, holder), credentialCondition))
+    .returning({ accountId: authAccountTable.userId });
+  const accountId = written[0]?.accountId;
+  if (accountId === undefined) return null;
+  await executor
+    .update(authUserTable)
+    .set({ mustChoosePassword: replacement.mustChoosePassword })
+    .where(eq(authUserTable.id, accountId));
+  return accountId;
+}
+
 export async function replacePassword(
   executor: DatabaseExecutor,
   replacement: PasswordReplacement,
 ): Promise<string | null> {
-  const written = await executor
-    .update(passwordCredentialsTable)
-    .set({
-      passwordHash: replacement.passwordHash,
-      mustChoosePassword: replacement.mustChoosePassword,
-    })
-    .where(eq(passwordCredentialsTable.email, replacement.email))
-    .returning({ accountId: passwordCredentialsTable.accountId });
-  return written[0]?.accountId ?? null;
+  return writePasswordReplacement(executor, replacement, undefined);
 }
 
 export interface VerifiedPasswordReplacement extends PasswordReplacement {
@@ -106,20 +114,11 @@ export async function replaceVerifiedPassword(
   executor: DatabaseExecutor,
   replacement: VerifiedPasswordReplacement,
 ): Promise<string | null> {
-  const written = await executor
-    .update(passwordCredentialsTable)
-    .set({
-      passwordHash: replacement.passwordHash,
-      mustChoosePassword: replacement.mustChoosePassword,
-    })
-    .where(
-      and(
-        eq(passwordCredentialsTable.email, replacement.email),
-        eq(passwordCredentialsTable.passwordHash, replacement.verifiedPasswordHash),
-      ),
-    )
-    .returning({ accountId: passwordCredentialsTable.accountId });
-  return written[0]?.accountId ?? null;
+  return writePasswordReplacement(
+    executor,
+    replacement,
+    eq(authAccountTable.password, replacement.verifiedPasswordHash),
+  );
 }
 
 // @FollowsBlueprint repository-atomic-counter

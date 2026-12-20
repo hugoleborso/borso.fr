@@ -1,12 +1,12 @@
 import type { Context, Next } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { deleteCookie, getCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { isRequestOriginRejected, SESSION_TTL_SECONDS } from './auth.core';
-import { isCookieSecure, readAllowedOrigin } from './auth.environment';
+import { isRequestOriginRejected, SESSION_COOKIE_NAME } from './auth.core';
+import { readAllowedOrigin } from './auth.environment';
 import { findSignedInAccount, type SignedInAccount, type SignInResult } from './auth.service';
 
-export const SESSION_COOKIE_NAME = 'lastloop_session';
+export { SESSION_COOKIE_NAME } from './auth.core';
 
 export interface AccountEnvironment {
   readonly Variables: {
@@ -31,9 +31,8 @@ export const rejectForeignOrigin = createMiddleware(async (context, next) => {
 });
 
 export async function readSessionAccount(context: Context): Promise<SignedInAccount | null> {
-  const sessionId = getCookie(context, SESSION_COOKIE_NAME);
-  if (sessionId === undefined) return null;
-  const account = await findSignedInAccount(sessionId, new Date());
+  if (getCookie(context, SESSION_COOKIE_NAME) === undefined) return null;
+  const account = await findSignedInAccount(context.req.header('cookie') ?? '');
   if (account === null) deleteCookie(context, SESSION_COOKIE_NAME, { path: '/' });
   return account;
 }
@@ -58,18 +57,14 @@ export const requireAccount = guardAccount('any-account');
 export const requireOrganiser = guardAccount('organiser');
 
 export function answerSignedIn(context: Context, signIn: SignInResult) {
-  setCookie(context, SESSION_COOKIE_NAME, signIn.sessionId, {
-    httpOnly: true,
-    secure: isCookieSecure(),
-    sameSite: 'Lax',
-    maxAge: SESSION_TTL_SECONDS,
-    path: '/',
-  });
+  for (const setCookieHeader of signIn.setCookieHeaders) {
+    context.header('set-cookie', setCookieHeader, { append: true });
+  }
   return context.json({ account: signIn.account, expiresAt: signIn.expiresAt.toISOString() });
 }
 
 export function forgetSessionCookie(context: Context): string | undefined {
-  const sessionId = getCookie(context, SESSION_COOKIE_NAME);
+  const cookieHeader = context.req.header('cookie');
   deleteCookie(context, SESSION_COOKIE_NAME, { path: '/' });
-  return sessionId;
+  return cookieHeader;
 }

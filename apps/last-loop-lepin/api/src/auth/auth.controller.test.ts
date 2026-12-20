@@ -8,12 +8,17 @@ import {
   truncateAllTables,
 } from '../../../test/database-utils';
 import {
+  answerWithTestGoogleSigningKeys,
   makeGoogleIdToken,
   TEST_GOOGLE_CERTIFICATES,
   TEST_GOOGLE_CLIENT_ID,
 } from '../../../test/fixtures';
 import { createApp } from '../app';
-import { findSessionAccount } from './auth.repository';
+import { findSignedInAccount } from './auth.service';
+
+async function findSessionAccount(sessionValue: string) {
+  return findSignedInAccount(`lastloop_session=${sessionValue}`);
+}
 
 const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn() }));
 vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
@@ -83,6 +88,7 @@ describe('auth controller', () => {
       certs: TEST_GOOGLE_CERTIFICATES,
       format: CertificateFormat.PEM,
     });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(answerWithTestGoogleSigningKeys);
   });
 
   afterEach(() => {
@@ -111,7 +117,7 @@ describe('auth controller', () => {
     const body = signedInResponseSchema.parse(await response.json());
     expect(body.account).toMatchObject({ email: 'camille@example.fr', isOrganiser: true });
     const sessionId = readCookieValue(setCookie, 'lastloop_session') ?? '';
-    expect(await findSessionAccount(sessionId, new Date())).not.toBeNull();
+    expect(await findSessionAccount(sessionId)).not.toBeNull();
   });
 
   it('POST /google answers 401 invalid-token for a token signed for another client', async () => {
@@ -180,7 +186,7 @@ describe('auth controller', () => {
     });
     expect(logout.status).toBe(200);
     expect(logout.headers.get('set-cookie')).toMatch(/lastloop_session=;/);
-    expect(await findSessionAccount(sessionId, new Date())).toBeNull();
+    expect(await findSessionAccount(sessionId)).toBeNull();
   });
 
   it('POST /logout without a cookie still answers 200', async () => {
