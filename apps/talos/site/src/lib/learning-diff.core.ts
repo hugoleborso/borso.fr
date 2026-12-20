@@ -1,21 +1,14 @@
 import { type FileData, parseDiff } from 'react-diff-view';
 
-const HUNK_HEADER_PATTERN = /^@@ /m;
 const GIT_HEADER_PREFIX = 'diff --git ';
 const FILE_HEADERS_PATTERN = /^--- (\S+)\n\+\+\+ (\S+)$/gm;
-const NO_FILE = '/dev/null';
-
-function addGitHeaders(diff: string): string {
-  return diff.replaceAll(FILE_HEADERS_PATTERN, (_headers, oldPath: string, newPath: string) => {
-    const before = oldPath === NO_FILE ? newPath.replace(/^b\//, 'a/') : oldPath;
-    return `${GIT_HEADER_PREFIX}${before} ${newPath}\n--- ${oldPath}\n+++ ${newPath}`;
-  });
-}
+const FILE_HEADERS_WITH_GIT_LINE = `${GIT_HEADER_PREFIX}$2 $2\n--- $1\n+++ $2`;
 
 // @FollowsBlueprint core-parse-untrusted
 export function parseLearningDiff(diff: string): FileData[] | null {
-  if (!HUNK_HEADER_PATTERN.test(diff)) return null;
-  const withHeaders = diff.startsWith(GIT_HEADER_PREFIX) ? diff : addGitHeaders(diff);
+  const withHeaders = diff.startsWith(GIT_HEADER_PREFIX)
+    ? diff
+    : diff.replaceAll(FILE_HEADERS_PATTERN, FILE_HEADERS_WITH_GIT_LINE);
   try {
     return parseDiff(withHeaders);
   } catch {
