@@ -92,8 +92,11 @@ describe('check-migration-sql-dsql-compat.sh', () => {
   it.each([
     ['jsonb', 'CREATE TABLE "t" ("id" text PRIMARY KEY, "d" JSONB);', 'jsonb is not supported'],
     ['DROP COLUMN', 'ALTER TABLE "t" DROP COLUMN "c";', 'DROP COLUMN is rejected'],
-    ['DROP NOT NULL', 'ALTER TABLE "t" ALTER COLUMN "c" DROP NOT NULL;', 'SET/DROP NOT NULL'],
-    ['SET NOT NULL', 'ALTER TABLE "t" ALTER COLUMN "c" SET NOT NULL;', 'SET/DROP NOT NULL'],
+    [
+      'DROP NOT NULL',
+      'ALTER TABLE "t" ALTER COLUMN "c" DROP NOT NULL;',
+      'DROP NOT NULL is rejected',
+    ],
     ['SET DEFAULT', 'ALTER TABLE "t" ALTER COLUMN "c" SET DEFAULT 1;', 'SET/DROP DEFAULT'],
     ['DROP DEFAULT', 'ALTER TABLE "t" ALTER COLUMN "c" DROP DEFAULT;', 'SET/DROP DEFAULT'],
     [

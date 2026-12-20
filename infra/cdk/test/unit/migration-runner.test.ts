@@ -99,6 +99,23 @@ describe('migration-runner handler', () => {
     expect(state.ended).toBe(1);
   });
 
+  it('Delete: drops each table in its own statement before the schema, so no transaction deletes the rows of every table at once', async () => {
+    state.tablesPerSchema.set('test_app', ['member', 'setlist_entry']);
+    await handler({
+      RequestType: 'Delete',
+      PhysicalResourceId: 'dsql-schema:test_app',
+      ResourceProperties: baseProps,
+    });
+    const drops = state.unsafeCalls
+      .map((call) => call.query)
+      .filter((query) => query.startsWith('DROP '));
+    expect(drops).toStrictEqual([
+      'DROP TABLE IF EXISTS "test_app"."member"',
+      'DROP TABLE IF EXISTS "test_app"."setlist_entry"',
+      'DROP SCHEMA IF EXISTS "test_app" CASCADE',
+    ]);
+  });
+
   it('Delete: drops the schema again when DSQL aborted the first try on a concurrent catalog change', async () => {
     vi.useFakeTimers();
     state.rejectNextUnsafe = Object.assign(
