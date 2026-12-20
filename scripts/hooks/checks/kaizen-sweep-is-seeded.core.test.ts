@@ -73,6 +73,19 @@ describe('kaizenSweepIsSeeded', () => {
     expect(calls).toEqual([]);
   });
 
+  it('passes a call with no input, or a prompt that is not text even when it would read as a sweep', () => {
+    const { world, calls } = worldAnswering(1, 1);
+    const noInput: HookInput = {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'mcp__claude-code-remote__create_session',
+    };
+    expect(kaizenSweepIsSeeded.run(noInput, world)).toEqual({ kind: 'pass' });
+    expect(kaizenSweepIsSeeded.run(createSession([SWEEP_PROMPT]), world)).toEqual({
+      kind: 'pass',
+    });
+    expect(calls).toEqual([]);
+  });
+
   it('reads the number from "pull request #N" too', () => {
     const { world, calls } = worldAnswering(1, 1);
     kaizenSweepIsSeeded.run(createSession('/after-task-kaizen on pull request #77'), world);
