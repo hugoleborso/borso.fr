@@ -16,7 +16,7 @@ import {
 } from './memory-files.repository';
 import { readMemoryPage } from './memory-page.service';
 import { listCommitments, listStates } from './memory.repository';
-import { renderRecordPage } from './page-rendering.core';
+import { type ProposalRecord, renderProposalPage, renderRecordPage } from './page-rendering.core';
 
 interface RecordRow {
   readonly slug: string;
@@ -29,6 +29,23 @@ type RenderedFiles = ReadonlyMap<string, string>;
 function renderRecords(rows: readonly RecordRow[]): RenderedFiles {
   return new Map(
     rows.map((row) => [row.slug, renderRecordPage(decodeAttributes(row.attributes), row.body)]),
+  );
+}
+
+function renderProposals(
+  rows: readonly (Omit<ProposalRecord, 'attributes'> & {
+    readonly slug: string;
+    readonly attributes: string;
+  })[],
+): RenderedFiles {
+  return new Map(
+    rows.map((row) => [
+      row.slug,
+      renderProposalPage({
+        ...row,
+        attributes: decodeAttributes(row.attributes),
+      }),
+    ]),
   );
 }
 
@@ -58,7 +75,7 @@ async function renderJournalEntries(slugs: readonly string[]): Promise<RenderedF
 }
 
 const RENDERERS: Record<MemoryFileKind, (keys: readonly string[]) => Promise<RenderedFiles>> = {
-  proposal: async () => renderRecords(await listProposals()),
+  proposal: async () => renderProposals(await listProposals()),
   draft: async () => renderRecords(await listDrafts()),
   commitment: async () => renderRecords(await listCommitments()),
   journal: renderJournalEntries,

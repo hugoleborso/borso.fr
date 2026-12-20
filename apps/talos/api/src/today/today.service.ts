@@ -1,4 +1,4 @@
-import { isProposalPending } from '@domain/proposal.core';
+import { isLearning, isProposalPending } from '@domain/proposal.core';
 import { type CommitmentCounts, countCommitments } from '../commitments/commitments.core';
 import { listOpenCommitments } from '../commitments/commitments.service';
 import { readContentFile } from '../content/content.service';
@@ -12,6 +12,7 @@ const LAST_RUNS_PATH = 'etat/dernier-scan.json';
 
 export interface Today {
   readonly pendingProposalCount: number;
+  readonly pendingLearningCount: number;
   readonly commitmentCounts: CommitmentCounts;
   readonly readyDraftCount: number;
   readonly lastRuns: LastRuns | null;
@@ -26,8 +27,10 @@ export async function readToday(now: Date): Promise<Today> {
     readContentFile(LAST_RUNS_PATH),
     listDrafts(),
   ]);
+  const pending = proposals.filter((proposal) => isProposalPending(proposal, date));
   return {
-    pendingProposalCount: proposals.filter((proposal) => isProposalPending(proposal, date)).length,
+    pendingProposalCount: pending.filter((proposal) => !isLearning(proposal)).length,
+    pendingLearningCount: pending.filter(isLearning).length,
     commitmentCounts: countCommitments(commitments),
     readyDraftCount: countReadyDrafts(drafts),
     lastRuns: lastRuns === null ? null : parseLastRuns(lastRuns),

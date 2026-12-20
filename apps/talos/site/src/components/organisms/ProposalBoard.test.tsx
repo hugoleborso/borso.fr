@@ -188,8 +188,8 @@ describe('« Talos propose », the proposals', () => {
       drafts: [buildDraft('relance-atlas', 'pret', '2026-10-03')],
     });
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('Propositions · 2'));
-    expect(tree.container.textContent).toContain('Brouillons · 1');
+    await flushUntil(() => tree.container.textContent.includes('Propositions\n2'));
+    expect(tree.container.textContent).toContain('Brouillons\n1');
     expect(tree.container.textContent).toContain('Talos propose');
     expect(tree.container.textContent).toContain('Apprentissage');
     expect(tree.container.textContent).toContain('Parce que Alice Martin attend.');
@@ -210,7 +210,7 @@ describe('« Talos propose », the proposals', () => {
     await flushUntil(() => tree.container.textContent.includes('Acceptée : Envoyer le CV'));
     expect(sentDecisions).toEqual([{ decision: 'acceptee' }]);
     expect(findButton(tree, 'Accepter : Envoyer le CV')).toBeUndefined();
-    expect(tree.container.textContent).toContain('Propositions · 0');
+    expect(tree.container.textContent).toContain('Propositions\n0');
     expect(tree.container.textContent).toContain('Rien à décider. Talos repassera ce soir.');
     act(() => {
       findButton(tree, 'Annuler')?.click();
@@ -323,7 +323,7 @@ describe('« Talos propose », the proposals', () => {
     });
     const tree = mountBoard();
     await flushUntil(() => tree.container.textContent.includes('Réessayer'));
-    await flushUntil(() => tree.container.textContent.includes('Brouillons · 1'));
+    await flushUntil(() => tree.container.textContent.includes('Brouillons\n1'));
     expect(tree.container.textContent).not.toContain('Propositions ·');
     tree.unmount();
   });
@@ -342,9 +342,9 @@ describe('« Talos propose », the ready drafts', () => {
   async function openDrafts(board: Board): Promise<MountedTree> {
     fetchStub = serveBoard(board);
     const tree = mountBoard();
-    await flushUntil(() => findButton(tree, 'Brouillons · 2') !== undefined);
+    await flushUntil(() => findButton(tree, 'Brouillons\n2') !== undefined);
     act(() => {
-      findButton(tree, 'Brouillons · 2')?.click();
+      findButton(tree, 'Brouillons\n2')?.click();
     });
     await flushUntil(() => tree.container.textContent.includes('Objet neuf'));
     return tree;
@@ -384,7 +384,7 @@ describe('« Talos propose », the ready drafts', () => {
     });
     await flushUntil(() => tree.container.textContent.includes('Brouillon supprimé'));
     expect(tree.container.textContent).not.toContain('Objet neuf');
-    expect(tree.container.textContent).toContain('Brouillons · 1');
+    expect(tree.container.textContent).toContain('Brouillons\n1');
     const deletions = fetchStub?.calls.filter((request) => request.method === 'DELETE') ?? [];
     expect(deletions.map((request) => new URL(request.url).pathname)).toEqual(['/api/drafts/neuf']);
     expect(findButton(tree, 'Annuler')).toBeUndefined();
@@ -408,7 +408,7 @@ describe('« Talos propose », the ready drafts', () => {
     });
     await flushUntil(() => tree.container.textContent.includes('Panne.'));
     expect(tree.container.textContent).toContain('Objet neuf');
-    expect(tree.container.textContent).toContain('Brouillons · 2');
+    expect(tree.container.textContent).toContain('Brouillons\n2');
     tree.unmount();
   });
 
@@ -418,9 +418,9 @@ describe('« Talos propose », the ready drafts', () => {
       drafts: [buildDraft('parti', 'envoye', '2026-10-06')],
     });
     const tree = mountBoard();
-    await flushUntil(() => findButton(tree, 'Brouillons · 0') !== undefined);
+    await flushUntil(() => findButton(tree, 'Brouillons\n0') !== undefined);
     act(() => {
-      findButton(tree, 'Brouillons · 0')?.click();
+      findButton(tree, 'Brouillons\n0')?.click();
     });
     expect(tree.container.textContent).toContain('Aucun brouillon prêt');
     tree.unmount();

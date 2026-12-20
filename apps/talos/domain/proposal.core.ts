@@ -14,6 +14,17 @@ const DECISION_LINE_FRAME_ALLOWANCE = 300;
 export const MAXIMUM_DECISION_LINE_LENGTH =
   MAXIMUM_DECISION_OPTION_LENGTH + MAXIMUM_DECISION_COMMENT_LENGTH + DECISION_LINE_FRAME_ALLOWANCE;
 
+export const LEARNING_CATEGORY = 'apprentissage';
+
+export const learningSchema = z.object({
+  destination: z.string(),
+  branch: z.string(),
+  commit: z.string(),
+  diff: z.string(),
+});
+
+export type Learning = z.infer<typeof learningSchema>;
+
 export const proposalSchema = z.object({
   slug: z.string(),
   category: z.string(),
@@ -26,6 +37,7 @@ export const proposalSchema = z.object({
   draft: z.string(),
   options: z.array(z.string()),
   decisions: z.array(z.string()),
+  learning: learningSchema.optional(),
 });
 
 export type Proposal = z.infer<typeof proposalSchema>;
@@ -43,6 +55,8 @@ const DRAFT_HEADING = 'Ce que Talos propose';
 const OPTIONS_HEADING = 'Options';
 const MINIMUM_OPTION_COUNT = 2;
 const DECISION_HEADING = 'Décision';
+const DIFF_HEADING = 'Diff';
+const FENCED_BLOCK_PATTERN = /```[^\n]*\n([\s\S]*?)\n?```/;
 const DECISION_HEADING_LINE = `## ${DECISION_HEADING}`;
 const LIST_ITEM_PREFIX = '- ';
 const LINE_BREAK = '\n';
@@ -66,14 +80,29 @@ function listOptions(section: string | null): string[] {
   return options.length < MINIMUM_OPTION_COUNT ? [] : options;
 }
 
+function readFencedContent(section: string): string {
+  const match = FENCED_BLOCK_PATTERN.exec(section);
+  return match === null ? section : String(match[1]);
+}
+
+function readLearning(frontMatter: Readonly<Record<string, string>>, body: string): Learning {
+  return {
+    destination: frontMatter.destination ?? '',
+    branch: frontMatter.branche ?? '',
+    commit: frontMatter.commit ?? '',
+    diff: readFencedContent(readSection(body, DIFF_HEADING) ?? ''),
+  };
+}
+
 // @FollowsBlueprint core-parse-untrusted
 export function parseProposal(slug: string, markdown: string): Proposal | null {
   const { frontMatter, body } = splitFrontMatter(markdown);
   if (frontMatter.type !== PROPOSAL_TYPE) return null;
   const expiresOn = frontMatter.expire ?? '';
+  const category = frontMatter.categorie ?? '';
   return {
     slug,
-    category: frontMatter.categorie ?? '',
+    category,
     status: frontMatter.statut ?? '',
     title: frontMatter.titre ?? slug,
     priority: frontMatter.priorite ?? '',
@@ -83,14 +112,20 @@ export function parseProposal(slug: string, markdown: string): Proposal | null {
     draft: readSection(body, DRAFT_HEADING) ?? '',
     options: listOptions(readSection(body, OPTIONS_HEADING)),
     decisions: listItems(readSection(body, DECISION_HEADING)),
+    ...(category === LEARNING_CATEGORY ? { learning: readLearning(frontMatter, body) } : {}),
   };
 }
 
 const NEVER_EXPIRES = '9999-12-31';
 
-type ProposalLifecycle = Pick<Proposal, 'status' | 'expiresOn'>;
+type ProposalLifecycle = Pick<Proposal, 'status' | 'expiresOn' | 'category'>;
+
+export function isLearning(proposal: Pick<Proposal, 'category'>): boolean {
+  return proposal.category === LEARNING_CATEGORY;
+}
 
 function hasExpired(proposal: ProposalLifecycle, today: string): boolean {
+  if (isLearning(proposal)) return false;
   return (proposal.expiresOn ?? NEVER_EXPIRES) < today;
 }
 

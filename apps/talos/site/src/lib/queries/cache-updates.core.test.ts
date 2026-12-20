@@ -10,6 +10,7 @@ import {
   selectReadyDraftCountDelta,
   replaceBySlug,
   replaceTodo,
+  selectPendingCountKey,
   setStatusBySlug,
 } from './cache-updates.core';
 
@@ -86,6 +87,15 @@ describe('the proposal cache', () => {
       { ...pending, status: 'acceptee' },
       other,
     ]);
+  });
+
+  it('counts a decided learning on the learnings counter, and anything else on the proposals one', () => {
+    const learning = { slug: 'l', category: 'apprentissage' };
+    const action = { slug: 'a', category: 'action' };
+    expect(selectPendingCountKey([learning, action], 'l')).toBe('pendingLearningCount');
+    expect(selectPendingCountKey([learning, action], 'a')).toBe('pendingProposalCount');
+    expect(selectPendingCountKey([learning], 'unknown')).toBe('pendingProposalCount');
+    expect(selectPendingCountKey(undefined, 'l')).toBe('pendingProposalCount');
   });
 
   it('replaces a proposal by its slug', () => {

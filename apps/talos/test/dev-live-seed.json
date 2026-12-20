@@ -760,5 +760,69 @@
         }
       ]
     }
+  },
+  {
+    "op": "proposal.upsert",
+    "slug": "etat/propositions/{{day-0}}-appris-date-reprise",
+    "category": "apprentissage",
+    "status": "proposee",
+    "title": "Le scan calcule la date de reprise par un script",
+    "priority": "normale",
+    "createdOn": "{{day-0}}",
+    "expiresOn": "{{day-0}}",
+    "attributes": {
+      "destination": "controle",
+      "branche": "apprendre/date-reprise",
+      "commit": "1a2b3c4"
+    },
+    "body": "## Pourquoi\n« la date de reprise est encore fausse, ça relit un an de mails »\n\n## Diff\n\n```diff\n--- a/scripts/curseurs.py\n+++ b/scripts/curseurs.py\n@@ -12,7 +12,7 @@ def requete_reprise(dernier):\n-    debut = int(datetime(2025, 1, 1).timestamp())\n+    debut = calculer_debut(dernier)\n     return f\"after:{debut}\"\n```\n\n## Décision\n"
+  },
+  {
+    "op": "proposal.upsert",
+    "slug": "etat/propositions/{{day-1}}-appris-lieu-avant-creneau",
+    "category": "apprentissage",
+    "status": "proposee",
+    "title": "Lire le lieu du jour avant de proposer un créneau",
+    "priority": "normale",
+    "createdOn": "{{day-1}}",
+    "expiresOn": "{{day-1}}",
+    "attributes": {
+      "destination": "skill",
+      "branche": "apprendre/lieu-avant-creneau",
+      "commit": "1a2b3c4"
+    },
+    "body": "## Pourquoi\n« mardi non, je serai à Lisbonne toute la semaine »\n\n## Diff\n\n```diff\n--- a/skills/creneaux/SKILL.md\n+++ b/skills/creneaux/SKILL.md\n@@ -3,4 +3,6 @@\n ## Avant de proposer\n+- Lire le lieu du jour dans aujourdhui.place.\n+- Écarter les jours hors de Paris pour un rendez-vous sur place.\n - Lire les trois agendas.\n```\n\n## Décision\n"
+  },
+  {
+    "op": "proposal.upsert",
+    "slug": "etat/propositions/{{day-2}}-appris-brouillon-remplace",
+    "category": "apprentissage",
+    "status": "proposee",
+    "title": "Remplacer le brouillon Slack au lieu d'en créer un second",
+    "priority": "normale",
+    "createdOn": "{{day-2}}",
+    "expiresOn": "{{day-2}}",
+    "attributes": {
+      "destination": "regle",
+      "branche": "apprendre/brouillon-remplace",
+      "commit": "1a2b3c4"
+    },
+    "body": "## Pourquoi\n« il y a deux brouillons pour le même message »\n\n## Diff\n\n```diff\n--- a/regles/brouillons.md\n+++ b/regles/brouillons.md\n@@ -1,3 +1,4 @@\n # Brouillons\n+Un seul brouillon par destinataire et par sujet : le remplacer.\n - Toujours relire le ton.\n```\n\n## Décision\n"
+  },
+  {
+    "op": "proposal.upsert",
+    "slug": "etat/propositions/{{day-3}}-appris-ton-relance",
+    "category": "apprentissage",
+    "status": "refusee",
+    "title": "Ajouter un exemple de relance courte",
+    "priority": "normale",
+    "createdOn": "{{day-3}}",
+    "expiresOn": "{{day-3}}",
+    "attributes": {
+      "destination": "exemple",
+      "branche": "apprendre/ton-relance",
+      "commit": "1a2b3c4"
+    },
+    "body": "## Pourquoi\n« trop long, personne ne lit ça »\n\n## Diff\n\n```diff\n--- a/exemples/relance.md\n+++ b/exemples/relance.md\n@@ -0,0 +1,2 @@\n+Salut Alice, tu as pu regarder le devis ?\n+Bonne journée !\n```\n\n## Décision\n- {{day-2}} 09:00 : refusée — l'exemple existe déjà"
   }
 ]

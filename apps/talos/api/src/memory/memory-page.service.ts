@@ -23,7 +23,7 @@ import {
   type SummarizedPageView,
   selectRecord,
 } from './memory-page.core';
-import { type ComputedSection, renderEntityPage, renderRecordPage } from './page-rendering.core';
+import { type ComputedSection, renderEntityPage } from './page-rendering.core';
 import {
   findCommitment,
   findEntity,
@@ -92,7 +92,7 @@ async function renderRecord(executor: MemoryExecutor, slug: string): Promise<Ren
   if (selected === null) return null;
   return {
     type: selected.type,
-    markdown: renderRecordPage(decodeAttributes(selected.record.attributes), selected.record.body),
+    markdown: selected.markdown,
     targets: [],
     summarizedOn: null,
   };
@@ -115,7 +115,9 @@ export async function readSummarizedMemoryPage(slug: string): Promise<Summarized
     (await renderRecord(executor, slug)) ??
     (await renderContent(executor, slug));
   if (rendered === null)
-    throw new TalosError('memory-not-found', { message: `page inconnue : ${slug}` });
+    throw new TalosError('memory-not-found', {
+      message: `page inconnue : ${slug}`,
+    });
   const [relations, linking] = await Promise.all([
     listRelationsTouching(slug),
     listSlugsLinkingTo(slug),

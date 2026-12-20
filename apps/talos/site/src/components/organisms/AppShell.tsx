@@ -9,6 +9,7 @@ import { TODO_LIST_ROUTES } from '../../lib/wikilinks.core';
 import { type BottomTab, BottomTabBar } from './BottomTabBar';
 import { ActionSheet } from './ActionSheet';
 import { TalkToTalosLink } from './TalkToTalosLink';
+import { LEARNINGS_PATH } from './learning-board.core';
 import { PROPOSALS_PATH } from './proposal-board.core';
 import { ToastViewport } from './ToastViewport';
 
@@ -20,7 +21,7 @@ const TABS: readonly BottomTab[] = [
     icon: 'todo',
     aliases: [TODO_LIST_ROUTES.work],
   },
-  { to: PROPOSALS_PATH, labelKey: 'nav.proposals', icon: 'proposals' },
+  { to: PROPOSALS_PATH, labelKey: 'nav.proposals', icon: 'proposals', aliases: [LEARNINGS_PATH] },
   { to: '/brain', labelKey: 'nav.brain', icon: 'brain' },
 ];
 

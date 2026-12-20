@@ -3,7 +3,7 @@ import type { InferResponseType } from 'hono/client';
 import { PENDING_PROPOSAL_STATUS } from '@domain/proposal.core';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
-import { replaceBySlug, setStatusBySlug } from './cache-updates.core';
+import { replaceBySlug, selectPendingCountKey, setStatusBySlug } from './cache-updates.core';
 import { DECISION_CANCELLED_TOAST, selectDecisionToast } from './mutation-toasts.core';
 import { routineKeys } from './routine.queries';
 import { todayKeys } from './today.queries';
@@ -50,10 +50,10 @@ async function overlayProposalStatus(
     if (old === undefined) return old;
     return setStatusBySlug(old, change.slug, change.status);
   });
+  const countKey = selectPendingCountKey(previousList, change.slug);
   queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
     if (old === undefined) return old;
-    const pendingProposalCount = Math.max(0, old.pendingProposalCount + change.pendingCountDelta);
-    return { ...old, pendingProposalCount };
+    return { ...old, [countKey]: Math.max(0, old[countKey] + change.pendingCountDelta) };
   });
   return { previousList, previousOverview };
 }
