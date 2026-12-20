@@ -79,6 +79,12 @@ describe('stripAttribution', () => {
     ).toEqual(['body']);
   });
 
+  it('drops the session link GitHub keeps once it swaps the attribution for its footer', () => {
+    expect(
+      stripAttribution(['body', '', 'https://claude.ai/code/session_01abc', ...ATTRIBUTION]),
+    ).toEqual(['body']);
+  });
+
   it('keeps a body that carries no footer', () => {
     expect(stripAttribution(['body'])).toEqual(['body']);
   });
