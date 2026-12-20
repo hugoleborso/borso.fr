@@ -49,7 +49,7 @@ const SEEDED_GRANTS: AssistantGrantSummary[] = [
   },
 ];
 
-const CONSENT_QUERY = { client_id: 'client-1', state: 'opaque-state' };
+const OAUTH_QUERY = 'client_id=client-1&state=opaque-state&exp=1&sig=signature';
 
 const installedStubs: ReturnType<typeof stubFetch>[] = [];
 
@@ -113,17 +113,17 @@ describe('useRevokeAssistantGrant', () => {
 });
 
 describe('useDecideConsent', () => {
-  it('posts the authorization request with the decision, then leaves for the redirect', async () => {
+  it('posts the signed authorization query untouched with the decision, then leaves for the redirect', async () => {
     const queryClient = createIsolatedQueryClient();
     const redirectTo = 'http://127.0.0.1:4000/callback?code=abc&state=opaque-state';
     const stub = installFetch(async () => jsonResponse({ redirectTo }));
     const slot = createMutateSlot<DecideDispatch>();
     const tree = mountWithClient(queryClient, <ProbeDecide sink={slot.sink} />);
 
-    await slot.read()({ query: CONSENT_QUERY, decision: 'allow' });
+    await slot.read()({ oauthQuery: OAUTH_QUERY, decision: 'allow' });
     await flushMicrotasks();
     const sentBody: unknown = await stub.calls[0]?.json();
-    expect(sentBody).toEqual({ ...CONSENT_QUERY, decision: 'allow' });
+    expect(sentBody).toEqual({ oauthQuery: OAUTH_QUERY, decision: 'allow' });
     expect(leavePageFor).toHaveBeenCalledWith(redirectTo);
     tree.unmount();
   });
@@ -134,7 +134,7 @@ describe('useDecideConsent', () => {
     const slot = createMutateSlot<DecideDispatch>();
     const tree = mountWithClient(queryClient, <ProbeDecide sink={slot.sink} />);
 
-    await expect(slot.read()({ query: CONSENT_QUERY, decision: 'deny' })).rejects.toThrow();
+    await expect(slot.read()({ oauthQuery: OAUTH_QUERY, decision: 'deny' })).rejects.toThrow();
     expect(leavePageFor).not.toHaveBeenCalled();
     tree.unmount();
   });

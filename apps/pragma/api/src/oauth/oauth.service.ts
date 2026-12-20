@@ -1,52 +1,56 @@
-import { randomUUID } from 'node:crypto';
-import { consumeAttempt } from '../auth/credentials.service';
+import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
+import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
+import {
+  answerOAuthRequest,
+  consumeAttempt,
+  decideAssistantConsent,
+} from '../auth/credentials.service';
 import { ASSISTANT_REGISTRATION_BUDGET } from '../auth/rate-limit.utils';
 import type { DatabaseExecutor } from '../database/client';
-import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
 import {
-  buildConsentLocation,
+  reportTaggedFailure,
+  type TaggedFailure,
+} from '../helpers/observability/error-reporting.adapter';
+import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import {
+  classifyTokenAnswer,
   describeAuthorizationServer,
   describeProtectedResource,
-  judgeAuthorizationRequest,
   judgeClientRegistration,
-  selectCodeExpiry,
+  readErrorPageRefusal,
+  readOAuthErrorCode,
   selectSweepFloor,
-  type AuthorizationVerdict,
+  summarizeAssistantGrant,
+  withConsentPrompt,
 } from './oauth.core';
-import { buildRedirectLocation } from './redirect-uri.core';
-import { hashToken } from './token.core';
-import { mintOpaqueToken, type ReportFailure } from './token.service';
 import { readOAuthOrigins } from './oauth.environment';
 import {
   deleteAssistantStateOfMemberWithin,
-  deleteAuthorizationCodesExpiredBefore,
   deleteClientsWithoutGrantCreatedBefore,
   deleteGrantOfMember,
-  findAssistantClient,
+  findAssistantClientName,
+  findGrantUseOfAccessToken,
   findMemberFirstName,
-  insertAssistantClient,
-  insertAuthorizationCode,
+  findMemberOfAccessToken,
   listGrantsOfMember,
+  recordGrantUseAt,
 } from './oauth.repository';
-import type { AuthorizationQuery, ClientRegistration } from './oauth.schema';
-import type {
-  AssistantGrantSummary,
-  ConsentDecision,
-  OAuthErrorCode,
-  RegisteredClientInformation,
-} from './oauth.types';
+import type { AuthorizationQuery, ClientRegistration, TokenRequest } from './oauth.schema';
+import type { AssistantGrantSummary, ConsentDecision } from './oauth.types';
+import { buildBearerChallenge, isLastUseStale, readBearerToken } from './token.core';
 
 const REGISTRATION_RATE_LIMITED_FAILURE = 'OAuthRegistrationRateLimited';
+const TOKEN_REFUSED_FAILURE = 'OAuthTokenRefused';
+const UNKNOWN_CLIENT = 'unknown';
+const JSON_CONTENT_TYPE = 'application/json';
+const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
+const POST_METHOD = 'POST';
 
 // @FollowsBlueprint service-facade-reexport
 export { readClientAddress } from '@borso/shared/http/client-address';
-export {
-  authenticateAccessToken,
-  exchangeToken,
-  type ReportFailure,
-  revokeToken,
-} from './token.service';
+
+export type ReportFailure = (failure: TaggedFailure) => void;
 
 export const reportFailureToErrorTracking: ReportFailure = reportTaggedFailure;
 
@@ -62,13 +66,36 @@ export function describeProtectedResourceMetadata() {
   return describeProtectedResource(readAuthorizationServerIssuer());
 }
 
+function buildForwardedRequest(original: Request, contentType: string, body: string): Request {
+  const headers = new Headers(original.headers);
+  headers.set('content-type', contentType);
+  headers.delete('content-length');
+  return new Request(original.url, { method: POST_METHOD, headers, body });
+}
+
+export type AuthorizationAnswer =
+  | { kind: 'answered'; response: Response }
+  | { kind: 'refused'; error: string };
+
+export async function answerAuthorization(request: Request): Promise<AuthorizationAnswer> {
+  const response = await answerOAuthRequest(
+    new Request(withConsentPrompt(request.url), { headers: request.headers }),
+  );
+  const error = readErrorPageRefusal(
+    response.headers.get('location') ?? '',
+    readAuthorizationServerIssuer(),
+  );
+  return error === null ? { kind: 'answered', response } : { kind: 'refused', error };
+}
+
 export type RegistrationOutcome =
-  | { kind: 'registered'; information: RegisteredClientInformation }
+  | { kind: 'answered'; response: Response }
   | { kind: 'rate-limited' }
   | { kind: 'invalid-redirect-uri' };
 
 export interface RegisterAssistantClientParams {
   readonly registration: ClientRegistration;
+  readonly request: Request;
   readonly clientAddress: string;
   readonly now: Date;
   readonly reportFailure: ReportFailure;
@@ -87,40 +114,64 @@ export async function registerAssistantClient(
     params.reportFailure({ name: REGISTRATION_RATE_LIMITED_FAILURE, tags: {} });
     return { kind: 'rate-limited' };
   }
-  const verdict = judgeClientRegistration(params.registration, randomUUID(), params.now);
+  const verdict = judgeClientRegistration(params.registration);
   if (verdict.kind === 'invalid-redirect-uri') return verdict;
   await deleteClientsWithoutGrantCreatedBefore(selectSweepFloor(params.now));
-  await insertAssistantClient(verdict.client, params.now);
-  recordProductEvent({ event: 'assistant_client_registered' });
-  return { kind: 'registered', information: verdict.information };
+  const response = await answerOAuthRequest(
+    buildForwardedRequest(params.request, JSON_CONTENT_TYPE, JSON.stringify(verdict.registration)),
+  );
+  if (response.ok) recordProductEvent({ event: 'assistant_client_registered' });
+  return { kind: 'answered', response };
 }
 
-async function judgeQuery(
-  query: AuthorizationQuery,
-  issuer: string,
-): Promise<AuthorizationVerdict> {
-  const client = query.client_id === undefined ? null : await findAssistantClient(query.client_id);
-  return judgeAuthorizationRequest(query, client, issuer);
+async function readRefusalOf(response: Response): Promise<string | null> {
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  return readOAuthErrorCode(body);
 }
 
-export type AuthorizationStart =
-  | { kind: 'redirect'; location: string }
-  | { kind: 'refused'; error: OAuthErrorCode };
+export interface ExchangeTokenParams {
+  readonly request: Request;
+  readonly form: TokenRequest;
+  readonly reportFailure: ReportFailure;
+}
 
-export async function beginAuthorization(query: AuthorizationQuery): Promise<AuthorizationStart> {
-  const origins = readOAuthOrigins();
-  const verdict = await judgeQuery(query, origins.issuer);
-  if (verdict.kind === 'refused') return verdict;
-  if (verdict.kind === 'redirect-with-error') {
-    return {
-      kind: 'redirect',
-      location: buildRedirectLocation(verdict.redirectUri, {
-        error: verdict.error,
-        state: verdict.state,
-      }),
-    };
+function toFormBody(form: Readonly<Record<string, string | undefined>>): string {
+  const body = new URLSearchParams();
+  for (const [name, value] of Object.entries(form)) {
+    if (value !== undefined) body.set(name, value);
   }
-  return { kind: 'redirect', location: buildConsentLocation(origins.consentOrigin, query) };
+  return body.toString();
+}
+
+export async function exchangeToken(params: ExchangeTokenParams): Promise<Response> {
+  const response = await answerOAuthRequest(
+    buildForwardedRequest(params.request, FORM_CONTENT_TYPE, toFormBody(params.form)),
+  );
+  const refusal = response.ok ? null : await readRefusalOf(response);
+  const answer = classifyTokenAnswer(response.ok, params.form.grant_type, refusal);
+  const isGrantCreated = answer === 'grant-created';
+  const isGrantRefused = answer === 'grant-refused';
+  if (isGrantCreated) recordProductEvent({ event: 'assistant_grant_created' });
+  if (isGrantRefused) {
+    params.reportFailure({
+      name: TOKEN_REFUSED_FAILURE,
+      tags: { 'oauth.client': params.form.client_id ?? UNKNOWN_CLIENT },
+    });
+  }
+  return response;
+}
+
+export async function revokeToken(
+  request: Request,
+  form: Readonly<Record<string, string | undefined>>,
+): Promise<void> {
+  const response = await answerOAuthRequest(
+    buildForwardedRequest(request, FORM_CONTENT_TYPE, toFormBody(form)),
+  );
+  if (response.ok) recordProductEvent({ event: 'assistant_grant_revoked', via: 'client' });
 }
 
 export type ConsentDescription =
@@ -131,14 +182,13 @@ export async function describeConsent(
   query: AuthorizationQuery,
   memberId: string,
 ): Promise<ConsentDescription> {
-  const verdict = await judgeQuery(query, readAuthorizationServerIssuer());
-  if (verdict.kind !== 'valid') return { kind: 'invalid-authorization-request' };
-  const client = await findAssistantClient(verdict.request.clientId);
+  const clientName =
+    query.client_id === undefined ? null : await findAssistantClientName(query.client_id);
   const memberFirstName = await findMemberFirstName(memberId);
-  if (client === null || memberFirstName === null) {
+  if (clientName === null || memberFirstName === null) {
     return { kind: 'invalid-authorization-request' };
   }
-  return { kind: 'described', clientName: client.name, memberFirstName };
+  return { kind: 'described', clientName, memberFirstName };
 }
 
 export type ConsentOutcome =
@@ -146,43 +196,28 @@ export type ConsentOutcome =
   | { kind: 'invalid-authorization-request' };
 
 export interface DecideConsentParams {
-  readonly query: AuthorizationQuery;
+  readonly oauthQuery: string;
   readonly decision: ConsentDecision;
-  readonly memberId: string;
-  readonly now: Date;
+  readonly headers: Headers;
 }
 
 // @FollowsBlueprint service-clock-injected
 export async function decideConsent(params: DecideConsentParams): Promise<ConsentOutcome> {
-  const verdict = await judgeQuery(params.query, readAuthorizationServerIssuer());
-  if (verdict.kind !== 'valid') return { kind: 'invalid-authorization-request' };
-  const { request } = verdict;
-  if (params.decision === 'deny') {
-    return {
-      kind: 'decided',
-      redirectTo: buildRedirectLocation(request.redirectUri, {
-        error: 'access_denied',
-        state: request.state,
-      }),
-    };
-  }
-  const code = mintOpaqueToken();
-  await deleteAuthorizationCodesExpiredBefore(params.now);
-  await insertAuthorizationCode(hashToken(code), {
-    clientId: request.clientId,
-    memberId: params.memberId,
-    redirectUri: request.redirectUri,
-    codeChallenge: request.codeChallenge,
-    expiresAt: selectCodeExpiry(params.now),
+  const decided = await decideAssistantConsent({
+    isAccepted: params.decision === 'allow',
+    oauthQuery: params.oauthQuery,
+    headers: params.headers,
   });
-  return {
-    kind: 'decided',
-    redirectTo: buildRedirectLocation(request.redirectUri, { code, state: request.state }),
-  };
+  if (decided.kind === 'refused') return { kind: 'invalid-authorization-request' };
+  return decided;
 }
 
-export async function listAssistantGrants(memberId: string): Promise<AssistantGrantSummary[]> {
-  return await listGrantsOfMember(memberId);
+export async function listAssistantGrants(
+  memberId: string,
+  now: Date,
+): Promise<AssistantGrantSummary[]> {
+  const rows = await listGrantsOfMember(memberId, now);
+  return rows.map((row) => summarizeAssistantGrant(row, now));
 }
 
 export type GrantRevocationOutcome = { kind: 'revoked' } | { kind: 'assistant-grant-not-found' };
@@ -203,4 +238,36 @@ export async function deleteAssistantStateOfDeletedMember(
   memberId: string,
 ): Promise<void> {
   await deleteAssistantStateOfMemberWithin(executor, memberId);
+}
+
+export type BearerVerdict =
+  | { kind: 'authenticated'; memberId: string }
+  | { kind: 'refused'; challenge: string };
+
+async function recordGrantUse(token: string, now: Date): Promise<void> {
+  const use = await findGrantUseOfAccessToken(hashTokenHex(token));
+  if (use === null || !isLastUseStale(use.lastUsedAt, now)) return;
+  try {
+    await recordGrantUseAt(use.consentId, now);
+  } catch (error) {
+    if (!isConflictAbort(error)) throw error;
+    addWideEventFields({ 'oauth.last_use_conflict_grant_id': use.consentId });
+  }
+}
+
+// @FollowsBlueprint service-clock-injected
+export async function authenticateAccessToken(
+  authorization: string | undefined,
+  now: Date,
+): Promise<BearerVerdict> {
+  const refused: BearerVerdict = {
+    kind: 'refused',
+    challenge: buildBearerChallenge(readAuthorizationServerIssuer()),
+  };
+  const token = readBearerToken(authorization);
+  if (token === null) return refused;
+  const memberId = await findMemberOfAccessToken(token, now);
+  if (memberId === null) return refused;
+  await recordGrantUse(token, now);
+  return { kind: 'authenticated', memberId };
 }

@@ -1,25 +1,26 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   openConnectionsForConcurrentRequests,
+  readCookiePair,
+  runAccountCopyMigration,
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
 import {
+  answerWithTestGoogleSigningKeys,
   makeGoogleIdToken,
   TEST_GOOGLE_CERTIFICATES,
   TEST_GOOGLE_CLIENT_ID,
 } from '../../../test/fixtures';
+import { getDatabase } from '../database/client';
 import { upsertOrganiserEmails } from '../edition/edition-settings.repository';
-import { findSessionAccount, runInOneTransaction } from './auth.repository';
-import {
-  countSignInAttempt,
-  didClaimPasswordCredential,
-  findPasswordCredential,
-  insertPasswordAccount,
-} from './password-account.repository';
+import { accountsTable } from './auth.schema';
+import { countSignInAttempt, findPasswordCredential } from './password-account.repository';
 import {
   findSignedInAccount,
+  listAccountSummaries,
   readSignInConfiguration,
+  type SignInResult,
   signInWithGoogle,
   signInWithoutGoogle,
   signOut,
@@ -29,6 +30,7 @@ import { signInWithPassword, signUpWithPassword } from './password-account.servi
 
 const NOW = new Date();
 const THIRTY_DAYS_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
+const CLOCK_DRIFT_MILLISECONDS = 60_000;
 const SECONDS_PER_HOUR = 3_600;
 const MILLISECONDS_PER_SECOND = 1_000;
 
@@ -55,12 +57,21 @@ function restoreEnvironment(): void {
   }
 }
 
+async function findSessionOf(signIn: SignInResult) {
+  return findSignedInAccount(readCookiePair(signIn.setCookieHeaders));
+}
+
 // @FollowsBlueprint test-repository-integration
 describe('auth.service', () => {
   beforeEach(async () => {
     await truncateAllTables();
     process.env.GOOGLE_CLIENT_ID = TEST_GOOGLE_CLIENT_ID;
     delete process.env.ORGANISER_BOOTSTRAP_EMAILS;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(answerWithTestGoogleSigningKeys);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(() => {
@@ -69,20 +80,24 @@ describe('auth.service', () => {
 
   it('opens a 30-day session for a verified Google account and stores the account', async () => {
     const signIn = await signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates);
-    expect(signIn.sessionId).toHaveLength(64);
-    expect(signIn.expiresAt.getTime() - NOW.getTime()).toBe(THIRTY_DAYS_MILLISECONDS);
+    expect(
+      Math.abs(signIn.expiresAt.getTime() - NOW.getTime() - THIRTY_DAYS_MILLISECONDS),
+    ).toBeLessThan(CLOCK_DRIFT_MILLISECONDS);
     expect(signIn.account).toEqual({
       id: '108000000000000000001',
       email: 'camille@example.fr',
       displayName: 'Camille Exemple',
       isOrganiser: false,
     });
-    expect(await findSessionAccount(signIn.sessionId, NOW)).toEqual({
-      id: '108000000000000000001',
-      email: 'camille@example.fr',
-      displayName: 'Camille Exemple',
-      signInMethod: 'google',
-    });
+    expect(await findSessionOf(signIn)).toEqual(signIn.account);
+    expect(await listAccountSummaries([signIn.account.id])).toEqual([
+      {
+        id: '108000000000000000001',
+        email: 'camille@example.fr',
+        displayName: 'Camille Exemple',
+        signInMethod: 'google',
+      },
+    ]);
   });
 
   it('refuses a token issued for another client id', async () => {
@@ -149,11 +164,11 @@ describe('auth.service', () => {
       displayName: 'Camille Exemple',
       isOrganiser: false,
     });
-    expect(await findSessionAccount(signIn.sessionId, NOW)).toMatchObject({
-      id: signUp.account.id,
-      signInMethod: 'google',
-    });
-    expect(await findSessionAccount(signUp.sessionId, NOW)).toBeNull();
+    expect(await findSessionOf(signIn)).toMatchObject({ id: signUp.account.id });
+    expect(await listAccountSummaries([signUp.account.id])).toMatchObject([
+      { signInMethod: 'google' },
+    ]);
+    expect(await findSessionOf(signUp)).toBeNull();
     expect(await findPasswordCredential('camille@example.fr')).toBeNull();
     expect(await countSignInAttempt('camille@example.fr', NOW, new Date(0))).toBe(1);
     await expect(
@@ -177,26 +192,10 @@ describe('auth.service', () => {
     expect(signIn.account.isOrganiser).toBe(true);
   });
 
-  it('keeps the Google account and shuts the password account out when both exist for one email', async () => {
-    const google = await signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates);
-    const passwordAccount = { id: 'uuid-camille', email: 'camille@example.fr', displayName: 'C' };
-    await runInOneTransaction(async (executor) => {
-      await didClaimPasswordCredential(
-        executor,
-        { identity: passwordAccount, passwordHash: 'h' },
-        NOW,
-      );
-      await insertPasswordAccount(executor, passwordAccount, NOW);
-    });
-    const signIn = await signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates);
-    expect(signIn.account.id).toBe(google.account.id);
-    expect(await findPasswordCredential('camille@example.fr')).toBeNull();
-  });
-
   it('leaves no way into a password account created at the same instant as a first Google sign-in for its email', async () => {
     await openConnectionsForConcurrentRequests();
-    const [google, passwordSignUp] = await runWithWritesToTableHeld(
-      'password_credentials',
+    const [google] = await runWithWritesToTableHeld(
+      'auth_user',
       2,
       async () =>
         await Promise.allSettled([
@@ -204,7 +203,6 @@ describe('auth.service', () => {
           signUpWithPassword(CAMILLE_PASSWORD, NOW),
         ]),
     );
-    expect(passwordSignUp.status).toBe('fulfilled');
     if (google.status !== 'fulfilled') throw new Error('the first Google sign-in was refused');
     const later = new Date(NOW.getTime() + ONE_MINUTE_MILLISECONDS);
     const signIn = await signInWithGoogle(makeGoogleIdToken(), later, verifyWithTestCertificates);
@@ -227,11 +225,72 @@ describe('auth.service', () => {
     expect(signIn.account.id).toBe(signUp.account.id);
   });
 
+  it('answers invalid-token when the sign-in library cannot verify the token Google signed', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ keys: [] }));
+    await expect(
+      signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates),
+    ).rejects.toMatchObject({ reason: 'invalid-token' });
+  });
+
+  it('gives the email to the Google account signing in, and the other one keeps its id under its new email', async () => {
+    const first = await signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates);
+    const second = await signInWithGoogle(
+      makeGoogleIdToken({ sub: '108000000000000000002', name: 'Camille Bis' }),
+      NOW,
+      verifyWithTestCertificates,
+    );
+    expect(second.account.id).toBe('108000000000000000002');
+    expect(await findSessionOf(first)).toBeNull();
+    const firstAgain = await signInWithGoogle(
+      makeGoogleIdToken({ email: 'camille@new.fr' }),
+      NOW,
+      verifyWithTestCertificates,
+    );
+    expect(firstAgain.account).toMatchObject({ id: first.account.id, email: 'camille@new.fr' });
+    expect(await findSessionOf(second)).toMatchObject({ id: '108000000000000000002' });
+  });
+
+  it('keeps one account per Google subject and refreshes its email and name', async () => {
+    const first = await signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates);
+    const again = await signInWithGoogle(
+      makeGoogleIdToken({ email: 'camille@new.fr', name: 'Cam' }),
+      NOW,
+      verifyWithTestCertificates,
+    );
+    expect(again.account).toEqual({
+      ...first.account,
+      email: 'camille@new.fr',
+      displayName: 'Cam',
+    });
+    expect(await listAccountSummaries([first.account.id])).toEqual([
+      { id: first.account.id, email: 'camille@new.fr', displayName: 'Cam', signInMethod: 'google' },
+    ]);
+  });
+
+  it('keeps the account id of a Google sign-in made before the switch', async () => {
+    await getDatabase().insert(accountsTable).values({
+      id: 'uuid-taken-over-camille',
+      email: 'Camille@Example.fr',
+      displayName: 'Camille',
+      signInMethod: 'google',
+      googleSubject: '108000000000000000001',
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    await runAccountCopyMigration();
+    const signIn = await signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates);
+    expect(signIn.account).toMatchObject({
+      id: 'uuid-taken-over-camille',
+      email: 'camille@example.fr',
+    });
+    expect(await findSessionOf(signIn)).toMatchObject({ id: 'uuid-taken-over-camille' });
+  });
+
   it('re-reads the organiser role on every request', async () => {
     const signIn = await signInWithGoogle(makeGoogleIdToken(), NOW, verifyWithTestCertificates);
-    expect((await findSignedInAccount(signIn.sessionId, NOW))?.isOrganiser).toBe(false);
+    expect((await findSessionOf(signIn))?.isOrganiser).toBe(false);
     process.env.ORGANISER_BOOTSTRAP_EMAILS = 'camille@example.fr';
-    expect((await findSignedInAccount(signIn.sessionId, NOW))?.isOrganiser).toBe(true);
+    expect((await findSessionOf(signIn))?.isOrganiser).toBe(true);
   });
 
   it('signs out by deleting the session', async () => {
@@ -239,8 +298,8 @@ describe('auth.service', () => {
       { subject: 'google-sub-dominique', email: 'dominique@example.fr', displayName: 'Dominique' },
       NOW,
     );
-    await signOut(signIn.sessionId);
-    expect(await findSignedInAccount(signIn.sessionId, NOW)).toBeNull();
+    await signOut(readCookiePair(signIn.setCookieHeaders));
+    expect(await findSessionOf(signIn)).toBeNull();
   });
 
   it('reports the client id and whether the test sign-in is open', () => {

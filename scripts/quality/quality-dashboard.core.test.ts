@@ -884,7 +884,13 @@ describe('readSnapshot', () => {
       secretScanning: 0,
       ci: { runs: [CI_RUN] },
     };
-    expect(() => readSnapshot({ ...valid, secretScanning: -1 })).toThrow();
+    expect(() => readSnapshot({ ...valid, secretScanning: -1 })).toThrow(
+      /^the snapshot is malformed at secretScanning \(.+\)$/,
+    );
+    expect(() => readSnapshot(3)).toThrow(/^the snapshot is malformed at the file \(.+\)$/);
+    expect(() => readSnapshot({ ...valid, secretScanning: -1, ci: 3 })).toThrow(
+      /secretScanning \(.+\), ci \(.+\)$/,
+    );
     expect(() => readSnapshot({ ...valid, sentry: { unavailable: '' } })).toThrow();
     expect(() =>
       readSnapshot({

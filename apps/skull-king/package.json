@@ -38,7 +38,6 @@
     "@sentry/aws-serverless": "catalog:",
     "@sentry/react": "catalog:",
     "@simplewebauthn/browser": "catalog:",
-    "@simplewebauthn/server": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",

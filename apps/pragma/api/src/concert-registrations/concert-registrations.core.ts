@@ -1,8 +1,8 @@
+import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
 import type { z } from 'zod';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { mintBallotToken } from '../audience/ballot-token.utils';
 import { parisCalendarDayOf, parisInstantAt } from '../helpers/paris-time/paris-time.core';
-import { hashToken } from '../oauth/token.core';
 import {
   type AllowedPosterContentType,
   type MemberNameView,
@@ -28,7 +28,7 @@ export function encodeEditToken(randomBytes: Uint8Array): string {
 }
 
 export function hashEditToken(editToken: string): string {
-  return hashToken(editToken);
+  return hashTokenHex(editToken);
 }
 
 // @FollowsBlueprint core-decision

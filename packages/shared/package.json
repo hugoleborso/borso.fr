@@ -11,7 +11,16 @@
     "./http/client-address": "./http/client-address.environment.ts",
     "./notifications/web-push": "./notifications/web-push.adapter.ts",
     "./notifications/web-push-outcome": "./notifications/web-push.core.ts",
-    "./build/browser-floor": "./build/browser-floor.config.ts"
+    "./build/browser-floor": "./build/browser-floor.config.ts",
+    "./account-handling/account-handling": "./account-handling/account-handling.adapter.ts",
+    "./account-handling/account-handling-schema": "./account-handling/account-handling.schema.ts",
+    "./account-handling/oauth-resource": "./account-handling/oauth-resource.repository.ts",
+    "./account-handling/oauth-bearer": "./account-handling/oauth-bearer.repository.ts",
+    "./account-handling/login-identifier": "./account-handling/login-identifier.utils.ts",
+    "./account-handling/account-handling-error": "./account-handling/account-handling-error.utils.ts",
+    "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts",
+    "./account-handling/oauth-request": "./account-handling/oauth-request.adapter.ts",
+    "./account-handling/token-hash": "./account-handling/token-hash.utils.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -22,6 +31,11 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "catalog:",
+    "@better-auth/passkey": "catalog:",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
+    "postgres": "catalog:",
     "web-push": "catalog:",
     "zod": "catalog:zod4"
   },

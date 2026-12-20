@@ -1,5 +1,6 @@
 import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { authUserBaseColumns } from '@borso/shared/account-handling/account-handling-schema';
 import {
   MAXIMUM_DISPLAY_NAME_LENGTH,
   MAXIMUM_EMAIL_LENGTH,
@@ -48,6 +49,17 @@ export const passwordSignInFailuresTable = pgTable('password_sign_in_failures', 
   attemptCount: integer('attempt_count').notNull(),
   windowStartedAt: timestamp('window_started_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
+
+// @FollowsBlueprint schema-dsql-constraints
+export const authUserTable = pgTable('auth_user', {
+  ...authUserBaseColumns(),
+  email: text('email').notNull().unique(),
+  mustChoosePassword: boolean('must_choose_password').default(false).notNull(),
+});
+
+export const GOOGLE_PROVIDER_ID = 'google';
+
+export const PASSWORD_PROVIDER_ID = 'credential';
 
 const MAXIMUM_ID_TOKEN_LENGTH = 4_096;
 

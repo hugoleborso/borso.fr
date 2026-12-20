@@ -1,4 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
+import { authUserBaseColumns } from '@borso/shared/account-handling/account-handling-schema';
 import { customType, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { rejectInvalidInput } from '../helpers/validation/invalid-input.hook';
@@ -31,6 +32,11 @@ export const sessionTable = pgTable('session', {
   id: text('id').primaryKey(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+});
+
+export const authUserTable = pgTable('auth_user', {
+  ...authUserBaseColumns(),
+  login: text('login').notNull().unique(),
 });
 
 export const authAttemptTable = pgTable('auth_attempt', {

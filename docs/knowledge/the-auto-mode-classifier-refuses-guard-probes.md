@@ -6,10 +6,12 @@ triggers:
   output:
     - 'denied by the Claude Code auto mode classifier'
     - 'Auto-Mode Bypass'
+    - 'a hook then changed it'
     - 'isolation:worktree has been denied'
     - 'Production Reads'
     - 'Undermining Oversight'
     - 'Cloud Storage Mass Delete'
+    - 'Destructive or Unwanted Actions'
   commands:
     - 'db-read\.sh'
     - 'db:read'
@@ -115,6 +117,15 @@ default mode starts a subagent without asking. So such a rule does nothing in
 either mode, and PR #510's sweep removed both. `autoMode.allow` is not read
 from `.claude/settings.json` either (<https://code.claude.com/docs/en/auto-mode-config.md>).
 
+On PR #495's session it came back a third time, on
+`git push --force-with-lease` of a branch whose pull request had merged, sent
+with `| tail -4` (measured, that transcript on 2026-12-19 at 15:32 UTC). Auto
+mode flagged the force push, `no-swallowed-push` added `set -o pipefail`, and
+the call was refused as one nothing had reviewed. The message does not say
+which of the two caused it. Send the push alone on its line, with no pipe, so
+no hook rewrites it. A merged branch is not reused: start a new one, as
+[`designated-branch-was-a-merged-pr-head`](../dantotsus/designated-branch-was-a-merged-pr-head.md) says.
+
 ## A session can refuse every worktree agent for good
 
 On PR #518, the session's second `Agent` call with `isolation: "worktree"`
@@ -153,6 +164,22 @@ policy `AI-Dev-ReadOnly-prod-agent-readers` allowing `lambda:InvokeFunction`
 on the four readers, attach it to `AI-Dev-ReadOnly`, and delete the inline
 `Prod-db-read`?"*. `docs/operator-backlog/README.md` asks for that question in its
 rules.
+
+## It can refuse the kaizen self-merge CLAUDE.md allows
+
+On 2026-12-19, the session that shipped PR #527 ran
+`gh api -X PUT repos/hugoleborso/borso.fr/pulls/527/merge` on a green
+`kaizen` pull request whose `deploy-fanout.ts` printed no application. Auto
+mode refused it as « Destructive or Unwanted Actions » (measured, that
+branch's friction log at 11:51 UTC). The operator then granted the exact
+command. CLAUDE.md's standing exception for kaizen merges is repository text,
+and the classifier did not let it stand in for the operator's word in that
+session. Earlier kaizen merges went through without a refusal logged
+(`grep -rh classifier docs/kaizen/`, this session, finds this one only).
+
+When it happens, ask the operator once, naming the pull request and the
+command, as for an IAM write. Do not reword the merge or route it through
+another tool.
 
 ## What does not work
 

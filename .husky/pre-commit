@@ -218,10 +218,13 @@ fi
 
 # Blueprint annotations and the convention baseline, whenever source changed.
 # Each refuses something a person did: an annotation naming no blueprint, a
-# question the tree had already answered being answered a second way.
-blueprint_scope='^. ([^ ]*\.(js|jsx|ts|tsx|mjs|cjs)|\.claude/skills/blueprint/.*)$'
+# question the tree had already answered being answered a second way, a new
+# file under apps/ with no `@FollowsBlueprint` in a layer whose files mostly
+# carry one. The last reads the staged additions, with renames detected, so a
+# moved file is not a new one. See scripts/blueprints/new-file-markers.core.ts.
+blueprint_scope='^. [^ ]*\.(js|jsx|ts|tsx|mjs|cjs)$'
 queue_node_check blueprint-index "$blueprint_scope" \
-  .claude/skills/blueprint/blueprint-indexing.ts --check
+  scripts/blueprints/blueprint-indexing.ts --check
 queue_node_check convention-drift "$blueprint_scope" \
   scripts/standards/convention-drift.ts --check
 
@@ -259,6 +262,12 @@ queue_node_check single-resolutions '^. (pnpm-lock\.yaml|scripts/dependencies/)'
 queue_node_check pr-body-template '^. (\.claude/skills/open-pr/template\.md|scripts/pr/)' \
   scripts/pr/check-pr-body.ts .claude/skills/open-pr/template.md
 
+# A skill is loaded whole, so its SKILL.md holds 5000 characters at most. The
+# limit lives in scripts/docs/skill-size.core.ts, and a vendored skill, whose
+# folder holds a PROVENANCE.md, is not read.
+queue_node_check skill-size '^. (\.claude/skills/[^/]+/(SKILL|PROVENANCE)\.md|scripts/docs/skill-size)' \
+  scripts/docs/check-skill-size.ts
+
 # A document that links a file which is not there. `--staged` reads the staged
 # documents and every document naming a path the commit removes; a link to a
 # generated, gitignored report is judged in ci.yml, after the generators run,
@@ -268,8 +277,12 @@ queue_node_check doc-links '\.md$|^D ' scripts/docs/check-doc-links.ts --staged
 
 launch_node_checks
 
-# DSQL compatibility of staged migration SQL. Rung-2 eradication of
-# docs/dantotsus/dsql-alter-table-only-add-column.md.
+# DSQL compatibility of staged migration SQL: AWS's @aws/dsql-lint, then the
+# local checks for what it passes. Rung-2 eradication of
+# docs/dantotsus/dsql-alter-table-only-add-column.md; the split is
+# docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md.
+run_check_on_files migration-sql-dsql-lint 'api/src/database/migrations/.*\.sql$' \
+  node --import ./scripts/typescript-resolve.mjs scripts/check-migration-sql-dsql-lint.ts
 run_check_on_files migration-sql 'api/src/database/migrations/.*\.sql$' \
   scripts/check-migration-sql-dsql-compat.sh
 

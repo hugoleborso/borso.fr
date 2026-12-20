@@ -2,24 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
-import { insertPasskey } from '../auth/credentials.repository';
+import { givePasskey } from '../../../test/passkey-utils';
 
 const passkeysSchema = z.object({
   passkeys: z.array(z.object({ id: z.guid(), label: z.string() })),
 });
-
-async function givePasskey(memberId: string): Promise<string> {
-  const passkey = await insertPasskey({
-    memberId,
-    credentialId: `key-of-${memberId}`,
-    publicKey: Buffer.from([1, 2, 3]),
-    signCounter: 0,
-    transports: 'internal',
-    label: 'iPhone',
-    createdAt: new Date(),
-  });
-  return passkey.id;
-}
 
 const signedInMemberSchema = z.object({
   memberId: z.guid(),

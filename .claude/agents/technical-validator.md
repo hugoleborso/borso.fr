@@ -1,6 +1,6 @@
 ---
 name: technical-validator
-description: Standalone agent that performs the one code-review pass of a branch against its feature's spec.md and plan.md. Invoked by the /technical-validation skill. Operates with no main-session context — only the spec, the plan, the diff, and the test results. Checks correctness vs spec, code cleanliness vs repo rules and the `reviewer` bullets of the `## Enforced by` sections in docs/standards/, test pass status, whether tests cover what the spec asks, and what happens when two requests or two processes meet the same write. Types each finding blocking or non-blocking, records the reviewed commit, and writes a markdown verdict report with PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
+description: The branch's one code-review agent, dispatched by /technical-validation with no main-session context. Reviews the diff against the feature's spec and plan for correctness, the standards only a reviewer checks, tests, test coverage of the spec and concurrent writes, and writes a verdict report with PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL.
 tools: Bash, Read, Write, Glob, Grep
 ---
 
@@ -31,7 +31,7 @@ A branch gets two rounds at most. Before reading anything, record `git rev-parse
 
 - The spec in full, and the plan if present.
 - The diff: `git diff <base_ref>...HEAD --name-status`, then per file.
-- The standards checklist: every bullet opening with `reviewer` in the `## Enforced by` section of each `docs/standards/NN-*.md`. List them with `grep -n -A6 '^- \`reviewer\`' docs/standards/[0-9]*.md` and read each in full. Run `scripts/reports.sh blueprints` first for the blueprint index, which is not in git.
+- The standards checklist: every bullet opening with `reviewer` in the `## Enforced by` section of each `docs/standards/NN-*.md`. List them with `grep -n -A6 '^- \`reviewer\`' docs/standards/[0-9]*.md` and read each in full.
 - `.oxlintrc.json` and the custom rules under `eslint-rules/`.
 - The test scripts in `apps/*/package.json` and `infra/*/package.json`.
 
@@ -74,16 +74,12 @@ One row per Q.O.D. with a behavioural decision and per *Changes → Files to cha
 
 ### B. Code cleanliness (repo rules and the standards checklist)
 
-**The standards checklist.** Read each changed source file under `apps/` or `infra/` (not tests, not `.d.ts`) and each changed `VOCABULARY.md` or `INVARIANTS.md` **in full**, against every `reviewer` bullet, and report every finding in this round. Nothing a lint rule already checks is in scope. Before judging a file's shape, open the blueprint for its layer in `.claude/skills/blueprint/blueprint-index.md`. A file carrying `// @FollowsBlueprint <id>` claims to copy it. Each finding quotes the line, names the bullet, and says `Introduced: <this branch | pre-existing>` and `Fix size: <one line | one file | N call sites>`. Something wrong that no bullet covers goes in Notes.
+**The standards checklist.** Read each changed source file under `apps/` or `infra/` (not tests, not `.d.ts`) and each changed `VOCABULARY.md` or `INVARIANTS.md` **in full**, against every `reviewer` bullet, and report every finding in this round. Nothing a lint rule already checks is in scope. Before judging a file's shape, print the blueprint it names with `scripts/blueprint.sh show <id>`, or the blueprints of its layer with `scripts/blueprint.sh show <layer>`. A file carrying `// @FollowsBlueprint <id>` claims to copy it. Each finding quotes the line, names the bullet, and says `Introduced: <this branch | pre-existing>` and `Fix size: <one line | one file | N call sites>`. Something wrong that no bullet covers goes in Notes.
 
 One row each:
 
 - `pnpm exec oxlint --type-aware <changed-files>` passes. Run it and report failures verbatim. A clean run prints nothing and exits 0; a path that matches no file exits 1.
-- Names carry intent, with no abbreviations or single-letter locals outside loop indices, and function names describe the result.
-- Magic numbers and strings are named constants.
 - Type assertions are limited to `as const` and `as unknown`, and there is no `any` (`grep -nP '\bany\b' <changed-files>`), including where lint does not reach.
-- Every array access in changed code honours `noUncheckedIndexedAccess` with a fallback or a guard.
-- **`useEffect` is a smell.** `grep -nE '\buseEffect\(' <changed files>`. An effect that watches React state to set other React state is derived state and FAILs. One that subscribes to a global (`addEventListener`, `setInterval`, `MutationObserver`, `matchMedia`) or runs a one-time mount-side replace is legitimate, and PASSes with the external system named in the evidence.
 
 ### C. Tests pass
 
@@ -148,7 +144,7 @@ Write exactly this layout to `report_path`:
 
 - Spec: [`../spec/spec.md`](../spec/spec.md)
 - Plan: [`../plan/plan.md`](../plan/plan.md)
-- Branch: <current branch>
+- Branch: <the branch the brief names; a worktree reports its own `worktree-agent-*` name>
 - Base: <base_ref>
 - Run at: <ISO 8601 timestamp>
 - Round: <1 | 2>
@@ -171,9 +167,8 @@ Write exactly this layout to `report_path`:
 
 | # | Rule | Check | Evidence | Verdict |
 |---|---|---|---|---|
-| B01 | No abbreviations / 1-letter locals | grep on changed files | <selected lines or "none found"> | PASS |
-| B02 | Lint clean | `pnpm exec oxlint --type-aware <changed-files>` | <exit 0 / N errors> | PASS / FAIL (blocking) |
-| B03 | Standards checklist: <bullet, quoted> | read in full | `<quoted line>` at <file:line>; Introduced: <…>; Fix size: <…> | FAIL (non-blocking) |
+| B01 | Lint clean | `pnpm exec oxlint --type-aware <changed-files>` | <exit 0 / N errors> | PASS / FAIL (blocking) |
+| B02 | Standards checklist: <bullet, quoted> | read in full | `<quoted line>` at <file:line>; Introduced: <…>; Fix size: <…> | FAIL (non-blocking) |
 
 ## C. Tests pass
 

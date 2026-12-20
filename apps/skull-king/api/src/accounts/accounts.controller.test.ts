@@ -1,11 +1,15 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { pirateAvatarSchema, suggestAvatar } from '@domain/pirate-avatar.core';
 import {
+  copyAccountsIntoAccountHandling,
   countRows,
   holdGameRow,
   holdWritesToTable,
+  readRows,
   runWritersWhileHeld,
+  seedLegacyMember,
   truncateAllTables,
 } from '../../../test/database-utils';
 import {
@@ -18,37 +22,43 @@ import {
   TABLE_OF_FOUR,
   writeEntry,
 } from '../../../test/game-utils';
+import {
+  createSoftwareAuthenticator,
+  type KeyAlgorithm,
+  type SoftwareAuthenticator,
+} from '../../../test/software-authenticator';
 
-const issued = { challenges: 0 };
-
-vi.mock('@simplewebauthn/server', () => ({
-  generateRegistrationOptions: () => {
-    issued.challenges += 1;
-    return Promise.resolve({ challenge: `registration-${issued.challenges}` });
-  },
-  generateAuthenticationOptions: () => {
-    issued.challenges += 1;
-    return Promise.resolve({ challenge: `sign-in-${issued.challenges}` });
-  },
-  verifyRegistrationResponse: (input: { response: { id: string } }) =>
-    Promise.resolve({
-      verified: true,
-      registrationInfo: {
-        credential: { id: input.response.id, publicKey: new Uint8Array([1, 2, 3]), counter: 0 },
-      },
-    }),
-  verifyAuthenticationResponse: () =>
-    Promise.resolve({ verified: true, authenticationInfo: { newCounter: 1 } }),
-}));
-
+const RELYING_PARTY_ID = 'localhost';
 const SITE_ORIGIN = 'http://localhost:5178';
-const SESSION_COOKIE = /skull_king_session=([^;]*)/u;
+const SESSION_COOKIE_NAME = 'skull_king_session';
+const SESSION_LIFETIME_MILLISECONDS = 30 * 86_400_000;
+const CHALLENGE_LIFETIME_MILLISECONDS = 300_000;
+const CHALLENGE_ISSUED_AT = Date.parse('2026-11-22T20:00:00.000Z');
+const LEGACY_REGISTERED_AT = new Date('2026-11-23T20:00:00.000Z');
+
+function isSignedWith(setCookie: string, secret: string): boolean {
+  const encodedValue = setCookie.split(';')[0]?.split('=').slice(1).join('=') ?? '';
+  const value = decodeURIComponent(encodedValue);
+  const separator = value.lastIndexOf('.');
+  const signature = createHmac('sha256', secret).update(value.slice(0, separator)).digest('base64');
+  return separator > 0 && value.slice(separator + 1) === signature;
+}
+
+async function loadColdAccountHandling() {
+  vi.resetModules();
+  return await import('./account-handling.adapter');
+}
 
 const accountSchema = z
   .object({ id: z.string(), name: z.string(), icon: z.string(), color: z.string() })
   .strict();
 const accountEnvelopeSchema = z.object({ account: accountSchema.nullable() }).strict();
-const optionsEnvelopeSchema = z.object({ options: z.object({ challenge: z.string() }) });
+const optionsEnvelopeSchema = z.object({
+  options: z.object({
+    challenge: z.string(),
+    authenticatorSelection: z.object({ residentKey: z.string() }).optional(),
+  }),
+});
 const myGamesSchema = z
   .object({
     games: z.array(
@@ -76,21 +86,33 @@ const myGamesSchema = z
     ),
   })
   .strict();
+const counterRowsSchema = z.array(z.object({ counter: z.number() }));
+const usernameRowsSchema = z.array(z.object({ username: z.string() }));
+const wideEventSchema = z.looseObject({
+  'account.sign_in_failed': z.string().optional(),
+  'account.credential_copied': z.boolean().optional(),
+});
 
-function browserResponse(credentialId: string, challenge: string) {
-  const clientDataJSON = Buffer.from(JSON.stringify({ challenge })).toString('base64url');
-  return {
-    id: credentialId,
-    rawId: credentialId,
-    type: 'public-key',
-    response: { clientDataJSON },
-  };
+interface Ceremony {
+  readonly challenge: string;
+  readonly residentKey: string | undefined;
+  readonly cookie: string;
+}
+
+function readCookies(response: Response): string {
+  return response.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(';')[0] ?? '')
+    .filter((cookie) => !cookie.endsWith('='))
+    .join('; ');
 }
 
 function readSessionCookie(response: Response): string {
-  const value = SESSION_COOKIE.exec(response.headers.get('set-cookie') ?? '')?.[1];
-  if (value === undefined || value.length === 0) throw new Error('no session cookie was set');
-  return `skull_king_session=${value}`;
+  const session = readCookies(response)
+    .split('; ')
+    .find((cookie) => cookie.startsWith(`${SESSION_COOKIE_NAME}=`));
+  if (session === undefined) throw new Error('no session cookie was set');
+  return session;
 }
 
 async function readAccount(response: Response) {
@@ -98,35 +120,82 @@ async function readAccount(response: Response) {
   return accountEnvelopeSchema.parse(body).account;
 }
 
-async function askForOptions(path: string, body: unknown = {}): Promise<string> {
+async function startCeremony(path: string, body: unknown = {}): Promise<Ceremony> {
   const response = await request('POST', path, body);
   const envelope: unknown = await response.json();
-  return optionsEnvelopeSchema.parse(envelope).options.challenge;
+  const { options } = optionsEnvelopeSchema.parse(envelope);
+  return {
+    challenge: options.challenge,
+    residentKey: options.authenticatorSelection?.residentKey,
+    cookie: readCookies(response),
+  };
 }
 
-async function register(credentialId: string, name = 'Hugo') {
-  const challenge = await askForOptions('/api/accounts/registration/options', { name });
-  const response = await request('POST', '/api/accounts/registration', {
-    name,
-    icon: 'skull',
-    color: 'gold',
-    response: browserResponse(credentialId, challenge),
-  });
-  return { response, cookie: readSessionCookie(response) };
-}
-
-function registrationAnswering(challenge: string, credentialId: string, name: string) {
+function registrationAnswering(
+  ceremony: Ceremony,
+  authenticator: SoftwareAuthenticator,
+  name: string,
+) {
   return async () =>
-    await request('POST', '/api/accounts/registration', {
-      name,
-      icon: 'skull',
-      color: 'gold',
-      response: browserResponse(credentialId, challenge),
-    });
+    await request(
+      'POST',
+      '/api/accounts/registration',
+      {
+        name,
+        icon: 'skull',
+        color: 'gold',
+        response: authenticator.register(ceremony.challenge, SITE_ORIGIN),
+      },
+      { cookie: ceremony.cookie, origin: SITE_ORIGIN },
+    );
 }
 
-const CHALLENGE_LIFETIME_MILLISECONDS = 120_000;
-const CHALLENGE_ISSUED_AT = Date.parse('2026-11-22T20:00:00.000Z');
+async function register(
+  name = 'Hugo',
+  authenticator = createSoftwareAuthenticator(RELYING_PARTY_ID),
+) {
+  const ceremony = await startCeremony('/api/accounts/registration/options', { name });
+  const response = await registrationAnswering(ceremony, authenticator, name)();
+  return { response, cookie: readSessionCookie(response), authenticator };
+}
+
+async function signIn(authenticator: SoftwareAuthenticator): Promise<Response> {
+  const ceremony = await startCeremony('/api/accounts/sign-in/options');
+  return await request(
+    'POST',
+    '/api/accounts/sign-in',
+    { response: authenticator.authenticate(ceremony.challenge, SITE_ORIGIN) },
+    { cookie: ceremony.cookie, origin: SITE_ORIGIN },
+  );
+}
+
+async function readCounter(credentialId: string): Promise<number | undefined> {
+  const rows = await readRows('SELECT counter FROM auth_passkey WHERE credential_id = $1', [
+    credentialId,
+  ]);
+  return counterRowsSchema.parse(rows)[0]?.counter;
+}
+
+function signCookieAsBeforeTheSwitch(accountId: string, hmacKey: Buffer, nowMillis: number) {
+  const sessionClaims = Buffer.from(
+    JSON.stringify({
+      accountId,
+      issuedAt: nowMillis,
+      expiresAt: nowMillis + SESSION_LIFETIME_MILLISECONDS,
+    }),
+  ).toString('base64url');
+  const signature = createHmac('sha256', hmacKey).update(sessionClaims).digest('base64url');
+  return `${SESSION_COOKIE_NAME}=${sessionClaims}.${signature}`;
+}
+
+function readWideEvents(written: readonly unknown[][]) {
+  return written
+    .map((call) => call[0])
+    .filter((chunk): chunk is string => typeof chunk === 'string')
+    .flatMap((chunk) => chunk.split('\n'))
+    .filter((line) => line.startsWith('{'))
+    .map((line) => wideEventSchema.parse(JSON.parse(line)));
+}
 
 async function readMyGames(cookie: string) {
   const response = await request('GET', '/api/accounts/me/games', undefined, { cookie });
@@ -142,122 +211,202 @@ async function waitForTheClockToMove(): Promise<void> {
 
 // @FollowsBlueprint test-back-e2e
 describe('passkey accounts, end to end', () => {
-  beforeAll(() => {
-    process.env.WEBAUTHN_RELYING_PARTY_ID = 'localhost';
-    process.env.WEBAUTHN_ORIGIN = SITE_ORIGIN;
-  });
-
-  afterAll(() => {
-    delete process.env.WEBAUTHN_RELYING_PARTY_ID;
-    delete process.env.WEBAUTHN_ORIGIN;
-  });
-
   beforeEach(async () => {
     await truncateAllTables();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('creates an account with a passkey and signs it in with a lasting, cross-site cookie', async () => {
-    const { response, cookie } = await register('credential-1');
-    const setCookie = response.headers.get('set-cookie') ?? '';
+    const { response, cookie } = await register();
+    const setCookie = response.headers.getSetCookie().join('\n');
+    const account = await readAccount(response);
 
     expect(response.status).toBe(201);
-    expect(await readAccount(response)).toMatchObject({
-      name: 'Hugo',
-      icon: 'skull',
-      color: 'gold',
-    });
-    expect(setCookie).toMatch(/HttpOnly/iu);
-    expect(setCookie).toMatch(/Secure/iu);
-    expect(setCookie).toMatch(/SameSite=None/iu);
-    expect(setCookie).toMatch(/Max-Age=2592000/iu);
-    expect(setCookie).toMatch(/Path=\//iu);
+    expect(account).toMatchObject({ name: 'Hugo', icon: 'skull', color: 'gold' });
+    expect(setCookie).toMatch(/skull_king_session=[^;]+;.*HttpOnly/iu);
+    expect(setCookie).toMatch(/skull_king_session=[^;]+;.*Secure/iu);
+    expect(setCookie).toMatch(/skull_king_session=[^;]+;.*SameSite=None/iu);
+    expect(setCookie).toMatch(/skull_king_session=[^;]+;.*Max-Age=2592000/iu);
+    expect(setCookie).toMatch(/skull_king_session=[^;]+;.*Path=\//iu);
     const signedInAccount = await request('GET', '/api/accounts/me', undefined, { cookie });
     expect((await readAccount(signedInAccount))?.name).toBe('Hugo');
+    const usernames = await readRows('SELECT username FROM auth_user WHERE id = $1', [
+      account?.id ?? '',
+    ]);
+    expect(usernameRowsSchema.parse(usernames)).toEqual([
+      { username: `Hugo-${account?.id ?? ''}` },
+    ]);
+  });
+
+  it('asks the phone for a discoverable passkey, so signing in needs no name', async () => {
+    const ceremony = await startCeremony('/api/accounts/registration/options', { name: 'Hugo' });
+
+    expect(ceremony.residentKey).toBe('required');
   });
 
   it('creates no account when its first passkey cannot be stored', async () => {
-    await register('credential-1', 'Hugo');
-    const challenge = await askForOptions('/api/accounts/registration/options', { name: 'Léa' });
+    const { authenticator } = await register('Hugo');
+    const ceremony = await startCeremony('/api/accounts/registration/options', { name: 'Léa' });
 
-    const reused = await registrationAnswering(challenge, 'credential-1', 'Léa')();
+    const reused = await registrationAnswering(ceremony, authenticator, 'Léa')();
 
     expect(reused.status).toBe(500);
     expect(await countRows('SELECT count(*) FROM account', [])).toBe(1);
-    expect(await countRows('SELECT count(*) FROM passkey', [])).toBe(1);
+    expect(await countRows('SELECT count(*) FROM auth_user', [])).toBe(1);
+    expect(await countRows('SELECT count(*) FROM auth_passkey', [])).toBe(1);
   });
 
   it('answers no account to a guest, and to a cookie it did not sign', async () => {
-    await register('credential-1');
+    await register();
 
     const guest = await request('GET', '/api/accounts/me');
     const forged = await request('GET', '/api/accounts/me', undefined, {
-      cookie: 'skull_king_session=forged.signature',
+      cookie: `${SESSION_COOKIE_NAME}=forged.signature`,
     });
 
     expect(await readAccount(guest)).toBeNull();
     expect(await readAccount(forged)).toBeNull();
   });
 
-  it('reads a session without ever writing the session key', async () => {
-    const forged = await request('GET', '/api/accounts/me', undefined, {
-      cookie: 'skull_king_session=forged.signature',
+  it('reads a session cookie signed before the switch as a guest', async () => {
+    const accountId = randomUUID();
+    const hmacKey = randomBytes(32);
+    const authenticator = createSoftwareAuthenticator(RELYING_PARTY_ID);
+    await seedLegacyMember({
+      accountId,
+      name: 'Hugo',
+      credentialId: authenticator.credentialId,
+      cosePublicKey: authenticator.cosePublicKey,
+      counter: 0,
+      createdAt: LEGACY_REGISTERED_AT,
+    });
+    await copyAccountsIntoAccountHandling();
+
+    const before = await request('GET', '/api/accounts/me', undefined, {
+      cookie: signCookieAsBeforeTheSwitch(accountId, hmacKey, Date.now()),
     });
 
-    expect(await readAccount(forged)).toBeNull();
-    expect(await countRows('SELECT count(*) FROM app_secret', [])).toBe(0);
+    expect(await readAccount(before)).toBeNull();
   });
 
-  it('signs in again with the same passkey, asking for no name', async () => {
-    const { response: registered } = await register('credential-1');
-    const account = await readAccount(registered);
-    const challenge = await askForOptions('/api/accounts/sign-in/options');
+  it.each<[KeyAlgorithm]>([['ES256'], ['RS256']])(
+    'signs in with a %s passkey registered before the switch, and its counter rises',
+    async (algorithm) => {
+      const accountId = randomUUID();
+      const authenticator = createSoftwareAuthenticator(RELYING_PARTY_ID, algorithm);
+      await seedLegacyMember({
+        accountId,
+        name: 'Hugo',
+        credentialId: authenticator.credentialId,
+        cosePublicKey: authenticator.cosePublicKey,
+        counter: 0,
+        createdAt: LEGACY_REGISTERED_AT,
+      });
+      await copyAccountsIntoAccountHandling();
 
-    const signedIn = await request('POST', '/api/accounts/sign-in', {
-      response: browserResponse('credential-1', challenge),
-    });
+      const signedIn = await signIn(authenticator);
+      const signedInAccount = await request('GET', '/api/accounts/me', undefined, {
+        cookie: readSessionCookie(signedIn),
+      });
+
+      expect(signedIn.status).toBe(200);
+      expect(await readAccount(signedInAccount)).toEqual({
+        id: accountId,
+        name: 'Hugo',
+        icon: 'skull',
+        color: 'gold',
+      });
+      expect(await readCounter(authenticator.credentialId)).toBe(1);
+    },
+  );
+
+  it('signs in again with the same passkey, asking for no name', async () => {
+    const { response: registered, authenticator } = await register();
+    const account = await readAccount(registered);
+
+    const signedIn = await signIn(authenticator);
     const signedInAccount = await request('GET', '/api/accounts/me', undefined, {
       cookie: readSessionCookie(signedIn),
     });
 
     expect(signedIn.status).toBe(200);
     expect((await readAccount(signedInAccount))?.id).toBe(account?.id);
+    expect(await readCounter(authenticator.credentialId)).toBe(1);
   });
 
   it('refuses a passkey it does not know, and a challenge it never issued', async () => {
-    const challenge = await askForOptions('/api/accounts/sign-in/options');
-    const unknown = await request('POST', '/api/accounts/sign-in', {
-      response: browserResponse('credential-9', challenge),
-    });
-    const replayed = await request('POST', '/api/accounts/registration', {
+    const stranger = createSoftwareAuthenticator(RELYING_PARTY_ID);
+    const unknown = await signIn(stranger);
+    const registrationOptions = await startCeremony('/api/accounts/registration/options', {
       name: 'Hugo',
-      icon: 'skull',
-      color: 'gold',
-      response: browserResponse('credential-2', 'never-issued'),
     });
-    const signInChallenge = await askForOptions('/api/accounts/sign-in/options');
-    const wrongKind = await request('POST', '/api/accounts/registration', {
-      name: 'Hugo',
-      icon: 'skull',
-      color: 'gold',
-      response: browserResponse('credential-3', signInChallenge),
-    });
+    const replayed = await registrationAnswering(
+      { ...registrationOptions, cookie: '' },
+      createSoftwareAuthenticator(RELYING_PARTY_ID),
+      'Hugo',
+    )();
+    const signInOptions = await startCeremony('/api/accounts/sign-in/options');
+    const wrongKind = await registrationAnswering(
+      signInOptions,
+      createSoftwareAuthenticator(RELYING_PARTY_ID),
+      'Hugo',
+    )();
+    const garbled = await request('POST', '/api/accounts/sign-in', { response: 'not-a-passkey' });
 
     expect(unknown.status).toBe(400);
     expect(await readError(unknown)).toBe('passkey-not-verified');
     expect(await readError(replayed)).toBe('passkey-not-verified');
     expect(await readError(wrongKind)).toBe('passkey-not-verified');
+    expect(garbled.status).toBe(400);
+    expect(await readError(garbled)).toBe('passkey-not-verified');
   });
 
-  it('refuses a challenge answered once its two minutes are over', async () => {
+  it('records a refused sign-in, and whether its passkey was copied at the switch', async () => {
+    const authenticator = createSoftwareAuthenticator(RELYING_PARTY_ID);
+    const impostor = createSoftwareAuthenticator(RELYING_PARTY_ID);
+    await seedLegacyMember({
+      accountId: randomUUID(),
+      name: 'Hugo',
+      credentialId: authenticator.credentialId,
+      cosePublicKey: impostor.cosePublicKey,
+      counter: 0,
+      createdAt: LEGACY_REGISTERED_AT,
+    });
+    await copyAccountsIntoAccountHandling();
+    const written = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+
+    const refused = await signIn(authenticator);
+
+    expect(refused.status).toBe(400);
+    expect(readWideEvents(written.mock.calls)).toContainEqual(
+      expect.objectContaining({
+        'account.sign_in_failed': 'passkey',
+        'account.credential_copied': true,
+      }),
+    );
+  });
+
+  it('refuses a challenge answered once its five minutes are over', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(CHALLENGE_ISSUED_AT);
-      const expiring = await askForOptions('/api/accounts/registration/options', { name: 'Hugo' });
-      vi.setSystemTime(CHALLENGE_ISSUED_AT + CHALLENGE_LIFETIME_MILLISECONDS);
-      const late = await registrationAnswering(expiring, 'credential-1', 'Hugo')();
-      const fresh = await askForOptions('/api/accounts/registration/options', { name: 'Hugo' });
-      vi.setSystemTime(CHALLENGE_ISSUED_AT + 2 * CHALLENGE_LIFETIME_MILLISECONDS - 1);
-      const inTime = await registrationAnswering(fresh, 'credential-2', 'Hugo')();
+      const expiring = await startCeremony('/api/accounts/registration/options', { name: 'Hugo' });
+      vi.setSystemTime(CHALLENGE_ISSUED_AT + CHALLENGE_LIFETIME_MILLISECONDS + 1);
+      const late = await registrationAnswering(
+        expiring,
+        createSoftwareAuthenticator(RELYING_PARTY_ID),
+        'Hugo',
+      )();
+      const fresh = await startCeremony('/api/accounts/registration/options', { name: 'Hugo' });
+      vi.setSystemTime(CHALLENGE_ISSUED_AT + 2 * CHALLENGE_LIFETIME_MILLISECONDS);
+      const inTime = await registrationAnswering(
+        fresh,
+        createSoftwareAuthenticator(RELYING_PARTY_ID),
+        'Hugo',
+      )();
 
       expect(late.status).toBe(400);
       expect(await readError(late)).toBe('passkey-not-verified');
@@ -268,18 +417,18 @@ describe('passkey accounts, end to end', () => {
   });
 
   it('answers a challenge once when two phones send it at the same instant', async () => {
-    await register('credential-1');
-    const challenge = await askForOptions('/api/accounts/sign-in/options');
-    const signIn = async () =>
-      await request('POST', '/api/accounts/sign-in', {
-        response: browserResponse('credential-1', challenge),
-      });
+    const { authenticator } = await register();
+    const ceremony = await startCeremony('/api/accounts/sign-in/options');
+    const assertion = authenticator.authenticate(ceremony.challenge, SITE_ORIGIN);
+    const sendSignIn = async () =>
+      await request(
+        'POST',
+        '/api/accounts/sign-in',
+        { response: assertion },
+        { cookie: ceremony.cookie, origin: SITE_ORIGIN },
+      );
 
-    const answers = await runWritersWhileHeld(
-      holdWritesToTable('webauthn_challenge'),
-      signIn,
-      signIn,
-    );
+    const answers = await Promise.all([sendSignIn(), sendSignIn()]);
     const statuses = answers
       .map((answer) => answer.status)
       .toSorted((first, second) => first - second);
@@ -289,38 +438,25 @@ describe('passkey accounts, end to end', () => {
     expect(refused === undefined ? null : await readError(refused)).toBe('passkey-not-verified');
   });
 
-  it('keeps one session key when the first two sign-ins write it at the same instant', async () => {
-    const first = await askForOptions('/api/accounts/registration/options', { name: 'Hugo' });
-    const second = await askForOptions('/api/accounts/registration/options', { name: 'Léa' });
+  it('signs out by clearing the cookie and ending the session', async () => {
+    const { cookie } = await register();
 
-    const answers = await runWritersWhileHeld(
-      holdWritesToTable('app_secret'),
-      registrationAnswering(first, 'credential-1', 'Hugo'),
-      registrationAnswering(second, 'credential-2', 'Léa'),
-    );
-    const accounts = await Promise.all(
-      answers.map(
-        async (answer) =>
-          await readAccount(
-            await request('GET', '/api/accounts/me', undefined, {
-              cookie: readSessionCookie(answer),
-            }),
-          ),
-      ),
-    );
-
-    expect(answers.map((answer) => answer.status)).toEqual([201, 201]);
-    expect(new Set(accounts.map((account) => account?.name))).toEqual(new Set(['Hugo', 'Léa']));
-    expect(await countRows('SELECT count(*) FROM app_secret', [])).toBe(1);
-  });
-
-  it('signs out by clearing the cookie', async () => {
-    const { cookie } = await register('credential-1');
-
-    const response = await request('POST', '/api/accounts/sign-out', undefined, { cookie });
+    const response = await request('POST', '/api/accounts/sign-out', undefined, {
+      cookie,
+      origin: SITE_ORIGIN,
+    });
+    const afterwards = await request('GET', '/api/accounts/me', undefined, { cookie });
 
     expect(await readAccount(response)).toBeNull();
-    expect(response.headers.get('set-cookie')).toMatch(/skull_king_session=;.*Max-Age=0/iu);
+    expect(response.headers.getSetCookie().join('\n')).toMatch(/skull_king_session=;.*Max-Age=0/iu);
+    expect(await readAccount(afterwards)).toBeNull();
+  });
+
+  it('signs a guest out without a session to end', async () => {
+    const response = await request('POST', '/api/accounts/sign-out');
+
+    expect(response.status).toBe(200);
+    expect(await readAccount(response)).toBeNull();
   });
 
   it('refuses the list of games to a guest', async () => {
@@ -331,7 +467,7 @@ describe('passkey accounts, end to end', () => {
   });
 
   it('lists the games created or opened while signed in, newest first, with my rank', async () => {
-    const { cookie } = await register('credential-1');
+    const { cookie } = await register();
     const created = await readGameEnvelope(
       await request('POST', '/api/games', { players: TABLE_OF_FOUR }, { cookie }),
     );
@@ -363,7 +499,7 @@ describe('passkey accounts, end to end', () => {
   });
 
   it('lists a game a signed-in phone writes to, claims a seat in or asks a rematch of', async () => {
-    const { cookie } = await register('credential-1');
+    const { cookie } = await register();
     const written = await createAGame();
     const claimed = await createAGame();
     const finished = await createAGame();
@@ -392,7 +528,7 @@ describe('passkey accounts, end to end', () => {
   });
 
   it('moves a game back to the top of the list when it is opened again', async () => {
-    const { cookie } = await register('credential-1');
+    const { cookie } = await register();
     const older = await readGameEnvelope(
       await request('POST', '/api/games', { players: TABLE_OF_FOUR }, { cookie }),
     );
@@ -411,7 +547,7 @@ describe('passkey accounts, end to end', () => {
   });
 
   it('names the winning seat of a finished game in the list', async () => {
-    const { cookie } = await register('credential-1');
+    const { cookie } = await register();
     const created = await readGameEnvelope(
       await request('POST', '/api/games', { players: TABLE_OF_FOUR }, { cookie }),
     );
@@ -424,7 +560,7 @@ describe('passkey accounts, end to end', () => {
   });
 
   it('links the seat a signed-in creator marks as theirs to their account, and no other', async () => {
-    const { response, cookie } = await register('credential-1');
+    const { response, cookie } = await register();
     const [hugo, ...others] = TABLE_OF_FOUR;
     const created = await request(
       'POST',
@@ -456,8 +592,8 @@ describe('passkey accounts, end to end', () => {
   });
 
   it('links a seat to the account, and refuses a seat another account holds', async () => {
-    const hugo = await register('credential-1', 'Hugo');
-    const lea = await register('credential-2', 'Léa');
+    const hugo = await register('Hugo');
+    const lea = await register('Léa');
     const created = await createAGame();
     const seat = seatId(created, 0);
     const claimPath = `/api/games/${created.joinCode}/players/${seat}/claim`;
@@ -479,7 +615,7 @@ describe('passkey accounts, end to end', () => {
   });
 
   it('carries every seat link over to the rematch', async () => {
-    const hugo = await register('credential-1', 'Hugo');
+    const hugo = await register('Hugo');
     const created = await createAGame();
     await request(
       'POST',
@@ -501,9 +637,30 @@ describe('passkey accounts, end to end', () => {
     ]);
   });
 
+  it('agrees on one signing secret when the first two claims write it at the same instant', async () => {
+    const firstInstance = await loadColdAccountHandling();
+    const secondInstance = await loadColdAccountHandling();
+
+    const answers = await runWritersWhileHeld(
+      holdWritesToTable('auth_signing_secret'),
+      async () => await firstInstance.startPasskeySignIn(),
+      async () => await secondInstance.startPasskeySignIn(),
+    );
+
+    expect(answers.map((answer) => typeof answer.body.challenge)).toEqual(['string', 'string']);
+    expect(await countRows('SELECT count(*) FROM auth_signing_secret', [])).toBe(1);
+    const [stored] = z
+      .array(z.object({ secret: z.string() }))
+      .parse(await readRows('SELECT secret FROM auth_signing_secret', []));
+    const isSignedByStoredSecret = answers.map((answer) =>
+      answer.cookies.some((cookie) => isSignedWith(cookie, stored?.secret ?? '')),
+    );
+    expect(isSignedByStoredSecret).toEqual([true, true]);
+  });
+
   it('gives a seat to the first of two accounts claiming it at the same instant', async () => {
-    const hugo = await register('credential-1', 'Hugo');
-    const lea = await register('credential-2', 'Léa');
+    const hugo = await register('Hugo');
+    const lea = await register('Léa');
     const created = await createAGame();
     const seat = seatId(created, 0);
     const claimPath = `/api/games/${created.joinCode}/players/${seat}/claim`;

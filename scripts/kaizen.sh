@@ -20,8 +20,8 @@
 # and none is used: GitHub's merge applies none
 # (the-union-merge-only-this-checkout-could-see).
 #
-# A new log is registered with `git add -N`, so `git status`, `git commit -a`
-# and the merge hook's uncommitted-work check see it from its first line.
+# A new log is staged with `git add`, never `-N`, which makes `git stash` fail,
+# so `git status` and the merge hook's uncommitted-work check see it at once.
 #
 # `--from` names the writer, because the sweep reads differently depending on
 # who hit the friction: the same line from four different agents is a systemic
@@ -53,7 +53,7 @@ REPO_ROOT="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/.." && pwd)"
 LOG_DIRECTORY="docs/kaizen"
 DEFAULT_BRANCH="main"
 
-USAGE='usage: scripts/kaizen.sh log [--from <label>] --where "<command, URL, screen or file:line>" "<what you saw>" | show | balance [<base-ref>]'
+USAGE='usage: scripts/kaizen.sh log [--from <label>] --where "<command, URL, screen or file:line>" "<what you saw>" | show | balance [<base-ref>] | help'
 
 # The checkout and branch that own the log. A validator's worktree is reset
 # onto a commit and an agent's sits on a throwaway branch, so their lines go to
@@ -92,7 +92,7 @@ log_line() {
   # the log at once cannot truncate each other's first line.
   if (set -C; printf '# Friction log of %s\n\nAppended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.\n\n' \
     "$LOG_BRANCH" > "$file") 2>/dev/null; then
-    git -C "$LOG_ROOT" add -N -- "$LOG_PATH" 2>/dev/null || true
+    git -C "$LOG_ROOT" add -- "$LOG_PATH" 2>/dev/null || true
   fi
   # One line, one write. Newlines in the argument would break that guarantee,
   # so they collapse to spaces.
@@ -120,8 +120,11 @@ case "${1:-}" in
     # waiver in his words and lets the sweep through.
     not_counted='.*[.]md|pnpm-lock[.]yaml|.*/__snapshots__/.*|.*[.]test[.](ts|tsx|js)'
     base="${2:-origin/main}"
-    numstat="$(git -C "$REPO_ROOT" diff --numstat --no-renames "$base...HEAD")" ||
+    merge_base="$(git -C "$REPO_ROOT" merge-base "$base" HEAD)" ||
       { printf 'scripts/kaizen.sh: cannot compare with %s; fetch origin first\n' "$base" >&2; exit 2; }
+    numstat="$(git -C "$REPO_ROOT" diff --numstat --no-renames "$merge_base"
+      git -C "$REPO_ROOT" ls-files -z --others --exclude-standard |
+        (cd "$REPO_ROOT" && xargs -0 -r wc -l) | awk '$2 != "total" { print $1 "\t0\t" $2 }')"
     read -r added removed < <(printf '%s\n' "$numstat" |
       grep -vE "	($not_counted)\$" |
       awk '{ added += $1; if ($3 !~ /^[.]claude[/](skills|agents)[/]/) removed += $2 }
@@ -137,6 +140,21 @@ case "${1:-}" in
       printf 'Then remove what each addition replaces, or clean up elsewhere, until this passes.\n' >&2
       exit 1
     }
+    ;;
+  help | --help)
+    # Reason and goal only. A wrong call prints the forms.
+    cat <<HELP
+The friction log is what a post-merge sweep starts from. Log a friction the
+moment it happens, as what you saw and where you saw it, never the cause or the
+fix: a cause written in the moment is the guess you already held, and it steers
+the sweep toward the eradication that guess implies. The log is a tracked file
+of the branch, so it ships with the work and every agent of the task writes to
+the same one.
+
+balance is the sweep's own gate. A sweep earns the code it adds by deleting or
+simplifying code, and this prints the count and refuses a sweep that adds more
+than it removes. Only the operator waives it, on his own initiative.
+HELP
     ;;
   *)
     printf 'scripts/kaizen.sh: "%s" is not a subcommand. Nothing logged.\n%s\n' "${1:-}" "$USAGE" >&2

@@ -4,8 +4,23 @@ export {
   audienceVoteTable,
   votingRoundTable,
 } from '../audience/audience.schema';
+export {
+  authAccountTable,
+  authOAuthAccessTokenTable,
+  authOAuthClientAssertionTable,
+  authOAuthClientResourceTable,
+  authOAuthClientTable,
+  authOAuthConsentTable,
+  authOAuthRefreshTokenTable,
+  authOAuthResourceTable,
+  authPasskeyTable,
+  authSessionTable,
+  authSigningSecretTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
 export { appConfigTable, authAttemptTable } from '../auth/auth.schema';
 export {
+  authUserTable,
   memberCredentialTable,
   memberPasskeyTable,
   webauthnChallengeTable,
@@ -35,6 +50,7 @@ export {
   assistantAuthorizationCodeTable,
   assistantClientTable,
   assistantGrantTable,
+  assistantGrantUseTable,
 } from '../oauth/oauth.schema';
 export { outreachTemplateTable } from '../outreach/outreach.schema';
 export { realtimeConnectionTable } from '../realtime/realtime.schema';

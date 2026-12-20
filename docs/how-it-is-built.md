@@ -35,7 +35,7 @@ A lesson written as a sentence gets forgotten. A lesson written as a gate does n
 | Shell gates | 24 repository checks, such as "every ADR number resolves" and "a dated record is append-only" | `scripts/check-*.sh`, run by the git hooks and CI |
 | Agent hooks | Claude Code hooks, TypeScript checks run by one node entry, that stop a known mistake before it happens, such as a merge that would deploy prod or a push that swallows its error | `scripts/hooks/` |
 | Knowledge triggers | A hook prints the knowledge entry that applies when a command matches it, before the agent repeats an old mistake | `docs/knowledge/`, `scripts/knowledge-triggers.py` |
-| Blueprints | Canonical code examples, marked in the code, indexed, and cited by new files with `@FollowsBlueprint` | `.claude/skills/blueprint/` |
+| Blueprints | Canonical code examples, marked in the code, indexed, and cited by new files with `@FollowsBlueprint` | `scripts/blueprint.sh`, `scripts/blueprints/` |
 | Standards | Fifteen documents, each naming what enforces it | `docs/standards/` |
 
 The written record is large because it is the memory of agents that start each session with none.
@@ -63,13 +63,10 @@ The agents follow skills, plain markdown files in `.claude/skills/`:
 | `/route` | Sizes a task and picks how much process it deserves |
 | `/specification` | Drafts a spec that surfaces disagreements before code exists |
 | `/technical-conception` | Turns a spec into a plan, with risks and pre-flight gates |
-| `/implementation` | Writes the plan's code under the standards and blueprints |
 | `/technical-validation` | One review agent, typed blocking and non-blocking findings |
 | `/visual-validation` | One browser agent, one check per visible claim of the spec |
 | `/open-pr` | Writes a pull request that fits a fixed budget |
-| `/adr` | Records a decision with its options and criteria |
 | `/dantotsu` | Writes a root-cause analysis of a defect |
 | `/after-task-kaizen` | Sweeps a merged task into Dantotsus and knowledge |
-| `/tech-lead-orchestrator` | Chains the above from "I want X" to a pull request |
 
 The operator's instructions to every agent are in [`CLAUDE.md`](../CLAUDE.md).

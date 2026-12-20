@@ -12,7 +12,7 @@
 # section before `## Decision`, no `Raised by` column, or no row raised by
 # the operator. Older records keep their shape.
 #
-# See .claude/skills/adr/standard.md, section 6.
+# See the Criteria section of docs/adr/template.md.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -32,6 +32,10 @@ for record in docs/adr/[0-9]*.md; do
     failures=$((failures + 1))
     continue
   fi
+  if grep -qE '<!--|\{\{[a-z0-9]' "$record"; then
+    echo "[check-adr-criteria] $record: a template comment or a {{placeholder}} is left unfilled" >&2
+    failures=$((failures + 1))
+  fi
   section="$(sed -n "${criteria_line},${decision_line}p" "$record")"
   if ! grep -q '| Raised by |' <<<"$section"; then
     echo "[check-adr-criteria] $record: the criteria table has no Raised by column" >&2
@@ -44,7 +48,7 @@ done
 
 if [[ "$failures" -gt 0 ]]; then
   echo "[check-adr-criteria] Criteria come before the options, and the operator names at least one." >&2
-  echo "[check-adr-criteria] See .claude/skills/adr/standard.md, section 6." >&2
+  echo "[check-adr-criteria] See the Criteria section of docs/adr/template.md." >&2
   exit 1
 fi
 echo "[check-adr-criteria] every ADR from ${FIRST_CHECKED_ID} lists its criteria first, with the operator's"

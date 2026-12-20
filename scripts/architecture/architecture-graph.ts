@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, globSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { buildJourneys, type SourceEntry } from './architecture-journeys';
 import { filePathOfLocation, statusOfNode } from './journey-status.core';
 import { type LevelLayout, layoutLevel, skipLevelLayout } from './architecture-layout';
@@ -18,6 +18,7 @@ import {
   readApiPathStrings,
 } from './architecture-model';
 import { isTestFile } from '../test-file.core';
+import { listSourceFiles } from '../source-files.adapter';
 import {
   BLUEPRINT_ICON,
   COMPLEXITY_ICON,
@@ -41,8 +42,8 @@ import {
 
 const REPOSITORY_ROOT = resolve(import.meta.dirname, '../..');
 const OUTPUT_DIRECTORY = join(REPOSITORY_ROOT, 'docs/architecture');
-const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'cdk.out', '__fixtures__']);
 const SOURCE_PATTERN = /\.tsx?$/;
+const SOURCE_GLOB = '**/*.{ts,tsx}';
 
 const REPOSITORY_SLUG = 'hugoleborso/borso.fr';
 const SHORT_SHA_LENGTH = 12;
@@ -50,25 +51,15 @@ const GROUPING_LEVELS = ['container', 'component'] as const;
 const MAXIMUM_MODAL_LINES = 400;
 const MAXIMUM_GIT_OUTPUT_BYTES = 8 * 1024 * 1024;
 function readHeadRevision(root: string): string {
-  try {
-    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
-      cwd: root,
-      encoding: 'utf8',
-    }).trim();
-  } catch {
-    return 'unknown';
-  }
+  return readGitOutput(root, ['rev-parse', '--short', 'HEAD']).trim() || 'unknown';
 }
 
 function listTrackedStandardFileNames(directory: string, root: string): string[] {
+  const tracked = readGitOutput(root, ['ls-files', 'docs/standards']).split('\n');
   try {
-    const tracked = new Set(
-      execFileSync('git', ['ls-files', 'docs/standards'], { cwd: root, encoding: 'utf8' })
-        .split('\n')
-        .map((path) => path.slice('docs/standards/'.length)),
-    );
     return readdirSync(directory)
-      .filter((name) => name.endsWith('.md') && name !== 'README.md' && tracked.has(name))
+      .filter((name) => name.endsWith('.md') && name !== 'README.md')
+      .filter((name) => tracked.includes(`docs/standards/${name}`))
       .sort();
   } catch {
     return [];
@@ -83,23 +74,12 @@ export interface FileHistory {
 }
 
 function readFileHistory(repositoryRelativePath: string, root: string): FileHistory | null {
-  try {
-    const last = execFileSync(
-      'git',
-      ['log', '--format=%h|%ad|%s', '--date=short', '-1', '--', repositoryRelativePath],
-      { cwd: root, encoding: 'utf8' },
-    ).trim();
-    if (last === '') return null;
-    const [sha = '', date = '', ...subject] = last.split('|');
-    const commits = execFileSync(
-      'git',
-      ['rev-list', '--count', 'HEAD', '--', repositoryRelativePath],
-      { cwd: root, encoding: 'utf8' },
-    ).trim();
-    return { commits: Number(commits), sha, date, subject: subject.join('|') };
-  } catch {
-    return null;
-  }
+  const ofFile = ['--', repositoryRelativePath];
+  const last = readGitOutput(root, ['log', '--format=%h|%ad|%s', '--date=short', '-1', ...ofFile]);
+  const commits = readGitOutput(root, ['rev-list', '--count', 'HEAD', ...ofFile]).trim();
+  if (last.trim() === '' || commits === '') return null;
+  const [sha = '', date = '', ...subject] = last.trim().split('|');
+  return { commits: Number(commits), sha, date, subject: subject.join('|') };
 }
 
 export interface StandardVersion {
@@ -195,7 +175,7 @@ const HTML_MODULE_SCRIPT = /<script[^>]+type=["']module["'][^>]+src=["']([^"']+)
 
 function readHtmlEntries(applicationRoot: string, scanRoot: string): string[] {
   const found: string[] = [];
-  for (const page of listFiles(applicationRoot, '**/index.html')) {
+  for (const page of listSourceFiles(applicationRoot, '**/index.html')) {
     for (const match of readSourceOrEmpty(relative(scanRoot, page), scanRoot).matchAll(
       HTML_MODULE_SCRIPT,
     )) {
@@ -205,17 +185,6 @@ function readHtmlEntries(applicationRoot: string, scanRoot: string): string[] {
     }
   }
   return [...new Set(found)].sort();
-}
-
-function listFiles(directory: string, pattern: string): string[] {
-  return globSync(pattern, {
-    cwd: directory,
-    exclude: (name) => SKIPPED_DIRECTORIES.has(basename(name)),
-  }).map((file) => join(directory, file));
-}
-
-function listSourceFiles(directory: string): string[] {
-  return listFiles(directory, '**/*.{ts,tsx}');
 }
 
 export interface GraphNode {
@@ -868,7 +837,7 @@ function readRepositoryDeclarations(root: string): Map<string, string> {
   const declaredIn = new Map<string, string>();
   const pattern = /@Blueprint\s+([\w-]+)/g;
   for (const directory of ['apps', 'infra', 'eslint-rules', 'scripts']) {
-    const absolute = listSourceFiles(join(root, directory));
+    const absolute = listSourceFiles(join(root, directory), SOURCE_GLOB);
     for (const path of absolute.sort()) {
       const relativePath = relative(root, path);
       for (const match of readSourceOrEmpty(relativePath, root).matchAll(pattern)) {
@@ -1520,7 +1489,7 @@ function buildDiffReport(input: DiffReportInput): DiffReport {
 }
 
 function scanApplicationFiles(applicationRoot: string, scanRoot: string): ArchitectureFile[] {
-  return listSourceFiles(applicationRoot)
+  return listSourceFiles(applicationRoot, SOURCE_GLOB)
     .map((absolutePath) => relative(scanRoot, absolutePath))
     .filter((path) => !isTestFile(path))
     .sort()

@@ -1,27 +1,24 @@
+import { isCopiedPasskey } from '@borso/shared/account-handling/copied-credential';
+import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { selectDeletionOutcome } from '../helpers/persistence/deletion.core';
-import { type IssuedSession, issueSessionForMember } from './credentials.service';
 import {
-  deleteExpiredChallenges,
+  finishPasskeyRegistrationCeremony,
+  finishPasskeySignInCeremony,
+  startPasskeyRegistrationCeremony,
+  startPasskeySignInCeremony,
+} from './account-handling.repository';
+import { expectRefusal, type IssuedSession, issueSessionAnswer } from './credentials.service';
+import {
   deletePasskey,
   findCredentialByMemberId,
   findPasskeyByCredentialId,
-  insertChallenge,
-  insertPasskey,
   listPasskeysForMember,
-  takeChallenge,
-  updatePasskeyCounter,
-  updatePasskeyLabel,
   type PasskeyRow,
+  updatePasskeyLabel,
 } from './credentials.repository';
-import {
-  buildAuthenticationOptions,
-  buildRegistrationOptions,
-  checkAuthentication,
-  checkRegistration,
-} from './passkey.adapter';
-import { readChallengeFromResponse, readCredentialIdFromResponse } from './passkey.core';
+import { readCredentialIdOfResponse } from './passkey.core';
 
-const CHALLENGE_TTL_MS = 120_000;
+const PASSKEY_SIGN_IN_METHOD = 'passkey';
 
 export interface PasskeySummary {
   readonly id: string;
@@ -30,7 +27,11 @@ export interface PasskeySummary {
 }
 
 function summarisePasskey(passkey: PasskeyRow): PasskeySummary {
-  return { id: passkey.id, label: passkey.label, createdAt: passkey.createdAt.toISOString() };
+  return {
+    id: passkey.id,
+    label: passkey.label,
+    createdAt: passkey.createdAt?.toISOString() ?? '',
+  };
 }
 
 export async function listPasskeys(memberId: string): Promise<PasskeySummary[]> {
@@ -38,40 +39,28 @@ export async function listPasskeys(memberId: string): Promise<PasskeySummary[]> 
   return passkeys.map(summarisePasskey);
 }
 
-async function rememberChallenge(
-  challenge: string,
-  memberId: string | null,
-  now: Date,
-): Promise<void> {
-  await deleteExpiredChallenges(now);
-  await insertChallenge({
-    challenge,
-    memberId,
-    expiresAt: new Date(now.getTime() + CHALLENGE_TTL_MS),
-  });
+export interface StartedCeremony {
+  readonly options: Record<string, unknown>;
+  readonly setCookies: readonly string[];
 }
 
 export type RegistrationOptionsOutcome =
-  | { kind: 'ok'; options: Record<string, unknown> }
+  | ({ kind: 'ok' } & StartedCeremony)
   | { kind: 'unknown-member' };
 
 // @FollowsBlueprint service-orchestration
 export async function startPasskeyRegistration(
   memberId: string,
-  now: Date,
+  headers: Headers,
 ): Promise<RegistrationOptionsOutcome> {
   const credential = await findCredentialByMemberId(memberId);
   if (credential === null) return { kind: 'unknown-member' };
-  const existing = await listPasskeysForMember(memberId);
-  const options = await buildRegistrationOptions({
-    memberId,
+  const started = await startPasskeyRegistrationCeremony({
     username: credential.username,
-    existing,
+    headers,
   });
-  const challenge = readChallengeFromResponse(options);
-  if (challenge === null) return { kind: 'unknown-member' };
-  await rememberChallenge(challenge, memberId, now);
-  return { kind: 'ok', options };
+  if (started.kind === 'refused') return { kind: 'unknown-member' };
+  return { kind: 'ok', options: started.options, setCookies: started.setCookies };
 }
 
 export type RegistrationOutcome =
@@ -79,70 +68,58 @@ export type RegistrationOutcome =
   | { kind: 'verification-failed' };
 
 export async function finishPasskeyRegistration(params: {
-  readonly memberId: string;
   readonly label: string;
   readonly response: unknown;
   readonly now: Date;
+  readonly headers: Headers;
 }): Promise<RegistrationOutcome> {
-  const clientChallenge = readChallengeFromResponse(params.response);
-  if (clientChallenge === null) return { kind: 'verification-failed' };
-  const stored = await takeChallenge(clientChallenge);
-  if (stored?.memberId !== params.memberId) return { kind: 'verification-failed' };
-  if (params.now >= stored.expiresAt) return { kind: 'verification-failed' };
-  const verdict = await checkRegistration({
-    response: params.response,
-    challenge: stored.challenge,
-  });
-  if (verdict === null) return { kind: 'verification-failed' };
-  const passkey = await insertPasskey({
-    memberId: params.memberId,
-    credentialId: verdict.credentialId,
-    publicKey: verdict.publicKey,
-    signCounter: verdict.signCounter,
-    transports: JSON.stringify([]),
-    label: params.label,
-    createdAt: params.now,
-  });
-  return { kind: 'ok', passkey: summarisePasskey(passkey) };
+  const registered = await finishPasskeyRegistrationCeremony(params);
+  const isRefused = registered.kind === 'refused';
+  if (isRefused) {
+    expectRefusal(registered);
+    return { kind: 'verification-failed' };
+  }
+  return {
+    kind: 'ok',
+    passkey: { id: registered.id, label: params.label, createdAt: params.now.toISOString() },
+  };
 }
 
-export async function startPasskeyAuthentication(
-  now: Date,
-): Promise<{ options: Record<string, unknown> } | null> {
-  const options = await buildAuthenticationOptions();
-  const challenge = readChallengeFromResponse(options);
-  if (challenge === null) return null;
-  await rememberChallenge(challenge, null, now);
-  return { options };
+export async function startPasskeyAuthentication(headers: Headers): Promise<StartedCeremony> {
+  const started = await startPasskeySignInCeremony(headers);
+  return { options: started.options, setCookies: started.setCookies };
 }
 
 export type PasskeyLoginOutcome =
   | { kind: 'ok'; session: IssuedSession; memberId: string }
   | { kind: 'verification-failed' };
 
+async function recordPasskeySignInFailure(response: unknown): Promise<void> {
+  const credentialId = readCredentialIdOfResponse(response);
+  const passkey = credentialId === null ? null : await findPasskeyByCredentialId(credentialId);
+  addWideEventFields({
+    'account.sign_in_failed': PASSKEY_SIGN_IN_METHOD,
+    'account.credential_copied': passkey !== null && isCopiedPasskey(passkey),
+  });
+}
+
 export async function finishPasskeyAuthentication(params: {
   readonly response: unknown;
   readonly now: Date;
+  readonly headers: Headers;
 }): Promise<PasskeyLoginOutcome> {
-  const clientChallenge = readChallengeFromResponse(params.response);
-  if (clientChallenge === null) return { kind: 'verification-failed' };
-  const stored = await takeChallenge(clientChallenge);
-  if (stored === null) return { kind: 'verification-failed' };
-  if (params.now >= stored.expiresAt) return { kind: 'verification-failed' };
-  const credentialId = readCredentialIdFromResponse(params.response);
-  if (credentialId === null) return { kind: 'verification-failed' };
-  const passkey = await findPasskeyByCredentialId(credentialId);
-  if (passkey === null) return { kind: 'verification-failed' };
-  const verdict = await checkAuthentication({
-    response: params.response,
-    challenge: stored.challenge,
-    passkey,
-  });
-  if (verdict === null) return { kind: 'verification-failed' };
-  await updatePasskeyCounter(credentialId, verdict.signCounter);
-  const session = await issueSessionForMember(passkey.memberId, params.now);
-  if (session === null) return { kind: 'verification-failed' };
-  return { kind: 'ok', session, memberId: passkey.memberId };
+  const signedIn = await finishPasskeySignInCeremony(params);
+  const isRefused = signedIn.kind === 'refused';
+  if (isRefused) {
+    expectRefusal(signedIn);
+    await recordPasskeySignInFailure(params.response);
+    return { kind: 'verification-failed' };
+  }
+  return {
+    kind: 'ok',
+    session: issueSessionAnswer(signedIn.setCookies, params.now),
+    memberId: signedIn.userId,
+  };
 }
 
 export async function removePasskey(memberId: string, passkeyId: string) {

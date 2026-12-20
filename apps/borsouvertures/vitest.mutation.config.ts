@@ -22,9 +22,7 @@ export default defineConfig({
           setupFiles: ['./site/src/test-setup.ts'],
           include: [
             'domain/**/*.core.test.ts',
-            'api/src/**/*.core.test.ts',
-            'api/src/**/*.utils.test.ts',
-            'api/src/**/*.adapter.test.ts',
+            'api/src/**/*.{core,utils,adapter}.test.ts',
             'site/src/**/*.test.ts',
             'site/src/**/*.test.tsx',
             'scripts/**/*.test.ts',

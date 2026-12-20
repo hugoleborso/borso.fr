@@ -2,7 +2,12 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['persistence/**/*.test.ts', 'http/**/*.test.ts', 'notifications/**/*.test.ts'],
+    include: [
+      'account-handling/**/*.test.ts',
+      'persistence/**/*.test.ts',
+      'http/**/*.test.ts',
+      'notifications/**/*.test.ts',
+    ],
     environment: 'jsdom',
     globals: false,
   },

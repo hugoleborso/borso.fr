@@ -311,12 +311,17 @@ export function readPullRequestCall(
   const command = toolInput['command'];
   if (input.tool_name !== 'Bash' || typeof command !== 'string') return null;
   let directory = input.cwd ?? world.projectDirectory;
+  const written = new Map<string, string | null>();
+  const readText = (path: string): string | null => written.get(path) ?? world.readText(path);
   for (const call of listShellCalls(command)) {
     const [target] = call.words;
     if (call.name === 'cd' && target !== undefined && !target.isExpanded) {
       directory = resolve(directory, target.value);
     }
-    const read = readShellCall(call, directory, world);
+    if (call.output?.isExpanded === false) {
+      written.set(resolve(directory, call.output.value), call.stdin);
+    }
+    const read = readShellCall(call, directory, { ...world, readText });
     if (read !== null) return read;
   }
   return null;

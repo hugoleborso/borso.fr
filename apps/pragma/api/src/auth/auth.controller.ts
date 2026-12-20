@@ -1,6 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { Hono } from 'hono';
-import { setCookie } from 'hono/cookie';
+import { type Context, Hono } from 'hono';
 import { credentialsSchema } from './auth.schema';
 import { bootstrapAuth, rotatePassword } from './auth.service';
 import {
@@ -16,30 +15,26 @@ import {
 } from './credentials.schema';
 import { requireMemberSession } from './member-session.middleware';
 import { finishPasskeyAuthentication, startPasskeyAuthentication } from './passkey.service';
-import { SESSION_COOKIE_NAME, SESSION_TTL_MS } from './session-cookie.utils';
 
-const MILLISECONDS_PER_SECOND = 1_000;
-const SESSION_COOKIE_MAX_AGE_S = SESSION_TTL_MS / MILLISECONDS_PER_SECOND;
+const SET_COOKIE_HEADER = 'set-cookie';
 
 export interface BuildAuthRouterOptions {
   readonly clock?: () => Date;
 }
 
-function writeSessionCookie(context: Parameters<typeof setCookie>[0], session: IssuedSession) {
-  setCookie(context, SESSION_COOKIE_NAME, session.cookieValue, {
-    httpOnly: true,
-    secure: process.env.STAGE !== 'dev',
-    sameSite: 'Strict',
-    maxAge: SESSION_COOKIE_MAX_AGE_S,
-    path: '/',
-  });
+function forwardCookies(context: Context, setCookies: readonly string[]): void {
+  for (const cookie of setCookies) context.header(SET_COOKIE_HEADER, cookie, { append: true });
+}
+
+function writeSessionCookie(context: Context, session: IssuedSession) {
+  forwardCookies(context, session.setCookies);
 }
 
 /**
  * @Blueprint controller-split-routers
  * @BlueprintName Controller With Split Routers
  * @BlueprintUsage Use for a slice whose routes do not all share one gate, so an ungated route cannot be mounted by mistake.
- * @BlueprintDescription Returns three named routers rather than one: login, password recovery and the passkey challenge stay open, the bootstrap endpoint stays open because nothing exists yet to gate on, and rotate-password is built on a router that applies requireMemberSession to every route it carries. The clock arrives through the options argument, so a caller can drive the login window without a real clock, and the rate-limit buckets live in the database so every Lambda instance counts the same attempts.
+ * @BlueprintDescription Returns three named routers rather than one: login, password recovery and the passkey challenge stay open, the bootstrap endpoint stays open because nothing exists yet to gate on, and rotate-password is built on a router that applies requireMemberSession to every route it carries. The clock arrives through the options argument, so a caller can drive the login window without a real clock, and the rate-limit buckets live in the database so every Lambda instance counts the same attempts. Better Auth writes the session cookie, so each route forwards the `set-cookie` headers its service hands back.
  */
 export function buildAuthRouter(options: BuildAuthRouterOptions = {}) {
   const clock = options.clock ?? (() => new Date());
@@ -52,6 +47,7 @@ export function buildAuthRouter(options: BuildAuthRouterOptions = {}) {
         password,
         clientAddress: readClientAddress(context),
         now: clock(),
+        headers: context.req.raw.headers,
       });
       if (outcome.kind === 'rate-limited') return context.json({ error: 'rate-limited' }, 429);
       if (outcome.kind === 'not-bootstrapped') {
@@ -69,6 +65,7 @@ export function buildAuthRouter(options: BuildAuthRouterOptions = {}) {
         ...body,
         clientAddress: readClientAddress(context),
         now: clock(),
+        headers: context.req.raw.headers,
       });
       if (outcome.kind === 'rate-limited') return context.json({ error: 'rate-limited' }, 429);
       if (outcome.kind === 'not-bootstrapped') {
@@ -81,8 +78,8 @@ export function buildAuthRouter(options: BuildAuthRouterOptions = {}) {
       return context.json({ expiresAt: outcome.session.expiresAt, memberId: outcome.memberId });
     })
     .post('/passkey/authentication/options', async (context) => {
-      const started = await startPasskeyAuthentication(clock());
-      if (started === null) return context.json({ error: 'passkey-unavailable' }, 503);
+      const started = await startPasskeyAuthentication(context.req.raw.headers);
+      forwardCookies(context, started.setCookies);
       return context.json(started.options);
     })
     .post(
@@ -90,7 +87,11 @@ export function buildAuthRouter(options: BuildAuthRouterOptions = {}) {
       zValidator('json', passkeyAuthenticationSchema),
       async (context) => {
         const { response } = context.req.valid('json');
-        const outcome = await finishPasskeyAuthentication({ response, now: clock() });
+        const outcome = await finishPasskeyAuthentication({
+          response,
+          now: clock(),
+          headers: context.req.raw.headers,
+        });
         if (outcome.kind === 'verification-failed') {
           return context.json({ error: 'passkey-verification-failed' }, 401);
         }

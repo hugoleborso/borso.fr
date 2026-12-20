@@ -2,7 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "outputStyle": "Concise",
   "permissions": {
-    "allow": ["Bash(scripts/db-read.sh *)", "Bash(pnpm run db:read *)"]
+    "allow": ["Bash(scripts/db-read.sh *)", "Bash(pnpm run db:read *)"],
+    "deny": ["Bash(agent-browser install*)"]
   },
   "hooks": {
     "SessionStart": [

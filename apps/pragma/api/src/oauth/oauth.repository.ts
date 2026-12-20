@@ -1,247 +1,124 @@
-import { and, desc, eq, lt, notExists, or } from 'drizzle-orm';
-import { z } from 'zod';
-import { memberCredentialTable } from '../auth/credentials.schema';
+import {
+  authOAuthAccessTokenTable,
+  authOAuthClientTable,
+  authOAuthConsentTable,
+  authOAuthRefreshTokenTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
+import { findAccessTokenOwner } from '@borso/shared/account-handling/oauth-bearer';
+import { and, desc, eq, exists, gt, isNull, like, lt, notExists } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { memberTable } from '../members/members.schema';
-import {
-  assistantAuthorizationCodeTable,
-  assistantClientTable,
-  assistantGrantTable,
-} from './oauth.schema';
-import type {
-  AssistantGrantSummary,
-  KnownAssistantClient,
-  StoredAssistantGrant,
-  StoredAuthorizationCode,
-} from './oauth.types';
+import { assistantGrantUseTable } from './oauth.schema';
+import type { AssistantGrantRow } from './oauth.types';
 
-const redirectUrisColumnSchema = z.array(z.string());
+const AUTHORIZATION_CODE_VALUE_MARKER = '%"type":"authorization_code"%';
 
-// @FollowsBlueprint repository-json-column
-function rowToClient(row: typeof assistantClientTable.$inferSelect): KnownAssistantClient {
-  const redirectUrisRaw: unknown = JSON.parse(row.redirectUris);
-  return {
-    id: row.id,
-    name: row.name,
-    redirectUris: redirectUrisColumnSchema.parse(redirectUrisRaw),
-  };
-}
-
-export async function insertAssistantClient(
-  client: KnownAssistantClient,
-  createdAt: Date,
-): Promise<void> {
-  await getDatabase()
-    .insert(assistantClientTable)
-    .values({
-      id: client.id,
-      name: client.name,
-      redirectUris: JSON.stringify(client.redirectUris),
-      createdAt,
-    });
+function liveRefreshTokenOfConsent(database: DatabaseExecutor, now: Date) {
+  return database
+    .select({ id: authOAuthRefreshTokenTable.id })
+    .from(authOAuthRefreshTokenTable)
+    .where(
+      and(
+        eq(authOAuthRefreshTokenTable.clientId, authOAuthConsentTable.clientId),
+        eq(authOAuthRefreshTokenTable.userId, authOAuthConsentTable.userId),
+        isNull(authOAuthRefreshTokenTable.revoked),
+        gt(authOAuthRefreshTokenTable.expiresAt, now),
+      ),
+    );
 }
 
 // @FollowsBlueprint repository-query
-export async function findAssistantClient(clientId: string): Promise<KnownAssistantClient | null> {
+export async function findAssistantClientName(clientId: string): Promise<string | null> {
   const rows = await getDatabase()
-    .select()
-    .from(assistantClientTable)
-    .where(eq(assistantClientTable.id, clientId))
+    .select({ name: authOAuthClientTable.name })
+    .from(authOAuthClientTable)
+    .where(eq(authOAuthClientTable.clientId, clientId))
     .limit(1);
   const row = rows[0];
-  return row === undefined ? null : rowToClient(row);
+  return row === undefined ? null : (row.name ?? clientId);
 }
 
 export async function deleteClientsWithoutGrantCreatedBefore(floor: Date): Promise<void> {
   const database = getDatabase();
   await database
-    .delete(assistantClientTable)
+    .delete(authOAuthClientTable)
     .where(
       and(
-        lt(assistantClientTable.createdAt, floor),
+        lt(authOAuthClientTable.createdAt, floor),
         notExists(
           database
-            .select({ id: assistantGrantTable.id })
-            .from(assistantGrantTable)
-            .where(eq(assistantGrantTable.clientId, assistantClientTable.id)),
+            .select({ id: authOAuthRefreshTokenTable.id })
+            .from(authOAuthRefreshTokenTable)
+            .where(eq(authOAuthRefreshTokenTable.clientId, authOAuthClientTable.clientId)),
         ),
       ),
     );
 }
 
-export async function insertAuthorizationCode(
-  codeHash: string,
-  code: StoredAuthorizationCode,
-): Promise<void> {
-  await getDatabase()
-    .insert(assistantAuthorizationCodeTable)
-    .values({ codeHash, ...code });
-}
-
-export async function deleteAuthorizationCodesExpiredBefore(now: Date): Promise<void> {
-  await getDatabase()
-    .delete(assistantAuthorizationCodeTable)
-    .where(lt(assistantAuthorizationCodeTable.expiresAt, now));
-}
-
-// @FollowsBlueprint repository-conditional-claim
-export async function claimAuthorizationCode(
-  codeHash: string,
-): Promise<StoredAuthorizationCode | null> {
-  const claimed = await getDatabase()
-    .delete(assistantAuthorizationCodeTable)
-    .where(eq(assistantAuthorizationCodeTable.codeHash, codeHash))
-    .returning({
-      clientId: assistantAuthorizationCodeTable.clientId,
-      memberId: assistantAuthorizationCodeTable.memberId,
-      redirectUri: assistantAuthorizationCodeTable.redirectUri,
-      codeChallenge: assistantAuthorizationCodeTable.codeChallenge,
-      expiresAt: assistantAuthorizationCodeTable.expiresAt,
-    });
-  return claimed[0] ?? null;
-}
-
-export interface NewAssistantGrant {
-  readonly id: string;
-  readonly clientId: string;
-  readonly memberId: string;
-  readonly refreshFamilyHash: string;
-  readonly refreshTokenHash: string;
-  readonly refreshExpiresAt: Date;
-  readonly accessTokenHash: string;
-  readonly accessExpiresAt: Date;
-  readonly sessionEpoch: number;
-  readonly createdAt: Date;
-}
-
-export async function insertAssistantGrant(grant: NewAssistantGrant): Promise<void> {
-  await getDatabase().insert(assistantGrantTable).values(grant);
-}
-
-const STORED_GRANT_PROJECTION = {
-  id: assistantGrantTable.id,
-  clientId: assistantGrantTable.clientId,
-  memberId: assistantGrantTable.memberId,
-  refreshTokenHash: assistantGrantTable.refreshTokenHash,
-  refreshExpiresAt: assistantGrantTable.refreshExpiresAt,
-  sessionEpoch: assistantGrantTable.sessionEpoch,
-};
-
-export async function findGrantByRefreshFamilyHash(
-  refreshFamilyHash: string,
-): Promise<StoredAssistantGrant | null> {
-  const rows = await getDatabase()
-    .select(STORED_GRANT_PROJECTION)
-    .from(assistantGrantTable)
-    .where(eq(assistantGrantTable.refreshFamilyHash, refreshFamilyHash))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-export interface AccessGrant {
-  readonly id: string;
-  readonly memberId: string;
-  readonly accessExpiresAt: Date;
-  readonly sessionEpoch: number;
-  readonly lastUsedAt: Date | null;
-}
-
-export async function findGrantByAccessTokenHash(
-  accessTokenHash: string,
-): Promise<AccessGrant | null> {
-  const rows = await getDatabase()
+export async function listGrantsOfMember(
+  memberId: string,
+  now: Date,
+): Promise<AssistantGrantRow[]> {
+  const database = getDatabase();
+  return await database
     .select({
-      id: assistantGrantTable.id,
-      memberId: assistantGrantTable.memberId,
-      accessExpiresAt: assistantGrantTable.accessExpiresAt,
-      sessionEpoch: assistantGrantTable.sessionEpoch,
-      lastUsedAt: assistantGrantTable.lastUsedAt,
+      id: authOAuthConsentTable.id,
+      clientId: authOAuthClientTable.clientId,
+      clientName: authOAuthClientTable.name,
+      createdAt: authOAuthConsentTable.createdAt,
+      lastUsedAt: assistantGrantUseTable.lastUsedAt,
     })
-    .from(assistantGrantTable)
-    .where(eq(assistantGrantTable.accessTokenHash, accessTokenHash))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-export async function updateGrantLastUse(grantId: string, usedAt: Date): Promise<void> {
-  await getDatabase()
-    .update(assistantGrantTable)
-    .set({ lastUsedAt: usedAt })
-    .where(eq(assistantGrantTable.id, grantId));
-}
-
-export interface GrantRotation {
-  readonly grantId: string;
-  readonly presentedRefreshTokenHash: string;
-  readonly refreshTokenHash: string;
-  readonly refreshExpiresAt: Date;
-  readonly accessTokenHash: string;
-  readonly accessExpiresAt: Date;
-}
-
-export async function hasRotatedGrant(rotation: GrantRotation): Promise<boolean> {
-  const rotated = await getDatabase()
-    .update(assistantGrantTable)
-    .set({
-      refreshTokenHash: rotation.refreshTokenHash,
-      refreshExpiresAt: rotation.refreshExpiresAt,
-      accessTokenHash: rotation.accessTokenHash,
-      accessExpiresAt: rotation.accessExpiresAt,
-    })
-    .where(
-      and(
-        eq(assistantGrantTable.id, rotation.grantId),
-        eq(assistantGrantTable.refreshTokenHash, rotation.presentedRefreshTokenHash),
-      ),
-    )
-    .returning({ id: assistantGrantTable.id });
-  return rotated.length > 0;
-}
-
-export async function deleteGrant(grantId: string): Promise<void> {
-  await getDatabase().delete(assistantGrantTable).where(eq(assistantGrantTable.id, grantId));
-}
-
-export async function deleteGrantHoldingToken(tokenHash: string): Promise<number> {
-  const deleted = await getDatabase()
-    .delete(assistantGrantTable)
-    .where(
-      or(
-        eq(assistantGrantTable.refreshTokenHash, tokenHash),
-        eq(assistantGrantTable.accessTokenHash, tokenHash),
-      ),
-    )
-    .returning({ id: assistantGrantTable.id });
-  return deleted.length;
-}
-
-export async function deleteGrantOfMember(memberId: string, grantId: string): Promise<number> {
-  const deleted = await getDatabase()
-    .delete(assistantGrantTable)
-    .where(and(eq(assistantGrantTable.id, grantId), eq(assistantGrantTable.memberId, memberId)))
-    .returning({ id: assistantGrantTable.id });
-  return deleted.length;
-}
-
-export async function listGrantsOfMember(memberId: string): Promise<AssistantGrantSummary[]> {
-  return await getDatabase()
-    .select({
-      id: assistantGrantTable.id,
-      clientName: assistantClientTable.name,
-      createdAt: assistantGrantTable.createdAt,
-      lastUsedAt: assistantGrantTable.lastUsedAt,
-    })
-    .from(assistantGrantTable)
-    .innerJoin(assistantClientTable, eq(assistantClientTable.id, assistantGrantTable.clientId))
+    .from(authOAuthConsentTable)
     .innerJoin(
-      memberCredentialTable,
+      authOAuthClientTable,
+      eq(authOAuthClientTable.clientId, authOAuthConsentTable.clientId),
+    )
+    .leftJoin(
+      assistantGrantUseTable,
+      eq(assistantGrantUseTable.consentId, authOAuthConsentTable.id),
+    )
+    .where(
       and(
-        eq(memberCredentialTable.memberId, assistantGrantTable.memberId),
-        eq(memberCredentialTable.sessionEpoch, assistantGrantTable.sessionEpoch),
+        eq(authOAuthConsentTable.userId, memberId),
+        exists(liveRefreshTokenOfConsent(database, now)),
       ),
     )
-    .where(eq(assistantGrantTable.memberId, memberId))
-    .orderBy(desc(assistantGrantTable.createdAt));
+    .orderBy(desc(authOAuthConsentTable.createdAt));
+}
+
+// @FollowsBlueprint repository-owned-transaction
+export async function deleteGrantOfMember(memberId: string, consentId: string): Promise<number> {
+  return await getDatabase().transaction(async (transaction) => {
+    const deleted = await transaction
+      .delete(authOAuthConsentTable)
+      .where(
+        and(eq(authOAuthConsentTable.id, consentId), eq(authOAuthConsentTable.userId, memberId)),
+      )
+      .returning({ clientId: authOAuthConsentTable.clientId });
+    const consent = deleted[0];
+    if (consent === undefined) return 0;
+    await transaction
+      .delete(authOAuthAccessTokenTable)
+      .where(
+        and(
+          eq(authOAuthAccessTokenTable.clientId, consent.clientId),
+          eq(authOAuthAccessTokenTable.userId, memberId),
+        ),
+      );
+    await transaction
+      .delete(authOAuthRefreshTokenTable)
+      .where(
+        and(
+          eq(authOAuthRefreshTokenTable.clientId, consent.clientId),
+          eq(authOAuthRefreshTokenTable.userId, memberId),
+        ),
+      );
+    await transaction
+      .delete(assistantGrantUseTable)
+      .where(eq(assistantGrantUseTable.consentId, consentId));
+    return deleted.length;
+  });
 }
 
 export async function findMemberFirstName(memberId: string): Promise<string | null> {
@@ -253,13 +130,65 @@ export async function findMemberFirstName(memberId: string): Promise<string | nu
   return rows[0]?.firstName ?? null;
 }
 
-// @FollowsBlueprint repository-owned-transaction
+export async function findMemberOfAccessToken(token: string, now: Date): Promise<string | null> {
+  return await findAccessTokenOwner(getDatabase(), token, now);
+}
+
+export interface GrantUse {
+  readonly consentId: string;
+  readonly lastUsedAt: Date | null;
+}
+
+export async function findGrantUseOfAccessToken(tokenHash: string): Promise<GrantUse | null> {
+  const rows = await getDatabase()
+    .select({
+      consentId: authOAuthConsentTable.id,
+      lastUsedAt: assistantGrantUseTable.lastUsedAt,
+    })
+    .from(authOAuthAccessTokenTable)
+    .innerJoin(
+      authOAuthConsentTable,
+      and(
+        eq(authOAuthConsentTable.clientId, authOAuthAccessTokenTable.clientId),
+        eq(authOAuthConsentTable.userId, authOAuthAccessTokenTable.userId),
+      ),
+    )
+    .leftJoin(
+      assistantGrantUseTable,
+      eq(assistantGrantUseTable.consentId, authOAuthConsentTable.id),
+    )
+    .where(eq(authOAuthAccessTokenTable.token, tokenHash))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function recordGrantUseAt(consentId: string, usedAt: Date): Promise<void> {
+  await getDatabase()
+    .insert(assistantGrantUseTable)
+    .values({ consentId, lastUsedAt: usedAt })
+    .onConflictDoUpdate({ target: assistantGrantUseTable.consentId, set: { lastUsedAt: usedAt } });
+}
+
 export async function deleteAssistantStateOfMemberWithin(
   executor: DatabaseExecutor,
   memberId: string,
 ): Promise<void> {
-  await executor.delete(assistantGrantTable).where(eq(assistantGrantTable.memberId, memberId));
   await executor
-    .delete(assistantAuthorizationCodeTable)
-    .where(eq(assistantAuthorizationCodeTable.memberId, memberId));
+    .delete(authVerificationTable)
+    .where(
+      and(
+        like(authVerificationTable.value, AUTHORIZATION_CODE_VALUE_MARKER),
+        like(authVerificationTable.value, `%"userId":"${memberId}"%`),
+      ),
+    );
+  await executor
+    .delete(assistantGrantUseTable)
+    .where(
+      notExists(
+        executor
+          .select({ id: authOAuthConsentTable.id })
+          .from(authOAuthConsentTable)
+          .where(eq(authOAuthConsentTable.id, assistantGrantUseTable.consentId)),
+      ),
+    );
 }

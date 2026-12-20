@@ -34,6 +34,18 @@ function escapeJson(value: string): string {
   return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }
 
+if (process.argv.includes('--help')) {
+  process.stdout.write(
+    [
+      'Lists the dantotsu record, newest first, so a new entry can check the stock: an',
+      'earlier entry sharing its tags is a defect whose eradication did not hold. Each row',
+      `carries ${COLUMNS.join(', ')}, read from the front matter the gate checks.`,
+      '',
+    ].join('\n'),
+  );
+  process.exit(0);
+}
+
 const format = process.argv[2] ?? 'table';
 const rows = readDantotsuCorpus().map(toRow).toSorted(compareNewestFirst);
 

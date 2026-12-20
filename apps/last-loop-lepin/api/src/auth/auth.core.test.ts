@@ -8,7 +8,10 @@ import {
   PASSWORD_SIGN_IN_BUDGET,
   parseAllowedOrigins,
   parseEmailList,
-  sessionExpiryFrom,
+  SESSION_TTL_SECONDS,
+  chooseGoogleAccountId,
+  accountReleasingTheEmail,
+  signInMethodOf,
   windowFloorFor,
 } from './auth.core';
 
@@ -158,11 +161,52 @@ describe('normaliseEmail', () => {
   });
 });
 
-describe('sessionExpiryFrom', () => {
+describe('SESSION_TTL_SECONDS', () => {
   it('keeps a session thirty days, so a runner signed in early is still signed in at the shotgun', () => {
-    expect(sessionExpiryFrom(new Date('2027-01-01T12:00:00Z'))).toEqual(
-      new Date('2027-01-31T12:00:00Z'),
-    );
+    expect(SESSION_TTL_SECONDS).toBe(2_592_000);
+  });
+});
+
+describe('signInMethodOf', () => {
+  it('names Google first, then a password, then nothing', () => {
+    expect(signInMethodOf(true, true)).toBe('google');
+    expect(signInMethodOf(true, false)).toBe('google');
+    expect(signInMethodOf(false, true)).toBe('password');
+    expect(signInMethodOf(false, false)).toBeNull();
+  });
+});
+
+describe('chooseGoogleAccountId', () => {
+  it('keeps the account the subject signs in to, then a taken-over account, then the subject itself', () => {
+    expect(
+      chooseGoogleAccountId({
+        subjectOwnerId: 'owner',
+        takenOverAccountId: 'taken',
+        googleSubject: 'sub',
+      }),
+    ).toBe('owner');
+    expect(
+      chooseGoogleAccountId({
+        subjectOwnerId: null,
+        takenOverAccountId: 'taken',
+        googleSubject: 'sub',
+      }),
+    ).toBe('taken');
+    expect(
+      chooseGoogleAccountId({
+        subjectOwnerId: null,
+        takenOverAccountId: null,
+        googleSubject: 'sub',
+      }),
+    ).toBe('sub');
+  });
+});
+
+describe('accountReleasingTheEmail', () => {
+  it('releases the email only from another account that holds it', () => {
+    expect(accountReleasingTheEmail('other', 'mine')).toBe('other');
+    expect(accountReleasingTheEmail('mine', 'mine')).toBeNull();
+    expect(accountReleasingTheEmail(null, 'mine')).toBeNull();
   });
 });
 

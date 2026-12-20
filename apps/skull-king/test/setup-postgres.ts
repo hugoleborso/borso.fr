@@ -49,4 +49,6 @@ export async function setup(): Promise<void> {
   }
   await applyMigrations(externalUrl);
   process.env.STAGE = 'dev';
+  process.env.WEBAUTHN_RELYING_PARTY_ID = 'localhost';
+  process.env.WEBAUTHN_ORIGIN = 'http://localhost:5178';
 }

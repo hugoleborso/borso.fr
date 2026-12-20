@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -41,14 +41,26 @@ function featureCheckout(): { checkout: string; remote: string } {
   return { checkout, remote };
 }
 
-function publish(
+interface Published {
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+function publish(checkout: string, ...argumentsList: string[]): Published {
+  return publishWith({}, checkout, ...argumentsList);
+}
+
+function publishWith(
+  extraEnvironment: Readonly<Record<string, string>>,
   checkout: string,
   ...argumentsList: string[]
-): { status: number | null; stdout: string } {
+): Published {
   const result = spawnSync('bash', [PUBLISH, ...argumentsList], {
     cwd: checkout,
     env: {
       ...ENVIRONMENT,
+      ...extraEnvironment,
       GIT_AUTHOR_NAME: 'a',
       GIT_AUTHOR_EMAIL: 'a@b',
       GIT_COMMITTER_NAME: 'a',
@@ -56,7 +68,40 @@ function publish(
     },
     encoding: 'utf8',
   });
-  return { status: result.status, stdout: result.stdout };
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+const CALLS_FILE = 'calls.log';
+
+function vendorTools(tools: Readonly<Record<'aws' | 'gh', string>>): {
+  readonly environment: Readonly<Record<string, string>>;
+  readonly readCalls: () => readonly string[];
+} {
+  const directory = scratch('publish-tools-');
+  const calls = join(directory, CALLS_FILE);
+  writeFileSync(calls, '');
+  for (const [name, body] of Object.entries(tools)) {
+    const tool = join(directory, name);
+    writeFileSync(tool, `#!/usr/bin/env bash\necho "${name} $*" >> "${calls}"\n${body}\n`);
+    chmodSync(tool, 0o755);
+  }
+  return {
+    environment: { PATH: `${directory}:${process.env.PATH ?? ''}` },
+    readCalls: () => readFileSync(calls, 'utf8').trim().split('\n'),
+  };
+}
+
+const BUCKET = 'previews-bucket';
+const AWS_THAT_UPLOADS = `[ "$1" = ssm ] && echo ${BUCKET}; exit 0`;
+const AWS_THAT_REFUSES_THE_UPLOAD = `[ "$1" = ssm ] && echo ${BUCKET} && exit 0; exit 1`;
+const STAMP = '2026-12-08-1016';
+const CDN_URL = `https://screenshots-pr-512.preview.borso.fr/${STAMP}/`;
+
+function pendingFolder(...names: string[]): string {
+  const folder = join(scratch('publish-pending-'), STAMP);
+  execFileSync('mkdir', [folder]);
+  for (const name of names) writeFileSync(join(folder, name), name);
+  return folder;
 }
 
 function image(name: string): string {
@@ -110,6 +155,81 @@ describe('publish-screenshots', () => {
     git(checkout, 'checkout', '-q', 'main');
 
     expect(publish(checkout, FOLDER, image('a.png')).status).toBe(2);
+  });
+});
+
+describe('publish-screenshots --pr', () => {
+  it('writes a page showing each image and recording, uploads the folder and asks for the comment', () => {
+    const { checkout } = featureCheckout();
+    const folder = pendingFolder('a.png', 'b.gif', 'c.webm', 'd.mp4', 'notes.txt');
+    const tools = vendorTools({ aws: AWS_THAT_UPLOADS, gh: 'exit 0' });
+
+    const result = publishWith(tools.environment, checkout, '--pr', '512', `${folder}/`);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(`${CDN_URL}\n`);
+    expect(result.stderr).toContain('screenshots.yml will post the Screenshots comment');
+    const page = readFileSync(join(folder, 'index.html'), 'utf8');
+    expect(page).toContain(`<title>${STAMP}</title>`);
+    expect(page.match(/<figure>.*?<\/figure>/gu)).toStrictEqual([
+      '<figure><figcaption>a.png</figcaption><img src="a.png"></figure>',
+      '<figure><figcaption>b.gif</figcaption><img src="b.gif"></figure>',
+      '<figure><figcaption>c.webm</figcaption><video src="c.webm" controls loop muted></video></figure>',
+      '<figure><figcaption>d.mp4</figcaption><video src="d.mp4" controls loop muted></video></figure>',
+    ]);
+    expect(tools.readCalls()).toStrictEqual([
+      'aws ssm get-parameter --name /borso/shared/previews-bucket-name --query Parameter.Value --output text',
+      `aws s3 cp ${folder} s3://${BUCKET}/screenshots/pr-512/${STAMP}/ --recursive --only-show-errors`,
+      'gh api repos/owner/repo/actions/workflows/screenshots.yml/dispatches -X POST -f ref=main -f inputs[pr]=512',
+    ]);
+  });
+
+  it('fails and names the orphan branch when the upload is refused, without asking for a comment', () => {
+    const { checkout } = featureCheckout();
+    const tools = vendorTools({ aws: AWS_THAT_REFUSES_THE_UPLOAD, gh: 'exit 0' });
+
+    const result = publishWith(tools.environment, checkout, '--pr', '512', pendingFolder('a.png'));
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('the upload was refused');
+    expect(result.stderr).toContain('https://github.com/owner/repo/tree/screenshots/');
+    expect(tools.readCalls().some((call) => call.startsWith('gh '))).toBe(false);
+  });
+
+  it('still prints the folder URL when the dispatch is refused, and says the comment is missing', () => {
+    const { checkout } = featureCheckout();
+    const tools = vendorTools({ aws: AWS_THAT_UPLOADS, gh: 'exit 1' });
+
+    const result = publishWith(tools.environment, checkout, '--pr', '512', pendingFolder('a.png'));
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(`${CDN_URL}\n`);
+    expect(result.stderr).toContain('the dispatch of screenshots.yml was refused');
+  });
+
+  it('refuses a pull request number that is not one, and a folder that is not there', () => {
+    const { checkout } = featureCheckout();
+    const tools = vendorTools({ aws: AWS_THAT_UPLOADS, gh: 'exit 0' });
+
+    expect(publishWith(tools.environment, checkout, '--pr', 'n', pendingFolder()).status).toBe(2);
+    expect(publishWith(tools.environment, checkout, '--pr', '512', '/nowhere').status).toBe(2);
+    expect(tools.readCalls()).toStrictEqual(['']);
+  });
+});
+
+describe('publish-screenshots --help', () => {
+  it('says why the script exists and exits 0, and leaves the forms to a call it cannot read', () => {
+    const { checkout } = featureCheckout();
+
+    const help = publish(checkout, '--help');
+    const unreadable = publish(checkout);
+
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain('Why it exists.');
+    expect(help.stdout).not.toContain('--pr');
+    expect(unreadable.status).toBe(2);
+    expect(unreadable.stderr).toContain('--pr <number> <pending-folder>');
   });
 });
 

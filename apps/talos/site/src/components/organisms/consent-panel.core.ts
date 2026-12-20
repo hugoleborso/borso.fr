@@ -5,18 +5,7 @@ export type ConsentView = 'refused' | 'loading' | 'invalid' | 'unreachable' | 'r
 
 export type ApprovalFailure = 'passkey-cancelled' | 'unreachable' | number;
 
-export type AuthorizationQuery = Readonly<Record<string, string>>;
-
-const AUTHORIZATION_PARAMETERS = [
-  'response_type',
-  'client_id',
-  'redirect_uri',
-  'code_challenge',
-  'code_challenge_method',
-  'state',
-  'scope',
-  'resource',
-] as const;
+const QUERY_MARK = /^\?/;
 
 const AUTHORIZATION_ERROR_PARAMETER = 'error';
 const FIRST_SERVER_ERROR_STATUS = 500;
@@ -34,14 +23,8 @@ export interface ConsentProgress {
 }
 
 // @FollowsBlueprint core-view-intent
-export function readAuthorizationQuery(search: string): AuthorizationQuery {
-  const parameters = new URLSearchParams(search);
-  return Object.fromEntries(
-    AUTHORIZATION_PARAMETERS.flatMap((name) => {
-      const value = parameters.get(name);
-      return value === null ? [] : [[name, value]];
-    }),
-  );
+export function readOAuthQuery(search: string): string {
+  return search.replace(QUERY_MARK, '');
 }
 
 export function selectRefusalKey(search: string): ParseKeys | null {
