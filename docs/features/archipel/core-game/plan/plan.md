@@ -135,6 +135,8 @@ The pure-rules modules come first because every other slice reads them. They are
 
 ## Dependency on pull request #532 (`claude/better-auth-migration`)
 
+Pull request #532 merged on 2026-12-20 (read with `gh api`), and `main` is merged into this branch. Slices A1 and H1 no longer wait. The text below describes what Archipel takes from it and the three places where A1 extends the shared factory.
+
 What Archipel needs from it:
 - `createAccountHandling`, `buildPasskeyPlugin`, `sharedAccountHandlingTables` and `jsonText` from `packages/shared/account-handling/` (read on `FETCH_HEAD`).
 - The `better-auth`, `@better-auth/passkey` and `@simplewebauthn/browser` catalog entries in `pnpm-workspace.yaml`.
