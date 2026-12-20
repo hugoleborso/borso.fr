@@ -41,11 +41,6 @@ export type Verdict =
       readonly summary: string;
     }
   | { readonly kind: 'context'; readonly text: string }
-  | {
-      readonly kind: 'rewrite';
-      readonly command: string;
-      readonly text: string;
-    }
   | { readonly kind: 'block'; readonly reason: string };
 
 export interface Check {
@@ -112,26 +107,13 @@ function renderBlocks(verdicts: readonly Verdict[]): HookOutcome | null {
   };
 }
 
-function renderContexts(input: HookInput, verdicts: readonly Verdict[]): HookOutcome {
-  const notes = verdicts.filter(
-    (verdict) => verdict.kind === 'context' || verdict.kind === 'rewrite',
-  );
+function renderContexts(event: HookEvent, verdicts: readonly Verdict[]): HookOutcome {
+  const notes = verdicts.filter((verdict) => verdict.kind === 'context');
   if (notes.length === 0) return { exitCode: 0, stdout: '', stderr: '', refusals: [] };
-  const rewrite = verdicts.find((verdict) => verdict.kind === 'rewrite');
   const additionalContext = notes.map((note) => note.text).join('\n\n');
-  const updatedInput =
-    rewrite === undefined
-      ? {}
-      : { updatedInput: { ...input.tool_input, command: rewrite.command } };
   return {
     exitCode: 0,
-    stdout: JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: input.hook_event_name,
-        ...updatedInput,
-        additionalContext,
-      },
-    }),
+    stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext } }),
     stderr: '',
     refusals: [],
   };
@@ -141,7 +123,7 @@ export function renderOutcome(input: HookInput, verdicts: readonly Verdict[]): H
   return (
     renderRefusals(input.hook_event_name, verdicts) ??
     renderBlocks(verdicts) ??
-    renderContexts(input, verdicts)
+    renderContexts(input.hook_event_name, verdicts)
   );
 }
 

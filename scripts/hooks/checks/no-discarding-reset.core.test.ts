@@ -16,10 +16,11 @@ function bash(command: unknown): HookInput {
   return { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } };
 }
 
-function rewrite(command: unknown): string | null {
+function quote(command: unknown): string | null {
   const verdict = noDiscardingReset.run(bash(command), NO_WORLD);
-  if (verdict.kind === 'pass') return null;
-  return verdict.kind === 'rewrite' ? verdict.command : verdict.kind;
+  return verdict.kind === 'refuse'
+    ? (verdict.lines.at(-2)?.replace('[no-discarding-reset] ', '') ?? null)
+    : null;
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -29,18 +30,17 @@ describe('noDiscardingReset', () => {
     expect(noDiscardingReset.tools?.test('Write')).toBe(false);
   });
 
-  it('saves what a hard reset drops against HEAD, then runs it, and says how to apply it back', () => {
-    const verdict = noDiscardingReset.run(
-      { ...bash('git reset --hard'), tool_input: { command: 'git reset --hard', timeout: 5 } },
-      NO_WORLD,
-    );
-    expect(verdict).toEqual({
-      kind: 'rewrite',
-      command: `${SAVE} git diff --binary --no-color HEAD ${PATCH} git reset --hard; }`,
-      text: [
-        '[no-discarding-reset] The discard ran after git diff saved what it drops to a patch in ~/.cache/discarded-work.',
+  it('refuses a hard reset and quotes it behind a save of what it drops against HEAD', () => {
+    expect(noDiscardingReset.run(bash('git reset --hard'), NO_WORLD)).toEqual({
+      kind: 'refuse',
+      rule: 'no-discarding-reset',
+      summary: 'discarded uncommitted work without saving it first',
+      lines: [
+        '[no-discarding-reset] A hard reset, a checkout or a restore drops uncommitted work with no way back.',
+        '[no-discarding-reset] Send this instead, which first has git diff save what it drops to a patch in ~/.cache/discarded-work:',
+        `[no-discarding-reset] ${SAVE} git diff --binary --no-color HEAD ${PATCH} git reset --hard; }`,
         '[no-discarding-reset] To bring it back, from the same checkout: git apply "$(ls -t ~/.cache/discarded-work/*.patch | head -1)"',
-      ].join('\n'),
+      ],
     });
   });
 
@@ -64,14 +64,31 @@ describe('noDiscardingReset', () => {
       'git -C "$W" -c core.x=1 --no-pager diff --binary --no-color HEAD',
     ],
   ])('saves the right diff before %j', (command, diff) => {
-    expect(rewrite(command)).toBe(`${SAVE} ${diff} ${PATCH} ${command}; }`);
+    expect(quote(command)).toBe(`${SAVE} ${diff} ${PATCH} ${command}; }`);
   });
 
   it('wraps each discard in place, so the operators around it keep their meaning', () => {
-    expect(rewrite('x || git restore a.ts 2>&1 | tail && git reset --hard')).toBe(
+    expect(quote('x || git restore a.ts 2>&1 | tail && git reset --hard')).toBe(
       `x || ${SAVE} git diff --binary --no-color -- a.ts ${PATCH} git restore a.ts 2>&1; } | tail && ` +
         `${SAVE} git diff --binary --no-color HEAD ${PATCH} git reset --hard; }`,
     );
+  });
+
+  it.each([
+    'git -C "$W" reset --hard',
+    'x || git restore a.ts 2>&1 | tail && git checkout -- b.ts',
+  ])('passes the command its refusal quotes for %j, so a resend runs', (command) => {
+    expect(quote(quote(command))).toBeNull();
+  });
+
+  it('quotes only the discard whose save is missing', () => {
+    const saved = `${SAVE} git diff --binary --no-color HEAD ${PATCH} git reset --hard; }`;
+    expect(quote(`${saved} && git restore a.ts`)).toBe(
+      `${saved} && ${SAVE} git diff --binary --no-color -- a.ts ${PATCH} git restore a.ts; }`,
+    );
+    expect(
+      quote(`${SAVE} git diff --binary --no-color ${PATCH} git reset --hard; }`),
+    ).not.toBeNull();
   });
 
   it.each([
@@ -87,12 +104,12 @@ describe('noDiscardingReset', () => {
     'gitx reset --hard',
     'git',
     '',
-  ])('leaves %j as it is, because it discards no working tree', (command) => {
-    expect(rewrite(command)).toBeNull();
+  ])('passes %j, because it discards no working tree', (command) => {
+    expect(quote(command)).toBeNull();
   });
 
   it('lets a call with no command through', () => {
-    expect(rewrite(undefined)).toBeNull();
+    expect(quote(undefined)).toBeNull();
     expect(
       noDiscardingReset.run({ hook_event_name: 'PreToolUse', tool_name: 'Bash' }, NO_WORLD).kind,
     ).toBe('pass');

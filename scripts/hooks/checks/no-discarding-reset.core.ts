@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS, type Verdict } from '../check.core.ts';
+import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
 import { type CommandSpan, listCommandSpans } from '../shell-command.core.ts';
 
 const RULE = 'no-discarding-reset';
@@ -10,11 +10,6 @@ const STAGED_FLAGS: ReadonlySet<string> = new Set(['--staged', '-S']);
 const WORKTREE_FLAGS: ReadonlySet<string> = new Set(['--worktree', '-W']);
 const SOURCE_FLAGS: ReadonlySet<string> = new Set(['--source', '-s']);
 const GIT_OPTIONS_WITH_A_VALUE: ReadonlySet<string> = new Set(['-C', '-c']);
-
-const SAVED_CONTEXT = [
-  `[${RULE}] The discard ran after git diff saved what it drops to a patch in ~/.cache/discarded-work.`,
-  `[${RULE}] To bring it back, from the same checkout: git apply "$(ls -t ~/.cache/discarded-work/*.patch | head -1)"`,
-].join('\n');
 
 interface Discard {
   readonly gitOptions: readonly string[];
@@ -69,7 +64,7 @@ function readDiscard(words: readonly string[]): Discard | null {
   }
 }
 
-function saveFirst(discard: Discard, original: string): string {
+function savePrefix(discard: Discard): string {
   const diff = [
     'git',
     ...discard.gitOptions,
@@ -79,19 +74,19 @@ function saveFirst(discard: Discard, original: string): string {
     ...(discard.isFromHead ? ['HEAD'] : []),
     ...(discard.paths.length > 0 ? ['--', ...discard.paths] : []),
   ].join(' ');
-  return `{ mkdir -p ${SAVED_WORK_DIRECTORY} && ${diff} > ${PATCH_FILE} && ${original}; }`;
+  return `{ mkdir -p ${SAVED_WORK_DIRECTORY} && ${diff} > ${PATCH_FILE} && `;
 }
 
-function rewriteDiscards(command: string, spans: readonly CommandSpan[]): string {
-  let rewritten = command;
+function saveDiscards(command: string, spans: readonly CommandSpan[]): string {
+  let saved = command;
   for (const span of [...spans].reverse()) {
     const discard = readDiscard(span.words);
     if (discard === null) continue;
-    const original = rewritten.slice(span.start, span.end);
-    rewritten =
-      rewritten.slice(0, span.start) + saveFirst(discard, original) + rewritten.slice(span.end);
+    const before = saved.slice(0, span.start);
+    if (before.endsWith(savePrefix(discard))) continue;
+    saved = `${before}${savePrefix(discard)}${saved.slice(span.start, span.end)}; }${saved.slice(span.end)}`;
   }
-  return rewritten;
+  return saved;
 }
 
 export const noDiscardingReset: Check = {
@@ -100,8 +95,13 @@ export const noDiscardingReset: Check = {
   run(input): Verdict {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
-    const rewritten = rewriteDiscards(command, listCommandSpans(command));
-    if (rewritten === command) return PASS;
-    return { kind: 'rewrite', command: rewritten, text: SAVED_CONTEXT };
+    const saved = saveDiscards(command, listCommandSpans(command));
+    if (saved === command) return PASS;
+    return refuse(RULE, 'discarded uncommitted work without saving it first', [
+      'A hard reset, a checkout or a restore drops uncommitted work with no way back.',
+      'Send this instead, which first has git diff save what it drops to a patch in ~/.cache/discarded-work:',
+      saved,
+      'To bring it back, from the same checkout: git apply "$(ls -t ~/.cache/discarded-work/*.patch | head -1)"',
+    ]);
   },
 };
