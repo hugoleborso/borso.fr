@@ -1,14 +1,3 @@
-export type OAuthErrorCode =
-  | 'invalid_request'
-  | 'invalid_client'
-  | 'invalid_client_metadata'
-  | 'invalid_redirect_uri'
-  | 'invalid_grant'
-  | 'invalid_target'
-  | 'unsupported_grant_type'
-  | 'unsupported_response_type'
-  | 'access_denied';
-
 export interface AuthorizationServerMetadata {
   readonly issuer: string;
   readonly authorization_endpoint: string;
@@ -31,52 +20,12 @@ export interface ProtectedResourceMetadata {
   readonly bearer_methods_supported: readonly string[];
 }
 
-export interface RegisteredClientInformation {
-  readonly client_id: string;
-  readonly client_id_issued_at: number;
-  readonly client_name: string;
-  readonly redirect_uris: readonly string[];
-  readonly grant_types: readonly string[];
-  readonly response_types: readonly string[];
-  readonly token_endpoint_auth_method: 'none';
-}
-
-export interface TokenResponse {
-  readonly access_token: string;
-  readonly token_type: 'Bearer';
-  readonly expires_in: number;
-  readonly refresh_token: string;
-  readonly scope: string;
-}
-
-export interface AuthorizationRequest {
-  readonly clientId: string;
-  readonly redirectUri: string;
-  readonly codeChallenge: string;
-  readonly state: string | undefined;
-}
-
-export interface KnownAssistantClient {
-  readonly id: string;
-  readonly name: string;
-  readonly redirectUris: readonly string[];
-}
-
-export interface StoredAuthorizationCode {
-  readonly clientId: string;
-  readonly memberId: string;
-  readonly redirectUri: string;
-  readonly codeChallenge: string;
-  readonly expiresAt: Date;
-}
-
-export interface StoredAssistantGrant {
+export interface AssistantGrantRow {
   readonly id: string;
   readonly clientId: string;
-  readonly memberId: string;
-  readonly refreshTokenHash: string;
-  readonly refreshExpiresAt: Date;
-  readonly sessionEpoch: number;
+  readonly clientName: string | null;
+  readonly createdAt: Date | null;
+  readonly lastUsedAt: Date | null;
 }
 
 export interface AssistantGrantSummary {

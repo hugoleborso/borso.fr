@@ -1,6 +1,6 @@
 # ADR-2026-09-14T1904: `@simplewebauthn` carries the passkey flow, as an alternative single factor
 
-- **Status:** accepted
+- **Status:** superseded by ADR-2026-12-19T1234
 - **Date:** 2026-09-14
 - **Deciders:** Hugo Borsoni
 - **Tags:** member-accounts-and-setlist-voting, auth, deps

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readAuthorizationQuery, selectConsentView } from './consent.core';
+import { readAuthorizationQuery, readSignedOAuthQuery, selectConsentView } from './consent.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readAuthorizationQuery', () => {
@@ -25,6 +25,16 @@ describe('readAuthorizationQuery', () => {
       client_id: 'client-1',
     });
     expect(readAuthorizationQuery('')).toEqual({});
+  });
+});
+
+describe('readSignedOAuthQuery', () => {
+  it('hands the whole signed query on untouched, only without its question mark', () => {
+    expect(readSignedOAuthQuery('?client_id=client-1&scope=pragma+offline_access&sig=a%2Bb')).toBe(
+      'client_id=client-1&scope=pragma+offline_access&sig=a%2Bb',
+    );
+    expect(readSignedOAuthQuery('client_id=client-1')).toBe('client_id=client-1');
+    expect(readSignedOAuthQuery('')).toBe('');
   });
 });
 

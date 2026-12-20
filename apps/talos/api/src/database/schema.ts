@@ -1,11 +1,27 @@
 // @FollowsBlueprint database-schema-barrel
 export {
+  authAccountTable,
+  authOAuthAccessTokenTable,
+  authOAuthClientAssertionTable,
+  authOAuthClientResourceTable,
+  authOAuthClientTable,
+  authOAuthConsentTable,
+  authOAuthRefreshTokenTable,
+  authOAuthResourceTable,
+  authPasskeyTable,
+  authSessionTable,
+  authSigningSecretTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
+export {
   authAttemptTable,
+  authUserTable,
   passkeyTable,
   sessionTable,
   webauthnChallengeTable,
 } from '../auth/auth.schema';
 export {
+  assistantGrantUseTable,
   oauthAuthorizationCodeTable,
   oauthClientTable,
   oauthGrantTable,

@@ -1,46 +1,67 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isWebauthnResponse,
-  readChallengeFromResponse,
-  readCredentialIdFromResponse,
-} from './passkey.core';
+import { readAuthenticationResponse, requireDiscoverableCredential } from './passkey.core';
 
-const clientData = (data: unknown) => Buffer.from(JSON.stringify(data)).toString('base64url');
+const ASSERTION = {
+  id: 'credential-1',
+  rawId: 'credential-1',
+  type: 'public-key',
+  authenticatorAttachment: 'platform',
+  clientExtensionResults: {},
+  response: {
+    clientDataJSON: 'client-data',
+    authenticatorData: 'authenticator-data',
+    signature: 'signature',
+    userHandle: 'user-handle',
+  },
+} as const;
 
 // @FollowsBlueprint test-pure-unit
-describe('readChallengeFromResponse', () => {
-  it('reads the challenge of the options the server built', () => {
-    expect(readChallengeFromResponse({ challenge: 'abc' })).toBe('abc');
+describe('readAuthenticationResponse', () => {
+  it('reads what the browser answers to a sign-in', () => {
+    expect(readAuthenticationResponse(ASSERTION)).toEqual(ASSERTION);
   });
 
-  it('reads the challenge the browser signed, out of its client data', () => {
-    const response = { response: { clientDataJSON: clientData({ challenge: 'abc' }) } };
-    expect(readChallengeFromResponse(response)).toBe('abc');
+  it('reads an answer that carries no attachment, user handle or extension results', () => {
+    const { authenticatorAttachment, clientExtensionResults, ...bare } = ASSERTION;
+    const { userHandle, ...response } = ASSERTION.response;
+    expect(readAuthenticationResponse({ ...bare, response })).toEqual({
+      ...bare,
+      clientExtensionResults: {},
+      response,
+    });
   });
 
-  it('answers no challenge for a browser response without client data', () => {
-    expect(readChallengeFromResponse({ response: {} })).toBeNull();
-    expect(readChallengeFromResponse({ response: { clientDataJSON: 7 } })).toBeNull();
-  });
-
-  it('answers no challenge for anything else', () => {
-    expect(readChallengeFromResponse('abc')).toBeNull();
-    expect(readChallengeFromResponse({ response: { clientDataJSON: clientData({}) } })).toBeNull();
-    expect(
-      readChallengeFromResponse({ response: { clientDataJSON: 'not json at all' } }),
-    ).toBeNull();
+  it('refuses an answer that is not a passkey assertion', () => {
+    expect(readAuthenticationResponse('not-a-passkey')).toBeNull();
+    expect(readAuthenticationResponse({ ...ASSERTION, id: '' })).toBeNull();
+    expect(readAuthenticationResponse({ ...ASSERTION, rawId: '' })).toBeNull();
+    expect(readAuthenticationResponse({ ...ASSERTION, type: 'password' })).toBeNull();
+    expect(readAuthenticationResponse({ ...ASSERTION, authenticatorAttachment: 'usb' })).toBeNull();
+    expect(readAuthenticationResponse({ ...ASSERTION, response: {} })).toBeNull();
   });
 });
 
-describe('the credential of a browser response', () => {
-  it('reads the credential id', () => {
-    expect(readCredentialIdFromResponse({ id: 'credential-1' })).toBe('credential-1');
-    expect(readCredentialIdFromResponse({ id: '' })).toBeNull();
+describe('requireDiscoverableCredential', () => {
+  it('asks for a passkey the phone keeps, so signing in needs no name', () => {
+    expect(
+      requireDiscoverableCredential({
+        challenge: 'a-challenge',
+        authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+      }),
+    ).toEqual({
+      challenge: 'a-challenge',
+      authenticatorSelection: {
+        residentKey: 'required',
+        requireResidentKey: true,
+        userVerification: 'preferred',
+      },
+    });
   });
 
-  it('recognises a browser response by its id and raw id', () => {
-    expect(isWebauthnResponse({ id: 'a', rawId: 'a' })).toBe(true);
-    expect(isWebauthnResponse({ id: 'a' })).toBe(false);
-    expect(isWebauthnResponse({ rawId: 'a' })).toBe(false);
+  it('asks for it when the options name no authenticator at all', () => {
+    expect(requireDiscoverableCredential({ challenge: 'a-challenge' })).toEqual({
+      challenge: 'a-challenge',
+      authenticatorSelection: { residentKey: 'required', requireResidentKey: true },
+    });
   });
 });

@@ -58,7 +58,17 @@ export function isReplacedBeforeClone(table: string, tablesToReplace: readonly s
   return tablesToReplace.includes(table);
 }
 
-const CREDENTIAL_TABLES = ['app_config', 'admin_credentials'] as const;
+const CREDENTIAL_TABLES = [
+  'app_config',
+  'admin_credentials',
+  'auth_account',
+  'auth_session',
+  'auth_passkey',
+  'auth_verification',
+  'auth_signing_secret',
+  'auth_oauth_refresh_token',
+  'auth_oauth_access_token',
+] as const;
 
 interface CloneDecisionLists {
   readonly tableBlocklist?: readonly string[];
@@ -75,7 +85,7 @@ export function listUndecidedCredentialTables(
   config: CloneDecisionLists,
   migrationSql: readonly string[],
 ): string[] {
-  // Stryker disable next-line ArrayDeclaration: equivalent mutant. The default is only ever asked whether it includes a name from CREDENTIAL_TABLES, and Stryker's filler string is not one of those two names, so no input tells the two arrays apart.
+  // Stryker disable next-line ArrayDeclaration: equivalent mutant. The default is only ever asked whether it includes a name from CREDENTIAL_TABLES, and Stryker's filler string is not one of those names, so no input tells the two arrays apart.
   const blocklist = config.tableBlocklist ?? [];
   // Stryker disable next-line ArrayDeclaration: equivalent mutant. Same as above — the default is only read through `includes` of a CREDENTIAL_TABLES name.
   const tablesToReplace = config.tablesToReplace ?? [];

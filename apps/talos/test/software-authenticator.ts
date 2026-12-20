@@ -46,8 +46,11 @@ export interface AssertionOptions {
   readonly isUserVerified?: boolean;
 }
 
+export type SoftwareAlgorithm = 'ES256' | 'RS256';
+
 export interface SoftwareAuthenticator {
   readonly credentialId: string;
+  readonly cosePublicKey: Uint8Array;
   readonly register: (challenge: string, origin: string) => Record<string, unknown>;
   readonly authenticate: (
     challenge: string,
@@ -56,7 +59,24 @@ export interface SoftwareAuthenticator {
   ) => Record<string, unknown>;
 }
 
-function buildCosePublicKey(publicKey: KeyObject): Uint8Array {
+const COSE_KEY_TYPE_RSA = 3;
+const COSE_ALGORITHM_RS256 = -257;
+
+function buildRsaCosePublicKey(publicKey: KeyObject): Uint8Array {
+  const jwk = publicKey.export({ format: 'jwk' });
+  return Uint8Array.from(
+    encodeCbor(
+      new Map<CborValue, CborValue>([
+        [1, COSE_KEY_TYPE_RSA],
+        [3, COSE_ALGORITHM_RS256],
+        [-1, Buffer.from(jwk.n ?? '', 'base64url')],
+        [-2, Buffer.from(jwk.e ?? '', 'base64url')],
+      ]),
+    ),
+  );
+}
+
+function buildEcCosePublicKey(publicKey: KeyObject): Uint8Array {
   const jwk = publicKey.export({ format: 'jwk' });
   return Uint8Array.from(
     encodeCbor(
@@ -75,14 +95,31 @@ function encodeClientData(type: string, challenge: string, origin: string): Buff
   return Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
 }
 
-// @FollowsBlueprint test-fixtures-object-mother
-export function createSoftwareAuthenticator(relyingPartyId: string): SoftwareAuthenticator {
+const RSA_MODULUS_BITS = 2048;
+
+function generateKeys(algorithm: SoftwareAlgorithm) {
+  if (algorithm === 'RS256') {
+    const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: RSA_MODULUS_BITS,
+    });
+    return { privateKey, cosePublicKey: buildRsaCosePublicKey(publicKey) };
+  }
   const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  return { privateKey, cosePublicKey: buildEcCosePublicKey(publicKey) };
+}
+
+// @FollowsBlueprint test-fixtures-object-mother
+export function createSoftwareAuthenticator(
+  relyingPartyId: string,
+  algorithm: SoftwareAlgorithm = 'ES256',
+): SoftwareAuthenticator {
+  const { privateKey, cosePublicKey } = generateKeys(algorithm);
   const credentialId = randomBytes(16);
   const relyingPartyHash = sha256(relyingPartyId);
   let counter = 0;
   return {
     credentialId: base64url(credentialId),
+    cosePublicKey,
     register: (challenge, origin) => {
       const credentialIdLength = Buffer.alloc(2);
       credentialIdLength.writeUInt16BE(credentialId.length);
@@ -93,7 +130,7 @@ export function createSoftwareAuthenticator(relyingPartyId: string): SoftwareAut
         Buffer.alloc(16),
         credentialIdLength,
         credentialId,
-        buildCosePublicKey(publicKey),
+        cosePublicKey,
       ]);
       const attestationObject = Uint8Array.from(
         encodeCbor(

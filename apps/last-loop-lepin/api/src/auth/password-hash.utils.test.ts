@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hashPassword, isPasswordMatchingHash } from './password-hash.utils';
+import { hashPassword, hashWithFreshSalt, isPasswordMatchingHash } from './password-hash.utils';
 
 const SALT = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
 const OTHER_SALT = Buffer.from('ffeeddccbbaa99887766554433221100', 'hex');
@@ -17,6 +17,17 @@ describe('hashPassword', () => {
   it('gives the same hash for the same password and salt, and another for another salt', async () => {
     expect(await hashPassword(PASSWORD, SALT)).toBe(await hashPassword(PASSWORD, SALT));
     expect(await hashPassword(PASSWORD, OTHER_SALT)).not.toBe(await hashPassword(PASSWORD, SALT));
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('hashWithFreshSalt', () => {
+  it('draws a 16-byte salt per hash, and each hash still verifies', async () => {
+    const first = await hashWithFreshSalt(PASSWORD);
+    const second = await hashWithFreshSalt(PASSWORD);
+    expect(first.split('$')[1]).toMatch(/^[0-9a-f]{32}$/);
+    expect(first.split('$')[1]).not.toBe(second.split('$')[1]);
+    expect(await isPasswordMatchingHash(PASSWORD, first)).toBe(true);
   });
 });
 

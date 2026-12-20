@@ -34,22 +34,13 @@ export interface ProtectedResourceMetadata {
   readonly bearer_methods_supported: readonly string[];
 }
 
-export interface RegisteredClientInformation {
-  readonly client_id: string;
-  readonly client_id_issued_at: number;
+export interface ClientRegistrationRequest {
   readonly client_name: string;
   readonly redirect_uris: readonly string[];
   readonly grant_types: readonly string[];
   readonly response_types: readonly string[];
   readonly token_endpoint_auth_method: 'none';
-}
-
-export interface TokenResponse {
-  readonly access_token: string;
-  readonly token_type: 'Bearer';
-  readonly expires_in: number;
-  readonly refresh_token: string;
-  readonly scope: string;
+  readonly application_type: 'native';
 }
 
 export interface AuthorizationRequest {
@@ -65,29 +56,11 @@ export interface AssistantClient {
   readonly redirectUris: readonly string[];
 }
 
-export interface StoredAuthorizationCode {
-  readonly clientId: string;
-  readonly redirectUri: string;
-  readonly codeChallenge: string;
-  readonly expiresAt: Date;
-}
-
-export interface StoredAssistantGrant {
-  readonly id: string;
-  readonly clientId: string;
-  readonly refreshTokenHash: string;
-  readonly refreshExpiresAt: Date;
-}
-
-export interface AccessGrant {
-  readonly id: string;
-  readonly accessExpiresAt: Date;
-}
-
 export interface AssistantGrantSummary {
   readonly id: string;
   readonly clientName: string | null;
-  readonly createdAt: Date;
+  readonly authTime: Date | null;
+  readonly createdAt: Date | null;
   readonly lastUsedAt: Date | null;
 }
 
@@ -105,4 +78,11 @@ export class AssistantTokenReplayedError extends Error {
     this.name = 'AssistantTokenReplayedError';
     this.clientId = clientId;
   }
+}
+
+export interface ListedAssistantGrant {
+  readonly id: string;
+  readonly clientName: string | null;
+  readonly createdAt: string;
+  readonly lastUsedAt: string | null;
 }

@@ -35,6 +35,11 @@ const SECRET_TABLES = [
   'account_sessions',
   'password_credentials',
   'password_sign_in_failures',
+  'auth_user',
+  'auth_session',
+  'auth_account',
+  'auth_verification',
+  'auth_signing_secret',
 ];
 
 const REGISTRATION_TABLES = [

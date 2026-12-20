@@ -26,8 +26,9 @@ Invariants: `api/src/auth/INVARIANTS.md`
 
 ## Account session
 
-An account's signed-in session, held on the server for 30 days and referenced
-by the opaque `lastloop_session` cookie value.
+An account's signed-in session, held on the server for 30 days in
+`auth_session` and referenced by the signed `lastloop_session` cookie that
+Better Auth sets.
 
 Lives in: `api/src/auth/`
 
@@ -185,9 +186,10 @@ Invariants: `api/src/auth/INVARIANTS.md`
 
 ## Password credential
 
-The salted scrypt hash a password account signs in with, one per email. An
-organiser can replace it with a temporary password, which its owner must change
-at the next sign-in.
+The salted scrypt hash a password account signs in with, one per email, kept
+in `auth_account` beside the account's sign-in row in `auth_user`. An organiser
+can replace it with a temporary password, which its owner must change at the
+next sign-in.
 
 Lives in: `api/src/auth/`
 

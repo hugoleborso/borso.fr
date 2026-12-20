@@ -57,6 +57,20 @@
       "when": 1795452308473,
       "tag": "0007_pirate_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797686686031,
+      "tag": "0008_better_auth_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797686690834,
+      "tag": "0009_copy_accounts_into_better_auth",
+      "breakpoints": true
     }
   ]
 }

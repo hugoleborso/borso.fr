@@ -1,6 +1,7 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
+  authUserTable,
   passkeyIdSchema,
   passkeyTable,
   registrationOptionsSchema,
@@ -13,6 +14,14 @@ describe('passkeyTable', () => {
       (column) => column.name === 'public_key',
     );
     expect(publicKey?.getSQLType()).toBe('bytea');
+  });
+});
+
+describe('authUserTable', () => {
+  it('holds the one owner under a unique login, the column Better Auth reads as its email', () => {
+    const login = getTableConfig(authUserTable).columns.find((column) => column.name === 'login');
+    expect(login?.isUnique).toBe(true);
+    expect(login?.notNull).toBe(true);
   });
 });
 

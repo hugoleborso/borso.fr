@@ -9,6 +9,13 @@ const MIGRATIONS_DIR = join(WORKSPACE_ROOT, 'api', 'src', 'database', 'migration
 
 const MIGRATION_FILE_PATTERN = /^\d+_[A-Za-z0-9_-]+\.sql$/;
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
+const LOCAL_ORIGIN = 'http://localhost';
+const LOCAL_ACCOUNT_HANDLING_VARIABLES = {
+  WEBAUTHN_RELYING_PARTY_ID: 'localhost',
+  WEBAUTHN_ORIGIN: LOCAL_ORIGIN,
+  OAUTH_ISSUER: LOCAL_ORIGIN,
+  OAUTH_CONSENT_ORIGIN: LOCAL_ORIGIN,
+};
 
 function readMigrationStatements(): readonly string[] {
   const files = readdirSync(MIGRATIONS_DIR)
@@ -48,4 +55,7 @@ export async function setup(): Promise<void> {
   }
   await applyMigrations(externalUrl);
   process.env.STAGE = 'dev';
+  for (const [name, value] of Object.entries(LOCAL_ACCOUNT_HANDLING_VARIABLES)) {
+    process.env[name] ??= value;
+  }
 }

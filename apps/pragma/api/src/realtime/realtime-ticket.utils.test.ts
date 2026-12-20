@@ -1,6 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { buildCookie, verifyCookie } from '../auth/session-cookie.utils';
 import {
   buildRealtimeTicket,
   REALTIME_TICKET_TTL_MS,
@@ -97,24 +96,6 @@ describe('the realtime ticket', () => {
     expect(verifyRealtimeTicket(signAsTicket(claims), HMAC_KEY, NOW)).toStrictEqual({
       ok: false,
       reason: 'malformed',
-    });
-  });
-});
-
-describe('a ticket and a session cookie', () => {
-  it('never lets a session cookie open a socket', () => {
-    const cookie = buildCookie(HMAC_KEY, NOW, MEMBER_ID, 1);
-    expect(verifyRealtimeTicket(cookie, HMAC_KEY, NOW)).toStrictEqual({
-      ok: false,
-      reason: 'bad-signature',
-    });
-  });
-
-  it('never lets a ticket pass as a session cookie', () => {
-    const ticket = buildRealtimeTicket(HMAC_KEY, MEMBER_ID, NOW);
-    expect(verifyCookie(ticket, HMAC_KEY, NOW)).toStrictEqual({
-      ok: false,
-      reason: 'bad-signature',
     });
   });
 });

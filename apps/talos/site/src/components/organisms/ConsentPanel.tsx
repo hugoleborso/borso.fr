@@ -11,7 +11,7 @@ import { useApproveConsent, useConsentOptions } from '../../lib/queries/consent.
 import type { ParseKeys } from 'i18next';
 import {
   type ApprovalFailure,
-  readAuthorizationQuery,
+  readOAuthQuery,
   selectApprovalErrorKey,
   selectConsentView,
   selectRefusalKey,
@@ -132,9 +132,9 @@ export interface ConsentPanelProps {
 // @FollowsBlueprint organism-query-owning
 export function ConsentPanel({ search }: ConsentPanelProps): JSX.Element {
   const { t } = useTranslation();
-  const authorization = readAuthorizationQuery(search);
+  const oauthQuery = readOAuthQuery(search);
   const refusalKey = selectRefusalKey(search);
-  const options = useConsentOptions(authorization, refusalKey === null);
+  const options = useConsentOptions(oauthQuery, refusalKey === null);
   const approve = useApproveConsent();
   const clientName = options.data?.clientName ?? '';
   const view = selectConsentView({
@@ -158,7 +158,7 @@ export function ConsentPanel({ search }: ConsentPanelProps): JSX.Element {
         failureKey={
           approve.isError ? selectApprovalErrorKey(readApprovalFailure(approve.error)) : undefined
         }
-        onAllow={() => approve.mutate({ authorization, options: options.data?.options })}
+        onAllow={() => approve.mutate({ oauthQuery, options: options.data?.options })}
       />
     ),
     leaving: <Leaving clientName={clientName} redirectTo={approve.data?.redirectTo ?? ''} />,

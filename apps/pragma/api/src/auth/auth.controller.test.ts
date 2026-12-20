@@ -1,6 +1,7 @@
+import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
+import { eq } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
 import {
   bootstrapSharedPassword,
   createMemberDirectly,
@@ -12,13 +13,24 @@ import {
   TEST_PASSWORD,
 } from '../../../test/auth-utils';
 import {
+  abortCommitsWritingTable,
   runWithWritesToTableHeld,
   testDatabase,
   truncateAllTables,
 } from '../../../test/database-utils';
+import {
+  createTestAuthenticator,
+  givePasskey,
+  insertLegacyCredential,
+  insertLegacyPasskey,
+  readPasskeyCounter,
+  runAccountCopyMigration,
+  signInWithPasskey,
+} from '../../../test/passkey-utils';
 import { createApp } from '../app';
 import { loadAppConfig } from './auth.repository';
-import { insertPasskey, listPasskeysForMember } from './credentials.repository';
+import { listPasskeysForMember } from './credentials.repository';
+import { authUserTable } from './credentials.schema';
 import { requireMemberSession } from './member-session.middleware';
 
 const WRONG_PASSWORD = 'wrong-horse-battery';
@@ -26,71 +38,14 @@ const NEW_PASSWORD = 'new-correct-horse-battery';
 const WRONG_SHARED_PASSWORD = 'not-the-band-password';
 const SHARED_PASSWORD_MAX_FAILURES = 3;
 const TOO_SHORT_PASSWORD = 'seven77';
-const PASSKEY_CREDENTIAL_ID = 'a-registered-key';
-const TWO_MINUTES_MS = 120_000;
-
-vi.mock('@simplewebauthn/server', () => {
-  let issuedChallenges = 0;
-  return {
-    generateRegistrationOptions: () => Promise.reject(new Error('not used here')),
-    verifyRegistrationResponse: () => Promise.reject(new Error('not used here')),
-    generateAuthenticationOptions: () => {
-      issuedChallenges += 1;
-      return Promise.resolve({ challenge: `challenge-${String(issuedChallenges)}` });
-    },
-    verifyAuthenticationResponse: () =>
-      Promise.resolve({ verified: true, authenticationInfo: { newCounter: 1 } }),
-  };
-});
+const ES256_COSE_KEY_LENGTH = 77;
+const BASE64_LINE_LENGTH_IN_BYTES = 57;
 
 function buildAppWithProtectedRoute(): Hono {
   const app = createApp();
   app.use('/protected/*', requireMemberSession);
   app.get('/protected/ping', (context) => context.json({ ok: true }));
   return app;
-}
-
-function buildAppOnClock(clock: () => Date): Hono {
-  const app = createApp({ auth: { clock } });
-  app.use('/protected/*', requireMemberSession);
-  app.get('/protected/ping', (context) => context.json({ ok: true }));
-  return app;
-}
-
-async function enrolPasskeyOfNewMember(app: Hono): Promise<string> {
-  const memberId = await createMemberDirectly(app, 'Tester');
-  await giveMemberCredentials({ memberId, username: 'tester' });
-  await insertPasskey({
-    memberId,
-    credentialId: PASSKEY_CREDENTIAL_ID,
-    publicKey: Buffer.from([1, 2, 3]),
-    signCounter: 0,
-    transports: 'internal',
-    label: 'Phone',
-    createdAt: new Date(),
-  });
-  return memberId;
-}
-
-async function signInWithPasskey(app: Hono, answerAfter: () => void): Promise<Response> {
-  const options = await app.request(`${TEST_HOST}/api/auth/passkey/authentication/options`, {
-    method: 'POST',
-  });
-  const { challenge } = z.object({ challenge: z.string() }).parse(await options.json());
-  answerAfter();
-  const clientDataJSON = Buffer.from(JSON.stringify({ challenge })).toString('base64url');
-  return await app.request(`${TEST_HOST}/api/auth/passkey/authentication/verify`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      response: {
-        id: PASSKEY_CREDENTIAL_ID,
-        rawId: PASSKEY_CREDENTIAL_ID,
-        type: 'public-key',
-        response: { clientDataJSON },
-      },
-    }),
-  });
 }
 
 async function signInOneMember(app: Hono, firstName = 'Tester', username = 'tester') {
@@ -100,16 +55,39 @@ async function signInOneMember(app: Hono, firstName = 'Tester', username = 'test
   return { memberId, response };
 }
 
+async function copyLegacyMember(app: Hono, username: string) {
+  const memberId = await createMemberDirectly(app, 'Legacy');
+  await insertLegacyCredential({ memberId, username });
+  return memberId;
+}
+
+async function whileCommitsWritingTableAbort(
+  tableName: string,
+  call: () => Promise<Response>,
+): Promise<Response> {
+  const removeSimulatedConflict = await abortCommitsWritingTable(
+    tableName,
+    CONFLICTED_WRITE_MAX_ATTEMPTS,
+  );
+  try {
+    return await call();
+  } finally {
+    await removeSimulatedConflict();
+  }
+}
+
+function readWrittenWideEvents(stdoutWrite: { mock: { calls: unknown[][] } }): string[] {
+  return stdoutWrite.mock.calls.map((call) => String(call[0]));
+}
+
 // @FollowsBlueprint test-back-e2e
 describe('member auth controller (back-e2e)', () => {
   beforeEach(async () => {
     await truncateAllTables(testDatabase());
-    vi.stubEnv('WEBAUTHN_RELYING_PARTY_ID', 'localhost');
-    vi.stubEnv('WEBAUTHN_ORIGIN', TEST_HOST);
   });
 
   afterEach(() => {
-    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it('bootstraps the shared password once and refuses a second bootstrap', async () => {
@@ -231,19 +209,25 @@ describe('member auth controller (back-e2e)', () => {
     expect(olderBrowser.status).toBe(401);
   });
 
+  it('keeps the old password when ending the sessions of a recovery loses every commit conflict', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    await signInOneMember(app);
+
+    const conflicted = await whileCommitsWritingTableAbort('auth_session', () =>
+      recoverPassword(app, { newPassword: NEW_PASSWORD }),
+    );
+
+    expect(conflicted.status).toBe(500);
+    expect((await loginAsMember(app, 'tester', NEW_PASSWORD, '203.0.113.41')).status).toBe(401);
+    expect((await loginAsMember(app, 'tester', TEST_PASSWORD, '203.0.113.42')).status).toBe(200);
+  });
+
   it('keeps the member passkeys alive through a recovery', async () => {
     const app = buildAppWithProtectedRoute();
     await bootstrapSharedPassword(app);
     const { memberId } = await signInOneMember(app);
-    await insertPasskey({
-      memberId,
-      credentialId: 'a-registered-key',
-      publicKey: Buffer.from([1, 2, 3]),
-      signCounter: 0,
-      transports: 'internal',
-      label: 'Phone',
-      createdAt: new Date(),
-    });
+    await givePasskey(memberId, 'Phone');
 
     expect((await recoverPassword(app, { newPassword: NEW_PASSWORD })).status).toBe(200);
 
@@ -251,36 +235,85 @@ describe('member auth controller (back-e2e)', () => {
     expect(passkeys).toHaveLength(1);
   });
 
-  it('signs a member in with a passkey alone, never asking for their password', async () => {
+  it('signs in with a passkey registered before the switch, ES256 and RS256 alike, and moves its counter', async () => {
     const app = buildAppWithProtectedRoute();
     await bootstrapSharedPassword(app);
-    const memberId = await enrolPasskeyOfNewMember(app);
+    const memberId = await copyLegacyMember(app, 'legacy');
+    const ellipticKey = createTestAuthenticator('ES256');
+    const rsaKey = createTestAuthenticator('RS256');
+    await insertLegacyPasskey({ memberId, authenticator: ellipticKey, label: 'Phone' });
+    await insertLegacyPasskey({ memberId, authenticator: rsaKey, label: 'Laptop' });
+    expect(ellipticKey.cosePublicKey.length).toBe(ES256_COSE_KEY_LENGTH);
+    expect(ellipticKey.cosePublicKey.length).toBeGreaterThan(BASE64_LINE_LENGTH_IN_BYTES);
+    await runAccountCopyMigration();
 
-    const signedIn = await signInWithPasskey(app, () => undefined);
+    for (const authenticator of [ellipticKey, rsaKey]) {
+      const signedIn = await signInWithPasskey(app, authenticator);
+      expect(signedIn.status).toBe(200);
+      expect(await signedIn.json()).toMatchObject({ memberId });
+      const withCookie = await app.request(`${TEST_HOST}/protected/ping`, {
+        headers: { cookie: `pragma_session=${extractSessionCookie(signedIn) ?? ''}` },
+      });
+      expect(withCookie.status).toBe(200);
+      expect(await readPasskeyCounter(authenticator.credentialId)).toBe(1);
+    }
+  });
+
+  it('refuses a passkey nobody registered, and writes which method failed on the wide event', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    const stdoutWrite = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    const refused = await signInWithPasskey(app, createTestAuthenticator());
+
+    expect(refused.status).toBe(401);
+    expect(await refused.json()).toEqual({ error: 'passkey-verification-failed' });
+    expect(readWrittenWideEvents(stdoutWrite).join('\n')).toContain(
+      '"account.sign_in_failed":"passkey"',
+    );
+  });
+
+  it('refuses a passkey whose member account is gone as it refuses a passkey nobody registered', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    const memberId = await copyLegacyMember(app, 'legacy');
+    const authenticator = createTestAuthenticator();
+    await insertLegacyPasskey({ memberId, authenticator, label: 'Phone' });
+    await runAccountCopyMigration();
+    await testDatabase().delete(authUserTable).where(eq(authUserTable.id, memberId));
+
+    const refused = await signInWithPasskey(app, authenticator);
+
+    expect(refused.status).toBe(401);
+    expect(await refused.json()).toEqual({ error: 'passkey-verification-failed' });
+  });
+
+  it('signs in with a password hashed before the switch, under a username holding a dash', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    const memberId = await copyLegacyMember(app, 'old-timer');
+    await runAccountCopyMigration();
+
+    const signedIn = await loginAsMember(app, 'old-timer');
 
     expect(signedIn.status).toBe(200);
     expect(await signedIn.json()).toMatchObject({ memberId });
-    const withCookie = await app.request(`${TEST_HOST}/protected/ping`, {
-      headers: { cookie: `pragma_session=${extractSessionCookie(signedIn) ?? ''}` },
-    });
-    expect(withCookie.status).toBe(200);
   });
 
-  it('accepts a passkey answer within two minutes of its challenge and refuses one at two minutes', async () => {
-    let now = new Date();
-    const app = buildAppOnClock(() => now);
-    await bootstrapSharedPassword(app);
-    await enrolPasskeyOfNewMember(app);
-
-    const inTime = await signInWithPasskey(app, () => {
-      now = new Date(now.getTime() + TWO_MINUTES_MS - 1);
-    });
-    const tooLate = await signInWithPasskey(app, () => {
-      now = new Date(now.getTime() + TWO_MINUTES_MS);
+  it('copies the accounts once however many times the copy runs', async () => {
+    const app = buildAppWithProtectedRoute();
+    const memberId = await copyLegacyMember(app, 'legacy');
+    await insertLegacyPasskey({
+      memberId,
+      authenticator: createTestAuthenticator(),
+      label: 'Phone',
     });
 
-    expect(inTime.status).toBe(200);
-    expect(tooLate.status).toBe(401);
+    await runAccountCopyMigration();
+    await runAccountCopyMigration();
+
+    expect(await testDatabase().select().from(authUserTable)).toHaveLength(1);
+    expect(await listPasskeysForMember(memberId)).toHaveLength(1);
   });
 
   it('answers a wrong band password and an unknown username identically', async () => {
@@ -379,7 +412,7 @@ describe('member auth controller (back-e2e)', () => {
     expect(recovered.status).toBe(200);
   });
 
-  it('accepts a new password equal to the old one and still moves the epoch', async () => {
+  it('accepts a new password equal to the old one and still ends the older sessions', async () => {
     const app = buildAppWithProtectedRoute();
     await bootstrapSharedPassword(app);
     const { response } = await signInOneMember(app);
@@ -568,5 +601,30 @@ describe('member auth controller (back-e2e)', () => {
     const configAfter = await loadAppConfig();
     expect(configAfter?.passwordHash).not.toBe(configBefore?.passwordHash);
     expect(configAfter?.hmacKey.equals(configBefore?.hmacKey ?? Buffer.alloc(0))).toBe(false);
+    const afterRotation = await app.request(`${TEST_HOST}/protected/ping`, {
+      headers: { cookie },
+    });
+    expect(afterRotation.status).toBe(401);
+  });
+
+  it('keeps the band password when ending every session of a rotation loses every commit conflict', async () => {
+    const app = buildAppWithProtectedRoute();
+    await bootstrapSharedPassword(app);
+    const { response } = await signInOneMember(app);
+    const cookie = `pragma_session=${extractSessionCookie(response)}`;
+    const configBefore = await loadAppConfig();
+
+    const conflicted = await whileCommitsWritingTableAbort(
+      'auth_session',
+      async () =>
+        await app.request(`${TEST_HOST}/api/admin/rotate-password`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie },
+          body: JSON.stringify({ password: NEW_PASSWORD }),
+        }),
+    );
+
+    expect(conflicted.status).toBe(500);
+    expect((await loadAppConfig())?.passwordHash).toBe(configBefore?.passwordHash);
   });
 });

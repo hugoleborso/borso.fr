@@ -5,6 +5,7 @@ import {
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
 } from '@domain/input-limits.core';
+import { authUserBaseColumns } from '@borso/shared/account-handling/account-handling-schema';
 import { customType, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -32,6 +33,13 @@ export const memberPasskeyTable = pgTable('member_passkey', {
   transports: text('transports').notNull(),
   label: text('label').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+});
+
+export const authUserTable = pgTable('auth_user', {
+  ...authUserBaseColumns(),
+  login: text('login').notNull().unique(),
+  username: text('username').unique(),
+  displayUsername: text('display_username'),
 });
 
 export const webauthnChallengeTable = pgTable('webauthn_challenge', {

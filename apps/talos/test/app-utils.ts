@@ -1,12 +1,13 @@
 import type { Hono } from 'hono';
 import { createApp } from '../api/src/app';
-import { insertSession } from '../api/src/auth/auth.repository';
-import { buildSessionCookie, SESSION_COOKIE_NAME } from '../api/src/auth/session-cookie.utils';
+import { getAccountHandling } from '../api/src/auth/account-handling.adapter';
+import { OWNER_PASSKEY_USER, SESSION_COOKIE_NAME } from '../api/src/auth/auth.core';
+import { insertUserIfMissing } from '../api/src/auth/auth.repository';
+import { buildSessionCookieHeader } from '../api/src/auth/session-token.utils';
 import { type SecretName, useSecretReader } from '../api/src/helpers/secrets/secrets.setup';
 
 export const TEST_HOST = 'http://localhost';
 export const TEST_SECRETS: Partial<Record<SecretName, string>> = {
-  'session-hmac': 'test-session-hmac',
   'bootstrap-code': 'code-de-test',
   'notify-secret': 'secret-de-notification',
   'agent-token-lecture': 'jeton-agent-lecture',
@@ -32,14 +33,14 @@ export function buildTestContext(): TestContext {
 }
 
 export async function signIn(now = new Date()): Promise<string> {
-  const sessionId = `session-${String(now.getTime())}-${String(Math.random()).slice(2)}`;
-  await insertSession({
-    id: sessionId,
-    createdAt: now,
-    expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
-  });
-  const cookie = buildSessionCookie(TEST_SECRETS['session-hmac'] ?? '', now.getTime(), sessionId);
-  return `${SESSION_COOKIE_NAME}=${cookie}`;
+  const accountHandling = await getAccountHandling();
+  const context = await accountHandling.$context;
+  await insertUserIfMissing(
+    { id: OWNER_PASSKEY_USER.id, name: OWNER_PASSKEY_USER.name, login: OWNER_PASSKEY_USER.name },
+    now,
+  );
+  const session = await context.internalAdapter.createSession(OWNER_PASSKEY_USER.id);
+  return buildSessionCookieHeader(SESSION_COOKIE_NAME, session.token, context.secret);
 }
 
 export interface JsonRequestOptions {
@@ -74,4 +75,18 @@ export async function requestJson(
     },
     lambdaEnvironmentFrom(options.clientAddress ?? DEFAULT_CLIENT_ADDRESS),
   );
+}
+
+const COOKIE_PAIR = /^([^=;]+=[^;]*)/;
+
+export function readCookieHeader(...responses: readonly Response[]): string {
+  return responses
+    .flatMap((response) => response.headers.getSetCookie())
+    .map((cookie) => COOKIE_PAIR.exec(cookie)?.[1] ?? '')
+    .filter((pair) => !pair.endsWith('='))
+    .join('; ');
+}
+
+export function joinCookies(...cookies: readonly string[]): string {
+  return cookies.filter((cookie) => cookie !== '').join('; ');
 }

@@ -73,6 +73,9 @@ jobs:
       # pre-commit hook so a bypass via `git push --no-verify` still
       # gets caught before merge. Rung-2 eradication (paired with the
       # hook) of docs/dantotsus/dsql-alter-table-only-add-column.md.
+      # AWS's @aws/dsql-lint runs first; the local script holds what it
+      # passes (docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md).
+      - run: pnpm exec tsx scripts/check-migration-sql-dsql-lint.ts
       - run: ./scripts/check-migration-sql-dsql-compat.sh
       # And that no number in a numbered sequence — a migrations folder, the
       # ADRs — is claimed twice. The collision is invisible to git: two

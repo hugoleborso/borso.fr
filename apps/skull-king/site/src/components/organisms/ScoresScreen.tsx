@@ -20,6 +20,8 @@ import { ScreenHeader } from '../atoms/ScreenHeader';
 import { RankingTile } from '../molecules/RankingTile';
 import { ScoreGrid } from '../molecules/ScoreGrid';
 import { ShareButton } from '../molecules/ShareButton';
+import { focusWhenPainted } from '../../lib/focus-when-painted.adapter';
+import { scoreCellKey } from '../../lib/score-cell-key.core';
 import { EntryCorrectionSheet } from './EntryCorrectionSheet';
 
 export interface ScoresScreenProps {
@@ -145,6 +147,9 @@ export function ScoresScreen({ game, onContinue, onRematch }: ScoresScreenProps)
           player={openPlayer}
           onClose={() => {
             setOpenCell(null);
+            focusWhenPainted(
+              `[data-score-cell="${CSS.escape(scoreCellKey(openRound.number, openPlayer.id))}"]`,
+            );
           }}
         />
       )}
