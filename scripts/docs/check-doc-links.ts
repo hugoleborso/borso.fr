@@ -132,8 +132,9 @@ function selectJudgeable(broken: readonly BrokenLink[]): readonly BrokenLink[] {
   return broken.filter((link) => !ignored.has(resolveTarget(link.document, link.target)));
 }
 
+const deletedFiles = new Set(isStaged ? [] : splitLines(runGit(['ls-files', '--deleted'])));
 const trackedFiles = splitLines(runGit([...WORKING_TREE_FILES]));
-const presentPaths = buildPresentPaths(trackedFiles);
+const presentPaths = buildPresentPaths(trackedFiles.filter((path) => !deletedFiles.has(path)));
 
 function isPresent(documentPath: string, target: string): boolean {
   const resolved = resolveTarget(documentPath, target);

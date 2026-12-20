@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { runHook } from './hook-runner.adapter.ts';
-import { loadChecksOrRerun } from './load-checks.core.ts';
+import { loadChecksOrRerun, standInForUnloadableChecks } from './load-checks.core.ts';
 
 const RERUN_MARKER = 'BORSO_HOOK_RERUN_AFTER_INSTALL';
 const INSTALL_SCRIPT = join(import.meta.dirname, '..', 'install-repo-deps.sh');
@@ -15,4 +15,8 @@ function installAndRerun(): never {
 }
 
 const importChecks = async () => (await import('./hook-events.ts')).CHECKS_BY_EVENT;
-runHook(await loadChecksOrRerun(importChecks, process.env[RERUN_MARKER] ? null : installAndRerun));
+const checks = await loadChecksOrRerun(
+  importChecks,
+  process.env[RERUN_MARKER] ? null : installAndRerun,
+).catch(standInForUnloadableChecks);
+runHook(checks);

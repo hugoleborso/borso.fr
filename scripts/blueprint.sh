@@ -4,13 +4,11 @@
 #
 #   scripts/blueprint.sh list
 #   scripts/blueprint.sh show <id-or-layer>...
-#   scripts/blueprint.sh help
 #
 # `show service-orchestration` prints the blueprint's path, its usage note and
 # the annotated source. `show service` prints the blueprints of that layer,
 # most followed first, to choose from. Nothing is generated or cached: each run
-# scans the tree, so a blueprint added a minute ago is there. `help` prints the
-# annotation format for a follower and for a new blueprint.
+# scans the tree, so a blueprint added a minute ago is there.
 #
 # The commit gate that refuses a new unmarked file under apps/ names this
 # command in its message. See scripts/blueprints/new-file-markers.core.ts.

@@ -105,6 +105,25 @@ describe('subagentNoStaging', () => {
     expect(judge(command)).toBe('pass');
   });
 
+  it('lets a private index through, and still refuses a staging written before it', () => {
+    expect(judge('export GIT_INDEX_FILE=/tmp/copy && git add -A')).toBe('pass');
+    expect(judge('git add x; export GIT_INDEX_FILE=/tmp/copy')).toBe('refuse');
+    expect(judge('export GIT_INDEX_FILE= OTHER=1; git add x')).toBe('refuse');
+    expect(judge('cd /w && git add x; cd "$HOME"; git -C /repository rm y')).toBe('refuse');
+    expect(judge('cd "$UNKNOWN" && git commit -m x')).toBe('refuse');
+    expect(judge('cd /w/$UNKNOWN && git commit -m x')).toBe('refuse');
+    expect(judge('cd; git add x')).toBe('refuse');
+    expect(judge('echo GIT_INDEX_FILE=/tmp/copy; git add x')).toBe('refuse');
+    expect(judge('export A=1 GIT_INDEX_FILE=/tmp/copy; git add -A')).toBe('pass');
+    expect(judge('pnpm add left-pad && pnpm rm x')).toBe('pass');
+  });
+
+  it('asks git nothing when the command stages nothing', () => {
+    const { world, calls } = createWorld(['/repository'], { '/repository': SHARED_GIT_DIRECTORY });
+    expect(subagentNoStaging.run(bash('git status'), world).kind).toBe('pass');
+    expect(calls).toEqual([]);
+  });
+
   it('lets a call with no command through', () => {
     expect(judge(undefined)).toBe('pass');
     const input: HookInput = { hook_event_name: 'PreToolUse', tool_name: 'Bash', agent_id: 'a' };
@@ -116,6 +135,7 @@ describe('subagentNoStaging', () => {
     'cd  /w && git add x',
     'git -C /w add x',
     'cd /w; cd sub-not-there && git add x',
+    'S=/w; cd $S/plant && git add x',
   ])('lets %j through, because a linked worktree has its own index', (command) => {
     expect(judge(command)).toBe('pass');
   });

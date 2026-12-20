@@ -166,7 +166,7 @@ describe('describeUnmarkedNewFile', () => {
       `${NEW_FILE}: a new \`service\` file carries no \`// @FollowsBlueprint <id>\`. ` +
         'Run `scripts/blueprint.sh show service-orchestration`, copy its shape, and put ' +
         '`// @FollowsBlueprint service-orchestration` on the line above the declaration that follows it. ' +
-        'If none fits, the file is a new pattern, so declare it with a `@Blueprint` block, as `scripts/blueprint.sh help` shows.',
+        'If none fits, the file is a new pattern, so declare it with a `@Blueprint` block, as `scripts/blueprint.sh show <id>` prints one.',
     );
   });
 

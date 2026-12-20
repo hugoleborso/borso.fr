@@ -1,9 +1,9 @@
 ---
-summary: 'The agent registry is read once at session start, so an agent definition that arrives mid-session is on disk and still *agent type not found*.'
+summary: 'The agent registry is read once at session start, so an agent definition that arrives mid-session is on disk and still *agent type not found*. A skill edited mid-session can be served from its old text for some seconds.'
 triggers:
   paths:
     - '.claude/agents/*.md'
-    - '.claude/agents/*.md'
+    - '.claude/skills/*/SKILL.md'
   output:
     - '(?i)agent type .* not found'
 ---
@@ -51,6 +51,19 @@ and by the same mechanism a hook or a settings entry — assume the running
 session does not have it, and check before spending time on why it is missing.
 The inverse is the useful habit: after merging `main` into a long-lived branch,
 skim what arrived under `.claude/` before relying on any of it.
+
+## A skill edited mid-session is served stale for a moment
+
+On PR #495, three `SKILL.md` files were rewritten at 12:50:55 UTC. `Skill`
+calls for `route`, `open-pr` and `after-task-kaizen` at 12:51:03 and 12:51:04
+returned the text from before the edit. A `Skill` call for `route` at 12:51:22
+returned the new text (measured, that session's transcript on 2026-12-19).
+How long the old copy lives is unknown: the two readings bound it between 9
+and 27 seconds.
+
+So a `Skill` call is not a check of a skill you have just edited. Read the
+file with `Read` to verify the edit, and call the skill again before relying
+on what it served.
 
 ## See also
 

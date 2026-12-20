@@ -51,25 +51,15 @@ const GROUPING_LEVELS = ['container', 'component'] as const;
 const MAXIMUM_MODAL_LINES = 400;
 const MAXIMUM_GIT_OUTPUT_BYTES = 8 * 1024 * 1024;
 function readHeadRevision(root: string): string {
-  try {
-    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
-      cwd: root,
-      encoding: 'utf8',
-    }).trim();
-  } catch {
-    return 'unknown';
-  }
+  return readGitOutput(root, ['rev-parse', '--short', 'HEAD']).trim() || 'unknown';
 }
 
 function listTrackedStandardFileNames(directory: string, root: string): string[] {
+  const tracked = readGitOutput(root, ['ls-files', 'docs/standards']).split('\n');
   try {
-    const tracked = new Set(
-      execFileSync('git', ['ls-files', 'docs/standards'], { cwd: root, encoding: 'utf8' })
-        .split('\n')
-        .map((path) => path.slice('docs/standards/'.length)),
-    );
     return readdirSync(directory)
-      .filter((name) => name.endsWith('.md') && name !== 'README.md' && tracked.has(name))
+      .filter((name) => name.endsWith('.md') && name !== 'README.md')
+      .filter((name) => tracked.includes(`docs/standards/${name}`))
       .sort();
   } catch {
     return [];
@@ -84,23 +74,12 @@ export interface FileHistory {
 }
 
 function readFileHistory(repositoryRelativePath: string, root: string): FileHistory | null {
-  try {
-    const last = execFileSync(
-      'git',
-      ['log', '--format=%h|%ad|%s', '--date=short', '-1', '--', repositoryRelativePath],
-      { cwd: root, encoding: 'utf8' },
-    ).trim();
-    if (last === '') return null;
-    const [sha = '', date = '', ...subject] = last.split('|');
-    const commits = execFileSync(
-      'git',
-      ['rev-list', '--count', 'HEAD', '--', repositoryRelativePath],
-      { cwd: root, encoding: 'utf8' },
-    ).trim();
-    return { commits: Number(commits), sha, date, subject: subject.join('|') };
-  } catch {
-    return null;
-  }
+  const ofFile = ['--', repositoryRelativePath];
+  const last = readGitOutput(root, ['log', '--format=%h|%ad|%s', '--date=short', '-1', ...ofFile]);
+  const commits = readGitOutput(root, ['rev-list', '--count', 'HEAD', ...ofFile]).trim();
+  if (last.trim() === '' || commits === '') return null;
+  const [sha = '', date = '', ...subject] = last.trim().split('|');
+  return { commits: Number(commits), sha, date, subject: subject.join('|') };
 }
 
 export interface StandardVersion {

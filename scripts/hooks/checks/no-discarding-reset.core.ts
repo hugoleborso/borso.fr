@@ -39,6 +39,14 @@ function readRestore(gitOptions: readonly string[], words: readonly string[]): D
   return { gitOptions, isFromHead: isStaged || hasSource, paths: listRestoredPaths(words) };
 }
 
+function readCheckout(gitOptions: readonly string[], words: readonly string[]): Discard | null {
+  const separator = words.indexOf('--');
+  const paths =
+    separator === -1 ? words.filter((word) => word === '.') : words.slice(separator + 1);
+  if (separator === -1 && paths.length === 0) return null;
+  return { gitOptions, isFromHead: separator > 0, paths };
+}
+
 function readDiscard(words: readonly string[]): Discard | null {
   if (words[0] !== 'git') return null;
   let index = 1;
@@ -53,7 +61,7 @@ function readDiscard(words: readonly string[]): Discard | null {
         ? { gitOptions, isFromHead: true, paths: [] }
         : null;
     case 'checkout':
-      return rest[0] === '--' ? { gitOptions, isFromHead: false, paths: rest.slice(1) } : null;
+      return readCheckout(gitOptions, rest);
     case 'restore':
       return readRestore(gitOptions, rest);
     default:
