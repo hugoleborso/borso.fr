@@ -19,12 +19,7 @@ function isExecutable(path: string, world: HookWorld): boolean {
 
 function format(file: string, world: HookWorld): void {
   const oxfmt = `${world.projectDirectory}/node_modules/.bin/oxfmt`;
-  const prettier = `${world.projectDirectory}/node_modules/.bin/prettier`;
-  if (isExecutable(oxfmt, world)) {
-    world.run(oxfmt, [file]);
-  } else if (isExecutable(prettier, world)) {
-    world.run(prettier, ['--write', '--ignore-unknown', '--cache', file]);
-  }
+  if (isExecutable(oxfmt, world)) world.run(oxfmt, [file]);
 }
 
 export const formatWrite: Check = {
