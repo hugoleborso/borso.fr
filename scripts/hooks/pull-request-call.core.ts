@@ -96,6 +96,7 @@ const ENDPOINT_KINDS: ReadonlyMap<string, CallKind> = new Map([
 const SELECTED_NUMBER = /(?:^#?|\/pull\/)([0-9]+)(?:[/?#]|$)/u;
 const OWNER = '{owner}';
 const REPO = '{repo}';
+const KAIZEN_MERGE = /(?:^|\/)scripts\/pr\/merge-kaizen\.sh$/u;
 const STDIN = '-';
 const FILE_PREFIX = '@';
 
@@ -293,6 +294,15 @@ function readShellCall(
   world: HookWorld,
 ): PullRequestCall | null {
   const [command, verb] = call.words;
+  if (KAIZEN_MERGE.test(call.name)) {
+    return {
+      kind: 'merge',
+      owner: OWNER,
+      repo: REPO,
+      number: command?.value ?? '',
+      expectedSha: '',
+    };
+  }
   if (call.name !== 'gh' || command === undefined) return null;
   const located: Located = { directory, stdin: call.stdin, world };
   if (command.value === 'api') return readApiCall(call.words, located);

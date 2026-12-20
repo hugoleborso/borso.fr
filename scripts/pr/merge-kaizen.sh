@@ -2,12 +2,9 @@
 # Merge a kaizen pull request without asking the operator, as CLAUDE.md's Hard
 # rules allow: it carries the kaizen label, it is open and clean, every check
 # on its head is green, and scripts/pr/deploy-fanout.ts names no application.
-# The project's allow rule names this exact command, with no wildcard.
 #
 # Usage: scripts/pr/merge-kaizen.sh [<pull-request-number>]
-# Without a number it merges the open pull request of the current branch, so
-# the allow rule can name the exact command. The rule with a trailing wildcard
-# did not stop auto mode on PR #537, which its docs list as a dropped shape.
+# Without a number it merges the open pull request of the current branch.
 set -euo pipefail
 
 REPOSITORY=hugoleborso/borso.fr

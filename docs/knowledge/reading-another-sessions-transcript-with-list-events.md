@@ -3,7 +3,7 @@ summary: 'list_events costs context, not money: a page under about 50k character
 triggers:
   output:
     - 'has_more.{0,3}:(true|false),.{0,3}first_id'
-    - 'list_events-[0-9]+\.txt'
+    - 'list_events-[a-z0-9]+\.txt'
 ---
 
 # Reading another session's transcript with `list_events`
