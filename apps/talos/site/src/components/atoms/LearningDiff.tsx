@@ -7,7 +7,7 @@ export interface LearningDiffProps {
 }
 
 const RAW_CLASS_NAME =
-  'm-0 p-3 rounded-sm bg-sunk font-mono text-mono text-ink whitespace-pre overflow-auto';
+  'm-0 p-3 rounded-sm border border-line bg-surface-raised font-mono text-mono-sm text-ink whitespace-pre-wrap break-all';
 
 // @FollowsBlueprint atom-plain
 export function LearningDiff({ diff }: LearningDiffProps): JSX.Element {

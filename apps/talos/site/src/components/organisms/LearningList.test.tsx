@@ -145,7 +145,7 @@ describe('« Apprentissages »', () => {
       { ...buildLearning('2026-12-12-autre', 'proposee', 'Une proposition'), category: 'action' },
     ]);
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 2'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n2'));
     expect(tree.container.textContent).toContain('1 tranché');
     const rows = [...tree.container.querySelectorAll('[data-proposal-list] > div > ul > li')];
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -164,7 +164,7 @@ describe('« Apprentissages »', () => {
       buildLearning('2026-12-13-appris-reprise', 'proposee', 'Le scan calcule la reprise'),
     ]);
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 1'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n1'));
     click(findButton(tree.container, "Ouvrir l'apprentissage : Le scan calcule la reprise"));
     const sheet = openedSheet();
     const diff = sheet?.querySelector('[data-learning-diff]');
@@ -185,7 +185,7 @@ describe('« Apprentissages »', () => {
     expect(sentDecisions).toEqual([
       { slug: '2026-12-13-appris-reprise', decision: 'acceptee', comment: 'garde le test' },
     ]);
-    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 0'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n0'));
     expect(openedSheet()).toBeNull();
     expect(tree.container.textContent).toContain('Rien à trancher.');
     tree.unmount();
@@ -217,7 +217,7 @@ describe('« Apprentissages »', () => {
     expect(openedSheet()?.textContent).toContain('Refusée');
     expect(openedSheet()?.textContent).not.toContain('Si tu acceptes');
     click(findButton(openedSheet() ?? document, 'Revenir sur ma décision'));
-    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 1'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n1'));
     tree.unmount();
   });
 
@@ -226,7 +226,7 @@ describe('« Apprentissages »', () => {
       buildLearning('2026-12-13-appris-reprise', 'proposee', 'Le scan calcule la reprise'),
     ]);
     const tree = mountBoard();
-    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 1'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n1'));
     const row = findButton(tree.container, "Ouvrir l'apprentissage : Le scan calcule la reprise");
     if (row === undefined) throw new Error('no row');
     fireEvent.pointerDown(row, { button: 0, clientX: 10, clientY: 10 });

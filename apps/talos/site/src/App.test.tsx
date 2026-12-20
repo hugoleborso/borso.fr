@@ -575,9 +575,9 @@ describe('the application shell', () => {
       }),
     ).restore;
     const tree = mountWithClient(createIsolatedQueryClient(), <App />);
-    await flushUntil(() => tree.container.textContent.includes('Apprentissages · 0'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n0'));
     const pressed = tree.container.querySelector('[role="group"] button[aria-pressed="true"]');
-    expect(pressed?.textContent).toBe('Apprentissages · 0');
+    expect(pressed?.textContent).toBe('Apprentissages\n0');
     expect(tree.container.querySelector('nav a[aria-current="page"]')?.textContent).toContain(
       'Décider',
     );

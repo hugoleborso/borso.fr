@@ -354,7 +354,7 @@
   "proposals.board.view-label": "Liste",
   "proposals.board.view.proposals": "Propositions",
   "proposals.board.view.drafts": "Brouillons",
-  "proposals.board.view-count": "{{name}} · {{count}}",
+  "proposals.board.view-count": "{{name}}\n{{count}}",
   "proposals.board.learning": "Apprentissage",
   "proposals.board.label-with-choices_one": "{{label}} · {{count}} choix",
   "proposals.board.label-with-choices_other": "{{label}} · {{count}} choix",
