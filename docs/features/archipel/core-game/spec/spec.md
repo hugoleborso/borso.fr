@@ -188,6 +188,8 @@ The player is the user record Better Auth owns. Its tables are named in the Bett
 | game_action | part of a game | every action on the board | part of a game, kept for replay, 2026-12-19 |
 | friend_group | own record | "Mes groupes" | own record, 2026-12-19 |
 | friend_group_member | part of a friend group | "Mes groupes" | part of the group the operator asked for, 2026-12-19 |
+| seat_absence | part of a seat | a player leaving a running game | part of the seat, kept with the game for audit and closed with an end date when the player is back, 2026-12-21 |
+| socket_connection | part of a seat | a browser opening a game | part of the seat, kept with the game for audit and closed with a date on disconnect, 2026-12-21 |
 
 ### Files to change
 

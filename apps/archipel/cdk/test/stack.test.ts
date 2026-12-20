@@ -4,6 +4,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DsqlClusterStack } from '@borso/infra';
 import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -13,6 +14,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = path.resolve(HERE, '..', '..');
 const FAKE_ASSETS_DIR = path.join(WORKSPACE_ROOT, 'site');
 const API_ENTRY = path.join(WORKSPACE_ROOT, 'api', 'src', 'main.ts');
+const MIGRATIONS_DIR = path.join(WORKSPACE_ROOT, 'api', 'src', 'database', 'migrations');
 const PREVIEW_PR_NUMBER = 1;
 const PROD_DOMAIN = 'archipel.borso.fr';
 const ACCOUNT = '123456789012';
@@ -35,6 +37,7 @@ function synthAppStack(stage: 'prod' | 'preview'): Template {
 function buildAppStackTemplate(stage: 'prod' | 'preview'): Template {
   const app = new App();
   const env = { account: ACCOUNT, region: 'eu-west-3' };
+  const clusterStack = new DsqlClusterStack(app, 'archipel-cluster', { app: 'archipel', env });
   const stack = new Stack(app, stage === 'prod' ? 'archipel-prod' : 'archipel-pr-1', { env });
   buildArchipelAppStack({
     scope: stack,
@@ -43,8 +46,35 @@ function buildAppStackTemplate(stage: 'prod' | 'preview'): Template {
     domainName: stage === 'prod' ? PROD_DOMAIN : undefined,
     assetsPath: FAKE_ASSETS_DIR,
     apiEntry: API_ENTRY,
+    migrationsPath: MIGRATIONS_DIR,
+    cluster: clusterStack.cluster,
   });
   return Template.fromStack(stack);
+}
+
+function hasProperty(properties: unknown, name: string): boolean {
+  return typeof properties === 'object' && properties !== null && name in properties;
+}
+
+function readEnvironmentVariables(resource: {
+  readonly Properties?: unknown;
+}): Record<string, unknown> {
+  const properties = resource.Properties;
+  if (typeof properties !== 'object' || properties === null) return {};
+  if (!('Environment' in properties)) return {};
+  const environment = properties.Environment;
+  if (typeof environment !== 'object' || environment === null) return {};
+  if (!('Variables' in environment)) return {};
+  const variables = environment.Variables;
+  return typeof variables === 'object' && variables !== null ? { ...variables } : {};
+}
+
+function readApiFunctionVariables(template: Template): Record<string, unknown> {
+  const apiFunction = Object.entries(template.findResources('AWS::Lambda::Function')).find(
+    ([logicalId]) => logicalId.includes(API_FUNCTION_LOGICAL_ID_FRAGMENT),
+  )?.[1];
+  expect(apiFunction).toBeDefined();
+  return apiFunction === undefined ? {} : readEnvironmentVariables(apiFunction);
 }
 
 describe('archipel app stack', () => {
@@ -69,6 +99,24 @@ describe('archipel app stack', () => {
         synthAppStack(stage).findResources('AWS::Lambda::Function'),
       ).filter((logicalId) => logicalId.includes(API_FUNCTION_LOGICAL_ID_FRAGMENT));
       expect(functionIds).toHaveLength(1);
+    }
+  });
+
+  it('hands the API function the cluster endpoint, its stage schema and its role', () => {
+    for (const stage of ['prod', 'preview'] as const) {
+      const variables = readApiFunctionVariables(synthAppStack(stage));
+      expect(Object.keys(variables)).toEqual(
+        expect.arrayContaining(['DSQL_ENDPOINT', 'DSQL_SCHEMA', 'DSQL_ROLE']),
+      );
+    }
+  });
+
+  it('applies the migrations through one schema resource per stage', () => {
+    for (const stage of ['prod', 'preview'] as const) {
+      const schemaResources = Object.values(
+        synthAppStack(stage).findResources('AWS::CloudFormation::CustomResource'),
+      ).filter((resource) => hasProperty(resource.Properties, 'schemaName'));
+      expect(schemaResources).toHaveLength(1);
     }
   });
 

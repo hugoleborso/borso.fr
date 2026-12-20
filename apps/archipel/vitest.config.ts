@@ -26,6 +26,7 @@ export default defineConfig({
           environment: 'jsdom',
           include: [
             'domain/**/*.core.test.ts',
+            'domain/**/*.types.test.ts',
             'api/src/**/*.core.test.ts',
             'api/src/**/*.utils.test.ts',
             'api/src/**/*.adapter.test.ts',
@@ -50,6 +51,7 @@ export default defineConfig({
             'api/src/**/*.adapter.test.ts',
             'api/src/**/*.schema.test.ts',
           ],
+          globalSetup: ['./test/setup-postgres.ts'],
           pool: 'forks',
           maxWorkers: 1,
           fileParallelism: false,
