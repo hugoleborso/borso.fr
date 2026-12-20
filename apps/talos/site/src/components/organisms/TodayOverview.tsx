@@ -4,6 +4,7 @@ import { SegmentedFilter } from '../molecules/SegmentedFilter';
 import { DayHeader } from './DayHeader';
 import { DayTodos } from './DayTodos';
 import { NextMeeting } from './NextMeeting';
+import { PendingLearningsLink } from './PendingLearningsLink';
 import { WeekFocus } from './WeekFocus';
 import { WeekLoadPanel } from './WeekLoadPanel';
 
@@ -26,6 +27,7 @@ export function TodayOverview(): JSX.Element {
   return (
     <div className="flex flex-col gap-3 min-h-[calc(100svh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] pb-3">
       <DayHeader />
+      <PendingLearningsLink />
       <NextMeeting />
       <SegmentedFilter
         label={t('today.mode.label')}

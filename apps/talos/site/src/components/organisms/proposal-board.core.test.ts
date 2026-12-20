@@ -101,6 +101,16 @@ describe('partitionProposals', () => {
       'done',
     ]);
   });
+
+  it('leaves learnings to their own screen', () => {
+    const learning = {
+      ...proposal('learning', 'proposee', 'haute', '2026-10-05'),
+      category: 'apprentissage',
+    };
+    const decidedLearning = { ...learning, slug: 'decided-learning', status: 'acceptee' };
+    const parts = partitionProposals([learning, decidedLearning], TODAY);
+    expect([...parts.pending, ...parts.expired, ...parts.decided]).toEqual([]);
+  });
 });
 
 function partitionExpiring() {

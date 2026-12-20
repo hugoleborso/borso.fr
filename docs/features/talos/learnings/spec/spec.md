@@ -33,7 +33,7 @@ One learning is one `memory_proposal` row, written by Talos with `proposal.upser
 - S2.2 One row per learning: its date, a colored dot and the label of its destination, the fix in one line, and what happened, cut after two lines. Pending learnings come newest first, decided ones newest first.
 - S2.3 A tap on a row opens a sheet over the list: what happened in full, the fix, the branch and the commit, the diff in monospace that scrolls on its own, and Refuser and Accepter with an optional comment.
 - S2.4 Accepter and Refuser call `POST /api/proposals/:slug/decision`, as a proposal does. Accepting fires the Talos routine with `proposition: <slug>` so Talos merges the branch. Refusing fires nothing. The sheet closes and the row leaves « À trancher ».
-- S2.5 A decided row shows its status and its decision lines, and offers « Annuler la décision » as the proposals board does.
+- S2.5 A decided row shows its status and its decision lines, and offers « Revenir sur ma décision » as the proposals board does.
 - S2.6 With nothing to decide, « À trancher » says so in one line.
 - S2.7 The proposals board (« Décider ») no longer lists learnings, so each appears in one place.
 

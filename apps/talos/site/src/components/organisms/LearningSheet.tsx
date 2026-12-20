@@ -1,0 +1,107 @@
+import { isDecisionRevocable, type Proposal } from '@domain/proposal.core';
+import type { JSX } from 'react';
+import { useTranslation } from 'react-i18next';
+import { BottomSheet } from '../atoms/BottomSheet';
+import { Chip } from '../atoms/Chip';
+import { KindDot } from '../atoms/KindDot';
+import { RevokeDecisionButton } from '../molecules/RevokeDecisionButton';
+import { selectDestinationLook } from './learning-board.core';
+import {
+  type DecisionPayload,
+  selectReasonText,
+  selectStatusLabelKey,
+  selectStatusTone,
+} from './proposal-board.core';
+import { ProposalDecisionForm } from './ProposalDecisionForm';
+
+export interface LearningSheetProps {
+  readonly learning: Proposal;
+  readonly isPending: boolean;
+  readonly isWriting: boolean;
+  readonly onDecide: (payload: DecisionPayload) => void;
+  readonly onRevoke: () => void;
+  readonly onClose: () => void;
+}
+
+const NO_OPTIONS: readonly string[] = [];
+
+// @FollowsBlueprint organism-presentational
+export function LearningSheet({
+  learning,
+  isPending,
+  isWriting,
+  onDecide,
+  onRevoke,
+  onClose,
+}: LearningSheetProps): JSX.Element {
+  const { t } = useTranslation();
+  const details = learning.learning ?? { destination: '', branch: '', commit: '', diff: '' };
+  const look = selectDestinationLook(details.destination);
+  const isRevocable = isDecisionRevocable(learning.status);
+  return (
+    <BottomSheet title={learning.title} closeLabel={t('common.close')} onClose={onClose}>
+      <div className="flex flex-col gap-3 min-h-0">
+        <div className="flex items-center gap-2 text-caption text-ink-muted">
+          <KindDot colorVariable={look.colorVariable} />
+          <span className="font-semibold text-ink-soft">{t(look.labelKey)}</span>
+          {isPending ? null : (
+            <span className="ml-auto">
+              <Chip tone={selectStatusTone(learning.status)}>
+                {t(selectStatusLabelKey(learning.status))}
+              </Chip>
+            </span>
+          )}
+        </div>
+        <h2 className="m-0 text-heading text-ink">{learning.title}</h2>
+        <section>
+          <h3 className="m-0 mb-1 text-label text-ink-muted">{t('learnings.what-happened')}</h3>
+          <p className="m-0 text-body-sm text-ink">{selectReasonText(learning.why)}</p>
+        </section>
+        <section className="flex flex-col min-h-0">
+          <h3 className="flex flex-wrap items-baseline gap-x-2 m-0 mb-1 text-label text-ink-muted">
+            {t('learnings.diff')}
+            <span className="font-mono text-caption normal-case break-all">
+              {t('learnings.branch')} {details.branch} · {details.commit}
+            </span>
+          </h3>
+          {details.diff === '' ? (
+            <p className="m-0 text-body-sm text-ink-muted">{t('learnings.no-diff')}</p>
+          ) : (
+            <pre
+              data-learning-diff=""
+              className="m-0 p-3 max-h-[30dvh] overflow-auto overscroll-contain rounded-sm bg-sunk font-mono text-mono text-ink whitespace-pre"
+            >
+              {details.diff}
+            </pre>
+          )}
+        </section>
+        {isPending ? (
+          <ProposalDecisionForm
+            slug={learning.slug}
+            options={NO_OPTIONS}
+            isPending={isWriting}
+            startsCommenting={false}
+            onDecided={onDecide}
+          />
+        ) : (
+          <div>
+            {learning.decisions.map((decision) => (
+              <p key={decision} className="m-0 text-caption text-ink-muted">
+                {decision}
+              </p>
+            ))}
+            {isRevocable ? (
+              <div className="mt-1 -ml-3">
+                <RevokeDecisionButton
+                  label={t('proposals.revoke')}
+                  isDisabled={isWriting}
+                  onRevoke={onRevoke}
+                />
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </BottomSheet>
+  );
+}

@@ -4,6 +4,7 @@ export const loadTodayPage = async () => await import('./routes/TodayPage');
 export const loadTodosPage = async () => await import('./routes/TodosPage');
 export const loadProposalsPage = async () => await import('./routes/ProposalsPage');
 export const loadProposalPage = async () => await import('./routes/ProposalPage');
+export const loadLearningsPage = async () => await import('./routes/LearningsPage');
 export const loadCommitmentsPage = async () => await import('./routes/CommitmentsPage');
 export const loadTodoDetailPage = async () => await import('./routes/TodoDetailPage');
 export const loadCommitmentDetailPage = async () => await import('./routes/CommitmentDetailPage');
@@ -27,6 +28,7 @@ const SCREENS_KEPT_FOR_OFFLINE = [
   loadTodosPage,
   loadProposalsPage,
   loadProposalPage,
+  loadLearningsPage,
   loadCommitmentsPage,
   loadTodoDetailPage,
   loadCommitmentDetailPage,
