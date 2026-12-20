@@ -22,7 +22,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Skill|Agent|Task|Artifact|mcp__github__merge_pull_request|mcp__github__create_pull_request|mcp__github__update_pull_request|mcp__claude-code-remote__send_message",
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Skill|Agent|Task|Artifact|mcp__github__merge_pull_request|mcp__github__create_pull_request|mcp__github__update_pull_request|mcp__claude-code-remote__send_message|mcp__claude-code-remote__create_session",
         "hooks": [
           {
             "type": "command",

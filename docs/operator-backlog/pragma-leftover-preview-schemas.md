@@ -27,3 +27,19 @@ On 2026-12-01 (measured):
 - Step 1 is done. After the operator's confirmation, a `Borso-Admin` session retried the delete of `pragma-pr-231`. It completed, `describe-stacks` says the stack does not exist, and `pr_231` is gone from `pg_namespace`.
 - Step 2 is still open. The operator confirmed the drop, but the session could not connect. `psql` to pragma's cluster on port 5432 answered `Connection refused`, because a hosted session reaches no database port (`docs/knowledge/the-production-database-is-out-of-reach-of-a-hosted-session.md`). `pragma-pr-436` still does not exist. A local `Borso-Admin` session runs the drop.
 - The cluster now holds `pr_362`, `pr_436` and `pr_446`. PRs #362 and #446 are open and their stacks stand.
+
+## 2026-12-20: `pr_532` joins
+
+The teardown of PR #532 left `pragma-pr-532` in `DELETE_FAILED` since
+2026-12-20 09:13 UTC. Its Schema resource failed with `transaction row limit
+exceeded` from one `DROP SCHEMA "pr_532" CASCADE` (measured, `preview` run
+50605548411 and `aws cloudformation describe-stacks`). `cleanup-orphans` lists
+only healthy stacks, so it never retries it. A retry alone fails again: the
+stack's own runner still holds the one-statement drop, and the per-table drop
+ships only in stacks deployed after `docs/dantotsus/a-preview-teardown-that-dropped-every-table-at-once.md`
+merges (inferred).
+
+3. `aws cloudformation delete-stack --stack-name pragma-pr-532 --region eu-west-3 --retain-resources AppDbSchemaE757C77A`, then `aws cloudformation wait stack-delete-complete` on it.
+4. From a local `Borso-Admin` session connected to pragma's cluster as `admin`, run one `DROP TABLE IF EXISTS "pr_532"."<table>"` per row of `SELECT table_name FROM information_schema.tables WHERE table_schema = 'pr_532'`, then `DROP SCHEMA IF EXISTS "pr_532" CASCADE`, and drop the roles `api_pr_532` and `ai_reader_pr_532` if they exist (`database-role.utils.ts` names them). Run it with step 2.
+
+On 2026-12-20 (measured): step 3 is done. After the operator's confirmation, a `Borso-Admin` session deleted `pragma-pr-532` keeping `AppDbSchemaE757C77A`; `describe-stacks` says the stack does not exist. Step 4 and step 2 still need a local `Borso-Admin` session.
