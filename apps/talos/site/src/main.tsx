@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { OpeningOverlay } from './components/organisms/OpeningOverlay';
 import './i18n/i18n.setup';
+import 'react-diff-view/style/index.css';
 import './styles/tokens.css';
 import { shouldOpenThisLoad, isMotionReduced } from './lib/opening.adapter';
 import { queryClient } from './lib/query-client.setup';

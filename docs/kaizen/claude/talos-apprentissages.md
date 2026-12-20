@@ -7,3 +7,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-20 17:25] `main` the operator asked why pnpm exec when the package has typecheck, lint, test:core, test:e2e and the root has format (where: apps/talos/package.json scripts)
 - [2026-12-20 17:43] `main` the operator wanted to validate mockups before development; the screen was coded straight from the brief, as PR #464 and semaine-rail were not (where: docs/features/talos/learnings (Tier 2, no mockup))
 - [2026-12-20 17:51] `technical-validator` round-2 brief passed base_ref a1a1fcbc (the round-1 Reviewed SHA), while the round-1 report's Base is 067f6c5c (where: round-2 brief base_ref vs technical-validation-2026-12-20-1729.md Base line)
+- [2026-12-20 18:01] `main` the operator asked why no workflow ran; the Tier 2 chain was walked by hand instead of /feature-pipeline (where: CLAUDE.md Feature flow, Tier 2)

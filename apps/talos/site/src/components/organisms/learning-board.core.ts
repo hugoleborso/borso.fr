@@ -31,7 +31,6 @@ export function partitionLearnings<Learning extends LearningShape>(
 
 export interface DestinationLook {
   readonly labelKey: ParseKeys;
-  readonly colorVariable: string;
 }
 
 const CHANGED_FILE_PATTERN = /^\+\+\+ b\/(\S+)/m;
@@ -64,17 +63,14 @@ export function selectLearningEffect(learning: {
 }
 
 const DESTINATION_LOOK: Readonly<Record<string, DestinationLook>> = {
-  controle: { labelKey: 'learnings.destination.check', colorVariable: '--color-danger' },
-  skill: { labelKey: 'learnings.destination.skill', colorVariable: '--color-info' },
-  regle: { labelKey: 'learnings.destination.rule', colorVariable: '--color-warning' },
-  exemple: { labelKey: 'learnings.destination.example', colorVariable: '--color-patina' },
-  'sans-suite': { labelKey: 'learnings.destination.none', colorVariable: '--color-ink-faint' },
+  controle: { labelKey: 'learnings.destination.check' },
+  skill: { labelKey: 'learnings.destination.skill' },
+  regle: { labelKey: 'learnings.destination.rule' },
+  exemple: { labelKey: 'learnings.destination.example' },
+  'sans-suite': { labelKey: 'learnings.destination.none' },
 };
 
-const UNKNOWN_DESTINATION_LOOK: DestinationLook = {
-  labelKey: 'learnings.destination.other',
-  colorVariable: '--color-line-strong',
-};
+const UNKNOWN_DESTINATION_LOOK: DestinationLook = { labelKey: 'learnings.destination.other' };
 
 export function selectDestinationLook(destination: string): DestinationLook {
   return DESTINATION_LOOK[destination] ?? UNKNOWN_DESTINATION_LOOK;

@@ -60,7 +60,7 @@ function buildLearning(slug: string, status: string, title: string): StoredLearn
       destination: 'controle',
       branch: 'apprendre/reprise',
       commit: '139ae83',
-      diff: '--- a/scripts/reprise.py\n+++ b/scripts/reprise.py\n-debut = 2025\n+debut = calculer_debut()',
+      diff: '--- a/scripts/reprise.py\n+++ b/scripts/reprise.py\n@@ -1 +1 @@\n-debut = 2025\n+debut = calculer_debut()',
     },
   };
 }
@@ -167,9 +167,10 @@ describe('« Apprentissages »', () => {
     await flushUntil(() => tree.container.textContent.includes('Apprentissages · 1'));
     click(findButton(tree.container, "Ouvrir l'apprentissage : Le scan calcule la reprise"));
     const sheet = openedSheet();
-    expect(sheet?.querySelector('[data-learning-diff]')?.textContent).toBe(
-      '--- a/scripts/reprise.py\n+++ b/scripts/reprise.py\n-debut = 2025\n+debut = calculer_debut()',
-    );
+    const diff = sheet?.querySelector('[data-learning-diff]');
+    expect(diff?.textContent).toContain('scripts/reprise.py');
+    expect(diff?.querySelector('.diff-code-delete')?.textContent).toBe('debut = 2025');
+    expect(diff?.querySelector('.diff-code-insert')?.textContent).toBe('debut = calculer_debut()');
     expect(sheet?.textContent).toContain('Si tu acceptes, Talos fusionne la branche dans main');
     expect(sheet?.textContent).toContain(
       "Si tu refuses, rien n'est fusionné et Talos supprime la branche.",

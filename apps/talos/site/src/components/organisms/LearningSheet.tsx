@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../atoms/BottomSheet';
 import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
-import { KindDot } from '../atoms/KindDot';
+import { LearningDiff } from '../atoms/LearningDiff';
 import { RevokeDecisionButton } from '../molecules/RevokeDecisionButton';
 import { selectDestinationLook } from './learning-board.core';
 import {
@@ -43,7 +43,6 @@ export function LearningSheet({
     <BottomSheet title={learning.title} closeLabel={t('common.close')} onClose={onClose}>
       <div className="flex flex-col gap-3 min-h-0">
         <div className="flex items-center gap-2 text-caption text-ink-muted">
-          <KindDot colorVariable={look.colorVariable} />
           <span className="font-semibold text-ink-soft">{t(look.labelKey)}</span>
           {isUndecided ? null : (
             <span className="ml-auto">
@@ -68,12 +67,9 @@ export function LearningSheet({
           {details.diff === '' ? (
             <p className="m-0 text-body-sm text-ink-muted">{t('learnings.no-diff')}</p>
           ) : (
-            <pre
-              data-learning-diff=""
-              className="m-0 p-3 max-h-[30dvh] overflow-auto overscroll-contain rounded-sm bg-sunk font-mono text-mono text-ink whitespace-pre"
-            >
-              {details.diff}
-            </pre>
+            <div data-learning-diff="" className="max-h-[30dvh] overflow-auto overscroll-contain">
+              <LearningDiff diff={details.diff} />
+            </div>
           )}
         </section>
         {isUndecided ? (

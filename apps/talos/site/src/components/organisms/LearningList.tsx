@@ -53,7 +53,6 @@ export function LearningList(): JSX.Element {
         key={learning.slug}
         dateLabel={formatShortDay(learning.createdOn, DISPLAY_LOCALE)}
         destinationLabel={t(look.labelKey)}
-        colorVariable={look.colorVariable}
         fix={learning.title}
         whatHappened={selectReasonText(learning.why)}
         accessibleName={t('learnings.open', { title: learning.title })}

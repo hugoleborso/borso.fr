@@ -31,14 +31,14 @@ describe('partitionLearnings', () => {
 
 describe('selectDestinationLook', () => {
   it.each([
-    ['controle', 'learnings.destination.check', '--color-danger'],
-    ['skill', 'learnings.destination.skill', '--color-info'],
-    ['regle', 'learnings.destination.rule', '--color-warning'],
-    ['exemple', 'learnings.destination.example', '--color-patina'],
-    ['sans-suite', 'learnings.destination.none', '--color-ink-faint'],
-    ['', 'learnings.destination.other', '--color-line-strong'],
-  ])('gives %s its label and its dot color', (destination, labelKey, colorVariable) => {
-    expect(selectDestinationLook(destination)).toEqual({ labelKey, colorVariable });
+    ['controle', 'learnings.destination.check'],
+    ['skill', 'learnings.destination.skill'],
+    ['regle', 'learnings.destination.rule'],
+    ['exemple', 'learnings.destination.example'],
+    ['sans-suite', 'learnings.destination.none'],
+    ['', 'learnings.destination.other'],
+  ])('gives %s its label', (destination, labelKey) => {
+    expect(selectDestinationLook(destination)).toEqual({ labelKey });
   });
 });
 

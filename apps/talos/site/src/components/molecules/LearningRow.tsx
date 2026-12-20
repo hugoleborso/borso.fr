@@ -1,12 +1,10 @@
 import type { JSX } from 'react';
 import { composeClassName } from '../atoms/class-name.utils';
-import { KindDot } from '../atoms/KindDot';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
 
 export interface LearningRowProps {
   readonly dateLabel: string;
   readonly destinationLabel: string;
-  readonly colorVariable: string;
   readonly fix: string;
   readonly whatHappened: string;
   readonly effect?: string;
@@ -20,7 +18,6 @@ export interface LearningRowProps {
 export function LearningRow({
   dateLabel,
   destinationLabel,
-  colorVariable,
   fix,
   whatHappened,
   effect,
@@ -43,7 +40,6 @@ export function LearningRow({
         )}
       >
         <span className="flex items-center gap-2 text-caption text-ink-muted">
-          <KindDot colorVariable={colorVariable} />
           <span className="font-semibold text-ink-soft">{destinationLabel}</span>
           <span aria-hidden="true">·</span>
           <span>{dateLabel}</span>
