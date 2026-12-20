@@ -11,6 +11,7 @@ export interface ShellCall {
   readonly name: string;
   readonly words: readonly ShellWord[];
   readonly stdin: string | null;
+  readonly output: ShellWord | null;
 }
 
 interface TextEdit {
@@ -66,14 +67,23 @@ function readHereDocument(node: Command): string | null {
   );
 }
 
+function readOutputFile(node: Command, bindings: Bindings): ShellWord | null {
+  for (const redirect of node.redirects) {
+    // Stryker disable next-line ConditionalExpression: equivalent mutant, because only a Redirect node carries an operator, so the type test changes no outcome and exists for the compiler.
+    if (redirect.type !== 'Redirect' || redirect.operator !== '>' || redirect.descriptor) continue;
+    if (redirect.target !== undefined) return readWord(redirect.target, bindings);
+  }
+  return null;
+}
+
 const WRAPPERS: ReadonlySet<string> = new Set(['timeout', 'env', 'nice', 'nohup']);
 const WORD_BEFORE_THE_WRAPPED_COMMAND = /^(?:-|[A-Za-z_]\w*=|\d)/u;
 
-function readWrappedCall({ name, words, stdin }: ShellCall): ShellCall | null {
+function readWrappedCall({ name, words, stdin, output }: ShellCall): ShellCall | null {
   const nameIndex = words.findIndex(({ value }) => !WORD_BEFORE_THE_WRAPPED_COMMAND.test(value));
   const wrapped = words[nameIndex];
   if (!WRAPPERS.has(name) || wrapped === undefined) return null;
-  return { name: wrapped.value, words: words.slice(nameIndex + 1), stdin };
+  return { name: wrapped.value, words: words.slice(nameIndex + 1), stdin, output };
 }
 
 function withWrappedCalls(call: ShellCall): ShellCall[] {
@@ -95,6 +105,7 @@ export function listShellCalls(command: string): ShellCall[] {
         name: node.name.value,
         words: node.args.map((argument) => readWord(argument, bindings)),
         stdin: readHereDocument(node),
+        output: readOutputFile(node, bindings),
       }),
     );
   });

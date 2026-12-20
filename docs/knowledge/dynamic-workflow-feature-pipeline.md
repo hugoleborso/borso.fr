@@ -85,6 +85,18 @@ says what the main session does with each.
   time.
 - Run it on a small feature first to see what it costs.
 
+## Not proven: which hooks read a workflow's agents
+
+The rewritten script has not run once since PR #495 merged it (measured on
+2026-12-19, no run in that session's transcript). Four of its agents, `start`,
+`integrate`, the visual setup and `open-pr`, carry no `isolation` and no
+read-only agent type (`grep -n "isolation" .claude/workflows/feature-pipeline.js`).
+Nothing in this repository shows whether a `PreToolUse` hook sees an `agent()`
+call of a workflow. So it is unknown whether `agent-runs-in-worktree` refuses
+those four, or whether `subagent-no-staging` and the brief checks guard any of
+them. The first run settles it. Read its first agent's result for a hook
+refusal before trusting the rest, and write here what it showed.
+
 ## See also
 
 - [ADR-2026-06-05T2337](../adr/2026-06-05T2337-dynamic-workflows-for-orchestration.md)

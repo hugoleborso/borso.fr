@@ -171,7 +171,7 @@ describe('checkFeatureRecords', () => {
 
     expect(checkFeatureRecords('origin/main', 'HEAD', git.run)).toEqual([]);
     expect(git.calls).toEqual([
-      ['merge-base', 'origin/main', 'HEAD'],
+      ['merge-base', '--end-of-options', 'origin/main', 'HEAD'],
       ['diff', '--name-status', '--no-renames', 'start', 'HEAD'],
       ['show', `start:${ROUTE}`],
       ['show', `HEAD:${ROUTE}`],

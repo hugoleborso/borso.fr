@@ -8,32 +8,29 @@ import {
   type Verdict,
   readGitPath,
 } from '../check.core.ts';
-import { stripStringBodies } from '../shell-command.core.ts';
+import { listShellCalls } from '../shell-command.core.ts';
 
 const RULE = 'subagent-no-staging';
+const STAGING_VERBS: ReadonlySet<string | undefined> = new Set(['add', 'mv', 'rm', 'commit']);
+const HELP_FLAGS: ReadonlySet<string | undefined> = new Set(['-h', '--help']);
+const PRIVATE_INDEX = /^GIT_INDEX_FILE=./u;
 
-const HELP_INVOCATION = /git\s+(-C\s+\S+\s+)?(add|mv|rm|commit)\s+(-h|--help)(\s*($|[;&|)]))/gu;
-const STAGING = /(^|[;&|(]|\bthen\b|\bdo\b)\s*git\s+(-C\s+\S+\s+)?(add|mv|rm|commit)(\s|$)/u;
-const CHANGE_DIRECTORY = /(^|[;&|(]|\bthen\b|\bdo\b)\s*cd\s+([^\s;&|)]+)/gu;
-const EXPLICIT_DIRECTORY = /.*git\s+-C\s+(\S+)/u;
-
-function findStaging(lines: readonly string[]): string | null {
-  return lines.map((line) => STAGING.exec(line)?.[0]).find((match) => match !== undefined) ?? null;
-}
-
-function joinDirectory(base: string, directory: string): string {
-  return directory.startsWith('/') ? directory : `${base}/${directory}`;
-}
-
-function selectTarget(commandToRun: string, staging: string, start: string): string {
-  const beforeStaging = commandToRun.slice(0, commandToRun.indexOf(staging)) + staging;
-  const target = beforeStaging
-    .split('\n')
-    .flatMap((line) =>
-      [...line.matchAll(CHANGE_DIRECTORY)].map((match) => match[0].replace(/.*cd\s+/u, '')),
-    )
-    .reduce(joinDirectory, start);
-  return EXPLICIT_DIRECTORY.exec(staging)?.[1] ?? target;
+function listStagingDirectories(command: string, start: string): string[] {
+  let directory = start;
+  const found: string[] = [];
+  for (const { name, words } of listShellCalls(command)) {
+    const values = words.map((word) => word.value);
+    if (name === 'cd' && words[0]?.isExpanded === false) {
+      directory = posix.resolve(directory, words[0].value);
+    }
+    if (name === 'export' && values.some((value) => PRIVATE_INDEX.test(value))) return found;
+    const explicit = values[0] === '-C' ? values[1] : undefined;
+    const [verb, flag] = explicit === undefined ? values : values.slice(2);
+    if (name === 'git' && STAGING_VERBS.has(verb) && !HELP_FLAGS.has(flag)) {
+      found.push(posix.resolve(directory, explicit ?? directory));
+    }
+  }
+  return found;
 }
 
 function findExistingAncestor(world: HookWorld, directory: string): string {
@@ -51,16 +48,16 @@ export const subagentNoStaging: Check = {
     if (!input.agent_id) return PASS;
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
-    const lines = stripStringBodies(command)
-      .split('\n')
-      .map((line) => line.replace(HELP_INVOCATION, 'true$5'));
-    const staging = findStaging(lines);
-    if (staging === null) return PASS;
-    const start = input.cwd || world.projectDirectory;
-    const target = posix.resolve(start, selectTarget(lines.join('\n'), staging, start));
+    const targets = listStagingDirectories(command, input.cwd || world.projectDirectory);
+    if (targets.length === 0) return PASS;
     const sharedIndexDirectory = readGitPath(world, world.projectDirectory, '--git-common-dir');
-    const ownGitDirectory = readGitPath(world, findExistingAncestor(world, target), '--git-dir');
-    if (ownGitDirectory === '' || ownGitDirectory !== sharedIndexDirectory) return PASS;
+    const isShared = targets.some(
+      (target) =>
+        sharedIndexDirectory !== '' &&
+        readGitPath(world, findExistingAncestor(world, target), '--git-dir') ===
+          sharedIndexDirectory,
+    );
+    if (!isShared) return PASS;
     return refuse(RULE, 'a subagent ran a git command that writes the shared index', [
       "A subagent shares this checkout's index with every other agent, and the main session commits.",
       'Change the working tree only, and name the paths in your report:',
