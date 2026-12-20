@@ -64,7 +64,8 @@ export type ServerEvent =
   | { readonly type: 'seat-taken-over'; readonly seat: SeatIndex; readonly reason: TakeoverReason }
   | { readonly type: 'seat-resumed'; readonly seat: SeatIndex }
   | { readonly type: 'build-window-closed'; readonly seat: SeatIndex }
-  | { readonly type: 'offer-expired'; readonly offer: OfferId };
+  | { readonly type: 'offer-expired'; readonly offer: OfferId }
+  | { readonly type: 'rush-rolled'; readonly interval: number };
 
 export type ServerEventType = ServerEvent['type'];
 

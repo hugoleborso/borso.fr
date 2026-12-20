@@ -1,13 +1,51 @@
 import { serve } from '@hono/node-server';
+import { WebSocketServer, type WebSocket } from 'ws';
 import { createApp } from './app';
+import { useConnectionPoster } from './realtime/connection-poster.setup';
+import { sendWhenOpen } from './realtime/local-socket.core';
+import { buildSocketReply } from './realtime/socket.service';
 
 const DEFAULT_API_PORT = 3010;
+const DEFAULT_SOCKET_PORT = 3011;
 
 const apiPort = Number(process.env.PORT ?? DEFAULT_API_PORT);
+const socketPort = Number(process.env.SOCKET_PORT ?? DEFAULT_SOCKET_PORT);
+
+const socketsByConnectionId = new Map<string, WebSocket>();
+
+useConnectionPoster({
+  postToConnection: ({ ConnectionId, Data }) => {
+    sendWhenOpen(socketsByConnectionId.get(ConnectionId), Data);
+    return Promise.resolve(undefined);
+  },
+});
+
+const socketServer = new WebSocketServer({ port: socketPort });
+
+socketServer.on('connection', (socket, request) => {
+  const query = new URL(request.url ?? '/', `http://localhost:${socketPort}`).searchParams;
+  const connectionId = crypto.randomUUID();
+  socketsByConnectionId.set(connectionId, socket);
+  const opened = buildSocketReply({
+    requestContext: { connectionId, routeKey: '$connect' },
+    queryStringParameters: Object.fromEntries(query),
+  });
+
+  socket.on('close', () => {
+    socketsByConnectionId.delete(connectionId);
+    void opened.then(
+      async () =>
+        await buildSocketReply({ requestContext: { connectionId, routeKey: '$disconnect' } }),
+    );
+  });
+});
+
+process.env.WEBSOCKET_CLIENT_URL = `ws://localhost:${socketPort}`;
 
 // @FollowsBlueprint api-dev-entrypoint
 const app = createApp();
 
 serve({ fetch: app.fetch, port: apiPort }, (info) => {
   console.log(`archipel api listening on http://localhost:${info.port}`);
+  console.log(`archipel socket listening on ws://localhost:${socketPort}`);
 });

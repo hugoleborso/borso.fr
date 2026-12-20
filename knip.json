@@ -180,8 +180,13 @@
       ]
     },
     "packages/shared": {
-      "entry": ["persistence/**/*.test.ts", "http/**/*.test.ts", "vitest.mutation.config.ts"],
-      "project": ["persistence/**/*.ts", "http/**/*.ts"]
+      "entry": [
+        "persistence/**/*.test.ts",
+        "http/**/*.test.ts",
+        "random/**/*.test.ts",
+        "vitest.mutation.config.ts"
+      ],
+      "project": ["persistence/**/*.ts", "http/**/*.ts", "random/**/*.ts"]
     },
     "infra/shared": {
       "entry": ["test/unit/**/*.test.ts"],

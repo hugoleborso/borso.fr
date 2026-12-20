@@ -1,0 +1,50 @@
+# Invariants of archipel, in `domain/rush`
+
+The rules the terms of [the vocabulary](../../VOCABULARY.md) hold in this folder,
+and the test that holds each one. A `Held by` file name sits in this folder.
+
+## Rush
+
+- A rush leaves setup live, with no turn, and its first roll falls one clock
+  after the last setup road.
+Held by: `rush-clock.core.test.ts` › leaves setup live, without a turn, with the roll one clock after the last road
+- Each roll pays every seat at once and sets the next roll one clock later.
+Held by: `rush-clock.core.test.ts` › pays every seat at once, opens the next interval and sets the next roll
+- The clock rolls only the interval still open, so a repeated or late clock
+  record is refused.
+Held by: `rush-clock.core.test.ts` › is refused in a classic game, while paused and for an interval already rolled
+- The reducer never draws a rush roll: a clock record without the server's dice
+  cannot be applied.
+Held by: `rush-clock.core.test.ts` › throws when the clock record lacks the dice the server must draw
+- The roll comes at once when every human seat has voted done, whatever bots
+  and taken over seats do.
+Held by: `rush-vote.core.test.ts` › brings the roll to now once every human seat voted, bots and taken over seats aside
+- A seat votes done once between two rolls.
+Held by: `rush-vote.core.test.ts` › is refused twice in one interval, and open again after the roll
+- Every seat builds between two rolls, with no turn to wait for.
+Held by: `rush-handlers.core.test.ts` › lets every seat build between two rolls, with no turn to wait for
+- Two seats building on one spot, the first record wins and the second keeps
+  its cards.
+Held by: `rush-handlers.core.test.ts` › gives a contested corner to the first record and refuses the second, cards kept
+- Every live offer closes at the next roll.
+Held by: `rush-handlers.core.test.ts` › closes every live offer at the next roll
+- A rush offer is taken as is or refused, never countered.
+Held by: `rush-handlers.core.test.ts` › refuses a counter-offer, which rush has not
+- A seat plays at most one development card between two rolls.
+Held by: `rush-handlers.core.test.ts` › plays one card per seat between two rolls, and each seat has its own
+- A development card bought between two rolls waits for the next roll.
+Held by: `rush-handlers.core.test.ts` › waits for the next roll to play a card bought in this interval
+- A seven pauses the game for the discards, then the blocker and the steal,
+  and the clock restarts whole once they are done.
+Held by: `rush-handlers.core.test.ts` › waits for the discards, then the blocker and the steal, then restarts the clock
+- The right to move the blocker on a seven passes to the next seat after each
+  seven.
+Held by: `rush-handlers.core.test.ts` › gives the right to move the blocker to the next seat after each seven, round the table
+- A knight pauses the clock for its blocker move, which resumes with the time
+  that was left.
+Held by: `rush-handlers.core.test.ts` › pauses the clock for a knight and resumes it with the time that was left
+- A seat wins on the record that takes it to the target, the acting seat first,
+  then the others clockwise from it.
+Held by: `rush-victory.core.test.ts` › crowns the acting seat first, then the others clockwise from it
+- Replaying a rush game's log from its first state gives back the same state.
+Held by: `rush-handlers.core.test.ts` › plays from the lobby to a winner and replays to the same final state

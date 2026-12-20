@@ -6,7 +6,6 @@ import {
   generateLayout,
   isNeutralDraw,
   isSplittable,
-  mulberry32,
   pickSplitFraction,
   pickSplittableEntry,
   pickUniform,
@@ -16,6 +15,7 @@ import {
   splitRect,
 } from './painting.utils';
 import { type Palette, PALETTES } from './palettes.utils';
+import { mulberry32 } from '@borso/shared/random/seeded-generator';
 
 const drawLow = (): number => 0.001;
 const drawHigh = (): number => 0.999;
@@ -45,58 +45,6 @@ const MIN_SPLITTABLE_SPAN = MIN_RECT_DIMENSION * 2;
 const FLOAT_DRIFT = 1e-9;
 
 // @FollowsBlueprint test-pure-unit
-describe('mulberry32', () => {
-  it('is deterministic for a fixed seed', () => {
-    const firstStream = mulberry32(0x1234);
-    const secondStream = mulberry32(0x1234);
-    const firstSequence = Array.from({ length: 10 }, firstStream);
-    const secondSequence = Array.from({ length: 10 }, secondStream);
-    expect(firstSequence).toStrictEqual(secondSequence);
-  });
-
-  it('produces the same reference sequence it has always produced', () => {
-    expect(Array.from({ length: 4 }, mulberry32(0x1234))).toStrictEqual([
-      0.5445726229809225, 0.8161922292783856, 0.06448804796673357, 0.9422975336201489,
-    ]);
-    expect(Array.from({ length: 3 }, mulberry32(1))).toStrictEqual([
-      0.6270739405881613, 0.002735721180215478, 0.5274470399599522,
-    ]);
-  });
-
-  it('produces different streams for different seeds', () => {
-    const seedA = mulberry32(1);
-    const seedB = mulberry32(2);
-    const sequenceA = Array.from({ length: 10 }, seedA);
-    const sequenceB = Array.from({ length: 10 }, seedB);
-    expect(sequenceA).not.toStrictEqual(sequenceB);
-  });
-
-  it('returns values in [0, 1)', () => {
-    const stream = mulberry32(99);
-    for (let drawIndex = 0; drawIndex < 1000; drawIndex++) {
-      const value = stream();
-      expect(value).toBeGreaterThanOrEqual(0);
-      expect(value).toBeLessThan(1);
-    }
-  });
-
-  it('is approximately uniform across the unit interval', () => {
-    const stream = mulberry32(7);
-    const buckets = [0, 0, 0, 0];
-    const totalDraws = 4000;
-    for (let drawIndex = 0; drawIndex < totalDraws; drawIndex++) {
-      const value = stream();
-      const bucketIndex = Math.min(3, Math.floor(value * 4));
-      const bucketCount = buckets[bucketIndex] ?? 0;
-      buckets[bucketIndex] = bucketCount + 1;
-    }
-    for (const bucketCount of buckets) {
-      expect(bucketCount).toBeGreaterThan(totalDraws / 4 - totalDraws / 10);
-      expect(bucketCount).toBeLessThan(totalDraws / 4 + totalDraws / 10);
-    }
-  });
-});
-
 describe('isSplittable', () => {
   it('splits a rectangle that is wide enough even when it is flat', () => {
     expect(isSplittable(rectOf({ width: 0.5, height: 0.05 }))).toBe(true);

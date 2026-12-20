@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '../game-state.types';
+import {
+  act,
+  getEdgeBetween,
+  refusalOf,
+  withBuilding,
+  withHand,
+  withRoads,
+} from '../rules/game-fixture.test-utils';
+import {
+  makeCitiesMain,
+  makeDefender,
+  withDefenders,
+  withImprovement,
+} from './cities-fixture.test-utils';
+
+function makeRecruiter(): GameState {
+  const main = makeCitiesMain(0);
+  const roads = withRoads(main, 0, [getEdgeBetween(main, 0, 1), getEdgeBetween(main, 1, 2)]);
+  return withHand(withBuilding(roads, 0, 0), 0, { wool: 3, ore: 3, wheat: 2 });
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('prepareBuildDefender', () => {
+  it('stands a basic inactive defender on a free vertex of the seat road network', () => {
+    const built = act(makeRecruiter(), 0, { type: 'build-defender', vertex: 2 });
+    expect(built.cities?.defenders).toEqual([makeDefender(0, 2)]);
+    expect(built.seats[0]?.hand).toEqual({ wool: 2, ore: 2, wheat: 2 });
+  });
+
+  it('refuses a taken vertex, a vertex off the network, a third basic defender and a short hand', () => {
+    const recruiter = makeRecruiter();
+    expect(refusalOf(recruiter, 0, { type: 'build-defender', vertex: 0 })).toBe('spot-taken');
+    const guarded = withDefenders(recruiter, [makeDefender(1, 2)]);
+    expect(refusalOf(guarded, 0, { type: 'build-defender', vertex: 2 })).toBe('spot-taken');
+    expect(refusalOf(recruiter, 0, { type: 'build-defender', vertex: 3 })).toBe(
+      'not-connected-to-network',
+    );
+    const two = withDefenders(recruiter, [makeDefender(0, 40), makeDefender(0, 41)]);
+    expect(refusalOf(two, 0, { type: 'build-defender', vertex: 1 })).toBe('no-pieces-left');
+    const oneBasic = withDefenders(recruiter, [
+      makeDefender(0, 40),
+      makeDefender(0, 41, { level: 'strong' }),
+    ]);
+    expect(refusalOf(oneBasic, 0, { type: 'build-defender', vertex: 1 })).toBeNull();
+    expect(
+      refusalOf(withHand(recruiter, 0, { wool: 1 }), 0, { type: 'build-defender', vertex: 1 }),
+    ).toBe('insufficient-resources');
+    expect(refusalOf(recruiter, 1, { type: 'build-defender', vertex: 1 })).toBe('not-your-turn');
+  });
+});
+
+describe('prepareActivateDefender', () => {
+  it('activates an own inactive defender for one wheat', () => {
+    const guarded = withDefenders(makeRecruiter(), [makeDefender(0, 2), makeDefender(0, 1)]);
+    const active = act(guarded, 0, { type: 'activate-defender', vertex: 2 });
+    expect(active.cities?.defenders.map((defender) => defender.isActive)).toEqual([true, false]);
+    expect(active.seats[0]?.hand.wheat).toBe(1);
+  });
+
+  it('refuses another seat defender, an active one and a hand with no wheat', () => {
+    const guarded = withDefenders(makeRecruiter(), [
+      makeDefender(1, 2),
+      makeDefender(0, 1, { isActive: true }),
+      makeDefender(0, 3),
+    ]);
+    expect(refusalOf(guarded, 0, { type: 'activate-defender', vertex: 2 })).toBe('not-your-piece');
+    expect(refusalOf(guarded, 0, { type: 'activate-defender', vertex: 9 })).toBe('not-your-piece');
+    expect(refusalOf(guarded, 0, { type: 'activate-defender', vertex: 1 })).toBe('invalid-choice');
+    expect(refusalOf(withHand(guarded, 0, {}), 0, { type: 'activate-defender', vertex: 3 })).toBe(
+      'insufficient-resources',
+    );
+  });
+});
+
+describe('preparePromoteDefender', () => {
+  it('raises an own defender one level for wool and ore and keeps it active', () => {
+    const guarded = withDefenders(makeRecruiter(), [makeDefender(0, 2, { isActive: true })]);
+    const promoted = act(guarded, 0, { type: 'promote-defender', vertex: 2 });
+    expect(promoted.cities?.defenders).toEqual([
+      makeDefender(0, 2, { isActive: true, level: 'strong' }),
+    ]);
+    expect(promoted.seats[0]?.hand).toEqual({ wool: 2, ore: 2, wheat: 2 });
+  });
+
+  it('makes a mighty defender only from the third politics level', () => {
+    const guarded = withDefenders(makeRecruiter(), [makeDefender(0, 2, { level: 'strong' })]);
+    expect(refusalOf(guarded, 0, { type: 'promote-defender', vertex: 2 })).toBe(
+      'defender-not-allowed',
+    );
+    const politician = withImprovement(guarded, 0, 'politics', 3);
+    const mighty = act(politician, 0, { type: 'promote-defender', vertex: 2 });
+    expect(mighty.cities?.defenders[0]?.level).toBe('mighty');
+    expect(refusalOf(mighty, 0, { type: 'promote-defender', vertex: 2 })).toBe(
+      'defender-level-maxed',
+    );
+  });
+
+  it('refuses another seat defender, a full next level and a short hand', () => {
+    const guarded = withDefenders(makeRecruiter(), [
+      makeDefender(1, 3),
+      makeDefender(0, 2),
+      makeDefender(0, 40, { level: 'strong' }),
+      makeDefender(0, 41, { level: 'strong' }),
+    ]);
+    expect(refusalOf(guarded, 0, { type: 'promote-defender', vertex: 3 })).toBe('not-your-piece');
+    expect(refusalOf(guarded, 0, { type: 'promote-defender', vertex: 2 })).toBe('no-pieces-left');
+    const room = withDefenders(makeRecruiter(), [makeDefender(0, 2)]);
+    expect(
+      refusalOf(withHand(room, 0, { ore: 1 }), 0, { type: 'promote-defender', vertex: 2 }),
+    ).toBe('insufficient-resources');
+  });
+});

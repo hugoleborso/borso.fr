@@ -1,0 +1,231 @@
+import { randomUUID } from 'node:crypto';
+import type { GameSettings, SeatIndex } from '@domain/game-settings.types';
+import { createInitialState } from '@domain/rules/initial-state.core';
+import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
+import type { DatabaseExecutor } from '../database/client';
+import { GameError } from '../helpers/errors/game-error.types';
+import {
+  findFreeColour,
+  findOpenSeat,
+  type GameAnswer,
+  listHumanSeats,
+  refuseBotSeats,
+  refuseColour,
+  refuseSeatCount,
+  type SeatedAnswer,
+  type StoredGame,
+} from './game-answer.core';
+import type {
+  BotSeatInput,
+  ChangeLobbyInput,
+  CreateGameInput,
+  JoinGameInput,
+} from './games.schema';
+import {
+  didClaimSeat,
+  didHoldLobby,
+  insertGameUnlessCodeTaken,
+  listSeats,
+  removeBotSeats,
+  runInOneTransaction,
+  type SeatRow,
+  updateLobbySettings,
+  updateSeatColour,
+} from './games.repository';
+import {
+  CONFLICT_RETRIES,
+  describeGame,
+  findTokenSeat,
+  getGameOrRefuse,
+  loadGame,
+  publishLobby,
+  selectViewer,
+} from './games.service';
+import { buildJoinCode } from './join-code.utils';
+import { hashPlayerToken } from './player-token.utils';
+
+const JOIN_CODE_ATTEMPTS = 8;
+const HOST_SEAT = 0;
+const HOST_COLOUR = 'red';
+const BOT_NICKNAME = '';
+
+// @FollowsBlueprint service-orchestration
+async function seatBots(
+  executor: DatabaseExecutor,
+  code: string,
+  bots: readonly BotSeatInput[],
+  now: Date,
+): Promise<void> {
+  for (const bot of bots) {
+    const colour = findFreeColour(await listSeats(executor, code));
+    if (colour === null) throw new GameError('seat-not-open');
+    await didClaimSeat(executor, {
+      gameCode: code,
+      seatIndex: bot.seat,
+      kind: 'bot',
+      nickname: BOT_NICKNAME,
+      colour,
+      botLevel: bot.level,
+      botStyle: bot.style,
+      claimedAt: now,
+    });
+  }
+}
+
+async function insertGameWithFreeCode(
+  executor: DatabaseExecutor,
+  settings: GameSettings,
+  now: Date,
+): Promise<StoredGame> {
+  const snapshot = JSON.stringify(createInitialState(settings));
+  for (let attempt = 0; attempt < JOIN_CODE_ATTEMPTS; attempt += 1) {
+    const game = await insertGameUnlessCodeTaken(executor, {
+      code: buildJoinCode(() => Math.random()),
+      settings,
+      snapshot,
+      hostSeat: HOST_SEAT,
+      createdAt: now,
+    });
+    if (game !== null) return game;
+  }
+  throw new Error('could not find a free invite code');
+}
+
+export async function createGame(input: CreateGameInput, now: Date): Promise<SeatedAnswer> {
+  const refusal = refuseBotSeats(input.bots, [HOST_SEAT], input.settings.seatCount);
+  if (refusal !== null) throw new GameError(refusal);
+  const settings: GameSettings = { ...input.settings, mapSeed: randomUUID() };
+  const seatToken = randomUUID();
+  const game = await retryOnConflictAbort(
+    async () =>
+      await runInOneTransaction(async (executor) => {
+        const created = await insertGameWithFreeCode(executor, settings, now);
+        await didClaimSeat(executor, {
+          gameCode: created.code,
+          seatIndex: HOST_SEAT,
+          kind: 'human',
+          tokenHash: hashPlayerToken(seatToken),
+          nickname: input.nickname,
+          colour: HOST_COLOUR,
+          claimedAt: now,
+        });
+        await seatBots(executor, created.code, input.bots, now);
+        return created;
+      }),
+    CONFLICT_RETRIES,
+  );
+  const loaded = await runInOneTransaction(async (executor) => await loadGame(executor, game));
+  return { ...(await describeGame(loaded, { kind: 'seat', seat: HOST_SEAT })), seatToken };
+}
+
+async function claimJoiningSeat(
+  executor: DatabaseExecutor,
+  game: StoredGame,
+  nickname: string,
+  tokenHash: string,
+  now: Date,
+): Promise<SeatIndex | null> {
+  if (!(await didHoldLobby(executor, game.code))) return null;
+  const seats = await listSeats(executor, game.code);
+  const seat = findOpenSeat(seats, game.settings.seatCount);
+  const colour = findFreeColour(seats);
+  if (seat === null || colour === null) return null;
+  const isClaimed = await didClaimSeat(executor, {
+    gameCode: game.code,
+    seatIndex: seat,
+    kind: 'human',
+    tokenHash,
+    nickname,
+    colour,
+    claimedAt: now,
+  });
+  return isClaimed ? seat : null;
+}
+
+export async function joinGame(
+  code: string,
+  input: JoinGameInput,
+  now: Date,
+): Promise<SeatedAnswer> {
+  const seatToken = randomUUID();
+  const joined = await retryOnConflictAbort(
+    async () =>
+      await runInOneTransaction(async (executor) => {
+        const game = await getGameOrRefuse(executor, code);
+        const seat = await claimJoiningSeat(
+          executor,
+          game,
+          input.nickname,
+          hashPlayerToken(seatToken),
+          now,
+        );
+        return { seat, loaded: await loadGame(executor, game) };
+      }),
+    CONFLICT_RETRIES,
+  );
+  if (joined.seat === null) {
+    return { ...(await describeGame(joined.loaded, { kind: 'spectator' })), seatToken: null };
+  }
+  await publishLobby(joined.loaded);
+  return {
+    ...(await describeGame(joined.loaded, { kind: 'seat', seat: joined.seat })),
+    seatToken,
+  };
+}
+
+async function applyLobbyChange(
+  executor: DatabaseExecutor,
+  game: StoredGame,
+  seat: SeatRow,
+  input: ChangeLobbyInput,
+  now: Date,
+): Promise<StoredGame> {
+  if (!(await didHoldLobby(executor, game.code))) throw new GameError('not-in-lobby');
+  const isHostChange = input.settings !== undefined || input.bots !== undefined;
+  if (isHostChange && seat.seatIndex !== game.hostSeat) throw new GameError('not-host');
+  const seats = await listSeats(executor, game.code);
+  const settings: GameSettings =
+    input.settings === undefined
+      ? game.settings
+      : { ...input.settings, mapSeed: game.settings.mapSeed };
+  const refusal =
+    refuseSeatCount(seats, settings.seatCount, input.bots !== undefined) ??
+    refuseBotSeats(input.bots ?? [], listHumanSeats(seats), settings.seatCount) ??
+    (input.colour === undefined ? null : refuseColour(seats, seat.seatIndex, input.colour));
+  if (refusal !== null) throw new GameError(refusal);
+  if (input.colour !== undefined) {
+    await updateSeatColour(executor, game.code, seat.seatIndex, input.colour);
+  }
+  if (input.bots !== undefined) {
+    await removeBotSeats(executor, game.code);
+    await seatBots(executor, game.code, input.bots, now);
+  }
+  await updateLobbySettings(
+    executor,
+    game.code,
+    settings,
+    JSON.stringify(createInitialState(settings)),
+  );
+  return { ...game, settings };
+}
+
+export async function changeLobby(
+  code: string,
+  token: string,
+  input: ChangeLobbyInput,
+  now: Date,
+): Promise<GameAnswer> {
+  const changed = await retryOnConflictAbort(
+    async () =>
+      await runInOneTransaction(async (executor) => {
+        const game = await getGameOrRefuse(executor, code);
+        const seat = await findTokenSeat(executor, game.code, token);
+        if (seat === null) throw new GameError('not-a-player');
+        const updated = await applyLobbyChange(executor, game, seat, input, now);
+        return { seat, loaded: await loadGame(executor, updated) };
+      }),
+    CONFLICT_RETRIES,
+  );
+  await publishLobby(changed.loaded);
+  return await describeGame(changed.loaded, selectViewer(changed.seat));
+}

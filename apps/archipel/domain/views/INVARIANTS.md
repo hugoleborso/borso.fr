@@ -16,3 +16,40 @@ Held by: `seat-view.types.test.ts` › keeps the pool of hidden sea tiles out of
 Held by: `seat-view.types.test.ts` › keeps the progress decks and every seat’s progress cards out of the view
 - The socket pushes a view, never the whole game state.
 Held by: `live-message.types.test.ts` › carry a seat view and never the whole game state, which holds every hand
+- A seat sees its own hand, development cards and progress cards, and only
+  counts of every other seat.
+Held by: `seat-view.core.test.ts` › shows a seat its own cards and only counts of the others
+- A spectator sees counts only and has nothing to play.
+Held by: `seat-view.core.test.ts` › shows a spectator and a replay reader counts only, with nothing to play
+- Hidden victory point cards never count in a seat's public points.
+Held by: `seat-view.core.test.ts` › never counts hidden victory point cards in a seat public points
+- The development deck and the balanced dice show as counts, never as their
+  content.
+Held by: `seat-view.core.test.ts` › shows the decks and the balanced dice as counts only
+- The hidden sea tiles show as a count, never as their terrains or numbers.
+Held by: `seat-view.core.test.ts` › shows the hidden sea tiles as a count and the rest of the sea as it is
+- Progress cards show to their holder and as counts to everyone else.
+Held by: `seat-view.core.test.ts` › shows progress cards to their holder and as counts to everyone else
+- The actions a seat may take come from the rules, so no screen re-derives
+  them.
+Held by: `seat-view.core.test.ts` › gives a seat the actions the rules allow it, and copies the public state as it is
+- The seat placing a starting settlement sees the harvest score of every legal
+  corner, the best three marked.
+Held by: `seat-view.core.test.ts` › scores every legal starting corner for the seat placing a settlement, the best three marked
+- The same state gives the same reader the same view on every call.
+Held by: `seat-view.core.test.ts` › gives the same view of the same state to the same reader on every call
+- In the log a drawn development card shows to its buyer only.
+Held by: `record-view.core.test.ts` › shows a drawn development card to its buyer only
+- In the log a stolen card shows to the thief and the victim only.
+Held by: `record-view.core.test.ts` › shows a stolen card to the thief and the victim only
+
+## Replay
+
+- Only a finished game has a replay, so no running hand is ever shown.
+Held by: `replay-view.core.test.ts` › refuses a game still running, whose hands are still secret
+- The replay of a finished game shows every hand at every revision.
+Held by: `replay-view.core.test.ts` › shows every hand of a finished game at the revision asked, with every record whole
+- The state at a revision is the fold of the records up to it.
+Held by: `replay-view.core.test.ts` › rebuilds the state at a revision from the records up to it
+- The replay reader sees every draw of the log.
+Held by: `record-view.core.test.ts` › shows the replay reader of a finished game every draw

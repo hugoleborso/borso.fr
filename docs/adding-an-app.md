@@ -26,11 +26,8 @@ Inside `apps/<slug>/`:
 - **`package.json`** — name `@borso-app/<slug>`, `private: true`, `type: "module"`, `dependencies: { "@borso/infra": "workspace:*" }`, scripts for `dev` / `build` / `lint` / `test` / `test:core` / `synth` / `deploy` / `destroy`. `test:core` is the suite that needs no database, and pre-push and CI run it with `--coverage`.
 - **`tsconfig.json`** — copy from an existing app; self-contained, no `extends`.
 - **`lint` script** — `../../scripts/lint-workspace.sh`. It runs the root `.oxlintrc.json` over the app, so the app keeps no lint configuration of its own.
-- **`commitlint.config.js`** — `extends: ['../../commitlint.config.js']`. Lets agents working inside the app read the convention without leaving the folder.
 - **`cdk.json`** — `{"app": "tsx bin/app.ts"}`.
 - **`bin/app.ts`** — CDK entrypoint. Reads `STAGE` and `PR_NUMBER` env, instantiates the right construct.
-- **`README.md`** — how to run THIS app end-to-end, in isolation.
-- **`.env.development`** — `localhost` URLs the frontend reads at dev time. Committed. (`.env.production` lives in CI, not the repo.)
 - **`site/`, `src/`, `api/`, `db/`, etc.** — whatever the app needs.
 
 ## Repo-root updates

@@ -2,7 +2,16 @@ import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import type { BotLevel, BotStyle, PlayerColour, SeatKind } from '@domain/game-settings.types';
 import type { GameStatus } from '@domain/game-state.types';
-import { gameActionTable, gameTable, seatTable } from './games.schema';
+import {
+  changeLobbySchema,
+  createGameSchema,
+  gameActionTable,
+  gameTable,
+  lobbySettingsSchema,
+  replayQuerySchema,
+  seatTable,
+  storedSettingsSchema,
+} from './games.schema';
 
 type IsSameType<Left, Right> = [Left] extends [Right]
   ? [Right] extends [Left]
@@ -65,5 +74,69 @@ describe('the tables a game is stored in', () => {
     for (const table of [gameTable, seatTable, gameActionTable]) {
       expect(getTableConfig(table).foreignKeys).toEqual([]);
     }
+  });
+});
+
+const LOBBY_SETTINGS = {
+  mode: 'classic',
+  expansions: ['sea'],
+  dice: 'balanced',
+  mapLayout: 'standard',
+  pointTarget: 10,
+  friendlyBlocker: true,
+  rushClockSeconds: 30,
+  turnTimerSeconds: null,
+  seatCount: 4,
+} as const;
+
+describe('the lobby settings a host may choose', () => {
+  it('accepts settings inside every range', () => {
+    expect(lobbySettingsSchema.parse(LOBBY_SETTINGS)).toStrictEqual(LOBBY_SETTINGS);
+  });
+
+  it.each([2, 6])('accepts %i seats', (seatCount) => {
+    expect(lobbySettingsSchema.safeParse({ ...LOBBY_SETTINGS, seatCount }).success).toBe(true);
+  });
+
+  it.each([1, 7, 2.5, '4'])('refuses %s seats', (seatCount) => {
+    expect(lobbySettingsSchema.safeParse({ ...LOBBY_SETTINGS, seatCount }).success).toBe(false);
+  });
+
+  it('refuses one expansion named twice', () => {
+    const twice = { ...LOBBY_SETTINGS, expansions: ['sea', 'sea'] };
+    expect(lobbySettingsSchema.safeParse(twice).success).toBe(false);
+  });
+
+  it('refuses a point target or a turn timer outside its range', () => {
+    expect(lobbySettingsSchema.safeParse({ ...LOBBY_SETTINGS, pointTarget: 2 }).success).toBe(
+      false,
+    );
+    expect(lobbySettingsSchema.safeParse({ ...LOBBY_SETTINGS, turnTimerSeconds: 29 }).success).toBe(
+      false,
+    );
+  });
+
+  it('reads a stored game back whatever point target it holds', () => {
+    const stored = { ...LOBBY_SETTINGS, pointTarget: 2, mapSeed: 'seed' };
+    expect(storedSettingsSchema.parse(stored)).toStrictEqual(stored);
+  });
+});
+
+describe('the lobby request bodies', () => {
+  it('trims a nickname, refuses an empty one and seats no bot by default', () => {
+    expect(createGameSchema.parse({ nickname: ' Ada ', settings: LOBBY_SETTINGS })).toStrictEqual({
+      nickname: 'Ada',
+      settings: LOBBY_SETTINGS,
+      bots: [],
+    });
+    expect(createGameSchema.safeParse({ nickname: ' ', settings: LOBBY_SETTINGS }).success).toBe(
+      false,
+    );
+  });
+
+  it('takes a lobby change of any one part and a replay revision from the query', () => {
+    expect(changeLobbySchema.parse({ colour: 'green' })).toStrictEqual({ colour: 'green' });
+    expect(replayQuerySchema.parse({ revision: '4' })).toStrictEqual({ revision: 4 });
+    expect(replayQuerySchema.parse({})).toStrictEqual({});
   });
 });

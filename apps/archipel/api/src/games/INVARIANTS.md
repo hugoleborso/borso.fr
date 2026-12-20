@@ -10,6 +10,10 @@ is relative to `apps/archipel/`.
   primary key and the insert itself claims it.
 Held by: `games.schema.test.ts` › keys a game on its invite code, so the insert itself claims a free code
 
+- Every answer carries the view and the log of its reader only, so seat A never reads the
+  hand of seat B.
+Held by: `api/src/play/play.controller.test.ts` › plays two seats to the end of setup, and seat A never sees the hand of seat B
+
 ## Seat
 
 - One seat of a game is claimed once, because the game and the seat number
@@ -21,3 +25,10 @@ Held by: `games.schema.test.ts` › keys a seat on its game and its index, so tw
 - Two records of a game never take the same revision, so the first of two
   writes at once wins and the second is retried on the new state.
 Held by: `games.schema.test.ts` › keys a record on its game and its revision, so two writes cannot take one revision
+
+- Of two actions sent at the same revision, one is applied and the other is decided again
+  on the new state, so it answers a typed refusal, never a 500.
+Held by: `api/src/play/play.controller.test.ts` › applies one of two actions sent at the same revision and refuses the other
+
+- The server draws every outcome when it applies the record, after the rules accepted it.
+Held by: `api/src/play/record-draft.core.test.ts` › refuses before drawing when the seat may not play the action

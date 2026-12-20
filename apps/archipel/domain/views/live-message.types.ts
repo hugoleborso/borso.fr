@@ -1,4 +1,4 @@
-import type { SeatIndex } from '../game-settings.types';
+import type { BotProfile, PlayerColour, SeatIndex, SeatKind } from '../game-settings.types';
 import type { SeatView } from './seat-view.types';
 
 export const REACTIONS = [
@@ -18,9 +18,18 @@ export interface SeatAbsence {
   readonly since: string;
 }
 
+export interface TableSeat {
+  readonly seat: SeatIndex;
+  readonly kind: SeatKind;
+  readonly nickname: string;
+  readonly colour: PlayerColour;
+  readonly bot: BotProfile | null;
+}
+
 // @FollowsBlueprint domain-types-module
 export type LiveMessage =
   | { readonly kind: 'view'; readonly view: SeatView }
+  | { readonly kind: 'table'; readonly table: readonly TableSeat[] }
   | {
       readonly kind: 'presence';
       readonly connectedSeats: readonly SeatIndex[];

@@ -27,10 +27,13 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "catalog:",
     "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@hono/aws-lambda": "catalog:",
+    "@hono/zod-validator": "catalog:",
+    "@sentry/aws-serverless": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
@@ -39,7 +42,8 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-i18next": "catalog:",
-    "tailwindcss": "catalog:"
+    "tailwindcss": "catalog:",
+    "zod": "catalog:zod4"
   },
   "devDependencies": {
     "@hono/node-server": "catalog:",
@@ -48,6 +52,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/ws": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "aws-cdk": "catalog:",
@@ -59,6 +64,7 @@
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "ws": "catalog:"
   }
 }

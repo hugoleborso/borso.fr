@@ -76,9 +76,11 @@ What chance decided for one record: the dice, the event die, the card
 drawn, the card stolen, the tile revealed or the seat that starts. The
 server draws it when it applies the record, so nobody can compute it ahead.
 
-Lives in: `domain/action.types.ts`
+Lives in: `domain/action.types.ts`, `domain/rules/`
 
-- Code: `RandomOutcome`
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `RandomOutcome`, `requireOutcome`, `reduceAll`
 
 ## Revision
 
@@ -89,8 +91,9 @@ Lives in: `api/src/games/`
 
 ## Snapshot
 
-The game state at the current revision, stored on the game so a read does
-not replay the whole log.
+The game state at the current revision, written on the game with each
+record so a reader can take the state without the log. The API itself
+rebuilds the state from the log on each request.
 
 Lives in: `api/src/games/`
 
@@ -99,9 +102,11 @@ Lives in: `api/src/games/`
 The reason the server gives when it does not apply an action, drawn from a
 closed list the screen translates.
 
-Lives in: `domain/action.types.ts`
+Lives in: `domain/action.types.ts`, `domain/rules/`
 
-- Code: `Refusal`, `REFUSALS`
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `Refusal`, `REFUSALS`, `reduceRecord`, `listLegalActions`
 
 ## Phase
 
@@ -129,7 +134,7 @@ Lives in: `domain/views/`
 
 Invariants: `domain/views/INVARIANTS.md`
 
-- Code: `SeatView`, `Viewer`, `SeatPublicState`, `OwnHand`
+- Code: `SeatView`, `Viewer`, `SeatPublicState`, `OwnHand`, `HarvestHint`, `buildSeatView`, `buildRecordView`, `buildLogView`
 
 ## Replay
 
@@ -138,16 +143,20 @@ records.
 
 Lives in: `domain/views/`
 
-- Code: `ReplayLog`
+Invariants: `domain/views/INVARIANTS.md`
+
+- Code: `ReplayLog`, `ReplayView`, `foldReplay`, `buildReplayView`
 
 ## Live message
 
-What the socket pushes to a connected phone: a view, who is connected and
-absent, or a quick reaction.
+What the socket pushes to a connected phone: a view, the table of who sits
+where, who is connected and absent, or a quick reaction.
 
-Lives in: `domain/views/`
+Lives in: `domain/views/`, `api/src/realtime/`
 
-- Code: `LiveMessage`
+Invariants: `api/src/realtime/INVARIANTS.md`
+
+- Code: `LiveMessage`, `TableSeat`, `broadcastGame`
 
 ## Reaction
 
@@ -172,6 +181,8 @@ A human seat whose phone has no open socket, kept with the moment it left.
 After the grace delay a bot takes the seat over.
 
 Lives in: `api/src/realtime/`
+
+Invariants: `api/src/realtime/INVARIANTS.md`
 
 - Code: `seatAbsenceTable`
 
@@ -199,7 +210,11 @@ A player's first building on a corner of the board, called a Colonie in
 French. It is worth one point and collects from the tiles around its
 corner.
 
-Lives in: `domain/game-state.types.ts`, `site/src/i18n/`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `site/src/i18n/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `prepareSettlement`, `prepareSetupSettlement`, `refuseSettlementSpot`
 
 Often confused with **city**. A city replaces a settlement on the same
 corner.
@@ -209,21 +224,33 @@ corner.
 A settlement upgraded in place, called a Ville in French. It is worth two
 points and collects twice from the tiles around its corner.
 
-Lives in: `domain/game-state.types.ts`, `site/src/i18n/`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `site/src/i18n/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `prepareCity`
 
 ## Road
 
 A piece on an edge of the board, called a Route in French. Roads link a
 player's buildings, and the longest unbroken chain earns an award.
 
-Lives in: `domain/game-state.types.ts`, `site/src/i18n/`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `site/src/i18n/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `prepareRoad`, `prepareSetupRoad`, `refuseRoadSpot`, `freeRoads`
 
 ## Development card
 
 A card a player buys from the deck, called a Carte de développement in
 French. It is hidden from the other players until it is played.
 
-Lives in: `domain/game-state.types.ts`, `site/src/i18n/`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `site/src/i18n/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `prepareBuyDevelopmentCard`, `preparePlayDevelopmentCard`, `DEVELOPMENT_DECKS`
 
 Often confused with a progress card of the city expansion, which replaces
 the development cards in a game that turns that expansion on.
@@ -234,7 +261,11 @@ The piece that stops a tile from producing, called le Voleur in French and
 the robber on the English screen. A roll of 7 moves it, and whoever moves it
 steals one card from a player beside it. Code calls it the blocker.
 
-Lives in: `domain/game-state.types.ts`, `site/src/i18n/`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `site/src/i18n/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `prepareMoveBlocker`, `prepareDiscard`, `prepareSteal`, `friendlyBlocker`
 
 Often confused with the **pirate**, the blocker of the sea expansion.
 
@@ -261,7 +292,11 @@ Lives in: `domain/board/board.types.ts`
 The cards no seat holds, which a seat trades with at four for one, or at a
 port's better rate.
 
-Lives in: `domain/game-state.types.ts`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `computeTradeRates`, `prepareBankTrade`, `produceResources`
 
 ## Offer
 
@@ -269,9 +304,28 @@ A trade one seat proposes to others. Each recipient accepts, refuses or
 counters, and the proposer picks whom to trade with. In rush an offer
 expires at the next roll.
 
-Lives in: `domain/game-state.types.ts`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`
 
-- Code: `TradeOffer`, `TradeAnswer`, `OfferId`
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `TradeOffer`, `TradeAnswer`, `OfferId`, `prepareOffer`, `prepareConfirm`
+
+## Map
+
+The board a game is played on, laid once from the game's settings. Two to
+four seats play the base map and five or six the large map. The standard map
+is the same in every game, a generated map is laid from the game's public map
+seed, and the sea expansion adds open sea, small islands and hidden tiles
+around the island.
+
+Lives in: `domain/board/`
+
+Invariants: `domain/board/INVARIANTS.md`
+
+- Code: `Board`, `generateBoard`, `MapSize`, `MapRecipe`, `MapLayout`, `mapSeed`
+
+Often confused with the **board** a screen draws, which is the same map seen
+by one reader.
 
 ## Tile
 
@@ -280,7 +334,20 @@ the sea expansion can stay hidden until a seat builds beside it.
 
 Lives in: `domain/board/`
 
-- Code: `Tile`, `TileFace`, `Terrain`, `NumberToken`
+Invariants: `domain/board/INVARIANTS.md`
+
+- Code: `Tile`, `TileFace`, `Terrain`, `HexCoordinate`
+
+## Number token
+
+The dice total printed on a producing tile. The tile produces when the dice
+show it. The 6 and the 8, rolled most often, are the red tokens.
+
+Lives in: `domain/board/`
+
+Invariants: `domain/board/INVARIANTS.md`
+
+- Code: `NumberToken`, `NUMBER_TOKENS`, `isRedNumberToken`
 
 ## Vertex
 
@@ -288,11 +355,30 @@ A corner of the board, where a settlement or a city stands.
 
 Lives in: `domain/board/`
 
+Invariants: `domain/board/INVARIANTS.md`
+
+- Code: `Vertex`, `VertexId`
+
 ## Edge
 
 A side of a tile between two vertices, where a road or a ship lies.
 
 Lives in: `domain/board/`
+
+Invariants: `domain/board/INVARIANTS.md`
+
+- Code: `Edge`, `EdgeId`
+
+## Coast
+
+Where land meets the sea or the edge of the board. Ports stand on the coast,
+and ships of the sea expansion sail from it.
+
+Lives in: `domain/board/`
+
+Invariants: `domain/board/INVARIANTS.md`
+
+- Code: `isCoastalVertex`, `isCoastalEdge`
 
 ## Port
 
@@ -300,6 +386,57 @@ A harbour on the coast serving two vertices, which lets their owner trade
 with the bank at three for one, or two for one in its resource.
 
 Lives in: `domain/board/`
+
+Invariants: `domain/board/INVARIANTS.md`
+
+- Code: `Port`, `PortTrade`
+
+## Harvest score
+
+How much a corner is worth as a starting spot: for each tile around it, the
+number of the 36 dice rolls that make that tile produce. The screen shows it
+on every legal starting spot and the best three in gold.
+
+Lives in: `domain/board/`
+
+Invariants: `domain/board/INVARIANTS.md`
+
+- Code: `scoreHarvest`, `selectBestHarvestSpots`, `countPips`
+
+## Setup
+
+The opening of a game, before the first roll. In snake order from the seat
+the server drew, each seat places a settlement and a road beside it, twice,
+and the second settlement brings its first cards.
+
+Lives in: `domain/rules/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `SetupState`, `listSnakeOrder`, `selectSetupSeat`
+
+## Award
+
+One of the two titles worth two points each: the longest road, for the
+longest unbroken chain of five roads or more, and the largest army, for three
+knights played or more.
+
+Lives in: `domain/rules/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `AwardState`, `settleLongestRoad`, `settleLargestArmy`, `measureLongestRoad`
+
+## Victory point
+
+What a seat counts toward the game's target: one per settlement, two per
+city, two per award and one per victory point card, which stays hidden.
+
+Lives in: `domain/rules/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `countVictoryPoints`, `countPublicVictoryPoints`, `settleVictory`, `pointTarget`
 
 ## Supply
 
@@ -314,14 +451,20 @@ soon as every active seat has voted done, and the game pauses only on a 7.
 
 Lives in: `domain/rush/`
 
-- Code: `RushState`, `vote-done`
+Invariants: `domain/rush/INVARIANTS.md`
+
+- Code: `RushState`, `RushClock`, `vote-done`, `rush-rolled`, `prepareRushSeatAction`
 
 ## Build window
 
 The short time between two turns of a 5 or 6 seat classic game in which
 each other seat may build.
 
-Lives in: `domain/game-state.types.ts`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `BuildWindowState`, `preparePassBuildWindow`, `closeBuildWindow`
 
 ## Ship
 
@@ -330,6 +473,10 @@ an open one can move once per turn.
 
 Lives in: `domain/sea/`
 
+Invariants: `domain/sea/INVARIANTS.md`
+
+- Code: `Ship`, `prepareShip`, `prepareMoveShip`, `isShipOpen`, `SHIP_COST`
+
 ## Pirate
 
 The blocker of the sea expansion. It sits on a sea tile, stops ships beside
@@ -337,11 +484,30 @@ it, and its mover steals from a ship's owner.
 
 Lives in: `domain/sea/`
 
+Invariants: `domain/sea/INVARIANTS.md`
+
+- Code: `preparePirateMove`, `listPirateVictims`
+
 ## Gold field
 
 A tile of the sea expansion that gives the resource of its owner's choice.
 
-Lives in: `domain/board/`
+Lives in: `domain/sea/`
+
+Invariants: `domain/sea/INVARIANTS.md`
+
+- Code: `startGoldChoices`, `prepareChooseGold`, `countGoldToChoose`
+
+## Hidden tile
+
+A tile of the sea expansion laid face down. Its face comes out of the hidden
+pool, drawn by the server when a seat's network first reaches it.
+
+Lives in: `domain/sea/`
+
+Invariants: `domain/sea/INVARIANTS.md`
+
+- Code: `HiddenTilePool`, `HIDDEN_TILE_POOLS`, `listTilesToReveal`, `revealTiles`
 
 ## Island bonus
 
@@ -350,12 +516,18 @@ from the starting one.
 
 Lives in: `domain/sea/`
 
+Invariants: `domain/sea/INVARIANTS.md`
+
+- Code: `IslandBonus`, `awardIslandBonus`, `findIslandOfVertex`, `ISLAND_BONUS_POINTS`
+
 ## Improvement
 
 A level a seat buys on one of the three tracks of the city expansion,
 science, trade or politics, paid in that track's commodity.
 
 Lives in: `domain/cities/`
+
+Invariants: `domain/cities/INVARIANTS.md`
 
 - Code: `ImprovementTrack`
 
@@ -366,11 +538,15 @@ more points.
 
 Lives in: `domain/cities/`
 
+Invariants: `domain/cities/INVARIANTS.md`
+
 ## City wall
 
 A wall around a city, which lets its owner keep more cards on a 7.
 
 Lives in: `domain/cities/`
+
+Invariants: `domain/cities/INVARIANTS.md`
 
 ## Defender
 
@@ -379,6 +555,8 @@ active or not. Active defenders hold off the barbarians and chase the
 blocker.
 
 Lives in: `domain/cities/`
+
+Invariants: `domain/cities/INVARIANTS.md`
 
 - Code: `Defender`, `DefenderLevel`
 
@@ -392,12 +570,16 @@ event die and attacks when it lands. Too few active defenders cost a city.
 
 Lives in: `domain/cities/`
 
+Invariants: `domain/cities/INVARIANTS.md`
+
 ## Event die
 
 The third die of the city expansion, showing the barbarians or one of the
 three tracks.
 
 Lives in: `domain/cities/`
+
+Invariants: `domain/cities/INVARIANTS.md`
 
 ## Progress card
 
@@ -406,6 +588,8 @@ die shows it. It replaces the development cards. Code names each card by
 what it does.
 
 Lives in: `domain/cities/`
+
+Invariants: `domain/cities/INVARIANTS.md`
 
 - Code: `ProgressCardKind`, `ProgressCardPlay`
 

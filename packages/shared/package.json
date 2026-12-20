@@ -20,7 +20,8 @@
     "./account-handling/account-handling-error": "./account-handling/account-handling-error.utils.ts",
     "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts",
     "./account-handling/oauth-request": "./account-handling/oauth-request.adapter.ts",
-    "./account-handling/token-hash": "./account-handling/token-hash.utils.ts"
+    "./account-handling/token-hash": "./account-handling/token-hash.utils.ts",
+    "./random/seeded-generator": "./random/seeded-generator.utils.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

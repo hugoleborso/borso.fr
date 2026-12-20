@@ -1,0 +1,51 @@
+import type { Refusal } from '../action.types';
+import type { EdgeId, VertexId } from '../board/board.types';
+import { requireEdge, requireTile } from '../board/board-graph.core';
+import { isLandTile } from '../board/coast.core';
+import type { SeatIndex } from '../game-settings.types';
+import type { GameState } from '../game-state.types';
+import { findShip, listShipEdges } from '../sea/sea-access.core';
+import { findBuilding, findRoad } from './game-access.core';
+
+function isOnLand(state: GameState, tiles: readonly number[]): boolean {
+  return tiles.some((tile) => isLandTile(requireTile(state.board, tile)));
+}
+
+// @FollowsBlueprint core-decision-table-for-a-lifecycle
+export function refuseSettlementSpot(state: GameState, vertex: VertexId): Refusal | null {
+  const spot = state.board.vertices[vertex];
+  if (spot === undefined || !isOnLand(state, spot.tiles)) return 'spot-not-legal';
+  if (findBuilding(state, vertex) !== null) return 'spot-taken';
+  if (spot.neighbours.some((neighbour) => findBuilding(state, neighbour) !== null)) {
+    return 'distance-rule';
+  }
+  return null;
+}
+
+export function refuseRoadSpot(state: GameState, edge: EdgeId): Refusal | null {
+  const spot = state.board.edges[edge];
+  if (spot === undefined || !isOnLand(state, spot.tiles)) return 'spot-not-legal';
+  if (findRoad(state, edge) !== null || findShip(state, edge) !== null) return 'spot-taken';
+  return null;
+}
+
+function listNetworkEdges(state: GameState, seat: SeatIndex): EdgeId[] {
+  const roads = state.roads.filter((road) => road.seat === seat).map((road) => road.edge);
+  return [...roads, ...listShipEdges(state, seat)];
+}
+
+export function isVertexOnNetwork(state: GameState, seat: SeatIndex, vertex: VertexId): boolean {
+  return listNetworkEdges(state, seat).some((edge) =>
+    requireEdge(state.board, edge).vertices.includes(vertex),
+  );
+}
+
+export function isEdgeOnNetwork(state: GameState, seat: SeatIndex, edge: EdgeId): boolean {
+  return requireEdge(state.board, edge).vertices.some((end) => {
+    const building = findBuilding(state, end);
+    if (building !== null) return building.seat === seat;
+    return listNetworkEdges(state, seat).some((owned) =>
+      requireEdge(state.board, owned).vertices.includes(end),
+    );
+  });
+}
