@@ -1,6 +1,6 @@
 # ADR-2026-11-29T1244: talos is its own OAuth server, and consent takes a fresh passkey assertion
 
-- **Status:** accepted
+- **Status:** superseded by ADR-2026-12-19T1234
 - **Date:** 2026-11-29
 - **Deciders:** Hugo Borsoni
 - **Tags:** mcp-connector, security, data

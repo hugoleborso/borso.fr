@@ -84,6 +84,10 @@ describe('listSimpleCommands', () => {
   });
 });
 
+function listOutputs(command: string) {
+  return listShellCalls(command).map(({ output }) => output);
+}
+
 describe('listShellCalls', () => {
   it('marks each word the shell would rewrite before the command sees it', () => {
     const [call] = listShellCalls(
@@ -139,6 +143,22 @@ describe('listShellCalls', () => {
     expect(
       listShellCalls("gh api x --input - <<'EOF'\n{}\nEOF\necho done").map(({ stdin }) => stdin),
     ).toEqual(['{}\n', null]);
+  });
+
+  it('names the file a command overwrites, through a wrapper too, and no other redirect', () => {
+    expect(listOutputs("D=/s; cat > $D/b.md <<'EOF'\nx\nEOF\nenv A=1 cat >b.md")).toEqual([
+      { value: '/s/b.md', isExpanded: false },
+      { value: 'b.md', isExpanded: false },
+      { value: 'b.md', isExpanded: false },
+    ]);
+    expect(listOutputs('cat >> b.md; cat < b.md; cat 2>&1; cat 2> b.md; cat >; echo')).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });
 
@@ -217,7 +237,7 @@ describe('stripHeredocBodies, for a hook that reads quoted flag values', () => {
   });
 });
 
-describe('listCommandSpans, for a hook that rewrites one command in place', () => {
+describe('listCommandSpans, for a hook that quotes one command fixed in place', () => {
   it('gives each named command its raw words and the span that holds its redirects', () => {
     const command = 'X=1; ( git -C "$W" checkout -- a 2>&1 | tail )';
     expect(listCommandSpans(command)).toEqual([

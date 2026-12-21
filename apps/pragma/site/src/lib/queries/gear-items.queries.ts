@@ -26,10 +26,11 @@ export interface GearItemCreation {
   readonly label: string;
   readonly status: GearItemRecord['status'];
   readonly memberId: string | null;
+  readonly stageObject: GearItemRecord['stageObject'];
 }
 
 export type GearItemChange = { readonly sessionId: string; readonly id: string } & Partial<
-  Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled'>
+  Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>
 >;
 
 interface ChecklistSnapshot {

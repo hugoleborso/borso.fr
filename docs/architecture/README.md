@@ -36,7 +36,7 @@ in place once it is met.
 **A node's position is read off its path, never decided by a person.** Every
 source file in pragma ends in a suffix naming its layer, and the layer table
 lives in
-[`.claude/skills/blueprint/blueprint-utils.ts`](../../.claude/skills/blueprint/blueprint-utils.ts),
+[`scripts/blueprints/blueprint-utils.ts`](../../scripts/blueprints/blueprint-utils.ts),
 shared with the blueprint scripts so the two cannot disagree. Today every one
 of pragma's 243 source files resolves to a known layer, with none left over.
 

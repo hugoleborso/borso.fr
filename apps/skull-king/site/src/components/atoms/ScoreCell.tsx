@@ -6,15 +6,17 @@ export interface ScoreCellProps {
   readonly tone: PointsTone;
   readonly detail: string;
   readonly label: string;
+  readonly cellKey: string;
   readonly onPress: () => void;
 }
 
 // @FollowsBlueprint atom-plain
-export function ScoreCell({ points, tone, detail, label, onPress }: ScoreCellProps) {
+export function ScoreCell({ points, tone, detail, label, cellKey, onPress }: ScoreCellProps) {
   return (
     <button
       type="button"
       aria-label={label}
+      data-score-cell={cellKey}
       onClick={onPress}
       className="flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5"
     >

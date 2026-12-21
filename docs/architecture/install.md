@@ -25,7 +25,7 @@ check is a rule that holds, and "put the service logic in the service" is not
 one until the file name says which file is the service.
 
 The resolution order lives in one place,
-[`.claude/skills/blueprint/blueprint-utils.ts`](../../.claude/skills/blueprint/blueprint-utils.ts),
+[`scripts/blueprints/blueprint-utils.ts`](../../scripts/blueprints/blueprint-utils.ts),
 shared with the blueprint scripts so the two can never disagree:
 
 1. **Composition roots by name.** `api/src/app.ts`, `api/src/main.ts`,
@@ -113,7 +113,7 @@ next agent from writing `helpers.ts` is the layer below it.
 | ---------- | ------------- |
 | Every file resolves to a layer | The `layer-marker:<app>` budget in `docs/standards/convention-baseline.json`, which `convention-drift.ts --check` holds in pre-commit and in CI |
 | Pure modules are `*.core.ts` / `*.utils.ts` | The 100% coverage gate keyed on those suffixes: naming a file `.utils.ts` opts it into a threshold, so the name is load-bearing rather than decorative |
-| Controllers stay dispatchers | [`docs/standards/`](../standards/README.md), read by the `/code-standards` skill before any change in `apps/` |
+| Controllers stay dispatchers | [`docs/standards/`](../standards/README.md), whose `reviewer` bullets the technical validator checks |
 | A pattern is copied rather than reinvented | The blueprint annotations, with `blueprint-indexing.ts --check` in pre-commit and in CI |
 | The map matches the code | Nothing automatic. The maps are built on demand, by dispatching the `architecture` workflow, and that run posts the comment saying what moved |
 | Externals are declared once | The two-way manifest cross-check above, which runs only when someone builds the maps |

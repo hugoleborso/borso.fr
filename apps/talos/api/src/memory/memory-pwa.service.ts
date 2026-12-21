@@ -17,7 +17,7 @@ import {
 } from './memory.repository';
 import { findDraft } from './memory-drafts.repository';
 import { isDraftVisible } from './memory-page.core';
-import { renderRecordPage } from './page-rendering.core';
+import { renderProposalPage, renderRecordPage } from './page-rendering.core';
 
 export { readSummarizedMemoryPage } from './memory-page.service';
 export { searchMemory } from './memory-read.service';
@@ -116,7 +116,10 @@ export async function readMemoryProposal(slug: string): Promise<StoredMemoryProp
   const row = await findProposal(readExecutor(), slug);
   if (row === null) return null;
   return {
-    markdown: renderRecordPage(decodeAttributes(row.attributes), row.body),
+    markdown: renderProposalPage({
+      ...row,
+      attributes: decodeAttributes(row.attributes),
+    }),
     status: row.status,
   };
 }

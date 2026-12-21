@@ -309,7 +309,11 @@ describe('screensShown', () => {
   });
 
   it('blocks a push whose last move of the pushed branch touched a site source', () => {
-    const options = { reflog: 'new\n\nold\n', diff: 'README.md\napps/pragma/site/src/a.tsx\n' };
+    const options = {
+      reflog: 'new\n\nold\n',
+      diff: 'README.md\napps/pragma/site/src/a.tsx\n',
+      shown: { 'new:apps/pragma/site/src/a.tsx': 'export const a = 2;\n' },
+    };
     const fake = createWorld({ ...options, transcript: lines(PUSHED) });
 
     expect(
@@ -321,7 +325,38 @@ describe('screensShown', () => {
       ['git', 'diff', '--name-only', 'old', 'new'],
       ['git', 'show', 'new:apps/pragma/site/src/a.tsx'],
       ['git', 'show', 'old:apps/pragma/site/src/a.tsx'],
+      ['git', 'show', 'origin/main:apps/pragma/site/src/a.tsx'],
     ]);
+  });
+
+  it('blocks a screen change main does not hold, and a screen the branch deleted', () => {
+    const site = 'apps/pragma/site/src/a.tsx';
+    const changed = {
+      [`old:${site}`]: 'export const a = 1;\n',
+      [`new:${site}`]: 'export const a = 2;\n',
+      [`origin/main:${site}`]: 'export const a = 1;\n',
+    };
+    const deleted = { [`old:${site}`]: 'export const a = 1;\n' };
+
+    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: changed })).toEqual({
+      kind: 'block',
+      reason: PUSH_REASON,
+    });
+    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: deleted })).toEqual({
+      kind: 'block',
+      reason: PUSH_REASON,
+    });
+  });
+
+  it('lets a push end whose screen change only came from merging main', () => {
+    const site = 'apps/pragma/site/src/a.tsx';
+    const shown = {
+      [`old:${site}`]: 'export const a = 1;\n',
+      [`new:${site}`]: 'export const a = 2;\n',
+      [`origin/main:${site}`]: 'export const a = 2;\n',
+    };
+
+    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown })).toBe(PASS);
   });
 
   it('lets a push end that touched no site source, or has not two upstream moves', () => {

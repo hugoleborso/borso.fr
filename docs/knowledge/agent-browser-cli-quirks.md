@@ -1,20 +1,25 @@
 ---
-summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, uncorsed or lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` matching DOM text and not the CSS-uppercased screen, `--name` substring matches, `tab` ids, `addinitscript` refused.'
+summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` and CSS uppercase, `--name` substrings, `tab` ids, `addinitscript` refused, an empty `::after` blocking a click, empty WebGL recordings, a clipboard needing a CDP grant.'
 triggers:
   commands:
     - '\bagent-browser\b'
     - 'AGENT_BROWSER_(USER_AGENT|ARGS)'
     - '\baddinitscript\b'
     - '\brecord\s+start\b'
+    - '\brecord\s+stop\b'
     - 'setBlockedURLs'
     - 'datetime-local'
   output:
     - 'No element found by (text|label) '
+    - 'encoder fell more than'
     - 'Element not found: text='
     - 'chrome-error://chromewebdata'
     - 'daemon already running'
     - 'Identifier ''\w+'' has already been declared'
     - 'MissingAllowOriginHeader'
+    - 'covered by <'
+    - 'Unknown ref: e\d+'
+    - '(Write|Read) permission denied'
 ---
 
 # `agent-browser` CLI quirks worth remembering
@@ -474,3 +479,80 @@ Seen on PR #507's sweep (2026-12-16).
   your scratchpad and `agent-browser open file://<absolute path>`. It loads,
   throws and reports like a served page (measured), so no `http.server` is
   started and none is left to stop.
+
+## Traps seen on PR #511 (2026-12-16)
+
+Each line was logged by a visual validator at the place named, and the sweep did not run it again.
+
+- `agent-browser wait '<selector>'` timed out at 25 s while the element was already there. It happened with `[role=tab]` on the 3L home page and with `.leaflet-drag-target` in the `phone` session, where an `eval` in the same session read the class. Poll with an `eval` script instead.
+- `agent-browser fill <ref> ""` printed `Done` and left the input's value in place. `press Control+a` then `press Backspace` cleared it.
+- `agent-browser find role button click --name <text>` printed `Done` with no button of that name. The page changed language anyway, so read the page state rather than the exit line.
+- `agent-browser click 'text=AERIAL'` found nothing while the snapshot named the button AERIAL. A loop over basemaps then ran on the one already shown. Click through snapshot refs.
+- `agent-browser press ArrowUp` on a focused Leaflet map moved it once, by 80 px, and not on the 49 presses after. Drag with `scripts/phone.sh swipe` instead.
+- A session driven about forty times got HTTP 404 for IGN tiles (`data.geopf.fr`) that `curl` and a refetch in the page loaded with 200. A fresh session loaded 84 of 84. Close and reopen the session before calling a tile missing.
+
+## Traps seen on PR #532 (2026-12-19)
+
+Each line was logged by a visual validator, and the sweep did not run it again.
+
+- `get text 'dialog'` returned an empty line while the open dialog held two labelled buttons (skull-king on `:5178`). Read the dialog through `snapshot`.
+- `click @e30` failed with `Unknown ref: e30` right after `press Escape`, though a fresh snapshot listed the same button as `e30`. Take the snapshot after the key press, then click.
+- skull-king has no in-app language control. Its English strings were reached by `eval` importing the i18next module at the `/@fs/.../apps/skull-king/node_modules/.vite/deps/i18next.js?v=` URL listed in `performance.getEntriesByType('resource')` and calling `changeLanguage('en')`. The root-relative `/node_modules/.vite/deps/i18next.js` import changed nothing.
+- The fixed-bottom-bar refusal of PR #493 above came back on last-loop-lepin `/compte` at 375x812. Scroll first.
+
+## `click` refuses a target covered by its own empty `::after`
+
+On PR #515's sweep, `click @ref` on pragma's `a[data-variant]` buttons
+(« Trouver un créneau » on `/sessions`, « Modifier » on a song) was refused
+with « covered by <::after> ». `document.elementFromPoint` at the centre
+returned the anchor itself, and its `::after` is absolute with empty content
+(measured by the `visual-validator`, 2026-12-16 14:07). The click hit-test
+counts the pseudo-element as another element. Click through
+`eval "document.querySelector('<selector>').click()"`, or tap with
+`scripts/phone.sh touch '<selector>'`.
+
+## `record stop` on a WebGL canvas leaves an empty file
+
+_Logged by `visual-validator` on PR #523._ On pragma's 3D stage at 1440 by
+900, `record stop` printed "Recording encoder fell more than 500 ms behind
+capture" and left a 0-byte `.webm`. A page that redraws a WebGL canvas every
+frame outruns the encoder here. Show the change as a sequence of numbered
+screenshots, before and after, which the *Screenshots* comment pairs.
+
+## The clipboard refuses until a CDP grant is held open
+
+_Logged by `visual-validator` on PR #525, and on PR #493 before it._ On
+`http://localhost`, `agent-browser clipboard write` and `clipboard read` both
+fail with `NotAllowedError: ... Write permission denied` (or `Read`). Headless
+Chromium grants no clipboard permission. A `data:` page fails earlier, because
+it is not a secure context and `navigator.clipboard` is undefined.
+
+Grant it over CDP, with the page's origin, and keep that CDP session open
+while you copy (measured 2026-12-18, `write` then `read` returned the text).
+A grant sent from a process that exits at once is gone by the next command.
+
+```js
+// grant-clipboard.cjs <cdp-url> <origin>; run it in the background
+const { chromium } = require('playwright');
+(async () => {
+  const browser = await chromium.connectOverCDP(process.argv[2]);
+  const session = await browser.newBrowserCDPSession();
+  await session.send('Browser.grantPermissions', {
+    origin: process.argv[3],
+    permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
+  });
+  setInterval(() => {}, 60_000);
+})();
+```
+
+A copy button the validator clicks is different. Its `writeText` runs on a
+user gesture and succeeds with no grant, so the page's success message proves
+nothing about the text (`visual-validator` on the PR #525 sweep, 2026-12-18).
+Reading the text back still needs the grant.
+
+Take the URL from `agent-browser get cdp-url`, start the script with
+`run_in_background`, then click the page's copy button and read the text with
+`agent-browser clipboard read`. Stop the script by its task id. Wrapping
+`navigator.clipboard.writeText` with `eval` still works when only the argument
+matters, but it never proves the browser accepted the write.
+

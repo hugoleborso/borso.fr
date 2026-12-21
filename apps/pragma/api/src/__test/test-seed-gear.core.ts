@@ -1,16 +1,18 @@
 import type { GearStatus } from '@domain/gear-status.core';
+import type { StageObject } from '@domain/stage-plot.core';
 
 export interface SeedGearItem {
   readonly label: string;
   readonly status: GearStatus;
   readonly holderFirstName: string | null;
+  readonly stageObject?: StageObject;
 }
 
 export const SEED_GEAR_ITEMS: readonly SeedGearItem[] = [
   { label: 'Multiprise', status: 'to_find', holderFirstName: null },
-  { label: 'Sono', status: 'asked_of_venue', holderFirstName: null },
+  { label: 'Sono', status: 'asked_of_venue', holderFirstName: null, stageObject: 'left-speaker' },
   { label: 'Ampli basse', status: 'have', holderFirstName: 'Marc' },
-  { label: 'Caisse claire', status: 'have', holderFirstName: 'Hugo' },
+  { label: 'Caisse claire', status: 'have', holderFirstName: 'Hugo', stageObject: 'snare-drum' },
 ];
 
 // @FollowsBlueprint core-projection

@@ -70,7 +70,7 @@ install_aws_cli() {
 
 if looks_like_aws_access_key "${AWS_ACCESS_KEY_ID:-}"; then
   if command -v aws >/dev/null 2>&1; then
-    log "aws: $(aws --version)"
+    log "aws: $(aws --version), as $(timeout 15 aws sts get-caller-identity --query Arn --output text 2>&1 | tail -1)"
   else
     log "AWS_ACCESS_KEY_ID looks like a real key but aws CLI is missing; installing AWS CLI v2"
     if install_aws_cli; then
@@ -169,9 +169,13 @@ git -C "$main_checkout" diff --quiet origin/main -- .claude ||
   log "WARN: Claude Code loads skills from $main_checkout, whose .claude differs from origin/main. Read a skill with: git show origin/main:.claude/skills/<name>/SKILL.md"
 
 # 8b. A red main, see docs/dantotsus/a-red-main-reported-to-a-page-nobody-opens.md.
-runs='repos/{owner}/{repo}/actions/workflows/full-suite.yml/runs?branch=main&status=completed&per_page=1'
-red_run=$(gh api "$runs" --jq '.workflow_runs[0] | select(.conclusion == "failure") | .html_url' 2>/dev/null || true)
-[ -z "$red_run" ] || log "WARN: main is red, full-suite failed at $red_run. Fix it in its own pull request first."
+runs='repos/{owner}/{repo}/actions/workflows/full-suite.yml/runs?branch=main&per_page=10'
+red='.workflow_runs as $all | [$all[] | select(.status == "completed")] as $done | $done[0] | select(.conclusion == "failure") | .html_url + ", red since \"" + ($done[(($done | map(.conclusion == "failure") | index(false)) // ($done | length)) - 1].head_commit.message | split("\n")[0]) + "\"" + (if $all[0].status == "completed" then "" else ", and the run of a later commit has not finished" end)'
+red_run=$(gh api "$runs" --jq "$red" 2>/dev/null || true)
+if [ -n "$red_run" ]; then
+  open_pulls=$(gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=30' --jq 'map("#\(.number) \(.title)") | join("; ")' 2>/dev/null || true)
+  log "WARN: main is red, full-suite failed at $red_run. Fix it in its own pull request first, unless an open one already does: ${open_pulls:-none could be listed}."
+fi
 
 # 9. The blueprint index and the knowledge-trigger lookup, both generated.
 log 'generating the blueprint index and the knowledge-trigger lookup'

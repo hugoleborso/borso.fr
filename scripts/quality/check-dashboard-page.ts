@@ -149,4 +149,16 @@ async function main(): Promise<void> {
   process.exitCode = 1;
 }
 
-await main();
+if (process.argv.includes('--help')) {
+  process.stdout.write(
+    [
+      `Renders ${PAGE_PATH} the way the dashboard artifact does, before anybody publishes it.`,
+      'Nothing else in this repository renders that page, and its faults show only once it is',
+      `published: a script that throws, or a board wider than the screen. Checked at ${VIEWPORT_WIDTHS.join(', ')} px.`,
+      'See docs/dantotsus/the-page-nobody-rendered-before-the-operator.md.',
+      '',
+    ].join('\n'),
+  );
+} else {
+  await main();
+}

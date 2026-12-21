@@ -17,21 +17,14 @@ A spec is **a conversation, not a writing task**. Drive it with `AskUserQuestion
 
 1. **Copy [`template.md`](./template.md)** to `docs/features/<app>/<slug>/spec/spec.md`. `<app>` is the workspace slug under `apps/`, or `infra` for a feature touching only `infra/`. The slug names the user-visible outcome, not the mechanism. Supporting material (mockups, BPMN exports, design bundles) goes next to `spec.md` in `spec/`. Every section of the template stays. An empty one is a smell, so fill it or justify the gap inline.
 2. **Confront the five perspectives** before drafting anything else, ticking each box of *Perspectives confronted* only once the user has answered a question from it. One human wears several hats here, so switch hats out loud ("putting on the tech-lead hat now…") and skip none.
-3. **Walk the 13 steps of the standard's *Operating mode*, in order.** At step 7, ask the operator both *Records* questions for every new record (its own record or part of another one, and which screens create it), and write his dated answers. Never infer either from the existing schema: a record shaped by the nearest table gets redrawn on the preview, and `scripts/check-spec-records.sh` refuses a `CREATE TABLE` without its row.
+3. **Walk the 13 steps of the standard's *Operating mode*, in order.** At step 7, ask the operator both *Records* questions for every new record whose shape the feature chooses (its own record or part of another one, and which screens create it), and write his dated answers. Never infer either from the existing schema: a record shaped by the nearest table gets redrawn on the preview, and `scripts/check-spec-records.sh` refuses a `CREATE TABLE` without its row. A table a library dictates answers `library: <package>` and is not asked.
 4. **Do step 12 explicitly.** Re-read the whole spec with the user and call out every problem/solution misalignment. Skipping it turns the spec into a hand-off document.
 5. **Keep it short.** Past about two pages of prose, nobody can iterate on it. Cut, do not append.
 
 A perspective that was never challenged leaves `> ⚠️ Missing <perspective> discussion` at the top of the spec, and a flagged spec is not ready for implementation. Say so when the user tries to move on.
 
-Push back in real time on the standard's common mistakes, and on two more:
+Push back in real time on the standard's common mistakes, and on one more:
 
-- **"I'll click around to check it."** The spec is approved when `/visual-validation` and `/technical-validation` can clear it with no human clicking through anything. Split a manual assertion into a unit test or a visual-validation row. A manual check survives only as a post-deploy smoke check.
-- **"Frontend-only apps don't need tests."** Pure helpers go in `*.utils.ts` at 100% coverage in every app.
+- **"I'll click around to check it."** The spec is approved when the two validators can clear it with no human clicking through anything. Split a manual assertion into a unit test or a row the visual validator walks. A manual check survives only as a post-deploy smoke check.
 
-## Auto-chain to `/technical-conception`
-
-When no `> ⚠️ Missing` flag remains, every perspective box is ticked, and the user has approved the spec, invoke `/technical-conception` via the `Skill` tool with the spec path, without waiting for the user to type it. Never start implementation from a spec directly: the plan is the artefact a future Dantotsu traces defects back to.
-
-**A piloted subagent cannot ask.** A subagent has no `AskUserQuestion`. When `state.json` says `"pilotedByTechLead": true`, write the draft with its `> ⚠️ Missing` flags, and return `status: question` with `next: { kind: answer-needed, question, options }` for the first open perspective. The orchestrator asks the operator and re-invokes you with the answer. Ask about every perspective before any decision that depends on it, because a late answer reopens the decisions built on it.
-
-**Conditional suppression when piloted by `/tech-lead-orchestrator`.** Before auto-chaining, check whether `docs/features/<app>/<slug>/runs/<run-id>/state.json` exists and contains `"pilotedByTechLead": true`. If yes, **do not auto-chain**. Instead, emit a verdict at `runs/<run-id>/agents/specification-<step>.md` per [`.claude/skills/tech-lead-orchestrator/sub-agent-contract.md`](../tech-lead-orchestrator/sub-agent-contract.md) with `status: done`, `next: { kind: validate }`, and stop.
+The spec is done when no `> ⚠️ Missing` flag remains, every perspective box is ticked and the user has approved it.

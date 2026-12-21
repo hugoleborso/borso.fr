@@ -19,7 +19,7 @@ words are in [`docs/VOCABULARY.md`](../../docs/VOCABULARY.md).
 An AI assistant that registered itself with pragma's authorization server:
 Claude Code, Mistral Vibe, claude.ai or Le Chat.
 
-Lives in: `api/src/oauth/` (`assistant_client`)
+Lives in: `api/src/oauth/` (`auth_oauth_client`, through Better Auth)
 
 Invariants: `api/src/oauth/INVARIANTS.md`
 
@@ -31,7 +31,8 @@ allowing one client; a client with no grant can do nothing.
 One member's permission for one **assistant client** to act on pragma as
 that member.
 
-Lives in: `api/src/oauth/` (`assistant_grant`, `assistant_authorization_code`)
+Lives in: `api/src/oauth/` (`auth_oauth_consent`, `auth_oauth_refresh_token`,
+`auth_oauth_access_token` and `assistant_grant_use`, through Better Auth)
 
 Invariants: `api/src/oauth/INVARIANTS.md`
 
@@ -91,11 +92,20 @@ Lives in: `api/src/audience/`
 Not to be confused with: a member credential, which signs a band member in
 and reaches gated routes a ballot never does.
 
+## Channel
+
+A numbered input of the console, such as `3`, `A1` or `M2`, fixed by the
+cable that runs to it from one **stage object**, its source. A **gear item**
+is on a channel when it names that source. The **Channels** tab lists one item
+per channel, and the gear sheet offers each source with its channels.
+
+Lives in: `site/src/lib/stage-wiring.core.ts` (`STAGE_CHANNELS`)
+
 ## Member credential
 
 The username and password one member signs in with.
 
-Lives in: `api/src/auth/`
+Lives in: `api/src/auth/` (`auth_user` and `auth_account`, through Better Auth)
 
 Invariants: `api/src/auth/INVARIANTS.md`
 
@@ -546,8 +556,8 @@ which the Order screen only draws.
 A credential held by a member's own device, which signs them in without
 a password.
 
-Lives in: `api/src/auth/` (`member_passkey`), verified through
-`passkey.adapter.ts`
+Lives in: `api/src/auth/` (`auth_passkey`), verified through Better Auth in
+`account-handling.repository.ts`
 
 ## Deezer track
 
@@ -662,7 +672,7 @@ break is its own row in the running order.
 
 Proof that this browser is a named member.
 
-Lives in: `api/src/auth/`
+Lives in: `api/src/auth/` (`auth_session`, through Better Auth)
 
 Not to be confused with: a session, which is a practice or a concert.
 

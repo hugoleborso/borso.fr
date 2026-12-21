@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   findConsoleNote,
   findSelectedItem,
+  formatChannelSheet,
   formatChannels,
   formatItemDetail,
   isCableItem,
@@ -164,28 +165,38 @@ describe('selectStageScenery', () => {
   const layers = { cables: true, names: true, musicians: false };
 
   it('lights the cables of the selected object', () => {
-    expect(selectStageScenery({ selected: 'console', filtered: null }, layers)).toMatchObject({
+    expect(selectStageScenery([], { selected: 'console', filtered: null }, layers)).toMatchObject({
       selected: 'console',
       areCablesShown: true,
       areMusiciansShown: false,
     });
     expect(
-      selectStageScenery({ selected: 'lead-voice-mic', filtered: null }, layers).litObjects,
+      selectStageScenery([], { selected: 'lead-voice-mic', filtered: null }, layers).litObjects,
     ).toEqual(['cable-3']);
-    expect(selectStageScenery({ selected: 'console', filtered: null }, layers).litObjects).toEqual(
-      expect.arrayContaining(['cable-1', 'cable-3', 'cable-a1', 'cable-m2']),
-    );
+    expect(
+      selectStageScenery([], { selected: 'console', filtered: null }, layers).litObjects,
+    ).toEqual(expect.arrayContaining(['cable-1', 'cable-3', 'cable-a1', 'cable-m2']));
   });
 
   it('lights what the holder brings, or every cable without a focus', () => {
     const hiddenCables = { ...layers, cables: false };
-    expect(selectStageScenery({ selected: null, filtered: ['cable-1'] }, hiddenCables)).toEqual({
-      selected: null,
-      litObjects: ['cable-1'],
-      areCablesShown: false,
-      areMusiciansShown: false,
-    });
-    expect(selectStageScenery(NO_FOCUS, layers).litObjects).toBeNull();
+    expect(selectStageScenery([], { selected: null, filtered: ['cable-1'] }, hiddenCables)).toEqual(
+      {
+        selected: null,
+        litObjects: ['cable-1'],
+        listedObjects: [],
+        areCablesShown: false,
+        areMusiciansShown: false,
+      },
+    );
+    expect(selectStageScenery([], NO_FOCUS, layers).litObjects).toBeNull();
+  });
+
+  it('lists the stage objects the gear items stand for', () => {
+    const standAndLoose = [gear('stand', 1, { stageObject: 'guitar-stand' }), gear('loose', 2)];
+    expect(selectStageScenery(standAndLoose, NO_FOCUS, layers).listedObjects).toEqual([
+      'guitar-stand',
+    ]);
   });
 });
 
@@ -261,5 +272,24 @@ describe('formatItemDetail', () => {
     expect(formatChannels(null)).toBe('');
     expect(isCableItem('cable-3')).toBe(true);
     expect(isCableItem('console')).toBe(false);
+  });
+});
+
+describe('formatChannelSheet', () => {
+  const rows = [
+    { channel: '1', kind: 'input', itemId: 'a', label: 'Guitar amp mic', model: 'SM57' },
+    { channel: 'M1', kind: 'output', itemId: 'b', label: 'Centre monitor', model: null },
+  ] as const;
+
+  it('writes the heading, a blank line, then one line per channel with its model', () => {
+    expect(formatChannelSheet({ heading: 'Channels · Gig', note: null, rows })).toBe(
+      'Channels · Gig\n\n1 · Guitar amp mic (SM57)\nM1 · Centre monitor',
+    );
+  });
+
+  it('puts the console note under the heading', () => {
+    expect(formatChannelSheet({ heading: 'Channels', note: 'Bring XLR', rows: [] })).toBe(
+      'Channels\nBring XLR\n',
+    );
   });
 });

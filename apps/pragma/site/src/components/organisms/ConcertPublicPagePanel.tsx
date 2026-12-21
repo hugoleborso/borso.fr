@@ -27,8 +27,8 @@ import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
 import { PreviewImage } from '../atoms/PreviewImage';
+import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PrizeIconChoice } from '../molecules/PrizeIconChoice';
-import { ConcertRegistrationsCard } from './ConcertRegistrationsCard';
 import { VisitorQrCodeAction } from './VisitorQrCodeAction';
 
 const MESSAGE_ROWS = 3;
@@ -148,7 +148,10 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
     save.mutate({ sessionId, poster: file });
   };
 
+  const [isConfirmingPosterRemoval, setIsConfirmingPosterRemoval] = useState(false);
+
   const removePoster = (): void => {
+    setIsConfirmingPosterRemoval(false);
     setPosterRefusal(null);
     save.mutate({ sessionId, poster: null });
   };
@@ -188,7 +191,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                 variant="quiet"
                 className="w-full border border-rule text-danger"
                 disabled={save.isPending}
-                onClick={removePoster}
+                onClick={() => setIsConfirmingPosterRemoval(true)}
               >
                 {t('sessions.posterRemove')}
               </Button>
@@ -222,7 +225,14 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
         )}
       </Card>
 
-      <ConcertRegistrationsCard sessionId={sessionId} />
+      {isConfirmingPosterRemoval ? (
+        <ConfirmDialog
+          question={t('sessions.posterRemoveConfirm')}
+          confirmLabel={t('sessions.posterRemoveTitle')}
+          onConfirm={removePoster}
+          onCancel={() => setIsConfirmingPosterRemoval(false)}
+        />
+      ) : null}
     </div>
   );
 }

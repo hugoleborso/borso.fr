@@ -9,7 +9,7 @@
 # and `scripts/hooks/checks/no-broad-kill.core.ts` refused that 86 times across the archived
 # friction logs by 2026-11-16. This script starts the server as the leader of
 # its own process group and keeps that id, so `stop` kills exactly its group.
-# The label tells two agents running the same app apart. It defaults to main.
+# A label tells two agents running the same app apart.
 #
 # See docs/dantotsus/the-dev-server-nobody-could-stop.md.
 
@@ -23,6 +23,11 @@ usage() {
   echo "usage: scripts/dev-server.sh start|stop <app> [--as <label>]" >&2
   exit 2
 }
+
+if [[ "${1:-}" == --help ]]; then
+  sed -n '2,/^set -euo pipefail$/{/^set /d;s/^# \{0,1\}//;p;}' "$0" | sed '/^  scripts\//d' | cat -s
+  exit 0
+fi
 
 [[ $# -ge 2 ]] || usage
 ACTION="$1"

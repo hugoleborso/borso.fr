@@ -74,7 +74,15 @@ describe('placeLabels', () => {
   });
 
   it('keeps a pinned label over another one', () => {
-    expect(placeLabels([LABEL, { ...LABEL, isPinned: true }], FRAME)).toEqual([BOX, BOX]);
+    const low = { ...LABEL, y: 80 };
+    const lowBox = { ...BOX, top: 61, bottom: 71 };
+    expect(placeLabels([low, { ...low, isPinned: true }], FRAME)).toEqual([lowBox, lowBox]);
+  });
+
+  it('lowers a pinned label the top edge would cut, under the layer buttons', () => {
+    expect(placeLabels([{ ...LABEL, y: 15, isPinned: true }], FRAME)).toEqual([
+      { ...BOX, top: 56, bottom: 66 },
+    ]);
   });
 
   it.each([

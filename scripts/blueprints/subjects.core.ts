@@ -1,25 +1,26 @@
-import { isRecord } from '../hooks/check.core.ts';
-
 export interface MarkerClaim {
   readonly filePath: string;
   readonly blueprintId: string;
   readonly subject: string;
 }
 
-export type SubjectBaseline = Readonly<Record<string, Readonly<Record<string, string>>>>;
+type ClaimsByFile = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 export interface DetachedClaim {
   readonly filePath: string;
   readonly blueprintId: string;
   readonly subject: string;
+  readonly insertedSubject: string;
 }
+
+type DeclarationLookup = (filePath: string, subject: string) => boolean;
 
 function byKey([left]: readonly [string, unknown], [right]: readonly [string, unknown]): number {
   // Stryker disable next-line EqualityOperator: equivalent mutant, both sides come from the keys of one Map and are therefore never equal
   return left < right ? -1 : 1;
 }
 
-export function buildSubjectBaseline(claims: readonly MarkerClaim[]): SubjectBaseline {
+export function groupClaimsByFile(claims: readonly MarkerClaim[]): ClaimsByFile {
   const byFilePath = new Map<string, Map<string, string>>();
   for (const claim of claims) {
     const alreadySeen = byFilePath.get(claim.filePath);
@@ -28,96 +29,71 @@ export function buildSubjectBaseline(claims: readonly MarkerClaim[]): SubjectBas
     byFilePath.set(claim.filePath, subjects);
   }
 
-  const baseline: Record<string, Record<string, string>> = {};
+  const grouped: Record<string, Record<string, string>> = {};
   for (const [filePath, subjects] of [...byFilePath.entries()].toSorted(byKey)) {
-    baseline[filePath] = Object.fromEntries([...subjects.entries()].toSorted(byKey));
+    grouped[filePath] = Object.fromEntries([...subjects.entries()].toSorted(byKey));
   }
-  return baseline;
+  return grouped;
 }
 
-export function parseSubjectBaseline(raw: string): SubjectBaseline | undefined {
-  const parsed: unknown = JSON.parse(raw);
-  if (!isRecord(parsed)) return undefined;
+function subjectsClaiming(
+  subjects: Readonly<Record<string, string>>,
+  blueprintId: string,
+): string[] {
+  return Object.keys(subjects).filter((subject) => subjects[subject] === blueprintId);
+}
 
-  const baseline: Record<string, Record<string, string>> = {};
-  for (const [filePath, claimed] of Object.entries(parsed)) {
-    if (!isRecord(claimed)) return undefined;
-    const subjects: Record<string, string> = {};
-    for (const [subject, blueprintId] of Object.entries(claimed)) {
-      if (typeof blueprintId !== 'string') return undefined;
-      subjects[subject] = blueprintId;
-    }
-    baseline[filePath] = subjects;
-  }
-  return baseline;
+function listFileDetachedClaims(
+  filePath: string,
+  subjectsAtBase: Readonly<Record<string, string>>,
+  subjectsNow: Readonly<Record<string, string>>,
+  isDeclaredNow: DeclarationLookup,
+  wasDeclaredAtBase: DeclarationLookup,
+): DetachedClaim[] {
+  const blueprintIds = new Set(Object.values(subjectsAtBase));
+  return [...blueprintIds].flatMap((blueprintId) => {
+    const claimedAtBase = subjectsClaiming(subjectsAtBase, blueprintId);
+    const claimedNow = subjectsClaiming(subjectsNow, blueprintId);
+    const lost = claimedAtBase.filter(
+      (subject) => !claimedNow.includes(subject) && isDeclaredNow(filePath, subject),
+    );
+    const gained = claimedNow.filter((subject) => !claimedAtBase.includes(subject));
+    const inserted = gained.filter((subject) => !wasDeclaredAtBase(filePath, subject));
+    const movedOntoExisting = gained.length - inserted.length;
+    return lost.slice(movedOntoExisting).flatMap((subject, index) => {
+      const insertedSubject = inserted[index];
+      return insertedSubject === undefined
+        ? []
+        : [{ filePath, blueprintId, subject, insertedSubject }];
+    });
+  });
 }
 
 export function listDetachedClaims(
-  recorded: SubjectBaseline,
+  atBase: readonly MarkerClaim[],
   current: readonly MarkerClaim[],
-  hasDeclarationOf: (filePath: string, subject: string) => boolean,
+  isDeclaredNow: DeclarationLookup,
+  wasDeclaredAtBase: DeclarationLookup,
 ): DetachedClaim[] {
-  const claimedNow = buildSubjectBaseline(current);
-  const detached: DetachedClaim[] = [];
-
-  for (const [filePath, recordedSubjects] of Object.entries(recorded)) {
-    const subjectsNow = claimedNow[filePath];
-    if (subjectsNow === undefined) continue;
-
-    for (const [subject, blueprintId] of Object.entries(recordedSubjects)) {
-      if (subjectsNow[subject] === blueprintId) continue;
-      if (!hasDeclarationOf(filePath, subject)) continue;
-      detached.push({ filePath, blueprintId, subject });
-    }
-  }
-  return detached;
+  const claimedAtBase = groupClaimsByFile(atBase);
+  const claimedNow = groupClaimsByFile(current);
+  return Object.entries(claimedAtBase).flatMap(([filePath, subjectsAtBase]) =>
+    listFileDetachedClaims(
+      filePath,
+      subjectsAtBase,
+      claimedNow[filePath] ?? {},
+      isDeclaredNow,
+      wasDeclaredAtBase,
+    ),
+  );
 }
 
 export function describeDetachedClaim(claim: DetachedClaim): string {
   return (
-    `${claim.filePath}: the \`@FollowsBlueprint ${claim.blueprintId}\` marker no longer names ` +
-    `\`${claim.subject}\`, which the file still declares. A marker is bound to its subject by ` +
-    'position, so a declaration inserted under one moves the claim without changing any count. ' +
-    'Move the marker back, or accept the new subject in the same commit: ' +
-    `\`pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept ${claim.filePath}\`.`
+    `${claim.filePath}: the \`@FollowsBlueprint ${claim.blueprintId}\` marker that named ` +
+    `\`${claim.subject}\` at the base revision now names \`${claim.insertedSubject}\`, a ` +
+    `declaration inserted under it, and \`${claim.subject}\` is still declared without one. ` +
+    'A marker binds to the declaration right below it. Move the marker back above ' +
+    `\`${claim.subject}\`, and give \`${claim.insertedSubject}\` its own marker if it follows a blueprint.`
   );
-}
-
-export function listVanishedFiles(
-  recorded: SubjectBaseline,
-  current: readonly MarkerClaim[],
-): string[] {
-  const claimedNow = new Set(current.map((claim) => claim.filePath));
-  return Object.keys(recorded).filter((filePath) => !claimedNow.has(filePath));
-}
-
-export function describeVanishedFile(filePath: string): string {
-  return (
-    `${filePath}: docs/standards/blueprint-subjects.json still records markers for this file, ` +
-    'which no longer carries any, or no longer exists. Drop the entry in the same commit: ' +
-    `\`pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept ${filePath}\`.`
-  );
-}
-
-export function acceptSubjects(
-  recorded: SubjectBaseline,
-  current: readonly MarkerClaim[],
-  acceptedPaths: readonly string[],
-): SubjectBaseline {
-  const recordedPaths = Object.keys(recorded);
-  if (acceptedPaths.length === 0 && recordedPaths.length === 0) {
-    return buildSubjectBaseline(current);
-  }
-  const accepted = new Set(acceptedPaths.length > 0 ? acceptedPaths : recordedPaths);
-  const kept: MarkerClaim[] = Object.entries(recorded)
-    .filter(([filePath]) => !accepted.has(filePath))
-    .flatMap(([filePath, subjects]) =>
-      Object.entries(subjects).map(([subject, blueprintId]) => ({
-        filePath,
-        blueprintId,
-        subject,
-      })),
-    );
-  const refreshed = current.filter((claim) => accepted.has(claim.filePath));
-  return buildSubjectBaseline([...kept, ...refreshed]);
 }

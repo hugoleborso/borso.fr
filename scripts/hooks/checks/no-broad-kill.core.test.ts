@@ -48,14 +48,43 @@ describe('noBroadKill', () => {
     ['with a separator inside its quotes', 'pkill -f "vite;x"', 'pkill -f ""'],
     [
       'after an echo that names it',
-      'echo " pkill -f x"; pkill -f "vite --port 5199"',
-      'pkill -f "vite --port 5199"',
+      'echo " pkill -f x"; pkill -f "vite 5199"',
+      'pkill -f "vite 5199"',
     ],
   ])(
     'refuses a name kill %s and quotes it as typed, since a logged command is cut',
     (_shape, command, kill) => {
       const summary = `reached for \`${kill}\` on a machine other agents share`;
       expect(noBroadKill.run(buildInput(command), WORLD)).toMatchObject({ summary });
+    },
+  );
+
+  it.each([
+    ['a vite port flag', 'pkill -f "vite --port 5190 --strictPort"; sleep 1', '5190', '; sleep 1'],
+    [
+      'an http.server port',
+      '(python3 -m http.server 5391 &); pkill -f "http.server 5391"',
+      '5391',
+      '',
+    ],
+    ['a localhost URL', 'pkill -f localhost:4174 ; ls', '4174', ' ; ls'],
+    [
+      'a pgrep into xargs',
+      'pgrep -f "vite --port=5197" | xargs kill && echo done',
+      '5197',
+      ' && echo done',
+    ],
+  ])(
+    'refuses a name kill on %s and quotes a stop of the one process on that port',
+    (_shape, command, port, tail) => {
+      const verdict = noBroadKill.run(buildInput(command), WORLD);
+      const stop = `{ kill $(lsof -t -iTCP:${port} -sTCP:LISTEN) 2>/dev/null || echo "nothing listens on port ${port}"; }`;
+      const lines = verdict.kind === 'refuse' ? verdict.lines : [];
+      expect(lines.at(-3)).toContain(`names port ${port}`);
+      expect(lines.at(-2)).toBe('[no-broad-kill] Send this instead:');
+      expect(lines.at(-1)?.endsWith(`${stop}${tail}`)).toBe(true);
+      const quoted = lines.at(-1)?.replace('[no-broad-kill] ', '');
+      expect(noBroadKill.run(buildInput(quoted), WORLD)).toBe(PASS);
     },
   );
 

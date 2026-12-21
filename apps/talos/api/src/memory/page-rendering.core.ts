@@ -1,3 +1,4 @@
+import type { memoryProposalTable } from './memory-records.schema';
 export type AttributeValue = string | readonly string[];
 export type AttributeMap = Readonly<Record<string, AttributeValue>>;
 
@@ -209,4 +210,26 @@ export function renderEntityPage(
 
 export function renderRecordPage(attributes: AttributeMap, body: string): string {
   return `${renderRecordFrontMatter(attributes)}${LINE_BREAK}${body}`;
+}
+
+export type ProposalRecord = Pick<
+  typeof memoryProposalTable.$inferSelect,
+  'category' | 'status' | 'title' | 'priority' | 'createdOn' | 'expiresOn' | 'body'
+> & { readonly attributes: AttributeMap };
+
+const PROPOSAL_TYPE = 'proposition';
+
+export function renderProposalPage(proposal: ProposalRecord): string {
+  const expiry: [string, string][] =
+    proposal.expiresOn === null ? [] : [['expire', proposal.expiresOn]];
+  const columns: AttributeMap = Object.fromEntries([
+    [TYPE_KEY, PROPOSAL_TYPE],
+    ['categorie', proposal.category],
+    ['statut', proposal.status],
+    ['titre', proposal.title],
+    ['priorite', proposal.priority],
+    ['cree', proposal.createdOn],
+    ...expiry,
+  ]);
+  return renderRecordPage({ ...columns, ...proposal.attributes, ...columns }, proposal.body);
 }

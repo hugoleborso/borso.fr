@@ -1,10 +1,11 @@
-import { isStageObject, type StageObject } from '@domain/stage-plot.core';
+import { isFixedStageObject, isStageObject, type StageObject } from '@domain/stage-plot.core';
 import type { WalkKey } from './stage-geometry.core';
 import { findStageCable } from './stage-wiring.core';
 
 export interface StageScenery {
   readonly selected: StageObject | null;
   readonly litObjects: readonly StageObject[] | null;
+  readonly listedObjects: readonly StageObject[];
   readonly areCablesShown: boolean;
   readonly areMusiciansShown: boolean;
 }
@@ -108,12 +109,25 @@ export function isLayerShown(name: string, scenery: StageScenery): boolean {
   return true;
 }
 
-const OVERHEAD_NAMES: ReadonlySet<string> = new Set(['beam', 'stage-lights']);
-const OVERHEAD_HEIGHT = 2.65;
-
-export function isOverhead(name: string): boolean {
-  return OVERHEAD_NAMES.has(name);
+export function isObjectDrawn(
+  stageObject: StageObject,
+  { listedObjects }: Pick<StageScenery, 'listedObjects'>,
+): boolean {
+  return isFixedStageObject(stageObject) || listedObjects.includes(stageObject);
 }
+
+export function pairStageObjects<Node extends { readonly name: string }>(
+  nodes: readonly Node[],
+): readonly (readonly [StageObject, Node])[] {
+  const pairs: (readonly [StageObject, Node])[] = [];
+  for (const node of nodes) {
+    if (isStageObject(node.name)) pairs.push([node.name, node]);
+  }
+  return pairs;
+}
+
+export const OVERHEAD_NAMES = ['beam', 'stage-lights'] as const;
+const OVERHEAD_HEIGHT = 2.65;
 
 export function isOverheadShown(eyeHeight: number, isMarked: boolean): boolean {
   return isMarked || eyeHeight < OVERHEAD_HEIGHT;

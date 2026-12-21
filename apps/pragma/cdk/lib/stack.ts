@@ -30,12 +30,24 @@ const API_TIMEOUT_SECONDS = 20;
 const APP_SLUG = 'pragma';
 const SPOTIFY_CREDENTIALS_PARAMETER = `/${APP_SLUG}/spotify-credentials`;
 
-const SECRET_TABLES_REPLACED_ON_PREVIEW = ['app_config', 'member_credential'];
+const SECRET_TABLES_REPLACED_ON_PREVIEW = ['app_config', 'member_credential', 'auth_account'];
 const SECRET_TABLES_BLOCKED_ON_PREVIEW = [
   'assistant_authorization_code',
   'assistant_client',
   'assistant_grant',
+  'assistant_grant_use',
   'auth_attempt',
+  'auth_oauth_access_token',
+  'auth_oauth_client',
+  'auth_oauth_client_assertion',
+  'auth_oauth_client_resource',
+  'auth_oauth_consent',
+  'auth_oauth_refresh_token',
+  'auth_oauth_resource',
+  'auth_passkey',
+  'auth_session',
+  'auth_signing_secret',
+  'auth_verification',
   'calendar_feed',
   'concert_registration',
   'member_calendar_feed',
@@ -46,10 +58,12 @@ const SECRET_TABLES_BLOCKED_ON_PREVIEW = [
   'webauthn_challenge',
 ];
 const BALLOT_TOKEN_TABLES = ['audience_suggestion', 'audience_vote'];
+const SIGN_IN_TABLES_CLONED_ON_PREVIEW = ['auth_user'];
 const READER_TABLE_BLOCKLIST = [
   ...SECRET_TABLES_REPLACED_ON_PREVIEW,
   ...SECRET_TABLES_BLOCKED_ON_PREVIEW,
   ...BALLOT_TOKEN_TABLES,
+  ...SIGN_IN_TABLES_CLONED_ON_PREVIEW,
 ];
 
 const ASSISTANT_PATH_PATTERNS = [

@@ -5,8 +5,15 @@
  * @BlueprintDescription Re-exports the tables from the slice schemas and nothing else, which is the single namespace `drizzle-kit` reads to diff the database, so a new table becomes visible to migrations by adding one export line rather than by moving the declaration out of its slice.
  */
 export {
+  authAccountTable,
+  authSessionTable,
+  authSigningSecretTable,
+  authVerificationTable,
+} from '@borso/shared/account-handling/account-handling-schema';
+export {
   accountSessionsTable,
   accountsTable,
+  authUserTable,
   passwordCredentialsTable,
   passwordSignInFailuresTable,
 } from '../auth/auth.schema';

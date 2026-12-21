@@ -110,3 +110,10 @@ Behaviour:
   `brew install postgresql@16` on macOS, where the script reads Homebrew's keg. The repo's `scripts/install-repo-deps.sh` doesn't install
   this — it's a sandbox-side concern. Add it to your dockerfile / runner
   bootstrap if you need it everywhere.
+
+## Keep the data directory out of `/tmp/claude-0`
+
+On PR #532, `/tmp/claude-0` went back to mode 700 mid-session, and a Postgres
+the session had started as the `postgres` user under it lost its data
+directory (observed by the main session). The script's own data directory,
+`/tmp/borso-pg-<app>` (`scripts/local-postgres.sh`), sits outside it.

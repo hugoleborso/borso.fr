@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CONSENT_ASSERTION_POLICY,
   decidePasskeyRemoval,
   decideRegistrationAccess,
   isSecureCookieStage,
-  selectAssertionPolicy,
   selectExpectedOrigins,
+  selectSessionSettings,
+  withOwnerRegistrationDefaults,
 } from './auth.core';
 
 describe('decideRegistrationAccess', () => {
@@ -61,11 +63,46 @@ describe('decidePasskeyRemoval', () => {
   });
 });
 
-describe('selectAssertionPolicy', () => {
-  it.each([
-    ['authentication', { userVerification: 'preferred', requireUserVerification: false }],
-    ['consent', { userVerification: 'required', requireUserVerification: true }],
-  ] as const)('asks %s for the matching user verification', (purpose, policy) => {
-    expect(selectAssertionPolicy(purpose)).toEqual(policy);
+describe('CONSENT_ASSERTION_POLICY', () => {
+  it('asks the authenticator to verify the owner at consent, and requires it', () => {
+    expect(CONSENT_ASSERTION_POLICY).toEqual({
+      userVerification: 'required',
+      requireUserVerification: true,
+    });
+  });
+});
+
+describe('selectSessionSettings', () => {
+  it('keeps the strict talos_session cookie for thirty days, secure off a laptop only', () => {
+    expect(selectSessionSettings('prod')).toEqual({
+      cookieName: 'talos_session',
+      lifetimeSeconds: 2_592_000,
+      sameSite: 'strict',
+      secure: true,
+    });
+    expect(selectSessionSettings('dev').secure).toBe(false);
+  });
+});
+
+describe('withOwnerRegistrationDefaults', () => {
+  it('names the passkey for the owner and asks for a discoverable credential', () => {
+    expect(
+      withOwnerRegistrationDefaults({
+        challenge: 'c',
+        user: { id: 'u', name: 'owner-login', displayName: 'owner-login' },
+        authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+      }),
+    ).toEqual({
+      challenge: 'c',
+      user: { id: 'u', name: 'owner', displayName: 'Propriétaire' },
+      authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+    });
+  });
+
+  it('asks for a discoverable credential even when no selection came with the options', () => {
+    expect(
+      withOwnerRegistrationDefaults({ user: { name: 'a', displayName: 'b' } })
+        .authenticatorSelection,
+    ).toEqual({ residentKey: 'required' });
   });
 });

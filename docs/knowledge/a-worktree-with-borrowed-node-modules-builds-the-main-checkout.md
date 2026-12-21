@@ -21,3 +21,21 @@ relinked to the worktree's own packages (measured by the validator).
 To compare a base synth with HEAD, run `pnpm install --offline` in the
 worktree, or relink `node_modules/@borso/<package>` to the worktree's copy
 before `cdk synth`.
+
+## oxlint skips a single file inside `.claude/worktrees/`
+
+On PR #532, `pnpm exec oxlint apps/pragma/api/src/auth/credentials.service.ts`
+run from a worktree root printed `No files found to lint`, while
+`pnpm exec oxlint apps/pragma` linted normally (observed by the `pragma`
+agent). The main checkout's `.gitignore` lists `.claude/worktrees/`, which
+oxlint reads above the worktree (inferred). Lint a directory from a worktree.
+
+## A shared module its consumers have not committed yet
+
+`scripts/quality/check-shared-package-admission.ts` refuses a
+`packages/shared/` export fewer than two apps import, so the main session
+cannot commit a shared module before its app slices. A worktree agent starts
+from the committed branch, so on PR #532 each app agent copied the module from
+the main checkout's working tree (observed by the main session). Give the app
+agents the shared module's path in their brief, and commit it with its first
+two consumers.

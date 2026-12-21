@@ -1,5 +1,5 @@
 ---
-summary: 'Aurora DSQL is not Postgres: no DROP COLUMN, no jsonb, no foreign keys, one DDL per transaction, no partial indexes, no advisory locks, retries need `IF NOT EXISTS`, and `drizzle-kit generate` writes a `DROP NOT NULL` DSQL rejects or stops on a TTY prompt.'
+summary: 'Aurora DSQL is not Postgres: no DROP COLUMN, no jsonb, no array columns, no foreign keys, one DDL per transaction, no partial indexes, no advisory locks, retries need `IF NOT EXISTS`, and `drizzle-kit generate` writes a `DROP NOT NULL` DSQL rejects or stops on a TTY prompt.'
 triggers:
   paths:
     - 'apps/*/api/src/database/migrations/*.sql'
@@ -10,6 +10,7 @@ triggers:
     - '\bdb:generate\b'
   output:
     - 'Interactive prompts require a TTY'
+    - 'transaction row limit exceeded'
     - 'datatype \w+ not supported'
     - 'unsupported ALTER TABLE'
     - 'multiple ddl statements not supported'
@@ -18,6 +19,7 @@ triggers:
     - 'unsupported mode\. please use CREATE INDEX ASYNC'
     - 'Found duplicate key while validating index'
     - 'exists but is INVALID'
+    - 'dsql-lint'
 ---
 
 # Aurora DSQL is not a drop-in for Postgres
@@ -312,6 +314,74 @@ choice, which is "create", and got through (observed on PR #493). Read the
 generated SQL afterwards: an answer you did not choose can turn a rename into
 a drop and a create.
 
+## 13. No array column types
+
+`@aws/dsql-lint` 0.2.22 refuses a `text[]` column with its `array_type` rule,
+saying DSQL does not support array types (measured 2026-12-19 on
+`scripts/dsql-migration-corpus/text-array.sql`). Better Auth's OAuth provider
+schema declares `text[]` columns such as `redirectUris`, and this rule caught
+them while the local checker passed them
+([ADR-2026-12-19T1235](../adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md)).
+DSQL's own error text for an array column has not been observed here.
+
+**Adaptation:** the same as §1. Store the list as `text` holding JSON, through
+the `jsonText` custom column of the shared account-handling schema, and parse
+it with zod at read.
+
+## 14. Which gate catches what
+
+Two gates read every migration, in pre-commit and in CI
+([ADR-2026-12-19T1235](../adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md)).
+`scripts/check-migration-sql-dsql-lint.ts` runs AWS's `@aws/dsql-lint` and mutes
+`index_async` and `index_using`, because the migration runner adds `ASYNC` and
+strips `USING` (§5, §11). `scripts/check-migration-sql-dsql-compat.sh` holds what
+AWS's linter passes. Measured on 2026-12-19 with `@aws/dsql-lint` 0.2.22:
+
+| Form | Section | `@aws/dsql-lint` rule | Local checker |
+|---|---|---|---|
+| `jsonb` column | §1 | passes it | refuses |
+| `ALTER TABLE … ADD CONSTRAINT … FOREIGN KEY` | §2 | `foreign_key_not_valid` | refuses (`REFERENCES`) |
+| inline `REFERENCES` in `CREATE TABLE` | §2 | passes it | refuses |
+| two DDL statements in one breakpoint chunk | §3 | passes it | refuses |
+| `CREATE INDEX … USING` | §5 | `index_using`, muted | passes it |
+| `CREATE INDEX … WHERE` | §6 | passes it | refuses |
+| `pg_advisory_lock` | §7 | passes it | passes it |
+| `ADD COLUMN … NOT NULL` or `DEFAULT` | §10 | `add_column_constraint` | passes it |
+| `ALTER COLUMN … SET NOT NULL` | §10 | `at_unsupported_alter_column_set_not_null` | passes it |
+| `ALTER COLUMN … DROP NOT NULL` | §10 | passes it | refuses |
+| `ALTER COLUMN … SET` or `DROP DEFAULT` | §10 | passes it | refuses |
+| `ALTER COLUMN … TYPE` | §10 | `at_unsupported_alter_column_set_type` | passes it |
+| `ADD CONSTRAINT … UNIQUE` | §10 | `at_unsupported_add_unique` | passes it |
+| `DROP COLUMN` | §10 | passes it | refuses |
+| `CREATE INDEX` without `ASYNC` | §11 | `index_async`, muted | passes it |
+| array column (`text[]`) | §13 | `array_type` | passes it |
+| `SERIAL` | none | `serial_type` | passes it |
+| `CREATE TRIGGER` | none | `unsupported_create_trigger` | passes it |
+| `CREATE TEMPORARY TABLE` | none | `temp_table` | passes it |
+
+Each row is a file in `scripts/dsql-migration-corpus/`, whose header declares
+both verdicts, and the two suites beside the scripts hold them. After an
+`@aws/dsql-lint` upgrade, run those suites, then delete each local check whose
+form AWS's linter now refuses. `pg_advisory_lock` has never appeared in a
+migration here and stays unchecked.
+
+## 15. One `DROP SCHEMA ... CASCADE` deletes every table's rows in one transaction
+
+The teardown of `pragma-pr-532` failed on 2026-12-20 with `transaction row
+limit exceeded` from `DROP SCHEMA IF EXISTS "pr_532" CASCADE`, and the stack
+stayed `DELETE_FAILED` (measured, `preview` and `cleanup-orphans` runs of
+PR #532). The same schema had been filled one table per transaction, by the
+clone's `INSERT ... SELECT` and the account copy migrations, so no single
+table was over the cap (inferred: each of those writes committed). The sum of
+all its tables was. The migration runner now drops each table in its own
+statement before the schema, so a drop never holds more rows than the
+largest table already did.
+
+`@aws/dsql-lint` 0.2.22 answered `parse_error 'Expected: end of statement,
+found: CONFLICT'` on `INSERT ... SELECT 'owner', ... ON CONFLICT DO NOTHING`
+with no `FROM`. The same row written as `VALUES (...) ON CONFLICT DO NOTHING`
+passed (measured by the `talos` agent of PR #532).
+
 ## Symptoms quick-table
 
 If you see this error… | …it's this divergence
@@ -330,6 +400,8 @@ If you see this error… | …it's this divergence
 - `column "<x>" does not exist` on a fresh preview, where a later migration drops `<x>`'s table → §11
 - a generated `ALTER COLUMN … DROP NOT NULL` in a migration → §10
 - `Interactive prompts require a TTY terminal` from `pnpm db:generate` → §12
+- `array_type` from `dsql-lint` → §13
+- a `dsql-lint` or `check-migration-sql-dsql-compat.sh` refusal, to see which gate owns a form → §14
 
 ## See also
 

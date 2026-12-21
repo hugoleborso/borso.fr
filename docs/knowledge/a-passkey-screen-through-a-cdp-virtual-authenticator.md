@@ -32,7 +32,11 @@ the stored rows still belongs in back-e2e.
    `transport: 'internal'`, `hasResidentKey: true`,
    `hasUserVerification: true`, `isUserVerified: true`.
 4. Keep that Node process alive in the background while agent-browser taps
-   through the screens. The authenticator dies with its CDP session.
+   through the screens. The authenticator dies with its CDP session. Start it
+   with `node holder.mjs & echo $! > holder.pid` and stop it with
+   `kill "$(cat holder.pid)"`. It listens on no port, so a `pkill -f` by its
+   name is the only other way, and `no-broad-kill` refuses that: the visual
+   validator of PR #532 hit the refusal six times.
 
 ## Cheaper when the app offers it
 
@@ -47,3 +51,10 @@ Seen on talos's `/oauth/consent` while validating PR #435 (the visual-validation
 - **No credential means no answer.** With an authenticator that holds no credential, `navigator.credentials.get` stayed pending for over 60 s. Headless Chromium shows no passkey sheet, so there is no cancel to press, and the next `scripts/phone.sh touch` hung past 120 s. To test a cancelled ceremony, add a credential the server does not know, so the assertion fails at once.
 - **User verification off is refused by Chromium, not the server.** `isUserVerified: false` made Chromium refuse the ceremony itself. No assertion reached the API, so a server-side refusal of a missing UV flag cannot be driven this way.
 - **A forged counter poisons the credential.** After one assertion forged with a sign counter of 5001, every later approval answered 401 until the credential was added again with a higher `signCount`. Forge counters on a throwaway credential.
+
+## A seeded credential needs a counter above the server's
+
+On skull-king (PR #532), a virtual authenticator given the dev seed's
+credential with `signCount: 0` got a 400, `La clé d’accès n’a pas été
+reconnue.` The same key with `signCount: 1000` signed in (observed by the
+visual validator). Load a seeded credential with a high `signCount`.

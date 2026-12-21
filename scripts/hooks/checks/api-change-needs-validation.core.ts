@@ -1,16 +1,14 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookInput, type HookWorld, PASS, refuse } from '../check.core.ts';
-import { isCommentOnlyEdit } from './comment-only-change.core.ts';
-import { isTestFile } from '../../test-file.core.ts';
+import {
+  changesCode,
+  composeFirstFiles,
+  isFrontEndCode,
+  isTechnicalReport,
+  isVisualReport,
+  selectAppCode,
+} from '../../pr/feature-records.core.ts';
 import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
-
-const API_FILE = /^apps\/[^/]+\/api\//u;
-const SITE_FILE = /^apps\/[^/]+\/site\//u;
-const MARKDOWN_FILE = /\.md$/u;
-const TECHNICAL_REPORT =
-  /^docs\/features\/[^/]+\/[^/]+\/validation\/technical-validation-[^/]+\.md$/u;
-const VISUAL_REPORT = /^docs\/features\/[^/]+\/[^/]+\/validation\/visual-validation-[^/]+\.md$/u;
-const LISTED_FILES = 3;
 
 function readHeadToCompare(input: HookInput, world: HookWorld): string | null {
   const call = readPullRequestCall(input, world);
@@ -24,23 +22,6 @@ function resolveComparedHead(head: string, world: HookWorld): string {
   return verified.status === 0 ? `origin/${head}` : 'HEAD';
 }
 
-function readFileAt(revision: string, path: string, world: HookWorld): string | null {
-  const shown = world.run('git', ['show', `${revision}:${path}`]);
-  return shown.status === 0 ? shown.stdout : null;
-}
-
-function changesCode(base: string, head: string, world: HookWorld): (path: string) => boolean {
-  return (path) =>
-    !isCommentOnlyEdit(path, readFileAt(base, path, world), readFileAt(head, path, world));
-}
-
-function composeFirstFiles(files: readonly string[]): string {
-  return files
-    .slice(0, LISTED_FILES)
-    .map((file) => `${file} `)
-    .join('');
-}
-
 export const apiChangeNeedsValidation: Check = {
   name: 'api-change-needs-validation',
   tools: PULL_REQUEST_TOOLS,
@@ -51,29 +32,23 @@ export const apiChangeNeedsValidation: Check = {
     const { stdout } = world.run('git', ['diff', '--name-only', `origin/main...${comparedHead}`]);
     const changed = stdout.split('\n');
     const base = world.run('git', ['merge-base', 'origin/main', comparedHead]).stdout.trim();
-    const isCodeChange = changesCode(base, comparedHead, world);
-    const apiFiles = changed.filter((path) => API_FILE.test(path) && isCodeChange(path));
-    const siteFiles = changed.filter(
-      (path) =>
-        SITE_FILE.test(path) &&
-        !isTestFile(path) &&
-        !MARKDOWN_FILE.test(path) &&
-        isCodeChange(path),
-    );
-    if (apiFiles.length > 0 && !changed.some((path) => TECHNICAL_REPORT.test(path))) {
+    const isCodeChange = changesCode(base, comparedHead, (args) => world.run('git', args));
+    const codeFiles = selectAppCode(changed, isCodeChange);
+    const siteFiles = codeFiles.filter(isFrontEndCode);
+    if (codeFiles.length > 0 && !changed.some(isTechnicalReport)) {
       return refuse(
-        'api-validation',
-        'opened a pull request changing an API without a technical-validation report',
+        'technical-validation',
+        'opened a pull request changing app code without a technical-validation report',
         [
-          `this branch changes ${String(apiFiles.length)} file(s) under apps/*/api/ and commits no technical-validation report.`,
+          `this branch changes ${String(codeFiles.length)} file(s) under apps/*/api/ or apps/*/site/ and commits no technical-validation report.`,
           'Run /technical-validation, commit its report under docs/features/<app>/<slug>/validation/, then open the pull request.',
           'Run it on finished work. A branch gets two rounds, and a round run on unfinished code to get past this gate is spent: PR #298 merged on a FAIL verdict that way.',
           'If the work needs its preview before it is finished, ask the operator.',
-          `First files: ${composeFirstFiles(apiFiles)}`,
+          `First files: ${composeFirstFiles(codeFiles)}`,
         ],
       );
     }
-    if (siteFiles.length === 0 || changed.some((path) => VISUAL_REPORT.test(path))) return PASS;
+    if (siteFiles.length === 0 || changed.some(isVisualReport)) return PASS;
     return refuse(
       'visual-validation',
       'opened a pull request changing a front end without a visual-validation report',

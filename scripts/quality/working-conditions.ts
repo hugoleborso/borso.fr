@@ -40,6 +40,7 @@ function readFrictionLines(files: readonly string[]): readonly FrictionLine[] {
 }
 
 function main(): void {
+  if (process.argv.length > 2) throw new Error('working-conditions.ts takes no argument.');
   const now = new Date().toISOString().slice(0, ISO_DATE_LENGTH);
   const files = runGit(['ls-files', FEATURES_PREFIX, FRICTION_LOG_DIRECTORY])
     .split('\n')

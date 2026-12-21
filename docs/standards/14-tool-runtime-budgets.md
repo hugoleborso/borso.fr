@@ -16,7 +16,7 @@ or, as a last resort, runs later. It is never exempted.
 | The node checks on the commit, in one process | 1 s, plus 250 ms per check past the first | the same | the reviewer |
 | The whole pre-commit hook | 4 s on a typical commit | wall clock, on a machine nothing else uses | the reviewer |
 | The pre-push hook | 60 s for a change confined to one application | wall clock | not gated yet; see the last section |
-| CI on a pull request | 10 min | wall clock of the slowest job | `timeout-minutes: 10` on every job of `ci.yml` |
+| CI on a pull request | 10 min | wall clock of the slowest job | `timeout-minutes: 10` on every job of `ci.yml`, checked by `scripts/ci-runtime-budget.test.ts` |
 | One application's unit suite | 30 s | wall clock | not gated yet; see the last section |
 
 "Reads less" means the check declares its scope, the paths it reads, and runs

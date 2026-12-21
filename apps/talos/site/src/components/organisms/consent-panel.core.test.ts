@@ -1,32 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
-  readAuthorizationQuery,
+  readOAuthQuery,
   selectApprovalErrorKey,
   selectConsentView,
   selectRefusalKey,
 } from './consent-panel.core';
 
 // @FollowsBlueprint test-pure-unit
-describe('readAuthorizationQuery', () => {
-  it('keeps the authorization parameters of the address and nothing else', () => {
-    expect(
-      readAuthorizationQuery(
-        '?response_type=code&client_id=c-1&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&code_challenge=abc&code_challenge_method=S256&state=s&scope=talos&resource=https%3A%2F%2Ftalos.borso.fr%2Fmcp&utm=x',
-      ),
-    ).toEqual({
-      response_type: 'code',
-      client_id: 'c-1',
-      redirect_uri: 'https://claude.ai/cb',
-      code_challenge: 'abc',
-      code_challenge_method: 'S256',
-      state: 's',
-      scope: 'talos',
-      resource: 'https://talos.borso.fr/mcp',
-    });
+describe('readOAuthQuery', () => {
+  it('keeps the whole signed query of the address, without its question mark', () => {
+    expect(readOAuthQuery('?client_id=c-1&scope=talos%20offline_access&exp=1&sig=abc')).toBe(
+      'client_id=c-1&scope=talos%20offline_access&exp=1&sig=abc',
+    );
   });
 
-  it('reads an address without parameters as an empty request', () => {
-    expect(readAuthorizationQuery('')).toEqual({});
+  it('reads an address without parameters as an empty query', () => {
+    expect(readOAuthQuery('')).toBe('');
   });
 });
 

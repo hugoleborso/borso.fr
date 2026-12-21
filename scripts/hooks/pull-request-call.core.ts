@@ -96,6 +96,7 @@ const ENDPOINT_KINDS: ReadonlyMap<string, CallKind> = new Map([
 const SELECTED_NUMBER = /(?:^#?|\/pull\/)([0-9]+)(?:[/?#]|$)/u;
 const OWNER = '{owner}';
 const REPO = '{repo}';
+const KAIZEN_MERGE = /(?:^|\/)scripts\/pr\/merge-kaizen\.sh$/u;
 const STDIN = '-';
 const FILE_PREFIX = '@';
 
@@ -293,6 +294,8 @@ function readShellCall(
   world: HookWorld,
 ): PullRequestCall | null {
   const [command, verb] = call.words;
+  const target = { owner: OWNER, repo: REPO, number: command?.value ?? '' };
+  if (KAIZEN_MERGE.test(call.name)) return buildCall('merge', target, () => null);
   if (call.name !== 'gh' || command === undefined) return null;
   const located: Located = { directory, stdin: call.stdin, world };
   if (command.value === 'api') return readApiCall(call.words, located);
@@ -311,12 +314,17 @@ export function readPullRequestCall(
   const command = toolInput['command'];
   if (input.tool_name !== 'Bash' || typeof command !== 'string') return null;
   let directory = input.cwd ?? world.projectDirectory;
+  const written = new Map<string, string | null>();
+  const readText = (path: string): string | null => written.get(path) ?? world.readText(path);
   for (const call of listShellCalls(command)) {
     const [target] = call.words;
     if (call.name === 'cd' && target !== undefined && !target.isExpanded) {
       directory = resolve(directory, target.value);
     }
-    const read = readShellCall(call, directory, world);
+    if (call.output?.isExpanded === false) {
+      written.set(resolve(directory, call.output.value), call.stdin);
+    }
+    const read = readShellCall(call, directory, { ...world, readText });
     if (read !== null) return read;
   }
   return null;

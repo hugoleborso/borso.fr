@@ -1,6 +1,6 @@
-import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { sql } from 'drizzle-orm';
-import { accountSessionsTable, accountsTable } from '../api/src/auth/auth.schema';
+import { signInWithoutGoogle } from '../api/src/auth/auth.service';
 import { getDatabase } from '../api/src/database/client';
 import {
   createLockHelpers,
@@ -19,6 +19,20 @@ export async function truncateAllTables(): Promise<void> {
   await getDatabase().execute(sql.raw(TRUNCATE_EVERY_PUBLIC_TABLE));
 }
 
+const ACCOUNT_COPY_MIGRATION = new URL(
+  '../api/src/database/migrations/0016_copy_accounts_into_better_auth.sql',
+  import.meta.url,
+);
+const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
+
+// @FollowsBlueprint test-database-isolation
+export async function runAccountCopyMigration(): Promise<void> {
+  const statements = readFileSync(ACCOUNT_COPY_MIGRATION, 'utf8').split(STATEMENT_BREAKPOINT);
+  for (const statement of statements) {
+    await getDatabase().execute(sql.raw(statement));
+  }
+}
+
 const CONCURRENT_CONNECTIONS_TO_OPEN = 4;
 
 export async function openConnectionsForConcurrentRequests(): Promise<void> {
@@ -35,33 +49,27 @@ export { holdWritesToTable };
 
 export const TEST_ORGANISER_EMAIL = 'organiser@last-loop-lepin.test';
 
-const TEST_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-
 export interface TestAccount {
   id: string;
   email: string;
   displayName: string;
 }
 
+const COOKIE_ATTRIBUTE_SEPARATOR = ';';
+
+export function readCookiePair(setCookieHeaders: readonly string[]): string {
+  const [setCookieHeader] = setCookieHeaders;
+  if (setCookieHeader === undefined) throw new Error('the sign-in set no cookie');
+  return setCookieHeader.split(COOKIE_ATTRIBUTE_SEPARATOR)[0] ?? '';
+}
+
 // @FollowsBlueprint test-database-isolation
 export async function sessionCookieFor(account: TestAccount): Promise<string> {
-  const now = new Date();
-  await getDatabase()
-    .insert(accountsTable)
-    .values({
-      ...account,
-      googleSubject: account.id,
-      signInMethod: 'google',
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoNothing();
-  const sessionId = randomBytes(16).toString('hex');
-  const expiresAt = new Date(now.getTime() + TEST_SESSION_TTL_MS);
-  await getDatabase()
-    .insert(accountSessionsTable)
-    .values({ id: sessionId, accountId: account.id, expiresAt, createdAt: now });
-  return `lastloop_session=${sessionId}`;
+  const signIn = await signInWithoutGoogle(
+    { subject: account.id, email: account.email, displayName: account.displayName },
+    new Date(),
+  );
+  return readCookiePair(signIn.setCookieHeaders);
 }
 
 // @FollowsBlueprint test-database-isolation

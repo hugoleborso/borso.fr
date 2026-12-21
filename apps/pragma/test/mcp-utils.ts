@@ -92,17 +92,22 @@ export async function connectAssistant(
     body: { client_name: 'Claude Code', redirect_uris: [ASSISTANT_CALLBACK] },
   });
   const clientId = (await readJson(registration, registeredClientSchema)).client_id;
-  const consent = await jsonRequest(app, '/api/oauth/consent', {
-    method: 'POST',
-    cookieHeader: member.cookieHeader,
-    body: {
+  const authorization = await app.request(
+    `${TEST_HOST}/oauth/authorize?${new URLSearchParams({
       response_type: 'code',
       client_id: clientId,
       redirect_uri: ASSISTANT_CALLBACK,
       code_challenge: RFC_7636_CHALLENGE,
       code_challenge_method: 'S256',
-      decision: 'allow',
-    },
+      scope: 'pragma',
+    }).toString()}`,
+  );
+  const consentPage = authorization.headers.get('location');
+  if (consentPage === null) throw new Error('authorize answered no consent page');
+  const consent = await jsonRequest(app, '/api/oauth/consent', {
+    method: 'POST',
+    cookieHeader: member.cookieHeader,
+    body: { decision: 'allow', oauthQuery: new URL(consentPage).search.slice(1) },
   });
   const { redirectTo } = await readJson(consent, redirectToSchema);
   const code = new URL(redirectTo).searchParams.get('code');

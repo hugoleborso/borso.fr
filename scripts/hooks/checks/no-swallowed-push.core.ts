@@ -12,7 +12,7 @@ const PIPEFAIL_ON = /set -[a-zA-Z]*o\s+pipefail|set -o pipefail/u;
 const GIT_INTO_PIPE = /(^|[|\s])git\s+(push|commit)(\s[^|]*)?\|/u;
 
 const PIPEFAIL_CONTEXT =
-  '[no-swallowed-push] The command ran with set -o pipefail in front, so a failed git exits non-zero. A later stage can too on its own: grep exits 1 when nothing matches, after a push that succeeded. Before calling a push failed, read git ls-remote origin <branch>.';
+  'With set -o pipefail in front, a failed git exits non-zero. A later stage can too on its own: grep exits 1 when nothing matches, after a push that succeeded. Before calling a push failed, read git ls-remote origin <branch>.';
 
 function hasLineMatching(lines: readonly string[], pattern: RegExp): boolean {
   return lines.some((line) => pattern.test(line));
@@ -50,7 +50,12 @@ export const noSwallowedPush: Check = {
     }
     if (hasLineMatching(commandToRun.split('\n'), PIPEFAIL_ON)) return PASS;
     if (hasLineMatching(pipelines, GIT_INTO_PIPE)) {
-      return { kind: 'rewrite', command: `set -o pipefail; ${command}`, text: PIPEFAIL_CONTEXT };
+      return refuse(RULE, 'piped git push or git commit without pipefail', [
+        'A pipe exits with its last stage, so a failed git push or commit reads as a success.',
+        PIPEFAIL_CONTEXT,
+        'Send this instead:',
+        `set -o pipefail; ${command}`,
+      ]);
     }
     return PASS;
   },

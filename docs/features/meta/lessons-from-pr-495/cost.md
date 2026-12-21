@@ -1,0 +1,3 @@
+| PR | Kind | Sessions | Cost | Final context | Cache-write ceiling | Review rounds | Swept by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| #495 | tooling, skills and gates, no app source | `session_01K69KnDwTE1Rqf5Li33t6NB` (every commit) | $110.16 read on 2026-12-19 at 17:36 UTC, at worker epoch 12, while the session ran this sweep. Whether it counts earlier epochs is unknown, and it also holds the fix of `main` in PR #529 and the sweep's start | 244,983 after the merge, following a compaction at 367,724 | $30.89 (3,860,790 tokens) | none, no app source changed | the shipping session, through a worktree agent |

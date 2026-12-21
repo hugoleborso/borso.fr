@@ -117,6 +117,17 @@ describe('kaizen.sh balance', () => {
     expect(status).toBe(1);
   });
 
+  it('counts what an agent wrote and never committed, untracked files included', () => {
+    const repository = createRepository([{ [ENTRY]: lines(4) }]);
+    writeFileSync(join(repository.directory, ENTRY), lines(1));
+    writeFileSync(join(repository.directory, 'scripts/new.ts'), lines(2));
+    writeFileSync(join(repository.directory, 'scripts/new.test.ts'), lines(9));
+    const { status, stdout } = repository.kaizen(repository.directory, 'balance', 'HEAD');
+
+    expect(stdout).toContain('Balance: added 2, removed 3 outside');
+    expect(status).toBe(0);
+  });
+
   it('passes a sweep that removes as much as it adds, and leaves out what a sweep does not count', () => {
     const sweep = {
       [INVENTORY]: lines(9),
@@ -146,7 +157,7 @@ describe('kaizen.sh log', () => {
     return repository;
   }
 
-  it("appends what was seen and where to the branch's own log, which git tracks from its first line", () => {
+  it("appends what was seen and where to the branch's own log, staged from its first line so git stash still works", () => {
     const repository = onBranch('claude/some-feature');
 
     expect(repository.kaizen(repository.directory, 'log', ...SEEN).status).toBe(0);
@@ -156,8 +167,9 @@ describe('kaizen.sh log', () => {
       /^- \[[^\]]+\] `main` the list carries a count \(where: GET \/api\/upcoming\)$/m,
     );
     expect(repository.git('status', '--porcelain', '--untracked-files=no')).toBe(
-      ` A ${FRICTION_LOG}\n`,
+      `AM ${FRICTION_LOG}\n`,
     );
+    expect(() => repository.git('stash', 'push', '-u', '-q')).not.toThrow();
   });
 
   it('refuses on main, where no pull request would carry the line, and logs nothing', () => {

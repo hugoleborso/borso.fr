@@ -3,6 +3,7 @@ summary: 'Proving an eradication by breaking the code, then `git checkout --` or
 triggers:
   commands:
     - '\bgit\s+(-C\s+\S+\s+)?(checkout\s+--|checkout\s+\S+\s+--|restore\b|reset\s+--hard|stash\s+(pop|drop|apply))'
+    - 'git\s+show\s+\S+:\S+\s*>'
 ---
 
 # Verifying a fix by breaking the code costs you the fix, three times running
@@ -45,10 +46,11 @@ Two more losses happened after this entry was written, the second of them in the
 sweep that read it. A written warning about a command you have typed a thousand
 times is consulted by nobody at the moment it matters, so
 `scripts/hooks/checks/no-discarding-reset.core.ts` first refused these commands
-over tracked changes. Since the sweep of PR #508 it rewrites them instead.
-`git reset --hard`, `git checkout -- <path>` and `git restore <path>` run, after
-a `git diff --binary` of what they drop lands in `~/.cache/discarded-work/`. The
-session gets the `git apply` line that brings it back. See
+over tracked changes. It now refuses `git reset --hard`, `git checkout -- <path>`
+and `git restore <path>` and quotes the command to send instead, the discard
+behind a `git diff --binary` that saves what it drops to
+`~/.cache/discarded-work/`. That quoted command passes, and the refusal carries
+the `git apply` line that brings the work back. See
 [`the-guard-that-refused-every-discard-it-saw`](../dantotsus/the-guard-that-refused-every-discard-it-saw.md).
 
 This entry stays because its examples are the evidence for the gate. See
@@ -80,3 +82,11 @@ git checkout 4885ef9 -- docs/
 The three stash commits are recognisable by their subjects — `WIP on`,
 `index on`, and `untracked files on`. Prefer `git stash pop`; when a pathspec
 restore is what you want, do it from the untracked parent as well.
+
+## Restoring a file with `git show <ref>:<path> > <path>`
+
+The shell empties `<path>` before `git show` runs. When the path does not
+exist on that ref, `git show` fails and leaves the file empty. The
+`channel-field` agent of PR #526 lost a committed file this way and restored
+it from `HEAD`. `git restore --source=<ref> -- <path>` fails without touching
+the file, so restore with it instead.

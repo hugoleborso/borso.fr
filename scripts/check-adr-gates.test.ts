@@ -86,6 +86,17 @@ describe('check-adr-criteria.sh', () => {
     expect(runGate('check-adr-criteria.sh', records)).toBe(1);
   });
 
+  it('refuses a recent record that keeps a template comment or a placeholder', () => {
+    const heading = '# ADR-2026-11-11T1318: Wide events\n\n';
+    for (const left of ['<!-- Delete every comment. -->', '{{3 to 8 sentences.}}']) {
+      const records = {
+        '2026-11-11T1318-wide-events.md': `${heading}${left}\n\n${CRITERIA_SECTION}\n`,
+      };
+
+      expect(runGate('check-adr-criteria.sh', records)).toBe(1);
+    }
+  });
+
   it('leaves a record older than the rule alone', () => {
     const records = {
       '2026-10-01T0900-old.md': '# ADR-2026-10-01T0900: Old\n\n## Decision\n',

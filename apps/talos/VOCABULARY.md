@@ -52,6 +52,16 @@ Lives in: `api/src/proposals/`
 
 Not to be confused with: a draft, which Talos prepares for the owner to send.
 
+## Learning
+
+The fix Talos drew from one friction, a proposal of category `apprentissage` that never expires, decided in the « Apprentissages » view of « Décider ».
+
+Lives in: `domain/proposal.core.ts`, `site/src/components/organisms/learning-board.core.ts`
+
+- Code: `Learning` (`destination`, `branch` for `branche`, `commit`, `diff` for the fenced block of « Diff »), held in `Proposal.learning`; `pendingLearningCount` on `GET /api/today`.
+
+Not to be confused with: a friction, the owner's correction it came from; a proposal of another category, which expires and stays on « Décider ».
+
 ## Brief
 
 The one line the morning run sends as a notification, the `une_ligne` of the day plan. A tap on it opens « Jour ».
@@ -236,11 +246,11 @@ Not to be confused with: a run report, which says when a scheduled scan last wen
 
 ## Assistant client
 
-An OAuth client that registered to reach the memory through the connector, such as the Claude account of the owner. One row of `oauth_client`.
+An OAuth client that registered to reach the memory through the connector, such as the Claude account of the owner. One row of `auth_oauth_client`, which Better Auth writes; the rows of `oauth_client` from before the move stay until a later pull request drops them.
 
 Lives in: `api/src/oauth/`
 
-- Code: `AssistantClient` (`id` the OAuth `client_id`, `name`, `redirectUris`), `oauthClientTable` (`registered_at`, `registered_from`, the hash of the registering address).
+- Code: `AssistantClient` (`id` the OAuth `client_id`, `name`, `redirectUris`), read from `authOAuthClientTable`.
 
 Invariants: `api/src/oauth/INVARIANTS.md`
 
@@ -248,11 +258,11 @@ Not to be confused with: an agent, which holds a static token; or the owner, who
 
 ## Assistant grant
 
-What an assistant client holds once the owner allowed it with his passkey: an access token and a refresh token family. One row of `oauth_grant`, revocable from Réglages.
+What an assistant client holds once the owner allowed it with his passkey: an access token and a chain of refresh tokens. Its current refresh token is the live row of `auth_oauth_refresh_token`, revocable from Réglages; its access tokens are rows of `auth_oauth_access_token`. Its last use is the last call its client made to `/mcp`, one row of `assistant_grant_use` per client.
 
 Lives in: `api/src/oauth/`
 
-- Code: `AssistantGrantSummary` (`clientName`, `createdAt`, `lastUsedAt`), `oauthGrantTable`, `requireAssistantGrant` gating `/mcp`; the tools the grant reaches are `ToolDefinition`s in `api/src/mcp/`.
+- Code: `AssistantGrantSummary` (`clientName`, `authTime` the consent, `createdAt` the last refresh, `lastUsedAt` the last call to `/mcp`), `GrantUse`, listed as `ListedAssistantGrant` (`createdAt`, `lastUsedAt`), `requireAssistantGrant` gating `/mcp`; the tools the grant reaches are `ToolDefinition`s in `api/src/mcp/`.
 
 Invariants: `api/src/oauth/INVARIANTS.md`
 
@@ -274,7 +284,7 @@ What is not content, held in the DSQL database.
 
 Lives in: `api/src/auth/`
 
-- Code: `Passkey`, `Session`, `PushSubscription` (the last in `api/src/push/`).
+- Code: rows of `auth_passkey` and `auth_session`, which Better Auth writes for the one `auth_user`, the owner (`TALOS_OWNER_USER_ID`); `PushSubscription` lives in `api/src/push/`.
 
 Invariants: `api/src/auth/INVARIANTS.md`
 

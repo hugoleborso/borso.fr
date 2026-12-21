@@ -164,11 +164,16 @@ export function selectStageFocus(
   };
 }
 
-export function selectStageScenery(focus: StageFocus, layers: StageLayers): StageScenery {
+export function selectStageScenery(
+  items: readonly StageGearItem[],
+  focus: StageFocus,
+  layers: StageLayers,
+): StageScenery {
   const litObjects = focus.selected === null ? focus.filtered : listLitCables(focus.selected);
   return {
     selected: focus.selected,
     litObjects,
+    listedObjects: items.flatMap((item) => (item.stageObject === null ? [] : [item.stageObject])),
     areCablesShown: layers.cables,
     areMusiciansShown: layers.musicians,
   };
@@ -213,7 +218,7 @@ export interface StageLabel {
   readonly isPinned: boolean;
 }
 
-const CHANNEL_SEPARATOR = ' · ';
+export const CHANNEL_SEPARATOR = ' · ';
 
 export function formatChannels(stageObject: StageObject | null): string {
   return listStageChannels(stageObject).join(CHANNEL_SEPARATOR);
@@ -274,4 +279,21 @@ export function formatItemDetail(item: StageGearItem): string {
   return [isCableItem(item.stageObject) ? '' : formatChannels(item.stageObject), item.model ?? '']
     .filter((part) => part.length > 0)
     .join(CHANNEL_SEPARATOR);
+}
+
+export interface ChannelSheet {
+  readonly heading: string;
+  readonly note: string | null;
+  readonly rows: readonly ChannelRow[];
+}
+
+function formatChannelLine({ channel, label, model }: ChannelRow): string {
+  return model === null
+    ? `${channel}${CHANNEL_SEPARATOR}${label}`
+    : `${channel}${CHANNEL_SEPARATOR}${label} (${model})`;
+}
+
+export function formatChannelSheet({ heading, note, rows }: ChannelSheet): string {
+  const header = note === null ? [heading] : [heading, note];
+  return [...header, '', ...rows.map(formatChannelLine)].join('\n');
 }

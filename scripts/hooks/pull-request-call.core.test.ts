@@ -196,6 +196,22 @@ describe('readPullRequestCall on gh pr', () => {
     });
   });
 
+  it('reads a --body-file the same command writes from a heredoc before the call', () => {
+    const written = "mkdir -p out && cd out\ncat > body.md <<'EOF'\nWritten here.\nEOF\n";
+    expect(
+      read(`${written}gh pr create --body-file body.md`, { '/work/out/body.md': 'Stale.' }),
+    ).toMatchObject({ body: { text: 'Written here.\n' } });
+    expect(read("cat > $(mktemp) <<'EOF'\nx\nEOF\ngh pr create -F body.md")).toMatchObject({
+      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+    });
+    expect(read("gh pr create -F body.md; cat > body.md <<'EOF'\nLate.\nEOF")).toMatchObject({
+      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+    });
+    expect(read('echo text > body.md; gh pr create -F body.md')).toMatchObject({
+      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+    });
+  });
+
   it('names why a body cannot be read before the command runs', () => {
     expect(read('cat b.md | gh pr create --body-file -')).toMatchObject({
       body: {
@@ -261,6 +277,20 @@ describe('readPullRequestCall on gh pr', () => {
   });
 
   it.each([
+    ['from its branch', 'scripts/pr/merge-kaizen.sh', ''],
+    ['by number', './scripts/pr/merge-kaizen.sh 12', '12'],
+  ])('reads the kaizen merge script run %s as a merge', (_shape, command, number) => {
+    expect(read(command)).toEqual({
+      kind: 'merge',
+      owner: '{owner}',
+      repo: '{repo}',
+      number,
+      expectedSha: '',
+    });
+  });
+
+  it.each([
+    ['another script under scripts/pr', 'scripts/pr/merge-kaizen.sh.bak'],
     ['another gh pr verb', 'gh pr view 12'],
     ['another gh command that creates', 'gh repo create demo'],
     ['another binary with a pr create verb', 'hub pr create'],

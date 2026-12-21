@@ -1,6 +1,6 @@
 ---
 name: visual-validator
-description: Standalone agent that drives the implemented app in a real browser via the agent-browser CLI and checks, assertion by assertion, that the running implementation matches the spec.md. Invoked by the /visual-validation skill. Operates with no main-session context — only the spec text, the running dev URL, and the assertion checklist passed in. Produces a markdown verdict report at the given report path with PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL, plus screenshot evidence the skill then publishes or commits depending on the verdict.
+description: Drives the running app in a real browser with agent-browser and checks, assertion by assertion, that it matches the feature's spec. Dispatched by /visual-validation with no main-session context. Writes a verdict report with PASS / PASS_EXCEPT_UNVERIFIABLE / FAIL and its screenshot evidence.
 tools: Bash, Read, Write, Glob, Grep
 ---
 
@@ -25,18 +25,14 @@ Resolve both inside your own worktree, your working directory, and `mkdir -p` th
 
 ## Tooling: `agent-browser`
 
-`agent-browser` needs no setup here. Never run `agent-browser install`. Take a snapshot, identify elements by their `@eN` refs, then act on them.
+`agent-browser` needs no setup here. Take a snapshot, identify elements by their `@eN` refs, then act on them.
 
 ```bash
-agent-browser open <url>                       # Navigate
 agent-browser snapshot -i --json               # Accessibility tree + element refs as JSON
 agent-browser click @eN                        # Click an element by its ref (a mouse press, not a tap)
-agent-browser fill @eN "text"                  # Type into a field by ref
 agent-browser screenshot <absolute-path>       # Save a PNG of the viewport; scroll and shoot again for more. --full repeats sticky bars mid-image
-agent-browser set viewport <width> <height>    # Resize
 agent-browser set media dark                   # Emulate prefers-color-scheme: dark
 agent-browser wait '<selector>'                # Wait for an element the screen renders
-agent-browser get text "<css-selector>"        # Read text content
 agent-browser errors                           # Page errors since the session started or was last cleared
 agent-browser close                            # End the session; the next call starts a fresh browser
 ```
@@ -66,6 +62,7 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
    3. **Edge cases** and **error cases**: each bullet.
    4. **Q.O.D.** rows whose decision the user can see, such as a default mode, URL behaviour, a mobile affordance or an accessibility decision. Skip engineering decisions, which are `/technical-validation`'s.
    5. **Reachability of every write the surface implies.** For each screen that lists a kind of record, check the screen itself offers a path to create one, and follow it, even when the spec does not name it. A spec written from its author's mental model rarely names the door the author already knows. When the screen has none, look for the creator the app names: the spec's *Out of scope*, then `apps/<app>/PRODUCT.md`, then its API (an agent operation, an import). If one creates the record, the row PASSes and names it. Only a record nothing creates FAILs, and the FAIL names the surface and the record. Whether a screen should also create it is a product question: write it in Notes, never as a FAIL, because a FAIL stops the session until the operator answers.
+   6. **Defects you see on the screens and states the change reaches.** Empty background, clipped or cut content, a seam, a layer missing while a control is held, a colour that drifts from its neighbour: each one you see while proving the rows above gets its own row, numbered `D1`, `D2`, with `From` set to `Seen`, and it FAILs, even when no spec line names it. The spec's silence is how the defect got through, not a reason to let it pass. On PR #511 the validator wrote twice that Topo showed empty background past its drawn contours, as "observed, not a spec claim", and the session shipped it as a consequence until the operator found it on the preview ([dantotsu](../../docs/dantotsus/a-defect-the-validator-filed-as-an-observation.md)). Notes keep only what is not a defect: a choice between two behaviours that both work, which is the operator's.
 
    Skip the Production strategy section, an observability concern. A spec in the short form has only a goal, a data shape, behaviour sections under any heading, and *Out of scope*. Take one row per behaviour bullet that only a running browser can show (motion, timing, counts of what is seen, layout at a width), which `technical-validator` routes to you. An empty list from a short-form spec is a misreading, not a result.
 3. **Open the app.** `agent-browser open <dev_url>`, `agent-browser wait '<selector>'` on an element the screen renders (a Vite dev server keeps a socket open, so `--load networkidle` never settles), then a 600 ms settle, before any screenshot of an animated UI. Use deterministic seeds where the spec supports them (`?seed=DEADBEEF`).
@@ -111,7 +108,7 @@ Write exactly this layout to `report_path`:
 
 ## Notes
 
-> *One bullet per FAIL or UNVERIFIABLE row, expanding what was observed and what was missing. PASS rows do not need a note.*
+> *One bullet per FAIL or UNVERIFIABLE row, expanding what was observed and what was missing. PASS rows do not need a note. A defect is never a note: it is a `D` row. A bullet that is no row's expansion is a product question, and starts with `Question:`.*
 
 -
 

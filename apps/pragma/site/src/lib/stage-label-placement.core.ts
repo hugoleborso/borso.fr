@@ -42,6 +42,7 @@ export interface FrameSize {
 }
 
 const FRAME_MARGIN = { side: 2, top: 6, viewButtons: 58 } as const;
+const PINNED_NAME_TOP = 56;
 
 export function selectLabelFrame({ width, height }: FrameSize): LabelBox {
   return {
@@ -81,7 +82,9 @@ export function placeLabels(
     };
     const isFree = isBoxWithin(box, frame) && ![...taken].some((other) => isBoxOver(box, other));
     if (!candidate.isInFront || (!isFree && !candidate.isPinned)) return null;
-    taken.add(box);
-    return box;
+    const drop = candidate.isPinned ? Math.max(0, PINNED_NAME_TOP - box.top) : 0;
+    const placed = { ...box, top: box.top + drop, bottom: box.bottom + drop };
+    taken.add(placed);
+    return placed;
   });
 }

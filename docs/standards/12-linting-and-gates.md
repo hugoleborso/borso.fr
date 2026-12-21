@@ -354,7 +354,8 @@ because the evidence lives in two files at once:
 | Script | Fails when |
 |--------|------------|
 | `check-single-stylesheet.sh` | an application ships a second `.css` file |
-| `check-migration-sql-dsql-compat.sh` | a migration uses SQL Aurora DSQL rejects |
+| `check-migration-sql-dsql-lint.ts` | AWS's `@aws/dsql-lint` finds a migration statement Aurora DSQL rejects, other than the missing `ASYNC` and the `USING` clause the migration runner rewrites |
+| `check-migration-sql-dsql-compat.sh` | a migration uses SQL Aurora DSQL rejects that `@aws/dsql-lint` passes: `jsonb`, `DROP COLUMN`, a changed nullability or default, a partial index, `REFERENCES`, or two DDL statements in one breakpoint chunk |
 | `check-numbered-sequences.sh` | two files in a numbered sequence — a migrations folder, the ADRs — claim the same number, so the order the number was there to carry falls to the rest of the filename |
 | `check-adr-numbers-resolve.sh` | an ADR's heading states a number other than its filename's, or the index is missing a record or links one that is gone |
 | `check-instructions-name-installed-tools.sh` | a skill, agent or standard tells an agent to run a command this repository does not install, or a skill, standard, plan or spec filters on a workspace that does not exist |
@@ -456,6 +457,21 @@ review.
   finding from months earlier. Adding a report is the point; changing one is
   not. It reads the index on commit and a branch range in CI, because a runner
   has nothing staged.
+- `script:scripts/pr/check-feature-records.ts` fails a pull request that
+  changes code under `apps/<app>/api/` or `apps/<app>/site/` when its branch
+  does not add or change a `spec/spec.md` and the matching reports under
+  `docs/features/<app>/` or `docs/features/meta/`: a technical-validation
+  report for any of that code, and a visual-validation report as well for a
+  site. It asks for no `plan/plan.md`, because a `/route` Tier 1 change walks
+  its spec and writes none. The newest technical report must name, on its
+  `Reviewed:` line, a commit that is an ancestor of the head. A file whose comments alone changed
+  is not counted, and neither is a site test or a site markdown file. It runs
+  in CI only, in the `commitlint` job. A pre-push refusal would strand
+  unvalidated work in a hosted container that is lost when it stops. The hook
+  `scripts/hooks/checks/api-change-needs-validation.core.ts` refuses the
+  missing report when Claude Code opens the pull request, and both read
+  `scripts/pr/feature-records.core.ts`. The check reads no verdict, because a
+  branch gets two rounds and the operator decides what a second FAIL becomes.
 - `script:scripts/check-no-racy-pipelines.sh` fails a `set -o pipefail` script
   that pipes a directory walk into `head` or `grep -q`. The consumer closes the
   pipe first and the producer's write error fails the script, and whether that
@@ -472,8 +488,18 @@ review.
 - `script:scripts/check-frontend-env-vars.sh` fails a site reading a `VITE_*`
   variable no workflow sets, which Vite substitutes as `undefined` at build
   time while nothing else complains.
+- `script:scripts/check-migration-sql-dsql-lint.ts` runs AWS's `@aws/dsql-lint`
+  on every migration and fails on any finding but `index_async` and
+  `index_using`, which the migration runner rewrites when it applies the
+  statement. No local Postgres run would catch what it refuses.
 - `script:scripts/check-migration-sql-dsql-compat.sh` fails a migration using
-  SQL that Aurora DSQL rejects, which no local Postgres run would catch.
+  SQL that Aurora DSQL rejects and `@aws/dsql-lint` passes. It holds only those
+  forms
+  ([ADR-2026-12-19T1235](../adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md)).
+  `scripts/dsql-migration-corpus/` holds one planted statement per form, each
+  declaring both gates' verdicts, and the two suites beside the scripts run
+  both gates on it. After an `@aws/dsql-lint` upgrade, the suites name each
+  local check AWS's linter has caught up with.
 - `script:scripts/check-numbered-sequences.sh` fails two files in a numbered
   sequence sharing a number, in every folder where the number is the order:
   each application's migrations, and `docs/adr`. Two branches open at once each
@@ -512,6 +538,11 @@ review.
   refuses both — as it refused an earlier draft of this very sentence. Naming
   a retired tool in prose is what an ADR and a dantotsu are for. It skips
   itself, saying so, when `node_modules/.bin` is absent.
+- `script:scripts/docs/check-skill-size.ts` fails a `.claude/skills/<name>/SKILL.md`
+  over the limit `scripts/docs/skill-size.core.ts` holds, on commit and in CI.
+  A skill is loaded whole, so every line of it is paid at each use, and a rule
+  a script, a hook or a gate can hold belongs there. A vendored skill, whose
+  folder holds a `PROVENANCE.md`, is not read.
 - `script:scripts/check-non-module-scripts.sh` fails an application's HTML
   carrying a `<script src>` without `type="module"`, which ships un-bundled and
   404s.

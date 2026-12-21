@@ -1,44 +1,34 @@
 import { z } from 'zod';
 
-const recordSchema = z.record(z.string(), z.unknown());
+const DISCOVERABLE_CREDENTIAL = { residentKey: 'required', requireResidentKey: true } as const;
 
-function toRecord(value: unknown): Record<string, unknown> | null {
-  const record = recordSchema.safeParse(value);
-  return record.success ? record.data : null;
-}
+const authenticationResponseSchema = z.object({
+  id: z.string().min(1),
+  rawId: z.string().min(1),
+  type: z.literal('public-key'),
+  authenticatorAttachment: z.enum(['platform', 'cross-platform']).optional(),
+  clientExtensionResults: z.object({}).default({}),
+  response: z.object({
+    clientDataJSON: z.string(),
+    authenticatorData: z.string(),
+    signature: z.string(),
+    userHandle: z.string().optional(),
+  }),
+});
 
-function readStringProperty(value: unknown, key: string): string | null {
-  const record = toRecord(value);
-  if (record === null) return null;
-  const found = record[key];
-  return typeof found === 'string' && found.length > 0 ? found : null;
-}
-
-function decodeClientDataChallenge(clientDataJson: string): string | null {
-  const clientDataText = Buffer.from(clientDataJson, 'base64url').toString('utf8');
-  try {
-    const decoded: unknown = JSON.parse(clientDataText);
-    return readStringProperty(decoded, 'challenge');
-  } catch {
-    return null;
-  }
-}
+export type AuthenticationResponse = z.infer<typeof authenticationResponseSchema>;
 
 // @FollowsBlueprint core-parse-untrusted
-export function readChallengeFromResponse(value: unknown): string | null {
-  const direct = readStringProperty(value, 'challenge');
-  if (direct !== null) return direct;
-  const record = toRecord(value);
-  if (record === null) return null;
-  const clientDataJson = readStringProperty(record.response, 'clientDataJSON');
-  if (clientDataJson === null) return null;
-  return decodeClientDataChallenge(clientDataJson);
+export function readAuthenticationResponse(value: unknown): AuthenticationResponse | null {
+  const assertion = authenticationResponseSchema.safeParse(value);
+  return assertion.success ? assertion.data : null;
 }
 
-export function readCredentialIdFromResponse(value: unknown): string | null {
-  return readStringProperty(value, 'id');
-}
-
-export function isWebauthnResponse(value: unknown): value is { id: string; rawId: string } {
-  return readStringProperty(value, 'id') !== null && readStringProperty(value, 'rawId') !== null;
+export function requireDiscoverableCredential<
+  Options extends { readonly challenge: string; readonly authenticatorSelection?: object },
+>(options: Options): Options & { authenticatorSelection: typeof DISCOVERABLE_CREDENTIAL } {
+  return {
+    ...options,
+    authenticatorSelection: { ...options.authenticatorSelection, ...DISCOVERABLE_CREDENTIAL },
+  };
 }

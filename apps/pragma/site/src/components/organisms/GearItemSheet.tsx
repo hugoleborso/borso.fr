@@ -2,11 +2,19 @@
 
 import { DEFAULT_GEAR_STATUS, type GearHolding } from '@domain/gear-status.core';
 import { GEAR_ITEM_LABEL_MAX_LENGTH } from '@domain/input-limits.core';
+import type { StageObject } from '@domain/stage-plot.core';
 import { useForm } from '@tanstack/react-form';
 import type { ParseKeys } from 'i18next';
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RadioButton, RadioField, RadioGroup } from 'react-aria-components';
+import {
+  type ChannelChoice,
+  formatChannelOption,
+  selectChannelChoice,
+  NO_CHANNEL_CHOICE,
+  readChannelChoice,
+} from '../../routes/sessions/gear-channel.core';
 import {
   type GearLabelRefusal,
   gearHoldingChoiceKey,
@@ -14,8 +22,10 @@ import {
   selectGearLabelRefusal,
 } from '../../routes/sessions/gear-page.core';
 import { Button } from '../atoms/Button';
+import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { inputVariants } from '../atoms/input.variants';
 import { MemberChip } from '../molecules/MemberChip';
 import { Sheet } from '../molecules/Sheet';
 
@@ -28,10 +38,12 @@ export interface GearItemSheetMember {
 export interface GearItemDraft {
   readonly label: string;
   readonly holding: GearHolding;
+  readonly stageObject: StageObject | null;
 }
 
 export interface GearItemSheetProps {
   readonly members: readonly GearItemSheetMember[];
+  readonly channels: readonly ChannelChoice[];
   readonly initial: GearItemDraft | null;
   readonly onSave: (draft: GearItemDraft) => Promise<void>;
   readonly onDelete: (() => Promise<void>) | null;
@@ -47,6 +59,7 @@ const REFUSAL_KEY: Readonly<Record<GearLabelRefusal, ParseKeys>> = {
 const EMPTY_DRAFT: GearItemDraft = {
   label: '',
   holding: { status: DEFAULT_GEAR_STATUS, memberId: null },
+  stageObject: null,
 };
 const RADIO_CLASS =
   'flex size-11 cursor-pointer items-center justify-center rounded-pill border-2 border-transparent text-ink-soft ' +
@@ -71,6 +84,7 @@ function HolderRadio({
 // @FollowsBlueprint organism-form-sharing-the-domain-rule
 export function GearItemSheet({
   members,
+  channels,
   initial,
   onSave,
   onDelete,
@@ -81,7 +95,11 @@ export function GearItemSheet({
   const [isDeleting, setIsDeleting] = useState(false);
   const draft = initial ?? EMPTY_DRAFT;
   const form = useForm({
-    defaultValues: { label: draft.label, holderChoice: gearHoldingChoiceKey(draft.holding) },
+    defaultValues: {
+      label: draft.label,
+      holderChoice: gearHoldingChoiceKey(draft.holding),
+      channelChoice: selectChannelChoice(draft.stageObject),
+    },
     onSubmit: async ({ value }) => {
       const refusal = selectGearLabelRefusal(value.label);
       setMessageKey(refusal === null ? null : REFUSAL_KEY[refusal]);
@@ -90,6 +108,7 @@ export function GearItemSheet({
         await onSave({
           label: value.label.trim(),
           holding: readGearHoldingChoice(value.holderChoice),
+          stageObject: readChannelChoice(value.channelChoice, draft.stageObject),
         });
       } catch {
         setMessageKey(SAVE_FAILED_KEY);
@@ -189,6 +208,30 @@ export function GearItemSheet({
                 </HolderRadio>
               ))}
             </RadioGroup>
+          )}
+        </form.Field>
+        <label className={composeClassName(LABEL_CLASS, 'mt-2')} htmlFor="gear-item-channel">
+          {t('gear.channelField.label')}
+        </label>
+        <form.Field name="channelChoice">
+          {(field) => (
+            <select
+              id="gear-item-channel"
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              className={inputVariants({ size: 'md' })}
+            >
+              <option value={NO_CHANNEL_CHOICE}>{t('gear.channelField.none')}</option>
+              {channels.map(({ source, channels: sourceChannels, sourceNameKey }) => (
+                <option key={source} value={source}>
+                  {formatChannelOption(
+                    sourceChannels,
+                    t(sourceNameKey, { channel: sourceChannels }),
+                  )}
+                </option>
+              ))}
+            </select>
           )}
         </form.Field>
         {messageKey === null ? null : (

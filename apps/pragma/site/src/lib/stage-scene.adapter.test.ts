@@ -1,3 +1,4 @@
+import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StageScenery } from './stage-interaction.core';
 import {
@@ -38,6 +39,7 @@ vi.mock('three', async (importOriginal) => ({
 const SCENERY: StageScenery = {
   selected: null,
   litObjects: null,
+  listedObjects: STAGE_OBJECTS,
   areCablesShown: true,
   areMusiciansShown: true,
 };
@@ -61,6 +63,8 @@ describe('openStageScene', () => {
   let stage: StageControl;
   let frames: FrameRequestCallback[];
   let now: number;
+  let hostSize: { width: number; height: number };
+  let refit: () => void;
 
   function drawFrames(): void {
     now += 1000;
@@ -81,13 +85,17 @@ describe('openStageScene', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
+        constructor(onResize: () => void) {
+          refit = onResize;
+        }
         observe = observeSize;
         disconnect = stopObservingSize;
       },
     );
     host = document.createElement('div');
-    Object.defineProperty(host, 'clientWidth', { value: WIDTH });
-    Object.defineProperty(host, 'clientHeight', { value: HEIGHT });
+    hostSize = { width: WIDTH, height: HEIGHT };
+    Object.defineProperty(host, 'clientWidth', { get: () => hostSize.width });
+    Object.defineProperty(host, 'clientHeight', { get: () => hostSize.height });
     stage = openStageScene(host, onPick);
     canvas = host.querySelector('canvas') ?? document.createElement('canvas');
     canvas.setPointerCapture = vi.fn();
@@ -112,6 +120,20 @@ describe('openStageScene', () => {
     frames.splice(1);
     drawFrames();
     expect(renderer.render).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps its last size while its host is hidden, so a flight still frames its object', () => {
+    hostSize = { width: 0, height: 0 };
+    refit();
+    hostSize = { width: 400, height: 0 };
+    refit();
+    expect(renderer.setSize).toHaveBeenLastCalledWith(WIDTH, HEIGHT);
+    stage.show({ ...SCENERY, selected: 'console' });
+    drawFrames();
+    expect(renderer.render.mock.lastCall?.[1]).toMatchObject({ aspect: WIDTH / HEIGHT });
+    hostSize = { width: 400, height: 200 };
+    refit();
+    expect(renderer.setSize).toHaveBeenLastCalledWith(400, 200);
   });
 
   it('puts each name over its object, and hides a name with no object', () => {

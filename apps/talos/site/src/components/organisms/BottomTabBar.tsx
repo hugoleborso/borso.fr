@@ -1,7 +1,7 @@
 import type { ParseKeys } from 'i18next';
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CountBadge } from '../atoms/CountBadge';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
@@ -45,7 +45,7 @@ export function BottomTabBar({
           const isBadgeShown = isBadgeShownOnTab(tab.to, badgeDestination, badgeCount);
           return (
             <li key={tab.to} className="flex-1">
-              <NavLink
+              <Link
                 to={tab.to}
                 aria-current={isActive ? 'page' : undefined}
                 className={composeClassName(
@@ -69,7 +69,7 @@ export function BottomTabBar({
                     />
                   </span>
                 ) : null}
-              </NavLink>
+              </Link>
             </li>
           );
         })}

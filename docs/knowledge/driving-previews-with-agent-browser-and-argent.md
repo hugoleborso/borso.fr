@@ -5,6 +5,7 @@ triggers:
     - '\.preview\.borso\.fr'
     - 'scripts/dev-server\.sh\s+start\s+pragma'
     - 'scripts/phone\.sh'
+    - '(?i)psql\b.*\b(update|insert into|delete from)\b'
     - 'agent-browser install'
     - 'agent-browser\s+network\s+route'
     - 'agent-browser\s+(\S+\s+)*upload\b'
@@ -145,6 +146,8 @@ reload, and no request leaves the page. Two validators on PR #377 lost a row
 to it. Put the case in the app's test seed under `api/src/__test/` when you
 can, so the next run has it too. When you must write through the API, run
 `agent-browser eval "localStorage.removeItem('pragma.query-cache')"` and reload.
+A `psql` write to the local database hides the same way: a validator of PR #526
+kept seeing the old gear after reload and reopen until it removed the key.
 
 **pragma sends its reads as one `POST /api/read-batch`.** A `network route`
 on `/api/streaks` never matches, because no `GET /api/streaks` leaves the page
@@ -170,3 +173,9 @@ and check the image shows what the row claims.
 a fixed bottom bar, such as every Pragma screen, the full-page image draws them
 again in the middle of the content, so the evidence looks broken. Scroll and
 take viewport screenshots instead. A validator on PR #367 hit it.
+
+## `scripts/phone.sh` timing, seen on PR #511 (2026-12-16)
+
+- `scripts/phone.sh swipe '.leaflet-container' 120 120 9000`, started in the background, began its touch about 7 s after launch. A screenshot taken 5.5 s in showed the map not yet moved. Wait for the command's own output before reading the screen.
+- `scripts/phone.sh touch '<marker selector>'` printed `isOnTarget: false` for all four events on its first run, and `true` for all four when run again straight after. Read the line before trusting a tap that changed nothing.
+

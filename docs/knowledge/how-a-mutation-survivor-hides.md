@@ -33,6 +33,15 @@ is actually reported on, which is the line with the operator, not the line the
 statement starts on. Read the survivor's reported line number rather than
 assuming it is the head of the expression.
 
+A disable names a mutator, not a mutant. On one line, it covers every mutant
+of that mutator. On PR #518, a `MethodExpression` disable written above
+`text.normalize('NFD').replaceAll(...).trim().toLowerCase()` for the
+equivalent `toUpperCase` mutant also hid the mutants that drop `.trim()` and
+the accent fold. Stryker's killed count fell from 15 to 14 (measured). Moving
+the equivalent call to its own line,
+`return withoutAccents.toLowerCase();`, brought it back to 15 killed and 0
+survived (measured). Compare the killed count before and after a disable.
+
 Better still: if you are writing a disable, check first whether the code can be
 rewritten so no mutant exists. Two `OptionalChaining` suppressions in
 `defects.core.ts` went away when a `matchAll` scan became an `indexOf` walk, and

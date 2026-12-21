@@ -2,21 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, readFailureBody } from '../api.client';
 import { startPasskeyLogin } from '../passkey.adapter';
 
-type AuthorizationQuery = Readonly<Record<string, string>>;
-
 export const consentKeys = {
   all: ['consent'] as const,
-  options: (authorization: AuthorizationQuery) =>
-    [...consentKeys.all, 'options', authorization] as const,
+  options: (oauthQuery: string) => [...consentKeys.all, 'options', oauthQuery] as const,
 };
 
 // @FollowsBlueprint query-module
-export function useConsentOptions(authorization: AuthorizationQuery, isEnabled: boolean) {
+export function useConsentOptions(oauthQuery: string, isEnabled: boolean) {
   return useQuery({
     enabled: isEnabled,
-    queryKey: consentKeys.options(authorization),
+    queryKey: consentKeys.options(oauthQuery),
     queryFn: async () => {
-      const response = await api.oauth.authorize.options.$post({ json: { authorization } });
+      const response = await api.oauth.authorize.options.$post({ json: { oauthQuery } });
       if (!response.ok) {
         throw new ApiError(response.status, 'consent-options', await readFailureBody(response));
       }
@@ -29,14 +26,14 @@ export function useConsentOptions(authorization: AuthorizationQuery, isEnabled: 
 }
 
 interface ConsentApproval {
-  readonly authorization: AuthorizationQuery;
+  readonly oauthQuery: string;
   readonly options: unknown;
 }
 
 async function approveWithPasskey(approval: ConsentApproval) {
   const assertion = await startPasskeyLogin(approval.options);
   const response = await api.oauth.authorize.approval.$post({
-    json: { authorization: approval.authorization, response: assertion },
+    json: { oauthQuery: approval.oauthQuery, response: assertion },
   });
   if (!response.ok) {
     throw new ApiError(response.status, 'consent-approval', await readFailureBody(response));
@@ -50,7 +47,7 @@ export function useApproveConsent() {
   return useMutation({
     mutationFn: approveWithPasskey,
     onError: async (_failure, approval) => {
-      await queryClient.refetchQueries({ queryKey: consentKeys.options(approval.authorization) });
+      await queryClient.refetchQueries({ queryKey: consentKeys.options(approval.oauthQuery) });
     },
   });
 }
