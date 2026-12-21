@@ -3,7 +3,7 @@ import type { GameState, GameStatus } from '@domain/game-state.types';
 import { isServerEvent, prepareAction, reduceRecord } from '@domain/reduce.core';
 import { type Play, refusePlay } from '@domain/rules/play.core';
 import { prepareServerEvent } from '@domain/rules/server-event.core';
-import type { LoadedGame } from '../games/game-answer.core';
+import type { LoadedGame, StoredGame } from '../games/game-answer.core';
 import { drawOutcome, type PickIndex } from './outcome-draw.core';
 
 export interface DraftContext {
@@ -48,6 +48,11 @@ export function applyEntry(
 export function selectGameStatus(state: GameState): GameStatus {
   if (state.phase === 'lobby') return 'lobby';
   return state.phase === 'finished' ? 'finished' : 'live';
+}
+
+export function reuseLoaded(previous: LoadedGame | null, game: StoredGame): LoadedGame | null {
+  if (previous?.state.revision !== game.revision) return null;
+  return { ...previous, game };
 }
 
 export function appendToLoaded(

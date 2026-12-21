@@ -1,13 +1,7 @@
-import { findSocketSubject, readGameStatus } from '../games/games.service';
-import { selectLeavingSeat } from './presence.core';
-import {
-  closeAbsences,
-  closeConnection,
-  listOpenConnections,
-  openAbsence,
-  rememberConnection,
-} from './realtime.repository';
-import { broadcastPresence } from './realtime.service';
+import { findSocketSubject } from '../games/games.service';
+import { resumeReturningSeat } from '../play/play.service';
+import { closeAbsences, rememberConnection } from './realtime.repository';
+import { broadcastPresence, leaveConnection } from './realtime.service';
 import {
   type ClosingRoute,
   isClosingRoute,
@@ -38,21 +32,17 @@ export async function openConnection(route: OpeningRoute, now: Date): Promise<So
     seatIndex: subject.seatIndex,
     connectedAt: now,
   });
-  if (subject.seatIndex !== null) await closeAbsences(subject.code, subject.seatIndex, now);
+  if (subject.seatIndex !== null) {
+    await closeAbsences(subject.code, subject.seatIndex, now);
+    await resumeReturningSeat(subject.code, subject.seatIndex, now);
+  }
   await broadcastPresence(subject.code);
   return { statusCode: ACCEPTED };
 }
 
 export async function closeOpenConnection(route: ClosingRoute, now: Date): Promise<SocketReply> {
-  const closed = await closeConnection(route.connectionId, now);
-  if (closed === null) return { statusCode: ACCEPTED };
-  const [status, stillOpen] = await Promise.all([
-    readGameStatus(closed.gameCode),
-    listOpenConnections(closed.gameCode),
-  ]);
-  const leavingSeat = selectLeavingSeat(status, closed.seatIndex, stillOpen);
-  if (leavingSeat !== null) await openAbsence(closed.gameCode, leavingSeat, now);
-  await broadcastPresence(closed.gameCode);
+  const gameCode = await leaveConnection(route.connectionId, now);
+  if (gameCode !== null) await broadcastPresence(gameCode);
   return { statusCode: ACCEPTED };
 }
 

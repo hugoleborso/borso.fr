@@ -1,16 +1,44 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
-import type { LiveMessage, TableSeat } from '@domain/views/live-message.types';
+import type {
+  LiveMessage,
+  Reaction,
+  SeatAbsence,
+  TableSeat,
+} from '@domain/views/live-message.types';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { postToConnection } from './broadcast.adapter';
 import { resolveConnectionPoster } from './connection-poster.setup';
-import { listConnectedSeats, selectConnectionViewer } from './presence.core';
+import {
+  listConnectedSeats,
+  selectConnectionViewer,
+  selectLeavingSeat,
+  selectNextHost,
+} from './presence.core';
 import {
   closeConnection,
+  findTableFacts,
   listOpenAbsences,
   listOpenConnections,
+  moveHost,
+  openAbsence,
   type SocketConnectionRow,
 } from './realtime.repository';
+
+export async function leaveConnection(connectionId: string, now: Date): Promise<string | null> {
+  const closed = await closeConnection(connectionId, now);
+  if (closed === null) return null;
+  const [table, stillOpen] = await Promise.all([
+    findTableFacts(closed.gameCode),
+    listOpenConnections(closed.gameCode),
+  ]);
+  if (table === null) return closed.gameCode;
+  const leavingSeat = selectLeavingSeat(table.status, closed.seatIndex, stillOpen);
+  if (leavingSeat !== null) await openAbsence(closed.gameCode, leavingSeat, now);
+  const heir = selectNextHost(table, closed.seatIndex, stillOpen);
+  if (heir !== null) await moveHost(closed.gameCode, table.hostSeat, heir);
+  return closed.gameCode;
+}
 
 async function deliver(
   connections: readonly SocketConnectionRow[],
@@ -25,13 +53,28 @@ async function deliver(
         connection.connectionId,
         messageFor(connection),
       );
-      if (delivery.isGone) await closeConnection(connection.connectionId, new Date());
+      if (delivery.isGone) await leaveConnection(connection.connectionId, new Date());
     }),
   );
 }
 
-export async function listConnectedSeatsOf(gameCode: string): Promise<SeatIndex[]> {
-  return listConnectedSeats(await listOpenConnections(gameCode));
+export interface TablePresence {
+  readonly connectedSeats: readonly SeatIndex[];
+  readonly absences: readonly SeatAbsence[];
+}
+
+export async function readPresenceOf(gameCode: string): Promise<TablePresence> {
+  const [connections, absences] = await Promise.all([
+    listOpenConnections(gameCode),
+    listOpenAbsences(gameCode),
+  ]);
+  return {
+    connectedSeats: listConnectedSeats(connections),
+    absences: absences.map((absence) => ({
+      seat: absence.seatIndex,
+      since: absence.since.toISOString(),
+    })),
+  };
 }
 
 // @FollowsBlueprint service-orchestration
@@ -49,17 +92,28 @@ export async function broadcastTable(gameCode: string, table: readonly TableSeat
 }
 
 export async function broadcastPresence(gameCode: string): Promise<void> {
-  const [connections, absences] = await Promise.all([
+  const [connections, presence, table] = await Promise.all([
     listOpenConnections(gameCode),
-    listOpenAbsences(gameCode),
+    readPresenceOf(gameCode),
+    findTableFacts(gameCode),
   ]);
-  const message: LiveMessage = {
-    kind: 'presence',
-    connectedSeats: listConnectedSeats(connections),
-    absences: absences.map((absence) => ({
-      seat: absence.seatIndex,
-      since: absence.since.toISOString(),
-    })),
-  };
+  if (table === null) return;
+  const message: LiveMessage = { kind: 'presence', ...presence, hostSeat: table.hostSeat };
   await deliver(connections, () => message);
+}
+
+export interface ReactionToPush {
+  readonly from: SeatIndex | null;
+  readonly reaction: Reaction;
+  readonly target: SeatIndex | null;
+}
+
+export async function broadcastReaction(gameCode: string, sent: ReactionToPush): Promise<void> {
+  const message: LiveMessage = { kind: 'reaction', ...sent };
+  await deliver(await listOpenConnections(gameCode), () => message);
+}
+
+export async function broadcastRematch(gameCode: string, rematchCode: string): Promise<void> {
+  const message: LiveMessage = { kind: 'rematch', code: rematchCode };
+  await deliver(await listOpenConnections(gameCode), () => message);
 }

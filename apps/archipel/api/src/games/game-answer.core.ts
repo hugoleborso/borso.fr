@@ -30,6 +30,7 @@ export interface StoredGame {
   readonly revision: number;
   readonly hostSeat: SeatIndex;
   readonly settings: GameSettings;
+  readonly rematchCode: string | null;
 }
 
 export interface LoadedGame {
@@ -42,6 +43,7 @@ export interface GameAnswer {
   readonly code: string;
   readonly status: GameStatus;
   readonly hostSeat: SeatIndex;
+  readonly rematchCode: string | null;
   readonly table: readonly TableSeat[];
   readonly view: SeatView;
   readonly log: readonly ActionRecord[];
@@ -59,6 +61,7 @@ export interface AnswerInput {
   readonly code: string;
   readonly status: GameStatus;
   readonly hostSeat: SeatIndex;
+  readonly rematchCode: string | null;
   readonly seats: readonly StoredSeat[];
   readonly state: GameState;
   readonly records: readonly ActionRecord[];
@@ -105,6 +108,7 @@ export function buildGameAnswer(input: AnswerInput): GameAnswer {
     code: input.code,
     status: input.status,
     hostSeat: input.hostSeat,
+    rematchCode: input.rematchCode,
     table: buildTable(input.seats),
     view: buildSeatView(input.state, input.viewer, input.connectedSeats),
     log: buildLogView(input.records, input.viewer),
@@ -119,8 +123,12 @@ export function findOpenSeat(seats: readonly StoredSeat[], seatCount: number): S
   return null;
 }
 
-export function findFreeColour(seats: readonly StoredSeat[]): PlayerColour | null {
+export function findFreeColour(
+  seats: readonly StoredSeat[],
+  preferred: PlayerColour | null = null,
+): PlayerColour | null {
   const taken = new Set(seats.map((stored) => stored.colour));
+  if (preferred !== null && !taken.has(preferred)) return preferred;
   return PLAYER_COLOURS.find((colour) => !taken.has(colour)) ?? null;
 }
 

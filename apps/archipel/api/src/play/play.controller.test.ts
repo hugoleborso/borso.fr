@@ -22,6 +22,9 @@ import {
   request,
   startTheGame,
 } from '../../../test/game-utils';
+import { z } from 'zod';
+import type { Action } from '@domain/action.types';
+import { BOT_THINK_MILLISECONDS } from './due-work.core';
 import { pickIndexAtRandom } from './random-outcome.adapter';
 import { usePickIndex } from './random-outcome.setup';
 
@@ -29,6 +32,10 @@ const SETUP_ACTIONS_FOR_TWO_SEATS = 8;
 const START_MOMENT = new Date('2026-12-20T10:00:00.000Z');
 const TURN_TIMER_SECONDS = 30;
 const MILLISECONDS_PER_SECOND = 1000;
+const CONCURRENT_WAKES = 3;
+const BOT_GAME_STEPS = 200;
+const BOT_SEAT = 1;
+const handSchema = z.record(z.string(), z.number());
 
 interface StartedGame {
   readonly code: string;
@@ -62,6 +69,27 @@ async function playSetup(game: StartedGame): Promise<void> {
     const response = await play(game.code, token, firstLegalAction(view.view), view.view.revision);
     expect(response.status).toBe(200);
   }
+}
+
+function pickHostMove(view: GameSnapshot['view']): Action {
+  const types = new Set(view.legalActions.map((action) => action.type));
+  if (types.has('roll')) return { type: 'roll' };
+  if (types.has('end-turn')) return { type: 'end-turn' };
+  return firstLegalAction(view);
+}
+
+function buildOffer(view: GameSnapshot['view']): Action | null {
+  if (!view.legalActions.some((action) => action.type === 'end-turn')) return null;
+  const hand = handSchema.parse(view.ownHand?.hand ?? {});
+  const given = Object.entries(hand).find(([, count]) => count > 0)?.[0];
+  if (given === undefined) return null;
+  const wanted = given === 'ore' ? 'wood' : 'ore';
+  return {
+    type: 'offer-trade',
+    give: { [given]: 1 },
+    receive: { [wanted]: 1 },
+    recipients: [BOT_SEAT],
+  };
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -206,5 +234,111 @@ describe('play controller (back-e2e)', () => {
       await request('GET', `/api/games/${game.code}/replay?revision=99`),
     );
     expect(past.replay.revision).toBe(1 + SETUP_ACTIONS_FOR_TWO_SEATS);
+  });
+
+  it('applies a due deadline once when three clients wake the server at the same moment', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const game = await startTwoSeatGame({ turnTimerSeconds: TURN_TIMER_SECONDS });
+    vi.setSystemTime(START_MOMENT.getTime() + (TURN_TIMER_SECONDS + 1) * MILLISECONDS_PER_SECOND);
+    const woken = await Promise.all(
+      Array.from(
+        { length: CONCURRENT_WAKES },
+        async () => await advance(game.code, 1, game.tokens[0]),
+      ),
+    );
+    expect(woken.map((answer) => answer.view.revision)).toStrictEqual([2, 2, 2]);
+    expect(await countRecords(game.code)).toBe(2);
+  });
+
+  it('freezes a game nobody seated wakes, and lets the bot play a timed-out turn then hand it back', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const game = await startTwoSeatGame({ turnTimerSeconds: TURN_TIMER_SECONDS });
+    const acting = await readActingSeat(game);
+    const seat = game.tokens.indexOf(acting.token);
+    vi.setSystemTime(START_MOMENT.getTime() + (TURN_TIMER_SECONDS + 1) * MILLISECONDS_PER_SECOND);
+    const watched = await advance(game.code, 1);
+    expect(watched.view.revision).toBe(1);
+    const taken = await advance(game.code, 1, acting.token);
+    expect(taken.log.at(-1)?.action).toMatchObject({ type: 'seat-taken-over', seat });
+    vi.setSystemTime(
+      START_MOMENT.getTime() +
+        (TURN_TIMER_SECONDS + 1) * MILLISECONDS_PER_SECOND +
+        BOT_THINK_MILLISECONDS,
+    );
+    const played = await advance(game.code, taken.view.revision, acting.token);
+    const after = played.log.slice(taken.log.length);
+    expect(after.filter((record) => record.actor.kind === 'bot').length).toBeGreaterThan(0);
+    expect(after.at(-1)?.action).toStrictEqual({ type: 'seat-resumed', seat });
+  });
+
+  it('gives a taken-over seat back on the resume route or on its next action', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const game = await startTwoSeatGame({ turnTimerSeconds: TURN_TIMER_SECONDS });
+    const acting = await readActingSeat(game);
+    const untouched = await request('POST', `/api/games/${game.code}/resume`, {
+      token: acting.token,
+    });
+    expect(untouched.status).toBe(200);
+    expect((await readAnswer(untouched)).view.revision).toBe(1);
+    expect((await request('POST', `/api/games/${game.code}/resume`)).status).toBe(401);
+    vi.setSystemTime(START_MOMENT.getTime() + (TURN_TIMER_SECONDS + 1) * MILLISECONDS_PER_SECOND);
+    await advance(game.code, 1, acting.token);
+    const resumed = await readAnswer(
+      await request('POST', `/api/games/${game.code}/resume`, { token: acting.token }),
+    );
+    expect(resumed.log.at(-1)?.action).toMatchObject({ type: 'seat-resumed' });
+    vi.setSystemTime(
+      START_MOMENT.getTime() + 2 * (TURN_TIMER_SECONDS + 1) * MILLISECONDS_PER_SECOND,
+    );
+    const takenAgain = await advance(game.code, resumed.view.revision, acting.token);
+    expect(takenAgain.log.at(-1)?.action).toMatchObject({ type: 'seat-taken-over' });
+    const response = await play(
+      game.code,
+      acting.token,
+      firstLegalAction(acting.view.view),
+      takenAgain.view.revision,
+    );
+    const answered = await readAnswer(response);
+    expect(answered.log.slice(-2).map((record) => record.actor.kind)).toStrictEqual([
+      'clock',
+      'seat',
+    ]);
+    expect(answered.log.at(-2)?.action).toMatchObject({ type: 'seat-resumed' });
+  });
+
+  it('has a bot answer a trade offered to it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame({
+      settings: CLASSIC_SETTINGS,
+      bots: [{ seat: BOT_SEAT, level: 'casual', style: 'merchant' }],
+    });
+    const token = readSeatToken(hosted);
+    let answer = await startTheGame(hosted.code, token);
+    let hasOffered = false;
+    for (let step = 0; step < BOT_GAME_STEPS && !hasOffered; step += 1) {
+      const offer = buildOffer(answer.view);
+      if (answer.view.legalActions.length === 0) {
+        vi.setSystemTime(Date.now() + BOT_THINK_MILLISECONDS);
+        answer = await advance(hosted.code, answer.view.revision, token);
+      } else if (offer === null) {
+        answer = await readAnswer(
+          await play(hosted.code, token, pickHostMove(answer.view), answer.view.revision),
+        );
+      } else {
+        answer = await readAnswer(await play(hosted.code, token, offer, answer.view.revision));
+        hasOffered = true;
+      }
+    }
+    expect(answer.log.at(-1)?.action).toMatchObject({ type: 'offer-trade' });
+    vi.setSystemTime(Date.now() + BOT_THINK_MILLISECONDS);
+    const answered = await advance(hosted.code, answer.view.revision, token);
+    expect(answered.log.at(-1)).toMatchObject({
+      actor: { kind: 'bot', seat: BOT_SEAT },
+      action: { type: 'answer-trade' },
+    });
   });
 });

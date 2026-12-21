@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { mountGoogleSignInButton } from '../../lib/google-identity.adapter';
+import { mountGoogleSignInButton } from '@borso/shared/account-handling/google-identity';
 import { ErrorText } from '../atoms/ErrorText';
 import { GoogleLogo } from '../atoms/GoogleLogo';
 import { Show } from '../atoms/Show';

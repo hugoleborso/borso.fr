@@ -1,11 +1,13 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { buildAccountsRouter } from './accounts/accounts.controller';
+import { buildAccountsRouter, buildMeRouter } from './accounts/accounts.controller';
+import { readSiteOrigin } from './accounts/accounts.environment';
 import { buildConfigRouter } from './config/config.controller';
 import { buildGamesRouter } from './games/games.controller';
 import { buildGroupsRouter } from './groups/groups.controller';
 import { buildHistoryRouter } from './history/history.controller';
 import { selectErrorResponse } from './helpers/errors/error-response.core';
+import { selectAllowedOrigin } from './helpers/http/allowed-origin.core';
 import { reportUnexpectedFailure } from './helpers/observability/error-reporting.adapter';
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
@@ -16,7 +18,13 @@ function buildAppRouter() {
   return new Hono()
     .use('*', traceRequests)
     .use('*', recordWideEvents)
-    .use('*', cors())
+    .use(
+      '*',
+      cors({
+        origin: (requestOrigin) => selectAllowedOrigin(requestOrigin, readSiteOrigin()),
+        credentials: true,
+      }),
+    )
     .onError((failure, context) => {
       reportUnexpectedFailure(failure);
       const answer = selectErrorResponse(failure);
@@ -27,9 +35,12 @@ function buildAppRouter() {
     .route('/api/games', buildGamesRouter())
     .route('/api/games', buildPlayRouter())
     .route('/api/accounts', buildAccountsRouter())
+    .route('/api/me', buildMeRouter())
     .route('/api/me', buildHistoryRouter())
     .route('/api/groups', buildGroupsRouter());
 }
+
+export type AppRouter = ReturnType<typeof buildAppRouter>;
 
 export function createApp(): Hono {
   return buildAppRouter();

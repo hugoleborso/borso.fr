@@ -1,4 +1,5 @@
 import postgres from 'postgres';
+import { z } from 'zod';
 import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
 import { getDatabase } from '@api/database/client';
 
@@ -70,3 +71,45 @@ export async function lowerPointTarget(code: string, pointTarget: number): Promi
 }
 
 export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);
+
+export interface StoredRecordRow {
+  readonly actorKind: string;
+  readonly entryType: string;
+  readonly outcomeKeys: readonly string[];
+}
+
+const storedEntrySchema = z.looseObject({ type: z.string() });
+const storedActorSchema = z.looseObject({ kind: z.string() });
+const storedOutcomeSchema = z.record(z.string(), z.unknown()).nullable();
+
+export async function listStoredRecords(code: string): Promise<readonly StoredRecordRow[]> {
+  const rows = await testSql()<{ actor: string; action: string; outcome: string | null }[]>`
+    SELECT actor, action, outcome FROM game_action WHERE game_code = ${code} ORDER BY revision`;
+  return rows.map((row) => ({
+    actorKind: storedActorSchema.parse(JSON.parse(row.actor)).kind,
+    entryType: storedEntrySchema.parse(JSON.parse(row.action)).type,
+    outcomeKeys: Object.keys(
+      storedOutcomeSchema.parse(row.outcome === null ? null : JSON.parse(row.outcome)) ?? {},
+    ),
+  }));
+}
+
+export async function readHostSeat(code: string): Promise<number | null> {
+  const rows = await testSql()<{ host_seat: number }[]>`
+    SELECT host_seat FROM game WHERE code = ${code}`;
+  return rows[0]?.host_seat ?? null;
+}
+
+export async function finishGame(code: string): Promise<void> {
+  await testSql()`UPDATE game SET status = 'finished' WHERE code = ${code}`;
+}
+
+export async function readGameRow(
+  code: string,
+): Promise<{ readonly settings: string; readonly mapSeed: string; readonly hostSeat: number }> {
+  const rows = await testSql()<{ settings: string; map_seed: string; host_seat: number }[]>`
+    SELECT settings, map_seed, host_seat FROM game WHERE code = ${code}`;
+  const row = rows[0];
+  if (row === undefined) throw new Error(`no game ${code}`);
+  return { settings: row.settings, mapSeed: row.map_seed, hostSeat: row.host_seat };
+}

@@ -1,0 +1,66 @@
+import type { NumberToken } from '@domain/board/board.types';
+import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
+import { MARK } from '@site/lib/board/board-proportions.utils';
+import { listPipCentres, readTokenLook } from '@site/lib/board/board-token.utils';
+
+interface NumberTokenMarkProps {
+  readonly centre: Point;
+  readonly token: NumberToken;
+}
+
+// @FollowsBlueprint atom-plain
+export function NumberTokenMark({ centre, token }: NumberTokenMarkProps) {
+  const radius = HEX_RADIUS * MARK.token.radius;
+  const look = readTokenLook(token);
+  const sideCircles = look.side === null ? [] : [look.side];
+  return (
+    <g data-token={token}>
+      <circle
+        cx={centre.x}
+        cy={centre.y + radius * look.shadowDrop}
+        r={radius}
+        opacity={look.shadowOpacity}
+        style={{ fill: 'black' }}
+      />
+      {sideCircles.map((side) => (
+        <circle
+          key={side}
+          cx={centre.x}
+          cy={centre.y + radius * MARK.token.hotSideDrop}
+          r={radius}
+          strokeWidth={radius * look.stroke}
+          strokeOpacity={look.strokeOpacity}
+          style={{ fill: side, stroke: 'var(--color-ink)' }}
+        />
+      ))}
+      <circle
+        cx={centre.x}
+        cy={centre.y}
+        r={radius}
+        strokeWidth={radius * look.stroke}
+        strokeOpacity={look.strokeOpacity}
+        style={{ fill: look.face, stroke: 'var(--color-ink)' }}
+      />
+      <text
+        x={centre.x}
+        y={centre.y - radius * MARK.token.numeralLift}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={radius * look.font}
+        className="font-display"
+        style={{ fill: look.ink }}
+      >
+        {token}
+      </text>
+      {listPipCentres(centre, radius, token).map((pip) => (
+        <circle
+          key={pip.x}
+          cx={pip.x}
+          cy={pip.y}
+          r={radius * MARK.token.pip}
+          style={{ fill: look.ink }}
+        />
+      ))}
+    </g>
+  );
+}

@@ -1,0 +1,150 @@
+import type { SeatView } from '@domain/views/seat-view.types';
+import { describe, expect, it } from 'vitest';
+import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
+import { paintPlayerColour, selectSeatColour } from '@site/styles/player-colours.utils';
+import { buildFixtureView } from './board-fixtures.core';
+import { composeBoardScene, locateAddress, placeBlocker } from './board-scene.core';
+
+function compose(view: SeatView, movingFrom: Parameters<typeof locateAddress>[1] | null = null) {
+  return composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom });
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('placeBlocker', () => {
+  const centre = { x: 1, y: 1 };
+
+  it('lifts the blocker above the number token so both stay readable', () => {
+    const placed = placeBlocker({
+      id: 0,
+      centre,
+      look: 'ore',
+      numberToken: 8,
+      isLand: true,
+    });
+    expect(placed.at.y).toBeLessThan(centre.y);
+    expect(placed.size).toBeLessThan(HEX_RADIUS);
+  });
+
+  it('centres the blocker on a tile with no token', () => {
+    const placed = placeBlocker({ id: 0, centre, look: 'desert', numberToken: null, isLand: true });
+    expect(placed.at).toEqual(centre);
+  });
+});
+
+describe('composeBoardScene', () => {
+  it('splits the settlement spots into harvest hints and paints every building by its seat', () => {
+    const view = buildFixtureView('base', 'setup');
+    const scene = compose(view);
+    expect(scene.targets.hints.length).toBe(view.harvestHints.length);
+    const [hint] = view.harvestHints;
+    expect(scene.targets.hints[0]).toEqual({
+      key: `vertex:${hint?.vertex}`,
+      target: scene.tappable[0]?.target,
+      at: scene.layout.vertices.get(hint?.vertex ?? -1),
+      hint,
+    });
+    expect(scene.buildings.map((building) => building.key)).toEqual(
+      view.buildings.map((building) => `${building.vertex}`),
+    );
+    expect(scene.targets.vertexTargets).toEqual([]);
+    expect(scene.tappable).toHaveLength(view.harvestHints.length);
+    expect(scene.buildings.map((building) => building.paint.fill)).toEqual([
+      'var(--color-player-red)',
+      'var(--color-player-blue)',
+      'var(--color-player-orange)',
+    ]);
+    expect(scene.seaTiles).toEqual([]);
+    expect(scene.pirate).toBeNull();
+    expect(scene.movingFrom).toBeNull();
+  });
+
+  it('lists roads, edge targets and the blocker in the middle of a game', () => {
+    const view = buildFixtureView('base', 'midgame');
+    const scene = compose(view);
+    expect(scene.roads.map((road) => road.key)).toEqual(view.roads.map((road) => `${road.edge}`));
+    expect(scene.blocker).not.toBeNull();
+    expect(scene.paintedTiles.every(({ tile }) => tile.isLand)).toBe(true);
+    expect(scene.layout.landCentres).toEqual(scene.paintedTiles.map(({ tile }) => tile.centre));
+    expect(scene.hiddenTiles).toEqual([]);
+    expect(scene.targets.vertexTargets).toEqual([]);
+  });
+
+  it('draws the sea, the ships and the pirate on a sea board', () => {
+    const view = buildFixtureView('large-sea', 'midgame');
+    const pirate = view.board.tiles.find(
+      (tile) => tile.face.kind === 'revealed' && tile.face.terrain === 'sea',
+    );
+    const scene = compose({
+      ...view,
+      sea: view.sea === null ? null : { ...view.sea, pirate: pirate?.id ?? null },
+    });
+    expect(scene.drawsSea).toBe(true);
+    expect(scene.seaTiles.length).toBeGreaterThan(0);
+    expect(scene.seaTiles).toEqual(scene.layout.tiles.filter((tile) => !tile.isLand));
+    expect(scene.hiddenTiles.length).toBeGreaterThan(0);
+    expect(scene.ships).toHaveLength(view.sea?.ships.length ?? 0);
+    expect(scene.pirate).not.toBeNull();
+  });
+
+  it('draws defenders and walls on a cities board', () => {
+    const view = buildFixtureView('cities', 'midgame');
+    const [city] = view.buildings;
+    const walled = {
+      ...view,
+      cities: view.cities === null ? null : { ...view.cities, cityWalls: [city?.vertex ?? 0] },
+    };
+    const scene = compose(walled);
+    const [defender] = view.cities?.defenders ?? [];
+    expect(scene.defenders).toHaveLength(view.cities?.defenders.length ?? 0);
+    expect(scene.defenders[0]).toEqual({
+      key: `${defender?.vertex}`,
+      at: scene.layout.vertices.get(defender?.vertex ?? -1),
+      paint: paintPlayerColour(selectSeatColour([], defender?.seat ?? 0)),
+      isActive: defender?.isActive,
+    });
+    expect(scene.buildings.filter((building) => building.hasWall)).toHaveLength(1);
+  });
+
+  it('shows the destinations of a move from the corner it started on', () => {
+    const view = buildFixtureView('base', 'setup');
+    const scene = compose(
+      {
+        ...view,
+        harvestHints: [],
+        legalActions: [
+          { type: 'move-defender', from: 1, to: 2 },
+          { type: 'move-blocker', blocker: 'blocker', tile: 3 },
+          { type: 'place-road', edge: 4 },
+        ],
+      },
+      { kind: 'vertex', vertex: 1 },
+    );
+    expect(scene.movingFrom).toEqual(scene.layout.vertices.get(1));
+    expect(scene.targets.vertexTargets.map((target) => target.key)).toEqual(['vertex:2']);
+    const idle = compose({
+      ...view,
+      harvestHints: [],
+      legalActions: [
+        { type: 'move-blocker', blocker: 'blocker', tile: 3 },
+        { type: 'place-road', edge: 4 },
+      ],
+    });
+    expect(idle.targets.tileTargets.map((target) => target.key)).toEqual(['tile:3']);
+    expect(idle.targets.edgeTargets.map((target) => target.edge.id)).toEqual([4]);
+    expect(idle.targets.tileTargets[0]?.at).toEqual(idle.layout.tiles[3]?.centre);
+    expect(idle.targets.edgeTargets[0]?.at).toEqual(idle.layout.edges.get(4)?.middle);
+    expect(locateAddress(idle.layout, { kind: 'edge', edge: 4 })).toEqual(
+      idle.layout.edges.get(4)?.middle,
+    );
+  });
+
+  it('refuses a place the board does not have', () => {
+    const view = buildFixtureView('base', 'setup');
+    expect(() => compose({ ...view, blocker: 999 })).toThrow(
+      new RangeError('No tile 999 on this board'),
+    );
+    expect(() => compose({ ...view, roads: [{ edge: 999, seat: 0 }] })).toThrow(
+      new RangeError('Nothing laid out at 999'),
+    );
+  });
+});

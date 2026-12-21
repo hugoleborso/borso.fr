@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyGestureStep,
+  clampCamera,
+  EMPTY_GESTURE,
+  frameWholeBoard,
+  MAXIMUM_ZOOM,
+  movePointer,
+  panByPixels,
+  pressPointer,
+  readVisibleBox,
+  readWheelFactor,
+  releasePointer,
+  zoomAround,
+} from './board-camera.core';
+
+const BOUNDS = { left: 0, top: 0, width: 4, height: 2 };
+const VIEWPORT = { left: 0, top: 0, width: 400, height: 200 };
+const PRECISION = 9;
+
+// @FollowsBlueprint test-pure-unit
+describe('the camera', () => {
+  it('starts on the whole board', () => {
+    const camera = frameWholeBoard(BOUNDS);
+    expect(camera).toEqual({ zoom: 1, centre: { x: 2, y: 1 } });
+    expect(readVisibleBox(camera, BOUNDS)).toEqual(BOUNDS);
+  });
+
+  it('keeps the zoom between the whole board and its closest view, and the view on the board', () => {
+    expect(clampCamera({ zoom: 0.5, centre: { x: 9, y: 9 } }, BOUNDS)).toEqual({
+      zoom: 1,
+      centre: { x: 2, y: 1 },
+    });
+    const close = clampCamera({ zoom: 10, centre: { x: 0, y: 0 } }, BOUNDS);
+    expect(close.zoom).toBe(MAXIMUM_ZOOM);
+    expect(readVisibleBox(close, BOUNDS).left).toBeCloseTo(0, PRECISION);
+    expect(readVisibleBox(close, BOUNDS).top).toBeCloseTo(0, PRECISION);
+  });
+
+  it('zooms around a point that stays where it was', () => {
+    const zoomed = zoomAround(frameWholeBoard(BOUNDS), BOUNDS, { x: 1, y: 1 }, 2);
+    const box = readVisibleBox(zoomed, BOUNDS);
+    expect(zoomed.zoom).toBe(2);
+    expect((1 - box.left) / box.width).toBeCloseTo(0.25, PRECISION);
+    const low = readVisibleBox(
+      zoomAround(frameWholeBoard(BOUNDS), BOUNDS, { x: 2, y: 1.5 }, 2),
+      BOUNDS,
+    );
+    expect((1.5 - low.top) / low.height).toBeCloseTo(0.75, PRECISION);
+  });
+
+  it('pans by the pixels a finger moved, at the current zoom', () => {
+    const zoomed = { zoom: 2, centre: { x: 2, y: 1 } };
+    const panned = panByPixels(zoomed, BOUNDS, VIEWPORT, { x: 100, y: 0 });
+    expect(panned.centre.x).toBeCloseTo(1.5, PRECISION);
+    const lowered = panByPixels(zoomed, BOUNDS, VIEWPORT, { x: 0, y: 50 });
+    expect(lowered.centre.y).toBeCloseTo(0.75, PRECISION);
+    expect(panByPixels(frameWholeBoard(BOUNDS), BOUNDS, VIEWPORT, { x: 100, y: 0 }).centre.x).toBe(
+      2,
+    );
+  });
+
+  it('turns a wheel turn into a zoom factor, closer when scrolling up', () => {
+    expect(readWheelFactor(-100)).toBeGreaterThan(1);
+    expect(readWheelFactor(100)).toBeLessThan(1);
+    expect(readWheelFactor(0)).toBe(1);
+    expect(readWheelFactor(500)).toBeCloseTo(Math.exp(-1), PRECISION);
+  });
+});
+
+describe('the gesture', () => {
+  it('reads a press and release that barely moved as a tap', () => {
+    const pressed = pressPointer(EMPTY_GESTURE, 1, { x: 10, y: 10 });
+    const moved = movePointer(pressed, 1, { x: 13, y: 14 });
+    expect(moved.step).toEqual({ kind: 'pan', shift: { x: 3, y: 4 } });
+    expect(releasePointer(moved.gesture, 1)).toEqual({ gesture: EMPTY_GESTURE, isTap: true });
+    const edge = movePointer(pressed, 1, { x: 18, y: 10 });
+    expect(releasePointer(edge.gesture, 1).isTap).toBe(true);
+  });
+
+  it('never reads two fingers that touched at once as a tap, even when neither moved', () => {
+    const both = pressPointer(pressPointer(EMPTY_GESTURE, 1, { x: 0, y: 0 }), 2, { x: 30, y: 0 });
+    expect(both.isMultiTouch).toBe(true);
+    const lifted = releasePointer(both, 2);
+    expect(lifted.isTap).toBe(false);
+    expect(releasePointer(lifted.gesture, 1).isTap).toBe(false);
+  });
+
+  it('reads a drag as a pan, never a tap', () => {
+    const pressed = pressPointer(EMPTY_GESTURE, 1, { x: 0, y: 0 });
+    const dragged = movePointer(pressed, 1, { x: 30, y: 40 });
+    expect(releasePointer(dragged.gesture, 1).isTap).toBe(false);
+  });
+
+  it('reads two fingers spreading as a pinch around their middle', () => {
+    const first = pressPointer(EMPTY_GESTURE, 1, { x: 0, y: 0 });
+    const both = pressPointer(first, 2, { x: 10, y: 0 });
+    const spread = movePointer(both, 2, { x: 20, y: 0 });
+    expect(spread.step).toEqual({ kind: 'pinch', focus: { x: 10, y: 0 }, factor: 2 });
+    const lifted = releasePointer(spread.gesture, 2);
+    expect(lifted.isTap).toBe(false);
+    expect(lifted.gesture.pointers.size).toBe(1);
+    expect(releasePointer(lifted.gesture, 1).isTap).toBe(false);
+  });
+
+  it('keeps the zoom when two fingers start on the same spot', () => {
+    const first = pressPointer(EMPTY_GESTURE, 1, { x: 5, y: 5 });
+    const both = pressPointer(first, 2, { x: 5, y: 5 });
+    expect(movePointer(both, 2, { x: 9, y: 5 }).step).toMatchObject({ kind: 'pinch', factor: 1 });
+  });
+
+  it('ignores a pointer it never saw pressed', () => {
+    expect(movePointer(EMPTY_GESTURE, 7, { x: 1, y: 1 })).toEqual({
+      gesture: EMPTY_GESTURE,
+      step: { kind: 'none' },
+    });
+    expect(releasePointer(EMPTY_GESTURE, 7)).toEqual({ gesture: EMPTY_GESTURE, isTap: false });
+  });
+
+  it('keeps the travel when a second finger joins, and starts from none after a release', () => {
+    const dragged = movePointer(pressPointer(EMPTY_GESTURE, 1, { x: 0, y: 0 }), 1, { x: 50, y: 0 });
+    expect(pressPointer(dragged.gesture, 2, { x: 0, y: 0 }).travel).toBe(50);
+    const released = releasePointer(dragged.gesture, 1).gesture;
+    expect(pressPointer(released, 3, { x: 0, y: 0 }).travel).toBe(0);
+  });
+});
+
+describe('applyGestureStep', () => {
+  it('leaves the camera alone, pans it, or zooms it around the fingers', () => {
+    const camera = { zoom: 2, centre: { x: 2, y: 1 } };
+    expect(applyGestureStep(camera, BOUNDS, VIEWPORT, { kind: 'none' })).toBe(camera);
+    expect(
+      applyGestureStep(camera, BOUNDS, VIEWPORT, { kind: 'pan', shift: { x: 100, y: 0 } }).centre.x,
+    ).toBeCloseTo(1.5, PRECISION);
+    const pinched = applyGestureStep(frameWholeBoard(BOUNDS), BOUNDS, VIEWPORT, {
+      kind: 'pinch',
+      focus: { x: 100, y: 100 },
+      factor: 2,
+    });
+    expect(pinched.zoom).toBe(2);
+    expect(pinched.centre.x).toBeCloseTo(1.5, PRECISION);
+  });
+});

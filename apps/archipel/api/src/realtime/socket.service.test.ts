@@ -1,7 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { listAbsences, listConnections, truncateAllTables } from '../../../test/database-utils';
 import {
+  finishGame,
+  listAbsences,
+  listConnections,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import {
+  advance,
+  CLASSIC_SETTINGS,
   collectHands,
   firstLegalAction,
   hostAGame,
@@ -9,15 +16,19 @@ import {
   play,
   readGameView,
   readSeatToken,
+  request,
   startTheGame,
 } from '../../../test/game-utils';
+import { BOT_THINK_MILLISECONDS, TAKEOVER_GRACE_MILLISECONDS } from '../play/due-work.core';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
 import { GONE_STATUS_CODE } from './broadcast.adapter';
 import { useConnectionPoster } from './connection-poster.setup';
 import { buildSocketReply } from './socket.service';
 
-const messageSchema = z.looseObject({ kind: z.enum(['view', 'table', 'presence', 'reaction']) });
+const messageSchema = z.looseObject({
+  kind: z.enum(['view', 'table', 'presence', 'reaction', 'rematch']),
+});
 const viewMessageSchema = z.object({
   kind: z.literal('view'),
   view: z.looseObject({ viewer: z.unknown(), revision: z.number() }),
@@ -26,7 +37,15 @@ const presenceMessageSchema = z.object({
   kind: z.literal('presence'),
   connectedSeats: z.array(z.number()),
   absences: z.array(z.object({ seat: z.number(), since: z.string() })),
+  hostSeat: z.number(),
 });
+const reactionMessageSchema = z.object({
+  kind: z.literal('reaction'),
+  from: z.number().nullable(),
+  reaction: z.string(),
+  target: z.number().nullable(),
+});
+const START_MOMENT = new Date('2026-12-20T10:00:00.000Z');
 
 interface Posted {
   readonly connectionId: string;
@@ -77,6 +96,7 @@ describe('the push-only socket (back-e2e)', () => {
 
   afterEach(() => {
     usePickIndex(pickIndexAtRandom);
+    vi.useRealTimers();
   });
 
   it('refuses a connection to a game that does not exist', async () => {
@@ -165,5 +185,125 @@ describe('the push-only socket (back-e2e)', () => {
     expect(await listConnections(hosted.code)).toStrictEqual([
       { connectionId: 'host', seatIndex: 0, isClosed: true },
     ]);
+  });
+
+  it('closes a connection the gateway reports gone and opens the absence of its seat', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const hostToken = readSeatToken(hosted);
+    await startTheGame(hosted.code, hostToken);
+    await connect('host', hosted.code, hostToken);
+    await connect('guest', hosted.code, readSeatToken(joined));
+    goneConnections.add('guest');
+    const acting = await readGameView(hosted.code, hostToken);
+    await play(hosted.code, hostToken, firstLegalAction(acting.view), acting.view.revision);
+    expect(await listConnections(hosted.code)).toStrictEqual([
+      { connectionId: 'guest', seatIndex: 1, isClosed: true },
+      { connectionId: 'host', seatIndex: 0, isClosed: false },
+    ]);
+    expect(await listAbsences(hosted.code)).toStrictEqual([{ seatIndex: 1, isEnded: false }]);
+  });
+
+  it('lets an Amateur play an absent seat after the grace delay and gives the seat back on return', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const tokens = [readSeatToken(hosted), readSeatToken(joined)];
+    await connect('seat-0', hosted.code, tokens[0] ?? null);
+    await connect('seat-1', hosted.code, tokens[1] ?? null);
+    await startTheGame(hosted.code, tokens[0] ?? '');
+    const views = await Promise.all(
+      tokens.map(async (token) => await readGameView(hosted.code, token)),
+    );
+    const absentSeat = views.findIndex((answer) => answer.view.legalActions.length > 0);
+    const absentToken = tokens[absentSeat] ?? '';
+    await disconnect(`seat-${absentSeat}`);
+    const revision = views[0]?.view.revision ?? 0;
+    const early = await advance(hosted.code, revision);
+    expect(early.view.revision).toBe(revision);
+    expect(early.view.deadlines).toContainEqual({
+      kind: 'takeover',
+      seat: absentSeat,
+      at: new Date(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS).toISOString(),
+    });
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS);
+    const taken = await advance(hosted.code, revision);
+    expect(taken.log.at(-1)?.action).toStrictEqual({
+      type: 'seat-taken-over',
+      seat: absentSeat,
+      reason: 'absent',
+    });
+    expect(taken.view.deadlines.map((deadline) => deadline.kind)).toContain('bot-due');
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS + BOT_THINK_MILLISECONDS);
+    const played = await advance(hosted.code, taken.view.revision);
+    expect(played.log.at(-1)?.actor).toStrictEqual({ kind: 'bot', seat: absentSeat });
+    await connect('back', hosted.code, absentToken);
+    const back = await readGameView(hosted.code, absentToken);
+    expect(back.log.at(-1)?.action).toStrictEqual({ type: 'seat-resumed', seat: absentSeat });
+    expect(back.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'human' } });
+  });
+
+  it('hands the host to the oldest connected human when the host leaves', async () => {
+    const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 3 } });
+    const bob = await joinTheGame(hosted.code, 'Bob');
+    const cleo = await joinTheGame(hosted.code, 'Cleo');
+    await connect('host', hosted.code, readSeatToken(hosted));
+    await connect('cleo', hosted.code, readSeatToken(cleo));
+    await connect('bob', hosted.code, readSeatToken(bob));
+    posted.length = 0;
+    await disconnect('host');
+    const [presence] = messagesTo('cleo', 'presence');
+    expect(presenceMessageSchema.parse(presence).hostSeat).toBe(1);
+    expect((await readGameView(hosted.code)).hostSeat).toBe(1);
+    await disconnect('cleo');
+    expect((await readGameView(hosted.code)).hostSeat).toBe(1);
+  });
+
+  it('pushes a quick reaction from a seat or a spectator to the table, and drops a flood', async () => {
+    const hosted = await hostAGame();
+    const hostToken = readSeatToken(hosted);
+    await connect('host', hosted.code, hostToken);
+    await connect('watcher', hosted.code, null);
+    posted.length = 0;
+    const sent = await request('POST', `/api/games/${hosted.code}/reactions`, {
+      token: hostToken,
+      body: { reaction: 'cheer', target: 1 },
+    });
+    expect(sent.status).toBe(204);
+    await request('POST', `/api/games/${hosted.code}/reactions`, {
+      body: { reaction: 'wow', target: null },
+    });
+    expect(
+      messagesTo('watcher', 'reaction').map((message) => reactionMessageSchema.parse(message)),
+    ).toStrictEqual([
+      { kind: 'reaction', from: 0, reaction: 'cheer', target: 1 },
+      { kind: 'reaction', from: null, reaction: 'wow', target: null },
+    ]);
+    for (let flood = 0; flood < 4; flood += 1) {
+      await request('POST', `/api/games/${hosted.code}/reactions`, {
+        token: hostToken,
+        body: { reaction: 'laugh', target: null },
+      });
+    }
+    expect(messagesTo('host', 'reaction')).toHaveLength(4);
+    const offTable = await request('POST', `/api/games/${hosted.code}/reactions`, {
+      token: hostToken,
+      body: { reaction: 'laugh', target: 2 },
+    });
+    expect(offTable.status).toBe(400);
+  });
+
+  it('tells every phone of a finished game the code of its rematch', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    await finishGame(hosted.code);
+    await connect('guest', hosted.code, readSeatToken(joined));
+    posted.length = 0;
+    const response = await request('POST', `/api/games/${hosted.code}/rematch`, {
+      token: readSeatToken(hosted),
+    });
+    const rematch = z.object({ code: z.string() }).parse(await response.json());
+    expect(messagesTo('guest', 'rematch')).toStrictEqual([{ kind: 'rematch', code: rematch.code }]);
   });
 });

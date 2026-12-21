@@ -24,6 +24,7 @@ import {
 } from '@domain/game-state.types';
 import { EVERY_DICE_PAIR } from '@domain/rules/dice.core';
 import { BLOCKER_KINDS } from '@domain/sea/sea.types';
+import { REACTIONS } from '@domain/views/live-message.types';
 import { z } from 'zod';
 
 const boardIdSchema = z.number().int().nonnegative();
@@ -178,6 +179,7 @@ const serverEventSchema: z.ZodType<ServerEvent> = z.discriminatedUnion('type', [
   z.object({ type: z.literal('seat-resumed'), seat: seatSchema }),
   z.object({ type: z.literal('build-window-closed'), seat: seatSchema }),
   z.object({ type: z.literal('offer-expired'), offer: countSchema }),
+  z.object({ type: z.literal('rush-rolled'), interval: countSchema }),
 ]);
 
 export const actorSchema: z.ZodType<Actor> = z.discriminatedUnion('kind', [
@@ -224,5 +226,10 @@ export const playActionSchema = z.object({
 });
 
 export const advanceSchema = z.object({ revisionSeen: z.number().int().nonnegative() });
+
+export const reactionSchema = z.object({
+  reaction: z.enum(REACTIONS),
+  target: seatSchema.nullable(),
+});
 
 export { joinCodeParamSchema } from '../games/games.schema';

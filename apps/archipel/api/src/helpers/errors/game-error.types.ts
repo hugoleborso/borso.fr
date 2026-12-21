@@ -7,6 +7,12 @@ export const GAME_ERROR_CODES = [
   'colour-taken',
   'not-finished',
   'value-out-of-range',
+  'session-required',
+  'sign-in-refused',
+  'email-taken',
+  'link-expired',
+  'passkey-refused',
+  'google-unavailable',
 ] as const;
 
 export type GameErrorCode = (typeof GAME_ERROR_CODES)[number];
@@ -22,6 +28,12 @@ const STATUS_BY_CODE: Readonly<Record<GameErrorCode, GameErrorStatus>> = {
   'colour-taken': 409,
   'not-finished': 409,
   'value-out-of-range': 400,
+  'session-required': 401,
+  'sign-in-refused': 401,
+  'email-taken': 409,
+  'link-expired': 400,
+  'passkey-refused': 400,
+  'google-unavailable': 409,
 };
 
 // @FollowsBlueprint named-domain-error

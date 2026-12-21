@@ -1,0 +1,115 @@
+import type { PlayerColour } from '@domain/game-settings.types';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { type Database, getDatabase } from '../database/client';
+import { authAccountTable, authPasskeyTable } from '../database/schema';
+import { seatTable } from '../games/games.schema';
+import { friendGroupMemberTable } from '../groups/groups.schema';
+import { authUserTable } from './accounts.schema';
+
+export interface PlayerRow {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly emailVerified: boolean;
+  readonly isAnonymous: boolean;
+  readonly colour: PlayerColour | null;
+}
+
+export interface PlayerLink {
+  readonly anonymousUserId: string;
+  readonly newUserId: string;
+}
+
+export interface ProfileChange {
+  readonly name?: string | undefined;
+  readonly colour?: PlayerColour | undefined;
+}
+
+export function lendAccountHandlingDatabase(): Database {
+  return getDatabase();
+}
+
+// @FollowsBlueprint repository-query
+export async function findPlayer(playerId: string): Promise<PlayerRow | null> {
+  const [row] = await getDatabase()
+    .select({
+      id: authUserTable.id,
+      name: authUserTable.name,
+      email: authUserTable.email,
+      emailVerified: authUserTable.emailVerified,
+      isAnonymous: authUserTable.isAnonymous,
+      colour: authUserTable.colour,
+    })
+    .from(authUserTable)
+    .where(eq(authUserTable.id, playerId));
+  return row ?? null;
+}
+
+export async function listAccountProviders(playerId: string): Promise<readonly string[]> {
+  const rows = await getDatabase()
+    .select({ providerId: authAccountTable.providerId })
+    .from(authAccountTable)
+    .where(eq(authAccountTable.userId, playerId));
+  return rows.map((row) => row.providerId);
+}
+
+export async function countPasskeys(playerId: string): Promise<number> {
+  const [row] = await getDatabase()
+    .select({ count: sql<number>`count(*)::int` })
+    .from(authPasskeyTable)
+    .where(eq(authPasskeyTable.userId, playerId));
+  return row?.count ?? 0;
+}
+
+export async function keepPlayer(playerId: string, now: Date): Promise<void> {
+  await getDatabase()
+    .update(authUserTable)
+    .set({ isAnonymous: false, updatedAt: now })
+    .where(eq(authUserTable.id, playerId));
+}
+
+export async function changeProfile(
+  playerId: string,
+  change: ProfileChange,
+  now: Date,
+): Promise<void> {
+  await getDatabase()
+    .update(authUserTable)
+    .set({
+      updatedAt: now,
+      ...(change.name === undefined ? {} : { name: change.name }),
+      ...(change.colour === undefined ? {} : { colour: change.colour }),
+    })
+    .where(eq(authUserTable.id, playerId));
+}
+
+// @FollowsBlueprint repository-owned-transaction
+export async function movePlayerRecords(link: PlayerLink): Promise<void> {
+  await getDatabase().transaction(async (executor) => {
+    await executor
+      .update(seatTable)
+      .set({ playerId: link.newUserId })
+      .where(eq(seatTable.playerId, link.anonymousUserId));
+    const memberships = await executor
+      .select({
+        groupId: friendGroupMemberTable.groupId,
+        joinedAt: friendGroupMemberTable.joinedAt,
+      })
+      .from(friendGroupMemberTable)
+      .where(eq(friendGroupMemberTable.playerId, link.anonymousUserId));
+    if (memberships.length === 0) return;
+    await executor
+      .insert(friendGroupMemberTable)
+      .values(memberships.map((membership) => ({ ...membership, playerId: link.newUserId })))
+      .onConflictDoNothing();
+    await executor.delete(friendGroupMemberTable).where(
+      and(
+        eq(friendGroupMemberTable.playerId, link.anonymousUserId),
+        inArray(
+          friendGroupMemberTable.groupId,
+          memberships.map((membership) => membership.groupId),
+        ),
+      ),
+    );
+  });
+}

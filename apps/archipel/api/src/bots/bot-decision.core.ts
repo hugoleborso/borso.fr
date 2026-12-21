@@ -1,0 +1,119 @@
+import { type RandomDraw, shuffleWithDraw } from '@borso/shared/random/seeded-generator';
+import type { Action } from '@domain/action.types';
+import type { HandCard, HandCardCounts, TileId } from '@domain/board/board.types';
+import { requireEdge, requireTile, requireVertex } from '@domain/board/board-graph.core';
+import { countPips } from '@domain/board/harvest-score.core';
+import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
+import { HAND_CARDS, changeCount, readCount } from '@domain/rules/hand.core';
+import type { SeatView } from '@domain/views/seat-view.types';
+import { projectAction, readPosition } from './bot-position.core';
+import { STYLE_WEIGHTS } from './bot-styles.core';
+import { readOwnHand, readOwnSeat } from './bot-view.core';
+import { scoreGreedyValue, scoreSpot } from './greedy-value.core';
+
+const LEVEL_OF_BUILDING = { settlement: 1, city: 2 } as const;
+const LEADER_SHARE = 2;
+const OWN_LOSS_SHARE = 3;
+
+// @FollowsBlueprint core-decision
+export function pickAtRandom<TItem>(items: readonly TItem[], draw: RandomDraw): TItem | undefined {
+  return items[Math.floor(draw() * items.length)];
+}
+
+function listCards(hand: HandCardCounts): HandCard[] {
+  return HAND_CARDS.flatMap((card) => Array.from({ length: readCount(hand, card) }, () => card));
+}
+
+function countCardList(cards: readonly HandCard[]): HandCardCounts {
+  return cards.reduce<HandCardCounts>((counts, card) => changeCount(counts, card, 1), {});
+}
+
+export function discardAtRandom(view: SeatView, count: number, draw: RandomDraw): HandCardCounts {
+  return countCardList(shuffleWithDraw(listCards(readOwnHand(view).hand), draw).slice(0, count));
+}
+
+export function discardByValue(view: SeatView, count: number, style: BotStyle): HandCardCounts {
+  const weights = STYLE_WEIGHTS[style];
+  const start = readPosition(view);
+  const kept = Array.from({ length: count }).reduce<typeof start>((position) => {
+    const options = HAND_CARDS.filter((card) => readCount(position.hand, card) > 0).map((card) =>
+      projectAction(view, position, { type: 'discard', cards: { [card]: 1 } }, weights),
+    );
+    return options.reduce((best, option) =>
+      scoreGreedyValue(option, weights) > scoreGreedyValue(best, weights) ? option : best,
+    );
+  }, start);
+  return HAND_CARDS.reduce<HandCardCounts>(
+    (discarded, card) =>
+      changeCount(discarded, card, readCount(start.hand, card) - readCount(kept.hand, card)),
+    {},
+  );
+}
+
+function readLeader(view: SeatView): SeatIndex | undefined {
+  const seat = readOwnSeat(view);
+  // Stryker disable next-line OptionalChaining: equivalent mutant, since a game seats at least two players
+  return view.seats
+    .filter((current) => current.seat !== seat)
+    .toSorted(
+      (left, right) =>
+        right.publicVictoryPoints - left.publicVictoryPoints || right.handCount - left.handCount,
+    )[0]?.seat;
+}
+
+function scoreBlockerTile(view: SeatView, tile: TileId): number {
+  const seat = readOwnSeat(view);
+  const leader = readLeader(view);
+  const pips = countPips(requireTile(view.board, tile).face);
+  return view.buildings
+    .filter((building) => requireVertex(view.board, building.vertex).tiles.includes(tile))
+    .reduce((score, building) => {
+      const level = LEVEL_OF_BUILDING[building.kind] * pips;
+      if (building.seat === seat) return score - OWN_LOSS_SHARE * level;
+      return score + (building.seat === leader ? LEADER_SHARE * level : level);
+    }, 0);
+}
+
+function scorePirateTile(view: SeatView, tile: TileId): number {
+  const seat = readOwnSeat(view);
+  return (view.sea?.ships ?? [])
+    .filter((ship) => requireEdge(view.board, ship.edge).tiles.includes(tile))
+    .reduce((score, ship) => score + (ship.seat === seat ? -1 : 1), 0);
+}
+
+function scoreOption(view: SeatView, option: Action, style: BotStyle): number {
+  switch (option.type) {
+    case 'move-blocker':
+      return option.blocker === 'pirate'
+        ? scorePirateTile(view, option.tile)
+        : scoreBlockerTile(view, option.tile);
+    case 'steal': {
+      const victim = view.seats.find((current) => current.seat === option.victim);
+      return victim === undefined
+        ? 0
+        : victim.publicVictoryPoints * view.seats.length + victim.handCount;
+    }
+    case 'choose-pillaged-city':
+      return -scoreSpot(view.board, option.vertex, STYLE_WEIGHTS[style]);
+    case 'relocate-defender':
+      return option.to === null ? 0 : 1;
+    default:
+      return scoreGreedyValue(
+        projectAction(view, readPosition(view), option, STYLE_WEIGHTS[style]),
+        STYLE_WEIGHTS[style],
+      );
+  }
+}
+
+export function chooseOptionByValue(
+  view: SeatView,
+  options: readonly Action[],
+  style: BotStyle,
+): Action | undefined {
+  return options
+    .map((option) => ({ option, score: scoreOption(view, option, style) }))
+    .reduce<{ option: Action; score: number } | undefined>(
+      (best, entry) => (best === undefined || entry.score > best.score ? entry : best),
+      undefined,
+    )?.option;
+}

@@ -330,6 +330,31 @@ describe('SharedStack', () => {
     });
   });
 
+  describe('the Archipel mail identity', () => {
+    const tpl = synth();
+
+    it('declares archipel.borso.fr as an SES identity signed with Easy DKIM', () => {
+      tpl.hasResourceProperties('AWS::SES::EmailIdentity', {
+        EmailIdentity: `archipel.${HOSTED_ZONE_NAME}`,
+      });
+      tpl.resourceCountIs('AWS::SES::EmailIdentity', 1);
+    });
+
+    it('publishes the three DKIM records SES asks for in the borso.fr zone', () => {
+      const dkimRecords = Object.values(
+        tpl.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } }),
+      );
+      expect(dkimRecords).toHaveLength(3);
+    });
+
+    it('keeps the apex records that say borso.fr itself sends nothing', () => {
+      tpl.hasResourceProperties('AWS::Route53::RecordSet', {
+        Name: `_dmarc.${HOSTED_ZONE_NAME}.`,
+        ResourceRecords: ['"v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"'],
+      });
+    });
+  });
+
   describe('AI-Dev-ReadOnly, the user hosted sessions run as', () => {
     const tpl = synth();
     const readers = 'arn:aws:lambda:eu-west-3:123456789012:function:*-prod-agent-reader*';

@@ -1,6 +1,7 @@
 import type { OAuthOptions, Scope } from '@better-auth/oauth-provider';
 import type { PasskeyOptions } from '@better-auth/passkey';
 import type { BetterAuthOptions, BetterAuthPlugin, DBFieldAttribute } from 'better-auth';
+import type { AnonymousOptions } from 'better-auth/plugins/anonymous';
 import type { UsernameOptions } from 'better-auth/plugins/username';
 import { OFFLINE_ACCESS_SCOPE } from './oauth-path-alias.utils';
 import { hashTokenHex } from './token-hash.utils';
@@ -31,6 +32,17 @@ export interface PasswordHashing {
   readonly maxLength: number;
 }
 
+export type AccountEmailKind = 'verification' | 'password-reset';
+
+export interface AccountEmail {
+  readonly kind: AccountEmailKind;
+  readonly to: string;
+  readonly name: string;
+  readonly token: string;
+}
+
+export type SendAccountEmail = (email: AccountEmail) => Promise<void>;
+
 export interface AccountHandlingSettings<
   Plugins extends BetterAuthPlugin[],
   Fields extends UserAdditionalFields,
@@ -41,6 +53,8 @@ export interface AccountHandlingSettings<
   readonly emailField: EmailField;
   readonly session: AccountHandlingSession;
   readonly passwordHashing?: PasswordHashing;
+  readonly allowsPasswordSignUp?: boolean;
+  readonly sendAccountEmail?: SendAccountEmail;
   readonly socialProviders?: { readonly google?: { readonly clientId: string } };
   readonly userAdditionalFields?: Fields;
   readonly plugins: Plugins;
@@ -60,16 +74,52 @@ export type AssembledBetterAuthOptions<
   user: NonNullable<BetterAuthOptions['user']> & { additionalFields?: Fields };
 };
 
+interface AccountUser {
+  readonly email: string;
+  readonly name: string;
+}
+
+interface AccountEmailRequest {
+  readonly user: AccountUser;
+  readonly token: string;
+}
+
+function sendingAccountEmail(send: SendAccountEmail, kind: AccountEmailKind) {
+  return async (request: AccountEmailRequest): Promise<void> => {
+    await send({ kind, to: request.user.email, name: request.user.name, token: request.token });
+  };
+}
+
 function buildEmailAndPassword(
-  passwordHashing: PasswordHashing | undefined,
+  settings: AccountHandlingSettings<BetterAuthPlugin[], UserAdditionalFields>,
 ): NonNullable<BetterAuthOptions['emailAndPassword']> {
+  const { passwordHashing, sendAccountEmail } = settings;
   if (passwordHashing === undefined) return { enabled: false, disableSignUp: true };
   return {
     enabled: true,
-    disableSignUp: true,
+    disableSignUp: settings.allowsPasswordSignUp !== true,
     minPasswordLength: passwordHashing.minLength,
     maxPasswordLength: passwordHashing.maxLength,
     password: { hash: passwordHashing.hash, verify: passwordHashing.verify },
+    ...(sendAccountEmail === undefined
+      ? {}
+      : {
+          sendResetPassword: sendingAccountEmail(sendAccountEmail, 'password-reset'),
+          revokeSessionsOnPasswordReset: true,
+        }),
+  };
+}
+
+function buildEmailVerification(
+  sendAccountEmail: SendAccountEmail | undefined,
+): Pick<BetterAuthOptions, 'emailVerification'> {
+  if (sendAccountEmail === undefined) return {};
+  return {
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: false,
+      sendVerificationEmail: sendingAccountEmail(sendAccountEmail, 'verification'),
+    },
   };
 }
 
@@ -98,7 +148,8 @@ export function buildBetterAuthOptions<
     secret: assembly.secret,
     database: assembly.database,
     trustedOrigins: [...settings.trustedOrigins],
-    emailAndPassword: buildEmailAndPassword(settings.passwordHashing),
+    emailAndPassword: buildEmailAndPassword(settings),
+    ...buildEmailVerification(settings.sendAccountEmail),
     socialProviders: buildSocialProviders(settings.socialProviders),
     user: {
       fields: { email: settings.emailField },
@@ -165,6 +216,34 @@ export function buildPasskeyOptions(settings: PasskeySettings): PasskeyOptions {
     origin: [...settings.origins],
     authenticatorSelection: { userVerification: settings.userVerification },
     registration: buildPasskeyRegistration(settings.registration),
+  };
+}
+
+export interface AnonymousLink {
+  readonly anonymousUserId: string;
+  readonly newUserId: string;
+}
+
+export interface AnonymousSettings {
+  readonly placeholderEmailDomain: string;
+  readonly onLink: (link: AnonymousLink) => Promise<void>;
+}
+
+export interface AnonymousLinkEvent {
+  readonly anonymousUser: { readonly user: { readonly id: string } };
+  readonly newUser: { readonly user: { readonly id: string } };
+}
+
+export function linkAnonymousUser(settings: AnonymousSettings) {
+  return async ({ anonymousUser, newUser }: AnonymousLinkEvent): Promise<void> => {
+    await settings.onLink({ anonymousUserId: anonymousUser.user.id, newUserId: newUser.user.id });
+  };
+}
+
+export function buildAnonymousOptions(settings: AnonymousSettings): AnonymousOptions {
+  return {
+    emailDomainName: settings.placeholderEmailDomain,
+    onLinkAccount: linkAnonymousUser(settings),
   };
 }
 

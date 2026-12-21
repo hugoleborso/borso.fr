@@ -7,6 +7,7 @@ import { buildSocketReply } from './realtime/socket.service';
 
 const DEFAULT_API_PORT = 3010;
 const DEFAULT_SOCKET_PORT = 3011;
+const LOCAL_SITE_PORT = 5181;
 
 const apiPort = Number(process.env.PORT ?? DEFAULT_API_PORT);
 const socketPort = Number(process.env.SOCKET_PORT ?? DEFAULT_SOCKET_PORT);
@@ -41,6 +42,8 @@ socketServer.on('connection', (socket, request) => {
 });
 
 process.env.WEBSOCKET_CLIENT_URL = `ws://localhost:${socketPort}`;
+process.env.WEBAUTHN_RELYING_PARTY_ID ??= 'localhost';
+process.env.WEBAUTHN_ORIGIN ??= `http://localhost:${LOCAL_SITE_PORT}`;
 
 // @FollowsBlueprint api-dev-entrypoint
 const app = createApp();

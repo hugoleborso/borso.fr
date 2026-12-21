@@ -1,0 +1,205 @@
+import type { Action } from '@domain/action.types';
+import type { SeatView } from '@domain/views/seat-view.types';
+import '@site/i18n/i18n.setup';
+import type { Point } from '@site/lib/board/board-geometry.core';
+import i18next from 'i18next';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Board } from './Board';
+import { buildFixtureView } from './board-fixtures.core';
+import { composeBoardScene } from './board-scene.core';
+import { computeFit } from './board-viewport.core';
+
+const VIEWPORT = { left: 0, top: 0, width: 375, height: 400 };
+
+function measureLaidOutBoard(): DOMRect {
+  return DOMRect.fromRect({ x: VIEWPORT.left, y: VIEWPORT.top, ...VIEWPORT });
+}
+
+function ignorePointerCapture(): undefined {
+  return undefined;
+}
+
+beforeAll(() => {
+  Element.prototype.getBoundingClientRect = measureLaidOutBoard;
+  Element.prototype.setPointerCapture = ignorePointerCapture;
+});
+
+function toClient(view: SeatView, position: Point): Point {
+  const { bounds } = composeBoardScene({
+    view,
+    seatColours: [],
+    shownTypes: null,
+    movingFrom: null,
+  }).layout;
+  const fit = computeFit(bounds, VIEWPORT);
+  return {
+    x: fit.offsetX + (position.x - bounds.left) * fit.pixelsPerUnit,
+    y: fit.offsetY + (position.y - bounds.top) * fit.pixelsPerUnit,
+  };
+}
+
+function dispatchPointer(type: string, client: Point, pointerId = 1): void {
+  const event = new MouseEvent(type, { bubbles: true, clientX: client.x, clientY: client.y });
+  Object.defineProperty(event, 'pointerId', { value: pointerId });
+  act(() => {
+    document.querySelector('svg[role=group]')?.dispatchEvent(event);
+  });
+}
+
+function tap(client: Point): void {
+  dispatchPointer('pointerdown', client);
+  dispatchPointer('pointerup', client);
+}
+
+function readViewBox(): string | null | undefined {
+  return document.querySelector('svg[role=group]')?.getAttribute('viewBox');
+}
+
+// @FollowsBlueprint test-component-render
+describe('Board', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    await i18next.changeLanguage('en');
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  function render(view: SeatView, onAction = vi.fn(), onChoice = vi.fn()) {
+    act(() => root.render(<Board view={view} onAction={onAction} onChoice={onChoice} />));
+    return { onAction, onChoice };
+  }
+
+  it('draws every land tile, its number token, the ports and the robber, with no text but numbers', () => {
+    const view = buildFixtureView('base', 'midgame');
+    render(view);
+    expect(document.querySelector('svg[role=group]')?.getAttribute('aria-label')).toBe(
+      'Game board',
+    );
+    expect(document.querySelectorAll('[data-tile]')).toHaveLength(19);
+    expect(document.querySelectorAll('[data-token]')).toHaveLength(18);
+    expect(document.querySelectorAll('[data-port]')).toHaveLength(view.board.ports.length);
+    expect(document.querySelectorAll('[data-blocker]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-building]')).toHaveLength(view.buildings.length);
+    expect(document.querySelectorAll('[data-road]')).toHaveLength(view.roads.length);
+    const words = [...document.querySelectorAll('text')].map((text) => text.textContent);
+    expect(words.every((word) => /^[\d:]+$/.test(word))).toBe(true);
+  });
+
+  it('shows the settlement spots with their harvest score and plays the one a tap lands near', () => {
+    const view = buildFixtureView('base', 'setup');
+    const { onAction } = render(view);
+    expect(document.querySelectorAll('[data-hint=best]')).toHaveLength(3);
+    const best = view.harvestHints.find((hint) => hint.isBest);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const spot = scene.targets.hints.find((placed) => placed.hint.vertex === best?.vertex);
+    const client = toClient(view, spot?.at ?? { x: 0, y: 0 });
+    tap({ x: client.x + 3, y: client.y - 2 });
+    expect(onAction).toHaveBeenCalledWith({ type: 'place-settlement', vertex: best?.vertex });
+  });
+
+  it('names each target for a screen reader and plays it from the keyboard', () => {
+    const view = buildFixtureView('base', 'setup');
+    const { onAction } = render(view);
+    const [button] = document.querySelectorAll('[role=button]');
+    expect(button?.getAttribute('aria-label')).toMatch(
+      /^Build a settlement here, Harvest score \d+$/,
+    );
+    act(() => {
+      button?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    });
+    expect(onAction).not.toHaveBeenCalled();
+    act(() => {
+      button?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves a piece in two taps, and drops the move when the source is tapped again', () => {
+    const base = buildFixtureView('base', 'setup');
+    const moves: Action[] = [
+      { type: 'move-defender', from: 1, to: 2 },
+      { type: 'move-defender', from: 1, to: 8 },
+    ];
+    const view = { ...base, harvestHints: [], legalActions: moves };
+    const { onAction } = render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const source = scene.layout.vertices.get(1) ?? { x: 0, y: 0 };
+    const destination = scene.layout.vertices.get(2) ?? { x: 0, y: 0 };
+    tap(toClient(view, source));
+    expect(document.querySelectorAll('[data-moving-from]')).toHaveLength(1);
+    expect(document.querySelectorAll('[role=button]')).toHaveLength(2);
+    tap(toClient(view, source));
+    expect(document.querySelectorAll('[data-moving-from]')).toHaveLength(0);
+    tap(toClient(view, source));
+    tap(toClient(view, destination));
+    expect(onAction).toHaveBeenCalledWith(moves[0]);
+  });
+
+  it('asks the screen to choose when one spot carries several actions', () => {
+    const base = buildFixtureView('base', 'setup');
+    const actions: Action[] = [
+      { type: 'place-city', vertex: 5 },
+      { type: 'build-city-wall', vertex: 5 },
+    ];
+    const view = { ...base, harvestHints: [], legalActions: actions };
+    const { onAction, onChoice } = render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    tap(toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 }));
+    expect(onChoice).toHaveBeenCalledWith(actions);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('zooms with the wheel, pans with a drag that plays nothing, and forgets a cancelled touch', () => {
+    const view = buildFixtureView('base', 'setup');
+    const { onAction } = render(view);
+    const whole = readViewBox();
+    act(() => {
+      document
+        .querySelector('svg[role=group]')
+        ?.dispatchEvent(
+          new WheelEvent('wheel', { bubbles: true, deltaY: -400, clientX: 187, clientY: 200 }),
+        );
+    });
+    const zoomed = readViewBox();
+    expect(zoomed).not.toBe(whole);
+    dispatchPointer('pointerdown', { x: 100, y: 200 });
+    dispatchPointer('pointermove', { x: 160, y: 200 });
+    dispatchPointer('pointerup', { x: 160, y: 200 });
+    expect(readViewBox()).not.toBe(zoomed);
+    dispatchPointer('pointerdown', { x: 100, y: 200 }, 2);
+    dispatchPointer('pointercancel', { x: 100, y: 200 }, 2);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('draws the sea, hidden tiles, ships and the pirate on a sea board, and defenders on a cities board', () => {
+    const seaView = buildFixtureView('large-sea', 'midgame');
+    render(seaView);
+    expect(document.querySelectorAll('[data-tile=sea]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-tile=hidden]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-ship]')).toHaveLength(seaView.sea?.ships.length ?? 0);
+    expect(document.querySelectorAll('[data-pirate]')).toHaveLength(
+      seaView.sea?.pirate === null ? 0 : 1,
+    );
+    const citiesView = buildFixtureView('cities', 'midgame');
+    const [city] = citiesView.buildings;
+    render({
+      ...citiesView,
+      cities:
+        citiesView.cities === null
+          ? null
+          : { ...citiesView.cities, cityWalls: [city?.vertex ?? 0] },
+    });
+    expect(document.querySelectorAll('[data-defender]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-wall]')).toHaveLength(1);
+  });
+});

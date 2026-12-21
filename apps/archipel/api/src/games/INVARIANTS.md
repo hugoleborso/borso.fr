@@ -14,6 +14,10 @@ Held by: `games.schema.test.ts` › keys a game on its invite code, so the inser
   hand of seat B.
 Held by: `api/src/play/play.controller.test.ts` › plays two seats to the end of setup, and seat A never sees the hand of seat B
 
+- A finished game has at most one rematch, opened by its host, with the same seats and
+  settings and a new map seed.
+Held by: `games.controller.test.ts` › opens one rematch of a finished game for the host, with the same seats and settings
+
 ## Seat
 
 - One seat of a game is claimed once, because the game and the seat number
@@ -32,3 +36,9 @@ Held by: `api/src/play/play.controller.test.ts` › applies one of two actions s
 
 - The server draws every outcome when it applies the record, after the rules accepted it.
 Held by: `api/src/play/record-draft.core.test.ts` › refuses before drawing when the seat may not play the action
+
+- Every outcome a record requires has a drawer on the server, in every mode.
+Held by: `api/src/play/outcome-draw.core.test.ts` › draws for every outcome the rules require of a record
+
+- A game of each mode played through HTTP stores the outcomes the server drew.
+Held by: `api/src/play/play.service.test.ts` › draws the event die, progress cards and hidden tiles in a rush with both expansions

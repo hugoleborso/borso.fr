@@ -30,6 +30,8 @@ const PROD_ERROR_REPORTING = {
   release: '0123abcd',
 };
 
+const PROD_GOOGLE_CLIENT_ID = 'prod-client.apps.googleusercontent.com';
+
 const templateByStage = new Map<string, Template>();
 
 // @FollowsBlueprint test-cdk-synth
@@ -56,7 +58,9 @@ function buildAppStackTemplate(stage: 'prod' | 'preview'): Template {
     websocketEntry: WEBSOCKET_ENTRY,
     migrationsPath: MIGRATIONS_DIR,
     cluster: clusterStack.cluster,
-    ...(stage === 'prod' ? { errorReporting: PROD_ERROR_REPORTING } : {}),
+    ...(stage === 'prod'
+      ? { errorReporting: PROD_ERROR_REPORTING, googleClientId: PROD_GOOGLE_CLIENT_ID }
+      : {}),
   });
   return Template.fromStack(stack);
 }
@@ -191,6 +195,35 @@ describe('archipel app stack', () => {
         PolicyDocument: Match.objectLike({
           Statement: Match.arrayWith([
             Match.objectLike({ Action: MANAGE_CONNECTIONS_ACTION, Effect: 'Allow' }),
+          ]),
+        }),
+      }),
+    );
+  });
+
+  it('hands the API the site origin passkeys and account links use, and the account sender', () => {
+    expect(readApiFunctionVariables(synthAppStack('prod'))).toMatchObject({
+      WEBAUTHN_RELYING_PARTY_ID: PROD_DOMAIN,
+      WEBAUTHN_ORIGIN: `https://${PROD_DOMAIN}`,
+      ACCOUNT_EMAIL_SENDER: 'Archipel <compte@archipel.borso.fr>',
+      GOOGLE_CLIENT_ID: PROD_GOOGLE_CLIENT_ID,
+    });
+    const preview = readApiFunctionVariables(synthAppStack('preview'));
+    expect(preview.WEBAUTHN_ORIGIN).toContain('archipel');
+    expect(preview).not.toHaveProperty('GOOGLE_CLIENT_ID');
+  });
+
+  it('lets the HTTP API send account e-mail from the archipel.borso.fr identity only', () => {
+    synthAppStack('prod').hasResourceProperties(
+      'AWS::IAM::Policy',
+      Match.objectLike({
+        PolicyDocument: Match.objectLike({
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Action: 'ses:SendEmail',
+              Effect: 'Allow',
+              Resource: 'arn:aws:ses:eu-west-3:123456789012:identity/archipel.borso.fr',
+            }),
           ]),
         }),
       }),

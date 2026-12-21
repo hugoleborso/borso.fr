@@ -1,0 +1,27 @@
+{
+  "board": {
+    "label": "Plateau de jeu",
+    "portRate": "{{rate}}:1",
+    "moveTo": "Déplacer ici",
+    "harvestHint": "Score de récolte {{score}}",
+    "target": {
+      "place-settlement": "Fonder une colonie ici",
+      "place-city": "Changer cette colonie en ville",
+      "build-city-wall": "Bâtir un rempart ici",
+      "build-defender": "Lever un défenseur ici",
+      "activate-defender": "Armer ce défenseur",
+      "promote-defender": "Promouvoir ce défenseur",
+      "choose-pillaged-city": "Laisser les barbares piller cette ville",
+      "remove-defender": "Retirer ce défenseur",
+      "place-deserted-defender": "Placer le déserteur ici",
+      "chase-blocker": "Chasser le voleur avec ce défenseur",
+      "relocate-defender": "Replacer le défenseur chassé ici",
+      "place-road": "Construire une route ici",
+      "place-ship": "Construire un bateau ici",
+      "move-blocker": "Déplacer le voleur ici",
+      "move-ship": "Déplacer ce bateau",
+      "move-defender": "Déplacer ce défenseur",
+      "displace-defender": "Chasser un défenseur avec celui-ci"
+    }
+  }
+}

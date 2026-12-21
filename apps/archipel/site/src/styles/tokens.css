@@ -1,24 +1,188 @@
 @import 'tailwindcss';
+@import '@fontsource/bree-serif/latin-400.css';
+@import '@fontsource/bree-serif/latin-ext-400.css';
 
-@theme {
-  --color-oak: #7a4e2d;
-  --color-oak-deep: #4f3019;
-  --color-parchment: #f2e6c9;
-  --color-ink: #2b2118;
-  --color-muted: #5e4a36;
-  --color-sea: #3e6f8e;
+@theme static {
+  --color-oak: #a5703e;
+  --color-oak-light: #b07a45;
+  --color-oak-deep: #9a6635;
+  --color-oak-grain-dark: rgb(60 30 8 / 0.1);
+  --color-oak-grain-light: rgb(255 236 200 / 0.08);
+  --color-parchment: #f6ebd0;
+  --color-parchment-light: #fcf4df;
+  --color-parchment-deep: #f2e5c4;
+  --color-parchment-off: #e3d4b1;
+  --color-parchment-edge: #7a5530;
+  --color-parchment-drop: #5a3a1c;
+  --color-card-stock: #f8eed6;
+  --color-ink: #33210f;
+  --color-ink-soft: #694a28;
+  --color-muted: #694a28;
+  --color-ink-chip: #4a3018;
+  --color-on-dark: #fff6e0;
+  --color-gold: #f2c14e;
+  --color-gold-deep: #b8860b;
+  --color-gold-ink: #2e1e00;
+  --color-gold-light: #fff6cc;
+  --color-yes: #3e8a2a;
+  --color-yes-edge: #22501a;
+  --color-no: #b8352a;
+  --color-no-edge: #6e1a12;
+
+  --color-sea: #5e9ea3;
+  --color-sea-deep: #4a868b;
+  --color-sea-wave: #7fb8bb;
+  --color-sea-tile: #3e7c83;
+  --color-sea-tile-edge: #a9d3d4;
+  --color-sea-tile-wave: #bfe2e2;
+  --color-frame-wood: #6b4422;
+  --color-frame-wood-light: #a57444;
+  --color-sand: #ebd49c;
+  --color-sand-deep: #b9965a;
+  --color-wake: #1f3f44;
+
+  --color-tile-wood: #5e8e5a;
+  --color-tile-wood-side: #4e7c44;
+  --color-tile-wood-edge: #80a177;
+  --color-tile-brick: #b3775f;
+  --color-tile-brick-side: #9d5b41;
+  --color-tile-brick-edge: #cd9479;
+  --color-tile-wheat: #c7a963;
+  --color-tile-wheat-side: #ad8c43;
+  --color-tile-wheat-edge: #d9c184;
+  --color-tile-wool: #a3b773;
+  --color-tile-wool-side: #829d52;
+  --color-tile-wool-edge: #becf93;
+  --color-tile-ore: #88919b;
+  --color-tile-ore-side: #6a747f;
+  --color-tile-ore-edge: #a4acb6;
+  --color-tile-desert: #cebf96;
+  --color-tile-desert-side: #a89977;
+  --color-tile-desert-edge: #ddcea6;
+  --color-tile-gold: #d9a92e;
+  --color-tile-gold-side: #a87d1c;
+  --color-tile-gold-edge: #f2d27a;
+  --color-tile-hidden: #5b4a3a;
+  --color-tile-hidden-ink: #e6d7b8;
+
+  --color-token-face: #f3e8ce;
+  --color-token-ink: #4a3520;
+  --color-token-red: #a8261a;
+
+  --color-piece-outline: #2a1808;
+  --color-piece-outline-on-dark: #eadfc6;
+  --color-piece-keyline: #fff6e0;
+  --color-piece-shadow: #1a0e04;
+  --color-blocker: #3b2c20;
+  --color-blocker-lit: #5c4636;
+  --color-pirate: #3b2a1a;
+  --color-pirate-ink: #e8d9c0;
+  --color-city-wall: #8d98aa;
+
+  --color-player-red: #d7191c;
+  --color-player-red-edge: #2a1808;
+  --color-player-blue: #1e5bff;
+  --color-player-blue-edge: #2a1808;
+  --color-player-white: #f7f5f0;
+  --color-player-white-edge: #2a1808;
+  --color-player-orange: #ff8a00;
+  --color-player-orange-edge: #2a1808;
+  --color-player-pink: #ff7ad9;
+  --color-player-pink-edge: #2a1808;
+  --color-player-black: #1e1e26;
+  --color-player-black-edge: #eadfc6;
+  --color-player-black-body: #3a3a48;
 
   --font-display: 'Bree Serif', 'Georgia', serif;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Bree Serif', 'Georgia', serif;
 
   --radius-panel: 6px;
   --radius-card: 4px;
   --radius-chip: 3px;
 
-  --shadow-panel: 0 4px 12px rgb(0 0 0 / 0.35);
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.4;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.3;
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.15;
+
+  --shadow-panel:
+    inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 0 var(--color-parchment-drop),
+    0 4px 8px rgb(40 20 4 / 0.35);
+  --shadow-frame: 0 3px 0 #3e2410, 0 6px 14px rgb(40 20 4 / 0.45);
 }
 
 @utility bg-table {
   background-color: var(--color-oak);
-  background-image: linear-gradient(160deg, var(--color-oak), var(--color-oak-deep));
+  background-image:
+    repeating-linear-gradient(
+      91deg,
+      transparent 0 9px,
+      var(--color-oak-grain-dark) 9px 11px,
+      transparent 11px 27px,
+      var(--color-oak-grain-light) 27px 29px,
+      transparent 29px 43px
+    ),
+    linear-gradient(180deg, var(--color-oak-light) 0%, var(--color-oak-deep) 100%);
+}
+
+@utility bg-parchment {
+  background-color: var(--color-parchment);
+  background-image: linear-gradient(
+    180deg,
+    var(--color-parchment-light) 0%,
+    var(--color-parchment-deep) 100%
+  );
+}
+
+@utility bg-sea-frame {
+  background-color: var(--color-sea);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='36'%3E%3Cpath d='M3 12q6-5.4 12 0t12 0M30 30q6-5.4 12 0t12 0' fill='none' stroke='%237fb8bb' stroke-width='2.1' stroke-linecap='round' opacity='0.7'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 50%, var(--color-sea) 50%, var(--color-sea-deep) 100%);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+@utility game-surface {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+    background-color: var(--color-oak-deep);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-display);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
 }

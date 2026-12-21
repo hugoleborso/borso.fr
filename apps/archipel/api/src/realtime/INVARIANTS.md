@@ -13,6 +13,17 @@ Held by: `socket.service.test.ts` › pushes each connected viewer its own view 
 - A connection is closed with the moment it closed and its row is kept, never deleted.
 Held by: `socket.service.test.ts` › closes a connection with a date and keeps its row
 
+- A connection the gateway reports gone is closed like a disconnect, so it opens the absence
+  of its seat.
+Held by: `socket.service.test.ts` › closes a connection the gateway reports gone and opens the absence of its seat
+
+- A quick reaction from a seat or a spectator is pushed to every connection and never stored.
+Held by: `socket.service.test.ts` › pushes a quick reaction from a seat or a spectator to the table, and drops a flood
+
+- When the host's last connection closes, the host passes to the connected human who claimed
+  a seat first.
+Held by: `socket.service.test.ts` › hands the host to the oldest connected human when the host leaves
+
 ## Absence
 
 - An absence opens when the last connection of a seat in a live game closes, and ends when

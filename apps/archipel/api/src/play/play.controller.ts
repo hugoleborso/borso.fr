@@ -1,14 +1,23 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { readPlayerToken, requirePlayerToken } from '../games/player-token.middleware';
-import { advanceSchema, joinCodeParamSchema, playActionSchema } from './play.schema';
+import {
+  advanceSchema,
+  joinCodeParamSchema,
+  playActionSchema,
+  reactionSchema,
+} from './play.schema';
 import {
   advanceGame,
   playAction,
   refuseInvalidInput,
+  resumeSeat,
   selectAnswerStatus,
   startGame,
 } from './play.service';
+import { sendReaction } from './reaction.service';
+
+const NO_CONTENT = 204;
 
 // @FollowsBlueprint controller-dispatch
 export function buildPlayRouter() {
@@ -48,6 +57,25 @@ export function buildPlayRouter() {
         const { revisionSeen } = context.req.valid('json');
         const answer = await advanceGame(code, readPlayerToken(context), revisionSeen, new Date());
         return context.json(answer);
+      },
+    )
+    .post(
+      '/:code/resume',
+      zValidator('param', joinCodeParamSchema, refuseInvalidInput),
+      async (context) => {
+        const { code } = context.req.valid('param');
+        const answer = await resumeSeat(code, requirePlayerToken(context), new Date());
+        return context.json(answer, selectAnswerStatus(answer));
+      },
+    )
+    .post(
+      '/:code/reactions',
+      zValidator('param', joinCodeParamSchema, refuseInvalidInput),
+      zValidator('json', reactionSchema, refuseInvalidInput),
+      async (context) => {
+        const { code } = context.req.valid('param');
+        await sendReaction(code, readPlayerToken(context), context.req.valid('json'), new Date());
+        return context.body(null, NO_CONTENT);
       },
     );
 }

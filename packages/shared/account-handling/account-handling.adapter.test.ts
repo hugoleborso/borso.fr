@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   type AccountHandlingOptions,
   buildOAuthServerPlugin,
+  buildAnonymousPlugin,
   buildPasskeyPlugin,
   buildUsernamePlugin,
   createAccountHandling,
@@ -152,5 +153,14 @@ describe('the plugin builders', () => {
     expect(passkeyPlugin.options?.rpID).toBe('pragma.example');
     expect(oauthServerPlugin.id).toBe('oauth-provider');
     expect(oauthServerPlugin.options.scopes).toEqual(['pragma', 'offline_access']);
+  });
+
+  it('builds the anonymous plugin with the placeholder domain the app names', () => {
+    const anonymousPlugin = buildAnonymousPlugin({
+      placeholderEmailDomain: 'guest.archipel.invalid',
+      onLink: async () => await Promise.resolve(),
+    });
+    expect(anonymousPlugin.id).toBe('anonymous');
+    expect(anonymousPlugin.options?.emailDomainName).toBe('guest.archipel.invalid');
   });
 });

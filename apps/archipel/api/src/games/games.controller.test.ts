@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { listTokenHashes, truncateAllTables } from '../../../test/database-utils';
+import { z } from 'zod';
+import {
+  finishGame,
+  listTokenHashes,
+  readGameRow,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import {
   CLASSIC_SETTINGS,
   hostAGame,
@@ -160,5 +166,49 @@ describe('games controller (back-e2e)', () => {
     const response = await request('GET', `/api/games/${hosted.code}/replay`);
     expect(response.status).toBe(409);
     expect(await readError(response)).toBe('not-finished');
+  });
+
+  it('opens one rematch of a finished game for the host, with the same seats and settings', async () => {
+    const hosted = await hostAGame({
+      settings: { ...CLASSIC_SETTINGS, seatCount: 3 },
+      bots: [{ seat: 2, ...BOT }],
+    });
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const [hostToken, guestToken] = [readSeatToken(hosted), readSeatToken(joined)];
+    const early = await request('POST', `/api/games/${hosted.code}/rematch`, { token: hostToken });
+    expect(early.status).toBe(409);
+    expect(await readError(early)).toBe('not-finished');
+    await finishGame(hosted.code);
+    const guest = await request('POST', `/api/games/${hosted.code}/rematch`, { token: guestToken });
+    expect(guest.status).toBe(403);
+    expect(await readError(guest)).toBe('not-host');
+    const codeSchema = z.object({ code: z.string() });
+    const [first, second] = await Promise.all(
+      [0, 1].map(
+        async () =>
+          await request('POST', `/api/games/${hosted.code}/rematch`, { token: hostToken }),
+      ),
+    );
+    expect([first?.status, second?.status]).toStrictEqual([201, 201]);
+    const firstCode = codeSchema.parse(await first?.json()).code;
+    expect(codeSchema.parse(await second?.json()).code).toBe(firstCode);
+    expect(firstCode).not.toBe(hosted.code);
+    const rematch = await readGameView(firstCode, guestToken);
+    expect(rematch.status).toBe('lobby');
+    expect(rematch.view.viewer).toStrictEqual({ kind: 'seat', seat: 1 });
+    expect(rematch.table.map((seat) => [seat.seat, seat.kind, seat.nickname])).toStrictEqual([
+      [0, 'human', 'Ada'],
+      [1, 'human', 'Bob'],
+      [2, 'bot', ''],
+    ]);
+    const [before, after] = await Promise.all([readGameRow(hosted.code), readGameRow(firstCode)]);
+    const withoutSeed = (settings: string): unknown => ({
+      ...z.looseObject({}).parse(JSON.parse(settings)),
+      mapSeed: null,
+    });
+    expect(withoutSeed(after.settings)).toStrictEqual(withoutSeed(before.settings));
+    expect(after.hostSeat).toBe(before.hostSeat);
+    expect(after.mapSeed).not.toBe(before.mapSeed);
+    expect((await readGameView(hosted.code)).rematchCode).toBe(firstCode);
   });
 });

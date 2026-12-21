@@ -43,6 +43,7 @@ const answerSchema = z.object({
   code: z.string(),
   status: z.enum(['lobby', 'live', 'finished']),
   hostSeat: seatIndexSchema,
+  rematchCode: z.string().nullable(),
   table: z.array(tableSeatSchema),
   view: viewSchema,
   log: z.array(recordSchema),

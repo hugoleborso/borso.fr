@@ -1,8 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HomeScreen } from './components/organisms/HomeScreen';
+import { EntryScreen } from './components/organisms/EntryScreen';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
+import { registerServiceWorker } from './sw/service-worker.setup';
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');
@@ -12,6 +13,8 @@ if (rootElement === null) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <HomeScreen />
+    <EntryScreen />
   </StrictMode>,
 );
+
+registerServiceWorker();

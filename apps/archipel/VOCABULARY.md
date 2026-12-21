@@ -27,7 +27,7 @@ Lives in: `api/src/games/`
 
 Invariants: `api/src/games/INVARIANTS.md`
 
-- Code: `gameTable`, `GameState`, `GameSettings`, `GameStatus`
+- Code: `gameTable`, `GameState`, `GameSettings`, `GameStatus`, `rematchCode`, `startRematch`
 
 ## Seat
 
@@ -43,6 +43,36 @@ Invariants: `api/src/games/INVARIANTS.md`
 - Code: `seatTable`, `SeatState`, `SeatIndex`, `SeatController`
 
 Often confused with **player**, the person or account behind a human seat.
+
+## Player
+
+The person behind human seats, kept across games. Code stores a player as
+one `auth_user` row. A player is a guest until they keep the identity with
+Google, a passkey, or an e-mail and a password. The profile holds a nickname
+and a favourite colour.
+
+Lives in: `api/src/accounts/`, `site/src/components/organisms/account/`
+
+Invariants: `api/src/accounts/INVARIANTS.md`
+
+- Code: `authUserTable`, `PlayerView`, `SignInMethod`, `seat.player_id`
+
+Often confused with **seat**, one place at one game's table.
+
+## Guest
+
+A player who has not kept the identity yet, called Invité in French. The API
+creates one when a stranger takes a seat or asks for a passkey. It lives on
+one phone through its session cookie, and its address is a placeholder no
+screen shows.
+
+Lives in: `api/src/accounts/`
+
+Invariants: `api/src/accounts/INVARIANTS.md`
+
+- Code: `isAnonymous`, `isGuest`, `GUEST_EMAIL_DOMAIN`
+
+Often confused with a **stranger**, a browser with no session at all.
 
 ## Action
 
@@ -80,7 +110,7 @@ Lives in: `domain/action.types.ts`, `domain/rules/`
 
 Invariants: `domain/rules/INVARIANTS.md`
 
-- Code: `RandomOutcome`, `requireOutcome`, `reduceAll`
+- Code: `RandomOutcome`, `requireOutcome`, `reduceAll`, `drawOutcome`
 
 ## Revision
 
@@ -163,9 +193,11 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 A quick reaction a seat or a spectator sends to the table, pushed and never
 stored. It is the only way players talk.
 
-Lives in: `domain/views/`
+Lives in: `domain/views/`, `api/src/play/`
 
-- Code: `Reaction`, `REACTIONS`
+Invariants: `api/src/play/INVARIANTS.md`
+
+- Code: `Reaction`, `REACTIONS`, `sendReaction`, `admitReaction`
 
 ## Deadline
 
@@ -173,7 +205,11 @@ A moment at which work falls due without a tap: the rush roll, a bot's move,
 a takeover, the end of a build window, a turn timer, an offer that expires.
 A connected phone wakes the server when one passes.
 
-Lives in: `domain/game-state.types.ts`
+Lives in: `domain/game-state.types.ts`, `api/src/play/`
+
+Invariants: `api/src/play/INVARIANTS.md`
+
+- Code: `Deadline`, `selectDueWork`, `listScheduledDeadlines`, `BOT_THINK_MILLISECONDS`
 
 ## Absence
 
@@ -191,7 +227,11 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 A bot playing a human seat, because the human is absent or let a turn timer
 run out. The human takes the seat back with one tap.
 
-Lives in: `domain/game-state.types.ts`
+Lives in: `domain/game-state.types.ts`, `api/src/play/`
+
+Invariants: `api/src/play/INVARIANTS.md`
+
+- Code: `SeatController`, `TAKEOVER_GRACE_MILLISECONDS`, `TAKEOVER_BOT_PROFILE`, `selectResumption`
 
 ## Group
 
@@ -611,6 +651,71 @@ The piece a progress card places on a tile, giving its owner a point and a
 better rate for that tile's resource.
 
 Lives in: `domain/cities/`
+
+## Bot
+
+A program that plays a seat, at one of four levels and in one of three styles.
+It decides from its own seat view only, and every move it returns is one the
+rules allow. Débutant plays at random, Amateur plays the move of best greedy
+value, and Confirmé and Expert play as Amateur until they get their own policy.
+
+Lives in: `api/src/bots/`
+
+Invariants: `api/src/bots/INVARIANTS.md`
+
+- Code: `decideBotAction`, `BotPolicy`, `chooseBeginnerMove`, `chooseCasualMove`, `BEGINNER_WEIGHTS`, `STYLE_WEIGHTS`
+
+Often confused with a **takeover**, which is a bot playing a human seat for a while.
+
+## Greedy value
+
+How good a position looks to a bot: ten per victory point, plus its
+production, its reach, its cards and how close it is to its next build, minus
+the average production of its opponents. An Amateur plays the move that raises
+it most.
+
+Lives in: `api/src/bots/`
+
+Invariants: `api/src/bots/INVARIANTS.md`
+
+- Code: `scoreGreedyValue`, `scoreSpot`, `BotPosition`, `readPosition`, `projectAction`
+
+## Board target
+
+A place on the board where the seat may act now: a corner, an edge or a
+tile that one or more legal actions name. The board draws it and reports
+the action a tap on it chooses. It never decides a rule itself.
+
+Lives in: `site/src/lib/board/`
+
+- Code: `BoardTarget`, `listBoardTargets`, `decideTap`
+
+## Port coin
+
+How the board draws a port: a round ship coin at sea beside its two
+corners, with a wake to each corner and a tag giving its rate.
+
+Lives in: `site/src/lib/board/`
+
+- Code: `placePortCoin`, `PortCoin`
+
+## Seat paint
+
+The wood colour the board paints a seat's settlements, cities, roads and
+ships with. Colour alone tells the seats apart on the board.
+
+Lives in: `site/src/styles/`
+
+- Code: `SeatPaint`, `paintPlayerColour`, `selectSeatColour`
+
+## Camera
+
+The part of the board the screen shows. It starts on the whole board, and
+the player pinches or scrolls to zoom up to three times and drags to pan.
+
+Lives in: `site/src/components/organisms/`
+
+- Code: `Camera`, `useBoardCamera`, `frameWholeBoard`
 
 ## Words we do not use
 

@@ -34,7 +34,9 @@ export type LiveMessage =
       readonly kind: 'presence';
       readonly connectedSeats: readonly SeatIndex[];
       readonly absences: readonly SeatAbsence[];
+      readonly hostSeat: SeatIndex;
     }
+  | { readonly kind: 'rematch'; readonly code: string }
   | {
       readonly kind: 'reaction';
       readonly from: SeatIndex | null;

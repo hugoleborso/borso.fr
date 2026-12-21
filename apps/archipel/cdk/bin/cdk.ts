@@ -34,6 +34,11 @@ function readOptionalSetting(name: string): string | undefined {
   return value === undefined || value === '' ? undefined : value;
 }
 
+function readStageContext(name: string): string | undefined {
+  const value: unknown = app.node.tryGetContext(`${name}:${stage}`);
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
 const errorReportingDsn = readOptionalSetting('ARCHIPEL_SENTRY_DSN');
 const release = readOptionalSetting('GITHUB_SHA');
 
@@ -44,6 +49,7 @@ const clusterStackName = `${APP_SLUG}-cluster`;
 
 const app = new App();
 const env = { account, region: REGION };
+const googleClientId = readStageContext('googleClientId');
 
 const clusterStack = new DsqlClusterStack(app, clusterStackName, { app: APP_SLUG, env });
 
@@ -59,6 +65,7 @@ buildArchipelAppStack({
   websocketEntry: WEBSOCKET_ENTRY,
   migrationsPath: MIGRATIONS_PATH,
   cluster: clusterStack.cluster,
+  ...(googleClientId === undefined ? {} : { googleClientId }),
   ...(errorReportingDsn === undefined
     ? {}
     : {

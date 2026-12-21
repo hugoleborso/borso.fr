@@ -12,6 +12,7 @@ import {
   appendToLoaded,
   applyEntry,
   type DraftContext,
+  reuseLoaded,
   selectGameStatus,
 } from './record-draft.core';
 
@@ -110,7 +111,14 @@ describe('appendToLoaded', () => {
   it('adds the record and carries the new revision and status', () => {
     const lobby = makeLobby();
     const loaded: LoadedGame = {
-      game: { code: 'ABCDE', status: 'lobby', revision: 0, hostSeat: 0, settings: lobby.settings },
+      game: {
+        code: 'ABCDE',
+        status: 'lobby',
+        revision: 0,
+        hostSeat: 0,
+        settings: lobby.settings,
+        rematchCode: null,
+      },
       records: [],
       state: lobby,
     };
@@ -121,5 +129,28 @@ describe('appendToLoaded', () => {
       records: [record],
       state: main,
     });
+  });
+});
+
+describe('reuseLoaded', () => {
+  const lobby = makeLobby();
+  const game = {
+    code: 'ABCDE',
+    status: 'lobby',
+    revision: 0,
+    hostSeat: 0,
+    settings: lobby.settings,
+    rematchCode: null,
+  } as const;
+  const loaded: LoadedGame = { game, records: [], state: lobby };
+
+  it('keeps the state an earlier commit of the request loaded while the revision has not moved', () => {
+    const moved = { ...game, hostSeat: 1 };
+    expect(reuseLoaded(loaded, moved)).toStrictEqual({ ...loaded, game: moved });
+  });
+
+  it('asks for a fresh load when another request appended a record, or nothing was loaded', () => {
+    expect(reuseLoaded(loaded, { ...game, revision: 1 })).toBeNull();
+    expect(reuseLoaded(null, game)).toBeNull();
   });
 });

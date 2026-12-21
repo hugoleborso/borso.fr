@@ -1,79 +1,324 @@
-import type { Deadline, GameState } from '@domain/game-state.types';
-import { MOMENT, changeSeat, makeMainPhase } from '@domain/rules/game-fixture.test-utils';
+import type { SeatIndex } from '@domain/game-settings.types';
+import type { Deadline, GameState, SeatController, TradeOffer } from '@domain/game-state.types';
+import { changeSeat, makeMainPhase, MOMENT } from '@domain/rules/game-fixture.test-utils';
+import { makeRushGame } from '@domain/rush/rush-fixture.test-utils';
 import { describe, expect, it } from 'vitest';
-import { selectDueEvent } from './due-work.core';
+import {
+  BOT_THINK_MILLISECONDS,
+  type DueContext,
+  isBotDriven,
+  isFrozen,
+  listOwingSeats,
+  listScheduledDeadlines,
+  type Presence,
+  selectDueWork,
+  selectResumption,
+  selectReturnResumption,
+  TAKEOVER_GRACE_MILLISECONDS,
+  withScheduledDeadlines,
+} from './due-work.core';
 
 const NOW = new Date(MOMENT);
 const EARLIER = '2026-12-20T09:59:00.000Z';
 const EARLIEST = '2026-12-20T09:58:00.000Z';
 const LATER = '2026-12-20T10:00:00.001Z';
+const BOT: SeatController = { kind: 'bot', profile: { level: 'casual', style: 'builder' } };
+const ABSENT: SeatController = { kind: 'taken-over', reason: 'absent', since: EARLIER };
+const TIMED_OUT: SeatController = { kind: 'taken-over', reason: 'turn-timer', since: EARLIER };
+const CONNECTED: Presence = { connectedSeats: [0], absences: [], callerSeat: null };
+
+function shift(moment: string, milliseconds: number): string {
+  return new Date(Date.parse(moment) + milliseconds).toISOString();
+}
 
 function withDeadlines(deadlines: readonly Deadline[], state = makeMainPhase()): GameState {
   return { ...state, deadlines };
 }
 
+function controlledBy(state: GameState, seat: SeatIndex, controller: SeatController): GameState {
+  return changeSeat(state, seat, { controller });
+}
+
+function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
+  return {
+    id: 4,
+    from: 0,
+    give: { wood: 1 },
+    receive: { ore: 1 },
+    recipients: [1, 2],
+    answers: [],
+    expiresAt: null,
+    ...change,
+  };
+}
+
+function inSetup(seat: SeatIndex): GameState {
+  return {
+    ...makeMainPhase(),
+    phase: 'setup',
+    turn: null,
+    setup: { order: [seat, 0], step: 0, awaiting: 'settlement', lastBuilding: null },
+  };
+}
+
+function context(change: Partial<DueContext> = {}): DueContext {
+  return { presence: CONNECTED, lastRecordAt: null, now: NOW, isChainingBots: false, ...change };
+}
+
 // @FollowsBlueprint test-pure-unit
-describe('selectDueEvent', () => {
-  it('closes a build window whose deadline is due, including one due this very moment', () => {
-    expect(
-      selectDueEvent(withDeadlines([{ kind: 'build-window', seat: 2, at: MOMENT }]), NOW),
-    ).toStrictEqual({ type: 'build-window-closed', seat: 2 });
+describe('listOwingSeats', () => {
+  it('owes nothing in the lobby or once the game is finished', () => {
+    expect(listOwingSeats({ ...makeMainPhase(), phase: 'lobby' })).toStrictEqual([]);
+    expect(listOwingSeats({ ...makeMainPhase(), phase: 'finished' })).toStrictEqual([]);
   });
 
-  it('takes over a seat whose turn timer ran out', () => {
-    expect(
-      selectDueEvent(withDeadlines([{ kind: 'turn-timer', seat: 1, at: EARLIER }]), NOW),
-    ).toStrictEqual({ type: 'seat-taken-over', seat: 1, reason: 'turn-timer' });
+  it('awaits the seat placing in setup and the seat whose turn it is', () => {
+    expect(listOwingSeats(inSetup(2))).toStrictEqual([2]);
+    expect(listOwingSeats(makeMainPhase(3))).toStrictEqual([3]);
+    expect(listOwingSeats({ ...makeMainPhase(1), phase: 'roll' })).toStrictEqual([1]);
   });
 
-  it('skips a turn timer for a seat already taken over', () => {
-    const takenOver = changeSeat(makeMainPhase(), 1, {
-      controller: { kind: 'taken-over', reason: 'absent', since: EARLIER },
-    });
-    expect(
-      selectDueEvent(withDeadlines([{ kind: 'turn-timer', seat: 1, at: EARLIER }], takenOver), NOW),
-    ).toBeNull();
+  it('awaits every seat still free to build in a build window', () => {
+    const state: GameState = {
+      ...makeMainPhase(),
+      phase: 'build-window',
+      turn: { seat: 0, number: 1, hasRolled: true, buildWindow: { seat: 0, remaining: [2, 3] } },
+    };
+    expect(listOwingSeats(state)).toStrictEqual([2, 3]);
   });
 
-  it('leaves the deadlines of later slices and the future alone', () => {
-    expect(
-      selectDueEvent(
-        withDeadlines([
-          { kind: 'rush-roll', at: EARLIER },
-          { kind: 'build-window', seat: 0, at: LATER },
-        ]),
-        NOW,
-      ),
-    ).toBeNull();
+  it('awaits only the seats owing a decision while the game waits for decisions', () => {
+    const state: GameState = {
+      ...makeMainPhase(0),
+      phase: 'awaiting-decisions',
+      pending: [
+        { kind: 'discard', seat: 2, count: 4 },
+        { kind: 'discard', seat: 1, count: 4 },
+        { kind: 'discard', seat: 2, count: 4 },
+      ],
+    };
+    expect(listOwingSeats(state)).toStrictEqual([2, 1]);
   });
 
-  it('fires the earliest due deadline first', () => {
-    expect(
-      selectDueEvent(
-        withDeadlines([
-          { kind: 'build-window', seat: 0, at: EARLIER },
-          { kind: 'turn-timer', seat: 3, at: EARLIEST },
-        ]),
-        NOW,
-      ),
-    ).toStrictEqual({ type: 'seat-taken-over', seat: 3, reason: 'turn-timer' });
+  it('awaits every seat that has not voted done in a live rush, and none while it pauses', () => {
+    const rush = makeRushGame();
+    expect(listOwingSeats(rush)).toStrictEqual([0, 1, 2, 3]);
+    expect(listOwingSeats({ ...rush, rush: { ...rush.rush, votedDone: [1, 3] } })).toStrictEqual([
+      0, 2,
+    ]);
+    expect(listOwingSeats({ ...rush, phase: 'rush-paused' })).toStrictEqual([]);
   });
 
-  it('moves past a skipped deadline to the next due one', () => {
-    const takenOver = changeSeat(makeMainPhase(), 3, {
-      controller: { kind: 'taken-over', reason: 'absent', since: EARLIEST },
-    });
-    expect(
-      selectDueEvent(
-        withDeadlines(
-          [
-            { kind: 'build-window', seat: 0, at: EARLIER },
-            { kind: 'turn-timer', seat: 3, at: EARLIEST },
+  it('awaits the recipients who have not answered an offer, then its author', () => {
+    const asked = { ...makeMainPhase(0), trades: [makeOffer()] };
+    expect(listOwingSeats(asked)).toStrictEqual([1, 2, 0]);
+    const answered = {
+      ...asked,
+      trades: [
+        makeOffer({
+          answers: [
+            { seat: 1, answer: { kind: 'accept' } },
+            { seat: 2, answer: { kind: 'refuse' } },
           ],
-          takenOver,
-        ),
-        NOW,
-      ),
-    ).toStrictEqual({ type: 'build-window-closed', seat: 0 });
+        }),
+      ],
+    };
+    expect(listOwingSeats(answered)).toStrictEqual([0]);
+    const halfAnswered = {
+      ...asked,
+      trades: [makeOffer({ answers: [{ seat: 1, answer: { kind: 'refuse' } }] })],
+    };
+    expect(listOwingSeats(halfAnswered)).toStrictEqual([2, 0]);
+    expect(listOwingSeats({ ...answered, turn: null })).toStrictEqual([0]);
+    expect(listOwingSeats({ ...asked, phase: 'roll' })).toStrictEqual([0]);
+  });
+});
+
+describe('listScheduledDeadlines', () => {
+  it('keeps the deadlines of the state in time order and drops the turn timer of a bot seat', () => {
+    const state = controlledBy(
+      withDeadlines([
+        { kind: 'build-window', seat: 0, at: LATER },
+        { kind: 'turn-timer', seat: 1, at: EARLIER },
+        { kind: 'turn-timer', seat: 2, at: EARLIEST },
+      ]),
+      1,
+      BOT,
+    );
+    expect(listScheduledDeadlines(state, [], null)).toStrictEqual([
+      { kind: 'turn-timer', seat: 2, at: EARLIEST },
+      { kind: 'build-window', seat: 0, at: LATER },
+    ]);
+  });
+
+  it('gives each seat a bot plays and the game awaits one think time after the last record', () => {
+    const state = controlledBy(
+      controlledBy({ ...makeMainPhase(1), trades: [makeOffer({ recipients: [2, 3] })] }, 1, ABSENT),
+      2,
+      BOT,
+    );
+    expect(listScheduledDeadlines(state, [], MOMENT)).toStrictEqual([
+      { kind: 'bot-due', seat: 2, at: shift(MOMENT, BOT_THINK_MILLISECONDS) },
+      { kind: 'bot-due', seat: 1, at: shift(MOMENT, BOT_THINK_MILLISECONDS) },
+    ]);
+    expect(listScheduledDeadlines(state, [], null)).toStrictEqual([]);
+  });
+
+  it('takes over an absent human seat one grace delay after it left, while the game runs', () => {
+    const state = controlledBy(makeMainPhase(3), 1, ABSENT);
+    const absences = [
+      { seat: 2, since: EARLIER },
+      { seat: 1, since: EARLIEST },
+    ];
+    expect(listScheduledDeadlines(state, absences, null)).toStrictEqual([
+      { kind: 'takeover', seat: 2, at: shift(EARLIER, TAKEOVER_GRACE_MILLISECONDS) },
+    ]);
+    expect(listScheduledDeadlines({ ...state, phase: 'lobby' }, absences, null)).toStrictEqual([]);
+    expect(listScheduledDeadlines({ ...state, phase: 'finished' }, absences, null)).toStrictEqual(
+      [],
+    );
+  });
+
+  it('expires an offer at the moment it carries', () => {
+    const state = {
+      ...makeMainPhase(),
+      phase: 'roll' as const,
+      trades: [makeOffer({ id: 7, expiresAt: LATER }), makeOffer({ id: 8 })],
+    };
+    expect(listScheduledDeadlines(state, [], null)).toStrictEqual([
+      { kind: 'trade-expiry', offer: 7, at: LATER },
+    ]);
+  });
+
+  it('writes the scheduled deadlines into the state a view is built from', () => {
+    const state = withDeadlines([{ kind: 'rush-roll', at: LATER }]);
+    expect(withScheduledDeadlines(state, [{ seat: 2, since: EARLIER }], null)).toStrictEqual({
+      ...state,
+      deadlines: [
+        { kind: 'takeover', seat: 2, at: shift(EARLIER, TAKEOVER_GRACE_MILLISECONDS) },
+        { kind: 'rush-roll', at: LATER },
+      ],
+    });
+  });
+});
+
+describe('selectDueWork', () => {
+  it('turns every due deadline into its record, earliest first, including one due this moment', () => {
+    const rush = makeRushGame();
+    const state = withDeadlines(
+      [
+        { kind: 'build-window', seat: 2, at: MOMENT },
+        { kind: 'turn-timer', seat: 1, at: EARLIER },
+        { kind: 'trade-expiry', offer: 3, at: EARLIEST },
+        { kind: 'rush-roll', at: EARLIER },
+      ],
+      { ...rush, rush: { ...rush.rush, interval: 5 }, phase: 'rush-paused' },
+    );
+    expect(selectDueWork(state, context())).toStrictEqual([
+      { kind: 'event', event: { type: 'offer-expired', offer: 3 } },
+      { kind: 'event', event: { type: 'seat-taken-over', seat: 1, reason: 'turn-timer' } },
+      { kind: 'event', event: { type: 'rush-rolled', interval: 5 } },
+      { kind: 'event', event: { type: 'build-window-closed', seat: 2 } },
+    ]);
+  });
+
+  it('rolls interval zero for a clock deadline left on a game with no rush', () => {
+    expect(
+      selectDueWork(withDeadlines([{ kind: 'rush-roll', at: EARLIER }]), context()),
+    ).toStrictEqual([{ kind: 'event', event: { type: 'rush-rolled', interval: 0 } }]);
+  });
+
+  it('leaves the deadlines still to come alone', () => {
+    expect(
+      selectDueWork(withDeadlines([{ kind: 'build-window', seat: 0, at: LATER }]), context()),
+    ).toStrictEqual([]);
+  });
+
+  it('takes over an absent seat once its grace delay has run', () => {
+    const presence: Presence = { ...CONNECTED, absences: [{ seat: 2, since: EARLIER }] };
+    expect(selectDueWork(makeMainPhase(), context({ presence }))).toStrictEqual([
+      { kind: 'event', event: { type: 'seat-taken-over', seat: 2, reason: 'absent' } },
+    ]);
+    const recent: Presence = { ...CONNECTED, absences: [{ seat: 2, since: MOMENT }] };
+    expect(selectDueWork(makeMainPhase(), context({ presence: recent }))).toStrictEqual([]);
+  });
+
+  it('lets a bot play once its think time has passed, or at once while bots are chaining', () => {
+    const state = controlledBy(makeMainPhase(1), 1, BOT);
+    const thought = shift(MOMENT, -BOT_THINK_MILLISECONDS);
+    expect(selectDueWork(state, context({ lastRecordAt: thought }))).toStrictEqual([
+      { kind: 'bot', seat: 1 },
+    ]);
+    expect(selectDueWork(state, context({ lastRecordAt: LATER }))).toStrictEqual([]);
+    expect(
+      selectDueWork(state, context({ lastRecordAt: LATER, isChainingBots: true })),
+    ).toStrictEqual([{ kind: 'bot', seat: 1 }]);
+    const waitingWindow = withDeadlines([{ kind: 'build-window', seat: 2, at: LATER }]);
+    expect(selectDueWork(waitingWindow, context({ isChainingBots: true }))).toStrictEqual([]);
+  });
+
+  it('does nothing when no human is connected and nobody seated asks', () => {
+    const state = withDeadlines([{ kind: 'build-window', seat: 2, at: EARLIER }]);
+    const nobody: Presence = { connectedSeats: [], absences: [], callerSeat: null };
+    expect(selectDueWork(state, context({ presence: nobody }))).toStrictEqual([]);
+    expect(selectDueWork(state, context({ presence: { ...nobody, callerSeat: 0 } }))).toStrictEqual(
+      [{ kind: 'event', event: { type: 'build-window-closed', seat: 2 } }],
+    );
+  });
+
+  it('gives back a seat its turn timer took once the game no longer awaits it', () => {
+    const timedOut = controlledBy(makeMainPhase(0), 1, TIMED_OUT);
+    expect(selectDueWork(timedOut, context())).toStrictEqual([
+      { kind: 'event', event: { type: 'seat-resumed', seat: 1 } },
+    ]);
+    expect(selectDueWork(controlledBy(makeMainPhase(1), 1, TIMED_OUT), context())).toStrictEqual(
+      [],
+    );
+    expect(selectDueWork({ ...timedOut, phase: 'finished' }, context())).toStrictEqual([]);
+  });
+
+  it('gives back an absent seat whose phone is connected again, and no other', () => {
+    const absent = controlledBy(controlledBy(makeMainPhase(3), 0, ABSENT), 2, ABSENT);
+    expect(selectDueWork(absent, context())).toStrictEqual([
+      { kind: 'event', event: { type: 'seat-resumed', seat: 0 } },
+    ]);
+  });
+});
+
+describe('isFrozen', () => {
+  it('freezes a game with no connected seat and no seated caller', () => {
+    expect(isFrozen({ connectedSeats: [], absences: [], callerSeat: null })).toBe(true);
+    expect(isFrozen({ connectedSeats: [1], absences: [], callerSeat: null })).toBe(false);
+    expect(isFrozen({ connectedSeats: [], absences: [], callerSeat: 0 })).toBe(false);
+  });
+});
+
+describe('isBotDriven', () => {
+  it('reads a bot and a taken over seat as played by a bot, and a human as not', () => {
+    expect(isBotDriven(BOT)).toBe(true);
+    expect(isBotDriven(ABSENT)).toBe(true);
+    expect(isBotDriven({ kind: 'human' })).toBe(false);
+  });
+});
+
+describe('selectResumption and selectReturnResumption', () => {
+  it('gives back a taken over seat during the game, whatever the reason', () => {
+    expect(selectResumption(controlledBy(makeMainPhase(), 1, TIMED_OUT), 1)).toStrictEqual({
+      type: 'seat-resumed',
+      seat: 1,
+    });
+    expect(selectResumption(makeMainPhase(), 1)).toBeNull();
+    expect(
+      selectResumption({ ...controlledBy(makeMainPhase(), 1, ABSENT), phase: 'finished' }, 1),
+    ).toBeNull();
+  });
+
+  it('gives back on return only a seat taken for its absence', () => {
+    expect(selectReturnResumption(controlledBy(makeMainPhase(), 1, ABSENT), 1)).toStrictEqual({
+      type: 'seat-resumed',
+      seat: 1,
+    });
+    expect(selectReturnResumption(controlledBy(makeMainPhase(), 1, TIMED_OUT), 1)).toBeNull();
+    expect(selectReturnResumption(makeMainPhase(), 1)).toBeNull();
   });
 });

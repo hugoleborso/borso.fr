@@ -1,11 +1,81 @@
+import type { Action, RandomOutcome, ServerEvent } from '@domain/action.types';
+import {
+  makeCitiesRollPhase,
+  withCities,
+  withImprovement,
+} from '@domain/cities/cities-fixture.test-utils';
+import { EVENT_DIE_SIDES } from '@domain/cities/cities-setup.core';
+import {
+  makeRushWith,
+  withBlockerMover,
+} from '@domain/combinations/combination-fixture.test-utils';
+import type { GameState } from '@domain/game-state.types';
 import { IllegalStateError } from '@domain/illegal-state.core';
 import { EVERY_DICE_PAIR } from '@domain/rules/dice.core';
-import { makeLobby, makeMainPhase, withHand } from '@domain/rules/game-fixture.test-utils';
+import { makeLobby, makeMainPhase, MOMENT, withHand } from '@domain/rules/game-fixture.test-utils';
+import { makeRushGame } from '@domain/rush/rush-fixture.test-utils';
+import {
+  listHiddenTiles,
+  listVerticesOfTile,
+  makeSeaMain,
+  withSea,
+} from '@domain/sea/sea-fixture.test-utils';
 import { describe, expect, it } from 'vitest';
+import { applyEntry } from './record-draft.core';
 import { drawOutcome, type PickIndex } from './outcome-draw.core';
 
 const pickFirst: PickIndex = () => 0;
 const pickLast: PickIndex = (size) => size - 1;
+const SCIENCE_SIDE = EVENT_DIE_SIDES.indexOf('science');
+const DOUBLE_ONE = 0;
+
+function pickBySize(chosen: Readonly<Record<number, number>>): PickIndex {
+  return (size) => chosen[size] ?? 0;
+}
+
+function pickInTurn(indexes: readonly number[]): PickIndex {
+  let next = 0;
+  return () => {
+    const index = indexes[next] ?? 0;
+    next += 1;
+    return index;
+  };
+}
+
+function sciencePicks(cardIndexes: readonly number[]): PickIndex {
+  return pickInTurn([DOUBLE_ONE, SCIENCE_SIDE, ...cardIndexes]);
+}
+
+function scienceRoll(): GameState {
+  return withImprovement(withImprovement(makeCitiesRollPhase(1), 1, 'science', 1), 3, 'science', 2);
+}
+
+function isAccepted(state: GameState, entry: Action | ServerEvent, pick: PickIndex): boolean {
+  const actor =
+    'roster' in entry || entry.type === 'rush-rolled'
+      ? { kind: 'clock' as const }
+      : {
+          kind: 'seat' as const,
+          seat: state.turn?.seat ?? 0,
+        };
+  return (
+    applyEntry(state, actor, entry, { revisionSeen: state.revision, at: MOMENT, pick }).kind ===
+    'applied'
+  );
+}
+
+const DOMAIN_SOURCES = import.meta.glob<string>('../../../domain/**/*.core.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+function listRequiredOutcomeKeys(): string[] {
+  const keys = Object.values(DOMAIN_SOURCES).flatMap((source) =>
+    [...source.matchAll(/requireOutcome\(context, '(\w+)'\)/gu)].map((match) => match[1] ?? ''),
+  );
+  return [...new Set(keys)].toSorted();
+}
 
 // @FollowsBlueprint test-pure-unit
 describe('drawOutcome', () => {
@@ -78,5 +148,189 @@ describe('drawOutcome', () => {
 
   it('draws nothing for an entry with no random part', () => {
     expect(drawOutcome(makeMainPhase(), { type: 'end-turn' }, pickFirst)).toBeNull();
+    expect(drawOutcome(makeMainPhase(), { type: 'seat-resumed', seat: 1 }, pickFirst)).toBeNull();
+    expect(
+      drawOutcome(
+        makeMainPhase(),
+        { type: 'seat-taken-over', seat: 1, reason: 'absent' },
+        pickLast,
+      ),
+    ).toBeNull();
+    expect(
+      drawOutcome(makeMainPhase(), { type: 'build-window-closed', seat: 1 }, pickLast),
+    ).toBeNull();
+    expect(drawOutcome(makeMainPhase(), { type: 'offer-expired', offer: 1 }, pickLast)).toBeNull();
+    expect(
+      drawOutcome(makeMainPhase(), { type: 'place-settlement', vertex: 3 }, pickLast),
+    ).toBeNull();
+  });
+
+  it('draws the event die with the dice in a cities game, and no card on a barbarian side', () => {
+    const outcome = drawOutcome(makeCitiesRollPhase(), { type: 'roll' }, pickFirst);
+    expect(outcome).toStrictEqual({ dice: EVERY_DICE_PAIR[0], eventDie: 'barbarians' });
+    expect(isAccepted(makeCitiesRollPhase(), { type: 'roll' }, pickFirst)).toBe(true);
+  });
+
+  it('draws a progress card for each seat the red die lets draw, the roller first', () => {
+    const state = scienceRoll();
+    const sizes: number[] = [];
+    const pick = sciencePicks([0, 0]);
+    const outcome = drawOutcome(state, { type: 'roll' }, (size) => {
+      sizes.push(size);
+      return pick(size);
+    });
+    expect(outcome).toStrictEqual({
+      dice: EVERY_DICE_PAIR[DOUBLE_ONE],
+      eventDie: 'science',
+      progressCards: [
+        { seat: 1, card: 'free-city-wall' },
+        { seat: 3, card: 'double-wheat' },
+      ],
+    });
+    const deckSize = Object.values(state.cities?.progressDecks.science ?? {}).reduce(
+      (total, count) => total + count,
+      0,
+    );
+    expect(sizes).toStrictEqual([
+      EVERY_DICE_PAIR.length,
+      EVENT_DIE_SIDES.length,
+      deckSize,
+      deckSize - 1,
+    ]);
+    expect(isAccepted(state, { type: 'roll' }, sciencePicks([0, 0]))).toBe(true);
+  });
+
+  it('stops drawing progress cards when the deck runs out before the drawers do', () => {
+    const state = withCities(scienceRoll(), {
+      progressDecks: {
+        science: { 'choose-dice': 1 },
+        trade: {},
+        politics: {},
+      },
+    });
+    expect(drawOutcome(state, { type: 'roll' }, sciencePicks([0]))).toStrictEqual({
+      dice: EVERY_DICE_PAIR[DOUBLE_ONE],
+      eventDie: 'science',
+      progressCards: [{ seat: 1, card: 'choose-dice' }],
+    });
+    expect(isAccepted(state, { type: 'roll' }, sciencePicks([0]))).toBe(true);
+  });
+
+  it('draws the rush roll with the dice, and with cities for the seat moving the blocker first', () => {
+    const rush = makeRushGame();
+    expect(drawOutcome(rush, { type: 'rush-rolled', interval: 0 }, pickLast)).toStrictEqual({
+      dice: EVERY_DICE_PAIR.at(-1),
+    });
+    expect(isAccepted(rush, { type: 'rush-rolled', interval: 0 }, pickLast)).toBe(true);
+    const cities = withImprovement(
+      withImprovement(withBlockerMover(makeRushWith(['cities']), 2), 2, 'science', 1),
+      0,
+      'science',
+      1,
+    );
+    const outcome: RandomOutcome | null = drawOutcome(
+      cities,
+      { type: 'rush-rolled', interval: 0 },
+      sciencePicks([0, 0]),
+    );
+    expect(outcome?.progressCards?.map((draw) => draw.seat)).toStrictEqual([2, 0]);
+    expect(isAccepted(cities, { type: 'rush-rolled', interval: 0 }, sciencePicks([0, 0]))).toBe(
+      true,
+    );
+  });
+
+  it('refuses to draw a rush roll for a game with no rush', () => {
+    expect(() =>
+      drawOutcome(makeMainPhase(), { type: 'rush-rolled', interval: 0 }, pickFirst),
+    ).toThrow('A rush roll needs a rush running');
+  });
+
+  it('reveals each hidden tile a placement reaches from the hidden pool, a number for a producing one', () => {
+    const state = withSea(makeSeaMain(), {
+      hiddenTiles: { terrains: { sea: 1, wood: 1 }, numberTokens: [9] },
+    });
+    const hidden = listHiddenTiles(state);
+    const vertex = listVerticesOfTile(state, hidden[0] ?? 0)[0] ?? 0;
+    const reached = listHiddenTiles(state).filter((tile) =>
+      listVerticesOfTile(state, tile).includes(vertex),
+    );
+    const outcome = drawOutcome(state, { type: 'place-settlement', vertex }, pickBySize({ 2: 0 }));
+    expect(outcome?.revealedTiles?.map((reveal) => reveal.tile)).toStrictEqual(reached);
+    expect(outcome?.revealedTiles?.[0]).toStrictEqual({
+      tile: reached[0],
+      terrain: 'wood',
+      numberToken: 9,
+    });
+    const last = drawOutcome(state, { type: 'place-settlement', vertex }, pickLast);
+    expect(last?.revealedTiles?.[0]).toStrictEqual({
+      tile: reached[0],
+      terrain: 'sea',
+      numberToken: null,
+    });
+  });
+
+  it('takes each revealed tile out of the hidden pool before drawing the next one', () => {
+    const sea = withSea(makeSeaMain(), {
+      hiddenTiles: { terrains: { wood: 1, brick: 1 }, numberTokens: [9, 4] },
+    });
+    const vertex = sea.board.vertices.find((candidate) => candidate.tiles.length === 2);
+    const pair = vertex?.tiles ?? [];
+    const state: GameState = {
+      ...sea,
+      board: {
+        ...sea.board,
+        tiles: sea.board.tiles.map((tile) =>
+          pair.includes(tile.id) ? { ...tile, face: { kind: 'hidden' } } : tile,
+        ),
+      },
+    };
+    const outcome = drawOutcome(
+      state,
+      { type: 'place-settlement', vertex: vertex?.id ?? 0 },
+      pickFirst,
+    );
+    expect(
+      outcome?.revealedTiles?.map((reveal) => [reveal.terrain, reveal.numberToken]),
+    ).toStrictEqual([
+      ['wood', 9],
+      ['brick', 4],
+    ]);
+    const last = drawOutcome(
+      state,
+      { type: 'place-settlement', vertex: vertex?.id ?? 0 },
+      pickLast,
+    );
+    expect(
+      last?.revealedTiles?.map((reveal) => [reveal.terrain, reveal.numberToken]),
+    ).toStrictEqual([
+      ['brick', 4],
+      ['wood', 9],
+    ]);
+  });
+
+  it('draws for every outcome the rules require of a record', () => {
+    const drawn = new Set(
+      [
+        drawOutcome(makeLobby(), { type: 'game-started', roster: [] }, pickFirst),
+        drawOutcome(scienceRoll(), { type: 'roll' }, sciencePicks([0, 0])),
+        drawOutcome(makeMainPhase(), { type: 'buy-development-card' }, pickFirst),
+        drawOutcome(
+          withHand(makeMainPhase(), 1, { ore: 1 }),
+          { type: 'steal', victim: 1 },
+          pickFirst,
+        ),
+        drawOutcome(
+          makeSeaMain(),
+          {
+            type: 'place-settlement',
+            vertex:
+              listVerticesOfTile(makeSeaMain(), listHiddenTiles(makeSeaMain())[0] ?? 0)[0] ?? 0,
+          },
+          pickFirst,
+        ),
+      ].flatMap((outcome) => Object.keys(outcome ?? {})),
+    );
+    expect(listRequiredOutcomeKeys().length).toBeGreaterThan(0);
+    expect(listRequiredOutcomeKeys().filter((key) => !drawn.has(key))).toStrictEqual([]);
   });
 });

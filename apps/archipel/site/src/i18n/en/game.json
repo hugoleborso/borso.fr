@@ -1,0 +1,27 @@
+{
+  "board": {
+    "label": "Game board",
+    "portRate": "{{rate}}:1",
+    "moveTo": "Move here",
+    "harvestHint": "Harvest score {{score}}",
+    "target": {
+      "place-settlement": "Build a settlement here",
+      "place-city": "Turn this settlement into a city",
+      "build-city-wall": "Build a city wall here",
+      "build-defender": "Raise a defender here",
+      "activate-defender": "Arm this defender",
+      "promote-defender": "Promote this defender",
+      "choose-pillaged-city": "Let the barbarians pillage this city",
+      "remove-defender": "Remove this defender",
+      "place-deserted-defender": "Place the deserter here",
+      "chase-blocker": "Chase the robber with this defender",
+      "relocate-defender": "Move the displaced defender here",
+      "place-road": "Build a road here",
+      "place-ship": "Build a ship here",
+      "move-blocker": "Move the robber here",
+      "move-ship": "Move this ship",
+      "move-defender": "Move this defender",
+      "displace-defender": "Displace a defender with this one"
+    }
+  }
+}

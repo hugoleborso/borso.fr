@@ -1,14 +1,20 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import {
+  readOptionalSession,
+  readPlayerId,
+  writeCookies,
+} from '../accounts/player-session.middleware';
+import {
   changeLobbySchema,
   createGameSchema,
   joinCodeParamSchema,
   joinGameSchema,
   replayQuerySchema,
 } from './games.schema';
-import { readGame, readReplay, refuseInvalidInput } from './games.service';
+import { identifySeatHolder, readGame, readReplay, refuseInvalidInput } from './games.service';
 import { changeLobby, createGame, joinGame } from './lobby.service';
+import { startRematch } from './rematch.service';
 import { readPlayerToken, requirePlayerToken } from './player-token.middleware';
 
 const CREATED = 201;
@@ -16,10 +22,23 @@ const CREATED = 201;
 // @FollowsBlueprint controller-dispatch
 export function buildGamesRouter() {
   return new Hono()
-    .post('/', zValidator('json', createGameSchema, refuseInvalidInput), async (context) => {
-      const seated = await createGame(context.req.valid('json'), new Date());
-      return context.json(seated, CREATED);
-    })
+    .post(
+      '/',
+      readOptionalSession,
+      zValidator('json', createGameSchema, refuseInvalidInput),
+      async (context) => {
+        const input = context.req.valid('json');
+        const now = new Date();
+        const holder = await identifySeatHolder(
+          readPlayerId(context),
+          context.req.raw.headers,
+          input.nickname,
+          now,
+        );
+        writeCookies(context, holder.cookies);
+        return context.json(await createGame(input, now, holder), CREATED);
+      },
+    )
     .get(
       '/:code',
       zValidator('param', joinCodeParamSchema, refuseInvalidInput),
@@ -30,12 +49,21 @@ export function buildGamesRouter() {
     )
     .post(
       '/:code/seats',
+      readOptionalSession,
       zValidator('param', joinCodeParamSchema, refuseInvalidInput),
       zValidator('json', joinGameSchema, refuseInvalidInput),
       async (context) => {
         const { code } = context.req.valid('param');
-        const seated = await joinGame(code, context.req.valid('json'), new Date());
-        return context.json(seated, CREATED);
+        const input = context.req.valid('json');
+        const now = new Date();
+        const holder = await identifySeatHolder(
+          readPlayerId(context),
+          context.req.raw.headers,
+          input.nickname,
+          now,
+        );
+        writeCookies(context, holder.cookies);
+        return context.json(await joinGame(code, input, now, holder), CREATED);
       },
     )
     .patch(
@@ -51,6 +79,15 @@ export function buildGamesRouter() {
           new Date(),
         );
         return context.json(answer);
+      },
+    )
+    .post(
+      '/:code/rematch',
+      zValidator('param', joinCodeParamSchema, refuseInvalidInput),
+      async (context) => {
+        const { code } = context.req.valid('param');
+        const rematch = await startRematch(code, requirePlayerToken(context), new Date());
+        return context.json(rematch, CREATED);
       },
     )
     .get(

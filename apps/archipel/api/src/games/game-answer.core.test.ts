@@ -100,6 +100,7 @@ describe('buildGameAnswer', () => {
         code: 'ABCDE',
         status: 'live',
         hostSeat: 0,
+        rematchCode: 'FGHIJ',
         seats: [HOST],
         state,
         records,
@@ -110,6 +111,7 @@ describe('buildGameAnswer', () => {
       code: 'ABCDE',
       status: 'live',
       hostSeat: 0,
+      rematchCode: 'FGHIJ',
       table: buildTable([HOST]),
       view: buildSeatView(state, viewer, [0]),
       log: buildLogView(records, viewer),
@@ -132,6 +134,12 @@ describe('findFreeColour', () => {
       (colour, seatIndex) => ({ ...HOST, seatIndex, colour }),
     );
     expect(findFreeColour(everyColour)).toBeNull();
+  });
+
+  it('gives a player the colour of their profile while nobody wears it', () => {
+    expect(findFreeColour([HOST, BOT], 'green')).toBe('green');
+    expect(findFreeColour([HOST, BOT], 'red')).toBe('orange');
+    expect(findFreeColour([HOST, BOT], null)).toBe('orange');
   });
 });
 
@@ -213,6 +221,7 @@ describe('withRefusal and selectAnswerStatus', () => {
     code: 'ABCDE',
     status: 'lobby',
     hostSeat: 0,
+    rematchCode: null,
     seats: [HOST],
     state: makeLobby(),
     records: [],

@@ -1,6 +1,8 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
+import { gameTable, seatTable } from '../games/games.schema';
+import type { SeatClaim, TableFacts } from './presence.core';
 import { seatAbsenceTable, socketConnectionTable } from './realtime.schema';
 
 export type SocketConnectionRow = typeof socketConnectionTable.$inferSelect;
@@ -82,4 +84,33 @@ export async function listOpenAbsences(gameCode: string): Promise<SeatAbsenceRow
     .from(seatAbsenceTable)
     .where(and(eq(seatAbsenceTable.gameCode, gameCode), isNull(seatAbsenceTable.endedAt)))
     .orderBy(asc(seatAbsenceTable.since));
+}
+
+export async function findTableFacts(gameCode: string): Promise<TableFacts | null> {
+  const [game] = await getDatabase()
+    .select({ status: gameTable.status, hostSeat: gameTable.hostSeat })
+    .from(gameTable)
+    .where(eq(gameTable.code, gameCode))
+    .limit(1);
+  if (game === undefined) return null;
+  const seats: SeatClaim[] = await getDatabase()
+    .select({
+      seatIndex: seatTable.seatIndex,
+      kind: seatTable.kind,
+      claimedAt: seatTable.claimedAt,
+    })
+    .from(seatTable)
+    .where(eq(seatTable.gameCode, gameCode));
+  return { status: game.status, hostSeat: game.hostSeat, seats };
+}
+
+export async function moveHost(
+  gameCode: string,
+  leavingHost: SeatIndex,
+  heir: SeatIndex,
+): Promise<void> {
+  await getDatabase()
+    .update(gameTable)
+    .set({ hostSeat: heir })
+    .where(and(eq(gameTable.code, gameCode), eq(gameTable.hostSeat, leavingHost)));
 }

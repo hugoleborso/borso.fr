@@ -5,7 +5,8 @@ import type { ReplayView } from '@domain/views/replay-view.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 import type { DatabaseExecutor } from '../database/client';
 import { GameError } from '../helpers/errors/game-error.types';
-import { broadcastGame, broadcastTable, listConnectedSeatsOf } from '../realtime/realtime.service';
+import { withScheduledDeadlines } from '../play/due-work.core';
+import { broadcastGame, broadcastTable, readPresenceOf } from '../realtime/realtime.service';
 import {
   buildGameAnswer,
   buildTable,
@@ -60,19 +61,24 @@ export function selectViewer(seat: SeatRow | null): Viewer {
 }
 
 export async function describeGame(loaded: LoadedGame, viewer: Viewer): Promise<GameAnswer> {
-  const [seats, connectedSeats] = await Promise.all([
+  const [seats, presence] = await Promise.all([
     runInOneTransaction(async (executor) => await listSeats(executor, loaded.game.code)),
-    listConnectedSeatsOf(loaded.game.code),
+    readPresenceOf(loaded.game.code),
   ]);
   return buildGameAnswer({
     code: loaded.game.code,
     status: loaded.game.status,
     hostSeat: loaded.game.hostSeat,
+    rematchCode: loaded.game.rematchCode,
     seats,
-    state: loaded.state,
+    state: withScheduledDeadlines(
+      loaded.state,
+      presence.absences,
+      loaded.records.at(-1)?.at ?? null,
+    ),
     records: loaded.records,
     viewer,
-    connectedSeats,
+    connectedSeats: presence.connectedSeats,
   });
 }
 
@@ -132,11 +138,6 @@ export async function findSocketSubject(
   });
 }
 
-export async function readGameStatus(code: string): Promise<StoredGame['status'] | null> {
-  const game = await runInOneTransaction(async (executor) => await findGame(executor, code));
-  return game?.status ?? null;
-}
-
 export { type LoadedGame } from './game-answer.core';
 
 export async function runGameTransaction<Result>(
@@ -162,3 +163,5 @@ export async function readTokenSeat(code: string, token: string): Promise<SeatRo
     return await findTokenSeat(executor, game.code, token);
   });
 }
+
+export { identifySeatHolder } from '../accounts/accounts.service';

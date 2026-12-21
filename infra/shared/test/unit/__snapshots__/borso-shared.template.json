@@ -885,6 +885,102 @@
         "Type": "MX"
       }
     },
+    "ArchipelMailIdentity2FA0E5DC": {
+      "Type": "AWS::SES::EmailIdentity",
+      "Properties": {
+        "EmailIdentity": "archipel.borso.fr"
+      }
+    },
+    "ArchipelMailDkim063256EAA": {
+      "Type": "AWS::Route53::RecordSet",
+      "Properties": {
+        "HostedZoneId": "Z1FAKE",
+        "Name": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::GetAtt": [
+                  "ArchipelMailIdentity2FA0E5DC",
+                  "DkimDNSTokenName1"
+                ]
+              },
+              ".borso.fr."
+            ]
+          ]
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "ArchipelMailIdentity2FA0E5DC",
+              "DkimDNSTokenValue1"
+            ]
+          }
+        ],
+        "TTL": "1800",
+        "Type": "CNAME"
+      }
+    },
+    "ArchipelMailDkim1A53133C7": {
+      "Type": "AWS::Route53::RecordSet",
+      "Properties": {
+        "HostedZoneId": "Z1FAKE",
+        "Name": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::GetAtt": [
+                  "ArchipelMailIdentity2FA0E5DC",
+                  "DkimDNSTokenName2"
+                ]
+              },
+              ".borso.fr."
+            ]
+          ]
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "ArchipelMailIdentity2FA0E5DC",
+              "DkimDNSTokenValue2"
+            ]
+          }
+        ],
+        "TTL": "1800",
+        "Type": "CNAME"
+      }
+    },
+    "ArchipelMailDkim25277034E": {
+      "Type": "AWS::Route53::RecordSet",
+      "Properties": {
+        "HostedZoneId": "Z1FAKE",
+        "Name": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::GetAtt": [
+                  "ArchipelMailIdentity2FA0E5DC",
+                  "DkimDNSTokenName3"
+                ]
+              },
+              ".borso.fr."
+            ]
+          ]
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "ArchipelMailIdentity2FA0E5DC",
+              "DkimDNSTokenValue3"
+            ]
+          }
+        ],
+        "TTL": "1800",
+        "Type": "CNAME"
+      }
+    },
     "Budget2": {
       "Type": "AWS::Budgets::Budget",
       "Properties": {

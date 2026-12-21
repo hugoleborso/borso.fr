@@ -1,0 +1,54 @@
+import { mountGoogleSignInButton } from '@borso/shared/account-handling/google-identity';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
+
+interface GoogleButtonProps {
+  readonly clientId: string;
+  readonly onCredential: (credential: string) => void;
+}
+
+const NARROWEST_BUTTON_PIXELS = 200;
+
+// @FollowsBlueprint organism-imperative-bridge
+export function GoogleButton({ clientId, onCredential }: GoogleButtonProps) {
+  const { t, i18n } = useTranslation('account');
+  const [isUnavailable, setUnavailable] = useState(false);
+  const attachButton = useCallback(
+    (container: HTMLDivElement) => {
+      const abandoned = new AbortController();
+      void mountGoogleSignInButton(
+        container,
+        {
+          clientId,
+          locale: i18n.language,
+          onCredential,
+          theme: 'filled_black',
+          width: Math.max(container.clientWidth, NARROWEST_BUTTON_PIXELS),
+        },
+        abandoned.signal,
+      ).catch(() => {
+        if (abandoned.signal.aborted) return;
+        setUnavailable(true);
+      });
+      return () => {
+        abandoned.abort();
+      };
+    },
+    [clientId, i18n.language, onCredential],
+  );
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        ref={attachButton}
+        className="flex min-h-11 w-full justify-center"
+        aria-label={t('signIn.google')}
+        data-testid="google-sign-in-button"
+      />
+      {isUnavailable ? (
+        <AccountNotice tone="refusal">{t('signIn.googleUnavailable')}</AccountNotice>
+      ) : null}
+    </div>
+  );
+}

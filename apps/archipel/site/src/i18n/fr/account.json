@@ -1,0 +1,91 @@
+{
+  "title": "Compte",
+  "back": "Retour",
+  "loading": "Lecture du compte…",
+  "unreachable": "Le compte ne répond pas. Vérifiez la connexion.",
+  "retry": "Réessayer",
+  "guest": {
+    "label": "Invité sur ce téléphone",
+    "explanation": "Vos parties restent sur ce téléphone. Gardez-les en vous connectant."
+  },
+  "signIn": {
+    "google": "Continuer avec Google",
+    "googleUnavailable": "Google ne répond pas. Essayez une autre méthode.",
+    "passkey": "Clé d'accès",
+    "or": "ou",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "nickname": "Pseudo",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "forgot": "Mot de passe oublié ?",
+    "submit": "Se connecter",
+    "toSignUp": "Pas de compte ? En créer un",
+    "toSignIn": "Déjà un compte ? Se connecter"
+  },
+  "signUp": {
+    "title": "Créer un compte",
+    "passwordHint": "10 caractères au moins.",
+    "submit": "Créer le compte",
+    "sent": "Compte créé. Un lien de confirmation part vers votre e-mail.",
+    "notSent": "Compte créé, mais l'e-mail de confirmation n'est pas parti. Renvoyez-le depuis le profil."
+  },
+  "forgot": {
+    "title": "Mot de passe oublié",
+    "submit": "Envoyer le lien",
+    "sent": "Si un compte existe, le lien est parti.",
+    "backToSignIn": "Retour à la connexion"
+  },
+  "newPassword": {
+    "title": "Nouveau mot de passe",
+    "submit": "Choisir ce mot de passe",
+    "done": "Mot de passe changé. Connectez-vous avec le nouveau.",
+    "toSignIn": "Se connecter"
+  },
+  "confirmEmail": {
+    "title": "Confirmer l'adresse",
+    "submit": "Confirmer mon adresse",
+    "done": "Adresse confirmée.",
+    "toAccount": "Voir le compte"
+  },
+  "profile": {
+    "nickname": "Pseudo",
+    "colour": "Couleur préférée",
+    "save": "Enregistrer",
+    "saved": "Profil enregistré.",
+    "methods": "Méthodes de connexion",
+    "noMethod": "Aucune pour l'instant.",
+    "addPasskey": "Ajouter une clé d'accès",
+    "passkeyAdded": "Clé d'accès ajoutée.",
+    "emailVerified": "Adresse confirmée",
+    "emailUnverified": "Adresse pas encore confirmée",
+    "resend": "Renvoyer le lien",
+    "resent": "Le lien est reparti.",
+    "resendRefused": "L'e-mail n'est pas parti. Réessayez plus tard.",
+    "signOut": "Se déconnecter"
+  },
+  "methods": {
+    "google": "Google",
+    "passkey": "Clé d'accès",
+    "password": "E-mail et mot de passe"
+  },
+  "colours": {
+    "red": "Rouge",
+    "blue": "Bleu",
+    "orange": "Orange",
+    "white": "Blanc",
+    "green": "Vert",
+    "purple": "Violet"
+  },
+  "refusal": {
+    "sign-in-refused": "E-mail ou mot de passe incorrect.",
+    "email-taken": "Un compte utilise déjà cet e-mail. Connectez-vous.",
+    "link-expired": "Ce lien a expiré. Demandez-en un nouveau.",
+    "passkey-refused": "Cette clé d'accès n'est pas reconnue.",
+    "passkey-cancelled": "La clé d'accès a été annulée.",
+    "google-unavailable": "La connexion Google n'est pas encore ouverte.",
+    "session-required": "Connectez-vous d'abord.",
+    "invalid-input": "Vérifiez les champs.",
+    "unexpected": "Une erreur est survenue. Réessayez."
+  }
+}

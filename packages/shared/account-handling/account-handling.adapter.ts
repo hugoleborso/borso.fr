@@ -3,11 +3,14 @@ import { oauthProvider } from '@better-auth/oauth-provider';
 import { passkey } from '@better-auth/passkey';
 import { type Auth, type BetterAuthPlugin, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { anonymous } from 'better-auth/plugins/anonymous';
 import { username } from 'better-auth/plugins/username';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import {
   type AccountHandlingSettings,
+  type AnonymousSettings,
   type AssembledBetterAuthOptions,
+  buildAnonymousOptions,
   buildBetterAuthOptions,
   buildOAuthServerOptions,
   buildPasskeyOptions,
@@ -21,7 +24,11 @@ import type { AccountHandlingTables } from './account-handling.schema';
 import { claimSigningSecret } from './signing-secret.repository';
 
 export type {
+  AccountEmail,
+  AccountEmailKind,
   AccountHandlingSession,
+  AnonymousLink,
+  AnonymousSettings,
   AfterPasskeyVerification,
   EmailField,
   OAuthServerSettings,
@@ -29,6 +36,7 @@ export type {
   PasskeySettings,
   PasswordHashing,
   ResolvePasskeyUser,
+  SendAccountEmail,
   UserAdditionalFields,
   UsernameSettings,
 } from './account-handling.core';
@@ -82,6 +90,12 @@ export type PasskeyPlugin = ReturnType<typeof passkey>;
 
 export function buildPasskeyPlugin(settings: PasskeySettings): PasskeyPlugin {
   return passkey(buildPasskeyOptions(settings));
+}
+
+export type AnonymousPlugin = ReturnType<typeof anonymous>;
+
+export function buildAnonymousPlugin(settings: AnonymousSettings): AnonymousPlugin {
+  return anonymous(buildAnonymousOptions(settings));
 }
 
 export type UsernamePlugin = ReturnType<typeof username>;

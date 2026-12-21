@@ -1,7 +1,7 @@
 import type { ActionRecord } from '@domain/action.types';
 import type { GameSettings, PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type { GameStatus } from '@domain/game-state.types';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { actorSchema, outcomeSchema, recordEntrySchema } from '../play/play.schema';
 import type { StoredGame } from './game-answer.core';
@@ -26,6 +26,7 @@ function rowToGame(row: GameRow): StoredGame {
     revision: row.revision,
     hostSeat: row.hostSeat,
     settings: storedSettingsSchema.parse(settings),
+    rematchCode: row.rematchCode,
   };
 }
 
@@ -80,6 +81,19 @@ export async function findGame(
 ): Promise<StoredGame | null> {
   const [row] = await executor.select().from(gameTable).where(eq(gameTable.code, code)).limit(1);
   return row === undefined ? null : rowToGame(row);
+}
+
+export async function didClaimRematch(
+  executor: DatabaseExecutor,
+  code: string,
+  rematchCode: string,
+): Promise<boolean> {
+  const claimed = await executor
+    .update(gameTable)
+    .set({ rematchCode })
+    .where(and(eq(gameTable.code, code), isNull(gameTable.rematchCode)))
+    .returning({ code: gameTable.code });
+  return claimed.length > 0;
 }
 
 export async function didHoldLobby(executor: DatabaseExecutor, code: string): Promise<boolean> {

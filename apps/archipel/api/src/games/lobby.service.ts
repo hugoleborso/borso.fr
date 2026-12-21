@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { GameSettings, SeatIndex } from '@domain/game-settings.types';
+import type { GameSettings, PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import type { DatabaseExecutor } from '../database/client';
@@ -47,6 +47,11 @@ import { hashPlayerToken } from './player-token.utils';
 const JOIN_CODE_ATTEMPTS = 8;
 const HOST_SEAT = 0;
 const HOST_COLOUR = 'red';
+
+export interface SeatPlayer {
+  readonly playerId: string | null;
+  readonly colour: PlayerColour | null;
+}
 const BOT_NICKNAME = '';
 
 // @FollowsBlueprint service-orchestration
@@ -72,10 +77,11 @@ async function seatBots(
   }
 }
 
-async function insertGameWithFreeCode(
+export async function insertGameWithFreeCode(
   executor: DatabaseExecutor,
   settings: GameSettings,
   now: Date,
+  hostSeat: SeatIndex = HOST_SEAT,
 ): Promise<StoredGame> {
   const snapshot = JSON.stringify(createInitialState(settings));
   for (let attempt = 0; attempt < JOIN_CODE_ATTEMPTS; attempt += 1) {
@@ -83,7 +89,7 @@ async function insertGameWithFreeCode(
       code: buildJoinCode(() => Math.random()),
       settings,
       snapshot,
-      hostSeat: HOST_SEAT,
+      hostSeat,
       createdAt: now,
     });
     if (game !== null) return game;
@@ -91,7 +97,11 @@ async function insertGameWithFreeCode(
   throw new Error('could not find a free invite code');
 }
 
-export async function createGame(input: CreateGameInput, now: Date): Promise<SeatedAnswer> {
+export async function createGame(
+  input: CreateGameInput,
+  now: Date,
+  player: SeatPlayer,
+): Promise<SeatedAnswer> {
   const refusal = refuseBotSeats(input.bots, [HOST_SEAT], input.settings.seatCount);
   if (refusal !== null) throw new GameError(refusal);
   const settings: GameSettings = { ...input.settings, mapSeed: randomUUID() };
@@ -104,9 +114,10 @@ export async function createGame(input: CreateGameInput, now: Date): Promise<Sea
           gameCode: created.code,
           seatIndex: HOST_SEAT,
           kind: 'human',
+          playerId: player.playerId,
           tokenHash: hashPlayerToken(seatToken),
           nickname: input.nickname,
-          colour: HOST_COLOUR,
+          colour: player.colour ?? HOST_COLOUR,
           claimedAt: now,
         });
         await seatBots(executor, created.code, input.bots, now);
@@ -124,16 +135,18 @@ async function claimJoiningSeat(
   nickname: string,
   tokenHash: string,
   now: Date,
+  player: SeatPlayer,
 ): Promise<SeatIndex | null> {
   if (!(await didHoldLobby(executor, game.code))) return null;
   const seats = await listSeats(executor, game.code);
   const seat = findOpenSeat(seats, game.settings.seatCount);
-  const colour = findFreeColour(seats);
+  const colour = findFreeColour(seats, player.colour);
   if (seat === null || colour === null) return null;
   const isClaimed = await didClaimSeat(executor, {
     gameCode: game.code,
     seatIndex: seat,
     kind: 'human',
+    playerId: player.playerId,
     tokenHash,
     nickname,
     colour,
@@ -146,6 +159,7 @@ export async function joinGame(
   code: string,
   input: JoinGameInput,
   now: Date,
+  player: SeatPlayer,
 ): Promise<SeatedAnswer> {
   const seatToken = randomUUID();
   const joined = await retryOnConflictAbort(
@@ -158,6 +172,7 @@ export async function joinGame(
           input.nickname,
           hashPlayerToken(seatToken),
           now,
+          player,
         );
         return { seat, loaded: await loadGame(executor, game) };
       }),

@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { listConnectedSeats, selectConnectionViewer, selectLeavingSeat } from './presence.core';
+import {
+  listConnectedSeats,
+  selectConnectionViewer,
+  selectLeavingSeat,
+  selectNextHost,
+  type TableFacts,
+} from './presence.core';
+
+const TABLE: TableFacts = {
+  status: 'lobby',
+  hostSeat: 0,
+  seats: [
+    { seatIndex: 0, kind: 'human', claimedAt: new Date('2026-12-20T10:00:00.000Z') },
+    { seatIndex: 1, kind: 'bot', claimedAt: new Date('2026-12-20T09:00:00.000Z') },
+    { seatIndex: 2, kind: 'human', claimedAt: new Date('2026-12-20T10:02:00.000Z') },
+    { seatIndex: 4, kind: 'human', claimedAt: new Date('2026-12-20T10:01:00.000Z') },
+    { seatIndex: 3, kind: 'human', claimedAt: new Date('2026-12-20T10:01:00.000Z') },
+  ],
+};
 
 // @FollowsBlueprint test-pure-unit
 describe('listConnectedSeats', () => {
@@ -38,5 +56,21 @@ describe('selectLeavingSeat', () => {
     expect(selectLeavingSeat('finished', 1, [])).toBeNull();
     expect(selectLeavingSeat(null, 1, [])).toBeNull();
     expect(selectLeavingSeat('live', null, [])).toBeNull();
+  });
+});
+
+describe('selectNextHost', () => {
+  it('hands the host to the oldest human still connected when the host leaves', () => {
+    expect(selectNextHost(TABLE, 0, [{ seatIndex: 2 }, { seatIndex: 4 }, { seatIndex: 3 }])).toBe(
+      3,
+    );
+    expect(selectNextHost(TABLE, 0, [{ seatIndex: 2 }, { seatIndex: null }])).toBe(2);
+  });
+
+  it('keeps the host when another seat leaves, when the host is still connected, or when no human is', () => {
+    expect(selectNextHost(TABLE, 2, [{ seatIndex: 3 }])).toBeNull();
+    expect(selectNextHost(TABLE, null, [{ seatIndex: 3 }])).toBeNull();
+    expect(selectNextHost(TABLE, 0, [{ seatIndex: 0 }, { seatIndex: 3 }])).toBeNull();
+    expect(selectNextHost(TABLE, 0, [{ seatIndex: 1 }, { seatIndex: null }])).toBeNull();
   });
 });

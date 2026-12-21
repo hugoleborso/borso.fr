@@ -1,4 +1,5 @@
-import type { Action, Actor, Refusal, ServerEvent } from '@domain/action.types';
+import type { Action, Actor, Refusal } from '@domain/action.types';
+import type { SeatIndex } from '@domain/game-settings.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import type { DatabaseExecutor } from '../database/client';
@@ -25,22 +26,35 @@ import {
   selectViewer,
 } from '../games/games.service';
 import { GameError } from '../helpers/errors/game-error.types';
-import { broadcastGame } from '../realtime/realtime.service';
-import { MAXIMUM_DUE_RECORDS_PER_REQUEST, selectDueEvent } from './due-work.core';
+import { broadcastGame, readPresenceOf } from '../realtime/realtime.service';
+import { type ChosenEntry, drawWithPick, resolveDueEntry } from './bot-driver.core';
+import {
+  MAXIMUM_DUE_RECORDS_PER_REQUEST,
+  type Presence,
+  selectDueWork,
+  selectResumption,
+  selectReturnResumption,
+  withScheduledDeadlines,
+} from './due-work.core';
 import { resolvePickIndex } from './random-outcome.setup';
-import { appendToLoaded, applyEntry, selectGameStatus } from './record-draft.core';
+import { appendToLoaded, applyEntry, reuseLoaded, selectGameStatus } from './record-draft.core';
 
-interface ChosenEntry {
-  readonly actor: Actor;
-  readonly entry: Action | ServerEvent;
-}
-
-type ChooseEntry = (executor: DatabaseExecutor, loaded: LoadedGame) => Promise<ChosenEntry | null>;
+type ChooseEntries = (
+  executor: DatabaseExecutor,
+  loaded: LoadedGame,
+) => Promise<readonly (() => ChosenEntry | null)[]>;
 
 interface Commit {
   readonly loaded: LoadedGame;
   readonly isApplied: boolean;
   readonly refusal: Refusal | null;
+  readonly actor: Actor | null;
+}
+
+interface CommitContext {
+  readonly revisionSeen: number;
+  readonly now: Date;
+  readonly previous?: LoadedGame;
 }
 
 const SERIALIZATION_FAILURE = '40001';
@@ -50,22 +64,19 @@ class RevisionTakenError extends Error {
   readonly code = SERIALIZATION_FAILURE;
 }
 
-async function commitOnce(
+async function appendChosen(
   executor: DatabaseExecutor,
-  code: string,
-  choose: ChooseEntry,
-  context: { readonly revisionSeen: number; readonly now: Date },
+  loaded: LoadedGame,
+  chosen: ChosenEntry,
+  context: CommitContext,
 ): Promise<Commit> {
-  const loaded = await loadGame(executor, await getGameOrRefuse(executor, code));
-  const chosen = await choose(executor, loaded);
-  if (chosen === null) return { loaded, isApplied: false, refusal: null };
   const entryResult = applyEntry(loaded.state, chosen.actor, chosen.entry, {
     revisionSeen: context.revisionSeen,
     at: context.now.toISOString(),
     pick: resolvePickIndex(),
   });
   if (entryResult.kind === 'refused') {
-    return { loaded, isApplied: false, refusal: entryResult.refusal };
+    return { loaded, isApplied: false, refusal: entryResult.refusal, actor: null };
   }
   const status = selectGameStatus(entryResult.state);
   const isAppended = await didAppendRecord(executor, {
@@ -81,14 +92,44 @@ async function commitOnce(
     loaded: appendToLoaded(loaded, entryResult.state, entryResult.record),
     isApplied: true,
     refusal: null,
+    actor: chosen.actor,
   };
+}
+
+async function commitOnce(
+  executor: DatabaseExecutor,
+  code: string,
+  choose: ChooseEntries,
+  context: CommitContext,
+): Promise<Commit> {
+  const game = await getGameOrRefuse(executor, code);
+  const loaded = reuseLoaded(context.previous ?? null, game) ?? (await loadGame(executor, game));
+  let refusal: Refusal | null = null;
+  for (const resolve of await choose(executor, loaded)) {
+    const chosen = resolve();
+    if (chosen !== null) {
+      const committed = await appendChosen(executor, loaded, chosen, context);
+      if (committed.isApplied) return committed;
+      refusal ??= committed.refusal;
+    }
+  }
+  return { loaded, isApplied: false, refusal, actor: null };
+}
+
+async function broadcastCommitted(committed: Commit): Promise<void> {
+  const { game, state, records } = committed.loaded;
+  const presence = await readPresenceOf(game.code);
+  await broadcastGame(
+    game.code,
+    withScheduledDeadlines(state, presence.absences, records.at(-1)?.at ?? null),
+  );
 }
 
 // @FollowsBlueprint service-orchestration
 async function commitEntry(
   code: string,
-  choose: ChooseEntry,
-  context: { readonly revisionSeen: number; readonly now: Date },
+  choose: ChooseEntries,
+  context: CommitContext,
 ): Promise<Commit> {
   const committed = await retryOnConflictAbort(
     async () =>
@@ -97,8 +138,12 @@ async function commitEntry(
       ),
     CONFLICT_RETRIES,
   );
-  if (committed.isApplied) await broadcastGame(committed.loaded.game.code, committed.loaded.state);
+  if (committed.isApplied) await broadcastCommitted(committed);
   return committed;
+}
+
+function chooseOne(chosen: ChosenEntry): ChooseEntries {
+  return async () => await Promise.resolve([() => chosen]);
 }
 
 async function answerCommit(
@@ -108,6 +153,23 @@ async function answerCommit(
   return withRefusal(await describeGame(committed.loaded, viewer), committed.refusal);
 }
 
+const resumeIfTakenOver =
+  (seat: SeatIndex, select = selectResumption): ChooseEntries =>
+  async (_executor, loaded) => {
+    const resumption = select(loaded.state, seat);
+    return await Promise.resolve(
+      resumption === null
+        ? []
+        : [(): ChosenEntry => ({ actor: { kind: 'clock' }, entry: resumption })],
+    );
+  };
+
+async function requireHumanSeat(code: string, token: string): Promise<SeatIndex> {
+  const seat = await readTokenSeat(code, token);
+  if (seat?.kind !== 'human') throw new GameError('not-a-player');
+  return seat.seatIndex;
+}
+
 export async function playAction(
   code: string,
   token: string,
@@ -115,15 +177,31 @@ export async function playAction(
   revisionSeen: number,
   now: Date,
 ): Promise<GameAnswer | RefusedAnswer> {
-  const seat = await readTokenSeat(code, token);
-  if (seat?.kind !== 'human') throw new GameError('not-a-player');
+  const seat = await requireHumanSeat(code, token);
+  const resumed = await commitEntry(code, resumeIfTakenOver(seat), { revisionSeen, now });
   const committed = await commitEntry(
     code,
-    async () =>
-      await Promise.resolve({ actor: { kind: 'seat', seat: seat.seatIndex }, entry: action }),
-    { revisionSeen, now },
+    chooseOne({ actor: { kind: 'seat', seat }, entry: action }),
+    { revisionSeen, now, previous: resumed.loaded },
   );
-  return await answerCommit(committed, selectViewer(seat));
+  return await answerCommit(committed, { kind: 'seat', seat });
+}
+
+export async function resumeSeat(
+  code: string,
+  token: string,
+  now: Date,
+): Promise<GameAnswer | RefusedAnswer> {
+  const seat = await requireHumanSeat(code, token);
+  const committed = await commitEntry(code, resumeIfTakenOver(seat), { revisionSeen: 0, now });
+  return await answerCommit(committed, { kind: 'seat', seat });
+}
+
+export async function resumeReturningSeat(code: string, seat: SeatIndex, now: Date): Promise<void> {
+  await commitEntry(code, resumeIfTakenOver(seat, selectReturnResumption), {
+    revisionSeen: 0,
+    now,
+  });
 }
 
 export async function startGame(
@@ -141,10 +219,12 @@ export async function startGame(
         buildTable(await readSeats(executor, loaded.game.code)),
         loaded.game.settings.seatCount,
       );
-      return {
-        actor: { kind: 'seat', seat: seat.seatIndex },
-        entry: { type: 'game-started', roster },
-      };
+      return [
+        (): ChosenEntry => ({
+          actor: { kind: 'seat', seat: seat.seatIndex },
+          entry: { type: 'game-started', roster },
+        }),
+      ];
     },
     { revisionSeen: 0, now },
   );
@@ -152,13 +232,24 @@ export async function startGame(
 }
 
 const wakeDueWork =
-  (now: Date): ChooseEntry =>
-  async (_executor, loaded) => {
-    const event = selectDueEvent(loaded.state, now);
-    return await Promise.resolve(
-      event === null ? null : { actor: { kind: 'clock' }, entry: event },
+  (presence: Presence, now: Date, isChainingBots: boolean): ChooseEntries =>
+  async (_executor, loaded) =>
+    await Promise.resolve(
+      selectDueWork(loaded.state, {
+        presence,
+        lastRecordAt: loaded.records.at(-1)?.at ?? null,
+        now,
+        isChainingBots,
+      }).map(
+        (work) => () =>
+          resolveDueEntry(
+            loaded.state,
+            work,
+            presence.connectedSeats,
+            drawWithPick(resolvePickIndex()),
+          ),
+      ),
     );
-  };
 
 export async function advanceGame(
   code: string,
@@ -167,13 +258,22 @@ export async function advanceGame(
   now: Date,
 ): Promise<GameAnswer> {
   const seat = token === null ? null : await readTokenSeat(code, token);
-  let committed = await commitEntry(code, wakeDueWork(now), { revisionSeen, now });
+  const presence: Presence = {
+    ...(await readPresenceOf(code)),
+    callerSeat: seat?.seatIndex ?? null,
+  };
+  let committed = await commitEntry(code, wakeDueWork(presence, now, false), { revisionSeen, now });
   for (
     let appliedCount = 1;
     committed.isApplied && appliedCount < MAXIMUM_DUE_RECORDS_PER_REQUEST;
     appliedCount += 1
   ) {
-    committed = await commitEntry(code, wakeDueWork(now), { revisionSeen, now });
+    const isChainingBots = committed.actor?.kind === 'bot';
+    committed = await commitEntry(code, wakeDueWork(presence, now, isChainingBots), {
+      revisionSeen,
+      now,
+      previous: committed.loaded,
+    });
   }
   return await describeGame(committed.loaded, selectViewer(seat));
 }

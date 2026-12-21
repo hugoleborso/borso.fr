@@ -21,6 +21,7 @@
     "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts",
     "./account-handling/oauth-request": "./account-handling/oauth-request.adapter.ts",
     "./account-handling/token-hash": "./account-handling/token-hash.utils.ts",
+    "./account-handling/google-identity": "./account-handling/browser/google-identity.adapter.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts"
   },
   "scripts": {

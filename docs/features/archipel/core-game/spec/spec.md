@@ -190,6 +190,12 @@ The player is the user record Better Auth owns. Its tables are named in the Bett
 | friend_group_member | part of a friend group | "Mes groupes" | part of the group the operator asked for, 2026-12-19 |
 | seat_absence | part of a seat | a player leaving a running game | part of the seat, kept with the game for audit and closed with an end date when the player is back, 2026-12-21 |
 | socket_connection | part of a seat | a browser opening a game | part of the seat, kept with the game for audit and closed with a date on disconnect, 2026-12-21 |
+| auth_user | own record | the account screen, or a guest taking a seat | own record, kept as long as the account exists, 2026-12-21 |
+| auth_account | part of a player account | a sign-in method added on the account screen | part of the account, kept as long as the account exists, 2026-12-21 |
+| auth_passkey | part of a player account | a passkey created on the account screen | part of the account, kept as long as the account exists, 2026-12-21 |
+| auth_session | part of a player account | a sign-in or a guest session | part of the account, kept as long as the account exists, expired sessions included, 2026-12-21 |
+| auth_verification | part of a player account | an e-mail verification or password reset request | part of the account, kept as long as the account exists, expired links included, 2026-12-21 |
+| auth_signing_secret | part of the app | the first sign-in after a deploy | part of the app, one row that signs the sessions, kept, 2026-12-21 |
 
 ### Files to change
 

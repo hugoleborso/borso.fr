@@ -1,4 +1,4 @@
-import type { SeatIndex } from '@domain/game-settings.types';
+import type { SeatIndex, SeatKind } from '@domain/game-settings.types';
 import type { GameStatus } from '@domain/game-state.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 
@@ -25,4 +25,33 @@ export function selectLeavingSeat(
 ): SeatIndex | null {
   if (status !== 'live') return null;
   return stillOpen.some((connection) => connection.seatIndex === seatIndex) ? null : seatIndex;
+}
+
+export interface SeatClaim {
+  readonly seatIndex: SeatIndex;
+  readonly kind: SeatKind;
+  readonly claimedAt: Date;
+}
+
+export interface TableFacts {
+  readonly status: GameStatus;
+  readonly hostSeat: SeatIndex;
+  readonly seats: readonly SeatClaim[];
+}
+
+export function selectNextHost(
+  table: TableFacts,
+  leavingSeat: SeatIndex | null,
+  stillOpen: readonly OpenConnection[],
+): SeatIndex | null {
+  if (leavingSeat !== table.hostSeat) return null;
+  const connected = listConnectedSeats(stillOpen);
+  if (connected.includes(leavingSeat)) return null;
+  const heir = table.seats
+    .filter((claim) => claim.kind === 'human' && connected.includes(claim.seatIndex))
+    .toSorted(
+      (left, right) =>
+        left.claimedAt.getTime() - right.claimedAt.getTime() || left.seatIndex - right.seatIndex,
+    )[0];
+  return heir?.seatIndex ?? null;
 }
