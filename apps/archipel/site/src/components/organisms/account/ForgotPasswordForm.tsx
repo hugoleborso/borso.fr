@@ -1,7 +1,7 @@
 import { KeyRound, Mail, Send } from 'lucide-react';
 import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccountButton } from '@site/components/atoms/account/AccountButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountField } from '@site/components/atoms/account/AccountField';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { usePasswordResetRequest } from '@site/lib/account/account.queries';
@@ -19,7 +19,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit}>
+    <form className="flex flex-col gap-[5px]" onSubmit={submit}>
       <div className="flex h-24 items-center justify-center">
         <KeyRound aria-hidden="true" className="text-oak size-16" strokeWidth={1.75} />
       </div>
@@ -33,10 +33,10 @@ export function ForgotPasswordForm() {
       {request.error === null ? null : (
         <AccountNotice tone="refusal">{t(selectRefusalKey(request.error))}</AccountNotice>
       )}
-      <AccountButton tone="primary" type="submit" isBusy={request.isPending}>
+      <TableButton tone="primary" size="action" type="submit" isBusy={request.isPending}>
         <Send aria-hidden="true" className="size-5.5" strokeWidth={2.5} />
         {t('forgot.submit')}
-      </AccountButton>
+      </TableButton>
       {request.isSuccess ? <AccountNotice tone="sent">{t('forgot.sent')}</AccountNotice> : null}
     </form>
   );

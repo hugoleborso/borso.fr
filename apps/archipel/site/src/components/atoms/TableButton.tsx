@@ -14,6 +14,7 @@ interface TableButtonProps {
   readonly size?: TableButtonSize;
   readonly label?: string;
   readonly isDisabled?: boolean;
+  readonly isBusy?: boolean;
   readonly isPressed?: boolean;
   readonly className?: string;
   readonly testId?: string;
@@ -28,6 +29,7 @@ export function TableButton({
   size = 'tile',
   label,
   isDisabled = false,
+  isBusy = false,
   isPressed,
   className = '',
   testId,
@@ -43,7 +45,8 @@ export function TableButton({
         className,
       ].join(' ')}
       onClick={onPress}
-      disabled={isDisabled}
+      disabled={isDisabled || isBusy}
+      aria-busy={isBusy ? true : undefined}
       aria-label={label}
       aria-pressed={isPressed}
       title={label}

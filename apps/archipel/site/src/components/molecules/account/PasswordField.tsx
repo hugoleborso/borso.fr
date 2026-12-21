@@ -2,6 +2,7 @@ import { Eye, EyeOff, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccountField } from '@site/components/atoms/account/AccountField';
+import { TableButton } from '@site/components/atoms/TableButton';
 
 interface PasswordFieldProps {
   readonly autoComplete: 'current-password' | 'new-password';
@@ -25,17 +26,17 @@ export function PasswordField({ autoComplete, minLength, hint }: PasswordFieldPr
       minLength={minLength}
       hint={hint}
       trailing={
-        <button
-          type="button"
-          className="text-muted -mr-2 flex size-11 items-center justify-center"
-          aria-label={isShown ? t('signIn.hidePassword') : t('signIn.showPassword')}
-          aria-pressed={isShown}
-          onClick={() => {
+        <TableButton
+          tone="paper"
+          size="square"
+          label={isShown ? t('signIn.hidePassword') : t('signIn.showPassword')}
+          isPressed={isShown}
+          onPress={() => {
             setShown(!isShown);
           }}
         >
-          <ToggleIcon aria-hidden="true" className="size-5" />
-        </button>
+          <ToggleIcon aria-hidden="true" className="size-[18px]" />
+        </TableButton>
       }
     />
   );

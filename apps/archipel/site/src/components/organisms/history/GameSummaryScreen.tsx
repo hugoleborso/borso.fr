@@ -1,7 +1,10 @@
-import { PaperButton } from '@site/components/atoms/history/PaperButton';
+import { ActionRow } from '@site/components/atoms/ActionRow';
+import { PageShell } from '@site/components/atoms/PageShell';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
 import { KeyMomentRow } from '@site/components/molecules/history/KeyMomentRow';
-import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
+import { IconButton } from '@site/components/molecules/IconButton';
+import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { CreateGroupForm } from '@site/components/organisms/groups/CreateGroupForm';
 import { listSeatColours } from '@site/components/organisms/replay/replay-view.core';
 import { countMinutes } from '@site/lib/history/history-format.utils';
@@ -11,7 +14,7 @@ import type { ShareOutcome } from '@site/lib/game-labels.core';
 import { composeScreenPath } from '@site/lib/navigation.core';
 import { useSeatName } from '@site/lib/player-name.hook';
 import { shareLink } from '@site/lib/share.adapter';
-import { ChartColumn, Crown, Play, Share2, Users } from 'lucide-react';
+import { ChartColumn, Crown, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FinalBoard } from './FinalBoard';
@@ -55,19 +58,27 @@ export function GameSummaryScreen({
     setShared(await shareLink({ title: t('summary.shareTitle'), url }));
   };
   return (
-    <main className="bg-parchment text-ink pt-safe pb-safe flex min-h-svh flex-col gap-2 px-2">
+    <PageShell isScrollable>
       <ScreenHeader
         title={answer === undefined ? t('summary.title') : labelMoment(answer.finishedAt)}
         backLabel={t('back')}
         onBack={onBack}
-        action={
+        aside={
           <>
-            <PaperButton label={t('summary.makeGroup')} onClick={() => setIsGrouping(!isGrouping)}>
-              <Users aria-hidden="true" className="size-5" />
-            </PaperButton>
-            <PaperButton label={t('summary.share')} onClick={() => void share()}>
-              <Share2 aria-hidden="true" className="size-5" />
-            </PaperButton>
+            <IconButton
+              concept="ui.groups"
+              label={t('summary.makeGroup')}
+              tone="paper"
+              iconSize={20}
+              onPress={() => setIsGrouping(!isGrouping)}
+            />
+            <IconButton
+              concept="ui.share"
+              label={t('summary.share')}
+              tone="paper"
+              iconSize={20}
+              onPress={() => void share()}
+            />
           </>
         }
       />
@@ -80,9 +91,9 @@ export function GameSummaryScreen({
       {statistics.isError ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
           <p>{t('stats.failed')}</p>
-          <PaperButton label={t('retry')} width="wide" onClick={() => void statistics.refetch()}>
+          <TableButton tone="paper" size="bar" onPress={() => void statistics.refetch()}>
             {t('retry')}
-          </PaperButton>
+          </TableButton>
         </div>
       ) : null}
       {answer === undefined ? null : (
@@ -95,7 +106,7 @@ export function GameSummaryScreen({
             ) : (
               <>
                 <SeatDisc nickname={winner.nickname} colour={winner.colour} isBot={winner.isBot} />
-                <span className="font-display min-w-0 flex-1 truncate text-lg">
+                <span className="font-display min-w-0 flex-1 truncate text-base">
                   {t('summary.winner', { name: nameSeat(winner), count: winner.points })}
                 </span>
               </>
@@ -104,7 +115,7 @@ export function GameSummaryScreen({
               {t('stats.minutes', { count: countMinutes(answer.statistics.durationSeconds) })}
             </span>
           </p>
-          <h2 className="font-display text-ink-soft text-sm">{t('summary.keyMoments')}</h2>
+          <h2 className="text-ink-soft text-label">{t('summary.keyMoments')}</h2>
           <ul className="flex flex-col gap-1.5">
             {listMomentLines(answer.seats, answer.statistics.keyMoments).map((moment) => (
               <KeyMomentRow
@@ -123,16 +134,26 @@ export function GameSummaryScreen({
           {t('loading')}
         </p>
       ) : null}
-      <div className="mt-auto flex gap-2 pt-2 pb-2">
-        <PaperButton label={t('summary.statistics')} width="wide" onClick={onOpenStatistics}>
-          <ChartColumn aria-hidden="true" className="size-5" />
-          <span className="font-display">{t('summary.statistics')}</span>
-        </PaperButton>
-        <PaperButton label={t('summary.replay')} width="wide" tone="go" onClick={onOpenReplay}>
-          <Play aria-hidden="true" className="size-5" />
-          {t('summary.replay')}
-        </PaperButton>
-      </div>
-    </main>
+      <ActionRow>
+        <TableButton
+          tone="paper"
+          size="bar"
+          label={t('summary.statistics')}
+          onPress={onOpenStatistics}
+        >
+          <ChartColumn aria-hidden="true" className="size-5 shrink-0" />
+          <span className="truncate">{t('summary.statistics')}</span>
+        </TableButton>
+        <TableButton
+          tone="primary"
+          size="action"
+          label={t('summary.replay')}
+          onPress={onOpenReplay}
+        >
+          <Play aria-hidden="true" className="size-[22px] shrink-0" />
+          <span className="truncate">{t('summary.replay')}</span>
+        </TableButton>
+      </ActionRow>
+    </PageShell>
   );
 }

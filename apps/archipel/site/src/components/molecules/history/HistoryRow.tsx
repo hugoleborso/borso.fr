@@ -24,13 +24,13 @@ export function HistoryRow({ entry, moment, onOpen }: HistoryRowProps) {
     <li>
       <button
         type="button"
-        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-16 w-full items-center gap-2 border-[1.5px] px-2.5 py-2 text-left"
+        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-[66px] w-full items-center gap-2 border-[1.5px] px-2.5 py-1 text-left"
         aria-label={t('row.open', { moment })}
         onClick={onOpen}
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-display truncate text-base">{moment}</span>
-          <span className="text-ink-soft flex items-center gap-1 text-sm">
+          <span className="font-display text-row truncate">{moment}</span>
+          <span className="text-ink-soft text-caption flex items-center gap-1.5 leading-5">
             <ModeIcon aria-hidden="true" className="size-4 shrink-0" />
             {t(selectRowStatusKey(entry.status, entry.mode))}
           </span>

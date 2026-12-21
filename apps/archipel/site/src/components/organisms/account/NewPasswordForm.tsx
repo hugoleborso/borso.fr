@@ -1,7 +1,7 @@
 import { MINIMUM_PASSWORD_LENGTH } from '@domain/account.types';
 import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccountButton } from '@site/components/atoms/account/AccountButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { PasswordField } from '@site/components/molecules/account/PasswordField';
 import { usePasswordReset } from '@site/lib/account/account.queries';
@@ -25,17 +25,17 @@ export function NewPasswordForm({ token, onLeaveLink }: NewPasswordFormProps) {
 
   if (reset.isSuccess) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-[5px]">
         <AccountNotice tone="success">{t('newPassword.done')}</AccountNotice>
-        <AccountButton tone="primary" onClick={onLeaveLink}>
+        <TableButton tone="primary" size="action" onPress={onLeaveLink}>
           {t('newPassword.toSignIn')}
-        </AccountButton>
+        </TableButton>
       </div>
     );
   }
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit}>
+    <form className="flex flex-col gap-[5px]" onSubmit={submit}>
       <h2 className="font-display text-xl">{t('newPassword.title')}</h2>
       <PasswordField
         autoComplete="new-password"
@@ -45,9 +45,9 @@ export function NewPasswordForm({ token, onLeaveLink }: NewPasswordFormProps) {
       {reset.error === null ? null : (
         <AccountNotice tone="refusal">{t(selectRefusalKey(reset.error))}</AccountNotice>
       )}
-      <AccountButton tone="primary" type="submit" isBusy={reset.isPending}>
+      <TableButton tone="primary" size="action" type="submit" isBusy={reset.isPending}>
         {t('newPassword.submit')}
-      </AccountButton>
+      </TableButton>
     </form>
   );
 }

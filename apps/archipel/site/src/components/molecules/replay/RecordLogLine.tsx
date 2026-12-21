@@ -21,7 +21,7 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
   const nameSeat = useSeatName();
   return (
     <p
-      className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-11 min-w-0 flex-1 items-center gap-1.5 border-[1.5px] px-2.5 text-sm"
+      className="bg-chip border-parchment-edge rounded-panel flex h-11 min-w-0 flex-1 items-center gap-2 border px-2 text-caption"
       aria-live="polite"
     >
       <GameIcon concept="marker.log" size={18} />

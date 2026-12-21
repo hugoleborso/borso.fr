@@ -16,7 +16,7 @@ import {
   toggleBot,
 } from '@site/lib/game-draft.core';
 import { selectSeatColour } from '@site/styles/player-colours.utils';
-import { BOT_STYLES } from '@domain/game-settings.types';
+import { BOT_STYLES, type PlayerColour } from '@domain/game-settings.types';
 import { Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -33,6 +33,7 @@ interface SeatsEditorProps {
   readonly canRemoveAt: (index: number) => boolean;
   readonly lockedSeats?: readonly LockedSeat[];
   readonly onShuffle?: () => void;
+  readonly colourAt?: (seat: number) => PlayerColour | undefined;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -42,6 +43,7 @@ export function SeatsEditor({
   canRemoveAt,
   lockedSeats = [],
   onShuffle,
+  colourAt = () => undefined,
 }: SeatsEditorProps) {
   const { t } = useTranslation('lobby');
   const { t: translateGame } = useTranslation('game');
@@ -49,9 +51,9 @@ export function SeatsEditor({
   const hasBot = hasBotSeat(draft);
   return (
     <>
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-[5px]">
         {draft.guestSeats.map((seat, index) => {
-          const colour = selectSeatColour([], index + HOST_SEATS);
+          const colour = colourAt(index + HOST_SEATS) ?? selectSeatColour([], index + HOST_SEATS);
           const locked = lockedSeats.find((candidate) => candidate.index === index);
           const botLevel = readBotLevel(seat);
           const botStyle = readBotStyle(seat);
@@ -91,7 +93,7 @@ export function SeatsEditor({
         })}
       </ul>
       {hasBot ? (
-        <p className="bg-parchment-light rounded-panel text-ink-soft flex min-h-10 flex-wrap items-center gap-x-3 px-3 text-sm">
+        <p className="bg-parchment border-parchment-edge rounded-panel shadow-panel text-ink-soft font-display text-label flex min-h-11 flex-wrap items-center gap-x-3 border-[1.5px] px-2">
           {BOT_STYLES.map((style) => (
             <span key={style} className="inline-flex items-center gap-1">
               <GameIcon concept={`bot-style.${style}`} size={18} />
@@ -103,8 +105,8 @@ export function SeatsEditor({
       <div className="flex gap-2">
         {isSeatAddable ? (
           <TableButton
-            tone="flat"
-            size="wide"
+            tone="paper"
+            size="bar"
             label={t('seats.add')}
             onPress={() => onChange(addSeat)}
           >
@@ -113,7 +115,7 @@ export function SeatsEditor({
           </TableButton>
         ) : null}
         {onShuffle === undefined ? null : (
-          <TableButton tone="flat" size="wide" label={t('seats.shuffle')} onPress={onShuffle}>
+          <TableButton tone="paper" size="bar" label={t('seats.shuffle')} onPress={onShuffle}>
             <Shuffle aria-hidden="true" className="size-5" />
             {t('seats.order')}
           </TableButton>

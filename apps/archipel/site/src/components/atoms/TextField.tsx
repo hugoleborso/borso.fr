@@ -28,7 +28,7 @@ export function TextField({
       spellCheck={false}
       onChange={(event) => onChange(event.target.value)}
       className={clsx(
-        'bg-parchment-light rounded-panel border-gold min-h-12 w-full border-2 px-3 text-lg outline-none focus:border-gold-deep',
+        'bg-field rounded-panel border-parchment-edge font-display text-ink h-[50px] w-full border-[1.5px] px-3 text-base outline-none focus:border-gold',
         { 'text-center tracking-[0.3em] uppercase': isCode },
       )}
     />

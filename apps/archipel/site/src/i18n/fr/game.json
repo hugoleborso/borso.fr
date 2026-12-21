@@ -153,13 +153,11 @@
     "minutes_other": "{{count}} min",
     "turns_one": "{{count}} tour",
     "turns_other": "{{count}} tours",
-    "board": "Voir le plateau",
     "home": "Retour à l’accueil",
     "rematch": "Revanche",
     "joinRematch": "Rejoindre la revanche",
     "statistics": "Statistiques",
     "keepGroup": "Garder ce groupe",
-    "replay": "Revoir la partie",
     "rematchFailed": "Impossible de lancer la revanche.",
     "rolls_one": "{{count}} lancer",
     "rolls_other": "{{count}} lancers"

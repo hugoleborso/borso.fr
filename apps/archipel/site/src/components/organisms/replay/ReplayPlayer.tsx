@@ -1,9 +1,9 @@
-import { clsx } from 'clsx';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { createInitialState } from '@domain/rules/initial-state.core';
-import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
-import { PaperButton } from '@site/components/atoms/history/PaperButton';
-import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
+import { HeaderChip } from '@site/components/atoms/HeaderChip';
+import { PageShell } from '@site/components/atoms/PageShell';
+import { TableButton } from '@site/components/atoms/TableButton';
+import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { RecordLogLine } from '@site/components/molecules/replay/RecordLogLine';
 import { ReplayControls } from '@site/components/molecules/replay/ReplayControls';
 import { Board } from '@site/components/organisms/Board';
@@ -66,21 +66,19 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
     playback.seek(applied);
   };
   return (
-    <main className="bg-parchment text-ink pt-safe pb-safe flex h-dvh flex-col gap-2 overflow-hidden px-2">
+    <PageShell>
       <ScreenHeader
         title={t('title')}
         backLabel={t('back')}
         onBack={onBack}
-        action={
-          <PaperButton
+        aside={
+          <HeaderChip
             label={t('turn.open', { turn, total: lastTurn })}
-            onClick={() => setIsPickingTurn(!isPickingTurn)}
+            onPress={() => setIsPickingTurn(!isPickingTurn)}
           >
-            <Eye aria-hidden="true" className="size-5" />
-            <span className="font-display text-sm">
-              {t('turn.short', { turn, total: lastTurn })}
-            </span>
-          </PaperButton>
+            <Eye aria-hidden="true" className="size-[18px]" />
+            {t('turn.short', { turn, total: lastTurn })}
+          </HeaderChip>
         }
       />
       {isPickingTurn ? (
@@ -93,7 +91,7 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
             setIsPickingTurn(false);
           }}
         >
-          <label className="font-display flex flex-1 items-center gap-2 text-sm">
+          <label className="font-display text-label flex flex-1 items-center gap-2">
             {t('turn.label')}
             <input
               name="turn"
@@ -102,31 +100,30 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
               min={0}
               max={lastTurn}
               defaultValue={turn}
-              className="bg-parchment-light border-parchment-edge rounded-panel h-11 w-20 border-[1.5px] px-2 text-base"
+              className="bg-field border-parchment-edge rounded-panel h-11 w-20 border-[1.5px] px-2 text-base"
             />
           </label>
-          <button
-            type="submit"
-            className={clsx(RAISED_BUTTON_CLASS_BY_TONE.go, 'rounded-panel h-11 px-4')}
-          >
+          <TableButton type="submit" tone="primary" size="inline">
             {t('turn.go')}
-          </button>
+          </TableButton>
         </form>
       ) : null}
       <div className="bg-table rounded-panel border-parchment-edge min-h-0 flex-1 overflow-hidden border-[3px]">
         <Board view={view} onAction={IGNORE_ACTION} seatColours={seatColours} />
       </div>
-      <div className="flex gap-2">
+      <div className="flex shrink-0 gap-[5px]">
         <RecordLogLine line={line} seat={findSeat(seats, line?.seat ?? null)} />
-        <PaperButton
+        <TableButton
+          tone="chip"
+          size="square"
           label={t('nextMoment')}
           isDisabled={nextMark === null}
-          onClick={() => {
+          onPress={() => {
             if (nextMark !== null) seek(nextMark);
           }}
         >
           <Flag aria-hidden="true" className="size-5" />
-        </PaperButton>
+        </TableButton>
       </div>
       <ReplayControls
         applied={playback.applied}
@@ -139,6 +136,6 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
         onPause={playback.pause}
         onCycleSpeed={playback.cycleSpeed}
       />
-    </main>
+    </PageShell>
   );
 }

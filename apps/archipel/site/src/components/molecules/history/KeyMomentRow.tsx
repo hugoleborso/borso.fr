@@ -16,8 +16,10 @@ export function KeyMomentRow({ turn, kind, name, colour }: KeyMomentRowProps) {
   const { t } = useTranslation('history');
   const paint = paintPlayerColour(colour);
   return (
-    <li className="bg-parchment-off/60 rounded-panel flex min-h-10 items-center gap-1.5 px-2 text-sm">
-      <span className="font-display text-ink-soft w-9 shrink-0">{t('summary.turn', { turn })}</span>
+    <li className="bg-well rounded-panel flex min-h-10 items-center gap-1.5 px-2 text-sm">
+      <span className="font-display text-ink-soft text-caption shrink-0 leading-5">
+        {t('summary.turn', { turn })}
+      </span>
       <span
         aria-hidden="true"
         className="size-2.5 shrink-0 rounded-full border"

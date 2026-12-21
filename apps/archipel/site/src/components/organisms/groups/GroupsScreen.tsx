@@ -1,6 +1,7 @@
-import { PaperButton } from '@site/components/atoms/history/PaperButton';
+import { PageShell } from '@site/components/atoms/PageShell';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { GroupRow } from '@site/components/molecules/groups/GroupRow';
-import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
+import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { useMyGroups } from '@site/lib/groups/groups.queries';
 import { useMomentLabel } from '@site/lib/history/moment-label.hook';
 import { Plus, X } from 'lucide-react';
@@ -20,38 +21,39 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
   const labelMoment = useMomentLabel();
   const [isCreating, setIsCreating] = useState(false);
   return (
-    <main className="bg-parchment text-ink pt-safe flex min-h-svh flex-col gap-1.5 px-2 pb-24">
+    <PageShell isScrollable>
       <ScreenHeader
         title={t('list.title')}
         backLabel={t('back')}
         onBack={onBack}
-        action={
-          <PaperButton
+        aside={
+          <TableButton
+            tone={isCreating ? 'paper' : 'primary'}
+            size="square"
             label={isCreating ? t('create.close') : t('create.open')}
-            tone={isCreating ? 'paper' : 'go'}
-            onClick={() => setIsCreating(!isCreating)}
+            onPress={() => setIsCreating(!isCreating)}
           >
             {isCreating ? (
-              <X aria-hidden="true" className="size-6" />
+              <X aria-hidden="true" className="size-[22px]" />
             ) : (
-              <Plus aria-hidden="true" className="size-6" strokeWidth={3} />
+              <Plus aria-hidden="true" className="size-[22px]" strokeWidth={3} />
             )}
-          </PaperButton>
+          </TableButton>
         }
       />
       {isCreating ? <CreateGroupForm onCreated={onOpenGroup} /> : null}
       {groups.isError ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
           <p>{t('list.failed')}</p>
-          <PaperButton label={t('retry')} width="wide" onClick={() => void groups.refetch()}>
+          <TableButton tone="paper" size="bar" onPress={() => void groups.refetch()}>
             {t('retry')}
-          </PaperButton>
+          </TableButton>
         </div>
       ) : null}
       {groups.isSuccess && groups.data.length === 0 && !isCreating ? (
         <p className="text-ink-soft py-8 text-center">{t('list.empty')}</p>
       ) : null}
-      <ul className="flex flex-col gap-1.5" aria-busy={groups.isPending}>
+      <ul className="flex flex-col gap-[5px]" aria-busy={groups.isPending}>
         {(groups.data ?? []).map((group) => (
           <GroupRow
             key={group.id}
@@ -61,6 +63,6 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
           />
         ))}
       </ul>
-    </main>
+    </PageShell>
   );
 }

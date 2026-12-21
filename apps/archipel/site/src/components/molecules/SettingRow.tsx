@@ -11,9 +11,9 @@ interface SettingRowProps {
 // @FollowsBlueprint molecule-presentational
 export function SettingRow({ concept, label, children }: SettingRowProps) {
   return (
-    <div className="flex min-h-11 items-center gap-3">
-      <GameIcon concept={concept} size={22} className="text-ink-soft shrink-0" />
-      <span className="min-w-0 flex-1 text-base">{label}</span>
+    <div className="flex h-[54px] items-center gap-2.5 px-0.5">
+      <GameIcon concept={concept} size={22} className="text-ink shrink-0" />
+      <span className="font-display text-row min-w-0 flex-1">{label}</span>
       {children}
     </div>
   );

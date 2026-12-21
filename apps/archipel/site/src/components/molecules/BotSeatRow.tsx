@@ -44,7 +44,7 @@ export function BotSeatRow({
   const paint = paintPlayerColour(colour);
   return (
     <li
-      className="bg-parchment rounded-panel shadow-panel flex min-h-14 items-center gap-1.5 overflow-hidden py-1.5 pr-1.5"
+      className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-16 items-center gap-1 overflow-hidden border-[1.5px] py-1.5 pr-2"
       style={{ borderLeft: `5px solid ${paint.body}` }}
     >
       <button
@@ -64,7 +64,9 @@ export function BotSeatRow({
         )}
       </button>
       {level === null ? (
-        <span className="min-w-0 flex-1 truncate text-base">{openLabel}</span>
+        <span className="font-display text-row text-ink-soft min-w-0 flex-1 truncate">
+          {openLabel}
+        </span>
       ) : (
         <span className="flex min-w-0 flex-1 gap-1">
           {BOT_LEVELS.map((candidate) => (
@@ -72,7 +74,7 @@ export function BotSeatRow({
               key={candidate}
               concept={`bot-level.${candidate}`}
               label={levelLabel(candidate)}
-              tone={candidate === level ? 'chosen' : 'plain'}
+              tone={candidate === level ? 'picked' : 'choice'}
               isPressed={candidate === level}
               onPress={() => onChooseLevel(candidate)}
               iconSize={20}
@@ -81,13 +83,18 @@ export function BotSeatRow({
         </span>
       )}
       {style === null ? null : (
-        <IconButton concept={`bot-style.${style}`} label={styleLabel} onPress={onChangeStyle} />
+        <IconButton
+          concept={`bot-style.${style}`}
+          label={styleLabel}
+          tone="paper"
+          onPress={onChangeStyle}
+        />
       )}
       {canRemove ? (
         <IconButton
           concept="marker.refuse"
           label={removeLabel}
-          tone="flat"
+          tone="paper"
           onPress={onRemove}
           iconSize={18}
         />

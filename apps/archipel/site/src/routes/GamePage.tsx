@@ -21,7 +21,6 @@ export function GamePage({ code }: GamePageProps) {
   const config = useConfig();
   const game = useGame(code, token);
   useLiveGame(config.data?.websocketUrl ?? null, code, token);
-  const [isBoardShownAfterVictory, setIsBoardShownAfterVictory] = useState(false);
   const [hasAnsweredInvitation, setHasAnsweredInvitation] = useState(false);
   const rematch = useStartRematch(code, token);
   const openRematch = (rematchCode: string) => {
@@ -49,13 +48,12 @@ export function GamePage({ code }: GamePageProps) {
     return <JoinScreen cache={cache} onJoined={joinAsGuest} />;
   }
   if (cache.status === 'lobby') return <LobbyScreen cache={cache} token={token} />;
-  if (cache.status === 'finished' && !isBoardShownAfterVictory) {
+  if (cache.status === 'finished') {
     return (
       <VictoryScreen
         cache={cache}
         isRematchPending={rematch.isPending}
         hasRematchFailed={rematch.isError}
-        onShowBoard={() => setIsBoardShownAfterVictory(true)}
         onRematch={onRematch}
       />
     );

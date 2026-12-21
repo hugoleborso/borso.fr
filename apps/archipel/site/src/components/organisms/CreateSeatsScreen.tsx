@@ -1,6 +1,7 @@
 import { MAXIMUM_NICKNAME_LENGTH } from '@domain/game-settings.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { PageShell } from '@site/components/atoms/PageShell';
 import { StepDots } from '@site/components/atoms/StepDots';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TextField } from '@site/components/atoms/TextField';
@@ -40,16 +41,16 @@ export function CreateSeatsScreen() {
   };
 
   return (
-    <div className="flex h-full flex-col gap-2 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
+    <PageShell>
       <ScreenHeader
         title={t('seats.title')}
         backLabel={t('back')}
         onBack={() => goBack({ name: 'create-rules' })}
         aside={<StepDots count={2} current={1} />}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto">
         <div
-          className="bg-parchment rounded-panel shadow-panel flex min-h-14 items-center gap-2 py-1.5 pr-2 pl-1.5"
+          className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-16 items-center gap-2 border-[1.5px] py-1.5 pr-2 pl-1.5"
           style={{ borderLeft: `5px solid ${hostPaint.body}` }}
         >
           <ColourDisc fill={hostPaint.body} ink={hostPaint.ink} size={40}>
@@ -79,13 +80,14 @@ export function CreateSeatsScreen() {
       {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
       <TableButton
         tone="primary"
-        size="wide"
-        isDisabled={!canOpenLobby(nickname) || createGame.isPending}
+        size="action"
+        isDisabled={!canOpenLobby(nickname)}
+        isBusy={createGame.isPending}
         onPress={openLobby}
       >
         <GameIcon concept="ui.open-lobby" size={22} />
         {t('seats.open')}
       </TableButton>
-    </div>
+    </PageShell>
   );
 }

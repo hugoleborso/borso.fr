@@ -1,4 +1,6 @@
 import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
+import { TableButton } from '@site/components/atoms/TableButton';
+import { TableCard } from '@site/components/atoms/TableCard';
 import { type GroupMember, useLeaveGroup } from '@site/lib/groups/groups.queries';
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
@@ -16,11 +18,8 @@ export function GroupMembersPanel({ groupId, members, onLeft }: GroupMembersPane
   const leave = useLeaveGroup(groupId);
   const [isConfirming, setIsConfirming] = useState(false);
   return (
-    <section
-      aria-label={t('members.title')}
-      className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex flex-col gap-2 border-[1.5px] p-3"
-    >
-      <h2 className="font-display text-base">{t('members.title')}</h2>
+    <TableCard label={t('members.title')}>
+      <h2 className="font-display text-row">{t('members.title')}</h2>
       <ul className="flex flex-col gap-1">
         {members.map((member) => (
           <li key={member.playerId} className="flex min-h-10 items-center gap-2">
@@ -38,33 +37,24 @@ export function GroupMembersPanel({ groupId, members, onLeft }: GroupMembersPane
       ) : null}
       {isConfirming ? (
         <div className="flex gap-2">
-          <button
-            type="button"
-            className="bg-parchment-light border-parchment-edge rounded-panel font-display h-11 flex-1 border-[1.5px]"
-            onClick={() => setIsConfirming(false)}
-          >
+          <TableButton tone="paper" size="bar" onPress={() => setIsConfirming(false)}>
             {t('members.stay')}
-          </button>
-          <button
-            type="button"
-            disabled={leave.isPending}
-            aria-busy={leave.isPending}
-            className="bg-no border-no-edge text-on-dark rounded-panel font-display h-11 flex-1 border-[1.5px] disabled:opacity-60"
-            onClick={() => leave.mutate(undefined, { onSuccess: onLeft })}
+          </TableButton>
+          <TableButton
+            tone="danger"
+            size="bar"
+            isBusy={leave.isPending}
+            onPress={() => leave.mutate(undefined, { onSuccess: onLeft })}
           >
             {t('members.confirmLeave')}
-          </button>
+          </TableButton>
         </div>
       ) : (
-        <button
-          type="button"
-          className="text-ink-soft flex h-11 items-center justify-center gap-2 text-sm underline"
-          onClick={() => setIsConfirming(true)}
-        >
+        <TableButton tone="link" size="line" onPress={() => setIsConfirming(true)}>
           <LogOut aria-hidden="true" className="size-4" />
           {t('members.leave')}
-        </button>
+        </TableButton>
       )}
-    </section>
+    </TableCard>
   );
 }

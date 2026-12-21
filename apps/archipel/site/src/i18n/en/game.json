@@ -153,13 +153,11 @@
     "wins": "{{name}} wins",
     "turns_one": "{{count}} turn",
     "turns_other": "{{count}} turns",
-    "board": "See the board",
     "home": "Back home",
     "rematch": "Rematch",
     "joinRematch": "Join the rematch",
     "statistics": "Statistics",
     "keepGroup": "Keep this group",
-    "replay": "Watch the replay",
     "rematchFailed": "Could not start the rematch.",
     "rolls_one": "{{count}} roll",
     "rolls_other": "{{count}} rolls"

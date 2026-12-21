@@ -34,7 +34,7 @@ export function ScreenView({
         'text-ink game-surface fixed inset-0 flex flex-col pt-safe px-safe',
         SURFACE_CLASS[surface],
         ENTRANCE_CLASS[entrance],
-        { 'pb-20': hasNavigation },
+        { 'pb-17': hasNavigation },
       )}
     >
       {children}

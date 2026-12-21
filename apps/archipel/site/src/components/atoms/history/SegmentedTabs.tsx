@@ -1,5 +1,5 @@
-import { cx } from 'class-variance-authority';
 import type { ReactNode } from 'react';
+import { SEGMENT_CLASS_BY_STATE, SEGMENT_TRACK_CLASS } from '../segment.variants';
 
 export interface TabChoice<TValue extends string> {
   readonly value: TValue;
@@ -22,11 +22,7 @@ export function SegmentedTabs<TValue extends string>({
   onSelect,
 }: SegmentedTabsProps<TValue>) {
   return (
-    <div
-      role="tablist"
-      aria-label={label}
-      className="bg-parchment-light rounded-panel flex shrink-0 gap-1 p-[3px]"
-    >
+    <div role="tablist" aria-label={label} className={SEGMENT_TRACK_CLASS}>
       {choices.map((choice) => {
         const isSelected = choice.value === selected;
         return (
@@ -35,10 +31,7 @@ export function SegmentedTabs<TValue extends string>({
             type="button"
             role="tab"
             aria-selected={isSelected}
-            className={cx(
-              'rounded-panel font-display flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 px-1.5 text-sm',
-              isSelected ? 'bg-parchment border-gold text-ink border-2' : 'text-ink-soft',
-            )}
+            className={SEGMENT_CLASS_BY_STATE[isSelected ? 'picked' : 'idle']}
             onClick={() => onSelect(choice.value)}
           >
             {choice.icon}

@@ -33,14 +33,18 @@ export function ScoreRow({
   return (
     <li
       className={clsx(
-        'rounded-panel flex min-h-14 items-center gap-2 px-2',
-        isWinner ? 'bg-gold-light border-gold border' : 'bg-paper-row/80',
+        'rounded-panel font-display flex h-[54px] items-center gap-2 px-2',
+        isWinner ? 'bg-highlight' : 'bg-well',
       )}
     >
-      <span className="text-ink-soft w-4 text-center">{rank}</span>
+      <span
+        className={clsx('text-row min-w-2 text-center', isWinner ? 'text-link' : 'text-ink-soft')}
+      >
+        {rank}
+      </span>
       <ColourDisc fill={paint.body} ink={paint.ink} size={34} />
-      <span className="min-w-0 flex-1 truncate text-base">{name}</span>
-      <span className="text-ink-soft flex items-center gap-1 text-sm">
+      <span className="text-row min-w-0 flex-1 truncate">{name}</span>
+      <span className="text-label flex items-center gap-1">
         <GameIcon concept="action.place-settlement" size={16} />
         {settlementsBuilt}
         <GameIcon concept="action.place-city" size={16} />
@@ -52,7 +56,7 @@ export function ScoreRow({
           <GameIcon concept="award.largest-army" size={16} className="text-gold-deep" />
         ) : null}
       </span>
-      <PointsCoin points={points} size="large" />
+      <PointsCoin points={points} size="score" />
     </li>
   );
 }

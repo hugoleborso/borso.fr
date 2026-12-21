@@ -246,7 +246,7 @@ describe('AccountScreen', () => {
     showAccount();
     const submit = await screen.findByRole('button', { name: translate('signIn.submit') });
     expect(submit.className).toContain('bg-go-raised');
-    expect(submit.className).toContain('min-h-14');
+    expect(submit.className).toContain('h-14');
     expect(submit.className).not.toContain('bg-sea');
     const forgot = screen.getByRole('button', { name: translate('signIn.forgot') });
     expect(forgot.className).toContain('text-link');
@@ -265,9 +265,7 @@ describe('AccountScreen', () => {
     expect(submit.firstElementChild?.getAttribute('class')).toContain('lucide-log-in');
     const passkey = screen.getByRole('button', { name: translate('signIn.passkey') });
     expect(passkey.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.paper);
-    expect(passkey.className.split(' ')).toEqual(
-      expect.arrayContaining(['min-h-13', 'rounded-panel']),
-    );
+    expect(passkey.className.split(' ')).toEqual(expect.arrayContaining(['h-13', 'rounded-panel']));
     expect(passkey.className).not.toContain('rounded-card');
     expect(passkey.firstElementChild?.getAttribute('class')).toContain('lucide-fingerprint');
   });

@@ -1,7 +1,7 @@
 import { LogIn, Mail } from 'lucide-react';
 import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccountButton } from '@site/components/atoms/account/AccountButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountField } from '@site/components/atoms/account/AccountField';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { PasswordField } from '@site/components/molecules/account/PasswordField';
@@ -11,11 +11,12 @@ import { readTextField } from './account-view.core';
 
 interface PasswordSignInFormProps {
   readonly onForgot: () => void;
+  readonly onSignUp: () => void;
   readonly onSignedIn: () => void;
 }
 
 // @FollowsBlueprint organism-form
-export function PasswordSignInForm({ onForgot, onSignedIn }: PasswordSignInFormProps) {
+export function PasswordSignInForm({ onForgot, onSignUp, onSignedIn }: PasswordSignInFormProps) {
   const { t } = useTranslation('account');
   const signIn = usePasswordSignIn();
 
@@ -29,7 +30,7 @@ export function PasswordSignInForm({ onForgot, onSignedIn }: PasswordSignInFormP
   }
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit}>
+    <form className="flex flex-1 flex-col gap-[5px]" onSubmit={submit}>
       <AccountField
         label={t('signIn.email')}
         name="email"
@@ -38,18 +39,22 @@ export function PasswordSignInForm({ onForgot, onSignedIn }: PasswordSignInFormP
         autoComplete="username"
       />
       <PasswordField autoComplete="current-password" />
-      <div className="flex justify-end">
-        <button type="button" className="text-link min-h-11 text-sm underline" onClick={onForgot}>
+      <div className="flex justify-between gap-2">
+        <TableButton tone="link" size="text" onPress={onSignUp}>
+          {t('signIn.toSignUp')}
+        </TableButton>
+        <TableButton tone="link" size="text" onPress={onForgot}>
           {t('signIn.forgot')}
-        </button>
+        </TableButton>
       </div>
+      <span className="flex-1" />
       {signIn.error === null ? null : (
         <AccountNotice tone="refusal">{t(selectRefusalKey(signIn.error))}</AccountNotice>
       )}
-      <AccountButton tone="primary" type="submit" isBusy={signIn.isPending}>
-        <LogIn aria-hidden="true" className="size-5.5" strokeWidth={2.5} />
+      <TableButton tone="primary" size="action" type="submit" isBusy={signIn.isPending}>
+        <LogIn aria-hidden="true" className="size-[22px]" strokeWidth={2.5} />
         {t('signIn.submit')}
-      </AccountButton>
+      </TableButton>
     </form>
   );
 }

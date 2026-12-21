@@ -83,4 +83,16 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
     );
     expect(readToken('parchment-edge').toUpperCase()).toBe('#7A5530');
   });
+
+  it('keeps the disabled secondary label at 4.5 to 1 on the sunk parchment it falls back to', () => {
+    expect(RAISED_BUTTON_CLASS_BY_TONE.paper.split(' ')).toEqual(
+      expect.arrayContaining(['disabled:bg-parchment-sunk', 'disabled:text-ink-soft']),
+    );
+    expect(RAISED_BUTTON_CLASS_BY_TONE.paper).not.toContain('opacity');
+    const ink = toChannels(readToken('ink-soft'));
+    const ratios = ['parchment-sunk-light', 'parchment-sunk'].map((name) =>
+      measureContrast(ink, toChannels(readToken(name))),
+    );
+    expect(ratios.every((ratio) => ratio >= AA_TEXT_CONTRAST)).toBe(true);
+  });
 });

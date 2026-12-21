@@ -2,7 +2,7 @@ import { PLAYER_COLOURS, type PlayerColour } from '@domain/game-settings.types';
 import { Fingerprint, LogOut, UserRound } from 'lucide-react';
 import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccountButton } from '@site/components/atoms/account/AccountButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountField } from '@site/components/atoms/account/AccountField';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { ColourSwatch } from '@site/components/atoms/account/ColourSwatch';
@@ -69,7 +69,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
       {arrival === null ? null : (
         <AccountNotice tone="success">{t(ARRIVAL_NOTICE_KEY[arrival])}</AccountNotice>
       )}
-      <form className="flex flex-col gap-3" onSubmit={save}>
+      <form className="flex flex-col gap-[5px]" onSubmit={save}>
         <AccountField
           label={t('profile.nickname')}
           name="nickname"
@@ -101,9 +101,9 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
         {profileChange.isSuccess ? (
           <AccountNotice tone="success">{t('profile.saved')}</AccountNotice>
         ) : null}
-        <AccountButton tone="primary" type="submit" isBusy={profileChange.isPending}>
+        <TableButton tone="primary" size="action" type="submit" isBusy={profileChange.isPending}>
           {t('profile.save')}
-        </AccountButton>
+        </TableButton>
       </form>
 
       <section className="flex flex-col gap-2">
@@ -120,30 +120,32 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           </p>
         )}
         {choices.needsEmailConfirmation ? (
-          <AccountButton
-            tone="quiet"
+          <TableButton
+            tone="link"
+            size="line"
             isBusy={resend.isPending}
-            onClick={() => {
+            onPress={() => {
               resend.mutate();
             }}
           >
             {t('profile.resend')}
-          </AccountButton>
+          </TableButton>
         ) : null}
         {resend.data === undefined ? null : (
           <AccountNotice tone="success">{t(RESEND_NOTICE_KEY[resend.data])}</AccountNotice>
         )}
         {choices.canAddPasskey ? (
-          <AccountButton
-            tone="secondary"
+          <TableButton
+            tone="paper"
+            size="bar"
             isBusy={addPasskey.isPending}
-            onClick={() => {
+            onPress={() => {
               addPasskey.mutate();
             }}
           >
             <Fingerprint aria-hidden="true" className="size-5" />
             {t('profile.addPasskey')}
-          </AccountButton>
+          </TableButton>
         ) : null}
         {addPasskey.isSuccess ? (
           <AccountNotice tone="success">{t('profile.passkeyAdded')}</AccountNotice>
@@ -153,16 +155,17 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
       {failure === null ? null : (
         <AccountNotice tone="refusal">{t(selectRefusalKey(failure))}</AccountNotice>
       )}
-      <AccountButton
-        tone="secondary"
+      <TableButton
+        tone="paper"
+        size="bar"
         isBusy={signOut.isPending}
-        onClick={() => {
+        onPress={() => {
           signOut.mutate(undefined, { onSuccess: onSignedOut });
         }}
       >
         <LogOut aria-hidden="true" className="size-5" />
         {t('profile.signOut')}
-      </AccountButton>
+      </TableButton>
     </div>
   );
 }

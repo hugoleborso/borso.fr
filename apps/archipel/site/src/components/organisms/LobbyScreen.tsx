@@ -6,12 +6,15 @@ import {
 } from '@site/lib/game-labels.core';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { ActionRow } from '@site/components/atoms/ActionRow';
+import { HeaderChip } from '@site/components/atoms/HeaderChip';
+import { PageShell } from '@site/components/atoms/PageShell';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TableCard } from '@site/components/atoms/TableCard';
 import { ColourChoice } from '@site/components/molecules/ColourChoice';
-import { IconButton } from '@site/components/molecules/IconButton';
 import { LobbySeatRow } from '@site/components/molecules/LobbySeatRow';
+import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SeatsEditor } from '@site/components/organisms/SeatsEditor';
 import type { GameCache } from '@site/lib/game-cache.core';
 import {
@@ -84,8 +87,9 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const ownAction = isHost ? (
     <TableButton
       tone="primary"
-      size="wide"
-      isDisabled={!canStartGame(cache) || startGame.isPending}
+      size="action"
+      isDisabled={!canStartGame(cache)}
+      isBusy={startGame.isPending}
       onPress={() => startGame.mutate()}
     >
       <GameIcon concept="ui.start" size={22} />
@@ -93,32 +97,35 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
     </TableButton>
   ) : (
     <TableButton
-      tone={isReady ? 'plain' : 'primary'}
-      size="wide"
+      tone={isReady ? 'paper' : 'primary'}
+      size="action"
       isPressed={isReady}
-      isDisabled={changeLobby.isPending}
+      isBusy={changeLobby.isPending}
       onPress={() => changeLobby.mutate({ ready: !isReady })}
     >
-      <GameIcon concept={isReady ? 'ui.waiting' : 'marker.accept'} size={20} />
+      <GameIcon concept={isReady ? 'ui.waiting' : 'marker.accept'} size={22} />
       {isReady ? t('waitingHost') : t('ready')}
     </TableButton>
   );
 
   return (
-    <div className="bg-paper flex h-full flex-col gap-2 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
-      <header className="flex min-h-14 shrink-0 items-center gap-3">
-        <IconButton concept="ui.back" label={t('back')} onPress={() => goBack({ name: 'home' })} />
-        <h1 className="font-display min-w-0 flex-1 truncate text-2xl">{t('title')}</h1>
-        <span className="bg-parchment rounded-panel shadow-button flex min-h-11 items-center gap-1.5 px-3 text-sm">
-          <GameIcon concept={MODE_CONCEPT[settings.mode]} size={16} />
-          {t('modeAndTarget', {
-            mode: t(selectModeLabelKey(settings.mode)),
-            points: settings.pointTarget,
-          })}
-        </span>
-      </header>
+    <PageShell>
+      <ScreenHeader
+        title={t('title')}
+        backLabel={t('back')}
+        onBack={() => goBack({ name: 'home' })}
+        aside={
+          <HeaderChip>
+            <GameIcon concept={MODE_CONCEPT[settings.mode]} size={18} />
+            {t('modeAndTarget', {
+              mode: t(selectModeLabelKey(settings.mode)),
+              points: settings.pointTarget,
+            })}
+          </HeaderChip>
+        }
+      />
       <TableCard isHighlighted>
-        <p className="font-display text-center text-5xl tracking-wider" aria-label={t('code')}>
+        <p className="font-display text-code text-center tracking-wider" aria-label={t('code')}>
           {formatJoinCode(cache.code)}
         </p>
         {isHost ? (
@@ -128,17 +135,16 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
               {t('share.button')}
             </TableButton>
             <TableButton
-              tone="plain"
-              size="square"
-              className="h-13 w-13"
+              tone="paper"
+              size="block"
               label={t('qr.open')}
               onPress={() => setIsQrOpen(true)}
             >
-              <QrCode aria-hidden="true" className="size-6" />
+              <QrCode aria-hidden="true" className="size-5.5" />
             </TableButton>
           </div>
         ) : (
-          <TableButton tone="plain" size="wide" onPress={() => void copy()}>
+          <TableButton tone="paper" size="bar" onPress={() => void copy()}>
             <GameIcon concept="ui.copy" size={20} />
             {t('copy')}
           </TableButton>
@@ -149,10 +155,10 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           </p>
         )}
       </TableCard>
-      <h2 className="text-ink-soft text-sm">
+      <h2 className="font-display text-ink-soft text-label">
         {t('players', { seated: countSeated(cache), total: settings.seatCount })}
       </h2>
-      <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+      <ul className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto">
         {seats.map((seat) => (
           <LobbySeatRow
             key={seat.seat}
@@ -169,57 +175,56 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
       {startGame.isError || changeLobby.isError ? (
         <p className="text-no text-sm">{t('failed')}</p>
       ) : null}
-      <div className="flex shrink-0 gap-2">
+      <ActionRow>
         {isHost ? (
           <TableButton
-            tone="plain"
-            size="wide"
-            className="max-w-36"
+            tone="paper"
+            size="side"
             onPress={() => setBotDraft(draftFromLobby(settings, cache.table))}
           >
-            <GameIcon concept="marker.bot" size={20} />
+            <GameIcon concept="marker.bot" size={22} />
             {t('bots')}
           </TableButton>
         ) : (
-          <IconButton
-            concept="ui.leave"
+          <TableButton
+            tone="paper"
+            size="block"
             label={t('leave')}
-            size="square"
             onPress={() => goBack({ name: 'home' })}
-          />
+          >
+            <GameIcon concept="ui.leave" size={20} />
+          </TableButton>
         )}
         {ownColour === null ? null : (
-          <button
-            type="button"
-            aria-label={t('join.colour')}
-            onClick={() => setIsColourOpen(true)}
-            className="pressable bg-parchment rounded-panel shadow-button flex h-14 w-14 shrink-0 items-center justify-center"
+          <TableButton
+            tone="paper"
+            size="block"
+            label={t('join.colour')}
+            onPress={() => setIsColourOpen(true)}
           >
             <ColourDisc
               fill={paintPlayerColour(ownColour).body}
               ink={paintPlayerColour(ownColour).ink}
-              size={34}
+              size={30}
             />
-          </button>
+          </TableButton>
         )}
         {isSpectator ? (
-          <p
-            className="text-ink-soft flex min-h-14 flex-1 items-center gap-2 text-sm"
-            role="status"
-          >
+          <p className="text-ink-soft flex h-14 flex-1 items-center gap-2 text-sm" role="status">
             <GameIcon concept="ui.spectator" size={20} />
             {t('spectating')}
           </p>
         ) : (
           ownAction
         )}
-      </div>
+      </ActionRow>
       {botDraft === null ? null : (
         <SheetPanel label={t('bots')} onDismiss={() => setBotDraft(null)}>
           <SeatsEditor
             draft={botDraft}
             onChange={(change) => setBotDraft(change(botDraft))}
             canRemoveAt={(index) => canRemoveLobbySeat(botDraft, index, humanIndexes)}
+            colourAt={(seat) => cache.table.find((entry) => entry.seat === seat)?.colour}
             lockedSeats={humanIndexes.map((index) => ({
               index,
               name: cache.table.find((entry) => entry.seat === index + HOST_SEATS)?.nickname ?? '',
@@ -227,8 +232,8 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           />
           <TableButton
             tone="primary"
-            size="wide"
-            isDisabled={changeLobby.isPending}
+            size="action"
+            isBusy={changeLobby.isPending}
             onPress={() =>
               changeLobby.mutate(composeLobbyChange(botDraft), {
                 onSuccess: () => setBotDraft(null),
@@ -272,6 +277,6 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           />
         </SheetPanel>
       ) : null}
-    </div>
+    </PageShell>
   );
 }

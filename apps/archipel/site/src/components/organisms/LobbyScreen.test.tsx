@@ -109,7 +109,7 @@ describe('LobbyScreen', () => {
     expect(getButton(translate('share.button')).className).toContain(
       RAISED_BUTTON_CLASS_BY_TONE.go,
     );
-    expect(getButton(translate('share.button')).className).toContain('min-h-13');
+    expect(getButton(translate('share.button')).className).toContain('h-13');
     expect(getButton(translate('start')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     press(translate('share.button'));
     await settle();

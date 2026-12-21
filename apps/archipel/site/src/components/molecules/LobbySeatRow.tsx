@@ -31,23 +31,21 @@ export function LobbySeatRow({
   const isWaiting = presence === 'away' || (isSeated && !isReady);
   return (
     <li
-      className={clsx(
-        'rounded-panel flex min-h-12 items-center gap-3 px-2',
-        presence === 'open' ? 'bg-paper-row/50' : 'bg-paper-row/80',
-        { 'border-gold border-2': isOwn },
-      )}
+      className={clsx('bg-well rounded-panel flex min-h-14 items-center gap-1.5 px-2.5', {
+        'border-gold border-2': isOwn,
+      })}
     >
       {paint === null ? (
-        <span className="border-parchment-edge text-ink-soft inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-dashed">
+        <span className="border-parchment-edge text-ink-soft inline-flex size-10 items-center justify-center rounded-full border-2 border-dashed">
           <GameIcon concept="ui.add-seat" size={18} />
         </span>
       ) : (
-        <ColourDisc fill={paint.body} ink={paint.ink} size={36} isDashed={botLevel !== null}>
+        <ColourDisc fill={paint.body} ink={paint.ink} size={40} isDashed={botLevel !== null}>
           {botLevel === null ? null : <GameIcon concept={`bot-level.${botLevel}`} size={20} />}
         </ColourDisc>
       )}
       <span
-        className={clsx('min-w-0 flex-1 truncate text-base', {
+        className={clsx('font-display text-row min-w-0 flex-1 truncate', {
           'text-ink-soft': presence === 'open',
         })}
       >

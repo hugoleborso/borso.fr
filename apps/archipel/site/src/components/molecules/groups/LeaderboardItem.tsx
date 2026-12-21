@@ -17,18 +17,23 @@ export function LeaderboardItem({ row, winRate, averagePoints }: LeaderboardItem
   return (
     <li
       className={cx(
-        'rounded-panel flex min-h-14 items-center gap-2 px-2 py-1.5',
-        row.rank === 1 ? 'bg-gold-light' : 'bg-parchment-off/60',
+        'rounded-panel text-row flex h-[50px] items-center gap-1 px-2',
+        row.rank === 1 ? 'bg-highlight' : 'bg-well',
       )}
     >
-      <span className="font-display w-4 shrink-0 text-center">{row.rank}</span>
+      <span
+        className={cx(
+          'font-display w-6 shrink-0 text-center',
+          row.rank === 1 ? 'text-link' : 'text-ink-soft',
+        )}
+      >
+        {row.rank}
+      </span>
       <SeatDisc nickname={row.nickname} colour={row.colour} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-display truncate">
-          {row.nickname}
-          {row.isYou ? <span className="text-ink-soft"> {t('you')}</span> : null}
-        </span>
-        <span className="text-ink-soft text-xs leading-tight">
+      <span className="font-display min-w-0 flex-1 truncate">
+        {row.nickname}
+        {row.isYou ? <span className="text-ink-soft"> {t('you')}</span> : null}
+        <span className="sr-only">
           {t('board.detail', { count: row.gamesPlayed, rate: winRate, average: averagePoints })}
         </span>
       </span>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccountButton } from '@site/components/atoms/account/AccountButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
-import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
+import { PageShell } from '@site/components/atoms/PageShell';
+import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { PlayerBadge } from '@site/components/molecules/account/PlayerBadge';
 import { useMe } from '@site/lib/account/account.queries';
 import {
@@ -52,23 +53,28 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   const signInChoices = (
     <>
       <QuickSignIn onSignedIn={arriveAs('signed-in')} />
-      <p className="text-muted text-center text-sm">{t('signIn.or')}</p>
+      <p className="text-ink-soft text-label flex h-[22px] items-center gap-2">
+        <span aria-hidden="true" className="border-parchment-edge/30 flex-1 border-t" />
+        {t('signIn.or')}
+        <span aria-hidden="true" className="border-parchment-edge/30 flex-1 border-t" />
+      </p>
     </>
   );
 
   const VIEW_BODY = {
-    loading: <p className="text-muted text-sm">{t('loading')}</p>,
+    loading: <p className="text-ink-soft text-sm">{t('loading')}</p>,
     unreachable: (
       <>
         <AccountNotice tone="refusal">{t('unreachable')}</AccountNotice>
-        <AccountButton
-          tone="secondary"
-          onClick={() => {
+        <TableButton
+          tone="paper"
+          size="bar"
+          onPress={() => {
             void playerRead.refetch();
           }}
         >
           {t('retry')}
-        </AccountButton>
+        </TableButton>
       </>
     ),
     'confirm-email': <ConfirmEmailPanel token={token} onLeaveLink={onLeaveLink} />,
@@ -86,20 +92,21 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
     'sign-in': (
       <>
         {signInChoices}
-        <PasswordSignInForm onForgot={choosePanel('forgot')} onSignedIn={arriveAs('signed-in')} />
-        <AccountButton tone="quiet" onClick={choosePanel('sign-up')}>
-          {t('signIn.toSignUp')}
-        </AccountButton>
+        <PasswordSignInForm
+          onForgot={choosePanel('forgot')}
+          onSignUp={choosePanel('sign-up')}
+          onSignedIn={arriveAs('signed-in')}
+        />
       </>
     ),
     'sign-up': (
       <>
-        <h2 className="font-display text-xl">{t('signUp.title')}</h2>
+        <h2 className="font-display text-lg">{t('signUp.title')}</h2>
         {signInChoices}
         <SignUpForm nickname={nickname} onSignedUp={arriveAs('signed-up')} />
-        <AccountButton tone="quiet" onClick={choosePanel('sign-in')}>
+        <TableButton tone="link" size="line" onPress={choosePanel('sign-in')}>
           {t('signIn.toSignIn')}
-        </AccountButton>
+        </TableButton>
       </>
     ),
     forgot: <ForgotPasswordForm />,
@@ -117,7 +124,7 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   const isGuest = shownPlayer?.isGuest === true;
 
   return (
-    <div className="flex flex-col gap-3 px-2 pb-4 sm:mx-auto sm:w-full sm:max-w-md">
+    <PageShell isScrollable>
       <ScreenHeader {...header} />
       {shownPlayer === null ? null : (
         <PlayerBadge
@@ -126,8 +133,8 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
           isGuest={shownPlayer.isGuest}
         />
       )}
-      {isGuest ? <p className="text-muted text-left text-sm">{t('guest.explanation')}</p> : null}
-      <div className="flex flex-col gap-3 text-left">{VIEW_BODY[view]}</div>
-    </div>
+      {isGuest ? <p className="text-ink-soft text-left text-sm">{t('guest.explanation')}</p> : null}
+      <div className="flex flex-1 flex-col gap-[5px] text-left">{VIEW_BODY[view]}</div>
+    </PageShell>
   );
 }

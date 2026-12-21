@@ -15,7 +15,7 @@ interface ColourChoiceProps {
 // @FollowsBlueprint molecule-choice-without-a-select
 export function ColourChoice({ chosen, taken, label, colourLabel, onChoose }: ColourChoiceProps) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-4 gap-2">
       {listColourOptions(chosen, taken).map(({ colour, isChosen, isTaken }) => {
         const paint = paintPlayerColour(colour);
         return (
@@ -28,11 +28,13 @@ export function ColourChoice({ chosen, taken, label, colourLabel, onChoose }: Co
             disabled={isTaken}
             onClick={() => onChoose(colour)}
             className={clsx(
-              'pressable rounded-panel bg-paper-row/70 flex h-14 items-center justify-center border-2 disabled:opacity-30',
-              isChosen ? 'border-gold bg-parchment-light' : 'border-parchment-edge/30',
+              'pressable rounded-panel flex h-15 items-center justify-center disabled:opacity-45',
+              isChosen
+                ? 'bg-parchment border-gold border-[3px]'
+                : 'bg-parchment-sunk border-parchment-edge border',
             )}
           >
-            <ColourDisc fill={paint.body} ink={paint.ink} size={34} />
+            <ColourDisc fill={paint.body} ink={paint.ink} size={40} />
           </button>
         );
       })}

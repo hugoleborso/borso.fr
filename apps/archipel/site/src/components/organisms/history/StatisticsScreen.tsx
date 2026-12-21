@@ -1,11 +1,12 @@
 import { RESOURCES } from '@domain/board/board.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
-import { PaperButton } from '@site/components/atoms/history/PaperButton';
-import { PaperCard } from '@site/components/atoms/history/PaperCard';
+import { PageShell } from '@site/components/atoms/PageShell';
+import { TableButton } from '@site/components/atoms/TableButton';
+import { TableCard } from '@site/components/atoms/TableCard';
 import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
 import { DiceHistogram } from '@site/components/atoms/history/DiceHistogram';
 import { PointsOverTimeChart } from '@site/components/atoms/history/PointsOverTimeChart';
-import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
+import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SeatCountsTable } from '@site/components/molecules/history/SeatCountsTable';
 import { SegmentedTabs } from '@site/components/atoms/history/SegmentedTabs';
 import { countMinutes } from '@site/lib/history/history-format.utils';
@@ -83,11 +84,11 @@ function StatisticsBody({
   if (tab === 'dice') {
     return (
       <>
-        <PaperCard>
+        <TableCard>
           <DiceHistogram bars={statistics.dice} rollCount={statistics.rollCount} />
-        </PaperCard>
-        <h2 className="font-display text-ink-soft text-sm">{t('stats.received')}</h2>
-        <PaperCard>
+        </TableCard>
+        <h2 className="text-ink-soft text-label">{t('stats.received')}</h2>
+        <TableCard>
           <SeatCountsTable
             caption={t('stats.received')}
             columns={RESOURCES.map((resource) => ({
@@ -97,15 +98,15 @@ function StatisticsBody({
             }))}
             rows={listReceivedRows(answer.seats, statistics.tallies).map(withName)}
           />
-        </PaperCard>
+        </TableCard>
       </>
     );
   }
   if (tab === 'cards') {
     return (
       <>
-        <h2 className="font-display text-ink-soft text-sm">{t('stats.exchanges')}</h2>
-        <PaperCard>
+        <h2 className="text-ink-soft text-label">{t('stats.exchanges')}</h2>
+        <TableCard>
           <SeatCountsTable
             caption={t('stats.exchanges')}
             columns={[
@@ -140,20 +141,20 @@ function StatisticsBody({
               </li>
             ))}
           </ul>
-        </PaperCard>
-        <h2 className="font-display text-ink-soft text-sm">{t('stats.awards')}</h2>
-        <PaperCard>
+        </TableCard>
+        <h2 className="text-ink-soft text-label">{t('stats.awards')}</h2>
+        <TableCard>
           <ul className="flex flex-col">
             <AwardLine answer={answer} award="longest-road" />
             <AwardLine answer={answer} award="largest-army" />
           </ul>
-        </PaperCard>
+        </TableCard>
       </>
     );
   }
   return (
     <>
-      <PaperCard>
+      <TableCard>
         <p className="font-display flex justify-between text-base">
           <span>{t('stats.turns', { count: statistics.turnCount })}</span>
           <span>{t('stats.minutes', { count: countMinutes(statistics.durationSeconds) })}</span>
@@ -162,7 +163,7 @@ function StatisticsBody({
           lines={listPointsSeries(answer.seats, statistics.pointsOverTime).map(withName)}
           pointTarget={Math.max(...statistics.finalPoints, 1)}
         />
-      </PaperCard>
+      </TableCard>
     </>
   );
 }
@@ -173,7 +174,7 @@ export function StatisticsScreen({ code, onBack }: StatisticsScreenProps) {
   const statistics = useGameStatistics(code);
   const [tab, setTab] = useState<StatisticsTab>('dice');
   return (
-    <main className="bg-parchment text-ink pt-safe flex min-h-svh flex-col gap-2 px-2 pb-8">
+    <PageShell isScrollable>
       <ScreenHeader title={t('stats.title')} backLabel={t('back')} onBack={onBack} />
       <SegmentedTabs
         label={t('stats.tabs')}
@@ -206,11 +207,11 @@ export function StatisticsScreen({ code, onBack }: StatisticsScreenProps) {
       {statistics.isError ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
           <p>{t('stats.failed')}</p>
-          <PaperButton label={t('retry')} width="wide" onClick={() => void statistics.refetch()}>
+          <TableButton tone="paper" size="bar" onPress={() => void statistics.refetch()}>
             {t('retry')}
-          </PaperButton>
+          </TableButton>
         </div>
       ) : null}
-    </main>
+    </PageShell>
   );
 }

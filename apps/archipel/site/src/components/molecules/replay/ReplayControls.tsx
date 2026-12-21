@@ -1,6 +1,4 @@
-import { clsx } from 'clsx';
-import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
-import { PaperButton } from '@site/components/atoms/history/PaperButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import type { PlaybackSpeed } from '@site/lib/replay/replay-playback.store';
 import { FastForward, Pause, Play, SkipBack, StepBack, StepForward } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -65,35 +63,42 @@ export function ReplayControls({
         />
       </div>
       <div className="flex items-center gap-2">
-        <PaperButton label={t('first')} onClick={() => onSeek(0)}>
-          <SkipBack aria-hidden="true" className="size-5" />
-        </PaperButton>
-        <PaperButton label={t('previous')} onClick={() => onSeek(applied - 1)}>
-          <StepBack aria-hidden="true" className="size-5" />
-        </PaperButton>
-        <button
-          type="button"
-          aria-label={isPlaying ? t('pause') : t('play')}
-          className={clsx(
-            RAISED_BUTTON_CLASS_BY_TONE.go,
-            'flex size-15 shrink-0 items-center justify-center rounded-full',
-          )}
-          onClick={isPlaying ? onPause : onPlay}
+        <TableButton tone="paper" size="square" label={t('first')} onPress={() => onSeek(0)}>
+          <SkipBack aria-hidden="true" className="size-[22px]" />
+        </TableButton>
+        <TableButton
+          tone="paper"
+          size="square"
+          label={t('previous')}
+          onPress={() => onSeek(applied - 1)}
+        >
+          <StepBack aria-hidden="true" className="size-[22px]" />
+        </TableButton>
+        <TableButton
+          tone="primary"
+          size="play"
+          label={isPlaying ? t('pause') : t('play')}
+          onPress={isPlaying ? onPause : onPlay}
         >
           {isPlaying ? (
-            <Pause aria-hidden="true" className="size-7" fill="currentColor" />
+            <Pause aria-hidden="true" className="size-[26px]" fill="currentColor" />
           ) : (
-            <Play aria-hidden="true" className="size-7" fill="currentColor" />
+            <Play aria-hidden="true" className="size-[26px]" fill="currentColor" />
           )}
-        </button>
-        <PaperButton label={t('next')} onClick={() => onSeek(applied + 1)}>
-          <StepForward aria-hidden="true" className="size-5" />
-        </PaperButton>
+        </TableButton>
+        <TableButton
+          tone="paper"
+          size="square"
+          label={t('next')}
+          onPress={() => onSeek(applied + 1)}
+        >
+          <StepForward aria-hidden="true" className="size-[22px]" />
+        </TableButton>
         <span className="flex-1" />
-        <PaperButton label={t('speed', { speed })} onClick={onCycleSpeed}>
+        <TableButton tone="paper" size="speed" label={t('speed', { speed })} onPress={onCycleSpeed}>
           <FastForward aria-hidden="true" className="size-5" />
-          <span className="font-display text-sm">×{speed}</span>
-        </PaperButton>
+          <span>×{speed}</span>
+        </TableButton>
       </div>
     </div>
   );

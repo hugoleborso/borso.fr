@@ -21,19 +21,23 @@ export function Stepper({
   canIncrease,
 }: StepperProps) {
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex items-center gap-1.5">
       <IconButton
         concept="ui.decrease"
         label={decreaseLabel}
+        tone="paper"
+        iconSize={18}
         onPress={onDecrease}
         isDisabled={!canDecrease}
       />
-      <span className="min-w-10 text-center text-lg" aria-live="polite">
+      <span className="font-display min-w-6 text-center text-lg" aria-live="polite">
         {value}
       </span>
       <IconButton
         concept="ui.increase"
         label={increaseLabel}
+        tone="paper"
+        iconSize={18}
         onPress={onIncrease}
         isDisabled={!canIncrease}
       />

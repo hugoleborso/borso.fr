@@ -30,12 +30,12 @@ export function AccountField({
   const hasHint = hint !== undefined;
 
   return (
-    <div className="flex flex-col gap-1 text-left text-sm">
-      <label htmlFor={inputId} className="text-muted">
+    <div className="flex flex-col gap-1 text-left">
+      <label htmlFor={inputId} className="text-ink-soft text-label">
         {label}
       </label>
-      <span className="rounded-card border-oak focus-within:outline-sea flex min-h-12 items-center gap-2 border bg-white/60 px-3 focus-within:outline-2">
-        <Icon aria-hidden="true" className="text-muted size-5 shrink-0" />
+      <span className="rounded-panel border-parchment-edge bg-field focus-within:outline-sea flex h-[50px] items-center gap-2 border-[1.5px] pr-0.5 pl-3 focus-within:outline-2">
+        <Icon aria-hidden="true" className="text-ink size-5 shrink-0" />
         <input
           id={inputId}
           className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none"
@@ -50,7 +50,7 @@ export function AccountField({
         {trailing}
       </span>
       {hasHint ? (
-        <span id={hintId} className="text-muted text-xs">
+        <span id={hintId} className="text-ink-soft text-caption">
           {hint}
         </span>
       ) : null}

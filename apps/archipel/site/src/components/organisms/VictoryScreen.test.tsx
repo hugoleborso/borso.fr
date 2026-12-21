@@ -61,7 +61,6 @@ describe('VictoryScreen', () => {
         cache={cache}
         isRematchPending={false}
         hasRematchFailed={false}
-        onShowBoard={vi.fn()}
         onRematch={vi.fn()}
       />,
     );
@@ -82,26 +81,25 @@ describe('VictoryScreen', () => {
         cache={makeFixtureCache({ status: 'finished', log, view: makeFixtureView({ winner: 1 }) })}
         isRematchPending={false}
         hasRematchFailed={false}
-        onShowBoard={vi.fn()}
         onRematch={vi.fn()}
       />,
     );
     expect(document.body.textContent).toContain(translate('victory.minutes', { count: 42 }));
   });
 
-  it('goes back to the board on request', () => {
-    const onShowBoard = vi.fn();
+  it('puts the statistics and keeping the group on one row above the rematch, as P-victoire does', () => {
     mount(
       <VictoryScreen
         cache={makeFixtureCache({ view: makeFixtureView({ winner: 0 }) })}
         isRematchPending={false}
         hasRematchFailed={false}
-        onShowBoard={onShowBoard}
         onRematch={vi.fn()}
       />,
     );
-    press(translate('victory.board'));
-    expect(onShowBoard).toHaveBeenCalledOnce();
+    const row = document.querySelector('[data-action-row]');
+    expect(row?.contains(getButton(translate('victory.statistics')))).toBe(true);
+    expect(row?.contains(getButton(translate('victory.keepGroup')))).toBe(true);
+    expect(row?.nextElementSibling?.contains(getButton(translate('victory.rematch')))).toBe(true);
   });
 
   it('lets the host start the rematch and a guest join it once it exists', () => {
@@ -112,7 +110,6 @@ describe('VictoryScreen', () => {
         cache={makeFixtureCache({ view })}
         isRematchPending={false}
         hasRematchFailed={false}
-        onShowBoard={vi.fn()}
         onRematch={onRematch}
       />,
     );
@@ -126,7 +123,6 @@ describe('VictoryScreen', () => {
         )}
         isRematchPending={false}
         hasRematchFailed={true}
-        onShowBoard={vi.fn()}
         onRematch={onRematch}
       />,
     );
@@ -144,7 +140,6 @@ describe('VictoryScreen', () => {
         )}
         isRematchPending={false}
         hasRematchFailed={false}
-        onShowBoard={vi.fn()}
         onRematch={vi.fn()}
       />,
     );
@@ -160,7 +155,6 @@ describe('VictoryScreen', () => {
         cache={makeFixtureCache({ status: 'finished', view: makeFixtureView({ winner: 0 }) })}
         isRematchPending={false}
         hasRematchFailed={false}
-        onShowBoard={vi.fn()}
         onRematch={vi.fn()}
       />,
     );
@@ -173,12 +167,11 @@ describe('VictoryScreen', () => {
         })}
         isRematchPending={false}
         hasRematchFailed={false}
-        onShowBoard={vi.fn()}
         onRematch={vi.fn()}
       />,
     );
     expect(() => getButton(translate('victory.keepGroup'))).toThrow();
     expect(() => getButton(translate('victory.rematch'))).toThrow();
-    expect(getButton(translate('victory.replay')).disabled).toBe(false);
+    expect(getButton(translate('victory.statistics')).disabled).toBe(false);
   });
 });

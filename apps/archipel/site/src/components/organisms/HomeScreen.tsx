@@ -1,6 +1,7 @@
 import { ColourSwatch } from '@site/components/atoms/account/ColourSwatch';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { PageShell } from '@site/components/atoms/PageShell';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
@@ -47,10 +48,10 @@ export function HomeScreen() {
   };
 
   return (
-    <div className="relative flex h-full flex-col gap-3 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
+    <PageShell>
       <header className="flex h-16 shrink-0 items-center gap-3">
         <GameIcon concept="marker.island-bonus" size={40} className="text-gold" />
-        <h1 className="font-display flex-1 text-3xl">{t('title')}</h1>
+        <h1 className="font-display flex-1 text-[1.875rem] leading-12">{t('title')}</h1>
         <button
           type="button"
           aria-label={t('account')}
@@ -70,11 +71,11 @@ export function HomeScreen() {
               size={22}
               className="text-gold-deep"
             />
-            <span className="flex-1 text-base">
+            <span className="font-display text-row flex-1">
               {t(resumable.status === 'lobby' ? 'lobbyOpen' : 'gameLive')}
             </span>
             {resumable.isOwnTurn ? (
-              <span className="text-ink-soft flex items-center gap-1 text-sm">
+              <span className="font-display text-ink-soft text-label flex items-center gap-1">
                 <GameIcon concept="ui.waiting" size={16} />
                 {t('yourTurn')}
               </span>
@@ -86,12 +87,12 @@ export function HomeScreen() {
               return <ColourDisc key={colour} fill={paint.body} ink={paint.ink} size={28} />;
             })}
             <span className="flex-1" />
-            <PointsCoin points={resumable.points} />
-            <span className="text-ink-soft text-sm">{`/ ${resumable.pointTarget}`}</span>
+            <PointsCoin points={resumable.points} size="score" />
+            <span className="font-display text-ink-soft text-sm">{`/ ${resumable.pointTarget}`}</span>
           </div>
           <TableButton
             tone="primary"
-            size="wide"
+            size="action"
             onPress={() => navigateTo({ name: 'game', code: resumable.code })}
           >
             <GameIcon concept="ui.resume" size={22} />
@@ -110,14 +111,9 @@ export function HomeScreen() {
         />
         <HomeTile concept="ui.join" label={t('join')} onPress={() => setTypedCode('')} />
       </div>
-      <button
-        type="button"
-        onClick={playSolo}
-        disabled={createGame.isPending}
-        className="pressable bg-parchment rounded-panel shadow-button border-parchment-edge/40 flex min-h-14 items-center gap-3 border px-3 disabled:opacity-50"
-      >
-        <GameIcon concept="marker.bot" size={26} />
-        <span className="flex-1 text-left text-lg">{t('solo')}</span>
+      <TableButton tone="paper" size="row" onPress={playSolo} isBusy={createGame.isPending}>
+        <GameIcon concept="marker.bot" size={30} />
+        <span className="flex-1 text-center text-base">{t('solo')}</span>
         <span className="flex -space-x-2">
           {SOLO_PREVIEW_COLOURS.map((colour) => {
             const paint = paintPlayerColour(colour);
@@ -129,7 +125,7 @@ export function HomeScreen() {
           })}
         </span>
         <GameIcon concept="ui.more" size={20} />
-      </button>
+      </TableButton>
       {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
       {typedCode === null ? null : (
         <SheetPanel label={t('join')} onDismiss={() => setTypedCode(null)}>
@@ -149,13 +145,13 @@ export function HomeScreen() {
               maxLength={8}
               isCode
             />
-            <TableButton type="submit" tone="primary" size="wide" isDisabled={!isCodeComplete}>
+            <TableButton type="submit" tone="primary" size="action" isDisabled={!isCodeComplete}>
               <GameIcon concept="ui.join" size={22} />
               {t('join')}
             </TableButton>
           </form>
         </SheetPanel>
       )}
-    </div>
+    </PageShell>
   );
 }

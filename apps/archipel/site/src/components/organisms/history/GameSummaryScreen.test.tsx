@@ -77,7 +77,7 @@ describe('GameSummaryScreen', () => {
     );
     const replay = document.querySelector(`button[aria-label="${translate('summary.replay')}"]`);
     expect(replay?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
-    expect(replay?.className).toContain('min-h-14');
+    expect(replay?.className).toContain('h-14');
     act(() => {
       document
         .querySelector<HTMLButtonElement>(`button[aria-label="${translate('summary.makeGroup')}"]`)

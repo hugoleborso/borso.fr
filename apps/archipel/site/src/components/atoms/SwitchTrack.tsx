@@ -14,17 +14,21 @@ export function SwitchTrack({ isOn, label, onToggle }: SwitchTrackProps) {
       aria-checked={isOn}
       aria-label={label}
       onClick={onToggle}
-      className={clsx(
-        'relative h-8 w-14 shrink-0 rounded-full border-2 transition-colors',
-        isOn ? 'bg-yes border-yes-edge' : 'bg-parchment-light border-parchment-edge/60',
-      )}
+      className="pressable flex h-11 w-14 shrink-0 items-center justify-center"
     >
       <span
         className={clsx(
-          'bg-parchment-light shadow-card absolute top-0.5 h-6 w-6 rounded-full transition-all',
-          isOn ? 'left-6' : 'left-0.5',
+          'rounded-panel relative h-[30px] w-[50px] border-[1.5px] transition-colors',
+          isOn ? 'bg-yes border-yes-edge' : 'bg-field border-parchment-edge',
         )}
-      />
+      >
+        <span
+          className={clsx(
+            'shadow-card absolute top-[2px] size-[23px] rounded-full bg-white transition-all',
+            isOn ? 'left-[22px]' : 'left-[2px]',
+          )}
+        />
+      </span>
     </button>
   );
 }

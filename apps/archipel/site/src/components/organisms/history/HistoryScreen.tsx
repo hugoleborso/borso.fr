@@ -1,6 +1,7 @@
-import { PaperButton } from '@site/components/atoms/history/PaperButton';
+import { PageShell } from '@site/components/atoms/PageShell';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { HistoryRow } from '@site/components/molecules/history/HistoryRow';
-import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
+import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SegmentedTabs } from '@site/components/atoms/history/SegmentedTabs';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { useHistory, type HistoryEntry } from '@site/lib/history/history.queries';
@@ -37,21 +38,21 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
     else onOpenGame(entry.code);
   };
   return (
-    <main className="bg-parchment text-ink pt-safe flex min-h-svh flex-col gap-1.5 px-2 pb-24">
+    <PageShell isScrollable>
       <ScreenHeader
         title={t('title')}
         backLabel={t('back')}
         onBack={onBack}
-        action={
-          <PaperButton
+        aside={
+          <TableButton
+            tone="paper"
+            size={isFiltered ? 'inline' : 'square'}
             label={t('filter.label', { mode: t(FILTER_KEY[mode]) })}
-            onClick={() => setMode(selectNextModeFilter(mode))}
+            onPress={() => setMode(selectNextModeFilter(mode))}
           >
-            <Funnel aria-hidden="true" className="size-5" />
-            {isFiltered ? (
-              <span className="font-display text-sm">{t(FILTER_KEY[mode])}</span>
-            ) : null}
-          </PaperButton>
+            <Funnel aria-hidden="true" className="size-5 shrink-0" />
+            {isFiltered ? <span className="text-sm">{t(FILTER_KEY[mode])}</span> : null}
+          </TableButton>
         }
       />
       <SegmentedTabs
@@ -75,15 +76,15 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
       {history.isError ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
           <p>{t('failed')}</p>
-          <PaperButton label={t('retry')} width="wide" onClick={() => void history.refetch()}>
+          <TableButton tone="paper" size="bar" onPress={() => void history.refetch()}>
             {t('retry')}
-          </PaperButton>
+          </TableButton>
         </div>
       ) : null}
       {history.isSuccess && rows.length === 0 ? (
         <p className="text-ink-soft py-8 text-center">{t('empty')}</p>
       ) : null}
-      <ul className="flex flex-col gap-1.5" aria-busy={history.isPending}>
+      <ul className="flex flex-col gap-[5px]" aria-busy={history.isPending}>
         {rows.map((entry) => (
           <HistoryRow
             key={entry.code}
@@ -94,15 +95,15 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
         ))}
       </ul>
       {history.hasNextPage ? (
-        <PaperButton
-          label={t('more')}
-          width="wide"
+        <TableButton
+          tone="paper"
+          size="bar"
           isBusy={history.isFetchingNextPage}
-          onClick={() => void history.fetchNextPage()}
+          onPress={() => void history.fetchNextPage()}
         >
           {t('more')}
-        </PaperButton>
+        </TableButton>
       ) : null}
-    </main>
+    </PageShell>
   );
 }

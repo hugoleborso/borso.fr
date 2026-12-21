@@ -83,4 +83,18 @@ describe('SeatsEditor', () => {
     expect(document.body.textContent).toContain(translate('style.merchant'));
     expect(document.body.textContent).toContain('Léa');
   });
+
+  it('paints each seat in the colour the table gives it, so the bots sheet matches the lobby', () => {
+    mount(
+      <SeatsEditor
+        draft={DEFAULT_DRAFT}
+        onChange={vi.fn()}
+        canRemoveAt={() => false}
+        lockedSeats={[{ index: 0, name: 'Léa' }]}
+        colourAt={(seat) => (seat === 1 ? 'white' : undefined)}
+      />,
+    );
+    const disc = document.querySelector<HTMLElement>('li [style*="background-color"]');
+    expect(disc?.style.backgroundColor).toBe('var(--color-player-white)');
+  });
 });

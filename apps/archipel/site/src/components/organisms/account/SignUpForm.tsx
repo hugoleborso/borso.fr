@@ -2,7 +2,7 @@ import { MINIMUM_PASSWORD_LENGTH } from '@domain/account.types';
 import { Mail, UserRound } from 'lucide-react';
 import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccountButton } from '@site/components/atoms/account/AccountButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountField } from '@site/components/atoms/account/AccountField';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { PasswordField } from '@site/components/molecules/account/PasswordField';
@@ -40,7 +40,7 @@ export function SignUpForm({ nickname, onSignedUp }: SignUpFormProps) {
   }
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit}>
+    <form className="flex flex-col gap-[5px]" onSubmit={submit}>
       <AccountField
         label={t('signIn.nickname')}
         name="nickname"
@@ -64,9 +64,9 @@ export function SignUpForm({ nickname, onSignedUp }: SignUpFormProps) {
       {signUp.error === null ? null : (
         <AccountNotice tone="refusal">{t(selectRefusalKey(signUp.error))}</AccountNotice>
       )}
-      <AccountButton tone="primary" type="submit" isBusy={signUp.isPending}>
+      <TableButton tone="primary" size="action" type="submit" isBusy={signUp.isPending}>
         {t('signUp.submit')}
-      </AccountButton>
+      </TableButton>
     </form>
   );
 }

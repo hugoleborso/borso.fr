@@ -1,6 +1,6 @@
 import { Fingerprint } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { AccountButton } from '@site/components/atoms/account/AccountButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import {
   useAccountConfig,
@@ -26,7 +26,7 @@ export function QuickSignIn({ onSignedIn }: QuickSignInProps) {
   const canUsePasskey = isPasskeySupported();
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-[5px]">
       {googleClientId === null ? null : (
         <GoogleButton
           clientId={googleClientId}
@@ -36,16 +36,17 @@ export function QuickSignIn({ onSignedIn }: QuickSignInProps) {
         />
       )}
       {canUsePasskey ? (
-        <AccountButton
-          tone="secondary"
+        <TableButton
+          tone="paper"
+          size="bar"
           isBusy={passkey.isPending}
-          onClick={() => {
+          onPress={() => {
             passkey.mutate(undefined, { onSuccess: onSignedIn });
           }}
         >
           <Fingerprint aria-hidden="true" className="size-5" />
           {t('signIn.passkey')}
-        </AccountButton>
+        </TableButton>
       ) : null}
       {failure === null ? null : (
         <AccountNotice tone="refusal">{t(selectRefusalKey(failure))}</AccountNotice>

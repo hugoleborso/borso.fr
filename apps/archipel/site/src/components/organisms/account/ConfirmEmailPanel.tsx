@@ -1,6 +1,6 @@
 import { MailCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { AccountButton } from '@site/components/atoms/account/AccountButton';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { useEmailConfirmation } from '@site/lib/account/account.queries';
 import { selectRefusalKey } from '@site/lib/account/account-refusal.core';
@@ -16,7 +16,7 @@ export function ConfirmEmailPanel({ token, onLeaveLink }: ConfirmEmailPanelProps
   const confirmation = useEmailConfirmation();
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-[5px]">
       <div className="flex items-center gap-2">
         <MailCheck aria-hidden="true" className="text-oak size-6" />
         <h2 className="font-display text-xl">{t('confirmEmail.title')}</h2>
@@ -27,20 +27,21 @@ export function ConfirmEmailPanel({ token, onLeaveLink }: ConfirmEmailPanelProps
       {confirmation.isSuccess ? (
         <>
           <AccountNotice tone="success">{t('confirmEmail.done')}</AccountNotice>
-          <AccountButton tone="primary" onClick={onLeaveLink}>
+          <TableButton tone="primary" size="action" onPress={onLeaveLink}>
             {t('confirmEmail.toAccount')}
-          </AccountButton>
+          </TableButton>
         </>
       ) : (
-        <AccountButton
+        <TableButton
           tone="primary"
+          size="action"
           isBusy={confirmation.isPending}
-          onClick={() => {
+          onPress={() => {
             confirmation.mutate(token);
           }}
         >
           {t('confirmEmail.submit')}
-        </AccountButton>
+        </TableButton>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { POINT_TARGET_BOUNDS, RUSH_CLOCK_BOUNDS } from '@domain/game-settings.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { PageShell } from '@site/components/atoms/PageShell';
 import { SwitchTrack } from '@site/components/atoms/SwitchTrack';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TableCard } from '@site/components/atoms/TableCard';
@@ -35,15 +36,15 @@ export function CreateRulesScreen() {
   );
 
   return (
-    <div className="flex h-full flex-col gap-2 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
+    <PageShell>
       <ScreenHeader
         title={t('rules.title')}
         backLabel={t('back')}
         onBack={() => goBack({ name: 'home' })}
         aside={<StepDots count={2} current={0} />}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-        <h2 className="text-ink-soft text-sm">{t('rules.mode')}</h2>
+      <div className="flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto">
+        <h2 className="font-display text-ink-soft text-label">{t('rules.mode')}</h2>
         <SegmentedChoice
           label={t('rules.mode')}
           chosen={settings.mode}
@@ -53,8 +54,8 @@ export function CreateRulesScreen() {
             { value: 'rush', label: t('mode.rush'), concept: 'ui.mode-rush' },
           ]}
         />
-        <h2 className="text-ink-soft text-sm">{t('rules.expansions')}</h2>
-        <TableCard className="gap-0 py-1">
+        <h2 className="font-display text-ink-soft text-label">{t('rules.expansions')}</h2>
+        <TableCard layout="rows">
           <SettingRow concept="ui.expansion-sea" label={t('expansion.sea')}>
             <SwitchTrack
               isOn={settings.expansions.includes('sea')}
@@ -70,7 +71,7 @@ export function CreateRulesScreen() {
             />
           </SettingRow>
         </TableCard>
-        <TableCard className="gap-0 py-1">
+        <TableCard layout="rows">
           <SettingRow concept="ui.dice-random" label={t('rules.dice')}>
             <SegmentedChoice
               label={t('rules.dice')}
@@ -146,10 +147,14 @@ export function CreateRulesScreen() {
           )}
         </TableCard>
       </div>
-      <TableButton tone="primary" size="wide" onPress={() => navigateTo({ name: 'create-seats' })}>
+      <TableButton
+        tone="primary"
+        size="action"
+        onPress={() => navigateTo({ name: 'create-seats' })}
+      >
         <GameIcon concept="ui.next" size={22} />
         {t('rules.next')}
       </TableButton>
-    </div>
+    </PageShell>
   );
 }
