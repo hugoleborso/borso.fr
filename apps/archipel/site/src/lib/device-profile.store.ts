@@ -20,6 +20,7 @@ export function loadSeatToken(code: string): string | null {
 
 export function saveSeatToken(code: string, token: string): void {
   deviceStorage.setItem(composeSeatTokenKey(code), token);
+  saveProfile({ lastGameCode: code });
 }
 
 export function loadProfile(): DeviceProfile {

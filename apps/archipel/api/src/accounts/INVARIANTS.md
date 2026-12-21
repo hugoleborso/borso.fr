@@ -23,9 +23,9 @@ Held by: `accounts.controller.test.ts` › moves the seats and groups of a secon
 
 ## Guest
 
-- A guest who signs up stays signed up even when the confirmation e-mail is
-  refused.
-Held by: `accounts.controller.test.ts` › signs up even when the e-mail cannot be sent, and says so
+- A guest whose sign-up confirmation e-mail is refused stays a guest, with the
+  seats and groups it had, and can sign up again with the same address.
+Held by: `accounts.controller.test.ts` › keeps the player a guest with their seats when the sign-up e-mail cannot be sent, and says so
 
 - A reset asked for an unknown address answers what a known one answers, so
   nobody learns which addresses have an account.

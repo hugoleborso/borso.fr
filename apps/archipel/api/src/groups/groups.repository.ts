@@ -15,7 +15,7 @@ export interface SnapshotRow {
 
 export type GroupSeatRow = Pick<
   typeof seatTable.$inferSelect,
-  'gameCode' | 'seatIndex' | 'kind' | 'playerId' | 'nickname' | 'colour'
+  'gameCode' | 'seatIndex' | 'kind' | 'playerId' | 'nickname' | 'botLevel' | 'colour'
 >;
 
 export interface GroupToCreate {
@@ -115,6 +115,7 @@ export async function listGroupSeats(codes: readonly string[]): Promise<GroupSea
       kind: seatTable.kind,
       playerId: seatTable.playerId,
       nickname: seatTable.nickname,
+      botLevel: seatTable.botLevel,
       colour: seatTable.colour,
     })
     .from(seatTable)

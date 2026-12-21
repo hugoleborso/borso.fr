@@ -4,6 +4,7 @@ import { FIXTURE_TABLE, makeFixtureCache, makeFixtureView } from './game-cache.t
 import {
   canStartGame,
   countSeated,
+  isInvitationShown,
   listColourOptions,
   listTakenColours,
   isViewerReady,
@@ -132,5 +133,13 @@ describe('colours', () => {
 describe('selectHostNickname of another seat', () => {
   it('names the host wherever it sits', () => {
     expect(selectHostNickname(makeFixtureCache({ hostSeat: 1 }))).toBe('Hugo');
+  });
+});
+
+describe('isInvitationShown', () => {
+  it('shows the invitation until the visitor holds a seat or has asked to watch a full table', () => {
+    expect(isInvitationShown(null, false)).toBe(true);
+    expect(isInvitationShown(null, true)).toBe(false);
+    expect(isInvitationShown('seat-token', false)).toBe(false);
   });
 });

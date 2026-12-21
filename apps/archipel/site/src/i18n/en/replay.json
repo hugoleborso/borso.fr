@@ -1,7 +1,6 @@
 {
   "title": "Replay",
   "back": "Back",
-  "bot": "Bot",
   "loading": "Loading the game…",
   "failed": "This game could not be loaded.",
   "retry": "Try again",

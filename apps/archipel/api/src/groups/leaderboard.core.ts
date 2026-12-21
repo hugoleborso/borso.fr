@@ -1,10 +1,11 @@
-import type { Mode, PlayerColour, SeatIndex } from '@domain/game-settings.types';
+import type { BotLevel, Mode, PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type { GroupGameResult, GroupMember, LeaderboardRow } from './groups.types';
 
 export interface ResultSeat {
   readonly seatIndex: SeatIndex;
   readonly playerId: string | null;
   readonly nickname: string;
+  readonly botLevel: BotLevel | null;
   readonly colour: PlayerColour;
 }
 
@@ -94,6 +95,7 @@ export function describeGroupGames(games: readonly FinishedGroupGame[]): GroupGa
             ? null
             : {
                 nickname: seat.nickname,
+                botLevel: seat.botLevel,
                 colour: seat.colour,
                 points: game.points[seat.seatIndex] ?? 0,
               },

@@ -185,11 +185,18 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
     expect((await readMe(browser))?.isEmailVerified).toBe(true);
   });
 
-  it('signs up even when the e-mail cannot be sent, and says so', async () => {
+  it('keeps the player a guest with their seats when the sign-up e-mail cannot be sent, and says so', async () => {
+    const phone = new Browser();
+    const seated = await hostAs(phone, 'Ada');
     refuseNextAccountEmails();
-    const signedUp = await readSignedUp(await signUp(new Browser(), 'ada@example.org'));
+    const signedUp = await readSignedUp(await signUp(phone, 'ada@example.org'));
     expect(signedUp.emailDelivery).toBe('refused');
-    expect(signedUp.player.isGuest).toBe(false);
+    expect(signedUp.player).toMatchObject({ isGuest: true, email: null, signInMethods: [] });
+    expect(await readMe(phone)).toMatchObject({ id: signedUp.player.id, isGuest: true });
+    expect((await listSeatPlayers(seated.code))[0]).toBe(signedUp.player.id);
+    forgetRecordedAccountEmails();
+    const retried = await readSignedUp(await signUp(phone, 'ada@example.org'));
+    expect(retried.player).toMatchObject({ isGuest: false, email: 'ada@example.org' });
   });
 
   it('refuses a second account on the same address', async () => {

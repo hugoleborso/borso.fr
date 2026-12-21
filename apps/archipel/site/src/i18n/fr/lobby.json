@@ -29,7 +29,7 @@
     "balanced": "Dés équilibrés"
   },
   "style": {
-    "merchant": "Marchand",
+    "merchant": "Commerçant",
     "builder": "Bâtisseur",
     "cautious": "Prudent"
   },
@@ -79,6 +79,7 @@
     "order": "Ordre",
     "shuffle": "Mélanger l’ordre des sièges"
   },
+  "spectating": "La table est complète. Tu regardes la partie en spectateur.",
   "join": {
     "title": "Invitation",
     "invitedBy": "{{name}} t'invite",

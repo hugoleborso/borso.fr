@@ -19,6 +19,8 @@ export type AccountView =
 
 export type ReadStatus = 'pending' | 'error' | 'success';
 
+export type AccountArrival = 'signed-in' | 'signed-up';
+
 export interface AccountViewInput {
   readonly link: AccountLink | null;
   readonly readStatus: ReadStatus;
@@ -91,3 +93,7 @@ export const METHOD_LABEL_KEY = {
   passkey: 'methods.passkey',
   password: 'methods.password',
 } as const;
+
+export function isEmailRefused(emailDelivery: string | undefined): boolean {
+  return emailDelivery === 'refused';
+}

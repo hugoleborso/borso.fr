@@ -63,7 +63,11 @@ export function buildAccountsRouter() {
       limitSignUps,
       zValidator('json', signUpSchema, refuseInvalidInput),
       async (context) => {
-        const signedUp = await signUp(context.req.valid('json'), context.req.raw.headers);
+        const signedUp = await signUp(
+          context.req.valid('json'),
+          context.req.raw.headers,
+          new Date(),
+        );
         writeCookies(context, signedUp.cookies);
         return context.json(
           { player: signedUp.player, emailDelivery: signedUp.emailDelivery },

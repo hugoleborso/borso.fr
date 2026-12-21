@@ -81,6 +81,7 @@ describe('useDeviceLanguage', () => {
       lastGameCode: null,
       language: 'en',
       isVibrating: true,
+      isSoundOn: true,
     });
     expect(i18next.language).toBe('en');
     tapSwitch();

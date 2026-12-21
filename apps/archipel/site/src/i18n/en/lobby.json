@@ -79,6 +79,7 @@
     "order": "Order",
     "shuffle": "Shuffle the seat order"
   },
+  "spectating": "The table is full. You are watching as a spectator.",
   "join": {
     "title": "Invitation",
     "invitedBy": "{{name}} invites you",

@@ -19,6 +19,7 @@ describe('readProfile', () => {
           lastGameCode: 'KX7PQ',
           language: 'en',
           isVibrating: false,
+          isSoundOn: false,
         }),
       ),
     ).toEqual({
@@ -26,6 +27,7 @@ describe('readProfile', () => {
       lastGameCode: 'KX7PQ',
       language: 'en',
       isVibrating: false,
+      isSoundOn: false,
     });
   });
 
@@ -35,19 +37,27 @@ describe('readProfile', () => {
       lastGameCode: null,
       language: null,
       isVibrating: true,
+      isSoundOn: true,
     });
   });
 
   it('repairs a field of the wrong type', () => {
     expect(
       readProfile(
-        JSON.stringify({ nickname: 4, lastGameCode: 'KX7PQ', language: 'de', isVibrating: 'yes' }),
+        JSON.stringify({
+          nickname: 4,
+          lastGameCode: 'KX7PQ',
+          language: 'de',
+          isVibrating: 'yes',
+          isSoundOn: 'loud',
+        }),
       ),
     ).toEqual({
       nickname: '',
       lastGameCode: 'KX7PQ',
       language: null,
       isVibrating: true,
+      isSoundOn: true,
     });
   });
 });
@@ -56,7 +66,13 @@ describe('withProfileChange', () => {
   it('changes only the given fields', () => {
     expect(
       withProfileChange(
-        { nickname: 'Camille', lastGameCode: null, language: 'fr', isVibrating: true },
+        {
+          nickname: 'Camille',
+          lastGameCode: null,
+          language: 'fr',
+          isVibrating: true,
+          isSoundOn: true,
+        },
         { lastGameCode: 'KX7PQ' },
       ),
     ).toEqual({
@@ -64,6 +80,7 @@ describe('withProfileChange', () => {
       lastGameCode: 'KX7PQ',
       language: 'fr',
       isVibrating: true,
+      isSoundOn: true,
     });
   });
 });

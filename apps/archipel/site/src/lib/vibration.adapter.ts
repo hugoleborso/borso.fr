@@ -9,7 +9,10 @@ interface VibratingNavigator {
 }
 
 // @FollowsBlueprint adapter-external-service
-export function pulseForTurn(device: VibratingNavigator = navigator): void {
-  if (!loadProfile().isVibrating || device.vibrate === undefined) return;
+export function pulseForTurn(
+  device: VibratingNavigator = navigator,
+  isVibrating: boolean = loadProfile().isVibrating,
+): void {
+  if (!isVibrating || device.vibrate === undefined) return;
   device.vibrate(TURN_PULSE_MILLISECONDS);
 }

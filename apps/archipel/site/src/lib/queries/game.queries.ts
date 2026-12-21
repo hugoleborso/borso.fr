@@ -85,11 +85,15 @@ export function useGame(code: string, token: string | null) {
 
 function keepSeat(queryClient: QueryClient, seated: SeatedAnswer, nickname: string): GameCache {
   if (seated.seatToken !== null) saveSeatToken(seated.code, seated.seatToken);
-  saveProfile({ nickname, lastGameCode: seated.code });
+  saveProfile({ nickname });
   return storeAnswer(queryClient, seated);
 }
 
-async function changeLobby(code: string, token: string, change: LobbyChange): Promise<GameAnswer> {
+async function changeLobby(
+  code: string,
+  token: string | null,
+  change: LobbyChange,
+): Promise<GameAnswer> {
   const response = await gameRoute.lobby.$patch(
     { param: { code }, json: change },
     authorise(token),
@@ -131,7 +135,7 @@ export function useJoinGame(code: string) {
 }
 
 // @FollowsBlueprint query-settled-from-the-write-response
-export function useChangeLobby(code: string, token: string) {
+export function useChangeLobby(code: string, token: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (change: LobbyChange) =>

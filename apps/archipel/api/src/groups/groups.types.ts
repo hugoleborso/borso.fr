@@ -1,4 +1,4 @@
-import type { Mode, PlayerColour } from '@domain/game-settings.types';
+import type { BotLevel, Mode, PlayerColour } from '@domain/game-settings.types';
 
 // @FollowsBlueprint domain-types-module
 export interface GroupMember {
@@ -39,6 +39,7 @@ export interface LeaderboardRow {
 
 export interface GroupGameWinner {
   readonly nickname: string;
+  readonly botLevel: BotLevel | null;
   readonly colour: PlayerColour;
   readonly points: number;
 }

@@ -4,8 +4,13 @@ import { AccountButton } from '@site/components/atoms/account/AccountButton';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
 import { PlayerBadge } from '@site/components/molecules/account/PlayerBadge';
-import { type EmailDelivery, useMe } from '@site/lib/account/account.queries';
-import { type AccountPanel, readAccountLink, selectAccountView } from './account-view.core';
+import { useMe } from '@site/lib/account/account.queries';
+import {
+  type AccountArrival,
+  type AccountPanel,
+  readAccountLink,
+  selectAccountView,
+} from './account-view.core';
 import { ConfirmEmailPanel } from './ConfirmEmailPanel';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { NewPasswordForm } from './NewPasswordForm';
@@ -25,7 +30,7 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   const { t } = useTranslation('account');
   const playerRead = useMe();
   const [panel, setPanel] = useState<AccountPanel>('sign-in');
-  const [signUpDelivery, setSignUpDelivery] = useState<EmailDelivery | null>(null);
+  const [arrival, setArrival] = useState<AccountArrival | null>(null);
   const link = readAccountLink(search);
   const player = playerRead.data ?? null;
   const view = selectAccountView({
@@ -41,10 +46,13 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   const choosePanel = (next: AccountPanel) => () => {
     setPanel(next);
   };
+  const arriveAs = (next: AccountArrival) => () => {
+    setArrival(next);
+  };
 
   const signInChoices = (
     <>
-      <QuickSignIn />
+      <QuickSignIn onSignedIn={arriveAs('signed-in')} />
       <p className="text-muted text-center text-sm">{t('signIn.or')}</p>
     </>
   );
@@ -67,11 +75,19 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
     'confirm-email': <ConfirmEmailPanel token={token} onLeaveLink={onLeaveLink} />,
     'new-password': <NewPasswordForm token={token} onLeaveLink={onLeaveLink} />,
     profile:
-      player === null ? null : <ProfilePanel player={player} signUpDelivery={signUpDelivery} />,
+      player === null ? null : (
+        <ProfilePanel
+          player={player}
+          arrival={arrival}
+          onSignedOut={() => {
+            setArrival(null);
+          }}
+        />
+      ),
     'sign-in': (
       <>
         {signInChoices}
-        <PasswordSignInForm onForgot={choosePanel('forgot')} />
+        <PasswordSignInForm onForgot={choosePanel('forgot')} onSignedIn={arriveAs('signed-in')} />
         <AccountButton tone="quiet" onClick={choosePanel('sign-up')}>
           {t('signIn.toSignUp')}
         </AccountButton>
@@ -81,7 +97,7 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
       <>
         <h2 className="font-display text-xl">{t('signUp.title')}</h2>
         {signInChoices}
-        <SignUpForm nickname={nickname} onSignedUp={setSignUpDelivery} />
+        <SignUpForm nickname={nickname} onSignedUp={arriveAs('signed-up')} />
         <AccountButton tone="quiet" onClick={choosePanel('sign-in')}>
           {t('signIn.toSignIn')}
         </AccountButton>

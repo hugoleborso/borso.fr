@@ -7,7 +7,6 @@ import { AccountField } from '@site/components/atoms/account/AccountField';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
 import { ColourSwatch } from '@site/components/atoms/account/ColourSwatch';
 import {
-  type EmailDelivery,
   type PlayerView,
   useAddPasskey,
   useProfileChange,
@@ -17,6 +16,7 @@ import {
 import { selectRefusalKey } from '@site/lib/account/account-refusal.core';
 import { isPasskeySupported } from '@site/lib/account/passkey.adapter';
 import {
+  type AccountArrival,
   COLOUR_LABEL_KEY,
   METHOD_LABEL_KEY,
   readTextField,
@@ -25,14 +25,14 @@ import {
 
 interface ProfilePanelProps {
   readonly player: PlayerView;
-  readonly signUpDelivery: EmailDelivery | null;
+  readonly arrival: AccountArrival | null;
+  readonly onSignedOut: () => void;
 }
 
-const SIGN_UP_NOTICE_KEY = {
-  sent: 'signUp.sent',
-  none: 'signUp.sent',
-  refused: 'signUp.notSent',
-} as const;
+const ARRIVAL_NOTICE_KEY = {
+  'signed-in': 'signIn.done',
+  'signed-up': 'signUp.sent',
+} as const satisfies Record<AccountArrival, string>;
 
 const RESEND_NOTICE_KEY = {
   sent: 'profile.resent',
@@ -46,7 +46,7 @@ function readChosenColour(form: FormData): PlayerColour | undefined {
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function ProfilePanel({ player, signUpDelivery }: ProfilePanelProps) {
+export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps) {
   const { t } = useTranslation('account');
   const profileChange = useProfileChange();
   const addPasskey = useAddPasskey();
@@ -66,8 +66,8 @@ export function ProfilePanel({ player, signUpDelivery }: ProfilePanelProps) {
 
   return (
     <div className="flex flex-col gap-5 text-left">
-      {signUpDelivery === null ? null : (
-        <AccountNotice tone="success">{t(SIGN_UP_NOTICE_KEY[signUpDelivery])}</AccountNotice>
+      {arrival === null ? null : (
+        <AccountNotice tone="success">{t(ARRIVAL_NOTICE_KEY[arrival])}</AccountNotice>
       )}
       <form className="flex flex-col gap-3" onSubmit={save}>
         <AccountField
@@ -157,7 +157,7 @@ export function ProfilePanel({ player, signUpDelivery }: ProfilePanelProps) {
         tone="secondary"
         isBusy={signOut.isPending}
         onClick={() => {
-          signOut.mutate();
+          signOut.mutate(undefined, { onSuccess: onSignedOut });
         }}
       >
         <LogOut aria-hidden="true" className="size-5" />

@@ -1,3 +1,4 @@
+import type { BotLevel } from '@domain/game-settings.types';
 import { describe, expect, it } from 'vitest';
 import type { GroupMember } from './groups.types';
 import {
@@ -17,6 +18,7 @@ function game(
   winner: number | null,
   points: number[],
   players: (string | null)[],
+  botLevel: BotLevel | null = null,
 ): FinishedGroupGame {
   return {
     code,
@@ -28,6 +30,7 @@ function game(
       seatIndex,
       playerId,
       nickname: playerId ?? '',
+      botLevel: playerId === null ? botLevel : null,
       colour: 'red',
     })),
   };
@@ -97,9 +100,14 @@ describe('the leaderboard of a group', () => {
       code: 'G3',
       mode: 'classic',
       finishedAt: new Date(Date.UTC(2026, 11, 14)).toISOString(),
-      winner: { nickname: 'bob', colour: 'red', points: 10 },
+      winner: { nickname: 'bob', botLevel: null, colour: 'red', points: 10 },
     });
     expect(described[3]).toMatchObject({ finishedAt: null, winner: null });
+  });
+
+  it('names the level of a bot that won, so the list can call it as the summary does', () => {
+    const [described] = describeGroupGames([game('G6', 1, 1, [4, 10], ['ada', null], 'solid')]);
+    expect(described?.winner).toMatchObject({ nickname: '', botLevel: 'solid', points: 10 });
   });
 
   it('gives a winner no points the final score lacks', () => {

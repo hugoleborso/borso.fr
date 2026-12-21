@@ -11,6 +11,7 @@ import {
   projectPanels,
   rankSeats,
   type RematchStep,
+  selectOwnSeat,
   selectRematchStep,
 } from '@site/lib/game-screen.core';
 import { navigateTo } from '@site/lib/navigation.store';
@@ -42,6 +43,7 @@ export function VictoryScreen({
   const [isGrouping, setIsGrouping] = useState(false);
   const rematch = selectRematchStep(cache);
   const isRematchOffered = rematch !== 'none';
+  const canKeepGroup = selectOwnSeat(cache.view) !== null;
   const nameOf = usePlayerNames(cache.table);
   const { view } = cache;
   const ranked = rankSeats(projectPanels(cache), view.winner);
@@ -116,10 +118,12 @@ export function VictoryScreen({
           onPress={() => navigateTo({ name: 'replay', code: cache.code })}
         />
       </div>
-      <TableButton tone="plain" size="wide" onPress={() => setIsGrouping(true)}>
-        <GameIcon concept="ui.groups" size={22} />
-        <span className="truncate">{t('victory.keepGroup')}</span>
-      </TableButton>
+      {canKeepGroup ? (
+        <TableButton tone="plain" size="wide" onPress={() => setIsGrouping(true)}>
+          <GameIcon concept="ui.groups" size={22} />
+          <span className="truncate">{t('victory.keepGroup')}</span>
+        </TableButton>
+      ) : null}
       {hasRematchFailed ? (
         <p className="text-no text-center text-sm">{t('victory.rematchFailed')}</p>
       ) : null}

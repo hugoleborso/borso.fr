@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@site/i18n/i18n.setup';
-import { FIXTURE_TABLE, makeFixtureCache } from '@site/lib/game-cache.test-utils';
+import { FIXTURE_TABLE, makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -158,5 +158,20 @@ describe('LobbyScreen', () => {
     expect(document.body.textContent).toContain(translate('copy'));
     press(translate('join.colour'));
     expect(document.querySelector('[role=radiogroup]')).not.toBeNull();
+  });
+
+  it('shows a spectator of a full table the seats and why they watch, with no ready or start', () => {
+    const cache = makeFixtureCache({
+      status: 'lobby',
+      table: FIXTURE_TABLE,
+      view: makeFixtureView({ phase: 'lobby' }, { kind: 'spectator' }),
+    });
+    mount(withQueries(<LobbyScreen cache={cache} token={null} />));
+    expect(document.querySelector('[role="status"]')?.textContent).toBe(translate('spectating'));
+    expect(document.querySelectorAll('ul > li')).toHaveLength(FIXTURE_TABLE.length);
+    expect(() => getButton(translate('ready'))).toThrow();
+    expect(() => getButton(translate('start'))).toThrow();
+    expect(findLabelled(translate('join.colour'))).toBeNull();
+    expect(findLabelled(translate('leave'))).not.toBeNull();
   });
 });

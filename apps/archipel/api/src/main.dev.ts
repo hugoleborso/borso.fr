@@ -1,7 +1,11 @@
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { listRecordedAccountEmails } from './accounts/recorded-account-email.adapter';
+import {
+  forgetRecordedAccountEmails,
+  listRecordedAccountEmails,
+  refuseNextAccountEmails,
+} from './accounts/recorded-account-email.adapter';
 import { createApp } from './app';
 import { useConnectionPoster } from './realtime/connection-poster.setup';
 import { sendWhenOpen } from './realtime/local-socket.core';
@@ -49,9 +53,18 @@ process.env.WEBAUTHN_ORIGIN ??= `http://localhost:${LOCAL_SITE_PORT}`;
 
 // @FollowsBlueprint api-dev-entrypoint
 const RECORDED_ACCOUNT_EMAILS_PATH = '/api/dev/account-emails';
+const ACCOUNT_EMAIL_REFUSAL_PATH = '/api/dev/account-emails/refusal';
 
 const app = new Hono()
   .get(RECORDED_ACCOUNT_EMAILS_PATH, (context) => context.json(listRecordedAccountEmails()))
+  .post(ACCOUNT_EMAIL_REFUSAL_PATH, (context) => {
+    refuseNextAccountEmails();
+    return context.json({ isRefusing: true });
+  })
+  .delete(ACCOUNT_EMAIL_REFUSAL_PATH, (context) => {
+    forgetRecordedAccountEmails();
+    return context.json({ isRefusing: false });
+  })
   .route('/', createApp());
 
 serve({ fetch: app.fetch, port: apiPort }, (info) => {

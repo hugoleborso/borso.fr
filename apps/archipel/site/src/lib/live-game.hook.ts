@@ -14,6 +14,8 @@ import {
 } from './live-game.core';
 import { fetchGame, gameKeys, requestAdvance } from './queries/game.queries';
 import { announceReaction } from './reaction.store';
+import { playTableSounds } from './table-sound.adapter';
+import { listTableSounds } from './table-sound.core';
 import { isTurnHandedToViewer } from './turn-pulse.core';
 import { pulseForTurn } from './vibration.adapter';
 
@@ -23,7 +25,7 @@ const VISIBILITY_EVENT = 'visibilitychange';
 export function useLiveGame(socketUrl: string | null, code: string, token: string | null): void {
   const queryClient = useQueryClient();
 
-  // eslint-disable-next-line borso/no-use-effect -- synchronises with external systems: the WebSocket to API Gateway, the wall clock of the next deadline the server has to be woken for, and the page visibility that a locked phone changes
+  // eslint-disable-next-line borso/no-use-effect -- synchronises with external systems: the WebSocket to API Gateway, the wall clock of the next deadline the server has to be woken for, the page visibility that a locked phone changes, and the speaker that sounds what the table did
   useEffect(() => {
     if (code.length === 0) return;
     const key = gameKeys.detail(code);
@@ -103,7 +105,11 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
       if (isSocketClosed) open();
     };
 
+    let heardView = queryClient.getQueryData<GameCache>(key)?.view;
     const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+      const view = queryClient.getQueryData<GameCache>(key)?.view;
+      playTableSounds(listTableSounds(heardView, view));
+      heardView = view;
       scheduleWake();
     });
 

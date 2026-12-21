@@ -168,6 +168,17 @@ describe('HomeScreen', () => {
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code }));
   });
 
+  it('offers the open lobby of the last seat taken, such as one a group just started', async () => {
+    const { code, hostSeat, table, view } = makeFixtureCache();
+    saveProfile({ nickname: 'Camille', lastGameCode: 'OLDGM' });
+    saveSeatToken(code, 'group-seat-token');
+    const lobby = { code, status: 'lobby', hostSeat, table, view, log: [] };
+    vi.stubGlobal('fetch', answerWith(200, lobby));
+    mount(withQueries(<HomeScreen />));
+    await settle();
+    expect(document.body.textContent).toContain(translate('lobbyOpen'));
+  });
+
   it('starts the game creation from the create tile', () => {
     mount(withQueries(<HomeScreen />));
     press(translate('create'));

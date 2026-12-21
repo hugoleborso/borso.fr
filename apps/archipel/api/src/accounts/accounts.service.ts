@@ -8,6 +8,7 @@ import {
   readAttemptBucketKey,
   readWindowFloor,
 } from './account-attempt.core';
+import { isSignUpUndone } from './account-email.core';
 import { type EmailDelivery, watchingAccountEmail } from './account-email.setup';
 import {
   askPasswordReset,
@@ -37,6 +38,7 @@ import {
   findPlayer,
   keepPlayer,
   listAccountProviders,
+  returnToGuest,
 } from './accounts.repository';
 import type {
   PasswordResetInput,
@@ -159,7 +161,15 @@ export async function startGuest(
   return { player: await readPlayerOrRefuse(session.playerId), cookies: session.cookies };
 }
 
-export async function signUp(input: SignUpInput, requestHeaders: Headers): Promise<SignedUp> {
+function composeGuestEmail(playerId: string): string {
+  return `guest-${playerId}@${GUEST_EMAIL_DOMAIN}`;
+}
+
+export async function signUp(
+  input: SignUpInput,
+  requestHeaders: Headers,
+  now: Date,
+): Promise<SignedUp> {
   const watched = await watchingAccountEmail(
     async () =>
       await answeringRefusals(
@@ -170,6 +180,11 @@ export async function signUp(input: SignUpInput, requestHeaders: Headers): Promi
           ),
       ),
   );
+  const playerId = watched.answer.body.playerId;
+  const isUndone = isSignUpUndone(watched.emailDelivery);
+  if (isUndone) {
+    await returnToGuest({ playerId, placeholderEmail: composeGuestEmail(playerId) }, now);
+  }
   return { ...(await toSignedIn(watched.answer)), emailDelivery: watched.emailDelivery };
 }
 

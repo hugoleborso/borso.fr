@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { RootPage } from './routes/RootPage';
 import './i18n/i18n.setup';
 import { queryClient } from './lib/query-client.setup';
+import { unlockTableSoundOnGestures } from './lib/table-sound.adapter';
 import './styles/tokens.css';
 import { registerServiceWorker } from './sw/service-worker.setup';
 
@@ -22,3 +23,4 @@ createRoot(rootElement).render(
 );
 
 registerServiceWorker();
+unlockTableSoundOnGestures();

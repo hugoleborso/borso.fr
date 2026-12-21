@@ -8,8 +8,8 @@ import {
 } from './replay-view.core';
 
 const SEATS = [
-  { seat: 1, nickname: 'Marc', colour: 'white' },
-  { seat: 0, nickname: 'Théo', colour: 'red' },
+  { seat: 1, nickname: 'Marc', botLevel: null, colour: 'white' },
+  { seat: 0, nickname: 'Théo', botLevel: null, colour: 'red' },
 ] as const;
 
 function recordAt(revision: number): ActionRecord {

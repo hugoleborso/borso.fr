@@ -43,6 +43,10 @@ afterEach(async () => {
   await i18next.changeLanguage('fr');
 });
 
+function findSwitch(label: string): HTMLButtonElement | null {
+  return document.querySelector<HTMLButtonElement>(`[role="switch"][aria-label="${label}"]`);
+}
+
 // @FollowsBlueprint test-component-render
 describe('SettingsScreen', () => {
   it('credits game-icons.net under its CC BY 3.0 licence, with a link to the site', () => {
@@ -52,16 +56,37 @@ describe('SettingsScreen', () => {
     expect(credit?.rel).toBe('noreferrer');
   });
 
+  it('lists the sound before the vibrations, as the settings artboard does', () => {
+    mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
+    const labels = [...document.querySelectorAll('[role="switch"]')].map((toggle) =>
+      toggle.getAttribute('aria-label'),
+    );
+    expect(labels).toStrictEqual([
+      i18next.t('common:settings.sound'),
+      i18next.t('common:settings.vibrations'),
+    ]);
+  });
+
   it('turns vibrations off and keeps the choice on the device', () => {
     mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
-    const toggle = document.querySelector<HTMLButtonElement>('[role="switch"]');
-    expect(toggle?.getAttribute('aria-label')).toBe(i18next.t('common:settings.vibrations'));
+    const toggle = findSwitch(i18next.t('common:settings.vibrations'));
     expect(toggle?.getAttribute('aria-checked')).toBe('true');
     act(() => {
       toggle?.click();
     });
     expect(toggle?.getAttribute('aria-checked')).toBe('false');
     expect(loadProfile().isVibrating).toBe(false);
+  });
+
+  it('plays sounds by default, turns them off and keeps the choice on the device', () => {
+    mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
+    const toggle = findSwitch(i18next.t('common:settings.sound'));
+    expect(toggle?.getAttribute('aria-checked')).toBe('true');
+    act(() => {
+      toggle?.click();
+    });
+    expect(toggle?.getAttribute('aria-checked')).toBe('false');
+    expect(loadProfile().isSoundOn).toBe(false);
   });
 
   it('opens the game rules in place', () => {

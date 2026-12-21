@@ -2,6 +2,7 @@ import { BOT_LEVELS } from '@domain/game-settings.types';
 import { describe, expect, it } from 'vitest';
 import englishGame from './en/game.json';
 import englishLobby from './en/lobby.json';
+import frenchAccount from './fr/account.json';
 import frenchGame from './fr/game.json';
 import frenchLobby from './fr/lobby.json';
 
@@ -46,6 +47,24 @@ describe('the names the catalogues show', () => {
       'Seasoned',
       'Expert',
     ]);
+  });
+
+  it('name the three bot styles as the seats artboard does, the trader first', () => {
+    expect(frenchLobby.style).toStrictEqual({
+      merchant: 'Commerçant',
+      builder: 'Bâtisseur',
+      cautious: 'Prudent',
+    });
+  });
+
+  it('address the player as tu on the account screen, as the rest of the app does', () => {
+    const formal = listTexts(frenchAccount).filter((text) =>
+      /\b(?:vous|votre|vos)\b|\p{L}ez\b/iu.test(text),
+    );
+    expect(formal).toStrictEqual([]);
+    expect(frenchAccount.guest.explanation).toBe(
+      'Tes parties restent sur ce téléphone. Garde-les en te connectant.',
+    );
   });
 
   it('name the two expansions with the plain labels the spec decided', () => {

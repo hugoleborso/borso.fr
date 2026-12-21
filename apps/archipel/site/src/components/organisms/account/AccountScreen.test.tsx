@@ -7,6 +7,11 @@ import '@site/i18n/i18n.setup';
 import frenchAccount from '@site/i18n/fr/account.json';
 import { AccountScreen } from './AccountScreen';
 
+vi.mock('@simplewebauthn/browser', () => ({
+  startAuthentication: vi.fn(async () => await Promise.resolve({ id: 'credential' })),
+  startRegistration: vi.fn(),
+}));
+
 interface Reply {
   readonly status: number;
   readonly body: unknown;
@@ -139,13 +144,13 @@ describe('AccountScreen', () => {
     expect(field.getAttribute('type')).toBe('text');
   });
 
-  it('keeps a guest by creating an account, and says when the confirmation did not leave', async () => {
+  it('keeps a guest a guest when the confirmation cannot leave, and says the account was not made', async () => {
     const sent = serve({
       ...STRANGER,
       'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } },
       'POST /api/accounts/sign-up': {
         status: 201,
-        body: { player: { ...KEPT_PLAYER, nickname: 'Théo' }, emailDelivery: 'refused' },
+        body: { player: GUEST_PLAYER, emailDelivery: 'refused' },
       },
     });
     const { user } = showAccount();
@@ -158,11 +163,44 @@ describe('AccountScreen', () => {
     await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
     await user.click(screen.getByRole('button', { name: translate('signUp.submit') }));
     expect(await screen.findByText(translate('signUp.notSent'))).toBeDefined();
+    expect(translate('signUp.notSent')).toContain('invité');
+    expect(screen.getByText(translate('guest.label'))).toBeDefined();
+    expect(screen.queryByRole('button', { name: translate('profile.signOut') })).toBeNull();
     expect(findRequest(sent, 'POST /api/accounts/sign-up')?.body).toEqual({
       email: 'theo@example.org',
       password: 'long enough password',
       nickname: 'Théo',
     });
+  });
+
+  it('says an account was made after a sign-up, and a sign-in after a passkey sign-in that follows a sign-out', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    serve({
+      ...STRANGER,
+      'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } },
+      'POST /api/accounts/sign-up': {
+        status: 201,
+        body: { player: KEPT_PLAYER, emailDelivery: 'sent' },
+      },
+      'POST /api/accounts/sign-out': { status: 200, body: { player: null } },
+      'POST /api/accounts/sign-in/passkey/options': {
+        status: 200,
+        body: { options: { challenge: 'challenge' } },
+      },
+      'POST /api/accounts/sign-in/passkey': { status: 200, body: { player: KEPT_PLAYER } },
+    });
+    const { user } = showAccount();
+    await user.click(await screen.findByRole('button', { name: translate('signIn.toSignUp') }));
+    await user.type(screen.getByLabelText(translate('signIn.email')), 'ada@example.org');
+    await user.type(screen.getByLabelText(translate('signIn.password')), 'long enough password');
+    await user.click(screen.getByRole('button', { name: translate('signUp.submit') }));
+    expect(await screen.findByText(translate('signUp.sent'))).toBeDefined();
+    await user.click(screen.getByRole('button', { name: translate('profile.signOut') }));
+    await user.click(await screen.findByRole('button', { name: translate('signIn.passkey') }));
+    expect(await screen.findByText(translate('signIn.done'))).toBeDefined();
+    expect(screen.queryByText(translate('signUp.sent'))).toBeNull();
   });
 
   it('sends a reset link from the forgotten password panel and comes back', async () => {

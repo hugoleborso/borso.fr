@@ -43,7 +43,7 @@ import { useTranslation } from 'react-i18next';
 
 interface LobbyScreenProps {
   readonly cache: GameCache;
-  readonly token: string;
+  readonly token: string | null;
 }
 
 const HOST_SEATS = 1;
@@ -66,6 +66,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const [shared, setShared] = useState<ShareOutcome | null>(null);
   const own = selectViewerSeat(cache);
   const isHost = own === cache.hostSeat;
+  const isSpectator = own === null;
   const seats = projectLobbySeats(cache);
   const { settings } = cache.view;
   const link = composeInvitationLink(window.location.origin, cache.code);
@@ -79,6 +80,29 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   };
   const share = async () => setShared(await shareLink({ title: t('share.title'), url: link }));
   const copy = async () => setShared(await copyToClipboard(cache.code));
+
+  const ownAction = isHost ? (
+    <TableButton
+      tone="go"
+      size="wide"
+      isDisabled={!canStartGame(cache) || startGame.isPending}
+      onPress={() => startGame.mutate()}
+    >
+      <GameIcon concept="ui.start" size={22} />
+      {t('start')}
+    </TableButton>
+  ) : (
+    <TableButton
+      tone={isReady ? 'plain' : 'go'}
+      size="wide"
+      isPressed={isReady}
+      isDisabled={changeLobby.isPending}
+      onPress={() => changeLobby.mutate({ ready: !isReady })}
+    >
+      <GameIcon concept={isReady ? 'ui.waiting' : 'marker.accept'} size={20} />
+      {isReady ? t('waitingHost') : t('ready')}
+    </TableButton>
+  );
 
   return (
     <div className="bg-paper flex h-full flex-col gap-2 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
@@ -178,27 +202,16 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
             />
           </button>
         )}
-        {isHost ? (
-          <TableButton
-            tone="go"
-            size="wide"
-            isDisabled={!canStartGame(cache) || startGame.isPending}
-            onPress={() => startGame.mutate()}
+        {isSpectator ? (
+          <p
+            className="text-ink-soft flex min-h-14 flex-1 items-center gap-2 text-sm"
+            role="status"
           >
-            <GameIcon concept="ui.start" size={22} />
-            {t('start')}
-          </TableButton>
+            <GameIcon concept="ui.spectator" size={20} />
+            {t('spectating')}
+          </p>
         ) : (
-          <TableButton
-            tone={isReady ? 'plain' : 'go'}
-            size="wide"
-            isPressed={isReady}
-            isDisabled={changeLobby.isPending}
-            onPress={() => changeLobby.mutate({ ready: !isReady })}
-          >
-            <GameIcon concept={isReady ? 'ui.waiting' : 'marker.accept'} size={20} />
-            {isReady ? t('waitingHost') : t('ready')}
-          </TableButton>
+          ownAction
         )}
       </div>
       {botDraft === null ? null : (

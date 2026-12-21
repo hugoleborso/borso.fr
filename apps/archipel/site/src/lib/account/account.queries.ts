@@ -16,7 +16,6 @@ type PasswordSignInInput = InferRequestType<typeof passwordSignInRoute>['json'];
 type PasswordResetInput = InferRequestType<typeof passwordResetRoute>['json'];
 type ProfileChangeInput = InferRequestType<typeof meRoute.$patch>['json'];
 export type PlayerView = NonNullable<InferResponseType<typeof meRoute.$get>['player']>;
-export type EmailDelivery = InferResponseType<typeof signUpRoute>['emailDelivery'];
 
 export const accountKeys = {
   all: ['account'] as const,

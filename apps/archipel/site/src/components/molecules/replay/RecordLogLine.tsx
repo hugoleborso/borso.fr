@@ -1,12 +1,12 @@
 import type { PlayerColour } from '@domain/game-settings.types';
+import { type NamedSeat, useSeatName } from '@site/lib/player-name.hook';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { DieFaceMark } from '@site/components/atoms/replay/DieFaceMark';
 import { RECORD_LABEL_KEY, type RecordLine } from '@site/lib/replay/replay-record.core';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useTranslation } from 'react-i18next';
 
-export interface LineSeat {
-  readonly nickname: string;
+export interface LineSeat extends NamedSeat {
   readonly colour: PlayerColour;
 }
 
@@ -18,7 +18,7 @@ interface RecordLogLineProps {
 // @FollowsBlueprint molecule-presentational
 export function RecordLogLine({ line, seat }: RecordLogLineProps) {
   const { t } = useTranslation('replay');
-  const botName = t('bot');
+  const nameSeat = useSeatName();
   return (
     <p
       className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-11 min-w-0 flex-1 items-center gap-1.5 border-[1.5px] px-2.5 text-sm"
@@ -39,7 +39,7 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
                   borderColor: paintPlayerColour(seat.colour).edge,
                 }}
               />
-              <span className="truncate">{seat.nickname || botName}</span>
+              <span className="truncate">{nameSeat(seat)}</span>
             </span>
           )}
           {line.actionType === null ? null : (

@@ -1,9 +1,10 @@
 import type { ActionRecord } from '@domain/action.types';
-import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
+import type { BotLevel, PlayerColour, SeatIndex } from '@domain/game-settings.types';
 
 export interface ReplaySeat {
   readonly seat: SeatIndex;
   readonly nickname: string;
+  readonly botLevel: BotLevel | null;
   readonly colour: PlayerColour;
 }
 

@@ -11,8 +11,12 @@ import { selectRefusalKey } from '@site/lib/account/account-refusal.core';
 import { isPasskeySupported } from '@site/lib/account/passkey.adapter';
 import { GoogleButton } from './GoogleButton';
 
+interface QuickSignInProps {
+  readonly onSignedIn: () => void;
+}
+
 // @FollowsBlueprint organism-mutation-panel
-export function QuickSignIn() {
+export function QuickSignIn({ onSignedIn }: QuickSignInProps) {
   const { t } = useTranslation('account');
   const config = useAccountConfig();
   const google = useGoogleSignIn();
@@ -24,14 +28,19 @@ export function QuickSignIn() {
   return (
     <div className="flex flex-col gap-3">
       {googleClientId === null ? null : (
-        <GoogleButton clientId={googleClientId} onCredential={google.mutate} />
+        <GoogleButton
+          clientId={googleClientId}
+          onCredential={(idToken) => {
+            google.mutate(idToken, { onSuccess: onSignedIn });
+          }}
+        />
       )}
       {canUsePasskey ? (
         <AccountButton
           tone="secondary"
           isBusy={passkey.isPending}
           onClick={() => {
-            passkey.mutate();
+            passkey.mutate(undefined, { onSuccess: onSignedIn });
           }}
         >
           <Fingerprint aria-hidden="true" className="size-5" />

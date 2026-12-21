@@ -36,6 +36,11 @@
   },
   "summary": {
     "title": "Résumé",
+    "share": "Partager",
+    "shareTitle": "Une partie d’Archipel",
+    "shared": "Lien partagé",
+    "copied": "Lien copié",
+    "shareFailed": "Le lien n’a pas pu être copié",
     "makeGroup": "Créer un groupe avec cette table",
     "noWinner": "Pas de gagnant",
     "winner_one": "{{name}} · {{count}} point",

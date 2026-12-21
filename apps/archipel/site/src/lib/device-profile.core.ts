@@ -14,6 +14,7 @@ export interface DeviceProfile {
   readonly lastGameCode: string | null;
   readonly language: Language | null;
   readonly isVibrating: boolean;
+  readonly isSoundOn: boolean;
 }
 
 export const SEAT_TOKEN_KEY_PREFIX = 'archipel.seat.';
@@ -27,6 +28,7 @@ const EMPTY_PROFILE: DeviceProfile = {
   lastGameCode: null,
   language: null,
   isVibrating: true,
+  isSoundOn: true,
 };
 
 const profileSchema = z.object({
@@ -34,6 +36,7 @@ const profileSchema = z.object({
   lastGameCode: z.string().nullable().catch(null),
   language: z.enum(LANGUAGES).nullable().catch(null),
   isVibrating: z.boolean().catch(true),
+  isSoundOn: z.boolean().catch(true),
 });
 
 // @FollowsBlueprint core-persisted-slice-parsed-not-trusted

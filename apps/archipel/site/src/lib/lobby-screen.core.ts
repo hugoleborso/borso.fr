@@ -95,3 +95,7 @@ export function isViewerReady(cache: GameCache): boolean {
   const own = selectViewerSeat(cache);
   return cache.table.some((entry) => entry.seat === own && entry.isReady);
 }
+
+export function isInvitationShown(token: string | null, hasAnsweredInvitation: boolean): boolean {
+  return token === null && !hasAnsweredInvitation;
+}

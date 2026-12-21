@@ -149,4 +149,32 @@ describe('VictoryScreen', () => {
     );
     expect(getButton(translate('victory.rematch')).disabled).toBe(true);
   });
+
+  it('offers a seated player to keep the group, and a spectator neither that nor a rematch the server refuses', () => {
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache({ status: 'finished', view: makeFixtureView({ winner: 0 }) })}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onShowBoard={vi.fn()}
+        onRematch={vi.fn()}
+      />,
+    );
+    expect(getButton(translate('victory.keepGroup')).disabled).toBe(false);
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache({
+          status: 'finished',
+          view: makeFixtureView({ winner: 0 }, { kind: 'spectator' }),
+        })}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onShowBoard={vi.fn()}
+        onRematch={vi.fn()}
+      />,
+    );
+    expect(() => getButton(translate('victory.keepGroup'))).toThrow();
+    expect(() => getButton(translate('victory.rematch'))).toThrow();
+    expect(getButton(translate('victory.replay')).disabled).toBe(false);
+  });
 });

@@ -103,3 +103,7 @@ export function describeAccountEmailOutcome(
     ? { 'account.email_kind': kind, 'account.email_message_id': outcome.messageId }
     : { 'account.email_kind': kind, 'account.email_refused': outcome.reason };
 }
+
+export function isSignUpUndone(emailDelivery: string): boolean {
+  return emailDelivery === 'refused';
+}

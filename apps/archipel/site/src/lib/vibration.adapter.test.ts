@@ -1,10 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { saveProfile } from './device-profile.store';
+import { describe, expect, it, vi } from 'vitest';
 import { pulseForTurn, TURN_PULSE_MILLISECONDS } from './vibration.adapter';
-
-afterEach(() => {
-  localStorage.clear();
-});
 
 // @FollowsBlueprint test-node-adapter
 describe('pulseForTurn', () => {
@@ -15,9 +10,8 @@ describe('pulseForTurn', () => {
   });
 
   it('stays still when the player turned vibrations off', () => {
-    saveProfile({ isVibrating: false });
     const vibrate = vi.fn(() => true);
-    pulseForTurn({ vibrate });
+    pulseForTurn({ vibrate }, false);
     expect(vibrate).not.toHaveBeenCalled();
   });
 

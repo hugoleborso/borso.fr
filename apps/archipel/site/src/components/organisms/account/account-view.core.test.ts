@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isEmailRefused,
   type AccountViewInput,
   readAccountLink,
   readTextField,
@@ -81,5 +82,13 @@ describe('selectProfileChoices', () => {
       selectProfileChoices({ ...KEPT, isEmailVerified: true }, true).needsEmailConfirmation,
     ).toBe(false);
     expect(selectProfileChoices({ ...KEPT, email: null }, true).needsEmailConfirmation).toBe(false);
+  });
+});
+
+describe('isEmailRefused', () => {
+  it('reads a refused e-mail only, and no answer yet as not refused', () => {
+    expect(isEmailRefused('refused')).toBe(true);
+    expect(isEmailRefused('sent')).toBe(false);
+    expect(isEmailRefused(undefined)).toBe(false);
   });
 });

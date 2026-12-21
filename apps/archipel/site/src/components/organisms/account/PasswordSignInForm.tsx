@@ -11,20 +11,21 @@ import { readTextField } from './account-view.core';
 
 interface PasswordSignInFormProps {
   readonly onForgot: () => void;
+  readonly onSignedIn: () => void;
 }
 
 // @FollowsBlueprint organism-form
-export function PasswordSignInForm({ onForgot }: PasswordSignInFormProps) {
+export function PasswordSignInForm({ onForgot, onSignedIn }: PasswordSignInFormProps) {
   const { t } = useTranslation('account');
   const signIn = usePasswordSignIn();
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    signIn.mutate({
-      email: readTextField(form, 'email'),
-      password: readTextField(form, 'password'),
-    });
+    signIn.mutate(
+      { email: readTextField(form, 'email'), password: readTextField(form, 'password') },
+      { onSuccess: onSignedIn },
+    );
   }
 
   return (

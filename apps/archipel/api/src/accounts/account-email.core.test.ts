@@ -3,6 +3,7 @@ import {
   buildAccountLink,
   composeAccountEmail,
   describeAccountEmailOutcome,
+  isSignUpUndone,
 } from './account-email.core';
 
 const SITE = 'https://archipel.borso.fr';
@@ -82,5 +83,13 @@ describe('describeAccountEmailOutcome', () => {
     expect(
       describeAccountEmailOutcome('password-reset', { outcome: 'refused', reason: 'Throttling' }),
     ).toEqual({ 'account.email_kind': 'password-reset', 'account.email_refused': 'Throttling' });
+  });
+});
+
+describe('isSignUpUndone', () => {
+  it('undoes a sign-up only when its confirmation e-mail was refused', () => {
+    expect(isSignUpUndone('refused')).toBe(true);
+    expect(isSignUpUndone('sent')).toBe(false);
+    expect(isSignUpUndone('none')).toBe(false);
   });
 });

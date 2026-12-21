@@ -6,6 +6,8 @@ import { seatTable } from '../games/games.schema';
 import { friendGroupMemberTable } from '../groups/groups.schema';
 import { accountAttemptTable, authUserTable } from './accounts.schema';
 
+const PASSWORD_PROVIDER = 'credential';
+
 export type PlayerRow = Pick<
   typeof authUserTable.$inferSelect,
   'id' | 'name' | 'email' | 'emailVerified' | 'isAnonymous' | 'colour'
@@ -62,6 +64,34 @@ export async function keepPlayer(playerId: string, now: Date): Promise<void> {
     .update(authUserTable)
     .set({ isAnonymous: false, updatedAt: now })
     .where(eq(authUserTable.id, playerId));
+}
+
+export interface GuestReturn {
+  readonly playerId: string;
+  readonly placeholderEmail: string;
+}
+
+// @FollowsBlueprint repository-owned-transaction
+export async function returnToGuest(guest: GuestReturn, now: Date): Promise<void> {
+  await getDatabase().transaction(async (executor) => {
+    await executor
+      .delete(authAccountTable)
+      .where(
+        and(
+          eq(authAccountTable.userId, guest.playerId),
+          eq(authAccountTable.providerId, PASSWORD_PROVIDER),
+        ),
+      );
+    await executor
+      .update(authUserTable)
+      .set({
+        email: guest.placeholderEmail,
+        emailVerified: false,
+        isAnonymous: true,
+        updatedAt: now,
+      })
+      .where(eq(authUserTable.id, guest.playerId));
+  });
 }
 
 export async function changeProfile(

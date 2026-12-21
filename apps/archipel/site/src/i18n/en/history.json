@@ -36,6 +36,11 @@
   },
   "summary": {
     "title": "Summary",
+    "share": "Share",
+    "shareTitle": "A game of Archipel",
+    "shared": "Link shared",
+    "copied": "Link copied",
+    "shareFailed": "The link could not be copied",
     "makeGroup": "Make a group with this table",
     "noWinner": "No winner",
     "winner_one": "{{name}} · {{count}} point",

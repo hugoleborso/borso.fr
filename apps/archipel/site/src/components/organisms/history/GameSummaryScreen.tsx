@@ -7,8 +7,11 @@ import { listSeatColours } from '@site/components/organisms/replay/replay-view.c
 import { countMinutes } from '@site/lib/history/history-format.utils';
 import { useGameStatistics } from '@site/lib/history/history.queries';
 import { useMomentLabel } from '@site/lib/history/moment-label.hook';
+import type { ShareOutcome } from '@site/lib/game-labels.core';
+import { composeScreenPath } from '@site/lib/navigation.core';
 import { useSeatName } from '@site/lib/player-name.hook';
-import { ChartColumn, Crown, Play, Users } from 'lucide-react';
+import { shareLink } from '@site/lib/share.adapter';
+import { ChartColumn, Crown, Play, Share2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FinalBoard } from './FinalBoard';
@@ -21,6 +24,12 @@ interface GameSummaryScreenProps {
   readonly onOpenReplay: () => void;
   readonly onOpenGroup: (groupId: string) => void;
 }
+
+const SHARE_OUTCOME_KEY = {
+  shared: 'summary.shared',
+  copied: 'summary.copied',
+  failed: 'summary.shareFailed',
+} as const satisfies Record<ShareOutcome, string>;
 
 // @FollowsBlueprint organism-query-owning
 export function GameSummaryScreen({
@@ -35,11 +44,16 @@ export function GameSummaryScreen({
   const labelMoment = useMomentLabel();
   const nameSeat = useSeatName();
   const [isGrouping, setIsGrouping] = useState(false);
+  const [shared, setShared] = useState<ShareOutcome | null>(null);
   const answer = statistics.data;
   const winner =
     answer === undefined
       ? null
       : describeWinner(answer.seats, answer.statistics.winner, answer.statistics.finalPoints);
+  const share = async () => {
+    const url = `${window.location.origin}${composeScreenPath({ name: 'game-summary', code })}`;
+    setShared(await shareLink({ title: t('summary.shareTitle'), url }));
+  };
   return (
     <main className="bg-parchment text-ink pt-safe pb-safe flex min-h-svh flex-col gap-2 px-2">
       <ScreenHeader
@@ -47,11 +61,21 @@ export function GameSummaryScreen({
         backLabel={t('back')}
         onBack={onBack}
         action={
-          <PaperButton label={t('summary.makeGroup')} onClick={() => setIsGrouping(!isGrouping)}>
-            <Users aria-hidden="true" className="size-5" />
-          </PaperButton>
+          <>
+            <PaperButton label={t('summary.makeGroup')} onClick={() => setIsGrouping(!isGrouping)}>
+              <Users aria-hidden="true" className="size-5" />
+            </PaperButton>
+            <PaperButton label={t('summary.share')} onClick={() => void share()}>
+              <Share2 aria-hidden="true" className="size-5" />
+            </PaperButton>
+          </>
         }
       />
+      {shared === null ? null : (
+        <p className="text-ink-soft text-center text-sm" role="status">
+          {t(SHARE_OUTCOME_KEY[shared])}
+        </p>
+      )}
       {isGrouping ? <CreateGroupForm fromGame={code} onCreated={onOpenGroup} /> : null}
       {statistics.isError ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">

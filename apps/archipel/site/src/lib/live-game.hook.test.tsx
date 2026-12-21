@@ -13,6 +13,9 @@ import {
 } from './live-game.core';
 import { gameKeys } from './queries/game.queries';
 import { useShownReaction } from './reaction.store';
+import { playTableSounds } from './table-sound.adapter';
+
+vi.mock('./table-sound.adapter', () => ({ playTableSounds: vi.fn() }));
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -197,6 +200,15 @@ describe('useLiveGame', () => {
     expect(readCache()?.connectedSeats).toEqual([0]);
     expect(readCache()?.view).toBe(cache.view);
     expect(document.querySelector('output')?.textContent).toBe('none');
+  });
+
+  it('sounds what changed in the cached game, whether a push or an answer brought it', () => {
+    const cache = makeFixtureCache();
+    seedCache(cache);
+    mountProbe(SOCKET_URL);
+    const roll = { revision: 50, dice: [3, 4], eventDie: null, roller: 1 } as const;
+    seedCache({ ...cache, view: { ...cache.view, diceHistory: [roll] } });
+    expect(vi.mocked(playTableSounds)).toHaveBeenLastCalledWith(['dice']);
   });
 
   it('leaves the cache empty when no game was fetched yet', () => {
