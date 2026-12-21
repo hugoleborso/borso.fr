@@ -1,0 +1,408 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GameCache } from './game-cache.core';
+import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
+import { useLiveGame } from './live-game.hook';
+import {
+  LOG_CATCH_UP_MILLISECONDS,
+  REACTION_SHOWN_MILLISECONDS,
+  RECONNECT_DELAY_MILLISECONDS,
+} from './live-game.core';
+import { gameKeys } from './queries/game.queries';
+import { useShownReaction } from './reaction.store';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const SOCKET_URL = 'wss://live.example/socket';
+const CODE = 'KX7PQ';
+const TOKEN = 'seat-token';
+const NOW = Date.parse('2026-12-21T10:00:00.000Z');
+
+type Listener = (event: { readonly data?: unknown }) => void;
+
+class FakeSocket {
+  static readonly CLOSED = 3;
+  static readonly OPEN = 1;
+  static readonly opened: FakeSocket[] = [];
+  readonly url: string;
+  readyState = FakeSocket.OPEN;
+  closeCount = 0;
+  readonly listeners = new Map<string, Listener[]>();
+
+  constructor(url: string) {
+    this.url = url;
+    FakeSocket.opened.push(this);
+  }
+
+  addEventListener(type: string, listener: Listener): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  close(): void {
+    this.closeCount += 1;
+    this.readyState = FakeSocket.CLOSED;
+  }
+
+  emit(type: string, data?: unknown): void {
+    act(() => {
+      this.listeners.get(type)?.forEach((listener) => listener({ data }));
+    });
+  }
+}
+
+function latestSocket(): FakeSocket {
+  const socket = FakeSocket.opened.at(-1);
+  if (socket === undefined) throw new Error('no socket opened');
+  return socket;
+}
+
+interface ProbeProps {
+  readonly socketUrl: string | null;
+  readonly code: string;
+}
+
+function LiveProbe({ socketUrl, code }: ProbeProps) {
+  useLiveGame(socketUrl, code, TOKEN);
+  const reaction = useShownReaction();
+  const shown = reaction === null ? 'none' : `shown ${reaction.reaction}`;
+  return <output>{shown}</output>;
+}
+
+const stage: { root: Root | null; container: HTMLDivElement | null; client: QueryClient | null } = {
+  root: null,
+  container: null,
+  client: null,
+};
+const fetchStub = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
+  async () => await Promise.resolve(new Response('{}', { status: 500 })),
+);
+
+function readClient(): QueryClient {
+  if (stage.client === null) throw new Error('no query client');
+  return stage.client;
+}
+
+function seedCache(cache: GameCache): void {
+  act(() => {
+    readClient().setQueryData(gameKeys.detail(CODE), cache);
+  });
+}
+
+function readCache(): GameCache | undefined {
+  return readClient().getQueryData<GameCache>(gameKeys.detail(CODE));
+}
+
+function mountProbe(socketUrl: string | null, code = CODE): void {
+  act(() => {
+    stage.root?.render(
+      <QueryClientProvider client={readClient()}>
+        <LiveProbe socketUrl={socketUrl} code={code} />
+      </QueryClientProvider>,
+    );
+  });
+}
+
+function unmountProbe(): void {
+  act(() => {
+    stage.root?.render(null);
+  });
+}
+
+function listFetched(method: string): string[] {
+  return fetchStub.mock.calls
+    .filter(([, init]) => (init?.method ?? 'GET') === method)
+    .map(([url]) => url);
+}
+
+async function advance(milliseconds: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds);
+  });
+}
+
+function setVisibility(state: DocumentVisibilityState): void {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+function recordAt(revision: number) {
+  return {
+    revision,
+    actor: { kind: 'clock' },
+    action: { type: 'roll' },
+    outcome: null,
+    at: '2026-12-21T09:00:00.000Z',
+    revisionSeen: revision,
+  } as const;
+}
+
+// @FollowsBlueprint test-hook-probe
+describe('useLiveGame', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    FakeSocket.opened.length = 0;
+    fetchStub.mockClear();
+    vi.stubGlobal('WebSocket', FakeSocket);
+    vi.stubGlobal('fetch', fetchStub);
+    const container = document.createElement('div');
+    document.body.append(container);
+    stage.container = container;
+    stage.root = createRoot(container);
+    stage.client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  });
+
+  afterEach(() => {
+    act(() => stage.root?.unmount());
+    stage.container?.remove();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('opens nothing without a game code or a socket address', () => {
+    mountProbe(SOCKET_URL, '');
+    mountProbe(null);
+    expect(FakeSocket.opened).toHaveLength(0);
+  });
+
+  it('opens the socket of the game with the seat token', () => {
+    mountProbe(SOCKET_URL);
+    expect(FakeSocket.opened).toHaveLength(1);
+    expect(latestSocket().url).toBe(`${SOCKET_URL}?code=${CODE}&token=${TOKEN}`);
+  });
+
+  it('feeds pushed messages into the cached game and ignores what it cannot read', () => {
+    const cache = makeFixtureCache({ log: [recordAt(99)] });
+    seedCache(cache);
+    mountProbe(SOCKET_URL);
+    latestSocket().emit('message', 'not json');
+    latestSocket().emit(
+      'message',
+      JSON.stringify({
+        kind: 'presence',
+        connectedSeats: [0],
+        absences: [],
+        hostSeat: 0,
+        spectatorCount: 0,
+      }),
+    );
+    expect(readCache()?.connectedSeats).toEqual([0]);
+    expect(readCache()?.view).toBe(cache.view);
+    expect(document.querySelector('output')?.textContent).toBe('none');
+  });
+
+  it('leaves the cache empty when no game was fetched yet', () => {
+    mountProbe(SOCKET_URL);
+    latestSocket().emit(
+      'message',
+      JSON.stringify({
+        kind: 'presence',
+        connectedSeats: [0],
+        absences: [],
+        hostSeat: 0,
+        spectatorCount: 0,
+      }),
+    );
+    expect(readCache()).toBeUndefined();
+  });
+
+  it('shows a pushed reaction', async () => {
+    seedCache(makeFixtureCache());
+    mountProbe(SOCKET_URL);
+    expect(document.querySelector('output')?.textContent).toBe('none');
+    latestSocket().emit(
+      'message',
+      JSON.stringify({ kind: 'reaction', from: 1, reaction: 'cheer', target: null }),
+    );
+    expect(document.querySelector('output')?.textContent).toBe('shown cheer');
+    await advance(REACTION_SHOWN_MILLISECONDS);
+    expect(document.querySelector('output')?.textContent).toBe('none');
+  });
+
+  it('fetches the log once when a pushed view runs ahead of it', async () => {
+    const cache = makeFixtureCache({ log: [recordAt(1)] });
+    seedCache(cache);
+    mountProbe(SOCKET_URL);
+    const ahead = { ...cache.view, revision: cache.view.revision + 5 };
+    latestSocket().emit('message', JSON.stringify({ kind: 'view', view: ahead, records: [] }));
+    latestSocket().emit(
+      'message',
+      JSON.stringify({
+        kind: 'view',
+        view: { ...ahead, revision: ahead.revision + 1 },
+        records: [],
+      }),
+    );
+    await advance(LOG_CATCH_UP_MILLISECONDS - 1);
+    expect(listFetched('GET')).toHaveLength(0);
+    await advance(1);
+    expect(listFetched('GET')).toEqual([`/api/games/${CODE}`]);
+    latestSocket().emit(
+      'message',
+      JSON.stringify({
+        kind: 'view',
+        view: { ...ahead, revision: ahead.revision + 2 },
+        records: [],
+      }),
+    );
+    await advance(LOG_CATCH_UP_MILLISECONDS);
+    expect(listFetched('GET')).toHaveLength(2);
+  });
+
+  it('fetches nothing when the pushed view carries the record that follows the log', async () => {
+    const revision = makeFixtureView().revision;
+    const cache = makeFixtureCache({ log: [recordAt(revision)] });
+    seedCache(cache);
+    mountProbe(SOCKET_URL);
+    latestSocket().emit(
+      'message',
+      JSON.stringify({
+        kind: 'view',
+        view: { ...cache.view, revision: revision + 1 },
+        records: [recordAt(revision + 1)],
+      }),
+    );
+    await advance(LOG_CATCH_UP_MILLISECONDS);
+    expect(listFetched('GET')).toHaveLength(0);
+    expect(readCache()?.log).toHaveLength(2);
+  });
+
+  it('fetches nothing when the log already holds the pushed view', async () => {
+    const cache = makeFixtureCache({ log: [recordAt(1000)] });
+    seedCache(cache);
+    mountProbe(SOCKET_URL);
+    latestSocket().emit(
+      'message',
+      JSON.stringify({ kind: 'view', view: { ...cache.view, revision: 1000 }, records: [] }),
+    );
+    await advance(LOG_CATCH_UP_MILLISECONDS);
+    expect(listFetched('GET')).toHaveLength(0);
+  });
+
+  it('reopens a dropped socket and refetches the game', async () => {
+    mountProbe(SOCKET_URL);
+    latestSocket().emit('close');
+    await advance(RECONNECT_DELAY_MILLISECONDS - 1);
+    expect(FakeSocket.opened).toHaveLength(1);
+    await advance(1);
+    expect(FakeSocket.opened).toHaveLength(2);
+    expect(listFetched('GET')).toEqual([`/api/games/${CODE}`]);
+  });
+
+  it('closes the socket and every timer when the screen leaves', async () => {
+    const view = makeFixtureView({
+      deadlines: [{ kind: 'turn-timer', seat: 1, at: '2026-12-21T10:00:01.000Z' }],
+    });
+    const cache = makeFixtureCache({ view, log: [recordAt(1)] });
+    seedCache(cache);
+    mountProbe(SOCKET_URL);
+    const socket = latestSocket();
+    socket.emit(
+      'message',
+      JSON.stringify({ kind: 'view', view: { ...cache.view, revision: 50 }, records: [] }),
+    );
+    socket.emit('close');
+    unmountProbe();
+    expect(socket.closeCount).toBe(1);
+    socket.emit('close');
+    await advance(RECONNECT_DELAY_MILLISECONDS);
+    expect(FakeSocket.opened).toHaveLength(1);
+    expect(fetchStub).not.toHaveBeenCalled();
+  });
+
+  it('refetches when the page shows again and reopens a socket only if it closed', () => {
+    mountProbe(SOCKET_URL);
+    setVisibility('hidden');
+    expect(fetchStub).not.toHaveBeenCalled();
+    setVisibility('visible');
+    expect(listFetched('GET')).toHaveLength(1);
+    expect(FakeSocket.opened).toHaveLength(1);
+    latestSocket().readyState = FakeSocket.CLOSED;
+    setVisibility('visible');
+    expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it('opens a socket when the page shows and none was ever opened', () => {
+    mountProbe(SOCKET_URL);
+    unmountProbe();
+    FakeSocket.opened.length = 0;
+    mountProbe(SOCKET_URL);
+    expect(FakeSocket.opened).toHaveLength(1);
+  });
+
+  it('wakes the server once at the earliest deadline, after its own stagger', async () => {
+    const view = makeFixtureView({
+      deadlines: [{ kind: 'turn-timer', seat: 1, at: '2026-12-21T10:00:10.000Z' }],
+    });
+    seedCache(makeFixtureCache({ view, connectedSeats: [0, 1] }));
+    mountProbe(SOCKET_URL);
+    await advance(9_999);
+    expect(listFetched('POST')).toHaveLength(0);
+    await advance(1);
+    expect(listFetched('POST')).toEqual([`/api/games/${CODE}/advance`]);
+    seedCache(makeFixtureCache({ view, connectedSeats: [0] }));
+    await advance(10_000);
+    expect(listFetched('POST')).toHaveLength(1);
+  });
+
+  it('replans the wake when the cached game moves on', async () => {
+    const first = makeFixtureView({
+      deadlines: [{ kind: 'turn-timer', seat: 1, at: '2026-12-21T10:00:10.000Z' }],
+    });
+    seedCache(makeFixtureCache({ view: first }));
+    mountProbe(SOCKET_URL);
+    await advance(5_000);
+    seedCache(
+      makeFixtureCache({ view: { ...first, revision: first.revision + 1, deadlines: [] } }),
+    );
+    await advance(10_000);
+    expect(listFetched('POST')).toHaveLength(0);
+    readClient().setQueryData(
+      gameKeys.detail('OTHER'),
+      makeFixtureCache({ code: 'OTHER', view: first }),
+    );
+    await advance(10_000);
+    expect(listFetched('POST')).toHaveLength(0);
+  });
+
+  it('ignores a pushed view before any game is cached', async () => {
+    mountProbe(SOCKET_URL);
+    latestSocket().emit(
+      'message',
+      JSON.stringify({ kind: 'view', view: makeFixtureView(), records: [] }),
+    );
+    await advance(LOG_CATCH_UP_MILLISECONDS);
+    expect(fetchStub).not.toHaveBeenCalled();
+  });
+
+  it('fetches the log of a game that has none yet', async () => {
+    const cache = makeFixtureCache();
+    seedCache(cache);
+    mountProbe(SOCKET_URL);
+    latestSocket().emit('message', JSON.stringify({ kind: 'view', view: cache.view, records: [] }));
+    await advance(LOG_CATCH_UP_MILLISECONDS);
+    expect(listFetched('GET')).toHaveLength(1);
+  });
+
+  it('refetches without a socket when the page shows and no socket address is known', () => {
+    mountProbe(null);
+    setVisibility('visible');
+    expect(listFetched('GET')).toHaveLength(1);
+    expect(FakeSocket.opened).toHaveLength(0);
+  });
+
+  it('moves to the socket of another game when the code changes', () => {
+    mountProbe(SOCKET_URL);
+    const first = latestSocket();
+    mountProbe(SOCKET_URL, 'OTHER');
+    expect(first.closeCount).toBe(1);
+    expect(latestSocket().url).toBe(`${SOCKET_URL}?code=OTHER&token=${TOKEN}`);
+  });
+});

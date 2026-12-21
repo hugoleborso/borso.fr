@@ -1,7 +1,9 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { EntryScreen } from './components/organisms/EntryScreen';
+import { RootPage } from './routes/RootPage';
 import './i18n/i18n.setup';
+import { queryClient } from './lib/query-client.setup';
 import './styles/tokens.css';
 import { registerServiceWorker } from './sw/service-worker.setup';
 
@@ -13,7 +15,9 @@ if (rootElement === null) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <EntryScreen />
+    <QueryClientProvider client={queryClient}>
+      <RootPage />
+    </QueryClientProvider>
   </StrictMode>,
 );
 

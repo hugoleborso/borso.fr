@@ -1,0 +1,143 @@
+import type { TradeOffer } from '@domain/game-state.types';
+import '@site/i18n/i18n.setup';
+import { EMPTY_DRAFT } from '@site/lib/trade-draft.core';
+import i18next from 'i18next';
+import { act, type ComponentProps, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GameDock } from './GameDock';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): void {
+  act(() => {
+    stage.root?.render(node);
+  });
+}
+
+function getButton(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].findLast(
+    (button) => button.getAttribute('aria-label') === label || button.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no button "${label}"`);
+  return found;
+}
+
+function press(label: string): void {
+  act(() => {
+    getButton(label).click();
+  });
+}
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+});
+
+const translate = i18next.getFixedT(null, 'game');
+
+const OFFER: TradeOffer = {
+  id: 1,
+  from: 1,
+  give: { wool: 1 },
+  receive: { wood: 1 },
+  recipients: [0],
+  answers: [],
+  expiresAt: null,
+};
+
+function dockProps(
+  change: Partial<ComponentProps<typeof GameDock>>,
+): ComponentProps<typeof GameDock> {
+  return {
+    mode: 'log',
+    pending: null,
+    offer: null,
+    proposer: { name: 'Hugo', body: '#2563eb', ink: '#fff' },
+    draft: EMPTY_DRAFT,
+    latest: null,
+    shakeKey: 0,
+    isSending: false,
+    seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
+    sentenceOf: () => 'line',
+    onCycleReceived: vi.fn(),
+    onDropGiven: vi.fn(),
+    onCancelPending: vi.fn(),
+    onConfirmPending: vi.fn(),
+    onAcceptOffer: vi.fn(),
+    onRefuseOffer: vi.fn(),
+    onOpenLog: vi.fn(),
+    onOpenReactions: vi.fn(),
+    ...change,
+  };
+}
+
+// @FollowsBlueprint test-component-render
+describe('GameDock', () => {
+  it('confirms or cancels a pending placement', () => {
+    const props = dockProps({ mode: 'confirm', pending: { type: 'place-road', edge: 3 } });
+    mount(<GameDock {...props} />);
+    expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
+    press(translate('confirm'));
+    press(translate('cancel'));
+    expect(props.onConfirmPending).toHaveBeenCalledOnce();
+    expect(props.onCancelPending).toHaveBeenCalledOnce();
+  });
+
+  it('answers an incoming offer with the proposer named', () => {
+    const props = dockProps({ mode: 'incoming-offer', offer: OFFER });
+    mount(<GameDock {...props} />);
+    expect(document.body.textContent).toContain('Hugo');
+    press(translate('trade.accept'));
+    press(translate('trade.refuse'));
+    expect(props.onAcceptOffer).toHaveBeenCalledOnce();
+    expect(props.onRefuseOffer).toHaveBeenCalledOnce();
+  });
+
+  it('shows a sent offer and the drafts in the trade tray', () => {
+    mount(<GameDock {...dockProps({ mode: 'own-offer', offer: OFFER })} />);
+    expect(document.querySelector('[data-testid=trade-tray]')).not.toBeNull();
+    const counter = dockProps({ mode: 'counter', draft: { give: {}, receive: { ore: 1 } } });
+    mount(<GameDock {...counter} />);
+    press(translate('trade.receiveCard', { card: translate('resource.wool') }));
+    expect(counter.onCycleReceived).toHaveBeenCalledWith('wool');
+    const draft = dockProps({ mode: 'draft', draft: { give: { wood: 1 }, receive: {} } });
+    mount(<GameDock {...draft} />);
+    press(translate('trade.giveCard', { card: translate('resource.wood') }));
+    expect(draft.onDropGiven).toHaveBeenCalledWith('wood');
+  });
+
+  it('shows the latest log line, shaking on a refusal, and opens the log and reactions', () => {
+    const props = dockProps({
+      latest: {
+        key: 'refused',
+        seat: 1,
+        parts: [],
+        sentence: 'roll',
+        refusal: 'not-your-turn',
+        filter: null,
+      },
+    });
+    mount(<GameDock {...props} />);
+    expect(getButton(translate('logStrip')).className).toContain('animate-shake');
+    press(translate('logStrip'));
+    press(translate('reaction.open'));
+    expect(props.onOpenLog).toHaveBeenCalledOnce();
+    expect(props.onOpenReactions).toHaveBeenCalledOnce();
+  });
+});

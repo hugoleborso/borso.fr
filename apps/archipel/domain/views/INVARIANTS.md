@@ -23,6 +23,9 @@ Held by: `seat-view.core.test.ts` › shows a seat its own cards and only counts
 Held by: `seat-view.core.test.ts` › shows a spectator and a replay reader counts only, with nothing to play
 - Hidden victory point cards never count in a seat's public points.
 Held by: `seat-view.core.test.ts` › never counts hidden victory point cards in a seat public points
+- Once the game is finished, every seat's points count its hidden victory point
+  cards, so the end screen shows the real score.
+Held by: `seat-view.core.test.ts` › reveals hidden victory point cards in every seat points once the game is finished
 - The development deck and the balanced dice show as counts, never as their
   content.
 Held by: `seat-view.core.test.ts` › shows the decks and the balanced dice as counts only

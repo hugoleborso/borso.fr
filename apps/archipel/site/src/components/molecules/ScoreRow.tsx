@@ -1,0 +1,58 @@
+import { clsx } from 'clsx';
+import type { PlayerColour } from '@domain/game-settings.types';
+import { ColourDisc } from '@site/components/atoms/ColourDisc';
+import { GameIcon } from '@site/components/atoms/GameIcon';
+import { PointsCoin } from '@site/components/atoms/PointsCoin';
+import { paintPlayerColour } from '@site/styles/player-colours.utils';
+
+interface ScoreRowProps {
+  readonly rank: number;
+  readonly name: string;
+  readonly colour: PlayerColour;
+  readonly points: number;
+  readonly settlementsBuilt: number;
+  readonly citiesBuilt: number;
+  readonly hasLongestRoad: boolean;
+  readonly hasLargestArmy: boolean;
+  readonly isWinner: boolean;
+}
+
+// @FollowsBlueprint molecule-sized-to-the-fullest-table
+export function ScoreRow({
+  rank,
+  name,
+  colour,
+  points,
+  settlementsBuilt,
+  citiesBuilt,
+  hasLongestRoad,
+  hasLargestArmy,
+  isWinner,
+}: ScoreRowProps) {
+  const paint = paintPlayerColour(colour);
+  return (
+    <li
+      className={clsx(
+        'rounded-panel flex min-h-14 items-center gap-2 px-2',
+        isWinner ? 'bg-gold-light border-gold border' : 'bg-paper-row/80',
+      )}
+    >
+      <span className="text-ink-soft w-4 text-center">{rank}</span>
+      <ColourDisc fill={paint.body} ink={paint.ink} size={34} />
+      <span className="min-w-0 flex-1 truncate text-base">{name}</span>
+      <span className="text-ink-soft flex items-center gap-1 text-sm">
+        <GameIcon concept="action.place-settlement" size={16} />
+        {settlementsBuilt}
+        <GameIcon concept="action.place-city" size={16} />
+        {citiesBuilt}
+        {hasLongestRoad ? (
+          <GameIcon concept="award.longest-road" size={16} className="text-gold-deep" />
+        ) : null}
+        {hasLargestArmy ? (
+          <GameIcon concept="award.largest-army" size={16} className="text-gold-deep" />
+        ) : null}
+      </span>
+      <PointsCoin points={points} size="large" />
+    </li>
+  );
+}

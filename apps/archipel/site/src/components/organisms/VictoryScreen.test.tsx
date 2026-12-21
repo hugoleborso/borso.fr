@@ -1,0 +1,133 @@
+import '@site/i18n/i18n.setup';
+import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
+import i18next from 'i18next';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { VictoryScreen } from './VictoryScreen';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): void {
+  act(() => {
+    stage.root?.render(node);
+  });
+}
+
+function getButton(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].findLast(
+    (button) => button.getAttribute('aria-label') === label || button.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no button "${label}"`);
+  return found;
+}
+
+function press(label: string): void {
+  act(() => {
+    getButton(label).click();
+  });
+}
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+});
+
+const translate = i18next.getFixedT(null, 'game');
+
+// @FollowsBlueprint test-component-render
+describe('VictoryScreen', () => {
+  it('crowns the winner and ranks every seat', () => {
+    const cache = makeFixtureCache({ status: 'finished', view: makeFixtureView({ winner: 1 }) });
+    mount(
+      <VictoryScreen
+        cache={cache}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onShowBoard={vi.fn()}
+        onRematch={vi.fn()}
+      />,
+    );
+    expect(document.querySelector('h1')?.textContent).toBe(
+      translate('victory.wins', { name: 'Hugo' }),
+    );
+    expect(document.querySelectorAll('ol > *')).toHaveLength(4);
+  });
+
+  it('goes back to the board on request', () => {
+    const onShowBoard = vi.fn();
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache({ view: makeFixtureView({ winner: 0 }) })}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onShowBoard={onShowBoard}
+        onRematch={vi.fn()}
+      />,
+    );
+    press(translate('victory.board'));
+    expect(onShowBoard).toHaveBeenCalledOnce();
+  });
+
+  it('lets the host start the rematch and a guest join it once it exists', () => {
+    const onRematch = vi.fn();
+    const view = makeFixtureView({ winner: 0 });
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache({ view })}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onShowBoard={vi.fn()}
+        onRematch={onRematch}
+      />,
+    );
+    press(translate('victory.rematch'));
+    expect(onRematch).toHaveBeenLastCalledWith('start');
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache(
+          { rematchCode: 'QW3RT', view: makeFixtureView({ winner: 0 }, { kind: 'seat', seat: 1 }) },
+          1,
+        )}
+        isRematchPending={false}
+        hasRematchFailed={true}
+        onShowBoard={vi.fn()}
+        onRematch={onRematch}
+      />,
+    );
+    press(translate('victory.joinRematch'));
+    expect(onRematch).toHaveBeenLastCalledWith('join');
+    expect(document.body.textContent).toContain(translate('victory.rematchFailed'));
+  });
+
+  it('makes a guest wait for the host to start the rematch', () => {
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache(
+          { view: makeFixtureView({ winner: 0 }, { kind: 'seat', seat: 1 }) },
+          1,
+        )}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onShowBoard={vi.fn()}
+        onRematch={vi.fn()}
+      />,
+    );
+    expect(getButton(translate('victory.rematch')).disabled).toBe(true);
+  });
+});

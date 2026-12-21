@@ -15,6 +15,20 @@
       "when": 1797805455858,
       "tag": "0001_auth_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797810832974,
+      "tag": "0002_history_and_group_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797821691392,
+      "tag": "0003_account_attempt",
+      "breakpoints": true
     }
   ]
 }

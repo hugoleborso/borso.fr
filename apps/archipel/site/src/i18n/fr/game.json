@@ -23,5 +23,119 @@
       "move-defender": "Déplacer ce défenseur",
       "displace-defender": "Chasser un défenseur avec celui-ci"
     }
-  }
+  },
+  "bot": {
+    "beginner": "Robot débutant",
+    "casual": "Robot tranquille",
+    "solid": "Robot solide",
+    "expert": "Robot expert"
+  },
+  "resource": {
+    "wood": "bois",
+    "brick": "argile",
+    "wheat": "blé",
+    "wool": "laine",
+    "ore": "minerai"
+  },
+  "cancel": "Annuler",
+  "confirm": "Confirmer",
+  "build": {
+    "road": "Route",
+    "settlement": "Colonie",
+    "city": "Ville",
+    "development-card": "Carte de développement"
+  },
+  "corner": {
+    "roll": "Lancer les dés",
+    "end-turn": "Finir le tour",
+    "pass-build-window": "Passer",
+    "wait": "En attente",
+    "place-settlement": "Place ta colonie",
+    "place-road": "Place ta route"
+  },
+  "dice": {
+    "last": "Derniers dés, {{total}}"
+  },
+  "hand": {
+    "card": "{{card}}, {{count}}"
+  },
+  "logStrip": "Journal de la partie",
+  "spectating": "Tu regardes la partie",
+  "menu": {
+    "open": "Menu",
+    "title": "Menu",
+    "home": "Retour à l'accueil"
+  },
+  "panel": {
+    "label": "{{name}}, {{points}} points, {{cards}} cartes",
+    "own": "Moi, {{points}} points, {{cards}} cartes",
+    "ownTitle": "Mon siège"
+  },
+  "reaction": {
+    "cheer": "Bravo",
+    "laugh": "Rire",
+    "wow": "Waouh",
+    "thanks": "Merci",
+    "sorry": "Désolé",
+    "grumble": "Grr",
+    "thinking": "Je réfléchis",
+    "well-played": "Bien joué",
+    "open": "Réagir",
+    "close": "Fermer"
+  },
+  "resume": {
+    "title": "Un robot a joué pour toi",
+    "button": "Reprendre la main"
+  },
+  "setup": {
+    "label": "Placement de départ"
+  },
+  "trade": {
+    "accept": "Accepter l'échange",
+    "refuse": "Refuser l'échange",
+    "bank": "Échanger avec la banque",
+    "send": "Proposer aux joueurs",
+    "withdraw": "Retirer l'offre",
+    "counter": "Envoyer la contre-offre",
+    "confirmWith": "Conclure avec {{name}}",
+    "receive": "Je reçois",
+    "give": "Je donne",
+    "receiveCard": "Demander une carte {{card}}",
+    "giveCard": "Reprendre une carte {{card}}"
+  },
+  "development": {
+    "title": "Cartes de développement",
+    "play": "Jouer la carte",
+    "knight": "Chevalier",
+    "road-building": "Construction de routes",
+    "year-of-plenty": "Abondance",
+    "monopoly": "Monopole",
+    "victory-point": "Point de victoire"
+  },
+  "discard": {
+    "title": "Défausse",
+    "takeBack": "Reprendre une carte {{card}}",
+    "autoPick": "Choisir pour moi",
+    "reset": "Recommencer",
+    "submit": "Défausser"
+  },
+  "steal": {
+    "title": "Voler une carte",
+    "from": "Voler {{name}}, {{cards}} cartes"
+  },
+  "victory": {
+    "wins": "{{name}} gagne",
+    "turns_one": "{{count}} tour",
+    "turns_other": "{{count}} tours",
+    "board": "Voir le plateau",
+    "home": "Retour à l'accueil",
+    "rematch": "Revanche",
+    "joinRematch": "Rejoindre la revanche",
+    "statistics": "Statistiques",
+    "keepGroup": "Garder ce groupe",
+    "replay": "Revoir la partie",
+    "rematchFailed": "Impossible de lancer la revanche."
+  },
+  "spectators_one": "{{count}} spectateur",
+  "spectators_other": "{{count}} spectateurs"
 }

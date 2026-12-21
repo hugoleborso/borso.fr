@@ -1,4 +1,4 @@
-import { pgTable, text } from 'drizzle-orm/pg-core';
+import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import {
   anonymousUserColumns,
@@ -14,6 +14,13 @@ export const authUserTable = pgTable('auth_user', {
   email: text('email').notNull().unique(),
   ...anonymousUserColumns(),
   colour: text('colour', { enum: PLAYER_COLOURS }),
+});
+
+// @FollowsBlueprint schema-dsql-constraints
+export const accountAttemptTable = pgTable('account_attempt', {
+  bucketKey: text('bucket_key').primaryKey(),
+  count: integer('count').notNull(),
+  windowStartedAt: timestamp('window_started_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
 
 const nicknameSchema = z.string().trim().min(1).max(MAXIMUM_NICKNAME_LENGTH);

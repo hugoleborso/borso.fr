@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react';
+import {
+  TABLE_BUTTON_BASE_CLASS,
+  TABLE_BUTTON_CLASS_BY_SIZE,
+  TABLE_BUTTON_CLASS_BY_TONE,
+  type TableButtonSize,
+  type TableButtonTone,
+} from './table-button.variants';
+
+interface TableButtonProps {
+  readonly children: ReactNode;
+  readonly onPress?: () => void;
+  readonly tone?: TableButtonTone;
+  readonly size?: TableButtonSize;
+  readonly label?: string;
+  readonly isDisabled?: boolean;
+  readonly isPressed?: boolean;
+  readonly className?: string;
+  readonly testId?: string;
+}
+
+// @FollowsBlueprint atom-lookup-variants
+export function TableButton({
+  children,
+  onPress,
+  tone = 'plain',
+  size = 'tile',
+  label,
+  isDisabled = false,
+  isPressed,
+  className = '',
+  testId,
+}: TableButtonProps) {
+  return (
+    <button
+      type="button"
+      className={[
+        TABLE_BUTTON_BASE_CLASS,
+        TABLE_BUTTON_CLASS_BY_TONE[tone],
+        TABLE_BUTTON_CLASS_BY_SIZE[size],
+        className,
+      ].join(' ')}
+      onClick={onPress}
+      disabled={isDisabled}
+      aria-label={label}
+      aria-pressed={isPressed}
+      title={label}
+      data-testid={testId}
+    >
+      {children}
+    </button>
+  );
+}

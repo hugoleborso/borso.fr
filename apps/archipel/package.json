@@ -41,6 +41,7 @@
     "@tanstack/react-query": "catalog:",
     "better-auth": "catalog:",
     "class-variance-authority": "catalog:",
+    "clsx": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "i18next": "catalog:",

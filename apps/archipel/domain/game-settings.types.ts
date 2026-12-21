@@ -21,6 +21,11 @@ export type SeatCount = 2 | 3 | 4 | 5 | 6;
 
 export type SeatIndex = number;
 
+export const POINT_TARGET_BOUNDS = { minimum: 3, maximum: 20 } as const;
+export const RUSH_CLOCK_BOUNDS = { minimum: 20, maximum: 45 } as const;
+export const TURN_TIMER_BOUNDS = { minimum: 30, maximum: 600 } as const;
+export const SEAT_COUNT_BOUNDS = { minimum: 2, maximum: 6 } as const;
+
 export const SEAT_KINDS = ['human', 'bot'] as const;
 export type SeatKind = (typeof SEAT_KINDS)[number];
 

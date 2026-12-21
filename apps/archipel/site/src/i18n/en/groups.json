@@ -1,1 +1,66 @@
-{}
+{
+  "back": "Back",
+  "bot": "Bot",
+  "retry": "Try again",
+  "you": "(you)",
+  "list": {
+    "title": "My groups",
+    "empty": "No groups yet. Make one, or make it from the table of a finished game.",
+    "failed": "Your groups could not be loaded.",
+    "open": "Open the group {{name}}",
+    "games_one": "{{count}} game",
+    "games_other": "{{count}} games",
+    "gamesAndMoment_one": "{{count}} game · {{moment}}",
+    "gamesAndMoment_other": "{{count}} games · {{moment}}"
+  },
+  "create": {
+    "open": "Make a group",
+    "close": "Close",
+    "label": "Name of the new group",
+    "fromTable": "Group name for this table",
+    "placeholder": "The Builders",
+    "submit": "Make the group",
+    "failed": "The group could not be made."
+  },
+  "group": {
+    "title": "Group",
+    "failed": "This group could not be loaded.",
+    "tabs": "What to show",
+    "leaderboard": "Leaderboard",
+    "games": "Games"
+  },
+  "live": {
+    "lobby": "A group game is waiting for players",
+    "live": "A group game is in progress",
+    "join": "Join"
+  },
+  "board": {
+    "empty": "No finished games yet.",
+    "detail_one": "{{count}} game · {{rate}} won · {{average}} pts on average",
+    "detail_other": "{{count}} games · {{rate}} won · {{average}} pts on average",
+    "wins_one": "{{count}} win",
+    "wins_other": "{{count}} wins",
+    "points_one": "{{count}} point in total",
+    "points_other": "{{count}} points in total"
+  },
+  "games": {
+    "recent": "Latest games",
+    "all": "All games",
+    "empty": "No finished games yet.",
+    "winner": "Winner: {{name}}",
+    "replay": "Replay the game of {{moment}}"
+  },
+  "start": {
+    "again": "Play again with this group",
+    "failed": "The game could not be started."
+  },
+  "members": {
+    "open": "Group members",
+    "title": "Members",
+    "howToJoin": "Anyone who sits at a group game joins the group.",
+    "leave": "Leave the group",
+    "confirmLeave": "Yes, leave",
+    "stay": "Stay",
+    "leaveFailed": "Could not leave the group."
+  }
+}

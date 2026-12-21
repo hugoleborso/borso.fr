@@ -1,5 +1,6 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { loadProfile } from '../lib/device-profile.store';
 import englishAccount from './en/account.json';
 import englishCities from './en/cities.json';
 import englishCommon from './en/common.json';
@@ -61,7 +62,7 @@ void i18next.use(initReactI18next).init({
     },
   },
   defaultNS: COMMON_NAMESPACE,
-  lng: FRENCH,
+  lng: loadProfile().language,
   fallbackLng: FRENCH,
   interpolation: { escapeValue: false },
   returnNull: false,

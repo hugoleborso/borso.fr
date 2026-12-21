@@ -32,6 +32,9 @@ import {
   startPasskeyEntry,
 } from './accounts.service';
 import {
+  limitPasswordResetRequests,
+  limitSignIns,
+  limitSignUps,
   readOptionalSession,
   readPlayerId,
   requirePlayerId,
@@ -55,16 +58,22 @@ export function buildAccountsRouter() {
       writeCookies(context, signedIn.cookies);
       return context.json({ player: signedIn.player }, CREATED);
     })
-    .post('/sign-up', zValidator('json', signUpSchema, refuseInvalidInput), async (context) => {
-      const signedUp = await signUp(context.req.valid('json'), context.req.raw.headers);
-      writeCookies(context, signedUp.cookies);
-      return context.json(
-        { player: signedUp.player, emailDelivery: signedUp.emailDelivery },
-        CREATED,
-      );
-    })
+    .post(
+      '/sign-up',
+      limitSignUps,
+      zValidator('json', signUpSchema, refuseInvalidInput),
+      async (context) => {
+        const signedUp = await signUp(context.req.valid('json'), context.req.raw.headers);
+        writeCookies(context, signedUp.cookies);
+        return context.json(
+          { player: signedUp.player, emailDelivery: signedUp.emailDelivery },
+          CREATED,
+        );
+      },
+    )
     .post(
       '/sign-in/password',
+      limitSignIns,
       zValidator('json', passwordSignInSchema, refuseInvalidInput),
       async (context) => {
         const signedIn = await signInPassword(context.req.valid('json'), context.req.raw.headers);
@@ -125,6 +134,7 @@ export function buildAccountsRouter() {
     )
     .post(
       '/password-reset/request',
+      limitPasswordResetRequests,
       zValidator('json', passwordResetRequestSchema, refuseInvalidInput),
       async (context) => {
         const emailDelivery = await askForPasswordReset(context.req.valid('json').email);

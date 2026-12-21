@@ -5,7 +5,7 @@ import { readSiteOrigin } from './accounts/accounts.environment';
 import { buildConfigRouter } from './config/config.controller';
 import { buildGamesRouter } from './games/games.controller';
 import { buildGroupsRouter } from './groups/groups.controller';
-import { buildHistoryRouter } from './history/history.controller';
+import { buildHistoryRouter, buildStatisticsRouter } from './history/history.controller';
 import { selectErrorResponse } from './helpers/errors/error-response.core';
 import { selectAllowedOrigin } from './helpers/http/allowed-origin.core';
 import { reportUnexpectedFailure } from './helpers/observability/error-reporting.adapter';
@@ -34,6 +34,7 @@ function buildAppRouter() {
     .route('/api/config', buildConfigRouter())
     .route('/api/games', buildGamesRouter())
     .route('/api/games', buildPlayRouter())
+    .route('/api/games', buildStatisticsRouter())
     .route('/api/accounts', buildAccountsRouter())
     .route('/api/me', buildMeRouter())
     .route('/api/me', buildHistoryRouter())

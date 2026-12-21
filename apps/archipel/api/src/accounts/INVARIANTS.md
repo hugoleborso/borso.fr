@@ -30,3 +30,10 @@ Held by: `accounts.controller.test.ts` › signs up even when the e-mail cannot 
 - A reset asked for an unknown address answers what a known one answers, so
   nobody learns which addresses have an account.
 Held by: `accounts.controller.test.ts` › answers the same to a reset asked for an unknown address, and sends nothing
+
+## Attempt budget
+
+- Signing in, signing up and asking for a password reset each count the
+  requests of one client address in a short window, and refuse past the budget
+  whatever the credentials.
+Held by: `accounts.controller.test.ts` › refuses sign-in from an address past its attempt budget, even with the right password, and still lets it sign up

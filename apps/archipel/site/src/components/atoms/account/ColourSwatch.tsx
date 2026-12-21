@@ -6,12 +6,12 @@ const swatch = cva(
   {
     variants: {
       colour: {
-        red: 'bg-red-700',
-        blue: 'bg-blue-700',
-        orange: 'bg-orange-500',
-        white: 'bg-white',
-        green: 'bg-green-700',
-        purple: 'bg-purple-700',
+        red: 'bg-player-red',
+        blue: 'bg-player-blue',
+        orange: 'bg-player-orange',
+        white: 'bg-player-white',
+        green: 'bg-player-pink',
+        purple: 'bg-player-black-body',
         none: 'bg-sea',
       },
       size: {

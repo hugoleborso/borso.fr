@@ -48,6 +48,20 @@ describe('chooseCasualMove', () => {
     expect(chooseCasualMove(viewOf(placed, 0), 'merchant', NO_NOISE)?.type).toBe('place-road');
   });
 
+  it('lays a setup road even when no road raises its position', () => {
+    const settled = [30, 51, 1].reduce(
+      (placed, corner, index) => withBuilding(placed, index + 1, corner),
+      withRoads(withBuilding(withBuilding(inSetup(makeMainPhase(0)), 0, 43), 0, 41), 0, [56]),
+    );
+    const placed: GameState = {
+      ...settled,
+      setup: { order: [1, 2, 3, 0, 0, 3, 2, 1], step: 4, awaiting: 'road', lastBuilding: 41 },
+    };
+    const roads = viewOf(placed, 0).legalActions;
+    expect(roads.every((action) => action.type === 'place-road')).toBe(true);
+    expect(roads).toContainEqual(chooseCasualMove(viewOf(placed, 0), 'cautious', NO_NOISE));
+  });
+
   it('builds a city rather than a settlement when it can afford one of them', () => {
     const table = withRoads(withBuilding(makeMainPhase(0), 0, 30), 0, [49, 50]);
     const ready = withHand(table, 0, { wheat: 2, ore: 3, wood: 1, brick: 1, wool: 1 });

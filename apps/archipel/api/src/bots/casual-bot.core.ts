@@ -20,7 +20,7 @@ const ENDING_MOVES: ReadonlySet<ActionType> = new Set<ActionType>([
   'pass-build-window',
 ]);
 
-function isBlocked(view: SeatView): boolean {
+export function isBlocked(view: SeatView): boolean {
   const seat = readOwnSeat(view);
   const isProducing = countPips(requireTile(view.board, view.blocker).face) > 0;
   return (
@@ -33,7 +33,7 @@ function isBlocked(view: SeatView): boolean {
   );
 }
 
-function canTakeLargestArmy(view: SeatView): boolean {
+export function canTakeLargestArmy(view: SeatView): boolean {
   const knights = readOwnPublicState(view).playedKnights + 1;
   const holder = view.seats.find((current) => current.seat === view.awards.largestArmy);
   return (
@@ -43,7 +43,7 @@ function canTakeLargestArmy(view: SeatView): boolean {
   );
 }
 
-function chooseBeforeRoll(view: SeatView): Action | null {
+export function chooseBeforeRoll(view: SeatView): Action | null {
   const knight = listLegalOfType(view, 'play-development-card').find(
     // Stryker disable next-line ConditionalExpression: equivalent mutant, since the rules list no card but the knight before the roll
     (action) => action.card.kind === 'knight',
@@ -52,7 +52,7 @@ function chooseBeforeRoll(view: SeatView): Action | null {
   return listLegalOfType(view, 'roll')[0] ?? null;
 }
 
-function listEndingMoves(view: SeatView): Action[] {
+export function listEndingMoves(view: SeatView): Action[] {
   const listed = view.legalActions.filter((action) => ENDING_MOVES.has(action.type));
   return canVoteDone(view) ? [...listed, { type: 'vote-done' }] : listed;
 }
@@ -67,22 +67,40 @@ function listValuedMoves(view: SeatView): readonly Action[] {
   return view.legalActions.filter((action) => readHarvest(view, action) === best);
 }
 
+export interface ValuedMove {
+  readonly action: Action;
+  readonly value: number;
+  readonly ranked: number;
+}
+
+export function selectBestMove(
+  actions: readonly Action[],
+  valueOf: (action: Action) => number,
+  draw: RandomDraw,
+): ValuedMove | undefined {
+  return actions
+    .map((action) => {
+      const value = valueOf(action);
+      return { action, value, ranked: value + TIE_BREAK_NOISE * draw() };
+    })
+    .reduce<ValuedMove | undefined>(
+      (kept, entry) => (kept === undefined || entry.ranked > kept.ranked ? entry : kept),
+      undefined,
+    );
+}
+
 // @FollowsBlueprint core-decision
 export function chooseCasualMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
   if (view.phase === 'roll') return chooseBeforeRoll(view);
   const weights = STYLE_WEIGHTS[style];
   const position = readPosition(view);
   const baseline = scoreGreedyValue(position, weights);
-  const best = listValuedMoves(view)
-    .map((action) => {
-      const value = scoreGreedyValue(projectAction(view, position, action, weights), weights);
-      return { action, value, ranked: value + TIE_BREAK_NOISE * draw() };
-    })
-    .reduce<{ action: Action; value: number; ranked: number } | undefined>(
-      (kept, entry) => (kept === undefined || entry.ranked > kept.ranked ? entry : kept),
-      undefined,
-    );
-  // Stryker disable next-line EqualityOperator: equivalent mutant, since a move worth exactly the position is a tie no listed move reaches
-  if (best !== undefined && best.value > baseline) return best.action;
+  const best = selectBestMove(
+    listValuedMoves(view),
+    (action) => scoreGreedyValue(projectAction(view, position, action, weights), weights),
+    draw,
+  );
+  const requiresPlacement = view.phase === 'setup';
+  if (best !== undefined && (requiresPlacement || best.value > baseline)) return best.action;
   return listEndingMoves(view)[0] ?? null;
 }

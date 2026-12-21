@@ -109,6 +109,11 @@ describe('buildSeatView', () => {
     expect(view.seats.map((current) => current.publicVictoryPoints)).toEqual([1, 2, 0, 0]);
   });
 
+  it('reveals hidden victory point cards in every seat points once the game is finished', () => {
+    const view = buildSeatView({ ...makeBusyTable(), phase: 'finished' }, { kind: 'spectator' });
+    expect(view.seats.map((current) => current.publicVictoryPoints)).toEqual([1, 4, 0, 0]);
+  });
+
   it('shows a spectator and a replay reader counts only, with nothing to play', () => {
     for (const viewer of [{ kind: 'spectator' }, { kind: 'replay' }] as const) {
       const view = buildSeatView(makeBusyTable(), viewer);

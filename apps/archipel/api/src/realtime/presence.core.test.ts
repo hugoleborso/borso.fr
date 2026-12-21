@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countSpectators,
   listConnectedSeats,
   selectConnectionViewer,
   selectLeavingSeat,
@@ -31,6 +32,13 @@ describe('listConnectedSeats', () => {
         { seatIndex: 10 },
       ]),
     ).toStrictEqual([0, 2, 10]);
+  });
+});
+
+describe('countSpectators', () => {
+  it('counts the open connections that hold no seat', () => {
+    expect(countSpectators([{ seatIndex: 2 }, { seatIndex: null }, { seatIndex: null }])).toBe(2);
+    expect(countSpectators([])).toBe(0);
   });
 });
 

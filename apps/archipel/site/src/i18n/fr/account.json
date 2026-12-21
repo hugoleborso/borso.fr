@@ -74,8 +74,8 @@
     "blue": "Bleu",
     "orange": "Orange",
     "white": "Blanc",
-    "green": "Vert",
-    "purple": "Violet"
+    "green": "Rose",
+    "purple": "Noir"
   },
   "refusal": {
     "sign-in-refused": "E-mail ou mot de passe incorrect.",
@@ -85,6 +85,7 @@
     "passkey-cancelled": "La clé d'accès a été annulée.",
     "google-unavailable": "La connexion Google n'est pas encore ouverte.",
     "session-required": "Connectez-vous d'abord.",
+    "too-many-attempts": "Trop d'essais. Réessayez dans quelques minutes.",
     "invalid-input": "Vérifiez les champs.",
     "unexpected": "Une erreur est survenue. Réessayez."
   }

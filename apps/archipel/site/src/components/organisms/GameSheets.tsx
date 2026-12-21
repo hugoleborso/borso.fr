@@ -1,0 +1,181 @@
+import type { DevelopmentCardPlay } from '@domain/action.types';
+import type { HandCardCounts } from '@domain/board/board.types';
+import type { SeatIndex } from '@domain/game-settings.types';
+import type { Reaction } from '@domain/views/live-message.types';
+import { ColourDisc } from '@site/components/atoms/ColourDisc';
+import { GameIcon } from '@site/components/atoms/GameIcon';
+import { SheetPanel } from '@site/components/atoms/SheetPanel';
+import { TableButton } from '@site/components/atoms/TableButton';
+import { LogLine } from '@site/components/molecules/LogLine';
+import { IconButton } from '@site/components/molecules/IconButton';
+import type { LogSeat } from '@site/components/molecules/LogLine';
+import { ReactionWheel } from '@site/components/molecules/ReactionWheel';
+import { SeatDetail } from '@site/components/molecules/SeatDetail';
+import { DevelopmentCardSheet } from '@site/components/organisms/DevelopmentCardSheet';
+import { DiscardSheet } from '@site/components/organisms/DiscardSheet';
+import { LogSheet } from '@site/components/organisms/LogSheet';
+import { StealSheet } from '@site/components/organisms/StealSheet';
+import type { DevelopmentCardState } from '@site/lib/game-hand.core';
+import { selectReactionLabelKey } from '@site/lib/game-labels.core';
+import type { PanelState } from '@site/lib/game-screen.core';
+import type { LogEntry } from '@site/lib/log-entries.core';
+import type { SeatPaint } from '@site/styles/player-colours.utils';
+import { useTranslation } from 'react-i18next';
+
+export type OpenSheet = 'menu' | 'log' | 'development' | 'reactions' | 'own-seat' | null;
+
+interface GameSheetsProps {
+  readonly sheet: OpenSheet;
+  readonly revision: number;
+  readonly hand: HandCardCounts;
+  readonly discardCount: number | null;
+  readonly stealVictims: readonly PanelState[] | null;
+  readonly developmentCards: readonly DevelopmentCardState[];
+  readonly logLines: readonly LogEntry[];
+  readonly ownPanel: PanelState | null;
+  readonly ownPaint: SeatPaint | null;
+  readonly shouldOfferResume: boolean;
+  readonly isResuming: boolean;
+  readonly nameOf: (seat: SeatIndex) => string;
+  readonly seatOf: (seat: SeatIndex) => LogSeat | null;
+  readonly sentenceOf: (line: LogEntry) => string;
+  readonly logTitle: string;
+  readonly onOpen: (sheet: OpenSheet) => void;
+  readonly onDiscard: (cards: HandCardCounts) => void;
+  readonly onSteal: (victim: SeatIndex) => void;
+  readonly onPlayDevelopment: (card: DevelopmentCardPlay) => void;
+  readonly onReact: (reaction: Reaction) => void;
+  readonly onGoHome: () => void;
+  readonly onResume: () => void;
+  readonly onDismissResume: () => void;
+}
+
+const RESUME_LOG_LINES = 4;
+
+// @FollowsBlueprint organism-presentational
+export function GameSheets(props: GameSheetsProps) {
+  const { t } = useTranslation('game');
+  const { sheet, ownPanel, ownPaint, discardCount, stealVictims } = props;
+  const close = () => props.onOpen(null);
+  const isDevelopmentOpen = sheet === 'development';
+  const isLogOpen = sheet === 'log';
+  const isMenuOpen = sheet === 'menu';
+  const isOwnSeatOpen = sheet === 'own-seat';
+  const isReactionWheelOpen = sheet === 'reactions';
+  return (
+    <>
+      {discardCount === null ? null : (
+        <DiscardSheet
+          key={props.revision}
+          hand={props.hand}
+          required={discardCount}
+          onDiscard={props.onDiscard}
+        />
+      )}
+      {stealVictims === null ? null : (
+        <StealSheet victims={stealVictims} nameOf={props.nameOf} onSteal={props.onSteal} />
+      )}
+      {isDevelopmentOpen ? (
+        <DevelopmentCardSheet
+          cards={props.developmentCards}
+          onPlay={props.onPlayDevelopment}
+          onDismiss={close}
+        />
+      ) : null}
+      {isLogOpen ? (
+        <LogSheet
+          entries={props.logLines}
+          seatOf={props.seatOf}
+          sentenceOf={props.sentenceOf}
+          onDismiss={close}
+        />
+      ) : null}
+      {isMenuOpen ? (
+        <SheetPanel label={t('menu.title')} onDismiss={close}>
+          <div className="flex justify-center gap-4">
+            <IconButton
+              concept="marker.log"
+              label={props.logTitle}
+              size="tile"
+              iconSize={28}
+              onPress={() => props.onOpen('log')}
+            />
+            <IconButton
+              concept="ui.home"
+              label={t('menu.home')}
+              size="tile"
+              iconSize={28}
+              onPress={props.onGoHome}
+            />
+          </div>
+        </SheetPanel>
+      ) : null}
+      {isOwnSeatOpen && ownPanel !== null ? (
+        <SheetPanel label={t('panel.ownTitle')} onDismiss={close}>
+          <SeatDetail panel={ownPanel} name={props.nameOf(ownPanel.seat)} />
+        </SheetPanel>
+      ) : null}
+      {isReactionWheelOpen ? (
+        <SheetPanel label={t('reaction.open')} onDismiss={close}>
+          <div className="flex h-60 items-center justify-center">
+            <ReactionWheel
+              labelOf={(reaction) => t(selectReactionLabelKey(reaction))}
+              onReact={props.onReact}
+              centre={
+                <IconButton
+                  concept="marker.refuse"
+                  label={t('reaction.close')}
+                  size="round"
+                  onPress={close}
+                />
+              }
+            />
+          </div>
+        </SheetPanel>
+      ) : null}
+      {props.shouldOfferResume ? (
+        <SheetPanel label={t('resume.title')} onDismiss={props.onDismissResume}>
+          <div className="flex items-center justify-center gap-3">
+            <GameIcon concept="marker.bot" size={40} />
+            <GameIcon concept="ui.next" size={24} />
+            {ownPaint === null ? null : (
+              <ColourDisc fill={ownPaint.body} ink={ownPaint.ink} size={44} />
+            )}
+          </div>
+          <ul className="flex flex-col gap-1.5">
+            {props.logLines.slice(0, RESUME_LOG_LINES).map((entry) => (
+              <li key={entry.key}>
+                <LogLine
+                  actor={entry.seat === null ? null : props.seatOf(entry.seat)}
+                  parts={entry.parts}
+                  seatOf={props.seatOf}
+                  sentence={props.sentenceOf(entry)}
+                  isRefusal={entry.refusal !== null}
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-2">
+            <IconButton
+              concept="marker.log"
+              label={props.logTitle}
+              size="square"
+              onPress={() => props.onOpen('log')}
+            />
+            <TableButton
+              tone="go"
+              size="wide"
+              className="flex-1"
+              isDisabled={props.isResuming}
+              onPress={props.onResume}
+              label={t('resume.button')}
+            >
+              <GameIcon concept="ui.resume" size={24} />
+              <GameIcon concept="marker.accept" size={22} />
+            </TableButton>
+          </div>
+        </SheetPanel>
+      ) : null}
+    </>
+  );
+}

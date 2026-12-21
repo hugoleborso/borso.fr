@@ -1,5 +1,7 @@
 import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { listRecordedAccountEmails } from './accounts/recorded-account-email.adapter';
 import { createApp } from './app';
 import { useConnectionPoster } from './realtime/connection-poster.setup';
 import { sendWhenOpen } from './realtime/local-socket.core';
@@ -46,7 +48,11 @@ process.env.WEBAUTHN_RELYING_PARTY_ID ??= 'localhost';
 process.env.WEBAUTHN_ORIGIN ??= `http://localhost:${LOCAL_SITE_PORT}`;
 
 // @FollowsBlueprint api-dev-entrypoint
-const app = createApp();
+const RECORDED_ACCOUNT_EMAILS_PATH = '/api/dev/account-emails';
+
+const app = new Hono()
+  .get(RECORDED_ACCOUNT_EMAILS_PATH, (context) => context.json(listRecordedAccountEmails()))
+  .route('/', createApp());
 
 serve({ fetch: app.fetch, port: apiPort }, (info) => {
   console.log(`archipel api listening on http://localhost:${info.port}`);

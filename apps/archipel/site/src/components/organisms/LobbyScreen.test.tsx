@@ -1,0 +1,138 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@site/i18n/i18n.setup';
+import { FIXTURE_TABLE, makeFixtureCache } from '@site/lib/game-cache.test-utils';
+import i18next from 'i18next';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LobbyScreen } from './LobbyScreen';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): void {
+  act(() => {
+    stage.root?.render(node);
+  });
+}
+
+function findLabelled(label: string): HTMLElement | null {
+  return (
+    [...document.querySelectorAll<HTMLElement>('[aria-label]')].find(
+      (element) => element.getAttribute('aria-label') === label,
+    ) ?? null
+  );
+}
+
+function getButton(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].findLast(
+    (button) => button.getAttribute('aria-label') === label || button.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no button "${label}"`);
+  return found;
+}
+
+function press(label: string): void {
+  act(() => {
+    getButton(label).click();
+  });
+}
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+});
+
+function withQueries(node: ReactNode): ReactNode {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } },
+  });
+  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+}
+
+async function waitOneTick(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
+
+async function settle(): Promise<void> {
+  await waitOneTick();
+  await waitOneTick();
+  await waitOneTick();
+}
+
+function answerWith(status: number, body: unknown) {
+  return vi.fn(
+    async () =>
+      await Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+  );
+}
+
+const translate = i18next.getFixedT(null, 'lobby');
+
+// @FollowsBlueprint test-component-render
+describe('LobbyScreen', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lets the host share the code, edit the bots and start a full table', async () => {
+    const fetchStub = answerWith(500, { code: 'internal' });
+    vi.stubGlobal('fetch', fetchStub);
+    mount(
+      withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),
+    );
+    expect(findLabelled(translate('code'))?.textContent).toContain('KX7');
+    press(translate('share.button'));
+    await settle();
+    expect(document.querySelector('[role=status]')).not.toBeNull();
+    press(translate('bots'));
+    expect(document.body.textContent).toContain('Hugo');
+    press(translate('save'));
+    await settle();
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/games/KX7PQ/lobby',
+      expect.objectContaining({ method: 'PATCH' }),
+    );
+    press(translate('start'));
+    await settle();
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/games/KX7PQ/start',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(document.body.textContent).toContain(translate('failed'));
+  });
+
+  it('shows a guest the open seats, the code to copy and who starts', () => {
+    const cache = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE.slice(0, 2) }, 1);
+    mount(withQueries(<LobbyScreen cache={cache} token="guest-token" />));
+    expect(document.body.textContent).toContain(translate('waiting'));
+    expect(getButton(translate('waitingHost')).disabled).toBe(true);
+    expect(findLabelled(translate('copy'))).toBeNull();
+    expect(document.body.textContent).toContain(translate('copy'));
+    press(translate('join.colour'));
+    expect(document.querySelector('[role=radiogroup]')).not.toBeNull();
+  });
+});

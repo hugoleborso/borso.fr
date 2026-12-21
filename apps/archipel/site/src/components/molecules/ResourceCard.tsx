@@ -1,0 +1,55 @@
+import type { Resource } from '@domain/board/board.types';
+import { CardFace } from '@site/components/atoms/CardFace';
+import { CountBadge } from '@site/components/atoms/CountBadge';
+import { GameIcon } from '@site/components/atoms/GameIcon';
+
+interface ResourceCardProps {
+  readonly card: Resource;
+  readonly count: number | null;
+  readonly label: string;
+  readonly rate?: number | null;
+  readonly isDimmed?: boolean;
+  readonly isRaised?: boolean;
+  readonly onPress?: () => void;
+  readonly size?: 'hand' | 'small';
+}
+
+const ICON_SIZE = { hand: 28, small: 20 } as const;
+const FACE_SIZE = { hand: 'h-12 w-full', small: 'h-10 w-9' } as const;
+
+// @FollowsBlueprint molecule-presentational
+export function ResourceCard({
+  card,
+  count,
+  label,
+  rate = null,
+  isDimmed = false,
+  isRaised = false,
+  onPress,
+  size = 'hand',
+}: ResourceCardProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onPress}
+      disabled={onPress === undefined}
+      className="pressable relative flex min-w-0 flex-1 flex-col items-stretch disabled:cursor-default"
+      data-card={card}
+    >
+      {rate === null ? null : (
+        <span className="bg-ink-chip text-on-dark rounded-chip absolute -top-2 left-0 z-10 px-1 text-[11px] leading-4">
+          {`${rate}:1`}
+        </span>
+      )}
+      <CardFace colour={card} isDimmed={isDimmed} isRaised={isRaised} className={FACE_SIZE[size]}>
+        <GameIcon concept={`resource.${card}`} size={ICON_SIZE[size]} />
+      </CardFace>
+      {count === null ? null : (
+        <span className="absolute right-0 -bottom-1.5">
+          <CountBadge value={count} />
+        </span>
+      )}
+    </button>
+  );
+}

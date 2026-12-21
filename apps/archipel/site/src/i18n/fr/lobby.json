@@ -1,1 +1,88 @@
-{}
+{
+  "back": "Retour",
+  "title": "Salon",
+  "loading": "Chargement de la partie",
+  "missing": "Cette partie n'existe pas ou n'existe plus.",
+  "home": "Retour à l'accueil",
+  "failed": "Ça n'a pas marché. Réessaie.",
+  "modeAndTarget": "{{mode}} · {{points}}",
+  "code": "Code de la partie",
+  "copy": "Copier le code",
+  "players": "Joueurs · {{seated}} / {{total}}",
+  "waiting": "En attente…",
+  "bots": "Robots",
+  "save": "Valider",
+  "start": "Lancer",
+  "leave": "Quitter le salon",
+  "waitingHost": "L'hôte va lancer",
+  "seconds": "{{count}} s",
+  "mode": {
+    "classic": "Classique",
+    "rush": "Rush"
+  },
+  "expansion": {
+    "sea": "Extension maritime",
+    "cities": "Extension villes"
+  },
+  "dice": {
+    "random": "Dés au hasard",
+    "balanced": "Dés équilibrés"
+  },
+  "style": {
+    "merchant": "Marchand",
+    "builder": "Bâtisseur",
+    "cautious": "Prudent"
+  },
+  "colour": {
+    "red": "Rouge",
+    "blue": "Bleu",
+    "orange": "Orange",
+    "white": "Blanc",
+    "green": "Rose",
+    "purple": "Noir"
+  },
+  "share": {
+    "button": "Partager le lien",
+    "title": "Viens jouer à Archipel",
+    "shared": "Lien partagé",
+    "copied": "Lien copié",
+    "failed": "Copie impossible, donne le code"
+  },
+  "rules": {
+    "title": "Nouvelle partie",
+    "mode": "Mode",
+    "expansions": "Extensions",
+    "dice": "Dés",
+    "points": "Points pour gagner",
+    "fewerPoints": "Moins de points",
+    "morePoints": "Plus de points",
+    "friendlyBlocker": "Voleur amical",
+    "generatedMap": "Carte générée",
+    "rushClock": "Horloge du Rush",
+    "turnTimer": "Temps par tour",
+    "noTimer": "Libre",
+    "shorter": "Plus court",
+    "longer": "Plus long",
+    "next": "Sièges"
+  },
+  "seats": {
+    "title": "Sièges",
+    "nickname": "Ton pseudo",
+    "nicknamePlaceholder": "Théo",
+    "open": "Ouvrir le salon",
+    "open-seat": "Place libre",
+    "make-bot": "Mettre un robot",
+    "make-open": "Libérer la place",
+    "remove": "Retirer ce siège",
+    "add": "Ajouter un siège"
+  },
+  "join": {
+    "title": "Invitation",
+    "invitedBy": "{{name}} t'invite",
+    "seats": "{{seated}} / {{total}} joueurs",
+    "friendly": "amical",
+    "colour": "Ta couleur",
+    "submit": "Rejoindre la table",
+    "watch": "Regarder la partie"
+  }
+}

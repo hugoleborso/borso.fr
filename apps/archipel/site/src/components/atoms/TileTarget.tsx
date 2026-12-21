@@ -15,7 +15,7 @@ export function TileTarget({ centre }: TileTargetProps) {
       strokeWidth={HEX_RADIUS * target.tileRingStroke}
       strokeDasharray={`${HEX_RADIUS * target.tileDash} ${HEX_RADIUS * target.tileGap}`}
       strokeLinejoin="round"
-      style={{ fill: 'none', stroke: 'var(--color-gold)' }}
+      style={{ fill: 'transparent', stroke: 'var(--color-gold)' }}
     />
   );
 }

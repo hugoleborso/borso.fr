@@ -122,6 +122,7 @@ async function broadcastCommitted(committed: Commit): Promise<void> {
   await broadcastGame(
     game.code,
     withScheduledDeadlines(state, presence.absences, records.at(-1)?.at ?? null),
+    records.slice(-1),
   );
 }
 

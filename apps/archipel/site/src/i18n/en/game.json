@@ -23,5 +23,119 @@
       "move-defender": "Move this defender",
       "displace-defender": "Displace a defender with this one"
     }
-  }
+  },
+  "bot": {
+    "beginner": "Beginner bot",
+    "casual": "Casual bot",
+    "solid": "Solid bot",
+    "expert": "Expert bot"
+  },
+  "resource": {
+    "wood": "wood",
+    "brick": "brick",
+    "wheat": "wheat",
+    "wool": "wool",
+    "ore": "ore"
+  },
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "build": {
+    "road": "Road",
+    "settlement": "Settlement",
+    "city": "City",
+    "development-card": "Development card"
+  },
+  "corner": {
+    "roll": "Roll the dice",
+    "end-turn": "End the turn",
+    "pass-build-window": "Pass",
+    "wait": "Waiting",
+    "place-settlement": "Place your settlement",
+    "place-road": "Place your road"
+  },
+  "dice": {
+    "last": "Last roll, {{total}}"
+  },
+  "hand": {
+    "card": "{{card}}, {{count}}"
+  },
+  "logStrip": "Game log",
+  "spectating": "You are watching",
+  "menu": {
+    "open": "Menu",
+    "title": "Menu",
+    "home": "Back home"
+  },
+  "panel": {
+    "label": "{{name}}, {{points}} points, {{cards}} cards",
+    "own": "Me, {{points}} points, {{cards}} cards",
+    "ownTitle": "My seat"
+  },
+  "reaction": {
+    "cheer": "Cheers",
+    "laugh": "Laugh",
+    "wow": "Wow",
+    "thanks": "Thanks",
+    "sorry": "Sorry",
+    "grumble": "Grr",
+    "thinking": "Thinking",
+    "well-played": "Well played",
+    "open": "React",
+    "close": "Close"
+  },
+  "resume": {
+    "title": "A bot played for you",
+    "button": "Take back control"
+  },
+  "setup": {
+    "label": "Starting placement"
+  },
+  "trade": {
+    "accept": "Accept the trade",
+    "refuse": "Refuse the trade",
+    "bank": "Trade with the bank",
+    "send": "Offer to the players",
+    "withdraw": "Withdraw the offer",
+    "counter": "Send the counter-offer",
+    "confirmWith": "Trade with {{name}}",
+    "receive": "I receive",
+    "give": "I give",
+    "receiveCard": "Ask for {{card}}",
+    "giveCard": "Take back {{card}}"
+  },
+  "development": {
+    "title": "Development cards",
+    "play": "Play the card",
+    "knight": "Knight",
+    "road-building": "Road building",
+    "year-of-plenty": "Year of plenty",
+    "monopoly": "Monopoly",
+    "victory-point": "Victory point"
+  },
+  "discard": {
+    "title": "Discard",
+    "takeBack": "Take back {{card}}",
+    "autoPick": "Pick for me",
+    "reset": "Start over",
+    "submit": "Discard"
+  },
+  "steal": {
+    "title": "Steal a card",
+    "from": "Steal from {{name}}, {{cards}} cards"
+  },
+  "victory": {
+    "wins": "{{name}} wins",
+    "turns_one": "{{count}} turn",
+    "turns_other": "{{count}} turns",
+    "board": "See the board",
+    "home": "Back home",
+    "rematch": "Rematch",
+    "joinRematch": "Join the rematch",
+    "statistics": "Statistics",
+    "keepGroup": "Keep this group",
+    "replay": "Watch the replay",
+    "rematchFailed": "Could not start the rematch."
+  },
+  "spectators_one": "{{count}} spectator",
+  "spectators_other": "{{count}} spectators"
 }

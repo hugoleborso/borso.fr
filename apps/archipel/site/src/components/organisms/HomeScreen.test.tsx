@@ -1,0 +1,154 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@site/i18n/i18n.setup';
+import { saveProfile, saveSeatToken } from '@site/lib/device-profile.store';
+import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
+import { composeScreenPath } from '@site/lib/navigation.core';
+import i18next from 'i18next';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HomeScreen } from './HomeScreen';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): void {
+  act(() => {
+    stage.root?.render(node);
+  });
+}
+
+function findLabelled(label: string): HTMLElement | null {
+  return (
+    [...document.querySelectorAll<HTMLElement>('[aria-label]')].find(
+      (element) => element.getAttribute('aria-label') === label,
+    ) ?? null
+  );
+}
+
+function getButton(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].findLast(
+    (button) => button.getAttribute('aria-label') === label || button.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no button "${label}"`);
+  return found;
+}
+
+function press(label: string): void {
+  act(() => {
+    getButton(label).click();
+  });
+}
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+});
+
+function withQueries(node: ReactNode): ReactNode {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } },
+  });
+  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+}
+
+function typeInto(label: string, value: string): void {
+  const input = findLabelled(label);
+  if (!(input instanceof HTMLInputElement)) throw new TypeError(`no field "${label}"`);
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+async function waitOneTick(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
+
+async function settle(): Promise<void> {
+  await waitOneTick();
+  await waitOneTick();
+  await waitOneTick();
+}
+
+function answerWith(status: number, body: unknown) {
+  return vi.fn(
+    async () =>
+      await Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+  );
+}
+
+const translate = i18next.getFixedT(null, 'home');
+
+// @FollowsBlueprint test-component-render
+describe('HomeScreen', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('joins a game from a typed code', () => {
+    mount(withQueries(<HomeScreen />));
+    press(translate('join'));
+    expect(getButton(translate('join')).disabled).toBe(true);
+    typeInto(translate('code'), 'kx7pq');
+    press(translate('join'));
+    expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code: 'KX7PQ' }));
+  });
+
+  it('starts a quick solo game and says so when it fails', async () => {
+    const fetchStub = answerWith(500, { code: 'internal' });
+    vi.stubGlobal('fetch', fetchStub);
+    mount(withQueries(<HomeScreen />));
+    press(translate('solo'));
+    await settle();
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/games',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(document.body.textContent).toContain(translate('failed'));
+  });
+
+  it('offers to resume the last game this device sat at', async () => {
+    const { code, status, hostSeat, table, view } = makeFixtureCache();
+    saveProfile({ nickname: 'Camille', lastGameCode: code });
+    saveSeatToken(code, 'seat-token');
+    vi.stubGlobal('fetch', answerWith(200, { code, status, hostSeat, table, view, log: [] }));
+    mount(withQueries(<HomeScreen />));
+    await settle();
+    press(translate('resume'));
+    expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code }));
+  });
+
+  it('starts the game creation from the create tile', () => {
+    mount(withQueries(<HomeScreen />));
+    press(translate('create'));
+    expect(window.location.pathname).toBe(composeScreenPath({ name: 'create-rules' }));
+  });
+});

@@ -13,11 +13,14 @@ export const GAME_ERROR_CODES = [
   'link-expired',
   'passkey-refused',
   'google-unavailable',
+  'group-not-found',
+  'not-a-member',
+  'too-many-attempts',
 ] as const;
 
 export type GameErrorCode = (typeof GAME_ERROR_CODES)[number];
 
-export type GameErrorStatus = 400 | 401 | 403 | 404 | 409;
+export type GameErrorStatus = 400 | 401 | 403 | 404 | 409 | 429;
 
 const STATUS_BY_CODE: Readonly<Record<GameErrorCode, GameErrorStatus>> = {
   'game-not-found': 404,
@@ -34,6 +37,9 @@ const STATUS_BY_CODE: Readonly<Record<GameErrorCode, GameErrorStatus>> = {
   'link-expired': 400,
   'passkey-refused': 400,
   'google-unavailable': 409,
+  'group-not-found': 404,
+  'not-a-member': 403,
+  'too-many-attempts': 429,
 };
 
 // @FollowsBlueprint named-domain-error

@@ -32,12 +32,14 @@ const messageSchema = z.looseObject({
 const viewMessageSchema = z.object({
   kind: z.literal('view'),
   view: z.looseObject({ viewer: z.unknown(), revision: z.number() }),
+  records: z.array(z.looseObject({ revision: z.number() })),
 });
 const presenceMessageSchema = z.object({
   kind: z.literal('presence'),
   connectedSeats: z.array(z.number()),
   absences: z.array(z.object({ seat: z.number(), since: z.string() })),
   hostSeat: z.number(),
+  spectatorCount: z.number(),
 });
 const reactionMessageSchema = z.object({
   kind: z.literal('reaction'),
@@ -104,7 +106,7 @@ describe('the push-only socket (back-e2e)', () => {
     expect(await listConnections('ZZZZZ')).toStrictEqual([]);
   });
 
-  it('pushes each connected viewer its own view after an action, with no hidden card', async () => {
+  it('pushes each connected viewer its own view and the record it adds after an action, with no hidden card', async () => {
     const hosted = await hostAGame();
     const joined = await joinTheGame(hosted.code, 'Bob');
     const [hostToken, guestToken] = [readSeatToken(hosted), readSeatToken(joined)];
@@ -121,10 +123,13 @@ describe('the push-only socket (back-e2e)', () => {
       acting.view.revision,
     );
     expect(response.status).toBe(200);
-    const viewers = ['host', 'guest', 'watcher'].map((connectionId) => {
-      const [message] = messagesTo(connectionId, 'view');
-      return viewMessageSchema.parse(message).view;
-    });
+    const messages = ['host', 'guest', 'watcher'].map((connectionId) =>
+      viewMessageSchema.parse(messagesTo(connectionId, 'view')[0]),
+    );
+    const viewers = messages.map((message) => message.view);
+    expect(
+      messages.map((message) => message.records.map((record) => record.revision)),
+    ).toStrictEqual([[2], [2], [2]]);
     expect(viewers.map((view) => view.viewer)).toStrictEqual([
       { kind: 'seat', seat: 0 },
       { kind: 'seat', seat: 1 },
@@ -172,6 +177,7 @@ describe('the push-only socket (back-e2e)', () => {
     expect(presenceMessageSchema.parse(presence)).toMatchObject({
       connectedSeats: [0],
       absences: [{ seat: 1 }],
+      spectatorCount: 0,
     });
     await connect('phone-again', hosted.code, guestToken);
     expect(await listAbsences(hosted.code)).toStrictEqual([{ seatIndex: 1, isEnded: true }]);

@@ -19,7 +19,7 @@ Held by: `bot-policy.core.test.ts` › decides the same move whatever the hidden
 Held by: `bot-policy.core.test.ts` › answers a decision with one of the moves the rules list for it
 
 - A bot asked to discard discards exactly the count asked, from its own cards.
-Held by: `bot-policy.core.test.ts` › discards exactly the count the game asks, at both levels
+Held by: `bot-policy.core.test.ts` › discards exactly the count the game asks, at every level
 
 - A bot answers every offer made to it before it plays anything else.
 Held by: `bot-policy.core.test.ts` › answers every offer made to it before anything else
@@ -28,7 +28,7 @@ Held by: `bot-policy.core.test.ts` › answers every offer made to it before any
 Held by: `bot-trade.core.test.ts` › proposes once a turn, on its own turn or in a live rush
 
 - A Débutant never proposes an offer.
-Held by: `bot-policy.core.test.ts` › lets an Amateur propose one offer after rolling, and never a Débutant
+Held by: `bot-policy.core.test.ts` › lets an Amateur, a Confirmé and an Expert propose one offer after rolling, and never a Débutant
 
 - An Amateur never accepts an offer from a seat two points from the target.
 Held by: `bot-trade.core.test.ts` › never helps a seat two points from the target
@@ -36,6 +36,10 @@ Held by: `bot-trade.core.test.ts` › never helps a seat two points from the tar
 - An Amateur ends its turn once no move is worth more than its position, so its turns
   end.
 Held by: `casual-bot.core.test.ts` › ends its turn when no move is worth more than the position
+
+- An Amateur always places a piece the setup awaits, even when no choice raises its
+  position, because setup has no move that ends the turn.
+Held by: `casual-bot.core.test.ts` › lays a setup road even when no road raises its position
 
 - An Amateur sets its first settlement on a corner of best harvest score.
 Held by: `casual-bot.core.test.ts` › sets its first settlement on the corner of best harvest
@@ -45,6 +49,61 @@ Held by: `bot-decision.core.test.ts` › moves the blocker onto the leader best 
 
 - An Amateur plays a knight before rolling when the blocker stops one of its tiles.
 Held by: `casual-bot.core.test.ts` › plays a knight before rolling when the blocker sits on its tile
+
+- A Confirmé plays a monopoly only on the card the other seats received from the last
+  roll, and only once they received three or more.
+Held by: `solid-timing.core.test.ts` › plays a monopoly on the card the table just received
+
+- An Expert plays the development card a Confirmé would time before it searches.
+Held by: `expert-search.core.test.ts` › plays its timed card before it searches
+
+- An Expert values a move that opens a decision or reveals a hidden tile by its
+  projection, since its search cannot play past what the view hides or awaits.
+Held by: `expert-search.core.test.ts` › values a knight by its projection, since the blocker move it opens lies past the line
+
+- An Expert plays the move that starts a winning line of its own turn when one exists.
+Held by: `expert-search.core.test.ts` › finds the two roads that take the longest road and win this turn
+
+- An Expert plays the Confirmé move unless its search finds a line that wins this turn.
+Held by: `expert-search.core.test.ts` › plays the Confirmé move over a better line that wins nothing this turn
+
+## Threat
+
+- A Confirmé or an Expert never accepts an offer from the leader while the leader is
+  ahead of it.
+Held by: `solid-trade.core.test.ts` › declines to feed the leader an offer an Amateur takes
+
+- A Confirmé weighs a blocker tile by the threat of its owners and the scarcity of
+  its resource, never onto its own building.
+Held by: `solid-threat.core.test.ts` › weighs each building by its level, its seat threat and its resource scarcity
+
+## Build plan
+
+- A Confirmé makes a build that needs up to two bank or port trades when no single
+  move is worth more.
+Held by: `solid-bot.core.test.ts` › makes the two-trade city an Amateur misses
+
+- A Confirmé starts a build plan only with a trade the rules list, so it plans nothing
+  the bank cannot pay.
+Held by: `build-plan.core.test.ts` › starts with the very trade the rules list, and plans nothing the bank cannot pay
+
+## Node budget
+
+- An Expert stops expanding once it has valued its node budget, so its thinking time
+  is bounded by a count and the same view gives the same move.
+Held by: `expert-search.core.test.ts` › stops at its node budget and skips a move its rebuilt state refuses
+
+- An Expert thinks with a smaller node budget in a live rush.
+Held by: `expert-search.core.test.ts` › thinks with a smaller node budget in a live rush
+
+## Rebuilt state
+
+- The state an Expert rebuilds from its seat view lists the same moves as that view.
+Held by: `rebuilt-state.core.test.ts` › lists the moves its view lists, in $label
+
+- The rebuilt state keeps the card count of every other seat, so a search never
+  spends cards a seat does not hold.
+Held by: `rebuilt-state.core.test.ts` › keeps its own cards and the card count of every other seat
 
 ## Greedy value
 

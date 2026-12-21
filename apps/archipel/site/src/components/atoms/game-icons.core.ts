@@ -3,30 +3,64 @@ import type { Commodity, Resource } from '@domain/board/board.types';
 import type { ImprovementTrack, ProgressCardKind } from '@domain/cities/cities.types';
 import type { DevelopmentCardKind } from '@domain/game-state.types';
 import type { GameIconName } from './game-icon-paths.core';
+import { TABLE_ICON_OF_CONCEPT, type TableConcept } from './table-icons.core';
 
 export const LUCIDE_ICON_NAMES = [
   'arrow-down-left',
+  'arrow-left',
+  'arrow-right',
   'arrow-up-right',
   'ban',
+  'castle',
+  'chart-column',
   'check',
   'check-check',
+  'chevron-down',
+  'chevron-right',
   'clock',
+  'copy',
   'crown',
+  'dices',
+  'door-open',
   'eye',
+  'history',
+  'hourglass',
+  'house',
+  'languages',
   'link-2-off',
   'lock',
+  'log-in',
+  'log-out',
+  'map',
   'menu',
+  'minus',
   'move',
   'package-x',
+  'play',
+  'plus',
+  'repeat',
+  'rewind',
+  'rotate-ccw',
   'sailboat',
   'scroll-text',
+  'send',
+  'settings',
+  'share-2',
   'skip-forward',
   'smile-plus',
+  'timer',
   'trash-2',
+  'trophy',
   'undo-2',
+  'user-plus',
+  'user-round',
   'user-x',
   'users',
+  'wand-sparkles',
+  'wifi',
+  'wifi-off',
   'x',
+  'zap',
 ] as const;
 
 export type LucideIconName = (typeof LUCIDE_ICON_NAMES)[number];
@@ -70,7 +104,8 @@ export type IconConcept =
   | `award.${'longest-road' | 'largest-army'}`
   | `action.${ActionType}`
   | `refusal.${Refusal}`
-  | `marker.${MarkerConcept}`;
+  | `marker.${MarkerConcept}`
+  | TableConcept;
 
 const game = (name: GameIconName): IconSource => ({ set: 'game-icons', name });
 const lucide = (name: LucideIconName): IconSource => ({ set: 'lucide', name });
@@ -223,6 +258,7 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'marker.accept': lucide('check'),
   'marker.refuse': lucide('x'),
   'marker.undo': lucide('undo-2'),
+  ...TABLE_ICON_OF_CONCEPT,
 };
 
 export function isLucideSource(

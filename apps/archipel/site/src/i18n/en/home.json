@@ -1,1 +1,16 @@
-{}
+{
+  "title": "Archipel",
+  "lobbyOpen": "Lobby open",
+  "gameLive": "Game in progress",
+  "yourTurn": "Your turn",
+  "resume": "Resume",
+  "create": "Create",
+  "join": "Join",
+  "solo": "Quick solo",
+  "failed": "Could not create the game. Try again.",
+  "joinTitle": "Enter the code",
+  "code": "Game code",
+  "codePlaceholder": "K7Q2M",
+  "defaultNickname": "Me",
+  "account": "Account"
+}

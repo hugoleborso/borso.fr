@@ -15,6 +15,9 @@ import { decideBotAction } from './bot-policy.core';
 
 const BEGINNER: BotProfile = { level: 'beginner', style: 'merchant' };
 const CASUAL: BotProfile = { level: 'casual', style: 'builder' };
+const SOLID: BotProfile = { level: 'solid', style: 'cautious' };
+const EXPERT: BotProfile = { level: 'expert', style: 'merchant' };
+const EVERY_LEVEL: readonly BotProfile[] = [BEGINNER, CASUAL, SOLID, EXPERT];
 const RECORD_BUDGET = 4000;
 const SAME_DRAW = (): number => 0.4;
 
@@ -55,13 +58,13 @@ function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
 
 // @FollowsBlueprint test-pure-unit
 describe('decideBotAction', () => {
-  it('discards exactly the count the game asks, at both levels', () => {
+  it('discards exactly the count the game asks, at every level', () => {
     const state = awaiting(withHand(makeMainPhase(1), 0, { wood: 4, ore: 3, paper: 1 }), {
       kind: 'discard',
       seat: 0,
       count: 4,
     });
-    for (const profile of [BEGINNER, CASUAL]) {
+    for (const profile of EVERY_LEVEL) {
       const action = decideBotAction(viewOf(state, 0), profile, SAME_DRAW);
       expect(action?.type === 'discard' && countCards(action.cards)).toBe(4);
       expect(action === null ? 'none' : refusalOf(state, 0, action)).toBeNull();
@@ -74,7 +77,7 @@ describe('decideBotAction', () => {
       seat: 0,
       blockers: ['blocker'],
     });
-    for (const profile of [BEGINNER, CASUAL]) {
+    for (const profile of EVERY_LEVEL) {
       const action = decideBotAction(viewOf(state, 0), profile, SAME_DRAW);
       expect(action?.type).toBe('move-blocker');
       expect(viewOf(state, 0).legalActions).toContainEqual(action);
@@ -137,25 +140,44 @@ describe('decideBotAction', () => {
     });
   });
 
-  it('lets an Amateur propose one offer after rolling, and never a Débutant', () => {
+  it('lets an Amateur, a Confirmé and an Expert propose one offer after rolling, and never a Débutant', () => {
     const rolled: GameState = {
       ...withHand(makeMainPhase(0), 0, { wheat: 2, ore: 2, wood: 3 }),
       revision: 4,
       diceHistory: [{ revision: 4, dice: [2, 3], eventDie: null, roller: 0 }],
     };
-    const offer = decideBotAction(viewOf(rolled, 0), CASUAL, SAME_DRAW);
-    expect(offer).toMatchObject({ type: 'offer-trade', receive: { ore: 1 } });
-    expect(offer === null ? 'none' : refusalOf(rolled, 0, offer)).toBeNull();
+    for (const profile of [CASUAL, SOLID, EXPERT]) {
+      const offer = decideBotAction(viewOf(rolled, 0), profile, SAME_DRAW);
+      expect(offer).toMatchObject({ type: 'offer-trade', receive: { ore: 1 } });
+      expect(offer === null ? 'none' : refusalOf(rolled, 0, offer)).toBeNull();
+    }
     expect(decideBotAction(viewOf(rolled, 0), BEGINNER, () => 0)?.type).not.toBe('offer-trade');
   });
 
-  it('plays the stronger levels as an Amateur until they get their own policy', () => {
+  it('lets Confirmé and Expert refuse an offer that helps the leader, where an Amateur accepts', () => {
+    const offered = {
+      ...withBuilding(withHand(makeMainPhase(1), 0, { wheat: 2, ore: 2, wood: 1 }), 0, 30),
+      trades: [makeOffer()],
+    };
+    const leading = { ...offered, awards: { ...offered.awards, largestArmy: 1 } };
+    const accept = { type: 'answer-trade', offer: 3, answer: { kind: 'accept' } };
+    expect(decideBotAction(viewOf(leading, 0), CASUAL, SAME_DRAW)).toEqual(accept);
+    for (const profile of [SOLID, EXPERT]) {
+      expect(decideBotAction(viewOf(offered, 0), profile, SAME_DRAW)).toEqual(accept);
+      expect(decideBotAction(viewOf(leading, 0), profile, SAME_DRAW)).toEqual({
+        ...accept,
+        answer: { kind: 'refuse' },
+      });
+    }
+  });
+
+  it('builds with a Confirmé and an Expert when it can, like an Amateur', () => {
     const ready = withHand(withBuilding(makeMainPhase(0), 0, 30), 0, { wheat: 2, ore: 3 });
-    const casual = decideBotAction(viewOf(ready, 0), CASUAL, SAME_DRAW);
-    for (const level of ['solid', 'expert'] as const) {
-      expect(decideBotAction(viewOf(ready, 0), { level, style: 'builder' }, SAME_DRAW)).toEqual(
-        casual,
-      );
+    for (const profile of [CASUAL, SOLID, EXPERT]) {
+      expect(decideBotAction(viewOf(ready, 0), profile, SAME_DRAW)).toEqual({
+        type: 'place-city',
+        vertex: 30,
+      });
     }
   });
 
@@ -174,10 +196,12 @@ describe('decideBotAction', () => {
     expect(checked.length).toBeGreaterThan(20);
     for (const state of checked) {
       for (const seat of [0, 1, 2, 3]) {
-        const decided = decideBotAction(viewOf(state, seat), CASUAL, SAME_DRAW);
-        expect(decideBotAction(viewOf(hideOthers(state, seat), seat), CASUAL, SAME_DRAW)).toEqual(
-          decided,
-        );
+        for (const profile of [CASUAL, SOLID, EXPERT]) {
+          const decided = decideBotAction(viewOf(state, seat), profile, SAME_DRAW);
+          expect(
+            decideBotAction(viewOf(hideOthers(state, seat), seat), profile, SAME_DRAW),
+          ).toEqual(decided);
+        }
       }
     }
   });
@@ -217,6 +241,20 @@ const CASUAL_GAMES: readonly GameCase[] = [
   },
 ];
 
+const SOLID_GAMES: readonly GameCase[] = [
+  { label: 'classic, 3 seats', settings: { seatCount: 3 }, seed: 4 },
+  { label: 'rush, 2 seats', settings: { mode: 'rush', seatCount: 2 }, seed: 6 },
+  { label: 'sea, 2 seats', settings: { expansions: ['sea'], seatCount: 2 }, seed: 2 },
+  { label: 'cities, 2 seats', settings: { expansions: ['cities'], seatCount: 2 }, seed: 3 },
+];
+
+const EXPERT_GAMES: readonly GameCase[] = [
+  { label: 'classic, 2 seats', settings: { seatCount: 2 }, seed: 3 },
+  { label: 'rush, 2 seats', settings: { mode: 'rush', seatCount: 2 }, seed: 4 },
+  { label: 'sea, 2 seats', settings: { expansions: ['sea'], seatCount: 2 }, seed: 5 },
+  { label: 'cities, 2 seats', settings: { expansions: ['cities'], seatCount: 2 }, seed: 1 },
+];
+
 const STYLED = (level: BotProfile['level']): BotProfile[] => [
   { level, style: 'merchant' },
   { level, style: 'builder' },
@@ -226,6 +264,8 @@ const STYLED = (level: BotProfile['level']): BotProfile[] => [
 describe.each([
   { level: 'beginner' as const, games: BEGINNER_GAMES },
   { level: 'casual' as const, games: CASUAL_GAMES },
+  { level: 'solid' as const, games: SOLID_GAMES },
+  { level: 'expert' as const, games: EXPERT_GAMES },
 ])('a whole game of $level bots', ({ level, games }) => {
   it.each(games)('finishes $label with no refused record', ({ settings, seed }) => {
     const game = playBotGame({

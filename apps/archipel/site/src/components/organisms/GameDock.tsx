@@ -1,0 +1,162 @@
+import type { Action } from '@domain/action.types';
+import type { Resource } from '@domain/board/board.types';
+import type { SeatIndex } from '@domain/game-settings.types';
+import type { TradeOffer } from '@domain/game-state.types';
+import { GameIcon } from '@site/components/atoms/GameIcon';
+import { IconButton } from '@site/components/molecules/IconButton';
+import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
+import { TradeTray } from '@site/components/organisms/TradeTray';
+import type { DockMode } from '@site/lib/game-hand.core';
+import type { LogEntry } from '@site/lib/log-entries.core';
+import type { TradeDraft } from '@site/lib/trade-draft.core';
+import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
+
+export interface OfferParty {
+  readonly name: string;
+  readonly body: string;
+  readonly ink: string;
+}
+
+interface GameDockProps {
+  readonly mode: DockMode;
+  readonly pending: Action | null;
+  readonly offer: TradeOffer | null;
+  readonly proposer: OfferParty | null;
+  readonly draft: TradeDraft;
+  readonly latest: LogEntry | null;
+  readonly shakeKey: number;
+  readonly isSending: boolean;
+  readonly seatOf: (seat: SeatIndex) => LogSeat | null;
+  readonly sentenceOf: (entry: LogEntry) => string;
+  readonly onCycleReceived: (card: Resource) => void;
+  readonly onDropGiven: (card: Resource) => void;
+  readonly onCancelPending: () => void;
+  readonly onConfirmPending: () => void;
+  readonly onAcceptOffer: () => void;
+  readonly onRefuseOffer: () => void;
+  readonly onOpenLog: () => void;
+  readonly onOpenReactions: () => void;
+}
+
+// @FollowsBlueprint organism-one-band-answering-the-moment
+export function GameDock(props: GameDockProps) {
+  const { t } = useTranslation('game');
+  const { mode, pending, offer, proposer, draft, latest } = props;
+  if (mode === 'confirm' && pending !== null) {
+    return (
+      <div
+        className="bg-parchment-light rounded-panel shadow-panel flex min-h-16 shrink-0 items-center gap-2 px-2"
+        data-testid="confirm-bar"
+      >
+        <GameIcon concept={`action.${pending.type}`} size={30} />
+        <span className="flex-1" />
+        <IconButton
+          concept="marker.refuse"
+          label={t('cancel')}
+          tone="stop"
+          size="round"
+          onPress={props.onCancelPending}
+        />
+        <IconButton
+          concept="marker.accept"
+          label={t('confirm')}
+          tone="go"
+          size="round"
+          isDisabled={props.isSending}
+          onPress={props.onConfirmPending}
+        />
+      </div>
+    );
+  }
+  if (mode === 'own-offer' && offer !== null) {
+    return <TradeTray received={offer.receive} given={offer.give} />;
+  }
+  if (mode === 'counter') {
+    return (
+      <TradeTray
+        received={draft.receive}
+        given={draft.give}
+        onCycleReceived={props.onCycleReceived}
+        onDropGiven={props.onDropGiven}
+        accent={proposer?.body}
+      />
+    );
+  }
+  if (mode === 'incoming-offer' && offer !== null) {
+    return (
+      <TradeTray
+        received={offer.give}
+        given={offer.receive}
+        accent={proposer?.body}
+        aside={
+          <div className="flex shrink-0 flex-col items-center gap-2">
+            <span
+              className="max-w-20 truncate rounded px-1.5 text-sm"
+              style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
+            >
+              {proposer?.name}
+            </span>
+            <IconButton
+              concept="marker.accept"
+              label={t('trade.accept')}
+              tone="go"
+              size="round"
+              onPress={props.onAcceptOffer}
+            />
+            <IconButton
+              concept="marker.refuse"
+              label={t('trade.refuse')}
+              tone="stop"
+              size="round"
+              onPress={props.onRefuseOffer}
+            />
+          </div>
+        }
+      />
+    );
+  }
+  if (mode === 'draft') {
+    return (
+      <TradeTray
+        received={draft.receive}
+        given={draft.give}
+        onCycleReceived={props.onCycleReceived}
+        onDropGiven={props.onDropGiven}
+      />
+    );
+  }
+  const isRefusal = latest?.refusal != null;
+  return (
+    <div className="flex shrink-0 gap-1">
+      <button
+        type="button"
+        onClick={props.onOpenLog}
+        aria-label={t('logStrip')}
+        className={clsx(
+          'pressable bg-parchment-light rounded-panel shadow-panel flex min-h-12 min-w-0 flex-1 items-center gap-2 px-2',
+          { 'animate-shake': isRefusal },
+        )}
+        key={props.shakeKey}
+      >
+        <GameIcon concept="marker.log" size={20} className="text-ink-soft shrink-0" />
+        {latest === null ? null : (
+          <LogLine
+            actor={latest.seat === null ? null : props.seatOf(latest.seat)}
+            parts={latest.parts}
+            seatOf={props.seatOf}
+            sentence={props.sentenceOf(latest)}
+            isRefusal={isRefusal}
+            isCompact
+          />
+        )}
+      </button>
+      <IconButton
+        concept="marker.reaction"
+        label={t('reaction.open')}
+        size="square"
+        onPress={props.onOpenReactions}
+      />
+    </div>
+  );
+}

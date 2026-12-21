@@ -1,0 +1,117 @@
+/** @DependsOnExternal browser-websocket */
+
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { planWake, waitBeforeWake } from './deadline-wake.core';
+import { type GameCache, parseLiveMessage, receiveLiveMessage } from './game-cache.core';
+import {
+  buildSocketAddress,
+  isLogBehind,
+  isPageShown,
+  LOG_CATCH_UP_MILLISECONDS,
+  RECONNECT_DELAY_MILLISECONDS,
+  shouldWake,
+} from './live-game.core';
+import { fetchGame, gameKeys, requestAdvance } from './queries/game.queries';
+import { announceReaction } from './reaction.store';
+
+const VISIBILITY_EVENT = 'visibilitychange';
+
+// @FollowsBlueprint hook-socket-feeding-the-query-cache
+export function useLiveGame(socketUrl: string | null, code: string, token: string | null): void {
+  const queryClient = useQueryClient();
+
+  // eslint-disable-next-line borso/no-use-effect -- synchronises with external systems: the WebSocket to API Gateway, the wall clock of the next deadline the server has to be woken for, and the page visibility that a locked phone changes
+  useEffect(() => {
+    if (code.length === 0) return;
+    const key = gameKeys.detail(code);
+    let isClosed = false;
+    let socket: WebSocket | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    let wakeTimer: ReturnType<typeof setTimeout> | undefined;
+    let firedWakeKey: string | null = null;
+    let catchUpTimer: ReturnType<typeof setTimeout> | undefined;
+    const refetch = () => {
+      fetchGame(queryClient, code, token).catch(() => undefined);
+    };
+
+    const catchUpLog = (viewRevision: number) => {
+      const cache = queryClient.getQueryData<GameCache>(key);
+      if (cache === undefined || catchUpTimer !== undefined) return;
+      if (!isLogBehind(cache.log.at(-1)?.revision ?? null, viewRevision)) return;
+      catchUpTimer = setTimeout(() => {
+        catchUpTimer = undefined;
+        refetch();
+      }, LOG_CATCH_UP_MILLISECONDS);
+    };
+
+    const scheduleWake = () => {
+      clearTimeout(wakeTimer);
+      const cache = queryClient.getQueryData<GameCache>(key);
+      if (cache === undefined) return;
+      const plan = planWake({
+        revision: cache.view.revision,
+        deadlines: cache.view.deadlines,
+        viewer: cache.view.viewer,
+        connectedSeats: cache.connectedSeats,
+        table: cache.table,
+      });
+      if (plan === null || !shouldWake(plan.key, firedWakeKey)) return;
+      wakeTimer = setTimeout(
+        () => {
+          firedWakeKey = plan.key;
+          void requestAdvance(queryClient, code, token, plan.revision);
+        },
+        waitBeforeWake(plan, Date.now()),
+      );
+    };
+
+    const open = () => {
+      if (isClosed || socketUrl === null) return;
+      socket = new WebSocket(buildSocketAddress(socketUrl, code, token));
+      socket.addEventListener('message', (event: MessageEvent<unknown>) => {
+        const message = parseLiveMessage(event.data);
+        if (message === null) return;
+        const isReaction = message.kind === 'reaction';
+        const isView = message.kind === 'view';
+        if (isReaction) announceReaction(message);
+        queryClient.setQueryData<GameCache>(key, (previous) =>
+          previous === undefined ? previous : receiveLiveMessage(previous, message),
+        );
+        if (isView) catchUpLog(message.view.revision);
+      });
+      socket.addEventListener('close', () => {
+        if (isClosed) return;
+        reconnectTimer = setTimeout(() => {
+          open();
+          refetch();
+        }, RECONNECT_DELAY_MILLISECONDS);
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (!isPageShown(document.visibilityState)) return;
+      refetch();
+      const isSocketClosed = socket === null || socket.readyState === WebSocket.CLOSED;
+      if (isSocketClosed) open();
+    };
+
+    const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+      scheduleWake();
+    });
+
+    open();
+    scheduleWake();
+    document.addEventListener(VISIBILITY_EVENT, onVisibilityChange);
+
+    return () => {
+      isClosed = true;
+      unsubscribe();
+      document.removeEventListener(VISIBILITY_EVENT, onVisibilityChange);
+      clearTimeout(reconnectTimer);
+      clearTimeout(wakeTimer);
+      clearTimeout(catchUpTimer);
+      socket?.close();
+    };
+  }, [socketUrl, code, token, queryClient]);
+}

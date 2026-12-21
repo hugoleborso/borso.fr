@@ -20,6 +20,10 @@ import {
 } from './bot-trade.core';
 import { findOwnDecision, listOffersAwaitingOwnAnswer } from './bot-view.core';
 import { chooseCasualMove } from './casual-bot.core';
+import { chooseExpertMove } from './expert-search.core';
+import { chooseSolidMove } from './solid-bot.core';
+import { chooseSolidOption } from './solid-threat.core';
+import { answerAsSolid } from './solid-trade.core';
 
 export interface BotPolicy {
   readonly discard: (view: SeatView, count: number, draw: RandomDraw) => HandCardCounts;
@@ -51,11 +55,28 @@ function createCasualPolicy(style: BotStyle): BotPolicy {
   };
 }
 
+function createSolidPolicy(style: BotStyle): BotPolicy {
+  return {
+    discard: (view, count) => discardByValue(view, count, style),
+    chooseOption: (view, options) => chooseSolidOption(view, options, style),
+    answerOffer: (view, offer) => answerAsSolid(view, offer, style),
+    proposeOffer: proposeOneOffer,
+    chooseMove: (view, draw) => chooseSolidMove(view, style, draw),
+  };
+}
+
+function createExpertPolicy(style: BotStyle): BotPolicy {
+  return {
+    ...createSolidPolicy(style),
+    chooseMove: (view, draw) => chooseExpertMove(view, style, draw),
+  };
+}
+
 const POLICY_OF_LEVEL: Readonly<Record<BotLevel, (style: BotStyle) => BotPolicy>> = {
   beginner: () => BEGINNER_POLICY,
   casual: createCasualPolicy,
-  solid: createCasualPolicy,
-  expert: createCasualPolicy,
+  solid: createSolidPolicy,
+  expert: createExpertPolicy,
 };
 
 function answerOwnDecision(view: SeatView, policy: BotPolicy, draw: RandomDraw): Action | null {

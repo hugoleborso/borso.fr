@@ -19,6 +19,7 @@ import {
   signInWithPasskey,
 } from '../../../test/account-utils';
 import { truncateAllTables } from '../../../test/database-utils';
+import { SIGN_IN_BUDGET } from './account-attempt.core';
 import {
   forgetRecordedAccountEmails,
   listRecordedAccountEmails,
@@ -212,6 +213,22 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
       }),
     );
     expect(right.id).toBe(created.player.id);
+  });
+
+  it('refuses sign-in from an address past its attempt budget, even with the right password, and still lets it sign up', async () => {
+    await signUp(new Browser(), 'ada@example.org');
+    const attempt = async (password: string) =>
+      await new Browser().request('POST', '/api/accounts/sign-in/password', {
+        email: 'ada@example.org',
+        password,
+      });
+    for (let tried = 0; tried < SIGN_IN_BUDGET.maxAttempts; tried += 1) {
+      expect((await attempt('not the password')).status).toBe(401);
+    }
+    const blocked = await attempt(PASSWORD);
+    expect(blocked.status).toBe(429);
+    expect(await readRefusal(blocked)).toBe('too-many-attempts');
+    expect((await signUp(new Browser(), 'grace@example.org')).status).toBe(201);
   });
 
   it('resets a forgotten password through the link it sends', async () => {

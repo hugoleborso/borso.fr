@@ -13,5 +13,25 @@
     "developmentCard": "Development card",
     "blocker": "Robber",
     "knight": "Knight"
+  },
+  "nav": {
+    "label": "Navigation",
+    "home": "home",
+    "groups": "groups",
+    "history": "history",
+    "settings": "settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "back": "Back",
+    "language": "Language",
+    "languageName": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "account": "Account",
+    "credits": "Credits",
+    "gameIcons": "game-icons.net · CC BY 3.0",
+    "lucide": "Lucide · ISC"
   }
 }

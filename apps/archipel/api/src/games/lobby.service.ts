@@ -25,6 +25,7 @@ import {
   didClaimSeat,
   didHoldLobby,
   insertGameUnlessCodeTaken,
+  joinGroupOfGame,
   listSeats,
   removeBotSeats,
   runInOneTransaction,
@@ -82,6 +83,7 @@ export async function insertGameWithFreeCode(
   settings: GameSettings,
   now: Date,
   hostSeat: SeatIndex = HOST_SEAT,
+  groupId: string | null = null,
 ): Promise<StoredGame> {
   const snapshot = JSON.stringify(createInitialState(settings));
   for (let attempt = 0; attempt < JOIN_CODE_ATTEMPTS; attempt += 1) {
@@ -91,6 +93,7 @@ export async function insertGameWithFreeCode(
       snapshot,
       hostSeat,
       createdAt: now,
+      groupId,
     });
     if (game !== null) return game;
   }
@@ -101,6 +104,7 @@ export async function createGame(
   input: CreateGameInput,
   now: Date,
   player: SeatPlayer,
+  groupId: string | null = null,
 ): Promise<SeatedAnswer> {
   const refusal = refuseBotSeats(input.bots, [HOST_SEAT], input.settings.seatCount);
   if (refusal !== null) throw new GameError(refusal);
@@ -109,7 +113,7 @@ export async function createGame(
   const game = await retryOnConflictAbort(
     async () =>
       await runInOneTransaction(async (executor) => {
-        const created = await insertGameWithFreeCode(executor, settings, now);
+        const created = await insertGameWithFreeCode(executor, settings, now, HOST_SEAT, groupId);
         await didClaimSeat(executor, {
           gameCode: created.code,
           seatIndex: HOST_SEAT,
@@ -152,7 +156,9 @@ async function claimJoiningSeat(
     colour,
     claimedAt: now,
   });
-  return isClaimed ? seat : null;
+  if (!isClaimed) return null;
+  if (player.playerId !== null) await joinGroupOfGame(executor, game.code, player.playerId, now);
+  return seat;
 }
 
 export async function joinGame(

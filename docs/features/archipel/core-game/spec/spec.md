@@ -196,6 +196,7 @@ The player is the user record Better Auth owns. Its tables are named in the Bett
 | auth_session | part of a player account | a sign-in or a guest session | part of the account, kept as long as the account exists, expired sessions included, 2026-12-21 |
 | auth_verification | part of a player account | an e-mail verification or password reset request | part of the account, kept as long as the account exists, expired links included, 2026-12-21 |
 | auth_signing_secret | part of the app | the first sign-in after a deploy | part of the app, one row that signs the sessions, kept, 2026-12-21 |
+| account_attempt | part of the app | a sign-in, sign-up or password reset request | not answered yet. Default taken by the session: part of the app, one counter per route and hashed client address, reset in place when its window ends, never the address itself, 2026-12-21 |
 
 ### Files to change
 

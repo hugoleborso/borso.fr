@@ -1,1 +1,88 @@
-{}
+{
+  "back": "Back",
+  "title": "Lobby",
+  "loading": "Loading the game",
+  "missing": "This game does not exist or no longer exists.",
+  "home": "Back home",
+  "failed": "That did not work. Try again.",
+  "modeAndTarget": "{{mode}} · {{points}}",
+  "code": "Game code",
+  "copy": "Copy the code",
+  "players": "Players · {{seated}} / {{total}}",
+  "waiting": "Waiting…",
+  "bots": "Bots",
+  "save": "Save",
+  "start": "Start",
+  "leave": "Leave the lobby",
+  "waitingHost": "The host will start",
+  "seconds": "{{count}} s",
+  "mode": {
+    "classic": "Classic",
+    "rush": "Rush"
+  },
+  "expansion": {
+    "sea": "Seafarers expansion",
+    "cities": "Cities expansion"
+  },
+  "dice": {
+    "random": "Random dice",
+    "balanced": "Balanced dice"
+  },
+  "style": {
+    "merchant": "Merchant",
+    "builder": "Builder",
+    "cautious": "Cautious"
+  },
+  "colour": {
+    "red": "Red",
+    "blue": "Blue",
+    "orange": "Orange",
+    "white": "White",
+    "green": "Pink",
+    "purple": "Black"
+  },
+  "share": {
+    "button": "Share the link",
+    "title": "Come play Archipel",
+    "shared": "Link shared",
+    "copied": "Link copied",
+    "failed": "Could not copy, give the code"
+  },
+  "rules": {
+    "title": "New game",
+    "mode": "Mode",
+    "expansions": "Expansions",
+    "dice": "Dice",
+    "points": "Points to win",
+    "fewerPoints": "Fewer points",
+    "morePoints": "More points",
+    "friendlyBlocker": "Friendly Robber",
+    "generatedMap": "Generated map",
+    "rushClock": "Rush clock",
+    "turnTimer": "Time per turn",
+    "noTimer": "Free",
+    "shorter": "Shorter",
+    "longer": "Longer",
+    "next": "Seats"
+  },
+  "seats": {
+    "title": "Seats",
+    "nickname": "Your nickname",
+    "nicknamePlaceholder": "Theo",
+    "open": "Open the lobby",
+    "open-seat": "Open seat",
+    "make-bot": "Put a bot here",
+    "make-open": "Free the seat",
+    "remove": "Remove this seat",
+    "add": "Add a seat"
+  },
+  "join": {
+    "title": "Invitation",
+    "invitedBy": "{{name}} invites you",
+    "seats": "{{seated}} / {{total}} players",
+    "friendly": "friendly",
+    "colour": "Your colour",
+    "submit": "Join the table",
+    "watch": "Watch the game"
+  }
+}

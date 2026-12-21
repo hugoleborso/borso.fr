@@ -1,0 +1,111 @@
+import { PLAYER_COLOURS } from '@domain/game-settings.types';
+import { describe, expect, it } from 'vitest';
+import { FIXTURE_TABLE, makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
+import {
+  canStartGame,
+  countSeated,
+  listColourOptions,
+  listTakenColours,
+  projectLobbySeats,
+  selectFreeColour,
+  selectHostNickname,
+  selectViewerSeat,
+} from './lobby-screen.core';
+
+const LOBBY = makeFixtureCache({
+  status: 'lobby',
+  table: FIXTURE_TABLE.slice(0, 3),
+  connectedSeats: [0],
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectViewerSeat', () => {
+  it('reads the seat of the viewer, none for a spectator', () => {
+    expect(selectViewerSeat(LOBBY)).toBe(0);
+    expect(
+      selectViewerSeat({ ...LOBBY, view: makeFixtureView({}, { kind: 'spectator' }) }),
+    ).toBeNull();
+  });
+});
+
+describe('projectLobbySeats', () => {
+  it('shows every seat of the table, open ones included', () => {
+    expect(projectLobbySeats(LOBBY)).toEqual([
+      {
+        seat: 0,
+        nickname: 'Camille',
+        colour: 'red',
+        botLevel: null,
+        presence: 'connected',
+        isHost: true,
+        isOwn: true,
+      },
+      {
+        seat: 1,
+        nickname: 'Hugo',
+        colour: 'blue',
+        botLevel: null,
+        presence: 'away',
+        isHost: false,
+        isOwn: false,
+      },
+      {
+        seat: 2,
+        nickname: '',
+        colour: 'orange',
+        botLevel: 'casual',
+        presence: 'bot',
+        isHost: false,
+        isOwn: false,
+      },
+      {
+        seat: 3,
+        nickname: '',
+        colour: null,
+        botLevel: null,
+        presence: 'open',
+        isHost: false,
+        isOwn: false,
+      },
+    ]);
+  });
+});
+
+describe('canStartGame', () => {
+  it('lets the host start a full table only', () => {
+    expect(countSeated(LOBBY)).toBe(3);
+    expect(canStartGame(LOBBY)).toBe(false);
+    expect(canStartGame({ ...LOBBY, table: FIXTURE_TABLE })).toBe(true);
+    expect(canStartGame(makeFixtureCache({ table: FIXTURE_TABLE }, 1))).toBe(false);
+  });
+});
+
+describe('selectHostNickname', () => {
+  it('reads the host nickname, empty before the host is seated', () => {
+    expect(selectHostNickname(LOBBY)).toBe('Camille');
+    expect(selectHostNickname({ ...LOBBY, table: [] })).toBe('');
+  });
+});
+
+describe('colours', () => {
+  it('lists the taken colours and the first free one', () => {
+    expect(listTakenColours(LOBBY)).toEqual(['red', 'blue', 'orange']);
+    expect(selectFreeColour(['red', 'blue'], PLAYER_COLOURS)).toBe('orange');
+    expect(selectFreeColour(PLAYER_COLOURS, PLAYER_COLOURS)).toBeNull();
+  });
+
+  it('marks the chosen colour as free to keep', () => {
+    const options = listColourOptions('red', ['red', 'blue']);
+    expect(options.slice(0, 3)).toEqual([
+      { colour: 'red', isChosen: true, isTaken: false },
+      { colour: 'blue', isChosen: false, isTaken: true },
+      { colour: 'orange', isChosen: false, isTaken: false },
+    ]);
+  });
+});
+
+describe('selectHostNickname of another seat', () => {
+  it('names the host wherever it sits', () => {
+    expect(selectHostNickname(makeFixtureCache({ hostSeat: 1 }))).toBe('Hugo');
+  });
+});

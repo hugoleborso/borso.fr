@@ -1,0 +1,29 @@
+# Invariants of archipel, in `api/src/history`
+
+The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this folder,
+and the test that holds each one. A `Held by` file name sits in this folder, and a path
+is relative to `apps/archipel/`.
+
+## History
+
+- A reader sees only the games they sat in, so the history of one player never lists
+  a game of another.
+Held by: `history.controller.test.ts` › shows a player none of the games they did not sit in
+
+- A history needs a session, and a guest's session is enough.
+Held by: `history.controller.test.ts` › refuses the history of a reader without a session
+
+- A page ends where the next one starts, so paging never repeats or skips a game.
+Held by: `history.controller.test.ts` › pages a long history with a cursor until the last game
+
+- A cursor the API did not write is refused, never read as the first page.
+Held by: `history.controller.test.ts` › refuses a cursor it did not write
+
+## Statistics
+
+- Statistics come from the log folded by the reducer, never from a second copy, so a log
+  the reducer refuses yields no statistics.
+Held by: `game-statistics.core.test.ts` › refuses a log the reducer refuses, because statistics never invent a game
+
+- Statistics exist once a game is finished, never while it is played.
+Held by: `history.controller.test.ts` › refuses the statistics of a game still being played and of a code no game carries

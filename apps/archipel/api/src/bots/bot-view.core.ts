@@ -18,7 +18,10 @@ export function readOwnHand(view: SeatView): OwnHand {
 }
 
 export function readOwnPublicState(view: SeatView): SeatPublicState {
-  const seat = readOwnSeat(view);
+  return readPublicState(view, readOwnSeat(view));
+}
+
+export function readPublicState(view: SeatView, seat: SeatIndex): SeatPublicState {
   const found = view.seats.find((current) => current.seat === seat);
   if (found === undefined) throw new IllegalStateError(`No seat ${seat} in the view`);
   return found;

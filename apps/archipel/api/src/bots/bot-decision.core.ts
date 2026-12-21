@@ -50,7 +50,7 @@ export function discardByValue(view: SeatView, count: number, style: BotStyle): 
   );
 }
 
-function readLeader(view: SeatView): SeatIndex | undefined {
+export function readLeader(view: SeatView): SeatIndex | undefined {
   const seat = readOwnSeat(view);
   // Stryker disable next-line OptionalChaining: equivalent mutant, since a game seats at least two players
   return view.seats
@@ -81,7 +81,7 @@ function scorePirateTile(view: SeatView, tile: TileId): number {
     .reduce((score, ship) => score + (ship.seat === seat ? -1 : 1), 0);
 }
 
-function scoreOption(view: SeatView, option: Action, style: BotStyle): number {
+export function scoreOption(view: SeatView, option: Action, style: BotStyle): number {
   switch (option.type) {
     case 'move-blocker':
       return option.blocker === 'pirate'
@@ -105,15 +105,22 @@ function scoreOption(view: SeatView, option: Action, style: BotStyle): number {
   }
 }
 
+export function selectHighestScore<TItem>(
+  items: readonly TItem[],
+  scoreOf: (item: TItem) => number,
+): TItem | undefined {
+  return items
+    .map((item) => ({ item, score: scoreOf(item) }))
+    .reduce<{ item: TItem; score: number } | undefined>(
+      (best, entry) => (best === undefined || entry.score > best.score ? entry : best),
+      undefined,
+    )?.item;
+}
+
 export function chooseOptionByValue(
   view: SeatView,
   options: readonly Action[],
   style: BotStyle,
 ): Action | undefined {
-  return options
-    .map((option) => ({ option, score: scoreOption(view, option, style) }))
-    .reduce<{ option: Action; score: number } | undefined>(
-      (best, entry) => (best === undefined || entry.score > best.score ? entry : best),
-      undefined,
-    )?.option;
+  return selectHighestScore(options, (option) => scoreOption(view, option, style));
 }

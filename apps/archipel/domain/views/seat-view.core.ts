@@ -14,7 +14,7 @@ import { countCards, readCount } from '../rules/hand.core';
 import { refuseSettlementSpot } from '../rules/placement.core';
 import { listLegalActions } from '../rules/legal-actions.core';
 import { selectSetupSeat } from '../rules/setup.core';
-import { countPublicVictoryPoints } from '../rules/victory.core';
+import { countPublicVictoryPoints, countVictoryPoints } from '../rules/victory.core';
 import type { SeaState } from '../sea/sea.types';
 import type {
   CitiesPublicState,
@@ -35,7 +35,10 @@ function projectSeat(state: GameState, current: SeatState): SeatPublicState {
     developmentCardCount: countDevelopmentCards(current.developmentCards),
     playedKnights: current.playedKnights,
     supply: current.supply,
-    publicVictoryPoints: countPublicVictoryPoints(state, current.seat),
+    publicVictoryPoints:
+      state.phase === 'finished'
+        ? countVictoryPoints(state, current.seat)
+        : countPublicVictoryPoints(state, current.seat),
   };
 }
 

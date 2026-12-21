@@ -74,8 +74,8 @@
     "blue": "Blue",
     "orange": "Orange",
     "white": "White",
-    "green": "Green",
-    "purple": "Purple"
+    "green": "Pink",
+    "purple": "Black"
   },
   "refusal": {
     "sign-in-refused": "Wrong e-mail or password.",
@@ -85,6 +85,7 @@
     "passkey-cancelled": "The passkey was cancelled.",
     "google-unavailable": "Google sign-in is not open yet.",
     "session-required": "Sign in first.",
+    "too-many-attempts": "Too many tries. Try again in a few minutes.",
     "invalid-input": "Check the fields.",
     "unexpected": "Something went wrong. Try again."
   }

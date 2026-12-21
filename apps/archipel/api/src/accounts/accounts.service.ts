@@ -2,6 +2,12 @@ import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/acc
 import type { PlayerColour } from '@domain/game-settings.types';
 import { GameError } from '../helpers/errors/game-error.types';
 import { readAuthenticationResponse } from './account-answer.core';
+import {
+  type AttemptBudget,
+  isOverBudget,
+  readAttemptBucketKey,
+  readWindowFloor,
+} from './account-attempt.core';
 import { type EmailDelivery, watchingAccountEmail } from './account-email.setup';
 import {
   askPasswordReset,
@@ -26,6 +32,7 @@ import { selectAccountRefusal } from './account-refusal.core';
 import { readGoogleClientId } from './accounts.environment';
 import {
   changeProfile,
+  countAccountAttempt,
   countPasskeys,
   findPlayer,
   keepPlayer,
@@ -111,6 +118,19 @@ async function toSignedIn(answer: CeremonyAnswer<{ playerId: string }>): Promise
 export async function readSessionPlayer(requestHeaders: Headers): Promise<string | null> {
   if (!hasSessionCookie(requestHeaders)) return null;
   return await readSessionPlayerId(requestHeaders);
+}
+
+export async function spendAccountAttempt(
+  budget: AttemptBudget,
+  clientAddress: string,
+  now: Date,
+): Promise<void> {
+  const bucket = await countAccountAttempt(
+    readAttemptBucketKey(budget, clientAddress),
+    now,
+    readWindowFloor(now, budget),
+  );
+  if (isOverBudget(bucket.count, budget)) throw new GameError('too-many-attempts');
 }
 
 export function readAccountConfig(): AccountConfig {

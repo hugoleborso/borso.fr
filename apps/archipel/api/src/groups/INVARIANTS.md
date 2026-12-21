@@ -9,3 +9,21 @@ is relative to `apps/archipel/`.
 - A player is a member of a group once, because the group and the player
   form the primary key.
 Held by: `groups.schema.test.ts` › keys a membership on its group and player, so a player joins a group once
+
+- A group, its leaderboard and its games are shown to its members only.
+Held by: `groups.controller.test.ts` › shows a group, its leaderboard and its games to its members only
+
+- Every group route needs a session.
+Held by: `groups.controller.test.ts` › refuses every group route to a reader without a session
+
+- A group made from a table keeps its human seats as members, guests included, and only
+  someone who sat at that finished table can make it.
+Held by: `groups.controller.test.ts` › refuses a group made from a table the creator did not sit at, still playing or unknown
+
+- A group game reaches every member without a link, and its rematch stays in the group.
+Held by: `groups.controller.test.ts` › keeps the rematch of a group game in the group
+
+## Leaderboard
+
+- The leaderboard counts finished games only, ranked by wins and then points.
+Held by: `leaderboard.core.test.ts` › ranks the members by wins, then points, from the finished games only

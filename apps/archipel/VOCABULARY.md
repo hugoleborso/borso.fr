@@ -74,6 +74,20 @@ Invariants: `api/src/accounts/INVARIANTS.md`
 
 Often confused with a **stranger**, a browser with no session at all.
 
+## Attempt budget
+
+How many times one client address may sign in, sign up or ask for a password
+reset in a short window. Past it, the API refuses with too many attempts. Code
+keeps one counter row per route and per hashed address.
+
+Lives in: `api/src/accounts/`
+
+Invariants: `api/src/accounts/INVARIANTS.md`
+
+- Code: `AttemptBudget`, `accountAttemptTable`, `too-many-attempts`
+
+Often confused with the **takeover** grace, which times an absent seat.
+
 ## Action
 
 One move a seat asks for, such as placing a road or answering an offer. It
@@ -171,11 +185,11 @@ Invariants: `domain/views/INVARIANTS.md`
 A finished game shown again move by move, rebuilt from its settings and its
 records.
 
-Lives in: `domain/views/`
+Lives in: `domain/views/`, `site/src/lib/replay/`
 
 Invariants: `domain/views/INVARIANTS.md`
 
-- Code: `ReplayLog`, `ReplayView`, `foldReplay`, `buildReplayView`
+- Code: `ReplayLog`, `ReplayView`, `foldReplay`, `buildReplayView`, `buildReplayTimeline`
 
 ## Live message
 
@@ -242,7 +256,40 @@ Lives in: `api/src/groups/`
 
 Invariants: `api/src/groups/INVARIANTS.md`
 
-- Code: `friendGroupTable`, `friendGroupMemberTable`
+- Code: `friendGroupTable`, `friendGroupMemberTable`, `GroupSummary`, `startGroupGame`, `joinGroupOfGame`
+
+## Leaderboard
+
+A group's ranking of its members, computed on each read from the group's
+finished games: games played, wins, win rate and average points.
+
+Lives in: `api/src/groups/`
+
+Invariants: `api/src/groups/INVARIANTS.md`
+
+- Code: `LeaderboardRow`, `rankLeaderboard`, `readLeaderboard`
+
+## History
+
+The games a player sat in, newest first, paged with a cursor.
+
+Lives in: `api/src/history/`, `site/src/lib/history/`
+
+Invariants: `api/src/history/INVARIANTS.md`
+
+- Code: `HistoryEntry`, `HistoryPage`, `HistoryCursor`, `readHistory`
+
+## Statistics
+
+What a finished game's log says once folded by the reducer: the dice
+against their expected share, the resources each seat received, the cards
+lost and traded, the award holders and the points over time.
+
+Lives in: `api/src/history/`
+
+Invariants: `api/src/history/INVARIANTS.md`
+
+- Code: `GameStatistics`, `computeGameStatistics`, `readStatistics`
 
 ## Settlement
 
@@ -657,13 +704,15 @@ Lives in: `domain/cities/`
 A program that plays a seat, at one of four levels and in one of three styles.
 It decides from its own seat view only, and every move it returns is one the
 rules allow. Débutant plays at random, Amateur plays the move of best greedy
-value, and Confirmé and Expert play as Amateur until they get their own policy.
+value, Confirmé adds a build plan, timed development cards and the threat of each
+seat, and Expert plays the Confirmé move unless a bounded search over its own
+turn finds a line that wins.
 
 Lives in: `api/src/bots/`
 
 Invariants: `api/src/bots/INVARIANTS.md`
 
-- Code: `decideBotAction`, `BotPolicy`, `chooseBeginnerMove`, `chooseCasualMove`, `BEGINNER_WEIGHTS`, `STYLE_WEIGHTS`
+- Code: `decideBotAction`, `BotPolicy`, `chooseBeginnerMove`, `chooseCasualMove`, `chooseSolidMove`, `chooseExpertMove`, `BEGINNER_WEIGHTS`, `STYLE_WEIGHTS`
 
 Often confused with a **takeover**, which is a bot playing a human seat for a while.
 
@@ -716,6 +765,60 @@ the player pinches or scrolls to zoom up to three times and drags to pan.
 Lives in: `site/src/components/organisms/`
 
 - Code: `Camera`, `useBoardCamera`, `frameWholeBoard`
+
+## Threat
+
+How much a Confirmé fears a seat: one, plus a share while the seat leads and is
+ahead of it, plus a larger share once the seat is two points from the target. It
+weighs where the blocker goes, whom to steal from and whom to trade with.
+
+Lives in: `api/src/bots/`
+
+Invariants: `api/src/bots/INVARIANTS.md`
+
+- Code: `measureThreat`, `isFeedingTheLeader`, `measureScarcity`, `scoreBlockerTarget`
+
+## Build plan
+
+A build a Confirmé reaches in one turn through up to two bank or port trades,
+valued as the build and played from its first trade.
+
+Lives in: `api/src/bots/`
+
+Invariants: `api/src/bots/INVARIANTS.md`
+
+- Code: `planBuild`, `planTrades`, `BuildPlan`
+
+## Fresh cards
+
+The cards the other seats received from the last roll, which a Confirmé counts
+before it plays a monopoly.
+
+Lives in: `api/src/bots/`
+
+- Code: `countFreshCards`, `chooseTimedCard`
+
+## Rebuilt state
+
+A whole game state an Expert builds from its seat view, with the hidden hands
+and decks estimated, so the rules can play its own turn ahead.
+
+Lives in: `api/src/bots/`
+
+Invariants: `api/src/bots/INVARIANTS.md`
+
+- Code: `rebuildState`, `estimateHand`, `estimateDevelopmentDeck`, `measureChanceToHold`
+
+## Node budget
+
+The count of positions an Expert may value in one decision. It bounds the
+thinking time by a count, never a clock, so the same view gives the same move.
+
+Lives in: `api/src/bots/`
+
+Invariants: `api/src/bots/INVARIANTS.md`
+
+- Code: `EXPERT_NODE_BUDGET`, `EXPERT_RUSH_NODE_BUDGET`, `searchOwnTurn`, `readNodeBudget`
 
 ## Words we do not use
 

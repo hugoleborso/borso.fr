@@ -6,9 +6,9 @@ is relative to `apps/archipel/`.
 
 ## Live message
 
-- After each applied record, every open connection of the game is pushed the view of its
-  own seat, or the spectator view, and never a hidden card of another seat.
-Held by: `socket.service.test.ts` › pushes each connected viewer its own view after an action, with no hidden card
+- After each applied record, every open connection is pushed its own seat view, or the
+  spectator view, with that record as its reader may see it and no hidden card.
+Held by: `socket.service.test.ts` › pushes each connected viewer its own view and the record it adds after an action, with no hidden card
 
 - A connection is closed with the moment it closed and its row is kept, never deleted.
 Held by: `socket.service.test.ts` › closes a connection with a date and keeps its row

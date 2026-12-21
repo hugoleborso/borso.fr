@@ -1,0 +1,56 @@
+import type { SeatIndex } from '@domain/game-settings.types';
+import { OpponentPanel } from '@site/components/molecules/OpponentPanel';
+import { SeatDetail } from '@site/components/molecules/SeatDetail';
+import { type PanelState, selectPanelsPerRow } from '@site/lib/game-screen.core';
+import { useTranslation } from 'react-i18next';
+
+interface OpponentStripProps {
+  readonly panels: readonly PanelState[];
+  readonly nameOf: (seat: SeatIndex) => string;
+  readonly openSeat: SeatIndex | null;
+  readonly onToggle: (seat: SeatIndex) => void;
+  readonly isSpectating: boolean;
+}
+
+// @FollowsBlueprint organism-presentational
+export function OpponentStrip({
+  panels,
+  nameOf,
+  openSeat,
+  onToggle,
+  isSpectating,
+}: OpponentStripProps) {
+  const { t } = useTranslation('game');
+  const perRow = selectPanelsPerRow(panels.length, isSpectating);
+  const opened = panels.find((panel) => panel.seat === openSeat) ?? null;
+  return (
+    <div className="relative shrink-0">
+      <div
+        className="grid gap-1"
+        style={{
+          gridTemplateColumns: `repeat(${Math.min(perRow, panels.length)}, minmax(0, 1fr))`,
+        }}
+      >
+        {panels.map((panel) => (
+          <OpponentPanel
+            key={panel.seat}
+            panel={panel}
+            name={nameOf(panel.seat)}
+            label={t('panel.label', {
+              name: nameOf(panel.seat),
+              points: panel.points,
+              cards: panel.handCount,
+            })}
+            isOpen={panel.seat === openSeat}
+            onPress={() => onToggle(panel.seat)}
+          />
+        ))}
+      </div>
+      {opened === null ? null : (
+        <div className="animate-pop absolute inset-x-0 top-full z-30 mt-1">
+          <SeatDetail panel={opened} name={nameOf(opened.seat)} />
+        </div>
+      )}
+    </div>
+  );
+}

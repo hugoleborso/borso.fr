@@ -1,0 +1,43 @@
+import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
+
+export type ScreenEntrance = 'forward' | 'backward' | 'none';
+
+interface ScreenViewProps {
+  readonly children: ReactNode;
+  readonly entrance: ScreenEntrance;
+  readonly surface: 'paper' | 'table';
+  readonly hasNavigation?: boolean;
+}
+
+const ENTRANCE_CLASS: Readonly<Record<ScreenEntrance, string>> = {
+  forward: 'animate-enter-forward',
+  backward: 'animate-enter-backward',
+  none: '',
+};
+
+const SURFACE_CLASS: Readonly<Record<ScreenViewProps['surface'], string>> = {
+  paper: 'bg-paper overflow-y-auto',
+  table: 'bg-table overflow-hidden',
+};
+
+// @FollowsBlueprint atom-lookup-variants
+export function ScreenView({
+  children,
+  entrance,
+  surface,
+  hasNavigation = false,
+}: ScreenViewProps) {
+  return (
+    <main
+      className={clsx(
+        'text-ink game-surface fixed inset-0 flex flex-col pt-safe px-safe',
+        SURFACE_CLASS[surface],
+        ENTRANCE_CLASS[entrance],
+        { 'pb-20': hasNavigation },
+      )}
+    >
+      {children}
+    </main>
+  );
+}

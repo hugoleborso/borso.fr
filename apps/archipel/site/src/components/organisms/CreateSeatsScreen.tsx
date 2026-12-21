@@ -1,0 +1,81 @@
+import { ColourDisc } from '@site/components/atoms/ColourDisc';
+import { GameIcon } from '@site/components/atoms/GameIcon';
+import { StepDots } from '@site/components/atoms/StepDots';
+import { TableButton } from '@site/components/atoms/TableButton';
+import { TextField } from '@site/components/atoms/TextField';
+import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
+import { SeatsEditor } from '@site/components/organisms/SeatsEditor';
+import { loadProfile } from '@site/lib/device-profile.store';
+import { canOpenLobby, canRemoveSeat, composeCreateBody } from '@site/lib/game-draft.core';
+import { updateDraft, useGameDraft } from '@site/lib/game-draft.store';
+import { goBack, navigateTo, replaceWith } from '@site/lib/navigation.store';
+import { useCreateGame } from '@site/lib/queries/game.queries';
+import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const NICKNAME_MAXIMUM_LENGTH = 24;
+const HOST_COLOUR = 'red';
+
+// @FollowsBlueprint organism-form-of-closed-choices
+export function CreateSeatsScreen() {
+  const { t } = useTranslation('lobby');
+  const draft = useGameDraft();
+  const [nickname, setNickname] = useState(() => loadProfile().nickname);
+  const createGame = useCreateGame();
+  const hostPaint = paintPlayerColour(HOST_COLOUR);
+
+  const openLobby = () => {
+    createGame.mutate(composeCreateBody(draft, nickname), {
+      onSuccess: (cache) => {
+        replaceWith({ name: 'home' });
+        navigateTo({ name: 'game', code: cache.code });
+      },
+    });
+  };
+
+  return (
+    <div className="flex h-full flex-col gap-2 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
+      <ScreenHeader
+        title={t('seats.title')}
+        backLabel={t('back')}
+        onBack={() => goBack({ name: 'create-rules' })}
+        aside={<StepDots count={2} current={1} />}
+      />
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+        <div
+          className="bg-parchment rounded-panel shadow-panel flex min-h-14 items-center gap-2 py-1.5 pr-2 pl-1.5"
+          style={{ borderLeft: `5px solid ${hostPaint.body}` }}
+        >
+          <ColourDisc fill={hostPaint.body} ink={hostPaint.ink} size={40}>
+            <GameIcon concept="ui.host" size={20} />
+          </ColourDisc>
+          <div className="min-w-0 flex-1">
+            <TextField
+              value={nickname}
+              label={t('seats.nickname')}
+              placeholder={t('seats.nicknamePlaceholder')}
+              onChange={setNickname}
+              maxLength={NICKNAME_MAXIMUM_LENGTH}
+            />
+          </div>
+        </div>
+        <SeatsEditor
+          draft={draft}
+          onChange={updateDraft}
+          canRemoveAt={() => canRemoveSeat(draft)}
+        />
+      </div>
+      {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
+      <TableButton
+        tone="go"
+        size="wide"
+        isDisabled={!canOpenLobby(nickname) || createGame.isPending}
+        onPress={openLobby}
+      >
+        <GameIcon concept="ui.open-lobby" size={22} />
+        {t('seats.open')}
+      </TableButton>
+    </div>
+  );
+}

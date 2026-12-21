@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import { GameError } from '../helpers/errors/game-error.types';
 import { broadcastRematch } from '../realtime/realtime.service';
-import { didClaimRematch, didClaimSeat, listSeats, runInOneTransaction } from './games.repository';
+import {
+  didClaimRematch,
+  didClaimSeat,
+  findGameGroupId,
+  listSeats,
+  runInOneTransaction,
+} from './games.repository';
 import { CONFLICT_RETRIES, findTokenSeat, getGameOrRefuse } from './games.service';
 import { insertGameWithFreeCode } from './lobby.service';
 import { buildRematchSeats, refuseRematch } from './rematch.core';
@@ -38,7 +44,13 @@ export async function startRematch(code: string, token: string, now: Date): Prom
           return { finishedCode: game.code, rematchCode: game.rematchCode, isNew: false };
         }
         const settings = { ...game.settings, mapSeed: randomUUID() };
-        const rematch = await insertGameWithFreeCode(executor, settings, now, game.hostSeat);
+        const rematch = await insertGameWithFreeCode(
+          executor,
+          settings,
+          now,
+          game.hostSeat,
+          await findGameGroupId(executor, game.code),
+        );
         for (const copied of buildRematchSeats(
           await listSeats(executor, game.code),
           rematch.code,

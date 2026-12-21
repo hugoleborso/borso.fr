@@ -1,6 +1,11 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
-import { friendGroupMemberTable, friendGroupTable } from './groups.schema';
+import {
+  createGroupSchema,
+  friendGroupMemberTable,
+  friendGroupTable,
+  groupParamSchema,
+} from './groups.schema';
 
 // @FollowsBlueprint test-pure-unit
 describe('the tables a friend group is stored in', () => {
@@ -19,5 +24,26 @@ describe('the tables a friend group is stored in', () => {
       'group_id',
       'player_id',
     ]);
+  });
+});
+
+describe('the inputs of the group routes', () => {
+  it('names a group with trimmed text of one to forty characters', () => {
+    expect(createGroupSchema.parse({ name: '  Famille  ' })).toStrictEqual({ name: 'Famille' });
+    expect(createGroupSchema.safeParse({ name: '   ' }).success).toBe(false);
+    expect(createGroupSchema.safeParse({ name: 'a'.repeat(41) }).success).toBe(false);
+    expect(createGroupSchema.safeParse({ name: 'a'.repeat(40) }).success).toBe(true);
+  });
+
+  it('keeps the game a group is made from when one is named', () => {
+    expect(createGroupSchema.parse({ name: 'Famille', fromGame: 'ABCDE' }).fromGame).toBe('ABCDE');
+    expect(createGroupSchema.safeParse({ name: 'Famille', fromGame: '' }).success).toBe(false);
+  });
+
+  it('reads a group by its uuid only', () => {
+    expect(groupParamSchema.safeParse({ id: 'not-a-uuid' }).success).toBe(false);
+    expect(groupParamSchema.safeParse({ id: '6f1c2b8e-4d3a-4f5b-9c7d-1e2f3a4b5c6d' }).success).toBe(
+      true,
+    );
   });
 });

@@ -1,9 +1,8 @@
-import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccountButton } from '@site/components/atoms/account/AccountButton';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
-import { ParchmentPanel } from '@site/components/atoms/ParchmentPanel';
+import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
 import { PlayerBadge } from '@site/components/molecules/account/PlayerBadge';
 import { type EmailDelivery, useMe } from '@site/lib/account/account.queries';
 import { type AccountPanel, readAccountLink, selectAccountView } from './account-view.core';
@@ -92,25 +91,13 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   } as const;
 
   return (
-    <main className="bg-table text-ink flex min-h-dvh flex-col items-center p-4 sm:justify-center sm:p-8">
-      <ParchmentPanel>
-        <header className="flex items-center gap-2">
-          <button
-            type="button"
-            className="-ml-2 flex size-11 items-center justify-center"
-            aria-label={t('back')}
-            onClick={onBack}
-          >
-            <ArrowLeft aria-hidden="true" className="size-6" />
-          </button>
-          <h1 className="font-display text-2xl">{t('title')}</h1>
-        </header>
-        {player === null ? null : (
-          <PlayerBadge nickname={player.nickname} colour={player.colour} isGuest={player.isGuest} />
-        )}
-        {isGuest ? <p className="text-muted text-left text-sm">{t('guest.explanation')}</p> : null}
-        <div className="flex flex-col gap-3 text-left">{VIEW_BODY[view]}</div>
-      </ParchmentPanel>
-    </main>
+    <div className="flex flex-col gap-3 px-2 pb-4 sm:mx-auto sm:w-full sm:max-w-md">
+      <ScreenHeader title={t('title')} backLabel={t('back')} onBack={onBack} />
+      {player === null ? null : (
+        <PlayerBadge nickname={player.nickname} colour={player.colour} isGuest={player.isGuest} />
+      )}
+      {isGuest ? <p className="text-muted text-left text-sm">{t('guest.explanation')}</p> : null}
+      <div className="flex flex-col gap-3 text-left">{VIEW_BODY[view]}</div>
+    </div>
   );
 }

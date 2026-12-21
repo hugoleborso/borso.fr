@@ -6,7 +6,7 @@ export {
   authSigningSecretTable,
   authVerificationTable,
 } from '@borso/shared/account-handling/account-handling-schema';
-export { authUserTable } from '../accounts/accounts.schema';
+export { accountAttemptTable, authUserTable } from '../accounts/accounts.schema';
 export { gameActionTable, gameTable, seatTable } from '../games/games.schema';
 export { friendGroupMemberTable, friendGroupTable } from '../groups/groups.schema';
 export { seatAbsenceTable, socketConnectionTable } from '../realtime/realtime.schema';

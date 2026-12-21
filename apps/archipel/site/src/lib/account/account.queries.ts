@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type InferRequestType, type InferResponseType } from 'hono/client';
-import { api, refuseUnlessAccepted } from './account-api.client';
+import { api, refuseUnlessAccepted } from '../api.client';
+import { saveProfile } from '../device-profile.store';
 import { createPasskeyOnDevice, presentPasskeyOnDevice } from './passkey.adapter';
 
 const signUpRoute = api.api.accounts['sign-up'].$post;
@@ -23,6 +24,11 @@ export const accountKeys = {
   config: () => [...accountKeys.all, 'config'] as const,
 };
 
+function keepNickname(player: PlayerView | null): void {
+  if (player === null || player.nickname === '') return;
+  saveProfile({ nickname: player.nickname });
+}
+
 // @FollowsBlueprint query-module
 export function useMe() {
   return useQuery({
@@ -30,8 +36,9 @@ export function useMe() {
     queryFn: async () => {
       const response = await api.api.me.$get();
       await refuseUnlessAccepted(response);
-      const body = await response.json();
-      return body.player;
+      const { player } = await response.json();
+      keepNickname(player);
+      return player;
     },
   });
 }
@@ -51,6 +58,7 @@ export function useAccountConfig() {
 function useWritePlayer() {
   const queryClient = useQueryClient();
   return (player: PlayerView | null) => {
+    keepNickname(player);
     queryClient.setQueryData(accountKeys.me(), player);
   };
 }

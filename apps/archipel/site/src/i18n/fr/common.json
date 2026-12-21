@@ -13,5 +13,25 @@
     "developmentCard": "Carte de développement",
     "blocker": "Voleur",
     "knight": "Chevalier"
+  },
+  "nav": {
+    "label": "Navigation",
+    "home": "accueil",
+    "groups": "groupes",
+    "history": "historique",
+    "settings": "réglages"
+  },
+  "settings": {
+    "title": "Réglages",
+    "back": "Retour",
+    "language": "Langue",
+    "languageName": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "account": "Compte",
+    "credits": "Crédits",
+    "gameIcons": "game-icons.net · CC BY 3.0",
+    "lucide": "Lucide · ISC"
   }
 }

@@ -1,7 +1,4 @@
-export const JOIN_CODE_LENGTH = 5;
-export const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-const CHARACTERS_OUTSIDE_A_JOIN_CODE = /[^A-Z0-9]/gu;
+import { JOIN_CODE_ALPHABET, JOIN_CODE_LENGTH } from '@domain/join-code.core';
 
 // @FollowsBlueprint utils-code-from-an-injected-draw
 export function buildJoinCode(draw: () => number): string {
@@ -11,8 +8,4 @@ export function buildJoinCode(draw: () => number): string {
     code += JOIN_CODE_ALPHABET.charAt(index);
   }
   return code;
-}
-
-export function normalizeJoinCode(raw: string): string {
-  return raw.toUpperCase().replaceAll(CHARACTERS_OUTSIDE_A_JOIN_CODE, '');
 }

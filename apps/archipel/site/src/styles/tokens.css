@@ -113,6 +113,100 @@
     inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 0 var(--color-parchment-drop),
     0 4px 8px rgb(40 20 4 / 0.35);
   --shadow-frame: 0 3px 0 #3e2410, 0 6px 14px rgb(40 20 4 / 0.45);
+  --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 3px 0 var(--color-parchment-drop);
+  --shadow-button-go: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 3px 0 var(--color-yes-edge);
+  --shadow-button-stop: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 3px 0 var(--color-no-edge);
+  --shadow-card: 0 2px 0 rgb(60 36 14 / 0.55);
+  --shadow-sheet: 0 -6px 18px rgb(40 20 4 / 0.35);
+
+  --color-paper: #eadbb8;
+  --color-paper-light: #f1e4c6;
+  --color-paper-deep: #e4d2aa;
+  --color-paper-row: #dccaa3;
+  --color-card-wood: #3f8a3a;
+  --color-card-brick: #d9683a;
+  --color-card-wheat: #e8b93a;
+  --color-card-wool: #8cc152;
+  --color-card-ore: #8e9db3;
+  --color-card-development: #6a4fb3;
+  --color-card-back: #2c4f9e;
+
+  --animate-enter-forward: enter-forward 220ms ease-out both;
+  --animate-enter-backward: enter-backward 220ms ease-out both;
+  --animate-sheet-up: sheet-up 200ms ease-out both;
+  --animate-shake: shake 380ms ease-in-out both;
+  --animate-pop: pop 260ms ease-out both;
+
+  @keyframes enter-forward {
+    from {
+      transform: translateX(28%);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  @keyframes enter-backward {
+    from {
+      transform: translateX(-28%);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes shake {
+    0%,
+    100% {
+      transform: none;
+    }
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+
+  @keyframes pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+
+@utility bg-paper {
+  background-color: var(--color-paper);
+  background-image:
+    repeating-linear-gradient(0deg, rgb(122 85 48 / 0) 0 23px, rgb(122 85 48 / 0.05) 23px 24px),
+    radial-gradient(120% 80% at 50% 30%, var(--color-paper-light) 0%, var(--color-paper-deep) 100%);
+}
+
+@utility pressable {
+  transition: transform 80ms ease-out;
+  &:active:not(:disabled) {
+    transform: translateY(2px);
+  }
 }
 
 @utility bg-table {
@@ -184,5 +278,14 @@
   button {
     font: inherit;
     color: inherit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
   }
 }

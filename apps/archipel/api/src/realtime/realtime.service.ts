@@ -1,3 +1,4 @@
+import type { ActionRecord } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
 import type {
@@ -6,10 +7,12 @@ import type {
   SeatAbsence,
   TableSeat,
 } from '@domain/views/live-message.types';
+import { buildLogView } from '@domain/views/record-view.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { postToConnection } from './broadcast.adapter';
 import { resolveConnectionPoster } from './connection-poster.setup';
 import {
+  countSpectators,
   listConnectedSeats,
   selectConnectionViewer,
   selectLeavingSeat,
@@ -78,13 +81,21 @@ export async function readPresenceOf(gameCode: string): Promise<TablePresence> {
 }
 
 // @FollowsBlueprint service-orchestration
-export async function broadcastGame(gameCode: string, state: GameState): Promise<void> {
+export async function broadcastGame(
+  gameCode: string,
+  state: GameState,
+  records: readonly ActionRecord[],
+): Promise<void> {
   const connections = await listOpenConnections(gameCode);
   const connectedSeats = listConnectedSeats(connections);
-  await deliver(connections, (connection) => ({
-    kind: 'view',
-    view: buildSeatView(state, selectConnectionViewer(connection.seatIndex), connectedSeats),
-  }));
+  await deliver(connections, (connection) => {
+    const viewer = selectConnectionViewer(connection.seatIndex);
+    return {
+      kind: 'view',
+      view: buildSeatView(state, viewer, connectedSeats),
+      records: buildLogView(records, viewer),
+    };
+  });
 }
 
 export async function broadcastTable(gameCode: string, table: readonly TableSeat[]): Promise<void> {
@@ -98,7 +109,12 @@ export async function broadcastPresence(gameCode: string): Promise<void> {
     findTableFacts(gameCode),
   ]);
   if (table === null) return;
-  const message: LiveMessage = { kind: 'presence', ...presence, hostSeat: table.hostSeat };
+  const message: LiveMessage = {
+    kind: 'presence',
+    ...presence,
+    hostSeat: table.hostSeat,
+    spectatorCount: countSpectators(connections),
+  };
   await deliver(connections, () => message);
 }
 

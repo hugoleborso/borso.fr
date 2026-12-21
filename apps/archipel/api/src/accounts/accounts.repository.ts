@@ -4,7 +4,7 @@ import { type Database, getDatabase } from '../database/client';
 import { authAccountTable, authPasskeyTable } from '../database/schema';
 import { seatTable } from '../games/games.schema';
 import { friendGroupMemberTable } from '../groups/groups.schema';
-import { authUserTable } from './accounts.schema';
+import { accountAttemptTable, authUserTable } from './accounts.schema';
 
 export interface PlayerRow {
   readonly id: string;
@@ -112,4 +112,34 @@ export async function movePlayerRecords(link: PlayerLink): Promise<void> {
       ),
     );
   });
+}
+
+export interface AttemptBucketRow {
+  readonly count: number;
+  readonly windowStartedAt: Date;
+}
+
+// @FollowsBlueprint repository-atomic-counter
+export async function countAccountAttempt(
+  bucketKey: string,
+  now: Date,
+  windowFloor: Date,
+): Promise<AttemptBucketRow> {
+  const isWindowOver = sql`${accountAttemptTable.windowStartedAt} <= ${windowFloor.toISOString()}::timestamptz`;
+  const [row] = await getDatabase()
+    .insert(accountAttemptTable)
+    .values({ bucketKey, count: 1, windowStartedAt: now })
+    .onConflictDoUpdate({
+      target: accountAttemptTable.bucketKey,
+      set: {
+        count: sql`CASE WHEN ${isWindowOver} THEN 1 ELSE ${accountAttemptTable.count} + 1 END`,
+        windowStartedAt: sql`CASE WHEN ${isWindowOver} THEN ${now.toISOString()}::timestamptz ELSE ${accountAttemptTable.windowStartedAt} END`,
+      },
+    })
+    .returning({
+      count: accountAttemptTable.count,
+      windowStartedAt: accountAttemptTable.windowStartedAt,
+    });
+  if (row === undefined) throw new Error('account_attempt upsert returned no row');
+  return row;
 }

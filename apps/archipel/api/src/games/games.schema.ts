@@ -8,8 +8,12 @@ import {
   MAP_LAYOUTS,
   MODES,
   PLAYER_COLOURS,
+  POINT_TARGET_BOUNDS,
+  RUSH_CLOCK_BOUNDS,
+  SEAT_COUNT_BOUNDS,
   SEAT_KINDS,
   type SeatCount,
+  TURN_TIMER_BOUNDS,
 } from '@domain/game-settings.types';
 import { GAME_STATUSES } from '@domain/game-state.types';
 import { z } from 'zod';
@@ -53,7 +57,7 @@ export const seatTable = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.gameCode, table.seatIndex] }),
-    index('seat_player_id_idx').on(table.playerId),
+    index('seat_player_id_claimed_at_idx').on(table.playerId, table.claimedAt),
   ],
 );
 
@@ -71,22 +75,14 @@ export const gameActionTable = pgTable(
   (table) => [primaryKey({ columns: [table.gameCode, table.revision] })],
 );
 
-export const MINIMUM_POINT_TARGET = 3;
-export const MAXIMUM_POINT_TARGET = 20;
-export const MINIMUM_RUSH_CLOCK_SECONDS = 20;
-export const MAXIMUM_RUSH_CLOCK_SECONDS = 45;
-export const MINIMUM_TURN_TIMER_SECONDS = 30;
-export const MAXIMUM_TURN_TIMER_SECONDS = 600;
 export const MAXIMUM_NICKNAME_LENGTH = 24;
-export const MINIMUM_SEAT_COUNT = 2;
-export const MAXIMUM_SEAT_COUNT = 6;
 
-const seatCountSchema = z.custom<SeatCount>(
+export const seatCountSchema = z.custom<SeatCount>(
   (value) =>
     typeof value === 'number' &&
     Number.isInteger(value) &&
-    value >= MINIMUM_SEAT_COUNT &&
-    value <= MAXIMUM_SEAT_COUNT,
+    value >= SEAT_COUNT_BOUNDS.minimum &&
+    value <= SEAT_COUNT_BOUNDS.maximum,
 );
 
 export const lobbySettingsSchema = z.object({
@@ -94,18 +90,14 @@ export const lobbySettingsSchema = z.object({
   expansions: z.array(z.enum(EXPANSIONS)).refine((list) => new Set(list).size === list.length),
   dice: z.enum(DICE_KINDS),
   mapLayout: z.enum(MAP_LAYOUTS),
-  pointTarget: z.number().int().min(MINIMUM_POINT_TARGET).max(MAXIMUM_POINT_TARGET),
+  pointTarget: z.number().int().min(POINT_TARGET_BOUNDS.minimum).max(POINT_TARGET_BOUNDS.maximum),
   friendlyBlocker: z.boolean(),
-  rushClockSeconds: z
-    .number()
-    .int()
-    .min(MINIMUM_RUSH_CLOCK_SECONDS)
-    .max(MAXIMUM_RUSH_CLOCK_SECONDS),
+  rushClockSeconds: z.number().int().min(RUSH_CLOCK_BOUNDS.minimum).max(RUSH_CLOCK_BOUNDS.maximum),
   turnTimerSeconds: z
     .number()
     .int()
-    .min(MINIMUM_TURN_TIMER_SECONDS)
-    .max(MAXIMUM_TURN_TIMER_SECONDS)
+    .min(TURN_TIMER_BOUNDS.minimum)
+    .max(TURN_TIMER_BOUNDS.maximum)
     .nullable(),
   seatCount: seatCountSchema,
 });

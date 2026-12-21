@@ -5,6 +5,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { actorSchema, outcomeSchema, recordEntrySchema } from '../play/play.schema';
 import type { StoredGame } from './game-answer.core';
+import { friendGroupMemberTable } from '../groups/groups.schema';
 import { gameActionTable, gameTable, seatTable, storedSettingsSchema } from './games.schema';
 
 export type GameRow = typeof gameTable.$inferSelect;
@@ -50,6 +51,7 @@ export interface GameToCreate {
   readonly snapshot: string;
   readonly hostSeat: SeatIndex;
   readonly createdAt: Date;
+  readonly groupId: string | null;
 }
 
 // @FollowsBlueprint repository-write-refused-by-the-primary-key
@@ -67,6 +69,7 @@ export async function insertGameUnlessCodeTaken(
       revision: 0,
       snapshot: game.snapshot,
       hostSeat: game.hostSeat,
+      groupId: game.groupId,
       createdAt: game.createdAt,
     })
     .onConflictDoNothing()
@@ -81,6 +84,33 @@ export async function findGame(
 ): Promise<StoredGame | null> {
   const [row] = await executor.select().from(gameTable).where(eq(gameTable.code, code)).limit(1);
   return row === undefined ? null : rowToGame(row);
+}
+
+export async function findGameGroupId(
+  executor: DatabaseExecutor,
+  code: string,
+): Promise<string | null> {
+  const [row] = await executor
+    .select({ groupId: gameTable.groupId })
+    .from(gameTable)
+    .where(eq(gameTable.code, code))
+    .limit(1);
+  return row?.groupId ?? null;
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
+export async function joinGroupOfGame(
+  executor: DatabaseExecutor,
+  code: string,
+  playerId: string,
+  now: Date,
+): Promise<void> {
+  const groupId = await findGameGroupId(executor, code);
+  if (groupId === null) return;
+  await executor
+    .insert(friendGroupMemberTable)
+    .values({ groupId, playerId, joinedAt: now })
+    .onConflictDoNothing();
 }
 
 export async function didClaimRematch(

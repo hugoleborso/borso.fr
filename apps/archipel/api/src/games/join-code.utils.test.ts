@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildJoinCode,
-  JOIN_CODE_ALPHABET,
-  JOIN_CODE_LENGTH,
-  normalizeJoinCode,
-} from './join-code.utils';
+import { JOIN_CODE_ALPHABET, JOIN_CODE_LENGTH } from '@domain/join-code.core';
+import { buildJoinCode } from './join-code.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('buildJoinCode', () => {
@@ -27,18 +23,5 @@ describe('buildJoinCode', () => {
     });
     expect(code).toHaveLength(JOIN_CODE_LENGTH);
     expect(new Set(code).size).toBeGreaterThan(1);
-  });
-
-  it('leaves out the characters a person reads back wrongly', () => {
-    expect(JOIN_CODE_ALPHABET).not.toContain('I');
-    expect(JOIN_CODE_ALPHABET).not.toContain('O');
-    expect(JOIN_CODE_ALPHABET).not.toContain('0');
-    expect(JOIN_CODE_ALPHABET).not.toContain('1');
-  });
-});
-
-describe('normalizeJoinCode', () => {
-  it('reads a code typed in lower case with spaces and dashes as the stored code', () => {
-    expect(normalizeJoinCode(' ab-c 2d ')).toBe('ABC2D');
   });
 });

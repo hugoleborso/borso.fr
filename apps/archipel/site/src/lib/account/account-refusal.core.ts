@@ -1,25 +1,4 @@
-import { z } from 'zod';
-
-export const UNKNOWN_FAILURE_CODE = 'unexpected-failure';
-
-const failureSchema = z.object({ error: z.string() });
-
-export class ApiError extends Error {
-  override readonly name = 'ApiError';
-  readonly status: number;
-  readonly code: string;
-  constructor(status: number, code: string) {
-    super(code);
-    this.status = status;
-    this.code = code;
-  }
-}
-
-// @FollowsBlueprint core-failure-code-from-an-untrusted-body
-export function readFailureCode(body: unknown): string {
-  const failure = failureSchema.safeParse(body);
-  return failure.success ? failure.data.error : UNKNOWN_FAILURE_CODE;
-}
+import { ApiError } from '../api-failure.core';
 
 export type AccountRefusalKey =
   | 'refusal.sign-in-refused'
@@ -29,6 +8,7 @@ export type AccountRefusalKey =
   | 'refusal.passkey-cancelled'
   | 'refusal.google-unavailable'
   | 'refusal.session-required'
+  | 'refusal.too-many-attempts'
   | 'refusal.invalid-input'
   | 'refusal.unexpected';
 
@@ -39,6 +19,7 @@ const KEY_BY_CODE: ReadonlyMap<string, AccountRefusalKey> = new Map<string, Acco
   ['passkey-refused', 'refusal.passkey-refused'],
   ['google-unavailable', 'refusal.google-unavailable'],
   ['session-required', 'refusal.session-required'],
+  ['too-many-attempts', 'refusal.too-many-attempts'],
   ['invalid-input', 'refusal.invalid-input'],
 ]);
 

@@ -1,0 +1,68 @@
+import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
+import { readOwnWinningPoints } from '@site/lib/history/history-format.utils';
+import { selectRowStatusKey } from '@site/lib/history/history-keys.core';
+import type { HistoryEntry } from '@site/lib/history/history.queries';
+import { ChevronRight, Crown, Timer, Zap } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { SeatStack } from './SeatStack';
+
+interface HistoryRowProps {
+  readonly entry: HistoryEntry;
+  readonly moment: string;
+  readonly onOpen: () => void;
+}
+
+// @FollowsBlueprint molecule-presentational
+export function HistoryRow({ entry, moment, onOpen }: HistoryRowProps) {
+  const { t } = useTranslation('history');
+  const winner = entry.seats.find((seat) => seat.seat === entry.winner) ?? null;
+  const ownWinningPoints = readOwnWinningPoints(entry);
+  const botName = t('bot');
+  const ModeIcon = entry.mode === 'rush' ? Zap : Timer;
+  return (
+    <li>
+      <button
+        type="button"
+        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-16 w-full items-center gap-2 border-[1.5px] px-2.5 py-2 text-left"
+        aria-label={t('row.open', { moment })}
+        onClick={onOpen}
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-display truncate text-base">{moment}</span>
+          <span className="text-ink-soft flex items-center gap-1 text-sm">
+            <ModeIcon aria-hidden="true" className="size-4 shrink-0" />
+            {t(selectRowStatusKey(entry.status, entry.mode))}
+          </span>
+        </span>
+        <SeatStack
+          seats={entry.seats.map((seat) => ({
+            key: String(seat.seat),
+            nickname: seat.nickname,
+            colour: seat.colour,
+            isBot: seat.kind === 'bot',
+          }))}
+        />
+        {winner === null ? null : (
+          <span
+            className="flex shrink-0 items-center gap-1"
+            aria-label={t('row.winner', { name: winner.nickname || botName })}
+          >
+            <Crown aria-hidden="true" className="text-gold-deep size-4" />
+            <SeatDisc
+              nickname={winner.nickname}
+              colour={winner.colour}
+              isBot={winner.kind === 'bot'}
+              size="small"
+            />
+          </span>
+        )}
+        {ownWinningPoints === null ? null : (
+          <span className="bg-gold text-gold-ink font-display flex size-7 shrink-0 items-center justify-center rounded-full text-sm">
+            {ownWinningPoints}
+          </span>
+        )}
+        <ChevronRight aria-hidden="true" className="text-ink size-5 shrink-0" />
+      </button>
+    </li>
+  );
+}

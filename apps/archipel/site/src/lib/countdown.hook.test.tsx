@@ -1,0 +1,79 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useCountdown } from './countdown.hook';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const NOW = Date.parse('2026-12-21T10:00:00.000Z');
+
+function ClockProbe({ deadline }: { readonly deadline: string | null }) {
+  return <output>{useCountdown(deadline) ?? 'none'}</output>;
+}
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mountClock(deadline: string | null): void {
+  act(() => {
+    stage.root?.render(<ClockProbe deadline={deadline} />);
+  });
+}
+
+function readClock(): string | null | undefined {
+  return document.querySelector('output')?.textContent;
+}
+
+async function advance(milliseconds: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds);
+  });
+}
+
+// @FollowsBlueprint test-hook-probe
+describe('useCountdown', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const container = document.createElement('div');
+    document.body.append(container);
+    stage.container = container;
+    stage.root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => stage.root?.unmount());
+    stage.container?.remove();
+    vi.useRealTimers();
+  });
+
+  it('shows nothing without a deadline', () => {
+    mountClock(null);
+    expect(readClock()).toBe('none');
+  });
+
+  it('counts the seconds down as the clock moves', async () => {
+    mountClock('2026-12-21T10:01:30.000Z');
+    expect(readClock()).toBe('1:30');
+    await advance(499);
+    expect(readClock()).toBe('1:30');
+    await advance(1);
+    expect(readClock()).toBe('1:30');
+    await advance(500);
+    expect(readClock()).toBe('1:29');
+    await advance(29_000);
+    expect(readClock()).toBe('1:00');
+  });
+
+  it('stops ticking once the clock leaves the screen', () => {
+    mountClock('2026-12-21T10:01:30.000Z');
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => stage.root?.render(null));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

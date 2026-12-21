@@ -24,7 +24,7 @@ import {
   type SeatRow,
   didAppendRecord as appendRecordIfRevisionFree,
 } from './games.repository';
-import { normalizeJoinCode } from './join-code.utils';
+import { normalizeJoinCode } from '@domain/join-code.core';
 import { hashPlayerToken } from './player-token.utils';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
@@ -87,7 +87,7 @@ export async function publishLobby(loaded: LoadedGame): Promise<void> {
     async (executor) => await listSeats(executor, loaded.game.code),
   );
   await broadcastTable(loaded.game.code, buildTable(seats));
-  await broadcastGame(loaded.game.code, loaded.state);
+  await broadcastGame(loaded.game.code, loaded.state, []);
 }
 
 export async function readGame(code: string, token: string | null): Promise<GameAnswer> {

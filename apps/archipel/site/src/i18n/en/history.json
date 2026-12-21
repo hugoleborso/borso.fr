@@ -1,1 +1,96 @@
-{}
+{
+  "title": "History",
+  "back": "Back",
+  "bot": "Bot",
+  "loading": "Loading…",
+  "failed": "Your games could not be loaded.",
+  "retry": "Try again",
+  "empty": "No games yet. Your next game will show up here.",
+  "more": "Show more games",
+  "filter": {
+    "label": "Filter by mode, now: {{mode}}",
+    "all": "All modes",
+    "classic": "Classic",
+    "rush": "Rush"
+  },
+  "tabs": {
+    "label": "Which games to show",
+    "all": "All",
+    "groups": "Groups",
+    "solo": "Solo"
+  },
+  "mode": {
+    "classic": "Classic",
+    "rush": "Rush"
+  },
+  "status": {
+    "lobby": "Waiting for players",
+    "live": "In progress"
+  },
+  "moment": {
+    "today": "Today · {{hours}}:{{minutes}}",
+    "yesterday": "Yesterday · {{hours}}:{{minutes}}"
+  },
+  "row": {
+    "open": "Open the game of {{moment}}",
+    "winner": "Winner: {{name}}"
+  },
+  "summary": {
+    "title": "Summary",
+    "makeGroup": "Make a group with this table",
+    "noWinner": "No winner",
+    "winner_one": "{{name}} · {{count}} point",
+    "winner_other": "{{name}} · {{count}} points",
+    "keyMoments": "Key moments",
+    "turn": "T {{turn}}",
+    "moment": {
+      "longest-road": "takes the longest road",
+      "largest-army": "takes the largest army",
+      "victory": "wins the game"
+    },
+    "statistics": "Stats",
+    "replay": "Replay"
+  },
+  "stats": {
+    "title": "Statistics",
+    "failed": "The statistics of this game could not be loaded.",
+    "tabs": "Which statistics to show",
+    "tab": {
+      "dice": "Dice",
+      "cards": "Cards",
+      "time": "Time"
+    },
+    "rolls_one": "{{count}} roll",
+    "rolls_other": "{{count}} rolls",
+    "expected": "expected",
+    "histogram": "How often each total came up",
+    "bar_one": "{{sum}}: came up {{count}} time",
+    "bar_other": "{{sum}}: came up {{count}} times",
+    "received": "Resources received",
+    "resource": {
+      "wood": "Wood",
+      "brick": "Brick",
+      "wheat": "Wheat",
+      "wool": "Wool",
+      "ore": "Ore"
+    },
+    "exchanges": "Cards lost and trades",
+    "lostToBlocker": "stolen by the robber",
+    "lostToDiscard": "discarded",
+    "tradesWithPlayers": "trades between players",
+    "tradesWithBank": "trades with the bank",
+    "awards": "Awards",
+    "award": {
+      "longest-road": "Longest road",
+      "largest-army": "Largest army",
+      "none": "Nobody",
+      "size_one": "{{count}}",
+      "size_other": "{{count}}"
+    },
+    "turns_one": "{{count}} turn",
+    "turns_other": "{{count}} turns",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "pointsOverTime": "Each player's points over the turns"
+  }
+}

@@ -1,0 +1,218 @@
+import {
+  selectBotLabelKey,
+  selectColourLabelKey,
+  selectModeLabelKey,
+  selectShareOutcomeLabelKey,
+  type ShareOutcome,
+} from '@site/lib/game-labels.core';
+import { ColourDisc } from '@site/components/atoms/ColourDisc';
+import { GameIcon } from '@site/components/atoms/GameIcon';
+import { SheetPanel } from '@site/components/atoms/SheetPanel';
+import { TableButton } from '@site/components/atoms/TableButton';
+import { TableCard } from '@site/components/atoms/TableCard';
+import { ColourChoice } from '@site/components/molecules/ColourChoice';
+import { IconButton } from '@site/components/molecules/IconButton';
+import { LobbySeatRow } from '@site/components/molecules/LobbySeatRow';
+import { SeatsEditor } from '@site/components/organisms/SeatsEditor';
+import type { GameCache } from '@site/lib/game-cache.core';
+import {
+  canRemoveLobbySeat,
+  composeLobbyChange,
+  draftFromLobby,
+  type GameDraft,
+  listHumanGuestIndexes,
+} from '@site/lib/game-draft.core';
+import { composeInvitationLink, formatJoinCode } from '@site/lib/invitation.core';
+import {
+  canStartGame,
+  countSeated,
+  listTakenColours,
+  type LobbySeat,
+  projectLobbySeats,
+  selectViewerSeat,
+} from '@site/lib/lobby-screen.core';
+import { goBack } from '@site/lib/navigation.store';
+import { useChangeLobby, useStartGame } from '@site/lib/queries/game.queries';
+import { copyToClipboard, shareLink } from '@site/lib/share.adapter';
+import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+interface LobbyScreenProps {
+  readonly cache: GameCache;
+  readonly token: string;
+}
+
+const HOST_SEATS = 1;
+
+const MODE_CONCEPT = { classic: 'ui.mode-classic', rush: 'ui.mode-rush' } as const;
+
+// @FollowsBlueprint organism-screen-that-cannot-scroll
+export function LobbyScreen({ cache, token }: LobbyScreenProps) {
+  const { t } = useTranslation('lobby');
+  const { t: translateGame } = useTranslation('game');
+  const changeLobby = useChangeLobby(cache.code, token);
+  const startGame = useStartGame(cache.code, token);
+  const [botDraft, setBotDraft] = useState<GameDraft | null>(null);
+  const [isColourOpen, setIsColourOpen] = useState(false);
+  const [shared, setShared] = useState<ShareOutcome | null>(null);
+  const own = selectViewerSeat(cache);
+  const isHost = own === cache.hostSeat;
+  const seats = projectLobbySeats(cache);
+  const { settings } = cache.view;
+  const link = composeInvitationLink(window.location.origin, cache.code);
+  const humanIndexes = listHumanGuestIndexes(cache.table);
+  const ownColour = cache.table.find((entry) => entry.seat === own)?.colour ?? null;
+
+  const readSeatName = (seat: LobbySeat) => {
+    if (seat.presence === 'open') return t('waiting');
+    return seat.botLevel === null ? seat.nickname : translateGame(selectBotLabelKey(seat.botLevel));
+  };
+  const share = async () => setShared(await shareLink({ title: t('share.title'), url: link }));
+  const copy = async () => setShared(await copyToClipboard(cache.code));
+
+  return (
+    <div className="bg-paper flex h-full flex-col gap-2 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
+      <header className="flex min-h-14 shrink-0 items-center gap-3">
+        <IconButton concept="ui.back" label={t('back')} onPress={() => goBack({ name: 'home' })} />
+        <h1 className="font-display min-w-0 flex-1 truncate text-2xl">{t('title')}</h1>
+        <span className="bg-parchment rounded-panel shadow-button flex min-h-11 items-center gap-1.5 px-3 text-sm">
+          <GameIcon concept={MODE_CONCEPT[settings.mode]} size={16} />
+          {t('modeAndTarget', {
+            mode: t(selectModeLabelKey(settings.mode)),
+            points: settings.pointTarget,
+          })}
+        </span>
+      </header>
+      <TableCard isHighlighted>
+        <p className="font-display text-center text-5xl tracking-wider" aria-label={t('code')}>
+          {formatJoinCode(cache.code)}
+        </p>
+        {isHost ? (
+          <TableButton tone="go" size="wide" onPress={() => void share()}>
+            <GameIcon concept="ui.share" size={20} />
+            {t('share.button')}
+          </TableButton>
+        ) : (
+          <TableButton tone="plain" size="wide" onPress={() => void copy()}>
+            <GameIcon concept="ui.copy" size={20} />
+            {t('copy')}
+          </TableButton>
+        )}
+        {shared === null ? null : (
+          <p className="text-ink-soft text-center text-sm" role="status">
+            {t(selectShareOutcomeLabelKey(shared))}
+          </p>
+        )}
+      </TableCard>
+      <h2 className="text-ink-soft text-sm">
+        {t('players', { seated: countSeated(cache), total: settings.seatCount })}
+      </h2>
+      <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+        {seats.map((seat) => (
+          <LobbySeatRow
+            key={seat.seat}
+            name={readSeatName(seat)}
+            colour={seat.colour}
+            botLevel={seat.botLevel}
+            isHost={seat.isHost}
+            isOwn={seat.isOwn}
+            presence={seat.presence}
+          />
+        ))}
+      </ul>
+      {startGame.isError || changeLobby.isError ? (
+        <p className="text-no text-sm">{t('failed')}</p>
+      ) : null}
+      <div className="flex shrink-0 gap-2">
+        {isHost ? (
+          <TableButton
+            tone="plain"
+            size="wide"
+            className="max-w-36"
+            onPress={() => setBotDraft(draftFromLobby(settings, cache.table))}
+          >
+            <GameIcon concept="marker.bot" size={20} />
+            {t('bots')}
+          </TableButton>
+        ) : (
+          <IconButton
+            concept="ui.leave"
+            label={t('leave')}
+            size="square"
+            onPress={() => goBack({ name: 'home' })}
+          />
+        )}
+        {ownColour === null ? null : (
+          <button
+            type="button"
+            aria-label={t('join.colour')}
+            onClick={() => setIsColourOpen(true)}
+            className="pressable bg-parchment rounded-panel shadow-button flex h-14 w-14 shrink-0 items-center justify-center"
+          >
+            <ColourDisc
+              fill={paintPlayerColour(ownColour).body}
+              ink={paintPlayerColour(ownColour).ink}
+              size={34}
+            />
+          </button>
+        )}
+        {isHost ? (
+          <TableButton
+            tone="go"
+            size="wide"
+            isDisabled={!canStartGame(cache) || startGame.isPending}
+            onPress={() => startGame.mutate()}
+          >
+            <GameIcon concept="ui.start" size={22} />
+            {t('start')}
+          </TableButton>
+        ) : (
+          <TableButton tone="plain" size="wide" isDisabled>
+            <GameIcon concept="ui.waiting" size={20} />
+            {t('waitingHost')}
+          </TableButton>
+        )}
+      </div>
+      {botDraft === null ? null : (
+        <SheetPanel label={t('bots')} onDismiss={() => setBotDraft(null)}>
+          <SeatsEditor
+            draft={botDraft}
+            onChange={(change) => setBotDraft(change(botDraft))}
+            canRemoveAt={(index) => canRemoveLobbySeat(botDraft, index, humanIndexes)}
+            lockedSeats={humanIndexes.map((index) => ({
+              index,
+              name: cache.table.find((entry) => entry.seat === index + HOST_SEATS)?.nickname ?? '',
+            }))}
+          />
+          <TableButton
+            tone="go"
+            size="wide"
+            isDisabled={changeLobby.isPending}
+            onPress={() =>
+              changeLobby.mutate(composeLobbyChange(botDraft), {
+                onSuccess: () => setBotDraft(null),
+              })
+            }
+          >
+            <GameIcon concept="marker.accept" size={22} />
+            {t('save')}
+          </TableButton>
+        </SheetPanel>
+      )}
+      {isColourOpen ? (
+        <SheetPanel label={t('join.colour')} onDismiss={() => setIsColourOpen(false)}>
+          <ColourChoice
+            chosen={ownColour}
+            taken={listTakenColours(cache)}
+            label={t('join.colour')}
+            colourLabel={(colour) => t(selectColourLabelKey(colour))}
+            onChoose={(colour) =>
+              changeLobby.mutate({ colour }, { onSuccess: () => setIsColourOpen(false) })
+            }
+          />
+        </SheetPanel>
+      ) : null}
+    </div>
+  );
+}

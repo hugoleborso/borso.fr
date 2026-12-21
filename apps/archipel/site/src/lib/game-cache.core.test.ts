@@ -1,0 +1,248 @@
+import type { ActionRecord } from '@domain/action.types';
+import { describe, expect, it } from 'vitest';
+import type { GameAnswer } from './api.client';
+import {
+  appendRecords,
+  parseLiveMessage,
+  receiveAnswer,
+  receiveLiveMessage,
+  selectViewerColour,
+} from './game-cache.core';
+import { FIXTURE_TABLE, makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
+
+const CACHE = makeFixtureCache({ absences: [{ seat: 1, since: '2026-12-20T10:00:00.000Z' }] });
+
+function makeAnswer(revision: number): GameAnswer {
+  return {
+    code: CACHE.code,
+    status: 'live',
+    hostSeat: 0,
+    rematchCode: null,
+    table: FIXTURE_TABLE,
+    view: makeFixtureView({ revision, connectedSeats: [0, 3] }),
+    log: [],
+  };
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('receiveAnswer', () => {
+  it('fills an empty cache from the answer', () => {
+    expect(receiveAnswer(undefined, makeAnswer(1))).toMatchObject({
+      connectedSeats: [0, 3],
+      absences: [],
+    });
+  });
+
+  it('takes a newer answer and keeps the absences it does not carry', () => {
+    const next = receiveAnswer(CACHE, makeAnswer(CACHE.view.revision + 1));
+    expect(next.view.revision).toBe(CACHE.view.revision + 1);
+    expect(next.absences).toBe(CACHE.absences);
+  });
+
+  it('keeps the cache when the answer is older', () => {
+    expect(receiveAnswer(CACHE, makeAnswer(CACHE.view.revision - 1))).toBe(CACHE);
+  });
+
+  it('keeps the spectator count the answer does not carry', () => {
+    const watched = { ...CACHE, spectatorCount: 3 };
+    expect(receiveAnswer(watched, makeAnswer(CACHE.view.revision + 1)).spectatorCount).toBe(3);
+  });
+});
+
+describe('receiveLiveMessage', () => {
+  it('takes a newer view and reads the status from its phase', () => {
+    const revision = CACHE.view.revision + 1;
+    expect(
+      receiveLiveMessage(CACHE, {
+        kind: 'view',
+        view: makeFixtureView({ revision, phase: 'lobby' }),
+        records: [],
+      }).status,
+    ).toBe('lobby');
+    expect(
+      receiveLiveMessage(CACHE, {
+        kind: 'view',
+        view: makeFixtureView({ revision, phase: 'finished' }),
+        records: [],
+      }).status,
+    ).toBe('finished');
+    expect(
+      receiveLiveMessage(CACHE, {
+        kind: 'view',
+        view: makeFixtureView({ revision, phase: 'main', setup: null }),
+        records: [],
+      }).status,
+    ).toBe('live');
+  });
+
+  it('ignores an older view', () => {
+    expect(
+      receiveLiveMessage(CACHE, {
+        kind: 'view',
+        view: makeFixtureView({ revision: -1 }),
+        records: [],
+      }),
+    ).toBe(CACHE);
+  });
+
+  it('takes the table and the presence, and leaves a reaction to the screen', () => {
+    expect(receiveLiveMessage(CACHE, { kind: 'table', table: [] }).table).toEqual([]);
+    expect(
+      receiveLiveMessage(CACHE, {
+        kind: 'presence',
+        connectedSeats: [3],
+        absences: [],
+        hostSeat: 1,
+        spectatorCount: 2,
+      }),
+    ).toMatchObject({
+      connectedSeats: [3],
+      absences: [],
+      hostSeat: 1,
+    });
+    expect(receiveLiveMessage(CACHE, { kind: 'rematch', code: 'QW3RT' }).rematchCode).toBe('QW3RT');
+    expect(
+      receiveLiveMessage(CACHE, { kind: 'reaction', from: 1, reaction: 'cheer', target: null }),
+    ).toBe(CACHE);
+  });
+});
+
+describe('parseLiveMessage', () => {
+  it('reads each message kind the socket sends', () => {
+    expect(parseLiveMessage(JSON.stringify({ kind: 'table', table: FIXTURE_TABLE }))?.kind).toBe(
+      'table',
+    );
+    expect(
+      parseLiveMessage(JSON.stringify({ kind: 'reaction', from: null, reaction: 'wow', target: 2 }))
+        ?.kind,
+    ).toBe('reaction');
+    expect(parseLiveMessage(JSON.stringify({ kind: 'rematch', code: 'QW3RT' }))?.kind).toBe(
+      'rematch',
+    );
+    expect(
+      parseLiveMessage(
+        JSON.stringify({
+          kind: 'presence',
+          connectedSeats: [0],
+          absences: [],
+          hostSeat: 0,
+          spectatorCount: 0,
+        }),
+      )?.kind,
+    ).toBe('presence');
+    expect(
+      parseLiveMessage(JSON.stringify({ kind: 'view', view: makeFixtureView(), records: [] }))
+        ?.kind,
+    ).toBe('view');
+  });
+
+  it('refuses a view, a table seat or a record that lacks what the screen reads', () => {
+    const view = makeFixtureView();
+    const malformedViews = [
+      null,
+      5,
+      { phase: view.phase, legalActions: [] },
+      { revision: '1', phase: view.phase, legalActions: [] },
+      { revision: 1, legalActions: [] },
+      { revision: 1, phase: view.phase },
+    ];
+    for (const malformed of malformedViews) {
+      expect(
+        parseLiveMessage(JSON.stringify({ kind: 'view', view: malformed, records: [] })),
+      ).toBeNull();
+    }
+    for (const malformed of [null, 5, { colour: 'red' }, { seat: 0 }]) {
+      expect(parseLiveMessage(JSON.stringify({ kind: 'table', table: [malformed] }))).toBeNull();
+    }
+    for (const malformed of [null, 5, { action: { type: 'roll' } }, { revision: 1 }]) {
+      expect(
+        parseLiveMessage(JSON.stringify({ kind: 'view', view, records: [malformed] })),
+      ).toBeNull();
+    }
+  });
+
+  it('refuses what is not a known message', () => {
+    expect(parseLiveMessage('not json')).toBeNull();
+    expect(parseLiveMessage(new ArrayBuffer(2))).toBeNull();
+    expect(
+      parseLiveMessage(
+        JSON.stringify({ kind: 'reaction', from: null, reaction: 'shrug', target: null }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('selectViewerColour', () => {
+  it('reads the colour of the viewer seat', () => {
+    expect(selectViewerColour(makeFixtureCache({}, 1))).toBe('blue');
+    expect(selectViewerColour(makeFixtureCache({ table: [] }))).toBeNull();
+    expect(
+      selectViewerColour(makeFixtureCache({ view: makeFixtureView({}, { kind: 'spectator' }) })),
+    ).toBeNull();
+  });
+});
+
+describe('newest view wins at an equal revision', () => {
+  it('takes an answer or a pushed view of the same revision', () => {
+    const cache = makeFixtureCache();
+    const sameRevision: GameAnswer = {
+      code: cache.code,
+      status: 'live',
+      hostSeat: 0,
+      rematchCode: null,
+      table: FIXTURE_TABLE.slice(0, 2),
+      view: cache.view,
+      log: [],
+    };
+    expect(receiveAnswer(cache, sameRevision).table).toHaveLength(2);
+    const pushed = { ...cache.view, connectedSeats: [3] };
+    expect(
+      receiveLiveMessage(cache, { kind: 'view', view: pushed, records: [] }).connectedSeats,
+    ).toEqual([3]);
+  });
+
+  it('reads only a message sent as text', () => {
+    const presence = JSON.stringify({
+      kind: 'presence',
+      connectedSeats: [0],
+      absences: [],
+      hostSeat: 0,
+      spectatorCount: 0,
+    });
+    expect(parseLiveMessage([presence])).toBeNull();
+  });
+});
+
+function recordAt(revision: number): ActionRecord {
+  return {
+    revision,
+    actor: { kind: 'clock' },
+    action: { type: 'roll' },
+    outcome: null,
+    at: '2026-12-21T09:00:00.000Z',
+    revisionSeen: revision,
+  };
+}
+
+describe('appendRecords', () => {
+  it('appends the records that follow the log and skips those it holds', () => {
+    expect(
+      appendRecords([recordAt(1)], [recordAt(1), recordAt(2)]).map((record) => record.revision),
+    ).toEqual([1, 2]);
+    expect(appendRecords([], [recordAt(1)]).map((record) => record.revision)).toEqual([1]);
+  });
+
+  it('keeps the log when the pushed records leave a gap', () => {
+    const log = [recordAt(1)];
+    expect(appendRecords(log, [recordAt(3)])).toBe(log);
+    expect(appendRecords(log, [])).toBe(log);
+  });
+
+  it('appends the records a pushed view carries', () => {
+    const cache = makeFixtureCache({ log: [recordAt(1)] });
+    const view = makeFixtureView({ revision: cache.view.revision + 1 });
+    expect(
+      receiveLiveMessage(cache, { kind: 'view', view, records: [recordAt(2)] }).log,
+    ).toHaveLength(2);
+  });
+});

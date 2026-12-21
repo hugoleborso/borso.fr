@@ -14,6 +14,10 @@ export function listConnectedSeats(connections: readonly OpenConnection[]): Seat
   return [...new Set(seats)].toSorted((left, right) => left - right);
 }
 
+export function countSpectators(connections: readonly OpenConnection[]): number {
+  return connections.filter((connection) => connection.seatIndex === null).length;
+}
+
 export function selectConnectionViewer(seatIndex: SeatIndex | null): Viewer {
   return seatIndex === null ? { kind: 'spectator' } : { kind: 'seat', seat: seatIndex };
 }
