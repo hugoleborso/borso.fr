@@ -41,9 +41,13 @@ export function HomeScreen() {
     });
   };
   const code = normalizeJoinCode(typedCode ?? '');
+  const isCodeComplete = isCompleteJoinCode(code);
+  const joinTypedCode = () => {
+    if (isCodeComplete) navigateTo({ name: 'game', code });
+  };
 
   return (
-    <div className="flex h-full flex-col gap-3 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
+    <div className="relative flex h-full flex-col gap-3 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
       <header className="flex h-16 shrink-0 items-center gap-3">
         <GameIcon concept="marker.island-bonus" size={40} className="text-gold" />
         <h1 className="font-display flex-1 text-3xl">{t('title')}</h1>
@@ -129,24 +133,27 @@ export function HomeScreen() {
       {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
       {typedCode === null ? null : (
         <SheetPanel label={t('join')} onDismiss={() => setTypedCode(null)}>
-          <h2 className="text-title">{t('joinTitle')}</h2>
-          <TextField
-            value={code}
-            label={t('code')}
-            placeholder={t('codePlaceholder')}
-            onChange={setTypedCode}
-            maxLength={8}
-            isCode
-          />
-          <TableButton
-            tone="go"
-            size="wide"
-            isDisabled={!isCompleteJoinCode(code)}
-            onPress={() => navigateTo({ name: 'game', code })}
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              joinTypedCode();
+            }}
           >
-            <GameIcon concept="ui.join" size={22} />
-            {t('join')}
-          </TableButton>
+            <h2 className="text-title">{t('joinTitle')}</h2>
+            <TextField
+              value={code}
+              label={t('code')}
+              placeholder={t('codePlaceholder')}
+              onChange={setTypedCode}
+              maxLength={8}
+              isCode
+            />
+            <TableButton type="submit" tone="go" size="wide" isDisabled={!isCodeComplete}>
+              <GameIcon concept="ui.join" size={22} />
+              {t('join')}
+            </TableButton>
+          </form>
         </SheetPanel>
       )}
     </div>

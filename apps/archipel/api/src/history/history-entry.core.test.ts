@@ -42,11 +42,12 @@ function makeSeat(overrides: Partial<TableSeat> = {}): TableSeat {
     kind: 'human',
     nickname: 'Ada',
     colour: 'red',
+    botLevel: null,
     ...overrides,
   };
 }
 
-const PLAYED: PlayedSeat = { gameCode: 'ABCDE', seatIndex: 1, claimedAt: STARTED };
+const PLAYED: PlayedSeat = { gameCode: 'ABCDE', seatIndex: 1, playedAt: STARTED };
 
 // @FollowsBlueprint test-pure-unit
 describe('a history entry', () => {
@@ -78,7 +79,7 @@ describe('a history entry', () => {
       [PLAYED],
       [makeGame({ groupId: 'group-1' })],
       [
-        makeSeat({ seatIndex: 1, nickname: 'Bob', colour: 'blue' }),
+        makeSeat({ seatIndex: 1, kind: 'bot', nickname: '', colour: 'blue', botLevel: 'solid' }),
         makeSeat({ gameCode: 'OTHER', seatIndex: 0, nickname: 'Zoe' }),
         makeSeat(),
       ],
@@ -95,9 +96,9 @@ describe('a history entry', () => {
       ownSeat: 1,
       winner: FINISHED.winner,
     });
-    expect(entry?.seats.map((seat) => [seat.seat, seat.nickname])).toStrictEqual([
-      [0, 'Ada'],
-      [1, 'Bob'],
+    expect(entry?.seats.map((seat) => [seat.seat, seat.nickname, seat.botLevel])).toStrictEqual([
+      [0, 'Ada', null],
+      [1, '', 'solid'],
     ]);
     expect(entry?.seats.every((seat) => typeof seat.points === 'number')).toBe(true);
   });

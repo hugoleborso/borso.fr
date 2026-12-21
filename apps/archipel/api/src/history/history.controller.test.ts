@@ -3,7 +3,12 @@ import { z } from 'zod';
 import { Browser, readRefusal } from '../../../test/account-utils';
 import { truncateAllTables } from '../../../test/database-utils';
 import { hostAGame, request } from '../../../test/game-utils';
-import { finishTwoSeatGame, readHistoryPage, seatTwo } from '../../../test/history-utils';
+import {
+  finishSeatedGame,
+  finishTwoSeatGame,
+  readHistoryPage,
+  seatTwo,
+} from '../../../test/history-utils';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { HISTORY_PAGE_SIZE } from './history.service';
@@ -55,6 +60,15 @@ describe('history controller (back-e2e)', () => {
     ]);
     expect(last?.winner).not.toBeNull();
     expect(last?.seats.every((seat) => seat.points === 2)).toBe(true);
+  });
+
+  it('puts a game first once it finishes after a newer game was opened', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const older = await seatTwo(ada, bob);
+    const newer = await seatTwo(ada, bob);
+    await finishSeatedGame(older);
+    const page = await readHistoryPage(ada);
+    expect(page.games.map((game) => game.code)).toStrictEqual([older.code, newer.code]);
   });
 
   it('shows a player none of the games they did not sit in', async () => {

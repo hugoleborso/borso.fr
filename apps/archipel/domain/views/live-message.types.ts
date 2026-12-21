@@ -25,6 +25,7 @@ export interface TableSeat {
   readonly nickname: string;
   readonly colour: PlayerColour;
   readonly bot: BotProfile | null;
+  readonly isReady: boolean;
 }
 
 // @FollowsBlueprint domain-types-module

@@ -1,4 +1,10 @@
-import type { GameSettings, PlayerColour, SeatIndex, SeatKind } from '@domain/game-settings.types';
+import type {
+  BotLevel,
+  GameSettings,
+  PlayerColour,
+  SeatIndex,
+  SeatKind,
+} from '@domain/game-settings.types';
 import type { GameState, GameStatus } from '@domain/game-state.types';
 import { countVictoryPoints } from '@domain/rules/victory.core';
 import { z } from 'zod';
@@ -7,7 +13,7 @@ import type { HistoryEntry, HistorySeat } from './history.types';
 export interface PlayedSeat {
   readonly gameCode: string;
   readonly seatIndex: SeatIndex;
-  readonly claimedAt: Date;
+  readonly playedAt: Date;
 }
 
 export interface PlayedGame {
@@ -26,6 +32,7 @@ export interface TableSeat {
   readonly kind: SeatKind;
   readonly nickname: string;
   readonly colour: PlayerColour;
+  readonly botLevel: BotLevel | null;
 }
 
 const snapshotSchema = z.custom<GameState>(
@@ -69,6 +76,7 @@ export function describeTable(
       kind: seat.kind,
       nickname: seat.nickname,
       colour: seat.colour,
+      botLevel: seat.botLevel,
       points: score?.points[seat.seatIndex] ?? null,
     }));
 }

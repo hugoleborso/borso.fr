@@ -14,6 +14,7 @@ const HOST: SeatRow = {
   colour: 'red',
   botLevel: null,
   botStyle: null,
+  readyAt: null,
   claimedAt: CLAIMED_AT,
 };
 
@@ -44,5 +45,10 @@ describe('buildRematchSeats', () => {
       { ...HOST, gameCode: 'FGHIJ' },
       { ...BOT, gameCode: 'FGHIJ' },
     ]);
+  });
+
+  it('asks every player to say again that they are ready at the new table', () => {
+    const ready = { ...HOST, readyAt: CLAIMED_AT };
+    expect(buildRematchSeats([ready], 'FGHIJ')[0]?.readyAt).toBeNull();
   });
 });

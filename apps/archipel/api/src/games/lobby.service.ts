@@ -31,6 +31,7 @@ import {
   type SeatRow,
   updateLobbySettings,
   updateSeatColour,
+  updateSeatReady,
 } from './games.repository';
 import {
   retryGameWrite,
@@ -218,6 +219,9 @@ async function applyLobbyChange(
   if (refusal !== null) throw new GameError(refusal);
   if (input.colour !== undefined) {
     await updateSeatColour(executor, game.code, seat.seatIndex, input.colour);
+  }
+  if (input.ready !== undefined) {
+    await updateSeatReady(executor, game.code, seat.seatIndex, input.ready ? now : null);
   }
   if (input.bots !== undefined) {
     await removeBotSeats(executor, game.code);

@@ -52,11 +52,11 @@ describe('the tables a game is stored in', () => {
     );
   });
 
-  it('leaves the seat token, the player and the bot fields empty for the seats that have none', () => {
+  it('leaves the seat token, the player, the bot fields and the ready moment empty for the seats that have none', () => {
     const nullable = getTableConfig(seatTable)
       .columns.filter((column) => !column.notNull)
       .map((column) => column.name);
-    expect(nullable).toEqual(['player_id', 'token_hash', 'bot_level', 'bot_style']);
+    expect(nullable).toEqual(['player_id', 'token_hash', 'bot_level', 'bot_style', 'ready_at']);
   });
 
   it('reads each closed column back as the domain list it was written from', () => {

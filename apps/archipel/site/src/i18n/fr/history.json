@@ -1,7 +1,6 @@
 {
   "title": "Historique",
   "back": "Retour",
-  "bot": "Robot",
   "loading": "Chargement…",
   "failed": "Impossible de charger tes parties.",
   "retry": "Réessayer",
@@ -57,7 +56,7 @@
     "tabs": "Quelles statistiques montrer",
     "tab": {
       "dice": "Dés",
-      "cards": "Cartes",
+      "cards": "Ressources",
       "time": "Temps"
     },
     "rolls_one": "{{count}} lancer",

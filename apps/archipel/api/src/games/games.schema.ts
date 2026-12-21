@@ -55,6 +55,7 @@ export const seatTable = pgTable(
     botLevel: text('bot_level', { enum: BOT_LEVELS }),
     botStyle: text('bot_style', { enum: BOT_STYLES }),
     claimedAt: moment('claimed_at').notNull(),
+    readyAt: moment('ready_at'),
   },
   (table) => [
     primaryKey({ columns: [table.gameCode, table.seatIndex] }),
@@ -135,6 +136,7 @@ export const changeLobbySchema = z.object({
   settings: lobbySettingsSchema.optional(),
   bots: z.array(botSeatSchema).optional(),
   colour: z.enum(PLAYER_COLOURS).optional(),
+  ready: z.boolean().optional(),
 });
 
 export type ChangeLobbyInput = z.infer<typeof changeLobbySchema>;

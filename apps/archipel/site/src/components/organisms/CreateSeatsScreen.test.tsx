@@ -103,6 +103,10 @@ function answerWith(status: number, body: unknown) {
 
 const translate = i18next.getFixedT(null, 'lobby');
 
+function countRows(): number {
+  return document.querySelectorAll('li').length;
+}
+
 // @FollowsBlueprint test-component-render
 describe('CreateSeatsScreen', () => {
   beforeEach(() => {
@@ -112,6 +116,19 @@ describe('CreateSeatsScreen', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('adds a seat and shuffles the seat order from the two controls under the seats', () => {
+    mount(withQueries(<CreateSeatsScreen />));
+    const before = countRows();
+    press(translate('seats.add'));
+    expect(countRows()).toBe(before + 1);
+    expect(getButton(translate('seats.add')).textContent).toBe(translate('seats.seat'));
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    press(translate('seats.shuffle'));
+    expect(random).toHaveBeenCalled();
+    expect(countRows()).toBe(before + 1);
+    random.mockRestore();
   });
 
   it('opens the lobby only once the host has a nickname', async () => {

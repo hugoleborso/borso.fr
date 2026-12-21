@@ -21,7 +21,7 @@
     "rush": "Rush"
   },
   "expansion": {
-    "sea": "Seafarers expansion",
+    "sea": "Sea expansion",
     "cities": "Cities expansion"
   },
   "dice": {
@@ -74,7 +74,10 @@
     "make-bot": "Put a bot here",
     "make-open": "Free the seat",
     "remove": "Remove this seat",
-    "add": "Add a seat"
+    "add": "Add a seat",
+    "seat": "Seat",
+    "order": "Order",
+    "shuffle": "Shuffle the seat order"
   },
   "join": {
     "title": "Invitation",
@@ -84,5 +87,10 @@
     "colour": "Your colour",
     "submit": "Join the table",
     "watch": "Watch the game"
-  }
+  },
+  "qr": {
+    "open": "QR code",
+    "code": "QR code of the invite link"
+  },
+  "ready": "I'm ready"
 }

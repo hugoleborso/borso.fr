@@ -88,8 +88,9 @@ function findRequest(sent: readonly SentRequest[], route: string): SentRequest |
 
 // @FollowsBlueprint test-component-render
 describe('AccountScreen', () => {
-  beforeAll(() => {
+  beforeAll(async () => {
     i18next.addResourceBundle('fr', 'account', frenchAccount);
+    await i18next.changeLanguage('fr');
   });
 
   afterEach(() => {

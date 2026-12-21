@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { listExchangeRows, listPointsSeries, listReceivedRows } from './statistics-view.core';
 
 const SEATS = [
-  { seat: 1, kind: 'bot', nickname: '', colour: 'blue' },
-  { seat: 0, kind: 'human', nickname: 'Léa', colour: 'red' },
+  { seat: 1, kind: 'bot', nickname: '', colour: 'blue', botLevel: 'solid' },
+  { seat: 0, kind: 'human', nickname: 'Léa', colour: 'red', botLevel: null },
 ] as const;
 
 const TALLY = {
@@ -23,6 +23,7 @@ describe('the rows the statistics screen draws', () => {
         seat: 0,
         nickname: 'Léa',
         colour: 'red',
+        botLevel: null,
         isBot: false,
         counts: { wood: 3, brick: 1, wheat: 0, wool: 2, ore: 4 },
       },
@@ -32,6 +33,7 @@ describe('the rows the statistics screen draws', () => {
   it('marks the row of a bot seat', () => {
     expect(listReceivedRows(SEATS, [{ ...TALLY, seat: 1 }])[0]).toMatchObject({
       seat: 1,
+      botLevel: 'solid',
       isBot: true,
     });
   });
@@ -42,6 +44,7 @@ describe('the rows the statistics screen draws', () => {
         seat: 3,
         nickname: '',
         colour: 'white',
+        botLevel: null,
         isBot: false,
         counts: { blocker: 2, discard: 4, players: 1, bank: 3 },
       },
@@ -50,8 +53,8 @@ describe('the rows the statistics screen draws', () => {
 
   it('starts every points line at zero and orders the lines by seat', () => {
     expect(listPointsSeries(SEATS, [{ points: [2, 1] }, { points: [3] }])).toStrictEqual([
-      { seat: 0, nickname: 'Léa', colour: 'red', points: [0, 2, 3] },
-      { seat: 1, nickname: '', colour: 'blue', points: [0, 1, 0] },
+      { seat: 0, nickname: 'Léa', colour: 'red', botLevel: null, points: [0, 2, 3] },
+      { seat: 1, nickname: '', colour: 'blue', botLevel: 'solid', points: [0, 1, 0] },
     ]);
   });
 });

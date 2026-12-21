@@ -1,7 +1,6 @@
 {
   "title": "History",
   "back": "Back",
-  "bot": "Bot",
   "loading": "Loading…",
   "failed": "Your games could not be loaded.",
   "retry": "Try again",
@@ -57,7 +56,7 @@
     "tabs": "Which statistics to show",
     "tab": {
       "dice": "Dice",
-      "cards": "Cards",
+      "cards": "Resources",
       "time": "Time"
     },
     "rolls_one": "{{count}} roll",

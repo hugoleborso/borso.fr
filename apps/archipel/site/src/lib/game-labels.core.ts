@@ -138,10 +138,10 @@ export function selectReactionLabelKey(reaction: Reaction) {
 }
 
 const BOT_LABEL_KEY = {
-  beginner: 'bot.beginner',
-  casual: 'bot.casual',
-  solid: 'bot.solid',
-  expert: 'bot.expert',
+  beginner: 'bot.level.beginner',
+  casual: 'bot.level.casual',
+  solid: 'bot.level.solid',
+  expert: 'bot.level.expert',
 } as const satisfies Readonly<Record<BotLevel, string>>;
 
 export function selectBotLabelKey(level: BotLevel) {

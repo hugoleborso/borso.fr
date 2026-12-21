@@ -1,9 +1,12 @@
 /** @DependsOnExternal browser-local-storage */
+/** @DependsOnExternal browser-navigator-languages */
 
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import {
   composeSeatTokenKey,
   type DeviceProfile,
+  type Language,
+  pickLanguage,
   PROFILE_KEY,
   readProfile,
   readSeatToken,
@@ -25,4 +28,9 @@ export function loadProfile(): DeviceProfile {
 
 export function saveProfile(change: Partial<DeviceProfile>): void {
   deviceStorage.setItem(PROFILE_KEY, JSON.stringify(withProfileChange(loadProfile(), change)));
+}
+
+export function loadLanguage(): Language {
+  const deviceTags = typeof navigator === 'undefined' ? [] : navigator.languages;
+  return pickLanguage(loadProfile().language, deviceTags);
 }

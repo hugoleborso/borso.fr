@@ -55,12 +55,16 @@
     "failed": "The game could not be started."
   },
   "members": {
-    "open": "Group members",
     "title": "Members",
     "howToJoin": "Anyone who sits at a group game joins the group.",
     "leave": "Leave the group",
     "confirmLeave": "Yes, leave",
     "stay": "Stay",
     "leaveFailed": "Could not leave the group."
+  },
+  "invite": {
+    "open": "Invite",
+    "share": "Share the link to the group's game",
+    "start": "Open a group game to invite people"
   }
 }

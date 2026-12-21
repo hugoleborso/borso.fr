@@ -7,7 +7,12 @@ import { TextField } from '@site/components/atoms/TextField';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SeatsEditor } from '@site/components/organisms/SeatsEditor';
 import { loadProfile } from '@site/lib/device-profile.store';
-import { canOpenLobby, canRemoveSeat, composeCreateBody } from '@site/lib/game-draft.core';
+import {
+  canOpenLobby,
+  canRemoveSeat,
+  composeCreateBody,
+  shuffleGuestSeats,
+} from '@site/lib/game-draft.core';
 import { updateDraft, useGameDraft } from '@site/lib/game-draft.store';
 import { goBack, navigateTo, replaceWith } from '@site/lib/navigation.store';
 import { useCreateGame } from '@site/lib/queries/game.queries';
@@ -64,6 +69,11 @@ export function CreateSeatsScreen() {
           draft={draft}
           onChange={updateDraft}
           canRemoveAt={() => canRemoveSeat(draft)}
+          onShuffle={() =>
+            updateDraft((current) =>
+              shuffleGuestSeats(current, (count) => Math.floor(Math.random() * count)),
+            )
+          }
         />
       </div>
       {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}

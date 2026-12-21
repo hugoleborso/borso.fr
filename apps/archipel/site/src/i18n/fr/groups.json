@@ -55,12 +55,16 @@
     "failed": "La partie n’a pas pu être lancée."
   },
   "members": {
-    "open": "Membres du groupe",
     "title": "Membres",
     "howToJoin": "Toute personne qui s’assoit à une partie du groupe le rejoint.",
     "leave": "Quitter le groupe",
     "confirmLeave": "Oui, quitter",
     "stay": "Rester",
     "leaveFailed": "Impossible de quitter le groupe."
+  },
+  "invite": {
+    "open": "Inviter",
+    "share": "Partager le lien de la partie du groupe",
+    "start": "Ouvrir une partie du groupe pour inviter"
   }
 }

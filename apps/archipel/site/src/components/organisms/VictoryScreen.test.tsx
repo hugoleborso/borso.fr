@@ -1,4 +1,5 @@
 import '@site/i18n/i18n.setup';
+import { makeMainPhase, makeRecord } from '@domain/rules/game-fixture.test-utils';
 import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
@@ -67,6 +68,24 @@ describe('VictoryScreen', () => {
       translate('victory.wins', { name: 'Hugo' }),
     );
     expect(document.querySelectorAll('ol > *')).toHaveLength(4);
+  });
+
+  it('says how long the game lasted beside its length, as the end artboard does', () => {
+    const roll = makeRecord(makeMainPhase(0), { kind: 'seat', seat: 0 }, { type: 'roll' });
+    const log = [
+      { ...roll, at: '2026-12-20T21:10:00.000Z' },
+      { ...roll, revision: roll.revision + 1, at: '2026-12-20T21:52:10.000Z' },
+    ];
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache({ status: 'finished', log, view: makeFixtureView({ winner: 1 }) })}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onShowBoard={vi.fn()}
+        onRematch={vi.fn()}
+      />,
+    );
+    expect(document.body.textContent).toContain(translate('victory.minutes', { count: 42 }));
   });
 
   it('goes back to the board on request', () => {

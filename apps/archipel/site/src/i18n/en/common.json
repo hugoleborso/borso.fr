@@ -30,6 +30,17 @@
       "en": "English"
     },
     "account": "Account",
+    "vibrations": "Vibrations",
+    "rules": {
+      "title": "Game rules",
+      "goal": "The first player to reach the game's point target wins, 10 by default.",
+      "setup": "Each player places two settlements and two roads, in seat order and then back.",
+      "roll": "On your turn, roll the dice. Every tile carrying that number gives one resource to each settlement and two to each city on its corners.",
+      "act": "Then trade with the bank at 4 for 1, with a port at 3 or 2 for 1, or with the other players, then build and play a development card.",
+      "seven": "On a 7, anyone holding more than 7 cards discards half. The roller moves the robber and steals a card from a neighbour of its tile.",
+      "points": "A settlement is worth 1 point, a city 2, the longest road 2, the largest army 2 and each victory point card 1.",
+      "rush": "In Rush there are no turns. The dice roll on a clock and everyone builds and trades at once."
+    },
     "credits": "Credits",
     "gameIcons": "game-icons.net · CC BY 3.0",
     "lucide": "Lucide · ISC"

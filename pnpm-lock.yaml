@@ -174,6 +174,9 @@ catalogs:
     postgres:
       specifier: ^3.4.5
       version: 3.4.9
+    qrcode.react:
+      specifier: 4.2.0
+      version: 4.2.0
     react:
       specifier: ^19.3.1
       version: 19.3.1
@@ -375,6 +378,9 @@ importers:
       postgres:
         specifier: 'catalog:'
         version: 3.4.9
+      qrcode.react:
+        specifier: 'catalog:'
+        version: 4.2.0(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -1098,7 +1104,7 @@ importers:
         specifier: 'catalog:'
         version: 3.4.9
       qrcode.react:
-        specifier: 4.2.0
+        specifier: 'catalog:'
         version: 4.2.0(react@19.3.1)
       react:
         specifier: 'catalog:'

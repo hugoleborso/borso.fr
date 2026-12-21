@@ -125,11 +125,35 @@ describe('LobbyScreen', () => {
     expect(document.body.textContent).toContain(translate('failed'));
   });
 
+  it('lets a guest say they are ready, which the server keeps', async () => {
+    const fetchStub = answerWith(500, { code: 'internal' });
+    vi.stubGlobal('fetch', fetchStub);
+    const cache = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE }, 3);
+    mount(withQueries(<LobbyScreen cache={cache} token="guest-token" />));
+    expect(findLabelled(translate('qr.open'))).toBeNull();
+    press(translate('ready'));
+    await settle();
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/games/KX7PQ/lobby',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ ready: true }) }),
+    );
+  });
+
+  it('shows the host a QR code of the invite link', () => {
+    mount(
+      withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),
+    );
+    press(translate('qr.open'));
+    const code = findLabelled(translate('qr.code'));
+    expect(code?.tagName.toLowerCase()).toBe('svg');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('KX7');
+  });
+
   it('shows a guest the open seats, the code to copy and who starts', () => {
     const cache = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE.slice(0, 2) }, 1);
     mount(withQueries(<LobbyScreen cache={cache} token="guest-token" />));
     expect(document.body.textContent).toContain(translate('waiting'));
-    expect(getButton(translate('waitingHost')).disabled).toBe(true);
+    expect(getButton(translate('waitingHost')).getAttribute('aria-pressed')).toBe('true');
     expect(findLabelled(translate('copy'))).toBeNull();
     expect(document.body.textContent).toContain(translate('copy'));
     press(translate('join.colour'));

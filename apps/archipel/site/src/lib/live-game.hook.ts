@@ -14,6 +14,8 @@ import {
 } from './live-game.core';
 import { fetchGame, gameKeys, requestAdvance } from './queries/game.queries';
 import { announceReaction } from './reaction.store';
+import { isTurnHandedToViewer } from './turn-pulse.core';
+import { pulseForTurn } from './vibration.adapter';
 
 const VISIBILITY_EVENT = 'visibilitychange';
 
@@ -75,9 +77,12 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
         const isReaction = message.kind === 'reaction';
         const isView = message.kind === 'view';
         if (isReaction) announceReaction(message);
-        queryClient.setQueryData<GameCache>(key, (previous) =>
+        const before = queryClient.getQueryData<GameCache>(key);
+        const after = queryClient.setQueryData<GameCache>(key, (previous) =>
           previous === undefined ? previous : receiveLiveMessage(previous, message),
         );
+        const isViewerTurnNow = isTurnHandedToViewer(before?.view, after?.view);
+        if (isViewerTurnNow) pulseForTurn();
         if (isView) catchUpLog(message.view.revision);
       });
       socket.addEventListener('close', () => {

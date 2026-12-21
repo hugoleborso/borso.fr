@@ -1,5 +1,6 @@
 import type { Resource } from '@domain/board/board.types';
 import type {
+  BotLevel,
   Expansion,
   Mode,
   PlayerColour,
@@ -14,6 +15,7 @@ export interface HistorySeat {
   readonly kind: SeatKind;
   readonly nickname: string;
   readonly colour: PlayerColour;
+  readonly botLevel: BotLevel | null;
   readonly points: number | null;
 }
 
@@ -37,7 +39,7 @@ export interface HistoryPage {
 }
 
 export interface HistoryCursor {
-  readonly claimedAt: Date;
+  readonly playedAt: Date;
   readonly gameCode: string;
 }
 

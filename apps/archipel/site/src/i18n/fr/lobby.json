@@ -74,7 +74,10 @@
     "make-bot": "Mettre un robot",
     "make-open": "Libérer la place",
     "remove": "Retirer ce siège",
-    "add": "Ajouter un siège"
+    "add": "Ajouter un siège",
+    "seat": "Siège",
+    "order": "Ordre",
+    "shuffle": "Mélanger l’ordre des sièges"
   },
   "join": {
     "title": "Invitation",
@@ -84,5 +87,10 @@
     "colour": "Ta couleur",
     "submit": "Rejoindre la table",
     "watch": "Regarder la partie"
-  }
+  },
+  "qr": {
+    "open": "Code QR",
+    "code": "Code QR du lien d’invitation"
+  },
+  "ready": "Je suis prêt"
 }

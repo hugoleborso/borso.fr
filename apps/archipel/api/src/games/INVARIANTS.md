@@ -23,6 +23,12 @@ Held by: `games.controller.test.ts` › opens one rematch of a finished game for
 - One seat of a game is claimed once, however many guests ask for it at the same moment.
 Held by: `games.controller.test.ts` › gives the last open seat to one of several guests joining at once, and the others watch
 
+- A guest sets and takes back the ready mark of their own seat in the lobby.
+Held by: `games.controller.test.ts` › lets a guest say they are ready in the lobby and take it back
+
+- A rematch clears every ready mark, so each player says again that they are ready at the new table.
+Held by: `rematch.core.test.ts` › asks every player to say again that they are ready at the new table
+
 ## Record
 
 - Two records of a game never take the same revision, so the first of two

@@ -33,6 +33,7 @@ import {
   readBotStyle,
   readLobbySettings,
   removeSeat,
+  shuffleGuestSeats,
   type SeatDraft,
   stepPointTarget,
   stepRushClock,
@@ -121,6 +122,15 @@ describe('seats', () => {
     const smallest = withSeats([OPEN]);
     expect(canRemoveSeat(smallest)).toBe(false);
     expect(removeSeat(smallest, 0)).toBe(smallest);
+  });
+
+  it('shuffles the guest seats with the picks it is handed, keeping every seat once', () => {
+    const casual: SeatDraft = { kind: 'bot', level: 'casual', style: 'merchant' };
+    const draft = withSeats([BOT, OPEN, casual]);
+    const lastEachTime = shuffleGuestSeats(draft, (count) => count - 1);
+    expect(lastEachTime.guestSeats).toStrictEqual([casual, OPEN, BOT]);
+    expect(lastEachTime.settings.seatCount).toBe(4);
+    expect(shuffleGuestSeats(draft, () => 0).guestSeats).toStrictEqual([BOT, OPEN, casual]);
   });
 
   it('falls back to four seats for a seat list no table has', () => {

@@ -9,6 +9,7 @@ import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
 import { SeatCountsTable } from '@site/components/molecules/history/SeatCountsTable';
 import { SegmentedTabs } from '@site/components/atoms/history/SegmentedTabs';
 import { countMinutes } from '@site/lib/history/history-format.utils';
+import { type NamedSeat, useSeatName } from '@site/lib/player-name.hook';
 import { AWARD_KEY, RESOURCE_KEY } from '@site/lib/history/history-keys.core';
 import { type StatisticsAnswer, useGameStatistics } from '@site/lib/history/history.queries';
 import { Clock, Dices, Repeat } from 'lucide-react';
@@ -76,6 +77,8 @@ function StatisticsBody({
   readonly tab: StatisticsTab;
 }) {
   const { t } = useTranslation('history');
+  const nameSeat = useSeatName();
+  const withName = <TSeat extends NamedSeat>(seat: TSeat) => ({ ...seat, name: nameSeat(seat) });
   const { statistics } = answer;
   if (tab === 'dice') {
     return (
@@ -92,7 +95,7 @@ function StatisticsBody({
               label: t(RESOURCE_KEY[resource]),
               icon: <GameIcon concept={`resource.${resource}`} size={ICON_SIZE} />,
             }))}
-            rows={listReceivedRows(answer.seats, statistics.tallies)}
+            rows={listReceivedRows(answer.seats, statistics.tallies).map(withName)}
           />
         </PaperCard>
       </>
@@ -127,7 +130,7 @@ function StatisticsBody({
                 icon: <GameIcon concept="action.trade-with-bank" size={ICON_SIZE} />,
               },
             ]}
-            rows={listExchangeRows(answer.seats, statistics.tallies)}
+            rows={listExchangeRows(answer.seats, statistics.tallies).map(withName)}
           />
           <ul className="text-ink-soft grid grid-cols-2 gap-x-3 gap-y-1 text-xs" aria-hidden="true">
             {EXCHANGE_LEGEND.map(([concept, key]) => (
@@ -156,7 +159,7 @@ function StatisticsBody({
           <span>{t('stats.minutes', { count: countMinutes(statistics.durationSeconds) })}</span>
         </p>
         <PointsOverTimeChart
-          lines={listPointsSeries(answer.seats, statistics.pointsOverTime)}
+          lines={listPointsSeries(answer.seats, statistics.pointsOverTime).map(withName)}
           pointTarget={Math.max(...statistics.finalPoints, 1)}
         />
       </PaperCard>

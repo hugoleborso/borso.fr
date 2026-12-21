@@ -30,6 +30,17 @@
       "en": "English"
     },
     "account": "Compte",
+    "vibrations": "Vibrations",
+    "rules": {
+      "title": "Règles du jeu",
+      "goal": "Le premier joueur qui atteint le nombre de points de la partie gagne, 10 par défaut.",
+      "setup": "Chacun pose deux colonies et deux routes, dans l’ordre des sièges puis à rebours.",
+      "roll": "À ton tour, lance les dés. Chaque tuile qui porte ce nombre donne une ressource à chaque colonie et deux à chaque ville posées sur ses coins.",
+      "act": "Échange ensuite avec la banque à 4 contre 1, avec un port à 3 ou 2 contre 1, ou avec les autres joueurs, puis construis et joue une carte de développement.",
+      "seven": "Sur un 7, qui tient plus de 7 cartes en défausse la moitié. Le lanceur déplace le voleur et vole une carte à un voisin de sa tuile.",
+      "points": "Une colonie vaut 1 point, une ville 2, la route la plus longue 2, l’armée la plus puissante 2 et chaque carte point de victoire 1.",
+      "rush": "En Rush, il n’y a pas de tour. Les dés roulent sur une horloge et tout le monde construit et échange en même temps."
+    },
     "credits": "Crédits",
     "gameIcons": "game-icons.net · CC BY 3.0",
     "lucide": "Lucide · ISC"

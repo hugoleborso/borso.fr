@@ -7,6 +7,7 @@ import { listSeatColours } from '@site/components/organisms/replay/replay-view.c
 import { countMinutes } from '@site/lib/history/history-format.utils';
 import { useGameStatistics } from '@site/lib/history/history.queries';
 import { useMomentLabel } from '@site/lib/history/moment-label.hook';
+import { useSeatName } from '@site/lib/player-name.hook';
 import { ChartColumn, Crown, Play, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +33,7 @@ export function GameSummaryScreen({
   const { t } = useTranslation('history');
   const statistics = useGameStatistics(code);
   const labelMoment = useMomentLabel();
-  const botName = t('bot');
+  const nameSeat = useSeatName();
   const [isGrouping, setIsGrouping] = useState(false);
   const answer = statistics.data;
   const winner =
@@ -71,7 +72,7 @@ export function GameSummaryScreen({
               <>
                 <SeatDisc nickname={winner.nickname} colour={winner.colour} isBot={winner.isBot} />
                 <span className="font-display min-w-0 flex-1 truncate text-lg">
-                  {t('summary.winner', { name: winner.nickname || botName, count: winner.points })}
+                  {t('summary.winner', { name: nameSeat(winner), count: winner.points })}
                 </span>
               </>
             )}
@@ -86,7 +87,7 @@ export function GameSummaryScreen({
                 key={`${moment.revision}-${moment.kind}`}
                 turn={moment.turn}
                 kind={moment.kind}
-                nickname={moment.nickname}
+                name={nameSeat(moment)}
                 colour={moment.colour}
               />
             ))}

@@ -17,6 +17,7 @@ interface TableButtonProps {
   readonly isPressed?: boolean;
   readonly className?: string;
   readonly testId?: string;
+  readonly type?: 'button' | 'submit';
 }
 
 // @FollowsBlueprint atom-lookup-variants
@@ -30,10 +31,11 @@ export function TableButton({
   isPressed,
   className = '',
   testId,
+  type = 'button',
 }: TableButtonProps) {
   return (
     <button
-      type="button"
+      type={type}
       className={[
         TABLE_BUTTON_BASE_CLASS,
         TABLE_BUTTON_CLASS_BY_TONE[tone],

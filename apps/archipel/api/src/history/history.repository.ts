@@ -1,8 +1,16 @@
-import { and, desc, eq, inArray, lt, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, or, type SQL, sql } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import { gameTable, seatTable, storedSettingsSchema } from '../games/games.schema';
 import type { PlayedGame, PlayedSeat, TableSeat } from './history-entry.core';
 import type { HistoryCursor } from './history.types';
+
+function composePlayedBefore(playedAt: SQL<Date>, cursor: HistoryCursor): SQL | undefined {
+  const typedCursorMoment = sql`${cursor.playedAt.toISOString()}::timestamptz`;
+  return or(
+    lt(playedAt, typedCursorMoment),
+    and(eq(playedAt, typedCursorMoment), lt(seatTable.gameCode, cursor.gameCode)),
+  );
+}
 
 // @FollowsBlueprint repository-query
 export async function listPlayedSeats(
@@ -10,23 +18,17 @@ export async function listPlayedSeats(
   cursor: HistoryCursor | null,
   limit: number,
 ): Promise<PlayedSeat[]> {
+  const playedAt = sql<Date>`coalesce(${gameTable.finishedAt}, ${gameTable.createdAt})`.mapWith(
+    gameTable.createdAt,
+  );
   const isOwnSeat = eq(seatTable.playerId, playerId);
-  const isOlder =
-    cursor === null
-      ? undefined
-      : or(
-          lt(seatTable.claimedAt, cursor.claimedAt),
-          and(eq(seatTable.claimedAt, cursor.claimedAt), lt(seatTable.gameCode, cursor.gameCode)),
-        );
+  const isOlder = cursor === null ? undefined : composePlayedBefore(playedAt, cursor);
   return await getDatabase()
-    .select({
-      gameCode: seatTable.gameCode,
-      seatIndex: seatTable.seatIndex,
-      claimedAt: seatTable.claimedAt,
-    })
+    .select({ gameCode: seatTable.gameCode, seatIndex: seatTable.seatIndex, playedAt })
     .from(seatTable)
-    .where(isOlder === undefined ? isOwnSeat : and(isOwnSeat, isOlder))
-    .orderBy(desc(seatTable.claimedAt), desc(seatTable.gameCode))
+    .innerJoin(gameTable, eq(gameTable.code, seatTable.gameCode))
+    .where(and(isOwnSeat, isOlder))
+    .orderBy(desc(playedAt), desc(seatTable.gameCode))
     .limit(limit);
 }
 
@@ -59,6 +61,7 @@ export async function listTableSeats(codes: readonly string[]): Promise<TableSea
       kind: seatTable.kind,
       nickname: seatTable.nickname,
       colour: seatTable.colour,
+      botLevel: seatTable.botLevel,
     })
     .from(seatTable)
     .where(inArray(seatTable.gameCode, [...codes]));

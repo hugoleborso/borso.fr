@@ -36,7 +36,7 @@ describe('games controller (back-e2e)', () => {
     expect(hosted.status).toBe('lobby');
     expect(hosted.hostSeat).toBe(0);
     expect(hosted.table).toStrictEqual([
-      { seat: 0, kind: 'human', nickname: 'Ada', colour: 'red', bot: null },
+      { seat: 0, kind: 'human', nickname: 'Ada', colour: 'red', bot: null, isReady: false },
     ]);
     expect(hosted.view.viewer).toStrictEqual({ kind: 'seat', seat: 0 });
     expect(await listTokenHashes(hosted.code)).toStrictEqual([
@@ -139,6 +139,21 @@ describe('games controller (back-e2e)', () => {
     expect(changed.table[1]?.colour).toBe('green');
   });
 
+  it('lets a guest say they are ready in the lobby and take it back', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    expect(joined.table[1]?.isReady).toBe(false);
+    const sayReady = async (isReady: boolean) =>
+      await readAnswer(
+        await request('PATCH', `/api/games/${hosted.code}/lobby`, {
+          token: readSeatToken(joined),
+          body: { ready: isReady },
+        }),
+      );
+    expect((await sayReady(true)).table.map((seat) => seat.isReady)).toStrictEqual([false, true]);
+    expect((await sayReady(false)).table[1]?.isReady).toBe(false);
+  });
+
   it('gives a colour to one of two seats picking it at once, and refuses the other', async () => {
     const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 3 } });
     const guests = [await joinTheGame(hosted.code, 'Bob'), await joinTheGame(hosted.code, 'Cleo')];
@@ -189,6 +204,7 @@ describe('games controller (back-e2e)', () => {
       nickname: '',
       colour: 'blue',
       bot: BOT,
+      isReady: false,
     });
     const changed = await readAnswer(
       await request('PATCH', `/api/games/${hosted.code}/lobby`, {

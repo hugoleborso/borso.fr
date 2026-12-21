@@ -7,7 +7,10 @@ import { SegmentedTabs } from '@site/components/atoms/history/SegmentedTabs';
 import { useGroup, useLeaderboard, useStartGroupGame } from '@site/lib/groups/groups.queries';
 import { formatAverage, formatShare } from '@site/lib/history/history-format.utils';
 import { useMomentLabel } from '@site/lib/history/moment-label.hook';
-import { Radio, Repeat, RotateCcw, Trophy, Users } from 'lucide-react';
+import { composeInvitationLink } from '@site/lib/invitation.core';
+import { selectShareOutcomeLabelKey, type ShareOutcome } from '@site/lib/game-labels.core';
+import { shareLink } from '@site/lib/share.adapter';
+import { Radio, Repeat, RotateCcw, Send, Trophy, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LIVE_GAME_KEY } from '@site/lib/groups/group-keys.core';
@@ -35,6 +38,8 @@ export function GroupScreen({
   onLeft,
 }: GroupScreenProps) {
   const { t, i18n } = useTranslation('groups');
+  const { t: translateLobby } = useTranslation('lobby');
+  const [shared, setShared] = useState<ShareOutcome | null>(null);
   const group = useGroup(groupId);
   const leaderboard = useLeaderboard(groupId);
   const start = useStartGroupGame(groupId);
@@ -46,6 +51,14 @@ export function GroupScreen({
   const shownGames = isLeaderboard ? games.slice(0, RECENT_GAME_COUNT) : games;
   const isLeaderboardEmpty = leaderboard.isSuccess && games.length === 0;
   const liveGame = group.data?.liveGame ?? null;
+  const invite = async () => {
+    if (liveGame === null) {
+      start.mutate(undefined, { onSuccess: (answer) => onOpenGame(answer.code) });
+      return;
+    }
+    const url = composeInvitationLink(window.location.origin, liveGame.code);
+    setShared(await shareLink({ title: translateLobby('share.title'), url }));
+  };
   return (
     <main className="bg-parchment text-ink pt-safe pb-safe flex min-h-svh flex-col gap-2 px-2">
       <ScreenHeader
@@ -54,15 +67,32 @@ export function GroupScreen({
         onBack={onBack}
         action={
           <PaperButton
-            label={t('members.open')}
+            label={t('invite.open')}
             onClick={() => setIsShowingMembers(!isShowingMembers)}
           >
-            <Users aria-hidden="true" className="size-5" />
+            <UserPlus aria-hidden="true" className="size-5" />
           </PaperButton>
         }
       />
       {isShowingMembers && group.data !== undefined ? (
-        <GroupMembersPanel groupId={groupId} members={group.data.members} onLeft={onLeft} />
+        <>
+          <PaperButton
+            label={liveGame === null ? t('invite.start') : t('invite.share')}
+            width="wide"
+            tone="go"
+            isBusy={start.isPending}
+            onClick={() => void invite()}
+          >
+            <Send aria-hidden="true" className="size-5" />
+            {liveGame === null ? t('invite.start') : t('invite.share')}
+          </PaperButton>
+          {shared === null ? null : (
+            <p className="text-ink-soft text-center text-sm" role="status">
+              {translateLobby(selectShareOutcomeLabelKey(shared))}
+            </p>
+          )}
+          <GroupMembersPanel groupId={groupId} members={group.data.members} onLeft={onLeft} />
+        </>
       ) : null}
       {group.isError || leaderboard.isError ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">

@@ -13,6 +13,11 @@ Held by: `history.controller.test.ts` › shows a player none of the games they 
 - A history needs a session, and a guest's session is enough.
 Held by: `history.controller.test.ts` › refuses the history of a reader without a session
 
+- A history lists games newest first by the moment its rows show, the end of a finished
+  game and the opening of any other, so a game that ends after a newer one opened comes
+  first.
+Held by: `history.controller.test.ts` › puts a game first once it finishes after a newer game was opened
+
 - A page ends where the next one starts, so paging never repeats or skips a game.
 Held by: `history.controller.test.ts` › pages a long history with a cursor until the last game
 

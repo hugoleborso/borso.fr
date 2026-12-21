@@ -15,6 +15,8 @@ import {
 } from '@site/lib/game-screen.core';
 import { navigateTo } from '@site/lib/navigation.store';
 import { measureGameLength } from '@site/lib/rush-screen.core';
+import { countMinutes } from '@site/lib/history/history-format.utils';
+import { measureRecordedSeconds } from '@domain/views/record-view.core';
 import { usePlayerNames } from '@site/lib/player-name.hook';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
@@ -47,6 +49,7 @@ export function VictoryScreen({
   const paint = winner === undefined ? null : paintPlayerColour(winner.colour);
   const length = measureGameLength(view);
   const isRush = length.unit === 'rolls';
+  const minutes = countMinutes(measureRecordedSeconds(cache.log));
 
   return (
     <div className="bg-paper flex h-full flex-col gap-2 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
@@ -64,6 +67,8 @@ export function VictoryScreen({
         </h1>
         <p className="text-ink-soft flex items-center gap-1 text-sm">
           <GameIcon concept={isRush ? 'ui.mode-rush' : 'ui.mode-classic'} size={16} />
+          {t('victory.minutes', { count: minutes })}
+          <span aria-hidden="true">·</span>
           {isRush
             ? t('victory.rolls', { count: length.count })
             : t('victory.turns', { count: length.count })}

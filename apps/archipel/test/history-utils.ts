@@ -27,7 +27,10 @@ export async function seatTwo(host: Browser, guest: Browser): Promise<FinishedTa
 }
 
 export async function finishTwoSeatGame(host: Browser, guest: Browser): Promise<FinishedTable> {
-  const table = await seatTwo(host, guest);
+  return await finishSeatedGame(await seatTwo(host, guest));
+}
+
+export async function finishSeatedGame(table: FinishedTable): Promise<FinishedTable> {
   await lowerPointTarget(table.code, POINT_TARGET_REACHED_BY_SETUP);
   await startTheGame(table.code, table.tokens[0]);
   for (let step = 0; step < SETUP_ACTIONS_FOR_TWO_SEATS; step += 1) {

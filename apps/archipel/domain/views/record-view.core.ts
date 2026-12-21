@@ -37,3 +37,12 @@ export function buildRecordView(record: ActionRecord, viewer: Viewer): ActionRec
 export function buildLogView(records: readonly ActionRecord[], viewer: Viewer): ActionRecord[] {
   return records.map((record) => buildRecordView(record, viewer));
 }
+
+const MILLISECONDS_PER_SECOND = 1000;
+
+export function measureRecordedSeconds(records: readonly Pick<ActionRecord, 'at'>[]): number {
+  const [first, ...rest] = records;
+  if (first === undefined) return 0;
+  const last = rest.at(-1) ?? first;
+  return Math.round((Date.parse(last.at) - Date.parse(first.at)) / MILLISECONDS_PER_SECOND);
+}

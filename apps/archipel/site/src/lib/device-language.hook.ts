@@ -1,5 +1,5 @@
 import { type Language, selectNextLanguage } from '@site/lib/device-profile.core';
-import { loadProfile, saveProfile } from '@site/lib/device-profile.store';
+import { loadLanguage, saveProfile } from '@site/lib/device-profile.store';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +11,7 @@ export interface DeviceLanguage {
 // @FollowsBlueprint hook-stateful-helper
 export function useDeviceLanguage(): DeviceLanguage {
   const { i18n } = useTranslation();
-  const [language, setLanguage] = useState<Language>(() => loadProfile().language);
+  const [language, setLanguage] = useState<Language>(loadLanguage);
   function switchLanguage(): void {
     const next = selectNextLanguage(language);
     saveProfile({ language: next });

@@ -2,6 +2,7 @@ import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
 import { readOwnWinningPoints } from '@site/lib/history/history-format.utils';
 import { selectRowStatusKey } from '@site/lib/history/history-keys.core';
 import type { HistoryEntry } from '@site/lib/history/history.queries';
+import { useSeatName } from '@site/lib/player-name.hook';
 import { ChevronRight, Crown, Timer, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SeatStack } from './SeatStack';
@@ -17,7 +18,7 @@ export function HistoryRow({ entry, moment, onOpen }: HistoryRowProps) {
   const { t } = useTranslation('history');
   const winner = entry.seats.find((seat) => seat.seat === entry.winner) ?? null;
   const ownWinningPoints = readOwnWinningPoints(entry);
-  const botName = t('bot');
+  const nameSeat = useSeatName();
   const ModeIcon = entry.mode === 'rush' ? Zap : Timer;
   return (
     <li>
@@ -45,7 +46,7 @@ export function HistoryRow({ entry, moment, onOpen }: HistoryRowProps) {
         {winner === null ? null : (
           <span
             className="flex shrink-0 items-center gap-1"
-            aria-label={t('row.winner', { name: winner.nickname || botName })}
+            aria-label={t('row.winner', { name: nameSeat(winner) })}
           >
             <Crown aria-hidden="true" className="text-gold-deep size-4" />
             <SeatDisc

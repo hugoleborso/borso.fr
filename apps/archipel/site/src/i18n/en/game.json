@@ -29,10 +29,13 @@
     "skip": "Skip"
   },
   "bot": {
-    "beginner": "Beginner bot",
-    "casual": "Casual bot",
-    "solid": "Solid bot",
-    "expert": "Expert bot"
+    "level": {
+      "beginner": "Beginner",
+      "casual": "Amateur",
+      "solid": "Seasoned",
+      "expert": "Expert"
+    },
+    "name": "{{level}} bot"
   },
   "resource": {
     "wood": "wood",
@@ -124,7 +127,7 @@
     "play": "Play the card",
     "knight": "Knight",
     "road-building": "Road building",
-    "year-of-plenty": "Year of plenty",
+    "year-of-plenty": "Abundance",
     "monopoly": "Monopoly",
     "victory-point": "Victory point"
   },
@@ -140,6 +143,8 @@
     "from": "Steal from {{name}}, {{cards}} cards"
   },
   "victory": {
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
     "wins": "{{name}} wins",
     "turns_one": "{{count}} turn",
     "turns_other": "{{count}} turns",

@@ -186,6 +186,18 @@ export async function updateSeatColour(
     .where(and(eq(seatTable.gameCode, code), eq(seatTable.seatIndex, seat)));
 }
 
+export async function updateSeatReady(
+  executor: DatabaseExecutor,
+  code: string,
+  seat: SeatIndex,
+  readyAt: Date | null,
+): Promise<void> {
+  await executor
+    .update(seatTable)
+    .set({ readyAt })
+    .where(and(eq(seatTable.gameCode, code), eq(seatTable.seatIndex, seat)));
+}
+
 export async function findSeatByTokenHash(
   executor: DatabaseExecutor,
   code: string,

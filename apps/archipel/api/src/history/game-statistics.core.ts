@@ -10,6 +10,7 @@ import { countCards, readCount } from '@domain/rules/hand.core';
 import { requireSeat } from '@domain/rules/game-access.core';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { countVictoryPoints } from '@domain/rules/victory.core';
+import { measureRecordedSeconds } from '@domain/views/record-view.core';
 import type {
   AwardHolder,
   DiceCount,
@@ -25,7 +26,6 @@ const HIGHEST_SUM = 12;
 const MOST_LIKELY_SUM = 7;
 const PAIRS_OF_TWO_DICE = 36;
 const WAYS_AT_MOST_LIKELY_SUM = 6;
-const MILLISECONDS_PER_SECOND = 1000;
 
 const PRODUCING_ENTRIES: ReadonlySet<string> = new Set(['roll', 'rush-rolled']);
 
@@ -183,13 +183,6 @@ function step(walk: Walk, record: ActionRecord): Walk {
   };
 }
 
-function readDurationSeconds(records: readonly ActionRecord[]): number {
-  const [first, ...rest] = records;
-  if (first === undefined) return 0;
-  const last = rest.at(-1) ?? first;
-  return Math.round((Date.parse(last.at) - Date.parse(first.at)) / MILLISECONDS_PER_SECOND);
-}
-
 function readLongestRoad(state: GameState): AwardHolder | null {
   const seat = state.awards.longestRoad;
   return seat === null ? null : { seat, size: measureLongestRoad(state, seat) };
@@ -215,7 +208,7 @@ export function computeGameStatistics(
   return {
     rollCount: final.diceHistory.length,
     turnCount: readTurn(final),
-    durationSeconds: readDurationSeconds(records),
+    durationSeconds: measureRecordedSeconds(records),
     winner: final.winner,
     finalPoints: listPoints(final),
     dice: countDice(final),

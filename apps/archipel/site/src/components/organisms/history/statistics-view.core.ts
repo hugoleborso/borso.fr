@@ -1,11 +1,12 @@
 import { RESOURCES } from '@domain/board/board.types';
-import type { PlayerColour, SeatIndex, SeatKind } from '@domain/game-settings.types';
+import type { BotLevel, PlayerColour, SeatIndex, SeatKind } from '@domain/game-settings.types';
 
 interface ViewSeat {
   readonly seat: SeatIndex;
   readonly kind: SeatKind;
   readonly nickname: string;
   readonly colour: PlayerColour;
+  readonly botLevel: BotLevel | null;
 }
 
 interface ViewTally {
@@ -25,6 +26,7 @@ export interface SeatRow {
   readonly seat: SeatIndex;
   readonly nickname: string;
   readonly colour: PlayerColour;
+  readonly botLevel: BotLevel | null;
   readonly isBot: boolean;
   readonly counts: Readonly<Record<string, number>>;
 }
@@ -33,6 +35,7 @@ export interface PointsSeries {
   readonly seat: SeatIndex;
   readonly nickname: string;
   readonly colour: PlayerColour;
+  readonly botLevel: BotLevel | null;
   readonly points: readonly number[];
 }
 
@@ -44,6 +47,7 @@ function describeSeat(seats: readonly ViewSeat[], seat: SeatIndex) {
     seat,
     nickname: found?.nickname ?? '',
     colour: found?.colour ?? 'white',
+    botLevel: found?.botLevel ?? null,
     isBot: found?.kind === 'bot',
   };
 }
@@ -84,6 +88,7 @@ export function listPointsSeries(
       seat: seat.seat,
       nickname: seat.nickname,
       colour: seat.colour,
+      botLevel: seat.botLevel,
       points: [0, ...moments.map((moment) => moment.points[seat.seat] ?? 0)],
     }));
 }

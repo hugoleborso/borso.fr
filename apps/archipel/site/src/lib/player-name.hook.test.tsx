@@ -2,7 +2,7 @@ import '@site/i18n/i18n.setup';
 import i18next from 'i18next';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FIXTURE_TABLE } from './game-cache.test-utils';
 import { usePlayerNames } from './player-name.hook';
 
@@ -31,6 +31,10 @@ const stage: { root: Root | null; container: HTMLDivElement | null } = {
 
 // @FollowsBlueprint test-hook-probe
 describe('usePlayerNames', () => {
+  beforeAll(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
   beforeEach(() => {
     const container = document.createElement('div');
     document.body.append(container);
@@ -48,6 +52,19 @@ describe('usePlayerNames', () => {
       stage.root?.render(<NamesProbe />);
     });
     const names = [...document.querySelectorAll('li')].map((item) => item.textContent);
-    expect(names).toEqual(['Camille', 'Hugo', i18next.t('bot.casual', { ns: 'game' }), 'Inès', '']);
+    expect(names).toEqual(['Camille', 'Hugo', 'Robot amateur', 'Inès', '']);
+  });
+
+  it('names a bot in English from the same level word', async () => {
+    await act(async () => {
+      await i18next.changeLanguage('en');
+    });
+    act(() => {
+      stage.root?.render(<NamesProbe />);
+    });
+    expect(document.querySelectorAll('li')[2]?.textContent).toBe('Amateur bot');
+    await act(async () => {
+      await i18next.changeLanguage('fr');
+    });
   });
 });

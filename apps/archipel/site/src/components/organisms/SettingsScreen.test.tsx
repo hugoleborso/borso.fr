@@ -29,7 +29,7 @@ function findLink(text: string): HTMLAnchorElement | undefined {
 }
 
 beforeEach(async () => {
-  saveProfile({ language: 'fr' });
+  saveProfile({ language: 'fr', isVibrating: true });
   await i18next.changeLanguage('fr');
   const container = document.createElement('div');
   document.body.append(container);
@@ -50,6 +50,31 @@ describe('SettingsScreen', () => {
     const credit = findLink('game-icons.net · CC BY 3.0');
     expect(credit?.href).toBe('https://game-icons.net/');
     expect(credit?.rel).toBe('noreferrer');
+  });
+
+  it('turns vibrations off and keeps the choice on the device', () => {
+    mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
+    const toggle = document.querySelector<HTMLButtonElement>('[role="switch"]');
+    expect(toggle?.getAttribute('aria-label')).toBe(i18next.t('common:settings.vibrations'));
+    expect(toggle?.getAttribute('aria-checked')).toBe('true');
+    act(() => {
+      toggle?.click();
+    });
+    expect(toggle?.getAttribute('aria-checked')).toBe('false');
+    expect(loadProfile().isVibrating).toBe(false);
+  });
+
+  it('opens the game rules in place', () => {
+    mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
+    const rulesRow = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === i18next.t('common:settings.rules.title'),
+    );
+    expect(document.body.textContent).not.toContain(i18next.t('common:settings.rules.goal'));
+    act(() => {
+      rulesRow?.click();
+    });
+    expect(rulesRow?.getAttribute('aria-expanded')).toBe('true');
+    expect(document.body.textContent).toContain(i18next.t('common:settings.rules.goal'));
   });
 
   it('switches the language of the device and keeps it in the profile', () => {

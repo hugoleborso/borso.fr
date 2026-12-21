@@ -6,6 +6,7 @@ import {
   countSeated,
   listColourOptions,
   listTakenColours,
+  isViewerReady,
   projectLobbySeats,
   selectFreeColour,
   selectHostNickname,
@@ -39,6 +40,7 @@ describe('projectLobbySeats', () => {
         presence: 'connected',
         isHost: true,
         isOwn: true,
+        isReady: true,
       },
       {
         seat: 1,
@@ -48,6 +50,7 @@ describe('projectLobbySeats', () => {
         presence: 'away',
         isHost: false,
         isOwn: false,
+        isReady: true,
       },
       {
         seat: 2,
@@ -57,6 +60,7 @@ describe('projectLobbySeats', () => {
         presence: 'bot',
         isHost: false,
         isOwn: false,
+        isReady: true,
       },
       {
         seat: 3,
@@ -66,8 +70,29 @@ describe('projectLobbySeats', () => {
         presence: 'open',
         isHost: false,
         isOwn: false,
+        isReady: false,
       },
     ]);
+  });
+
+  it('marks a guest ready only once they said so, and the host and bots always', () => {
+    const full = { ...LOBBY, table: FIXTURE_TABLE };
+    expect(projectLobbySeats(full).map((seat) => seat.isReady)).toStrictEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+});
+
+describe('isViewerReady', () => {
+  it('reads the ready mark of the viewer seat, none for a spectator', () => {
+    expect(isViewerReady(makeFixtureCache({ table: FIXTURE_TABLE }, 1))).toBe(true);
+    expect(isViewerReady(makeFixtureCache({ table: FIXTURE_TABLE }, 3))).toBe(false);
+    expect(isViewerReady({ ...LOBBY, view: makeFixtureView({}, { kind: 'spectator' }) })).toBe(
+      false,
+    );
   });
 });
 

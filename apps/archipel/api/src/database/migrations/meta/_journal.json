@@ -29,6 +29,13 @@
       "when": 1797821691392,
       "tag": "0003_account_attempt",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797851543579,
+      "tag": "0004_seat_ready_at",
+      "breakpoints": true
     }
   ]
 }

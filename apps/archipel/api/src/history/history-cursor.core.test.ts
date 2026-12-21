@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cutHistoryPage, readHistoryCursor, writeHistoryCursor } from './history-cursor.core';
 
-const CURSOR = { claimedAt: new Date('2026-12-20T21:10:00.000Z'), gameCode: 'ABCDE' };
+const CURSOR = { playedAt: new Date('2026-12-20T21:10:00.000Z'), gameCode: 'ABCDE' };
 
 function encode(text: string): string {
   return Buffer.from(text).toString('base64url');
@@ -38,7 +38,7 @@ describe('the cursor of a history page', () => {
 describe('one page of a history', () => {
   const seats = ['E', 'D', 'C', 'B'].map((gameCode, index) => ({
     gameCode,
-    claimedAt: new Date(Date.UTC(2026, 11, 20 - index)),
+    playedAt: new Date(Date.UTC(2026, 11, 20 - index)),
   }));
 
   it('keeps the page size and points the next page after its last seat', () => {
@@ -46,7 +46,7 @@ describe('one page of a history', () => {
     expect(cut.page.map((seat) => seat.gameCode)).toStrictEqual(['E', 'D', 'C']);
     expect(cut.next === null ? null : readHistoryCursor(cut.next)).toStrictEqual({
       gameCode: 'C',
-      claimedAt: new Date(Date.UTC(2026, 11, 18)),
+      playedAt: new Date(Date.UTC(2026, 11, 18)),
     });
   });
 

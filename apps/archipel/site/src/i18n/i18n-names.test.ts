@@ -1,0 +1,70 @@
+import { BOT_LEVELS } from '@domain/game-settings.types';
+import { describe, expect, it } from 'vitest';
+import englishGame from './en/game.json';
+import englishLobby from './en/lobby.json';
+import frenchGame from './fr/game.json';
+import frenchLobby from './fr/lobby.json';
+
+const catalogueByPath = import.meta.glob<unknown>('./*/*.json', {
+  eager: true,
+  import: 'default',
+});
+
+const PUBLISHED_TITLES = [
+  'catan',
+  'catane',
+  'seafarers',
+  'marins',
+  'cities & knights',
+  'cities and knights',
+  'villes et chevaliers',
+  'explorers',
+  'pirates & explorers',
+  'traders & barbarians',
+  'marchands et barbares',
+  'helpers',
+];
+
+function listTexts(value: unknown): readonly string[] {
+  if (typeof value === 'string') return [value];
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.values(value).flatMap(listTexts);
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('the names the catalogues show', () => {
+  it('name the four bot levels as the spec does, in one place per locale', () => {
+    expect(BOT_LEVELS.map((level) => frenchGame.bot.level[level])).toStrictEqual([
+      'Débutant',
+      'Amateur',
+      'Confirmé',
+      'Expert',
+    ]);
+    expect(BOT_LEVELS.map((level) => englishGame.bot.level[level])).toStrictEqual([
+      'Beginner',
+      'Amateur',
+      'Seasoned',
+      'Expert',
+    ]);
+  });
+
+  it('name the two expansions with the plain labels the spec decided', () => {
+    expect(frenchLobby.expansion).toStrictEqual({
+      sea: 'Extension maritime',
+      cities: 'Extension villes',
+    });
+    expect(englishLobby.expansion).toStrictEqual({
+      sea: 'Sea expansion',
+      cities: 'Cities expansion',
+    });
+  });
+
+  it('carry no title of the published game or of its expansions, in any locale', () => {
+    const texts = Object.values(catalogueByPath).flatMap(listTexts);
+    expect(texts.length).toBeGreaterThan(0);
+    const found = texts.filter((text) =>
+      PUBLISHED_TITLES.some((title) => text.toLowerCase().includes(title)),
+    );
+    expect(found).toStrictEqual([]);
+  });
+});

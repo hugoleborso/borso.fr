@@ -17,6 +17,7 @@ import {
 } from '@site/lib/game-draft.core';
 import { selectSeatColour } from '@site/styles/player-colours.utils';
 import { BOT_STYLES } from '@domain/game-settings.types';
+import { Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 const HOST_SEATS = 1;
@@ -31,10 +32,17 @@ interface SeatsEditorProps {
   readonly onChange: (change: (current: GameDraft) => GameDraft) => void;
   readonly canRemoveAt: (index: number) => boolean;
   readonly lockedSeats?: readonly LockedSeat[];
+  readonly onShuffle?: () => void;
 }
 
 // @FollowsBlueprint organism-presentational
-export function SeatsEditor({ draft, onChange, canRemoveAt, lockedSeats = [] }: SeatsEditorProps) {
+export function SeatsEditor({
+  draft,
+  onChange,
+  canRemoveAt,
+  lockedSeats = [],
+  onShuffle,
+}: SeatsEditorProps) {
   const { t } = useTranslation('lobby');
   const { t: translateGame } = useTranslation('game');
   const isSeatAddable = canAddSeat(draft);
@@ -92,12 +100,25 @@ export function SeatsEditor({ draft, onChange, canRemoveAt, lockedSeats = [] }: 
           ))}
         </p>
       ) : null}
-      {isSeatAddable ? (
-        <TableButton tone="flat" size="wide" onPress={() => onChange(addSeat)}>
-          <GameIcon concept="ui.add-seat" size={20} />
-          {t('seats.add')}
-        </TableButton>
-      ) : null}
+      <div className="flex gap-2">
+        {isSeatAddable ? (
+          <TableButton
+            tone="flat"
+            size="wide"
+            label={t('seats.add')}
+            onPress={() => onChange(addSeat)}
+          >
+            <GameIcon concept="ui.increase" size={20} />
+            {t('seats.seat')}
+          </TableButton>
+        ) : null}
+        {onShuffle === undefined ? null : (
+          <TableButton tone="flat" size="wide" label={t('seats.shuffle')} onPress={onShuffle}>
+            <Shuffle aria-hidden="true" className="size-5" />
+            {t('seats.order')}
+          </TableButton>
+        )}
+      </div>
     </>
   );
 }

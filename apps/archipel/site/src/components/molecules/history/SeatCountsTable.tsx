@@ -10,6 +10,7 @@ export interface CountColumn {
 
 export interface CountRow {
   readonly seat: number;
+  readonly name: string;
   readonly nickname: string;
   readonly colour: PlayerColour;
   readonly isBot: boolean;
@@ -42,7 +43,7 @@ export function SeatCountsTable({ caption, columns, rows }: SeatCountsTableProps
           <tr key={row.seat}>
             <th scope="row" className="w-9 text-left font-normal">
               <SeatDisc nickname={row.nickname} colour={row.colour} isBot={row.isBot} />
-              <span className="sr-only">{row.nickname}</span>
+              <span className="sr-only">{row.name}</span>
             </th>
             {columns.map((column) => (
               <td key={column.key} className="font-display text-sm">

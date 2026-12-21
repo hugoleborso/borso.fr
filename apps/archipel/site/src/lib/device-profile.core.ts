@@ -12,18 +12,28 @@ export const LANGUAGE_NAME_KEY = {
 export interface DeviceProfile {
   readonly nickname: string;
   readonly lastGameCode: string | null;
-  readonly language: Language;
+  readonly language: Language | null;
+  readonly isVibrating: boolean;
 }
 
 export const SEAT_TOKEN_KEY_PREFIX = 'archipel.seat.';
 export const PROFILE_KEY = 'archipel.profile';
 
-const EMPTY_PROFILE: DeviceProfile = { nickname: '', lastGameCode: null, language: 'fr' };
+const FALLBACK_LANGUAGE: Language = 'fr';
+const REGION_SUFFIX = /-.*$/u;
+
+const EMPTY_PROFILE: DeviceProfile = {
+  nickname: '',
+  lastGameCode: null,
+  language: null,
+  isVibrating: true,
+};
 
 const profileSchema = z.object({
   nickname: z.string().catch(''),
   lastGameCode: z.string().nullable().catch(null),
-  language: z.enum(LANGUAGES).catch('fr'),
+  language: z.enum(LANGUAGES).nullable().catch(null),
+  isVibrating: z.boolean().catch(true),
 });
 
 // @FollowsBlueprint core-persisted-slice-parsed-not-trusted
@@ -44,6 +54,16 @@ export function composeSeatTokenKey(code: string): string {
 
 export function readSeatToken(rawValue: string | null): string | null {
   return rawValue === null || rawValue.length === 0 ? null : rawValue;
+}
+
+function isLanguage(tag: string): tag is Language {
+  return LANGUAGES.some((language) => language === tag);
+}
+
+export function pickLanguage(chosen: Language | null, deviceTags: readonly string[]): Language {
+  if (chosen !== null) return chosen;
+  const primaryTags = deviceTags.map((tag) => tag.replace(REGION_SUFFIX, '').toLowerCase());
+  return primaryTags.find(isLanguage) ?? FALLBACK_LANGUAGE;
 }
 
 export function selectNextLanguage(language: Language): Language {

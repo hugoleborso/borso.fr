@@ -13,16 +13,17 @@ import type { GameCache } from './game-cache.core';
 export const FIXTURE_CODE = 'KX7PQ';
 
 export const FIXTURE_TABLE: readonly TableSeat[] = [
-  { seat: 0, kind: 'human', nickname: 'Camille', colour: 'red', bot: null },
-  { seat: 1, kind: 'human', nickname: 'Hugo', colour: 'blue', bot: null },
+  { seat: 0, kind: 'human', nickname: 'Camille', colour: 'red', bot: null, isReady: false },
+  { seat: 1, kind: 'human', nickname: 'Hugo', colour: 'blue', bot: null, isReady: true },
   {
     seat: 2,
     kind: 'bot',
     nickname: '',
     colour: 'orange',
     bot: { level: 'casual', style: 'merchant' },
+    isReady: false,
   },
-  { seat: 3, kind: 'human', nickname: 'Inès', colour: 'white', bot: null },
+  { seat: 3, kind: 'human', nickname: 'Inès', colour: 'white', bot: null, isReady: false },
 ];
 
 const STARTED_STATE: GameState = startFixtureGame(

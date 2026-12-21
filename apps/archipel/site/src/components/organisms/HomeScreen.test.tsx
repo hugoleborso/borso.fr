@@ -107,6 +107,7 @@ const translate = i18next.getFixedT(null, 'home');
 describe('HomeScreen', () => {
   beforeEach(() => {
     localStorage.clear();
+    window.history.replaceState(null, '', '/');
   });
 
   afterEach(() => {
@@ -120,6 +121,27 @@ describe('HomeScreen', () => {
     typeInto(translate('code'), 'kx7pq');
     press(translate('join'));
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code: 'KX7PQ' }));
+  });
+
+  it('joins on Enter from the code field, as a keyboard submits a form', () => {
+    mount(withQueries(<HomeScreen />));
+    press(translate('join'));
+    typeInto(translate('code'), 'kx7pq');
+    const form = findLabelled(translate('code'))?.closest('form');
+    if (form === null || form === undefined) throw new Error('the code field sits in no form');
+    act(() => {
+      form.requestSubmit();
+    });
+    expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code: 'KX7PQ' }));
+  });
+
+  it('keeps the join sheet inside the screen, so the bottom bar never covers its button', () => {
+    mount(withQueries(<HomeScreen />));
+    press(translate('join'));
+    const sheet = document.querySelector('[role="dialog"]');
+    const screen = stage.container?.firstElementChild;
+    expect(screen?.classList.contains('relative')).toBe(true);
+    expect(sheet?.parentElement?.parentElement).toBe(screen);
   });
 
   it('starts a quick solo game and says so when it fails', async () => {

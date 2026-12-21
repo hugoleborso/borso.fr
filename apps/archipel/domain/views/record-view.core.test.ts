@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ActionRecord } from '../action.types';
 import { makeMainPhase, makeRecord } from '../rules/game-fixture.test-utils';
-import { buildLogView, buildRecordView } from './record-view.core';
+import { buildLogView, buildRecordView, measureRecordedSeconds } from './record-view.core';
 
 const STATE = makeMainPhase(0);
 
@@ -113,5 +113,19 @@ describe('buildLogView', () => {
       { ...BUY, outcome: {} },
       STEAL,
     ]);
+  });
+});
+
+describe('measureRecordedSeconds', () => {
+  it('measures a game from its first record to its last, so the end screen and the statistics agree', () => {
+    expect(
+      measureRecordedSeconds([
+        { at: '2026-12-20T21:10:00.000Z' },
+        { at: '2026-12-20T21:30:00.000Z' },
+        { at: '2026-12-20T21:52:20.400Z' },
+      ]),
+    ).toBe(2540);
+    expect(measureRecordedSeconds([{ at: '2026-12-20T21:10:00.000Z' }])).toBe(0);
+    expect(measureRecordedSeconds([])).toBe(0);
   });
 });

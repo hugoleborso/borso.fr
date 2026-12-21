@@ -12,6 +12,7 @@ interface LobbySeatRowProps {
   readonly isHost: boolean;
   readonly isOwn: boolean;
   readonly presence: LobbySeatPresence;
+  readonly isReady?: boolean;
 }
 
 // @FollowsBlueprint molecule-sized-to-the-fullest-table
@@ -22,10 +23,12 @@ export function LobbySeatRow({
   isHost,
   isOwn,
   presence,
+  isReady = true,
 }: LobbySeatRowProps) {
   const paint = colour === null ? null : paintPlayerColour(colour);
-  const isReady = presence === 'connected' || presence === 'bot';
-  const isAway = presence === 'away';
+  const isSeated = presence === 'connected' || presence === 'bot';
+  const isShownReady = isSeated && isReady;
+  const isWaiting = presence === 'away' || (isSeated && !isReady);
   return (
     <li
       className={clsx(
@@ -51,8 +54,8 @@ export function LobbySeatRow({
         {name}
       </span>
       {isHost ? <GameIcon concept="ui.host" size={18} className="text-gold-deep" /> : null}
-      {isReady ? <GameIcon concept="marker.accept" size={20} className="text-yes" /> : null}
-      {isAway ? <GameIcon concept="ui.waiting" size={18} className="text-ink-soft" /> : null}
+      {isShownReady ? <GameIcon concept="marker.accept" size={20} className="text-yes" /> : null}
+      {isWaiting ? <GameIcon concept="ui.waiting" size={18} className="text-ink-soft" /> : null}
     </li>
   );
 }

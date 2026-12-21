@@ -33,6 +33,7 @@ const HOST: StoredSeat = {
   colour: 'red',
   botLevel: null,
   botStyle: null,
+  readyAt: null,
 };
 const BOT: StoredSeat = {
   seatIndex: 2,
@@ -41,24 +42,36 @@ const BOT: StoredSeat = {
   colour: 'blue',
   botLevel: 'expert',
   botStyle: 'builder',
+  readyAt: null,
 };
-const GUEST: StoredSeat = { ...HOST, seatIndex: 1, nickname: 'Bob', colour: 'orange' };
+const GUEST: StoredSeat = {
+  ...HOST,
+  seatIndex: 1,
+  nickname: 'Bob',
+  colour: 'orange',
+  readyAt: new Date('2026-12-21T10:00:00.000Z'),
+};
 
 // @FollowsBlueprint test-pure-unit
 describe('buildTable', () => {
   it('shows each seat with its bot profile only when both level and style are stored', () => {
     expect(buildTable([HOST, BOT, { ...BOT, seatIndex: 3, botStyle: null }])).toStrictEqual([
-      { seat: 0, kind: 'human', nickname: 'Ada', colour: 'red', bot: null },
+      { seat: 0, kind: 'human', nickname: 'Ada', colour: 'red', bot: null, isReady: false },
       {
         seat: 2,
         kind: 'bot',
         nickname: '',
         colour: 'blue',
         bot: { level: 'expert', style: 'builder' },
+        isReady: false,
       },
-      { seat: 3, kind: 'bot', nickname: '', colour: 'blue', bot: null },
+      { seat: 3, kind: 'bot', nickname: '', colour: 'blue', bot: null, isReady: false },
     ]);
     expect(buildTable([{ ...BOT, botLevel: null }])[0]?.bot).toBeNull();
+  });
+
+  it('marks a seat ready once its player said so in the lobby', () => {
+    expect(buildTable([GUEST])[0]?.isReady).toBe(true);
   });
 });
 

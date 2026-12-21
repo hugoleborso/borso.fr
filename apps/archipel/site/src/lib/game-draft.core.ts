@@ -142,6 +142,16 @@ export function addSeat(draft: GameDraft): GameDraft {
   return canAddSeat(draft) ? withGuestSeats(draft, [...draft.guestSeats, OPEN_SEAT]) : draft;
 }
 
+export function shuffleGuestSeats(
+  draft: GameDraft,
+  pickIndex: (count: number) => number,
+): GameDraft {
+  const pool = [...draft.guestSeats];
+  const shuffled: SeatDraft[] = [];
+  while (pool.length > 0) shuffled.push(...pool.splice(pickIndex(pool.length), 1));
+  return withGuestSeats(draft, shuffled);
+}
+
 export function removeSeat(draft: GameDraft, index: number): GameDraft {
   return canRemoveSeat(draft)
     ? withGuestSeats(

@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 
 export interface PointsLine {
   readonly seat: number;
-  readonly nickname: string;
+  readonly name: string;
   readonly colour: PlayerColour;
   readonly points: readonly number[];
 }
@@ -26,7 +26,6 @@ interface PointsOverTimeChartProps {
 // @FollowsBlueprint atom-plain
 export function PointsOverTimeChart({ lines, pointTarget }: PointsOverTimeChartProps) {
   const { t } = useTranslation('history');
-  const botName = t('bot');
   const scale = readChartScale(
     lines.map((line) => line.points),
     pointTarget,
@@ -75,7 +74,7 @@ export function PointsOverTimeChart({ lines, pointTarget }: PointsOverTimeChartP
                 borderColor: paintPlayerColour(line.colour).edge,
               }}
             />
-            {line.nickname || botName}
+            {line.name}
             <span className="font-display">{line.points.at(-1) ?? 0}</span>
           </span>
         ))}

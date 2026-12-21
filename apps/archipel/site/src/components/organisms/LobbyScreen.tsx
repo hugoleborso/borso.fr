@@ -1,5 +1,4 @@
 import {
-  selectBotLabelKey,
   selectColourLabelKey,
   selectModeLabelKey,
   selectShareOutcomeLabelKey,
@@ -26,15 +25,19 @@ import { composeInvitationLink, formatJoinCode } from '@site/lib/invitation.core
 import {
   canStartGame,
   countSeated,
+  isViewerReady,
   listTakenColours,
   type LobbySeat,
   projectLobbySeats,
   selectViewerSeat,
 } from '@site/lib/lobby-screen.core';
 import { goBack } from '@site/lib/navigation.store';
+import { useSeatName } from '@site/lib/player-name.hook';
 import { useChangeLobby, useStartGame } from '@site/lib/queries/game.queries';
 import { copyToClipboard, shareLink } from '@site/lib/share.adapter';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import { QrCode } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -47,14 +50,19 @@ const HOST_SEATS = 1;
 
 const MODE_CONCEPT = { classic: 'ui.mode-classic', rush: 'ui.mode-rush' } as const;
 
+const QR_QUIET_ZONE_MODULES = 2;
+const QR_DARK_MODULE = '#33210f';
+const QR_LIGHT_MODULE = '#fffbf0';
+
 // @FollowsBlueprint organism-screen-that-cannot-scroll
 export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const { t } = useTranslation('lobby');
-  const { t: translateGame } = useTranslation('game');
+  const nameSeat = useSeatName();
   const changeLobby = useChangeLobby(cache.code, token);
   const startGame = useStartGame(cache.code, token);
   const [botDraft, setBotDraft] = useState<GameDraft | null>(null);
   const [isColourOpen, setIsColourOpen] = useState(false);
+  const [isQrOpen, setIsQrOpen] = useState(false);
   const [shared, setShared] = useState<ShareOutcome | null>(null);
   const own = selectViewerSeat(cache);
   const isHost = own === cache.hostSeat;
@@ -63,10 +71,11 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const link = composeInvitationLink(window.location.origin, cache.code);
   const humanIndexes = listHumanGuestIndexes(cache.table);
   const ownColour = cache.table.find((entry) => entry.seat === own)?.colour ?? null;
+  const isReady = isViewerReady(cache);
 
   const readSeatName = (seat: LobbySeat) => {
     if (seat.presence === 'open') return t('waiting');
-    return seat.botLevel === null ? seat.nickname : translateGame(selectBotLabelKey(seat.botLevel));
+    return nameSeat(seat);
   };
   const share = async () => setShared(await shareLink({ title: t('share.title'), url: link }));
   const copy = async () => setShared(await copyToClipboard(cache.code));
@@ -89,10 +98,21 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           {formatJoinCode(cache.code)}
         </p>
         {isHost ? (
-          <TableButton tone="go" size="wide" onPress={() => void share()}>
-            <GameIcon concept="ui.share" size={20} />
-            {t('share.button')}
-          </TableButton>
+          <div className="flex gap-2">
+            <TableButton tone="go" size="wide" onPress={() => void share()}>
+              <GameIcon concept="ui.share" size={20} />
+              {t('share.button')}
+            </TableButton>
+            <TableButton
+              tone="plain"
+              size="square"
+              className="h-14 w-14"
+              label={t('qr.open')}
+              onPress={() => setIsQrOpen(true)}
+            >
+              <QrCode aria-hidden="true" className="size-6" />
+            </TableButton>
+          </div>
         ) : (
           <TableButton tone="plain" size="wide" onPress={() => void copy()}>
             <GameIcon concept="ui.copy" size={20} />
@@ -118,6 +138,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
             isHost={seat.isHost}
             isOwn={seat.isOwn}
             presence={seat.presence}
+            isReady={seat.isReady}
           />
         ))}
       </ul>
@@ -168,9 +189,15 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
             {t('start')}
           </TableButton>
         ) : (
-          <TableButton tone="plain" size="wide" isDisabled>
-            <GameIcon concept="ui.waiting" size={20} />
-            {t('waitingHost')}
+          <TableButton
+            tone={isReady ? 'plain' : 'go'}
+            size="wide"
+            isPressed={isReady}
+            isDisabled={changeLobby.isPending}
+            onPress={() => changeLobby.mutate({ ready: !isReady })}
+          >
+            <GameIcon concept={isReady ? 'ui.waiting' : 'marker.accept'} size={20} />
+            {isReady ? t('waitingHost') : t('ready')}
           </TableButton>
         )}
       </div>
@@ -200,6 +227,25 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           </TableButton>
         </SheetPanel>
       )}
+      {isQrOpen ? (
+        <SheetPanel label={t('qr.open')} onDismiss={() => setIsQrOpen(false)}>
+          <figure className="flex flex-col items-center gap-2">
+            <QRCodeSVG
+              value={link}
+              level="M"
+              marginSize={QR_QUIET_ZONE_MODULES}
+              fgColor={QR_DARK_MODULE}
+              bgColor={QR_LIGHT_MODULE}
+              role="img"
+              aria-label={t('qr.code')}
+              className="rounded-panel block h-auto w-full max-w-64"
+            />
+            <figcaption className="font-display text-center text-2xl tracking-wider">
+              {formatJoinCode(cache.code)}
+            </figcaption>
+          </figure>
+        </SheetPanel>
+      ) : null}
       {isColourOpen ? (
         <SheetPanel label={t('join.colour')} onDismiss={() => setIsColourOpen(false)}>
           <ColourChoice

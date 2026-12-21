@@ -25,6 +25,7 @@ export interface StoredSeat {
   readonly colour: PlayerColour;
   readonly botLevel: BotLevel | null;
   readonly botStyle: BotStyle | null;
+  readonly readyAt: Date | null;
 }
 
 export interface StoredGame {
@@ -90,6 +91,7 @@ export function buildTable(seats: readonly StoredSeat[]): TableSeat[] {
       stored.botLevel === null || stored.botStyle === null
         ? null
         : { level: stored.botLevel, style: stored.botStyle },
+    isReady: stored.readyAt !== null,
   }));
 }
 

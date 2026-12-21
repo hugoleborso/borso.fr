@@ -16,6 +16,7 @@ export interface LobbySeat {
   readonly presence: LobbySeatPresence;
   readonly isHost: boolean;
   readonly isOwn: boolean;
+  readonly isReady: boolean;
 }
 
 // @FollowsBlueprint core-view-projection
@@ -42,6 +43,8 @@ export function projectLobbySeats(cache: GameCache): LobbySeat[] {
       presence: readPresence(cache, seat),
       isHost: seat === cache.hostSeat,
       isOwn: seat === own,
+      isReady:
+        seated !== undefined && (seated.bot !== null || seat === cache.hostSeat || seated.isReady),
     };
   });
 }
@@ -86,4 +89,9 @@ export function listColourOptions(
     const isChosen = colour === chosen;
     return { colour, isChosen, isTaken: taken.includes(colour) && !isChosen };
   });
+}
+
+export function isViewerReady(cache: GameCache): boolean {
+  const own = selectViewerSeat(cache);
+  return cache.table.some((entry) => entry.seat === own && entry.isReady);
 }

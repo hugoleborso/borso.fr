@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18next from 'i18next';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@site/i18n/i18n.setup';
 import { useMomentLabel } from './moment-label.hook';
 
@@ -10,6 +11,9 @@ function MomentProbe({ iso }: { readonly iso: string }) {
 
 // @FollowsBlueprint test-hook-probe
 describe('useMomentLabel', () => {
+  beforeAll(async () => {
+    await i18next.changeLanguage('fr');
+  });
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 21, 9, 0));

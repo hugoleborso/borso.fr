@@ -13,6 +13,7 @@ const tableSeatSchema = z.object({
   nickname: z.string(),
   colour: z.string(),
   bot: z.object({ level: z.string(), style: z.string() }).nullable(),
+  isReady: z.boolean(),
 });
 
 const actionSchema = z.custom<Action>(

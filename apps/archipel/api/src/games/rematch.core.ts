@@ -10,5 +10,5 @@ export function refuseRematch(status: GameStatus, isHost: boolean): GameErrorCod
 
 // @FollowsBlueprint core-next-round-of-the-same-group
 export function buildRematchSeats(seats: readonly SeatRow[], rematchCode: string): SeatRow[] {
-  return seats.map((seat) => ({ ...seat, gameCode: rematchCode }));
+  return seats.map((seat) => ({ ...seat, gameCode: rematchCode, readyAt: null }));
 }

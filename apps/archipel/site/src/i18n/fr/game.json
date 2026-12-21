@@ -29,10 +29,13 @@
     "skip": "Passer"
   },
   "bot": {
-    "beginner": "Robot débutant",
-    "casual": "Robot tranquille",
-    "solid": "Robot solide",
-    "expert": "Robot expert"
+    "level": {
+      "beginner": "Débutant",
+      "casual": "Amateur",
+      "solid": "Confirmé",
+      "expert": "Expert"
+    },
+    "name": "Robot {{level, lowercase}}"
   },
   "resource": {
     "wood": "bois",
@@ -141,6 +144,8 @@
   },
   "victory": {
     "wins": "{{name}} gagne",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
     "turns_one": "{{count}} tour",
     "turns_other": "{{count}} tours",
     "board": "Voir le plateau",

@@ -7,12 +7,12 @@ import { useTranslation } from 'react-i18next';
 interface KeyMomentRowProps {
   readonly turn: number;
   readonly kind: MomentKind;
-  readonly nickname: string;
+  readonly name: string;
   readonly colour: PlayerColour;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function KeyMomentRow({ turn, kind, nickname, colour }: KeyMomentRowProps) {
+export function KeyMomentRow({ turn, kind, name, colour }: KeyMomentRowProps) {
   const { t } = useTranslation('history');
   const paint = paintPlayerColour(colour);
   return (
@@ -23,7 +23,7 @@ export function KeyMomentRow({ turn, kind, nickname, colour }: KeyMomentRowProps
         className="size-2.5 shrink-0 rounded-full border"
         style={{ backgroundColor: paint.fill, borderColor: paint.edge }}
       />
-      <span className="font-display truncate">{nickname || t('bot')}</span>
+      <span className="font-display truncate">{name}</span>
       <GameIcon concept={kind === 'victory' ? 'marker.victory-point' : `award.${kind}`} size={18} />
       <span className="text-ink-soft truncate">{t(MOMENT_KIND_KEY[kind])}</span>
     </li>
