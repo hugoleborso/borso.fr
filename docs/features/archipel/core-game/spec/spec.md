@@ -22,7 +22,7 @@ The operator and his friends play a hex-board settling and trading game online. 
 
 ## Result
 
-`archipel.borso.fr`, an installable PWA, portrait, usable at 375 px, in French and English. Mockups: the Design canvas [Archipel, maquettes mobile](https://claude.ai/artifact/RySvigJuSpo13hTyhX9v5Q), private to the operator. He approved its artboards in the "Table" direction as the reference for every screen (2026-12-20). Players are told apart by colour only, with no emblem picker, where the invitation artboard draws emblems (operator's decision in session, 2026-12-20). The account screen of a guest adds two sentences artboard C-compte does not draw, « Invité sur ce téléphone » and « Tes parties restent sur ce téléphone. Garde-les en te connectant. », and they stay (default taken in session without the operator, 2026-12-21, open to his reversal). Pages: Jeu, Avant la partie, Après la partie, Compte et groupes. The two other pages hold rejected directions and options, as a record. The UX reasoning is in `mockups/ux-rationale.md` beside this file; its visual descriptions and its trade flow predate that choice. Audience: anyone holding an invite link can join that game. There is no public lobby and no matchmaking.
+`archipel.borso.fr`, an installable PWA, portrait, usable at 375 px, in French and English. Mockups: the Design canvas [Archipel, maquettes mobile](https://claude.ai/artifact/RySvigJuSpo13hTyhX9v5Q), private to the operator. He approved its artboards in the "Table" direction as the reference for every screen (2026-12-20). Players are told apart by colour only, with no emblem picker, where the invitation artboard draws emblems (operator's decision in session, 2026-12-20). The account screen of a guest adds two sentences artboard C-compte does not draw, « Invité sur ce téléphone » and « Tes parties restent sur ce téléphone. Garde-les en te connectant. », and they stay (default taken in session without the operator, 2026-12-21, open to his reversal). The other places where the app departs from an artboard on purpose are listed under *Departures from the artboards*. Pages: Jeu, Avant la partie, Après la partie, Compte et groupes. The two other pages hold rejected directions and options, as a record. The UX reasoning is in `mockups/ux-rationale.md` beside this file; its visual descriptions and its trade flow predate that choice. Audience: anyone holding an invite link can join that game. There is no public lobby and no matchmaking.
 
 - **Classic**: turn-based, 2 to 6 players, the genre's base rules (two starting settlements in snake order, dice production, a blocker on 7, bank, port and player trades, development cards, two bonus awards, 10 points to win, configurable).
 - **Rush**: real time, no turns. Dice roll on a clock the host sets (30 s by default) and roll at once when every active player has tapped "done". Everyone builds, buys and trades in parallel. The first build the server receives wins a contested spot. The game pauses only on a 7. The right to move the blocker rotates by seat. Player trade offers stay open and expire alone.
@@ -234,3 +234,20 @@ docs/adr/, docs/operator-backlog/      // NEW entries
 - `StalledGameError` (a live game with a connected human and a deadline passed for more than 60 s): alert on the first occurrence.
 - Lambda throttles and DSQL conflict aborts above the retry budget: alert, then look for the burst that caused it before any limit is raised.
 - Account e-mail bounces and SES refusals: logged with the SES message id.
+
+## Departures from the artboards
+
+The artboards are the reference for every screen. The app departs from them here, on purpose. A departure "from this spec" follows a decision recorded above. A "session default" was taken without the operator on 2026-12-21 and is open to his reversal.
+
+| Artboard | Departure | Source |
+|---|---|---|
+| A-invitation | The host is marked by a crown and the visitor picks among the free colours, where the artboard draws emblems | from this spec, colour only |
+| A-creer-sieges | The host's row holds the nickname field, where the artboard shows a name | from this spec, the host names themselves on this step |
+| A-salon-hote, A-salon-invite | The bottom row holds a colour block, the one place a seated player changes colour | from this spec, colour per player |
+| P-statistiques | Seats are shown by their colour disc, where the artboard draws emblems | from this spec, colour only |
+| C-groupe | The page adds the live game banner, the invite action and the members panel | from this spec, friend groups |
+| C-compte | The guest's screen adds its two sentences | session default |
+| P-victoire | The row of actions starts with a home button, because the screen has no header and no bottom bar. The board and replay buttons the artboard does not draw are on the summary only | session default |
+| P-replay | The board fills the height, where the artboard leaves an empty band under the controls | session default |
+| C-reglages | The credit row of the game icons shows the app's island icon, because the installed icon sets hold no owl | session default |
+
