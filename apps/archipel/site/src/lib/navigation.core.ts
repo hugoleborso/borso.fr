@@ -13,7 +13,7 @@ export type Screen =
   | { readonly name: 'replay'; readonly code: string }
   | { readonly name: 'groups' }
   | { readonly name: 'group'; readonly groupId: string }
-  | { readonly name: 'not-found' };
+  | { readonly name: 'not-found'; readonly path: string };
 
 export type NavigationTab = 'home' | 'groups' | 'history' | 'settings';
 
@@ -42,11 +42,9 @@ const CODE = `([A-Za-z2-9]{${JOIN_CODE_LENGTH}})`;
 const JOIN_CODE_PATH = new RegExp(`^/${CODE}$`, 'u');
 const HISTORY_PREFIX = '/history/';
 const FINISHED_GAME_PATH = new RegExp(`^${HISTORY_PREFIX}${CODE}(?:/stats|/replay)?$`, 'u');
-const GROUP_PATH = /^\/groups\/([0-9a-f-]{36})$/u;
+const GROUP_PATH = /^\/groups\/([^/]+)$/u;
 const ACCOUNT_PATH = '/account';
 const TRAILING_SLASH = /(.)\/$/u;
-
-const NOT_FOUND: Screen = { name: 'not-found' };
 
 function parseFinishedGame(pathname: string): Screen | null {
   if (!FINISHED_GAME_PATH.test(pathname)) return null;
@@ -67,14 +65,15 @@ export function parseScreen(rawPathname: string, search = ''): Screen {
   if (code !== undefined) return { name: 'game', code: code.toUpperCase() };
   const groupId = GROUP_PATH.exec(pathname)?.[1];
   if (groupId !== undefined) return { name: 'group', groupId };
-  return parseFinishedGame(pathname) ?? NOT_FOUND;
+  return parseFinishedGame(pathname) ?? { name: 'not-found', path: pathname };
 }
 
 export function composeScreenPath(screen: Screen): string {
   switch (screen.name) {
     case 'home':
-    case 'not-found':
       return '/';
+    case 'not-found':
+      return screen.path;
     case 'create-rules':
       return '/new';
     case 'create-seats':
@@ -102,7 +101,6 @@ export function composeScreenPath(screen: Screen): string {
 
 const TAB_OF_SCREEN: Readonly<Partial<Record<Screen['name'], NavigationTab>>> = {
   home: 'home',
-  'not-found': 'home',
   groups: 'groups',
   history: 'history',
   settings: 'settings',

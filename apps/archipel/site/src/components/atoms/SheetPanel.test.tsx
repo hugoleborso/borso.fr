@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@site/i18n/i18n.setup';
+import { ScreenView } from './ScreenView';
 import { SheetPanel } from './SheetPanel';
 
 const LANGUAGES = ['fr', 'en'] as const;
@@ -85,6 +86,37 @@ describe('SheetPanel', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.getByRole('dialog', { name: 'Défausse' })).toBeTruthy();
     expect(container.querySelector('[aria-hidden="true"]')?.className).toContain('bg-scrim-medium');
+  });
+
+  it('reaches over the whole screen when asked, so the bottom bar dims and cannot be pressed under it', () => {
+    render(
+      <ScreenView entrance="none" surface="paper" hasNavigation>
+        <SheetPanel dim="light" label="Rejoindre" reach="screen" onDismiss={vi.fn()}>
+          join
+        </SheetPanel>
+      </ScreenView>,
+    );
+    const panel = screen.getByRole('dialog', { name: 'Rejoindre' }).parentElement;
+    expect(panel?.className.split(' ')).toEqual(
+      expect.arrayContaining(['fixed', 'inset-0', 'z-30']),
+    );
+    expect(screen.getByRole('button').className.split(' ')).toEqual(
+      expect.arrayContaining(['fixed', 'inset-0']),
+    );
+    const main = screen.getByRole('main');
+    expect(main.matches(':has([data-sheet-reach=screen])')).toBe(true);
+    expect(main.className.split(' ')).toContain('has-[[data-sheet-reach=screen]]:z-30');
+  });
+
+  it('stays inside its screen by default', () => {
+    render(
+      <SheetPanel dim="light" label="Menu" onDismiss={vi.fn()}>
+        menu
+      </SheetPanel>,
+    );
+    const panel = screen.getByRole('dialog', { name: 'Menu' }).parentElement;
+    expect(panel?.className.split(' ')).toEqual(expect.arrayContaining(['absolute', 'inset-0']));
+    expect(panel?.hasAttribute('data-sheet-reach')).toBe(false);
   });
 
   it('dims the board behind it at the strength its artboard draws', () => {

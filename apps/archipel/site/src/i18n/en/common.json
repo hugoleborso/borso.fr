@@ -46,6 +46,10 @@
     "gameIcons": "game-icons.net · CC BY 3.0",
     "lucide": "Lucide · ISC"
   },
+  "notFound": {
+    "message": "This page does not exist.",
+    "home": "Back home"
+  },
   "sheet": {
     "close": "Close the sheet"
   }

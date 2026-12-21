@@ -34,8 +34,19 @@
     "openToday": "Ouvrir la partie d’aujourd’hui, {{hours}} h {{minutes}}",
     "openYesterday": "Ouvrir la partie d’hier, {{hours}} h {{minutes}}",
     "openEarlier": "Ouvrir la partie du {{date}}",
-    "winner": "Gagnant : {{name}}",
-    "label": "{{name}}, avec {{players}}"
+    "label": "{{name}}, avec {{players}}, {{state}}",
+    "mode": {
+      "classic": "classique",
+      "rush": "rush"
+    },
+    "state": {
+      "lobby": "partie {{mode}} en attente de joueurs",
+      "live": "partie {{mode}} en cours",
+      "won_one": "partie {{mode}} terminée, tu as gagné avec {{count}} point",
+      "won_other": "partie {{mode}} terminée, tu as gagné avec {{count}} points",
+      "lost": "partie {{mode}} terminée, gagnée par {{winner}}",
+      "noWinner": "partie {{mode}} terminée, sans gagnant"
+    }
   },
   "summary": {
     "title": "Résumé",

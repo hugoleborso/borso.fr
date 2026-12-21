@@ -55,7 +55,6 @@ interface GameSheetsProps {
   readonly onReact: (reaction: Reaction) => void;
   readonly onGoHome: () => void;
   readonly onResume: () => void;
-  readonly onDismissResume: () => void;
 }
 
 const RESUME_LOG_LINES = 4;
@@ -65,12 +64,14 @@ export function GameSheets(props: GameSheetsProps) {
   const { t } = useTranslation('game');
   const { sheet, ownPanel, ownPaint } = props;
   const close = () => props.onOpen(null);
-  const isDevelopmentOpen = sheet === 'development';
   const isLogOpen = sheet === 'log';
-  const isProgressOpen = sheet === 'progress';
-  const isMenuOpen = sheet === 'menu';
-  const isOwnSeatOpen = sheet === 'own-seat';
-  const isReactionWheelOpen = sheet === 'reactions';
+  const isResumeShown = props.shouldOfferResume && !isLogOpen;
+  const shown = props.shouldOfferResume ? null : sheet;
+  const isDevelopmentOpen = shown === 'development';
+  const isProgressOpen = shown === 'progress';
+  const isMenuOpen = shown === 'menu';
+  const isOwnSeatOpen = shown === 'own-seat';
+  const isReactionWheelOpen = shown === 'reactions';
   return (
     <>
       {isProgressOpen ? (
@@ -140,8 +141,8 @@ export function GameSheets(props: GameSheetsProps) {
           </div>
         </SheetPanel>
       ) : null}
-      {props.shouldOfferResume ? (
-        <SheetPanel dim="deep" label={t('resume.title')} onDismiss={props.onDismissResume}>
+      {isResumeShown ? (
+        <SheetPanel dim="deep" label={t('resume.title')}>
           <div className="flex items-center gap-3">
             <GameIcon concept="marker.bot" size={40} />
             <GameIcon concept="ui.next" size={24} />

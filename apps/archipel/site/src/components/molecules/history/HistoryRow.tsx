@@ -1,6 +1,10 @@
 import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
 import { readOwnWinningPoints } from '@site/lib/history/history-format.utils';
-import { selectRowStatusKey } from '@site/lib/history/history-keys.core';
+import {
+  ROW_MODE_KEY,
+  selectRowStateKey,
+  selectRowStatusKey,
+} from '@site/lib/history/history-keys.core';
 import type { HistoryEntry } from '@site/lib/history/history.queries';
 import { useSeatName } from '@site/lib/player-name.hook';
 import { ChevronRight, Crown, Timer, Zap } from 'lucide-react';
@@ -24,12 +28,17 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
   const players = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
     entry.seats.map((seat) => nameSeat(seat)),
   );
+  const state = t(selectRowStateKey(entry.status, entry.winner, ownWinningPoints), {
+    mode: t(ROW_MODE_KEY[entry.mode]),
+    count: ownWinningPoints ?? 0,
+    winner: winner === null ? '' : nameSeat(winner),
+  });
   return (
     <li>
       <button
         type="button"
         className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-[66px] w-full items-center gap-1 border-[1.5px] px-2.5 py-1 text-left"
-        aria-label={t('row.label', { name, players })}
+        aria-label={t('row.label', { name, players, state })}
         onClick={onOpen}
       >
         <span className="flex shrink-0 flex-col">
@@ -49,10 +58,7 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
           }))}
         />
         {winner === null ? null : (
-          <span
-            className="flex shrink-0 items-center gap-1"
-            aria-label={t('row.winner', { name: nameSeat(winner) })}
-          >
+          <span className="flex shrink-0 items-center gap-1">
             <Crown aria-hidden="true" className="text-gold-deep size-4" />
             <SeatDisc
               nickname={winner.nickname}

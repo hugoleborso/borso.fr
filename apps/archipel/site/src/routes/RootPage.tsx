@@ -1,4 +1,5 @@
 import { AppShell } from '@site/components/organisms/AppShell';
+import { NotFoundScreen } from '@site/components/organisms/NotFoundScreen';
 import type { Screen } from '@site/lib/navigation.core';
 import { lazy, Suspense } from 'react';
 import { AccountPage } from './AccountPage';
@@ -28,7 +29,8 @@ function renderScreen(screen: Screen) {
   if (screen.name === 'settings') return <SettingsPage />;
   if (screen.name === 'groups') return <GroupsPage groupId={null} />;
   if (screen.name === 'group') return <GroupsPage groupId={screen.groupId} />;
-  if (screen.name === 'home' || screen.name === 'not-found') return <HomePage />;
+  if (screen.name === 'home') return <HomePage />;
+  if (screen.name === 'not-found') return <NotFoundScreen />;
   return <HistoryPage view={screen} />;
 }
 

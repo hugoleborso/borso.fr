@@ -96,7 +96,6 @@ function sheetProps(
     onReact: vi.fn(),
     onGoHome: vi.fn(),
     onResume: vi.fn(),
-    onDismissResume: vi.fn(),
     ...change,
   };
 }
@@ -150,4 +149,39 @@ describe('GameSheets', () => {
     press(translate('resume.button'));
     expect(props.onResume).toHaveBeenCalledOnce();
   });
+
+  it('keeps the return sheet open until the seat is taken back: no closing layer, and Escape leaves it', () => {
+    mount(<GameSheets {...sheetProps({ shouldOfferResume: true })} />);
+    const closeName = i18next.t('sheet.close', { ns: 'common' });
+    expect(findLabelled(closeName)).toBeNull();
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(findLabelled(translate('resume.title'))?.getAttribute('role')).toBe('dialog');
+    expect(document.querySelector('[aria-hidden="true"].bg-scrim-deep')).not.toBeNull();
+  });
+
+  it('opens the log from the return sheet, which is back once the log closes', () => {
+    const props = sheetProps({ shouldOfferResume: true });
+    mount(<GameSheets {...props} />);
+    press('Journal');
+    expect(props.onOpen).toHaveBeenCalledWith('log');
+    const inLog = sheetProps({ shouldOfferResume: true, sheet: 'log' });
+    mount(<GameSheets {...inLog} />);
+    expect(countDialogs()).toBe(1);
+    expect(findLabelled(translate('resume.title'))).toBeNull();
+    press(i18next.t('sheet.close', { ns: 'common' }));
+    expect(inLog.onOpen).toHaveBeenCalledWith(null);
+    mount(<GameSheets {...sheetProps({ shouldOfferResume: true, sheet: null })} />);
+    expect(findLabelled(translate('resume.title'))).not.toBeNull();
+  });
+
+  it.each(['menu', 'own-seat', 'reactions', 'development', 'progress'] as const)(
+    'shows the return sheet alone when the robot takes the seat while the %s sheet is open',
+    (sheet) => {
+      mount(<GameSheets {...sheetProps({ shouldOfferResume: true, sheet })} />);
+      expect(countDialogs()).toBe(1);
+      expect(findLabelled(translate('resume.title'))?.getAttribute('role')).toBe('dialog');
+    },
+  );
 });

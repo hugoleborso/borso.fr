@@ -64,15 +64,12 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const [pending, setPending] = useState<Action | null>(null);
   const [openSeat, setOpenSeat] = useState<SeatIndex | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
-  const [isResumeDismissed, setIsResumeDismissed] = useState(false);
   const planning = useBuildPlanning(cache.code, view, chosenBuild);
   const { refusals, live: lastRefusal, send } = useRefusedSend(play, own, view.revision);
 
   const panels = screen.projectPanels(cache);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
-  const isTakenOver = ownPanel?.isTakenOver === true;
-  if (!isTakenOver && isResumeDismissed) setIsResumeDismissed(false);
-  const shouldOfferResume = isTakenOver && !isResumeDismissed;
+  const shouldOfferResume = ownPanel?.isTakenOver === true;
   const ownController = view.seats.find((seat) => seat.seat === own)?.controller;
   const timeAway = useElapsed(ownController?.kind === 'taken-over' ? ownController.since : null);
   const isSpectating = own === null;
@@ -108,7 +105,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const shownView = cities.aimProgressCard(hand.previewPlacement(view, pending), aimedCard);
 
   const resetTrade = () => setDraft(trade.EMPTY_DRAFT);
-  const dismissResume = () => setIsResumeDismissed(true);
   const sendOnOffer = (compose: (offerId: OfferId) => Action) => {
     if (offer === null) return;
     send(compose(offer.id), resetTrade);
@@ -300,8 +296,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
           setSheet(null);
         }}
         onGoHome={() => navigateTo({ name: 'home' })}
-        onResume={() => resumeSeat.mutate(undefined, { onSettled: dismissResume })}
-        onDismissResume={dismissResume}
+        onResume={() => resumeSeat.mutate()}
       />
     </div>
   );

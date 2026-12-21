@@ -136,13 +136,16 @@ describe('HomeScreen', () => {
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code: 'KX7PQ' }));
   });
 
-  it('keeps the join sheet inside the screen, so the bottom bar never covers its button', () => {
+  it('dims the whole screen under the join sheet, bottom bar included, as every other sheet does', () => {
     mount(withQueries(<HomeScreen />));
     press(translate('join'));
     const sheet = document.querySelector('[role="dialog"]');
-    const screen = stage.container?.firstElementChild;
-    expect(screen?.classList.contains('relative')).toBe(true);
-    expect(sheet?.parentElement?.parentElement).toBe(screen);
+    const layer = sheet?.parentElement;
+    expect(layer?.getAttribute('data-sheet-reach')).toBe('screen');
+    expect(layer?.className.split(' ')).toEqual(expect.arrayContaining(['fixed', 'inset-0']));
+    expect(layer?.firstElementChild?.className.split(' ')).toEqual(
+      expect.arrayContaining(['fixed', 'inset-0', 'bg-scrim']),
+    );
   });
 
   it('starts a quick solo game and says so when it fails', async () => {

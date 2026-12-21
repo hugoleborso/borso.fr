@@ -34,8 +34,19 @@
     "openToday": "Open today’s game, {{hours}}:{{minutes}}",
     "openYesterday": "Open yesterday’s game, {{hours}}:{{minutes}}",
     "openEarlier": "Open the game of {{date}}",
-    "winner": "Winner: {{name}}",
-    "label": "{{name}}, with {{players}}"
+    "label": "{{name}}, with {{players}}, {{state}}",
+    "mode": {
+      "classic": "classic",
+      "rush": "rush"
+    },
+    "state": {
+      "lobby": "{{mode}} game waiting for players",
+      "live": "{{mode}} game in progress",
+      "won_one": "{{mode}} game finished, you won with {{count}} point",
+      "won_other": "{{mode}} game finished, you won with {{count}} points",
+      "lost": "{{mode}} game finished, won by {{winner}}",
+      "noWinner": "{{mode}} game finished, no winner"
+    }
   },
   "summary": {
     "title": "Summary",

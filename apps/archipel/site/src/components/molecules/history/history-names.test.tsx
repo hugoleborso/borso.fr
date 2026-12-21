@@ -1,5 +1,6 @@
 import '@site/i18n/i18n.setup';
 import type { HistoryEntry } from '@site/lib/history/history.queries';
+import { cleanup, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -30,13 +31,12 @@ beforeEach(() => {
   stage.root = createRoot(container);
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => stage.root?.unmount());
   stage.container?.remove();
+  cleanup();
+  await i18next.changeLanguage('fr');
 });
-
-const translate = i18next.getFixedT(null, 'history');
-const translateGame = i18next.getFixedT(null, 'game');
 
 const BOT_WIN: HistoryEntry = {
   code: 'BOTWIN',
@@ -57,19 +57,6 @@ const BOT_WIN: HistoryEntry = {
 
 // @FollowsBlueprint test-component-render
 describe('history names', () => {
-  it('names a winning bot in the list row as the end screen does', () => {
-    mount(
-      <ul>
-        <HistoryRow entry={BOT_WIN} moment="hier" name="Ouvrir" onOpen={vi.fn()} />
-      </ul>,
-    );
-    const labels = [...document.querySelectorAll('[aria-label]')].map((node) =>
-      node.getAttribute('aria-label'),
-    );
-    const name = translateGame('bot.name', { level: translateGame('bot.level.expert') });
-    expect(labels).toContain(translate('row.winner', { name }));
-  });
-
   it('ends a row with a points coin only on a game the player won, as P-historique does', () => {
     const ownWin: HistoryEntry = { ...BOT_WIN, code: 'OWNWIN', winner: 0 };
     const ownWinSeats = ownWin.seats.map((seat) => ({ ...seat, points: seat.seat === 0 ? 10 : 7 }));
@@ -90,22 +77,70 @@ describe('history names', () => {
     expect(coins).toStrictEqual([null, '10']);
   });
 
-  it('names the row by the spoken name it is given and every player at the table, in order', () => {
-    mount(
-      <ul>
-        <HistoryRow entry={BOT_WIN} moment="hier" name="Ouvrir la partie d’hier" onOpen={vi.fn()} />
-      </ul>,
-    );
-    const robot = translateGame('bot.name', { level: translateGame('bot.level.expert') });
-    const players = new Intl.ListFormat(i18next.language, { type: 'conjunction' }).format([
-      'Ada',
-      robot,
-    ]);
-    expect(document.querySelector('li button')?.getAttribute('aria-label')).toBe(
-      translate('row.label', { name: 'Ouvrir la partie d’hier', players }),
-    );
-    expect(translate('row.label', { name: 'N', players: 'P' })).toMatch(/N.*P/);
-  });
+  it.each([
+    [
+      'fr',
+      'Ouvrir la partie d’aujourd’hui, 22 h 55',
+      [
+        'Ouvrir la partie d’aujourd’hui, 22 h 55, avec Ada et Robot expert, partie classique terminée, tu as gagné avec 10 points',
+        'Ouvrir la partie d’aujourd’hui, 22 h 55, avec Ada et Robot expert, partie classique terminée, gagnée par Robot expert',
+        'Ouvrir la partie d’aujourd’hui, 22 h 55, avec Ada et Robot expert, partie rush en cours',
+        'Ouvrir la partie d’aujourd’hui, 22 h 55, avec Ada et Robot expert, partie classique en attente de joueurs',
+        'Ouvrir la partie d’aujourd’hui, 22 h 55, avec Ada et Robot expert, partie classique terminée, sans gagnant',
+      ],
+    ],
+    [
+      'en',
+      'Open today’s game, 22:55',
+      [
+        'Open today’s game, 22:55, with Ada and Expert bot, classic game finished, you won with 10 points',
+        'Open today’s game, 22:55, with Ada and Expert bot, classic game finished, won by Expert bot',
+        'Open today’s game, 22:55, with Ada and Expert bot, rush game in progress',
+        'Open today’s game, 22:55, with Ada and Expert bot, classic game waiting for players',
+        'Open today’s game, 22:55, with Ada and Expert bot, classic game finished, no winner',
+      ],
+    ],
+  ] as const)(
+    'reads in %s the date, the players, the state, who won and the reader’s points when they won, as the row shows them',
+    async (language, opening, names) => {
+      await i18next.changeLanguage(language);
+      const ownWin: HistoryEntry = {
+        ...BOT_WIN,
+        code: 'OWNWIN',
+        winner: 0,
+        seats: BOT_WIN.seats.map((seat) => ({ ...seat, points: seat.seat === 0 ? 10 : 7 })),
+      };
+      const live: HistoryEntry = {
+        ...BOT_WIN,
+        code: 'LIVE1',
+        status: 'live',
+        mode: 'rush',
+        finishedAt: null,
+        winner: null,
+      };
+      const lobby: HistoryEntry = { ...live, code: 'LOBBY', status: 'lobby', mode: 'classic' };
+      const drawn: HistoryEntry = { ...BOT_WIN, code: 'NOWIN', winner: null };
+      render(
+        <ul>
+          {[ownWin, BOT_WIN, live, lobby, drawn].map((entry) => (
+            <HistoryRow
+              key={entry.code}
+              entry={entry}
+              moment="22 h 55"
+              name={opening}
+              onOpen={vi.fn()}
+            />
+          ))}
+        </ul>,
+      );
+      const rows = screen.getAllByRole('button');
+      expect(names.map((name) => screen.getByRole('button', { name }))).toStrictEqual(rows);
+      expect(new Set(names).size).toBe(names.length);
+      for (const row of rows) {
+        expect(row.querySelectorAll('[aria-label]')).toHaveLength(0);
+      }
+    },
+  );
 
   it('keeps the whole date on one line and gives the discs the rest of the row, at the 4 px gap that fits four discs beside the longest date of the year', () => {
     const moment = 'Aujourd’hui · 20 h 44';
