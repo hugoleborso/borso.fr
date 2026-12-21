@@ -1,5 +1,7 @@
+import { clsx } from 'clsx';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { createInitialState } from '@domain/rules/initial-state.core';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { PaperButton } from '@site/components/atoms/history/PaperButton';
 import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
 import { RecordLogLine } from '@site/components/molecules/replay/RecordLogLine';
@@ -105,7 +107,7 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
           </label>
           <button
             type="submit"
-            className="bg-yes border-yes-edge text-on-dark font-display rounded-panel h-11 border-[1.5px] px-4"
+            className={clsx(RAISED_BUTTON_CLASS_BY_TONE.go, 'rounded-panel h-11 px-4')}
           >
             {t('turn.go')}
           </button>

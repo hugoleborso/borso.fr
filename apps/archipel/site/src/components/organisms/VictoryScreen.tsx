@@ -129,7 +129,7 @@ export function VictoryScreen({
       ) : null}
       {isRematchOffered ? (
         <TableButton
-          tone="go"
+          tone="primary"
           size="wide"
           isDisabled={rematch === 'wait' || isRematchPending}
           onPress={() => onRematch(rematch)}

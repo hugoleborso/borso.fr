@@ -1,4 +1,4 @@
-import { Mail } from 'lucide-react';
+import { LogIn, Mail } from 'lucide-react';
 import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccountButton } from '@site/components/atoms/account/AccountButton';
@@ -47,6 +47,7 @@ export function PasswordSignInForm({ onForgot, onSignedIn }: PasswordSignInFormP
         <AccountNotice tone="refusal">{t(selectRefusalKey(signIn.error))}</AccountNotice>
       )}
       <AccountButton tone="primary" type="submit" isBusy={signIn.isPending}>
+        <LogIn aria-hidden="true" className="size-5.5" strokeWidth={2.5} />
         {t('signIn.submit')}
       </AccountButton>
     </form>

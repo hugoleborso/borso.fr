@@ -1,19 +1,16 @@
 import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 
-const button = cva(
-  'flex w-full items-center justify-center gap-2 px-4 text-base disabled:opacity-60',
-  {
-    variants: {
-      tone: {
-        primary:
-          'pressable bg-go-raised border-go-edge text-go-ink shadow-panel rounded-panel font-display min-h-14 border-2 text-lg',
-        secondary: 'rounded-card border-oak text-ink min-h-12 border bg-white/60',
-        quiet: 'text-link min-h-11 underline underline-offset-2',
-      },
+const button = cva('flex w-full items-center justify-center gap-2 px-4 text-base', {
+  variants: {
+    tone: {
+      primary: `${RAISED_BUTTON_CLASS_BY_TONE.go} rounded-panel min-h-14 text-lg`,
+      secondary: `${RAISED_BUTTON_CLASS_BY_TONE.paper} rounded-panel min-h-13`,
+      quiet: 'text-link min-h-11 underline underline-offset-2 disabled:opacity-60',
     },
   },
-);
+});
 
 interface AccountButtonProps {
   readonly tone: 'primary' | 'secondary' | 'quiet';

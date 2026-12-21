@@ -7,6 +7,7 @@ import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { CreateSeatsScreen } from './CreateSeatsScreen';
 
 declare global {
@@ -145,6 +146,7 @@ describe('CreateSeatsScreen', () => {
     vi.stubGlobal('fetch', fetchStub);
     mount(withQueries(<CreateSeatsScreen />));
     expect(getButton(translate('seats.open')).disabled).toBe(true);
+    expect(getButton(translate('seats.open')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     typeInto(translate('seats.nickname'), 'Camille');
     press(translate('seats.open'));
     await settle();

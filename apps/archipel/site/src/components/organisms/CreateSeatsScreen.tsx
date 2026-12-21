@@ -78,7 +78,7 @@ export function CreateSeatsScreen() {
       </div>
       {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
       <TableButton
-        tone="go"
+        tone="primary"
         size="wide"
         isDisabled={!canOpenLobby(nickname) || createGame.isPending}
         onPress={openLobby}

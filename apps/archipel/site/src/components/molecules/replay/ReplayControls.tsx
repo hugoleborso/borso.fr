@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { PaperButton } from '@site/components/atoms/history/PaperButton';
 import type { PlaybackSpeed } from '@site/lib/replay/replay-playback.store';
 import { FastForward, Pause, Play, SkipBack, StepBack, StepForward } from 'lucide-react';
@@ -72,7 +74,10 @@ export function ReplayControls({
         <button
           type="button"
           aria-label={isPlaying ? t('pause') : t('play')}
-          className="bg-yes border-yes-edge text-on-dark shadow-panel flex size-14 shrink-0 items-center justify-center rounded-full border-2"
+          className={clsx(
+            RAISED_BUTTON_CLASS_BY_TONE.go,
+            'flex size-15 shrink-0 items-center justify-center rounded-full',
+          )}
           onClick={isPlaying ? onPause : onPlay}
         >
           {isPlaying ? (

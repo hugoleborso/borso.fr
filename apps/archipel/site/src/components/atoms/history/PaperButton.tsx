@@ -1,16 +1,19 @@
 import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 
 const paperButton = cva(
-  'rounded-panel shadow-panel flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 border-[1.5px] px-3 disabled:opacity-60',
+  'rounded-panel flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 px-3',
   {
     variants: {
       tone: {
-        paper: 'bg-parchment border-parchment-edge text-ink',
-        go: 'bg-yes border-yes-edge text-on-dark font-display',
+        paper:
+          'bg-parchment border-parchment-edge text-ink shadow-panel border-[1.5px] disabled:opacity-60',
+        go: RAISED_BUTTON_CLASS_BY_TONE.go,
       },
       width: { square: 'px-0', wide: 'flex-1' },
     },
+    compoundVariants: [{ tone: 'go', width: 'wide', class: 'min-h-14' }],
   },
 );
 

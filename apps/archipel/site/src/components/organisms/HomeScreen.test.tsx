@@ -7,6 +7,7 @@ import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { HomeScreen } from './HomeScreen';
 
 declare global {
@@ -164,6 +165,7 @@ describe('HomeScreen', () => {
     vi.stubGlobal('fetch', answerWith(200, { code, status, hostSeat, table, view, log: [] }));
     mount(withQueries(<HomeScreen />));
     await settle();
+    expect(getButton(translate('resume')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     press(translate('resume'));
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code }));
   });

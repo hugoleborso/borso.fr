@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { PaperButton } from '@site/components/atoms/history/PaperButton';
 import { PaperCard } from '@site/components/atoms/history/PaperCard';
 import { GroupGameItem } from '@site/components/molecules/groups/GroupGameItem';
@@ -186,7 +188,10 @@ export function GroupScreen({
           type="button"
           disabled={start.isPending || group.data === undefined}
           aria-busy={start.isPending}
-          className="bg-yes border-yes-edge text-on-dark font-display rounded-panel shadow-panel flex h-13 w-full items-center justify-center gap-2 border-2 text-lg disabled:opacity-60"
+          className={clsx(
+            RAISED_BUTTON_CLASS_BY_TONE.go,
+            'rounded-panel flex h-14 w-full items-center justify-center gap-2 text-lg',
+          )}
           onClick={() =>
             start.mutate(undefined, { onSuccess: (answer) => onOpenGame(answer.code) })
           }

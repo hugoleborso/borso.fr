@@ -90,7 +90,7 @@ export function HomeScreen() {
             <span className="text-ink-soft text-sm">{`/ ${resumable.pointTarget}`}</span>
           </div>
           <TableButton
-            tone="go"
+            tone="primary"
             size="wide"
             onPress={() => navigateTo({ name: 'game', code: resumable.code })}
           >
@@ -149,7 +149,7 @@ export function HomeScreen() {
               maxLength={8}
               isCode
             />
-            <TableButton type="submit" tone="go" size="wide" isDisabled={!isCodeComplete}>
+            <TableButton type="submit" tone="primary" size="wide" isDisabled={!isCodeComplete}>
               <GameIcon concept="ui.join" size={22} />
               {t('join')}
             </TableButton>

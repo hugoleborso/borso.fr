@@ -4,6 +4,7 @@ import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { GameSummaryScreen } from './GameSummaryScreen';
 
 declare global {
@@ -74,6 +75,17 @@ describe('GameSummaryScreen', () => {
         />,
       ),
     );
+    const replay = document.querySelector(`button[aria-label="${translate('summary.replay')}"]`);
+    expect(replay?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
+    expect(replay?.className).toContain('min-h-14');
+    act(() => {
+      document
+        .querySelector<HTMLButtonElement>(`button[aria-label="${translate('summary.makeGroup')}"]`)
+        ?.click();
+    });
+    const createGroup = document.querySelector('form button[type="submit"]');
+    expect(createGroup?.textContent).toBe(i18next.getFixedT(null, 'groups')('create.submit'));
+    expect(createGroup?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     const button = document.querySelector<HTMLButtonElement>(
       `button[aria-label="${translate('summary.share')}"]`,
     );

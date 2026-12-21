@@ -4,6 +4,7 @@ import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { GroupScreen } from './GroupScreen';
 
 declare global {
@@ -114,6 +115,14 @@ describe('GroupScreen', () => {
     act(() => {
       getButton(translate('invite.open')).click();
     });
+    expect(getButton(translate('invite.share')).className).toContain(
+      RAISED_BUTTON_CLASS_BY_TONE.go,
+    );
+    const startAgain = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === translate('start.again'),
+    );
+    expect(startAgain?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
+    expect(startAgain?.className).toContain('h-14');
     act(() => {
       getButton(translate('invite.share')).click();
     });

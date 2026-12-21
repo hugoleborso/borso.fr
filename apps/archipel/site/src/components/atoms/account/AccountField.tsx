@@ -25,28 +25,30 @@ export function AccountField({
   hint,
   trailing,
 }: AccountFieldProps) {
+  const inputId = useId();
   const hintId = useId();
   const hasHint = hint !== undefined;
 
   return (
     <div className="flex flex-col gap-1 text-left text-sm">
-      <label className="flex flex-col gap-1">
-        <span className="text-muted">{label}</span>
-        <span className="rounded-card border-oak focus-within:outline-sea flex min-h-12 items-center gap-2 border bg-white/60 px-3 focus-within:outline-2">
-          <Icon aria-hidden="true" className="text-muted size-5 shrink-0" />
-          <input
-            className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none"
-            name={name}
-            type={type}
-            autoComplete={autoComplete}
-            defaultValue={defaultValue}
-            minLength={minLength}
-            required
-            aria-describedby={hasHint ? hintId : undefined}
-          />
-          {trailing}
-        </span>
+      <label htmlFor={inputId} className="text-muted">
+        {label}
       </label>
+      <span className="rounded-card border-oak focus-within:outline-sea flex min-h-12 items-center gap-2 border bg-white/60 px-3 focus-within:outline-2">
+        <Icon aria-hidden="true" className="text-muted size-5 shrink-0" />
+        <input
+          id={inputId}
+          className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none"
+          name={name}
+          type={type}
+          autoComplete={autoComplete}
+          defaultValue={defaultValue}
+          minLength={minLength}
+          required
+          aria-describedby={hasHint ? hintId : undefined}
+        />
+        {trailing}
+      </span>
       {hasHint ? (
         <span id={hintId} className="text-muted text-xs">
           {hint}

@@ -146,7 +146,7 @@ export function CreateRulesScreen() {
           )}
         </TableCard>
       </div>
-      <TableButton tone="go" size="wide" onPress={() => navigateTo({ name: 'create-seats' })}>
+      <TableButton tone="primary" size="wide" onPress={() => navigateTo({ name: 'create-seats' })}>
         <GameIcon concept="ui.next" size={22} />
         {t('rules.next')}
       </TableButton>

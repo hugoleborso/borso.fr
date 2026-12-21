@@ -5,6 +5,7 @@ import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { LobbyScreen } from './LobbyScreen';
 
 declare global {
@@ -105,6 +106,11 @@ describe('LobbyScreen', () => {
       withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),
     );
     expect(findLabelled(translate('code'))?.textContent).toContain('KX7');
+    expect(getButton(translate('share.button')).className).toContain(
+      RAISED_BUTTON_CLASS_BY_TONE.go,
+    );
+    expect(getButton(translate('share.button')).className).toContain('min-h-13');
+    expect(getButton(translate('start')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     press(translate('share.button'));
     await settle();
     expect(document.querySelector('[role=status]')).not.toBeNull();
@@ -131,6 +137,7 @@ describe('LobbyScreen', () => {
     const cache = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE }, 3);
     mount(withQueries(<LobbyScreen cache={cache} token="guest-token" />));
     expect(findLabelled(translate('qr.open'))).toBeNull();
+    expect(getButton(translate('ready')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     press(translate('ready'));
     await settle();
     expect(fetchStub).toHaveBeenCalledWith(

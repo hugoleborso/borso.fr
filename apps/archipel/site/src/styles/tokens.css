@@ -31,6 +31,10 @@
   --color-go-edge: #2f4a1a;
   --color-go-ink: #13290a;
   --color-link: #7a4e00;
+  --color-done-light: #e4f0d2;
+  --color-done: #d6e8be;
+  --color-done-edge: #2e8f5a;
+  --color-done-icon: #2f7a1e;
   --color-no: #b8352a;
   --color-no-edge: #6e1a12;
 
@@ -217,6 +221,20 @@
 @utility bg-go-raised {
   background-color: var(--color-go);
   background-image: linear-gradient(180deg, var(--color-go-light) 0%, var(--color-go) 100%);
+}
+
+@utility bg-done-raised {
+  background-color: var(--color-done);
+  background-image: linear-gradient(180deg, var(--color-done-light) 0%, var(--color-done) 100%);
+}
+
+@utility bg-go-raised-idle {
+  background-color: color-mix(in srgb, var(--color-go) 45%, var(--color-parchment));
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-go-light) 45%, var(--color-parchment)) 0%,
+    color-mix(in srgb, var(--color-go) 45%, var(--color-parchment)) 100%
+  );
 }
 
 @utility pressable {

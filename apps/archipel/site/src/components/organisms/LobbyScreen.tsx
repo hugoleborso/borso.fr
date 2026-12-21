@@ -83,7 +83,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
 
   const ownAction = isHost ? (
     <TableButton
-      tone="go"
+      tone="primary"
       size="wide"
       isDisabled={!canStartGame(cache) || startGame.isPending}
       onPress={() => startGame.mutate()}
@@ -93,7 +93,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
     </TableButton>
   ) : (
     <TableButton
-      tone={isReady ? 'plain' : 'go'}
+      tone={isReady ? 'plain' : 'primary'}
       size="wide"
       isPressed={isReady}
       isDisabled={changeLobby.isPending}
@@ -123,14 +123,14 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
         </p>
         {isHost ? (
           <div className="flex gap-2">
-            <TableButton tone="go" size="wide" onPress={() => void share()}>
+            <TableButton tone="primary" size="bar" onPress={() => void share()}>
               <GameIcon concept="ui.share" size={20} />
               {t('share.button')}
             </TableButton>
             <TableButton
               tone="plain"
               size="square"
-              className="h-14 w-14"
+              className="h-13 w-13"
               label={t('qr.open')}
               onPress={() => setIsQrOpen(true)}
             >
@@ -226,7 +226,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
             }))}
           />
           <TableButton
-            tone="go"
+            tone="primary"
             size="wide"
             isDisabled={changeLobby.isPending}
             onPress={() =>

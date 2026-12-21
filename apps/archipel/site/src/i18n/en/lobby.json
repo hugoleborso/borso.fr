@@ -29,9 +29,9 @@
     "balanced": "Balanced dice"
   },
   "style": {
-    "merchant": "Merchant",
-    "builder": "Builder",
-    "cautious": "Cautious"
+    "merchant": "merchant",
+    "builder": "builder",
+    "cautious": "cautious"
   },
   "colour": {
     "red": "Red",

@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { useCreateGroup } from '@site/lib/groups/groups.queries';
 import { Users } from 'lucide-react';
 import type { SubmitEvent } from 'react';
@@ -49,7 +51,10 @@ export function CreateGroupForm({ fromGame, onCreated }: CreateGroupFormProps) {
         type="submit"
         disabled={creation.isPending}
         aria-busy={creation.isPending}
-        className="bg-yes border-yes-edge text-on-dark font-display rounded-panel shadow-panel flex h-11 items-center justify-center gap-2 border-[1.5px] disabled:opacity-60"
+        className={clsx(
+          RAISED_BUTTON_CLASS_BY_TONE.go,
+          'rounded-panel flex h-11 items-center justify-center gap-2',
+        )}
       >
         <Users aria-hidden="true" className="size-5" />
         {t('create.submit')}

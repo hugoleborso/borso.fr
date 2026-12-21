@@ -5,6 +5,7 @@ import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { VictoryScreen } from './VictoryScreen';
 
 declare global {
@@ -148,6 +149,9 @@ describe('VictoryScreen', () => {
       />,
     );
     expect(getButton(translate('victory.rematch')).disabled).toBe(true);
+    expect(getButton(translate('victory.rematch')).className).toContain(
+      RAISED_BUTTON_CLASS_BY_TONE.go,
+    );
   });
 
   it('offers a seated player to keep the group, and a spectator neither that nor a rematch the server refuses', () => {

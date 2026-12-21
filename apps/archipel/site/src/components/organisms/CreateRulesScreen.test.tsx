@@ -5,6 +5,7 @@ import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { CreateRulesScreen } from './CreateRulesScreen';
 
 declare global {
@@ -93,6 +94,7 @@ describe('CreateRulesScreen', () => {
 
   it('moves on to the seats', () => {
     mount(<CreateRulesScreen />);
+    expect(getButton(translate('rules.next')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     press(translate('rules.next'));
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'create-seats' }));
   });

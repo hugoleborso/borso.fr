@@ -4,7 +4,9 @@ import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import '@site/i18n/i18n.setup';
+import englishAccount from '@site/i18n/en/account.json';
 import frenchAccount from '@site/i18n/fr/account.json';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
 import { AccountScreen } from './AccountScreen';
 
 vi.mock('@simplewebauthn/browser', () => ({
@@ -85,6 +87,14 @@ function showAccount(search = '') {
     </QueryClientProvider>,
   );
   return { onBack, onLeaveLink, user: userEvent.setup() };
+}
+
+function readPasswordLabels(field: HTMLElement): readonly { text: string; buttons: number }[] {
+  const labels = field instanceof HTMLInputElement ? [...(field.labels ?? [])] : [];
+  return labels.map((label) => ({
+    text: label.textContent,
+    buttons: label.querySelectorAll('button').length,
+  }));
 }
 
 function findRequest(sent: readonly SentRequest[], route: string): SentRequest | undefined {
@@ -242,6 +252,71 @@ describe('AccountScreen', () => {
     expect(forgot.className).toContain('text-link');
     const toSignUp = screen.getByRole('button', { name: translate('signIn.toSignUp') });
     expect(toSignUp.className).toContain('text-link');
+  });
+
+  it('puts the artboard icon before « Se connecter » and draws « Clé d’accès » as its raised secondary button', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+      return null;
+    });
+    serve(STRANGER);
+    showAccount();
+    const submit = await screen.findByRole('button', { name: translate('signIn.submit') });
+    expect(submit.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
+    expect(submit.firstElementChild?.getAttribute('class')).toContain('lucide-log-in');
+    const passkey = screen.getByRole('button', { name: translate('signIn.passkey') });
+    expect(passkey.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.paper);
+    expect(passkey.className.split(' ')).toEqual(
+      expect.arrayContaining(['min-h-13', 'rounded-panel']),
+    );
+    expect(passkey.className).not.toContain('rounded-card');
+    expect(passkey.firstElementChild?.getAttribute('class')).toContain('lucide-fingerprint');
+  });
+
+  it('puts the send icon before « Envoyer le lien » and the sent notice under it, in the green panel of its artboard', async () => {
+    serve({
+      ...STRANGER,
+      'POST /api/accounts/password-reset/request': { status: 200, body: { emailDelivery: 'none' } },
+    });
+    const { user } = showAccount();
+    await user.click(await screen.findByRole('button', { name: translate('signIn.forgot') }));
+    await user.type(screen.getByLabelText(translate('signIn.email')), 'nobody@example.org');
+    const submit = screen.getByRole('button', { name: translate('forgot.submit') });
+    expect(submit.firstElementChild?.getAttribute('class')).toContain('lucide-send');
+    await user.click(submit);
+    const notice = await screen.findByRole('status');
+    expect(notice.textContent).toBe(translate('forgot.sent'));
+    expect(submit.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(notice.className.split(' ')).toEqual(
+      expect.arrayContaining(['bg-done-raised', 'border-done-edge', 'rounded-panel']),
+    );
+    expect(notice.firstElementChild?.getAttribute('class')).toContain('lucide-mail-check');
+  });
+
+  it('names the password field « Mot de passe » alone, its label holding no show button, on the sign-in and the sign-up', async () => {
+    serve(STRANGER);
+    const { user } = showAccount();
+    expect(readPasswordLabels(await screen.findByLabelText(translate('signIn.password')))).toEqual([
+      { text: translate('signIn.password'), buttons: 0 },
+    ]);
+    await user.click(screen.getByRole('button', { name: translate('signIn.toSignUp') }));
+    expect(readPasswordLabels(screen.getByLabelText(translate('signIn.password')))).toEqual([
+      { text: translate('signIn.password'), buttons: 0 },
+    ]);
+    expect(screen.getByRole('button', { name: translate('signIn.showPassword') })).toBeDefined();
+  });
+
+  it('names the password field "Password" alone in English', async () => {
+    i18next.addResourceBundle('en', 'account', englishAccount);
+    await i18next.changeLanguage('en');
+    try {
+      serve(STRANGER);
+      showAccount();
+      expect(readPasswordLabels(await screen.findByLabelText('Password'))).toEqual([
+        { text: 'Password', buttons: 0 },
+      ]);
+    } finally {
+      await i18next.changeLanguage('fr');
+    }
   });
 
   it('chooses a new password from a reset link, then leaves the link', async () => {

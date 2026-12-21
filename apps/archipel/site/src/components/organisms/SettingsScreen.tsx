@@ -28,7 +28,7 @@ const RULE_KEYS = [
 ] as const;
 
 const ROW =
-  'pressable bg-parchment/80 rounded-card flex min-h-12 w-full items-center gap-3 px-3 text-left';
+  'pressable bg-parchment/80 rounded-panel flex min-h-12 w-full items-center gap-3 px-3 text-left';
 const CARD =
   'bg-parchment rounded-panel shadow-panel border-parchment-edge flex flex-col gap-1.5 border p-1.5';
 

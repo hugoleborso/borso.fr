@@ -29,9 +29,9 @@
     "balanced": "Dés équilibrés"
   },
   "style": {
-    "merchant": "Commerçant",
-    "builder": "Bâtisseur",
-    "cautious": "Prudent"
+    "merchant": "commerçant",
+    "builder": "bâtisseur",
+    "cautious": "prudent"
   },
   "colour": {
     "red": "Rouge",

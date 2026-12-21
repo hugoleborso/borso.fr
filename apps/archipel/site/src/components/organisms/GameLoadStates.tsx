@@ -23,7 +23,7 @@ export function GameMissing() {
     <div className="flex h-full flex-col items-center justify-center gap-4 p-4">
       <GameIcon concept="refusal.spot-not-legal" size={48} className="text-on-dark" />
       <p className="text-on-dark text-center text-lg">{t('missing')}</p>
-      <TableButton tone="go" size="wide" onPress={() => navigateTo({ name: 'home' })}>
+      <TableButton tone="primary" size="wide" onPress={() => navigateTo({ name: 'home' })}>
         <GameIcon concept="ui.home" size={22} />
         {t('home')}
       </TableButton>

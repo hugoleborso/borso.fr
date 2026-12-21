@@ -1,4 +1,4 @@
-import { KeyRound, Mail } from 'lucide-react';
+import { KeyRound, Mail, Send } from 'lucide-react';
 import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccountButton } from '@site/components/atoms/account/AccountButton';
@@ -33,10 +33,11 @@ export function ForgotPasswordForm() {
       {request.error === null ? null : (
         <AccountNotice tone="refusal">{t(selectRefusalKey(request.error))}</AccountNotice>
       )}
-      {request.isSuccess ? <AccountNotice tone="success">{t('forgot.sent')}</AccountNotice> : null}
       <AccountButton tone="primary" type="submit" isBusy={request.isPending}>
+        <Send aria-hidden="true" className="size-5.5" strokeWidth={2.5} />
         {t('forgot.submit')}
       </AccountButton>
+      {request.isSuccess ? <AccountNotice tone="sent">{t('forgot.sent')}</AccountNotice> : null}
     </form>
   );
 }
