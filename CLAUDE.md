@@ -91,10 +91,11 @@ They cover replies, documents, commits and PR bodies.
 
 Log friction as it happens with `scripts/kaizen.sh log --where "<command, URL or file:line>" "<what you saw>"`. Write what you saw and where, never the cause or the fix: the sweep starts from the bare observation, and a cause written in the moment steers it toward the guess you already had. The log is a tracked file of the branch, committed with the rest of the work.
 
-After a merge, the same reply carries two follow-ups, and says so when either is not needed.
+After a merge, the same reply carries three follow-ups, and says so when one is not needed.
 
 1. If the merge changed `infra/shared/test/unit/__snapshots__/borso-shared.template.json`, ask the operator to dispatch `shared-deploy`.
 2. Decide whether a kaizen is worth running, and where, by `/after-task-kaizen`'s *When to invoke*. Its hand-off prompt names the merged PR and the after-task-kaizen skill, and nothing the skill already says. It never opens with `/`, which `create_session` refuses.
+3. Say whether the operator can archive this session: yes once no branch of it holds an unpushed commit or uncommitted change, every pull request it opened is merged or closed, and any sweep runs in a session of its own, named in the reply. Otherwise name what is left.
 
 ## Checking a screen
 
