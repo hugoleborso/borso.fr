@@ -30,15 +30,15 @@ describe('composeAccountEmail', () => {
       SITE,
     );
     expect(message.to).toBe('ada@example.org');
-    expect(message.subject).toBe('Archipel · Confirmez votre adresse / Confirm your address');
+    expect(message.subject).toBe('Archipel · Confirme ton adresse / Confirm your address');
     expect(message.text).toBe(
       [
         'Bonjour Ada,',
         '',
-        'Ouvrez ce lien pour confirmer l’adresse de votre compte Archipel :',
+        'Ouvre ce lien pour confirmer l’adresse de ton compte Archipel :',
         'https://archipel.borso.fr/account?verify=t1',
         '',
-        'Si vous n’avez pas créé de compte, ignorez ce message.',
+        'Si tu n’as pas créé de compte, ignore ce message.',
         '',
         '---',
         '',
@@ -58,13 +58,11 @@ describe('composeAccountEmail', () => {
       SITE,
     );
     expect(message.subject).toBe(
-      'Archipel · Choisissez un nouveau mot de passe / Choose a new password',
+      'Archipel · Choisis un nouveau mot de passe / Choose a new password',
     );
-    expect(message.text).toContain(
-      'Ouvrez ce lien pour choisir un nouveau mot de passe Archipel :',
-    );
+    expect(message.text).toContain('Ouvre ce lien pour choisir un nouveau mot de passe Archipel :');
     expect(message.text).toContain('Open this link to choose a new Archipel password:');
-    expect(message.text).toContain('Si vous n’avez rien demandé, ignorez ce message.');
+    expect(message.text).toContain('Si tu n’as rien demandé, ignore ce message.');
     expect(message.text).toContain('If you asked for nothing, ignore this message.');
     expect(message.text.startsWith('Bonjour Ada,')).toBe(true);
     expect(message.text).toContain('Hello Ada,');

@@ -8,9 +8,13 @@ export interface PlaybackControls extends Playback {
   readonly cycleSpeed: PlaybackStore['cycleSpeed'];
 }
 
+const FIRST_RECORD = 1;
+
 // @FollowsBlueprint hook-clock-through-an-external-store
 export function useReplayPlayback(recordCount: number): PlaybackControls {
-  const [store] = useState(() => createPlaybackStore(recordCount, recordCount));
+  const [store] = useState(() =>
+    createPlaybackStore(recordCount, Math.min(FIRST_RECORD, recordCount)),
+  );
   const playback = useSyncExternalStore(store.subscribe, store.read, store.read);
   return {
     ...playback,

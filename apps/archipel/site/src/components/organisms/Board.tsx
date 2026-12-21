@@ -45,7 +45,7 @@ import { MARK } from '@site/lib/board/board-proportions.utils';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import { composeBoardScene, locateSpot } from './board-scene.core';
 import { pickTappedTarget } from './board-viewport.core';
-import { measureCornerKeepOut } from './board-camera.core';
+import { measureControlKeepOuts } from './board-camera.core';
 import { type BoardTap, useBoardCamera } from './board-camera.hook';
 
 export interface BoardRefusal {
@@ -109,7 +109,7 @@ export function Board({
   const { ports } =
     viewport === null
       ? scene.layout
-      : steerTagsClear(scene.layout, [measureCornerKeepOut(bounds, focus, viewport)]);
+      : steerTagsClear(scene.layout, measureControlKeepOuts(bounds, focus, viewport));
   const labelOf = (target: BoardTarget) => t(readTargetLabelKey(target));
   return (
     <div className="bg-sea-frame border-frame-wood shadow-frame rounded-panel game-surface relative h-full w-full overflow-hidden border-4">

@@ -83,7 +83,7 @@
   "menu": {
     "open": "Menu",
     "title": "Menu",
-    "home": "Retour à l'accueil"
+    "home": "Retour à l’accueil"
   },
   "panel": {
     "label": "{{name}}, {{points}}, {{cards}}",
@@ -114,12 +114,12 @@
     "label": "Placement de départ"
   },
   "trade": {
-    "accept": "Accepter l'échange",
-    "refuse": "Refuser l'échange",
+    "accept": "Accepter l’échange",
+    "refuse": "Refuser l’échange",
     "bank": "Échanger avec la banque",
     "bankAtRate": "Échanger à {{rate}} contre 1",
     "send": "Proposer aux joueurs",
-    "withdraw": "Retirer l'offre",
+    "withdraw": "Retirer l’offre",
     "counter": "Envoyer la contre-offre",
     "confirmWith": "Conclure avec {{name}}",
     "receive": "Je reçois",
@@ -154,7 +154,7 @@
     "turns_one": "{{count}} tour",
     "turns_other": "{{count}} tours",
     "board": "Voir le plateau",
-    "home": "Retour à l'accueil",
+    "home": "Retour à l’accueil",
     "rematch": "Revanche",
     "joinRematch": "Rejoindre la revanche",
     "statistics": "Statistiques",

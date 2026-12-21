@@ -8,12 +8,8 @@ import { usePasswordResetRequest } from '@site/lib/account/account.queries';
 import { selectRefusalKey } from '@site/lib/account/account-refusal.core';
 import { readTextField } from './account-view.core';
 
-interface ForgotPasswordFormProps {
-  readonly onBackToSignIn: () => void;
-}
-
 // @FollowsBlueprint organism-form
-export function ForgotPasswordForm({ onBackToSignIn }: ForgotPasswordFormProps) {
+export function ForgotPasswordForm() {
   const { t } = useTranslation('account');
   const request = usePasswordResetRequest();
 
@@ -24,9 +20,8 @@ export function ForgotPasswordForm({ onBackToSignIn }: ForgotPasswordFormProps) 
 
   return (
     <form className="flex flex-col gap-3" onSubmit={submit}>
-      <div className="flex items-center gap-2">
-        <KeyRound aria-hidden="true" className="text-oak size-6" />
-        <h2 className="font-display text-xl">{t('forgot.title')}</h2>
+      <div className="flex h-24 items-center justify-center">
+        <KeyRound aria-hidden="true" className="text-oak size-16" strokeWidth={1.75} />
       </div>
       <AccountField
         label={t('signIn.email')}
@@ -41,9 +36,6 @@ export function ForgotPasswordForm({ onBackToSignIn }: ForgotPasswordFormProps) 
       {request.isSuccess ? <AccountNotice tone="success">{t('forgot.sent')}</AccountNotice> : null}
       <AccountButton tone="primary" type="submit" isBusy={request.isPending}>
         {t('forgot.submit')}
-      </AccountButton>
-      <AccountButton tone="quiet" onClick={onBackToSignIn}>
-        {t('forgot.backToSignIn')}
       </AccountButton>
     </form>
   );

@@ -85,6 +85,7 @@ export interface RefusalNote {
   readonly seat: SeatIndex | null;
   readonly refusal: Refusal;
   readonly spot: RefusedSpot | null;
+  readonly revision: number;
 }
 
 export function readActorSeat(record: ActionRecord): SeatIndex | null {
@@ -263,17 +264,6 @@ export function projectRefusalEntry(note: RefusalNote): LogEntry {
     refusal: note.refusal,
     filter: null,
   };
-}
-
-export function projectLog(
-  records: readonly ActionRecord[],
-  refusals: readonly RefusalNote[],
-  harvest: RollHarvest | null = null,
-): LogEntry[] {
-  return [
-    ...refusals.map(projectRefusalEntry),
-    ...records.toReversed().map((record) => attachHarvest(projectLogEntry(record), harvest)),
-  ];
 }
 
 export function filterLog(entries: readonly LogEntry[], filter: LogFilter): LogEntry[] {

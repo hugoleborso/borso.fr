@@ -11,7 +11,7 @@
   "signIn": {
     "google": "Continuer avec Google",
     "googleUnavailable": "Google ne répond pas. Essaie une autre méthode.",
-    "passkey": "Clé d'accès",
+    "passkey": "Clé d’accès",
     "or": "ou",
     "email": "E-mail",
     "password": "Mot de passe",
@@ -29,7 +29,7 @@
     "passwordHint": "10 caractères au moins.",
     "submit": "Créer le compte",
     "sent": "Compte créé. Un lien de confirmation part vers ton e-mail.",
-    "notSent": "L'e-mail de confirmation n'a pas pu partir, donc le compte n'est pas créé. Tu continues à jouer en invité. Réessaie plus tard."
+    "notSent": "L’e-mail de confirmation n’a pas pu partir, donc le compte n’est pas créé. Tu continues à jouer en invité. Réessaie plus tard."
   },
   "forgot": {
     "title": "Mot de passe oublié",
@@ -44,7 +44,7 @@
     "toSignIn": "Se connecter"
   },
   "confirmEmail": {
-    "title": "Confirmer l'adresse",
+    "title": "Confirmer l’adresse",
     "submit": "Confirmer mon adresse",
     "done": "Adresse confirmée.",
     "toAccount": "Voir le compte"
@@ -55,19 +55,19 @@
     "save": "Enregistrer",
     "saved": "Profil enregistré.",
     "methods": "Méthodes de connexion",
-    "noMethod": "Aucune pour l'instant.",
-    "addPasskey": "Ajouter une clé d'accès",
-    "passkeyAdded": "Clé d'accès ajoutée.",
+    "noMethod": "Aucune pour l’instant.",
+    "addPasskey": "Ajouter une clé d’accès",
+    "passkeyAdded": "Clé d’accès ajoutée.",
     "emailVerified": "Adresse confirmée",
     "emailUnverified": "Adresse pas encore confirmée",
     "resend": "Renvoyer le lien",
     "resent": "Le lien est reparti.",
-    "resendRefused": "L'e-mail n'est pas parti. Réessaie plus tard.",
+    "resendRefused": "L’e-mail n’est pas parti. Réessaie plus tard.",
     "signOut": "Se déconnecter"
   },
   "methods": {
     "google": "Google",
-    "passkey": "Clé d'accès",
+    "passkey": "Clé d’accès",
     "password": "E-mail et mot de passe"
   },
   "colours": {
@@ -82,11 +82,11 @@
     "sign-in-refused": "E-mail ou mot de passe incorrect.",
     "email-taken": "Un compte utilise déjà cet e-mail. Connecte-toi.",
     "link-expired": "Ce lien a expiré. Demandes-en un nouveau.",
-    "passkey-refused": "Cette clé d'accès n'est pas reconnue.",
-    "passkey-cancelled": "La clé d'accès a été annulée.",
-    "google-unavailable": "La connexion Google n'est pas encore ouverte.",
-    "session-required": "Connecte-toi d'abord.",
-    "too-many-attempts": "Trop d'essais. Réessaie dans quelques minutes.",
+    "passkey-refused": "Cette clé d’accès n’est pas reconnue.",
+    "passkey-cancelled": "La clé d’accès a été annulée.",
+    "google-unavailable": "La connexion Google n’est pas encore ouverte.",
+    "session-required": "Connecte-toi d’abord.",
+    "too-many-attempts": "Trop d’essais. Réessaie dans quelques minutes.",
     "invalid-input": "Vérifie les champs.",
     "unexpected": "Une erreur est survenue. Réessaie."
   }

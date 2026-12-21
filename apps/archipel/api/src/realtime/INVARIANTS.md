@@ -28,6 +28,10 @@ Held by: `socket.service.test.ts` › keeps the host through a short drop and ha
   never to a seat that has left.
 Held by: `socket.service.test.ts` › hands the host of a taken-over seat to a human still connected, never to a seat that has left
 
+- The host returns to the game's creator, the human who claimed a seat first, when the
+  creator resumes its taken-over seat, so the creator opens the rematch.
+Held by: `socket.service.test.ts` › gives the host back to the creator when it resumes its taken-over seat, so it can open the rematch
+
 ## Absence
 
 - An absence opens when the last connection of a seat in a live game closes, and ends when

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import englishGame from './en/game.json';
 import englishLobby from './en/lobby.json';
 import frenchAccount from './fr/account.json';
+import frenchCommon from './fr/common.json';
 import frenchGame from './fr/game.json';
 import frenchLobby from './fr/lobby.json';
 
@@ -76,6 +77,35 @@ describe('the names the catalogues show', () => {
       sea: 'Sea expansion',
       cities: 'Cities expansion',
     });
+  });
+
+  it('use the curved apostrophe everywhere in French, as « Aujourd’hui » does', () => {
+    const frenchTexts = Object.entries(catalogueByPath)
+      .filter(([path]) => path.startsWith('./fr/'))
+      .flatMap(([, catalogue]) => listTexts(catalogue));
+    expect(frenchTexts.length).toBeGreaterThan(0);
+    expect(frenchTexts.filter((text) => text.includes("'"))).toStrictEqual([]);
+    expect(frenchLobby.join.invitedBy).toBe('{{name}} t’invite');
+  });
+
+  it('label the create screen as artboard A-creer-regles does', () => {
+    expect(frenchLobby.rules.points).toBe('Points');
+    expect(frenchLobby.rules.rushClock).toBe('Horloge du rush');
+    expect(englishLobby.rules.points).toBe('Points');
+    expect(englishLobby.rules.rushClock).toBe('Rush clock');
+  });
+
+  it('address the player as tu in every French catalogue, the home tagline included', () => {
+    const frenchTexts = Object.entries(catalogueByPath)
+      .filter(([path]) => path.startsWith('./fr/'))
+      .flatMap(([, catalogue]) => listTexts(catalogue));
+    const formal = frenchTexts.filter((text) =>
+      /\b(?:vous|votre|vos)\b|(?<!\p{L})(?!assez|chez)\p{L}+ez(?!\p{L})/iu.test(text),
+    );
+    expect(formal).toStrictEqual([]);
+    expect(frenchCommon.app.tagline).toBe(
+      'Colonise des îles entre amis, chacun sur son téléphone.',
+    );
   });
 
   it('carry no title of the published game or of its expansions, in any locale', () => {

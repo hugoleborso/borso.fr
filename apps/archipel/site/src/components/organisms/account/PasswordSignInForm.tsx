@@ -39,7 +39,7 @@ export function PasswordSignInForm({ onForgot, onSignedIn }: PasswordSignInFormP
       />
       <PasswordField autoComplete="current-password" />
       <div className="flex justify-end">
-        <button type="button" className="text-sea min-h-11 text-sm underline" onClick={onForgot}>
+        <button type="button" className="text-link min-h-11 text-sm underline" onClick={onForgot}>
           {t('signIn.forgot')}
         </button>
       </div>

@@ -4,10 +4,10 @@ import {
   attachHarvest,
   filterLog,
   listShownCards,
-  projectLog,
   projectLogEntry,
   projectRefusalEntry,
 } from './log-entries.core';
+import { projectLog } from './log-order.core';
 
 function makeRecord(
   action: Action | ServerEvent,
@@ -209,17 +209,11 @@ describe('projectLogEntry', () => {
   });
 });
 
-describe('projectLog', () => {
-  it('puts the refusals first, then the newest record', () => {
-    const log = projectLog(
-      [makeRecord({ type: 'roll' }, null, 1), makeRecord({ type: 'end-turn' }, null, 2)],
-      [{ id: 4, seat: 0, refusal: 'not-your-turn', spot: null }],
-    );
-    expect(log.map((entry) => entry.key)).toEqual(['refusal-4', 'record-2', 'record-1']);
-  });
-
+describe('projectRefusalEntry', () => {
   it('shows a refusal with its icon and its reason', () => {
-    expect(projectRefusalEntry({ id: 4, seat: 0, refusal: 'not-your-turn', spot: null })).toEqual({
+    expect(
+      projectRefusalEntry({ id: 4, seat: 0, refusal: 'not-your-turn', spot: null, revision: 2 }),
+    ).toEqual({
       key: 'refusal-4',
       seat: 0,
       parts: [{ kind: 'icon', concept: 'refusal.not-your-turn' }],

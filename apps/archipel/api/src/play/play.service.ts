@@ -188,15 +188,28 @@ const resumeIfTakenOver =
   };
 
 const endAbsenceOfActingSeat =
-  (seat: SeatIndex, now: Date) =>
-  async (executor: DatabaseExecutor, committed: Commit): Promise<void> => {
-    await endAbsences(executor, committed.loaded.game.code, seat, now);
+  (code: string, seat: SeatIndex, now: Date) =>
+  async (executor: DatabaseExecutor): Promise<void> => {
+    await endAbsences(executor, code, seat, now);
   };
 
 async function requireHumanSeat(code: string, token: string): Promise<SeatIndex> {
   const seat = await readTokenSeat(code, token);
   if (seat?.kind !== 'human') throw new GameError('not-a-player');
   return seat.seatIndex;
+}
+
+async function commitResumption(
+  code: string,
+  seat: SeatIndex,
+  revisionSeen: number,
+  now: Date,
+): Promise<Commit> {
+  const handover = watchHostHandover(code, endAbsenceOfActingSeat(code, seat, now));
+  const { onApplied } = handover;
+  const commit = await commitEntry(code, resumeIfTakenOver(seat), { revisionSeen, now, onApplied });
+  await handover.announce();
+  return commit;
 }
 
 export async function playAction(
@@ -207,15 +220,12 @@ export async function playAction(
   now: Date,
 ): Promise<GameAnswer | RefusedAnswer> {
   const seat = await requireHumanSeat(code, token);
-  const resumed = await commitEntry(code, resumeIfTakenOver(seat), {
-    revisionSeen,
-    now,
-    onApplied: endAbsenceOfActingSeat(seat, now),
-  });
+  const resumed = await commitResumption(code, seat, revisionSeen, now);
+  const onApplied = endAbsenceOfActingSeat(code, seat, now);
   const committed = await commitEntry(
     code,
     chooseOne({ actor: { kind: 'seat', seat }, entry: action }),
-    { revisionSeen, now, previous: resumed.loaded, onApplied: endAbsenceOfActingSeat(seat, now) },
+    { revisionSeen, now, previous: resumed.loaded, onApplied },
   );
   return await answerCommit(committed, { kind: 'seat', seat });
 }
@@ -226,11 +236,7 @@ export async function resumeSeat(
   now: Date,
 ): Promise<GameAnswer | RefusedAnswer> {
   const seat = await requireHumanSeat(code, token);
-  const committed = await commitEntry(code, resumeIfTakenOver(seat), {
-    revisionSeen: 0,
-    now,
-    onApplied: endAbsenceOfActingSeat(seat, now),
-  });
+  const committed = await commitResumption(code, seat, 0, now);
   return await answerCommit(committed, { kind: 'seat', seat });
 }
 

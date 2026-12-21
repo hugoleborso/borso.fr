@@ -1,38 +1,61 @@
 import type { Action } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { readActionSpot } from './refused-spot.core';
+import { REFUSAL_SHOWN_MILLISECONDS, selectLiveRefusal } from './log-order.core';
 import type { RefusalNote } from './log-entries.core';
-import type { usePlayAction } from './queries/game.queries';
+import type { PlayOutcome } from './queries/game.queries';
+
+export interface PlaySender {
+  readonly mutate: (
+    variables: { readonly action: Action; readonly revisionSeen: number },
+    options: { readonly onSuccess: (outcome: PlayOutcome) => void },
+  ) => void;
+}
 
 export interface RefusedSend {
   readonly refusals: readonly RefusalNote[];
+  readonly live: RefusalNote | null;
   readonly send: (action: Action, onDone?: () => void) => void;
 }
 
 // @FollowsBlueprint hook-stateful-helper
 export function useRefusedSend(
-  play: ReturnType<typeof usePlayAction>,
+  play: PlaySender,
   own: SeatIndex | null,
   revision: number,
 ): RefusedSend {
   const [refusals, setRefusals] = useState<readonly RefusalNote[]>([]);
+  const [expiredThroughId, setExpiredThroughId] = useState(0);
+  const lastId = useRef(0);
   const send = (action: Action, onDone?: () => void) => {
     play.mutate(
       { action, revisionSeen: revision },
       {
-        onSuccess: ({ refusal }) => {
+        onSuccess: (outcome) => {
+          const { refusal } = outcome;
           if (refusal === null) {
             onDone?.();
             return;
           }
+          lastId.current += 1;
+          const id = lastId.current;
           setRefusals((current) => [
-            { id: current.length + 1, seat: own, refusal, spot: readActionSpot(action) },
+            {
+              id,
+              seat: own,
+              refusal,
+              spot: readActionSpot(action),
+              revision: outcome.revision,
+            },
             ...current,
           ]);
+          setTimeout(() => {
+            setExpiredThroughId((through) => Math.max(through, id));
+          }, REFUSAL_SHOWN_MILLISECONDS);
         },
       },
     );
   };
-  return { refusals, send };
+  return { refusals, live: selectLiveRefusal(refusals, revision, expiredThroughId), send };
 }

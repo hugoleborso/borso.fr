@@ -20,6 +20,9 @@ import {
   selectConnectionViewer,
   selectLeavingSeat,
   selectNextHost,
+  selectResumedSeat,
+  selectReturningHost,
+  type TableFacts,
 } from './presence.core';
 import {
   closeAbsences,
@@ -55,15 +58,28 @@ export async function leaveConnection(connectionId: string, now: Date): Promise<
   });
 }
 
-async function didHandOverHostOfTakenOverSeat(
+async function selectHeir(
+  executor: DatabaseExecutor,
+  gameCode: string,
+  table: TableFacts,
+  takenOver: SeatIndex | null,
+  resumed: SeatIndex,
+): Promise<SeatIndex | null> {
+  if (takenOver === null) return selectReturningHost(table, resumed);
+  return selectNextHost(table, takenOver, await listOpenConnections(executor, gameCode));
+}
+
+async function didMoveHost(
   executor: DatabaseExecutor,
   gameCode: string,
   record: ActionRecord | undefined,
 ): Promise<boolean> {
   const takenOver = selectAbsentTakeover(record);
-  const table = takenOver === null ? null : await findTableFacts(executor, gameCode);
+  const changedSeat = takenOver ?? selectResumedSeat(record);
+  if (changedSeat === null) return false;
+  const table = await findTableFacts(executor, gameCode);
   if (table === null) return false;
-  const heir = selectNextHost(table, takenOver, await listOpenConnections(executor, gameCode));
+  const heir = await selectHeir(executor, gameCode, table, takenOver, changedSeat);
   if (heir === null) return false;
   await moveHost(executor, gameCode, table.hostSeat, heir);
   return true;
@@ -77,13 +93,15 @@ export interface HostHandover {
   readonly announce: () => Promise<void>;
 }
 
-export function watchHostHandover(gameCode: string): HostHandover {
+export function watchHostHandover(
+  gameCode: string,
+  before?: (executor: DatabaseExecutor) => Promise<void>,
+): HostHandover {
   const handovers: boolean[] = [];
   return {
     onApplied: async (executor, applied) => {
-      handovers.push(
-        await didHandOverHostOfTakenOverSeat(executor, gameCode, applied.loaded.records.at(-1)),
-      );
+      await before?.(executor);
+      handovers.push(await didMoveHost(executor, gameCode, applied.loaded.records.at(-1)));
     },
     announce: async () => {
       const hasMovedHost = handovers.includes(true);

@@ -217,6 +217,33 @@ describe('AccountScreen', () => {
     expect(screen.getByRole('button', { name: translate('signIn.submit') })).toBeDefined();
   });
 
+  it('shows the forgotten password as its own screen titled as its artboard, and its back arrow returns to the sign-in', async () => {
+    serve({ ...STRANGER, 'GET /api/me': { status: 200, body: { player: GUEST_PLAYER } } });
+    const { user, onBack } = showAccount();
+    expect(await screen.findByText(translate('guest.explanation'))).toBeDefined();
+    await user.click(screen.getByRole('button', { name: translate('signIn.forgot') }));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(translate('forgot.title'));
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
+    expect(screen.queryByText(translate('guest.explanation'))).toBeNull();
+    await user.click(screen.getByRole('button', { name: translate('forgot.backToSignIn') }));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(translate('title'));
+    expect(screen.getByText(translate('guest.explanation'))).toBeDefined();
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it('draws the primary action as the raised green button and the links in the artboard ink', async () => {
+    serve(STRANGER);
+    showAccount();
+    const submit = await screen.findByRole('button', { name: translate('signIn.submit') });
+    expect(submit.className).toContain('bg-go-raised');
+    expect(submit.className).toContain('min-h-14');
+    expect(submit.className).not.toContain('bg-sea');
+    const forgot = screen.getByRole('button', { name: translate('signIn.forgot') });
+    expect(forgot.className).toContain('text-link');
+    const toSignUp = screen.getByRole('button', { name: translate('signIn.toSignUp') });
+    expect(toSignUp.className).toContain('text-link');
+  });
+
   it('chooses a new password from a reset link, then leaves the link', async () => {
     const sent = serve({
       ...STRANGER,

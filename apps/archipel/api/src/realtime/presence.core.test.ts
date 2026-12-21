@@ -8,6 +8,8 @@ import {
   selectConnectionViewer,
   selectLeavingSeat,
   selectNextHost,
+  selectResumedSeat,
+  selectReturningHost,
   type TableFacts,
 } from './presence.core';
 
@@ -101,17 +103,18 @@ describe('selectNextHost', () => {
   });
 });
 
-describe('selectAbsentTakeover', () => {
-  const occurredAt = '2026-12-20T10:00:00.000Z';
-  const recordOf = (action: ActionRecord['action']): ActionRecord => ({
-    revision: 4,
+function recordOf(action: ActionRecord['action']): ActionRecord {
+  return {
+    revision: 9,
     actor: { kind: 'clock' },
     action,
     outcome: null,
-    at: occurredAt,
-    revisionSeen: 3,
-  });
+    at: '2026-12-20T10:30:00.000Z',
+    revisionSeen: 8,
+  };
+}
 
+describe('selectAbsentTakeover', () => {
   it('names the seat a bot took over for absence, and nothing for a turn timer or another record', () => {
     expect(
       selectAbsentTakeover(recordOf({ type: 'seat-taken-over', seat: 2, reason: 'absent' })),
@@ -121,5 +124,42 @@ describe('selectAbsentTakeover', () => {
     ).toBeNull();
     expect(selectAbsentTakeover(recordOf({ type: 'seat-resumed', seat: 2 }))).toBeNull();
     expect(selectAbsentTakeover(undefined)).toBeNull();
+  });
+});
+
+describe('selectResumedSeat', () => {
+  it('names the seat a resumption gives back, and nothing for another record', () => {
+    expect(selectResumedSeat(recordOf({ type: 'seat-resumed', seat: 3 }))).toBe(3);
+    expect(
+      selectResumedSeat(recordOf({ type: 'seat-taken-over', seat: 3, reason: 'absent' })),
+    ).toBeNull();
+    expect(selectResumedSeat(undefined)).toBeNull();
+  });
+});
+
+describe('selectReturningHost', () => {
+  const handedOver: TableFacts = { ...TABLE, status: 'live', hostSeat: 4 };
+
+  it('gives the host back to the creator, the human who claimed first, when it resumes its seat', () => {
+    expect(selectReturningHost(handedOver, 0)).toBe(0);
+  });
+
+  it('moves nothing for another seat or a host already in place', () => {
+    expect(selectReturningHost(handedOver, 3)).toBeNull();
+    expect(selectReturningHost(TABLE, 0)).toBeNull();
+  });
+
+  it('breaks a tie between two first claims by the lower seat', () => {
+    const tied: TableFacts = {
+      status: 'live',
+      hostSeat: 5,
+      seats: [
+        { seatIndex: 3, kind: 'human', claimedAt: new Date('2026-12-20T10:00:00.000Z') },
+        { seatIndex: 1, kind: 'human', claimedAt: new Date('2026-12-20T10:00:00.000Z') },
+        { seatIndex: 5, kind: 'human', claimedAt: new Date('2026-12-20T10:05:00.000Z') },
+      ],
+    };
+    expect(selectReturningHost(tied, 1)).toBe(1);
+    expect(selectReturningHost(tied, 3)).toBeNull();
   });
 });

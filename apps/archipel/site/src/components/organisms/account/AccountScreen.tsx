@@ -41,7 +41,6 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   });
   const token = link?.token ?? '';
   const nickname = player?.nickname ?? '';
-  const isGuest = player?.isGuest === true;
 
   const choosePanel = (next: AccountPanel) => () => {
     setPanel(next);
@@ -103,14 +102,29 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
         </AccountButton>
       </>
     ),
-    forgot: <ForgotPasswordForm onBackToSignIn={choosePanel('sign-in')} />,
+    forgot: <ForgotPasswordForm />,
   } as const;
+
+  const isForgot = view === 'forgot';
+  const header = isForgot
+    ? {
+        title: t('forgot.title'),
+        backLabel: t('forgot.backToSignIn'),
+        onBack: choosePanel('sign-in'),
+      }
+    : { title: t('title'), backLabel: t('back'), onBack };
+  const shownPlayer = isForgot ? null : player;
+  const isGuest = shownPlayer?.isGuest === true;
 
   return (
     <div className="flex flex-col gap-3 px-2 pb-4 sm:mx-auto sm:w-full sm:max-w-md">
-      <ScreenHeader title={t('title')} backLabel={t('back')} onBack={onBack} />
-      {player === null ? null : (
-        <PlayerBadge nickname={player.nickname} colour={player.colour} isGuest={player.isGuest} />
+      <ScreenHeader {...header} />
+      {shownPlayer === null ? null : (
+        <PlayerBadge
+          nickname={shownPlayer.nickname}
+          colour={shownPlayer.colour}
+          isGuest={shownPlayer.isGuest}
+        />
       )}
       {isGuest ? <p className="text-muted text-left text-sm">{t('guest.explanation')}</p> : null}
       <div className="flex flex-col gap-3 text-left">{VIEW_BODY[view]}</div>

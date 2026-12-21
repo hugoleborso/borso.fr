@@ -26,7 +26,8 @@ import type { GameCache } from '@site/lib/game-cache.core';
 import * as hand from '@site/lib/game-hand.core';
 import { selectRefusalLabelKey, selectSentenceLabelKey } from '@site/lib/game-labels.core';
 import * as screen from '@site/lib/game-screen.core';
-import { type LogEntry, projectLog } from '@site/lib/log-entries.core';
+import type { LogEntry } from '@site/lib/log-entries.core';
+import { projectLog, selectLogBarEntry } from '@site/lib/log-order.core';
 import { navigateTo } from '@site/lib/navigation.store';
 import { paintSeat } from '@site/lib/panel-status.core';
 import { useBuildPlanning } from '@site/lib/planned-builds.hook';
@@ -65,7 +66,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [isResumeDismissed, setIsResumeDismissed] = useState(false);
   const planning = useBuildPlanning(cache.code, view, chosenBuild);
-  const { refusals, send } = useRefusedSend(play, own, view.revision);
+  const { refusals, live: lastRefusal, send } = useRefusedSend(play, own, view.revision);
 
   const panels = screen.projectPanels(cache);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
@@ -83,7 +84,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const setup = screen.selectSetupProgress(view);
   const ownHand = view.ownHand?.hand ?? {};
   const logLines = projectLog(cache.log, refusals, cache.harvest);
-  const lastRefusal = refusals[0] ?? null;
   const canLiftCards = hand.canLiftHandCards(view);
   const dock = hand.selectDockMode(moment, draft, pending !== null);
   const bankTrade = trade.findBankTrade(draft, view.legalActions);
@@ -200,7 +200,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         offer={offer}
         proposer={screen.nameOfferParty(offer?.from ?? null, paintOf, nameOf)}
         draft={draft}
-        latest={logLines[0] ?? null}
+        latest={selectLogBarEntry(logLines, lastRefusal)}
         shakeKey={lastRefusal?.id ?? 0}
         isSending={play.isPending}
         canAccept={offer !== null && rush.canAcceptOffer(view, offer)}

@@ -20,16 +20,19 @@ import { isTurnHandedToViewer } from './turn-pulse.core';
 import { pulseForTurn } from './vibration.adapter';
 
 const VISIBILITY_EVENT = 'visibilitychange';
+const PAGE_HIDE_EVENT = 'pagehide';
+const PAGE_SHOW_EVENT = 'pageshow';
 
 // @FollowsBlueprint hook-socket-feeding-the-query-cache
 export function useLiveGame(socketUrl: string | null, code: string, token: string | null): void {
   const queryClient = useQueryClient();
 
-  // eslint-disable-next-line borso/no-use-effect -- synchronises with external systems: the WebSocket to API Gateway, the wall clock of the next deadline the server has to be woken for, the page visibility that a locked phone changes, and the speaker that sounds what the table did
+  // eslint-disable-next-line borso/no-use-effect -- synchronises with external systems: the WebSocket to API Gateway, the wall clock of the next deadline the server has to be woken for, the page visibility that a locked phone changes, the back-forward cache that parks the page with its socket open, and the speaker that sounds what the table did
   useEffect(() => {
     if (code.length === 0) return;
     const key = gameKeys.detail(code);
     let isClosed = false;
+    let isParked = false;
     let socket: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let wakeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -74,8 +77,9 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
 
     const open = () => {
       if (isClosed || socketUrl === null) return;
-      socket = new WebSocket(buildSocketAddress(socketUrl, code, token));
-      socket.addEventListener('message', (event: MessageEvent<unknown>) => {
+      const opened = new WebSocket(buildSocketAddress(socketUrl, code, token));
+      socket = opened;
+      opened.addEventListener('message', (event: MessageEvent<unknown>) => {
         const message = parseLiveMessage(event.data);
         if (message === null) return;
         const isReaction = message.kind === 'reaction';
@@ -89,8 +93,8 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
         if (isViewerTurnNow) pulseForTurn();
         if (isView) catchUpLog(message.view.revision);
       });
-      socket.addEventListener('close', () => {
-        if (isClosed) return;
+      opened.addEventListener('close', () => {
+        if (isClosed || isParked || socket !== opened) return;
         reconnectTimer = setTimeout(() => {
           open();
           refetch();
@@ -98,11 +102,27 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
       });
     };
 
-    const onVisibilityChange = () => {
-      if (!isPageShown(document.visibilityState)) return;
+    const catchUp = () => {
       refetch();
       const isSocketClosed = socket === null || socket.readyState === WebSocket.CLOSED;
       if (isSocketClosed) open();
+    };
+
+    const onVisibilityChange = () => {
+      if (isParked || !isPageShown(document.visibilityState)) return;
+      catchUp();
+    };
+
+    const onPageHide = () => {
+      isParked = true;
+      clearTimeout(reconnectTimer);
+      socket?.close();
+    };
+
+    const onPageShow = () => {
+      if (!isParked) return;
+      isParked = false;
+      catchUp();
     };
 
     let heardView = queryClient.getQueryData<GameCache>(key)?.view;
@@ -116,11 +136,15 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
     open();
     scheduleWake();
     document.addEventListener(VISIBILITY_EVENT, onVisibilityChange);
+    window.addEventListener(PAGE_HIDE_EVENT, onPageHide);
+    window.addEventListener(PAGE_SHOW_EVENT, onPageShow);
 
     return () => {
       isClosed = true;
       unsubscribe();
       document.removeEventListener(VISIBILITY_EVENT, onVisibilityChange);
+      window.removeEventListener(PAGE_HIDE_EVENT, onPageHide);
+      window.removeEventListener(PAGE_SHOW_EVENT, onPageShow);
       clearTimeout(reconnectTimer);
       clearTimeout(wakeTimer);
       clearTimeout(catchUpTimer);

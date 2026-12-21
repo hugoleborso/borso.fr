@@ -24,10 +24,10 @@ const WORDS_BY_KIND: Readonly<Record<AccountEmailKind, Readonly<Record<Locale, L
   {
     verification: {
       fr: {
-        subject: 'Confirmez votre adresse',
+        subject: 'Confirme ton adresse',
         greeting: (name) => `Bonjour ${name},`,
-        body: 'Ouvrez ce lien pour confirmer l’adresse de votre compte Archipel :',
-        ignore: 'Si vous n’avez pas créé de compte, ignorez ce message.',
+        body: 'Ouvre ce lien pour confirmer l’adresse de ton compte Archipel :',
+        ignore: 'Si tu n’as pas créé de compte, ignore ce message.',
       },
       en: {
         subject: 'Confirm your address',
@@ -38,10 +38,10 @@ const WORDS_BY_KIND: Readonly<Record<AccountEmailKind, Readonly<Record<Locale, L
     },
     'password-reset': {
       fr: {
-        subject: 'Choisissez un nouveau mot de passe',
+        subject: 'Choisis un nouveau mot de passe',
         greeting: (name) => `Bonjour ${name},`,
-        body: 'Ouvrez ce lien pour choisir un nouveau mot de passe Archipel :',
-        ignore: 'Si vous n’avez rien demandé, ignorez ce message.',
+        body: 'Ouvre ce lien pour choisir un nouveau mot de passe Archipel :',
+        ignore: 'Si tu n’as rien demandé, ignore ce message.',
       },
       en: {
         subject: 'Choose a new password',

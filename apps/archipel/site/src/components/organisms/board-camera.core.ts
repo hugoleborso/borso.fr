@@ -17,18 +17,29 @@ export const MAXIMUM_ZOOM = 3;
 const MINIMUM_ZOOM = 1;
 export const LEGIBLE_PIXELS_PER_UNIT = 44;
 export const OVERLAY_REACH_PIXELS = 72;
-export const CORNER_KEEP_OUT_PIXELS = { width: 76, height: 96 } as const;
+export const CONTROL_KEEP_OUT_PIXELS = {
+  menu: { width: 64, height: 64 },
+  dice: { width: 108, height: 46 },
+  action: { width: 76, height: 96 },
+} as const;
 const HALF = 2;
 const TAP_SLOP_PIXELS = 8;
 const WHEEL_ZOOM_RATE = 0.002;
 
-export const EMPTY_GESTURE: Gesture = { pointers: new Map(), travel: 0, isMultiTouch: false };
+export const EMPTY_GESTURE: Gesture = {
+  pointers: new Map(),
+  travel: 0,
+  isMultiTouch: false,
+};
 
 // @FollowsBlueprint utils-geometry
 export function frameWholeBoard(bounds: Bounds): Camera {
   return {
     zoom: MINIMUM_ZOOM,
-    centre: { x: bounds.left + bounds.width / HALF, y: bounds.top + bounds.height / HALF },
+    centre: {
+      x: bounds.left + bounds.width / HALF,
+      y: bounds.top + bounds.height / HALF,
+    },
   };
 }
 
@@ -67,7 +78,8 @@ export function clampInViewport(camera: Camera, bounds: Bounds, viewport: Viewpo
 }
 
 export function frameLegibly(bounds: Bounds, focus: Point, viewport: Viewport): Camera {
-  const zoom = LEGIBLE_PIXELS_PER_UNIT / computeFit(bounds, viewport).pixelsPerUnit;
+  const widthPixelsPerUnit = viewport.width / bounds.width;
+  const zoom = LEGIBLE_PIXELS_PER_UNIT / widthPixelsPerUnit;
   return clampCamera({ zoom, centre: focus }, bounds);
 }
 
@@ -92,14 +104,37 @@ export function readVisibleBox(camera: Camera, bounds: Bounds): Bounds {
   };
 }
 
-export function measureCornerKeepOut(bounds: Bounds, focus: Point, viewport: Viewport): TagBox {
-  const rest = readVisibleBox(settleCamera(null, bounds, focus, viewport), bounds);
-  const fit = computeFit(rest, viewport);
-  const right = rest.left + (viewport.width - fit.offsetX) / fit.pixelsPerUnit;
-  const bottom = rest.top + (viewport.height - fit.offsetY) / fit.pixelsPerUnit;
-  const width = CORNER_KEEP_OUT_PIXELS.width / fit.pixelsPerUnit;
-  const height = CORNER_KEEP_OUT_PIXELS.height / fit.pixelsPerUnit;
-  return { centre: { x: right - width / HALF, y: bottom - height / HALF }, width, height };
+export function measureControlKeepOuts(bounds: Bounds, focus: Point, viewport: Viewport): TagBox[] {
+  const shown = readVisibleBox(settleCamera(null, bounds, focus, viewport), bounds);
+  const fit = computeFit(shown, viewport);
+  const left = shown.left - fit.offsetX / fit.pixelsPerUnit;
+  const top = shown.top - fit.offsetY / fit.pixelsPerUnit;
+  const right = shown.left + (viewport.width - fit.offsetX) / fit.pixelsPerUnit;
+  const bottom = shown.top + (viewport.height - fit.offsetY) / fit.pixelsPerUnit;
+  const sizeOf = (pixels: { readonly width: number; readonly height: number }) => ({
+    width: pixels.width / fit.pixelsPerUnit,
+    height: pixels.height / fit.pixelsPerUnit,
+  });
+  const menu = sizeOf(CONTROL_KEEP_OUT_PIXELS.menu);
+  const dice = sizeOf(CONTROL_KEEP_OUT_PIXELS.dice);
+  const action = sizeOf(CONTROL_KEEP_OUT_PIXELS.action);
+  return [
+    {
+      centre: { x: left + menu.width / HALF, y: top + menu.height / HALF },
+      ...menu,
+    },
+    {
+      centre: { x: right - dice.width / HALF, y: top + dice.height / HALF },
+      ...dice,
+    },
+    {
+      centre: {
+        x: right - action.width / HALF,
+        y: bottom - action.height / HALF,
+      },
+      ...action,
+    },
+  ];
 }
 
 export interface ZoomRequest {
@@ -199,7 +234,10 @@ export function movePointer(
   const after = [...pointers.values()];
   const spreadBefore = measureSpread(before);
   const factor = spreadBefore === 0 ? 1 : measureSpread(after) / spreadBefore;
-  return { gesture: next, step: { kind: 'pinch', focus: averageOf(after), factor } };
+  return {
+    gesture: next,
+    step: { kind: 'pinch', focus: averageOf(after), factor },
+  };
 }
 
 export function releasePointer(

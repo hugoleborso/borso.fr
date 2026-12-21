@@ -68,13 +68,30 @@ export function selectNextHost(
   if (leavingSeat !== table.hostSeat) return null;
   const connected = listConnectedSeats(stillOpen);
   if (connected.includes(leavingSeat)) return null;
-  const heir = table.seats
-    .filter((claim) => claim.kind === 'human' && connected.includes(claim.seatIndex))
+  return findOldestHumanClaim(table.seats, (seat) => connected.includes(seat));
+}
+
+function findOldestHumanClaim(
+  seats: readonly SeatClaim[],
+  isCandidate: (seat: SeatIndex) => boolean,
+): SeatIndex | null {
+  const oldest = seats
+    .filter((claim) => claim.kind === 'human' && isCandidate(claim.seatIndex))
     .toSorted(
       (left, right) =>
         left.claimedAt.getTime() - right.claimedAt.getTime() || left.seatIndex - right.seatIndex,
     )[0];
-  return heir?.seatIndex ?? null;
+  return oldest?.seatIndex ?? null;
+}
+
+export function selectResumedSeat(record: ActionRecord | undefined): SeatIndex | null {
+  const action = record?.action;
+  return action?.type === 'seat-resumed' ? action.seat : null;
+}
+
+export function selectReturningHost(table: TableFacts, resumedSeat: SeatIndex): SeatIndex | null {
+  const creator = findOldestHumanClaim(table.seats, () => true);
+  return resumedSeat === creator && table.hostSeat !== creator ? creator : null;
 }
 
 export function selectAbsentTakeover(record: ActionRecord | undefined): SeatIndex | null {

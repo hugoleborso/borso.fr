@@ -37,9 +37,14 @@ describe('useReplayPlayback', () => {
     vi.useRealTimers();
   });
 
-  it('opens on the last record, paused at normal speed', () => {
+  it('opens on the first record, paused at normal speed', () => {
     render(<PlaybackProbe recordCount={3} />);
-    expect(readPlayback()).toBe('3/false/1');
+    expect(readPlayback()).toBe('1/false/1');
+  });
+
+  it('opens on the start when the game holds no record', () => {
+    render(<PlaybackProbe recordCount={0} />);
+    expect(readPlayback()).toBe('0/false/1');
   });
 
   it('plays from a seek one record per beat, faster after a speed change, and pauses', () => {

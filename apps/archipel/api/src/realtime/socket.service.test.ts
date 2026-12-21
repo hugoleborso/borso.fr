@@ -382,6 +382,39 @@ describe('the push-only socket (back-e2e)', () => {
     expect((await readGameView(hosted.code)).hostSeat).toBe(1);
   });
 
+  it('gives the host back to the creator when it resumes its taken-over seat, so it can open the rematch', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 3 } });
+    const bob = await joinTheGame(hosted.code, 'Bob');
+    await joinTheGame(hosted.code, 'Cleo');
+    await startTheGame(hosted.code, readSeatToken(hosted));
+    await connect('host', hosted.code, readSeatToken(hosted));
+    await connect('bob', hosted.code, readSeatToken(bob));
+    await disconnect('host');
+    const revision = await countRecords(hosted.code);
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS);
+    await advance(hosted.code, revision, readSeatToken(bob));
+    expect((await readGameView(hosted.code)).hostSeat).toBe(1);
+    posted.length = 0;
+    await connect('host-again', hosted.code, readSeatToken(hosted));
+    expect(
+      (await request('POST', `/api/games/${hosted.code}/resume`, { token: readSeatToken(hosted) }))
+        .status,
+    ).toBe(200);
+    expect((await readGameView(hosted.code)).hostSeat).toBe(0);
+    expect(presenceMessageSchema.parse(messagesTo('bob', 'presence').at(-1)).hostSeat).toBe(0);
+    await finishGame(hosted.code);
+    const refused = await request('POST', `/api/games/${hosted.code}/rematch`, {
+      token: readSeatToken(bob),
+    });
+    expect(refused.status).toBe(403);
+    const rematch = await request('POST', `/api/games/${hosted.code}/rematch`, {
+      token: readSeatToken(hosted),
+    });
+    expect(rematch.status).toBe(201);
+  });
+
   it('hands the host of a taken-over seat to a human still connected, never to a seat that has left', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(START_MOMENT);

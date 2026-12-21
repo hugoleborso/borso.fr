@@ -157,6 +157,7 @@ export function useStartGame(code: string, token: string | null) {
 export interface PlayOutcome {
   readonly refusal: Refusal | null;
   readonly action: Action;
+  readonly revision: number;
 }
 
 export function usePlayAction(code: string, token: string | null) {
@@ -173,7 +174,11 @@ export function usePlayAction(code: string, token: string | null) {
       await refuseUnlessAnswered(response);
       const answer = await response.json();
       storeAnswer(queryClient, answer);
-      return { refusal: readRefusal(answer), action: variables.action };
+      return {
+        refusal: readRefusal(answer),
+        action: variables.action,
+        revision: answer.view.revision,
+      };
     },
   });
 }

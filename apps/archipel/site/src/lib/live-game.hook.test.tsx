@@ -11,13 +11,13 @@ import {
   REACTION_SHOWN_MILLISECONDS,
   RECONNECT_DELAY_MILLISECONDS,
 } from './live-game.core';
-import { selectActiveSeat } from './game-screen.core';
 import { gameKeys } from './queries/game.queries';
 import { useShownReaction } from './reaction.store';
 import { playTableSounds } from './table-sound.adapter';
+import { pulseForTurn } from './vibration.adapter';
 
 vi.mock('./table-sound.adapter', () => ({ playTableSounds: vi.fn() }));
-import { TURN_PULSE_MILLISECONDS } from './vibration.adapter';
+vi.mock('./vibration.adapter', () => ({ pulseForTurn: vi.fn() }));
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -156,6 +156,7 @@ describe('useLiveGame', () => {
     vi.setSystemTime(NOW);
     FakeSocket.opened.length = 0;
     fetchStub.mockClear();
+    vi.mocked(pulseForTurn).mockClear();
     vi.stubGlobal('WebSocket', FakeSocket);
     vi.stubGlobal('fetch', fetchStub);
     const container = document.createElement('div');
@@ -226,41 +227,6 @@ describe('useLiveGame', () => {
       }),
     );
     expect(readCache()).toBeUndefined();
-  });
-
-  it('pulses the phone once when a pushed view hands the turn to the viewer', () => {
-    const activeSeat = selectActiveSeat(makeFixtureView()) ?? 0;
-    const otherSeat = activeSeat === 0 ? 1 : 0;
-    const mine = makeFixtureView({}, { kind: 'seat', seat: activeSeat });
-    const beforeMine = {
-      ...mine,
-      setup:
-        mine.setup === null
-          ? null
-          : { ...mine.setup, order: mine.setup.order.map(() => otherSeat) },
-    };
-    const vibrate = vi.fn(() => true);
-    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
-    seedCache(makeFixtureCache({ view: beforeMine }, activeSeat));
-    mountProbe(SOCKET_URL);
-
-    latestSocket().emit(
-      'message',
-      JSON.stringify({ kind: 'view', view: { ...mine, revision: mine.revision + 1 }, records: [] }),
-    );
-    latestSocket().emit(
-      'message',
-      JSON.stringify({
-        kind: 'presence',
-        connectedSeats: [0],
-        absences: [],
-        hostSeat: 0,
-        spectatorCount: 0,
-      }),
-    );
-
-    expect(vibrate.mock.calls).toEqual([[TURN_PULSE_MILLISECONDS]]);
-    Reflect.deleteProperty(navigator, 'vibrate');
   });
 
   it('shows a pushed reaction', async () => {
@@ -377,6 +343,132 @@ describe('useLiveGame', () => {
     latestSocket().readyState = FakeSocket.CLOSED;
     setVisibility('visible');
     expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it('closes the socket when the browser leaves the page for its back-forward cache, and reopens it with a refetch on return', async () => {
+    mountProbe(SOCKET_URL);
+    const parked = latestSocket();
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(parked.closeCount).toBe(1);
+    parked.emit('close');
+    await advance(RECONNECT_DELAY_MILLISECONDS);
+    expect(FakeSocket.opened).toHaveLength(1);
+    expect(fetchStub).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    expect(FakeSocket.opened).toHaveLength(2);
+    expect(listFetched('GET')).toEqual([`/api/games/${CODE}`]);
+    act(() => {
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it('ignores the late close of a socket it has already replaced', async () => {
+    mountProbe(SOCKET_URL);
+    const parked = latestSocket();
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    parked.emit('close');
+    await advance(RECONNECT_DELAY_MILLISECONDS);
+    expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it('opens one socket on return from the back-forward cache, whichever of visibility and page show comes first', () => {
+    mountProbe(SOCKET_URL);
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    setVisibility('visible');
+    expect(FakeSocket.opened).toHaveLength(1);
+    act(() => {
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    setVisibility('visible');
+    expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it('stops listening to the page lifecycle once the screen leaves', () => {
+    mountProbe(SOCKET_URL);
+    unmountProbe();
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    expect(FakeSocket.opened).toHaveLength(1);
+  });
+
+  it('does nothing on a page show that no page hide came before', () => {
+    mountProbe(SOCKET_URL);
+    act(() => {
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    expect(listFetched('GET')).toHaveLength(0);
+    expect(FakeSocket.opened).toHaveLength(1);
+  });
+
+  it('catches up once for one return from the back-forward cache', () => {
+    mountProbe(SOCKET_URL);
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new Event('pageshow'));
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    expect(listFetched('GET')).toHaveLength(1);
+    expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it('throws nothing when the page hides and no socket address is known', () => {
+    const thrown: unknown[] = [];
+    const recordThrown = (event: ErrorEvent) => {
+      event.preventDefault();
+      thrown.push(event.error);
+    };
+    window.addEventListener('error', recordThrown);
+    mountProbe(null);
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    window.removeEventListener('error', recordThrown);
+    expect(thrown).toStrictEqual([]);
+  });
+
+  it('keeps listening when the cached game is dropped', () => {
+    seedCache(makeFixtureCache());
+    mountProbe(SOCKET_URL);
+    expect(() => {
+      act(() => {
+        readClient().removeQueries({ queryKey: gameKeys.detail(CODE) });
+      });
+    }).not.toThrow();
+  });
+
+  it('pulses once when a pushed view hands the turn to the viewer', () => {
+    const base = makeFixtureView({}, { kind: 'seat', seat: 1 });
+    const { setup } = base;
+    if (setup === null) throw new Error('the fixture is past its setup');
+    const turnOf = (seat: 0 | 1) => ({
+      ...base,
+      setup: { ...setup, step: setup.order.indexOf(seat) },
+    });
+    seedCache(makeFixtureCache({ view: turnOf(0) }, 1));
+    mountProbe(SOCKET_URL);
+    const handed = { ...turnOf(1), revision: base.revision + 1 };
+    latestSocket().emit('message', JSON.stringify({ kind: 'view', view: handed, records: [] }));
+    latestSocket().emit(
+      'message',
+      JSON.stringify({
+        kind: 'view',
+        view: { ...handed, revision: handed.revision + 1 },
+        records: [],
+      }),
+    );
+    expect(vi.mocked(pulseForTurn)).toHaveBeenCalledOnce();
   });
 
   it('opens a socket when the page shows and none was ever opened', () => {

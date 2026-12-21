@@ -26,6 +26,11 @@
   --color-gold-light: #fff6cc;
   --color-yes: #3e8a2a;
   --color-yes-edge: #22501a;
+  --color-go-light: #86c766;
+  --color-go: #57a23b;
+  --color-go-edge: #2f4a1a;
+  --color-go-ink: #13290a;
+  --color-link: #7a4e00;
   --color-no: #b8352a;
   --color-no-edge: #6e1a12;
 
@@ -207,6 +212,11 @@
   background-image:
     repeating-linear-gradient(0deg, rgb(122 85 48 / 0) 0 23px, rgb(122 85 48 / 0.05) 23px 24px),
     radial-gradient(120% 80% at 50% 30%, var(--color-paper-light) 0%, var(--color-paper-deep) 100%);
+}
+
+@utility bg-go-raised {
+  background-color: var(--color-go);
+  background-image: linear-gradient(180deg, var(--color-go-light) 0%, var(--color-go) 100%);
 }
 
 @utility pressable {
