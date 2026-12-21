@@ -218,6 +218,25 @@ describe('groups controller (back-e2e)', () => {
     expect(joined?.members.map((member) => member.nickname)).toStrictEqual(['Ada', 'Bob', 'Cleo']);
   });
 
+  it('drops a group game from the group once its lobby closes, and makes no group from it', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const group = await createGroupFromGame(ada, (await finishTwoSeatGame(ada, bob)).code);
+    const body: unknown = await (await ada.request('POST', `/api/groups/${group.id}/games`)).json();
+    const started = startedSchema.parse(body);
+    const left = await request('DELETE', `/api/games/${started.code}/seats/me`, {
+      token: started.seatToken ?? '',
+    });
+    expect(left.status).toBe(204);
+    const seen = await readGroupAnswer(await bob.request('GET', `/api/groups/${group.id}`));
+    expect(seen.liveGame).toBeNull();
+    const fromClosed = await ada.request('POST', '/api/groups', {
+      name: 'Les Bâtisseurs',
+      fromGame: started.code,
+    });
+    expect(fromClosed.status).toBe(404);
+    expect(await readRefusal(fromClosed)).toBe('game-not-found');
+  });
+
   it('keeps the rematch of a group game in the group', async () => {
     const [ada, bob] = [new Browser(), new Browser()];
     const finished = await finishTwoSeatGame(ada, bob);

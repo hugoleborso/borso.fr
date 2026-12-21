@@ -9,6 +9,7 @@ import {
   gameTable,
   lobbySettingsSchema,
   replayQuerySchema,
+  seatDepartureTable,
   seatTable,
   storedSettingsSchema,
 } from './games.schema';
@@ -38,6 +39,26 @@ describe('the tables a game is stored in', () => {
   it('keys a seat on its game and its index, so two players cannot claim one seat', () => {
     expect(getTableConfig(seatTable).name).toBe('seat');
     expect(primaryKeyColumnsOf(seatTable)).toEqual(['game_code', 'seat_index']);
+  });
+
+  it('keys a seat departure on its game, its index and its claim, so every past holder of a freed seat is kept', () => {
+    expect(getTableConfig(seatDepartureTable).name).toBe('seat_departure');
+    expect(primaryKeyColumnsOf(seatDepartureTable)).toEqual([
+      'game_code',
+      'seat_index',
+      'claimed_at',
+    ]);
+    const leftAt = getTableConfig(seatDepartureTable).columns.find(
+      (column) => column.name === 'left_at',
+    );
+    expect(leftAt?.notNull).toBe(true);
+  });
+
+  it('closes a game with a date it leaves empty while the game is open, so a closed lobby is kept', () => {
+    const closedAt = getTableConfig(gameTable).columns.find(
+      (column) => column.name === 'closed_at',
+    );
+    expect(closedAt?.notNull).toBe(false);
   });
 
   it('keys a record on its game and its revision, so two writes cannot take one revision', () => {

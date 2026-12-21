@@ -36,6 +36,13 @@
       "when": 1797851543579,
       "tag": "0004_seat_ready_at",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797886348278,
+      "tag": "0005_seat_departure_and_game_closed_at",
+      "breakpoints": true
     }
   ]
 }

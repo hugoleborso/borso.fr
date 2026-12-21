@@ -198,6 +198,8 @@ The player is the user record Better Auth owns. Its tables are named in the Bett
 | auth_signing_secret | part of the app | the first sign-in after a deploy | part of the app, one row that signs the sessions, kept, 2026-12-21 |
 | account_attempt | part of the app | a sign-in, sign-up or password reset request | not answered yet. Default taken by the session: part of the app, one counter per route and hashed client address, reset in place when its window ends, never the address itself, 2026-12-21 |
 | seat.ready_at | part of a seat | « Je suis prêt » in the lobby, the guest's ready mark shown to the table | not answered yet. Default taken by the session: part of the seat, a nullable date set and cleared by that seat alone, cleared at a rematch, and it does not gate « Lancer », 2026-12-21 |
+| seat_departure | part of a seat | « Quitter le salon », a human leaving a lobby that keeps another human | not answered yet. Default taken by the session: part of the seat, the past holder kept with the game for audit with the date they left, as `seat_absence` and `socket_connection` are, while the seat itself is free for the next guest, 2026-12-21 |
+| game.closed_at | part of a game | « Quitter le salon » by the last human of a lobby | not answered yet. Default taken by the session: part of the game, a nullable date that closes the lobby instead of deleting it, so its seats and records stay for audit and its link answers as a game that no longer exists, 2026-12-21 |
 
 ### Files to change
 

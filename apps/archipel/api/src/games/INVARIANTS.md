@@ -34,8 +34,8 @@ Held by: `games.controller.test.ts` › frees the seat of a guest who leaves the
   human who claimed a seat first, never to a bot.
 Held by: `games.controller.test.ts` › frees the seat of a host who leaves the lobby and hands the host to the oldest remaining human
 
-- A lobby whose last human leaves closes, with its seats and records, so its link answers
-  as a game that no longer exists and its host may open a new rematch.
+- A lobby whose last human leaves closes with a date and keeps its seats and records, so
+  its link answers as a game that no longer exists and its host may open a new rematch.
 Held by: `games.controller.test.ts` › closes a lobby once its last human leaves, so its link answers as a game that no longer exists
 
 - When the last two humans leave a lobby at the same moment, the lobby closes whichever
@@ -48,6 +48,20 @@ Held by: `games.controller.test.ts` › gives each seat the colour of its place,
 
 - A rematch clears every ready mark, so each player says again that they are ready at the new table.
 Held by: `rematch.core.test.ts` › asks every player to say again that they are ready at the new table
+
+## Seat departure
+
+- A human who leaves a lobby another human keeps is kept with the date they left.
+Held by: `games.controller.test.ts` › frees the seat of a guest who leaves the lobby, so the host sees it open and the guest holds no seat
+
+- A closed lobby is listed in no player's history.
+Held by: `api/src/history/history.controller.test.ts` › lists no lobby its player left, whether the seat was freed or the lobby closed
+
+- A closed lobby is listed in no group, and no group is made from it.
+Held by: `api/src/groups/groups.controller.test.ts` › drops a group game from the group once its lobby closes, and makes no group from it
+
+- Every past holder of a freed seat is kept, however often the seat changes hands.
+Held by: `games.schema.test.ts` › keys a seat departure on its game, its index and its claim, so every past holder of a freed seat is kept
 
 ## Record
 

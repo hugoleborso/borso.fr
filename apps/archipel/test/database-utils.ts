@@ -61,6 +61,43 @@ export async function listAbsences(code: string): Promise<readonly AbsenceRow[]>
   return rows.map((row) => ({ seatIndex: row.seat_index, isEnded: row.ended_at !== null }));
 }
 
+export interface SeatDepartureRow {
+  readonly seatIndex: number;
+  readonly nickname: string;
+  readonly hasLeftAt: boolean;
+}
+
+export async function listSeatDepartures(code: string): Promise<readonly SeatDepartureRow[]> {
+  const rows = await testSql()<{ seat_index: number; nickname: string; left_at: Date | null }[]>`
+    SELECT seat_index, nickname, left_at FROM seat_departure
+    WHERE game_code = ${code} ORDER BY left_at`;
+  return rows.map((row) => ({
+    seatIndex: row.seat_index,
+    nickname: row.nickname,
+    hasLeftAt: row.left_at instanceof Date,
+  }));
+}
+
+export interface KeptGameRow {
+  readonly isClosed: boolean;
+  readonly seats: number;
+  readonly records: number;
+}
+
+export async function readKeptGame(code: string): Promise<KeptGameRow | null> {
+  const rows = await testSql()<{ closed_at: Date | null }[]>`
+    SELECT closed_at FROM game WHERE code = ${code}`;
+  const row = rows[0];
+  if (row === undefined) return null;
+  const seats = await testSql()<{ seats: number }[]>`
+    SELECT count(*)::int AS seats FROM seat WHERE game_code = ${code}`;
+  return {
+    isClosed: row.closed_at instanceof Date,
+    seats: seats[0]?.seats ?? 0,
+    records: await countRecords(code),
+  };
+}
+
 export async function lowerPointTarget(code: string, pointTarget: number): Promise<void> {
   const rows = await testSql()<
     { settings: string; snapshot: string }[]

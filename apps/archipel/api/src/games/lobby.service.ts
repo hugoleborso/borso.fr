@@ -21,14 +21,14 @@ import type {
   JoinGameInput,
 } from './games.schema';
 import {
-  deleteLobby,
-  deleteSeat,
+  closeLobby,
   didClaimSeat,
   didHoldLobby,
   holdLobbyHost,
   insertGameUnlessCodeTaken,
   joinGroupOfGame,
   listSeats,
+  releaseSeat,
   removeBotSeats,
   runInOneTransaction,
   type SeatRow,
@@ -270,6 +270,7 @@ async function applyLobbyLeave(
   executor: DatabaseExecutor,
   code: string,
   seat: SeatRow,
+  now: Date,
 ): Promise<LobbyLeave> {
   const hostSeat = await holdLobbyHost(executor, code);
   if (hostSeat === null) throw new GameError('not-in-lobby');
@@ -278,22 +279,22 @@ async function applyLobbyLeave(
     seat.seatIndex,
   );
   if (leave.isClosing) {
-    await deleteLobby(executor, code);
+    await closeLobby(executor, code, now);
     return leave;
   }
-  await deleteSeat(executor, code, seat.seatIndex);
+  await releaseSeat(executor, seat, now);
   if (leave.heir !== null) await updateHostSeat(executor, code, leave.heir);
   return leave;
 }
 
-export async function leaveLobby(code: string, token: string): Promise<void> {
+export async function leaveLobby(code: string, token: string, now: Date): Promise<void> {
   const left = await retryGameWrite(
     async () =>
       await runInOneTransaction(async (executor) => {
         const game = await getGameOrRefuse(executor, code);
         const seat = await findTokenSeat(executor, game.code, token);
         if (seat === null) throw new GameError('not-a-player');
-        const leave = await applyLobbyLeave(executor, game.code, seat);
+        const leave = await applyLobbyLeave(executor, game.code, seat, now);
         if (leave.isClosing) return null;
         return await loadGame(executor, await getGameOrRefuse(executor, game.code));
       }),

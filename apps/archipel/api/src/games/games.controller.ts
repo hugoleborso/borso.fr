@@ -72,7 +72,7 @@ export function buildGamesRouter() {
       zValidator('param', joinCodeParamSchema, refuseInvalidInput),
       async (context) => {
         const { code } = context.req.valid('param');
-        await leaveLobby(code, requirePlayerToken(context));
+        await leaveLobby(code, requirePlayerToken(context), new Date());
         return context.body(null, NO_CONTENT);
       },
     )

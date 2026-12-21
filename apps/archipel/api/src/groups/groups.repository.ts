@@ -89,7 +89,7 @@ export async function listGroupGames(groupIds: readonly string[]): Promise<Group
       finishedAt: gameTable.finishedAt,
     })
     .from(gameTable)
-    .where(inArray(gameTable.groupId, [...groupIds]));
+    .where(and(inArray(gameTable.groupId, [...groupIds]), isNull(gameTable.closedAt)));
 }
 
 export async function listFinishedGroupSnapshots(groupId: string): Promise<SnapshotRow[]> {
@@ -132,7 +132,7 @@ export async function findTableOfGame(code: string): Promise<TableOfGame | null>
   const [game] = await getDatabase()
     .select({ status: gameTable.status, groupId: gameTable.groupId })
     .from(gameTable)
-    .where(eq(gameTable.code, code))
+    .where(and(eq(gameTable.code, code), isNull(gameTable.closedAt)))
     .limit(1);
   if (game === undefined) return null;
   return { ...game, seats: await listGroupSeats([code]) };

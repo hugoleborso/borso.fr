@@ -67,6 +67,18 @@ describe('history controller (back-e2e)', () => {
     expect(last?.seats.every((seat) => seat.points === 2)).toBe(true);
   });
 
+  it('lists no lobby its player left, whether the seat was freed or the lobby closed', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const table = await seatTwo(ada, bob);
+    const leave = async (token: string) =>
+      await request('DELETE', `/api/games/${table.code}/seats/me`, { token });
+    expect((await leave(table.tokens[1])).status).toBe(204);
+    expect((await readHistoryPage(bob)).games).toStrictEqual([]);
+    expect((await readHistoryPage(ada)).games.map((game) => game.code)).toStrictEqual([table.code]);
+    expect((await leave(table.tokens[0])).status).toBe(204);
+    expect((await readHistoryPage(ada)).games).toStrictEqual([]);
+  });
+
   it('puts a game first once it finishes after a newer game was opened', async () => {
     const [ada, bob] = [new Browser(), new Browser()];
     const older = await seatTwo(ada, bob);

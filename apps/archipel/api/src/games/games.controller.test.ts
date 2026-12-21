@@ -2,9 +2,12 @@ import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  countRecords,
   finishGame,
+  listSeatDepartures,
   listTokenHashes,
   readGameRow,
+  readKeptGame,
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -171,6 +174,9 @@ describe('games controller (back-e2e)', () => {
     expect(again.status).toBe(401);
     const late = await joinTheGame(hosted.code, 'Cleo');
     expect(late.view.viewer).toStrictEqual({ kind: 'seat', seat: 1 });
+    expect(await listSeatDepartures(hosted.code)).toStrictEqual([
+      { seatIndex: 1, nickname: 'Bob', hasLeftAt: true },
+    ]);
   });
 
   it('frees the seat of a host who leaves the lobby and hands the host to the oldest remaining human', async () => {
@@ -194,6 +200,9 @@ describe('games controller (back-e2e)', () => {
     ]);
     const asFormerHost = await readGameView(hosted.code, readSeatToken(hosted));
     expect(asFormerHost.view.viewer).toStrictEqual({ kind: 'spectator' });
+    expect(await listSeatDepartures(hosted.code)).toStrictEqual([
+      { seatIndex: 0, nickname: 'Ada', hasLeftAt: true },
+    ]);
     const robots = { bots: [{ seat: 3, ...BOT }] };
     const byCleo = await request('PATCH', `/api/games/${hosted.code}/lobby`, {
       token: readSeatToken(cleo),
@@ -212,10 +221,12 @@ describe('games controller (back-e2e)', () => {
       settings: { ...CLASSIC_SETTINGS, seatCount: 3 },
       bots: [{ seat: 2, ...BOT }],
     });
+    const records = await countRecords(hosted.code);
     const left = await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
       token: readSeatToken(hosted),
     });
     expect(left.status).toBe(204);
+    expect(await readKeptGame(hosted.code)).toStrictEqual({ isClosed: true, seats: 2, records });
     const gone = await request('GET', `/api/games/${hosted.code}`);
     expect(gone.status).toBe(404);
     expect(await readError(gone)).toBe('game-not-found');
@@ -244,6 +255,10 @@ describe('games controller (back-e2e)', () => {
     expect(leaves.map((response) => response.status)).toStrictEqual([204, 204]);
     const gone = await request('GET', `/api/games/${hosted.code}`);
     expect(gone.status).toBe(404);
+    const kept = await readKeptGame(hosted.code);
+    const departures = await listSeatDepartures(hosted.code);
+    expect(kept?.isClosed).toBe(true);
+    expect((kept?.seats ?? 0) + departures.length).toBe(2);
   });
 
   it('lets the host open a new rematch once the lobby of the first one closed', async () => {
@@ -263,6 +278,9 @@ describe('games controller (back-e2e)', () => {
       await request('DELETE', `/api/games/${first}/seats/me`, { token });
     }
     expect((await readGameView(hosted.code)).rematchCode).toBeNull();
+    expect((await readKeptGame(first))?.isClosed).toBe(true);
+    const firstLink = await request('GET', `/api/games/${first}`);
+    expect(firstLink.status).toBe(404);
     const second = await openRematch();
     expect(second).not.toBe(first);
     expect((await readGameView(second, hostToken)).hostSeat).toBe(0);

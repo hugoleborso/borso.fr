@@ -6,7 +6,13 @@ import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { actorSchema, outcomeSchema, recordEntrySchema } from '../play/play.schema';
 import type { StoredGame } from './game-answer.core';
 import { friendGroupMemberTable } from '../groups/groups.schema';
-import { gameActionTable, gameTable, seatTable, storedSettingsSchema } from './games.schema';
+import {
+  gameActionTable,
+  gameTable,
+  seatDepartureTable,
+  seatTable,
+  storedSettingsSchema,
+} from './games.schema';
 
 export type GameRow = typeof gameTable.$inferSelect;
 export type SeatRow = typeof seatTable.$inferSelect;
@@ -84,7 +90,11 @@ export async function findGame(
   executor: DatabaseExecutor,
   code: string,
 ): Promise<StoredGame | null> {
-  const [row] = await executor.select().from(gameTable).where(eq(gameTable.code, code)).limit(1);
+  const [row] = await executor
+    .select()
+    .from(gameTable)
+    .where(and(eq(gameTable.code, code), isNull(gameTable.closedAt)))
+    .limit(1);
   return row === undefined ? null : rowToGame(row);
 }
 
@@ -148,10 +158,12 @@ export async function updateHostSeat(
   await executor.update(gameTable).set({ hostSeat: heir }).where(eq(gameTable.code, code));
 }
 
-export async function deleteLobby(executor: DatabaseExecutor, code: string): Promise<void> {
-  await executor.delete(seatTable).where(eq(seatTable.gameCode, code));
-  await executor.delete(gameActionTable).where(eq(gameActionTable.gameCode, code));
-  await executor.delete(gameTable).where(eq(gameTable.code, code));
+export async function closeLobby(
+  executor: DatabaseExecutor,
+  code: string,
+  closedAt: Date,
+): Promise<void> {
+  await executor.update(gameTable).set({ closedAt }).where(eq(gameTable.code, code));
   await executor
     .update(gameTable)
     .set({ rematchCode: null })
@@ -199,14 +211,15 @@ export async function didClaimSeat(
   return claimed.length > 0;
 }
 
-export async function deleteSeat(
+export async function releaseSeat(
   executor: DatabaseExecutor,
-  code: string,
-  seat: SeatIndex,
+  seat: SeatRow,
+  leftAt: Date,
 ): Promise<void> {
+  await executor.insert(seatDepartureTable).values({ ...seat, leftAt });
   await executor
     .delete(seatTable)
-    .where(and(eq(seatTable.gameCode, code), eq(seatTable.seatIndex, seat)));
+    .where(and(eq(seatTable.gameCode, seat.gameCode), eq(seatTable.seatIndex, seat.seatIndex)));
 }
 
 export async function removeBotSeats(executor: DatabaseExecutor, code: string): Promise<void> {

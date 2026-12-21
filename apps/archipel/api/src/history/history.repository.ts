@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, or, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or, type SQL, sql } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import { gameTable, seatTable, storedSettingsSchema } from '../games/games.schema';
 import type { PlayedGame, PlayedSeat, TableSeat } from './history-entry.core';
@@ -27,7 +27,7 @@ export async function listPlayedSeats(
     .select({ gameCode: seatTable.gameCode, seatIndex: seatTable.seatIndex, playedAt })
     .from(seatTable)
     .innerJoin(gameTable, eq(gameTable.code, seatTable.gameCode))
-    .where(and(isOwnSeat, isOlder))
+    .where(and(isOwnSeat, isNull(gameTable.closedAt), isOlder))
     .orderBy(desc(playedAt), desc(seatTable.gameCode))
     .limit(limit);
 }

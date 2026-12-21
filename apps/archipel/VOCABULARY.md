@@ -44,6 +44,21 @@ Invariants: `api/src/games/INVARIANTS.md`
 
 Often confused with **player**, the person or account behind a human seat.
 
+## Seat departure
+
+A human leaving a lobby with « Quitter le salon » while another human stays. The
+seat is free again for the next guest, and the departure keeps who held it, from
+their claim to the date they left. A lobby whose last human leaves is closed with a
+date instead, and keeps its seats and records.
+
+Lives in: `api/src/games/`
+
+Invariants: `api/src/games/INVARIANTS.md`
+
+- Code: `seatDepartureTable`, `releaseSeat`, `leftAt`, `closeLobby`, `closedAt`
+
+Often confused with an **absence**, a seat of a running game whose connection dropped.
+
 ## Player
 
 The person behind human seats, kept across games. Code stores a player as

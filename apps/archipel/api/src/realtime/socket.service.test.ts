@@ -6,7 +6,9 @@ import {
   holdSeatRows,
   listAbsences,
   listConnections,
+  listSeatDepartures,
   openStaleAbsence,
+  readKeptGame,
   runSecondWhileFirstWaitsOnHold,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -166,6 +168,32 @@ describe('the push-only socket (back-e2e)', () => {
       { connectionId: 'host', seatIndex: 0, isClosed: true },
     ]);
     expect(await listAbsences(hosted.code)).toStrictEqual([]);
+  });
+
+  it('keeps the connections of a lobby its seats leave pointing at a kept seat and a kept game', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    await connect('host', hosted.code, readSeatToken(hosted));
+    await connect('guest', hosted.code, readSeatToken(joined));
+    for (const seated of [joined, hosted]) {
+      await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
+        token: readSeatToken(seated),
+      });
+    }
+    await disconnect('guest');
+    await disconnect('host');
+    expect(await listConnections(hosted.code)).toStrictEqual([
+      { connectionId: 'guest', seatIndex: 1, isClosed: true },
+      { connectionId: 'host', seatIndex: 0, isClosed: true },
+    ]);
+    expect(await listSeatDepartures(hosted.code)).toStrictEqual([
+      { seatIndex: 1, nickname: 'Bob', hasLeftAt: true },
+    ]);
+    expect(await readKeptGame(hosted.code)).toStrictEqual({
+      isClosed: true,
+      seats: 1,
+      records: 0,
+    });
   });
 
   it('opens an absence when the last connection of a seat in a live game closes, and ends it on return', async () => {

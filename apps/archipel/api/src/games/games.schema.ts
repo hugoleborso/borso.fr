@@ -38,6 +38,7 @@ export const gameTable = pgTable(
     rematchCode: text('rematch_code'),
     createdAt: moment('created_at').notNull(),
     finishedAt: moment('finished_at'),
+    closedAt: moment('closed_at'),
   },
   (table) => [index('game_group_id_idx').on(table.groupId)],
 );
@@ -61,6 +62,25 @@ export const seatTable = pgTable(
     primaryKey({ columns: [table.gameCode, table.seatIndex] }),
     index('seat_player_id_claimed_at_idx').on(table.playerId, table.claimedAt),
   ],
+);
+
+export const seatDepartureTable = pgTable(
+  'seat_departure',
+  {
+    gameCode: text('game_code').notNull(),
+    seatIndex: integer('seat_index').notNull(),
+    kind: text('kind', { enum: SEAT_KINDS }).notNull(),
+    playerId: text('player_id'),
+    tokenHash: text('token_hash'),
+    nickname: text('nickname').notNull(),
+    colour: text('colour', { enum: PLAYER_COLOURS }).notNull(),
+    botLevel: text('bot_level', { enum: BOT_LEVELS }),
+    botStyle: text('bot_style', { enum: BOT_STYLES }),
+    claimedAt: moment('claimed_at').notNull(),
+    readyAt: moment('ready_at'),
+    leftAt: moment('left_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameCode, table.seatIndex, table.claimedAt] })],
 );
 
 export const gameActionTable = pgTable(
