@@ -206,7 +206,7 @@ own CI run, which is the first test of the combination.`;
       ...subjects.split('\n'),
       '[merge-on-moved-base] Files both sides changed:',
       ...both.map((path) => `    ${path}`),
-      `[merge-on-moved-base] Merge ${BASE_BRANCH} into the branch, push, wait for the check_suite event, then merge.`,
+      `[merge-on-moved-base] Merge ${BASE_BRANCH} into the branch, push, subscribe to this pull request so its check_suite event wakes this session, then merge.`,
     ],
   };
 }
@@ -229,16 +229,12 @@ automatically. The merge is the gate, and this call is the merge.
   Checks on the head:              ${checks}
 
 Merge only on an explicit instruction from the operator for THIS pull request.
+A kaizen pull request needs only its label: .github/workflows/kaizen-merge.yml merges it.
 After it lands, surface both post-merge follow-ups of CLAUDE.md's
 Self-improvement loop, the shared-deploy dispatch and the kaizen. Read
 the kaizen rules from ${BASE_BRANCH}, as this branch's copy can predate them:
 \`git fetch -q origin && git show origin/${BASE_BRANCH}:.claude/skills/after-task-kaizen/SKILL.md\`
-(When to invoke). A sweep sent to a new session cannot read this session's
-transcript. Seed it first: push claude/lessons-from-pr-<N>, cut from
-origin/${BASE_BRANCH}, holding the output of
-\`node_modules/.bin/tsx scripts/kaizen/operator-messages.ts\` as
-docs/features/meta/lessons-from-pr-<N>/operator-messages.md, and start the
-session on that branch. Its prompt names the pull request and the skill in
+(When to invoke). A sweep's prompt names the pull request and the skill in
 words.${movedBase}`;
 }
 

@@ -17,7 +17,8 @@ triggers:
     - 'daemon already running'
     - 'Identifier ''\w+'' has already been declared'
     - 'MissingAllowOriginHeader'
-    - 'covered by <::after>'
+    - 'covered by <'
+    - 'Unknown ref: e\d+'
     - '(Write|Read) permission denied'
 ---
 
@@ -482,6 +483,15 @@ Each line was logged by a visual validator at the place named, and the sweep did
 - `agent-browser click 'text=AERIAL'` found nothing while the snapshot named the button AERIAL. A loop over basemaps then ran on the one already shown. Click through snapshot refs.
 - `agent-browser press ArrowUp` on a focused Leaflet map moved it once, by 80 px, and not on the 49 presses after. Drag with `scripts/phone.sh swipe` instead.
 - A session driven about forty times got HTTP 404 for IGN tiles (`data.geopf.fr`) that `curl` and a refetch in the page loaded with 200. A fresh session loaded 84 of 84. Close and reopen the session before calling a tile missing.
+
+## Traps seen on PR #532 (2026-12-19)
+
+Each line was logged by a visual validator, and the sweep did not run it again.
+
+- `get text 'dialog'` returned an empty line while the open dialog held two labelled buttons (skull-king on `:5178`). Read the dialog through `snapshot`.
+- `click @e30` failed with `Unknown ref: e30` right after `press Escape`, though a fresh snapshot listed the same button as `e30`. Take the snapshot after the key press, then click.
+- skull-king has no in-app language control. Its English strings were reached by `eval` importing the i18next module at the `/@fs/.../apps/skull-king/node_modules/.vite/deps/i18next.js?v=` URL listed in `performance.getEntriesByType('resource')` and calling `changeLanguage('en')`. The root-relative `/node_modules/.vite/deps/i18next.js` import changed nothing.
+- The fixed-bottom-bar refusal of PR #493 above came back on last-loop-lepin `/compte` at 375x812. Scroll first.
 
 ## `click` refuses a target covered by its own empty `::after`
 

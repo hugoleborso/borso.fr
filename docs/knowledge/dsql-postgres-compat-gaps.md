@@ -10,6 +10,7 @@ triggers:
     - '\bdb:generate\b'
   output:
     - 'Interactive prompts require a TTY'
+    - 'transaction row limit exceeded'
     - 'datatype \w+ not supported'
     - 'unsupported ALTER TABLE'
     - 'multiple ddl statements not supported'
@@ -346,7 +347,7 @@ AWS's linter passes. Measured on 2026-12-19 with `@aws/dsql-lint` 0.2.22:
 | `CREATE INDEX … WHERE` | §6 | passes it | refuses |
 | `pg_advisory_lock` | §7 | passes it | passes it |
 | `ADD COLUMN … NOT NULL` or `DEFAULT` | §10 | `add_column_constraint` | passes it |
-| `ALTER COLUMN … SET NOT NULL` | §10 | `at_unsupported_alter_column_set_not_null` | refuses |
+| `ALTER COLUMN … SET NOT NULL` | §10 | `at_unsupported_alter_column_set_not_null` | passes it |
 | `ALTER COLUMN … DROP NOT NULL` | §10 | passes it | refuses |
 | `ALTER COLUMN … SET` or `DROP DEFAULT` | §10 | passes it | refuses |
 | `ALTER COLUMN … TYPE` | §10 | `at_unsupported_alter_column_set_type` | passes it |
@@ -363,6 +364,23 @@ both verdicts, and the two suites beside the scripts hold them. After an
 `@aws/dsql-lint` upgrade, run those suites, then delete each local check whose
 form AWS's linter now refuses. `pg_advisory_lock` has never appeared in a
 migration here and stays unchecked.
+
+## 15. One `DROP SCHEMA ... CASCADE` deletes every table's rows in one transaction
+
+The teardown of `pragma-pr-532` failed on 2026-12-20 with `transaction row
+limit exceeded` from `DROP SCHEMA IF EXISTS "pr_532" CASCADE`, and the stack
+stayed `DELETE_FAILED` (measured, `preview` and `cleanup-orphans` runs of
+PR #532). The same schema had been filled one table per transaction, by the
+clone's `INSERT ... SELECT` and the account copy migrations, so no single
+table was over the cap (inferred: each of those writes committed). The sum of
+all its tables was. The migration runner now drops each table in its own
+statement before the schema, so a drop never holds more rows than the
+largest table already did.
+
+`@aws/dsql-lint` 0.2.22 answered `parse_error 'Expected: end of statement,
+found: CONFLICT'` on `INSERT ... SELECT 'owner', ... ON CONFLICT DO NOTHING`
+with no `FROM`. The same row written as `VALUES (...) ON CONFLICT DO NOTHING`
+passed (measured by the `talos` agent of PR #532).
 
 ## Symptoms quick-table
 

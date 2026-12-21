@@ -6,29 +6,37 @@ import { SegmentedFilter } from '../molecules/SegmentedFilter';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { useDrafts } from '../../lib/queries/drafts.queries';
 import { useProposals } from '../../lib/queries/proposals.queries';
+import { partitionLearnings } from './learning-board.core';
+import { LearningList } from './LearningList';
 import { selectReadyDraftsNewestFirst } from './draft-board.core';
 import { PendingProposalList } from './PendingProposalList';
 import { partitionProposals } from './proposal-board.core';
 import { ReadyDraftList } from './ReadyDraftList';
 
-type ProposalBoardView = 'proposals' | 'drafts';
+export type ProposalBoardView = 'proposals' | 'learnings' | 'drafts';
 
-const BOARD_VIEWS: readonly ProposalBoardView[] = ['proposals', 'drafts'];
+const BOARD_VIEWS: readonly ProposalBoardView[] = ['proposals', 'learnings', 'drafts'];
 
 const VIEW_LABEL_KEY = {
   proposals: 'proposals.board.view.proposals',
+  learnings: 'proposals.board.view.learnings',
   drafts: 'proposals.board.view.drafts',
 } as const;
 
 const VIEW_BODY: Readonly<Record<ProposalBoardView, () => JSX.Element>> = {
   proposals: PendingProposalList,
+  learnings: LearningList,
   drafts: ReadyDraftList,
 };
 
+export interface ProposalBoardProps {
+  readonly initialView?: ProposalBoardView;
+}
+
 // @FollowsBlueprint organism-screen-that-cannot-scroll
-export function ProposalBoard(): JSX.Element {
+export function ProposalBoard({ initialView = 'proposals' }: ProposalBoardProps): JSX.Element {
   const { t } = useTranslation();
-  const [view, setView] = useState<ProposalBoardView>('proposals');
+  const [view, setView] = useState<ProposalBoardView>(initialView);
   const [today] = useState(() => toIsoDay(new Date()));
   const proposals = useProposals();
   const drafts = useDrafts();
@@ -37,6 +45,10 @@ export function ProposalBoard(): JSX.Element {
       proposals.data === undefined
         ? undefined
         : partitionProposals(proposals.data, today).pending.length,
+    learnings:
+      proposals.data === undefined
+        ? undefined
+        : partitionLearnings(proposals.data, today).pending.length,
     drafts:
       drafts.data === undefined
         ? undefined

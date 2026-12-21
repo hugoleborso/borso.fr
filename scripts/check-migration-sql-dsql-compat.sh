@@ -1,39 +1,9 @@
 #!/usr/bin/env bash
-# Scan every drizzle-kit-emitted migration SQL file for DDL forms that
-# Aurora DSQL rejects and that AWS's own linter, `@aws/dsql-lint`, passes.
-# `scripts/check-migration-sql-dsql-lint.ts` runs that linter first; this
-# script holds only what it misses.
-#
-# History. This script began as the only gate. The exhaustive list of
-# supported ALTER TABLE actions is at
-#   https://docs.aws.amazon.com/aurora-dsql/latest/userguide/alter-table-syntax-support.html
-# and translates to: post-creation, the ONLY column-level action that
-# accepts a column option is plain `ADD COLUMN <name> <type>` — no
-# NOT NULL, no DEFAULT, no CHECK, no UNIQUE, no PK, no REFERENCES.
-# Subsequent ALTER COLUMN to add NOT NULL / DEFAULT / TYPE is equally
-# rejected; same for ADD CONSTRAINT (anything other than UNIQUE via an
-# existing index) and DROP COLUMN.
-#
-# The local Postgres under `pnpm dev` accepts every one of these
-# silently, which is the canonical trap: the back-e2e suite passes,
-# preview deploys fail with "ALTER TABLE ADD COLUMN with constraint
-# not supported" or similar. First-hand evidence in PR #23 — three
-# successive failed deploys before the migration was rewritten.
-#
-# WHY A LOCAL SCRIPT AT ALL: library-search table in
-# docs/dantotsus/dsql-alter-table-only-add-column.md §Library search.
-# Its exit condition was "when AWS ships an official DSQL DDL linter,
-# delete this script". AWS shipped `@aws/dsql-lint`, and it now gates
-# every migration (docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md).
-# Its 0.2.22 still passes `jsonb`, DROP COLUMN, ALTER COLUMN DROP NOT NULL,
-# ALTER COLUMN SET/DROP DEFAULT, partial indexes, inline REFERENCES and two
-# DDL statements in one breakpoint chunk, all measured on
-# scripts/dsql-migration-corpus/. ADD COLUMN NOT NULL/DEFAULT, ALTER COLUMN
-# TYPE and ADD CONSTRAINT moved to AWS's linter and left this script. After
-# each `@aws/dsql-lint` upgrade, run the corpus suites and delete every
-# check below that AWS's linter now catches; when none is left, delete
-# this script.
-#
+# Scan every drizzle-kit-emitted migration for DDL forms Aurora DSQL rejects
+# and `@aws/dsql-lint` 0.2.22 passes (measured on scripts/dsql-migration-corpus/).
+# scripts/check-migration-sql-dsql-lint.ts runs that linter first. After each
+# upgrade, run the corpus suites and delete each check AWS's linter now
+# catches; when none is left, delete this script.
 # See docs/dantotsus/dsql-alter-table-only-add-column.md and
 # docs/knowledge/dsql-postgres-compat-gaps.md §10.
 
@@ -104,9 +74,9 @@ while IFS= read -r -d '' file; do
     violations+=("$file: jsonb is not supported by DSQL — use \`text\` and JSON.stringify at insert / JSON.parse + zod-validate at read (compat-gaps §1; reference: apps/last-loop-lepin/api/src/edition/edition.{schema,repository}.ts)")
   fi
 
-  # ALTER COLUMN ... SET NOT NULL / DROP NOT NULL
-  if echo "$stripped" | grep -qE -i 'ALTER[[:space:]]+COLUMN[[:space:]]+[^,;]*(SET|DROP)[[:space:]]+NOT[[:space:]]+NULL'; then
-    violations+=("$file: ALTER COLUMN ... SET/DROP NOT NULL is rejected by DSQL — column NULL-ability cannot be changed after CREATE TABLE")
+  # ALTER COLUMN ... DROP NOT NULL
+  if echo "$stripped" | grep -qE -i 'ALTER[[:space:]]+COLUMN[[:space:]]+[^,;]*DROP[[:space:]]+NOT[[:space:]]+NULL'; then
+    violations+=("$file: ALTER COLUMN ... DROP NOT NULL is rejected by DSQL — column NULL-ability cannot be changed after CREATE TABLE")
   fi
 
   # ALTER COLUMN ... SET DEFAULT / DROP DEFAULT

@@ -56,8 +56,8 @@ for spec in $(tr ' ' '\n' <<<"$specs" | sort -u); do
     fi
     cells="$(awk -F'|' '{print NF-2}' <<<"$row")"
     answer="$(awk -F'|' '{print $5}' <<<"$row")"
-    if [ "$cells" -lt 4 ] || ! grep -qE "$DATE_PATTERN" <<<"$answer"; then
-      echo "  $spec: the Records row for $table needs four cells, the last one the operator's dated answer: $row" >&2
+    if [ "$cells" -lt 4 ] || ! grep -qE "$DATE_PATTERN|^[[:space:]]*library: [^[:space:]]" <<<"$answer"; then
+      echo "  $spec: the Records row for $table needs four cells, the last one the operator's dated answer, or library: <package> for a table whose shape a library dictates: $row" >&2
       failed=1
     fi
   done <<<"$tables"

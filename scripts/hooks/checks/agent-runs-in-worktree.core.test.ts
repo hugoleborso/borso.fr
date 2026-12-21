@@ -32,7 +32,7 @@ describe('agentRunsInWorktree', () => {
       rule: 'agent-runs-in-worktree',
       summary: 'a subagent call has no worktree isolation',
       lines: [
-        '[agent-runs-in-worktree] A subagent that can write runs in its own worktree, or it sees and stages the half-written files of every other agent. Add `isolation: "worktree"`, or `"remote"` for a remote agent.',
+        '[agent-runs-in-worktree] A subagent that can write runs in its own worktree, or it sees and stages the half-written files of every other agent. Add `isolation: "worktree"`, or `"remote"` for a remote agent. An agent that only reads goes as `subagent_type: "Explore"` without isolation, because a worktree starts on main.',
       ],
     });
   });

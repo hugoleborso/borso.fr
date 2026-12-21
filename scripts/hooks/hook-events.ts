@@ -21,6 +21,7 @@ import { mockupReadsVisualRules } from './checks/mockup-reads-visual-rules.core.
 import { noBroadKill } from './checks/no-broad-kill.core.ts';
 import { noDiscardingReset } from './checks/no-discarding-reset.core.ts';
 import { noHandDrawnArt } from './checks/no-hand-drawn-art.core.ts';
+import { kaizenSweepIsSeeded } from './checks/kaizen-sweep-is-seeded.core.ts';
 import { noRelayedMergeClearance } from './checks/no-relayed-merge-clearance.core.ts';
 import { noSharedCheckoutSwitch } from './checks/no-shared-checkout-switch.core.ts';
 import { noSwallowedPush } from './checks/no-swallowed-push.core.ts';
@@ -60,6 +61,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     worktreeAgentStartsOnBranch,
     specBriefRunsASkill,
     noRelayedMergeClearance,
+    kaizenSweepIsSeeded,
     mockupReadsVisualRules,
     mockupCopy,
   ],

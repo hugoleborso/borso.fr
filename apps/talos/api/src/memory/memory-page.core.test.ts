@@ -6,15 +6,32 @@ import {
   selectRecord,
 } from './memory-page.core';
 
-const RECORD = { attributes: '{}', body: '' };
+const RECORD = { attributes: '{"type":"engagement"}', body: '# Devis' };
 const DRAFT = { ...RECORD, removed: null };
+const PROPOSAL = {
+  ...RECORD,
+  category: 'idee',
+  status: 'proposee',
+  title: 'Idée',
+  priority: 'normale',
+  createdOn: '2026-12-13',
+  expiresOn: null,
+};
 
 describe('selectRecord', () => {
   it('prefers a commitment, then a proposal, then a draft', () => {
-    expect(selectRecord(RECORD, RECORD, DRAFT)?.type).toBe('commitment');
-    expect(selectRecord(null, RECORD, DRAFT)?.type).toBe('proposal');
+    expect(selectRecord(RECORD, PROPOSAL, DRAFT)?.type).toBe('commitment');
+    expect(selectRecord(null, PROPOSAL, DRAFT)?.type).toBe('proposal');
     expect(selectRecord(null, null, DRAFT)?.type).toBe('draft');
     expect(selectRecord(null, null, null)).toBeNull();
+  });
+
+  it('renders a record from its attributes, and a proposal from its columns first', () => {
+    expect(selectRecord(RECORD, null, null)?.markdown).toBe('---\ntype: engagement\n---\n# Devis');
+    expect(selectRecord(null, null, DRAFT)?.markdown).toBe('---\ntype: engagement\n---\n# Devis');
+    expect(selectRecord(null, { ...PROPOSAL, attributes: '{}' }, null)?.markdown).toBe(
+      '---\ntype: proposition\ncategorie: idee\nstatut: proposee\ntitre: Idée\npriorite: normale\ncree: 2026-12-13\n---\n# Devis',
+    );
   });
 
   it('reads a removed draft as absent', () => {

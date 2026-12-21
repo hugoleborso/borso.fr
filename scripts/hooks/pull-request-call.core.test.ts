@@ -277,6 +277,20 @@ describe('readPullRequestCall on gh pr', () => {
   });
 
   it.each([
+    ['from its branch', 'scripts/pr/merge-kaizen.sh', ''],
+    ['by number', './scripts/pr/merge-kaizen.sh 12', '12'],
+  ])('reads the kaizen merge script run %s as a merge', (_shape, command, number) => {
+    expect(read(command)).toEqual({
+      kind: 'merge',
+      owner: '{owner}',
+      repo: '{repo}',
+      number,
+      expectedSha: '',
+    });
+  });
+
+  it.each([
+    ['another script under scripts/pr', 'scripts/pr/merge-kaizen.sh.bak'],
     ['another gh pr verb', 'gh pr view 12'],
     ['another gh command that creates', 'gh repo create demo'],
     ['another binary with a pr create verb', 'hub pr create'],

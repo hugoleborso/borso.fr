@@ -52,6 +52,16 @@ Lives in: `api/src/proposals/`
 
 Not to be confused with: a draft, which Talos prepares for the owner to send.
 
+## Learning
+
+The fix Talos drew from one friction, a proposal of category `apprentissage` that never expires, decided in the « Apprentissages » view of « Décider ».
+
+Lives in: `domain/proposal.core.ts`, `site/src/components/organisms/learning-board.core.ts`
+
+- Code: `Learning` (`destination`, `branch` for `branche`, `commit`, `diff` for the fenced block of « Diff »), held in `Proposal.learning`; `pendingLearningCount` on `GET /api/today`.
+
+Not to be confused with: a friction, the owner's correction it came from; a proposal of another category, which expires and stays on « Décider ».
+
 ## Brief
 
 The one line the morning run sends as a notification, the `une_ligne` of the day plan. A tap on it opens « Jour ».

@@ -25,7 +25,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Feature flow
 
 - Run `/route` before the first change to an app, and on anything else that is not obviously one file.
-- The skills chain here and nowhere else, so the order has one home and a skill never names the next one. Tier 0 edits, tests and runs `/open-pr`. Tier 1 writes its spec by hand, implements, then runs `/technical-validation`, `/visual-validation` when a site changed, and `/open-pr`. Tier 2 starts at `/specification`, the one stage that needs the operator, and `/feature-pipeline` then takes the ratified spec through `/technical-conception`, the implementation, both validations and `/open-pr`. After the merge comes `/after-task-kaizen`, which writes each defect with `/dantotsu` and ships through `/open-pr`. `ls .claude/workflows` lists the chains saved as workflows.
+- The skills chain here and nowhere else, so the order has one home and a skill never names the next one. Tier 0 edits, tests and runs `/open-pr`. Tier 1 writes its spec by hand, implements, then runs `/technical-validation`, `/visual-validation` when a site changed, and `/open-pr`. Tier 2 starts at `/specification`, the one stage that needs the operator, and `/feature-pipeline` then takes the ratified spec through `/technical-conception`, the implementation, both validations and `/open-pr`. After the merge comes `/after-task-kaizen`, which writes each defect with `/dantotsu` and ships through `/open-pr`. `ls .claude/workflows` lists the chains saved as workflows. The operator opted in once for all of them: run the saved workflow wherever its chain applies, as a Tier 2 runs `/feature-pipeline`.
 - One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends at merge.
 - The main session orchestrates. It hands each phase (spec, plan, implementation) and each fix round to a fresh subagent with one consolidated brief. It runs `/technical-validation` and `/visual-validation` itself, because only it can dispatch their validator agents.
 - Name the data shape (types, tables, payloads) before writing code.
@@ -45,7 +45,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Hard rules
 
 - borso.fr is the operator's personal project, on personal time. The Notion, Slack, Gmail, Google Drive and Calendar connectors belong to their employer. Never write to them from this repo. Read one only when the operator names it, and keep what this repo produces inside this repo.
-- Never merge to `main` unless the operator asked for that pull request. A merge deploys every changed app to prod, in parallel. Two standing exceptions, each once CI is green and `scripts/pr/deploy-fanout.ts` prints no application: merge a `kaizen` pull request yourself when it leaves the operator no decision, and merge a fix the operator ordered, such as "Fix main".
+- Never merge to `main` unless the operator asked for that pull request. A merge deploys every changed app to prod, in parallel. Two standing exceptions, each once CI is green and `scripts/pr/deploy-fanout.ts` prints no application: label a `kaizen` pull request that leaves the operator no decision before its CI ends, and `.github/workflows/kaizen-merge.yml` merges it once clean, and merge a fix the operator ordered, such as "Fix main".
 - Never run a deploy locally. Call reserved names through `run` (`pnpm --filter <pkg> run deploy`, same for `destroy`).
 - English in identifiers, schemas, comments, commits and specs. Visible text goes through i18n, in each locale the app's `i18n.setup.ts` declares. Translate the operator's French or slang before it reaches code.
 - Every page works at 375 px wide. Build mobile first, with `sm:`/`md:`/`lg:` on layout classes.
@@ -94,7 +94,7 @@ Log friction as it happens with `scripts/kaizen.sh log --where "<command, URL or
 After a merge, the same reply carries two follow-ups, and says so when either is not needed.
 
 1. If the merge changed `infra/shared/test/unit/__snapshots__/borso-shared.template.json`, ask the operator to dispatch `shared-deploy`.
-2. Decide whether a kaizen is worth running, and where, by `/after-task-kaizen`'s *When to invoke*. Its hand-off prompt names the merged PR, `/after-task-kaizen`, and nothing the skill already says.
+2. Decide whether a kaizen is worth running, and where, by `/after-task-kaizen`'s *When to invoke*. Its hand-off prompt names the merged PR and the after-task-kaizen skill, and nothing the skill already says. It never opens with `/`, which `create_session` refuses.
 
 ## Checking a screen
 
@@ -104,7 +104,7 @@ After a merge, the same reply carries two follow-ups, and says so when either is
 
 ## AWS and production data
 
-- Sessions get read-only AWS, except in the "Borso Admin" environment, which runs as `Borso-Admin` (`docs/aws-setup.md` §12.8). If SessionStart printed `AWS unavailable`, the credentials are placeholders, so do not debug the account. `iam:*` is denied, so probe the one call you need.
+- SessionStart prints the AWS identity the session runs as, `Borso-Admin` in the "Borso Admin" environment and read-only elsewhere (`docs/aws-setup.md` §12.8). `AWS unavailable` means placeholder credentials, so do not debug the account. `iam:*` is denied, so probe the one call you need.
 - Read production with `APP=<app> scripts/db-read.sh "<one SELECT>"` for the apps its header lists. `talos` is read through its own `POST /api/agent/sql`.
 
 ## Deeper references

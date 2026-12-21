@@ -3,6 +3,7 @@ summary: 'A spec bullet that says the code "already" does something, or picks wh
 triggers:
   paths:
     - 'docs/features/*/*/spec/spec.md'
+    - 'docs/features/*/*/plan/plan.md'
 ---
 
 # A spec bullet that leans on what the code already does
@@ -89,3 +90,15 @@ that the operator never asked for. The validator passed it, and the operator
 had it removed. A spec written from the code turns each unasked addition into
 a requirement. Write each assertion from the operator's words, and put
 anything they did not ask for to them as a question.
+
+## The plan does it too
+
+On PR #532 the implementers and the validator found six plan claims about
+existing code that a probe disproved, each logged where it was found in
+`docs/kaizen/claude/better-auth-migration.md`. The plan said the API and the
+migration resource had no CloudFormation ordering (`grantConnect` already adds
+it), that every `invalid_grant` was reported (only replays are), that
+skull-king had no production reader (its stack maps one), that the Better
+Auth instance belonged in a `.adapter.ts` (two gates refused it), that
+`previewable-app.ts` changed (only its test did), and a log field the spec
+named differently. Cite the `file:line` a plan claim about the code rests on.

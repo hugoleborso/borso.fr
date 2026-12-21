@@ -12,13 +12,13 @@ Goal: every friction of the merged task has a row and a decision, each real defe
 
 Run a sweep only when the task left something to learn: a friction log line, an operator message that corrected the session, a red CI run, or a FAIL or UNVERIFIABLE row in a validation report. With none, the merge reply says "No kaizen" with that evidence.
 
-Where it runs depends on the shipping session's `get_session` `context_usage.used_tokens` after the merge, written in the inventory's header. Under 250,000 it runs the sweep itself, in the reply that reports the merge. From 250,000 it starts the sweep in a new session, in that reply and without asking, seeded as the merge hook's message says. The operator's word wins over the threshold.
+Where it runs depends on the shipping session's `get_session` `context_usage.used_tokens` after the merge, written in the inventory's header. Under 250,000 it runs the sweep itself, in the reply that reports the merge. From 250,000 it starts the sweep in a new session, in that reply, unasked, on a branch the `kaizen-sweep-is-seeded` hook checks. The operator's word wins.
 
 The sweep first reads `gh api repos/hugoleborso/borso.fr/pulls/<N>`, and stops when `merged` is not `true`.
 
 ## 1. Build the inventory before any solution
 
-Naming two or three lessons is the failure this skill prevents. Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`, and classify nothing until the table is whole. Under about ten rows on a non-trivial task, you are skimming.
+Naming two or three lessons is the failure this skill prevents. Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`, and classify nothing until the table is whole. Under ten rows on a non-trivial task, you are skimming.
 
 Its columns are #, When, Friction, Sources / evidence, Cause, Elsewhere and Decision.
 
@@ -40,11 +40,11 @@ Read each source to its end:
 
 ## 2. Classify, then write the entries
 
-Re-read the whole table. Three rows of "assumed X without asking" are one change to what all three read.
+Re-read the table. Three rows of "assumed X without asking" are one change to what all three read.
 
 - A real defect or a design pivot gets a dantotsu whose eradication ships as code in this pull request, never as a follow-up.
-- Look for a library before writing a check. Name the role of the code that hosts the bug, and look in `node_modules/.modules.yaml`, then on npm. If you build, name the library you rejected.
-- A mechanism that changes when the operator is asked, when CI or a preview runs, or what a session waits for is his call. Ask one closed question and build only his pick. No option hands him a task per pull request.
+- Look for a library before writing a check. Name the role of the code hosting the bug, and look in `node_modules/.modules.yaml`, then on npm. If you build, name the library you rejected.
+- A mechanism that adds a question, a wait or a CI or preview run is his call. Ask one closed question and build only his pick, never a task per pull request. Removing a question toward a rule CLAUDE.md already holds is a fix.
 - A vendor surprise extends the knowledge entry on the same tool.
 - Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted` each ADR the merge added.
 
@@ -54,4 +54,4 @@ Subtract before adding. The sweep's tool says why and how:
 
 !`${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help`
 
-Fill [`template.md`](./template.md) into the body, title it `docs: lessons from PR #<N>`, and add the `kaizen` label with `gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. CLAUDE.md's *Hard rules* say when you merge it yourself.
+Fill [`template.md`](./template.md) into the body, title it `docs: lessons from PR #<N>`, and add the `kaizen` label with `gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. `kaizen-merge.yml` merges it, so label only one that leaves him no decision.

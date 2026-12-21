@@ -140,6 +140,9 @@ async function migrateFromSource(
 }
 
 async function dropSchema(sql: postgres.Sql, schemaName: string): Promise<void> {
+  for (const tableName of await listTablesInSchema(sql, schemaName)) {
+    await sql.unsafe(`DROP TABLE IF EXISTS "${schemaName}"."${tableName}"`);
+  }
   await sql.unsafe(`DROP SCHEMA IF EXISTS "${schemaName}" CASCADE`);
 }
 
