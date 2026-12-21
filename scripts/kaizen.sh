@@ -57,12 +57,17 @@ USAGE='usage: scripts/kaizen.sh log [--from <label>] --where "<command, URL, scr
 
 # The checkout and branch that own the log. A validator's worktree is reset
 # onto a commit and an agent's sits on a throwaway branch, so their lines go to
-# the checkout they came from, listed first.
+# the checkout they came from, or to the one worktree whose branch holds it.
 log_owner() {
   LOG_ROOT="$REPO_ROOT"
   case "$(git -C "$LOG_ROOT" symbolic-ref --short -q HEAD || true)" in
     '' | worktree-agent-*)
-      LOG_ROOT="$(git -C "$REPO_ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')" ;;
+      LOG_ROOT="$(git -C "$REPO_ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')"
+      [ "$(git -C "$LOG_ROOT" symbolic-ref --short -q HEAD)" != "$DEFAULT_BRANCH" ] || {
+        owners="$(git -C "$REPO_ROOT" for-each-ref --contains HEAD --format='%(refname:short) %(worktreepath)' refs/heads |
+          sed -nE "/^(worktree-agent-|$DEFAULT_BRANCH )/d; s/^[^ ]+ (.+)/\1/p")"
+        [ "$(wc -l <<< "$owners")" -ne 1 ] || LOG_ROOT="${owners:-$LOG_ROOT}"
+      } ;;
   esac
   LOG_BRANCH="$(git -C "$LOG_ROOT" symbolic-ref --short -q HEAD || true)"
   LOG_PATH="$LOG_DIRECTORY/$LOG_BRANCH.md"
@@ -127,7 +132,7 @@ case "${1:-}" in
         (cd "$REPO_ROOT" && xargs -0 -r wc -l) | awk '$2 != "total" { print $1 "\t0\t" $2 }')"
     read -r added removed < <(printf '%s\n' "$numstat" |
       grep -vE "	($not_counted)\$" |
-      awk '{ added += $1; if ($3 !~ /^[.]claude[/](skills|agents)[/]/) removed += $2 }
+      awk '{ added += $1; if ($3 !~ "^[.]claude/(skills|agents)/") removed += $2 }
         END { print added + 0, removed + 0 }')
     printf 'Balance: added %s, removed %s outside what a sweep does not count\n' "$added" "$removed"
     if grep -qE '	docs/features/meta/lessons-[^/]+/balance-waiver[.]md$' <<< "$numstat"; then

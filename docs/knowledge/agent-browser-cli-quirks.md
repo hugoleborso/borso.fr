@@ -164,6 +164,13 @@ application. Read the field back with `get value <ref>` after every fill, or
 fill by the ref from a fresh `snapshot`, before treating what the server says
 as a finding.
 
+## On macOS, seen on PR #509 (2026-12-16)
+
+Both were logged by its visual validator, and the sweep did not run them again.
+
+- `agent-browser check` on a React checkbox that saves on change printed `effect_not_observed`, sent two writes and left the box checked. A plain `click` sent one. Use `click`, then read `checked` with `eval`.
+- `agent-browser record start` answered `ffmpeg not found or failed to execute`. The operator's Mac has no ffmpeg, so a motion assertion there is proved with timed screenshots.
+
 ## A long idle wedges the session the same way forty drives do
 
 After an eighty-minute wait on PR #118, every `fetch` the page made answered

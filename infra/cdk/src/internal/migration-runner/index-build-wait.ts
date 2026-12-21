@@ -1,4 +1,3 @@
-import type postgres from 'postgres';
 import {
   SCHEDULED_JOBS_QUERY,
   type ScheduledJobRow,
@@ -19,6 +18,7 @@ import {
   selectSubmittedJobIds,
   type StatementRow,
 } from './index-build-jobs.utils.js';
+import type { SchemaConnection } from './schema-connection.js';
 
 const INDEX_BUILD_POLL_INTERVAL_MS = 2_000;
 
@@ -27,7 +27,7 @@ async function pauseBeforeNextPoll(): Promise<void> {
 }
 
 async function assertIndexIsValid(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   indexName: string,
 ): Promise<void> {
@@ -40,7 +40,7 @@ async function assertIndexIsValid(
 }
 
 async function finishIndexBuild(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   indexName: string,
   step: Exclude<IndexBuildStep, { readonly kind: 'poll-again' }>,
@@ -51,7 +51,7 @@ async function finishIndexBuild(
 }
 
 async function waitForIndexBuild(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   indexName: string,
   jobId: string,
@@ -73,7 +73,7 @@ async function waitForIndexBuild(
 }
 
 export async function settleInFlightIndexBuilds(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   deadlineMilliseconds: number,
 ): Promise<void> {
@@ -87,7 +87,7 @@ export async function settleInFlightIndexBuilds(
 }
 
 export async function settleIndexBuild(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   statement: string,
   statementRows: readonly StatementRow[],

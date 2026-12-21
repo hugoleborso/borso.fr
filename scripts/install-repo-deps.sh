@@ -19,6 +19,8 @@ note_missing() {
   printf '[install-repo-deps] WARN: %s\n' "$2"
 }
 
+[ "${BASH_VERSINFO[0]}" -ge 4 ] || fail "bash ${BASH_VERSION} is too old for the scripts here. Run: brew install bash"
+
 # 1. jq — required by every hook in .claude/settings.json
 if ! command -v jq >/dev/null 2>&1; then
   fail "jq is missing. Install it: apt-get install jq / brew install jq / etc."
@@ -161,6 +163,10 @@ find /tmp -maxdepth 1 -name 'cdk.out*' -type d -exec rm -rf {} + 2>/dev/null || 
 # 8. Flag a branch already merged. See
 # docs/dantotsus/designated-branch-was-a-merged-pr-head.md.
 "$REPO_ROOT/scripts/check-branch-context.sh" || true
+
+main_checkout="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+git -C "$main_checkout" diff --quiet origin/main -- .claude ||
+  log "WARN: Claude Code loads skills from $main_checkout, whose .claude differs from origin/main. Read a skill with: git show origin/main:.claude/skills/<name>/SKILL.md"
 
 # 8b. A red main, see docs/dantotsus/a-red-main-reported-to-a-page-nobody-opens.md.
 runs='repos/{owner}/{repo}/actions/workflows/full-suite.yml/runs?branch=main&per_page=10'

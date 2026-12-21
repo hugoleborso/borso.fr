@@ -106,8 +106,8 @@ Behaviour:
 
 ## Pre-requisites
 
-- `postgresql-16` apt package installed (`/usr/lib/postgresql/16/bin/initdb`
-  must exist). The repo's `scripts/install-repo-deps.sh` doesn't install
+- `postgresql-16` from apt (`/usr/lib/postgresql/16/bin/initdb` must exist), or
+  `brew install postgresql@16` on macOS, where the script reads Homebrew's keg. The repo's `scripts/install-repo-deps.sh` doesn't install
   this — it's a sandbox-side concern. Add it to your dockerfile / runner
   bootstrap if you need it everywhere.
 
