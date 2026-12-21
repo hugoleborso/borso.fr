@@ -45,7 +45,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Hard rules
 
 - borso.fr is the operator's personal project, on personal time. The Notion, Slack, Gmail, Google Drive and Calendar connectors belong to their employer. Never write to them from this repo. Read one only when the operator names it, and keep what this repo produces inside this repo.
-- Never merge to `main` unless the operator asked for that pull request. A merge deploys every changed app to prod, in parallel. Two standing exceptions, each once CI is green and `scripts/pr/deploy-fanout.ts` prints no application: merge a `kaizen` pull request that leaves the operator no decision with `scripts/pr/merge-kaizen.sh` from its branch, which refuses any other, and merge a fix the operator ordered, such as "Fix main".
+- Never merge to `main` unless the operator asked for that pull request. A merge deploys every changed app to prod, in parallel. Two standing exceptions, each once CI is green and `scripts/pr/deploy-fanout.ts` prints no application: label a `kaizen` pull request that leaves the operator no decision before its CI ends, and `.github/workflows/kaizen-merge.yml` merges it once clean, and merge a fix the operator ordered, such as "Fix main".
 - Never run a deploy locally. Call reserved names through `run` (`pnpm --filter <pkg> run deploy`, same for `destroy`).
 - English in identifiers, schemas, comments, commits and specs. Visible text goes through i18n, in each locale the app's `i18n.setup.ts` declares. Translate the operator's French or slang before it reaches code.
 - Every page works at 375 px wide. Build mobile first, with `sm:`/`md:`/`lg:` on layout classes.

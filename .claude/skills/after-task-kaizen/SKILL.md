@@ -54,4 +54,4 @@ Subtract before adding. The sweep's tool says why and how:
 
 !`${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help`
 
-Fill [`template.md`](./template.md) into the body, title it `docs: lessons from PR #<N>`, and add the `kaizen` label with `gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. CLAUDE.md's *Hard rules* say when you merge it yourself.
+Fill [`template.md`](./template.md) into the body, title it `docs: lessons from PR #<N>`, and add the `kaizen` label with `gh api repos/hugoleborso/borso.fr/issues/<PR>/labels -f 'labels[]=kaizen'`. `kaizen-merge.yml` merges it, so label only one that leaves him no decision.
