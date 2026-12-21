@@ -244,6 +244,7 @@ The artboards are the reference for every screen. The app departs from them here
 | Artboard | Departure | Source |
 |---|---|---|
 | J-tour-autre | The « étal » button is not built. A player offers a trade by lifting cards from the hand, on their turn, or at any time in rush | session default, the trade decision of 2026-12-20 says no trade button and nothing above describes an « étal » |
+| J-tour-autre | During another player's turn the last row keeps the player's own block and the build tiles of the own-turn artboards, marked as planning, where the artboard draws one band with a single « préparer » button | session default, one row to learn for both turns and no new text button in the game |
 | A-invitation | The host is marked by a crown and the visitor picks among the free colours, where the artboard draws emblems | from this spec, colour only |
 | A-creer-sieges | The host's row holds the nickname field, where the artboard shows a name | from this spec, the host names themselves on this step |
 | A-salon-hote, A-salon-invite | The bottom row holds a colour block, the one place a seated player changes colour | from this spec, colour per player |
