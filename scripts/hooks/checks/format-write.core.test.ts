@@ -111,22 +111,7 @@ describe('formatWrite', () => {
     expect(formatWrite.run(writeCall('/repo/src/a.css'), fakeWorld([], {}))).toBe(PASS);
   });
 
-  it('falls back to Prettier where oxfmt is not installed', () => {
-    const calls: RecordedCall[] = [];
-    formatWrite.run(
-      writeCall('/repo/src/a.yml'),
-      fakeWorld(calls, { executables: ['/repo/node_modules/.bin/prettier'] }),
-    );
-
-    expect(formatterCalls(calls)).toEqual([
-      {
-        command: '/repo/node_modules/.bin/prettier',
-        args: ['--write', '--ignore-unknown', '--cache', '/repo/src/a.yml'],
-      },
-    ]);
-  });
-
-  it('formats nothing in a repository with neither formatter installed', () => {
+  it('formats nothing where oxfmt is not installed', () => {
     const calls: RecordedCall[] = [];
 
     expect(

@@ -26,6 +26,7 @@ import { noRelayedMergeClearance } from './checks/no-relayed-merge-clearance.cor
 import { noSharedCheckoutSwitch } from './checks/no-shared-checkout-switch.core.ts';
 import { noSwallowedPush } from './checks/no-swallowed-push.core.ts';
 import { noTestDoubleDash } from './checks/no-test-double-dash.core.ts';
+import { npxRunsPnpmExec } from './checks/npx-runs-pnpm-exec.core.ts';
 import { notificationGetsNoReply } from './checks/notification-gets-no-reply.core.ts';
 import { onePullRequestPerSession } from './checks/one-pull-request-per-session.core.ts';
 import { screensShown } from './checks/screens-shown.core.ts';
@@ -48,6 +49,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     noTestDoubleDash,
     noDiscardingReset,
     noSwallowedPush,
+    npxRunsPnpmExec,
     noSharedCheckoutSwitch,
     subagentNoStaging,
     githubPrBody,
