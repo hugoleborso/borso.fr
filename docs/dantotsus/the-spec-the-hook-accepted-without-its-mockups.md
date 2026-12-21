@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: review
 severity: medium
 related-pr: '#536'
-fix-commits: none (analysis, the operator picks the countermeasure)
+fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/hooks/checks/agent-after-route.core.ts]
+eradication-paths: [scripts/hooks/checks/mockup-before-new-screen.core.ts, scripts/hooks/hook-events.ts]
 time-to-detect: hours
 tags: [talos, process, hooks, frontend, skill]
 zone: scripts/hooks/checks/agent-after-route.core.ts
@@ -72,11 +72,33 @@ The operator picks one. Each changes when he is asked, so it is his call.
 Recommendation: A. It is the cheapest condition the hook can read, and the
 third recurrence shows prose does not hold.
 
+On 2026-12-21 the operator answered « mockups often, not everytime », which
+is B: a new screen gets mockups, a change inside one does not. A new screen is
+a file the branch adds under `apps/*/site/src/routes/`, test files aside,
+which is where `LearningsPage.tsx` landed on PR #536.
+
 ## Eradication
 
-**Type:** DevX check (level 2), once the operator picks A or B.
+**Type:** DevX check (level 2)
 
-**Reference:** none yet.
+**Reference:** the commit adding this entry's eradication.
+
+```diff
++    const screen = listAddedFiles(world, ROUTES).find((path) => !TEST_FILE.test(path));
++    if (screen === undefined) return PASS;
++    const hasMockup = listAddedFiles(world, SPECS).some((spec) =>
++      MOCKUP_LINK.test(String(world.readText(`${world.projectDirectory}/${spec}`))),
++    );
+```
+
+A spec links a mockup with a `claude.ai/artifact/` URL or a markdown link to
+an `.html` file beside it.
+
+**Proof it can fail:** fed a PostToolUse call, with an untracked
+`apps/talos/site/src/routes/ProbeMockupGate.tsx` and no spec,
+`scripts/hooks/hook.ts` exited 2 with `[mockup-before-new-screen] A new screen
+starts from a mockup`. The first version passed that probe, because the
+pathspec `apps/*/site/src/routes/` matches no file. Mutation score 100 %.
 
 **Similar instances:** `grep -l 'mockup' docs/features/meta/lessons-from-pr-*/inventory.md | xargs grep -lE 'skipped-the-mockups|watched-only-the-agents'`
 lists the sweeps of PR #410, PR #413 and PR #417, which met the same friction.

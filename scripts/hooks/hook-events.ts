@@ -16,6 +16,7 @@ import {
 import { lintWrite } from './checks/lint-write.core.ts';
 import { mergeDeploysProd } from './checks/merge-deploys-prod.core.ts';
 import { mergeStrandsNoWork } from './checks/merge-strands-no-work.core.ts';
+import { mockupBeforeNewScreen } from './checks/mockup-before-new-screen.core.ts';
 import { mockupCopy } from './checks/mockup-copy.core.ts';
 import { mockupReadsVisualRules } from './checks/mockup-reads-visual-rules.core.ts';
 import { noBroadKill } from './checks/no-broad-kill.core.ts';
@@ -69,6 +70,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
   ],
   PostToolUse: [
     agentAfterRoute,
+    mockupBeforeNewScreen,
     formatWrite,
     lintWrite,
     emptyChecksMeansConflict,
