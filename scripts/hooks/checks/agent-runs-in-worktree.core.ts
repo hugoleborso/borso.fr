@@ -16,7 +16,7 @@ export const agentRunsInWorktree: Check = {
         'An isolated agent starts on main, which a read-only one reads instead of this branch. Drop `isolation`.',
       ]);
     return refuse(RULE, 'a subagent call has no worktree isolation', [
-      'A subagent that can write runs in its own worktree, or it sees and stages the half-written files of every other agent. Add `isolation: "worktree"`, or `"remote"` for a remote agent.',
+      'A subagent that can write runs in its own worktree, or it sees and stages the half-written files of every other agent. Add `isolation: "worktree"`, or `"remote"` for a remote agent. An agent that only reads goes as `subagent_type: "Explore"` without isolation, because a worktree starts on main.',
     ]);
   },
 };

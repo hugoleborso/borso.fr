@@ -52,7 +52,10 @@ describe('the swipe card of a pending proposal', () => {
   });
 
   it('offers « Ouvrir » in the long-press sheet', () => {
-    expect(PROPOSAL_SHEET_OPEN_ACTION).toEqual({ labelKey: 'proposals.open', icon: 'open' });
+    expect(PROPOSAL_SHEET_OPEN_ACTION).toEqual({
+      labelKey: 'proposals.open',
+      icon: 'open',
+    });
   });
 });
 
@@ -98,13 +101,26 @@ describe('partitionProposals', () => {
       'done',
     ]);
   });
+
+  it('leaves learnings to their own screen', () => {
+    const learning = {
+      ...proposal('learning', 'proposee', 'haute', '2026-10-05'),
+      category: 'apprentissage',
+    };
+    const decidedLearning = { ...learning, slug: 'decided-learning', status: 'acceptee' };
+    const parts = partitionProposals([learning, decidedLearning], TODAY);
+    expect([...parts.pending, ...parts.expired, ...parts.decided]).toEqual([]);
+  });
 });
 
 function partitionExpiring() {
   return partitionProposals(
     [
       expiring('last-day', 'proposee', TODAY),
-      { ...expiring('gone-old', 'proposee', '2026-10-02'), createdOn: '2026-09-20' },
+      {
+        ...expiring('gone-old', 'proposee', '2026-10-02'),
+        createdOn: '2026-09-20',
+      },
       expiring('gone', 'proposee', '2026-10-04'),
       expiring('decided-late', 'acceptee', '2026-10-01'),
     ],
@@ -174,7 +190,9 @@ describe('buildDecisionPayload', () => {
   });
 
   it('omits a blank comment', () => {
-    expect(buildDecisionPayload({ decision: 'refusee' }, '   ')).toEqual({ decision: 'refusee' });
+    expect(buildDecisionPayload({ decision: 'refusee' }, '   ')).toEqual({
+      decision: 'refusee',
+    });
   });
 
   it('carries the chosen option with the comment', () => {
@@ -212,13 +230,22 @@ describe('the direct link to a proposal', () => {
 
   it('reads a pending proposal past its expiry as expired, and any other by its status', () => {
     expect(
-      selectProposalStatus({ status: 'proposee', expiresOn: '2026-11-10' }, '2026-11-11'),
+      selectProposalStatus(
+        { category: 'action', status: 'proposee', expiresOn: '2026-11-10' },
+        '2026-11-11',
+      ),
     ).toBe('expiree');
     expect(
-      selectProposalStatus({ status: 'proposee', expiresOn: '2026-11-11' }, '2026-11-11'),
+      selectProposalStatus(
+        { category: 'action', status: 'proposee', expiresOn: '2026-11-11' },
+        '2026-11-11',
+      ),
     ).toBe('proposee');
     expect(
-      selectProposalStatus({ status: 'acceptee', expiresOn: '2026-11-10' }, '2026-11-11'),
+      selectProposalStatus(
+        { category: 'action', status: 'acceptee', expiresOn: '2026-11-10' },
+        '2026-11-11',
+      ),
     ).toBe('acceptee');
   });
 });

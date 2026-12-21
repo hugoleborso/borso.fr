@@ -83,21 +83,6 @@ describe('renderOutcome', () => {
     });
   });
 
-  it('hands back the call with its command rewritten, beside every note', () => {
-    expect(
-      renderOutcome(
-        { hook_event_name: 'PreToolUse', tool_input: { command: 'git push | tail', timeout: 5 } },
-        [
-          { kind: 'context', text: 'a' },
-          { kind: 'rewrite', command: 'set -o pipefail; git push | tail', text: 'b' },
-        ],
-      ).stdout,
-    ).toBe(
-      '{"hookSpecificOutput":{"hookEventName":"PreToolUse",' +
-        '"updatedInput":{"command":"set -o pipefail; git push | tail","timeout":5},"additionalContext":"a\\n\\nb"}}',
-    );
-  });
-
   it('prints nothing when every check passes', () => {
     expect(renderOutcome({ hook_event_name: 'PreToolUse' }, [PASS])).toEqual({
       exitCode: 0,

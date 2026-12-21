@@ -97,7 +97,7 @@ Two headings are reserved. Their lines are computed at every read from the table
 - **« Relations » is unchanged** and still lists the `comprend` relations with the others.
 - **Routes.** `GET /api/agent/page` returns the rendered markdown with the two sections and with everything the body holds, a hand-written `## Projets liés` included. The PWA route `GET /api/pages/<slug>` returns the same page without its `## Projets liés` section when `## Comprend` has lines, and adds `summarizedOn`, the day of the summary, or null for what is not an entity. The stored body is not rewritten by either.
 
-Commitments, proposals and drafts render the same way from `attributes` + `body`. Sources, journal entries and documents render `content` as is.
+Commitments and drafts render the same way from `attributes` + `body`. A proposal renders its columns first, as `type: proposition`, `categorie`, `statut`, `titre`, `priorite`, `cree` and `expire` when set, then its other attributes, a column winning over an attribute of the same key, then `body`; a `proposal.upsert` therefore needs no copy of its columns in `attributes`. Sources, journal entries and documents render `content` as is.
 
 ## 4. Authentication
 

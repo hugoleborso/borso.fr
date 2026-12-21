@@ -206,7 +206,7 @@ own CI run, which is the first test of the combination.`;
       ...subjects.split('\n'),
       '[merge-on-moved-base] Files both sides changed:',
       ...both.map((path) => `    ${path}`),
-      `[merge-on-moved-base] Merge ${BASE_BRANCH} into the branch, push, wait for the check_suite event, then merge.`,
+      `[merge-on-moved-base] Merge ${BASE_BRANCH} into the branch, push, subscribe to this pull request so its check_suite event wakes this session, then merge.`,
     ],
   };
 }
@@ -229,7 +229,7 @@ automatically. The merge is the gate, and this call is the merge.
   Checks on the head:              ${checks}
 
 Merge only on an explicit instruction from the operator for THIS pull request.
-A kaizen pull request merges with scripts/pr/merge-kaizen.sh <n> instead.
+A kaizen pull request needs only its label: .github/workflows/kaizen-merge.yml merges it.
 After it lands, surface the three post-merge follow-ups of CLAUDE.md's
 Self-improvement loop, the shared-deploy dispatch, the kaizen and whether
 the operator can archive this session. Read

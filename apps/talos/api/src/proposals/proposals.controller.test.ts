@@ -3,7 +3,7 @@ import { MAXIMUM_DECISION_COMMENT_LENGTH } from '@domain/proposal.core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTestContext, requestJson, signIn, useTestSecrets } from '../../../test/app-utils';
 import { truncateAllTables } from '../../../test/database-utils';
-import { readMemoryEvents, seedMemoryInDatabase } from '../../../test/memory-fixture';
+import { readMemoryEvents, seedMemoryInDatabase, writeMemory } from '../../../test/memory-fixture';
 import { getDatabase } from '../database/client';
 import { routineRunTable } from '../routine/routine.schema';
 
@@ -26,7 +26,11 @@ const DECIDED_PROPOSAL = {
 };
 
 function configureRoutine(): void {
-  useTestSecrets({ 'fire-url': FIRE_URL, 'fire-token': 'jeton', 'secret-phrase': 'phrase' });
+  useTestSecrets({
+    'fire-url': FIRE_URL,
+    'fire-token': 'jeton',
+    'secret-phrase': 'phrase',
+  });
 }
 
 function answerFireWith(answer: () => Promise<Response>): void {
@@ -75,6 +79,32 @@ async function changeStatusAsAgent(expectedStatus: string | undefined): Promise<
   });
 }
 
+const LEARNING_SLUG = '2026-10-04-appris-reprise';
+
+async function writeLearningAsTalos(): Promise<void> {
+  await writeMemory(
+    [
+      {
+        op: 'proposal.upsert',
+        slug: `etat/propositions/${LEARNING_SLUG}`,
+        category: 'apprentissage',
+        status: 'proposee',
+        title: 'Le scan calcule la date de reprise par un script',
+        priority: 'normale',
+        createdOn: '2026-10-04',
+        expiresOn: '2026-10-04',
+        attributes: {
+          destination: 'controle',
+          branche: 'apprendre/reprise',
+          commit: '139ae83',
+        },
+        body: '## Pourquoi\n« la date de reprise est encore fausse »\n\n## Diff\n\n```diff\n-debut = 2025\n+debut = calculer_debut()\n```\n',
+      },
+    ],
+    'apprentissage',
+  );
+}
+
 // @FollowsBlueprint test-back-e2e
 describe('the proposal routes', () => {
   beforeEach(async () => {
@@ -88,7 +118,9 @@ describe('the proposal routes', () => {
 
   it('lists the stored proposals', async () => {
     const { app } = buildTestContext();
-    const response = await requestJson(app, '/api/proposals', { cookie: await signIn() });
+    const response = await requestJson(app, '/api/proposals', {
+      cookie: await signIn(),
+    });
     expect(await response.json()).toEqual([
       {
         slug: STORED_PROPOSAL,
@@ -117,6 +149,56 @@ describe('the proposal routes', () => {
         decisions: [],
       },
     ]);
+  });
+
+  it('lists a proposal Talos wrote with its fields in columns only, a learning past its expiry included', async () => {
+    await writeLearningAsTalos();
+    const { app } = buildTestContext();
+    const response = await requestJson(app, '/api/proposals', {
+      cookie: await signIn(),
+    });
+    const proposals: { slug: string }[] = await response.json();
+    expect(proposals.find((proposal) => proposal.slug === LEARNING_SLUG)).toEqual({
+      slug: LEARNING_SLUG,
+      category: 'apprentissage',
+      status: 'proposee',
+      title: 'Le scan calcule la date de reprise par un script',
+      priority: 'normale',
+      createdOn: '2026-10-04',
+      expiresOn: '2026-10-04',
+      why: '« la date de reprise est encore fausse »',
+      draft: '',
+      options: [],
+      decisions: [],
+      learning: {
+        destination: 'controle',
+        branch: 'apprendre/reprise',
+        commit: '139ae83',
+        diff: '-debut = 2025\n+debut = calculer_debut()',
+      },
+    });
+  });
+
+  it('accepts a learning and fires the routine with its slug so Talos merges the branch', async () => {
+    await writeLearningAsTalos();
+    const fetcher = vi.fn(async () => await answerSession(SESSION_URL));
+    vi.stubGlobal('fetch', fetcher);
+    const { app } = buildTestContext();
+    configureRoutine();
+    const response = await requestJson(app, `/api/proposals/${LEARNING_SLUG}/decision`, {
+      method: 'POST',
+      body: { decision: 'acceptee' },
+      cookie: await signIn(),
+    });
+    expect(await response.json()).toMatchObject({ status: 'acceptee' });
+    expect(fetcher).toHaveBeenCalledWith(
+      FIRE_URL,
+      expect.objectContaining({
+        body: JSON.stringify({
+          text: `phrase\nproposition: etat/propositions/${LEARNING_SLUG}`,
+        }),
+      }),
+    );
   });
 
   it('records the chosen option in the decision line and fires the routine', async () => {
@@ -249,7 +331,9 @@ describe('the proposal routes', () => {
     expect(fetcher).toHaveBeenCalledWith(
       FIRE_URL,
       expect.objectContaining({
-        body: JSON.stringify({ text: `phrase\nproposition: etat/propositions/${STORED_PROPOSAL}` }),
+        body: JSON.stringify({
+          text: `phrase\nproposition: etat/propositions/${STORED_PROPOSAL}`,
+        }),
       }),
     );
     expect(await getDatabase().select().from(routineRunTable)).toEqual([

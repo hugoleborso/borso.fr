@@ -237,7 +237,7 @@ describe('stripHeredocBodies, for a hook that reads quoted flag values', () => {
   });
 });
 
-describe('listCommandSpans, for a hook that rewrites one command in place', () => {
+describe('listCommandSpans, for a hook that quotes one command fixed in place', () => {
   it('gives each named command its raw words and the span that holds its redirects', () => {
     const command = 'X=1; ( git -C "$W" checkout -- a 2>&1 | tail )';
     expect(listCommandSpans(command)).toEqual([

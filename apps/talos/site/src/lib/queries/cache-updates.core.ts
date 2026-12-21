@@ -1,4 +1,5 @@
 import { isDraftReady } from '@domain/draft-status.core';
+import { isLearning } from '@domain/proposal.core';
 export interface CachedTodo {
   readonly id: string;
   readonly text: string;
@@ -63,6 +64,18 @@ export function setStatusBySlug<Item extends CachedSlugRecord>(
   status: string,
 ): Item[] {
   return items.map((item) => (item.slug === slug ? { ...item, status } : item));
+}
+
+export type PendingCountKey = 'pendingProposalCount' | 'pendingLearningCount';
+
+export function selectPendingCountKey(
+  proposals: readonly { readonly slug: string; readonly category: string }[] | undefined,
+  slug: string,
+): PendingCountKey {
+  const decided = proposals?.find((proposal) => proposal.slug === slug);
+  return decided !== undefined && isLearning(decided)
+    ? 'pendingLearningCount'
+    : 'pendingProposalCount';
 }
 
 export function replaceBySlug<Item extends CachedSlugRecord>(

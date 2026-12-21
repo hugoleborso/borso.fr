@@ -2,6 +2,7 @@ import { type JSX, lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route } from 'react-router-dom';
 import { AppShell } from './components/organisms/AppShell';
 import { FOCUS_PATH } from './components/organisms/focus-choice.core';
+import { LEARNINGS_PATH } from './components/organisms/learning-board.core';
 import { PROPOSALS_PATH } from './components/organisms/proposal-board.core';
 import { RequireSession } from './components/organisms/RequireSession';
 import { TracedRoutes } from './observability/error-reporting.adapter';
@@ -24,6 +25,7 @@ import {
   loadFocusPage,
   loadGraphPage,
   loadHistoryPage,
+  loadLearningsPage,
   loadLoginPage,
   loadPastBriefPage,
   loadProposalPage,
@@ -45,6 +47,7 @@ const TodayPage = lazy(async () => ({ default: (await loadTodayPage()).TodayPage
 const TodosPage = lazy(async () => ({ default: (await loadTodosPage()).TodosPage }));
 const ProposalsPage = lazy(async () => ({ default: (await loadProposalsPage()).ProposalsPage }));
 const ProposalPage = lazy(async () => ({ default: (await loadProposalPage()).ProposalPage }));
+const LearningsPage = lazy(async () => ({ default: (await loadLearningsPage()).LearningsPage }));
 const CommitmentsPage = lazy(async () => ({
   default: (await loadCommitmentsPage()).CommitmentsPage,
 }));
@@ -95,6 +98,7 @@ export function App(): JSX.Element {
               />
               <Route path={PROPOSALS_PATH} element={<ProposalsPage />} />
               <Route path={`${PROPOSALS_PATH}/:slug`} element={<ProposalPage />} />
+              <Route path={LEARNINGS_PATH} element={<LearningsPage />} />
               <Route
                 path={`${TODO_LIST_ROUTES.main}/:id`}
                 element={<TodoDetailPage list="main" />}

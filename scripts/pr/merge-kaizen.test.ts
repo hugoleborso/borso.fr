@@ -11,7 +11,8 @@ const FAKE_GH = `#!/usr/bin/env bash
 echo "gh $*" >> "$CALLS"
 case "$*" in
   *"-X PUT"*) echo "[merge-kaizen] merged pull request 7 as 1234567" ;;
-  *check-runs*) printf '%s' "$FAKE_NOT_GREEN" ;;
+  *"pulls?state=open"*) printf '%s' "$FAKE_OPEN" ;;
+  *check-runs*) printf '%s' "$FAKE_CHECKS" ;;
   *pulls/*) printf '%s\\n' "$FAKE_PULL" ;;
 esac
 `;
@@ -27,13 +28,13 @@ interface PullRequestFacts {
   readonly state?: string;
   readonly mergeState?: string;
   readonly isKaizen?: boolean;
-  readonly notGreen?: string;
+  readonly checks?: string;
   readonly fanout?: string;
 }
 
 const directories: string[] = [];
 
-function mergeKaizen(argument: string, facts: PullRequestFacts = {}) {
+function mergeKaizen(argument: string | null, facts: PullRequestFacts = {}, open = '7') {
   const directory = mkdtempSync(join(tmpdir(), 'merge-kaizen-'));
   directories.push(directory);
   const fakeBin = join(directory, 'bin');
@@ -50,14 +51,15 @@ function mergeKaizen(argument: string, facts: PullRequestFacts = {}) {
     HEAD_SHA,
     String(facts.isKaizen ?? true),
   ].join('\t');
-  const result = spawnSync(MERGE_KAIZEN_SCRIPT, [argument], {
+  const result = spawnSync(MERGE_KAIZEN_SCRIPT, argument === null ? [] : [argument], {
     encoding: 'utf8',
     env: {
       ...process.env,
       PATH: `${fakeBin}:${process.env.PATH ?? ''}`,
       CALLS: calls,
       FAKE_PULL: pull,
-      FAKE_NOT_GREEN: facts.notGreen ?? '',
+      FAKE_OPEN: open,
+      FAKE_CHECKS: facts.checks ?? '3',
       FAKE_FANOUT: facts.fanout ?? 'none — no application path changed.',
     },
   });
@@ -71,7 +73,7 @@ afterEach(() => {
 });
 
 describe('merge-kaizen.sh', () => {
-  it('squash-merges a green, clean kaizen pull request that deploys nothing, at its head', () => {
+  it('squash-merges a clean kaizen pull request that deploys nothing, at its head', () => {
     const run = mergeKaizen('7');
     expect(run.status).toBe(0);
     expect(run.calls).toContain(
@@ -86,7 +88,7 @@ describe('merge-kaizen.sh', () => {
     ['carries no kaizen label', { isKaizen: false }, 'it carries no kaizen label'],
     ['is already merged', { state: 'closed' }, 'it is closed'],
     ['is not clean', { mergeState: 'unstable' }, 'merge state as unstable, not clean'],
-    ['has a red check', { notGreen: 'build: failure' }, 'checks not green: build: failure'],
+    ['has no check yet', { checks: '0' }, 'no check has run on its head'],
     [
       'deploys an application',
       { fanout: 'pragma — its synthesized output changed.' },
@@ -96,6 +98,18 @@ describe('merge-kaizen.sh', () => {
     const run = mergeKaizen('7', facts);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(reason);
+    expect(run.calls.some((call) => call.includes('-X PUT'))).toBe(false);
+  });
+
+  it("merges the current branch's open pull request when given no number", () => {
+    const run = mergeKaizen(null);
+    expect(run.status).toBe(0);
+    expect(run.calls.some((call) => call.includes('pulls/7/merge'))).toBe(true);
+  });
+
+  it('refuses when the current branch has no open pull request', () => {
+    const run = mergeKaizen(null, {}, '');
+    expect(run.status).toBe(2);
     expect(run.calls.some((call) => call.includes('-X PUT'))).toBe(false);
   });
 
