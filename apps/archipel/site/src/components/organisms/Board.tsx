@@ -34,6 +34,7 @@ import {
   routeTap,
   type TapHandlers,
 } from '@site/lib/board/board-targets.core';
+import { averagePoints } from '@site/lib/board/board-geometry.core';
 import { readChoiceLabelKey, readTargetLabelKey } from '@site/lib/board/board-labels.core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -80,7 +81,7 @@ export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = n
     const picked = pickTappedTarget(tap.client, tap.viewport, tap.visible, scene.tappable);
     routeTap(decideTapOn(picked?.target ?? null, movingFrom), handlers);
   };
-  const camera = useBoardCamera(bounds, routeTapAt);
+  const camera = useBoardCamera(bounds, averagePoints(scene.layout.landCentres), routeTapAt);
   const { visible } = camera;
   const labelOf = (target: BoardTarget) => t(readTargetLabelKey(target));
   return (
@@ -91,6 +92,7 @@ export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = n
         className="block h-full w-full touch-none"
         role="group"
         aria-label={t('board.label')}
+        ref={camera.measureRef}
         {...camera.gestureHandlers}
       >
         <BoardDefs />

@@ -25,7 +25,8 @@ import {
   request,
   startTheGame,
 } from '../../../test/game-utils';
-import { BOT_THINK_MILLISECONDS, TAKEOVER_GRACE_MILLISECONDS } from '../play/due-work.core';
+import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
+import { BOT_THINK_MILLISECONDS } from '../play/due-work.core';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
 import { GONE_STATUS_CODE } from './broadcast.adapter';
@@ -216,7 +217,7 @@ describe('the push-only socket (back-e2e)', () => {
     expect(await listAbsences(hosted.code)).toStrictEqual([{ seatIndex: 1, isEnded: false }]);
   });
 
-  it('lets an Amateur play an absent seat after the grace delay and gives the seat back on return', async () => {
+  it('lets an Amateur play an absent seat after the grace delay and gives it back on the tap after return', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(START_MOMENT);
     const hosted = await hostAGame();
@@ -252,8 +253,14 @@ describe('the push-only socket (back-e2e)', () => {
     expect(played.log.at(-1)?.actor).toStrictEqual({ kind: 'bot', seat: absentSeat });
     await connect('back', hosted.code, absentToken);
     const back = await readGameView(hosted.code, absentToken);
-    expect(back.log.at(-1)?.action).toStrictEqual({ type: 'seat-resumed', seat: absentSeat });
-    expect(back.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'human' } });
+    expect(back.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'taken-over' } });
+    const stillAway = await advance(hosted.code, back.view.revision, absentToken);
+    expect(stillAway.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'taken-over' } });
+    const resumed = await readAnswer(
+      await request('POST', `/api/games/${hosted.code}/resume`, { token: absentToken }),
+    );
+    expect(resumed.log.at(-1)?.action).toStrictEqual({ type: 'seat-resumed', seat: absentSeat });
+    expect(resumed.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'human' } });
   });
 
   it('keeps a seat present when its old socket closes while its new one opens', async () => {

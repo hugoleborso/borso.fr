@@ -83,11 +83,13 @@ describe('TradeTray', () => {
     expect(onCycleReceived).toHaveBeenCalledWith('ore');
     press(giveLabel('wool'));
     expect(onDropGiven).toHaveBeenCalledWith('wool');
+    expect(document.querySelector('[data-testid="drop-slot"]')).not.toBeNull();
   });
 
   it('shows only the asked cards of a sent offer, which nobody can change', () => {
     mount(<TradeTray received={{ wood: 1 }} given={{ wool: 2 }} />);
     expect(findLabelled(receiveLabel('ore'))).toBeNull();
     expect(getButton(receiveLabel('wood')).disabled).toBe(true);
+    expect(document.querySelector('[data-testid="drop-slot"]')).toBeNull();
   });
 });

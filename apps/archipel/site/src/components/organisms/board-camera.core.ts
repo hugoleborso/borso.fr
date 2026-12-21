@@ -15,6 +15,8 @@ export interface Gesture {
 
 export const MAXIMUM_ZOOM = 3;
 const MINIMUM_ZOOM = 1;
+export const LEGIBLE_PIXELS_PER_UNIT = 44;
+export const OVERLAY_REACH_PIXELS = 72;
 const HALF = 2;
 const TAP_SLOP_PIXELS = 8;
 const WHEEL_ZOOM_RATE = 0.002;
@@ -33,10 +35,10 @@ function clampBetween(value: number, lowest: number, highest: number): number {
   return Math.min(Math.max(value, lowest), highest);
 }
 
-export function clampCamera(camera: Camera, bounds: Bounds): Camera {
+export function clampCamera(camera: Camera, bounds: Bounds, slack = 0): Camera {
   const zoom = clampBetween(camera.zoom, MINIMUM_ZOOM, MAXIMUM_ZOOM);
-  const halfWidth = bounds.width / zoom / HALF;
-  const halfHeight = bounds.height / zoom / HALF;
+  const halfWidth = bounds.width / zoom / HALF - slack;
+  const halfHeight = bounds.height / zoom / HALF - slack;
   return {
     zoom,
     centre: {
@@ -54,6 +56,30 @@ export function clampCamera(camera: Camera, bounds: Bounds): Camera {
   };
 }
 
+export function measureSlack(zoom: number, bounds: Bounds, viewport: Viewport): number {
+  return OVERLAY_REACH_PIXELS / (computeFit(bounds, viewport).pixelsPerUnit * zoom);
+}
+
+export function clampInViewport(camera: Camera, bounds: Bounds, viewport: Viewport): Camera {
+  const zoom = clampBetween(camera.zoom, MINIMUM_ZOOM, MAXIMUM_ZOOM);
+  return clampCamera(camera, bounds, measureSlack(zoom, bounds, viewport));
+}
+
+export function frameLegibly(bounds: Bounds, focus: Point, viewport: Viewport): Camera {
+  const zoom = LEGIBLE_PIXELS_PER_UNIT / computeFit(bounds, viewport).pixelsPerUnit;
+  return clampCamera({ zoom, centre: focus }, bounds);
+}
+
+export function settleCamera(
+  camera: Camera | null,
+  bounds: Bounds,
+  focus: Point,
+  viewport: Viewport | null,
+): Camera {
+  if (viewport === null) return clampCamera(camera ?? frameWholeBoard(bounds), bounds);
+  return clampInViewport(camera ?? frameLegibly(bounds, focus, viewport), bounds, viewport);
+}
+
 export function readVisibleBox(camera: Camera, bounds: Bounds): Bounds {
   const width = bounds.width / camera.zoom;
   const height = bounds.height / camera.zoom;
@@ -65,10 +91,21 @@ export function readVisibleBox(camera: Camera, bounds: Bounds): Bounds {
   };
 }
 
-export function zoomAround(camera: Camera, bounds: Bounds, focus: Point, factor: number): Camera {
+export interface ZoomRequest {
+  readonly focus: Point;
+  readonly factor: number;
+}
+
+export function zoomAround(
+  camera: Camera,
+  bounds: Bounds,
+  viewport: Viewport,
+  request: ZoomRequest,
+): Camera {
+  const { focus, factor } = request;
   const zoom = clampBetween(camera.zoom * factor, MINIMUM_ZOOM, MAXIMUM_ZOOM);
   const kept = camera.zoom / zoom;
-  return clampCamera(
+  return clampInViewport(
     {
       zoom,
       centre: {
@@ -77,6 +114,7 @@ export function zoomAround(camera: Camera, bounds: Bounds, focus: Point, factor:
       },
     },
     bounds,
+    viewport,
   );
 }
 
@@ -87,7 +125,7 @@ export function panByPixels(
   shift: Point,
 ): Camera {
   const { pixelsPerUnit } = computeFit(readVisibleBox(camera, bounds), viewport);
-  return clampCamera(
+  return clampInViewport(
     {
       zoom: camera.zoom,
       centre: {
@@ -96,6 +134,7 @@ export function panByPixels(
       },
     },
     bounds,
+    viewport,
   );
 }
 
@@ -178,11 +217,9 @@ export function applyGestureStep(
     case 'pan':
       return panByPixels(camera, bounds, viewport, step.shift);
     case 'pinch':
-      return zoomAround(
-        camera,
-        bounds,
-        clientToBoard(step.focus, readVisibleBox(camera, bounds), viewport),
-        step.factor,
-      );
+      return zoomAround(camera, bounds, viewport, {
+        focus: clientToBoard(step.focus, readVisibleBox(camera, bounds), viewport),
+        factor: step.factor,
+      });
   }
 }

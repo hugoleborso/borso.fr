@@ -3,14 +3,19 @@ import {
   applyGestureStep,
   clampCamera,
   EMPTY_GESTURE,
+  frameLegibly,
   frameWholeBoard,
+  LEGIBLE_PIXELS_PER_UNIT,
   MAXIMUM_ZOOM,
+  measureSlack,
+  OVERLAY_REACH_PIXELS,
   movePointer,
   panByPixels,
   pressPointer,
   readVisibleBox,
   readWheelFactor,
   releasePointer,
+  settleCamera,
   zoomAround,
 } from './board-camera.core';
 
@@ -38,12 +43,15 @@ describe('the camera', () => {
   });
 
   it('zooms around a point that stays where it was', () => {
-    const zoomed = zoomAround(frameWholeBoard(BOUNDS), BOUNDS, { x: 1, y: 1 }, 2);
+    const zoomed = zoomAround(frameWholeBoard(BOUNDS), BOUNDS, VIEWPORT, {
+      focus: { x: 1, y: 1 },
+      factor: 2,
+    });
     const box = readVisibleBox(zoomed, BOUNDS);
     expect(zoomed.zoom).toBe(2);
     expect((1 - box.left) / box.width).toBeCloseTo(0.25, PRECISION);
     const low = readVisibleBox(
-      zoomAround(frameWholeBoard(BOUNDS), BOUNDS, { x: 2, y: 1.5 }, 2),
+      zoomAround(frameWholeBoard(BOUNDS), BOUNDS, VIEWPORT, { focus: { x: 2, y: 1.5 }, factor: 2 }),
       BOUNDS,
     );
     expect((1.5 - low.top) / low.height).toBeCloseTo(0.75, PRECISION);
@@ -55,9 +63,47 @@ describe('the camera', () => {
     expect(panned.centre.x).toBeCloseTo(1.5, PRECISION);
     const lowered = panByPixels(zoomed, BOUNDS, VIEWPORT, { x: 0, y: 50 });
     expect(lowered.centre.y).toBeCloseTo(0.75, PRECISION);
-    expect(panByPixels(frameWholeBoard(BOUNDS), BOUNDS, VIEWPORT, { x: 100, y: 0 }).centre.x).toBe(
-      2,
+    const whole = panByPixels(frameWholeBoard(BOUNDS), BOUNDS, VIEWPORT, { x: 100, y: 0 });
+    expect(whole.centre.x).toBeCloseTo(2 - OVERLAY_REACH_PIXELS / 100, PRECISION);
+  });
+
+  it('lets the board slide by the reach of the corner buttons, so what they cover can be dragged out', () => {
+    expect(measureSlack(1, BOUNDS, VIEWPORT)).toBeCloseTo(OVERLAY_REACH_PIXELS / 100, PRECISION);
+    expect(measureSlack(2, BOUNDS, VIEWPORT)).toBeCloseTo(OVERLAY_REACH_PIXELS / 200, PRECISION);
+    expect(clampCamera({ zoom: 1, centre: { x: 9, y: -9 } }, BOUNDS, 0.5)).toEqual({
+      zoom: 1,
+      centre: { x: 2.5, y: 0.5 },
+    });
+  });
+
+  it('opens close enough to read the tile numbers, on the land, and never closer than its closest view', () => {
+    const small = { left: 0, top: 0, width: 400, height: 200 };
+    const legible = frameLegibly(BOUNDS, { x: 2, y: 1 }, { ...small, width: 80, height: 40 });
+    expect(legible.zoom).toBeCloseTo(LEGIBLE_PIXELS_PER_UNIT / 20, PRECISION);
+    expect(legible.centre).toEqual({ x: 2, y: 1 });
+    expect(frameLegibly(BOUNDS, { x: 0, y: 0 }, small)).toEqual({
+      zoom: 1,
+      centre: { x: 2, y: 1 },
+    });
+    expect(frameLegibly(BOUNDS, { x: 2, y: 1 }, { ...small, width: 4, height: 2 }).zoom).toBe(
+      MAXIMUM_ZOOM,
     );
+  });
+
+  it('frames the whole board until the viewport is measured, then the legible view until a gesture', () => {
+    const land = { x: 1, y: 1 };
+    expect(settleCamera(null, BOUNDS, land, null)).toEqual(frameWholeBoard(BOUNDS));
+    const chosen = { zoom: 2, centre: { x: 1, y: 0.5 } };
+    expect(settleCamera(chosen, BOUNDS, land, null)).toEqual(chosen);
+    const narrow = { left: 0, top: 0, width: 80, height: 40 };
+    expect(settleCamera(null, BOUNDS, land, narrow)).toEqual(
+      clampCamera(
+        frameLegibly(BOUNDS, land, narrow),
+        BOUNDS,
+        measureSlack(MAXIMUM_ZOOM, BOUNDS, narrow),
+      ),
+    );
+    expect(settleCamera(chosen, BOUNDS, land, VIEWPORT)).toEqual(chosen);
   });
 
   it('turns a wheel turn into a zoom factor, closer when scrolling up', () => {

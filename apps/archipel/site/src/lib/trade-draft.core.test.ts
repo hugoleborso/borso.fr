@@ -14,7 +14,6 @@ import {
   liftCard,
   listTrayCards,
   MAXIMUM_RECEIVED_OF_ONE_CARD,
-  readBankRate,
 } from './trade-draft.core';
 
 const BANK_WOOD_FOR_ORE = {
@@ -90,15 +89,6 @@ describe('composeOffer and composeCounter', () => {
       offer: 7,
       answer: { kind: 'counter', give: { wood: 1 }, receive: { ore: 1 } },
     });
-  });
-});
-
-describe('readBankRate', () => {
-  it('reads the rate the server lists for a card', () => {
-    const legal = [{ type: 'roll' } as const, BANK_BRICK_FOR_ORE, BANK_WOOD_FOR_ORE];
-    expect(readBankRate('wood', legal)).toBe(4);
-    expect(readBankRate('brick', legal)).toBe(2);
-    expect(readBankRate('wool', legal)).toBeNull();
   });
 });
 

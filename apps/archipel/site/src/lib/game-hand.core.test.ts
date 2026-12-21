@@ -67,14 +67,36 @@ function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
 
 // @FollowsBlueprint test-pure-unit
 describe('projectHandCards', () => {
-  it('shows each resource with its count, what is lifted and the bank rate', () => {
+  it('shows each resource with its count, what is lifted and the best rate on the own turn', () => {
+    const base = makeFixtureView();
+    const port = base.board.ports.find((candidate) => candidate.trade.kind === 'resource');
+    if (port?.trade.kind !== 'resource') throw new Error('no resource port');
+    const served = port.trade.resource;
     const view = withHand(
       { hand: { wood: 3 } },
-      { legalActions: [{ type: 'trade-with-bank', give: { wood: 4 }, receive: { ore: 1 } }] },
+      {
+        phase: 'main',
+        turn: TURN,
+        buildings: [{ vertex: port.vertices[0], seat: 0, kind: 'settlement' }],
+      },
     );
-    const [wood, brick] = projectHandCards(view, { give: { wood: 1 }, receive: {} });
-    expect(wood).toEqual({ card: 'wood', count: 3, lifted: 1, rate: 4 });
-    expect(brick).toEqual({ card: 'brick', count: 0, lifted: 0, rate: null });
+    const cards = projectHandCards(view, { give: { wood: 1 }, receive: {} });
+    expect(cards.find((card) => card.card === 'wood')).toMatchObject({ count: 3, lifted: 1 });
+    expect(cards.find((card) => card.card === served)?.rate).toBe(2);
+    expect(cards.filter((card) => card.card !== served).map((card) => card.rate)).toEqual([
+      4, 4, 4, 4,
+    ]);
+  });
+
+  it('shows the rates before the roll of the own turn and hides them on another seat turn', () => {
+    const rolling = withHand({}, { phase: 'roll', turn: { ...TURN, hasRolled: false } });
+    expect(projectHandCards(rolling, EMPTY_DRAFT).map((card) => card.rate)).toEqual([
+      4, 4, 4, 4, 4,
+    ]);
+    const waiting = withHand({}, { phase: 'main', turn: { ...TURN, seat: 1 } });
+    expect(projectHandCards(waiting, EMPTY_DRAFT).every((card) => card.rate === null)).toBe(true);
+    const watching = makeFixtureView({ phase: 'main', turn: TURN }, { kind: 'spectator' });
+    expect(projectHandCards(watching, EMPTY_DRAFT).every((card) => card.rate === null)).toBe(true);
   });
 
   it('shows only the resources outside the city expansion', () => {

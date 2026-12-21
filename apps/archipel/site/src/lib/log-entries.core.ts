@@ -1,15 +1,32 @@
 import type { ActionRecord, Refusal } from '@domain/action.types';
-import { type HandCardCounts, RESOURCES, type Resource } from '@domain/board/board.types';
+import {
+  type HandCard,
+  type HandCardCounts,
+  RESOURCES,
+  type Resource,
+} from '@domain/board/board.types';
+import { HAND_CARDS } from '@domain/rules/hand.core';
 import type { DicePair } from '@domain/dice.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { RollHarvest } from './game-cache.core';
 
 export type LogPart =
   | { readonly kind: 'icon'; readonly concept: IconConcept }
   | { readonly kind: 'dice'; readonly dice: DicePair }
   | { readonly kind: 'cards'; readonly cards: HandCardCounts }
   | { readonly kind: 'seat'; readonly seat: SeatIndex }
+  | {
+      readonly kind: 'gain';
+      readonly seat: SeatIndex | null;
+      readonly cards: readonly GainedCard[];
+    }
   | { readonly kind: 'swap' };
+
+export interface GainedCard {
+  readonly card: HandCard;
+  readonly count: number;
+}
 
 export type LogSentence =
   | 'roll'
@@ -246,8 +263,12 @@ export function projectRefusalEntry(note: RefusalNote): LogEntry {
 export function projectLog(
   records: readonly ActionRecord[],
   refusals: readonly RefusalNote[],
+  harvest: RollHarvest | null = null,
 ): LogEntry[] {
-  return [...refusals.map(projectRefusalEntry), ...records.toReversed().map(projectLogEntry)];
+  return [
+    ...refusals.map(projectRefusalEntry),
+    ...records.toReversed().map((record) => attachHarvest(projectLogEntry(record), harvest)),
+  ];
 }
 
 export function filterLog(entries: readonly LogEntry[], filter: LogFilter): LogEntry[] {
@@ -265,4 +286,30 @@ export function listShownCards(cards: HandCardCounts): ShownCard[] {
     const count = cards[card] ?? 0;
     return count > 0 ? [{ card, count, isSeveral: count > 1 }] : [];
   });
+}
+
+function listGainedCards(cards: HandCardCounts): GainedCard[] {
+  return HAND_CARDS.flatMap((card) => {
+    const count = cards[card] ?? 0;
+    return count > 0 ? [{ card, count }] : [];
+  });
+}
+
+export function attachHarvest(entry: LogEntry, harvest: RollHarvest | null): LogEntry {
+  if (harvest === null || entry.key !== `record-${harvest.revision}`) return entry;
+  const own = harvest.gains.filter((gain) => gain.seat === entry.seat);
+  const others = harvest.gains.filter((gain) => gain.seat !== entry.seat);
+  const gains = [
+    ...own.map((gain): LogPart => ({
+      kind: 'gain',
+      seat: null,
+      cards: listGainedCards(gain.cards),
+    })),
+    ...others.map((gain): LogPart => ({
+      kind: 'gain',
+      seat: gain.seat,
+      cards: listGainedCards(gain.cards),
+    })),
+  ];
+  return { ...entry, parts: [...entry.parts, ...gains] };
 }

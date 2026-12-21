@@ -241,11 +241,11 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 A bot playing a human seat, because the human is absent or let a turn timer
 run out. The human takes the seat back with one tap.
 
-Lives in: `domain/game-state.types.ts`, `api/src/play/`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `api/src/play/`
 
 Invariants: `api/src/play/INVARIANTS.md`
 
-- Code: `SeatController`, `TAKEOVER_GRACE_MILLISECONDS`, `TAKEOVER_BOT_PROFILE`, `selectResumption`
+- Code: `SeatController`, `TAKEOVER_GRACE_MILLISECONDS`, `listTakeoverDeadlines`, `TAKEOVER_BOT_PROFILE`, `selectResumption`
 
 ## Group
 
@@ -384,6 +384,17 @@ Lives in: `domain/game-state.types.ts`, `domain/rules/`
 Invariants: `domain/rules/INVARIANTS.md`
 
 - Code: `computeTradeRates`, `prepareBankTrade`, `produceResources`
+
+## Harvest
+
+The cards a roll gives each seat from the tiles of its total, bank shortages
+applied. The log bar shows it after the dice, the roller's first.
+
+Lives in: `domain/rules/`, `site/src/lib/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `listHarvest`, `SeatHarvest`, `RollHarvest`, `measureRollHarvest`, `produceResources`
 
 ## Offer
 
@@ -761,12 +772,14 @@ Lives in: `site/src/styles/`
 
 ## Camera
 
-The part of the board the screen shows. It starts on the whole board, and
-the player pinches or scrolls to zoom up to three times and drags to pan.
+The part of the board the screen shows. It opens close enough to read the
+tile numbers, on the land, and shows the whole board when that is close
+enough. The player pinches or scrolls to zoom up to three times and drags to
+pan, a little past the edge so a corner button never hides a port for good.
 
 Lives in: `site/src/components/organisms/`
 
-- Code: `Camera`, `useBoardCamera`, `frameWholeBoard`
+- Code: `Camera`, `useBoardCamera`, `frameWholeBoard`, `frameLegibly`, `settleCamera`
 
 ## Threat
 

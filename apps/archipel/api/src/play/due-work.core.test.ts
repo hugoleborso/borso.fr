@@ -19,12 +19,11 @@ import {
   type Presence,
   selectDueWork,
   selectResumption,
-  selectReturnResumption,
   StalledGameError,
   STALL_THRESHOLD_MILLISECONDS,
-  TAKEOVER_GRACE_MILLISECONDS,
   withScheduledDeadlines,
 } from './due-work.core';
+import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 
 const NOW = new Date(MOMENT);
 const EARLIER = '2026-12-20T09:59:00.000Z';
@@ -285,11 +284,9 @@ describe('selectDueWork', () => {
     expect(selectDueWork({ ...timedOut, phase: 'finished' }, context())).toStrictEqual([]);
   });
 
-  it('gives back an absent seat whose phone is connected again, and no other', () => {
+  it('keeps a bot on an absent seat whose phone is connected again, until its player taps', () => {
     const absent = controlledBy(controlledBy(makeMainPhase(3), 0, ABSENT), 2, ABSENT);
-    expect(selectDueWork(absent, context())).toStrictEqual([
-      { kind: 'event', event: { type: 'seat-resumed', seat: 0 } },
-    ]);
+    expect(selectDueWork(absent, context())).toStrictEqual([]);
   });
 });
 
@@ -309,7 +306,7 @@ describe('isBotDriven', () => {
   });
 });
 
-describe('selectResumption and selectReturnResumption', () => {
+describe('selectResumption', () => {
   it('gives back a taken over seat during the game, whatever the reason', () => {
     expect(selectResumption(controlledBy(makeMainPhase(), 1, TIMED_OUT), 1)).toStrictEqual({
       type: 'seat-resumed',
@@ -319,15 +316,6 @@ describe('selectResumption and selectReturnResumption', () => {
     expect(
       selectResumption({ ...controlledBy(makeMainPhase(), 1, ABSENT), phase: 'finished' }, 1),
     ).toBeNull();
-  });
-
-  it('gives back on return only a seat taken for its absence', () => {
-    expect(selectReturnResumption(controlledBy(makeMainPhase(), 1, ABSENT), 1)).toStrictEqual({
-      type: 'seat-resumed',
-      seat: 1,
-    });
-    expect(selectReturnResumption(controlledBy(makeMainPhase(), 1, TIMED_OUT), 1)).toBeNull();
-    expect(selectReturnResumption(makeMainPhase(), 1)).toBeNull();
   });
 });
 

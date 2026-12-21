@@ -20,6 +20,7 @@ function listCells(panel: PanelState): DetailCell[] {
     { concept: 'marker.victory-point', value: panel.points, isGold: true },
     { concept: 'marker.hand', value: panel.handCount },
     { concept: 'action.buy-development-card', value: panel.developmentCardCount },
+    { concept: 'marker.road-length', value: panel.roadLength },
     { concept: 'development-card.knight', value: panel.playedKnights },
     { concept: 'action.place-settlement', value: panel.supply.settlements },
     { concept: 'action.place-city', value: panel.supply.cities },

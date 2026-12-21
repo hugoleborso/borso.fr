@@ -1,18 +1,24 @@
 import type { Bounds } from '@site/lib/board/board-layout.core';
 import type { Point } from '@site/lib/board/board-geometry.core';
-import { type PointerEvent, useRef, useState, type WheelEvent } from 'react';
+import {
+  type PointerEvent,
+  type RefCallback,
+  useCallback,
+  useRef,
+  useState,
+  type WheelEvent,
+} from 'react';
 import {
   applyGestureStep,
   type Camera,
-  clampCamera,
   EMPTY_GESTURE,
-  frameWholeBoard,
   type Gesture,
   movePointer,
   pressPointer,
   readVisibleBox,
   readWheelFactor,
   releasePointer,
+  settleCamera,
   zoomAround,
 } from './board-camera.core';
 import { clientToBoard, type Viewport } from './board-viewport.core';
@@ -25,6 +31,7 @@ export interface BoardTap {
 
 export interface BoardCamera {
   readonly visible: Bounds;
+  readonly measureRef: RefCallback<SVGSVGElement>;
   readonly gestureHandlers: {
     readonly onPointerDown: (event: PointerEvent<SVGSVGElement>) => void;
     readonly onPointerMove: (event: PointerEvent<SVGSVGElement>) => void;
@@ -40,11 +47,25 @@ function readViewport(element: Element): Viewport {
 }
 
 // @FollowsBlueprint hook-stateful-helper
-export function useBoardCamera(bounds: Bounds, onTap: (tap: BoardTap) => void): BoardCamera {
-  const [camera, setCamera] = useState<Camera>(() => frameWholeBoard(bounds));
+export function useBoardCamera(
+  bounds: Bounds,
+  focus: Point,
+  onTap: (tap: BoardTap) => void,
+): BoardCamera {
+  const [camera, setCamera] = useState<Camera | null>(null);
+  const [measured, setMeasured] = useState<Viewport | null>(null);
   const gesture = useRef<Gesture>(EMPTY_GESTURE);
-  const framed = clampCamera(camera, bounds);
+  const framed = settleCamera(camera, bounds, focus, measured);
   const visible = readVisibleBox(framed, bounds);
+  const measureRef = useCallback((element: SVGSVGElement | null) => {
+    if (element === null) return;
+    const measure = () => setMeasured(readViewport(element));
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   function press(event: PointerEvent<SVGSVGElement>): void {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -62,7 +83,12 @@ export function useBoardCamera(bounds: Bounds, onTap: (tap: BoardTap) => void): 
     gesture.current = moved.gesture;
     const viewport = readViewport(event.currentTarget);
     setCamera((current) =>
-      applyGestureStep(clampCamera(current, bounds), bounds, viewport, moved.step),
+      applyGestureStep(
+        settleCamera(current, bounds, focus, viewport),
+        bounds,
+        viewport,
+        moved.step,
+      ),
     );
   }
 
@@ -83,12 +109,17 @@ export function useBoardCamera(bounds: Bounds, onTap: (tap: BoardTap) => void): 
 
   function zoomWithWheel(event: WheelEvent<SVGSVGElement>): void {
     const viewport = readViewport(event.currentTarget);
-    const focus = clientToBoard({ x: event.clientX, y: event.clientY }, visible, viewport);
-    setCamera(zoomAround(framed, bounds, focus, readWheelFactor(event.deltaY)));
+    setCamera(
+      zoomAround(framed, bounds, viewport, {
+        focus: clientToBoard({ x: event.clientX, y: event.clientY }, visible, viewport),
+        factor: readWheelFactor(event.deltaY),
+      }),
+    );
   }
 
   return {
     visible,
+    measureRef,
     gestureHandlers: {
       onPointerDown: press,
       onPointerMove: move,

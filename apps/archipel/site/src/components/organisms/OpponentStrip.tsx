@@ -38,8 +38,8 @@ export function OpponentStrip({
             name={nameOf(panel.seat)}
             label={t('panel.label', {
               name: nameOf(panel.seat),
-              points: panel.points,
-              cards: panel.handCount,
+              points: t('panel.points', { count: panel.points }),
+              cards: t('panel.cards', { count: panel.handCount }),
             })}
             isOpen={panel.seat === openSeat}
             onPress={() => onToggle(panel.seat)}

@@ -86,8 +86,12 @@
     "home": "Back home"
   },
   "panel": {
-    "label": "{{name}}, {{points}} points, {{cards}} cards",
-    "own": "Me, {{points}} points, {{cards}} cards",
+    "label": "{{name}}, {{points}}, {{cards}}",
+    "own": "Me, {{points}}, {{cards}}",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "cards_one": "{{count}} card",
+    "cards_other": "{{count}} cards",
     "ownTitle": "My seat"
   },
   "reaction": {
@@ -140,7 +144,7 @@
   },
   "steal": {
     "title": "Steal a card",
-    "from": "Steal from {{name}}, {{cards}} cards"
+    "from": "Steal from {{name}}, {{cards}}"
   },
   "victory": {
     "minutes_one": "{{count}} min",

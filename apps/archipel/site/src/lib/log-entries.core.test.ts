@@ -1,6 +1,7 @@
 import type { Action, ActionRecord, RandomOutcome, ServerEvent } from '@domain/action.types';
 import { describe, expect, it } from 'vitest';
 import {
+  attachHarvest,
   filterLog,
   listShownCards,
   projectLog,
@@ -303,6 +304,49 @@ describe('projectLogEntry for every trade and turn move', () => {
     });
     expect(describeAction({ type: 'offer-expired', offer: 1 }).parts).toEqual([
       { kind: 'icon', concept: 'marker.clock' },
+    ]);
+  });
+});
+
+describe('attachHarvest', () => {
+  const roll = projectLogEntry(makeRecord({ type: 'roll' }, { dice: [2, 3] }));
+  const harvest = {
+    revision: 3,
+    gains: [
+      { seat: 0, cards: { wood: 1 } },
+      { seat: 1, cards: { ore: 2, paper: 1 } },
+    ],
+  };
+
+  it("shows the roller's gain after the dice, then each other seat with its gain", () => {
+    expect(attachHarvest(roll, harvest).parts).toEqual([
+      { kind: 'dice', dice: [2, 3] },
+      {
+        kind: 'gain',
+        seat: null,
+        cards: [
+          { card: 'ore', count: 2 },
+          { card: 'paper', count: 1 },
+        ],
+      },
+      { kind: 'gain', seat: 0, cards: [{ card: 'wood', count: 1 }] },
+    ]);
+  });
+
+  it('leaves a line of another revision, or every line without a harvest, as it is', () => {
+    const later = projectLogEntry(makeRecord({ type: 'end-turn' }, null, 4));
+    expect(attachHarvest(later, harvest)).toBe(later);
+    expect(attachHarvest(roll, null)).toBe(roll);
+  });
+
+  it('shows the gains on the roll line of the whole log', () => {
+    const records = [
+      makeRecord({ type: 'roll' }, { dice: [2, 3] }, 3),
+      makeRecord({ type: 'end-turn' }, null, 4),
+    ];
+    const lines = projectLog(records, [], harvest);
+    expect(lines.map((line) => line.parts.filter((part) => part.kind === 'gain').length)).toEqual([
+      0, 2,
     ]);
   });
 });

@@ -81,6 +81,7 @@ function sheetProps(
     ownPanel: PANELS[0] ?? null,
     ownPaint: paintPlayerColour('red'),
     shouldOfferResume: false,
+    timeAway: null,
     isResuming: false,
     nameOf: () => 'Hugo',
     seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
@@ -139,10 +140,11 @@ describe('GameSheets', () => {
     expect(countDialogs()).toBe(1);
   });
 
-  it('offers to take the seat back from the robot with the recent lines', () => {
-    const props = sheetProps({ shouldOfferResume: true });
+  it('offers to take the seat back from the robot with the recent lines and the time away', () => {
+    const props = sheetProps({ shouldOfferResume: true, timeAway: '3:40' });
     mount(<GameSheets {...props} />);
     expect(document.body.textContent).toContain('rolled');
+    expect(document.body.textContent).toContain('3:40');
     press(translate('resume.button'));
     expect(props.onResume).toHaveBeenCalledOnce();
   });

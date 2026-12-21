@@ -39,6 +39,7 @@ interface GameSheetsProps {
   readonly ownPanel: PanelState | null;
   readonly ownPaint: SeatPaint | null;
   readonly shouldOfferResume: boolean;
+  readonly timeAway: string | null;
   readonly isResuming: boolean;
   readonly nameOf: (seat: SeatIndex) => string;
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;
@@ -137,11 +138,17 @@ export function GameSheets(props: GameSheetsProps) {
       ) : null}
       {props.shouldOfferResume ? (
         <SheetPanel label={t('resume.title')} onDismiss={props.onDismissResume}>
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex items-center gap-3">
             <GameIcon concept="marker.bot" size={40} />
             <GameIcon concept="ui.next" size={24} />
             {ownPaint === null ? null : (
               <ColourDisc fill={ownPaint.body} ink={ownPaint.ink} size={44} />
+            )}
+            {props.timeAway === null ? null : (
+              <span className="ml-auto flex items-center gap-1 text-lg tabular-nums">
+                <GameIcon concept="marker.clock" size={22} />
+                {props.timeAway}
+              </span>
             )}
           </div>
           <ul className="flex flex-col gap-1.5">

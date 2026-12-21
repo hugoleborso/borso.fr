@@ -2,13 +2,13 @@ import type { ServerEvent } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Deadline, GameState, SeatController } from '@domain/game-state.types';
 import { requireBuildWindow, requireSeat } from '@domain/rules/game-access.core';
+import { listTakeoverDeadlines } from '@domain/rules/deadline.core';
 import { isRushRunning } from '@domain/rush/rush-clock.core';
 import { selectSetupSeat } from '@domain/rules/setup.core';
 import type { SeatAbsence } from '@domain/views/live-message.types';
 
 export const MAXIMUM_DUE_RECORDS_PER_REQUEST = 12;
 export const BOT_THINK_MILLISECONDS = 2000;
-export const TAKEOVER_GRACE_MILLISECONDS = 30_000;
 export const STALL_THRESHOLD_MILLISECONDS = 60_000;
 
 export type DueWork =
@@ -84,17 +84,6 @@ function listBotDeadlines(state: GameState, lastRecordAt: string | null): Deadli
     .map((seat): Deadline => ({ kind: 'bot-due', seat, at: dueAt }));
 }
 
-function listTakeoverDeadlines(state: GameState, absences: readonly SeatAbsence[]): Deadline[] {
-  if (RESTING_PHASES.has(state.phase)) return [];
-  return absences
-    .filter((absence) => readController(state, absence.seat).kind === 'human')
-    .map((absence): Deadline => ({
-      kind: 'takeover',
-      seat: absence.seat,
-      at: later(absence.since, TAKEOVER_GRACE_MILLISECONDS),
-    }));
-}
-
 function listOfferDeadlines(state: GameState): Deadline[] {
   return state.trades.flatMap((offer): Deadline[] =>
     offer.expiresAt === null
@@ -143,18 +132,16 @@ function readDeadlineWork(state: GameState, deadline: Deadline): DueWork {
   }
 }
 
-function isResumable(state: GameState, seat: SeatIndex, presence: Presence): boolean {
+function isResumable(state: GameState, seat: SeatIndex): boolean {
   const controller = readController(state, seat);
-  if (controller.kind !== 'taken-over') return false;
-  return controller.reason === 'absent'
-    ? presence.connectedSeats.includes(seat)
-    : !listOwingSeats(state).includes(seat);
+  if (controller.kind !== 'taken-over' || controller.reason === 'absent') return false;
+  return !listOwingSeats(state).includes(seat);
 }
 
-function listResumptions(state: GameState, presence: Presence): DueWork[] {
+function listResumptions(state: GameState): DueWork[] {
   if (RESTING_PHASES.has(state.phase)) return [];
   return state.seats
-    .filter((current) => isResumable(state, current.seat, presence))
+    .filter((current) => isResumable(state, current.seat))
     .map((current): DueWork => ({
       kind: 'event',
       event: { type: 'seat-resumed', seat: current.seat },
@@ -175,19 +162,12 @@ export function selectDueWork(state: GameState, context: DueContext): DueWork[] 
   const due = listScheduledDeadlines(state, context.presence.absences, context.lastRecordAt)
     .filter((deadline) => isDue(deadline, context))
     .map((deadline) => readDeadlineWork(state, deadline));
-  return [...listResumptions(state, context.presence), ...due];
+  return [...listResumptions(state), ...due];
 }
 
 export function selectResumption(state: GameState, seat: SeatIndex): ServerEvent | null {
   if (RESTING_PHASES.has(state.phase)) return null;
   return readController(state, seat).kind === 'taken-over' ? { type: 'seat-resumed', seat } : null;
-}
-
-export function selectReturnResumption(state: GameState, seat: SeatIndex): ServerEvent | null {
-  const controller = readController(state, seat);
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, only a taken-over controller carries a reason.
-  const isAbsentTakeover = controller.kind === 'taken-over' && controller.reason === 'absent';
-  return isAbsentTakeover ? selectResumption(state, seat) : null;
 }
 
 export function withScheduledDeadlines(

@@ -20,7 +20,7 @@ import {
   projectBuildTiles,
 } from '@site/lib/build-choices.core';
 import * as cities from '@site/lib/cities-screen.core';
-import { useCountdown } from '@site/lib/countdown.hook';
+import { useCountdown, useElapsed } from '@site/lib/countdown.hook';
 import type { GameCache } from '@site/lib/game-cache.core';
 import * as hand from '@site/lib/game-hand.core';
 import { selectRefusalLabelKey, selectSentenceLabelKey } from '@site/lib/game-labels.core';
@@ -64,7 +64,11 @@ export function GameScreen({ cache, token }: GameScreenProps) {
 
   const panels = screen.projectPanels(cache);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
-  const shouldOfferResume = ownPanel?.isTakenOver === true && !isResumeDismissed;
+  const isTakenOver = ownPanel?.isTakenOver === true;
+  if (!isTakenOver && isResumeDismissed) setIsResumeDismissed(false);
+  const shouldOfferResume = isTakenOver && !isResumeDismissed;
+  const ownController = view.seats.find((seat) => seat.seat === own)?.controller;
+  const timeAway = useElapsed(ownController?.kind === 'taken-over' ? ownController.since : null);
   const isSpectating = own === null;
   const moment = screen.selectTradeMoment(view);
   const offer = moment.kind === 'none' ? null : moment.offer;
@@ -73,7 +77,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const corner = rush.selectRushCorner(view) ?? screen.selectCornerAction(view);
   const setup = screen.selectSetupProgress(view);
   const ownHand = view.ownHand?.hand ?? {};
-  const logLines = projectLog(cache.log, refusals);
+  const logLines = projectLog(cache.log, refusals, cache.harvest);
   const lastRefusal = refusals[0] ?? null;
   const canLiftCards = hand.canLiftHandCards(view);
   const dock = hand.selectDockMode(moment, draft, pending !== null);
@@ -203,6 +207,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         latest={logLines[0] ?? null}
         shakeKey={lastRefusal?.id ?? 0}
         isSending={play.isPending}
+        canAccept={offer !== null && rush.canAcceptOffer(view, offer)}
         skip={cities.selectSkipDecision(view)}
         offered={tradedCards}
         seatOf={seatOf}
@@ -274,6 +279,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         ownPanel={screen.countOwnPanel(ownPanel, view)}
         ownPaint={ownPaint}
         shouldOfferResume={shouldOfferResume}
+        timeAway={timeAway}
         isResuming={resumeSeat.isPending}
         nameOf={nameOf}
         seatOf={seatOf}

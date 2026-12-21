@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { formatClock, secondsUntil } from './countdown.core';
+import { formatClock, secondsSince, secondsUntil } from './countdown.core';
 
 const TICK_MILLISECONDS = 500;
 
@@ -18,4 +18,9 @@ function readCoarseTick(): number {
 export function useCountdown(deadline: string | null): string | null {
   const tick = useSyncExternalStore(subscribeToTicks, readCoarseTick, readCoarseTick);
   return formatClock(secondsUntil(deadline, tick * TICK_MILLISECONDS));
+}
+
+export function useElapsed(since: string | null): string | null {
+  const tick = useSyncExternalStore(subscribeToTicks, readCoarseTick, readCoarseTick);
+  return formatClock(secondsSince(since, tick * TICK_MILLISECONDS));
 }

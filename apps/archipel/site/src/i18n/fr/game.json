@@ -86,8 +86,12 @@
     "home": "Retour à l'accueil"
   },
   "panel": {
-    "label": "{{name}}, {{points}} points, {{cards}} cartes",
-    "own": "Moi, {{points}} points, {{cards}} cartes",
+    "label": "{{name}}, {{points}}, {{cards}}",
+    "own": "Moi, {{points}}, {{cards}}",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "cards_one": "{{count}} carte",
+    "cards_other": "{{count}} cartes",
     "ownTitle": "Mon siège"
   },
   "reaction": {
@@ -140,7 +144,7 @@
   },
   "steal": {
     "title": "Voler une carte",
-    "from": "Voler {{name}}, {{cards}} cartes"
+    "from": "Voler {{name}}, {{cards}}"
   },
   "victory": {
     "wins": "{{name}} gagne",

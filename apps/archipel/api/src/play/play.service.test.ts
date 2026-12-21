@@ -17,7 +17,8 @@ import {
   startTheGame,
 } from '../../../test/game-utils';
 import { buildSocketReply } from '../realtime/socket.service';
-import { BOT_THINK_MILLISECONDS, TAKEOVER_GRACE_MILLISECONDS } from './due-work.core';
+import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
+import { BOT_THINK_MILLISECONDS } from './due-work.core';
 import { pickIndexAtRandom } from './random-outcome.adapter';
 import { usePickIndex } from './random-outcome.setup';
 

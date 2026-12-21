@@ -72,6 +72,7 @@ const TAG_HEIGHT_IN_RADII = 0.36;
 const GENERIC_TAG_WIDTH_IN_RADII = 0.6;
 const RESOURCE_TAG_WIDTH_IN_RADII = 0.9;
 const TAG_GAP_IN_RADII = 0.1;
+const PORT_CLEARANCE_IN_RADII = 0.15;
 const HALF = 2;
 
 export const PORT_COIN_RADIUS = COIN_RADIUS_IN_RADII * HEX_RADIUS;
@@ -273,6 +274,25 @@ export function keepInside(point: Point, bounds: Bounds, inset: number): Point {
   };
 }
 
+export function encloseBoxes(bounds: Bounds, boxes: readonly TagBox[], clearance: number): Bounds {
+  const corners = boxes.flatMap((box) => {
+    const reach = { x: box.width / HALF + clearance, y: box.height / HALF + clearance };
+    return [
+      { x: box.centre.x - reach.x, y: box.centre.y - reach.y },
+      { x: box.centre.x + reach.x, y: box.centre.y + reach.y },
+    ];
+  });
+  const far = { x: bounds.left + bounds.width, y: bounds.top + bounds.height };
+  return measureBounds([{ x: bounds.left, y: bounds.top }, far, ...corners], { x: 0, y: 0 });
+}
+
+function listPortBoxes(ports: readonly PortLayout[]): TagBox[] {
+  return ports.flatMap((port) => [
+    boxCoin(port.coin),
+    { centre: port.tag, width: measurePortTagWidth(port.trade), height: PORT_TAG_HEIGHT },
+  ]);
+}
+
 function listHexExtremes(centre: Point): Point[] {
   return [
     { x: centre.x - HALF_HEX_WIDTH, y: centre.y - HEX_RADIUS },
@@ -307,7 +327,7 @@ export function layOutBoard(board: Board, options: LayoutOptions): BoardLayout {
     vertices,
     edges: new Map(board.edges.map((edge) => [edge.id, layOutEdge(edge, vertices)])),
     ports,
-    bounds,
+    bounds: encloseBoxes(bounds, listPortBoxes(ports), PORT_CLEARANCE_IN_RADII * HEX_RADIUS),
     landCentres: context.landCentres,
   };
 }

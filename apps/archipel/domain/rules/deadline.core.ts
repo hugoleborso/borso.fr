@@ -1,9 +1,18 @@
 import type { SeatIndex } from '../game-settings.types';
-import type { Deadline, GameState } from '../game-state.types';
+import type { Deadline, GameState, Phase, SeatController } from '../game-state.types';
+import type { SeatAbsence } from '../views/live-message.types';
 
 const MILLISECONDS_PER_SECOND = 1000;
 
 export const BUILD_WINDOW_SECONDS = 20;
+export const TAKEOVER_GRACE_MILLISECONDS = 30_000;
+
+export interface ControlledTable {
+  readonly phase: Phase;
+  readonly seats: readonly { readonly seat: SeatIndex; readonly controller: SeatController }[];
+}
+
+const RESTING_PHASES: ReadonlySet<Phase> = new Set(['lobby', 'finished']);
 
 export function addSeconds(occurredAt: string, seconds: number): string {
   return new Date(Date.parse(occurredAt) + seconds * MILLISECONDS_PER_SECOND).toISOString();
@@ -46,4 +55,22 @@ export function scheduleBuildWindow(
 
 export function clearBuildWindowDeadline(state: GameState): GameState {
   return { ...state, deadlines: withoutKind(state.deadlines, 'build-window') };
+}
+
+function isHumanControlled(table: ControlledTable, seat: SeatIndex): boolean {
+  return table.seats.find((entry) => entry.seat === seat)?.controller.kind === 'human';
+}
+
+export function listTakeoverDeadlines(
+  table: ControlledTable,
+  absences: readonly SeatAbsence[],
+): Deadline[] {
+  if (RESTING_PHASES.has(table.phase)) return [];
+  return absences
+    .filter((absence) => isHumanControlled(table, absence.seat))
+    .map((absence): Deadline => ({
+      kind: 'takeover',
+      seat: absence.seat,
+      at: new Date(Date.parse(absence.since) + TAKEOVER_GRACE_MILLISECONDS).toISOString(),
+    }));
 }

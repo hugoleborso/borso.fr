@@ -20,6 +20,8 @@ const INPUT: WakeInput = {
   viewer: { kind: 'seat', seat: 3 },
   connectedSeats: [3, 2, 0],
   table: FIXTURE_TABLE,
+  controls: { phase: 'main', seats: [{ seat: 1, controller: { kind: 'human' } }] },
+  absences: [],
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -42,6 +44,15 @@ describe('planWake', () => {
       revision: 7,
       at: Date.parse(EARLY) + WAKE_STAGGER_MILLISECONDS,
     });
+  });
+
+  it('wakes the server for an absent seat the view does not schedule yet', () => {
+    const plan = planWake({
+      ...INPUT,
+      deadlines: [],
+      absences: [{ seat: 1, since: EARLY }],
+    });
+    expect(plan?.key).toBe('7:takeover:2026-12-20T10:00:30.000Z');
   });
 
   it('plans nothing without a deadline', () => {

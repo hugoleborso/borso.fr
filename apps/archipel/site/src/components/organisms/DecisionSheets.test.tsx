@@ -80,7 +80,12 @@ describe('DecisionSheets', () => {
     const onSend = mountSheets(
       makeFixtureView({ pending: [{ kind: 'steal', seat: 0, victims: [1] }] }),
     );
-    press(translate('steal.from', { name: 'Hugo', cards: PANELS[1]?.handCount }));
+    press(
+      translate('steal.from', {
+        name: 'Hugo',
+        cards: translate('panel.cards', { count: PANELS[1]?.handCount }),
+      }),
+    );
     expect(onSend).toHaveBeenCalledWith({ type: 'steal', victim: 1 });
   });
 

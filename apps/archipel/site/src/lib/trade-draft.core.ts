@@ -88,15 +88,6 @@ export function composeAnswer(offer: OfferId, kind: 'accept' | 'refuse'): Action
   return { type: 'answer-trade', offer, answer: { kind } };
 }
 
-export function readBankRate(card: HandCard, legalActions: readonly Action[]): number | null {
-  for (const action of legalActions) {
-    if (action.type !== 'trade-with-bank') continue;
-    const rate = action.give[card];
-    if (rate !== undefined) return rate;
-  }
-  return null;
-}
-
 export interface TrayCardState {
   readonly card: HandCard;
   readonly count: number;

@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCountdown } from './countdown.hook';
+import { useCountdown, useElapsed } from './countdown.hook';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -12,6 +12,10 @@ const NOW = Date.parse('2026-12-21T10:00:00.000Z');
 
 function ClockProbe({ deadline }: { readonly deadline: string | null }) {
   return <output>{useCountdown(deadline) ?? 'none'}</output>;
+}
+
+function ElapsedProbe({ since }: { readonly since: string | null }) {
+  return <output>{useElapsed(since) ?? 'none'}</output>;
 }
 
 const stage: { root: Root | null; container: HTMLDivElement | null } = {
@@ -68,6 +72,15 @@ describe('useCountdown', () => {
     expect(readClock()).toBe('1:29');
     await advance(29_000);
     expect(readClock()).toBe('1:00');
+  });
+
+  it('counts the time since a moment up as the clock moves, and nothing without one', async () => {
+    act(() => stage.root?.render(<ElapsedProbe since="2026-12-21T09:56:20.000Z" />));
+    expect(readClock()).toBe('3:40');
+    await advance(1_000);
+    expect(readClock()).toBe('3:41');
+    act(() => stage.root?.render(<ElapsedProbe since={null} />));
+    expect(readClock()).toBe('none');
   });
 
   it('stops ticking once the clock leaves the screen', () => {

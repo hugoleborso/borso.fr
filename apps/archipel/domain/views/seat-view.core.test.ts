@@ -95,6 +95,7 @@ describe('buildSeatView', () => {
       handCount: 4,
       developmentCardCount: 3,
       playedKnights: 0,
+      roadLength: 0,
       supply: { settlements: 5, cities: 4, roads: 15, ships: 0 },
       publicVictoryPoints: 2,
     });
@@ -102,6 +103,14 @@ describe('buildSeatView', () => {
     const otherView = buildSeatView(makeBusyTable(), { kind: 'seat', seat: 1 });
     expect(otherView.ownHand?.hand).toEqual({ wheat: 3, coin: 1 });
     expect(JSON.stringify(otherView)).not.toContain('"wood":2');
+  });
+
+  it('shows each seat the length of its longest road', () => {
+    const state = makeBusyTable();
+    const firstEdges = state.board.vertices[0]?.edges ?? [];
+    const roads = firstEdges.slice(0, 2).map((edge) => ({ edge, seat: 1 }));
+    const view = buildSeatView({ ...state, roads }, { kind: 'spectator' });
+    expect(view.seats.map((current) => current.roadLength)).toEqual([0, 2, 0, 0]);
   });
 
   it('never counts hidden victory point cards in a seat public points', () => {

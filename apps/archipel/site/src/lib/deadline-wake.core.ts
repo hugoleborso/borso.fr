@@ -1,6 +1,7 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Deadline } from '@domain/game-state.types';
-import type { TableSeat } from '@domain/views/live-message.types';
+import { type ControlledTable, listTakeoverDeadlines } from '@domain/rules/deadline.core';
+import type { SeatAbsence, TableSeat } from '@domain/views/live-message.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 
 export const WAKE_STAGGER_MILLISECONDS = 1_500;
@@ -11,6 +12,8 @@ export interface WakeInput {
   readonly viewer: Viewer;
   readonly connectedSeats: readonly SeatIndex[];
   readonly table: readonly TableSeat[];
+  readonly controls: ControlledTable;
+  readonly absences: readonly SeatAbsence[];
 }
 
 export interface WakePlan {
@@ -45,7 +48,10 @@ export function selectWakeRank(input: WakeInput): number {
 
 // @FollowsBlueprint core-decision
 export function planWake(input: WakeInput): WakePlan | null {
-  const deadline = selectEarliestDeadline(input.deadlines);
+  const deadline = selectEarliestDeadline([
+    ...input.deadlines,
+    ...listTakeoverDeadlines(input.controls, input.absences),
+  ]);
   if (deadline === null) return null;
   const dueAt = Date.parse(deadline.at);
   return {

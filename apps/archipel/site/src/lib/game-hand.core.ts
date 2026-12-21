@@ -4,6 +4,7 @@ import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { DevelopmentCardKind, PendingDecision, TradeOffer } from '@domain/game-state.types';
 import { countCards, HAND_CARDS } from '@domain/rules/hand.core';
+import { computeTradeRates } from '@domain/rules/trade-rate.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import {
@@ -15,7 +16,7 @@ import {
   type TradeMoment,
 } from './game-screen.core';
 import { BUILD_ACTIONS, type BuildChoice } from './build-choices.core';
-import { isDraftStarted, readBankRate, type TradeDraft } from './trade-draft.core';
+import { isDraftStarted, type TradeDraft } from './trade-draft.core';
 const YEAR_OF_PLENTY_PICKS = 2;
 
 export interface HandCardState {
@@ -41,14 +42,23 @@ export function selectCardConcept(card: HandCard): IconConcept {
   return CARD_CONCEPTS[card];
 }
 
+function readOwnTurnRates(view: SeatView): Readonly<Record<HandCard, number>> | null {
+  const own = selectOwnSeat(view);
+  // Stryker disable next-line ConditionalExpression: equivalent, a spectator is never on its own turn, so its rates stay null either way.
+  if (own === null) return null;
+  const isOwnTurn = isOfferable(view) || view.turn?.seat === own;
+  return isOwnTurn ? computeTradeRates(view, own) : null;
+}
+
 export function projectHandCards(view: SeatView, draft: TradeDraft): HandCardState[] {
   const hand = view.ownHand?.hand ?? {};
   const cards = view.cities === null ? RESOURCES : HAND_CARDS;
+  const rates = readOwnTurnRates(view);
   return cards.map((card) => ({
     card,
     count: hand[card] ?? 0,
     lifted: draft.give[card] ?? 0,
-    rate: readBankRate(card, view.legalActions),
+    rate: rates?.[card] ?? null,
   }));
 }
 

@@ -8,6 +8,11 @@ export function secondsUntil(deadline: string | null, now: number): number | nul
   return Math.max(0, Math.ceil((Date.parse(deadline) - now) / MILLISECONDS_PER_SECOND));
 }
 
+export function secondsSince(since: string | null, now: number): number | null {
+  if (since === null) return null;
+  return Math.max(0, Math.floor((now - Date.parse(since)) / MILLISECONDS_PER_SECOND));
+}
+
 export function formatClock(seconds: number | null): string | null {
   if (seconds === null) return null;
   const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);

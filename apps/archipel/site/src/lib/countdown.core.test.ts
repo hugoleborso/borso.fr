@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClock, secondsUntil } from './countdown.core';
+import { formatClock, secondsSince, secondsUntil } from './countdown.core';
 
 const NOW = Date.parse('2026-12-20T10:00:00.000Z');
 
@@ -26,5 +26,13 @@ describe('formatClock', () => {
   it('writes minutes and two-digit seconds', () => {
     expect(formatClock(65)).toBe('1:05');
     expect(formatClock(9)).toBe('0:09');
+  });
+});
+
+describe('secondsSince', () => {
+  it('counts the whole seconds since a moment, never below zero, and null without one', () => {
+    expect(secondsSince('2026-12-20T09:59:58.700Z', NOW)).toBe(1);
+    expect(secondsSince('2026-12-20T10:00:05.000Z', NOW)).toBe(0);
+    expect(secondsSince(null, NOW)).toBeNull();
   });
 });

@@ -22,6 +22,7 @@ export interface PanelState {
   readonly handCount: number;
   readonly developmentCardCount: number;
   readonly playedKnights: number;
+  readonly roadLength: number;
   readonly supply: Supply;
   readonly isActive: boolean;
   readonly isAwaited: boolean;
@@ -98,6 +99,7 @@ export function projectPanels(cache: GameCache): PanelState[] {
       handCount: seat.handCount,
       developmentCardCount: seat.developmentCardCount,
       playedKnights: seat.playedKnights,
+      roadLength: seat.roadLength,
       supply: seat.supply,
       isActive: seat.seat === active,
       isAwaited: isAwaitedBy(view.pending, seat.seat),

@@ -50,6 +50,7 @@ export function makeFixtureCache(change: Partial<GameCache> = {}, seat: SeatInde
     connectedSeats: [0, 1],
     absences: [],
     spectatorCount: 0,
+    harvest: null,
     ...change,
   };
 }

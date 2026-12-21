@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS, measureDistance } from './board-geometry.core';
 import {
   boxCoin,
+  encloseBoxes,
   isOverlapping,
   isTagInside,
   isSamePoint,
@@ -112,6 +113,7 @@ describe('tag boxes', () => {
   it('keeps a box that touches the frame inside it, and not one that crosses it', () => {
     expect(isTagInside({ centre: { x: 0, y: 0.5 }, width: 2, height: 1 }, frame)).toBe(true);
     expect(isTagInside({ centre: { x: 0.1, y: 0.5 }, width: 2, height: 1 }, frame)).toBe(false);
+    expect(isTagInside({ centre: { x: -0.1, y: 0.5 }, width: 2, height: 1 }, frame)).toBe(false);
     expect(isTagInside({ centre: { x: 0, y: 0.9 }, width: 1, height: 0.4 }, frame)).toBe(false);
     expect(isTagInside({ centre: { x: 0, y: 0.1 }, width: 1, height: 0.4 }, frame)).toBe(false);
   });
@@ -303,6 +305,54 @@ describe('layOutBoard', () => {
       );
       expect(clashes).toEqual([]);
     }
+  });
+
+  it('grows the frame around every port coin and tag so the frame never cuts one', () => {
+    for (const seatCount of [4, 6] as const) {
+      const layout = layOutBoard(makeBoard(seatCount, []), { drawsSea: false, busyVertices: [] });
+      const inner = {
+        left: layout.bounds.left + PORT_COIN_RADIUS / 2,
+        top: layout.bounds.top + PORT_COIN_RADIUS / 2,
+        width: layout.bounds.width - PORT_COIN_RADIUS,
+        height: layout.bounds.height - PORT_COIN_RADIUS,
+      };
+      const clearance = 0.15 * HEX_RADIUS;
+      const boxes = layout.ports.flatMap((port) => [
+        boxCoin(port.coin),
+        { centre: port.tag, width: measurePortTagWidth(port.trade), height: PORT_TAG_HEIGHT },
+      ]);
+      const outermostTop = Math.min(...boxes.map((one) => one.centre.y - one.height / 2));
+      expect(layout.bounds.top).toBeCloseTo(outermostTop - clearance, PRECISION);
+      for (const port of layout.ports) {
+        expect(isTagInside(boxCoin(port.coin), inner)).toBe(true);
+        const tag = {
+          centre: port.tag,
+          width: measurePortTagWidth(port.trade),
+          height: PORT_TAG_HEIGHT,
+        };
+        expect(isTagInside(tag, inner)).toBe(true);
+      }
+    }
+  });
+
+  it('encloses boxes beyond the bounds with a clearance and keeps bounds that already hold them', () => {
+    const bounds = { left: 0, top: 0, width: 4, height: 4 };
+    const outside = { centre: { x: 4, y: -0.5 }, width: 2, height: 2 };
+    expect(encloseBoxes(bounds, [outside], 0.5)).toEqual({
+      left: 0,
+      top: -2,
+      width: 5.5,
+      height: 6,
+    });
+    const leftAndBelow = { centre: { x: -1, y: 5 }, width: 2, height: 2 };
+    expect(encloseBoxes(bounds, [leftAndBelow], 0.5)).toEqual({
+      left: -2.5,
+      top: 0,
+      width: 6.5,
+      height: 6.5,
+    });
+    const within = { centre: { x: 2, y: 2 }, width: 1, height: 1 };
+    expect(encloseBoxes(bounds, [within], 0.5)).toEqual(bounds);
   });
 
   it('points each port out to its sea tile and keeps the land centres for the tags', () => {

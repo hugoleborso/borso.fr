@@ -1,6 +1,7 @@
-import type { HandCard, PortTrade, Resource } from '../board/board.types';
+import type { HandCard, Port, PortTrade, Resource } from '../board/board.types';
+import type { ImprovementTrack } from '../cities/cities.types';
 import type { SeatIndex } from '../game-settings.types';
-import type { GameState } from '../game-state.types';
+import type { Building } from '../game-state.types';
 
 export const BANK_RATE = 4;
 export const GENERIC_PORT_RATE = 3;
@@ -10,7 +11,18 @@ export const TRADE_HOUSE_COMMODITY_RATE = 2;
 
 export type TradeRates = Readonly<Record<HandCard, number>>;
 
-function computeCommodityRate(state: GameState, seat: SeatIndex, baseRate: number): number {
+export interface RateSource {
+  readonly board: { readonly ports: readonly Port[] };
+  readonly buildings: readonly Building[];
+  readonly cities: {
+    readonly seats: readonly {
+      readonly seat: SeatIndex;
+      readonly improvements: Readonly<Record<ImprovementTrack, number>>;
+    }[];
+  } | null;
+}
+
+function computeCommodityRate(state: RateSource, seat: SeatIndex, baseRate: number): number {
   const tradeLevel =
     state.cities?.seats.find((current) => current.seat === seat)?.improvements.trade ?? 0;
   return tradeLevel >= TRADE_HOUSE_LEVEL ? TRADE_HOUSE_COMMODITY_RATE : baseRate;
@@ -21,7 +33,7 @@ function keyOfPortTrade(trade: PortTrade): Resource | 'generic' {
 }
 
 // @FollowsBlueprint core-lookup-table
-export function computeTradeRates(state: GameState, seat: SeatIndex): TradeRates {
+export function computeTradeRates(state: RateSource, seat: SeatIndex): TradeRates {
   const ownVertices = new Set(
     state.buildings.filter((building) => building.seat === seat).map((building) => building.vertex),
   );

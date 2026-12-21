@@ -36,6 +36,7 @@ export interface SeatPublicState {
   readonly handCount: number;
   readonly developmentCardCount: number;
   readonly playedKnights: number;
+  readonly roadLength: number;
   readonly supply: Supply;
   readonly publicVictoryPoints: number;
 }

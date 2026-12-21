@@ -1,8 +1,12 @@
 import type { ActionRecord } from '@domain/action.types';
+import type { DicePair, DieFace } from '@domain/dice.types';
+import { listHarvest } from '@domain/rules/production.core';
+import { readNumberToken } from '@domain/board/coast.core';
 import { describe, expect, it } from 'vitest';
 import type { GameAnswer } from './api.client';
 import {
   appendRecords,
+  measureRollHarvest,
   parseLiveMessage,
   receiveAnswer,
   receiveLiveMessage,
@@ -244,5 +248,73 @@ describe('appendRecords', () => {
     expect(
       receiveLiveMessage(cache, { kind: 'view', view, records: [recordAt(2)] }).log,
     ).toHaveLength(2);
+  });
+});
+
+function rollAt(revision: number, dice: DicePair): ActionRecord {
+  return { ...recordAt(revision), actor: { kind: 'seat', seat: 1 }, outcome: { dice } };
+}
+
+const PLAIN = makeFixtureView();
+const FACES: readonly DieFace[] = [1, 2, 3, 4, 5, 6];
+const ROLLED_TILE = PLAIN.board.tiles.find((tile) =>
+  FACES.some((face) => readNumberToken(tile.face) === face + 1),
+);
+const SECOND_DIE =
+  FACES.find(
+    (face) => ROLLED_TILE !== undefined && readNumberToken(ROLLED_TILE.face) === face + 1,
+  ) ?? 1;
+const CORNERS = PLAIN.board.vertices.filter((vertex) =>
+  vertex.tiles.includes(ROLLED_TILE?.id ?? -1),
+);
+const BEFORE = makeFixtureView({
+  buildings: CORNERS.slice(0, 2).map((vertex, index) => ({
+    vertex: vertex.id,
+    seat: index + 1,
+    kind: 'settlement',
+  })),
+});
+const PRODUCING_DICE: DicePair = [1, SECOND_DIE];
+
+describe('measureRollHarvest', () => {
+  it('lists what each seat got from the roll that made the next revision', () => {
+    const after = makeFixtureView({ revision: BEFORE.revision + 1 });
+    const harvest = measureRollHarvest(BEFORE, after, [rollAt(after.revision, PRODUCING_DICE)]);
+    const gains = listHarvest(BEFORE, PRODUCING_DICE[0] + PRODUCING_DICE[1]);
+    expect(gains.length).toBeGreaterThan(1);
+    expect(harvest).toEqual({ revision: after.revision, gains });
+  });
+
+  it('lists nothing after a skipped revision or a record that rolled no dice', () => {
+    const later = makeFixtureView({ revision: BEFORE.revision + 2 });
+    expect(measureRollHarvest(BEFORE, later, [rollAt(later.revision, PRODUCING_DICE)])).toBeNull();
+    const next = makeFixtureView({ revision: BEFORE.revision + 1 });
+    expect(measureRollHarvest(BEFORE, next, [recordAt(next.revision)])).toBeNull();
+    expect(measureRollHarvest(BEFORE, next, [rollAt(BEFORE.revision, PRODUCING_DICE)])).toBeNull();
+  });
+
+  it('keeps the last harvest through the views that follow, and starts an empty cache with none', () => {
+    const cache = makeFixtureCache();
+    const rolled = makeFixtureView({ revision: cache.view.revision + 1 });
+    const harvested = receiveLiveMessage(cache, {
+      kind: 'view',
+      view: rolled,
+      records: [rollAt(rolled.revision, PRODUCING_DICE)],
+    });
+    expect(harvested.harvest?.revision).toBe(rolled.revision);
+    const built = makeFixtureView({ revision: rolled.revision + 1 });
+    const later = receiveLiveMessage(harvested, { kind: 'view', view: built, records: [] });
+    expect(later.harvest).toBe(harvested.harvest);
+    const answered = receiveAnswer(harvested, {
+      code: cache.code,
+      status: 'live',
+      hostSeat: 0,
+      rematchCode: null,
+      table: FIXTURE_TABLE,
+      view: rolled,
+      log: [],
+    });
+    expect(answered.harvest).toBe(harvested.harvest);
+    expect(receiveAnswer(undefined, makeAnswer(1)).harvest).toBeNull();
   });
 });

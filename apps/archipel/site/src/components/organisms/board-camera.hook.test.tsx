@@ -9,6 +9,7 @@ import {
   frameWholeBoard,
   readVisibleBox,
   readWheelFactor,
+  settleCamera,
   zoomAround,
 } from './board-camera.core';
 import { type BoardTap, useBoardCamera } from './board-camera.hook';
@@ -26,6 +27,7 @@ const boundsSchema = z.object({
   height: z.number(),
 });
 const BOUNDS: Bounds = { left: 0, top: 0, width: 100, height: 100 };
+const LAND: Point = { x: 40, y: 60 };
 const VIEWPORT = { left: 10, top: 20, width: 200, height: 200 };
 const WHEEL_DELTA = -400;
 const captured: number[] = [];
@@ -44,9 +46,21 @@ beforeAll(() => {
   Element.prototype.setPointerCapture = recordPointerCapture;
 });
 
-function CameraProbe({ onTap }: { readonly onTap: (tap: BoardTap) => void }) {
-  const { visible, gestureHandlers } = useBoardCamera(BOUNDS, onTap);
-  return <svg role="group" data-visible={JSON.stringify(visible)} {...gestureHandlers} />;
+interface ProbeProps {
+  readonly onTap: (tap: BoardTap) => void;
+  readonly isMeasured: boolean;
+}
+
+function CameraProbe({ onTap, isMeasured }: ProbeProps) {
+  const { visible, gestureHandlers, measureRef } = useBoardCamera(BOUNDS, LAND, onTap);
+  return (
+    <svg
+      role="group"
+      data-visible={JSON.stringify(visible)}
+      ref={isMeasured ? measureRef : undefined}
+      {...gestureHandlers}
+    />
+  );
 }
 
 const stage: { root: Root | null; container: HTMLDivElement | null } = {
@@ -79,12 +93,31 @@ function turnWheel(client: Point): void {
   });
 }
 
-function renderProbe(): ReturnType<typeof vi.fn<(tap: BoardTap) => void>> {
+function renderProbe(isMeasured = false): ReturnType<typeof vi.fn<(tap: BoardTap) => void>> {
   const onTap = vi.fn<(tap: BoardTap) => void>();
   act(() => {
-    stage.root?.render(<CameraProbe onTap={onTap} />);
+    stage.root?.render(<CameraProbe onTap={onTap} isMeasured={isMeasured} />);
   });
   return onTap;
+}
+
+const observed: { resize: (() => void) | null; disconnected: number } = {
+  resize: null,
+  disconnected: 0,
+};
+
+class RecordingResizeObserver {
+  constructor(callback: () => void) {
+    observed.resize = callback;
+  }
+
+  observe(): void {
+    return undefined;
+  }
+
+  disconnect(): void {
+    observed.disconnected += 1;
+  }
 }
 
 // @FollowsBlueprint test-hook-probe
@@ -100,6 +133,8 @@ describe('useBoardCamera', () => {
   afterEach(() => {
     act(() => stage.root?.unmount());
     stage.container?.remove();
+    Element.prototype.getBoundingClientRect = measureLaidOutBoard;
+    vi.unstubAllGlobals();
   });
 
   it('frames the whole board first, and reports a tap with where it fell, the box and the viewport', () => {
@@ -119,12 +154,10 @@ describe('useBoardCamera', () => {
     const onTap = renderProbe();
     const focus = { x: 60, y: 70 };
     turnWheel(focus);
-    const zoomed = zoomAround(
-      frameWholeBoard(BOUNDS),
-      BOUNDS,
-      clientToBoard(focus, BOUNDS, VIEWPORT),
-      readWheelFactor(WHEEL_DELTA),
-    );
+    const zoomed = zoomAround(frameWholeBoard(BOUNDS), BOUNDS, VIEWPORT, {
+      focus: clientToBoard(focus, BOUNDS, VIEWPORT),
+      factor: readWheelFactor(WHEEL_DELTA),
+    });
     expect(readVisible()).toStrictEqual(readVisibleBox(zoomed, BOUNDS));
     dispatchPointer('pointerdown', { x: 100, y: 100 });
     dispatchPointer('pointermove', { x: 130, y: 90 });
@@ -136,6 +169,30 @@ describe('useBoardCamera', () => {
     expect(readVisible()).toStrictEqual(readVisibleBox(panned, BOUNDS));
     expect(readVisible()).not.toStrictEqual(readVisibleBox(zoomed, BOUNDS));
     expect(onTap).not.toHaveBeenCalled();
+  });
+
+  it('opens on the legible view of the land once it measures the board', () => {
+    renderProbe(true);
+    expect(readVisible()).toStrictEqual(
+      readVisibleBox(settleCamera(null, BOUNDS, LAND, VIEWPORT), BOUNDS),
+    );
+    expect(readVisible()).not.toStrictEqual(BOUNDS);
+  });
+
+  it('measures the board again when it resizes, and stops watching it once gone', () => {
+    vi.stubGlobal('ResizeObserver', RecordingResizeObserver);
+    observed.disconnected = 0;
+    renderProbe(true);
+    const before = readVisible();
+    const wide = { left: 0, top: 0, width: 4000, height: 4000 };
+    Element.prototype.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, ...wide });
+    act(() => observed.resize?.());
+    expect(readVisible()).toStrictEqual(
+      readVisibleBox(settleCamera(null, BOUNDS, LAND, wide), BOUNDS),
+    );
+    expect(readVisible()).not.toStrictEqual(before);
+    act(() => stage.root?.render(<svg />));
+    expect(observed.disconnected).toBe(1);
   });
 
   it('forgets a cancelled touch, so the next single touch is a tap again', () => {

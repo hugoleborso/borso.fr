@@ -3,7 +3,7 @@ import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import i18next from 'i18next';
 import { act, type ComponentProps, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameBottomRow } from './GameBottomRow';
 
 declare global {
@@ -104,6 +104,10 @@ function rowProps(
 
 // @FollowsBlueprint test-component-render
 describe('GameBottomRow', () => {
+  beforeAll(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
   it('chooses an affordable build and opens the own seat', () => {
     const props = rowProps({ chosenBuild: 'road' });
     mount(<GameBottomRow {...props} />);
@@ -111,7 +115,7 @@ describe('GameBottomRow', () => {
     expect(getButton(translate('build.road')).getAttribute('aria-pressed')).toBe('true');
     press(translate('build.road'));
     expect(props.onChooseBuild).toHaveBeenCalledWith(ROAD_TILE);
-    press(translate('panel.own', { points: 2, cards: 5 }));
+    press('Moi, 2 points, 5 cartes');
     expect(props.onOpenOwnSeat).toHaveBeenCalledOnce();
   });
 

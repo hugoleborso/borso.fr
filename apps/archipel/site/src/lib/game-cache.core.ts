@@ -8,6 +8,8 @@ import {
   type TableSeat,
 } from '@domain/views/live-message.types';
 import type { SeatView } from '@domain/views/seat-view.types';
+import { sumDice } from '@domain/rules/dice.core';
+import { listHarvest, type SeatHarvest } from '@domain/rules/production.core';
 import { z } from 'zod';
 import type { GameAnswer } from './api.client';
 
@@ -22,6 +24,12 @@ export interface GameCache {
   readonly connectedSeats: readonly SeatIndex[];
   readonly absences: readonly SeatAbsence[];
   readonly spectatorCount: number;
+  readonly harvest: RollHarvest | null;
+}
+
+export interface RollHarvest {
+  readonly revision: number;
+  readonly gains: readonly SeatHarvest[];
 }
 
 function isObject(value: unknown): value is object {
@@ -54,6 +62,26 @@ function isAtLeastAsNew(cached: SeatView, incoming: SeatView): boolean {
   return incoming.revision >= cached.revision;
 }
 
+export function measureRollHarvest(
+  before: SeatView,
+  after: SeatView,
+  records: readonly ActionRecord[],
+): RollHarvest | null {
+  if (after.revision !== before.revision + 1) return null;
+  const record = records.find((candidate) => candidate.revision === after.revision);
+  const dice = record?.outcome?.dice;
+  if (dice === undefined) return null;
+  return { revision: after.revision, gains: listHarvest(before, sumDice(dice)) };
+}
+
+function keepHarvest(
+  cache: GameCache,
+  view: SeatView,
+  records: readonly ActionRecord[],
+): RollHarvest | null {
+  return measureRollHarvest(cache.view, view, records) ?? cache.harvest;
+}
+
 // @FollowsBlueprint core-newest-view-wins
 export function receiveAnswer(cache: GameCache | undefined, answer: GameAnswer): GameCache {
   if (cache !== undefined && !isAtLeastAsNew(cache.view, answer.view)) return cache;
@@ -68,6 +96,7 @@ export function receiveAnswer(cache: GameCache | undefined, answer: GameAnswer):
     connectedSeats: answer.view.connectedSeats,
     absences: cache?.absences ?? [],
     spectatorCount: cache?.spectatorCount ?? 0,
+    harvest: cache === undefined ? null : keepHarvest(cache, answer.view, answer.log),
   };
 }
 
@@ -93,6 +122,7 @@ function receiveView(
     log: appendRecords(cache.log, records),
     status: selectStatus(view.phase),
     connectedSeats: view.connectedSeats,
+    harvest: keepHarvest(cache, view, records),
   };
 }
 

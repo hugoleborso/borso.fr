@@ -110,6 +110,12 @@ function activateFirstTarget(label: string): void {
   });
 }
 
+function isOffered(): boolean {
+  return (
+    document.querySelector(`[role=dialog][aria-label="${translate('resume.title')}"]`) !== null
+  );
+}
+
 // @FollowsBlueprint test-component-render
 describe('GameScreen', () => {
   afterEach(() => {
@@ -150,6 +156,59 @@ describe('GameScreen', () => {
     expect(findLabelled(i18next.t('title', { ns: 'log' }))).not.toBeNull();
     press(translate('development.title'));
     expect(document.querySelectorAll('[role=dialog]').length).toBeGreaterThan(0);
+  });
+
+  it('draws a received classic offer once, with accept enabled only when it is legal', () => {
+    const offer = {
+      id: 4,
+      from: 1,
+      give: { wood: 1 },
+      receive: { ore: 1 },
+      recipients: [0],
+      answers: [],
+      expiresAt: null,
+    };
+    const refuse = { type: 'answer-trade', offer: 4, answer: { kind: 'refuse' } } as const;
+    const view = makeFixtureView({ phase: 'main', trades: [offer], legalActions: [refuse] });
+    mount(withQueries(<GameScreen cache={makeFixtureCache({ view })} token="seat-token" />));
+    const accepts = [...document.querySelectorAll('button')].filter(
+      (button) => button.getAttribute('aria-label') === translate('trade.accept'),
+    );
+    expect(accepts).toHaveLength(1);
+    expect(accepts[0]?.disabled).toBe(true);
+    expect(document.querySelectorAll('[data-testid=trade-tray]')).toHaveLength(1);
+  });
+
+  it('offers the seat back after each takeover, even once a former offer was dismissed', () => {
+    const plain = makeFixtureView({ phase: 'main' });
+    const takenOver = makeFixtureView({
+      phase: 'main',
+      seats: plain.seats.map((seat) =>
+        seat.seat === 0
+          ? {
+              ...seat,
+              controller: {
+                kind: 'taken-over',
+                reason: 'absent',
+                since: '2026-12-21T10:00:00.000Z',
+              },
+            }
+          : seat,
+      ),
+    });
+    mount(
+      withQueries(<GameScreen cache={makeFixtureCache({ view: takenOver })} token="seat-token" />),
+    );
+    expect(isOffered()).toBe(true);
+    act(() => {
+      findLabelled(translate('resume.title'))?.click();
+    });
+    expect(isOffered()).toBe(false);
+    mount(withQueries(<GameScreen cache={makeFixtureCache({ view: plain })} token="seat-token" />));
+    mount(
+      withQueries(<GameScreen cache={makeFixtureCache({ view: takenOver })} token="seat-token" />),
+    );
+    expect(isOffered()).toBe(true);
   });
 
   it('shows a spectator every seat and no hand', () => {

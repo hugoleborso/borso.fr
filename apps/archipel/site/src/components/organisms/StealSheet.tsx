@@ -40,7 +40,10 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
             <button
               key={victim.seat}
               type="button"
-              aria-label={t('steal.from', { name: nameOf(victim.seat), cards: victim.handCount })}
+              aria-label={t('steal.from', {
+                name: nameOf(victim.seat),
+                cards: t('panel.cards', { count: victim.handCount }),
+              })}
               onClick={() => onSteal(victim.seat)}
               className="pressable bg-parchment rounded-panel shadow-panel flex min-h-40 flex-col items-center gap-2 overflow-hidden border-t-4 p-2"
               style={{ borderTopColor: paint.body }}

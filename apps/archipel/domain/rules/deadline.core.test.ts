@@ -3,8 +3,11 @@ import {
   addSeconds,
   BUILD_WINDOW_SECONDS,
   clearBuildWindowDeadline,
+  type ControlledTable,
+  listTakeoverDeadlines,
   scheduleBuildWindow,
   scheduleTurnTimer,
+  TAKEOVER_GRACE_MILLISECONDS,
 } from './deadline.core';
 import { makeLobby, MOMENT } from './game-fixture.test-utils';
 
@@ -46,5 +49,32 @@ describe('deadlines', () => {
     expect(clearBuildWindowDeadline(window).deadlines).toEqual([
       { kind: 'bot-due', seat: 2, at: MOMENT },
     ]);
+  });
+});
+
+describe('listTakeoverDeadlines', () => {
+  const TABLE: ControlledTable = {
+    phase: 'main',
+    seats: [
+      { seat: 0, controller: { kind: 'human' } },
+      { seat: 1, controller: { kind: 'taken-over', reason: 'absent', since: MOMENT } },
+    ],
+  };
+  const ABSENCES = [
+    { seat: 0, since: MOMENT },
+    { seat: 1, since: MOMENT },
+    { seat: 4, since: MOMENT },
+  ];
+
+  it('falls due one grace delay after a human seat left, for that seat alone', () => {
+    expect(listTakeoverDeadlines(TABLE, ABSENCES)).toEqual([
+      { kind: 'takeover', seat: 0, at: '2026-12-20T10:00:30.000Z' },
+    ]);
+    expect(TAKEOVER_GRACE_MILLISECONDS).toBe(30_000);
+  });
+
+  it('lists none in the lobby or once the game is over', () => {
+    expect(listTakeoverDeadlines({ ...TABLE, phase: 'lobby' }, ABSENCES)).toEqual([]);
+    expect(listTakeoverDeadlines({ ...TABLE, phase: 'finished' }, ABSENCES)).toEqual([]);
   });
 });

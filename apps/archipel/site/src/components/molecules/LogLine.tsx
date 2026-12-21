@@ -2,6 +2,7 @@ import { clsx } from 'clsx';
 import type { PlayerColour } from '@domain/game-settings.types';
 import { CardFace } from '@site/components/atoms/CardFace';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { selectCardConcept } from '@site/lib/game-hand.core';
 import { listShownCards, type LogPart } from '@site/lib/log-entries.core';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { DiceFaces } from './DiceFaces';
@@ -39,6 +40,26 @@ function renderPart(part: LogPart, seatOf: LogLineProps['seatOf']) {
     return <DiceFaces dice={part.dice} size={16} label={String(part.dice[0] + part.dice[1])} />;
   if (part.kind === 'swap') return <GameIcon concept="action.trade-with-bank" size={14} />;
   if (part.kind === 'seat') return renderSeatName(seatOf(part.seat));
+  if (part.kind === 'gain') {
+    return (
+      <span
+        className={clsx('inline-flex min-w-0 items-center gap-1', {
+          'border-parchment-edge ml-1 border-l pl-2': part.seat !== null,
+        })}
+        data-testid="log-gain"
+      >
+        {part.seat === null ? null : renderSeatName(seatOf(part.seat))}
+        {part.cards.map((gained) => (
+          <span key={gained.card} className="inline-flex shrink-0 items-center gap-0.5">
+            <CardFace colour={gained.card} className="h-5 w-4">
+              <GameIcon concept={selectCardConcept(gained.card)} size={11} />
+            </CardFace>
+            <span className="text-sm">+{gained.count}</span>
+          </span>
+        ))}
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-0.5">
       {listShownCards(part.cards).map((shown) => (

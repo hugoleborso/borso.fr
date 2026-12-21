@@ -30,6 +30,7 @@ export function selectRushCorner(view: SeatView): CornerAction | null {
 
 export function listIncomingOffers(view: SeatView): TradeOffer[] {
   const own = selectOwnSeat(view);
+  if (view.rush === null) return [];
   return view.trades.filter(
     (offer) =>
       offer.recipients.some((seat) => seat === own) &&

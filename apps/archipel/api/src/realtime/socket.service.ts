@@ -1,5 +1,4 @@
 import { findSocketSubject } from '../games/games.service';
-import { resumeReturningSeat } from '../play/play.service';
 import { broadcastPresence, enterConnection, leaveConnection } from './realtime.service';
 import {
   type ClosingRoute,
@@ -31,7 +30,6 @@ export async function openConnection(route: OpeningRoute, now: Date): Promise<So
     seatIndex: subject.seatIndex,
     connectedAt: now,
   });
-  if (subject.seatIndex !== null) await resumeReturningSeat(subject.code, subject.seatIndex, now);
   await broadcastPresence(subject.code);
   return { statusCode: ACCEPTED };
 }

@@ -31,14 +31,16 @@ export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentP
       )}
     >
       <span
-        className="flex h-6 items-center gap-1 px-1.5 text-sm leading-none"
+        className="flex h-6 items-center gap-0.5 px-1 text-sm leading-none"
         style={{ backgroundColor: paint.body, color: paint.ink }}
       >
-        {panel.botLevel === null ? null : <GameIcon concept="marker.bot" size={14} />}
+        {panel.botLevel === null ? null : (
+          <GameIcon concept="marker.bot" size={14} className="shrink-0" />
+        )}
         <span className="min-w-0 flex-1 truncate">{shortenNickname(name)}</span>
         {status === null ? null : (
-          <span className="bg-parchment-light text-ink inline-flex h-5 w-5 items-center justify-center rounded-full">
-            <GameIcon concept={status} size={13} />
+          <span className="bg-parchment-light text-ink inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full">
+            <GameIcon concept={status} size={11} />
           </span>
         )}
       </span>

@@ -21,9 +21,13 @@ Held by: `play.controller.test.ts` › has a bot answer a trade offered to it
 
 ## Takeover
 
-- An absent human seat is played by an Amateur bot once the grace delay has run, and is given
-  back when its phone connects again.
-Held by: `api/src/realtime/socket.service.test.ts` › lets an Amateur play an absent seat after the grace delay and gives the seat back on return
+- An absent human seat is played by an Amateur bot once the grace delay has run, and stays
+  the bot's after its phone connects again, until its player taps to take it back.
+Held by: `api/src/realtime/socket.service.test.ts` › lets an Amateur play an absent seat after the grace delay and gives it back on the tap after return
+
+- A phone pushed only the absence of a seat still wakes the server when that seat's grace
+  delay runs out.
+Held by: `site/src/lib/live-game.hook.test.tsx` › wakes the server when the grace delay of an absent seat runs out, with no new view pushed
 
 - A taken-over seat is given back on the resume route or by its next action, before the action.
 Held by: `play.controller.test.ts` › gives a taken-over seat back on the resume route or on its next action

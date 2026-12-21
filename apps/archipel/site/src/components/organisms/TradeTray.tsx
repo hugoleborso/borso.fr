@@ -14,6 +14,7 @@ interface TradeTrayProps {
   readonly aside?: ReactNode;
   readonly accent?: string;
   readonly offered?: readonly HandCard[];
+  readonly party?: ReactNode;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -25,6 +26,7 @@ export function TradeTray({
   aside,
   accent,
   offered,
+  party,
 }: TradeTrayProps) {
   const { t } = useTranslation('game');
   const givenCards = listTrayCards(given, false);
@@ -50,6 +52,7 @@ export function TradeTray({
               />
             </span>
           ))}
+          {party}
         </div>
         <div className="flex min-h-10 items-center gap-1.5" aria-label={t('trade.give')}>
           <GameIcon concept="action.give-cards" size={20} className="text-no shrink-0" />
@@ -64,10 +67,13 @@ export function TradeTray({
               />
             </span>
           ))}
-          <span
-            className="border-parchment-edge/50 rounded-card h-10 w-9 shrink-0 border-2 border-dashed"
-            aria-hidden="true"
-          />
+          {onDropGiven === undefined ? null : (
+            <span
+              className="border-parchment-edge/50 rounded-card h-10 w-9 shrink-0 border-2 border-dashed"
+              aria-hidden="true"
+              data-testid="drop-slot"
+            />
+          )}
         </div>
       </div>
       {aside}

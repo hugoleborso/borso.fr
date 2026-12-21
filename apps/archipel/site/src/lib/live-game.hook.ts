@@ -57,6 +57,8 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
         viewer: cache.view.viewer,
         connectedSeats: cache.connectedSeats,
         table: cache.table,
+        controls: cache.view,
+        absences: cache.absences,
       });
       if (plan === null || !shouldWake(plan.key, firedWakeKey)) return;
       wakeTimer = setTimeout(

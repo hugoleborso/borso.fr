@@ -4,7 +4,7 @@ import { projectPanels } from '@site/lib/game-screen.core';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpponentStrip } from './OpponentStrip';
 
 declare global {
@@ -61,13 +61,17 @@ function labelOf(seat: number): string {
   const panel = PANELS.find((candidate) => candidate.seat === seat);
   return translate('panel.label', {
     name: nameOf(seat),
-    points: panel?.points,
-    cards: panel?.handCount,
+    points: translate('panel.points', { count: panel?.points }),
+    cards: translate('panel.cards', { count: panel?.handCount }),
   });
 }
 
 // @FollowsBlueprint test-component-render
 describe('OpponentStrip', () => {
+  beforeAll(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
   it('shows each opponent at rest and toggles the tapped one', () => {
     const onToggle = vi.fn();
     mount(
@@ -84,6 +88,36 @@ describe('OpponentStrip', () => {
     press(labelOf(3));
     expect(onToggle).toHaveBeenCalledWith(3);
     expect(document.querySelector('.animate-pop')).toBeNull();
+  });
+
+  it('names a single point or card in the singular and more in the plural', () => {
+    const [first] = PANELS;
+    if (first === undefined) throw new Error('no panel');
+    const panels = [
+      { ...first, seat: 1, points: 1, handCount: 1 },
+      { ...first, seat: 3, points: 2, handCount: 0 },
+    ];
+    mount(
+      <OpponentStrip
+        panels={panels}
+        nameOf={nameOf}
+        openSeat={null}
+        onToggle={vi.fn()}
+        isSpectating={false}
+      />,
+    );
+    const labels = [...document.querySelectorAll('button')].map((button) =>
+      button.getAttribute('aria-label'),
+    );
+    expect(labels).toEqual(['Hugo, 1 point, 1 carte', 'Inès, 2 points, 0 carte']);
+    const english = i18next.getFixedT('en', 'game');
+    expect(
+      english('panel.label', {
+        name: 'Hugo',
+        points: english('panel.points', { count: 1 }),
+        cards: english('panel.cards', { count: 0 }),
+      }),
+    ).toBe('Hugo, 1 point, 0 cards');
   });
 
   it('opens the detail of the open seat under the strip', () => {

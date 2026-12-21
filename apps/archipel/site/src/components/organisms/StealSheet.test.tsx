@@ -64,7 +64,12 @@ describe('StealSheet', () => {
     const victims = PANELS.filter((panel) => panel.seat === 1 || panel.seat === 3);
     mount(<StealSheet victims={victims} nameOf={nameOf} onSteal={onSteal} />);
     expect(document.querySelectorAll('section button')).toHaveLength(2);
-    press(translate('steal.from', { name: 'Inès', cards: victims[1]?.handCount }));
+    press(
+      translate('steal.from', {
+        name: 'Inès',
+        cards: translate('panel.cards', { count: victims[1]?.handCount }),
+      }),
+    );
     expect(onSteal).toHaveBeenCalledWith(3);
   });
 });

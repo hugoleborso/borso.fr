@@ -27,6 +27,7 @@ interface GameDockProps {
   readonly latest: LogEntry | null;
   readonly shakeKey: number;
   readonly isSending: boolean;
+  readonly canAccept: boolean;
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;
   readonly sentenceOf: (entry: LogEntry) => string;
   readonly onCycleReceived: (card: HandCard) => void;
@@ -93,19 +94,22 @@ export function GameDock(props: GameDockProps) {
         received={offer.give}
         given={offer.receive}
         accent={proposer?.body}
+        party={
+          <span
+            className="ml-auto max-w-20 min-w-0 shrink truncate rounded px-1.5 text-sm"
+            style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
+          >
+            {proposer?.name}
+          </span>
+        }
         aside={
           <div className="flex shrink-0 flex-col items-center gap-2">
-            <span
-              className="max-w-20 truncate rounded px-1.5 text-sm"
-              style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
-            >
-              {proposer?.name}
-            </span>
             <IconButton
               concept="marker.accept"
               label={t('trade.accept')}
               tone="go"
               size="round"
+              isDisabled={props.isSending || !props.canAccept}
               onPress={props.onAcceptOffer}
             />
             <IconButton
@@ -113,6 +117,7 @@ export function GameDock(props: GameDockProps) {
               label={t('trade.refuse')}
               tone="stop"
               size="round"
+              isDisabled={props.isSending}
               onPress={props.onRefuseOffer}
             />
           </div>

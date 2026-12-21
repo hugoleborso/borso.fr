@@ -141,6 +141,10 @@ describe('listIncomingOffers', () => {
       ),
     ).toStrictEqual([waiting, answeredByOther]);
   });
+
+  it('lists none in a classic game, whose received offer the dock shows alone', () => {
+    expect(listIncomingOffers(makeFixtureView({ trades: [makeOffer({ id: 1 })] }))).toEqual([]);
+  });
 });
 
 describe('canAcceptOffer', () => {

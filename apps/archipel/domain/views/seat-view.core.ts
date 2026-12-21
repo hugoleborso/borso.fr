@@ -10,6 +10,7 @@ import {
 } from '../cities/cities.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState, SeatState } from '../game-state.types';
+import { measureLongestRoad } from '../rules/award.core';
 import { countDevelopmentCards } from '../rules/development-card.core';
 import { requireSeat } from '../rules/game-access.core';
 import { countCards, readCount } from '../rules/hand.core';
@@ -36,6 +37,7 @@ function projectSeat(state: GameState, current: SeatState): SeatPublicState {
     handCount: countCards(current.hand),
     developmentCardCount: countDevelopmentCards(current.developmentCards),
     playedKnights: current.playedKnights,
+    roadLength: measureLongestRoad(state, current.seat),
     supply: current.supply,
     publicVictoryPoints:
       state.phase === 'finished'

@@ -148,7 +148,10 @@ export function GameBottomRow(props: GameBottomRowProps) {
       <button
         type="button"
         onClick={props.onOpenOwnSeat}
-        aria-label={t('panel.own', { points: props.ownPoints, cards: props.ownCards })}
+        aria-label={t('panel.own', {
+          points: t('panel.points', { count: props.ownPoints }),
+          cards: t('panel.cards', { count: props.ownCards }),
+        })}
         className={clsx(
           'pressable bg-parchment-light rounded-panel shadow-button flex shrink-0 flex-col items-center justify-center gap-0.5 border-b-4',
           props.buildTiles.length > CLASSIC_TILE_COUNT ? 'w-12' : 'w-16',

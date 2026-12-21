@@ -42,6 +42,7 @@ export const LUCIDE_ICON_NAMES = [
   'repeat',
   'rewind',
   'rotate-ccw',
+  'route',
   'sailboat',
   'scroll-text',
   'send',
@@ -84,6 +85,7 @@ type MarkerConcept =
   | 'island-bonus'
   | 'victory-point'
   | 'hand'
+  | 'road-length'
   | 'barbarians'
   | 'bot'
   | 'clock'
@@ -248,6 +250,7 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'marker.island-bonus': game('island'),
   'marker.victory-point': game('laurel-crown'),
   'marker.hand': game('poker-hand'),
+  'marker.road-length': lucide('route'),
   'marker.barbarians': game('drakkar'),
   'marker.bot': game('vintage-robot'),
   'marker.clock': game('sands-of-time'),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeLobby, withBuilding } from './game-fixture.test-utils';
-import { produceResources } from './production.core';
+import { listHarvest, produceResources } from './production.core';
 
 const BRICK_EIGHT_TILE = 5;
 const BRICK_AND_WOOD_CORNER = 0;
@@ -95,5 +95,28 @@ describe('produceResources', () => {
       {},
       {},
     ]);
+  });
+});
+
+describe('listHarvest', () => {
+  it('lists what each seat gets from a total, by seat, with every card of a seat together', () => {
+    const built = withBuilding(
+      withBuilding(withBuilding(makeLobby(), 2, WOOL_EIGHT_CORNER), 2, BRICK_AND_TWO_WOOD_CORNER),
+      0,
+      BRICK_AND_WOOD_CORNER,
+    );
+    expect(listHarvest(built, 8)).toEqual([
+      { seat: 0, cards: { brick: 1 } },
+      { seat: 2, cards: { brick: 1, wool: 1 } },
+    ]);
+    expect(listHarvest(built, 12)).toEqual([]);
+  });
+
+  it('gives a lone claimant nothing once the bank holds none of the card', () => {
+    const empty = {
+      ...withBuilding(makeLobby(), 1, BRICK_AND_TWO_WOOD_CORNER, 'city'),
+      bank: { wool: 5 },
+    };
+    expect(listHarvest(empty, 8)).toEqual([]);
   });
 });

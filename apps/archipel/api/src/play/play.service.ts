@@ -34,7 +34,6 @@ import {
   type Presence,
   selectDueWork,
   selectResumption,
-  selectReturnResumption,
   withScheduledDeadlines,
 } from './due-work.core';
 import { listRecordEvents } from './game-event.core';
@@ -173,9 +172,9 @@ async function answerCommit(
 }
 
 const resumeIfTakenOver =
-  (seat: SeatIndex, select = selectResumption): ChooseEntries =>
+  (seat: SeatIndex): ChooseEntries =>
   async (_executor, loaded) => {
-    const resumption = select(loaded.state, seat);
+    const resumption = selectResumption(loaded.state, seat);
     return await Promise.resolve(
       resumption === null
         ? []
@@ -228,13 +227,6 @@ export async function resumeSeat(
     onApplied: endAbsenceOfActingSeat(seat, now),
   });
   return await answerCommit(committed, { kind: 'seat', seat });
-}
-
-export async function resumeReturningSeat(code: string, seat: SeatIndex, now: Date): Promise<void> {
-  await commitEntry(code, resumeIfTakenOver(seat, selectReturnResumption), {
-    revisionSeen: 0,
-    now,
-  });
 }
 
 export async function startGame(

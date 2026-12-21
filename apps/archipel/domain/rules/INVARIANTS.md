@@ -106,6 +106,11 @@ Held by: `trade.core.test.ts` › refuses a rate not met, an uneven count, a mal
   base rate.
 Held by: `trade.core.test.ts` › trades commodities with the bank at the base rate, and two for one from the third trade level
 
+## Harvest
+
+- The harvest a screen shows is the one the server gives, read from the same rule on the view.
+Held by: `production.core.test.ts` › lists what each seat gets from a total, by seat, with every card of a seat together
+
 ## Offer
 
 - Only the seat that made an offer confirms it, with a partner who accepted

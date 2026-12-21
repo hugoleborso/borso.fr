@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import type { GameCache } from './game-cache.core';
 import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
 import { useLiveGame } from './live-game.hook';
@@ -350,6 +351,27 @@ describe('useLiveGame', () => {
     seedCache(makeFixtureCache({ view, connectedSeats: [0] }));
     await advance(10_000);
     expect(listFetched('POST')).toHaveLength(1);
+  });
+
+  it('wakes the server when the grace delay of an absent seat runs out, with no new view pushed', async () => {
+    seedCache(
+      makeFixtureCache({ view: makeFixtureView({ deadlines: [] }), connectedSeats: [0, 1, 3] }),
+    );
+    mountProbe(SOCKET_URL);
+    latestSocket().emit(
+      'message',
+      JSON.stringify({
+        kind: 'presence',
+        connectedSeats: [0, 1],
+        absences: [{ seat: 3, since: '2026-12-21T10:00:00.000Z' }],
+        hostSeat: 0,
+        spectatorCount: 0,
+      }),
+    );
+    await advance(TAKEOVER_GRACE_MILLISECONDS - 1);
+    expect(listFetched('POST')).toHaveLength(0);
+    await advance(1);
+    expect(listFetched('POST')).toEqual([`/api/games/${CODE}/advance`]);
   });
 
   it('replans the wake when the cached game moves on', async () => {

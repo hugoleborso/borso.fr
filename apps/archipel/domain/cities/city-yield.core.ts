@@ -1,5 +1,5 @@
 import type { Commodity, HandCard, Resource } from '../board/board.types';
-import type { BuildingKind, GameState } from '../game-state.types';
+import type { BuildingKind } from '../game-state.types';
 
 const CARDS_PER_SETTLEMENT = 1;
 const CARDS_PER_CITY = 2;
@@ -25,7 +25,7 @@ export function readProducingTerrain(card: HandCard): Resource {
 }
 
 export function countProducedCards(
-  state: Pick<GameState, 'cities'>,
+  state: { readonly cities: object | null },
   kind: BuildingKind,
   card: HandCard,
 ): number {

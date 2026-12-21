@@ -74,6 +74,7 @@ function dockProps(
     latest: null,
     shakeKey: 0,
     isSending: false,
+    canAccept: true,
     seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
     sentenceOf: () => 'line',
     onCycleReceived: vi.fn(),
@@ -113,6 +114,14 @@ describe('GameDock', () => {
     expect(props.onRefuseOffer).toHaveBeenCalledOnce();
   });
 
+  it('keeps the accept button disabled while the seat cannot pay the offer, and refuse open', () => {
+    mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer: OFFER, canAccept: false })} />);
+    expect(getButton(translate('trade.accept')).disabled).toBe(true);
+    expect(getButton(translate('trade.refuse')).disabled).toBe(false);
+    mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer: OFFER, isSending: true })} />);
+    expect(getButton(translate('trade.refuse')).disabled).toBe(true);
+  });
+
   it('shows a sent offer and the drafts in the trade tray', () => {
     mount(<GameDock {...dockProps({ mode: 'own-offer', offer: OFFER })} />);
     expect(document.querySelector('[data-testid=trade-tray]')).not.toBeNull();
@@ -143,6 +152,30 @@ describe('GameDock', () => {
     press(translate('reaction.open'));
     expect(props.onOpenLog).toHaveBeenCalledOnce();
     expect(props.onOpenReactions).toHaveBeenCalledOnce();
+  });
+
+  it("shows after a roll the roller's gain, then each other seat named with its own", () => {
+    const seats = ['Théo', 'Léa'];
+    const props = dockProps({
+      seatOf: (seat) => ({ name: seats[seat] ?? '', colour: 'blue' }),
+      latest: {
+        key: 'record-4',
+        seat: 0,
+        parts: [
+          { kind: 'dice', dice: [5, 4] },
+          { kind: 'gain', seat: null, cards: [{ card: 'ore', count: 2 }] },
+          { kind: 'gain', seat: 1, cards: [{ card: 'wood', count: 1 }] },
+        ],
+        sentence: 'roll',
+        refusal: null,
+        filter: 'dice',
+      },
+    });
+    mount(<GameDock {...props} />);
+    const gains = [...document.querySelectorAll('[data-testid="log-gain"]')].map(
+      (gain) => gain.textContent,
+    );
+    expect(gains).toEqual(['+2', 'Léa+1']);
   });
 
   it('offers to skip an optional decision from the log strip', () => {
