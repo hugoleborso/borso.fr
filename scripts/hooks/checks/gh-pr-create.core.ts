@@ -41,6 +41,14 @@ export const ghPrCreate: Check = {
     if (call === null || call.kind === 'merge') return PASS;
     if (call.body === null) return call.kind === 'create' ? refuseOpenPr(NO_BODY) : PASS;
     if ('unreadable' in call.body) return refuseOpenPr(call.body.unreadable);
-    return checkBudget(call.title, call.body.text);
+    const budget = checkBudget(call.title, call.body.text);
+    if (budget.kind === 'refuse' || call.kind !== 'create') return budget;
+    const status = world.run('git', ['status', '--porcelain']);
+    if (status.stdout === '') return PASS;
+    return refuse(RULE, 'opened a pull request over uncommitted changes', [
+      'A commit pushed after the pull request opens cancels its first CI run and starts another.',
+      'Commit and push these first, in a call of their own:',
+      status.stdout.trimEnd(),
+    ]);
   },
 };

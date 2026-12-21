@@ -12,8 +12,8 @@ interface WorldSetup {
 
 function gitCall(verb: string, pathspec: string): string {
   return verb === 'diff'
-    ? `-C /repo diff --name-only --diff-filter=A origin/main -- ${pathspec}`
-    : `-C /repo ls-files --others --exclude-standard -- ${pathspec}`;
+    ? `diff --name-only --diff-filter=A origin/main -- ${pathspec}`
+    : `ls-files --others --exclude-standard -- ${pathspec}`;
 }
 
 function fakeWorld({
