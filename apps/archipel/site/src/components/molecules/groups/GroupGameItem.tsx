@@ -7,12 +7,13 @@ import { useTranslation } from 'react-i18next';
 interface GroupGameItemProps {
   readonly game: GroupGameResult;
   readonly moment: string;
+  readonly replayName: string;
   readonly onOpen: () => void;
   readonly onReplay: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function GroupGameItem({ game, moment, onOpen, onReplay }: GroupGameItemProps) {
+export function GroupGameItem({ game, moment, replayName, onOpen, onReplay }: GroupGameItemProps) {
   const { t } = useTranslation('groups');
   const nameSeat = useSeatName();
   return (
@@ -35,7 +36,7 @@ export function GroupGameItem({ game, moment, onOpen, onReplay }: GroupGameItemP
       )}
       <button
         type="button"
-        aria-label={t('games.replay', { moment })}
+        aria-label={replayName}
         className="flex size-11 shrink-0 items-center justify-center"
         onClick={onReplay}
       >

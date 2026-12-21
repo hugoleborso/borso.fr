@@ -6,7 +6,7 @@ import { SegmentedTabs } from '@site/components/atoms/history/SegmentedTabs';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { useHistory, type HistoryEntry } from '@site/lib/history/history.queries';
 import { FILTER_KEY } from '@site/lib/history/history-keys.core';
-import { useMomentLabel } from '@site/lib/history/moment-label.hook';
+import { useMomentLabel, useOpenGameName } from '@site/lib/history/moment-label.hook';
 import { Funnel, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,7 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
   const { t } = useTranslation('history');
   const history = useHistory();
   const labelMoment = useMomentLabel();
+  const nameOpening = useOpenGameName();
   const [tab, setTab] = useState<HistoryTab>('all');
   const [mode, setMode] = useState<ModeFilter>('all');
   const isFiltered = mode !== 'all';
@@ -90,6 +91,7 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
             key={entry.code}
             entry={entry}
             moment={labelMoment(entry.finishedAt ?? entry.startedAt)}
+            name={nameOpening(entry.finishedAt ?? entry.startedAt)}
             onOpen={() => open(entry)}
           />
         ))}

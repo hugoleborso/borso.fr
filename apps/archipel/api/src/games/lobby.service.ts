@@ -21,9 +21,11 @@ import type {
   JoinGameInput,
 } from './games.schema';
 import {
+  deleteLobby,
   deleteSeat,
   didClaimSeat,
   didHoldLobby,
+  holdLobbyHost,
   insertGameUnlessCodeTaken,
   joinGroupOfGame,
   listSeats,
@@ -32,8 +34,10 @@ import {
   type SeatRow,
   updateLobbySettings,
   updateSeatColour,
+  updateHostSeat,
   updateSeatReady,
 } from './games.repository';
+import { decideLobbyLeave, type LobbyLeave } from './lobby-leave.core';
 import {
   retryGameWrite,
   describeGame,
@@ -262,6 +266,26 @@ export async function changeLobby(
   return await describeGame(changed.loaded, selectViewer(changed.seat));
 }
 
+async function applyLobbyLeave(
+  executor: DatabaseExecutor,
+  code: string,
+  seat: SeatRow,
+): Promise<LobbyLeave> {
+  const hostSeat = await holdLobbyHost(executor, code);
+  if (hostSeat === null) throw new GameError('not-in-lobby');
+  const leave = decideLobbyLeave(
+    { hostSeat, seats: await listSeats(executor, code) },
+    seat.seatIndex,
+  );
+  if (leave.isClosing) {
+    await deleteLobby(executor, code);
+    return leave;
+  }
+  await deleteSeat(executor, code, seat.seatIndex);
+  if (leave.heir !== null) await updateHostSeat(executor, code, leave.heir);
+  return leave;
+}
+
 export async function leaveLobby(code: string, token: string): Promise<void> {
   const left = await retryGameWrite(
     async () =>
@@ -269,11 +293,10 @@ export async function leaveLobby(code: string, token: string): Promise<void> {
         const game = await getGameOrRefuse(executor, code);
         const seat = await findTokenSeat(executor, game.code, token);
         if (seat === null) throw new GameError('not-a-player');
-        if (!(await didHoldLobby(executor, game.code))) throw new GameError('not-in-lobby');
-        if (seat.seatIndex === game.hostSeat) throw new GameError('host-stays');
-        await deleteSeat(executor, game.code, seat.seatIndex);
-        return await loadGame(executor, game);
+        const leave = await applyLobbyLeave(executor, game.code, seat);
+        if (leave.isClosing) return null;
+        return await loadGame(executor, await getGameOrRefuse(executor, game.code));
       }),
   );
-  await publishLobby(left);
+  if (left !== null) await publishLobby(left);
 }

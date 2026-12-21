@@ -40,6 +40,12 @@ describe('the words a history row uses for a moment', () => {
     );
   });
 
+  it('keeps the date as a sentence reads it, without the capital a row starts with', () => {
+    const older = new Date(2026, 11, 15, 20).toISOString();
+    expect(describeGameMoment(older, NOW, 'fr').phraseDate).toBe('mardi 15 déc.');
+    expect(describeGameMoment(older, NOW, 'en').phraseDate).toBe('Tuesday, Dec 15');
+  });
+
   it('counts a duration in whole minutes, at least one', () => {
     expect(countMinutes(42 * 60 + 20)).toBe(42);
     expect(countMinutes(5)).toBe(1);

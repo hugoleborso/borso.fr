@@ -93,11 +93,12 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
     <TableButton
       tone="primary"
       size="action"
+      className="min-w-0"
       isDisabled={!canStartGame(cache)}
       isBusy={startGame.isPending}
       onPress={() => startGame.mutate()}
     >
-      <GameIcon concept="ui.start" size={22} />
+      <GameIcon concept="ui.start" size={22} className="shrink-0" />
       {t('start')}
     </TableButton>
   ) : (
@@ -181,6 +182,15 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
         <p className="text-no text-sm">{t('failed')}</p>
       ) : null}
       <ActionRow>
+        <TableButton
+          tone="paper"
+          size="block"
+          label={t('leave')}
+          isBusy={leaveLobby.isPending}
+          onPress={leave}
+        >
+          <GameIcon concept="ui.leave" size={20} />
+        </TableButton>
         {isHost ? (
           <TableButton
             tone="paper"
@@ -190,17 +200,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
             <GameIcon concept="marker.bot" size={22} />
             {t('bots')}
           </TableButton>
-        ) : (
-          <TableButton
-            tone="paper"
-            size="block"
-            label={t('leave')}
-            isBusy={leaveLobby.isPending}
-            onPress={leave}
-          >
-            <GameIcon concept="ui.leave" size={20} />
-          </TableButton>
-        )}
+        ) : null}
         {ownColour === null ? null : (
           <TableButton
             tone="paper"

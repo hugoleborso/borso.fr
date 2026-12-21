@@ -1,4 +1,5 @@
 import type { Action } from '@domain/action.types';
+import { DismissLayer } from '@site/components/atoms/DismissLayer';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { readChoiceConcept } from '@site/lib/board/board-labels.core';
 
@@ -25,35 +26,38 @@ export function BoardChoice({
   onDismiss,
 }: BoardChoiceProps) {
   return (
-    <div
-      className="bg-parchment-light shadow-panel rounded-panel animate-pop absolute inset-x-2 bottom-2 z-20 flex flex-wrap items-center justify-center gap-2 p-2"
-      role="group"
-      data-testid="board-choice"
-    >
-      {actions.map((action, index) => (
+    <>
+      <DismissLayer tone="clear" onDismiss={onDismiss} />
+      <div
+        className="bg-parchment-light shadow-panel rounded-panel animate-pop absolute inset-x-2 bottom-2 z-20 flex flex-wrap items-center justify-center gap-2 p-2"
+        role="group"
+        data-testid="board-choice"
+      >
+        {actions.map((action, index) => (
+          <IconButton
+            key={index}
+            concept={readChoiceConcept(action)}
+            label={labelOf(action)}
+            size="square"
+            onPress={() => onPick(action)}
+          />
+        ))}
+        {canStartMove ? (
+          <IconButton
+            concept="action.move-defender"
+            label={moveLabel}
+            size="square"
+            onPress={onStartMove}
+          />
+        ) : null}
         <IconButton
-          key={index}
-          concept={readChoiceConcept(action)}
-          label={labelOf(action)}
-          size="square"
-          onPress={() => onPick(action)}
+          concept="marker.refuse"
+          label={cancelLabel}
+          tone="stop"
+          size="round"
+          onPress={onDismiss}
         />
-      ))}
-      {canStartMove ? (
-        <IconButton
-          concept="action.move-defender"
-          label={moveLabel}
-          size="square"
-          onPress={onStartMove}
-        />
-      ) : null}
-      <IconButton
-        concept="marker.refuse"
-        label={cancelLabel}
-        tone="stop"
-        size="round"
-        onPress={onDismiss}
-      />
-    </div>
+      </div>
+    </>
   );
 }

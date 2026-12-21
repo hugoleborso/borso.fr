@@ -1,5 +1,7 @@
 import { GameError } from '../helpers/errors/game-error.types';
 import { getGameOrRefuse, loadGame, readSeats, runGameTransaction } from '../games/games.service';
+import { chooseGroupOffer } from '../groups/group-offer.core';
+import { isReaderInGroup } from '../groups/groups.service';
 import { computeGameStatistics } from './game-statistics.core';
 import { cutHistoryPage, readHistoryCursor } from './history-cursor.core';
 import { buildHistoryEntries, describeTable } from './history-entry.core';
@@ -9,6 +11,7 @@ import type { HistoryCursor, HistoryPage, StatisticsAnswer } from './history.typ
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 
 export const HISTORY_PAGE_SIZE = 20;
+const EMPTY_HISTORY: HistoryPage = { games: [], next: null };
 
 function readCursorOrRefuse(text: string | undefined): HistoryCursor | null {
   if (text === undefined) return null;
@@ -19,10 +22,11 @@ function readCursorOrRefuse(text: string | undefined): HistoryCursor | null {
 
 // @FollowsBlueprint service-read-model
 export async function readHistory(
-  playerId: string,
+  playerId: string | null,
   cursorText: string | undefined,
 ): Promise<HistoryPage> {
   const cursor = readCursorOrRefuse(cursorText);
+  if (playerId === null) return EMPTY_HISTORY;
   const seats = await listPlayedSeats(playerId, cursor, HISTORY_PAGE_SIZE + 1);
   const { page, next } = cutHistoryPage(seats, HISTORY_PAGE_SIZE);
   const codes = page.map((seat) => seat.gameCode);
@@ -30,7 +34,10 @@ export async function readHistory(
   return { games: buildHistoryEntries(page, games, tableSeats), next };
 }
 
-export async function readStatistics(code: string): Promise<StatisticsAnswer> {
+export async function readStatistics(
+  code: string,
+  viewerId: string | null,
+): Promise<StatisticsAnswer> {
   const read = await runGameTransaction(async (executor) => {
     const game = await getGameOrRefuse(executor, code);
     return { loaded: await loadGame(executor, game), seats: await readSeats(executor, game.code) };
@@ -39,6 +46,8 @@ export async function readStatistics(code: string): Promise<StatisticsAnswer> {
   if (game.status !== 'finished') throw new GameError('not-finished');
   const statistics = computeGameStatistics(game.settings, records);
   const score = { winner: statistics.winner, points: statistics.finalPoints };
+  const humanIds = read.seats.flatMap((seat) => (seat.playerId === null ? [] : [seat.playerId]));
+  const isMember = await isReaderInGroup(game.groupId, viewerId);
   return {
     code: game.code,
     mode: game.settings.mode,
@@ -46,6 +55,7 @@ export async function readStatistics(code: string): Promise<StatisticsAnswer> {
     startedAt: records[0]?.at ?? '',
     finishedAt: records.at(-1)?.at ?? '',
     groupId: game.groupId,
+    groupOffer: chooseGroupOffer({ groupId: game.groupId, humanIds }, viewerId, isMember),
     seats: describeTable(
       read.seats.map((seat) => ({ ...seat, gameCode: game.code })),
       game.code,

@@ -133,6 +133,42 @@ describe('OpponentStrip', () => {
     expect(document.querySelector('.animate-pop')?.textContent).toContain('Hugo');
   });
 
+  it('dims the board under an open sheet and closes it by the layer and by Escape, as every sheet does', () => {
+    const onToggle = vi.fn();
+    mount(
+      <OpponentStrip
+        panels={PANELS}
+        nameOf={nameOf}
+        openSeat={1}
+        onToggle={onToggle}
+        isSpectating={false}
+      />,
+    );
+    const layer = getButton(i18next.t('common:sheet.close'));
+    expect(layer.className).toContain('bg-scrim');
+    press(i18next.t('common:sheet.close'));
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(onToggle.mock.calls).toStrictEqual([[1], [1]]);
+  });
+
+  it('lays no layer while every sheet is closed', () => {
+    mount(
+      <OpponentStrip
+        panels={PANELS}
+        nameOf={nameOf}
+        openSeat={null}
+        onToggle={vi.fn()}
+        isSpectating={false}
+      />,
+    );
+    const labels = [...document.querySelectorAll('button')].map((button) =>
+      button.getAttribute('aria-label'),
+    );
+    expect(labels).not.toContain(i18next.t('common:sheet.close'));
+  });
+
   it('gives every value of the open sheet an accessible name, in French and in English', async () => {
     const [first] = PANELS;
     if (first === undefined) throw new Error('no panel');

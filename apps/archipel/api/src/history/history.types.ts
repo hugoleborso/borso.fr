@@ -8,6 +8,7 @@ import type {
   SeatKind,
 } from '@domain/game-settings.types';
 import type { GameStatus } from '@domain/game-state.types';
+import type { GroupOffer } from '../groups/group-offer.core';
 
 // @FollowsBlueprint domain-types-module
 export interface HistorySeat {
@@ -102,6 +103,7 @@ export interface StatisticsAnswer {
   readonly startedAt: string;
   readonly finishedAt: string;
   readonly groupId: string | null;
+  readonly groupOffer: GroupOffer | null;
   readonly seats: readonly HistorySeat[];
   readonly statistics: GameStatistics;
 }

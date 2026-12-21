@@ -37,10 +37,15 @@ describe('history controller (back-e2e)', () => {
     usePickIndex(pickIndexAtRandom);
   });
 
-  it('refuses the history of a reader without a session', async () => {
+  it('answers an empty history to a reader without a session, who sat at no table', async () => {
     const response = await request('GET', '/api/me/history');
-    expect(response.status).toBe(401);
-    expect(await readRefusal(response)).toBe('session-required');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ games: [], next: null });
+  });
+
+  it('still refuses a cursor it did not write to a reader without a session', async () => {
+    const response = await request('GET', '/api/me/history?cursor=forged');
+    expect(response.status).toBe(400);
   });
 
   it('lists the games a guest sat in, newest first, with the table and the final points', async () => {

@@ -1,7 +1,9 @@
 import type { SeatIndex } from '@domain/game-settings.types';
+import { DismissLayer } from '@site/components/atoms/DismissLayer';
 import { OpponentPanel } from '@site/components/molecules/OpponentPanel';
 import { SeatDetail } from '@site/components/molecules/SeatDetail';
 import { type PanelState, selectPanelsPerRow } from '@site/lib/game-screen.core';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface OpponentStripProps {
@@ -24,9 +26,12 @@ export function OpponentStrip({
   const perRow = selectPanelsPerRow(panels.length, isSpectating);
   const opened = panels.find((panel) => panel.seat === openSeat) ?? null;
   return (
-    <div className="relative shrink-0">
+    <div className={clsx('relative shrink-0', { 'z-30': opened !== null })}>
+      {opened === null ? null : (
+        <DismissLayer tone="scrim" onDismiss={() => onToggle(opened.seat)} />
+      )}
       <div
-        className="grid gap-1"
+        className="relative z-10 grid gap-1"
         style={{
           gridTemplateColumns: `repeat(${Math.min(perRow, panels.length)}, minmax(0, 1fr))`,
         }}

@@ -24,6 +24,12 @@ export const MOMENT_DAY_KEY = {
   yesterday: 'moment.yesterday',
 } as const satisfies Record<Exclude<MomentDay, 'earlier'>, string>;
 
+export const OPEN_GAME_KEY = {
+  today: 'row.openToday',
+  yesterday: 'row.openYesterday',
+  earlier: 'row.openEarlier',
+} as const satisfies Record<MomentDay, string>;
+
 export const AWARD_KEY = {
   'longest-road': 'stats.award.longest-road',
   'largest-army': 'stats.award.largest-army',

@@ -252,4 +252,5 @@ The artboards are the reference for every screen. The app departs from them here
 | C-reglages | The credit row of the game icons shows the app's island icon, because the installed icon sets hold no owl | session default |
 | P-resume | The header holds a group button, which keeps a group from this table, or opens it once the table has one | from this spec, a group is kept from the game's table |
 | A-creer-sieges | Each guest seat row holds « Retirer ce siège » while the table has more than two seats | from this spec, 2 to 6 players |
+| C-groupes | A row gains a third line, « Une partie est en cours » or « Une partie attend des joueurs », while a game of the group is open | from this spec, members see the group's new game on their groups screen |
 

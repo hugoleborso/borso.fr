@@ -46,8 +46,17 @@ async function requireMembership(groupId: string, playerId: string): Promise<voi
   if (!(await isGroupMember(groupId, playerId))) throw new GameError('not-a-member');
 }
 
+export async function isReaderInGroup(
+  groupId: string | null,
+  readerId: string | null,
+): Promise<boolean> {
+  if (groupId === null || readerId === null) return false;
+  return await isGroupMember(groupId, readerId);
+}
+
 // @FollowsBlueprint service-read-model
-export async function listMyGroups(playerId: string): Promise<GroupSummary[]> {
+export async function listMyGroups(playerId: string | null): Promise<GroupSummary[]> {
+  if (playerId === null) return [];
   return await readSummaries(await listGroupIdsOf(playerId), playerId);
 }
 

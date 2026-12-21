@@ -2,6 +2,7 @@ import { PageShell } from '@site/components/atoms/PageShell';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { GroupRow } from '@site/components/molecules/groups/GroupRow';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
+import { useMe } from '@site/lib/account/account.queries';
 import { useMyGroups } from '@site/lib/groups/groups.queries';
 import { useMomentLabel } from '@site/lib/history/moment-label.hook';
 import { Plus, X } from 'lucide-react';
@@ -18,6 +19,8 @@ interface GroupsScreenProps {
 export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
   const { t } = useTranslation('groups');
   const groups = useMyGroups();
+  const account = useMe();
+  const canCreate = account.data !== undefined && account.data !== null;
   const labelMoment = useMomentLabel();
   const [isCreating, setIsCreating] = useState(false);
   return (
@@ -27,21 +30,23 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
         backLabel={t('back')}
         onBack={onBack}
         aside={
-          <TableButton
-            tone={isCreating ? 'paper' : 'primary'}
-            size="square"
-            label={isCreating ? t('create.close') : t('create.open')}
-            onPress={() => setIsCreating(!isCreating)}
-          >
-            {isCreating ? (
-              <X aria-hidden="true" className="size-[22px]" />
-            ) : (
-              <Plus aria-hidden="true" className="size-[22px]" strokeWidth={3} />
-            )}
-          </TableButton>
+          canCreate ? (
+            <TableButton
+              tone={isCreating ? 'paper' : 'primary'}
+              size="square"
+              label={isCreating ? t('create.close') : t('create.open')}
+              onPress={() => setIsCreating(!isCreating)}
+            >
+              {isCreating ? (
+                <X aria-hidden="true" className="size-[22px]" />
+              ) : (
+                <Plus aria-hidden="true" className="size-[22px]" strokeWidth={3} />
+              )}
+            </TableButton>
+          ) : null
         }
       />
-      {isCreating ? <CreateGroupForm onCreated={onOpenGroup} /> : null}
+      {isCreating && canCreate ? <CreateGroupForm onCreated={onOpenGroup} /> : null}
       {groups.isError ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
           <p>{t('list.failed')}</p>

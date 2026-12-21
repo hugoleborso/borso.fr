@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import {
   readOptionalSession,
+  readPlayerId,
   requirePlayerId,
   writeCookies,
 } from '../accounts/player-session.middleware';
@@ -23,8 +24,7 @@ export function buildGroupsRouter() {
   return new Hono()
     .use('*', readOptionalSession)
     .get('/', async (context) => {
-      const playerId = requirePlayerId(context);
-      return context.json({ groups: await listMyGroups(playerId) });
+      return context.json({ groups: await listMyGroups(readPlayerId(context)) });
     })
     .post('/', zValidator('json', createGroupSchema, refuseInvalidInput), async (context) => {
       const playerId = requirePlayerId(context);

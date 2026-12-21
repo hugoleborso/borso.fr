@@ -60,7 +60,7 @@ describe('history names', () => {
   it('names a winning bot in the list row as the end screen does', () => {
     mount(
       <ul>
-        <HistoryRow entry={BOT_WIN} moment="hier" onOpen={vi.fn()} />
+        <HistoryRow entry={BOT_WIN} moment="hier" name="Ouvrir" onOpen={vi.fn()} />
       </ul>,
     );
     const labels = [...document.querySelectorAll('[aria-label]')].map((node) =>
@@ -75,10 +75,11 @@ describe('history names', () => {
     const ownWinSeats = ownWin.seats.map((seat) => ({ ...seat, points: seat.seat === 0 ? 10 : 7 }));
     mount(
       <ul>
-        <HistoryRow entry={BOT_WIN} moment="hier" onOpen={vi.fn()} />
+        <HistoryRow entry={BOT_WIN} moment="hier" name="Ouvrir" onOpen={vi.fn()} />
         <HistoryRow
           entry={{ ...ownWin, seats: ownWinSeats }}
           moment="avant-hier"
+          name="Ouvrir"
           onOpen={vi.fn()}
         />
       </ul>,
@@ -87,6 +88,46 @@ describe('history names', () => {
       (row) => row.querySelector('.bg-gold')?.textContent ?? null,
     );
     expect(coins).toStrictEqual([null, '10']);
+  });
+
+  it('names the row by the spoken name it is given, and shows the whole date of a six-seat game the player won', () => {
+    const seats = [0, 1, 2, 3, 4, 5].map((seat) => ({
+      seat,
+      kind: 'human' as const,
+      nickname: `Joueur ${seat}`,
+      colour: 'red' as const,
+      botLevel: null,
+      points: seat === 0 ? 10 : 4,
+    }));
+    const moment = 'Mercredi 30 sept. 2025';
+    mount(
+      <ul>
+        <HistoryRow
+          entry={{ ...BOT_WIN, winner: 0, seats }}
+          moment={moment}
+          name="Ouvrir la partie du mercredi 30 sept. 2025"
+          onOpen={vi.fn()}
+        />
+      </ul>,
+    );
+    const row = document.querySelector('li button');
+    expect(row?.getAttribute('aria-label')).toBe('Ouvrir la partie du mercredi 30 sept. 2025');
+    const date = [...document.querySelectorAll('li span')].find(
+      (node) => node.textContent === moment,
+    );
+    expect(date?.className).not.toMatch(/\btruncate\b|\btext-ellipsis\b|\bwhitespace-nowrap\b/);
+    expect(date?.className).toContain('text-balance');
+    expect(document.querySelector('li .-space-x-3')?.children).toHaveLength(6);
+  });
+
+  it('keeps the overlap of the artboard for four seats or fewer, and tightens it beyond', () => {
+    mount(
+      <ul>
+        <HistoryRow entry={BOT_WIN} moment="hier" name="Ouvrir" onOpen={vi.fn()} />
+      </ul>,
+    );
+    expect(document.querySelector('li .-space-x-2')?.children).toHaveLength(2);
+    expect(document.querySelector('li .-space-x-3')).toBeNull();
   });
 
   it('gives every statistics row header the seat name', () => {

@@ -128,6 +128,36 @@ export async function didClaimRematch(
   return claimed.length > 0;
 }
 
+export async function holdLobbyHost(
+  executor: DatabaseExecutor,
+  code: string,
+): Promise<SeatIndex | null> {
+  const [held] = await executor
+    .update(gameTable)
+    .set({ status: 'lobby' })
+    .where(and(eq(gameTable.code, code), eq(gameTable.status, 'lobby')))
+    .returning({ hostSeat: gameTable.hostSeat });
+  return held?.hostSeat ?? null;
+}
+
+export async function updateHostSeat(
+  executor: DatabaseExecutor,
+  code: string,
+  heir: SeatIndex,
+): Promise<void> {
+  await executor.update(gameTable).set({ hostSeat: heir }).where(eq(gameTable.code, code));
+}
+
+export async function deleteLobby(executor: DatabaseExecutor, code: string): Promise<void> {
+  await executor.delete(seatTable).where(eq(seatTable.gameCode, code));
+  await executor.delete(gameActionTable).where(eq(gameActionTable.gameCode, code));
+  await executor.delete(gameTable).where(eq(gameTable.code, code));
+  await executor
+    .update(gameTable)
+    .set({ rematchCode: null })
+    .where(eq(gameTable.rematchCode, code));
+}
+
 export async function didHoldLobby(executor: DatabaseExecutor, code: string): Promise<boolean> {
   const held = await executor
     .update(gameTable)

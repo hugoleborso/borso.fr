@@ -8,7 +8,7 @@ import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SegmentedTabs } from '@site/components/atoms/history/SegmentedTabs';
 import { useGroup, useLeaderboard, useStartGroupGame } from '@site/lib/groups/groups.queries';
 import { formatAverage, formatShare } from '@site/lib/history/history-format.utils';
-import { useMomentLabel } from '@site/lib/history/moment-label.hook';
+import { useMomentLabel, useReplayGameName } from '@site/lib/history/moment-label.hook';
 import { composeInvitationLink } from '@site/lib/invitation.core';
 import { selectShareOutcomeLabelKey, type ShareOutcome } from '@site/lib/game-labels.core';
 import { shareLink } from '@site/lib/share.adapter';
@@ -46,6 +46,7 @@ export function GroupScreen({
   const leaderboard = useLeaderboard(groupId);
   const start = useStartGroupGame(groupId);
   const labelMoment = useMomentLabel();
+  const nameReplay = useReplayGameName();
   const [tab, setTab] = useState<GroupTab>('leaderboard');
   const [isShowingMembers, setIsShowingMembers] = useState(false);
   const games = leaderboard.data?.games ?? [];
@@ -172,6 +173,11 @@ export function GroupScreen({
                 key={game.code}
                 game={game}
                 moment={game.finishedAt === null ? game.code : labelMoment(game.finishedAt)}
+                replayName={
+                  game.finishedAt === null
+                    ? t('games.replayEarlier', { date: game.code })
+                    : nameReplay(game.finishedAt)
+                }
                 onOpen={() => onOpenSummary(game.code)}
                 onReplay={() => onOpenReplay(game.code)}
               />

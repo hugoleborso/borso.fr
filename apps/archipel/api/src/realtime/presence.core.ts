@@ -71,7 +71,7 @@ export function selectNextHost(
   return findOldestHumanClaim(table.seats, (seat) => connected.includes(seat));
 }
 
-function findOldestHumanClaim(
+export function findOldestHumanClaim(
   seats: readonly SeatClaim[],
   isCandidate: (seat: SeatIndex) => boolean,
 ): SeatIndex | null {

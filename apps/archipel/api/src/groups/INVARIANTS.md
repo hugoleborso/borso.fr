@@ -13,8 +13,16 @@ Held by: `groups.schema.test.ts` › keys a membership on its group and player, 
 - A group, its leaderboard and its games are shown to its members only.
 Held by: `groups.controller.test.ts` › shows a group, its leaderboard and its games to its members only
 
-- Every group route needs a session.
-Held by: `groups.controller.test.ts` › refuses every group route to a reader without a session
+- A reader without a session belongs to no group, so the list of groups answers none to them.
+Held by: `groups.controller.test.ts` › answers no group to a reader without a session, who belongs to none
+
+- Every other group route needs a session.
+Held by: `groups.controller.test.ts` › refuses every other group route to a reader without a session
+
+- The statistics of a finished table offer to make its group only to someone who sat at it,
+  and to open its group only to a member, so no screen offers a group action the group
+  routes would refuse.
+Held by: `groups.controller.test.ts` › offers a group in the statistics only to a reader the group routes accept
 
 - A group made from a table keeps its human seats as members, guests included, and only
   someone who sat at that finished table can make it.

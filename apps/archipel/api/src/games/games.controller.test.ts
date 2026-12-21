@@ -169,13 +169,103 @@ describe('games controller (back-e2e)', () => {
       token: readSeatToken(joined),
     });
     expect(again.status).toBe(401);
-    const host = await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
-      token: readSeatToken(hosted),
-    });
-    expect(host.status).toBe(409);
-    expect(await readError(host)).toBe('host-stays');
     const late = await joinTheGame(hosted.code, 'Cleo');
     expect(late.view.viewer).toStrictEqual({ kind: 'seat', seat: 1 });
+  });
+
+  it('frees the seat of a host who leaves the lobby and hands the host to the oldest remaining human', async () => {
+    const hosted = await hostAGame({
+      settings: { ...CLASSIC_SETTINGS, seatCount: 4 },
+      bots: [{ seat: 3, ...BOT }],
+    });
+    const bob = await joinTheGame(hosted.code, 'Bob');
+    const cleo = await joinTheGame(hosted.code, 'Cleo');
+    const left = await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
+      token: readSeatToken(hosted),
+    });
+    expect(left.status).toBe(204);
+    const seen = await readGameView(hosted.code, readSeatToken(cleo));
+    expect(seen.status).toBe('lobby');
+    expect(seen.hostSeat).toBe(1);
+    expect(seen.table.map((seat) => [seat.seat, seat.nickname])).toStrictEqual([
+      [1, 'Bob'],
+      [2, 'Cleo'],
+      [3, ''],
+    ]);
+    const asFormerHost = await readGameView(hosted.code, readSeatToken(hosted));
+    expect(asFormerHost.view.viewer).toStrictEqual({ kind: 'spectator' });
+    const robots = { bots: [{ seat: 3, ...BOT }] };
+    const byCleo = await request('PATCH', `/api/games/${hosted.code}/lobby`, {
+      token: readSeatToken(cleo),
+      body: robots,
+    });
+    expect(await readError(byCleo)).toBe('not-host');
+    const byBob = await request('PATCH', `/api/games/${hosted.code}/lobby`, {
+      token: readSeatToken(bob),
+      body: robots,
+    });
+    expect(byBob.status).toBe(200);
+  });
+
+  it('closes a lobby once its last human leaves, so its link answers as a game that no longer exists', async () => {
+    const hosted = await hostAGame({
+      settings: { ...CLASSIC_SETTINGS, seatCount: 3 },
+      bots: [{ seat: 2, ...BOT }],
+    });
+    const left = await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
+      token: readSeatToken(hosted),
+    });
+    expect(left.status).toBe(204);
+    const gone = await request('GET', `/api/games/${hosted.code}`);
+    expect(gone.status).toBe(404);
+    expect(await readError(gone)).toBe('game-not-found');
+    const joined = await request('POST', `/api/games/${hosted.code}/seats`, {
+      body: { nickname: 'Bob' },
+    });
+    expect(joined.status).toBe(404);
+  });
+
+  it('closes the lobby when its last two humans leave at the same moment, whichever goes first', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const leaves = await runWithWritesToTableHeld(
+      'game',
+      2,
+      async () =>
+        await Promise.all(
+          [hosted, joined].map(
+            async (seated) =>
+              await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
+                token: readSeatToken(seated),
+              }),
+          ),
+        ),
+    );
+    expect(leaves.map((response) => response.status)).toStrictEqual([204, 204]);
+    const gone = await request('GET', `/api/games/${hosted.code}`);
+    expect(gone.status).toBe(404);
+  });
+
+  it('lets the host open a new rematch once the lobby of the first one closed', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const hostToken = readSeatToken(hosted);
+    await finishGame(hosted.code);
+    const codeSchema = z.object({ code: z.string() });
+    const openRematch = async () =>
+      codeSchema.parse(
+        await (
+          await request('POST', `/api/games/${hosted.code}/rematch`, { token: hostToken })
+        ).json(),
+      ).code;
+    const first = await openRematch();
+    for (const token of [hostToken, readSeatToken(joined)]) {
+      await request('DELETE', `/api/games/${first}/seats/me`, { token });
+    }
+    expect((await readGameView(hosted.code)).rematchCode).toBeNull();
+    const second = await openRematch();
+    expect(second).not.toBe(first);
+    expect((await readGameView(second, hostToken)).hostSeat).toBe(0);
   });
 
   it('keeps a guest seated once the game has started', async () => {

@@ -27,11 +27,13 @@
     "live": "In progress"
   },
   "moment": {
-    "today": "Today · {{hours}}:{{minutes}}",
-    "yesterday": "Yesterday · {{hours}}:{{minutes}}"
+    "today": "Today · {{hours}}:{{minutes}}",
+    "yesterday": "Yesterday · {{hours}}:{{minutes}}"
   },
   "row": {
-    "open": "Open the game of {{moment}}",
+    "openToday": "Open today’s game, {{hours}}:{{minutes}}",
+    "openYesterday": "Open yesterday’s game, {{hours}}:{{minutes}}",
+    "openEarlier": "Open the game of {{date}}",
     "winner": "Winner: {{name}}"
   },
   "summary": {

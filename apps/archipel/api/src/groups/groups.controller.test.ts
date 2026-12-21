@@ -37,9 +37,14 @@ describe('groups controller (back-e2e)', () => {
     usePickIndex(pickIndexAtRandom);
   });
 
-  it('refuses every group route to a reader without a session', async () => {
+  it('answers no group to a reader without a session, who belongs to none', async () => {
+    const response = await request('GET', '/api/groups');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ groups: [] });
+  });
+
+  it('refuses every other group route to a reader without a session', async () => {
     for (const [method, path] of [
-      ['GET', '/api/groups'],
       ['POST', '/api/groups'],
       ['GET', `/api/groups/${UNKNOWN_GROUP}`],
       ['GET', `/api/groups/${UNKNOWN_GROUP}/leaderboard`],
@@ -94,6 +99,24 @@ describe('groups controller (back-e2e)', () => {
     );
     expect(game.groupId).toBe(group.id);
     expect(statistics.groupId).toBe(group.id);
+  });
+
+  it('offers a group in the statistics only to a reader the group routes accept', async () => {
+    const [ada, bob, carl, stranger] = [new Browser(), new Browser(), new Browser(), new Browser()];
+    const finished = await finishTwoSeatGame(ada, bob);
+    await seatTwo(carl, new Browser());
+    const offerOf = async (browser: Browser) => {
+      const response = await browser.request('GET', `/api/games/${finished.code}/statistics`);
+      const body: unknown = await response.json();
+      return z.object({ groupOffer: z.enum(['make', 'open']).nullable() }).parse(body).groupOffer;
+    };
+    const offersBefore = await Promise.all([ada, bob, carl, stranger].map(offerOf));
+    expect(offersBefore).toStrictEqual(['make', 'make', null, null]);
+    const group = await createGroupFromGame(ada, finished.code);
+    const offersAfter = await Promise.all([ada, bob, carl, stranger].map(offerOf));
+    expect(offersAfter).toStrictEqual(['open', 'open', null, null]);
+    await bob.request('DELETE', `/api/groups/${group.id}/members/me`);
+    expect(await offerOf(bob)).toBeNull();
   });
 
   it('keeps one group per table when two players ask for it at the same moment', async () => {

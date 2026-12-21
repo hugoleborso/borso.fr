@@ -21,7 +21,7 @@ const OUTSIDE_GAME_TONES = new Set([
 const RAW_BUTTON_OWNERS: Readonly<Record<string, string>> = {
   'atoms/TableButton.tsx': 'owns the shared button variants',
   'atoms/HeaderChip.tsx': 'the shared header chip',
-  'atoms/SheetPanel.tsx': 'the scrim that dismisses a sheet',
+  'atoms/DismissLayer.tsx': 'the scrim that dismisses a sheet or a popover',
   'atoms/SwitchTrack.tsx': 'the shared switch',
   'atoms/history/SegmentedTabs.tsx': 'draws its options from segment.variants',
   'molecules/SegmentedChoice.tsx': 'draws its options from segment.variants',

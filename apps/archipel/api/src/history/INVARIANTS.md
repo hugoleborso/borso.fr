@@ -10,8 +10,9 @@ is relative to `apps/archipel/`.
   a game of another.
 Held by: `history.controller.test.ts` › shows a player none of the games they did not sit in
 
-- A history needs a session, and a guest's session is enough.
-Held by: `history.controller.test.ts` › refuses the history of a reader without a session
+- A reader without a session sat at no table, so their history is empty rather than refused,
+  and a guest's session is enough to list the games of that guest.
+Held by: `history.controller.test.ts` › answers an empty history to a reader without a session, who sat at no table
 
 - A history lists games newest first by the moment its rows show, the end of a finished
   game and the opening of any other, so a game that ends after a newer one opened comes

@@ -47,7 +47,9 @@
     "all": "All games",
     "empty": "No finished games yet.",
     "winner": "Winner: {{name}}",
-    "replay": "Replay the game of {{moment}}"
+    "replayToday": "Replay today’s game, {{hours}}:{{minutes}}",
+    "replayYesterday": "Replay yesterday’s game, {{hours}}:{{minutes}}",
+    "replayEarlier": "Replay the game of {{date}}"
   },
   "start": {
     "again": "Play again with this group",

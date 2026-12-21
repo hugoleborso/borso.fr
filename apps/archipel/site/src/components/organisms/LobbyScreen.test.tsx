@@ -179,6 +179,28 @@ describe('LobbyScreen', () => {
     expect(window.location.pathname).toBe('/');
   });
 
+  it('gives the host the same leave control as a guest, which frees their seat and drops the lobby from their home', async () => {
+    const fetchStub = vi.fn(async () => await Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchStub);
+    saveSeatToken('KX7PQ', 'host-token');
+    mount(
+      withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),
+    );
+    const leave = getButton(translate('leave'));
+    expect(leave.className).toContain('w-14');
+    expect(getButton(translate('bots'))).toBeTruthy();
+    expect(getButton(translate('start')).className).toContain('min-w-0');
+    press(translate('leave'));
+    await settle();
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/games/KX7PQ/seats/me',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    expect(loadSeatToken('KX7PQ')).toBeNull();
+    expect(loadProfile().lastGameCode).toBeNull();
+    expect(window.location.pathname).toBe('/');
+  });
+
   it('keeps the guest in the lobby and says so when leaving fails', async () => {
     vi.stubGlobal('fetch', answerWith(409, { error: 'not-in-lobby' }));
     saveSeatToken('KX7PQ', 'guest-token');

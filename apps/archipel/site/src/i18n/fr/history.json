@@ -27,11 +27,13 @@
     "live": "En cours"
   },
   "moment": {
-    "today": "Aujourd’hui · {{hours}} h {{minutes}}",
-    "yesterday": "Hier · {{hours}} h {{minutes}}"
+    "today": "Aujourd’hui · {{hours}} h {{minutes}}",
+    "yesterday": "Hier · {{hours}} h {{minutes}}"
   },
   "row": {
-    "open": "Ouvrir la partie du {{moment}}",
+    "openToday": "Ouvrir la partie d’aujourd’hui, {{hours}} h {{minutes}}",
+    "openYesterday": "Ouvrir la partie d’hier, {{hours}} h {{minutes}}",
+    "openEarlier": "Ouvrir la partie du {{date}}",
     "winner": "Gagnant : {{name}}"
   },
   "summary": {

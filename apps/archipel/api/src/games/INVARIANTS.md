@@ -27,8 +27,20 @@ Held by: `games.controller.test.ts` › gives the last open seat to one of sever
 Held by: `games.controller.test.ts` › lets a guest say they are ready in the lobby and take it back
 
 - A guest who leaves the lobby frees their seat for the next guest, and their token holds
-  no seat after it. The host stays seated, and a seat stays taken once the game has started.
+  no seat after it. A seat stays taken once the game has started.
 Held by: `games.controller.test.ts` › frees the seat of a guest who leaves the lobby, so the host sees it open and the guest holds no seat
+
+- A host who leaves the lobby frees their seat too, and the host passes to the remaining
+  human who claimed a seat first, never to a bot.
+Held by: `games.controller.test.ts` › frees the seat of a host who leaves the lobby and hands the host to the oldest remaining human
+
+- A lobby whose last human leaves closes, with its seats and records, so its link answers
+  as a game that no longer exists and its host may open a new rematch.
+Held by: `games.controller.test.ts` › closes a lobby once its last human leaves, so its link answers as a game that no longer exists
+
+- When the last two humans leave a lobby at the same moment, the lobby closes whichever
+  leave the database applies first.
+Held by: `games.controller.test.ts` › closes the lobby when its last two humans leave at the same moment, whichever goes first
 
 - Each seat wears the colour of its place unless a player's profile colour or an earlier
   seat took it, so the seats step, the lobby and the robots sheet show one colour per seat.

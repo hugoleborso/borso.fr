@@ -50,6 +50,10 @@ export function GameSummaryScreen({
   const [shared, setShared] = useState<ShareOutcome | null>(null);
   const answer = statistics.data;
   const keptGroupId = answer?.groupId ?? null;
+  const groupOffer = answer?.groupOffer ?? null;
+  const canMakeGroup = groupOffer === 'make';
+  const canOpenGroup = groupOffer === 'open';
+  const showsGroupForm = isGrouping && canMakeGroup;
   const winner =
     answer === undefined
       ? null
@@ -66,7 +70,7 @@ export function GameSummaryScreen({
         onBack={onBack}
         aside={
           <>
-            {keptGroupId === null ? (
+            {canMakeGroup ? (
               <IconButton
                 concept="ui.groups"
                 label={t('summary.makeGroup')}
@@ -74,7 +78,8 @@ export function GameSummaryScreen({
                 iconSize={20}
                 onPress={() => setIsGrouping(!isGrouping)}
               />
-            ) : (
+            ) : null}
+            {canOpenGroup && keptGroupId !== null ? (
               <IconButton
                 concept="ui.groups"
                 label={t('summary.openGroup')}
@@ -82,7 +87,7 @@ export function GameSummaryScreen({
                 iconSize={20}
                 onPress={() => onOpenGroup(keptGroupId)}
               />
-            )}
+            ) : null}
             <IconButton
               concept="ui.share"
               label={t('summary.share')}
@@ -98,9 +103,7 @@ export function GameSummaryScreen({
           {t(SHARE_OUTCOME_KEY[shared])}
         </p>
       )}
-      {isGrouping && keptGroupId === null ? (
-        <CreateGroupForm fromGame={code} onCreated={onOpenGroup} />
-      ) : null}
+      {showsGroupForm ? <CreateGroupForm fromGame={code} onCreated={onOpenGroup} /> : null}
       {statistics.isError ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">
           <p>{t('stats.failed')}</p>

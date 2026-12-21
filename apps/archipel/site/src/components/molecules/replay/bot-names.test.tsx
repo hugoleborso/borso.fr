@@ -71,6 +71,7 @@ describe('bot names outside the game screen', () => {
             winner: { nickname: '', botLevel: 'expert', colour: 'blue', points: 10 },
           }}
           moment="hier"
+          replayName="Revoir la partie d’hier, 21 h 52"
           onOpen={vi.fn()}
           onReplay={vi.fn()}
         />

@@ -60,6 +60,7 @@ const KEPT_GAME_STATISTICS = {
   startedAt: '2026-12-21T18:00:00.000Z',
   finishedAt: '2026-12-21T18:40:00.000Z',
   groupId: 'g1',
+  groupOffer: 'open',
   seats: [
     { seat: 0, kind: 'human', nickname: 'Ada', colour: 'red', botLevel: null, points: 10 },
     { seat: 1, kind: 'human', nickname: 'Bob', colour: 'blue', botLevel: null, points: 6 },
@@ -79,13 +80,69 @@ const KEPT_GAME_STATISTICS = {
   },
 };
 
+function answerStatistics(statistics: object): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        await Promise.resolve(
+          new Response(JSON.stringify(statistics), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        ),
+    ),
+  );
+}
+
+function mountSummary(onOpenGroup = vi.fn()): void {
+  mount(
+    withQueries(
+      <GameSummaryScreen
+        code="KX7PQ"
+        onBack={vi.fn()}
+        onOpenStatistics={vi.fn()}
+        onOpenReplay={vi.fn()}
+        onOpenGroup={onOpenGroup}
+      />,
+    ),
+  );
+}
+
+function listGroupButtons(): readonly (string | null)[] {
+  const names = new Set([translate('summary.makeGroup'), translate('summary.openGroup')]);
+  return [...document.querySelectorAll('button')]
+    .map((button) => button.getAttribute('aria-label'))
+    .filter((label) => label !== null && names.has(label));
+}
+
 // @FollowsBlueprint test-component-render
 describe('GameSummaryScreen', () => {
-  it('shares the link of the summary from its header, as the summary artboard does', async () => {
+  it.each([
+    ['without a group', { groupId: null, groupOffer: null }],
+    ['with a group they are not in', { groupId: 'g1', groupOffer: null }],
+  ])(
+    'offers a spectator no group button on a table %s, because the server would refuse it',
+    async (_case, group) => {
+      answerStatistics({ ...KEPT_GAME_STATISTICS, ...group });
+      mountSummary();
+      await settle();
+      expect(document.body.textContent).toContain('Ada');
+      expect(listGroupButtons()).toStrictEqual([]);
+    },
+  );
+
+  it('offers no group button while the statistics load', () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => await Promise.resolve(new Response('{}', { status: 500 }))),
+      vi.fn(async () => await new Promise<Response>(() => undefined)),
     );
+    mountSummary();
+    expect(listGroupButtons()).toStrictEqual([]);
+  });
+
+  it('shares the link of the summary from its header, as the summary artboard does', async () => {
+    answerStatistics({ ...KEPT_GAME_STATISTICS, groupId: null, groupOffer: 'make' });
     const share = vi.fn(async () => {
       await Promise.resolve();
     });
@@ -101,6 +158,7 @@ describe('GameSummaryScreen', () => {
         />,
       ),
     );
+    await settle();
     const replay = document.querySelector(`button[aria-label="${translate('summary.replay')}"]`);
     expect(replay?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     expect(replay?.className).toContain('h-14');

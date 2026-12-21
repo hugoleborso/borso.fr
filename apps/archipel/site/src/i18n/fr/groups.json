@@ -47,7 +47,9 @@
     "all": "Toutes les parties",
     "empty": "Aucune partie finie pour l’instant.",
     "winner": "Gagnant : {{name}}",
-    "replay": "Revoir la partie du {{moment}}"
+    "replayToday": "Revoir la partie d’aujourd’hui, {{hours}} h {{minutes}}",
+    "replayYesterday": "Revoir la partie d’hier, {{hours}} h {{minutes}}",
+    "replayEarlier": "Revoir la partie du {{date}}"
   },
   "start": {
     "again": "Rejouer avec ce groupe",

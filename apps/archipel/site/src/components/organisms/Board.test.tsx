@@ -170,6 +170,33 @@ describe('Board', () => {
     expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
   });
 
+  it('closes the choice by Escape and by a press on the board, as every sheet closes', () => {
+    const base = buildFixtureView('base', 'setup');
+    const actions: Action[] = [
+      { type: 'place-city', vertex: 5 },
+      { type: 'build-city-wall', vertex: 5 },
+    ];
+    const view = { ...base, harvestHints: [], legalActions: actions };
+    const { onAction } = render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const spot = toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 });
+    tap(spot);
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    tap(spot);
+    const layer = [...document.querySelectorAll('button')].find(
+      (button) => button.getAttribute('aria-label') === 'Close the sheet',
+    );
+    expect(layer?.className).toContain('bg-transparent');
+    act(() => {
+      layer?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
   it('starts a move from a spot that also moves, and closes the choice on cancel', () => {
     const base = buildFixtureView('base', 'setup');
     const actions: Action[] = [

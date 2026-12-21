@@ -7,14 +7,17 @@ import { ChevronRight, Crown, Timer, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SeatStack } from './SeatStack';
 
+const SEATS_DRAWN_AT_ARTBOARD_OVERLAP = 4;
+
 interface HistoryRowProps {
   readonly entry: HistoryEntry;
   readonly moment: string;
+  readonly name: string;
   readonly onOpen: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function HistoryRow({ entry, moment, onOpen }: HistoryRowProps) {
+export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
   const { t } = useTranslation('history');
   const winner = entry.seats.find((seat) => seat.seat === entry.winner) ?? null;
   const ownWinningPoints = readOwnWinningPoints(entry);
@@ -25,17 +28,18 @@ export function HistoryRow({ entry, moment, onOpen }: HistoryRowProps) {
       <button
         type="button"
         className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-[66px] w-full items-center gap-2 border-[1.5px] px-2.5 py-1 text-left"
-        aria-label={t('row.open', { moment })}
+        aria-label={name}
         onClick={onOpen}
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-display text-row truncate">{moment}</span>
+          <span className="font-display text-row leading-5 text-balance">{moment}</span>
           <span className="text-ink-soft text-caption flex items-center gap-1.5 leading-5">
             <ModeIcon aria-hidden="true" className="size-4 shrink-0" />
             {t(selectRowStatusKey(entry.status, entry.mode))}
           </span>
         </span>
         <SeatStack
+          isTight={entry.seats.length > SEATS_DRAWN_AT_ARTBOARD_OVERLAP}
           seats={entry.seats.map((seat) => ({
             key: String(seat.seat),
             nickname: seat.nickname,

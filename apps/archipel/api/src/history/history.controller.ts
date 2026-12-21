@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { readOptionalSession, requirePlayerId } from '../accounts/player-session.middleware';
+import { readOptionalSession, readPlayerId } from '../accounts/player-session.middleware';
 import { historyQuerySchema, statisticsParamSchema } from './history.schema';
 import { readHistory, readStatistics, refuseInvalidInput } from './history.service';
 
@@ -11,9 +11,8 @@ export function buildHistoryRouter() {
     readOptionalSession,
     zValidator('query', historyQuerySchema, refuseInvalidInput),
     async (context) => {
-      const playerId = requirePlayerId(context);
       const { cursor } = context.req.valid('query');
-      return context.json(await readHistory(playerId, cursor));
+      return context.json(await readHistory(readPlayerId(context), cursor));
     },
   );
 }
@@ -21,10 +20,11 @@ export function buildHistoryRouter() {
 export function buildStatisticsRouter() {
   return new Hono().get(
     '/:code/statistics',
+    readOptionalSession,
     zValidator('param', statisticsParamSchema, refuseInvalidInput),
     async (context) => {
       const { code } = context.req.valid('param');
-      return context.json(await readStatistics(code));
+      return context.json(await readStatistics(code, readPlayerId(context)));
     },
   );
 }

@@ -5,6 +5,7 @@ export interface GameMoment {
   readonly hours: string;
   readonly minutes: string;
   readonly date: string;
+  readonly phraseDate: string;
 }
 
 const MILLISECONDS_PER_DAY = 86_400_000;
@@ -39,6 +40,7 @@ export function describeGameMoment(iso: string, now: Date, language: string): Ga
     hours: String(moment.getHours()),
     minutes: String(moment.getMinutes()).padStart(TWO_DIGITS, '0'),
     date: capitalise(date),
+    phraseDate: date,
   };
 }
 

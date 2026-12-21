@@ -10,12 +10,13 @@ export interface StackedSeat {
 
 interface SeatStackProps {
   readonly seats: readonly StackedSeat[];
+  readonly isTight?: boolean;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function SeatStack({ seats }: SeatStackProps) {
+export function SeatStack({ seats, isTight = false }: SeatStackProps) {
   return (
-    <span className="flex shrink-0 -space-x-2">
+    <span className={isTight ? 'flex shrink-0 -space-x-3' : 'flex shrink-0 -space-x-2'}>
       {seats.map((seat) => (
         <SeatDisc
           key={seat.key}
