@@ -87,6 +87,8 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const leaveNow = () =>
     leaveLobby.mutate(undefined, { onSuccess: () => replaceWith({ name: 'home' }) });
   const isClosingLeave = isLeaveClosing(cache);
+  const hasAnotherHumanSatDown = isConfirmingLeave && !isClosingLeave;
+  if (hasAnotherHumanSatDown) setIsConfirmingLeave(false);
   const leave = () => {
     if (isSpectator) goBack({ name: 'home' });
     else if (isClosingLeave) setIsConfirmingLeave(true);
@@ -240,7 +242,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
         </ActionRow>
       )}
       {botDraft === null ? null : (
-        <SheetPanel label={t('bots')} onDismiss={() => setBotDraft(null)}>
+        <SheetPanel dim="light" label={t('bots')} onDismiss={() => setBotDraft(null)}>
           <SeatsEditor
             draft={botDraft}
             onChange={(change) => setBotDraft(change(botDraft))}
@@ -269,12 +271,12 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
         </SheetPanel>
       )}
       {isQrOpen ? (
-        <SheetPanel label={t('qr.open')} onDismiss={() => setIsQrOpen(false)}>
+        <SheetPanel dim="light" label={t('qr.open')} onDismiss={() => setIsQrOpen(false)}>
           <InviteQrCode link={link} label={t('qr.code')} caption={formatJoinCode(cache.code)} />
         </SheetPanel>
       ) : null}
       {isColourOpen ? (
-        <SheetPanel label={t('join.colour')} onDismiss={() => setIsColourOpen(false)}>
+        <SheetPanel dim="light" label={t('join.colour')} onDismiss={() => setIsColourOpen(false)}>
           <ColourChoice
             chosen={ownColour}
             taken={listTakenColours(cache)}

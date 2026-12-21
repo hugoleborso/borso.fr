@@ -98,7 +98,7 @@ export function GameSheets(props: GameSheetsProps) {
         />
       ) : null}
       {isMenuOpen ? (
-        <SheetPanel label={t('menu.title')} onDismiss={close}>
+        <SheetPanel dim="light" label={t('menu.title')} onDismiss={close}>
           <div className="flex justify-center gap-4">
             <IconButton
               concept="marker.log"
@@ -118,12 +118,12 @@ export function GameSheets(props: GameSheetsProps) {
         </SheetPanel>
       ) : null}
       {isOwnSeatOpen && ownPanel !== null ? (
-        <SheetPanel label={t('panel.ownTitle')} onDismiss={close}>
+        <SheetPanel dim="light" label={t('panel.ownTitle')} onDismiss={close}>
           <SeatDetail panel={ownPanel} name={props.nameOf(ownPanel.seat)} />
         </SheetPanel>
       ) : null}
       {isReactionWheelOpen ? (
-        <SheetPanel label={t('reaction.open')} onDismiss={close}>
+        <SheetPanel dim="strong" label={t('reaction.open')} onDismiss={close}>
           <div className="flex h-60 items-center justify-center">
             <ReactionWheel
               labelOf={(reaction) => t(selectReactionLabelKey(reaction))}
@@ -141,7 +141,7 @@ export function GameSheets(props: GameSheetsProps) {
         </SheetPanel>
       ) : null}
       {props.shouldOfferResume ? (
-        <SheetPanel label={t('resume.title')} onDismiss={props.onDismissResume}>
+        <SheetPanel dim="deep" label={t('resume.title')} onDismiss={props.onDismissResume}>
           <div className="flex items-center gap-3">
             <GameIcon concept="marker.bot" size={40} />
             <GameIcon concept="ui.next" size={24} />

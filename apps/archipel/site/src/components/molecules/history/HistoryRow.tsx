@@ -7,8 +7,6 @@ import { ChevronRight, Crown, Timer, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SeatStack } from './SeatStack';
 
-const SEATS_DRAWN_AT_ARTBOARD_OVERLAP = 4;
-
 interface HistoryRowProps {
   readonly entry: HistoryEntry;
   readonly moment: string;
@@ -18,20 +16,23 @@ interface HistoryRowProps {
 
 // @FollowsBlueprint molecule-presentational
 export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
-  const { t } = useTranslation('history');
+  const { t, i18n } = useTranslation('history');
   const winner = entry.seats.find((seat) => seat.seat === entry.winner) ?? null;
   const ownWinningPoints = readOwnWinningPoints(entry);
   const nameSeat = useSeatName();
   const ModeIcon = entry.mode === 'rush' ? Zap : Timer;
+  const players = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+    entry.seats.map((seat) => nameSeat(seat)),
+  );
   return (
     <li>
       <button
         type="button"
-        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-[66px] w-full items-center gap-2 border-[1.5px] px-2.5 py-1 text-left"
-        aria-label={name}
+        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-[66px] w-full items-center gap-1 border-[1.5px] px-2.5 py-1 text-left"
+        aria-label={t('row.label', { name, players })}
         onClick={onOpen}
       >
-        <span className="flex shrink-0 grow flex-col">
+        <span className="flex shrink-0 flex-col">
           <span className="font-display text-row leading-5 whitespace-nowrap">{moment}</span>
           <span className="text-ink-soft text-caption flex items-center gap-1.5 leading-5">
             <ModeIcon aria-hidden="true" className="size-4 shrink-0" />
@@ -39,8 +40,7 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
           </span>
         </span>
         <SeatStack
-          isShrinkable
-          isTight={entry.seats.length > SEATS_DRAWN_AT_ARTBOARD_OVERLAP}
+          isFitted
           seats={entry.seats.map((seat) => ({
             key: String(seat.seat),
             nickname: seat.nickname,
@@ -63,11 +63,11 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
           </span>
         )}
         {ownWinningPoints === null ? null : (
-          <span className="bg-gold text-gold-ink font-display flex size-7 shrink-0 items-center justify-center rounded-full text-sm">
+          <span className="bg-gold text-gold-ink font-display flex size-[26px] shrink-0 items-center justify-center rounded-full text-sm">
             {ownWinningPoints}
           </span>
         )}
-        <ChevronRight aria-hidden="true" className="text-ink size-5 shrink-0" />
+        <ChevronRight aria-hidden="true" className="text-ink size-[18px] shrink-0" />
       </button>
     </li>
   );

@@ -19,6 +19,9 @@
   --color-chip: #f0e1bc;
   --color-well: rgb(122 85 48 / 0.13);
   --color-scrim: rgb(40 20 4 / 0.38);
+  --color-scrim-medium: rgb(40 20 4 / 0.45);
+  --color-scrim-strong: rgb(40 20 4 / 0.5);
+  --color-scrim-deep: rgb(40 20 4 / 0.55);
   --color-highlight: rgb(255 210 63 / 0.16);
   --color-parchment-edge: #7a5530;
   --color-parchment-drop: #5a3a1c;

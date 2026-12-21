@@ -12,7 +12,7 @@ import { useMomentLabel, useReplayGameName } from '@site/lib/history/moment-labe
 import { composeInvitationLink } from '@site/lib/invitation.core';
 import { selectShareOutcomeLabelKey, type ShareOutcome } from '@site/lib/game-labels.core';
 import { shareLink } from '@site/lib/share.adapter';
-import { Lock, Radio, Repeat, RotateCcw, Send, Trophy, UserPlus } from 'lucide-react';
+import { Link2Off, Lock, Radio, Repeat, RotateCcw, Send, Trophy, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -71,10 +71,11 @@ export function GroupScreen({
     setShared(await shareLink({ title: translateLobby('share.title'), url }));
   };
   if (refusal !== null) {
+    const RefusalIcon = refusal === 'not-found' ? Link2Off : Lock;
     return (
       <PageShell>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-2" role="alert">
-          <Lock aria-hidden="true" className="text-ink-soft size-12" />
+          <RefusalIcon aria-hidden="true" className="text-ink-soft size-12" />
           <p className="font-display text-ink text-center text-lg">
             {t(REFUSAL_MESSAGE_KEY[refusal])}
           </p>

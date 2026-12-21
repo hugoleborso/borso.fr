@@ -34,7 +34,8 @@
     "openToday": "Ouvrir la partie d’aujourd’hui, {{hours}} h {{minutes}}",
     "openYesterday": "Ouvrir la partie d’hier, {{hours}} h {{minutes}}",
     "openEarlier": "Ouvrir la partie du {{date}}",
-    "winner": "Gagnant : {{name}}"
+    "winner": "Gagnant : {{name}}",
+    "label": "{{name}}, avec {{players}}"
   },
   "summary": {
     "title": "Résumé",

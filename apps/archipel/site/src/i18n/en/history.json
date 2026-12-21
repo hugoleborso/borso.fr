@@ -34,7 +34,8 @@
     "openToday": "Open today’s game, {{hours}}:{{minutes}}",
     "openYesterday": "Open yesterday’s game, {{hours}}:{{minutes}}",
     "openEarlier": "Open the game of {{date}}",
-    "winner": "Winner: {{name}}"
+    "winner": "Winner: {{name}}",
+    "label": "{{name}}, with {{players}}"
   },
   "summary": {
     "title": "Summary",

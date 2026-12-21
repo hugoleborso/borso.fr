@@ -41,7 +41,7 @@ export function LogSheet({ entries, reactions, seatOf, sentenceOf, onDismiss }: 
   const [filter, setFilter] = useState<LogTab>('all');
   const isReactionTab = filter === 'reactions';
   return (
-    <SheetPanel label={t('title')} onDismiss={onDismiss}>
+    <SheetPanel dim="medium" label={t('title')} onDismiss={onDismiss}>
       <div className="flex items-center gap-2">
         {FILTERS.map((entry) => (
           <IconButton

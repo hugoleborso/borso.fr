@@ -15,10 +15,13 @@ describe('the banner of a group game still open', () => {
 });
 
 describe('the refusal a group read answers', () => {
-  it('reads a missing session and a reader outside the group apart from a load failure', () => {
+  it('reads a missing session, a reader outside the group and a group that does not exist apart from a load failure', () => {
     expect(selectGroupRefusal(new ApiError(401, 'session-required'))).toBe('session-required');
     expect(selectGroupRefusal(new ApiError(403, 'not-a-member'))).toBe('not-a-member');
+    expect(selectGroupRefusal(new ApiError(404, 'group-not-found'))).toBe('not-found');
+    expect(selectGroupRefusal(new ApiError(400, 'value-out-of-range'))).toBe('not-found');
     expect(selectGroupRefusal(new ApiError(500, 'unexpected-failure'))).toBeNull();
+    expect(selectGroupRefusal(new ApiError(502, 'unexpected-failure'))).toBeNull();
     expect(selectGroupRefusal(new Error('offline'))).toBeNull();
     expect(selectGroupRefusal(null)).toBeNull();
   });
@@ -27,6 +30,7 @@ describe('the refusal a group read answers', () => {
     expect(REFUSAL_MESSAGE_KEY).toStrictEqual({
       'session-required': 'refused.withoutSession',
       'not-a-member': 'refused.notMember',
+      'not-found': 'refused.notFound',
     });
   });
 
@@ -36,5 +40,6 @@ describe('the refusal a group read answers', () => {
     expect(shouldRetryGroupRead(1, failure)).toBe(false);
     expect(shouldRetryGroupRead(0, new ApiError(401, 'session-required'))).toBe(false);
     expect(shouldRetryGroupRead(0, new ApiError(403, 'not-a-member'))).toBe(false);
+    expect(shouldRetryGroupRead(0, new ApiError(404, 'group-not-found'))).toBe(false);
   });
 });

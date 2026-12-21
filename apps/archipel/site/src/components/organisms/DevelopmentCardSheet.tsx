@@ -36,7 +36,7 @@ export function DevelopmentCardSheet({ cards, onPlay, onDismiss }: DevelopmentCa
   const pick = (resource: Resource) => setPicked(addPickedResource(picked, resource, toPick));
 
   return (
-    <SheetPanel label={t('development.title')} onDismiss={onDismiss}>
+    <SheetPanel dim="medium" label={t('development.title')} onDismiss={onDismiss}>
       <div className="flex gap-2">
         {cards.map((card) => {
           const isHeld = card.count > 0;

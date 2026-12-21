@@ -72,6 +72,7 @@
   "refused": {
     "notMember": "Tu ne fais pas partie de ce groupe.",
     "withoutSession": "Tu ne fais pas partie de ce groupe sur ce téléphone.",
+    "notFound": "Ce groupe n’existe pas.",
     "howToJoin": "On rejoint un groupe en s’asseyant à l’une de ses parties. Demande son lien à un membre.",
     "home": "Retour à l’accueil"
   }

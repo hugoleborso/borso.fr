@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,10 +23,10 @@ describe('SheetPanel', () => {
       const closeName = i18next.getFixedT(language, 'common')('sheet.close');
       render(
         <>
-          <SheetPanel label="Robots" onDismiss={vi.fn()}>
+          <SheetPanel dim="light" label="Robots" onDismiss={vi.fn()}>
             robots
           </SheetPanel>
-          <SheetPanel label="Rejoindre" onDismiss={vi.fn()}>
+          <SheetPanel dim="light" label="Rejoindre" onDismiss={vi.fn()}>
             join
           </SheetPanel>
         </>,
@@ -39,7 +42,7 @@ describe('SheetPanel', () => {
   it('closes on a press of the dimmed layer', () => {
     const onDismiss = vi.fn();
     render(
-      <SheetPanel label="Robots" onDismiss={onDismiss}>
+      <SheetPanel dim="light" label="Robots" onDismiss={onDismiss}>
         robots
       </SheetPanel>,
     );
@@ -50,7 +53,7 @@ describe('SheetPanel', () => {
   it('closes on Escape, wherever the focus is', () => {
     const onDismiss = vi.fn();
     render(
-      <SheetPanel label="Rejoindre" onDismiss={onDismiss}>
+      <SheetPanel dim="light" label="Rejoindre" onDismiss={onDismiss}>
         <input aria-label="code" />
       </SheetPanel>,
     );
@@ -63,7 +66,7 @@ describe('SheetPanel', () => {
   it('stops listening for Escape once the sheet is gone', () => {
     const onDismiss = vi.fn();
     const { unmount } = render(
-      <SheetPanel label="Rejoindre" onDismiss={onDismiss}>
+      <SheetPanel dim="light" label="Rejoindre" onDismiss={onDismiss}>
         join
       </SheetPanel>,
     );
@@ -72,10 +75,79 @@ describe('SheetPanel', () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it('offers no closing layer on a sheet that must be answered', () => {
-    render(<SheetPanel label="Défausse">discard</SheetPanel>);
+  it('offers no closing layer on a sheet that must be answered, and still dims the board', () => {
+    const { container } = render(
+      <SheetPanel dim="medium" label="Défausse">
+        discard
+      </SheetPanel>,
+    );
     expect(screen.queryByRole('button')).toBeNull();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.getByRole('dialog', { name: 'Défausse' })).toBeTruthy();
+    expect(container.querySelector('[aria-hidden="true"]')?.className).toContain('bg-scrim-medium');
+  });
+
+  it('dims the board behind it at the strength its artboard draws', () => {
+    render(
+      <SheetPanel dim="strong" label="Réagir" onDismiss={vi.fn()}>
+        reactions
+      </SheetPanel>,
+    );
+    expect(screen.getByRole('button').className).toContain('bg-scrim-strong');
+  });
+});
+
+const COMPONENTS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+const ARTBOARD_DIM_BY_SHEET: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
+  'organisms/GameSheets.tsx': [
+    ['light', 'menu, no artboard, as J-moi'],
+    ['light', 'J-moi'],
+    ['strong', 'J-reactions'],
+    ['deep', 'J-retour'],
+  ],
+  'organisms/LogSheet.tsx': [['medium', 'J-journal']],
+  'organisms/DevelopmentCardSheet.tsx': [['medium', 'J-carte-developpement']],
+  'organisms/cities/ProgressCardSheet.tsx': [['medium', 'J-carte-developpement']],
+  'organisms/DiscardSheet.tsx': [['medium', 'J-sept-defausse']],
+  'organisms/StealSheet.tsx': [['medium', 'J-sept-vol']],
+  'organisms/ResourcePickSheet.tsx': [['medium', 'no artboard, as the card sheet it follows']],
+  'organisms/HomeScreen.tsx': [['light', 'no artboard, the token scrim']],
+  'organisms/LobbyScreen.tsx': [
+    ['light', 'no artboard, the token scrim'],
+    ['light', 'no artboard, the token scrim'],
+    ['light', 'no artboard, the token scrim'],
+  ],
+  'organisms/VictoryScreen.tsx': [['light', 'no artboard, the token scrim']],
+};
+
+function listSheetOwners(directory = ''): readonly string[] {
+  return readdirSync(join(COMPONENTS_DIR, directory), { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return listSheetOwners(path);
+    if (!entry.name.endsWith('.tsx') || entry.name.includes('.test.')) return [];
+    return readFileSync(join(COMPONENTS_DIR, path), 'utf8').includes('<SheetPanel') ? [path] : [];
+  });
+}
+
+// @FollowsBlueprint test-source-invariant
+describe('the strength each sheet dims the board with', () => {
+  it('follows the artboard of every sheet, in the order the file draws them', () => {
+    const found = Object.fromEntries(
+      listSheetOwners().map((file) => [
+        file,
+        [
+          ...readFileSync(join(COMPONENTS_DIR, file), 'utf8').matchAll(/<SheetPanel dim="(\w+)"/g),
+        ].map(([, dim]) => dim),
+      ]),
+    );
+    expect(found).toStrictEqual(
+      Object.fromEntries(
+        Object.entries(ARTBOARD_DIM_BY_SHEET).map(([file, sheets]) => [
+          file,
+          sheets.map(([dim]) => dim),
+        ]),
+      ),
+    );
   });
 });

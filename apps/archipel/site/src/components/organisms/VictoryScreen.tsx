@@ -142,7 +142,11 @@ export function VictoryScreen({
         </TableButton>
       ) : null}
       {isGrouping && keptGroupId === null ? (
-        <SheetPanel label={t('victory.keepGroup')} onDismiss={() => setIsGrouping(false)}>
+        <SheetPanel
+          dim="light"
+          label={t('victory.keepGroup')}
+          onDismiss={() => setIsGrouping(false)}
+        >
           <CreateGroupForm
             fromGame={cache.code}
             onCreated={(groupId) => navigateTo({ name: 'group', groupId })}

@@ -228,6 +228,56 @@ describe('LobbyScreen', () => {
     expect(window.location.pathname).toBe('/');
   });
 
+  it('takes the closing question away once another human sits down, so a press then leaves at once and the lobby stays open', async () => {
+    const fetchStub = vi.fn(async () => await Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchStub);
+    saveSeatToken('KX7PQ', 'host-token');
+    window.history.replaceState(null, '', '/KX7PQ');
+    const alone = FIXTURE_TABLE.filter((seat) => seat.seat === 0 || seat.kind === 'bot');
+    const joined = FIXTURE_TABLE.filter((seat) => seat.seat !== 3);
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } });
+    const renderWith = (table: typeof FIXTURE_TABLE) => (
+      <QueryClientProvider client={client}>
+        <LobbyScreen cache={makeFixtureCache({ status: 'lobby', table })} token="host-token" />
+      </QueryClientProvider>
+    );
+    mount(renderWith(alone));
+    press(translate('leave'));
+    expect(document.body.textContent).toContain(translate('leaveConfirm.question'));
+    mount(renderWith(joined));
+    expect(document.body.textContent).not.toContain(translate('leaveConfirm.question'));
+    expect(document.body.textContent).not.toContain(translate('leaveConfirm.close'));
+    mount(renderWith(alone));
+    expect(document.body.textContent).not.toContain(translate('leaveConfirm.question'));
+    mount(renderWith(joined));
+    press(translate('leave'));
+    await settle();
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/games/KX7PQ/seats/me',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('asks the human left alone by a leaving guest only once they press leave themselves', async () => {
+    const fetchStub = vi.fn(async () => await Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchStub);
+    const joined = FIXTURE_TABLE.filter((seat) => seat.seat !== 3);
+    const alone = joined.filter((seat) => seat.seat !== 1);
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } });
+    const renderWith = (table: typeof FIXTURE_TABLE) => (
+      <QueryClientProvider client={client}>
+        <LobbyScreen cache={makeFixtureCache({ status: 'lobby', table })} token="host-token" />
+      </QueryClientProvider>
+    );
+    mount(renderWith(joined));
+    mount(renderWith(alone));
+    expect(document.body.textContent).not.toContain(translate('leaveConfirm.question'));
+    press(translate('leave'));
+    await settle();
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain(translate('leaveConfirm.question'));
+  });
+
   it('keeps the guest in the lobby and says so when leaving fails', async () => {
     vi.stubGlobal('fetch', answerWith(409, { error: 'not-in-lobby' }));
     saveSeatToken('KX7PQ', 'guest-token');

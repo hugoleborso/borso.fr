@@ -167,8 +167,10 @@ describe('GroupScreen', () => {
   it.each([
     [401, 'session-required', 'refused.withoutSession'],
     [403, 'not-a-member', 'refused.notMember'],
+    [404, 'group-not-found', 'refused.notFound'],
+    [400, 'value-out-of-range', 'refused.notFound'],
   ] as const)(
-    'shows a reader the group refuses with %i one screen that says they are not a member, with a way home and none of the group controls',
+    'shows a reader the group answers with %i one screen that says why they cannot open it, with a way home and none of the group controls',
     async (status, error, messageKey) => {
       const read = vi.fn(async () => await Promise.resolve(refuse(status, error)));
       vi.stubGlobal('fetch', read);
@@ -185,6 +187,22 @@ describe('GroupScreen', () => {
       });
       expect(onHome).toHaveBeenCalledOnce();
       expect(read.mock.calls.length).toBe(callsBeforeHome);
+    },
+  );
+
+  it.each([
+    [401, 'session-required', 'lucide-lock'],
+    [404, 'group-not-found', 'lucide-link-2-off'],
+  ] as const)(
+    'marks the screen of a %i with a lock for a refusal and a broken link for a group that does not exist',
+    async (status, error, icon) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => await Promise.resolve(refuse(status, error))),
+      );
+      mountGroupScreen();
+      await settle();
+      expect(document.querySelector('[role=alert] svg')?.classList.contains(icon)).toBe(true);
     },
   );
 

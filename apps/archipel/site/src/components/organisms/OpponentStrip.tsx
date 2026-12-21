@@ -28,7 +28,7 @@ export function OpponentStrip({
   return (
     <div className={clsx('relative shrink-0', { 'z-30': opened !== null })}>
       {opened === null ? null : (
-        <DismissLayer tone="scrim" onDismiss={() => onToggle(opened.seat)} />
+        <DismissLayer tone="light" reach="screen" onDismiss={() => onToggle(opened.seat)} />
       )}
       <div
         className="relative z-10 grid gap-1"

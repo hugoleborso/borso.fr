@@ -2,6 +2,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@site/i18n/i18n.setup';
+import englishGroups from '@site/i18n/en/groups.json';
+import frenchGroups from '@site/i18n/fr/groups.json';
 import { GroupRow } from './GroupRow';
 
 const GROUP = {
@@ -35,4 +37,17 @@ describe('GroupRow', () => {
     const games = i18next.t('groups:list.gamesAndMoment', { count: 14, moment: 'Aujourd’hui' });
     expect(classesOf(games)).toEqual(expect.arrayContaining(['text-xs', 'leading-5']));
   });
+
+  const lettersOfTheFrenchLineMeasuredOnOneLine = frenchGroups.live.lobby.length;
+  it.each([
+    ['fr', frenchGroups],
+    ['en', englishGroups],
+  ] as const)(
+    'keeps the %s third line within the letters of « Une partie attend des joueurs », measured 183 px on one line in a 375 px row beside four discs',
+    (_language, catalogue) => {
+      for (const line of [catalogue.live.lobby, catalogue.live.live]) {
+        expect(line.length).toBeLessThanOrEqual(lettersOfTheFrenchLineMeasuredOnOneLine);
+      }
+    },
+  );
 });

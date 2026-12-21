@@ -30,7 +30,7 @@
     "games": "Games"
   },
   "live": {
-    "lobby": "A group game is waiting for players",
+    "lobby": "A game is waiting for players",
     "live": "A group game is in progress",
     "join": "Join"
   },
@@ -72,6 +72,7 @@
   "refused": {
     "notMember": "You are not a member of this group.",
     "withoutSession": "You are not a member of this group on this phone.",
+    "notFound": "This group does not exist.",
     "howToJoin": "You join a group by taking a seat at one of its games. Ask a member for its link.",
     "home": "Back home"
   }

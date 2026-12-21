@@ -21,7 +21,7 @@ const MOST_VICTIMS_PER_ROW = 3;
 export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
   const { t } = useTranslation('game');
   return (
-    <SheetPanel label={t('steal.title')}>
+    <SheetPanel dim="medium" label={t('steal.title')}>
       <div className="flex items-center justify-center gap-2" aria-hidden="true">
         <GameIcon concept="action.steal" size={26} />
         <CardFace colour="back" className="h-7 w-5">

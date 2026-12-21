@@ -90,55 +90,129 @@ describe('history names', () => {
     expect(coins).toStrictEqual([null, '10']);
   });
 
-  it('names the row by the spoken name it is given, and keeps the whole date of a six-seat game the player won on one line, the discs giving it room', () => {
-    const seats = [0, 1, 2, 3, 4, 5].map((seat) => ({
-      seat,
-      kind: 'human' as const,
-      nickname: `Joueur ${seat}`,
-      colour: 'red' as const,
-      botLevel: null,
-      points: seat === 0 ? 10 : 4,
-    }));
-    const moment = 'Mercredi 30 sept. 2025';
+  it('names the row by the spoken name it is given and every player at the table, in order', () => {
+    mount(
+      <ul>
+        <HistoryRow entry={BOT_WIN} moment="hier" name="Ouvrir la partie d’hier" onOpen={vi.fn()} />
+      </ul>,
+    );
+    const robot = translateGame('bot.name', { level: translateGame('bot.level.expert') });
+    const players = new Intl.ListFormat(i18next.language, { type: 'conjunction' }).format([
+      'Ada',
+      robot,
+    ]);
+    expect(document.querySelector('li button')?.getAttribute('aria-label')).toBe(
+      translate('row.label', { name: 'Ouvrir la partie d’hier', players }),
+    );
+    expect(translate('row.label', { name: 'N', players: 'P' })).toMatch(/N.*P/);
+  });
+
+  it('keeps the whole date on one line and gives the discs the rest of the row, at the 4 px gap that fits four discs beside the longest date of the year', () => {
+    const moment = 'Aujourd’hui · 20 h 44';
     mount(
       <ul>
         <HistoryRow
-          entry={{ ...BOT_WIN, winner: 0, seats }}
+          entry={{ ...BOT_WIN, winner: 0 }}
           moment={moment}
-          name="Ouvrir la partie du mercredi 30 sept. 2025"
+          name="Ouvrir"
           onOpen={vi.fn()}
         />
       </ul>,
     );
     const row = document.querySelector('li button');
-    expect(row?.getAttribute('aria-label')).toBe('Ouvrir la partie du mercredi 30 sept. 2025');
+    expect(row?.className.split(' ')).toEqual(
+      expect.arrayContaining(['min-h-[66px]', 'gap-1', 'px-2.5']),
+    );
     const date = [...document.querySelectorAll('li span')].find(
       (node) => node.textContent === moment,
     );
     expect(date?.className).not.toMatch(/\btruncate\b|\btext-ellipsis\b|\btext-balance\b/);
     expect(date?.className).toContain('whitespace-nowrap');
-    expect(date?.parentElement?.className).toContain('shrink-0');
+    expect(date?.parentElement?.className.split(' ')).toContain('shrink-0');
+    expect(date?.parentElement?.className.split(' ')).not.toContain('grow');
     const stack = document.querySelector('li [data-testid=seat-stack]');
-    expect(stack?.className).toContain('min-w-0');
-    expect(stack?.className).not.toContain('shrink-0');
-    const steps = [...(stack?.children ?? [])].map((disc) => disc.className);
-    expect(steps).toHaveLength(6);
-    for (const step of steps.slice(0, -1))
-      expect(step).toMatch(/\bw-4\b.*\bmin-w-0\.5\b|\bmin-w-0\.5\b.*\bw-4\b/);
+    expect(stack?.className.split(' ')).toEqual(
+      expect.arrayContaining(['@container', 'min-w-0', 'flex-1', 'justify-end']),
+    );
+    expect(document.querySelector('li .bg-gold')?.className).toContain('size-[26px]');
+    expect(document.querySelector('li svg.lucide-chevron-right')?.getAttribute('class')).toContain(
+      'size-[18px]',
+    );
   });
 
-  it('keeps the overlap of the artboard for four seats or fewer, and tightens it beyond', () => {
-    mount(
-      <ul>
-        <HistoryRow entry={BOT_WIN} moment="hier" name="Ouvrir" onOpen={vi.fn()} />
-      </ul>,
-    );
-    const steps = [...(document.querySelector('li [data-testid=seat-stack]')?.children ?? [])].map(
-      (disc) => disc.className,
-    );
-    expect(steps).toHaveLength(2);
-    expect(steps[0]).toContain('w-5');
-  });
+  it.each([
+    [2, ['hidden @min-[48px]:flex', 'hidden @min-[48px]:flex'], ['+2']],
+    [
+      3,
+      ['hidden @min-[48px]:flex', 'hidden @min-[68px]:flex', 'hidden @min-[68px]:flex'],
+      ['+3', '+2'],
+    ],
+    [
+      4,
+      [
+        'hidden @min-[48px]:flex',
+        'hidden @min-[68px]:flex',
+        'hidden @min-[88px]:flex',
+        'hidden @min-[88px]:flex',
+      ],
+      ['+4', '+3', '+2'],
+    ],
+    [
+      6,
+      [
+        'hidden @min-[48px]:flex',
+        'hidden @min-[68px]:flex',
+        'hidden @min-[88px]:flex',
+        'hidden @min-[108px]:flex',
+        'hidden @min-[128px]:flex',
+        'hidden @min-[128px]:flex',
+      ],
+      ['+6', '+5', '+4', '+3', '+2'],
+    ],
+  ] as const)(
+    'shows the %i discs whole at the 20 px step as far as the row has room, then counts the rest on one chip',
+    (count, discs, chips) => {
+      const seats = Array.from({ length: count }, (_, seat) => ({
+        seat,
+        kind: 'human' as const,
+        nickname: `Joueur ${seat}`,
+        colour: 'red' as const,
+        botLevel: null,
+        points: seat === 0 ? 10 : 4,
+      }));
+      mount(
+        <ul>
+          <HistoryRow
+            entry={{ ...BOT_WIN, winner: 0, seats }}
+            moment="hier"
+            name="Ouvrir"
+            onOpen={vi.fn()}
+          />
+        </ul>,
+      );
+      const parts = [...(document.querySelector('li [data-testid=seat-stack]')?.children ?? [])];
+      const discParts = parts.filter((part) => part.querySelector('span') !== null);
+      expect(
+        discParts.map((part) => part.className.replace(/\s*\bw-5\b|\s*\bshrink-0\b/g, '').trim()),
+      ).toStrictEqual(discs);
+      expect(discParts.slice(0, -1).every((part) => part.className.includes('w-5'))).toBe(true);
+      expect(discParts.at(-1)?.className).not.toContain('w-5');
+      const chipParts = parts.filter((part) => part.querySelector('span') === null);
+      expect(chipParts.map((chip) => chip.textContent)).toStrictEqual(chips);
+      expect(chipParts.every((chip) => chip.getAttribute('aria-hidden') === 'true')).toBe(true);
+      expect(
+        chipParts.map((chip) => chip.className.split(' ').slice(0, 2).join(' ')),
+      ).toStrictEqual(
+        [
+          'flex @min-[48px]:hidden',
+          'hidden @min-[48px]:@max-[68px]:flex',
+          'hidden @min-[68px]:@max-[88px]:flex',
+          'hidden @min-[88px]:@max-[108px]:flex',
+          'hidden @min-[108px]:@max-[128px]:flex',
+        ].slice(0, chips.length),
+      );
+    },
+  );
 
   it('gives every statistics row header the seat name', () => {
     mount(

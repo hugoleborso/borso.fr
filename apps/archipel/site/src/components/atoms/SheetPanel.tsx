@@ -1,21 +1,18 @@
 import type { ReactNode } from 'react';
-import { DismissLayer } from './DismissLayer';
+import { type DimStrength, DismissLayer } from './DismissLayer';
 
 interface SheetPanelProps {
   readonly children: ReactNode;
   readonly label: string;
+  readonly dim: DimStrength;
   readonly onDismiss?: () => void;
 }
 
 // @FollowsBlueprint atom-plain
-export function SheetPanel({ children, label, onDismiss }: SheetPanelProps) {
+export function SheetPanel({ children, label, dim, onDismiss }: SheetPanelProps) {
   return (
     <div className="absolute inset-0 z-30 flex flex-col justify-end">
-      {onDismiss === undefined ? (
-        <span aria-hidden className="absolute inset-0 bg-black/25" />
-      ) : (
-        <DismissLayer tone="sheet" onDismiss={onDismiss} />
-      )}
+      <DismissLayer tone={dim} onDismiss={onDismiss ?? null} />
       <section
         role="dialog"
         aria-label={label}

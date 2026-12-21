@@ -51,7 +51,7 @@ export function ProgressCardSheet({ cards, onPlay, onAim, onDismiss }: ProgressC
     if (chosenPlay !== null) onPlay(chosenPlay);
   };
   return (
-    <SheetPanel label={t('progress.title')} onDismiss={onDismiss}>
+    <SheetPanel dim="medium" label={t('progress.title')} onDismiss={onDismiss}>
       <div className="flex flex-wrap gap-2">
         {cards.map((card) => (
           <button

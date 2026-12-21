@@ -31,7 +31,7 @@ export function ResourcePickSheet({
   const [picked, setPicked] = useState<HandCardCounts>({});
   const chosen = findResourceDecisionAction(legalActions, picked);
   return (
-    <SheetPanel label={title}>
+    <SheetPanel dim="medium" label={title}>
       <div className="flex items-center justify-center gap-2 text-2xl">
         <GameIcon concept={concept} size={28} className="text-gold-deep" />
         <span>{`${countCards(picked)}/${required}`}</span>

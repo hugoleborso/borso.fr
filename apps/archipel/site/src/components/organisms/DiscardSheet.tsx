@@ -29,7 +29,7 @@ export function DiscardSheet({ hand, required, onDiscard }: DiscardSheetProps) {
   const handTotal = countHand(hand);
   const cards = projectDiscardCards(hand, chosen);
   return (
-    <SheetPanel label={t('discard.title')}>
+    <SheetPanel dim="medium" label={t('discard.title')}>
       <div className="flex items-center justify-center gap-2 text-2xl">
         <GameIcon concept="action.discard" size={24} className="text-no" />
         <span>{`${countDiscarded(chosen)}/${required}`}</span>
