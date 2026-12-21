@@ -137,7 +137,9 @@ describe('the strength each sheet dims the board with', () => {
       listSheetOwners().map((file) => [
         file,
         [
-          ...readFileSync(join(COMPONENTS_DIR, file), 'utf8').matchAll(/<SheetPanel dim="(\w+)"/g),
+          ...readFileSync(join(COMPONENTS_DIR, file), 'utf8').matchAll(
+            /<SheetPanel\s+dim="(\w+)"/g,
+          ),
         ].map(([, dim]) => dim),
       ]),
     );
