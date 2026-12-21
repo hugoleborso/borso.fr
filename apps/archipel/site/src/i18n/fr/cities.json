@@ -1,1 +1,46 @@
-{}
+{
+  "progress": {
+    "title": "Cartes progrès",
+    "play": "Jouer",
+    "choose-dice": "Dés choisis",
+    "swap-number-tokens": "Échange de numéros",
+    "cheaper-improvement": "Amélioration moins chère",
+    "free-city-wall": "Rempart gratuit",
+    "double-wheat": "Double blé",
+    "cheaper-city": "Ville moins chère",
+    "double-ore": "Double minerai",
+    "free-roads": "Deux routes gratuites",
+    "free-promotions": "Promotions gratuites",
+    "science-victory-point": "Point de victoire science",
+    "forced-exchange": "Échange forcé",
+    "take-from-leader": "Prendre au meneur",
+    "place-merchant": "Marchand",
+    "cheap-trades": "Échanges avantageux",
+    "resource-levy": "Prélèvement de ressource",
+    "commodity-levy": "Prélèvement de marchandise",
+    "blocker-sweep": "Chasse au voleur",
+    "desert-defender": "Déserteur",
+    "remove-road": "Route retirée",
+    "displace-defender": "Défenseur chassé",
+    "sabotage": "Sabotage",
+    "spy": "Espion",
+    "activate-all-defenders": "Armer tous les défenseurs",
+    "collect-gifts": "Cadeaux",
+    "politics-victory-point": "Point de victoire politique"
+  },
+  "barbarians": {
+    "label": "Barbares à {{position}} sur {{length}}, force {{strength}} contre défense {{defense}}"
+  },
+  "improvement": {
+    "label": "Améliorations de ville",
+    "track": "{{track}}, niveau {{level}} sur {{top}}"
+  },
+  "track": {
+    "science": "Science",
+    "trade": "Commerce",
+    "politics": "Politique"
+  },
+  "aqueduct": {
+    "title": "Aqueduc, choisis une ressource"
+  }
+}

@@ -21,8 +21,12 @@
       "move-blocker": "Déplacer le voleur ici",
       "move-ship": "Déplacer ce bateau",
       "move-defender": "Déplacer ce défenseur",
-      "displace-defender": "Chasser un défenseur avec celui-ci"
-    }
+      "displace-defender": "Chasser un défenseur avec celui-ci",
+      "play-progress-card": "Jouer la carte ici",
+      "move-pirate": "Déplacer le pirate ici"
+    },
+    "startMove": "Déplacer depuis ici",
+    "skip": "Passer"
   },
   "bot": {
     "beginner": "Robot débutant",
@@ -43,7 +47,10 @@
     "road": "Route",
     "settlement": "Colonie",
     "city": "Ville",
-    "development-card": "Carte de développement"
+    "development-card": "Carte de développement",
+    "ship": "Bateau",
+    "city-wall": "Rempart",
+    "defender": "Défenseur"
   },
   "corner": {
     "roll": "Lancer les dés",
@@ -51,10 +58,19 @@
     "pass-build-window": "Passer",
     "wait": "En attente",
     "place-settlement": "Place ta colonie",
-    "place-road": "Place ta route"
+    "place-road": "Place ta route",
+    "vote-done": "Fini pour ce lancer",
+    "voted": "En attente des autres",
+    "paused": "En pause"
   },
   "dice": {
-    "last": "Derniers dés, {{total}}"
+    "last": "Derniers dés, {{total}}",
+    "event": {
+      "barbarians": "Dé d’événement, les barbares avancent",
+      "science": "Dé d’événement, science",
+      "trade": "Dé d’événement, commerce",
+      "politics": "Dé d’événement, politique"
+    }
   },
   "hand": {
     "card": "{{card}}, {{count}}"
@@ -134,8 +150,24 @@
     "statistics": "Statistiques",
     "keepGroup": "Garder ce groupe",
     "replay": "Revoir la partie",
-    "rematchFailed": "Impossible de lancer la revanche."
+    "rematchFailed": "Impossible de lancer la revanche.",
+    "rolls_one": "{{count}} lancer",
+    "rolls_other": "{{count}} lancers"
   },
   "spectators_one": "{{count}} spectateur",
-  "spectators_other": "{{count}} spectateurs"
+  "spectators_other": "{{count}} spectateurs",
+  "commodity": {
+    "paper": "papier",
+    "cloth": "tissu",
+    "coin": "monnaie"
+  },
+  "pause": {
+    "seven": "En pause, un sept est sorti",
+    "knight": "En pause, un chevalier a été joué",
+    "defender": "En pause, un défenseur agit",
+    "roll-decisions": "En pause, décisions après le lancer"
+  },
+  "progress": {
+    "title": "Cartes progrès"
+  }
 }

@@ -1,5 +1,5 @@
 import type { Action } from '@domain/action.types';
-import type { Resource } from '@domain/board/board.types';
+import type { HandCard } from '@domain/board/board.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { TradeOffer } from '@domain/game-state.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
@@ -29,14 +29,17 @@ interface GameDockProps {
   readonly isSending: boolean;
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;
   readonly sentenceOf: (entry: LogEntry) => string;
-  readonly onCycleReceived: (card: Resource) => void;
-  readonly onDropGiven: (card: Resource) => void;
+  readonly onCycleReceived: (card: HandCard) => void;
+  readonly onDropGiven: (card: HandCard) => void;
   readonly onCancelPending: () => void;
   readonly onConfirmPending: () => void;
   readonly onAcceptOffer: () => void;
   readonly onRefuseOffer: () => void;
   readonly onOpenLog: () => void;
   readonly onOpenReactions: () => void;
+  readonly offered: readonly HandCard[];
+  readonly skip: Action | null;
+  readonly onSkip: (action: Action) => void;
 }
 
 // @FollowsBlueprint organism-one-band-answering-the-moment
@@ -80,6 +83,7 @@ export function GameDock(props: GameDockProps) {
         onCycleReceived={props.onCycleReceived}
         onDropGiven={props.onDropGiven}
         accent={proposer?.body}
+        offered={props.offered}
       />
     );
   }
@@ -123,10 +127,12 @@ export function GameDock(props: GameDockProps) {
         given={draft.give}
         onCycleReceived={props.onCycleReceived}
         onDropGiven={props.onDropGiven}
+        offered={props.offered}
       />
     );
   }
   const isRefusal = latest?.refusal != null;
+  const { skip } = props;
   return (
     <div className="flex shrink-0 gap-1">
       <button
@@ -151,6 +157,16 @@ export function GameDock(props: GameDockProps) {
           />
         )}
       </button>
+      {skip === null ? null : (
+        <IconButton
+          concept="marker.refuse"
+          label={t('board.skip')}
+          tone="stop"
+          size="square"
+          isDisabled={props.isSending}
+          onPress={() => props.onSkip(skip)}
+        />
+      )}
       <IconButton
         concept="marker.reaction"
         label={t('reaction.open')}

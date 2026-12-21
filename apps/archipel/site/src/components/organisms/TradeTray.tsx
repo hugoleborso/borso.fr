@@ -1,5 +1,5 @@
-import { selectResourceLabelKey } from '@site/lib/game-labels.core';
-import type { HandCardCounts, Resource } from '@domain/board/board.types';
+import { selectCardLabelKey } from '@site/lib/game-labels.core';
+import type { HandCard, HandCardCounts } from '@domain/board/board.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { ResourceCard } from '@site/components/molecules/ResourceCard';
 import { listTrayCards } from '@site/lib/trade-draft.core';
@@ -9,10 +9,11 @@ import { useTranslation } from 'react-i18next';
 interface TradeTrayProps {
   readonly received: HandCardCounts;
   readonly given: HandCardCounts;
-  readonly onCycleReceived?: (card: Resource) => void;
-  readonly onDropGiven?: (card: Resource) => void;
+  readonly onCycleReceived?: (card: HandCard) => void;
+  readonly onDropGiven?: (card: HandCard) => void;
   readonly aside?: ReactNode;
   readonly accent?: string;
+  readonly offered?: readonly HandCard[];
 }
 
 // @FollowsBlueprint organism-presentational
@@ -23,10 +24,11 @@ export function TradeTray({
   onDropGiven,
   aside,
   accent,
+  offered,
 }: TradeTrayProps) {
   const { t } = useTranslation('game');
   const givenCards = listTrayCards(given, false);
-  const receivedCards = listTrayCards(received, onCycleReceived !== undefined);
+  const receivedCards = listTrayCards(received, onCycleReceived !== undefined, offered);
   return (
     <div
       className="bg-parchment-light rounded-panel shadow-panel flex shrink-0 items-center gap-2 border-l-8 p-2"
@@ -37,11 +39,11 @@ export function TradeTray({
         <div className="flex items-center gap-1.5" aria-label={t('trade.receive')}>
           <GameIcon concept="action.take-cards" size={20} className="text-yes shrink-0" />
           {receivedCards.map(({ card, count, isHeld }) => (
-            <span key={card} className="w-9 shrink-0">
+            <span key={card} className="w-9 min-w-0 shrink">
               <ResourceCard
                 card={card}
                 size="small"
-                label={t('trade.receiveCard', { card: t(selectResourceLabelKey(card)) })}
+                label={t('trade.receiveCard', { card: t(selectCardLabelKey(card)) })}
                 count={isHeld ? count : null}
                 isDimmed={!isHeld}
                 onPress={onCycleReceived === undefined ? undefined : () => onCycleReceived(card)}
@@ -52,11 +54,11 @@ export function TradeTray({
         <div className="flex min-h-10 items-center gap-1.5" aria-label={t('trade.give')}>
           <GameIcon concept="action.give-cards" size={20} className="text-no shrink-0" />
           {givenCards.map(({ card, count }) => (
-            <span key={card} className="w-9 shrink-0">
+            <span key={card} className="w-9 min-w-0 shrink">
               <ResourceCard
                 card={card}
                 size="small"
-                label={t('trade.giveCard', { card: t(selectResourceLabelKey(card)) })}
+                label={t('trade.giveCard', { card: t(selectCardLabelKey(card)) })}
                 count={count}
                 onPress={onDropGiven === undefined ? undefined : () => onDropGiven(card)}
               />

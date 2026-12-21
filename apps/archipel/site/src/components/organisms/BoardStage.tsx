@@ -1,16 +1,24 @@
 import type { Action, ActionType, Refusal } from '@domain/action.types';
+import type { EventDieFace } from '@domain/cities/cities.types';
 import type { DicePair } from '@domain/dice.types';
+import type { RushPause } from '@domain/rush/rush.types';
 import type { PlayerColour } from '@domain/game-settings.types';
 import type { Reaction } from '@domain/views/live-message.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { CornerButton } from '@site/components/molecules/CornerButton';
 import { DiceFaces } from '@site/components/molecules/DiceFaces';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { Board } from '@site/components/organisms/Board';
-import { selectCornerLabelKey } from '@site/lib/game-labels.core';
+import {
+  selectCornerLabelKey,
+  selectEventDieLabelKey,
+  selectPauseLabelKey,
+} from '@site/lib/game-labels.core';
 import { type CornerAction, readCornerAction } from '@site/lib/game-screen.core';
+import { readCornerTally, selectPauseConcept } from '@site/lib/rush-screen.core';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +40,8 @@ interface BoardStageProps {
   readonly seatColours: readonly PlayerColour[];
   readonly shownTypes: ReadonlySet<ActionType> | null;
   readonly lastRoll: DicePair | null;
+  readonly eventDie: EventDieFace | null;
+  readonly pause: RushPause | null;
   readonly corner: CornerAction;
   readonly clock: string | null;
   readonly isSpectating: boolean;
@@ -49,13 +59,23 @@ const CORNER_CONCEPTS = {
   'pass-build-window': 'action.pass-build-window',
   'place-settlement': 'action.place-settlement',
   'place-road': 'action.place-road',
+  'vote-done': 'action.vote-done',
+  voted: 'action.answer-trade',
+  paused: 'ui.pause',
   wait: 'ui.waiting',
-} as const;
+} as const satisfies Readonly<Record<CornerAction['kind'], IconConcept>>;
+
+const EVENT_DIE_CONCEPTS = {
+  barbarians: 'marker.barbarians',
+  science: 'track.science',
+  trade: 'track.trade',
+  politics: 'track.politics',
+} as const satisfies Readonly<Record<EventDieFace, IconConcept>>;
 
 // @FollowsBlueprint organism-presentational
 export function BoardStage(props: BoardStageProps) {
   const { t } = useTranslation('game');
-  const { refusal, reaction, lastRoll, corner } = props;
+  const { refusal, reaction, lastRoll, corner, eventDie, pause } = props;
   const hasRefusal = refusal !== null;
   const isWaiting = readCornerAction(corner) === null;
   const isWatchedByOthers = !props.isSpectating && props.spectatorCount > 0;
@@ -68,11 +88,6 @@ export function BoardStage(props: BoardStageProps) {
         <Board
           view={props.view}
           onAction={props.onAction}
-          onChoice={(actions) => {
-            const [first] = actions;
-            if (first === undefined) return;
-            props.onAction(first);
-          }}
           seatColours={props.seatColours}
           shownTypes={props.shownTypes}
         />
@@ -96,13 +111,34 @@ export function BoardStage(props: BoardStageProps) {
         </span>
       ) : null}
       {lastRoll === null ? null : (
-        <div className="absolute top-2 right-2">
+        <div className="absolute top-2 right-2 flex items-center gap-1">
           <DiceFaces
             dice={lastRoll}
             size={30}
             label={t('dice.last', { total: lastRoll[0] + lastRoll[1] })}
           />
+          {eventDie === null ? null : (
+            <span
+              className="bg-no text-on-dark shadow-card inline-flex h-[30px] w-[30px] items-center justify-center rounded-[20%]"
+              role="img"
+              aria-label={t(selectEventDieLabelKey(eventDie))}
+              data-event-die={eventDie}
+            >
+              <GameIcon concept={EVENT_DIE_CONCEPTS[eventDie]} size={22} />
+            </span>
+          )}
         </div>
+      )}
+      {pause === null ? null : (
+        <span
+          className="bg-parchment-light shadow-panel pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1"
+          role="status"
+          aria-label={t(selectPauseLabelKey(pause))}
+          data-pause={pause}
+        >
+          <GameIcon concept="ui.pause" size={22} />
+          <GameIcon concept={selectPauseConcept(pause)} size={22} />
+        </span>
       )}
       {props.isSpectating ? (
         <span
@@ -120,6 +156,7 @@ export function BoardStage(props: BoardStageProps) {
             label={t(selectCornerLabelKey(corner.kind))}
             tone={isWaiting ? 'wait' : 'go'}
             clock={props.clock}
+            tally={readCornerTally(corner)}
             onPress={isWaiting ? undefined : props.onCorner}
           />
         </div>

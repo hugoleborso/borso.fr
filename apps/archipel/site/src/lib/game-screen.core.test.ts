@@ -1,4 +1,5 @@
 import type { TradeOffer } from '@domain/game-state.types';
+import type { RushState } from '@domain/rush/rush.types';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
 import {
@@ -35,6 +36,12 @@ import {
 } from './game-screen.core';
 
 const TURN = { seat: 0, number: 5, hasRolled: true, buildWindow: null };
+const RUSH: RushState = {
+  interval: 3,
+  clock: { kind: 'running', nextRollAt: '2026-12-21T10:00:00.000Z' },
+  votedDone: [],
+  nextBlockerMover: 0,
+};
 const MOMENT = '2026-12-20T10:00:00.000Z';
 
 function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
@@ -92,6 +99,18 @@ describe('selectActiveSeat', () => {
         }),
       ),
     ).toBe(2);
+  });
+});
+
+describe('projectPanels in a rush', () => {
+  it('marks the seats that voted the interval done', () => {
+    const view = makeFixtureView({ rush: { ...RUSH, votedDone: [1] } });
+    expect(projectPanels(makeFixtureCache({ view })).map((panel) => panel.hasVotedDone)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
   });
 });
 
@@ -276,6 +295,13 @@ describe('selectTradeMoment', () => {
       selectTradeMoment(makeFixtureView({ trades: [makeOffer({ from: 1, recipients: [3] })] })),
     ).toEqual({ kind: 'none' });
   });
+
+  it('leaves the offers made to the viewer to the rush bar during a rush', () => {
+    const incoming = makeOffer({ id: 2, from: 1, recipients: [0] });
+    expect(selectTradeMoment(makeFixtureView({ rush: RUSH, trades: [incoming] }))).toEqual({
+      kind: 'none',
+    });
+  });
 });
 
 describe('selectLastRoll', () => {
@@ -383,6 +409,16 @@ describe('isOfferable', () => {
     ).toBe(false);
     expect(isOfferable(makeFixtureView({ phase: 'setup', turn: TURN }))).toBe(false);
   });
+
+  it('is true for every seated player while a rush is live', () => {
+    expect(isOfferable(makeFixtureView({ phase: 'rush-live', turn: null, rush: RUSH }))).toBe(true);
+    expect(isOfferable(makeFixtureView({ phase: 'rush-paused', turn: null, rush: RUSH }))).toBe(
+      false,
+    );
+    expect(
+      isOfferable(makeFixtureView({ phase: 'rush-live', rush: RUSH }, { kind: 'spectator' })),
+    ).toBe(false);
+  });
 });
 
 describe('listOtherSeats', () => {
@@ -425,6 +461,9 @@ describe('selectPanelStatusIcon', () => {
     expect(selectPanelStatusIcon(makePanel({ answer: null, isConnected: false }))).toBe(
       'ui.disconnected',
     );
+    expect(
+      selectPanelStatusIcon(makePanel({ answer: null, hasVotedDone: true, isActive: true })),
+    ).toBe('action.vote-done');
     expect(selectPanelStatusIcon(makePanel({ answer: null, isActive: true }))).toBe('marker.clock');
     expect(selectPanelStatusIcon(makePanel({ answer: null, isAwaited: true }))).toBe(
       'marker.clock',

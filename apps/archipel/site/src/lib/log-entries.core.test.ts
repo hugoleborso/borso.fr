@@ -136,17 +136,68 @@ describe('projectLogEntry', () => {
     ]);
   });
 
-  it('writes a clock event or an action of a later slice as an other line', () => {
+  it('writes a clock event or an action no line names as an other line', () => {
     expect(describeAction({ type: 'offer-expired', offer: 1 }).sentence).toBe('other');
-    expect(describeAction({ type: 'rush-rolled', interval: 1 }).sentence).toBe('other');
     expect(describeAction({ type: 'build-window-closed', seat: 2 })).toEqual({
       sentence: 'other',
       parts: [{ kind: 'icon', concept: 'marker.clock' }],
       filter: null,
     });
-    expect(describeAction({ type: 'place-ship', edge: 11 })).toEqual({
+    expect(describeAction({ type: 'give-commodity', commodity: 'coin' })).toEqual({
       sentence: 'other',
-      parts: [{ kind: 'icon', concept: 'action.place-ship' }],
+      parts: [{ kind: 'icon', concept: 'action.give-commodity' }],
+      filter: null,
+    });
+  });
+
+  it('names the rush roll with its dice', () => {
+    expect(describeAction({ type: 'rush-rolled', interval: 1 }, { dice: [2, 5] })).toEqual({
+      sentence: 'rush-rolled',
+      parts: [{ kind: 'dice', dice: [2, 5] }],
+      filter: 'dice',
+    });
+  });
+
+  it('names every sea and city build as a build', () => {
+    const builds: readonly Action[] = [
+      { type: 'place-ship', edge: 11 },
+      { type: 'improve-city', track: 'trade' },
+      { type: 'build-city-wall', vertex: 3 },
+      { type: 'build-defender', vertex: 3 },
+      { type: 'promote-defender', vertex: 3 },
+    ];
+    for (const action of builds) {
+      expect(describeAction(action)).toEqual({
+        sentence: action.type,
+        parts: [{ kind: 'icon', concept: `action.${action.type}` }],
+        filter: 'builds',
+      });
+    }
+  });
+
+  it('names every other move of the expansions and the rush vote', () => {
+    const moves: readonly Action[] = [
+      { type: 'move-ship', from: 1, to: 2 },
+      { type: 'activate-defender', vertex: 3 },
+      { type: 'move-defender', from: 3, to: 4 },
+      { type: 'displace-defender', from: 3, to: 4 },
+      { type: 'chase-blocker', defender: 3 },
+      { type: 'choose-gold', resources: { ore: 1 } },
+      { type: 'choose-pillaged-city', vertex: 3 },
+      { type: 'relocate-defender', to: null },
+      { type: 'choose-aqueduct-resource', resource: 'wool' },
+      { type: 'vote-done' },
+    ];
+    for (const action of moves) {
+      expect(describeAction(action)).toEqual({
+        sentence: action.type,
+        parts: [{ kind: 'icon', concept: `action.${action.type}` }],
+        filter: null,
+      });
+    }
+    expect(describeAction({ type: 'play-progress-card', card: { kind: 'double-ore' } })).toEqual({
+      sentence: 'play-progress-card',
+      parts: [{ kind: 'icon', concept: 'progress-card.double-ore' }],
       filter: null,
     });
   });
@@ -251,9 +302,6 @@ describe('projectLogEntry for every trade and turn move', () => {
       filter: null,
     });
     expect(describeAction({ type: 'offer-expired', offer: 1 }).parts).toEqual([
-      { kind: 'icon', concept: 'marker.clock' },
-    ]);
-    expect(describeAction({ type: 'rush-rolled', interval: 1 }).parts).toEqual([
       { kind: 'icon', concept: 'marker.clock' },
     ]);
   });

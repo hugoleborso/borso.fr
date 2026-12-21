@@ -63,10 +63,12 @@ export interface CitiesSeatPublicState {
   readonly progressVictoryPoints: number;
   readonly defenderOfTheRealmPoints: number;
   readonly cheapTradeCard: CitiesSeatState['cheapTradeCard'];
+  readonly activeStrength: number;
 }
 
 export interface CitiesPublicState extends Omit<CitiesState, 'seats' | 'progressDecks'> {
   readonly seats: readonly CitiesSeatPublicState[];
+  readonly barbarianStrength: number;
 }
 
 export interface HarvestHint {

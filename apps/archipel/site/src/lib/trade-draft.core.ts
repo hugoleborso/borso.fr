@@ -1,10 +1,5 @@
 import type { Action } from '@domain/action.types';
-import {
-  type HandCard,
-  type HandCardCounts,
-  RESOURCES,
-  type Resource,
-} from '@domain/board/board.types';
+import { type HandCard, type HandCardCounts, RESOURCES } from '@domain/board/board.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { OfferId } from '@domain/game-state.types';
 import { HAND_CARDS } from '@domain/rules/hand.core';
@@ -81,6 +76,18 @@ export function composeCounter(draft: TradeDraft, offer: OfferId): Action {
   };
 }
 
+export function composeWithdraw(offer: OfferId): Action {
+  return { type: 'withdraw-trade', offer };
+}
+
+export function composeConfirm(offer: OfferId, partner: SeatIndex): Action {
+  return { type: 'confirm-trade', offer, partner };
+}
+
+export function composeAnswer(offer: OfferId, kind: 'accept' | 'refuse'): Action {
+  return { type: 'answer-trade', offer, answer: { kind } };
+}
+
 export function readBankRate(card: HandCard, legalActions: readonly Action[]): number | null {
   for (const action of legalActions) {
     if (action.type !== 'trade-with-bank') continue;
@@ -91,14 +98,20 @@ export function readBankRate(card: HandCard, legalActions: readonly Action[]): n
 }
 
 export interface TrayCardState {
-  readonly card: Resource;
+  readonly card: HandCard;
   readonly count: number;
   readonly isHeld: boolean;
 }
 
-export function listTrayCards(cards: HandCardCounts, isEveryCardShown: boolean): TrayCardState[] {
-  return RESOURCES.map((card) => {
-    const count = countOf(cards, card);
-    return { card, count, isHeld: count > 0 };
-  }).filter((tray) => isEveryCardShown || tray.isHeld);
+export function listTrayCards(
+  cards: HandCardCounts,
+  isEveryCardShown: boolean,
+  offered: readonly HandCard[] = RESOURCES,
+): TrayCardState[] {
+  return offered
+    .map((card) => {
+      const count = countOf(cards, card);
+      return { card, count, isHeld: count > 0 };
+    })
+    .filter((tray) => isEveryCardShown || tray.isHeld);
 }

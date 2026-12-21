@@ -31,6 +31,23 @@ export type LogSentence =
   | 'game-started'
   | 'seat-taken-over'
   | 'seat-resumed'
+  | 'place-ship'
+  | 'move-ship'
+  | 'improve-city'
+  | 'build-city-wall'
+  | 'build-defender'
+  | 'activate-defender'
+  | 'promote-defender'
+  | 'move-defender'
+  | 'displace-defender'
+  | 'chase-blocker'
+  | 'choose-gold'
+  | 'choose-pillaged-city'
+  | 'relocate-defender'
+  | 'choose-aqueduct-resource'
+  | 'play-progress-card'
+  | 'vote-done'
+  | 'rush-rolled'
   | 'other';
 
 export type LogFilter = 'all' | 'dice' | 'trades' | 'builds';
@@ -71,8 +88,9 @@ function describeRecord(record: ActionRecord): Described {
   const { action, outcome } = record;
   switch (action.type) {
     case 'roll':
+    case 'rush-rolled':
       return {
-        sentence: 'roll',
+        sentence: action.type,
         parts:
           outcome?.dice === undefined
             ? [icon('action.roll')]
@@ -82,6 +100,11 @@ function describeRecord(record: ActionRecord): Described {
     case 'place-settlement':
     case 'place-road':
     case 'place-city':
+    case 'place-ship':
+    case 'improve-city':
+    case 'build-city-wall':
+    case 'build-defender':
+    case 'promote-defender':
       return { sentence: action.type, parts: [icon(`action.${action.type}`)], filter: 'builds' };
     case 'buy-development-card':
       return {
@@ -172,9 +195,25 @@ function describeRecord(record: ActionRecord): Described {
         parts: [{ kind: 'seat', seat: action.seat }, icon('ui.connected')],
         filter: null,
       };
+    case 'play-progress-card':
+      return {
+        sentence: action.type,
+        parts: [icon(`progress-card.${action.card.kind}`)],
+        filter: null,
+      };
+    case 'move-ship':
+    case 'activate-defender':
+    case 'move-defender':
+    case 'displace-defender':
+    case 'chase-blocker':
+    case 'choose-gold':
+    case 'choose-pillaged-city':
+    case 'relocate-defender':
+    case 'choose-aqueduct-resource':
+    case 'vote-done':
+      return { sentence: action.type, parts: [icon(`action.${action.type}`)], filter: null };
     case 'build-window-closed':
     case 'offer-expired':
-    case 'rush-rolled':
       return describeOther([icon('marker.clock')]);
     default:
       return describeOther([icon(`action.${action.type}`)]);

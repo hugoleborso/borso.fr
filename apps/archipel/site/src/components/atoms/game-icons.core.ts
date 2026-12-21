@@ -36,6 +36,7 @@ export const LUCIDE_ICON_NAMES = [
   'minus',
   'move',
   'package-x',
+  'pause',
   'play',
   'plus',
   'repeat',

@@ -1,85 +1,54 @@
 import type { Action, ActionType, DevelopmentCardPlay } from '@domain/action.types';
-import { type HandCardCounts, RESOURCES, type Resource } from '@domain/board/board.types';
+import { type HandCard, RESOURCES, type Resource } from '@domain/board/board.types';
+import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
-import type { DevelopmentCardKind, Supply, TradeOffer } from '@domain/game-state.types';
-import { BUILD_COSTS, type Purchase } from '@domain/rules/build-cost.core';
-import { countCards } from '@domain/rules/hand.core';
+import type { DevelopmentCardKind, PendingDecision, TradeOffer } from '@domain/game-state.types';
+import { countCards, HAND_CARDS } from '@domain/rules/hand.core';
 import type { SeatView } from '@domain/views/seat-view.types';
+import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import {
   type AnswerMark,
   isOfferable,
   listOfferedOfType,
-  selectOwnDecision,
   selectOwnSeat,
   selectTradeMoment,
   type TradeMoment,
 } from './game-screen.core';
+import { BUILD_ACTIONS, type BuildChoice } from './build-choices.core';
 import { isDraftStarted, readBankRate, type TradeDraft } from './trade-draft.core';
 const YEAR_OF_PLENTY_PICKS = 2;
 
 export interface HandCardState {
-  readonly card: Resource;
+  readonly card: HandCard;
   readonly count: number;
   readonly lifted: number;
   readonly rate: number | null;
 }
 
-export interface BuildTileState {
-  readonly purchase: Purchase;
-  readonly actionType: ActionType;
-  readonly cost: HandCardCounts;
-  readonly isAvailable: boolean;
-  readonly left: number | null;
-}
-
-const PURCHASE_ACTIONS: Readonly<Record<Purchase, ActionType>> = {
-  road: 'place-road',
-  settlement: 'place-settlement',
-  city: 'place-city',
-  'development-card': 'buy-development-card',
+const CARD_CONCEPTS: Readonly<Record<HandCard, IconConcept>> = {
+  wood: 'resource.wood',
+  brick: 'resource.brick',
+  wheat: 'resource.wheat',
+  wool: 'resource.wool',
+  ore: 'resource.ore',
+  paper: 'commodity.paper',
+  cloth: 'commodity.cloth',
+  coin: 'commodity.coin',
 };
 
-const PURCHASE_ORDER: readonly Purchase[] = ['road', 'settlement', 'city', 'development-card'];
-
 // @FollowsBlueprint core-view-projection
+export function selectCardConcept(card: HandCard): IconConcept {
+  return CARD_CONCEPTS[card];
+}
+
 export function projectHandCards(view: SeatView, draft: TradeDraft): HandCardState[] {
   const hand = view.ownHand?.hand ?? {};
-  return RESOURCES.map((card) => ({
+  const cards = view.cities === null ? RESOURCES : HAND_CARDS;
+  return cards.map((card) => ({
     card,
     count: hand[card] ?? 0,
     lifted: draft.give[card] ?? 0,
     rate: readBankRate(card, view.legalActions),
-  }));
-}
-
-function readLeft(
-  supply: Supply | undefined,
-  purchase: Purchase,
-  deckCount: number,
-): number | null {
-  if (supply === undefined) return null;
-  switch (purchase) {
-    case 'road':
-      return supply.roads;
-    case 'settlement':
-      return supply.settlements;
-    case 'city':
-      return supply.cities;
-    case 'development-card':
-      return deckCount;
-  }
-}
-
-export function projectBuildTiles(view: SeatView): BuildTileState[] {
-  const own = selectOwnSeat(view);
-  const supply = view.seats.find((seat) => seat.seat === own)?.supply;
-  const legalTypes = new Set(view.legalActions.map((action) => action.type));
-  return PURCHASE_ORDER.map((purchase) => ({
-    purchase,
-    actionType: PURCHASE_ACTIONS[purchase],
-    cost: BUILD_COSTS[purchase],
-    isAvailable: view.phase !== 'setup' && legalTypes.has(PURCHASE_ACTIONS[purchase]),
-    left: readLeft(supply, purchase, view.deckCounts.developmentCards),
   }));
 }
 
@@ -107,17 +76,27 @@ export function projectDevelopmentCards(view: SeatView): DevelopmentCardState[] 
   }));
 }
 
-export function countDevelopmentCardsHeld(view: SeatView): number {
-  return Object.values(view.ownHand?.developmentCards ?? {}).reduce(
-    (total, count) => total + count,
-    0,
-  );
+export interface CardStack {
+  readonly kind: 'development' | 'progress';
+  readonly count: number;
+}
+
+const sumCounts = (counts: Partial<Record<string, number>>): number =>
+  Object.values(counts).reduce<number>((total, count) => total + (count ?? 0), 0);
+
+export function selectHandStack(view: SeatView): CardStack {
+  return view.cities === null
+    ? { kind: 'development', count: sumCounts(view.ownHand?.developmentCards ?? {}) }
+    : { kind: 'progress', count: sumCounts(view.ownHand?.progressCards ?? {}) };
 }
 
 const PLACEMENT_TYPES: ReadonlySet<ActionType> = new Set<ActionType>([
   'place-settlement',
   'place-road',
   'place-city',
+  'place-ship',
+  'build-city-wall',
+  'build-defender',
 ]);
 
 export function isPlacement(action: Action): boolean {
@@ -126,14 +105,34 @@ export function isPlacement(action: Action): boolean {
 
 const NOTHING_SHOWN: ReadonlySet<ActionType> = new Set<ActionType>();
 
+function readBoardDecision(decision: PendingDecision): ActionType | null {
+  switch (decision.kind) {
+    case 'move-blocker':
+    case 'choose-pillaged-city':
+    case 'relocate-defender':
+      return decision.kind;
+    default:
+      return null;
+  }
+}
+
+function selectBoardDecision(view: SeatView): ActionType | null {
+  const own = selectOwnSeat(view);
+  const owned = view.pending.filter((pending) => 'seat' in pending && pending.seat === own);
+  return owned.map(readBoardDecision).find((type) => type !== null) ?? null;
+}
+
 export function selectShownTypes(
   view: SeatView,
-  chosenBuild: ActionType | null,
+  chosenBuild: BuildChoice | null,
+  aimedCard: ProgressCardKind | null,
 ): ReadonlySet<ActionType> | null {
   if (view.phase === 'setup') return null;
-  if (selectOwnDecision(view)?.kind === 'move-blocker')
-    return new Set<ActionType>(['move-blocker']);
-  return chosenBuild === null ? NOTHING_SHOWN : new Set<ActionType>([chosenBuild]);
+  const decision = selectBoardDecision(view);
+  if (decision !== null) return new Set<ActionType>([decision]);
+  if (aimedCard !== null) return new Set<ActionType>(['play-progress-card']);
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, a missing build reads no action list and builds the same empty set.
+  return chosenBuild === null ? NOTHING_SHOWN : new Set<ActionType>(BUILD_ACTIONS[chosenBuild]);
 }
 
 export function findDevelopmentPlay(
@@ -257,6 +256,45 @@ export function previewPlacement(view: SeatView, pending: Action | null): SeatVi
         ...view,
         roads: [...view.roads, { edge: pending.edge, seat: own }],
       });
+    case 'place-ship':
+      return hidePlacementTargets(
+        view.sea === null
+          ? view
+          : {
+              ...view,
+              sea: { ...view.sea, ships: [...view.sea.ships, { edge: pending.edge, seat: own }] },
+            },
+      );
+    case 'build-city-wall':
+      return hidePlacementTargets(
+        view.cities === null
+          ? view
+          : {
+              ...view,
+              cities: { ...view.cities, cityWalls: [...view.cities.cityWalls, pending.vertex] },
+            },
+      );
+    case 'build-defender':
+      return hidePlacementTargets(
+        view.cities === null
+          ? view
+          : {
+              ...view,
+              cities: {
+                ...view.cities,
+                defenders: [
+                  ...view.cities.defenders,
+                  {
+                    vertex: pending.vertex,
+                    seat: own,
+                    level: 'basic',
+                    isActive: false,
+                    hasActedThisTurn: false,
+                  },
+                ],
+              },
+            },
+      );
     default:
       return view;
   }

@@ -1,15 +1,21 @@
 import type { SeatIndex } from '../game-settings.types';
-import type { GameState } from '../game-state.types';
+import type { GameState, SeatState } from '../game-state.types';
 import { acceptPlay, type Play, refusePlay } from '../rules/play.core';
 import { isRushRunning, type RushGame, scheduleRushRoll } from './rush-clock.core';
 
-function haveAllHumansVoted(state: RushGame): boolean {
-  return state.seats
+// @FollowsBlueprint core-decision-table-for-a-lifecycle
+export function listRushVoters(
+  seats: readonly Pick<SeatState, 'seat' | 'controller'>[],
+): SeatIndex[] {
+  return seats
     .filter((current) => current.controller.kind === 'human')
-    .every((current) => state.rush.votedDone.includes(current.seat));
+    .map((current) => current.seat);
 }
 
-// @FollowsBlueprint core-decision-table-for-a-lifecycle
+function haveAllHumansVoted(state: RushGame): boolean {
+  return listRushVoters(state.seats).every((seat) => state.rush.votedDone.includes(seat));
+}
+
 export function prepareVoteDone(state: GameState, seat: SeatIndex): Play {
   if (!isRushRunning(state) || state.phase !== 'rush-live') return refusePlay('wrong-phase');
   if (state.rush.votedDone.includes(seat)) return refusePlay('already-voted');

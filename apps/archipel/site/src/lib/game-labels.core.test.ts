@@ -1,5 +1,7 @@
 import { REFUSALS } from '@domain/action.types';
-import { RESOURCES } from '@domain/board/board.types';
+import { COMMODITIES, RESOURCES } from '@domain/board/board.types';
+import { EVENT_DIE_FACES, IMPROVEMENT_TRACKS, PROGRESS_CARDS } from '@domain/cities/cities.types';
+import { RUSH_PAUSES } from '@domain/rush/rush.types';
 import { BOT_LEVELS, BOT_STYLES, MODES, PLAYER_COLOURS } from '@domain/game-settings.types';
 import { DEVELOPMENT_CARDS } from '@domain/game-state.types';
 import type { Purchase } from '@domain/rules/build-cost.core';
@@ -11,20 +13,28 @@ import {
   selectBotLabelKey,
   selectBotStyleLabelKey,
   selectBuildLabelKey,
+  selectCardLabelKey,
   selectColourLabelKey,
   selectCornerLabelKey,
   selectDevelopmentLabelKey,
+  selectEventDieLabelKey,
   selectLogFilterLabelKey,
   selectModeLabelKey,
+  selectPauseLabelKey,
+  selectProgressLabelKey,
   selectReactionLabelKey,
   selectRefusalLabelKey,
   selectResourceLabelKey,
   selectSentenceLabelKey,
   selectShareOutcomeLabelKey,
+  selectStackLabelKey,
+  selectTrackLabelKey,
 } from './game-labels.core';
 import type { LogSentence } from './log-entries.core';
 
 const PURCHASES: readonly Purchase[] = ['road', 'settlement', 'city', 'development-card'];
+const EXPANSION_BUILDS = ['ship', 'city-wall', 'defender'] as const;
+const EXPANSION_CORNERS = ['vote-done', 'voted', 'paused'] as const;
 const SENTENCES: readonly LogSentence[] = [
   'roll',
   'place-settlement',
@@ -45,10 +55,30 @@ const SENTENCES: readonly LogSentence[] = [
   'game-started',
   'seat-taken-over',
   'seat-resumed',
+  'place-ship',
+  'move-ship',
+  'improve-city',
+  'build-city-wall',
+  'build-defender',
+  'activate-defender',
+  'promote-defender',
+  'move-defender',
+  'displace-defender',
+  'chase-blocker',
+  'choose-gold',
+  'choose-pillaged-city',
+  'relocate-defender',
+  'choose-aqueduct-resource',
+  'play-progress-card',
+  'vote-done',
+  'rush-rolled',
   'other',
 ];
 
-function isTranslated(namespace: 'game' | 'lobby' | 'log', keys: readonly string[]): boolean {
+function isTranslated(
+  namespace: 'game' | 'lobby' | 'log' | 'cities',
+  keys: readonly string[],
+): boolean {
   return keys.every((key) =>
     ['fr', 'en'].every((lng) => i18next.exists(key, { ns: namespace, lng })),
   );
@@ -77,6 +107,21 @@ describe('the label keys', () => {
     expect(isTranslated('game', DEVELOPMENT_CARDS.map(selectDevelopmentLabelKey))).toBe(true);
     expect(isTranslated('game', REACTIONS.map(selectReactionLabelKey))).toBe(true);
     expect(isTranslated('game', BOT_LEVELS.map(selectBotLabelKey))).toBe(true);
+  });
+
+  it('name a sentence in both locales for every expansion value', () => {
+    expect(isTranslated('game', EXPANSION_BUILDS.map(selectBuildLabelKey))).toBe(true);
+    expect(isTranslated('game', EXPANSION_CORNERS.map(selectCornerLabelKey))).toBe(true);
+    expect(isTranslated('game', [...RESOURCES, ...COMMODITIES].map(selectCardLabelKey))).toBe(true);
+    expect(isTranslated('game', EVENT_DIE_FACES.map(selectEventDieLabelKey))).toBe(true);
+    expect(isTranslated('game', RUSH_PAUSES.map(selectPauseLabelKey))).toBe(true);
+    expect(
+      isTranslated('game', (['development', 'progress'] as const).map(selectStackLabelKey)),
+    ).toBe(true);
+    expect(isTranslated('cities', IMPROVEMENT_TRACKS.map(selectTrackLabelKey))).toBe(true);
+    expect(
+      isTranslated('cities', Object.values(PROGRESS_CARDS).flat().map(selectProgressLabelKey)),
+    ).toBe(true);
   });
 
   it('name a sentence in both locales for every lobby value', () => {

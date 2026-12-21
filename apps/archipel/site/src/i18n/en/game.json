@@ -21,8 +21,12 @@
       "move-blocker": "Move the robber here",
       "move-ship": "Move this ship",
       "move-defender": "Move this defender",
-      "displace-defender": "Displace a defender with this one"
-    }
+      "displace-defender": "Displace a defender with this one",
+      "play-progress-card": "Play the card here",
+      "move-pirate": "Move the pirate here"
+    },
+    "startMove": "Move from here",
+    "skip": "Skip"
   },
   "bot": {
     "beginner": "Beginner bot",
@@ -43,7 +47,10 @@
     "road": "Road",
     "settlement": "Settlement",
     "city": "City",
-    "development-card": "Development card"
+    "development-card": "Development card",
+    "ship": "Ship",
+    "city-wall": "City wall",
+    "defender": "Defender"
   },
   "corner": {
     "roll": "Roll the dice",
@@ -51,10 +58,19 @@
     "pass-build-window": "Pass",
     "wait": "Waiting",
     "place-settlement": "Place your settlement",
-    "place-road": "Place your road"
+    "place-road": "Place your road",
+    "vote-done": "Done for this roll",
+    "voted": "Waiting for the others",
+    "paused": "Paused"
   },
   "dice": {
-    "last": "Last roll, {{total}}"
+    "last": "Last roll, {{total}}",
+    "event": {
+      "barbarians": "Event die, barbarians advance",
+      "science": "Event die, science",
+      "trade": "Event die, trade",
+      "politics": "Event die, politics"
+    }
   },
   "hand": {
     "card": "{{card}}, {{count}}"
@@ -134,8 +150,24 @@
     "statistics": "Statistics",
     "keepGroup": "Keep this group",
     "replay": "Watch the replay",
-    "rematchFailed": "Could not start the rematch."
+    "rematchFailed": "Could not start the rematch.",
+    "rolls_one": "{{count}} roll",
+    "rolls_other": "{{count}} rolls"
   },
   "spectators_one": "{{count}} spectator",
-  "spectators_other": "{{count}} spectators"
+  "spectators_other": "{{count}} spectators",
+  "commodity": {
+    "paper": "paper",
+    "cloth": "cloth",
+    "coin": "coin"
+  },
+  "pause": {
+    "seven": "Paused, a seven was rolled",
+    "knight": "Paused, a knight was played",
+    "defender": "Paused, a defender acts",
+    "roll-decisions": "Paused, decisions after the roll"
+  },
+  "progress": {
+    "title": "Progress cards"
+  }
 }

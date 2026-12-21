@@ -1,7 +1,13 @@
 import { requireAt } from '@domain/board/board-graph.core';
-import { type HandCardCounts, RESOURCES, type Resource } from '@domain/board/board.types';
+import {
+  COMMODITIES,
+  type HandCard,
+  type HandCardCounts,
+  RESOURCES,
+} from '@domain/board/board.types';
+import { HAND_CARDS } from '@domain/rules/hand.core';
 
-function countOf(cards: HandCardCounts, card: Resource): number {
+function countOf(cards: HandCardCounts, card: HandCard): number {
   return cards[card] ?? 0;
 }
 
@@ -9,7 +15,7 @@ function totalOf(cards: HandCardCounts): number {
   return Object.values(cards).reduce((total, count) => total + count, 0);
 }
 
-function withCount(cards: HandCardCounts, card: Resource, count: number): HandCardCounts {
+function withCount(cards: HandCardCounts, card: HandCard, count: number): HandCardCounts {
   const { [card]: _removed, ...others } = cards;
   return count <= 0 ? others : { ...others, [card]: count };
 }
@@ -17,7 +23,7 @@ function withCount(cards: HandCardCounts, card: Resource, count: number): HandCa
 // @FollowsBlueprint core-client-state-machine
 export function addToDiscard(
   chosen: HandCardCounts,
-  card: Resource,
+  card: HandCard,
   hand: HandCardCounts,
   required: number,
 ): HandCardCounts {
@@ -25,16 +31,16 @@ export function addToDiscard(
   return withCount(chosen, card, countOf(chosen, card) + 1);
 }
 
-export function removeFromDiscard(chosen: HandCardCounts, card: Resource): HandCardCounts {
+export function removeFromDiscard(chosen: HandCardCounts, card: HandCard): HandCardCounts {
   return withCount(chosen, card, countOf(chosen, card) - 1);
 }
 
 export function autoPickDiscard(hand: HandCardCounts, required: number): HandCardCounts {
   let chosen: HandCardCounts = {};
   for (let picked = 0; picked < required; picked += 1) {
-    const kept = (card: Resource) => countOf(hand, card) - countOf(chosen, card);
+    const kept = (card: HandCard) => countOf(hand, card) - countOf(chosen, card);
     const largest = requireAt(
-      RESOURCES.toSorted((left, right) => kept(right) - kept(left)),
+      HAND_CARDS.toSorted((left, right) => kept(right) - kept(left)),
       0,
     );
     if (kept(largest) <= 0) break;
@@ -52,7 +58,7 @@ export function isDiscardComplete(chosen: HandCardCounts, required: number): boo
 }
 
 export interface DiscardCardState {
-  readonly card: Resource;
+  readonly card: HandCard;
   readonly kept: number;
   readonly discarded: number;
   readonly isKept: boolean;
@@ -63,7 +69,8 @@ export function projectDiscardCards(
   hand: HandCardCounts,
   chosen: HandCardCounts,
 ): DiscardCardState[] {
-  return RESOURCES.map((card) => {
+  const held = COMMODITIES.filter((card) => countOf(hand, card) > 0);
+  return [...RESOURCES, ...held].map((card) => {
     const discarded = countOf(chosen, card);
     const kept = countOf(hand, card) - discarded;
     return { card, kept, discarded, isKept: kept > 0, isDiscarded: discarded > 0 };

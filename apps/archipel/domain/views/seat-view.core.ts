@@ -1,4 +1,6 @@
 import { TERRAINS } from '../board/board.types';
+import { countBarbarianStrength } from '../cities/barbarian.core';
+import { countActiveStrength } from '../cities/cities-access.core';
 import { selectBestHarvestSpots, scoreHarvest } from '../board/harvest-score.core';
 import {
   type CitiesState,
@@ -87,9 +89,10 @@ function projectSea(sea: SeaState): SeaPublicState {
   return { ships: sea.ships, pirate: sea.pirate, islandBonuses: sea.islandBonuses };
 }
 
-function projectCities(cities: CitiesState): CitiesPublicState {
+function projectCities(state: GameState, cities: CitiesState): CitiesPublicState {
   return {
     barbarianPosition: cities.barbarianPosition,
+    barbarianStrength: countBarbarianStrength(state),
     barbarianAttacks: cities.barbarianAttacks,
     defenders: cities.defenders,
     cityWalls: cities.cityWalls,
@@ -102,6 +105,7 @@ function projectCities(cities: CitiesState): CitiesPublicState {
       progressVictoryPoints: entry.progressVictoryPoints,
       defenderOfTheRealmPoints: entry.defenderOfTheRealmPoints,
       cheapTradeCard: entry.cheapTradeCard,
+      activeStrength: countActiveStrength({ cities }, entry.seat),
     })),
   };
 }
@@ -157,7 +161,7 @@ export function buildSeatView(
     trades: state.trades,
     pending: state.pending,
     sea: state.sea === null ? null : projectSea(state.sea),
-    cities: state.cities === null ? null : projectCities(state.cities),
+    cities: state.cities === null ? null : projectCities(state, state.cities),
     deadlines: state.deadlines,
     diceHistory: state.diceHistory,
     winner: state.winner,

@@ -59,15 +59,15 @@ afterEach(() => {
 const translate = i18next.getFixedT(null, 'game');
 
 const ROAD_TILE = {
-  purchase: 'road',
-  actionType: 'place-road',
+  choice: 'road',
+  concept: 'action.place-road',
   cost: { wood: 1, brick: 1 },
   isAvailable: true,
   left: 13,
 } as const;
 const CITY_TILE = {
-  purchase: 'city',
-  actionType: 'place-city',
+  choice: 'city',
+  concept: 'action.place-city',
   cost: { wheat: 2, ore: 3 },
   isAvailable: false,
   left: 4,
@@ -105,7 +105,7 @@ function rowProps(
 // @FollowsBlueprint test-component-render
 describe('GameBottomRow', () => {
   it('chooses an affordable build and opens the own seat', () => {
-    const props = rowProps({ chosenBuild: 'place-road' });
+    const props = rowProps({ chosenBuild: 'road' });
     mount(<GameBottomRow {...props} />);
     expect(getButton(translate('build.city')).disabled).toBe(true);
     expect(getButton(translate('build.road')).getAttribute('aria-pressed')).toBe('true');

@@ -14,6 +14,7 @@ import {
   selectRematchStep,
 } from '@site/lib/game-screen.core';
 import { navigateTo } from '@site/lib/navigation.store';
+import { measureGameLength } from '@site/lib/rush-screen.core';
 import { usePlayerNames } from '@site/lib/player-name.hook';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
@@ -44,6 +45,8 @@ export function VictoryScreen({
   const ranked = rankSeats(projectPanels(cache), view.winner);
   const winner = ranked.find((panel) => panel.seat === view.winner) ?? ranked[0];
   const paint = winner === undefined ? null : paintPlayerColour(winner.colour);
+  const length = measureGameLength(view);
+  const isRush = length.unit === 'rolls';
 
   return (
     <div className="bg-paper flex h-full flex-col gap-2 p-2 pb-safe sm:mx-auto sm:w-full sm:max-w-md">
@@ -60,8 +63,10 @@ export function VictoryScreen({
           {winner === undefined ? '' : t('victory.wins', { name: nameOf(winner.seat) })}
         </h1>
         <p className="text-ink-soft flex items-center gap-1 text-sm">
-          <GameIcon concept="ui.mode-classic" size={16} />
-          {t('victory.turns', { count: view.turn?.number ?? 0 })}
+          <GameIcon concept={isRush ? 'ui.mode-rush' : 'ui.mode-classic'} size={16} />
+          {isRush
+            ? t('victory.rolls', { count: length.count })
+            : t('victory.turns', { count: length.count })}
         </p>
       </div>
       <ol className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">

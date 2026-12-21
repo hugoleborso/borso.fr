@@ -33,6 +33,9 @@ Held by: `seat-view.core.test.ts` › shows the decks and the balanced dice as c
 Held by: `seat-view.core.test.ts` › shows the hidden sea tiles as a count and the rest of the sea as it is
 - Progress cards show to their holder and as counts to everyone else.
 Held by: `seat-view.core.test.ts` › shows progress cards to their holder and as counts to everyone else
+- A view carries the barbarian strength and each seat's active defender
+  strength, so no screen sums the defenders itself.
+Held by: `seat-view.core.test.ts` › shows the barbarian strength and the active defender strength of every seat
 - The actions a seat may take come from the rules, so no screen re-derives
   them.
 Held by: `seat-view.core.test.ts` › gives a seat the actions the rules allow it, and copies the public state as it is

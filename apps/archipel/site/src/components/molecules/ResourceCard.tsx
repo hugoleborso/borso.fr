@@ -1,10 +1,11 @@
-import type { Resource } from '@domain/board/board.types';
+import type { HandCard } from '@domain/board/board.types';
 import { CardFace } from '@site/components/atoms/CardFace';
 import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { selectCardConcept } from '@site/lib/game-hand.core';
 
 interface ResourceCardProps {
-  readonly card: Resource;
+  readonly card: HandCard;
   readonly count: number | null;
   readonly label: string;
   readonly rate?: number | null;
@@ -43,7 +44,7 @@ export function ResourceCard({
         </span>
       )}
       <CardFace colour={card} isDimmed={isDimmed} isRaised={isRaised} className={FACE_SIZE[size]}>
-        <GameIcon concept={`resource.${card}`} size={ICON_SIZE[size]} />
+        <GameIcon concept={selectCardConcept(card)} size={ICON_SIZE[size]} />
       </CardFace>
       {count === null ? null : (
         <span className="absolute right-0 -bottom-1.5">

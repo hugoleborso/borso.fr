@@ -1,26 +1,26 @@
-import type { Resource } from '@domain/board/board.types';
+import type { HandCard } from '@domain/board/board.types';
 import { CardFace } from '@site/components/atoms/CardFace';
 import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { ResourceCard } from '@site/components/molecules/ResourceCard';
-import { type HandCardState, selectRemainingCount } from '@site/lib/game-hand.core';
-import { selectResourceLabelKey } from '@site/lib/game-labels.core';
+import { type CardStack, type HandCardState, selectRemainingCount } from '@site/lib/game-hand.core';
+import { selectCardLabelKey, selectStackLabelKey } from '@site/lib/game-labels.core';
 import { useTranslation } from 'react-i18next';
 
 interface HandRowProps {
   readonly cards: readonly HandCardState[];
-  readonly developmentCardCount: number;
-  readonly onCardTap: (card: Resource) => void;
-  readonly onOpenDevelopment: () => void;
+  readonly stack: CardStack;
+  readonly onCardTap: (card: HandCard) => void;
+  readonly onOpenStack: () => void;
 }
 
+const STACK_ICONS = {
+  development: 'development-card.year-of-plenty',
+  progress: 'action.play-progress-card',
+} as const;
+
 // @FollowsBlueprint organism-presentational
-export function HandRow({
-  cards,
-  developmentCardCount,
-  onCardTap,
-  onOpenDevelopment,
-}: HandRowProps) {
+export function HandRow({ cards, stack, onCardTap, onOpenStack }: HandRowProps) {
   const { t } = useTranslation('game');
   return (
     <div className="flex shrink-0 items-end gap-1 pt-2">
@@ -30,7 +30,7 @@ export function HandRow({
           <ResourceCard
             key={card.card}
             card={card.card}
-            label={t('hand.card', { card: t(selectResourceLabelKey(card.card)), count: remaining })}
+            label={t('hand.card', { card: t(selectCardLabelKey(card.card)), count: remaining })}
             count={remaining}
             rate={card.rate}
             isDimmed={remaining === 0}
@@ -41,16 +41,16 @@ export function HandRow({
       })}
       <button
         type="button"
-        onClick={onOpenDevelopment}
-        aria-label={t('development.title')}
+        onClick={onOpenStack}
+        aria-label={t(selectStackLabelKey(stack.kind))}
         className="pressable relative flex min-w-0 flex-1 flex-col"
-        data-testid="development-stack"
+        data-testid={`${stack.kind}-stack`}
       >
-        <CardFace colour="development" className="h-12 w-full">
-          <GameIcon concept="development-card.year-of-plenty" size={24} className="text-on-dark" />
+        <CardFace colour={stack.kind} className="h-12 w-full">
+          <GameIcon concept={STACK_ICONS[stack.kind]} size={24} className="text-on-dark" />
         </CardFace>
         <span className="absolute right-0 -bottom-1.5">
-          <CountBadge value={developmentCardCount} />
+          <CountBadge value={stack.count} />
         </span>
       </button>
     </div>

@@ -130,6 +130,13 @@
   --color-card-ore: #8e9db3;
   --color-card-development: #6a4fb3;
   --color-card-back: #2c4f9e;
+  --color-card-paper: #94784a;
+  --color-card-cloth: #a85a72;
+  --color-card-coin: #b07d18;
+  --color-card-progress: #2f5fc4;
+  --color-track-science: #3e8f55;
+  --color-track-trade: #c38a12;
+  --color-track-politics: #2f5fc4;
 
   --animate-enter-forward: enter-forward 220ms ease-out both;
   --animate-enter-backward: enter-backward 220ms ease-out both;

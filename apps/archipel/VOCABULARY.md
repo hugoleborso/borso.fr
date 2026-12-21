@@ -666,6 +666,8 @@ French players read Chevalier for both.
 
 The ship of the city expansion that moves on each barbarian face of the
 event die and attacks when it lands. Too few active defenders cost a city.
+Their strength is the number of cities on the board. A seat's strength is
+the sum of its active defenders' levels.
 
 Lives in: `domain/cities/`
 

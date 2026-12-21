@@ -1,20 +1,25 @@
 import type { TradeOffer } from '@domain/game-state.types';
-import type { OwnHand, SeatView } from '@domain/views/seat-view.types';
+import type {
+  CitiesPublicState,
+  OwnHand,
+  SeaPublicState,
+  SeatView,
+} from '@domain/views/seat-view.types';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureView } from './game-cache.test-utils';
 import {
   addPickedResource,
   canLiftHandCards,
-  countDevelopmentCardsHeld,
   countResourcesToPick,
   findDevelopmentPlay,
   isPlacement,
   previewPlacement,
-  projectBuildTiles,
   projectDevelopmentCards,
   projectHandCards,
   projectOfferAnswers,
   selectBottomMode,
+  selectCardConcept,
+  selectHandStack,
   selectDockMode,
   selectRemainingCount,
   selectSetupStepState,
@@ -30,6 +35,18 @@ const OWN_HAND: OwnHand = {
   progressCards: null,
 };
 const STARTED = { give: { wood: 1 }, receive: {} };
+const CITIES: CitiesPublicState = {
+  barbarianPosition: 0,
+  barbarianAttacks: 0,
+  seats: [],
+  defenders: [],
+  cityWalls: [],
+  metropolises: [],
+  merchant: null,
+  barbarianStrength: 0,
+};
+const SEA: SeaPublicState = { ships: [], pirate: null, islandBonuses: [] };
+const cities = CITIES;
 
 function withHand(change: Partial<OwnHand>, view: Partial<SeatView> = {}): SeatView {
   return makeFixtureView({ ...view, ownHand: { ...OWN_HAND, ...change } });
@@ -60,44 +77,22 @@ describe('projectHandCards', () => {
     expect(brick).toEqual({ card: 'brick', count: 0, lifted: 0, rate: null });
   });
 
+  it('shows only the resources outside the city expansion', () => {
+    expect(projectHandCards(makeFixtureView(), EMPTY_DRAFT).map((card) => card.card)).toEqual([
+      'wood',
+      'brick',
+      'wheat',
+      'wool',
+      'ore',
+    ]);
+  });
+
   it('shows an empty hand to a spectator', () => {
     expect(
       projectHandCards(makeFixtureView({ ownHand: null }), EMPTY_DRAFT).every(
         (card) => card.count === 0,
       ),
     ).toBe(true);
-  });
-});
-
-describe('projectBuildTiles', () => {
-  it('offers the purchases the server lists, with what is left', () => {
-    const view = makeFixtureView({
-      phase: 'main',
-      setup: null,
-      turn: TURN,
-      legalActions: [{ type: 'buy-development-card' }],
-    });
-    const tiles = projectBuildTiles(view);
-    expect(tiles.map((tile) => [tile.purchase, tile.isAvailable])).toEqual([
-      ['road', false],
-      ['settlement', false],
-      ['city', false],
-      ['development-card', true],
-    ]);
-    const supply = view.seats[0]?.supply;
-    expect(tiles.map((tile) => tile.left)).toEqual([
-      supply?.roads,
-      supply?.settlements,
-      supply?.cities,
-      view.deckCounts.developmentCards,
-    ]);
-  });
-
-  it('offers nothing during setup and no supply to a spectator', () => {
-    const view = makeFixtureView({}, { kind: 'spectator' });
-    const tiles = projectBuildTiles(view);
-    expect(tiles.some((tile) => tile.isAvailable)).toBe(false);
-    expect(tiles.slice(0, 3).map((tile) => tile.left)).toEqual([null, null, null]);
   });
 });
 
@@ -116,12 +111,31 @@ describe('projectDevelopmentCards', () => {
   });
 });
 
-describe('countDevelopmentCardsHeld', () => {
-  it('adds every development card in hand', () => {
+describe('selectHandStack', () => {
+  it('stacks the development cards in hand outside the city expansion', () => {
     expect(
-      countDevelopmentCardsHeld(withHand({ developmentCards: { knight: 2, 'victory-point': 1 } })),
-    ).toBe(3);
-    expect(countDevelopmentCardsHeld(makeFixtureView({ ownHand: null }))).toBe(0);
+      selectHandStack(
+        withHand({ developmentCards: { knight: 2, 'victory-point': 1, monopoly: undefined } }),
+      ),
+    ).toStrictEqual({ kind: 'development', count: 3 });
+    expect(selectHandStack(makeFixtureView({ ownHand: null }))).toStrictEqual({
+      kind: 'development',
+      count: 0,
+    });
+  });
+
+  it('stacks the progress cards in hand with the city expansion', () => {
+    expect(
+      selectHandStack(withHand({ progressCards: { spy: 1, 'double-ore': 2 } }, { cities })),
+    ).toStrictEqual({ kind: 'progress', count: 3 });
+    expect(selectHandStack(withHand({ progressCards: null }, { cities }))).toStrictEqual({
+      kind: 'progress',
+      count: 0,
+    });
+    expect(selectHandStack(makeFixtureView({ ownHand: null, cities }))).toStrictEqual({
+      kind: 'progress',
+      count: 0,
+    });
   });
 });
 
@@ -134,7 +148,7 @@ describe('isPlacement', () => {
 
 describe('selectShownTypes', () => {
   it('shows every target during setup', () => {
-    expect(selectShownTypes(makeFixtureView(), 'place-road')).toBeNull();
+    expect(selectShownTypes(makeFixtureView(), 'road', null)).toBeNull();
   });
 
   it('shows the blocker tiles while the own blocker has to move', () => {
@@ -143,13 +157,45 @@ describe('selectShownTypes', () => {
       setup: null,
       pending: [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }],
     });
-    expect([...(selectShownTypes(view, null) ?? [])]).toEqual(['move-blocker']);
+    expect([...(selectShownTypes(view, null, null) ?? [])]).toEqual(['move-blocker']);
   });
 
   it('shows the chosen build only', () => {
     const view = makeFixtureView({ phase: 'main', setup: null, pending: [] });
-    expect([...(selectShownTypes(view, 'place-city') ?? [])]).toEqual(['place-city']);
-    expect(selectShownTypes(view, null)?.size).toBe(0);
+    expect([...(selectShownTypes(view, 'city', null) ?? [])]).toEqual(['place-city']);
+    expect([...(selectShownTypes(view, 'ship', null) ?? [])]).toEqual(['place-ship', 'move-ship']);
+    expect(selectShownTypes(view, null, null)?.size).toBe(0);
+  });
+
+  it('shows the plays of the aimed progress card over any chosen build', () => {
+    const view = makeFixtureView({ phase: 'main', setup: null, pending: [] });
+    expect([...(selectShownTypes(view, 'road', 'blocker-sweep') ?? [])]).toEqual([
+      'play-progress-card',
+    ]);
+  });
+
+  it('shows the city to pillage or the spot for a displaced defender', () => {
+    const pillage = makeFixtureView({
+      phase: 'awaiting-decisions',
+      setup: null,
+      pending: [
+        { kind: 'discard', seat: 0, count: 4 },
+        { kind: 'choose-pillaged-city', seat: 0, cities: [3] },
+      ],
+    });
+    expect([...(selectShownTypes(pillage, null, null) ?? [])]).toEqual(['choose-pillaged-city']);
+    const relocate = makeFixtureView({
+      phase: 'awaiting-decisions',
+      setup: null,
+      pending: [{ kind: 'relocate-defender', seat: 0, from: 5, level: 'basic' }],
+    });
+    expect([...(selectShownTypes(relocate, null, null) ?? [])]).toEqual(['relocate-defender']);
+    const elsewhere = makeFixtureView({
+      phase: 'awaiting-decisions',
+      setup: null,
+      pending: [{ kind: 'choose-pillaged-city', seat: 2, cities: [3] }],
+    });
+    expect(selectShownTypes(elsewhere, null, null)?.size).toBe(0);
   });
 });
 
@@ -268,6 +314,31 @@ describe('selectRemainingCount', () => {
   });
 });
 
+describe('selectCardConcept', () => {
+  it('draws every resource and commodity card', () => {
+    expect(selectCardConcept('wood')).toBe('resource.wood');
+    expect(selectCardConcept('paper')).toBe('commodity.paper');
+  });
+});
+
+describe('projectHandCards with the city expansion', () => {
+  it('adds the three commodities after the resources', () => {
+    const view = withHand({ hand: { coin: 2 } }, { cities });
+    const cards = projectHandCards(view, EMPTY_DRAFT);
+    expect(cards.map((card) => card.card)).toStrictEqual([
+      'wood',
+      'brick',
+      'wheat',
+      'wool',
+      'ore',
+      'paper',
+      'cloth',
+      'coin',
+    ]);
+    expect(cards.at(-1)?.count).toBe(2);
+  });
+});
+
 describe('previewPlacement', () => {
   const view = makeFixtureView({
     buildings: [{ vertex: 3, seat: 0, kind: 'settlement' }],
@@ -293,16 +364,43 @@ describe('previewPlacement', () => {
     ]);
   });
 
+  it('draws the ship, the wall or the basic defender waiting for confirmation', () => {
+    const sea = previewPlacement(makeFixtureView({ sea: SEA }), { type: 'place-ship', edge: 7 });
+    expect([sea.sea?.ships, sea.legalActions]).toStrictEqual([[{ edge: 7, seat: 0 }], []]);
+    const walled = previewPlacement(makeFixtureView({ cities }), {
+      type: 'build-city-wall',
+      vertex: 3,
+    });
+    expect(walled.cities?.cityWalls).toStrictEqual([3]);
+    const defended = previewPlacement(makeFixtureView({ cities }), {
+      type: 'build-defender',
+      vertex: 4,
+    });
+    expect(defended.cities?.defenders).toStrictEqual([
+      { vertex: 4, seat: 0, level: 'basic', isActive: false, hasActedThisTurn: false },
+    ]);
+  });
+
+  it('only hides the targets of an expansion piece the game does not have', () => {
+    const plain = makeFixtureView({ harvestHints: [{ vertex: 1, score: 3, isBest: true }] });
+    for (const pending of [
+      { type: 'place-ship', edge: 7 },
+      { type: 'build-city-wall', vertex: 3 },
+      { type: 'build-defender', vertex: 4 },
+    ] as const) {
+      const previewed = previewPlacement(plain, pending);
+      expect([previewed.sea, previewed.cities, previewed.harvestHints]).toStrictEqual([
+        null,
+        null,
+        [],
+      ]);
+    }
+  });
+
   it('leaves the view alone without a placement or a seat', () => {
     expect(previewPlacement(view, null)).toBe(view);
     expect(previewPlacement(view, { type: 'roll' })).toBe(view);
     const spectator = makeFixtureView({}, { kind: 'spectator' });
     expect(previewPlacement(spectator, { type: 'place-road', edge: 4 })).toBe(spectator);
-  });
-});
-
-describe('projectBuildTiles during setup', () => {
-  it('offers no build while the opening placements run', () => {
-    expect(projectBuildTiles(makeFixtureView()).some((tile) => tile.isAvailable)).toBe(false);
   });
 });

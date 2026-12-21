@@ -19,6 +19,9 @@ Held by: `rush-clock.core.test.ts` › throws when the clock record lacks the di
 - The roll comes at once when every human seat has voted done, whatever bots
   and taken over seats do.
 Held by: `rush-vote.core.test.ts` › brings the roll to now once every human seat voted, bots and taken over seats aside
+- Only a human seat votes, so the screen counts the votes against the human
+  seats alone.
+Held by: `rush-vote.core.test.ts` › counts only the human seats as voters, bots and taken over seats aside
 - A seat votes done once between two rolls.
 Held by: `rush-vote.core.test.ts` › is refused twice in one interval, and open again after the roll
 - Every seat builds between two rolls, with no turn to wait for.
@@ -48,3 +51,6 @@ Held by: `rush-handlers.core.test.ts` › pauses the clock for a knight and resu
 Held by: `rush-victory.core.test.ts` › crowns the acting seat first, then the others clockwise from it
 - Replaying a rush game's log from its first state gives back the same state.
 Held by: `rush-handlers.core.test.ts` › plays from the lobby to a winner and replays to the same final state
+- Every seat of a live rush finds the vote that ends the interval among its
+  legal actions, and no seat finds it outside a rush.
+Held by: `domain/rules/legal-actions.core.test.ts` › lists the vote that ends a rush interval to every seat, and never outside a rush

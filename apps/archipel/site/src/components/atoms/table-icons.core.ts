@@ -46,7 +46,8 @@ export type InterfaceConcept =
   | 'statistics'
   | 'rematch'
   | 'replay'
-  | 'language';
+  | 'language'
+  | 'pause';
 
 export type TableConcept =
   | `die.${DieFace}`
@@ -123,4 +124,5 @@ export const TABLE_ICON_OF_CONCEPT: Readonly<Record<TableConcept, IconSource>> =
   'ui.rematch': lucide('repeat'),
   'ui.replay': lucide('rewind'),
   'ui.language': lucide('languages'),
+  'ui.pause': lucide('pause'),
 };

@@ -30,6 +30,12 @@ export interface PanelState {
   readonly hasLargestArmy: boolean;
   readonly isConnected: boolean;
   readonly isTakenOver: boolean;
+  readonly hasVotedDone: boolean;
+}
+
+export interface VoteTally {
+  readonly votes: number;
+  readonly voters: number;
 }
 
 export type CornerAction =
@@ -38,6 +44,9 @@ export type CornerAction =
   | { readonly kind: 'pass-build-window'; readonly action: Action }
   | { readonly kind: 'place-settlement' }
   | { readonly kind: 'place-road' }
+  | { readonly kind: 'vote-done'; readonly action: Action; readonly tally: VoteTally }
+  | { readonly kind: 'voted'; readonly tally: VoteTally }
+  | { readonly kind: 'paused' }
   | { readonly kind: 'wait' };
 
 export type OwnDecision =
@@ -100,6 +109,7 @@ export function projectPanels(cache: GameCache): PanelState[] {
       hasLargestArmy: view.awards.largestArmy === seat.seat,
       isConnected: cache.connectedSeats.includes(seat.seat) || entry?.kind === 'bot',
       isTakenOver: seat.controller.kind === 'taken-over',
+      hasVotedDone: view.rush?.votedDone.includes(seat.seat) === true,
     };
   });
 }
@@ -162,6 +172,7 @@ export function selectTradeMoment(view: SeatView): TradeMoment {
   const own = selectOwnSeat(view);
   const ownOffer = selectOwnOffer(view);
   if (ownOffer !== null) return { kind: 'own-offer', offer: ownOffer };
+  if (view.rush !== null) return { kind: 'none' };
   const incoming = view.trades.find((offer) => offer.recipients.some((seat) => seat === own));
   return incoming === undefined ? { kind: 'none' } : { kind: 'incoming-offer', offer: incoming };
 }
@@ -170,10 +181,10 @@ export function selectLastRoll(view: SeatView): DicePair | null {
   return view.diceHistory.at(-1)?.dice ?? null;
 }
 
+const CLOCK_DEADLINES: ReadonlySet<string> = new Set(['turn-timer', 'build-window', 'rush-roll']);
+
 export function selectActiveDeadline(view: SeatView): string | null {
-  const deadline = view.deadlines.find(
-    (candidate) => candidate.kind === 'turn-timer' || candidate.kind === 'build-window',
-  );
+  const deadline = view.deadlines.find((candidate) => CLOCK_DEADLINES.has(candidate.kind));
   return deadline?.at ?? null;
 }
 
@@ -220,6 +231,7 @@ export function rankSeats(panels: readonly PanelState[], winner: SeatIndex | nul
 
 export function isOfferable(view: SeatView): boolean {
   const own = selectOwnSeat(view);
+  if (view.rush !== null) return own !== null && view.phase === 'rush-live';
   return view.turn?.seat === own && view.phase === 'main' && view.turn.buildWindow === null;
 }
 
@@ -273,6 +285,7 @@ export function selectPanelStatusIcon(panel: PanelState): IconConcept | null {
   if (panel.answer !== null) return ANSWER_ICONS[panel.answer];
   if (panel.isTakenOver) return 'marker.bot';
   if (!panel.isConnected) return 'ui.disconnected';
+  if (panel.hasVotedDone) return 'action.vote-done';
   if (panel.isActive || panel.isAwaited) return 'marker.clock';
   return null;
 }

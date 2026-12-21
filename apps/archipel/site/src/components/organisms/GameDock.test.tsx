@@ -1,4 +1,5 @@
 import type { TradeOffer } from '@domain/game-state.types';
+import { RESOURCES } from '@domain/board/board.types';
 import '@site/i18n/i18n.setup';
 import { EMPTY_DRAFT } from '@site/lib/trade-draft.core';
 import i18next from 'i18next';
@@ -83,6 +84,9 @@ function dockProps(
     onRefuseOffer: vi.fn(),
     onOpenLog: vi.fn(),
     onOpenReactions: vi.fn(),
+    offered: RESOURCES,
+    skip: null,
+    onSkip: vi.fn(),
     ...change,
   };
 }
@@ -139,5 +143,13 @@ describe('GameDock', () => {
     press(translate('reaction.open'));
     expect(props.onOpenLog).toHaveBeenCalledOnce();
     expect(props.onOpenReactions).toHaveBeenCalledOnce();
+  });
+
+  it('offers to skip an optional decision from the log strip', () => {
+    const skip = { type: 'relocate-defender', to: null } as const;
+    const props = dockProps({ skip });
+    mount(<GameDock {...props} />);
+    press(translate('board.skip'));
+    expect(props.onSkip).toHaveBeenCalledWith(skip);
   });
 });

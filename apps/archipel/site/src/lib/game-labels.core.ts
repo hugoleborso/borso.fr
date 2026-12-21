@@ -1,9 +1,11 @@
 import type { Refusal } from '@domain/action.types';
-import type { Resource } from '@domain/board/board.types';
+import type { EventDieFace, ImprovementTrack, ProgressCardKind } from '@domain/cities/cities.types';
+import type { RushPause } from '@domain/rush/rush.types';
+import type { HandCard, Resource } from '@domain/board/board.types';
 import type { BotLevel, BotStyle, Mode, PlayerColour } from '@domain/game-settings.types';
 import type { DevelopmentCardKind } from '@domain/game-state.types';
-import type { Purchase } from '@domain/rules/build-cost.core';
 import type { Reaction } from '@domain/views/live-message.types';
+import type { BuildChoice } from './build-choices.core';
 import type { CornerAction } from './game-screen.core';
 import type { LogFilter, LogSentence } from './log-entries.core';
 
@@ -22,15 +24,74 @@ export function selectResourceLabelKey(resource: Resource) {
   return RESOURCE_LABEL_KEY[resource];
 }
 
+const CARD_LABEL_KEY = {
+  ...RESOURCE_LABEL_KEY,
+  paper: 'commodity.paper',
+  cloth: 'commodity.cloth',
+  coin: 'commodity.coin',
+} as const satisfies Readonly<Record<HandCard, string>>;
+
+export function selectCardLabelKey(card: HandCard) {
+  return CARD_LABEL_KEY[card];
+}
+
 const BUILD_LABEL_KEY = {
   road: 'build.road',
+  ship: 'build.ship',
   settlement: 'build.settlement',
   city: 'build.city',
   'development-card': 'build.development-card',
-} as const satisfies Readonly<Record<Purchase, string>>;
+  'city-wall': 'build.city-wall',
+  defender: 'build.defender',
+} as const satisfies Readonly<Record<BuildChoice, string>>;
 
-export function selectBuildLabelKey(purchase: Purchase) {
-  return BUILD_LABEL_KEY[purchase];
+const EVENT_DIE_LABEL_KEY = {
+  barbarians: 'dice.event.barbarians',
+  science: 'dice.event.science',
+  trade: 'dice.event.trade',
+  politics: 'dice.event.politics',
+} as const satisfies Readonly<Record<EventDieFace, string>>;
+
+export function selectEventDieLabelKey(face: EventDieFace) {
+  return EVENT_DIE_LABEL_KEY[face];
+}
+
+const PAUSE_LABEL_KEY = {
+  seven: 'pause.seven',
+  knight: 'pause.knight',
+  defender: 'pause.defender',
+  'roll-decisions': 'pause.roll-decisions',
+} as const satisfies Readonly<Record<RushPause, string>>;
+
+export function selectPauseLabelKey(pause: RushPause) {
+  return PAUSE_LABEL_KEY[pause];
+}
+
+const STACK_LABEL_KEY = {
+  development: 'development.title',
+  progress: 'progress.title',
+} as const;
+
+export function selectStackLabelKey(kind: keyof typeof STACK_LABEL_KEY) {
+  return STACK_LABEL_KEY[kind];
+}
+
+const TRACK_LABEL_KEY = {
+  science: 'track.science',
+  trade: 'track.trade',
+  politics: 'track.politics',
+} as const satisfies Readonly<Record<ImprovementTrack, string>>;
+
+export function selectTrackLabelKey(track: ImprovementTrack) {
+  return TRACK_LABEL_KEY[track];
+}
+
+export function selectProgressLabelKey(kind: ProgressCardKind): `progress.${ProgressCardKind}` {
+  return `progress.${kind}`;
+}
+
+export function selectBuildLabelKey(choice: BuildChoice) {
+  return BUILD_LABEL_KEY[choice];
 }
 
 const CORNER_LABEL_KEY = {
@@ -39,6 +100,9 @@ const CORNER_LABEL_KEY = {
   'pass-build-window': 'corner.pass-build-window',
   'place-settlement': 'corner.place-settlement',
   'place-road': 'corner.place-road',
+  'vote-done': 'corner.vote-done',
+  voted: 'corner.voted',
+  paused: 'corner.paused',
   wait: 'corner.wait',
 } as const satisfies Readonly<Record<CornerAction['kind'], string>>;
 
@@ -137,31 +201,8 @@ export function selectLogFilterLabelKey(filter: LogFilter) {
   return LOG_FILTER_LABEL_KEY[filter];
 }
 
-const SENTENCE_LABEL_KEY = {
-  roll: 'sentence.roll',
-  'place-settlement': 'sentence.place-settlement',
-  'place-road': 'sentence.place-road',
-  'place-city': 'sentence.place-city',
-  'buy-development-card': 'sentence.buy-development-card',
-  'play-development-card': 'sentence.play-development-card',
-  discard: 'sentence.discard',
-  'move-blocker': 'sentence.move-blocker',
-  steal: 'sentence.steal',
-  'offer-trade': 'sentence.offer-trade',
-  'answer-trade': 'sentence.answer-trade',
-  'confirm-trade': 'sentence.confirm-trade',
-  'withdraw-trade': 'sentence.withdraw-trade',
-  'trade-with-bank': 'sentence.trade-with-bank',
-  'end-turn': 'sentence.end-turn',
-  'pass-build-window': 'sentence.pass-build-window',
-  'game-started': 'sentence.game-started',
-  'seat-taken-over': 'sentence.seat-taken-over',
-  'seat-resumed': 'sentence.seat-resumed',
-  other: 'sentence.other',
-} as const satisfies Readonly<Record<LogSentence, string>>;
-
-export function selectSentenceLabelKey(sentence: LogSentence) {
-  return SENTENCE_LABEL_KEY[sentence];
+export function selectSentenceLabelKey(sentence: LogSentence): `sentence.${LogSentence}` {
+  return `sentence.${sentence}`;
 }
 
 const REFUSAL_LABEL_KEY = {

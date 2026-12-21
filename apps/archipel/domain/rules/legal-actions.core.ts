@@ -58,6 +58,7 @@ function listCandidates(state: GameState, seat: SeatIndex): Action[] {
     { type: 'end-turn' },
     { type: 'pass-build-window' },
     { type: 'buy-development-card' },
+    { type: 'vote-done' },
     ...state.board.vertices.map((vertex): Action => ({
       type: 'place-settlement',
       vertex: vertex.id,

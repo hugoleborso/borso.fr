@@ -1,5 +1,6 @@
 import type { Action, ActionType } from '@domain/action.types';
 import type { EdgeId, TileId, VertexId } from '@domain/board/board.types';
+import type { ProgressCardPlay } from '@domain/cities/cities.types';
 
 export type BoardAddress =
   | { readonly kind: 'vertex'; readonly vertex: VertexId }
@@ -29,6 +30,7 @@ export const BOARD_ACTION_TYPES = [
   'move-ship',
   'move-defender',
   'displace-defender',
+  'play-progress-card',
 ] as const satisfies readonly ActionType[];
 
 export type BoardActionType = (typeof BOARD_ACTION_TYPES)[number];
@@ -45,6 +47,7 @@ export interface BoardTarget {
   readonly actions: readonly Action[];
   readonly role: TargetRole;
   readonly labelType: BoardActionType;
+  readonly canStartMove: boolean;
 }
 
 const NONE: BoardReach = { kind: 'none' };
@@ -100,6 +103,8 @@ export function readReach(action: Action): BoardReach {
     case 'move-defender':
     case 'displace-defender':
       return betweenVertices(action.type, action.from, action.to);
+    case 'play-progress-card':
+      return readProgressReach(action.card);
     case 'buy-development-card':
     case 'play-development-card':
     case 'roll':
@@ -115,7 +120,6 @@ export function readReach(action: Action): BoardReach {
     case 'vote-done':
     case 'choose-gold':
     case 'improve-city':
-    case 'play-progress-card':
     case 'discard-progress-card':
     case 'choose-aqueduct-resource':
     case 'choose-progress-reward':
@@ -123,6 +127,25 @@ export function readReach(action: Action): BoardReach {
     case 'give-cards':
     case 'take-cards':
     case 'take-progress-card':
+      return NONE;
+  }
+}
+
+function readProgressReach(card: ProgressCardPlay): BoardReach {
+  switch (card.kind) {
+    case 'free-city-wall':
+    case 'cheaper-city':
+      return atVertex('play-progress-card', card.vertex);
+    case 'place-merchant':
+    case 'blocker-sweep':
+      return {
+        kind: 'spot',
+        type: 'play-progress-card',
+        address: { kind: 'tile', tile: card.tile },
+      };
+    case 'remove-road':
+      return atEdge('play-progress-card', card.edge);
+    default:
       return NONE;
   }
 }
@@ -144,7 +167,11 @@ interface PlacedAction {
   readonly type: BoardActionType;
 }
 
-function groupByAddress(entries: readonly PlacedAction[], role: TargetRole): BoardTarget[] {
+function groupByAddress(
+  entries: readonly PlacedAction[],
+  role: TargetRole,
+  moveSources: ReadonlySet<string> = new Set(),
+): BoardTarget[] {
   const groups = new Map<
     string,
     { address: BoardAddress; actions: Action[]; type: BoardActionType }
@@ -160,6 +187,7 @@ function groupByAddress(entries: readonly PlacedAction[], role: TargetRole): Boa
     actions: group.actions,
     role,
     labelType: group.type,
+    canStartMove: moveSources.has(keyOfAddress(group.address)),
   }));
 }
 
@@ -185,10 +213,13 @@ export function listBoardTargets(
     reach.kind === 'move' ? [{ action, move: reach.move, type: reach.type }] : [],
   );
   if (movingFrom === null) {
+    const spotKeys = new Set(spots.map((spot) => keyOfAddress(spot.address)));
+    const sources = moves.map(({ action, move, type }) => ({ address: move.from, action, type }));
+    const sourceKeys = new Set(sources.map((source) => keyOfAddress(source.address)));
     return [
-      ...groupByAddress(spots, 'spot'),
+      ...groupByAddress(spots, 'spot', sourceKeys),
       ...groupByAddress(
-        moves.map(({ action, move, type }) => ({ address: move.from, action, type })),
+        sources.filter((source) => !spotKeys.has(keyOfAddress(source.address))),
         'move-source',
       ),
     ];
@@ -202,15 +233,13 @@ export function listBoardTargets(
   );
 }
 
-export type TargetLabelKey = `board.target.${BoardActionType}` | 'board.moveTo';
-
-export function readTargetLabelKey(target: BoardTarget): TargetLabelKey {
-  return target.role === 'move-destination' ? 'board.moveTo' : `board.target.${target.labelType}`;
-}
-
 export type TapOutcome =
   | { readonly kind: 'act'; readonly action: Action }
-  | { readonly kind: 'choose'; readonly actions: readonly Action[] }
+  | {
+      readonly kind: 'choose';
+      readonly actions: readonly Action[];
+      readonly moveFrom: BoardAddress | null;
+    }
   | { readonly kind: 'start-move'; readonly from: BoardAddress }
   | { readonly kind: 'cancel-move' };
 
@@ -219,9 +248,12 @@ export function decideTap(target: BoardTarget, movingFrom: BoardAddress | null):
     return { kind: 'cancel-move' };
   }
   if (target.role === 'move-source') return { kind: 'start-move', from: target.address };
+  const moveFrom = target.canStartMove ? target.address : null;
   const [only, ...others] = target.actions;
-  if (only !== undefined && others.length === 0) return { kind: 'act', action: only };
-  return { kind: 'choose', actions: target.actions };
+  if (only !== undefined && others.length === 0 && moveFrom === null) {
+    return { kind: 'act', action: only };
+  }
+  return { kind: 'choose', actions: target.actions, moveFrom };
 }
 
 export function decideTapOn(
@@ -233,7 +265,7 @@ export function decideTapOn(
 
 export interface TapHandlers {
   readonly act: (action: Action) => void;
-  readonly choose: (actions: readonly Action[]) => void;
+  readonly choose: (actions: readonly Action[], moveFrom: BoardAddress | null) => void;
   readonly startMove: (from: BoardAddress) => void;
   readonly cancelMove: () => void;
 }
@@ -245,7 +277,7 @@ export function routeTap(outcome: TapOutcome | null, handlers: TapHandlers): voi
       handlers.act(outcome.action);
       return;
     case 'choose':
-      handlers.choose(outcome.actions);
+      handlers.choose(outcome.actions, outcome.moveFrom);
       return;
     case 'start-move':
       handlers.startMove(outcome.from);
@@ -269,4 +301,14 @@ export interface HeldMove {
 
 export function readHeldMove(held: HeldMove | null, revision: number): BoardAddress | null {
   return held?.revision === revision ? held.from : null;
+}
+
+export interface HeldChoice {
+  readonly revision: number;
+  readonly actions: readonly Action[];
+  readonly moveFrom: BoardAddress | null;
+}
+
+export function readHeldChoice(choice: HeldChoice | null, revision: number): HeldChoice | null {
+  return choice?.revision === revision ? choice : null;
 }

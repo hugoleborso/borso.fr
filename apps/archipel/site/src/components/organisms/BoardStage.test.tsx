@@ -75,6 +75,8 @@ function stageProps(
     seatColours: ['red', 'blue', 'orange', 'white'],
     shownTypes: null,
     lastRoll: null,
+    eventDie: null,
+    pause: null,
     corner: { kind: 'roll', action: { type: 'roll' } },
     clock: null,
     isSpectating: false,
@@ -117,6 +119,22 @@ describe('BoardStage', () => {
     expect(findLabelled(translate('dice.last', { total: 7 }))).not.toBeNull();
     expect(findLabelled('refused')).not.toBeNull();
     expect(document.querySelectorAll('[role=status]')).toHaveLength(2);
+  });
+
+  it('shows the event die beside the dice, the rush pause and the vote tally', () => {
+    mount(
+      <BoardStage
+        {...stageProps({
+          lastRoll: [3, 4],
+          eventDie: 'barbarians',
+          pause: 'seven',
+          corner: { kind: 'voted', tally: { votes: 1, voters: 3 } },
+        })}
+      />,
+    );
+    expect(findLabelled(translate('dice.event.barbarians'))).not.toBeNull();
+    expect(findLabelled(translate('pause.seven'))).not.toBeNull();
+    expect(document.querySelector('[data-testid=corner-tally]')?.textContent).toBe('1/3');
   });
 
   it('counts the spectators for the players, and only when someone watches', () => {

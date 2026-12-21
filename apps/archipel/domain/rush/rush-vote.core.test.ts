@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { changeSeat, makeMainPhase } from '../rules/game-fixture.test-utils';
 import { actAt, makeRushGame, refusalAt, rollAt, secondsLater } from './rush-fixture.test-utils';
-import { prepareVoteDone } from './rush-vote.core';
+import { listRushVoters, prepareVoteDone } from './rush-vote.core';
 
 const VOTE = { type: 'vote-done' } as const;
 
@@ -29,6 +29,17 @@ describe('voting done', () => {
       { kind: 'running', nextRollAt: secondsLater(5) },
       [{ kind: 'rush-roll', at: secondsLater(5) }],
     ]);
+  });
+
+  it('counts only the human seats as voters, bots and taken over seats aside', () => {
+    const seats = changeSeat(
+      changeSeat(makeRushGame(), 1, {
+        controller: { kind: 'bot', profile: { level: 'casual', style: 'builder' } },
+      }),
+      3,
+      { controller: { kind: 'taken-over', reason: 'absent', since: secondsLater(1) } },
+    ).seats;
+    expect(listRushVoters(seats)).toEqual([0, 2]);
   });
 
   it('is refused twice in one interval, and open again after the roll', () => {

@@ -1,0 +1,103 @@
+import type { SeatView } from '@domain/views/seat-view.types';
+import '@site/i18n/i18n.setup';
+import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
+import { projectPanels } from '@site/lib/game-screen.core';
+import i18next from 'i18next';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DecisionSheets } from './DecisionSheets';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): void {
+  act(() => {
+    stage.root?.render(node);
+  });
+}
+
+function findLabelled(label: string): HTMLElement | null {
+  return (
+    [...document.querySelectorAll<HTMLElement>('[aria-label]')].find(
+      (element) => element.getAttribute('aria-label') === label,
+    ) ?? null
+  );
+}
+
+function press(label: string): void {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].findLast(
+    (button) => button.getAttribute('aria-label') === label || button.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no button "${label}"`);
+  act(() => {
+    found.click();
+  });
+}
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+});
+
+const translate = i18next.getFixedT(null, 'game');
+const translateSea = i18next.getFixedT(null, 'sea');
+const translateCities = i18next.getFixedT(null, 'cities');
+const PANELS = projectPanels(makeFixtureCache());
+
+function mountSheets(view: SeatView, onSend = vi.fn()): typeof onSend {
+  mount(<DecisionSheets view={view} panels={PANELS} nameOf={() => 'Hugo'} onSend={onSend} />);
+  return onSend;
+}
+
+// @FollowsBlueprint test-component-render
+describe('DecisionSheets', () => {
+  it('opens nothing without an own decision', () => {
+    mountSheets(makeFixtureView({ pending: [], legalActions: [] }));
+    expect(document.querySelectorAll('[role=dialog]')).toHaveLength(0);
+  });
+
+  it('forces the discard when the rules ask for it', () => {
+    mountSheets(makeFixtureView({ pending: [{ kind: 'discard', seat: 0, count: 4 }] }));
+    expect(findLabelled(translate('discard.title'))).not.toBeNull();
+  });
+
+  it('sends the steal from the tapped victim', () => {
+    const onSend = mountSheets(
+      makeFixtureView({ pending: [{ kind: 'steal', seat: 0, victims: [1] }] }),
+    );
+    press(translate('steal.from', { name: 'Hugo', cards: PANELS[1]?.handCount }));
+    expect(onSend).toHaveBeenCalledWith({ type: 'steal', victim: 1 });
+  });
+
+  it('asks for the gold field resources and sends the matching choice', () => {
+    const onSend = mountSheets(
+      makeFixtureView({ legalActions: [{ type: 'choose-gold', resources: { ore: 1 } }] }),
+    );
+    expect(findLabelled(translateSea('gold.title'))).not.toBeNull();
+    press(translate('resource.ore'));
+    press(translate('confirm'));
+    expect(onSend).toHaveBeenCalledWith({ type: 'choose-gold', resources: { ore: 1 } });
+  });
+
+  it('asks for the aqueduct resource under its own title', () => {
+    mountSheets(
+      makeFixtureView({ legalActions: [{ type: 'choose-aqueduct-resource', resource: 'wool' }] }),
+    );
+    expect(findLabelled(translateCities('aqueduct.title'))).not.toBeNull();
+  });
+});

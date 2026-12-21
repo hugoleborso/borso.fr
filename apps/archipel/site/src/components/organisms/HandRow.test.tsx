@@ -67,9 +67,9 @@ describe('HandRow', () => {
           { card: 'wood', count: 2, lifted: 0, rate: 4 },
           { card: 'wheat', count: 1, lifted: 1, rate: null },
         ]}
-        developmentCardCount={3}
+        stack={{ kind: 'development', count: 3 }}
         onCardTap={onCardTap}
-        onOpenDevelopment={vi.fn()}
+        onOpenStack={vi.fn()}
       />,
     );
     press(translate('hand.card', { card: translate('resource.wood'), count: 2 }));
@@ -84,13 +84,30 @@ describe('HandRow', () => {
     mount(
       <HandRow
         cards={[]}
-        developmentCardCount={3}
+        stack={{ kind: 'development', count: 3 }}
         onCardTap={vi.fn()}
-        onOpenDevelopment={onOpenDevelopment}
+        onOpenStack={onOpenDevelopment}
       />,
     );
     press(translate('development.title'));
     expect(onOpenDevelopment).toHaveBeenCalledOnce();
     expect(document.querySelector('[data-testid=development-stack]')?.textContent).toContain('3');
+  });
+
+  it('shows the commodities and the progress stack with the city expansion', () => {
+    const onOpenStack = vi.fn();
+    mount(
+      <HandRow
+        cards={[{ card: 'coin', count: 2, lifted: 0, rate: null }]}
+        stack={{ kind: 'progress', count: 1 }}
+        onCardTap={vi.fn()}
+        onOpenStack={onOpenStack}
+      />,
+    );
+    expect(
+      findLabelled(translate('hand.card', { card: translate('commodity.coin'), count: 2 })),
+    ).not.toBeNull();
+    press(translate('progress.title'));
+    expect(onOpenStack).toHaveBeenCalledOnce();
   });
 });

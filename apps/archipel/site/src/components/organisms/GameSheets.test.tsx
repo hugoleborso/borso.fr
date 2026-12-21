@@ -75,11 +75,8 @@ function sheetProps(
 ): ComponentProps<typeof GameSheets> {
   return {
     sheet: null,
-    revision: 1,
-    hand: { wood: 4, ore: 4 },
-    discardCount: null,
-    stealVictims: null,
     developmentCards: [],
+    progressCards: [],
     logLines: [LINE],
     ownPanel: PANELS[0] ?? null,
     ownPaint: paintPlayerColour('red'),
@@ -90,9 +87,9 @@ function sheetProps(
     sentenceOf: () => 'rolled',
     logTitle: 'Journal',
     onOpen: vi.fn(),
-    onDiscard: vi.fn(),
-    onSteal: vi.fn(),
     onPlayDevelopment: vi.fn(),
+    onPlayProgress: vi.fn(),
+    onAimProgress: vi.fn(),
     onReact: vi.fn(),
     onGoHome: vi.fn(),
     onResume: vi.fn(),
@@ -137,12 +134,9 @@ describe('GameSheets', () => {
     expect(findLabelled(translate('development.title'))).not.toBeNull();
   });
 
-  it('forces the discard and the steal when the rules ask for them', () => {
-    const props = sheetProps({ discardCount: 4, stealVictims: PANELS.slice(1, 2) });
-    mount(<GameSheets {...props} />);
-    expect(findLabelled(translate('discard.title'))).not.toBeNull();
-    press(translate('steal.from', { name: 'Hugo', cards: PANELS[1]?.handCount }));
-    expect(props.onSteal).toHaveBeenCalledWith(1);
+  it('shows the progress cards on request', () => {
+    mount(<GameSheets {...sheetProps({ sheet: 'progress' })} />);
+    expect(countDialogs()).toBe(1);
   });
 
   it('offers to take the seat back from the robot with the recent lines', () => {

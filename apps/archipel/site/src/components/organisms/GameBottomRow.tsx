@@ -1,4 +1,3 @@
-import type { ActionType } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
@@ -6,9 +5,9 @@ import { BuildTile } from '@site/components/molecules/BuildTile';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { OfferAnswerButton } from '@site/components/molecules/OfferAnswerButton';
 import { selectBuildLabelKey } from '@site/lib/game-labels.core';
+import type { BuildChoice, BuildTileState } from '@site/lib/build-choices.core';
 import {
   type BottomMode,
-  type BuildTileState,
   type OfferAnswerState,
   selectSetupStepState,
 } from '@site/lib/game-hand.core';
@@ -21,7 +20,7 @@ interface GameBottomRowProps {
   readonly mode: BottomMode;
   readonly answers: readonly OfferAnswerState[];
   readonly buildTiles: readonly BuildTileState[];
-  readonly chosenBuild: ActionType | null;
+  readonly chosenBuild: BuildChoice | null;
   readonly setupStep: number;
   readonly ownPoints: number;
   readonly ownCards: number;
@@ -46,6 +45,8 @@ const SETUP_STEP_CLASS = {
   current: 'bg-parchment-light border-gold border-2',
   next: 'bg-parchment/60',
 } as const;
+
+const CLASSIC_TILE_COUNT = 4;
 
 // @FollowsBlueprint organism-one-band-answering-the-moment
 export function GameBottomRow(props: GameBottomRowProps) {
@@ -148,7 +149,10 @@ export function GameBottomRow(props: GameBottomRowProps) {
         type="button"
         onClick={props.onOpenOwnSeat}
         aria-label={t('panel.own', { points: props.ownPoints, cards: props.ownCards })}
-        className="pressable bg-parchment-light rounded-panel shadow-button flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-b-4"
+        className={clsx(
+          'pressable bg-parchment-light rounded-panel shadow-button flex shrink-0 flex-col items-center justify-center gap-0.5 border-b-4',
+          props.buildTiles.length > CLASSIC_TILE_COUNT ? 'w-12' : 'w-16',
+        )}
         style={{ borderBottomColor: props.ownPaint?.body }}
       >
         <PointsCoin points={props.ownPoints} />
@@ -159,13 +163,13 @@ export function GameBottomRow(props: GameBottomRowProps) {
       </button>
       {props.buildTiles.map((tile) => (
         <BuildTile
-          key={tile.purchase}
-          concept={`action.${tile.actionType}`}
+          key={tile.choice}
+          concept={tile.concept}
           cost={tile.cost}
-          label={t(selectBuildLabelKey(tile.purchase))}
+          label={t(selectBuildLabelKey(tile.choice))}
           left={tile.left}
           isAvailable={tile.isAvailable}
-          isChosen={props.chosenBuild === tile.actionType}
+          isChosen={props.chosenBuild === tile.choice}
           onPress={() => props.onChooseBuild(tile)}
         />
       ))}

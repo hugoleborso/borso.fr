@@ -1,1 +1,46 @@
-{}
+{
+  "progress": {
+    "title": "Progress cards",
+    "play": "Play",
+    "choose-dice": "Chosen dice",
+    "swap-number-tokens": "Number swap",
+    "cheaper-improvement": "Cheaper improvement",
+    "free-city-wall": "Free city wall",
+    "double-wheat": "Double wheat",
+    "cheaper-city": "Cheaper city",
+    "double-ore": "Double ore",
+    "free-roads": "Two free roads",
+    "free-promotions": "Free promotions",
+    "science-victory-point": "Science victory point",
+    "forced-exchange": "Forced exchange",
+    "take-from-leader": "Take from the leader",
+    "place-merchant": "Merchant",
+    "cheap-trades": "Cheap trades",
+    "resource-levy": "Resource levy",
+    "commodity-levy": "Commodity levy",
+    "blocker-sweep": "Robber sweep",
+    "desert-defender": "Deserter",
+    "remove-road": "Road removal",
+    "displace-defender": "Defender displacement",
+    "sabotage": "Sabotage",
+    "spy": "Spy",
+    "activate-all-defenders": "Arm every defender",
+    "collect-gifts": "Gifts",
+    "politics-victory-point": "Politics victory point"
+  },
+  "barbarians": {
+    "label": "Barbarians at {{position}} of {{length}}, strength {{strength}} against defense {{defense}}"
+  },
+  "improvement": {
+    "label": "City improvements",
+    "track": "{{track}}, level {{level}} of {{top}}"
+  },
+  "track": {
+    "science": "Science",
+    "trade": "Trade",
+    "politics": "Politics"
+  },
+  "aqueduct": {
+    "title": "Aqueduct, pick a resource"
+  }
+}

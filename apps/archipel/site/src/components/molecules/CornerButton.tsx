@@ -2,16 +2,27 @@ import { clsx } from 'clsx';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 
+const ICON_SIZE = 30;
+const TALLY_ICON_SIZE = 24;
+
 interface CornerButtonProps {
   readonly concept: IconConcept;
   readonly label: string;
   readonly tone: 'go' | 'wait';
   readonly clock: string | null;
+  readonly tally?: string | null;
   readonly onPress?: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function CornerButton({ concept, label, tone, clock, onPress }: CornerButtonProps) {
+export function CornerButton({
+  concept,
+  label,
+  tone,
+  clock,
+  tally = null,
+  onPress,
+}: CornerButtonProps) {
   return (
     <span className="flex flex-col items-center gap-1">
       <button
@@ -28,7 +39,14 @@ export function CornerButton({ concept, label, tone, clock, onPress }: CornerBut
             : 'bg-parchment-light text-ink shadow-panel',
         )}
       >
-        <GameIcon concept={concept} size={30} />
+        <span className="flex flex-col items-center leading-none">
+          <GameIcon concept={concept} size={tally === null ? ICON_SIZE : TALLY_ICON_SIZE} />
+          {tally === null ? null : (
+            <span className="font-display text-sm" data-testid="corner-tally">
+              {tally}
+            </span>
+          )}
+        </span>
       </button>
       {clock === null ? null : (
         <span className="bg-gold text-gold-ink rounded-chip px-1.5 text-sm leading-5">{clock}</span>

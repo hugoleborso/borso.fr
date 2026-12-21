@@ -68,6 +68,14 @@ describe('projectDiscardCards', () => {
   });
 });
 
+describe('projectDiscardCards with commodities', () => {
+  it('adds the commodities the hand holds after the resources', () => {
+    expect(
+      projectDiscardCards({ wood: 1, paper: 2, cloth: 0 }, {}).map((card) => card.card),
+    ).toEqual(['wood', 'brick', 'wheat', 'wool', 'ore', 'paper']);
+  });
+});
+
 describe('projectDiscardCards untouched', () => {
   it('marks no card discarded before any pick', () => {
     expect(projectDiscardCards({ wood: 2, ore: 1 }, {}).map((card) => card.isDiscarded)).toEqual([

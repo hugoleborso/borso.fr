@@ -57,6 +57,15 @@ function readViewBox(): string | null | undefined {
   return document.querySelector('svg[role=group]')?.getAttribute('viewBox');
 }
 
+function press(label: string): void {
+  const button = [...document.querySelectorAll('[data-testid=board-choice] button')].find(
+    (candidate) => candidate.getAttribute('aria-label') === label,
+  );
+  act(() => {
+    button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+}
+
 // @FollowsBlueprint test-component-render
 describe('Board', () => {
   let container: HTMLDivElement;
@@ -74,9 +83,9 @@ describe('Board', () => {
     container.remove();
   });
 
-  function render(view: SeatView, onAction = vi.fn(), onChoice = vi.fn()) {
-    act(() => root.render(<Board view={view} onAction={onAction} onChoice={onChoice} />));
-    return { onAction, onChoice };
+  function render(view: SeatView, onAction = vi.fn()) {
+    act(() => root.render(<Board view={view} onAction={onAction} />));
+    return { onAction };
   }
 
   it('draws every land tile, its number token, the ports and the robber, with no text but numbers', () => {
@@ -145,18 +154,39 @@ describe('Board', () => {
     expect(onAction).toHaveBeenCalledWith(moves[0]);
   });
 
-  it('asks the screen to choose when one spot carries several actions', () => {
+  it('offers a choice when one spot carries several actions, and plays the one picked', () => {
     const base = buildFixtureView('base', 'setup');
     const actions: Action[] = [
       { type: 'place-city', vertex: 5 },
       { type: 'build-city-wall', vertex: 5 },
     ];
     const view = { ...base, harvestHints: [], legalActions: actions };
-    const { onAction, onChoice } = render(view);
+    const { onAction } = render(view);
     const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
     tap(toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 }));
-    expect(onChoice).toHaveBeenCalledWith(actions);
     expect(onAction).not.toHaveBeenCalled();
+    press('Build a city wall here');
+    expect(onAction).toHaveBeenCalledWith(actions[1]);
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+  });
+
+  it('starts a move from a spot that also moves, and closes the choice on cancel', () => {
+    const base = buildFixtureView('base', 'setup');
+    const actions: Action[] = [
+      { type: 'promote-defender', vertex: 5 },
+      { type: 'move-defender', from: 5, to: 6 },
+    ];
+    const view = { ...base, harvestHints: [], legalActions: actions };
+    const { onAction } = render(view);
+    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+    const spot = toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 });
+    tap(spot);
+    press('Cancel');
+    expect(document.querySelector('[data-testid=board-choice]')).toBeNull();
+    tap(spot);
+    press('Move from here');
+    tap(toClient(view, scene.layout.vertices.get(6) ?? { x: 0, y: 0 }));
+    expect(onAction).toHaveBeenCalledWith(actions[1]);
   });
 
   it('zooms with the wheel, pans with a drag that plays nothing, and forgets a cancelled touch', () => {

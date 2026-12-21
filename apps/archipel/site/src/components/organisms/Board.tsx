@@ -17,6 +17,7 @@ import { ShipMark } from '@site/components/atoms/ShipMark';
 import { TargetButton } from '@site/components/atoms/TargetButton';
 import { TileTarget } from '@site/components/atoms/TileTarget';
 import { VertexTarget } from '@site/components/atoms/VertexTarget';
+import { BoardChoice } from '@site/components/molecules/BoardChoice';
 import { DefenderMark } from '@site/components/molecules/DefenderMark';
 import { HiddenTile } from '@site/components/molecules/HiddenTile';
 import { PaintedTile } from '@site/components/molecules/PaintedTile';
@@ -26,12 +27,14 @@ import {
   type BoardTarget,
   decideTap,
   decideTapOn,
+  type HeldChoice,
   type HeldMove,
+  readHeldChoice,
   readHeldMove,
-  readTargetLabelKey,
   routeTap,
   type TapHandlers,
 } from '@site/lib/board/board-targets.core';
+import { readChoiceLabelKey, readTargetLabelKey } from '@site/lib/board/board-labels.core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeBoardScene } from './board-scene.core';
@@ -41,7 +44,6 @@ import { type BoardTap, useBoardCamera } from './board-camera.hook';
 export interface BoardProps {
   readonly view: SeatView;
   readonly onAction: (action: Action) => void;
-  readonly onChoice?: (actions: readonly Action[]) => void;
   readonly seatColours?: readonly PlayerColour[];
   readonly shownTypes?: ReadonlySet<ActionType> | null;
 }
@@ -49,16 +51,12 @@ export interface BoardProps {
 const NO_COLOURS: readonly PlayerColour[] = [];
 
 // @FollowsBlueprint organism-presentational
-export function Board({
-  view,
-  onAction,
-  onChoice,
-  seatColours = NO_COLOURS,
-  shownTypes = null,
-}: BoardProps) {
+export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = null }: BoardProps) {
   const { t } = useTranslation('game');
   const [held, setHeld] = useState<HeldMove | null>(null);
+  const [choosing, setChoosing] = useState<HeldChoice | null>(null);
   const movingFrom = readHeldMove(held, view.revision);
+  const choice = readHeldChoice(choosing, view.revision);
   const scene = useMemo(
     () => composeBoardScene({ view, seatColours, shownTypes, movingFrom }),
     [view, seatColours, shownTypes, movingFrom],
@@ -67,10 +65,14 @@ export function Board({
   const handlers: TapHandlers = {
     act: (action) => {
       setHeld(null);
+      setChoosing(null);
       onAction(action);
     },
-    choose: (actions) => onChoice?.(actions),
-    startMove: (from) => setHeld({ revision: view.revision, from }),
+    choose: (actions, moveFrom) => setChoosing({ revision: view.revision, actions, moveFrom }),
+    startMove: (from) => {
+      setChoosing(null);
+      setHeld({ revision: view.revision, from });
+    },
     cancelMove: () => setHeld(null),
   };
   const activate = (target: BoardTarget) => routeTap(decideTap(target, movingFrom), handlers);
@@ -122,15 +124,6 @@ export function Board({
             <TileTarget centre={placed.at} />
           </TargetButton>
         ))}
-        {scene.targets.edgeTargets.map((placed) => (
-          <TargetButton
-            key={placed.key}
-            label={labelOf(placed.target)}
-            onActivate={() => activate(placed.target)}
-          >
-            <EdgeTarget edge={placed.edge} />
-          </TargetButton>
-        ))}
         <g filter={`url(#${KEYLINE_FILTER_ID})`}>
           {scene.roads.map((road) => (
             <RoadMark key={road.key} edge={road.edge} paint={road.paint} />
@@ -152,6 +145,15 @@ export function Board({
             />
           ))}
         </g>
+        {scene.targets.edgeTargets.map((placed) => (
+          <TargetButton
+            key={placed.key}
+            label={labelOf(placed.target)}
+            onActivate={() => activate(placed.target)}
+          >
+            <EdgeTarget edge={placed.edge} />
+          </TargetButton>
+        ))}
         {scene.defenders.map((defender) => (
           <DefenderMark
             key={defender.key}
@@ -190,6 +192,20 @@ export function Board({
           from === null ? [] : [<MovingRing key="moving" at={from} />],
         )}
       </svg>
+      {choice === null ? null : (
+        <BoardChoice
+          actions={choice.actions}
+          canStartMove={choice.moveFrom !== null}
+          labelOf={(action) => t(readChoiceLabelKey(action))}
+          moveLabel={t('board.startMove')}
+          cancelLabel={t('cancel')}
+          onPick={handlers.act}
+          onStartMove={() => {
+            if (choice.moveFrom !== null) handlers.startMove(choice.moveFrom);
+          }}
+          onDismiss={() => setChoosing(null)}
+        />
+      )}
     </div>
   );
 }

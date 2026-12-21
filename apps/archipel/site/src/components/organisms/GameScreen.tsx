@@ -1,68 +1,37 @@
-import type { Action, ActionType, DevelopmentCardPlay } from '@domain/action.types';
-import type { Resource } from '@domain/board/board.types';
+import type { Action, DevelopmentCardPlay } from '@domain/action.types';
+import type { HandCard } from '@domain/board/board.types';
+import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { OfferId } from '@domain/game-state.types';
 import type { LogSeat } from '@site/components/molecules/LogLine';
 import { BoardStage } from '@site/components/organisms/BoardStage';
+import { BarbarianTrack } from '@site/components/organisms/cities/BarbarianTrack';
+import { ImprovementRow } from '@site/components/organisms/cities/ImprovementRow';
+import { DecisionSheets } from '@site/components/organisms/DecisionSheets';
 import { GameBottomRow } from '@site/components/organisms/GameBottomRow';
 import { GameDock } from '@site/components/organisms/GameDock';
 import { GameSheets, type OpenSheet } from '@site/components/organisms/GameSheets';
 import { HandRow } from '@site/components/organisms/HandRow';
 import { OpponentStrip } from '@site/components/organisms/OpponentStrip';
+import { RushOfferBar } from '@site/components/organisms/rush/RushOfferBar';
+import {
+  type BuildChoice,
+  type BuildTileState,
+  projectBuildTiles,
+} from '@site/lib/build-choices.core';
+import * as cities from '@site/lib/cities-screen.core';
 import { useCountdown } from '@site/lib/countdown.hook';
 import type { GameCache } from '@site/lib/game-cache.core';
-import {
-  type BuildTileState,
-  canLiftHandCards,
-  countDevelopmentCardsHeld,
-  isPlacement,
-  previewPlacement,
-  projectBuildTiles,
-  projectDevelopmentCards,
-  projectHandCards,
-  projectOfferAnswers,
-  selectBottomMode,
-  selectDockMode,
-  selectShownTypes,
-} from '@site/lib/game-hand.core';
+import * as hand from '@site/lib/game-hand.core';
 import { selectRefusalLabelKey, selectSentenceLabelKey } from '@site/lib/game-labels.core';
-import {
-  countOwnCards,
-  countOwnPanel,
-  countOwnPoints,
-  listOpponentPanels,
-  listOtherSeats,
-  listSeatColours,
-  listRobbablePanels,
-  nameOfferParty,
-  paintFrom,
-  projectPanels,
-  selectActiveDeadline,
-  readCornerAction,
-  selectCornerAction,
-  selectDiscardDecision,
-  selectLastRoll,
-  selectOwnSeat,
-  selectSetupProgress,
-  selectStealDecision,
-  selectTradeMoment,
-} from '@site/lib/game-screen.core';
+import * as screen from '@site/lib/game-screen.core';
 import { type LogEntry, projectLog, type RefusalNote } from '@site/lib/log-entries.core';
 import { navigateTo } from '@site/lib/navigation.store';
 import { usePlayerNames } from '@site/lib/player-name.hook';
 import { usePlayAction, useResumeSeat, useSendReaction } from '@site/lib/queries/game.queries';
 import { useShownReaction } from '@site/lib/reaction.store';
-import {
-  composeCounter,
-  composeOffer,
-  cycleReceived,
-  dropCard,
-  EMPTY_DRAFT,
-  findBankTrade,
-  isDraftComplete,
-  liftCard,
-  type TradeDraft,
-} from '@site/lib/trade-draft.core';
+import * as rush from '@site/lib/rush-screen.core';
+import * as trade from '@site/lib/trade-draft.core';
 import { paintPlayerColour, type SeatPaint } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -78,35 +47,41 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const { view } = cache;
   const play = usePlayAction(cache.code, token);
   const sendReaction = useSendReaction(cache.code, token);
-  const own = selectOwnSeat(view);
+  const own = screen.selectOwnSeat(view);
   const resumeSeat = useResumeSeat(cache.code, token);
   const nameOf = usePlayerNames(cache.table);
   const shownReaction = useShownReaction();
-  const clock = useCountdown(selectActiveDeadline(view));
+  const clock = useCountdown(screen.selectActiveDeadline(view));
 
-  const [draft, setDraft] = useState<TradeDraft>(EMPTY_DRAFT);
-  const [chosenBuild, setChosenBuild] = useState<ActionType | null>(null);
+  const [draft, setDraft] = useState<trade.TradeDraft>(trade.EMPTY_DRAFT);
+  const [chosenBuild, setChosenBuild] = useState<BuildChoice | null>(null);
+  const [aimedCard, setAimedCard] = useState<ProgressCardKind | null>(null);
   const [pending, setPending] = useState<Action | null>(null);
   const [openSeat, setOpenSeat] = useState<SeatIndex | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [refusals, setRefusals] = useState<readonly RefusalNote[]>([]);
   const [isResumeDismissed, setIsResumeDismissed] = useState(false);
 
-  const panels = projectPanels(cache);
+  const panels = screen.projectPanels(cache);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
   const shouldOfferResume = ownPanel?.isTakenOver === true && !isResumeDismissed;
   const isSpectating = own === null;
-  const trade = selectTradeMoment(view);
-  const offer = trade.kind === 'none' ? null : trade.offer;
-  const corner = selectCornerAction(view);
-  const setup = selectSetupProgress(view);
-  const hand = view.ownHand?.hand ?? {};
+  const moment = screen.selectTradeMoment(view);
+  const offer = moment.kind === 'none' ? null : moment.offer;
+  const rushOffers = rush.listIncomingOffers(view);
+  const rushOffer = rushOffers[0] ?? null;
+  const corner = rush.selectRushCorner(view) ?? screen.selectCornerAction(view);
+  const setup = screen.selectSetupProgress(view);
+  const ownHand = view.ownHand?.hand ?? {};
   const logLines = projectLog(cache.log, refusals);
   const lastRefusal = refusals[0] ?? null;
-  const canLiftCards = canLiftHandCards(view);
-  const dock = selectDockMode(trade, draft, pending !== null);
-  const bankTrade = findBankTrade(draft, view.legalActions);
-  const steal = selectStealDecision(view);
+  const canLiftCards = hand.canLiftHandCards(view);
+  const dock = hand.selectDockMode(moment, draft, pending !== null);
+  const bankTrade = trade.findBankTrade(draft, view.legalActions);
+  const barbarians = cities.projectBarbarianTrack(view);
+  const isCities = view.cities !== null;
+  const handStack = hand.selectHandStack(view);
+  const tradedCards = hand.projectHandCards(view, draft).map((card) => card.card);
 
   const paintOf = (seat: SeatIndex): SeatPaint | null => {
     const panel = panels.find((candidate) => candidate.seat === seat);
@@ -138,65 +113,82 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       },
     );
   };
-  const resetTrade = () => setDraft(EMPTY_DRAFT);
+  const resetTrade = () => setDraft(trade.EMPTY_DRAFT);
   const dismissResume = () => setIsResumeDismissed(true);
   const sendOnOffer = (compose: (offerId: OfferId) => Action) => {
     if (offer === null) return;
     send(compose(offer.id), resetTrade);
   };
   const answerOffer = (kind: 'accept' | 'refuse') =>
-    sendOnOffer((offerId) => ({ type: 'answer-trade', offer: offerId, answer: { kind } }));
+    sendOnOffer((offerId) => trade.composeAnswer(offerId, kind));
   const onBoardAction = (action: Action) => {
-    const isPlacing = isPlacement(action);
+    const isPlacing = hand.isPlacement(action);
     if (isPlacing) {
       setPending(action);
       return;
     }
-    send(action);
+    send(action, () => setAimedCard(null));
   };
-  const onCardTap = (card: Resource) => {
+  const onCardTap = (card: HandCard) => {
     if (!canLiftCards) return;
-    setDraft(liftCard(draft, card, hand));
+    setDraft(trade.liftCard(draft, card, ownHand));
   };
   const chooseBuild = (tile: BuildTileState) => {
-    const isPurchase = tile.actionType === 'buy-development-card';
+    setAimedCard(null);
+    const isPurchase = tile.choice === 'development-card';
     if (isPurchase) {
       setPending({ type: 'buy-development-card' });
       return;
     }
-    setChosenBuild(chosenBuild === tile.actionType ? null : tile.actionType);
+    setChosenBuild(chosenBuild === tile.choice ? null : tile.choice);
   };
-  const playDevelopmentCard = (card: DevelopmentCardPlay) => {
-    const isRoadBuilding = card.kind === 'road-building';
-    send({ type: 'play-development-card', card }, () => {
+  const playCard = (action: Action, nextBuild: BuildChoice | null) =>
+    send(action, () => {
       setSheet(null);
-      setChosenBuild(isRoadBuilding ? 'place-road' : null);
+      setChosenBuild(nextBuild);
     });
-  };
+  const playDevelopmentCard = (card: DevelopmentCardPlay) =>
+    playCard(
+      { type: 'play-development-card', card },
+      card.kind === 'road-building' ? 'road' : null,
+    );
 
   return (
     <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg">
       <OpponentStrip
-        panels={isSpectating ? panels : listOpponentPanels(panels, own)}
+        panels={isSpectating ? panels : screen.listOpponentPanels(panels, own)}
         nameOf={nameOf}
         openSeat={openSeat}
         onToggle={(seat) => setOpenSeat(openSeat === seat ? null : seat)}
         isSpectating={isSpectating}
       />
+      {barbarians === null ? null : <BarbarianTrack barbarians={barbarians} />}
+      {rushOffer === null || isSpectating ? null : (
+        <RushOfferBar
+          offer={rushOffer}
+          offerCount={rushOffers.length}
+          proposer={screen.nameOfferParty(rushOffer.from, paintOf, nameOf)}
+          isSending={play.isPending}
+          canAccept={rush.canAcceptOffer(view, rushOffer)}
+          onAnswer={(kind) => send(trade.composeAnswer(rushOffer.id, kind))}
+        />
+      )}
       <BoardStage
-        view={previewPlacement(view, pending)}
-        seatColours={listSeatColours(cache)}
-        shownTypes={selectShownTypes(view, chosenBuild)}
-        lastRoll={selectLastRoll(view)}
+        view={cities.aimProgressCard(hand.previewPlacement(view, pending), aimedCard)}
+        seatColours={screen.listSeatColours(cache)}
+        shownTypes={hand.selectShownTypes(view, chosenBuild, aimedCard)}
+        lastRoll={screen.selectLastRoll(view)}
+        eventDie={cities.selectLastEventDie(view)}
+        pause={rush.selectRushPause(view)}
         corner={corner}
         clock={clock}
         isSpectating={isSpectating}
         spectatorCount={cache.spectatorCount}
         refusal={lastRefusal === null ? null : { ...lastRefusal, label: refusalLabel }}
-        reaction={paintFrom(shownReaction, paintOf)}
+        reaction={screen.paintFrom(shownReaction, paintOf)}
         onAction={onBoardAction}
         onCorner={() => {
-          const cornerAction = readCornerAction(corner);
+          const cornerAction = screen.readCornerAction(corner);
           if (cornerAction === null) return;
           send(cornerAction, () => setChosenBuild(null));
         }}
@@ -206,15 +198,17 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         mode={dock}
         pending={pending}
         offer={offer}
-        proposer={nameOfferParty(offer?.from ?? null, paintOf, nameOf)}
+        proposer={screen.nameOfferParty(offer?.from ?? null, paintOf, nameOf)}
         draft={draft}
         latest={logLines[0] ?? null}
         shakeKey={lastRefusal?.id ?? 0}
         isSending={play.isPending}
+        skip={cities.selectSkipDecision(view)}
+        offered={tradedCards}
         seatOf={seatOf}
         sentenceOf={sentenceOf}
-        onCycleReceived={(card) => setDraft(cycleReceived(draft, card))}
-        onDropGiven={(card) => setDraft(dropCard(draft, card))}
+        onCycleReceived={(card) => setDraft(trade.cycleReceived(draft, card))}
+        onDropGiven={(card) => setDraft(trade.dropCard(draft, card))}
         onCancelPending={() => setPending(null)}
         onConfirmPending={() => {
           if (pending === null) return;
@@ -223,58 +217,61 @@ export function GameScreen({ cache, token }: GameScreenProps) {
             setChosenBuild(null);
           });
         }}
+        onSkip={send}
         onAcceptOffer={() => answerOffer('accept')}
         onRefuseOffer={() => answerOffer('refuse')}
         onOpenLog={() => setSheet('log')}
         onOpenReactions={() => setSheet('reactions')}
       />
+      {isCities && !isSpectating ? (
+        <ImprovementRow tracks={cities.projectImprovementTracks(view)} onImprove={setPending} />
+      ) : null}
       {isSpectating ? null : (
         <HandRow
-          cards={projectHandCards(view, draft)}
-          developmentCardCount={countDevelopmentCardsHeld(view)}
+          cards={hand.projectHandCards(view, draft)}
+          stack={handStack}
           onCardTap={onCardTap}
-          onOpenDevelopment={() => setSheet('development')}
+          onOpenStack={() => setSheet(handStack.kind)}
         />
       )}
       {isSpectating ? null : (
         <GameBottomRow
-          mode={selectBottomMode(dock, setup !== null)}
-          answers={offer === null ? [] : projectOfferAnswers(offer)}
+          mode={hand.selectBottomMode(dock, setup !== null)}
+          answers={offer === null ? [] : hand.projectOfferAnswers(offer)}
           buildTiles={projectBuildTiles(view)}
           chosenBuild={chosenBuild}
           setupStep={setup?.current ?? 0}
-          ownPoints={countOwnPoints(view)}
-          ownCards={countOwnCards(view)}
+          ownPoints={screen.countOwnPoints(view)}
+          ownCards={screen.countOwnCards(view)}
           ownPaint={ownPaint}
-          canSendCounter={isDraftComplete(draft)}
+          canSendCounter={trade.isDraftComplete(draft)}
           canTradeWithBank={bankTrade !== null}
-          canSendOffer={isDraftComplete(draft)}
+          canSendOffer={trade.isDraftComplete(draft)}
           nameOf={nameOf}
           paintOf={paintOf}
-          onWithdraw={() => sendOnOffer((offerId) => ({ type: 'withdraw-trade', offer: offerId }))}
+          onWithdraw={() => sendOnOffer(trade.composeWithdraw)}
           onConfirmWith={(partner) =>
-            sendOnOffer((offerId) => ({ type: 'confirm-trade', offer: offerId, partner }))
+            sendOnOffer((offerId) => trade.composeConfirm(offerId, partner))
           }
           onCancelDraft={resetTrade}
-          onSendCounter={() => sendOnOffer((offerId) => composeCounter(draft, offerId))}
+          onSendCounter={() => sendOnOffer((offerId) => trade.composeCounter(draft, offerId))}
           onTradeWithBank={() => {
-            if (bankTrade === null) return;
-            send(bankTrade, resetTrade);
+            if (bankTrade !== null) send(bankTrade, resetTrade);
           }}
-          onSendOffer={() => send(composeOffer(draft, listOtherSeats(view)), resetTrade)}
+          onSendOffer={() =>
+            send(trade.composeOffer(draft, screen.listOtherSeats(view)), resetTrade)
+          }
           onChooseBuild={chooseBuild}
           onOpenOwnSeat={() => setSheet('own-seat')}
         />
       )}
+      <DecisionSheets view={view} panels={panels} nameOf={nameOf} onSend={send} />
       <GameSheets
         sheet={sheet}
-        revision={view.revision}
-        hand={hand}
-        discardCount={selectDiscardDecision(view)?.count ?? null}
-        stealVictims={steal === null ? null : listRobbablePanels(panels, steal.victims)}
-        developmentCards={projectDevelopmentCards(view)}
+        developmentCards={hand.projectDevelopmentCards(view)}
+        progressCards={cities.projectProgressCards(view)}
         logLines={logLines}
-        ownPanel={countOwnPanel(ownPanel, view)}
+        ownPanel={screen.countOwnPanel(ownPanel, view)}
         ownPaint={ownPaint}
         shouldOfferResume={shouldOfferResume}
         isResuming={resumeSeat.isPending}
@@ -283,9 +280,15 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         sentenceOf={sentenceOf}
         logTitle={translateLog('title')}
         onOpen={setSheet}
-        onDiscard={(cards) => send({ type: 'discard', cards })}
-        onSteal={(victim) => send({ type: 'steal', victim })}
         onPlayDevelopment={playDevelopmentCard}
+        onPlayProgress={(card) =>
+          playCard({ type: 'play-progress-card', card }, card.kind === 'free-roads' ? 'road' : null)
+        }
+        onAimProgress={(kind) => {
+          setSheet(null);
+          setChosenBuild(null);
+          setAimedCard(kind);
+        }}
         onReact={(reaction) => {
           sendReaction.mutate(reaction);
           setSheet(null);

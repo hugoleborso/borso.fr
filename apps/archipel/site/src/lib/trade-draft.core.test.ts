@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  composeAnswer,
+  composeConfirm,
   composeCounter,
   composeOffer,
+  composeWithdraw,
   cycleReceived,
   dropCard,
   EMPTY_DRAFT,
@@ -109,5 +112,29 @@ describe('listTrayCards', () => {
       false,
       true,
     ]);
+  });
+
+  it('lists only the offered cards, in their order', () => {
+    expect(listTrayCards({ coin: 1 }, true, ['coin', 'wood']).map((tray) => tray.card)).toEqual([
+      'coin',
+      'wood',
+    ]);
+  });
+});
+
+describe('the offer follow-ups', () => {
+  it('withdraws, confirms with a partner, or answers an offer', () => {
+    expect(composeWithdraw(7)).toEqual({ type: 'withdraw-trade', offer: 7 });
+    expect(composeConfirm(7, 2)).toEqual({ type: 'confirm-trade', offer: 7, partner: 2 });
+    expect(composeAnswer(7, 'accept')).toEqual({
+      type: 'answer-trade',
+      offer: 7,
+      answer: { kind: 'accept' },
+    });
+    expect(composeAnswer(7, 'refuse')).toEqual({
+      type: 'answer-trade',
+      offer: 7,
+      answer: { kind: 'refuse' },
+    });
   });
 });

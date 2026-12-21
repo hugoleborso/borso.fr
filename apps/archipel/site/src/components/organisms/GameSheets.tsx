@@ -1,5 +1,5 @@
 import type { DevelopmentCardPlay } from '@domain/action.types';
-import type { HandCardCounts } from '@domain/board/board.types';
+import type { ProgressCardKind, ProgressCardPlay } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Reaction } from '@domain/views/live-message.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
@@ -12,9 +12,9 @@ import type { LogSeat } from '@site/components/molecules/LogLine';
 import { ReactionWheel } from '@site/components/molecules/ReactionWheel';
 import { SeatDetail } from '@site/components/molecules/SeatDetail';
 import { DevelopmentCardSheet } from '@site/components/organisms/DevelopmentCardSheet';
-import { DiscardSheet } from '@site/components/organisms/DiscardSheet';
+import { ProgressCardSheet } from '@site/components/organisms/cities/ProgressCardSheet';
 import { LogSheet } from '@site/components/organisms/LogSheet';
-import { StealSheet } from '@site/components/organisms/StealSheet';
+import type { ProgressCardState } from '@site/lib/cities-screen.core';
 import type { DevelopmentCardState } from '@site/lib/game-hand.core';
 import { selectReactionLabelKey } from '@site/lib/game-labels.core';
 import type { PanelState } from '@site/lib/game-screen.core';
@@ -22,15 +22,19 @@ import type { LogEntry } from '@site/lib/log-entries.core';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { useTranslation } from 'react-i18next';
 
-export type OpenSheet = 'menu' | 'log' | 'development' | 'reactions' | 'own-seat' | null;
+export type OpenSheet =
+  | 'menu'
+  | 'log'
+  | 'development'
+  | 'progress'
+  | 'reactions'
+  | 'own-seat'
+  | null;
 
 interface GameSheetsProps {
   readonly sheet: OpenSheet;
-  readonly revision: number;
-  readonly hand: HandCardCounts;
-  readonly discardCount: number | null;
-  readonly stealVictims: readonly PanelState[] | null;
   readonly developmentCards: readonly DevelopmentCardState[];
+  readonly progressCards: readonly ProgressCardState[];
   readonly logLines: readonly LogEntry[];
   readonly ownPanel: PanelState | null;
   readonly ownPaint: SeatPaint | null;
@@ -41,9 +45,9 @@ interface GameSheetsProps {
   readonly sentenceOf: (line: LogEntry) => string;
   readonly logTitle: string;
   readonly onOpen: (sheet: OpenSheet) => void;
-  readonly onDiscard: (cards: HandCardCounts) => void;
-  readonly onSteal: (victim: SeatIndex) => void;
   readonly onPlayDevelopment: (card: DevelopmentCardPlay) => void;
+  readonly onPlayProgress: (card: ProgressCardPlay) => void;
+  readonly onAimProgress: (kind: ProgressCardKind) => void;
   readonly onReact: (reaction: Reaction) => void;
   readonly onGoHome: () => void;
   readonly onResume: () => void;
@@ -55,26 +59,24 @@ const RESUME_LOG_LINES = 4;
 // @FollowsBlueprint organism-presentational
 export function GameSheets(props: GameSheetsProps) {
   const { t } = useTranslation('game');
-  const { sheet, ownPanel, ownPaint, discardCount, stealVictims } = props;
+  const { sheet, ownPanel, ownPaint } = props;
   const close = () => props.onOpen(null);
   const isDevelopmentOpen = sheet === 'development';
   const isLogOpen = sheet === 'log';
+  const isProgressOpen = sheet === 'progress';
   const isMenuOpen = sheet === 'menu';
   const isOwnSeatOpen = sheet === 'own-seat';
   const isReactionWheelOpen = sheet === 'reactions';
   return (
     <>
-      {discardCount === null ? null : (
-        <DiscardSheet
-          key={props.revision}
-          hand={props.hand}
-          required={discardCount}
-          onDiscard={props.onDiscard}
+      {isProgressOpen ? (
+        <ProgressCardSheet
+          cards={props.progressCards}
+          onPlay={props.onPlayProgress}
+          onAim={props.onAimProgress}
+          onDismiss={close}
         />
-      )}
-      {stealVictims === null ? null : (
-        <StealSheet victims={stealVictims} nameOf={props.nameOf} onSteal={props.onSteal} />
-      )}
+      ) : null}
       {isDevelopmentOpen ? (
         <DevelopmentCardSheet
           cards={props.developmentCards}

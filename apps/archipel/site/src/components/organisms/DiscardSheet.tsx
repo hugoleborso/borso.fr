@@ -1,4 +1,4 @@
-import { selectResourceLabelKey } from '@site/lib/game-labels.core';
+import { selectCardLabelKey } from '@site/lib/game-labels.core';
 import type { HandCardCounts } from '@domain/board/board.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
@@ -44,7 +44,7 @@ export function DiscardSheet({ hand, required, onDiscard }: DiscardSheetProps) {
           <ResourceCard
             key={card}
             card={card}
-            label={t(selectResourceLabelKey(card))}
+            label={t(selectCardLabelKey(card))}
             count={kept}
             isDimmed={!isKept}
             onPress={() => setChosen(addToDiscard(chosen, card, hand, required))}
@@ -58,7 +58,7 @@ export function DiscardSheet({ hand, required, onDiscard }: DiscardSheetProps) {
             <ResourceCard
               key={card}
               card={card}
-              label={t('discard.takeBack', { card: t(selectResourceLabelKey(card)) })}
+              label={t('discard.takeBack', { card: t(selectCardLabelKey(card)) })}
               count={discarded}
               isRaised
               onPress={() => setChosen(removeFromDiscard(chosen, card))}

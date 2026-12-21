@@ -186,6 +186,7 @@ describe('buildSeatView', () => {
     expect(spectator.deckCounts.progressCards).toStrictEqual({ science: 3, trade: 4, politics: 0 });
     expect(spectator.cities).toStrictEqual({
       barbarianPosition: 2,
+      barbarianStrength: 0,
       barbarianAttacks: 1,
       defenders: [],
       cityWalls: [12],
@@ -199,6 +200,7 @@ describe('buildSeatView', () => {
           progressVictoryPoints: 1,
           defenderOfTheRealmPoints: 0,
           cheapTradeCard: null,
+          activeStrength: 0,
         },
         {
           seat: 1,
@@ -207,10 +209,34 @@ describe('buildSeatView', () => {
           progressVictoryPoints: 0,
           defenderOfTheRealmPoints: 1,
           cheapTradeCard: 'cloth',
+          activeStrength: 0,
         },
       ],
     });
     expect(JSON.stringify(spectator)).not.toMatch(/"spy"|"sabotage"|"choose-dice"|"progressDecks"/);
+  });
+
+  it('shows the barbarian strength and the active defender strength of every seat', () => {
+    const defended: CitiesState = {
+      ...CITIES,
+      defenders: [
+        { vertex: 3, seat: 0, level: 'strong', isActive: true, hasActedThisTurn: false },
+        { vertex: 9, seat: 0, level: 'basic', isActive: false, hasActedThisTurn: false },
+        { vertex: 20, seat: 1, level: 'mighty', isActive: true, hasActedThisTurn: false },
+      ],
+    };
+    const state: GameState = {
+      ...makeMainPhase(0),
+      buildings: [
+        { vertex: 1, seat: 0, kind: 'city' },
+        { vertex: 7, seat: 1, kind: 'city' },
+        { vertex: 30, seat: 1, kind: 'settlement' },
+      ],
+      cities: defended,
+    };
+    const cities = buildSeatView(state, { kind: 'spectator' }).cities;
+    expect(cities?.barbarianStrength).toBe(2);
+    expect(cities?.seats.map((entry) => entry.activeStrength)).toEqual([2, 3]);
   });
 
   it('scores every legal starting corner for the seat placing a settlement, the best three marked', () => {

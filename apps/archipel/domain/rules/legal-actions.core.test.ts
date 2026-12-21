@@ -13,6 +13,7 @@ import {
   withHand,
   withRoads,
 } from './game-fixture.test-utils';
+import { makeRushGame } from '../rush/rush-fixture.test-utils';
 import { listLegalActions } from './legal-actions.core';
 
 const ROSTER: SeatController[] = [
@@ -49,6 +50,11 @@ describe('listLegalActions', () => {
       expect.arrayContaining([coinForPaper, woodForCloth]),
     ]);
     expect(bankTrades(makeMainPhase(0)).length).toBe(4);
+  });
+
+  it('lists the vote that ends a rush interval to every seat, and never outside a rush', () => {
+    expect(listTypes(listLegalActions(makeRushGame(), 1))).toContain('vote-done');
+    expect(listTypes(listLegalActions(makeMainPhase(0), 0))).not.toContain('vote-done');
   });
 
   it('lists nothing in the lobby', () => {
