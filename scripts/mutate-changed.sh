@@ -61,6 +61,9 @@ if [ "$#" -gt 0 ]; then
 fi
 failed=()
 runs=0
+# Every file a run above already mutated, as a path from the root, so the setup
+# runs below never mutate it a second time.
+already_mutated=""
 toolchain=(pnpm-lock.yaml stryker.shared.js stryker-zero-test-guard.js)
 
 # Prints the flags for the incremental file of one run. Arguments: the directory
@@ -111,6 +114,7 @@ mutate_changed_in() {
     while read -r file; do if [ -n "$file" ] && [ -f "$directory/$file" ]; then echo "$file"; fi; done |
     sort -u)
   [ -z "$files" ] && return
+  already_mutated=$(printf '%s\n%s\n' "$already_mutated" "$(echo "$files" | sed "s|^|$directory/|; s|^\./||")")
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "$label: $(echo "$files" | grep -c .) file(s)" pnpm "$@" exec stryker run \
     $(incremental_for "$directory" "$scope" "$(echo "$files" | sed "s|^|$directory/|; s|^\./||")") \
@@ -161,11 +165,26 @@ newly_mutated() {
   ' "$1" "$base_config"
   rm -f "$base_config"
 }
+# A file the glob adds that the branch also changed was mutated above, with the
+# incremental file. A new app adds every file it has, so the whole of Archipel
+# ran a second time on its first branch, with no incremental file to resume from.
+not_mutated_yet() {
+  local workspace="$1" prefix="$1/"
+  [ "$workspace" = . ] && prefix=""
+  tr ',' '\n' |
+    while read -r file; do
+      if [ -n "$file" ] && ! echo "$already_mutated" | grep -qxF "$prefix$file"; then echo "$file"; fi
+    done |
+    paste -sd, -
+}
 for workspace in $(echo "$setup_workspaces" | sed '/^$/d' | sort -u); do
   added=$(newly_mutated "$workspace")
-  if [ -n "$added" ]; then
+  remaining=$(echo "$added" | not_mutated_yet "$workspace")
+  if [ -n "$remaining" ]; then
     run_mutation "$workspace: the files its changed mutate glob adds" \
-      pnpm --dir "$workspace" exec stryker run --mutate "$added"
+      pnpm --dir "$workspace" exec stryker run --mutate "$remaining"
+  elif [ -n "$added" ]; then
+    echo "[mutate-changed] $workspace: every file its changed mutate glob adds was mutated above"
   else
     run_mutation "$workspace: dry run, its mutation setup changed" \
       pnpm --dir "$workspace" exec stryker run --dryRunOnly

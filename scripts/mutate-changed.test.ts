@@ -142,6 +142,23 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
     expect(calls).toEqual(['--dir apps/web exec stryker run --mutate site/src/copy.hook.ts']);
   });
 
+  it('mutates a new workspace once, through its changed files and their incremental file', () => {
+    const repository = createRepository();
+    repository.writeFiles({
+      'apps/fresh/stryker.config.js': "export default { mutate: ['domain/**/*.core.ts'] };\n",
+      'apps/fresh/vitest.mutation.config.ts': 'export default {};\n',
+      'apps/fresh/domain/rule.core.ts': 'export const rule = 1;\n',
+    });
+
+    const { status, calls } = repository.mutateChanged();
+
+    expect(status).toBe(0);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatch(
+      /^--filter @borso-app\/fresh exec stryker run --incremental .*--mutate domain\/rule\.core\.ts$/,
+    );
+  });
+
   it('runs nothing for a Vitest config in a folder Stryker never starts in', () => {
     const repository = createRepository();
     repository.writeFiles({ 'infra/shared/vitest.config.ts': 'export default { changed: 1 };\n' });
