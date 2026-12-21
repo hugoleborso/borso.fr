@@ -1,26 +1,19 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, type HookWorld, PASS, refuse } from '../check.core.ts';
+import { ADDED_SPEC_PATTERN, listBranchAddedFiles } from '../branch-files.core.ts';
+import { type Check, PASS, refuse } from '../check.core.ts';
 
 const RULE = 'mockup-before-new-screen';
 const ROUTES = 'apps/*/site/src/routes/*';
 const TEST_FILE = /\.test\.tsx?$/u;
-const SPECS = 'docs/features/*/*/spec/spec.md';
 const MOCKUP_LINK = /claude\.ai\/(code\/)?artifact\/|\]\([^)\s]+\.html\)/u;
-
-function listAddedFiles(world: HookWorld, pathspec: string): string[] {
-  const git = (...args: string[]) =>
-    world.run('git', ['-C', world.projectDirectory, ...args, '--', pathspec]).stdout;
-  const added = `${git('diff', '--name-only', '--diff-filter=A', 'origin/main')}${git('ls-files', '--others', '--exclude-standard')}`;
-  return added.split('\n').filter((path) => path !== '');
-}
 
 export const mockupBeforeNewScreen: Check = {
   name: RULE,
   tools: /^(Bash|Write|Edit|MultiEdit)$/u,
   run: (_input, world) => {
-    const screen = listAddedFiles(world, ROUTES).find((path) => !TEST_FILE.test(path));
+    const screen = listBranchAddedFiles(world, ROUTES).find((path) => !TEST_FILE.test(path));
     if (screen === undefined) return PASS;
-    const hasMockup = listAddedFiles(world, SPECS).some((spec) =>
+    const hasMockup = listBranchAddedFiles(world, ADDED_SPEC_PATTERN).some((spec) =>
       MOCKUP_LINK.test(String(world.readText(`${world.projectDirectory}/${spec}`))),
     );
     if (hasMockup) return PASS;

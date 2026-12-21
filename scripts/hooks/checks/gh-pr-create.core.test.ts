@@ -181,4 +181,29 @@ describe('ghPrCreate', () => {
       PASS,
     );
   });
+
+  it('refuses a create over uncommitted changes, such as a friction line a refusal just logged', () => {
+    const dirty: HookWorld = {
+      ...buildWorld({ '/work/body.md': SHORT_BODY }),
+      run: (command, args) => ({
+        status: 0,
+        stdout:
+          `${command} ${args.join(' ')}` === 'git status --porcelain'
+            ? ' M docs/kaizen/claude/a.md\n'
+            : '',
+        stderr: '',
+      }),
+    };
+    const verdict = ghPrCreate.run(buildInput('gh pr create --body-file body.md', '/work'), dirty);
+    expect(verdict.kind === 'refuse' && verdict.summary).toBe(
+      'opened a pull request over uncommitted changes',
+    );
+    expect(readLines('gh pr create --body-file body.md', dirty)).toEqual([
+      '[open-pr] A commit pushed after the pull request opens cancels its first CI run and starts another.',
+      '[open-pr] Commit and push these first, in a call of their own:',
+      '[open-pr]  M docs/kaizen/claude/a.md',
+    ]);
+    expect(readLines('gh pr edit 3 --body-file body.md', dirty)).toEqual([]);
+    expect(readLines(`gh pr create --body '${LONG_BODY}'`, dirty)).toHaveLength(3);
+  });
 });

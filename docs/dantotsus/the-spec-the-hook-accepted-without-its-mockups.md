@@ -84,9 +84,9 @@ which is where `LearningsPage.tsx` landed on PR #536.
 **Reference:** the commit adding this entry's eradication.
 
 ```diff
-+    const screen = listAddedFiles(world, ROUTES).find((path) => !TEST_FILE.test(path));
++    const screen = listBranchAddedFiles(world, ROUTES).find((path) => !TEST_FILE.test(path));
 +    if (screen === undefined) return PASS;
-+    const hasMockup = listAddedFiles(world, SPECS).some((spec) =>
++    const hasMockup = listBranchAddedFiles(world, ADDED_SPEC_PATTERN).some((spec) =>
 +      MOCKUP_LINK.test(String(world.readText(`${world.projectDirectory}/${spec}`))),
 +    );
 ```
