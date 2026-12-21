@@ -420,6 +420,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # The job's own start, so the mutation step's budget counts the setup.
+      - run: echo "MUTATION_JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -429,23 +431,45 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Stryker's incremental files, one per pull request, so a push re-tests
-      # only the mutants whose source or tests moved since the last complete
-      # run. mutate-changed.sh names each file after the inputs Stryker cannot
-      # diff, and starts empty when one of them moved. The key carries the
-      # toolchain, as full-suite.yml's does, so a Vitest or Stryker bump starts
-      # from an empty cache.
-      - uses: actions/cache@v6
+      # Stryker's incremental files and passed-batch markers, per pull request,
+      # so a push re-tests only the mutants whose source or tests moved since,
+      # and a re-run continues from the batches the last run finished.
+      # mutate-changed.sh names each file after the inputs Stryker cannot diff,
+      # and starts empty when one of them moved. The key carries the toolchain,
+      # as full-suite.yml's does, so a Vitest or Stryker bump starts from an
+      # empty cache. A cache key is written once, so each run and attempt saves
+      # under its own, and the prefix restores the newest of the pull request.
+      - id: restore-mutation
+        uses: actions/cache/restore@v6
         with:
           path: |
             apps/*/reports/mutation/incremental-*.json
             reports/mutation/incremental-*.json
             infra/cdk/reports/mutation/incremental-*.json
             packages/*/reports/mutation/incremental-*.json
-          key: stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ github.sha }}
+          key: stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-
-      - run: scripts/mutate-changed.sh "origin/${{ github.base_ref }}"
+      # The budget ends 8 minutes into the job. The script starts a batch while
+      # any budget is left and stops the one still going at the end, which
+      # leaves the save below room inside the 10.
+      # Unfinished, it exits 3 and says a re-run continues. A survivor exits 1
+      # and says a re-run will not help, and so does a batch that alone
+      # outlasts the budget, with exit 4.
+      - run: |
+          MUTATE_CHANGED_BUDGET_SECONDS=$(( MUTATION_JOB_STARTED_AT + 480 - $(date +%s) )) \
+            scripts/mutate-changed.sh "origin/${{ github.base_ref }}"
+      # Whatever the outcome: a run the budget stopped keeps the batches it
+      # finished, and a survivor keeps the verdicts of the batches before it.
+      - if: always() && steps.restore-mutation.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            apps/*/reports/mutation/incremental-*.json
+            reports/mutation/incremental-*.json
+            infra/cdk/reports/mutation/incremental-*.json
+            packages/*/reports/mutation/incremental-*.json
+          key: ${{ steps.restore-mutation.outputs.cache-primary-key }}
 
   # The 3S board's page, rendered in a real Chromium. It ships to a dashboard
   # artifact rather than to a site, so no preview deploy, dev server or visual

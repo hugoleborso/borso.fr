@@ -11,11 +11,13 @@ import {
   REACTION_SHOWN_MILLISECONDS,
   RECONNECT_DELAY_MILLISECONDS,
 } from './live-game.core';
+import { selectActiveSeat } from './game-screen.core';
 import { gameKeys } from './queries/game.queries';
 import { useShownReaction } from './reaction.store';
 import { playTableSounds } from './table-sound.adapter';
 
 vi.mock('./table-sound.adapter', () => ({ playTableSounds: vi.fn() }));
+import { TURN_PULSE_MILLISECONDS } from './vibration.adapter';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -224,6 +226,41 @@ describe('useLiveGame', () => {
       }),
     );
     expect(readCache()).toBeUndefined();
+  });
+
+  it('pulses the phone once when a pushed view hands the turn to the viewer', () => {
+    const activeSeat = selectActiveSeat(makeFixtureView()) ?? 0;
+    const otherSeat = activeSeat === 0 ? 1 : 0;
+    const mine = makeFixtureView({}, { kind: 'seat', seat: activeSeat });
+    const beforeMine = {
+      ...mine,
+      setup:
+        mine.setup === null
+          ? null
+          : { ...mine.setup, order: mine.setup.order.map(() => otherSeat) },
+    };
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    seedCache(makeFixtureCache({ view: beforeMine }, activeSeat));
+    mountProbe(SOCKET_URL);
+
+    latestSocket().emit(
+      'message',
+      JSON.stringify({ kind: 'view', view: { ...mine, revision: mine.revision + 1 }, records: [] }),
+    );
+    latestSocket().emit(
+      'message',
+      JSON.stringify({
+        kind: 'presence',
+        connectedSeats: [0],
+        absences: [],
+        hostSeat: 0,
+        spectatorCount: 0,
+      }),
+    );
+
+    expect(vibrate.mock.calls).toEqual([[TURN_PULSE_MILLISECONDS]]);
+    Reflect.deleteProperty(navigator, 'vibrate');
   });
 
   it('shows a pushed reaction', async () => {

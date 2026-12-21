@@ -1,13 +1,6 @@
 import type { Bounds } from '@site/lib/board/board-layout.core';
 import type { Point } from '@site/lib/board/board-geometry.core';
-import {
-  type PointerEvent,
-  type RefCallback,
-  useCallback,
-  useRef,
-  useState,
-  type WheelEvent,
-} from 'react';
+import { type PointerEvent, type RefCallback, useRef, useState, type WheelEvent } from 'react';
 import {
   applyGestureStep,
   type Camera,
@@ -47,6 +40,20 @@ function readViewport(element: Element): Viewport {
   return { left: box.left, top: box.top, width: box.width, height: box.height };
 }
 
+function measuredIntoOnceWithNoDependencyList(
+  setMeasured: (viewport: Viewport) => void,
+): RefCallback<SVGSVGElement> {
+  return (element) => {
+    if (element === null) return;
+    const measure = () => setMeasured(readViewport(element));
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  };
+}
+
 // @FollowsBlueprint hook-stateful-helper
 export function useBoardCamera(
   bounds: Bounds,
@@ -58,15 +65,7 @@ export function useBoardCamera(
   const gesture = useRef<Gesture>(EMPTY_GESTURE);
   const framed = settleCamera(camera, bounds, focus, measured);
   const visible = readVisibleBox(framed, bounds);
-  const measureRef = useCallback((element: SVGSVGElement | null) => {
-    if (element === null) return;
-    const measure = () => setMeasured(readViewport(element));
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  const [measureRef] = useState(() => measuredIntoOnceWithNoDependencyList(setMeasured));
 
   function press(event: PointerEvent<SVGSVGElement>): void {
     event.currentTarget.setPointerCapture(event.pointerId);
