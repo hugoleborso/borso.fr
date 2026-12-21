@@ -200,3 +200,8 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-21 19:38] `visual-fix-6` The back-e2e project failed for lack of DATABASE_URL; pnpm test:e2e <file> ran the same file. (where: pnpm exec vitest run --project back-e2e <file>)
 - [2026-12-21 19:38] `visual-fix-6` The dev site logged 'page reload src/components/organisms/GameScreen.test.tsx' when a test file was edited, and the open game page reloaded mid-drive. (where: /tmp/borso-dev-servers/archipel.fix-6.log)
 - [2026-12-21 19:38] `visual-fix-6` agent-browser printed a Chrome-outdated warning that tells the reader to run agent-browser install. (where: agent-browser --session fix6g set viewport)
+- [2026-12-21 19:50] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
+- [2026-12-21 20:03] `visual-validator` no-discarding-reset refused the reset on a worktree whose git status printed nothing (where: Bash git reset --hard claude/festive-knuth-c5cowa, first command of the brief)
+- [2026-12-21 20:03] `visual-validator` printed Done and the page's main element, the one that scrolls, stayed at scrollTop 0 (where: agent-browser scroll down 200 on http://localhost:5181/groups/<id>)
+- [2026-12-21 20:03] `visual-validator` answered no visible element: the phone session showed the app in English while the other sessions, opened with a French accept-lang, showed French (where: scripts/phone.sh touch 'text=Rejoindre' on http://localhost:5181/)
+- [2026-12-21 20:03] `visual-validator` no [page-health] line was printed for any of the screenshots taken through the wrapper (where: agent-browser screenshot called from a wrapper script in the scratchpad)
