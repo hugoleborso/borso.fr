@@ -186,4 +186,15 @@ describe('HomeScreen', () => {
     press(translate('create'));
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'create-rules' }));
   });
+
+  it("draws the account button as A-accueil's 48 px profile button, filled by its disc", () => {
+    mount(withQueries(<HomeScreen />));
+    const account = getButton(translate('account'));
+    expect(account.className.split(' ')).toEqual(expect.arrayContaining(['size-12', 'shrink-0']));
+    expect(account.className.split(' ')).not.toContain('rounded-full');
+    const disc = account.firstElementChild;
+    expect(disc?.className.split(' ')).toContain('size-[45px]');
+    expect(disc?.querySelector('svg')?.getAttribute('width')).toBe('28');
+    expect(account.children).toHaveLength(1);
+  });
 });

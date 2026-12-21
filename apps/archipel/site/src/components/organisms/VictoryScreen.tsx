@@ -43,6 +43,7 @@ export function VictoryScreen({
   const rematch = selectRematchStep(cache);
   const isRematchOffered = rematch !== 'none';
   const canKeepGroup = selectOwnSeat(cache.view) !== null;
+  const keptGroupId = cache.groupId;
   const nameOf = usePlayerNames(cache.table);
   const { view } = cache;
   const ranked = rankSeats(projectPanels(cache), view.winner);
@@ -108,7 +109,17 @@ export function VictoryScreen({
         >
           <GameIcon concept="ui.statistics" size={22} />
         </TableButton>
-        {canKeepGroup ? (
+        {canKeepGroup && keptGroupId !== null ? (
+          <TableButton
+            tone="paper"
+            size="bar"
+            onPress={() => navigateTo({ name: 'group', groupId: keptGroupId })}
+          >
+            <GameIcon concept="ui.groups" size={20} />
+            <span className="truncate">{t('victory.openGroup')}</span>
+          </TableButton>
+        ) : null}
+        {canKeepGroup && keptGroupId === null ? (
           <TableButton tone="paper" size="bar" onPress={() => setIsGrouping(true)}>
             <GameIcon concept="ui.groups" size={20} />
             <span className="truncate">{t('victory.keepGroup')}</span>
@@ -130,7 +141,7 @@ export function VictoryScreen({
           {rematch === 'join' ? t('victory.joinRematch') : t('victory.rematch')}
         </TableButton>
       ) : null}
-      {isGrouping ? (
+      {isGrouping && keptGroupId === null ? (
         <SheetPanel label={t('victory.keepGroup')} onDismiss={() => setIsGrouping(false)}>
           <CreateGroupForm
             fromGame={cache.code}

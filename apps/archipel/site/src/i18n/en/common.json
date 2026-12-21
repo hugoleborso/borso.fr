@@ -45,5 +45,8 @@
     "credits": "Credits",
     "gameIcons": "game-icons.net · CC BY 3.0",
     "lucide": "Lucide · ISC"
+  },
+  "sheet": {
+    "close": "Close the sheet"
   }
 }

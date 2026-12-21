@@ -55,7 +55,9 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
         <button type="button" className={ROW} onClick={switchLanguage}>
           <GameIcon concept="ui.language" size={22} />
           <span className="font-display flex-1">{t('settings.language')}</span>
-          <span className="font-display text-ink-soft">{t(LANGUAGE_NAME_KEY[language])}</span>
+          <span className="font-display text-ink-soft text-sm">
+            {t(LANGUAGE_NAME_KEY[language])}
+          </span>
           <GameIcon concept="ui.more" size={18} />
         </button>
         <div className={ROW}>

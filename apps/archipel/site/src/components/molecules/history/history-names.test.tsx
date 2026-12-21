@@ -70,6 +70,25 @@ describe('history names', () => {
     expect(labels).toContain(translate('row.winner', { name }));
   });
 
+  it('ends a row with a points coin only on a game the player won, as P-historique does', () => {
+    const ownWin: HistoryEntry = { ...BOT_WIN, code: 'OWNWIN', winner: 0 };
+    const ownWinSeats = ownWin.seats.map((seat) => ({ ...seat, points: seat.seat === 0 ? 10 : 7 }));
+    mount(
+      <ul>
+        <HistoryRow entry={BOT_WIN} moment="hier" onOpen={vi.fn()} />
+        <HistoryRow
+          entry={{ ...ownWin, seats: ownWinSeats }}
+          moment="avant-hier"
+          onOpen={vi.fn()}
+        />
+      </ul>,
+    );
+    const coins = [...document.querySelectorAll('li')].map(
+      (row) => row.querySelector('.bg-gold')?.textContent ?? null,
+    );
+    expect(coins).toStrictEqual([null, '10']);
+  });
+
   it('gives every statistics row header the seat name', () => {
     mount(
       <SeatCountsTable

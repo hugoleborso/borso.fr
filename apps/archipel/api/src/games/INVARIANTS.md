@@ -26,6 +26,14 @@ Held by: `games.controller.test.ts` › gives the last open seat to one of sever
 - A guest sets and takes back the ready mark of their own seat in the lobby.
 Held by: `games.controller.test.ts` › lets a guest say they are ready in the lobby and take it back
 
+- A guest who leaves the lobby frees their seat for the next guest, and their token holds
+  no seat after it. The host stays seated, and a seat stays taken once the game has started.
+Held by: `games.controller.test.ts` › frees the seat of a guest who leaves the lobby, so the host sees it open and the guest holds no seat
+
+- Each seat wears the colour of its place unless a player's profile colour or an earlier
+  seat took it, so the seats step, the lobby and the robots sheet show one colour per seat.
+Held by: `games.controller.test.ts` › gives each seat the colour of its place, so the seats step, the lobby and the robots sheet agree
+
 - A rematch clears every ready mark, so each player says again that they are ready at the new table.
 Held by: `rematch.core.test.ts` › asks every player to say again that they are ready at the new table
 

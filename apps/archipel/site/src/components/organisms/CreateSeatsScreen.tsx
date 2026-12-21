@@ -1,4 +1,5 @@
 import { MAXIMUM_NICKNAME_LENGTH } from '@domain/game-settings.types';
+import { predictSeatColours } from '@domain/seat-colour.core';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PageShell } from '@site/components/atoms/PageShell';
@@ -7,6 +8,7 @@ import { TableButton } from '@site/components/atoms/TableButton';
 import { TextField } from '@site/components/atoms/TextField';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SeatsEditor } from '@site/components/organisms/SeatsEditor';
+import { useMe } from '@site/lib/account/account.queries';
 import { loadProfile } from '@site/lib/device-profile.store';
 import {
   canOpenLobby,
@@ -29,7 +31,12 @@ export function CreateSeatsScreen() {
   const draft = useGameDraft();
   const [nickname, setNickname] = useState(() => loadProfile().nickname);
   const createGame = useCreateGame();
-  const hostPaint = paintPlayerColour(HOST_COLOUR);
+  const account = useMe();
+  const hostColour = account.data?.colour ?? HOST_COLOUR;
+  const hostPaint = paintPlayerColour(hostColour);
+  const seatColours = predictSeatColours(draft.settings.seatCount, [
+    { seat: 0, colour: hostColour },
+  ]);
 
   const openLobby = () => {
     createGame.mutate(composeCreateBody(draft, nickname), {
@@ -70,6 +77,7 @@ export function CreateSeatsScreen() {
           draft={draft}
           onChange={updateDraft}
           canRemoveAt={() => canRemoveSeat(draft)}
+          colourAt={(seat) => seatColours.get(seat)}
           onShuffle={() =>
             updateDraft((current) =>
               shuffleGuestSeats(current, (count) => Math.floor(Math.random() * count)),

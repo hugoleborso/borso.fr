@@ -29,8 +29,8 @@
     "games": "Parties"
   },
   "live": {
-    "lobby": "Une partie du groupe attend des joueurs",
-    "live": "Une partie du groupe est en cours",
+    "lobby": "Une partie attend des joueurs",
+    "live": "Une partie est en cours",
     "join": "Rejoindre"
   },
   "board": {
@@ -63,7 +63,7 @@
   },
   "invite": {
     "open": "Inviter",
-    "share": "Partager le lien de la partie du groupe",
-    "start": "Ouvrir une partie du groupe pour inviter"
+    "share": "Partager le lien de la partie",
+    "start": "Ouvrir une partie pour inviter"
   }
 }

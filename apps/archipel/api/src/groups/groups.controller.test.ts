@@ -79,6 +79,23 @@ describe('groups controller (back-e2e)', () => {
     expect((await readGroupList(ada)).map((group) => group.id)).toStrictEqual([first.id]);
   });
 
+  it('names the group of a finished game in the game and its statistics, so no screen offers a second one', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const finished = await finishTwoSeatGame(ada, bob);
+    const groupOf = z.object({ groupId: z.string().nullable() });
+    const before = groupOf.parse(
+      await (await request('GET', `/api/games/${finished.code}`)).json(),
+    );
+    expect(before.groupId).toBeNull();
+    const group = await createGroupFromGame(ada, finished.code);
+    const game = groupOf.parse(await (await request('GET', `/api/games/${finished.code}`)).json());
+    const statistics = groupOf.parse(
+      await (await request('GET', `/api/games/${finished.code}/statistics`)).json(),
+    );
+    expect(game.groupId).toBe(group.id);
+    expect(statistics.groupId).toBe(group.id);
+  });
+
   it('keeps one group per table when two players ask for it at the same moment', async () => {
     const [ada, bob] = [new Browser(), new Browser()];
     const finished = await finishTwoSeatGame(ada, bob);

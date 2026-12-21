@@ -24,6 +24,8 @@ import {
   request,
   startTheGame,
 } from '../../../test/game-utils';
+import { Browser } from '../../../test/account-utils';
+import { finishTwoSeatGame, readGroupAnswer } from '../../../test/history-utils';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import { BOT_THINK_MILLISECONDS } from '../play/due-work.core';
 import { usePickIndex } from '../play/random-outcome.setup';
@@ -33,7 +35,7 @@ import { useConnectionPoster } from './connection-poster.setup';
 import { buildSocketReply } from './socket.service';
 
 const messageSchema = z.looseObject({
-  kind: z.enum(['view', 'table', 'presence', 'reaction', 'rematch']),
+  kind: z.enum(['view', 'table', 'presence', 'reaction', 'rematch', 'group']),
 });
 const viewMessageSchema = z.object({
   kind: z.literal('view'),
@@ -478,5 +480,19 @@ describe('the push-only socket (back-e2e)', () => {
     });
     const rematch = z.object({ code: z.string() }).parse(await response.json());
     expect(messagesTo('guest', 'rematch')).toStrictEqual([{ kind: 'rematch', code: rematch.code }]);
+  });
+
+  it('tells every phone of a finished game the group kept from its table, once', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const finished = await finishTwoSeatGame(ada, bob);
+    await connect('guest', finished.code, finished.tokens[1]);
+    posted.length = 0;
+    const kept = await ada.request('POST', '/api/groups', {
+      name: 'Les Bâtisseurs',
+      fromGame: finished.code,
+    });
+    const group = await readGroupAnswer(kept);
+    await bob.request('POST', '/api/groups', { name: 'Deuxième table', fromGame: finished.code });
+    expect(messagesTo('guest', 'group')).toStrictEqual([{ kind: 'group', groupId: group.id }]);
   });
 });

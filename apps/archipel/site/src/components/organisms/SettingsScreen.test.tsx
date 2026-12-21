@@ -115,4 +115,13 @@ describe('SettingsScreen', () => {
     expect(i18next.language).toBe('en');
     expect(languageRow?.textContent).toContain('English');
   });
+
+  it('writes the chosen language a size under its row label, as C-reglages draws Français', () => {
+    mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
+    const language = [...document.querySelectorAll('span')].find(
+      (span) => span.textContent === i18next.t('common:settings.languageName.fr'),
+    );
+    expect(language?.className.split(' ')).toContain('text-sm');
+    expect(language?.closest('button')?.className.split(' ')).toContain('text-row');
+  });
 });

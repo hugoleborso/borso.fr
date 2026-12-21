@@ -217,7 +217,7 @@ describe('GameScreen', () => {
     );
     expect(isOffered()).toBe(true);
     act(() => {
-      findLabelled(translate('resume.title'))?.click();
+      findLabelled(i18next.t('sheet.close', { ns: 'common' }))?.click();
     });
     expect(isOffered()).toBe(false);
     mount(withQueries(<GameScreen cache={makeFixtureCache({ view: plain })} token="seat-token" />));

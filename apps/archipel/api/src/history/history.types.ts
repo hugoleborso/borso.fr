@@ -101,6 +101,7 @@ export interface StatisticsAnswer {
   readonly expansions: readonly Expansion[];
   readonly startedAt: string;
   readonly finishedAt: string;
+  readonly groupId: string | null;
   readonly seats: readonly HistorySeat[];
   readonly statistics: GameStatistics;
 }

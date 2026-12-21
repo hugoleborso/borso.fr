@@ -13,7 +13,7 @@ export function PageShell({ children, isScrollable = false }: PageShellProps) {
       data-page-shell
       className={clsx(
         'bg-paper text-ink pb-safe-gap relative flex flex-col gap-[5px] px-2 pt-[3px] sm:mx-auto sm:w-full sm:max-w-md',
-        isScrollable ? 'min-h-full' : 'h-full min-h-0',
+        isScrollable ? 'min-h-full shrink-0' : 'h-full min-h-0',
       )}
     >
       {children}

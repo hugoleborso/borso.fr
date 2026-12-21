@@ -119,6 +119,7 @@ export async function describeGame(
     status: loaded.game.status,
     hostSeat: loaded.game.hostSeat,
     rematchCode: loaded.game.rematchCode,
+    groupId: loaded.game.groupId,
     seats,
     state: withScheduledDeadlines(
       loaded.state,

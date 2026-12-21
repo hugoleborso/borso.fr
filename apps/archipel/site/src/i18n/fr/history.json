@@ -53,7 +53,8 @@
       "victory": "gagne la partie"
     },
     "statistics": "Stats",
-    "replay": "Revoir"
+    "replay": "Revoir",
+    "openGroup": "Voir le groupe de cette table"
   },
   "stats": {
     "title": "Statistiques",

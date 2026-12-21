@@ -45,6 +45,7 @@ export async function readStatistics(code: string): Promise<StatisticsAnswer> {
     expansions: game.settings.expansions,
     startedAt: records[0]?.at ?? '',
     finishedAt: records.at(-1)?.at ?? '',
+    groupId: game.groupId,
     seats: describeTable(
       read.seats.map((seat) => ({ ...seat, gameCode: game.code })),
       game.code,

@@ -17,22 +17,22 @@ export function GroupRow({ group, moment, onOpen }: GroupRowProps) {
     <li>
       <button
         type="button"
-        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-18 w-full items-center gap-2 border-[1.5px] px-3 py-2 text-left"
+        className="bg-parchment border-parchment-edge rounded-panel shadow-panel flex min-h-19 w-full items-center gap-2.5 border-[1.5px] px-3 text-left"
         aria-label={t('list.open', { name: group.name })}
         onClick={onOpen}
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="font-display truncate text-lg">{group.name}</span>
-          <span className="text-ink-soft flex items-center gap-1 text-sm">
-            <Swords aria-hidden="true" className="size-4 shrink-0" />
-            <span className="truncate">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="font-display truncate text-base leading-[26px]">{group.name}</span>
+          <span className="text-ink-soft flex items-center gap-1.5">
+            <Swords aria-hidden="true" className="size-[15px] shrink-0" />
+            <span className="font-display truncate text-xs leading-5">
               {moment === null
                 ? t('list.games', { count: group.gamesPlayed })
                 : t('list.gamesAndMoment', { count: group.gamesPlayed, moment })}
             </span>
           </span>
           {group.liveGame === null ? null : (
-            <span className="text-yes flex items-center gap-1 text-sm">
+            <span className="text-yes-ink flex items-center gap-1 text-sm leading-[18px]">
               <Radio aria-hidden="true" className="size-4 shrink-0" />
               {t(LIVE_GAME_KEY[group.liveGame.status])}
             </span>

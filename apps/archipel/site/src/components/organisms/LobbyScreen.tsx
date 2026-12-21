@@ -31,12 +31,13 @@ import {
   isViewerReady,
   listTakenColours,
   type LobbySeat,
+  predictRobotSheetColours,
   projectLobbySeats,
   selectViewerSeat,
 } from '@site/lib/lobby-screen.core';
-import { goBack } from '@site/lib/navigation.store';
+import { goBack, replaceWith } from '@site/lib/navigation.store';
 import { useSeatName } from '@site/lib/player-name.hook';
-import { useChangeLobby, useStartGame } from '@site/lib/queries/game.queries';
+import { useChangeLobby, useLeaveLobby, useStartGame } from '@site/lib/queries/game.queries';
 import { copyToClipboard, shareLink } from '@site/lib/share.adapter';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { QrCode } from 'lucide-react';
@@ -63,6 +64,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const nameSeat = useSeatName();
   const changeLobby = useChangeLobby(cache.code, token);
   const startGame = useStartGame(cache.code, token);
+  const leaveLobby = useLeaveLobby(cache.code, token);
   const [botDraft, setBotDraft] = useState<GameDraft | null>(null);
   const [isColourOpen, setIsColourOpen] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
@@ -83,6 +85,9 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   };
   const share = async () => setShared(await shareLink({ title: t('share.title'), url: link }));
   const copy = async () => setShared(await copyToClipboard(cache.code));
+  const leave = isSpectator
+    ? () => goBack({ name: 'home' })
+    : () => leaveLobby.mutate(undefined, { onSuccess: () => replaceWith({ name: 'home' }) });
 
   const ownAction = isHost ? (
     <TableButton
@@ -172,7 +177,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           />
         ))}
       </ul>
-      {startGame.isError || changeLobby.isError ? (
+      {startGame.isError || changeLobby.isError || leaveLobby.isError ? (
         <p className="text-no text-sm">{t('failed')}</p>
       ) : null}
       <ActionRow>
@@ -190,7 +195,8 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
             tone="paper"
             size="block"
             label={t('leave')}
-            onPress={() => goBack({ name: 'home' })}
+            isBusy={leaveLobby.isPending}
+            onPress={leave}
           >
             <GameIcon concept="ui.leave" size={20} />
           </TableButton>
@@ -224,7 +230,9 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
             draft={botDraft}
             onChange={(change) => setBotDraft(change(botDraft))}
             canRemoveAt={(index) => canRemoveLobbySeat(botDraft, index, humanIndexes)}
-            colourAt={(seat) => cache.table.find((entry) => entry.seat === seat)?.colour}
+            colourAt={(seat) =>
+              predictRobotSheetColours(cache.table, botDraft.settings.seatCount).get(seat)
+            }
             lockedSeats={humanIndexes.map((index) => ({
               index,
               name: cache.table.find((entry) => entry.seat === index + HOST_SEATS)?.nickname ?? '',

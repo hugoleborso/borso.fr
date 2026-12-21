@@ -73,9 +73,10 @@ describe('PageShell', () => {
     expect(tokens).toContain('padding-bottom: calc(env(safe-area-inset-bottom) + 3px);');
   });
 
-  it('grows with its content when the screen scrolls, and holds a sheet inside itself', () => {
+  it('grows with its content when the screen scrolls, so its last rows stay above the bottom bar, and holds a sheet inside itself', () => {
     const shell = mount(<PageShell isScrollable>page</PageShell>);
     expect(classesOf(shell)).toEqual(expect.arrayContaining(['min-h-full', 'relative']));
+    expect(classesOf(shell)).toContain('shrink-0');
     expect(classesOf(shell)).not.toContain('h-full');
   });
 });

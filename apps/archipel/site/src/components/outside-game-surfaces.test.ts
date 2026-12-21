@@ -180,3 +180,46 @@ describe('every screen outside the game draws its surfaces from the shared piece
     expect(BANNED_CLASSES.filter((banned) => banned.test(source))).toStrictEqual([]);
   });
 });
+
+const TOKENS = readFileSync(join(COMPONENTS_DIR, '../styles/tokens.css'), 'utf8');
+const AA_TEXT_CONTRAST = 4.5;
+const GREEN_TEXT_BACKDROPS = ['gold-light', 'parchment-light', 'parchment-deep'] as const;
+
+function readToken(name: string): string {
+  const found = new RegExp(`--color-${name}: (#[0-9a-f]{6});`).exec(TOKENS)?.[1];
+  if (found === undefined) throw new Error(`no colour token ${name}`);
+  return found;
+}
+
+function relativeLuminance(hex: string): number {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
+    const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrast(first: string, second: string): number {
+  const [light, dark] = [relativeLuminance(first), relativeLuminance(second)].toSorted(
+    (left, right) => right - left,
+  );
+  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+}
+
+describe('green text outside the game', () => {
+  it.each(GREEN_TEXT_BACKDROPS)('reads at 4.5 to 1 or more on %s', (backdrop) => {
+    expect(contrast(readToken('yes-ink'), readToken(backdrop))).toBeGreaterThanOrEqual(
+      AA_TEXT_CONTRAST,
+    );
+  });
+
+  it('keeps the lighter green of the game for icons only, never for words', () => {
+    const wordsInGameGreen = outsideGameFiles.flatMap((file) =>
+      readStripped(file)
+        .split('\n')
+        .filter((line) => /\btext-yes(?![\w-])/.test(line) && !/aria-hidden|<GameIcon/.test(line))
+        .map((line) => `${file}: ${line.trim()}`),
+    );
+    expect(wordsInGameGreen).toStrictEqual([]);
+  });
+});

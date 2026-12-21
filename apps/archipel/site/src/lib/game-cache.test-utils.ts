@@ -44,6 +44,7 @@ export function makeFixtureCache(change: Partial<GameCache> = {}, seat: SeatInde
     status: 'live',
     hostSeat: 0,
     rematchCode: null,
+    groupId: null,
     table: FIXTURE_TABLE,
     view: makeFixtureView({}, { kind: 'seat', seat }),
     log: [],

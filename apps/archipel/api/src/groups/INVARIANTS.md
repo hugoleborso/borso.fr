@@ -20,6 +20,10 @@ Held by: `groups.controller.test.ts` › refuses every group route to a reader w
   someone who sat at that finished table can make it.
 Held by: `groups.controller.test.ts` › refuses a group made from a table the creator did not sit at, still playing or unknown
 
+- A table keeps one group, and a finished game names it in its answer, its statistics and a
+  message to every open phone, so no screen offers a second group for that table.
+Held by: `groups.controller.test.ts` › names the group of a finished game in the game and its statistics, so no screen offers a second one
+
 - A group game reaches every member without a link, and its rematch stays in the group.
 Held by: `groups.controller.test.ts` › keeps the rematch of a group game in the group
 

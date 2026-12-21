@@ -250,4 +250,6 @@ The artboards are the reference for every screen. The app departs from them here
 | P-victoire | The row of actions starts with a home button, because the screen has no header and no bottom bar. The board and replay buttons the artboard does not draw are on the summary only | session default |
 | P-replay | The board fills the height, where the artboard leaves an empty band under the controls | session default |
 | C-reglages | The credit row of the game icons shows the app's island icon, because the installed icon sets hold no owl | session default |
+| P-resume | The header holds a group button, which keeps a group from this table, or opens it once the table has one | from this spec, a group is kept from the game's table |
+| A-creer-sieges | Each guest seat row holds « Retirer ce siège » while the table has more than two seats | from this spec, 2 to 6 players |
 

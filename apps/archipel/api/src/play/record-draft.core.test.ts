@@ -119,6 +119,7 @@ describe('appendToLoaded', () => {
         hostSeat: 0,
         settings: lobby.settings,
         rematchCode: null,
+        groupId: null,
       },
       records: [],
       state: lobby,
@@ -143,6 +144,7 @@ describe('reuseLoaded', () => {
     hostSeat: 0,
     settings: lobby.settings,
     rematchCode: null,
+    groupId: null,
   } as const;
   const loaded: LoadedGame = { game, records: [], state: lobby };
 

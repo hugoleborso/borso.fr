@@ -19,6 +19,7 @@ export interface GameCache {
   readonly status: GameStatus;
   readonly hostSeat: SeatIndex;
   readonly rematchCode: string | null;
+  readonly groupId: string | null;
   readonly table: readonly TableSeat[];
   readonly view: SeatView;
   readonly log: readonly ActionRecord[];
@@ -99,6 +100,7 @@ export function receiveAnswer(cache: GameCache | undefined, answer: GameAnswer):
     status: answer.status,
     hostSeat: answer.hostSeat,
     rematchCode: answer.rematchCode,
+    groupId: answer.groupId,
     table: answer.table,
     view: answer.view,
     log: answer.log,
@@ -152,6 +154,8 @@ export function receiveLiveMessage(cache: GameCache, message: LiveMessage): Game
       };
     case 'rematch':
       return { ...cache, rematchCode: message.code };
+    case 'group':
+      return { ...cache, groupId: message.groupId };
     case 'reaction':
       return {
         ...cache,
@@ -181,6 +185,7 @@ const liveMessageSchema = z.discriminatedUnion('kind', [
     spectatorCount: z.number().int().nonnegative(),
   }),
   z.object({ kind: z.literal('rematch'), code: z.string() }),
+  z.object({ kind: z.literal('group'), groupId: z.string() }),
   z.object({
     kind: z.literal('reaction'),
     from: seatIndexSchema.nullable(),

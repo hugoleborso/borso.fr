@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@site/i18n/i18n.setup';
 import { FIXTURE_TABLE, makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
+import { loadProfile, loadSeatToken, saveSeatToken } from '@site/lib/device-profile.store';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -131,6 +132,21 @@ describe('LobbyScreen', () => {
     expect(document.body.textContent).toContain(translate('failed'));
   });
 
+  it('paints each seat of the robots sheet the colour the server gives it, never a colour a player already wears', () => {
+    const table = FIXTURE_TABLE.slice(0, 2).map((entry) =>
+      entry.seat === 1 ? { ...entry, colour: 'white' as const } : entry,
+    );
+    const cache = makeFixtureCache({ status: 'lobby', table });
+    mount(withQueries(<LobbyScreen cache={cache} token="host-token" />));
+    press(translate('bots'));
+    const rows = [...document.querySelectorAll<HTMLElement>('[role="dialog"] li')];
+    expect(rows[0]?.textContent).toContain('Hugo');
+    expect(rows.slice(1).map((row) => row.style.borderLeft)).toStrictEqual([
+      '5px solid var(--color-player-orange)',
+      '5px solid var(--color-player-blue)',
+    ]);
+  });
+
   it('lets a guest say they are ready, which the server keeps', async () => {
     const fetchStub = answerWith(500, { code: 'internal' });
     vi.stubGlobal('fetch', fetchStub);
@@ -144,6 +160,36 @@ describe('LobbyScreen', () => {
       '/api/games/KX7PQ/lobby',
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ ready: true }) }),
     );
+  });
+
+  it("frees a guest's seat when they leave the lobby, so their home no longer offers it", async () => {
+    const fetchStub = vi.fn(async () => await Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchStub);
+    saveSeatToken('KX7PQ', 'guest-token');
+    const cache = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE }, 3);
+    mount(withQueries(<LobbyScreen cache={cache} token="guest-token" />));
+    press(translate('leave'));
+    await settle();
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/games/KX7PQ/seats/me',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    expect(loadSeatToken('KX7PQ')).toBeNull();
+    expect(loadProfile().lastGameCode).toBeNull();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('keeps the guest in the lobby and says so when leaving fails', async () => {
+    vi.stubGlobal('fetch', answerWith(409, { error: 'not-in-lobby' }));
+    saveSeatToken('KX7PQ', 'guest-token');
+    window.history.replaceState(null, '', '/KX7PQ');
+    const cache = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE }, 3);
+    mount(withQueries(<LobbyScreen cache={cache} token="guest-token" />));
+    press(translate('leave'));
+    await settle();
+    expect(loadSeatToken('KX7PQ')).toBe('guest-token');
+    expect(document.body.textContent).toContain(translate('failed'));
+    expect(window.location.pathname).toBe('/KX7PQ');
   });
 
   it('shows the host a QR code of the invite link', () => {
@@ -180,5 +226,10 @@ describe('LobbyScreen', () => {
     expect(() => getButton(translate('start'))).toThrow();
     expect(findLabelled(translate('join.colour'))).toBeNull();
     expect(findLabelled(translate('leave'))).not.toBeNull();
+    const fetchStub = vi.fn();
+    vi.stubGlobal('fetch', fetchStub);
+    press(translate('leave'));
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe('/');
   });
 });

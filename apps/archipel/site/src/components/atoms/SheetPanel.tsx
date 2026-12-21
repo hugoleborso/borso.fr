@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface SheetPanelProps {
   readonly children: ReactNode;
@@ -8,15 +9,34 @@ interface SheetPanelProps {
 
 // @FollowsBlueprint atom-plain
 export function SheetPanel({ children, label, onDismiss }: SheetPanelProps) {
+  const { t } = useTranslation('common');
+
+  // eslint-disable-next-line borso/no-use-effect -- synchronises with an external system: the document's keyboard, whose Escape closes the open sheet wherever the focus is, and the listener has to go with the sheet
+  useEffect(() => {
+    if (onDismiss === undefined) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      const isEscape = event.key === 'Escape';
+      if (isEscape) onDismiss();
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [onDismiss]);
+
   return (
     <div className="absolute inset-0 z-30 flex flex-col justify-end">
-      <button
-        type="button"
-        aria-label={label}
-        className="absolute inset-0 bg-black/25"
-        onClick={onDismiss}
-        tabIndex={-1}
-      />
+      {onDismiss === undefined ? (
+        <span aria-hidden className="absolute inset-0 bg-black/25" />
+      ) : (
+        <button
+          type="button"
+          aria-label={t('sheet.close')}
+          className="absolute inset-0 bg-black/25"
+          onClick={onDismiss}
+          tabIndex={-1}
+        />
+      )}
       <section
         role="dialog"
         aria-label={label}

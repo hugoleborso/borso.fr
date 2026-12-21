@@ -53,7 +53,8 @@
       "victory": "wins the game"
     },
     "statistics": "Stats",
-    "replay": "Replay"
+    "replay": "Replay",
+    "openGroup": "See the group of this table"
   },
   "stats": {
     "title": "Statistics",

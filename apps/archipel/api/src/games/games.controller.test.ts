@@ -154,6 +154,41 @@ describe('games controller (back-e2e)', () => {
     expect((await sayReady(false)).table[1]?.isReady).toBe(false);
   });
 
+  it('frees the seat of a guest who leaves the lobby, so the host sees it open and the guest holds no seat', async () => {
+    const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 3 } });
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const left = await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
+      token: readSeatToken(joined),
+    });
+    expect(left.status).toBe(204);
+    const seen = await readGameView(hosted.code, readSeatToken(hosted));
+    expect(seen.table.map((seat) => seat.nickname)).toStrictEqual(['Ada']);
+    const asGuest = await readGameView(hosted.code, readSeatToken(joined));
+    expect(asGuest.view.viewer).toStrictEqual({ kind: 'spectator' });
+    const again = await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
+      token: readSeatToken(joined),
+    });
+    expect(again.status).toBe(401);
+    const host = await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
+      token: readSeatToken(hosted),
+    });
+    expect(host.status).toBe(409);
+    expect(await readError(host)).toBe('host-stays');
+    const late = await joinTheGame(hosted.code, 'Cleo');
+    expect(late.view.viewer).toStrictEqual({ kind: 'seat', seat: 1 });
+  });
+
+  it('keeps a guest seated once the game has started', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    await startTheGame(hosted.code, readSeatToken(hosted));
+    const left = await request('DELETE', `/api/games/${hosted.code}/seats/me`, {
+      token: readSeatToken(joined),
+    });
+    expect(left.status).toBe(409);
+    expect(await readError(left)).toBe('not-in-lobby');
+  });
+
   it('gives a colour to one of two seats picking it at once, and refuses the other', async () => {
     const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 3 } });
     const guests = [await joinTheGame(hosted.code, 'Bob'), await joinTheGame(hosted.code, 'Cleo')];
@@ -202,7 +237,7 @@ describe('games controller (back-e2e)', () => {
       seat: 2,
       kind: 'bot',
       nickname: '',
-      colour: 'blue',
+      colour: 'orange',
       bot: BOT,
       isReady: false,
     });
@@ -220,6 +255,40 @@ describe('games controller (back-e2e)', () => {
       [3, 'bot'],
     ]);
     expect(changed.view.settings).toMatchObject({ seatCount: 4, pointTarget: 12 });
+  });
+
+  it('gives each seat the colour of its place, so the seats step, the lobby and the robots sheet agree', async () => {
+    const hosted = await hostAGame({
+      settings: { ...CLASSIC_SETTINGS, seatCount: 4 },
+      bots: [
+        { seat: 1, ...BOT },
+        { seat: 3, ...BOT },
+      ],
+    });
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    expect(joined.table.map((seat) => [seat.seat, seat.kind, seat.colour])).toStrictEqual([
+      [0, 'human', 'red'],
+      [1, 'bot', 'blue'],
+      [2, 'human', 'orange'],
+      [3, 'bot', 'white'],
+    ]);
+    const changed = await readAnswer(
+      await request('PATCH', `/api/games/${hosted.code}/lobby`, {
+        token: readSeatToken(hosted),
+        body: {
+          bots: [
+            { seat: 1, level: 'expert', style: 'merchant' },
+            { seat: 3, ...BOT },
+          ],
+        },
+      }),
+    );
+    expect(changed.table.map((seat) => [seat.seat, seat.colour])).toStrictEqual([
+      [0, 'red'],
+      [1, 'blue'],
+      [2, 'orange'],
+      [3, 'white'],
+    ]);
   });
 
   it('refuses a bot on a human seat and a seat count that drops a seated player', async () => {

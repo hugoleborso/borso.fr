@@ -14,7 +14,6 @@ import {
   buildGameAnswer,
   buildRoster,
   buildTable,
-  findFreeColour,
   findOpenSeat,
   listHumanSeats,
   refuseBotSeats,
@@ -116,6 +115,7 @@ describe('buildGameAnswer', () => {
         status: 'live',
         hostSeat: 0,
         rematchCode: 'FGHIJ',
+        groupId: 'group-1',
         seats: [HOST],
         state,
         records,
@@ -127,6 +127,7 @@ describe('buildGameAnswer', () => {
       status: 'live',
       hostSeat: 0,
       rematchCode: 'FGHIJ',
+      groupId: 'group-1',
       table: buildTable([HOST]),
       view: buildSeatView(state, viewer, [0]),
       log: buildLogView(records, viewer),
@@ -139,22 +140,6 @@ describe('findOpenSeat', () => {
     expect(findOpenSeat([HOST, BOT], 4)).toBe(1);
     expect(findOpenSeat([HOST, GUEST], 3)).toBe(2);
     expect(findOpenSeat([HOST, GUEST], 2)).toBeNull();
-  });
-});
-
-describe('findFreeColour', () => {
-  it('finds the first colour nobody wears', () => {
-    expect(findFreeColour([HOST, BOT])).toBe('orange');
-    const everyColour = (['red', 'blue', 'orange', 'white', 'green', 'purple'] as const).map(
-      (colour, seatIndex) => ({ ...HOST, seatIndex, colour }),
-    );
-    expect(findFreeColour(everyColour)).toBeNull();
-  });
-
-  it('gives a player the colour of their profile while nobody wears it', () => {
-    expect(findFreeColour([HOST, BOT], 'green')).toBe('green');
-    expect(findFreeColour([HOST, BOT], 'red')).toBe('orange');
-    expect(findFreeColour([HOST, BOT], null)).toBe('orange');
   });
 });
 
@@ -237,6 +222,7 @@ describe('withRefusal and selectAnswerStatus', () => {
     status: 'lobby',
     hostSeat: 0,
     rematchCode: null,
+    groupId: null,
     seats: [HOST],
     state: makeLobby(),
     records: [],
@@ -280,6 +266,7 @@ describe('restoreState', () => {
     hostSeat: 0,
     settings: lobby.settings,
     rematchCode: null,
+    groupId: null,
   } as const;
 
   it('reads the stored snapshot when it is at the revision of the game, without the log', () => {

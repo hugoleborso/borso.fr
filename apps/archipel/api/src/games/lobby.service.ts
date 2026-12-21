@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { GameSettings, PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import { createInitialState } from '@domain/rules/initial-state.core';
+import { chooseSeatColour } from '@domain/seat-colour.core';
 import type { DatabaseExecutor } from '../database/client';
 import { GameError } from '../helpers/errors/game-error.types';
 import {
-  findFreeColour,
   findOpenSeat,
   type GameAnswer,
   listHumanSeats,
@@ -21,6 +21,7 @@ import type {
   JoinGameInput,
 } from './games.schema';
 import {
+  deleteSeat,
   didClaimSeat,
   didHoldLobby,
   insertGameUnlessCodeTaken,
@@ -66,7 +67,11 @@ async function seatBots(
   now: Date,
 ): Promise<void> {
   for (const bot of bots) {
-    const colour = findFreeColour(await listSeats(executor, code));
+    const seats = await listSeats(executor, code);
+    const colour = chooseSeatColour(
+      seats.map((stored) => stored.colour),
+      bot.seat,
+    );
     if (colour === null) throw new GameError('seat-not-open');
     await didClaimSeat(executor, {
       gameCode: code,
@@ -147,8 +152,13 @@ async function claimJoiningSeat(
   if (!(await didHoldLobby(executor, game.code))) return null;
   const seats = await listSeats(executor, game.code);
   const seat = findOpenSeat(seats, game.settings.seatCount);
-  const colour = findFreeColour(seats, player.colour);
-  if (seat === null || colour === null) return null;
+  if (seat === null) return null;
+  const colour = chooseSeatColour(
+    seats.map((stored) => stored.colour),
+    seat,
+    player.colour,
+  );
+  if (colour === null) return null;
   const isClaimed = await didClaimSeat(executor, {
     gameCode: game.code,
     seatIndex: seat,
@@ -250,4 +260,20 @@ export async function changeLobby(
   );
   await publishLobby(changed.loaded);
   return await describeGame(changed.loaded, selectViewer(changed.seat));
+}
+
+export async function leaveLobby(code: string, token: string): Promise<void> {
+  const left = await retryGameWrite(
+    async () =>
+      await runInOneTransaction(async (executor) => {
+        const game = await getGameOrRefuse(executor, code);
+        const seat = await findTokenSeat(executor, game.code, token);
+        if (seat === null) throw new GameError('not-a-player');
+        if (!(await didHoldLobby(executor, game.code))) throw new GameError('not-in-lobby');
+        if (seat.seatIndex === game.hostSeat) throw new GameError('host-stays');
+        await deleteSeat(executor, game.code, seat.seatIndex);
+        return await loadGame(executor, game);
+      }),
+  );
+  await publishLobby(left);
 }

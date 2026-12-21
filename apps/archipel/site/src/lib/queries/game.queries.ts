@@ -14,7 +14,7 @@ import {
   refuseUnlessAnswered,
   type SeatedAnswer,
 } from '../api.client';
-import { saveProfile, saveSeatToken } from '../device-profile.store';
+import { forgetSeat, saveProfile, saveSeatToken } from '../device-profile.store';
 import { type GameCache, receiveAnswer, selectViewerColour } from '../game-cache.core';
 
 const gameRoute = api.api.games[':code'];
@@ -140,6 +140,18 @@ export function useChangeLobby(code: string, token: string | null) {
   return useMutation({
     mutationFn: async (change: LobbyChange) =>
       storeAnswer(queryClient, await changeLobby(code, token, change)),
+  });
+}
+
+export function useLeaveLobby(code: string, token: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const response = await gameRoute.seats.me.$delete({ param: { code } }, authorise(token));
+      await refuseUnlessAccepted(response);
+      forgetSeat(code);
+      queryClient.removeQueries({ queryKey: gameKeys.detail(code) });
+    },
   });
 }
 

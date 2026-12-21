@@ -160,7 +160,8 @@
     "keepGroup": "Garder ce groupe",
     "rematchFailed": "Impossible de lancer la revanche.",
     "rolls_one": "{{count}} lancer",
-    "rolls_other": "{{count}} lancers"
+    "rolls_other": "{{count}} lancers",
+    "openGroup": "Voir le groupe"
   },
   "spectators_one": "{{count}} spectateur",
   "spectators_other": "{{count}} spectateurs",

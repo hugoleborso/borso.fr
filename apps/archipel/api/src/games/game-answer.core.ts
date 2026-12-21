@@ -3,7 +3,6 @@ import {
   type GameSettings,
   type BotLevel,
   type BotStyle,
-  PLAYER_COLOURS,
   type PlayerColour,
   type SeatIndex,
   type SeatKind,
@@ -36,6 +35,7 @@ export interface StoredGame {
   readonly hostSeat: SeatIndex;
   readonly settings: GameSettings;
   readonly rematchCode: string | null;
+  readonly groupId: string | null;
 }
 
 export interface LoadedGame {
@@ -49,6 +49,7 @@ export interface GameAnswer {
   readonly status: GameStatus;
   readonly hostSeat: SeatIndex;
   readonly rematchCode: string | null;
+  readonly groupId: string | null;
   readonly table: readonly TableSeat[];
   readonly view: SeatView;
   readonly log: readonly ActionRecord[];
@@ -67,6 +68,7 @@ export interface AnswerInput {
   readonly status: GameStatus;
   readonly hostSeat: SeatIndex;
   readonly rematchCode: string | null;
+  readonly groupId: string | null;
   readonly seats: readonly StoredSeat[];
   readonly state: GameState;
   readonly records: readonly ActionRecord[];
@@ -115,6 +117,7 @@ export function buildGameAnswer(input: AnswerInput): GameAnswer {
     status: input.status,
     hostSeat: input.hostSeat,
     rematchCode: input.rematchCode,
+    groupId: input.groupId,
     table: buildTable(input.seats),
     view: buildSeatView(input.state, input.viewer, input.connectedSeats),
     log: buildLogView(input.records, input.viewer),
@@ -134,15 +137,6 @@ export function findOpenSeat(seats: readonly StoredSeat[], seatCount: number): S
     if (!taken.has(seat)) return seat;
   }
   return null;
-}
-
-export function findFreeColour(
-  seats: readonly StoredSeat[],
-  preferred: PlayerColour | null = null,
-): PlayerColour | null {
-  const taken = new Set(seats.map((stored) => stored.colour));
-  if (preferred !== null && !taken.has(preferred)) return preferred;
-  return PLAYER_COLOURS.find((colour) => !taken.has(colour)) ?? null;
 }
 
 export function listHumanSeats(seats: readonly StoredSeat[]): SeatIndex[] {

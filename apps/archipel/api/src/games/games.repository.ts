@@ -29,6 +29,7 @@ function rowToGame(row: GameRow): StoredGame {
     hostSeat: row.hostSeat,
     settings: storedSettingsSchema.parse(settings),
     rematchCode: row.rematchCode,
+    groupId: row.groupId,
   };
 }
 
@@ -166,6 +167,16 @@ export async function didClaimSeat(
     .onConflictDoNothing()
     .returning({ seatIndex: seatTable.seatIndex });
   return claimed.length > 0;
+}
+
+export async function deleteSeat(
+  executor: DatabaseExecutor,
+  code: string,
+  seat: SeatIndex,
+): Promise<void> {
+  await executor
+    .delete(seatTable)
+    .where(and(eq(seatTable.gameCode, code), eq(seatTable.seatIndex, seat)));
 }
 
 export async function removeBotSeats(executor: DatabaseExecutor, code: string): Promise<void> {

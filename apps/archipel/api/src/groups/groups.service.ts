@@ -4,6 +4,7 @@ import { normalizeJoinCode } from '@domain/join-code.core';
 import { createGame } from '../games/lobby.service';
 import { identifySeatHolder } from '../games/games.service';
 import { GameError } from '../helpers/errors/game-error.types';
+import { broadcastGroup } from '../realtime/realtime.service';
 import { readFinalScore } from '../history/history-entry.core';
 import { chooseGroupGameSettings } from './group-game.core';
 import { buildGroupSummaries, listGroupMembers } from './group-view.core';
@@ -98,6 +99,7 @@ export async function createGroup(
       gameCode: table?.code ?? null,
     }));
   const groupId = isCreated ? id : (existing ?? (await readGroupOfTable(table)));
+  if (isCreated && table !== null) await broadcastGroup(table.code, id);
   const [summary] = await readSummaries([groupId], playerId);
   if (summary === undefined) throw new GameError('group-not-found');
   return summary;

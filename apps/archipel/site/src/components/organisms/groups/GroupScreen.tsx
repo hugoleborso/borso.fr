@@ -123,7 +123,7 @@ export function GroupScreen({
         >
           <Radio aria-hidden="true" className="text-yes size-5 shrink-0" />
           <span className="font-display flex-1">{t(LIVE_GAME_KEY[liveGame.status])}</span>
-          <span className="font-display text-yes">{t('live.join')}</span>
+          <span className="font-display text-yes-ink">{t('live.join')}</span>
         </button>
       )}
       <SegmentedTabs

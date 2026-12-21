@@ -132,6 +132,47 @@ describe('CreateSeatsScreen', () => {
     random.mockRestore();
   });
 
+  it('paints the host and each seat the colours the lobby will give them', async () => {
+    vi.stubGlobal(
+      'fetch',
+      answerWith(200, {
+        player: {
+          id: 'p-1',
+          nickname: 'Ada',
+          colour: 'blue',
+          isGuest: false,
+          email: 'ada@example.org',
+          isEmailVerified: true,
+          signInMethods: ['password'],
+        },
+      }),
+    );
+    mount(withQueries(<CreateSeatsScreen />));
+    await settle();
+    const borders = [...document.querySelectorAll<HTMLElement>('[style]')]
+      .map((element) => element.style.borderLeft)
+      .filter((border) => border !== '');
+    expect(borders).toStrictEqual([
+      '5px solid var(--color-player-blue)',
+      '5px solid var(--color-player-red)',
+      '5px solid var(--color-player-orange)',
+      '5px solid var(--color-player-white)',
+    ]);
+  });
+
+  it('paints a guest host red, and the seats in the order of the colours', () => {
+    mount(withQueries(<CreateSeatsScreen />));
+    const borders = [...document.querySelectorAll<HTMLElement>('[style]')]
+      .map((element) => element.style.borderLeft)
+      .filter((border) => border !== '');
+    expect(borders).toStrictEqual([
+      '5px solid var(--color-player-red)',
+      '5px solid var(--color-player-blue)',
+      '5px solid var(--color-player-orange)',
+      '5px solid var(--color-player-white)',
+    ]);
+  });
+
   it('opens the lobby only once the host has a nickname', async () => {
     const { code, status, hostSeat, table, view } = makeFixtureCache({ status: 'lobby' });
     const fetchStub = answerWith(201, {

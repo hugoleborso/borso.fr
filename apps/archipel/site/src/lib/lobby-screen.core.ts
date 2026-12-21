@@ -4,6 +4,8 @@ import {
   type PlayerColour,
   type SeatIndex,
 } from '@domain/game-settings.types';
+import { predictSeatColours } from '@domain/seat-colour.core';
+import type { TableSeat } from '@domain/views/live-message.types';
 import type { GameCache } from './game-cache.core';
 
 export type LobbySeatPresence = 'connected' | 'away' | 'bot' | 'open';
@@ -66,6 +68,16 @@ export function selectHostNickname(cache: GameCache): string {
 
 export function listTakenColours(cache: GameCache): PlayerColour[] {
   return cache.table.map((entry) => entry.colour);
+}
+
+export function predictRobotSheetColours(
+  table: readonly TableSeat[],
+  seatCount: number,
+): ReadonlyMap<SeatIndex, PlayerColour> {
+  return predictSeatColours(
+    seatCount,
+    table.filter((entry) => entry.kind === 'human'),
+  );
 }
 
 export function selectFreeColour(

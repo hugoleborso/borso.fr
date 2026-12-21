@@ -7,6 +7,7 @@ import {
   isInvitationShown,
   listColourOptions,
   listTakenColours,
+  predictRobotSheetColours,
   isViewerReady,
   projectLobbySeats,
   selectFreeColour,
@@ -127,6 +128,35 @@ describe('colours', () => {
       { colour: 'blue', isChosen: false, isTaken: true },
       { colour: 'orange', isChosen: false, isTaken: false },
     ]);
+  });
+});
+
+describe('predictRobotSheetColours', () => {
+  it('keeps the colour of each human and gives every other seat the colour the server will', () => {
+    const colours = predictRobotSheetColours(FIXTURE_TABLE, 5);
+    expect(colours.get(0)).toBe('red');
+    expect(colours.get(1)).toBe('blue');
+    expect(colours.get(2)).toBe('orange');
+    expect(colours.get(3)).toBe('white');
+    expect(colours.get(4)).toBe('green');
+  });
+
+  it('moves a robot off a colour a human picked, as the server does when it seats the robots again', () => {
+    const table = FIXTURE_TABLE.slice(0, 2).map((entry) =>
+      entry.seat === 1 ? { ...entry, colour: 'orange' as const } : entry,
+    );
+    const colours = predictRobotSheetColours(table, 4);
+    expect(colours.get(2)).toBe('blue');
+    expect(colours.get(3)).toBe('white');
+  });
+
+  it('ignores the colour a robot wears now, because the server seats every robot again', () => {
+    const table = FIXTURE_TABLE.slice(0, 3).map((entry) => {
+      if (entry.seat === 1) return { ...entry, colour: 'orange' as const };
+      if (entry.seat === 2) return { ...entry, colour: 'green' as const };
+      return entry;
+    });
+    expect(predictRobotSheetColours(table, 3).get(2)).toBe('blue');
   });
 });
 

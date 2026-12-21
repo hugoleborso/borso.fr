@@ -53,6 +53,32 @@ async function settle(): Promise<void> {
 
 const translate = i18next.getFixedT(null, 'history');
 
+const KEPT_GAME_STATISTICS = {
+  code: 'KX7PQ',
+  mode: 'classic',
+  expansions: [],
+  startedAt: '2026-12-21T18:00:00.000Z',
+  finishedAt: '2026-12-21T18:40:00.000Z',
+  groupId: 'g1',
+  seats: [
+    { seat: 0, kind: 'human', nickname: 'Ada', colour: 'red', botLevel: null, points: 10 },
+    { seat: 1, kind: 'human', nickname: 'Bob', colour: 'blue', botLevel: null, points: 6 },
+  ],
+  statistics: {
+    rollCount: 30,
+    turnCount: 30,
+    durationSeconds: 2400,
+    winner: 0,
+    finalPoints: [10, 6],
+    dice: [],
+    tallies: [],
+    longestRoad: null,
+    largestArmy: null,
+    pointsOverTime: [],
+    keyMoments: [],
+  },
+};
+
 // @FollowsBlueprint test-component-render
 describe('GameSummaryScreen', () => {
   it('shares the link of the summary from its header, as the summary artboard does', async () => {
@@ -101,5 +127,43 @@ describe('GameSummaryScreen', () => {
     expect(document.querySelector('[role="status"]')?.textContent).toBe(
       translate('summary.shared'),
     );
+  });
+
+  it('opens the group of a game that already has one, in place of offering to create another', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          await Promise.resolve(
+            new Response(JSON.stringify(KEPT_GAME_STATISTICS), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+          ),
+      ),
+    );
+    const onOpenGroup = vi.fn();
+    mount(
+      withQueries(
+        <GameSummaryScreen
+          code="KX7PQ"
+          onBack={vi.fn()}
+          onOpenStatistics={vi.fn()}
+          onOpenReplay={vi.fn()}
+          onOpenGroup={onOpenGroup}
+        />,
+      ),
+    );
+    await settle();
+    expect(
+      document.querySelector(`button[aria-label="${translate('summary.makeGroup')}"]`),
+    ).toBeNull();
+    act(() => {
+      document
+        .querySelector<HTMLButtonElement>(`button[aria-label="${translate('summary.openGroup')}"]`)
+        ?.click();
+    });
+    expect(onOpenGroup).toHaveBeenCalledWith('g1');
+    expect(document.querySelector('form')).toBeNull();
   });
 });

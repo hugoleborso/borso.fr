@@ -174,4 +174,23 @@ describe('VictoryScreen', () => {
     expect(() => getButton(translate('victory.rematch'))).toThrow();
     expect(getButton(translate('victory.statistics')).disabled).toBe(false);
   });
+
+  it('opens the group a table already kept, in place of offering to keep a second one', () => {
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache({
+          status: 'finished',
+          groupId: 'g1',
+          view: makeFixtureView({ winner: 0 }),
+        })}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onRematch={vi.fn()}
+      />,
+    );
+    expect(() => getButton(translate('victory.keepGroup'))).toThrow();
+    press(translate('victory.openGroup'));
+    expect(window.location.pathname).toBe('/groups/g1');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
 });

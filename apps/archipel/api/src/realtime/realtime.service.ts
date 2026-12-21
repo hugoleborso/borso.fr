@@ -220,6 +220,11 @@ export async function broadcastReaction(gameCode: string, sent: ReactionToPush):
   await deliver(await listOpenConnections(lendRealtimeDatabase(), gameCode), () => message);
 }
 
+export async function broadcastGroup(gameCode: string, groupId: string): Promise<void> {
+  const message: LiveMessage = { kind: 'group', groupId };
+  await deliver(await listOpenConnections(lendRealtimeDatabase(), gameCode), () => message);
+}
+
 export async function broadcastRematch(gameCode: string, rematchCode: string): Promise<void> {
   const message: LiveMessage = { kind: 'rematch', code: rematchCode };
   await deliver(await listOpenConnections(lendRealtimeDatabase(), gameCode), () => message);

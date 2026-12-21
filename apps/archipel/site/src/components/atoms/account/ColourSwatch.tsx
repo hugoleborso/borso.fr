@@ -16,6 +16,7 @@ const swatch = cva(
       },
       size: {
         large: 'size-14',
+        profile: 'size-[45px]',
         small: 'size-8',
       },
     },
@@ -26,7 +27,7 @@ export type SwatchColour = 'red' | 'blue' | 'orange' | 'white' | 'green' | 'purp
 
 interface ColourSwatchProps {
   readonly colour: SwatchColour;
-  readonly size: 'large' | 'small';
+  readonly size: 'large' | 'profile' | 'small';
   readonly children?: ReactNode;
 }
 

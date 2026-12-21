@@ -23,6 +23,11 @@ export function saveSeatToken(code: string, token: string): void {
   saveProfile({ lastGameCode: code });
 }
 
+export function forgetSeat(code: string): void {
+  deviceStorage.removeItem(composeSeatTokenKey(code));
+  saveProfile({ lastGameCode: null });
+}
+
 export function loadProfile(): DeviceProfile {
   return readProfile(deviceStorage.getItem(PROFILE_KEY));
 }

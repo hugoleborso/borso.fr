@@ -22,6 +22,7 @@ function makeAnswer(revision: number): GameAnswer {
     status: 'live',
     hostSeat: 0,
     rematchCode: null,
+    groupId: null,
     table: FIXTURE_TABLE,
     view: makeFixtureView({ revision, connectedSeats: [0, 3] }),
     log: [],
@@ -30,7 +31,8 @@ function makeAnswer(revision: number): GameAnswer {
 
 // @FollowsBlueprint test-pure-unit
 describe('receiveAnswer', () => {
-  it('fills an empty cache from the answer', () => {
+  it('fills an empty cache from the answer, the group of the game included', () => {
+    expect(receiveAnswer(undefined, { ...makeAnswer(1), groupId: 'g1' }).groupId).toBe('g1');
     expect(receiveAnswer(undefined, makeAnswer(1))).toMatchObject({
       connectedSeats: [0, 3],
       absences: [],
@@ -109,6 +111,7 @@ describe('receiveLiveMessage', () => {
       hostSeat: 1,
     });
     expect(receiveLiveMessage(CACHE, { kind: 'rematch', code: 'QW3RT' }).rematchCode).toBe('QW3RT');
+    expect(receiveLiveMessage(CACHE, { kind: 'group', groupId: 'g1' }).groupId).toBe('g1');
     const heard = receiveLiveMessage(CACHE, {
       kind: 'reaction',
       from: 1,
@@ -141,6 +144,10 @@ describe('parseLiveMessage', () => {
     expect(parseLiveMessage(JSON.stringify({ kind: 'rematch', code: 'QW3RT' }))?.kind).toBe(
       'rematch',
     );
+    expect(parseLiveMessage(JSON.stringify({ kind: 'group', groupId: 'g1' }))).toStrictEqual({
+      kind: 'group',
+      groupId: 'g1',
+    });
     expect(
       parseLiveMessage(
         JSON.stringify({
@@ -212,6 +219,7 @@ describe('newest view wins at an equal revision', () => {
       status: 'live',
       hostSeat: 0,
       rematchCode: null,
+      groupId: null,
       table: FIXTURE_TABLE.slice(0, 2),
       view: cache.view,
       log: [],
@@ -328,6 +336,7 @@ describe('measureRollHarvest', () => {
       status: 'live',
       hostSeat: 0,
       rematchCode: null,
+      groupId: null,
       table: FIXTURE_TABLE,
       view: rolled,
       log: [],
