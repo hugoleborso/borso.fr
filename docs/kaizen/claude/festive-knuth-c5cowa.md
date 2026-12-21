@@ -81,3 +81,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-21 00:54] `u2-game` an invalid CSS selector printed a zod 'expected nonoptional, received undefined' stack trace instead of a message naming the selector (where: scripts/phone.sh touch 'button:has-text("Rejoindre")')
 - [2026-12-21 00:59] `main` a sub-agent moved two files with a staged deletion; the patch built from the unstaged diff carried the new files and not the deletions, and last-loop-lepin failed to typecheck at pre-push (where: scratchpad make-patch.sh, git diff)
 - [2026-12-21 00:59] `main` the gate failed after 422 s with load average 23 while three sub-agents ran Stryker; the same tests passed alone (where: .husky/pre-push tests-borsouvertures)
+- [2026-12-21 01:58] `main` the push was refused for unused files of a slice applied in the working tree and not committed; the commits being pushed did not contain them (where: .husky/pre-push knip)
