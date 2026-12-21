@@ -26,7 +26,7 @@ export function ReplayScreen({ code, onBack }: ReplayScreenProps) {
   }
   const hasFailed = source.isError || statistics.isError;
   return (
-    <main className="bg-parchment text-ink pt-safe flex min-h-dvh flex-col gap-2 px-2">
+    <main className="bg-parchment text-ink pt-safe flex min-h-svh flex-col gap-2 px-2">
       <ScreenHeader title={t('title')} backLabel={t('back')} onBack={onBack} />
       {hasFailed ? (
         <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center">

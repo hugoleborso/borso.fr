@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countSpectators,
   listConnectedSeats,
+  listUnconnectedAbsences,
   selectConnectionViewer,
   selectLeavingSeat,
   selectNextHost,
@@ -32,6 +33,21 @@ describe('listConnectedSeats', () => {
         { seatIndex: 10 },
       ]),
     ).toStrictEqual([0, 2, 10]);
+  });
+});
+
+describe('listUnconnectedAbsences', () => {
+  it('keeps the open absences of seats with no open connection now, since given as a date string', () => {
+    const since = new Date('2026-12-20T10:00:00.000Z');
+    expect(
+      listUnconnectedAbsences(
+        [
+          { seatIndex: 1, since },
+          { seatIndex: 2, since },
+        ],
+        [{ seatIndex: 2 }, { seatIndex: null }],
+      ),
+    ).toStrictEqual([{ seat: 1, since: '2026-12-20T10:00:00.000Z' }]);
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addToWideEventCount,
   buildFailureFields,
   buildHttpEndingFields,
   buildOpeningFields,
@@ -234,6 +235,21 @@ describe('mergeWideEventFields', () => {
     mergeWideEventFields(held, { tags: ['two'] });
 
     expect(held).toStrictEqual({ tags: ['one'] });
+  });
+});
+
+describe('addToWideEventCount', () => {
+  it('starts a count missing from the event at the amount added', () => {
+    expect(addToWideEventCount({ outcome: 'success' }, 'conflict_retries', 2)).toStrictEqual({
+      outcome: 'success',
+      conflict_retries: 2,
+    });
+  });
+
+  it('adds the amount to the count the event already holds', () => {
+    expect(addToWideEventCount({ conflict_retries: 3 }, 'conflict_retries', 2)).toStrictEqual({
+      conflict_retries: 5,
+    });
   });
 });
 

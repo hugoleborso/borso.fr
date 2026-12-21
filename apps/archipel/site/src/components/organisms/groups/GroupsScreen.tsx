@@ -20,7 +20,7 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
   const labelMoment = useMomentLabel();
   const [isCreating, setIsCreating] = useState(false);
   return (
-    <main className="bg-parchment text-ink pt-safe flex min-h-dvh flex-col gap-1.5 px-2 pb-24">
+    <main className="bg-parchment text-ink pt-safe flex min-h-svh flex-col gap-1.5 px-2 pb-24">
       <ScreenHeader
         title={t('list.title')}
         backLabel={t('back')}

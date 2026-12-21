@@ -20,9 +20,8 @@ Held by: `games.controller.test.ts` › opens one rematch of a finished game for
 
 ## Seat
 
-- One seat of a game is claimed once, because the game and the seat number
-  form the primary key.
-Held by: `games.schema.test.ts` › keys a seat on its game and its index, so two players cannot claim one seat
+- One seat of a game is claimed once, however many guests ask for it at the same moment.
+Held by: `games.controller.test.ts` › gives the last open seat to one of several guests joining at once, and the others watch
 
 ## Record
 

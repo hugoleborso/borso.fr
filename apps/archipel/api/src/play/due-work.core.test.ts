@@ -1,11 +1,17 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Deadline, GameState, SeatController, TradeOffer } from '@domain/game-state.types';
-import { changeSeat, makeMainPhase, MOMENT } from '@domain/rules/game-fixture.test-utils';
+import {
+  changeSeat,
+  makeLobby,
+  makeMainPhase,
+  MOMENT,
+} from '@domain/rules/game-fixture.test-utils';
 import { makeRushGame } from '@domain/rush/rush-fixture.test-utils';
 import { describe, expect, it } from 'vitest';
 import {
   BOT_THINK_MILLISECONDS,
   type DueContext,
+  findStall,
   isBotDriven,
   isFrozen,
   listOwingSeats,
@@ -14,6 +20,8 @@ import {
   selectDueWork,
   selectResumption,
   selectReturnResumption,
+  StalledGameError,
+  STALL_THRESHOLD_MILLISECONDS,
   TAKEOVER_GRACE_MILLISECONDS,
   withScheduledDeadlines,
 } from './due-work.core';
@@ -320,5 +328,35 @@ describe('selectResumption and selectReturnResumption', () => {
     });
     expect(selectReturnResumption(controlledBy(makeMainPhase(), 1, TIMED_OUT), 1)).toBeNull();
     expect(selectReturnResumption(makeMainPhase(), 1)).toBeNull();
+  });
+});
+
+describe('findStall', () => {
+  const timed = withDeadlines([{ kind: 'turn-timer', seat: 0, at: MOMENT }]);
+  const afterMoment = (milliseconds: number) => new Date(Date.parse(MOMENT) + milliseconds);
+
+  it('finds no stall at 60 s past a deadline, and a StalledGameError at 61 s naming it', () => {
+    expect(findStall(timed, CONNECTED, null, afterMoment(STALL_THRESHOLD_MILLISECONDS))).toBeNull();
+    const stall = findStall(
+      timed,
+      CONNECTED,
+      null,
+      afterMoment(STALL_THRESHOLD_MILLISECONDS + 1000),
+    );
+    expect(stall).toBeInstanceOf(StalledGameError);
+    expect(stall?.name).toBe('StalledGameError');
+    expect(stall?.deadline).toStrictEqual({ kind: 'turn-timer', seat: 0, at: MOMENT });
+    expect(stall?.message).toBe(
+      `The turn-timer deadline of ${MOMENT} was still due 61000 ms later`,
+    );
+  });
+
+  it('finds no stall with no connected human, nor in a game that is not running', () => {
+    const late = afterMoment(STALL_THRESHOLD_MILLISECONDS + 1000);
+    const nobody: Presence = { connectedSeats: [], absences: [], callerSeat: 0 };
+    expect(findStall(timed, nobody, null, late)).toBeNull();
+    expect(
+      findStall(withDeadlines(timed.deadlines, makeLobby()), CONNECTED, null, late),
+    ).toBeNull();
   });
 });

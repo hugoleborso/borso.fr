@@ -37,7 +37,7 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
     else onOpenGame(entry.code);
   };
   return (
-    <main className="bg-parchment text-ink pt-safe flex min-h-dvh flex-col gap-1.5 px-2 pb-24">
+    <main className="bg-parchment text-ink pt-safe flex min-h-svh flex-col gap-1.5 px-2 pb-24">
       <ScreenHeader
         title={t('title')}
         backLabel={t('back')}

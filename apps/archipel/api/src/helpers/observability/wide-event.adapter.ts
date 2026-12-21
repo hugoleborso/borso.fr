@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { recordAttributesOnActiveSpan } from './error-reporting.adapter';
 import {
+  addToWideEventCount,
   buildFailureFields,
   buildOpeningFields,
   buildReturnedFields,
@@ -57,4 +58,10 @@ export function addWideEventFields(fields: WideEventFields): void {
   const scope = openScopes.getStore();
   if (scope === undefined) return;
   scope.fields = mergeWideEventFields(scope.fields, fields);
+}
+
+export function countInWideEvent(key: string, amount: number): void {
+  const scope = openScopes.getStore();
+  if (scope === undefined) return;
+  scope.fields = addToWideEventCount(scope.fields, key, amount);
 }

@@ -20,7 +20,9 @@ What the code already does:
 
 - `infra/shared/lib/shared-stack.ts` declares the domain identity
   `archipel.borso.fr` (`ArchipelMailIdentity`) and one Route 53 CNAME per
-  DKIM token, in the `borso.fr` hosted zone, in `eu-west-3`.
+  DKIM token, in the `borso.fr` hosted zone, in `eu-west-3`. Each record is
+  named `<token>._domainkey.archipel.borso.fr.`, the full host name SES gives,
+  which `infra/shared/test/unit/shared-stack.test.ts` asserts.
 - The Archipel API sends from `Archipel <compte@archipel.borso.fr>` and its
   role may call `ses:SendEmail` on that identity only
   (`apps/archipel/cdk/lib/stack.ts`).
@@ -43,7 +45,7 @@ Steps, in order:
 aws sesv2 put-account-details --region eu-west-3 \
   --mail-type TRANSACTIONAL \
   --website-url https://archipel.borso.fr \
-  --use-case-description "Account e-mails (address confirmation and password reset) for a private board game played among friends. One message per player action, no marketing." \
+  --use-case-description "Account e-mails (address confirmation and password reset) for a private board game played among friends. One message per account request, no marketing." \
   --contact-language EN \
   --production-access-enabled
 ```

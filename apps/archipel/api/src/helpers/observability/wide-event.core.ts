@@ -120,6 +120,15 @@ export function mergeWideEventFields(
   return merged;
 }
 
+export function addToWideEventCount(
+  current: WideEventFields,
+  key: string,
+  amount: number,
+): WideEventFields {
+  const held = current[key];
+  return { ...current, [key]: (typeof held === 'number' ? held : 0) + amount };
+}
+
 export function serializeWideEvent(fields: WideEventFields): string {
   return `${JSON.stringify(fields)}\n`;
 }

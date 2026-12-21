@@ -6,6 +6,7 @@ import {
   EXPANSIONS,
   type GameSettings,
   MAP_LAYOUTS,
+  MAXIMUM_NICKNAME_LENGTH,
   MODES,
   PLAYER_COLOURS,
   POINT_TARGET_BOUNDS,
@@ -74,8 +75,6 @@ export const gameActionTable = pgTable(
   },
   (table) => [primaryKey({ columns: [table.gameCode, table.revision] })],
 );
-
-export const MAXIMUM_NICKNAME_LENGTH = 24;
 
 export const seatCountSchema = z.custom<SeatCount>(
   (value) =>

@@ -6,14 +6,10 @@ import { seatTable } from '../games/games.schema';
 import { friendGroupMemberTable } from '../groups/groups.schema';
 import { accountAttemptTable, authUserTable } from './accounts.schema';
 
-export interface PlayerRow {
-  readonly id: string;
-  readonly name: string;
-  readonly email: string;
-  readonly emailVerified: boolean;
-  readonly isAnonymous: boolean;
-  readonly colour: PlayerColour | null;
-}
+export type PlayerRow = Pick<
+  typeof authUserTable.$inferSelect,
+  'id' | 'name' | 'email' | 'emailVerified' | 'isAnonymous' | 'colour'
+>;
 
 export interface PlayerLink {
   readonly anonymousUserId: string;

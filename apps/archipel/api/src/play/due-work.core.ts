@@ -9,6 +9,7 @@ import type { SeatAbsence } from '@domain/views/live-message.types';
 export const MAXIMUM_DUE_RECORDS_PER_REQUEST = 12;
 export const BOT_THINK_MILLISECONDS = 2000;
 export const TAKEOVER_GRACE_MILLISECONDS = 30_000;
+export const STALL_THRESHOLD_MILLISECONDS = 60_000;
 
 export type DueWork =
   | { readonly kind: 'event'; readonly event: ServerEvent }
@@ -195,4 +196,28 @@ export function withScheduledDeadlines(
   lastRecordAt: string | null,
 ): GameState {
   return { ...state, deadlines: listScheduledDeadlines(state, absences, lastRecordAt) };
+}
+
+export class StalledGameError extends Error {
+  public readonly deadline: Deadline;
+
+  public constructor(deadline: Deadline, now: Date) {
+    const late = now.getTime() - Date.parse(deadline.at);
+    super(`The ${deadline.kind} deadline of ${deadline.at} was still due ${late} ms later`);
+    this.name = 'StalledGameError';
+    this.deadline = deadline;
+  }
+}
+
+export function findStall(
+  state: GameState,
+  presence: Presence,
+  lastRecordAt: string | null,
+  now: Date,
+): StalledGameError | null {
+  if (RESTING_PHASES.has(state.phase) || presence.connectedSeats.length === 0) return null;
+  const stalled = listScheduledDeadlines(state, presence.absences, lastRecordAt).find(
+    (deadline) => now.getTime() - Date.parse(deadline.at) > STALL_THRESHOLD_MILLISECONDS,
+  );
+  return stalled === undefined ? null : new StalledGameError(stalled, now);
 }

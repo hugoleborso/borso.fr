@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
+  countRecords,
   finishGame,
+  holdSeatRows,
   listAbsences,
   listConnections,
+  openStaleAbsence,
+  runSecondWhileFirstWaitsOnHold,
   truncateAllTables,
 } from '../../../test/database-utils';
 import {
@@ -14,6 +18,7 @@ import {
   hostAGame,
   joinTheGame,
   play,
+  readAnswer,
   readGameView,
   readSeatToken,
   request,
@@ -248,6 +253,73 @@ describe('the push-only socket (back-e2e)', () => {
     const back = await readGameView(hosted.code, absentToken);
     expect(back.log.at(-1)?.action).toStrictEqual({ type: 'seat-resumed', seat: absentSeat });
     expect(back.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'human' } });
+  });
+
+  it('keeps a seat present when its old socket closes while its new one opens', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const [hostToken, guestToken] = [readSeatToken(hosted), readSeatToken(joined)];
+    await startTheGame(hosted.code, hostToken);
+    await connect('host', hosted.code, hostToken);
+    await connect('old-phone', hosted.code, guestToken);
+    await runSecondWhileFirstWaitsOnHold(
+      holdSeatRows,
+      async () => await disconnect('old-phone'),
+      async () => await connect('new-phone', hosted.code, guestToken),
+    );
+    expect((await listAbsences(hosted.code)).filter((absence) => !absence.isEnded)).toStrictEqual(
+      [],
+    );
+    const revision = await countRecords(hosted.code);
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS);
+    expect((await advance(hosted.code, revision, hostToken)).view.revision).toBe(revision);
+  });
+
+  it('never takes over a connected seat, whatever absence is still open for it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const [hostToken, guestToken] = [readSeatToken(hosted), readSeatToken(joined)];
+    await startTheGame(hosted.code, hostToken);
+    await connect('host', hosted.code, hostToken);
+    await connect('guest', hosted.code, guestToken);
+    await openStaleAbsence(hosted.code, 1, START_MOMENT);
+    const revision = await countRecords(hosted.code);
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS);
+    const woken = await advance(hosted.code, revision, hostToken);
+    expect(woken.view.revision).toBe(revision);
+    expect(woken.view.deadlines.map((deadline) => deadline.kind)).not.toContain('takeover');
+  });
+
+  it('ends the absence of a seat resumed over HTTP with no socket, so the next wake keeps it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const [hostToken, guestToken] = [readSeatToken(hosted), readSeatToken(joined)];
+    await startTheGame(hosted.code, hostToken);
+    await connect('host', hosted.code, hostToken);
+    await connect('guest', hosted.code, guestToken);
+    await disconnect('guest');
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS);
+    const taken = await advance(hosted.code, 1, hostToken);
+    expect(taken.log.map((record) => record.action)).toContainEqual({
+      type: 'seat-taken-over',
+      seat: 1,
+      reason: 'absent',
+    });
+    const resumed = await readAnswer(
+      await request('POST', `/api/games/${hosted.code}/resume`, { token: guestToken }),
+    );
+    expect(resumed.view.seats[1]).toMatchObject({ controller: { kind: 'human' } });
+    expect(await listAbsences(hosted.code)).toStrictEqual([{ seatIndex: 1, isEnded: true }]);
+    const woken = await advance(hosted.code, resumed.view.revision, hostToken);
+    expect(
+      woken.log.slice(resumed.view.revision).map((record) => record.action.type),
+    ).not.toContain('seat-taken-over');
   });
 
   it('hands the host to the oldest connected human when the host leaves', async () => {

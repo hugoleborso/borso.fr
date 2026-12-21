@@ -5,6 +5,7 @@ import {
   finishGame,
   listTokenHashes,
   readGameRow,
+  runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
 import {
@@ -16,9 +17,11 @@ import {
   readGameView,
   readSeatToken,
   request,
+  startTheGame,
 } from '../../../test/game-utils';
 
 const BOT = { level: 'solid', style: 'builder' } as const;
+const CONCURRENT_JOINS = 3;
 
 // @FollowsBlueprint test-back-e2e
 describe('games controller (back-e2e)', () => {
@@ -68,6 +71,39 @@ describe('games controller (back-e2e)', () => {
     expect(late.view.viewer).toStrictEqual({ kind: 'spectator' });
     expect(late.view.ownHand).toBeNull();
     expect(late.table).toHaveLength(2);
+  });
+
+  it('gives the last open seat to one of several guests joining at once, and the others watch', async () => {
+    const hosted = await hostAGame();
+    const joins = await runWithWritesToTableHeld(
+      'game',
+      CONCURRENT_JOINS,
+      async () =>
+        await Promise.all(
+          ['Bob', 'Cleo', 'Dan'].map(async (nickname) => await joinTheGame(hosted.code, nickname)),
+        ),
+    );
+    expect(joins.filter((joined) => joined.seatToken !== null)).toHaveLength(1);
+    expect(joins.map((joined) => joined.view.viewer.kind).toSorted()).toStrictEqual([
+      'seat',
+      'spectator',
+      'spectator',
+    ]);
+    expect(await listTokenHashes(hosted.code)).toHaveLength(2);
+    expect((await readGameView(hosted.code)).table.map((seat) => seat.seat)).toStrictEqual([0, 1]);
+  });
+
+  it('lets a guest opening the link of a started game watch as a spectator', async () => {
+    const hosted = await hostAGame();
+    await joinTheGame(hosted.code, 'Bob');
+    const started = await startTheGame(hosted.code, readSeatToken(hosted));
+    expect(started.status).toBe('live');
+    const late = await joinTheGame(hosted.code, 'Cleo');
+    expect(late.seatToken).toBeNull();
+    expect(late.view.viewer).toStrictEqual({ kind: 'spectator' });
+    expect(late.table).toHaveLength(2);
+    expect(late.view.revision).toBe(started.view.revision);
+    expect(await listTokenHashes(hosted.code)).toHaveLength(2);
   });
 
   it('answers 404 for a code no game carries', async () => {

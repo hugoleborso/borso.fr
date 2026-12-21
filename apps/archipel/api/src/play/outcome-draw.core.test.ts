@@ -64,17 +64,18 @@ function isAccepted(state: GameState, entry: Action | ServerEvent, pick: PickInd
   );
 }
 
-const DOMAIN_SOURCES = import.meta.glob<string>('../../../domain/**/*.core.ts', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
+const EVERY_OUTCOME_KEY_A_RULE_MAY_REQUIRE: Readonly<Record<keyof RandomOutcome, true>> = {
+  firstSeat: true,
+  dice: true,
+  eventDie: true,
+  developmentCard: true,
+  progressCards: true,
+  stolenCards: true,
+  revealedTiles: true,
+};
 
 function listRequiredOutcomeKeys(): string[] {
-  const keys = Object.values(DOMAIN_SOURCES).flatMap((source) =>
-    [...source.matchAll(/requireOutcome\(context, '(\w+)'\)/gu)].map((match) => match[1] ?? ''),
-  );
-  return [...new Set(keys)].toSorted();
+  return Object.keys(EVERY_OUTCOME_KEY_A_RULE_MAY_REQUIRE).toSorted();
 }
 
 // @FollowsBlueprint test-pure-unit

@@ -40,7 +40,7 @@ export function GameSummaryScreen({
       ? null
       : describeWinner(answer.seats, answer.statistics.winner, answer.statistics.finalPoints);
   return (
-    <main className="bg-parchment text-ink pt-safe pb-safe flex min-h-dvh flex-col gap-2 px-2">
+    <main className="bg-parchment text-ink pt-safe pb-safe flex min-h-svh flex-col gap-2 px-2">
       <ScreenHeader
         title={answer === undefined ? t('summary.title') : labelMoment(answer.finishedAt)}
         backLabel={t('back')}

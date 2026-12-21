@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { coverageGate } from '../../scripts/vitest-coverage-gate';
+import { CORE_TEST_TIMEOUT_MILLISECONDS } from './vitest.timeout.config';
 
 const CONFIG_FILES_THAT_RERUN_EVERY_TEST = ['**/{vitest,vite}.config.*'];
 
@@ -36,7 +37,7 @@ export default defineConfig({
           ],
           globalSetup: ['../../scripts/vitest-cdk-outdir-teardown.js'],
           sequence: { groupOrder: 0 },
-          testTimeout: 60_000,
+          testTimeout: CORE_TEST_TIMEOUT_MILLISECONDS,
         },
       },
       {

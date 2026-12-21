@@ -3,7 +3,12 @@ import type { Reaction } from '@domain/views/live-message.types';
 import { getGameOrRefuse, readTokenSeat, runGameTransaction } from '../games/games.service';
 import { GameError } from '../helpers/errors/game-error.types';
 import { broadcastReaction } from '../realtime/realtime.service';
-import { admitReaction, isTargetAtTable, nameReactionSender } from './reaction-rate.core';
+import {
+  admitReaction,
+  isTargetAtTable,
+  listQuietSenders,
+  nameReactionSender,
+} from './reaction-rate.core';
 
 const sentAtBySender = new Map<string, readonly number[]>();
 
@@ -25,6 +30,9 @@ export async function sendReaction(
   const seat = token === null ? null : await readTokenSeat(game.code, token);
   const from = seat?.seatIndex ?? null;
   const sender = nameReactionSender(game.code, from);
+  for (const quiet of listQuietSenders(sentAtBySender, now.getTime())) {
+    sentAtBySender.delete(quiet);
+  }
   const admission = admitReaction(sentAtBySender.get(sender) ?? [], now.getTime());
   sentAtBySender.set(sender, admission.sentAt);
   if (!admission.isAdmitted) return;

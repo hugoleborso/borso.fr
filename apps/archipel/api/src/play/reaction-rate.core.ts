@@ -16,6 +16,15 @@ export function admitReaction(sentAt: readonly number[], now: number): ReactionA
     : { isAdmitted: false, sentAt: recent };
 }
 
+export function listQuietSenders(
+  sentAtBySender: Iterable<readonly [string, readonly number[]]>,
+  now: number,
+): string[] {
+  return [...sentAtBySender]
+    .filter(([, sentAt]) => sentAt.every((moment) => now - moment >= REACTION_WINDOW_MILLISECONDS))
+    .map(([sender]) => sender);
+}
+
 export function nameReactionSender(code: string, seat: SeatIndex | null): string {
   return `${code}:${seat === null ? 'spectator' : String(seat)}`;
 }

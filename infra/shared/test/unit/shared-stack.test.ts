@@ -347,6 +347,18 @@ describe('SharedStack', () => {
       expect(dkimRecords).toHaveLength(3);
     });
 
+    it('names each DKIM record with the full host name SES gives, never followed by the zone again', () => {
+      const identityId = Object.keys(tpl.findResources('AWS::SES::EmailIdentity'))[0];
+      const names = Object.values(
+        tpl.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } }),
+      ).map((record: { Properties: { Name: unknown } }) => record.Properties.Name);
+      expect(names).toStrictEqual(
+        [1, 2, 3].map((token) => ({
+          'Fn::Join': ['', [{ 'Fn::GetAtt': [identityId, `DkimDNSTokenName${token}`] }, '.']],
+        })),
+      );
+    });
+
     it('keeps the apex records that say borso.fr itself sends nothing', () => {
       tpl.hasResourceProperties('AWS::Route53::RecordSet', {
         Name: `_dmarc.${HOSTED_ZONE_NAME}.`,

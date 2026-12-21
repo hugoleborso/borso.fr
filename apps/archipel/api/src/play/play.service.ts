@@ -1,7 +1,6 @@
 import type { Action, Actor, Refusal } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Viewer } from '@domain/views/seat-view.types';
-import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import type { DatabaseExecutor } from '../database/client';
 export { selectAnswerStatus } from '../games/game-answer.core';
 export { refuseInvalidInput } from '../games/games.service';
@@ -14,7 +13,7 @@ import {
   withRefusal,
 } from '../games/game-answer.core';
 import {
-  CONFLICT_RETRIES,
+  retryGameWrite,
   describeGame,
   didAppendRecord,
   getGameOrRefuse,
@@ -22,11 +21,13 @@ import {
   loadGame,
   readSeats,
   readTokenSeat,
+  reportStall,
   runGameTransaction,
   selectViewer,
 } from '../games/games.service';
 import { GameError } from '../helpers/errors/game-error.types';
-import { broadcastGame, readPresenceOf } from '../realtime/realtime.service';
+import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { broadcastGame, endAbsences, readPresenceOf } from '../realtime/realtime.service';
 import { type ChosenEntry, drawWithPick, resolveDueEntry } from './bot-driver.core';
 import {
   MAXIMUM_DUE_RECORDS_PER_REQUEST,
@@ -36,6 +37,7 @@ import {
   selectReturnResumption,
   withScheduledDeadlines,
 } from './due-work.core';
+import { listRecordEvents } from './game-event.core';
 import { resolvePickIndex } from './random-outcome.setup';
 import { appendToLoaded, applyEntry, reuseLoaded, selectGameStatus } from './record-draft.core';
 
@@ -45,6 +47,7 @@ type ChooseEntries = (
 ) => Promise<readonly (() => ChosenEntry | null)[]>;
 
 interface Commit {
+  readonly seen: LoadedGame;
   readonly loaded: LoadedGame;
   readonly isApplied: boolean;
   readonly refusal: Refusal | null;
@@ -55,6 +58,7 @@ interface CommitContext {
   readonly revisionSeen: number;
   readonly now: Date;
   readonly previous?: LoadedGame;
+  readonly onApplied?: (executor: DatabaseExecutor, committed: Commit) => Promise<void>;
 }
 
 const SERIALIZATION_FAILURE = '40001';
@@ -76,7 +80,7 @@ async function appendChosen(
     pick: resolvePickIndex(),
   });
   if (entryResult.kind === 'refused') {
-    return { loaded, isApplied: false, refusal: entryResult.refusal, actor: null };
+    return { seen: loaded, loaded, isApplied: false, refusal: entryResult.refusal, actor: null };
   }
   const status = selectGameStatus(entryResult.state);
   const isAppended = await didAppendRecord(executor, {
@@ -89,6 +93,7 @@ async function appendChosen(
   });
   if (!isAppended) throw new RevisionTakenError(`Revision ${loaded.state.revision} was taken`);
   return {
+    seen: loaded,
     loaded: appendToLoaded(loaded, entryResult.state, entryResult.record),
     isApplied: true,
     refusal: null,
@@ -109,11 +114,22 @@ async function commitOnce(
     const chosen = resolve();
     if (chosen !== null) {
       const committed = await appendChosen(executor, loaded, chosen, context);
-      if (committed.isApplied) return committed;
+      if (committed.isApplied) {
+        await context.onApplied?.(executor, committed);
+        return committed;
+      }
       refusal ??= committed.refusal;
     }
   }
-  return { loaded, isApplied: false, refusal, actor: null };
+  return { seen: loaded, loaded, isApplied: false, refusal, actor: null };
+}
+
+function recordCommittedEvents({ game, records }: LoadedGame): void {
+  const record = records.at(-1);
+  if (record === undefined) return;
+  for (const event of listRecordEvents(record, game.status, game.settings)) {
+    recordProductEvent(event);
+  }
 }
 
 async function broadcastCommitted(committed: Commit): Promise<void> {
@@ -132,14 +148,16 @@ async function commitEntry(
   choose: ChooseEntries,
   context: CommitContext,
 ): Promise<Commit> {
-  const committed = await retryOnConflictAbort(
+  const committed = await retryGameWrite(
     async () =>
       await runGameTransaction(
         async (executor) => await commitOnce(executor, code, choose, context),
       ),
-    CONFLICT_RETRIES,
   );
-  if (committed.isApplied) await broadcastCommitted(committed);
+  if (committed.isApplied) {
+    recordCommittedEvents(committed.loaded);
+    await broadcastCommitted(committed);
+  }
   return committed;
 }
 
@@ -165,6 +183,12 @@ const resumeIfTakenOver =
     );
   };
 
+const endAbsenceOnResume =
+  (seat: SeatIndex, now: Date) =>
+  async (executor: DatabaseExecutor, committed: Commit): Promise<void> => {
+    await endAbsences(executor, committed.loaded.game.code, seat, now);
+  };
+
 async function requireHumanSeat(code: string, token: string): Promise<SeatIndex> {
   const seat = await readTokenSeat(code, token);
   if (seat?.kind !== 'human') throw new GameError('not-a-player');
@@ -179,7 +203,11 @@ export async function playAction(
   now: Date,
 ): Promise<GameAnswer | RefusedAnswer> {
   const seat = await requireHumanSeat(code, token);
-  const resumed = await commitEntry(code, resumeIfTakenOver(seat), { revisionSeen, now });
+  const resumed = await commitEntry(code, resumeIfTakenOver(seat), {
+    revisionSeen,
+    now,
+    onApplied: endAbsenceOnResume(seat, now),
+  });
   const committed = await commitEntry(
     code,
     chooseOne({ actor: { kind: 'seat', seat }, entry: action }),
@@ -194,7 +222,11 @@ export async function resumeSeat(
   now: Date,
 ): Promise<GameAnswer | RefusedAnswer> {
   const seat = await requireHumanSeat(code, token);
-  const committed = await commitEntry(code, resumeIfTakenOver(seat), { revisionSeen: 0, now });
+  const committed = await commitEntry(code, resumeIfTakenOver(seat), {
+    revisionSeen: 0,
+    now,
+    onApplied: endAbsenceOnResume(seat, now),
+  });
   return await answerCommit(committed, { kind: 'seat', seat });
 }
 
@@ -264,6 +296,7 @@ export async function advanceGame(
     callerSeat: seat?.seatIndex ?? null,
   };
   let committed = await commitEntry(code, wakeDueWork(presence, now, false), { revisionSeen, now });
+  reportStall(committed.seen, presence, now);
   for (
     let appliedCount = 1;
     committed.isApplied && appliedCount < MAXIMUM_DUE_RECORDS_PER_REQUEST;

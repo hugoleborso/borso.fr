@@ -6,6 +6,7 @@ import {
   makeRecord,
   withDevelopmentCards,
 } from '@domain/rules/game-fixture.test-utils';
+import { reduceAll } from '@domain/reduce.core';
 import { describe, expect, it } from 'vitest';
 import {
   ANSWER_ACCEPTED,
@@ -19,6 +20,7 @@ import {
   refuseBotSeats,
   refuseColour,
   refuseSeatCount,
+  restoreState,
   selectAnswerStatus,
   type StoredSeat,
   withRefusal,
@@ -240,5 +242,40 @@ describe('withRefusal and selectAnswerStatus', () => {
     expect(refused).toStrictEqual({ ...answer, refused: 'not-your-turn' });
     expect(selectAnswerStatus(refused)).toBe(ANSWER_REFUSED);
     expect(ANSWER_REFUSED).toBe(409);
+  });
+});
+
+describe('restoreState', () => {
+  const lobby = makeLobby();
+  const roster = Array.from({ length: lobby.settings.seatCount }, () => ({
+    kind: 'human' as const,
+  }));
+  const record = makeRecord(
+    lobby,
+    { kind: 'clock' },
+    { type: 'game-started', roster },
+    {
+      firstSeat: 1,
+    },
+  );
+  const reduced = reduceAll(lobby, [record]);
+  const game = {
+    code: 'ABCDE',
+    status: 'live',
+    revision: 1,
+    snapshot: JSON.stringify(reduced),
+    hostSeat: 0,
+    settings: lobby.settings,
+    rematchCode: null,
+  } as const;
+
+  it('reads the stored snapshot when it is at the revision of the game, without the log', () => {
+    expect(restoreState(game, [])).toStrictEqual(reduced);
+  });
+
+  it('reduces the log when the snapshot is at another revision', () => {
+    expect(restoreState({ ...game, snapshot: JSON.stringify(lobby) }, [record])).toStrictEqual(
+      reduced,
+    );
   });
 });

@@ -1,12 +1,7 @@
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { ScreenHeader } from '@site/components/molecules/history/ScreenHeader';
-import {
-  LANGUAGE_NAME_KEY,
-  type Language,
-  selectNextLanguage,
-} from '@site/lib/device-profile.core';
-import { loadProfile, saveProfile } from '@site/lib/device-profile.store';
-import { useState } from 'react';
+import { useDeviceLanguage } from '@site/lib/device-language.hook';
+import { LANGUAGE_NAME_KEY } from '@site/lib/device-profile.core';
 import { useTranslation } from 'react-i18next';
 
 interface SettingsScreenProps {
@@ -24,14 +19,8 @@ const CARD =
 
 // @FollowsBlueprint organism-presentational
 export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
-  const { t, i18n } = useTranslation('common');
-  const [language, setLanguage] = useState<Language>(() => loadProfile().language);
-  const switchLanguage = () => {
-    const next = selectNextLanguage(language);
-    saveProfile({ language: next });
-    setLanguage(next);
-    void i18n.changeLanguage(next);
-  };
+  const { t } = useTranslation('common');
+  const { language, switchLanguage } = useDeviceLanguage();
   return (
     <div className="flex flex-col gap-2 px-2 sm:mx-auto sm:w-full sm:max-w-md">
       <ScreenHeader title={t('settings.title')} backLabel={t('settings.back')} onBack={onBack} />

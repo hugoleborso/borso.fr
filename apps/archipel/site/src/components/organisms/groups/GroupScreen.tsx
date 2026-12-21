@@ -44,10 +44,10 @@ export function GroupScreen({
   const games = leaderboard.data?.games ?? [];
   const isLeaderboard = tab === 'leaderboard';
   const shownGames = isLeaderboard ? games.slice(0, RECENT_GAME_COUNT) : games;
-  const hasNoFinishedGame = leaderboard.isSuccess && games.length === 0;
+  const isLeaderboardEmpty = leaderboard.isSuccess && games.length === 0;
   const liveGame = group.data?.liveGame ?? null;
   return (
-    <main className="bg-parchment text-ink pt-safe pb-safe flex min-h-dvh flex-col gap-2 px-2">
+    <main className="bg-parchment text-ink pt-safe pb-safe flex min-h-svh flex-col gap-2 px-2">
       <ScreenHeader
         title={group.data?.name ?? t('group.title')}
         backLabel={t('back')}
@@ -143,7 +143,7 @@ export function GroupScreen({
           </ul>
         </>
       ) : null}
-      {!isLeaderboard && hasNoFinishedGame ? (
+      {!isLeaderboard && isLeaderboardEmpty ? (
         <p className="text-ink-soft py-4 text-center">{t('games.empty')}</p>
       ) : null}
       {start.isError ? (

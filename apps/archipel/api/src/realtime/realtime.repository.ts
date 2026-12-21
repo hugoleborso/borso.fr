@@ -1,6 +1,6 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { gameTable, seatTable } from '../games/games.schema';
 import type { SeatClaim, TableFacts } from './presence.core';
 import { seatAbsenceTable, socketConnectionTable } from './realtime.schema';
@@ -15,16 +15,38 @@ export interface ConnectionToRemember {
   readonly connectedAt: Date;
 }
 
+export async function runRealtimeTransaction<Result>(
+  work: (executor: DatabaseExecutor) => Promise<Result>,
+): Promise<Result> {
+  return await getDatabase().transaction(work);
+}
+
 // @FollowsBlueprint repository-query
-export async function rememberConnection(connection: ConnectionToRemember): Promise<void> {
-  await getDatabase().insert(socketConnectionTable).values(connection).onConflictDoNothing();
+export async function rememberConnection(
+  executor: DatabaseExecutor,
+  connection: ConnectionToRemember,
+): Promise<void> {
+  await executor.insert(socketConnectionTable).values(connection).onConflictDoNothing();
+}
+
+export async function lockSeat(
+  executor: DatabaseExecutor,
+  gameCode: string,
+  seatIndex: SeatIndex,
+): Promise<void> {
+  await executor
+    .select({ seatIndex: seatTable.seatIndex })
+    .from(seatTable)
+    .where(and(eq(seatTable.gameCode, gameCode), eq(seatTable.seatIndex, seatIndex)))
+    .for('update');
 }
 
 export async function closeConnection(
+  executor: DatabaseExecutor,
   connectionId: string,
   disconnectedAt: Date,
 ): Promise<SocketConnectionRow | null> {
-  const [row] = await getDatabase()
+  const [row] = await executor
     .update(socketConnectionTable)
     .set({ disconnectedAt })
     .where(
@@ -37,8 +59,11 @@ export async function closeConnection(
   return row ?? null;
 }
 
-export async function listOpenConnections(gameCode: string): Promise<SocketConnectionRow[]> {
-  return await getDatabase()
+export async function listOpenConnections(
+  gameCode: string,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<SocketConnectionRow[]> {
+  return await executor
     .select()
     .from(socketConnectionTable)
     .where(
@@ -51,22 +76,24 @@ export async function listOpenConnections(gameCode: string): Promise<SocketConne
 }
 
 export async function openAbsence(
+  executor: DatabaseExecutor,
   gameCode: string,
   seatIndex: SeatIndex,
   since: Date,
 ): Promise<void> {
-  await getDatabase()
+  await executor
     .insert(seatAbsenceTable)
     .values({ gameCode, seatIndex, since })
     .onConflictDoNothing();
 }
 
 export async function closeAbsences(
+  executor: DatabaseExecutor,
   gameCode: string,
   seatIndex: SeatIndex,
   endedAt: Date,
 ): Promise<void> {
-  await getDatabase()
+  await executor
     .update(seatAbsenceTable)
     .set({ endedAt })
     .where(
@@ -86,14 +113,17 @@ export async function listOpenAbsences(gameCode: string): Promise<SeatAbsenceRow
     .orderBy(asc(seatAbsenceTable.since));
 }
 
-export async function findTableFacts(gameCode: string): Promise<TableFacts | null> {
-  const [game] = await getDatabase()
+export async function findTableFacts(
+  gameCode: string,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<TableFacts | null> {
+  const [game] = await executor
     .select({ status: gameTable.status, hostSeat: gameTable.hostSeat })
     .from(gameTable)
     .where(eq(gameTable.code, gameCode))
     .limit(1);
   if (game === undefined) return null;
-  const seats: SeatClaim[] = await getDatabase()
+  const seats: SeatClaim[] = await executor
     .select({
       seatIndex: seatTable.seatIndex,
       kind: seatTable.kind,
@@ -105,11 +135,12 @@ export async function findTableFacts(gameCode: string): Promise<TableFacts | nul
 }
 
 export async function moveHost(
+  executor: DatabaseExecutor,
   gameCode: string,
   leavingHost: SeatIndex,
   heir: SeatIndex,
 ): Promise<void> {
-  await getDatabase()
+  await executor
     .update(gameTable)
     .set({ hostSeat: heir })
     .where(and(eq(gameTable.code, gameCode), eq(gameTable.hostSeat, leavingHost)));

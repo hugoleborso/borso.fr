@@ -13,7 +13,10 @@ import type { TableSeat } from '@domain/views/live-message.types';
 import { buildLogView } from '@domain/views/record-view.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import type { SeatView, Viewer } from '@domain/views/seat-view.types';
+import { reduceAll } from '@domain/reduce.core';
+import { createInitialState } from '@domain/rules/initial-state.core';
 import type { GameErrorCode } from '../helpers/errors/game-error.types';
+import { readSnapshot } from '../history/history-entry.core';
 
 export interface StoredSeat {
   readonly seatIndex: SeatIndex;
@@ -28,6 +31,7 @@ export interface StoredGame {
   readonly code: string;
   readonly status: GameStatus;
   readonly revision: number;
+  readonly snapshot: string;
   readonly hostSeat: SeatIndex;
   readonly settings: GameSettings;
   readonly rematchCode: string | null;
@@ -113,6 +117,13 @@ export function buildGameAnswer(input: AnswerInput): GameAnswer {
     view: buildSeatView(input.state, input.viewer, input.connectedSeats),
     log: buildLogView(input.records, input.viewer),
   };
+}
+
+export function restoreState(game: StoredGame, records: readonly ActionRecord[]): GameState {
+  const stored = readSnapshot(game.snapshot);
+  return stored.revision === game.revision
+    ? stored
+    : reduceAll(createInitialState(game.settings), records);
 }
 
 export function findOpenSeat(seats: readonly StoredSeat[], seatCount: number): SeatIndex | null {

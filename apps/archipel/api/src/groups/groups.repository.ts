@@ -13,14 +13,10 @@ export interface SnapshotRow {
   readonly finishedAt: Date | null;
 }
 
-export interface GroupSeatRow {
-  readonly gameCode: string;
-  readonly seatIndex: number;
-  readonly kind: 'human' | 'bot';
-  readonly playerId: string | null;
-  readonly nickname: string;
-  readonly colour: typeof seatTable.$inferSelect.colour;
-}
+export type GroupSeatRow = Pick<
+  typeof seatTable.$inferSelect,
+  'gameCode' | 'seatIndex' | 'kind' | 'playerId' | 'nickname' | 'colour'
+>;
 
 export interface GroupToCreate {
   readonly id: string;
@@ -142,8 +138,16 @@ export async function findTableOfGame(code: string): Promise<TableOfGame | null>
 }
 
 // @FollowsBlueprint repository-owned-transaction
-export async function insertGroup(group: GroupToCreate): Promise<void> {
-  await getDatabase().transaction(async (executor) => {
+export async function didInsertGroup(group: GroupToCreate): Promise<boolean> {
+  return await getDatabase().transaction(async (executor) => {
+    if (group.gameCode !== null) {
+      const claimed = await executor
+        .update(gameTable)
+        .set({ groupId: group.id })
+        .where(and(eq(gameTable.code, group.gameCode), isNull(gameTable.groupId)))
+        .returning({ code: gameTable.code });
+      if (claimed.length === 0) return false;
+    }
     await executor
       .insert(friendGroupTable)
       .values({ id: group.id, name: group.name, createdAt: group.createdAt });
@@ -157,11 +161,7 @@ export async function insertGroup(group: GroupToCreate): Promise<void> {
         })),
       )
       .onConflictDoNothing();
-    if (group.gameCode === null) return;
-    await executor
-      .update(gameTable)
-      .set({ groupId: group.id })
-      .where(and(eq(gameTable.code, group.gameCode), isNull(gameTable.groupId)));
+    return true;
   });
 }
 

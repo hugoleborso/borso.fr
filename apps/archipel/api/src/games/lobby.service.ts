@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { GameSettings, PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import { createInitialState } from '@domain/rules/initial-state.core';
-import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import type { DatabaseExecutor } from '../database/client';
 import { GameError } from '../helpers/errors/game-error.types';
 import {
@@ -34,7 +33,7 @@ import {
   updateSeatColour,
 } from './games.repository';
 import {
-  CONFLICT_RETRIES,
+  retryGameWrite,
   describeGame,
   findTokenSeat,
   getGameOrRefuse,
@@ -44,6 +43,9 @@ import {
 } from './games.service';
 import { buildJoinCode } from './join-code.utils';
 import { hashPlayerToken } from './player-token.utils';
+import { describeGameEvent } from '../play/game-event.core';
+import { drawFractionAtRandom } from '../play/random-outcome.adapter';
+import { recordProductEvent } from '../helpers/observability/product-event.adapter';
 
 const JOIN_CODE_ATTEMPTS = 8;
 const HOST_SEAT = 0;
@@ -88,7 +90,7 @@ export async function insertGameWithFreeCode(
   const snapshot = JSON.stringify(createInitialState(settings));
   for (let attempt = 0; attempt < JOIN_CODE_ATTEMPTS; attempt += 1) {
     const game = await insertGameUnlessCodeTaken(executor, {
-      code: buildJoinCode(() => Math.random()),
+      code: buildJoinCode(drawFractionAtRandom),
       settings,
       snapshot,
       hostSeat,
@@ -110,7 +112,7 @@ export async function createGame(
   if (refusal !== null) throw new GameError(refusal);
   const settings: GameSettings = { ...input.settings, mapSeed: randomUUID() };
   const seatToken = randomUUID();
-  const game = await retryOnConflictAbort(
+  const game = await retryGameWrite(
     async () =>
       await runInOneTransaction(async (executor) => {
         const created = await insertGameWithFreeCode(executor, settings, now, HOST_SEAT, groupId);
@@ -127,8 +129,8 @@ export async function createGame(
         await seatBots(executor, created.code, input.bots, now);
         return created;
       }),
-    CONFLICT_RETRIES,
   );
+  recordProductEvent(describeGameEvent('game_created', game.settings));
   const loaded = await runInOneTransaction(async (executor) => await loadGame(executor, game));
   return { ...(await describeGame(loaded, { kind: 'seat', seat: HOST_SEAT })), seatToken };
 }
@@ -168,7 +170,7 @@ export async function joinGame(
   player: SeatPlayer,
 ): Promise<SeatedAnswer> {
   const seatToken = randomUUID();
-  const joined = await retryOnConflictAbort(
+  const joined = await retryGameWrite(
     async () =>
       await runInOneTransaction(async (executor) => {
         const game = await getGameOrRefuse(executor, code);
@@ -182,11 +184,11 @@ export async function joinGame(
         );
         return { seat, loaded: await loadGame(executor, game) };
       }),
-    CONFLICT_RETRIES,
   );
   if (joined.seat === null) {
     return { ...(await describeGame(joined.loaded, { kind: 'spectator' })), seatToken: null };
   }
+  recordProductEvent(describeGameEvent('seat_claimed', joined.loaded.game.settings));
   await publishLobby(joined.loaded);
   return {
     ...(await describeGame(joined.loaded, { kind: 'seat', seat: joined.seat })),
@@ -221,13 +223,9 @@ async function applyLobbyChange(
     await removeBotSeats(executor, game.code);
     await seatBots(executor, game.code, input.bots, now);
   }
-  await updateLobbySettings(
-    executor,
-    game.code,
-    settings,
-    JSON.stringify(createInitialState(settings)),
-  );
-  return { ...game, settings };
+  const snapshot = JSON.stringify(createInitialState(settings));
+  await updateLobbySettings(executor, game.code, settings, snapshot);
+  return { ...game, settings, snapshot };
 }
 
 export async function changeLobby(
@@ -236,7 +234,7 @@ export async function changeLobby(
   input: ChangeLobbyInput,
   now: Date,
 ): Promise<GameAnswer> {
-  const changed = await retryOnConflictAbort(
+  const changed = await retryGameWrite(
     async () =>
       await runInOneTransaction(async (executor) => {
         const game = await getGameOrRefuse(executor, code);
@@ -245,7 +243,6 @@ export async function changeLobby(
         const updated = await applyLobbyChange(executor, game, seat, input, now);
         return { seat, loaded: await loadGame(executor, updated) };
       }),
-    CONFLICT_RETRIES,
   );
   await publishLobby(changed.loaded);
   return await describeGame(changed.loaded, selectViewer(changed.seat));

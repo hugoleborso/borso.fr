@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
+import type { GameSettings } from '@domain/game-settings.types';
 import { GameError } from '../helpers/errors/game-error.types';
+import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { describeGameEvent } from '../play/game-event.core';
 import { broadcastRematch } from '../realtime/realtime.service';
 import {
   didClaimRematch,
@@ -9,7 +11,7 @@ import {
   listSeats,
   runInOneTransaction,
 } from './games.repository';
-import { CONFLICT_RETRIES, findTokenSeat, getGameOrRefuse } from './games.service';
+import { findTokenSeat, getGameOrRefuse, retryGameWrite } from './games.service';
 import { insertGameWithFreeCode } from './lobby.service';
 import { buildRematchSeats, refuseRematch } from './rematch.core';
 
@@ -28,11 +30,12 @@ interface RematchClaim {
   readonly finishedCode: string;
   readonly rematchCode: string;
   readonly isNew: boolean;
+  readonly settings: GameSettings;
 }
 
 // @FollowsBlueprint service-orchestration
 export async function startRematch(code: string, token: string, now: Date): Promise<RematchAnswer> {
-  const claim = await retryOnConflictAbort(
+  const claim = await retryGameWrite(
     async () =>
       await runInOneTransaction(async (executor): Promise<RematchClaim> => {
         const game = await getGameOrRefuse(executor, code);
@@ -41,7 +44,12 @@ export async function startRematch(code: string, token: string, now: Date): Prom
         const refusal = refuseRematch(game.status, seat.seatIndex === game.hostSeat);
         if (refusal !== null) throw new GameError(refusal);
         if (game.rematchCode !== null) {
-          return { finishedCode: game.code, rematchCode: game.rematchCode, isNew: false };
+          return {
+            finishedCode: game.code,
+            rematchCode: game.rematchCode,
+            isNew: false,
+            settings: game.settings,
+          };
         }
         const settings = { ...game.settings, mapSeed: randomUUID() };
         const rematch = await insertGameWithFreeCode(
@@ -59,10 +67,17 @@ export async function startRematch(code: string, token: string, now: Date): Prom
         }
         const isClaimed = await didClaimRematch(executor, game.code, rematch.code);
         if (!isClaimed) throw new RematchTakenError(`Game ${game.code} already has a rematch`);
-        return { finishedCode: game.code, rematchCode: rematch.code, isNew: true };
+        return {
+          finishedCode: game.code,
+          rematchCode: rematch.code,
+          isNew: true,
+          settings: rematch.settings,
+        };
       }),
-    CONFLICT_RETRIES,
   );
-  if (claim.isNew) await broadcastRematch(claim.finishedCode, claim.rematchCode);
+  if (claim.isNew) {
+    recordProductEvent(describeGameEvent('game_created', claim.settings));
+    await broadcastRematch(claim.finishedCode, claim.rematchCode);
+  }
   return { code: claim.rematchCode };
 }

@@ -905,7 +905,7 @@
                   "DkimDNSTokenName1"
                 ]
               },
-              ".borso.fr."
+              "."
             ]
           ]
         },
@@ -935,7 +935,7 @@
                   "DkimDNSTokenName2"
                 ]
               },
-              ".borso.fr."
+              "."
             ]
           ]
         },
@@ -965,7 +965,7 @@
                   "DkimDNSTokenName3"
                 ]
               },
-              ".borso.fr."
+              "."
             ]
           ]
         },

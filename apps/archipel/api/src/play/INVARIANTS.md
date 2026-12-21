@@ -28,7 +28,16 @@ Held by: `api/src/realtime/socket.service.test.ts` › lets an Amateur play an a
 - A taken-over seat is given back on the resume route or by its next action, before the action.
 Held by: `play.controller.test.ts` › gives a taken-over seat back on the resume route or on its next action
 
+- A seat given back over HTTP ends its absence in the same transaction, so a seat with no
+  socket is not taken over again at the next wake.
+Held by: `api/src/realtime/socket.service.test.ts` › ends the absence of a seat resumed over HTTP with no socket, so the next wake keeps it
+
 ## Reaction
 
-- A sender sends at most a fixed number of reactions in a window, and the rest are dropped.
+- A sender sends at most a fixed number of reactions in a window through one API instance,
+  and the rest are dropped. Two instances each admit up to that number.
 Held by: `reaction-rate.core.test.ts` › drops a reaction once the limit was sent within the window, and keeps the recent ones
+
+- The limiter forgets a sender quiet for a whole window, so what it keeps does not grow for
+  the life of the instance.
+Held by: `reaction-rate.core.test.ts` › lists the senders whose every reaction is a whole window old, so the limiter forgets them

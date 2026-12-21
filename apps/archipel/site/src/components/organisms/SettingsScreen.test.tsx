@@ -1,0 +1,67 @@
+import '@site/i18n/i18n.setup';
+import { loadProfile, saveProfile } from '@site/lib/device-profile.store';
+import i18next from 'i18next';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SettingsScreen } from './SettingsScreen';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): void {
+  act(() => {
+    stage.root?.render(node);
+  });
+}
+
+function findLink(text: string): HTMLAnchorElement | undefined {
+  return [...document.querySelectorAll<HTMLAnchorElement>('a')].find(
+    (link) => link.textContent === text,
+  );
+}
+
+beforeEach(async () => {
+  saveProfile({ language: 'fr' });
+  await i18next.changeLanguage('fr');
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(async () => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+  await i18next.changeLanguage('fr');
+});
+
+// @FollowsBlueprint test-component-render
+describe('SettingsScreen', () => {
+  it('credits game-icons.net under its CC BY 3.0 licence, with a link to the site', () => {
+    mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
+    const credit = findLink('game-icons.net · CC BY 3.0');
+    expect(credit?.href).toBe('https://game-icons.net/');
+    expect(credit?.rel).toBe('noreferrer');
+  });
+
+  it('switches the language of the device and keeps it in the profile', () => {
+    mount(<SettingsScreen onBack={vi.fn()} onOpenAccount={vi.fn()} />);
+    const languageRow = [...document.querySelectorAll('button')].find((button) =>
+      button.textContent.startsWith(i18next.t('common:settings.language')),
+    );
+    act(() => {
+      languageRow?.click();
+    });
+    expect(loadProfile().language).toBe('en');
+    expect(i18next.language).toBe('en');
+    expect(languageRow?.textContent).toContain('English');
+  });
+});

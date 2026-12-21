@@ -1,3 +1,4 @@
+import { MAXIMUM_NICKNAME_LENGTH } from '@domain/game-settings.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { StepDots } from '@site/components/atoms/StepDots';
@@ -14,7 +15,6 @@ import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const NICKNAME_MAXIMUM_LENGTH = 24;
 const HOST_COLOUR = 'red';
 
 // @FollowsBlueprint organism-form-of-closed-choices
@@ -56,7 +56,7 @@ export function CreateSeatsScreen() {
               label={t('seats.nickname')}
               placeholder={t('seats.nicknamePlaceholder')}
               onChange={setNickname}
-              maxLength={NICKNAME_MAXIMUM_LENGTH}
+              maxLength={MAXIMUM_NICKNAME_LENGTH}
             />
           </div>
         </div>

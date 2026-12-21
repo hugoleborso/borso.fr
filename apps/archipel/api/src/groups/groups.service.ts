@@ -11,7 +11,7 @@ import type { CreateGroupInput } from './groups.schema';
 import {
   deleteMembership,
   findTableOfGame,
-  insertGroup,
+  didInsertGroup,
   isGroupMember,
   listFinishedGroupSnapshots,
   listGroupGames,
@@ -57,16 +57,25 @@ export async function readGroup(groupId: string, playerId: string): Promise<Grou
   return summary;
 }
 
-async function getTableMembers(
-  code: string,
-  playerId: string,
-): Promise<{ ids: string[]; code: string }> {
+interface TableMembers {
+  readonly ids: string[];
+  readonly code: string;
+  readonly groupId: string | null;
+}
+
+async function getTableMembers(code: string, playerId: string): Promise<TableMembers> {
   const table = await findTableOfGame(normalizeJoinCode(code));
   if (table === null) throw new GameError('game-not-found');
   const humans = table.seats.flatMap((seat) => (seat.playerId === null ? [] : [seat.playerId]));
   if (!humans.includes(playerId)) throw new GameError('not-a-player');
   if (table.status !== 'finished') throw new GameError('not-finished');
-  return { ids: humans, code: normalizeJoinCode(code) };
+  return { ids: humans, code: normalizeJoinCode(code), groupId: table.groupId };
+}
+
+async function readGroupOfTable(table: TableMembers | null): Promise<string> {
+  const groupId = table === null ? null : ((await findTableOfGame(table.code))?.groupId ?? null);
+  if (groupId === null) throw new GameError('group-not-found');
+  return groupId;
 }
 
 // @FollowsBlueprint service-orchestration
@@ -78,14 +87,18 @@ export async function createGroup(
   const table =
     input.fromGame === undefined ? null : await getTableMembers(input.fromGame, playerId);
   const id = randomUUID();
-  await insertGroup({
-    id,
-    name: input.name,
-    createdAt: now,
-    memberIds: [...new Set([playerId, ...(table?.ids ?? [])])],
-    gameCode: table?.code ?? null,
-  });
-  const [summary] = await readSummaries([id], playerId);
+  const existing = table?.groupId ?? null;
+  const isCreated =
+    existing === null &&
+    (await didInsertGroup({
+      id,
+      name: input.name,
+      createdAt: now,
+      memberIds: [...new Set([playerId, ...(table?.ids ?? [])])],
+      gameCode: table?.code ?? null,
+    }));
+  const groupId = isCreated ? id : (existing ?? (await readGroupOfTable(table)));
+  const [summary] = await readSummaries([groupId], playerId);
   if (summary === undefined) throw new GameError('group-not-found');
   return summary;
 }

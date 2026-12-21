@@ -1,17 +1,22 @@
-import { reduceAll } from '@domain/reduce.core';
-import { createInitialState } from '@domain/rules/initial-state.core';
 import { buildReplayView } from '@domain/views/replay-view.core';
 import type { ReplayView } from '@domain/views/replay-view.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 import type { DatabaseExecutor } from '../database/client';
+import {
+  isConflictAbort,
+  retryOnConflictAbort,
+} from '@borso/shared/persistence/database/conflict-abort';
 import { GameError } from '../helpers/errors/game-error.types';
-import { withScheduledDeadlines } from '../play/due-work.core';
+import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { reportGameFailure, tagGameScope } from '../helpers/observability/error-reporting.adapter';
+import { findStall, type Presence, withScheduledDeadlines } from '../play/due-work.core';
 import { broadcastGame, broadcastTable, readPresenceOf } from '../realtime/realtime.service';
 import {
   buildGameAnswer,
   buildTable,
   type GameAnswer,
   type LoadedGame,
+  restoreState,
   type StoredGame,
 } from './game-answer.core';
 import {
@@ -30,7 +35,29 @@ import { hashPlayerToken } from './player-token.utils';
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 
 export const MAXIMUM_SEATS = 6;
-export const CONFLICT_RETRIES = MAXIMUM_SEATS - 1;
+const CONFLICT_RETRIES = MAXIMUM_SEATS - 1;
+
+class ConflictRetriesExhaustedError extends Error {
+  override readonly name = 'ConflictRetriesExhaustedError';
+}
+
+export async function retryGameWrite<Result>(write: () => Promise<Result>): Promise<Result> {
+  let attempts = 0;
+  try {
+    return await retryOnConflictAbort(async () => {
+      attempts += 1;
+      return await write();
+    }, CONFLICT_RETRIES);
+  } catch (error) {
+    if (!isConflictAbort(error)) throw error;
+    addWideEventFields({ conflict_retries_exhausted: true });
+    throw new ConflictRetriesExhaustedError(`A write still conflicted after ${attempts} attempts`, {
+      cause: error,
+    });
+  } finally {
+    countInWideEvent('conflict_retries', attempts - 1);
+  }
+}
 
 // @FollowsBlueprint service-orchestration
 export async function getGameOrRefuse(
@@ -39,12 +66,13 @@ export async function getGameOrRefuse(
 ): Promise<StoredGame> {
   const game = await findGame(executor, normalizeJoinCode(code));
   if (game === null) throw new GameError('game-not-found');
+  tagGameScope({ gameCode: game.code, revision: game.revision });
   return game;
 }
 
 export async function loadGame(executor: DatabaseExecutor, game: StoredGame): Promise<LoadedGame> {
   const records = await listRecords(executor, game.code);
-  return { game, records, state: reduceAll(createInitialState(game.settings), records) };
+  return { game, records, state: restoreState(game, records) };
 }
 
 export async function findTokenSeat(
@@ -60,11 +88,32 @@ export function selectViewer(seat: SeatRow | null): Viewer {
   return seat === null ? { kind: 'spectator' } : { kind: 'seat', seat: seat.seatIndex };
 }
 
-export async function describeGame(loaded: LoadedGame, viewer: Viewer): Promise<GameAnswer> {
+export function reportStall(
+  seen: LoadedGame,
+  presence: Pick<Presence, 'connectedSeats' | 'absences'>,
+  now: Date,
+): void {
+  const stall = findStall(
+    seen.state,
+    { ...presence, callerSeat: null },
+    seen.records.at(-1)?.at ?? null,
+    now,
+  );
+  if (stall !== null) {
+    reportGameFailure(stall, { gameCode: seen.game.code, revision: seen.state.revision });
+  }
+}
+
+export async function describeGame(
+  loaded: LoadedGame,
+  viewer: Viewer,
+  stallCheckAt: Date | null = null,
+): Promise<GameAnswer> {
   const [seats, presence] = await Promise.all([
     runInOneTransaction(async (executor) => await listSeats(executor, loaded.game.code)),
     readPresenceOf(loaded.game.code),
   ]);
+  if (stallCheckAt !== null) reportStall(loaded, presence, stallCheckAt);
   return buildGameAnswer({
     code: loaded.game.code,
     status: loaded.game.status,
@@ -90,13 +139,13 @@ export async function publishLobby(loaded: LoadedGame): Promise<void> {
   await broadcastGame(loaded.game.code, loaded.state, []);
 }
 
-export async function readGame(code: string, token: string | null): Promise<GameAnswer> {
+export async function readGame(code: string, token: string | null, now: Date): Promise<GameAnswer> {
   const read = await runInOneTransaction(async (executor) => {
     const game = await getGameOrRefuse(executor, code);
     const seat = await findTokenSeat(executor, game.code, token);
     return { seat, loaded: await loadGame(executor, game) };
   });
-  return await describeGame(read.loaded, selectViewer(read.seat));
+  return await describeGame(read.loaded, selectViewer(read.seat), now);
 }
 
 export interface ReplayAnswer {

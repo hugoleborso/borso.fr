@@ -9,38 +9,70 @@ import type {
 } from '@domain/views/live-message.types';
 import { buildLogView } from '@domain/views/record-view.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
+import type { DatabaseExecutor } from '../database/client';
 import { postToConnection } from './broadcast.adapter';
 import { resolveConnectionPoster } from './connection-poster.setup';
 import {
   countSpectators,
   listConnectedSeats,
+  listUnconnectedAbsences,
   selectConnectionViewer,
   selectLeavingSeat,
   selectNextHost,
 } from './presence.core';
 import {
+  closeAbsences,
   closeConnection,
+  type ConnectionToRemember,
   findTableFacts,
   listOpenAbsences,
   listOpenConnections,
+  lockSeat,
   moveHost,
   openAbsence,
+  rememberConnection,
+  runRealtimeTransaction,
   type SocketConnectionRow,
 } from './realtime.repository';
 
 export async function leaveConnection(connectionId: string, now: Date): Promise<string | null> {
-  const closed = await closeConnection(connectionId, now);
-  if (closed === null) return null;
-  const [table, stillOpen] = await Promise.all([
-    findTableFacts(closed.gameCode),
-    listOpenConnections(closed.gameCode),
-  ]);
-  if (table === null) return closed.gameCode;
-  const leavingSeat = selectLeavingSeat(table.status, closed.seatIndex, stillOpen);
-  if (leavingSeat !== null) await openAbsence(closed.gameCode, leavingSeat, now);
-  const heir = selectNextHost(table, closed.seatIndex, stillOpen);
-  if (heir !== null) await moveHost(closed.gameCode, table.hostSeat, heir);
-  return closed.gameCode;
+  return await runRealtimeTransaction(async (executor) => {
+    const closed = await closeConnection(executor, connectionId, now);
+    if (closed === null) return null;
+    if (closed.seatIndex !== null) await lockSeat(executor, closed.gameCode, closed.seatIndex);
+    const table = await findTableFacts(closed.gameCode, executor);
+    if (table === null) return closed.gameCode;
+    const stillOpen = await listOpenConnections(closed.gameCode, executor);
+    const leavingSeat = selectLeavingSeat(table.status, closed.seatIndex, stillOpen);
+    if (leavingSeat !== null) await openAbsence(executor, closed.gameCode, leavingSeat, now);
+    const heir = selectNextHost(table, closed.seatIndex, stillOpen);
+    if (heir !== null) await moveHost(executor, closed.gameCode, table.hostSeat, heir);
+    return closed.gameCode;
+  });
+}
+
+export async function enterConnection(connection: ConnectionToRemember): Promise<void> {
+  await runRealtimeTransaction(async (executor) => {
+    await rememberConnection(executor, connection);
+    if (connection.seatIndex === null) return;
+    await lockSeat(executor, connection.gameCode, connection.seatIndex);
+    await closeAbsences(
+      executor,
+      connection.gameCode,
+      connection.seatIndex,
+      connection.connectedAt,
+    );
+  });
+}
+
+export async function endAbsences(
+  executor: DatabaseExecutor,
+  gameCode: string,
+  seatIndex: SeatIndex,
+  endedAt: Date,
+): Promise<void> {
+  await lockSeat(executor, gameCode, seatIndex);
+  await closeAbsences(executor, gameCode, seatIndex, endedAt);
 }
 
 async function deliver(
@@ -73,10 +105,7 @@ export async function readPresenceOf(gameCode: string): Promise<TablePresence> {
   ]);
   return {
     connectedSeats: listConnectedSeats(connections),
-    absences: absences.map((absence) => ({
-      seat: absence.seatIndex,
-      since: absence.since.toISOString(),
-    })),
+    absences: listUnconnectedAbsences(absences, connections),
   };
 }
 

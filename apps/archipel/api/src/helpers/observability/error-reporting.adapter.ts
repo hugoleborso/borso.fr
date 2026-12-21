@@ -63,6 +63,23 @@ export function reportUnexpectedFailure(failure: unknown): void {
   Sentry.captureException(failure);
 }
 
+export interface GameScope {
+  readonly gameCode: string;
+  readonly revision: number;
+}
+
+function buildGameTags(scope: GameScope): Record<string, string> {
+  return { game_code: scope.gameCode, revision: String(scope.revision) };
+}
+
+export function tagGameScope(scope: GameScope): void {
+  Sentry.setTags(buildGameTags(scope));
+}
+
+export function reportGameFailure(failure: Error, scope: GameScope): void {
+  Sentry.captureException(failure, { tags: buildGameTags(scope) });
+}
+
 export const reportHandlerFailures = Sentry.wrapHandler;
 
 export function recordAttributesOnActiveSpan(

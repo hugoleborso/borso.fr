@@ -161,3 +161,27 @@ describe('addWideEventFields', () => {
     expect(writtenEvents[0]).not.toHaveProperty('late.failure');
   });
 });
+
+describe('countInWideEvent', () => {
+  it('sums every amount counted inside one event into its line', async () => {
+    const write = captureWrittenLines();
+    const { countInWideEvent, runInWideEvent } = await importFreshAdapter();
+
+    await runInWideEvent({ 'request.id': 'retried' }, () => {
+      countInWideEvent('conflict_retries', 1);
+      countInWideEvent('conflict_retries', 2);
+      return Promise.resolve();
+    });
+
+    expect(readWrittenEvents(write)).toMatchObject([{ conflict_retries: 3 }]);
+  });
+
+  it('writes nothing for a count made outside any event', async () => {
+    const write = captureWrittenLines();
+    const { countInWideEvent } = await importFreshAdapter();
+
+    countInWideEvent('conflict_retries', 1);
+
+    expect(write).not.toHaveBeenCalled();
+  });
+});

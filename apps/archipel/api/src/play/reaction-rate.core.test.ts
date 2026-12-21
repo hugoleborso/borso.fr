@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   admitReaction,
   isTargetAtTable,
+  listQuietSenders,
   nameReactionSender,
   REACTION_WINDOW_MILLISECONDS,
   REACTIONS_PER_WINDOW,
@@ -34,6 +35,21 @@ describe('admitReaction', () => {
       isAdmitted: true,
       sentAt: [justInside, NOW],
     });
+  });
+});
+
+describe('listQuietSenders', () => {
+  it('lists the senders whose every reaction is a whole window old, so the limiter forgets them', () => {
+    const windowAgo = NOW - REACTION_WINDOW_MILLISECONDS;
+    expect(
+      listQuietSenders(
+        [
+          ['ABCDE:0', [windowAgo - 1, windowAgo]],
+          ['ABCDE:1', [windowAgo, windowAgo + 1]],
+        ],
+        NOW,
+      ),
+    ).toStrictEqual(['ABCDE:0']);
   });
 });
 

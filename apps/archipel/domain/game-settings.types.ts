@@ -50,3 +50,5 @@ export interface GameSettings {
   readonly seatCount: SeatCount;
   readonly mapSeed: string;
 }
+
+export const MAXIMUM_NICKNAME_LENGTH = 24;

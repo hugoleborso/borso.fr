@@ -13,7 +13,7 @@ const NARROWEST_BUTTON_PIXELS = 200;
 // @FollowsBlueprint organism-imperative-bridge
 export function GoogleButton({ clientId, onCredential }: GoogleButtonProps) {
   const { t, i18n } = useTranslation('account');
-  const [isUnavailable, setUnavailable] = useState(false);
+  const [hasFailedToLoad, setFailedToLoad] = useState(false);
   const attachButton = useCallback(
     (container: HTMLDivElement) => {
       const abandoned = new AbortController();
@@ -29,7 +29,7 @@ export function GoogleButton({ clientId, onCredential }: GoogleButtonProps) {
         abandoned.signal,
       ).catch(() => {
         if (abandoned.signal.aborted) return;
-        setUnavailable(true);
+        setFailedToLoad(true);
       });
       return () => {
         abandoned.abort();
@@ -46,7 +46,7 @@ export function GoogleButton({ clientId, onCredential }: GoogleButtonProps) {
         aria-label={t('signIn.google')}
         data-testid="google-sign-in-button"
       />
-      {isUnavailable ? (
+      {hasFailedToLoad ? (
         <AccountNotice tone="refusal">{t('signIn.googleUnavailable')}</AccountNotice>
       ) : null}
     </div>

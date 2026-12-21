@@ -1,5 +1,9 @@
 import { selectColourLabelKey, selectModeLabelKey } from '@site/lib/game-labels.core';
-import { PLAYER_COLOURS, type PlayerColour } from '@domain/game-settings.types';
+import {
+  MAXIMUM_NICKNAME_LENGTH,
+  PLAYER_COLOURS,
+  type PlayerColour,
+} from '@domain/game-settings.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { TableButton } from '@site/components/atoms/TableButton';
@@ -21,8 +25,6 @@ import { useJoinGame } from '@site/lib/queries/game.queries';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-const NICKNAME_MAXIMUM_LENGTH = 24;
 
 const MODE_CONCEPT = { classic: 'ui.mode-classic', rush: 'ui.mode-rush' } as const;
 
@@ -104,7 +106,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
           label={t('seats.nickname')}
           placeholder={t('seats.nicknamePlaceholder')}
           onChange={setNickname}
-          maxLength={NICKNAME_MAXIMUM_LENGTH}
+          maxLength={MAXIMUM_NICKNAME_LENGTH}
         />
         <h2 className="text-ink-soft text-sm">{t('join.colour')}</h2>
         <ColourChoice

@@ -25,6 +25,7 @@ function rowToGame(row: GameRow): StoredGame {
     code: row.code,
     status: row.status,
     revision: row.revision,
+    snapshot: row.snapshot,
     hostSeat: row.hostSeat,
     settings: storedSettingsSchema.parse(settings),
     rematchCode: row.rematchCode,

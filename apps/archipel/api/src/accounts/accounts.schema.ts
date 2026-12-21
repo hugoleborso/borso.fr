@@ -5,8 +5,7 @@ import {
   authUserBaseColumns,
 } from '@borso/shared/account-handling/account-handling-schema';
 import { MAXIMUM_PASSWORD_LENGTH, MINIMUM_PASSWORD_LENGTH } from '@domain/account.types';
-import { PLAYER_COLOURS } from '@domain/game-settings.types';
-import { MAXIMUM_NICKNAME_LENGTH } from '../games/games.schema';
+import { MAXIMUM_NICKNAME_LENGTH, PLAYER_COLOURS } from '@domain/game-settings.types';
 
 // @FollowsBlueprint schema-dsql-constraints
 export const authUserTable = pgTable('auth_user', {

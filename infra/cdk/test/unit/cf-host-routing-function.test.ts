@@ -133,6 +133,17 @@ describe('HOST_ROUTING_FUNCTION_CODE', () => {
     ).toMatchObject({ uri: '/pragma/pr-26/index.html' });
   });
 
+  it('rewrites an Archipel deep link, such as a game screen, to its bundle index.html', () => {
+    expect(
+      evaluateHandler({
+        request: {
+          headers: { host: { value: 'archipel-pr-41.preview.borso.fr' } },
+          uri: '/game/ABCDE',
+        },
+      }),
+    ).toMatchObject({ uri: '/archipel/pr-41/index.html' });
+  });
+
   it('answers 404 to an API path on the site host of a single-page app, whose API is on the -api host', () => {
     expect(
       evaluateHandler({

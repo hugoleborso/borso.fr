@@ -1,7 +1,6 @@
 import { findSocketSubject } from '../games/games.service';
 import { resumeReturningSeat } from '../play/play.service';
-import { closeAbsences, rememberConnection } from './realtime.repository';
-import { broadcastPresence, leaveConnection } from './realtime.service';
+import { broadcastPresence, enterConnection, leaveConnection } from './realtime.service';
 import {
   type ClosingRoute,
   isClosingRoute,
@@ -26,16 +25,13 @@ export interface SocketReply {
 export async function openConnection(route: OpeningRoute, now: Date): Promise<SocketReply> {
   const subject = await findSocketSubject(route.joinCode, route.token);
   if (subject === null) return { statusCode: REFUSED };
-  await rememberConnection({
+  await enterConnection({
     connectionId: route.connectionId,
     gameCode: subject.code,
     seatIndex: subject.seatIndex,
     connectedAt: now,
   });
-  if (subject.seatIndex !== null) {
-    await closeAbsences(subject.code, subject.seatIndex, now);
-    await resumeReturningSeat(subject.code, subject.seatIndex, now);
-  }
+  if (subject.seatIndex !== null) await resumeReturningSeat(subject.code, subject.seatIndex, now);
   await broadcastPresence(subject.code);
   return { statusCode: ACCEPTED };
 }

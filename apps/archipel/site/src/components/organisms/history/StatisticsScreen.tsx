@@ -170,7 +170,7 @@ export function StatisticsScreen({ code, onBack }: StatisticsScreenProps) {
   const statistics = useGameStatistics(code);
   const [tab, setTab] = useState<StatisticsTab>('dice');
   return (
-    <main className="bg-parchment text-ink pt-safe flex min-h-dvh flex-col gap-2 px-2 pb-8">
+    <main className="bg-parchment text-ink pt-safe flex min-h-svh flex-col gap-2 px-2 pb-8">
       <ScreenHeader title={t('stats.title')} backLabel={t('back')} onBack={onBack} />
       <SegmentedTabs
         label={t('stats.tabs')}

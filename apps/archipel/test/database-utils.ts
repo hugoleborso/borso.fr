@@ -63,14 +63,39 @@ export async function listAbsences(code: string): Promise<readonly AbsenceRow[]>
 
 export async function lowerPointTarget(code: string, pointTarget: number): Promise<void> {
   const rows = await testSql()<
-    { settings: string }[]
-  >`SELECT settings FROM game WHERE code = ${code}`;
+    { settings: string; snapshot: string }[]
+  >`SELECT settings, snapshot FROM game WHERE code = ${code}`;
   const stored: unknown = JSON.parse(rows[0]?.settings ?? '{}');
-  const settings = JSON.stringify({ ...Object(stored), pointTarget });
-  await testSql()`UPDATE game SET settings = ${settings} WHERE code = ${code}`;
+  const changed = { ...Object(stored), pointTarget };
+  const storedState: unknown = JSON.parse(rows[0]?.snapshot ?? '{}');
+  const snapshot = JSON.stringify({ ...Object(storedState), settings: changed });
+  await testSql()`
+    UPDATE game SET settings = ${JSON.stringify(changed)}, snapshot = ${snapshot}
+    WHERE code = ${code}`;
 }
 
-export const { runWithWritesToTableHeld } = createLockHelpers(getDatabase);
+export async function moveSnapshotOffRevision(code: string): Promise<void> {
+  await testSql()`
+    UPDATE game SET snapshot = '{"seats":[],"winner":null,"revision":-1}' WHERE code = ${code}`;
+}
+
+export const { runWithWritesToTableHeld, runSecondWhileFirstWaitsOnHold } =
+  createLockHelpers(getDatabase);
+
+export async function holdSeatRows(transaction: {
+  readonly execute: (statement: string) => PromiseLike<unknown>;
+}): Promise<void> {
+  await transaction.execute('LOCK TABLE "seat" IN EXCLUSIVE MODE');
+}
+
+export async function openStaleAbsence(
+  code: string,
+  seatIndex: number,
+  since: Date,
+): Promise<void> {
+  await testSql()`
+    INSERT INTO seat_absence (game_code, seat_index, since) VALUES (${code}, ${seatIndex}, ${since})`;
+}
 
 export interface StoredRecordRow {
   readonly actorKind: string;
@@ -112,4 +137,33 @@ export async function readGameRow(
   const row = rows[0];
   if (row === undefined) throw new Error(`no game ${code}`);
   return { settings: row.settings, mapSeed: row.map_seed, hostSeat: row.host_seat };
+}
+
+const SIMULATED_CONFLICT_SEQUENCE = 'simulated_conflict_attempt';
+const SIMULATED_CONFLICT_FUNCTION = 'abort_with_simulated_conflict';
+const SIMULATED_CONFLICT_TRIGGER = 'simulated_conflict_at_commit';
+
+export type SimulatedConflictRemoval = () => Promise<void>;
+
+export async function abortCommitsWritingTable(
+  tableName: string,
+  abortedCommits: number,
+): Promise<SimulatedConflictRemoval> {
+  await testSql().unsafe(`CREATE SEQUENCE "${SIMULATED_CONFLICT_SEQUENCE}"`);
+  await testSql().unsafe(`CREATE FUNCTION "${SIMULATED_CONFLICT_FUNCTION}"() RETURNS trigger AS $$
+      BEGIN
+        IF nextval('"${SIMULATED_CONFLICT_SEQUENCE}"') <= ${String(abortedCommits)} THEN
+          RAISE EXCEPTION 'simulated commit conflict' USING ERRCODE = 'serialization_failure';
+        END IF;
+        RETURN NULL;
+      END $$ LANGUAGE plpgsql`);
+  await testSql().unsafe(`CREATE CONSTRAINT TRIGGER "${SIMULATED_CONFLICT_TRIGGER}"
+      AFTER INSERT OR UPDATE OR DELETE ON "${tableName}"
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+      EXECUTE FUNCTION "${SIMULATED_CONFLICT_FUNCTION}"()`);
+  return async () => {
+    await testSql().unsafe(`DROP TRIGGER "${SIMULATED_CONFLICT_TRIGGER}" ON "${tableName}"`);
+    await testSql().unsafe(`DROP FUNCTION "${SIMULATED_CONFLICT_FUNCTION}"()`);
+    await testSql().unsafe(`DROP SEQUENCE "${SIMULATED_CONFLICT_SEQUENCE}"`);
+  };
 }

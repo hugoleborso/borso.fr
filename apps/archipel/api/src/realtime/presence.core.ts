@@ -1,5 +1,6 @@
 import type { SeatIndex, SeatKind } from '@domain/game-settings.types';
 import type { GameStatus } from '@domain/game-state.types';
+import type { SeatAbsence } from '@domain/views/live-message.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 
 export interface OpenConnection {
@@ -12,6 +13,21 @@ export function listConnectedSeats(connections: readonly OpenConnection[]): Seat
     connection.seatIndex === null ? [] : [connection.seatIndex],
   );
   return [...new Set(seats)].toSorted((left, right) => left - right);
+}
+
+export interface OpenAbsence {
+  readonly seatIndex: SeatIndex;
+  readonly since: Date;
+}
+
+export function listUnconnectedAbsences(
+  absences: readonly OpenAbsence[],
+  connections: readonly OpenConnection[],
+): SeatAbsence[] {
+  const connected = listConnectedSeats(connections);
+  return absences
+    .filter((absence) => !connected.includes(absence.seatIndex))
+    .map((absence) => ({ seat: absence.seatIndex, since: absence.since.toISOString() }));
 }
 
 export function countSpectators(connections: readonly OpenConnection[]): number {

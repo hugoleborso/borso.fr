@@ -226,7 +226,7 @@ export class SharedStack extends Stack {
     identity.dkimRecords.forEach((record, index) => {
       new CnameRecord(this, `ArchipelMailDkim${String(index)}`, {
         zone,
-        recordName: record.name,
+        recordName: `${record.name}.`,
         domainName: record.value,
       });
     });

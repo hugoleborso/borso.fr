@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  abortCommitsWritingTable,
   countRecords,
   lowerPointTarget,
+  moveSnapshotOffRevision,
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -24,9 +26,22 @@ import {
 } from '../../../test/game-utils';
 import { z } from 'zod';
 import type { Action } from '@domain/action.types';
-import { BOT_THINK_MILLISECONDS } from './due-work.core';
+import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
+import { MAXIMUM_SEATS } from '../games/games.service';
 import { pickIndexAtRandom } from './random-outcome.adapter';
 import { usePickIndex } from './random-outcome.setup';
+import { reportGameFailure } from '../helpers/observability/error-reporting.adapter';
+import { buildSocketReply } from '../realtime/socket.service';
+import {
+  BOT_THINK_MILLISECONDS,
+  StalledGameError,
+  STALL_THRESHOLD_MILLISECONDS,
+} from './due-work.core';
+
+vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  reportGameFailure: vi.fn(),
+}));
 
 const SETUP_ACTIONS_FOR_TWO_SEATS = 8;
 const START_MOMENT = new Date('2026-12-20T10:00:00.000Z');
@@ -36,6 +51,16 @@ const CONCURRENT_WAKES = 3;
 const BOT_GAME_STEPS = 200;
 const BOT_SEAT = 1;
 const handSchema = z.record(z.string(), z.number());
+const conflictFieldsSchema = z.looseObject({
+  'http.route': z.literal('/api/games/:code/actions'),
+  conflict_retries: z.number().optional(),
+  conflict_retries_exhausted: z.boolean().optional(),
+});
+const productEventSchema = z.object({
+  event: z.string(),
+  mode: z.string(),
+  expansions: z.array(z.string()),
+});
 
 interface StartedGame {
   readonly code: string;
@@ -49,6 +74,27 @@ async function startTwoSeatGame(settings: Record<string, unknown> = {}): Promise
   const tokens = [readSeatToken(hosted), readSeatToken(joined)] as const;
   const started = await startTheGame(hosted.code, tokens[0]);
   return { code: hosted.code, tokens, started };
+}
+
+async function playWhileCommitsAbort(
+  abortedCommits: number,
+): Promise<{ readonly status: number; readonly fields: z.infer<typeof conflictFieldsSchema> }> {
+  const game = await startTwoSeatGame();
+  const { token, view } = await readActingSeat(game);
+  const write = vi.spyOn(process.stdout, 'write');
+  const removeSimulatedConflict = await abortCommitsWritingTable('game_action', abortedCommits);
+  try {
+    const response = await play(game.code, token, firstLegalAction(view.view), view.view.revision);
+    const fields = write.mock.calls.flatMap(([line]) => {
+      const actionEvent = conflictFieldsSchema.safeParse(JSON.parse(String(line)));
+      return actionEvent.success ? [actionEvent.data] : [];
+    });
+    if (fields[0] === undefined) throw new Error('no wide event for the action');
+    return { status: response.status, fields: fields[0] };
+  } finally {
+    write.mockRestore();
+    await removeSimulatedConflict();
+  }
 }
 
 async function readActingSeat(game: StartedGame): Promise<{ token: string; view: GameSnapshot }> {
@@ -102,6 +148,7 @@ describe('play controller (back-e2e)', () => {
   afterEach(() => {
     usePickIndex(pickIndexAtRandom);
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('starts the game for the host only, with the first seat drawn by the server', async () => {
@@ -307,6 +354,92 @@ describe('play controller (back-e2e)', () => {
       'seat',
     ]);
     expect(answered.log.at(-2)?.action).toMatchObject({ type: 'seat-resumed' });
+  });
+
+  it('records the six analytics events of a game, each with its mode and expansions', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const write = vi.spyOn(process.stdout, 'write');
+    const hosted = await hostAGame({
+      settings: { ...CLASSIC_SETTINGS, turnTimerSeconds: TURN_TIMER_SECONDS },
+    });
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    await lowerPointTarget(hosted.code, 2);
+    const game: StartedGame = {
+      code: hosted.code,
+      tokens: [readSeatToken(hosted), readSeatToken(joined)],
+      started: await startTheGame(hosted.code, readSeatToken(hosted)),
+    };
+    const acting = await readActingSeat(game);
+    vi.setSystemTime(START_MOMENT.getTime() + (TURN_TIMER_SECONDS + 1) * MILLISECONDS_PER_SECOND);
+    await advance(game.code, 1, acting.token);
+    await request('POST', `/api/games/${game.code}/resume`, { token: acting.token });
+    await playSetup(game);
+    const events = write.mock.calls.flatMap(([line]) => {
+      const productEvent = productEventSchema.safeParse(JSON.parse(String(line)));
+      return productEvent.success ? [productEvent.data] : [];
+    });
+    expect(events.map((event) => event.event)).toStrictEqual([
+      'game_created',
+      'seat_claimed',
+      'game_started',
+      'seat_taken_over_by_bot',
+      'seat_resumed',
+      'game_finished',
+    ]);
+    expect(
+      new Set(events.map((event) => `${event.mode} ${event.expansions.join()}`)),
+    ).toStrictEqual(new Set(['classic ']));
+  });
+
+  it('reports a StalledGameError once a wake comes more than 60 s after a due deadline while a human is connected', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    vi.mocked(reportGameFailure).mockClear();
+    const game = await startTwoSeatGame({ turnTimerSeconds: TURN_TIMER_SECONDS });
+    await buildSocketReply({
+      requestContext: { connectionId: 'host', routeKey: '$connect' },
+      queryStringParameters: { code: game.code, token: game.tokens[0] },
+    });
+    const dueAt = START_MOMENT.getTime() + TURN_TIMER_SECONDS * MILLISECONDS_PER_SECOND;
+    vi.setSystemTime(dueAt + STALL_THRESHOLD_MILLISECONDS);
+    await readGameView(game.code);
+    expect(reportGameFailure).not.toHaveBeenCalled();
+    vi.setSystemTime(dueAt + STALL_THRESHOLD_MILLISECONDS + MILLISECONDS_PER_SECOND);
+    await readGameView(game.code);
+    await advance(game.code, 1, game.tokens[0]);
+    expect(
+      vi
+        .mocked(reportGameFailure)
+        .mock.calls.map(([failure, scope]) => [failure instanceof StalledGameError, scope]),
+    ).toStrictEqual([
+      [true, { gameCode: game.code, revision: 1 }],
+      [true, { gameCode: game.code, revision: 1 }],
+    ]);
+  });
+
+  it('counts the conflict retries of a write in its wide event', async () => {
+    const retried = await playWhileCommitsAbort(CONFLICTED_WRITE_MAX_ATTEMPTS + 1);
+    expect(retried.status).toBe(200);
+    expect(retried.fields.conflict_retries).toBe(1);
+    expect(retried.fields.conflict_retries_exhausted).toBeUndefined();
+  });
+
+  it('marks a write whose conflicts ran past the retry budget, so an alert can read it', async () => {
+    const exhausted = await playWhileCommitsAbort(
+      CONFLICTED_WRITE_MAX_ATTEMPTS * (MAXIMUM_SEATS - 1 + 1),
+    );
+    expect(exhausted.status).toBe(500);
+    expect(exhausted.fields.conflict_retries).toBe(MAXIMUM_SEATS - 1);
+    expect(exhausted.fields.conflict_retries_exhausted).toBe(true);
+  });
+
+  it('answers the same from the stored snapshot as from the log it was reduced from', async () => {
+    const game = await startTwoSeatGame();
+    await playSetup(game);
+    const fromSnapshot = await readGameView(game.code, game.tokens[0]);
+    await moveSnapshotOffRevision(game.code);
+    expect(await readGameView(game.code, game.tokens[0])).toStrictEqual(fromSnapshot);
   });
 
   it('has a bot answer a trade offered to it', async () => {

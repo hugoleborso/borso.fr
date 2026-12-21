@@ -29,3 +29,10 @@ Held by: `socket.service.test.ts` › hands the host to the oldest connected hum
 - An absence opens when the last connection of a seat in a live game closes, and ends when
   the seat connects again.
 Held by: `socket.service.test.ts` › opens an absence when the last connection of a seat in a live game closes, and ends it on return
+
+- A disconnect that overlaps the same seat's reconnect never leaves the connected seat absent.
+Held by: `socket.service.test.ts` › keeps a seat present when its old socket closes while its new one opens
+
+- A seat counts as absent only while it has no open connection, so a connected seat is never
+  taken over.
+Held by: `socket.service.test.ts` › never takes over a connected seat, whatever absence is still open for it

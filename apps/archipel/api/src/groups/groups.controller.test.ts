@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { Browser, joinAs, readRefusal } from '../../../test/account-utils';
-import { truncateAllTables } from '../../../test/database-utils';
+import { runWithWritesToTableHeld, truncateAllTables } from '../../../test/database-utils';
 import { request } from '../../../test/game-utils';
 import {
   finishTwoSeatGame,
@@ -68,6 +68,30 @@ describe('groups controller (back-e2e)', () => {
     const [listed] = await readGroupList(bob);
     expect(listed?.id).toBe(group.id);
     expect((await readHistoryPage(bob)).games[0]?.groupId).toBe(group.id);
+  });
+
+  it('keeps one group per table, so a second group asked from the same game answers the first', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const finished = await finishTwoSeatGame(ada, bob);
+    const first = await createGroupFromGame(ada, finished.code);
+    const second = await createGroupFromGame(bob, finished.code);
+    expect(second.id).toBe(first.id);
+    expect((await readGroupList(ada)).map((group) => group.id)).toStrictEqual([first.id]);
+  });
+
+  it('keeps one group per table when two players ask for it at the same moment', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const finished = await finishTwoSeatGame(ada, bob);
+    const groups = await runWithWritesToTableHeld(
+      'game',
+      2,
+      async () =>
+        await Promise.all(
+          [ada, bob].map(async (player) => await createGroupFromGame(player, finished.code)),
+        ),
+    );
+    expect(new Set(groups.map((group) => group.id)).size).toBe(1);
+    expect(await readGroupList(bob)).toHaveLength(1);
   });
 
   it('creates a group from scratch with its creator alone', async () => {
