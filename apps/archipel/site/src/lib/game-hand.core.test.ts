@@ -65,6 +65,10 @@ function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
   };
 }
 
+function makeOwnOffer(id: number, from: number, give: TradeOffer['give']): TradeOffer {
+  return { id, from, give, receive: { ore: 1 }, recipients: [1], answers: [], expiresAt: null };
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('projectHandCards', () => {
   it('shows each resource with its count, what is lifted and the best rate on the own turn', () => {
@@ -86,6 +90,34 @@ describe('projectHandCards', () => {
     expect(cards.filter((card) => card.card !== served).map((card) => card.rate)).toEqual([
       4, 4, 4, 4,
     ]);
+  });
+
+  it('leaves the cards of the own open offers out of the counts while they are open', () => {
+    const view = withHand(
+      { hand: { wood: 3, brick: 1, wheat: 2 } },
+      {
+        phase: 'main',
+        turn: TURN,
+        trades: [
+          makeOwnOffer(1, 0, { wood: 1 }),
+          makeOwnOffer(2, 0, { wood: 1, brick: 2 }),
+          makeOwnOffer(3, 1, { wheat: 2 }),
+        ],
+      },
+    );
+    const counts = projectHandCards(view, EMPTY_DRAFT).map((card) => [card.card, card.count]);
+    expect(counts).toEqual([
+      ['wood', 1],
+      ['brick', 0],
+      ['wheat', 2],
+      ['wool', 0],
+      ['ore', 0],
+    ]);
+    const watching = makeFixtureView(
+      { trades: [makeOwnOffer(1, 0, { wood: 1 })] },
+      { kind: 'spectator' },
+    );
+    expect(projectHandCards(watching, EMPTY_DRAFT).every((card) => card.count === 0)).toBe(true);
   });
 
   it('shows the rates before the roll of the own turn and hides them on another seat turn', () => {
@@ -361,6 +393,14 @@ describe('projectHandCards with the city expansion', () => {
   });
 });
 
+const DEFENDER_AT_FOUR = {
+  vertex: 4,
+  seat: 0,
+  level: 'basic',
+  isActive: false,
+  hasActedThisTurn: false,
+} as const;
+
 describe('previewPlacement', () => {
   const view = makeFixtureView({
     buildings: [{ vertex: 3, seat: 0, kind: 'settlement' }],
@@ -372,6 +412,31 @@ describe('previewPlacement', () => {
     expect(settled.buildings).toContainEqual({ vertex: 9, seat: 0, kind: 'settlement' });
     expect([settled.legalActions, settled.harvestHints]).toEqual([[], []]);
     expect(previewPlacement(view, { type: 'place-road', edge: 4 }).roads).toEqual([
+      { edge: 4, seat: 0 },
+    ]);
+  });
+
+  it('draws no waiting piece on a spot another seat took meanwhile, so two pieces never share a spot', () => {
+    const taken = makeFixtureView({
+      buildings: [{ vertex: 9, seat: 1, kind: 'settlement' }],
+      roads: [{ edge: 3, seat: 1 }],
+      sea: { ...SEA, ships: [{ edge: 7, seat: 1 }] },
+      cities: { ...cities, defenders: [{ ...DEFENDER_AT_FOUR, seat: 1 }] },
+    });
+    expect(previewPlacement(taken, { type: 'place-road', edge: 3 }).roads).toEqual([
+      { edge: 3, seat: 1 },
+    ]);
+    expect(previewPlacement(taken, { type: 'place-settlement', vertex: 9 }).buildings).toEqual([
+      { vertex: 9, seat: 1, kind: 'settlement' },
+    ]);
+    expect(previewPlacement(taken, { type: 'place-ship', edge: 7 }).sea?.ships).toEqual([
+      { edge: 7, seat: 1 },
+    ]);
+    expect(
+      previewPlacement(taken, { type: 'build-defender', vertex: 4 }).cities?.defenders,
+    ).toEqual([{ ...DEFENDER_AT_FOUR, seat: 1 }]);
+    expect(previewPlacement(taken, { type: 'place-road', edge: 4 }).roads).toEqual([
+      { edge: 3, seat: 1 },
       { edge: 4, seat: 0 },
     ]);
   });

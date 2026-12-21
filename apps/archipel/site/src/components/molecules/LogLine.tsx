@@ -4,6 +4,7 @@ import { CardFace } from '@site/components/atoms/CardFace';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { selectCardConcept } from '@site/lib/game-hand.core';
 import { listShownCards, type LogPart } from '@site/lib/log-entries.core';
+import { shortenNickname } from '@site/lib/nickname.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { DiceFaces } from './DiceFaces';
 
@@ -21,15 +22,15 @@ interface LogLineProps {
   readonly isCompact?: boolean;
 }
 
-function renderSeatName(seat: LogSeat | null) {
+function renderSeatName(seat: LogSeat | null, isWhole = false) {
   if (seat === null) return null;
   return (
-    <span className="inline-flex min-w-0 items-center gap-1">
+    <span className={clsx('inline-flex items-center gap-1', isWhole ? 'shrink-0' : 'min-w-0')}>
       <span
         className="border-piece-outline inline-block h-2.5 w-2.5 shrink-0 rounded-full border"
         style={{ backgroundColor: paintPlayerColour(seat.colour).body }}
       />
-      <span className="truncate">{seat.name}</span>
+      <span className={isWhole ? undefined : 'truncate'}>{shortenNickname(seat.name)}</span>
     </span>
   );
 }
@@ -43,12 +44,12 @@ function renderPart(part: LogPart, seatOf: LogLineProps['seatOf']) {
   if (part.kind === 'gain') {
     return (
       <span
-        className={clsx('inline-flex min-w-0 items-center gap-1', {
+        className={clsx('inline-flex shrink-0 items-center gap-1 whitespace-nowrap', {
           'border-parchment-edge ml-1 border-l pl-2': part.seat !== null,
         })}
         data-testid="log-gain"
       >
-        {part.seat === null ? null : renderSeatName(seatOf(part.seat))}
+        {part.seat === null ? null : renderSeatName(seatOf(part.seat), true)}
         {part.cards.map((gained) => (
           <span key={gained.card} className="inline-flex shrink-0 items-center gap-0.5">
             <CardFace colour={gained.card} className="h-5 w-4">
@@ -87,7 +88,7 @@ export function LogLine({
     <span
       className={clsx(
         'flex min-w-0 items-center gap-1.5',
-        isCompact ? 'text-sm' : 'rounded-card px-2 py-1.5 text-base',
+        isCompact ? 'flex-wrap gap-y-0.5 text-sm' : 'rounded-card px-2 py-1.5 text-base',
         { 'bg-no/15': isRefusal && !isCompact },
         { 'bg-paper-row/60': !isRefusal && !isCompact },
       )}

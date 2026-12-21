@@ -117,6 +117,7 @@
     "accept": "Accepter l'échange",
     "refuse": "Refuser l'échange",
     "bank": "Échanger avec la banque",
+    "bankAtRate": "Échanger à {{rate}} contre 1",
     "send": "Proposer aux joueurs",
     "withdraw": "Retirer l'offre",
     "counter": "Envoyer la contre-offre",
@@ -176,7 +177,30 @@
     "defender": "En pause, un défenseur agit",
     "roll-decisions": "En pause, décisions après le lancer"
   },
+  "plan": {
+    "tile": "{{build}}, à préparer"
+  },
   "progress": {
     "title": "Cartes progrès"
+  },
+  "sheet": {
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "cards_one": "{{count}} carte en main",
+    "cards_other": "{{count}} cartes en main",
+    "developmentCards_one": "{{count}} carte de développement",
+    "developmentCards_other": "{{count}} cartes de développement",
+    "roadLength_one": "Route la plus longue, {{count}} tronçon",
+    "roadLength_other": "Route la plus longue, {{count}} tronçons",
+    "knights_one": "{{count}} chevalier joué",
+    "knights_other": "{{count}} chevaliers joués",
+    "settlements_one": "{{count}} colonie en réserve",
+    "settlements_other": "{{count}} colonies en réserve",
+    "cities_one": "{{count}} ville en réserve",
+    "cities_other": "{{count}} villes en réserve",
+    "roads_one": "{{count}} route en réserve",
+    "roads_other": "{{count}} routes en réserve",
+    "connected": "Connecté",
+    "disconnected": "Déconnecté"
   }
 }

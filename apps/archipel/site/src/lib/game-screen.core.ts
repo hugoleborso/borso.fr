@@ -4,11 +4,12 @@ import type { BotLevel, PlayerColour, SeatIndex } from '@domain/game-settings.ty
 import type {
   ClassicDecision,
   PendingDecision,
+  SeatController,
   Supply,
   TradeOffer,
 } from '@domain/game-state.types';
+import { TAKEOVER_BOT_PROFILE } from '@domain/rules/deadline.core';
 import type { SeatView } from '@domain/views/seat-view.types';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import type { GameCache } from './game-cache.core';
 
 export type AnswerMark = 'accept' | 'refuse' | 'counter' | 'waiting';
@@ -32,6 +33,7 @@ export interface PanelState {
   readonly isConnected: boolean;
   readonly isTakenOver: boolean;
   readonly hasVotedDone: boolean;
+  readonly isMovingBlocker: boolean;
 }
 
 export interface VoteTally {
@@ -84,9 +86,20 @@ function isAwaitedBy(pending: readonly PendingDecision[], seat: SeatIndex): bool
   return pending.some((decision) => 'seat' in decision && decision.seat === seat);
 }
 
+function readTakeoverLevel(controller: SeatController): BotLevel | null {
+  return controller.kind === 'taken-over' ? TAKEOVER_BOT_PROFILE.level : null;
+}
+
+export function selectBlockerMover(view: SeatView): SeatIndex | null {
+  const { rush } = view;
+  if (rush?.clock.kind !== 'paused' || rush.clock.reason !== 'seven') return null;
+  return rush.nextBlockerMover;
+}
+
 export function projectPanels(cache: GameCache): PanelState[] {
   const { view, table } = cache;
   const active = selectActiveSeat(view);
+  const blockerMover = selectBlockerMover(view);
   const ownOffer = selectOwnOffer(view);
   return view.seats.map((seat) => {
     const entry = table.find((candidate) => candidate.seat === seat.seat);
@@ -94,7 +107,7 @@ export function projectPanels(cache: GameCache): PanelState[] {
       seat: seat.seat,
       nickname: entry?.nickname ?? '',
       colour: entry?.colour ?? 'red',
-      botLevel: entry?.bot?.level ?? null,
+      botLevel: entry?.bot?.level ?? readTakeoverLevel(seat.controller),
       points: seat.publicVictoryPoints,
       handCount: seat.handCount,
       developmentCardCount: seat.developmentCardCount,
@@ -112,6 +125,7 @@ export function projectPanels(cache: GameCache): PanelState[] {
       isConnected: cache.connectedSeats.includes(seat.seat) || entry?.kind === 'bot',
       isTakenOver: seat.controller.kind === 'taken-over',
       hasVotedDone: view.rush?.votedDone.includes(seat.seat) === true,
+      isMovingBlocker: seat.seat === blockerMover,
     };
   });
 }
@@ -274,22 +288,6 @@ export function selectStealDecision(
 ): Extract<OwnDecision, { kind: 'steal' }> | null {
   const decision = selectOwnDecision(view);
   return decision?.kind === 'steal' ? decision : null;
-}
-
-const ANSWER_ICONS: Readonly<Record<AnswerMark, IconConcept>> = {
-  accept: 'marker.accept',
-  refuse: 'marker.refuse',
-  counter: 'action.offer-trade',
-  waiting: 'ui.waiting',
-};
-
-export function selectPanelStatusIcon(panel: PanelState): IconConcept | null {
-  if (panel.answer !== null) return ANSWER_ICONS[panel.answer];
-  if (panel.isTakenOver) return 'marker.bot';
-  if (!panel.isConnected) return 'ui.disconnected';
-  if (panel.hasVotedDone) return 'action.vote-done';
-  if (panel.isActive || panel.isAwaited) return 'marker.clock';
-  return null;
 }
 
 const PANELS_PER_ROW = 3;

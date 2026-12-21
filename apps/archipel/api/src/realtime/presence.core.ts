@@ -1,3 +1,4 @@
+import type { ActionRecord } from '@domain/action.types';
 import type { SeatIndex, SeatKind } from '@domain/game-settings.types';
 import type { GameStatus } from '@domain/game-state.types';
 import type { SeatAbsence } from '@domain/views/live-message.types';
@@ -74,4 +75,9 @@ export function selectNextHost(
         left.claimedAt.getTime() - right.claimedAt.getTime() || left.seatIndex - right.seatIndex,
     )[0];
   return heir?.seatIndex ?? null;
+}
+
+export function selectAbsentTakeover(record: ActionRecord | undefined): SeatIndex | null {
+  const action = record?.action;
+  return action?.type === 'seat-taken-over' && action.reason === 'absent' ? action.seat : null;
 }

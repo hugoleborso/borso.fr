@@ -43,7 +43,7 @@ export function answerByCount(offer: TradeOffer): TradeAnswer['kind'] {
   return countCards(offer.give) >= countCards(offer.receive) ? 'accept' : 'refuse';
 }
 
-function isNearTarget(view: SeatView, offer: TradeOffer): boolean {
+export function isNearTarget(view: SeatView, offer: TradeOffer): boolean {
   const proposer = view.seats.find((current) => current.seat === offer.from);
   const points = proposer?.publicVictoryPoints ?? 0;
   return points + POINTS_FROM_TARGET_NEVER_HELPED >= view.settings.pointTarget;
@@ -54,7 +54,6 @@ export function answerByValue(
   offer: TradeOffer,
   style: BotStyle,
 ): TradeAnswer['kind'] {
-  if (isNearTarget(view, offer)) return 'refuse';
   const weights = STYLE_WEIGHTS[style];
   const position = readPosition(view);
   const traded = projectAction(

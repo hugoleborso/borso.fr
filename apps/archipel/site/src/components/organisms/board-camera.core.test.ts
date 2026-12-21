@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   applyGestureStep,
   clampCamera,
+  CORNER_KEEP_OUT_PIXELS,
   EMPTY_GESTURE,
   frameLegibly,
   frameWholeBoard,
   LEGIBLE_PIXELS_PER_UNIT,
   MAXIMUM_ZOOM,
+  measureCornerKeepOut,
   measureSlack,
   OVERLAY_REACH_PIXELS,
   movePointer,
@@ -185,5 +187,43 @@ describe('applyGestureStep', () => {
     });
     expect(pinched.zoom).toBe(2);
     expect(pinched.centre.x).toBeCloseTo(1.5, PRECISION);
+  });
+});
+
+describe('measureCornerKeepOut', () => {
+  it('names in board units the corner of the resting view the action button covers', () => {
+    const zone = measureCornerKeepOut(BOUNDS, { x: 2, y: 1 }, VIEWPORT);
+    const unitsPerPixel = BOUNDS.width / VIEWPORT.width;
+    const width = CORNER_KEEP_OUT_PIXELS.width * unitsPerPixel;
+    const height = CORNER_KEEP_OUT_PIXELS.height * unitsPerPixel;
+    expect(zone.width).toBeCloseTo(width, PRECISION);
+    expect(zone.height).toBeCloseTo(height, PRECISION);
+    expect(zone.centre.x).toBeCloseTo(BOUNDS.width - width / 2, PRECISION);
+    expect(zone.centre.y).toBeCloseTo(BOUNDS.height - height / 2, PRECISION);
+  });
+
+  it('reaches into the blank band under a board narrower than its frame', () => {
+    const tall = { ...VIEWPORT, left: 30, top: 50, height: 400 };
+    const zone = measureCornerKeepOut(BOUNDS, { x: 2, y: 1 }, tall);
+    const height = CORNER_KEEP_OUT_PIXELS.height / 100;
+    expect(zone.centre.x).toBeCloseTo(4 - CORNER_KEEP_OUT_PIXELS.width / 100 / 2, PRECISION);
+    expect(zone.centre.y).toBeCloseTo(3 - height / 2, PRECISION);
+  });
+
+  it('reaches into the blank band beside a board shorter than its frame', () => {
+    const wide = { ...VIEWPORT, width: 600 };
+    const zone = measureCornerKeepOut(BOUNDS, { x: 2, y: 1 }, wide);
+    expect(zone.centre.x).toBeCloseTo(5 - CORNER_KEEP_OUT_PIXELS.width / 100 / 2, PRECISION);
+    expect(zone.centre.y).toBeCloseTo(2 - CORNER_KEEP_OUT_PIXELS.height / 100 / 2, PRECISION);
+  });
+
+  it('follows the resting view of a board zoomed in for legibility', () => {
+    const small = { left: 0, top: 0, width: 80, height: 40 };
+    const zone = measureCornerKeepOut(BOUNDS, { x: 0, y: 0 }, small);
+    const rest = readVisibleBox(frameLegibly(BOUNDS, { x: 0, y: 0 }, small), BOUNDS);
+    const unitsPerPixel = rest.width / small.width;
+    expect(zone.width).toBeCloseTo(CORNER_KEEP_OUT_PIXELS.width * unitsPerPixel, PRECISION);
+    expect(zone.centre.x + zone.width / 2).toBeCloseTo(rest.left + rest.width, PRECISION);
+    expect(zone.centre.y + zone.height / 2).toBeCloseTo(rest.top + rest.height, PRECISION);
   });
 });

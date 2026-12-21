@@ -34,6 +34,7 @@ describe('receiveAnswer', () => {
     expect(receiveAnswer(undefined, makeAnswer(1))).toMatchObject({
       connectedSeats: [0, 3],
       absences: [],
+      reactions: [],
     });
   });
 
@@ -47,9 +48,12 @@ describe('receiveAnswer', () => {
     expect(receiveAnswer(CACHE, makeAnswer(CACHE.view.revision - 1))).toBe(CACHE);
   });
 
-  it('keeps the spectator count the answer does not carry', () => {
-    const watched = { ...CACHE, spectatorCount: 3 };
-    expect(receiveAnswer(watched, makeAnswer(CACHE.view.revision + 1)).spectatorCount).toBe(3);
+  it('keeps the spectator count and the reactions heard, which the answer does not carry', () => {
+    const reactions = [{ id: 1, from: 2, reaction: 'cheer', target: null }] as const;
+    const watched = { ...CACHE, spectatorCount: 3, reactions };
+    const next = receiveAnswer(watched, makeAnswer(CACHE.view.revision + 1));
+    expect(next.spectatorCount).toBe(3);
+    expect(next.reactions).toBe(reactions);
   });
 });
 
@@ -105,9 +109,23 @@ describe('receiveLiveMessage', () => {
       hostSeat: 1,
     });
     expect(receiveLiveMessage(CACHE, { kind: 'rematch', code: 'QW3RT' }).rematchCode).toBe('QW3RT');
-    expect(
-      receiveLiveMessage(CACHE, { kind: 'reaction', from: 1, reaction: 'cheer', target: null }),
-    ).toBe(CACHE);
+    const heard = receiveLiveMessage(CACHE, {
+      kind: 'reaction',
+      from: 1,
+      reaction: 'cheer',
+      target: null,
+    });
+    const twice = receiveLiveMessage(heard, {
+      kind: 'reaction',
+      from: null,
+      reaction: 'wow',
+      target: 2,
+    });
+    expect(twice.reactions).toEqual([
+      { id: 2, from: null, reaction: 'wow', target: 2 },
+      { id: 1, from: 1, reaction: 'cheer', target: null },
+    ]);
+    expect(twice.view).toBe(CACHE.view);
   });
 });
 

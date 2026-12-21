@@ -1,8 +1,10 @@
+import type { ActionRecord } from '@domain/action.types';
 import { describe, expect, it } from 'vitest';
 import {
   countSpectators,
   listConnectedSeats,
   listUnconnectedAbsences,
+  selectAbsentTakeover,
   selectConnectionViewer,
   selectLeavingSeat,
   selectNextHost,
@@ -96,5 +98,28 @@ describe('selectNextHost', () => {
     expect(selectNextHost(TABLE, null, [{ seatIndex: 3 }])).toBeNull();
     expect(selectNextHost(TABLE, 0, [{ seatIndex: 0 }, { seatIndex: 3 }])).toBeNull();
     expect(selectNextHost(TABLE, 0, [{ seatIndex: 1 }, { seatIndex: null }])).toBeNull();
+  });
+});
+
+describe('selectAbsentTakeover', () => {
+  const occurredAt = '2026-12-20T10:00:00.000Z';
+  const recordOf = (action: ActionRecord['action']): ActionRecord => ({
+    revision: 4,
+    actor: { kind: 'clock' },
+    action,
+    outcome: null,
+    at: occurredAt,
+    revisionSeen: 3,
+  });
+
+  it('names the seat a bot took over for absence, and nothing for a turn timer or another record', () => {
+    expect(
+      selectAbsentTakeover(recordOf({ type: 'seat-taken-over', seat: 2, reason: 'absent' })),
+    ).toBe(2);
+    expect(
+      selectAbsentTakeover(recordOf({ type: 'seat-taken-over', seat: 2, reason: 'turn-timer' })),
+    ).toBeNull();
+    expect(selectAbsentTakeover(recordOf({ type: 'seat-resumed', seat: 2 }))).toBeNull();
+    expect(selectAbsentTakeover(undefined)).toBeNull();
   });
 });

@@ -117,6 +117,7 @@
     "accept": "Accept the trade",
     "refuse": "Refuse the trade",
     "bank": "Trade with the bank",
+    "bankAtRate": "Trade at {{rate}} for 1",
     "send": "Offer to the players",
     "withdraw": "Withdraw the offer",
     "counter": "Send the counter-offer",
@@ -176,7 +177,30 @@
     "defender": "Paused, a defender acts",
     "roll-decisions": "Paused, decisions after the roll"
   },
+  "plan": {
+    "tile": "{{build}}, to plan"
+  },
   "progress": {
     "title": "Progress cards"
+  },
+  "sheet": {
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "cards_one": "{{count}} card in hand",
+    "cards_other": "{{count}} cards in hand",
+    "developmentCards_one": "{{count}} development card",
+    "developmentCards_other": "{{count}} development cards",
+    "roadLength_one": "Longest road, {{count}} segment",
+    "roadLength_other": "Longest road, {{count}} segments",
+    "knights_one": "{{count}} knight played",
+    "knights_other": "{{count}} knights played",
+    "settlements_one": "{{count}} settlement left",
+    "settlements_other": "{{count}} settlements left",
+    "cities_one": "{{count}} city left",
+    "cities_other": "{{count}} cities left",
+    "roads_one": "{{count}} road left",
+    "roads_other": "{{count}} roads left",
+    "connected": "Connected",
+    "disconnected": "Disconnected"
   }
 }

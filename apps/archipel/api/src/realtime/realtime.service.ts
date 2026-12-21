@@ -16,6 +16,7 @@ import {
   countSpectators,
   listConnectedSeats,
   listUnconnectedAbsences,
+  selectAbsentTakeover,
   selectConnectionViewer,
   selectLeavingSeat,
   selectNextHost,
@@ -50,10 +51,45 @@ export async function leaveConnection(connectionId: string, now: Date): Promise<
     const stillOpen = await listOpenConnections(executor, closed.gameCode);
     const leavingSeat = selectLeavingSeat(table.status, closed.seatIndex, stillOpen);
     if (leavingSeat !== null) await openAbsence(executor, closed.gameCode, leavingSeat, now);
-    const heir = selectNextHost(table, closed.seatIndex, stillOpen);
-    if (heir !== null) await moveHost(executor, closed.gameCode, table.hostSeat, heir);
     return closed.gameCode;
   });
+}
+
+async function didHandOverHostOfTakenOverSeat(
+  executor: DatabaseExecutor,
+  gameCode: string,
+  record: ActionRecord | undefined,
+): Promise<boolean> {
+  const takenOver = selectAbsentTakeover(record);
+  const table = takenOver === null ? null : await findTableFacts(executor, gameCode);
+  if (table === null) return false;
+  const heir = selectNextHost(table, takenOver, await listOpenConnections(executor, gameCode));
+  if (heir === null) return false;
+  await moveHost(executor, gameCode, table.hostSeat, heir);
+  return true;
+}
+
+export interface HostHandover {
+  readonly onApplied: (
+    executor: DatabaseExecutor,
+    applied: { readonly loaded: { readonly records: readonly ActionRecord[] } },
+  ) => Promise<void>;
+  readonly announce: () => Promise<void>;
+}
+
+export function watchHostHandover(gameCode: string): HostHandover {
+  const handovers: boolean[] = [];
+  return {
+    onApplied: async (executor, applied) => {
+      handovers.push(
+        await didHandOverHostOfTakenOverSeat(executor, gameCode, applied.loaded.records.at(-1)),
+      );
+    },
+    announce: async () => {
+      const hasMovedHost = handovers.includes(true);
+      if (hasMovedHost) await broadcastPresence(gameCode);
+    },
+  };
 }
 
 export async function enterConnection(connection: ConnectionToRemember): Promise<void> {

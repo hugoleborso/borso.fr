@@ -14,6 +14,7 @@ import {
 import {
   answerByCount,
   answerByValue,
+  isNearTarget,
   proposeOneOffer,
   selectListedAnswer,
   settleOwnOffers,
@@ -91,9 +92,9 @@ function answerOwnDecision(view: SeatView, policy: BotPolicy, draw: RandomDraw):
 
 function answerAwaitingOffer(view: SeatView, policy: BotPolicy): Action | null {
   const offer = listOffersAwaitingOwnAnswer(view)[0];
-  return offer === undefined
-    ? null
-    : selectListedAnswer(view, offer, policy.answerOffer(view, offer));
+  if (offer === undefined) return null;
+  const answer = isNearTarget(view, offer) ? 'refuse' : policy.answerOffer(view, offer);
+  return selectListedAnswer(view, offer, answer);
 }
 
 // @FollowsBlueprint core-decision

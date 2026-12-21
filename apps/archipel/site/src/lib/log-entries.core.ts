@@ -10,6 +10,7 @@ import type { DicePair } from '@domain/dice.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import type { RollHarvest } from './game-cache.core';
+import type { RefusedSpot } from './refused-spot.core';
 
 export type LogPart =
   | { readonly kind: 'icon'; readonly concept: IconConcept }
@@ -37,6 +38,7 @@ export type LogSentence =
   | 'play-development-card'
   | 'discard'
   | 'move-blocker'
+  | 'move-pirate'
   | 'steal'
   | 'offer-trade'
   | 'answer-trade'
@@ -82,9 +84,10 @@ export interface RefusalNote {
   readonly id: number;
   readonly seat: SeatIndex | null;
   readonly refusal: Refusal;
+  readonly spot: RefusedSpot | null;
 }
 
-function readActorSeat(record: ActionRecord): SeatIndex | null {
+export function readActorSeat(record: ActionRecord): SeatIndex | null {
   return record.actor.kind === 'clock' ? null : record.actor.seat;
 }
 
@@ -147,7 +150,9 @@ function describeRecord(record: ActionRecord): Described {
         filter: null,
       };
     case 'move-blocker':
-      return { sentence: action.type, parts: [icon('marker.blocker')], filter: null };
+      return action.blocker === 'pirate'
+        ? { sentence: 'move-pirate', parts: [icon('marker.pirate')], filter: null }
+        : { sentence: action.type, parts: [icon('marker.blocker')], filter: null };
     case 'steal':
       return {
         sentence: action.type,

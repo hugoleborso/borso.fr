@@ -14,6 +14,7 @@ import { GameSheets, type OpenSheet } from '@site/components/organisms/GameSheet
 import { HandRow } from '@site/components/organisms/HandRow';
 import { OpponentStrip } from '@site/components/organisms/OpponentStrip';
 import { RushOfferBar } from '@site/components/organisms/rush/RushOfferBar';
+import { listAwayEntries } from '@site/lib/away-entries.core';
 import {
   type BuildChoice,
   type BuildTileState,
@@ -25,14 +26,17 @@ import type { GameCache } from '@site/lib/game-cache.core';
 import * as hand from '@site/lib/game-hand.core';
 import { selectRefusalLabelKey, selectSentenceLabelKey } from '@site/lib/game-labels.core';
 import * as screen from '@site/lib/game-screen.core';
-import { type LogEntry, projectLog, type RefusalNote } from '@site/lib/log-entries.core';
+import { type LogEntry, projectLog } from '@site/lib/log-entries.core';
 import { navigateTo } from '@site/lib/navigation.store';
+import { paintSeat } from '@site/lib/panel-status.core';
+import { useBuildPlanning } from '@site/lib/planned-builds.hook';
 import { usePlayerNames } from '@site/lib/player-name.hook';
 import { usePlayAction, useResumeSeat, useSendReaction } from '@site/lib/queries/game.queries';
 import { useShownReaction } from '@site/lib/reaction.store';
+import { useRefusedSend } from '@site/lib/refused-send.hook';
 import * as rush from '@site/lib/rush-screen.core';
 import * as trade from '@site/lib/trade-draft.core';
-import { paintPlayerColour, type SeatPaint } from '@site/styles/player-colours.utils';
+import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -59,8 +63,9 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const [pending, setPending] = useState<Action | null>(null);
   const [openSeat, setOpenSeat] = useState<SeatIndex | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
-  const [refusals, setRefusals] = useState<readonly RefusalNote[]>([]);
   const [isResumeDismissed, setIsResumeDismissed] = useState(false);
+  const planning = useBuildPlanning(cache.code, view, chosenBuild);
+  const { refusals, send } = useRefusedSend(play, own, view.revision);
 
   const panels = screen.projectPanels(cache);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
@@ -87,10 +92,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const handStack = hand.selectHandStack(view);
   const tradedCards = hand.projectHandCards(view, draft).map((card) => card.card);
 
-  const paintOf = (seat: SeatIndex): SeatPaint | null => {
-    const panel = panels.find((candidate) => candidate.seat === seat);
-    return panel === undefined ? null : paintPlayerColour(panel.colour);
-  };
+  const paintOf = (seat: SeatIndex) => paintSeat(panels, seat);
   const seatOf = (seat: SeatIndex): LogSeat | null => {
     const panel = panels.find((candidate) => candidate.seat === seat);
     return panel === undefined ? null : { name: nameOf(seat), colour: panel.colour };
@@ -102,21 +104,9 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const refusalLabel =
     lastRefusal === null ? '' : translateLog(selectRefusalLabelKey(lastRefusal.refusal));
   const ownPaint = ownPanel === null ? null : paintPlayerColour(ownPanel.colour);
+  const blockerMover = screen.selectBlockerMover(view);
+  const shownView = cities.aimProgressCard(hand.previewPlacement(view, pending), aimedCard);
 
-  const send = (action: Action, onDone?: () => void) => {
-    play.mutate(
-      { action, revisionSeen: view.revision },
-      {
-        onSuccess: ({ refusal }) => {
-          if (refusal === null) {
-            onDone?.();
-            return;
-          }
-          setRefusals((current) => [{ id: current.length + 1, seat: own, refusal }, ...current]);
-        },
-      },
-    );
-  };
   const resetTrade = () => setDraft(trade.EMPTY_DRAFT);
   const dismissResume = () => setIsResumeDismissed(true);
   const sendOnOffer = (compose: (offerId: OfferId) => Action) => {
@@ -126,6 +116,10 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const answerOffer = (kind: 'accept' | 'refuse') =>
     sendOnOffer((offerId) => trade.composeAnswer(offerId, kind));
   const onBoardAction = (action: Action) => {
+    if (planning.isPlanning) {
+      planning.toggle(action);
+      return;
+    }
     const isPlacing = hand.isPlacement(action);
     if (isPlacing) {
       setPending(action);
@@ -178,17 +172,19 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         />
       )}
       <BoardStage
-        view={cities.aimProgressCard(hand.previewPlacement(view, pending), aimedCard)}
+        view={planning.showTargets(shownView)}
         seatColours={screen.listSeatColours(cache)}
         shownTypes={hand.selectShownTypes(view, chosenBuild, aimedCard)}
         lastRoll={screen.selectLastRoll(view)}
         eventDie={cities.selectLastEventDie(view)}
         pause={rush.selectRushPause(view)}
+        blockerMover={blockerMover === null ? null : paintOf(blockerMover)}
         corner={corner}
         clock={clock}
         isSpectating={isSpectating}
         spectatorCount={cache.spectatorCount}
         refusal={lastRefusal === null ? null : { ...lastRefusal, label: refusalLabel }}
+        plans={planning.plans}
         reaction={screen.paintFrom(shownReaction, paintOf)}
         onAction={onBoardAction}
         onCorner={() => {
@@ -245,12 +241,14 @@ export function GameScreen({ cache, token }: GameScreenProps) {
           answers={offer === null ? [] : hand.projectOfferAnswers(offer)}
           buildTiles={projectBuildTiles(view)}
           chosenBuild={chosenBuild}
+          isPlanning={planning.isPlanning}
           setupStep={setup?.current ?? 0}
           ownPoints={screen.countOwnPoints(view)}
           ownCards={screen.countOwnCards(view)}
           ownPaint={ownPaint}
           canSendCounter={trade.isDraftComplete(draft)}
           canTradeWithBank={bankTrade !== null}
+          bankRate={trade.readBankRate(bankTrade)}
           canSendOffer={trade.isDraftComplete(draft)}
           nameOf={nameOf}
           paintOf={paintOf}
@@ -276,6 +274,8 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         developmentCards={hand.projectDevelopmentCards(view)}
         progressCards={cities.projectProgressCards(view)}
         logLines={logLines}
+        reactions={cache.reactions}
+        awayLines={listAwayEntries(cache.log, own)}
         ownPanel={screen.countOwnPanel(ownPanel, view)}
         ownPaint={ownPaint}
         shouldOfferResume={shouldOfferResume}

@@ -92,7 +92,13 @@ function sentenceOf(entry: LogEntry): string {
 describe('LogSheet', () => {
   it('lists every line, then only the dice once that filter is chosen', () => {
     mount(
-      <LogSheet entries={ENTRIES} seatOf={seatOf} sentenceOf={sentenceOf} onDismiss={vi.fn()} />,
+      <LogSheet
+        entries={ENTRIES}
+        reactions={[]}
+        seatOf={seatOf}
+        sentenceOf={sentenceOf}
+        onDismiss={vi.fn()}
+      />,
     );
     expect(document.querySelectorAll('ol li')).toHaveLength(3);
     press(translate('filter.dice'));
@@ -100,10 +106,42 @@ describe('LogSheet', () => {
     expect(getButton(translate('filter.dice')).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('lists the reactions heard on its reactions tab, from a seat or a spectator', () => {
+    mount(
+      <LogSheet
+        entries={ENTRIES}
+        reactions={[
+          { id: 2, from: null, reaction: 'wow', target: 1 },
+          { id: 1, from: 0, reaction: 'cheer', target: null },
+        ]}
+        seatOf={seatOf}
+        sentenceOf={sentenceOf}
+        onDismiss={vi.fn()}
+      />,
+    );
+    press(translate('filter.reactions'));
+    expect(getButton(translate('filter.reactions')).getAttribute('aria-pressed')).toBe('true');
+    const lines = [...document.querySelectorAll('ol li')];
+    expect(lines.map((line) => line.textContent)).toEqual([
+      `Hugo${i18next.t('reaction.wow', { ns: 'game' })}`,
+      `Camille${i18next.t('reaction.cheer', { ns: 'game' })}`,
+    ]);
+    expect(lines[0]?.querySelectorAll('svg')).toHaveLength(2);
+    expect(lines[1]?.querySelectorAll('svg')).toHaveLength(1);
+    press(translate('filter.all'));
+    expect(document.querySelectorAll('ol li')).toHaveLength(3);
+  });
+
   it('closes from its close button', () => {
     const onDismiss = vi.fn();
     mount(
-      <LogSheet entries={ENTRIES} seatOf={seatOf} sentenceOf={sentenceOf} onDismiss={onDismiss} />,
+      <LogSheet
+        entries={ENTRIES}
+        reactions={[]}
+        seatOf={seatOf}
+        sentenceOf={sentenceOf}
+        onDismiss={onDismiss}
+      />,
     );
     press(translate('close'));
     expect(onDismiss).toHaveBeenCalledOnce();

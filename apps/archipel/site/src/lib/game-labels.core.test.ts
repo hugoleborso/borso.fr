@@ -44,6 +44,7 @@ const SENTENCES: readonly LogSentence[] = [
   'play-development-card',
   'discard',
   'move-blocker',
+  'move-pirate',
   'steal',
   'offer-trade',
   'answer-trade',

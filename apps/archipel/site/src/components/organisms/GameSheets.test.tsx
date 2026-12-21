@@ -78,6 +78,8 @@ function sheetProps(
     developmentCards: [],
     progressCards: [],
     logLines: [LINE],
+    reactions: [],
+    awayLines: [LINE],
     ownPanel: PANELS[0] ?? null,
     ownPaint: paintPlayerColour('red'),
     shouldOfferResume: false,

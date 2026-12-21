@@ -5,7 +5,8 @@
     "all": "All",
     "dice": "Dice",
     "trades": "Trades",
-    "builds": "Builds"
+    "builds": "Builds",
+    "reactions": "Reactions"
   },
   "sentence": {
     "roll": "rolled the dice",
@@ -16,6 +17,7 @@
     "play-development-card": "played a Development card",
     "discard": "discarded",
     "move-blocker": "moved the Robber",
+    "move-pirate": "moved the pirate",
     "steal": "stole a card",
     "offer-trade": "offers a trade",
     "answer-trade": "answered a trade",

@@ -18,6 +18,8 @@ import {
   selectPauseLabelKey,
 } from '@site/lib/game-labels.core';
 import { type CornerAction, readCornerAction } from '@site/lib/game-screen.core';
+import type { RefusedSpot } from '@site/lib/refused-spot.core';
+import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import { readCornerTally, selectPauseConcept } from '@site/lib/rush-screen.core';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
@@ -27,6 +29,7 @@ export interface ShownRefusal {
   readonly id: number;
   readonly refusal: Refusal;
   readonly label: string;
+  readonly spot: RefusedSpot | null;
 }
 
 export interface ShownReactionBubble {
@@ -42,11 +45,13 @@ interface BoardStageProps {
   readonly lastRoll: DicePair | null;
   readonly eventDie: EventDieFace | null;
   readonly pause: RushPause | null;
+  readonly blockerMover: SeatPaint | null;
   readonly corner: CornerAction;
   readonly clock: string | null;
   readonly isSpectating: boolean;
   readonly spectatorCount: number;
   readonly refusal: ShownRefusal | null;
+  readonly plans: readonly PlannedBuild[];
   readonly reaction: ShownReactionBubble | null;
   readonly onAction: (action: Action) => void;
   readonly onCorner: () => void;
@@ -90,6 +95,8 @@ export function BoardStage(props: BoardStageProps) {
           onAction={props.onAction}
           seatColours={props.seatColours}
           shownTypes={props.shownTypes}
+          refusal={refusal}
+          plans={props.plans}
         />
       </div>
       <div className="absolute top-2 left-2">
@@ -138,6 +145,11 @@ export function BoardStage(props: BoardStageProps) {
         >
           <GameIcon concept="ui.pause" size={22} />
           <GameIcon concept={selectPauseConcept(pause)} size={22} />
+          {props.blockerMover === null ? null : (
+            <span data-testid="blocker-mover">
+              <ColourDisc fill={props.blockerMover.body} ink={props.blockerMover.ink} size={22} />
+            </span>
+          )}
         </span>
       )}
       {props.isSpectating ? (
@@ -167,7 +179,10 @@ export function BoardStage(props: BoardStageProps) {
           key={`refusal-${refusal.id}`}
         >
           <span
-            className="animate-pop bg-no text-on-dark flex h-16 w-16 items-center justify-center rounded-full"
+            className={clsx(
+              'animate-pop bg-no text-on-dark flex h-16 w-16 items-center justify-center rounded-full',
+              { 'sr-only': refusal.spot !== null },
+            )}
             role="status"
             aria-label={refusal.label}
           >

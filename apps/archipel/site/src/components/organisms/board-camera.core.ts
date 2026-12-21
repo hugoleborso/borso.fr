@@ -1,4 +1,4 @@
-import type { Bounds } from '@site/lib/board/board-layout.core';
+import type { Bounds, TagBox } from '@site/lib/board/board-layout.core';
 import type { Point } from '@site/lib/board/board-geometry.core';
 import { clientToBoard, computeFit, type Viewport } from './board-viewport.core';
 
@@ -17,6 +17,7 @@ export const MAXIMUM_ZOOM = 3;
 const MINIMUM_ZOOM = 1;
 export const LEGIBLE_PIXELS_PER_UNIT = 44;
 export const OVERLAY_REACH_PIXELS = 72;
+export const CORNER_KEEP_OUT_PIXELS = { width: 76, height: 96 } as const;
 const HALF = 2;
 const TAP_SLOP_PIXELS = 8;
 const WHEEL_ZOOM_RATE = 0.002;
@@ -89,6 +90,16 @@ export function readVisibleBox(camera: Camera, bounds: Bounds): Bounds {
     width,
     height,
   };
+}
+
+export function measureCornerKeepOut(bounds: Bounds, focus: Point, viewport: Viewport): TagBox {
+  const rest = readVisibleBox(settleCamera(null, bounds, focus, viewport), bounds);
+  const fit = computeFit(rest, viewport);
+  const right = rest.left + (viewport.width - fit.offsetX) / fit.pixelsPerUnit;
+  const bottom = rest.top + (viewport.height - fit.offsetY) / fit.pixelsPerUnit;
+  const width = CORNER_KEEP_OUT_PIXELS.width / fit.pixelsPerUnit;
+  const height = CORNER_KEEP_OUT_PIXELS.height / fit.pixelsPerUnit;
+  return { centre: { x: right - width / HALF, y: bottom - height / HALF }, width, height };
 }
 
 export interface ZoomRequest {

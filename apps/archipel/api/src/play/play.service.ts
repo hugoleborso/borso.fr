@@ -27,7 +27,12 @@ import {
 } from '../games/games.service';
 import { GameError } from '../helpers/errors/game-error.types';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
-import { broadcastGame, endAbsences, readPresenceOf } from '../realtime/realtime.service';
+import {
+  broadcastGame,
+  endAbsences,
+  readPresenceOf,
+  watchHostHandover,
+} from '../realtime/realtime.service';
 import { type ChosenEntry, drawWithPick, resolveDueEntry } from './bot-driver.core';
 import {
   MAXIMUM_DUE_RECORDS_PER_REQUEST,
@@ -287,7 +292,12 @@ export async function advanceGame(
     ...(await readPresenceOf(code)),
     callerSeat: seat?.seatIndex ?? null,
   };
-  let committed = await commitEntry(code, wakeDueWork(presence, now, false), { revisionSeen, now });
+  const handover = watchHostHandover(code);
+  let committed = await commitEntry(code, wakeDueWork(presence, now, false), {
+    revisionSeen,
+    now,
+    onApplied: handover.onApplied,
+  });
   reportStall(committed.seen, presence, now);
   for (
     let appliedCount = 1;
@@ -299,7 +309,9 @@ export async function advanceGame(
       revisionSeen,
       now,
       previous: committed.loaded,
+      onApplied: handover.onApplied,
     });
   }
+  await handover.announce();
   return await describeGame(committed.loaded, selectViewer(seat));
 }

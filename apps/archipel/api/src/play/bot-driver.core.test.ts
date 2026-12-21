@@ -1,4 +1,5 @@
 import type { SeatController } from '@domain/game-state.types';
+import { TAKEOVER_BOT_PROFILE } from '@domain/rules/deadline.core';
 import { changeSeat, makeMainPhase } from '@domain/rules/game-fixture.test-utils';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,6 @@ import {
   drawWithPick,
   readBotProfile,
   resolveDueEntry,
-  TAKEOVER_BOT_PROFILE,
 } from './bot-driver.core';
 
 const BEGINNER: SeatController = {

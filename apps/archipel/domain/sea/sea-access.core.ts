@@ -18,11 +18,15 @@ export function updateSea(state: GameState, update: (sea: SeaState) => SeaState)
   return { ...state, sea: update(requireSea(state)) };
 }
 
-export function findShip(state: Pick<GameState, 'sea'>, edge: EdgeId): Ship | null {
+export interface ShipsOnTable {
+  readonly sea: Pick<SeaState, 'ships'> | null;
+}
+
+export function findShip(state: ShipsOnTable, edge: EdgeId): Ship | null {
   return state.sea?.ships.find((ship) => ship.edge === edge) ?? null;
 }
 
-export function listShipEdges(state: Pick<GameState, 'sea'>, seat: SeatIndex): EdgeId[] {
+export function listShipEdges(state: ShipsOnTable, seat: SeatIndex): EdgeId[] {
   if (state.sea === null) return [];
   return state.sea.ships.filter((ship) => ship.seat === seat).map((ship) => ship.edge);
 }

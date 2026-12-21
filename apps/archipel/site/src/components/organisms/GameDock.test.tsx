@@ -92,6 +92,19 @@ function dockProps(
   };
 }
 
+function mountProposer(name: string): Element | null {
+  mount(
+    <GameDock
+      {...dockProps({
+        mode: 'incoming-offer',
+        offer: OFFER,
+        proposer: { name, body: '#2563eb', ink: '#fff' },
+      })}
+    />,
+  );
+  return document.querySelector('[data-testid=offer-proposer]');
+}
+
 // @FollowsBlueprint test-component-render
 describe('GameDock', () => {
   it('confirms or cancels a pending placement', () => {
@@ -112,6 +125,12 @@ describe('GameDock', () => {
     press(translate('trade.refuse'));
     expect(props.onAcceptOffer).toHaveBeenCalledOnce();
     expect(props.onRefuseOffer).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the ten letters of the proposer name on a received offer, with no clipping box', () => {
+    expect(mountProposer('Maximilien')?.textContent).toBe('Maximilien');
+    expect(mountProposer('Maximilien')?.className).not.toMatch(/truncate|max-w/);
+    expect(mountProposer('Maximiliennne')?.textContent).toBe('Maximilien…');
   });
 
   it('keeps the accept button disabled while the seat cannot pay the offer, and refuse open', () => {
@@ -176,6 +195,45 @@ describe('GameDock', () => {
       (gain) => gain.textContent,
     );
     expect(gains).toEqual(['+2', 'Léa+1']);
+  });
+
+  it('keeps every gain of a roll whole, with three gaining seats of long names, by wrapping the line', () => {
+    const seats = ['Théo', 'Maximiliennne', 'Bérangère-Anne', 'Clémentine'];
+    const props = dockProps({
+      seatOf: (seat) => ({ name: seats[seat] ?? '', colour: 'blue' }),
+      latest: {
+        key: 'record-9',
+        seat: 0,
+        parts: [
+          { kind: 'dice', dice: [3, 3] },
+          { kind: 'gain', seat: 1, cards: [{ card: 'wood', count: 2 }] },
+          { kind: 'gain', seat: 2, cards: [{ card: 'brick', count: 1 }] },
+          {
+            kind: 'gain',
+            seat: 3,
+            cards: [
+              { card: 'wheat', count: 1 },
+              { card: 'ore', count: 1 },
+            ],
+          },
+        ],
+        sentence: 'roll',
+        refusal: null,
+        filter: 'dice',
+      },
+    });
+    mount(<GameDock {...props} />);
+    const gains = [...document.querySelectorAll('[data-testid="log-gain"]')];
+    expect(gains.map((gain) => gain.textContent)).toEqual([
+      'Maximilien…+2',
+      'Bérangère-…+1',
+      'Clémentine+1+1',
+    ]);
+    for (const gain of gains) {
+      expect(gain.className).toContain('shrink-0');
+      expect(gain.querySelector('.truncate')).toBeNull();
+    }
+    expect(gains[0]?.parentElement?.parentElement?.className).toContain('flex-wrap');
   });
 
   it('offers to skip an optional decision from the log strip', () => {

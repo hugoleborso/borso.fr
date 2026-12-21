@@ -81,12 +81,14 @@ function rowProps(
     answers: [],
     buildTiles: [ROAD_TILE, CITY_TILE],
     chosenBuild: null,
+    isPlanning: false,
     setupStep: 0,
     ownPoints: 2,
     ownCards: 5,
     ownPaint: paintPlayerColour('red'),
     canSendCounter: false,
     canTradeWithBank: false,
+    bankRate: null,
     canSendOffer: true,
     nameOf: () => 'Hugo',
     paintOf: () => null,
@@ -119,6 +121,29 @@ describe('GameBottomRow', () => {
     expect(props.onOpenOwnSeat).toHaveBeenCalledOnce();
   });
 
+  it('lets a seat plan a road, a settlement or a city during another turn, never a card', () => {
+    const CARD_TILE = {
+      choice: 'development-card',
+      concept: 'action.buy-development-card',
+      cost: { wool: 1, wheat: 1, ore: 1 },
+      isAvailable: false,
+      left: null,
+    } as const;
+    const props = rowProps({
+      isPlanning: true,
+      buildTiles: [{ ...ROAD_TILE, isAvailable: false }, CITY_TILE, CARD_TILE],
+    });
+    mount(<GameBottomRow {...props} />);
+    const city = getButton(translate('plan.tile', { build: translate('build.city') }));
+    expect(city.disabled).toBe(false);
+    expect(city.dataset.planning).toBe('true');
+    expect(city.className).toContain('border-dashed');
+    expect(getButton(translate('build.development-card')).disabled).toBe(true);
+    expect(getButton(translate('build.development-card')).dataset.planning).toBe('false');
+    press(translate('plan.tile', { build: translate('build.road') }));
+    expect(props.onChooseBuild).toHaveBeenCalledWith({ ...ROAD_TILE, isAvailable: false });
+  });
+
   it('offers the trade moves a draft allows', () => {
     const props = rowProps({ mode: 'draft' });
     mount(<GameBottomRow {...props} />);
@@ -127,6 +152,16 @@ describe('GameBottomRow', () => {
     press(translate('cancel'));
     expect(props.onSendOffer).toHaveBeenCalledOnce();
     expect(props.onCancelDraft).toHaveBeenCalledOnce();
+  });
+
+  it('shows on the trade button the rate a draft reached at a port or the bank', () => {
+    const props = rowProps({ mode: 'draft', canTradeWithBank: true, bankRate: 2 });
+    mount(<GameBottomRow {...props} />);
+    expect(document.querySelector('[data-testid=bank-rate]')?.textContent).toBe('2:1');
+    press(translate('trade.bankAtRate', { rate: 2 }));
+    expect(props.onTradeWithBank).toHaveBeenCalledOnce();
+    mount(<GameBottomRow {...rowProps({ mode: 'draft' })} />);
+    expect(document.querySelector('[data-testid=bank-rate]')).toBeNull();
   });
 
   it('sends a counter-offer only once it is complete', () => {

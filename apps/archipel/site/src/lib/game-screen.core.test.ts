@@ -27,8 +27,8 @@ import {
   selectDiscardDecision,
   selectLastRoll,
   selectOwnDecision,
+  selectBlockerMover,
   selectOwnSeat,
-  selectPanelStatusIcon,
   selectPanelsPerRow,
   selectSetupProgress,
   selectStealDecision,
@@ -60,7 +60,14 @@ function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
 function makePanel(change: Partial<PanelState>): PanelState {
   const [panel] = projectPanels(makeFixtureCache());
   if (panel === undefined) throw new RangeError('The fixture has no seat');
-  return { ...panel, isActive: false, isAwaited: false, isConnected: true, ...change };
+  return {
+    ...panel,
+    isActive: false,
+    isAwaited: false,
+    isConnected: true,
+    isMovingBlocker: false,
+    ...change,
+  };
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -112,6 +119,26 @@ describe('projectPanels in a rush', () => {
       false,
     ]);
   });
+
+  it('marks the seat that moves the blocker during a pause on a seven, and none otherwise', () => {
+    const paused = (reason: 'seven' | 'knight') =>
+      makeFixtureView({
+        rush: {
+          ...RUSH,
+          nextBlockerMover: 2,
+          clock: { kind: 'paused', reason, remainingMilliseconds: 1000 },
+        },
+      });
+    const movers = (view: ReturnType<typeof makeFixtureView>) =>
+      projectPanels(makeFixtureCache({ view })).map((panel) => panel.isMovingBlocker);
+    expect(selectBlockerMover(paused('seven'))).toBe(2);
+    expect(movers(paused('seven'))).toEqual([false, false, true, false]);
+    expect(selectBlockerMover(paused('knight'))).toBeNull();
+    expect(
+      selectBlockerMover(makeFixtureView({ rush: { ...RUSH, nextBlockerMover: 2 } })),
+    ).toBeNull();
+    expect(selectBlockerMover(makeFixtureView())).toBeNull();
+  });
 });
 
 describe('projectPanels', () => {
@@ -146,6 +173,7 @@ describe('projectPanels', () => {
     expect(panels.map((panel) => panel.hasLongestRoad)).toEqual([false, true, false, false]);
     expect(panels.map((panel) => panel.hasLargestArmy)).toEqual([false, false, false, true]);
     expect(panels.map((panel) => panel.isTakenOver)).toEqual([false, true, false, false]);
+    expect(panels.map((panel) => panel.botLevel)).toEqual([null, 'casual', null, null]);
     expect(panels.map((panel) => panel.isAwaited)).toEqual([false, false, false, true]);
     expect(panels.map((panel) => panel.isActive)).toEqual([true, false, false, false]);
   });
@@ -443,32 +471,6 @@ describe('listRobbablePanels', () => {
     expect(
       listRobbablePanels(projectPanels(makeFixtureCache()), [1, 3]).map((panel) => panel.seat),
     ).toEqual([1, 3]);
-  });
-});
-
-describe('selectPanelStatusIcon', () => {
-  it('shows the answer before anything else', () => {
-    expect(selectPanelStatusIcon(makePanel({ answer: 'accept', isTakenOver: true }))).toBe(
-      'marker.accept',
-    );
-    expect(selectPanelStatusIcon(makePanel({ answer: 'counter' }))).toBe('action.offer-trade');
-  });
-
-  it('then shows a takeover, an absence and a seat being waited for', () => {
-    expect(selectPanelStatusIcon(makePanel({ answer: null, isTakenOver: true }))).toBe(
-      'marker.bot',
-    );
-    expect(selectPanelStatusIcon(makePanel({ answer: null, isConnected: false }))).toBe(
-      'ui.disconnected',
-    );
-    expect(
-      selectPanelStatusIcon(makePanel({ answer: null, hasVotedDone: true, isActive: true })),
-    ).toBe('action.vote-done');
-    expect(selectPanelStatusIcon(makePanel({ answer: null, isActive: true }))).toBe('marker.clock');
-    expect(selectPanelStatusIcon(makePanel({ answer: null, isAwaited: true }))).toBe(
-      'marker.clock',
-    );
-    expect(selectPanelStatusIcon(makePanel({ answer: null }))).toBeNull();
   });
 });
 

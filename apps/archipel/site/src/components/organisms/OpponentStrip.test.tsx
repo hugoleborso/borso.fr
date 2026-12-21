@@ -132,4 +132,65 @@ describe('OpponentStrip', () => {
     );
     expect(document.querySelector('.animate-pop')?.textContent).toContain('Hugo');
   });
+
+  it('gives every value of the open sheet an accessible name, in French and in English', async () => {
+    const [first] = PANELS;
+    if (first === undefined) throw new Error('no panel');
+    const panel = {
+      ...first,
+      seat: 1,
+      points: 3,
+      handCount: 1,
+      developmentCardCount: 2,
+      roadLength: 5,
+      playedKnights: 1,
+      supply: { ...first.supply, settlements: 2, cities: 4, roads: 9 },
+      botLevel: 'casual' as const,
+      isConnected: false,
+    };
+    const render = () => {
+      mount(
+        <OpponentStrip
+          panels={[panel]}
+          nameOf={nameOf}
+          openSeat={1}
+          onToggle={vi.fn()}
+          isSpectating={false}
+        />,
+      );
+      return [...document.querySelectorAll('[data-seat-detail] [role=img]')].map((value) =>
+        value.getAttribute('aria-label'),
+      );
+    };
+    expect(render()).toEqual([
+      'Amateur',
+      'Déconnecté',
+      '3 points',
+      '1 carte en main',
+      '2 cartes de développement',
+      'Route la plus longue, 5 tronçons',
+      '1 chevalier joué',
+      '2 colonies en réserve',
+      '4 villes en réserve',
+      '9 routes en réserve',
+    ]);
+    await act(async () => {
+      await i18next.changeLanguage('en');
+    });
+    expect(render()).toEqual([
+      'Amateur',
+      'Disconnected',
+      '3 points',
+      '1 card in hand',
+      '2 development cards',
+      'Longest road, 5 segments',
+      '1 knight played',
+      '2 settlements left',
+      '4 cities left',
+      '9 roads left',
+    ]);
+    await act(async () => {
+      await i18next.changeLanguage('fr');
+    });
+  });
 });

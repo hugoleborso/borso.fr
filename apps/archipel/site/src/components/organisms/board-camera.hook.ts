@@ -31,6 +31,7 @@ export interface BoardTap {
 
 export interface BoardCamera {
   readonly visible: Bounds;
+  readonly viewport: Viewport | null;
   readonly measureRef: RefCallback<SVGSVGElement>;
   readonly gestureHandlers: {
     readonly onPointerDown: (event: PointerEvent<SVGSVGElement>) => void;
@@ -119,6 +120,7 @@ export function useBoardCamera(
 
   return {
     visible,
+    viewport: measured,
     measureRef,
     gestureHandlers: {
       onPointerDown: press,

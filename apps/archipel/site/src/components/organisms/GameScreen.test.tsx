@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@site/i18n/i18n.setup';
 import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
+import { buildFixtureView } from './board-fixtures.core';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -146,6 +147,21 @@ describe('GameScreen', () => {
       expect.objectContaining({ method: 'POST' }),
     );
     expect(findLabelled(i18next.t('refusal.wrong-phase', { ns: 'log' }))).not.toBeNull();
+  });
+
+  it('plans a road during another turn and draws it as a ghost, sending nothing', () => {
+    const fetchStub = vi.fn();
+    vi.stubGlobal('fetch', fetchStub);
+    const midgame = buildFixtureView('base', 'midgame');
+    const waiting = midgame.turn?.seat === 0 ? 1 : 0;
+    const view = { ...midgame, viewer: { kind: 'seat' as const, seat: waiting } };
+    mount(withQueries(<GameScreen cache={makeFixtureCache({ view })} token="seat-token" />));
+    expect(document.querySelectorAll('[data-plans] [data-road]')).toHaveLength(0);
+    press(translate('plan.tile', { build: translate('build.road') }));
+    activateFirstTarget(translate('board.target.place-road'));
+    expect(document.querySelectorAll('[data-plans] [data-road]')).toHaveLength(1);
+    expect(document.querySelector('[data-testid=confirm-bar]')).toBeNull();
+    expect(fetchStub).not.toHaveBeenCalled();
   });
 
   it('opens the menu, the log and the development cards', () => {

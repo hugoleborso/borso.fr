@@ -3,6 +3,7 @@ import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type { GameStatus, Phase } from '@domain/game-state.types';
 import {
   type LiveMessage,
+  type Reaction,
   REACTIONS,
   type SeatAbsence,
   type TableSeat,
@@ -25,6 +26,14 @@ export interface GameCache {
   readonly absences: readonly SeatAbsence[];
   readonly spectatorCount: number;
   readonly harvest: RollHarvest | null;
+  readonly reactions: readonly HeardReaction[];
+}
+
+export interface HeardReaction {
+  readonly id: number;
+  readonly from: SeatIndex | null;
+  readonly reaction: Reaction;
+  readonly target: SeatIndex | null;
 }
 
 export interface RollHarvest {
@@ -97,6 +106,7 @@ export function receiveAnswer(cache: GameCache | undefined, answer: GameAnswer):
     absences: cache?.absences ?? [],
     spectatorCount: cache?.spectatorCount ?? 0,
     harvest: cache === undefined ? null : keepHarvest(cache, answer.view, answer.log),
+    reactions: cache?.reactions ?? [],
   };
 }
 
@@ -143,7 +153,18 @@ export function receiveLiveMessage(cache: GameCache, message: LiveMessage): Game
     case 'rematch':
       return { ...cache, rematchCode: message.code };
     case 'reaction':
-      return cache;
+      return {
+        ...cache,
+        reactions: [
+          {
+            id: cache.reactions.length + 1,
+            from: message.from,
+            reaction: message.reaction,
+            target: message.target,
+          },
+          ...cache.reactions,
+        ],
+      };
   }
 }
 

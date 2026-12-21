@@ -6,6 +6,7 @@ import { viewOf } from './bot-game.test-utils';
 import {
   answerByCount,
   answerByValue,
+  isNearTarget,
   proposeOneOffer,
   selectListedAnswer,
   settleOwnOffers,
@@ -75,6 +76,18 @@ describe('selectListedAnswer', () => {
   });
 });
 
+describe('isNearTarget', () => {
+  it('flags a seat two points from the target, and an unknown seat as having no point', () => {
+    const close = {
+      ...makeMainPhase(0),
+      settings: { ...makeMainPhase(0).settings, pointTarget: 3 },
+    };
+    expect(isNearTarget(viewOf(withBuilding(close, 2, 12), 1), makeOffer({ from: 2 }))).toBe(true);
+    expect(isNearTarget(viewOf(close, 1), makeOffer({ from: 2 }))).toBe(false);
+    expect(isNearTarget(viewOf(withBuilding(close, 2, 12), 1), makeOffer({ from: 9 }))).toBe(false);
+  });
+});
+
 describe('answerByCount', () => {
   it('accepts when it gets at least as many cards as it gives', () => {
     expect(answerByCount(makeOffer())).toBe('accept');
@@ -96,14 +109,6 @@ describe('answerByValue', () => {
     const swap = makeOffer({ give: { ore: 1 }, receive: { wood: 1 } });
     expect(answerByValue(viewOf(hand, 1), swap, 'merchant')).toBe('accept');
     expect(answerByValue(viewOf(hand, 1), swap, 'cautious')).toBe('refuse');
-  });
-
-  it('never helps a seat two points from the target', () => {
-    const ready = withBuilding(withHand(makeMainPhase(0), 1, { wheat: 2, ore: 2, wood: 2 }), 1, 30);
-    const close = { ...ready, settings: { ...ready.settings, pointTarget: 3 } };
-    const leading = withBuilding(close, 2, 12);
-    expect(answerByValue(viewOf(leading, 1), makeOffer({ from: 2 }), 'merchant')).toBe('refuse');
-    expect(answerByValue(viewOf(close, 1), makeOffer({ from: 9 }), 'merchant')).toBe('accept');
   });
 });
 

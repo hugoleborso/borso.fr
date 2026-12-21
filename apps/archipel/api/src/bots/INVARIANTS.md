@@ -30,8 +30,9 @@ Held by: `bot-trade.core.test.ts` › proposes once a turn, on its own turn or i
 - A Débutant never proposes an offer.
 Held by: `bot-policy.core.test.ts` › lets an Amateur, a Confirmé and an Expert propose one offer after rolling, and never a Débutant
 
-- An Amateur never accepts an offer from a seat two points from the target.
-Held by: `bot-trade.core.test.ts` › never helps a seat two points from the target
+- A bot of any level never accepts an offer from a seat two points from the target, so
+  no trade it gives lets its partner win.
+Held by: `bot-policy.core.test.ts` › refuses at every level an offer from a seat two points from the target, so no trade lets the partner win
 
 - An Amateur ends its turn once no move is worth more than its position, so its turns
   end.

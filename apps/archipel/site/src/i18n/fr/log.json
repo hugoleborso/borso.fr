@@ -5,7 +5,8 @@
     "all": "Tout",
     "dice": "Dés",
     "trades": "Échanges",
-    "builds": "Constructions"
+    "builds": "Constructions",
+    "reactions": "Réactions"
   },
   "sentence": {
     "roll": "a lancé les dés",
@@ -16,6 +17,7 @@
     "play-development-card": "a joué une Carte de développement",
     "discard": "a défaussé",
     "move-blocker": "a déplacé le Voleur",
+    "move-pirate": "a déplacé le pirate",
     "steal": "a volé une carte",
     "offer-trade": "propose un échange",
     "answer-trade": "a répondu à un échange",

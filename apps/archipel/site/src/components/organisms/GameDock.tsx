@@ -8,6 +8,7 @@ import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
 import { TradeTray } from '@site/components/organisms/TradeTray';
 import type { DockMode } from '@site/lib/game-hand.core';
 import type { LogEntry } from '@site/lib/log-entries.core';
+import { shortenNickname } from '@site/lib/nickname.utils';
 import type { TradeDraft } from '@site/lib/trade-draft.core';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -96,10 +97,11 @@ export function GameDock(props: GameDockProps) {
         accent={proposer?.body}
         party={
           <span
-            className="ml-auto max-w-20 min-w-0 shrink truncate rounded px-1.5 text-sm"
+            className="ml-auto shrink-0 rounded px-1.5 text-sm whitespace-nowrap"
             style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
+            data-testid="offer-proposer"
           >
-            {proposer?.name}
+            {shortenNickname(proposer?.name ?? '')}
           </span>
         }
         aside={

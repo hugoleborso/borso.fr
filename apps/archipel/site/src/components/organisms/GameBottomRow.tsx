@@ -1,11 +1,13 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
+import { TableButton } from '@site/components/atoms/TableButton';
 import { BuildTile } from '@site/components/molecules/BuildTile';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { OfferAnswerButton } from '@site/components/molecules/OfferAnswerButton';
 import { selectBuildLabelKey } from '@site/lib/game-labels.core';
 import type { BuildChoice, BuildTileState } from '@site/lib/build-choices.core';
+import { isPlanChoice } from '@site/lib/planned-builds.core';
 import {
   type BottomMode,
   type OfferAnswerState,
@@ -21,12 +23,14 @@ interface GameBottomRowProps {
   readonly answers: readonly OfferAnswerState[];
   readonly buildTiles: readonly BuildTileState[];
   readonly chosenBuild: BuildChoice | null;
+  readonly isPlanning: boolean;
   readonly setupStep: number;
   readonly ownPoints: number;
   readonly ownCards: number;
   readonly ownPaint: SeatPaint | null;
   readonly canSendCounter: boolean;
   readonly canTradeWithBank: boolean;
+  readonly bankRate: number | null;
   readonly canSendOffer: boolean;
   readonly nameOf: (seat: SeatIndex) => string;
   readonly paintOf: (seat: SeatIndex) => SeatPaint | null;
@@ -107,14 +111,27 @@ export function GameBottomRow(props: GameBottomRowProps) {
           size="round"
           onPress={props.onCancelDraft}
         />
-        <IconButton
-          concept="action.trade-with-bank"
-          label={t('trade.bank')}
+        <TableButton
+          label={
+            props.bankRate === null
+              ? t('trade.bank')
+              : t('trade.bankAtRate', { rate: props.bankRate })
+          }
           tone="go"
           size="wide"
           isDisabled={!props.canTradeWithBank}
           onPress={props.onTradeWithBank}
-        />
+        >
+          <GameIcon concept="action.trade-with-bank" size={22} />
+          {props.bankRate === null ? null : (
+            <span
+              className="border-on-dark rounded-card bg-yes-edge/60 border-2 px-1.5 text-base leading-6"
+              data-testid="bank-rate"
+            >
+              {t('board.portRate', { rate: props.bankRate })}
+            </span>
+          )}
+        </TableButton>
         <IconButton
           concept="ui.send-offer"
           label={t('trade.send')}
@@ -164,18 +181,23 @@ export function GameBottomRow(props: GameBottomRowProps) {
           {props.ownCards}
         </span>
       </button>
-      {props.buildTiles.map((tile) => (
-        <BuildTile
-          key={tile.choice}
-          concept={tile.concept}
-          cost={tile.cost}
-          label={t(selectBuildLabelKey(tile.choice))}
-          left={tile.left}
-          isAvailable={tile.isAvailable}
-          isChosen={props.chosenBuild === tile.choice}
-          onPress={() => props.onChooseBuild(tile)}
-        />
-      ))}
+      {props.buildTiles.map((tile) => {
+        const canPlan = props.isPlanning && isPlanChoice(tile.choice);
+        const name = t(selectBuildLabelKey(tile.choice));
+        return (
+          <BuildTile
+            key={tile.choice}
+            concept={tile.concept}
+            cost={tile.cost}
+            label={canPlan ? t('plan.tile', { build: name }) : name}
+            left={tile.left}
+            isAvailable={tile.isAvailable || canPlan}
+            isChosen={props.chosenBuild === tile.choice}
+            isPlanning={canPlan}
+            onPress={() => props.onChooseBuild(tile)}
+          />
+        );
+      })}
     </div>
   );
 }

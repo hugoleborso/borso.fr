@@ -150,7 +150,7 @@ Lives in: `domain/action.types.ts`, `domain/rules/`
 
 Invariants: `domain/rules/INVARIANTS.md`
 
-- Code: `Refusal`, `REFUSALS`, `reduceRecord`, `listLegalActions`
+- Code: `Refusal`, `REFUSALS`, `reduceRecord`, `listLegalActions`, `RefusedSpot`
 
 ## Phase
 
@@ -211,7 +211,7 @@ Lives in: `domain/views/`, `api/src/play/`
 
 Invariants: `api/src/play/INVARIANTS.md`
 
-- Code: `Reaction`, `REACTIONS`, `sendReaction`, `admitReaction`
+- Code: `Reaction`, `REACTIONS`, `sendReaction`, `admitReaction`, `HeardReaction`
 
 ## Deadline
 
@@ -751,6 +751,18 @@ the action a tap on it chooses. It never decides a rule itself.
 Lives in: `site/src/lib/board/`
 
 - Code: `BoardTarget`, `listBoardTargets`, `decideTap`
+
+## Planned build
+
+A road, settlement or city a seat prepares on the board during another
+seat's classic turn. The French screen says « à préparer ». It shows as a
+ghost of the seat's own piece, stays on that phone only, and goes away once
+a piece stands on its spot. The board offers only spots the rules would
+allow, counting the planned builds as built.
+
+Lives in: `site/src/lib/`
+
+- Code: `PlannedBuild`, `listPlanActions`, `listStandingPlans`, `isPlanningTime`, `useBuildPlanning`
 
 ## Port coin
 

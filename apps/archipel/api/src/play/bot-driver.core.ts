@@ -2,13 +2,12 @@ import type { RandomDraw } from '@borso/shared/random/seeded-generator';
 import type { Action, Actor, ServerEvent } from '@domain/action.types';
 import type { BotProfile, SeatIndex } from '@domain/game-settings.types';
 import type { GameState, SeatController } from '@domain/game-state.types';
+import { TAKEOVER_BOT_PROFILE } from '@domain/rules/deadline.core';
 import { requireSeat } from '@domain/rules/game-access.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { decideBotAction } from '../bots/bot-policy.core';
 import type { DueWork } from './due-work.core';
 import type { PickIndex } from './outcome-draw.core';
-
-export const TAKEOVER_BOT_PROFILE: BotProfile = { level: 'casual', style: 'builder' };
 
 export const DRAW_RESOLUTION = 4_294_967_296;
 

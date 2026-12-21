@@ -64,6 +64,12 @@ export function findBankTrade(draft: TradeDraft, legalActions: readonly Action[]
   );
 }
 
+export function readBankRate(trade: Action | null): number | null {
+  if (trade?.type !== 'trade-with-bank') return null;
+  const rate = totalOf(trade.give) / totalOf(trade.receive);
+  return Number.isInteger(rate) ? rate : null;
+}
+
 export function composeOffer(draft: TradeDraft, recipients: readonly SeatIndex[]): Action {
   return { type: 'offer-trade', give: draft.give, receive: draft.receive, recipients };
 }

@@ -1,7 +1,8 @@
 import { clsx } from 'clsx';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
-import { type PanelState, selectPanelStatusIcon } from '@site/lib/game-screen.core';
+import type { PanelState } from '@site/lib/game-screen.core';
+import { selectPanelStatusIcon } from '@site/lib/panel-status.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 

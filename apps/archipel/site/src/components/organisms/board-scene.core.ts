@@ -16,12 +16,21 @@ import {
   layOutBoard,
   type TileLayout,
 } from '@site/lib/board/board-layout.core';
+import { selectOwnSeat } from '@site/lib/game-screen.core';
+import type { RefusedSpot } from '@site/lib/refused-spot.core';
+import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import {
   type BoardAddress,
   type BoardTarget,
   keyOfAddress,
   listBoardTargets,
 } from '@site/lib/board/board-targets.core';
+
+export function locateSpot(layout: BoardLayout, spot: RefusedSpot | null): Point | null {
+  if (spot === null) return null;
+  if (spot.kind === 'vertex') return layout.vertices.get(spot.vertex) ?? null;
+  return layout.edges.get(spot.edge)?.middle ?? null;
+}
 
 export interface PlacedOnEdge {
   readonly key: string;
@@ -90,6 +99,8 @@ export interface BoardScene {
   readonly targets: SortedTargets;
   readonly tappable: readonly PlacedTarget[];
   readonly movingFrom: Point | null;
+  readonly plannedRoads: readonly PlacedOnEdge[];
+  readonly plannedBuildings: readonly PlacedBuilding[];
 }
 
 export interface SceneRequest {
@@ -97,6 +108,7 @@ export interface SceneRequest {
   readonly seatColours: readonly PlayerColour[];
   readonly shownTypes: ReadonlySet<ActionType> | null;
   readonly movingFrom: BoardAddress | null;
+  readonly plans?: readonly PlannedBuild[];
 }
 
 const BLOCKER_ON_TOKEN_LIFT_IN_RADII = 0.63;
@@ -181,6 +193,40 @@ export function placeBlocker(tile: TileLayout): PlacedBlocker {
     : { at: tile.centre, size: BLOCKER_ALONE_SIZE };
 }
 
+interface PlacedPlans {
+  readonly plannedRoads: readonly PlacedOnEdge[];
+  readonly plannedBuildings: readonly PlacedBuilding[];
+}
+
+const NO_PLANS: PlacedPlans = { plannedRoads: [], plannedBuildings: [] };
+
+function placePlans(
+  layout: BoardLayout,
+  plans: readonly PlannedBuild[],
+  paint: SeatPaint,
+): PlacedPlans {
+  return {
+    plannedRoads: plans.flatMap((plan) =>
+      plan.kind === 'road'
+        ? [{ key: `plan-${plan.edge}`, edge: requireLaidOut(layout.edges, plan.edge), paint }]
+        : [],
+    ),
+    plannedBuildings: plans.flatMap((plan) =>
+      plan.kind === 'road'
+        ? []
+        : [
+            {
+              key: `plan-${plan.kind}-${plan.vertex}`,
+              kind: plan.kind,
+              at: requireLaidOut(layout.vertices, plan.vertex),
+              paint,
+              hasWall: false,
+            },
+          ],
+    ),
+  };
+}
+
 export function composeBoardScene(request: SceneRequest): BoardScene {
   const { view, seatColours } = request;
   const paintOf = (seat: SeatIndex): SeatPaint =>
@@ -206,6 +252,8 @@ export function composeBoardScene(request: SceneRequest): BoardScene {
     edge: requireLaidOut(layout.edges, occupant.edge),
     paint: paintOf(occupant.seat),
   });
+  const own = selectOwnSeat(view);
+  const planned = own === null ? NO_PLANS : placePlans(layout, request.plans ?? [], paintOf(own));
   return {
     layout,
     drawsSea,
@@ -237,5 +285,6 @@ export function composeBoardScene(request: SceneRequest): BoardScene {
       ...targets.hints,
     ],
     movingFrom: request.movingFrom === null ? null : locateAddress(layout, request.movingFrom),
+    ...planned,
   };
 }

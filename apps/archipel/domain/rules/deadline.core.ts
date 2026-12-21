@@ -1,4 +1,4 @@
-import type { SeatIndex } from '../game-settings.types';
+import type { BotProfile, SeatIndex } from '../game-settings.types';
 import type { Deadline, GameState, Phase, SeatController } from '../game-state.types';
 import type { SeatAbsence } from '../views/live-message.types';
 
@@ -6,6 +6,7 @@ const MILLISECONDS_PER_SECOND = 1000;
 
 export const BUILD_WINDOW_SECONDS = 20;
 export const TAKEOVER_GRACE_MILLISECONDS = 30_000;
+export const TAKEOVER_BOT_PROFILE: BotProfile = { level: 'casual', style: 'builder' };
 
 export interface ControlledTable {
   readonly phase: Phase;

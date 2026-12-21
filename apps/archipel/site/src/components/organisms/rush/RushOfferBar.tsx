@@ -8,6 +8,7 @@ import type { OfferParty } from '@site/components/organisms/GameDock';
 import { selectCardLabelKey } from '@site/lib/game-labels.core';
 import { listTrayCards } from '@site/lib/trade-draft.core';
 import { HAND_CARDS } from '@domain/rules/hand.core';
+import { shortenNickname } from '@site/lib/nickname.utils';
 import { useTranslation } from 'react-i18next';
 
 interface RushOfferBarProps {
@@ -60,10 +61,10 @@ export function RushOfferBar({
       data-testid="rush-offer"
     >
       <span
-        className="max-w-16 truncate rounded px-1 text-xs"
+        className="shrink-0 rounded px-1 text-xs whitespace-nowrap"
         style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
       >
-        {proposer?.name}
+        {shortenNickname(proposer?.name ?? '')}
       </span>
       <span className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden">
         <GameIcon concept="action.take-cards" size={16} className="text-yes shrink-0" />

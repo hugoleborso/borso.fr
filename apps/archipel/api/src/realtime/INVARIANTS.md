@@ -20,13 +20,13 @@ Held by: `socket.service.test.ts` › closes a connection the gateway reports go
 - A quick reaction from a seat or a spectator is pushed to every connection and never stored.
 Held by: `socket.service.test.ts` › pushes a quick reaction from a seat or a spectator to the table, and drops a flood
 
-- When the host's last connection closes, the host passes to the connected human who claimed
-  a seat first.
-Held by: `socket.service.test.ts` › hands the host to the oldest connected human when the host leaves
+- The host keeps its role through a dropped connection, and passes to the connected human
+  who claimed a seat first only when a bot takes the host's seat over for absence.
+Held by: `socket.service.test.ts` › keeps the host through a short drop and hands it to the oldest connected human once its seat is taken over
 
-- When the host and its heir leave at once, the host passes to a human still connected, never
-  to a seat that has left.
-Held by: `socket.service.test.ts` › hands the host to the human still connected when the host and its heir leave at once
+- When the host and its heir are both away, the host passes to a human still connected,
+  never to a seat that has left.
+Held by: `socket.service.test.ts` › hands the host of a taken-over seat to a human still connected, never to a seat that has left
 
 ## Absence
 

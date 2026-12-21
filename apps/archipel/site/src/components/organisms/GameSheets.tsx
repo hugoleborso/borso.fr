@@ -18,6 +18,7 @@ import type { ProgressCardState } from '@site/lib/cities-screen.core';
 import type { DevelopmentCardState } from '@site/lib/game-hand.core';
 import { selectReactionLabelKey } from '@site/lib/game-labels.core';
 import type { PanelState } from '@site/lib/game-screen.core';
+import type { HeardReaction } from '@site/lib/game-cache.core';
 import type { LogEntry } from '@site/lib/log-entries.core';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +37,8 @@ interface GameSheetsProps {
   readonly developmentCards: readonly DevelopmentCardState[];
   readonly progressCards: readonly ProgressCardState[];
   readonly logLines: readonly LogEntry[];
+  readonly reactions: readonly HeardReaction[];
+  readonly awayLines: readonly LogEntry[];
   readonly ownPanel: PanelState | null;
   readonly ownPaint: SeatPaint | null;
   readonly shouldOfferResume: boolean;
@@ -88,6 +91,7 @@ export function GameSheets(props: GameSheetsProps) {
       {isLogOpen ? (
         <LogSheet
           entries={props.logLines}
+          reactions={props.reactions}
           seatOf={props.seatOf}
           sentenceOf={props.sentenceOf}
           onDismiss={close}
@@ -152,7 +156,7 @@ export function GameSheets(props: GameSheetsProps) {
             )}
           </div>
           <ul className="flex flex-col gap-1.5">
-            {props.logLines.slice(0, RESUME_LOG_LINES).map((entry) => (
+            {props.awayLines.slice(0, RESUME_LOG_LINES).map((entry) => (
               <li key={entry.key}>
                 <LogLine
                   actor={entry.seat === null ? null : props.seatOf(entry.seat)}

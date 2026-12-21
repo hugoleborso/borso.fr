@@ -14,6 +14,7 @@ import {
   liftCard,
   listTrayCards,
   MAXIMUM_RECEIVED_OF_ONE_CARD,
+  readBankRate,
 } from './trade-draft.core';
 
 const BANK_WOOD_FOR_ORE = {
@@ -58,6 +59,22 @@ describe('isDraftStarted and isDraftComplete', () => {
     expect(isDraftComplete({ give: {}, receive: { ore: 1 } })).toBe(false);
     expect(isDraftComplete({ give: { wood: 1 }, receive: {} })).toBe(false);
     expect(isDraftComplete({ give: { wood: 1 }, receive: { ore: 1 } })).toBe(true);
+  });
+});
+
+describe('readBankRate', () => {
+  it('reads the rate of a bank or port trade, and none for anything else or a mixed rate', () => {
+    expect(readBankRate({ type: 'trade-with-bank', give: { brick: 2 }, receive: { ore: 1 } })).toBe(
+      2,
+    );
+    expect(
+      readBankRate({ type: 'trade-with-bank', give: { wood: 8 }, receive: { ore: 1, wool: 1 } }),
+    ).toBe(4);
+    expect(
+      readBankRate({ type: 'trade-with-bank', give: { brick: 2, wheat: 3 }, receive: { ore: 2 } }),
+    ).toBeNull();
+    expect(readBankRate({ type: 'roll' })).toBeNull();
+    expect(readBankRate(null)).toBeNull();
   });
 });
 

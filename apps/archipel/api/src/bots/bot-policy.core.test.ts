@@ -124,6 +124,22 @@ describe('decideBotAction', () => {
     });
   });
 
+  it('refuses at every level an offer from a seat two points from the target, so no trade lets the partner win', () => {
+    const generous = makeOffer({ give: { wood: 2, brick: 1 }, receive: { wheat: 1 } });
+    const ready = withBuilding(withHand(makeMainPhase(1), 0, { wheat: 2, ore: 2 }), 0, 30);
+    const offered = { ...ready, trades: [generous] };
+    const close = { ...offered, settings: { ...offered.settings, pointTarget: 3 } };
+    const nearWinner = withBuilding(close, 1, 12, 'city');
+    const refuse = { type: 'answer-trade', offer: 3, answer: { kind: 'refuse' } };
+    for (const profile of EVERY_LEVEL) {
+      expect(decideBotAction(viewOf(nearWinner, 0), profile, SAME_DRAW)).toEqual(refuse);
+    }
+    expect(decideBotAction(viewOf(close, 0), BEGINNER, SAME_DRAW)).toEqual({
+      ...refuse,
+      answer: { kind: 'accept' },
+    });
+  });
+
   it('confirms its own accepted offer before playing on', () => {
     const offer = makeOffer({
       from: 0,

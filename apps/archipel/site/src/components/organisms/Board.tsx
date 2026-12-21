@@ -1,4 +1,4 @@
-import type { Action, ActionType } from '@domain/action.types';
+import type { Action, ActionType, Refusal } from '@domain/action.types';
 import type { PlayerColour } from '@domain/game-settings.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { BlockerMark } from '@site/components/atoms/BlockerMark';
@@ -23,6 +23,7 @@ import { HiddenTile } from '@site/components/molecules/HiddenTile';
 import { PaintedTile } from '@site/components/molecules/PaintedTile';
 import { PirateMark } from '@site/components/molecules/PirateMark';
 import { PortCoin } from '@site/components/molecules/PortCoin';
+import { RefusedSpotMark } from '@site/components/molecules/RefusedSpotMark';
 import {
   type BoardTarget,
   decideTap,
@@ -35,32 +36,53 @@ import {
   type TapHandlers,
 } from '@site/lib/board/board-targets.core';
 import { averagePoints } from '@site/lib/board/board-geometry.core';
+import { steerTagsClear } from '@site/lib/board/port-tag-steering.core';
 import { readChoiceLabelKey, readTargetLabelKey } from '@site/lib/board/board-labels.core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { composeBoardScene } from './board-scene.core';
+import type { RefusedSpot } from '@site/lib/refused-spot.core';
+import { MARK } from '@site/lib/board/board-proportions.utils';
+import type { PlannedBuild } from '@site/lib/planned-builds.core';
+import { composeBoardScene, locateSpot } from './board-scene.core';
 import { pickTappedTarget } from './board-viewport.core';
+import { measureCornerKeepOut } from './board-camera.core';
 import { type BoardTap, useBoardCamera } from './board-camera.hook';
+
+export interface BoardRefusal {
+  readonly id: number;
+  readonly refusal: Refusal;
+  readonly spot: RefusedSpot | null;
+}
 
 export interface BoardProps {
   readonly view: SeatView;
   readonly onAction: (action: Action) => void;
   readonly seatColours?: readonly PlayerColour[];
   readonly shownTypes?: ReadonlySet<ActionType> | null;
+  readonly refusal?: BoardRefusal | null;
+  readonly plans?: readonly PlannedBuild[];
 }
 
 const NO_COLOURS: readonly PlayerColour[] = [];
+const NO_PLANS: readonly PlannedBuild[] = [];
 
 // @FollowsBlueprint organism-presentational
-export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = null }: BoardProps) {
+export function Board({
+  view,
+  onAction,
+  seatColours = NO_COLOURS,
+  shownTypes = null,
+  refusal = null,
+  plans = NO_PLANS,
+}: BoardProps) {
   const { t } = useTranslation('game');
   const [held, setHeld] = useState<HeldMove | null>(null);
   const [choosing, setChoosing] = useState<HeldChoice | null>(null);
   const movingFrom = readHeldMove(held, view.revision);
   const choice = readHeldChoice(choosing, view.revision);
   const scene = useMemo(
-    () => composeBoardScene({ view, seatColours, shownTypes, movingFrom }),
-    [view, seatColours, shownTypes, movingFrom],
+    () => composeBoardScene({ view, seatColours, shownTypes, movingFrom, plans }),
+    [view, seatColours, shownTypes, movingFrom, plans],
   );
   const { bounds } = scene.layout;
   const handlers: TapHandlers = {
@@ -81,8 +103,13 @@ export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = n
     const picked = pickTappedTarget(tap.client, tap.viewport, tap.visible, scene.tappable);
     routeTap(decideTapOn(picked?.target ?? null, movingFrom), handlers);
   };
-  const camera = useBoardCamera(bounds, averagePoints(scene.layout.landCentres), routeTapAt);
-  const { visible } = camera;
+  const focus = averagePoints(scene.layout.landCentres);
+  const camera = useBoardCamera(bounds, focus, routeTapAt);
+  const { visible, viewport } = camera;
+  const { ports } =
+    viewport === null
+      ? scene.layout
+      : steerTagsClear(scene.layout, [measureCornerKeepOut(bounds, focus, viewport)]);
   const labelOf = (target: BoardTarget) => t(readTargetLabelKey(target));
   return (
     <div className="bg-sea-frame border-frame-wood shadow-frame rounded-panel game-surface relative h-full w-full overflow-hidden border-4">
@@ -97,7 +124,7 @@ export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = n
       >
         <BoardDefs />
         <SandHalo centres={scene.layout.landCentres} />
-        {scene.layout.ports.map((port) => (
+        {ports.map((port) => (
           <PortWakes key={port.tile} port={port} />
         ))}
         {scene.seaTiles.map((tile) => (
@@ -114,7 +141,7 @@ export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = n
             ? []
             : [<NumberTokenMark key={tile.id} centre={tile.centre} token={tile.numberToken} />],
         )}
-        {scene.layout.ports.map((port) => (
+        {ports.map((port) => (
           <PortCoin key={port.tile} port={port} />
         ))}
         {scene.targets.tileTargets.map((placed) => (
@@ -139,6 +166,19 @@ export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = n
               : [],
           )}
           {scene.buildings.map((building) => (
+            <BuildingMark
+              key={building.key}
+              kind={building.kind}
+              at={building.at}
+              paint={building.paint}
+            />
+          ))}
+        </g>
+        <g opacity={MARK.plan.opacity} data-plans>
+          {scene.plannedRoads.map((road) => (
+            <RoadMark key={road.key} edge={road.edge} paint={road.paint} />
+          ))}
+          {scene.plannedBuildings.map((building) => (
             <BuildingMark
               key={building.key}
               kind={building.kind}
@@ -192,6 +232,17 @@ export function Board({ view, onAction, seatColours = NO_COLOURS, shownTypes = n
         ))}
         {[scene.movingFrom].flatMap((from) =>
           from === null ? [] : [<MovingRing key="moving" at={from} />],
+        )}
+        {[locateSpot(scene.layout, refusal?.spot ?? null)].flatMap((spot) =>
+          spot === null || refusal === null
+            ? []
+            : [
+                <RefusedSpotMark
+                  key={`refused-${refusal.id}`}
+                  at={spot}
+                  refusal={refusal.refusal}
+                />,
+              ],
         )}
       </svg>
       {choice === null ? null : (

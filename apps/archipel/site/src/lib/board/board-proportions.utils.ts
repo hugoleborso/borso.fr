@@ -141,6 +141,8 @@ export const MARK = {
   },
   hint: { plain: 0.17, best: 0.19, glow: 0.27, glowOpacity: 0.45, stroke: 0.03, font: 0.2 },
   moving: { ring: 0.26, stroke: 0.05 },
+  refused: { radius: 0.34, icon: 0.42, rim: 0.05 },
+  plan: { opacity: 0.5 },
   filter: {
     blur: 0.04,
     keylineSpread: 0.045,

@@ -77,11 +77,13 @@ function stageProps(
     lastRoll: null,
     eventDie: null,
     pause: null,
+    blockerMover: null,
     corner: { kind: 'roll', action: { type: 'roll' } },
     clock: null,
     isSpectating: false,
     spectatorCount: 0,
     refusal: null,
+    plans: [],
     reaction: null,
     onAction: vi.fn(),
     onCorner: vi.fn(),
@@ -111,7 +113,7 @@ describe('BoardStage', () => {
       <BoardStage
         {...stageProps({
           lastRoll: [2, 5],
-          refusal: { id: 1, refusal: 'not-your-turn', label: 'refused' },
+          refusal: { id: 1, refusal: 'not-your-turn', label: 'refused', spot: null },
           reaction: { id: 1, reaction: 'cheer', paint: paintPlayerColour('blue') },
         })}
       />,
@@ -119,6 +121,33 @@ describe('BoardStage', () => {
     expect(findLabelled(translate('dice.last', { total: 7 }))).not.toBeNull();
     expect(findLabelled('refused')).not.toBeNull();
     expect(document.querySelectorAll('[role=status]')).toHaveLength(2);
+  });
+
+  it('draws a refused build on its corner or edge, and keeps the refusal read aloud', () => {
+    const [vertex] = stageProps({}).view.board.vertices;
+    const [edge] = stageProps({}).view.board.edges;
+    if (vertex === undefined || edge === undefined) throw new Error('no spot');
+    for (const spot of [
+      { kind: 'vertex', vertex: vertex.id },
+      { kind: 'edge', edge: edge.id },
+    ] as const) {
+      mount(
+        <BoardStage
+          {...stageProps({ refusal: { id: 2, refusal: 'spot-taken', label: 'taken', spot } })}
+        />,
+      );
+      expect(document.querySelector('[data-refused-spot=spot-taken]')).not.toBeNull();
+      expect(findLabelled('taken')?.className).toContain('sr-only');
+    }
+    mount(
+      <BoardStage
+        {...stageProps({
+          refusal: { id: 3, refusal: 'spot-taken', label: 'taken', spot: null },
+        })}
+      />,
+    );
+    expect(document.querySelector('[data-refused-spot]')).toBeNull();
+    expect(findLabelled('taken')?.className).not.toContain('sr-only');
   });
 
   it('shows the event die beside the dice, the rush pause and the vote tally', () => {
@@ -135,6 +164,15 @@ describe('BoardStage', () => {
     expect(findLabelled(translate('dice.event.barbarians'))).not.toBeNull();
     expect(findLabelled(translate('pause.seven'))).not.toBeNull();
     expect(document.querySelector('[data-testid=corner-tally]')?.textContent).toBe('1/3');
+    expect(document.querySelector('[data-testid=blocker-mover]')).toBeNull();
+  });
+
+  it('shows the colour of the seat that moves the blocker in the pause chip', () => {
+    mount(
+      <BoardStage {...stageProps({ pause: 'seven', blockerMover: paintPlayerColour('blue') })} />,
+    );
+    const mover = document.querySelector('[data-pause=seven] [data-testid=blocker-mover] span');
+    expect(mover?.getAttribute('style')).toContain('background-color');
   });
 
   it('counts the spectators for the players, and only when someone watches', () => {

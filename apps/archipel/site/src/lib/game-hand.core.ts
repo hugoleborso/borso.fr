@@ -50,13 +50,19 @@ function readOwnTurnRates(view: SeatView): Readonly<Record<HandCard, number>> | 
   return isOwnTurn ? computeTradeRates(view, own) : null;
 }
 
+function countOffered(view: SeatView, card: HandCard): number {
+  return view.trades
+    .filter((offer) => offer.from === selectOwnSeat(view))
+    .reduce((total, offer) => total + (offer.give[card] ?? 0), 0);
+}
+
 export function projectHandCards(view: SeatView, draft: TradeDraft): HandCardState[] {
   const hand = view.ownHand?.hand ?? {};
   const cards = view.cities === null ? RESOURCES : HAND_CARDS;
   const rates = readOwnTurnRates(view);
   return cards.map((card) => ({
     card,
-    count: hand[card] ?? 0,
+    count: Math.max(0, (hand[card] ?? 0) - countOffered(view, card)),
     lifted: draft.give[card] ?? 0,
     rate: rates?.[card] ?? null,
   }));
@@ -245,6 +251,19 @@ function hidePlacementTargets(view: SeatView): SeatView {
   return { ...view, legalActions: [], harvestHints: [] };
 }
 
+function appendUnlessTaken<Occupant>(
+  occupants: readonly Occupant[],
+  occupant: Occupant,
+  spotOf: (current: Occupant) => number,
+): readonly Occupant[] {
+  return occupants.some((current) => spotOf(current) === spotOf(occupant))
+    ? occupants
+    : [...occupants, occupant];
+}
+
+const vertexOf = (occupant: { readonly vertex: number }): number => occupant.vertex;
+const edgeOf = (occupant: { readonly edge: number }): number => occupant.edge;
+
 export function previewPlacement(view: SeatView, pending: Action | null): SeatView {
   const own = selectOwnSeat(view);
   if (pending === null || own === null) return view;
@@ -252,7 +271,11 @@ export function previewPlacement(view: SeatView, pending: Action | null): SeatVi
     case 'place-settlement':
       return hidePlacementTargets({
         ...view,
-        buildings: [...view.buildings, { vertex: pending.vertex, seat: own, kind: 'settlement' }],
+        buildings: appendUnlessTaken(
+          view.buildings,
+          { vertex: pending.vertex, seat: own, kind: 'settlement' },
+          vertexOf,
+        ),
       });
     case 'place-city':
       return hidePlacementTargets({
@@ -264,7 +287,7 @@ export function previewPlacement(view: SeatView, pending: Action | null): SeatVi
     case 'place-road':
       return hidePlacementTargets({
         ...view,
-        roads: [...view.roads, { edge: pending.edge, seat: own }],
+        roads: appendUnlessTaken(view.roads, { edge: pending.edge, seat: own }, edgeOf),
       });
     case 'place-ship':
       return hidePlacementTargets(
@@ -272,7 +295,10 @@ export function previewPlacement(view: SeatView, pending: Action | null): SeatVi
           ? view
           : {
               ...view,
-              sea: { ...view.sea, ships: [...view.sea.ships, { edge: pending.edge, seat: own }] },
+              sea: {
+                ...view.sea,
+                ships: appendUnlessTaken(view.sea.ships, { edge: pending.edge, seat: own }, edgeOf),
+              },
             },
       );
     case 'build-city-wall':
@@ -292,8 +318,8 @@ export function previewPlacement(view: SeatView, pending: Action | null): SeatVi
               ...view,
               cities: {
                 ...view.cities,
-                defenders: [
-                  ...view.cities.defenders,
+                defenders: appendUnlessTaken(
+                  view.cities.defenders,
                   {
                     vertex: pending.vertex,
                     seat: own,
@@ -301,7 +327,8 @@ export function previewPlacement(view: SeatView, pending: Action | null): SeatVi
                     isActive: false,
                     hasActedThisTurn: false,
                   },
-                ],
+                  vertexOf,
+                ),
               },
             },
       );

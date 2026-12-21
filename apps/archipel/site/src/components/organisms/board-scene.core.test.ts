@@ -3,13 +3,68 @@ import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
 import { paintPlayerColour, selectSeatColour } from '@site/styles/player-colours.utils';
 import { buildFixtureView } from './board-fixtures.core';
-import { composeBoardScene, locateAddress, placeBlocker } from './board-scene.core';
+import { composeBoardScene, locateAddress, locateSpot, placeBlocker } from './board-scene.core';
 
 function compose(view: SeatView, movingFrom: Parameters<typeof locateAddress>[1] | null = null) {
   return composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom });
 }
 
 // @FollowsBlueprint test-pure-unit
+describe('locateSpot', () => {
+  it('finds a refused corner or edge on the board, and nothing for no spot or an unknown one', () => {
+    const { layout } = compose(buildFixtureView('base', 'midgame'));
+    const [vertex] = layout.vertices.entries();
+    const [edge] = layout.edges.values();
+    if (vertex === undefined || edge === undefined) throw new Error('no spot');
+    expect(locateSpot(layout, { kind: 'vertex', vertex: vertex[0] })).toBe(vertex[1]);
+    expect(locateSpot(layout, { kind: 'edge', edge: edge.id })).toBe(edge.middle);
+    expect(locateSpot(layout, { kind: 'vertex', vertex: 9999 })).toBeNull();
+    expect(locateSpot(layout, { kind: 'edge', edge: 9999 })).toBeNull();
+    expect(locateSpot(layout, null)).toBeNull();
+  });
+});
+
+describe('composeBoardScene with planned builds', () => {
+  it('places the own planned roads and buildings in the own paint, and none without a seat', () => {
+    const view = buildFixtureView('base', 'midgame');
+    const colours = ['red', 'blue', 'orange', 'white'] as const;
+    const scene = composeBoardScene({
+      view,
+      seatColours: colours,
+      shownTypes: null,
+      movingFrom: null,
+      plans: [
+        { kind: 'road', edge: 2 },
+        { kind: 'settlement', vertex: 3 },
+        { kind: 'city', vertex: 4 },
+      ],
+    });
+    const own = view.viewer.kind === 'seat' ? view.viewer.seat : 0;
+    const paint = paintPlayerColour(selectSeatColour(colours, own));
+    expect(scene.plannedRoads).toEqual([{ key: 'plan-2', edge: scene.layout.edges.get(2), paint }]);
+    expect(scene.plannedBuildings).toEqual([
+      {
+        key: 'plan-settlement-3',
+        kind: 'settlement',
+        at: scene.layout.vertices.get(3),
+        paint,
+        hasWall: false,
+      },
+      { key: 'plan-city-4', kind: 'city', at: scene.layout.vertices.get(4), paint, hasWall: false },
+    ]);
+    const watched = composeBoardScene({
+      view: { ...view, viewer: { kind: 'spectator' } },
+      seatColours: colours,
+      shownTypes: null,
+      movingFrom: null,
+      plans: [{ kind: 'road', edge: 2 }],
+    });
+    expect(watched.plannedRoads).toEqual([]);
+    expect(watched.plannedBuildings).toEqual([]);
+    expect(compose(view).plannedRoads).toEqual([]);
+  });
+});
+
 describe('placeBlocker', () => {
   const centre = { x: 1, y: 1 };
 

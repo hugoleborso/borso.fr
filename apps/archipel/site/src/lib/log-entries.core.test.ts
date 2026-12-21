@@ -81,9 +81,14 @@ describe('projectLogEntry', () => {
       { kind: 'icon', concept: 'action.discard' },
       { kind: 'cards', cards: { wood: 2 } },
     ]);
-    expect(describeAction({ type: 'move-blocker', blocker: 'blocker', tile: 4 }).parts).toEqual([
-      { kind: 'icon', concept: 'marker.blocker' },
-    ]);
+    expect(describeAction({ type: 'move-blocker', blocker: 'blocker', tile: 4 })).toMatchObject({
+      sentence: 'move-blocker',
+      parts: [{ kind: 'icon', concept: 'marker.blocker' }],
+    });
+    expect(describeAction({ type: 'move-blocker', blocker: 'pirate', tile: 40 })).toMatchObject({
+      sentence: 'move-pirate',
+      parts: [{ kind: 'icon', concept: 'marker.pirate' }],
+    });
   });
 
   it('shows the victim of a steal and the card only to who may see it', () => {
@@ -208,13 +213,13 @@ describe('projectLog', () => {
   it('puts the refusals first, then the newest record', () => {
     const log = projectLog(
       [makeRecord({ type: 'roll' }, null, 1), makeRecord({ type: 'end-turn' }, null, 2)],
-      [{ id: 4, seat: 0, refusal: 'not-your-turn' }],
+      [{ id: 4, seat: 0, refusal: 'not-your-turn', spot: null }],
     );
     expect(log.map((entry) => entry.key)).toEqual(['refusal-4', 'record-2', 'record-1']);
   });
 
   it('shows a refusal with its icon and its reason', () => {
-    expect(projectRefusalEntry({ id: 4, seat: 0, refusal: 'not-your-turn' })).toEqual({
+    expect(projectRefusalEntry({ id: 4, seat: 0, refusal: 'not-your-turn', spot: null })).toEqual({
       key: 'refusal-4',
       seat: 0,
       parts: [{ kind: 'icon', concept: 'refusal.not-your-turn' }],
