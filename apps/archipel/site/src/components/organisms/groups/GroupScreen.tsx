@@ -12,16 +12,22 @@ import { useMomentLabel, useReplayGameName } from '@site/lib/history/moment-labe
 import { composeInvitationLink } from '@site/lib/invitation.core';
 import { selectShareOutcomeLabelKey, type ShareOutcome } from '@site/lib/game-labels.core';
 import { shareLink } from '@site/lib/share.adapter';
-import { Radio, Repeat, RotateCcw, Send, Trophy, UserPlus } from 'lucide-react';
+import { Lock, Radio, Repeat, RotateCcw, Send, Trophy, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LIVE_GAME_KEY } from '@site/lib/groups/group-keys.core';
+import {
+  LIVE_GAME_KEY,
+  REFUSAL_MESSAGE_KEY,
+  selectGroupRefusal,
+} from '@site/lib/groups/group-keys.core';
+import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { GroupTab } from './group-view.core';
 import { GroupMembersPanel } from './GroupMembersPanel';
 
 interface GroupScreenProps {
   readonly groupId: string;
   readonly onBack: () => void;
+  readonly onHome: () => void;
   readonly onOpenGame: (code: string) => void;
   readonly onOpenSummary: (code: string) => void;
   readonly onOpenReplay: (code: string) => void;
@@ -34,6 +40,7 @@ const RECENT_GAME_COUNT = 3;
 export function GroupScreen({
   groupId,
   onBack,
+  onHome,
   onOpenGame,
   onOpenSummary,
   onOpenReplay,
@@ -54,6 +61,7 @@ export function GroupScreen({
   const shownGames = isLeaderboard ? games.slice(0, RECENT_GAME_COUNT) : games;
   const isLeaderboardEmpty = leaderboard.isSuccess && games.length === 0;
   const liveGame = group.data?.liveGame ?? null;
+  const refusal = selectGroupRefusal(group.error) ?? selectGroupRefusal(leaderboard.error);
   const invite = async () => {
     if (liveGame === null) {
       start.mutate(undefined, { onSuccess: (answer) => onOpenGame(answer.code) });
@@ -62,6 +70,23 @@ export function GroupScreen({
     const url = composeInvitationLink(window.location.origin, liveGame.code);
     setShared(await shareLink({ title: translateLobby('share.title'), url }));
   };
+  if (refusal !== null) {
+    return (
+      <PageShell>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-2" role="alert">
+          <Lock aria-hidden="true" className="text-ink-soft size-12" />
+          <p className="font-display text-ink text-center text-lg">
+            {t(REFUSAL_MESSAGE_KEY[refusal])}
+          </p>
+          <p className="text-ink-soft text-center">{t('refused.howToJoin')}</p>
+        </div>
+        <TableButton tone="primary" size="action" onPress={onHome}>
+          <GameIcon concept="ui.home" size={22} />
+          {t('refused.home')}
+        </TableButton>
+      </PageShell>
+    );
+  }
   return (
     <PageShell isScrollable>
       <ScreenHeader

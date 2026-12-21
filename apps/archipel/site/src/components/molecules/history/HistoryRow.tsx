@@ -31,14 +31,15 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
         aria-label={name}
         onClick={onOpen}
       >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-display text-row leading-5 text-balance">{moment}</span>
+        <span className="flex shrink-0 grow flex-col">
+          <span className="font-display text-row leading-5 whitespace-nowrap">{moment}</span>
           <span className="text-ink-soft text-caption flex items-center gap-1.5 leading-5">
             <ModeIcon aria-hidden="true" className="size-4 shrink-0" />
             {t(selectRowStatusKey(entry.status, entry.mode))}
           </span>
         </span>
         <SeatStack
+          isShrinkable
           isTight={entry.seats.length > SEATS_DRAWN_AT_ARTBOARD_OVERLAP}
           seats={entry.seats.map((seat) => ({
             key: String(seat.seat),

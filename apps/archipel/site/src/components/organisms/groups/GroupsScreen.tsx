@@ -56,7 +56,9 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
         </div>
       ) : null}
       {groups.isSuccess && groups.data.length === 0 && !isCreating ? (
-        <p className="text-ink-soft py-8 text-center">{t('list.empty')}</p>
+        <p className="text-ink-soft py-8 text-center">
+          {t(canCreate ? 'list.empty' : 'list.emptyWithoutSession')}
+        </p>
       ) : null}
       <ul className="flex flex-col gap-[5px]" aria-busy={groups.isPending}>
         {(groups.data ?? []).map((group) => (

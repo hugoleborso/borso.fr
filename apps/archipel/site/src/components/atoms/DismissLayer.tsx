@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEscapeKey } from '@site/lib/escape-key.hook';
 import { useTranslation } from 'react-i18next';
 
 export type DismissLayerTone = 'sheet' | 'scrim' | 'clear';
@@ -18,17 +18,7 @@ interface DismissLayerProps {
 export function DismissLayer({ tone, onDismiss }: DismissLayerProps) {
   const { t } = useTranslation('common');
 
-  // eslint-disable-next-line borso/no-use-effect -- synchronises with an external system: the document's keyboard, whose Escape closes what this layer lies under wherever the focus is, and the listener has to go with the layer
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      const isEscape = event.key === 'Escape';
-      if (isEscape) onDismiss();
-    };
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [onDismiss]);
+  useEscapeKey(onDismiss, 'layer');
 
   return (
     <button

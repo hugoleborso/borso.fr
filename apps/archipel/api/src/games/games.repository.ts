@@ -162,12 +162,14 @@ export async function closeLobby(
   executor: DatabaseExecutor,
   code: string,
   closedAt: Date,
-): Promise<void> {
+): Promise<string[]> {
   await executor.update(gameTable).set({ closedAt }).where(eq(gameTable.code, code));
-  await executor
+  const reopened = await executor
     .update(gameTable)
     .set({ rematchCode: null })
-    .where(eq(gameTable.rematchCode, code));
+    .where(eq(gameTable.rematchCode, code))
+    .returning({ code: gameTable.code });
+  return reopened.map((game) => game.code);
 }
 
 export async function didHoldLobby(executor: DatabaseExecutor, code: string): Promise<boolean> {

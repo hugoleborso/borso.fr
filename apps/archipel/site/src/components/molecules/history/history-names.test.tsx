@@ -90,7 +90,7 @@ describe('history names', () => {
     expect(coins).toStrictEqual([null, '10']);
   });
 
-  it('names the row by the spoken name it is given, and shows the whole date of a six-seat game the player won', () => {
+  it('names the row by the spoken name it is given, and keeps the whole date of a six-seat game the player won on one line, the discs giving it room', () => {
     const seats = [0, 1, 2, 3, 4, 5].map((seat) => ({
       seat,
       kind: 'human' as const,
@@ -115,9 +115,16 @@ describe('history names', () => {
     const date = [...document.querySelectorAll('li span')].find(
       (node) => node.textContent === moment,
     );
-    expect(date?.className).not.toMatch(/\btruncate\b|\btext-ellipsis\b|\bwhitespace-nowrap\b/);
-    expect(date?.className).toContain('text-balance');
-    expect(document.querySelector('li .-space-x-3')?.children).toHaveLength(6);
+    expect(date?.className).not.toMatch(/\btruncate\b|\btext-ellipsis\b|\btext-balance\b/);
+    expect(date?.className).toContain('whitespace-nowrap');
+    expect(date?.parentElement?.className).toContain('shrink-0');
+    const stack = document.querySelector('li [data-testid=seat-stack]');
+    expect(stack?.className).toContain('min-w-0');
+    expect(stack?.className).not.toContain('shrink-0');
+    const steps = [...(stack?.children ?? [])].map((disc) => disc.className);
+    expect(steps).toHaveLength(6);
+    for (const step of steps.slice(0, -1))
+      expect(step).toMatch(/\bw-4\b.*\bmin-w-0\.5\b|\bmin-w-0\.5\b.*\bw-4\b/);
   });
 
   it('keeps the overlap of the artboard for four seats or fewer, and tightens it beyond', () => {
@@ -126,8 +133,11 @@ describe('history names', () => {
         <HistoryRow entry={BOT_WIN} moment="hier" name="Ouvrir" onOpen={vi.fn()} />
       </ul>,
     );
-    expect(document.querySelector('li .-space-x-2')?.children).toHaveLength(2);
-    expect(document.querySelector('li .-space-x-3')).toBeNull();
+    const steps = [...(document.querySelector('li [data-testid=seat-stack]')?.children ?? [])].map(
+      (disc) => disc.className,
+    );
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toContain('w-5');
   });
 
   it('gives every statistics row header the seat name', () => {

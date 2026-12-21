@@ -14,6 +14,11 @@
   "save": "Valider",
   "start": "Lancer",
   "leave": "Quitter le salon",
+  "leaveConfirm": {
+    "question": "Tu es le dernier joueur du salon. En partant, tu le fermes.",
+    "stay": "Rester",
+    "close": "Fermer le salon"
+  },
   "waitingHost": "L’hôte va lancer",
   "seconds": "{{count}} s",
   "mode": {

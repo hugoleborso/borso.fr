@@ -51,6 +51,12 @@ export function projectLobbySeats(cache: GameCache): LobbySeat[] {
   });
 }
 
+export function isLeaveClosing(cache: GameCache): boolean {
+  const own = selectViewerSeat(cache);
+  const humans = cache.table.filter((entry) => entry.kind === 'human');
+  return own !== null && humans.every((entry) => entry.seat === own);
+}
+
 export function countSeated(cache: GameCache): number {
   return cache.table.length;
 }

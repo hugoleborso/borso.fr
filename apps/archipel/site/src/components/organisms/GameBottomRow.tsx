@@ -14,6 +14,7 @@ import {
   selectSetupStepState,
 } from '@site/lib/game-hand.core';
 import { SETUP_STEPS } from '@site/lib/game-screen.core';
+import { useEscapeKey } from '@site/lib/escape-key.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +57,8 @@ const CLASSIC_TILE_COUNT = 4;
 export function GameBottomRow(props: GameBottomRowProps) {
   const { t } = useTranslation('game');
   const { mode } = props;
+  const isDraftOpen = mode === 'draft' || mode === 'counter';
+  useEscapeKey(isDraftOpen ? props.onCancelDraft : null, 'band');
   if (mode === 'own-offer') {
     return (
       <div className="flex min-h-16 shrink-0 items-stretch gap-1">

@@ -14,6 +14,11 @@
   "save": "Save",
   "start": "Start",
   "leave": "Leave the lobby",
+  "leaveConfirm": {
+    "question": "You are the last player in this lobby. Leaving closes it.",
+    "stay": "Stay",
+    "close": "Close the lobby"
+  },
   "waitingHost": "The host will start",
   "seconds": "{{count}} s",
   "mode": {

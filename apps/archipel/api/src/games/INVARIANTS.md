@@ -18,6 +18,10 @@ Held by: `api/src/play/play.controller.test.ts` › plays two seats to the end o
   settings and a new map seed.
 Held by: `games.controller.test.ts` › opens one rematch of a finished game for the host, with the same seats and settings
 
+- A rematch lobby that closes tells every open phone of the finished game, so its end
+  screen offers the rematch again without a reload, as it changed when the rematch opened.
+Held by: `api/src/realtime/socket.service.test.ts` › tells every phone of a finished game that its rematch lobby closed, so the end screen offers the rematch again
+
 ## Seat
 
 - One seat of a game is claimed once, however many guests ask for it at the same moment.

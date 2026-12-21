@@ -43,6 +43,13 @@ describe('DismissLayer', () => {
     expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
+  it('takes the Escape it closes on, so the offer tray under the layer keeps its draft', () => {
+    render(<DismissLayer tone="sheet" onDismiss={vi.fn()} />);
+    const wasEscapeTaken = !fireEvent.keyDown(document.body, { key: 'Escape' });
+    const wasEnterTaken = !fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect([wasEscapeTaken, wasEnterTaken]).toStrictEqual([true, false]);
+  });
+
   it('stops listening for Escape once the layer is gone', () => {
     const onDismiss = vi.fn();
     const { unmount } = render(<DismissLayer tone="sheet" onDismiss={onDismiss} />);

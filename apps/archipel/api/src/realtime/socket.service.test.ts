@@ -510,6 +510,26 @@ describe('the push-only socket (back-e2e)', () => {
     expect(messagesTo('guest', 'rematch')).toStrictEqual([{ kind: 'rematch', code: rematch.code }]);
   });
 
+  it('tells every phone of a finished game that its rematch lobby closed, so the end screen offers the rematch again', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    await finishGame(hosted.code);
+    const opened = await request('POST', `/api/games/${hosted.code}/rematch`, {
+      token: readSeatToken(hosted),
+    });
+    const rematch = z.object({ code: z.string() }).parse(await opened.json());
+    await connect('guest', hosted.code, readSeatToken(joined));
+    posted.length = 0;
+    await request('DELETE', `/api/games/${rematch.code}/seats/me`, {
+      token: readSeatToken(joined),
+    });
+    expect(messagesTo('guest', 'rematch')).toStrictEqual([]);
+    await request('DELETE', `/api/games/${rematch.code}/seats/me`, {
+      token: readSeatToken(hosted),
+    });
+    expect(messagesTo('guest', 'rematch')).toStrictEqual([{ kind: 'rematch', code: null }]);
+  });
+
   it('tells every phone of a finished game the group kept from its table, once', async () => {
     const [ada, bob] = [new Browser(), new Browser()];
     const finished = await finishTwoSeatGame(ada, bob);

@@ -13,6 +13,8 @@ import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TableCard } from '@site/components/atoms/TableCard';
 import { ColourChoice } from '@site/components/molecules/ColourChoice';
+import { ConfirmLeaveRow } from '@site/components/molecules/ConfirmLeaveRow';
+import { InviteQrCode } from '@site/components/atoms/InviteQrCode';
 import { LobbySeatRow } from '@site/components/molecules/LobbySeatRow';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SeatsEditor } from '@site/components/organisms/SeatsEditor';
@@ -28,6 +30,7 @@ import { composeInvitationLink, formatJoinCode } from '@site/lib/invitation.core
 import {
   canStartGame,
   countSeated,
+  isLeaveClosing,
   isViewerReady,
   listTakenColours,
   type LobbySeat,
@@ -41,7 +44,6 @@ import { useChangeLobby, useLeaveLobby, useStartGame } from '@site/lib/queries/g
 import { copyToClipboard, shareLink } from '@site/lib/share.adapter';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { QrCode } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -54,10 +56,6 @@ const HOST_SEATS = 1;
 
 const MODE_CONCEPT = { classic: 'ui.mode-classic', rush: 'ui.mode-rush' } as const;
 
-const QR_QUIET_ZONE_MODULES = 2;
-const QR_DARK_MODULE = '#33210f';
-const QR_LIGHT_MODULE = '#fffbf0';
-
 // @FollowsBlueprint organism-screen-that-cannot-scroll
 export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const { t } = useTranslation('lobby');
@@ -69,6 +67,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const [isColourOpen, setIsColourOpen] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [shared, setShared] = useState<ShareOutcome | null>(null);
+  const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
   const own = selectViewerSeat(cache);
   const isHost = own === cache.hostSeat;
   const isSpectator = own === null;
@@ -85,9 +84,14 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   };
   const share = async () => setShared(await shareLink({ title: t('share.title'), url: link }));
   const copy = async () => setShared(await copyToClipboard(cache.code));
-  const leave = isSpectator
-    ? () => goBack({ name: 'home' })
-    : () => leaveLobby.mutate(undefined, { onSuccess: () => replaceWith({ name: 'home' }) });
+  const leaveNow = () =>
+    leaveLobby.mutate(undefined, { onSuccess: () => replaceWith({ name: 'home' }) });
+  const isClosingLeave = isLeaveClosing(cache);
+  const leave = () => {
+    if (isSpectator) goBack({ name: 'home' });
+    else if (isClosingLeave) setIsConfirmingLeave(true);
+    else leaveNow();
+  };
 
   const ownAction = isHost ? (
     <TableButton
@@ -181,49 +185,60 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
       {startGame.isError || changeLobby.isError || leaveLobby.isError ? (
         <p className="text-no text-sm">{t('failed')}</p>
       ) : null}
-      <ActionRow>
-        <TableButton
-          tone="paper"
-          size="block"
-          label={t('leave')}
-          isBusy={leaveLobby.isPending}
-          onPress={leave}
-        >
-          <GameIcon concept="ui.leave" size={20} />
-        </TableButton>
-        {isHost ? (
-          <TableButton
-            tone="paper"
-            size="side"
-            onPress={() => setBotDraft(draftFromLobby(settings, cache.table))}
-          >
-            <GameIcon concept="marker.bot" size={22} />
-            {t('bots')}
-          </TableButton>
-        ) : null}
-        {ownColour === null ? null : (
+      {isConfirmingLeave ? (
+        <ConfirmLeaveRow
+          question={t('leaveConfirm.question')}
+          stayLabel={t('leaveConfirm.stay')}
+          leaveLabel={t('leaveConfirm.close')}
+          isLeaving={leaveLobby.isPending}
+          onStay={() => setIsConfirmingLeave(false)}
+          onLeave={leaveNow}
+        />
+      ) : (
+        <ActionRow>
           <TableButton
             tone="paper"
             size="block"
-            label={t('join.colour')}
-            onPress={() => setIsColourOpen(true)}
+            label={t('leave')}
+            isBusy={leaveLobby.isPending}
+            onPress={leave}
           >
-            <ColourDisc
-              fill={paintPlayerColour(ownColour).body}
-              ink={paintPlayerColour(ownColour).ink}
-              size={30}
-            />
+            <GameIcon concept="ui.leave" size={20} />
           </TableButton>
-        )}
-        {isSpectator ? (
-          <p className="text-ink-soft flex h-14 flex-1 items-center gap-2 text-sm" role="status">
-            <GameIcon concept="ui.spectator" size={20} />
-            {t('spectating')}
-          </p>
-        ) : (
-          ownAction
-        )}
-      </ActionRow>
+          {isHost ? (
+            <TableButton
+              tone="paper"
+              size="side"
+              onPress={() => setBotDraft(draftFromLobby(settings, cache.table))}
+            >
+              <GameIcon concept="marker.bot" size={22} />
+              {t('bots')}
+            </TableButton>
+          ) : null}
+          {ownColour === null ? null : (
+            <TableButton
+              tone="paper"
+              size="block"
+              label={t('join.colour')}
+              onPress={() => setIsColourOpen(true)}
+            >
+              <ColourDisc
+                fill={paintPlayerColour(ownColour).body}
+                ink={paintPlayerColour(ownColour).ink}
+                size={30}
+              />
+            </TableButton>
+          )}
+          {isSpectator ? (
+            <p className="text-ink-soft flex h-14 flex-1 items-center gap-2 text-sm" role="status">
+              <GameIcon concept="ui.spectator" size={20} />
+              {t('spectating')}
+            </p>
+          ) : (
+            ownAction
+          )}
+        </ActionRow>
+      )}
       {botDraft === null ? null : (
         <SheetPanel label={t('bots')} onDismiss={() => setBotDraft(null)}>
           <SeatsEditor
@@ -255,21 +270,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
       )}
       {isQrOpen ? (
         <SheetPanel label={t('qr.open')} onDismiss={() => setIsQrOpen(false)}>
-          <figure className="flex flex-col items-center gap-2">
-            <QRCodeSVG
-              value={link}
-              level="M"
-              marginSize={QR_QUIET_ZONE_MODULES}
-              fgColor={QR_DARK_MODULE}
-              bgColor={QR_LIGHT_MODULE}
-              role="img"
-              aria-label={t('qr.code')}
-              className="rounded-panel block h-auto w-full max-w-64"
-            />
-            <figcaption className="font-display text-center text-2xl tracking-wider">
-              {formatJoinCode(cache.code)}
-            </figcaption>
-          </figure>
+          <InviteQrCode link={link} label={t('qr.code')} caption={formatJoinCode(cache.code)} />
         </SheetPanel>
       ) : null}
       {isColourOpen ? (

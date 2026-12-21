@@ -78,10 +78,11 @@ afterEach(() => {
 
 // @FollowsBlueprint test-component-render
 describe('GroupsScreen', () => {
-  it('shows a visitor who never took a seat the empty list, and no create button the server would refuse', async () => {
+  it('tells a visitor who never took a seat to play a game first, and offers no create button the server would refuse', async () => {
     answerAs(null);
     await mountGroups();
-    expect(document.body.textContent).toContain(translate('list.empty'));
+    expect(document.body.textContent).toContain(translate('list.emptyWithoutSession'));
+    expect(document.body.textContent).not.toContain(translate('list.empty'));
     expect(document.querySelector('[role=alert]')).toBeNull();
     expect(hasCreateButton()).toBe(false);
   });
@@ -90,6 +91,7 @@ describe('GroupsScreen', () => {
     answerAs({ id: 'p1', nickname: 'Ada' });
     await mountGroups();
     expect(document.body.textContent).toContain(translate('list.empty'));
+    expect(document.body.textContent).not.toContain(translate('list.emptyWithoutSession'));
     expect(hasCreateButton()).toBe(true);
   });
 });

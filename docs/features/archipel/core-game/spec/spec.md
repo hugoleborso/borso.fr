@@ -243,9 +243,11 @@ The artboards are the reference for every screen. The app departs from them here
 
 | Artboard | Departure | Source |
 |---|---|---|
+| J-tour-autre | The « étal » button is not built. A player offers a trade by lifting cards from the hand, on their turn, or at any time in rush | session default, the trade decision of 2026-12-20 says no trade button and nothing above describes an « étal » |
 | A-invitation | The host is marked by a crown and the visitor picks among the free colours, where the artboard draws emblems | from this spec, colour only |
 | A-creer-sieges | The host's row holds the nickname field, where the artboard shows a name | from this spec, the host names themselves on this step |
 | A-salon-hote, A-salon-invite | The bottom row holds a colour block, the one place a seated player changes colour | from this spec, colour per player |
+| A-salon-hote | The host's bottom row holds the leave control, « Quitter le salon » | from this spec, the host leaves and the oldest remaining human becomes host |
 | P-statistiques | Seats are shown by their colour disc, where the artboard draws emblems | from this spec, colour only |
 | C-groupe | The page adds the live game banner, the invite action and the members panel | from this spec, friend groups |
 | C-compte | The guest's screen adds its two sentences | session default |

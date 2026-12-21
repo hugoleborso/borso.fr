@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { saveSeatToken } from '../device-profile.store';
+import { shouldRetryGroupRead } from './group-keys.core';
 
 const groupsRoute = api.api.groups;
 const groupRoute = api.api.groups[':id'];
@@ -47,6 +48,7 @@ export function useGroup(id: string) {
       await refuseUnlessAccepted(response);
       return (await response.json()).group;
     },
+    retry: shouldRetryGroupRead,
   });
 }
 
@@ -58,6 +60,7 @@ export function useLeaderboard(id: string) {
       await refuseUnlessAccepted(response);
       return await response.json();
     },
+    retry: shouldRetryGroupRead,
   });
 }
 

@@ -4,6 +4,7 @@ import { createInitialState } from '@domain/rules/initial-state.core';
 import { chooseSeatColour } from '@domain/seat-colour.core';
 import type { DatabaseExecutor } from '../database/client';
 import { GameError } from '../helpers/errors/game-error.types';
+import { broadcastRematch } from '../realtime/realtime.service';
 import {
   findOpenSeat,
   type GameAnswer,
@@ -37,7 +38,7 @@ import {
   updateHostSeat,
   updateSeatReady,
 } from './games.repository';
-import { decideLobbyLeave, type LobbyLeave } from './lobby-leave.core';
+import { decideLobbyLeave } from './lobby-leave.core';
 import {
   retryGameWrite,
   describeGame,
@@ -271,20 +272,17 @@ async function applyLobbyLeave(
   code: string,
   seat: SeatRow,
   now: Date,
-): Promise<LobbyLeave> {
+): Promise<string[] | null> {
   const hostSeat = await holdLobbyHost(executor, code);
   if (hostSeat === null) throw new GameError('not-in-lobby');
   const leave = decideLobbyLeave(
     { hostSeat, seats: await listSeats(executor, code) },
     seat.seatIndex,
   );
-  if (leave.isClosing) {
-    await closeLobby(executor, code, now);
-    return leave;
-  }
+  if (leave.isClosing) return await closeLobby(executor, code, now);
   await releaseSeat(executor, seat, now);
   if (leave.heir !== null) await updateHostSeat(executor, code, leave.heir);
-  return leave;
+  return null;
 }
 
 export async function leaveLobby(code: string, token: string, now: Date): Promise<void> {
@@ -294,10 +292,14 @@ export async function leaveLobby(code: string, token: string, now: Date): Promis
         const game = await getGameOrRefuse(executor, code);
         const seat = await findTokenSeat(executor, game.code, token);
         if (seat === null) throw new GameError('not-a-player');
-        const leave = await applyLobbyLeave(executor, game.code, seat, now);
-        if (leave.isClosing) return null;
-        return await loadGame(executor, await getGameOrRefuse(executor, game.code));
+        const reopened = await applyLobbyLeave(executor, game.code, seat, now);
+        if (reopened !== null) return { reopened, loaded: null };
+        return {
+          reopened: [],
+          loaded: await loadGame(executor, await getGameOrRefuse(executor, game.code)),
+        };
       }),
   );
-  if (left !== null) await publishLobby(left);
+  if (left.loaded !== null) await publishLobby(left.loaded);
+  for (const finishedCode of left.reopened) await broadcastRematch(finishedCode, null);
 }

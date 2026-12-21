@@ -225,7 +225,10 @@ export async function broadcastGroup(gameCode: string, groupId: string): Promise
   await deliver(await listOpenConnections(lendRealtimeDatabase(), gameCode), () => message);
 }
 
-export async function broadcastRematch(gameCode: string, rematchCode: string): Promise<void> {
+export async function broadcastRematch(
+  gameCode: string,
+  rematchCode: string | null,
+): Promise<void> {
   const message: LiveMessage = { kind: 'rematch', code: rematchCode };
   await deliver(await listOpenConnections(lendRealtimeDatabase(), gameCode), () => message);
 }

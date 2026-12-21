@@ -184,7 +184,7 @@ const liveMessageSchema = z.discriminatedUnion('kind', [
     hostSeat: seatIndexSchema,
     spectatorCount: z.number().int().nonnegative(),
   }),
-  z.object({ kind: z.literal('rematch'), code: z.string() }),
+  z.object({ kind: z.literal('rematch'), code: z.string().nullable() }),
   z.object({ kind: z.literal('group'), groupId: z.string() }),
   z.object({
     kind: z.literal('reaction'),

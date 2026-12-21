@@ -201,6 +201,33 @@ describe('LobbyScreen', () => {
     expect(window.location.pathname).toBe('/');
   });
 
+  it('asks the last human to confirm a leave that closes the lobby, and closes it only once confirmed', async () => {
+    const fetchStub = vi.fn(async () => await Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchStub);
+    saveSeatToken('KX7PQ', 'host-token');
+    window.history.replaceState(null, '', '/KX7PQ');
+    const table = FIXTURE_TABLE.filter((seat) => seat.seat === 0 || seat.kind === 'bot');
+    mount(
+      withQueries(
+        <LobbyScreen cache={makeFixtureCache({ status: 'lobby', table })} token="host-token" />,
+      ),
+    );
+    press(translate('leave'));
+    await settle();
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain(translate('leaveConfirm.question'));
+    press(translate('leaveConfirm.stay'));
+    expect(document.body.textContent).not.toContain(translate('leaveConfirm.question'));
+    press(translate('leave'));
+    press(translate('leaveConfirm.close'));
+    await settle();
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/games/KX7PQ/seats/me',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    expect(window.location.pathname).toBe('/');
+  });
+
   it('keeps the guest in the lobby and says so when leaving fails', async () => {
     vi.stubGlobal('fetch', answerWith(409, { error: 'not-in-lobby' }));
     saveSeatToken('KX7PQ', 'guest-token');

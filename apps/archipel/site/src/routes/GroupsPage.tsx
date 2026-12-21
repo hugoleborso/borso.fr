@@ -20,6 +20,7 @@ export function GroupsPage({ groupId }: GroupsPageProps) {
     <GroupScreen
       groupId={groupId}
       onBack={() => goBack({ name: 'groups' })}
+      onHome={() => navigateTo({ name: 'home' })}
       onOpenGame={(code) => navigateTo({ name: 'game', code })}
       onOpenSummary={(code) => navigateTo({ name: 'game-summary', code })}
       onOpenReplay={(code) => navigateTo({ name: 'replay', code })}

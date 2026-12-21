@@ -110,7 +110,9 @@ describe('receiveLiveMessage', () => {
       absences: [],
       hostSeat: 1,
     });
-    expect(receiveLiveMessage(CACHE, { kind: 'rematch', code: 'QW3RT' }).rematchCode).toBe('QW3RT');
+    const rematchOpen = receiveLiveMessage(CACHE, { kind: 'rematch', code: 'QW3RT' });
+    expect(rematchOpen.rematchCode).toBe('QW3RT');
+    expect(receiveLiveMessage(rematchOpen, { kind: 'rematch', code: null }).rematchCode).toBeNull();
     expect(receiveLiveMessage(CACHE, { kind: 'group', groupId: 'g1' }).groupId).toBe('g1');
     const heard = receiveLiveMessage(CACHE, {
       kind: 'reaction',
@@ -144,6 +146,10 @@ describe('parseLiveMessage', () => {
     expect(parseLiveMessage(JSON.stringify({ kind: 'rematch', code: 'QW3RT' }))?.kind).toBe(
       'rematch',
     );
+    expect(parseLiveMessage(JSON.stringify({ kind: 'rematch', code: null }))).toStrictEqual({
+      kind: 'rematch',
+      code: null,
+    });
     expect(parseLiveMessage(JSON.stringify({ kind: 'group', groupId: 'g1' }))).toStrictEqual({
       kind: 'group',
       groupId: 'g1',

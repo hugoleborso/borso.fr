@@ -185,4 +185,35 @@ describe('GameBottomRow', () => {
     mount(<GameBottomRow {...rowProps({ mode: 'setup', setupStep: 1 })} />);
     expect(findLabelled(translate('setup.label'))?.children).toHaveLength(4);
   });
+
+  it.each(['draft', 'counter'] as const)(
+    'cancels the %s a lifted card opened on Escape, as « Annuler » does',
+    (mode) => {
+      const onCancelDraft = vi.fn();
+      mount(<GameBottomRow {...rowProps({ mode, onCancelDraft })} />);
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+      expect(onCancelDraft).toHaveBeenCalledOnce();
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+      expect(onCancelDraft).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('leaves the offer to a layer that took the Escape first, and cancels nothing outside a draft', () => {
+    const onCancelDraft = vi.fn();
+    mount(<GameBottomRow {...rowProps({ mode: 'draft', onCancelDraft })} />);
+    const taken = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    taken.preventDefault();
+    act(() => {
+      document.dispatchEvent(taken);
+    });
+    mount(<GameBottomRow {...rowProps({ mode: 'build', onCancelDraft })} />);
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(onCancelDraft).not.toHaveBeenCalled();
+  });
 });

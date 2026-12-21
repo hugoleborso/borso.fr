@@ -5,6 +5,7 @@
   "list": {
     "title": "My groups",
     "empty": "No groups yet. Make one, or make it from the table of a finished game.",
+    "emptyWithoutSession": "No groups yet. Play a game, then tap “Keep this group” on the end screen.",
     "failed": "Your groups could not be loaded.",
     "open": "Open the group {{name}}",
     "games_one": "{{count}} game",
@@ -67,5 +68,11 @@
     "open": "Invite",
     "share": "Share the link to the group's game",
     "start": "Open a group game to invite people"
+  },
+  "refused": {
+    "notMember": "You are not a member of this group.",
+    "withoutSession": "You are not a member of this group on this phone.",
+    "howToJoin": "You join a group by taking a seat at one of its games. Ask a member for its link.",
+    "home": "Back home"
   }
 }

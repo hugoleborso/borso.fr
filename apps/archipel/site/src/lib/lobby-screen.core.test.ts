@@ -5,6 +5,7 @@ import {
   canStartGame,
   countSeated,
   isInvitationShown,
+  isLeaveClosing,
   listColourOptions,
   listTakenColours,
   predictRobotSheetColours,
@@ -171,5 +172,25 @@ describe('isInvitationShown', () => {
     expect(isInvitationShown(null, false)).toBe(true);
     expect(isInvitationShown(null, true)).toBe(false);
     expect(isInvitationShown('seat-token', false)).toBe(false);
+  });
+});
+
+describe('isLeaveClosing', () => {
+  it('reads that leaving closes the lobby for its last human only', () => {
+    const alone = makeFixtureCache({
+      status: 'lobby',
+      table: FIXTURE_TABLE.slice(2, 3).concat(FIXTURE_TABLE.slice(0, 1)),
+    });
+    expect(isLeaveClosing(alone)).toBe(true);
+    expect(isLeaveClosing(LOBBY)).toBe(false);
+    expect(isLeaveClosing(makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE }, 1))).toBe(
+      false,
+    );
+    expect(isLeaveClosing({ ...alone, view: makeFixtureView({}, { kind: 'spectator' }) })).toBe(
+      false,
+    );
+    const spectator = makeFixtureView({}, { kind: 'spectator' });
+    const robotsOnly = FIXTURE_TABLE.filter((entry) => entry.kind === 'bot');
+    expect(isLeaveClosing({ ...alone, table: robotsOnly, view: spectator })).toBe(false);
   });
 });

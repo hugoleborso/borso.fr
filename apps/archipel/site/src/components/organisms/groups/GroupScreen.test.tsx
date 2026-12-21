@@ -27,7 +27,7 @@ function mount(node: ReactNode): void {
 
 function withQueries(node: ReactNode): ReactNode {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } },
+    defaultOptions: { queries: { retry: false, retryDelay: 0 }, mutations: { retry: 0 } },
   });
   return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
 }
@@ -71,6 +71,35 @@ const GROUP = {
   liveGame: { code: 'ABCD', status: 'lobby', startedAt: '2026-12-21T20:00:00.000Z' },
 };
 
+function refuse(status: number, error: string): Response {
+  return new Response(JSON.stringify({ error }), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+function mountGroupScreen(onHome = vi.fn()): void {
+  mount(
+    withQueries(
+      <GroupScreen
+        groupId="g1"
+        onBack={vi.fn()}
+        onHome={onHome}
+        onOpenGame={vi.fn()}
+        onOpenSummary={vi.fn()}
+        onOpenReplay={vi.fn()}
+        onLeft={vi.fn()}
+      />,
+    ),
+  );
+}
+
+function listButtonNames(): string[] {
+  return [...document.querySelectorAll('button')].map(
+    (button) => button.getAttribute('aria-label') ?? button.textContent,
+  );
+}
+
 function answerGroupRoutes(input: RequestInfo | URL): Response {
   const url = input instanceof Request ? input.url : String(input);
   return url.endsWith('/leaderboard') ? answer({ rows: [], games: [] }) : answer({ group: GROUP });
@@ -106,6 +135,7 @@ describe('GroupScreen', () => {
         <GroupScreen
           groupId="g1"
           onBack={vi.fn()}
+          onHome={vi.fn()}
           onOpenGame={vi.fn()}
           onOpenSummary={vi.fn()}
           onOpenReplay={vi.fn()}
@@ -132,6 +162,42 @@ describe('GroupScreen', () => {
     expect(share).toHaveBeenCalledWith(
       expect.objectContaining({ url: expect.stringContaining('ABCD') }),
     );
+  });
+
+  it.each([
+    [401, 'session-required', 'refused.withoutSession'],
+    [403, 'not-a-member', 'refused.notMember'],
+  ] as const)(
+    'shows a reader the group refuses with %i one screen that says they are not a member, with a way home and none of the group controls',
+    async (status, error, messageKey) => {
+      const read = vi.fn(async () => await Promise.resolve(refuse(status, error)));
+      vi.stubGlobal('fetch', read);
+      const onHome = vi.fn();
+      mountGroupScreen(onHome);
+      await settle();
+      expect(document.body.textContent).toContain(translate(messageKey));
+      expect(document.body.textContent).not.toContain(translate('group.failed'));
+      expect(listButtonNames()).toStrictEqual([translate('refused.home')]);
+      expect(document.querySelector('[role=tablist]')).toBeNull();
+      const callsBeforeHome = read.mock.calls.length;
+      act(() => {
+        [...document.querySelectorAll('button')][0]?.click();
+      });
+      expect(onHome).toHaveBeenCalledOnce();
+      expect(read.mock.calls.length).toBe(callsBeforeHome);
+    },
+  );
+
+  it('keeps the retry of a group that failed to load', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => await Promise.resolve(refuse(500, 'unexpected-failure'))),
+    );
+    mountGroupScreen();
+    await settle();
+    expect(document.body.textContent).toContain(translate('group.failed'));
+    expect(listButtonNames()).toContain(translate('retry'));
+    expect(document.body.textContent).not.toContain(translate('refused.notMember'));
   });
 
   it.each([

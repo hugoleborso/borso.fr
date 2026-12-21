@@ -43,7 +43,7 @@ export type LiveMessage =
       readonly hostSeat: SeatIndex;
       readonly spectatorCount: number;
     }
-  | { readonly kind: 'rematch'; readonly code: string }
+  | { readonly kind: 'rematch'; readonly code: string | null }
   | { readonly kind: 'group'; readonly groupId: string }
   | {
       readonly kind: 'reaction';
