@@ -14,7 +14,7 @@ import { STYLE_WEIGHTS, type StyleWeights } from './bot-styles.core';
 import { readOwnSeat } from './bot-view.core';
 import { scoreGreedyValue } from './greedy-value.core';
 import { readPositionOfState, rebuildState, viewStateAs } from './rebuilt-state.core';
-import { BUILDING_PHASES, chooseSolidMove } from './solid-bot.core';
+import { chooseSolidMove } from './solid-bot.core';
 
 export const EXPERT_NODE_BUDGET = 400;
 export const EXPERT_RUSH_NODE_BUDGET = 150;
@@ -198,9 +198,11 @@ export function readNodeBudget(view: SeatView): number {
   return view.phase === 'rush-live' ? EXPERT_RUSH_NODE_BUDGET : EXPERT_NODE_BUDGET;
 }
 
-export function chooseExpertMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
-  const baseline = chooseSolidMove(view, style, draw);
-  if (!BUILDING_PHASES.has(view.phase)) return baseline;
+function findWinningMove(view: SeatView, style: BotStyle): Action | null {
   const search = searchOwnTurn(view, style, readNodeBudget(view));
-  return search.value >= WIN_VALUE && search.first !== null ? search.first : baseline;
+  return search.value >= WIN_VALUE ? search.first : null;
+}
+
+export function chooseExpertMove(view: SeatView, style: BotStyle, draw: RandomDraw): Action | null {
+  return findWinningMove(view, style) ?? chooseSolidMove(view, style, draw);
 }

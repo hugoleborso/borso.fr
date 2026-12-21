@@ -10,7 +10,7 @@ import { projectSolidAction } from './expansion-value.core';
 import { scoreGreedyValue } from './greedy-value.core';
 import { chooseTimedCard } from './solid-timing.core';
 
-export const BUILDING_PHASES: ReadonlySet<SeatView['phase']> = new Set<SeatView['phase']>([
+const BUILDING_PHASES: ReadonlySet<SeatView['phase']> = new Set<SeatView['phase']>([
   'main',
   'build-window',
   'rush-live',

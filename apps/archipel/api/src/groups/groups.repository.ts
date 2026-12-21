@@ -137,7 +137,7 @@ export async function findTableOfGame(code: string): Promise<TableOfGame | null>
   return { ...game, seats: await listGroupSeats([code]) };
 }
 
-// @FollowsBlueprint repository-owned-transaction
+// @FollowsBlueprint repository-owned-transaction-losing-a-race-quietly
 export async function didInsertGroup(group: GroupToCreate): Promise<boolean> {
   return await getDatabase().transaction(async (executor) => {
     if (group.gameCode !== null) {

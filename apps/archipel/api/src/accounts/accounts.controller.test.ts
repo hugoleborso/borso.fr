@@ -18,7 +18,7 @@ import {
   registerPasskey,
   signInWithPasskey,
 } from '../../../test/account-utils';
-import { truncateAllTables } from '../../../test/database-utils';
+import { runWithWritesToTableHeld, truncateAllTables } from '../../../test/database-utils';
 import { SIGN_IN_BUDGET } from './account-attempt.core';
 import {
   forgetRecordedAccountEmails,
@@ -28,6 +28,7 @@ import {
 
 const PASSWORD = 'correct horse battery';
 const NEW_PASSWORD = 'staple battery horse';
+const SIGN_INS_AT_ONCE = 3;
 
 function lastEmailText(): string {
   return listRecordedAccountEmails().at(-1)?.text ?? '';
@@ -229,6 +230,26 @@ describe('a guest keeps the same identity with an e-mail and a password', () => 
     expect(blocked.status).toBe(429);
     expect(await readRefusal(blocked)).toBe('too-many-attempts');
     expect((await signUp(new Browser(), 'grace@example.org')).status).toBe(201);
+  });
+
+  it('admits only the last attempt of the budget when several sign-ins arrive at once', async () => {
+    await signUp(new Browser(), 'ada@example.org');
+    const attempt = async () =>
+      await new Browser().request('POST', '/api/accounts/sign-in/password', {
+        email: 'ada@example.org',
+        password: 'not the password',
+      });
+    for (let tried = 1; tried < SIGN_IN_BUDGET.maxAttempts; tried += 1) {
+      expect((await attempt()).status).toBe(401);
+    }
+    const responses = await runWithWritesToTableHeld(
+      'account_attempt',
+      SIGN_INS_AT_ONCE,
+      async () => await Promise.all(Array.from({ length: SIGN_INS_AT_ONCE }, attempt)),
+    );
+    expect(
+      responses.map((response) => response.status).toSorted((left, right) => left - right),
+    ).toStrictEqual([401, 429, 429]);
   });
 
   it('resets a forgotten password through the link it sends', async () => {

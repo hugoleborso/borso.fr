@@ -24,6 +24,10 @@ Held by: `socket.service.test.ts` › pushes a quick reaction from a seat or a s
   a seat first.
 Held by: `socket.service.test.ts` › hands the host to the oldest connected human when the host leaves
 
+- When the host and its heir leave at once, the host passes to a human still connected, never
+  to a seat that has left.
+Held by: `socket.service.test.ts` › hands the host to the human still connected when the host and its heir leave at once
+
 ## Absence
 
 - An absence opens when the last connection of a seat in a live game closes, and ends when

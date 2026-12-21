@@ -391,11 +391,19 @@ describe('useLiveGame', () => {
     expect(listFetched('GET')).toHaveLength(1);
   });
 
-  it('refetches without a socket when the page shows and no socket address is known', () => {
+  it('refetches without a socket and throws nothing when the page shows and no socket address is known', () => {
+    const thrown: unknown[] = [];
+    const recordThrown = (event: ErrorEvent) => {
+      event.preventDefault();
+      thrown.push(event.error);
+    };
+    window.addEventListener('error', recordThrown);
     mountProbe(null);
     setVisibility('visible');
+    window.removeEventListener('error', recordThrown);
     expect(listFetched('GET')).toHaveLength(1);
     expect(FakeSocket.opened).toHaveLength(0);
+    expect(thrown).toStrictEqual([]);
   });
 
   it('moves to the socket of another game when the code changes', () => {

@@ -40,7 +40,8 @@ const FIXED_SCREENS: Readonly<Record<string, Screen>> = {
 
 const CODE = `([A-Za-z2-9]{${JOIN_CODE_LENGTH}})`;
 const JOIN_CODE_PATH = new RegExp(`^/${CODE}$`, 'u');
-const FINISHED_GAME_PATH = new RegExp(`^/history/${CODE}(?:/(stats|replay))?$`, 'u');
+const HISTORY_PREFIX = '/history/';
+const FINISHED_GAME_PATH = new RegExp(`^${HISTORY_PREFIX}${CODE}(?:/stats|/replay)?$`, 'u');
 const GROUP_PATH = /^\/groups\/([0-9a-f-]{36})$/u;
 const ACCOUNT_PATH = '/account';
 const TRAILING_SLASH = /(.)\/$/u;
@@ -48,11 +49,11 @@ const TRAILING_SLASH = /(.)\/$/u;
 const NOT_FOUND: Screen = { name: 'not-found' };
 
 function parseFinishedGame(pathname: string): Screen | null {
-  const match = FINISHED_GAME_PATH.exec(pathname);
-  const code = match?.[1]?.toUpperCase();
-  if (code === undefined) return null;
-  if (match?.[2] === 'stats') return { name: 'statistics', code };
-  if (match?.[2] === 'replay') return { name: 'replay', code };
+  if (!FINISHED_GAME_PATH.test(pathname)) return null;
+  const codeStart = HISTORY_PREFIX.length;
+  const code = pathname.slice(codeStart, codeStart + JOIN_CODE_LENGTH).toUpperCase();
+  if (pathname.endsWith('/stats')) return { name: 'statistics', code };
+  if (pathname.endsWith('/replay')) return { name: 'replay', code };
   return { name: 'game-summary', code };
 }
 

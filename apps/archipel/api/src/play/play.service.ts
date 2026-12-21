@@ -183,7 +183,7 @@ const resumeIfTakenOver =
     );
   };
 
-const endAbsenceOnResume =
+const endAbsenceOfActingSeat =
   (seat: SeatIndex, now: Date) =>
   async (executor: DatabaseExecutor, committed: Commit): Promise<void> => {
     await endAbsences(executor, committed.loaded.game.code, seat, now);
@@ -206,12 +206,12 @@ export async function playAction(
   const resumed = await commitEntry(code, resumeIfTakenOver(seat), {
     revisionSeen,
     now,
-    onApplied: endAbsenceOnResume(seat, now),
+    onApplied: endAbsenceOfActingSeat(seat, now),
   });
   const committed = await commitEntry(
     code,
     chooseOne({ actor: { kind: 'seat', seat }, entry: action }),
-    { revisionSeen, now, previous: resumed.loaded },
+    { revisionSeen, now, previous: resumed.loaded, onApplied: endAbsenceOfActingSeat(seat, now) },
   );
   return await answerCommit(committed, { kind: 'seat', seat });
 }
@@ -225,7 +225,7 @@ export async function resumeSeat(
   const committed = await commitEntry(code, resumeIfTakenOver(seat), {
     revisionSeen: 0,
     now,
-    onApplied: endAbsenceOnResume(seat, now),
+    onApplied: endAbsenceOfActingSeat(seat, now),
   });
   return await answerCommit(committed, { kind: 'seat', seat });
 }

@@ -32,6 +32,10 @@ Held by: `play.controller.test.ts` › gives a taken-over seat back on the resum
   socket is not taken over again at the next wake.
 Held by: `api/src/realtime/socket.service.test.ts` › ends the absence of a seat resumed over HTTP with no socket, so the next wake keeps it
 
+- A human seat whose action is applied over HTTP ends its absence in the same transaction,
+  so a seat that plays with no socket is not taken over at the next wake.
+Held by: `api/src/realtime/socket.service.test.ts` › ends the absence of a seat whose human plays over HTTP before the takeover, so the next wake keeps it
+
 ## Reaction
 
 - A sender sends at most a fixed number of reactions in a window through one API instance,

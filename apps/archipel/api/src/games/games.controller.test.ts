@@ -139,6 +139,30 @@ describe('games controller (back-e2e)', () => {
     expect(changed.table[1]?.colour).toBe('green');
   });
 
+  it('gives a colour to one of two seats picking it at once, and refuses the other', async () => {
+    const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 3 } });
+    const guests = [await joinTheGame(hosted.code, 'Bob'), await joinTheGame(hosted.code, 'Cleo')];
+    const picks = await runWithWritesToTableHeld(
+      'game',
+      guests.length,
+      async () =>
+        await Promise.all(
+          guests.map(
+            async (guest) =>
+              await request('PATCH', `/api/games/${hosted.code}/lobby`, {
+                token: readSeatToken(guest),
+                body: { colour: 'green' },
+              }),
+          ),
+        ),
+    );
+    expect(
+      picks.map((response) => response.status).toSorted((left, right) => left - right),
+    ).toStrictEqual([200, 409]);
+    const colours = (await readGameView(hosted.code)).table.map((seat) => seat.colour);
+    expect(colours.filter((colour) => colour === 'green')).toHaveLength(1);
+  });
+
   it('lets only the host change the settings and the bots', async () => {
     const hosted = await hostAGame();
     const joined = await joinTheGame(hosted.code, 'Bob');

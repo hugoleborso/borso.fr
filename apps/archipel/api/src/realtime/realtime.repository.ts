@@ -21,12 +21,24 @@ export async function runRealtimeTransaction<Result>(
   return await getDatabase().transaction(work);
 }
 
+export function lendRealtimeDatabase(): DatabaseExecutor {
+  return getDatabase();
+}
+
 // @FollowsBlueprint repository-query
 export async function rememberConnection(
   executor: DatabaseExecutor,
   connection: ConnectionToRemember,
 ): Promise<void> {
   await executor.insert(socketConnectionTable).values(connection).onConflictDoNothing();
+}
+
+export async function lockGame(executor: DatabaseExecutor, gameCode: string): Promise<void> {
+  await executor
+    .select({ code: gameTable.code })
+    .from(gameTable)
+    .where(eq(gameTable.code, gameCode))
+    .for('update');
 }
 
 export async function lockSeat(
@@ -60,8 +72,8 @@ export async function closeConnection(
 }
 
 export async function listOpenConnections(
+  executor: DatabaseExecutor,
   gameCode: string,
-  executor: DatabaseExecutor = getDatabase(),
 ): Promise<SocketConnectionRow[]> {
   return await executor
     .select()
@@ -114,8 +126,8 @@ export async function listOpenAbsences(gameCode: string): Promise<SeatAbsenceRow
 }
 
 export async function findTableFacts(
+  executor: DatabaseExecutor,
   gameCode: string,
-  executor: DatabaseExecutor = getDatabase(),
 ): Promise<TableFacts | null> {
   const [game] = await executor
     .select({ status: gameTable.status, hostSeat: gameTable.hostSeat })

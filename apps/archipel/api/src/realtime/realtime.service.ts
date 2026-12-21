@@ -25,8 +25,10 @@ import {
   closeConnection,
   type ConnectionToRemember,
   findTableFacts,
+  lendRealtimeDatabase,
   listOpenAbsences,
   listOpenConnections,
+  lockGame,
   lockSeat,
   moveHost,
   openAbsence,
@@ -39,10 +41,13 @@ export async function leaveConnection(connectionId: string, now: Date): Promise<
   return await runRealtimeTransaction(async (executor) => {
     const closed = await closeConnection(executor, connectionId, now);
     if (closed === null) return null;
-    if (closed.seatIndex !== null) await lockSeat(executor, closed.gameCode, closed.seatIndex);
-    const table = await findTableFacts(closed.gameCode, executor);
+    if (closed.seatIndex !== null) {
+      await lockGame(executor, closed.gameCode);
+      await lockSeat(executor, closed.gameCode, closed.seatIndex);
+    }
+    const table = await findTableFacts(executor, closed.gameCode);
     if (table === null) return closed.gameCode;
-    const stillOpen = await listOpenConnections(closed.gameCode, executor);
+    const stillOpen = await listOpenConnections(executor, closed.gameCode);
     const leavingSeat = selectLeavingSeat(table.status, closed.seatIndex, stillOpen);
     if (leavingSeat !== null) await openAbsence(executor, closed.gameCode, leavingSeat, now);
     const heir = selectNextHost(table, closed.seatIndex, stillOpen);
@@ -100,7 +105,7 @@ export interface TablePresence {
 
 export async function readPresenceOf(gameCode: string): Promise<TablePresence> {
   const [connections, absences] = await Promise.all([
-    listOpenConnections(gameCode),
+    listOpenConnections(lendRealtimeDatabase(), gameCode),
     listOpenAbsences(gameCode),
   ]);
   return {
@@ -115,7 +120,7 @@ export async function broadcastGame(
   state: GameState,
   records: readonly ActionRecord[],
 ): Promise<void> {
-  const connections = await listOpenConnections(gameCode);
+  const connections = await listOpenConnections(lendRealtimeDatabase(), gameCode);
   const connectedSeats = listConnectedSeats(connections);
   await deliver(connections, (connection) => {
     const viewer = selectConnectionViewer(connection.seatIndex);
@@ -128,14 +133,17 @@ export async function broadcastGame(
 }
 
 export async function broadcastTable(gameCode: string, table: readonly TableSeat[]): Promise<void> {
-  await deliver(await listOpenConnections(gameCode), () => ({ kind: 'table', table }));
+  await deliver(await listOpenConnections(lendRealtimeDatabase(), gameCode), () => ({
+    kind: 'table',
+    table,
+  }));
 }
 
 export async function broadcastPresence(gameCode: string): Promise<void> {
   const [connections, presence, table] = await Promise.all([
-    listOpenConnections(gameCode),
+    listOpenConnections(lendRealtimeDatabase(), gameCode),
     readPresenceOf(gameCode),
-    findTableFacts(gameCode),
+    findTableFacts(lendRealtimeDatabase(), gameCode),
   ]);
   if (table === null) return;
   const message: LiveMessage = {
@@ -155,10 +163,10 @@ export interface ReactionToPush {
 
 export async function broadcastReaction(gameCode: string, sent: ReactionToPush): Promise<void> {
   const message: LiveMessage = { kind: 'reaction', ...sent };
-  await deliver(await listOpenConnections(gameCode), () => message);
+  await deliver(await listOpenConnections(lendRealtimeDatabase(), gameCode), () => message);
 }
 
 export async function broadcastRematch(gameCode: string, rematchCode: string): Promise<void> {
   const message: LiveMessage = { kind: 'rematch', code: rematchCode };
-  await deliver(await listOpenConnections(gameCode), () => message);
+  await deliver(await listOpenConnections(lendRealtimeDatabase(), gameCode), () => message);
 }

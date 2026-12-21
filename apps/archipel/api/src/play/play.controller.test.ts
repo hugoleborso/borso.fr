@@ -24,6 +24,7 @@ import {
   request,
   startTheGame,
 } from '../../../test/game-utils';
+import * as Sentry from '@sentry/aws-serverless';
 import { z } from 'zod';
 import type { Action } from '@domain/action.types';
 import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
@@ -45,6 +46,7 @@ vi.mock(import('../helpers/observability/error-reporting.adapter'), async (impor
 
 const SETUP_ACTIONS_FOR_TWO_SEATS = 8;
 const START_MOMENT = new Date('2026-12-20T10:00:00.000Z');
+const UNTAGGED_SCOPE = { game_code: 'none', revision: 'none' };
 const TURN_TIMER_SECONDS = 30;
 const MILLISECONDS_PER_SECOND = 1000;
 const CONCURRENT_WAKES = 3;
@@ -204,6 +206,17 @@ describe('play controller (back-e2e)', () => {
     expect(typeof answer.refused).toBe('string');
     expect(answer.view.revision).toBe(1);
     expect(await countRecords(game.code)).toBe(1);
+  });
+
+  it('tags a refused game request with its game code and revision, so a report replays from the log', async () => {
+    const game = await startTwoSeatGame();
+    Sentry.getIsolationScope().setTags(UNTAGGED_SCOPE);
+    const response = await play(game.code, game.tokens[1], { type: 'roll' }, 1);
+    expect(response.status).toBe(409);
+    expect(Sentry.getIsolationScope().getScopeData().tags).toMatchObject({
+      game_code: game.code,
+      revision: '1',
+    });
   });
 
   it('refuses an action without a seat token', async () => {

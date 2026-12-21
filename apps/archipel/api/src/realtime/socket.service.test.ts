@@ -1,3 +1,4 @@
+import { holdWritesToTable } from '@borso/shared/persistence/database/lock-waiters';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
@@ -322,6 +323,32 @@ describe('the push-only socket (back-e2e)', () => {
     ).not.toContain('seat-taken-over');
   });
 
+  it('ends the absence of a seat whose human plays over HTTP before the takeover, so the next wake keeps it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const [hostToken, guestToken] = [readSeatToken(hosted), readSeatToken(joined)];
+    await startTheGame(hosted.code, hostToken);
+    await connect('host', hosted.code, hostToken);
+    await connect('guest', hosted.code, guestToken);
+    await disconnect('host');
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS / 3);
+    const acting = await readGameView(hosted.code, hostToken);
+    const played = await play(
+      hosted.code,
+      hostToken,
+      firstLegalAction(acting.view),
+      acting.view.revision,
+    );
+    expect(played.status).toBe(200);
+    expect(await listAbsences(hosted.code)).toStrictEqual([{ seatIndex: 0, isEnded: true }]);
+    const revision = await countRecords(hosted.code);
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS);
+    const woken = await advance(hosted.code, revision, guestToken);
+    expect(woken.log.map((record) => record.action.type)).not.toContain('seat-taken-over');
+  });
+
   it('hands the host to the oldest connected human when the host leaves', async () => {
     const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 3 } });
     const bob = await joinTheGame(hosted.code, 'Bob');
@@ -336,6 +363,21 @@ describe('the push-only socket (back-e2e)', () => {
     expect((await readGameView(hosted.code)).hostSeat).toBe(1);
     await disconnect('cleo');
     expect((await readGameView(hosted.code)).hostSeat).toBe(1);
+  });
+
+  it('hands the host to the human still connected when the host and its heir leave at once', async () => {
+    const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 3 } });
+    const bob = await joinTheGame(hosted.code, 'Bob');
+    const cleo = await joinTheGame(hosted.code, 'Cleo');
+    await connect('host', hosted.code, readSeatToken(hosted));
+    await connect('bob', hosted.code, readSeatToken(bob));
+    await connect('cleo', hosted.code, readSeatToken(cleo));
+    await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('game'),
+      async () => await disconnect('host'),
+      async () => await disconnect('bob'),
+    );
+    expect((await readGameView(hosted.code)).hostSeat).toBe(2);
   });
 
   it('pushes a quick reaction from a seat or a spectator to the table, and drops a flood', async () => {
