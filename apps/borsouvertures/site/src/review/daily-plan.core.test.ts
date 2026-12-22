@@ -30,7 +30,7 @@ if (
   throw new Error('the example deck holds six cards');
 }
 
-function buildState(cardId: string, dueAt: string | null): [string, CardState] {
+function buildState(cardId: string, dueAt: string): [string, CardState] {
   return [cardId, { cardId, dueAt, stability: 2, difficulty: 2, lapses: 0 }];
 }
 
@@ -73,7 +73,7 @@ describe('buildDailyPlan', () => {
       buildState(second, '2026-01-10T07:00:00.000Z'),
       buildState(third, '2026-01-09T08:00:00.000Z'),
       buildState(first, '2026-01-11T00:00:00.000Z'),
-      buildState(fifth, null),
+      buildState(fifth, '2026-01-12T00:00:00.000Z'),
     ]);
     const plan = buildDailyPlan({
       cards: deck.cards,
@@ -127,6 +127,21 @@ describe('buildDailyPlan', () => {
     expect(buildDailyPlan({ ...input, newCardsPerDay: 3 }).newCardIds).toEqual([fourth]);
     expect(buildDailyPlan({ ...input, newCardsPerDay: 2 }).newCardIds).toEqual([]);
     expect(buildDailyPlan({ ...input, newCardsPerDay: 1 }).newCardIds).toEqual([]);
+  });
+
+  it('leaves the limit alone when the day went into a training card', () => {
+    const events = [buildReviewEvent(1, 'tactic:00sHx', '2026-01-10T08:00:00.000Z')];
+    const states = new Map([buildState('tactic:00sHx', '2026-01-13T08:00:00.000Z')]);
+    expect(
+      buildDailyPlan({
+        cards: deck.cards,
+        states,
+        events,
+        today: '2026-01-10',
+        utcOffsetMinutes: 0,
+        newCardsPerDay: 1,
+      }).newCardIds,
+    ).toEqual([first]);
   });
 });
 

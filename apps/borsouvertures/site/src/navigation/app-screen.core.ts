@@ -1,38 +1,48 @@
-export type AppTab = 'today' | 'decks' | 'stats' | 'explore';
+import type { Skill } from '@/training/training-card.types';
+
+export type AppTab = 'coach' | 'train' | 'games' | 'progress';
 
 export type AppScreen =
-  | { kind: 'today' }
+  | { kind: 'coach' }
+  | { kind: 'train' }
+  | { kind: 'games' }
+  | { kind: 'game'; gameId: string }
+  | { kind: 'progress' }
+  | { kind: 'training-session'; skill: Skill; gameId: string | null }
   | { kind: 'review-session'; deckId: string | null }
   | { kind: 'decks' }
   | { kind: 'deck'; deckId: string }
-  | { kind: 'stats' }
   | { kind: 'explore' }
   | { kind: 'credits' };
 
 export type AppScreenKind = AppScreen['kind'];
 
-export const APP_TABS: readonly AppTab[] = ['today', 'decks', 'stats', 'explore'];
-export const INITIAL_SCREEN: AppScreen = { kind: 'today' };
+export const APP_TABS: readonly AppTab[] = ['coach', 'train', 'games', 'progress'];
+export const INITIAL_SCREEN: AppScreen = { kind: 'coach' };
 
-const TAB_BY_SCREEN_KIND: Record<Exclude<AppScreenKind, 'review-session'>, AppTab | null> = {
-  today: 'today',
-  decks: 'decks',
-  deck: 'decks',
-  stats: 'stats',
-  explore: 'explore',
+const TAB_BY_SCREEN_KIND: Record<AppScreenKind, AppTab | null> = {
+  coach: 'coach',
+  train: 'train',
+  games: 'games',
+  game: 'games',
+  progress: 'progress',
+  'training-session': 'train',
+  'review-session': 'train',
+  decks: 'train',
+  deck: 'train',
+  explore: 'train',
   credits: null,
 };
 
 const SCREEN_BY_TAB: Record<AppTab, AppScreen> = {
-  today: { kind: 'today' },
-  decks: { kind: 'decks' },
-  stats: { kind: 'stats' },
-  explore: { kind: 'explore' },
+  coach: { kind: 'coach' },
+  train: { kind: 'train' },
+  games: { kind: 'games' },
+  progress: { kind: 'progress' },
 };
 
 // @FollowsBlueprint core-view-intent
 export function selectActiveTab(screen: AppScreen): AppTab | null {
-  if (screen.kind === 'review-session') return screen.deckId === null ? 'today' : 'decks';
   return TAB_BY_SCREEN_KIND[screen.kind];
 }
 
@@ -41,21 +51,33 @@ export function selectTabScreen(tab: AppTab): AppScreen {
 }
 
 export function selectSessionExitScreen(deckId: string | null): AppScreen {
-  return deckId === null ? { kind: 'today' } : { kind: 'deck', deckId };
+  return deckId === null ? { kind: 'coach' } : { kind: 'deck', deckId };
+}
+
+export function selectTrainingExitScreen(gameId: string | null): AppScreen {
+  return gameId === null ? { kind: 'train' } : { kind: 'game', gameId };
 }
 
 export function readScreenDeckId(screen: AppScreen): string | null {
   return 'deckId' in screen ? screen.deckId : null;
 }
 
+export function readScreenSkill(screen: AppScreen): Skill | null {
+  return 'skill' in screen ? screen.skill : null;
+}
+
+export function readScreenGameId(screen: AppScreen): string | null {
+  return 'gameId' in screen ? screen.gameId : null;
+}
+
 export type AppScreenView = AppScreenKind | 'decks-load-failure';
 
 const KINDS_THAT_READ_DECKS: ReadonlySet<AppScreenKind> = new Set([
-  'today',
+  'coach',
+  'progress',
   'review-session',
   'decks',
   'deck',
-  'stats',
 ]);
 
 export function selectAppScreenView(
@@ -69,12 +91,18 @@ export function selectAppScreenView(
 }
 
 const KINDS_WITH_ROOM_FOR_A_BAND: ReadonlySet<AppScreenKind> = new Set([
-  'today',
+  'coach',
+  'train',
+  'games',
+  'progress',
   'decks',
-  'stats',
   'credits',
 ]);
 
 export function hasRoomForABand(screen: AppScreen): boolean {
   return KINDS_WITH_ROOM_FOR_A_BAND.has(screen.kind);
+}
+
+export function hasRoomForTheNavigation(screen: AppScreen): boolean {
+  return screen.kind !== 'training-session';
 }

@@ -1,0 +1,190 @@
+import { Suspense, use, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Card } from '@/components/atoms/Card';
+import { DisplayTitle } from '@/components/atoms/DisplayTitle';
+import { SectionTabs } from '@/components/atoms/SectionTabs';
+import { Select } from '@/components/atoms/Select';
+import { TabPanel } from '@/components/atoms/TabPanel';
+import { GameAnalysisPanel } from '@/components/molecules/GameAnalysisPanel';
+import { GameImportForm } from '@/components/molecules/GameImportForm';
+import { FILTER_KEY_BY_TIME_CLASS } from '@/components/molecules/game-labels.core';
+import { GameList } from '@/components/molecules/GameList';
+import { TrainingLinkRow } from '@/components/molecules/TrainingLinkRow';
+import { readGameAnalysesRequest, useGameAnalyses } from '@/games/game-analyses.store';
+import { analyseNextGames, stopGameAnalysis } from '@/games/game-analysis.setup';
+import { useGameAnalysisProgress } from '@/games/game-analysis.store';
+import { refreshRecentGames, startGameImport, stopGameImport } from '@/games/game-import.setup';
+import { useGameImport } from '@/games/game-import.store';
+import {
+  filterGames,
+  selectRecalledCardIds,
+  listTimeClassCounts,
+  selectAnalysisOffer,
+  toTimeClassFilter,
+} from '@/games/game-list.core';
+import {
+  keepGameListFilter,
+  leaveGameList,
+  readGameListFilter,
+} from '@/games/game-list-place.store';
+import type { GameSite, PlayedGame } from '@/games/played-game.types';
+import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
+import { useSessionStart } from '@/lib/session-start.hook';
+import { openScreen } from '@/navigation/navigation.store';
+import { readReviewLogRequest, useReviewLog } from '@/review/review-log.store';
+import { setPlayerName, useAppState } from '@/state/appState';
+
+type GamesSection = 'list' | 'import';
+
+const GAMES_TABS_ID = 'games';
+
+const GAMES_SECTIONS = ['list', 'import'] as const satisfies readonly GamesSection[];
+
+const SECTION_LABEL_KEY_BY_SECTION = {
+  list: 'games.sections.list',
+  import: 'games.sections.import',
+} as const satisfies Record<GamesSection, string>;
+
+function openOpeningRatings(): void {
+  openScreen({ kind: 'progress' });
+}
+
+function openGame(gameId: string): void {
+  leaveGameList();
+  openScreen({ kind: 'game', gameId });
+}
+
+interface GamesProps {
+  games: readonly PlayedGame[];
+}
+
+function SiteImport({ site, games }: GamesProps & { site: GameSite }) {
+  const { playerNames } = useAppState();
+  const storedCount = useMemo(
+    () => games.filter((game) => game.site === site).length,
+    [games, site],
+  );
+  return (
+    <GameImportForm
+      site={site}
+      playerName={playerNames[site]}
+      progress={useGameImport(site)}
+      storedCount={storedCount}
+      onSaveName={setPlayerName}
+      onImport={(chosenSite) => void startGameImport(chosenSite)}
+      onStop={stopGameImport}
+    />
+  );
+}
+
+function GamesAnalysis({ games }: GamesProps) {
+  const analyses = useGameAnalyses();
+  const offer = useMemo(() => selectAnalysisOffer(games, analyses), [games, analyses]);
+  return (
+    <GameAnalysisPanel
+      offer={offer}
+      progress={useGameAnalysisProgress()}
+      onAnalyse={() => void analyseNextGames()}
+      onStop={stopGameAnalysis}
+    />
+  );
+}
+
+function FilteredGames({ games }: GamesProps) {
+  const { t } = useTranslation();
+  const { boardStyle } = useAppState();
+  const { events } = useReviewLog();
+  const analyses = useGameAnalyses();
+  const [timeClass, setTimeClass] = useState(readGameListFilter);
+  const shownGames = useMemo(() => filterGames(games, timeClass), [games, timeClass]);
+  const recalledCardIds = useMemo(() => selectRecalledCardIds(events), [events]);
+  const analysisByGameId = useMemo(
+    () => new Map(analyses.map((analysis) => [analysis.id, analysis])),
+    [analyses],
+  );
+  return (
+    <>
+      <Select
+        value={timeClass}
+        ariaLabel={t('games.time-class.label')}
+        options={listTimeClassCounts(games).map((counted) => ({
+          value: counted.timeClass,
+          label: t(FILTER_KEY_BY_TIME_CLASS[counted.timeClass], { count: counted.count }),
+        }))}
+        onSelect={(value) => {
+          const chosen = toTimeClassFilter(value);
+          keepGameListFilter(chosen);
+          setTimeClass(chosen);
+        }}
+      />
+      <Card>
+        <GameList
+          games={shownGames}
+          analysisByGameId={analysisByGameId}
+          recalledCardIds={recalledCardIds}
+          boardStyle={boardStyle}
+          onOpen={openGame}
+        />
+      </Card>
+    </>
+  );
+}
+
+function KnownGames({ games }: GamesProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <GamesAnalysis games={games} />
+      <Card>
+        <TrainingLinkRow
+          icon="progress"
+          label={t('games.opening-ratings')}
+          onOpen={openOpeningRatings}
+        />
+      </Card>
+      <Suspense fallback={<p role="status">{t('games.loading')}</p>}>
+        <FilteredGames games={games} />
+      </Suspense>
+    </>
+  );
+}
+
+// @FollowsBlueprint organism-presentational
+export function GamesScreen() {
+  const { t } = useTranslation();
+  use(readPlayedGamesRequest());
+  use(readGameAnalysesRequest());
+  use(readReviewLogRequest());
+  const games = usePlayedGames();
+  const hasGames = games.length > 0;
+  const [section, setSection] = useState<GamesSection>(hasGames ? 'list' : 'import');
+  useSessionStart(() => {
+    if (hasGames) void refreshRecentGames(new Date());
+  });
+  const isImportShown = !hasGames || section === 'import';
+  return (
+    <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">
+      <DisplayTitle text={t('games.title')} size="screen" />
+      {hasGames ? (
+        <SectionTabs
+          tabs={GAMES_SECTIONS.map((id) => ({ id, label: t(SECTION_LABEL_KEY_BY_SECTION[id]) }))}
+          selectedId={section}
+          ariaLabel={t('games.sections.aria-label')}
+          idPrefix={GAMES_TABS_ID}
+          onSelect={setSection}
+        />
+      ) : (
+        <p className="text-lg leading-snug">{t('games.welcome')}</p>
+      )}
+      {hasGames ? (
+        <TabPanel idPrefix={GAMES_TABS_ID} tabId="list" isSelected={!isImportShown}>
+          <KnownGames games={games} />
+        </TabPanel>
+      ) : null}
+      <TabPanel idPrefix={GAMES_TABS_ID} tabId="import" isSelected={isImportShown}>
+        <SiteImport site="chesscom" games={games} />
+        <SiteImport site="lichess" games={games} />
+      </TabPanel>
+    </div>
+  );
+}

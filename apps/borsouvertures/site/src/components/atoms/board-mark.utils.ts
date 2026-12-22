@@ -1,6 +1,9 @@
 import type { Side } from '@/state/persistedState.utils';
+import type { PlayedSquares } from './board-moves.utils';
 
 export type BoardMarkTone = 'recalled' | 'missed';
+
+export const PLAYED_SQUARE = 'played';
 
 export interface BoardMark {
   tone: BoardMarkTone;
@@ -19,6 +22,7 @@ const FULL_BOARD_PERCENT = 100;
 const SQUARE_PERCENT = FULL_BOARD_PERCENT / SQUARES_PER_SIDE;
 const CENTRED_MARK_SIZE_PERCENT = 28;
 const SQUARE_MARK_SIZE_PERCENT = 7.5;
+const EDGE_GAP_PERCENT = 1;
 const HALF = 2;
 
 const CENTRED_MARK_OFFSET_PERCENT = (FULL_BOARD_PERCENT - CENTRED_MARK_SIZE_PERCENT) / HALF;
@@ -35,7 +39,10 @@ const ROW_BY_ORIENTATION = {
 } as const satisfies Record<Side, (rank: number) => number>;
 
 function keepOnBoard(percent: number): number {
-  return Math.min(Math.max(percent, 0), FULL_BOARD_PERCENT - SQUARE_MARK_SIZE_PERCENT);
+  return Math.min(
+    Math.max(percent, EDGE_GAP_PERCENT),
+    FULL_BOARD_PERCENT - SQUARE_MARK_SIZE_PERCENT - EDGE_GAP_PERCENT,
+  );
 }
 
 // @FollowsBlueprint utils-pure-module
@@ -56,4 +63,12 @@ export function placeBoardMark(square: string | null, orientation: Side): BoardM
     topPercent: keepOnBoard(cornerTopPercent - SQUARE_MARK_SIZE_PERCENT / HALF),
     sizePercent: SQUARE_MARK_SIZE_PERCENT,
   };
+}
+
+export function selectMarkSquare(
+  mark: BoardMark | null,
+  playedSquares: PlayedSquares | null,
+): string | null {
+  const square = mark?.square ?? null;
+  return square === PLAYED_SQUARE ? (playedSquares?.toSquare ?? null) : square;
 }

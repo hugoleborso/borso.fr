@@ -415,10 +415,33 @@ jobs:
 
   # Stryker on the gated files the pull request changes. It ran in pre-push
   # until 2026-10-29, where it took 194 s of one 244 s push.
-  mutation:
+  # A pull request with more gated files than one runner grades in ten minutes
+  # is split over several, sized by `mutation-shards`.
+  mutation-shards:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.shards.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: shards
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          shards=$(scripts/mutate-changed.sh --shards "origin/$BASE_REF")
+          echo "shards=$shards" | tee -a "$GITHUB_OUTPUT"
+
+  mutation:
+    needs: mutation-shards
+    runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.mutation-shards.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -442,10 +465,12 @@ jobs:
             reports/mutation/incremental-*.json
             infra/cdk/reports/mutation/incremental-*.json
             packages/*/reports/mutation/incremental-*.json
-          key: stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ github.sha }}
+          key: stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ github.sha }}
           restore-keys: |
-            stryker-pr-${{ github.event.pull_request.number }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-
+            stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-
       - run: scripts/mutate-changed.sh "origin/${{ github.base_ref }}"
+        env:
+          MUTATION_SHARD: ${{ matrix.shard }}
 
   # The 3S board's page, rendered in a real Chromium. It ships to a dashboard
   # artifact rather than to a site, so no preview deploy, dev server or visual

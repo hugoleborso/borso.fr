@@ -6,14 +6,13 @@ import { APP_TABS, type AppTab } from '@/navigation/app-screen.core';
 interface TabFace {
   icon: IconName;
   labelKey: string;
-  nameKey: string;
 }
 
 const FACE_BY_TAB = {
-  today: { icon: 'today', labelKey: 'tab-bar.today', nameKey: 'today.title' },
-  decks: { icon: 'decks', labelKey: 'tab-bar.decks', nameKey: 'decks.title' },
-  stats: { icon: 'stats', labelKey: 'stats.tab', nameKey: 'stats.title' },
-  explore: { icon: 'explore', labelKey: 'tab-bar.explore', nameKey: 'explore.title' },
+  coach: { icon: 'coach', labelKey: 'tab-bar.coach' },
+  train: { icon: 'train', labelKey: 'tab-bar.train' },
+  games: { icon: 'games', labelKey: 'tab-bar.games' },
+  progress: { icon: 'progress', labelKey: 'tab-bar.progress' },
 } as const satisfies Record<AppTab, TabFace>;
 
 interface TabBarProps {
@@ -27,7 +26,7 @@ export function TabBar({ activeTab, onSelect }: TabBarProps) {
   return (
     <nav
       aria-label={t('tab-bar.aria-label')}
-      className="fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)] bg-page border-t border-rule"
+      className="fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)] bg-tab-bar"
     >
       <div className="flex w-full max-w-3xl h-tab-bar mx-auto">
         {APP_TABS.map((tab) => {
@@ -37,7 +36,7 @@ export function TabBar({ activeTab, onSelect }: TabBarProps) {
               key={tab}
               icon={face.icon}
               label={t(face.labelKey)}
-              name={t(face.nameKey)}
+              name={t(face.labelKey)}
               isCurrent={tab === activeTab}
               onActivate={() => onSelect(tab)}
             />

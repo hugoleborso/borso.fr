@@ -5,25 +5,35 @@ import type { ComponentByKind } from '@/lib/componentTable.types';
 import {
   type AppScreenView,
   readScreenDeckId,
+  readScreenGameId,
+  readScreenSkill,
   selectAppScreenView,
 } from '@/navigation/app-screen.core';
 import { useAppScreen } from '@/navigation/navigation.store';
 import { usePersonalDecks } from '@/personal-deck/personal-decks.hook';
+import { CoachScreen } from './CoachScreen';
 import { CreditsScreen } from './CreditsScreen';
 import { DeckPage } from './DeckPage';
 import { DecksScreen } from './DecksScreen';
 import { ExploreScreen } from './ExploreScreen';
+import { GamePage } from './GamePage';
+import { GamesScreen } from './GamesScreen';
+import { ProgressScreen } from './ProgressScreen';
 import { ReviewSession } from './ReviewSession';
 import type { AppScreenProps } from './screen.types';
-import { StatsScreen } from './StatsScreen';
-import { TodayScreen } from './TodayScreen';
+import { TrainScreen } from './TrainScreen';
+import { TrainingSession } from './TrainingSession';
 
 const SCREEN_BY_VIEW: ComponentByKind<AppScreenView, AppScreenProps> = {
-  today: TodayScreen,
+  coach: CoachScreen,
+  train: TrainScreen,
+  games: GamesScreen,
+  game: GamePage,
+  progress: ProgressScreen,
+  'training-session': TrainingSession,
   'review-session': ReviewSession,
   decks: DecksScreen,
   deck: DeckPage,
-  stats: StatsScreen,
   explore: ExploreScreen,
   credits: CreditsScreen,
   'decks-load-failure': DecksLoadFailurePanel,
@@ -41,5 +51,12 @@ export function AppScreens() {
     decks.map((deck) => deck.id),
   );
   const Screen = SCREEN_BY_VIEW[view];
-  return <Screen decks={decks} deckId={readScreenDeckId(screen)} />;
+  return (
+    <Screen
+      decks={decks}
+      deckId={readScreenDeckId(screen)}
+      skill={readScreenSkill(screen)}
+      gameId={readScreenGameId(screen)}
+    />
+  );
 }

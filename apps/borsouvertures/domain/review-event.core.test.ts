@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildMoveCardId,
+  buildTrainingCardId,
   listReviewEventsInReplayOrder,
   listValidReviewEvents,
   mergeReviewEvents,
@@ -9,6 +10,7 @@ import {
   REVIEW_EVENT_BATCH_LIMIT,
   type ReviewEvent,
   selectReplayInstant,
+  TRAINING_CARD_KINDS,
 } from './review-event.core';
 
 const POSITION_KEY = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -';
@@ -52,6 +54,24 @@ describe('card ids', () => {
       subject: POSITION_KEY,
     });
     expect(parseCardId('trap:00sHx')).toEqual({ kind: 'trap', deckId: null, subject: '00sHx' });
+  });
+
+  it.each(TRAINING_CARD_KINDS)('reads a %s card id it built itself', (kind) => {
+    const cardId = buildTrainingCardId(kind, 'chesscom-1f-23');
+    expect(cardId).toBe(`${kind}:chesscom-1f-23`);
+    expect(parseCardId(cardId)).toEqual({ kind, deckId: null, subject: 'chesscom-1f-23' });
+  });
+
+  it.each([
+    'quiz:abc',
+    'tactic:',
+    'tactic:-abc',
+    'tactic:a--b',
+    'tactic:a b',
+    'xtactic:a',
+    'tactic:a:b',
+  ])('refuses %s as a training card id', (cardId) => {
+    expect(parseCardId(cardId)).toBeNull();
   });
 
   it('refuses an unknown kind, a missing deck, and a subject that is no position key', () => {

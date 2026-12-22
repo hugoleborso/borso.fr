@@ -4,6 +4,12 @@ export type StockfishEvaluation =
   | { kind: 'centipawns'; whiteCentipawns: number }
   | { kind: 'mate'; winner: Side; moveCount: number };
 
+export interface StockfishPositionSearch {
+  commands: readonly string[];
+  signal: AbortSignal;
+  commandsAfterSearch?: readonly string[];
+}
+
 export type EvaluationLabelKind =
   | 'pending'
   | 'equal'
@@ -84,7 +90,7 @@ export function listEvaluationCommands(fen: string): string[] {
   ];
 }
 
-function readSideToMove(fen: string): Side {
+export function readSideToMove(fen: string): Side {
   return fen.split(' ')[1] === BLACK_TO_MOVE_FIELD ? 'black' : 'white';
 }
 
@@ -113,7 +119,7 @@ export function readStockfishEvaluation(
   return { kind: 'centipawns', whiteCentipawns };
 }
 
-function selectWhiteSharePercent(evaluation: StockfishEvaluation): number {
+export function selectWhiteSharePercent(evaluation: StockfishEvaluation): number {
   if (evaluation.kind === 'mate') {
     return evaluation.winner === 'white' ? FULL_BAR_PERCENT : 0;
   }

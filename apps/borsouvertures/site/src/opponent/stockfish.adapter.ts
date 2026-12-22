@@ -1,5 +1,8 @@
 import { STOCKFISH_DISTRIBUTION } from './stockfish-distribution.core';
-import { STOCKFISH_SEARCH_STOPPED_ERROR_NAME } from './stockfish-evaluation.core';
+import {
+  STOCKFISH_SEARCH_STOPPED_ERROR_NAME,
+  type StockfishPositionSearch,
+} from './stockfish-evaluation.core';
 import { isHandshakeDone, isSearchFinished, parseBestMove } from './uci.utils';
 
 export const STOCKFISH_WORKER_URL = `/${STOCKFISH_DISTRIBUTION.publicFolder}/${STOCKFISH_DISTRIBUTION.files.worker.fileName}`;
@@ -46,11 +49,6 @@ export interface StockfishOptions {
   readIsOnline: () => boolean;
   loadTimeoutMilliseconds?: number;
   moveTimeMilliseconds?: number;
-}
-
-export interface StockfishPositionSearch {
-  commands: readonly string[];
-  signal: AbortSignal;
 }
 
 export interface StockfishClient {
@@ -240,7 +238,11 @@ export function createStockfishClient(options: StockfishOptions): StockfishClien
     });
   }
 
-  function searchPosition({ commands, signal }: StockfishPositionSearch): Promise<string[] | null> {
+  function searchPosition({
+    commands,
+    signal,
+    commandsAfterSearch = [],
+  }: StockfishPositionSearch): Promise<string[] | null> {
     const requested = readSession();
     return enqueue(async () => {
       if (isSignalAborted(signal)) return null;
@@ -252,6 +254,7 @@ export function createStockfishClient(options: StockfishOptions): StockfishClien
       signal.addEventListener('abort', stopSearch);
       try {
         const { lines } = await search(session, commands);
+        for (const command of commandsAfterSearch) session.process.send(command);
         return isSignalAborted(signal) ? null : lines;
       } finally {
         signal.removeEventListener('abort', stopSearch);

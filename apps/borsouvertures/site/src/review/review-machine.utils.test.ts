@@ -17,6 +17,7 @@ import {
   selectOpeningName,
   type ReviewSnapshot,
   selectRecalledPercent,
+  selectReviewMover,
   selectReviewStatus,
   selectSessionPosition,
 } from './review-machine.utils';
@@ -73,6 +74,7 @@ describe('the review machine before and at the start', () => {
       fen: '8/8/8/8/8/8/8/8 w - - 0 1',
       isOpponentMovePending: false,
       outcome: null,
+      shownWrongMoveUci: null,
       cardCount: 0,
       answeredCount: 0,
       recalledCount: 0,
@@ -92,6 +94,7 @@ describe('the review machine before and at the start', () => {
       fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
       isOpponentMovePending: true,
       outcome: null,
+      shownWrongMoveUci: null,
       cardCount: 2,
       answeredCount: 0,
       recalledCount: 0,
@@ -190,18 +193,35 @@ describe('answering a card', () => {
     });
   });
 
-  it('misses a card on a move outside the deck and shows the book move', () => {
+  it('misses a card on a move outside the deck, shows that move, then the book move', () => {
     const { driver, machine } = startSession([firstCard, secondCard]);
     driver.fireNextTimer();
     expect(machine.playMove('g8f6')).toBe('missed');
     expect(machine.getSnapshot()).toMatchObject({
       phase: 'answered',
       outcome: 'missed',
-      fen: firstCard.answerFen,
+      shownWrongMoveUci: 'g8f6',
+      fen: 'rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2',
       answeredCount: 1,
       recalledCount: 0,
     });
+    expect(driver.pendingTimers.map((timer) => timer.delayMilliseconds)).toEqual([700]);
+    driver.fireNextTimer();
+    expect(machine.getSnapshot()).toMatchObject({
+      shownWrongMoveUci: null,
+      fen: firstCard.answerFen,
+    });
     expect(driver.storedEvents.map((event) => event.outcome)).toEqual(['missed']);
+  });
+
+  it('leaves the next card alone when the reader does not wait for the book move', () => {
+    const { driver, machine } = startSession([WHITE_FIRST_MOVE, secondCard]);
+    machine.playMove('g8f6');
+    machine.advance();
+    const nextCard = machine.getSnapshot();
+    expect(nextCard).toMatchObject({ current: secondCard, shownWrongMoveUci: null });
+    driver.fireNextTimer();
+    expect(machine.getSnapshot()).toBe(nextCard);
   });
 
   it('misses a card on Show the move, even while the opponent move is still replaying', () => {
@@ -373,6 +393,7 @@ describe('what the screen reads off a snapshot', () => {
     fen: firstCard.card.fen,
     isOpponentMovePending: false,
     outcome: null,
+    shownWrongMoveUci: null,
     cardCount: 4,
     answeredCount: 0,
     recalledCount: 0,
@@ -412,10 +433,24 @@ describe('what the screen reads off a snapshot', () => {
     expect(listAnswerMoves({ ...asking, phase: 'completed' })).toEqual([]);
   });
 
-  it('lets the board keep a recalled move and take back any other', () => {
+  it('draws no book move while the wrong one still stands on the board', () => {
+    expect(listAnswerMoves({ ...asking, phase: 'answered', shownWrongMoveUci: 'g8f6' })).toEqual(
+      [],
+    );
+  });
+
+  it('hands the reader the pieces while a move is asked, even while the opponent moves', () => {
+    expect(selectReviewMover(asking)).toBe('black');
+    expect(selectReviewMover({ ...asking, isOpponentMovePending: true })).toBe('black');
+    expect(selectReviewMover({ ...asking, phase: 'answered' })).toBe('none');
+    expect(selectReviewMover({ ...asking, current: null })).toBe('none');
+    expect(selectReviewMover({ ...asking, current: NAME_CARD })).toBe('none');
+  });
+
+  it('lets the board keep every move the card answers, right or wrong', () => {
     expect(isMoveAccepted('recalled')).toBe(true);
     expect(isMoveAccepted('continued')).toBe(true);
-    expect(isMoveAccepted('missed')).toBe(false);
+    expect(isMoveAccepted('missed')).toBe(true);
     expect(isMoveAccepted('ignored')).toBe(false);
   });
 });
@@ -463,6 +498,7 @@ describe('a trap card', () => {
     machine.playMove('e5d3');
     driver.fireNextTimer();
     expect(machine.playMove('g4e2')).toBe('missed');
+    driver.fireNextTimer();
     expect(machine.getSnapshot()).toMatchObject({ outcome: 'missed', fen: TRAP_CARD.answerFen });
     machine.advance();
     driver.fireNextTimer();
@@ -568,6 +604,7 @@ describe('what the screen reads off a trap card or a name card', () => {
     fen: TRAP_CARD.answerFen,
     isOpponentMovePending: false,
     outcome: 'missed',
+    shownWrongMoveUci: null,
     cardCount: 1,
     answeredCount: 1,
     recalledCount: 0,

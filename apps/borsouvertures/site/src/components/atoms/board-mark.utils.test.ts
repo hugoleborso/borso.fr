@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeBoardMark } from './board-mark.utils';
+import { placeBoardMark, PLAYED_SQUARE, selectMarkSquare } from './board-mark.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('placeBoardMark', () => {
@@ -30,13 +30,13 @@ describe('placeBoardMark', () => {
 
   it('keeps the mark inside the board on the top rank and the right file', () => {
     expect(placeBoardMark('h8', 'white')).toEqual({
-      leftPercent: 92.5,
-      topPercent: 0,
+      leftPercent: 91.5,
+      topPercent: 1,
       sizePercent: 7.5,
     });
     expect(placeBoardMark('a1', 'black')).toEqual({
-      leftPercent: 92.5,
-      topPercent: 0,
+      leftPercent: 91.5,
+      topPercent: 1,
       sizePercent: 7.5,
     });
   });
@@ -52,5 +52,24 @@ describe('placeBoardMark', () => {
       topPercent: 83.75,
       sizePercent: 7.5,
     });
+  });
+});
+
+describe('selectMarkSquare', () => {
+  const playedSquares = { fromSquare: 'e2', toSquare: 'e4' };
+
+  it('is the square the mark names', () => {
+    expect(selectMarkSquare({ tone: 'missed', square: 'd5' }, playedSquares)).toBe('d5');
+  });
+
+  it('is the landing square of the last move for a mark on the move played', () => {
+    const mark = { tone: 'recalled', square: PLAYED_SQUARE } as const;
+    expect(selectMarkSquare(mark, playedSquares)).toBe('e4');
+    expect(selectMarkSquare(mark, null)).toBeNull();
+  });
+
+  it('is no square without a mark or without a named square', () => {
+    expect(selectMarkSquare(null, playedSquares)).toBeNull();
+    expect(selectMarkSquare({ tone: 'recalled', square: null }, playedSquares)).toBeNull();
   });
 });

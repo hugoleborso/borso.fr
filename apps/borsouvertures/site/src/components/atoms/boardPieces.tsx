@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
-import type { CSSProperties } from 'react';
-import { defaultPieces, type PieceRenderObject } from 'react-chessboard';
+import type { CSSProperties, ReactNode } from 'react';
+import type { PieceRenderObject } from 'react-chessboard';
+import { namePieceVariable } from '@/theme/piece-sets.utils';
 
 type PieceRenderProps = Parameters<PieceRenderObject[string]>[0];
 
@@ -29,6 +30,16 @@ const PIECE_LABEL_STYLE: CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
+export function drawPiece(pieceType: string): ReactNode {
+  return (
+    <span
+      data-drawn-piece=""
+      className="block w-full aspect-square bg-contain bg-center bg-no-repeat"
+      style={{ backgroundImage: `var(${namePieceVariable(pieceType)})` }}
+    />
+  );
+}
+
 // @FollowsBlueprint component-lookup-table
 export function buildNamedPieces(translate: TFunction): PieceRenderObject {
   return Object.fromEntries(
@@ -36,7 +47,7 @@ export function buildNamedPieces(translate: TFunction): PieceRenderObject {
       pieceType,
       (props?: PieceRenderProps) => (
         <>
-          {defaultPieces[pieceType]?.(props)}
+          {drawPiece(pieceType)}
           <span style={PIECE_LABEL_STYLE}>{translate(labelKey, { square: props?.square })}</span>
         </>
       ),

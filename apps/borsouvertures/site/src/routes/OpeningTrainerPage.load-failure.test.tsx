@@ -1,9 +1,13 @@
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
-import { openApplication, selectExploreTab, stubDecksFetch } from './trainer-page.test-utils';
+import {
+  openApplication,
+  selectDecksRow,
+  selectExploreTab,
+  stubDecksFetch,
+} from './trainer-page.test-utils';
 
 const sentry = vi.hoisted(() => ({
   init: vi.fn(),
@@ -29,7 +33,7 @@ describe('the opening trainer when the deck file does not parse', () => {
       expect.objectContaining({ name: 'DeckContentInvalidError' }),
       { tags: { deckId: 'vienna-game' } },
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     expect(screen.getByRole('alert').textContent).toContain("Couldn't load the decks");
     await selectExploreTab();
     expect(screen.getByRole('region', { name: 'Explore' })).toBeTruthy();

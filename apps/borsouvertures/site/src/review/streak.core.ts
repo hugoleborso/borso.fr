@@ -1,11 +1,22 @@
 import { type CalendarDay, shiftCalendarDay } from '@domain/calendar-day.core';
-import type { ReviewEvent } from '@domain/review-event.core';
+import type { CardId, ReviewEvent } from '@domain/review-event.core';
+import { readDailyGoal } from '@/ratings/daily-goal.core';
+import { type PointsProjection, projectPoints } from '@/ratings/points.core';
+
+export function countGoalDays(projection: PointsProjection, today: CalendarDay): number {
+  const isGoalReachedOn = (day: CalendarDay) => readDailyGoal(projection, day).isReached;
+  const lastDay = isGoalReachedOn(today) ? today : shiftCalendarDay(today, -1);
+  let streakDays = 0;
+  while (isGoalReachedOn(shiftCalendarDay(lastDay, -streakDays))) streakDays += 1;
+  return streakDays;
+}
 
 // @FollowsBlueprint core-projection
-export function countStreakDays(events: readonly ReviewEvent[], today: CalendarDay): number {
-  const reviewedDays = new Set(events.map((event) => event.calendarDay));
-  const lastDay = reviewedDays.has(today) ? today : shiftCalendarDay(today, -1);
-  let streakDays = 0;
-  while (reviewedDays.has(shiftCalendarDay(lastDay, -streakDays))) streakDays += 1;
-  return streakDays;
+export function countStreakDays(
+  events: readonly ReviewEvent[],
+  ratingByCardId: ReadonlyMap<CardId, number>,
+  today: CalendarDay,
+  now: Date,
+): number {
+  return countGoalDays(projectPoints(events, ratingByCardId, now), today);
 }

@@ -2,6 +2,7 @@ import { Chess, type Move } from 'chess.js';
 import { formatMoveNotation } from '@/decks/card.core';
 import type { BuiltDeck, BuiltDeckLine } from '@/decks/deck.utils';
 import type { ProductEvent } from '@/observability/error-reporting.core';
+import type { BoardMover } from '@/components/atoms/board-gesture.utils';
 import type { Side } from '@/state/persistedState.utils';
 import { listStrengthCommands, type OpponentStrengthId } from './opponent-strength.core';
 
@@ -282,6 +283,10 @@ export function isDeckGameOn(snapshot: DeckGameSnapshot, deckId: string): boolea
 
 export function isDeckGameMoveAccepted(result: DeckGameMoveResult): boolean {
   return result === 'accepted';
+}
+
+export function selectDeckGameMover({ phase, readerSide }: DeckGameSnapshot): BoardMover {
+  return phase === 'ended' ? 'none' : readerSide;
 }
 
 export function selectDeckGameStatus(snapshot: DeckGameSnapshot): DeckGameStatus {

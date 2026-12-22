@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Arrow } from 'react-chessboard';
 import { ActionBar } from '@/components/atoms/ActionBar';
+import { buildHighlightStyles } from '@/components/atoms/board-square-styles.utils';
 import { BoardView } from '@/components/atoms/BoardView';
 import { Button } from '@/components/atoms/Button';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
@@ -12,11 +13,11 @@ import { LineStepCaption } from '@/components/molecules/LineStepCaption';
 import { listLineSteps } from '@/decks/card.core';
 import type { BuiltDeck, BuiltDeckLine, Idea } from '@/decks/deck.utils';
 import {
-  buildLastMoveHighlights,
   isLineStepControlBlocked,
   isReaderStep,
   LINE_START_POSITION,
   type LineStepControl,
+  listStepSquares,
   moveLineStepPosition,
   selectLineStep,
   selectLineStepFen,
@@ -119,7 +120,7 @@ export function DeckLineStepper({ deck, line, onClose }: DeckLineStepperProps) {
         onMove={isBoardMoveAccepted}
         mover="none"
         arrows={NO_ARROWS}
-        highlightSquares={buildLastMoveHighlights(step, theme.highlight)}
+        highlightSquares={buildHighlightStyles(listStepSquares(step), theme)}
         boardStyleId={boardStyle}
         boardWidth={boardWidth}
         mark={null}

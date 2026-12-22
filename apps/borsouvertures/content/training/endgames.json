@@ -1,0 +1,1421 @@
+[
+  {
+    "id": "opposition-white-to-move",
+    "fen": "8/8/8/4k3/8/4K3/4P3/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1000,
+    "question": {
+      "en": "White to move. What is the result with best play?",
+      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "Kings face to face, one square between them: the side that must move gives way. Here White must move.",
+      "fr": "Rois face à face, une case entre eux : celui qui doit jouer cède. Ici, ce sont les Blancs."
+    }
+  },
+  {
+    "id": "opposition-black-to-move",
+    "fen": "8/8/8/4k3/8/4K3/4P3/8 b - - 0 1",
+    "orientation": "white",
+    "rating": 1000,
+    "question": {
+      "en": "Black to move. What is the result with best play?",
+      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "white-wins",
+    "rule": {
+      "en": "You hold the opposition when the kings face each other and the other side must move. Black steps aside, you walk in.",
+      "fr": "Tu as l'opposition quand les rois se font face et que l'autre doit jouer. Les Noirs s'écartent, tu avances."
+    }
+  },
+  {
+    "id": "take-the-opposition",
+    "fen": "8/8/3k4/8/8/3KP3/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1050,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["d3d4"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Bring the king in front of its pawn and take the opposition before you push.",
+      "fr": "Mets ton roi devant le pion et prends l'opposition avant de pousser."
+    }
+  },
+  {
+    "id": "step-into-opposition",
+    "fen": "8/8/8/4k3/8/8/3KP3/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1100,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["d2e3"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Leave the pawn at home. Take the opposition with the king first, the pawn move can wait.",
+      "fr": "Laisse le pion chez lui. Prends d'abord l'opposition avec le roi, le pion peut attendre."
+    }
+  },
+  {
+    "id": "distant-opposition",
+    "fen": "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",
+    "orientation": "white",
+    "rating": 1550,
+    "question": {
+      "en": "White to move and win. Which way does the king go?",
+      "fr": "Les Blancs jouent et gagnent. Par où passe le roi ?"
+    },
+    "kind": "move",
+    "solutionUci": ["e1d2"],
+    "acceptedFirstMovesUci": ["e1f2"],
+    "rule": {
+      "en": "When the kings are far apart, go round your own pawn. The king must get in front of it.",
+      "fr": "Quand les rois sont loin, contourne ton propre pion. Le roi doit passer devant lui."
+    }
+  },
+  {
+    "id": "defend-against-king-and-pawn",
+    "fen": "4k3/8/3KP3/8/8/8/8/8 b - - 0 1",
+    "orientation": "black",
+    "rating": 1000,
+    "question": {
+      "en": "Black to move. Find the only move that draws.",
+      "fr": "Trait aux Noirs. Trouve le seul coup qui annule."
+    },
+    "kind": "move",
+    "solutionUci": ["e8d8"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Defending, face the enemy king: take the opposition. The pawn on the seventh then gives only stalemate.",
+      "fr": "En défense, fais face au roi adverse : prends l'opposition. Le pion en septième ne donne alors que le pat."
+    }
+  },
+  {
+    "id": "retreat-straight-back",
+    "fen": "8/4k3/4P3/3K4/8/8/8/8 b - - 0 1",
+    "orientation": "black",
+    "rating": 1100,
+    "question": {
+      "en": "Black to move. Find the only move that draws.",
+      "fr": "Trait aux Noirs. Trouve le seul coup qui annule."
+    },
+    "kind": "move",
+    "solutionUci": ["e7e8"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Defending against a pawn on the sixth, retreat straight back in front of it, ready to take the opposition.",
+      "fr": "Contre un pion en sixième, recule tout droit devant lui, prêt à prendre l'opposition."
+    }
+  },
+  {
+    "id": "hold-the-front-of-the-pawn",
+    "fen": "8/6k1/8/5K2/6P1/8/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1250,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["f5g5"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "King in front of the pawn, opposition taken: the defender must let you through.",
+      "fr": "Roi devant le pion et opposition prise : le défenseur doit te laisser passer."
+    }
+  },
+  {
+    "id": "regain-the-opposition",
+    "fen": "8/3k4/8/4K3/8/3P4/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1350,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["e5d5"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "A king two squares in front of its pawn wins, even without the opposition. Only the rook pawn is an exception.",
+      "fr": "Deux cases devant son pion, le roi gagne, même sans l'opposition. Seul le pion de bord fait exception."
+    }
+  },
+  {
+    "id": "lone-king-stops-the-pawn",
+    "fen": "8/8/8/8/1kp5/8/1K6/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1200,
+    "question": {
+      "en": "White to move. Find the only move that draws.",
+      "fr": "Trait aux Blancs. Trouve le seul coup qui annule."
+    },
+    "kind": "move",
+    "solutionUci": ["b2c2"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Without a pawn, stay on the file of the enemy pawn, in front of it. When it advances, step straight back.",
+      "fr": "Sans pion, reste devant le pion adverse, sur sa colonne. Quand il avance, recule tout droit."
+    }
+  },
+  {
+    "id": "key-squares-of-the-e2-pawn",
+    "fen": "8/4k3/8/8/8/8/4P3/4K3 w - - 0 1",
+    "orientation": "white",
+    "rating": 1250,
+    "question": {
+      "en": "Which squares must the white king reach to force the pawn through?",
+      "fr": "Quelles cases le roi blanc doit-il atteindre pour faire passer le pion ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "two-ranks-ahead",
+        "text": {
+          "en": "d4, e4 or f4",
+          "fr": "d4, e4 ou f4"
+        }
+      },
+      {
+        "id": "one-rank-ahead",
+        "text": {
+          "en": "d3, e3 or f3",
+          "fr": "d3, e3 ou f3"
+        }
+      },
+      {
+        "id": "beside-the-pawn",
+        "text": {
+          "en": "d2 or f2",
+          "fr": "d2 ou f2"
+        }
+      }
+    ],
+    "answerId": "two-ranks-ahead",
+    "rule": {
+      "en": "Before the middle, the key squares lie two ranks in front of the pawn: its file and both neighbours. Not for a rook pawn.",
+      "fr": "Avant le milieu, les cases clés sont deux rangées devant le pion, sur sa colonne et les deux voisines. Sauf pion de bord."
+    }
+  },
+  {
+    "id": "rook-pawn-key-square",
+    "fen": "8/3k4/K7/P7/8/8/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1300,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["a6b7"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "With a rook pawn, the king must hold b7 or b8 (g7 or g8) to keep the defender out of the corner.",
+      "fr": "Avec un pion de bord, ton roi doit tenir b7 ou b8 (g7 ou g8) pour fermer le coin au défenseur."
+    }
+  },
+  {
+    "id": "outside-the-square",
+    "fen": "8/8/8/8/P5k1/8/8/K7 b - - 0 1",
+    "orientation": "white",
+    "rating": 900,
+    "question": {
+      "en": "Black to move. What is the result with best play?",
+      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "white-wins",
+    "rule": {
+      "en": "Draw a square from the pawn to its last rank. A king that cannot step into it never catches the pawn.",
+      "fr": "Trace un carré du pion jusqu'à la dernière rangée. Un roi qui ne peut pas y entrer ne le rattrape pas."
+    }
+  },
+  {
+    "id": "inside-the-square",
+    "fen": "8/8/8/8/P4k2/8/8/K7 b - - 0 1",
+    "orientation": "black",
+    "rating": 900,
+    "question": {
+      "en": "Black to move. What is the result with best play?",
+      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "The square of the a4 pawn runs from a4 to e4 and e8. If the king steps into it, it catches the pawn.",
+      "fr": "Le carré du pion a4 va de a4 à e4 et e8. Si le roi y entre à son tour, il rattrape le pion."
+    }
+  },
+  {
+    "id": "run-out-of-the-square",
+    "fen": "8/8/8/8/P4k2/8/8/K7 w - - 0 1",
+    "orientation": "white",
+    "rating": 900,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["a4a5"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Every push shrinks the square of the pawn. Push at once when the king stands on its edge.",
+      "fr": "Chaque poussée réduit le carré du pion. Pousse tout de suite quand le roi est à sa porte."
+    }
+  },
+  {
+    "id": "two-goals-at-once",
+    "fen": "7K/8/k1P5/7p/8/8/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1700,
+    "question": {
+      "en": "White looks lost. Find the only move that draws.",
+      "fr": "Les Blancs semblent perdus. Trouve le seul coup qui annule."
+    },
+    "kind": "move",
+    "solutionUci": ["h8g7", "h5h4", "g7f6"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "A diagonal walk does two jobs: the king nears the enemy pawn and its own pawn together.",
+      "fr": "Une marche en diagonale fait deux choses : le roi s'approche du pion adverse et du sien à la fois."
+    }
+  },
+  {
+    "id": "rook-pawn-corner",
+    "fen": "k7/8/1K6/P7/8/8/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 950,
+    "question": {
+      "en": "White to move. What is the result with best play?",
+      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "With a lone rook pawn, a defender in the corner always draws. The end is stalemate.",
+      "fr": "Avec un seul pion de bord, le défenseur dans le coin annule toujours. Ça finit par un pat."
+    }
+  },
+  {
+    "id": "shut-the-king-in",
+    "fen": "K7/P1k5/8/8/8/8/8/8 b - - 0 1",
+    "orientation": "black",
+    "rating": 1200,
+    "question": {
+      "en": "Black to move. Find the only move that draws.",
+      "fr": "Trait aux Noirs. Trouve le seul coup qui annule."
+    },
+    "kind": "move",
+    "solutionUci": ["c7c8"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Against a rook pawn, you can also shut the king in front of its own pawn. It ends in stalemate.",
+      "fr": "Contre un pion de bord, tu peux aussi enfermer le roi devant son propre pion. Ça finit par un pat."
+    }
+  },
+  {
+    "id": "wrong-coloured-bishop",
+    "fen": "8/5k2/8/6KP/8/8/8/5B2 b - - 0 1",
+    "orientation": "black",
+    "rating": 1200,
+    "question": {
+      "en": "Black to move. What is the result with best play?",
+      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "Bishop and rook pawn draw if the bishop does not control the corner and the defender reaches it.",
+      "fr": "Fou et pion de bord : nulle si le fou ne contrôle pas le coin et que le défenseur y arrive."
+    }
+  },
+  {
+    "id": "right-coloured-bishop",
+    "fen": "8/5k2/8/6KP/8/8/8/2B5 b - - 0 1",
+    "orientation": "white",
+    "rating": 1150,
+    "question": {
+      "en": "Black to move. What is the result with best play?",
+      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "white-wins",
+    "rule": {
+      "en": "A bishop of the same colour as the promotion corner chases the king out of it and wins.",
+      "fr": "Un fou de la couleur du coin de promotion en chasse le roi et gagne."
+    }
+  },
+  {
+    "id": "keep-the-king-out-of-the-corner",
+    "fen": "5k2/8/7P/6K1/8/8/8/5B2 w - - 0 1",
+    "orientation": "white",
+    "rating": 1450,
+    "question": {
+      "en": "Your bishop does not control h8. Find the only winning move.",
+      "fr": "Ton fou ne contrôle pas h8. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["f1c4"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "If your bishop does not control the corner, you win only by keeping the enemy king away from it.",
+      "fr": "Si ton fou ne contrôle pas le coin, tu ne gagnes qu'en empêchant le roi adverse d'y arriver."
+    }
+  },
+  {
+    "id": "give-the-knight-for-the-right-pawn",
+    "fen": "6k1/8/5KPP/8/5n2/8/8/3B4 b - - 0 1",
+    "orientation": "black",
+    "rating": 1450,
+    "question": {
+      "en": "Black to move. Find the only move that draws.",
+      "fr": "Trait aux Noirs. Trouve le seul coup qui annule."
+    },
+    "kind": "move",
+    "solutionUci": ["f4g6"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Give your piece for the other pawn if only a rook pawn and a bishop that does not control its corner remain.",
+      "fr": "Rends ta pièce contre l'autre pion s'il ne reste ensuite qu'un pion de bord et un fou qui ne contrôle pas le coin."
+    }
+  },
+  {
+    "id": "lucena-build-a-bridge",
+    "fen": "1K6/1P2k3/8/8/8/8/r7/3R4 w - - 0 1",
+    "orientation": "white",
+    "rating": 1400,
+    "question": {
+      "en": "White to move. Your king stands in front of its pawn. Which plan wins?",
+      "fr": "Trait aux Blancs. Ton roi est devant son pion. Quel plan gagne ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "build-a-bridge",
+        "text": {
+          "en": "Rook to the fourth rank, it will block the checks",
+          "fr": "Tour en quatrième rangée, elle parera les échecs"
+        }
+      },
+      {
+        "id": "trade-rooks-now",
+        "text": {
+          "en": "Give the b7 pawn to trade rooks",
+          "fr": "Donner le pion b7 pour échanger les tours"
+        }
+      },
+      {
+        "id": "guard-from-behind",
+        "text": {
+          "en": "Rook to b1, and wait there",
+          "fr": "Tour en b1, et attendre là"
+        }
+      }
+    ],
+    "answerId": "build-a-bridge",
+    "rule": {
+      "en": "Lucena: rook to the fourth rank, king out, then the rook blocks the last check. That is the bridge.",
+      "fr": "Lucena : tour en quatrième rangée, le roi sort, puis la tour bloque le dernier échec. C'est le pont."
+    }
+  },
+  {
+    "id": "philidor-third-rank",
+    "fen": "4k3/7R/8/3KP3/8/8/r7/8 b - - 0 1",
+    "orientation": "black",
+    "rating": 1400,
+    "question": {
+      "en": "Black to move. Which plan draws?",
+      "fr": "Trait aux Noirs. Quel plan annule ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "rook-to-the-sixth",
+        "text": {
+          "en": "Rook to a6, wait there until the pawn moves up",
+          "fr": "Tour en a6, et attendre là que le pion avance"
+        }
+      },
+      {
+        "id": "check-at-once",
+        "text": {
+          "en": "Rook to d2 with check at once, to chase the king",
+          "fr": "Tour en d2 échec tout de suite, pour chasser le roi"
+        }
+      },
+      {
+        "id": "rook-stays-passive",
+        "text": {
+          "en": "Rook to a8, and never leave the back rank",
+          "fr": "Tour en a8, et ne plus quitter la dernière rangée"
+        }
+      }
+    ],
+    "answerId": "rook-to-the-sixth",
+    "rule": {
+      "en": "Philidor: keep the enemy king off your third rank with the rook. When the pawn lands there, check from behind.",
+      "fr": "Philidor : ta tour interdit ta troisième rangée au roi. Quand le pion y arrive, donne échec par-derrière."
+    }
+  },
+  {
+    "id": "philidor-go-behind",
+    "fen": "4k3/7R/1r2P3/4K3/8/8/8/8 b - - 0 1",
+    "orientation": "black",
+    "rating": 1450,
+    "question": {
+      "en": "The pawn has reached e6. How does Black draw?",
+      "fr": "Le pion est arrivé en e6. Comment les Noirs annulent-ils ?"
+    },
+    "kind": "move",
+    "solutionUci": ["b6b1"],
+    "acceptedFirstMovesUci": ["b6b2", "b6b3", "b6b4"],
+    "rule": {
+      "en": "Once the pawn is on your third rank, run to the far end. The king has no shelter from the checks.",
+      "fr": "Quand le pion est sur ta troisième rangée, file à l'autre bout. Le roi n'a plus d'abri contre les échecs."
+    }
+  },
+  {
+    "id": "back-rank-defence-knight-pawn",
+    "fen": "r5k1/1R6/6K1/6P1/8/8/8/8 w - - 0 1",
+    "orientation": "black",
+    "rating": 1350,
+    "question": {
+      "en": "White to move. What is the result with best play?",
+      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "Against a b- or g-pawn, a rook waiting on the back rank with the king in front is enough to draw.",
+      "fr": "Contre un pion b ou g, la tour qui attend sur la dernière rangée, roi devant, suffit pour annuler."
+    }
+  },
+  {
+    "id": "back-rank-defence-bishop-pawn",
+    "fen": "r4k2/1R6/5K2/5P2/8/8/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1500,
+    "question": {
+      "en": "White to move. What is the result with best play?",
+      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "white-wins",
+    "rule": {
+      "en": "Against a c-, d-, e- or f-pawn, waiting on the back rank loses. The attacker has room on both sides.",
+      "fr": "Contre un pion c, d, e ou f, attendre sur la dernière rangée perd. L'attaquant passe des deux côtés."
+    }
+  },
+  {
+    "id": "rook-stuck-in-front",
+    "fen": "R7/P5k1/8/8/8/8/r7/6K1 w - - 0 1",
+    "orientation": "white",
+    "rating": 1300,
+    "question": {
+      "en": "White to move. What is the result with best play?",
+      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "A rook in front of its own pawn on the seventh is stuck. The enemy rook waits behind it, king on g7 or h7.",
+      "fr": "Une tour devant son propre pion en septième est coincée. La tour adverse attend derrière, son roi en g7 ou h7."
+    }
+  },
+  {
+    "id": "avoid-the-rook-skewer",
+    "fen": "R7/P4k2/8/8/8/8/r7/6K1 b - - 0 1",
+    "orientation": "black",
+    "rating": 1500,
+    "question": {
+      "en": "White threatens to play the rook to h8. How does Black draw?",
+      "fr": "Les Blancs menacent de jouer la tour en h8. Comment les Noirs annulent-ils ?"
+    },
+    "kind": "move",
+    "solutionUci": ["f7g7"],
+    "acceptedFirstMovesUci": ["a2a1"],
+    "rule": {
+      "en": "Rook on a8, pawn on a7: keep your king on g7 or h7, or a skewer on h7 wins your rook.",
+      "fr": "Tour en a8, pion en a7 : garde ton roi en g7 ou h7, sinon une enfilade en h7 prend ta tour."
+    }
+  },
+  {
+    "id": "rook-behind-the-passed-pawn",
+    "fen": "8/7k/P6r/8/8/3R4/5K2/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1150,
+    "question": {
+      "en": "Where does your rook best support the a-pawn?",
+      "fr": "Où ta tour soutient-elle le mieux le pion a ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "behind-it",
+        "text": {
+          "en": "On a3, behind the pawn",
+          "fr": "En a3, derrière le pion"
+        }
+      },
+      {
+        "id": "across-the-board",
+        "text": {
+          "en": "On d6, beside the pawn",
+          "fr": "En d6, à côté du pion"
+        }
+      },
+      {
+        "id": "far-from-it",
+        "text": {
+          "en": "On g3, near the king",
+          "fr": "En g3, près du roi"
+        }
+      }
+    ],
+    "answerId": "behind-it",
+    "rule": {
+      "en": "Rooks belong behind passed pawns, yours or your opponent's. Each push then gives the rook more room.",
+      "fr": "Les tours vont derrière les pions passés, les tiens comme ceux de l'adversaire. Chaque poussée leur donne de l'espace."
+    }
+  },
+  {
+    "id": "cut-the-king-off",
+    "fen": "7K/8/2k5/1p6/8/8/8/6R1 w - - 0 1",
+    "orientation": "white",
+    "rating": 1450,
+    "question": {
+      "en": "Your king is far away. Find the only winning move.",
+      "fr": "Ton roi est loin. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["g1g5"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Rook against pawn: cut the king off on your fifth rank. If the pawn runs alone, the rook picks it up.",
+      "fr": "Tour contre pion : coupe le roi sur ta cinquième rangée. Si le pion part seul, la tour le ramasse."
+    }
+  },
+  {
+    "id": "active-king-centre",
+    "fen": "8/8/4k3/1p5p/1P5P/4K3/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1300,
+    "question": {
+      "en": "Pawns are blocked on both wings. Find the only winning move.",
+      "fr": "Les pions sont bloqués des deux côtés. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["e3e4"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "In a pawn ending the king is a fighting piece. Take the centre first and attack both wings.",
+      "fr": "En finale de pions, le roi est une pièce d'attaque. Prends d'abord le centre, puis menace les deux ailes."
+    }
+  },
+  {
+    "id": "active-king-goes-forward",
+    "fen": "8/8/8/1p3k2/1P1K2p1/6P1/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1350,
+    "question": {
+      "en": "Each king can win a pawn. Find the only winning move.",
+      "fr": "Chaque roi peut gagner un pion. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["d4d5"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Do not guard, go forward. The king that attacks pawns first usually wins the race.",
+      "fr": "Ne défends pas, avance. Le roi qui attaque les pions le premier gagne souvent la course."
+    }
+  },
+  {
+    "id": "approach-the-mutual-zugzwang",
+    "fen": "8/8/8/3p1K2/3P4/1k6/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1600,
+    "question": {
+      "en": "Both kings want the pawns. Find the only winning move.",
+      "fr": "Les deux rois visent les pions. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["f5e6"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Attack the pawn from the far side and keep e5 in reserve. When the black king comes to c4, Ke5 puts it in zugzwang.",
+      "fr": "Attaque le pion par le côté éloigné et garde e5 en réserve. Quand le roi noir vient en c4, Re5 le met en zugzwang."
+    }
+  },
+  {
+    "id": "mutual-zugzwang",
+    "fen": "8/8/8/3pK3/2kP4/8/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1450,
+    "question": {
+      "en": "White to move. What is the result with best play?",
+      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "black-wins",
+    "rule": {
+      "en": "When each king guards its pawn and attacks the other, whoever must move loses. Arrive second.",
+      "fr": "Quand chaque roi garde son pion et attaque l'autre, celui qui doit jouer perd. Arrive en second."
+    }
+  },
+  {
+    "id": "outflank-the-king",
+    "fen": "8/1k6/8/3K4/2P5/8/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1600,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["d5d6"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Outflank the king: walk forward on the side it does not cover, and leave the pawn where it is.",
+      "fr": "Déborde le roi : avance par le côté qu'il ne couvre pas, et laisse le pion où il est."
+    }
+  },
+  {
+    "id": "escort-the-pawn-from-the-side",
+    "fen": "8/8/8/8/k7/2p5/8/1K6 b - - 0 1",
+    "orientation": "black",
+    "rating": 1500,
+    "question": {
+      "en": "Black to move. Find the only winning move.",
+      "fr": "Trait aux Noirs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["a4b3"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Pawn on your sixth rank: put the king beside it. A pawn that then reaches the seventh without check wins.",
+      "fr": "Pion sur ta sixième rangée : mets ton roi à côté. Si le pion arrive en septième sans donner échec, il gagne."
+    }
+  },
+  {
+    "id": "queen-against-centre-pawn",
+    "fen": "8/8/8/8/8/6Q1/3pk3/7K w - - 0 1",
+    "orientation": "white",
+    "rating": 1300,
+    "question": {
+      "en": "White to move. What is the result with best play?",
+      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "white-wins",
+    "rule": {
+      "en": "Queen against a b-, d-, e- or g-pawn on the seventh wins: checks force the king in front, then yours comes.",
+      "fr": "Dame contre pion b, d, e ou g en septième : gagné. Les échecs forcent le roi devant, le tien approche."
+    }
+  },
+  {
+    "id": "queen-against-bishop-pawn",
+    "fen": "7K/8/8/8/8/8/2pk4/6Q1 w - - 0 1",
+    "orientation": "black",
+    "rating": 1500,
+    "question": {
+      "en": "White to move, the white king is far. What is the result?",
+      "fr": "Trait aux Blancs, le roi blanc est loin. Quel est le résultat ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "Against a c- or f-pawn on the seventh, the king hides in the corner. Taking the pawn is stalemate.",
+      "fr": "Contre un pion c ou f en septième, le roi se cache dans le coin. Prendre le pion donne pat."
+    }
+  },
+  {
+    "id": "queen-against-rook-pawn",
+    "fen": "7K/8/8/8/8/8/pk6/4Q3 w - - 0 1",
+    "orientation": "black",
+    "rating": 1450,
+    "question": {
+      "en": "White to move, the white king is far. What is the result?",
+      "fr": "Trait aux Blancs, le roi blanc est loin. Quel est le résultat ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "Against a rook pawn on the seventh, the king in the corner is almost stalemated, so the queen gains no time.",
+      "fr": "Contre un pion de bord en septième, le roi dans le coin frôle le pat : la dame ne gagne pas de temps."
+    }
+  },
+  {
+    "id": "stop-the-pawn-with-the-queen",
+    "fen": "7K/8/8/8/8/8/2p1k3/Q7 w - - 0 1",
+    "orientation": "white",
+    "rating": 1450,
+    "question": {
+      "en": "Black is about to promote. Find the only winning move.",
+      "fr": "Les Noirs vont faire dame. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["a1c1"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "A c- or f-pawn on the seventh is dangerous. Occupy its promotion square before the king protects it.",
+      "fr": "Un pion c ou f en septième est dangereux. Occupe sa case de promotion avant que le roi ne la protège."
+    }
+  },
+  {
+    "id": "queen-mate-first-steps",
+    "fen": "8/8/8/4k3/8/3Q4/8/4K3 w - - 0 1",
+    "orientation": "white",
+    "rating": 800,
+    "question": {
+      "en": "How do you start to mate with king and queen?",
+      "fr": "Comment commencer le mat avec roi et dame ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "shrink-the-box",
+        "text": {
+          "en": "Shrink the box with the queen, then bring the king",
+          "fr": "Réduire la cage avec la dame, puis amener le roi"
+        }
+      },
+      {
+        "id": "check-every-move",
+        "text": {
+          "en": "Give check with the queen on every move",
+          "fr": "Donner échec avec la dame à chaque coup"
+        }
+      },
+      {
+        "id": "king-stays-home",
+        "text": {
+          "en": "Leave the king at home and mate with the queen alone",
+          "fr": "Laisser le roi chez lui et mater avec la dame seule"
+        }
+      }
+    ],
+    "answerId": "shrink-the-box",
+    "rule": {
+      "en": "Put the queen a knight's jump from the king and follow it to the edge. Then bring your king, minding stalemate.",
+      "fr": "Place la dame à un saut de cavalier du roi et suis-le jusqu'au bord. Puis amène ton roi, gare au pat."
+    }
+  },
+  {
+    "id": "queen-stalemate-trap",
+    "fen": "7k/5Q2/8/6K1/8/8/8/8 b - - 0 1",
+    "orientation": "white",
+    "rating": 800,
+    "question": {
+      "en": "White has just put the queen on f7, Black to move. What is the result?",
+      "fr": "Les Blancs viennent de jouer la dame en f7, trait aux Noirs. Quel est le résultat ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "Once the king is on the edge, always leave it a square until your own king is ready for mate.",
+      "fr": "Quand le roi est au bord, laisse-lui toujours une case tant que ton roi n'est pas prêt pour le mat."
+    }
+  },
+  {
+    "id": "rook-mate-in-one",
+    "fen": "7k/8/6K1/8/8/8/8/R7 w - - 0 1",
+    "orientation": "white",
+    "rating": 800,
+    "question": {
+      "en": "White mates in one.",
+      "fr": "Les Blancs font mat en un coup."
+    },
+    "kind": "move",
+    "solutionUci": ["a1a8"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Rook mate: kings face to face at the edge, then the rook checks along the edge.",
+      "fr": "Mat de la tour : rois face à face au bord, puis la tour donne échec le long du bord."
+    }
+  },
+  {
+    "id": "rook-mate-in-two",
+    "fen": "1k6/8/2K5/8/8/8/8/7R w - - 0 1",
+    "orientation": "white",
+    "rating": 1050,
+    "question": {
+      "en": "White mates in two.",
+      "fr": "Les Blancs font mat en deux coups."
+    },
+    "kind": "move",
+    "solutionUci": ["h1a1", "b8c8", "a1a8"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Use the rook to force the king opposite yours. Then check along the edge.",
+      "fr": "Sers-toi de la tour pour forcer le roi à venir face au tien. Puis donne échec le long du bord."
+    }
+  },
+  {
+    "id": "rook-mate-king-move",
+    "fen": "7k/8/5K2/8/8/8/8/6R1 w - - 0 1",
+    "orientation": "white",
+    "rating": 1100,
+    "question": {
+      "en": "White mates in two.",
+      "fr": "Les Blancs font mat en deux coups."
+    },
+    "kind": "move",
+    "solutionUci": ["f6f7", "h8h7", "g1h1"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "The rook holds the wall, the king takes the last squares. Often the quiet king move mates fastest.",
+      "fr": "La tour tient le mur, le roi prend les dernières cases. Souvent, le coup de roi tranquille mate le plus vite."
+    }
+  },
+  {
+    "id": "two-bishops-first-steps",
+    "fen": "8/8/8/4k3/8/8/3BB3/4K3 w - - 0 1",
+    "orientation": "white",
+    "rating": 1350,
+    "question": {
+      "en": "How do you mate with king and two bishops?",
+      "fr": "Comment mater avec roi et deux fous ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "bishops-side-by-side",
+        "text": {
+          "en": "Bishops side by side, the king helps, drive to a corner",
+          "fr": "Fous côte à côte, le roi aide, pousser vers un coin"
+        }
+      },
+      {
+        "id": "bishops-alone",
+        "text": {
+          "en": "Bishops alone, and mate in the middle of the edge",
+          "fr": "Les fous seuls, et mater au milieu du bord"
+        }
+      },
+      {
+        "id": "give-one-bishop",
+        "text": {
+          "en": "Keep one bishop, two are not needed",
+          "fr": "Garder un seul fou, deux sont inutiles"
+        }
+      }
+    ],
+    "answerId": "bishops-side-by-side",
+    "rule": {
+      "en": "Two bishops on neighbouring diagonals build a wall. King and wall push the enemy king into a corner.",
+      "fr": "Deux fous sur des diagonales voisines font un mur. Le roi et ce mur poussent le roi adverse dans un coin."
+    }
+  },
+  {
+    "id": "two-bishops-final-mate",
+    "fen": "7k/5K2/8/8/8/3BB3/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1100,
+    "question": {
+      "en": "White mates in one.",
+      "fr": "Les Blancs font mat en un coup."
+    },
+    "kind": "move",
+    "solutionUci": ["e3d4"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "With two bishops, mate comes in the corner: one takes the flight square, the other gives check.",
+      "fr": "Avec deux fous, le mat se donne dans le coin : l'un prend la case de fuite, l'autre donne échec."
+    }
+  },
+  {
+    "id": "opposite-bishops-two-pawns",
+    "fen": "3k4/8/3bPK2/3P4/2B5/8/8/8 w - - 0 1",
+    "orientation": "black",
+    "rating": 1450,
+    "question": {
+      "en": "White is two pawns up. What is the result with best play?",
+      "fr": "Les Blancs ont deux pions de plus. Quel est le résultat avec le meilleur jeu ?"
+    },
+    "kind": "choice",
+    "choices": [
+      {
+        "id": "white-wins",
+        "text": {
+          "en": "Win for White",
+          "fr": "Gain pour les Blancs"
+        }
+      },
+      {
+        "id": "draw",
+        "text": {
+          "en": "Draw",
+          "fr": "Nulle"
+        }
+      },
+      {
+        "id": "black-wins",
+        "text": {
+          "en": "Win for Black",
+          "fr": "Gain pour les Noirs"
+        }
+      }
+    ],
+    "answerId": "draw",
+    "rule": {
+      "en": "With opposite-coloured bishops, two extra pawns may not win. Block them on the colour of your bishop.",
+      "fr": "Fous de couleurs opposées : deux pions de plus ne suffisent pas toujours. Bloque-les sur la couleur de ton fou."
+    }
+  },
+  {
+    "id": "opposite-bishops-blockade",
+    "fen": "8/4kb2/3P4/4PK2/8/8/3B4/8 b - - 0 1",
+    "orientation": "black",
+    "rating": 1500,
+    "question": {
+      "en": "Black is in check. Find the only move that draws.",
+      "fr": "Les Noirs sont en échec. Trouve le seul coup qui annule."
+    },
+    "kind": "move",
+    "solutionUci": ["e7d7"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Put the king on the square in front of the pawns that the enemy bishop can never control.",
+      "fr": "Mets ton roi devant les pions, sur la case que le fou adverse ne pourra jamais contrôler."
+    }
+  },
+  {
+    "id": "trade-into-a-won-pawn-ending",
+    "fen": "8/4kr2/8/4K3/4P3/8/8/5R2 w - - 0 1",
+    "orientation": "white",
+    "rating": 1300,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["f1f7"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Before trading the last pieces, judge the pawn ending. Here your king steps in front of the pawn.",
+      "fr": "Avant d'échanger les dernières pièces, juge la finale de pions. Ici, ton roi passe devant le pion."
+    }
+  },
+  {
+    "id": "trade-rooks-with-the-opposition",
+    "fen": "8/8/3kr3/8/3K4/3P4/8/4R3 w - - 0 1",
+    "orientation": "white",
+    "rating": 1400,
+    "question": {
+      "en": "White to move. Find the only winning move.",
+      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+    },
+    "kind": "move",
+    "solutionUci": ["e1e6"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "A rook trade wins if your king ends in front of the pawn with the opposition. Check that first.",
+      "fr": "L'échange des tours gagne si ton roi reste devant le pion avec l'opposition. Vérifie-le d'abord."
+    }
+  },
+  {
+    "id": "promote-to-a-rook",
+    "fen": "8/k1P5/2K5/8/8/8/8/8 w - - 0 1",
+    "orientation": "white",
+    "rating": 1350,
+    "question": {
+      "en": "White mates in two. Careful with stalemate.",
+      "fr": "Les Blancs font mat en deux coups. Attention au pat."
+    },
+    "kind": "move",
+    "solutionUci": ["c7c8r", "a7a6", "c8a8"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "Before you make a queen, check that the enemy king can still move. A rook avoids the stalemate.",
+      "fr": "Avant de faire dame, vérifie que le roi adverse peut encore bouger. Une tour évite le pat."
+    }
+  },
+  {
+    "id": "promote-to-a-knight",
+    "fen": "5K2/4P3/5k2/8/8/8/8/7r w - - 0 1",
+    "orientation": "white",
+    "rating": 1450,
+    "question": {
+      "en": "Black threatens mate with the rook on h8. Find the only move that draws.",
+      "fr": "Les Noirs menacent mat avec la tour en h8. Trouve le seul coup qui annule."
+    },
+    "kind": "move",
+    "solutionUci": ["e7e8n"],
+    "acceptedFirstMovesUci": [],
+    "rule": {
+      "en": "A knight can give check where a new queen cannot. Knight against rook is usually a draw.",
+      "fr": "Un cavalier peut donner échec là où une dame ne le peut pas. Cavalier contre tour est souvent nul."
+    }
+  },
+  {
+    "id": "saavedra-finish",
+    "fen": "8/2P5/8/8/3r4/8/2K5/k7 w - - 0 1",
+    "orientation": "white",
+    "rating": 1700,
+    "question": {
+      "en": "A queen on c8 leads to stalemate after the rook check on c4. How does White win?",
+      "fr": "Une dame en c8 mène au pat après l'échec de la tour en c4. Comment gagner ?"
+    },
+    "kind": "move",
+    "solutionUci": ["c7c8r", "d4a4", "c2b3"],
+    "acceptedFirstMovesUci": ["c2b3", "c2c3"],
+    "rule": {
+      "en": "When a queen allows stalemate, promote to a rook. Then use a double threat: mate and the enemy rook.",
+      "fr": "Quand la dame permet un pat, fais une tour. Puis crée une double menace : le mat et la tour adverse."
+    }
+  }
+]

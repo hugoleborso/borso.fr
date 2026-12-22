@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/atoms/ActionBar';
 import { Button } from '@/components/atoms/Button';
+import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { MiniBoard } from '@/components/atoms/MiniBoard';
 import { Notice } from '@/components/atoms/Notice';
@@ -57,7 +58,7 @@ function DeckHeader({ deck, name }: DeckHeaderProps) {
   const { t } = useTranslation();
   const { boardStyle } = useAppState();
   return (
-    <div className="flex items-center gap-3 pt-3 border-t-2 border-ink">
+    <div className="flex items-center gap-3 pt-1">
       <IconButton
         label={t('decks.back')}
         icon="chevron-left"
@@ -69,7 +70,7 @@ function DeckHeader({ deck, name }: DeckHeaderProps) {
         orientation={deck.side}
       />
       <div className="flex flex-col min-w-0">
-        <h2 className="text-xl font-bold leading-tight tracking-[-0.01em] text-balance">{name}</h2>
+        <DisplayTitle text={name} size="section" />
         <p className="text-sm text-ink-muted">{t(SIDE_KEY_BY_SIDE[deck.side])}</p>
       </div>
     </div>

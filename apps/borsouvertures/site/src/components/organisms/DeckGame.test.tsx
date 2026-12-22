@@ -11,6 +11,7 @@ import { readReviewLog } from '@/review/review-log.store';
 import {
   openApplication,
   readCount,
+  selectDecksRow,
   stubBoardGeometry,
   stubDecksFetch,
 } from '@/routes/trainer-page.test-utils';
@@ -106,7 +107,7 @@ describe('a game against Stockfish on a deck page', () => {
     queryClient.removeQueries({ queryKey: stockfishEvaluationKeys.all });
     sentry.captureException.mockClear();
     await openApplication();
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     await userEvent.click(await screen.findByRole('button', { name: /Albin Countergambit/ }));
     await userEvent.click(screen.getByRole('tab', { name: 'Play' }));
   });
@@ -174,10 +175,10 @@ describe('a game against Stockfish on a deck page', () => {
     expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
-  it('stores no review, so the counts on Today stay as they were', async () => {
+  it('stores no review, so the counts of the daily review stay as they were', async () => {
     await playMainLineToItsEnd();
     await screen.findByText('Stockfish played 5. a3');
-    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await selectDecksRow();
     expect(readCount('due')).toBe('0');
     expect(readCount('new')).toBe('6');
     expect(readReviewLog().events).toEqual([]);
