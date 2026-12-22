@@ -28,7 +28,7 @@ aws ssm put-parameter --name /example --value literal --region eu-west-3
 
 ### What was checked
 
-How it was checked and what came back, in items of at most 100 characters.
+How it was checked and what came back. One `###` block is one item, bullets included, of 100 characters.
 
 ## Notable
 
