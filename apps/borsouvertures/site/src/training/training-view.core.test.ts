@@ -64,6 +64,15 @@ describe('selectTrainingText', () => {
       selectTrainingText({ kind: 'key', key: 'tap', values: { square: 'e4' } }, 'en', translate),
     ).toBe('tap {"square":"e4"}');
   });
+
+  it('reads a value written in two languages in the language of the reader', () => {
+    const ref: TextRef = {
+      kind: 'key',
+      key: 'found',
+      values: { moves: { en: 'Ne7+', fr: 'Ce7+' }, count: 1 },
+    };
+    expect(selectTrainingText(ref, 'fr', translate)).toBe('found {"moves":"Ce7+","count":1}');
+  });
 });
 
 describe('the progress of a session', () => {
@@ -211,6 +220,11 @@ describe('the verdict', () => {
     expect(selectAnswerText(choiceCard, buildChoiceStep(), readEnglish)).toBe('Attack');
     expect(selectAnswerText(squaresCard, buildSquaresStep(), readEnglish)).toBe('a3, c3');
     expect(selectAnswerText(movesCard, buildMovesStep(), readEnglish)).toBe('Re8+ Rxe8 Rxe8#');
+    expect(
+      selectAnswerText(movesCard, buildMovesStep(), (ref) =>
+        selectTrainingText(ref, 'fr', translate),
+      ),
+    ).toBe('Te8+ Txe8 Txe8#');
   });
 
   it('gives the feedback of the step, and the explanation once the card is answered', () => {

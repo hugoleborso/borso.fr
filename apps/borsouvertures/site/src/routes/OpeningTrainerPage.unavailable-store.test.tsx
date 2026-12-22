@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
-import { openApplication, stubBoardGeometry, stubDecksFetch } from './trainer-page.test-utils';
+import {
+  startDailyReview,
+  openApplication,
+  stubBoardGeometry,
+  stubDecksFetch,
+} from './trainer-page.test-utils';
 
 const sentry = vi.hoisted(() => ({
   init: vi.fn(),
@@ -32,7 +37,7 @@ describe('the opening trainer in a browser whose store cannot open', () => {
       expect.objectContaining({ name: 'ReviewEventStoreUnavailableError' }),
       { tags: { operation: 'open' } },
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await startDailyReview();
     await userEvent.click(await screen.findByRole('button', { name: 'Show the move' }));
     expect(screen.getByRole('img', { name: 'Missed' })).toBeTruthy();
     expect(screen.getByText('Missed. The book move is 1... d5.')).toBeTruthy();

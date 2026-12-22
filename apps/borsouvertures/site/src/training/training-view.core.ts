@@ -1,3 +1,4 @@
+import { formatLocalizedMove } from './openings/localized-notation.utils';
 import type { ReviewOutcome } from '@domain/review-event.core';
 import type { BoardMover } from '@/components/atoms/board-gesture.utils';
 import type { BoardMark } from '@/components/atoms/board-mark.utils';
@@ -49,9 +50,14 @@ export function selectTrainingText(
   language: string,
   translate: StepTextTranslator,
 ): string {
-  return ref.kind === 'key'
-    ? translate(ref.key, ref.values ?? {})
-    : selectLocalizedText(ref.text, language);
+  if (ref.kind === 'content') return selectLocalizedText(ref.text, language);
+  const values = Object.fromEntries<string | number>(
+    Object.entries(ref.values ?? {}).map(([name, value]) => [
+      name,
+      typeof value === 'object' ? selectLocalizedText(value, language) : value,
+    ]),
+  );
+  return translate(ref.key, values);
 }
 
 export function selectSessionPosition(snapshot: TrainingSnapshot): number {
@@ -156,7 +162,8 @@ export function selectAnswerText(
       .map((choice) => readText(choice.label))
       .join('');
   }
-  return describeLine(selectQuestionFen(card), step.solutionUci);
+  const line = describeLine(selectQuestionFen(card), step.solutionUci);
+  return readText({ kind: 'content', text: formatLocalizedMove(line) });
 }
 
 export function listVerdictTexts(

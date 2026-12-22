@@ -44,14 +44,17 @@ vi.mock('@/training/content/content-sources.setup', () => {
   };
 });
 
-vi.mock('@/training/training-stub-sources.setup', () => {
-  const { buildReader } = sources;
-  return {
-    readOpeningsSourceRequest: buildReader('openings'),
-    readVisionSourceRequest: buildReader('vision'),
-    readBlundersSourceRequest: buildReader('blunders'),
-  };
-});
+vi.mock('@/training/openings/openings-source.setup', () => ({
+  readOpeningsSourceRequest: sources.buildReader('openings'),
+}));
+
+vi.mock('@/training/vision/vision-source.setup', () => ({
+  readVisionSourceRequest: sources.buildReader('vision'),
+}));
+
+vi.mock('@/games/blunder-source.setup', () => ({
+  readBlundersSourceRequest: sources.buildReader('blunders'),
+}));
 
 const EMPTY_BOARD = {
   fen: '8/8/8/8/8/8/8/8 w - - 0 1',
@@ -141,7 +144,7 @@ describe('training a skill, one visit from the first load', () => {
     expect(screen.getByRole('heading', { name: 'Train' })).toBeTruthy();
   });
 
-  it('asks for a square on a board without pieces, and pays ten points', async () => {
+  it('asks for a square on a board without pieces, and pays its points', async () => {
     serve([
       buildTrainingCard('square', {
         cardId: 'vision:square-e4',
@@ -161,7 +164,8 @@ describe('training a skill, one visit from the first load', () => {
     expect(screen.getByRole('heading', { name: 'Right!' })).toBeTruthy();
     await pressButton('Next');
     expect(await screen.findByText('Perfect!')).toBeTruthy();
-    expect(screen.getByText('10/100 points')).toBeTruthy();
+    expect(screen.getByText('5/100 points')).toBeTruthy();
+    expect(screen.queryByRole('img', { name: /^Braise/ })).toBeNull();
     await pressButton('Again');
     expect(await screen.findByText('Tap e4')).toBeTruthy();
     await pressButton('Leave the session');

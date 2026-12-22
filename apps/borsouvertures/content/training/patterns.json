@@ -214,7 +214,7 @@
     "rating": 1250,
     "name": {
       "en": "King behind a fianchetto",
-      "fr": "Roi derrière un fianchetto"
+      "fr": "Roque avec fianchetto"
     },
     "idea": {
       "en": "The king has castled behind a bishop on g2 or g7, with the g-pawn one step up.",
@@ -241,7 +241,13 @@
         "id": "caro-kann",
         "fen": "rnbq1rk1/pp3pbp/2p2pp1/8/2BP4/5N1P/PPP2PP1/R1BQ1RK1 b - - 3 9",
         "orientation": "white",
-        "alsoShows": ["doubled-pawns", "open-centre", "open-file", "queenside-majority"]
+        "alsoShows": [
+          "bad-bishop",
+          "doubled-pawns",
+          "open-centre",
+          "open-file",
+          "queenside-majority"
+        ]
       }
     ]
   },
@@ -389,8 +395,8 @@
       "fr": "Un mur de pions : d5, e6, f5 et c6 pour les Noirs, ou d4, e3, f4 et c3 pour les Blancs."
     },
     "plansForReader": {
-      "en": "With it, use the strong central square for a knight and attack the king. Against it, trade the good bishop and take the hole in the wall.",
-      "fr": "Si c'est le tien, mets un cavalier sur la case centrale forte et attaque le roi. Sinon, échange le bon fou et occupe le trou du mur."
+      "en": "With it, use the strong central square for a knight and attack the king. Against it, trade its good bishop and take the hole in the wall.",
+      "fr": "Si c'est le tien, mets un cavalier sur la case centrale forte et attaque le roi. Sinon, échange son bon fou et occupe le trou du mur."
     },
     "positions": [
       {
@@ -400,6 +406,7 @@
         "alsoShows": [
           "bad-bishop",
           "broad-centre",
+          "closed-centre",
           "fianchettoed-king",
           "king-in-centre",
           "symmetrical-pawns"
@@ -409,7 +416,7 @@
         "id": "attack",
         "fen": "r2q1rk1/pp3ppp/2nbpn2/2pp4/3P1Pb1/2PBPN2/PP1N2PP/R1BQ1RK1 w - - 4 9",
         "orientation": "black",
-        "alsoShows": ["bad-bishop", "broad-centre", "symmetrical-pawns"]
+        "alsoShows": ["bad-bishop", "broad-centre", "closed-centre", "symmetrical-pawns"]
       }
     ]
   },
@@ -433,13 +440,19 @@
         "id": "dragon",
         "fen": "r2q1rk1/pp1bppbp/2np1np1/8/2PNP3/2N1B3/PP2BPPP/R2Q1RK1 w - - 2 10",
         "orientation": "white",
-        "alsoShows": ["bad-bishop", "fianchettoed-king", "queenside-majority"]
+        "alsoShows": ["bad-bishop", "broad-centre", "fianchettoed-king", "queenside-majority"]
       },
       {
         "id": "gurgenidze",
         "fen": "r1bq1rk1/pp2ppbp/3p1np1/8/2PQP3/2N1B3/PP2BPPP/R3K2R w KQ - 3 10",
         "orientation": "white",
-        "alsoShows": ["bad-bishop", "fianchettoed-king", "king-in-centre", "queenside-majority"]
+        "alsoShows": [
+          "bad-bishop",
+          "broad-centre",
+          "fianchettoed-king",
+          "king-in-centre",
+          "queenside-majority"
+        ]
       }
     ]
   },
@@ -499,7 +512,7 @@
         "id": "d5-knight",
         "fen": "r2br1k1/pp3ppp/3p4/3NpP2/2q1P3/2P5/PP4PP/R3QRK1 b - - 0 18",
         "orientation": "white",
-        "alsoShows": ["backward-pawn", "queenside-majority"]
+        "alsoShows": ["backward-pawn", "bad-bishop", "queenside-majority"]
       },
       {
         "id": "black-knight",
@@ -573,13 +586,25 @@
         "id": "classical",
         "fen": "rnbqr1k1/pp3pbp/3p1np1/2pP4/4P3/2N5/PP1NBPPP/R1BQ1RK1 b - - 7 10",
         "orientation": "white",
-        "alsoShows": ["backward-pawn", "bad-bishop", "fianchettoed-king", "queenside-majority"]
+        "alsoShows": [
+          "backward-pawn",
+          "bad-bishop",
+          "closed-centre",
+          "fianchettoed-king",
+          "queenside-majority"
+        ]
       },
       {
         "id": "fianchetto",
         "fen": "r1bq1rk1/1p1n1pbp/p2p1np1/2pP4/P7/2N2NP1/1P2PPBP/R1BQ1RK1 w - - 1 11",
         "orientation": "black",
-        "alsoShows": ["backward-pawn", "bad-bishop", "fianchettoed-king", "queenside-majority"]
+        "alsoShows": [
+          "backward-pawn",
+          "bad-bishop",
+          "closed-centre",
+          "fianchettoed-king",
+          "queenside-majority"
+        ]
       }
     ]
   },
@@ -689,16 +714,16 @@
     "id": "advanced-d-pawn",
     "rating": 1300,
     "name": {
-      "en": "Black pawn wedge on d4",
-      "fr": "Coin noir en d4"
+      "en": "Advanced black pawn on d4",
+      "fr": "Pion noir avancé en d4"
     },
     "idea": {
       "en": "A black pawn on d4 cuts the board in two and takes c3 and e3 from the white pieces.",
       "fr": "Un pion noir en d4 coupe l'échiquier en deux et prend les cases c3 et e3 aux pièces blanches."
     },
     "plansForReader": {
-      "en": "Black protects the wedge and plays fast around it. White blocks it, then attacks it from the side with a pawn or a fianchettoed bishop.",
-      "fr": "Les Noirs protègent le coin et jouent vite autour. Les Blancs le bloquent, puis l'attaquent sur le côté avec un pion ou un fou en fianchetto."
+      "en": "Black protects this pawn and plays fast around it. White blocks it, then attacks it from the side with a pawn or a fianchettoed bishop.",
+      "fr": "Les Noirs protègent ce pion et jouent vite autour. Les Blancs le bloquent, puis l'attaquent sur le côté avec un pion ou un fou en fianchetto."
     },
     "positions": [
       {
@@ -789,8 +814,8 @@
       "fr": "Colonne f semi-ouverte"
     },
     "idea": {
-      "en": "White has no pawn left on the f-file and Black still has his. The f1 rook will press on f7.",
-      "fr": "Les Blancs n'ont plus de pion sur la colonne f, les Noirs ont encore le leur. La tour f1 va presser f7."
+      "en": "White has no pawn left on the f-file and Black still has his. The f1 rook will put pressure on f7.",
+      "fr": "Les Blancs n'ont plus de pion sur la colonne f, les Noirs ont encore le leur. La tour f1 mettra la pression sur f7."
     },
     "plansForReader": {
       "en": "White piles up on the f-file and attacks the king. Black trades pieces and answers in the centre.",
@@ -801,7 +826,7 @@
         "id": "vienna-gambit",
         "fen": "r1bq1rk1/pp2bppp/2n5/2ppP3/3P4/2PB1Q2/P1P1N1PP/R1B2RK1 b - - 3 10",
         "orientation": "white",
-        "alsoShows": ["bad-bishop", "broad-centre", "doubled-pawns"]
+        "alsoShows": ["bad-bishop", "broad-centre", "closed-centre", "doubled-pawns"]
       },
       {
         "id": "vienna-quiet",

@@ -18,7 +18,7 @@ export interface LocalizedText {
 }
 
 export type TextRef =
-  | { kind: 'key'; key: string; values?: Record<string, string | number> }
+  | { kind: 'key'; key: string; values?: Record<string, string | number | LocalizedText> }
   | { kind: 'content'; text: LocalizedText };
 
 export interface TrainingChoice {

@@ -1,3 +1,4 @@
+import { readBlundersSourceRequest } from '@/games/blunder-source.setup';
 import { reportTaggedError } from '@/observability/error-reporting.adapter';
 import { readErrorTags } from '@/observability/error-reporting.core';
 import { mergeTrainingSources } from './session-selection.core';
@@ -13,11 +14,8 @@ import {
   readReflexSourceRequest,
   readTacticsSourceRequest,
 } from './puzzles/puzzle-sources.setup';
-import {
-  readBlundersSourceRequest,
-  readOpeningsSourceRequest,
-  readVisionSourceRequest,
-} from './training-stub-sources.setup';
+import { readOpeningsSourceRequest } from './openings/openings-source.setup';
+import { readVisionSourceRequest } from './vision/vision-source.setup';
 
 type TrainingSourceRequest = () => Promise<TrainingSource>;
 
@@ -40,7 +38,7 @@ const SOURCE_REQUEST_BY_SKILL: Record<Skill, TrainingSourceRequest> = {
   words: readWordsSourceRequest,
   vision: readVisionSourceRequest,
   reflex: readReflexSourceRequest,
-  blunders: readBlundersSourceRequest,
+  blunders: () => readBlundersSourceRequest(null),
 };
 
 const SKILLS_READ_AGAIN_EACH_TIME: ReadonlySet<Skill> = new Set(['blunders']);

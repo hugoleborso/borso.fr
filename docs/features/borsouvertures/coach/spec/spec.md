@@ -61,7 +61,7 @@ flowchart LR
 
 ### Behaviours
 
-1. **Home.** The app opens on Coach. The coach says one sentence. Three missions show their progress. The main button starts the first unfinished mission.
+1. **Home.** The app opens on Coach. The coach says one sentence. Three missions show their progress. The main button starts what the coach just proposed, and otherwise the first unfinished mission.
 2. **Session.** A session asks up to its card count. Each card has one or more steps: play moves on the board, choose one answer, or tap squares. A card is recalled only when every step is right the first time. The right answer and its explanation show after each card.
 3. **Spaced return.** A missed card comes back once later in the same session, and again on the day the scheduler sets. Due cards come before unseen ones.
 4. **Problems.** Lichess problems picked near the reader's problem rating, by themes.

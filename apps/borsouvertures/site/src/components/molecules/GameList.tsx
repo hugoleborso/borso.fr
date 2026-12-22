@@ -1,0 +1,75 @@
+import type { CardId } from '@domain/review-event.core';
+import { use, useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { projectGameReview } from '@/games/game-list.core';
+import { returnToGameListPlace } from '@/games/game-list-place.store';
+import { readOpeningIndexRequest } from '@/games/game-openings.setup';
+import { useListWindow } from '@/games/list-window.hook';
+import type { GameAnalysis, PlayedGame } from '@/games/played-game.types';
+import type { BoardThemeId } from '@/theme/boardThemes.utils';
+import { GameRow } from './GameRow';
+
+const ROW_HEIGHT_REM = 5.5;
+
+interface GameListProps {
+  games: readonly PlayedGame[];
+  analysisByGameId: ReadonlyMap<string, GameAnalysis>;
+  recalledCardIds: ReadonlySet<CardId>;
+  boardStyle: BoardThemeId;
+  onOpen: (gameId: string) => void;
+}
+
+// @FollowsBlueprint molecule-presentational
+export function GameList({
+  games,
+  analysisByGameId,
+  recalledCardIds,
+  boardStyle,
+  onOpen,
+}: GameListProps) {
+  const { t } = useTranslation();
+  const openingIndex = use(readOpeningIndexRequest());
+  const [currentYear] = useState(() => new Date().getFullYear());
+  const [list, setList] = useState<HTMLElement | null>(null);
+  const { start, end } = useListWindow(list, games.length);
+
+  const placeList = useCallback((element: HTMLElement | null) => {
+    setList(element);
+    if (element !== null) returnToGameListPlace();
+  }, []);
+
+  return (
+    <ul
+      ref={placeList}
+      aria-label={t('games.list')}
+      className="relative"
+      style={{ height: `${String(games.length * ROW_HEIGHT_REM)}rem` }}
+    >
+      {games.slice(start, end).map((game, offset) => {
+        const review = projectGameReview(game, analysisByGameId.get(game.id), recalledCardIds);
+        return (
+          <li
+            key={game.id}
+            aria-setsize={games.length}
+            aria-posinset={start + offset + 1}
+            className="absolute inset-x-0 top-0"
+            style={{
+              height: `${String(ROW_HEIGHT_REM)}rem`,
+              transform: `translateY(${String((start + offset) * ROW_HEIGHT_REM)}rem)`,
+            }}
+          >
+            <GameRow
+              game={game}
+              openingIndex={openingIndex}
+              reviewKind={review.kind}
+              reviewCount={review.count}
+              currentYear={currentYear}
+              boardStyle={boardStyle}
+              onOpen={onOpen}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

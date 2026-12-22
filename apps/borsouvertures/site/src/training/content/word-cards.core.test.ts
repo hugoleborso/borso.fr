@@ -25,7 +25,7 @@ function listChoiceIds(card: ReturnType<typeof buildWordCards>[number] | undefin
 function buildWords(): WordEntry[] {
   return [
     buildWord('tempo', { example: { fen: FEN, orientation: 'white', highlight: ['d4'] } }),
-    buildWord('pin'),
+    buildWord('pin', { example: { fen: FEN, orientation: 'white' } }),
     buildWord('fork'),
     buildWord('skewer'),
     buildWord('battery'),
@@ -102,5 +102,10 @@ describe('buildWordCards', () => {
   it('shows no board for a word that cannot be drawn', () => {
     const cards = buildWordCards([buildWord('pin')]);
     expect(cards.map((card) => card.board)).toEqual([null, null]);
+  });
+
+  it('names no square when the example highlights none', () => {
+    const card = buildWordCards(buildWords()).find(({ cardId }) => cardId === 'word:pin');
+    expect(card?.board?.highlightSquares).toEqual([]);
   });
 });

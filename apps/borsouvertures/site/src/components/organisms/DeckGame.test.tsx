@@ -175,10 +175,10 @@ describe('a game against Stockfish on a deck page', () => {
     expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
-  it('stores no review, so the counts on Today stay as they were', async () => {
+  it('stores no review, so the counts of the daily review stay as they were', async () => {
     await playMainLineToItsEnd();
     await screen.findByText('Stockfish played 5. a3');
-    await userEvent.click(screen.getByRole('button', { name: 'Coach' }));
+    await selectDecksRow();
     expect(readCount('due')).toBe('0');
     expect(readCount('new')).toBe('6');
     expect(readReviewLog().events).toEqual([]);

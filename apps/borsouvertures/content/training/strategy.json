@@ -72,7 +72,7 @@
     },
     "explanation": {
       "en": "A pawn attack needs pieces behind it. After ...Nbd7 and the trade, h5 comes too late: your bishop goes to e4. If you move the h-pawn, the knight takes on g6.",
-      "fr": "Une attaque de pions a besoin de pièces. Après ...Cbd7 et l'échange, h5 arrive trop tard : ton fou va en e4. Si tu bouges le pion h, le cavalier prend en g6."
+      "fr": "Une attaque de pions a besoin de pièces derrière elle. Après ...Cbd7 et l'échange, h5 arrive trop tard : ton fou va en e4. Si tu bouges le pion h, le cavalier prend en g6."
     }
   },
   {
@@ -143,8 +143,8 @@
     ],
     "reasonAnswerId": "if-b4-moves-on-the-c6",
     "planFeedback": {
-      "en": "A stretched pawn chain is weak. Strike it before White has castled.",
-      "fr": "Une chaîne de pions étirée est fragile. Frappe avant que les Blancs aient roqué."
+      "en": "Overstretched pawns are weak. Strike before White has castled.",
+      "fr": "Des pions trop étirés sont fragiles. Frappe avant que les Blancs aient roqué."
     },
     "explanation": {
       "en": "After b5 your knight jumps to e5 and you have your gambit pawn back. After bxa5 White's pawns are split. In the Albin, speed matters more than quiet development.",
@@ -203,10 +203,10 @@
         }
       },
       {
-        "id": "the-e6-bishop-has-no-other",
+        "id": "the-e6-bishop-is-attacked-and",
         "text": {
-          "en": "The e6 bishop has no other square to go to.",
-          "fr": "Le fou e6 n'a aucune autre case."
+          "en": "The e6 bishop is attacked and has no other good square.",
+          "fr": "Le fou e6 est attaqué et n'a aucune autre bonne case."
         }
       },
       {
@@ -223,8 +223,8 @@
       "fr": "Dame en d7, fou en h3 : cette batterie échange le meilleur défenseur du roi blanc."
     },
     "explanation": {
-      "en": "The bishop on g2 is White's best piece: it guards his king and looks at your queenside. Trade it, castle long, then attack on the h-file.",
-      "fr": "Le fou g2 est la meilleure pièce blanche : il protège son roi et vise ton aile dame. Échange-le, fais le grand roque, puis attaque sur la colonne h."
+      "en": "The bishop on g2 is White's best piece: it will guard his king after castling and looks at your queenside. Trade it, castle long, then attack on the h-file.",
+      "fr": "Le fou g2 est la meilleure pièce blanche : il gardera son roi après le roque et vise ton aile dame. Échange-le, fais le grand roque, puis attaque sur la colonne h."
     }
   },
   {
@@ -253,12 +253,12 @@
         "moveUci": "f4f5"
       },
       {
-        "id": "h2h3",
+        "id": "c3d5",
         "text": {
-          "en": "Ask the g4 bishop a question with h3",
-          "fr": "Interroge le fou g4 avec h3"
+          "en": "Jump to the centre with Nd5",
+          "fr": "Saute au centre avec Cd5"
         },
-        "moveUci": "h2h3"
+        "moveUci": "c3d5"
       },
       {
         "id": "a2a3",
@@ -503,7 +503,7 @@
         "id": "the-g7-bishop-will-look-at",
         "text": {
           "en": "The g7 bishop will look at a wall.",
-          "fr": "Le fou g7 regardera un mur."
+          "fr": "Le fou g7 butera sur un mur."
         }
       },
       {
@@ -590,10 +590,10 @@
         }
       },
       {
-        "id": "the-c5-pawn-falls-on-the",
+        "id": "the-c5-pawn-loses-its-only",
         "text": {
-          "en": "The c5 pawn falls on the next move.",
-          "fr": "Le pion c5 tombe au coup suivant."
+          "en": "The c5 pawn loses its only defender and falls on the next move.",
+          "fr": "Le pion c5 perd son seul défenseur et tombe au coup suivant."
         }
       }
     ],
@@ -659,10 +659,10 @@
         }
       },
       {
-        "id": "it-stops-black-from-castling",
+        "id": "the-pin-wins-the-black-queen",
         "text": {
-          "en": "It stops Black from castling.",
-          "fr": "Cela empêche les Noirs de roquer."
+          "en": "The pin wins the black queen at once.",
+          "fr": "Le clouage gagne tout de suite la dame noire."
         }
       },
       {
@@ -679,7 +679,7 @@
       "fr": "Attaque la pièce qui défend. Le cavalier f6 garde h7."
     },
     "explanation": {
-      "en": "Behind the knight stand the queen and an open king. Bg5 wakes up a sleeping piece and keeps the threats. Trading on h6 or closing with e5 gives Black time.",
+      "en": "Behind the knight stand the queen and an open king. Bg5 wakes up a sleeping piece and keeps the threats. Trading on h6 or playing e5 gives Black time.",
       "fr": "Derrière le cavalier, il y a la dame et un roi à découvert. Fg5 réveille une pièce qui dormait et garde les menaces. Échanger en h6 ou jouer e5 laisse du temps aux Noirs."
     }
   },
@@ -742,10 +742,10 @@
         }
       },
       {
-        "id": "it-wins-the-d5-pawn",
+        "id": "it-attacks-the-d5-pawn-and",
         "text": {
-          "en": "It wins the d5 pawn.",
-          "fr": "Cela gagne le pion d5."
+          "en": "It attacks the d5 pawn and threatens to win it soon.",
+          "fr": "Cela attaque le pion d5 et menace de le gagner bientôt."
         }
       }
     ],
@@ -963,10 +963,10 @@
         }
       },
       {
-        "id": "the-knight-will-take-the-a5",
+        "id": "the-knight-will-be-more-active",
         "text": {
-          "en": "The knight will take the a5 pawn from b3.",
-          "fr": "Le cavalier ira prendre le pion a5 depuis b3."
+          "en": "The knight will be more active on b1 than on c3.",
+          "fr": "Le cavalier sera plus actif en b1 qu'en c3."
         }
       },
       {
@@ -993,7 +993,7 @@
     "rating": 1450,
     "question": {
       "en": "The d5 square is a hole. How do you take it?",
-      "fr": "La case d5 est un trou. Comment la prends-tu ?"
+      "fr": "La case d5 est un trou. Comment t'en empares-tu ?"
     },
     "plans": [
       {
@@ -1059,8 +1059,8 @@
       "fr": "Élimine d'abord le gardien, puis installe-toi sur la case."
     },
     "explanation": {
-      "en": "Smyslov played this against Rudakovsky. After Bxf6 your knight reaches d5 and no black pawn or minor piece can touch it. His bishop runs on the other colour.",
-      "fr": "Smyslov a joué cela contre Roudakovski. Après Fxf6, ton cavalier arrive en d5 et aucun pion ni aucune pièce mineure ne peut l'attaquer. Le fou noir court sur l'autre couleur."
+      "en": "Smyslov played this against Rudakovsky. After Bxf6 your knight reaches d5 and no black pawn or minor piece can touch it. His dark-squared bishop cannot help.",
+      "fr": "Smyslov a joué cela contre Roudakovski. Après Fxf6, ton cavalier arrive en d5 et aucun pion ni aucune pièce mineure ne peut l'attaquer. Son fou de cases noires n'y peut rien."
     }
   },
   {
@@ -1135,8 +1135,8 @@
       "fr": "Le roi en e8 est à un coup de la sécurité. Ne lui donne pas ce coup."
     },
     "explanation": {
-      "en": "Steinitz stood here against von Bardeleben. The rook pins the knight to the king, so he cannot castle. With queens on the board, that is worth more than your weak d-pawn.",
-      "fr": "Steinitz avait cette position contre von Bardeleben. La tour cloue le cavalier sur le roi, qui ne peut plus roquer. Avec les dames, cela vaut plus que ton pion d isolé."
+      "en": "Steinitz stood here against von Bardeleben. The rook pins the knight to the king, so castling would lose that knight. With queens on the board, that is worth more than your weak d-pawn.",
+      "fr": "Steinitz avait cette position contre von Bardeleben. La tour cloue le cavalier sur le roi. S'il roque, il perd ce cavalier. Avec les dames, cela vaut plus que ton pion d isolé."
     }
   },
   {
@@ -1274,10 +1274,10 @@
         }
       },
       {
-        "id": "it-locks-the-centre-for-good",
+        "id": "it-closes-the-centre-so-his",
         "text": {
-          "en": "It locks the centre for good.",
-          "fr": "Cela bloque le centre pour de bon."
+          "en": "It closes the centre, so his wing attack runs out of steam.",
+          "fr": "Cela ferme le centre, et son attaque à l'aile perd son élan."
         }
       }
     ],
@@ -1293,11 +1293,11 @@
   },
   {
     "id": "dragon-trade-the-guard",
-    "fen": "3q1rk1/pp1bppbp/3p1np1/8/2rNP1P1/2N1BP2/PPPQ4/2KR3R w - - 1 16",
+    "fen": "r2q1rk1/1p1bppbp/p2p1np1/n7/3NP1P1/1BN1BP2/PPPQ4/2KR3R w - - 1 15",
     "rating": 1500,
     "question": {
-      "en": "The h-file is open. How do you go on with the attack?",
-      "fr": "La colonne h est ouverte. Comment continues-tu l'attaque ?"
+      "en": "You gave up your h-pawn to open the h-file. How do you go on with the attack?",
+      "fr": "Tu as donné ton pion h pour ouvrir la colonne. Comment continues-tu l'attaque ?"
     },
     "plans": [
       {
@@ -1317,20 +1317,20 @@
         "moveUci": "g4g5"
       },
       {
-        "id": "a2a3",
+        "id": "h1g1",
         "text": {
-          "en": "Protect your king first with a3",
-          "fr": "Protège d'abord ton roi avec a3"
+          "en": "Support the g-pawn with Rhg1",
+          "fr": "Soutiens le pion g avec Thg1"
         },
-        "moveUci": "a2a3"
+        "moveUci": "h1g1"
       },
       {
-        "id": "d2h2",
+        "id": "h1h4",
         "text": {
-          "en": "Double on the h-file with Qh2",
-          "fr": "Double sur la colonne h avec Dh2"
+          "en": "Prepare to double rooks with Rh4",
+          "fr": "Prépare le doublement des tours avec Th4"
         },
-        "moveUci": "d2h2"
+        "moveUci": "h1h4"
       }
     ],
     "planAnswerId": "e3h6",
@@ -1343,10 +1343,10 @@
         }
       },
       {
-        "id": "it-wins-a-rook-because-the",
+        "id": "it-pins-the-f6-knight-to",
         "text": {
-          "en": "It wins a rook, because the bishop also attacks f8.",
-          "fr": "Cela gagne une tour, car le fou attaque aussi f8."
+          "en": "It pins the f6 knight to the black queen.",
+          "fr": "Cela cloue le cavalier f6 sur la dame noire."
         }
       },
       {
@@ -1363,8 +1363,8 @@
       "fr": "Échange le défenseur, pas l'attaquant."
     },
     "explanation": {
-      "en": "When the bishop takes on h6, your queen takes back and stands next to his king, with the rook behind her on the h-file. If you play g5 first, his knight goes to h5 and shuts the file.",
-      "fr": "Quand le fou prend en h6, ta dame reprend et arrive près de son roi, avec la tour derrière elle. Si tu joues g5 d'abord, son cavalier va en h5 et ferme la colonne."
+      "fr": "S'il prend en h6, ta dame reprend à côté de son roi, avec la tour derrière elle. S'il recule en h8, tu prends la tour f8 ou tu joues Dh2. Si tu joues g5 d'abord, son cavalier va en h5 et ferme la colonne.",
+      "en": "If he takes on h6, your queen takes back next to his king, with the rook behind her. If he drops back to h8, you take the f8 rook or play Qh2. If you play g5 first, his knight goes to h5 and shuts the file."
     }
   },
   {
@@ -1436,7 +1436,7 @@
     "reasonAnswerId": "in-a-race-a-tempo-is",
     "planFeedback": {
       "en": "...b4 will hit the c3 knight. Attack him before he opens your king.",
-      "fr": "...b4 va attaquer le cavalier c3. Attaque avant qu'il n'ouvre ton roi."
+      "fr": "...b4 va attaquer le cavalier c3. Attaque avant qu'il n'ouvre ton roque."
     },
     "explanation": {
       "en": "With ...h6 or ...h5 you give his pawns something to bite and lose a move. After ...b5 and ...b4 your play comes with threats, and White has to answer.",
@@ -1515,8 +1515,8 @@
       "fr": "Un seul coup fait deux choses : il défend, et il commence un trajet."
     },
     "explanation": {
-      "en": "Rook and knight attack e4 twice. From d2 the knight holds it, and from c4 it presses d6, Black's weak pawn. Then f3 or f4 and a4 complete the set-up.",
-      "fr": "La tour et le cavalier attaquent e4 deux fois. Depuis d2, le cavalier le tient, et depuis c4 il presse d6, le pion faible des Noirs. Ensuite, f3 ou f4 et a4 complètent le dispositif."
+      "en": "The e8 rook and the f6 knight attack e4. From d2 the knight holds it, and from c4 it presses d6, Black's weak pawn. Then f3 or f4 and a4 complete the set-up.",
+      "fr": "La tour e8 et le cavalier f6 attaquent e4 deux fois. Depuis d2, le cavalier le tient, et depuis c4 il met la pression sur d6, le pion faible des Noirs. Ensuite, f3 ou f4 et a4 complètent le dispositif."
     }
   },
   {
@@ -1545,12 +1545,12 @@
         "moveUci": "g2g3"
       },
       {
-        "id": "d4d3",
+        "id": "d4e3",
         "text": {
-          "en": "Keep the queens on with Qd3",
-          "fr": "Garde les dames avec Dd3"
+          "en": "Keep the queens on with Qe3",
+          "fr": "Garde les dames avec De3"
         },
-        "moveUci": "d4d3"
+        "moveUci": "d4e3"
       },
       {
         "id": "d4g4",
@@ -1588,11 +1588,11 @@
     "reasonAnswerId": "with-fewer-pieces-an-extra-pawn",
     "planFeedback": {
       "en": "Ahead, trade pieces. Behind, trade pawns.",
-      "fr": "Avec de l'avance, échange les pièces. En retard, échange les pions."
+      "fr": "Avec du matériel en plus, échange les pièces. Avec du matériel en moins, échange les pions."
     },
     "explanation": {
       "en": "A lone king cannot stop your extra pawn for ever, but a queen can give check all day. Trade her, bring your king to the centre, then make a passed pawn.",
-      "fr": "Un roi seul n'arrête pas ton pion de plus pour toujours, mais une dame peut donner échec toute la journée. Échange-la, amène ton roi au centre, puis crée un pion passé."
+      "fr": "Un roi seul n'arrête pas ton pion de plus pour toujours, mais une dame peut donner des échecs sans fin. Échange-la, amène ton roi au centre, puis crée un pion passé."
     }
   },
   {
@@ -1654,10 +1654,10 @@
         }
       },
       {
-        "id": "the-king-must-hide-from-the",
+        "id": "the-king-leaves-the-third-rank",
         "text": {
-          "en": "The king must hide from the rook checks.",
-          "fr": "Le roi doit se cacher des échecs de la tour."
+          "en": "The king leaves the third rank to protect the d4 pawn.",
+          "fr": "Le roi quitte la troisième rangée pour protéger le pion d4."
         }
       }
     ],
@@ -1816,7 +1816,7 @@
     "reasonAnswerId": "you-lose-a5-but-win-b3",
     "planFeedback": {
       "en": "A rook that only defends a pawn is half a rook.",
-      "fr": "Une tour qui ne fait que défendre un pion n'est qu'une demi-tour."
+      "fr": "Une tour qui ne fait que défendre un pion ne joue qu'à moitié."
     },
     "explanation": {
       "en": "If you wait, b4 wins the pinned a5 pawn for nothing. After ...Rb6 White takes a5, you take b3, and the rook endgame with three pawns each on one side is level.",
@@ -1958,10 +1958,10 @@
         }
       },
       {
-        "id": "black-was-threatening-mate-on-e1",
+        "id": "you-castle-so-that-your-rook",
         "text": {
-          "en": "Black was threatening mate on e1.",
-          "fr": "Les Noirs menaçaient mat en e1."
+          "en": "You castle so that your rook protects the d4 pawn.",
+          "fr": "Tu roques pour que ta tour protège le pion d4."
         }
       }
     ],
@@ -2087,8 +2087,8 @@
       {
         "id": "h2h3",
         "text": {
-          "en": "Make a flight square with h3",
-          "fr": "Fais une case de fuite avec h3"
+          "en": "Give the king a flight square with h3",
+          "fr": "Donne une case de fuite au roi avec h3"
         },
         "moveUci": "h2h3"
       }
@@ -2110,10 +2110,10 @@
         }
       },
       {
-        "id": "it-stops-black-from-castling-long",
+        "id": "it-wins-a-pawn-because-c6",
         "text": {
-          "en": "It stops Black from castling long.",
-          "fr": "Cela empêche les Noirs de faire le grand roque."
+          "en": "It wins a pawn, because c6 is pinned.",
+          "fr": "Cela gagne un pion, car c6 est cloué."
         }
       }
     ],
@@ -2186,10 +2186,10 @@
         }
       },
       {
-        "id": "the-f7-square-is-safe-now",
+        "id": "the-d4-pawn-loses-its-only",
         "text": {
-          "en": "The f7 square is safe now that you attack e4.",
-          "fr": "La case f7 est sûre dès que tu attaques e4."
+          "en": "The d4 pawn loses its only defender and falls next move.",
+          "fr": "Le pion d4 perd son seul défenseur et tombe au prochain coup."
         }
       }
     ],
@@ -2255,10 +2255,10 @@
         }
       },
       {
-        "id": "it-traps-the-c4-bishop",
+        "id": "it-traps-the-c4-bishop-which",
         "text": {
-          "en": "It traps the c4 bishop.",
-          "fr": "Cela enferme le fou c4."
+          "en": "It traps the c4 bishop, which has no square left to go to.",
+          "fr": "Cela enferme le fou c4, qui n'a plus aucune case de repli."
         }
       },
       {
@@ -2424,7 +2424,7 @@
     "reasonAnswerId": "it-opens-lines-for-all-your",
     "planFeedback": {
       "en": "An isolated pawn is best when it moves. Every piece behind it wakes up.",
-      "fr": "Un pion isolé est à son mieux quand il avance. Toutes les pièces derrière lui se réveillent."
+      "fr": "Un pion isolé n'est jamais aussi fort que quand il avance. Toutes les pièces derrière lui se réveillent."
     },
     "explanation": {
       "en": "Your queen and c2 bishop aim at h7, and your rook at e6. After ...exd5 the knight on f6 is overworked: it guards h7, and Bg5 comes. If you wait, Black blocks d5 with a knight.",
@@ -2432,29 +2432,29 @@
     }
   },
   {
-    "id": "push-the-passed-pawn",
-    "fen": "3r1k2/pp3ppp/8/3P4/8/6P1/PP3P1P/3R2K1 w - - 0 28",
-    "rating": 1200,
+    "id": "support-the-passed-pawn",
+    "fen": "3r2k1/pp3ppp/3P4/8/2P5/6P1/P4P1P/3R2K1 w - - 0 28",
+    "rating": 1300,
     "question": {
-      "en": "You have a passed pawn on d5. What is your plan?",
-      "fr": "Tu as un pion passé en d5. Quel est ton plan ?"
+      "en": "You have a passed pawn on d6. What is your plan?",
+      "fr": "Tu as un pion passé en d6. Quel est ton plan ?"
     },
     "plans": [
       {
-        "id": "d5d6",
+        "id": "c4c5",
         "text": {
-          "en": "Push it to d6",
-          "fr": "Pousse-le en d6"
+          "en": "Protect it with c5",
+          "fr": "Protège-le avec c5"
         },
-        "moveUci": "d5d6"
+        "moveUci": "c4c5"
       },
       {
-        "id": "f2f4",
+        "id": "d6d7",
         "text": {
-          "en": "Take space with f4",
-          "fr": "Prends de l'espace avec f4"
+          "en": "Push it at once to d7",
+          "fr": "Pousse-le tout de suite en d7"
         },
-        "moveUci": "f2f4"
+        "moveUci": "d6d7"
       },
       {
         "id": "g1f1",
@@ -2465,46 +2465,46 @@
         "moveUci": "g1f1"
       },
       {
-        "id": "d1d4",
+        "id": "f2f4",
         "text": {
-          "en": "Make the rook active with Rd4",
-          "fr": "Active la tour avec Td4"
+          "en": "Take space with f4",
+          "fr": "Prends de l'espace avec f4"
         },
-        "moveUci": "d1d4"
+        "moveUci": "f2f4"
       }
     ],
-    "planAnswerId": "d5d6",
+    "planAnswerId": "c4c5",
     "reasons": [
       {
-        "id": "the-black-king-can-no-longer",
+        "id": "the-black-king-is-coming",
         "text": {
-          "en": "The black king can no longer come to e7.",
-          "fr": "Le roi noir ne peut plus venir en e7."
+          "en": "The black king is coming to win the d6 pawn.",
+          "fr": "Le roi noir arrive pour gagner le pion d6."
         }
       },
       {
-        "id": "the-pawn-promotes-in-two-moves",
+        "id": "the-c-pawn-promotes",
         "text": {
-          "en": "The pawn promotes in two moves.",
-          "fr": "Le pion fait dame en deux coups."
+          "en": "The c-pawn will promote before the d-pawn.",
+          "fr": "Le pion c ira à dame avant le pion d."
         }
       },
       {
-        "id": "it-attacks-the-f7-pawn",
+        "id": "it-stops-black-from-moving-his",
         "text": {
-          "en": "It attacks the f7 pawn.",
-          "fr": "Cela attaque le pion f7."
+          "en": "It stops Black from moving his b7 pawn for good.",
+          "fr": "Cela empêche pour de bon le pion b7 de bouger."
         }
       }
     ],
-    "reasonAnswerId": "the-black-king-can-no-longer",
+    "reasonAnswerId": "the-black-king-is-coming",
     "planFeedback": {
-      "en": "One step now takes e7 from his king. Next move it would be too late.",
-      "fr": "Un pas maintenant prend la case e7 à son roi. Au prochain coup, ce serait trop tard."
+      "en": "A passed pawn protected by a pawn frees your rook and your king.",
+      "fr": "Un pion passé protégé par un autre pion libère ta tour et ton roi."
     },
     "explanation": {
-      "en": "If you wait, ...Ke7 and ...Kd6 put the king in front of your pawn, and it stops there. On d6, with your rook behind it, the pawn keeps king and rook busy.",
-      "fr": "Si tu attends, ...Re7 et ...Rd6 placent le roi devant ton pion, qui s'arrête là. En d6, avec ta tour derrière lui, le pion occupe le roi et la tour noirs."
+      "en": "His king walks to f8, e8 and d7, and your lone d6 pawn falls. With c5 it is protected, and it ties down his rook and king. If you push to d7 at once, the king comes to e7 and takes it.",
+      "fr": "Son roi passe par f8 et e8 pour aller en d7, et ton pion d6 seul finit par tomber. Avec c5, il est protégé et il occupe la tour et le roi noirs. Si tu le pousses tout de suite en d7, le roi vient en e7 et le prend."
     }
   },
   {
@@ -2601,20 +2601,20 @@
         "moveUci": "f7f6"
       },
       {
-        "id": "b7b6",
+        "id": "f7f5",
         "text": {
-          "en": "Solve the c8 bishop with ...b6",
-          "fr": "Règle le problème du fou c8 avec ...b6"
+          "en": "Close the kingside with ...f5",
+          "fr": "Ferme l'aile roi avec ...f5"
         },
-        "moveUci": "b7b6"
+        "moveUci": "f7f5"
       },
       {
-        "id": "a7a5",
+        "id": "f8b4",
         "text": {
-          "en": "Gain space on the queenside with ...a5",
-          "fr": "Gagne de l'espace à l'aile dame avec ...a5"
+          "en": "Pin the d2 knight with ...Bb4",
+          "fr": "Cloue le cavalier d2 avec ...Fb4"
         },
-        "moveUci": "a7a5"
+        "moveUci": "f8b4"
       },
       {
         "id": "h7h6",
@@ -2905,28 +2905,28 @@
         "moveUci": "c3b5"
       },
       {
-        "id": "a2a3",
+        "id": "b2b4",
         "text": {
-          "en": "Take b4 from his knight with a3",
-          "fr": "Prends la case b4 à son cavalier avec a3"
+          "en": "Gain space with b4",
+          "fr": "Gagne de l'espace avec b4"
         },
-        "moveUci": "a2a3"
+        "moveUci": "b2b4"
       },
       {
-        "id": "f1d1",
+        "id": "c1c2",
         "text": {
-          "en": "Protect d4 with Rfd1",
-          "fr": "Protège d4 avec Tfd1"
+          "en": "Prepare to double rooks with Rc2",
+          "fr": "Prépare le doublement des tours avec Tc2"
         },
-        "moveUci": "f1d1"
+        "moveUci": "c1c2"
       },
       {
-        "id": "h2h3",
+        "id": "e3e4",
         "text": {
-          "en": "Give the king some air with h3",
-          "fr": "Donne de l'air au roi avec h3"
+          "en": "Open the centre with e4",
+          "fr": "Ouvre le centre avec e4"
         },
-        "moveUci": "h2h3"
+        "moveUci": "e3e4"
       }
     ],
     "planAnswerId": "c3b5",
@@ -2955,8 +2955,8 @@
     ],
     "reasonAnswerId": "it-hits-a7-and-can-go",
     "planFeedback": {
-      "en": "Quiet moves let him cover everything. Your knight has squares to use now.",
-      "fr": "Un coup calme le laisse tout couvrir. Ton cavalier a des cases à prendre maintenant."
+      "en": "Slow moves let him cover everything. Your knight has squares to use now.",
+      "fr": "Un coup lent le laisse tout couvrir. Ton cavalier a des cases à prendre maintenant."
     },
     "explanation": {
       "en": "If ...a5 saves the pawn, Nd6 attacks the c8 rook. That rook has to go, and your own rook takes the open file and reaches c7.",
@@ -3098,10 +3098,10 @@
         }
       },
       {
-        "id": "it-opens-the-dfile-for-an",
+        "id": "it-protects-the-e5-pawn-one",
         "text": {
-          "en": "It opens the d-file for an attack on d5.",
-          "fr": "Cela ouvre la colonne d pour attaquer d5."
+          "en": "It protects the e5 pawn one more time.",
+          "fr": "Cela protège une fois de plus le pion e5."
         }
       }
     ],
@@ -3143,8 +3143,8 @@
       {
         "id": "e1e5",
         "text": {
-          "en": "In front, on e5, to support a5",
-          "fr": "Devant, en e5, pour soutenir a5"
+          "en": "On the fifth rank, on e5, to support a5",
+          "fr": "Sur la cinquième rangée, en e5, pour soutenir a5"
         },
         "moveUci": "e1e5"
       },
@@ -3152,7 +3152,7 @@
         "id": "e1b1",
         "text": {
           "en": "On the open b-file, on b1",
-          "fr": "Sur la colonne ouverte, en b1"
+          "fr": "Sur la colonne b ouverte, en b1"
         },
         "moveUci": "e1b1"
       }
@@ -3174,10 +3174,10 @@
         }
       },
       {
-        "id": "it-keeps-the-black-rook-off",
+        "id": "from-a1-the-rook-threatens-mate",
         "text": {
-          "en": "It keeps the black rook off the back rank.",
-          "fr": "Cela interdit la première rangée à la tour noire."
+          "en": "From a1 the rook threatens mate on the back rank.",
+          "fr": "Depuis a1, la tour menace mat sur la huitième rangée."
         }
       }
     ],
@@ -3263,8 +3263,8 @@
       "fr": "Tu as déjà un pion faible, en d4. N'en accepte pas trois de plus."
     },
     "explanation": {
-      "en": "After ...Bxf3 gxf3 you would have doubled f-pawns, a lone h-pawn and a lone d-pawn. On e5 the knight is safe, protected by d4, and the bishop has nothing to take.",
-      "fr": "Après ...Fxf3 gxf3, tu aurais des pions f doublés, un pion h isolé et un pion d isolé. En e5, le cavalier est protégé par d4 et la tour, et le fou n'a plus rien à prendre."
+      "fr": "Après ...Fxf3 gxf3, tu aurais des pions f doublés, un pion h isolé et un pion d isolé. En e5, le cavalier échappe au fou. Si ...Txd4, alors Txc8+ Fxc8 et Cc6 attaque la tour et le pion a7.",
+      "en": "After ...Bxf3 gxf3 you would have doubled f-pawns, a lone h-pawn and a lone d-pawn. On e5 the knight escapes the bishop. If ...Rxd4, then Rxc8+ Bxc8 and Nc6 hits the rook and the a7 pawn."
     }
   },
   {

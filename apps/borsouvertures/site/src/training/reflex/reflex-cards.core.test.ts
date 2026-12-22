@@ -69,7 +69,7 @@ describe('buildReflexCards', () => {
           feedback: {
             kind: 'key',
             key: 'puzzles.reflex.checks.found',
-            values: { found: 'Ne7+, Qh5+' },
+            values: { found: { en: 'Ne7+, Qh5+', fr: 'Ce7+, Dh5+' } },
           },
         },
         {
@@ -87,7 +87,7 @@ describe('buildReflexCards', () => {
           feedback: {
             kind: 'key',
             key: 'puzzles.reflex.danger.found',
-            values: { found: 'b2' },
+            values: { found: { en: 'b2', fr: 'b2' } },
           },
         },
         {

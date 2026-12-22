@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
+import type { GameSite } from '@/games/played-game.types';
 import type { OpponentStrengthId } from '@/opponent/opponent-strength.core';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import {
@@ -71,4 +72,12 @@ export function setMoveSoundOn(isMoveSoundOn: boolean): void {
 
 export function readOpponentStrength(): OpponentStrengthId {
   return store.state.opponentStrength;
+}
+
+export function setPlayerName(site: GameSite, playerName: string): void {
+  update({ playerNames: { ...store.state.playerNames, [site]: playerName.trim() } });
+}
+
+export function readPlayerNames(): Readonly<Record<GameSite, string>> {
+  return store.state.playerNames;
 }

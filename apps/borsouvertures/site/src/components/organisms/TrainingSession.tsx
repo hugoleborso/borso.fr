@@ -11,6 +11,8 @@ import type { ComponentByFlag } from '@/lib/componentTable.types';
 import { useSessionStart } from '@/lib/session-start.hook';
 import { selectTrainingExitScreen } from '@/navigation/app-screen.core';
 import { openScreen } from '@/navigation/navigation.store';
+import { listSkillsToRate } from '@/ratings/card-ratings.core';
+import { readCardRatingsRequest } from '@/ratings/card-ratings.setup';
 import { readReviewLog, readReviewLogRequest, useReviewLog } from '@/review/review-log.store';
 import { readSchedulerRequest } from '@/review/scheduler-resource.setup';
 import { useAppState } from '@/state/appState';
@@ -19,6 +21,7 @@ import { selectTrainingSession } from '@/training/training-effects.setup';
 import { trainingMachine } from '@/training/training-machine.setup';
 import { readTrainingSourceLoad, type TrainingSourceLoad } from '@/training/training-sources.setup';
 import { useTrainingText } from '@/training/training-text.hook';
+import { CoachSessionCelebration } from './CoachSessionCelebration';
 import type { AppScreenProps } from './screen.types';
 import { TrainingAskedCard } from './TrainingAskedCard';
 
@@ -67,13 +70,16 @@ function LoadedSession({ skill, gameId, source }: LoadedSessionProps) {
   }
   if (card === null) {
     return (
-      <TrainingSummary
-        snapshot={snapshot}
-        boardStyle={boardStyle}
-        readText={readText}
-        onAgain={startSession}
-        onDone={leaveSession}
-      />
+      <>
+        <CoachSessionCelebration />
+        <TrainingSummary
+          snapshot={snapshot}
+          boardStyle={boardStyle}
+          readText={readText}
+          onAgain={startSession}
+          onDone={leaveSession}
+        />
+      </>
     );
   }
   return (
@@ -110,6 +116,7 @@ function SessionGate({ skill, gameId, request, onRetry }: SessionGateProps) {
       />
     );
   }
+  use(readCardRatingsRequest(listSkillsToRate(readReviewLog().events, skill)));
   return <LoadedSession skill={skill} gameId={gameId} source={load.source} />;
 }
 

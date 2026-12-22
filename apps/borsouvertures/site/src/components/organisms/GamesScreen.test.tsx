@@ -1,0 +1,217 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/i18n/i18n';
+import { keepGameAnalyses, readGameAnalysesRequest } from '@/games/game-analyses.store';
+import { analyseNextGames, stopGameAnalysis } from '@/games/game-analysis.setup';
+import { replaceAnalysisProgress } from '@/games/game-analysis.store';
+import { IDLE_ANALYSIS_PROGRESS } from '@/games/game-analyser.utils';
+import { refreshRecentGames, startGameImport, stopGameImport } from '@/games/game-import.setup';
+import { replaceImportProgress } from '@/games/game-import.store';
+import type { GameImportProgress } from '@/games/game-import.types';
+import { readOpeningIndexRequest } from '@/games/game-openings.setup';
+import { buildAnalysis, buildPlayedGame } from '@/games/games.test-utils';
+import { keepPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
+import { useAppScreen } from '@/navigation/navigation.store';
+import { readReviewLogRequest } from '@/review/review-log.store';
+import { stubDecksFetch } from '@/routes/trainer-page.test-utils';
+import { setPlayerName } from '@/state/appState';
+import { GamesScreen } from './GamesScreen';
+
+vi.mock('@/games/game-import.setup', () => ({
+  startGameImport: vi.fn(() => Promise.resolve()),
+  stopGameImport: vi.fn(),
+  refreshRecentGames: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock('@/games/game-analysis.setup', () => ({
+  analyseNextGames: vi.fn(() => Promise.resolve()),
+  stopGameAnalysis: vi.fn(),
+}));
+
+const GAME_COUNT = 5000;
+const FIRST_GAME_AT = Date.parse('2026-12-10T12:00:00.000Z');
+const ONE_HOUR = 3_600_000;
+
+function showProgress(change: Partial<GameImportProgress>): void {
+  act(() => {
+    replaceImportProgress('chesscom', {
+      playerName: 'invented-reader',
+      status: 'running',
+      gameCount: 0,
+      readSteps: 0,
+      totalSteps: null,
+      canResume: true,
+      ...change,
+    });
+  });
+}
+
+function ScreenKind() {
+  return <output>{JSON.stringify(useAppScreen())}</output>;
+}
+
+async function showGames(): Promise<void> {
+  await Promise.all([
+    readPlayedGamesRequest(),
+    readGameAnalysesRequest(),
+    readReviewLogRequest(),
+    readOpeningIndexRequest(),
+  ]);
+  await act(() => {
+    render(
+      <>
+        <GamesScreen />
+        <ScreenKind />
+      </>,
+    );
+    return Promise.resolve();
+  });
+}
+
+beforeAll(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  stubDecksFetch([]);
+  vi.stubGlobal('scrollTo', vi.fn());
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  act(() => {
+    replaceAnalysisProgress(IDLE_ANALYSIS_PROGRESS);
+  });
+});
+
+// @FollowsBlueprint test-component-render
+describe('the first visit', () => {
+  it('welcomes, keeps the name once typed, and starts the import of that site', async () => {
+    await showGames();
+    screen.getByText(/^Show me your games/);
+    const [chesscomButton, lichessButton] = screen.getAllByRole('button', {
+      name: 'Import my games',
+    });
+    expect(chesscomButton?.hasAttribute('disabled')).toBe(true);
+    await userEvent.type(screen.getByLabelText('Your name on Chess.com'), 'invented-reader');
+    expect(chesscomButton?.hasAttribute('disabled')).toBe(false);
+    expect(lichessButton?.hasAttribute('disabled')).toBe(true);
+    const form = screen.getByLabelText('Your name on Chess.com');
+    await userEvent.type(form, '{Enter}');
+    expect(startGameImport).toHaveBeenCalledExactlyOnceWith('chesscom');
+    expect(refreshRecentGames).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ status: 'running' }, 'Opening the list of your games...'],
+    [
+      { status: 'running', readSteps: 2, totalSteps: 9 },
+      'Month 2 of 9. You can keep training in the meantime.',
+    ],
+    [
+      { status: 'unknown-player' },
+      'Chess.com does not know this name. Check the spelling, then try again.',
+    ],
+    [
+      { status: 'refused' },
+      'Chess.com asks for a break. What was read is kept. Try again in an hour.',
+    ],
+    [
+      { status: 'offline' },
+      'No connection. The import needs the network: reconnect, then try again.',
+    ],
+    [
+      { status: 'unreadable' },
+      'I could not read the answer from Chess.com. What was read is kept. Try again later.',
+    ],
+    [
+      { status: 'imported' },
+      'No game to read under this name. Variants and games against the computer do not count.',
+    ],
+  ] as const)('says what happened for %o', async (change, sentence) => {
+    setPlayerName('chesscom', 'invented-reader');
+    await showGames();
+    showProgress(change);
+    expect(screen.queryByText(sentence)).not.toBeNull();
+  });
+
+  it('stops a running import', async () => {
+    setPlayerName('chesscom', 'invented-reader');
+    await showGames();
+    showProgress({ status: 'running' });
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(stopGameImport).toHaveBeenCalledExactlyOnceWith('chesscom');
+  });
+});
+
+describe('a reader with 5,000 games', () => {
+  beforeAll(async () => {
+    setPlayerName('chesscom', 'invented-reader');
+    await keepPlayedGames(
+      'invented-reader',
+      Array.from({ length: GAME_COUNT }, (_unused, index) =>
+        buildPlayedGame({
+          id: `game-${index}`,
+          opponentName: `opponent-${index}`,
+          endedAt: new Date(FIRST_GAME_AT - index * ONE_HOUR).toISOString(),
+          timeClass: index % 2 === 0 ? 'blitz' : 'bullet',
+        }),
+      ),
+    );
+    await keepGameAnalyses([buildAnalysis({ id: 'game-0' })]);
+  });
+
+  it('draws the newest ones only, and looks for new games', async () => {
+    await showGames();
+    const rows = within(screen.getByRole('list', { name: 'List of your games' })).getAllByRole(
+      'listitem',
+    );
+    expect(rows).toHaveLength(32);
+    expect(rows[0]?.textContent).toContain('opponent-0 (1290)');
+    expect(rows[0]?.textContent).toContain('Lost · Blitz · 1310');
+    expect(rows[0]?.textContent).toContain('1 to replay');
+    expect(rows[1]?.textContent).toContain('Not analysed');
+    expect(rows[0]?.getAttribute('aria-setsize')).toBe('5000');
+    expect(refreshRecentGames).toHaveBeenCalledOnce();
+  });
+
+  it('opens a game, and finds the filter again on the way back', async () => {
+    await showGames();
+    await userEvent.selectOptions(screen.getByLabelText('Time control'), 'Bullet (2,500)');
+    expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('opponent-1 (1290)');
+    await userEvent.click(screen.getByRole('button', { name: /opponent-3 / }));
+    screen.getByText('{"kind":"game","gameId":"game-3"}');
+  });
+
+  it('keeps the filter chosen before', async () => {
+    await showGames();
+    expect(screen.queryByDisplayValue('Bullet (2,500)')).not.toBeNull();
+  });
+
+  it('analyses 20 more games, shows where it is and stops', async () => {
+    await showGames();
+    await userEvent.click(screen.getByRole('button', { name: 'Analyse 20 more games' }));
+    expect(analyseNextGames).toHaveBeenCalledExactlyOnceWith();
+    act(() => {
+      replaceAnalysisProgress({
+        status: 'running',
+        gameId: 'game-1',
+        doneGames: 2,
+        totalGames: 20,
+        donePositions: 0,
+        totalPositions: 7,
+      });
+    });
+    screen.getByText('Game 3 of 20');
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(stopGameAnalysis).toHaveBeenCalledOnce();
+  });
+
+  it('counts the games kept in the import section', async () => {
+    await showGames();
+    await userEvent.click(screen.getByRole('tab', { name: 'Import' }));
+    expect(screen.queryByText('5,000 games on this device')).not.toBeNull();
+  });
+});

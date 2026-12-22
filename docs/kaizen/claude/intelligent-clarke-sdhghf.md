@@ -31,3 +31,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 02:13] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
 - [2026-12-22 02:20] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
 - [2026-12-22 02:26] `looks` a read-only git -C on a sibling worktree refused the whole command, the unrelated reads in it included (where: hook:worktree isolation)
+- [2026-12-22 02:29] `reader-strategy` the branch has no such script line, the script only runs through pnpm exec tsx scripts/check-training.setup.ts (where: pnpm --filter @borso-app/borsouvertures check:training)
+- [2026-12-22 02:29] `reader-strategy` WebFetch answered 403, same for lichess.org/study/embed (where: https://www.chessgames.com/perl/chessgame?gid=1000795)
+- [2026-12-22 02:38] `hook:npx-runs-pnpm-exec` ran npx, which downloads a tool the workspace does not install (where: Bash cd /home/user/borso.fr/.claude/worktrees/agent-a89f7116d6a90b282/apps/borsouvertures/site/src cat >  …  -rn "DailyGoal" training/*.ts components | head -20 cd ../..; npx tsc --noEmit -p . 2>&1 | head -30)
+- [2026-12-22 03:07] `games` refused while another agent's worktree ran the same app on port 5173, so the screens were checked on a bare vite with /api stubbed (where: scripts/dev-server.sh start borsouvertures --as games)

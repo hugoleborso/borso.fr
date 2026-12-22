@@ -5,7 +5,12 @@ import '@/i18n/i18n';
 import { buildExampleDeck, buildExampleDocument } from '@/decks/deck.test-utils';
 import { putStoredReviewEvents } from '@/review/review-event-store.adapter';
 import { buildReviewEvent } from '@/review/review.test-utils';
-import { openApplication, readCount, stubDecksFetch } from './trainer-page.test-utils';
+import {
+  openApplication,
+  readCount,
+  selectDecksRow,
+  stubDecksFetch,
+} from './trainer-page.test-utils';
 
 const YESTERDAY = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
@@ -34,7 +39,8 @@ describe('the opening trainer, loaded over reviews made on an earlier visit', ()
     });
   });
 
-  it('finds the same progress after a reload', () => {
+  it('finds the same progress after a reload', async () => {
+    await selectDecksRow();
     expect(screen.getByRole('heading', { name: 'Today' })).toBeTruthy();
     expect(readCount('due')).toBe('1');
     expect(readCount('new')).toBe('4');

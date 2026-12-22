@@ -14,6 +14,9 @@ const DEFAULT_BOARD_STYLE: BoardThemeId = 'chesscom';
 const IS_EVALUATION_BAR_SHOWN_BY_DEFAULT = true;
 const IS_MOVE_SOUND_ON_BY_DEFAULT = false;
 
+const NO_PLAYER_NAME = '';
+
+const playerNameSchema = z.string().catch(NO_PLAYER_NAME);
 const sideSchema = z.enum(['white', 'black']);
 const newCardsPerDaySchema = z.int().min(0).max(NEW_CARDS_PER_DAY_MAXIMUM);
 
@@ -26,6 +29,9 @@ const persistedStateSchema = z.object({
     .catch(DEFAULT_OPPONENT_STRENGTH),
   isEvaluationBarShown: z.boolean().catch(IS_EVALUATION_BAR_SHOWN_BY_DEFAULT),
   isMoveSoundOn: z.boolean().catch(IS_MOVE_SOUND_ON_BY_DEFAULT),
+  playerNames: z
+    .object({ chesscom: playerNameSchema, lichess: playerNameSchema })
+    .catch({ chesscom: NO_PLAYER_NAME, lichess: NO_PLAYER_NAME }),
 });
 
 export type Side = z.infer<typeof sideSchema>;

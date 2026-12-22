@@ -1,0 +1,166 @@
+import { deriveCalendarDay } from '@domain/calendar-day.core';
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { IDBFactory } from 'fake-indexeddb';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/i18n/i18n';
+import { buildExampleDocument } from '@/decks/deck.test-utils';
+import { keepGameAnalyses } from '@/games/game-analyses.store';
+import { buildAnalysis, buildBlunder, buildPlayedGame } from '@/games/games.test-utils';
+import { keepPlayedGames } from '@/games/played-games.store';
+import { putStoredReviewEvents } from '@/review/review-event-store.adapter';
+import { appendReviewEvent, readReviewLog } from '@/review/review-log.store';
+import { buildReviewEvent } from '@/review/review.test-utils';
+import { setPlayerName } from '@/state/appState';
+import type { TrainingSource } from '@/training/training-card.types';
+import { buildChoiceStep, buildTrainingCard, say } from '@/training/training-machine.test-utils';
+import {
+  openApplication,
+  pressButton,
+  readCount,
+  stubBoardGeometry,
+  stubDecksFetch,
+} from './trainer-page.test-utils';
+
+const refreshRecentGames = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const recordProductEvent = vi.hoisted(() => vi.fn());
+
+vi.mock('@/games/game-import.setup', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  refreshRecentGames,
+}));
+
+vi.mock('@/observability/error-reporting.adapter', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  recordProductEvent,
+}));
+
+const WORD_CARDS = Array.from({ length: 8 }, (_unused, index) =>
+  buildTrainingCard('word', {
+    cardId: `word:w${String(index)}`,
+    skill: 'words',
+    rating: 1600,
+    board: null,
+    steps: [buildChoiceStep({ prompt: say(`Word ${String(index)}`) })],
+    explanation: say('One piece, two targets.'),
+  }),
+);
+
+vi.mock('@/training/content/content-sources.setup', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  readWordsSourceRequest: (): Promise<TrainingSource> =>
+    Promise.resolve({ listCards: () => WORD_CARDS }),
+}));
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+const LOADED_AT = Date.parse('2026-12-21T12:00:00.000Z');
+const GAME_ID = 'chesscom-live-1001';
+
+function buildAnswerDaysAgo(sequence: number, cardId: string, daysAgo: number) {
+  const answeredAt = new Date(LOADED_AT - daysAgo * MILLISECONDS_PER_DAY);
+  return buildReviewEvent(sequence, cardId, answeredAt.toISOString(), 'recalled', {
+    calendarDay: deriveCalendarDay(answeredAt, -answeredAt.getTimezoneOffset()),
+  });
+}
+
+const EARLIER_WORDS = ['word:w0', 'word:w1', 'word:w2', 'word:w3'].map((cardId, index) =>
+  buildAnswerDaysAgo(index + 1, cardId, 10),
+);
+
+function listGameEvents() {
+  return readReviewLog().events.filter((event) => event.cardId === `game:${GAME_ID}`);
+}
+
+function isMissionCompleted(event: unknown): event is { missionId: string } {
+  return typeof event === 'object' && event !== null && 'missionId' in event;
+}
+
+function readTodayPercent(): string | null {
+  return screen.getByRole('progressbar', { name: 'Today' }).getAttribute('aria-valuenow');
+}
+
+// @FollowsBlueprint test-component-render
+describe('the coach, opened over a log and played games', () => {
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: LOADED_AT });
+    const factory = new IDBFactory();
+    window.localStorage.clear();
+    stubDecksFetch(buildExampleDocument());
+    vi.stubGlobal('indexedDB', factory);
+    stubBoardGeometry();
+    await putStoredReviewEvents(factory, EARLIER_WORDS);
+    setPlayerName('chesscom', 'invented-player');
+    await keepPlayedGames('invented-player', [
+      buildPlayedGame({ endedAt: new Date(LOADED_AT).toISOString() }),
+    ]);
+    await keepGameAnalyses([buildAnalysis({ blunders: [buildBlunder()] })]);
+  });
+
+  beforeEach(async () => {
+    await openApplication();
+  });
+
+  it('looks for recent games on opening, and speaks of the waiting blunder', async () => {
+    await vi.waitFor(() => {
+      expect(refreshRecentGames).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('button', { name: 'Add my games' })).toBeNull();
+    expect(readReviewLog().events.map((event) => event.cardId)).toEqual(
+      EARLIER_WORDS.map((event) => event.cardId),
+    );
+  });
+
+  it('stores a game once every blunder of it was replayed, whatever the visits', async () => {
+    act(() => {
+      appendReviewEvent(buildAnswerDaysAgo(9, `blunder:${GAME_ID}-5`, 0));
+    });
+    await pressButton('Train');
+    await pressButton('Coach');
+    await vi.waitFor(() => {
+      expect(listGameEvents()).toHaveLength(1);
+    });
+    await pressButton('Train');
+    await pressButton('Coach');
+    await vi.waitFor(() => {
+      expect(refreshRecentGames.mock.calls.length).toBeGreaterThan(3);
+    });
+    expect(listGameEvents()).toHaveLength(1);
+    expect(readTodayPercent()).toBe('56');
+  });
+
+  it('gives the points of the harder cards, the mission once, and one celebration', async () => {
+    await pressButton('Train');
+    await userEvent.click(await screen.findByRole('button', { name: /^Words\s*\d+$/ }));
+    let goalScreens = 0;
+    for (const card of WORD_CARDS) {
+      await userEvent.click(await screen.findByRole('button', { name: 'Attack' }));
+      expect(card.rating).toBe(1600);
+      await pressButton('Next');
+      const goalButton = screen.queryByRole('button', { name: 'Continue' });
+      if (goalButton !== null) {
+        goalScreens += 1;
+        await userEvent.click(goalButton);
+      }
+    }
+    expect(goalScreens).toBe(1);
+    expect(await screen.findByText('Perfect!')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Braise, proud' })).toBeTruthy();
+    const missionEvents = recordProductEvent.mock.calls.flat().filter(isMissionCompleted);
+    expect(missionEvents).toEqual([{ name: 'mission_completed', missionId: 'words' }]);
+  });
+
+  it('shows the same points on Coach and on Progress, and the opening of the game', async () => {
+    const level = screen.getByRole('img', { name: /^Level \d, / }).getAttribute('aria-label');
+    await pressButton('Progress');
+    expect(await screen.findByRole('progressbar', { name: String(level) })).toBeTruthy();
+    expect(Number(readCount('Points in all'))).toBeGreaterThan(100);
+    expect(readCount('Streak')).toBe('1 day');
+    const panel = within(screen.getByRole('tabpanel', { name: 'Openings' }));
+    expect(panel.getByRole('heading', { name: 'Other openings' })).toBeTruthy();
+    expect(panel.getAllByText('5 games needed')).toHaveLength(3);
+    await userEvent.selectOptions(panel.getByRole('combobox', { name: 'Time control' }), 'rapid');
+    expect(panel.queryByRole('heading', { name: 'Other openings' })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: 'Skills' }));
+    expect(screen.getByText('12 answers')).toBeTruthy();
+  });
+});

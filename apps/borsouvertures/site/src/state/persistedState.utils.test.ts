@@ -17,6 +17,7 @@ const VALID_STATE: PersistedState = {
   opponentStrength: 'skill-3',
   isEvaluationBarShown: false,
   isMoveSoundOn: true,
+  playerNames: { chesscom: 'invented-reader', lichess: '' },
 };
 
 const OTHER_VALID_STATE: PersistedState = {
@@ -26,6 +27,7 @@ const OTHER_VALID_STATE: PersistedState = {
   opponentStrength: 'elo-1900',
   isEvaluationBarShown: true,
   isMoveSoundOn: false,
+  playerNames: { chesscom: '', lichess: 'InventedReader' },
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -44,7 +46,7 @@ describe('parsePersistedState', () => {
     expect(parsePersistedState(JSON.stringify(null))).toEqual(DEFAULT_PERSISTED_STATE);
   });
 
-  it('starts on white, the chess.com board, 10 new cards, the 2000 step, the bar shown and no sound', () => {
+  it('starts on white, the chess.com board, 10 new cards, the 2000 step, the bar shown, no sound and no player name', () => {
     expect(DEFAULT_PERSISTED_STATE).toEqual({
       side: 'white',
       boardStyle: 'chesscom',
@@ -52,6 +54,7 @@ describe('parsePersistedState', () => {
       opponentStrength: 'elo-2000',
       isEvaluationBarShown: true,
       isMoveSoundOn: false,
+      playerNames: { chesscom: '', lichess: '' },
     });
   });
 
@@ -131,6 +134,27 @@ describe('parsePersistedState', () => {
     expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, ...outdated }))).toEqual({
       ...VALID_STATE,
       ...fallback,
+    });
+  });
+
+  it('leaves the player names empty for a record stored before they existed', () => {
+    const { playerNames: _playerNames, ...storedBefore } = VALID_STATE;
+    expect(parsePersistedState(JSON.stringify(storedBefore))).toEqual({
+      ...VALID_STATE,
+      playerNames: { chesscom: '', lichess: '' },
+    });
+  });
+
+  it('drops one unreadable player name and keeps the other', () => {
+    const corrupted = { ...VALID_STATE, playerNames: { chesscom: 'invented-reader', lichess: 7 } };
+    expect(parsePersistedState(JSON.stringify(corrupted)).playerNames).toEqual({
+      chesscom: 'invented-reader',
+      lichess: '',
+    });
+    const halved = { ...VALID_STATE, playerNames: { lichess: 'InventedReader' } };
+    expect(parsePersistedState(JSON.stringify(halved)).playerNames).toEqual({
+      chesscom: '',
+      lichess: 'InventedReader',
     });
   });
 

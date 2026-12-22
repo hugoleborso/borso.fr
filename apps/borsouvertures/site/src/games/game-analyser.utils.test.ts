@@ -1,0 +1,317 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { StockfishPositionSearch } from '@/opponent/stockfish-evaluation.core';
+import { createGameAnalyser, type GameAnalyserOptions } from './game-analyser.utils';
+import type { GameAnalysisProgress } from './game-analysis.types';
+import { buildPlayedGame, FEN_BEFORE_NF6, SCHOLAR_MATE_UCI } from './games.test-utils';
+import type { GameAnalysis, PlayedGame } from './played-game.types';
+
+const NOW = new Date('2026-12-22T10:00:00.000Z');
+const MATED_POSITION_COUNT = SCHOLAR_MATE_UCI.length + 1;
+
+interface SeenByTheAnalyser {
+  searches: StockfishPositionSearch[];
+  progress: GameAnalysisProgress[];
+  errors: unknown[];
+  analyses: GameAnalysis[];
+  loadCount: number;
+}
+
+async function settle(): Promise<void> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+function buildStoppedSearch(): Error {
+  return Object.assign(new Error('stopped'), { name: 'StockfishSearchStoppedError' });
+}
+
+function readFen(search: StockfishPositionSearch): string {
+  return String(search.commands.find((command) => command.startsWith('position fen '))).slice(13);
+}
+
+function answerSearch(search: StockfishPositionSearch): string[] {
+  const isComparison = search.commandsAfterSearch !== undefined;
+  if (isComparison) {
+    return [
+      'info depth 10 multipv 1 score cp 0 pv g7g6',
+      'info depth 10 multipv 2 score mate -1 pv g8f6 h5f7',
+      'bestmove g7g6',
+    ];
+  }
+  const isAfterTheBlunder = readFen(search).startsWith('r1bqkb1r/pppp1ppp/2n2n2');
+  return [`info depth 10 score ${isAfterTheBlunder ? 'mate 1' : 'cp 0'} pv a2a3`, 'bestmove a2a3'];
+}
+
+function buildAnalyser(
+  games: PlayedGame[] = [buildPlayedGame()],
+  change: Partial<GameAnalyserOptions> = {},
+) {
+  const seen: SeenByTheAnalyser = {
+    searches: [],
+    progress: [],
+    errors: [],
+    analyses: [],
+    loadCount: 0,
+  };
+  const analyser = createGameAnalyser({
+    searchPosition: async (search) => {
+      seen.searches.push(search);
+      return await Promise.resolve(answerSearch(search));
+    },
+    loadGames: async () => {
+      seen.loadCount += 1;
+      await Promise.resolve();
+    },
+    listGames: () => games,
+    listAnalyses: () => seen.analyses,
+    keepAnalysis: async (analysis) => {
+      seen.analyses.push(analysis);
+      return await Promise.resolve('stored');
+    },
+    readNow: () => NOW,
+    publish: (progress) => {
+      seen.progress.push(progress);
+    },
+    reportError: (error) => {
+      seen.errors.push(error);
+    },
+    ...change,
+  });
+  return { analyser, seen };
+}
+
+function buildGames(count: number): PlayedGame[] {
+  return Array.from({ length: count }, (_unused, index) =>
+    buildPlayedGame({
+      id: `game-${index}`,
+      movesUci: ['e2e4'],
+      endedAt: new Date(NOW.getTime() - index * 1000).toISOString(),
+    }),
+  );
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('the analysis of a game', () => {
+  it('screens each position, compares the moves where the chances fell, and keeps the blunder', async () => {
+    const { analyser, seen } = buildAnalyser();
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.analyses).toEqual([
+      {
+        id: 'chesscom-live-1001',
+        analysedAt: '2026-12-22T10:00:00.000Z',
+        blunders: [
+          {
+            ply: 5,
+            fen: FEN_BEFORE_NF6,
+            playedUci: 'g8f6',
+            bestUci: 'g7g6',
+            acceptedUci: ['g7g6'],
+            winningPercentBefore: 50,
+            winningPercentAfter: 0,
+          },
+        ],
+      },
+    ]);
+    expect(seen.searches).toHaveLength(MATED_POSITION_COUNT + 1);
+    expect(seen.searches.at(-1)?.commandsAfterSearch).toEqual(['setoption name MultiPV value 1']);
+    expect(seen.searches.at(-1)?.commands).toContain('setoption name MultiPV value 256');
+    expect(seen.searches[0]?.commands.at(-1)).toBe('go depth 10 movetime 300');
+    expect(seen.errors).toEqual([]);
+  });
+
+  it('publishes each position, then each game', async () => {
+    const { analyser, seen } = buildAnalyser([buildPlayedGame({ id: 'only', movesUci: ['e2e4'] })]);
+    await analyser.analyseNextGames();
+    expect(seen.progress).toEqual([
+      {
+        status: 'running',
+        gameId: 'only',
+        doneGames: 0,
+        totalGames: 1,
+        donePositions: 0,
+        totalPositions: 2,
+      },
+      {
+        status: 'running',
+        gameId: 'only',
+        doneGames: 0,
+        totalGames: 1,
+        donePositions: 1,
+        totalPositions: 2,
+      },
+      {
+        status: 'running',
+        gameId: 'only',
+        doneGames: 0,
+        totalGames: 1,
+        donePositions: 2,
+        totalPositions: 2,
+      },
+      {
+        status: 'running',
+        gameId: 'only',
+        doneGames: 1,
+        totalGames: 1,
+        donePositions: 2,
+        totalPositions: 2,
+      },
+      {
+        status: 'done',
+        gameId: 'only',
+        doneGames: 1,
+        totalGames: 1,
+        donePositions: 2,
+        totalPositions: 2,
+      },
+    ]);
+    expect(seen.analyses).toEqual([
+      { id: 'only', analysedAt: '2026-12-22T10:00:00.000Z', blunders: [] },
+    ]);
+  });
+});
+
+describe('the games an analysis reads', () => {
+  it('are the next 20, or the count asked for', async () => {
+    const { analyser, seen } = buildAnalyser(buildGames(23));
+    await analyser.analyseNextGames();
+    expect(seen.analyses.map((analysis) => analysis.id)).toEqual(
+      buildGames(20).map((game) => game.id),
+    );
+    await analyser.analyseNextGames(2);
+    expect(seen.analyses.slice(20).map((analysis) => analysis.id)).toEqual(['game-20', 'game-21']);
+    expect(seen.loadCount).toBe(2);
+  });
+
+  it('are none when each one is analysed or unknown', async () => {
+    const { analyser, seen } = buildAnalyser(buildGames(1));
+    await analyser.analyseGame('elsewhere');
+    expect(seen.progress).toEqual([]);
+    await analyser.analyseNextGames();
+    seen.progress.length = 0;
+    await analyser.analyseNextGames();
+    expect(seen.progress).toEqual([]);
+  });
+
+  it('grow while it runs, the game asked for by name going first', async () => {
+    const { analyser, seen } = buildAnalyser(buildGames(6));
+    const running = analyser.analyseNextGames(2);
+    await Promise.resolve();
+    await analyser.analyseNextGames(2);
+    expect(seen.progress.at(-1)?.totalGames).toBe(4);
+    await analyser.analyseGame('game-3');
+    expect(seen.progress.at(-1)?.totalGames).toBe(4);
+    await analyser.analyseGame('game-5');
+    await analyser.analyseGame('game-0');
+    expect(seen.progress.at(-1)?.totalGames).toBe(5);
+    await running;
+    expect(seen.analyses.map((analysis) => analysis.id)).toEqual([
+      'game-0',
+      'game-5',
+      'game-3',
+      'game-1',
+      'game-2',
+    ]);
+    expect(seen.progress.at(-1)).toMatchObject({ status: 'done', doneGames: 5, totalGames: 5 });
+  });
+});
+
+describe('an analysis that does not end', () => {
+  it('stops when asked, keeps no half analysis, and starts again', async () => {
+    const pending: { search: StockfishPositionSearch; finish: () => void }[] = [];
+    const { analyser, seen } = buildAnalyser(buildGames(1), {
+      searchPosition: (search) =>
+        new Promise((resolve) => {
+          pending.push({
+            search,
+            finish: () => {
+              resolve(search.signal.aborted ? null : answerSearch(search));
+            },
+          });
+        }),
+    });
+    const stopped = analyser.analyseNextGames();
+    await settle();
+    analyser.stop();
+    expect(pending[0]?.search.signal.aborted).toBe(true);
+    pending[0]?.finish();
+    await stopped;
+    expect(seen.progress.at(-1)?.status).toBe('stopped');
+    expect([seen.analyses, seen.errors]).toEqual([[], []]);
+
+    const restarted = analyser.analyseNextGames();
+    await settle();
+    analyser.stop();
+    const last = analyser.analyseNextGames();
+    await settle();
+    pending[1]?.finish();
+    await restarted;
+    expect(seen.progress.at(-1)?.status).toBe('running');
+    analyser.stop();
+    pending[2]?.finish();
+    await last;
+    expect(seen.progress.at(-1)?.status).toBe('stopped');
+    analyser.stop();
+  });
+
+  it('keeps the newer run when the older one ends late', async () => {
+    const finishes: (() => void)[] = [];
+    const { analyser, seen } = buildAnalyser(buildGames(2), {
+      searchPosition: (search) =>
+        new Promise((resolve) => {
+          finishes.push(() => {
+            resolve(search.signal.aborted ? null : answerSearch(search));
+          });
+        }),
+    });
+    async function finishNext(): Promise<void> {
+      finishes.shift()?.();
+      await settle();
+    }
+    const older = analyser.analyseNextGames(1);
+    await finishNext();
+    analyser.stop();
+    const newer = analyser.analyseNextGames(1);
+    await finishNext();
+    await older;
+    await analyser.analyseNextGames(1);
+    expect(seen.progress.at(-1)).toMatchObject({ status: 'running', totalGames: 2 });
+    analyser.stop();
+    await finishNext();
+    await newer;
+  });
+
+  it('asks again for a search the worker was stopped in, three times in all', async () => {
+    const failure = buildStoppedSearch();
+    const calls = { count: 0, failing: 2 };
+    const { analyser, seen } = buildAnalyser(buildGames(1), {
+      searchPosition: async (search) => {
+        calls.count += 1;
+        if (calls.count <= calls.failing) throw failure;
+        return await Promise.resolve(answerSearch(search));
+      },
+    });
+    await analyser.analyseNextGames();
+    expect(seen.progress.at(-1)?.status).toBe('done');
+    expect(calls.count).toBe(4);
+    seen.analyses.length = 0;
+    calls.count = 0;
+    calls.failing = 3;
+    await analyser.analyseNextGames();
+    expect(seen.progress.at(-1)?.status).toBe('failed');
+    expect(calls.count).toBe(3);
+    expect(seen.errors).toEqual([failure]);
+  });
+
+  it.each([
+    ['an error', new Error('offline')],
+    ['anything else thrown', { name: 'StockfishSearchStoppedError' }],
+  ])('fails at once and reports %s', async (_label, failure) => {
+    const searchPosition = vi.fn().mockRejectedValue(failure);
+    const { analyser, seen } = buildAnalyser(buildGames(2), { searchPosition });
+    await analyser.analyseNextGames();
+    expect(searchPosition).toHaveBeenCalledTimes(1);
+    expect(seen.errors).toEqual([failure]);
+    expect(seen.progress.at(-1)?.status).toBe('failed');
+  });
+});

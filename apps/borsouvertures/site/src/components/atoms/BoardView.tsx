@@ -181,6 +181,7 @@ export function BoardView({
         <Chessboard
           options={{
             id: 'bors-board',
+            showNotation: !arePiecesHidden,
             position: fen,
             pieces: namedPieces,
             boardOrientation: orientation,

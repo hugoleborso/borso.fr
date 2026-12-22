@@ -1,3 +1,4 @@
+import { formatLocalizedMove } from '../openings/localized-notation.utils';
 import { buildTrainingCardId } from '@domain/review-event.core';
 import {
   buildPuzzleBoard,
@@ -49,7 +50,7 @@ function buildCountStep(
         : {
             kind: 'key',
             key: `${keyPrefix}.found`,
-            values: { found: found.join(FOUND_SEPARATOR) },
+            values: { found: formatLocalizedMove(found.join(FOUND_SEPARATOR)) },
           },
   };
 }

@@ -56,7 +56,7 @@ export function stubBoardGeometry(): void {
   );
 }
 
-async function settleTheReadsTodaySuspendsOn(): Promise<void> {
+async function settleTheReadsCoachSuspendsOn(): Promise<void> {
   await Promise.all([
     readDecksRequest(),
     readReviewLogRequest(),
@@ -67,12 +67,12 @@ async function settleTheReadsTodaySuspendsOn(): Promise<void> {
 
 export async function openApplication(): Promise<void> {
   openScreen({ kind: 'coach' });
-  await settleTheReadsTodaySuspendsOn();
+  await settleTheReadsCoachSuspendsOn();
   await act(() => {
     render(<OpeningTrainerPage />);
     return Promise.resolve();
   });
-  screen.getByRole('button', { name: /^(Start|Commencer|Reload|Recharger)$/ });
+  await screen.findByRole('button', { name: /^(Let's go!|C'est parti !|Reload|Recharger)$/ });
 }
 
 export async function pressButton(name: string): Promise<void> {
@@ -92,6 +92,11 @@ export async function selectExploreTab(): Promise<void> {
 export async function selectDecksRow(): Promise<void> {
   await pressButton('Train');
   await pressButton('Opening decks');
+}
+
+export async function startDailyReview(): Promise<void> {
+  await selectDecksRow();
+  await pressButton('Start');
 }
 
 export function playMove(uci: string): void {

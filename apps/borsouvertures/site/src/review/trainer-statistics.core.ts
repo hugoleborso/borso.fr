@@ -1,5 +1,5 @@
 import { deriveCalendarDay } from '@domain/calendar-day.core';
-import type { ReviewEvent } from '@domain/review-event.core';
+import type { CardId, ReviewEvent } from '@domain/review-event.core';
 import { listDeckCards } from '@/decks/card.core';
 import type { BuiltDeck } from '@/decks/deck.utils';
 import {
@@ -25,6 +25,7 @@ export interface TrainerStatistics {
 export interface TrainerStatisticsInput {
   decks: readonly BuiltDeck[];
   events: readonly ReviewEvent[];
+  ratingByCardId: ReadonlyMap<CardId, number>;
   scheduler: Scheduler;
   now: Date;
   utcOffsetMinutes: number;
@@ -37,7 +38,7 @@ export function projectTrainerStatistics(input: TrainerStatisticsInput): Trainer
   const today = deriveCalendarDay(input.now, input.utcOffsetMinutes);
   const dueReviews = listDueReviews(input.events, cards, input.scheduler, input.now);
   return {
-    streakDays: countStreakDays(input.events, today),
+    streakDays: countStreakDays(input.events, input.ratingByCardId, today, input.now),
     recentRetention: projectRecentRetention(dueReviews, deckIds, today),
     retentionWeeks: projectRetentionWeeks(projectDeckRetention(dueReviews), deckIds, today),
     accuracy: projectDeckAccuracy(listDeckReviews(input.events, cards, input.now), deckIds),

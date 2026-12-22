@@ -1,5 +1,4 @@
 import { cleanup, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
@@ -7,6 +6,7 @@ import { buildExampleDocument } from '@/decks/deck.test-utils';
 import {
   openApplication,
   selectExploreTab,
+  startDailyReview,
   stubBoardGeometry,
   stubDecksFetch,
 } from './trainer-page.test-utils';
@@ -29,7 +29,7 @@ describe('the evaluation bar across the screens', () => {
 
     cleanup();
     await openApplication();
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await startDailyReview();
     expect(await screen.findByRole('heading', { name: /^Albin Countergambit · 1\// })).toBeTruthy();
     expect(screen.queryByRole('img', EVALUATION_BAR)).toBeNull();
   });
