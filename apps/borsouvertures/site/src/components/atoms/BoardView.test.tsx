@@ -233,6 +233,19 @@ describe('BoardView taps and drops', () => {
   });
 });
 
+describe('BoardView marks', () => {
+  it('marks nothing unless the right button is both pressed and released there', () => {
+    renderPlayableBoard();
+    const square = document.querySelector('[data-square="d4"]');
+    if (square === null) throw new Error('no square d4');
+    fireEvent.mouseDown(square, { button: 0 });
+    fireEvent.mouseUp(square, { button: 2 });
+    fireEvent.mouseDown(square, { button: 2 });
+    fireEvent.mouseUp(square, { button: 0 });
+    expect(readSquareLayer('d4').backgroundColor).toBe('');
+  });
+});
+
 describe('BoardView evaluation bar', () => {
   it('draws the bar beside the board, named for the reader, and widens the board by its width', () => {
     const { container } = renderPlayableBoard({

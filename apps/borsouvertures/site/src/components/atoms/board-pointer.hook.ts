@@ -30,8 +30,7 @@ interface BoardPress {
   start: BoardPoint;
   square: string;
   wasSelected: boolean;
-  piece: HTMLElement | null;
-  isDragged: boolean;
+  draggedPiece: HTMLElement | null;
 }
 
 interface BoardPointerOptions {
@@ -62,6 +61,7 @@ export interface BoardPointer {
 }
 
 const MOUSE = 'mouse';
+const NO_SQUARE = '';
 const PRIMARY_BUTTON = 0;
 
 function readPoint(event: PointerEvent<HTMLElement>): BoardPoint {
@@ -101,15 +101,26 @@ export function useBoardPointer({
     setGrabbing(board, false);
   }
 
-  function cancelPress(board: HTMLElement): void {
-    const press = pressRef.current;
-    if (press === null) return;
+  function cancelPress(board: HTMLElement, { draggedPiece }: BoardPress): void {
     endPress(board);
-    if (!press.isDragged || press.piece === null) return;
-    returnPiece(press.piece);
+    if (draggedPiece !== null) returnPiece(draggedPiece);
   }
 
-  function dragPiece(press: BoardPress, point: BoardPoint, box: BoardBox): void {
+  function startDrag(board: HTMLElement, press: BoardPress, point: BoardPoint): HTMLElement | null {
+    const isDragDue =
+      canGrab(press.square) && hasLeftTapRange(press.start, point, press.pointerType);
+    if (!isDragDue) return null;
+    setGrabbing(board, true);
+    onDragStart(press.square);
+    return findPiece(board, press.square);
+  }
+
+  function dragPiece(
+    press: BoardPress,
+    piece: HTMLElement,
+    point: BoardPoint,
+    box: BoardBox,
+  ): void {
     const aimedSquares = listAimedSquares(press.square);
     const aim = selectBoardAim(
       locateAimedSquare(point, box, orientation, aimedSquares),
@@ -120,16 +131,18 @@ export function useBoardPointer({
       aimRef.current,
       aim === null ? null : measureShift(corner, locateSquareCentre(aim, box, orientation)),
     );
-    if (press.piece === null) return;
     const home = locateSquareCentre(press.square, box, orientation);
-    movePieceUnderFinger(press.piece, measureShift(home, point));
+    movePieceUnderFinger(piece, measureShift(home, point));
   }
 
-  function dropPiece(press: BoardPress, point: BoardPoint, box: BoardBox): void {
+  function dropPiece(
+    press: BoardPress,
+    piece: HTMLElement,
+    point: BoardPoint,
+    box: BoardBox,
+  ): void {
     const aimedSquares = listAimedSquares(press.square);
     const landing = onDrop(press.square, locateAimedSquare(point, box, orientation, aimedSquares));
-    const { piece } = press;
-    if (piece === null) return;
     if (landing.square === null) {
       returnPiece(piece);
       return;
@@ -146,7 +159,7 @@ export function useBoardPointer({
       onTap(press.square, !press.wasSelected && selectedSquare === press.square);
       return;
     }
-    const aimedSquares = selectedSquare === null ? [] : listAimedSquares(selectedSquare);
+    const aimedSquares = listAimedSquares(selectedSquare ?? NO_SQUARE);
     onTap(locateAimedSquare(press.start, box, orientation, aimedSquares) ?? press.square, false);
   }
 
@@ -167,24 +180,19 @@ export function useBoardPointer({
           start,
           square,
           wasSelected: selectedSquare === square,
-          piece: findPiece(board, square),
-          isDragged: false,
+          draggedPiece: null,
         };
         onPress(square);
       },
       onPointerMove: (event) => {
         const press = readPress(event);
-        if (press === null || !canGrab(press.square)) return;
-        const point = readPoint(event);
-        const isDragDue = press.isDragged || hasLeftTapRange(press.start, point, press.pointerType);
-        if (!isDragDue) return;
+        if (press === null) return;
         const board = event.currentTarget;
-        if (!press.isDragged) {
-          press.isDragged = true;
-          setGrabbing(board, true);
-          onDragStart(press.square);
+        const point = readPoint(event);
+        press.draggedPiece ??= startDrag(board, press, point);
+        if (press.draggedPiece !== null) {
+          dragPiece(press, press.draggedPiece, point, readBox(board));
         }
-        dragPiece(press, point, readBox(board));
       },
       onPointerUp: (event) => {
         const press = readPress(event);
@@ -192,12 +200,13 @@ export function useBoardPointer({
         const board = event.currentTarget;
         endPress(board);
         releasedAtRef.current = event.timeStamp;
-        const release = press.isDragged ? dropPiece : tapBoard;
-        release(press, readPoint(event), readBox(board));
+        const point = readPoint(event);
+        if (press.draggedPiece === null) tapBoard(press, point, readBox(board));
+        else dropPiece(press, press.draggedPiece, point, readBox(board));
       },
       onPointerCancel: (event) => {
         const press = readPress(event);
-        if (press !== null) cancelPress(event.currentTarget);
+        if (press !== null) cancelPress(event.currentTarget, press);
       },
       onMouseDownCapture: (event) => {
         const isPrimaryButton = event.button === PRIMARY_BUTTON;
@@ -211,8 +220,9 @@ export function useBoardPointer({
         if (isTrailing) event.stopPropagation();
       },
       onContextMenuCapture: (event) => {
-        const isMousePress = pressRef.current?.pointerType === MOUSE;
-        if (isMousePress) cancelPress(event.currentTarget);
+        const press = pressRef.current;
+        const isMousePress = press?.pointerType === MOUSE;
+        if (isMousePress) cancelPress(event.currentTarget, press);
       },
     },
   };

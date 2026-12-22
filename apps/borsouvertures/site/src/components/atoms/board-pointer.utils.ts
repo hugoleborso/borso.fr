@@ -78,7 +78,7 @@ export function locateAimedSquare(
   targetSquares: readonly string[],
 ): string | null {
   const square = locateSquare(point, box, orientation);
-  if (square === null || targetSquares.includes(square)) return square;
+  if (selectBoardAim(square, targetSquares) !== null) return square;
   const { x, y } = readCellCoordinates(point, box);
   const [nearest] = targetSquares
     .map((target) => {
@@ -124,7 +124,7 @@ export function selectBoardAim(
   square: string | null,
   targetSquares: readonly string[],
 ): string | null {
-  return square !== null && targetSquares.includes(square) ? square : null;
+  return targetSquares.find((target) => target === square) ?? null;
 }
 
 export function isTapOnSquare(

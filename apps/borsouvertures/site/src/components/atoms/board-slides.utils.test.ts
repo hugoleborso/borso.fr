@@ -55,10 +55,25 @@ describe('the pieces that slide between two positions', () => {
     expect(listPieceSlides(before, after)).toEqual([slide('b7', 'a8', 'bR')]);
   });
 
+  it('takes no pawn for a queen it could not become', () => {
+    const queenOnA8 = 'Q3k3/8/8/8/8/8/8/4K3 b - - 0 1';
+    expect(listPieceSlides('4k3/2P5/8/8/8/8/8/4K3 w - - 0 1', queenOnA8)).toEqual([]);
+    const queenOnA7 = '4k3/Q7/8/8/8/8/8/4K3 b - - 0 1';
+    expect(listPieceSlides('4k3/8/1P6/8/8/8/8/4K3 w - - 0 1', queenOnA7)).toEqual([]);
+    const queenOnD8 = '3Qk3/8/8/8/8/8/8/4K3 b - - 0 1';
+    expect(listPieceSlides('4k3/1N6/8/8/8/8/8/4K3 w - - 0 1', queenOnD8)).toEqual([]);
+  });
+
   it('slides nothing for a piece that comes from nowhere', () => {
     expect(
       listPieceSlides('4k3/8/8/8/8/8/8/4K3 w - - 0 1', '4k3/8/8/8/8/2N5/8/4K3 w - - 0 1'),
     ).toEqual([]);
+  });
+
+  it('brings a piece from the nearest square one like it left', () => {
+    const before = 'R3k3/8/8/8/8/8/8/4K2R w - - 0 1';
+    const after = '4k3/8/8/8/8/6R1/8/1R2K3 w - - 0 1';
+    expect(listPieceSlides(before, after)).toEqual([slide('h1', 'g3'), slide('a8', 'b1')]);
   });
 
   it('gives each piece its own departure', () => {

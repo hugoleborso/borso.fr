@@ -1,18 +1,13 @@
 import { uciToSquare } from '@/openings/uciSquare.utils';
 import type { Side } from '@/state/persistedState.utils';
 import { isPieceMovable, isWaitingForOpponent, type MovableSide } from './board-gesture.utils';
-import { type BoardTarget, listLegalTargets, selectLandingSquare } from './board-moves.utils';
-import { readBoardPlacement } from './board-placement.utils';
+import { type BoardTarget, listLegalTargets, locateLanding } from './board-moves.utils';
 import { canPieceReach } from './board-reach.utils';
+import { readPieces } from './board-slides.utils';
 
 export type PromotionPiece = 'q' | 'n' | 'r' | 'b';
 
-export interface PendingPromotion {
-  fromSquare: string;
-  toSquare: string;
-}
-
-export interface QueuedMove {
+export interface BoardMoveSquares {
   fromSquare: string;
   toSquare: string;
 }
@@ -20,8 +15,8 @@ export interface QueuedMove {
 export interface BoardPointerState {
   fen: string;
   selectedSquare: string | null;
-  pendingPromotion: PendingPromotion | null;
-  queuedMove: QueuedMove | null;
+  pendingPromotion: BoardMoveSquares | null;
+  queuedMove: BoardMoveSquares | null;
   markedSquares: readonly string[];
   rightPressSquare: string | null;
 }
@@ -90,7 +85,7 @@ export function buildBoardPointerState(fen: string): BoardPointerState {
 }
 
 export function readPieceType(fen: string, square: string): string | null {
-  return readBoardPlacement(fen, 'white').find((placed) => placed.square === square)?.piece ?? null;
+  return readPieces(fen).get(square) ?? null;
 }
 
 function isSamePieceMovable(
@@ -125,14 +120,8 @@ export function selectCurrentPointerState(
   };
 }
 
-export function listSelectedTargets(
-  state: BoardPointerState,
-  movableSide: MovableSide,
-): BoardTarget[] {
-  const isAskedNow = !isWaitingForOpponent(state.fen, movableSide);
-  return isAskedNow && state.selectedSquare !== null
-    ? listLegalTargets(state.fen, state.selectedSquare)
-    : [];
+export function listSelectedTargets({ fen, selectedSquare }: BoardPointerState): BoardTarget[] {
+  return listLegalTargets(fen, selectedSquare ?? NO_SQUARE);
 }
 
 export function listAimedSquares(
@@ -167,6 +156,16 @@ function clear(state: BoardPointerState): BoardPointerStep {
   return stay(buildBoardPointerState(state.fen));
 }
 
+function isCastlingAsked(
+  state: BoardPointerState,
+  square: string,
+  movableSide: MovableSide,
+): boolean {
+  return (
+    locateLanding(state.fen, state.selectedSquare ?? NO_SQUARE, square, movableSide) !== square
+  );
+}
+
 function queueMove(
   state: BoardPointerState,
   fromSquare: string,
@@ -183,10 +182,8 @@ function moveTo(
   aimedSquare: string,
   movableSide: MovableSide,
 ): BoardPointerStep | null {
-  if (isWaitingForOpponent(state.fen, movableSide)) {
-    return queueMove(state, fromSquare, aimedSquare);
-  }
-  const toSquare = selectLandingSquare(state.fen, fromSquare, aimedSquare);
+  const toSquare = locateLanding(state.fen, fromSquare, aimedSquare, movableSide);
+  if (isWaitingForOpponent(state.fen, movableSide)) return queueMove(state, fromSquare, toSquare);
   const target = listLegalTargets(state.fen, fromSquare).find((legal) => legal.square === toSquare);
   if (target === undefined) return null;
   if (target.isPromotion) {
@@ -207,10 +204,9 @@ export function selectPressState(
   square: string,
   movableSide: MovableSide,
 ): BoardPointerState {
-  const isCastlingAsked =
-    state.selectedSquare !== null &&
-    selectLandingSquare(state.fen, state.selectedSquare, square) !== square;
-  return isCastlingAsked ? state : selectDragStartState(state, square, movableSide);
+  return isCastlingAsked(state, square, movableSide)
+    ? state
+    : selectDragStartState(state, square, movableSide);
 }
 
 export function selectTapStep(
@@ -219,12 +215,11 @@ export function selectTapStep(
   movableSide: MovableSide,
 ): BoardPointerStep {
   if (state.selectedSquare === square) return clear(state);
-  const isOwnPiece = isPieceGrabbable(state.fen, square, movableSide);
-  const isAnotherPieceChosen = isOwnPiece && isWaitingForOpponent(state.fen, movableSide);
+  const isAnotherPieceChosen =
+    isPieceGrabbable(state.fen, square, movableSide) &&
+    !isCastlingAsked(state, square, movableSide);
   if (isAnotherPieceChosen) return select(state, square);
-  const step = moveTo(state, state.selectedSquare ?? NO_SQUARE, square, movableSide);
-  if (step !== null) return step;
-  return isOwnPiece ? select(state, square) : clear(state);
+  return moveTo(state, state.selectedSquare ?? NO_SQUARE, square, movableSide) ?? clear(state);
 }
 
 export function selectDragStartState(
@@ -252,14 +247,14 @@ export function selectDropStep(
 
 export function selectQueuedStep(state: BoardPointerState): BoardPointerStep {
   const { queuedMove } = state;
-  const target = listLegalTargets(state.fen, queuedMove?.fromSquare ?? NO_SQUARE).find(
-    (legal) => legal.square === queuedMove?.toSquare,
+  if (queuedMove === null) return clear(state);
+  const target = listLegalTargets(state.fen, queuedMove.fromSquare).find(
+    (legal) => legal.square === queuedMove.toSquare,
   );
-  const cleared = buildBoardPointerState(state.fen);
-  if (queuedMove === null || target === undefined) return stay(cleared);
+  if (target === undefined) return clear(state);
   const promotion = target.isPromotion ? QUEUED_PROMOTION : '';
   return {
-    state: cleared,
+    state: buildBoardPointerState(state.fen),
     move: {
       uci: `${queuedMove.fromSquare}${queuedMove.toSquare}${promotion}`,
       isCapture: target.isCapture,
@@ -302,7 +297,7 @@ export function selectRightReleaseState(
 }
 
 export function listPromotionChoices(
-  pendingPromotion: PendingPromotion | null,
+  pendingPromotion: BoardMoveSquares | null,
   orientation: Side,
 ): PromotionChoice[] {
   if (pendingPromotion === null) return [];

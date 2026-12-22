@@ -91,8 +91,7 @@ export function useBoardPlay({
   function isStepPlayed(step: BoardPointerStep): boolean {
     setPointer(step.state);
     const { move } = step;
-    if (move === null) return false;
-    const isAccepted = onMove(move.uci);
+    const isAccepted = move !== null && onMove(move.uci);
     const isSoundDue = isAccepted && isMoveSoundOn;
     if (isSoundDue) playMoveSound(move.isCapture);
     return isAccepted;
@@ -100,7 +99,7 @@ export function useBoardPlay({
 
   function landPiece(step: BoardPointerStep): BoardLanding {
     const landing = selectLanding(step, isStepPlayed(step));
-    if (landing.square !== null) setDropped({ fen, square: landing.square });
+    setDropped({ fen, square: landing.square });
     return landing;
   }
 

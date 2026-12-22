@@ -4,6 +4,7 @@ import {
   findPlayedSquares,
   listLegalTargets,
   selectLandingSquare,
+  selectQueuedLandingSquare,
 } from './board-moves.utils';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -109,5 +110,53 @@ describe('selectLandingSquare', () => {
     expect(selectLandingSquare(castles, 'e1', 'g1')).toBe('g1');
     expect(selectLandingSquare(castles, 'e1', 'h8')).toBe('h8');
     expect(selectLandingSquare(castles, 'z9', 'h9')).toBe('h9');
+  });
+
+  it('keeps the rook square for a king that walked beside it', () => {
+    expect(selectLandingSquare('4k3/8/8/8/8/8/8/5K1R w - - 0 1', 'f1', 'h1')).toBe('h1');
+  });
+
+  it('keeps the rook square when a guarded square forbids the castling', () => {
+    expect(selectLandingSquare('4kr2/8/8/8/8/8/8/4K2R w K - 0 1', 'e1', 'h1')).toBe('h1');
+  });
+});
+
+describe('selectQueuedLandingSquare', () => {
+  const waiting = 'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1';
+
+  it.each([
+    ['e1', 'h1', 'g1', 'K'],
+    ['e1', 'a1', 'c1', 'Q'],
+    ['e8', 'h8', 'g8', 'k'],
+    ['e8', 'a8', 'c8', 'q'],
+  ])('castles from %s onto the rook of %s while its right stands', (king, rook, landing, right) => {
+    expect(selectQueuedLandingSquare(waiting, king, rook)).toBe(landing);
+    const lost = waiting.replace('KQkq', 'KQkq'.replace(right, ''));
+    expect(selectQueuedLandingSquare(lost, king, rook)).toBe(rook);
+  });
+
+  it.each([
+    ['e1', 'h1', '8/8/8/8/8/8/8/R3KB1R'],
+    ['e1', 'h1', '8/8/8/8/8/8/8/R3K1NR'],
+    ['e1', 'a1', '8/8/8/8/8/8/8/RN2K2R'],
+    ['e1', 'a1', '8/8/8/8/8/8/8/R1B1K2R'],
+    ['e1', 'a1', '8/8/8/8/8/8/8/R2QK2R'],
+    ['e8', 'h8', 'r3kb1r/8/8/8/8/8/8/8'],
+    ['e8', 'h8', 'r3k1nr/8/8/8/8/8/8/8'],
+    ['e8', 'a8', 'rn2k2r/8/8/8/8/8/8/8'],
+    ['e8', 'a8', 'r1b1k2r/8/8/8/8/8/8/8'],
+    ['e8', 'a8', 'r2qk2r/8/8/8/8/8/8/8'],
+  ])('keeps the square from %s to %s behind a piece of its own side', (king, rook, placement) => {
+    expect(selectQueuedLandingSquare(`${placement} w KQkq - 0 1`, king, rook)).toBe(rook);
+  });
+
+  it('castles past a piece of the opponent, which may leave', () => {
+    const guarded = 'r3k2r/8/8/8/8/8/8/R3Kb1R b KQkq - 0 1';
+    expect(selectQueuedLandingSquare(guarded, 'e1', 'h1')).toBe('g1');
+  });
+
+  it('keeps any other square, and a position that names no castling right', () => {
+    expect(selectQueuedLandingSquare(waiting, 'e1', 'f1')).toBe('f1');
+    expect(selectQueuedLandingSquare('r3k2r/8/8/8/8/8/8/R3K2R', 'e1', 'h1')).toBe('h1');
   });
 });

@@ -1,6 +1,7 @@
 import type { Side } from '@/state/persistedState.utils';
 import { type PieceCode, readBoardPlacement } from './board-placement.utils';
 import { type BoardPoint, locateCell } from './board-pointer.utils';
+import { canPieceReach } from './board-reach.utils';
 
 export interface PieceSlide {
   fromSquare: string;
@@ -14,14 +15,12 @@ interface PlacedPiece {
 }
 
 const LONGEST_SLIDE_LIST = 4;
-const SQUARE_NAME_LENGTH = 2;
-const FARTHEST_PROMOTION_STEP = 1.5;
 const PERCENT = 100;
 const SLIDE_SEPARATOR = ' ';
 const PAWN_BY_COLOUR: Readonly<Record<string, PieceCode>> = { w: 'wP', b: 'bP' };
 const PAWN_RANK_BEFORE_PROMOTION_BY_COLOUR: Readonly<Record<string, string>> = { w: '7', b: '2' };
 
-function readPieces(fen: string): Map<string, PieceCode> {
+export function readPieces(fen: string): Map<string, PieceCode> {
   return new Map(
     readBoardPlacement(fen, 'white').flatMap(({ square, piece }) =>
       piece === null ? [] : [[square, piece] as const],
@@ -49,7 +48,7 @@ function isPromotedPawn(departed: PlacedPiece, arrived: PlacedPiece): boolean {
   return (
     departed.piece === PAWN_BY_COLOUR[colour] &&
     departed.square.charAt(1) === PAWN_RANK_BEFORE_PROMOTION_BY_COLOUR[colour] &&
-    measureDistance(departed.square, arrived.square) < FARTHEST_PROMOTION_STEP
+    canPieceReach(departed.piece, departed.square, arrived.square)
   );
 }
 
@@ -97,7 +96,7 @@ export function listPieceSlides(previousFen: string | null, fen: string): PieceS
 
 export interface DroppedPiece {
   fen: string;
-  square: string;
+  square: string | null;
 }
 
 export function listShownSlides(
@@ -121,7 +120,7 @@ export function selectSlideShift(
 ): BoardPoint | null {
   const name = slideNames.split(SLIDE_SEPARATOR).find((slide) => slide.endsWith(square));
   if (name === undefined) return null;
-  const start = locateCell(name.slice(0, SQUARE_NAME_LENGTH), orientation);
+  const start = locateCell(name, orientation);
   const end = locateCell(square, orientation);
   return { x: (start.column - end.column) * PERCENT, y: (start.row - end.row) * PERCENT };
 }

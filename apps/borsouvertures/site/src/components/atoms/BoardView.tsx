@@ -109,8 +109,8 @@ export function BoardView({
     [arePiecesHidden, fen],
   );
   const targets = useMemo(
-    () => (arePiecesHidden ? [] : listSelectedTargets(pointer, movableSide)),
-    [arePiecesHidden, pointer, movableSide],
+    () => (arePiecesHidden ? [] : listSelectedTargets(pointer)),
+    [arePiecesHidden, pointer],
   );
   const squareStyles = buildBoardSquareStyles({
     givenStyles: highlightSquares,

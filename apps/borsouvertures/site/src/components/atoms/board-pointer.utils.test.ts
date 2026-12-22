@@ -59,6 +59,11 @@ describe('the square a drop aims at', () => {
     expect(locateAimedSquare({ x: 95, y: 135 }, BOX, 'white', ['b8'])).toBe('a7');
   });
 
+  it('forgives a miss of exactly a fifth, and keeps the square under a point on a border', () => {
+    expect(locateAimedSquare({ x: -10, y: 120 }, BOX, 'white', ['a8'])).toBe('a8');
+    expect(locateAimedSquare({ x: 110, y: 60 }, BOX, 'white', ['a8', 'b8'])).toBe('b8');
+  });
+
   it('takes the nearest of two targets', () => {
     expect(locateAimedSquare({ x: 95, y: 110 }, BOX, 'white', ['b8', 'a7'])).toBe('a7');
     expect(locateAimedSquare({ x: 105, y: 102 }, BOX, 'white', ['a7', 'b8'])).toBe('b8');

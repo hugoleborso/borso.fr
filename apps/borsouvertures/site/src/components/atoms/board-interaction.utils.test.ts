@@ -55,8 +55,8 @@ describe('the pointer state of a board', () => {
   });
 
   it('lists the legal targets of the selected piece only', () => {
-    expect(listSelectedTargets(stateAt(START), 'white')).toEqual([]);
-    expect(listSelectedTargets(stateAt(START, { selectedSquare: 'b1' }), 'white')).toEqual([
+    expect(listSelectedTargets(stateAt(START))).toEqual([]);
+    expect(listSelectedTargets(stateAt(START, { selectedSquare: 'b1' }))).toEqual([
       { square: 'a3', isCapture: false, isPromotion: false },
       { square: 'c3', isCapture: false, isPromotion: false },
     ]);
@@ -304,6 +304,7 @@ const AFTER_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 
 const KNIGHT_OUT = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
 const KNIGHTS_OUT = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
 const KNIGHT_TAKEN = 'r1bqkbnr/pppp1ppp/8/4p3/4P3/5n2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+const ROOK_ON_F1 = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 2 3';
 const WHITE_CASTLES = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
 const BLACK_TO_MOVE_BEFORE_PROMOTION = 'r3k3/1P6/8/8/8/8/8/4K3 b - - 0 1';
 
@@ -319,7 +320,7 @@ describe('a move played before the opponent has answered', () => {
   });
 
   it('shows no target and aims at none while the opponent thinks', () => {
-    expect(listSelectedTargets(waiting, 'white')).toEqual([]);
+    expect(listSelectedTargets(waiting)).toEqual([]);
     expect(listAimedSquares(waiting, 'f1', 'white')).toEqual([]);
     expect(listAimedSquares(stateAt(START), 'g1', 'white')).toEqual(['f3', 'h3']);
   });
@@ -364,6 +365,11 @@ describe('a move played before the opponent has answered', () => {
       stateAt(KNIGHTS_OUT, { selectedSquare: 'f1' }),
     );
     expect(selectCurrentPointerState(waiting, answered, 'none')).toEqual(stateAt(KNIGHTS_OUT));
+  });
+
+  it('drops the selection when another piece of the reader stands there', () => {
+    const swapped = { previousFen: KNIGHT_OUT, fen: ROOK_ON_F1 };
+    expect(selectCurrentPointerState(waiting, swapped, 'white')).toEqual(stateAt(ROOK_ON_F1));
   });
 
   it('is forgotten when its piece is taken, or when another position is shown', () => {
