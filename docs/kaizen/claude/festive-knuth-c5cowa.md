@@ -251,3 +251,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 01:34] `logo3` require('playwright') threw MODULE_NOT_FOUND when the command line set NODE_PATH to an empty value; it resolved with NODE_PATH=/usr/local/lib/node_modules_global (where: node explore/sheet.cjs (require('playwright')))
 - [2026-12-22 01:34] `logo3` a whole-disk find for font files ran past the 120 s Bash timeout and was moved to the background (where: find / -name '*.ttf' (font inventory))
 - [2026-12-22 01:38] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
+- [2026-12-22 01:57] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
