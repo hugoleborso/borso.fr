@@ -4,10 +4,11 @@ import { isLandTile } from '../board/coast.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState, Phase } from '../game-state.types';
 import { moveCardsBetweenSeats, moveCardsFromBank } from '../rules/build-cost.core';
-import { refuseTurnAction, updateSeat } from '../rules/game-access.core';
+import { refuseTurnAction, requireSeat, updateSeat } from '../rules/game-access.core';
 import { hasCards, readCount } from '../rules/hand.core';
+import { isEdgeOnNetwork, refuseRoadSpot } from '../rules/placement.core';
 import { decidePlay, type Play, refusePlay } from '../rules/play.core';
-import { readCitiesSeat, updateCities } from './cities-access.core';
+import { readCitiesSeat, requireCities, updateCities } from './cities-access.core';
 import { PROGRESS_CARDS, type ProgressCardPlay } from './cities.types';
 import { placeWall, refuseWallSpot } from './city-wall.core';
 import { returnCardToDeck } from './progress-draw.core';
@@ -15,7 +16,7 @@ import { describeEffect, type ProgressEffect } from './progress-effect.core';
 import {
   describeCollectGifts,
   describeDesertDefender,
-  describeIntrigue,
+  describeDisplaceDefender,
   describeRemoveRoad,
   describeSabotage,
   describeSpy,
@@ -52,6 +53,46 @@ function levyCard(state: GameState, seat: SeatIndex, card: HandCard): GameState 
     );
 }
 
+function describeLevy(state: GameState, seat: SeatIndex, card: HandCard): ProgressEffect {
+  const isHeldElsewhere = state.seats.some(
+    (current) => current.seat !== seat && readCount(current.hand, card) > 0,
+  );
+  return describeEffect(isHeldElsewhere ? null : 'invalid-choice', (current) =>
+    levyCard(current, seat, card),
+  );
+}
+
+function refuseFreeRoads(state: GameState, seat: SeatIndex): Refusal | null {
+  const { freeRoads, supply } = requireSeat(state, seat);
+  if (freeRoads >= Math.min(FREE_ROADS, supply.roads)) return 'no-pieces-left';
+  const hasSpot = state.board.edges.some(
+    (edge) => refuseRoadSpot(state, edge.id) === null && isEdgeOnNetwork(state, seat, edge.id),
+  );
+  return hasSpot ? null : 'spot-not-legal';
+}
+
+function describeFreeRoads(state: GameState, seat: SeatIndex): ProgressEffect {
+  return describeEffect(refuseFreeRoads(state, seat), (current) =>
+    updateSeat(current, seat, (holder) => ({
+      ...holder,
+      freeRoads: Math.min(FREE_ROADS, holder.supply.roads),
+    })),
+  );
+}
+
+function describeActivateAllDefenders(state: GameState, seat: SeatIndex): ProgressEffect {
+  const hasIdle = requireCities(state).defenders.some(
+    (defender) => defender.seat === seat && !defender.isActive,
+  );
+  return describeEffect(hasIdle ? null : 'invalid-choice', (current) =>
+    updateCities(current, (cities) => ({
+      defenders: cities.defenders.map((defender) =>
+        defender.seat === seat ? { ...defender, isActive: true } : defender,
+      ),
+    })),
+  );
+}
+
 function refuseSweep(state: GameState, tile: TileId): Refusal | null {
   if (tile === state.blocker) return 'blocker-must-move';
   const target = state.board.tiles[tile];
@@ -86,12 +127,7 @@ function describeScienceCard(state: GameState, seat: SeatIndex, card: SciencePla
     case 'double-ore':
       return describeBankGift(state, seat, { ore: BANK_GIFT_CARDS });
     case 'free-roads':
-      return describeEffect(null, (current) =>
-        updateSeat(current, seat, (holder) => ({
-          ...holder,
-          freeRoads: Math.min(FREE_ROADS, holder.supply.roads),
-        })),
-      );
+      return describeFreeRoads(state, seat);
     case 'free-promotions':
       return describeFreePromotions(state, seat, card.defenders);
   }
@@ -107,11 +143,11 @@ function describeCard(state: GameState, seat: SeatIndex, card: ProgressCardPlay)
     case 'place-merchant':
       return describePlaceMerchant(state, seat, card.tile);
     case 'cheap-trades':
-      return describeCheapTrades(seat, card.card);
+      return describeCheapTrades(state, seat, card.card);
     case 'resource-levy':
-      return describeEffect(null, (current) => levyCard(current, seat, card.resource));
+      return describeLevy(state, seat, card.resource);
     case 'commodity-levy':
-      return describeEffect(null, (current) => levyCard(current, seat, card.commodity));
+      return describeLevy(state, seat, card.commodity);
     case 'blocker-sweep':
       return describeEffect(refuseSweep(state, card.tile), (current) => ({
         ...current,
@@ -122,19 +158,13 @@ function describeCard(state: GameState, seat: SeatIndex, card: ProgressCardPlay)
     case 'remove-road':
       return describeRemoveRoad(state, seat, card.edge);
     case 'displace-defender':
-      return describeIntrigue(state, seat, card.defender);
+      return describeDisplaceDefender(state, seat, card.defender);
     case 'sabotage':
       return describeSabotage(state, seat);
     case 'spy':
       return describeSpy(state, seat, card.victim);
     case 'activate-all-defenders':
-      return describeEffect(null, (current) =>
-        updateCities(current, (cities) => ({
-          defenders: cities.defenders.map((defender) =>
-            defender.seat === seat ? { ...defender, isActive: true } : defender,
-          ),
-        })),
-      );
+      return describeActivateAllDefenders(state, seat);
     case 'collect-gifts':
       return describeCollectGifts(state, seat);
   }

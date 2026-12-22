@@ -5,14 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { makeFixtureView } from './game-cache.test-utils';
 import {
   canAcceptOffer,
-  measureGameLength,
   countRushVotes,
   formatTally,
+  isRushPaused,
   listIncomingOffers,
+  measureGameLength,
   readCornerTally,
-  selectPauseConcept,
   selectRushCorner,
-  selectRushPause,
 } from './rush-screen.core';
 
 const LIVE: RushState = {
@@ -23,7 +22,7 @@ const LIVE: RushState = {
 };
 const PAUSED: RushState = {
   ...LIVE,
-  clock: { kind: 'paused', reason: 'seven', remainingMilliseconds: 4000 },
+  clock: { kind: 'paused', setAside: [] },
 };
 
 function withRush(rush: RushState, change: Partial<SeatView> = {}): SeatView {
@@ -68,14 +67,11 @@ describe('countRushVotes', () => {
   });
 });
 
-describe('selectRushPause', () => {
-  it('names the pause reason while the clock is paused', () => {
-    expect(selectRushPause(withRush(PAUSED))).toBe('seven');
-  });
-
-  it('names no pause while the clock runs or outside a rush game', () => {
-    expect(selectRushPause(withRush(LIVE))).toBeNull();
-    expect(selectRushPause(makeFixtureView())).toBeNull();
+describe('isRushPaused', () => {
+  it('tells a paused clock from a running one and from a game without a clock', () => {
+    expect(isRushPaused(withRush(PAUSED))).toBe(true);
+    expect(isRushPaused(withRush(LIVE))).toBe(false);
+    expect(isRushPaused(makeFixtureView())).toBe(false);
   });
 });
 
@@ -183,15 +179,6 @@ describe('measureGameLength', () => {
 describe('formatTally', () => {
   it('writes the votes over the voters', () => {
     expect(formatTally({ votes: 2, voters: 4 })).toBe('2/4');
-  });
-});
-
-describe('selectPauseConcept', () => {
-  it('shows an icon for every pause reason', () => {
-    expect(selectPauseConcept('seven')).toBe('marker.blocker');
-    expect(selectPauseConcept('knight')).toBe('development-card.knight');
-    expect(selectPauseConcept('defender')).toBe('marker.defender');
-    expect(selectPauseConcept('roll-decisions')).toBe('ui.waiting');
   });
 });
 

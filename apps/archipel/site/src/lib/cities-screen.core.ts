@@ -12,7 +12,7 @@ import {
 import { TOP_IMPROVEMENT_LEVEL, TRACK_COMMODITIES } from '@domain/cities/improvement.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { type CardRefusal, explainProgressRefusal } from './card-refusal.core';
-import { listOfferedOfType, selectOwnSeat } from './game-screen.core';
+import { listOfferedOfType, isOwingDecision, selectOwnSeat } from './game-screen.core';
 
 export interface TrackState {
   readonly track: ImprovementTrack;
@@ -176,6 +176,11 @@ export function readPickedCard(play: ProgressCardPlay): HandCard | null {
     default:
       return null;
   }
+}
+
+export function readAimMoment(view: SeatView): string {
+  const { phase, turn, rush } = view;
+  return JSON.stringify([phase, turn, rush?.interval, isOwingDecision(view)]);
 }
 
 export function aimProgressCard(view: SeatView, kind: ProgressCardKind | null): SeatView {

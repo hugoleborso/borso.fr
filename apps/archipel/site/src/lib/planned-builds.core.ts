@@ -12,7 +12,7 @@ import {
 import { findShip } from '@domain/sea/sea-access.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import type { BuildChoice } from './build-choices.core';
-import { selectOwnSeat } from './game-screen.core';
+import { isOwingDecision, selectOwnSeat } from './game-screen.core';
 
 export type PlanChoice = 'road' | 'settlement' | 'city';
 
@@ -36,7 +36,7 @@ export function isPlanningTime(view: SeatView): boolean {
   const { turn } = view;
   if (own === null || turn === null || view.rush !== null || view.phase === 'finished')
     return false;
-  return turn.seat !== own && turn.buildWindow?.seat !== own;
+  return turn.seat !== own && turn.buildWindow?.seat !== own && !isOwingDecision(view);
 }
 
 function isStanding(view: SeatView, own: SeatIndex, plan: PlannedBuild): boolean {

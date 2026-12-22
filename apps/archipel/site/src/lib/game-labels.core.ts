@@ -1,6 +1,5 @@
 import type { Refusal } from '@domain/action.types';
 import type { EventDieFace, ImprovementTrack, ProgressCardKind } from '@domain/cities/cities.types';
-import type { RushPause } from '@domain/rush/rush.types';
 import type { HandCard, Resource } from '@domain/board/board.types';
 import type { BotLevel, BotStyle, Mode, PlayerColour } from '@domain/game-settings.types';
 import type { DevelopmentCardKind } from '@domain/game-state.types';
@@ -55,17 +54,6 @@ const EVENT_DIE_LABEL_KEY = {
 
 export function selectEventDieLabelKey(face: EventDieFace) {
   return EVENT_DIE_LABEL_KEY[face];
-}
-
-const PAUSE_LABEL_KEY = {
-  seven: 'pause.seven',
-  knight: 'pause.knight',
-  defender: 'pause.defender',
-  'roll-decisions': 'pause.roll-decisions',
-} as const satisfies Readonly<Record<RushPause, string>>;
-
-export function selectPauseLabelKey(pause: RushPause) {
-  return PAUSE_LABEL_KEY[pause];
 }
 
 const STACK_LABEL_KEY = {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameSettings, BotProfile } from '@domain/game-settings.types';
 import type { GameState, PendingDecision, TradeOffer } from '@domain/game-state.types';
 import { reduceAll } from '@domain/reduce.core';
+import { BLOCKER_TOTAL } from '@domain/rules/dice.core';
 import { countCards } from '@domain/rules/hand.core';
 import {
   makeMainPhase,
@@ -10,7 +11,7 @@ import {
   withDevelopmentCards,
   withHand,
 } from '@domain/rules/game-fixture.test-utils';
-import { makeBotSettings, playBotGame, viewOf } from './bot-game.test-utils';
+import { type BotGame, makeBotSettings, playBotGame, viewOf } from './bot-game.test-utils';
 import { decideBotAction } from './bot-policy.core';
 
 const BEGINNER: BotProfile = { level: 'beginner', style: 'merchant' };
@@ -272,11 +273,111 @@ const EXPERT_GAMES: readonly GameCase[] = [
   { label: 'cities, 2 seats', settings: { expansions: ['cities'], seatCount: 2 }, seed: 1 },
 ];
 
+function listStates(game: BotGame): GameState[] {
+  let state = game.initial;
+  return game.records.map((record) => {
+    state = reduceAll(state, [record]);
+    return state;
+  });
+}
+
+function hasRolledSeven(state: GameState): boolean {
+  const [first, second] = state.diceHistory.at(-1)?.dice ?? [1, 1];
+  return first + second === BLOCKER_TOTAL;
+}
+
 const STYLED = (level: BotProfile['level']): BotProfile[] => [
   { level, style: 'merchant' },
   { level, style: 'builder' },
   { level, style: 'cautious' },
 ];
+
+const CITIES_PAIRINGS: readonly (GameCase & { readonly level: BotProfile['level'] })[] = [
+  {
+    label: 'balanced dice, 4 beginners',
+    level: 'beginner',
+    settings: { expansions: ['cities'], dice: 'balanced' },
+    seed: 6,
+  },
+  {
+    label: 'balanced dice, 4 amateurs',
+    level: 'casual',
+    settings: { expansions: ['cities'], dice: 'balanced' },
+    seed: 14,
+  },
+  {
+    label: 'rush, 4 beginners',
+    level: 'beginner',
+    settings: { expansions: ['cities'], mode: 'rush' },
+    seed: 3,
+  },
+  {
+    label: 'rush, 4 amateurs',
+    level: 'casual',
+    settings: { expansions: ['cities'], mode: 'rush' },
+    seed: 4,
+  },
+  {
+    label: 'rush and balanced dice, 3 seasoned bots',
+    level: 'solid',
+    settings: { expansions: ['cities'], mode: 'rush', dice: 'balanced', seatCount: 3 },
+    seed: 2,
+  },
+];
+
+describe('a whole game of the city expansion paired with another option', () => {
+  it.each(CITIES_PAIRINGS)(
+    'ends without a stall, every play able to happen, with $label',
+    ({ level, settings, seed }) => {
+      const game = playBotGame({
+        settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
+        profiles: STYLED(level),
+        seed,
+        recordBudget: RECORD_BUDGET,
+      });
+      const states = listStates(game);
+      expect(game.final.winner).not.toBeNull();
+      expect(game.records.some(({ action }) => action.type === 'play-progress-card')).toBe(true);
+      expect(states.filter((state) => state.phase === 'rush-paused').every(hasRolledSeven)).toBe(
+        true,
+      );
+    },
+  );
+
+  it('waits on decisions while the clock of a rush runs', () => {
+    const game = playBotGame({
+      settings: makeBotSettings({ expansions: ['cities'], mode: 'rush', mapSeed: 's4' }),
+      profiles: STYLED('casual'),
+      seed: 4,
+      recordBudget: RECORD_BUDGET,
+    });
+    const waiting = listStates(game).filter(
+      (state) => state.phase === 'rush-live' && state.pending.length > 0,
+    );
+    expect(waiting.length).toBeGreaterThan(0);
+  });
+
+  it('plays the chosen dice with balanced dice, and the coming roll shows them', () => {
+    const game = playBotGame({
+      settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's15' }),
+      profiles: STYLED('casual'),
+      seed: 15,
+      recordBudget: RECORD_BUDGET,
+    });
+    const chosen = game.records.flatMap(({ action, revision }) =>
+      action.type === 'play-progress-card' && action.card.kind === 'choose-dice'
+        ? [{ revision, dice: action.card.dice }]
+        : [],
+    );
+    expect(chosen.length).toBeGreaterThan(0);
+    expect(
+      chosen.map(
+        ({ revision }) =>
+          game.final.diceHistory.find((roll) => roll.revision > revision)?.dice ?? null,
+      ),
+    ).toEqual(chosen.map(({ dice }) => dice));
+  });
+});
 
 describe.each([
   { level: 'beginner' as const, games: BEGINNER_GAMES },

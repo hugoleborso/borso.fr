@@ -198,6 +198,25 @@ describe('proposeOneOffer', () => {
     ).toBeNull();
   });
 
+  it('proposes nothing in a rush while another seat waits for its cards', () => {
+    const rush = justRolled(withHand(makeRushGame(), 2, { wheat: 2, ore: 2, wood: 3 }));
+    const propose = (pending: GameState['pending']) =>
+      proposeOneOffer(viewOf({ ...rush, pending }, 2));
+    expect([
+      propose([{ kind: 'take-cards', seat: 0, from: 2, count: 2 }]),
+      propose([{ kind: 'give-commodity', seat: 0, to: 2 }]),
+    ]).toEqual([null, null]);
+    expect(
+      [
+        propose([{ kind: 'take-cards', seat: 0, from: 1, count: 2 }]),
+        propose([{ kind: 'give-commodity', seat: 0, to: 1 }]),
+        propose([{ kind: 'choose-aqueduct-resource', seat: 0 }]),
+        propose([{ kind: 'take-progress-card', seat: 0, from: 2 }]),
+        propose([{ kind: 'give-cards', seat: 0, to: 2, count: 1 }]),
+      ].map((offer) => offer?.type),
+    ).toEqual(Array.from({ length: 5 }, () => 'offer-trade'));
+  });
+
   it('proposes once a turn, on its own turn or in a live rush', () => {
     const hand = { wheat: 2, ore: 2, wood: 3 };
     const rolled = justRolled(withHand(makeMainPhase(0), 0, hand));

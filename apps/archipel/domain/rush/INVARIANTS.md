@@ -37,15 +37,26 @@ Held by: `rush-handlers.core.test.ts` › refuses a counter-offer, which rush ha
 Held by: `rush-handlers.core.test.ts` › plays one card per seat between two rolls, and each seat has its own
 - A development card bought between two rolls waits for the next roll.
 Held by: `rush-handlers.core.test.ts` › waits for the next roll to play a card bought in this interval
-- A seven pauses the game for the discards, then the blocker and the steal,
-  and the clock restarts whole once they are done.
+- Only a seven pauses the game. It waits for the discards, then the blocker
+  and the steal, and the clock restarts whole once they are done.
 Held by: `rush-handlers.core.test.ts` › waits for the discards, then the blocker and the steal, then restarts the clock
 - The right to move the blocker on a seven passes to the next seat after each
   seven.
 Held by: `rush-handlers.core.test.ts` › gives the right to move the blocker to the next seat after each seven, round the table
-- A knight pauses the clock for its blocker move, which resumes with the time
-  that was left.
-Held by: `rush-handlers.core.test.ts` › pauses the clock for a knight and resumes it with the time that was left
+- A decision no seven raised, such as the blocker move of a knight, leaves the
+  clock running. The seat that owes it answers before its next action, its
+  vote included, and the other seats play on.
+Held by: `rush-handlers.core.test.ts` › leaves the clock running for a knight, whose seat moves the blocker before its next action
+- Each seat answers its own decisions, whatever the others owe.
+Held by: `rush-handlers.core.test.ts` › lets two knights wait on their own seats, each answering its own
+- A decision left without an answer falls due after the grace delay of an
+  absent seat, and an action of another seat does not push it back.
+Held by: `rush-handlers.core.test.ts` › settles a decision left without an answer after the delay of an absent seat, counted once
+- Each step of a decision has a whole delay.
+Held by: `rush-handlers.core.test.ts` › gives each step of one decision a whole delay
+- A seven sets aside the decisions still owed, and gives them back with a new
+  delay once it is settled.
+Held by: `rush-handlers.core.test.ts` › pauses while a knight waits, sets its move aside and gives it back once the seven is settled
 - A seat wins on the record that takes it to the target, the acting seat first,
   then the others clockwise from it.
 Held by: `rush-victory.core.test.ts` › crowns the acting seat first, then the others clockwise from it

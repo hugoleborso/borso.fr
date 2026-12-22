@@ -10,6 +10,7 @@ import {
   projectImprovementTracks,
   projectProgressCards,
   type ProgressCardState,
+  readAimMoment,
   readPickedCard,
   readProgressAim,
   requiresPicker,
@@ -305,5 +306,40 @@ describe('selectSkipDecision', () => {
     expect(selectSkipDecision(withCities({ legalActions: [relocate, skip] }))).toStrictEqual(skip);
     expect(selectSkipDecision(withCities({ legalActions: [relocate] }))).toBeNull();
     expect(selectSkipDecision(withCities({ legalActions: [{ type: 'end-turn' }] }))).toBeNull();
+  });
+});
+
+describe('readAimMoment', () => {
+  const turn = { seat: 0, number: 4, hasRolled: true, buildWindow: null };
+  const rush = {
+    interval: 2,
+    clock: { kind: 'running', nextRollAt: '2026-12-21T10:00:00.000Z' },
+    votedDone: [],
+    nextBlockerMover: 0,
+  } as const;
+  const classic = withCities({ phase: 'main', turn });
+  const live = withCities({ phase: 'rush-live', turn: null, rush });
+
+  it('changes with the turn, the phase, the rush interval and a decision the seat owes', () => {
+    const pending = [{ kind: 'choose-aqueduct-resource', seat: 0 }] as const;
+    const moments = [
+      classic,
+      withCities({ phase: 'awaiting-decisions', turn }),
+      withCities({ phase: 'main', turn: { ...turn, seat: 1 } }),
+      withCities({ phase: 'main', turn: { ...turn, number: 5 } }),
+      withCities({ phase: 'main', turn, pending }),
+      live,
+      withCities({ phase: 'rush-live', turn: null, rush: { ...rush, interval: 3 } }),
+      withCities({ phase: 'rush-live', turn: null, rush, pending }),
+    ].map(readAimMoment);
+    expect(new Set(moments).size).toBe(moments.length);
+  });
+
+  it('stays the same through the moves of the other seats', () => {
+    expect(readAimMoment({ ...live, revision: live.revision + 1 })).toBe(readAimMoment(live));
+    const voted = { ...live, rush: { ...rush, votedDone: [2] } };
+    expect(readAimMoment(voted)).toBe(readAimMoment(live));
+    const other = [{ kind: 'choose-aqueduct-resource', seat: 1 }] as const;
+    expect(readAimMoment({ ...live, pending: other })).toBe(readAimMoment(live));
   });
 });

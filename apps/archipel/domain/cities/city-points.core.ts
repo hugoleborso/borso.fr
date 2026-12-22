@@ -1,5 +1,6 @@
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
+import type { Merchant } from './cities.types';
 
 const POINTS_PER_METROPOLIS = 2;
 const MERCHANT_POINTS = 1;
@@ -24,6 +25,13 @@ export function countWallBonus(
   return countWalls(state, seat) * HAND_LIMIT_BONUS_PER_WALL;
 }
 
+export function countMerchantPoints(
+  state: { readonly cities: { readonly merchant: Merchant | null } | null },
+  seat: SeatIndex,
+): number {
+  return state.cities?.merchant?.seat === seat ? MERCHANT_POINTS : 0;
+}
+
 export function countCitiesPoints(state: Pick<GameState, 'cities'>, seat: SeatIndex): number {
   if (state.cities === null) return 0;
   const metropolises = state.cities.metropolises.filter(
@@ -35,6 +43,5 @@ export function countCitiesPoints(state: Pick<GameState, 'cities'>, seat: SeatIn
       (points, entry) => points + entry.progressVictoryPoints + entry.defenderOfTheRealmPoints,
       0,
     );
-  const merchant = state.cities.merchant?.seat === seat ? MERCHANT_POINTS : 0;
-  return metropolises * POINTS_PER_METROPOLIS + seatPoints + merchant;
+  return metropolises * POINTS_PER_METROPOLIS + seatPoints + countMerchantPoints(state, seat);
 }

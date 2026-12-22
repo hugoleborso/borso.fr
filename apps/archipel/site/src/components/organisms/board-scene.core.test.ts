@@ -1,6 +1,7 @@
 import type { SeatView } from '@domain/views/seat-view.types';
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
+import { MARK } from '@site/lib/board/board-proportions.utils';
 import { paintPlayerColour, selectSeatColour } from '@site/styles/player-colours.utils';
 import { buildFixtureView } from './board-fixtures.core';
 import { composeBoardScene, locateAddress, locateSpot, placeBlocker } from './board-scene.core';
@@ -139,6 +140,27 @@ describe('composeBoardScene', () => {
     expect(scene.hiddenTiles.length).toBeGreaterThan(0);
     expect(scene.ships).toHaveLength(view.sea?.ships.length ?? 0);
     expect(scene.pirate).not.toBeNull();
+  });
+
+  it('stands the merchant on its tile in the colour of its holder, clear of the token and the robber', () => {
+    const view = buildFixtureView('cities', 'midgame');
+    if (view.cities === null) throw new RangeError('The cities fixture has cities');
+    const tile = view.blocker;
+    const scene = composeBoardScene({
+      view: { ...view, cities: { ...view.cities, merchant: { tile, seat: 1 } } },
+      seatColours: ['red', 'blue'],
+      shownTypes: null,
+      movingFrom: null,
+    });
+    const centre = scene.layout.tiles[tile]?.centre ?? { x: 0, y: 0 };
+    expect(scene.merchant).toEqual({
+      at: { x: centre.x - HEX_RADIUS * MARK.merchant.shift, y: centre.y },
+      paint: paintPlayerColour('blue'),
+    });
+    const reach = MARK.merchant.coin + MARK.merchant.stroke / 2;
+    expect(MARK.merchant.shift - reach).toBeGreaterThanOrEqual(MARK.token.radius - 0.01);
+    expect(compose(view).merchant).toBeNull();
+    expect(compose(buildFixtureView('base', 'midgame')).merchant).toBeNull();
   });
 
   it('draws defenders and walls on a cities board', () => {

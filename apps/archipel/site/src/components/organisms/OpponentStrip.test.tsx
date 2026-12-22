@@ -1,5 +1,6 @@
 import '@site/i18n/i18n.setup';
-import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
+import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
+import { buildFixtureView } from './board-fixtures.core';
 import { projectPanels } from '@site/lib/game-screen.core';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
@@ -118,6 +119,43 @@ describe('OpponentStrip', () => {
         cards: english('panel.cards', { count: 0 }),
       }),
     ).toBe('Hugo, 1 point, 0 cards');
+  });
+
+  it('shows the merchant with the awards of its holder, and the point it gives on the open sheet', () => {
+    const view = makeFixtureView();
+    const cities = buildFixtureView('cities', 'midgame').cities;
+    if (cities === null) throw new RangeError('The cities fixture has cities');
+    const holding = { ...view, cities: { ...cities, merchant: { tile: 6, seat: 1 } } };
+    mount(
+      <OpponentStrip
+        panels={projectPanels(makeFixtureCache({ view: holding }))}
+        nameOf={nameOf}
+        openSeat={1}
+        onToggle={vi.fn()}
+        isSpectating={false}
+      />,
+    );
+    const holders = [...document.querySelectorAll('[data-seat]')].filter(
+      (panel) => panel.querySelector('[data-icon="marker.merchant"]') !== null,
+    );
+    expect(holders.map((panel) => panel.getAttribute('data-seat'))).toEqual(['1']);
+    const cell = document.querySelector(
+      `[data-seat-detail="1"] [aria-label="${translate('sheet.merchant', { count: 1 })}"]`,
+    );
+    expect(cell?.textContent).toBe('1');
+  });
+
+  it('shows no merchant on the sheet of a seat that does not hold it', () => {
+    mount(
+      <OpponentStrip
+        panels={PANELS}
+        nameOf={nameOf}
+        openSeat={1}
+        onToggle={vi.fn()}
+        isSpectating={false}
+      />,
+    );
+    expect(document.querySelector('[data-icon="marker.merchant"]')).toBeNull();
   });
 
   it('opens the detail of the open seat under the strip', () => {

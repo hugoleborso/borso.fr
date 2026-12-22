@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SeatController } from '../game-state.types';
+import type { GameState, SeatController } from '../game-state.types';
 import { prepareRushRoll } from '../combinations/rush-roll.core';
 import { IllegalStateError } from '../illegal-state.core';
 import { reduceRecord } from '../reduce.core';
@@ -14,10 +14,11 @@ import {
 import { listLegalActions } from '../rules/legal-actions.core';
 import { selectSetupSeat } from '../rules/setup.core';
 import {
+  dropDecisionDelay,
   isRushClockAllowed,
-  measureMillisecondsUntil,
   RUSH_CLOCK_MAXIMUM_SECONDS,
   RUSH_CLOCK_MINIMUM_SECONDS,
+  scheduleDecisionDelays,
 } from './rush-clock.core';
 import {
   actAt,
@@ -173,7 +174,7 @@ describe('the rush roll', () => {
     const seven = rollAt(crowded, [3, 4], secondsLater(RUSH_CLOCK));
     expect([seven.phase, seven.rush?.clock, seven.deadlines, seven.pending]).toEqual([
       'rush-paused',
-      { kind: 'paused', reason: 'seven', remainingMilliseconds: RUSH_CLOCK * 1000 },
+      { kind: 'paused', setAside: [] },
       [],
       [{ kind: 'discard', seat: 2, count: 4, cause: 'seven' }],
     ]);
@@ -211,11 +212,20 @@ describe('the rush roll', () => {
   });
 });
 
-describe('measureMillisecondsUntil', () => {
-  it('counts down to the roll, below zero once it is overdue', () => {
-    expect([
-      measureMillisecondsUntil(secondsLater(5), MOMENT),
-      measureMillisecondsUntil(MOMENT, secondsLater(2)),
-    ]).toEqual([5000, -2000]);
+describe('scheduleDecisionDelays', () => {
+  const owed: GameState['pending'] = [{ kind: 'choose-aqueduct-resource', seat: 3 }];
+  const delay = { kind: 'turn-timer', seat: 3, at: secondsLater(30) } as const;
+  const takeover = { kind: 'takeover', seat: 3, at: secondsLater(5) } as const;
+
+  it('gives a seat its delay whatever other deadline names it, and keeps that deadline', () => {
+    const away = { ...makeRushGame(), pending: owed, deadlines: [takeover] };
+    const scheduled = scheduleDecisionDelays(away, MOMENT);
+    expect(scheduled.deadlines).toEqual([takeover, delay]);
+    expect(dropDecisionDelay(scheduled, 3).deadlines).toEqual([takeover]);
+  });
+
+  it('drops the delay of a seat that owes no decision any more', () => {
+    const settled = { ...makeRushGame(), pending: [], deadlines: [takeover, delay] };
+    expect(scheduleDecisionDelays(settled, MOMENT).deadlines).toEqual([takeover]);
   });
 });

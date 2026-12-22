@@ -1,14 +1,11 @@
 import type { SeatIndex } from '../game-settings.types';
-
-export const RUSH_PAUSES = ['seven', 'knight', 'defender', 'roll-decisions'] as const;
-export type RushPause = (typeof RUSH_PAUSES)[number];
+import type { PendingDecision } from '../game-state.types';
 
 export type RushClock =
   | { readonly kind: 'running'; readonly nextRollAt: string }
   | {
       readonly kind: 'paused';
-      readonly reason: RushPause;
-      readonly remainingMilliseconds: number;
+      readonly setAside: readonly PendingDecision[];
     };
 
 // @FollowsBlueprint domain-types-module

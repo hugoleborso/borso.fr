@@ -3,7 +3,12 @@ import { startSeven } from '../rules/blocker.core';
 import { makeMainPhase, withBuilding, withHand } from '../rules/game-fixture.test-utils';
 import { countVictoryPoints } from '../rules/victory.core';
 import { makeCitiesMain, withCities, withCitiesSeat } from './cities-fixture.test-utils';
-import { countCitiesPoints, countWallBonus, countWalls } from './city-points.core';
+import {
+  countCitiesPoints,
+  countMerchantPoints,
+  countWallBonus,
+  countWalls,
+} from './city-points.core';
 
 function makeWalledTable() {
   const built = withBuilding(
@@ -37,6 +42,16 @@ describe('countWallBonus', () => {
     expect(startSeven(withHand(walled, 0, { wood: 10 }), 0).pending).toEqual([
       { kind: 'discard', seat: 0, count: 5, cause: 'seven' },
     ]);
+  });
+});
+
+describe('countMerchantPoints', () => {
+  it('gives one point to the holder of the merchant alone', () => {
+    const held = withCities(makeCitiesMain(), { merchant: { tile: 6, seat: 1 } });
+    expect([countMerchantPoints(held, 0), countMerchantPoints(held, 1)]).toEqual([0, 1]);
+    expect([countCitiesPoints(held, 0), countCitiesPoints(held, 1)]).toEqual([0, 1]);
+    expect(countMerchantPoints(withCities(held, { merchant: null }), 0)).toBe(0);
+    expect(countMerchantPoints(makeMainPhase(), 0)).toBe(0);
   });
 });
 

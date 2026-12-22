@@ -1,6 +1,6 @@
 import type { Action } from '@domain/action.types';
 import { type HandCardCounts, RESOURCES, type Resource } from '@domain/board/board.types';
-import type { BotStyle } from '@domain/game-settings.types';
+import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
 import type { TradeAnswer, TradeOffer } from '@domain/game-state.types';
 import { BUILD_COSTS, type Purchase } from '@domain/rules/build-cost.core';
 import { countCards, readCount } from '@domain/rules/hand.core';
@@ -77,8 +77,17 @@ export function settleOwnOffers(view: SeatView): Action | null {
   );
 }
 
+function isOwingCards(view: SeatView, seat: SeatIndex): boolean {
+  return view.pending.some(
+    (decision) =>
+      (decision.kind === 'take-cards' && decision.from === seat) ||
+      (decision.kind === 'give-commodity' && decision.to === seat),
+  );
+}
+
 function canOffer(view: SeatView): boolean {
   const seat = readOwnSeat(view);
+  if (isOwingCards(view, seat)) return false;
   // Stryker disable next-line OptionalChaining: equivalent mutant, since a main phase always has a turn
   const isOwnTurn = view.phase === 'main' && view.turn?.seat === seat;
   return (isOwnTurn || view.phase === 'rush-live') && listOwnOffers(view).length === 0;

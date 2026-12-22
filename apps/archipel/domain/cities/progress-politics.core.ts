@@ -83,18 +83,22 @@ export function describeRemoveRoad(
   );
 }
 
-function refuseIntrigue(state: GameState, seat: SeatIndex, vertex: VertexId): Refusal | null {
+function refuseDisplaceDefender(
+  state: GameState,
+  seat: SeatIndex,
+  vertex: VertexId,
+): Refusal | null {
   const target = findDefender(state, vertex);
   if (target === null || target.seat === seat) return 'invalid-choice';
   return isVertexOnNetwork(state, seat, vertex) ? null : 'not-connected-to-network';
 }
 
-export function describeIntrigue(
+export function describeDisplaceDefender(
   state: GameState,
   seat: SeatIndex,
   vertex: VertexId,
 ): ProgressEffect {
-  return describeEffect(refuseIntrigue(state, seat, vertex), (current) => {
+  return describeEffect(refuseDisplaceDefender(state, seat, vertex), (current) => {
     const { defenders } = requireCities(current);
     const decisions = defenders
       .filter((defender) => defender.vertex === vertex)

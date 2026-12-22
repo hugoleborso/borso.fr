@@ -67,6 +67,7 @@ function dockProps(
 ): ComponentProps<typeof GameDock> {
   return {
     mode: 'log',
+    onCancelAim: null,
     pending: null,
     offer: null,
     proposer: { name: 'Hugo', body: '#2563eb', ink: '#fff' },

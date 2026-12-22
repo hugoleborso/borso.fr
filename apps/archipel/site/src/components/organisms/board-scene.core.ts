@@ -16,6 +16,7 @@ import {
   layOutBoard,
   type TileLayout,
 } from '@site/lib/board/board-layout.core';
+import { MARK } from '@site/lib/board/board-proportions.utils';
 import { selectOwnSeat } from '@site/lib/game-screen.core';
 import type { RefusedSpot } from '@site/lib/refused-spot.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
@@ -58,6 +59,11 @@ export interface PlacedBlocker {
   readonly size: number;
 }
 
+export interface PlacedMerchant {
+  readonly at: Point;
+  readonly paint: SeatPaint;
+}
+
 export interface PlacedTarget {
   readonly key: string;
   readonly target: BoardTarget;
@@ -96,6 +102,7 @@ export interface BoardScene {
   readonly defenders: readonly PlacedDefender[];
   readonly blocker: PlacedBlocker | null;
   readonly pirate: Point | null;
+  readonly merchant: PlacedMerchant | null;
   readonly targets: SortedTargets;
   readonly tappable: readonly PlacedTarget[];
   readonly movingFrom: Point | null;
@@ -193,6 +200,10 @@ export function placeBlocker(tile: TileLayout): PlacedBlocker {
     : { at: tile.centre, size: BLOCKER_ALONE_SIZE };
 }
 
+export function placeMerchant(tile: TileLayout): Point {
+  return { x: tile.centre.x - HEX_RADIUS * MARK.merchant.shift, y: tile.centre.y };
+}
+
 interface PlacedPlans {
   readonly plannedRoads: readonly PlacedOnEdge[];
   readonly plannedBuildings: readonly PlacedBuilding[];
@@ -244,6 +255,7 @@ export function composeBoardScene(request: SceneRequest): BoardScene {
     hints,
   );
   const pirateTile = view.sea?.pirate ?? null;
+  const merchant = view.cities?.merchant ?? null;
   const placeOnEdge = (occupant: {
     readonly edge: number;
     readonly seat: SeatIndex;
@@ -277,6 +289,13 @@ export function composeBoardScene(request: SceneRequest): BoardScene {
     })),
     blocker: placeBlocker(requireTileLayout(layout, view.blocker)),
     pirate: pirateTile === null ? null : requireTileLayout(layout, pirateTile).centre,
+    merchant:
+      merchant === null
+        ? null
+        : {
+            at: placeMerchant(requireTileLayout(layout, merchant.tile)),
+            paint: paintOf(merchant.seat),
+          },
     targets,
     tappable: [
       ...targets.vertexTargets,

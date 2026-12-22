@@ -5,6 +5,7 @@ import type { DicePair } from '../dice.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
 import { refuseCity, upgradeToCity } from '../rules/build.core';
+import { EVERY_DICE_PAIR, hasPair } from '../rules/dice.core';
 import { requireCities, updateCities } from './cities-access.core';
 import type { ImprovementTrack } from './cities.types';
 import { promote, refusePromote } from './defender.core';
@@ -21,8 +22,9 @@ const UNSWAPPABLE_TOKENS = new Set<NumberToken | null>([null, ...FIXED_TOKENS]);
 
 // @FollowsBlueprint core-decision-table-for-a-lifecycle
 export function describeChooseDice(state: GameState, dice: DicePair): ProgressEffect {
+  const isFree = requireCities(state).chosenDice === null;
   return describeEffect(
-    requireCities(state).chosenDice === null ? null : 'invalid-choice',
+    isFree && hasPair(state.decks.balancedDice ?? EVERY_DICE_PAIR, dice) ? null : 'invalid-choice',
     (current) => updateCities(current, () => ({ chosenDice: dice })),
   );
 }
@@ -34,10 +36,9 @@ function readSwappableToken(state: GameState, tile: TileId): NumberToken | null 
 }
 
 function refuseSwap(state: GameState, tiles: readonly [TileId, TileId]): Refusal | null {
-  const [first, second] = tiles;
-  if (first === second) return 'invalid-choice';
-  const tokens = tiles.map((tile) => readSwappableToken(state, tile));
-  return tokens.includes(null) ? 'spot-not-legal' : null;
+  const tokens = new Set(tiles.map((tile) => readSwappableToken(state, tile)));
+  if (tokens.has(null)) return 'spot-not-legal';
+  return tokens.size === 1 ? 'invalid-choice' : null;
 }
 
 function swapTokens(state: GameState, tiles: readonly [TileId, TileId]): GameState {

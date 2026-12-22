@@ -26,7 +26,12 @@
       "move-pirate": "Move the pirate here"
     },
     "startMove": "Move from here",
-    "skip": "Skip"
+    "skip": "Skip",
+    "oneMore": "Promote one more defender",
+    "second": {
+      "swap-number-tokens": "Swap with this number",
+      "free-promotions": "Promote this defender too"
+    }
   },
   "bot": {
     "level": {
@@ -177,12 +182,7 @@
     "cloth": "cloth",
     "coin": "coin"
   },
-  "pause": {
-    "seven": "Paused, a seven was rolled",
-    "knight": "Paused, a knight was played",
-    "defender": "Paused, a defender acts",
-    "roll-decisions": "Paused, decisions after the roll"
-  },
+  "pause": "Paused, a seven was rolled",
   "plan": {
     "tile": "{{build}}, to plan"
   },
@@ -207,7 +207,9 @@
     "roads_one": "{{count}} road left",
     "roads_other": "{{count}} roads left",
     "connected": "Connected",
-    "disconnected": "Disconnected"
+    "disconnected": "Disconnected",
+    "merchant_one": "Merchant, {{count}} point",
+    "merchant_other": "Merchant, {{count}} points"
   },
   "cardRefusal": {
     "none-held": "You have none.",

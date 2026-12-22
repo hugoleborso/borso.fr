@@ -1,7 +1,6 @@
 import { REFUSALS } from '@domain/action.types';
 import { COMMODITIES, RESOURCES } from '@domain/board/board.types';
 import { EVENT_DIE_FACES, IMPROVEMENT_TRACKS, PROGRESS_CARDS } from '@domain/cities/cities.types';
-import { RUSH_PAUSES } from '@domain/rush/rush.types';
 import { BOT_LEVELS, BOT_STYLES, MODES, PLAYER_COLOURS } from '@domain/game-settings.types';
 import { DEVELOPMENT_CARDS } from '@domain/game-state.types';
 import type { Purchase } from '@domain/rules/build-cost.core';
@@ -22,7 +21,6 @@ import {
   selectEventDieLabelKey,
   selectLogFilterLabelKey,
   selectModeLabelKey,
-  selectPauseLabelKey,
   selectProgressHelpKey,
   selectProgressLabelKey,
   selectReactionLabelKey,
@@ -73,7 +71,6 @@ const SENTENCES: readonly LogSentence[] = [
   'choose-pillaged-city',
   'relocate-defender',
   'choose-aqueduct-resource',
-  'play-progress-card',
   'vote-done',
   'rush-rolled',
   'other',
@@ -118,7 +115,6 @@ describe('the label keys', () => {
     expect(isTranslated('game', EXPANSION_CORNERS.map(selectCornerLabelKey))).toBe(true);
     expect(isTranslated('game', [...RESOURCES, ...COMMODITIES].map(selectCardLabelKey))).toBe(true);
     expect(isTranslated('game', EVENT_DIE_FACES.map(selectEventDieLabelKey))).toBe(true);
-    expect(isTranslated('game', RUSH_PAUSES.map(selectPauseLabelKey))).toBe(true);
     expect(
       isTranslated('game', (['development', 'progress'] as const).map(selectStackLabelKey)),
     ).toBe(true);

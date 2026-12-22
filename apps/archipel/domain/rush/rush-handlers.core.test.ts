@@ -9,6 +9,7 @@ import { DEVELOPMENT_CARDS, type GameState } from '../game-state.types';
 import { reduceAll, reduceRecord } from '../reduce.core';
 import { HAND_CARDS, readCount } from '../rules/hand.core';
 import { listLegalActions } from '../rules/legal-actions.core';
+import { refusePlay } from '../rules/play.core';
 import { selectSetupSeat } from '../rules/setup.core';
 import { countVictoryPoints } from '../rules/victory.core';
 import {
@@ -22,12 +23,14 @@ import {
   withHand,
   withRoads,
 } from '../rules/game-fixture.test-utils';
-import { prepareRushAction } from './rush-handlers.core';
+import { isRushRunning } from './rush-clock.core';
+import { prepareRushAction, prepareRushSeatAction } from './rush-handlers.core';
 import {
   actAt,
   makeRecordAt,
   makeRushGame,
   refusalAt,
+  RUSH_CLOCK,
   rollAt,
   secondsLater,
 } from './rush-fixture.test-utils';
@@ -188,30 +191,90 @@ describe('development cards in a rush', () => {
     expect(refusalAt(rollAt(played, [2, 3], secondsLater(30)), 3, card)).toBeNull();
   });
 
-  it('pauses the clock for a knight and resumes it with the time that was left', () => {
-    const holding = withDevelopmentCards(makeRushGame(), 3, { knight: 1 });
+  it('leaves the clock running for a knight, whose seat moves the blocker before its next action', () => {
+    const holding = withHand(withDevelopmentCards(makeRushGame(), 3, { knight: 1 }), 0, {
+      wood: 4,
+    });
+    const clock = holding.rush?.clock;
     const knighted = actAt(holding, 3, KNIGHT, secondsLater(10));
-    expect([knighted.phase, knighted.rush?.clock, knighted.deadlines, knighted.pending]).toEqual([
-      'rush-paused',
-      { kind: 'paused', reason: 'knight', remainingMilliseconds: 20_000 },
-      [],
+    expect([knighted.phase, knighted.rush?.clock, knighted.pending, knighted.turn]).toEqual([
+      'rush-live',
+      clock,
       [{ kind: 'move-blocker', seat: 3, blockers: ['blocker'] }],
+      null,
     ]);
-    expect(refusalAt(withHand(knighted, 0, ROAD_COST), 0, { type: 'buy-development-card' })).toBe(
-      'wrong-phase',
-    );
-    const resumed = actAt(
+    const trade = { type: 'trade-with-bank', give: { wood: 4 }, receive: { ore: 1 } } as const;
+    expect(actAt(knighted, 0, trade).seats[0]?.hand).toEqual({ ore: 1 });
+    expect([
+      refusalAt(withHand(knighted, 3, DEVELOPMENT_CARD_COST), 3, { type: 'buy-development-card' }),
+      refusalAt(knighted, 3, { type: 'vote-done' }),
+      refusalAt(knighted, 0, { type: 'vote-done' }),
+      refusalAt(knighted, 0, { type: 'move-blocker', blocker: 'blocker', tile: WOOD_TEN }),
+    ]).toEqual(['wrong-phase', 'wrong-phase', null, 'wrong-phase']);
+    const moved = actAt(
       knighted,
       3,
       { type: 'move-blocker', blocker: 'blocker', tile: WOOD_TEN },
       secondsLater(15),
     );
     expect([
-      resumed.phase,
-      resumed.blocker,
-      resumed.rush?.clock,
-      resumed.rush?.nextBlockerMover,
-    ]).toEqual(['rush-live', WOOD_TEN, { kind: 'running', nextRollAt: secondsLater(35) }, 0]);
+      moved.phase,
+      moved.blocker,
+      moved.pending,
+      moved.rush?.clock,
+      moved.rush?.nextBlockerMover,
+    ]).toEqual(['rush-live', WOOD_TEN, [], clock, 0]);
+  });
+
+  it('settles a decision left without an answer after the delay of an absent seat, counted once', () => {
+    const holding = withDevelopmentCards(makeRushGame(), 3, { knight: 1 });
+    const roll = { kind: 'rush-roll', at: secondsLater(RUSH_CLOCK) } as const;
+    const knighted = actAt(holding, 3, KNIGHT, secondsLater(10));
+    const delay = { kind: 'turn-timer', seat: 3, at: secondsLater(40) } as const;
+    expect(knighted.deadlines).toEqual([roll, delay]);
+    const voted = actAt(knighted, 0, { type: 'vote-done' }, secondsLater(12));
+    expect(voted.deadlines).toEqual([roll, delay]);
+    const offered = actAt(
+      withHand(knighted, 0, { wood: 1 }),
+      0,
+      { type: 'offer-trade', give: { wood: 1 }, receive: { ore: 1 }, recipients: [1] },
+      secondsLater(14),
+    );
+    expect(offered.deadlines).toEqual([roll, delay]);
+    const rolled = rollAt(knighted, [2, 3], secondsLater(RUSH_CLOCK));
+    expect(rolled.deadlines).toEqual([
+      delay,
+      { kind: 'rush-roll', at: secondsLater(2 * RUSH_CLOCK) },
+    ]);
+    const moved = actAt(
+      rolled,
+      3,
+      { type: 'move-blocker', blocker: 'blocker', tile: WOOD_TEN },
+      secondsLater(35),
+    );
+    expect(moved.deadlines).toEqual([{ kind: 'rush-roll', at: secondsLater(2 * RUSH_CLOCK) }]);
+  });
+
+  it('gives each step of one decision a whole delay', () => {
+    const holding = withHand(
+      withBuilding(
+        withDevelopmentCards(makeRushGame(), 3, { knight: 1 }),
+        1,
+        BRICK_CORNER_OF_SEAT_1,
+      ),
+      1,
+      { wood: 1 },
+    );
+    const moved = actAt(
+      actAt(holding, 3, KNIGHT, secondsLater(10)),
+      3,
+      { type: 'move-blocker', blocker: 'blocker', tile: BRICK_EIGHT },
+      secondsLater(20),
+    );
+    expect([moved.pending, moved.deadlines.at(-1)]).toEqual([
+      [{ kind: 'steal', seat: 3, victims: [1] }],
+      { kind: 'turn-timer', seat: 3, at: secondsLater(50) },
+    ]);
   });
 
   it('crowns a knight that brings the largest army, with no blocker move left to wait for', () => {
@@ -229,23 +292,33 @@ describe('development cards in a rush', () => {
     ]);
   });
 
-  it('resumes at once after a knight played once the roll was already due', () => {
-    const knighted = actAt(
+  it('leaves the hands as they are while no seat owes a card', () => {
+    const game = withHand(makeRushGame(), 0, { wood: 4 });
+    if (!isRushRunning(game)) throw new RangeError('The fixture runs a rush');
+    const shown: GameState[] = [];
+    prepareRushSeatAction(game, 0, { type: 'buy-development-card' }, (state) => {
+      shown.push(state);
+      return refusePlay('wrong-phase');
+    });
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.seats).toBe(game.seats);
+  });
+
+  it('lets two knights wait on their own seats, each answering its own', () => {
+    const holding = withDevelopmentCards(
       withDevelopmentCards(makeRushGame(), 3, { knight: 1 }),
-      3,
-      KNIGHT,
-      secondsLater(31),
+      1,
+      { knight: 1 },
     );
-    const resumed = actAt(
-      knighted,
-      3,
-      { type: 'move-blocker', blocker: 'blocker', tile: WOOD_TEN },
-      secondsLater(40),
-    );
-    expect([knighted.rush?.clock, resumed.deadlines]).toEqual([
-      { kind: 'paused', reason: 'knight', remainingMilliseconds: 0 },
-      [{ kind: 'rush-roll', at: secondsLater(40) }],
+    const both = actAt(actAt(holding, 3, KNIGHT), 1, KNIGHT);
+    expect(both.pending.map((decision) => decision.seat)).toEqual([3, 1]);
+    const first = actAt(both, 1, { type: 'move-blocker', blocker: 'blocker', tile: WOOD_TEN });
+    expect([first.phase, first.pending.map((decision) => decision.seat)]).toEqual([
+      'rush-live',
+      [3],
     ]);
+    const second = actAt(first, 3, { type: 'move-blocker', blocker: 'blocker', tile: BRICK_EIGHT });
+    expect([second.phase, second.blocker, second.pending]).toEqual(['rush-live', BRICK_EIGHT, []]);
   });
 });
 
@@ -295,6 +368,30 @@ describe('a seven in a rush', () => {
       { kind: 'running', nextRollAt: secondsLater(64) },
       [{ kind: 'rush-roll', at: secondsLater(64) }],
       1,
+    ]);
+  });
+
+  it('pauses while a knight waits, sets its move aside and gives it back once the seven is settled', () => {
+    const holding = withDevelopmentCards(makeRushGame(), 3, { knight: 1 });
+    const waiting = { kind: 'move-blocker', seat: 3, blockers: ['blocker'] } as const;
+    const seven = rollAt(actAt(holding, 3, KNIGHT, secondsLater(10)), [3, 4], secondsLater(30));
+    expect([seven.phase, seven.rush?.clock, seven.pending, seven.deadlines]).toEqual([
+      'rush-paused',
+      { kind: 'paused', setAside: [waiting] },
+      [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }],
+      [],
+    ]);
+    expect(refusalAt(seven, 1, { type: 'vote-done' })).toBe('wrong-phase');
+    const move = { type: 'move-blocker', blocker: 'blocker', tile: WOOD_TEN } as const;
+    expect(refusalAt(seven, 3, move)).toBe('nothing-to-decide');
+    const settled = actAt(seven, 0, move, secondsLater(35));
+    expect([settled.phase, settled.pending, settled.deadlines]).toEqual([
+      'rush-live',
+      [waiting],
+      [
+        { kind: 'rush-roll', at: secondsLater(65) },
+        { kind: 'turn-timer', seat: 3, at: secondsLater(65) },
+      ],
     ]);
   });
 

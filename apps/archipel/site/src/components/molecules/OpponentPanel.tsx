@@ -18,6 +18,7 @@ interface OpponentPanelProps {
 export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentPanelProps) {
   const paint = paintPlayerColour(panel.colour);
   const status = selectPanelStatusIcon(panel);
+  const hasMerchant = panel.merchantPoints > 0;
   return (
     <button
       type="button"
@@ -56,6 +57,9 @@ export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentP
         ) : null}
         {panel.hasLargestArmy ? (
           <GameIcon concept="award.largest-army" size={16} className="text-gold-deep" />
+        ) : null}
+        {hasMerchant ? (
+          <GameIcon concept="marker.merchant" size={16} className="text-gold-deep" />
         ) : null}
       </span>
     </button>

@@ -14,9 +14,17 @@ export function sumDice(dice: DicePair): number {
   return dice[0] + dice[1];
 }
 
+function findPair(deck: readonly DicePair[], dice: DicePair): number {
+  return deck.findIndex((pair) => pair[0] === dice[0] && pair[1] === dice[1]);
+}
+
+export function hasPair(deck: readonly DicePair[], dice: DicePair): boolean {
+  return findPair(deck, dice) !== -1;
+}
+
 // @FollowsBlueprint core-decision
 export function drawBalancedPair(deck: readonly DicePair[], dice: DicePair): readonly DicePair[] {
-  const index = deck.findIndex((pair) => pair[0] === dice[0] && pair[1] === dice[1]);
+  const index = findPair(deck, dice);
   if (index === -1)
     throw new IllegalStateError(`The balanced dice deck holds no ${dice.join('-')}`);
   const remaining = deck.toSpliced(index, 1);

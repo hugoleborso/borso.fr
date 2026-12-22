@@ -178,11 +178,14 @@ Lives in: `domain/game-state.types.ts`
 
 A choice the game waits for from one seat before it goes on, such as a
 discard after a 7, where the blocker goes, whom to steal from or which
-resource a gold field gives.
+resource a gold field gives. In a rush only the seat that owes it waits,
+except after a 7.
 
-Lives in: `domain/game-state.types.ts`
+Lives in: `domain/game-state.types.ts`, `domain/combinations/`
 
-- Code: `PendingDecision`
+Invariants: `domain/combinations/INVARIANTS.md`
+
+- Code: `PendingDecision`, `fitOwedDecisions`, `countOwedCards`
 
 ## View
 
@@ -560,7 +563,9 @@ Lives in: `domain/game-state.types.ts`
 ## Rush
 
 The real-time mode. Every seat acts at once, the dice roll on a clock or as
-soon as every active seat has voted done, and the clock pauses while a seat owes a decision: after a 7, a knight, a defender chase or displacement, a pillage, a gold choice or an aqueduct choice.
+soon as every active seat has voted done, and only a 7 pauses the clock. A
+seat that owes any other decision answers it before its next action, while the
+others play on.
 
 Lives in: `domain/rush/`
 

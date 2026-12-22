@@ -42,6 +42,7 @@ interface GameDockProps {
   readonly offered: readonly HandCard[];
   readonly skip: Action | null;
   readonly onSkip: (action: Action) => void;
+  readonly onCancelAim: (() => void) | null;
 }
 
 // @FollowsBlueprint organism-one-band-answering-the-moment
@@ -139,7 +140,7 @@ export function GameDock(props: GameDockProps) {
     );
   }
   const isRefusal = latest?.refusal != null;
-  const { skip } = props;
+  const { skip, onCancelAim } = props;
   return (
     <div className="flex shrink-0 gap-1">
       <button
@@ -172,6 +173,15 @@ export function GameDock(props: GameDockProps) {
           size="square"
           isDisabled={props.isSending}
           onPress={() => props.onSkip(skip)}
+        />
+      )}
+      {onCancelAim === null ? null : (
+        <IconButton
+          concept="marker.refuse"
+          label={t('cancel')}
+          tone="stop"
+          size="square"
+          onPress={onCancelAim}
         />
       )}
       <IconButton

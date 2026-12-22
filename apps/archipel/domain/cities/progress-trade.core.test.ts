@@ -31,7 +31,9 @@ function makeTable(): GameState {
 describe('the trade progress cards', () => {
   it('asks every other seat holding a commodity to give one, and refuses when none holds any', () => {
     const table = withHand(
-      withHand(hold(makeTable(), { 'forced-exchange': 1 }), 1, { coin: 1 }),
+      withHand(withHand(hold(makeTable(), { 'forced-exchange': 1 }), 0, { wool: 2 }), 1, {
+        coin: 1,
+      }),
       3,
       { paper: 2, wood: 1 },
     );
@@ -43,8 +45,25 @@ describe('the trade progress cards', () => {
         { kind: 'give-commodity', seat: 3, to: 0 },
       ],
     ]);
-    const empty = hold(makeTable(), { 'forced-exchange': 1 });
+    const empty = withHand(hold(makeTable(), { 'forced-exchange': 1 }), 0, { wool: 2 });
     expect(refusalOf(empty, 0, play({ kind: 'forced-exchange' }))).toBe('invalid-choice');
+  });
+
+  it('asks no more seats than the player has resources to give back, and refuses an exchange of nothing', () => {
+    const givers = withHand(
+      withHand(hold(makeTable(), { 'forced-exchange': 1 }), 1, { coin: 1 }),
+      3,
+      {
+        paper: 2,
+      },
+    );
+    const single = withHand(givers, 0, { ore: 1, cloth: 3 });
+    expect(act(single, 0, play({ kind: 'forced-exchange' })).pending).toEqual([
+      { kind: 'give-commodity', seat: 1, to: 0 },
+    ]);
+    expect(refusalOf(withHand(givers, 0, { cloth: 3 }), 0, play({ kind: 'forced-exchange' }))).toBe(
+      'invalid-choice',
+    );
   });
 
   it('takes up to two chosen cards from a seat with more public points than the player', () => {
@@ -82,6 +101,29 @@ describe('the trade progress cards', () => {
       false,
       true,
     ]);
+  });
+
+  it('refuses the merchant on the tile it already holds, and lets another seat take it over there', () => {
+    const table = withCities(hold(makeTable(), { 'place-merchant': 1 }), {
+      merchant: { tile: WOOD_TEN, seat: 0 },
+    });
+    const place = play({ kind: 'place-merchant', tile: WOOD_TEN });
+    expect(refusalOf(table, 0, place)).toBe('spot-not-legal');
+    expect(refusalOf(table, 0, play({ kind: 'place-merchant', tile: BRICK_EIGHT }))).toBeNull();
+    const taken = act(withCities(table, { merchant: { tile: WOOD_TEN, seat: 2 } }), 0, place);
+    expect(taken.cities?.merchant).toEqual({ tile: WOOD_TEN, seat: 0 });
+  });
+
+  it('refuses cheap trades for a card the seat already trades two for one', () => {
+    const table = withCities(hold(makeTable(), { 'cheap-trades': 2 }), {
+      merchant: { tile: WOOD_TEN, seat: 0 },
+    });
+    expect(refusalOf(table, 0, play({ kind: 'cheap-trades', card: 'wood' }))).toBe(
+      'invalid-choice',
+    );
+    const cheap = act(table, 0, play({ kind: 'cheap-trades', card: 'ore' }));
+    expect(refusalOf(cheap, 0, play({ kind: 'cheap-trades', card: 'ore' }))).toBe('invalid-choice');
+    expect(refusalOf(cheap, 0, play({ kind: 'cheap-trades', card: 'wool' }))).toBeNull();
   });
 
   it('trades the chosen card two for one until the turn ends', () => {

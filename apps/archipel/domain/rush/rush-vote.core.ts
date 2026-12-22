@@ -18,6 +18,7 @@ function haveAllHumansVoted(state: RushGame): boolean {
 
 export function prepareVoteDone(state: GameState, seat: SeatIndex): Play {
   if (!isRushRunning(state) || state.phase !== 'rush-live') return refusePlay('wrong-phase');
+  if (state.pending.some((decision) => decision.seat === seat)) return refusePlay('wrong-phase');
   if (state.rush.votedDone.includes(seat)) return refusePlay('already-voted');
   return acceptPlay((context) => {
     const voted: RushGame = {

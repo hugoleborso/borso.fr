@@ -1,8 +1,6 @@
 import type { TradeOffer } from '@domain/game-state.types';
-import type { RushPause } from '@domain/rush/rush.types';
 import { listRushVoters } from '@domain/rush/rush-vote.core';
 import type { SeatView } from '@domain/views/seat-view.types';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { type CornerAction, selectOwnSeat, type VoteTally } from './game-screen.core';
 
 // @FollowsBlueprint core-view-projection
@@ -12,15 +10,14 @@ export function countRushVotes(view: SeatView): VoteTally {
   return { votes: votes.length, voters: voters.length };
 }
 
-export function selectRushPause(view: SeatView): RushPause | null {
-  const clock = view.rush?.clock;
-  return clock?.kind === 'paused' ? clock.reason : null;
+export function isRushPaused(view: SeatView): boolean {
+  return view.rush?.clock.kind === 'paused';
 }
 
 export function selectRushCorner(view: SeatView): CornerAction | null {
   const { rush } = view;
   if (rush === null || view.phase === 'setup') return null;
-  if (selectRushPause(view) !== null) return { kind: 'paused' };
+  if (isRushPaused(view)) return { kind: 'paused' };
   const tally = countRushVotes(view);
   const vote = view.legalActions.find((action) => action.type === 'vote-done');
   if (vote !== undefined) return { kind: 'vote-done', action: vote, tally };
@@ -60,17 +57,6 @@ export function measureGameLength(view: SeatView): GameLength {
 
 export function formatTally(tally: VoteTally): string {
   return `${tally.votes}/${tally.voters}`;
-}
-
-const PAUSE_CONCEPTS: Readonly<Record<RushPause, IconConcept>> = {
-  seven: 'marker.blocker',
-  knight: 'development-card.knight',
-  defender: 'marker.defender',
-  'roll-decisions': 'ui.waiting',
-};
-
-export function selectPauseConcept(pause: RushPause): IconConcept {
-  return PAUSE_CONCEPTS[pause];
 }
 
 export function readCornerTally(corner: CornerAction): string | null {

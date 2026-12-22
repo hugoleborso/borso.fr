@@ -76,7 +76,7 @@ function stageProps(
     shownTypes: null,
     lastRoll: null,
     eventDie: null,
-    pause: null,
+    isPaused: false,
     blockerMover: null,
     corner: { kind: 'roll', action: { type: 'roll' } },
     clock: null,
@@ -156,22 +156,22 @@ describe('BoardStage', () => {
         {...stageProps({
           lastRoll: [3, 4],
           eventDie: 'barbarians',
-          pause: 'seven',
+          isPaused: true,
           corner: { kind: 'voted', tally: { votes: 1, voters: 3 } },
         })}
       />,
     );
     expect(findLabelled(translate('dice.event.barbarians'))).not.toBeNull();
-    expect(findLabelled(translate('pause.seven'))).not.toBeNull();
+    expect(findLabelled(translate('pause'))).not.toBeNull();
     expect(document.querySelector('[data-testid=corner-tally]')?.textContent).toBe('1/3');
     expect(document.querySelector('[data-testid=blocker-mover]')).toBeNull();
   });
 
   it('shows the colour of the seat that moves the blocker in the pause chip', () => {
     mount(
-      <BoardStage {...stageProps({ pause: 'seven', blockerMover: paintPlayerColour('blue') })} />,
+      <BoardStage {...stageProps({ isPaused: true, blockerMover: paintPlayerColour('blue') })} />,
     );
-    const mover = document.querySelector('[data-pause=seven] [data-testid=blocker-mover] span');
+    const mover = document.querySelector('[data-pause] [data-testid=blocker-mover] span');
     expect(mover?.getAttribute('style')).toContain('background-color');
   });
 

@@ -1,11 +1,19 @@
 import type { Action, Refusal } from '../action.types';
+import type { HandCardCounts } from '../board/board.types';
+import { fitOwedDecisions, countOwedCards } from '../combinations/owed-decision.core';
 import type { SeatIndex } from '../game-settings.types';
-import type { GameState } from '../game-state.types';
+import type { GameState, PendingDecision } from '../game-state.types';
+import { updateSeat } from '../rules/game-access.core';
+import { addCards, removeCards } from '../rules/hand.core';
 import { decidePlay, type Play, refusePlay } from '../rules/play.core';
-import { measureMillisecondsUntil, pauseRush, type RushGame, resumeRush } from './rush-clock.core';
+import {
+  dropDecisionDelay,
+  type RushGame,
+  resumeRush,
+  scheduleDecisionDelays,
+} from './rush-clock.core';
 import { settleRushVictory } from './rush-victory.core';
 import { prepareVoteDone } from './rush-vote.core';
-import type { RushPause } from './rush.types';
 
 export type PrepareSeatAction = (state: GameState, seat: SeatIndex, action: Action) => Play;
 
@@ -20,43 +28,111 @@ function refuseOutsideRush(action: Action): Refusal | null {
   return isCounter ? 'invalid-trade' : null;
 }
 
-function viewAsTurn(state: RushGame, seat: SeatIndex): GameState {
-  const isLive = state.rush.clock.kind === 'running';
-  return {
+function viewAsTurn(state: RushGame, seat: SeatIndex, phase: 'main' | 'awaiting-decisions') {
+  const { interval } = state.rush;
+  const asTurn: GameState = {
     ...state,
-    phase: isLive ? 'main' : 'awaiting-decisions',
-    turn: {
-      seat: isLive ? seat : state.rush.nextBlockerMover,
-      number: state.rush.interval,
-      hasRolled: true,
-      buildWindow: null,
-    },
+    phase,
+    turn: { seat, number: interval, hasRolled: true, buildWindow: null },
+  };
+  return asTurn;
+}
+
+interface HeldCards {
+  readonly seat: SeatIndex;
+  readonly cards: HandCardCounts;
+}
+
+interface SeatDeal {
+  readonly type: Action['type'];
+  readonly partner?: SeatIndex;
+}
+
+function listHeldCards(state: GameState, seat: SeatIndex, { partner }: SeatDeal): HeldCards[] {
+  return state.seats
+    .filter((current) => current.seat === seat || current.seat === partner)
+    .map((payer) => ({ seat: payer.seat, cards: countOwedCards(state, payer.seat) }))
+    .filter(({ cards }) => Object.keys(cards).length > 0);
+}
+
+function changeHands(
+  state: GameState,
+  held: readonly HeldCards[],
+  change: (hand: HandCardCounts, cards: HandCardCounts) => HandCardCounts,
+): GameState {
+  return held.reduce(
+    (changed, { seat, cards }) =>
+      updateSeat(changed, seat, (current) => ({ ...current, hand: change(current.hand, cards) })),
+    state,
+  );
+}
+
+interface LiveTable {
+  readonly shown: GameState;
+  readonly giveBackHeld: (applied: GameState) => GameState;
+  readonly before: readonly PendingDecision[];
+  readonly after: readonly PendingDecision[];
+}
+
+function openLiveTable(state: RushGame, seat: SeatIndex, action: Action): LiveTable {
+  const index = state.pending.findIndex((decision) => decision.seat === seat);
+  if (index !== -1) {
+    return {
+      shown: {
+        ...viewAsTurn(state, seat, 'awaiting-decisions'),
+        pending: state.pending.slice(index, index + 1),
+      },
+      giveBackHeld: (applied) => applied,
+      before: state.pending.slice(0, index),
+      after: state.pending.slice(index + 1),
+    };
+  }
+  const held = listHeldCards(state, seat, action);
+  return {
+    shown: changeHands({ ...viewAsTurn(state, seat, 'main'), pending: [] }, held, removeCards),
+    giveBackHeld: (applied) => changeHands(applied, held, addCards),
+    before: state.pending,
+    after: [],
   };
 }
 
-function selectSeatPause(action: Action): RushPause {
-  return action.type === 'play-development-card' ? 'knight' : 'defender';
+function prepareLiveAction(
+  state: RushGame,
+  seat: SeatIndex,
+  action: Action,
+  prepareInTurn: PrepareSeatAction,
+): Play {
+  const table = openLiveTable(state, seat, action);
+  const play = prepareInTurn(table.shown, seat, action);
+  return decidePlay(play.refusal, (context) => {
+    const applied = play.apply(context);
+    const settled = fitOwedDecisions({
+      ...table.giveBackHeld(applied),
+      phase: 'rush-live',
+      turn: null,
+      pending: [...table.before, ...applied.pending, ...table.after],
+    });
+    return scheduleDecisionDelays(dropDecisionDelay(settled, seat), context.at);
+  });
 }
 
-function returnToRush(
-  before: RushGame,
+function preparePausedAction(
+  state: RushGame,
+  setAside: readonly PendingDecision[],
+  seat: SeatIndex,
   action: Action,
-  applied: GameState,
-  occurredAt: string,
-): GameState {
-  const settled: RushGame = { ...applied, rush: before.rush, turn: null };
-  const clock = before.rush.clock;
-  const isLive = applied.phase === 'main';
-  if (clock.kind === 'running') {
-    return isLive
-      ? { ...settled, phase: 'rush-live' }
-      : pauseRush(
-          settled,
-          selectSeatPause(action),
-          measureMillisecondsUntil(clock.nextRollAt, occurredAt),
-        );
-  }
-  return isLive ? resumeRush(settled, clock, occurredAt) : { ...settled, phase: 'rush-paused' };
+  prepareInTurn: PrepareSeatAction,
+): Play {
+  const { nextBlockerMover } = state.rush;
+  const shown = viewAsTurn(state, nextBlockerMover, 'awaiting-decisions');
+  const play = prepareInTurn(shown, seat, action);
+  return decidePlay(play.refusal, (context) => {
+    const applied = play.apply(context);
+    const settled: RushGame = { ...applied, rush: state.rush, turn: null };
+    return applied.phase === 'main'
+      ? resumeRush(settled, setAside, context.at)
+      : { ...settled, phase: 'rush-paused' };
+  });
 }
 
 export function prepareRushSeatAction(
@@ -68,8 +144,10 @@ export function prepareRushSeatAction(
   if (action.type === 'vote-done') return prepareRushAction(state, seat);
   const refusal = refuseOutsideRush(action);
   if (refusal !== null) return refusePlay(refusal);
-  const play = prepareInTurn(viewAsTurn(state, seat), seat, action);
-  return decidePlay(play.refusal, (context) =>
-    settleRushVictory(returnToRush(state, action, play.apply(context), context.at), seat),
-  );
+  const { clock } = state.rush;
+  const play =
+    clock.kind === 'running'
+      ? prepareLiveAction(state, seat, action, prepareInTurn)
+      : preparePausedAction(state, clock.setAside, seat, action, prepareInTurn);
+  return decidePlay(play.refusal, (context) => settleRushVictory(play.apply(context), seat));
 }

@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import type { DicePair } from '../dice.types';
 import { IllegalStateError } from '../illegal-state.core';
-import { BLOCKER_TOTAL, drawBalancedPair, EVERY_DICE_PAIR, sumDice } from './dice.core';
+import { BLOCKER_TOTAL, drawBalancedPair, EVERY_DICE_PAIR, hasPair, sumDice } from './dice.core';
+
+function isHeld(dice: DicePair): boolean {
+  return hasPair(
+    [
+      [2, 1],
+      [3, 4],
+    ],
+    dice,
+  );
+}
 
 // @FollowsBlueprint test-pure-unit
 describe('dice', () => {
@@ -41,6 +52,11 @@ describe('dice', () => {
         [2, 1],
       ),
     ).toEqual([[2, 3]]);
+  });
+
+  it('say whether the balanced deck still holds a pair, in the order of its two dice', () => {
+    expect([isHeld([2, 1]), isHeld([3, 4])]).toEqual([true, true]);
+    expect([isHeld([1, 2]), isHeld([2, 4]), isHeld([3, 1])]).toEqual([false, false, false]);
   });
 
   it('shuffle a fresh balanced deck in once the last pair is drawn', () => {

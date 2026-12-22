@@ -26,7 +26,11 @@ function makeBusyTurn(): GameState {
   const main = makeCitiesMain(0);
   const roads = withRoads(main, 0, listPathEdges(main, [0, 1, 2, 14, 15, 16]));
   const built = withBuilding(withBuilding(roads, 0, 0, 'city'), 1, 30);
-  const rich = withHand(built, 0, { brick: 2, wool: 3, ore: 3, wheat: 2, paper: 1, coin: 2 });
+  const rich = withHand(
+    withHand(built, 0, { brick: 2, wool: 3, ore: 3, wheat: 2, paper: 1, coin: 2 }),
+    1,
+    { brick: 1, cloth: 1 },
+  );
   const holding = withCitiesSeat(rich, 0, {
     progressCards: {
       'double-wheat': 1,

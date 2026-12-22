@@ -58,7 +58,7 @@ function settleRoll(state: GameState): GameState {
   return state.pending.length === 0 ? continueCitiesRoll(state) : state;
 }
 
-function selectReturnedCards(hand: HandCardCounts): HandCardCounts {
+export function selectReturnedCards(hand: HandCardCounts): HandCardCounts {
   const most = Math.max(...RESOURCES.map((resource) => readCount(hand, resource)));
   return RESOURCES.filter((resource) => most > 0 && readCount(hand, resource) === most)
     .slice(0, 1)
@@ -135,7 +135,7 @@ export function prepareTakeProgressCard(
   });
 }
 
-function canPlaceDeserter(state: GameState, seat: SeatIndex, level: DefenderLevel): boolean {
+export function canPlaceDeserter(state: GameState, seat: SeatIndex, level: DefenderLevel): boolean {
   const hasSpareDefender = countDefenders(state, seat, level) < DEFENDERS_PER_LEVEL;
   return (
     hasSpareDefender &&

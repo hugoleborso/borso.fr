@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Action } from '../action.types';
 import type { TileFace } from '../board/board.types';
+import type { DicePair } from '../dice.types';
 import type { GameState } from '../game-state.types';
 import { act, refusalOf, withBuilding, withHand } from '../rules/game-fixture.test-utils';
+import { listLegalActions } from '../rules/legal-actions.core';
 import {
   makeCitiesMain,
   makeCitiesRollPhase,
@@ -33,6 +35,10 @@ function readToken(state: GameState, tile: number): number | null {
   return face?.kind === 'revealed' ? face.numberToken : null;
 }
 
+function chooseDice(dice: DicePair): Action {
+  return play({ kind: 'choose-dice', dice });
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('the science progress cards', () => {
   it('fixes the dice of the coming roll before the roll, and refuses a second pair', () => {
@@ -47,6 +53,64 @@ describe('the science progress cards', () => {
     expect([rolled.diceHistory.at(-1)?.dice, rolled.cities?.chosenDice]).toEqual([[5, 3], null]);
     const main = hold(makeCitiesMain(0), { 'choose-dice': 1 });
     expect(refusalOf(main, 0, play({ kind: 'choose-dice', dice: [1, 1] }))).toBe('wrong-phase');
+  });
+
+  it('refuses with balanced dice a pair the deck no longer holds, so the coming roll always applies', () => {
+    const rolling = hold(makeCitiesRollPhase(0), { 'choose-dice': 1 });
+    const balanced: GameState = {
+      ...rolling,
+      decks: {
+        ...rolling.decks,
+        balancedDice: [
+          [3, 5],
+          [5, 1],
+          [2, 2],
+        ],
+      },
+    };
+    expect([
+      refusalOf(balanced, 0, chooseDice([5, 3])),
+      refusalOf(balanced, 0, chooseDice([5, 2])),
+    ]).toEqual(['invalid-choice', 'invalid-choice']);
+    expect(
+      listLegalActions(balanced, 0).flatMap((action) =>
+        action.type === 'play-progress-card' && action.card.kind === 'choose-dice'
+          ? [action.card.dice]
+          : [],
+      ),
+    ).toEqual([
+      [2, 2],
+      [3, 5],
+      [5, 1],
+    ]);
+    const rolled = act(
+      act(balanced, 0, chooseDice([2, 2])),
+      0,
+      { type: 'roll' },
+      { eventDie: 'barbarians' },
+    );
+    expect([rolled.diceHistory.at(-1)?.dice, rolled.decks.balancedDice]).toEqual([
+      [2, 2],
+      [
+        [3, 5],
+        [5, 1],
+      ],
+    ]);
+  });
+
+  it('refuses to swap two tiles that show the same number', () => {
+    const holder = hold(makeCitiesMain(0), { 'swap-number-tokens': 1 });
+    const twin = holder.board.tiles.find(
+      (tile) => tile.id !== WOOD_TEN && readToken(holder, tile.id) === 10,
+    );
+    expect(
+      refusalOf(
+        holder,
+        0,
+        play({ kind: 'swap-number-tokens', tiles: [WOOD_TEN, twin?.id ?? WOOD_TEN] }),
+      ),
+    ).toBe('invalid-choice');
+    expect(twin).toBeDefined();
   });
 
   it('swaps two number tokens that are neither a red number nor a two or a twelve', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { requireVertex } from '../board/board-graph.core';
 import type { GameState } from '../game-state.types';
 import {
   act,
@@ -6,6 +7,7 @@ import {
   refusalOf,
   withBuilding,
   withHand,
+  withRoads,
 } from '../rules/game-fixture.test-utils';
 import { STARTING_SUPPLY } from '../rules/initial-state.core';
 import {
@@ -48,6 +50,54 @@ describe('preparePlayProgressCard', () => {
     const lastRoad = changeSeat(holder, 0, { supply: { ...STARTING_SUPPLY, roads: 1 } });
     const one = act(lastRoad, 0, { type: 'play-progress-card', card: { kind: 'free-roads' } });
     expect(one.seats[0]?.freeRoads).toBe(1);
+  });
+
+  it('refuses the free roads a seat could not lay', () => {
+    const holder = makeHolder({ 'free-roads': 1 });
+    const roads = { type: 'play-progress-card', card: { kind: 'free-roads' } } as const;
+    const refuse = (change: Parameters<typeof changeSeat>[2]) =>
+      refusalOf(changeSeat(holder, 0, change), 0, roads);
+    expect([
+      refuse({ supply: { ...STARTING_SUPPLY, roads: 0 } }),
+      refuse({ freeRoads: 2 }),
+      refuse({ freeRoads: 1, supply: { ...STARTING_SUPPLY, roads: 1 } }),
+      refuse({ freeRoads: 1 }),
+    ]).toEqual(['no-pieces-left', 'no-pieces-left', 'no-pieces-left', null]);
+    expect(refusalOf({ ...holder, buildings: [] }, 0, roads)).toBe('spot-not-legal');
+    const [first = -1, ...others] = requireVertex(holder.board, 1).edges;
+    const closed = withRoads(holder, 1, others);
+    expect(refusalOf(closed, 0, roads)).toBeNull();
+    expect(refusalOf(withRoads(closed, 1, [first]), 0, roads)).toBe('spot-not-legal');
+  });
+
+  it('refuses a levy of a card no other seat holds', () => {
+    const holder = withHand(makeHolder({ 'resource-levy': 1, 'commodity-levy': 1 }), 0, {
+      ore: 2,
+      coin: 1,
+    });
+    expect([
+      refusalOf(holder, 0, {
+        type: 'play-progress-card',
+        card: { kind: 'resource-levy', resource: 'ore' },
+      }),
+      refusalOf(holder, 0, {
+        type: 'play-progress-card',
+        card: { kind: 'commodity-levy', commodity: 'coin' },
+      }),
+    ]).toEqual(['invalid-choice', 'invalid-choice']);
+  });
+
+  it('refuses to activate defenders when the seat has none left idle', () => {
+    const holder = withDefenders(makeHolder({ 'activate-all-defenders': 1 }), [
+      makeDefender(0, 2, { isActive: true }),
+      makeDefender(1, 30),
+    ]);
+    expect(
+      refusalOf(holder, 0, {
+        type: 'play-progress-card',
+        card: { kind: 'activate-all-defenders' },
+      }),
+    ).toBe('invalid-choice');
   });
 
   it('walls an own city for free, under the rules of a bought wall', () => {

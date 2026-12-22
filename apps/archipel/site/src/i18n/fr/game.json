@@ -26,7 +26,12 @@
       "move-pirate": "Déplacer le pirate ici"
     },
     "startMove": "Déplacer depuis ici",
-    "skip": "Passer"
+    "skip": "Passer",
+    "oneMore": "Promouvoir un défenseur de plus",
+    "second": {
+      "swap-number-tokens": "Échanger avec ce numéro",
+      "free-promotions": "Promouvoir aussi ce défenseur"
+    }
   },
   "bot": {
     "level": {
@@ -177,12 +182,7 @@
     "cloth": "tissu",
     "coin": "monnaie"
   },
-  "pause": {
-    "seven": "En pause, un sept est sorti",
-    "knight": "En pause, un chevalier a été joué",
-    "defender": "En pause, un défenseur agit",
-    "roll-decisions": "En pause, décisions après le lancer"
-  },
+  "pause": "En pause, un sept est sorti",
   "plan": {
     "tile": "{{build}}, à préparer"
   },
@@ -207,7 +207,9 @@
     "roads_one": "{{count}} route en réserve",
     "roads_other": "{{count}} routes en réserve",
     "connected": "Connecté",
-    "disconnected": "Déconnecté"
+    "disconnected": "Déconnecté",
+    "merchant_one": "Marchand, {{count}} point",
+    "merchant_other": "Marchand, {{count}} points"
   },
   "cardRefusal": {
     "none-held": "Tu n’en as pas.",

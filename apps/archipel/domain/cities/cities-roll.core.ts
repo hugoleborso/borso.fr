@@ -36,42 +36,45 @@ function offerAqueduct(before: GameState, after: GameState): GameState {
     : { ...after, phase: 'awaiting-decisions', pending: [...after.pending, ...decisions] };
 }
 
-// @FollowsBlueprint core-decision-table-for-a-lifecycle
-export function continueCitiesRoll(state: GameState): GameState {
+export function finishCitiesRoll(state: GameState): GameState {
   const total = sumDice(requireAt(state.diceHistory, state.diceHistory.length - 1).dice);
   const ready: GameState = { ...state, phase: 'main' };
   if (total === BLOCKER_TOTAL) return startSeven(ready, requireTurn(state).seat);
   return offerAqueduct(ready, startGoldChoices(produceResources(ready, total), total));
 }
 
+// @FollowsBlueprint core-decision-table-for-a-lifecycle
+export function continueCitiesRoll(state: GameState): GameState {
+  return state.rush === null ? finishCitiesRoll(state) : state;
+}
+
 export function readRolledDice(state: GameState, context: PlayContext): DicePair {
   return state.cities?.chosenDice ?? requireOutcome(context, 'dice');
 }
 
-export function applyCitiesRoll(
-  state: GameState,
-  seat: SeatIndex,
-  context: PlayContext,
-): GameState {
+export function openCitiesRoll(state: GameState, seat: SeatIndex, context: PlayContext): GameState {
   const dice = readRolledDice(state, context);
   const face = requireOutcome(context, 'eventDie');
   const rolled = updateCities(recordRoll(state, seat, dice, face, context.revision), (cities) => ({
     chosenDice: null,
     defenders: cities.defenders.map((defender) => ({ ...defender, hasActedThisTurn: false })),
   }));
-  const evented =
-    face === 'barbarians'
-      ? advanceBarbarians(rolled)
-      : drawProgressCards(
-          rolled,
-          face,
-          readRedDie(dice),
-          requireOutcome(context, 'progressCards'),
-          context.revision,
-        );
-  return evented.pending.length === 0
-    ? continueCitiesRoll(evented)
-    : { ...evented, phase: 'awaiting-decisions' };
+  return face === 'barbarians'
+    ? advanceBarbarians(rolled)
+    : drawProgressCards(
+        rolled,
+        face,
+        readRedDie(dice),
+        requireOutcome(context, 'progressCards'),
+        context.revision,
+      );
+}
+
+function applyCitiesRoll(state: GameState, seat: SeatIndex, context: PlayContext): GameState {
+  const opened = openCitiesRoll(state, seat, context);
+  return opened.pending.length === 0
+    ? finishCitiesRoll(opened)
+    : { ...opened, phase: 'awaiting-decisions' };
 }
 
 export function prepareCitiesRoll(state: GameState, seat: SeatIndex): Play {

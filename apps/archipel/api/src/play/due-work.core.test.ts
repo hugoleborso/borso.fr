@@ -273,6 +273,27 @@ describe('selectDueWork', () => {
     );
   });
 
+  it('has a bot settle the decision a rush seat left without an answer, then gives the seat back', () => {
+    const owed = { kind: 'choose-aqueduct-resource', seat: 1 } as const;
+    const rush: GameState = { ...makeRushGame(), pending: [owed] };
+    const delayed = withDeadlines([{ kind: 'turn-timer', seat: 1, at: EARLIER }], rush);
+    expect(selectDueWork(delayed, context())).toStrictEqual([
+      { kind: 'event', event: { type: 'seat-taken-over', seat: 1, reason: 'turn-timer' } },
+    ]);
+    const taken = controlledBy(delayed, 1, TIMED_OUT);
+    expect(selectDueWork(taken, context({ lastRecordAt: EARLIER }))).toStrictEqual([
+      { kind: 'bot', seat: 1 },
+    ]);
+    const settled = controlledBy(withDeadlines([], { ...rush, pending: [] }), 1, TIMED_OUT);
+    expect(selectDueWork(settled, context())).toStrictEqual([
+      { kind: 'event', event: { type: 'seat-resumed', seat: 1 } },
+    ]);
+    const other = { ...settled, pending: [{ ...owed, seat: 0 }] };
+    expect(selectDueWork(other, context())).toStrictEqual([
+      { kind: 'event', event: { type: 'seat-resumed', seat: 1 } },
+    ]);
+  });
+
   it('gives back a seat its turn timer took once the game no longer awaits it', () => {
     const timedOut = controlledBy(makeMainPhase(0), 1, TIMED_OUT);
     expect(selectDueWork(timedOut, context())).toStrictEqual([

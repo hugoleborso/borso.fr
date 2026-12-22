@@ -228,7 +228,7 @@ describe('projectLogEntry', () => {
       });
     }
     expect(describeAction({ type: 'play-progress-card', card: { kind: 'double-ore' } })).toEqual({
-      sentence: 'play-progress-card',
+      sentence: 'progress.double-ore',
       parts: [{ kind: 'icon', concept: 'progress-card.double-ore' }],
       filter: null,
     });

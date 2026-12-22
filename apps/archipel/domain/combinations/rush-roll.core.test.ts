@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { RandomOutcome } from '../action.types';
 import { readNumberToken } from '../board/coast.core';
 import { requireTile } from '../board/board-graph.core';
-import { makeDefender, withDefenders, withImprovement } from '../cities/cities-fixture.test-utils';
+import {
+  makeDefender,
+  withCitiesSeat,
+  withDefenders,
+  withImprovement,
+} from '../cities/cities-fixture.test-utils';
 import type { GameState } from '../game-state.types';
 import { IllegalStateError } from '../illegal-state.core';
 import { reduceAll } from '../reduce.core';
@@ -36,7 +41,6 @@ import {
 } from './combination-game.test-utils';
 import { prepareRushRoll } from './rush-roll.core';
 
-const FULL_CLOCK_MILLISECONDS = 30_000;
 const SETTLEMENT_COST = { wood: 1, brick: 1, wheat: 1, wool: 1 };
 
 function makeScholars(): GameState {
@@ -140,7 +144,7 @@ describe('a rush with the city expansion', () => {
     expect(() => clockRoll(scholars, { dice: [3, 1] })).toThrow(IllegalStateError);
   });
 
-  it('pauses the clock for the city the barbarians take, then produces and restarts it whole', () => {
+  it('produces at once while the seat the barbarians beat still owes its city, and the clock runs on', () => {
     const live = makeRushWith(['cities']);
     const spot = getProducingSpot(live, 'wheat');
     const near = withBuilding(live, 1, spot.vertex, 'city');
@@ -149,36 +153,68 @@ describe('a rush with the city expansion', () => {
       cities: near.cities === null ? null : { ...near.cities, barbarianPosition: 6 },
     };
     const attacked = clockRoll(besieged, { dice: getDiceFor(spot.total), eventDie: 'barbarians' });
+    const owed = { kind: 'choose-pillaged-city', seat: 1, cities: [spot.vertex] };
     expect([
       attacked.phase,
       attacked.rush?.clock,
       attacked.pending,
       attacked.seats[1]?.hand,
     ]).toEqual([
-      'rush-paused',
-      { kind: 'paused', reason: 'roll-decisions', remainingMilliseconds: FULL_CLOCK_MILLISECONDS },
-      [{ kind: 'choose-pillaged-city', seat: 1, cities: [spot.vertex] }],
-      {},
+      'rush-live',
+      { kind: 'running', nextRollAt: secondsLater(60) },
+      [owed],
+      { wheat: 2 },
     ]);
-    expect(refusalAt(attacked, 0, { type: 'improve-city', track: 'science' })).toBe('wrong-phase');
+    expect(refusalAt(attacked, 0, { type: 'improve-city', track: 'science' })).toBe(
+      'city-required',
+    );
     const chosen = actAt(
       attacked,
       1,
       { type: 'choose-pillaged-city', vertex: spot.vertex },
       secondsLater(40),
     );
-    expect([chosen.phase, chosen.rush?.clock, chosen.seats[1]?.hand]).toEqual([
-      'rush-live',
-      { kind: 'running', nextRollAt: secondsLater(70) },
-      { wheat: 1 },
-    ]);
+    expect([
+      chosen.phase,
+      chosen.rush?.clock,
+      chosen.pending,
+      chosen.seats[1]?.hand,
+      chosen.buildings.at(-1)?.kind,
+    ]).toEqual(['rush-live', attacked.rush?.clock, [], { wheat: 2 }, 'settlement']);
   });
 
-  it('pauses the clock for an aqueduct choice and restarts it whole once made', () => {
+  it('pauses only for the seven when the barbarians land on it, and asks for the city after', () => {
+    const live = makeRushWith(['cities']);
+    const spot = getProducingSpot(live, 'wheat');
+    const near = withBuilding(live, 1, spot.vertex, 'city');
+    const besieged: GameState = {
+      ...near,
+      cities: near.cities === null ? null : { ...near.cities, barbarianPosition: 6 },
+    };
+    const owed = { kind: 'choose-pillaged-city', seat: 1, cities: [spot.vertex] };
+    const seven = clockRoll(besieged, { dice: [3, 4], eventDie: 'barbarians' });
+    expect([seven.phase, seven.rush?.clock, seven.pending]).toEqual([
+      'rush-paused',
+      { kind: 'paused', setAside: [owed] },
+      [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }],
+    ]);
+    const away = getProducingSpot(live, 'ore');
+    const settled = actAt(
+      seven,
+      0,
+      { type: 'move-blocker', blocker: 'blocker', tile: away.tile },
+      secondsLater(35),
+    );
+    expect([settled.phase, settled.pending]).toEqual(['rush-live', [owed]]);
+  });
+
+  it('asks for an aqueduct resource without stopping the clock', () => {
     const scientist = withImprovement(makeRushWith(['cities']), 0, 'science', 3);
     const rolled = clockRoll(scientist, { dice: [6, 6], eventDie: 'trade', progressCards: [] });
-    expect([rolled.rush?.clock, rolled.pending]).toEqual([
-      { kind: 'paused', reason: 'roll-decisions', remainingMilliseconds: FULL_CLOCK_MILLISECONDS },
+    const running = { kind: 'running', nextRollAt: secondsLater(60) };
+    expect([rolled.phase, rolled.rush?.clock, rolled.pending]).toEqual([
+      'rush-live',
+      running,
       [{ kind: 'choose-aqueduct-resource', seat: 0 }],
     ]);
     const chosen = actAt(
@@ -189,9 +225,43 @@ describe('a rush with the city expansion', () => {
     );
     expect([chosen.phase, chosen.rush?.clock, chosen.seats[0]?.hand]).toEqual([
       'rush-live',
-      { kind: 'running', nextRollAt: secondsLater(65) },
+      running,
       { wood: 1 },
     ]);
+  });
+
+  it('never pauses for a progress card, whose victim alone waits', () => {
+    const live = makeRushWith(['cities']);
+    const holding = withHand(withCitiesSeat(live, 0, { progressCards: { sabotage: 1 } }), 1, {
+      wood: 4,
+      brick: 1,
+    });
+    const sabotaged = actAt(
+      holding,
+      0,
+      { type: 'play-progress-card', card: { kind: 'sabotage' } },
+      secondsLater(10),
+    );
+    expect([sabotaged.phase, sabotaged.rush?.clock, sabotaged.pending]).toEqual([
+      'rush-live',
+      live.rush.clock,
+      [{ kind: 'discard', seat: 1, count: 2, cause: 'sabotage' }],
+    ]);
+    expect(refusalAt(sabotaged, 2, { type: 'vote-done' })).toBeNull();
+    expect(
+      refusalAt(sabotaged, 1, {
+        type: 'trade-with-bank',
+        give: { wood: 4 },
+        receive: { ore: 1 },
+      }),
+    ).toBe('wrong-phase');
+    const discarded = actAt(sabotaged, 1, { type: 'discard', cards: { wood: 2 } });
+    expect([
+      discarded.phase,
+      discarded.blocker,
+      discarded.pending,
+      discarded.seats[1]?.hand,
+    ]).toEqual(['rush-live', live.blocker, [], { wood: 2, brick: 1 }]);
   });
 
   it('crowns a seat a clock roll takes to the target with a victory point card', () => {
@@ -213,15 +283,15 @@ describe('a rush with the city expansion', () => {
     ]);
   });
 
-  it('pauses for a defender chasing the blocker and resumes with the time that was left', () => {
+  it('leaves the clock running for a defender chasing the blocker', () => {
     const live = makeRushWith(['cities']);
     const [beside = 0] = listVerticesOfTile(live, live.blocker);
     const guarded = withDefenders(live, [makeDefender(0, beside, { isActive: true })]);
     const wheat = getProducingSpot(live, 'wheat');
     const chased = actAt(guarded, 0, { type: 'chase-blocker', defender: beside }, secondsLater(10));
     expect([chased.phase, chased.rush?.clock, chased.pending]).toEqual([
-      'rush-paused',
-      { kind: 'paused', reason: 'defender', remainingMilliseconds: 20_000 },
+      'rush-live',
+      live.rush.clock,
       [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }],
     ]);
     const moved = actAt(
@@ -230,10 +300,11 @@ describe('a rush with the city expansion', () => {
       { type: 'move-blocker', blocker: 'blocker', tile: wheat.tile },
       secondsLater(12),
     );
-    expect([moved.phase, moved.rush?.clock, moved.rush?.nextBlockerMover]).toEqual([
+    expect([moved.phase, moved.rush?.clock, moved.rush?.nextBlockerMover, moved.blocker]).toEqual([
       'rush-live',
-      { kind: 'running', nextRollAt: secondsLater(32) },
+      live.rush.clock,
       0,
+      wheat.tile,
     ]);
   });
 
@@ -259,32 +330,31 @@ describe('a rush with the city expansion', () => {
 });
 
 describe('a rush with the sea expansion', () => {
-  it('pauses the clock for a gold field choice, and the next roll waits for it', () => {
+  it('rolls on while a gold field choice waits, and keeps every choice a seat is owed', () => {
     const live = makeRushWith(['sea']);
     const [gold = 0] = listTilesOf(live, 'gold');
     const [corner = 0] = listVerticesOfTile(live, gold);
     const total = readNumberToken(requireTile(live.board, gold).face) ?? 0;
-    const rolled = clockRoll(withBuilding(live, 1, corner), { dice: getDiceFor(total) });
-    const decision = rolled.pending[0];
-    expect([rolled.phase, rolled.rush?.clock, decision?.kind, decision?.seat]).toEqual([
-      'rush-paused',
-      { kind: 'paused', reason: 'roll-decisions', remainingMilliseconds: FULL_CLOCK_MILLISECONDS },
-      'choose-gold',
-      1,
-    ]);
-    expect(prepareRushRoll(rolled, 1).refusal).toBe('wrong-phase');
-    const count = decision?.kind === 'choose-gold' ? decision.count : 0;
-    const chosen = actAt(
-      rolled,
-      1,
-      { type: 'choose-gold', resources: { ore: count } },
-      secondsLater(33),
-    );
-    expect([chosen.phase, chosen.rush?.clock, chosen.seats[1]?.hand]).toEqual([
+    const table = withBuilding(live, 1, corner);
+    const rolled = clockRoll(table, { dice: getDiceFor(total) });
+    const owed = rolled.pending[0];
+    const count = owed?.kind === 'choose-gold' ? owed.count : 0;
+    expect([rolled.phase, rolled.rush?.clock, rolled.pending]).toEqual([
       'rush-live',
-      { kind: 'running', nextRollAt: secondsLater(63) },
-      { ore: count },
+      { kind: 'running', nextRollAt: secondsLater(60) },
+      [{ kind: 'choose-gold', seat: 1, count }],
     ]);
+    const twice = clockRoll(rolled, { dice: getDiceFor(total) }, secondsLater(60));
+    expect(twice.pending).toEqual([owed, owed]);
+    const choose = { type: 'choose-gold', resources: { ore: count } } as const;
+    const chosen = actAt(twice, 1, choose, secondsLater(63));
+    expect([chosen.phase, chosen.rush?.clock, chosen.pending, chosen.seats[1]?.hand.ore]).toEqual([
+      'rush-live',
+      twice.rush?.clock,
+      [owed],
+      (twice.seats[1]?.hand.ore ?? 0) + count,
+    ]);
+    expect(actAt(chosen, 1, choose, secondsLater(64)).pending).toEqual([]);
   });
 
   it('moves a ship once between two rolls, and again after the next roll', () => {
@@ -341,10 +411,13 @@ describe('a rush with the sea expansion', () => {
   });
 });
 
-function listPauses(game: CombinationGame): string[] {
-  return game.seen.flatMap((state) =>
-    state.rush?.clock.kind === 'paused' ? [state.rush.clock.reason] : [],
-  );
+function expectPausedOnlyBySevens(game: CombinationGame): void {
+  const paused = game.seen.filter((state) => state.phase === 'rush-paused');
+  expect(paused.length).toBeGreaterThan(0);
+  paused.forEach((state) => {
+    const dice = state.diceHistory.at(-1)?.dice ?? [0, 0];
+    expect(dice[0] + dice[1]).toBe(7);
+  });
 }
 
 function listActionTypes(game: CombinationGame): string[] {
@@ -370,7 +443,7 @@ describe('a whole rush game with an expansion', () => {
     expect(listActionTypes(game)).toEqual(
       expect.arrayContaining(['place-ship', 'move-ship', 'choose-gold', 'rush-rolled']),
     );
-    expect(listPauses(game)).toContain('roll-decisions');
+    expectPausedOnlyBySevens(game);
   });
 
   it('plays a rush with the city expansion to a winner and replays it to the same state', () => {
@@ -386,7 +459,7 @@ describe('a whole rush game with an expansion', () => {
       true,
     );
     expect(listActionTypes(game)).toContain('choose-pillaged-city');
-    expect(listPauses(game)).toContain('roll-decisions');
+    expectPausedOnlyBySevens(game);
   });
 
   it('plays a rush with both expansions to a winner and replays it to the same state', () => {
@@ -404,6 +477,6 @@ describe('a whole rush game with an expansion', () => {
     expectWonAndReplayed(game);
     expect(listActionTypes(game)).toEqual(expect.arrayContaining(['place-ship', 'choose-gold']));
     expect(game.final.diceHistory.every((roll) => roll.eventDie !== null)).toBe(true);
-    expect(listPauses(game)).toContain('roll-decisions');
+    expectPausedOnlyBySevens(game);
   });
 });

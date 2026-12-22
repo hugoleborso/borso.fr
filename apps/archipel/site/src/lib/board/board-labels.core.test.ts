@@ -1,6 +1,14 @@
 import type { Action } from '@domain/action.types';
 import { describe, expect, it } from 'vitest';
-import { readChoiceConcept, readChoiceLabelKey, readTargetLabelKey } from './board-labels.core';
+import '@site/i18n/i18n.setup';
+import i18next from 'i18next';
+import {
+  PAIRED_PICKS,
+  readChoiceConcept,
+  readChoiceLabelKey,
+  readSecondStep,
+  readTargetLabelKey,
+} from './board-labels.core';
 import type { BoardTarget } from './board-targets.core';
 
 const PIRATE: Action = { type: 'move-blocker', blocker: 'pirate', tile: 4 };
@@ -56,5 +64,56 @@ describe('readChoiceConcept', () => {
       readChoiceConcept({ type: 'play-progress-card', card: { kind: 'blocker-sweep', tile: 2 } }),
     ).toBe('progress-card.blocker-sweep');
     expect(readChoiceConcept({ type: 'chase-blocker', defender: 3 })).toBe('action.chase-blocker');
+  });
+});
+
+describe('the second pick of a progress card', () => {
+  const swap: Action = {
+    type: 'play-progress-card',
+    card: { kind: 'swap-number-tokens', tiles: [6, 10] },
+  };
+  const promotions: Action = {
+    type: 'play-progress-card',
+    card: { kind: 'free-promotions', defenders: [1, 2] },
+  };
+
+  it('says what the second spot does, never that something moves', () => {
+    const labels = [swap, promotions].map((action) =>
+      readTargetLabelKey(makeTarget({ actions: [action], role: 'move-destination' })),
+    );
+    expect(labels).toEqual(['board.second.swap-number-tokens', 'board.second.free-promotions']);
+    const sweep: Action = {
+      type: 'play-progress-card',
+      card: { kind: 'blocker-sweep', tile: 2 },
+    };
+    expect(
+      [[sweep], []].map((actions) =>
+        readTargetLabelKey(makeTarget({ actions, role: 'move-destination' })),
+      ),
+    ).toEqual(['board.moveTo', 'board.moveTo']);
+  });
+
+  it('offers one more beside a card, and a move beside a defender', () => {
+    const activate: Action = { type: 'activate-defender', vertex: 1 };
+    expect(readSecondStep([promotions])).toEqual({
+      concept: 'ui.increase',
+      labelKey: 'board.oneMore',
+    });
+    expect(readSecondStep([activate])).toEqual({
+      concept: 'action.move-defender',
+      labelKey: 'board.startMove',
+    });
+    expect(readSecondStep([activate, promotions]).labelKey).toBe('board.oneMore');
+  });
+
+  it('has its words in both languages', () => {
+    const keys = [
+      'board.oneMore',
+      ...PAIRED_PICKS.map((paired) => `board.second.${paired}` as const),
+    ] as const;
+    const missing = ['fr', 'en'].flatMap((lng) =>
+      keys.filter((key) => !i18next.exists(key, { ns: 'game', lng })),
+    );
+    expect(missing).toEqual([]);
   });
 });

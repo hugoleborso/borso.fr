@@ -104,6 +104,12 @@ function drawRoll(state: GameState, draw: RandomDraw): RandomOutcome {
   };
 }
 
+function asRollerTurn(state: GameState): GameState {
+  if (state.rush === null) return state;
+  const seat = state.rush.nextBlockerMover;
+  return { ...state, turn: { seat, number: 0, hasRolled: true, buildWindow: null } };
+}
+
 function drawRevealedTiles(state: GameState, action: Action, draw: RandomDraw): RevealedTile[] {
   if (state.sea === null) return [];
   const start = state.sea.hiddenTiles;
@@ -203,7 +209,7 @@ export function makeRecord(
 
 function listAwaitedSeats(state: GameState): SeatIndex[] {
   const decision = state.pending[0];
-  if (decision !== undefined) return [decision.seat];
+  if (decision !== undefined && state.phase !== 'rush-live') return [decision.seat];
   const isTrading = state.phase === 'main' || state.phase === 'rush-live';
   const answering = state.trades.flatMap((offer) =>
     offer.recipients.filter((seat) => !offer.answers.some((entry) => entry.seat === seat)),
@@ -272,9 +278,7 @@ export function playBotGame(options: BotGameOptions): BotGame {
         state,
         { kind: 'clock' },
         { type: 'rush-rolled', interval },
-        {
-          dice: rollDice(state, outcomes),
-        },
+        drawRoll(asRollerTurn(state), outcomes),
       );
       state = apply(state, roll);
       records.push(roll);

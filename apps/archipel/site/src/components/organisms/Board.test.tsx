@@ -66,6 +66,10 @@ function press(label: string): void {
   });
 }
 
+function promote(...defenders: number[]): Action {
+  return { type: 'play-progress-card', card: { kind: 'free-promotions', defenders } };
+}
+
 // @FollowsBlueprint test-component-render
 describe('Board', () => {
   let container: HTMLDivElement;
@@ -216,6 +220,29 @@ describe('Board', () => {
     expect(onAction).toHaveBeenCalledWith(actions[1]);
   });
 
+  it('offers one more defender for the promotions of a card, then names the second as a promotion', () => {
+    const view = {
+      ...buildFixtureView('base', 'setup'),
+      harvestHints: [],
+      legalActions: [promote(1), promote(2), promote(1, 2), promote(2, 1)],
+    };
+    const { onAction } = render(view);
+    const activate = (label: string) => {
+      const target = [...document.querySelectorAll('svg [role=button]')].find(
+        (candidate) => candidate.getAttribute('aria-label') === label,
+      );
+      act(() => {
+        target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+    };
+    activate('Play the card here');
+    const more = document.querySelector('button[aria-label="Promote one more defender"]');
+    expect(more?.querySelector('[data-icon="ui.increase"]')).not.toBeNull();
+    press('Promote one more defender');
+    activate('Promote this defender too');
+    expect(onAction).toHaveBeenCalledWith(promote(1, 2));
+  });
+
   it('zooms with the wheel, pans with a drag that plays nothing, and forgets a cancelled touch', () => {
     const view = buildFixtureView('base', 'setup');
     const { onAction } = render(view);
@@ -254,8 +281,15 @@ describe('Board', () => {
       cities:
         citiesView.cities === null
           ? null
-          : { ...citiesView.cities, cityWalls: [city?.vertex ?? 0] },
+          : {
+              ...citiesView.cities,
+              cityWalls: [city?.vertex ?? 0],
+              merchant: { tile: 6, seat: 1 },
+            },
     });
+    expect(document.querySelectorAll('[data-merchant] [data-icon="marker.merchant"]')).toHaveLength(
+      1,
+    );
     expect(document.querySelectorAll('[data-defender]').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('[data-wall]')).toHaveLength(1);
   });

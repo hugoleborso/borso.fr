@@ -20,6 +20,7 @@ import { VertexTarget } from '@site/components/atoms/VertexTarget';
 import { BoardChoice } from '@site/components/molecules/BoardChoice';
 import { DefenderMark } from '@site/components/molecules/DefenderMark';
 import { HiddenTile } from '@site/components/molecules/HiddenTile';
+import { MerchantMark } from '@site/components/molecules/MerchantMark';
 import { PaintedTile } from '@site/components/molecules/PaintedTile';
 import { PirateMark } from '@site/components/molecules/PirateMark';
 import { PortCoin } from '@site/components/molecules/PortCoin';
@@ -37,7 +38,11 @@ import {
 } from '@site/lib/board/board-targets.core';
 import { averagePoints } from '@site/lib/board/board-geometry.core';
 import { steerTagsClear } from '@site/lib/board/port-tag-steering.core';
-import { readChoiceLabelKey, readTargetLabelKey } from '@site/lib/board/board-labels.core';
+import {
+  readChoiceLabelKey,
+  readSecondStep,
+  readTargetLabelKey,
+} from '@site/lib/board/board-labels.core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RefusedSpot } from '@site/lib/refused-spot.core';
@@ -110,6 +115,7 @@ export function Board({
     viewport === null
       ? scene.layout
       : steerTagsClear(scene.layout, measureControlKeepOuts(bounds, focus, viewport));
+  const secondStep = readSecondStep(choice?.actions ?? []);
   const labelOf = (target: BoardTarget) => t(readTargetLabelKey(target));
   return (
     <div className="bg-sea-frame border-frame-wood shadow-frame rounded-panel game-surface relative h-full w-full overflow-hidden border-4">
@@ -154,6 +160,11 @@ export function Board({
           </TargetButton>
         ))}
         <g filter={`url(#${KEYLINE_FILTER_ID})`}>
+          {[scene.merchant].flatMap((merchant) =>
+            merchant === null
+              ? []
+              : [<MerchantMark key="merchant" at={merchant.at} paint={merchant.paint} />],
+          )}
           {scene.roads.map((road) => (
             <RoadMark key={road.key} edge={road.edge} paint={road.paint} />
           ))}
@@ -250,7 +261,7 @@ export function Board({
           actions={choice.actions}
           canStartMove={choice.moveFrom !== null}
           labelOf={(action) => t(readChoiceLabelKey(action))}
-          moveLabel={t('board.startMove')}
+          secondStep={{ concept: secondStep.concept, label: t(secondStep.labelKey) }}
           cancelLabel={t('cancel')}
           onPick={handlers.act}
           onStartMove={() => {

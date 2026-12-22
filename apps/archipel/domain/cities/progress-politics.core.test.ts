@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Action } from '../action.types';
 import type { GameState } from '../game-state.types';
+import { listLegalActions } from '../rules/legal-actions.core';
 import {
   act,
   getEdgeBetween,
@@ -99,6 +100,14 @@ describe('the politics progress cards', () => {
     expect(displaced.pending).toEqual([
       { kind: 'relocate-defender', seat: 2, from: 2, level: 'strong' },
     ]);
+    expect(refusalOf(displaced, 2, { type: 'relocate-defender', to: 2 })).toBe('spot-not-legal');
+    const linked = withRoads(displaced, 2, listPathEdges(displaced, [2, 14, 15]));
+    expect(
+      listLegalActions(linked, 2).flatMap((action) =>
+        action.type === 'relocate-defender' ? [action.to] : [],
+      ),
+    ).not.toContain(2);
+    expect(refusalOf(linked, 2, { type: 'relocate-defender', to: 14 })).toBeNull();
     expect(
       [1, 30, 14].map((defender) =>
         refusalOf(table, 0, play({ kind: 'displace-defender', defender })),

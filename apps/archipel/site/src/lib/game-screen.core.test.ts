@@ -3,8 +3,6 @@ import type { RushState } from '@domain/rush/rush.types';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
 import {
-  selectRematchStep,
-  selectRematchToJoin,
   countBuildings,
   countOwnPanel,
   countOwnCards,
@@ -18,6 +16,7 @@ import {
   nameOfferParty,
   paintFrom,
   type PanelState,
+  isOwingDecision,
   projectPanels,
   rankSeats,
   readCornerAction,
@@ -120,20 +119,14 @@ describe('projectPanels in a rush', () => {
     ]);
   });
 
-  it('marks the seat that moves the blocker during a pause on a seven, and none otherwise', () => {
-    const paused = (reason: 'seven' | 'knight') =>
-      makeFixtureView({
-        rush: {
-          ...RUSH,
-          nextBlockerMover: 2,
-          clock: { kind: 'paused', reason, remainingMilliseconds: 1000 },
-        },
-      });
+  it('marks the seat that moves the blocker during the pause of a seven, and none otherwise', () => {
+    const paused = makeFixtureView({
+      rush: { ...RUSH, nextBlockerMover: 2, clock: { kind: 'paused', setAside: [] } },
+    });
     const movers = (view: ReturnType<typeof makeFixtureView>) =>
       projectPanels(makeFixtureCache({ view })).map((panel) => panel.isMovingBlocker);
-    expect(selectBlockerMover(paused('seven'))).toBe(2);
-    expect(movers(paused('seven'))).toEqual([false, false, true, false]);
-    expect(selectBlockerMover(paused('knight'))).toBeNull();
+    expect(selectBlockerMover(paused)).toBe(2);
+    expect(movers(paused)).toEqual([false, false, true, false]);
     expect(
       selectBlockerMover(makeFixtureView({ rush: { ...RUSH, nextBlockerMover: 2 } })),
     ).toBeNull();
@@ -367,6 +360,27 @@ describe('selectActiveDeadline', () => {
   });
 });
 
+describe('selectActiveDeadline in a rush', () => {
+  it('counts down to the roll, never to the delay of a seat that owes a decision', () => {
+    const delay = { kind: 'turn-timer', seat: 1, at: MOMENT } as const;
+    const roll = { kind: 'rush-roll', at: '2026-12-21T10:00:30.000Z' } as const;
+    expect(selectActiveDeadline(makeFixtureView({ rush: RUSH, deadlines: [delay, roll] }))).toBe(
+      roll.at,
+    );
+    expect(selectActiveDeadline(makeFixtureView({ rush: RUSH, deadlines: [delay] }))).toBeNull();
+    expect(selectActiveDeadline(makeFixtureView({ deadlines: [roll] }))).toBeNull();
+  });
+});
+
+describe('isOwingDecision', () => {
+  it('is true only for the viewer whose own decision is pending', () => {
+    const view = makeFixtureView({ pending: [{ kind: 'choose-aqueduct-resource', seat: 0 }] });
+    expect(isOwingDecision(view)).toBe(true);
+    expect(isOwingDecision({ ...view, viewer: { kind: 'seat', seat: 1 } })).toBe(false);
+    expect(isOwingDecision({ ...view, viewer: { kind: 'spectator' } })).toBe(false);
+  });
+});
+
 describe('listOfferedOfType', () => {
   it('keeps the legal actions of one type', () => {
     const view = makeFixtureView({
@@ -584,17 +598,6 @@ describe('seat-specific projections', () => {
   });
 });
 
-describe('selectRematchStep', () => {
-  it('lets the host start the rematch, makes the others wait, and lets everyone join it once it exists', () => {
-    expect(selectRematchStep(makeFixtureCache({}, 0))).toBe('start');
-    expect(selectRematchStep(makeFixtureCache({}, 1))).toBe('wait');
-    expect(selectRematchStep(makeFixtureCache({ rematchCode: 'QW3RT' }, 1))).toBe('join');
-    expect(
-      selectRematchStep(makeFixtureCache({ view: makeFixtureView({}, { kind: 'spectator' }) })),
-    ).toBe('none');
-  });
-});
-
 function paintSeat(seat: number): { body: string; ink: string } | null {
   return seat === 9 ? null : { body: `body-${seat}`, ink: `ink-${seat}` };
 }
@@ -633,12 +636,5 @@ describe('the props the game screen hands its parts', () => {
       points: countOwnPoints(cache.view),
       handCount: countOwnCards(cache.view),
     });
-  });
-});
-
-describe('selectRematchToJoin', () => {
-  it('joins the rematch only on the join step', () => {
-    expect(selectRematchToJoin('join', 'ABCDE')).toBe('ABCDE');
-    expect(selectRematchToJoin('start', 'ABCDE')).toBeNull();
   });
 });

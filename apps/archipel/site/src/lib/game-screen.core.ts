@@ -3,11 +3,13 @@ import type { DicePair } from '@domain/dice.types';
 import type { BotLevel, PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type {
   ClassicDecision,
+  Deadline,
   PendingDecision,
   SeatController,
   Supply,
   TradeOffer,
 } from '@domain/game-state.types';
+import { countMerchantPoints } from '@domain/cities/city-points.core';
 import { TAKEOVER_BOT_PROFILE } from '@domain/rules/deadline.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import type { GameCache } from './game-cache.core';
@@ -30,6 +32,7 @@ export interface PanelState {
   readonly answer: AnswerMark | null;
   readonly hasLongestRoad: boolean;
   readonly hasLargestArmy: boolean;
+  readonly merchantPoints: number;
   readonly isConnected: boolean;
   readonly isTakenOver: boolean;
   readonly hasVotedDone: boolean;
@@ -82,7 +85,7 @@ function selectOwnOffer(view: SeatView): TradeOffer | null {
   return view.trades.find((offer) => offer.from === own) ?? null;
 }
 
-function isAwaitedBy(pending: readonly PendingDecision[], seat: SeatIndex): boolean {
+function isAwaitedBy(pending: readonly PendingDecision[], seat: SeatIndex | null): boolean {
   return pending.some((decision) => 'seat' in decision && decision.seat === seat);
 }
 
@@ -90,10 +93,13 @@ function readTakeoverLevel(controller: SeatController): BotLevel | null {
   return controller.kind === 'taken-over' ? TAKEOVER_BOT_PROFILE.level : null;
 }
 
+export function isOwingDecision(view: SeatView): boolean {
+  return isAwaitedBy(view.pending, selectOwnSeat(view));
+}
+
 export function selectBlockerMover(view: SeatView): SeatIndex | null {
   const { rush } = view;
-  if (rush?.clock.kind !== 'paused' || rush.clock.reason !== 'seven') return null;
-  return rush.nextBlockerMover;
+  return rush?.clock.kind === 'paused' ? rush.nextBlockerMover : null;
 }
 
 export function projectPanels(cache: GameCache): PanelState[] {
@@ -122,6 +128,7 @@ export function projectPanels(cache: GameCache): PanelState[] {
           : null,
       hasLongestRoad: view.awards.longestRoad === seat.seat,
       hasLargestArmy: view.awards.largestArmy === seat.seat,
+      merchantPoints: countMerchantPoints(view, seat.seat),
       isConnected: cache.connectedSeats.includes(seat.seat) || entry?.kind === 'bot',
       isTakenOver: seat.controller.kind === 'taken-over',
       hasVotedDone: view.rush?.votedDone.includes(seat.seat) === true,
@@ -197,10 +204,15 @@ export function selectLastRoll(view: SeatView): DicePair | null {
   return view.diceHistory.at(-1)?.dice ?? null;
 }
 
-const CLOCK_DEADLINES: ReadonlySet<string> = new Set(['turn-timer', 'build-window', 'rush-roll']);
+const TURN_CLOCKS: ReadonlySet<Deadline['kind']> = new Set<Deadline['kind']>([
+  'turn-timer',
+  'build-window',
+]);
+const RUSH_CLOCKS: ReadonlySet<Deadline['kind']> = new Set<Deadline['kind']>(['rush-roll']);
 
 export function selectActiveDeadline(view: SeatView): string | null {
-  const deadline = view.deadlines.find((candidate) => CLOCK_DEADLINES.has(candidate.kind));
+  const clocks = view.rush === null ? TURN_CLOCKS : RUSH_CLOCKS;
+  const deadline = view.deadlines.find((candidate) => clocks.has(candidate.kind));
   return deadline?.at ?? null;
 }
 
@@ -300,15 +312,6 @@ export function selectPanelsPerRow(panelCount: number, isSpectating: boolean): n
     : PANELS_PER_ROW;
 }
 
-export type RematchStep = 'start' | 'wait' | 'join' | 'none';
-
-export function selectRematchStep(cache: GameCache): RematchStep {
-  const own = selectOwnSeat(cache.view);
-  if (own === null) return 'none';
-  if (cache.rematchCode !== null) return 'join';
-  return own === cache.hostSeat ? 'start' : 'wait';
-}
-
 export interface SeatColours {
   readonly body: string;
   readonly ink: string;
@@ -339,8 +342,4 @@ export function countOwnPanel(
 ): (PanelState & { readonly points: number; readonly handCount: number }) | null {
   if (ownPanel === null) return null;
   return { ...ownPanel, points: countOwnPoints(view), handCount: countOwnCards(view) };
-}
-
-export function selectRematchToJoin(step: RematchStep, rematchCode: string | null): string | null {
-  return step === 'join' ? rematchCode : null;
 }

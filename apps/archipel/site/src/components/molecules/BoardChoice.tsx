@@ -1,4 +1,5 @@
 import type { Action } from '@domain/action.types';
+import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { DismissLayer } from '@site/components/atoms/DismissLayer';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { readChoiceConcept } from '@site/lib/board/board-labels.core';
@@ -7,7 +8,7 @@ interface BoardChoiceProps {
   readonly actions: readonly Action[];
   readonly canStartMove: boolean;
   readonly labelOf: (action: Action) => string;
-  readonly moveLabel: string;
+  readonly secondStep: { readonly concept: IconConcept; readonly label: string };
   readonly cancelLabel: string;
   readonly onPick: (action: Action) => void;
   readonly onStartMove: () => void;
@@ -19,7 +20,7 @@ export function BoardChoice({
   actions,
   canStartMove,
   labelOf,
-  moveLabel,
+  secondStep,
   cancelLabel,
   onPick,
   onStartMove,
@@ -44,8 +45,8 @@ export function BoardChoice({
         ))}
         {canStartMove ? (
           <IconButton
-            concept="action.move-defender"
-            label={moveLabel}
+            concept={secondStep.concept}
+            label={secondStep.label}
             size="square"
             onPress={onStartMove}
           />

@@ -95,6 +95,8 @@ function refuseRelocate(
 ): Refusal | null {
   const decisionRefusal = refuseCitiesDecision(state, seat, 'relocate-defender');
   if (decisionRefusal !== null || destination === null) return decisionRefusal;
+  const { from } = requireCitiesDecision(state, seat, 'relocate-defender');
+  if (destination === from) return 'spot-not-legal';
   return refuseFreeSpot(state, seat, destination);
 }
 

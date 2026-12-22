@@ -72,6 +72,13 @@ describe('isPlanningTime', () => {
     expect(isPlanningTime(viewAs(WAITING, { phase: 'roll' }))).toBe(true);
   });
 
+  it('stops while the seat itself owes a decision, and goes on while another seat owes one', () => {
+    const owed = (seat: number) =>
+      viewAs(WAITING, { pending: [{ kind: 'choose-aqueduct-resource', seat }] });
+    expect(isPlanningTime(owed(WAITING))).toBe(false);
+    expect(isPlanningTime(owed(ACTIVE))).toBe(true);
+  });
+
   it('is never the own turn, the own build window, a rush, the setup or a spectator', () => {
     const turn = MIDGAME.turn;
     if (turn === null) throw new RangeError('The midgame fixture has a turn');

@@ -11,10 +11,9 @@ import {
   countBuildings,
   projectPanels,
   rankSeats,
-  type RematchStep,
   selectOwnSeat,
-  selectRematchStep,
 } from '@site/lib/game-screen.core';
+import { type RematchStep, selectRematchStep } from '@site/lib/rematch-step.core';
 import { navigateTo } from '@site/lib/navigation.store';
 import { measureGameLength } from '@site/lib/rush-screen.core';
 import { countMinutes } from '@site/lib/history/history-format.utils';

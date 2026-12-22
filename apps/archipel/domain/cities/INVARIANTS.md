@@ -53,6 +53,8 @@ Held by: `defender-moves.core.test.ts` › refuses a defender that is not ready 
 - A defender pushes off only a strictly weaker rival, whose owner then
   relocates it.
 Held by: `defender-moves.core.test.ts` › refuses an empty or own target, a target as strong and a target off the network
+- A defender pushed off never goes back to the vertex it was pushed from.
+Held by: `progress-politics.core.test.ts` › displaces an opponent defender on the player network, and its owner moves it
 
 ## Barbarians
 
@@ -64,7 +66,8 @@ Held by: `barbarian.core.test.ts` › gives each seat tied for the strongest def
 - When the island falls, each weakest seat with a city loses one city of its
   choice.
 Held by: `barbarian.core.test.ts` › makes the weakest seats with a city choose one to lose when the island falls
-- Production waits until every seat that lost the attack chose its city.
+- In a classic game, production waits until every seat that lost the attack
+  chose its city.
 Held by: `cities-roll.core.test.ts` › holds production back until the seats that lost the attack chose their city
 
 ## Event die
@@ -97,6 +100,9 @@ Held by: `cities-setup.core.test.ts` › deals every progress card of the three 
 - A card that asks other seats for something waits on each of them, and the
   turn resumes once the last one answers.
 Held by: `progress-effect.core.test.ts` › waits on the decisions a card raises, and resumes the turn once the last is answered
+- A forced exchange asks no more seats than its player has resources to give
+  back.
+Held by: `progress-trade.core.test.ts` › asks no more seats than the player has resources to give back, and refuses an exchange of nothing
 - A sabotage discard resumes the turn and never moves the robber.
 Held by: `progress-politics.core.test.ts` › makes every seat with as many points and two cards or more discard half its hand
 - Progress cards replace the development cards, whose deck starts empty.
@@ -107,7 +113,9 @@ Held by: `cities-setup.core.test.ts` › stocks the commodities, empties the dev
 - Each seat tied for the strongest defense picks a progress deck and draws its
   top card, while cards are left.
 Held by: `barbarian.core.test.ts` › gives each seat tied for the strongest defense a progress card of its chosen deck instead of a point
-- No seat is offered a reward when every deck is empty or nobody defends.
+- No seat is offered a reward when every deck is empty.
+Held by: `barbarian.core.test.ts` › rewards no one when the seats that tie find every progress deck empty
+- No seat is offered a reward when nobody defends.
 Held by: `barbarian.core.test.ts` › rewards no one when every seat ties with no defense on an island with no city
 - A reward card that takes a hand past four makes its seat put one card back
   before the roll goes on.
@@ -118,12 +126,17 @@ Held by: `progress-answers.core.test.ts` › asks a player over the hand limit t
 - Chosen dice are played before the roll, or during a rush interval, and the
   next roll uses them once.
 Held by: `progress-science.core.test.ts` › fixes the dice of the coming roll before the roll, and refuses a second pair
+- With balanced dice a seat chooses only a pair the deck still holds, so the
+  roll that uses it always applies.
+Held by: `progress-science.core.test.ts` › refuses with balanced dice a pair the deck no longer holds, so the coming roll always applies
 
 ## Merchant
 
 - The merchant goes on a resource tile beside an own building and trades that
   resource two for one.
 Held by: `progress-trade.core.test.ts` › places the merchant on a resource tile beside an own building, for a point and a cheap rate
+- A seat never places the merchant again on the tile it holds it on.
+Held by: `progress-trade.core.test.ts` › refuses the merchant on the tile it already holds, and lets another seat take it over there
 - The merchant holder scores one point.
 Held by: `city-points.core.test.ts` › gives one point to the seat holding the merchant, and none to the others
 - Cheap trades last until the turn ends.

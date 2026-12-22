@@ -8,18 +8,23 @@ and the test that holds each one. A `Held by` file name sits in this folder.
 - A rush with the city expansion rolls the event die on the clock and deals
   progress cards from the seat holding the blocker right, then clockwise.
 Held by: `rush-roll.core.test.ts` › deals progress cards from the seat holding the blocker right, and throws on any other order
-- In a rush, a decision a clock roll opens, such as a city the barbarians
-  take or an aqueduct, pauses the clock, which restarts whole once the last
-  one is made.
-Held by: `rush-roll.core.test.ts` › pauses the clock for the city the barbarians take, then produces and restarts it whole
-- In a rush, a gold field choice pauses the clock, and the next roll waits
-  for it.
-Held by: `rush-roll.core.test.ts` › pauses the clock for a gold field choice, and the next roll waits for it
+- In a rush, a city the barbarians take does not hold production back or stop
+  the clock. The city still stands when the roll pays.
+Held by: `rush-roll.core.test.ts` › produces at once while the seat the barbarians beat still owes its city, and the clock runs on
+- When the barbarians land on a seven in a rush, the seven is settled first and
+  the city is asked for after it.
+Held by: `rush-roll.core.test.ts` › pauses only for the seven when the barbarians land on it, and asks for the city after
+- In a rush, an aqueduct choice does not stop the clock.
+Held by: `rush-roll.core.test.ts` › asks for an aqueduct resource without stopping the clock
+- In a rush, a gold field choice does not stop the clock. The next roll comes,
+  and a seat keeps every choice it is owed.
+Held by: `rush-roll.core.test.ts` › rolls on while a gold field choice waits, and keeps every choice a seat is owed
+- In a rush, a progress card makes its victim alone wait.
+Held by: `rush-roll.core.test.ts` › never pauses for a progress card, whose victim alone waits
 - A clock roll that takes a seat to the target crowns it at once.
 Held by: `rush-roll.core.test.ts` › crowns a seat a clock roll takes to the target with a victory point card
-- A defender chasing the blocker in a rush pauses the clock, which resumes
-  with the time that was left.
-Held by: `rush-roll.core.test.ts` › pauses for a defender chasing the blocker and resumes with the time that was left
+- A defender chasing the blocker in a rush leaves the clock running.
+Held by: `rush-roll.core.test.ts` › leaves the clock running for a defender chasing the blocker
 - In a rush a defender acts once between two rolls.
 Held by: `rush-roll.core.test.ts` › lets a defender act once between two rolls
 - In a rush a ship moves once between two rolls.
@@ -48,3 +53,14 @@ Held by: `sea-with-cities.core.test.ts` › plays to a winner and replays to the
 - A rush with both expansions replays from its log to the same state, every
   decision but a discard has a legal answer, and no view shows a secret.
 Held by: `rush-roll.core.test.ts` › plays a rush with both expansions to a winner and replays it to the same state
+
+## Decision
+
+- In a rush, a decision nobody can answer any more is dropped, so no seat
+  waits on it.
+Held by: `owed-decision.core.test.ts` › drops only the decisions nobody can answer any more
+- In a rush, a seat whose cards another seat is owed keeps playing and spends
+  none of them.
+Held by: `owed-decision.core.test.ts` › keeps playing but spends none of its cards until the other seat took them
+- An offer accepted before a card is owed is not paid with that card.
+Held by: `owed-decision.core.test.ts` › is not paid with through an offer it accepted before

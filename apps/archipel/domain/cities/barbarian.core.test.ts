@@ -69,6 +69,15 @@ describe('advanceBarbarians', () => {
     ]);
   });
 
+  it('rewards no one when the seats that tie find every progress deck empty', () => {
+    const tied = withDefenders(makeLanding(), [
+      makeDefender(0, 2, { isActive: true, level: 'strong' }),
+      makeDefender(1, 31, { isActive: true, level: 'strong' }),
+    ]);
+    const empty = withCities(tied, { progressDecks: { science: {}, trade: {}, politics: {} } });
+    expect(advanceBarbarians(empty).pending).toEqual([]);
+  });
+
   it('rewards no one when every seat ties with no defense on an island with no city', () => {
     const empty = withCities(makeCitiesMain(), { barbarianPosition: 6 });
     expect(advanceBarbarians(empty).pending).toEqual([]);

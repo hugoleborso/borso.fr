@@ -4,7 +4,7 @@ import { JoinScreen } from '@site/components/organisms/JoinScreen';
 import { LobbyScreen } from '@site/components/organisms/LobbyScreen';
 import { VictoryScreen } from '@site/components/organisms/VictoryScreen';
 import { loadSeatToken, saveSeatToken } from '@site/lib/device-profile.store';
-import { type RematchStep, selectRematchToJoin } from '@site/lib/game-screen.core';
+import { type RematchStep, selectRematchToJoin } from '@site/lib/rematch-step.core';
 import { useLiveGame } from '@site/lib/live-game.hook';
 import { isInvitationShown } from '@site/lib/lobby-screen.core';
 import { navigateTo } from '@site/lib/navigation.store';

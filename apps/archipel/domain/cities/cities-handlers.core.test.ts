@@ -102,6 +102,20 @@ function selectByPriority(state: GameState, seat: SeatIndex, legal: readonly Act
   );
 }
 
+function drawReward(
+  state: GameState,
+  seat: SeatIndex,
+  action: Action,
+  draw: RandomDraw,
+): RandomOutcome | null {
+  if (action.type !== 'choose-progress-reward') return null;
+  const deck = state.cities?.progressDecks[action.track] ?? {};
+  const cards = PROGRESS_CARDS[action.track].flatMap((card: ProgressCardKind) =>
+    Array.from({ length: readCount(deck, card) }, () => card),
+  );
+  return { progressCards: [{ seat, card: pickFrom(cards, draw, 'double-wheat') }] };
+}
+
 function chooseDecision(state: GameState, draw: RandomDraw): Move | null {
   const decision = state.pending[0];
   if (decision === undefined) return null;
@@ -124,11 +138,8 @@ function chooseDecision(state: GameState, draw: RandomDraw): Move | null {
     };
   }
   const legal = listLegalActions(state, decision.seat);
-  return {
-    seat: decision.seat,
-    action: pickFrom(legal, draw, { type: 'end-turn' }),
-    outcome: null,
-  };
+  const action = pickFrom(legal, draw, { type: 'end-turn' });
+  return { seat: decision.seat, action, outcome: drawReward(state, decision.seat, action, draw) };
 }
 
 function chooseMove(state: GameState, draw: RandomDraw): Move {

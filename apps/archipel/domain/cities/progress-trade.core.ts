@@ -6,7 +6,8 @@ import type { SeatIndex } from '../game-settings.types';
 import type { GameState, PendingDecision } from '../game-state.types';
 import { listSeatsAfter, requireSeat } from '../rules/game-access.core';
 import { countCards, readCount } from '../rules/hand.core';
-import { updateCities, updateCitiesSeat } from './cities-access.core';
+import { CHEAP_TRADE_RATE, computeTradeRates } from '../rules/trade-rate.core';
+import { requireCities, updateCities, updateCitiesSeat } from './cities-access.core';
 import {
   describeEffect,
   listRicherSeats,
@@ -16,14 +17,21 @@ import {
 
 export const CARDS_TAKEN_FROM_LEADER = 2;
 
-function hasCommodity(state: GameState, seat: SeatIndex): boolean {
+export function hasCommodity(state: GameState, seat: SeatIndex): boolean {
   const { hand } = requireSeat(state, seat);
   return COMMODITIES.some((commodity) => readCount(hand, commodity) > 0);
 }
 
+function countResources(state: GameState, seat: SeatIndex): number {
+  const { hand } = requireSeat(state, seat);
+  return RESOURCES.reduce((total, resource) => total + readCount(hand, resource), 0);
+}
+
 // @FollowsBlueprint core-decision-table-for-a-lifecycle
 export function describeForcedExchange(state: GameState, seat: SeatIndex): ProgressEffect {
-  const givers = listSeatsAfter(state, seat).filter((other) => hasCommodity(state, other));
+  const givers = listSeatsAfter(state, seat)
+    .filter((other) => hasCommodity(state, other))
+    .slice(0, countResources(state, seat));
   return describeEffect(givers.length === 0 ? 'invalid-choice' : null, (current) =>
     raiseDecisions(
       current,
@@ -70,18 +78,29 @@ export function isMerchantSpot(state: GameState, seat: SeatIndex, tile: TileId):
   );
 }
 
+function refuseMerchantTile(state: GameState, seat: SeatIndex, tile: TileId): Refusal | null {
+  const { merchant } = requireCities(state);
+  const isAlreadyThere = merchant?.tile === tile && merchant.seat === seat;
+  return isMerchantSpot(state, seat, tile) && !isAlreadyThere ? null : 'spot-not-legal';
+}
+
 export function describePlaceMerchant(
   state: GameState,
   seat: SeatIndex,
   tile: TileId,
 ): ProgressEffect {
-  return describeEffect(isMerchantSpot(state, seat, tile) ? null : 'spot-not-legal', (current) =>
+  return describeEffect(refuseMerchantTile(state, seat, tile), (current) =>
     updateCities(current, () => ({ merchant: { tile, seat } })),
   );
 }
 
-export function describeCheapTrades(seat: SeatIndex, card: HandCard): ProgressEffect {
-  return describeEffect(null, (current) =>
+export function describeCheapTrades(
+  state: GameState,
+  seat: SeatIndex,
+  card: HandCard,
+): ProgressEffect {
+  const isAlreadyCheap = computeTradeRates(state, seat)[card] <= CHEAP_TRADE_RATE;
+  return describeEffect(isAlreadyCheap ? 'invalid-choice' : null, (current) =>
     updateCitiesSeat(current, seat, () => ({ cheapTradeCard: card })),
   );
 }

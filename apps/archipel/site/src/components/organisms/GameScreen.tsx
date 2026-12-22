@@ -1,6 +1,5 @@
 import type { Action, DevelopmentCardPlay } from '@domain/action.types';
 import type { HandCard } from '@domain/board/board.types';
-import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { OfferId } from '@domain/game-state.types';
 import type { LogSeat } from '@site/components/molecules/LogLine';
@@ -20,6 +19,7 @@ import {
   type BuildTileState,
   projectBuildTiles,
 } from '@site/lib/build-choices.core';
+import { useCardAim } from '@site/lib/card-aim.hook';
 import * as cities from '@site/lib/cities-screen.core';
 import { useCountdown, useElapsed } from '@site/lib/countdown.hook';
 import { projectDevelopmentCards } from '@site/lib/development-cards.core';
@@ -61,8 +61,9 @@ export function GameScreen({ cache, token }: GameScreenProps) {
 
   const [draft, setDraft] = useState<trade.TradeDraft>(trade.EMPTY_DRAFT);
   const [chosenBuild, setChosenBuild] = useState<BuildChoice | null>(null);
-  const [aimedCard, setAimedCard] = useState<ProgressCardKind | null>(null);
-  const [pending, setPending] = useState<Action | null>(null);
+  const aim = useCardAim(view);
+  const [prepared, setPrepared] = useState<Action | null>(null);
+  const pending = screen.isOwingDecision(view) ? null : prepared;
   const [openSeat, setOpenSeat] = useState<SeatIndex | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const planning = useBuildPlanning(cache.code, view, chosenBuild);
@@ -80,13 +81,12 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const rushOffer = rushOffers[0] ?? null;
   const corner = rush.selectRushCorner(view) ?? screen.selectCornerAction(view);
   const setup = screen.selectSetupProgress(view);
-  const ownHand = view.ownHand?.hand ?? {};
   const logLines = projectLog(cache.log, refusals, cache.harvest);
   const canLiftCards = hand.canLiftHandCards(view);
-  const dock = hand.selectDockMode(moment, draft, pending !== null);
+  const skip = cities.selectSkipDecision(view);
+  const dock = skip === null ? hand.selectDockMode(moment, draft, pending !== null) : 'log';
   const bankTrade = trade.findBankTrade(draft, view.legalActions);
   const barbarians = cities.projectBarbarianTrack(view);
-  const isCities = view.cities !== null;
   const handStack = hand.selectHandStack(view);
   const tradedCards = hand.projectHandCards(view, draft).map((card) => card.card);
 
@@ -103,7 +103,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
     lastRefusal === null ? '' : translateLog(selectRefusalLabelKey(lastRefusal.refusal));
   const ownPaint = ownPanel === null ? null : paintPlayerColour(ownPanel.colour);
   const blockerMover = screen.selectBlockerMover(view);
-  const shownView = cities.aimProgressCard(hand.previewPlacement(view, pending), aimedCard);
+  const shownView = cities.aimProgressCard(hand.previewPlacement(view, pending), aim.kind);
 
   const resetTrade = () => setDraft(trade.EMPTY_DRAFT);
   const sendOnOffer = (compose: (offerId: OfferId) => Action) => {
@@ -119,20 +119,20 @@ export function GameScreen({ cache, token }: GameScreenProps) {
     }
     const isPlacing = hand.isPlacement(action);
     if (isPlacing) {
-      setPending(action);
+      setPrepared(action);
       return;
     }
-    send(action, () => setAimedCard(null));
+    send(action, aim.cancel);
   };
   const onCardTap = (card: HandCard) => {
     if (!canLiftCards) return;
-    setDraft(trade.liftCard(draft, card, ownHand));
+    setDraft(trade.liftCard(draft, card, view.ownHand?.hand ?? {}));
   };
   const chooseBuild = (tile: BuildTileState) => {
-    setAimedCard(null);
+    aim.cancel();
     const isPurchase = tile.choice === 'development-card';
     if (isPurchase) {
-      setPending({ type: 'buy-development-card' });
+      setPrepared({ type: 'buy-development-card' });
       return;
     }
     setChosenBuild(chosenBuild === tile.choice ? null : tile.choice);
@@ -171,10 +171,10 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       <BoardStage
         view={planning.showTargets(shownView)}
         seatColours={screen.listSeatColours(cache)}
-        shownTypes={hand.selectShownTypes(view, chosenBuild, aimedCard)}
+        shownTypes={hand.selectShownTypes(view, chosenBuild, aim.kind)}
         lastRoll={screen.selectLastRoll(view)}
         eventDie={cities.selectLastEventDie(view)}
-        pause={rush.selectRushPause(view)}
+        isPaused={rush.isRushPaused(view)}
         blockerMover={blockerMover === null ? null : paintOf(blockerMover)}
         corner={corner}
         clock={clock}
@@ -201,17 +201,18 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         shakeKey={lastRefusal?.id ?? 0}
         isSending={play.isPending}
         canAccept={offer !== null && rush.canAcceptOffer(view, offer)}
-        skip={cities.selectSkipDecision(view)}
+        skip={skip}
+        onCancelAim={aim.kind === null ? null : aim.cancel}
         offered={tradedCards}
         seatOf={seatOf}
         sentenceOf={sentenceOf}
         onCycleReceived={(card) => setDraft(trade.cycleReceived(draft, card))}
         onDropGiven={(card) => setDraft(trade.dropCard(draft, card))}
-        onCancelPending={() => setPending(null)}
+        onCancelPending={() => setPrepared(null)}
         onConfirmPending={() => {
           if (pending === null) return;
           send(pending, () => {
-            setPending(null);
+            setPrepared(null);
             setChosenBuild(null);
           });
         }}
@@ -221,15 +222,18 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         onOpenLog={() => setSheet('log')}
         onOpenReactions={() => setSheet('reactions')}
       />
-      {isCities && !isSpectating ? (
-        <ImprovementRow tracks={cities.projectImprovementTracks(view)} onImprove={setPending} />
+      {view.cities !== null && !isSpectating ? (
+        <ImprovementRow tracks={cities.projectImprovementTracks(view)} onImprove={setPrepared} />
       ) : null}
       {isSpectating ? null : (
         <HandRow
           cards={hand.projectHandCards(view, draft)}
           stack={handStack}
           onCardTap={onCardTap}
-          onOpenStack={() => setSheet(handStack.kind)}
+          onOpenStack={() => {
+            aim.cancel();
+            setSheet(handStack.kind);
+          }}
         />
       )}
       {isSpectating ? null : (
@@ -290,7 +294,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         onAimProgress={(kind) => {
           setSheet(null);
           setChosenBuild(null);
-          setAimedCard(kind);
+          aim.aim(kind);
         }}
         onReact={(reaction) => {
           sendReaction.mutate(reaction);

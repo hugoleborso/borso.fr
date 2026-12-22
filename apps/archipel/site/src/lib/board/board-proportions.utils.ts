@@ -126,6 +126,7 @@ export const MARK = {
     foot: { x: 0, y: 0.86, across: 0.62, down: 0.16 },
     footOpacity: 0.6,
   },
+  merchant: { shift: 0.57, coin: 0.23, sign: 0.32, stroke: 0.04 },
   pirate: { coin: 0.3, glyph: 0.4, stroke: 0.04 },
   target: {
     dot: 0.12,

@@ -1,3 +1,9 @@
+import type { Action } from '@domain/action.types';
+import { makeCitiesMain, withCitiesSeat } from '@domain/cities/cities-fixture.test-utils';
+import type { PendingDecision } from '@domain/game-state.types';
+import { buildSeatView } from '@domain/views/seat-view.core';
+import type { SeatView } from '@domain/views/seat-view.types';
+import { readChoiceLabelKey } from '@site/lib/board/board-labels.core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@site/i18n/i18n.setup';
 import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
@@ -247,5 +253,266 @@ describe('GameScreen', () => {
     expect(findLabelled(translate('spectating'))).not.toBeNull();
     expect(document.querySelector('[data-testid=development-stack]')).toBeNull();
     expect(document.body.textContent).toContain('Camille');
+  });
+});
+
+type DecisionKind = PendingDecision['kind'];
+type BoardKind =
+  | 'move-blocker'
+  | 'choose-pillaged-city'
+  | 'relocate-defender'
+  | 'remove-defender'
+  | 'place-deserted-defender';
+type SheetKind = Exclude<DecisionKind, BoardKind>;
+type Asked<Kind extends DecisionKind> = readonly [
+  Extract<PendingDecision, { readonly kind: Kind }>,
+  Extract<Action, { readonly type: Kind }>,
+];
+
+const BOARD_DECISIONS: { readonly [Kind in BoardKind]: Asked<Kind> } = {
+  'move-blocker': [
+    { kind: 'move-blocker', seat: 0, blockers: ['blocker'] },
+    { type: 'move-blocker', blocker: 'blocker', tile: 6 },
+  ],
+  'choose-pillaged-city': [
+    { kind: 'choose-pillaged-city', seat: 0, cities: [1] },
+    { type: 'choose-pillaged-city', vertex: 1 },
+  ],
+  'relocate-defender': [
+    { kind: 'relocate-defender', seat: 0, from: 2, level: 'basic' },
+    { type: 'relocate-defender', to: 1 },
+  ],
+  'remove-defender': [
+    { kind: 'remove-defender', seat: 0, for: 1 },
+    { type: 'remove-defender', vertex: 1 },
+  ],
+  'place-deserted-defender': [
+    { kind: 'place-deserted-defender', seat: 0, level: 'basic' },
+    { type: 'place-deserted-defender', vertex: 1 },
+  ],
+};
+
+const SHEET_DECISIONS: { readonly [Kind in SheetKind]: Asked<Kind> } = {
+  discard: [
+    { kind: 'discard', seat: 0, count: 1, cause: 'seven' },
+    { type: 'discard', cards: { wood: 1 } },
+  ],
+  steal: [
+    { kind: 'steal', seat: 0, victims: [1] },
+    { type: 'steal', victim: 1 },
+  ],
+  'choose-gold': [
+    { kind: 'choose-gold', seat: 0, count: 1 },
+    { type: 'choose-gold', resources: { wood: 1 } },
+  ],
+  'choose-aqueduct-resource': [
+    { kind: 'choose-aqueduct-resource', seat: 0 },
+    { type: 'choose-aqueduct-resource', resource: 'wood' },
+  ],
+  'discard-progress-card': [
+    { kind: 'discard-progress-card', seat: 0 },
+    { type: 'discard-progress-card', card: 'spy' },
+  ],
+  'choose-progress-reward': [
+    { kind: 'choose-progress-reward', seat: 0 },
+    { type: 'choose-progress-reward', track: 'science' },
+  ],
+  'give-commodity': [
+    { kind: 'give-commodity', seat: 0, to: 1 },
+    { type: 'give-commodity', commodity: 'paper' },
+  ],
+  'give-cards': [
+    { kind: 'give-cards', seat: 0, to: 1, count: 1 },
+    { type: 'give-cards', cards: { wood: 1 } },
+  ],
+  'take-cards': [
+    { kind: 'take-cards', seat: 0, from: 1, count: 1 },
+    { type: 'take-cards', cards: { wood: 1 } },
+  ],
+  'take-progress-card': [
+    { kind: 'take-progress-card', seat: 0, from: 1 },
+    { type: 'take-progress-card', card: 'spy' },
+  ],
+};
+
+const SWAP: Action = {
+  type: 'play-progress-card',
+  card: { kind: 'swap-number-tokens', tiles: [6, 10] },
+};
+const ROAD: Action = { type: 'place-road', edge: 3 };
+const translateCities = i18next.getFixedT(null, 'cities');
+
+function citiesView(turnSeat: number, change: Partial<SeatView> = {}): SeatView {
+  const state = withCitiesSeat(makeCitiesMain(turnSeat), 0, {
+    progressCards: { 'swap-number-tokens': 1 },
+  });
+  return { ...buildSeatView(state, { kind: 'seat', seat: 0 }), legalActions: [], ...change };
+}
+
+function asking([decision, answer]: Asked<DecisionKind>, turnSeat: number): SeatView {
+  return citiesView(turnSeat, {
+    phase: 'awaiting-decisions',
+    pending: [decision],
+    legalActions: [answer],
+  });
+}
+
+function show(view: SeatView): void {
+  mount(withQueries(<GameScreen cache={makeFixtureCache({ view })} token="seat-token" />));
+}
+
+function countTargets(): number {
+  return document.querySelectorAll('svg [role=button]').length;
+}
+
+function aimTheSwap(): void {
+  press(translate('progress.title'));
+  press(translateCities('progress.swap-number-tokens'));
+  press(translateCities('progress.play'));
+}
+
+function pressEscape(): void {
+  act(() => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+}
+
+describe('GameScreen, a decision the seat owes', () => {
+  const fetchStub = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    fetchStub.mockReset();
+    fetchStub.mockImplementation(async () => await new Promise<Response>(() => undefined));
+    vi.stubGlobal('fetch', fetchStub);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function readSent(): unknown {
+    const body = fetchStub.mock.calls.at(-1)?.[1]?.body;
+    const sent: unknown = typeof body === 'string' ? JSON.parse(body) : null;
+    return sent;
+  }
+
+  async function sendFromTheBoard(answer: Action): Promise<unknown> {
+    activateFirstTarget(translate(readChoiceLabelKey(answer)));
+    await settle();
+    return readSent();
+  }
+
+  it.each(Object.values(BOARD_DECISIONS))(
+    'sends the answer pressed on the board during the turn of another seat, for $kind',
+    async (...asked) => {
+      show(asking(asked, 1));
+      expect(await sendFromTheBoard(asked[1])).toMatchObject({ action: asked[1] });
+    },
+  );
+
+  it.each(Object.values(BOARD_DECISIONS))(
+    'sends it as well with a road chosen to plan, for $kind',
+    async (...asked) => {
+      show(citiesView(1));
+      press(translate('plan.tile', { build: translate('build.road') }));
+      show(asking(asked, 1));
+      expect(await sendFromTheBoard(asked[1])).toMatchObject({ action: asked[1] });
+    },
+  );
+
+  it.each(Object.values(BOARD_DECISIONS))(
+    'keeps the board for it over a card aimed and a road prepared, in turn or in a rush, for $kind',
+    async (...asked) => {
+      show(citiesView(0, { legalActions: [SWAP] }));
+      aimTheSwap();
+      expect(countTargets()).toBe(1);
+      show(asking(asked, 0));
+      expect(await sendFromTheBoard(asked[1])).toMatchObject({ action: asked[1] });
+
+      const rush = {
+        phase: 'rush-live',
+        turn: null,
+        rush: {
+          interval: 1,
+          clock: { kind: 'running', nextRollAt: '2099-12-21T00:00:00.000Z' },
+          votedDone: [],
+          nextBlockerMover: 0,
+        },
+      } as const;
+      show(citiesView(0, { ...rush, legalActions: [ROAD] }));
+      press(translate('build.road'));
+      activateFirstTarget(translate('board.target.place-road'));
+      expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
+      show({ ...asking(asked, 0), ...rush });
+      expect(document.querySelector('[data-testid=confirm-bar]')).toBeNull();
+      expect(await sendFromTheBoard(asked[1])).toMatchObject({ action: asked[1] });
+    },
+  );
+
+  it.each(Object.values(SHEET_DECISIONS))(
+    'opens a sheet for it during the turn of another seat, for $kind',
+    (...asked) => {
+      show(asking(asked, 1));
+      expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1);
+      expect(countTargets()).toBe(0);
+    },
+  );
+
+  it('keeps the way to give up a chased defender in reach under an own offer', async () => {
+    const skip: Action = { type: 'relocate-defender', to: null };
+    const offer = {
+      id: 4,
+      from: 0,
+      give: { wood: 1 },
+      receive: { ore: 1 },
+      recipients: [1],
+      answers: [],
+      expiresAt: null,
+    };
+    const view = asking(BOARD_DECISIONS['relocate-defender'], 1);
+    show({ ...view, legalActions: [skip], trades: [offer] });
+    press(translate('board.skip'));
+    await settle();
+    expect(readSent()).toMatchObject({ action: skip });
+  });
+});
+
+function aiming(change: Partial<SeatView> = {}): SeatView {
+  return citiesView(0, { legalActions: [SWAP], ...change });
+}
+
+describe('GameScreen, a card aimed at the board', () => {
+  it('ends on Escape', () => {
+    show(aiming());
+    aimTheSwap();
+    expect(countTargets()).toBe(1);
+    pressEscape();
+    expect(countTargets()).toBe(0);
+  });
+
+  it('ends on the cancel control beside the log', () => {
+    show(aiming());
+    aimTheSwap();
+    press(translate('cancel'));
+    expect(countTargets()).toBe(0);
+    expect(findLabelled(translate('cancel'))).toBeNull();
+  });
+
+  it('ends once the cards are opened again', () => {
+    show(aiming());
+    aimTheSwap();
+    press(translate('progress.title'));
+    press(translate('cancel'));
+    expect(countTargets()).toBe(0);
+  });
+
+  it('ends with its turn and with its phase, and does not come back with the next one', () => {
+    show(aiming());
+    aimTheSwap();
+    show(aiming({ phase: 'awaiting-decisions' }));
+    show(aiming());
+    expect(countTargets()).toBe(0);
+    aimTheSwap();
+    show(aiming({ turn: { seat: 0, number: 5, hasRolled: true, buildWindow: null } }));
+    expect(countTargets()).toBe(0);
   });
 });

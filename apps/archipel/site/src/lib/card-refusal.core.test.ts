@@ -167,7 +167,7 @@ describe('explainProgressRefusal', () => {
   const city = withBuilding(main, SEAT, VERTEX, 'city');
 
   it('gives no reason for a card the player may play', () => {
-    expect(readProgress(main, { kind: 'activate-all-defenders' })).toStrictEqual([null, null]);
+    expect(readProgress(main, { kind: 'double-ore' })).toStrictEqual([null, null]);
     expect(readProgress(roll, { kind: 'choose-dice', dice: [1, 2] })).toStrictEqual([null, null]);
   });
 
@@ -201,6 +201,13 @@ describe('explainProgressRefusal', () => {
         dice: [1, 2],
       }),
     ).toStrictEqual(['dice-chosen', 'invalid-choice']);
+  });
+
+  it('says a card would change nothing when no defender is left to arm', () => {
+    expect(readProgress(main, { kind: 'activate-all-defenders' })).toStrictEqual([
+      'changes-nothing',
+      'invalid-choice',
+    ]);
   });
 
   it('names the bank that holds fewer than two of the resource the card gives', () => {
