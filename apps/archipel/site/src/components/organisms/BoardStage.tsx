@@ -47,6 +47,7 @@ interface BoardStageProps {
   readonly spectatorCount: number;
   readonly refusal: ShownRefusal | null;
   readonly plans: readonly PlannedBuild[];
+  readonly awaited: Action | null;
   readonly reaction: ShownReactionBubble | null;
   readonly onAction: (action: Action) => void;
   readonly onCorner: () => void;
@@ -92,6 +93,7 @@ export function BoardStage(props: BoardStageProps) {
           shownTypes={props.shownTypes}
           refusal={refusal}
           plans={props.plans}
+          awaited={props.awaited}
         />
       </div>
       <div className="absolute top-2 left-2">

@@ -11,6 +11,7 @@ import {
   canLiftHandCards,
   isPlacement,
   previewPlacement,
+  selectAwaitedAction,
   projectHandCards,
   projectOfferAnswers,
   selectBottomMode,
@@ -350,6 +351,23 @@ const DEFENDER_AT_FOUR = {
   hasActedThisTurn: false,
 } as const;
 
+describe('selectAwaitedAction', () => {
+  const road = { type: 'place-road', edge: 4 } as const;
+  const robber = { type: 'move-blocker', blocker: 'blocker', tile: 2 } as const;
+  const sent = { isPending: true, variables: { action: robber, revisionSeen: 7 } };
+
+  it('waits first on the placement to confirm, then on the action still being sent', () => {
+    expect(selectAwaitedAction(road, sent, 7)).toBe(road);
+    expect(selectAwaitedAction(null, sent, 7)).toBe(robber);
+  });
+
+  it('waits on nothing once the answer came, or once the table moved on', () => {
+    expect(selectAwaitedAction(null, { ...sent, isPending: false }, 7)).toBeNull();
+    expect(selectAwaitedAction(null, sent, 8)).toBeNull();
+    expect(selectAwaitedAction(null, { isPending: true, variables: undefined }, 7)).toBeNull();
+  });
+});
+
 describe('previewPlacement', () => {
   const view = makeFixtureView({
     buildings: [{ vertex: 3, seat: 0, kind: 'settlement' }],
@@ -359,7 +377,7 @@ describe('previewPlacement', () => {
   it('draws the piece waiting for confirmation and hides the other targets', () => {
     const settled = previewPlacement(view, { type: 'place-settlement', vertex: 9 });
     expect(settled.buildings).toContainEqual({ vertex: 9, seat: 0, kind: 'settlement' });
-    expect([settled.legalActions, settled.harvestHints]).toEqual([[], []]);
+    expect(settled.legalActions).toEqual([]);
     expect(previewPlacement(view, { type: 'place-road', edge: 4 }).roads).toEqual([
       { edge: 4, seat: 0 },
     ]);
@@ -418,14 +436,14 @@ describe('previewPlacement', () => {
   });
 
   it('only hides the targets of an expansion piece the game does not have', () => {
-    const plain = makeFixtureView({ harvestHints: [{ vertex: 1, score: 3, isBest: true }] });
+    const plain = makeFixtureView({ legalActions: [{ type: 'end-turn' }] });
     for (const pending of [
       { type: 'place-ship', edge: 7 },
       { type: 'build-city-wall', vertex: 3 },
       { type: 'build-defender', vertex: 4 },
     ] as const) {
       const previewed = previewPlacement(plain, pending);
-      expect([previewed.sea, previewed.cities, previewed.harvestHints]).toStrictEqual([
+      expect([previewed.sea, previewed.cities, previewed.legalActions]).toStrictEqual([
         null,
         null,
         [],

@@ -40,7 +40,7 @@ export type BoardReach =
   | { readonly kind: 'spot'; readonly type: BoardActionType; readonly address: BoardAddress }
   | { readonly kind: 'move'; readonly type: BoardActionType; readonly move: BoardMove };
 
-export type TargetRole = 'spot' | 'move-source' | 'move-destination';
+export type TargetRole = 'spot' | 'move-source' | 'move-in-progress' | 'move-destination';
 
 export interface BoardTarget {
   readonly address: BoardAddress;
@@ -131,6 +131,28 @@ export function readReach(action: Action): BoardReach {
   }
 }
 
+function readDestination(action: Action): BoardAddress | null {
+  const reach = readReach(action);
+  switch (reach.kind) {
+    case 'none':
+      return null;
+    case 'spot':
+      return reach.address;
+    case 'move':
+      return reach.move.to;
+  }
+}
+
+export function selectChosenSpot(
+  movingFrom: BoardAddress | null,
+  choice: BoardTarget | null,
+  awaited: Action | null,
+): BoardAddress | null {
+  if (movingFrom !== null) return movingFrom;
+  if (choice !== null) return choice.address;
+  return awaited === null ? null : readDestination(awaited);
+}
+
 export function keyOfAddress(address: BoardAddress): string {
   switch (address.kind) {
     case 'vertex':
@@ -206,47 +228,42 @@ export function listBoardTargets(
     ];
   }
   const fromKey = keyOfAddress(movingFrom);
-  return groupByAddress(
-    moves
-      .filter(({ move }) => keyOfAddress(move.from) === fromKey)
-      .map(({ action, move, type }) => ({ address: move.to, action, type })),
-    'move-destination',
-  );
+  const started = moves.filter(({ move }) => keyOfAddress(move.from) === fromKey);
+  return [
+    ...groupByAddress(
+      started.map(({ action, move, type }) => ({ address: move.from, action, type })),
+      'move-in-progress',
+    ),
+    ...groupByAddress(
+      started.map(({ action, move, type }) => ({ address: move.to, action, type })),
+      'move-destination',
+    ),
+  ];
 }
 
 export type TapOutcome =
   | { readonly kind: 'act'; readonly action: Action }
-  | {
-      readonly kind: 'choose';
-      readonly actions: readonly Action[];
-      readonly moveFrom: BoardAddress | null;
-    }
+  | { readonly kind: 'choose'; readonly target: BoardTarget }
   | { readonly kind: 'start-move'; readonly from: BoardAddress }
   | { readonly kind: 'cancel-move' };
 
-export function decideTap(target: BoardTarget, movingFrom: BoardAddress | null): TapOutcome {
-  if (movingFrom !== null && keyOfAddress(movingFrom) === keyOfAddress(target.address)) {
-    return { kind: 'cancel-move' };
-  }
+export function decideTap(target: BoardTarget): TapOutcome {
+  if (target.role === 'move-in-progress') return { kind: 'cancel-move' };
   if (target.role === 'move-source') return { kind: 'start-move', from: target.address };
-  const moveFrom = target.canStartMove ? target.address : null;
   const [only, ...others] = target.actions;
-  if (only !== undefined && others.length === 0 && moveFrom === null) {
+  if (only !== undefined && others.length === 0 && !target.canStartMove) {
     return { kind: 'act', action: only };
   }
-  return { kind: 'choose', actions: target.actions, moveFrom };
+  return { kind: 'choose', target };
 }
 
-export function decideTapOn(
-  target: BoardTarget | null,
-  movingFrom: BoardAddress | null,
-): TapOutcome | null {
-  return target === null ? null : decideTap(target, movingFrom);
+export function decideTapOn(target: BoardTarget | null): TapOutcome | null {
+  return target === null ? null : decideTap(target);
 }
 
 export interface TapHandlers {
   readonly act: (action: Action) => void;
-  readonly choose: (actions: readonly Action[], moveFrom: BoardAddress | null) => void;
+  readonly choose: (target: BoardTarget) => void;
   readonly startMove: (from: BoardAddress) => void;
   readonly cancelMove: () => void;
 }
@@ -258,7 +275,7 @@ export function routeTap(outcome: TapOutcome | null, handlers: TapHandlers): voi
       handlers.act(outcome.action);
       return;
     case 'choose':
-      handlers.choose(outcome.actions, outcome.moveFrom);
+      handlers.choose(outcome.target);
       return;
     case 'start-move':
       handlers.startMove(outcome.from);
@@ -286,10 +303,9 @@ export function readHeldMove(held: HeldMove | null, revision: number): BoardAddr
 
 export interface HeldChoice {
   readonly revision: number;
-  readonly actions: readonly Action[];
-  readonly moveFrom: BoardAddress | null;
+  readonly target: BoardTarget;
 }
 
-export function readHeldChoice(choice: HeldChoice | null, revision: number): HeldChoice | null {
-  return choice?.revision === revision ? choice : null;
+export function readHeldChoice(choice: HeldChoice | null, revision: number): BoardTarget | null {
+  return choice?.revision === revision ? choice.target : null;
 }

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Tile, TileFace, Vertex } from './board.types';
-import {
-  BEST_HARVEST_SPOT_COUNT,
-  countPips,
-  scoreHarvest,
-  selectBestHarvestSpots,
-} from './harvest-score.core';
+import { countPips, scoreHarvest } from './harvest-score.core';
 import { NUMBER_TOKENS } from './number-token-deal.core';
 
 function tileOf(id: number, face: TileFace): Tile {
@@ -60,20 +55,5 @@ describe('scoreHarvest', () => {
   it('counts a hidden tile and the sea as nothing and a gold field as its token', () => {
     expect(scoreHarvest(buildBoard(), 1)).toBe(5);
     expect(scoreHarvest(buildBoard(), 2)).toBe(4);
-  });
-});
-
-describe('selectBestHarvestSpots', () => {
-  it('keeps the three best scores, best first', () => {
-    expect(BEST_HARVEST_SPOT_COUNT).toBe(3);
-    expect(selectBestHarvestSpots(buildBoard(), [3, 2, 1, 0])).toStrictEqual([0, 1, 2]);
-  });
-
-  it('breaks a tie on the lower vertex identifier', () => {
-    expect(selectBestHarvestSpots(buildBoard(), [4, 3])).toStrictEqual([3, 4]);
-  });
-
-  it('returns every candidate when fewer than three are legal', () => {
-    expect(selectBestHarvestSpots(buildBoard(), [2])).toStrictEqual([2]);
   });
 });

@@ -91,14 +91,14 @@
   --color-token-red: #a8261a;
 
   --color-piece-outline: #2a1808;
-  --color-piece-outline-on-dark: #eadfc6;
-  --color-piece-keyline: #fff6e0;
   --color-piece-shadow: #1a0e04;
-  --color-blocker: #3b2c20;
-  --color-blocker-lit: #5c4636;
-  --color-pirate: #3b2a1a;
-  --color-pirate-ink: #e8d9c0;
-  --color-city-wall: #8d98aa;
+  --color-brass-shine: #fff0b8;
+  --color-brass-pale: #f7d780;
+  --color-brass-edge: #5c3d08;
+  --color-brass-glow: #ffe9b0;
+  --color-lamp: #ffe3a0;
+  --color-lamp-halo: #ffd98a;
+  --color-lamp-face: #fff3cf;
 
   --color-player-red: #d7191c;
   --color-player-red-edge: #2a1808;

@@ -39,9 +39,6 @@ Held by: `seat-view.core.test.ts` › shows the barbarian strength and the activ
 - The actions a seat may take come from the rules, so no screen re-derives
   them.
 Held by: `seat-view.core.test.ts` › gives a seat the actions the rules allow it, and copies the public state as it is
-- The seat placing a starting settlement sees the harvest score of every legal
-  corner, the best three marked.
-Held by: `seat-view.core.test.ts` › scores every legal starting corner for the seat placing a settlement, the best three marked
 - The same state gives the same reader the same view on every call.
 Held by: `seat-view.core.test.ts` › gives the same view of the same state to the same reader on every call
 - In the log a drawn development card shows to its buyer only.

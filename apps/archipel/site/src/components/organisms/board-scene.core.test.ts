@@ -1,128 +1,70 @@
 import type { SeatView } from '@domain/views/seat-view.types';
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
+import type { BoardAddress } from '@site/lib/board/board-targets.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
-import { paintPlayerColour, selectSeatColour } from '@site/styles/player-colours.utils';
+import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { buildFixtureView } from './board-fixtures.core';
-import { composeBoardScene, locateAddress, locateSpot, placeBlocker } from './board-scene.core';
+import { boxBuilding, boxRoad, boxShip } from '@site/lib/board/figure-box.utils';
+import { composeBoardScene } from './board-scene.core';
 
-function compose(view: SeatView, movingFrom: Parameters<typeof locateAddress>[1] | null = null) {
+function isPlanned(figure: { readonly isPlanned: boolean }): boolean {
+  return figure.isPlanned;
+}
+
+function compose(view: SeatView, movingFrom: BoardAddress | null = null) {
   return composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom });
 }
 
 // @FollowsBlueprint test-pure-unit
-describe('locateSpot', () => {
-  it('finds a refused corner or edge on the board, and nothing for no spot or an unknown one', () => {
-    const { layout } = compose(buildFixtureView('base', 'midgame'));
-    const [vertex] = layout.vertices.entries();
-    const [edge] = layout.edges.values();
-    if (vertex === undefined || edge === undefined) throw new Error('no spot');
-    expect(locateSpot(layout, { kind: 'vertex', vertex: vertex[0] })).toBe(vertex[1]);
-    expect(locateSpot(layout, { kind: 'edge', edge: edge.id })).toBe(edge.middle);
-    expect(locateSpot(layout, { kind: 'vertex', vertex: 9999 })).toBeNull();
-    expect(locateSpot(layout, { kind: 'edge', edge: 9999 })).toBeNull();
-    expect(locateSpot(layout, null)).toBeNull();
-  });
-});
-
-describe('composeBoardScene with planned builds', () => {
-  it('places the own planned roads and buildings in the own paint, and none without a seat', () => {
-    const view = buildFixtureView('base', 'midgame');
-    const colours = ['red', 'blue', 'orange', 'white'] as const;
-    const scene = composeBoardScene({
-      view,
-      seatColours: colours,
-      shownTypes: null,
-      movingFrom: null,
-      plans: [
-        { kind: 'road', edge: 2 },
-        { kind: 'settlement', vertex: 3 },
-        { kind: 'city', vertex: 4 },
-      ],
-    });
-    const own = view.viewer.kind === 'seat' ? view.viewer.seat : 0;
-    const paint = paintPlayerColour(selectSeatColour(colours, own));
-    expect(scene.plannedRoads).toEqual([{ key: 'plan-2', edge: scene.layout.edges.get(2), paint }]);
-    expect(scene.plannedBuildings).toEqual([
-      {
-        key: 'plan-settlement-3',
-        kind: 'settlement',
-        at: scene.layout.vertices.get(3),
-        paint,
-        hasWall: false,
-      },
-      { key: 'plan-city-4', kind: 'city', at: scene.layout.vertices.get(4), paint, hasWall: false },
-    ]);
-    const watched = composeBoardScene({
-      view: { ...view, viewer: { kind: 'spectator' } },
-      seatColours: colours,
-      shownTypes: null,
-      movingFrom: null,
-      plans: [{ kind: 'road', edge: 2 }],
-    });
-    expect(watched.plannedRoads).toEqual([]);
-    expect(watched.plannedBuildings).toEqual([]);
-    expect(compose(view).plannedRoads).toEqual([]);
-  });
-});
-
-describe('placeBlocker', () => {
-  const centre = { x: 1, y: 1 };
-
-  it('lifts the blocker above the number token so both stay readable', () => {
-    const placed = placeBlocker({
-      id: 0,
-      centre,
-      look: 'ore',
-      numberToken: 8,
-      isLand: true,
-    });
-    expect(placed.at.y).toBeLessThan(centre.y);
-    expect(placed.size).toBeLessThan(HEX_RADIUS);
-  });
-
-  it('centres the blocker on a tile with no token', () => {
-    const placed = placeBlocker({ id: 0, centre, look: 'desert', numberToken: null, isLand: true });
-    expect(placed.at).toEqual(centre);
-  });
-});
-
 describe('composeBoardScene', () => {
-  it('splits the settlement spots into harvest hints and paints every building by its seat', () => {
+  it('offers one round per legal settlement corner, and paints every building by its seat', () => {
     const view = buildFixtureView('base', 'setup');
     const scene = compose(view);
-    expect(scene.targets.hints.length).toBe(view.harvestHints.length);
-    const [hint] = view.harvestHints;
-    expect(scene.targets.hints[0]).toEqual({
-      key: `vertex:${hint?.vertex}`,
-      target: scene.tappable[0]?.target,
-      at: scene.layout.vertices.get(hint?.vertex ?? -1),
-      hint,
+    expect(scene.marks.rounds).toHaveLength(view.legalActions.length);
+    expect(scene.tappable).toHaveLength(view.legalActions.length);
+    expect(scene.tappable[0]).toEqual({
+      target: scene.marks.rounds[0]?.target,
+      at: scene.marks.rounds[0]?.at,
     });
-    expect(scene.buildings.map((building) => building.key)).toEqual(
-      view.buildings.map((building) => `${building.vertex}`),
-    );
-    expect(scene.targets.vertexTargets).toEqual([]);
-    expect(scene.tappable).toHaveLength(view.harvestHints.length);
-    expect(scene.buildings.map((building) => building.paint.fill)).toEqual([
-      'var(--color-player-red)',
-      'var(--color-player-blue)',
-      'var(--color-player-orange)',
+    const painted = new Map(scene.figures.standing.map((figure) => [figure.key, figure.colour]));
+    expect(view.buildings.map(({ vertex }) => painted.get(`vertex:${vertex}`))).toEqual([
+      'red',
+      'blue',
+      'orange',
     ]);
     expect(scene.seaTiles).toEqual([]);
-    expect(scene.pirate).toBeNull();
-    expect(scene.movingFrom).toBeNull();
+    expect(scene.figures.blockers.map((figure) => figure.sprite)).toEqual(['blocker']);
+    expect(scene.marks.chosenKey).toBeNull();
   });
 
-  it('lists roads, edge targets and the blocker in the middle of a game', () => {
+  it('lists the roads, the land and the blocker in the middle of a game', () => {
     const view = buildFixtureView('base', 'midgame');
     const scene = compose(view);
-    expect(scene.roads.map((road) => road.key)).toEqual(view.roads.map((road) => `${road.edge}`));
-    expect(scene.blocker).not.toBeNull();
+    expect(scene.figures.roads).toHaveLength(view.roads.length);
+    expect(scene.figures.blockers).toHaveLength(1);
     expect(scene.paintedTiles.every(({ tile }) => tile.isLand)).toBe(true);
     expect(scene.layout.landCentres).toEqual(scene.paintedTiles.map(({ tile }) => tile.centre));
     expect(scene.hiddenTiles).toEqual([]);
-    expect(scene.targets.vertexTargets).toEqual([]);
+  });
+
+  it('draws the planned builds of the own seat, and none for a spectator', () => {
+    const view = buildFixtureView('base', 'midgame');
+    const request = {
+      seatColours: ['red', 'blue', 'orange', 'white'],
+      shownTypes: null,
+      movingFrom: null,
+      plans: [{ kind: 'road', edge: 2 }],
+    } as const;
+    const own = view.viewer.kind === 'seat' ? view.viewer.seat : 0;
+    const drawn = composeBoardScene({ view, ...request }).figures.roads.filter(isPlanned);
+    expect(drawn.map((road) => road.colour)).toEqual([request.seatColours[own]]);
+    const watched = composeBoardScene({
+      view: { ...view, viewer: { kind: 'spectator' } },
+      ...request,
+    });
+    expect(watched.figures.roads.filter(isPlanned)).toEqual([]);
+    expect(compose(view).figures.roads.filter(isPlanned)).toEqual([]);
   });
 
   it('draws the sea, the ships and the pirate on a sea board', () => {
@@ -138,8 +80,12 @@ describe('composeBoardScene', () => {
     expect(scene.seaTiles.length).toBeGreaterThan(0);
     expect(scene.seaTiles).toEqual(scene.layout.tiles.filter((tile) => !tile.isLand));
     expect(scene.hiddenTiles.length).toBeGreaterThan(0);
-    expect(scene.ships).toHaveLength(view.sea?.ships.length ?? 0);
-    expect(scene.pirate).not.toBeNull();
+    expect(scene.figures.standing.filter((figure) => figure.sprite === 'ship')).toHaveLength(
+      view.sea?.ships.length ?? 0,
+    );
+    expect(scene.figures.blockers.find((figure) => figure.sprite === 'pirate')?.at).toEqual(
+      scene.layout.tiles.find((tile) => tile.id === pirate?.id)?.centre,
+    );
   });
 
   it('stands the merchant on its tile in the colour of its holder, clear of the token and the robber', () => {
@@ -163,56 +109,54 @@ describe('composeBoardScene', () => {
     expect(compose(buildFixtureView('base', 'midgame')).merchant).toBeNull();
   });
 
-  it('draws defenders and walls on a cities board', () => {
-    const view = buildFixtureView('cities', 'midgame');
-    const [city] = view.buildings;
-    const walled = {
-      ...view,
-      cities: view.cities === null ? null : { ...view.cities, cityWalls: [city?.vertex ?? 0] },
+  it('gives every ship, road and building to the layout, so no port tag hides under one', () => {
+    const view = buildFixtureView('large-sea', 'midgame');
+    const { edges, vertices, figureBoxes } = compose(view).layout;
+    const ends = (id: number) => {
+      const edge = edges.get(id);
+      if (edge === undefined) throw new Error('no edge');
+      return edge;
     };
-    const scene = compose(walled);
-    const [defender] = view.cities?.defenders ?? [];
-    expect(scene.defenders).toHaveLength(view.cities?.defenders.length ?? 0);
-    expect(scene.defenders[0]).toEqual({
-      key: `${defender?.vertex}`,
-      at: scene.layout.vertices.get(defender?.vertex ?? -1),
-      paint: paintPlayerColour(selectSeatColour([], defender?.seat ?? 0)),
-      isActive: defender?.isActive,
-    });
-    expect(scene.buildings.filter((building) => building.hasWall)).toHaveLength(1);
+    const expected = [
+      ...(view.sea?.ships ?? []).map((ship) => boxShip(ends(ship.edge))),
+      ...view.roads.map((road) => boxRoad(ends(road.edge))),
+      ...view.buildings.map(({ vertex }) => boxBuilding(vertices.get(vertex) ?? { x: 0, y: 0 })),
+    ];
+    expect(figureBoxes).toHaveLength(expected.length);
+    expect(figureBoxes).toEqual(expect.arrayContaining(expected));
   });
 
-  it('shows the destinations of a move from the corner it started on', () => {
+  it('shows the destinations of a move, and the figure that moves as chosen', () => {
     const view = buildFixtureView('base', 'setup');
     const scene = compose(
       {
         ...view,
-        harvestHints: [],
         legalActions: [
           { type: 'move-defender', from: 1, to: 2 },
-          { type: 'move-blocker', blocker: 'blocker', tile: 3 },
           { type: 'place-road', edge: 4 },
         ],
       },
       { kind: 'vertex', vertex: 1 },
     );
-    expect(scene.movingFrom).toEqual(scene.layout.vertices.get(1));
-    expect(scene.targets.vertexTargets.map((target) => target.key)).toEqual(['vertex:2']);
-    const idle = compose({
-      ...view,
-      harvestHints: [],
-      legalActions: [
-        { type: 'move-blocker', blocker: 'blocker', tile: 3 },
-        { type: 'place-road', edge: 4 },
-      ],
-    });
-    expect(idle.targets.tileTargets.map((target) => target.key)).toEqual(['tile:3']);
-    expect(idle.targets.edgeTargets.map((target) => target.edge.id)).toEqual([4]);
-    expect(idle.targets.tileTargets[0]?.at).toEqual(idle.layout.tiles[3]?.centre);
-    expect(idle.targets.edgeTargets[0]?.at).toEqual(idle.layout.edges.get(4)?.middle);
-    expect(locateAddress(idle.layout, { kind: 'edge', edge: 4 })).toEqual(
-      idle.layout.edges.get(4)?.middle,
-    );
+    expect(scene.marks.chosenKey).toBe('vertex:1');
+    const corners = [...scene.marks.discs, ...scene.marks.rounds];
+    expect(corners.map((mark) => [mark.key, mark.isChosen])).toEqual([
+      ['vertex:1', true],
+      ['vertex:2', false],
+    ]);
+    expect(scene.marks.edges).toEqual([]);
+  });
+
+  it('marks the spot whose choice is open, or the one whose action waits', () => {
+    const view = buildFixtureView('base', 'setup');
+    const request = { view, seatColours: [], shownTypes: null, movingFrom: null };
+    const [first] = compose(view).tappable;
+    if (first === undefined) throw new Error('no target');
+    const { address } = first.target;
+    const key = address.kind === 'vertex' ? `vertex:${address.vertex}` : '';
+    expect(composeBoardScene({ ...request, choice: first.target }).marks.chosenKey).toBe(key);
+    const awaited = { type: 'place-road', edge: 4 } as const;
+    expect(composeBoardScene({ ...request, awaited }).marks.chosenKey).toBe('edge:4');
   });
 
   it('refuses a place the board does not have', () => {

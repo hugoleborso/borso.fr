@@ -1,4 +1,5 @@
-import type { Bounds, TagBox } from '@site/lib/board/board-layout.core';
+import type { Bounds } from '@site/lib/board/board-layout.core';
+import type { TagBox } from '@site/lib/board/figure-box.utils';
 import type { Point } from '@site/lib/board/board-geometry.core';
 import { clientToBoard, computeFit, type Viewport } from './board-viewport.core';
 

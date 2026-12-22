@@ -93,7 +93,6 @@ describe('board fixtures', () => {
       const view = buildFixtureView(name, 'setup');
       expect(view.phase).toBe('setup');
       expect(view.buildings.length).toBeGreaterThanOrEqual(3);
-      expect(view.harvestHints.filter((hint) => hint.isBest).length).toBeGreaterThan(0);
       expect(view.legalActions.every((action) => action.type === 'place-settlement')).toBe(true);
     }
   });

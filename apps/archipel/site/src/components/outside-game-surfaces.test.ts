@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest';
 const COMPONENTS_DIR = dirname(fileURLToPath(import.meta.url));
 
 const IN_GAME_SCREEN = 'organisms/GameScreen.tsx';
-const GAME_BOARD = new Set(['organisms/Board.tsx', 'organisms/BoardStage.tsx']);
+const GAME_BOARD = new Set([
+  'organisms/Board.tsx',
+  'organisms/BoardDrawing.tsx',
+  'organisms/BoardFrame.tsx',
+  'organisms/BoardStage.tsx',
+]);
 
 const OUTSIDE_GAME_TONES = new Set([
   'primary',

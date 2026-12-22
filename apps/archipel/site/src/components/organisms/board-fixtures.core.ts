@@ -2,6 +2,7 @@ import type { Action, ActionRecord, ActionType, RandomOutcome } from '@domain/ac
 import type { DicePair, DieFace } from '@domain/dice.types';
 import type { Expansion, GameSettings, SeatCount, SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
+import { scoreHarvest } from '@domain/board/harvest-score.core';
 import { requireAt } from '@domain/board/board-graph.core';
 import { reduceRecord } from '@domain/reduce.core';
 import { createInitialState } from '@domain/rules/initial-state.core';
@@ -115,10 +116,8 @@ function rankAction(action: Action): number {
 
 export function rankCandidates(state: GameState, seat: SeatIndex): Action[] {
   const view = buildSeatView(state, { kind: 'seat', seat });
-  const scores = new Map(view.harvestHints.map((hint) => [hint.vertex, hint.score]));
   const scoreOf = (action: Action): number =>
-    // Stryker disable next-line ConditionalExpression: equivalent, the view lists harvest hints only while every legal action is a settlement, so no other action finds a score.
-    action.type === 'place-settlement' ? (scores.get(action.vertex) ?? 0) : 0;
+    action.type === 'place-settlement' ? scoreHarvest(state.board, action.vertex) : 0;
   return view.legalActions
     .filter((action) => ACTION_PRIORITY.includes(action.type))
     .toSorted(

@@ -64,6 +64,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const aim = useCardAim(view);
   const [prepared, setPrepared] = useState<Action | null>(null);
   const pending = screen.isOwingDecision(view) ? null : prepared;
+  const awaited = hand.selectAwaitedAction(pending, play, view.revision);
   const [openSeat, setOpenSeat] = useState<SeatIndex | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const planning = useBuildPlanning(cache.code, view, chosenBuild);
@@ -118,11 +119,8 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       return;
     }
     const isPlacing = hand.isPlacement(action);
-    if (isPlacing) {
-      setPrepared(action);
-      return;
-    }
-    send(action, aim.cancel);
+    if (isPlacing) setPrepared(action);
+    else send(action, aim.cancel);
   };
   const onCardTap = (card: HandCard) => {
     if (!canLiftCards) return;
@@ -182,6 +180,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         spectatorCount={cache.spectatorCount}
         refusal={lastRefusal === null ? null : { ...lastRefusal, label: refusalLabel }}
         plans={planning.plans}
+        awaited={awaited}
         reaction={screen.paintFrom(shownReaction, paintOf)}
         onAction={onBoardAction}
         onCorner={() => {

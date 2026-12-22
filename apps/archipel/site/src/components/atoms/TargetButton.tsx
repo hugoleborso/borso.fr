@@ -21,7 +21,7 @@ export function TargetButton({ label, onActivate, children }: TargetButtonProps)
       tabIndex={0}
       aria-label={label}
       onKeyDown={activateOnKey}
-      className="cursor-pointer outline-none focus-visible:opacity-80"
+      className="cursor-pointer outline-none focus-visible:brightness-125"
     >
       {children}
     </g>

@@ -1,0 +1,155 @@
+import type { PaintName } from '@site/styles/player-colours.utils';
+import type { Point } from './board-geometry.core';
+
+export type RoadSprite = 'road-upright' | 'road-falling' | 'road-rising';
+
+export type StandingSprite =
+  | 'settlement'
+  | 'city'
+  | 'walled-city'
+  | 'active-defender'
+  | 'idle-defender'
+  | 'ship';
+
+export type BlockerSprite = 'blocker' | 'pirate';
+
+export type FigureSprite = RoadSprite | StandingSprite | BlockerSprite;
+
+export interface SheetSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface AtlasCut {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly viewBox: string;
+}
+
+interface AtlasCell {
+  readonly sheet: Point;
+  readonly fromFoot: Point;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface AtlasEntry {
+  readonly drop: number;
+  readonly body: AtlasCell;
+  readonly shadow: AtlasCell;
+}
+
+export const BODY_SHEET: SheetSize = { width: 1980, height: 2378 };
+export const SHADOW_SHEET: SheetSize = { width: 1469, height: 153 };
+
+const BODY_PIXELS_PER_UNIT = 480;
+const SHADOW_PIXELS_PER_UNIT = 160;
+const HALF_TURN_DEGREES = 180;
+const UPRIGHT_DEGREES = 90;
+
+const ATLAS: Readonly<Record<FigureSprite, AtlasEntry>> = {
+  'road-upright': {
+    drop: 0.02,
+    body: { sheet: { x: 0, y: 0 }, fromFoot: { x: -35, y: -151 }, width: 70, height: 286 },
+    shadow: { sheet: { x: 0, y: 0 }, fromFoot: { x: -23, y: -60 }, width: 66, height: 118 },
+  },
+  'road-falling': {
+    drop: 0.02,
+    body: { sheet: { x: 0, y: 286 }, fromFoot: { x: -120, y: -101 }, width: 240, height: 187 },
+    shadow: { sheet: { x: 66, y: 0 }, fromFoot: { x: -51, y: -44 }, width: 109, height: 87 },
+  },
+  'road-rising': {
+    drop: 0.02,
+    body: { sheet: { x: 0, y: 473 }, fromFoot: { x: -120, y: -101 }, width: 240, height: 186 },
+    shadow: { sheet: { x: 175, y: 0 }, fromFoot: { x: -51, y: -44 }, width: 110, height: 87 },
+  },
+  settlement: {
+    drop: 0.075,
+    body: { sheet: { x: 0, y: 659 }, fromFoot: { x: -114, y: -167 }, width: 228, height: 241 },
+    shadow: { sheet: { x: 285, y: 0 }, fromFoot: { x: -55, y: -65 }, width: 144, height: 124 },
+  },
+  city: {
+    drop: 0.095,
+    body: { sheet: { x: 0, y: 900 }, fromFoot: { x: -165, y: -220 }, width: 321, height: 315 },
+    shadow: { sheet: { x: 429, y: 0 }, fromFoot: { x: -65, y: -83 }, width: 165, height: 153 },
+  },
+  'walled-city': {
+    drop: 0.095,
+    body: { sheet: { x: 0, y: 1215 }, fromFoot: { x: -165, y: -211 }, width: 330, height: 359 },
+    shadow: { sheet: { x: 594, y: 0 }, fromFoot: { x: -66, y: -80 }, width: 166, height: 147 },
+  },
+  'active-defender': {
+    drop: 0.07,
+    body: { sheet: { x: 0, y: 1574 }, fromFoot: { x: -90, y: -156 }, width: 179, height: 225 },
+    shadow: { sheet: { x: 760, y: 0 }, fromFoot: { x: -47, y: -63 }, width: 138, height: 130 },
+  },
+  'idle-defender': {
+    drop: 0.07,
+    body: { sheet: { x: 0, y: 1799 }, fromFoot: { x: -90, y: -147 }, width: 162, height: 205 },
+    shadow: { sheet: { x: 898, y: 0 }, fromFoot: { x: -48, y: -60 }, width: 136, height: 124 },
+  },
+  ship: {
+    drop: 0.05,
+    body: { sheet: { x: 0, y: 2004 }, fromFoot: { x: -106, y: -152 }, width: 212, height: 169 },
+    shadow: { sheet: { x: 1034, y: 0 }, fromFoot: { x: -52, y: -60 }, width: 140, height: 118 },
+  },
+  blocker: {
+    drop: 0.07,
+    body: { sheet: { x: 0, y: 2173 }, fromFoot: { x: -75, y: -146 }, width: 184, height: 205 },
+    shadow: { sheet: { x: 1174, y: 0 }, fromFoot: { x: -48, y: -59 }, width: 126, height: 118 },
+  },
+  pirate: {
+    drop: 0.05,
+    body: { sheet: { x: 184, y: 2173 }, fromFoot: { x: -199, y: -174 }, width: 339, height: 193 },
+    shadow: { sheet: { x: 1300, y: 0 }, fromFoot: { x: -75, y: -68 }, width: 169, height: 127 },
+  },
+};
+
+const PAINT_COLUMNS: Readonly<Record<PaintName, number>> = {
+  red: 0,
+  blue: 1,
+  orange: 2,
+  white: 3,
+  pink: 4,
+  black: 5,
+};
+
+function cutCell(from: AtlasCell, foot: Point, pixelsPerUnit: number, column: number): AtlasCut {
+  return {
+    x: foot.x + from.fromFoot.x / pixelsPerUnit,
+    y: foot.y + from.fromFoot.y / pixelsPerUnit,
+    width: from.width / pixelsPerUnit,
+    height: from.height / pixelsPerUnit,
+    viewBox: `${from.sheet.x + column * from.width} ${from.sheet.y} ${from.width} ${from.height}`,
+  };
+}
+
+function dropFoot(sprite: FigureSprite, spot: Point): Point {
+  return { x: spot.x, y: spot.y + ATLAS[sprite].drop };
+}
+
+// @FollowsBlueprint core-lookup-table
+export function cutFigureBody(
+  sprite: FigureSprite,
+  colour: PaintName | null,
+  spot: Point,
+): AtlasCut {
+  return cutCell(
+    ATLAS[sprite].body,
+    dropFoot(sprite, spot),
+    BODY_PIXELS_PER_UNIT,
+    colour === null ? 0 : PAINT_COLUMNS[colour],
+  );
+}
+
+export function cutFigureShadow(sprite: FigureSprite, spot: Point): AtlasCut {
+  return cutCell(ATLAS[sprite].shadow, dropFoot(sprite, spot), SHADOW_PIXELS_PER_UNIT, 0);
+}
+
+export function readRoadSprite(degrees: number): RoadSprite {
+  const turn = (Math.round(degrees) + HALF_TURN_DEGREES) % HALF_TURN_DEGREES;
+  if (turn < UPRIGHT_DEGREES) return 'road-falling';
+  return turn > UPRIGHT_DEGREES ? 'road-rising' : 'road-upright';
+}

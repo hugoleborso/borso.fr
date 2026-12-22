@@ -1,14 +1,8 @@
 import type { Board } from '@domain/board/board.types';
 import { generateBoard } from '@domain/board/board-generation.core';
 import { describe, expect, it } from 'vitest';
-import {
-  boxCoin,
-  isOverlapping,
-  layOutBoard,
-  measurePortTagWidth,
-  PORT_TAG_HEIGHT,
-  type TagBox,
-} from './board-layout.core';
+import { boxCoin, layOutBoard, measurePortTagWidth, PORT_TAG_HEIGHT } from './board-layout.core';
+import { isOverlapping, type TagBox } from './figure-box.utils';
 import { steerTagsClear } from './port-tag-steering.core';
 
 function makeBoard(seatCount: 4 | 6, expansions: readonly 'sea'[]): Board {
@@ -48,6 +42,19 @@ describe('steerTagsClear', () => {
     for (const [index, tag] of tags.entries()) {
       for (const other of tags.slice(index + 1)) expect(isOverlapping(tag, other)).toBe(false);
     }
+  });
+
+  it('never moves a tag onto a figure', () => {
+    const [first] = layout.ports;
+    if (first === undefined) throw new Error('no port');
+    const zone = boxOfTag(first);
+    const steer = (figureBoxes: readonly TagBox[]) => {
+      const [port] = steerTagsClear({ ...layout, figureBoxes }, [zone]).ports;
+      if (port === undefined) throw new Error('no port');
+      return boxOfTag(port);
+    };
+    const figure = steer([]);
+    expect(isOverlapping(steer([figure]), figure)).toBe(false);
   });
 
   it('never moves a tag onto the tag of another port', () => {

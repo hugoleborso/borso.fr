@@ -84,6 +84,7 @@ function stageProps(
     spectatorCount: 0,
     refusal: null,
     plans: [],
+    awaited: null,
     reaction: null,
     onAction: vi.fn(),
     onCorner: vi.fn(),

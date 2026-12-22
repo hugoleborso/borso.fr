@@ -55,6 +55,9 @@ describe('readTargetLabelKey', () => {
     expect(readTargetLabelKey(makeTarget({ actions: [ROBBER], role: 'move-destination' }))).toBe(
       'board.moveTo',
     );
+    expect(readTargetLabelKey(makeTarget({ actions: [ROBBER], role: 'move-in-progress' }))).toBe(
+      'cancel',
+    );
   });
 });
 

@@ -1,5 +1,5 @@
 import type { Action } from '../action.types';
-import type { Board, HandCardCounts, TileId, VertexId } from '../board/board.types';
+import type { Board, HandCardCounts, TileId } from '../board/board.types';
 import type {
   CitiesSeatState,
   CitiesState,
@@ -81,12 +81,6 @@ export interface CitiesPublicState extends Omit<CitiesState, 'seats' | 'progress
   readonly barbarianStrength: number;
 }
 
-export interface HarvestHint {
-  readonly vertex: VertexId;
-  readonly score: number;
-  readonly isBest: boolean;
-}
-
 // @FollowsBlueprint domain-types-module
 export interface SeatView {
   readonly viewer: Viewer;
@@ -114,5 +108,4 @@ export interface SeatView {
   readonly winner: SeatIndex | null;
   readonly connectedSeats: readonly SeatIndex[];
   readonly legalActions: readonly Action[];
-  readonly harvestHints: readonly HarvestHint[];
 }

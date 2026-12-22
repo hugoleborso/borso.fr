@@ -48,8 +48,6 @@ Held by: `board-generation.core.test.ts` › opens each port on a sea tile, serv
 - The score of a corner adds, for each tile around it, the number of dice
   rolls out of 36 that make that tile produce.
 Held by: `harvest-score.core.test.ts` › adds the pips of every tile around the corner
-- The best spots are the three highest scores, a tie going to the lower vertex.
-Held by: `harvest-score.core.test.ts` › breaks a tie on the lower vertex identifier
 
 ## Coast
 

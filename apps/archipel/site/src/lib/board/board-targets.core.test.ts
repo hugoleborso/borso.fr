@@ -12,6 +12,7 @@ import {
   readReach,
   readHeldChoice,
   routeTap,
+  selectChosenSpot,
 } from './board-targets.core';
 
 const VERTEX_ACTIONS: readonly Action[] = [
@@ -226,9 +227,10 @@ describe('listBoardTargets', () => {
     expect(targets.map((target) => keyOfAddress(target.address))).toEqual(['edge:3']);
   });
 
-  it('lists the destinations of the move in progress', () => {
+  it('lists the piece in progress and its destinations', () => {
     const targets = listBoardTargets(legal, null, VERTEX_TWO);
     expect(targets.map((target) => [keyOfAddress(target.address), target.role])).toEqual([
+      ['vertex:2', 'move-in-progress'],
       ['vertex:5', 'move-destination'],
       ['vertex:6', 'move-destination'],
     ]);
@@ -249,15 +251,12 @@ function makeTarget(overrides: Partial<BoardTarget> & Pick<BoardTarget, 'actions
 describe('decideTap', () => {
   it('plays the only action on a target', () => {
     const action: Action = { type: 'place-road', edge: 3 };
-    expect(decideTap(makeTarget({ actions: [action] }), null)).toEqual({
+    expect(decideTap(makeTarget({ actions: [action] }))).toEqual({
       kind: 'act',
       action,
     });
-    expect(decideTap(makeTarget({ actions: [] }), null)).toEqual({
-      kind: 'choose',
-      actions: [],
-      moveFrom: null,
-    });
+    const empty = makeTarget({ actions: [] });
+    expect(decideTap(empty)).toEqual({ kind: 'choose', target: empty });
   });
 
   it('asks for a choice when a target carries several actions', () => {
@@ -265,44 +264,39 @@ describe('decideTap', () => {
       { type: 'place-city', vertex: 1 },
       { type: 'build-city-wall', vertex: 1 },
     ];
-    expect(decideTap(makeTarget({ actions }), null)).toEqual({
-      kind: 'choose',
-      actions,
-      moveFrom: null,
-    });
+    const target = makeTarget({ actions });
+    expect(decideTap(target)).toEqual({ kind: 'choose', target });
   });
 
   it('asks for a choice on a spot that is also the start of a move', () => {
     const promote: Action = { type: 'promote-defender', vertex: 1 };
-    expect(decideTap(makeTarget({ actions: [promote], canStartMove: true }), null)).toEqual({
-      kind: 'choose',
-      actions: [promote],
-      moveFrom: VERTEX_ONE,
-    });
+    const target = makeTarget({ actions: [promote], canStartMove: true });
+    expect(decideTap(target)).toEqual({ kind: 'choose', target });
   });
 
   it('starts a move on a source, finishes it on a destination and cancels it on the source', () => {
     const move: Action = { type: 'move-defender', from: 1, to: 2 };
     const source = makeTarget({ actions: [move], role: 'move-source' });
+    const moving = makeTarget({ actions: [move], role: 'move-in-progress' });
     const destination = makeTarget({
       actions: [move],
       role: 'move-destination',
       address: VERTEX_TWO,
     });
-    expect(decideTap(source, null)).toEqual({
+    expect(decideTap(source)).toEqual({
       kind: 'start-move',
       from: VERTEX_ONE,
     });
-    expect(decideTap(destination, VERTEX_ONE)).toEqual({
+    expect(decideTap(destination)).toEqual({
       kind: 'act',
       action: move,
     });
-    expect(decideTap(source, VERTEX_ONE)).toEqual({ kind: 'cancel-move' });
-    expect(decideTapOn(source, null)).toEqual({
+    expect(decideTap(moving)).toEqual({ kind: 'cancel-move' });
+    expect(decideTapOn(source)).toEqual({
       kind: 'start-move',
       from: VERTEX_ONE,
     });
-    expect(decideTapOn(null, null)).toBeNull();
+    expect(decideTapOn(null)).toBeNull();
   });
 });
 
@@ -316,14 +310,35 @@ describe('routeTap', () => {
     };
     const action: Action = { type: 'end-turn' };
     routeTap({ kind: 'act', action }, handlers);
-    routeTap({ kind: 'choose', actions: [action], moveFrom: VERTEX_ONE }, handlers);
+    const target = makeTarget({ actions: [action] });
+    routeTap({ kind: 'choose', target }, handlers);
     routeTap({ kind: 'start-move', from: VERTEX_ONE }, handlers);
     routeTap({ kind: 'cancel-move' }, handlers);
     routeTap(null, handlers);
     expect(handlers.act).toHaveBeenCalledWith(action);
-    expect(handlers.choose).toHaveBeenCalledWith([action], VERTEX_ONE);
+    expect(handlers.choose).toHaveBeenCalledWith(target);
     expect(handlers.startMove).toHaveBeenCalledWith(VERTEX_ONE);
     expect(handlers.cancelMove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('selectChosenSpot', () => {
+  const choice = makeTarget({ actions: [], address: VERTEX_TWO });
+  const road: Action = { type: 'place-road', edge: 3 };
+
+  it('puts the piece that moves first, then the spot of an open choice, then the waiting action', () => {
+    expect(selectChosenSpot(VERTEX_ONE, choice, road)).toEqual(VERTEX_ONE);
+    expect(selectChosenSpot(null, choice, road)).toEqual(VERTEX_TWO);
+    expect(selectChosenSpot(null, null, road)).toEqual({ kind: 'edge', edge: 3 });
+    expect(selectChosenSpot(null, null, null)).toBeNull();
+  });
+
+  it('points a waiting move at where it goes, and a waiting action off the board at nothing', () => {
+    expect(selectChosenSpot(null, null, { type: 'move-ship', from: 1, to: 2 })).toEqual({
+      kind: 'edge',
+      edge: 2,
+    });
+    expect(selectChosenSpot(null, null, { type: 'roll' })).toBeNull();
   });
 });
 
@@ -333,8 +348,9 @@ describe('isActivationKey and readHeldMove', () => {
   });
 
   it('forgets a choice once the view moves on to a new revision', () => {
-    const held = { revision: 4, actions: [], moveFrom: null };
-    expect(readHeldChoice(held, 4)).toBe(held);
+    const target = makeTarget({ actions: [] });
+    const held = { revision: 4, target };
+    expect(readHeldChoice(held, 4)).toBe(target);
     expect(readHeldChoice(held, 5)).toBeNull();
     expect(readHeldChoice(null, 4)).toBeNull();
   });

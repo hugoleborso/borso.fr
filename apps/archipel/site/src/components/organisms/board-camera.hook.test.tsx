@@ -12,7 +12,7 @@ import {
   settleCamera,
   zoomAround,
 } from './board-camera.core';
-import { type BoardTap, useBoardCamera } from './board-camera.hook';
+import { type BoardTap, useBoardCamera, useMeasuredViewport } from './board-camera.hook';
 import { clientToBoard } from './board-viewport.core';
 
 declare global {
@@ -52,7 +52,8 @@ interface ProbeProps {
 }
 
 function CameraProbe({ onTap, isMeasured }: ProbeProps) {
-  const { visible, gestureHandlers, measureRef } = useBoardCamera(BOUNDS, LAND, onTap);
+  const { viewport, measureRef } = useMeasuredViewport();
+  const { visible, gestureHandlers } = useBoardCamera(BOUNDS, LAND, viewport, onTap);
   return (
     <svg
       role="group"

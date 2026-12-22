@@ -15,9 +15,13 @@ describe('MARK', () => {
     expect(proportions.every(Number.isFinite)).toBe(true);
   });
 
-  it('draws a city larger than a settlement and a best harvest spot larger than a plain one', () => {
-    expect(MARK.building.city).toBeGreaterThan(MARK.building.settlement);
-    expect(MARK.hint.best).toBeGreaterThan(MARK.hint.plain);
+  it('gives a larger piece a larger disc, and the chosen spot a stronger mark than a possible one', () => {
+    const { radius } = MARK.disc;
+    expect(radius.city).toBeGreaterThan(radius.settlement);
+    expect(radius['walled-city']).toBeGreaterThan(radius.city);
+    expect(MARK.brassTile.chosenBrass).toBeGreaterThan(MARK.brassTile.brass);
+    expect(MARK.lampEdge.chosen.halo).toBeGreaterThan(MARK.lampEdge.occupied.halo);
+    expect(MARK.lampEdge.occupied.halo).toBeGreaterThan(MARK.lampEdge.open.halo);
   });
 
   it('keeps every tile layer inside the sand halo', () => {

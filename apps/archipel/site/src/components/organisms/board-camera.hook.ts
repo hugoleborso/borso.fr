@@ -22,10 +22,13 @@ export interface BoardTap {
   readonly viewport: Viewport;
 }
 
-export interface BoardCamera {
-  readonly visible: Bounds;
+export interface MeasuredViewport {
   readonly viewport: Viewport | null;
   readonly measureRef: RefCallback<SVGSVGElement>;
+}
+
+export interface BoardCamera {
+  readonly visible: Bounds;
   readonly gestureHandlers: {
     readonly onPointerDown: (event: PointerEvent<SVGSVGElement>) => void;
     readonly onPointerMove: (event: PointerEvent<SVGSVGElement>) => void;
@@ -55,17 +58,22 @@ function measuredIntoOnceWithNoDependencyList(
 }
 
 // @FollowsBlueprint hook-stateful-helper
+export function useMeasuredViewport(): MeasuredViewport {
+  const [viewport, setViewport] = useState<Viewport | null>(null);
+  const [measureRef] = useState(() => measuredIntoOnceWithNoDependencyList(setViewport));
+  return { viewport, measureRef };
+}
+
 export function useBoardCamera(
   bounds: Bounds,
   focus: Point,
+  measured: Viewport | null,
   onTap: (tap: BoardTap) => void,
 ): BoardCamera {
   const [camera, setCamera] = useState<Camera | null>(null);
-  const [measured, setMeasured] = useState<Viewport | null>(null);
   const gesture = useRef<Gesture>(EMPTY_GESTURE);
   const framed = settleCamera(camera, bounds, focus, measured);
   const visible = readVisibleBox(framed, bounds);
-  const [measureRef] = useState(() => measuredIntoOnceWithNoDependencyList(setMeasured));
 
   function press(event: PointerEvent<SVGSVGElement>): void {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -119,8 +127,6 @@ export function useBoardCamera(
 
   return {
     visible,
-    viewport: measured,
-    measureRef,
     gestureHandlers: {
       onPointerDown: press,
       onPointerMove: move,

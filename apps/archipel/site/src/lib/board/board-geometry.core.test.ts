@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
   averagePoints,
   HEX_RADIUS,
+  isSamePoint,
   listCornerTriples,
   listHexCorners,
   measureDistance,
+  normalise,
   placeVertices,
   projectCorner,
   resolveVertexTriples,
@@ -149,5 +151,15 @@ describe('placeVertices', () => {
       vertices: [makeVertex(0, [0], [7])],
     };
     expect(() => resolveVertexTriples(board)).toThrow(new RangeError('No vertex 7 on this board'));
+  });
+});
+
+describe('normalise and isSamePoint', () => {
+  it('scales a vector to one unit and compares points within a tolerance', () => {
+    const unit = normalise({ x: 3, y: 4 });
+    expect([unit.x, unit.y]).toEqual([0.6, 0.8]);
+    expect(isSamePoint({ x: 1, y: 1 }, { x: 1 + 1e-9, y: 1 })).toBe(true);
+    expect(isSamePoint({ x: 1, y: 1 }, { x: 1.1, y: 1 })).toBe(false);
+    expect(isSamePoint({ x: 0, y: 0 }, { x: 1e-6, y: 0 })).toBe(false);
   });
 });

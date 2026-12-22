@@ -1,7 +1,6 @@
 import { TERRAINS } from '../board/board.types';
 import { countBarbarianStrength } from '../cities/barbarian.core';
 import { countActiveStrength, readCitiesSeat } from '../cities/cities-access.core';
-import { selectBestHarvestSpots, scoreHarvest } from '../board/harvest-score.core';
 import {
   type CitiesState,
   IMPROVEMENT_TRACKS,
@@ -14,15 +13,12 @@ import { measureLongestRoad } from '../rules/award.core';
 import { countDevelopmentCards } from '../rules/development-card.core';
 import { requireSeat } from '../rules/game-access.core';
 import { countCards, readCount } from '../rules/hand.core';
-import { refuseSettlementSpot } from '../rules/placement.core';
 import { listLegalActions } from '../rules/legal-actions.core';
-import { selectSetupSeat } from '../rules/setup.core';
 import { countPublicVictoryPoints, countVictoryPoints } from '../rules/victory.core';
 import type { SeaState } from '../sea/sea.types';
 import type {
   CitiesPublicState,
   DeckCounts,
-  HarvestHint,
   OwnHand,
   Peek,
   SeaPublicState,
@@ -131,22 +127,9 @@ function projectCities(state: GameState, cities: CitiesState): CitiesPublicState
   };
 }
 
-function listHarvestHints(state: GameState, seat: SeatIndex): HarvestHint[] {
-  if (state.setup?.awaiting !== 'settlement' || selectSetupSeat(state) !== seat) return [];
-  const corners = state.board.vertices
-    .filter((vertex) => refuseSettlementSpot(state, vertex.id) === null)
-    .map((vertex) => vertex.id);
-  const best = new Set(selectBestHarvestSpots(state.board, corners));
-  return corners.map((vertex) => ({
-    vertex,
-    score: scoreHarvest(state.board, vertex),
-    isBest: best.has(vertex),
-  }));
-}
+type SeatParts = Pick<SeatView, 'ownHand' | 'legalActions'>;
 
-type SeatParts = Pick<SeatView, 'ownHand' | 'legalActions' | 'harvestHints'>;
-
-const NO_SEAT_PARTS: SeatParts = { ownHand: null, legalActions: [], harvestHints: [] };
+const NO_SEAT_PARTS: SeatParts = { ownHand: null, legalActions: [] };
 
 // @FollowsBlueprint core-view-hiding-what-only-one-reader-may-see
 export function buildSeatView(
@@ -159,7 +142,6 @@ export function buildSeatView(
       ? {
           ownHand: projectOwnHand(state, viewer.seat),
           legalActions: listLegalActions(state, viewer.seat),
-          harvestHints: listHarvestHints(state, viewer.seat),
         }
       : NO_SEAT_PARTS;
   return {
@@ -188,6 +170,5 @@ export function buildSeatView(
     winner: state.winner,
     connectedSeats,
     legalActions: seatParts.legalActions,
-    harvestHints: seatParts.harvestHints,
   };
 }

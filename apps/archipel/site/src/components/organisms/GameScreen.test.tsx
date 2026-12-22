@@ -147,6 +147,7 @@ describe('GameScreen', () => {
     expect(findLabelled(translate('setup.label'))).not.toBeNull();
     activateFirstTarget(translate('board.target.place-settlement'));
     expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
+    expect(document.querySelectorAll('[data-corner-mark=chosen-figure]')).toHaveLength(1);
     press(translate('confirm'));
     await settle();
     expect(fetchStub).toHaveBeenCalledWith(
@@ -163,10 +164,10 @@ describe('GameScreen', () => {
     const waiting = midgame.turn?.seat === 0 ? 1 : 0;
     const view = { ...midgame, viewer: { kind: 'seat' as const, seat: waiting } };
     mount(withQueries(<GameScreen cache={makeFixtureCache({ view })} token="seat-token" />));
-    expect(document.querySelectorAll('[data-plans] [data-road]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-planned][data-figure^=road]')).toHaveLength(0);
     press(translate('plan.tile', { build: translate('build.road') }));
     activateFirstTarget(translate('board.target.place-road'));
-    expect(document.querySelectorAll('[data-plans] [data-road]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-planned][data-figure^=road]')).toHaveLength(1);
     expect(document.querySelector('[data-testid=confirm-bar]')).toBeNull();
     expect(fetchStub).not.toHaveBeenCalled();
   });

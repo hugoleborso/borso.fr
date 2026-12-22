@@ -24,6 +24,8 @@ const HALF_TURN_DEGREES = 180;
 const SHARED_BY_AN_EDGE = 2;
 const HEX_RADIUS_SQUARED_INVERSE = 3;
 
+const CORNER_TOLERANCE = 1e-6;
+
 export const HEX_RADIUS = 1 / Math.sqrt(HEX_RADIUS_SQUARED_INVERSE);
 
 // @FollowsBlueprint utils-geometry
@@ -45,6 +47,15 @@ export function averagePoints(points: readonly Point[]): Point {
 
 export function measureDistance(start: Point, end: Point): number {
   return Math.hypot(end.x - start.x, end.y - start.y);
+}
+
+export function normalise(vector: Point): Point {
+  const length = Math.hypot(vector.x, vector.y);
+  return { x: vector.x / length, y: vector.y / length };
+}
+
+export function isSamePoint(left: Point, right: Point): boolean {
+  return measureDistance(left, right) < CORNER_TOLERANCE;
 }
 
 export function listCornerTriples(origin: HexCoordinate): CornerTriple[] {

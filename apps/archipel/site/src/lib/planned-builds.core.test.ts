@@ -296,7 +296,6 @@ describe('showPlanTargets', () => {
     expect(showPlanTargets(OFF_TURN, shown, [], null)).toBe(shown);
     const planned = showPlanTargets(OFF_TURN, shown, [], 'city');
     expect(planned.legalActions).toEqual(listPlanActions(OFF_TURN, [], 'city'));
-    expect(planned.harvestHints).toBe(shown.harvestHints);
   });
 });
 

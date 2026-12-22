@@ -1,13 +1,12 @@
 import {
   type BoardLayout,
   boxCoin,
-  isOverlapping,
   measurePortTagWidth,
   PORT_TAG_HEIGHT,
   placePortTag,
   type PortLayout,
-  type TagBox,
 } from './board-layout.core';
+import { isOverlapping, type TagBox } from './figure-box.utils';
 
 // @FollowsBlueprint core-view-projection
 export function steerTagsClear(layout: BoardLayout, keepOuts: readonly TagBox[]): BoardLayout {
@@ -21,6 +20,7 @@ export function steerTagsClear(layout: BoardLayout, keepOuts: readonly TagBox[])
   const taken: TagBox[] = [
     ...layout.ports.map((port) => boxCoin(port.coin)),
     ...layout.ports.map(boxOf),
+    ...layout.figureBoxes,
     ...keepOuts,
   ];
   const ports = layout.ports.map((port) => {

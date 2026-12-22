@@ -1,0 +1,118 @@
+import { PAINT_NAMES } from '@site/styles/player-colours.utils';
+import { describe, expect, it } from 'vitest';
+import {
+  type AtlasCut,
+  BODY_SHEET,
+  cutFigureBody,
+  cutFigureShadow,
+  type FigureSprite,
+  readRoadSprite,
+  SHADOW_SHEET,
+  type SheetSize,
+} from './figure-atlas.core';
+
+const SPRITES: readonly FigureSprite[] = [
+  'road-upright',
+  'road-falling',
+  'road-rising',
+  'settlement',
+  'city',
+  'walled-city',
+  'active-defender',
+  'idle-defender',
+  'ship',
+];
+const BLOCKERS = ['blocker', 'pirate'] as const;
+const ORIGIN = { x: 0, y: 0 };
+const PIXEL_DIGITS = 3;
+
+function readCell(cut: AtlasCut): readonly [number, number, number, number] {
+  const [left = 0, top = 0, width = 0, height = 0] = cut.viewBox.split(' ').map(Number);
+  return [left, top, width, height];
+}
+
+function areTiled(
+  cells: readonly (readonly [number, number, number, number])[],
+  sheet: SheetSize,
+): boolean {
+  return cells.every(([left, top, width, height], index) => {
+    const isInside = left + width <= sheet.width && top + height <= sheet.height;
+    const areApart = cells
+      .slice(index + 1)
+      .every(
+        ([otherLeft, otherTop, otherWidth, otherHeight]) =>
+          left + width <= otherLeft ||
+          otherLeft + otherWidth <= left ||
+          top + height <= otherTop ||
+          otherTop + otherHeight <= top,
+      );
+    return isInside && areApart;
+  });
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('the figure atlas', () => {
+  it('gives each figure in each colour a cell of its own inside the sheet', () => {
+    const cells = SPRITES.flatMap((sprite) =>
+      PAINT_NAMES.map((colour) => readCell(cutFigureBody(sprite, colour, ORIGIN))),
+    );
+    expect(cells).toHaveLength(54);
+    const blockers = BLOCKERS.map((sprite) => readCell(cutFigureBody(sprite, null, ORIGIN)));
+    expect(areTiled([...cells, ...blockers], BODY_SHEET)).toBe(true);
+  });
+
+  it('gives each figure one shadow cell inside the sheet, whatever the colour', () => {
+    const cells = [...SPRITES, ...BLOCKERS].map((sprite) =>
+      readCell(cutFigureShadow(sprite, ORIGIN)),
+    );
+    expect(areTiled(cells, SHADOW_SHEET)).toBe(true);
+  });
+
+  it('reads the colours in the order the sheet packs them', () => {
+    const lefts = (['red', 'blue', 'orange', 'white', 'pink', 'black'] as const).map(
+      (colour) => readCell(cutFigureBody('ship', colour, ORIGIN))[0],
+    );
+    expect(lefts).toEqual([0, 212, 424, 636, 848, 1060]);
+  });
+
+  it('sets the body and the shadow around the foot of the figure, at the scale of each sheet', () => {
+    const body = cutFigureBody('settlement', 'blue', { x: 2, y: 3 });
+    expect(body.viewBox).toBe('228 659 228 241');
+    expect(body.x).toBeCloseTo(2 - 114 / 480, PIXEL_DIGITS);
+    expect(body.y).toBeCloseTo(3 + 0.075 - 167 / 480, PIXEL_DIGITS);
+    expect(body.width).toBeCloseTo(228 / 480, PIXEL_DIGITS);
+    expect(body.height).toBeCloseTo(241 / 480, PIXEL_DIGITS);
+    const shadow = cutFigureShadow('settlement', { x: 2, y: 3 });
+    expect(shadow.viewBox).toBe('285 0 144 124');
+    expect(shadow.x).toBeCloseTo(2 - 55 / 160, PIXEL_DIGITS);
+    expect(shadow.y).toBeCloseTo(3 + 0.075 - 65 / 160, PIXEL_DIGITS);
+    expect(shadow.width).toBeCloseTo(144 / 160, PIXEL_DIGITS);
+    expect(shadow.height).toBeCloseTo(124 / 160, PIXEL_DIGITS);
+  });
+
+  it('keeps every body around its foot, so no figure floats beside its spot', () => {
+    for (const sprite of [...SPRITES, ...BLOCKERS]) {
+      const cut = cutFigureBody(sprite, null, ORIGIN);
+      expect(cut.x).toBeLessThan(0);
+      expect(cut.x + cut.width).toBeGreaterThan(0);
+      expect(cut.y).toBeLessThan(0);
+      expect(cut.y + cut.height).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('readRoadSprite', () => {
+  it('picks the road that lies along its edge, whichever end the edge starts from', () => {
+    expect([90, -90].map(readRoadSprite)).toEqual(['road-upright', 'road-upright']);
+    expect([30, -150, 29.999999].map(readRoadSprite)).toEqual([
+      'road-falling',
+      'road-falling',
+      'road-falling',
+    ]);
+    expect([150, -30, 150.000001].map(readRoadSprite)).toEqual([
+      'road-rising',
+      'road-rising',
+      'road-rising',
+    ]);
+  });
+});

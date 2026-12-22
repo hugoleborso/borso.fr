@@ -197,7 +197,7 @@ Lives in: `domain/views/`
 
 Invariants: `domain/views/INVARIANTS.md`
 
-- Code: `SeatView`, `Viewer`, `SeatPublicState`, `OwnHand`, `HarvestHint`, `buildSeatView`, `buildRecordView`, `buildLogView`
+- Code: `SeatView`, `Viewer`, `SeatPublicState`, `OwnHand`, `buildSeatView`, `buildRecordView`, `buildLogView`
 
 ## Replay
 
@@ -511,14 +511,14 @@ Invariants: `domain/board/INVARIANTS.md`
 ## Harvest score
 
 How much a corner is worth as a starting spot: for each tile around it, the
-number of the 36 dice rolls that make that tile produce. The screen shows it
-on every legal starting spot and the best three in gold.
+number of the 36 dice rolls that make that tile produce. The bots weigh corners
+by it. No screen shows it.
 
 Lives in: `domain/board/`
 
 Invariants: `domain/board/INVARIANTS.md`
 
-- Code: `scoreHarvest`, `selectBestHarvestSpots`, `countPips`
+- Code: `scoreHarvest`, `countPips`
 
 ## Setup
 
@@ -831,6 +831,29 @@ the action a tap on it chooses. It never decides a rule itself.
 Lives in: `site/src/lib/board/`
 
 - Code: `BoardTarget`, `listBoardTargets`, `decideTap`
+
+## Figure
+
+A road, settlement, city, city wall, ship or defender as the board draws it: an
+image of a carved wooden toy whose roof, plank, sail or body carries the paint
+of its seat. The blocker and the pirate are figures too, in dark wood that belongs
+to no seat. A sprite names one drawing of a figure, such as a road in one of its
+three directions. The merchant is a mark, not a figure.
+
+Lives in: `site/src/lib/board/`, `site/src/components/organisms/`
+
+- Code: `FigureSprite`, `BlockerSprite`, `PlacedFigure`, `cutFigureBody`, `placeFigures`
+
+## Board mark
+
+What the board draws on a board target. The brass treatment inlays a tile, sets
+a round on an empty corner and a disc under a figure. The lamp treatment dims
+the board and keeps lit the edges and the tiles a blocker may go to. The chosen
+spot is the one an open choice, a move in progress or an action awaited names.
+
+Lives in: `site/src/components/organisms/`
+
+- Code: `BoardMarks`, `TileTreatment`, `placeMarks`, `selectChosenSpot`, `selectAwaitedAction`
 
 ## Planned build
 

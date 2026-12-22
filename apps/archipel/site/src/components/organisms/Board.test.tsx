@@ -57,6 +57,12 @@ function readViewBox(): string | null | undefined {
   return document.querySelector('svg[role=group]')?.getAttribute('viewBox');
 }
 
+function readButtonLabels(): (string | null)[] {
+  return [...document.querySelectorAll('svg g[role=button]')].map((button) =>
+    button.getAttribute('aria-label'),
+  );
+}
+
 function press(label: string): void {
   const button = [...document.querySelectorAll('[data-testid=board-choice] button')].find(
     (candidate) => candidate.getAttribute('aria-label') === label,
@@ -101,32 +107,65 @@ describe('Board', () => {
     expect(document.querySelectorAll('[data-tile]')).toHaveLength(19);
     expect(document.querySelectorAll('[data-token]')).toHaveLength(18);
     expect(document.querySelectorAll('[data-port]')).toHaveLength(view.board.ports.length);
-    expect(document.querySelectorAll('[data-blocker]')).toHaveLength(1);
-    expect(document.querySelectorAll('[data-building]')).toHaveLength(view.buildings.length);
-    expect(document.querySelectorAll('[data-road]')).toHaveLength(view.roads.length);
+    expect(document.querySelectorAll('[data-figure=blocker]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-figure=settlement], [data-figure=city]')).toHaveLength(
+      view.buildings.length,
+    );
+    expect(document.querySelectorAll('[data-figure^=road]')).toHaveLength(view.roads.length);
     const words = [...document.querySelectorAll('text')].map((text) => text.textContent);
     expect(words.every((word) => /^[\d:]+$/.test(word))).toBe(true);
   });
 
-  it('shows the settlement spots with their harvest score and plays the one a tap lands near', () => {
+  it('offers every settlement corner alike, with no score, and plays the one a tap lands near', () => {
     const view = buildFixtureView('base', 'setup');
     const { onAction } = render(view);
-    expect(document.querySelectorAll('[data-hint=best]')).toHaveLength(3);
-    const best = view.harvestHints.find((hint) => hint.isBest);
+    expect(document.querySelectorAll('[data-corner-mark=open]')).toHaveLength(
+      view.legalActions.length,
+    );
+    expect(document.querySelectorAll('[data-corner-mark] text')).toHaveLength(0);
     const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
-    const spot = scene.targets.hints.find((placed) => placed.hint.vertex === best?.vertex);
+    const spot = scene.marks.rounds[0];
     const client = toClient(view, spot?.at ?? { x: 0, y: 0 });
     tap({ x: client.x + 3, y: client.y - 2 });
-    expect(onAction).toHaveBeenCalledWith({ type: 'place-settlement', vertex: best?.vertex });
+    expect(onAction).toHaveBeenCalledWith(spot?.target?.actions[0]);
+  });
+
+  it('dims the board around the tiles the robber may go to, and lifts the one it is sent to', () => {
+    const robber: Action = { type: 'move-blocker', blocker: 'blocker', tile: 3 };
+    const legalActions: Action[] = [robber, { ...robber, tile: 4 }];
+    const view = { ...buildFixtureView('base', 'midgame'), legalActions };
+    render(view);
+    expect(document.querySelectorAll('[data-veil]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-tile-mark=possible]')).toHaveLength(2);
+    act(() => root.render(<Board view={view} onAction={vi.fn()} awaited={robber} />));
+    expect(document.querySelectorAll('[data-tile-mark=possible]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-tile-mark=chosen] [data-tile]')).toHaveLength(1);
+  });
+
+  it('keeps the road that waits for its confirmation lit, with nothing left to press', () => {
+    const view = { ...buildFixtureView('base', 'midgame'), legalActions: [] };
+    act(() =>
+      root.render(
+        <Board view={view} onAction={vi.fn()} awaited={{ type: 'place-road', edge: 4 }} />,
+      ),
+    );
+    expect(document.querySelectorAll('[data-edge-mark=chosen]')).toHaveLength(1);
+    expect(readButtonLabels()).toEqual([]);
+  });
+
+  it('draws every road before any standing figure, so none paints over a building', () => {
+    render(buildFixtureView('large-sea', 'midgame'));
+    const drawn = [...document.querySelectorAll('[data-figure]')].map((figure) =>
+      figure.getAttribute('data-figure')?.startsWith('road'),
+    );
+    expect(drawn.lastIndexOf(true)).toBeLessThan(drawn.indexOf(false));
   });
 
   it('names each target for a screen reader and plays it from the keyboard', () => {
     const view = buildFixtureView('base', 'setup');
     const { onAction } = render(view);
     const [button] = document.querySelectorAll('[role=button]');
-    expect(button?.getAttribute('aria-label')).toMatch(
-      /^Build a settlement here, Harvest score \d+$/,
-    );
+    expect(button?.getAttribute('aria-label')).toMatch(/^Build a settlement here$/);
     act(() => {
       button?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     });
@@ -137,22 +176,23 @@ describe('Board', () => {
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 
-  it('moves a piece in two taps, and drops the move when the source is tapped again', () => {
+  it('moves a figure in two taps, and drops the move when the source is tapped again', () => {
     const base = buildFixtureView('base', 'setup');
     const moves: Action[] = [
       { type: 'move-defender', from: 1, to: 2 },
       { type: 'move-defender', from: 1, to: 8 },
     ];
-    const view = { ...base, harvestHints: [], legalActions: moves };
+    const view = { ...base, legalActions: moves };
     const { onAction } = render(view);
     const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
     const source = scene.layout.vertices.get(1) ?? { x: 0, y: 0 };
     const destination = scene.layout.vertices.get(2) ?? { x: 0, y: 0 };
+    const [sourceLabel] = readButtonLabels();
     tap(toClient(view, source));
-    expect(document.querySelectorAll('[data-moving-from]')).toHaveLength(1);
-    expect(document.querySelectorAll('[role=button]')).toHaveLength(2);
+    expect(readButtonLabels()).toEqual(['Cancel', 'Move here', 'Move here']);
     tap(toClient(view, source));
-    expect(document.querySelectorAll('[data-moving-from]')).toHaveLength(0);
+    expect(readButtonLabels()).toEqual([sourceLabel]);
+    expect(onAction).not.toHaveBeenCalled();
     tap(toClient(view, source));
     tap(toClient(view, destination));
     expect(onAction).toHaveBeenCalledWith(moves[0]);
@@ -164,7 +204,7 @@ describe('Board', () => {
       { type: 'place-city', vertex: 5 },
       { type: 'build-city-wall', vertex: 5 },
     ];
-    const view = { ...base, harvestHints: [], legalActions: actions };
+    const view = { ...base, legalActions: actions };
     const { onAction } = render(view);
     const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
     tap(toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 }));
@@ -180,7 +220,7 @@ describe('Board', () => {
       { type: 'place-city', vertex: 5 },
       { type: 'build-city-wall', vertex: 5 },
     ];
-    const view = { ...base, harvestHints: [], legalActions: actions };
+    const view = { ...base, legalActions: actions };
     const { onAction } = render(view);
     const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
     const spot = toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 });
@@ -207,7 +247,7 @@ describe('Board', () => {
       { type: 'promote-defender', vertex: 5 },
       { type: 'move-defender', from: 5, to: 6 },
     ];
-    const view = { ...base, harvestHints: [], legalActions: actions };
+    const view = { ...base, legalActions: actions };
     const { onAction } = render(view);
     const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
     const spot = toClient(view, scene.layout.vertices.get(5) ?? { x: 0, y: 0 });
@@ -223,7 +263,6 @@ describe('Board', () => {
   it('offers one more defender for the promotions of a card, then names the second as a promotion', () => {
     const view = {
       ...buildFixtureView('base', 'setup'),
-      harvestHints: [],
       legalActions: [promote(1), promote(2), promote(1, 2), promote(2, 1)],
     };
     const { onAction } = render(view);
@@ -270,8 +309,10 @@ describe('Board', () => {
     render(seaView);
     expect(document.querySelectorAll('[data-tile=sea]').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('[data-tile=hidden]').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('[data-ship]')).toHaveLength(seaView.sea?.ships.length ?? 0);
-    expect(document.querySelectorAll('[data-pirate]')).toHaveLength(
+    expect(document.querySelectorAll('[data-figure=ship]')).toHaveLength(
+      seaView.sea?.ships.length ?? 0,
+    );
+    expect(document.querySelectorAll('[data-figure=pirate]')).toHaveLength(
       seaView.sea?.pirate === null ? 0 : 1,
     );
     const citiesView = buildFixtureView('cities', 'midgame');
@@ -290,7 +331,7 @@ describe('Board', () => {
     expect(document.querySelectorAll('[data-merchant] [data-icon="marker.merchant"]')).toHaveLength(
       1,
     );
-    expect(document.querySelectorAll('[data-defender]').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('[data-wall]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-figure$=defender]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-figure=walled-city]')).toHaveLength(1);
   });
 });

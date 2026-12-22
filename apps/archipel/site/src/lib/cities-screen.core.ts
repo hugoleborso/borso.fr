@@ -190,7 +190,6 @@ export function aimProgressCard(view: SeatView, kind: ProgressCardKind | null): 
     legalActions: view.legalActions.filter(
       (action) => action.type === 'play-progress-card' && action.card.kind === kind,
     ),
-    harvestHints: [],
   };
 }
 

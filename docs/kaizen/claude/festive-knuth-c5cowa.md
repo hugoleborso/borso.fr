@@ -281,3 +281,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 09:47] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
 - [2026-12-22 10:17] `board-look` the briefed path scripts/quality/mutate-changed.sh does not exist; the script is scripts/mutate-changed.sh (where: scripts/mutate-changed.sh)
 - [2026-12-22 10:19] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-22 11:12] `board-look` the run stops at the first batch with a survivor, so survivors in 5 batches surfaced over 6 full runs (where: scripts/mutate-changed.sh)

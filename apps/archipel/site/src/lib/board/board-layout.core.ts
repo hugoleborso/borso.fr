@@ -10,10 +10,13 @@ import type {
 import { requireTile } from '@domain/board/board-graph.core';
 import { isLandTile, readNumberToken, readTerrain } from '@domain/board/coast.core';
 import { projectCentre } from '@domain/board/hex-grid.core';
+import { boxBuilding, boxRoad, boxShip, isOverlapping, type TagBox } from './figure-box.utils';
 import {
   averagePoints,
   HEX_RADIUS,
+  isSamePoint,
   measureDistance,
+  normalise,
   placeVertices,
   type Point,
 } from './board-geometry.core';
@@ -53,6 +56,7 @@ export interface Bounds {
 }
 
 export interface BoardLayout {
+  readonly figureBoxes: readonly TagBox[];
   readonly tiles: readonly TileLayout[];
   readonly vertices: ReadonlyMap<VertexId, Point>;
   readonly edges: ReadonlyMap<EdgeId, EdgeLayout>;
@@ -78,7 +82,6 @@ const HALF = 2;
 export const PORT_COIN_RADIUS = COIN_RADIUS_IN_RADII * HEX_RADIUS;
 export const PORT_TAG_HEIGHT = TAG_HEIGHT_IN_RADII * HEX_RADIUS;
 const HALF_TURN_DEGREES = 180;
-const CORNER_TOLERANCE = 1e-6;
 
 // @FollowsBlueprint utils-geometry
 export function readTileLook(face: Board['tiles'][number]['face']): TileLook {
@@ -116,17 +119,8 @@ function layOutEdge(
   };
 }
 
-export function normalise(vector: Point): Point {
-  const length = Math.hypot(vector.x, vector.y);
-  return { x: vector.x / length, y: vector.y / length };
-}
-
 function stepAlong(origin: Point, direction: Point, distance: number): Point {
   return { x: origin.x + direction.x * distance, y: origin.y + direction.y * distance };
-}
-
-export function isSamePoint(left: Point, right: Point): boolean {
-  return measureDistance(left, right) < CORNER_TOLERANCE;
 }
 
 export function placePortCoin(
@@ -150,25 +144,12 @@ export function measurePortTagWidth(trade: PortTrade): number {
   return widthInRadii * HEX_RADIUS;
 }
 
-export interface TagBox {
-  readonly centre: Point;
-  readonly width: number;
-  readonly height: number;
-}
-
 export function isTagInside(box: TagBox, bounds: Bounds): boolean {
   return (
     box.centre.x - box.width / HALF >= bounds.left &&
     box.centre.x + box.width / HALF <= bounds.left + bounds.width &&
     box.centre.y - box.height / HALF >= bounds.top &&
     box.centre.y + box.height / HALF <= bounds.top + bounds.height
-  );
-}
-
-export function isOverlapping(first: TagBox, second: TagBox): boolean {
-  return (
-    Math.abs(first.centre.x - second.centre.x) < (first.width + second.width) / HALF &&
-    Math.abs(first.centre.y - second.centre.y) < (first.height + second.height) / HALF
   );
 }
 
@@ -187,21 +168,22 @@ export interface TagRequest {
 export function placePortTag(request: TagRequest): Point {
   const { coin, width, bounds, landCentres, taken } = request;
   const gap = PORT_COIN_RADIUS + TAG_GAP_IN_RADII * HEX_RADIUS;
-  const below = { x: coin.x, y: coin.y + gap + PORT_TAG_HEIGHT / HALF };
+  const across = keepInside(coin, bounds, width / HALF).x;
+  const below = { x: across, y: coin.y + gap + PORT_TAG_HEIGHT / HALF };
   const candidates = [
     below,
-    { x: coin.x, y: coin.y - gap - PORT_TAG_HEIGHT / HALF },
+    { x: across, y: coin.y - gap - PORT_TAG_HEIGHT / HALF },
     { x: coin.x + gap + width / HALF, y: coin.y },
     { x: coin.x - gap - width / HALF, y: coin.y },
   ].map((centre) => ({ centre, width, height: PORT_TAG_HEIGHT }));
-  const inside = candidates.filter((box) => isTagInside(box, bounds));
-  const free = inside.filter((box) => !taken.some((other) => isOverlapping(box, other)));
-  const rank = (boxes: readonly TagBox[]) =>
-    boxes.toSorted(
+  const countOverlaps = (box: TagBox) => taken.filter((other) => isOverlapping(box, other)).length;
+  const [best] = candidates
+    .filter((box) => isTagInside(box, bounds))
+    .toSorted(
       (left, right) =>
+        countOverlaps(left) - countOverlaps(right) ||
         measureClearance(right.centre, landCentres) - measureClearance(left.centre, landCentres),
     );
-  const [best] = [...rank(free), ...rank(inside)];
   return best?.centre ?? keepInside(below, bounds, PORT_TAG_HEIGHT / HALF);
 }
 
@@ -211,6 +193,7 @@ export function boxCoin(coin: Point): TagBox {
 
 interface PortContext {
   readonly busyCorners: readonly Point[];
+  readonly figureBoxes: readonly TagBox[];
   readonly bounds: Bounds;
   readonly landCentres: readonly Point[];
 }
@@ -239,7 +222,7 @@ function placePortAtSea(
 }
 
 function tagPorts(ports: readonly PortAtSea[], context: PortContext): PortLayout[] {
-  const taken: TagBox[] = ports.map((port) => boxCoin(port.coin));
+  const taken: TagBox[] = [...ports.map((port) => boxCoin(port.coin)), ...context.figureBoxes];
   return ports.map((port) => {
     const width = measurePortTagWidth(port.trade);
     const tag = placePortTag({
@@ -303,9 +286,12 @@ function listHexExtremes(centre: Point): Point[] {
 export interface LayoutOptions {
   readonly drawsSea: boolean;
   readonly busyVertices: readonly VertexId[];
+  readonly sailedEdges?: readonly EdgeId[];
+  readonly pavedEdges?: readonly EdgeId[];
 }
 
 export function layOutBoard(board: Board, options: LayoutOptions): BoardLayout {
+  const { busyVertices, sailedEdges, pavedEdges } = options;
   const vertices = placeVertices(board);
   const tiles = board.tiles.map(layOutTile);
   const framed = tiles.filter((tile) => options.drawsSea || tile.isLand);
@@ -313,8 +299,17 @@ export function layOutBoard(board: Board, options: LayoutOptions): BoardLayout {
     framed.flatMap((tile) => listHexExtremes(tile.centre)),
     { x: BOARD_MARGIN_ACROSS, y: BOARD_MARGIN_DOWN },
   );
+  const edges = new Map(board.edges.map((edge) => [edge.id, layOutEdge(edge, vertices)]));
+  const listEdges = (ids: readonly EdgeId[] | undefined) =>
+    [...edges.values()].filter((edge) => ids?.includes(edge.id));
+  const busyCorners = busyVertices.map((vertex) => requirePoint(vertices, vertex));
   const context = {
-    busyCorners: options.busyVertices.map((vertex) => requirePoint(vertices, vertex)),
+    figureBoxes: [
+      ...listEdges(sailedEdges).map(boxShip),
+      ...listEdges(pavedEdges).map(boxRoad),
+      ...busyCorners.map(boxBuilding),
+    ],
+    busyCorners,
     bounds,
     landCentres: tiles.filter((tile) => tile.isLand).map((tile) => tile.centre),
   };
@@ -325,9 +320,10 @@ export function layOutBoard(board: Board, options: LayoutOptions): BoardLayout {
   return {
     tiles,
     vertices,
-    edges: new Map(board.edges.map((edge) => [edge.id, layOutEdge(edge, vertices)])),
+    edges,
     ports,
     bounds: encloseBoxes(bounds, listPortBoxes(ports), PORT_CLEARANCE_IN_RADII * HEX_RADIUS),
     landCentres: context.landCentres,
+    figureBoxes: context.figureBoxes,
   };
 }

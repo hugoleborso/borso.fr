@@ -1,0 +1,133 @@
+import type { SeatIndex } from '@domain/game-settings.types';
+import type { SeatView } from '@domain/views/seat-view.types';
+import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
+import { MARK } from '@site/lib/board/board-proportions.utils';
+import type { BoardLayout, TileLayout } from '@site/lib/board/board-layout.core';
+import { type BoardAddress, keyOfAddress } from '@site/lib/board/board-targets.core';
+import {
+  type BlockerSprite,
+  type FigureSprite,
+  readRoadSprite,
+  type RoadSprite,
+  type StandingSprite,
+} from '@site/lib/board/figure-atlas.core';
+import type { PlannedBuild } from '@site/lib/planned-builds.core';
+import type { PaintName } from '@site/styles/player-colours.utils';
+import { locateAddress, requireEdgeLayout, requireTileLayout } from './board-places.core';
+
+export interface PlacedFigure<TSprite extends FigureSprite = FigureSprite> {
+  readonly key: string;
+  readonly address: BoardAddress;
+  readonly sprite: TSprite;
+  readonly colour: PaintName | null;
+  readonly at: Point;
+  readonly isPlanned: boolean;
+}
+
+export interface PlacedFigures {
+  readonly roads: readonly PlacedFigure<RoadSprite>[];
+  readonly standing: readonly PlacedFigure<StandingSprite>[];
+  readonly blockers: readonly PlacedFigure<BlockerSprite>[];
+}
+
+export interface FiguresRequest {
+  readonly view: SeatView;
+  readonly layout: BoardLayout;
+  readonly colourOf: (seat: SeatIndex) => PaintName;
+  readonly own: SeatIndex | null;
+  readonly plans: readonly PlannedBuild[];
+}
+
+interface FigureStart {
+  readonly colour: PaintName;
+  readonly isPlanned: boolean;
+}
+
+function sortFarToNear<TSprite extends FigureSprite>(
+  figures: readonly PlacedFigure<TSprite>[],
+): PlacedFigure<TSprite>[] {
+  return figures.toSorted((left, right) => left.at.y - right.at.y);
+}
+
+function placeFigure<TSprite extends FigureSprite>(
+  layout: BoardLayout,
+  address: BoardAddress,
+  sprite: TSprite,
+  start: FigureStart,
+): PlacedFigure<TSprite> {
+  const key = keyOfAddress(address);
+  return {
+    ...start,
+    key: start.isPlanned ? `plan-${key}` : key,
+    address,
+    sprite,
+    at: locateAddress(layout, address),
+  };
+}
+
+function layRoad(layout: BoardLayout, edge: number, start: FigureStart): PlacedFigure<RoadSprite> {
+  const sprite = readRoadSprite(requireEdgeLayout(layout, edge).degrees);
+  return placeFigure(layout, { kind: 'edge', edge }, sprite, start);
+}
+
+export function placeBlocker(tile: TileLayout): Point {
+  const { centre, numberToken } = tile;
+  if (numberToken === null) return centre;
+  const { across, up } = MARK.blocker;
+  return { x: centre.x + HEX_RADIUS * across, y: centre.y - HEX_RADIUS * up };
+}
+
+function standBlocker(sprite: BlockerSprite, tile: TileLayout): PlacedFigure<BlockerSprite> {
+  return {
+    key: sprite,
+    address: { kind: 'tile', tile: tile.id },
+    sprite,
+    colour: null,
+    at: placeBlocker(tile),
+    isPlanned: false,
+  };
+}
+
+// @FollowsBlueprint core-view-projection
+export function placeFigures(request: FiguresRequest): PlacedFigures {
+  const { view, layout, colourOf, own, plans } = request;
+  const walls = new Set(view.cities?.cityWalls);
+  const built = (seat: SeatIndex): FigureStart => ({ colour: colourOf(seat), isPlanned: false });
+  const stand = (vertex: number, sprite: StandingSprite, start: FigureStart) =>
+    placeFigure(layout, { kind: 'vertex', vertex }, sprite, start);
+  const roads = view.roads.map((road) => layRoad(layout, road.edge, built(road.seat)));
+  const pirate = view.sea?.pirate ?? null;
+  const blockers = [standBlocker('blocker', requireTileLayout(layout, view.blocker))];
+  if (pirate !== null) blockers.push(standBlocker('pirate', requireTileLayout(layout, pirate)));
+  const standing = [
+    ...view.buildings.map(({ vertex, kind, seat }) =>
+      stand(vertex, walls.has(vertex) ? 'walled-city' : kind, built(seat)),
+    ),
+    ...(view.cities?.defenders ?? []).map(({ vertex, isActive, seat }) =>
+      stand(vertex, isActive ? 'active-defender' : 'idle-defender', built(seat)),
+    ),
+    ...(view.sea?.ships ?? []).map(({ edge, seat }) =>
+      placeFigure(layout, { kind: 'edge', edge }, 'ship' as const, built(seat)),
+    ),
+  ];
+  if (own !== null) {
+    const start = { colour: colourOf(own), isPlanned: true };
+    for (const plan of plans) {
+      if (plan.kind === 'road') roads.push(layRoad(layout, plan.edge, start));
+      else standing.push(stand(plan.vertex, plan.kind, start));
+    }
+  }
+  return { roads: sortFarToNear(roads), standing, blockers };
+}
+
+export function listUpright(figures: PlacedFigures): readonly PlacedFigure[] {
+  return sortFarToNear<FigureSprite>([...figures.standing, ...figures.blockers]);
+}
+
+export function listAfloat(figures: PlacedFigures): readonly PlacedFigure[] {
+  return listUpright(figures).filter(({ sprite }) => sprite === 'ship' || sprite === 'pirate');
+}
+
+export function isLiftedFigure(figure: PlacedFigure, chosenKey: string | null): boolean {
+  return figure.address.kind === 'edge' && figure.key === chosenKey;
+}

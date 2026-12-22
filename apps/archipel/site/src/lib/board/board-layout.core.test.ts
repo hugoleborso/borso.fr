@@ -1,18 +1,18 @@
 import type { Board } from '@domain/board/board.types';
 import { generateBoard } from '@domain/board/board-generation.core';
 import { describe, expect, it } from 'vitest';
-import { HEX_RADIUS, measureDistance } from './board-geometry.core';
+import { HEX_RADIUS, isSamePoint, measureDistance, normalise } from './board-geometry.core';
+import { boxBuilding, boxRoad, boxShip, isOverlapping } from './figure-box.utils';
 import {
+  type EdgeLayout,
+  type PortLayout,
   boxCoin,
   encloseBoxes,
-  isOverlapping,
   isTagInside,
-  isSamePoint,
   keepInside,
   layOutBoard,
   measureBounds,
   measurePortTagWidth,
-  normalise,
   PORT_COIN_RADIUS,
   PORT_TAG_HEIGHT,
   placePortCoin,
@@ -40,16 +40,6 @@ describe('readTileLook', () => {
   it('reads the terrain of a revealed tile and hidden for a face down one', () => {
     expect(readTileLook({ kind: 'revealed', terrain: 'ore', numberToken: 5 })).toBe('ore');
     expect(readTileLook({ kind: 'hidden' })).toBe('hidden');
-  });
-});
-
-describe('normalise and isSamePoint', () => {
-  it('scales a vector to one unit and compares points within a tolerance', () => {
-    const unit = normalise({ x: 3, y: 4 });
-    expect([unit.x, unit.y]).toEqual([0.6, 0.8]);
-    expect(isSamePoint({ x: 1, y: 1 }, { x: 1 + 1e-9, y: 1 })).toBe(true);
-    expect(isSamePoint({ x: 1, y: 1 }, { x: 1.1, y: 1 })).toBe(false);
-    expect(isSamePoint({ x: 0, y: 0 }, { x: 1e-6, y: 0 })).toBe(false);
   });
 });
 
@@ -257,6 +247,36 @@ describe('placePortTag', () => {
     expect(tag.y).toBeCloseTo(0, PRECISION);
   });
 
+  it.each([
+    { edge: 'left', coinAcross: -0.9, expected: -0.7 },
+    { edge: 'right', coinAcross: 0.9, expected: 0.7 },
+  ])('slides a tag along its coin to stay inside the $edge edge', ({ coinAcross, expected }) => {
+    const tag = placePortTag({
+      coin: { x: coinAcross, y: 0 },
+      width: 0.6,
+      bounds: { left: -1, top: -5, width: 2, height: 10 },
+      landCentres: [{ x: 0, y: 1 }],
+      taken: [{ centre: { x: 0, y: 0 }, width: 2, height: PORT_COIN_RADIUS }],
+    });
+    expect(tag.x).toBeCloseTo(expected, PRECISION);
+    expect(tag.y).toBeLessThan(-PORT_COIN_RADIUS);
+  });
+
+  it('takes the side with the fewest things on it when none is free', () => {
+    const width = measurePortTagWidth({ kind: 'generic' });
+    const everything = { centre: { x: 0, y: 0 }, width: 10, height: 10 };
+    const above = { centre: { x: 0, y: -1 }, width: 10, height: 2 };
+    const tag = placePortTag({
+      coin: { x: 0, y: 0 },
+      width,
+      bounds: roomy,
+      landCentres: [{ x: 0, y: 1 }],
+      taken: [everything, above],
+    });
+    expect(tag.x).toBeCloseTo(0, PRECISION);
+    expect(tag.y).toBeGreaterThan(PORT_COIN_RADIUS);
+  });
+
   it('clamps the tag below the coin when no side has room', () => {
     const cramped = { left: -0.1, top: -0.1, width: 0.2, height: 0.2 };
     const tag = placePortTag({
@@ -389,6 +409,59 @@ describe('layOutBoard', () => {
       busyVertices: port === undefined ? [] : [port.vertices[0]],
     }).ports[0];
     expect(busy?.coin).not.toEqual(free?.coin);
+  });
+
+  it.each([
+    { figure: 'ship', box: boxShip, option: 'sailedEdges' },
+    { figure: 'road', box: boxRoad, option: 'pavedEdges' },
+  ] as const)(
+    'moves a port tag away from a $figure that would cover it, and leaves the coin',
+    ({ box, option }) => {
+      const board = makeBoard(4, ['sea']);
+      const options = { drawsSea: true, busyVertices: [] };
+      const free = layOutBoard(board, options);
+      const isCovering = (port: PortLayout, edge: EdgeLayout) =>
+        isOverlapping(box(edge), {
+          centre: port.tag,
+          width: measurePortTagWidth(port.trade),
+          height: PORT_TAG_HEIGHT,
+        });
+      const covered = free.ports.flatMap((port) => {
+        const edge = [...free.edges.values()].find((candidate) => isCovering(port, candidate));
+        return edge === undefined ? [] : [{ port, edge }];
+      });
+      expect(covered.length).toBeGreaterThan(0);
+      for (const { port, edge } of covered) {
+        const built = layOutBoard(board, { ...options, [option]: [edge.id] });
+        const moved = built.ports.find((candidate) => candidate.tile === port.tile);
+        expect(moved?.coin).toEqual(port.coin);
+        expect(moved?.tag).not.toEqual(port.tag);
+      }
+    },
+  );
+
+  it('moves a port tag away from a building that would cover it', () => {
+    const board = makeBoard(4, ['sea']);
+    const free = layOutBoard(board, { drawsSea: true, busyVertices: [] });
+    const covered = free.ports.flatMap((port) => {
+      const tagBox = {
+        centre: port.tag,
+        width: measurePortTagWidth(port.trade),
+        height: PORT_TAG_HEIGHT,
+      };
+      const corner = [...free.vertices].find(
+        ([, point]) =>
+          isOverlapping(boxBuilding(point), tagBox) &&
+          !port.corners.some((own) => isSamePoint(own, point)),
+      );
+      return corner === undefined ? [] : [{ port, vertex: corner[0] }];
+    });
+    expect(covered.length).toBeGreaterThan(0);
+    for (const { port, vertex } of covered) {
+      const built = layOutBoard(board, { drawsSea: true, busyVertices: [vertex] });
+      const moved = built.ports.find((candidate) => candidate.tile === port.tile);
+      expect(moved?.tag).not.toEqual(port.tag);
+    }
   });
 
   it('refuses a building on a corner the board does not have', () => {

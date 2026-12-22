@@ -3,7 +3,6 @@
     "label": "Game board",
     "portRate": "{{rate}}:1",
     "moveTo": "Move here",
-    "harvestHint": "Harvest score {{score}}",
     "target": {
       "place-settlement": "Build a settlement here",
       "place-city": "Turn this settlement into a city",

@@ -284,13 +284,12 @@ describe('readPickedCard', () => {
 });
 
 describe('aimProgressCard', () => {
-  it('keeps only the plays of the aimed card and hides the harvest hints', () => {
+  it('keeps only the plays of the aimed card', () => {
     const view = withCities({
       legalActions: [play(SWEEP), play(DOUBLE_WHEAT), { type: 'end-turn' }],
-      harvestHints: [{ vertex: 1, score: 9, isBest: true }],
     });
     const aimed = aimProgressCard(view, 'blocker-sweep');
-    expect([aimed.legalActions, aimed.harvestHints]).toStrictEqual([[play(SWEEP)], []]);
+    expect(aimed.legalActions).toStrictEqual([play(SWEEP)]);
   });
 
   it('leaves the view alone when no card is aimed', () => {

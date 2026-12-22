@@ -6,7 +6,8 @@ export type TargetLabelKey =
   | `board.target.${BoardActionType}`
   | 'board.target.move-pirate'
   | `board.second.${PairedPick}`
-  | 'board.moveTo';
+  | 'board.moveTo'
+  | 'cancel';
 
 export const PAIRED_PICKS = ['swap-number-tokens', 'free-promotions'] as const;
 type PairedPick = (typeof PAIRED_PICKS)[number];
@@ -35,6 +36,7 @@ function readPairedPick(action: Action | undefined): PairedPick | null {
 }
 
 export function readTargetLabelKey(target: BoardTarget): TargetLabelKey {
+  if (target.role === 'move-in-progress') return 'cancel';
   const [first] = target.actions;
   if (target.role === 'move-destination') {
     const paired = readPairedPick(first);

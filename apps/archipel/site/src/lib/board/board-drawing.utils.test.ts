@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  describeBuilding,
-  describeShipDeck,
-  describeShipHull,
   describeWake,
+  formatAroundDiscs,
   formatHex,
+  formatLift,
   formatPoints,
+  formatVeil,
   listGlyphSpots,
-  placeUnitPoints,
   readGlyphConcept,
   readPortLook,
   readPortRate,
@@ -15,6 +14,8 @@ import {
   roundForSvg,
   toneColour,
 } from './board-drawing.utils';
+
+import { HEX_RADIUS } from './board-geometry.core';
 
 const PRECISION = 9;
 
@@ -29,13 +30,38 @@ describe('formatting for SVG', () => {
       ]),
     ).toBe('0,1 2.5,-1');
     expect(formatHex({ x: 0, y: 0 }, 1).split(' ')).toHaveLength(6);
-    expect(placeUnitPoints([{ x: 1, y: -1 }], { x: 10, y: 10 }, 2)).toBe('12,8');
   });
 
   it('shades a colour toward black and lights it toward white', () => {
     expect(toneColour('red', -0.25)).toBe('color-mix(in srgb, red, black 25%)');
     expect(toneColour('red', 0.4)).toBe('color-mix(in srgb, red, white 40%)');
     expect(toneColour('red', 0)).toBe('color-mix(in srgb, red, white 0%)');
+  });
+});
+
+describe('board-wide outlines', () => {
+  const COVER = 'M-50 -50H50V50H-50Z';
+
+  it('covers the whole board with the veil, less one hexagon per lit tile', () => {
+    expect(formatVeil([])).toBe(COVER);
+    const lit = formatVeil([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ]);
+    expect(lit).toBe(
+      `${COVER}M${formatHex({ x: 0, y: 0 }, HEX_RADIUS)}ZM${formatHex({ x: 1, y: 0 }, HEX_RADIUS)}Z`,
+    );
+  });
+
+  it('covers the whole board less one round hole per number token', () => {
+    expect(formatAroundDiscs([], 1)).toBe(COVER);
+    expect(formatAroundDiscs([{ x: 2, y: 3 }], 0.5)).toBe(
+      `${COVER}M1.5 3a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z`,
+    );
+  });
+
+  it('lifts a tile and grows it around its own centre', () => {
+    expect(formatLift({ x: 2, y: 4 }, 0.1, 1.5)).toBe('translate(-1 -2.1) scale(1.5)');
   });
 });
 
@@ -58,55 +84,7 @@ describe('tile glyphs', () => {
   });
 });
 
-describe('describeBuilding', () => {
-  it('draws a settlement as one house of four faces, front last', () => {
-    const settlement = describeBuilding('settlement');
-    expect(settlement.faces).toHaveLength(4);
-    expect(settlement.faces.at(-1)?.points).toHaveLength(5);
-    expect(settlement.shadow).toHaveLength(7);
-    expect(settlement.faces.map((face) => formatPoints(face.points))).toEqual([
-      '0.66,0.5 0.66,0.78 0.74,-0.08 0.74,-0.36',
-      '-0.66,0.5 0,0.16 0.08,-0.7 -0.58,-0.36',
-      '0,0.16 0.66,0.5 0.74,-0.36 0.08,-0.7',
-      '-0.66,0.78 -0.66,0.5 0,0.16 0.66,0.5 0.66,0.78',
-    ]);
-  });
-
-  it('draws a city as a hall and a tower that rises above it', () => {
-    const city = describeBuilding('city');
-    expect(city.faces.map((face) => formatPoints(face.points))).toEqual([
-      '0,0.62 0,0.82 0.08,0.12 0.08,-0.08',
-      '-1,0.62 -0.5,0.38 -0.42,-0.32 -0.92,-0.08',
-      '-0.5,0.38 0,0.62 0.08,-0.08 -0.42,-0.32',
-      '-1,0.82 -1,0.62 -0.5,0.38 0,0.62 0,0.82',
-      '0.72,0.82 0.72,0.08 0.8,-0.52 0.8,0.22',
-      '0,0.82 0,0.08 0.72,0.08 0.72,0.82',
-      '0.08,-0.52 0.8,-0.52 0.4,-0.72',
-      '0,0.08 0.08,-0.52 0.4,-0.72',
-      '0.72,0.08 0.8,-0.52 0.4,-0.72',
-      '0,0.08 0.72,0.08 0.4,-0.72',
-    ]);
-    const highest = Math.min(...city.faces.flatMap((face) => face.points.map((point) => point.y)));
-    const settlementHighest = Math.min(
-      ...describeBuilding('settlement').faces.flatMap((face) =>
-        face.points.map((point) => point.y),
-      ),
-    );
-    expect(highest).toBeLessThan(settlementHighest);
-  });
-});
-
-describe('ships and wakes', () => {
-  it('draws a closed hull shifted by its shadow offset and a closed deck', () => {
-    expect(describeShipHull(1, { x: 0, y: 0 })).toBe(
-      'M-1 0 Q-0.55 -0.42 0.45 -0.34 L1.02 0 L0.45 0.34 Q-0.55 0.42 -1 0 Z',
-    );
-    expect(describeShipHull(2, { x: 1, y: 3 })).toBe(
-      'M-1 3 Q-0.1 2.16 1.9 2.32 L3.04 3 L1.9 3.68 Q-0.1 3.84 -1 3 Z',
-    );
-    expect(describeShipDeck(1)).toMatch(/^M-0.74 0 .* Z$/);
-  });
-
+describe('ports', () => {
   it('bends a wake from the coin to a corner on the side it is told', () => {
     const coin = { x: 0, y: 1 };
     const corner = { x: 0, y: 0 };

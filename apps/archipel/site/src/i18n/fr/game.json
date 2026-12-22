@@ -3,7 +3,6 @@
     "label": "Plateau de jeu",
     "portRate": "{{rate}}:1",
     "moveTo": "Déplacer ici",
-    "harvestHint": "Score de récolte {{score}}",
     "target": {
       "place-settlement": "Fonder une colonie ici",
       "place-city": "Changer cette colonie en ville",

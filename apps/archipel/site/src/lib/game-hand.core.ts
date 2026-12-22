@@ -93,6 +93,21 @@ export function isPlacement(action: Action): boolean {
   return PLACEMENT_TYPES.has(action.type);
 }
 
+export interface SentPlay {
+  readonly isPending: boolean;
+  readonly variables: { readonly action: Action; readonly revisionSeen: number } | undefined;
+}
+
+export function selectAwaitedAction(
+  pending: Action | null,
+  sent: SentPlay,
+  revision: number,
+): Action | null {
+  if (pending !== null) return pending;
+  const isUnderWay = sent.isPending && sent.variables?.revisionSeen === revision;
+  return isUnderWay ? sent.variables.action : null;
+}
+
 const NOTHING_SHOWN: ReadonlySet<ActionType> = new Set<ActionType>();
 
 const BOARD_DECISIONS: ReadonlySet<ActionType> = new Set<ActionType>([
@@ -185,7 +200,7 @@ export function selectRemainingCount(count: number, lifted: number): number {
 }
 
 function hidePlacementTargets(view: SeatView): SeatView {
-  return { ...view, legalActions: [], harvestHints: [] };
+  return { ...view, legalActions: [] };
 }
 
 function appendUnlessTaken<Occupant>(

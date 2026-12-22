@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { selectBestHarvestSpots } from '../board/harvest-score.core';
 import type { CitiesState } from '../cities/cities.types';
-import type { GameState, SeatController } from '../game-state.types';
+import type { GameState } from '../game-state.types';
 import {
-  act,
   changeSeat,
-  happen,
-  makeLobby,
   makeMainPhase,
   withBuilding,
   withDevelopmentCards,
@@ -15,13 +11,6 @@ import {
 import { listLegalActions } from '../rules/legal-actions.core';
 import type { SeaState } from '../sea/sea.types';
 import { buildSeatView } from './seat-view.core';
-
-const ROSTER: SeatController[] = [
-  { kind: 'human' },
-  { kind: 'human' },
-  { kind: 'human' },
-  { kind: 'human' },
-];
 
 const SEA: SeaState = {
   ships: [{ edge: 4, seat: 1 }],
@@ -128,7 +117,7 @@ describe('buildSeatView', () => {
   it('shows a spectator and a replay reader counts only, with nothing to play', () => {
     for (const viewer of [{ kind: 'spectator' }, { kind: 'replay' }] as const) {
       const view = buildSeatView(makeBusyTable(), viewer);
-      expect([view.ownHand, view.legalActions, view.harvestHints]).toEqual([null, [], []]);
+      expect([view.ownHand, view.legalActions]).toEqual([null, []]);
       expect(JSON.stringify(view)).not.toMatch(/"hand"|"developmentCards":\{|"thisTurn"/);
     }
   });
@@ -272,41 +261,6 @@ describe('buildSeatView', () => {
     const cities = buildSeatView(state, { kind: 'spectator' }).cities;
     expect(cities?.barbarianStrength).toBe(2);
     expect(cities?.seats.map((entry) => entry.activeStrength)).toEqual([2, 3]);
-  });
-
-  it('scores every legal starting corner for the seat placing a settlement, the best three marked', () => {
-    const setup = happen(makeLobby(), { type: 'game-started', roster: ROSTER }, { firstSeat: 0 });
-    const hints = buildSeatView(setup, { kind: 'seat', seat: 0 }).harvestHints;
-    expect(hints).toHaveLength(54);
-    expect(hints.find((hint) => hint.vertex === 30)).toEqual({
-      vertex: 30,
-      score: 13,
-      isBest: true,
-    });
-    expect(hints.find((hint) => hint.vertex === 0)).toEqual({ vertex: 0, score: 8, isBest: false });
-    const best = hints.filter((hint) => hint.isBest).map((hint) => hint.vertex);
-    expect(best).toEqual(
-      selectBestHarvestSpots(
-        setup.board,
-        hints.map((hint) => hint.vertex),
-      ).toSorted((left, right) => left - right),
-    );
-    expect(best).toHaveLength(3);
-    const second = act(act(setup, 0, { type: 'place-settlement', vertex: 30 }), 0, {
-      type: 'place-road',
-      edge: 37,
-    });
-    expect(
-      buildSeatView(second, { kind: 'seat', seat: 1 }).harvestHints.map((hint) => hint.vertex),
-    ).not.toContain(29);
-  });
-
-  it('gives no harvest hints to a seat waiting, to a seat placing a road, or after setup', () => {
-    const setup = happen(makeLobby(), { type: 'game-started', roster: ROSTER }, { firstSeat: 0 });
-    expect(buildSeatView(setup, { kind: 'seat', seat: 1 }).harvestHints).toEqual([]);
-    const settled = act(setup, 0, { type: 'place-settlement', vertex: 30 });
-    expect(buildSeatView(settled, { kind: 'seat', seat: 0 }).harvestHints).toEqual([]);
-    expect(buildSeatView(makeMainPhase(0), { kind: 'seat', seat: 0 }).harvestHints).toEqual([]);
   });
 
   it('gives the same view of the same state to the same reader on every call', () => {
