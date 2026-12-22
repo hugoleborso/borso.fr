@@ -327,9 +327,9 @@ describe('Board', () => {
       });
     };
     activate('Play the card here');
-    const more = document.querySelector('button[aria-label="Promote one more defender"]');
+    const more = document.querySelector('button[aria-label="Promote one more knight"]');
     expect(more?.querySelector('[data-icon="ui.increase"]')).not.toBeNull();
-    press('Promote one more defender');
+    press('Promote one more knight');
     activate('Promote this knight too');
     expect(onAction).toHaveBeenCalledWith(promote(1, 2));
   });
