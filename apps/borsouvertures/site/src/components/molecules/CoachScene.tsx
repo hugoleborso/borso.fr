@@ -12,7 +12,7 @@ interface CoachSceneProps {
 }
 
 const GROUND_CLASS =
-  'relative flex flex-1 flex-col min-h-47 short:min-h-42 [body:has([data-band])_&]:min-h-31';
+  'relative flex flex-1 flex-col min-h-47 short:min-h-42 [body:has([data-band])_&]:min-h-0';
 
 const SKY_CLASS =
   'absolute inset-x-0 bottom-0 -top-[calc(3rem+env(safe-area-inset-top))] [clip-path:inset(-20rem_0_0_0)]';
@@ -25,7 +25,8 @@ const BUBBLE_CLASS =
 
 const COACH_CLASS =
   'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27 short:left-3 short:bottom-8 short:w-37 ' +
-  '[body:has([data-band])_&]:inset-x-0 [body:has([data-band])_&]:bottom-6 [body:has([data-band])_&]:w-27 [body:has([data-coach-scene]_[data-band]):has([data-band]_button)_&]:short:w-20 [body:has([data-band])_&]:mx-auto';
+  '[body:has([data-band])_&]:relative [body:has([data-band])_&]:inset-auto [body:has([data-band])_&]:mt-auto [body:has([data-band])_&]:mx-auto [body:has([data-band])_&]:mb-5 [body:has([data-band])_&]:w-27 ' +
+  '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20';
 
 const ACTION_CLASS =
   '-mx-2 short:-mt-2 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
@@ -52,7 +53,9 @@ export function CoachScene({ band, coach, message, action, children }: CoachScen
       data-coach-scene
       className="flex flex-1 flex-col overflow-x-clip -mx-[calc(50vw-50%)] -mb-6"
     >
-      <div className="relative z-1 w-full max-w-xl mx-auto px-4">{band}</div>
+      <div className="relative z-1 w-full max-w-156 mx-auto px-4 roomy:px-6 [:is([data-band],:has([data-band]))~main:has([data-band])_&]:pt-2">
+        {band}
+      </div>
       <div className={GROUND_CLASS}>
         <div className={SKY_CLASS}>
           <CampfireScene />
