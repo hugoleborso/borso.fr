@@ -9,6 +9,7 @@ const DISCARDING_RESET_MODES: ReadonlySet<string> = new Set(['--hard', '--merge'
 const STAGED_FLAGS: ReadonlySet<string> = new Set(['--staged', '-S']);
 const WORKTREE_FLAGS: ReadonlySet<string> = new Set(['--worktree', '-W']);
 const SOURCE_FLAGS: ReadonlySet<string> = new Set(['--source', '-s']);
+const LONE_DISCARDS: ReadonlySet<string> = new Set(['reset', 'checkout', 'restore']);
 const GIT_OPTIONS_WITH_A_VALUE: ReadonlySet<string> = new Set(['-C', '-c']);
 
 interface Discard {
@@ -90,7 +91,7 @@ function saveDiscards(command: string, spans: readonly CommandSpan[]): string {
 }
 
 function hasNothingToDiscard(spans: readonly CommandSpan[], world: HookWorld): boolean {
-  if (spans.length !== 1 || spans[0]?.words[1]?.startsWith('-') === true) return false;
+  if (!LONE_DISCARDS.has(spans.map(({ words }) => words[1]).join())) return false;
   const tracked = world.run('git', ['status', '--porcelain', '--untracked-files=no']);
   return tracked.status === 0 && tracked.stdout === '';
 }

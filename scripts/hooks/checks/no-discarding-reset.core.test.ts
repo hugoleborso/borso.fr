@@ -112,12 +112,13 @@ describe('noDiscardingReset', () => {
     const run = vi.fn<HookWorld['run']>(() => ({ status: 0, stdout: '', stderr: '' }));
     const cleanWorld: HookWorld = { ...DIRTY_WORLD, run };
 
-    it('passes the reset a worktree brief asks for', () => {
-      expect(noDiscardingReset.run(bash('git reset --hard claude/x'), cleanWorld).kind).toBe(
-        'pass',
-      );
-      expect(run).toHaveBeenCalledWith('git', ['status', '--porcelain', '--untracked-files=no']);
-    });
+    it.each(['git reset --hard claude/x', 'git checkout -- a.ts', 'git restore a.ts'])(
+      'passes %j',
+      (command) => {
+        expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('pass');
+        expect(run).toHaveBeenCalledWith('git', ['status', '--porcelain', '--untracked-files=no']);
+      },
+    );
 
     it.each(['git -C ../other reset --hard', 'echo x > a.ts && git reset --hard'])(
       'still refuses %j, whose tree it has not read',
