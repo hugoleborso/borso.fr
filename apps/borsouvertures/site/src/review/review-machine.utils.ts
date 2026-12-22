@@ -204,8 +204,9 @@ export function createReviewMachine(options: ReviewMachineOptions): ReviewMachin
 
   function playMove(uci: string): PlayMoveResult {
     const asked = readAskedCard(snapshot);
-    const step = asked?.steps[stepIndex];
-    if (asked === null || step === undefined || snapshot.isOpponentMovePending) return 'ignored';
+    if (asked === null) return 'ignored';
+    const step = asked.steps[stepIndex];
+    if (step === undefined || snapshot.isOpponentMovePending) return 'ignored';
     if (!isExpectedMove(step.moveUci, uci)) {
       correctWrongMove(asked, uci);
       return 'missed';

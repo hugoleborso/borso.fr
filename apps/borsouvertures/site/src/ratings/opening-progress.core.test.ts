@@ -129,4 +129,10 @@ describe('selectSearchedRows', () => {
     expect(selectSearchedRows(rows, 'pïrc', 1)).toEqual([rows[2]]);
     expect(selectSearchedRows(rows, 'sicilian', 1)).toEqual([]);
   });
+
+  it('keeps a letter whose capital takes two letters apart from those two', () => {
+    const weiss = [{ name: 'Weiß' }];
+    expect(selectSearchedRows(weiss, 'weiß', 1)).toEqual(weiss);
+    expect(selectSearchedRows(weiss, 'weiss', 1)).toEqual([]);
+  });
 });

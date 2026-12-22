@@ -29,6 +29,7 @@ const GAME_BY_RULE = {
   'drops the castling of a captured rook': 'b2b3 g7g6 c1b2 a7a6 b2h8 a6a5 h8f6',
   'takes en passant for White': 'e2e4 a7a6 e4e5 d7d5 e5d6',
   'takes en passant for Black': 'a2a3 d7d5 a3a4 d5d4 e2e4 d4e3',
+  'keeps the pawn beside the one that captures': 'e2e4 d7d5 d2d4 a7a6 e4d5',
   'names the en passant square when the pawn beside it is on the left': 'e2e4 a7a6 e4e5 f7f5',
   'names the en passant square when the pawn beside it is on the right': 'e2e4 a7a6 e4e5 d7d5',
   'names the en passant square behind a white pawn': 'a2a3 d7d5 a3a4 d5d4 c2c4',

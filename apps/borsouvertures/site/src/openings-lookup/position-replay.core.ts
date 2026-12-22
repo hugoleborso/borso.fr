@@ -27,6 +27,7 @@ const LOST_CASTLING_BY_SQUARE: ReadonlyMap<string, RegExp> = new Map([
   ['h8', /k/g],
   ['a8', /q/g],
 ]);
+const NO_CASTLING_LOST = /(?!)/;
 
 const ROOK_STEP_BY_KING_MOVE: ReadonlyMap<string, readonly [string, string]> = new Map([
   ['Ke1g1', ['h1', 'f1']],
@@ -67,8 +68,7 @@ export function formatReplayFen(position: ReplayPosition): string {
 }
 
 function dropCastlingOfSquare(castling: string, square: string): string {
-  const lost = LOST_CASTLING_BY_SQUARE.get(square);
-  return lost === undefined ? castling : castling.replace(lost, '');
+  return castling.replace(LOST_CASTLING_BY_SQUARE.get(square) ?? NO_CASTLING_LOST, '');
 }
 
 function dropLostCastling(castling: string, departure: string, arrival: string): string {
@@ -102,11 +102,12 @@ export function applyReplayMove(position: ReplayPosition, uci: string): ReplayPo
   const piece = position.board.charAt(fromIndex);
   const isPawn = piece === 'P' || piece === 'p';
   const isOnEmptySquare = position.board.charAt(toIndex) === EMPTY;
-  const isEnPassant = isPawn && isOnEmptySquare && !arrival.startsWith(departure.charAt(0));
   const lifted = placePiece(position.board, fromIndex, EMPTY);
-  const cleared = isEnPassant
-    ? placePiece(lifted, locateSquare(`${arrival.charAt(0)}${departure.charAt(1)}`), EMPTY)
-    : lifted;
+  const squareBesideDeparture = `${arrival.charAt(0)}${departure.charAt(1)}`;
+  const cleared =
+    isPawn && isOnEmptySquare
+      ? placePiece(lifted, locateSquare(squareBesideDeparture), EMPTY)
+      : lifted;
   const placed = placePiece(
     cleared,
     toIndex,

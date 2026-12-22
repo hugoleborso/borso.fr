@@ -163,7 +163,7 @@ export function selectAnswerText(
     return step.choices
       .filter((choice) => choice.id === step.answerId)
       .map((choice) => readText(choice.label))
-      .join('');
+      .join();
   }
   const line = describeLine(selectQuestionFen(card), step.solutionUci);
   return readText({ kind: 'content', text: formatLocalizedMove(line) });

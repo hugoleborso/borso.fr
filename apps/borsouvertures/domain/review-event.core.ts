@@ -58,9 +58,10 @@ export function buildMoveCardId(deckId: string, positionKey: PositionKey): CardI
 
 function parseMoveCardId(value: string): ParsedCardId | null {
   const match = MOVE_CARD_PATTERN.exec(value);
-  const subject = String(match?.[2]);
+  if (match === null) return null;
+  const subject = String(match[2]);
   if (!isPositionKey(subject)) return null;
-  return { kind: 'move', deckId: String(match?.[1]), subject };
+  return { kind: 'move', deckId: String(match[1]), subject };
 }
 
 function parseNameCardId(value: string): ParsedCardId | null {
@@ -81,9 +82,10 @@ export function buildTrainingCardId(kind: TrainingCardKind, subject: string): Ca
 
 function parseTrainingCardId(value: string): ParsedCardId | null {
   const match = TRAINING_CARD_PATTERN.exec(value);
-  const kind = TRAINING_CARD_KINDS.find((trainingKind) => trainingKind === match?.[1]);
+  if (match === null) return null;
+  const kind = TRAINING_CARD_KINDS.find((trainingKind) => trainingKind === match[1]);
   if (kind === undefined) return null;
-  return { kind, deckId: null, subject: String(match?.[2]) };
+  return { kind, deckId: null, subject: String(match[2]) };
 }
 
 export function parseCardId(value: string): ParsedCardId | null {
