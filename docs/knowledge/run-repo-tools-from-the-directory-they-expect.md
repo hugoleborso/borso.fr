@@ -18,7 +18,7 @@ real problem, so they read as broken tooling.
 | Tool | Run it from | What the wrong directory looks like |
 | --- | --- | --- |
 | Blueprint generators | repo root | `ERR_MODULE_NOT_FOUND: Cannot find module '/home/user/borso.fr/apps/pragma/scripts/blueprints/blueprint-indexing.ts'` — the path is resolved relative to `cwd`, so the error names a file that was never supposed to exist |
-| `vitest` | the app workspace (`apps/<slug>`) | `No test files found, exiting with code 1`, then a list of `include` globs that clearly cover the file you just named. The root has its own vitest config for `eslint-rules/**`, and the app's projects (`core`, `back-e2e`) only exist under the app |
+| `vitest` | the app workspace (`apps/<slug>`) | `No test files found, exiting with code 1`, then a list of `include` globs that clearly cover the file you just named. The root has its own vitest config for `lint-rules/**`, and the app's projects (`core`, `back-e2e`) only exist under the app |
 | `pnpm exec <anything>` | any workspace, or the root | `ERR_PNPM_RECURSIVE_EXEC_NO_PACKAGE  No package found in this workspace` when `cwd` is outside the monorepo entirely — a scratch directory, for instance |
 | `scripts/*.sh` | repo root, unless the script `cd`s there itself | a script without the `cd` reads paths relative to wherever you stand. `grep -l '^cd ' scripts/*.sh` lists the scripts that `cd` to the root. Copy `cd "$(dirname "${BASH_SOURCE[0]}")/.."` into a new script. _2026-11-14_: five checks lacked it and passed on an empty tree from `apps/pragma`, see [`the-check-that-passed-on-an-empty-directory`](../dantotsus/the-check-that-passed-on-an-empty-directory.md) |
 

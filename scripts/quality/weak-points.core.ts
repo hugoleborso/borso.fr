@@ -91,7 +91,7 @@ const STATION_BY_PATH_PREFIX: readonly (readonly [string, string])[] = [
   ['scripts/preflight-', 'deploy'],
   ['.github/', 'ci'],
   ['.husky/', 'gates'],
-  ['eslint-rules', 'gates'],
+  ['lint-rules', 'gates'],
   ['.oxlintrc.json', 'gates'],
   ['scripts/check-', 'gates'],
   ['scripts/standards/', 'gates'],

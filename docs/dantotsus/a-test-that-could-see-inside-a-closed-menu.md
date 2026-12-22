@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#249'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-hidden-role-query.js, eslint-rules/no-hidden-role-query.test.js, .oxlintrc.json]
+eradication-paths: [lint-rules/no-hidden-role-query.js, lint-rules/no-hidden-role-query.test.js, .oxlintrc.json]
 time-to-detect: days
 tags: [pragma, testing, vitest, eslint, react, gates]
 zone: apps/pragma/site/src/components/organisms/SetlistEntriesList.test.tsx

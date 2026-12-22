@@ -6,7 +6,7 @@ severity: high
 related-pr: none (the service worker came in commit fec7d61e, before pull requests carried numbers here)
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [apps/pragma/site/public/sw.js, apps/pragma/site/src/sw/service-worker.test.ts, apps/pragma/site/src/lib/query-client.setup.ts, eslint-rules/optimistic-mutation-declares-scope.js]
+eradication-paths: [apps/pragma/site/public/sw.js, apps/pragma/site/src/sw/service-worker.test.ts, apps/pragma/site/src/lib/query-client.setup.ts, lint-rules/optimistic-mutation-declares-scope.js]
 time-to-detect: months
 tags: [react, tanstack-query, service-worker, optimistic-updates, pragma]
 zone: apps/pragma/site/public/sw.js

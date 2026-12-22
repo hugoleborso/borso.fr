@@ -19,10 +19,10 @@
         "scripts/kaizen/*.ts",
         "scripts/hooks/hook.ts",
         "scripts/**/*.test.ts",
-        "eslint-rules/js-plugins/*.js",
-        "eslint-rules/**/*.test.js"
+        "lint-rules/js-plugins/*.js",
+        "lint-rules/**/*.test.js"
       ],
-      "project": ["scripts/**/*.ts", "eslint-rules/**/*.js"]
+      "project": ["scripts/**/*.ts", "lint-rules/**/*.js"]
     },
     "apps/banana-rush": {
       "entry": [

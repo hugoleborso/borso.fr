@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#246'
 fix-commits: [e523fbe2d]
 eradication-level: 1
-eradication-paths: [apps/pragma/site/src/components/molecules/Menu.tsx, eslint-rules/no-raw-interactive-element.js, eslint-rules/no-raw-interactive-element.test.js, apps/pragma/package.json]
+eradication-paths: [apps/pragma/site/src/components/molecules/Menu.tsx, lint-rules/no-raw-interactive-element.js, lint-rules/no-raw-interactive-element.test.js, apps/pragma/package.json]
 time-to-detect: hours
 tags: [pragma, frontend, react, eslint, gates, accessibility]
 zone: apps/pragma/site/src/components/molecules/Menu.tsx

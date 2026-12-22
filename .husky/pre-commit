@@ -207,12 +207,12 @@ run_with_files oxfmt '\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|ya?ml|html)$' run_
 run_with_files oxlint '\.(js|jsx|ts|tsx|mjs|cjs)$' run_oxlint
 
 # The repository's own tooling, type-checked with TypeScript 7: `scripts/`,
-# `.claude/skills/` and `eslint-rules/` belong to no workspace, so
+# `.claude/skills/` and `lint-rules/` belong to no workspace, so
 # `pnpm -r typecheck` never reaches them and `tsx` strips types without reading
 # them. `--singleThreaded` leaves the other cores to the checks running beside
 # it. See
 # docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
-if is_in_scope '^. ((scripts|\.claude/skills)/.*\.(ts|mts|js|mjs)|eslint-rules/.*\.js|tsconfig\.json)$'; then
+if is_in_scope '^. ((scripts|\.claude/skills)/.*\.(ts|mts|js|mjs)|lint-rules/.*\.js|tsconfig\.json)$'; then
   launch typecheck-tooling node_modules/.bin/tsc -p tsconfig.json --noEmit --singleThreaded
 fi
 
@@ -406,7 +406,7 @@ run_check_on_files no-racy-pipelines '(\.sh$|^\.husky/)' scripts/check-no-racy-p
 # Two lists that have to say the same thing. Rung-2 eradication of
 # docs/dantotsus/two-copies-that-had-to-agree-and-nothing-made-them.md.
 run_check coupled-lists \
-  '^. (docs/knowledge/|eslint-rules/impurity\.js$|apps/[^/]+/vitest\.config\.ts$|apps/[^/]+/api/src/database/migrations/|apps/[^/]+/test/(setup-postgres|database-utils)\.ts$|apps/pragma/cdk/lib/stack\.ts$|docs/adr/2026-08-09T1654-|scripts/check-coupled-lists\.sh$)' \
+  '^. (docs/knowledge/|lint-rules/impurity\.js$|apps/[^/]+/vitest\.config\.ts$|apps/[^/]+/api/src/database/migrations/|apps/[^/]+/test/(setup-postgres|database-utils)\.ts$|apps/pragma/cdk/lib/stack\.ts$|docs/adr/2026-08-09T1654-|scripts/check-coupled-lists\.sh$)' \
   scripts/check-coupled-lists.sh
 
 # Each number in a sequence is claimed once, and an ADR's heading, filename and

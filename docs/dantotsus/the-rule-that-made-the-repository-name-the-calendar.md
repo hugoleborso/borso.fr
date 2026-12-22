@@ -79,7 +79,7 @@ The standard's example now lints. The rule no longer demands a factor constant.
 
 The copies it demanded are still there and still growing. `grep -rhoE "const (SECONDS_PER_MINUTE|MILLISECONDS_PER_SECOND|MINUTES_PER_HOUR|HOURS_PER_DAY)\b" apps infra --include=*.ts --include=*.tsx | wc -l` counts 74 declarations in 39 files today, against 48 in 21 when this entry was written (measured 2026-11-27). Nothing refuses a new one.
 
-**Proposed:** subtract, then gate. Inline the 74 factor constants, which the `ignore` list already allows. Add a rule under `eslint-rules/`, loaded through `jsPlugins` in `.oxlintrc.json`, that refuses a `const` whose initializer is only one of `1000`, `60`, `24`, `7` or `365`. A new per-file copy of a calendar fact could then not be committed, whatever the next audit decides.
+**Proposed:** subtract, then gate. Inline the 74 factor constants, which the `ignore` list already allows. Add a rule under `lint-rules/`, loaded through `jsPlugins` in `.oxlintrc.json`, that refuses a `const` whose initializer is only one of `1000`, `60`, `24`, `7` or `365`. A new per-file copy of a calendar fact could then not be committed, whatever the next audit decides.
 
 **Proof it can fail:** inferred from the probe table above, not replayed this session. `function readRetryBudget() { return 31; }` in `apps/` is still flagged.
 

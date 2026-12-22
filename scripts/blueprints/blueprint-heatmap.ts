@@ -16,7 +16,7 @@ import { isTestFile } from '../test-file.core.js';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(scriptDirectory, '../..');
-const SCAN_DIRECTORY_NAMES = ['apps', 'infra', 'packages', 'eslint-rules'];
+const SCAN_DIRECTORY_NAMES = ['apps', 'infra', 'packages', 'lint-rules'];
 const OUTPUT_FILE = path.join(REPOSITORY_ROOT, 'docs', 'standards', 'blueprint-coverage.html');
 const LAYER_EXCLUDED_FROM_COVERAGE = 'declaration';
 

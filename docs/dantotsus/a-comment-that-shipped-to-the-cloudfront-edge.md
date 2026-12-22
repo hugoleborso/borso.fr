@@ -6,7 +6,7 @@ severity: low
 related-pr: '#40'
 fix-commits: [1fad0d792d, 9dcf74547]
 eradication-level: 2
-eradication-paths: [.oxlintrc.json, eslint-rules/no-comments.js, infra/shared/test/unit/shared-stack.test.ts]
+eradication-paths: [.oxlintrc.json, lint-rules/no-comments.js, infra/shared/test/unit/shared-stack.test.ts]
 time-to-detect: hours
 tags: [cdk, cloudfront, cloudformation, drift, vitest, snapshot, ci]
 zone: infra/cdk/src/internal/cf-host-routing-function.code.js

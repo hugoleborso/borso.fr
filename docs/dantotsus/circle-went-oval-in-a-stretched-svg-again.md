@@ -6,7 +6,7 @@ severity: low
 related-pr: '#31'
 fix-commits: [f209f3665c, d7ff9d0647]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-circle-in-non-uniform-svg.js, .oxlintrc.json]
+eradication-paths: [lint-rules/no-circle-in-non-uniform-svg.js, .oxlintrc.json]
 time-to-detect: hours
 tags: [react, svg, biome, grit, plugins, pragma]
 zone: apps/pragma/site/src/components/molecules
@@ -66,10 +66,10 @@ Commit [`f209f36`](https://github.com/hugoleborso/borso.fr/commit/f209f3665c) ke
 
 **Type:** DevX check (level 2)
 
-**Reference:** commit [`d7ff9d0`](https://github.com/hugoleborso/borso.fr/commit/d7ff9d0647) added the check as a Biome GritQL plugin. When the repository left Biome (`314f24821`, then oxlint in `9dcf74547`), it became `eslint-rules/no-circle-in-non-uniform-svg.js`. `.oxlintrc.json` enables `"borso/no-circle-in-non-uniform-svg": "error"` for `apps/*/site/**/*.{ts,tsx}`, so every app's site refuses the shape at lint, in the pre-commit hook and in CI. Its message:
+**Reference:** commit [`d7ff9d0`](https://github.com/hugoleborso/borso.fr/commit/d7ff9d0647) added the check as a Biome GritQL plugin. When the repository left Biome (`314f24821`, then oxlint in `9dcf74547`), it became `lint-rules/no-circle-in-non-uniform-svg.js`. `.oxlintrc.json` enables `"borso/no-circle-in-non-uniform-svg": "error"` for `apps/*/site/**/*.{ts,tsx}`, so every app's site refuses the shape at lint, in the pre-commit hook and in CI. Its message:
 
 > A <circle> or <ellipse> inside an <svg preserveAspectRatio="none"> renders as an oval, because non-uniform scaling stretches the x and y axes by different factors. Keep the stretched path in the SVG, and overlay the dots as CSS rounded-full elements.
 
-**Proof it can fail:** `eslint-rules/no-circle-in-non-uniform-svg.test.js` holds `valid` and `invalid` cases for the rule. The original plugin fired on the buggy sparkline (`b95e97a`) and stayed silent on the fix (`f209f36`) and on the other 138 pragma files, as measured when it shipped.
+**Proof it can fail:** `lint-rules/no-circle-in-non-uniform-svg.test.js` holds `valid` and `invalid` cases for the rule. The original plugin fired on the buggy sparkline (`b95e97a`) and stayed silent on the fix (`f209f36`) and on the other 138 pragma files, as measured when it shipped.
 
 **Similar instances:** `grep -rn 'preserveAspectRatio' apps/*/site/src --include=*.tsx` finds only `xMidYMid` values in last-loop-lepin's `ElevationProfile.tsx`, which scale uniformly.

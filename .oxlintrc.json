@@ -4,19 +4,19 @@
   "jsPlugins": [
     {
       "name": "@eslint-community/eslint-comments",
-      "specifier": "./eslint-rules/js-plugins/eslint-comments.js"
+      "specifier": "./lint-rules/js-plugins/eslint-comments.js"
     },
     {
       "name": "borso",
-      "specifier": "./eslint-rules/index.js"
+      "specifier": "./lint-rules/index.js"
     },
     {
       "name": "unicorn-js",
-      "specifier": "./eslint-rules/js-plugins/unicorn.js"
+      "specifier": "./lint-rules/js-plugins/unicorn.js"
     },
     {
       "name": "jsx-a11y-js",
-      "specifier": "./eslint-rules/js-plugins/jsx-a11y.js"
+      "specifier": "./lint-rules/js-plugins/jsx-a11y.js"
     },
     {
       "name": "react-hooks-js",
@@ -24,7 +24,7 @@
     },
     {
       "name": "eslint-js",
-      "specifier": "./eslint-rules/js-plugins/eslint-core.js"
+      "specifier": "./lint-rules/js-plugins/eslint-core.js"
     }
   ],
   "categories": {
@@ -593,6 +593,14 @@
     {
       "files": [
         "apps/*/site/src/**/*.test.{ts,tsx}",
+        "apps/archipel/site/src/components/atoms/ScreenView.tsx",
+        "apps/archipel/site/src/components/atoms/SheetPanel.tsx",
+        "apps/archipel/site/src/components/organisms/CreateRulesScreen.tsx",
+        "apps/archipel/site/src/components/organisms/CreateSeatsScreen.tsx",
+        "apps/archipel/site/src/components/organisms/JoinScreen.tsx",
+        "apps/archipel/site/src/components/organisms/LobbyScreen.tsx",
+        "apps/archipel/site/src/components/organisms/LogSheet.tsx",
+        "apps/archipel/site/src/components/organisms/VictoryScreen.tsx",
         "apps/borso-fr/site/src/components/organisms/StudioRail.tsx",
         "apps/borsouvertures/site/src/components/atoms/Modal.tsx",
         "apps/last-loop-lepin/site/src/components/atoms/Card.tsx",
@@ -1053,14 +1061,14 @@
       }
     },
     {
-      "files": ["scripts/**/*.ts", ".claude/skills/**/*.ts", "eslint-rules/**/*.js"],
+      "files": ["scripts/**/*.ts", ".claude/skills/**/*.ts", "lint-rules/**/*.js"],
       "rules": {
         "borso/verb-promises-match-return-type": "error"
       }
     },
     {
       "files": [
-        "eslint-rules/**/*.js",
+        "lint-rules/**/*.js",
         "scripts/**/*.{js,mjs,ts}",
         ".claude/skills/**/*.ts",
         "*.config.{js,ts}",

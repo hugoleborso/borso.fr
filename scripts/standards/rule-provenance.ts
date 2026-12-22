@@ -55,11 +55,11 @@ const PROBE_PATHS: readonly string[] = [
   'apps/pragma/site/src/lib/probe.utils.ts',
   'apps/pragma/domain/probe.core.ts',
   'infra/cdk/src/probe.ts',
-  'eslint-rules/probe.js',
+  'lint-rules/probe.js',
 ];
 
 function readRegisteredRules(): readonly string[] {
-  const indexSource = readFileSync(join(REPOSITORY_ROOT, 'eslint-rules', 'index.js'), 'utf8');
+  const indexSource = readFileSync(join(REPOSITORY_ROOT, 'lint-rules', 'index.js'), 'utf8');
   const registered: string[] = [];
   for (const match of indexSource.matchAll(/^\s*'([a-z0-9-]+)':/gm)) {
     const ruleName = match[1];

@@ -110,5 +110,5 @@ not read them.
 
 **Proposed:** export one tracked-file lister that drops deleted paths, route
 every reader through it, and refuse a raw `ls-files` call outside it with a
-rule under `eslint-rules/`. A reader that trusts the index over the disk then
+rule under `lint-rules/`. A reader that trusts the index over the disk then
 cannot be written.

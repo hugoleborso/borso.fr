@@ -6,7 +6,7 @@ severity: low
 related-pr: '#193'
 fix-commits: [a83f0a600]
 eradication-level: 2
-eradication-paths: [eslint-rules/verb-promises-match-return-type.js, eslint-rules/verb-promises-match-return-type.test.js]
+eradication-paths: [lint-rules/verb-promises-match-return-type.js, lint-rules/verb-promises-match-return-type.test.js]
 time-to-detect: hours
 tags: [eslint, naming, standards, review]
 zone: apps/pragma/api/src/takes/takes.repository.ts
@@ -103,7 +103,7 @@ This gate is the response a Man cause calls for: it holds when the prior
 wins, whatever document was or was not read.
 
 **Proof it can fail:** the RuleTester cases in
-`eslint-rules/verb-promises-match-return-type.test.js` report the original
+`lint-rules/verb-promises-match-return-type.test.js` report the original
 `findWrittenTakeWithin` body, an arrow, an object method, a throw in a
 `finally` and a rethrow in a `catch`. They pass a throw caught by its own
 `try`, a throw inside a nested callback or a nested `get…` helper, a `get…`

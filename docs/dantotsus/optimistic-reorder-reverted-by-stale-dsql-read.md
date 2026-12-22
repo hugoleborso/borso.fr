@@ -6,7 +6,7 @@ severity: high
 related-pr: '#31'
 fix-commits: [12bf7d9a91, c933140e0, e4c428591]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-refetch-of-optimistically-written-query.js, eslint-rules/optimistic-mutation-declares-scope.js, apps/pragma/site/public/sw.js]
+eradication-paths: [lint-rules/no-refetch-of-optimistically-written-query.js, lint-rules/optimistic-mutation-declares-scope.js, apps/pragma/site/public/sw.js]
 time-to-detect: hours
 tags: [react, tanstack-query, dsql, optimistic-updates, pragma]
 zone: apps/pragma/site/src/lib/queries
@@ -107,7 +107,7 @@ row stayed after the drop on the preview.
 **Reference:**
 
 - Commit [`c933140e0`](https://github.com/hugoleborso/borso.fr/commit/c933140e0)
-  added `eslint-rules/no-refetch-of-optimistically-written-query.js`, now wired
+  added `lint-rules/no-refetch-of-optimistically-written-query.js`, now wired
   as `borso/no-refetch-of-optimistically-written-query: error` in `.oxlintrc.json`.
   It refuses an `invalidateQueries` or `refetchQueries` of a key the same
   mutation wrote with `setQueryData`. Its message, line 6, still tells the agent
@@ -118,7 +118,7 @@ row stayed after the drop on the preview.
   (PR #247) made `apps/pragma/site/public/sw.js` answer no API read. Its fetch
   handler now passes mutations through and handles only the shell and
   fingerprinted assets. `grep -c api apps/pragma/site/public/sw.js` prints 0.
-  The same change added `eslint-rules/optimistic-mutation-declares-scope.js`,
+  The same change added `lint-rules/optimistic-mutation-declares-scope.js`,
   so two drops no longer race.
 
 The CLAUDE.md "Clean code" rule this entry first cited is gone from CLAUDE.md.
@@ -131,11 +131,11 @@ The CLAUDE.md "Clean code" rule this entry first cited is gone from CLAUDE.md.
 ```
 
 **Proof it can fail:** the rule ships with
-`eslint-rules/no-refetch-of-optimistically-written-query.test.js`, whose
+`lint-rules/no-refetch-of-optimistically-written-query.test.js`, whose
 invalid cases plant this refetch.
 
 **Proposed:** rewrite the rule's message in
-`eslint-rules/no-refetch-of-optimistically-written-query.js` to state the real
+`lint-rules/no-refetch-of-optimistically-written-query.js` to state the real
 reason: the client already holds what the mutation wrote, so a refetch of that
 key adds no data and can only undo it, through a cache, a race or a slow read.
 `docs/standards/06-data-fetching.md` lines 107 to 110 give the same DSQL

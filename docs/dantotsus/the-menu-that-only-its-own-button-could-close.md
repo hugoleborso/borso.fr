@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#151'
 fix-commits: [df244dda3, e523fbe2d]
 eradication-level: 1
-eradication-paths: [apps/pragma/site/src/components/molecules/Menu.tsx, eslint-rules/no-raw-interactive-element.js, apps/pragma/site/src/components/molecules/Menu.test.tsx]
+eradication-paths: [apps/pragma/site/src/components/molecules/Menu.tsx, lint-rules/no-raw-interactive-element.js, apps/pragma/site/src/components/molecules/Menu.test.tsx]
 time-to-detect: weeks
 tags: [react, frontend, pragma, accessibility, testing]
 zone: apps/pragma/site/src/components/molecules/Menu.tsx

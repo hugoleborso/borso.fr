@@ -197,7 +197,7 @@ for a push that changes a pure file. Cost is the product, not either factor.
 | --- | --- | --- |
 | oxfmt | staged files | `ci.yml`, `pnpm run format:check` |
 | oxlint, every rule, type-aware ones and unused directives included | staged files, in a program of the staged files | pre-push over the changed files; `ci.yml` |
-| Tooling type check | when `scripts/`, `.claude/skills/`, `eslint-rules/` or `tsconfig.json` change | `ci.yml` |
+| Tooling type check | when `scripts/`, `.claude/skills/`, `lint-rules/` or `tsconfig.json` change | `ci.yml` |
 | Blueprint index, convention drift | when source changes | `ci.yml` |
 | Dantotsu front matter | when the record changes or a path is removed; the staged entries only | `ci.yml` |
 | Architecture maps and the other reports | not run | not run: on demand only, through `scripts/reports.sh` or by dispatching `architecture.yml` or `pages.yml` |

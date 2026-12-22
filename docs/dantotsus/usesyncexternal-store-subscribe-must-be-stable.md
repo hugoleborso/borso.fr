@@ -6,7 +6,7 @@ severity: high
 related-pr: '#23'
 fix-commits: [c5eb3e0b3d]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-inline-subscribe-in-use-sync-external-store.js, .oxlintrc.json]
+eradication-paths: [lint-rules/no-inline-subscribe-in-use-sync-external-store.js, .oxlintrc.json]
 time-to-detect: hours
 tags: [react, performance, observability]
 zone: apps/last-loop-lepin/site/src
@@ -111,7 +111,7 @@ cadence matched the 2 s `POLL_INTERVAL_MS`.
 **Reference:** commit `c5eb3e0b3` shipped a Biome Grit plugin that refused an
 inline subscribe. Commit `314f24821` ("build(meta): replace biome with eslint
 and prettier", 2026-08-08) replaced it with
-`eslint-rules/no-inline-subscribe-in-use-sync-external-store.js`, which oxlint
+`lint-rules/no-inline-subscribe-in-use-sync-external-store.js`, which oxlint
 runs as `borso/no-inline-subscribe-in-use-sync-external-store: error` in
 `.oxlintrc.json`. It reports any `ArrowFunctionExpression`,
 `FunctionExpression` or `FunctionDeclaration` passed as the first argument.
@@ -124,7 +124,7 @@ for server data, but `useSyncExternalStore` stays allowed for local stores.
 
 This entry first claimed level 1. A lint rule is level 2.
 
-**Proof it can fail:** `eslint-rules/no-inline-subscribe-in-use-sync-external-store.test.js`
+**Proof it can fail:** `lint-rules/no-inline-subscribe-in-use-sync-external-store.test.js`
 holds the refused inline shapes.
 
 **Proposed:** the rule misses a subscribe declared in the component body and

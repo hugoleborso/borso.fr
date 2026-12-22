@@ -9,7 +9,7 @@ eradication-level: 5
 time-to-detect: months, sixteen times
 tags: [gates, ci, hooks, coverage, mutation, eslint, testing, process]
 blueprints: [test-artifact-audit]
-eradication-paths: [.claude/skills/dantotsu/SKILL.md, stryker-zero-test-guard.js, eslint-rules/disable-directives.test.js]
+eradication-paths: [.claude/skills/dantotsu/SKILL.md, stryker-zero-test-guard.js, lint-rules/disable-directives.test.js]
 zone: scripts/standards
 recurs: [a-gate-that-reported-success-while-measuring-nothing]
 ---
@@ -40,7 +40,7 @@ while it measured nothing. Each was found by accident and fixed on its own.
 | 08-14 | [three-green-gates-on-code-that-ran-nowhere](./three-green-gates-on-code-that-ran-nowhere.md) | coverage, mutation and knip all passed a module only its own test called |
 | 08-15 | [a-sed-delimiter-disarmed-the-mutation-gate](./a-sed-delimiter-disarmed-the-mutation-gate.md) | the push hook never pulled a changed test's source into the mutation run |
 | 08-18 | [two-guard-hooks-that-never-guarded](./two-guard-hooks-that-never-guarded.md) | two refusing hooks let the command they were written for run |
-| 08-20 | [the-tooling-that-gates-everything-was-checked-by-nothing](./the-tooling-that-gates-everything-was-checked-by-nothing.md) | no type checker read `scripts/`, `eslint-rules/` or `.claude/skills/` |
+| 08-20 | [the-tooling-that-gates-everything-was-checked-by-nothing](./the-tooling-that-gates-everything-was-checked-by-nothing.md) | no type checker read `scripts/`, `lint-rules/` or `.claude/skills/` |
 | 08-20 | [the-mutants-were-judged-by-the-wrong-jury](./the-mutants-were-judged-by-the-wrong-jury.md) | five mutants survived a test that asserted every string they changed |
 | 08-21 | [the-hook-guarded-every-form-but-the-documented-one](./the-hook-guarded-every-form-but-the-documented-one.md) | the body hook refused the shapes it knew while placeholders the server deletes went through |
 | 08-21 | [the-invariant-test-read-a-file-stryker-was-rewriting](./the-invariant-test-read-a-file-stryker-was-rewriting.md) | a test meant to hold two files equal read the copy Stryker had mutated |
@@ -115,7 +115,7 @@ What holds today:
   That proves a gate on the day it ships. It is a written step.
 - Two gates carry a standing proof. `stryker-zero-test-guard.js` fails a
   mutation run in which a covered mutant ran zero tests, the vitest-5 case.
-  `eslint-rules/disable-directives.test.js` plants a disable directive in a
+  `lint-rules/disable-directives.test.js` plants a disable directive in a
   copy of the tree and runs the real `oxlint` on it.
 
 The class is open again. A gate disarmed later by a bump or a config move, as in
@@ -124,8 +124,8 @@ of those two proofs happens to cover it.
 
 **Proposed:** a cheaper standing proof than the canary runner. Give each gate a
 Vitest suite beside it that plants its defect and runs the gate, the shape
-`eslint-rules/disable-directives.test.js` already has. The root
-`vitest.config.ts` collects `eslint-rules/**/*.test.js` and
+`lint-rules/disable-directives.test.js` already has. The root
+`vitest.config.ts` collects `lint-rules/**/*.test.js` and
 `scripts/**/*.test.ts`, and `.github/workflows/full-suite.yml` runs them
 unscoped on main. A bump that disarms a gate then turns main red on the next
 full suite, with no separate registry or CI job. It does not exist beyond the

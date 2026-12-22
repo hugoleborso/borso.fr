@@ -17,7 +17,7 @@ const EMPTY_CONFIGURATION: LintConfiguration = {
 
 const CONFIGURATION: LintConfiguration = {
   plugins: ['unicorn'],
-  jsPlugins: [{ name: 'borso', specifier: './eslint-rules/index.js' }],
+  jsPlugins: [{ name: 'borso', specifier: './lint-rules/index.js' }],
   rules: {
     'no-magic-numbers': 'error',
     'unicorn/catch-error-name': ['error', { name: 'failure' }],
@@ -43,7 +43,7 @@ const CONFIGURATION: LintConfiguration = {
 
 describe('listActiveRules', () => {
   it('keeps a base rule whose plugin every file has', () => {
-    expect(listActiveRules(CONFIGURATION, 'eslint-rules/probe.js', matchesGlob)).toEqual([
+    expect(listActiveRules(CONFIGURATION, 'lint-rules/probe.js', matchesGlob)).toEqual([
       'borso/no-comments',
       'no-magic-numbers',
       'unicorn/catch-error-name',
@@ -86,7 +86,7 @@ describe('listActiveRules', () => {
       rules: { 'import/no-cycle': 'error' },
       overrides: [{ files: ['**/*.js'], plugins: ['import'], rules: {} }],
     };
-    expect(listActiveRules(configuration, 'eslint-rules/probe.js', matchesGlob)).toEqual([
+    expect(listActiveRules(configuration, 'lint-rules/probe.js', matchesGlob)).toEqual([
       'import/no-cycle',
     ]);
   });

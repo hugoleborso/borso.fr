@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#27'
 fix-commits: [e36b217eda]
 eradication-level: 5
-eradication-paths: [docs/knowledge/preview-api-cross-origin.md, eslint-rules/no-api-anchor-in-site.js, apps/last-loop-lepin/site/src/lib/api.ts]
+eradication-paths: [docs/knowledge/preview-api-cross-origin.md, lint-rules/no-api-anchor-in-site.js, apps/last-loop-lepin/site/src/lib/api.ts]
 time-to-detect: 30m
 tags: [frontend, vite, cloudfront, preview, cross-origin, biome, grit, plugins, last-loop-lepin]
 zone: apps/last-loop-lepin/site/src/routes/ArchivesPage.tsx
@@ -89,7 +89,7 @@ the `apiUrl` helper hold.
 [`e36b217`](https://github.com/hugoleborso/borso.fr/commit/e36b217eda) shipped
 a Grit plugin, `biome-plugins/no-api-anchor-in-site.grit`. Commit `314f24821`
 (2026-08-08) replaced Biome with ESLint and deleted it. Its successor lives today
-in `eslint-rules/no-api-anchor-in-site.js`, enabled as
+in `lint-rules/no-api-anchor-in-site.js`, enabled as
 `borso/no-api-anchor-in-site` in `.oxlintrc.json`. It refuses a JSX attribute
 whose string literal starts with `/api/`.
 

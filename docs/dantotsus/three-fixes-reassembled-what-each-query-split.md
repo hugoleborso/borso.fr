@@ -144,7 +144,7 @@ Tests  1 failed | 2399 passed (2400)
 Reverted after. Stryker on the two changed modules scores 100 (277 killed,
 1 timed out, 0 survived).
 
-**Proposed:** a rule under `eslint-rules/`, loaded by `.oxlintrc.json`'s
+**Proposed:** a rule under `lint-rules/`, loaded by `.oxlintrc.json`'s
 `jsPlugins` and scoped to `apps/pragma/site/src/**`, that refuses a `retry`
 property in the options of `useQuery`, `useQueries`, `queryOptions` and the
 `QueryClient` defaults, outside `query-client.setup.ts`. The transport would

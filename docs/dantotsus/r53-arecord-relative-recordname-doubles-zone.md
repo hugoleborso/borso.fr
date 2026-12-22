@@ -126,7 +126,7 @@ appeared the same day in `lambda-api.ts`, recorded in
 itself, and creates both the A and the AAAA record. `static-site.ts`,
 `photos-cdn.ts` and `lambda-api.ts` call it and lose their own
 `FULLY_QUALIFIED_DOMAIN_SUFFIX`. One test covers the helper. Then a rule under
-`eslint-rules/` refuses `recordName:` on `ARecord` and `AaaaRecord` outside the
+`lint-rules/` refuses `recordName:` on `ARecord` and `AaaaRecord` outside the
 helper, so no new callsite can pass a name CDK will reinterpret.
 `shared-stack.ts` passes the relative `'*.preview'` into a zone from
 `HostedZone.fromLookup`, whose name is a literal, and would move to the helper

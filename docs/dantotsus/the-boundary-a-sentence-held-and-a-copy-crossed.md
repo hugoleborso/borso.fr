@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#157'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-api-import-in-site.js, eslint-rules/no-api-declaration-repeated-in-site.js]
+eradication-paths: [lint-rules/no-api-import-in-site.js, lint-rules/no-api-declaration-repeated-in-site.js]
 time-to-detect: months
 tags: [eslint, domain, adr-2026-08-13T0026, forms, zod, banana-rush, last-loop-lepin, pragma, talos, blueprints]
 blueprints: [core-form-schema]
@@ -111,10 +111,10 @@ every limit inside it from `domain/`.
 **Reference:** the commit adding this file, [`84891d2d`](https://github.com/hugoleborso/borso.fr/commit/84891d2dc) in PR #166. Both rules are enabled as errors today (`.oxlintrc.json:902-903`, read this session).
 
 ```diff
-+ // eslint-rules/no-api-import-in-site.js
++ // lint-rules/no-api-import-in-site.js
 + // refuses any site import into api/, through @api/* or a relative path,
 + // except `import type` from @api/app
-+ // eslint-rules/no-api-declaration-repeated-in-site.js
++ // lint-rules/no-api-declaration-repeated-in-site.js
 + // refuses a site constant or pure function whose name the same
 + // application's api/ or domain/ already declares
 ```
@@ -125,6 +125,6 @@ A copy under a new name still passes, and one does today. `apps/last-loop-lepin/
 
 **Proposed:** add a lint rule on site files of apps with a `domain/` (`ls -d apps/*/domain`) that refuses any argument to Zod `.min`, `.max` or `.length` that is not an identifier imported from `@domain/*`. A copy then fails whatever it is named, and the reviewer bullet can go. A site-only limit with no API counterpart would have to live in `domain/` too or carry a disable with its reason (inferred tradeoff, not measured).
 
-**Proof it can fail:** the rules' suites, `eslint-rules/no-api-import-in-site.test.js` and `no-api-declaration-repeated-in-site.test.js`, pin the refused shapes.
+**Proof it can fail:** the rules' suites, `lint-rules/no-api-import-in-site.test.js` and `no-api-declaration-repeated-in-site.test.js`, pin the refused shapes.
 
 **Similar instances:** every finding listed under *User impact* was moved to `domain/`. The `infra/cdk` test that compared the two haversine copies is retired, because there is one copy. Two front-end restatements remain on purpose. banana-rush's `isJoinable` repeats the lobby clause of `refuseJoin`, and pragma's `judgeRelease` and `judgeTap` repeat the budget comparison of `judgeScore`. Both decide what a screen offers before a request exists, and the API still decides. The PIN pair above is the one unintended copy found this session.

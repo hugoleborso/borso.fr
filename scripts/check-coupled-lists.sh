@@ -6,7 +6,7 @@
 # and disagreed by one entry for as long as both existed, so a commit touching
 # only the blueprint layer table reached CI with a map nothing had regenerated
 # (that pair is gone; see section 1). The gated file suffixes lived in
-# `eslint-rules/impurity.js` and in every application's `vitest.config.ts`
+# `lint-rules/impurity.js` and in every application's `vitest.config.ts`
 # (that pair is gone too; see section 2).
 #
 # Neither is a bug a reviewer can see: both halves read correctly on their own,

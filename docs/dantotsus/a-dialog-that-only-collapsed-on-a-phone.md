@@ -6,7 +6,7 @@ severity: high
 related-pr: '#83'
 fix-commits: [ba27e49627]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-flex-one-in-auto-height-dialog.js, apps/pragma/site/src/components/molecules/Sheet.tsx]
+eradication-paths: [lint-rules/no-flex-one-in-auto-height-dialog.js, apps/pragma/site/src/components/molecules/Sheet.tsx]
 time-to-detect: hours
 tags: [pragma, frontend, react, eslint, css, mobile, visual-validation]
 zone: apps/pragma/site/src/components/organisms
@@ -76,6 +76,6 @@ The first version of this entry rejected a shared shell as too large a migration
 
 The level stays 2. The rule reads only the children written inside the dialog element. Content passed to `Sheet` from another component is out of its reach (inferred from the rule's tree walk), so inside pragma it is the shell that holds.
 
-**Proof it can fail:** the rule's test file carries the pre-fix markup verbatim as its first invalid case and reports two errors on it (`eslint-rules/no-flex-one-in-auto-height-dialog.test.js`).
+**Proof it can fail:** the rule's test file carries the pre-fix markup verbatim as its first invalid case and reports two errors on it (`lint-rules/no-flex-one-in-auto-height-dialog.test.js`).
 
 **Similar instances:** `git grep -ln "<dialog" -- 'apps/*.tsx'` finds four files, one of them `SceneStage.test.tsx`. `SceneStage.tsx` and `SceneTransitionStrip.tsx` are pragma's full-screen scene dialogs. `Sheet.tsx`, pragma's shell, renders React Aria's `Modal` instead of a native `<dialog>`. `apps/borsouvertures/site/src/components/atoms/Modal.tsx` is the only dialog of borsouvertures, so it is already that app's shell. Apps cannot import each other, so one shell per app is the reachable shape. [`agentic-device-testing.md`](../knowledge/agentic-device-testing.md) now lists layout spec-conformance among what Safari does differently.

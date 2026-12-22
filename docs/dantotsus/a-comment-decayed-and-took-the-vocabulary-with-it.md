@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#81'
 fix-commits: [8621866aa, 03e16d4d6d]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-comments.js, .oxlintrc.json, scripts/check-vocabulary-paths.sh]
+eradication-paths: [lint-rules/no-comments.js, .oxlintrc.json, scripts/check-vocabulary-paths.sh]
 time-to-detect: months
 tags: [documentation, last-loop-lepin, meta, gates, domain-model, code-quality]
 zone: apps/last-loop-lepin/VOCABULARY.md

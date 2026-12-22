@@ -125,7 +125,7 @@ done <<<"$documents"
 paths="$(
   list_subject_files 'CLAUDE.md' '.claude/*' ':!.claude/skills/impeccable/reference/*' ':!.claude/agents/impeccable-*' |
     { grep -E '\.md$' || true; } |
-    { xargs --no-run-if-empty grep -HonE '`(\.claude|scripts|apps|infra|docs|eslint-rules)/[A-Za-z0-9/._*<>-]+`' 2>/dev/null || true; } |
+    { xargs --no-run-if-empty grep -HonE '`(\.claude|scripts|apps|infra|docs|lint-rules)/[A-Za-z0-9/._*<>-]+`' 2>/dev/null || true; } |
     sort -u
 )"
 

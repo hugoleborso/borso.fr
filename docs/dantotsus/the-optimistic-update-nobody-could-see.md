@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#50'
 fix-commits: [531e6e472f, 4065faa447]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-discarded-await-before-navigation.js]
+eradication-paths: [lint-rules/no-discarded-await-before-navigation.js]
 time-to-detect: 3 months
 tags: [react, tanstack-query, optimistic-update, frontend, pragma, custom-rule]
 zone: apps/pragma/site/src/lib/queries
@@ -114,7 +114,7 @@ catalog when the delete fails.
 **Type:** DevX check (level 2), for the shape it matches.
 
 **Reference:** [PR #51](https://github.com/hugoleborso/borso.fr/pull/51),
-`eslint-rules/no-discarded-await-before-navigation.js`
+`lint-rules/no-discarded-await-before-navigation.js`
 
 ```diff
 +      statements.forEach((statement, index) => {
@@ -145,7 +145,7 @@ declares an `onMutate` (`band-links.queries.ts:81`). Its hook is named
 
 **Proposed:** key the rule on the fact, not the name. Report a discarded
 `await` of `mutateAsync` whose hook declares `onMutate`, whatever statement
-follows, in `eslint-rules/no-discarded-await-before-navigation.js`. That makes
+follows, in `lint-rules/no-discarded-await-before-navigation.js`. That makes
 it impossible to hide an optimistic write behind an await, whether the next
 step navigates, closes a sheet or resets a form. A create that uses the
 returned value stays allowed.

@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#389'
 fix-commits: [a48054a0f, c122c579d, self]
 eradication-level: 1
-eradication-paths: [eslint-rules/no-browser-storage-outside-adapter.js, packages/shared/persistence/browser/browser-storage.adapter.ts, packages/shared/persistence/browser/stored-value.core.ts, apps/borsouvertures/site/src/state/persistedState.utils.ts, apps/skull-king/site/src/lib/roster.core.ts]
+eradication-paths: [lint-rules/no-browser-storage-outside-adapter.js, packages/shared/persistence/browser/browser-storage.adapter.ts, packages/shared/persistence/browser/stored-value.core.ts, apps/borsouvertures/site/src/state/persistedState.utils.ts, apps/skull-king/site/src/lib/roster.core.ts]
 time-to-detect: 1 hour after the merge
 tags: [skull-king, frontend, validation, visual-validation]
 zone: apps/skull-king/site/src/lib/roster.core.ts

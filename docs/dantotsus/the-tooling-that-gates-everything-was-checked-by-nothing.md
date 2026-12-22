@@ -53,7 +53,7 @@ map was relying on code no compiler had read.
         refuse a missing one. `pnpm -r typecheck` passed.
         - `pnpm -r typecheck` runs `tsc --noEmit` in each workspace.
           `pnpm-workspace.yaml` lists `apps/*` and `infra/*`. `scripts/`,
-          `.claude/skills/` and `eslint-rules/` own no `package.json` and sit
+          `.claude/skills/` and `lint-rules/` own no `package.json` and sit
           outside that list, so `-r` never visits them.
           - The repository grew its tooling outside the workspaces, and the
             only type gate was defined per workspace. There was no root
@@ -87,7 +87,7 @@ did not exist.
 ## Countermeasure
 
 A `tsconfig.json` at the repository root covering `scripts/**/*.ts`,
-`.claude/skills/**/*.ts` and `eslint-rules/**/*.js`, with the same `strict`
+`.claude/skills/**/*.ts` and `lint-rules/**/*.js`, with the same `strict`
 and `noUncheckedIndexedAccess` settings the applications use, and a root
 `typecheck` script that runs it.
 
@@ -115,7 +115,7 @@ type check failed with `architecture-graph.ts(1620,51): error TS2304`, exit 2
 (measured on the tree that produced this entry).
 
 The gate covers a list kept by hand. The root `tsconfig.json` reads
-`"include": ["scripts/**/*.ts", ".claude/skills/**/*.ts", "eslint-rules/**/*.js"]`.
+`"include": ["scripts/**/*.ts", ".claude/skills/**/*.ts", "lint-rules/**/*.js"]`.
 A new top-level folder of TypeScript is unguarded again, and the root
 `vitest.config.ts` already is (`git ls-files '*.ts'` outside `apps/`,
 `infra/` and the three folders prints `vitest.config.ts`, measured on

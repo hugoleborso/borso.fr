@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#81'
 fix-commits: [03e16d4d6d, 9514a2ffb]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-api-declaration-repeated-in-site.js, .oxlintrc.json, apps/last-loop-lepin/domain/haversine.core.ts]
+eradication-paths: [lint-rules/no-api-declaration-repeated-in-site.js, .oxlintrc.json, apps/last-loop-lepin/domain/haversine.core.ts]
 time-to-detect: ~25 minutes (one full pre-push wave)
 tags: [stryker, mutation, vitest, testing, gates, blueprint]
 zone: infra/cdk/test/unit/eradication-checks.test.ts

@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#131'
 fix-commits: [a7274029bd, bf93d2d593]
 eradication-level: 2
-eradication-paths: [eslint-rules/no-scroll-container-on-main.js, .oxlintrc.json]
+eradication-paths: [lint-rules/no-scroll-container-on-main.js, .oxlintrc.json]
 time-to-detect: weeks
 tags: [pragma, react, css, tailwind, eslint]
 zone: apps/pragma/site/src/components/organisms/AppShell.tsx
@@ -96,7 +96,7 @@ commits `a727402` and `bf93d2d`. `bf93d2d` registered the rule in
 `eslint.config.js`. `9dcf74547` (#197) replaced ESLint with oxlint, and the
 rule now runs from `.oxlintrc.json` on `apps/*/site/**/*.{ts,tsx}`.
 
-`eslint-rules/no-scroll-container-on-main.js` reports a `<main>` carrying
+`lint-rules/no-scroll-container-on-main.js` reports a `<main>` carrying
 `overflow-auto`, `overflow-y-auto`, `overflow-scroll` or `overflow-y-scroll`,
 with or without a breakpoint prefix. Run against the shell as it was before
 `a727402`, the rule reports line 182.
@@ -114,7 +114,7 @@ test. One rule then covers the class on any element, and one rule is
 removed. It would still not see banana-rush's frame below, because
 `overflow-hidden` is not a scroller.
 
-**Proof it can fail:** the rule's test, `eslint-rules/no-scroll-container-on-main.test.js`,
+**Proof it can fail:** the rule's test, `lint-rules/no-scroll-container-on-main.test.js`,
 plants the pre-`a727402` `<main>` class list and expects the report.
 
 **Similar instances:** every `<main>` in `apps/*/site/src` passes the rule.
