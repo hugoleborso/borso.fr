@@ -117,7 +117,7 @@ interface GameStepperProps {
 function GameStepper({ step, position, stepCount, onMove }: GameStepperProps) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 mt-1 roomy:mt-0 [&_button]:size-11 [&_button]:min-h-11">
       <IconButton
         label={t('games.page.previous')}
         icon="chevron-left"
