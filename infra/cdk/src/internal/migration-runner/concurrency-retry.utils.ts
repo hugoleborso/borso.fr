@@ -1,8 +1,8 @@
 const CONCURRENCY_CONFLICT_CODES: ReadonlySet<string> = new Set(['OC000', 'OC001', '40001']);
 const CONCURRENCY_CONFLICT_IN_MESSAGE = /\((OC00[01])\)/u;
 
-export const CONCURRENCY_RETRY_MAX_ATTEMPTS = 5;
-const FIRST_RETRY_DELAY_MILLISECONDS = 2_000;
+export const CONCURRENCY_RETRY_MAX_ATTEMPTS = 8;
+const FIRST_RETRY_DELAY_MILLISECONDS = 100;
 const RETRY_DELAY_GROWTH = 2;
 
 export interface ConcurrencyRetryStep {

@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
+import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
 import { readCredentialOfMember } from '../auth/credentials.service';
 import {
   MILLISECONDS_PER_DAY,

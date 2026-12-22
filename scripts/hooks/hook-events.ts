@@ -16,6 +16,7 @@ import {
 import { lintWrite } from './checks/lint-write.core.ts';
 import { mergeDeploysProd } from './checks/merge-deploys-prod.core.ts';
 import { mergeStrandsNoWork } from './checks/merge-strands-no-work.core.ts';
+import { mockupBeforeNewScreen } from './checks/mockup-before-new-screen.core.ts';
 import { mockupCopy } from './checks/mockup-copy.core.ts';
 import { mockupReadsVisualRules } from './checks/mockup-reads-visual-rules.core.ts';
 import { noBroadKill } from './checks/no-broad-kill.core.ts';
@@ -26,6 +27,7 @@ import { noRelayedMergeClearance } from './checks/no-relayed-merge-clearance.cor
 import { noSharedCheckoutSwitch } from './checks/no-shared-checkout-switch.core.ts';
 import { noSwallowedPush } from './checks/no-swallowed-push.core.ts';
 import { noTestDoubleDash } from './checks/no-test-double-dash.core.ts';
+import { npxRunsPnpmExec } from './checks/npx-runs-pnpm-exec.core.ts';
 import { notificationGetsNoReply } from './checks/notification-gets-no-reply.core.ts';
 import { onePullRequestPerSession } from './checks/one-pull-request-per-session.core.ts';
 import { screensShown } from './checks/screens-shown.core.ts';
@@ -48,6 +50,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     noTestDoubleDash,
     noDiscardingReset,
     noSwallowedPush,
+    npxRunsPnpmExec,
     noSharedCheckoutSwitch,
     subagentNoStaging,
     githubPrBody,
@@ -67,6 +70,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
   ],
   PostToolUse: [
     agentAfterRoute,
+    mockupBeforeNewScreen,
     formatWrite,
     lintWrite,
     emptyChecksMeansConflict,

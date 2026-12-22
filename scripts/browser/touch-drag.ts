@@ -110,7 +110,7 @@ function toTouchPoint(point: TapPoint) {
 
 function describeMissingEnd(isFromMissing: boolean, options: TouchDragOptions): string {
   const selector = isFromMissing ? options.fromSelector : options.toSelector;
-  return `no visible element matches ${selector}`;
+  return `no visible element matches ${selector}; a match in a closed <details> or under display: none is hidden, one below the fold is scrolled to`;
 }
 
 async function didDragArriveAsTouch(options: TouchDragOptions): Promise<boolean> {

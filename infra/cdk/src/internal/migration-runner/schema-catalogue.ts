@@ -1,6 +1,6 @@
-import type postgres from 'postgres';
+import type { SchemaConnection } from './schema-connection.js';
 
-export async function hasSchema(sql: postgres.Sql, schemaName: string): Promise<boolean> {
+export async function hasSchema(sql: SchemaConnection, schemaName: string): Promise<boolean> {
   const rows = await sql.unsafe<{ count: number }[]>(
     `SELECT 1 AS count FROM information_schema.schemata WHERE schema_name = '${schemaName.replace(/'/g, "''")}'`,
   );
@@ -8,7 +8,7 @@ export async function hasSchema(sql: postgres.Sql, schemaName: string): Promise<
 }
 
 export async function listTablesInSchema(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
 ): Promise<readonly string[]> {
   const rows = await sql.unsafe<{ table_name: string }[]>(
@@ -18,7 +18,7 @@ export async function listTablesInSchema(
 }
 
 export async function listColumns(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   tableName: string,
 ): Promise<readonly string[]> {

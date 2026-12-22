@@ -147,6 +147,14 @@ default session saw an IGN orthophoto tile answer 404, and
 `scripts/browser/broken-images.sh`, now the `screenshot-page-health` hook, failed on it, while `curl` and a fresh
 session got 200 for the same URL (observed by PR #493's visual validator).
 
+Page errors outlive the page that threw them. On PR #536 the first screenshot
+of a reused default session, which had lived through Vite HMR reloads while
+the implementer worked, listed `useContext` and `useRef` null TypeErrors
+through the `screenshot-page-health` hook. After `close` and a fresh `open` the
+same page listed none (observed by PR #536's visual validator). Before a FAIL
+rests on a `[page-health]` error, close the session, reopen the page and
+screenshot it again.
+
 ## `find label … fill` can print `Done` and leave the field empty
 
 On PR #118's account page, `find label "SECRET ICAL ADDRESS" fill <url>`
@@ -155,6 +163,13 @@ empty address, and the server's refusal read as a validation defect in the
 application. Read the field back with `get value <ref>` after every fill, or
 fill by the ref from a fresh `snapshot`, before treating what the server says
 as a finding.
+
+## On macOS, seen on PR #509 (2026-12-16)
+
+Both were logged by its visual validator, and the sweep did not run them again.
+
+- `agent-browser check` on a React checkbox that saves on change printed `effect_not_observed`, sent two writes and left the box checked. A plain `click` sent one. Use `click`, then read `checked` with `eval`.
+- `agent-browser record start` answered `ffmpeg not found or failed to execute`. The operator's Mac has no ffmpeg, so a motion assertion there is proved with timed screenshots.
 
 ## A long idle wedges the session the same way forty drives do
 

@@ -13,10 +13,8 @@ import { reportUnhandledError } from './helpers/observability/error-reporting.ad
 import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { recordWideEvents } from './helpers/observability/wide-event.middleware';
 import { buildHistoryRouter } from './history/history.controller';
-import { type BuildMcpRouterOptions, buildMcpRouter } from './mcp/mcp.controller';
 import { buildMessagesRouter } from './messages/messages.controller';
 import { buildNotifyRouter } from './notify/notify.controller';
-import { type BuildOAuthRoutersOptions, buildOAuthRouters } from './oauth/oauth.controller';
 import { buildPagesRouter } from './pages/pages.controller';
 import { buildProposalsRouter } from './proposals/proposals.controller';
 import { buildPushRouter } from './push/push.controller';
@@ -31,16 +29,11 @@ import { buildWeekLoadRouter } from './week-load/week-load.controller';
 
 export interface CreateAppOptions {
   readonly auth?: BuildAuthRouterOptions;
-  readonly oauth?: BuildOAuthRoutersOptions;
-  readonly mcp?: BuildMcpRouterOptions;
 }
 
 // @FollowsBlueprint api-composition-root-with-one-error-translation
 function buildAppRouter(options: CreateAppOptions = {}) {
   const { sessionRouter, ceremonyRouter, passkeysRouter } = buildAuthRouter(options.auth);
-  const { discoveryRouter, authorizationRouter, consentRouter, grantsRouter } = buildOAuthRouters(
-    options.oauth,
-  );
   return new Hono()
     .use('*', traceRequests)
     .use('*', recordWideEvents)
@@ -75,12 +68,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .route('/api/routine', buildRoutineRouter())
     .route('/api/push', buildPushRouter())
     .route('/api/notify', buildNotifyRouter())
-    .route('/api/agent', buildAgentRouter())
-    .route('/api/oauth/grants', grantsRouter)
-    .route('/.well-known', discoveryRouter)
-    .route('/oauth', authorizationRouter)
-    .route('/oauth/authorize', consentRouter)
-    .route('/mcp', buildMcpRouter(options.mcp));
+    .route('/api/agent', buildAgentRouter());
 }
 
 export type AppRouter = ReturnType<typeof buildAppRouter>;

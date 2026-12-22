@@ -1,5 +1,3 @@
-import { DsqlSigner } from '@aws-sdk/dsql-signer';
-import postgres from 'postgres';
 import { applyMigrations, type Migration, readAppliedMigrationNames } from './apply-migrations.js';
 import {
   buildCloneInsertSql,
@@ -18,12 +16,12 @@ import {
   selectMappedArns,
   type TableAccess,
 } from './database-role.utils.js';
-import { runRetryingConcurrencyConflicts } from './concurrency-retry.js';
 import { computeIndexBuildDeadline } from './index-build-jobs.utils.js';
 import { settleInFlightIndexBuilds } from './index-build-wait.js';
 import { shouldDropLeftoverBeforeCreate } from './leftover-schema.utils.js';
 import { selectAppliedMigrations } from './pending-migrations.utils.js';
 import { hasSchema, listColumns, listTablesInSchema } from './schema-catalogue.js';
+import { connect, type SchemaConnection } from './schema-connection.js';
 
 interface CloneFromSchemaProps {
   readonly sourceSchemaName: string;
@@ -57,30 +55,9 @@ interface CfnResponse {
   readonly Data?: Readonly<Record<string, string>>;
 }
 
-const PG_USER = 'admin';
-const PG_DATABASE = 'postgres';
-const PG_PORT = 5432;
 const CONNECTION_CLOSE_TIMEOUT_SECONDS = 5;
 
-async function connect(props: ResourceProps): Promise<postgres.Sql> {
-  const signer = new DsqlSigner({
-    hostname: props.clusterEndpoint,
-    region: props.region,
-  });
-  const token = await signer.getDbConnectAdminAuthToken();
-  return postgres({
-    host: props.clusterEndpoint,
-    port: PG_PORT,
-    user: PG_USER,
-    password: token,
-    database: PG_DATABASE,
-    ssl: 'require',
-    max: 1,
-    prepare: false,
-  });
-}
-
-async function ensureSchema(sql: postgres.Sql, schemaName: string): Promise<void> {
+async function ensureSchema(sql: SchemaConnection, schemaName: string): Promise<void> {
   await sql.unsafe(`CREATE SCHEMA IF NOT EXISTS "${schemaName}"`);
   await sql.unsafe(`
     CREATE TABLE IF NOT EXISTS "${schemaName}"._migrations (
@@ -91,7 +68,7 @@ async function ensureSchema(sql: postgres.Sql, schemaName: string): Promise<void
 }
 
 async function copySourceRows(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   targetSchemaName: string,
   config: CloneFromSchemaProps,
 ): Promise<void> {
@@ -122,7 +99,7 @@ async function copySourceRows(
 }
 
 async function migrateFromSource(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   props: ResourceProps,
   config: CloneFromSchemaProps,
   indexBuildDeadline: number,
@@ -139,7 +116,7 @@ async function migrateFromSource(
   await copySourceRows(sql, props.schemaName, config);
 }
 
-async function dropSchema(sql: postgres.Sql, schemaName: string): Promise<void> {
+async function dropSchema(sql: SchemaConnection, schemaName: string): Promise<void> {
   for (const tableName of await listTablesInSchema(sql, schemaName)) {
     await sql.unsafe(`DROP TABLE IF EXISTS "${schemaName}"."${tableName}"`);
   }
@@ -158,21 +135,21 @@ interface RoleGrant {
   readonly tableBlocklist?: readonly string[];
 }
 
-async function readRoleState(sql: postgres.Sql, roleName: string): Promise<RoleState> {
+async function readRoleState(sql: SchemaConnection, roleName: string): Promise<RoleState> {
   const present = await sql.unsafe<{ present: number }[]>(buildRoleExistsQuery(roleName));
   if (present.length === 0) return { roleExists: false, mappedArns: [] };
   const mappings = await sql.unsafe<RoleMappingRow[]>(buildRoleMappingsQuery(roleName));
   return { roleExists: true, mappedArns: selectMappedArns(mappings, roleName) };
 }
 
-async function runEach(sql: postgres.Sql, statements: readonly string[]): Promise<void> {
+async function runEach(sql: SchemaConnection, statements: readonly string[]): Promise<void> {
   for (const statement of statements) {
     await sql.unsafe(statement);
   }
 }
 
 async function provisionRole(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   schemaName: string,
   grant: RoleGrant,
 ): Promise<void> {
@@ -198,14 +175,14 @@ async function provisionRole(
   );
 }
 
-async function removeRole(sql: postgres.Sql, roleName: string | undefined): Promise<void> {
+async function removeRole(sql: SchemaConnection, roleName: string | undefined): Promise<void> {
   if (roleName === undefined) return;
   const roleState = await readRoleState(sql, roleName);
   await runEach(sql, buildRoleRemovalStatements({ roleName, ...roleState }));
 }
 
 async function retireDroppedReader(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   props: ResourceProps,
   oldProps: ResourceProps | undefined,
 ): Promise<void> {
@@ -216,7 +193,7 @@ async function retireDroppedReader(
 }
 
 async function provisionSchema(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   props: ResourceProps,
   oldProps: ResourceProps | undefined,
   indexBuildDeadline: number,
@@ -243,7 +220,7 @@ async function provisionSchema(
 }
 
 async function dropLeftoverOfFailedCreate(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   props: ResourceProps,
   indexBuildDeadline: number,
 ): Promise<void> {
@@ -253,7 +230,7 @@ async function dropLeftoverOfFailedCreate(
 }
 
 async function createSchema(
-  sql: postgres.Sql,
+  sql: SchemaConnection,
   props: ResourceProps,
   indexBuildDeadline: number,
 ): Promise<void> {
@@ -261,7 +238,7 @@ async function createSchema(
   await provisionSchema(sql, props, undefined, indexBuildDeadline);
 }
 
-async function deprovisionSchema(sql: postgres.Sql, props: ResourceProps): Promise<void> {
+async function deprovisionSchema(sql: SchemaConnection, props: ResourceProps): Promise<void> {
   await dropSchema(sql, props.schemaName);
   await removeRole(sql, props.apiRoleName);
   await removeRole(sql, props.readerRoleName);
@@ -279,15 +256,15 @@ export async function handler(event: CfnEvent): Promise<CfnResponse> {
   const indexBuildDeadline = computeIndexBuildDeadline(Date.now());
 
   const applyByRequestType = {
-    Create: async (sql: postgres.Sql) => createSchema(sql, props, indexBuildDeadline),
-    Update: async (sql: postgres.Sql) =>
+    Create: async (sql: SchemaConnection) => createSchema(sql, props, indexBuildDeadline),
+    Update: async (sql: SchemaConnection) =>
       provisionSchema(sql, props, event.OldResourceProperties, indexBuildDeadline),
-    Delete: async (sql: postgres.Sql) => deprovisionSchema(sql, props),
+    Delete: async (sql: SchemaConnection) => deprovisionSchema(sql, props),
   } as const;
 
-  const sql = await connect(props);
+  const sql = await connect(props.clusterEndpoint, props.region);
   try {
-    await runRetryingConcurrencyConflicts(async () => applyByRequestType[event.RequestType](sql));
+    await applyByRequestType[event.RequestType](sql);
   } finally {
     await sql.end({ timeout: CONNECTION_CLOSE_TIMEOUT_SECONDS });
   }

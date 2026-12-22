@@ -4,8 +4,8 @@ import {
   readOAuthRefusalCode,
 } from '@borso/shared/account-handling/account-handling-error';
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
-import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '@borso/shared/account-handling/oauth-request';
-import { ensureOAuthResource } from '@borso/shared/account-handling/oauth-resource';
+import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '../oauth/oauth-request.adapter';
+import { ensureOAuthResource } from './oauth-resource.repository';
 import { getDatabase } from '../database/client';
 import {
   buildAccountHandlingSettings,

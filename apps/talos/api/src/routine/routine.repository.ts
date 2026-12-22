@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import { routineRunTable } from './routine.schema';
 
@@ -15,13 +15,4 @@ export async function listNewestRoutineRuns(limit: number): Promise<RoutineRunRo
     .from(routineRunTable)
     .orderBy(desc(routineRunTable.firedAt), desc(routineRunTable.id))
     .limit(limit);
-}
-
-export async function findRoutineRun(id: string): Promise<RoutineRunRow | null> {
-  const rows = await getDatabase()
-    .select()
-    .from(routineRunTable)
-    .where(eq(routineRunTable.id, id))
-    .limit(1);
-  return rows[0] ?? null;
 }

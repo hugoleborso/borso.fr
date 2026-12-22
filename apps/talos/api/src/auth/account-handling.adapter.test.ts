@@ -2,33 +2,27 @@ import { sharedAccountHandlingTables } from '@borso/shared/account-handling/acco
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { authUserTable } from './auth.schema';
 
-const ISSUER = 'https://talos.borso.fr';
+const SITE_ORIGIN = 'https://talos.borso.fr';
 const DATABASE = { kind: 'database' };
 const INSTANCE = { kind: 'better-auth' };
 
 const readInstance = vi.fn(async () => await Promise.resolve(INSTANCE));
 const createAccountHandling = vi.fn<(options: unknown) => typeof readInstance>(() => readInstance);
 const buildPasskeyPlugin = vi.fn((settings: unknown) => ({ passkey: settings }));
-const buildOAuthServerPlugin = vi.fn((settings: unknown) => ({ oauth: settings }));
-const ensureOAuthResource = vi.fn(async () => {
-  await Promise.resolve();
-});
 const insertUserIfMissing = vi.fn(async () => {
   await Promise.resolve();
 });
 
 vi.mock('@borso/shared/account-handling/account-handling', () => ({
-  buildOAuthServerPlugin,
   buildPasskeyPlugin,
   createAccountHandling,
 }));
-vi.mock('@borso/shared/account-handling/oauth-resource', () => ({ ensureOAuthResource }));
 vi.mock('./auth.repository', () => ({
   insertUserIfMissing,
   readAccountHandlingDatabase: () => DATABASE,
 }));
 
-const { ensureTalosOAuthResource, getAccountHandling } = await import('./account-handling.adapter');
+const { getAccountHandling } = await import('./account-handling.adapter');
 
 interface ResolvedRegistration {
   readonly resolveUser: () => Promise<unknown>;
@@ -47,27 +41,16 @@ function readRegistration(): ResolvedRegistration {
 // @FollowsBlueprint test-node-adapter
 describe('account-handling.adapter', () => {
   beforeAll(() => {
-    vi.stubEnv('OAUTH_ISSUER', ISSUER);
     vi.stubEnv('TALOS_RP_ID', 'talos.borso.fr');
     vi.stubEnv('STAGE', 'prod');
   });
 
-  it('inserts the protected resource again on the next call once the first, cold call failed to, building one talos instance: passkeys for the owner and the assistant server', async () => {
-    ensureOAuthResource.mockRejectedValueOnce(new Error('resource insert lost'));
-
-    await expect(getAccountHandling()).rejects.toThrow('resource insert lost');
-    expect(await getAccountHandling()).toBe(INSTANCE);
+  it('builds one talos instance on the site origin, with passkeys for the owner', async () => {
     expect(await getAccountHandling()).toBe(INSTANCE);
 
-    expect(ensureOAuthResource).toHaveBeenCalledTimes(2);
-    expect(ensureOAuthResource).toHaveBeenLastCalledWith(
-      DATABASE,
-      'https://talos.borso.fr/mcp',
-      'talos',
-    );
     expect(createAccountHandling).toHaveBeenCalledExactlyOnceWith({
       appName: 'Talos',
-      baseUrl: ISSUER,
+      baseUrl: SITE_ORIGIN,
       trustedOrigins: ['https://talos.borso.fr'],
       database: DATABASE,
       tables: { user: authUserTable, ...sharedAccountHandlingTables },
@@ -78,7 +61,7 @@ describe('account-handling.adapter', () => {
         sameSite: 'strict',
         secure: true,
       },
-      plugins: [{ passkey: expect.anything() }, { oauth: expect.anything() }],
+      plugins: [{ passkey: expect.anything() }],
     });
     expect(buildPasskeyPlugin).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -88,22 +71,13 @@ describe('account-handling.adapter', () => {
         registration: expect.objectContaining({ kind: 'resolved' }),
       }),
     );
-    expect(buildOAuthServerPlugin).toHaveBeenCalledWith({
-      scopes: ['talos'],
-      consentPage: 'https://talos.borso.fr/oauth/consent',
-      accessTokenLifetimeSeconds: 3_600,
-      refreshTokenLifetimeSeconds: 7_776_000,
-      refreshReuseIntervalSeconds: 0,
-    });
   });
 
-  it('keeps that one instance and its ensured resource on later calls', async () => {
-    ensureOAuthResource.mockClear();
+  it('keeps that one instance on later calls', async () => {
     expect(await getAccountHandling()).toBe(INSTANCE);
     expect(await getAccountHandling()).toBe(INSTANCE);
 
     expect(createAccountHandling).toHaveBeenCalledOnce();
-    expect(ensureOAuthResource).not.toHaveBeenCalled();
   });
 
   it('registers every passkey to the owner, whose account it creates when missing', async () => {
@@ -118,18 +92,6 @@ describe('account-handling.adapter', () => {
     expect(insertUserIfMissing).toHaveBeenCalledWith(
       { id: 'owner', name: 'owner', login: 'owner' },
       expect.any(Date),
-    );
-  });
-
-  it('ensures the protected resource row on demand, for a database emptied since', async () => {
-    ensureOAuthResource.mockClear();
-
-    await ensureTalosOAuthResource();
-
-    expect(ensureOAuthResource).toHaveBeenCalledExactlyOnceWith(
-      DATABASE,
-      'https://talos.borso.fr/mcp',
-      'talos',
     );
   });
 });

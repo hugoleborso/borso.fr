@@ -24,10 +24,6 @@ export interface ContextTodo {
   readonly dueDate: string | null;
 }
 
-export interface IdentifiedTodo extends ContextTodo {
-  readonly id: string;
-}
-
 export interface ContextCommitment {
   readonly slug: string;
   readonly status: string;
@@ -62,30 +58,6 @@ export interface ContextInput {
   readonly events: readonly ContextEvent[];
   readonly entities: readonly ContextEntity[];
 }
-
-export const CONTEXT_SECTION_NAMES = [
-  'focus',
-  'personal_todos',
-  'work_todos',
-  'open_commitments',
-  'week',
-  'sources',
-  'recent_events',
-] as const;
-
-export type ContextSectionName = (typeof CONTEXT_SECTION_NAMES)[number];
-
-export const CONTEXT_SECTION_HEADINGS: Readonly<Record<ContextSectionName, string>> = {
-  focus: 'Focus',
-  personal_todos: 'Todo',
-  work_todos: 'Todo taff',
-  open_commitments: 'Engagements ouverts',
-  week: 'Semaine',
-  sources: 'État des sources',
-  recent_events: 'Derniers événements',
-};
-
-const WEEK_ABSENT_LINE = '- aucune semaine générée';
 
 function buildOpenTodoFilter(list: string) {
   return (todo: ContextTodo) => todo.list === list && !todo.done && !todo.removed;
@@ -163,54 +135,6 @@ function renderEventLines(events: readonly ContextEvent[]): string[] {
     (event) =>
       `- ${event.occurredAt.toISOString()} ${event.actor} ${event.operation} ${event.objectId} — ${event.summary}`,
   );
-}
-
-function hasMarkdown(value: object): value is { readonly markdown: string } {
-  return 'markdown' in value && typeof value.markdown === 'string';
-}
-
-function renderWeekLines(week: unknown): string[] {
-  if (week === null) return [WEEK_ABSENT_LINE];
-  if (typeof week !== 'object') return [stringifyState(week)];
-  return [hasMarkdown(week) ? week.markdown.trim() : stringifyState(week)];
-}
-
-export type ContextSectionInput =
-  | { readonly section: 'focus'; readonly focus: readonly ContextFocusItem[] }
-  | {
-      readonly section: 'personal_todos' | 'work_todos';
-      readonly todos: readonly IdentifiedTodo[];
-    }
-  | { readonly section: 'open_commitments'; readonly commitments: readonly ContextCommitment[] }
-  | { readonly section: 'week'; readonly week: unknown }
-  | { readonly section: 'sources'; readonly cursors: unknown; readonly lastScan: unknown }
-  | { readonly section: 'recent_events'; readonly events: readonly ContextEvent[] };
-
-const TODO_LIST_OF_SECTION = { personal_todos: 'personal', work_todos: 'work' } as const;
-
-function renderSectionLines(input: ContextSectionInput): string[] {
-  switch (input.section) {
-    case 'focus':
-      return renderFocusLines(input.focus);
-    case 'personal_todos':
-    case 'work_todos':
-      return input.todos
-        .filter(buildOpenTodoFilter(TODO_LIST_OF_SECTION[input.section]))
-        .map((todo) => `- ${todo.text}${describeDueDate(todo)} (id ${todo.id})`);
-    case 'open_commitments':
-      return renderCommitmentLines(input.commitments);
-    case 'week':
-      return renderWeekLines(input.week);
-    case 'sources':
-      return renderSourceLines(input.cursors, input.lastScan);
-    case 'recent_events':
-      return renderEventLines(input.events);
-  }
-}
-
-// @FollowsBlueprint core-serializer
-export function composeContextSection(input: ContextSectionInput): string {
-  return renderSection(CONTEXT_SECTION_HEADINGS[input.section], renderSectionLines(input));
 }
 
 // @FollowsBlueprint core-serializer

@@ -20,9 +20,9 @@ The inputs:
 - `spec_path` is `docs/features/<app>/<slug>/spec/spec.md`. Pass the ADR when the operator asked for the change directly and an ADR records it. A kaizen sweep passes its `inventory.md`.
 - `plan_path` is `plan/plan.md` beside the spec's folder, or `none` when the tier wrote no plan.
 - `app_pkg` is `@borso-app/<app>`, or `@borso/infra` for `infra`.
-- `base_ref` is the 40-character SHA of `git merge-base origin/main HEAD`, resolved once. `origin/main` itself moves when another pull request merges during the review.
+- `base_ref` is the 40-character SHA of `git merge-base origin/main HEAD`, resolved once. `origin/main` itself moves when another pull request merges during the review. Round 2 copies it from round 1's `Base:` line, never its `Reviewed:` line.
 - `report_path` is `docs/features/<app>/<slug>/validation/technical-validation-<stamp>.md`, with the stamp printed by `date -u +%Y-%m-%d-%H%M`. A typed stamp sorted a round-2 report before its round 1 on PR #458.
-- `round` is 1 when that folder holds no earlier technical report of this branch. Otherwise it is 2, with `previous_report` set to that report. A revision after a passing report, such as a spec change, is a new round 1 whose `base_ref` is that report's `Reviewed:` SHA.
+- `round` is 1 when that folder holds no earlier technical report of this branch. Otherwise it is 2, with `previous_report` set to that report. A revision after the last round, passing or not, is a new round 1 whose `base_ref` is that report's `Reviewed:` SHA.
 
 When the agent hands back, copy the report from its worktree to the same path in this checkout. Read its verdict and its two finding lists, not the tables.
 
@@ -33,7 +33,7 @@ When auto mode refuses the dispatch, say so in the reply, carry on with what nee
 Take each finding, blocking or not, and do one of three things.
 
 - Fix it.
-- Dismiss it with a concrete reason in a commit message, where round 2 reads it (`B07 dismissed: the name is the one VOCABULARY.md uses`). The reason names the file that holds it. A reason only another repository or a running agent could confirm is a question.
+- Dismiss it with a concrete reason in a commit message, where round 2 reads it (`B07 dismissed: the name is the one VOCABULARY.md uses`). The reason quotes the line that holds it, as `path:line`. A reason only another repository or a running agent could confirm is a question.
 - Ask the operator, when it is a product call or rests on what this repository cannot show.
 
 Be skeptical. A reviewer that read the diff cold is often wrong about intent.
@@ -47,7 +47,6 @@ The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable) | 
 - **FAIL is never accepted.** There is no disclose-and-merge path.
 - **Non-blocking findings** never block. Each is fixed, dismissed with a reason, or listed in the pull request's description.
 - **PASS_EXCEPT_UNVERIFIABLE is mergeable** when each UNVERIFIABLE row is outside this validator's reach. The pull request's *Validation* section carries each one: row number, assertion verbatim, one-line reason, report path.
-- **PASS is mergeable** with no further disclosure.
 
 ## Verdict émis
 

@@ -32,6 +32,10 @@ function runQueries(): readonly string[] {
   return state.unsafeCalls.map((call) => call.query);
 }
 
+function countOf(fragment: string): number {
+  return runQueries().filter((query) => query.includes(fragment)).length;
+}
+
 function positionOf(queries: readonly string[], fragment: string): number {
   return queries.findIndex((query) => query.includes(fragment));
 }
@@ -290,7 +294,7 @@ describe('migration-runner handler — cloneFromSchema (Neon-branch pattern)', (
     );
   });
 
-  it('settles the builds a failed attempt left in flight before its retry drops sketch_lane again', async () => {
+  it('repeats only the statement that lost a race, so two previews built at once both finish', async () => {
     state.existingSchemas.add('prod');
     state.sourceAppliedMigrations.set('prod', [inspirationsAndSketches.name, compositions.name]);
     state.rejectOnceWhen = {
@@ -315,16 +319,9 @@ describe('migration-runner handler — cloneFromSchema (Neon-branch pattern)', (
     } finally {
       vi.useRealTimers();
     }
-    const queries = runQueries();
-    const retriedDrop = lastPositionOf(queries, 'DROP TABLE IF EXISTS "sketch_lane"');
-    const leftoverPoll = state.unsafeCalls.findIndex(
-      (call) =>
-        call.query.includes('FROM sys.jobs WHERE job_id') &&
-        call.params?.[0] === 'job-sketch_lane_composition_idx',
-    );
-    expect(positionOf(queries, 'DROP TABLE IF EXISTS "sketch_lane"')).toBeLessThan(retriedDrop);
-    expect(leftoverPoll).toBeGreaterThan(-1);
-    expect(leftoverPoll).toBeLessThan(retriedDrop);
+    expect(countOf('DELETE FROM "sketch_clip"')).toBe(2);
+    expect(countOf('DROP SCHEMA')).toBe(1);
+    expect(countOf('DROP TABLE IF EXISTS "sketch_lane"')).toBe(1);
     expect(state.appliedMigrations.has(compositions.name)).toBe(true);
   });
 

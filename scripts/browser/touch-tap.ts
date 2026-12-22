@@ -107,7 +107,10 @@ async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
         returnByValue: true,
       }),
     );
-    if (point === null) throw new Error(`no visible element matches ${options.selector}`);
+    if (point === null)
+      throw new Error(
+        `no visible element matches ${options.selector}; a match in a closed <details> or under display: none is hidden, one below the fold is scrolled to`,
+      );
     await waitUntilUncovered(send);
     const touchPoint = { ...point, radiusX: TOUCH_RADIUS, radiusY: TOUCH_RADIUS, force: 1 };
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint] });

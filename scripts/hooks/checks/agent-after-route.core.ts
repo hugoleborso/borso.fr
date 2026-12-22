@@ -1,10 +1,9 @@
 // @FollowsBlueprint utils-pure-module
+import { ADDED_SPEC_PATTERN, listBranchAddedFiles } from '../branch-files.core.ts';
 import { type Check, type HookInput, type HookWorld, PASS, refuse } from '../check.core.ts';
 
 const FRAMING_SKILL_IN_TRANSCRIPT =
   /"skill": ?"(route|specification|feature-pipeline|after-task-kaizen)"|<command-name>\/(route|specification|feature-pipeline|after-task-kaizen)<\/command-name>/u;
-
-const ADDED_SPEC_PATTERN = 'docs/features/*/*/spec/spec.md';
 
 function hasRunFramingSkill(input: HookInput, world: HookWorld): boolean {
   if (input.transcript_path === undefined || input.transcript_path === '') return false;
@@ -12,25 +11,10 @@ function hasRunFramingSkill(input: HookInput, world: HookWorld): boolean {
   return FRAMING_SKILL_IN_TRANSCRIPT.test(world.readText(input.transcript_path) ?? '');
 }
 
-function hasBranchAddedSpec(world: HookWorld): boolean {
-  const git = (...args: string[]) =>
-    world.run('git', ['-C', world.projectDirectory, ...args, '--', ADDED_SPEC_PATTERN]).stdout;
-  const committedOrStaged = git('diff', '--name-only', '--diff-filter=A', 'origin/main');
-  const untracked = git('ls-files', '--others', '--exclude-standard');
-  return `${committedOrStaged}${untracked}`.trim() !== '';
-}
-
 const CHANGED_PATH = /^.. (.+)$/mu;
 
 function readChangedAppFile(world: HookWorld): string | null {
-  const { stdout } = world.run('git', [
-    '-C',
-    world.projectDirectory,
-    'status',
-    '--porcelain',
-    '--',
-    'apps/',
-  ]);
+  const { stdout } = world.run('git', ['status', '--porcelain', '--', 'apps/']);
   return CHANGED_PATH.exec(stdout)?.[1] ?? null;
 }
 
@@ -39,7 +23,11 @@ export const agentAfterRoute: Check = {
   tools: /^(Bash|Write|Edit|MultiEdit)$/u,
   run: (input, world) => {
     const appFile = readChangedAppFile(world);
-    if (appFile === null || hasRunFramingSkill(input, world) || hasBranchAddedSpec(world)) {
+    if (
+      appFile === null ||
+      hasRunFramingSkill(input, world) ||
+      listBranchAddedFiles(world, ADDED_SPEC_PATTERN).length > 0
+    ) {
       return PASS;
     }
     return refuse('agent-after-route', `${appFile} changed before /route ran`, [

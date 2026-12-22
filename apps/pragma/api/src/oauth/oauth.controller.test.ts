@@ -4,8 +4,8 @@ import {
   authOAuthRefreshTokenTable,
   authVerificationTable,
 } from '@borso/shared/account-handling/account-handling-schema';
-import { ensureOAuthResource } from '@borso/shared/account-handling/oauth-resource';
-import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
+import { ensureOAuthResource } from '../auth/oauth-resource.repository';
+import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
 import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
 import { isNotNull, isNull } from 'drizzle-orm';
 import type { Hono } from 'hono';

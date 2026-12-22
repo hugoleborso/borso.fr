@@ -1,6 +1,6 @@
 # ADR-2026-12-20T1801: talos renders a learning's diff with react-diff-view
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-20
 - **Deciders:** Hugo
 - **Tags:** learnings, frontend

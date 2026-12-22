@@ -90,7 +90,7 @@ describe('worktreeAgentStartsOnBranch', () => {
 
   it('tells the agent to reset onto the branch it names, which stays valid after a new commit', () => {
     expect(describeBase('claude/feature')).toBe(
-      `Your worktree starts on main, not on this session's branch claude/feature. Before you read or change anything, run \`git reset --hard claude/feature\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log in the main checkout.`,
+      `Your worktree starts on main, not on this session's branch claude/feature. Before you read or change anything, run \`git reset --hard claude/feature\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log.`,
     );
   });
 

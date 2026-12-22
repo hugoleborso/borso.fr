@@ -9,6 +9,21 @@ describe('the talos api', () => {
   });
 });
 
+describe('the paths of the former assistant connector', () => {
+  it.each([
+    ['POST', '/mcp'],
+    ['GET', '/.well-known/oauth-authorization-server'],
+    ['GET', '/.well-known/oauth-protected-resource'],
+    ['GET', '/oauth/authorize'],
+    ['POST', '/oauth/register'],
+    ['POST', '/oauth/token'],
+    ['GET', '/api/oauth/grants'],
+  ])('answers 404 to %s %s', async (method, path) => {
+    const response = await createApp().request(path, { method });
+    expect(response.status).toBe(404);
+  });
+});
+
 describe('createApp — wide event', () => {
   afterEach(() => {
     vi.restoreAllMocks();

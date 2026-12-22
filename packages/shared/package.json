@@ -14,13 +14,9 @@
     "./build/browser-floor": "./build/browser-floor.config.ts",
     "./account-handling/account-handling": "./account-handling/account-handling.adapter.ts",
     "./account-handling/account-handling-schema": "./account-handling/account-handling.schema.ts",
-    "./account-handling/oauth-resource": "./account-handling/oauth-resource.repository.ts",
-    "./account-handling/oauth-bearer": "./account-handling/oauth-bearer.repository.ts",
     "./account-handling/login-identifier": "./account-handling/login-identifier.utils.ts",
     "./account-handling/account-handling-error": "./account-handling/account-handling-error.utils.ts",
     "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts",
-    "./account-handling/oauth-request": "./account-handling/oauth-request.adapter.ts",
-    "./account-handling/token-hash": "./account-handling/token-hash.utils.ts",
     "./account-handling/google-identity": "./account-handling/browser/google-identity.adapter.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts"
   },
@@ -33,7 +29,6 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@better-auth/oauth-provider": "catalog:",
     "@better-auth/passkey": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",

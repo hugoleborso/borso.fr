@@ -9,11 +9,9 @@ interface WorldSetup {
   readonly changedApps?: string;
 }
 
-const SPEC_DIFF =
-  '-C /repo diff --name-only --diff-filter=A origin/main -- docs/features/*/*/spec/spec.md';
-const SPEC_UNTRACKED =
-  '-C /repo ls-files --others --exclude-standard -- docs/features/*/*/spec/spec.md';
-const APP_STATUS = '-C /repo status --porcelain -- apps/';
+const SPEC_DIFF = 'diff --name-only --diff-filter=A origin/main -- docs/features/*/*/spec/spec.md';
+const SPEC_UNTRACKED = 'ls-files --others --exclude-standard -- docs/features/*/*/spec/spec.md';
+const APP_STATUS = 'status --porcelain -- apps/';
 
 function fakeWorld({
   transcript,
