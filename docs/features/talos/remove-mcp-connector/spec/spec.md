@@ -12,10 +12,10 @@ The connector is already off in his Claude account, and the `talos` repository p
 - B4 Sign-in, passkey registration, passkey removal, sign-out and the session cookie work as before. A session opened before the deployment stays open. Better Auth gets the same base URL in production, `https://talos.borso.fr`, now derived from `TALOS_RP_ID`.
 - B5 « Réglages » shows « Scan », the passkeys, the notifications and the sign-out, in that order, and never « Assistants connectés ».
 - B6 `/oauth/consent` is not a screen any more. It behaves as any unknown address of the app: « Jour » for a signed-in owner, the sign-in page otherwise.
-- B7 A decision on a proposal still fires the routine. « Lancements » still lists every stored run, those the connector started included.
+- B7 A decision on a proposal still fires the routine. « Lancements » still lists the 20 newest stored runs, those the connector started included.
 - B8 The service worker still keeps `/api/auth/` and `/api/push/` out of its cache and serves the other reads and screens as before.
 - B9 No data is deleted. No migration is added, and `drizzle-kit generate` finds nothing to change, so the Drizzle definitions of the OAuth tables stay.
-- B10 pragma keeps its connector, its OAuth server and every answer they give. The OAuth code of `packages/shared/account-handling` that pragma alone still uses now lives in `apps/pragma/api/src/oauth/` and `apps/pragma/api/src/helpers/crypto/`, because a shared module needs two importing apps. Hugo chose this on 2026-12-22 over an exception in `scripts/quality/check-shared-package-admission.ts`.
+- B10 pragma keeps its connector, its OAuth server and every answer they give. The OAuth code of `packages/shared/account-handling` that pragma alone still uses now lives in `apps/pragma/api/src/`, in the folders `oauth/`, `auth/` and `helpers/crypto/`, because a shared module needs two importing apps. Hugo chose this on 2026-12-22 over an exception in `scripts/quality/check-shared-package-admission.ts`.
 
 ## Out of scope
 

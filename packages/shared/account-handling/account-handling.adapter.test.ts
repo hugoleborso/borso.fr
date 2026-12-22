@@ -2,6 +2,7 @@
  * @vitest-environment node
  */
 
+import type { BetterAuthPlugin } from 'better-auth';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -103,6 +104,36 @@ describe('createAccountHandling', () => {
     const getAccountHandling = createAccountHandling(buildPragmaShapedOptions(recording.database));
     expect((await getAccountHandling()).options.secret).toBe('stored-secret');
     expect(recording.statements[0]?.query).toContain('insert into "auth_signing_secret"');
+  });
+});
+
+describe('the database Better Auth writes through', () => {
+  it('reaches the auth_ tables and hands list fields to jsonText as values, never as strings', async () => {
+    const recording = recordingPostgres([]);
+    const pluginWithListField = {
+      id: 'assistant-clients',
+      schema: {
+        oauthClient: {
+          fields: {
+            clientId: { type: 'string', required: true },
+            redirectUris: { type: 'string[]', required: true },
+          },
+        },
+      },
+    } as const satisfies BetterAuthPlugin;
+    const getAccountHandling = createAccountHandling(
+      { ...buildPragmaShapedOptions(recording.database), plugins: [pluginWithListField] },
+      async () => await Promise.resolve('claimed-secret'),
+    );
+    const { adapter } = await (await getAccountHandling()).$context;
+    await adapter.create({
+      model: 'oauthClient',
+      data: { clientId: 'client-1', redirectUris: ['https://claude.ai/api/mcp/auth_callback'] },
+    });
+    const clientInsert = recording.statements.find((statement) =>
+      statement.query.startsWith('insert into "auth_oauth_client"'),
+    );
+    expect(clientInsert?.params).toContain('["https://claude.ai/api/mcp/auth_callback"]');
   });
 });
 

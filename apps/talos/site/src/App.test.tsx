@@ -221,6 +221,24 @@ describe('the application shell', () => {
     tree.unmount();
   });
 
+  it.each([
+    ['today to a signed-in owner', true, '/'],
+    ['the sign-in screen without a session', false, '/login'],
+  ])('answers the former consent address with %s', async (_label, signedIn, landing) => {
+    window.history.replaceState(null, '', '/oauth/consent?client_id=client-1&state=s-1');
+    restoreFetch = stubFetch((request) =>
+      Promise.resolve(
+        new URL(request.url).pathname === '/api/session'
+          ? jsonResponse({ signedIn, registered: true })
+          : jsonResponse({ error: 'non' }, 500),
+      ),
+    ).restore;
+    const tree = mountWithClient(createIsolatedQueryClient(), <App />);
+    await flushUntil(() => window.location.pathname === landing);
+    expect(window.location.pathname).toBe(landing);
+    tree.unmount();
+  });
+
   it('opens today behind the tab bar once signed in', async () => {
     restoreFetch = stubFetch((request) =>
       Promise.resolve(
@@ -271,8 +289,8 @@ describe('the application shell', () => {
     expect(tree.container.querySelector('[aria-label^="Retirer la passkey"]')).toBeNull();
     await flushUntil(() => tree.container.textContent.includes('Scan il y a'));
     expect(
-      [...tree.container.querySelectorAll('main h2')].map((title) => title.textContent).slice(0, 2),
-    ).toStrictEqual(['Scan', 'Passkeys']);
+      [...tree.container.querySelectorAll('main h2')].map((title) => title.textContent),
+    ).toStrictEqual(['Scan', 'Passkeys', 'Notifications', 'Session']);
     const scanLink = tree.container.querySelector('a[aria-label="Scanner"]');
     expect(scanLink?.getAttribute('href')).toContain('environment=env_lecture');
     expect(scanLink?.getAttribute('href')).toContain('skill%20scanner-sources%20sur');

@@ -74,6 +74,10 @@ describe('talos app stack', () => {
     });
   });
 
+  it('gives the api no OAuth issuer, since it issues no token to an assistant', () => {
+    expect(readApiEnvironment(synthAppStack())).not.toHaveProperty('OAUTH_ISSUER');
+  });
+
   it('sends /api/* to the API and no other path', () => {
     synthAppStack().hasResourceProperties(
       'AWS::CloudFront::Distribution',
