@@ -50,6 +50,7 @@ export function CoachScreen() {
   const { goal, missions } = progress;
   return (
     <CoachScene
+      band={<Banner />}
       coach={
         <CoachAvatar
           characterId={characterId}
@@ -61,7 +62,6 @@ export function CoachScreen() {
       message={t(advice.textKey, advice.values)}
       action={<GamesLinkSlot />}
     >
-      <Banner />
       <CoachFigures progress={progress} />
       <MissionList title={t('coach.home.missions')}>
         {missions.map((mission, order) => (

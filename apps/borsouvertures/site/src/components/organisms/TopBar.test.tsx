@@ -202,9 +202,7 @@ describe('TopBar', () => {
     replaceSyncStatus('expired');
     openScreen({ kind: 'coach' });
     renderWithSession(<TopBar />, false);
-    expect(screen.getByRole('status').textContent).toBe(
-      'Session expired. Sign in to keep syncing.Sign in',
-    );
+    expect(screen.getByRole('status').textContent).toBe('Session expired.Sign in');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Sign in to sync' })).toBeTruthy();

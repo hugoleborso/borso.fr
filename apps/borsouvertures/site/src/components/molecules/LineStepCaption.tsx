@@ -21,7 +21,7 @@ export function LineStepCaption({ step, position, stepCount }: LineStepCaptionPr
           {t('decks.line-stepper.position', { position, total: stepCount })}
         </p>
       </div>
-      <p className="truncate first-letter:uppercase">{words}</p>
+      <p className="first-letter:uppercase">{words}</p>
     </div>
   );
 }

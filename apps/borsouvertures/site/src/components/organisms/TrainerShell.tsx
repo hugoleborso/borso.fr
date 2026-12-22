@@ -55,7 +55,7 @@ export function TrainerShell() {
     <div className={SHELL_CLASS_BY_ROOM[room]}>
       <TopSlot />
       {isSyncPaused ? <SyncPausedBanner /> : null}
-      <main className="flex flex-col gap-5">
+      <main className="flex flex-col flex-1 gap-5">
         <Suspense fallback={<OpeningsLoadingPanel />}>
           <AppScreens />
         </Suspense>

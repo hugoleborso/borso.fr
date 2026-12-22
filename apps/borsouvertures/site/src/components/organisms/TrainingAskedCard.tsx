@@ -117,6 +117,7 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
         side={prompt.turnSide}
         label={t(TURN_KEY_BY_SIDE[prompt.turnSide])}
         spoken={prompt.text === null ? prompt.spoken : null}
+        isDiscEnoughWhenShort={step.kind === 'choice'}
       />
     );
   const question =

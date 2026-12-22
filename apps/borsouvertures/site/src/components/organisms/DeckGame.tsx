@@ -101,7 +101,7 @@ export function DeckGame({ deck, deckName, snapshot }: DeckGameProps) {
               }
               value={t(STATUS_KEY_BY_STATUS[selectDeckGameStatus(snapshot)])}
             />
-            <p className="min-h-5 text-base leading-5 text-ink-muted truncate">
+            <p className="min-h-5 text-base leading-5 text-ink-muted">
               {lastOpponentMove === null
                 ? null
                 : t(LAST_MOVE_KEY_BY_SOURCE[lastOpponentMove.source], {

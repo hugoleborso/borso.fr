@@ -7,6 +7,9 @@ interface TrainingPromptRowProps {
   children: ReactNode;
 }
 
+const PROMPT_CLASS =
+  'flex flex-col flex-1 gap-1 min-w-0 short:flex-row-reverse short:items-start short:justify-end short:gap-2';
+
 const BUBBLE_CLASS =
   'relative flex flex-col justify-center gap-1.5 min-w-0 min-h-15 px-5 py-3 rounded-card ' +
   'bg-bubble text-on-bubble shadow-bubble animate-say ' +
@@ -18,8 +21,8 @@ export function TrainingPromptRow({ coach, prompt, action, children }: TrainingP
     return (
       <>
         {prompt === null ? null : (
-          <div className="flex items-center gap-3 basis-11 shrink-999 min-h-3.5">
-            <div className="flex flex-col flex-1 gap-0.5 min-w-0">{prompt}</div>
+          <div className="flex items-center gap-3 basis-11 shrink-999">
+            <div className={PROMPT_CLASS}>{prompt}</div>
             {action}
           </div>
         )}

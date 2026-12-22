@@ -39,7 +39,7 @@ export function TrainingPoster({
           </div>
           <div className={TEXT_CLASS_BY_LONG[`${isPromptLong}`]}>{prompt}</div>
         </div>
-        <div className="absolute top-1 right-3 flex">{action}</div>
+        <div className="absolute top-1 right-3 flex min-h-11">{action}</div>
       </div>
       <span className="absolute left-1/2 top-1/2">{celebration}</span>
     </div>

@@ -20,7 +20,7 @@ export function CampfireScene() {
     <svg
       viewBox="0 0 375 390"
       preserveAspectRatio="xMidYMax slice"
-      className="block size-full"
+      className="block size-full overflow-visible"
       aria-hidden="true"
     >
       <circle cx="294" cy="127" r="23" fill="#ffe08a" />

@@ -9,15 +9,16 @@ interface NoticeProps {
 }
 
 const ACTION_CLASS =
-  'shrink-0 min-h-12 px-3 rounded-choice border-2 border-on-signal text-on-signal font-bold ' +
+  'shrink-0 min-h-12 short:min-h-11 px-3 rounded-choice border-2 border-on-signal text-on-signal font-bold ' +
   'active:scale-[0.98]';
 
 // @FollowsBlueprint atom-plain
 export function Notice({ message, action }: NoticeProps) {
   return (
     <div
-      className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-card bg-signal text-on-signal font-medium"
+      className="relative z-1 flex items-center justify-between gap-3 px-3 py-2.5 short:py-1.5 short:has-[button]:py-1 rounded-card bg-signal text-on-signal font-medium"
       role="status"
+      data-band
     >
       <p>{message}</p>
       {action === undefined ? null : (

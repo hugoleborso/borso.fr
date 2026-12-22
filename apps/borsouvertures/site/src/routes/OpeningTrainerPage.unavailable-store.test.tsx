@@ -57,7 +57,7 @@ describe('the opening trainer in a browser whose store cannot open', () => {
 
   it('says progress will not be kept, reports the failed operation, and still reviews', async () => {
     expect((await screen.findByRole('status')).textContent).toBe(
-      'This browser cannot store your progress. Answers from this visit will be lost when you close the page.',
+      'This browser cannot keep your progress.',
     );
     expect(sentry.captureException).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'ReviewEventStoreUnavailableError' }),
@@ -70,13 +70,13 @@ describe('the opening trainer in a browser whose store cannot open', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Show' }));
     expect(screen.getByRole('img', { name: 'Missed' })).toBeTruthy();
     expect(screen.getByText('Missed. The book move is 1... d5.')).toBeTruthy();
-    expect(screen.queryByText(/cannot store your progress/)).toBeNull();
+    expect(screen.queryByText(/cannot keep your progress/)).toBeNull();
     await pressButton('Next');
     await screen.findByText('Your move');
     playMove('d7d5');
     await pressButton('Next');
     await screen.findByRole('heading', { name: 'Session complete' });
-    screen.getByText(/cannot store your progress/);
+    screen.getByText(/cannot keep your progress/);
   });
 
   it('says it on the summary of a training session, and not beside its board', async () => {
@@ -85,9 +85,9 @@ describe('the opening trainer in a browser whose store cannot open', () => {
       await Promise.resolve();
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Attack' }));
-    expect(screen.queryByText(/cannot store your progress/)).toBeNull();
+    expect(screen.queryByText(/cannot keep your progress/)).toBeNull();
     await pressButton('Next');
     await screen.findByText('Perfect!');
-    screen.getByText(/cannot store your progress/);
+    screen.getByText(/cannot keep your progress/);
   });
 });

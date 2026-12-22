@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +7,13 @@ const READABLE_CONTRAST = 4.5;
 const SITE_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const STYLESHEET = readFileSync(resolve(SITE_FOLDER, 'src/styles/tokens.css'), 'utf8');
 const PAGE_SHELL = readFileSync(resolve(SITE_FOLDER, 'index.html'), 'utf8');
+
+const SOURCES = readdirSync(resolve(SITE_FOLDER, 'src'), { recursive: true, encoding: 'utf8' })
+  .filter((path) => /\.tsx?$/.test(path) && !path.includes('.test.'))
+  .map((path) => ({ path, content: readFileSync(resolve(SITE_FOLDER, 'src', path), 'utf8') }));
+
+const VARIABLE_READ = /\((?:[a-z]+:)?--([\w-]+)(?=[)\s,_])/g;
+const VARIABLE_SET = /--([\w-]+)['"]?\]?:/g;
 
 const PALETTE: Partial<Record<string, string>> = Object.fromEntries(
   Array.from(STYLESHEET.matchAll(/--color-([\w-]+):\s*(#\w+);/g), (found) => [
@@ -49,6 +56,10 @@ function listPairs(): [string, string][] {
   return [...onPairs, ...PAIRS_WITH_ANOTHER_NAME];
 }
 
+function listNames(content: string, pattern: RegExp): string[] {
+  return Array.from(content.matchAll(pattern), (found) => String(found[1]));
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('the palette', () => {
   it('keeps every text readable on its ground', () => {
@@ -63,5 +74,17 @@ describe('the palette', () => {
 
   it('colours the bar of the phone like the page', () => {
     expect(PAGE_SHELL).toContain(`<meta name="theme-color" content="${String(PALETTE.page)}" />`);
+  });
+});
+
+describe('the variables of the site', () => {
+  it('reads none that nothing defines', () => {
+    const files = [...SOURCES, { path: 'styles/tokens.css', content: STYLESHEET }];
+    const known = new Set(files.flatMap(({ content }) => listNames(content, VARIABLE_SET)));
+    const reads = files.flatMap(({ path, content }) =>
+      listNames(content, VARIABLE_READ).map((name) => ({ path, name })),
+    );
+    expect(reads.length).toBeGreaterThan(100);
+    expect(reads.filter(({ name }) => !known.has(name))).toEqual([]);
   });
 });

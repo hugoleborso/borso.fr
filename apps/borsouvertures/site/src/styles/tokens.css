@@ -42,6 +42,7 @@
   --spacing-action-bar: 4.25rem;
   --spacing-stage-header: 3.25rem;
   --spacing-stage-panel: 15rem;
+  --spacing-board-frame: 5px;
   --ease-out-quick: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-slide: 280ms;
   --motion-board-move: 200ms;
@@ -281,7 +282,8 @@
   --shadow-combo: inset 0 -4px 0 rgba(58, 26, 47, 0.18);
   --shadow-points: inset 0 0 0 3px #7fb093, 0 4px 0 #1d4a38;
   --shadow-tile: inset 0 -7px 0 rgba(58, 26, 47, 0.24);
-  --shadow-board: 0 5px 0 #7a4526, 0 -5px 0 #7a4526;
+  --shadow-board:
+    0 var(--spacing-board-frame) 0 #7a4526, 0 calc(-1 * var(--spacing-board-frame)) 0 #7a4526;
   --shadow-mark: 0 0 0 2px #2f6b52;
 }
 

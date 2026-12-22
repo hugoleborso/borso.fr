@@ -48,8 +48,8 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "submitting": "Connexion…",
-    "sync-paused": "Synchronisation en pause. Tes révisions restent sur cet appareil et partiront plus tard.",
-    "session-expired": "Session expirée. Reconnecte-toi pour synchroniser.",
+    "sync-paused": "Synchro en pause, rien n'est perdu.",
+    "session-expired": "Session expirée.",
     "refusal": {
       "invalid-credentials": "Mot de passe incorrect.",
       "rate-limited": "Trop de tentatives. Réessayez plus tard.",
@@ -131,7 +131,7 @@
       "due-tomorrow_other": "{{count}} cartes à revoir demain",
       "back": "Terminer"
     },
-    "progress-not-kept": "Ce navigateur ne peut pas enregistrer ta progression. Les réponses de cette visite seront perdues à la fermeture de la page.",
+    "progress-not-kept": "Ce navigateur ne garde pas ta progression.",
     "show": "Montrer"
   },
   "cards": {

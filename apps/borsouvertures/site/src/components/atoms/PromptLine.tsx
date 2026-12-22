@@ -7,8 +7,8 @@ interface PromptLineProps {
 }
 
 const LEAD_CLASS_BY_FONT = {
-  text: 'h-6 text-base leading-6 font-bold truncate',
-  notation: 'h-6 text-base leading-6 font-mono font-bold truncate',
+  text: 'min-h-6 text-base leading-6 font-bold',
+  notation: 'min-h-6 text-base leading-6 font-mono font-bold',
 } as const satisfies Record<PromptLeadFont, string>;
 
 // @FollowsBlueprint atom-plain
@@ -16,7 +16,7 @@ export function PromptLine({ lead, detail, leadFont }: PromptLineProps) {
   return (
     <p className="flex flex-col">
       <span className={LEAD_CLASS_BY_FONT[leadFont]}>{lead}</span>
-      <span className="h-5 text-sm leading-5 text-ink-muted truncate first-letter:uppercase">
+      <span className="min-h-5 text-sm leading-5 text-ink-muted first-letter:uppercase">
         {detail}
       </span>
     </p>
