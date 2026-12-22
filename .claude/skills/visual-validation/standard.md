@@ -54,8 +54,6 @@ refuses one under `docs/` in pre-commit and CI.
   `scripts/pr/publish-screenshots.sh --pr` publishes it to the previews CDN, which expires it after 60 days. The report cites it by its
   published URL, never by a local path.
 
-**When the CDN upload is denied, publish everything to the orphan branch.** A denial is not a
-failed validation. It needs `s3:PutObject` on the screenshots prefix, which
-[`docs/aws-setup.md` §12.6](../../../docs/aws-setup.md) grants by hand. Before the report's
-first commit, rewrite its URLs to the ones `scripts/pr/publish-screenshots.sh` printed, and
-say so in one line. Dropping a PASS run's evidence would turn the report into "trust me".
+**When the CDN upload is denied, the same command puts the folder on the orphan branch** and
+prints its URL. A denial is not a failed validation. The upload needs AWS credentials and the
+`s3:PutObject` that [`docs/aws-setup.md` §12.6](../../../docs/aws-setup.md) grants by hand.

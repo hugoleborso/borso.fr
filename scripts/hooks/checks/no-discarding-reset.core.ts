@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
+import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
 import { type CommandSpan, listCommandSpans } from '../shell-command.core.ts';
 
 const RULE = 'no-discarding-reset';
@@ -89,14 +89,21 @@ function saveDiscards(command: string, spans: readonly CommandSpan[]): string {
   return saved;
 }
 
+function hasNothingToDiscard(spans: readonly CommandSpan[], world: HookWorld): boolean {
+  if (spans.length !== 1 || spans[0]?.words[1]?.startsWith('-') === true) return false;
+  const tracked = world.run('git', ['status', '--porcelain', '--untracked-files=no']);
+  return tracked.status === 0 && tracked.stdout === '';
+}
+
 export const noDiscardingReset: Check = {
   name: RULE,
   tools: /^Bash$/u,
-  run(input): Verdict {
+  run(input, world): Verdict {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
-    const saved = saveDiscards(command, listCommandSpans(command));
-    if (saved === command) return PASS;
+    const spans = listCommandSpans(command);
+    const saved = saveDiscards(command, spans);
+    if (saved === command || hasNothingToDiscard(spans, world)) return PASS;
     return refuse(RULE, 'discarded uncommitted work without saving it first', [
       'A hard reset, a checkout or a restore drops uncommitted work with no way back.',
       'Send this instead, which first has git diff save what it drops to a patch in ~/.cache/discarded-work:',

@@ -91,6 +91,15 @@ had it removed. A spec written from the code turns each unasked addition into
 a requirement. Write each assertion from the operator's words, and put
 anything they did not ask for to them as a question.
 
+## A data shape copied from the code contradicts a behaviour
+
+PR #549's spec wrote its failure type from the code, `null` when no API
+answered, and its behaviour 5 said a cancelled prompt and "any other failure"
+show two texts. A dropped connection is both, so the screen called it
+« Passkey annulée » and the visual validation failed on it. For each value of
+the data shape, name the one behaviour that uses it. A value two behaviours
+claim is a missing case.
+
 ## The plan does it too
 
 On PR #532 the implementers and the validator found six plan claims about
