@@ -1,12 +1,3 @@
-import { listDecorBits } from '@/lib/decor-bits.core';
-
-const STARS = listDecorBits({
-  count: 16,
-  seed: 41,
-  area: { left: 0, top: 80, width: 375, height: 156 },
-  size: 2,
-  delayMs: { start: 0, spread: -3000, step: 0 },
-});
 const TREES = [
   { left: 15, foot: 326 },
   { left: 52, foot: 338 },
@@ -25,17 +16,6 @@ export function CampfireScene() {
     >
       <circle cx="294" cy="127" r="23" fill="#ffe08a" />
       <circle cx="282" cy="120" r="21" className="fill-page" />
-      {STARS.map((star) => (
-        <circle
-          key={star.id}
-          cx={star.x}
-          cy={star.y}
-          r={star.size}
-          fill="#ffe08a"
-          className="motion-safe:animate-[w-twinkle_3s_ease-in-out_infinite_alternate]"
-          style={{ animationDelay: star.delay }}
-        />
-      ))}
       <ellipse cx="360" cy="430" rx="210" ry="150" fill="#1b4d3f" />
       <ellipse cx="20" cy="420" rx="230" ry="150" fill="#1f5847" />
       {TREES.map(({ left, foot }) => (

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CampfireScene } from '@/components/atoms/CampfireScene';
+import { CampfireStars } from '@/components/atoms/CampfireStars';
 import { SHEET_SCOPE_CLASS } from '@/components/atoms/display-styles';
 import { type MessageLength, selectMessageLength } from './message-length.core';
 
@@ -17,6 +18,9 @@ const GROUND_CLASS =
 const SKY_CLASS =
   'absolute inset-x-0 bottom-0 -top-[calc(3rem+env(safe-area-inset-top))] [clip-path:inset(-20rem_0_0_0)]';
 
+const STARS_CLASS =
+  'absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent_calc(3rem+env(safe-area-inset-top)),black_calc(4rem+env(safe-area-inset-top)))]';
+
 const BUBBLE_CLASS =
   'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 ' +
   'mb-(--bubble-lift) has-[button]:[--bubble-lift:5rem] [body:has([data-band])_&]:hidden max-[22rem]:mb-8 short:mb-8 short:has-[button]:mb-7 short:w-52 max-[22rem]:short:w-48 rounded-card bg-bubble shadow-bubble ' +
@@ -24,7 +28,7 @@ const BUBBLE_CLASS =
   'before:absolute before:-left-2 before:bottom-7 before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble';
 
 const COACH_CLASS =
-  'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27 short:left-3 short:bottom-8 short:w-37 ' +
+  'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27 short:left-3 short:bottom-8 short:w-37 short:landscape:w-27 ' +
   '[body:has([data-band])_&]:relative [body:has([data-band])_&]:inset-auto [body:has([data-band])_&]:mt-auto [body:has([data-band])_&]:mx-auto [body:has([data-band])_&]:mb-5 [body:has([data-band])_&]:pt-3 [body:has([data-band])_&]:w-27 ' +
   '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20' +
   ' [body:has([data-band])_&_*]:animate-none';
@@ -59,7 +63,12 @@ export function CoachScene({ band, coach, message, action, children }: CoachScen
       </div>
       <div className={GROUND_CLASS}>
         <div className={SKY_CLASS}>
-          <CampfireScene />
+          <div className={STARS_CLASS}>
+            <CampfireStars />
+          </div>
+          <div className="relative size-full">
+            <CampfireScene />
+          </div>
         </div>
         <div className="relative flex flex-1 flex-col w-full max-w-xl mx-auto pt-2 short:pt-0">
           <div key={message} className={BUBBLE_CLASS_BY_LENGTH[length]}>
