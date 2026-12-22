@@ -1,0 +1,880 @@
+[
+  {
+    "id": "isolated-queen-pawn",
+    "rating": 1350,
+    "name": {
+      "en": "Isolated queen pawn",
+      "fr": "Pion dame isolé"
+    },
+    "idea": {
+      "en": "A d-pawn stands alone, with no friendly pawn on the c or e file to protect it.",
+      "fr": "Un pion d est seul : aucun pion ami sur les colonnes c et e pour le protéger."
+    },
+    "plansForReader": {
+      "en": "With it, keep the pieces, attack, or push it at the right moment. Against it, block the square in front, trade minor pieces, then attack it.",
+      "fr": "Si c'est le tien, garde les pièces, attaque ou pousse-le au bon moment. Sinon, bloque la case devant lui, échange les pièces mineures, puis attaque-le."
+    },
+    "positions": [
+      {
+        "id": "tarrasch",
+        "fen": "r1bq1rk1/pp2bppp/2n2n2/3p2B1/3N4/2N3P1/PP2PPBP/R2Q1RK1 b - - 0 10",
+        "orientation": "white",
+        "alsoShows": ["fianchettoed-king", "open-file", "queenside-majority"]
+      },
+      {
+        "id": "white-pawn",
+        "fen": "r2q1rk1/pp1bbppp/1n2pn2/6B1/3P4/1BN2N2/PP3PPP/R2Q1RK1 w - - 3 12",
+        "orientation": "white",
+        "alsoShows": ["open-file", "queenside-majority"]
+      },
+      {
+        "id": "panov",
+        "fen": "r1bq1rk1/p3bppp/1pn1p3/3n4/3P4/2NB1N2/PP3PPP/R1BQR1K1 w - - 0 11",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "open-file", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "hanging-pawns",
+    "rating": 1500,
+    "name": {
+      "en": "Hanging pawns",
+      "fr": "Pions pendants"
+    },
+    "idea": {
+      "en": "Two pawns stand side by side on the c and d files, with no friendly pawn on the b or e file.",
+      "fr": "Deux pions sont côte à côte sur les colonnes c et d, sans pion ami sur les colonnes b et e."
+    },
+    "plansForReader": {
+      "en": "With them, keep them side by side and prepare a push in the centre. Against them, attack them until one must advance, then block it.",
+      "fr": "Si ce sont les tiens, garde-les côte à côte et prépare une poussée au centre. Sinon, attaque-les jusqu'à ce que l'un avance, puis bloque-le."
+    },
+    "positions": [
+      {
+        "id": "fischer",
+        "fen": "rnr3k1/4qpp1/p3b2p/1Bpp4/8/Q3PN2/PP3PPP/2R1K2R w K - 0 16",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "broad-centre", "king-in-centre", "queenside-majority"]
+      },
+      {
+        "id": "white-pawns",
+        "fen": "r2q1rk1/pb2bppp/1pn1pn2/8/2PP4/3B1N2/PB1N1PPP/R2Q1RK1 w - - 1 12",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "broad-centre", "queenside-majority"]
+      },
+      {
+        "id": "black-pawns",
+        "fen": "r2q1rk1/pb2bppp/2n2n2/2pp4/8/1PNBPN2/PB3PPP/2RQ1RK1 b - - 3 12",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "broad-centre", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "carlsbad",
+    "rating": 1450,
+    "name": {
+      "en": "Carlsbad structure",
+      "fr": "Structure Carlsbad"
+    },
+    "idea": {
+      "en": "The pawns on d4 and d5 face each other. White has the half-open c-file, Black the half-open e-file.",
+      "fr": "Les pions d4 et d5 se font face. Les Blancs ont la colonne c semi-ouverte, les Noirs la colonne e."
+    },
+    "plansForReader": {
+      "en": "White plays b4 and b5, the minority attack, to weaken c6. Black puts a knight on e4 and looks for play against the king.",
+      "fr": "Les Blancs jouent b4 puis b5, l'attaque de minorité, pour affaiblir c6. Les Noirs placent un cavalier en e4 et visent le roi."
+    },
+    "positions": [
+      {
+        "id": "classic",
+        "fen": "r1bqrnk1/pp2bppp/2p2n2/3p2B1/3P4/2NBPN2/PPQ2PPP/R4RK1 w - - 2 11",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "queenside-majority"]
+      },
+      {
+        "id": "knight-e2",
+        "fen": "r1bqrnk1/pp2bpp1/2p2n1p/3p4/3P3B/2NBP3/PPQ1NPPP/R4RK1 w - - 2 12",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "queenside-majority"]
+      },
+      {
+        "id": "bishop-f4",
+        "fen": "r2q1rk1/pp1nbppp/2p1bn2/3p4/3P1B2/2NBP1N1/PP3PPP/R2Q1RK1 w - - 9 11",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "opposite-castling",
+    "rating": 1300,
+    "name": {
+      "en": "Opposite-side castling",
+      "fr": "Roques opposés"
+    },
+    "idea": {
+      "en": "One king castled short, the other long. Pawns can attack a king without uncovering your own.",
+      "fr": "Un roi a fait le petit roque, l'autre le grand. Tes pions peuvent attaquer sans découvrir ton propre roi."
+    },
+    "plansForReader": {
+      "en": "Throw your pawns at his king and open a file there. Each tempo counts, so do not push the pawns in front of your own king without need.",
+      "fr": "Lance tes pions contre son roi et ouvre une colonne. Chaque temps compte : ne bouge pas sans raison les pions devant ton roi."
+    },
+    "positions": [
+      {
+        "id": "dragon",
+        "fen": "2rq1rk1/pp1bppbp/3p1np1/4n3/3NP3/1BN1BP2/PPPQ2PP/2KR3R w - - 9 12",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "fianchettoed-king", "queenside-majority"]
+      },
+      {
+        "id": "caro-kann",
+        "fen": "rn1q1rk1/pp2bppp/2p1pn2/3p4/4P1P1/2NP1Q1P/PPPB1P2/2KR1B1R b - - 2 9",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "bishop-pair", "symmetrical-pawns"]
+      },
+      {
+        "id": "scandinavian",
+        "fen": "2kr1b1r/pppq1ppp/2n1pn2/8/3P2b1/2N1BN2/PPP1BPPP/R2Q1RK1 w - - 4 9",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "closed-centre",
+    "rating": 1300,
+    "name": {
+      "en": "Closed centre, pawn chains",
+      "fr": "Centre fermé, chaînes de pions"
+    },
+    "idea": {
+      "en": "The central pawns block each other in diagonal chains, and no central file is open.",
+      "fr": "Les pions du centre se bloquent en chaînes diagonales, et aucune colonne centrale n'est ouverte."
+    },
+    "plansForReader": {
+      "en": "Play on the side your chain points to, and attack his chain at its base with a pawn. You have time to move your knights around.",
+      "fr": "Joue du côté où pointe ta chaîne, et attaque la base de la sienne avec un pion. Tu as le temps de manœuvrer tes cavaliers."
+    },
+    "positions": [
+      {
+        "id": "caro-kann",
+        "fen": "r1bqkb1r/pp1n1ppp/2n1p3/3pP3/2pP4/P1P2N2/1P2NPPP/R1BQKB1R w KQkq - 0 9",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "symmetrical-pawns"]
+      },
+      {
+        "id": "french",
+        "fen": "r1b1kbnr/pp3ppp/1q2p3/n2pP3/2pP4/P1P2N2/1P1N1PPP/R1BQKB1R w KQkq - 2 8",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "symmetrical-pawns"]
+      },
+      {
+        "id": "kings-indian",
+        "fen": "r1bq1rk1/pppnn1bp/3p2p1/3Pp3/2P1Pp2/2NN1P2/PP2B1PP/R1BQ1RK1 w - - 0 12",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "fianchettoed-king", "symmetrical-pawns"]
+      }
+    ]
+  },
+  {
+    "id": "open-centre",
+    "rating": 1200,
+    "name": {
+      "en": "Open centre",
+      "fr": "Centre ouvert"
+    },
+    "idea": {
+      "en": "No pawn is left on the d and e files. Pieces cross the board at once.",
+      "fr": "Il n'y a plus de pion sur les colonnes d et e. Les pièces traversent l'échiquier d'un coup."
+    },
+    "plansForReader": {
+      "en": "Develop fast, castle, and put the rooks on the open files. A king left in the middle is the first target. Bishops like it.",
+      "fr": "Développe vite, roque et mets les tours sur les colonnes ouvertes. Un roi resté au centre est la première cible. Les fous adorent."
+    },
+    "positions": [
+      {
+        "id": "petroff",
+        "fen": "r2qkb1r/ppp2ppp/2nn4/5b2/5Q2/2N2N2/PPP2PPP/R1B1KB1R w KQkq - 4 9",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "open-file", "symmetrical-pawns"]
+      },
+      {
+        "id": "philidor",
+        "fen": "rnb1kb1r/ppp2ppp/5n2/q7/3N4/2N1B3/PPP2PPP/R2QKB1R w KQkq - 4 8",
+        "orientation": "black",
+        "alsoShows": ["open-file", "symmetrical-pawns"]
+      }
+    ]
+  },
+  {
+    "id": "fianchettoed-king",
+    "rating": 1250,
+    "name": {
+      "en": "King behind a fianchetto",
+      "fr": "Roi derrière un fianchetto"
+    },
+    "idea": {
+      "en": "The king has castled behind a bishop on g2 or g7, with the g-pawn one step up.",
+      "fr": "Le roi a roqué derrière un fou en g2 ou g7, et le pion g a avancé d'une case."
+    },
+    "plansForReader": {
+      "en": "Defending, keep that bishop. Attacking, trade it with a queen and bishop battery, then use the weak squares around the king.",
+      "fr": "En défense, garde ce fou. En attaque, échange-le avec une batterie dame et fou, puis profite des cases faibles autour du roi."
+    },
+    "positions": [
+      {
+        "id": "grand-prix",
+        "fen": "r1bq1rk1/pp2ppbp/2np1np1/2p5/2B1PP2/2NP1N2/PPP3PP/R1B1QRK1 b - - 2 8",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "broad-centre", "symmetrical-pawns"]
+      },
+      {
+        "id": "kings-indian-attack",
+        "fen": "r1bq1rk1/pp2bppp/2n1pn2/2pp4/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w - - 2 8",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "broad-centre", "symmetrical-pawns"]
+      },
+      {
+        "id": "caro-kann",
+        "fen": "rnbq1rk1/pp3pbp/2p2pp1/8/2BP4/5N1P/PPP2PP1/R1BQ1RK1 b - - 3 9",
+        "orientation": "white",
+        "alsoShows": ["doubled-pawns", "open-centre", "open-file", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "backward-pawn",
+    "rating": 1450,
+    "name": {
+      "en": "Backward pawn on d6",
+      "fr": "Pion arriéré en d6"
+    },
+    "idea": {
+      "en": "The d6 pawn has stayed behind its neighbours. No pawn can protect it, and the square in front of it, d5, is a hole.",
+      "fr": "Le pion d6 est resté derrière ses voisins. Aucun pion ne peut le protéger, et la case devant lui, d5, est un trou."
+    },
+    "plansForReader": {
+      "en": "White wants a piece on d5, then attacks the pawn. Black looks for the moment to push ...d5 and free his game.",
+      "fr": "Les Blancs veulent une pièce en d5, puis attaquent le pion. Les Noirs cherchent le moment de jouer ...d5 pour se libérer."
+    },
+    "positions": [
+      {
+        "id": "sveshnikov",
+        "fen": "r1bqkb1r/1p3ppp/p1np1n2/4p1B1/4P3/N1N5/PPP2PPP/R2QKB1R b KQkq - 1 8",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "queenside-majority"]
+      },
+      {
+        "id": "najdorf",
+        "fen": "rn1q1rk1/1p2bppp/p2pbn2/4p3/4P3/1NN1B3/PPP1BPPP/R2Q1RK1 w - - 6 10",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "queenside-majority"]
+      },
+      {
+        "id": "boleslavsky",
+        "fen": "r1bq1rk1/pp2bppp/2np1n2/4p3/4P3/1NN5/PPP1BPPP/R1BQ1RK1 w - - 4 9",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "doubled-pawns",
+    "rating": 1200,
+    "name": {
+      "en": "Doubled pawns",
+      "fr": "Pions doublés"
+    },
+    "idea": {
+      "en": "Two pawns of one side stand on the same file, one in front of the other.",
+      "fr": "Deux pions du même camp sont sur la même colonne, l'un devant l'autre."
+    },
+    "plansForReader": {
+      "en": "Against them, block them and trade down to an endgame. With them, use the file they opened and keep your pieces active.",
+      "fr": "Contre eux, bloque-les et va vers la finale. Si ce sont les tiens, utilise la colonne qu'ils ont ouverte et garde des pièces actives."
+    },
+    "positions": [
+      {
+        "id": "grand-prix",
+        "fen": "r1bq1rk1/p3ppbp/2pp1np1/2p5/4PP2/2NP1N2/PPP3PP/R1BQ1RK1 w - - 3 9",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "bishop-pair", "broad-centre", "fianchettoed-king"]
+      },
+      {
+        "id": "spanish",
+        "fen": "r1b1kbnr/1pp2ppp/p1p5/8/3NP3/8/PPP2PPP/RNB1K2R b KQkq - 0 7",
+        "orientation": "white",
+        "alsoShows": ["bishop-pair", "open-centre", "open-file", "queenside-majority"]
+      },
+      {
+        "id": "nimzo",
+        "fen": "r1bq1rk1/p2p1ppp/1pn1pn2/2p5/2PP4/P1PBP3/4NPPP/R1BQ1RK1 b - - 1 9",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "bishop-pair", "broad-centre"]
+      }
+    ]
+  },
+  {
+    "id": "opposite-bishops",
+    "rating": 1350,
+    "name": {
+      "en": "Opposite-coloured bishops",
+      "fr": "Fous de couleurs opposées"
+    },
+    "idea": {
+      "en": "Each side has one bishop, and they run on different colours. They can never be traded for each other.",
+      "fr": "Chaque camp a un fou, et ils ne sont pas sur la même couleur. Ils ne pourront jamais s'échanger."
+    },
+    "plansForReader": {
+      "en": "In an endgame, the weaker side blocks on its own colour and often draws. With queens on, the attacker plays with one piece more.",
+      "fr": "En finale, le camp plus faible bloque sur sa couleur et fait souvent nulle. Avec les dames, l'attaquant joue avec une pièce de plus."
+    },
+    "positions": [
+      {
+        "id": "endgame",
+        "fen": "6k1/5pp1/3b3p/1p6/1P6/3B3P/P4PP1/6K1 w - - 0 32",
+        "orientation": "white",
+        "alsoShows": ["open-centre", "open-file", "queenside-majority"]
+      },
+      {
+        "id": "middlegame",
+        "fen": "3r1rk1/pp3ppp/1qpb4/8/8/2P2B1P/PP2QPP1/3R1RK1 w - - 0 20",
+        "orientation": "white",
+        "alsoShows": ["open-centre", "open-file", "symmetrical-pawns"]
+      }
+    ]
+  },
+  {
+    "id": "queenside-majority",
+    "rating": 1450,
+    "name": {
+      "en": "Queenside majority",
+      "fr": "Majorité à l'aile dame"
+    },
+    "idea": {
+      "en": "One side has more pawns than the other on the queenside. Together they can make a passed pawn.",
+      "fr": "Un camp a plus de pions que l'autre à l'aile dame. Ensemble, ils peuvent créer un pion passé."
+    },
+    "plansForReader": {
+      "en": "With it, trade pieces and push the pawn that faces no enemy pawn first. Against it, block it early and use your own majority.",
+      "fr": "Si tu l'as, échange les pièces et pousse d'abord le pion qui n'a personne en face. Sinon, bloque-la tôt et utilise ta propre majorité."
+    },
+    "positions": [
+      {
+        "id": "caro-kann",
+        "fen": "rnbqr1k1/pp3ppp/2pb1p2/8/3P4/5N2/PPP1BPPP/R1BQ1RK1 w - - 5 9",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "doubled-pawns", "open-centre", "open-file"]
+      },
+      {
+        "id": "endgame",
+        "fen": "3r2k1/pp3ppp/4pn2/8/8/2N5/PPP2PPP/3R2K1 w - - 0 24",
+        "orientation": "white",
+        "alsoShows": ["open-centre", "open-file"]
+      }
+    ]
+  },
+  {
+    "id": "stonewall",
+    "rating": 1400,
+    "name": {
+      "en": "Stonewall",
+      "fr": "Stonewall (mur de pions)"
+    },
+    "idea": {
+      "en": "A wall of pawns: d5, e6, f5 and c6 for Black, or d4, e3, f4 and c3 for White.",
+      "fr": "Un mur de pions : d5, e6, f5 et c6 pour les Noirs, ou d4, e3, f4 et c3 pour les Blancs."
+    },
+    "plansForReader": {
+      "en": "With it, use the strong central square for a knight and attack the king. Against it, trade the good bishop and take the hole in the wall.",
+      "fr": "Si c'est le tien, mets un cavalier sur la case centrale forte et attaque le roi. Sinon, échange le bon fou et occupe le trou du mur."
+    },
+    "positions": [
+      {
+        "id": "dutch",
+        "fen": "rnb1k2r/pp2q1pp/2pbpn2/3p1p2/2PP4/1P3NP1/P3PPBP/RNBQ1RK1 w kq - 1 8",
+        "orientation": "black",
+        "alsoShows": [
+          "bad-bishop",
+          "broad-centre",
+          "fianchettoed-king",
+          "king-in-centre",
+          "symmetrical-pawns"
+        ]
+      },
+      {
+        "id": "attack",
+        "fen": "r2q1rk1/pp3ppp/2nbpn2/2pp4/3P1Pb1/2PBPN2/PP1N2PP/R1BQ1RK1 w - - 4 9",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "broad-centre", "symmetrical-pawns"]
+      }
+    ]
+  },
+  {
+    "id": "maroczy-bind",
+    "rating": 1500,
+    "name": {
+      "en": "Maroczy bind",
+      "fr": "Étau de Maroczy"
+    },
+    "idea": {
+      "en": "White pawns on c4 and e4 hold d5, and White's d-pawn is gone. Black struggles to free himself with ...d5.",
+      "fr": "Les pions blancs c4 et e4 tiennent la case d5, et le pion d blanc a disparu. Les Noirs ont du mal à jouer ...d5."
+    },
+    "plansForReader": {
+      "en": "White keeps the pieces and squeezes. Black trades a pair or two, then looks for ...b5 or ...f5.",
+      "fr": "Les Blancs gardent les pièces et serrent l'étau. Les Noirs échangent une ou deux pièces, puis cherchent ...b5 ou ...f5."
+    },
+    "positions": [
+      {
+        "id": "dragon",
+        "fen": "r2q1rk1/pp1bppbp/2np1np1/8/2PNP3/2N1B3/PP2BPPP/R2Q1RK1 w - - 2 10",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "fianchettoed-king", "queenside-majority"]
+      },
+      {
+        "id": "gurgenidze",
+        "fen": "r1bq1rk1/pp2ppbp/3p1np1/8/2PQP3/2N1B3/PP2BPPP/R3K2R w KQ - 3 10",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "fianchettoed-king", "king-in-centre", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "hedgehog",
+    "rating": 1600,
+    "name": {
+      "en": "Hedgehog",
+      "fr": "Hérisson"
+    },
+    "idea": {
+      "en": "Black holds the sixth rank with pawns on a6, b6, d6 and e6, and waits behind them.",
+      "fr": "Les Noirs tiennent la sixième rangée avec des pions en a6, b6, d6 et e6, et attendent derrière."
+    },
+    "plansForReader": {
+      "en": "White has space and must stop ...b5 and ...d5. Black keeps the pieces and frees himself with one of these two breaks.",
+      "fr": "Les Blancs ont l'espace et doivent empêcher ...b5 et ...d5. Les Noirs gardent les pièces et se libèrent avec l'une de ces deux poussées."
+    },
+    "positions": [
+      {
+        "id": "english",
+        "fen": "r2qk2r/1b1nbppp/pp1ppn2/8/2PQ4/1PN2NP1/P3PPBP/R1BR2K1 w kq - 1 11",
+        "orientation": "black",
+        "alsoShows": [
+          "backward-pawn",
+          "bad-bishop",
+          "fianchettoed-king",
+          "king-in-centre",
+          "queenside-majority"
+        ]
+      },
+      {
+        "id": "kan",
+        "fen": "r2q1rk1/1b1nbppp/pp1ppn2/8/2PNP3/2N1BP2/PP1QB1PP/R4RK1 w - - 6 12",
+        "orientation": "black",
+        "alsoShows": ["backward-pawn", "bad-bishop", "maroczy-bind", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "outpost",
+    "rating": 1300,
+    "name": {
+      "en": "Knight on an outpost",
+      "fr": "Cavalier sur un avant-poste"
+    },
+    "idea": {
+      "en": "A knight stands in the enemy half, protected by a pawn, and no enemy pawn can ever chase it.",
+      "fr": "Un cavalier est installé dans le camp adverse, protégé par un pion, et aucun pion adverse ne pourra le chasser."
+    },
+    "plansForReader": {
+      "en": "With it, keep the knight there and attack around it. Against it, trade it for a minor piece as soon as you can.",
+      "fr": "Si c'est le tien, laisse-le là et attaque autour. Sinon, échange-le contre une pièce mineure dès que possible."
+    },
+    "positions": [
+      {
+        "id": "d5-knight",
+        "fen": "r2br1k1/pp3ppp/3p4/3NpP2/2q1P3/2P5/PP4PP/R3QRK1 b - - 0 18",
+        "orientation": "white",
+        "alsoShows": ["backward-pawn", "queenside-majority"]
+      },
+      {
+        "id": "black-knight",
+        "fen": "r1bq1rk1/pp3pbp/3p2p1/2pPp3/3nP3/3P2P1/PP2NPBP/R1BQ1RK1 w - - 1 11",
+        "orientation": "black",
+        "alsoShows": [
+          "backward-pawn",
+          "bad-bishop",
+          "benoni",
+          "closed-centre",
+          "doubled-pawns",
+          "fianchettoed-king",
+          "queenside-majority"
+        ]
+      },
+      {
+        "id": "trapped-hole",
+        "fen": "r2q1rk1/1p2bppp/p2p4/3Np3/4P3/8/PPP2PPP/R2Q1RK1 b - - 0 15",
+        "orientation": "white",
+        "alsoShows": ["backward-pawn", "bad-bishop", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "bad-bishop",
+    "rating": 1350,
+    "name": {
+      "en": "Bad bishop",
+      "fr": "Mauvais fou"
+    },
+    "idea": {
+      "en": "A bishop is shut in behind pawns that stand on its colour, and it has almost nothing to do.",
+      "fr": "Un fou est enfermé derrière des pions placés sur sa couleur, et il n'a presque rien à faire."
+    },
+    "plansForReader": {
+      "en": "With it, trade it or free it with a pawn push. Against it, keep the pawns blocked and play where the bishop cannot help.",
+      "fr": "Si c'est le tien, échange-le ou libère-le avec une poussée de pion. Sinon, garde les pions bloqués et joue là où le fou n'aide pas."
+    },
+    "positions": [
+      {
+        "id": "french",
+        "fen": "2r2rk1/ppqb2pp/3bpn2/3pN3/1P1B4/2PB4/P3QPPP/R4RK1 b - - 10 17",
+        "orientation": "white",
+        "alsoShows": ["queenside-majority"]
+      },
+      {
+        "id": "capablanca",
+        "fen": "r4rk1/ppp5/3b1p1p/2p1p1p1/4P3/3P1PBP/PPP2P2/R4RK1 w - - 0 16",
+        "orientation": "black",
+        "alsoShows": ["broken-castle", "doubled-pawns", "maroczy-bind", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "benoni",
+    "rating": 1550,
+    "name": {
+      "en": "Benoni structure",
+      "fr": "Structure Benoni"
+    },
+    "idea": {
+      "en": "White has a pawn on d5 against c5 and d6. Black has more pawns on the queenside, White more in the centre.",
+      "fr": "Les Blancs ont un pion en d5 contre c5 et d6. Les Noirs ont plus de pions à l'aile dame, les Blancs plus au centre."
+    },
+    "plansForReader": {
+      "en": "White prepares e5 and brings a knight to c4. Black prepares ...b5 and uses the e-file and the long diagonal.",
+      "fr": "Les Blancs préparent e5 et amènent un cavalier en c4. Les Noirs préparent ...b5 et utilisent la colonne e et la grande diagonale."
+    },
+    "positions": [
+      {
+        "id": "classical",
+        "fen": "rnbqr1k1/pp3pbp/3p1np1/2pP4/4P3/2N5/PP1NBPPP/R1BQ1RK1 b - - 7 10",
+        "orientation": "white",
+        "alsoShows": ["backward-pawn", "bad-bishop", "fianchettoed-king", "queenside-majority"]
+      },
+      {
+        "id": "fianchetto",
+        "fen": "r1bq1rk1/1p1n1pbp/p2p1np1/2pP4/P7/2N2NP1/1P2PPBP/R1BQ1RK1 w - - 1 11",
+        "orientation": "black",
+        "alsoShows": ["backward-pawn", "bad-bishop", "fianchettoed-king", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "symmetrical-pawns",
+    "rating": 1150,
+    "name": {
+      "en": "Symmetrical pawns",
+      "fr": "Pions symétriques"
+    },
+    "idea": {
+      "en": "Both sides have the same pawns, facing each other like in a mirror. Nobody has a weak pawn.",
+      "fr": "Les deux camps ont les mêmes pions, face à face comme dans un miroir. Personne n'a de pion faible."
+    },
+    "plansForReader": {
+      "en": "Piece activity decides. Take the open file first, and do not copy his moves for long.",
+      "fr": "C'est l'activité des pièces qui décide. Prends la colonne ouverte le premier et ne copie pas ses coups trop longtemps."
+    },
+    "positions": [
+      {
+        "id": "french-exchange",
+        "fen": "rnbq1rk1/ppp2ppp/3b1n2/3p4/3P4/3B1N2/PPP2PPP/RNBQ1RK1 w - - 6 7",
+        "orientation": "white",
+        "alsoShows": ["open-file"]
+      },
+      {
+        "id": "slav-exchange",
+        "fen": "r2qkb1r/pp2pppp/2n2n2/3p1b2/3P1B2/2N2N2/PP2PPPP/R2QKB1R w KQkq - 6 7",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "open-file"]
+      }
+    ]
+  },
+  {
+    "id": "bishop-pair",
+    "rating": 1300,
+    "name": {
+      "en": "Bishop pair",
+      "fr": "Paire de fous"
+    },
+    "idea": {
+      "en": "One side still has both bishops, and the other has given one up.",
+      "fr": "Un camp a encore ses deux fous, et l'autre en a donné un."
+    },
+    "plansForReader": {
+      "en": "With it, open the position and keep both bishops. Against it, keep the pawns blocked, find a strong square for a knight, or trade one bishop.",
+      "fr": "Si tu l'as, ouvre la position et garde les deux fous. Sinon, garde les pions bloqués, trouve une case forte pour un cavalier ou échange un fou."
+    },
+    "positions": [
+      {
+        "id": "nimzo",
+        "fen": "rn1q1rk1/pbpp1ppp/1p2pn2/6B1/2PP4/P1Q5/1P2PPPP/R3KBNR w KQ - 2 8",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "broad-centre", "king-in-centre", "symmetrical-pawns"]
+      },
+      {
+        "id": "caro-kann",
+        "fen": "rn1qkb1r/pp3ppp/2p1p3/8/3PQ3/3B3P/PPP2PP1/R1B1K2R b KQkq - 0 9",
+        "orientation": "white",
+        "alsoShows": ["queenside-majority"]
+      },
+      {
+        "id": "vienna",
+        "fen": "r1bq1rk1/1pp2ppp/1pnp1n2/4p3/2B1PP2/3P1N2/PPP3PP/R1BQ1RK1 b - - 1 9",
+        "orientation": "white",
+        "alsoShows": ["broad-centre", "doubled-pawns"]
+      }
+    ]
+  },
+  {
+    "id": "broad-centre",
+    "rating": 1300,
+    "name": {
+      "en": "Broad pawn centre",
+      "fr": "Grand centre de pions"
+    },
+    "idea": {
+      "en": "White has several pawns side by side in the centre, and Black has let him build it.",
+      "fr": "Les Blancs ont plusieurs pions côte à côte au centre, et les Noirs les ont laissés faire."
+    },
+    "plansForReader": {
+      "en": "With it, protect it, then advance and gain space. Against it, attack it at once with pawns and pieces, before it moves.",
+      "fr": "Si c'est le tien, protège-le, puis avance et gagne de l'espace. Sinon, attaque-le tout de suite avec des pions et des pièces."
+    },
+    "positions": [
+      {
+        "id": "grunfeld",
+        "fen": "rnbq1rk1/pp2ppbp/6p1/2p5/3PP3/2P2N2/P3BPPP/R1BQ1RK1 b - - 3 9",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "fianchettoed-king", "queenside-majority"]
+      },
+      {
+        "id": "alekhine",
+        "fen": "r2qkb1r/ppp1pppp/1nn5/4Pb2/2PP4/4B3/PP4PP/RN1QKBNR w KQkq - 3 8",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "half-open-f-file", "queenside-majority"]
+      },
+      {
+        "id": "kings-indian",
+        "fen": "rnbq1rk1/ppp1ppbp/3p1np1/8/2PPPP2/2N2N2/PP4PP/R1BQKB1R b KQ - 2 6",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "fianchettoed-king", "king-in-centre", "symmetrical-pawns"]
+      }
+    ]
+  },
+  {
+    "id": "advanced-d-pawn",
+    "rating": 1300,
+    "name": {
+      "en": "Black pawn wedge on d4",
+      "fr": "Coin noir en d4"
+    },
+    "idea": {
+      "en": "A black pawn on d4 cuts the board in two and takes c3 and e3 from the white pieces.",
+      "fr": "Un pion noir en d4 coupe l'échiquier en deux et prend les cases c3 et e3 aux pièces blanches."
+    },
+    "plansForReader": {
+      "en": "Black protects the wedge and plays fast around it. White blocks it, then attacks it from the side with a pawn or a fianchettoed bishop.",
+      "fr": "Les Noirs protègent le coin et jouent vite autour. Les Blancs le bloquent, puis l'attaquent sur le côté avec un pion ou un fou en fianchetto."
+    },
+    "positions": [
+      {
+        "id": "albin",
+        "fen": "r1bqkb1r/ppp2ppp/2n5/4n3/2Pp4/5NP1/PP2PPBP/RNBQ1RK1 w kq - 0 8",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "fianchettoed-king", "king-in-centre", "queenside-majority"]
+      },
+      {
+        "id": "albin-a3",
+        "fen": "r1bqkb1r/1pp2ppp/2n3n1/p3P3/1PPp4/P4N2/1B2PPPP/RN1QKB1R w KQkq - 0 8",
+        "orientation": "black",
+        "alsoShows": ["bad-bishop", "doubled-pawns", "queenside-majority"]
+      },
+      {
+        "id": "caro-kann",
+        "fen": "r1bqkbnr/pp3ppp/2n5/2p1p3/3pP3/3P1NP1/PPP1NPBP/R1BQK2R b KQkq - 0 7",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "closed-centre", "symmetrical-pawns"]
+      }
+    ]
+  },
+  {
+    "id": "king-in-centre",
+    "rating": 1250,
+    "name": {
+      "en": "King stuck in the centre",
+      "fr": "Roi coincé au centre"
+    },
+    "idea": {
+      "en": "One king has castled and the other cannot castle any more, or not in time.",
+      "fr": "Un roi a roqué, et l'autre ne peut plus roquer, ou pas à temps."
+    },
+    "plansForReader": {
+      "en": "Attacking, open lines in the centre, even for a pawn. Defending, trade queens or walk the king to safety behind his pawns.",
+      "fr": "En attaque, ouvre le centre, même au prix d'un pion. En défense, échange les dames ou mets le roi à l'abri derrière ses pions."
+    },
+    "positions": [
+      {
+        "id": "steinitz",
+        "fen": "r3k2r/pppqn1pp/5p2/8/3P4/5N2/PP2QPPP/2R1R1K1 b kq - 3 16",
+        "orientation": "white",
+        "alsoShows": ["isolated-queen-pawn", "open-centre", "open-file", "queenside-majority"]
+      },
+      {
+        "id": "opera",
+        "fen": "3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "bishop-pair", "open-file", "passed-pawn", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "broken-castle",
+    "rating": 1250,
+    "name": {
+      "en": "Castled king without its g-pawn",
+      "fr": "Roque sans pion g"
+    },
+    "idea": {
+      "en": "The king has castled short and the pawn in front of him on the g-file is gone.",
+      "fr": "Le roi a fait le petit roque et le pion devant lui sur la colonne g a disparu."
+    },
+    "plansForReader": {
+      "en": "Attacking, bring the queen and a rook to the g and h files. Defending, trade queens or use the g-file for your own rook.",
+      "fr": "En attaque, amène la dame et une tour sur les colonnes g et h. En défense, échange les dames ou utilise la colonne g pour ta tour."
+    },
+    "positions": [
+      {
+        "id": "four-knights",
+        "fen": "r2qr1k1/ppp2p1p/2npbp1B/2b1p3/2B1P3/3P1N2/PPP2PPP/R2QK2R w KQ - 2 10",
+        "orientation": "white",
+        "alsoShows": ["doubled-pawns", "king-in-centre"]
+      },
+      {
+        "id": "grand-prix",
+        "fen": "r1bq1rk1/1p2ppbp/p1np1n2/2p2p2/2B1P2Q/2NP1N2/PPP3PP/R1B2RK1 b - - 1 10",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "doubled-pawns", "fianchettoed-king", "half-open-f-file"]
+      }
+    ]
+  },
+  {
+    "id": "half-open-f-file",
+    "rating": 1250,
+    "name": {
+      "en": "Half-open f-file",
+      "fr": "Colonne f semi-ouverte"
+    },
+    "idea": {
+      "en": "White has no pawn left on the f-file and Black still has his. The f1 rook will press on f7.",
+      "fr": "Les Blancs n'ont plus de pion sur la colonne f, les Noirs ont encore le leur. La tour f1 va presser f7."
+    },
+    "plansForReader": {
+      "en": "White piles up on the f-file and attacks the king. Black trades pieces and answers in the centre.",
+      "fr": "Les Blancs doublent sur la colonne f et attaquent le roi. Les Noirs échangent des pièces et répondent au centre."
+    },
+    "positions": [
+      {
+        "id": "vienna-gambit",
+        "fen": "r1bq1rk1/pp2bppp/2n5/2ppP3/3P4/2PB1Q2/P1P1N1PP/R1B2RK1 b - - 3 10",
+        "orientation": "white",
+        "alsoShows": ["bad-bishop", "broad-centre", "doubled-pawns"]
+      },
+      {
+        "id": "vienna-quiet",
+        "fen": "rnbq1rk1/pp2bppp/2pp1n2/8/2B1PB2/2NP1N2/PPP3PP/R2Q1RK1 b - - 1 8",
+        "orientation": "white",
+        "alsoShows": ["backward-pawn", "bad-bishop"]
+      }
+    ]
+  },
+  {
+    "id": "passed-pawn",
+    "rating": 1200,
+    "name": {
+      "en": "Passed pawn",
+      "fr": "Pion passé"
+    },
+    "idea": {
+      "en": "A pawn has no enemy pawn in front of it, on its file or on the files beside it.",
+      "fr": "Un pion n'a plus aucun pion adverse devant lui, ni sur sa colonne ni sur les colonnes voisines."
+    },
+    "plansForReader": {
+      "en": "With it, trade pieces and push it with a rook behind it. Against it, block it with a knight, a bishop or the king.",
+      "fr": "Si c'est le tien, échange les pièces et pousse-le avec une tour derrière. Sinon, bloque-le avec un cavalier, un fou ou le roi."
+    },
+    "positions": [
+      {
+        "id": "rook-endgame",
+        "fen": "3r1k2/pp3ppp/8/3P4/8/6P1/PP3P1P/3R2K1 w - - 0 28",
+        "orientation": "white",
+        "alsoShows": ["isolated-queen-pawn", "open-centre", "open-file", "queenside-majority"]
+      },
+      {
+        "id": "outside",
+        "fen": "8/5pk1/6pp/8/1P6/r5P1/5PKP/1R6 w - - 0 38",
+        "orientation": "white",
+        "alsoShows": ["open-centre", "open-file", "queenside-majority"]
+      },
+      {
+        "id": "blocked",
+        "fen": "3r2k1/pp3ppp/2n5/3P4/8/3B4/PP3PPP/3R2K1 b - - 0 24",
+        "orientation": "black",
+        "alsoShows": ["isolated-queen-pawn", "open-centre", "open-file", "queenside-majority"]
+      }
+    ]
+  },
+  {
+    "id": "open-file",
+    "rating": 1150,
+    "name": {
+      "en": "One open file",
+      "fr": "Une seule colonne ouverte"
+    },
+    "idea": {
+      "en": "One file has no pawn at all, and the rooks of both sides want it.",
+      "fr": "Une seule colonne n'a plus aucun pion, et les tours des deux camps la veulent."
+    },
+    "plansForReader": {
+      "en": "Take it first, double your rooks on it, then enter on the seventh rank. If you cannot take it, trade rooks on it.",
+      "fr": "Prends-la le premier, double tes tours, puis entre sur la septième rangée. Si tu ne peux pas, échange les tours dessus."
+    },
+    "positions": [
+      {
+        "id": "c-file",
+        "fen": "r4rk1/pp1nbppp/4pn2/3p4/3P4/2N1PN2/PP2BPPP/R4RK1 w - - 0 12",
+        "orientation": "white",
+        "alsoShows": ["opposite-bishops", "symmetrical-pawns"]
+      },
+      {
+        "id": "e-file",
+        "fen": "r4rk1/pp1n1ppp/2pb1n2/3p4/3P4/2PB1N2/PP1N1PPP/R4RK1 w - - 0 13",
+        "orientation": "white",
+        "alsoShows": ["opposite-bishops", "symmetrical-pawns"]
+      }
+    ]
+  }
+]

@@ -487,5 +487,71 @@
         "available": "Flèches affichées sur demande"
       }
     }
+  },
+  "written": {
+    "strategy": {
+      "why": "Pourquoi est-ce le meilleur plan ?"
+    },
+    "pattern": {
+      "question": "Quel est ce type de position ?"
+    }
+  },
+  "puzzles": {
+    "prompt": {
+      "white": "Les blancs jouent. Trouve le meilleur coup.",
+      "black": "Les noirs jouent. Trouve le meilleur coup."
+    },
+    "reflex": {
+      "checks": {
+        "prompt": "Combien d'échecs peux-tu donner ?",
+        "found": "Tes échecs : {{found}}. Regarde-les en premier, ce sont eux qui laissent le moins de réponses.",
+        "none": "Tu n'as aucun échec ici. Maintenant tu le sais, et tu peux chercher ailleurs."
+      },
+      "captures": {
+        "prompt": "Combien de prises peux-tu faire ? Compte chaque coup qui prend quelque chose, même un mauvais.",
+        "found": "Tes prises : {{found}}. Regarde-les toutes, même celles qui semblent perdre une pièce.",
+        "none": "Tu ne peux rien prendre ici."
+      },
+      "danger": {
+        "prompt": "Combien de tes pièces et de tes pions sont en danger ? En danger veut dire qu'on peut les prendre et que rien ne les défend, ou qu'une pièce moins chère peut les prendre.",
+        "found": "En danger : {{found}}. Ton coup doit les sauver, ou faire quelque chose de plus fort.",
+        "none": "Rien n'est en danger chez toi. Tu peux attaquer librement."
+      },
+      "play": "Tu as tout regardé. Joue maintenant le meilleur coup."
+    },
+    "theme": {
+      "mateIn1": "Mat en un coup. Avant tout autre plan, essaie chaque échec et regarde s'il reste une case au roi.",
+      "mateIn2": "Mat en deux coups. Cherche l'échec qui ne laisse qu'une réponse, puis le mat juste après.",
+      "mateIn3": "Mat en trois coups. Enchaîne les échecs qui enlèvent des cases au roi, jusqu'à ce qu'il n'en ait plus.",
+      "backRankMate": "Mat du couloir. Un roi enfermé derrière ses propres pions tombe sur une tour ou une dame posée sur la dernière rangée.",
+      "smotheredMate": "Mat à l'étouffée. Quand un roi est entouré de ses propres pièces, un seul échec de cavalier peut finir la partie.",
+      "fork": "Une fourchette. Cherche la case d'où une seule pièce attaque deux cibles, car on ne peut en sauver qu'une.",
+      "pin": "Un clouage. Une pièce qui protège son roi ou sa dame ne peut plus bouger librement : attaque-la encore, ou prends ce qu'elle ne garde plus.",
+      "skewer": "Une enfilade. Attaque la grosse pièce sur une ligne : quand elle s'écarte, tu prends celle qui est derrière.",
+      "discoveredAttack": "Une attaque à la découverte. Bouge la pièce de devant, avec une menace si tu peux, et celle de derrière attaque aussi.",
+      "discoveredCheck": "Un échec à la découverte. La pièce qui s'écarte peut aller presque partout, car le roi doit d'abord répondre à l'échec.",
+      "doubleCheck": "Un échec double. Deux pièces donnent échec en même temps : rien ne peut bloquer ou prendre les deux, le roi doit bouger.",
+      "hangingPiece": "Une pièce sans défense. Après chaque coup de ton adversaire, regarde ce qu'il ne protège plus, puis prends-le.",
+      "trappedPiece": "Une pièce enfermée. Quand une pièce adverse n'a plus de case sûre, ne te presse pas : attaque-la et elle est à toi.",
+      "deflection": "Une déviation. Trouve la pièce qui garde quelque chose d'important et force-la à partir.",
+      "attraction": "Une attraction. Donne quelque chose pour attirer le roi ou une pièce sur une case où tu peux frapper.",
+      "capturingDefender": "La prise du défenseur. Si la pièce que tu veux n'a qu'un défenseur, enlève d'abord ce défenseur.",
+      "interference": "Une interception. Glisse une pièce entre deux pièces adverses pour que l'une ne défende plus l'autre.",
+      "intermezzo": "Un coup intermédiaire. Avant de reprendre, cherche un échec ou une menace plus forte à jouer d'abord.",
+      "xRayAttack": "Une attaque à travers une pièce. Ta tour, ton fou ou ta dame compte encore sur les cases derrière la pièce qui la gêne.",
+      "clearance": "Un dégagement. Ta propre pièce te gêne : bouge-la avec une menace et sers-toi de la case ou de la ligne libérée.",
+      "sacrifice": "Un sacrifice. Donner une pièce vaut le coup quand chaque réponse est forcée, alors calcule jusqu'au bout avant de le jouer.",
+      "quietMove": "Un coup calme. Ni échec ni prise : cherche le coup tranquille qui crée une menace impossible à arrêter.",
+      "defensiveMove": "Un coup de défense. Demande-toi ce que ton adversaire menace, puis trouve le seul coup qui répond à tout.",
+      "advancedPawn": "Un pion très avancé. Près de la dernière rangée il occupe les pièces adverses, alors cherche le coup qui le pousse ou lui ouvre la voie.",
+      "zugzwang": "Tous les coups perdent. Trouve le coup d'attente qui ne laisse à ton adversaire que des coups qui abîment sa position.",
+      "promotion": "Un pion qui devient dame. Compte les coups jusqu'à la dernière rangée, puis enlève ce qui l'arrête.",
+      "pawnEndgame": "Une finale de pions. Avance d'abord ton roi et compte exactement qui fait dame, car un seul coup décide de tout.",
+      "rookEndgame": "Une finale de tours. Garde ta tour active : derrière les pions, ou à couper le roi adverse, plutôt que coincée en défense.",
+      "bishopEndgame": "Une finale de fous. Un fou ne voit qu'une couleur, alors place tes pions et ton roi là où le fou adverse ne peut pas les attaquer.",
+      "knightEndgame": "Une finale de cavaliers. Un cavalier est lent face à un pion près du bord, alors cherche les fourchettes et le pion qu'il ne rattrape pas.",
+      "queenEndgame": "Une finale de dames. Regarde d'abord tous les échecs, les tiens et les siens, surtout ceux qui attaquent aussi une pièce ou un pion.",
+      "queenRookEndgame": "Dames et tours ensemble. Les deux rois sont à découvert, alors le premier qui donne un échec fort gagne souvent."
+    }
   }
 }

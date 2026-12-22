@@ -487,5 +487,71 @@
         "available": "See arrows when requested"
       }
     }
+  },
+  "written": {
+    "strategy": {
+      "why": "Why is it the best plan?"
+    },
+    "pattern": {
+      "question": "What type of position is this?"
+    }
+  },
+  "puzzles": {
+    "prompt": {
+      "white": "White to play. Find the best move.",
+      "black": "Black to play. Find the best move."
+    },
+    "reflex": {
+      "checks": {
+        "prompt": "How many checks can you give?",
+        "found": "Your checks: {{found}}. Look at them first, because they leave the fewest replies.",
+        "none": "You have no check here. Now you know, and you can look elsewhere."
+      },
+      "captures": {
+        "prompt": "How many captures can you make? Count every move that takes something, even a bad one.",
+        "found": "Your captures: {{found}}. Look at each one, even the ones that seem to lose a piece.",
+        "none": "You can take nothing here."
+      },
+      "danger": {
+        "prompt": "How many of your pieces and pawns are in danger? In danger means they can be taken and nothing defends them, or a cheaper piece can take them.",
+        "found": "In danger: {{found}}. Your move has to save them, or do something stronger.",
+        "none": "Nothing of yours is in danger. You are free to attack."
+      },
+      "play": "You have looked at everything. Now play the best move."
+    },
+    "theme": {
+      "mateIn1": "Mate in one. Before any other plan, try every check and see if the king has a square left.",
+      "mateIn2": "Mate in two. Look for the check that leaves one reply only, then look for the mate after it.",
+      "mateIn3": "Mate in three. Give checks that take squares away from the king, one after the other, until none is left.",
+      "backRankMate": "Mate on the back rank. A king locked behind its own pawns falls to a rook or a queen on the last row.",
+      "smotheredMate": "Smothered mate. When a king is surrounded by its own pieces, a single knight check can end the game.",
+      "fork": "A fork. Look for a square from which one piece attacks two targets, because only one can be saved.",
+      "pin": "A pin. A piece that shields its king or its queen cannot move freely, so attack it again or take what it no longer guards.",
+      "skewer": "A skewer. Attack the big piece on a line: when it moves away, you take the one behind it.",
+      "discoveredAttack": "A discovered attack. Move the piece in front, with a threat if you can, and the one behind it attacks too.",
+      "discoveredCheck": "A discovered check. The piece that steps aside can go almost anywhere, because the king must answer the check first.",
+      "doubleCheck": "A double check. Two pieces give check at once, so nothing can block or take both and the king has to move.",
+      "hangingPiece": "A piece left undefended. After each move of your opponent, look at what he no longer protects, then take it.",
+      "trappedPiece": "A trapped piece. When an enemy piece has no safe square left, do not hurry: attack it and it is yours.",
+      "deflection": "A deflection. Find the piece that guards something important and force it to leave.",
+      "attraction": "An attraction. Give something up to pull the king or a piece onto a square where it can be hit.",
+      "capturingDefender": "Taking the defender. If a piece you want is defended once, remove its defender first.",
+      "interference": "An interference. Put a piece between two enemy pieces so that one stops defending the other.",
+      "intermezzo": "An in-between move. Before you take back, look for a check or a bigger threat to play first.",
+      "xRayAttack": "An attack through a piece. Your rook, bishop or queen still counts on the squares behind the piece in its way.",
+      "clearance": "A clearance. Your own piece is in the way, so move it with a threat and use the square or the line it frees.",
+      "sacrifice": "A sacrifice. Giving up a piece is worth it when every reply is forced, so count to the end before you play it.",
+      "quietMove": "A quiet move. No check and no capture: look for the calm move that creates a threat nobody can stop.",
+      "defensiveMove": "A defensive move. Ask what your opponent threatens, then find the one move that answers all of it.",
+      "advancedPawn": "A far advanced pawn. Close to the last row it ties enemy pieces down, so look for the move that pushes it or clears its way.",
+      "zugzwang": "Every move loses. Find the waiting move that leaves your opponent only moves that spoil his own position.",
+      "promotion": "A pawn that becomes a queen. Count the moves to the last row, then remove whatever stops it.",
+      "pawnEndgame": "A pawn ending. Bring your king forward first and count exactly who queens, because one move decides everything.",
+      "rookEndgame": "A rook ending. Keep your rook active: behind the pawns, or cutting the enemy king off, rather than stuck in defence.",
+      "bishopEndgame": "A bishop ending. A bishop sees one colour only, so put your pawns and your king where the enemy bishop cannot attack them.",
+      "knightEndgame": "A knight ending. A knight is slow against a pawn near the edge, so look for forks and for the pawn it cannot catch.",
+      "queenEndgame": "A queen ending. Look at every check first, for you and for him, and at the checks that also attack a piece or a pawn.",
+      "queenRookEndgame": "Queens and rooks together. Both kings are in the open, so the side that gives the first strong check often wins."
+    }
   }
 }

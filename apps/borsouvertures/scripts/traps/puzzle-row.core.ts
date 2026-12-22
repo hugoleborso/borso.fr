@@ -6,8 +6,10 @@ export interface PuzzleRow {
   fen: string;
   movesUci: string[];
   rating: number;
+  ratingDeviation: number;
   popularity: number;
   plays: number;
+  themes: string[];
   openingTags: string[];
   readerSide: DeckSide;
   fullMoveNumber: number;
@@ -38,8 +40,10 @@ const PUZZLE_ID_COLUMN = 0;
 const FEN_COLUMN = 1;
 const MOVES_COLUMN = 2;
 const RATING_COLUMN = 3;
+const RATING_DEVIATION_COLUMN = 4;
 const POPULARITY_COLUMN = 5;
 const PLAYS_COLUMN = 6;
+const THEMES_COLUMN = 7;
 const OPENING_TAGS_COLUMN = 9;
 const FEN_FIELD_COUNT = 6;
 const TURN_FIELD = 1;
@@ -62,10 +66,11 @@ export function parsePuzzleRow(line: string): PuzzleRow | null {
   const readerSide = READER_SIDE_BY_FIRST_MOVER.get(String(fenFields[TURN_FIELD]));
   const fullMoveNumber = Number(fenFields[FEN_FIELD_COUNT - 1]);
   const rating = Number(readColumn(RATING_COLUMN));
+  const ratingDeviation = Number(readColumn(RATING_DEVIATION_COLUMN));
   const popularity = Number(readColumn(POPULARITY_COLUMN));
   const plays = Number(readColumn(PLAYS_COLUMN));
-  const isEveryNumberRead = [fullMoveNumber, rating, popularity, plays].every((count) =>
-    Number.isInteger(count),
+  const isEveryNumberRead = [fullMoveNumber, rating, ratingDeviation, popularity, plays].every(
+    (count) => Number.isInteger(count),
   );
   if (fenFields.length !== FEN_FIELD_COUNT || readerSide === undefined || !isEveryNumberRead) {
     return null;
@@ -75,8 +80,10 @@ export function parsePuzzleRow(line: string): PuzzleRow | null {
     fen,
     movesUci: splitWords(readColumn(MOVES_COLUMN)),
     rating,
+    ratingDeviation,
     popularity,
     plays,
+    themes: splitWords(readColumn(THEMES_COLUMN)),
     openingTags: splitWords(readColumn(OPENING_TAGS_COLUMN)),
     readerSide,
     fullMoveNumber,

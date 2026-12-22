@@ -28,7 +28,9 @@
     "diff": "pnpm build && cdk diff --all",
     "deploy": "pnpm build && cdk synth --all && ../../scripts/preflight-cloudfront-aliases.sh cdk.out && cdk deploy --all --require-approval never",
     "destroy": "pnpm build && cdk destroy \"borsouvertures-pr-${PR_NUMBER}\" --force",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "check:training": "tsx scripts/check-training.setup.ts",
+    "build:puzzles": "tsx scripts/build-puzzles.setup.ts"
   },
   "dependencies": {
     "@aws-sdk/dsql-signer": "catalog:",

@@ -197,6 +197,13 @@ Lives in: `site/src/personal-deck/`
 Not to be confused with: a deck, which is a content file. The two build the same
 `BuiltDeck`.
 
+## Piece in danger
+
+A piece or a pawn the opponent can legally take, when nothing defends it or
+when the taker is cheaper.
+
+Lives in: `site/src/training/reflex/reflex-position.core.ts`
+
 ## Ply
 
 One half-move, by one side.
@@ -213,11 +220,36 @@ Lives in: `domain/position-key.core.ts`
 Not to be confused with: a FEN, which is the full six-field string a board is
 drawn from.
 
+## Position type
+
+A family of positions the reader learns to recognise, such as the isolated queen pawn, with an idea and plans for each side. Its card asks for the name of the type a board shows.
+
+Lives in: `content/training/patterns.json`, `site/src/training/content/pattern-cards.core.ts`
+
+Not to be confused with: an opening. Several openings lead to one position type.
+
 ## Preview
 
 The small static board shown beside a named deck, line or book move.
 
 Lives in: `site/src/openings/previews.utils.ts`
+
+## Puzzle
+
+A Lichess problem the application ships: a position, the opponent's move, and
+the solution the reader has to find. It becomes a training card.
+
+Lives in: `site/src/training/puzzles/puzzle-document.core.ts`, picked by
+`scripts/puzzles/puzzle-selection.core.ts`
+
+Not to be confused with: a trap, which is a puzzle picked for a deck.
+
+## Reflex position
+
+What a reader has to count on a tactics puzzle before he plays: his checks, his
+captures and his pieces in danger.
+
+Lives in: `site/src/training/reflex/reflex-position.core.ts`
 
 ## Retention
 
@@ -257,12 +289,25 @@ The colour the reader plays, and therefore the board's orientation.
 
 Lives in: `site/src/state/persistedState.utils.ts`
 
+## Strategy card
+
+A position where the reader picks a plan, then the reason it is the best one. Each plan carries the move that starts it, which `check:training` scores.
+
+Lives in: `content/training/strategy.json`, `site/src/training/content/strategy-cards.core.ts`
+
 ## Streak
 
 The run of consecutive calendar days holding at least one review, ending today
 or yesterday.
 
 Lives in: `site/src/review/streak.core.ts`
+
+## Theme
+
+The one idea a puzzle teaches, named after its Lichess tag and explained in one
+sentence after the answer.
+
+Lives in: `site/src/training/puzzles/puzzle-document.core.ts`
 
 ## Variation
 
@@ -272,6 +317,12 @@ Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
 
 Not to be confused with: a line, which is one move sequence inside a variation.
 A picker column shows variations; the column beside it shows the lines of one.
+
+## Written content
+
+The four files a person writes for the training: strategy, position types, words and endgame lessons. It ships with the site, so it opens offline.
+
+Lives in: `content/training/`, `site/src/training/content/`, checked by `scripts/training/`
 
 ## Words we do not use
 
@@ -305,6 +356,7 @@ A picker column shows variations; the column beside it shows the lines of one.
 - **wrong**, **correct**, **score**, **grade** for a review. A review has an
   **outcome**, `recalled` or `missed`.
 - **repertoire** for a set of lines. The set is a **deck**.
-- **flashcard**, **puzzle**. The unit is a **card**.
+- **flashcard**. The unit is a **card**. A **puzzle** is only the Lichess problem
+  a card is built from.
 - **French** in identifiers. The application's name is French and the interface
   ships `fr.json`; the code is English.

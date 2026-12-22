@@ -32,7 +32,12 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'decks.json'],
+      includeAssets: [
+        'favicon.svg',
+        'apple-touch-icon.png',
+        'decks.json',
+        'training/puzzles/*.json',
+      ],
       manifest: {
         name: 'Borsouvertures',
         short_name: 'Borsouvertures',
