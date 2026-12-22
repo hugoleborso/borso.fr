@@ -9,7 +9,6 @@ import { GameProgressBar } from '@/components/atoms/GameProgressBar';
 import { Panel } from '@/components/atoms/Panel';
 import { StageActions } from '@/components/atoms/StageActions';
 import { GameHeader } from '@/components/molecules/GameHeader';
-import { GameOpeningName } from '@/components/atoms/GameOpeningName';
 import { StepRow } from '@/components/molecules/StepRow';
 import { PAGE_STATE_KEY_BY_STATE } from '@/components/molecules/game-labels.core';
 import { moveLineStepPosition } from '@/decks/line-stepper.utils';
@@ -29,6 +28,8 @@ import {
   selectGameStep,
   selectPositionFen,
 } from '@/games/game-page.core';
+import { describeGameOpening } from '@/games/game-opening.core';
+import { readOpeningIndexRequest } from '@/games/game-openings.setup';
 import type { PlayedGame } from '@/games/played-game.types';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
 import type { ComponentByKind } from '@/lib/componentTable.types';
@@ -132,6 +133,7 @@ function ShownGame({ game }: { game: PlayedGame }) {
   const analysis = useGameAnalyses().find(({ id }) => id === game.id);
   const [position, setPosition] = useState(0);
   const [isAsked, setIsAsked] = useState(false);
+  const opening = describeGameOpening(game, use(readOpeningIndexRequest()));
   const steps = useMemo(() => listGameSteps(game.movesUci), [game.movesUci]);
   const blunders = useMemo(() => listBlunderViews(game, analysis), [game, analysis]);
   const state = selectGamePageState(
@@ -218,7 +220,9 @@ function ShownGame({ game }: { game: PlayedGame }) {
             />
           ) : null}
           <div className="mt-auto">
-            <GameOpeningName game={game} />
+            <p className="text-sm leading-tight text-ink-muted text-pretty">
+              {opening.name ?? t('games.row.no-opening')}
+            </p>
           </div>
           <StageActions>
             <Action gameId={game.id} onAnalyse={askForAnalysis} />
