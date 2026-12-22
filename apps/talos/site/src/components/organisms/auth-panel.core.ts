@@ -7,19 +7,43 @@ export function selectAuthStep(isRegistered: boolean): AuthStep {
   return isRegistered ? 'sign-in' : 'register';
 }
 
+export interface FailedAuthRequest {
+  readonly request: 'registration-options' | 'passkey';
+  readonly status: number;
+}
+
+type FailureWithoutApiAnswer = 'prompt-cancelled' | 'unanswered';
+
+export type AuthFailure = FailedAuthRequest | FailureWithoutApiAnswer;
+
 const BAD_REQUEST_STATUS = 400;
 const UNAUTHORISED_STATUS = 401;
-const FORBIDDEN_STATUS = 403;
 
-const ERROR_KEY_BY_STATUS: Readonly<Record<number, ParseKeys>> = {
-  [BAD_REQUEST_STATUS]: 'auth.error.refused',
-  [UNAUTHORISED_STATUS]: 'auth.error.refused',
-  [FORBIDDEN_STATUS]: 'auth.error.code',
-};
+const REFUSED_STATUSES: ReadonlySet<number> = new Set([BAD_REQUEST_STATUS, UNAUTHORISED_STATUS]);
 
-export function selectAuthErrorKey(status: number | null): ParseKeys {
-  if (status === null) return 'auth.error.cancelled';
-  return ERROR_KEY_BY_STATUS[status] ?? 'auth.error.generic';
+const REFUSED_KEY_BY_REQUEST = {
+  'registration-options': 'auth.error.code',
+  passkey: 'auth.error.refused',
+} as const satisfies Record<FailedAuthRequest['request'], ParseKeys>;
+
+const KEY_WITHOUT_API_ANSWER = {
+  'prompt-cancelled': 'auth.error.cancelled',
+  unanswered: 'auth.error.generic',
+} as const satisfies Record<FailureWithoutApiAnswer, ParseKeys>;
+
+const CANCELLED_PROMPT_ERROR_NAMES: ReadonlySet<string> = new Set([
+  'AbortError',
+  'NotAllowedError',
+]);
+
+export function isCancelledPrompt(error: unknown): boolean {
+  return error instanceof Error && CANCELLED_PROMPT_ERROR_NAMES.has(error.name);
+}
+
+export function selectAuthErrorKey(failure: AuthFailure): ParseKeys {
+  if (typeof failure === 'string') return KEY_WITHOUT_API_ANSWER[failure];
+  if (!REFUSED_STATUSES.has(failure.status)) return 'auth.error.generic';
+  return REFUSED_KEY_BY_REQUEST[failure.request];
 }
 
 export function canSubmitBootstrapCode(code: string): boolean {
