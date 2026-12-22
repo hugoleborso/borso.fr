@@ -271,3 +271,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 03:43] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
 - [2026-12-22 03:45] `card-help` i18next.exists(key, { lng: 'en' }) returns true for a key only fr holds, fallbackLng is fr (where: apps/archipel/site/src/lib/game-labels.core.test.ts isTranslated)
 - [2026-12-22 03:45] `card-help` the removal safety check refused a command that removes nothing (where: Bash heredoc writing a Playwright script)
+- [2026-12-22 04:06] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; cat > /tmp/claude-0/s/351791655626/scratchpad/spec-overlay.py <<'E' p='docs/ …  push -u origin claude/festive-knuth-c5cowa 2>&1 | tail -5; git status --short; git log --oneline -1)
