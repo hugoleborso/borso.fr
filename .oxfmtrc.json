@@ -19,7 +19,7 @@
     "apps/*/api/src/database/migrations/meta",
     "**/__snapshots__/",
     "apps/borsouvertures/site/src/openings/openings.json",
-    "apps/borsouvertures/site/src/openings/other-openings.json",
+    "apps/borsouvertures/site/src/openings/untrained-openings.json",
     "apps/borsouvertures/site/public/openings.json",
     "apps/borsouvertures/site/public/stockfish",
     "apps/borsouvertures/site/public/decks.json",

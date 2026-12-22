@@ -36,7 +36,7 @@ interface Line {
 }
 
 const BUNDLED_OUTPUT_PATH = path.resolve('site/src/openings/openings.json');
-const OTHER_OUTPUT_PATH = path.resolve('site/src/openings/other-openings.json');
+const UNTRAINED_OUTPUT_PATH = path.resolve('site/src/openings/untrained-openings.json');
 const PUBLIC_OUTPUT_PATH = path.resolve('site/public/openings.json');
 const CACHE_VERSION_PATH = path.resolve('site/src/config/openingsCacheVersion.ts');
 const LICHESS_COMMIT = '3ba6b20d31b2e6125cb0e6a2e792f400717d9d39';
@@ -131,7 +131,7 @@ function assertEveryFamilyMatched(openings: ReadonlyMap<string, Opening>): void 
 
 async function buildOpenings(): Promise<void> {
   const openingsMap = new Map<string, Opening>();
-  const otherLinesByName = new Map<string, NamedLine[]>();
+  const untrainedLinesByName = new Map<string, NamedLine[]>();
 
   for (const letter of TSV_FILES) {
     const tsv = await fetchTsv(letter);
@@ -143,8 +143,8 @@ async function buildOpenings(): Promise<void> {
       if (!family) {
         const [openingName = row.name] = row.name.split(/[:,]/u);
         const { movesUci } = convertPgnToMoves(row.pgn);
-        const lines = otherLinesByName.get(openingName) ?? [];
-        otherLinesByName.set(openingName, [...lines, { name: row.name, movesUci }]);
+        const lines = untrainedLinesByName.get(openingName) ?? [];
+        untrainedLinesByName.set(openingName, [...lines, { name: row.name, movesUci }]);
         continue;
       }
 
@@ -192,12 +192,12 @@ async function buildOpenings(): Promise<void> {
   const contents = JSON.stringify(openings, null, JSON_INDENT_SPACES);
   await writeFile(BUNDLED_OUTPUT_PATH, contents, 'utf-8');
   await writeFile(PUBLIC_OUTPUT_PATH, contents, 'utf-8');
-  const otherOpenings = [...otherLinesByName].map(([name, lines]) => ({
+  const untrainedOpenings = [...untrainedLinesByName].map(([name, lines]) => ({
     id: toSlug(name),
     name,
     variations: [{ lines }],
   }));
-  await writeFile(OTHER_OUTPUT_PATH, `${JSON.stringify(otherOpenings)}\n`, 'utf-8');
+  await writeFile(UNTRAINED_OUTPUT_PATH, `${JSON.stringify(untrainedOpenings)}\n`, 'utf-8');
   const version = Date.now().toString(CACHE_VERSION_RADIX);
   await writeFile(
     CACHE_VERSION_PATH,

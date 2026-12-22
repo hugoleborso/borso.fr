@@ -5,7 +5,12 @@ import {
   findOpeningOfMoves,
   findOpeningOfPositionKey,
 } from './opening-lookup.core';
-import { buildLine, buildOpening, readEveryNamedOpening } from './openings.test-utils';
+import {
+  buildLine,
+  buildOpening,
+  readEveryNamedOpening,
+  readShippedOpenings,
+} from './openings.test-utils';
 
 function buildSmallIndex() {
   return buildOpeningIndex([
@@ -125,6 +130,15 @@ describe('buildOpeningIndex', () => {
     const slav = findOpeningOfMoves(listMoves('d4 d5 c4 c6'), wholeIndex);
     expect(slav?.lineName).toBe('Slav Defense');
     expect(findOpeningOfMoves(listMoves('c4 c6 d4 d5'), wholeIndex)).toEqual(slav);
+  });
+
+  it('leaves every name the trained openings give', () => {
+    const { openingByPositionKey } = buildOpeningIndex(readShippedOpenings());
+    expect(openingByPositionKey.size).toBe(2313);
+    const renamed = [...openingByPositionKey].filter(
+      ([key, { lineName }]) => findOpeningOfPositionKey(key, wholeIndex)?.lineName !== lineName,
+    );
+    expect(renamed).toEqual([]);
   });
 
   it('names a game from any first move', () => {

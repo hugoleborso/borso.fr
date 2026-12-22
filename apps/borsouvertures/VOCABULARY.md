@@ -294,7 +294,7 @@ Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
 
 The names of every opening Lichess lists, by position key, built once and passed to
 every lookup. The openings the reader trains come from `openings.json`, the others
-from `other-openings.json`, which holds only what naming needs. It names a game by the last of its positions that ends a line.
+from `untrained-openings.json`, which holds only what naming needs. It names a game by the last of its positions that ends a line.
 
 Lives in: `site/src/openings-lookup/opening-lookup.core.ts`
 
@@ -417,7 +417,7 @@ Lives in: `site/src/training/reflex/reflex-position.core.ts`
 
 ## Replayed line
 
-A line of the shipped book with each of its positions. Lines that start alike
+A line of the shipped book, or of the untrained openings, with each of its positions. Lines that start alike
 share the positions they have in common.
 
 Lives in: `site/src/openings-lookup/replayed-lines.core.ts`

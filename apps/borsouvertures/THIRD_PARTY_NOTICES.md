@@ -32,7 +32,7 @@ The application runs the engine as a separate program and exchanges UCI text lin
 
 ## Lichess chess-openings
 
-`site/src/openings/openings.json` and `site/public/openings.json` are built from the Lichess `chess-openings` dataset (https://github.com/lichess-org/chess-openings) at commit `3ba6b20d31b2e6125cb0e6a2e792f400717d9d39`, distributed under CC0 1.0 Universal.
+`site/src/openings/openings.json`, `site/public/openings.json` and `site/src/openings/untrained-openings.json` are built from the Lichess `chess-openings` dataset (https://github.com/lichess-org/chess-openings) at commit `3ba6b20d31b2e6125cb0e6a2e792f400717d9d39`, distributed under CC0 1.0 Universal.
 
 ## Wikipedia
 
