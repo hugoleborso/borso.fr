@@ -21,6 +21,7 @@ Measured on 2026-12-22 on the merged app, in Chromium, at 375×667 with a 20 px 
 | Training, after the answer | The verdict covers one to five ranks of the board it explains at 375×667. |
 | Coach | Scrolls by 21 px at 375×667, which cuts *C'est parti !*. |
 | Train | Scrolls by 90 px at 375×667. |
+| Installed iPhone app | The operator reports on 2026-12-22 that the latest Safari makes installed apps smaller. Developers measure the page one status bar short of the screen, such as 812 px of 874 ([WebKit 301994](https://bugs.webkit.org/show_bug.cgi?id=301994)). No page gives the inset iOS reports then, so both cases are covered. |
 | Game page arrows | A red and a green arrow with a white outline, which no other screen draws. |
 
 ## Behaviours
@@ -40,7 +41,7 @@ Measured on 2026-12-22 on the merged app, in Chromium, at 375×667 with a 20 px 
 
 A *board screen* shows a board he plays or reads on: a training question and its verdict, a deck review, a line of a deck, a running game against Stockfish, the explorer, a game of his.
 
-6. A board screen is exactly as high as the screen. Nothing scrolls on it, neither the page nor a box inside it, at 375×667, 375×812, 390×844, 430×932, 844×390, 768×1024 and 1280×800, insets included.
+6. A board screen is exactly as high as the screen. Nothing scrolls on it, neither the page nor a box inside it, at 375×667, 375×812, 390×844, 430×932, 844×390, 768×1024 and 1280×800, insets included. The same holds on an installed iPhone app that iOS makes shorter than the screen by its status bar: 375×647, 375×762, 402×812 and 440×894, with the top inset at 0 and also with the inset still counted.
 7. The brand bar, the tab bar and the bands leave a board screen. Each has a way out at its top left.
 8. From top to bottom, a board screen holds one header row, the board, and a panel of at least 15rem. The board is as wide as the screen, up to 35rem, and gives up width only when the panel would otherwise fall under 15rem. It keeps one size for the whole session. When the screen is wider than it is high, the panel is beside the board.
 9. Nothing covers the board during a session. The verdict takes the place of the question and the answers inside the panel. The promotion choice, the mark on a square and the animations stay on the board.
@@ -55,7 +56,7 @@ A *board screen* shows a board he plays or reads on: a training question and its
 
 ### The other screens
 
-18. The coach and the train screens do not scroll at 375×667 with the 20 px inset, with three missions, a flame at risk and the longest sentence of the coach. *C'est parti !* is wholly visible. A band that warns him, such as a paused sync, is wholly readable and does not change that.
+18. The coach and the train screens do not scroll at 375×667 with the 20 px inset, with three missions, a flame at risk and the longest sentence of the coach. *C'est parti !* is wholly visible. A band that warns him, such as a paused sync, is wholly readable and does not change that. The same holds at the four heights of an installed iPhone app in behaviour 6.
 19. The lists (games, decks, lines of a deck, progress, credits, settings) scroll, because they show nothing else.
 
 ### The words
