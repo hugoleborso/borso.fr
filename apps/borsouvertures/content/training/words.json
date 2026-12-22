@@ -1,0 +1,1792 @@
+[
+  {
+    "id": "fork",
+    "rating": 800,
+    "term": {
+      "en": "Fork",
+      "fr": "Fourchette"
+    },
+    "definition": {
+      "en": "One piece attacks two enemy pieces at the same time.",
+      "fr": "Une seule pièce attaque deux pièces adverses en même temps."
+    },
+    "example": {
+      "fen": "r3k3/2N5/8/8/8/8/5PPP/6K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["c7", "e8", "a8"]
+    },
+    "distractorIds": ["pin", "skewer", "discovered-attack"]
+  },
+  {
+    "id": "pin",
+    "rating": 800,
+    "term": {
+      "en": "Pin",
+      "fr": "Clouage"
+    },
+    "definition": {
+      "en": "A piece cannot leave its line without exposing a more valuable one behind it.",
+      "fr": "Une pièce ne peut quitter sa ligne sans découvrir une pièce plus précieuse derrière elle."
+    },
+    "example": {
+      "fen": "4k3/pp3ppp/2n5/1B6/8/8/PPP2PPP/6K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["b5", "c6", "e8"]
+    },
+    "distractorIds": ["skewer", "fork", "discovered-attack"]
+  },
+  {
+    "id": "absolute-pin",
+    "rating": 1000,
+    "term": {
+      "en": "Absolute pin",
+      "fr": "Clouage absolu"
+    },
+    "definition": {
+      "en": "The attacked piece shields its own king, so moving it is illegal.",
+      "fr": "La pièce attaquée protège son propre roi : la bouger est illégal."
+    },
+    "example": {
+      "fen": "4k3/pppp1ppp/8/4n3/8/8/PPP2PPP/4R1K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["e1", "e5", "e8"]
+    },
+    "distractorIds": ["relative-pin", "skewer", "interference"]
+  },
+  {
+    "id": "relative-pin",
+    "rating": 1050,
+    "term": {
+      "en": "Relative pin",
+      "fr": "Clouage relatif"
+    },
+    "definition": {
+      "en": "The attacked piece may legally move, but a stronger piece behind it, not the king, would be lost.",
+      "fr": "La pièce attaquée peut bouger, mais une pièce plus forte derrière elle, pas le roi, serait perdue."
+    },
+    "example": {
+      "fen": "3qk3/ppp2ppp/5n2/6B1/8/7P/PPP2PP1/6K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["g5", "f6", "d8"]
+    },
+    "distractorIds": ["absolute-pin", "skewer", "overload"]
+  },
+  {
+    "id": "skewer",
+    "rating": 900,
+    "term": {
+      "en": "Skewer",
+      "fr": "Enfilade"
+    },
+    "definition": {
+      "en": "The stronger piece is attacked first. When it moves away, the one behind it falls.",
+      "fr": "La pièce la plus forte est attaquée d'abord. Quand elle s'écarte, celle de derrière tombe."
+    },
+    "example": {
+      "fen": "R3k2q/5p2/8/8/8/8/5PPP/6K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["a8", "e8", "h8"]
+    },
+    "distractorIds": ["pin", "fork", "decoy"]
+  },
+  {
+    "id": "discovered-attack",
+    "rating": 1000,
+    "term": {
+      "en": "Discovered attack",
+      "fr": "Attaque à la découverte"
+    },
+    "definition": {
+      "en": "A piece moves away and opens the line of the friendly piece behind it.",
+      "fr": "Une pièce s'écarte et ouvre la ligne de la pièce amie placée derrière elle."
+    },
+    "example": {
+      "fen": "6k1/4qppp/8/8/4N3/8/5PPP/4R1K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["e1", "e4", "e7"]
+    },
+    "distractorIds": ["double-attack", "pin", "battery"]
+  },
+  {
+    "id": "discovered-check",
+    "rating": 1000,
+    "term": {
+      "en": "Discovered check",
+      "fr": "Échec à la découverte"
+    },
+    "definition": {
+      "en": "A piece steps aside and the friendly piece behind it now attacks the enemy king.",
+      "fr": "Une pièce s'écarte et la pièce amie derrière elle attaque alors le roi adverse."
+    },
+    "example": {
+      "fen": "4k3/pp3ppp/8/8/4B3/8/5PPP/4R1K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["e1", "e4", "e8"]
+    },
+    "distractorIds": ["double-check", "absolute-pin", "perpetual-check"]
+  },
+  {
+    "id": "double-check",
+    "rating": 1200,
+    "term": {
+      "en": "Double check",
+      "fr": "Échec double"
+    },
+    "definition": {
+      "en": "The king is attacked by two pieces at once and has no choice but to move.",
+      "fr": "Le roi est attaqué par deux pièces à la fois et n'a pas d'autre choix que de bouger."
+    },
+    "example": {
+      "fen": "4k3/pp4pp/5N2/8/8/8/5PPP/4R1K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["e1", "f6", "e8"]
+    },
+    "distractorIds": ["discovered-check", "fork", "perpetual-check"]
+  },
+  {
+    "id": "double-attack",
+    "rating": 900,
+    "term": {
+      "en": "Double attack",
+      "fr": "Attaque double"
+    },
+    "definition": {
+      "en": "One move creates two threats, and the opponent has time to answer only one.",
+      "fr": "Un seul coup crée deux menaces, et l'adversaire n'a le temps d'en parer qu'une."
+    },
+    "example": {
+      "fen": "5rk1/4bppp/8/8/4Q3/3B4/5PPP/6K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["e4", "e7", "h7"]
+    },
+    "distractorIds": ["discovered-attack", "overload", "skewer"]
+  },
+  {
+    "id": "deflection",
+    "rating": 1200,
+    "term": {
+      "en": "Deflection",
+      "fr": "Déviation"
+    },
+    "definition": {
+      "en": "A defender is forced to leave the square or line it was guarding.",
+      "fr": "Un défenseur est forcé de quitter la case ou la ligne qu'il gardait."
+    },
+    "example": {
+      "fen": "3r2k1/5ppp/3q4/8/8/6QP/5PP1/1R4K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d8", "d6", "b8"]
+    },
+    "distractorIds": ["decoy", "interference", "overload"]
+  },
+  {
+    "id": "decoy",
+    "rating": 1250,
+    "term": {
+      "en": "Decoy",
+      "fr": "Attraction"
+    },
+    "definition": {
+      "en": "A sacrifice drags an enemy piece onto a square where it will be hit.",
+      "fr": "Un sacrifice amène une pièce adverse sur une case où elle sera frappée."
+    },
+    "example": {
+      "fen": "7k/4q1pp/8/4N3/8/8/6PP/3R2K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d1", "d8", "f7"]
+    },
+    "distractorIds": ["deflection", "clearance", "desperado"]
+  },
+  {
+    "id": "overload",
+    "rating": 1200,
+    "term": {
+      "en": "Overload",
+      "fr": "Surcharge"
+    },
+    "definition": {
+      "en": "One defender has two jobs to do and cannot do both.",
+      "fr": "Un défenseur a deux tâches à remplir et ne peut pas faire les deux."
+    },
+    "example": {
+      "fen": "6k1/3q1ppp/8/8/3n4/8/5PPP/3QR1K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d7", "d4", "e8"]
+    },
+    "distractorIds": ["deflection", "pin", "double-attack"]
+  },
+  {
+    "id": "zwischenzug",
+    "rating": 1400,
+    "term": {
+      "en": "Zwischenzug",
+      "fr": "Coup intermédiaire"
+    },
+    "definition": {
+      "en": "Instead of the expected recapture, a stronger threat is played first.",
+      "fr": "Au lieu de la reprise attendue, on joue d'abord une menace plus forte."
+    },
+    "example": null,
+    "distractorIds": ["quiet-move", "prophylaxis", "desperado"]
+  },
+  {
+    "id": "desperado",
+    "rating": 1500,
+    "term": {
+      "en": "Desperado",
+      "fr": "Desperado"
+    },
+    "definition": {
+      "en": "A piece that is lost anyway takes as much as it can before it falls.",
+      "fr": "Une pièce perdue de toute façon prend tout ce qu'elle peut avant de tomber."
+    },
+    "example": null,
+    "distractorIds": ["sacrifice", "zwischenzug", "trapped-piece"]
+  },
+  {
+    "id": "x-ray",
+    "rating": 1400,
+    "term": {
+      "en": "X-ray",
+      "fr": "Rayons X"
+    },
+    "definition": {
+      "en": "A piece acts along its line through another piece standing in the way.",
+      "fr": "Une pièce agit sur sa ligne à travers une autre pièce qui se trouve sur le chemin."
+    },
+    "example": {
+      "fen": "3R2k1/5ppp/8/3r4/8/8/5PPP/3Q2K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["d1", "d5", "d8"]
+    },
+    "distractorIds": ["battery", "interference", "skewer"]
+  },
+  {
+    "id": "windmill",
+    "rating": 1500,
+    "term": {
+      "en": "Windmill",
+      "fr": "Moulinet"
+    },
+    "definition": {
+      "en": "A rook and a bishop repeat checks in turn, and the rook grabs a piece each time.",
+      "fr": "Tour et fou répètent les échecs à tour de rôle, et la tour ramasse une pièce à chaque passage."
+    },
+    "example": {
+      "fen": "5r1k/pb4R1/5B2/8/8/8/5PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["f6", "g7", "b7", "h8"]
+    },
+    "distractorIds": ["perpetual-check", "battery", "mating-net"]
+  },
+  {
+    "id": "back-rank-mate",
+    "rating": 800,
+    "term": {
+      "en": "Back-rank mate",
+      "fr": "Mat du couloir"
+    },
+    "definition": {
+      "en": "A rook or queen ends the game along the edge against a king blocked by its own pawns.",
+      "fr": "Une tour ou une dame conclut sur la dernière rangée face à un roi bloqué par ses pions."
+    },
+    "example": {
+      "fen": "4R1k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["e8", "g8", "f7", "g7", "h7"]
+    },
+    "distractorIds": ["smothered-mate", "scholars-mate", "stalemate"]
+  },
+  {
+    "id": "smothered-mate",
+    "rating": 1100,
+    "term": {
+      "en": "Smothered mate",
+      "fr": "Mat à l'étouffée"
+    },
+    "definition": {
+      "en": "A knight ends the game against a king fully surrounded by its own pieces.",
+      "fr": "Un cavalier conclut face à un roi entièrement entouré par ses propres pièces."
+    },
+    "example": {
+      "fen": "6rk/5Npp/8/8/8/8/5PPP/6K1 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["f7", "h8", "g8", "g7", "h7"]
+    },
+    "distractorIds": ["back-rank-mate", "mating-net", "trapped-piece"]
+  },
+  {
+    "id": "scholars-mate",
+    "rating": 800,
+    "term": {
+      "en": "Scholar's mate",
+      "fr": "Mat du berger"
+    },
+    "definition": {
+      "en": "The queen, backed by the bishop, ends the game on f7 in the first few moves.",
+      "fr": "La dame, soutenue par le fou, conclut en f7 dès les premiers coups."
+    },
+    "example": {
+      "fen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+      "orientation": "white",
+      "highlight": ["f7", "c4", "e8"]
+    },
+    "distractorIds": ["back-rank-mate", "smothered-mate", "greek-gift"]
+  },
+  {
+    "id": "greek-gift",
+    "rating": 1500,
+    "term": {
+      "en": "Greek gift",
+      "fr": "Sacrifice grec"
+    },
+    "definition": {
+      "en": "A bishop gives itself on h7 against the castled king, then the knight and queen rush in.",
+      "fr": "Le fou se donne en h7 contre le roi roqué, puis le cavalier et la dame arrivent."
+    },
+    "example": {
+      "fen": "rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 7",
+      "orientation": "white",
+      "highlight": ["d3", "h7", "f3", "d1"]
+    },
+    "distractorIds": ["scholars-mate", "decoy", "pawn-storm"]
+  },
+  {
+    "id": "battery",
+    "rating": 1000,
+    "term": {
+      "en": "Battery",
+      "fr": "Batterie"
+    },
+    "definition": {
+      "en": "Two pieces that move the same way line up behind each other to double their force.",
+      "fr": "Deux pièces qui agissent sur la même ligne se placent l'une derrière l'autre pour s'additionner."
+    },
+    "example": {
+      "fen": "5rk1/5ppp/8/8/8/3B4/2Q2PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["c2", "d3", "h7"]
+    },
+    "distractorIds": ["x-ray", "fianchetto", "bishop-pair"]
+  },
+  {
+    "id": "sacrifice",
+    "rating": 800,
+    "term": {
+      "en": "Sacrifice",
+      "fr": "Sacrifice"
+    },
+    "definition": {
+      "en": "Giving up material on purpose to get something better, such as an attack.",
+      "fr": "Donner du matériel exprès pour obtenir mieux, par exemple une attaque."
+    },
+    "example": null,
+    "distractorIds": ["blunder", "the-exchange", "simplification"]
+  },
+  {
+    "id": "perpetual-check",
+    "rating": 1000,
+    "term": {
+      "en": "Perpetual check",
+      "fr": "Échec perpétuel"
+    },
+    "definition": {
+      "en": "Endless attacks on the king that it cannot escape. The game is drawn.",
+      "fr": "Une suite sans fin d'attaques sur le roi, qui ne peut y échapper. La partie est nulle."
+    },
+    "example": {
+      "fen": "6k1/6p1/5p2/7Q/8/8/qr3PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["h5", "e8", "g8", "h7"]
+    },
+    "distractorIds": ["stalemate", "windmill", "fifty-move-rule"]
+  },
+  {
+    "id": "hanging-piece",
+    "rating": 800,
+    "term": {
+      "en": "Hanging piece",
+      "fr": "Pièce en prise"
+    },
+    "definition": {
+      "en": "A piece the opponent can take for free, because nothing defends it.",
+      "fr": "Une pièce que l'adversaire peut prendre gratuitement, car rien ne la défend."
+    },
+    "example": {
+      "fen": "6k1/5ppp/8/3n4/8/8/5PPP/3R2K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d1", "d5"]
+    },
+    "distractorIds": ["trapped-piece", "desperado", "bad-bishop"]
+  },
+  {
+    "id": "trapped-piece",
+    "rating": 1000,
+    "term": {
+      "en": "Trapped piece",
+      "fr": "Pièce enfermée"
+    },
+    "definition": {
+      "en": "A piece with no safe square left, wherever it goes it is lost.",
+      "fr": "Une pièce qui n'a plus aucune case sûre : où qu'elle aille, elle est perdue."
+    },
+    "example": {
+      "fen": "6k1/5ppp/8/8/8/1P6/bKP5/8 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["a2", "b2", "b3"]
+    },
+    "distractorIds": ["hanging-piece", "zugzwang", "bad-bishop"]
+  },
+  {
+    "id": "interference",
+    "rating": 1500,
+    "term": {
+      "en": "Interference",
+      "fr": "Interception"
+    },
+    "definition": {
+      "en": "A piece lands between two enemy pieces and cuts the line that links them.",
+      "fr": "Une pièce se place entre deux pièces adverses et coupe la ligne qui les relie."
+    },
+    "example": {
+      "fen": "3r2k1/6pp/8/8/2P5/8/2Rn1PBP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d8", "d5", "d2"]
+    },
+    "distractorIds": ["deflection", "x-ray", "clearance"]
+  },
+  {
+    "id": "clearance",
+    "rating": 1500,
+    "term": {
+      "en": "Clearance",
+      "fr": "Dégagement"
+    },
+    "definition": {
+      "en": "A piece leaves its square, often with a threat, so that another one can use it.",
+      "fr": "Une pièce quitte sa case, souvent avec une menace, pour qu'une autre puisse s'en servir."
+    },
+    "example": null,
+    "distractorIds": ["interference", "decoy", "luft"]
+  },
+  {
+    "id": "removing-the-defender",
+    "rating": 1050,
+    "term": {
+      "en": "Removing the defender",
+      "fr": "Élimination du défenseur"
+    },
+    "definition": {
+      "en": "You capture the piece that was guarding your real target.",
+      "fr": "On capture la pièce qui gardait la vraie cible."
+    },
+    "example": {
+      "fen": "6k1/5ppp/2n5/4b3/8/5N2/5PPP/2R3K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["c1", "c6", "e5"]
+    },
+    "distractorIds": ["deflection", "interference", "trapped-piece"]
+  },
+  {
+    "id": "quiet-move",
+    "rating": 1400,
+    "term": {
+      "en": "Quiet move",
+      "fr": "Coup tranquille"
+    },
+    "definition": {
+      "en": "Neither a check nor a capture, yet it sets up a threat that is hard to stop.",
+      "fr": "Ni échec ni prise, mais il prépare une menace difficile à parer."
+    },
+    "example": {
+      "fen": "7k/8/5K2/8/8/8/8/6R1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["f6", "f7"]
+    },
+    "distractorIds": ["zwischenzug", "prophylaxis", "premove"]
+  },
+  {
+    "id": "mating-net",
+    "rating": 1200,
+    "term": {
+      "en": "Mating net",
+      "fr": "Réseau de mat"
+    },
+    "definition": {
+      "en": "The king's escape squares are taken away one by one until it cannot get out.",
+      "fr": "On retire une à une les cases de fuite du roi, jusqu'à ce qu'il ne puisse plus sortir."
+    },
+    "example": null,
+    "distractorIds": ["perpetual-check", "smothered-mate", "pawn-storm"]
+  },
+  {
+    "id": "combination",
+    "rating": 1000,
+    "term": {
+      "en": "Combination",
+      "fr": "Combinaison"
+    },
+    "definition": {
+      "en": "A forced series of moves, often started by a sacrifice, that leads to a clear gain.",
+      "fr": "Une suite de coups forcés, souvent lancée par un sacrifice, qui mène à un gain net."
+    },
+    "example": null,
+    "distractorIds": ["plan", "main-line", "simplification"]
+  },
+  {
+    "id": "outpost",
+    "rating": 1200,
+    "term": {
+      "en": "Outpost",
+      "fr": "Avant-poste"
+    },
+    "definition": {
+      "en": "An advanced square, backed by your pawn, from which no enemy pawn can chase your piece.",
+      "fr": "Une case soutenue par ton pion, d'où aucun pion adverse ne peut chasser ta pièce."
+    },
+    "example": {
+      "fen": "r4rk1/pp3ppp/3p4/3N4/4P3/8/PP3PPP/R4RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d5", "e4"]
+    },
+    "distractorIds": ["weak-square", "blockade", "key-squares"]
+  },
+  {
+    "id": "weak-square",
+    "rating": 1200,
+    "term": {
+      "en": "Weak square",
+      "fr": "Case faible"
+    },
+    "definition": {
+      "en": "A hole in one camp that its own pawns can no longer defend.",
+      "fr": "Un trou dans un camp, que ses propres pions ne peuvent plus défendre."
+    },
+    "example": {
+      "fen": "r4rk1/pp3ppp/3p4/2p1p3/4P3/2N5/PPP2PPP/R4RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d5"]
+    },
+    "distractorIds": ["outpost", "key-squares", "luft"]
+  },
+  {
+    "id": "tempo",
+    "rating": 1000,
+    "term": {
+      "en": "Tempo",
+      "fr": "Tempo"
+    },
+    "definition": {
+      "en": "The unit of development: you gain one when the enemy must spend a move reacting to you.",
+      "fr": "L'unité de développement : tu en gagnes un quand l'adversaire doit perdre un coup à te répondre."
+    },
+    "example": {
+      "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3",
+      "orientation": "white",
+      "highlight": ["c3", "d5"]
+    },
+    "distractorIds": ["initiative", "increment", "side-to-move"]
+  },
+  {
+    "id": "side-to-move",
+    "rating": 800,
+    "term": {
+      "en": "Side to move",
+      "fr": "Trait"
+    },
+    "definition": {
+      "en": "The right and the duty to play the next move.",
+      "fr": "Le droit et l'obligation de jouer le prochain coup."
+    },
+    "example": null,
+    "distractorIds": ["tempo", "initiative", "touch-move"]
+  },
+  {
+    "id": "zugzwang",
+    "rating": 1300,
+    "term": {
+      "en": "Zugzwang",
+      "fr": "Zugzwang"
+    },
+    "definition": {
+      "en": "You would be fine if you could pass, but you must play, and every move makes things worse.",
+      "fr": "Tout irait bien si tu pouvais passer, mais tu dois jouer, et chaque coup aggrave ta position."
+    },
+    "example": {
+      "fen": "8/8/8/3pK3/2kP4/8/8/8 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["e5", "c4", "d4", "d5"]
+    },
+    "distractorIds": ["stalemate", "trapped-piece", "blockade"]
+  },
+  {
+    "id": "prophylaxis",
+    "rating": 1400,
+    "term": {
+      "en": "Prophylaxis",
+      "fr": "Prophylaxie"
+    },
+    "definition": {
+      "en": "You first stop what the opponent wants to do, before you go on with your own ideas.",
+      "fr": "On empêche d'abord ce que l'adversaire veut faire, avant de poursuivre ses propres idées."
+    },
+    "example": null,
+    "distractorIds": ["counterplay", "initiative", "zwischenzug"]
+  },
+  {
+    "id": "initiative",
+    "rating": 1200,
+    "term": {
+      "en": "Initiative",
+      "fr": "Initiative"
+    },
+    "definition": {
+      "en": "You make the threats and the opponent can only react.",
+      "fr": "Tu crées les menaces, et l'adversaire ne fait que répondre."
+    },
+    "example": null,
+    "distractorIds": ["prophylaxis", "space", "counterplay"]
+  },
+  {
+    "id": "counterplay",
+    "rating": 1200,
+    "term": {
+      "en": "Counterplay",
+      "fr": "Contre-jeu"
+    },
+    "definition": {
+      "en": "The defender creates threats elsewhere so that the attacker cannot go on in peace.",
+      "fr": "Le défenseur crée des menaces ailleurs pour que l'attaquant ne continue pas tranquillement."
+    },
+    "example": null,
+    "distractorIds": ["prophylaxis", "initiative", "fortress"]
+  },
+  {
+    "id": "compensation",
+    "rating": 1200,
+    "term": {
+      "en": "Compensation",
+      "fr": "Compensation"
+    },
+    "definition": {
+      "en": "What you get in return for lost material, such as activity or an exposed enemy king.",
+      "fr": "Ce que tu obtiens en échange du matériel perdu, comme de l'activité ou un roi adverse exposé."
+    },
+    "example": null,
+    "distractorIds": ["the-exchange", "gambit", "simplification"]
+  },
+  {
+    "id": "the-exchange",
+    "rating": 1000,
+    "term": {
+      "en": "The exchange",
+      "fr": "Qualité"
+    },
+    "definition": {
+      "en": "The difference in value between a rook and a bishop or knight.",
+      "fr": "La différence de valeur entre une tour et un fou ou un cavalier."
+    },
+    "example": {
+      "fen": "3r2k1/5ppp/8/8/8/5N2/5PPP/6K1 b - - 0 1",
+      "orientation": "black",
+      "highlight": ["d8", "f3"]
+    },
+    "distractorIds": ["compensation", "simplification", "bishop-pair"]
+  },
+  {
+    "id": "pawn-break",
+    "rating": 1300,
+    "term": {
+      "en": "Pawn break",
+      "fr": "Poussée de rupture"
+    },
+    "definition": {
+      "en": "A pawn advance that hits the enemy chain to open lines.",
+      "fr": "Une avance de pion qui attaque la chaîne adverse pour ouvrir des lignes."
+    },
+    "example": {
+      "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+      "orientation": "black",
+      "highlight": ["c7", "c5", "d4"]
+    },
+    "distractorIds": ["pawn-storm", "minority-attack", "passed-pawn"]
+  },
+  {
+    "id": "minority-attack",
+    "rating": 1500,
+    "term": {
+      "en": "Minority attack",
+      "fr": "Attaque de minorité"
+    },
+    "definition": {
+      "en": "Fewer pawns advance against more on the same wing, to leave a weakness there.",
+      "fr": "Moins de pions avancent contre plus de pions sur la même aile, pour y laisser une faiblesse."
+    },
+    "example": {
+      "fen": "r4rk1/pp3ppp/2p5/3p4/1P1P4/4P3/P4PPP/1R3RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["a2", "b4", "a7", "b7", "c6"]
+    },
+    "distractorIds": ["pawn-storm", "pawn-majority", "pawn-break"]
+  },
+  {
+    "id": "pawn-storm",
+    "rating": 1200,
+    "term": {
+      "en": "Pawn storm",
+      "fr": "Assaut de pions"
+    },
+    "definition": {
+      "en": "Several pawns advance together towards the enemy king to tear open its shelter.",
+      "fr": "Plusieurs pions avancent ensemble vers le roi adverse pour ouvrir son abri."
+    },
+    "example": {
+      "fen": "r4rk1/ppp2ppp/3p4/8/6PP/2N2P2/PPP5/2KR3R w - - 0 1",
+      "orientation": "white",
+      "highlight": ["f3", "g4", "h4", "g8"]
+    },
+    "distractorIds": ["minority-attack", "pawn-majority", "passed-pawn"]
+  },
+  {
+    "id": "isolani",
+    "rating": 1200,
+    "term": {
+      "en": "Isolated pawn",
+      "fr": "Pion isolé"
+    },
+    "definition": {
+      "en": "It has no friendly pawn on either neighbouring file, so only pieces can defend it.",
+      "fr": "Il n'a aucun pion ami sur les colonnes voisines : seules des pièces peuvent le défendre."
+    },
+    "example": {
+      "fen": "r4rk1/pp3ppp/4p3/8/3P4/2N5/PP3PPP/R4RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d4"]
+    },
+    "distractorIds": ["backward-pawn", "passed-pawn", "doubled-pawns"]
+  },
+  {
+    "id": "backward-pawn",
+    "rating": 1250,
+    "term": {
+      "en": "Backward pawn",
+      "fr": "Pion arriéré"
+    },
+    "definition": {
+      "en": "Its neighbours have moved ahead, and it cannot advance safely to join them.",
+      "fr": "Ses voisins ont avancé sans lui, et il ne peut pas les rejoindre sans danger."
+    },
+    "example": {
+      "fen": "r4rk1/pp3ppp/3p4/2p1p3/2P1P3/8/PP3PPP/R4RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d6", "d5"]
+    },
+    "distractorIds": ["isolani", "doubled-pawns", "blockade"]
+  },
+  {
+    "id": "passed-pawn",
+    "rating": 900,
+    "term": {
+      "en": "Passed pawn",
+      "fr": "Pion passé"
+    },
+    "definition": {
+      "en": "No enemy pawn can stop it any more, neither in front of it nor from the files beside it.",
+      "fr": "Aucun pion adverse ne peut plus l'arrêter, ni devant lui ni depuis les colonnes voisines."
+    },
+    "example": {
+      "fen": "6k1/5ppp/8/3P4/8/8/5PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d5"]
+    },
+    "distractorIds": ["isolani", "pawn-majority", "connected-pawns"]
+  },
+  {
+    "id": "outside-passed-pawn",
+    "rating": 1300,
+    "term": {
+      "en": "Outside passed pawn",
+      "fr": "Pion passé éloigné"
+    },
+    "definition": {
+      "en": "Free to run far from the other pawns, it lures the enemy king away from them.",
+      "fr": "Libre d'avancer loin des autres pions, il attire le roi adverse à l'écart."
+    },
+    "example": {
+      "fen": "8/5ppp/4k3/8/P3K3/8/5PPP/8 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["a4", "e6"]
+    },
+    "distractorIds": ["connected-pawns", "isolani", "pawn-majority"]
+  },
+  {
+    "id": "protected-passed-pawn",
+    "rating": 1300,
+    "term": {
+      "en": "Protected passed pawn",
+      "fr": "Pion passé protégé"
+    },
+    "definition": {
+      "en": "No enemy pawn can stop it, and a friendly pawn defends it, so the king cannot take it.",
+      "fr": "Aucun pion adverse ne peut l'arrêter et un pion ami le défend : le roi ne peut pas le prendre."
+    },
+    "example": {
+      "fen": "6k1/5ppp/8/3P4/4P3/8/5PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d5", "e4"]
+    },
+    "distractorIds": ["outside-passed-pawn", "isolani", "backward-pawn"]
+  },
+  {
+    "id": "doubled-pawns",
+    "rating": 900,
+    "term": {
+      "en": "Doubled pawns",
+      "fr": "Pions doublés"
+    },
+    "definition": {
+      "en": "Two of them, same colour, stand on the same file and cannot protect each other.",
+      "fr": "Deux du même camp sur la même colonne, qui ne peuvent pas se protéger l'un l'autre."
+    },
+    "example": {
+      "fen": "6k1/5ppp/8/8/8/2P5/2P2PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["c2", "c3"]
+    },
+    "distractorIds": ["connected-pawns", "isolani", "hanging-pawns"]
+  },
+  {
+    "id": "connected-pawns",
+    "rating": 1000,
+    "term": {
+      "en": "Connected pawns",
+      "fr": "Pions liés"
+    },
+    "definition": {
+      "en": "Neighbours on adjacent files that can protect each other as they advance.",
+      "fr": "Voisins sur deux colonnes côte à côte, ils peuvent se protéger en avançant."
+    },
+    "example": {
+      "fen": "6k1/5ppp/8/1PP5/8/8/5PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["b5", "c5"]
+    },
+    "distractorIds": ["doubled-pawns", "hanging-pawns", "isolani"]
+  },
+  {
+    "id": "hanging-pawns",
+    "rating": 1500,
+    "term": {
+      "en": "Hanging pawns",
+      "fr": "Pions pendants"
+    },
+    "definition": {
+      "en": "Two side by side, usually on c4 and d4, with no friendly pawn on the files around them.",
+      "fr": "Deux côte à côte, souvent en c4 et d4, sans pion ami sur les colonnes autour."
+    },
+    "example": {
+      "fen": "r4rk1/pp3ppp/4p3/8/2PP4/5N2/P4PPP/R4RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["c4", "d4"]
+    },
+    "distractorIds": ["doubled-pawns", "pawn-chain", "backward-pawn"]
+  },
+  {
+    "id": "pawn-chain",
+    "rating": 1000,
+    "term": {
+      "en": "Pawn chain",
+      "fr": "Chaîne de pions"
+    },
+    "definition": {
+      "en": "Several of them on one diagonal, each defending the next. The base is the weak point.",
+      "fr": "Plusieurs sur une même diagonale, chacun défend le suivant. La base est le point faible."
+    },
+    "example": {
+      "fen": "rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 4",
+      "orientation": "white",
+      "highlight": ["b2", "c3", "d4", "e5"]
+    },
+    "distractorIds": ["pawn-island", "connected-pawns", "hanging-pawns"]
+  },
+  {
+    "id": "pawn-island",
+    "rating": 1200,
+    "term": {
+      "en": "Pawn island",
+      "fr": "Îlot de pions"
+    },
+    "definition": {
+      "en": "A group cut off from the others by at least one file. The fewer you have, the better.",
+      "fr": "Un groupe séparé des autres par au moins une colonne. Moins tu en as, mieux c'est."
+    },
+    "example": {
+      "fen": "6k1/5ppp/8/8/8/8/PP1P1PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["a2", "b2", "d2", "f2", "g2", "h2"]
+    },
+    "distractorIds": ["pawn-chain", "pawn-majority", "connected-pawns"]
+  },
+  {
+    "id": "pawn-majority",
+    "rating": 1200,
+    "term": {
+      "en": "Pawn majority",
+      "fr": "Majorité de pions"
+    },
+    "definition": {
+      "en": "More of them than the opponent on one wing, which can produce a passed one.",
+      "fr": "En avoir plus que l'adversaire sur une aile, ce qui peut en créer un passé."
+    },
+    "example": {
+      "fen": "6k1/p4ppp/8/8/8/8/PPP2PP1/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["a2", "b2", "c2", "a7"]
+    },
+    "distractorIds": ["minority-attack", "pawn-chain", "pawn-storm"]
+  },
+  {
+    "id": "bad-bishop",
+    "rating": 1200,
+    "term": {
+      "en": "Bad bishop",
+      "fr": "Mauvais fou"
+    },
+    "definition": {
+      "en": "A piece blocked by its own pawns, fixed on the colour it moves on.",
+      "fr": "Une pièce bloquée par ses propres pions, fixés sur la couleur où elle se déplace."
+    },
+    "example": {
+      "fen": "6k1/pp1b1ppp/4p3/3pP3/3P4/5N2/PP3PPP/6K1 b - - 0 1",
+      "orientation": "black",
+      "highlight": ["d7", "d5", "e6"]
+    },
+    "distractorIds": ["trapped-piece", "wrong-bishop", "fianchetto"]
+  },
+  {
+    "id": "bishop-pair",
+    "rating": 1100,
+    "term": {
+      "en": "Bishop pair",
+      "fr": "Paire de fous"
+    },
+    "definition": {
+      "en": "Keeping both diagonal pieces while the opponent has lost one. Strong in open positions.",
+      "fr": "Garder ses deux pièces de diagonale quand l'autre en a perdu une. Fort en position ouverte."
+    },
+    "example": {
+      "fen": "r4rk1/ppp2ppp/2n2n2/8/8/3BB3/PPP2PPP/R4RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d3", "e3"]
+    },
+    "distractorIds": ["battery", "opposite-bishops", "the-exchange"]
+  },
+  {
+    "id": "opposite-bishops",
+    "rating": 1200,
+    "term": {
+      "en": "Opposite-coloured bishops",
+      "fr": "Fous de couleurs opposées"
+    },
+    "definition": {
+      "en": "One runs on light squares, the enemy one on dark squares. Endings are often drawn.",
+      "fr": "L'un va sur les cases claires, l'autre camp a celui des cases foncées. Finales souvent nulles."
+    },
+    "example": {
+      "fen": "3k4/8/3bPK2/3P4/2B5/8/8/8 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["c4", "d6"]
+    },
+    "distractorIds": ["bishop-pair", "wrong-bishop", "bad-bishop"]
+  },
+  {
+    "id": "fianchetto",
+    "rating": 900,
+    "term": {
+      "en": "Fianchetto",
+      "fr": "Fianchetto"
+    },
+    "definition": {
+      "en": "The bishop is developed to b2 or g2 (b7 or g7), on the long diagonal.",
+      "fr": "Le fou est développé en b2 ou g2 (b7 ou g7), sur la grande diagonale."
+    },
+    "example": {
+      "fen": "rnbqkbnr/pppppppp/8/8/8/6P1/PPPPPPBP/RNBQK1NR w KQkq - 0 1",
+      "orientation": "white",
+      "highlight": ["g2", "g3"]
+    },
+    "distractorIds": ["battery", "castling", "bad-bishop"]
+  },
+  {
+    "id": "space",
+    "rating": 1200,
+    "term": {
+      "en": "Space",
+      "fr": "Espace"
+    },
+    "definition": {
+      "en": "The room your pieces have behind your advanced pawns.",
+      "fr": "La place dont tes pièces disposent derrière tes pions avancés."
+    },
+    "example": {
+      "fen": "rnbqkbnr/ppp2ppp/3pp3/8/2PPP3/8/PP3PPP/RNBQKBNR b KQkq - 0 3",
+      "orientation": "white",
+      "highlight": ["c4", "d4", "e4"]
+    },
+    "distractorIds": ["initiative", "development", "open-file"]
+  },
+  {
+    "id": "blockade",
+    "rating": 1300,
+    "term": {
+      "en": "Blockade",
+      "fr": "Blocus"
+    },
+    "definition": {
+      "en": "A piece stands right in front of an enemy pawn and stops it for good.",
+      "fr": "Une pièce se place juste devant un pion adverse et l'arrête durablement."
+    },
+    "example": {
+      "fen": "6k1/5ppp/3n4/3P4/8/8/5PPP/3R2K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d5", "d6"]
+    },
+    "distractorIds": ["fortress", "outpost", "zugzwang"]
+  },
+  {
+    "id": "open-file",
+    "rating": 900,
+    "term": {
+      "en": "Open file",
+      "fr": "Colonne ouverte"
+    },
+    "definition": {
+      "en": "There is no pawn of either colour on it, so rooks love it.",
+      "fr": "Il n'y a plus aucun pion dessus, ni blanc ni noir : les tours l'adorent."
+    },
+    "example": {
+      "fen": "r4rk1/ppp1pppp/8/8/8/8/PPP1PPPP/3R1RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8"]
+    },
+    "distractorIds": ["half-open-file", "seventh-rank", "weak-square"]
+  },
+  {
+    "id": "half-open-file",
+    "rating": 1000,
+    "term": {
+      "en": "Half-open file",
+      "fr": "Colonne semi-ouverte"
+    },
+    "definition": {
+      "en": "Your own pawn is gone from it but the enemy one is still there, as a target.",
+      "fr": "Ton pion n'y est plus, mais celui de l'adversaire y reste et devient une cible."
+    },
+    "example": {
+      "fen": "r4rk1/pp3ppp/2p5/8/8/8/PP3PPP/2R2RK1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["c1", "c6"]
+    },
+    "distractorIds": ["open-file", "seventh-rank", "backward-pawn"]
+  },
+  {
+    "id": "seventh-rank",
+    "rating": 1100,
+    "term": {
+      "en": "Rook on the seventh",
+      "fr": "Tour en septième"
+    },
+    "definition": {
+      "en": "A heavy piece deep in enemy land: it attacks unmoved pawns and shuts the king in.",
+      "fr": "Une pièce lourde chez l'adversaire : elle attaque les pions restés chez eux et enferme le roi."
+    },
+    "example": {
+      "fen": "6k1/1p1R1pp1/7p/8/8/8/5PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d7", "b7", "f7"]
+    },
+    "distractorIds": ["open-file", "rook-lift", "back-rank-mate"]
+  },
+  {
+    "id": "rook-lift",
+    "rating": 1300,
+    "term": {
+      "en": "Rook lift",
+      "fr": "Montée de tour"
+    },
+    "definition": {
+      "en": "It leaves the back rank for the third or fourth, then slides across to join the attack.",
+      "fr": "Elle quitte la première rangée pour la troisième, puis glisse de côté pour rejoindre l'attaque."
+    },
+    "example": {
+      "fen": "r4rk1/pppq1ppp/3p4/8/8/4R3/PPPQ1PPP/R5K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["e3", "g3", "h3"]
+    },
+    "distractorIds": ["castling", "seventh-rank", "luft"]
+  },
+  {
+    "id": "luft",
+    "rating": 1000,
+    "term": {
+      "en": "Luft",
+      "fr": "Case de fuite"
+    },
+    "definition": {
+      "en": "A small hole made for the king, often with the h-pawn, to avoid a back-rank mate.",
+      "fr": "Un petit trou d'air pour le roi, souvent avec le pion h, contre le mat du couloir."
+    },
+    "example": {
+      "fen": "3r2k1/5ppp/8/8/8/7P/5PP1/2R3K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["h3", "h2", "g1"]
+    },
+    "distractorIds": ["weak-square", "castling", "clearance"]
+  },
+  {
+    "id": "development",
+    "rating": 800,
+    "term": {
+      "en": "Development",
+      "fr": "Développement"
+    },
+    "definition": {
+      "en": "Bringing your pieces out from their starting squares and into play.",
+      "fr": "Sortir tes pièces de leurs cases de départ pour les mettre en jeu."
+    },
+    "example": {
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "orientation": "white",
+      "highlight": ["c4", "f3"]
+    },
+    "distractorIds": ["centralisation", "space", "fianchetto"]
+  },
+  {
+    "id": "centralisation",
+    "rating": 1000,
+    "term": {
+      "en": "Centralisation",
+      "fr": "Centralisation"
+    },
+    "definition": {
+      "en": "Placing a piece on or near d4, d5, e4, e5, where it controls the most squares.",
+      "fr": "Placer une pièce sur ou près de d4, d5, e4, e5, là où elle contrôle le plus de cases."
+    },
+    "example": {
+      "fen": "6k1/5ppp/8/8/4N3/8/5PPP/6K1 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["e4", "c5", "d6", "f6", "g5", "c3", "d2"]
+    },
+    "distractorIds": ["development", "fianchetto", "rook-lift"]
+  },
+  {
+    "id": "simplification",
+    "rating": 1100,
+    "term": {
+      "en": "Simplification",
+      "fr": "Simplification"
+    },
+    "definition": {
+      "en": "Trading pieces to reach an easier position, often when you are ahead.",
+      "fr": "Échanger des pièces pour arriver à une position plus facile, souvent quand on est devant."
+    },
+    "example": null,
+    "distractorIds": ["sacrifice", "combination", "transposition"]
+  },
+  {
+    "id": "castling",
+    "rating": 800,
+    "term": {
+      "en": "Castling",
+      "fr": "Roque"
+    },
+    "definition": {
+      "en": "King and rook move together in one turn, to shelter one and wake the other.",
+      "fr": "Roi et tour bougent dans le même coup, pour abriter l'un et réveiller l'autre."
+    },
+    "example": {
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 6 5",
+      "orientation": "white",
+      "highlight": ["e1", "h1", "g1"]
+    },
+    "distractorIds": ["luft", "fianchetto", "rook-lift"]
+  },
+  {
+    "id": "plan",
+    "rating": 1000,
+    "term": {
+      "en": "Plan",
+      "fr": "Plan"
+    },
+    "definition": {
+      "en": "A goal for the next moves, drawn from the pawns and the pieces, not from one threat.",
+      "fr": "Un but pour les prochains coups, tiré des pions et des pièces, pas d'une seule menace."
+    },
+    "example": null,
+    "distractorIds": ["combination", "repertoire", "candidate-move"]
+  },
+  {
+    "id": "candidate-move",
+    "rating": 1200,
+    "term": {
+      "en": "Candidate move",
+      "fr": "Coup candidat"
+    },
+    "definition": {
+      "en": "One of the few options worth comparing before you calculate and decide.",
+      "fr": "Une des quelques options qui méritent d'être comparées avant de calculer et de décider."
+    },
+    "example": null,
+    "distractorIds": ["main-line", "premove", "novelty"]
+  },
+  {
+    "id": "opposition",
+    "rating": 1000,
+    "term": {
+      "en": "Opposition",
+      "fr": "Opposition"
+    },
+    "definition": {
+      "en": "Kings face each other with one square between them, and the one to move must give way.",
+      "fr": "Les rois se font face avec une case entre eux, et celui qui doit jouer cède le passage."
+    },
+    "example": {
+      "fen": "8/8/3k4/8/3K4/4P3/8/8 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["d4", "d6"]
+    },
+    "distractorIds": ["triangulation", "outflanking", "stalemate"]
+  },
+  {
+    "id": "key-squares",
+    "rating": 1300,
+    "term": {
+      "en": "Key squares",
+      "fr": "Cases clés"
+    },
+    "definition": {
+      "en": "If your king reaches one of them, the pawn promotes whatever the defender does.",
+      "fr": "Si ton roi en atteint une, le pion va à dame quoi que fasse le défenseur."
+    },
+    "example": {
+      "fen": "8/4k3/8/8/8/8/4P3/4K3 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d4", "e4", "f4"]
+    },
+    "distractorIds": ["weak-square", "outpost", "square-of-the-pawn"]
+  },
+  {
+    "id": "square-of-the-pawn",
+    "rating": 1000,
+    "term": {
+      "en": "Square of the pawn",
+      "fr": "Carré du pion"
+    },
+    "definition": {
+      "en": "The zone the defending king must enter in time to catch a runner on its way to promotion.",
+      "fr": "La zone où le roi défenseur doit entrer à temps pour rattraper un coureur avant la promotion."
+    },
+    "example": {
+      "fen": "8/8/8/8/P4k2/8/8/K7 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["a4", "e4", "e8", "a8"]
+    },
+    "distractorIds": ["key-squares", "blockade", "opposition"]
+  },
+  {
+    "id": "outflanking",
+    "rating": 1500,
+    "term": {
+      "en": "Outflanking",
+      "fr": "Débordement"
+    },
+    "definition": {
+      "en": "The king gives up facing its rival and walks past it on the other side.",
+      "fr": "Le roi renonce à faire face à son rival et le contourne par l'autre côté."
+    },
+    "example": {
+      "fen": "8/1k6/8/3K4/2P5/8/8/8 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d5", "d6", "b7"]
+    },
+    "distractorIds": ["opposition", "triangulation", "cutting-off"]
+  },
+  {
+    "id": "triangulation",
+    "rating": 1500,
+    "term": {
+      "en": "Triangulation",
+      "fr": "Triangulation"
+    },
+    "definition": {
+      "en": "The king takes two moves to reach a square it could reach in one, to pass the turn.",
+      "fr": "Le roi met deux coups pour aller là où un seul suffit, afin de rendre le trait à l'autre."
+    },
+    "example": null,
+    "distractorIds": ["outflanking", "opposition", "threefold-repetition"]
+  },
+  {
+    "id": "lucena",
+    "rating": 1400,
+    "term": {
+      "en": "Lucena position",
+      "fr": "Position de Lucena"
+    },
+    "definition": {
+      "en": "Rook ending: the king is in front of its pawn on the seventh, and it wins by building a bridge.",
+      "fr": "Finale de tours : le roi est devant son pion en septième, et on gagne en construisant un pont."
+    },
+    "example": {
+      "fen": "1K6/1P2k3/8/8/8/8/r7/3R4 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["b8", "b7", "d4"]
+    },
+    "distractorIds": ["philidor", "fortress", "cutting-off"]
+  },
+  {
+    "id": "philidor",
+    "rating": 1400,
+    "term": {
+      "en": "Philidor position",
+      "fr": "Position de Philidor"
+    },
+    "definition": {
+      "en": "Rook ending: the defender holds the third rank, then checks from behind once the pawn moves up.",
+      "fr": "Finale de tours : on défend sur la troisième rangée, puis échecs de loin quand le pion avance."
+    },
+    "example": {
+      "fen": "4k3/7R/r7/3KP3/8/8/8/8 w - - 0 1",
+      "orientation": "black",
+      "highlight": ["a6", "e8", "e5"]
+    },
+    "distractorIds": ["lucena", "cutting-off", "triangulation"]
+  },
+  {
+    "id": "cutting-off",
+    "rating": 1300,
+    "term": {
+      "en": "Cutting off the king",
+      "fr": "Coupure du roi"
+    },
+    "definition": {
+      "en": "A rook controls a whole file or rank that the enemy piece cannot cross.",
+      "fr": "Une tour contrôle toute une colonne ou une rangée que la pièce adverse ne peut pas franchir."
+    },
+    "example": {
+      "fen": "7K/8/2k5/1p4R1/8/8/8/8 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["g5", "c6"]
+    },
+    "distractorIds": ["blockade", "opposition", "open-file"]
+  },
+  {
+    "id": "promotion",
+    "rating": 800,
+    "term": {
+      "en": "Promotion",
+      "fr": "Promotion"
+    },
+    "definition": {
+      "en": "A pawn reaches the last rank and becomes a queen, rook, bishop or knight.",
+      "fr": "Un pion atteint la dernière rangée et devient dame, tour, fou ou cavalier."
+    },
+    "example": {
+      "fen": "8/3P1k2/8/8/8/8/5K2/8 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d7", "d8"]
+    },
+    "distractorIds": ["en-passant", "underpromotion", "passed-pawn"]
+  },
+  {
+    "id": "underpromotion",
+    "rating": 1300,
+    "term": {
+      "en": "Underpromotion",
+      "fr": "Sous-promotion"
+    },
+    "definition": {
+      "en": "On the last rank, you choose a rook, bishop or knight instead of a queen.",
+      "fr": "Sur la dernière rangée, on choisit une tour, un fou ou un cavalier au lieu d'une dame."
+    },
+    "example": {
+      "fen": "8/k1P5/2K5/8/8/8/8/8 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["c7", "c8", "a7"]
+    },
+    "distractorIds": ["promotion", "desperado", "stalemate"]
+  },
+  {
+    "id": "fortress",
+    "rating": 1500,
+    "term": {
+      "en": "Fortress",
+      "fr": "Forteresse"
+    },
+    "definition": {
+      "en": "The weaker side sets up a position that the stronger side cannot break into.",
+      "fr": "Le camp le plus faible construit une position où l'autre ne peut pas entrer."
+    },
+    "example": {
+      "fen": "3k4/8/3bPK2/3P4/2B5/8/8/8 w - - 0 1",
+      "orientation": "black",
+      "highlight": ["d6", "d8"]
+    },
+    "distractorIds": ["blockade", "prophylaxis", "castling"]
+  },
+  {
+    "id": "wrong-bishop",
+    "rating": 1300,
+    "term": {
+      "en": "Wrong bishop",
+      "fr": "Fou de la mauvaise couleur"
+    },
+    "definition": {
+      "en": "With a rook pawn, it does not control the promotion corner, so the ending is a draw.",
+      "fr": "Avec un pion de bord, il ne contrôle pas le coin de promotion, et la finale est nulle."
+    },
+    "example": {
+      "fen": "6k1/8/6KP/8/8/8/8/5B2 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["f1", "h6", "h8"]
+    },
+    "distractorIds": ["bad-bishop", "opposite-bishops", "trapped-piece"]
+  },
+  {
+    "id": "stalemate",
+    "rating": 800,
+    "term": {
+      "en": "Stalemate",
+      "fr": "Pat"
+    },
+    "definition": {
+      "en": "The player to move is not in check but has no legal move. The game is a draw.",
+      "fr": "Le joueur au trait n'est pas en échec mais n'a aucun coup légal. La partie est nulle."
+    },
+    "example": {
+      "fen": "7k/5Q2/8/6K1/8/8/8/8 b - - 0 1",
+      "orientation": "white",
+      "highlight": ["h8", "f7"]
+    },
+    "distractorIds": ["zugzwang", "perpetual-check", "insufficient-material"]
+  },
+  {
+    "id": "insufficient-material",
+    "rating": 900,
+    "term": {
+      "en": "Insufficient material",
+      "fr": "Matériel insuffisant"
+    },
+    "definition": {
+      "en": "Neither side has enough pieces left to ever give mate. The game is a draw.",
+      "fr": "Aucun camp n'a encore assez de pièces pour pouvoir mater. La partie est nulle."
+    },
+    "example": {
+      "fen": "8/8/4k3/8/8/3BK3/8/8 w - - 0 1",
+      "orientation": "white",
+      "highlight": ["d3"]
+    },
+    "distractorIds": ["stalemate", "fifty-move-rule", "fortress"]
+  },
+  {
+    "id": "en-passant",
+    "rating": 800,
+    "term": {
+      "en": "En passant",
+      "fr": "Prise en passant"
+    },
+    "definition": {
+      "en": "A pawn that just advanced two squares is captured as if it had moved only one.",
+      "fr": "Un pion qui vient d'avancer de deux cases est capturé comme s'il n'en avait fait qu'une."
+    },
+    "example": {
+      "fen": "rnbqkbnr/1pp1pppp/p7/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3",
+      "orientation": "white",
+      "highlight": ["e5", "d5", "d6"]
+    },
+    "distractorIds": ["promotion", "touch-move", "pawn-break"]
+  },
+  {
+    "id": "threefold-repetition",
+    "rating": 900,
+    "term": {
+      "en": "Threefold repetition",
+      "fr": "Triple répétition"
+    },
+    "definition": {
+      "en": "Same position, same player to move, for the third time: a draw can be claimed.",
+      "fr": "Même position, même joueur au trait, pour la troisième fois : on peut demander la nulle."
+    },
+    "example": null,
+    "distractorIds": ["fifty-move-rule", "stalemate", "perpetual-check"]
+  },
+  {
+    "id": "fifty-move-rule",
+    "rating": 1000,
+    "term": {
+      "en": "Fifty-move rule",
+      "fr": "Règle des cinquante coups"
+    },
+    "definition": {
+      "en": "A draw can be claimed after a long stretch with no capture and no pawn advance.",
+      "fr": "On peut demander la nulle après une longue série sans prise et sans avance de pion."
+    },
+    "example": null,
+    "distractorIds": ["threefold-repetition", "time-control", "insufficient-material"]
+  },
+  {
+    "id": "flag-fall",
+    "rating": 800,
+    "term": {
+      "en": "Flag fall",
+      "fr": "Chute du drapeau"
+    },
+    "definition": {
+      "en": "A player has no time left on the clock, and usually loses the game.",
+      "fr": "Un joueur n'a plus de temps à la pendule, et perd en général la partie."
+    },
+    "example": null,
+    "distractorIds": ["time-trouble", "increment", "resignation"]
+  },
+  {
+    "id": "increment",
+    "rating": 800,
+    "term": {
+      "en": "Increment",
+      "fr": "Incrément"
+    },
+    "definition": {
+      "en": "The seconds added to your clock after each move you play.",
+      "fr": "Les secondes ajoutées à ta pendule après chacun de tes coups."
+    },
+    "example": null,
+    "distractorIds": ["tempo", "time-control", "premove"]
+  },
+  {
+    "id": "time-control",
+    "rating": 800,
+    "term": {
+      "en": "Time control",
+      "fr": "Cadence"
+    },
+    "definition": {
+      "en": "How long each player gets for the game, for instance ten minutes plus five seconds a move.",
+      "fr": "La durée donnée à chacun pour la partie, par exemple dix minutes plus cinq secondes par coup."
+    },
+    "example": null,
+    "distractorIds": ["increment", "fifty-move-rule", "time-trouble"]
+  },
+  {
+    "id": "time-trouble",
+    "rating": 1000,
+    "term": {
+      "en": "Time trouble",
+      "fr": "Zeitnot"
+    },
+    "definition": {
+      "en": "Having only seconds left while many moves remain to be played.",
+      "fr": "N'avoir plus que quelques secondes alors qu'il reste beaucoup de coups à jouer."
+    },
+    "example": null,
+    "distractorIds": ["flag-fall", "zugzwang", "increment"]
+  },
+  {
+    "id": "jadoube",
+    "rating": 1000,
+    "term": {
+      "en": "J'adoube",
+      "fr": "J'adoube"
+    },
+    "definition": {
+      "en": "What you say before straightening a piece on its square without having to play it.",
+      "fr": "Ce que tu dis avant de recentrer une pièce sur sa case, sans être obligé de la jouer."
+    },
+    "example": null,
+    "distractorIds": ["touch-move", "draw-offer", "resignation"]
+  },
+  {
+    "id": "touch-move",
+    "rating": 900,
+    "term": {
+      "en": "Touch-move",
+      "fr": "Pièce touchée, pièce jouée"
+    },
+    "definition": {
+      "en": "Over the board, if your hand lands on one of your men, you must play it if you can.",
+      "fr": "Sur un vrai échiquier, si ta main se pose sur l'une des tiennes, tu dois la bouger si possible."
+    },
+    "example": null,
+    "distractorIds": ["jadoube", "en-passant", "side-to-move"]
+  },
+  {
+    "id": "draw-offer",
+    "rating": 800,
+    "term": {
+      "en": "Draw offer",
+      "fr": "Proposition de nulle"
+    },
+    "definition": {
+      "en": "You suggest ending the game with half a point each. The opponent may refuse.",
+      "fr": "Tu suggères d'arrêter la partie avec un demi-point chacun. L'adversaire peut refuser."
+    },
+    "example": null,
+    "distractorIds": ["resignation", "stalemate", "threefold-repetition"]
+  },
+  {
+    "id": "resignation",
+    "rating": 800,
+    "term": {
+      "en": "Resignation",
+      "fr": "Abandon"
+    },
+    "definition": {
+      "en": "You admit defeat and end the game without waiting for mate.",
+      "fr": "Tu reconnais ta défaite et arrêtes la partie sans attendre le mat."
+    },
+    "example": null,
+    "distractorIds": ["draw-offer", "flag-fall", "blunder"]
+  },
+  {
+    "id": "blunder",
+    "rating": 800,
+    "term": {
+      "en": "Blunder",
+      "fr": "Gaffe"
+    },
+    "definition": {
+      "en": "A very bad move that throws away the game, a piece or a winning position.",
+      "fr": "Un très mauvais coup qui jette la partie, une pièce ou une position gagnante."
+    },
+    "example": null,
+    "distractorIds": ["inaccuracy", "sacrifice", "trap"]
+  },
+  {
+    "id": "inaccuracy",
+    "rating": 900,
+    "term": {
+      "en": "Inaccuracy",
+      "fr": "Imprécision"
+    },
+    "definition": {
+      "en": "A slightly weaker move than the best one. It costs a little, not the game.",
+      "fr": "Un coup un peu moins bon que le meilleur. Il coûte un peu, pas la partie."
+    },
+    "example": null,
+    "distractorIds": ["blunder", "quiet-move", "novelty"]
+  },
+  {
+    "id": "gambit",
+    "rating": 800,
+    "term": {
+      "en": "Gambit",
+      "fr": "Gambit"
+    },
+    "definition": {
+      "en": "An opening where a pawn is offered for quick piece play.",
+      "fr": "Une ouverture où l'on offre un pion pour jouer vite avec ses pièces."
+    },
+    "example": {
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4PP2/8/PPPP2PP/RNBQKBNR b KQkq - 0 2",
+      "orientation": "white",
+      "highlight": ["f4", "e5"]
+    },
+    "distractorIds": ["trap", "compensation", "novelty"]
+  },
+  {
+    "id": "trap",
+    "rating": 800,
+    "term": {
+      "en": "Trap",
+      "fr": "Piège"
+    },
+    "definition": {
+      "en": "You leave something tempting. If the opponent takes it, he is punished.",
+      "fr": "Tu laisses quelque chose de tentant. Si l'adversaire le prend, il est puni."
+    },
+    "example": null,
+    "distractorIds": ["gambit", "blunder", "zwischenzug"]
+  },
+  {
+    "id": "transposition",
+    "rating": 1100,
+    "term": {
+      "en": "Transposition",
+      "fr": "Interversion"
+    },
+    "definition": {
+      "en": "Other move order, same position in the end.",
+      "fr": "L'ordre des coups change, mais on arrive à la même position."
+    },
+    "example": null,
+    "distractorIds": ["threefold-repetition", "novelty", "simplification"]
+  },
+  {
+    "id": "repertoire",
+    "rating": 900,
+    "term": {
+      "en": "Repertoire",
+      "fr": "Répertoire"
+    },
+    "definition": {
+      "en": "The set of openings a player has chosen and prepared.",
+      "fr": "L'ensemble des ouvertures qu'un joueur a choisies et préparées."
+    },
+    "example": null,
+    "distractorIds": ["theory", "plan", "main-line"]
+  },
+  {
+    "id": "theory",
+    "rating": 900,
+    "term": {
+      "en": "Theory",
+      "fr": "Théorie"
+    },
+    "definition": {
+      "en": "The opening moves already known, studied and written down by others.",
+      "fr": "Les coups d'ouverture déjà connus, étudiés et publiés par d'autres."
+    },
+    "example": null,
+    "distractorIds": ["repertoire", "novelty", "plan"]
+  },
+  {
+    "id": "main-line",
+    "rating": 900,
+    "term": {
+      "en": "Main line",
+      "fr": "Variante principale"
+    },
+    "definition": {
+      "en": "The sequence most often played and seen as best for both sides in an opening.",
+      "fr": "La suite la plus jouée dans une ouverture, jugée la meilleure pour les deux camps."
+    },
+    "example": null,
+    "distractorIds": ["transposition", "novelty", "combination"]
+  },
+  {
+    "id": "novelty",
+    "rating": 1200,
+    "term": {
+      "en": "Novelty",
+      "fr": "Nouveauté"
+    },
+    "definition": {
+      "en": "An opening move nobody had played before in a known position.",
+      "fr": "Un coup d'ouverture que personne n'avait encore joué dans une position connue."
+    },
+    "example": null,
+    "distractorIds": ["transposition", "inaccuracy", "main-line"]
+  },
+  {
+    "id": "premove",
+    "rating": 800,
+    "term": {
+      "en": "Premove",
+      "fr": "Premove"
+    },
+    "definition": {
+      "en": "Online, a move entered during the opponent's turn and played at once when yours comes.",
+      "fr": "En ligne, un coup saisi pendant le tour de l'adversaire et joué dès que vient le tien."
+    },
+    "example": null,
+    "distractorIds": ["increment", "quiet-move", "candidate-move"]
+  }
+]
