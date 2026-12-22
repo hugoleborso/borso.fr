@@ -55,7 +55,7 @@ A *board screen* shows a board he plays or reads on: a training question and its
 
 ### The other screens
 
-18. The coach and the train screens do not scroll at 375×667 with the 20 px inset, with three missions, a flame at risk and the longest sentence of the coach. *C'est parti !* is wholly visible.
+18. The coach and the train screens do not scroll at 375×667 with the 20 px inset, with three missions, a flame at risk and the longest sentence of the coach. *C'est parti !* is wholly visible. A band that warns him, such as a paused sync, is wholly readable and does not change that.
 19. The lists (games, decks, lines of a deck, progress, credits, settings) scroll, because they show nothing else.
 
 ### The words
