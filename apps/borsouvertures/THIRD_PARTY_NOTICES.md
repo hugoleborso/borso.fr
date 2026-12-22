@@ -37,3 +37,7 @@ The application runs the engine as a separate program and exchanges UCI text lin
 ## Wikipedia
 
 The ideas in `content/decks/albin-countergambit/ideas.en.md` and `ideas.fr.md` take facts from the English Wikipedia article "Albin Countergambit" (https://en.wikipedia.org/wiki/Albin_Countergambit), distributed under the Creative Commons Attribution-ShareAlike 4.0 licence. The sentences are written for this application. A deck whose ideas file carries a `source: wikipedia` front matter shows the credit and the link under each of its ideas.
+
+## Font Awesome Free
+
+The pawn in the logo (`site/public/favicon.svg`, the icon PNG files beside it and `site/src/components/atoms/BrandMark.tsx`) is the `chess-pawn` icon of Font Awesome Free 6.7.2 (https://fontawesome.com/icons/chess-pawn), Copyright 2024 Fonticons, Inc., distributed under the Creative Commons Attribution 4.0 licence (https://creativecommons.org/licenses/by/4.0/, https://fontawesome.com/license/free). It was changed: scaled, recoloured, the gap above its foot closed, and set in a doorway drawn with plain shapes.

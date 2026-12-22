@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BrandMark } from '@/components/atoms/BrandMark';
 import { Button } from '@/components/atoms/Button';
 import { Modal } from '@/components/atoms/Modal';
 import { AccountLink } from '@/components/molecules/AccountLink';
@@ -45,7 +46,7 @@ export function TopBar() {
     <>
       <header className="flex items-center justify-between gap-3 h-12">
         <h1 className="flex items-center gap-2 text-lg font-bold tracking-[-0.02em]">
-          <span aria-hidden="true" className="size-3 bg-accent" />
+          <BrandMark />
           {t('top-bar.brand')}
         </h1>
         <IconButton

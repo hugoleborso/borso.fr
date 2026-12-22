@@ -142,7 +142,7 @@ The strategy is restrained neutrals with colour that only carries meaning. Every
 ### Primary
 
 - **Ink** (`ink`, `primary`): text, rules and the filled primary button. It flips to near-white in dark mode, so the primary button is always the strongest object on screen.
-- **Poster red** (`accent`): the current tab marker, the focus ring, the brand square and link underlines. Never a fill for a control.
+- **Poster red** (`accent`): the current tab marker, the focus ring, the ground of the logo and link underlines. Never a fill for a control.
 
 ### Tertiary
 
@@ -188,6 +188,16 @@ Flat. No shadow, no blur, no gradient. Depth comes from the 2 px ink rule that o
 ## Shapes
 
 Squares. The board has square corners. Controls have a 6 px radius, the settings sheet 12 px at its top corners. Secondary buttons, the select and the sign-in field carry a 1.5 px ink border. The segmented control and the side toggle have no border: they sit on a surface track, and the selected segment is an ink fill.
+
+## Logo
+
+A pawn stands in a door that opens in a red board square. An opening starts a chess game, and it is also a way in.
+
+- **Drawing.** Four flat shapes on a 64-unit square: the poster-red ground, the lit doorway, the door leaf swung out to the right, and the pawn. The ground is a square with square corners, and the phone rounds the installed icon. The pawn is Font Awesome Free's `chess-pawn` (CC BY 4.0) with the gap above its foot closed, because that gap blurs at 16 px.
+- **In the app.** `BrandMark`, 28 px in the top bar, before the name. The ground is `accent`, the doorway `page`, the leaf and the pawn `ink`, so dark mode turns it into a light pawn in a dark doorway.
+- **Outside the app.** `favicon.svg` and the installed icons keep the light colours in both schemes. The red ground separates the mark from a light or a dark tab.
+- **Maskable icon.** The same drawing at 66% on a full red ground, so the whole mark stays inside the central circle of 80% that Android keeps.
+- Don't round, outline, tilt or recolour the mark, and don't set it on a second coloured tile.
 
 ## Components
 
@@ -246,7 +256,7 @@ The operator plays on Chess.com every day and asked for the board to behave like
 
 ### Settings sheet
 
-The gear in the top bar opens a bottom sheet (`Modal`) holding the board theme, the language, the Stockfish strength, the evaluation bar and the move sound switches, Credits and the account. The top bar is 48 px and holds only the name and that button. The sign-in link stays in the sheet (operator delegation, 2026-11-13). When the API answers 401, a signal band under the top bar says the session expired, and its *Sign in* button opens the sheet on the sign-in form. This band and the sync-paused band show only on the screens that draw no board (Today, Opening decks, Stats, Credits), so a board screen keeps its fit at 375 × 812.
+The gear in the top bar opens a bottom sheet (`Modal`) holding the board theme, the language, the Stockfish strength, the evaluation bar and the move sound switches, Credits and the account. The top bar is 48 px and holds only the logo, the name and that button. The sign-in link stays in the sheet (operator delegation, 2026-11-13). When the API answers 401, a signal band under the top bar says the session expired, and its *Sign in* button opens the sheet on the sign-in form. This band and the sync-paused band show only on the screens that draw no board (Today, Opening decks, Stats, Credits), so a board screen keeps its fit at 375 × 812.
 
 ### Source credits
 
