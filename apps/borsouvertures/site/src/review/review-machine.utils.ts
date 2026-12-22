@@ -285,25 +285,17 @@ export function listAnswerMoves(snapshot: ReviewSnapshot): string[] {
   return snapshot.current.steps.slice(-1).map((step) => step.moveUci);
 }
 
-export function isIdeaShown(snapshot: ReviewSnapshot): boolean {
-  return snapshot.phase === 'answered' && snapshot.current?.card.kind === 'move';
+export function isIdeaShown({ phase, current }: ReviewSnapshot): boolean {
+  if (phase !== 'answered' || current === null) return false;
+  return current.card.kind === 'move' || current.idea !== null;
 }
 
-export interface NameChoice {
-  openingName: string;
-  isRightName: boolean;
-  isLocked: boolean;
+export function isAnswerShown(status: ReviewStatus): boolean {
+  return status === 'recalled' || status === 'missed';
 }
 
-export function listNameChoices(reviewCard: ReviewCard, status: ReviewStatus): NameChoice[] {
-  const { card } = reviewCard;
-  if (card.kind !== 'name') return [];
-  const isLocked = status === 'recalled' || status === 'missed';
-  return card.choices.map((openingName) => ({
-    openingName,
-    isRightName: isLocked && openingName === card.openingName,
-    isLocked,
-  }));
+export function listNameChoices({ card }: ReviewCard): readonly string[] {
+  return card.kind === 'name' ? card.choices : [];
 }
 
 export function selectOpeningName(reviewCard: ReviewCard): string {

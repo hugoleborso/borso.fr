@@ -1,7 +1,6 @@
-import type { BlunderCost } from '@/games/blunder-cards.core';
 import type { ImportAction, ImportMessage } from '@/games/game-import-view.core';
 import type { AnalysisOfferKind, GameReviewKind, TimeClassFilter } from '@/games/game-list.core';
-import type { BlunderStanding, GamePageState } from '@/games/game-page.core';
+import type { GamePageState } from '@/games/game-page.core';
 import type { GameOutcome, GameSite, TimeClass } from '@/games/played-game.types';
 
 export const SITE_KEY_BY_SITE = {
@@ -63,27 +62,12 @@ export const OFFER_KEY_BY_KIND = {
   more: 'games.analysis.offer.more',
 } as const satisfies Record<AnalysisOfferKind, string>;
 
+// @FollowsBlueprint core-label-key
 export const PAGE_STATE_KEY_BY_STATE = {
   'not-analysed': 'games.page.state.not-analysed',
   'next-in-line': 'games.page.state.next-in-line',
   running: 'games.page.state.running',
   failed: 'games.page.state.failed',
   'nothing-to-replay': 'games.page.state.nothing-to-replay',
-  'to-replay': 'games.page.arrows',
-} as const satisfies Record<GamePageState, string>;
-
-export const COST_KEY_BY_COST = {
-  'win-to-smaller-win': 'games.page.cost.win-to-smaller-win',
-  'win-to-even': 'games.page.cost.win-to-even',
-  'win-to-loss': 'games.page.cost.win-to-loss',
-  'even-to-worse': 'games.page.cost.even-to-worse',
-  'even-to-loss': 'games.page.cost.even-to-loss',
-  'worse-to-loss': 'games.page.cost.worse-to-loss',
-} as const satisfies Record<BlunderCost, string>;
-
-// @FollowsBlueprint core-label-key
-export const STANDING_KEY_BY_STANDING = {
-  'to-replay': 'games.page.standing.to-replay',
-  replayed: 'games.page.standing.replayed',
-  hurried: 'games.page.standing.hurried',
-} as const satisfies Record<BlunderStanding, string>;
+  'to-replay': null,
+} as const satisfies Record<GamePageState, string | null>;

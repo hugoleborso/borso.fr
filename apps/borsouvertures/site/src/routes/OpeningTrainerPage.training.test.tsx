@@ -9,6 +9,7 @@ import { readReviewLog } from '@/review/review-log.store';
 import type { TrainingCard, TrainingSource } from '@/training/training-card.types';
 import {
   buildChoiceStep,
+  buildMovesStep,
   buildSquaresStep,
   buildTrainingCard,
   say,
@@ -82,7 +83,14 @@ async function openSkill(name: string): Promise<void> {
 
 // @FollowsBlueprint test-component-render
 describe('training a skill, one visit from the first load', () => {
+  // @FollowsBlueprint test-jsdom-gap-stub
   beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.open = false;
+    };
     window.localStorage.clear();
     stubDecksFetch(buildExampleDocument());
     vi.stubGlobal('indexedDB', new IDBFactory());
@@ -134,6 +142,9 @@ describe('training a skill, one visit from the first load', () => {
     expect(verdict.textContent).toContain('Not this time');
     expect(verdict.textContent).toContain('Attack');
     expect(verdict.textContent).toContain('One piece, two targets.');
+    expect(verdict.closest('[data-board-stage-panel]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Trade' }).closest('[inert]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Read all' })).toBeNull();
     expect(readReviewLog().events.map((event) => [event.cardId, event.outcome])).toEqual([
       ['word:fork', 'missed'],
     ]);
@@ -147,6 +158,34 @@ describe('training a skill, one visit from the first load', () => {
     expect(readReviewLog().events).toHaveLength(1);
     await pressButton('Done');
     expect(screen.getByRole('heading', { name: 'Train' })).toBeTruthy();
+  });
+
+  it('opens the whole explanation and its source in a sheet', async () => {
+    serve([{ ...FORK_CARD, skill: 'strategy', sourceUrl: 'https://lichess.org/training/0000D' }]);
+    await openSkill('Strategy');
+    await userEvent.click(await screen.findByRole('button', { name: 'Trade' }));
+    expect(screen.queryByRole('link', { name: 'See the source' })).toBeNull();
+    await pressButton('Read all');
+    const sheet = within(screen.getByRole('dialog', { name: 'Attack' }));
+    expect(sheet.getByText('One piece, two targets.')).toBeTruthy();
+    expect(sheet.getByRole('link', { name: 'See the source' }).getAttribute('href')).toBe(
+      'https://lichess.org/training/0000D',
+    );
+    await pressButton('Close the explanation');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('says only whose turn it is above a problem, and speaks a whole sentence', async () => {
+    serve([
+      buildTrainingCard('problem', {
+        cardId: 'tactic:one',
+        skill: 'tactics',
+        steps: [{ ...buildMovesStep(), prompt: null }],
+      }),
+    ]);
+    await openSkill('Problems');
+    expect((await screen.findByText('White to move')).getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByText('White to play. Find the best move.').className).toBe('sr-only');
   });
 
   it('asks for a square on a board without pieces, and pays its points', async () => {

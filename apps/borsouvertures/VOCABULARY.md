@@ -59,6 +59,12 @@ Lives in: `site/src/games/blunder.core.ts`, with its cards in `site/src/games/bl
 
 Not to be confused with: a missed card, which is an answer in training. A blunder was played in a game.
 
+## Board stage
+
+The layout of every screen that shows a board: a header, the board and a panel, exactly as high as the screen.
+
+Lives in: `site/src/components/atoms/BoardStage.tsx`
+
 ## Board theme
 
 The palette the board is drawn with. `veillee`, the default, reads the tokens of

@@ -11,8 +11,8 @@ interface ComboBadgeProps {
 }
 
 const BADGE_CLASS =
-  'inline-flex items-center gap-1.5 shrink-0 h-9.5 px-(--pad-combo) rotate-(--tilt-combo) rounded-combo ' +
-  'border-(length:--border-card) border-outline shadow-combo leading-none tabular-nums';
+  'inline-flex items-center gap-1.5 shrink-0 h-9.5 px-(--pad-combo) rounded-combo ' +
+  'shadow-combo leading-none tabular-nums';
 
 const COUNT_CLASS = DISPLAY_CLASS + ' text-combo';
 

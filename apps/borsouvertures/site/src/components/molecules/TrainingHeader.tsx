@@ -24,7 +24,7 @@ export function TrainingHeader({ face, snapshot, onLeave }: TrainingHeaderProps)
   const total = snapshot.cardCount;
   const skill = t(face.nameKey);
   return (
-    <header className="flex items-center gap-2.5 h-13 -ml-3">
+    <header className="flex items-center gap-2.5 w-full pl-1 pr-4 landscape:px-0">
       <h2 className="sr-only">{t('training.progress', { skill, position, total })}</h2>
       <IconButton label={t('training.leave')} icon="close" onActivate={onLeave} />
       <TrainingProgress marks={listProgressMarks(snapshot)} />

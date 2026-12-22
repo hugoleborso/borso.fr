@@ -5,6 +5,7 @@ import { ExternalLink } from '@/components/atoms/ExternalLink';
 import { Modal } from '@/components/atoms/Modal';
 import type { Idea, IdeaSource } from '@/decks/deck.utils';
 import { selectIdeaText } from '@/decks/idea.utils';
+import { useIsTextClipped } from '@/lib/clipped-text.hook';
 
 interface IdeaPanelProps {
   idea: Idea | null;
@@ -16,61 +17,45 @@ const TITLE_KEY_BY_SOURCE = {
   written: 'review.idea.title',
 } as const satisfies Record<IdeaSource | 'written', string>;
 
-const IDEA_TEXT_CLASS = 'max-w-[65ch] text-[1.0625rem] leading-relaxed whitespace-pre-line';
-
-const IDEA_PREVIEW_CLASS =
-  'max-w-[65ch] text-[1.0625rem] leading-relaxed whitespace-pre-line line-clamp-3 roomy:line-clamp-none';
-
-type IdeaCreditLength = 'short' | 'full';
-
-const CREDIT_KEY_BY_LENGTH = {
-  short: 'review.idea.wikipedia-credit-short',
-  full: 'review.idea.wikipedia-credit',
-} as const satisfies Record<IdeaCreditLength, string>;
-
-interface IdeaCreditProps {
-  sourceUrl: string | undefined;
-  length: IdeaCreditLength;
-}
-
-function IdeaCredit({ sourceUrl, length }: IdeaCreditProps) {
-  const { t } = useTranslation();
-  if (sourceUrl === undefined) return null;
-  return <ExternalLink href={sourceUrl} label={t(CREDIT_KEY_BY_LENGTH[length])} />;
-}
-
-// @FollowsBlueprint molecule-presentational
+// @FollowsBlueprint molecule-local-state
 export function IdeaPanel({ idea }: IdeaPanelProps) {
   const { t, i18n } = useTranslation();
+  const [shownText, setShownText] = useState<HTMLElement | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const isClipped = useIsTextClipped(shownText);
   const text = idea === null ? t('review.idea.missing') : selectIdeaText(idea, i18n.language);
   const sourceUrl = idea?.sourceUrl;
+  const hasMoreToRead = isClipped || sourceUrl !== undefined;
   const title = t(TITLE_KEY_BY_SOURCE[idea?.source ?? 'written']);
   return (
-    <section className="flex flex-col gap-1.5" aria-label={title}>
+    <section className="flex flex-col gap-1" aria-label={title}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold uppercase tracking-[0.06em] text-ink-muted">{title}</h3>
-        <div className="flex items-center gap-2 -my-3.5 roomy:hidden">
-          <IdeaCredit sourceUrl={sourceUrl} length="short" />
-          <Button
-            label={t('review.idea.read-all')}
-            variant="quiet"
-            onActivate={() => setIsSheetOpen(true)}
-          />
-        </div>
+        {hasMoreToRead ? (
+          <div className="-my-3.5 -mr-2">
+            <Button
+              label={t('review.idea.read-all')}
+              variant="quiet"
+              onActivate={() => setIsSheetOpen(true)}
+            />
+          </div>
+        ) : null}
       </div>
-      <p className={IDEA_PREVIEW_CLASS}>{text}</p>
-      <div className="hidden roomy:block">
-        <IdeaCredit sourceUrl={sourceUrl} length="full" />
-      </div>
+      <p ref={setShownText} className="text-base leading-snug line-clamp-3">
+        {text}
+      </p>
       {isSheetOpen ? (
         <Modal
           title={title}
           closeLabel={t('review.idea.close')}
           onClose={() => setIsSheetOpen(false)}
         >
-          <p className={IDEA_TEXT_CLASS}>{text}</p>
-          <IdeaCredit sourceUrl={sourceUrl} length="full" />
+          <p className="max-w-[65ch] text-[1.0625rem] leading-relaxed whitespace-pre-line">
+            {text}
+          </p>
+          {sourceUrl === undefined ? null : (
+            <ExternalLink href={sourceUrl} label={t('review.idea.wikipedia-credit')} />
+          )}
         </Modal>
       ) : null}
     </section>

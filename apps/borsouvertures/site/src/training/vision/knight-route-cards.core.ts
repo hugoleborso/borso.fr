@@ -117,6 +117,7 @@ function buildCountCard(route: KnightRoute, moveCount: number, rating: number): 
         prompt: {
           kind: 'key',
           key: 'drills.vision.knight-route.count-prompt',
+          spokenKey: 'drills.vision.knight-route.spoken-count-prompt',
           values: { departure, arrival },
         },
         choices: buildPlainChoices(listCountChoices(moveCount, subject)),
@@ -142,6 +143,7 @@ function buildCrossingCard(route: KnightRoute): TrainingCard {
         prompt: {
           kind: 'key',
           key: 'drills.vision.knight-route.crossing-prompt',
+          spokenKey: 'drills.vision.knight-route.spoken-crossing-prompt',
           values: { departure, arrival },
         },
         answerSquares: route.squares.slice(1, -1),

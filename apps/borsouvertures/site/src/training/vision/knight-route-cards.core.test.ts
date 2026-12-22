@@ -128,6 +128,7 @@ describe('listKnightRouteCards', () => {
           prompt: {
             kind: 'key',
             key: 'drills.vision.knight-route.count-prompt',
+            spokenKey: 'drills.vision.knight-route.spoken-count-prompt',
             values: { departure: 'a1', arrival: 'h8' },
           },
           choices: ['3', '4', '5', '6'].map((count) => ({
@@ -167,6 +168,7 @@ describe('listKnightRouteCards', () => {
             prompt: {
               kind: 'key',
               key: 'drills.vision.knight-route.crossing-prompt',
+              spokenKey: 'drills.vision.knight-route.spoken-crossing-prompt',
               values: { departure, arrival },
             },
             answerSquares: crossings,

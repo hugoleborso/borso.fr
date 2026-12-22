@@ -10,9 +10,7 @@ export function CountFigure({ label, value }: CountFigureProps) {
       <div className="mt-1 text-sm font-bold uppercase tracking-[0.06em] text-ink-muted">
         {label}
       </div>
-      <div className="text-5xl font-heading font-heavy leading-none tracking-heading tabular-nums">
-        {value}
-      </div>
+      <div className="text-5xl font-heading font-heavy leading-none tabular-nums">{value}</div>
     </div>
   );
 }

@@ -50,6 +50,7 @@ describe('buildEndgameLessonCard', () => {
           choices: buildOrderedChoices(choices, 'opposition'),
           answerId: 'white',
           feedback: null,
+          isTurnShown: true,
         },
       ],
       explanation: {

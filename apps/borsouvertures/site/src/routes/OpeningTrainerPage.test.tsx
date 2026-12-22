@@ -165,7 +165,7 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(screen.getByRole('button', { name: 'Coach' }).getAttribute('aria-current')).toBeNull();
   });
 
-  it('recalls a card and shows its idea, misses a card through Show the move, and ends with the recalled share', async () => {
+  it('recalls a card and shows its idea, misses a card through Show, and ends with the recalled share', async () => {
     pickThreeNewCardsPerDay();
     await startDailyReview();
     expect(await screen.findByRole('heading', { name: 'Albin Countergambit · 1/3' })).toBeTruthy();
@@ -183,7 +183,7 @@ describe('the opening trainer, one visit from the first load', () => {
     ).toBe('1... d5black pawn on d7 goes to d5Recalled. You played 1... d5.');
     expect(screen.getByText('English idea 1.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Albin Countergambit · 1/3' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Show the move' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Show' })).toHaveProperty('disabled', true);
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('heading', { name: 'Albin Countergambit · 2/3' })).toBeTruthy();
@@ -191,7 +191,7 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(screen.queryByText('English idea 2.')).toBeNull();
     expect(screen.queryByRole('img', { name: 'Recalled' })).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show the move' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(screen.getByRole('img', { name: 'Missed' })).toBeTruthy();
     expect(
       screen.getByText('black pawn on e7 goes to e5').closest('[role="status"]')?.textContent,

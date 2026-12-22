@@ -1,7 +1,11 @@
 import { MiniBoard } from '@/components/atoms/MiniBoard';
 import type { TextRef } from '@/training/training-card.types';
 import type { MissedAnswer } from '@/training/training-machine.types';
-import { selectAnswerText, selectQuestionBoard } from '@/training/training-view.core';
+import {
+  selectAnswerText,
+  selectMissedQuestion,
+  selectQuestionBoard,
+} from '@/training/training-view.core';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
 
 interface TrainingMissedRowProps {
@@ -20,7 +24,9 @@ export function TrainingMissedRow({ missed, boardStyle, readText }: TrainingMiss
         <MiniBoard fen={board.fen} boardStyleId={boardStyle} orientation={board.orientation} />
       )}
       <div className="flex flex-col min-w-0">
-        <span className="text-sm leading-snug text-ink-muted">{readText(step.prompt)}</span>
+        <span className="text-sm leading-snug text-ink-muted">
+          {selectMissedQuestion(card, step, readText)}
+        </span>
         <span className="font-bold leading-snug">{selectAnswerText(card, step, readText)}</span>
       </div>
     </li>

@@ -37,11 +37,11 @@
   --color-on-evaluation-white: #111111;
   --color-evaluation-black: #2b2b2b;
   --color-on-evaluation-black: #f4f4f2;
-  --color-arrow-played: #d3203b;
-  --color-arrow-better: #0f8a3c;
   --text-evaluation: 0.5625rem;
   --spacing-tab-bar: 3.5rem;
   --spacing-action-bar: 4.25rem;
+  --spacing-stage-header: 3.25rem;
+  --spacing-stage-panel: 15rem;
   --ease-out-quick: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-slide: 280ms;
   --motion-board-move: 200ms;
@@ -91,7 +91,6 @@
   --color-on-verdict-right: #fff6e0;
   --color-verdict-wrong: #a8385a;
   --color-on-verdict-wrong: #fff6e0;
-  --color-verdict-row: transparent;
   --color-on-verdict-row: #3a1a2f;
   --color-on-verdict-row-wrong: #a8385a;
   --color-on-verdict-row-muted: #75506a;
@@ -176,7 +175,6 @@
   --font-sans: 'Alegreya Sans', system-ui, sans-serif;
   --font-heading: 'Caprasimo', Georgia, serif;
   --font-weight-heavy: 400;
-  --tracking-heading: 0em;
   --text-body: 1.125rem;
   --text-body--line-height: 1.34;
   --text-action: 1.4375rem;
@@ -185,9 +183,6 @@
   --text-brand--line-height: 1;
   --text-giant: 8rem;
   --text-giant--line-height: 0.95;
-  --border-choice: 0px;
-  --border-card: 0px;
-  --border-bead: 0px;
   --border-mission-rule: 2px;
   --radius-control: 16px;
   --radius-choice: 14px;
@@ -211,7 +206,6 @@
   --meter-last-scale: 1.45;
   --meter-bead-width: 1.0625rem;
   --meter-rail: 4px;
-  --tilt-badge: 0deg;
   --transform-rest: translateY(-6px);
   --transform-press: translateY(0);
   --transform-tap: scale(0.97);
@@ -224,16 +218,12 @@
   );
   --image-pawn: url('/pawns/veillee.svg');
   --bead-width: 1.125rem;
-  --clip-bar: none;
   --radius-ground: 26px;
   --ground-lift: 1.625rem;
   --text-combo: 1.5625rem;
   --text-combo--line-height: 1;
   --pad-combo: 10px;
-  --tilt-combo: 0deg;
   --pad-verdict-row: 0px;
-  --pad-verdict-end: 0px;
-  --tilt-verdict: 0deg;
   --points-height: 3.25rem;
   --text-tile-name: min(0.9375rem, 4vw);
   --text-tile-name--line-height: 1.1;
@@ -290,8 +280,6 @@
   --shadow-medal: inset 0 -4px 0 rgba(58, 26, 47, 0.25);
   --shadow-combo: inset 0 -4px 0 rgba(58, 26, 47, 0.18);
   --shadow-points: inset 0 0 0 3px #7fb093, 0 4px 0 #1d4a38;
-  --shadow-verdict-row: 0 0 #0000;
-  --shadow-verdict: 0 0 #0000;
   --shadow-tile: inset 0 -7px 0 rgba(58, 26, 47, 0.24);
   --shadow-board: 0 5px 0 #7a4526, 0 -5px 0 #7a4526;
   --shadow-mark: 0 0 0 2px #2f6b52;

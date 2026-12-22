@@ -5,8 +5,8 @@
     "orientation": "white",
     "rating": 1000,
     "question": {
-      "en": "White to move. What is the result with best play?",
-      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -44,8 +44,8 @@
     "orientation": "white",
     "rating": 1000,
     "question": {
-      "en": "Black to move. What is the result with best play?",
-      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -83,8 +83,8 @@
     "orientation": "white",
     "rating": 1050,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["d3d4"],
@@ -100,8 +100,8 @@
     "orientation": "white",
     "rating": 1100,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["d2e3"],
@@ -117,8 +117,8 @@
     "orientation": "white",
     "rating": 1550,
     "question": {
-      "en": "White to move and win. Which way does the king go?",
-      "fr": "Les Blancs jouent et gagnent. Par où passe le roi ?"
+      "en": "White wins. Which way does the king go?",
+      "fr": "Les Blancs gagnent. Par où passe le roi ?"
     },
     "kind": "move",
     "solutionUci": ["e1d2"],
@@ -134,8 +134,8 @@
     "orientation": "black",
     "rating": 1000,
     "question": {
-      "en": "Black to move. Find the only move that draws.",
-      "fr": "Trait aux Noirs. Trouve le seul coup qui annule."
+      "en": "Find the only move that draws.",
+      "fr": "Trouve le seul coup qui annule."
     },
     "kind": "move",
     "solutionUci": ["e8d8"],
@@ -151,8 +151,8 @@
     "orientation": "black",
     "rating": 1100,
     "question": {
-      "en": "Black to move. Find the only move that draws.",
-      "fr": "Trait aux Noirs. Trouve le seul coup qui annule."
+      "en": "Find the only move that draws.",
+      "fr": "Trouve le seul coup qui annule."
     },
     "kind": "move",
     "solutionUci": ["e7e8"],
@@ -168,8 +168,8 @@
     "orientation": "white",
     "rating": 1250,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["f5g5"],
@@ -185,8 +185,8 @@
     "orientation": "white",
     "rating": 1350,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["e5d5"],
@@ -202,8 +202,8 @@
     "orientation": "white",
     "rating": 1200,
     "question": {
-      "en": "White to move. Find the only move that draws.",
-      "fr": "Trait aux Blancs. Trouve le seul coup qui annule."
+      "en": "Find the only move that draws.",
+      "fr": "Trouve le seul coup qui annule."
     },
     "kind": "move",
     "solutionUci": ["b2c2"],
@@ -258,8 +258,8 @@
     "orientation": "white",
     "rating": 1300,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["a6b7"],
@@ -275,8 +275,8 @@
     "orientation": "white",
     "rating": 900,
     "question": {
-      "en": "Black to move. What is the result with best play?",
-      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -314,8 +314,8 @@
     "orientation": "black",
     "rating": 900,
     "question": {
-      "en": "Black to move. What is the result with best play?",
-      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -353,8 +353,8 @@
     "orientation": "white",
     "rating": 900,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["a4a5"],
@@ -387,8 +387,8 @@
     "orientation": "white",
     "rating": 950,
     "question": {
-      "en": "White to move. What is the result with best play?",
-      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -426,8 +426,8 @@
     "orientation": "black",
     "rating": 1200,
     "question": {
-      "en": "Black to move. Find the only move that draws.",
-      "fr": "Trait aux Noirs. Trouve le seul coup qui annule."
+      "en": "Find the only move that draws.",
+      "fr": "Trouve le seul coup qui annule."
     },
     "kind": "move",
     "solutionUci": ["c7c8"],
@@ -443,8 +443,8 @@
     "orientation": "black",
     "rating": 1200,
     "question": {
-      "en": "Black to move. What is the result with best play?",
-      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -482,8 +482,8 @@
     "orientation": "white",
     "rating": 1150,
     "question": {
-      "en": "Black to move. What is the result with best play?",
-      "fr": "Trait aux Noirs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -538,8 +538,8 @@
     "orientation": "black",
     "rating": 1450,
     "question": {
-      "en": "Black to move. Find the only move that draws.",
-      "fr": "Trait aux Noirs. Trouve le seul coup qui annule."
+      "en": "Find the only move that draws.",
+      "fr": "Trouve le seul coup qui annule."
     },
     "kind": "move",
     "solutionUci": ["f4g6"],
@@ -555,8 +555,8 @@
     "orientation": "white",
     "rating": 1400,
     "question": {
-      "en": "White to move. Your king stands in front of its pawn. Which plan wins?",
-      "fr": "Trait aux Blancs. Ton roi est devant son pion. Quel plan gagne ?"
+      "en": "Your king stands in front of its pawn. Which plan wins?",
+      "fr": "Ton roi est devant son pion. Quel plan gagne ?"
     },
     "kind": "choice",
     "choices": [
@@ -594,8 +594,8 @@
     "orientation": "black",
     "rating": 1400,
     "question": {
-      "en": "Black to move. Which plan draws?",
-      "fr": "Trait aux Noirs. Quel plan annule ?"
+      "en": "Which plan draws?",
+      "fr": "Quel plan annule ?"
     },
     "kind": "choice",
     "choices": [
@@ -650,8 +650,8 @@
     "orientation": "black",
     "rating": 1350,
     "question": {
-      "en": "White to move. What is the result with best play?",
-      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -689,8 +689,8 @@
     "orientation": "white",
     "rating": 1500,
     "question": {
-      "en": "White to move. What is the result with best play?",
-      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -728,8 +728,8 @@
     "orientation": "white",
     "rating": 1300,
     "question": {
-      "en": "White to move. What is the result with best play?",
-      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -891,8 +891,8 @@
     "orientation": "white",
     "rating": 1450,
     "question": {
-      "en": "White to move. What is the result with best play?",
-      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -930,8 +930,8 @@
     "orientation": "white",
     "rating": 1600,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["d5d6"],
@@ -947,8 +947,8 @@
     "orientation": "black",
     "rating": 1500,
     "question": {
-      "en": "Black to move. Find the only winning move.",
-      "fr": "Trait aux Noirs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["a4b3"],
@@ -964,8 +964,8 @@
     "orientation": "white",
     "rating": 1300,
     "question": {
-      "en": "White to move. What is the result with best play?",
-      "fr": "Trait aux Blancs. Quel est le résultat avec le meilleur jeu ?"
+      "en": "What is the result with best play?",
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -1003,8 +1003,8 @@
     "orientation": "black",
     "rating": 1500,
     "question": {
-      "en": "White to move, the white king is far. What is the result?",
-      "fr": "Trait aux Blancs, le roi blanc est loin. Quel est le résultat ?"
+      "en": "The white king is far. What is the result?",
+      "fr": "Le roi blanc est loin. Quel est le résultat ?"
     },
     "kind": "choice",
     "choices": [
@@ -1042,8 +1042,8 @@
     "orientation": "black",
     "rating": 1450,
     "question": {
-      "en": "White to move, the white king is far. What is the result?",
-      "fr": "Trait aux Blancs, le roi blanc est loin. Quel est le résultat ?"
+      "en": "The white king is far. What is the result?",
+      "fr": "Le roi blanc est loin. Quel est le résultat ?"
     },
     "kind": "choice",
     "choices": [
@@ -1137,8 +1137,8 @@
     "orientation": "white",
     "rating": 800,
     "question": {
-      "en": "White has just put the queen on f7, Black to move. What is the result?",
-      "fr": "Les Blancs viennent de jouer la dame en f7, trait aux Noirs. Quel est le résultat ?"
+      "en": "White has just put the queen on f7. What is the result?",
+      "fr": "Les Blancs viennent de jouer la dame en f7. Quel est le résultat ?"
     },
     "kind": "choice",
     "choices": [
@@ -1176,8 +1176,8 @@
     "orientation": "white",
     "rating": 800,
     "question": {
-      "en": "White mates in one.",
-      "fr": "Les Blancs font mat en un coup."
+      "en": "Mate in one.",
+      "fr": "Mat en un coup."
     },
     "kind": "move",
     "solutionUci": ["a1a8"],
@@ -1193,8 +1193,8 @@
     "orientation": "white",
     "rating": 1050,
     "question": {
-      "en": "White mates in two.",
-      "fr": "Les Blancs font mat en deux coups."
+      "en": "Mate in two.",
+      "fr": "Mat en deux coups."
     },
     "kind": "move",
     "solutionUci": ["h1a1", "b8c8", "a1a8"],
@@ -1210,8 +1210,8 @@
     "orientation": "white",
     "rating": 1100,
     "question": {
-      "en": "White mates in two.",
-      "fr": "Les Blancs font mat en deux coups."
+      "en": "Mate in two.",
+      "fr": "Mat en deux coups."
     },
     "kind": "move",
     "solutionUci": ["f6f7", "h8h7", "g1h1"],
@@ -1266,8 +1266,8 @@
     "orientation": "white",
     "rating": 1100,
     "question": {
-      "en": "White mates in one.",
-      "fr": "Les Blancs font mat en un coup."
+      "en": "Mate in one.",
+      "fr": "Mat en un coup."
     },
     "kind": "move",
     "solutionUci": ["e3d4"],
@@ -1339,8 +1339,8 @@
     "orientation": "white",
     "rating": 1300,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["f1f7"],
@@ -1356,8 +1356,8 @@
     "orientation": "white",
     "rating": 1400,
     "question": {
-      "en": "White to move. Find the only winning move.",
-      "fr": "Trait aux Blancs. Trouve le seul coup gagnant."
+      "en": "Find the only winning move.",
+      "fr": "Trouve le seul coup gagnant."
     },
     "kind": "move",
     "solutionUci": ["e1e6"],
@@ -1373,8 +1373,8 @@
     "orientation": "white",
     "rating": 1350,
     "question": {
-      "en": "White mates in two. Careful with stalemate.",
-      "fr": "Les Blancs font mat en deux coups. Attention au pat."
+      "en": "Mate in two. Careful with stalemate.",
+      "fr": "Mat en deux coups. Attention au pat."
     },
     "kind": "move",
     "solutionUci": ["c7c8r", "a7a6", "c8a8"],

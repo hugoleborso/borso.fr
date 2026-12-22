@@ -199,7 +199,7 @@ function buildNameReviewCard(deck: BuiltDeck, card: NameCard): ReviewCard {
     deckId: deck.id,
     deckNameKey: deck.nameKey,
     readerSide: deck.side,
-    idea: null,
+    idea: findIdea(deck, card.positionKey),
     opponentMove: null,
     answerFen: card.fen,
     bookMoveNotation: formatNumberedLine(card.movesSan),

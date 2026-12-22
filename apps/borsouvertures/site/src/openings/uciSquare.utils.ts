@@ -1,10 +1,8 @@
 import type { PieceSymbol } from 'chess.js';
-import type { Arrow } from 'react-chessboard';
 
 const SQUARE_PATTERN = /^[a-h][1-8]$/;
 const FROM_SLICE_END = 2;
 const TO_SLICE_END = 4;
-const DEFAULT_ARROW_COLOR = '#5bc86e';
 
 type Square = string;
 
@@ -36,12 +34,4 @@ export function uciToSquare(uci: string): Square {
 
 export function uciPromotion(uci: string): PieceSymbol | undefined {
   return parsePromotion(uci.slice(TO_SLICE_END));
-}
-
-export function uciToArrow(uci: string): Arrow {
-  return {
-    startSquare: uciFromSquare(uci),
-    endSquare: uciToSquare(uci),
-    color: DEFAULT_ARROW_COLOR,
-  };
 }

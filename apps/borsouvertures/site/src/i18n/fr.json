@@ -48,8 +48,8 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "submitting": "Connexion…",
-    "sync-paused": "Synchronisation en pause. Vos révisions restent sur cet appareil et seront envoyées plus tard.",
-    "session-expired": "Session expirée. Reconnectez-vous pour synchroniser.",
+    "sync-paused": "Synchronisation en pause. Tes révisions restent sur cet appareil et partiront plus tard.",
+    "session-expired": "Session expirée. Reconnecte-toi pour synchroniser.",
     "refusal": {
       "invalid-credentials": "Mot de passe incorrect.",
       "rate-limited": "Trop de tentatives. Réessayez plus tard.",
@@ -103,27 +103,25 @@
   "review": {
     "progress": "{{deck}} · {{position}}/{{total}}",
     "opponent-played": "Les {{side}} ont joué {{move}}",
-    "first-move": "Vous jouez le premier coup",
+    "first-move": "Tu joues le premier coup",
     "side": {
       "white": "Blancs",
       "black": "Noirs"
     },
     "status": {
-      "opponent-moving": "Regardez le coup",
-      "your-move": "À vous de jouer",
-      "recalled": "Retenu. Vous avez joué {{move}}.",
+      "opponent-moving": "Regarde le coup",
+      "your-move": "À toi",
+      "recalled": "Retenu. Tu as joué {{move}}.",
       "missed": "Manqué. Le coup du livre est {{move}}."
     },
     "idea": {
       "title": "Idée",
       "missing": "Ce coup n'a pas encore d'idée.",
       "wikipedia-credit": "D'après Wikipédia, CC BY-SA 4.0",
-      "wikipedia-credit-short": "Wikipédia, CC BY-SA",
       "read-all": "Tout lire",
       "close": "Fermer l'idée",
       "opening-title": "Ouverture"
     },
-    "show-move": "Montrer le coup",
     "next": "Suivant",
     "leave": "Quitter la session",
     "completed": {
@@ -133,29 +131,28 @@
       "due-tomorrow_other": "{{count}} cartes à revoir demain",
       "back": "Terminer"
     },
-    "progress-not-kept": "Ce navigateur ne peut pas enregistrer votre progression. Les révisions de cette visite seront perdues à la fermeture de la page."
+    "progress-not-kept": "Ce navigateur ne peut pas enregistrer ta progression. Les réponses de cette visite seront perdues à la fermeture de la page.",
+    "show": "Montrer"
   },
   "cards": {
     "name-deck": "Noms d'ouvertures",
     "name": {
-      "question": "Quelle est cette ouverture ?",
+      "question": "Quelle ouverture ?",
       "choices": "Noms d'ouvertures proposés",
       "status": {
         "asking": "Choisissez l'un des quatre noms",
         "recalled": "Retenu. C'est {{name}}, atteint par {{moves}}.",
         "missed": "Manqué. C'est {{name}}, atteint par {{moves}}."
-      },
-      "show-answer": "Montrer le nom"
+      }
     },
     "trap": {
       "opponent-played": "Piège. Les {{side}} ont joué {{move}}",
       "status": {
-        "opponent-moving": "Regardez le coup",
-        "your-move": "Punissez-le",
+        "opponent-moving": "Regarde le coup",
+        "your-move": "Punis-le",
         "recalled": "Retenu. La solution est {{moves}}.",
         "missed": "Manqué. La solution est {{moves}}."
-      },
-      "show-answer": "Montrer la solution"
+      }
     }
   },
   "decks": {
@@ -236,20 +233,20 @@
     "source": {
       "book": "L'adversaire suit le deck",
       "stockfish": "Le deck est terminé, Stockfish joue",
-      "left-deck": "Vous avez quitté le deck, qui joue {{move}}"
+      "left-deck": "Tu as quitté le deck, qui joue {{move}}"
     },
     "last-move": {
       "book": "Le deck a joué {{move}}",
       "stockfish": "Stockfish a joué {{move}}"
     },
     "status": {
-      "reader-to-move": "À vous de jouer",
+      "reader-to-move": "À toi",
       "book-moving": "Le deck répond",
       "stockfish-moving": "Stockfish réfléchit",
-      "reader-won": "Échec et mat. Vous avez gagné.",
-      "opponent-won": "Échec et mat. Vous avez perdu.",
+      "reader-won": "Échec et mat. Tu as gagné.",
+      "opponent-won": "Échec et mat. Tu as perdu.",
       "draw": "La partie est nulle.",
-      "stockfish-unavailable": "Stockfish n'a pas pu se charger, la partie s'arrête donc là où le deck s'arrête. Sa première partie sur un appareil a besoin du réseau.",
+      "stockfish-unavailable": "Stockfish n'a pas chargé. Sa première partie sur un appareil a besoin du réseau.",
       "stockfish-illegal-move": "Stockfish a répondu un coup que l'échiquier refuse. La partie s'arrête ici."
     }
   },
@@ -275,13 +272,16 @@
     "back": "Reprendre le dernier coup",
     "reset": "Revenir à la position de départ",
     "add": {
-      "action": "Ajouter à mon deck",
+      "action": "Ajouter",
       "added": "Ajoutée à Mes lignes, {{side}}",
       "already-in-deck": "Mes lignes contiennent déjà cette ligne",
       "conflicts": "Mes lignes jouent déjà {{move}} dans une position de cette ligne",
-      "no-reader-move": "Cette ligne ne contient aucun de vos coups",
+      "no-reader-move": "Cette ligne ne contient aucun de tes coups",
       "illegal": "L'échiquier refuse cette ligne"
-    }
+    },
+    "leave": "Retour",
+    "all-moves": "Tous les coups ({{count}})",
+    "close-moves": "Fermer la liste des coups"
   },
   "credits": {
     "title": "Crédits",
@@ -320,64 +320,6 @@
     "title": "Impossible de charger les ouvertures",
     "message": "Le jeu de données des ouvertures n'a pas pu être chargé. Rechargez la page."
   },
-  "selection": {
-    "side": {
-      "aria-label": "Choisir la couleur",
-      "label": "S'entraîner avec :",
-      "white": "Blancs",
-      "black": "Noirs"
-    },
-    "auto-opponent": {
-      "aria-label": "Adversaire automatique",
-      "off": "Vous jouez les deux",
-      "on": "Adversaire automatique"
-    },
-    "start": {
-      "learn": "Travailler cette variante",
-      "play": "Jouer dans ce périmètre"
-    },
-    "openings": {
-      "title": "Ouvertures",
-      "all": "Toutes les ouvertures",
-      "opening-count_one": "{{count}} ouverture",
-      "opening-count_other": "{{count}} ouvertures",
-      "variation-count_one": "{{count}} variante",
-      "variation-count_other": "{{count}} variantes"
-    },
-    "variations": {
-      "title": "Variantes",
-      "all": "Toutes les variantes",
-      "total-count": "{{total}} au total",
-      "line-count_one": "{{count}} ligne",
-      "line-count_other": "{{count}} lignes"
-    },
-    "lines": {
-      "title": "Lignes",
-      "all": "Toutes les lignes",
-      "total-count_one": "{{count}} ligne",
-      "total-count_other": "{{count}} lignes",
-      "eco": "ECO {{eco}}"
-    }
-  },
-  "session": {
-    "change-selection": "Changer la sélection",
-    "show-moves": {
-      "aria-label": "Afficher les coups",
-      "off": "Masquer les coups",
-      "on": "Afficher les coups"
-    },
-    "tree-visualization": {
-      "aria-label": "Mode de visualisation de l'arbre",
-      "arrows": "Flèches",
-      "buttons": "Boutons"
-    },
-    "sections": {
-      "aria-label": "Sections de la séance",
-      "board": "Échiquier",
-      "status": "État",
-      "options": "Affichage"
-    }
-  },
   "board": {
     "piece": {
       "white-pawn": "pion blanc en {{square}}",
@@ -415,90 +357,35 @@
       "black-won": "Évaluation : les Noirs ont gagné"
     }
   },
-  "learn": {
-    "pick-prompt": "Choisissez une ouverture et une variante pour travailler son arbre.",
-    "title": "Travail : {{variation}}",
-    "description": "Jouez n'importe quel coup du répertoire. L'adversaire répond au hasard parmi les réponses du répertoire ; la séance s'arrête quand chaque ligne de cette variante a été visitée au moins une fois.",
-    "reset": "Recommencer la séance",
-    "arrows": {
-      "hide": "Masquer les flèches",
-      "reveal": "Afficher les flèches"
-    },
-    "cleared": {
-      "message": "Variante terminée — chaque ligne a été visitée au moins une fois",
-      "play-scope": "Passer en mode Jouer avec ce périmètre",
-      "drill-again": "Recommencer"
-    },
-    "lines-visited": {
-      "label": "Lignes visitées",
-      "value": "{{visited}} / {{total}}"
-    },
-    "out-of-book": {
-      "title": "Hors répertoire",
-      "message": "Ce coup n'appartient pas à cette variante. Essayez l'un des coups du répertoire affichés.",
-      "try-again": "Réessayer",
-      "reveal": "Afficher les coups du répertoire"
-    }
-  },
-  "play": {
-    "title": "Jouer dans le répertoire",
-    "description": "Restez dans le répertoire en suivant l'une des lignes candidates. Demandez les coups du répertoire si vous en sortez.",
-    "reset": "Nouvelle partie",
-    "undo": "Annuler",
-    "completed": {
-      "named": "Ligne terminée — {{line}} !",
-      "generic": "Ligne terminée !",
-      "play-again": "Rejouer",
-      "dismiss": "Fermer"
-    },
-    "out-of-book": {
-      "title": "Hors répertoire",
-      "try-again": "Réessayer",
-      "show-moves": "Afficher les coups du répertoire"
-    },
-    "status": {
-      "in-book": "Dans le répertoire",
-      "out-of-book": "Hors répertoire",
-      "matches": "Correspondances : {{total}}",
-      "opening": "Ouverture",
-      "variation": "Variante",
-      "line": "Ligne",
-      "next-moves": {
-        "label": "Coups possibles",
-        "available": "Flèches affichées sur demande"
-      }
-    }
-  },
   "written": {
     "strategy": {
-      "why": "Pourquoi est-ce le meilleur plan ?"
+      "why": "Pourquoi ce plan ?"
     },
     "pattern": {
-      "question": "Quel est ce type de position ?"
+      "question": "Quelle structure ?"
     }
   },
   "puzzles": {
-    "prompt": {
-      "white": "Les blancs jouent. Trouve le meilleur coup.",
-      "black": "Les noirs jouent. Trouve le meilleur coup."
-    },
     "reflex": {
       "checks": {
-        "prompt": "Combien d'échecs peux-tu donner ?",
+        "prompt": "Tes échecs ?",
         "found": "Tes échecs : {{found}}. Regarde-les en premier, ce sont eux qui laissent le moins de réponses.",
-        "none": "Tu n'as aucun échec ici. Maintenant tu le sais, et tu peux chercher ailleurs."
+        "none": "Tu n'as aucun échec ici. Maintenant tu le sais, et tu peux chercher ailleurs.",
+        "spoken-prompt": "Combien d'échecs peux-tu donner ?"
       },
       "captures": {
-        "prompt": "Combien de prises peux-tu faire ? Compte chaque coup qui prend quelque chose, même un mauvais.",
-        "found": "Tes prises : {{found}}. Regarde-les toutes, même celles qui semblent perdre une pièce.",
-        "none": "Tu ne peux rien prendre ici."
+        "prompt": "Tes prises ?",
+        "found": "Tes prises : {{found}}. Chaque coup qui prend quelque chose compte, même un mauvais.",
+        "none": "Tu ne peux rien prendre ici.",
+        "spoken-prompt": "Combien de prises peux-tu faire ?"
       },
       "danger": {
-        "prompt": "Combien de tes pièces et de tes pions sont en danger ? En danger veut dire qu'on peut les prendre et que rien ne les défend, ou qu'une pièce moins chère peut les prendre.",
-        "found": "En danger : {{found}}. Ton coup doit les sauver, ou faire quelque chose de plus fort.",
-        "none": "Rien n'est en danger chez toi. Tu peux attaquer librement."
+        "prompt": "Tes pièces en danger ?",
+        "found": "En danger : {{found}}. On peut les prendre et rien ne les défend, ou une pièce moins chère peut les prendre.",
+        "none": "Rien n'est en danger : tout est défendu contre ce qui peut le prendre, et aucune pièce moins chère ne t'attaque.",
+        "spoken-prompt": "Combien de tes pièces et de tes pions sont en danger ?"
       },
-      "play": "Tu as tout regardé. Joue maintenant le meilleur coup."
+      "play": "Et maintenant ?"
     },
     "theme": {
       "mateIn1": "Mat en un coup. Avant tout autre plan, essaie chaque échec et regarde s'il reste une case au roi.",
@@ -559,7 +446,6 @@
     "return": "Encore une fois",
     "leave": "Quitter la session",
     "progress": "{{skill}}, question {{position}} sur {{total}}",
-    "points-today": "Points du jour",
     "combo": "{{combo}} d'affilée",
     "choices": "Réponses possibles",
     "show": "Montrer",
@@ -584,7 +470,6 @@
     },
     "goal": {
       "title": "Objectif atteint !",
-      "message": "Ta flamme est gardée pour aujourd'hui.",
       "continue": "Continuer",
       "label": "Aujourd'hui",
       "value": "{{points}}/{{goal}} points"
@@ -605,9 +490,13 @@
       "done": "Terminer"
     },
     "turn": {
-      "white": "Trait aux Blancs",
-      "black": "Trait aux Noirs"
-    }
+      "white": "Aux Blancs",
+      "black": "Aux Noirs",
+      "spoken-white": "Les blancs jouent. Trouve le meilleur coup.",
+      "spoken-black": "Les noirs jouent. Trouve le meilleur coup."
+    },
+    "read-all": "Tout lire",
+    "close-explanation": "Fermer l'explication"
   },
   "coach": {
     "avatar": "{{name}}, l'air {{mood}}",
@@ -813,7 +702,7 @@
   },
   "games": {
     "blunder": {
-      "prompt": "Le coup que tu as joué ici n'est pas la réponse. Trouve mieux.",
+      "prompt": "Trouve mieux",
       "cost": {
         "win-to-smaller-win": "Dans la partie, tu as joué {{playedInFrench}}. {{betterInFrench}} était meilleur. Tu restais devant, mais tes chances de gagner sont passées de {{before}} % à {{after}} %.",
         "win-to-even": "Dans la partie, tu as joué {{playedInFrench}}. {{betterInFrench}} te gardait devant. Ton coup a rendu l'avantage : tes chances de gagner sont passées de {{before}} % à {{after}} %.",
@@ -918,12 +807,10 @@
       "next": "Coup suivant",
       "start": "Position de départ",
       "position": "{{position}}/{{total}}",
-      "site-link": "Voir la partie sur {{site}}",
+      "site-link": "Voir sur {{site}}",
       "analyse": "Analyser cette partie",
       "retry": "Réessayer l'analyse",
       "replay": "Rejouer mes gaffes",
-      "blunders": "Tes gaffes",
-      "arrows": "Sur l'échiquier, ton coup en rouge et le meilleur en vert.",
       "state": {
         "not-analysed": "Je n'ai pas encore cherché les gaffes de cette partie.",
         "next-in-line": "Cette partie passe juste après celle en cours.",
@@ -931,30 +818,21 @@
         "failed": "L'analyse n'a pas pu aller au bout. Vérifie ta connexion, puis réessaie.",
         "nothing-to-replay": "Aucune gaffe à rejouer dans cette partie."
       },
-      "better": "Mieux : {{move}}",
-      "cost": {
-        "win-to-smaller-win": "Tu restais devant, de moins loin.",
-        "win-to-even": "Tu as rendu ton avantage.",
-        "win-to-loss": "Ton adversaire a pris l'avantage.",
-        "even-to-worse": "La partie est devenue plus difficile.",
-        "even-to-loss": "La partie était presque perdue.",
-        "worse-to-loss": "Il ne restait presque plus d'espoir."
-      },
-      "standing": {
-        "to-replay": "À rejouer",
-        "replayed": "Rejouée",
-        "hurried": "Moins de 10 s à ta pendule, pas à rejouer"
-      }
+      "previous-blunder": "Gaffe précédente",
+      "next-blunder": "Gaffe suivante",
+      "blunder-count_one": "{{count}} gaffe dans cette partie",
+      "blunder-count_other": "{{count}} gaffes dans cette partie",
+      "blunder": "Tu as joué {{played}}. Mieux : {{better}}"
     }
   },
   "drills": {
     "openings": {
-      "prompt": "Quelle est cette ouverture ?",
+      "prompt": "Quelle ouverture ?",
       "explanation": {
-        "named": "C'est {{name}}. Coups : {{movesFrench}}.",
-        "named-with-parent": "C'est {{name}}. Coups : {{movesFrench}}. Elle vient de : {{parent}}.",
-        "recognised": "{{name}}. {{recognitionFrench}} Coups : {{movesFrench}}.",
-        "recognised-with-parent": "{{name}}. {{recognitionFrench}} Coups : {{movesFrench}}. Elle vient de : {{parent}}."
+        "named": "{{movesFrench}}",
+        "named-with-parent": "{{movesFrench}}. Elle vient de : {{parent}}.",
+        "recognised": "{{recognitionFrench}} {{movesFrench}}",
+        "recognised-with-parent": "{{recognitionFrench}} {{movesFrench}}. Elle vient de : {{parent}}."
       }
     },
     "vision": {
@@ -963,16 +841,14 @@
         "no": "Non"
       },
       "tap": {
-        "prompt": "Touche la case {{square}}"
+        "prompt": "{{square}}",
+        "spoken-prompt": "Touche la case {{square}}"
       },
       "name": {
-        "prompt": "Sur quelle case est le cavalier blanc ?"
-      },
-      "square": {
-        "explanation": "{{square}} est au croisement de la colonne {{file}} et de la rangée {{rank}}."
+        "prompt": "Quelle case ?"
       },
       "color": {
-        "prompt": "De quelle couleur est la case {{square}} ?",
+        "prompt": "{{square}}, claire ou foncée ?",
         "light": "Claire",
         "dark": "Foncée",
         "explanation": {
@@ -981,38 +857,42 @@
         }
       },
       "knight-move": {
-        "prompt": "Un cavalier peut-il aller de {{departure}} à {{arrival}} en un coup ?",
-        "explanation": "Colonnes traversées : {{files}}. Rangées traversées : {{ranks}}. Un cavalier a besoin de 2 dans un sens et de 1 dans l'autre."
+        "prompt": "Cavalier {{departure}} → {{arrival}} ?",
+        "explanation": "Colonnes traversées : {{files}}. Rangées traversées : {{ranks}}. Un cavalier a besoin de 2 dans un sens et de 1 dans l'autre.",
+        "spoken-prompt": "Un cavalier peut-il aller de {{departure}} à {{arrival}} en un coup ?"
       },
       "bishop-move": {
-        "prompt": "Échiquier vide. Un fou peut-il aller de {{departure}} à {{arrival}} en un coup ?",
-        "explanation": "Colonnes traversées : {{files}}. Rangées traversées : {{ranks}}. Un fou a besoin du même nombre des deux."
+        "prompt": "Fou {{departure}} → {{arrival}} ?",
+        "explanation": "Colonnes traversées : {{files}}. Rangées traversées : {{ranks}}. Un fou a besoin du même nombre des deux.",
+        "spoken-prompt": "Échiquier vide. Un fou peut-il aller de {{departure}} à {{arrival}} en un coup ?"
       },
       "knight-route": {
-        "count-prompt": "Échiquier vide. En combien de coups au minimum un cavalier va-t-il de {{departure}} à {{arrival}} ?",
-        "crossing-prompt": "Un cavalier va de {{departure}} à {{arrival}} en deux coups. Touche la case par où il passe.",
-        "explanation": "Un des chemins les plus courts : {{route}}."
+        "count-prompt": "Cavalier {{departure}} → {{arrival}}, combien de coups ?",
+        "crossing-prompt": "Cavalier {{departure}} → {{arrival}}, par où ?",
+        "explanation": "Un des chemins les plus courts : {{route}}.",
+        "spoken-count-prompt": "Échiquier vide. En combien de coups au minimum un cavalier va-t-il de {{departure}} à {{arrival}} ?",
+        "spoken-crossing-prompt": "Un cavalier va de {{departure}} à {{arrival}} en deux coups. Touche la case par où il passe."
       },
       "blindfold": {
         "queen": {
-          "prompt-white": "Joue ces coups dans ta tête : {{movesFrench}}. Où est la dame blanche maintenant ?",
-          "prompt-black": "Joue ces coups dans ta tête : {{movesFrench}}. Où est la dame noire maintenant ?",
+          "prompt-white": "{{movesFrench}}. Où est la dame blanche ?",
+          "prompt-black": "{{movesFrench}}. Où est la dame noire ?",
           "explanation": "Après ces coups, la dame est en {{square}}."
         },
         "check": {
-          "prompt-white": "Joue ces coups dans ta tête : {{movesFrench}}. Le roi blanc est-il en échec maintenant ?",
-          "prompt-black": "Joue ces coups dans ta tête : {{movesFrench}}. Le roi noir est-il en échec maintenant ?",
+          "prompt-white": "{{movesFrench}}. Le roi blanc est-il en échec ?",
+          "prompt-black": "{{movesFrench}}. Le roi noir est-il en échec ?",
           "explanation-yes": "Le roi est attaqué depuis {{attackers}}.",
           "explanation-no": "Aucune pièce n'attaque le roi."
         },
         "capture": {
-          "prompt-white": "Joue ces coups dans ta tête : {{movesFrench}}. Les Blancs jouent. Touche chaque case où ils peuvent prendre quelque chose. Cases à trouver : {{squareCount}}.",
-          "prompt-black": "Joue ces coups dans ta tête : {{movesFrench}}. Les Noirs jouent. Touche chaque case où ils peuvent prendre quelque chose. Cases à trouver : {{squareCount}}.",
+          "prompt-white": "{{movesFrench}}. Où les Blancs peuvent-ils prendre ?",
+          "prompt-black": "{{movesFrench}}. Où les Noirs peuvent-ils prendre ?",
           "explanation": "Les prises possibles sont en {{squares}}."
         },
         "find-move": {
-          "prompt-white": "Joue ces coups dans ta tête : {{movesFrench}}. Quel coup blanc donne échec maintenant ?",
-          "prompt-black": "Joue ces coups dans ta tête : {{movesFrench}}. Quel coup noir donne échec maintenant ?",
+          "prompt-white": "{{movesFrench}}. Quel coup blanc donne échec ?",
+          "prompt-black": "{{movesFrench}}. Quel coup noir donne échec ?",
           "explanation": "{{moveFrench}} donne échec. Les autres coups n'attaquent pas le roi."
         }
       }

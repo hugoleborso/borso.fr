@@ -41,7 +41,7 @@ function buildCountStep(
   const keyPrefix = `puzzles.reflex.${question}`;
   return {
     kind: 'choice',
-    prompt: { kind: 'key', key: `${keyPrefix}.prompt` },
+    prompt: { kind: 'key', key: `${keyPrefix}.prompt`, spokenKey: `${keyPrefix}.spoken-prompt` },
     choices: buildCountChoices(found.length, `${puzzleId}${question}`),
     answerId: String(found.length),
     feedback:

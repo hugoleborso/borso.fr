@@ -24,7 +24,8 @@ import {
   selectChoiceTone,
   selectComboTier,
   selectGoalPercent,
-  selectPromptBelowBoard,
+  selectMissedQuestion,
+  selectPromptView,
   selectQuestionBoard,
   selectReaderSide,
   selectSessionPosition,
@@ -40,6 +41,10 @@ const BLACK_TO_MOVE = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 
 
 function snap(overrides: Partial<TrainingSnapshot>): TrainingSnapshot {
   return { ...INITIAL_SNAPSHOT, phase: 'asking', cardCount: 4, ...overrides };
+}
+
+function readKind(ref: TextRef): string {
+  return ref.kind;
 }
 
 function readEnglish(ref: TextRef): string {
@@ -110,8 +115,9 @@ describe('the tone of a choice', () => {
   });
 
   it('lays short labels in a grid and long ones in a list', () => {
-    expect(selectChoiceLayout(['x'.repeat(34), 'y'])).toBe('grid');
-    expect(selectChoiceLayout(['x'.repeat(35), 'y'])).toBe('list');
+    expect(selectChoiceLayout(['x'.repeat(48), 'y'])).toBe('grid');
+    expect(selectChoiceLayout(['x'.repeat(49), 'y'])).toBe('list');
+    expect(selectChoiceLayout(['x', 'y', 'z'])).toBe('list');
   });
 });
 
@@ -199,10 +205,13 @@ describe('the mark on the board', () => {
       tone: 'missed',
       square: 'b3',
     });
-    expect(selectTrainingMark({ ...found, foundSquares: [], stepOutcome: 'missed' })).toEqual({
-      tone: 'missed',
-      square: null,
-    });
+  });
+
+  it('puts no mark on the board when he asks to see the squares, so none is hidden', () => {
+    const shown = snap({ card: squaresCard, foundSquares: ['a3'], stepOutcome: 'missed' });
+    expect(selectTrainingMark(shown)).toBeNull();
+    expect(selectTrainingMark({ ...shown, foundSquares: [] })).toBeNull();
+    expect(selectTrainingMark({ ...shown, foundSquares: [], stepOutcome: 'recalled' })).toBeNull();
   });
 });
 
@@ -289,9 +298,74 @@ describe('the board of a card', () => {
     ).toBeNull();
     expect(selectQuestionBoard(buildTrainingCard('one', { board: null }))).toBeNull();
   });
+});
 
-  it('writes the prompt under a board only', () => {
-    expect(selectPromptBelowBoard(choiceCard, 'Which plan?')).toBe('Which plan?');
-    expect(selectPromptBelowBoard(buildTrainingCard('one', { board: null }), 'Fork')).toBe('');
+describe('the prompt of a step', () => {
+  const blackCard = buildTrainingCard('one', {
+    board: {
+      fen: BLACK_TO_MOVE,
+      orientation: 'black',
+      introMoveUci: null,
+      arePiecesHidden: false,
+    },
+  });
+  it('says only whose turn it is for a move with no question, and speaks a whole sentence', () => {
+    const step = { ...buildMovesStep(), prompt: null };
+    expect(selectPromptView(blackCard, step, readEnglish)).toEqual({
+      text: null,
+      spoken: 'training.turn.spoken-black',
+      turnSide: 'black',
+      size: 'regular',
+    });
+    expect(selectPromptView(movesCard, step, readEnglish)).toMatchObject({
+      spoken: 'training.turn.spoken-white',
+      turnSide: 'white',
+    });
+    expect(selectMissedQuestion(blackCard, step, readEnglish)).toBe('training.turn.black');
+    expect(selectMissedQuestion(movesCard, step, readEnglish)).toBe('training.turn.white');
+  });
+
+  it('says whose turn it is beside a choice only when the position asks for it', () => {
+    const step = { ...buildChoiceStep(), prompt: say('Who wins?', 'Qui gagne ?') };
+    expect(selectPromptView(blackCard, step, readEnglish)).toMatchObject({
+      text: 'Who wins?',
+      spoken: null,
+      turnSide: null,
+    });
+    expect(selectPromptView(blackCard, { ...step, isTurnShown: true }, readEnglish).turnSide).toBe(
+      'black',
+    );
+    expect(selectPromptView(squaresCard, buildSquaresStep(), readEnglish).turnSide).toBeNull();
+    expect(selectMissedQuestion(blackCard, step, readEnglish)).toBe('Who wins?');
+  });
+
+  it('reads the turn from the catalogue', () => {
+    const step = { ...buildMovesStep(), prompt: null };
+    expect(selectPromptView(movesCard, step, readKind).spoken).toBe('key');
+    expect(selectMissedQuestion(movesCard, step, readKind)).toBe('key');
+  });
+
+  it('speaks the long sentence of a prompt that has one', () => {
+    const prompt = { kind: 'key', key: 'short' } as const;
+    const step = { ...buildSquaresStep(), prompt };
+    expect(selectPromptView(squaresCard, step, readEnglish).spoken).toBeNull();
+    expect(
+      selectPromptView(
+        squaresCard,
+        { ...step, prompt: { ...prompt, spokenKey: 'long' } },
+        readEnglish,
+      ),
+    ).toMatchObject({ text: 'short', spoken: 'long' });
+  });
+
+  it.each([
+    ['a6', 'display'],
+    ['O-O', 'display'],
+    ['Fork', 'regular'],
+    ['x'.repeat(48), 'regular'],
+    ['x'.repeat(49), 'long'],
+  ])('draws %s at the %s size', (text, size) => {
+    const step = { ...buildSquaresStep(), prompt: say(text, text) };
+    expect(selectPromptView(squaresCard, step, readEnglish).size).toBe(size);
   });
 });

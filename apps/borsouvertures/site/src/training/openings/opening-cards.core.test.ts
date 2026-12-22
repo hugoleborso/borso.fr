@@ -63,7 +63,6 @@ describe('listOpeningCards', () => {
         kind: 'key',
         key: 'drills.openings.explanation.named-with-parent',
         values: {
-          name: 'Alpha: One',
           movesEnglish: '1. e4 e5 2. Nf3 Nc6 3. Bc4',
           movesFrench: '1. e4 e5 2. Cf3 Cc6 3. Fc4',
           parent: 'Alpha',
@@ -249,7 +248,6 @@ describe('listOpeningCards on the shipped book', () => {
       kind: 'key',
       key: 'drills.openings.explanation.recognised',
       values: {
-        name: 'Italian Game',
         movesEnglish: '1. e4 e5 2. Nf3 Nc6 3. Bc4',
         movesFrench: '1. e4 e5 2. Cf3 Cc6 3. Fc4',
         recognitionEnglish:

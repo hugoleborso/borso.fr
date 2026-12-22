@@ -118,12 +118,10 @@
       "title": "Idea",
       "missing": "This move has no idea yet.",
       "wikipedia-credit": "Based on Wikipedia, CC BY-SA 4.0",
-      "wikipedia-credit-short": "Wikipedia, CC BY-SA",
       "read-all": "Read all",
       "close": "Close the idea",
       "opening-title": "Opening"
     },
-    "show-move": "Show the move",
     "next": "Next",
     "leave": "Leave the session",
     "completed": {
@@ -133,19 +131,19 @@
       "due-tomorrow_other": "{{count}} cards due tomorrow",
       "back": "Done"
     },
-    "progress-not-kept": "This browser cannot store your progress. Reviews from this visit will be lost when you close the page."
+    "progress-not-kept": "This browser cannot store your progress. Answers from this visit will be lost when you close the page.",
+    "show": "Show"
   },
   "cards": {
     "name-deck": "Opening names",
     "name": {
-      "question": "Which opening is this?",
+      "question": "Which opening?",
       "choices": "Opening names to choose from",
       "status": {
         "asking": "Pick one of the four names",
         "recalled": "Recalled. This is the {{name}}, reached by {{moves}}.",
         "missed": "Missed. This is the {{name}}, reached by {{moves}}."
-      },
-      "show-answer": "Show the name"
+      }
     },
     "trap": {
       "opponent-played": "Trap. {{side}} played {{move}}",
@@ -154,8 +152,7 @@
         "your-move": "Punish it",
         "recalled": "Recalled. The solution is {{moves}}.",
         "missed": "Missed. The solution is {{moves}}."
-      },
-      "show-answer": "Show the solution"
+      }
     }
   },
   "decks": {
@@ -249,7 +246,7 @@
       "reader-won": "Checkmate. You won.",
       "opponent-won": "Checkmate. You lost.",
       "draw": "The game is a draw.",
-      "stockfish-unavailable": "Stockfish could not load, so the game ends where the deck ends. Its first game on a device needs the network.",
+      "stockfish-unavailable": "Stockfish did not load. Its first game on a device needs the network.",
       "stockfish-illegal-move": "Stockfish answered a move the board refuses. The game ends here."
     }
   },
@@ -275,13 +272,16 @@
     "back": "Take back the last move",
     "reset": "Back to the starting position",
     "add": {
-      "action": "Add to my deck",
+      "action": "Add",
       "added": "Added to My lines, {{side}}",
       "already-in-deck": "My lines already hold this line",
       "conflicts": "My lines already play {{move}} in a position of this line",
       "no-reader-move": "This line holds no move of yours",
       "illegal": "The board refuses this line"
-    }
+    },
+    "leave": "Back",
+    "all-moves": "All moves ({{count}})",
+    "close-moves": "Close the list of moves"
   },
   "credits": {
     "title": "Credits",
@@ -320,64 +320,6 @@
     "title": "Couldn't load openings",
     "message": "The opening dataset failed to load. Try reloading the page."
   },
-  "selection": {
-    "side": {
-      "aria-label": "Choose side",
-      "label": "Train as:",
-      "white": "White",
-      "black": "Black"
-    },
-    "auto-opponent": {
-      "aria-label": "Auto opponent toggle",
-      "off": "You play both",
-      "on": "Auto opponent"
-    },
-    "start": {
-      "learn": "Drill this variation",
-      "play": "Play within this scope"
-    },
-    "openings": {
-      "title": "Openings",
-      "all": "All openings",
-      "opening-count_one": "{{count}} opening",
-      "opening-count_other": "{{count}} openings",
-      "variation-count_one": "{{count}} variation",
-      "variation-count_other": "{{count}} variations"
-    },
-    "variations": {
-      "title": "Variations",
-      "all": "All variations",
-      "total-count": "{{total}} total",
-      "line-count_one": "{{count}} line",
-      "line-count_other": "{{count}} lines"
-    },
-    "lines": {
-      "title": "Lines",
-      "all": "All lines",
-      "total-count_one": "{{count}} line",
-      "total-count_other": "{{count}} lines",
-      "eco": "ECO {{eco}}"
-    }
-  },
-  "session": {
-    "change-selection": "Change selection",
-    "show-moves": {
-      "aria-label": "Show moves toggle",
-      "off": "Hide moves",
-      "on": "Show moves"
-    },
-    "tree-visualization": {
-      "aria-label": "Tree visualization mode",
-      "arrows": "Arrows",
-      "buttons": "Buttons"
-    },
-    "sections": {
-      "aria-label": "Session sections",
-      "board": "Board",
-      "status": "Status",
-      "options": "Options"
-    }
-  },
   "board": {
     "piece": {
       "white-pawn": "white pawn on {{square}}",
@@ -415,90 +357,35 @@
       "black-won": "Evaluation: Black has won"
     }
   },
-  "learn": {
-    "pick-prompt": "Pick an opening + variation to drill its tree.",
-    "title": "Drill: {{variation}}",
-    "description": "Play any book move. The opponent picks one of the book replies at random; the drill ends when every line in this variation has been visited at least once.",
-    "reset": "Reset drill",
-    "arrows": {
-      "hide": "Hide arrows",
-      "reveal": "Reveal arrows"
-    },
-    "cleared": {
-      "message": "Variation cleared — every line visited at least once",
-      "play-scope": "Switch to Play with this scope",
-      "drill-again": "Drill again"
-    },
-    "lines-visited": {
-      "label": "Lines visited",
-      "value": "{{visited}} / {{total}}"
-    },
-    "out-of-book": {
-      "title": "Out of book",
-      "message": "That move isn't in this variation. Try one of the book moves shown.",
-      "try-again": "Try again",
-      "reveal": "Reveal book moves"
-    }
-  },
-  "play": {
-    "title": "Play within book",
-    "description": "Stay in-book by matching any candidate line. Request book moves if you go out of book.",
-    "reset": "Reset game",
-    "undo": "Undo",
-    "completed": {
-      "named": "Line completed — {{line}}!",
-      "generic": "Line completed!",
-      "play-again": "Play again",
-      "dismiss": "Dismiss"
-    },
-    "out-of-book": {
-      "title": "Out of book",
-      "try-again": "Try again",
-      "show-moves": "Show book moves"
-    },
-    "status": {
-      "in-book": "In book",
-      "out-of-book": "Out of book",
-      "matches": "Matches: {{total}}",
-      "opening": "Opening",
-      "variation": "Variation",
-      "line": "Line",
-      "next-moves": {
-        "label": "Possible next moves",
-        "available": "See arrows when requested"
-      }
-    }
-  },
   "written": {
     "strategy": {
-      "why": "Why is it the best plan?"
+      "why": "Why this plan?"
     },
     "pattern": {
-      "question": "What type of position is this?"
+      "question": "Which structure?"
     }
   },
   "puzzles": {
-    "prompt": {
-      "white": "White to play. Find the best move.",
-      "black": "Black to play. Find the best move."
-    },
     "reflex": {
       "checks": {
-        "prompt": "How many checks can you give?",
+        "prompt": "Your checks?",
         "found": "Your checks: {{found}}. Look at them first, because they leave the fewest replies.",
-        "none": "You have no check here. Now you know, and you can look elsewhere."
+        "none": "You have no check here. Now you know, and you can look elsewhere.",
+        "spoken-prompt": "How many checks can you give?"
       },
       "captures": {
-        "prompt": "How many captures can you make? Count every move that takes something, even a bad one.",
-        "found": "Your captures: {{found}}. Look at each one, even the ones that seem to lose a piece.",
-        "none": "You can take nothing here."
+        "prompt": "Your captures?",
+        "found": "Your captures: {{found}}. Every move that takes something counts, even a bad one.",
+        "none": "You can take nothing here.",
+        "spoken-prompt": "How many captures can you make?"
       },
       "danger": {
-        "prompt": "How many of your pieces and pawns are in danger? In danger means they can be taken and nothing defends them, or a cheaper piece can take them.",
-        "found": "In danger: {{found}}. Your move has to save them, or do something stronger.",
-        "none": "Nothing of yours is in danger. You are free to attack."
+        "prompt": "Your pieces in danger?",
+        "found": "In danger: {{found}}. They can be taken and nothing defends them, or a cheaper piece can take them.",
+        "none": "Nothing is in danger: whatever can be taken is defended, and no cheaper piece attacks you.",
+        "spoken-prompt": "How many of your pieces and pawns are in danger?"
       },
-      "play": "You have looked at everything. Now play the best move."
+      "play": "And now?"
     },
     "theme": {
       "mateIn1": "Mate in one. Before any other plan, try every check and see if the king has a square left.",
@@ -559,7 +446,6 @@
     "return": "Once more",
     "leave": "Leave the session",
     "progress": "{{skill}}, question {{position}} of {{total}}",
-    "points-today": "Points today",
     "combo": "{{combo}} in a row",
     "choices": "Possible answers",
     "show": "Show",
@@ -584,7 +470,6 @@
     },
     "goal": {
       "title": "Goal reached!",
-      "message": "Your flame is kept for today.",
       "continue": "Continue",
       "label": "Today",
       "value": "{{points}}/{{goal}} points"
@@ -606,8 +491,12 @@
     },
     "turn": {
       "white": "White to move",
-      "black": "Black to move"
-    }
+      "black": "Black to move",
+      "spoken-white": "White to play. Find the best move.",
+      "spoken-black": "Black to play. Find the best move."
+    },
+    "read-all": "Read all",
+    "close-explanation": "Close the explanation"
   },
   "coach": {
     "avatar": "{{name}}, {{mood}}",
@@ -813,7 +702,7 @@
   },
   "games": {
     "blunder": {
-      "prompt": "The move you played here is not the answer. Find a better one.",
+      "prompt": "Find better",
       "cost": {
         "win-to-smaller-win": "In the game you played {{played}}. {{better}} was better. You stayed ahead, but your chances of winning fell from {{before}}% to {{after}}%.",
         "win-to-even": "In the game you played {{played}}. {{better}} kept you ahead. Your move gave the lead back: your chances of winning fell from {{before}}% to {{after}}%.",
@@ -918,12 +807,10 @@
       "next": "Next move",
       "start": "Starting position",
       "position": "{{position}}/{{total}}",
-      "site-link": "See the game on {{site}}",
+      "site-link": "See on {{site}}",
       "analyse": "Analyse this game",
       "retry": "Try the analysis again",
       "replay": "Replay my blunders",
-      "blunders": "Your blunders",
-      "arrows": "On the board, your move in red and the better one in green.",
       "state": {
         "not-analysed": "I have not looked for the blunders of this game yet.",
         "next-in-line": "This game comes right after the current one.",
@@ -931,30 +818,21 @@
         "failed": "The analysis could not finish. Check your connection, then try again.",
         "nothing-to-replay": "No blunder to replay in this game."
       },
-      "better": "Better: {{move}}",
-      "cost": {
-        "win-to-smaller-win": "You stayed ahead, by less.",
-        "win-to-even": "You gave your lead back.",
-        "win-to-loss": "Your opponent took the lead.",
-        "even-to-worse": "The game got harder.",
-        "even-to-loss": "The game was almost lost.",
-        "worse-to-loss": "There was little left to hope for."
-      },
-      "standing": {
-        "to-replay": "To replay",
-        "replayed": "Replayed",
-        "hurried": "Under 10 s on your clock, not to replay"
-      }
+      "previous-blunder": "Previous blunder",
+      "next-blunder": "Next blunder",
+      "blunder-count_one": "{{count}} blunder in this game",
+      "blunder-count_other": "{{count}} blunders in this game",
+      "blunder": "You played {{played}}. Better: {{better}}"
     }
   },
   "drills": {
     "openings": {
-      "prompt": "Which opening is this?",
+      "prompt": "Which opening?",
       "explanation": {
-        "named": "This is the {{name}}. Moves: {{movesEnglish}}.",
-        "named-with-parent": "This is the {{name}}. Moves: {{movesEnglish}}. It is a branch of: {{parent}}.",
-        "recognised": "{{name}}. {{recognitionEnglish}} Moves: {{movesEnglish}}.",
-        "recognised-with-parent": "{{name}}. {{recognitionEnglish}} Moves: {{movesEnglish}}. It is a branch of: {{parent}}."
+        "named": "{{movesEnglish}}",
+        "named-with-parent": "{{movesEnglish}}. It is a branch of: {{parent}}.",
+        "recognised": "{{recognitionEnglish}} {{movesEnglish}}",
+        "recognised-with-parent": "{{recognitionEnglish}} {{movesEnglish}}. It is a branch of: {{parent}}."
       }
     },
     "vision": {
@@ -963,16 +841,14 @@
         "no": "No"
       },
       "tap": {
-        "prompt": "Tap the square {{square}}"
+        "prompt": "{{square}}",
+        "spoken-prompt": "Tap the square {{square}}"
       },
       "name": {
-        "prompt": "Which square is the white knight on?"
-      },
-      "square": {
-        "explanation": "{{square}} is where column {{file}} and row {{rank}} meet."
+        "prompt": "Which square?"
       },
       "color": {
-        "prompt": "What colour is the square {{square}}?",
+        "prompt": "{{square}}, light or dark?",
         "light": "Light",
         "dark": "Dark",
         "explanation": {
@@ -981,38 +857,42 @@
         }
       },
       "knight-move": {
-        "prompt": "Can a knight go from {{departure}} to {{arrival}} in one move?",
-        "explanation": "Columns crossed: {{files}}. Rows crossed: {{ranks}}. A knight needs 2 of one and 1 of the other."
+        "prompt": "Knight {{departure}} → {{arrival}}?",
+        "explanation": "Columns crossed: {{files}}. Rows crossed: {{ranks}}. A knight needs 2 of one and 1 of the other.",
+        "spoken-prompt": "Can a knight go from {{departure}} to {{arrival}} in one move?"
       },
       "bishop-move": {
-        "prompt": "Empty board. Can a bishop go from {{departure}} to {{arrival}} in one move?",
-        "explanation": "Columns crossed: {{files}}. Rows crossed: {{ranks}}. A bishop needs the same number of both."
+        "prompt": "Bishop {{departure}} → {{arrival}}?",
+        "explanation": "Columns crossed: {{files}}. Rows crossed: {{ranks}}. A bishop needs the same number of both.",
+        "spoken-prompt": "Empty board. Can a bishop go from {{departure}} to {{arrival}} in one move?"
       },
       "knight-route": {
-        "count-prompt": "Empty board. What is the fewest moves a knight needs from {{departure}} to {{arrival}}?",
-        "crossing-prompt": "A knight goes from {{departure}} to {{arrival}} in two moves. Tap the square it goes through.",
-        "explanation": "One of the shortest routes: {{route}}."
+        "count-prompt": "Knight {{departure}} → {{arrival}}, how many moves?",
+        "crossing-prompt": "Knight {{departure}} → {{arrival}}, which way?",
+        "explanation": "One of the shortest routes: {{route}}.",
+        "spoken-count-prompt": "Empty board. What is the fewest moves a knight needs from {{departure}} to {{arrival}}?",
+        "spoken-crossing-prompt": "A knight goes from {{departure}} to {{arrival}} in two moves. Tap the square it goes through."
       },
       "blindfold": {
         "queen": {
-          "prompt-white": "Play these moves in your head: {{movesEnglish}}. Where is the white queen now?",
-          "prompt-black": "Play these moves in your head: {{movesEnglish}}. Where is the black queen now?",
+          "prompt-white": "{{movesEnglish}}. Where is the white queen?",
+          "prompt-black": "{{movesEnglish}}. Where is the black queen?",
           "explanation": "After these moves, the queen is on {{square}}."
         },
         "check": {
-          "prompt-white": "Play these moves in your head: {{movesEnglish}}. Is the white king in check now?",
-          "prompt-black": "Play these moves in your head: {{movesEnglish}}. Is the black king in check now?",
+          "prompt-white": "{{movesEnglish}}. Is the white king in check?",
+          "prompt-black": "{{movesEnglish}}. Is the black king in check?",
           "explanation-yes": "The king is attacked from {{attackers}}.",
           "explanation-no": "No piece attacks the king."
         },
         "capture": {
-          "prompt-white": "Play these moves in your head: {{movesEnglish}}. White to move. Tap every square where White can take something. Squares to find: {{squareCount}}.",
-          "prompt-black": "Play these moves in your head: {{movesEnglish}}. Black to move. Tap every square where Black can take something. Squares to find: {{squareCount}}.",
+          "prompt-white": "{{movesEnglish}}. Where can White take?",
+          "prompt-black": "{{movesEnglish}}. Where can Black take?",
           "explanation": "The possible captures are on {{squares}}."
         },
         "find-move": {
-          "prompt-white": "Play these moves in your head: {{movesEnglish}}. Which white move gives check now?",
-          "prompt-black": "Play these moves in your head: {{movesEnglish}}. Which black move gives check now?",
+          "prompt-white": "{{movesEnglish}}. Which white move gives check?",
+          "prompt-black": "{{movesEnglish}}. Which black move gives check?",
           "explanation": "{{moveEnglish}} gives check. The other moves do not attack the king."
         }
       }

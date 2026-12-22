@@ -18,7 +18,7 @@ function countCardsByDrill(cards: readonly TrainingCard[]): Record<string, numbe
 function playPrompt(card: TrainingCard): Chess {
   const game = new Chess(card.board?.fen);
   const [{ prompt }] = card.steps;
-  const spoken = prompt.kind === 'key' ? prompt.values?.movesEnglish : undefined;
+  const spoken = prompt?.kind === 'key' ? prompt.values?.movesEnglish : undefined;
   if (typeof spoken !== 'string') throw new TypeError('a blindfold prompt speaks its moves');
   const moves = spoken.replaceAll(/\d+\.+ /g, '');
   for (const san of moves.split(' ')) game.move(san);

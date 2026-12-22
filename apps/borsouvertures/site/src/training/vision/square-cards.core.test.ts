@@ -49,16 +49,17 @@ describe('listSquareCards', () => {
       steps: [
         {
           kind: 'squares',
-          prompt: { kind: 'key', key: 'drills.vision.tap.prompt', values: { square: 'b6' } },
+          prompt: {
+            kind: 'key',
+            key: 'drills.vision.tap.prompt',
+            spokenKey: 'drills.vision.tap.spoken-prompt',
+            values: { square: 'b6' },
+          },
           answerSquares: ['b6'],
           feedback: null,
         },
       ],
-      explanation: {
-        kind: 'key',
-        key: 'drills.vision.square.explanation',
-        values: { square: 'b6', file: 'b', rank: 6 },
-      },
+      explanation: null,
       sourceUrl: null,
     });
     expect(getCard('vision:tap-white-a1').rating).toBe(600);
@@ -78,11 +79,7 @@ describe('listSquareCards', () => {
         arePiecesHidden: false,
       },
       steps: [],
-      explanation: {
-        kind: 'key',
-        key: 'drills.vision.square.explanation',
-        values: { square: 'c6', file: 'c', rank: 6 },
-      },
+      explanation: null,
       sourceUrl: null,
     });
     expect(step).toMatchObject({
@@ -174,6 +171,7 @@ describe('listSquareCards', () => {
             prompt: {
               kind: 'key',
               key: `drills.vision.${piece}-move.prompt`,
+              spokenKey: `drills.vision.${piece}-move.spoken-prompt`,
               values: { departure, arrival },
             },
             choices: [

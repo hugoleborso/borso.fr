@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/atoms/ActionBar';
 import { Button } from '@/components/atoms/Button';
@@ -17,12 +17,15 @@ import { selectDeckName } from '@/decks/idea.utils';
 import { findDeckLine } from '@/decks/line-stepper.utils';
 import type { ComponentByFlag } from '@/lib/componentTable.types';
 import { openScreen } from '@/navigation/navigation.store';
+import { deckGameMachine } from '@/opponent/deck-game-machine.setup';
+import { isDeckGameOn } from '@/opponent/deck-game-machine.utils';
 import { buildDeckPreviewFen } from '@/openings/previews.utils';
 import { findDeckProgress } from '@/review/daily-plan.core';
 import { useTrainerProgress } from '@/review/trainer-progress.hook';
 import { useAppState } from '@/state/appState';
 import type { Side } from '@/state/persistedState.utils';
 import { DeckGame } from './DeckGame';
+import { DeckGameStart } from './DeckGameStart';
 import { DeckLineStepper } from './DeckLineStepper';
 import type { AppScreenProps } from './screen.types';
 
@@ -84,6 +87,7 @@ export function DeckPage({ decks, deckId }: AppScreenProps) {
   const progress = useTrainerProgress(decks);
   const [shownSection, setShownSection] = useState<DeckSection>('review');
   const [openedLineName, setOpenedLineName] = useState<string | null>(null);
+  const game = useSyncExternalStore(deckGameMachine.subscribe, deckGameMachine.getSnapshot);
   const deck = deckId === null ? null : findDeck(decks, deckId);
   const deckProgress = deck === null ? null : findDeckProgress(progress, deck.id);
   if (deck === null || deckProgress === null) return null;
@@ -96,15 +100,16 @@ export function DeckPage({ decks, deckId }: AppScreenProps) {
   );
   if (shownSection === 'lines' && openedLine !== null) {
     return (
-      <div className="flex flex-col w-full max-w-xl mx-auto lg:max-w-none">
-        <DeckLineStepper
-          key={openedLine.name}
-          deck={deck}
-          line={openedLine}
-          onClose={() => setOpenedLineName(null)}
-        />
-      </div>
+      <DeckLineStepper
+        key={openedLine.name}
+        deck={deck}
+        line={openedLine}
+        onClose={() => setOpenedLineName(null)}
+      />
     );
+  }
+  if (shownSection === 'play' && isDeckGameOn(game, deck.id)) {
+    return <DeckGame deck={deck} deckName={name} snapshot={game} />;
   }
   return (
     <div className="flex flex-col gap-4 w-full max-w-xl mx-auto lg:max-w-none">
@@ -153,7 +158,7 @@ export function DeckPage({ decks, deckId }: AppScreenProps) {
         </Panel>
       </TabPanel>
       <TabPanel idPrefix={DECK_TABS_ID} tabId="play" isSelected={shownSection === 'play'}>
-        <DeckGame deck={deck} />
+        <DeckGameStart deck={deck} />
       </TabPanel>
     </div>
   );

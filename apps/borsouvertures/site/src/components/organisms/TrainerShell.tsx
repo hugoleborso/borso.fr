@@ -17,7 +17,8 @@ import { AppScreens } from './AppScreens';
 import { TopBar } from './TopBar';
 
 const SHELL_CLASS =
-  'flex flex-col w-full max-w-5xl min-h-svh mx-auto px-4 pt-[env(safe-area-inset-top)] pb-[calc(var(--spacing-tab-bar)+env(safe-area-inset-bottom)+1.5rem)] roomy:px-6';
+  'flex flex-col w-full max-w-5xl min-h-svh mx-auto px-4 pt-[env(safe-area-inset-top)] pb-[calc(var(--spacing-tab-bar)+env(safe-area-inset-bottom)+1.5rem)] roomy:px-6 ' +
+  'has-[[data-board-stage]]:max-w-none has-[[data-board-stage]]:p-0! has-[[data-board-stage]]:[&>:not(main)]:hidden';
 
 const SHELL_CLASS_BY_ROOM: ValueByFlag<string> = {
   true: SHELL_CLASS,

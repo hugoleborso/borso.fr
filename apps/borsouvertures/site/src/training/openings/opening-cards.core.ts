@@ -149,7 +149,6 @@ function buildExplanation(
     kind: 'key',
     key: parent === null ? explanationKeys.alone : explanationKeys.withParent,
     values: {
-      name: right.line.name,
       movesEnglish: moves.en,
       movesFrench: moves.fr,
       ...(parent === null ? {} : { parent }),

@@ -18,8 +18,13 @@ export interface LocalizedText {
 }
 
 export type TextRef =
-  | { kind: 'key'; key: string; values?: Record<string, string | number | LocalizedText> }
-  | { kind: 'content'; text: LocalizedText };
+  | {
+      kind: 'key';
+      key: string;
+      spokenKey?: string;
+      values?: Record<string, string | number | LocalizedText>;
+    }
+  | { kind: 'content'; text: LocalizedText; spokenKey?: undefined };
 
 export interface TrainingChoice {
   id: string;
@@ -32,11 +37,12 @@ export interface ChoiceStep {
   choices: TrainingChoice[];
   answerId: string;
   feedback: TextRef | null;
+  isTurnShown?: boolean;
 }
 
 export interface MovesStep {
   kind: 'moves';
-  prompt: TextRef;
+  prompt: TextRef | null;
   solutionUci: string[];
   acceptedFirstMovesUci: string[];
   feedback: TextRef | null;
@@ -47,6 +53,7 @@ export interface SquaresStep {
   prompt: TextRef;
   answerSquares: string[];
   feedback: TextRef | null;
+  isTurnShown?: boolean;
 }
 
 export type TrainingStep = ChoiceStep | MovesStep | SquaresStep;

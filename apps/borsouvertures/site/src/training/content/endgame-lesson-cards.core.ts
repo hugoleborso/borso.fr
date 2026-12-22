@@ -12,6 +12,7 @@ function buildEndgameStep(entry: EndgameEntry): TrainingStep {
       choices: buildOrderedChoices(entry.choices, entry.id),
       answerId: entry.answerId,
       feedback: null,
+      isTurnShown: true,
     };
   }
   const acceptedMoves = new Set([

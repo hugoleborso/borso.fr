@@ -1,16 +1,11 @@
 import { Chess } from 'chess.js';
-import type { CardId } from '@domain/review-event.core';
 import { formatLocalizedMove } from '@/training/openings/localized-notation.utils';
 import type { LocalizedText } from '@/training/training-card.types';
-import {
-  type BlunderCost,
-  buildBlunderCardId,
-  decideBlunderCost,
-  isPlayedInAHurry,
-} from './blunder-cards.core';
+import { isPlayedInAHurry } from './blunder-cards.core';
 import type { GameAnalysisProgress } from './game-analysis.types';
-import type { GameAnalysis, GameBlunder, PlayedGame } from './played-game.types';
+import type { GameAnalysis, PlayedGame } from './played-game.types';
 
+const NO_BREAK_SPACE = '\u00A0';
 const PLIES_PER_MOVE = 2;
 const STARTING_FEN = new Chess().fen();
 
@@ -21,17 +16,15 @@ export interface GameStep {
   notation: LocalizedText;
 }
 
-export type BlunderStanding = 'to-replay' | 'replayed' | 'hurried';
-
 export interface BlunderView {
   ply: number;
-  playedUci: string;
   betterUci: string;
   played: LocalizedText;
   better: LocalizedText;
-  cost: BlunderCost;
-  standing: BlunderStanding;
+  isHurried: boolean;
 }
+
+export type BlunderDirection = 'previous' | 'next';
 
 export type GamePageState =
   | 'not-analysed'
@@ -45,7 +38,8 @@ function numberMove(ply: number, san: string): LocalizedText {
   const moveNumber = String(Math.floor(ply / PLIES_PER_MOVE) + 1);
   const dots = ply % PLIES_PER_MOVE === 0 ? '.' : '...';
   const { en, fr } = formatLocalizedMove(san);
-  return { en: `${moveNumber}${dots} ${en}`, fr: `${moveNumber}${dots} ${fr}` };
+  const start = moveNumber + dots + NO_BREAK_SPACE;
+  return { en: start + en, fr: start + fr };
 }
 
 export function listGameSteps(movesUci: readonly string[]): GameStep[] {
@@ -73,30 +67,35 @@ export function listGameStepSquares(step: GameStep | null): string[] {
   return step === null ? [] : [step.fromSquare, step.toSquare];
 }
 
-function decideStanding(
-  game: PlayedGame,
-  { ply }: GameBlunder,
-  recalledCardIds: ReadonlySet<CardId>,
-): BlunderStanding {
-  if (isPlayedInAHurry(game, ply)) return 'hurried';
-  return recalledCardIds.has(buildBlunderCardId(game.id, ply)) ? 'replayed' : 'to-replay';
-}
-
 // @FollowsBlueprint core-projection
 export function listBlunderViews(
   game: PlayedGame,
   analysis: GameAnalysis | undefined,
-  recalledCardIds: ReadonlySet<CardId>,
 ): BlunderView[] {
   return (analysis?.blunders ?? []).map((blunder) => ({
     ply: blunder.ply,
-    playedUci: blunder.playedUci,
     betterUci: blunder.bestUci,
     played: numberMove(blunder.ply, new Chess(blunder.fen).move(blunder.playedUci).san),
     better: formatLocalizedMove(new Chess(blunder.fen).move(blunder.bestUci).san),
-    cost: decideBlunderCost(blunder.winningPercentBefore, blunder.winningPercentAfter),
-    standing: decideStanding(game, blunder, recalledCardIds),
+    isHurried: isPlayedInAHurry(game, blunder.ply),
   }));
+}
+
+export function findBlunderPosition(
+  blunders: readonly BlunderView[],
+  position: number,
+  direction: BlunderDirection,
+): number | null {
+  const plies = blunders.map(({ ply }) => ply);
+  const target =
+    direction === 'previous'
+      ? plies.findLast((ply) => ply < position)
+      : plies.find((ply) => ply > position);
+  return target ?? null;
+}
+
+export function isAnalysisRunning(state: GamePageState): boolean {
+  return state === 'running';
 }
 
 export function selectGamePageState(
@@ -106,9 +105,7 @@ export function selectGamePageState(
   isAsked: boolean,
 ): GamePageState {
   if (blunders !== null) {
-    return blunders.every(({ standing }) => standing === 'hurried')
-      ? 'nothing-to-replay'
-      : 'to-replay';
+    return blunders.every(({ isHurried }) => isHurried) ? 'nothing-to-replay' : 'to-replay';
   }
   const isRunning = progress.status === 'running';
   if (isRunning && progress.gameId === gameId) return 'running';

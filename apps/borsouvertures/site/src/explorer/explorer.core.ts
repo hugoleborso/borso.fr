@@ -44,6 +44,7 @@ const DEFAULT_PROMOTION = 'q';
 const SQUARE_LENGTH = 2;
 const SQUARE_PAIR_LENGTH = 4;
 const NAMES_SHOWN = 2;
+const FIRST_CANDIDATE_COUNT = 3;
 const LEVELS = ['opening', 'variation', 'line'] as const satisfies readonly ExplorerLevel[];
 
 // @FollowsBlueprint core-projection
@@ -61,10 +62,7 @@ export function flattenExplorerLines(openings: readonly Opening[]): ExplorerLine
 }
 
 function isLineStartingWith(line: ExplorerLine, playedMovesUci: readonly string[]): boolean {
-  return (
-    line.movesUci.length >= playedMovesUci.length &&
-    playedMovesUci.every((move, index) => line.movesUci[index] === move)
-  );
+  return playedMovesUci.every((move, index) => line.movesUci[index] === move);
 }
 
 function isLineEndingAt(line: ExplorerLine, playedMovesUci: readonly string[]): boolean {
@@ -124,12 +122,12 @@ function findLastNamed(
   lines: readonly ExplorerLine[],
   playedMovesUci: readonly string[],
 ): NamedPosition | null {
-  for (let plyCount = playedMovesUci.length; plyCount > 0; plyCount -= 1) {
-    const prefix = playedMovesUci.slice(0, plyCount);
-    const named = lines.find((line) => isLineEndingAt(line, prefix));
-    if (named !== undefined) return { name: named.lineName, plyCount };
-  }
-  return null;
+  const plyCount = playedMovesUci.length;
+  if (plyCount === 0) return null;
+  const named = lines.find((line) => isLineEndingAt(line, playedMovesUci));
+  return named === undefined
+    ? findLastNamed(lines, playedMovesUci.slice(0, -1))
+    : { name: named.lineName, plyCount };
 }
 
 function buildCandidate(
@@ -196,8 +194,20 @@ export function selectExplorerPosition(
   };
 }
 
+export function listExplorerCandidates({ groups }: ExplorerPosition): ExplorerCandidate[] {
+  return groups.flatMap((group) => group.candidates);
+}
+
+export function listFirstCandidates(position: ExplorerPosition): ExplorerCandidate[] {
+  return listExplorerCandidates(position).slice(0, FIRST_CANDIDATE_COUNT);
+}
+
+export function hasMoreCandidates(position: ExplorerPosition): boolean {
+  return listExplorerCandidates(position).length > FIRST_CANDIDATE_COUNT;
+}
+
 export function listCandidateMoves(position: ExplorerPosition): string[] {
-  return position.groups.flatMap((group) => group.candidates.map((candidate) => candidate.moveUci));
+  return listExplorerCandidates(position).map((candidate) => candidate.moveUci);
 }
 
 export function selectLastMoveSquares(playedMovesUci: readonly string[]): string[] {

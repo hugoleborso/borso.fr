@@ -6,7 +6,6 @@ import {
   toSquare,
   uciFromSquare,
   uciPromotion,
-  uciToArrow,
   uciToSquare,
 } from './uciSquare.utils';
 
@@ -47,13 +46,5 @@ describe('UCI helpers', () => {
     expect(uciToSquare('e2e4')).toBe('e4');
     expect(uciPromotion('a7a8q')).toBe('q');
     expect(uciPromotion('e2e4')).toBeUndefined();
-  });
-
-  it('builds a chessboard v5 arrow object with endpoints + color', () => {
-    expect(uciToArrow('g1f3')).toEqual({
-      startSquare: 'g1',
-      endSquare: 'f3',
-      color: expect.any(String),
-    });
   });
 });

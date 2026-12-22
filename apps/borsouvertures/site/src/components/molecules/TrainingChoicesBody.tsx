@@ -7,9 +7,12 @@ import {
 } from '@/training/training-view.core';
 import type { TrainingStepBodyProps } from './training-step-body.types';
 
+const ROWS_CLASS =
+  'grid flex-auto auto-rows-[minmax(min-content,1fr)] min-h-0 -mb-1 max-h-80 landscape:mb-0';
+
 const CLASS_BY_LAYOUT: Record<ChoiceLayout, string> = {
-  grid: 'grid grid-cols-2 auto-rows-[minmax(3.5rem,auto)] gap-2.5',
-  list: 'grid grid-cols-1 gap-2.5',
+  grid: ROWS_CLASS + ' gap-2 grid-cols-2',
+  list: ROWS_CLASS + ' gap-1.5 grid-cols-1',
 };
 
 // @FollowsBlueprint molecule-presentational

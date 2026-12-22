@@ -63,7 +63,11 @@ describe('buildReflexCards', () => {
       steps: [
         {
           kind: 'choice',
-          prompt: { kind: 'key', key: 'puzzles.reflex.checks.prompt' },
+          prompt: {
+            kind: 'key',
+            key: 'puzzles.reflex.checks.prompt',
+            spokenKey: 'puzzles.reflex.checks.spoken-prompt',
+          },
           choices: buildCountChoices(2, 'pPWaQchecks'),
           answerId: '2',
           feedback: {
@@ -74,14 +78,22 @@ describe('buildReflexCards', () => {
         },
         {
           kind: 'choice',
-          prompt: { kind: 'key', key: 'puzzles.reflex.captures.prompt' },
+          prompt: {
+            kind: 'key',
+            key: 'puzzles.reflex.captures.prompt',
+            spokenKey: 'puzzles.reflex.captures.spoken-prompt',
+          },
           choices: buildCountChoices(0, 'pPWaQcaptures'),
           answerId: '0',
           feedback: { kind: 'key', key: 'puzzles.reflex.captures.none' },
         },
         {
           kind: 'choice',
-          prompt: { kind: 'key', key: 'puzzles.reflex.danger.prompt' },
+          prompt: {
+            kind: 'key',
+            key: 'puzzles.reflex.danger.prompt',
+            spokenKey: 'puzzles.reflex.danger.spoken-prompt',
+          },
           choices: buildCountChoices(1, 'pPWaQdanger'),
           answerId: '1',
           feedback: {

@@ -40,10 +40,9 @@ function renderPlayableBoard({
       fen={fen}
       onMove={onMove}
       mover="both"
-      arrows={[]}
+      arrowMoves={[]}
       highlightSquares={{}}
       boardStyleId="chesscom"
-      boardWidth={BOARD_WIDTH_PX}
       mark={null}
       evaluationBar={evaluationBar}
       isMoveSoundOn={isMoveSoundOn}
@@ -70,10 +69,9 @@ function renderStartingBoard(mark: BoardMark | null = null) {
       fen={STARTING_FEN}
       onMove={() => false}
       mover="both"
-      arrows={[]}
+      arrowMoves={[]}
       highlightSquares={{}}
       boardStyleId="chesscom"
-      boardWidth={BOARD_WIDTH_PX}
       mark={mark}
       evaluationBar={null}
       isMoveSoundOn={false}
@@ -200,10 +198,9 @@ describe('BoardView taps and drops', () => {
         fen={AFTER_E4}
         onMove={() => true}
         mover="both"
-        arrows={[]}
+        arrowMoves={[]}
         highlightSquares={{}}
         boardStyleId="chesscom"
-        boardWidth={BOARD_WIDTH_PX}
         mark={null}
         evaluationBar={null}
         isMoveSoundOn={false}
@@ -247,8 +244,8 @@ describe('BoardView marks', () => {
 });
 
 describe('BoardView evaluation bar', () => {
-  it('draws the bar beside the board, named for the reader, and widens the board by its width', () => {
-    const { container } = renderPlayableBoard({
+  it('draws the bar beside the board, named for the reader, at the width the stage keeps for it', () => {
+    renderPlayableBoard({
       evaluationBar: selectEvaluationBarView(
         { evaluation: { kind: 'centipawns', whiteCentipawns: 64 }, hasFailed: false },
         'white',
@@ -256,8 +253,8 @@ describe('BoardView evaluation bar', () => {
     });
     const bar = screen.getByRole('img', { name: 'Evaluation: White is better by 0.6' });
     expect(bar.textContent).toBe('+0.6');
-    expect(bar.style.width).toBe('24px');
-    expect(container.firstElementChild?.getAttribute('style')).toContain('width: 344px');
+    expect(bar.className).toContain('w-(--evaluation-bar-size)');
+    expect(bar.matches('[data-evaluation-bar]')).toBe(true);
   });
 
   it('keeps the place of a bar Stockfish could not fill, and hides it', () => {
@@ -270,9 +267,8 @@ describe('BoardView evaluation bar', () => {
   });
 
   it('draws no bar when none is given', () => {
-    const { container } = renderPlayableBoard();
+    renderPlayableBoard();
     expect(screen.queryByRole('img', { name: /^Evaluation/ })).toBeNull();
-    expect(container.firstElementChild?.getAttribute('style')).toContain('width: 320px');
   });
 });
 
@@ -283,10 +279,9 @@ function renderTrainingBoard(arePiecesHidden: boolean, onSquareTap: (square: str
       fen={WHITE_IN_CHECK}
       onMove={() => false}
       mover="none"
-      arrows={[]}
+      arrowMoves={[]}
       highlightSquares={{}}
       boardStyleId="chesscom"
-      boardWidth={BOARD_WIDTH_PX}
       mark={null}
       evaluationBar={null}
       isMoveSoundOn={false}
