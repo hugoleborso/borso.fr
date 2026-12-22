@@ -194,6 +194,15 @@ describe('the mark on the board', () => {
     expect(listAnswerArrows(snap({}))).toEqual([]);
   });
 
+  it('draws the move that starts the plan only once the card is answered', () => {
+    const card = buildTrainingCard('plan', { startingMoveUci: 'd7d5' });
+    expect(listAnswerArrows(snap({ card }))).toEqual([]);
+    expect(listAnswerArrows(snap({ card, stepOutcome: 'recalled' }))).toEqual([]);
+    expect(listAnswerArrows(snap({ card, cardOutcome: 'recalled' }))).toEqual(['d7d5']);
+    expect(listAnswerArrows(snap({ card, cardOutcome: 'missed' }))).toEqual(['d7d5']);
+    expect(listAnswerArrows(snap({ card: choiceCard, cardOutcome: 'missed' }))).toEqual([]);
+  });
+
   it('sits on the last square tapped', () => {
     const found = snap({ card: squaresCard, foundSquares: ['a3'], stepOutcome: 'recalled' });
     expect(selectTrainingMark(found)).toEqual({ tone: 'recalled', square: 'a3' });

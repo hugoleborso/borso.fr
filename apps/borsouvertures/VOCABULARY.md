@@ -108,6 +108,12 @@ The rating of each card already loaded, by card id. Coach, Progress, the session
 
 Lives in: `site/src/ratings/card-ratings.core.ts`
 
+## Catalogue of plans
+
+The closed list of the strategic aims a strategy card can offer, such as "Trade your bad bishop". Each has an id and a label in both languages. A label names no move, no square and no piece letter. Two plans that are the same aim in a position are twins, and no card offers both.
+
+Lives in: `content/training/plans.json`, checked by `scripts/training/`
+
 ## Clock signal
 
 A time problem read in his rapid and blitz games, with its figure.
@@ -479,6 +485,12 @@ One of the nine things a reader trains. It names the source of the cards, the se
 
 Lives in: `site/src/training/session-selection.core.ts`
 
+## Starting move
+
+The move that starts a plan in the position of a strategy card. The reader sees the one of the right plan after his last answer, as an arrow on the board and by name in the explanation.
+
+Lives in: `site/src/training/training-card.types.ts`, `site/src/training/training-view.core.ts`
+
 ## Step
 
 One thing a training card asks: a choice, a line of moves, or squares to tap. The card is recalled when every step is right.
@@ -487,7 +499,7 @@ Lives in: `site/src/training/training-card.types.ts`, `site/src/training/trainin
 
 ## Strategy card
 
-A position where the reader picks a plan, then the reason it is the best one. Each plan carries the move that starts it, which `check:training` scores.
+A position where the reader picks one of four plans, then the reason it is the best one. It names its plans by their id in the catalogue of plans. Each plan also carries its starting move, which `check:training` scores and which the board draws only once the card is answered.
 
 Lives in: `content/training/strategy.json`, `site/src/training/content/strategy-cards.core.ts`
 
@@ -533,7 +545,7 @@ A picker column shows variations; the column beside it shows the lines of one.
 
 ## Written content
 
-The four files a person writes for the training: strategy, position types, words and endgame lessons. It ships with the site, so it opens offline.
+The five files a person writes for the training: the catalogue of plans, strategy, position types, words and endgame lessons. It ships with the site, so it opens offline.
 
 Lives in: `content/training/`, `site/src/training/content/`, checked by `scripts/training/`
 

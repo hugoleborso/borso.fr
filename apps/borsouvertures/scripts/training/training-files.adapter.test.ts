@@ -14,12 +14,13 @@ describe('readTrainingDocuments', () => {
     expect(TRAINING_CONTENT_ROOT).toBe(path.resolve('content/training'));
   });
 
-  it('reads the four files by their names', () => {
+  it('reads the five files by their names', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'borsouvertures-training-'));
-    for (const fileName of ['strategy', 'patterns', 'words', 'endgames', 'other']) {
+    for (const fileName of ['plans', 'strategy', 'patterns', 'words', 'endgames', 'other']) {
       writeFileSync(path.join(root, `${fileName}.json`), `["${fileName}"]`);
     }
     expect(readTrainingDocuments(root)).toEqual({
+      plans: ['plans'],
       strategy: ['strategy'],
       patterns: ['patterns'],
       words: ['words'],

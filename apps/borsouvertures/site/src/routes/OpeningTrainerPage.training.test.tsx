@@ -57,6 +57,8 @@ vi.mock('@/games/blunder-source.setup', () => ({
   readBlundersSourceRequest: sources.buildReader('blunders'),
 }));
 
+const ARROW_ID_LENGTH = 'e2-e8'.length;
+
 const EMPTY_BOARD = {
   fen: '8/8/8/8/8/8/8/8 w - - 0 1',
   orientation: 'white',
@@ -74,6 +76,12 @@ const FORK_CARD = buildTrainingCard('word', {
 
 function serve(cards: readonly TrainingCard[]): void {
   sources.read.mockResolvedValue({ listCards: () => cards });
+}
+
+function listArrows(): string[] {
+  return [...document.querySelectorAll('marker')].map((marker) =>
+    marker.id.slice(-ARROW_ID_LENGTH),
+  );
 }
 
 async function openSkill(name: string): Promise<void> {
@@ -173,6 +181,33 @@ describe('training a skill, one visit from the first load', () => {
     );
     await pressButton('Close the explanation');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('draws the move that starts a plan after the last answer, never between the two', async () => {
+    serve([
+      buildTrainingCard('plan', {
+        cardId: 'strategy:plan',
+        skill: 'patterns',
+        steps: [
+          buildChoiceStep({ feedback: say('His king is stuck.') }),
+          buildChoiceStep({ prompt: say('Why this plan?') }),
+        ],
+        explanation: say('The rook comes to e8.'),
+        startingMoveUci: 'e2e8',
+      }),
+    ]);
+    await openSkill('Positions');
+    expect(await screen.findByText('Which plan?')).toBeTruthy();
+    expect(listArrows()).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Trade' }));
+    expect(screen.getByText('His king is stuck.')).toBeTruthy();
+    expect(listArrows()).toEqual([]);
+    await pressButton('Next');
+    expect(screen.getByText('Why this plan?')).toBeTruthy();
+    expect(listArrows()).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Attack' }));
+    expect(screen.getByText('The rook comes to e8.')).toBeTruthy();
+    expect(listArrows()).toEqual(['e2-e8']);
   });
 
   it('says only whose turn it is above a problem, and speaks a whole sentence', async () => {

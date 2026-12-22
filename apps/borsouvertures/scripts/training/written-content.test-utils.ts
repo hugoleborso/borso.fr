@@ -8,6 +8,10 @@ function buildChoices(ids: readonly string[]) {
   return ids.map((id) => ({ id, text: buildText(id) }));
 }
 
+export function buildPlanDocuments() {
+  return ['centre', 'edge', 'hook', 'king'].map((id) => ({ id, label: buildText(id) }));
+}
+
 export function buildStrategyDocument(overrides: Record<string, unknown> = {}) {
   return {
     id: 'open-centre',
@@ -15,15 +19,15 @@ export function buildStrategyDocument(overrides: Record<string, unknown> = {}) {
     rating: 1300,
     question: buildText('What is your plan?'),
     plans: [
-      { id: 'centre', text: buildText('Take the centre'), moveUci: 'e2e4' },
-      { id: 'edge', text: buildText('Push the edge'), moveUci: 'a2a4' },
-      { id: 'hook', text: buildText('Attack at once'), moveUci: 'g2g4' },
+      { id: 'centre', moveUci: 'e2e4' },
+      { id: 'edge', moveUci: 'a2a4' },
+      { id: 'hook', moveUci: 'g2g4' },
     ],
     planAnswerId: 'centre',
     reasons: buildChoices(['space', 'speed', 'safety']),
     reasonAnswerId: 'space',
     planFeedback: buildText('The centre comes first.'),
-    explanation: buildText('The pawn opens two lines.'),
+    explanation: buildText('After e4, two lines open.'),
     ...overrides,
   };
 }

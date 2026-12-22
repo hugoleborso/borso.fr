@@ -5,6 +5,7 @@ import {
   buildEndgameMoveDocument,
   buildPatternDocument,
   buildPatternDocuments,
+  buildPlanDocuments,
   buildStrategyDocument,
   buildText,
   buildWordDocument,
@@ -16,26 +17,31 @@ function isRead(documents: Record<string, unknown>): boolean {
 }
 
 function isStrategyRead(overrides: Record<string, unknown>): boolean {
-  return isRead({ strategy: [buildStrategyDocument(overrides)] });
+  return isRead({ plans: buildPlanDocuments(), strategy: [buildStrategyDocument(overrides)] });
 }
 
 function buildLongText(length: number) {
   return { en: 'a'.repeat(length), fr: 'b' };
 }
 
-function buildPlans(count: number, text = buildText('Plan')) {
-  return Array.from({ length: count }, (_, index) => ({
-    id: `plan-${index}`,
-    text,
-    moveUci: 'e2e4',
-  }));
+function buildReasons(length: number) {
+  return ['one', 'two', 'three'].map((id) => ({ id, text: buildLongText(length) }));
+}
+
+function buildPlans(count: number) {
+  return Array.from({ length: count }, () => ({ id: 'centre', moveUci: 'e2e4' }));
+}
+
+function isLabelRead(label: { en: string; fr: string }): boolean {
+  return isRead({ plans: [{ id: 'centre', label }] });
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('writtenContentSchema', () => {
-  it('reads the four files, and each of them alone or absent', () => {
+  it('reads the five files, and each of them alone or absent', () => {
     expect(
       isRead({
+        plans: buildPlanDocuments(),
         strategy: [buildStrategyDocument()],
         patterns: buildPatternDocuments(),
         words: buildWordDocuments(),
@@ -55,15 +61,61 @@ describe('writtenContentSchema', () => {
   it('refuses a long dash and keeps a hyphen', () => {
     expect(isStrategyRead({ explanation: buildText('A half-open file') })).toBe(true);
     const refusal = writtenContentSchema.safeParse({
+      plans: buildPlanDocuments(),
       strategy: [buildStrategyDocument({ explanation: buildText('A file \u2014 open') })],
     });
     expect(refusal.error?.issues[0]?.message).toBe('holds a long dash');
     expect(isStrategyRead({ explanation: buildText('A file \u2013 open') })).toBe(false);
   });
 
-  it('holds a plan or a reason to 70 characters', () => {
-    expect(isStrategyRead({ plans: buildPlans(3, buildLongText(70)) })).toBe(true);
-    expect(isStrategyRead({ plans: buildPlans(3, buildLongText(71)) })).toBe(false);
+  it('holds a reason to 70 characters', () => {
+    expect(isStrategyRead({ reasons: buildReasons(70) })).toBe(true);
+    expect(isStrategyRead({ reasons: buildReasons(71) })).toBe(false);
+  });
+
+  it('takes a plan of the catalogue and refuses any other', () => {
+    const { plans } = buildStrategyDocument();
+    const stranger = { id: 'luck', moveUci: 'e2e3' };
+    expect(isStrategyRead({ plans: [...plans, { id: 'king', moveUci: 'e2e3' }] })).toBe(true);
+    const refusal = writtenContentSchema.safeParse({
+      plans: buildPlanDocuments(),
+      strategy: [buildStrategyDocument(), buildStrategyDocument({ plans: [...plans, stranger] })],
+    });
+    expect(refusal.error?.issues).toEqual([
+      {
+        code: 'custom',
+        path: ['strategy', 1, 'plans', 3, 'id'],
+        message: '"luck" is not in the catalogue of plans',
+      },
+    ]);
+    expect(isRead({ strategy: [buildStrategyDocument()] })).toBe(false);
+  });
+
+  it('refuses a plan of a card that writes its own label', () => {
+    const { plans } = buildStrategyDocument();
+    const labelled = plans.map((plan) => ({ ...plan, text: buildText('Push') }));
+    expect(isStrategyRead({ plans: labelled })).toBe(false);
+  });
+
+  it('holds the label of a plan to 48 characters', () => {
+    expect(isLabelRead(buildLongText(48))).toBe(true);
+    expect(isLabelRead(buildLongText(49))).toBe(false);
+  });
+
+  it.each(['Push to e4', 'Play O-O', 'Answer ...now', 'Bring the N in', 'Play Nf now'])(
+    'refuses the label "%s", which names a move, a square or a piece letter',
+    (label) => {
+      expect(isLabelRead({ en: label, fr: 'Joue' })).toBe(false);
+      expect(isLabelRead({ en: 'Play', fr: label })).toBe(false);
+    },
+  );
+
+  it('says why it refuses a label, and keeps a plain capital word', () => {
+    expect(isLabelRead({ en: 'Break the Centre open', fr: 'Fixe un pion' })).toBe(true);
+    const refusal = writtenContentSchema.safeParse({
+      plans: [{ id: 'centre', label: buildText('Push to e4') }],
+    });
+    expect(refusal.error?.issues[0]?.message).toBe('names a move, a square or a piece letter');
   });
 
   it('holds a question and a feedback to 160 characters, and an explanation to 280', () => {

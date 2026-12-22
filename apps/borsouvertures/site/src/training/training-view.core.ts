@@ -161,7 +161,10 @@ export function selectTrainingMark(snapshot: TrainingSnapshot): BoardMark | null
 }
 
 export function listAnswerArrows(snapshot: TrainingSnapshot): string[] {
-  return snapshot.answerMoveUci === null ? [] : [snapshot.answerMoveUci];
+  const startingMoveUci = snapshot.cardOutcome === null ? null : snapshot.card?.startingMoveUci;
+  return [snapshot.answerMoveUci, startingMoveUci].filter(
+    (moveUci) => moveUci !== null && moveUci !== undefined,
+  );
 }
 
 export function selectSquareTones(snapshot: TrainingSnapshot): Record<string, SquareTone> {

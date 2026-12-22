@@ -69,8 +69,14 @@ export function countWaitingBlunders(input: MissionInput): number {
 }
 
 function findSkillWithMostDueCards(input: MissionInput, skills: readonly Skill[]): Skill | null {
+  const skillsWithKnownCards = new Set(
+    [...input.ratingByCardId.keys()].map((cardId) => findSessionSkill(cardId)),
+  );
+  const isRetired = (cardId: CardId) =>
+    skillsWithKnownCards.has(findSessionSkill(cardId)) && !input.ratingByCardId.has(cardId);
   const dueSkills = [...input.statesBeforeToday.values()]
     .filter((state) => isDueToday(state, input.today, input.utcOffsetMinutes))
+    .filter((state) => !isRetired(state.cardId))
     .map((state) => findSessionSkill(state.cardId));
   const [mostDue] = skills
     .map((skill) => ({ skill, count: dueSkills.filter((dueSkill) => dueSkill === skill).length }))

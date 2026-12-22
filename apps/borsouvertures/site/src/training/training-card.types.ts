@@ -75,6 +75,7 @@ export interface TrainingCard {
   steps: [TrainingStep, ...TrainingStep[]];
   explanation: TextRef | null;
   sourceUrl: string | null;
+  startingMoveUci?: string | undefined;
 }
 
 export interface TrainingSource {

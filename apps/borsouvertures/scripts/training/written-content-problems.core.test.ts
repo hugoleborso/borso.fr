@@ -4,18 +4,26 @@ import {
   buildEndgameMoveDocument,
   buildPatternDocument,
   buildPatternDocuments,
+  buildPlanDocuments,
   buildStrategyDocument,
   buildText,
   buildWordDocument,
   buildWordDocuments,
   START_FEN,
 } from './written-content.test-utils';
-import { readWrittenContent } from './written-content-problems.core';
+import { readWrittenContent, TWIN_PLANS } from './written-content-problems.core';
 
 const CHECKED_WAITING_KING_FEN = '4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1';
 
 function listStrategyProblems(overrides: Record<string, unknown>): string[] {
-  return readWrittenContent({ strategy: [buildStrategyDocument(overrides)] }).problems;
+  return readWrittenContent({
+    plans: buildPlanDocuments(),
+    strategy: [buildStrategyDocument(overrides)],
+  }).problems;
+}
+
+function describeGiveaway(text: string): string {
+  return `strategy: open-centre: "${text}" gives the starting move away`;
 }
 
 function listPatternProblems(overrides: Record<string, unknown>): string[] {
@@ -33,6 +41,7 @@ function listWordProblems(overrides: Record<string, unknown>): string[] {
 describe('readWrittenContent', () => {
   it('finds no problem in sound content and hands it over', () => {
     const documents = {
+      plans: buildPlanDocuments(),
       strategy: [buildStrategyDocument()],
       patterns: buildPatternDocuments(),
       words: [
@@ -54,15 +63,22 @@ describe('readWrittenContent', () => {
   });
 
   it('names the place of a shape it cannot read', () => {
-    const reading = readWrittenContent({ strategy: [buildStrategyDocument({ rating: 100 })] });
+    const reading = readWrittenContent({
+      plans: buildPlanDocuments(),
+      strategy: [buildStrategyDocument({ rating: 100 })],
+    });
     expect(reading.content).toEqual({});
     expect(reading.problems).toEqual(['strategy.0.rating: Too small: expected number to be >=600']);
   });
 
   it('refuses two entries under one id', () => {
     const entry = buildStrategyDocument();
-    expect(readWrittenContent({ strategy: [entry, entry] }).problems).toEqual([
+    const plans = buildPlanDocuments();
+    expect(readWrittenContent({ plans, strategy: [entry, entry] }).problems).toEqual([
       'strategy: "open-centre" is used twice',
+    ]);
+    expect(readWrittenContent({ plans: [...plans, ...plans.slice(0, 1)] }).problems).toEqual([
+      'plans: "centre" is used twice',
     ]);
   });
 });
@@ -75,7 +91,8 @@ describe('the problems of a strategy card', () => {
   });
 
   it('are a side that just moved and stands in check, whichever it is', () => {
-    expect(listStrategyProblems({ fen: CHECKED_WAITING_KING_FEN })).toEqual([
+    const explanation = buildText('Qe4 or De4.');
+    expect(listStrategyProblems({ fen: CHECKED_WAITING_KING_FEN, explanation })).toEqual([
       `strategy: open-centre: "${CHECKED_WAITING_KING_FEN}" leaves the side that just moved in check`,
     ]);
     const whiteInCheck = '4k3/4q3/8/8/8/8/8/4K3 b - - 0 1';
@@ -87,7 +104,7 @@ describe('the problems of a strategy card', () => {
   it('are a move that cannot be played', () => {
     const { plans } = buildStrategyDocument();
     const [, ...others] = plans;
-    const jump = { id: 'centre', text: buildText('Jump'), moveUci: 'e2e5' };
+    const jump = { id: 'centre', moveUci: 'e2e5' };
     expect(listStrategyProblems({ plans: [jump, ...others] })).toEqual([
       'strategy: open-centre: "e2e5" is not a legal move',
     ]);
@@ -102,6 +119,71 @@ describe('the problems of a strategy card', () => {
     expect(listStrategyProblems({ reasons: [...reasons, reasons[0]] })).toEqual([
       'strategy: open-centre: "space" is used twice',
     ]);
+  });
+
+  it.each(TWIN_PLANS)('are the plans "%s" and "%s" side by side', (first, second) => {
+    const ids = ['centre', first, second];
+    const listProblems = (offeredIds: readonly string[]) =>
+      readWrittenContent({
+        plans: ids.map((id) => ({ id, label: buildText('Aim') })),
+        strategy: [
+          buildStrategyDocument({ plans: offeredIds.map((id) => ({ id, moveUci: 'e2e4' })) }),
+        ],
+      }).problems;
+    expect(listProblems(ids)).toEqual([
+      `strategy: open-centre: "${first}" and "${second}" are the same aim`,
+    ]);
+    expect(listProblems(['centre', first, first])).toEqual([
+      `strategy: open-centre: "${first}" is used twice`,
+    ]);
+  });
+
+  it('are a question, a feedback or a reason that gives the starting move away', () => {
+    const { reasons } = buildStrategyDocument();
+    expect(listStrategyProblems({ question: { en: 'Is e4 good?', fr: 'Et ensuite ?' } })).toEqual([
+      describeGiveaway('Is e4 good?'),
+    ]);
+    expect(listStrategyProblems({ planFeedback: { en: 'Yes.', fr: 'Oui, e4.' } })).toEqual([
+      describeGiveaway('Oui, e4.'),
+    ]);
+    const [first, ...others] = reasons;
+    const spoken = { ...first, text: { en: 'It holds e4.', fr: 'Oui.' } };
+    expect(listStrategyProblems({ reasons: [spoken, ...others] })).toEqual([
+      describeGiveaway('It holds e4.'),
+    ]);
+  });
+
+  it('are a move named by its letters, in either language, and a silent explanation', () => {
+    const castle = {
+      fen: '4k3/8/8/8/8/8/8/4K2R w K - 0 1',
+      plans: [
+        { id: 'centre', moveUci: 'e1g1' },
+        { id: 'edge', moveUci: 'h1h2' },
+        { id: 'hook', moveUci: 'h1h3' },
+      ],
+    };
+    const explanation = buildText('O-O hides the king.');
+    expect(listStrategyProblems({ ...castle, explanation })).toEqual([]);
+    expect(
+      listStrategyProblems({ ...castle, explanation, question: buildText('Is O-O good?') }),
+    ).toHaveLength(2);
+    expect(listStrategyProblems({ ...castle, planAnswerId: 'edge' })).toEqual([
+      'strategy: open-centre: the explanation does not name Rh2',
+      'strategy: open-centre: the explanation does not name Th2',
+    ]);
+  });
+
+  it('are not a starting move named without its check or mate sign', () => {
+    const plans = [
+      { id: 'centre', moveUci: 'h1h8' },
+      { id: 'edge', moveUci: 'h1h2' },
+      { id: 'hook', moveUci: 'h1h3' },
+    ];
+    const explanation = { en: 'Rh8 comes first.', fr: 'Th8 vient en premier.' };
+    const check = '4k3/8/8/8/8/8/8/4K2R w - - 0 1';
+    const mate = '4k3/R7/8/8/8/8/8/4K2R w - - 0 1';
+    expect(listStrategyProblems({ fen: check, plans, explanation })).toEqual([]);
+    expect(listStrategyProblems({ fen: mate, plans, explanation })).toEqual([]);
   });
 
   it('are an id a card cannot carry', () => {

@@ -123,6 +123,26 @@ describe('selectMissionSkills', () => {
     expect(selectMissionSkills(buildInput({ statesBeforeToday }))[0]).toBe('vision');
   });
 
+  it('forgets the due cards that left the content, once the cards of their skill are known', () => {
+    const due = '2026-03-09T08:00:00.000Z';
+    const statesBeforeToday = buildStates([
+      buildState('strategy:removed-one', due),
+      buildState('strategy:removed-two', due),
+      buildState('vision:a', due),
+    ]);
+    const [firstWhileUnknown] = selectMissionSkills(
+      buildInput({ statesBeforeToday, ratingByCardId: new Map([['vision:a', 1200]]) }),
+    );
+    expect(firstWhileUnknown).toBe('strategy');
+    const ratingByCardId = new Map([
+      ['strategy:kept', 1200],
+      ['vision:a', 1200],
+    ]);
+    expect(selectMissionSkills(buildInput({ statesBeforeToday, ratingByCardId }))[0]).toBe(
+      'vision',
+    );
+  });
+
   it('rotates among the skills he neglected most', () => {
     const events = [
       answerOn('2026-03-09', 'tactic:a', 1),

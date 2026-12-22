@@ -6,7 +6,13 @@ export interface WrittenChoice {
   text: LocalizedText;
 }
 
-export interface StrategyPlan extends WrittenChoice {
+export interface CataloguePlan {
+  id: string;
+  label: LocalizedText;
+}
+
+export interface StrategyPlan {
+  id: string;
   moveUci: string;
 }
 
