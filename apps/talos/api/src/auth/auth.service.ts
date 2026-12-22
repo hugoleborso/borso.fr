@@ -1,5 +1,4 @@
 import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
-import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '@borso/shared/account-handling/oauth-request';
 import { areSecretsEqual } from '../helpers/crypto/secret-comparison.utils';
 import { TalosError, type TalosErrorCode } from '../helpers/errors/talos-error.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
@@ -29,13 +28,7 @@ import {
   toRecord,
   withKnownTransports,
 } from './passkey.core';
-import {
-  ATTEMPT_BUDGETS,
-  type AttemptPurpose,
-  isRateLimited,
-  selectAttemptKey,
-  windowFloorFor,
-} from './rate-limit.utils';
+import { AUTHENTICATION_BUDGET, isRateLimited, windowFloorFor } from './rate-limit.utils';
 
 export { readClientAddress } from '@borso/shared/http/client-address';
 
@@ -87,24 +80,14 @@ export async function isSignedIn(headers: Headers): Promise<boolean> {
   return session !== null;
 }
 
-export async function isAttemptOverBudget(
-  clientAddress: string,
-  purpose: AttemptPurpose,
-  now: Date,
-): Promise<boolean> {
-  const budget = ATTEMPT_BUDGETS[purpose];
+async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
   const attempt = await incrementAttempt(
-    selectAttemptKey(hashIp(clientAddress), purpose),
+    hashIp(clientAddress),
     now,
-    windowFloorFor(now, budget),
+    windowFloorFor(now, AUTHENTICATION_BUDGET),
   );
   const bucket = { attempts: attempt.attempts, windowStartedAt: attempt.windowStartedAt.getTime() };
-  return isRateLimited(bucket, budget);
-}
-
-export async function consumeAttempt(clientAddress: string, now: Date): Promise<void> {
-  const isOverBudget = await isAttemptOverBudget(clientAddress, 'authentication', now);
-  if (isOverBudget) throw new TalosError('rate-limited');
+  if (isRateLimited(bucket, AUTHENTICATION_BUDGET)) throw new TalosError('rate-limited');
 }
 
 async function verifyBootstrapCode(request: RegistrationRequest): Promise<void> {
@@ -244,9 +227,4 @@ export async function removePasskey(id: string): Promise<void> {
     if (removal !== 'removable') throw new TalosError(PASSKEY_REMOVAL_FAILURES[removal]);
     await deletePasskey(executor, id);
   });
-}
-
-export async function answerOAuthRequest(request: Request): Promise<Response> {
-  const accountHandling = await getAccountHandling();
-  return await answerBetterAuthOAuthRequest(accountHandling, request);
 }

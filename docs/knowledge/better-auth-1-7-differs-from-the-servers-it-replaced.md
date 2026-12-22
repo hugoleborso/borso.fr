@@ -18,7 +18,7 @@ PR #532 moved pragma, skull-king, talos and last-loop-lepin onto
 `better-auth` 1.7.31, `@better-auth/oauth-provider` and `@better-auth/passkey`.
 Each point below was measured by an agent of that pull request and logged in
 `docs/kaizen/claude/better-auth-migration.md`. The shared factory in
-`packages/shared/account-handling/` already works around the ones it can.
+`packages/shared/account-handling/` and `apps/pragma/api/src/oauth/` already work around the ones they can.
 
 ## OAuth provider
 

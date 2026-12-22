@@ -32,8 +32,18 @@ export function decideRegistrationAccess(params: {
   return params.isSignedIn ? 'session' : 'closed';
 }
 
+function buildProductionOrigin(relyingPartyId: string): string {
+  return `https://${relyingPartyId}`;
+}
+
+export function selectSiteOrigin(relyingPartyId: string, stage: string | undefined): string {
+  return stage === DEVELOPMENT_STAGE
+    ? DEVELOPMENT_SITE_ORIGIN
+    : buildProductionOrigin(relyingPartyId);
+}
+
 export function selectExpectedOrigins(relyingPartyId: string, stage: string | undefined): string[] {
-  const productionOrigin = `https://${relyingPartyId}`;
+  const productionOrigin = buildProductionOrigin(relyingPartyId);
   return stage === DEVELOPMENT_STAGE
     ? [productionOrigin, DEVELOPMENT_SITE_ORIGIN]
     : [productionOrigin];
@@ -59,16 +69,6 @@ export function decidePasskeyRemoval(params: {
   if (!params.isKnown) return 'not-found';
   return params.passkeyCount > 1 ? 'removable' : 'last';
 }
-
-export interface AssertionPolicy {
-  readonly userVerification: 'preferred' | 'required';
-  readonly requireUserVerification: boolean;
-}
-
-export const CONSENT_ASSERTION_POLICY: AssertionPolicy = {
-  userVerification: 'required',
-  requireUserVerification: true,
-};
 
 export interface OwnerRegistrationOptions {
   readonly user: { readonly name: string; readonly displayName: string };

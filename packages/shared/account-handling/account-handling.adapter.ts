@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { oauthProvider } from '@better-auth/oauth-provider';
 import { passkey } from '@better-auth/passkey';
 import { type Auth, type BetterAuthPlugin, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -9,10 +8,8 @@ import {
   type AccountHandlingSettings,
   type AssembledBetterAuthOptions,
   buildBetterAuthOptions,
-  buildOAuthServerOptions,
   buildPasskeyOptions,
   buildUsernameOptions,
-  type OAuthServerSettings,
   type PasskeySettings,
   type UserAdditionalFields,
   type UsernameSettings,
@@ -24,7 +21,6 @@ export type {
   AccountHandlingSession,
   AfterPasskeyVerification,
   EmailField,
-  OAuthServerSettings,
   PasskeyRegistration,
   PasskeySettings,
   PasswordHashing,
@@ -88,12 +84,4 @@ export type UsernamePlugin = ReturnType<typeof username>;
 
 export function buildUsernamePlugin(settings: UsernameSettings): UsernamePlugin {
   return username(buildUsernameOptions(settings));
-}
-
-export type OAuthServerPlugin = ReturnType<
-  typeof oauthProvider<ReturnType<typeof buildOAuthServerOptions>>
->;
-
-export function buildOAuthServerPlugin(settings: OAuthServerSettings): OAuthServerPlugin {
-  return oauthProvider(buildOAuthServerOptions(settings));
 }

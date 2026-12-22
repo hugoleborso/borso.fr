@@ -8,7 +8,6 @@ const MIGRATIONS_DIRECTORY = join(resolve(HERE, '..'), 'api', 'src', 'database',
 const MIGRATION_FILE_PATTERN = /^\d+_[A-Za-z0-9_-]+\.sql$/;
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 const CONNECTION_CLOSE_TIMEOUT_SECONDS = 5;
-const TEST_OAUTH_ISSUER = 'https://talos.borso.fr';
 
 function readMigrationStatements(): string[] {
   return readdirSync(MIGRATIONS_DIRECTORY)
@@ -44,5 +43,4 @@ export async function setup(): Promise<void> {
   }
   await applyMigrations(databaseUrl);
   process.env.STAGE = 'dev';
-  process.env.OAUTH_ISSUER ??= TEST_OAUTH_ISSUER;
 }

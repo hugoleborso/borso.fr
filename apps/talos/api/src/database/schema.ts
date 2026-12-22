@@ -14,18 +14,16 @@ export {
   authVerificationTable,
 } from '@borso/shared/account-handling/account-handling-schema';
 export {
+  assistantGrantUseTable,
   authAttemptTable,
   authUserTable,
+  oauthAuthorizationCodeTable,
+  oauthClientTable,
+  oauthGrantTable,
   passkeyTable,
   sessionTable,
   webauthnChallengeTable,
 } from '../auth/auth.schema';
-export {
-  assistantGrantUseTable,
-  oauthAuthorizationCodeTable,
-  oauthClientTable,
-  oauthGrantTable,
-} from '../oauth/oauth.schema';
 export { pushSubscriptionTable } from '../push/push.schema';
 export { routineRunTable } from '../routine/routine.schema';
 export {

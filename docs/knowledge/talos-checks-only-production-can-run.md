@@ -17,8 +17,8 @@ talos deploys only to production. `apps/talos/cdk/bin/cdk.ts` refuses any other 
 | What | Why the dev server cannot show it | What holds it before the merge |
 | --- | --- | --- |
 | A passkey ceremony on rpID `talos.borso.fr` | `main.dev.ts` sets `TALOS_RP_ID` to `localhost`. A virtual authenticator signs for that rpID only | the passkey core and adapter tests, which use the rpID they are given |
-| CloudFront sending a path to the API, such as `/oauth/*` or `/mcp` | only a deployed stack has the distribution. The dev server's Vite proxy is not CloudFront | `apps/talos/cdk/test/stack.test.ts`, which reads the synthesized behaviours |
-| A rule that needs elapsed time, such as a client swept after 30 days | the browser cannot wait | an e2e test that moves the injected clock |
+| CloudFront sending a path to the API, such as `/api/*` | only a deployed stack has the distribution. The dev server's Vite proxy is not CloudFront | `apps/talos/cdk/test/stack.test.ts`, which reads the synthesized behaviours |
+| A rule that needs elapsed time, such as a sign-in window that ends after 15 minutes | the browser cannot wait | an e2e test that moves the injected clock |
 
 A visual validation marks these rows UNVERIFIABLE. The pull request lists them as gaps that point here. After the merge, check the first two once on `https://talos.borso.fr` with `curl` and a real phone.
 
@@ -28,7 +28,7 @@ PR for the MCP connector, 2026-11-29: five visual-validation runs each reported 
 
 ## The local rate-limit buckets outlive a validation run
 
-The dev API counts client registrations per address in `auth_attempt`, in the local Postgres every run shares. Two validation runs of PR #435 found the `client-registration` bucket full from earlier runs (27 attempts), so every registration answered 429 for the first 20 minutes. A fresh `x-forwarded-for` gave no fresh bucket on dev. Before counting a limit, empty the bucket in the local database: `DELETE FROM auth_attempt WHERE ip_hash LIKE 'client-registration:%'`.
+The dev API counts sign-in attempts per address in `auth_attempt`, in the local Postgres every run shares. Two validation runs of PR #435 found a bucket full from earlier runs (27 attempts), so every call it counted answered 429 for the first 20 minutes. A fresh `x-forwarded-for` gave no fresh bucket on dev. Before counting a limit, empty the buckets in the local database: `DELETE FROM auth_attempt`.
 
 ## The first phone tap after `phone.sh start` lands on the splash
 
