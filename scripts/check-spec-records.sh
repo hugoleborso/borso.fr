@@ -24,7 +24,7 @@ cd "$REPO_ROOT"
 
 DATE_PATTERN='[0-9]{4}-[0-9]{2}-[0-9]{2}'
 
-added_on_branch() { git diff --name-only --diff-filter=A origin/main -- "$@"; }
+added_on_branch() { comm -12 <(git diff --name-only --diff-filter=A origin/main -- "$@") <(git diff --name-only --diff-filter=A --merge-base origin/main -- "$@"); }
 
 specs=""
 for file in "$@"; do

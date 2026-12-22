@@ -1,9 +1,11 @@
 ---
-summary: 'An image from a third-party CDN breaks a PWA offline and often online through hotlink blocking; bundle the asset.'
+summary: 'An image from a third-party CDN breaks a PWA offline and often online through hotlink blocking; bundle the asset. Check offline on `pnpm run build`, never on a partial build or a server still up.'
 triggers:
   paths:
     - 'apps/*/site/vite.config.ts'
     - 'apps/*/site/public/manifest.webmanifest'
+  commands:
+    - 'vite preview'
 ---
 
 # Third-party image CDNs break PWAs — and often break online too
@@ -66,3 +68,14 @@ For a PWA that needs offline correctness:
 
 - [`docs/dantotsus/described-screenshot-without-checking-pixels.md`](../dantotsus/described-screenshot-without-checking-pixels.md) —
   the validator-blindness defect that let this ship.
+
+## Check offline on `pnpm run build`, with the server really stopped
+
+`pnpm dev` serves no service worker, so an offline claim needs the production
+build. On PR #552 it failed twice for reasons outside the app.
+
+- The build folder had `sw.js` written two minutes before `decks.json`, so the
+  precache list missed the file and four screens failed offline. The app's
+  `build` script writes the decks first, and its build passed unchanged.
+- The server believed stopped still answered 200. `ss` is not installed here.
+  Read the port with `lsof -iTCP:<port> -sTCP:LISTEN` before going offline.

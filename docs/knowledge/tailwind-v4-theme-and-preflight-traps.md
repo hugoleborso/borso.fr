@@ -204,3 +204,12 @@ A canvas given that string as `fillStyle` ignores it and keeps black. On PR
 #465 talos's graph drew every node and label halo black until its colours
 were read from a hidden probe element styled with the token, through
 `getComputedStyle(probe).color` (`apps/talos/site/src/lib/around-canvas.hook.ts`).
+
+## A theme switched by an attribute needs a second variable for shadows
+
+Seen on PR #552, which switches four looks with `[data-look]`. A `--shadow-*`
+token written with its value in `@theme` did not change under the attribute. It
+did once the token read a second variable, which each look sets.
+
+A `--text-*` size and a `--color-*` of the same name both answer to one `text-`
+class. Give them different names.
