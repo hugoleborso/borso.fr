@@ -30,6 +30,10 @@ applications sees no change.
 6. The five palettes of the Mondrian studio stay inside their column from 961 px
    up, in one row with one line at each edge. They stuck out by 23 px at
    1280 px, in production too. The review of this change found it.
+7. On a phone, each option of the palette and animation selectors is separated
+   from the next by one line, with one line at each edge. On a touch screen the
+   name under each colour stays readable when the colours take two rows. Both
+   were wrong in production too, and the same review found them.
 
 ## Out of scope
 
