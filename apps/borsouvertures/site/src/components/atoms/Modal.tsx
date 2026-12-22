@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { Icon } from '@/components/atoms/Icon';
 
@@ -29,7 +30,7 @@ function openAsModalDialog(dialog: HTMLDialogElement | null): () => void {
 
 // @FollowsBlueprint atom-plain
 export function Modal({ title, closeLabel, children, onClose }: ModalProps) {
-  return (
+  return createPortal(
     <dialog
       ref={openAsModalDialog}
       className={DIALOG_CLASS}
@@ -53,6 +54,7 @@ export function Modal({ title, closeLabel, children, onClose }: ModalProps) {
         </div>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

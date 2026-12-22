@@ -1,0 +1,212 @@
+[
+  {
+    "id": "dominate-the-centre",
+    "label": {
+      "en": "Dominate the centre",
+      "fr": "Domine le centre"
+    }
+  },
+  {
+    "id": "open-the-centre",
+    "label": {
+      "en": "Break the centre open",
+      "fr": "Ouvre le centre"
+    }
+  },
+  {
+    "id": "close-the-centre",
+    "label": {
+      "en": "Close the centre",
+      "fr": "Ferme le centre"
+    }
+  },
+  {
+    "id": "gain-space",
+    "label": {
+      "en": "Gain space",
+      "fr": "Gagne de l'espace"
+    }
+  },
+  {
+    "id": "attack-the-king",
+    "label": {
+      "en": "Attack his king",
+      "fr": "Attaque son roi"
+    }
+  },
+  {
+    "id": "attack-on-the-other-wing",
+    "label": {
+      "en": "Attack on the other wing before he does",
+      "fr": "Attaque sur l'autre aile avant lui"
+    }
+  },
+  {
+    "id": "attack-where-you-are-stronger",
+    "label": {
+      "en": "Attack on the wing where you are stronger",
+      "fr": "Attaque sur l'aile où tu es plus fort"
+    }
+  },
+  {
+    "id": "shelter-your-king",
+    "label": {
+      "en": "Shelter your king first",
+      "fr": "Mets d'abord ton roi à l'abri"
+    }
+  },
+  {
+    "id": "trade-your-bad-bishop",
+    "label": {
+      "en": "Trade your bad bishop",
+      "fr": "Échange ton mauvais fou"
+    }
+  },
+  {
+    "id": "trade-the-king-guard",
+    "label": {
+      "en": "Trade the bishop that guards his king",
+      "fr": "Échange le fou qui garde son roi"
+    }
+  },
+  {
+    "id": "keep-the-bishop-pair",
+    "label": {
+      "en": "Keep your bishop pair",
+      "fr": "Garde ta paire de fous"
+    }
+  },
+  {
+    "id": "play-on-the-free-colour",
+    "label": {
+      "en": "Play on the colour his bishop cannot guard",
+      "fr": "Joue sur la couleur que son fou ne garde pas"
+    }
+  },
+  {
+    "id": "head-for-opposite-bishops",
+    "label": {
+      "en": "Head for opposite-coloured bishops",
+      "fr": "Va vers des fous de couleurs opposées"
+    }
+  },
+  {
+    "id": "improve-your-worst-piece",
+    "label": {
+      "en": "Improve your worst piece",
+      "fr": "Améliore ta pire pièce"
+    }
+  },
+  {
+    "id": "settle-a-knight",
+    "label": {
+      "en": "Settle a knight on a strong square",
+      "fr": "Installe un cavalier sur une case forte"
+    }
+  },
+  {
+    "id": "trade-the-defender",
+    "label": {
+      "en": "Trade the key defender",
+      "fr": "Échange le défenseur clé"
+    }
+  },
+  {
+    "id": "trade-his-best-piece",
+    "label": {
+      "en": "Trade his best piece",
+      "fr": "Échange sa meilleure pièce"
+    }
+  },
+  {
+    "id": "trade-down",
+    "label": {
+      "en": "Trade pieces to simplify",
+      "fr": "Échange des pièces pour simplifier"
+    }
+  },
+  {
+    "id": "lock-a-piece-out",
+    "label": {
+      "en": "Lock one of his pieces out",
+      "fr": "Enferme une de ses pièces"
+    }
+  },
+  {
+    "id": "take-an-open-file",
+    "label": {
+      "en": "Take an open file",
+      "fr": "Prends une colonne ouverte"
+    }
+  },
+  {
+    "id": "attack-a-weak-pawn",
+    "label": {
+      "en": "Attack a weak pawn",
+      "fr": "Attaque un pion faible"
+    }
+  },
+  {
+    "id": "hit-the-chain-base",
+    "label": {
+      "en": "Hit the base of his pawn chain",
+      "fr": "Attaque la base de sa chaîne de pions"
+    }
+  },
+  {
+    "id": "hit-the-chain-head",
+    "label": {
+      "en": "Hit the head of his pawn chain",
+      "fr": "Attaque la tête de sa chaîne de pions"
+    }
+  },
+  {
+    "id": "block-a-pawn",
+    "label": {
+      "en": "Block his pawn",
+      "fr": "Bloque son pion"
+    }
+  },
+  {
+    "id": "push-a-passed-pawn",
+    "label": {
+      "en": "Push your passed pawn",
+      "fr": "Pousse ton pion passé"
+    }
+  },
+  {
+    "id": "support-a-passed-pawn",
+    "label": {
+      "en": "Support your passed pawn",
+      "fr": "Soutiens ton pion passé"
+    }
+  },
+  {
+    "id": "damage-his-structure",
+    "label": {
+      "en": "Damage his pawn structure",
+      "fr": "Abîme sa structure de pions"
+    }
+  },
+  {
+    "id": "activate-the-king",
+    "label": {
+      "en": "Activate your king",
+      "fr": "Active ton roi"
+    }
+  },
+  {
+    "id": "activate-the-rook",
+    "label": {
+      "en": "Activate your rook",
+      "fr": "Active ta tour"
+    }
+  },
+  {
+    "id": "stop-his-plan",
+    "label": {
+      "en": "Stop his plan first",
+      "fr": "Empêche d'abord son plan"
+    }
+  }
+]

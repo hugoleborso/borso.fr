@@ -1,4 +1,4 @@
-import type { ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
+import type { CardId, ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
 import type { ProductEvent } from '@/observability/error-reporting.core';
 import type { Skill, TrainingCard, TrainingStep } from './training-card.types';
 
@@ -56,6 +56,7 @@ export interface TrainingMachineOptions {
   readDeviceId: () => string;
   buildEventId: () => string;
   storeReviewEvent: (event: ReviewEvent) => void;
+  storeReturnFind: (cardId: CardId) => void;
   recordProductEvent: (event: ProductEvent) => void;
   scheduleTimeout: (callback: () => void, delayMilliseconds: number) => void;
   selectCardPoints: (card: TrainingCard, combo: number) => number;

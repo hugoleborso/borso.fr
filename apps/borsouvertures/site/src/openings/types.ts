@@ -12,10 +12,19 @@ export interface Variation {
   lines: Line[];
 }
 
-export interface Line {
-  id: string;
+export interface NamedLine {
   name: string;
+  movesUci: string[];
+}
+
+export interface Line extends NamedLine {
+  id: string;
   eco: string;
   movesSan: string[];
-  movesUci: string[];
+}
+
+export interface NamedOpening<BookLine extends NamedLine = NamedLine> {
+  id: string;
+  name: string;
+  variations: { lines: BookLine[] }[];
 }

@@ -17,7 +17,29 @@ export type SquareTone = 'right' | 'wrong';
 export type ProgressMark = ReviewOutcome | 'current' | 'ahead';
 export type StepTextTranslator = (key: string, values: Record<string, string | number>) => string;
 
-const LONGEST_GRID_LABEL = 34;
+export type PromptSize = 'display' | 'regular' | 'long';
+
+export interface PromptView {
+  text: string | null;
+  spoken: string | null;
+  turnSide: Side | null;
+  size: PromptSize;
+}
+
+export const TURN_KEY_BY_SIDE = {
+  white: 'training.turn.white',
+  black: 'training.turn.black',
+} as const satisfies Record<Side, string>;
+
+const SPOKEN_TURN_KEY_BY_SIDE = {
+  white: 'training.turn.spoken-white',
+  black: 'training.turn.spoken-black',
+} as const satisfies Record<Side, string>;
+
+const LONGEST_DISPLAY_PROMPT = 3;
+const LONGEST_POSTER_TITLE = 48;
+const LONGEST_GRID_LABEL = 48;
+const GRID_COLUMN_COUNT = 2;
 const BUILDING_COMBO = 2;
 const WARM_COMBO = 3;
 const HOT_COMBO = 5;
@@ -87,6 +109,7 @@ export function selectChoiceTone(
 }
 
 export function selectChoiceLayout(labels: readonly string[]): ChoiceLayout {
+  if (labels.length % GRID_COLUMN_COUNT !== 0) return 'list';
   return labels.every((label) => label.length <= LONGEST_GRID_LABEL) ? 'grid' : 'list';
 }
 
@@ -126,10 +149,9 @@ export function selectTrainingMark(snapshot: TrainingSnapshot): BoardMark | null
   const step = selectAskedStep(snapshot);
   if (snapshot.stepOutcome === null || step === null || step.kind === 'choice') return null;
   if (step.kind === 'squares') {
-    return {
-      tone: snapshot.stepOutcome,
-      square: snapshot.wrongSquare ?? snapshot.foundSquares.at(-1) ?? null,
-    };
+    const isMissed = snapshot.stepOutcome === 'missed';
+    const square = isMissed ? snapshot.wrongSquare : (snapshot.foundSquares.at(-1) ?? null);
+    return square === null ? null : { tone: snapshot.stepOutcome, square };
   }
   if (snapshot.stepOutcome === 'recalled') return { tone: 'recalled', square: PLAYED_SQUARE };
   const { wrongMoveUci, isBoardMoving } = snapshot;
@@ -139,7 +161,10 @@ export function selectTrainingMark(snapshot: TrainingSnapshot): BoardMark | null
 }
 
 export function listAnswerArrows(snapshot: TrainingSnapshot): string[] {
-  return snapshot.answerMoveUci === null ? [] : [snapshot.answerMoveUci];
+  const startingMoveUci = snapshot.cardOutcome === null ? null : snapshot.card?.startingMoveUci;
+  return [snapshot.answerMoveUci, startingMoveUci].filter(
+    (moveUci) => moveUci !== null && moveUci !== undefined,
+  );
 }
 
 export function selectSquareTones(snapshot: TrainingSnapshot): Record<string, SquareTone> {
@@ -203,8 +228,44 @@ export function isPointsBurstShown(snapshot: TrainingSnapshot): boolean {
   return snapshot.gainedPoints > 0;
 }
 
-export function selectPromptBelowBoard(card: TrainingCard, prompt: string): string {
-  return card.board === null ? '' : prompt;
+function selectShownTurn(card: TrainingCard, step: TrainingStep): Side | null {
+  const isTurnShown = step.kind === 'moves' || step.isTurnShown === true;
+  return isTurnShown ? selectReaderSide(card) : null;
+}
+
+function selectSpokenRef(prompt: TextRef | null, side: Side): TextRef | null {
+  if (prompt === null) return { kind: 'key', key: SPOKEN_TURN_KEY_BY_SIDE[side] };
+  if (prompt.spokenKey === undefined) return null;
+  return { ...prompt, key: prompt.spokenKey };
+}
+
+export function selectPromptView(
+  card: TrainingCard,
+  step: TrainingStep,
+  readText: (ref: TextRef) => string,
+): PromptView {
+  const side = selectReaderSide(card);
+  const spoken = selectSpokenRef(step.prompt, side);
+  const text = step.prompt === null ? null : readText(step.prompt);
+  return {
+    text,
+    spoken: spoken === null ? null : readText(spoken),
+    turnSide: selectShownTurn(card, step),
+    size: text === null ? 'regular' : selectPromptSize(text),
+  };
+}
+
+function selectPromptSize(text: string): PromptSize {
+  if (text.length <= LONGEST_DISPLAY_PROMPT) return 'display';
+  return text.length > LONGEST_POSTER_TITLE ? 'long' : 'regular';
+}
+
+export function selectMissedQuestion(
+  card: TrainingCard,
+  step: TrainingStep,
+  readText: (ref: TextRef) => string,
+): string {
+  return readText(step.prompt ?? { kind: 'key', key: TURN_KEY_BY_SIDE[selectReaderSide(card)] });
 }
 
 export function listMeterBeads(percent: number): MeterBead[] {

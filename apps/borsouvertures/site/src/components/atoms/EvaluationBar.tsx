@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import type { ValueByFlag } from '@/lib/componentTable.types';
-import { EVALUATION_BAR_WIDTH_PX } from '@/lib/viewport.utils';
 import type { EvaluationBarView, EvaluationTextEnd } from '@/opponent/stockfish-evaluation.core';
 
 const PERCENT = 100;
 
 const BAR_CLASS_BY_VISIBLE: ValueByFlag<string> = {
-  true: 'relative shrink-0 overflow-hidden bg-evaluation-black',
-  false: 'relative shrink-0 overflow-hidden invisible',
+  true: 'relative shrink-0 w-(--evaluation-bar-size) overflow-hidden bg-evaluation-black',
+  false: 'relative shrink-0 w-(--evaluation-bar-size) overflow-hidden invisible',
 };
 
 const FILL_ORIGIN_BY_WHITE_AT_BOTTOM: ValueByFlag<string> = {
@@ -41,7 +40,7 @@ export function EvaluationBar({ view }: EvaluationBarProps) {
       role="img"
       aria-label={t(view.labelKey, { amount: view.amount, moveCount: view.moveCount })}
       className={BAR_CLASS_BY_VISIBLE[`${view.isVisible}`]}
-      style={{ width: `${EVALUATION_BAR_WIDTH_PX}px` }}
+      data-evaluation-bar
     >
       <div
         className="absolute inset-0 bg-evaluation-white motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out-quick"

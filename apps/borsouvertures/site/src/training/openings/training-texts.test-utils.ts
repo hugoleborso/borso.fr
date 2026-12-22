@@ -1,15 +1,21 @@
 import english from '@/i18n/en.json';
 import french from '@/i18n/fr.json';
 import type { TranslationValue } from '@/i18n/i18n.utils';
-import type { TextRef, TrainingCard } from '@/training/training-card.types';
+import type { TextRef, TrainingCard, TrainingStep } from '@/training/training-card.types';
 
 const CATALOGUE_BY_LANGUAGE = { en: english, fr: french } as const;
 const LANGUAGES = ['en', 'fr'] as const;
 const PLACEHOLDER = /\{\{(\w+)\}\}/g;
 
+function listPrompts({ prompt }: TrainingStep): TextRef[] {
+  if (prompt === null) return [];
+  if (prompt.spokenKey === undefined) return [prompt];
+  return [prompt, { ...prompt, key: prompt.spokenKey }];
+}
+
 function listTexts(card: TrainingCard): TextRef[] {
   const stepTexts = card.steps.flatMap((step) => [
-    step.prompt,
+    ...listPrompts(step),
     ...(step.kind === 'choice' ? step.choices.map(({ label }) => label) : []),
   ]);
   return card.explanation === null ? stepTexts : [...stepTexts, card.explanation];

@@ -1,12 +1,7 @@
 import { buildTrainingCardId } from '@domain/review-event.core';
 import type { Side } from '@/state/persistedState.utils';
 import { hashText, listInSeededOrder, placeAnswer } from '@/training/openings/seeded-order.utils';
-import type {
-  TextRef,
-  TrainingBoard,
-  TrainingCard,
-  TrainingChoice,
-} from '@/training/training-card.types';
+import type { TrainingBoard, TrainingCard, TrainingChoice } from '@/training/training-card.types';
 import {
   ALL_SQUARES,
   formatSparsePlacement,
@@ -50,13 +45,18 @@ const COLOR_CHOICES: TrainingChoice[] = [
 const PIECE_MOVE_KEYS = {
   knight: {
     prompt: 'drills.vision.knight-move.prompt',
+    spokenPrompt: 'drills.vision.knight-move.spoken-prompt',
     explanation: 'drills.vision.knight-move.explanation',
   },
   bishop: {
     prompt: 'drills.vision.bishop-move.prompt',
+    spokenPrompt: 'drills.vision.bishop-move.spoken-prompt',
     explanation: 'drills.vision.bishop-move.explanation',
   },
-} as const satisfies Record<MovingPiece, { prompt: string; explanation: string }>;
+} as const satisfies Record<
+  MovingPiece,
+  { prompt: string; spokenPrompt: string; explanation: string }
+>;
 
 const MOVE_RULE_BY_PIECE = { knight: isKnightMove, bishop: isBishopMove } as const;
 
@@ -79,14 +79,6 @@ function rateSquare(square: string): number {
   return measureDistanceFromEdge(square) * RATING_PER_STEP_FROM_EDGE;
 }
 
-function describeSquare(square: string): TextRef {
-  return {
-    kind: 'key',
-    key: 'drills.vision.square.explanation',
-    values: { square, file: square.charAt(0), rank: readRankNumber(square) },
-  };
-}
-
 function buildTapCard(square: string, side: Side): TrainingCard {
   return {
     cardId: buildTrainingCardId('vision', `tap-${side}-${square}`),
@@ -96,12 +88,17 @@ function buildTapCard(square: string, side: Side): TrainingCard {
     steps: [
       {
         kind: 'squares',
-        prompt: { kind: 'key', key: 'drills.vision.tap.prompt', values: { square } },
+        prompt: {
+          kind: 'key',
+          key: 'drills.vision.tap.prompt',
+          spokenKey: 'drills.vision.tap.spoken-prompt',
+          values: { square },
+        },
         answerSquares: [square],
         feedback: null,
       },
     ],
-    explanation: describeSquare(square),
+    explanation: null,
     sourceUrl: null,
   };
 }
@@ -137,7 +134,7 @@ function buildNameCard(square: string, side: Side): TrainingCard {
         feedback: null,
       },
     ],
-    explanation: describeSquare(square),
+    explanation: null,
     sourceUrl: null,
   };
 }
@@ -198,6 +195,7 @@ function buildPieceMoveCard(piece: MovingPiece, departure: string): TrainingCard
         prompt: {
           kind: 'key',
           key: PIECE_MOVE_KEYS[piece].prompt,
+          spokenKey: PIECE_MOVE_KEYS[piece].spokenPrompt,
           values: { departure, arrival },
         },
         choices: YES_NO_CHOICES,

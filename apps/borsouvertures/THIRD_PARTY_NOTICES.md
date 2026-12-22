@@ -32,7 +32,7 @@ The application runs the engine as a separate program and exchanges UCI text lin
 
 ## Lichess chess-openings
 
-`site/src/openings/openings.json` and `site/public/openings.json` are built from the Lichess `chess-openings` dataset (https://github.com/lichess-org/chess-openings) at commit `3ba6b20d31b2e6125cb0e6a2e792f400717d9d39`, distributed under CC0 1.0 Universal.
+`site/src/openings/openings.json`, `site/public/openings.json` and `site/src/openings/untrained-openings.json` are built from the Lichess `chess-openings` dataset (https://github.com/lichess-org/chess-openings) at commit `3ba6b20d31b2e6125cb0e6a2e792f400717d9d39`, distributed under CC0 1.0 Universal.
 
 ## Wikipedia
 
@@ -44,7 +44,7 @@ The problems of the training skills come from the Lichess puzzle database (https
 
 ## Chess pieces
 
-The pieces under `site/public/pieces/` are SVG files that other people drew. Every set but Font Awesome's was downloaded from https://github.com/lichess-org/lila/tree/master/public/piece, whose `COPYING.md` names the author and the licence of each. Sets whose licence forbids commercial use are left out.
+The pieces under `site/public/pieces/` are SVG files that other people drew. Every set was downloaded from https://github.com/lichess-org/lila/tree/master/public/piece, whose `COPYING.md` names the author and the licence of each. Sets whose licence forbids commercial use are left out.
 
 | Folder | Set and author | Licence | Changes |
 | --- | --- | --- | --- |
@@ -53,10 +53,7 @@ The pieces under `site/public/pieces/` are SVG files that other people drew. Eve
 | `classic` | cburnett, Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett) | GPL 2.0 or later | None |
 | `engraved` | merida, Armando Hernandez Marroquin | GPL 2.0 or later | None |
 | `toy` | rhosgfx, RhosGFX | CC0 1.0 | None |
-| `arcade` | rhosgfx, RhosGFX | CC0 1.0 | Recoloured |
 | `paper` | Papercut, Nikolay Anzarov (https://nikoichu.itch.io) | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | None |
-| `stickers` | Papercut, Nikolay Anzarov | CC BY 4.0 | Recoloured |
-| `grenadine` | Font Awesome Free 6.7.2 chess icons (https://fontawesome.com/license/free), Copyright 2024 Fonticons, Inc. | CC BY 4.0 | Recoloured, outlined |
 
 The full text of the GNU General Public License, version 3, is `site/public/stockfish/Copying.txt`, served at `/stockfish/Copying.txt`. The SVG files are the source form of the pieces.
 
@@ -97,12 +94,7 @@ SOFTWARE.
 The files under `site/src/styles/fonts/` are subsets of these fonts, converted to WOFF2 and distributed under the SIL Open Font License, version 1.1.
 
 - Alegreya Sans, Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
-- Bricolage Grotesque, Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 - Caprasimo, Copyright 2023 The Caprasimo Project Authors (https://github.com/docrepair-fonts/caprasimo-fonts)
-- Gabarito, Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
-- Rubik, Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
-- Shrikhand, Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
-- `arcade-display.woff2` is a modified version of a font by Juan Montoreano, Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One". The subset carries another name because the licence reserves that one.
 
 ```
 -----------------------------------------------------------

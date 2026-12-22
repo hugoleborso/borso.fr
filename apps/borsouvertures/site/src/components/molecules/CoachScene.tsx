@@ -1,157 +1,92 @@
-import type { ComponentType, ReactNode } from 'react';
-import type { CoachStickHold } from '@/coach/coach-figure.core';
-import { DISPLAY_CLASS, SHEET_SCOPE_CLASS } from '@/components/atoms/display-styles';
-import { EmptySlot } from '@/components/atoms/EmptySlot';
-import { SceneArcade } from '@/components/atoms/SceneArcade';
-import { SceneGrenadine } from '@/components/atoms/SceneGrenadine';
-import { SceneStickers } from '@/components/atoms/SceneStickers';
-import { SceneVeillee } from '@/components/atoms/SceneVeillee';
-import { useLook } from '@/theme/look.hook';
-import type { LookId } from '@/theme/looks.utils';
+import type { ReactNode } from 'react';
+import { CampfireScene } from '@/components/atoms/CampfireScene';
+import { CampfireStars } from '@/components/atoms/CampfireStars';
+import { SHEET_SCOPE_CLASS } from '@/components/atoms/display-styles';
 import { type MessageLength, selectMessageLength } from './message-length.core';
 
 interface CoachSceneProps {
-  drawCoach: (stickPose: CoachStickHold) => ReactNode;
+  band: ReactNode;
+  coach: ReactNode;
   message: string;
   action: ReactNode;
-  points: number;
   children: ReactNode;
 }
 
-interface ScenePointsProps {
-  points: number;
-}
+const GROUND_CLASS =
+  'relative flex flex-1 flex-col min-h-47 short:min-h-42 [body:has([data-band])_&]:min-h-0';
 
-interface SceneLook {
-  Scene: ComponentType;
-  Points: ComponentType<ScenePointsProps>;
-  stand: string;
-  standRoom: string;
-  coach: string;
-  stickPose: CoachStickHold;
-  bubble: string;
-}
+const SKY_CLASS =
+  'absolute inset-x-0 bottom-0 -top-[calc(3rem+env(safe-area-inset-top))] [clip-path:inset(-20rem_0_0_0)]';
 
-const LONGEST_WIDE_FIGURE = 3;
-
-const FIGURE_CLASS =
-  DISPLAY_CLASS +
-  ' [--figure-width:26cqw] data-[long=true]:[--figure-width:18cqw] absolute left-2.5 bottom-20 text-[length:min(var(--text-giant),var(--figure-width),calc((100cqh-5.5rem)/0.82))] leading-[0.82] tabular-nums text-sheet origin-bottom-left animate-goal-number [@container_(max-height:10rem)]:hidden roomy:hidden';
-
-function PointsFigure({ points }: ScenePointsProps) {
-  return (
-    <span
-      aria-hidden="true"
-      data-long={String(points).length > LONGEST_WIDE_FIGURE}
-      className={FIGURE_CLASS}
-    >
-      {points}
-    </span>
-  );
-}
+const STARS_CLASS =
+  'absolute inset-0 [body:has([data-band])_&]:hidden [mask-image:linear-gradient(to_bottom,transparent_calc(3rem+env(safe-area-inset-top)),black_calc(4rem+env(safe-area-inset-top)))]';
 
 const BUBBLE_CLASS =
-  'relative z-2 flex flex-col items-start font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ';
+  'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 ' +
+  'mb-(--bubble-lift) has-[button]:[--bubble-lift:5rem] [body:has([data-band])_&]:hidden max-[22rem]:mb-8 short:mb-8 short:has-[button]:mb-7 short:w-52 max-[22rem]:short:w-48 rounded-card bg-bubble shadow-bubble ' +
+  'font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ' +
+  'before:absolute before:-left-2 before:bottom-7 before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble';
 
-const FILLED_BUBBLE_CLASS =
-  BUBBLE_CLASS + 'bg-bubble border-(length:--border-card) border-outline shadow-bubble ';
+const COACH_ROOM_CLASS =
+  'absolute inset-0 z-1 pointer-events-none [container:coach-room/size] [body:has([data-band])_&]:contents';
 
-const TAILED_BUBBLE_CLASS =
-  FILLED_BUBBLE_CLASS +
-  'mt-auto self-end mr-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 rounded-card before:absolute before:-left-2 before:bottom-7 ' +
-  'before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble ';
-
-const SHORT_SCREEN_BUBBLE_CLASS = '[@media(max-height:46.25rem)]:mb-8';
+const COACH_CLASS =
+  'absolute z-1 left-5 bottom-5.5 w-[min(var(--widest-coach),70cqh-1.85rem)] [--widest-coach:10.375rem] short:[--widest-coach:7.5rem] max-[22rem]:[--widest-coach:6.75rem] short:left-3 short:bottom-8 ' +
+  '[body:has([data-band])_&]:relative [body:has([data-band])_&]:inset-auto [body:has([data-band])_&]:mt-auto [body:has([data-band])_&]:mx-auto [body:has([data-band])_&]:mb-5 [body:has([data-band])_&]:pt-3 [body:has([data-band])_&]:w-27 ' +
+  '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20' +
+  ' [body:has([data-band])_&_*]:animate-none';
 
 const ACTION_CLASS =
-  '-mx-2 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
+  '-mx-2 short:-mt-2 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
 
 const MESSAGE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
   short: 'text-lg text-balance',
   long: 'text-base text-pretty',
 };
 
-const OPEN_STAND = { stand: 'contents', standRoom: 'contents' };
-
-const LOOK_BY_ID: Record<LookId, SceneLook> = {
-  veillee: {
-    Scene: SceneVeillee,
-    Points: EmptySlot,
-    ...OPEN_STAND,
-    coach: 'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27',
-    stickPose: 'upright-left',
-    bubble: TAILED_BUBBLE_CLASS + 'mb-34 max-[22rem]:mb-8 ' + SHORT_SCREEN_BUBBLE_CLASS,
-  },
-  arcade: {
-    Scene: SceneArcade,
-    Points: EmptySlot,
-    ...OPEN_STAND,
-    coach: 'absolute z-1 left-1 bottom-4 w-45.5 max-[22rem]:w-30',
-    stickPose: 'upright-left',
-    bubble: TAILED_BUBBLE_CLASS + 'mb-22 max-[22rem]:mb-8 ' + SHORT_SCREEN_BUBBLE_CLASS,
-  },
-  stickers: {
-    Scene: SceneStickers,
-    Points: EmptySlot,
-    ...OPEN_STAND,
-    coach: 'absolute z-1 left-4.5 bottom-1 w-44.5 max-[22rem]:w-29',
-    stickPose: 'upright-left',
-    bubble:
-      FILLED_BUBBLE_CLASS +
-      'mt-auto self-end mr-5 max-[22rem]:mr-3 mb-17 max-[22rem]:mb-8 w-40 max-[22rem]:w-44 px-3.5 max-[22rem]:px-2 py-3 ' +
-      'rounded-3xl rounded-bl-md rotate-3 ' +
-      SHORT_SCREEN_BUBBLE_CLASS,
-  },
-  grenadine: {
-    Scene: SceneGrenadine,
-    Points: PointsFigure,
-    stand: 'relative flex-1 min-h-36',
-    standRoom: 'absolute z-1 inset-0 [container-type:size]',
-    coach: 'absolute right-6 bottom-2 w-[min(9rem,calc((100cqh-0.5rem)/1.45))] roomy:w-51.5',
-    stickPose: 'upright-right',
-    bubble: BUBBLE_CLASS + 'self-start ml-4.5 w-68',
-  },
+const BUBBLE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
+  short: BUBBLE_CLASS + ' [--bubble-lift:8.5rem]',
+  long: BUBBLE_CLASS + ' [--bubble-lift:5rem]',
 };
 
 const SHEET_CLASS =
   SHEET_SCOPE_CLASS +
-  ' relative flex flex-col gap-4 px-4 pt-4 pb-3 -mt-(--ground-lift) rounded-t-ground';
+  ' relative flex flex-col px-4 pt-4 pb-3 short:pt-3 -mt-(--ground-lift) rounded-t-ground';
 
 // @FollowsBlueprint molecule-presentational
-export function CoachScene({ drawCoach, message, action, points, children }: CoachSceneProps) {
-  const { lookId } = useLook();
-  const {
-    Scene,
-    Points,
-    stand,
-    standRoom,
-    coach: coachClass,
-    stickPose,
-    bubble,
-  } = LOOK_BY_ID[lookId];
+export function CoachScene({ band, coach, message, action, children }: CoachSceneProps) {
+  const length = selectMessageLength(message);
   return (
-    <div className="flex flex-col overflow-x-clip min-h-[calc(100svh-var(--spacing-tab-bar)-env(safe-area-inset-bottom))] -mx-[calc(50vw-50%)] -mb-6 -mt-[calc(3rem+env(safe-area-inset-top))]">
-      <div className="relative flex flex-1 flex-col min-h-72">
-        <div className="absolute inset-0 overflow-hidden">
-          <Scene />
+    <div
+      data-coach-scene
+      className="flex flex-1 flex-col overflow-x-clip -mx-[calc(50vw-50%)] -mb-6"
+    >
+      <div className="relative z-3 w-full max-w-156 mx-auto px-4 roomy:px-6 [:is([data-band],:has([data-band]))~main:has([data-band])_&]:pt-2">
+        {band}
+      </div>
+      <div className={GROUND_CLASS}>
+        <div className={SKY_CLASS}>
+          <div className={STARS_CLASS}>
+            <CampfireStars />
+          </div>
+          <div className="relative size-full">
+            <CampfireScene />
+          </div>
         </div>
-        <div className="relative flex flex-1 flex-col w-full max-w-xl mx-auto pt-[calc(env(safe-area-inset-top)+3.5rem)]">
-          <div key={message} className={bubble}>
-            <p className={MESSAGE_CLASS_BY_LENGTH[selectMessageLength(message)]}>{message}</p>
+        <div className="relative flex flex-1 flex-col w-full max-w-xl mx-auto pt-2 short:pt-0">
+          <div key={message} className={BUBBLE_CLASS_BY_LENGTH[length]}>
+            <p className={MESSAGE_CLASS_BY_LENGTH[length]}>{message}</p>
             <div className={ACTION_CLASS}>{action}</div>
           </div>
-          <div className={stand}>
-            <div className={standRoom}>
-              <Points points={points} />
-              <div className={coachClass}>
-                <div className="origin-bottom animate-coach-in">{drawCoach(stickPose)}</div>
-              </div>
+          <div className={COACH_ROOM_CLASS}>
+            <div className={COACH_CLASS}>
+              <div className="origin-bottom animate-coach-in">{coach}</div>
             </div>
           </div>
         </div>
       </div>
       <div className={SHEET_CLASS}>
-        <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">{children}</div>
+        <div className="flex flex-col gap-4 short:gap-2.5 w-full max-w-xl mx-auto">{children}</div>
       </div>
     </div>
   );

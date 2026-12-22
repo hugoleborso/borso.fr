@@ -3,6 +3,7 @@ import type { CardId, ReviewEvent } from '@domain/review-event.core';
 import { findCardSkill, findSessionSkill, SKILLS } from '@/ratings/card-skill.core';
 import { measureSkillWeaknesses, projectSkillRatings } from '@/ratings/training-rating.core';
 import type { CardState } from '@/review/scheduler.core';
+import type { FoundOnReturn } from '@/state/persistedState.utils';
 import type { Skill } from '@/training/training-card.types';
 import { selectSeveralForDay } from './day-rotation.core';
 
@@ -31,6 +32,7 @@ export interface BlunderCard {
 
 export interface MissionInput {
   events: readonly ReviewEvent[];
+  foundOnReturn: FoundOnReturn | null;
   statesBeforeToday: ReadonlyMap<CardId, CardState>;
   ratingByCardId: ReadonlyMap<CardId, number>;
   blunderCards: readonly BlunderCard[];
@@ -67,8 +69,14 @@ export function countWaitingBlunders(input: MissionInput): number {
 }
 
 function findSkillWithMostDueCards(input: MissionInput, skills: readonly Skill[]): Skill | null {
+  const skillsWithKnownCards = new Set(
+    [...input.ratingByCardId.keys()].map((cardId) => findSessionSkill(cardId)),
+  );
+  const isRetired = (cardId: CardId) =>
+    skillsWithKnownCards.has(findSessionSkill(cardId)) && !input.ratingByCardId.has(cardId);
   const dueSkills = [...input.statesBeforeToday.values()]
     .filter((state) => isDueToday(state, input.today, input.utcOffsetMinutes))
+    .filter((state) => !isRetired(state.cardId))
     .map((state) => findSessionSkill(state.cardId));
   const [mostDue] = skills
     .map((skill) => ({ skill, count: dueSkills.filter((dueSkill) => dueSkill === skill).length }))
@@ -122,18 +130,22 @@ export function selectMissionSkills(input: MissionInput): Skill[] {
   return [...first, ...selectSeveralForDay(mostNeeded, openPlaces, input.today)];
 }
 
-function countCardsAnsweredToday(input: MissionInput, skill: Skill): number {
-  const answeredToday = input.events
-    .filter((event) => event.calendarDay === input.today && findCardSkill(event.cardId) === skill)
+function countCardsRecalledToday(input: MissionInput, skill: Skill): number {
+  const recalledToday = input.events
+    .filter((event) => event.calendarDay === input.today && event.outcome === 'recalled')
     .map((event) => event.cardId);
-  return new Set(answeredToday).size;
+  const cardIds = new Set(recalledToday);
+  if (input.foundOnReturn?.day === input.today) {
+    for (const cardId of input.foundOnReturn.cardIds) cardIds.add(cardId);
+  }
+  return [...cardIds].filter((cardId) => findCardSkill(cardId) === skill).length;
 }
 
 // @FollowsBlueprint core-projection
 export function projectMissions(input: MissionInput): Mission[] {
   return selectMissionSkills(input).map((skill) => {
     const targetCount = MISSION_CARDS_BY_SKILL[skill];
-    const doneCount = Math.min(targetCount, countCardsAnsweredToday(input, skill));
+    const doneCount = Math.min(targetCount, countCardsRecalledToday(input, skill));
     return { skill, targetCount, doneCount, isDone: doneCount === targetCount };
   });
 }

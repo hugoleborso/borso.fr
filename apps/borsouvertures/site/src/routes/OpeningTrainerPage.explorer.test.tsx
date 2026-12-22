@@ -62,9 +62,9 @@ describe('the open explorer and the personal deck', () => {
 
   it('names the opening at each step, and lists the moves the book knows', async () => {
     await openExplore();
-    expect(screen.getByRole('heading', { name: 'No named opening yet' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Explore' })).toBeTruthy();
     expect(screen.getByText('Starting position')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Add to my deck' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
     await playClassicalLine();
     expect(screen.getByRole('heading', { name: 'Classical' })).toBeTruthy();
     expect(screen.getByText('1. e4 e5 2. Nf3 Nc6 3. Bc4')).toBeTruthy();
@@ -84,7 +84,7 @@ describe('the open explorer and the personal deck', () => {
     await openExplore();
     await userEvent.click(screen.getByRole('button', { name: 'Side you play' }));
     await playCandidate(/^1\. e4/);
-    await userEvent.click(screen.getByRole('button', { name: 'Add to my deck' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText('This line holds no move of yours')).toBeTruthy();
   });
 
@@ -113,6 +113,7 @@ describe('the open explorer and the personal deck', () => {
     act(() => {
       replaceExplorerMoves(['a2a3']);
     });
+    expect(screen.getByRole('heading', { name: 'No named opening yet' })).toBeTruthy();
     expect(screen.getByText('Outside the known openings').getAttribute('role')).toBe('status');
   });
 
@@ -120,9 +121,9 @@ describe('the open explorer and the personal deck', () => {
   it('adds a line to My lines, refuses it a second time, shows it after the decks the app ships and removes it', async () => {
     await openExplore();
     await playClassicalLine();
-    await userEvent.click(screen.getByRole('button', { name: 'Add to my deck' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText('Added to My lines, White')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Add to my deck' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
     await vi.waitFor(async () => {
       expect(await listStoredDeckLineEvents(factory)).toEqual([
         expect.objectContaining({
@@ -164,7 +165,7 @@ describe('the open explorer and the personal deck', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Side you play' }));
     expect(readFirstSquare()).toBe('h1');
     await playClassicalLine();
-    await userEvent.click(screen.getByRole('button', { name: 'Add to my deck' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText('Added to My lines, Black')).toBeTruthy();
     await vi.waitFor(async () => {
       expect(await listStoredDeckLineEvents(factory)).toContainEqual(

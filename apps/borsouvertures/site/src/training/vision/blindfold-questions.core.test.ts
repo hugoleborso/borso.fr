@@ -141,7 +141,6 @@ describe('askCaptures', () => {
           values: {
             movesEnglish: '1... d5 2. Nc3 Nf6',
             movesFrench: '1... d5 2. Cc3 Cf6',
-            squareCount: 1,
           },
         },
         answerSquares: ['d5'],

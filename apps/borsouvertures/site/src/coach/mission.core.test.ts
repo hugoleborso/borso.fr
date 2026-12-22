@@ -22,6 +22,7 @@ function buildState(cardId: string, dueAt: string): CardState {
 function buildInput(overrides: Partial<MissionInput> = {}): MissionInput {
   return {
     events: [],
+    foundOnReturn: null,
     statesBeforeToday: new Map(),
     ratingByCardId: new Map(),
     blunderCards: [],
@@ -122,6 +123,26 @@ describe('selectMissionSkills', () => {
     expect(selectMissionSkills(buildInput({ statesBeforeToday }))[0]).toBe('vision');
   });
 
+  it('forgets the due cards that left the content, once the cards of their skill are known', () => {
+    const due = '2026-03-09T08:00:00.000Z';
+    const statesBeforeToday = buildStates([
+      buildState('strategy:removed-one', due),
+      buildState('strategy:removed-two', due),
+      buildState('vision:a', due),
+    ]);
+    const [firstWhileUnknown] = selectMissionSkills(
+      buildInput({ statesBeforeToday, ratingByCardId: new Map([['vision:a', 1200]]) }),
+    );
+    expect(firstWhileUnknown).toBe('strategy');
+    const ratingByCardId = new Map([
+      ['strategy:kept', 1200],
+      ['vision:a', 1200],
+    ]);
+    expect(selectMissionSkills(buildInput({ statesBeforeToday, ratingByCardId }))[0]).toBe(
+      'vision',
+    );
+  });
+
   it('rotates among the skills he neglected most', () => {
     const events = [
       answerOn('2026-03-09', 'tactic:a', 1),
@@ -179,7 +200,7 @@ describe('selectMissionSkills', () => {
 });
 
 describe('projectMissions', () => {
-  it('counts each card answered today once, up to the target', () => {
+  it('counts each card recalled today once, up to the target', () => {
     const answers = Array.from({ length: 9 }, (_unused, index) =>
       answerOn(TODAY, `word:w${index}`, index),
     );
@@ -198,6 +219,39 @@ describe('projectMissions', () => {
       { skill: 'vision', targetCount: 10, doneCount: 1, isDone: false },
     ]);
     expect(findNextMission(missions)?.skill).toBe('vision');
+  });
+
+  it('moves on a recalled card only, once when it was missed first', () => {
+    const missed = (cardId: string, sequence: number) =>
+      ({ ...answerOn(TODAY, cardId, sequence), outcome: 'missed' }) as const;
+    const input = buildInput({
+      availableSkills: ['words'],
+      events: [
+        missed('word:a', 1),
+        missed('word:b', 2),
+        answerOn(TODAY, 'word:b', 3),
+        answerOn(TODAY, 'word:c', 4),
+        missed('word:c', 5),
+      ],
+    });
+    expect(projectMissions(input)).toEqual([
+      { skill: 'words', targetCount: 8, doneCount: 2, isDone: false },
+    ]);
+  });
+
+  it('adds the cards found on their return today, each card once', () => {
+    const readDoneCount = (day: string) => {
+      const [mission] = projectMissions(
+        buildInput({
+          availableSkills: ['words'],
+          events: [answerOn(TODAY, 'word:a')],
+          foundOnReturn: { day, cardIds: ['word:a', 'word:b', 'vision:a'] },
+        }),
+      );
+      return mission?.doneCount;
+    };
+    expect(readDoneCount(TODAY)).toBe(2);
+    expect(readDoneCount(YESTERDAY)).toBe(1);
   });
 
   it('has no next mission once all are done', () => {

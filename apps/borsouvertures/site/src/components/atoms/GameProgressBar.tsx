@@ -15,10 +15,10 @@ export function GameProgressBar({ label, share }: GameProgressBarProps) {
       aria-valuenow={percent}
       aria-valuemin={0}
       aria-valuemax={FULL_PERCENT}
-      className="h-(--progress-height) w-full overflow-hidden rounded-progress bg-progress-track"
+      className="h-2.5 w-full overflow-hidden rounded-meter bg-progress-track"
     >
       <div
-        className="h-full origin-left bg-progress-current transition-transform duration-(--motion-press) ease-out-quick"
+        className="h-full origin-left bg-progress-right transition-transform duration-(--motion-press) ease-out-quick"
         style={{ transform: `scaleX(${String(share)})` }}
       />
     </div>

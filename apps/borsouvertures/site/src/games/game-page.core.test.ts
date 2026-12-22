@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { GameAnalysisProgress } from './game-analysis.types';
 import {
   type BlunderView,
+  findBlunderPosition,
+  isAnalysisRunning,
   listBlunderViews,
   listGameStepSquares,
   listGameSteps,
@@ -20,15 +22,15 @@ describe('the steps of a game', () => {
 
   it('numbers each move and names it in both languages', () => {
     expect(steps.map((step) => step.notation.en)).toEqual([
-      '1. e4',
-      '1... e5',
-      '2. Bc4',
-      '2... Nc6',
-      '3. Qh5',
-      '3... Nf6',
-      '4. Qxf7#',
+      '1.\u00A0e4',
+      '1...\u00A0e5',
+      '2.\u00A0Bc4',
+      '2...\u00A0Nc6',
+      '3.\u00A0Qh5',
+      '3...\u00A0Nf6',
+      '4.\u00A0Qxf7#',
     ]);
-    expect(steps[5]?.notation.fr).toBe('3... Cf6');
+    expect(steps[5]?.notation.fr).toBe('3...\u00A0Cf6');
     expect(steps[4]).toMatchObject({ fen: FEN_AFTER_QH5, fromSquare: 'd1', toSquare: 'h5' });
   });
 
@@ -46,16 +48,14 @@ describe('the steps of a game', () => {
 });
 
 describe('listBlunderViews', () => {
-  it('names the move played, the better one and what it cost', () => {
-    expect(listBlunderViews(buildPlayedGame(), buildAnalysis(), new Set())).toEqual([
+  it('names the move played and the better one', () => {
+    expect(listBlunderViews(buildPlayedGame(), buildAnalysis())).toEqual([
       {
         ply: 5,
-        playedUci: 'g8f6',
         betterUci: 'g7g6',
-        played: { en: '3... Nf6', fr: '3... Cf6' },
+        played: { en: '3...\u00A0Nf6', fr: '3...\u00A0Cf6' },
         better: { en: 'g6', fr: 'g6' },
-        cost: 'even-to-loss',
-        standing: 'to-replay',
+        isHurried: false,
       },
     ]);
   });
@@ -64,28 +64,41 @@ describe('listBlunderViews', () => {
     const analysis = buildAnalysis({
       blunders: [buildBlunder({ ply: 0, fen: STARTING_FEN, playedUci: 'g1f3', bestUci: 'e2e4' })],
     });
-    expect(listBlunderViews(buildPlayedGame(), analysis, new Set())[0]).toMatchObject({
-      played: { en: '1. Nf3', fr: '1. Cf3' },
+    expect(listBlunderViews(buildPlayedGame(), analysis)[0]).toMatchObject({
+      played: { en: '1.\u00A0Nf3', fr: '1.\u00A0Cf3' },
       better: { en: 'e4', fr: 'e4' },
     });
   });
 
-  it('says which one was replayed and which one was hurried', () => {
-    const recalled = new Set(['blunder:chesscom-live-1001-5'] as const);
-    expect(listBlunderViews(buildPlayedGame(), buildAnalysis(), recalled)[0]?.standing).toBe(
-      'replayed',
-    );
+  it('says which one was hurried', () => {
     const hurried = buildPlayedGame({ clockSecondsByPly: [60, 60, 50, 9, 40, 5, 30] });
-    expect(listBlunderViews(hurried, buildAnalysis(), recalled)[0]?.standing).toBe('hurried');
+    expect(listBlunderViews(hurried, buildAnalysis())[0]?.isHurried).toBe(true);
   });
 
   it('is empty for a game not analysed', () => {
-    expect(listBlunderViews(buildPlayedGame(), undefined, new Set())).toEqual([]);
+    expect(listBlunderViews(buildPlayedGame(), undefined)).toEqual([]);
+  });
+});
+
+describe('findBlunderPosition', () => {
+  const [view] = listBlunderViews(buildPlayedGame(), buildAnalysis());
+  const blunders = [3, 8, 14].flatMap((ply) => (view === undefined ? [] : [{ ...view, ply }]));
+
+  it.each([
+    [0, null, 3],
+    [3, null, 8],
+    [8, 3, 14],
+    [10, 8, 14],
+    [14, 8, null],
+    [20, 14, null],
+  ])('from position %i, goes back to %s and on to %s', (position, previous, next) => {
+    expect(findBlunderPosition(blunders, position, 'previous')).toBe(previous);
+    expect(findBlunderPosition(blunders, position, 'next')).toBe(next);
   });
 });
 
 describe('selectGamePageState', () => {
-  const [toReplay] = listBlunderViews(buildPlayedGame(), buildAnalysis(), new Set());
+  const [toReplay] = listBlunderViews(buildPlayedGame(), buildAnalysis());
   const running: GameAnalysisProgress = {
     status: 'running',
     gameId: 'this-game',
@@ -95,21 +108,21 @@ describe('selectGamePageState', () => {
     totalPositions: 8,
   };
 
-  function listBlundersStanding(...standings: BlunderView['standing'][]): BlunderView[] {
-    return standings.flatMap((standing) =>
-      toReplay === undefined ? [] : [{ ...toReplay, standing }],
-    );
-  }
-
   it.each([
-    [['to-replay'], 'to-replay'],
-    [['hurried', 'replayed'], 'to-replay'],
-    [['hurried'], 'nothing-to-replay'],
+    [[false], 'to-replay'],
+    [[true, false], 'to-replay'],
+    [[true], 'nothing-to-replay'],
     [[], 'nothing-to-replay'],
-  ] as const)('offers to replay as soon as one blunder has a card: %o', (standings, state) => {
-    expect(
-      selectGamePageState('this-game', listBlundersStanding(...standings), running, false),
-    ).toBe(state);
+  ] as const)('offers to replay as soon as one blunder has a card: %o', (hurries, state) => {
+    const blunders = hurries.flatMap((isHurried): BlunderView[] =>
+      toReplay === undefined ? [] : [{ ...toReplay, isHurried }],
+    );
+    expect(selectGamePageState('this-game', blunders, running, false)).toBe(state);
+  });
+
+  it('tells a running analysis from the other states', () => {
+    expect(isAnalysisRunning('running')).toBe(true);
+    expect(isAnalysisRunning('next-in-line')).toBe(false);
   });
 
   it.each([

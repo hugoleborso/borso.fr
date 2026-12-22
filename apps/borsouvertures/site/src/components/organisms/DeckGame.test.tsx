@@ -184,7 +184,7 @@ describe('a game against Stockfish on a deck page', () => {
     expect(readReviewLog().events).toEqual([]);
   });
 
-  it('plays an easier step once the reader selects it, and offers the strength in settings mid-game', async () => {
+  it('plays an easier step once the reader selects it, and offers the strength in settings once he left the game', async () => {
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Stockfish strength' }),
       'skill-3',
@@ -198,6 +198,7 @@ describe('a game against Stockfish on a deck page', () => {
       'setoption name Skill Level value 3',
     ]);
     expect(screen.queryByRole('combobox', { name: 'Stockfish strength' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave the game' }));
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
     const settings = within(screen.getByRole('dialog', { name: 'Settings' }));
     await userEvent.selectOptions(
@@ -216,7 +217,7 @@ describe('a game against Stockfish on a deck page', () => {
     await playMainLineToItsEnd();
     expect(
       await screen.findByText(
-        'Stockfish could not load, so the game ends where the deck ends. Its first game on a device needs the network.',
+        'Stockfish did not load. Its first game on a device needs the network.',
       ),
     ).toBeTruthy();
     expect(screen.getByText('The deck played 4. Nf3')).toBeTruthy();
@@ -238,6 +239,8 @@ describe('a game against Stockfish on a deck page', () => {
   it('stops the worker and offers a new game when the reader leaves', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Start a game' }));
     await screen.findByText('The deck played 1. d4');
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(document.querySelector('[data-board-stage]')).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Leave the game' }));
     expect(screen.getByRole('button', { name: 'Start a game' })).toBeTruthy();
     expect(stockfishWorkers.map((worker) => worker.isTerminated)).toEqual([true]);

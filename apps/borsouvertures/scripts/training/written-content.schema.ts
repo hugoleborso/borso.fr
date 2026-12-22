@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const CHOICE_TEXT_LIMIT = 70;
 export const NAME_TEXT_LIMIT = 40;
+export const PLAN_LABEL_LIMIT = 48;
 export const QUESTION_TEXT_LIMIT = 160;
 export const FEEDBACK_TEXT_LIMIT = 160;
 export const EXPLANATION_TEXT_LIMIT = 280;
@@ -13,6 +14,7 @@ const MINIMUM_POSITIONS = 2;
 const MAXIMUM_POSITIONS = 3;
 const DISTRACTOR_COUNT = 3;
 const LONG_DASH_PATTERN = /[\u2013\u2014]/;
+const MOVE_PATTERN = /[a-h][1-8]|O-O|\.\.\.|\b[KQRBNDTFC][a-h]?\b/;
 const SOURCE_PATTERN = /^https:\/\/\S+$/;
 
 function buildTextSchema(limit: number) {
@@ -25,6 +27,11 @@ function buildTextSchema(limit: number) {
   return z.strictObject({ en: text, fr: text });
 }
 
+const planLabel = buildTextSchema(PLAN_LABEL_LIMIT).refine(
+  ({ en, fr }) => !MOVE_PATTERN.test(en) && !MOVE_PATTERN.test(fr),
+  'names a move, a square or a piece letter',
+);
+
 const choiceText = buildTextSchema(CHOICE_TEXT_LIMIT);
 const nameText = buildTextSchema(NAME_TEXT_LIMIT);
 const questionText = buildTextSchema(QUESTION_TEXT_LIMIT);
@@ -36,6 +43,8 @@ const orientation = z.enum(['white', 'black']);
 const choice = z.strictObject({ id: identifier, text: choiceText });
 const board = { fen: identifier, orientation };
 
+const planCatalogueSchema = z.array(z.strictObject({ id: identifier, label: planLabel }));
+
 // @FollowsBlueprint schema-input-only
 const strategySchema = z.array(
   z.strictObject({
@@ -44,7 +53,7 @@ const strategySchema = z.array(
     rating,
     question: questionText,
     plans: z
-      .array(choice.extend({ moveUci: identifier }))
+      .array(z.strictObject({ id: identifier, moveUci: identifier }))
       .min(MINIMUM_CHOICES)
       .max(MAXIMUM_CHOICES),
     planAnswerId: identifier,
@@ -110,11 +119,26 @@ const endgamesSchema = z.array(
   ]),
 );
 
-export const writtenContentSchema = z.strictObject({
-  strategy: strategySchema.optional(),
-  patterns: patternsSchema.optional(),
-  words: wordsSchema.optional(),
-  endgames: endgamesSchema.optional(),
-});
+export const writtenContentSchema = z
+  .strictObject({
+    plans: planCatalogueSchema.optional(),
+    strategy: strategySchema.optional(),
+    patterns: patternsSchema.optional(),
+    words: wordsSchema.optional(),
+    endgames: endgamesSchema.optional(),
+  })
+  .superRefine(({ plans = [], strategy = [] }, context) => {
+    const catalogueIds = new Set(plans.map((plan) => plan.id));
+    for (const [entryIndex, entry] of strategy.entries()) {
+      for (const [planIndex, { id }] of entry.plans.entries()) {
+        if (catalogueIds.has(id)) continue;
+        context.addIssue({
+          code: 'custom',
+          path: ['strategy', entryIndex, 'plans', planIndex, 'id'],
+          message: `"${id}" is not in the catalogue of plans`,
+        });
+      }
+    }
+  });
 
 export type WrittenContent = z.infer<typeof writtenContentSchema>;

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { boardThemes, getBoardTheme, isBoardThemeId } from './boardThemes.utils';
 
 describe('boardThemes', () => {
-  it('offers the board of the look first, then the five themes', () => {
+  it('offers La Veillée first, then the five themes', () => {
     expect(boardThemes.map((theme) => theme.id)).toEqual([
-      'look',
+      'veillee',
       'lichess',
       'chesscom',
       'nord',
@@ -22,10 +22,10 @@ describe('getBoardTheme', () => {
     expect(getBoardTheme('sand').light).toBe('#f3e9dc');
   });
 
-  it('draws the board of the look from the tokens of the look', () => {
-    expect(getBoardTheme('look')).toEqual({
-      id: 'look',
-      nameKey: 'looks.board',
+  it('draws La Veillée from the tokens', () => {
+    expect(getBoardTheme('veillee')).toEqual({
+      id: 'veillee',
+      nameKey: 'looks.board-veillee',
       light: 'var(--color-board-light)',
       dark: 'var(--color-board-dark)',
       lightHighlight: 'var(--color-board-last-light)',

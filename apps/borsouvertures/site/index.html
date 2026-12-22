@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-look="veillee">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -9,15 +9,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#123a30" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#123a30" />
-    <script>
-      try {
-        const stored = JSON.parse(localStorage.getItem('borsouvertures.v1'));
-        if (typeof stored.lookId === 'string')
-          document.documentElement.dataset.look = stored.lookId;
-      } catch {}
-    </script>
+    <meta name="theme-color" content="#123a30" />
     <title>Borsouvertures</title>
   </head>
   <body>

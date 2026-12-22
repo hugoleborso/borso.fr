@@ -12,8 +12,8 @@ beforeEach(async () => {
 it('reads a text in the language of the reader, and an unknown key as it is', () => {
   const readText = renderHook(() => useTrainingText()).result.current;
   expect(readText(say('Fork', 'Fourchette'))).toBe('Fourchette');
-  expect(readText({ kind: 'key', key: 'drills.vision.tap.prompt', values: { square: 'e4' } })).toBe(
-    'Touche la case e4',
-  );
+  expect(
+    readText({ kind: 'key', key: 'drills.vision.tap.spoken-prompt', values: { square: 'e4' } }),
+  ).toBe('Touche la case e4');
   expect(readText({ kind: 'key', key: 'drills.not-written' })).toBe('drills.not-written');
 });

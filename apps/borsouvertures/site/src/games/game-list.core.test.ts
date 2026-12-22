@@ -103,7 +103,7 @@ describe('selectAnalysisOffer', () => {
         GAMES,
         ['a', 'b', 'c'].map((id) => buildAnalysis({ id })),
       ),
-    ).toEqual({ kind: 'all-analysed', count: 0 });
+    ).toBeNull();
   });
 
   it('offers at most 20 games, and ignores the analysis of a game not shown', () => {

@@ -20,10 +20,10 @@ const MOVES = [
 // @FollowsBlueprint test-pure-unit
 it('names the opening and shows the position its name stands for', () => {
   const index = buildOpeningIndex([
-    buildOpening('Italian Game', [['Italian Game', 'e4 e5 Nf3 Nc6 Bc4']]),
+    buildOpening('Italian Game', [['Italian Game: Main Line', 'e4 e5 Nf3 Nc6 Bc4']]),
   ]);
   expect(describeGameOpening(buildPlayedGame({ movesUci: [...MOVES] }), index)).toEqual({
-    name: 'Italian Game',
+    name: 'Italian Game: Main Line',
     fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 3',
   });
 });

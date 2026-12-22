@@ -59,9 +59,16 @@ Lives in: `site/src/games/blunder.core.ts`, with its cards in `site/src/games/bl
 
 Not to be confused with: a missed card, which is an answer in training. A blunder was played in a game.
 
+## Board stage
+
+The layout of every screen that shows a board: a header, the board and a panel, exactly as high as the screen.
+
+Lives in: `site/src/components/atoms/BoardStage.tsx`
+
 ## Board theme
 
-The palette the board is drawn with.
+The palette the board is drawn with. `veillee`, the default, reads the tokens of
+the stylesheet.
 
 Lives in: `site/src/theme/boardThemes.utils.ts`
 
@@ -101,6 +108,12 @@ The rating of each card already loaded, by card id. Coach, Progress, the session
 
 Lives in: `site/src/ratings/card-ratings.core.ts`
 
+## Catalogue of plans
+
+The closed list of the strategic aims a strategy card can offer, such as "Trade your bad bishop". Each has an id and a label in both languages. A label names no move, no square and no piece letter. Two plans that are the same aim in a position are twins, and no card offers both.
+
+Lives in: `content/training/plans.json`, checked by `scripts/training/`
+
 ## Clock signal
 
 A time problem read in his rapid and blitz games, with its figure.
@@ -115,8 +128,9 @@ Lives in: `site/src/coach/coach-character.core.ts`, drawn by `site/src/component
 
 ## Coach character setting
 
-The character the reader picked for his coach. `look` means the character of the look in use.
-Lives in: `site/src/theme/looks.utils.ts` (`StoredCoachCharacter`)
+The character the reader picked for his coach. A device that never picked one has `flame`.
+
+Lives in: `site/src/state/persistedState.utils.ts` (`coachCharacter`)
 
 ## Coach day
 
@@ -126,7 +140,7 @@ Lives in: `site/src/coach/coach-day.core.ts`
 
 ## Combo
 
-The number of cards recalled in a row in one session. It changes its look at 3, 5 and 10, and it never changes the schedule.
+The number of cards recalled in a row in one session. It is drawn hotter at 3, 5 and 10, and it never changes the schedule.
 
 Lives in: `site/src/training/training-view.core.ts`
 
@@ -204,6 +218,14 @@ set of cards a reader reviews.
 Lives in: `site/src/components/organisms/OpenExplorer.tsx`, with the moves played
 in `site/src/explorer/explorer.store.ts`
 
+## Found on return
+
+The cards missed then found when they came back in the same session, kept on the device for one day. They move the missions and never enter the review log.
+
+Lives in: `site/src/state/persistedState.utils.ts` (`foundOnReturn`), read by `site/src/coach/mission.core.ts`
+
+Not to be confused with: a recalled card, whose first answer of the session is a review event.
+
 ## Game analysis
 
 The blunders Stockfish found in one played game, kept on the device.
@@ -253,11 +275,6 @@ Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
 Not to be confused with: a variation, which is the group a line belongs to. A
 line is always a leaf; a variation never is.
 
-## Look
-
-The dress the reader picks in the settings: `veillee`, `arcade`, `stickers` or `grenadine`. It changes colours, fonts, shapes, scenery and motion, never the place of an action.
-Lives in: `site/src/theme/looks.utils.ts`
-
 ## Main opening
 
 An opening a beginner meets first. It has a recognition sentence, a rating by
@@ -267,7 +284,8 @@ Lives in: `site/src/training/openings/opening-recognition.utils.ts`
 
 ## Mission
 
-One of the three things asked today: a skill and a number of cards.
+One of the three things asked today: a skill and a number of cards to recall. A missed
+card does not count, and a card counts once a day.
 
 Lives in: `site/src/coach/mission.core.ts`
 
@@ -292,8 +310,9 @@ Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
 
 ## Opening index
 
-The names of the shipped book by position key, built once and passed to every
-lookup. It names a game by the last of its positions that ends a line.
+The names of every opening Lichess lists, by position key, built once and passed to
+every lookup. The openings the reader trains come from `openings.json`, the others
+from `untrained-openings.json`, which holds only what naming needs. It names a game by the last of its positions that ends a line.
 
 Lives in: `site/src/openings-lookup/opening-lookup.core.ts`
 
@@ -344,7 +363,8 @@ Lives in: `site/src/training/reflex/reflex-position.core.ts`
 
 ## Piece set
 
-The drawings of the twelve pieces. `look` follows the look, and any other value stays when the look changes.
+The drawings of the twelve pieces. `veillee` is the default.
+
 Lives in: `site/src/theme/piece-sets.utils.ts`
 
 ## Played game
@@ -416,7 +436,7 @@ Lives in: `site/src/training/reflex/reflex-position.core.ts`
 
 ## Replayed line
 
-A line of the shipped book with each of its positions. Lines that start alike
+A line of the shipped book, or of the untrained openings, with each of its positions. Lines that start alike
 share the positions they have in common.
 
 Lives in: `site/src/openings-lookup/replayed-lines.core.ts`
@@ -465,6 +485,18 @@ One of the nine things a reader trains. It names the source of the cards, the se
 
 Lives in: `site/src/training/session-selection.core.ts`
 
+## Retired card
+
+A card that left the content. It keeps its last rating, so the points, the streak and the skill rating it gave stay the same. Whoever removes a rated card adds it here.
+
+Lives in: `site/src/ratings/retired-cards.core.ts`
+
+## Starting move
+
+The move that starts a plan in the position of a strategy card. The reader sees the one of the right plan after his last answer, as an arrow on the board and by name in the explanation.
+
+Lives in: `site/src/training/training-card.types.ts`, `site/src/training/training-view.core.ts`
+
 ## Step
 
 One thing a training card asks: a choice, a line of moves, or squares to tap. The card is recalled when every step is right.
@@ -473,7 +505,7 @@ Lives in: `site/src/training/training-card.types.ts`, `site/src/training/trainin
 
 ## Strategy card
 
-A position where the reader picks a plan, then the reason it is the best one. Each plan carries the move that starts it, which `check:training` scores.
+A position where the reader picks one of four plans, then the reason it is the best one. It names its plans by their id in the catalogue of plans. Each plan also carries its starting move, which `check:training` scores and which the board draws only once the card is answered.
 
 Lives in: `content/training/strategy.json`, `site/src/training/content/strategy-cards.core.ts`
 
@@ -519,7 +551,7 @@ A picker column shows variations; the column beside it shows the lines of one.
 
 ## Written content
 
-The four files a person writes for the training: strategy, position types, words and endgame lessons. It ships with the site, so it opens offline.
+The five files a person writes for the training: the catalogue of plans, strategy, position types, words and endgame lessons. It ships with the site, so it opens offline.
 
 Lives in: `content/training/`, `site/src/training/content/`, checked by `scripts/training/`
 

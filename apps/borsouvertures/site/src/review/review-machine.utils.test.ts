@@ -10,6 +10,7 @@ import type { MoveCard } from '@/decks/deck.utils';
 import { buildReviewDriver } from './review-machine.test-utils';
 import {
   createReviewMachine,
+  isAnswerShown,
   isIdeaShown,
   isMoveAccepted,
   listAnswerMoves,
@@ -330,6 +331,20 @@ describe('moving through a session', () => {
     expect(machine.getSnapshot().answeredCount).toBe(1);
   });
 
+  it('hands over a missed card once it is found on its return', () => {
+    const { driver, machine } = startSession([NAME_CARD, WHITE_FIRST_MOVE]);
+    machine.chooseName('Scotch Game');
+    machine.advance();
+    machine.playMove(WHITE_FIRST_MOVE.steps[0]?.moveUci ?? '');
+    machine.advance();
+    machine.chooseName('Ruy Lopez');
+    machine.advance();
+    expect(driver.returnFinds).toEqual([]);
+    machine.chooseName('Vienna Game');
+    expect(driver.returnFinds).toEqual([NAME_CARD.card.cardId]);
+    expect(driver.storedEvents.map((event) => event.outcome)).toEqual(['missed', 'recalled']);
+  });
+
   it('drops the pending opponent move of a session that was replaced', () => {
     const { driver, machine } = startSession([firstCard, secondCard]);
     machine.start({ cards: [firstCard], newCardCount: 0 });
@@ -615,10 +630,14 @@ describe('what the screen reads off a trap card or a name card', () => {
     expect(listAnswerMoves({ ...answered, current: NAME_CARD })).toEqual([]);
   });
 
-  it('shows the idea of a move card once answered, and never on another kind', () => {
+  it('shows the idea of a move card once answered, and of another kind when it has one', () => {
     expect(isIdeaShown({ ...answered, current: firstCard })).toBe(true);
+    expect(isIdeaShown({ ...answered, current: { ...firstCard, idea: null } })).toBe(true);
     expect(isIdeaShown({ ...answered, current: firstCard, phase: 'asking' })).toBe(false);
     expect(isIdeaShown(answered)).toBe(false);
+    expect(isIdeaShown({ ...answered, current: { ...NAME_CARD, idea: firstCard.idea } })).toBe(
+      true,
+    );
     expect(isIdeaShown({ ...answered, current: null })).toBe(false);
   });
 
@@ -627,23 +646,13 @@ describe('what the screen reads off a trap card or a name card', () => {
     expect(selectOpeningName(TRAP_CARD)).toBe('');
   });
 
-  it('offers the four names, and marks the right one once the card is answered', () => {
-    expect(listNameChoices(NAME_CARD, 'your-move')).toEqual(
-      EXAMPLE_NAME_CARD.choices.map((openingName) => ({
-        openingName,
-        isRightName: false,
-        isLocked: false,
-      })),
-    );
-    for (const status of ['recalled', 'missed'] as const) {
-      expect(listNameChoices(NAME_CARD, status)).toEqual(
-        EXAMPLE_NAME_CARD.choices.map((openingName) => ({
-          openingName,
-          isRightName: openingName === 'Vienna Game',
-          isLocked: true,
-        })),
-      );
-    }
-    expect(listNameChoices(TRAP_CARD, 'missed')).toEqual([]);
+  it('offers the four names of a name card, and none for another kind', () => {
+    expect(listNameChoices(NAME_CARD)).toEqual(EXAMPLE_NAME_CARD.choices);
+    expect(listNameChoices(TRAP_CARD)).toEqual([]);
+  });
+
+  it('counts a card as answered once recalled or missed', () => {
+    const statuses = ['opponent-moving', 'your-move', 'recalled', 'missed'] as const;
+    expect(statuses.map((status) => isAnswerShown(status))).toEqual([false, false, true, true]);
   });
 });

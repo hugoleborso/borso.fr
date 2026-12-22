@@ -1,10 +1,9 @@
 import { type CSSProperties, type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Arrow } from 'react-chessboard';
 import { Chessboard, defaultArrowOptions } from 'react-chessboard';
 import type { ValueByFlag } from '@/lib/componentTable.types';
 import { fadeTakenPiece } from '@/lib/board-motion.setup';
-import { EVALUATION_BAR_WIDTH_PX } from '@/lib/viewport.utils';
+import { uciFromSquare, uciToSquare } from '@/openings/uciSquare.utils';
 import type { EvaluationBarView } from '@/opponent/stockfish-evaluation.core';
 import type { Side } from '@/state/persistedState.utils';
 import { getBoardAppearance } from '@/theme/boardAppearance';
@@ -33,8 +32,8 @@ const NOTATION_STYLE: CSSProperties = { fontSize: '0.6875rem', fontWeight: 700 }
 type IsMoveAccepted = (uci: string) => boolean;
 
 const BOARD_CLASS =
-  'relative flex justify-center self-center shrink-0 -mx-4 select-none shadow-board ' +
-  'touch-manipulation [-webkit-touch-callout:none] roomy:mx-0 [--board-lift-y:0px] [--board-lift-scale:1.15] ' +
+  'relative flex justify-center shrink-0 select-none shadow-board ' +
+  'touch-manipulation [-webkit-touch-callout:none] [--board-lift-y:0px] [--board-lift-scale:1.15] ' +
   'pointer-coarse:[--board-lift-y:-65%] pointer-coarse:[--board-lift-scale:1.7]';
 
 // @FollowsBlueprint component-lookup-table
@@ -45,8 +44,8 @@ const STILL_PIECES_CLASS_BY_MOVABLE_SIDE = {
 } as const satisfies Record<MovableSide, string>;
 
 const PIECES_CLASS_BY_HIDDEN: ValueByFlag<string> = {
-  true: 'relative shrink-0 [&_[data-piece]]:invisible',
-  false: 'relative shrink-0',
+  true: 'relative shrink-0 w-(--board-size) [&_[data-piece]]:invisible',
+  false: 'relative shrink-0 w-(--board-size)',
 };
 
 function ignoreSquareTap(): void {
@@ -69,10 +68,9 @@ interface BoardViewProps {
   fen: string;
   onMove: IsMoveAccepted;
   mover: BoardMover;
-  arrows: Arrow[];
+  arrowMoves: readonly string[];
   highlightSquares: Record<string, CSSProperties>;
   boardStyleId: BoardThemeId;
-  boardWidth: number;
   mark: BoardMark | null;
   evaluationBar: EvaluationBarView | null;
   isMoveSoundOn: boolean;
@@ -87,10 +85,9 @@ export function BoardView({
   fen,
   onMove,
   mover,
-  arrows,
+  arrowMoves,
   highlightSquares,
   boardStyleId,
-  boardWidth,
   mark,
   evaluationBar,
   isMoveSoundOn,
@@ -123,20 +120,20 @@ export function BoardView({
     darkHighlight: theme.darkHighlight,
     queuedSquares: listQueuedSquares(pointer),
   });
+  const arrows = arrowMoves.map((uci) => ({
+    startSquare: uciFromSquare(uci),
+    endSquare: uciToSquare(uci),
+    color: theme.arrow,
+  }));
   const promotionChoices = listPromotionChoices(pointer.pendingPromotion, orientation);
   const isPromotionAsked = promotionChoices.length > 0;
   const markBox = placeBoardMark(selectMarkSquare(mark, playedSquares), orientation);
-  const barWidth = evaluationBar === null ? 0 : EVALUATION_BAR_WIDTH_PX;
 
   return (
-    <div
-      className={STILL_PIECES_CLASS_BY_MOVABLE_SIDE[movableSide]}
-      style={{ width: `${boardWidth + barWidth}px` }}
-    >
+    <div className={STILL_PIECES_CLASS_BY_MOVABLE_SIDE[movableSide]}>
       {evaluationBar === null ? null : <EvaluationBar view={evaluationBar} />}
       <div
         className={PIECES_CLASS_BY_HIDDEN[`${arePiecesHidden}`]}
-        style={{ width: `${boardWidth}px` }}
         data-piece-slides={formatPieceSlides(slides)}
         data-board-side={orientation}
       >

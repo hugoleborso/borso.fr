@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
-import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { ProgressSearch } from '@/components/atoms/ProgressSearch';
 import { Select } from '@/components/atoms/Select';
@@ -109,7 +108,6 @@ export function ProgressOpenings({ hasGames }: { hasGames: boolean }) {
   const NoGamesSlot = NO_GAMES_BY_HAVING_GAMES[`${hasGames}`];
   return (
     <section className="flex flex-col gap-3">
-      <DisplayTitle text={t('progress.openings.title')} size="section" />
       <Cadence view={view} onSelect={setView} />
       <Card>
         <div className="grid grid-cols-2 gap-x-3 gap-y-4 py-3">

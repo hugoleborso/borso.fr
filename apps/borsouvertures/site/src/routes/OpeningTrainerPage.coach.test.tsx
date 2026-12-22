@@ -184,10 +184,10 @@ describe('the coach, opened over a log and played games', () => {
     expect(Number(readCount('Points in all'))).toBeGreaterThan(100);
     expect(readCount('Streak')).toBe('1 day');
     const panel = within(screen.getByRole('tabpanel', { name: 'Openings' }));
-    expect(panel.getByRole('heading', { name: 'Other openings' })).toBeTruthy();
+    expect(panel.getByRole('heading', { name: 'Zukertort Opening' })).toBeTruthy();
     expect(panel.getAllByText('5 games needed')).toHaveLength(3);
     await userEvent.selectOptions(panel.getByRole('combobox', { name: 'Time control' }), 'rapid');
-    expect(panel.queryByRole('heading', { name: 'Other openings' })).toBeNull();
+    expect(panel.queryByRole('heading', { name: 'Zukertort Opening' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: 'Skills' }));
     expect(screen.getByText('12 answers')).toBeTruthy();
   });

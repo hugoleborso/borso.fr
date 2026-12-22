@@ -5,6 +5,7 @@ import {
   readLastAnswerPoints,
   readSessionGoal,
   storeSessionAnswer,
+  storeSessionReturnFind,
 } from '@/coach/session-progress.setup';
 import { readCardRatings } from '@/ratings/card-ratings.setup';
 import { findCardSkill } from '@/ratings/card-skill.core';
@@ -28,6 +29,7 @@ import type { TrainingMachineOptions, TrainingSessionStart } from './training-ma
 export const trainingEffects: TrainingMachineOptions = {
   ...reviewEffects,
   storeReviewEvent: storeSessionAnswer,
+  storeReturnFind: storeSessionReturnFind,
   selectCardPoints: readLastAnswerPoints,
   readDailyGoal: readSessionGoal,
 };

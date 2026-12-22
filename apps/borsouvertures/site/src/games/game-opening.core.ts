@@ -13,5 +13,8 @@ export interface GameOpening {
 export function describeGameOpening(game: PlayedGame, index: OpeningIndex): GameOpening {
   const found = findOpeningOfMoves(game.movesUci, index);
   const ply = found?.ply ?? PLIES_SHOWN_WITHOUT_A_NAME;
-  return { name: found?.lineName ?? null, fen: replayMoves(game.movesUci.slice(0, ply)) };
+  return {
+    name: found?.lineName ?? null,
+    fen: replayMoves(game.movesUci.slice(0, ply)),
+  };
 }

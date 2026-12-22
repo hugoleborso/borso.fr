@@ -108,11 +108,7 @@ export function askCaptures({ game, values }: HiddenMoves): BlindfoldQuestion | 
   return buildQuestion(
     {
       kind: 'squares',
-      prompt: {
-        kind: 'key',
-        key: TURN_KEYS[game.turn()].capture,
-        values: { ...values, squareCount: squares.length },
-      },
+      prompt: { kind: 'key', key: TURN_KEYS[game.turn()].capture, values },
       answerSquares: squares,
       feedback: null,
     },

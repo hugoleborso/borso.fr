@@ -3,7 +3,13 @@ import { buildEndgameLessonCard } from './endgame-lesson-cards.core';
 import { buildPatternCards } from './pattern-cards.core';
 import { buildStrategyCard } from './strategy-cards.core';
 import { buildWordCards } from './word-cards.core';
-import type { EndgameEntry, PatternEntry, StrategyEntry, WordEntry } from './written-content.types';
+import type {
+  CataloguePlan,
+  EndgameEntry,
+  PatternEntry,
+  StrategyEntry,
+  WordEntry,
+} from './written-content.types';
 
 type ContentLoaders<Entry> = Record<string, () => Promise<Entry[]>>;
 
@@ -14,6 +20,9 @@ export class WrittenContentMissingError extends Error {
   }
 }
 
+const planLoaders = import.meta.glob<CataloguePlan[]>('../../../../content/training/plans.json', {
+  import: 'default',
+});
 const strategyLoaders = import.meta.glob<StrategyEntry[]>(
   '../../../../content/training/strategy.json',
   { import: 'default' },
@@ -45,8 +54,11 @@ function buildSource(cards: readonly TrainingCard[]): TrainingSource {
 
 // @FollowsBlueprint route-suspense-resource
 export async function readStrategySourceRequest(): Promise<TrainingSource> {
-  const strategies = await readEntries(strategyLoaders, 'strategy.json');
-  return buildSource(strategies.map((entry) => buildStrategyCard(entry)));
+  const [catalogue, strategies] = await Promise.all([
+    readEntries(planLoaders, 'plans.json'),
+    readEntries(strategyLoaders, 'strategy.json'),
+  ]);
+  return buildSource(strategies.map((entry) => buildStrategyCard(entry, catalogue)));
 }
 
 export async function readPatternsSourceRequest(): Promise<TrainingSource> {

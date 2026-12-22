@@ -127,6 +127,26 @@ describe('a session', () => {
     expect(pendingTimers).toEqual([]);
   });
 
+  it('hands over a card found on its return, and stores no second answer', () => {
+    const { machine, storedEvents, returnFinds } = openSession([
+      buildTrainingCard('one'),
+      buildTrainingCard('two'),
+      buildTrainingCard('three'),
+    ]);
+    machine.chooseAnswer('trade');
+    machine.advance();
+    machine.chooseAnswer('trade');
+    machine.advance();
+    machine.chooseAnswer('attack');
+    machine.advance();
+    expect(returnFinds).toEqual([]);
+    machine.chooseAnswer('attack');
+    machine.advance();
+    machine.chooseAnswer('trade');
+    expect(returnFinds).toEqual(['tactic:one']);
+    expect(storedEvents).toHaveLength(3);
+  });
+
   it('brings a missed card back once, stores its first answer only and leaves the combo alone', () => {
     const { machine, storedEvents, productEvents } = openSession([
       buildTrainingCard('one'),

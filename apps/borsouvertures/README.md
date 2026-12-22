@@ -19,7 +19,7 @@ cd apps/borsouvertures
 pnpm dev          # vite on :5173
 ```
 
-Rebuild the openings dataset (only needed when the family list or Lichess pin changes):
+Rebuild the openings dataset (only needed when the family list or Lichess pin changes). `openings.json` holds the openings the app trains, and `untrained-openings.json` the names of all the others, for the reader's games:
 
 ```bash
 pnpm build:openings

@@ -1,30 +1,26 @@
 import { use, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Arrow } from 'react-chessboard';
-import { ActionBar } from '@/components/atoms/ActionBar';
 import { buildHighlightStyles } from '@/components/atoms/board-square-styles.utils';
+import { BoardStage } from '@/components/atoms/BoardStage';
 import { BoardView } from '@/components/atoms/BoardView';
 import { Button } from '@/components/atoms/Button';
-import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
-import { ExternalLink } from '@/components/atoms/ExternalLink';
 import { GameProgressBar } from '@/components/atoms/GameProgressBar';
 import { Panel } from '@/components/atoms/Panel';
-import { GameBlunderRow } from '@/components/molecules/GameBlunderRow';
+import { StageActions } from '@/components/atoms/StageActions';
 import { GameHeader } from '@/components/molecules/GameHeader';
-import { PAGE_STATE_KEY_BY_STATE, SITE_KEY_BY_SITE } from '@/components/molecules/game-labels.core';
-import { IconButton } from '@/components/molecules/IconButton';
+import { StepRow } from '@/components/molecules/StepRow';
+import { PAGE_STATE_KEY_BY_STATE } from '@/components/molecules/game-labels.core';
 import { moveLineStepPosition } from '@/decks/line-stepper.utils';
 import { readGameAnalysesRequest, useGameAnalyses } from '@/games/game-analyses.store';
 import { analyseGame, stopGameAnalysis } from '@/games/game-analysis.setup';
 import { useGameAnalysisProgress } from '@/games/game-analysis.store';
 import { selectGameShare } from '@/games/game-analysis-view.core';
-import { selectRecalledCardIds } from '@/games/game-list.core';
-import { showPageFromTheTop } from '@/games/game-list-place.store';
 import {
   type BlunderView,
+  findBlunderPosition,
+  isAnalysisRunning,
   type GamePageState,
-  type GameStep,
   listBlunderViews,
   listGameStepSquares,
   listGameSteps,
@@ -32,22 +28,16 @@ import {
   selectGameStep,
   selectPositionFen,
 } from '@/games/game-page.core';
+import { describeGameOpening } from '@/games/game-opening.core';
+import { readOpeningIndexRequest } from '@/games/game-openings.setup';
 import type { PlayedGame } from '@/games/played-game.types';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
 import type { ComponentByKind } from '@/lib/componentTable.types';
-import { useBoardWidth } from '@/lib/viewport.hook';
 import { openScreen } from '@/navigation/navigation.store';
-import { uciToArrow } from '@/openings/uciSquare.utils';
-import { readReviewLogRequest, useReviewLog } from '@/review/review-log.store';
 import { useAppState } from '@/state/appState';
 import { getBoardAppearance } from '@/theme/boardAppearance';
 import { selectLocalizedText } from '@/training/training-view.core';
 import type { AppScreenProps } from './screen.types';
-
-const PLAYED_ARROW_COLOUR = 'var(--color-arrow-played)';
-const BETTER_ARROW_COLOUR = 'var(--color-arrow-better)';
-const OUTLINED_ARROWS_CLASS =
-  'contents [&_path[marker-end]]:opacity-90 [&_svg:has(>path[marker-end])]:[filter:drop-shadow(0_0_1px_#ffffff)_drop-shadow(0_0_1px_#ffffff)_drop-shadow(0_0_1px_#111111)]';
 
 function openGames(): void {
   openScreen({ kind: 'games' });
@@ -55,14 +45,6 @@ function openGames(): void {
 
 function isBoardMoveAccepted(): boolean {
   return false;
-}
-
-function listBlunderArrows(blunder: BlunderView | undefined): Arrow[] {
-  if (blunder === undefined) return [];
-  return [
-    { ...uciToArrow(blunder.playedUci), color: PLAYED_ARROW_COLOUR },
-    { ...uciToArrow(blunder.betterUci), color: BETTER_ARROW_COLOUR },
-  ];
 }
 
 interface GameActionProps {
@@ -106,140 +88,148 @@ const ACTION_BY_STATE: ComponentByKind<GamePageState, GameActionProps> = {
   'to-replay': ReplayAction,
 };
 
-interface GameStepperProps {
-  step: GameStep | null;
+interface GameBlundersProps {
+  blunders: readonly BlunderView[];
   position: number;
-  stepCount: number;
-  onMove: (control: 'previous' | 'next') => void;
+  onShow: (position: number) => void;
 }
 
-function GameStepper({ step, position, stepCount, onMove }: GameStepperProps) {
+function GameBlunders({ blunders, position, onShow }: GameBlundersProps) {
   const { t, i18n } = useTranslation();
+  const shownBlunder = blunders.find(({ ply }) => ply === position);
+  const previousPosition = findBlunderPosition(blunders, position, 'previous');
+  const nextPosition = findBlunderPosition(blunders, position, 'next');
   return (
-    <div className="flex items-center justify-between gap-3">
-      <IconButton
-        label={t('games.page.previous')}
-        icon="chevron-left"
-        variant="outlined"
-        isDisabled={position === 0}
-        onActivate={() => onMove('previous')}
-      />
-      <p className="flex flex-col items-center min-w-0" aria-live="polite">
-        <span className="font-bold leading-5">
-          {step === null
-            ? t('games.page.start')
-            : selectLocalizedText(step.notation, i18n.language)}
-        </span>
-        <span className="text-sm leading-5 text-ink-muted tabular-nums">
-          {t('games.page.position', { position, total: stepCount })}
-        </span>
+    <StepRow
+      previous={{
+        label: t('games.page.previous-blunder'),
+        icon: 'chevrons-left',
+        isDisabled: previousPosition === null,
+        onActivate: () => onShow(previousPosition ?? position),
+      }}
+      next={{
+        label: t('games.page.next-blunder'),
+        icon: 'chevrons-right',
+        isDisabled: nextPosition === null,
+        onActivate: () => onShow(nextPosition ?? position),
+      }}
+    >
+      <p role="status" className="font-bold leading-tight text-balance">
+        {shownBlunder === undefined
+          ? t('games.page.blunder-count', { count: blunders.length })
+          : t('games.page.blunder', {
+              played: selectLocalizedText(shownBlunder.played, i18n.language),
+              better: selectLocalizedText(shownBlunder.better, i18n.language),
+            })}
       </p>
-      <IconButton
-        label={t('games.page.next')}
-        icon="chevron-right"
-        variant="outlined"
-        isDisabled={position === stepCount}
-        onActivate={() => onMove('next')}
-      />
-    </div>
+    </StepRow>
   );
 }
 
 function ShownGame({ game }: { game: PlayedGame }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { boardStyle, isMoveSoundOn } = useAppState();
-  const boardWidth = useBoardWidth();
   const progress = useGameAnalysisProgress();
   const analysis = useGameAnalyses().find(({ id }) => id === game.id);
-  const { events } = useReviewLog();
   const [position, setPosition] = useState(0);
   const [isAsked, setIsAsked] = useState(false);
+  const opening = describeGameOpening(game, use(readOpeningIndexRequest()));
   const steps = useMemo(() => listGameSteps(game.movesUci), [game.movesUci]);
-  const blunders = useMemo(
-    () => listBlunderViews(game, analysis, selectRecalledCardIds(events)),
-    [game, analysis, events],
-  );
+  const blunders = useMemo(() => listBlunderViews(game, analysis), [game, analysis]);
   const state = selectGamePageState(
     game.id,
     analysis === undefined ? null : blunders,
     progress,
     isAsked,
   );
+  const isRunning = isAnalysisRunning(state);
   const step = selectGameStep(steps, position);
-  const shownBlunder = blunders.find(({ ply }) => ply === position);
+  const betterMoves = blunders
+    .filter(({ ply }) => ply === position)
+    .map(({ betterUci }) => betterUci);
   const { theme } = getBoardAppearance(boardStyle);
   const Action = ACTION_BY_STATE[state];
-  const isRunning = state === 'running';
+  const stateKey = PAGE_STATE_KEY_BY_STATE[state];
 
   function askForAnalysis(): void {
     setIsAsked(true);
     void analyseGame(game.id);
   }
 
+  function moveBy(control: 'previous' | 'next'): void {
+    setPosition(moveLineStepPosition(position, control, steps.length));
+  }
+
   return (
-    <div
-      ref={showPageFromTheTop}
-      className="flex flex-col gap-2 w-full lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-8 lg:items-start"
-    >
-      <div className="lg:col-span-2">
-        <GameHeader game={game} onBack={openGames} />
-      </div>
-      <div className={OUTLINED_ARROWS_CLASS}>
+    <BoardStage
+      label={t('games.row.opponent', { name: game.opponentName, rating: game.opponentRating })}
+      header={<GameHeader game={game} onBack={openGames} />}
+      board={
         <BoardView
           orientation={game.readerSide}
           fen={selectPositionFen(steps, position)}
           onMove={isBoardMoveAccepted}
           mover="none"
-          arrows={listBlunderArrows(shownBlunder)}
+          arrowMoves={betterMoves}
           highlightSquares={buildHighlightStyles(listGameStepSquares(step), theme)}
           boardStyleId={boardStyle}
-          boardWidth={boardWidth}
           mark={null}
           evaluationBar={null}
           isMoveSoundOn={isMoveSoundOn}
         />
-      </div>
-      <div className="flex flex-col gap-3 w-full">
-        <GameStepper
-          step={step}
-          position={position}
-          stepCount={steps.length}
-          onMove={(control) => setPosition(moveLineStepPosition(position, control, steps.length))}
-        />
-        {blunders.length === 0 ? null : (
-          <DisplayTitle text={t('games.page.blunders')} size="section" />
-        )}
-        <p role="status" className="leading-snug">
-          {t(PAGE_STATE_KEY_BY_STATE[state])}
-        </p>
-        {isRunning ? (
-          <GameProgressBar
-            label={t('games.analysis.progress-label')}
-            share={selectGameShare(progress)}
-          />
-        ) : null}
-        <div className="flex flex-col gap-2 empty:hidden">
-          {blunders.map((blunder) => (
-            <GameBlunderRow
-              key={blunder.ply}
-              blunder={blunder}
-              isShown={blunder.ply === position}
-              onShow={(ply) => {
-                setPosition(ply);
-                showPageFromTheTop();
-              }}
+      }
+      panel={
+        <>
+          <StepRow
+            previous={{
+              label: t('games.page.previous'),
+              icon: 'chevron-left',
+              isDisabled: position === 0,
+              onActivate: () => moveBy('previous'),
+            }}
+            next={{
+              label: t('games.page.next'),
+              icon: 'chevron-right',
+              isDisabled: position === steps.length,
+              onActivate: () => moveBy('next'),
+            }}
+          >
+            <p className="flex flex-col items-center" aria-live="polite">
+              <span className="font-bold leading-5">
+                {step === null
+                  ? t('games.page.start')
+                  : selectLocalizedText(step.notation, i18n.language)}
+              </span>
+              <span className="text-sm leading-5 text-ink-muted tabular-nums">
+                {t('games.page.position', { position, total: steps.length })}
+              </span>
+            </p>
+          </StepRow>
+          {blunders.length === 0 ? null : (
+            <GameBlunders blunders={blunders} position={position} onShow={setPosition} />
+          )}
+          {stateKey === null ? null : (
+            <p role="status" className="leading-snug">
+              {t(stateKey)}
+            </p>
+          )}
+          {isRunning ? (
+            <GameProgressBar
+              label={t('games.analysis.progress-label')}
+              share={selectGameShare(progress)}
             />
-          ))}
-        </div>
-        <ExternalLink
-          href={game.url}
-          label={t('games.page.site-link', { site: t(SITE_KEY_BY_SITE[game.site]) })}
-        />
-        <ActionBar>
-          <Action gameId={game.id} onAnalyse={askForAnalysis} />
-        </ActionBar>
-      </div>
-    </div>
+          ) : null}
+          <div className="mt-auto">
+            <p className="text-sm leading-tight text-ink-muted text-pretty">
+              {opening.name ?? t('games.row.no-opening')}
+            </p>
+          </div>
+          <StageActions>
+            <Action gameId={game.id} onAnalyse={askForAnalysis} />
+          </StageActions>
+        </>
+      }
+    />
   );
 }
 
@@ -248,7 +238,6 @@ export function GamePage({ gameId }: AppScreenProps) {
   const { t } = useTranslation();
   use(readPlayedGamesRequest());
   use(readGameAnalysesRequest());
-  use(readReviewLogRequest());
   const game = usePlayedGames().find(({ id }) => id === gameId);
   if (game === undefined) {
     return (

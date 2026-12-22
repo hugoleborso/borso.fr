@@ -27,8 +27,3 @@ export function returnToGameListPlace(): void {
   store.place = { ...store.place, scrollTop: 0 };
   window.scrollTo(0, scrollTop);
 }
-
-export function showPageFromTheTop(): void {
-  const isScrolled = window.scrollY > 0;
-  if (isScrolled) window.scrollTo(0, 0);
-}

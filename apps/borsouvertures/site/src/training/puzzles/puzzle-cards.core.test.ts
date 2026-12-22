@@ -33,7 +33,7 @@ describe('buildPuzzleCard', () => {
       steps: [
         {
           kind: 'moves',
-          prompt: { kind: 'key', key: 'puzzles.prompt.black' },
+          prompt: null,
           solutionUci: ['f8d8', 'd6d8', 'f6d8'],
           acceptedFirstMovesUci: ['f8d8'],
           feedback: null,
@@ -49,7 +49,7 @@ describe('buildPuzzleCard', () => {
       cardId: 'endgame:QDmxW',
       skill: 'endgames',
       board: { orientation: 'white', introMoveUci: 'g4h4' },
-      steps: [{ prompt: { kind: 'key', key: 'puzzles.prompt.white' }, solutionUci: ['g2f3'] }],
+      steps: [{ prompt: null, solutionUci: ['g2f3'] }],
       explanation: { kind: 'key', key: 'puzzles.theme.zugzwang' },
     });
   });

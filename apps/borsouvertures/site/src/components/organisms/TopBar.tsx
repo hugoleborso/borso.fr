@@ -8,7 +8,6 @@ import { BoardPicker } from '@/components/molecules/BoardPicker';
 import { CoachPicker } from '@/components/molecules/CoachPicker';
 import { IconButton } from '@/components/molecules/IconButton';
 import { LanguageSwitcher } from '@/components/molecules/LanguageSwitcher';
-import { LookPicker } from '@/components/molecules/LookPicker';
 import { OpponentStrengthSelect } from '@/components/molecules/OpponentStrengthSelect';
 import { PiecePicker } from '@/components/molecules/PiecePicker';
 import { SessionExpiredBanner } from '@/components/molecules/SessionExpiredBanner';
@@ -48,7 +47,7 @@ export function TopBar() {
   return (
     <>
       <header className="relative z-10 flex items-center justify-between gap-3 h-12">
-        <h1 className="flex items-center gap-2.5 text-brand font-heading font-heavy tracking-heading [font-stretch:var(--stretch-heading)]">
+        <h1 className="flex items-center gap-2.5 text-brand font-heading font-heavy">
           <BrandMark />
           {t('top-bar.brand')}
         </h1>
@@ -65,7 +64,6 @@ export function TopBar() {
           closeLabel={t('top-bar.close-settings')}
           onClose={closeSettings}
         >
-          <LookPicker />
           <CoachPicker />
           <BoardPicker />
           <PiecePicker />

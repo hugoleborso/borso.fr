@@ -16,7 +16,7 @@ it.each([
   const known = new Set(
     listTranslationKeys(catalogue).map((key) => key.replace(/_(?:one|other)$/, '')),
   );
-  expect(KEYS).toHaveLength(49);
+  expect(KEYS).toHaveLength(39);
   expect(KEYS.filter((key) => !known.has(key))).toEqual([]);
 });
 

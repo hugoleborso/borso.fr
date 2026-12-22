@@ -5,11 +5,13 @@ import type { GameSite } from '@/games/played-game.types';
 import type { OpponentStrengthId } from '@/opponent/opponent-strength.core';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import type { PieceSetId } from '@/theme/piece-sets.utils';
-import { dressDocument } from '@/theme/look-document.setup';
-import { type LookId, selectStoredCoachCharacter } from '@/theme/looks.utils';
+import { drawPieceSet } from '@/theme/piece-drawings.setup';
 import {
+  addReturnFind,
+  type FoundOnReturn,
   parsePersistedState,
   type PersistedState,
+  type ReturnFind,
   type Side,
   stringifyPersistedState,
 } from './persistedState.utils';
@@ -88,18 +90,21 @@ export function readPlayerNames(): Readonly<Record<GameSite, string>> {
 
 export function setPieceSet(pieceSet: PieceSetId): void {
   update({ pieceSet });
-  dressDocument(store.state);
+  drawPieceSet(pieceSet);
 }
 
-export function setLook(lookId: LookId): void {
-  update({ lookId });
-  dressDocument(store.state);
+export function setCoachCharacter(coachCharacter: CoachCharacterId): void {
+  update({ coachCharacter });
 }
 
-export function setCoachCharacter(chosen: CoachCharacterId): void {
-  update({ coachCharacter: selectStoredCoachCharacter(chosen, store.state.lookId) });
+export function keepReturnFind(find: ReturnFind): void {
+  update({ foundOnReturn: addReturnFind(store.state.foundOnReturn, find) });
 }
 
-export function dressDocumentInStoredLook(): void {
-  dressDocument(store.state);
+export function readFoundOnReturn(): FoundOnReturn | null {
+  return store.state.foundOnReturn;
+}
+
+export function drawStoredPieceSet(): void {
+  drawPieceSet(store.state.pieceSet);
 }

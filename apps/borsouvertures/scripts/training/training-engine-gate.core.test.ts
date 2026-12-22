@@ -31,9 +31,9 @@ function buildContent(): WrittenContent {
         rating: 1300,
         question: buildText('Plan?'),
         plans: [
-          { id: 'edge', text: buildText('Edge'), moveUci: 'a2a4' },
-          { id: 'centre', text: buildText('Centre'), moveUci: 'e2e4' },
-          { id: 'hook', text: buildText('Hook'), moveUci: 'g2g4' },
+          { id: 'edge', moveUci: 'a2a4' },
+          { id: 'centre', moveUci: 'e2e4' },
+          { id: 'hook', moveUci: 'g2g4' },
         ],
         planAnswerId: 'centre',
         reasons: [],

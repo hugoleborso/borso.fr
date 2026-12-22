@@ -1,4 +1,4 @@
-import type { ReviewEvent } from '@domain/review-event.core';
+import type { CardId, ReviewEvent } from '@domain/review-event.core';
 import type { ProductEvent } from '@/observability/error-reporting.core';
 import type { ReviewMachineOptions } from './review-machine.utils';
 import { buildEventId, PHONE } from './review.test-utils';
@@ -11,6 +11,7 @@ interface ScheduledCallback {
 interface ReviewDriver {
   options: ReviewMachineOptions;
   storedEvents: ReviewEvent[];
+  returnFinds: CardId[];
   productEvents: ProductEvent[];
   pendingTimers: ScheduledCallback[];
   fireNextTimer: () => void;
@@ -25,12 +26,14 @@ interface ReviewDriver {
  */
 export function buildReviewDriver(): ReviewDriver {
   const storedEvents: ReviewEvent[] = [];
+  const returnFinds: CardId[] = [];
   const productEvents: ProductEvent[] = [];
   const pendingTimers: ScheduledCallback[] = [];
   const clock = { now: new Date('2026-01-10T22:30:00.000Z'), utcOffsetMinutes: 0 };
   const sequence = { next: 1 };
   return {
     storedEvents,
+    returnFinds,
     productEvents,
     pendingTimers,
     clock,
@@ -50,6 +53,9 @@ export function buildReviewDriver(): ReviewDriver {
       },
       storeReviewEvent: (event) => {
         storedEvents.push(event);
+      },
+      storeReturnFind: (cardId) => {
+        returnFinds.push(cardId);
       },
       recordProductEvent: (event) => {
         productEvents.push(event);

@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { Button, type ButtonVariant } from '@/components/atoms/Button';
-import { PromptLine } from '@/components/atoms/PromptLine';
-import type { ValueByFlag } from '@/lib/componentTable.types';
+import { DisplayTitle } from '@/components/atoms/DisplayTitle';
+import { TrainingChoiceButton } from '@/components/atoms/TrainingChoiceButton';
+import type { ComponentByFlag } from '@/lib/componentTable.types';
 import {
+  isAnswerShown,
   listNameChoices,
   type ReviewStatus,
   selectOpeningName,
 } from '@/review/review-machine.utils';
 import type { CardBodyProps } from './card-body.types';
-import { selectReviewPrompt } from './review-prompt.core';
 
 const STATUS_KEY_BY_STATUS = {
   'opponent-moving': 'cards.name.status.asking',
@@ -17,46 +17,50 @@ const STATUS_KEY_BY_STATUS = {
   missed: 'cards.name.status.missed',
 } as const satisfies Record<ReviewStatus, string>;
 
-const VARIANT_BY_RIGHT_NAME: ValueByFlag<ButtonVariant> = {
-  true: 'primary',
-  false: 'default',
+function AskedNames({ reviewCard, onChooseName }: CardBodyProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <p className="text-lg font-bold leading-6">{t('cards.name.question')}</p>
+      <div
+        role="group"
+        aria-label={t('cards.name.choices')}
+        className="grid flex-1 grid-cols-2 auto-rows-fr gap-2 min-h-0 max-h-52 mb-1.5"
+      >
+        {listNameChoices(reviewCard).map((openingName) => (
+          <TrainingChoiceButton
+            key={openingName}
+            label={openingName}
+            tone="open"
+            onChoose={() => onChooseName(openingName)}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function AnsweredName({ reviewCard, status }: CardBodyProps) {
+  const { t } = useTranslation();
+  const openingName = selectOpeningName(reviewCard);
+  const moves = reviewCard.bookMoveNotation;
+  return (
+    <div role="status" aria-live="polite" className="flex flex-col gap-1">
+      <DisplayTitle text={openingName} size="section" />
+      <p className="font-mono font-bold leading-snug line-clamp-2">{moves}</p>
+      <p className="sr-only">{t(STATUS_KEY_BY_STATUS[status], { name: openingName, moves })}</p>
+    </div>
+  );
+}
+
+// @FollowsBlueprint component-lookup-table
+const NAMES_BY_ANSWERED: ComponentByFlag<CardBodyProps> = {
+  true: AnsweredName,
+  false: AskedNames,
 };
 
 // @FollowsBlueprint molecule-presentational
 export function NameCardBody({ reviewCard, status, onChooseName }: CardBodyProps) {
-  const { t } = useTranslation();
-  const openingName = selectOpeningName(reviewCard);
-  const prompt = selectReviewPrompt(status, {
-    question: t('cards.name.question'),
-    context: '',
-    notation: reviewCard.bookMoveNotation,
-    words: openingName,
-    outcome: t(STATUS_KEY_BY_STATUS[status], {
-      name: openingName,
-      moves: reviewCard.bookMoveNotation,
-    }),
-  });
-  return (
-    <div className="flex flex-col gap-3">
-      <div role="status" aria-live="polite">
-        <PromptLine lead={prompt.lead} detail={prompt.detail} leadFont={prompt.leadFont} />
-        <p className="sr-only">{prompt.spoken}</p>
-      </div>
-      <div
-        role="group"
-        aria-label={t('cards.name.choices')}
-        className="grid grid-cols-2 auto-rows-[minmax(3.75rem,auto)] gap-2"
-      >
-        {listNameChoices(reviewCard, status).map((choice) => (
-          <Button
-            key={choice.openingName}
-            label={choice.openingName}
-            variant={VARIANT_BY_RIGHT_NAME[`${choice.isRightName}`]}
-            isDisabled={choice.isLocked}
-            onActivate={() => onChooseName(choice.openingName)}
-          />
-        ))}
-      </div>
-    </div>
-  );
+  const Names = NAMES_BY_ANSWERED[`${isAnswerShown(status)}`];
+  return <Names reviewCard={reviewCard} status={status} onChooseName={onChooseName} />;
 }

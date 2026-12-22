@@ -46,10 +46,9 @@ function buildBoard({
       fen={fen}
       onMove={onMove}
       mover={mover}
-      arrows={[]}
+      arrowMoves={[]}
       highlightSquares={{}}
       boardStyleId="chesscom"
-      boardWidth={BOARD_WIDTH_PX}
       mark={null}
       evaluationBar={null}
       isMoveSoundOn={false}

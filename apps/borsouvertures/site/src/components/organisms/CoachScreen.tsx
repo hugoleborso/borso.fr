@@ -50,19 +50,18 @@ export function CoachScreen() {
   const { goal, missions } = progress;
   return (
     <CoachScene
-      drawCoach={(stickPose) => (
+      band={<Banner />}
+      coach={
         <CoachAvatar
           characterId={characterId}
           mood={advice.mood}
           goalPercent={selectGoalPercent(goal.points, goal.goal)}
-          stickPose={stickPose}
+          stickPose="upright"
         />
-      )}
+      }
       message={t(advice.textKey, advice.values)}
       action={<GamesLinkSlot />}
-      points={goal.points}
     >
-      <Banner />
       <CoachFigures progress={progress} />
       <MissionList title={t('coach.home.missions')}>
         {missions.map((mission, order) => (

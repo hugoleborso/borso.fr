@@ -39,7 +39,7 @@ function Straw({ color, strokeWidth }: { color: string; strokeWidth: number }) {
 function Juice({ goalPercent }: { goalPercent: number }) {
   return (
     <g
-      className="transition-transform duration-(--motion-build) ease-out-quick motion-reduce:transition-none"
+      className="transition-transform duration-(--motion-count) ease-out-quick motion-reduce:transition-none"
       style={{ transform: `translateY(${String(selectJuiceDrop(goalPercent))}px)` }}
     >
       <rect x={-20} y={68} width={160} height={180} fill={COLORS.juice} />

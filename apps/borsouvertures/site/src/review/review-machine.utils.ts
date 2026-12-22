@@ -1,5 +1,5 @@
 import { deriveCalendarDay } from '@domain/calendar-day.core';
-import type { ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
+import type { CardId, ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
 import type { BoardMover } from '@/components/atoms/board-gesture.utils';
 import { isExpectedMove, type ReviewCard, type ReviewStep } from '@/decks/card.core';
 import { selectFenAfterMove } from '@/training/training-line.utils';
@@ -33,6 +33,7 @@ export interface ReviewMachineOptions {
   readDeviceId: () => string;
   buildEventId: () => string;
   storeReviewEvent: (event: ReviewEvent) => void;
+  storeReturnFind: (cardId: CardId) => void;
   recordProductEvent: (event: ProductEvent) => void;
   scheduleTimeout: (callback: () => void, delayMilliseconds: number) => void;
   opponentMoveDelayMilliseconds?: number;
@@ -149,6 +150,7 @@ export function createReviewMachine(options: ReviewMachineOptions): ReviewMachin
     if (asked === null) return;
     const isFirstAnswer = !currentRun.answeredCardIds.has(asked.card.cardId);
     if (isFirstAnswer) storeFirstAnswer(currentRun, asked, outcome);
+    if (!isFirstAnswer && outcome === 'recalled') options.storeReturnFind(asked.card.cardId);
     if (outcome === 'missed') currentRun.queue.push(asked);
     const firstAnswerCount = Number(isFirstAnswer);
     const firstRecallCount = Number(isFirstAnswer && outcome === 'recalled');
@@ -285,25 +287,17 @@ export function listAnswerMoves(snapshot: ReviewSnapshot): string[] {
   return snapshot.current.steps.slice(-1).map((step) => step.moveUci);
 }
 
-export function isIdeaShown(snapshot: ReviewSnapshot): boolean {
-  return snapshot.phase === 'answered' && snapshot.current?.card.kind === 'move';
+export function isIdeaShown({ phase, current }: ReviewSnapshot): boolean {
+  if (phase !== 'answered' || current === null) return false;
+  return current.card.kind === 'move' || current.idea !== null;
 }
 
-export interface NameChoice {
-  openingName: string;
-  isRightName: boolean;
-  isLocked: boolean;
+export function isAnswerShown(status: ReviewStatus): boolean {
+  return status === 'recalled' || status === 'missed';
 }
 
-export function listNameChoices(reviewCard: ReviewCard, status: ReviewStatus): NameChoice[] {
-  const { card } = reviewCard;
-  if (card.kind !== 'name') return [];
-  const isLocked = status === 'recalled' || status === 'missed';
-  return card.choices.map((openingName) => ({
-    openingName,
-    isRightName: isLocked && openingName === card.openingName,
-    isLocked,
-  }));
+export function listNameChoices({ card }: ReviewCard): readonly string[] {
+  return card.kind === 'name' ? card.choices : [];
 }
 
 export function selectOpeningName(reviewCard: ReviewCard): string {

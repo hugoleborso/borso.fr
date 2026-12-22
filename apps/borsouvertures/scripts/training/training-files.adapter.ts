@@ -3,7 +3,7 @@ import path from 'node:path';
 
 export const TRAINING_CONTENT_ROOT = path.resolve('content/training');
 
-const WRITTEN_FILE_NAMES = ['strategy', 'patterns', 'words', 'endgames'];
+const WRITTEN_FILE_NAMES = ['plans', 'strategy', 'patterns', 'words', 'endgames'];
 
 function readDocument(filePath: string): unknown {
   return JSON.parse(String(readFileSync(filePath)));

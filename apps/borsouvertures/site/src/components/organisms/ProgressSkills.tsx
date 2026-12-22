@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/atoms/Card';
-import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { Icon } from '@/components/atoms/Icon';
 import { selectSkillFace } from '@/components/molecules/training-skill-face.core';
 import { readStanding } from '@/ratings/progress-wording.core';
@@ -12,7 +11,6 @@ export function ProgressSkills() {
   const ratings = useSkillRatings();
   return (
     <section className="flex flex-col gap-3">
-      <DisplayTitle text={t('progress.skills.title')} size="section" />
       <Card>
         <ul className="flex flex-col">
           {[...ratings].map(([skill, standing]) => {

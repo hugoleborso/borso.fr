@@ -25,7 +25,7 @@ describe('the opening trainer in French', () => {
     await userEvent.click(screen.getByRole('button', { name: "M'entraîner" }));
     await userEvent.click(screen.getByRole('button', { name: "Decks d'ouvertures" }));
     await userEvent.click(screen.getByRole('button', { name: 'Commencer' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Montrer le coup' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Montrer' }));
     expect(screen.getByText('French idea 1.')).toBeTruthy();
     expect(screen.getByText('Manqué. Le coup du livre est 1... d5.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Contre-gambit Albin · 1/6' })).toBeTruthy();

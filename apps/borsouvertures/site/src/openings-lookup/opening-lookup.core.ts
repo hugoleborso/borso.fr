@@ -1,5 +1,5 @@
 import type { PositionKey } from '@domain/position-key.core';
-import type { Opening } from '@/openings/types';
+import type { NamedOpening } from '@/openings/types';
 import { applyReplayMove, formatReplayKey, START_POSITION } from './position-replay.core';
 import { listReplayedLines } from './replayed-lines.core';
 
@@ -19,7 +19,7 @@ export interface OpeningIndex {
 }
 
 // @FollowsBlueprint core-projection
-export function buildOpeningIndex(openings: readonly Opening[]): OpeningIndex {
+export function buildOpeningIndex(openings: readonly NamedOpening[]): OpeningIndex {
   const openingByPositionKey = new Map<PositionKey, FoundOpening>();
   let deepestPly = 0;
   for (const { openingId, openingName, line, lastPly } of listReplayedLines(openings)) {

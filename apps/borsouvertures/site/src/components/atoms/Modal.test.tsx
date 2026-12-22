@@ -38,6 +38,18 @@ describe('Modal', () => {
     expect(screen.getByText('That move is not in this variation.')).toBeTruthy();
   });
 
+  it('is drawn outside the surface that opens it, so it takes none of its colours', () => {
+    render(
+      <section aria-label="Verdict">
+        <Modal title="Out of book" closeLabel="Close" onClose={vi.fn()}>
+          <p>Body</p>
+        </Modal>
+      </section>,
+    );
+    expect(screen.getByRole('region', { name: 'Verdict' }).textContent).toBe('');
+    expect(screen.getByRole('dialog', { name: 'Out of book' })).toBeTruthy();
+  });
+
   it('closes when the user activates the close button', async () => {
     const onClose = vi.fn();
     render(

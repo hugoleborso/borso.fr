@@ -84,26 +84,21 @@ function LoadedSession({ decks, skill, gameId, source }: LoadedSessionProps) {
   }
   if (card === null) {
     return (
-      <TrainingSummary
-        coach={<CoachSessionCelebration mood="happy" />}
-        snapshot={snapshot}
-        boardStyle={boardStyle}
-        readText={readText}
-        onAgain={startSession}
-        onDone={leaveSession}
-      />
+      <div className="flex flex-col gap-2 has-[[data-band]]:pt-3 w-full max-w-xl mx-auto lg:max-w-none">
+        <Banner />
+        <TrainingSummary
+          coach={<CoachSessionCelebration mood="happy" />}
+          snapshot={snapshot}
+          boardStyle={boardStyle}
+          readText={readText}
+          onAgain={startSession}
+          onDone={leaveSession}
+        />
+      </div>
     );
   }
   return (
-    <>
-      <Banner />
-      <TrainingAskedCard
-        card={card}
-        snapshot={snapshot}
-        readText={readText}
-        onLeave={leaveSession}
-      />
-    </>
+    <TrainingAskedCard card={card} snapshot={snapshot} readText={readText} onLeave={leaveSession} />
   );
 }
 
@@ -146,16 +141,14 @@ export function TrainingSession({ decks, skill, gameId }: AppScreenProps) {
   const askedSkill = skill ?? 'tactics';
   const [request, setRequest] = useState(() => readTrainingSourceLoad(askedSkill));
   return (
-    <div className="flex flex-col gap-2 w-full max-w-xl mx-auto lg:max-w-none">
-      <Suspense fallback={<OpeningsLoadingPanel />}>
-        <SessionGate
-          decks={decks}
-          skill={askedSkill}
-          gameId={gameId}
-          request={request}
-          onRetry={() => setRequest(readTrainingSourceLoad(askedSkill))}
-        />
-      </Suspense>
-    </div>
+    <Suspense fallback={<OpeningsLoadingPanel />}>
+      <SessionGate
+        decks={decks}
+        skill={askedSkill}
+        gameId={gameId}
+        request={request}
+        onRetry={() => setRequest(readTrainingSourceLoad(askedSkill))}
+      />
+    </Suspense>
   );
 }

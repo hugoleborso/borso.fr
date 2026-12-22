@@ -4,9 +4,10 @@ import { readPlayedGames } from '@/games/played-games.store';
 import { recordProductEvent } from '@/observability/error-reporting.adapter';
 import { readCardRatings } from '@/ratings/card-ratings.setup';
 import { type DailyGoal, DAILY_POINTS_GOAL } from '@/ratings/daily-goal.core';
-import { readNow, readUtcOffsetMinutes } from '@/review/review-effects.setup';
+import { readNow, readUtcOffsetMinutes, storeReturnFind } from '@/review/review-effects.setup';
 import { appendReviewEvent, readReviewLog } from '@/review/review-log.store';
 import type { CardState, Scheduler } from '@/review/scheduler.core';
+import { readFoundOnReturn } from '@/state/appState';
 import {
   type Celebration,
   listMissionsJustDone,
@@ -28,6 +29,7 @@ const session: { progress: SessionProgress | null } = { progress: null };
 function readProgressNow(statesBeforeToday: ReadonlyMap<CardId, CardState>): ProgressSnapshot {
   return projectCoachDay({
     events: readReviewLog().events,
+    foundOnReturn: readFoundOnReturn(),
     ratingByCardId: readCardRatings(),
     games: readPlayedGames(),
     analyses: readGameAnalyses(),
@@ -48,9 +50,7 @@ export function openSessionProgress(scheduler: Scheduler): void {
   session.progress = { statesBeforeToday, atStart, beforeAnswer: atStart, now: atStart };
 }
 
-export function storeSessionAnswer(event: ReviewEvent): void {
-  appendReviewEvent(event);
-  storeReplayedGames();
+function advanceSessionProgress(): void {
   if (session.progress === null) return;
   const { statesBeforeToday, atStart, now: beforeAnswer } = session.progress;
   const now = readProgressNow(statesBeforeToday);
@@ -58,6 +58,17 @@ export function storeSessionAnswer(event: ReviewEvent): void {
   for (const mission of listMissionsJustDone(beforeAnswer, now)) {
     recordProductEvent({ name: 'mission_completed', missionId: mission.skill });
   }
+}
+
+export function storeSessionAnswer(event: ReviewEvent): void {
+  appendReviewEvent(event);
+  storeReplayedGames();
+  advanceSessionProgress();
+}
+
+export function storeSessionReturnFind(cardId: CardId): void {
+  storeReturnFind(cardId);
+  advanceSessionProgress();
 }
 
 export function readSessionGoal(): DailyGoal {

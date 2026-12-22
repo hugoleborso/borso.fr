@@ -22,6 +22,7 @@ const FRENCH = { openingId: 'french', openingName: 'French Defense', lineName: '
 function buildInput(change: Partial<CoachSituationInput> = {}): CoachSituationInput {
   return {
     events: [],
+    foundOnReturn: null,
     ratingByCardId: new Map(),
     games: [],
     analyses: [],

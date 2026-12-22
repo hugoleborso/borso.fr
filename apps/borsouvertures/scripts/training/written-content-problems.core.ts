@@ -6,6 +6,8 @@ import {
   uciPromotion,
   uciToSquare,
 } from '../../site/src/openings/uciSquare.utils';
+import { formatLocalizedMove } from '../../site/src/training/openings/localized-notation.utils';
+import { playLineMove } from '../../site/src/training/training-line.utils';
 import { type WrittenContent, writtenContentSchema } from './written-content.schema';
 
 type StrategyEntry = NonNullable<WrittenContent['strategy']>[number];
@@ -23,6 +25,18 @@ export interface WrittenContentReading {
 }
 
 const WRONG_NAME_COUNT = 3;
+const LANGUAGES = ['en', 'fr'] as const;
+const CHECK_SUFFIX = /[+#]$/;
+export const TWIN_PLANS: readonly (readonly [string, string])[] = [
+  ['trade-the-defender', 'trade-his-best-piece'],
+  ['trade-the-defender', 'trade-the-king-guard'],
+  ['trade-his-best-piece', 'trade-the-king-guard'],
+  ['take-an-open-file', 'activate-the-rook'],
+  ['attack-a-weak-pawn', 'hit-the-chain-base'],
+  ['attack-on-the-other-wing', 'attack-where-you-are-stronger'],
+  ['gain-space', 'dominate-the-centre'],
+  ['block-a-pawn', 'stop-his-plan'],
+];
 const OTHER_SIDE: Record<Color, Color> = { w: 'b', b: 'w' };
 
 function findPositionProblem(fen: string): string | null {
@@ -88,6 +102,34 @@ function listCardIdProblems(kind: string, subject: string): string[] {
   return isCardId ? [] : [`"${subject}" cannot be part of a card id`];
 }
 
+function listTwinProblems(entry: StrategyEntry): string[] {
+  const offeredIds = new Set(entry.plans.map((plan) => plan.id));
+  return TWIN_PLANS.filter((twins) => twins.every((id) => offeredIds.has(id))).map(
+    ([first, second]) => `"${first}" and "${second}" are the same aim`,
+  );
+}
+
+function listStartingMoveProblems(entry: StrategyEntry): string[] {
+  const moveUci = String(entry.plans.find((plan) => plan.id === entry.planAnswerId)?.moveUci);
+  const move = playLineMove(entry.fen, moveUci);
+  if (move === null) return [];
+  const names = formatLocalizedMove(move.san.replace(CHECK_SUFFIX, ''));
+  const textsBeforeTheEnd = [
+    entry.question,
+    entry.planFeedback,
+    ...entry.reasons.map((reason) => reason.text),
+  ];
+  return LANGUAGES.flatMap((language) => [
+    ...textsBeforeTheEnd
+      .map((text) => text[language])
+      .filter((text) => text.includes(names[language]) || text.includes(uciToSquare(moveUci)))
+      .map((text) => `"${text}" gives the starting move away`),
+    ...(entry.explanation[language].includes(names[language])
+      ? []
+      : [`the explanation does not name ${names[language]}`]),
+  ]);
+}
+
 function listStrategyProblems(entry: StrategyEntry): string[] {
   return [
     ...listCardIdProblems('strategy', entry.id),
@@ -97,6 +139,8 @@ function listStrategyProblems(entry: StrategyEntry): string[] {
       entry.fen,
       entry.plans.map((plan) => [plan.moveUci]),
     ),
+    ...listTwinProblems(entry),
+    ...listStartingMoveProblems(entry),
   ];
 }
 
@@ -172,6 +216,7 @@ export function readWrittenContent(documents: Record<string, unknown>): WrittenC
   return {
     content,
     problems: [
+      ...listFileProblems('plans', content.plans, () => []),
       ...listFileProblems('strategy', content.strategy, listStrategyProblems),
       ...listFileProblems('patterns', content.patterns, listPatternProblems),
       ...listFileProblems('words', content.words, listWordProblems),

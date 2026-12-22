@@ -7,7 +7,9 @@ import {
   type ExplorerLine,
   type ExplorerPosition,
   flattenExplorerLines,
+  hasMoreCandidates,
   listCandidateMoves,
+  listFirstCandidates,
   selectExplorerPosition,
   selectLastMoveSquares,
   selectShownNames,
@@ -47,6 +49,13 @@ const LINES: ExplorerLine[] = [
     'e7e6',
   ]),
 ];
+
+function buildStart(firstMoves: readonly string[]): ExplorerPosition {
+  return selectExplorerPosition(
+    firstMoves.map((moveUci) => buildLine(`Opening ${moveUci}`, 'Main', 'Main', [moveUci])),
+    [],
+  );
+}
 
 function namesOf(position: ExplorerPosition): string[][] {
   return position.groups.map((group) => [
@@ -175,6 +184,17 @@ describe('selectExplorerPosition', () => {
     expect(listCandidateMoves(position)).toEqual(['c7c6', 'e7e6']);
   });
 
+  it('keeps the first three moves for the board, and says when the book knows more', () => {
+    const three = buildStart(['e2e4', 'd2d4', 'c2c4']);
+    const four = buildStart(['e2e4', 'd2d4', 'c2c4', 'g1f3']);
+    expect(listFirstCandidates(four).map(({ moveUci }) => moveUci)).toEqual(
+      listCandidateMoves(four).slice(0, 3),
+    );
+    expect(hasMoreCandidates(four)).toBe(true);
+    expect(listFirstCandidates(three)).toHaveLength(3);
+    expect(hasMoreCandidates(three)).toBe(false);
+  });
+
   it('keeps the last named opening once the moves leave the book', () => {
     const position = selectExplorerPosition(LINES, ['e2e4', 'c7c5', 'b1c3', 'a7a6']);
     expect(position).toMatchObject({
@@ -272,6 +292,7 @@ describe('what a candidate row shows', () => {
 
   it('marks the two squares of the last move', () => {
     expect(selectLastMoveSquares(['e2e4', 'a7a8q'])).toEqual(['a7', 'a8']);
+    expect(selectLastMoveSquares(['e2e4'])).toEqual(['e2', 'e4']);
     expect(selectLastMoveSquares([])).toEqual([]);
   });
 });
