@@ -70,7 +70,7 @@ install_aws_cli() {
 
 if looks_like_aws_access_key "${AWS_ACCESS_KEY_ID:-}"; then
   if command -v aws >/dev/null 2>&1; then
-    log "aws: $(aws --version), as $(timeout 15 aws sts get-caller-identity --query Arn --output text 2>&1 | tail -1)"
+    log "aws: $(aws --version), as $(aws sts get-caller-identity --cli-connect-timeout 5 --cli-read-timeout 10 --query Arn --output text 2>&1 | tail -1)"
   else
     log "AWS_ACCESS_KEY_ID looks like a real key but aws CLI is missing; installing AWS CLI v2"
     if install_aws_cli; then
