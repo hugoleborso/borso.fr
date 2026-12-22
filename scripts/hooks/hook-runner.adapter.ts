@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   type Check,
-  type CommandResult,
   type HookEvent,
   type HookInput,
   type HookOutcome,
@@ -30,21 +29,22 @@ function readTextOrNull(path: string): string | null {
   }
 }
 
-function runCommand(command: string, args: readonly string[], input?: string): CommandResult {
-  const result = spawnSync(command, args, { cwd: PROJECT_DIRECTORY, input, encoding: 'utf8' });
-  return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+function runIn(cwd: string): HookWorld['run'] {
+  return (command, args, input) => {
+    const result = spawnSync(command, args, { cwd, input, encoding: 'utf8' });
+    return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+  };
 }
 
-const WORLD: HookWorld = {
-  projectDirectory: PROJECT_DIRECTORY,
-  readEnvironment: (name) => process.env[name],
-  readText: readTextOrNull,
-  run: runCommand,
-};
-
-function runSafely(check: Check, input: HookInput): Verdict {
+function runSafely(check: Check, input: HookInput, checkout: string): Verdict {
+  const world: HookWorld = {
+    projectDirectory: PROJECT_DIRECTORY,
+    readEnvironment: (name) => process.env[name],
+    readText: readTextOrNull,
+    run: runIn(checkout),
+  };
   try {
-    return check.run(input, WORLD);
+    return check.run(input, world);
   } catch (error) {
     process.stderr.write(`[hook-error] ${check.name}: ${String(error)}\n`);
     return PASS;
@@ -52,15 +52,14 @@ function runSafely(check: Check, input: HookInput): Verdict {
 }
 
 function locateCallerCheckout(input: HookInput): string {
-  const root = runCommand('git', ['-C', input.cwd ?? '.', 'rev-parse', '--show-toplevel']);
+  const root = runIn(input.cwd ?? PROJECT_DIRECTORY)('git', ['rev-parse', '--show-toplevel']);
   return root.status === 0 ? root.stdout.trim() : PROJECT_DIRECTORY;
 }
 
-function logRefusals(outcome: HookOutcome, input: HookInput): void {
+function logRefusals(outcome: HookOutcome, input: HookInput, checkout: string): void {
   if (input.session_id === undefined || outcome.refusals.length === 0) return;
-  const checkout = locateCallerCheckout(input);
   for (const { rule, summary } of outcome.refusals) {
-    const logged = runCommand(join(checkout, 'scripts/kaizen.sh'), [
+    const logged = runIn(checkout)(join(checkout, 'scripts/kaizen.sh'), [
       'log',
       '--from',
       `hook:${rule}`,
@@ -75,9 +74,12 @@ function logRefusals(outcome: HookOutcome, input: HookInput): void {
 export function runHook(checksByEvent: Readonly<Record<HookEvent, readonly Check[]>>): void {
   const input: HookInput = JSON.parse(readFileSync(0, 'utf8'));
   const checks = checksByEvent[input.hook_event_name] ?? [];
-  const verdicts = selectChecksFor(checks, input.tool_name).map((check) => runSafely(check, input));
+  const checkout = locateCallerCheckout(input);
+  const verdicts = selectChecksFor(checks, input.tool_name).map((check) =>
+    runSafely(check, input, checkout),
+  );
   const outcome = renderOutcome(input, verdicts);
-  logRefusals(outcome, input);
+  logRefusals(outcome, input, checkout);
   process.stdout.write(outcome.stdout);
   process.stderr.write(outcome.stderr);
   process.exitCode = outcome.exitCode;
