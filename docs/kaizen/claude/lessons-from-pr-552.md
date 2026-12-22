@@ -3,3 +3,7 @@
 Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.
 
 - [2026-12-22 10:11] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr; mkdir -p ~/.cache/discarded-work; git diff HEAD -- apps > ~/.cache/discarded … d -n 1,14p docs/knowledge/wikimedia-rate-limits-the-session-egress.md; pgrep -fa "bash .*shuffle.sh")
+- [2026-12-22 10:31] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout HEAD -- apps/borsouvertures/site/src/openings/other-openings.json)
+- [2026-12-22 10:32] `visual-validator` The page's fetch failed with TypeError: Failed to fetch and the app said Lichess asks for a break. The same body with pattern '**/api/games/user/**' and --allow-origin 'http://localhost:5173' answered 200. (where: agent-browser network route 'https://lichess.org/api/games/**' --allow-origin '*')
+- [2026-12-22 10:32] `visual-validator` The dev server registers no service worker, so the offline row needed a production build, vite preview on another port, and that server stopped. (where: http://localhost:5173/ spec behaviour 5 (offline))
+- [2026-12-22 10:32] `technical-validator` the agent definition says to restore a probed file with git checkout HEAD -- <path>, and the hook refused exactly that command (where: .claude/agents/technical-validator.md, Procedure step 1, and the no-discarding-reset hook)

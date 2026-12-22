@@ -31,7 +31,7 @@ export function GameHeader({ game, onBack }: GameHeaderProps) {
             date: formatGameDate(game.endedAt, i18n.language),
           })}
         </p>
-        <p className="text-sm leading-5 truncate">{opening.name ?? t('games.row.no-opening')}</p>
+        <p className="text-sm leading-5">{opening.name ?? t('games.row.no-opening')}</p>
       </div>
     </div>
   );
