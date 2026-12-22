@@ -4,8 +4,11 @@ import {
   type GameSettings,
   type SeatCount,
 } from '@domain/game-settings.types';
-import { measureSpill } from '@site/lib/board/board-shape.utils';
+import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
+import { MARK } from '@site/lib/board/board-proportions.utils';
+import { measureSpill, traceShape } from '@site/lib/board/board-shape.utils';
 import {
+  measureDisc,
   outlineFigure,
   readRoadSprite,
   type StandingSprite,
@@ -26,6 +29,7 @@ import {
 import { type BoardScene } from './board-scene.core';
 
 const ROUNDING = 1e-9;
+const HALF = 0.5;
 const SEAT_COUNTS: readonly SeatCount[] = [2, 3, 4, 5, 6];
 const GENERATED_SEEDS = ['a', 'b', 'c'];
 const CLASSIC_PIECES: readonly StandingSprite[] = ['settlement', 'city'];
@@ -44,6 +48,16 @@ const TABLES = EXPANSION_SETS.flatMap((expansions) =>
   })),
 );
 
+function traceChosenDisc(sprite: StandingSprite, corner: Point) {
+  const { drop, rim, thickness } = MARK.disc;
+  const { across, down } = measureDisc(sprite, true);
+  const line = HEX_RADIUS * rim * HALF;
+  return traceShape([
+    { x: corner.x - across - line, y: corner.y + HEX_RADIUS * drop - down },
+    { x: corner.x + across + line, y: corner.y + HEX_RADIUS * (drop + thickness) + down },
+  ]);
+}
+
 function listOutlinesOfEveryFigure(scene: BoardScene, pieces: readonly StandingSprite[]) {
   const corners = [...scene.layout.vertices.values()].filter((corner) =>
     isOnTheDrawnBoard(scene, corner),
@@ -54,6 +68,7 @@ function listOutlinesOfEveryFigure(scene: BoardScene, pieces: readonly StandingS
   const tiles = scene.layout.tiles.filter((tile) => scene.drawsSea || tile.isLand);
   return [
     ...pieces.flatMap((sprite) => corners.map((corner) => outlineFigure(sprite, corner))),
+    ...pieces.flatMap((sprite) => corners.map((corner) => traceChosenDisc(sprite, corner))),
     ...edges.map((edge) => outlineFigure(readRoadSprite(edge.degrees), edge.middle)),
     ...(scene.drawsSea ? edges.map((edge) => outlineFigure('ship', edge.middle)) : []),
     ...tiles.flatMap((tile) => [
@@ -109,7 +124,7 @@ describe.each(TABLES)('the board a table of $name opens on', ({ expansions, seat
     expect(faults).toEqual([]);
   });
 
-  it('cuts no piece, wherever one may stand', () => {
+  it('cuts no piece and no brass disc under a chosen one, wherever it may stand', () => {
     for (const map of maps) {
       const scene = composeOpening(map, 'start');
       const outlines = listOutlinesOfEveryFigure(scene, pieces);

@@ -98,11 +98,11 @@ export const MARK = {
   disc: {
     flatten: 0.84,
     drop: 0.13,
-    chosenSpread: 0.16,
+    chosenSpread: 0.11,
     radius: {
       settlement: 0.46,
       city: 0.56,
-      'walled-city': 0.61,
+      'walled-city': 0.57,
       'active-defender': 0.44,
       'idle-defender': 0.4,
       ship: 0.46,

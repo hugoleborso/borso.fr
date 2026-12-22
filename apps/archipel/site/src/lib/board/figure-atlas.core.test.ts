@@ -1,11 +1,17 @@
 import { PAINT_NAMES } from '@site/styles/player-colours.utils';
 import { describe, expect, it } from 'vitest';
+import { HEX_RADIUS } from './board-geometry.core';
+import { MARK } from './board-proportions.utils';
+import { traceShape } from './board-shape.utils';
 import {
+  boxChosenDisc,
+  boxClearOf,
   type AtlasCut,
   BODY_SHEET,
   cutFigureBody,
   cutFigureShadow,
   type FigureSprite,
+  measureDisc,
   measureFigureReach,
   outlineFigure,
   readRoadSprite,
@@ -127,6 +133,33 @@ describe('outlineFigure', () => {
   });
 });
 
+describe('boxChosenDisc', () => {
+  it('boxes the disc under a chosen piece with its rim on top and its edge below', () => {
+    const { drop, rim, thickness } = MARK.disc;
+    const { across, down } = measureDisc('city', true);
+    const line = (HEX_RADIUS * rim) / 2;
+    const box = traceShape(boxChosenDisc('city'));
+    expect(box.right).toBeCloseTo(across + line, PIXEL_DIGITS);
+    expect(box.left).toBeCloseTo(-across - line, PIXEL_DIGITS);
+    expect(box.top).toBeCloseTo(HEX_RADIUS * drop - down - line, PIXEL_DIGITS);
+    expect(box.bottom).toBeCloseTo(HEX_RADIUS * (drop + thickness) + down, PIXEL_DIGITS);
+  });
+});
+
+describe('boxClearOf', () => {
+  it('keeps the frame the same distance from every side of a piece', () => {
+    const outline = outlineFigure('city', ORIGIN);
+    const box = traceShape(boxClearOf('city'));
+    const gaps = [
+      outline.left - box.left,
+      outline.top - box.top,
+      box.right - outline.right,
+      box.bottom - outline.bottom,
+    ];
+    for (const gap of gaps) expect(gap).toBeCloseTo(0.04, PIXEL_DIGITS);
+  });
+});
+
 describe('measureFigureReach', () => {
   it('reaches as far around a corner as the largest piece that stands on one', () => {
     const reach = measureFigureReach();
@@ -137,8 +170,22 @@ describe('measureFigureReach', () => {
       expect(outline.top).toBeGreaterThanOrEqual(reach.top);
       expect(outline.bottom).toBeLessThanOrEqual(reach.bottom);
     }
-    expect(reach.top).toBe(outlineFigure('city', ORIGIN).top);
-    expect(reach.bottom).toBe(outlineFigure('walled-city', ORIGIN).bottom);
+    expect(reach.top).toBeCloseTo(outlineFigure('city', ORIGIN).top - 0.04, PIXEL_DIGITS);
+  });
+
+  it('reaches around the widest brass disc of a chosen piece, its rim and its edge included', () => {
+    const reach = measureFigureReach();
+    const { drop, rim, thickness, radius } = MARK.disc;
+    const { across, down } = measureDisc('walled-city', true);
+    expect(across).toBeGreaterThan(HEX_RADIUS * radius['walled-city']);
+    expect(measureDisc('walled-city', false).across).toBe(HEX_RADIUS * radius['walled-city']);
+    expect(reach.right).toBeCloseTo(across + (HEX_RADIUS * rim) / 2, PIXEL_DIGITS);
+    expect(reach.left).toBeCloseTo(-across - (HEX_RADIUS * rim) / 2, PIXEL_DIGITS);
+    expect(reach.bottom).toBeGreaterThanOrEqual(HEX_RADIUS * (drop + thickness) + down);
+    expect(reach.bottom).toBeCloseTo(
+      outlineFigure('walled-city', ORIGIN).bottom + 0.04,
+      PIXEL_DIGITS,
+    );
   });
 });
 

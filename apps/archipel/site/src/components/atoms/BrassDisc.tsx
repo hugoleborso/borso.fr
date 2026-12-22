@@ -1,7 +1,7 @@
 import { BRASS_SHEEN_ID } from '@site/components/atoms/BoardDefs';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
-import type { StandingSprite } from '@site/lib/board/figure-atlas.core';
+import { measureDisc, type StandingSprite } from '@site/lib/board/figure-atlas.core';
 
 interface BrassDiscProps {
   readonly at: Point;
@@ -12,8 +12,7 @@ interface BrassDiscProps {
 // @FollowsBlueprint atom-plain
 export function BrassDisc({ at, sprite, isChosen }: BrassDiscProps) {
   const { disc } = MARK;
-  const across = HEX_RADIUS * (disc.radius[sprite] + (isChosen ? disc.chosenSpread : 0));
-  const down = across * disc.flatten;
+  const { across, down } = measureDisc(sprite, isChosen);
   const top = at.y + HEX_RADIUS * disc.drop;
   return (
     <g data-corner-mark={isChosen ? 'chosen-figure' : 'figure'}>

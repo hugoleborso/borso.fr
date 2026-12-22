@@ -62,7 +62,6 @@ export interface BoardLayout {
 }
 
 const HALF_HEX_WIDTH = 0.5;
-const CLEARANCE = 0.04;
 const HALF_TURN_DEGREES = 180;
 
 // @FollowsBlueprint utils-geometry
@@ -120,13 +119,13 @@ function frameTiles(tiles: readonly TileLayout[]): Bounds {
   const across = tiles.map(({ centre }) => centre.x);
   const down = tiles.map(({ centre }) => centre.y);
   const reach = measureFigureReach();
-  const left = Math.min(...across) - HALF_HEX_WIDTH + reach.left - CLEARANCE;
-  const top = Math.min(...down) - HEX_RADIUS + reach.top - CLEARANCE;
+  const left = Math.min(...across) - HALF_HEX_WIDTH + reach.left;
+  const top = Math.min(...down) - HEX_RADIUS + reach.top;
   return {
     left,
     top,
-    width: Math.max(...across) + HALF_HEX_WIDTH + reach.right + CLEARANCE - left,
-    height: Math.max(...down) + HEX_RADIUS + reach.bottom + CLEARANCE - top,
+    width: Math.max(...across) + HALF_HEX_WIDTH + reach.right - left,
+    height: Math.max(...down) + HEX_RADIUS + reach.bottom - top,
   };
 }
 

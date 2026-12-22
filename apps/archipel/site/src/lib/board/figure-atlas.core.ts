@@ -1,5 +1,6 @@
 import type { PaintName } from '@site/styles/player-colours.utils';
-import type { Point } from './board-geometry.core';
+import { HEX_RADIUS, type Point } from './board-geometry.core';
+import { MARK } from './board-proportions.utils';
 import { type Shape, traceShape, traceTrimmedBox, type Trims } from './board-shape.utils';
 
 export type RoadSprite = 'road-upright' | 'road-falling' | 'road-rising';
@@ -51,6 +52,7 @@ const SHADOW_PIXELS_PER_UNIT = 160;
 const HALF_TURN_DEGREES = 180;
 const UPRIGHT_DEGREES = 90;
 const HALF = 2;
+const FIGURE_CLEARANCE = 0.04;
 
 const ATLAS: Readonly<Record<FigureSprite, AtlasEntry>> = {
   'road-upright': {
@@ -184,9 +186,35 @@ export function outlineFigure(sprite: FigureSprite, spot: Point): Shape {
   );
 }
 
+export function measureDisc(sprite: StandingSprite, isChosen: boolean) {
+  const { radius, chosenSpread, flatten } = MARK.disc;
+  const across = HEX_RADIUS * (radius[sprite] + (isChosen ? chosenSpread : 0));
+  return { across, down: across * flatten };
+}
+
+export function boxChosenDisc(sprite: StandingSprite): readonly Point[] {
+  const { drop, rim, thickness } = MARK.disc;
+  const { across, down } = measureDisc(sprite, true);
+  const line = (HEX_RADIUS * rim) / HALF;
+  return [
+    { x: -across - line, y: HEX_RADIUS * drop - down - line },
+    { x: across + line, y: HEX_RADIUS * (drop + thickness) + down },
+  ];
+}
+
+export function boxClearOf(sprite: StandingSprite): readonly Point[] {
+  const { left, right, top, bottom } = outlineFigure(sprite, { x: 0, y: 0 });
+  return [
+    { x: left - FIGURE_CLEARANCE, y: top - FIGURE_CLEARANCE },
+    { x: right + FIGURE_CLEARANCE, y: bottom + FIGURE_CLEARANCE },
+  ];
+}
+
 export function measureFigureReach(): Pick<Shape, 'left' | 'right' | 'top' | 'bottom'> {
-  const outlines = CORNER_SPRITES.map((sprite) => outlineFigure(sprite, { x: 0, y: 0 }));
-  return traceShape(outlines.flatMap(({ points }) => points));
+  return traceShape([
+    ...CORNER_SPRITES.flatMap(boxClearOf),
+    ...CORNER_SPRITES.flatMap(boxChosenDisc),
+  ]);
 }
 
 export function readRoadSprite(degrees: number): RoadSprite {

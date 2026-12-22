@@ -1,24 +1,24 @@
 export const TICK_MILLISECONDS = 500;
 
 const listeners = new Set<() => void>();
-const held: { tick: number; timer: ReturnType<typeof setInterval> | undefined } = {
-  tick: 0,
+const held: { moment: number; timer: ReturnType<typeof setInterval> | undefined } = {
+  moment: 0,
   timer: undefined,
 };
 
-function readCurrentTick(): number {
-  return Math.floor(Date.now() / TICK_MILLISECONDS);
+function readStartOfTick(): number {
+  return Math.floor(Date.now() / TICK_MILLISECONDS) * TICK_MILLISECONDS;
 }
 
 function announceTick(): void {
-  held.tick = readCurrentTick();
+  held.moment = Date.now();
   listeners.forEach((listener) => listener());
 }
 
 // @FollowsBlueprint hook-external-store
 export function subscribeToTicks(onTick: () => void): () => void {
   if (listeners.size === 0) {
-    held.tick = readCurrentTick();
+    held.moment = Date.now();
     held.timer = setInterval(announceTick, TICK_MILLISECONDS);
   }
   listeners.add(onTick);
@@ -28,6 +28,6 @@ export function subscribeToTicks(onTick: () => void): () => void {
   };
 }
 
-export function readTickHeldThroughRenders(): number {
-  return listeners.size === 0 ? readCurrentTick() : held.tick;
+export function readMomentHeldThroughRenders(): number {
+  return listeners.size === 0 ? readStartOfTick() : held.moment;
 }

@@ -77,12 +77,23 @@ describe('useCountdown', () => {
     await advance(499);
     expect(readClock()).toBe('1:30');
     await advance(1);
-    expect(readClock()).toBe('1:30');
+    expect(readClock()).toBe('1:29');
     await advance(500);
     expect(readClock()).toBe('1:29');
-    await advance(29_000);
+    await advance(28_500);
     expect(readClock()).toBe('1:00');
   });
+
+  it.each([0, 120, 380, 499])(
+    'starts a new delay at its whole length, %s ms after a tick',
+    async (sinceTick) => {
+      vi.setSystemTime(NOW + 230);
+      mountClock('2026-12-21T10:00:01.230Z');
+      await advance(1_000 + sinceTick);
+      mountClock(new Date(Date.now() + 30_000).toISOString());
+      expect(readClock()).toBe('0:30');
+    },
+  );
 
   it('counts the time since a moment up as the clock moves, and nothing without one', async () => {
     act(() => stage.root?.render(<ElapsedProbe since="2026-12-21T09:56:20.000Z" />));

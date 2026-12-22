@@ -6,7 +6,6 @@ import { measureFigureReach } from './figure-atlas.core';
 import { type Bounds, layOutBoard, readTileLook } from './board-layout.core';
 
 const PRECISION = 9;
-const CLEARANCE = 0.04;
 
 function makeBoard(seatCount: 4 | 6, expansions: readonly 'sea'[]): Board {
   return generateBoard({ seatCount, expansions, mapLayout: 'generated', mapSeed: 'layout' });
@@ -62,16 +61,10 @@ describe('layOutBoard', () => {
       const drawn = tiles.filter((tile) => drawsSea || tile.isLand).map((tile) => tile.centre);
       const across = drawn.map(({ x }) => x);
       const down = drawn.map(({ y }) => y);
-      const right = Math.max(...across) + 0.5 + reach.right + CLEARANCE;
-      const bottom = Math.max(...down) + HEX_RADIUS + reach.bottom + CLEARANCE;
-      expect(bounds.left).toBeCloseTo(
-        Math.min(...across) - 0.5 + reach.left - CLEARANCE,
-        PRECISION,
-      );
-      expect(bounds.top).toBeCloseTo(
-        Math.min(...down) - HEX_RADIUS + reach.top - CLEARANCE,
-        PRECISION,
-      );
+      const right = Math.max(...across) + 0.5 + reach.right;
+      const bottom = Math.max(...down) + HEX_RADIUS + reach.bottom;
+      expect(bounds.left).toBeCloseTo(Math.min(...across) - 0.5 + reach.left, PRECISION);
+      expect(bounds.top).toBeCloseTo(Math.min(...down) - HEX_RADIUS + reach.top, PRECISION);
       expect(bounds.left + bounds.width).toBeCloseTo(right, PRECISION);
       expect(bounds.top + bounds.height).toBeCloseTo(bottom, PRECISION);
     }
