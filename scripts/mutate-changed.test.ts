@@ -55,11 +55,23 @@ function createRepository() {
       writeFileSync(join(directory, path), content);
     }
   };
-  const mutateChanged = (exitOfEachStrykerCall = 0) => {
+  const readShards = (): unknown =>
+    JSON.parse(
+      execFileSync(MUTATE_CHANGED_SCRIPT, ['--shards', 'main'], {
+        cwd: directory,
+        env: environment,
+        encoding: 'utf8',
+      }),
+    );
+  const mutateChanged = (exitOfEachStrykerCall = 0, shard = '1/1') => {
     writeFileSync(join(directory, '.pnpm-calls'), '');
     const result = spawnSync(MUTATE_CHANGED_SCRIPT, ['main'], {
       cwd: directory,
-      env: { ...environment, FAKE_PNPM_EXIT: String(exitOfEachStrykerCall) },
+      env: {
+        ...environment,
+        FAKE_PNPM_EXIT: String(exitOfEachStrykerCall),
+        MUTATION_SHARD: shard,
+      },
       encoding: 'utf8',
     });
     const calls = readFileSync(join(directory, '.pnpm-calls'), 'utf8').split('\n').filter(Boolean);
@@ -75,7 +87,7 @@ function createRepository() {
   runGit('add', '-A');
   runGit('commit', '-q', '-m', 'base');
   runGit('checkout', '-q', '-b', 'feature');
-  return { writeFiles, mutateChanged };
+  return { writeFiles, readShards, mutateChanged };
 }
 
 afterEach(() => {
@@ -174,5 +186,37 @@ describe('mutate-changed.sh on an app hook', () => {
     const { calls } = repository.mutateChanged();
 
     expect(calls.at(-1)).toMatch(/--mutate site\/src\/copy\.hook\.ts$/u);
+  });
+});
+
+describe('mutate-changed.sh on more files than one runner grades in time', () => {
+  const FILES = [70, 50, 40, 30, 20].map((kilobytes, index) => ({
+    path: `apps/web/site/src/part-${index}.core.ts`,
+    content: `export const part = '${'x'.repeat(kilobytes * 1000)}';\n`,
+  }));
+
+  it('counts the shards from the size of the changed gated files', () => {
+    const repository = createRepository();
+    expect(repository.readShards()).toEqual(['1/1']);
+    repository.writeFiles(Object.fromEntries(FILES.map(({ path, content }) => [path, content])));
+    expect(repository.readShards()).toHaveLength(8);
+  });
+
+  it('mutates each file in exactly one shard, and the setup in the first', () => {
+    const repository = createRepository();
+    repository.writeFiles(Object.fromEntries(FILES.map(({ path, content }) => [path, content])));
+    repository.writeFiles({ 'apps/web/vitest.config.ts': 'export default { changed: 1 };\n' });
+    const callsByShard = ['1/2', '2/2'].map((shard) => repository.mutateChanged(0, shard).calls);
+    const mutatedByShard = callsByShard.map((calls) =>
+      calls.flatMap((call) => call.match(/part-\d/g) ?? []),
+    );
+    expect(mutatedByShard).toEqual([
+      ['part-0', 'part-3', 'part-4'],
+      ['part-1', 'part-2'],
+    ]);
+    expect(callsByShard.map((calls) => calls.join(' ').includes('--dryRunOnly'))).toEqual([
+      true,
+      false,
+    ]);
   });
 });

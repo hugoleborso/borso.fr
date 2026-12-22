@@ -35,12 +35,30 @@
 # merge of main grades what the merge brought, and on PR #300 three validators
 # moved the base by hand to grade one feature.
 #
+# A large pull request splits its files over several runners, each inside the
+# ten-minute budget of docs/standards/14-tool-runtime-budgets.md. `--shards`
+# prints the shards as a JSON list, and MUTATION_SHARD=2/6 runs the second one.
+#
 # Usage: scripts/mutate-changed.sh <base-ref> [<path>...]
+#        scripts/mutate-changed.sh --shards <base-ref>
 
 set -euo pipefail
 
+# 5,589 mutants came from about 400 kB of gated sources on the borsouvertures coach,
+# and four workers graded about 130 a minute (measured 2026-12-22), so 30 kB is
+# inferred to take under five minutes of a runner, installation apart.
+SHARD_BYTES=30000
+MOST_SHARDS=16
+
+printing_shards=false
+if [ "${1:-}" = --shards ]; then
+  printing_shards=true
+  shift
+fi
 base="${1:?usage: scripts/mutate-changed.sh <base-ref> [<path>...]}"
 shift
+shard="${MUTATION_SHARD:-1/1}"
+gated_bytes=0
 # The commits, and the working tree on top of them. Reading the commits alone
 # declared a run clean while a brand-new gated file sat untracked beside it, and
 # CI mutated the same file once it was committed and found a survivor: PR #281's
@@ -98,6 +116,19 @@ run_mutation() {
   "$@" || failed+=("$label")
 }
 
+# Deals the files from the largest down, back and forth, so shards weigh alike.
+files_of_this_shard() {
+  local directory="$1" files="$2"
+  echo "$files" |
+    while read -r file; do echo "$(wc -c < "$directory/$file") $file"; done |
+    sort -k1,1nr -k2 |
+    awk -v shard="${shard%/*}" -v shards="${shard#*/}" '{
+      round = int((NR - 1) / shards); seat = (NR - 1) % shards
+      if (round % 2 == 1) seat = shards - 1 - seat
+      if (seat == shard - 1) print $2
+    }' | sort
+}
+
 # One run per workspace over its changed gated files. A changed test pulls in
 # its sibling source. Arguments: label, workspace, regex of gated paths inside
 # it, regex of the paths its tests can import, then pnpm's workspace flags.
@@ -110,6 +141,12 @@ mutate_changed_in() {
     { grep -E "$gated" || true; } |
     while read -r file; do if [ -n "$file" ] && [ -f "$directory/$file" ]; then echo "$file"; fi; done |
     sort -u)
+  [ -z "$files" ] && return
+  if [ "$printing_shards" = true ]; then
+    gated_bytes=$((gated_bytes + $(echo "$files" | sed "s|^|$directory/|" | xargs cat | wc -c)))
+    return
+  fi
+  files=$(files_of_this_shard "$directory" "$files")
   [ -z "$files" ] && return
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "$label: $(echo "$files" | grep -c .) file(s)" pnpm "$@" exec stryker run \
@@ -125,6 +162,14 @@ mutate_changed_in infra-cdk infra/cdk '^src/.*\.utils\.ts$' '^infra/cdk/' --filt
 for package in $(echo "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort -u); do
   mutate_changed_in "packages-$package" "packages/$package" '\.(core|utils|adapter)\.ts$' "^packages/$package/" --filter "@borso/$package"
 done
+
+if [ "$printing_shards" = true ]; then
+  shards=$(((gated_bytes + SHARD_BYTES - 1) / SHARD_BYTES))
+  [ "$shards" -lt 1 ] && shards=1
+  [ "$shards" -gt "$MOST_SHARDS" ] && shards=$MOST_SHARDS
+  seq "$shards" | sed "s|.*|\"&/$shards\"|" | paste -sd, - | sed 's/.*/[&]/'
+  exit 0
+fi
 
 # A workspace's Stryker and Vitest configs are read by every run and listed by
 # no gated file, so a change to them alone started nothing. PR #430 made
@@ -161,6 +206,8 @@ newly_mutated() {
   ' "$1" "$base_config"
   rm -f "$base_config"
 }
+# The first shard carries these runs, since they split no further.
+if [ "${shard%/*}" != 1 ]; then setup_workspaces=""; fi
 for workspace in $(echo "$setup_workspaces" | sed '/^$/d' | sort -u); do
   added=$(newly_mutated "$workspace")
   if [ -n "$added" ]; then
@@ -177,7 +224,7 @@ if [ "${#failed[@]}" -gt 0 ]; then
   exit 1
 fi
 if [ "$runs" -eq 0 ]; then
-  echo "[mutate-changed] no gated file or mutation setup changed between $base and the working tree, so nothing ran"
+  echo "[mutate-changed] no gated file or mutation setup changed between $base and the working tree in shard $shard, so nothing ran"
   exit 0
 fi
 echo "[mutate-changed] every mutation run passed ($runs run(s))"

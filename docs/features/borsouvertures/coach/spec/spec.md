@@ -15,7 +15,7 @@ The operator answered on 2026-12-22, then asked for the whole feature in one nig
 The operator plays about 1,300 in rapid and blitz and wants to progress. The app only drills openings, its home reads "0 due, 10 new, Start", and production holds no review at all (measured on 2026-12-22 through `scripts/db-read.sh`). Only 7 of his 535 losses ended before move 15 (measured in November, `opening-trainer/spec/spec.md`), so openings alone will not move his level.
 
 - **Output metric.** His rapid and blitz ratings on Chess.com. They move over weeks and no gate asserts them.
-- **Input metrics.** (a) He opens the app and starts the coach's first mission in one tap. (b) Each of the ten skills has a session that ends on a summary with points. (c) His games import, and a blunder found in one comes back as a card.
+- **Input metrics.** (a) He opens the app and starts the coach's first mission in one tap. (b) Each of the nine skills has a session that ends on a summary with points. (c) His games import, and a blunder found in one comes back as a card.
 - **Field observation.** He plays bullet for fun (his words, 2026-12-22), so the coach never nags him about bullet.
 
 ## Result
@@ -91,7 +91,7 @@ flowchart LR
 - A skill with fewer than 5 answers shows its rating as provisional.
 - A blunder card synced from another device whose game is not on this one is skipped.
 - Offline. Every drill works. Import says it needs the network.
-- A game with no clock data, a variant or a game under 10 moves is kept out of what it cannot feed.
+- A game with no clock data, a variant or a game under 10 moves is kept out of what it cannot feed. A game under 10 moves counts neither in an opening's rating nor in the clock advice.
 - `prefers-reduced-motion`. Celebrations show without motion.
 
 ### Error cases
@@ -109,7 +109,7 @@ flowchart LR
 | Which goal does the coach follow? | (a) 1500 by the 31st. (b) Progress. | **(b), operator, 2026-12-22.** No countdown and no target rating appear. |
 | What is "my opening rating"? | (a) Games. (b) Training. (c) Both. | **(c), operator, 2026-12-22**, with an advice or a congratulation on a large gap. |
 | How are the two compared, when bullet games sit 300 points below? | (a) Raw numbers. (b) Each against its own average. | **(b), agent, reversible.** The game side is the performance minus his own rating in the same games. The training side is the opening's rating minus his overall opening rating. A gap of 100 with 8 games and 8 answers speaks. |
-| How is a game performance computed? | (a) Linear formula. (b) Glicko. | **(a), agent, reversible.** Average opponent rating plus 400 × (wins − losses) ÷ games. It is readable and needs no state. |
+| How is a game performance computed? | (a) Linear formula. (b) Glicko. | **(a), agent, reversible.** Average opponent rating plus 400 × (wins − losses) ÷ (games + 4). The four extra games count as draws, so five wins in a row do not read as a 400 point lead. It is readable and needs no state. |
 | What is a training rating? | (a) Percent. (b) Elo against the card's difficulty. | **(b), agent, reversible.** Start 1200, K 40 for the first 20 answers then 20. The first answer to a card on a day counts. |
 | Do bullet games count? | (a) Yes, for openings and blunders. (b) Rapid and blitz only. | **(a), operator, 2026-12-22.** A blunder played with under 10 seconds left makes no card. The 10 seconds are the agent's guess. |
 | What is a blunder? | (a) Fixed centipawns. (b) A drop in winning chances. | **(b), agent, reversible.** 15 points of winning percentage or more, from a position not already lost (20% or more). |
