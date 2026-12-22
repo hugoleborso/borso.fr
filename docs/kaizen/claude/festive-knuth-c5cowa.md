@@ -272,3 +272,8 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 03:45] `card-help` i18next.exists(key, { lng: 'en' }) returns true for a key only fr holds, fallbackLng is fr (where: apps/archipel/site/src/lib/game-labels.core.test.ts isTranslated)
 - [2026-12-22 03:45] `card-help` the removal safety check refused a command that removes nothing (where: Bash heredoc writing a Playwright script)
 - [2026-12-22 04:06] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; cat > /tmp/claude-0/s/351791655626/scratchpad/spec-overlay.py <<'E' p='docs/ …  push -u origin claude/festive-knuth-c5cowa 2>&1 | tail -5; git status --short; git log --oneline -1)
+- [2026-12-22 04:08] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
+- [2026-12-22 04:36] `cards-fix` it prints the test database, so rows written on the running dev server were missing until dev was passed as the second argument (where: scripts/local-postgres.sh url archipel)
+- [2026-12-22 04:41] `piece-looks` PLAYER_COLOURS green is painted pink and purple is painted black in player-colours.utils.ts, so the brief's green-on-pasture case does not exist on the board (where: docs/features/archipel, brief 'green on pasture')
+- [2026-12-22 04:41] `piece-looks` the scratch board harness hard-codes the absolute path of another agent's worktree in serve.mjs and style.css (where: overlays/render/serve.mjs)
+- [2026-12-22 04:41] `piece-looks` one 340 px shadow image took 7 s against 2 s for the piece itself; a third-size shadow pass took under 1 s (where: bpy 5.3.1, shadow catcher pass in Cycles on CPU)
