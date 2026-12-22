@@ -288,3 +288,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 11:55] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-22 11:55] `hook:validation-runs-as-its-agent` a full visual run is briefed into docs/features/archipel/core-game/validation, which holds a report (where: Agent)
 - [2026-12-22 11:55] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-22 12:19] `visual-validator` touch-tap refused a board tile target: 'the target's centre stayed covered by <text>', the tile's own number (where: scripts/phone.sh touch '[aria-label="Jouer la carte ici"]' on http://localhost:5181/NJGBY)
+- [2026-12-22 12:19] `visual-validator` the row names 'the delay a decision raised by a 7 has'; the API lists no deadline on a 7 while the player is connected, so the assertion had no value to compare with (where: docs/features/archipel/core-game/spec/spec.md, row 'What does a decision do in a rush when no 7 raised it?')
