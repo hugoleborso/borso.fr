@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CONSENT_ASSERTION_POLICY,
   decidePasskeyRemoval,
   decideRegistrationAccess,
   isSecureCookieStage,
   selectExpectedOrigins,
   selectSessionSettings,
+  selectSiteOrigin,
   withOwnerRegistrationDefaults,
 } from './auth.core';
 
@@ -41,6 +41,14 @@ describe('selectExpectedOrigins', () => {
   });
 });
 
+describe('selectSiteOrigin', () => {
+  it('is the https origin of the relying party everywhere but on a laptop', () => {
+    expect(selectSiteOrigin('talos.borso.fr', 'prod')).toBe('https://talos.borso.fr');
+    expect(selectSiteOrigin('talos.borso.fr', undefined)).toBe('https://talos.borso.fr');
+    expect(selectSiteOrigin('localhost', 'dev')).toBe('http://localhost:5180');
+  });
+});
+
 describe('isSecureCookieStage', () => {
   it('marks the cookie secure everywhere but on a laptop', () => {
     expect(isSecureCookieStage('prod')).toBe(true);
@@ -60,15 +68,6 @@ describe('decidePasskeyRemoval', () => {
 
   it('reports a passkey nobody registered', () => {
     expect(decidePasskeyRemoval({ passkeyCount: 2, isKnown: false })).toBe('not-found');
-  });
-});
-
-describe('CONSENT_ASSERTION_POLICY', () => {
-  it('asks the authenticator to verify the owner at consent, and requires it', () => {
-    expect(CONSENT_ASSERTION_POLICY).toEqual({
-      userVerification: 'required',
-      requireUserVerification: true,
-    });
   });
 });
 

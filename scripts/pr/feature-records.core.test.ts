@@ -5,9 +5,9 @@ import {
   composeFirstFiles,
   type GitResult,
   isFrontEndCode,
-  isTechnicalReport,
-  isVisualReport,
   selectAppCode,
+  TECHNICAL_REPORT,
+  VISUAL_REPORT,
 } from './feature-records.core.ts';
 
 const REVIEWED = '8716148f3ca9ad8e380a58159610528bafb7b409';
@@ -73,7 +73,7 @@ describe('the report patterns', () => {
     ['docs/features/pragma//validation/technical-validation-1.md', false],
     [VISUAL, false],
   ])('reads %s as a technical report: %s', (path, expected) => {
-    expect(isTechnicalReport(path)).toBe(expected);
+    expect(TECHNICAL_REPORT.test(path)).toBe(expected);
   });
 
   it.each([
@@ -88,7 +88,7 @@ describe('the report patterns', () => {
     ['docs/features/pragma//validation/visual-validation-1.md', false],
     [TECHNICAL, false],
   ])('reads %s as a visual report: %s', (path, expected) => {
-    expect(isVisualReport(path)).toBe(expected);
+    expect(VISUAL_REPORT.test(path)).toBe(expected);
   });
 });
 

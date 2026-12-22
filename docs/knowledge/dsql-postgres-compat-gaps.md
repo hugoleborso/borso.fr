@@ -314,6 +314,14 @@ choice, which is "create", and got through (observed on PR #493). Read the
 generated SQL afterwards: an answer you did not choose can turn a rename into
 a drop and a create.
 
+In `apps/pragma` the command cannot tell whether the schema moved. Its
+migrations are numbered by hand and `migrations/meta` was never committed, so
+drizzle-kit finds no snapshot and writes the whole schema as a new
+`0000_<name>.sql` beside a new `meta/` folder, on a tree with no schema change
+(observed on PRs #89 and #546). Delete both, and write the next numbered `.sql`
+by hand. `git ls-files 'apps/*/migrations/meta/*'` lists the apps that do hold
+a snapshot.
+
 ## 13. No array column types
 
 `@aws/dsql-lint` 0.2.22 refuses a `text[]` column with its `array_type` rule,

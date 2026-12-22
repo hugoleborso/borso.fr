@@ -1,17 +1,8 @@
-import type { OAuthOptions, Scope } from '@better-auth/oauth-provider';
 import type { PasskeyOptions } from '@better-auth/passkey';
 import type { BetterAuthOptions, BetterAuthPlugin, DBFieldAttribute } from 'better-auth';
 import type { UsernameOptions } from 'better-auth/plugins/username';
-import { OFFLINE_ACCESS_SCOPE } from './oauth-path-alias.utils';
-import { hashTokenHex } from './token-hash.utils';
 
 export const ACCOUNT_HANDLING_BASE_PATH = '/';
-
-const AUTHORIZATION_CODE_LIFETIME_SECONDS = 60;
-const MILLISECONDS_PER_SECOND = 1000;
-
-export const AUTHORIZATION_CODE_LIFETIME_MS =
-  AUTHORIZATION_CODE_LIFETIME_SECONDS * MILLISECONDS_PER_SECOND;
 
 export type UserAdditionalFields = Record<string, DBFieldAttribute>;
 
@@ -179,32 +170,5 @@ export function buildUsernameOptions(settings: UsernameSettings): UsernameOption
     minUsernameLength: settings.minLength,
     maxUsernameLength: settings.maxLength,
     usernameValidator: settings.isValidUsername,
-  };
-}
-
-export interface OAuthServerSettings {
-  readonly scopes: readonly string[];
-  readonly consentPage: string;
-  readonly accessTokenLifetimeSeconds: number;
-  readonly refreshTokenLifetimeSeconds: number;
-  readonly refreshReuseIntervalSeconds: number;
-}
-
-export function buildOAuthServerOptions(settings: OAuthServerSettings): OAuthOptions<Scope[]> {
-  const scopes: Scope[] = [...settings.scopes, OFFLINE_ACCESS_SCOPE];
-  return {
-    disableJwtPlugin: true,
-    storeTokens: { hash: hashTokenHex },
-    allowDynamicClientRegistration: true,
-    allowUnauthenticatedClientRegistration: true,
-    enforcePerClientResources: false,
-    loginPage: settings.consentPage,
-    consentPage: settings.consentPage,
-    scopes,
-    clientRegistrationDefaultScopes: scopes,
-    accessTokenExpiresIn: settings.accessTokenLifetimeSeconds,
-    refreshTokenExpiresIn: settings.refreshTokenLifetimeSeconds,
-    refreshTokenReuseInterval: settings.refreshReuseIntervalSeconds,
-    codeExpiresIn: AUTHORIZATION_CODE_LIFETIME_SECONDS,
   };
 }

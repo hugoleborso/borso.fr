@@ -7,15 +7,7 @@ import { defineConfig } from 'vite';
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 const LOCAL_API_PORT = 3009;
-const API_PATH_PREFIXES = [
-  '/api',
-  '/oauth/authorize',
-  '/oauth/token',
-  '/oauth/register',
-  '/oauth/revoke',
-  '/.well-known',
-  '/mcp',
-];
+const API_PATH_PREFIX = '/api';
 const REACT_RUNTIME_PACKAGES =
   /\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:react|react-dom|scheduler)\//;
 
@@ -44,8 +36,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5180,
-    proxy: Object.fromEntries(
-      API_PATH_PREFIXES.map((prefix) => [prefix, `http://localhost:${LOCAL_API_PORT}`]),
-    ),
+    proxy: { [API_PATH_PREFIX]: `http://localhost:${LOCAL_API_PORT}` },
   },
 });

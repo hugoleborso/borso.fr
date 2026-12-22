@@ -1,7 +1,6 @@
 import type { TalosErrorCode } from '../helpers/errors/talos-error.types';
 
 const PASSKEY_VERIFICATION_FAILED: TalosErrorCode = 'passkey-verification-failed';
-const INVALID_AUTHORIZATION_REQUEST: TalosErrorCode = 'invalid-authorization-request';
 
 const TALOS_ERROR_BY_ACCOUNT_HANDLING_CODE: ReadonlyMap<string | null, TalosErrorCode> = new Map([
   ['CHALLENGE_NOT_FOUND', PASSKEY_VERIFICATION_FAILED],
@@ -13,17 +12,7 @@ const TALOS_ERROR_BY_ACCOUNT_HANDLING_CODE: ReadonlyMap<string | null, TalosErro
   ['VALIDATION_ERROR', PASSKEY_VERIFICATION_FAILED],
 ]);
 
-const TALOS_ERROR_BY_OAUTH_ERROR: ReadonlyMap<string | null, TalosErrorCode> = new Map([
-  ['invalid_signature', INVALID_AUTHORIZATION_REQUEST],
-  ['invalid_request', INVALID_AUTHORIZATION_REQUEST],
-  ['invalid_client', INVALID_AUTHORIZATION_REQUEST],
-]);
-
 // @FollowsBlueprint core-lookup-table
 export function selectTalosErrorForAccountHandlingCode(code: string | null): TalosErrorCode | null {
   return TALOS_ERROR_BY_ACCOUNT_HANDLING_CODE.get(code) ?? null;
-}
-
-export function selectTalosErrorForOAuthRefusal(error: string | null): TalosErrorCode | null {
-  return TALOS_ERROR_BY_OAUTH_ERROR.get(error) ?? null;
 }

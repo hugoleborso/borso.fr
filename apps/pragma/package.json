@@ -35,6 +35,7 @@
     "@aws-sdk/client-ssm": "catalog:",
     "@aws-sdk/dsql-signer": "catalog:",
     "@aws-sdk/s3-request-presigner": "catalog:",
+    "@better-auth/oauth-provider": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@dnd-kit/core": "6",

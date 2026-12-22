@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  selectTalosErrorForAccountHandlingCode,
-  selectTalosErrorForOAuthRefusal,
-} from './account-handling-error.core';
+import { selectTalosErrorForAccountHandlingCode } from './account-handling-error.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectTalosErrorForAccountHandlingCode', () => {
@@ -22,19 +19,5 @@ describe('selectTalosErrorForAccountHandlingCode', () => {
     expect(selectTalosErrorForAccountHandlingCode('UNABLE_TO_CREATE_SESSION')).toBeNull();
     expect(selectTalosErrorForAccountHandlingCode('toString')).toBeNull();
     expect(selectTalosErrorForAccountHandlingCode(null)).toBeNull();
-  });
-});
-
-describe('selectTalosErrorForOAuthRefusal', () => {
-  it.each(['invalid_signature', 'invalid_request', 'invalid_client'])(
-    'shows the invalid authorization request for %s',
-    (error) => {
-      expect(selectTalosErrorForOAuthRefusal(error)).toBe('invalid-authorization-request');
-    },
-  );
-
-  it('leaves an unknown refusal or a failure that names none to the caller', () => {
-    expect(selectTalosErrorForOAuthRefusal('server_error')).toBeNull();
-    expect(selectTalosErrorForOAuthRefusal(null)).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
   authUserTable,
+  oauthGrantTable,
   passkeyIdSchema,
   passkeyTable,
   registrationOptionsSchema,
@@ -22,6 +23,20 @@ describe('authUserTable', () => {
     const login = getTableConfig(authUserTable).columns.find((column) => column.name === 'login');
     expect(login?.isUnique).toBe(true);
     expect(login?.notNull).toBe(true);
+  });
+});
+
+describe('oauthGrantTable', () => {
+  it('keeps the unique indexes of the stored grants, so no migration drops them', () => {
+    const indexes = getTableConfig(oauthGrantTable).indexes.map(({ config }) => [
+      config.name,
+      config.unique,
+    ]);
+    expect(indexes).toEqual([
+      ['oauth_grant_access_token_hash_unique', true],
+      ['oauth_grant_refresh_token_hash_unique', true],
+      ['oauth_grant_refresh_family_unique', true],
+    ]);
   });
 });
 

@@ -1,8 +1,5 @@
-import {
-  authPasskeyTable,
-  authVerificationTable,
-} from '@borso/shared/account-handling/account-handling-schema';
-import { asc, count, eq, lt, sql } from 'drizzle-orm';
+import { authPasskeyTable } from '@borso/shared/account-handling/account-handling-schema';
+import { asc, count, eq, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { getDatabase } from '../database/client';
 import { authAttemptTable, authUserTable } from './auth.schema';
@@ -11,7 +8,6 @@ type AuthDatabase = ReturnType<typeof getDatabase>;
 export type AuthExecutor = AuthDatabase | Parameters<Parameters<AuthDatabase['transaction']>[0]>[0];
 
 export type PasskeyRow = typeof authPasskeyTable.$inferSelect;
-export type VerificationRow = typeof authVerificationTable.$inferSelect;
 export type AttemptRow = typeof authAttemptTable.$inferSelect;
 export type NewUserRow = Pick<typeof authUserTable.$inferInsert, 'id' | 'name' | 'login'>;
 
@@ -66,29 +62,6 @@ export async function listPasskeyIdsForUpdate(executor: AuthExecutor): Promise<s
 
 export async function deletePasskey(executor: AuthExecutor, id: string): Promise<void> {
   await executor.delete(authPasskeyTable).where(eq(authPasskeyTable.id, id));
-}
-
-export async function updatePasskeyCounter(credentialId: string, counter: number): Promise<void> {
-  await getDatabase()
-    .update(authPasskeyTable)
-    .set({ counter })
-    .where(eq(authPasskeyTable.credentialID, credentialId));
-}
-
-export async function insertVerification(values: VerificationRow): Promise<void> {
-  await getDatabase().insert(authVerificationTable).values(values);
-}
-
-export async function takeVerification(identifier: string): Promise<VerificationRow | null> {
-  const deleted = await getDatabase()
-    .delete(authVerificationTable)
-    .where(eq(authVerificationTable.identifier, identifier))
-    .returning();
-  return deleted[0] ?? null;
-}
-
-export async function deleteExpiredVerifications(now: Date): Promise<void> {
-  await getDatabase().delete(authVerificationTable).where(lt(authVerificationTable.expiresAt, now));
 }
 
 // @FollowsBlueprint repository-atomic-counter
