@@ -22,7 +22,7 @@ beforeAll(async () => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   stubDecksFetch([]);
   setPlayerName('chesscom', PLAYER_NAME);
-  await keepPlayedGames(PLAYER_NAME, [buildPlayedGame('unnamed')]);
+  await keepPlayedGames(PLAYER_NAME, [buildPlayedGame('knights')]);
   await Promise.all([
     readPlayedGamesRequest(),
     readReviewLogRequest(),
@@ -38,7 +38,7 @@ it('names the opening of a game imported while the screen is open', async () => 
     return rendered;
   });
   expect(result.current.games.games).toBe(1);
-  expect(result.current.rows.map((row) => row.openingName)).toEqual([null]);
+  expect(result.current.rows.map((row) => row.openingName)).toEqual(['Zukertort Opening']);
 
   await act(async () => {
     await keepPlayedGames(PLAYER_NAME, [

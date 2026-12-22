@@ -22,6 +22,11 @@ interface Variation {
   lines: Line[];
 }
 
+interface NamedLine {
+  name: string;
+  movesUci: string[];
+}
+
 interface Line {
   id: string;
   name: string;
@@ -31,6 +36,7 @@ interface Line {
 }
 
 const BUNDLED_OUTPUT_PATH = path.resolve('site/src/openings/openings.json');
+const OTHER_OUTPUT_PATH = path.resolve('site/src/openings/other-openings.json');
 const PUBLIC_OUTPUT_PATH = path.resolve('site/public/openings.json');
 const CACHE_VERSION_PATH = path.resolve('site/src/config/openingsCacheVersion.ts');
 const LICHESS_COMMIT = '3ba6b20d31b2e6125cb0e6a2e792f400717d9d39';
@@ -125,6 +131,7 @@ function assertEveryFamilyMatched(openings: ReadonlyMap<string, Opening>): void 
 
 async function buildOpenings(): Promise<void> {
   const openingsMap = new Map<string, Opening>();
+  const otherLinesByName = new Map<string, NamedLine[]>();
 
   for (const letter of TSV_FILES) {
     const tsv = await fetchTsv(letter);
@@ -133,7 +140,13 @@ async function buildOpenings(): Promise<void> {
       const family = FAMILIES_MOST_SPECIFIC_FIRST.find((familyName) =>
         row.name.startsWith(familyName),
       );
-      if (!family) continue;
+      if (!family) {
+        const [openingName = row.name] = row.name.split(/[:,]/u);
+        const { movesUci } = convertPgnToMoves(row.pgn);
+        const lines = otherLinesByName.get(openingName) ?? [];
+        otherLinesByName.set(openingName, [...lines, { name: row.name, movesUci }]);
+        continue;
+      }
 
       const openingId = toSlug(family);
       let opening = openingsMap.get(openingId);
@@ -179,6 +192,12 @@ async function buildOpenings(): Promise<void> {
   const contents = JSON.stringify(openings, null, JSON_INDENT_SPACES);
   await writeFile(BUNDLED_OUTPUT_PATH, contents, 'utf-8');
   await writeFile(PUBLIC_OUTPUT_PATH, contents, 'utf-8');
+  const otherOpenings = [...otherLinesByName].map(([name, lines]) => ({
+    id: toSlug(name),
+    name,
+    variations: [{ lines }],
+  }));
+  await writeFile(OTHER_OUTPUT_PATH, `${JSON.stringify(otherOpenings)}\n`, 'utf-8');
   const version = Date.now().toString(CACHE_VERSION_RADIX);
   await writeFile(
     CACHE_VERSION_PATH,

@@ -1,7 +1,8 @@
 import { Chess } from 'chess.js';
 import openingsDocument from '@/openings/openings.json';
+import otherOpenings from '@/openings/other-openings.json';
 import { parseOpenings } from '@/openings/parseOpenings.utils';
-import type { Line, Opening } from '@/openings/types';
+import type { Line, NamedOpening, Opening } from '@/openings/types';
 
 export type NamedMoves = readonly [name: string, moves: string];
 
@@ -30,4 +31,8 @@ export function buildOpening(name: string, namedMoves: readonly NamedMoves[]): O
 
 export function readShippedOpenings(): Opening[] {
   return parseOpenings(openingsDocument);
+}
+
+export function readEveryNamedOpening(): NamedOpening[] {
+  return [...readShippedOpenings(), ...otherOpenings];
 }

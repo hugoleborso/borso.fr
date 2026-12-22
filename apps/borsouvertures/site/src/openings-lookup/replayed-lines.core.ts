@@ -1,5 +1,5 @@
 import type { PositionKey } from '@domain/position-key.core';
-import type { Line, Opening } from '@/openings/types';
+import type { Line, NamedLine, NamedOpening } from '@/openings/types';
 import {
   applyReplayMove,
   formatReplayKey,
@@ -15,10 +15,10 @@ export interface ReplayedPly {
   readonly positionKey: PositionKey;
 }
 
-export interface ReplayedLine {
+export interface ReplayedLine<BookLine extends NamedLine = Line> {
   readonly openingId: string;
   readonly openingName: string;
-  readonly line: Line;
+  readonly line: BookLine;
   readonly movesText: string;
   readonly lastPly: ReplayedPly;
 }
@@ -49,7 +49,9 @@ function appendPly(previous: ReplayedPly, uci: string): ReplayedPly {
 }
 
 // @FollowsBlueprint core-projection
-export function listReplayedLines(openings: readonly Opening[]): ReplayedLine[] {
+export function listReplayedLines<BookLine extends NamedLine>(
+  openings: readonly NamedOpening<BookLine>[],
+): ReplayedLine<BookLine>[] {
   const lines = openings
     .flatMap((opening) =>
       opening.variations.flatMap((variation) =>

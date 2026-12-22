@@ -292,8 +292,9 @@ Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
 
 ## Opening index
 
-The names of the shipped book by position key, built once and passed to every
-lookup. It names a game by the last of its positions that ends a line.
+The names of every opening Lichess lists, by position key, built once and passed to
+every lookup. The openings the reader trains come from `openings.json`, the others
+from `other-openings.json`, which holds only what naming needs. It names a game by the last of its positions that ends a line.
 
 Lives in: `site/src/openings-lookup/opening-lookup.core.ts`
 
