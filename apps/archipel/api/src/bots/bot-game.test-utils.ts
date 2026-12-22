@@ -10,7 +10,11 @@ import type {
 } from '@domain/action.types';
 import { type NumberToken, TERRAINS, type Terrain } from '@domain/board/board.types';
 import { EVENT_DIE_SIDES } from '@domain/cities/cities-setup.core';
-import { PROGRESS_CARDS, type ProgressCardKind } from '@domain/cities/cities.types';
+import {
+  type ImprovementTrack,
+  PROGRESS_CARDS,
+  type ProgressCardKind,
+} from '@domain/cities/cities.types';
 import { listProgressDrawers, readRedDie } from '@domain/cities/progress-draw.core';
 import type { DicePair, DieFace } from '@domain/dice.types';
 import type { BotProfile, GameSettings, SeatIndex } from '@domain/game-settings.types';
@@ -55,6 +59,8 @@ function rollDie(draw: RandomDraw): DieFace {
 }
 
 function rollDice(state: GameState, draw: RandomDraw): DicePair {
+  const chosen = state.cities?.chosenDice ?? null;
+  if (chosen !== null) return chosen;
   const balanced = state.decks.balancedDice;
   if (balanced !== null) return pick(balanced, draw) ?? [1, 1];
   return [rollDie(draw), rollDie(draw)];
@@ -91,13 +97,20 @@ function drawRoll(state: GameState, draw: RandomDraw): RandomOutcome {
   const dice = rollDice(state, draw);
   if (state.cities === null) return { dice };
   const eventDie = pick(EVENT_DIE_SIDES, draw) ?? 'barbarians';
-  return { dice, eventDie, progressCards: drawProgressCards(state, dice, eventDie, draw) };
+  return {
+    dice,
+    eventDie,
+    progressCards: drawProgressCards(state, dice, eventDie, draw),
+  };
 }
 
 function drawRevealedTiles(state: GameState, action: Action, draw: RandomDraw): RevealedTile[] {
   if (state.sea === null) return [];
   const start = state.sea.hiddenTiles;
-  return listTilesToReveal(state, action).reduce<{ pool: typeof start; tiles: RevealedTile[] }>(
+  return listTilesToReveal(state, action).reduce<{
+    pool: typeof start;
+    tiles: RevealedTile[];
+  }>(
     (walk, tile) => {
       const faces = TERRAINS.flatMap((terrain) =>
         Array.from({ length: readCount(walk.pool.terrains, terrain) }, (): Terrain => terrain),
@@ -131,12 +144,30 @@ function drawStolenCard(state: GameState, victim: SeatIndex, draw: RandomDraw): 
   return { stolenCards: [{ victim, card: pick(cards, draw) ?? 'wood' }] };
 }
 
+function drawReward(
+  state: GameState,
+  seat: SeatIndex,
+  track: ImprovementTrack,
+  draw: RandomDraw,
+): RandomOutcome {
+  const deck = state.cities?.progressDecks[track] ?? {};
+  const cards = PROGRESS_CARDS[track].flatMap((card: ProgressCardKind) =>
+    Array.from({ length: readCount(deck, card) }, () => card),
+  );
+  return {
+    progressCards: [{ seat, card: pick(cards, draw) ?? 'double-wheat' }],
+  };
+}
+
 export function drawOutcome(
   state: GameState,
   action: Action,
   draw: RandomDraw,
+  seat: SeatIndex = 0,
 ): RandomOutcome | null {
   switch (action.type) {
+    case 'choose-progress-reward':
+      return drawReward(state, seat, action.track, draw);
     case 'roll':
       return drawRoll(state, draw);
     case 'buy-development-card': {
@@ -263,7 +294,7 @@ export function playBotGame(options: BotGameOptions): BotGame {
       state,
       { kind: 'bot', seat },
       action,
-      drawOutcome(state, action, outcomes),
+      drawOutcome(state, action, outcomes, seat),
     );
     state = apply(state, record);
     records.push(record);
@@ -290,6 +321,11 @@ export function inSetup(state: GameState): GameState {
     ...state,
     phase: 'setup',
     turn: null,
-    setup: { order: [0, 1, 2, 3, 3, 2, 1, 0], step: 0, awaiting: 'settlement', lastBuilding: null },
+    setup: {
+      order: [0, 1, 2, 3, 3, 2, 1, 0],
+      step: 0,
+      awaiting: 'settlement',
+      lastBuilding: null,
+    },
   };
 }

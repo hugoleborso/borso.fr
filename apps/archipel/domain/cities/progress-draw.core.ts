@@ -60,7 +60,7 @@ export function listProgressDrawers(
   });
 }
 
-function takeProgressCard(
+export function takeProgressCard(
   state: GameState,
   track: ImprovementTrack,
   draw: ProgressCardDraw,
@@ -100,4 +100,21 @@ export function drawProgressCards(
     }
     return takeProgressCard(drawn, track, draw);
   }, state);
+}
+
+export function returnCardToDeck(
+  state: GameState,
+  seat: SeatIndex,
+  kind: ProgressCardKind,
+): GameState {
+  const track = readCardTrack(kind);
+  const spent = updateCitiesSeat(state, seat, (current) => ({
+    progressCards: changeCount(current.progressCards, kind, -1),
+  }));
+  return updateCities(spent, (cities) => ({
+    progressDecks: {
+      ...cities.progressDecks,
+      [track]: changeCount(cities.progressDecks[track], kind, 1),
+    },
+  }));
 }

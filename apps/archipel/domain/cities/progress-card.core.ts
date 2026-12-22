@@ -2,48 +2,45 @@ import type { Refusal } from '../action.types';
 import type { HandCard, HandCardCounts, TileId } from '../board/board.types';
 import { isLandTile } from '../board/coast.core';
 import type { SeatIndex } from '../game-settings.types';
-import type { GameState } from '../game-state.types';
+import type { GameState, Phase } from '../game-state.types';
 import { moveCardsBetweenSeats, moveCardsFromBank } from '../rules/build-cost.core';
 import { refuseTurnAction, updateSeat } from '../rules/game-access.core';
-import { changeCount, hasCards, readCount } from '../rules/hand.core';
+import { hasCards, readCount } from '../rules/hand.core';
 import { decidePlay, type Play, refusePlay } from '../rules/play.core';
-import { readCitiesSeat, updateCities, updateCitiesSeat } from './cities-access.core';
-import type { ProgressCardKind, ProgressCardPlay } from './cities.types';
+import { readCitiesSeat, updateCities } from './cities-access.core';
+import { PROGRESS_CARDS, type ProgressCardPlay } from './cities.types';
 import { placeWall, refuseWallSpot } from './city-wall.core';
-import { readCardTrack } from './progress-draw.core';
+import { returnCardToDeck } from './progress-draw.core';
+import { describeEffect, type ProgressEffect } from './progress-effect.core';
+import {
+  describeCollectGifts,
+  describeDesertDefender,
+  describeIntrigue,
+  describeRemoveRoad,
+  describeSabotage,
+  describeSpy,
+} from './progress-politics.core';
+import {
+  describeCheaperCity,
+  describeCheaperImprovement,
+  describeChooseDice,
+  describeFreePromotions,
+  describeSwapTokens,
+} from './progress-science.core';
+import {
+  describeCheapTrades,
+  describeForcedExchange,
+  describePlaceMerchant,
+  describeTakeFromLeader,
+} from './progress-trade.core';
 
 export const FREE_ROADS = 2;
 export const BANK_GIFT_CARDS = 2;
 
-const SUPPORTED_KINDS = [
-  'double-wheat',
-  'double-ore',
-  'free-roads',
-  'free-city-wall',
-  'resource-levy',
-  'commodity-levy',
-  'activate-all-defenders',
-  'blocker-sweep',
-] as const satisfies readonly ProgressCardKind[];
-
-type SupportedPlay = Extract<ProgressCardPlay, { readonly kind: (typeof SUPPORTED_KINDS)[number] }>;
-
-const SUPPORTED: ReadonlySet<ProgressCardKind> = new Set(SUPPORTED_KINDS);
-
-interface Effect {
-  readonly refusal: Refusal | null;
-  readonly change: (state: GameState) => GameState;
-}
-
-function isSupportedPlay(card: ProgressCardPlay): card is SupportedPlay {
-  return SUPPORTED.has(card.kind);
-}
-
-function describeBankGift(state: GameState, seat: SeatIndex, gift: HandCardCounts): Effect {
-  return {
-    refusal: hasCards(state.bank, gift) ? null : 'bank-empty',
-    change: (current) => moveCardsFromBank(current, seat, gift),
-  };
+function describeBankGift(state: GameState, seat: SeatIndex, gift: HandCardCounts): ProgressEffect {
+  return describeEffect(hasCards(state.bank, gift) ? null : 'bank-empty', (current) =>
+    moveCardsFromBank(current, seat, gift),
+  );
 }
 
 function levyCard(state: GameState, seat: SeatIndex, card: HandCard): GameState {
@@ -61,59 +58,91 @@ function refuseSweep(state: GameState, tile: TileId): Refusal | null {
   return target !== undefined && isLandTile(target) ? null : 'spot-not-legal';
 }
 
-function describeEffect(state: GameState, seat: SeatIndex, card: SupportedPlay): Effect {
+type SciencePlay = Extract<
+  ProgressCardPlay,
+  { readonly kind: (typeof PROGRESS_CARDS)['science'][number] }
+>;
+
+function isSciencePlay(card: ProgressCardPlay): card is SciencePlay {
+  return PROGRESS_CARDS.science.some((kind) => kind === card.kind);
+}
+
+function describeScienceCard(state: GameState, seat: SeatIndex, card: SciencePlay): ProgressEffect {
   switch (card.kind) {
+    case 'choose-dice':
+      return describeChooseDice(state, card.dice);
+    case 'swap-number-tokens':
+      return describeSwapTokens(state, card.tiles);
+    case 'cheaper-improvement':
+      return describeCheaperImprovement(state, seat, card.track);
+    case 'free-city-wall':
+      return describeEffect(refuseWallSpot(state, seat, card.vertex), (current) =>
+        placeWall(current, card.vertex),
+      );
     case 'double-wheat':
       return describeBankGift(state, seat, { wheat: BANK_GIFT_CARDS });
+    case 'cheaper-city':
+      return describeCheaperCity(state, seat, card.vertex);
     case 'double-ore':
       return describeBankGift(state, seat, { ore: BANK_GIFT_CARDS });
     case 'free-roads':
-      return {
-        refusal: null,
-        change: (current) =>
-          updateSeat(current, seat, (holder) => ({
-            ...holder,
-            freeRoads: Math.min(FREE_ROADS, holder.supply.roads),
-          })),
-      };
-    case 'free-city-wall':
-      return {
-        refusal: refuseWallSpot(state, seat, card.vertex),
-        change: (current) => placeWall(current, card.vertex),
-      };
-    case 'resource-levy':
-      return { refusal: null, change: (current) => levyCard(current, seat, card.resource) };
-    case 'commodity-levy':
-      return { refusal: null, change: (current) => levyCard(current, seat, card.commodity) };
-    case 'activate-all-defenders':
-      return {
-        refusal: null,
-        change: (current) =>
-          updateCities(current, (cities) => ({
-            defenders: cities.defenders.map((defender) =>
-              defender.seat === seat ? { ...defender, isActive: true } : defender,
-            ),
-          })),
-      };
-    case 'blocker-sweep':
-      return {
-        refusal: refuseSweep(state, card.tile),
-        change: (current) => ({ ...current, blocker: card.tile }),
-      };
+      return describeEffect(null, (current) =>
+        updateSeat(current, seat, (holder) => ({
+          ...holder,
+          freeRoads: Math.min(FREE_ROADS, holder.supply.roads),
+        })),
+      );
+    case 'free-promotions':
+      return describeFreePromotions(state, seat, card.defenders);
   }
 }
 
-function returnCardToDeck(state: GameState, seat: SeatIndex, kind: ProgressCardKind): GameState {
-  const track = readCardTrack(kind);
-  const spent = updateCitiesSeat(state, seat, (current) => ({
-    progressCards: changeCount(current.progressCards, kind, -1),
-  }));
-  return updateCities(spent, (cities) => ({
-    progressDecks: {
-      ...cities.progressDecks,
-      [track]: changeCount(cities.progressDecks[track], kind, 1),
-    },
-  }));
+function describeCard(state: GameState, seat: SeatIndex, card: ProgressCardPlay): ProgressEffect {
+  if (isSciencePlay(card)) return describeScienceCard(state, seat, card);
+  switch (card.kind) {
+    case 'forced-exchange':
+      return describeForcedExchange(state, seat);
+    case 'take-from-leader':
+      return describeTakeFromLeader(state, seat, card.victim);
+    case 'place-merchant':
+      return describePlaceMerchant(state, seat, card.tile);
+    case 'cheap-trades':
+      return describeCheapTrades(seat, card.card);
+    case 'resource-levy':
+      return describeEffect(null, (current) => levyCard(current, seat, card.resource));
+    case 'commodity-levy':
+      return describeEffect(null, (current) => levyCard(current, seat, card.commodity));
+    case 'blocker-sweep':
+      return describeEffect(refuseSweep(state, card.tile), (current) => ({
+        ...current,
+        blocker: card.tile,
+      }));
+    case 'desert-defender':
+      return describeDesertDefender(state, seat, card.victim);
+    case 'remove-road':
+      return describeRemoveRoad(state, seat, card.edge);
+    case 'displace-defender':
+      return describeIntrigue(state, seat, card.defender);
+    case 'sabotage':
+      return describeSabotage(state, seat);
+    case 'spy':
+      return describeSpy(state, seat, card.victim);
+    case 'activate-all-defenders':
+      return describeEffect(null, (current) =>
+        updateCities(current, (cities) => ({
+          defenders: cities.defenders.map((defender) =>
+            defender.seat === seat ? { ...defender, isActive: true } : defender,
+          ),
+        })),
+      );
+    case 'collect-gifts':
+      return describeCollectGifts(state, seat);
+  }
+}
+
+function selectPlayPhases(state: GameState, card: ProgressCardPlay): readonly Phase[] {
+  const isBeforeRoll = card.kind === 'choose-dice' && state.rush === null;
+  return isBeforeRoll ? ['roll'] : ['main'];
 }
 
 // @FollowsBlueprint core-decision-table-for-a-lifecycle
@@ -122,10 +151,10 @@ export function preparePlayProgressCard(
   seat: SeatIndex,
   card: ProgressCardPlay,
 ): Play {
-  const turnRefusal = refuseTurnAction(state, seat, ['main']);
+  const turnRefusal = refuseTurnAction(state, seat, selectPlayPhases(state, card));
   if (turnRefusal !== null) return refusePlay(turnRefusal);
   const held = readCount(readCitiesSeat(state, seat).progressCards, card.kind);
-  if (held === 0 || !isSupportedPlay(card)) return refusePlay('card-not-playable');
-  const effect = describeEffect(state, seat, card);
+  if (held === 0) return refusePlay('card-not-playable');
+  const effect = describeCard(state, seat, card);
   return decidePlay(effect.refusal, () => effect.change(returnCardToDeck(state, seat, card.kind)));
 }

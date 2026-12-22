@@ -63,7 +63,11 @@ const VERTEX_TWO: BoardAddress = { kind: 'vertex', vertex: 2 };
 describe('readReach', () => {
   it('points every corner action at its corner', () => {
     for (const action of VERTEX_ACTIONS) {
-      expect(readReach(action)).toEqual({ kind: 'spot', type: action.type, address: VERTEX_ONE });
+      expect(readReach(action)).toEqual({
+        kind: 'spot',
+        type: action.type,
+        address: VERTEX_ONE,
+      });
     }
   });
 
@@ -137,6 +141,37 @@ describe('readReach of a progress card', () => {
       address: { kind: 'edge', edge: 6 },
     });
     expect(reachOfProgressCard({ kind: 'sabotage' })).toEqual({ kind: 'none' });
+  });
+
+  it('aims a defender card at the defender, and a swap or a pair of promotions as a move', () => {
+    expect(reachOfProgressCard({ kind: 'displace-defender', defender: 7 })).toEqual({
+      kind: 'spot',
+      type: 'play-progress-card',
+      address: { kind: 'vertex', vertex: 7 },
+    });
+    expect(reachOfProgressCard({ kind: 'free-promotions', defenders: [7] })).toEqual({
+      kind: 'spot',
+      type: 'play-progress-card',
+      address: { kind: 'vertex', vertex: 7 },
+    });
+    expect(reachOfProgressCard({ kind: 'free-promotions', defenders: [7, 9] })).toEqual({
+      kind: 'move',
+      type: 'play-progress-card',
+      move: {
+        from: { kind: 'vertex', vertex: 7 },
+        to: { kind: 'vertex', vertex: 9 },
+      },
+    });
+    expect(reachOfProgressCard({ kind: 'swap-number-tokens', tiles: [3, 8] })).toEqual({
+      kind: 'move',
+      type: 'play-progress-card',
+      move: { from: { kind: 'tile', tile: 3 }, to: { kind: 'tile', tile: 8 } },
+    });
+    expect(
+      [[], [1, 2, 3]].map((defenders) =>
+        reachOfProgressCard({ kind: 'free-promotions', defenders }),
+      ),
+    ).toEqual([{ kind: 'none' }, { kind: 'none' }]);
   });
 });
 
@@ -214,7 +249,10 @@ function makeTarget(overrides: Partial<BoardTarget> & Pick<BoardTarget, 'actions
 describe('decideTap', () => {
   it('plays the only action on a target', () => {
     const action: Action = { type: 'place-road', edge: 3 };
-    expect(decideTap(makeTarget({ actions: [action] }), null)).toEqual({ kind: 'act', action });
+    expect(decideTap(makeTarget({ actions: [action] }), null)).toEqual({
+      kind: 'act',
+      action,
+    });
     expect(decideTap(makeTarget({ actions: [] }), null)).toEqual({
       kind: 'choose',
       actions: [],
@@ -251,17 +289,31 @@ describe('decideTap', () => {
       role: 'move-destination',
       address: VERTEX_TWO,
     });
-    expect(decideTap(source, null)).toEqual({ kind: 'start-move', from: VERTEX_ONE });
-    expect(decideTap(destination, VERTEX_ONE)).toEqual({ kind: 'act', action: move });
+    expect(decideTap(source, null)).toEqual({
+      kind: 'start-move',
+      from: VERTEX_ONE,
+    });
+    expect(decideTap(destination, VERTEX_ONE)).toEqual({
+      kind: 'act',
+      action: move,
+    });
     expect(decideTap(source, VERTEX_ONE)).toEqual({ kind: 'cancel-move' });
-    expect(decideTapOn(source, null)).toEqual({ kind: 'start-move', from: VERTEX_ONE });
+    expect(decideTapOn(source, null)).toEqual({
+      kind: 'start-move',
+      from: VERTEX_ONE,
+    });
     expect(decideTapOn(null, null)).toBeNull();
   });
 });
 
 describe('routeTap', () => {
   it('hands each outcome to its own handler and ignores a tap on nothing', () => {
-    const handlers = { act: vi.fn(), choose: vi.fn(), startMove: vi.fn(), cancelMove: vi.fn() };
+    const handlers = {
+      act: vi.fn(),
+      choose: vi.fn(),
+      startMove: vi.fn(),
+      cancelMove: vi.fn(),
+    };
     const action: Action = { type: 'end-turn' };
     routeTap({ kind: 'act', action }, handlers);
     routeTap({ kind: 'choose', actions: [action], moveFrom: VERTEX_ONE }, handlers);

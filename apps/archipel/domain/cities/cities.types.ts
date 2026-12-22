@@ -118,6 +118,7 @@ export interface CitiesState {
   readonly cityWalls: readonly VertexId[];
   readonly metropolises: readonly Metropolis[];
   readonly merchant: Merchant | null;
+  readonly chosenDice: DicePair | null;
   readonly progressDecks: Readonly<Record<ImprovementTrack, ProgressCardCounts>>;
 }
 
@@ -167,14 +168,14 @@ export type CitiesAction =
   | { readonly type: 'displace-defender'; readonly from: VertexId; readonly to: VertexId }
   | { readonly type: 'chase-blocker'; readonly defender: VertexId }
   | { readonly type: 'play-progress-card'; readonly card: ProgressCardPlay }
-  | { readonly type: 'discard-progress-card'; readonly card: ProgressCardKind }
+  | { readonly type: 'discard-progress-card'; readonly card: ProgressCardKind | null }
   | { readonly type: 'choose-aqueduct-resource'; readonly resource: Resource }
   | { readonly type: 'choose-pillaged-city'; readonly vertex: VertexId }
   | { readonly type: 'relocate-defender'; readonly to: VertexId | null }
   | { readonly type: 'choose-progress-reward'; readonly track: ImprovementTrack }
-  | { readonly type: 'give-commodity'; readonly commodity: Commodity }
+  | { readonly type: 'give-commodity'; readonly commodity: Commodity | null }
   | { readonly type: 'give-cards'; readonly cards: HandCardCounts }
   | { readonly type: 'take-cards'; readonly cards: HandCardCounts }
-  | { readonly type: 'take-progress-card'; readonly card: ProgressCardKind }
+  | { readonly type: 'take-progress-card'; readonly card: ProgressCardKind | null }
   | { readonly type: 'remove-defender'; readonly vertex: VertexId }
   | { readonly type: 'place-deserted-defender'; readonly vertex: VertexId };

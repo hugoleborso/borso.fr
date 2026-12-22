@@ -1,5 +1,6 @@
 import type {
   Action,
+  Actor,
   ProgressCardDraw,
   RandomOutcome,
   RevealedTile,
@@ -51,7 +52,7 @@ function pickWeighted<Item extends string>(
 }
 
 function drawDice(state: GameState, pick: PickIndex): DicePair {
-  return pickFrom(state.decks.balancedDice ?? EVERY_DICE_PAIR, pick);
+  return state.cities?.chosenDice ?? pickFrom(state.decks.balancedDice ?? EVERY_DICE_PAIR, pick);
 }
 
 function drawProgressCards(
@@ -71,6 +72,19 @@ function drawProgressCards(
     deck = changeCount(deck, card, -1);
     return { seat, card };
   });
+}
+
+function drawReward(
+  state: GameState,
+  actor: Actor | null,
+  track: ImprovementTrack,
+  pick: PickIndex,
+): RandomOutcome {
+  if (actor === null || actor.kind === 'clock') {
+    throw new IllegalStateError('A progress reward is drawn for a seat');
+  }
+  const card = pickWeighted(PROGRESS_CARDS[track], requireCities(state).progressDecks[track], pick);
+  return { progressCards: [{ seat: actor.seat, card }] };
 }
 
 function drawRoll(state: GameState, pick: PickIndex): RandomOutcome {
@@ -131,8 +145,11 @@ export function drawOutcome(
   state: GameState,
   entry: Action | ServerEvent,
   pick: PickIndex,
+  actor: Actor | null = null,
 ): RandomOutcome | null {
   switch (entry.type) {
+    case 'choose-progress-reward':
+      return drawReward(state, actor, entry.track, pick);
     case 'game-started':
       return { firstSeat: pick(state.seats.length) };
     case 'roll':

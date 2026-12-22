@@ -48,6 +48,20 @@ Held by: `casual-bot.core.test.ts` › sets its first settlement on the corner o
 - An Amateur moves the blocker onto the best tile of the leader, never onto its own.
 Held by: `bot-decision.core.test.ts` › moves the blocker onto the leader best tile and off its own
 
+- An Amateur gives away the cards it values least and takes the ones it values most.
+Held by: `bot-decision.core.test.ts` › gives away the cards it values least and takes the ones it values most
+
+- An Amateur lets its weakest defender change sides.
+Held by: `bot-decision.core.test.ts` › lets its weakest defender change sides
+
+- A Confirmé chooses the dice its own cities harvest and the token swap that brings
+  them a better number.
+Held by: `expansion-value.core.test.ts` › chooses the dice its own cities harvest, and the swap that brings them a better number
+
+- An Amateur fixes the dice before rolling only on a total its own buildings harvest
+  twice or more.
+Held by: `expansion-value.core.test.ts` › fixes the dice before the roll only on a total its own buildings harvest twice
+
 - An Amateur plays a knight before rolling when the blocker stops one of its tiles.
 Held by: `casual-bot.core.test.ts` › plays a knight before rolling when the blocker sits on its tile
 

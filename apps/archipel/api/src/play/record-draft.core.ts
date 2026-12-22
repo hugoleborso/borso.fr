@@ -36,7 +36,7 @@ export function applyEntry(
     revision: state.revision + 1,
     actor,
     action: entry,
-    outcome: drawOutcome(state, entry, context.pick),
+    outcome: drawOutcome(state, entry, context.pick, actor),
     at: context.at,
     revisionSeen: context.revisionSeen,
   };

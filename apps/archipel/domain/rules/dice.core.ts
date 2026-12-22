@@ -2,7 +2,7 @@ import type { DicePair, DieFace } from '../dice.types';
 import { IllegalStateError } from '../illegal-state.core';
 
 // eslint-disable-next-line no-magic-numbers -- the six faces of one die, in order
-const DIE_FACES: readonly DieFace[] = [1, 2, 3, 4, 5, 6];
+export const DIE_FACES: readonly DieFace[] = [1, 2, 3, 4, 5, 6];
 
 export const BLOCKER_TOTAL = 7;
 

@@ -1,6 +1,6 @@
 import { TERRAINS } from '../board/board.types';
 import { countBarbarianStrength } from '../cities/barbarian.core';
-import { countActiveStrength } from '../cities/cities-access.core';
+import { countActiveStrength, readCitiesSeat } from '../cities/cities-access.core';
 import { selectBestHarvestSpots, scoreHarvest } from '../board/harvest-score.core';
 import {
   type CitiesState,
@@ -24,6 +24,7 @@ import type {
   DeckCounts,
   HarvestHint,
   OwnHand,
+  Peek,
   SeaPublicState,
   SeatPublicState,
   SeatView,
@@ -53,7 +54,23 @@ function countProgressCards(cards: ProgressCardCounts): number {
   );
 }
 
-function projectOwnHand(state: GameState, seat: SeatIndex): OwnHand {
+function projectPeek(state: GameState, seat: SeatIndex): Peek | null {
+  const decision = state.pending.find((pending) => pending.seat === seat);
+  switch (decision?.kind) {
+    case 'take-cards':
+      return { kind: 'hand', seat: decision.from, cards: requireSeat(state, decision.from).hand };
+    case 'take-progress-card':
+      return {
+        kind: 'progress-cards',
+        seat: decision.from,
+        cards: readCitiesSeat(state, decision.from).progressCards,
+      };
+    default:
+      return null;
+  }
+}
+
+export function projectOwnHand(state: GameState, seat: SeatIndex): OwnHand {
   const current = requireSeat(state, seat);
   const citiesSeat = state.cities?.seats.find((entry) => entry.seat === seat);
   return {
@@ -61,6 +78,7 @@ function projectOwnHand(state: GameState, seat: SeatIndex): OwnHand {
     developmentCards: current.developmentCards,
     developmentCardsBoughtThisTurn: current.thisTurn.developmentCardsBought,
     progressCards: citiesSeat?.progressCards ?? null,
+    peek: projectPeek(state, seat),
   };
 }
 
@@ -100,6 +118,7 @@ function projectCities(state: GameState, cities: CitiesState): CitiesPublicState
     cityWalls: cities.cityWalls,
     metropolises: cities.metropolises,
     merchant: cities.merchant,
+    chosenDice: cities.chosenDice,
     seats: cities.seats.map((entry) => ({
       seat: entry.seat,
       improvements: entry.improvements,

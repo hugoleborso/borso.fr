@@ -1,6 +1,7 @@
 import { type RandomDraw, shuffleWithDraw } from '@borso/shared/random/seeded-generator';
 import type { Action } from '@domain/action.types';
-import type { HandCard, HandCardCounts, TileId } from '@domain/board/board.types';
+import type { HandCard, HandCardCounts, TileId, VertexId } from '@domain/board/board.types';
+import { DEFENDER_STRENGTH } from '@domain/cities/cities-access.core';
 import { requireEdge, requireTile, requireVertex } from '@domain/board/board-graph.core';
 import { countPips } from '@domain/board/harvest-score.core';
 import type { BotStyle, SeatIndex } from '@domain/game-settings.types';
@@ -81,8 +82,32 @@ function scorePirateTile(view: SeatView, tile: TileId): number {
     .reduce((score, ship) => score + (ship.seat === seat ? -1 : 1), 0);
 }
 
+function scoreHandChange(view: SeatView, cards: HandCardCounts, sign: 1 | -1, style: BotStyle) {
+  const position = readPosition(view);
+  const hand = HAND_CARDS.reduce(
+    (changed, card) => changeCount(changed, card, sign * readCount(cards, card)),
+    position.hand,
+  );
+  return scoreGreedyValue({ ...position, hand }, STYLE_WEIGHTS[style]);
+}
+
+function scoreDeserter(view: SeatView, vertex: VertexId): number {
+  const defender = view.cities?.defenders.find((candidate) => candidate.vertex === vertex);
+  return defender === undefined ? 0 : -DEFENDER_STRENGTH[defender.level];
+}
+
 export function scoreOption(view: SeatView, option: Action, style: BotStyle): number {
   switch (option.type) {
+    case 'give-cards':
+      return scoreHandChange(view, option.cards, -1, style);
+    case 'take-cards':
+      return scoreHandChange(view, option.cards, 1, style);
+    case 'give-commodity':
+      return option.commodity === null
+        ? 0
+        : scoreHandChange(view, { [option.commodity]: 1 }, -1, style);
+    case 'remove-defender':
+      return scoreDeserter(view, option.vertex);
     case 'move-blocker':
       return option.blocker === 'pirate'
         ? scorePirateTile(view, option.tile)

@@ -142,18 +142,44 @@ describe('projectLogEntry', () => {
     ]);
   });
 
-  it('writes a clock event or an action no line names as an other line', () => {
+  it('writes a clock event as an other line', () => {
     expect(describeAction({ type: 'offer-expired', offer: 1 }).sentence).toBe('other');
     expect(describeAction({ type: 'build-window-closed', seat: 2 })).toEqual({
       sentence: 'other',
       parts: [{ kind: 'icon', concept: 'marker.clock' }],
       filter: null,
     });
-    expect(describeAction({ type: 'give-commodity', commodity: 'coin' })).toEqual({
-      sentence: 'other',
-      parts: [{ kind: 'icon', concept: 'action.give-commodity' }],
+  });
+
+  it('names each answer to a progress card, and shows its card only where the log may', () => {
+    const lines = (
+      [
+        [{ type: 'give-commodity', commodity: 'coin' }, ['commodity.coin']],
+        [{ type: 'give-commodity', commodity: null }, []],
+        [{ type: 'take-progress-card', card: 'spy' }, ['progress-card.spy']],
+        [{ type: 'discard-progress-card', card: null }, []],
+        [{ type: 'choose-progress-reward', track: 'trade' }, ['track.trade']],
+        [{ type: 'remove-defender', vertex: 2 }, []],
+        [{ type: 'place-deserted-defender', vertex: 2 }, []],
+      ] as const
+    ).map(([action, concepts]) => [
+      describeAction(action),
+      {
+        sentence: action.type,
+        parts: [`action.${action.type}`, ...concepts].map((concept) => ({ kind: 'icon', concept })),
+        filter: null,
+      },
+    ]);
+    for (const [line, expected] of lines) expect(line).toEqual(expected);
+    expect(describeAction({ type: 'take-cards', cards: { ore: 2 } })).toEqual({
+      sentence: 'take-cards',
+      parts: [
+        { kind: 'icon', concept: 'action.take-cards' },
+        { kind: 'cards', cards: { ore: 2 } },
+      ],
       filter: null,
     });
+    expect(describeAction({ type: 'give-cards', cards: {} }).sentence).toBe('give-cards');
   });
 
   it('names the rush roll with its dice', () => {
@@ -206,6 +232,9 @@ describe('projectLogEntry', () => {
       parts: [{ kind: 'icon', concept: 'progress-card.double-ore' }],
       filter: null,
     });
+    expect(
+      describeAction({ type: 'play-progress-card', card: { kind: 'spy', victim: 1 } }).sentence,
+    ).toBe('progress.spy');
   });
 });
 

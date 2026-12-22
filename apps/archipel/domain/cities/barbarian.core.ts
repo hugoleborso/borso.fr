@@ -10,6 +10,7 @@ import {
   updateCities,
   updateCitiesSeat,
 } from './cities-access.core';
+import { countProgressCards } from './progress-draw.core';
 
 export const BARBARIAN_TRACK_LENGTH = 7;
 
@@ -30,10 +31,23 @@ export function listPillageableCities(state: GameState, seat: SeatIndex): Vertex
   );
 }
 
+function offerTieRewards(
+  state: GameState,
+  best: number,
+  leaders: readonly Contribution[],
+): GameState {
+  const decks = Object.values(requireCities(state).progressDecks);
+  const left = decks.reduce((total, deck) => total + countProgressCards(deck), 0);
+  const decisions = leaders
+    .filter((_, index) => best > 0 && index < left)
+    .map((leader): PendingDecision => ({ kind: 'choose-progress-reward', seat: leader.seat }));
+  return { ...state, pending: [...state.pending, ...decisions] };
+}
+
 function rewardDefender(state: GameState, contributions: readonly Contribution[]): GameState {
   const best = Math.max(...contributions.map((contribution) => contribution.strength));
   const leaders = contributions.filter((contribution) => contribution.strength === best);
-  if (leaders.length !== 1) return state;
+  if (leaders.length !== 1) return offerTieRewards(state, best, leaders);
   const leader = requireAt(leaders, 0);
   return updateCitiesSeat(state, leader.seat, (current) => ({
     defenderOfTheRealmPoints: current.defenderOfTheRealmPoints + 1,

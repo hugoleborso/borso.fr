@@ -11,6 +11,13 @@ import {
   selectStealDecision,
 } from '@site/lib/game-screen.core';
 import { selectResourceDecision } from '@site/lib/resource-decision.core';
+import { ChoiceSheet } from '@site/components/organisms/ChoiceSheet';
+import {
+  type ChoiceOption,
+  composeCardsAnswer,
+  selectCardsDecision,
+  selectChoiceDecision,
+} from '@site/lib/progress-decision.core';
 import { useTranslation } from 'react-i18next';
 
 interface DecisionSheetsProps {
@@ -19,6 +26,18 @@ interface DecisionSheetsProps {
   readonly nameOf: (seat: SeatIndex) => string;
   readonly onSend: (action: Action) => void;
 }
+
+const CHOICE_TITLE_KEY = {
+  'give-commodity': 'decision.give-commodity',
+  'choose-progress-reward': 'decision.choose-progress-reward',
+  'take-progress-card': 'decision.take-progress-card',
+  'discard-progress-card': 'decision.discard-progress-card',
+} as const;
+
+const CARDS_TITLE_KEY = {
+  'give-cards': 'decision.give-cards',
+  'take-cards': 'decision.take-cards',
+} as const;
 
 const RESOURCE_DECISION_CONCEPT = {
   'choose-gold': 'marker.gold-field',
@@ -32,6 +51,9 @@ export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsP
   const discard = selectDiscardDecision(view);
   const steal = selectStealDecision(view);
   const resourceDecision = selectResourceDecision(view);
+  const choice = selectChoiceDecision(view);
+  const cards = selectCardsDecision(view);
+  const labelOf = (option: ChoiceOption) => translateCities(option.labelKey);
   const isGold = resourceDecision?.kind === 'choose-gold';
   const resourceTitle = isGold ? translateSea('gold.title') : translateCities('aqueduct.title');
   return (
@@ -49,6 +71,27 @@ export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsP
           victims={listRobbablePanels(panels, steal.victims)}
           nameOf={nameOf}
           onSteal={(victim) => onSend({ type: 'steal', victim })}
+        />
+      )}
+      {choice === null ? null : (
+        <ChoiceSheet
+          key={view.revision}
+          title={translateCities(CHOICE_TITLE_KEY[choice.kind])}
+          concept={`action.${choice.kind}`}
+          options={choice.options}
+          labelOf={labelOf}
+          onChoose={onSend}
+        />
+      )}
+      {cards === null ? null : (
+        <DiscardSheet
+          key={view.revision}
+          hand={cards.hand}
+          required={cards.required}
+          title={translateCities(CARDS_TITLE_KEY[cards.kind])}
+          submitLabel={translateCities(CARDS_TITLE_KEY[cards.kind])}
+          concept={`action.${cards.kind}`}
+          onDiscard={(picked) => onSend(composeCardsAnswer(cards.kind, picked))}
         />
       )}
       {resourceDecision === null ? null : (

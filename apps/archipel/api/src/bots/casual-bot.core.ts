@@ -10,6 +10,7 @@ import { LARGEST_ARMY_MINIMUM } from '@domain/rules/award.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { projectAction, readPosition } from './bot-position.core';
 import { STYLE_WEIGHTS } from './bot-styles.core';
+import { chooseDiceBeforeRoll } from './expansion-value.core';
 import { canVoteDone, listLegalOfType, readOwnPublicState, readOwnSeat } from './bot-view.core';
 import { scoreGreedyValue } from './greedy-value.core';
 
@@ -49,7 +50,7 @@ export function chooseBeforeRoll(view: SeatView): Action | null {
     (action) => action.card.kind === 'knight',
   );
   if (knight !== undefined && (isBlocked(view) || canTakeLargestArmy(view))) return knight;
-  return listLegalOfType(view, 'roll')[0] ?? null;
+  return chooseDiceBeforeRoll(view) ?? listLegalOfType(view, 'roll')[0] ?? null;
 }
 
 export function listEndingMoves(view: SeatView): Action[] {

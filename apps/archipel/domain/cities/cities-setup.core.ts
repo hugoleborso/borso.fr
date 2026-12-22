@@ -11,14 +11,36 @@ import type {
 
 export const PROGRESS_DECKS: Readonly<Record<ImprovementTrack, ProgressCardCounts>> = {
   science: {
+    'choose-dice': 2,
+    'swap-number-tokens': 2,
+    'cheaper-improvement': 2,
+    'free-city-wall': 1,
     'double-wheat': 2,
+    'cheaper-city': 2,
     'double-ore': 2,
     'free-roads': 2,
-    'free-city-wall': 1,
+    'free-promotions': 2,
     'science-victory-point': 1,
   },
-  trade: { 'resource-levy': 3, 'commodity-levy': 3 },
-  politics: { 'activate-all-defenders': 3, 'blocker-sweep': 3, 'politics-victory-point': 1 },
+  trade: {
+    'forced-exchange': 2,
+    'take-from-leader': 2,
+    'place-merchant': 6,
+    'cheap-trades': 2,
+    'resource-levy': 3,
+    'commodity-levy': 3,
+  },
+  politics: {
+    'blocker-sweep': 3,
+    'desert-defender': 2,
+    'remove-road': 2,
+    'displace-defender': 2,
+    sabotage: 2,
+    spy: 3,
+    'activate-all-defenders': 3,
+    'collect-gifts': 2,
+    'politics-victory-point': 1,
+  },
 };
 
 export const COMMODITY_BANK: HandCardCounts = { paper: 12, cloth: 12, coin: 12 };
@@ -58,6 +80,7 @@ export function createCitiesState(settings: GameSettings): CitiesState | null {
     cityWalls: [],
     metropolises: [],
     merchant: null,
+    chosenDice: null,
     progressDecks: PROGRESS_DECKS,
   };
 }

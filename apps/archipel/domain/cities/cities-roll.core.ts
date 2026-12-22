@@ -1,6 +1,7 @@
 import type { Refusal } from '../action.types';
 import { RESOURCES, type Resource } from '../board/board.types';
 import { requireAt } from '../board/board-graph.core';
+import type { DicePair } from '../dice.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState, PendingDecision } from '../game-state.types';
 import { startSeven } from '../rules/blocker.core';
@@ -43,14 +44,19 @@ export function continueCitiesRoll(state: GameState): GameState {
   return offerAqueduct(ready, startGoldChoices(produceResources(ready, total), total));
 }
 
+export function readRolledDice(state: GameState, context: PlayContext): DicePair {
+  return state.cities?.chosenDice ?? requireOutcome(context, 'dice');
+}
+
 export function applyCitiesRoll(
   state: GameState,
   seat: SeatIndex,
   context: PlayContext,
 ): GameState {
-  const dice = requireOutcome(context, 'dice');
+  const dice = readRolledDice(state, context);
   const face = requireOutcome(context, 'eventDie');
   const rolled = updateCities(recordRoll(state, seat, dice, face, context.revision), (cities) => ({
+    chosenDice: null,
     defenders: cities.defenders.map((defender) => ({ ...defender, hasActedThisTurn: false })),
   }));
   const evented =

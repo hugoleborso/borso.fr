@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEVELOPMENT_DECKS } from '../rules/development-card.core';
+import { readCount } from '../rules/hand.core';
 import { makeLobby, makeSettings } from '../rules/game-fixture.test-utils';
 import {
   COMMODITY_BANK,
@@ -9,6 +10,7 @@ import {
   selectCommodityBank,
   selectDevelopmentDeck,
 } from './cities-setup.core';
+import { IMPROVEMENT_TRACKS, PROGRESS_CARDS } from './cities.types';
 
 const CITIES = makeSettings({ expansions: ['sea', 'cities'], seatCount: 3 });
 
@@ -16,6 +18,14 @@ const CITIES = makeSettings({ expansions: ['sea', 'cities'], seatCount: 3 });
 describe('createCitiesState', () => {
   it('leaves the expansion out of a game that does not turn it on', () => {
     expect(createCitiesState(makeSettings({ expansions: ['sea'] }))).toBeNull();
+  });
+
+  it('deals every progress card of the three decks, so every effect can come up', () => {
+    expect(
+      IMPROVEMENT_TRACKS.map((track) =>
+        PROGRESS_CARDS[track].filter((card) => readCount(PROGRESS_DECKS[track], card) === 0),
+      ),
+    ).toEqual([[], [], []]);
   });
 
   it('opens with the barbarians at the start, full decks and every seat at level zero', () => {
@@ -34,6 +44,7 @@ describe('createCitiesState', () => {
       cityWalls: [],
       metropolises: [],
       merchant: null,
+      chosenDice: null,
       progressDecks: PROGRESS_DECKS,
     });
   });

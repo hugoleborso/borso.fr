@@ -1,13 +1,7 @@
-import { applyCitiesRoll } from '../cities/cities-roll.core';
+import { applyCitiesRoll, readRolledDice } from '../cities/cities-roll.core';
 import type { GameState } from '../game-state.types';
 import { BLOCKER_TOTAL, sumDice } from '../rules/dice.core';
-import {
-  acceptPlay,
-  type Play,
-  type PlayContext,
-  refusePlay,
-  requireOutcome,
-} from '../rules/play.core';
+import { acceptPlay, type Play, type PlayContext, refusePlay } from '../rules/play.core';
 import { applyRoll } from '../rules/roll.core';
 import {
   addClock,
@@ -22,7 +16,7 @@ import { settleRushVictory } from '../rush/rush-victory.core';
 import type { RushState } from '../rush/rush.types';
 
 function rollRush(state: RushGame, context: PlayContext): GameState {
-  const dice = requireOutcome(context, 'dice');
+  const dice = readRolledDice(state, context);
   const roller = state.rush.nextBlockerMover;
   const rush: RushState = { ...state.rush, interval: state.rush.interval + 1, votedDone: [] };
   const asTurn: GameState = {

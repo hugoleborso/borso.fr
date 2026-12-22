@@ -37,7 +37,7 @@ const CITIES: CitiesState = {
     {
       seat: 0,
       improvements: { science: 1, trade: 0, politics: 0 },
-      progressCards: { spy: 1, 'double-ore': 2 },
+      progressCards: { 'cheap-trades': 1, 'double-ore': 2 },
       progressVictoryPoints: 1,
       defenderOfTheRealmPoints: 0,
       cheapTradeCard: null,
@@ -55,6 +55,7 @@ const CITIES: CitiesState = {
   cityWalls: [12],
   metropolises: [],
   merchant: null,
+  chosenDice: null,
   progressDecks: {
     science: { 'choose-dice': 2, 'free-roads': 1 },
     trade: { 'resource-levy': 4 },
@@ -87,6 +88,7 @@ describe('buildSeatView', () => {
       hand: { wood: 2, ore: 1 },
       developmentCards: { knight: 1 },
       developmentCardsBoughtThisTurn: { knight: 1 },
+      peek: null,
       progressCards: null,
     });
     expect(view.seats[1]).toEqual({
@@ -189,7 +191,7 @@ describe('buildSeatView', () => {
   it('shows progress cards to their holder and as counts to everyone else', () => {
     const state = { ...makeMainPhase(0), cities: CITIES };
     const own = buildSeatView(state, { kind: 'seat', seat: 0 });
-    expect(own.ownHand?.progressCards).toEqual({ spy: 1, 'double-ore': 2 });
+    expect(own.ownHand?.progressCards).toEqual({ 'cheap-trades': 1, 'double-ore': 2 });
     expect(buildSeatView(state, { kind: 'seat', seat: 2 }).ownHand?.progressCards).toBeNull();
     const spectator = buildSeatView(state, { kind: 'spectator' });
     expect(spectator.deckCounts.progressCards).toStrictEqual({ science: 3, trade: 4, politics: 0 });
@@ -201,6 +203,7 @@ describe('buildSeatView', () => {
       cityWalls: [12],
       metropolises: [],
       merchant: null,
+      chosenDice: null,
       seats: [
         {
           seat: 0,
@@ -222,7 +225,30 @@ describe('buildSeatView', () => {
         },
       ],
     });
-    expect(JSON.stringify(spectator)).not.toMatch(/"spy"|"sabotage"|"choose-dice"|"progressDecks"/);
+    expect(JSON.stringify(spectator)).not.toMatch(
+      /"cheap-trades"|"sabotage"|"choose-dice"|"progressDecks"/,
+    );
+  });
+
+  it('shows a seat the hand or the progress cards a progress card lets it pick from, and no one else', () => {
+    const state: GameState = {
+      ...withHand(makeMainPhase(0), 1, { ore: 2 }),
+      cities: CITIES,
+      phase: 'awaiting-decisions',
+      pending: [
+        { kind: 'take-cards', seat: 0, from: 1, count: 1 },
+        { kind: 'take-progress-card', seat: 2, from: 1 },
+        { kind: 'give-cards', seat: 3, to: 0, count: 1 },
+      ],
+    };
+    const peekOf = (seat: number) => buildSeatView(state, { kind: 'seat', seat }).ownHand?.peek;
+    expect([peekOf(0), peekOf(1), peekOf(2), peekOf(3)]).toStrictEqual([
+      { kind: 'hand', seat: 1, cards: { ore: 2 } },
+      null,
+      { kind: 'progress-cards', seat: 1, cards: { sabotage: 1 } },
+      null,
+    ]);
+    expect(JSON.stringify(buildSeatView(state, { kind: 'spectator' }))).not.toContain('"peek"');
   });
 
   it('shows the barbarian strength and the active defender strength of every seat', () => {

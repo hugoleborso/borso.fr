@@ -101,6 +101,35 @@ describe('buildRecordView', () => {
     });
   });
 
+  it('shows the cards a seat chose to give, take or put back to that seat only', () => {
+    const answers: readonly ActionRecord['action'][] = [
+      { type: 'give-cards', cards: { ore: 2 } },
+      { type: 'take-cards', cards: { wood: 1 } },
+      { type: 'give-commodity', commodity: 'coin' },
+      { type: 'take-progress-card', card: 'spy' },
+      { type: 'discard-progress-card', card: 'sabotage' },
+    ];
+    const records = answers.map((action) => makeRecord(STATE, { kind: 'seat', seat: 1 }, action));
+    expect(records.map((record) => buildRecordView(record, { kind: 'seat', seat: 1 }))).toEqual(
+      records,
+    );
+    expect(
+      records.map((record) => buildRecordView(record, { kind: 'seat', seat: 2 }).action),
+    ).toEqual([
+      { type: 'give-cards', cards: {} },
+      { type: 'take-cards', cards: {} },
+      { type: 'give-commodity', commodity: null },
+      { type: 'take-progress-card', card: null },
+      { type: 'discard-progress-card', card: null },
+    ]);
+    const clock = makeRecord(STATE, { kind: 'clock' }, { type: 'give-cards', cards: { ore: 1 } });
+    expect(buildRecordView(clock, { kind: 'spectator' }).action).toEqual({
+      type: 'give-cards',
+      cards: {},
+    });
+    expect(buildRecordView(records[0] ?? clock, { kind: 'replay' })).toBe(records[0]);
+  });
+
   it('shows the replay reader of a finished game every draw', () => {
     expect(buildRecordView(SPY, { kind: 'replay' })).toBe(SPY);
   });

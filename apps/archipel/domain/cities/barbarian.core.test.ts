@@ -50,14 +50,28 @@ describe('advanceBarbarians', () => {
     expect(held.pending).toEqual([]);
   });
 
-  it('gives no defender point when the strongest defenders tie', () => {
+  it('gives each seat tied for the strongest defense a progress card of its chosen deck instead of a point', () => {
     const tied = withDefenders(makeLanding(), [
       makeDefender(0, 2, { isActive: true, level: 'strong' }),
       makeDefender(1, 31, { isActive: true, level: 'strong' }),
     ]);
-    expect(
-      advanceBarbarians(tied).cities?.seats.map((seat) => seat.defenderOfTheRealmPoints),
-    ).toEqual([0, 0, 0, 0]);
+    const held = advanceBarbarians(tied);
+    expect(held.cities?.seats.map((seat) => seat.defenderOfTheRealmPoints)).toEqual([0, 0, 0, 0]);
+    expect(held.pending).toEqual([
+      { kind: 'choose-progress-reward', seat: 0 },
+      { kind: 'choose-progress-reward', seat: 1 },
+    ]);
+    const lastCard = withCities(tied, {
+      progressDecks: { science: {}, trade: { 'cheap-trades': 1 }, politics: {} },
+    });
+    expect(advanceBarbarians(lastCard).pending).toEqual([
+      { kind: 'choose-progress-reward', seat: 0 },
+    ]);
+  });
+
+  it('rewards no one when every seat ties with no defense on an island with no city', () => {
+    const empty = withCities(makeCitiesMain(), { barbarianPosition: 6 });
+    expect(advanceBarbarians(empty).pending).toEqual([]);
   });
 
   it('makes the weakest seats with a city choose one to lose when the island falls', () => {

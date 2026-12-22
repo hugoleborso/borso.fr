@@ -41,11 +41,20 @@ export interface SeatPublicState {
   readonly publicVictoryPoints: number;
 }
 
+export type Peek =
+  | { readonly kind: 'hand'; readonly seat: SeatIndex; readonly cards: HandCardCounts }
+  | {
+      readonly kind: 'progress-cards';
+      readonly seat: SeatIndex;
+      readonly cards: ProgressCardCounts;
+    };
+
 export interface OwnHand {
   readonly hand: HandCardCounts;
   readonly developmentCards: DevelopmentCardCounts;
   readonly developmentCardsBoughtThisTurn: DevelopmentCardCounts;
   readonly progressCards: ProgressCardCounts | null;
+  readonly peek: Peek | null;
 }
 
 export interface DeckCounts {

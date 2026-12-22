@@ -159,7 +159,7 @@ describe('projectPanels', () => {
       setup: null,
       turn: TURN,
       awards: { longestRoad: 1, largestArmy: 3 },
-      pending: [{ kind: 'discard', seat: 3, count: 4 }],
+      pending: [{ kind: 'discard', seat: 3, count: 4, cause: 'seven' }],
       seats: base.seats.map((seat) =>
         seat.seat === 1
           ? { ...seat, controller: { kind: 'taken-over', reason: 'absent', since: MOMENT } }
@@ -272,10 +272,12 @@ describe('readCornerAction', () => {
 
 describe('selectOwnDecision', () => {
   it('finds the own discard, steal or blocker move and skips the others', () => {
-    const discard = { kind: 'discard', seat: 0, count: 4 } as const;
+    const discard = { kind: 'discard', seat: 0, count: 4, cause: 'seven' } as const;
     expect(
       selectOwnDecision(
-        makeFixtureView({ pending: [{ kind: 'discard', seat: 1, count: 4 }, discard] }),
+        makeFixtureView({
+          pending: [{ kind: 'discard', seat: 1, count: 4, cause: 'seven' }, discard],
+        }),
       ),
     ).toEqual(discard);
     const steal = { kind: 'steal', seat: 0, victims: [1] } as const;
@@ -292,7 +294,9 @@ describe('selectOwnDecision', () => {
   });
 
   it('pulls the discard and the steal apart', () => {
-    const discard = makeFixtureView({ pending: [{ kind: 'discard', seat: 0, count: 4 }] });
+    const discard = makeFixtureView({
+      pending: [{ kind: 'discard', seat: 0, count: 4, cause: 'seven' }],
+    });
     const steal = makeFixtureView({ pending: [{ kind: 'steal', seat: 0, victims: [1] }] });
     expect(selectDiscardDecision(discard)?.count).toBe(4);
     expect(selectDiscardDecision(steal)).toBeNull();
@@ -489,8 +493,8 @@ describe('seat-specific projections', () => {
       setup: null,
       turn: TURN,
       pending: [
-        { kind: 'discard', seat: 1, count: 4 },
-        { kind: 'discard', seat: 3, count: 4 },
+        { kind: 'discard', seat: 1, count: 4, cause: 'seven' },
+        { kind: 'discard', seat: 3, count: 4, cause: 'seven' },
       ],
     });
     expect(projectPanels(makeFixtureCache({ view })).map((panel) => panel.isAwaited)).toEqual([

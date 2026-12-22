@@ -99,9 +99,9 @@ describe('listOwingSeats', () => {
       ...makeMainPhase(0),
       phase: 'awaiting-decisions',
       pending: [
-        { kind: 'discard', seat: 2, count: 4 },
-        { kind: 'discard', seat: 1, count: 4 },
-        { kind: 'discard', seat: 2, count: 4 },
+        { kind: 'discard', seat: 2, count: 4, cause: 'seven' },
+        { kind: 'discard', seat: 1, count: 4, cause: 'seven' },
+        { kind: 'discard', seat: 2, count: 4, cause: 'seven' },
       ],
     };
     expect(listOwingSeats(state)).toStrictEqual([2, 1]);

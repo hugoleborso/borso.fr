@@ -35,7 +35,7 @@ describe('countWallBonus', () => {
       { kind: 'move-blocker', seat: 0, blockers: ['blocker'] },
     ]);
     expect(startSeven(withHand(walled, 0, { wood: 10 }), 0).pending).toEqual([
-      { kind: 'discard', seat: 0, count: 5 },
+      { kind: 'discard', seat: 0, count: 5, cause: 'seven' },
     ]);
   });
 });
@@ -56,5 +56,12 @@ describe('countCitiesPoints', () => {
     expect([countCitiesPoints(scored, 0), countCitiesPoints(scored, 1)]).toEqual([7, 2]);
     expect(countVictoryPoints(scored, 0)).toBe(11);
     expect(countCitiesPoints(makeMainPhase(), 0)).toBe(0);
+  });
+});
+
+describe('the merchant point', () => {
+  it('gives one point to the seat holding the merchant, and none to the others', () => {
+    const trading = withCities(makeCitiesMain(), { merchant: { tile: 6, seat: 2 } });
+    expect([0, 1, 2, 3].map((seat) => countCitiesPoints(trading, seat))).toEqual([0, 0, 1, 0]);
   });
 });

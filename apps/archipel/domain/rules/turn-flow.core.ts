@@ -1,3 +1,4 @@
+import { forgetCheapTrades } from '../cities/cities-access.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
 import { clearBuildWindowDeadline, scheduleBuildWindow, scheduleTurnTimer } from './deadline.core';
@@ -25,7 +26,7 @@ export function startTurn(
     turn: { seat, number, hasRolled: false, buildWindow: null },
     seats: state.seats.map((current) => ({ ...current, freeRoads: 0, thisTurn: EMPTY_TURN_FLAGS })),
   };
-  return scheduleTurnTimer(clearBuildWindowDeadline(started), seat, occurredAt);
+  return scheduleTurnTimer(clearBuildWindowDeadline(forgetCheapTrades(started)), seat, occurredAt);
 }
 
 export function prepareEndTurn(state: GameState, seat: SeatIndex): Play {

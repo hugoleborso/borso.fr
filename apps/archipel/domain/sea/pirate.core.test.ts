@@ -27,7 +27,7 @@ describe('preparePirateMove', () => {
   it('refuses outside a blocker decision of this seat, or when only the blocker may move', () => {
     expect(preparePirateMove(BASE, 0, SEA_TILE).refusal).toBe('wrong-phase');
     expect(preparePirateMove(deciding(), 1, SEA_TILE).refusal).toBe('nothing-to-decide');
-    const discard: PendingDecision = { kind: 'discard', seat: 0, count: 4 };
+    const discard: PendingDecision = { kind: 'discard', seat: 0, count: 4, cause: 'seven' };
     expect(preparePirateMove(deciding(BASE, discard), 0, SEA_TILE).refusal).toBe(
       'nothing-to-decide',
     );

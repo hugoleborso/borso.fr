@@ -17,6 +17,16 @@ import {
 } from './defender.core';
 import { prepareImproveCity } from './improvement.core';
 import { prepareChoosePillagedCity } from './pillage.core';
+import {
+  prepareChooseProgressReward,
+  prepareDiscardProgressCard,
+  prepareGiveCards,
+  prepareGiveCommodity,
+  preparePlaceDesertedDefender,
+  prepareRemoveDefender,
+  prepareTakeCards,
+  prepareTakeProgressCard,
+} from './progress-answers.core';
 import { preparePlayProgressCard } from './progress-card.core';
 
 function prepareSupportedAction(state: GameState, seat: SeatIndex, action: CitiesAction): Play {
@@ -46,7 +56,49 @@ function prepareSupportedAction(state: GameState, seat: SeatIndex, action: Citie
     case 'relocate-defender':
       return prepareRelocateDefender(state, seat, action.to);
     default:
-      return refusePlay('nothing-to-decide');
+      return prepareCardDecision(state, seat, action);
+  }
+}
+
+type CardDecisionAction = Extract<
+  CitiesAction,
+  {
+    readonly type:
+      | 'discard-progress-card'
+      | 'choose-progress-reward'
+      | 'give-commodity'
+      | 'give-cards'
+      | 'take-cards'
+      | 'take-progress-card'
+      | 'remove-defender'
+      | 'place-deserted-defender';
+  }
+>;
+
+function prepareCardDecision(state: GameState, seat: SeatIndex, action: CardDecisionAction): Play {
+  switch (action.type) {
+    case 'discard-progress-card':
+      return action.card === null
+        ? refusePlay('invalid-choice')
+        : prepareDiscardProgressCard(state, seat, action.card);
+    case 'choose-progress-reward':
+      return prepareChooseProgressReward(state, seat, action.track);
+    case 'give-commodity':
+      return action.commodity === null
+        ? refusePlay('invalid-choice')
+        : prepareGiveCommodity(state, seat, action.commodity);
+    case 'give-cards':
+      return prepareGiveCards(state, seat, action.cards);
+    case 'take-cards':
+      return prepareTakeCards(state, seat, action.cards);
+    case 'take-progress-card':
+      return action.card === null
+        ? refusePlay('invalid-choice')
+        : prepareTakeProgressCard(state, seat, action.card);
+    case 'remove-defender':
+      return prepareRemoveDefender(state, seat, action.vertex);
+    case 'place-deserted-defender':
+      return preparePlaceDesertedDefender(state, seat, action.vertex);
   }
 }
 

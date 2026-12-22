@@ -49,12 +49,12 @@ describe('discarding on a seven', () => {
     const crowded = withHand(withHand(makeMainPhase(0), 1, { wood: 9 }), 3, { ore: 4, wool: 4 });
     const seven = afterSeven(crowded);
     expect(seven.pending).toEqual([
-      { kind: 'discard', seat: 1, count: 4 },
-      { kind: 'discard', seat: 3, count: 4 },
+      { kind: 'discard', seat: 1, count: 4, cause: 'seven' },
+      { kind: 'discard', seat: 3, count: 4, cause: 'seven' },
     ]);
     const first = act(seven, 3, { type: 'discard', cards: { ore: 2, wool: 2 } });
     expect([first.pending, first.seats[3]?.hand, first.bank.ore]).toEqual([
-      [{ kind: 'discard', seat: 1, count: 4 }],
+      [{ kind: 'discard', seat: 1, count: 4, cause: 'seven' }],
       { ore: 2, wool: 2 },
       21,
     ]);

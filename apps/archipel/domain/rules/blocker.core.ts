@@ -40,6 +40,7 @@ export function startSeven(state: GameState, roller: SeatIndex): GameState {
       kind: 'discard',
       seat: current.seat,
       count: Math.floor(countCards(current.hand) / DISCARD_SHARE_DIVISOR),
+      cause: 'seven',
     }));
   return discards.length === 0
     ? startBlockerMove(state, roller)
@@ -72,12 +73,25 @@ function refuseDiscard(state: GameState, seat: SeatIndex, cards: HandCardCounts)
   return isExact && hasCards(requireSeat(state, seat).hand, cards) ? null : 'invalid-discard';
 }
 
+function isSabotageDiscard(state: GameState): boolean {
+  // Stryker disable MethodExpression,ConditionalExpression: equivalent mutant, since one seven or one sabotage raises every pending discard with the same cause, and only a discard carries a cause.
+  return state.pending.some(
+    (decision) => decision.kind === 'discard' && decision.cause === 'sabotage',
+  );
+  // Stryker restore MethodExpression,ConditionalExpression
+}
+
+function finishDiscards(state: GameState, isSabotage: boolean): GameState {
+  return isSabotage ? resumeTurn(state) : startBlockerMove(state, requireTurn(state).seat);
+}
+
 export function prepareDiscard(state: GameState, seat: SeatIndex, cards: HandCardCounts): Play {
   return decidePlay(refuseDecisionPhase(state) ?? refuseDiscard(state, seat, cards), () => {
+    const isSabotage = isSabotageDiscard(state);
     const discarded = moveCardsToBank(state, seat, cards);
     const pending = state.pending.filter((decision) => decision.seat !== seat);
     return pending.length === 0
-      ? startBlockerMove(discarded, requireTurn(state).seat)
+      ? finishDiscards({ ...discarded, pending }, isSabotage)
       : { ...discarded, pending };
   });
 }

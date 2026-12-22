@@ -184,8 +184,9 @@ describe('prepareCitiesAction', () => {
     ).toBe('wrong-phase');
   });
 
-  it('refuses the decisions this rule set never asks for', () => {
+  it('refuses every progress card answer while the game waits on none', () => {
     const main = makeCitiesMain(0);
+    const waiting: GameState = { ...main, phase: 'awaiting-decisions' };
     const neverAsked: Action[] = [
       { type: 'discard-progress-card', card: 'double-ore' },
       { type: 'choose-progress-reward', track: 'trade' },
@@ -197,7 +198,21 @@ describe('prepareCitiesAction', () => {
       { type: 'place-deserted-defender', vertex: 0 },
     ];
     expect(neverAsked.map((action) => refusalOf(main, 0, action))).toEqual(
+      neverAsked.map(() => 'wrong-phase'),
+    );
+    expect(neverAsked.map((action) => refusalOf(waiting, 0, action))).toEqual(
       neverAsked.map(() => 'nothing-to-decide'),
+    );
+  });
+
+  it('refuses an answer whose card the log hid, before it looks at the phase', () => {
+    const hidden: Action[] = [
+      { type: 'discard-progress-card', card: null },
+      { type: 'give-commodity', commodity: null },
+      { type: 'take-progress-card', card: null },
+    ];
+    expect(hidden.map((action) => refusalOf(makeCitiesMain(0), 0, action))).toEqual(
+      hidden.map(() => 'invalid-choice'),
     );
   });
 

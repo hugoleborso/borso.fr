@@ -149,8 +149,16 @@ export interface DiceRoll {
   readonly roller: SeatIndex | null;
 }
 
+export const DISCARD_CAUSES = ['seven', 'sabotage'] as const;
+export type DiscardCause = (typeof DISCARD_CAUSES)[number];
+
 export type ClassicDecision =
-  | { readonly kind: 'discard'; readonly seat: SeatIndex; readonly count: number }
+  | {
+      readonly kind: 'discard';
+      readonly seat: SeatIndex;
+      readonly count: number;
+      readonly cause: DiscardCause;
+    }
   | {
       readonly kind: 'move-blocker';
       readonly seat: SeatIndex;

@@ -1,0 +1,66 @@
+import type { Action } from '@domain/action.types';
+import { CardFace } from '@site/components/atoms/CardFace';
+import { GameIcon } from '@site/components/atoms/GameIcon';
+import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import { SheetPanel } from '@site/components/atoms/SheetPanel';
+import { IconButton } from '@site/components/molecules/IconButton';
+import type { ChoiceOption } from '@site/lib/progress-decision.core';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+interface ChoiceSheetProps {
+  readonly title: string;
+  readonly concept: IconConcept;
+  readonly options: readonly ChoiceOption[];
+  readonly labelOf: (option: ChoiceOption) => string;
+  readonly onChoose: (action: Action) => void;
+}
+
+// @FollowsBlueprint organism-presentational
+export function ChoiceSheet({ title, concept, options, labelOf, onChoose }: ChoiceSheetProps) {
+  const { t } = useTranslation('game');
+  const [picked, setPicked] = useState<ChoiceOption | null>(null);
+  return (
+    <SheetPanel dim="medium" label={title}>
+      <div className="flex items-center justify-center" aria-hidden="true">
+        <GameIcon concept={concept} size={28} className="text-gold-deep" />
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {options.map((option) => {
+          const isPicked = picked?.key === option.key;
+          return (
+            <button
+              key={option.key}
+              type="button"
+              aria-label={labelOf(option)}
+              aria-pressed={isPicked}
+              onClick={() => setPicked(option)}
+              className="pressable relative w-14"
+              data-choice={option.key}
+            >
+              <CardFace
+                colour={option.colour}
+                isRaised={isPicked}
+                isDimmed={picked !== null && !isPicked}
+                className="h-16 w-full"
+              >
+                <GameIcon concept={option.concept} size={28} />
+              </CardFace>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="flex-1" />
+        <IconButton
+          concept="marker.accept"
+          label={t('confirm')}
+          tone="go"
+          size="round"
+          isDisabled={picked === null}
+          onPress={picked === null ? undefined : () => onChoose(picked.action)}
+        />
+      </div>
+    </SheetPanel>
+  );
+}

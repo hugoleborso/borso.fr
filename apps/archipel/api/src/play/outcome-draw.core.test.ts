@@ -27,6 +27,7 @@ import { drawOutcome, type PickIndex } from './outcome-draw.core';
 const pickFirst: PickIndex = () => 0;
 const pickLast: PickIndex = (size) => size - 1;
 const SCIENCE_SIDE = EVENT_DIE_SIDES.indexOf('science');
+const BARBARIAN_SIDE = EVENT_DIE_SIDES.indexOf('barbarians');
 const DOUBLE_ONE = 0;
 
 function pickBySize(chosen: Readonly<Record<number, number>>): PickIndex {
@@ -166,6 +167,49 @@ describe('drawOutcome', () => {
     ).toBeNull();
   });
 
+  it('rolls the dice a progress card chose instead of drawing them', () => {
+    const chosen = withCities(makeCitiesRollPhase(), { chosenDice: [5, 2] });
+    const sizes: number[] = [];
+    const outcome = drawOutcome(chosen, { type: 'roll' }, (size) => {
+      sizes.push(size);
+      return 0;
+    });
+    expect([outcome?.dice, sizes]).toStrictEqual([[5, 2], [EVENT_DIE_SIDES.length]]);
+    expect(isAccepted(chosen, { type: 'roll' }, pickFirst)).toBe(true);
+  });
+
+  it('draws the reward card of the chosen deck for the seat that chose it, and for no clock', () => {
+    const roller = makeCitiesRollPhase();
+    const rolled = applyEntry(
+      roller,
+      { kind: 'seat', seat: roller.turn?.seat ?? 0 },
+      { type: 'roll' },
+      { revisionSeen: roller.revision, at: MOMENT, pick: pickBySize({ 6: BARBARIAN_SIDE }) },
+    );
+    if (rolled.kind !== 'applied') throw new Error('the roll is refused');
+    const waiting: GameState = {
+      ...rolled.state,
+      phase: 'awaiting-decisions',
+      pending: [{ kind: 'choose-progress-reward', seat: 2 }],
+    };
+    const reward = { type: 'choose-progress-reward', track: 'politics' } as const;
+    expect(drawOutcome(waiting, reward, pickFirst, { kind: 'bot', seat: 2 })).toStrictEqual({
+      progressCards: [{ seat: 2, card: 'blocker-sweep' }],
+    });
+    expect(() => drawOutcome(waiting, reward, pickFirst)).toThrow(IllegalStateError);
+    expect(() => drawOutcome(waiting, reward, pickFirst, { kind: 'clock' })).toThrow(
+      'A progress reward is drawn for a seat',
+    );
+    const drafted = applyEntry(waiting, { kind: 'seat', seat: 2 }, reward, {
+      revisionSeen: waiting.revision,
+      at: MOMENT,
+      pick: pickFirst,
+    });
+    expect(drafted.kind === 'applied' ? drafted.record.outcome : null).toStrictEqual({
+      progressCards: [{ seat: 2, card: 'blocker-sweep' }],
+    });
+  });
+
   it('draws the event die with the dice in a cities game, and no card on a barbarian side', () => {
     const outcome = drawOutcome(makeCitiesRollPhase(), { type: 'roll' }, pickFirst);
     expect(outcome).toStrictEqual({ dice: EVERY_DICE_PAIR[0], eventDie: 'barbarians' });
@@ -184,8 +228,8 @@ describe('drawOutcome', () => {
       dice: EVERY_DICE_PAIR[DOUBLE_ONE],
       eventDie: 'science',
       progressCards: [
-        { seat: 1, card: 'free-city-wall' },
-        { seat: 3, card: 'double-wheat' },
+        { seat: 1, card: 'choose-dice' },
+        { seat: 3, card: 'choose-dice' },
       ],
     });
     const deckSize = Object.values(state.cities?.progressDecks.science ?? {}).reduce(

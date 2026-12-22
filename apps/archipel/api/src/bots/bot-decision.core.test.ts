@@ -10,7 +10,13 @@ import {
   discardAtRandom,
   discardByValue,
   pickAtRandom,
+  scoreOption,
 } from './bot-decision.core';
+import {
+  makeCitiesMain,
+  makeDefender,
+  withDefenders,
+} from '@domain/cities/cities-fixture.test-utils';
 
 const WHEAT_SIX = 23;
 const WHEAT_SIX_SOUTH = 25;
@@ -153,7 +159,11 @@ describe('chooseOptionByValue', () => {
       (state, vertex) => withBuilding(state, 0, vertex),
       withBuilding(withBuilding(withBuilding(makeMainPhase(0), 1, 25), 1, 17), 2, 37),
     );
-    const state = awaiting(table, { kind: 'move-blocker', seat: 0, blockers: ['blocker'] });
+    const state = awaiting(table, {
+      kind: 'move-blocker',
+      seat: 0,
+      blockers: ['blocker'],
+    });
     const moves: Action[] = [BRICK_NINE, WOOD_THREE].map((tile) => ({
       type: 'move-blocker',
       blocker: 'blocker',
@@ -167,7 +177,11 @@ describe('chooseOptionByValue', () => {
       (state, vertex) => withBuilding(state, 0, vertex),
       withBuilding(withBuilding(withBuilding(makeMainPhase(0), 1, 26), 1, 17), 2, 31),
     );
-    const state = awaiting(table, { kind: 'move-blocker', seat: 0, blockers: ['blocker'] });
+    const state = awaiting(table, {
+      kind: 'move-blocker',
+      seat: 0,
+      blockers: ['blocker'],
+    });
     const moves: Action[] = [WHEAT_SIX_SOUTH, WHEAT_SIX].map((tile) => ({
       type: 'move-blocker',
       blocker: 'blocker',
@@ -243,5 +257,46 @@ describe('chooseOptionByValue', () => {
     );
     expect(chosen).toEqual({ type: 'choose-gold', resources: { ore: 1 } });
     expect(chooseOptionByValue(viewOf(ready, 0), [], 'builder')).toBeUndefined();
+  });
+});
+
+describe('the answers a bot gives to a progress card', () => {
+  it('gives away the cards it values least and takes the ones it values most', () => {
+    const view = viewOf(withHand(makeMainPhase(0), 0, { wood: 1, ore: 5 }), 0);
+    const gives: readonly Action[] = [
+      { type: 'give-cards', cards: { wood: 1 } },
+      { type: 'give-cards', cards: { ore: 1 } },
+    ];
+    expect(chooseOptionByValue(view, gives, 'builder')).toEqual(gives[1]);
+    const takes: readonly Action[] = [
+      { type: 'take-cards', cards: { ore: 1 } },
+      { type: 'take-cards', cards: { wood: 1 } },
+    ];
+    expect(chooseOptionByValue(view, takes, 'builder')).toEqual(takes[1]);
+  });
+
+  it('values a given commodity as the card it takes out of the hand', () => {
+    const crowded = viewOf(withHand(makeMainPhase(0), 0, { wood: 4, ore: 3, coin: 1 }), 0);
+    expect(scoreOption(crowded, { type: 'give-commodity', commodity: 'coin' }, 'builder')).toBe(
+      scoreOption(crowded, { type: 'give-cards', cards: { coin: 1 } }, 'builder'),
+    );
+    expect(scoreOption(crowded, { type: 'give-commodity', commodity: null }, 'builder')).toBe(0);
+  });
+
+  it('lets its weakest defender change sides', () => {
+    const state = withDefenders(makeCitiesMain(0), [
+      makeDefender(0, 1, { level: 'strong' }),
+      makeDefender(0, 2),
+    ]);
+    const removals: readonly Action[] = [
+      { type: 'remove-defender', vertex: 1 },
+      { type: 'remove-defender', vertex: 2 },
+    ];
+    expect(chooseOptionByValue(viewOf(state, 0), removals, 'cautious')).toEqual(removals[1]);
+    expect(scoreOption(viewOf(state, 0), { type: 'remove-defender', vertex: 9 }, 'cautious')).toBe(
+      0,
+    );
+    const plain = viewOf(makeMainPhase(0), 0);
+    expect(scoreOption(plain, { type: 'remove-defender', vertex: 1 }, 'cautious')).toBe(0);
   });
 });

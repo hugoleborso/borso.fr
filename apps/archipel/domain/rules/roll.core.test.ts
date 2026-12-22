@@ -66,6 +66,6 @@ describe('roll', () => {
   it('on a seven asks every seat over seven cards to discard half first', () => {
     const crowded = withHand(withHand(waitingForRoll(), 1, { wood: 8, ore: 1 }), 2, { wood: 7 });
     const rolled = act(crowded, 0, { type: 'roll' }, { dice: [6, 1] });
-    expect(rolled.pending).toEqual([{ kind: 'discard', seat: 1, count: 4 }]);
+    expect(rolled.pending).toEqual([{ kind: 'discard', seat: 1, count: 4, cause: 'seven' }]);
   });
 });

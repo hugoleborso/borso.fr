@@ -1,6 +1,6 @@
 import type { Action, ActionType } from '@domain/action.types';
 import type { EdgeId, TileId, VertexId } from '@domain/board/board.types';
-import type { ProgressCardPlay } from '@domain/cities/cities.types';
+import { readProgressReach } from './progress-reach.core';
 
 export type BoardAddress =
   | { readonly kind: 'vertex'; readonly vertex: VertexId }
@@ -127,25 +127,6 @@ export function readReach(action: Action): BoardReach {
     case 'give-cards':
     case 'take-cards':
     case 'take-progress-card':
-      return NONE;
-  }
-}
-
-function readProgressReach(card: ProgressCardPlay): BoardReach {
-  switch (card.kind) {
-    case 'free-city-wall':
-    case 'cheaper-city':
-      return atVertex('play-progress-card', card.vertex);
-    case 'place-merchant':
-    case 'blocker-sweep':
-      return {
-        kind: 'spot',
-        type: 'play-progress-card',
-        address: { kind: 'tile', tile: card.tile },
-      };
-    case 'remove-road':
-      return atEdge('play-progress-card', card.edge);
-    default:
       return NONE;
   }
 }

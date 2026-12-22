@@ -1,5 +1,14 @@
-import type { HandCard, Port, PortTrade, Resource } from '../board/board.types';
-import type { ImprovementTrack } from '../cities/cities.types';
+import {
+  type HandCard,
+  type Port,
+  type PortTrade,
+  RESOURCES,
+  type Resource,
+  type Tile,
+} from '../board/board.types';
+import { requireTile } from '../board/board-graph.core';
+import { readTerrain } from '../board/coast.core';
+import type { ImprovementTrack, Merchant } from '../cities/cities.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { Building } from '../game-state.types';
 
@@ -8,17 +17,20 @@ export const GENERIC_PORT_RATE = 3;
 export const RESOURCE_PORT_RATE = 2;
 export const TRADE_HOUSE_LEVEL = 3;
 export const TRADE_HOUSE_COMMODITY_RATE = 2;
+export const CHEAP_TRADE_RATE = 2;
 
 export type TradeRates = Readonly<Record<HandCard, number>>;
 
 export interface RateSource {
-  readonly board: { readonly ports: readonly Port[] };
+  readonly board: { readonly ports: readonly Port[]; readonly tiles: readonly Tile[] };
   readonly buildings: readonly Building[];
   readonly cities: {
     readonly seats: readonly {
       readonly seat: SeatIndex;
       readonly improvements: Readonly<Record<ImprovementTrack, number>>;
+      readonly cheapTradeCard: HandCard | null;
     }[];
+    readonly merchant: Merchant | null;
   } | null;
 }
 
@@ -26,6 +38,18 @@ function computeCommodityRate(state: RateSource, seat: SeatIndex, baseRate: numb
   const tradeLevel =
     state.cities?.seats.find((current) => current.seat === seat)?.improvements.trade ?? 0;
   return tradeLevel >= TRADE_HOUSE_LEVEL ? TRADE_HOUSE_COMMODITY_RATE : baseRate;
+}
+
+function listMerchantResources(state: RateSource, seat: SeatIndex): Resource[] {
+  const merchant = state.cities?.merchant;
+  const terrain =
+    merchant?.seat === seat ? readTerrain(requireTile(state.board, merchant.tile).face) : null;
+  return RESOURCES.filter((resource) => resource === terrain);
+}
+
+function listCheapCards(state: RateSource, seat: SeatIndex): (HandCard | null | undefined)[] {
+  const own = state.cities?.seats.find((current) => current.seat === seat)?.cheapTradeCard;
+  return [own, ...listMerchantResources(state, seat)];
 }
 
 function keyOfPortTrade(trade: PortTrade): Resource | 'generic' {
@@ -42,17 +66,20 @@ export function computeTradeRates(state: RateSource, seat: SeatIndex): TradeRate
   );
   const portKeys = new Set(ports.map((port) => keyOfPortTrade(port.trade)));
   const baseRate = portKeys.has('generic') ? GENERIC_PORT_RATE : BANK_RATE;
-  const rateOf = (resource: Resource): number =>
-    portKeys.has(resource) ? RESOURCE_PORT_RATE : baseRate;
+  const cheap = new Set(listCheapCards(state, seat));
   const commodityRate = computeCommodityRate(state, seat, baseRate);
+  const rateOf = (card: HandCard, rate: number): number =>
+    cheap.has(card) ? CHEAP_TRADE_RATE : rate;
+  const resourceRateOf = (resource: Resource): number =>
+    rateOf(resource, portKeys.has(resource) ? RESOURCE_PORT_RATE : baseRate);
   return {
-    wood: rateOf('wood'),
-    brick: rateOf('brick'),
-    wheat: rateOf('wheat'),
-    wool: rateOf('wool'),
-    ore: rateOf('ore'),
-    paper: commodityRate,
-    cloth: commodityRate,
-    coin: commodityRate,
+    wood: resourceRateOf('wood'),
+    brick: resourceRateOf('brick'),
+    wheat: resourceRateOf('wheat'),
+    wool: resourceRateOf('wool'),
+    ore: resourceRateOf('ore'),
+    paper: rateOf('paper', commodityRate),
+    cloth: rateOf('cloth', commodityRate),
+    coin: rateOf('coin', commodityRate),
   };
 }

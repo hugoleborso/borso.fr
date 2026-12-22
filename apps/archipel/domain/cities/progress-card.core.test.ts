@@ -121,13 +121,13 @@ describe('preparePlayProgressCard', () => {
     ]);
   });
 
-  it('refuses a card the seat does not hold, a card this rule set gives no effect, and outside the seat own main phase', () => {
+  it('refuses a card the seat does not hold, a card that would change nothing, and outside the seat own main phase', () => {
     const holder = makeHolder({ sabotage: 1, 'double-ore': 1 });
     expect(refusalOf(holder, 0, { type: 'play-progress-card', card: { kind: 'free-roads' } })).toBe(
       'card-not-playable',
     );
     expect(refusalOf(holder, 0, { type: 'play-progress-card', card: { kind: 'sabotage' } })).toBe(
-      'card-not-playable',
+      'invalid-choice',
     );
     expect(refusalOf(holder, 1, { type: 'play-progress-card', card: { kind: 'double-ore' } })).toBe(
       'not-your-turn',

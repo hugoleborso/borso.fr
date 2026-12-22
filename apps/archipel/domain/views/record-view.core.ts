@@ -26,12 +26,31 @@ function hideOutcome(
   };
 }
 
+function hideAction(action: ActionRecord['action']): ActionRecord['action'] {
+  switch (action.type) {
+    case 'give-cards':
+    case 'take-cards':
+      return { ...action, cards: {} };
+    case 'give-commodity':
+      return { ...action, commodity: null };
+    case 'take-progress-card':
+    case 'discard-progress-card':
+      return { ...action, card: null };
+    default:
+      return action;
+  }
+}
+
 // @FollowsBlueprint core-view-hiding-what-only-one-reader-may-see
 export function buildRecordView(record: ActionRecord, viewer: Viewer): ActionRecord {
-  if (viewer.kind === 'replay' || record.outcome === null) return record;
+  if (viewer.kind === 'replay') return record;
   // Stryker disable next-line ConditionalExpression: equivalent mutant, a spectator has no seat, so the mutant reads undefined, which matches no actor, victim or drawer exactly like null.
   const reader = viewer.kind === 'seat' ? viewer.seat : null;
-  return { ...record, outcome: hideOutcome(record.outcome, readActorSeat(record), reader) };
+  const actor = readActorSeat(record);
+  const action = reader !== null && reader === actor ? record.action : hideAction(record.action);
+  if (record.outcome === null && action === record.action) return record;
+  const outcome = record.outcome === null ? null : hideOutcome(record.outcome, actor, reader);
+  return { ...record, action, outcome };
 }
 
 export function buildLogView(records: readonly ActionRecord[], viewer: Viewer): ActionRecord[] {

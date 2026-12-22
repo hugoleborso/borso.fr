@@ -14,19 +14,20 @@
     "science-victory-point": "Point de victoire science",
     "forced-exchange": "Échange forcé",
     "take-from-leader": "Prendre au meneur",
-    "place-merchant": "Marchand",
+    "place-merchant": "Comptoir",
     "cheap-trades": "Échanges avantageux",
     "resource-levy": "Prélèvement de ressource",
     "commodity-levy": "Prélèvement de marchandise",
     "blocker-sweep": "Chasse au voleur",
-    "desert-defender": "Déserteur",
+    "desert-defender": "Défenseur qui change de camp",
     "remove-road": "Route retirée",
     "displace-defender": "Défenseur chassé",
     "sabotage": "Sabotage",
-    "spy": "Espion",
+    "spy": "Regard sur les cartes progrès",
     "activate-all-defenders": "Armer tous les défenseurs",
     "collect-gifts": "Cadeaux",
-    "politics-victory-point": "Point de victoire politique"
+    "politics-victory-point": "Point de victoire politique",
+    "die": "Dé {{index}} sur {{value}}"
   },
   "barbarians": {
     "label": "Barbares à {{position}} sur {{length}}, force {{strength}} contre défense {{defense}}"
@@ -42,5 +43,18 @@
   },
   "aqueduct": {
     "title": "Aqueduc, choisis une ressource"
+  },
+  "decision": {
+    "give-commodity": "Donner une marchandise",
+    "choose-progress-reward": "Choisir une pioche progrès",
+    "take-progress-card": "Prendre une carte progrès",
+    "discard-progress-card": "Remettre une carte progrès",
+    "give-cards": "Donner des cartes",
+    "take-cards": "Prendre des cartes"
+  },
+  "commodity": {
+    "paper": "Papier",
+    "cloth": "Tissu",
+    "coin": "Monnaie"
   }
 }

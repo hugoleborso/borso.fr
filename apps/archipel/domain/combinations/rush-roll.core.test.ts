@@ -86,6 +86,49 @@ describe('a rush with the city expansion', () => {
     ]);
   });
 
+  it('rolls the dice a seat chose with a progress card, then forgets them', () => {
+    const live = makeRushWith(['cities']);
+    const holder: GameState = {
+      ...live,
+      cities:
+        live.cities === null
+          ? null
+          : {
+              ...live.cities,
+              seats: live.cities.seats.map((seat) =>
+                seat.seat === 1 ? { ...seat, progressCards: { 'choose-dice': 1 } } : seat,
+              ),
+            },
+    };
+    const chosen = actAt(holder, 1, {
+      type: 'play-progress-card',
+      card: { kind: 'choose-dice', dice: [6, 5] },
+    });
+    const rolled = clockRoll(chosen, { dice: [6, 5], eventDie: 'barbarians' });
+    expect([rolled.diceHistory.at(-1)?.dice, rolled.cities?.chosenDice]).toEqual([[6, 5], null]);
+  });
+
+  it('forgets the cheap trades of a progress card at the next roll', () => {
+    const live = makeRushWith(['cities']);
+    const cheap: GameState = {
+      ...live,
+      cities:
+        live.cities === null
+          ? null
+          : {
+              ...live.cities,
+              seats: live.cities.seats.map((seat) => ({ ...seat, cheapTradeCard: 'wool' })),
+            },
+    };
+    const rolled = clockRoll(cheap, { dice: [6, 5], eventDie: 'barbarians' });
+    expect(rolled.cities?.seats.map((seat) => seat.cheapTradeCard)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
   it('deals progress cards from the seat holding the blocker right, and throws on any other order', () => {
     const scholars = makeScholars();
     const rolled = clockRoll(scholars, makeScienceRoll(2, 0));
@@ -353,9 +396,9 @@ describe('a whole rush game with an expansion', () => {
         expansions: ['sea', 'cities'],
         pointTarget: 13,
         mapLayout: 'generated',
-        mapSeed: 'combo-5',
+        mapSeed: 'combo-3',
       },
-      seed: 5,
+      seed: 3,
       inspect: checkCombinedState,
     });
     expectWonAndReplayed(game);

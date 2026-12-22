@@ -10,7 +10,7 @@ import {
   projectImprovementTracks,
   projectProgressCards,
   type ProgressCardState,
-  readLevyCard,
+  readPickedCard,
   readProgressAim,
   selectLastEventDie,
   selectSkipDecision,
@@ -35,7 +35,10 @@ const CITIES: CitiesPublicState = {
   barbarianPosition: 3,
   barbarianAttacks: 0,
   seats: [
-    { ...makeCitySeat(0, 2), improvements: { science: 1, trade: 4, politics: 0 } },
+    {
+      ...makeCitySeat(0, 2),
+      improvements: { science: 1, trade: 4, politics: 0 },
+    },
     makeCitySeat(1, 1),
     makeCitySeat(2, 0),
     makeCitySeat(3, 0),
@@ -47,6 +50,7 @@ const CITIES: CitiesPublicState = {
     { track: 'science', vertex: 9, seat: 1 },
   ],
   merchant: null,
+  chosenDice: null,
   barbarianStrength: 5,
 };
 
@@ -54,6 +58,7 @@ const OWN_HAND: OwnHand = {
   hand: {},
   developmentCards: {},
   developmentCardsBoughtThisTurn: {},
+  peek: null,
   progressCards: null,
 };
 
@@ -65,7 +70,10 @@ const LEVY_WOOD: ProgressCardPlay = { kind: 'resource-levy', resource: 'wood' };
 const LEVY_ORE: ProgressCardPlay = { kind: 'resource-levy', resource: 'ore' };
 const SWEEP: ProgressCardPlay = { kind: 'blocker-sweep', tile: 3 };
 const DOUBLE_WHEAT: ProgressCardPlay = { kind: 'double-wheat' };
-const play = (card: ProgressCardPlay): Action => ({ type: 'play-progress-card', card });
+const play = (card: ProgressCardPlay): Action => ({
+  type: 'play-progress-card',
+  card,
+});
 
 function makeCard(change: Partial<ProgressCardState>): ProgressCardState {
   return {
@@ -91,7 +99,14 @@ describe('projectImprovementTracks', () => {
         improve,
         hasMetropolis: false,
       },
-      { track: 'trade', level: 4, top: 5, commodity: 'cloth', improve: null, hasMetropolis: true },
+      {
+        track: 'trade',
+        level: 4,
+        top: 5,
+        commodity: 'cloth',
+        improve: null,
+        hasMetropolis: true,
+      },
       {
         track: 'politics',
         level: 0,
@@ -139,7 +154,9 @@ describe('selectLastEventDie', () => {
     expect(selectLastEventDie(withCities({ diceHistory: [] }))).toBeNull();
     expect(
       selectLastEventDie(
-        withCities({ diceHistory: [{ revision: 1, dice: [1, 2], eventDie: null, roller: 0 }] }),
+        withCities({
+          diceHistory: [{ revision: 1, dice: [1, 2], eventDie: null, roller: 0 }],
+        }),
       ),
     ).toBeNull();
   });
@@ -148,7 +165,10 @@ describe('selectLastEventDie', () => {
 describe('projectProgressCards', () => {
   it('lists the held cards in track order with their legal plays', () => {
     const view = withCities({
-      ownHand: { ...OWN_HAND, progressCards: { 'blocker-sweep': 1, 'double-wheat': 2 } },
+      ownHand: {
+        ...OWN_HAND,
+        progressCards: { 'blocker-sweep': 1, 'double-wheat': 2 },
+      },
       legalActions: [play(SWEEP), { type: 'end-turn' }],
     });
     expect(projectProgressCards(view)).toStrictEqual([
@@ -172,6 +192,32 @@ describe('readProgressAim', () => {
     expect(readProgressAim([DOUBLE_WHEAT])).toBe('direct');
     expect(readProgressAim([])).toBe('direct');
   });
+
+  it('aims every card that needs a choice at the picker or the board that makes it', () => {
+    const aims = (
+      [
+        [{ kind: 'cheap-trades', card: 'coin' }, 'card'],
+        [{ kind: 'cheaper-city', vertex: 1 }, 'board'],
+        [{ kind: 'place-merchant', tile: 5 }, 'board'],
+        [{ kind: 'remove-road', edge: 2 }, 'board'],
+        [{ kind: 'swap-number-tokens', tiles: [5, 6] }, 'board'],
+        [{ kind: 'free-promotions', defenders: [1] }, 'board'],
+        [{ kind: 'displace-defender', defender: 3 }, 'board'],
+        [{ kind: 'choose-dice', dice: [2, 3] }, 'dice'],
+        [{ kind: 'cheaper-improvement', track: 'trade' }, 'track'],
+        [{ kind: 'take-from-leader', victim: 1 }, 'seat'],
+        [{ kind: 'desert-defender', victim: 1 }, 'seat'],
+        [{ kind: 'spy', victim: 1 }, 'seat'],
+        [{ kind: 'double-ore' }, 'direct'],
+        [{ kind: 'free-roads' }, 'direct'],
+        [{ kind: 'forced-exchange' }, 'direct'],
+        [{ kind: 'sabotage' }, 'direct'],
+        [{ kind: 'activate-all-defenders' }, 'direct'],
+        [{ kind: 'collect-gifts' }, 'direct'],
+      ] as const
+    ).map(([card, aim]) => [readProgressAim([card]), aim]);
+    for (const [found, expected] of aims) expect(found).toBe(expected);
+  });
 });
 
 describe('decideProgressChoice', () => {
@@ -186,11 +232,29 @@ describe('decideProgressChoice', () => {
       aimed: null,
       play: LEVY_ORE,
     });
-    expect(decideProgressChoice(makeCard({}), null)).toStrictEqual({ aimed: null, play: null });
+    expect(decideProgressChoice(makeCard({}), null)).toStrictEqual({
+      aimed: null,
+      play: null,
+    });
+  });
+
+  it('plays a dice, track or seat card once its choice is picked', () => {
+    const dice = { kind: 'choose-dice', dice: [4, 4] } as const;
+    const track = { kind: 'cheaper-improvement', track: 'politics' } as const;
+    const victim = { kind: 'spy', victim: 2 } as const;
+    expect(
+      [dice, track, victim].map(
+        (picked) =>
+          decideProgressChoice(makeCard({ kind: picked.kind, plays: [picked] }), picked).play,
+      ),
+    ).toStrictEqual([dice, track, victim]);
   });
 
   it('chooses nothing without a card or a legal play', () => {
-    expect(decideProgressChoice(null, null)).toStrictEqual({ aimed: null, play: null });
+    expect(decideProgressChoice(null, null)).toStrictEqual({
+      aimed: null,
+      play: null,
+    });
     expect(decideProgressChoice(makeCard({ plays: [] }), LEVY_ORE)).toStrictEqual({
       aimed: null,
       play: null,
@@ -198,11 +262,12 @@ describe('decideProgressChoice', () => {
   });
 });
 
-describe('readLevyCard', () => {
+describe('readPickedCard', () => {
   it('reads the card a levy takes, and nothing for another card', () => {
-    expect(readLevyCard(LEVY_WOOD)).toBe('wood');
-    expect(readLevyCard({ kind: 'commodity-levy', commodity: 'cloth' })).toBe('cloth');
-    expect(readLevyCard(DOUBLE_WHEAT)).toBeNull();
+    expect(readPickedCard(LEVY_WOOD)).toBe('wood');
+    expect(readPickedCard({ kind: 'commodity-levy', commodity: 'cloth' })).toBe('cloth');
+    expect(readPickedCard(DOUBLE_WHEAT)).toBeNull();
+    expect(readPickedCard({ kind: 'cheap-trades', card: 'paper' })).toBe('paper');
   });
 });
 

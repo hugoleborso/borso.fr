@@ -11,6 +11,7 @@ import type { SeatIndex } from '@domain/game-settings.types';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import type { RollHarvest } from './game-cache.core';
 import type { RefusedSpot } from './refused-spot.core';
+import { describeProgressRecord, type ProgressSentence } from './progress-log.core';
 
 export type LogPart =
   | { readonly kind: 'icon'; readonly concept: IconConcept }
@@ -64,7 +65,7 @@ export type LogSentence =
   | 'choose-pillaged-city'
   | 'relocate-defender'
   | 'choose-aqueduct-resource'
-  | 'play-progress-card'
+  | ProgressSentence
   | 'vote-done'
   | 'rush-rolled'
   | 'other';
@@ -94,7 +95,7 @@ export function readActorSeat(record: ActionRecord): SeatIndex | null {
 
 const icon = (concept: IconConcept): LogPart => ({ kind: 'icon', concept });
 
-interface Described {
+export interface Described {
   readonly sentence: LogSentence;
   readonly parts: readonly LogPart[];
   readonly filter: LogEntry['filter'];
@@ -219,11 +220,15 @@ function describeRecord(record: ActionRecord): Described {
         filter: null,
       };
     case 'play-progress-card':
-      return {
-        sentence: action.type,
-        parts: [icon(`progress-card.${action.card.kind}`)],
-        filter: null,
-      };
+    case 'give-commodity':
+    case 'give-cards':
+    case 'take-cards':
+    case 'take-progress-card':
+    case 'discard-progress-card':
+    case 'choose-progress-reward':
+    case 'remove-defender':
+    case 'place-deserted-defender':
+      return describeProgressRecord(action);
     case 'move-ship':
     case 'activate-defender':
     case 'move-defender':
@@ -238,8 +243,6 @@ function describeRecord(record: ActionRecord): Described {
     case 'build-window-closed':
     case 'offer-expired':
       return describeOther([icon('marker.clock')]);
-    default:
-      return describeOther([icon(`action.${action.type}`)]);
   }
 }
 

@@ -22,7 +22,7 @@ export const DEFENDER_COSTS = {
 export const DEFENDERS_PER_LEVEL = 2;
 export const MIGHTY_POLITICS_LEVEL = 3;
 
-function countDefenders(state: GameState, seat: SeatIndex, level: DefenderLevel): number {
+export function countDefenders(state: GameState, seat: SeatIndex, level: DefenderLevel): number {
   return requireCities(state).defenders.filter(
     (defender) => defender.seat === seat && defender.level === level,
   ).length;
@@ -95,7 +95,12 @@ function readNextLevel(level: DefenderLevel): DefenderLevel {
   return requireAt(DEFENDER_LEVELS, DEFENDER_LEVELS.indexOf(level) + 1);
 }
 
-function refusePromote(state: GameState, seat: SeatIndex, vertex: VertexId): Refusal | null {
+export function refusePromote(
+  state: GameState,
+  seat: SeatIndex,
+  vertex: VertexId,
+  cost: HandCardCounts = DEFENDER_COSTS.promote,
+): Refusal | null {
   const defender = findOwnDefender(state, seat, vertex);
   if (defender === null) return 'not-your-piece';
   if (defender.level === 'mighty') return 'defender-level-maxed';
@@ -104,13 +109,15 @@ function refusePromote(state: GameState, seat: SeatIndex, vertex: VertexId): Ref
     return 'defender-not-allowed';
   }
   if (countDefenders(state, seat, next) === DEFENDERS_PER_LEVEL) return 'no-pieces-left';
-  return refuseCost(state, seat, DEFENDER_COSTS.promote);
+  return refuseCost(state, seat, cost);
+}
+
+export function promote(state: GameState, vertex: VertexId): GameState {
+  return updateDefender(state, vertex, (current) => ({ level: readNextLevel(current.level) }));
 }
 
 export function preparePromoteDefender(state: GameState, seat: SeatIndex, vertex: VertexId): Play {
   return decidePlay(refuseBuildingTurn(state, seat) ?? refusePromote(state, seat, vertex), () =>
-    updateDefender(moveCardsToBank(state, seat, DEFENDER_COSTS.promote), vertex, (current) => ({
-      level: readNextLevel(current.level),
-    })),
+    promote(moveCardsToBank(state, seat, DEFENDER_COSTS.promote), vertex),
   );
 }

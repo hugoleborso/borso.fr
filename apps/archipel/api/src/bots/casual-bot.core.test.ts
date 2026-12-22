@@ -117,6 +117,17 @@ describe('chooseCasualMove', () => {
     });
   });
 
+  it('fixes the dice before rolling when a total harvests its buildings twice', () => {
+    const view = viewOf(rollPhase(withBuilding(makeMainPhase(0), 0, 30, 'city'), 0), 0);
+    const chosen: Action = {
+      type: 'play-progress-card',
+      card: { kind: 'choose-dice', dice: [3, 3] },
+    };
+    expect(
+      chooseCasualMove({ ...view, legalActions: [{ type: 'roll' }, chosen] }, 'merchant', NO_NOISE),
+    ).toEqual(chosen);
+  });
+
   it('plays a knight before rolling when it takes the largest army', () => {
     const holding = changeSeat(withDevelopmentCards(makeMainPhase(0), 0, { knight: 1 }), 0, {
       playedKnights: 2,

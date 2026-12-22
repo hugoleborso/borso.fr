@@ -77,6 +77,7 @@ export function GameSheets(props: GameSheetsProps) {
       {isProgressOpen ? (
         <ProgressCardSheet
           cards={props.progressCards}
+          seatOf={props.seatOf}
           onPlay={props.onPlayProgress}
           onAim={props.onAimProgress}
           onDismiss={close}

@@ -127,3 +127,11 @@ export function dropCitiesDecision(
     pending: state.pending.filter((decision) => decision.kind !== kind || decision.seat !== seat),
   };
 }
+
+export function forgetCheapTrades(state: GameState): GameState {
+  return state.cities === null
+    ? state
+    : updateCities(state, (cities) => ({
+        seats: cities.seats.map((current) => ({ ...current, cheapTradeCard: null })),
+      }));
+}

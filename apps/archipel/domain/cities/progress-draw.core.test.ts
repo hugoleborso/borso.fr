@@ -88,9 +88,14 @@ describe('drawProgressCards', () => {
     ]);
     expect(drawn.cities?.seats.map((seat) => seat.progressVictoryPoints)).toEqual([1, 0, 0, 0]);
     expect(drawn.cities?.progressDecks.science).toEqual({
-      'double-wheat': 2,
-      'double-ore': 2,
+      'choose-dice': 2,
+      'swap-number-tokens': 2,
+      'cheaper-improvement': 2,
       'free-city-wall': 1,
+      'double-wheat': 2,
+      'cheaper-city': 2,
+      'double-ore': 2,
+      'free-promotions': 2,
     });
   });
 

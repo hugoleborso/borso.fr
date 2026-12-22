@@ -52,7 +52,7 @@ describe('settleVictory', () => {
           expiresAt: null,
         },
       ],
-      pending: [{ kind: 'discard' as const, seat: 1, count: 4 }],
+      pending: [{ kind: 'discard' as const, seat: 1, count: 4, cause: 'seven' as const }],
       deadlines: [{ kind: 'turn-timer' as const, seat: 0, at: 'later' }],
     };
     const settled = settleVictory(crowded);

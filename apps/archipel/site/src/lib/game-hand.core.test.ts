@@ -32,6 +32,7 @@ const OWN_HAND: OwnHand = {
   hand: {},
   developmentCards: {},
   developmentCardsBoughtThisTurn: {},
+  peek: null,
   progressCards: null,
 };
 const STARTED = { give: { wood: 1 }, receive: {} };
@@ -43,6 +44,7 @@ const CITIES: CitiesPublicState = {
   cityWalls: [],
   metropolises: [],
   merchant: null,
+  chosenDice: null,
   barbarianStrength: 0,
 };
 const SEA: SeaPublicState = { ships: [], pirate: null, islandBonuses: [] };
@@ -233,7 +235,7 @@ describe('selectShownTypes', () => {
       phase: 'awaiting-decisions',
       setup: null,
       pending: [
-        { kind: 'discard', seat: 0, count: 4 },
+        { kind: 'discard', seat: 0, count: 4, cause: 'seven' },
         { kind: 'choose-pillaged-city', seat: 0, cities: [3] },
       ],
     });

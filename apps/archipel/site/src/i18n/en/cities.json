@@ -14,19 +14,20 @@
     "science-victory-point": "Science victory point",
     "forced-exchange": "Forced exchange",
     "take-from-leader": "Take from the leader",
-    "place-merchant": "Merchant",
+    "place-merchant": "Trading post",
     "cheap-trades": "Cheap trades",
     "resource-levy": "Resource levy",
     "commodity-levy": "Commodity levy",
     "blocker-sweep": "Robber sweep",
-    "desert-defender": "Deserter",
+    "desert-defender": "Defender changes sides",
     "remove-road": "Road removal",
     "displace-defender": "Defender displacement",
     "sabotage": "Sabotage",
-    "spy": "Spy",
+    "spy": "Look at progress cards",
     "activate-all-defenders": "Arm every defender",
     "collect-gifts": "Gifts",
-    "politics-victory-point": "Politics victory point"
+    "politics-victory-point": "Politics victory point",
+    "die": "Die {{index}} shows {{value}}"
   },
   "barbarians": {
     "label": "Barbarians at {{position}} of {{length}}, strength {{strength}} against defense {{defense}}"
@@ -42,5 +43,18 @@
   },
   "aqueduct": {
     "title": "Aqueduct, pick a resource"
+  },
+  "decision": {
+    "give-commodity": "Give a commodity",
+    "choose-progress-reward": "Pick a progress deck",
+    "take-progress-card": "Take a progress card",
+    "discard-progress-card": "Put back a progress card",
+    "give-cards": "Give cards",
+    "take-cards": "Take cards"
+  },
+  "commodity": {
+    "paper": "Paper",
+    "cloth": "Cloth",
+    "coin": "Coin"
   }
 }

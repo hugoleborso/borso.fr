@@ -232,9 +232,9 @@ describe('a whole classic game with the sea and city expansions', () => {
         expansions: ['sea', 'cities'],
         pointTarget: CITIES_POINT_TARGET,
         mapLayout: 'generated',
-        mapSeed: 'combo-7',
+        mapSeed: 'combo-14',
       },
-      seed: 7,
+      seed: 14,
       inspect: checkCombinedState,
     });
     const winner = game.final.winner ?? -1;

@@ -260,7 +260,7 @@ describe('a seven in a rush', () => {
     const firstDiscard = actAt(seven, 2, { type: 'discard', cards: { ore: 4 } }, secondsLater(31));
     expect([firstDiscard.phase, firstDiscard.pending]).toEqual([
       'rush-paused',
-      [{ kind: 'discard', seat: 1, count: 4 }],
+      [{ kind: 'discard', seat: 1, count: 4, cause: 'seven' }],
     ]);
     expect(refusalAt(withHand(firstDiscard, 0, ROAD_COST), 0, KNIGHT)).toBe('wrong-phase');
     const discarded = actAt(

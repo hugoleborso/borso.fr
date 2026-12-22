@@ -1,9 +1,10 @@
 import type { Refusal } from '../action.types';
-import type { EdgeId, VertexId } from '../board/board.types';
+import type { EdgeId, HandCardCounts, VertexId } from '../board/board.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState, SeatState } from '../game-state.types';
 import { settleLongestRoad } from './award.core';
-import { canAfford, payFor } from './build-cost.core';
+import { BUILD_COSTS, canAfford, moveCardsToBank, payFor } from './build-cost.core';
+import { hasCards } from './hand.core';
 import { findBuilding, refuseBuildingTurn, requireSeat, updateSeat } from './game-access.core';
 import {
   isEdgeOnNetwork,
@@ -71,28 +72,42 @@ export function prepareRoad(state: GameState, seat: SeatIndex, edge: EdgeId): Pl
   });
 }
 
-function refuseCity(state: GameState, seat: SeatIndex, vertex: VertexId): Refusal | null {
+export function refuseCity(
+  state: GameState,
+  seat: SeatIndex,
+  vertex: VertexId,
+  cost: HandCardCounts = BUILD_COSTS.city,
+): Refusal | null {
   const building = findBuilding(state, vertex);
   if (building === null) return 'spot-not-legal';
   if (building.seat !== seat) return 'not-your-piece';
   if (building.kind === 'city') return 'spot-taken';
   if (requireSeat(state, seat).supply.cities === 0) return 'no-pieces-left';
-  return canAfford(state, seat, 'city') ? null : 'insufficient-resources';
+  return hasCards(requireSeat(state, seat).hand, cost) ? null : 'insufficient-resources';
+}
+
+export function upgradeToCity(
+  state: GameState,
+  seat: SeatIndex,
+  vertex: VertexId,
+  cost: HandCardCounts = BUILD_COSTS.city,
+): GameState {
+  const paid = moveCardsToBank(state, seat, cost);
+  const supply = requireSeat(state, seat).supply;
+  const placed = changeSupply(paid, seat, {
+    cities: supply.cities - 1,
+    settlements: supply.settlements + 1,
+  });
+  return {
+    ...placed,
+    buildings: placed.buildings.map((building) =>
+      building.vertex === vertex ? { ...building, kind: 'city' } : building,
+    ),
+  };
 }
 
 export function prepareCity(state: GameState, seat: SeatIndex, vertex: VertexId): Play {
-  return decidePlay(refuseBuildingTurn(state, seat) ?? refuseCity(state, seat, vertex), () => {
-    const paid = payFor(state, seat, 'city');
-    const supply = requireSeat(state, seat).supply;
-    const placed = changeSupply(paid, seat, {
-      cities: supply.cities - 1,
-      settlements: supply.settlements + 1,
-    });
-    return {
-      ...placed,
-      buildings: placed.buildings.map((building) =>
-        building.vertex === vertex ? { ...building, kind: 'city' } : building,
-      ),
-    };
-  });
+  return decidePlay(refuseBuildingTurn(state, seat) ?? refuseCity(state, seat, vertex), () =>
+    upgradeToCity(state, seat, vertex),
+  );
 }

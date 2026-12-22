@@ -32,12 +32,28 @@ export function readImprovement(
   return readCitiesSeat(state, seat).improvements[track];
 }
 
-function refuseImprove(state: GameState, seat: SeatIndex, track: ImprovementTrack): Refusal | null {
+function readImprovementCost(
+  state: GameState,
+  seat: SeatIndex,
+  track: ImprovementTrack,
+  discount: number,
+): number {
+  return readImprovement(state, seat, track) + 1 - discount;
+}
+
+export function refuseImprovement(
+  state: GameState,
+  seat: SeatIndex,
+  track: ImprovementTrack,
+  discount = 0,
+): Refusal | null {
   const level = readImprovement(state, seat, track);
   if (level === TOP_IMPROVEMENT_LEVEL) return 'improvement-maxed';
   if (listCitiesOf(state, seat).length === 0) return 'city-required';
   const held = readCount(requireSeat(state, seat).hand, TRACK_COMMODITIES[track]);
-  return held > level ? null : 'insufficient-resources';
+  return held >= readImprovementCost(state, seat, track, discount)
+    ? null
+    : 'insufficient-resources';
 }
 
 function settleMetropolis(state: GameState, seat: SeatIndex, track: ImprovementTrack): GameState {
@@ -64,12 +80,22 @@ export function prepareImproveCity(
   seat: SeatIndex,
   track: ImprovementTrack,
 ): Play {
-  return decidePlay(refuseBuildingTurn(state, seat) ?? refuseImprove(state, seat, track), () => {
-    const level = readImprovement(state, seat, track);
-    const paid = moveCardsToBank(state, seat, { [TRACK_COMMODITIES[track]]: level + 1 });
-    const improved = updateCitiesSeat(paid, seat, (current) => ({
-      improvements: { ...current.improvements, [track]: level + 1 },
-    }));
-    return settleMetropolis(improved, seat, track);
-  });
+  return decidePlay(refuseBuildingTurn(state, seat) ?? refuseImprovement(state, seat, track), () =>
+    improve(state, seat, track),
+  );
+}
+
+export function improve(
+  state: GameState,
+  seat: SeatIndex,
+  track: ImprovementTrack,
+  discount = 0,
+): GameState {
+  const level = readImprovement(state, seat, track);
+  const cost = readImprovementCost(state, seat, track, discount);
+  const paid = moveCardsToBank(state, seat, { [TRACK_COMMODITIES[track]]: cost });
+  const improved = updateCitiesSeat(paid, seat, (current) => ({
+    improvements: { ...current.improvements, [track]: level + 1 },
+  }));
+  return settleMetropolis(improved, seat, track);
 }

@@ -1,8 +1,7 @@
 import type { Action, ActionType } from '@domain/action.types';
-import { makeCitiesMain, withCitiesSeat } from '@domain/cities/cities-fixture.test-utils';
+import { makeCitiesMain } from '@domain/cities/cities-fixture.test-utils';
 import type { ProgressCardPlay } from '@domain/cities/cities.types';
 import type { GameState, PendingDecision } from '@domain/game-state.types';
-import { prepareAction } from '@domain/reduce.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { readReach } from '@site/lib/board/board-targets.core';
@@ -27,6 +26,12 @@ import {
   selectStealDecision,
 } from '@site/lib/game-screen.core';
 import { selectResourceDecision } from '@site/lib/resource-decision.core';
+import {
+  type CardsDecisionKind,
+  type ChoiceDecisionKind,
+  selectCardsDecision,
+  selectChoiceDecision,
+} from '@site/lib/progress-decision.core';
 import { selectRushCorner } from '@site/lib/rush-screen.core';
 import {
   composeAnswer,
@@ -43,11 +48,6 @@ type ProgressPlayKind = ProgressCardPlay['kind'];
 type ActionOf<Type extends string> = Extract<Action, { readonly type: Type }>;
 type DecisionOf<Kind extends DecisionKind> = Extract<PendingDecision, { readonly kind: Kind }>;
 type PlayOf<Kind extends ProgressPlayKind> = Extract<ProgressCardPlay, { readonly kind: Kind }>;
-
-interface RefusedByDomain {
-  readonly kind: 'refused-by-domain';
-  readonly refusal: 'nothing-to-decide' | 'card-not-playable';
-}
 
 interface DecisionControl {
   readonly kind: 'control';
@@ -67,14 +67,6 @@ interface ActionControl<Type extends ActionType> {
 
 const SEAT = 0;
 const CITIES_STATE: GameState = makeCitiesMain(SEAT);
-const NEVER_RAISED: RefusedByDomain = {
-  kind: 'refused-by-domain',
-  refusal: 'nothing-to-decide',
-};
-const UNPLAYABLE: RefusedByDomain = {
-  kind: 'refused-by-domain',
-  refusal: 'card-not-playable',
-};
 const PROGRESS_SHEET: ProgressControl = {
   kind: 'control',
   control: 'ProgressCardSheet',
@@ -111,6 +103,7 @@ function sendsProgressPlay(play: ProgressCardPlay): Action | null {
       hand: {},
       developmentCards: {},
       developmentCardsBoughtThisTurn: {},
+      peek: null,
       progressCards: { [play.kind]: 1 },
     },
   });
@@ -122,7 +115,7 @@ function sendsProgressPlay(play: ProgressCardPlay): Action | null {
 }
 
 const DECISION_SAMPLES: { readonly [Kind in DecisionKind]: DecisionOf<Kind> } = {
-  discard: { kind: 'discard', seat: SEAT, count: 1 },
+  discard: { kind: 'discard', seat: SEAT, count: 1, cause: 'seven' },
   'move-blocker': { kind: 'move-blocker', seat: SEAT, blockers: ['blocker'] },
   steal: { kind: 'steal', seat: SEAT, victims: [1] },
   'choose-gold': { kind: 'choose-gold', seat: SEAT, count: 1 },
@@ -179,7 +172,15 @@ const ANSWER_SAMPLES: { readonly [Kind in DecisionKind]: ActionOf<Kind> } = {
   'place-deserted-defender': { type: 'place-deserted-defender', vertex: 0 },
 };
 
-const DECISION_CONTROLS: Readonly<Record<DecisionKind, DecisionControl | RefusedByDomain>> = {
+function showsChoice(kind: ChoiceDecisionKind): (view: SeatView) => boolean {
+  return (view) => selectChoiceDecision(view)?.kind === kind;
+}
+
+function showsCards(kind: CardsDecisionKind): (view: SeatView) => boolean {
+  return (view) => selectCardsDecision(view)?.kind === kind;
+}
+
+const DECISION_CONTROLS: Readonly<Record<DecisionKind, DecisionControl>> = {
   discard: {
     kind: 'control',
     control: 'DiscardSheet',
@@ -217,14 +218,38 @@ const DECISION_CONTROLS: Readonly<Record<DecisionKind, DecisionControl | Refused
       showsOnBoard('relocate-defender')(view) &&
       selectSkipDecision(offering(view, { type: 'relocate-defender', to: null })) !== null,
   },
-  'discard-progress-card': NEVER_RAISED,
-  'choose-progress-reward': NEVER_RAISED,
-  'give-commodity': NEVER_RAISED,
-  'give-cards': NEVER_RAISED,
-  'take-cards': NEVER_RAISED,
-  'take-progress-card': NEVER_RAISED,
-  'remove-defender': NEVER_RAISED,
-  'place-deserted-defender': NEVER_RAISED,
+  'discard-progress-card': {
+    kind: 'control',
+    control: 'ChoiceSheet',
+    shows: showsChoice('discard-progress-card'),
+  },
+  'choose-progress-reward': {
+    kind: 'control',
+    control: 'ChoiceSheet',
+    shows: showsChoice('choose-progress-reward'),
+  },
+  'give-commodity': {
+    kind: 'control',
+    control: 'ChoiceSheet',
+    shows: showsChoice('give-commodity'),
+  },
+  'take-progress-card': {
+    kind: 'control',
+    control: 'ChoiceSheet',
+    shows: showsChoice('take-progress-card'),
+  },
+  'give-cards': { kind: 'control', control: 'DiscardSheet', shows: showsCards('give-cards') },
+  'take-cards': { kind: 'control', control: 'DiscardSheet', shows: showsCards('take-cards') },
+  'remove-defender': {
+    kind: 'control',
+    control: 'Board',
+    shows: showsOnBoard('remove-defender'),
+  },
+  'place-deserted-defender': {
+    kind: 'control',
+    control: 'Board',
+    shows: showsOnBoard('place-deserted-defender'),
+  },
 };
 
 const RUSH_LIVE: Partial<SeatView> = {
@@ -390,53 +415,34 @@ const PROGRESS_SAMPLES: { readonly [Kind in ProgressPlayKind]: PlayOf<Kind> } = 
   'collect-gifts': { kind: 'collect-gifts' },
 };
 
-const PROGRESS_CONTROLS: Readonly<Record<ProgressPlayKind, ProgressControl | RefusedByDomain>> = {
+const PROGRESS_CONTROLS: Readonly<Record<ProgressPlayKind, ProgressControl>> = {
+  'choose-dice': PROGRESS_SHEET,
+  'swap-number-tokens': PROGRESS_SHEET,
+  'cheaper-improvement': PROGRESS_SHEET,
   'free-city-wall': PROGRESS_SHEET,
   'double-wheat': PROGRESS_SHEET,
+  'cheaper-city': PROGRESS_SHEET,
   'double-ore': PROGRESS_SHEET,
   'free-roads': PROGRESS_SHEET,
+  'free-promotions': PROGRESS_SHEET,
+  'forced-exchange': PROGRESS_SHEET,
+  'take-from-leader': PROGRESS_SHEET,
+  'place-merchant': PROGRESS_SHEET,
+  'cheap-trades': PROGRESS_SHEET,
   'resource-levy': PROGRESS_SHEET,
   'commodity-levy': PROGRESS_SHEET,
   'blocker-sweep': PROGRESS_SHEET,
+  'desert-defender': PROGRESS_SHEET,
+  'remove-road': PROGRESS_SHEET,
+  'displace-defender': PROGRESS_SHEET,
+  sabotage: PROGRESS_SHEET,
+  spy: PROGRESS_SHEET,
   'activate-all-defenders': PROGRESS_SHEET,
-  'choose-dice': UNPLAYABLE,
-  'swap-number-tokens': UNPLAYABLE,
-  'cheaper-improvement': UNPLAYABLE,
-  'cheaper-city': UNPLAYABLE,
-  'free-promotions': UNPLAYABLE,
-  'forced-exchange': UNPLAYABLE,
-  'take-from-leader': UNPLAYABLE,
-  'place-merchant': UNPLAYABLE,
-  'cheap-trades': UNPLAYABLE,
-  'desert-defender': UNPLAYABLE,
-  'remove-road': UNPLAYABLE,
-  'displace-defender': UNPLAYABLE,
-  sabotage: UNPLAYABLE,
-  spy: UNPLAYABLE,
-  'collect-gifts': UNPLAYABLE,
+  'collect-gifts': PROGRESS_SHEET,
 };
-
-function requireControl<Control extends { readonly kind: 'control' }>(
-  entry: Control | RefusedByDomain,
-): Control {
-  if (entry.kind === 'refused-by-domain') throw new Error('the domain refuses this one');
-  return entry;
-}
-
-function requireRefusal(entry: { readonly kind: 'control' } | RefusedByDomain): RefusedByDomain {
-  if (entry.kind === 'control') throw new Error('a control answers this one');
-  return entry;
-}
 
 function keysOf<Key extends string>(table: Readonly<Record<Key, unknown>>): Key[] {
   return Object.keys(table).filter((key): key is Key => Object.hasOwn(table, key));
-}
-
-function listWhere<Key extends string>(
-  table: Readonly<Record<Key, { readonly kind: string }>>,
-  kind: 'control' | 'refused-by-domain',
-): Key[] {
-  return keysOf(table).filter((key) => table[key].kind === kind);
 }
 
 // eslint-disable-next-line typescript/no-unnecessary-type-parameters -- Type ties the two lookups below to one action type, which a plain TurnActionType parameter loses.
@@ -445,61 +451,27 @@ function sendSample<Type extends TurnActionType>(type: Type): Action | null {
   return control.sends(TURN_ACTION_SAMPLES[type]);
 }
 
-function waitingOn(decision: PendingDecision): GameState {
-  return { ...CITIES_STATE, phase: 'awaiting-decisions', pending: [decision] };
-}
-
 // @FollowsBlueprint test-exhaustive-domain
 describe('the controls of a human seat', () => {
-  it.each(listWhere(DECISION_CONTROLS, 'control'))(
-    'shows a control for the "%s" decision',
-    (kind) => {
-      const control = requireControl(DECISION_CONTROLS[kind]);
-      const waiting = citiesView({
-        phase: 'awaiting-decisions',
-        pending: [DECISION_SAMPLES[kind]],
-      });
-      expect(control.shows(offering(waiting, ANSWER_SAMPLES[kind]))).toBe(true);
-    },
-  );
-
-  it.each(listWhere(DECISION_CONTROLS, 'refused-by-domain'))(
-    'needs no control for the "%s" decision, whose answer the domain refuses even while it waits',
-    (kind) => {
-      const { refusal } = requireRefusal(DECISION_CONTROLS[kind]);
-      const play = prepareAction(waitingOn(DECISION_SAMPLES[kind]), SEAT, ANSWER_SAMPLES[kind]);
-      expect(play.refusal).toBe(refusal);
-    },
-  );
+  it.each(keysOf(DECISION_CONTROLS))('shows a control for the "%s" decision', (kind) => {
+    const control = DECISION_CONTROLS[kind];
+    const waiting = citiesView({
+      phase: 'awaiting-decisions',
+      pending: [DECISION_SAMPLES[kind]],
+    });
+    expect(control.shows(offering(waiting, ANSWER_SAMPLES[kind]))).toBe(true);
+  });
 
   it.each(keysOf(TURN_ACTION_CONTROLS))('sends the "%s" action from a control', (type) => {
     expect(sendSample(type)).toEqual(TURN_ACTION_SAMPLES[type]);
   });
 
-  it.each(listWhere(PROGRESS_CONTROLS, 'control'))(
-    'plays the "%s" progress card from its sheet',
-    (kind) => {
-      requireControl(PROGRESS_CONTROLS[kind]);
-      const play = PROGRESS_SAMPLES[kind];
-      expect(sendsProgressPlay(play)).toEqual({
-        type: 'play-progress-card',
-        card: play,
-      });
-    },
-  );
-
-  it.each(listWhere(PROGRESS_CONTROLS, 'refused-by-domain'))(
-    'needs no control for the "%s" progress card, which the domain refuses to play',
-    (kind) => {
-      const { refusal } = requireRefusal(PROGRESS_CONTROLS[kind]);
-      const holding = withCitiesSeat(CITIES_STATE, SEAT, {
-        progressCards: { [kind]: 1 },
-      });
-      const action: Action = {
-        type: 'play-progress-card',
-        card: PROGRESS_SAMPLES[kind],
-      };
-      expect(prepareAction(holding, SEAT, action).refusal).toBe(refusal);
-    },
-  );
+  it.each(keysOf(PROGRESS_CONTROLS))('plays the "%s" progress card from its sheet', (kind) => {
+    expect(PROGRESS_CONTROLS[kind].control).toBe('ProgressCardSheet');
+    const play = PROGRESS_SAMPLES[kind];
+    expect(sendsProgressPlay(play)).toEqual({
+      type: 'play-progress-card',
+      card: play,
+    });
+  });
 });

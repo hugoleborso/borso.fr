@@ -2,10 +2,9 @@ import type { EdgeId } from '@domain/board/board.types';
 import type { CitiesState } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { GameState, SeatState, SeatTurnFlags } from '@domain/game-state.types';
-import { requireSeat } from '@domain/rules/game-access.core';
 import { BUILD_COSTS } from '@domain/rules/build-cost.core';
 import { hasCards, readCount } from '@domain/rules/hand.core';
-import { buildSeatView } from '@domain/views/seat-view.core';
+import { buildSeatView, projectOwnHand } from '@domain/views/seat-view.core';
 import type {
   CitiesPublicState,
   OwnHand,
@@ -124,17 +123,10 @@ export function rebuildState(view: SeatView): GameState {
 }
 
 export function viewStateAs(state: GameState, seat: SeatIndex): SeatView {
-  const current = requireSeat(state, seat);
-  const cities = state.cities?.seats.find((entry) => entry.seat === seat);
   return {
     ...buildSeatView(state, SPECTATOR),
     viewer: { kind: 'seat', seat },
-    ownHand: {
-      hand: current.hand,
-      developmentCards: current.developmentCards,
-      developmentCardsBoughtThisTurn: current.thisTurn.developmentCardsBought,
-      progressCards: cities?.progressCards ?? null,
-    },
+    ownHand: projectOwnHand(state, seat),
   };
 }
 

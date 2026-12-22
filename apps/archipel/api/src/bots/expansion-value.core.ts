@@ -1,18 +1,23 @@
 import type { Action } from '@domain/action.types';
 import type { ImprovementTrack, ProgressCardPlay } from '@domain/cities/cities.types';
-import { requireAt } from '@domain/board/board-graph.core';
+import { requireAt, requireTile, requireVertex } from '@domain/board/board-graph.core';
+import { readNumberToken } from '@domain/board/coast.core';
+import { countPips } from '@domain/board/harvest-score.core';
+import type { DicePair } from '@domain/dice.types';
+import { sumDice } from '@domain/rules/dice.core';
 import { BARBARIAN_TRACK_LENGTH } from '@domain/cities/barbarian.core';
 import { DEFENDER_STRENGTH } from '@domain/cities/cities-access.core';
 import { METROPOLIS_LEVEL } from '@domain/cities/improvement.core';
 import { BANK_GIFT_CARDS } from '@domain/cities/progress-card.core';
 import { changeCount, countCards } from '@domain/rules/hand.core';
-import type { EdgeId, HandCard, Resource } from '@domain/board/board.types';
+import type { EdgeId, HandCard, Resource, TileId } from '@domain/board/board.types';
 import type { CitiesPublicState, SeatView } from '@domain/views/seat-view.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { BotPosition } from './bot-position.types';
 import {
   CITY_WALL_VALUE,
   DEFENDER_VALUE,
+  PROGRESS_CARD_PLAY_VALUE,
   ROAD_BUILDING_BONUS,
   projectAction,
 } from './bot-position.core';
@@ -87,12 +92,76 @@ function countExpectedLevy(view: SeatView, resource: Resource): number {
   );
 }
 
+const LEVEL_OF_BUILDING = { settlement: 1, city: 2 } as const;
+
+function measureOwnShare(view: SeatView, tile: TileId): number {
+  const seat = readOwnSeat(view);
+  return view.buildings
+    .filter(
+      (building) =>
+        building.seat === seat && requireVertex(view.board, building.vertex).tiles.includes(tile),
+    )
+    .reduce((share, building) => share + LEVEL_OF_BUILDING[building.kind], 0);
+}
+
+function scoreChosenDice(view: SeatView, dice: DicePair): number {
+  const total = sumDice(dice);
+  return view.board.tiles
+    .filter((tile) => tile.id !== view.blocker && readNumberToken(tile.face) === total)
+    .reduce((score, tile) => score + measureOwnShare(view, tile.id), 0);
+}
+
+export const CHOSEN_DICE_MINIMUM_SHARE = 2;
+
+export function chooseDiceBeforeRoll(view: SeatView): Action | null {
+  const scored = view.legalActions.flatMap((action) =>
+    action.type === 'play-progress-card' && action.card.kind === 'choose-dice'
+      ? [{ action, share: scoreChosenDice(view, action.card.dice) }]
+      : [],
+  );
+  const best = scored.reduce<(typeof scored)[number] | null>(
+    (kept, entry) => (kept === null || entry.share > kept.share ? entry : kept),
+    null,
+  );
+  return best !== null && best.share >= CHOSEN_DICE_MINIMUM_SHARE ? best.action : null;
+}
+
+function scoreTokenSwap(view: SeatView, [first, second]: readonly [TileId, TileId]): number {
+  const firstFace = requireTile(view.board, first).face;
+  const secondFace = requireTile(view.board, second).face;
+  return (
+    (measureOwnShare(view, first) - measureOwnShare(view, second)) *
+    (countPips(secondFace) - countPips(firstFace))
+  );
+}
+
 function projectProgress(
   view: SeatView,
   position: BotPosition,
   card: ProgressCardPlay,
+  weights: StyleWeights,
 ): BotPosition {
   switch (card.kind) {
+    case 'choose-dice':
+      return reward(position, scoreChosenDice(view, card.dice));
+    case 'swap-number-tokens':
+      return reward(position, scoreTokenSwap(view, card.tiles));
+    case 'cheaper-improvement':
+      return view.cities === null
+        ? position
+        : reward(position, scoreImprovement(view, view.cities, card.track));
+    case 'cheaper-city':
+      return gain(
+        gain(
+          projectAction(view, position, { type: 'place-city', vertex: card.vertex }, weights),
+          'wheat',
+          1,
+        ),
+        'ore',
+        1,
+      );
+    case 'free-promotions':
+      return reward(position, card.defenders.length * scoreDefenderNeed(view));
     case 'double-wheat':
       return gain(position, 'wheat', BANK_GIFT_CARDS);
     case 'double-ore':
@@ -109,8 +178,17 @@ function projectProgress(
       return reward(position, scoreDefenderNeed(view));
     case 'blocker-sweep':
       return reward(position, BLOCKER_SWEEP_SHARE * scoreBlockerTarget(view, card.tile));
-    default:
-      return position;
+    case 'forced-exchange':
+    case 'take-from-leader':
+    case 'place-merchant':
+    case 'cheap-trades':
+    case 'desert-defender':
+    case 'remove-road':
+    case 'displace-defender':
+    case 'sabotage':
+    case 'spy':
+    case 'collect-gifts':
+      return reward(position, PROGRESS_CARD_PLAY_VALUE);
   }
 }
 
@@ -144,7 +222,7 @@ export function projectSolidAction(
     case 'build-city-wall':
       return reward(projected, scoreWallNeed(view, position));
     case 'play-progress-card':
-      return projectProgress(view, position, action.card);
+      return projectProgress(view, position, action.card, weights);
     default:
       return projected;
   }

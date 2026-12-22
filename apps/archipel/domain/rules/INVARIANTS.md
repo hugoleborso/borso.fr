@@ -125,3 +125,11 @@ Held by: `turn-flow.core.test.ts` › passes the dice clockwise and closes every
 
 - In a build window only the seats still waiting may build, and nobody rolls.
 Held by: `build-window.core.test.ts` › lets a waiting seat build a road but not roll
+
+## Discard cause
+
+- A discard a seven asks for ends with the blocker move.
+Held by: `blocker.core.test.ts` › waits for every seat over the limit, in any order, then for the blocker
+- A discard a sabotage asks for resumes the turn once the last seat discards,
+  and the blocker stays.
+Held by: `domain/cities/progress-politics.core.test.ts` › makes every seat with as many points and two cards or more discard half its hand

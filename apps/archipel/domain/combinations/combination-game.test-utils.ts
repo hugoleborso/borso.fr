@@ -73,11 +73,15 @@ function pick<TItem>(items: readonly TItem[], draw: RandomDraw): TItem | undefin
 function asRollerTurn(state: GameState): GameState {
   if (state.rush === null) return state;
   const seat = state.rush.nextBlockerMover;
-  return { ...state, turn: { seat, number: 0, hasRolled: true, buildWindow: null } };
+  return {
+    ...state,
+    turn: { seat, number: 0, hasRolled: true, buildWindow: null },
+  };
 }
 
 function drawRoll(state: GameState, draw: RandomDraw): RandomOutcome {
-  const dice: DicePair = [rollDie(draw), rollDie(draw)];
+  const rolled: DicePair = [rollDie(draw), rollDie(draw)];
+  const dice = state.cities?.chosenDice ?? rolled;
   if (state.cities === null) return { dice };
   const eventDie = pick(EVENT_DIE_SIDES, draw) ?? 'barbarians';
   if (eventDie === 'barbarians') return { dice, eventDie };
@@ -112,7 +116,10 @@ function drawRevealedTiles(state: GameState, action: Action, draw: RandomDraw): 
       : null;
     const tokenIndex = pool.numberTokens.findIndex((token) => token === numberToken);
     pool = {
-      terrains: { ...pool.terrains, [terrain]: readCount(pool.terrains, terrain) - 1 },
+      terrains: {
+        ...pool.terrains,
+        [terrain]: readCount(pool.terrains, terrain) - 1,
+      },
       numberTokens: pool.numberTokens.filter((_, index) => index !== tokenIndex),
     };
     return { tile, terrain, numberToken };
@@ -162,7 +169,10 @@ function listBuildCandidates(state: GameState, seat: SeatIndex, scarcest: HandCa
   const rates = computeTradeRates(state, seat);
   const cards = state.cities === null ? RESOURCES : HAND_CARDS;
   return [
-    ...state.buildings.map((building): Action => ({ type: 'place-city', vertex: building.vertex })),
+    ...state.buildings.map((building): Action => ({
+      type: 'place-city',
+      vertex: building.vertex,
+    })),
     ...listCitiesCandidates(state),
     ...listSeaCandidates(state, seat),
     { type: 'buy-development-card' },
@@ -200,7 +210,10 @@ function selectBuild(state: GameState, seat: SeatIndex, draw: RandomDraw): Actio
     (state.board.edges[edge]?.vertices ?? []).some((vertex) => ownVertices.has(vertex));
   const settlements = state.board.vertices
     .filter((vertex) => networkVertices.has(vertex.id))
-    .map((vertex): SettlementAction => ({ type: 'place-settlement', vertex: vertex.id }))
+    .map((vertex): SettlementAction => ({
+      type: 'place-settlement',
+      vertex: vertex.id,
+    }))
     .filter(isLegal);
   const bestSettlement =
     settlements.find((action) => isNewIsland(state, seat, action)) ??
@@ -255,7 +268,12 @@ function decide(state: GameState, decision: PendingDecision, draw: RandomDraw): 
       const left = decision.count - Object.values(chosen).reduce((sum, count) => sum + count, 0);
       return { ...chosen, [card]: Math.min(left, readCount(hand, card)) };
     }, {});
-    return { actor, action: { type: 'discard', cards }, outcome: null, occurredAt: MOMENT };
+    return {
+      actor,
+      action: { type: 'discard', cards },
+      outcome: null,
+      occurredAt: MOMENT,
+    };
   }
   if (decision.kind === 'steal') {
     const victim = pick(decision.victims, draw) ?? 0;
@@ -271,7 +289,28 @@ function decide(state: GameState, decision: PendingDecision, draw: RandomDraw): 
   const legal = listLegalActions(state, decision.seat);
   const action = pick(legal, draw);
   if (action === undefined) throw new Error(`No legal action for the ${decision.kind} decision`);
-  return { actor, action, outcome: null, occurredAt: MOMENT };
+  return {
+    actor,
+    action,
+    outcome: drawRewardOutcome(state, decision.seat, action, draw),
+    occurredAt: MOMENT,
+  };
+}
+
+function drawRewardOutcome(
+  state: GameState,
+  seat: SeatIndex,
+  action: Action,
+  draw: RandomDraw,
+): RandomOutcome | null {
+  if (action.type !== 'choose-progress-reward' || state.cities === null) return null;
+  const deck = state.cities.progressDecks[action.track];
+  const cards = PROGRESS_CARDS[action.track].flatMap((card: ProgressCardKind) =>
+    Array.from({ length: readCount(deck, card) }, () => card),
+  );
+  return {
+    progressCards: [{ seat, card: pick(cards, draw) ?? 'double-wheat' }],
+  };
 }
 
 const VIEW_CHECK_EVERY = 40;
@@ -308,7 +347,10 @@ export function checkCombinedState(state: GameState): void {
   if (state.revision % VIEW_CHECK_EVERY !== 0 && state.winner === null) return;
   const viewers: Viewer[] = [
     { kind: 'spectator' },
-    ...state.seats.map((current): Viewer => ({ kind: 'seat', seat: current.seat })),
+    ...state.seats.map((current): Viewer => ({
+      kind: 'seat',
+      seat: current.seat,
+    })),
   ];
   viewers.forEach((viewer) => {
     checkViewHidesSecrets(state, viewer);

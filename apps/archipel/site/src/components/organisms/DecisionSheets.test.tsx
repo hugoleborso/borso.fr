@@ -72,7 +72,9 @@ describe('DecisionSheets', () => {
   });
 
   it('forces the discard when the rules ask for it', () => {
-    mountSheets(makeFixtureView({ pending: [{ kind: 'discard', seat: 0, count: 4 }] }));
+    mountSheets(
+      makeFixtureView({ pending: [{ kind: 'discard', seat: 0, count: 4, cause: 'seven' }] }),
+    );
     expect(findLabelled(translate('discard.title'))).not.toBeNull();
   });
 
@@ -104,5 +106,34 @@ describe('DecisionSheets', () => {
       makeFixtureView({ legalActions: [{ type: 'choose-aqueduct-resource', resource: 'wool' }] }),
     );
     expect(findLabelled(translateCities('aqueduct.title'))).not.toBeNull();
+  });
+
+  it('asks a progress card answer and sends the chosen face', () => {
+    const onSend = mountSheets(
+      makeFixtureView({
+        legalActions: [
+          { type: 'give-commodity', commodity: 'coin' },
+          { type: 'give-commodity', commodity: 'paper' },
+        ],
+      }),
+    );
+    expect(findLabelled(translateCities('decision.give-commodity'))).not.toBeNull();
+    press(translateCities('commodity.paper'));
+    press(translate('confirm'));
+    expect(onSend).toHaveBeenCalledWith({ type: 'give-commodity', commodity: 'paper' });
+  });
+
+  it('asks for the cards a progress card makes a seat give, and sends the picked cards', () => {
+    const base = makeFixtureView();
+    const onSend = mountSheets(
+      makeFixtureView({
+        pending: [{ kind: 'give-cards', seat: 0, to: 1, count: 1 }],
+        ownHand: base.ownHand === null ? null : { ...base.ownHand, hand: { ore: 2 } },
+      }),
+    );
+    expect(findLabelled(translateCities('decision.give-cards'))).not.toBeNull();
+    press(translate('discard.autoPick'));
+    press(translateCities('decision.give-cards'));
+    expect(onSend).toHaveBeenCalledWith({ type: 'give-cards', cards: { ore: 1 } });
   });
 });

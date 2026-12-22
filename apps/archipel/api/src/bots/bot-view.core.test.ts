@@ -66,11 +66,16 @@ describe('findOwnDecision', () => {
       ...makeMainPhase(0),
       phase: 'awaiting-decisions' as const,
       pending: [
-        { kind: 'discard' as const, seat: 1, count: 4 },
-        { kind: 'discard' as const, seat: 2, count: 5 },
+        { kind: 'discard' as const, seat: 1, count: 4, cause: 'seven' as const },
+        { kind: 'discard' as const, seat: 2, count: 5, cause: 'seven' as const },
       ],
     };
-    expect(findOwnDecision(viewOf(state, 2))).toEqual({ kind: 'discard', seat: 2, count: 5 });
+    expect(findOwnDecision(viewOf(state, 2))).toEqual({
+      kind: 'discard',
+      seat: 2,
+      count: 5,
+      cause: 'seven' as const,
+    });
     expect(findOwnDecision(viewOf(state, 0))).toBeUndefined();
   });
 });

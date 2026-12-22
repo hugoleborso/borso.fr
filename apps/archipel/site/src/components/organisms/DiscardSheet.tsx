@@ -1,6 +1,7 @@
 import { selectCardLabelKey } from '@site/lib/game-labels.core';
 import type { HandCardCounts } from '@domain/board/board.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { ResourceCard } from '@site/components/molecules/ResourceCard';
@@ -20,18 +21,28 @@ interface DiscardSheetProps {
   readonly hand: HandCardCounts;
   readonly required: number;
   readonly onDiscard: (cards: HandCardCounts) => void;
+  readonly title?: string;
+  readonly submitLabel?: string;
+  readonly concept?: IconConcept;
 }
 
 // @FollowsBlueprint organism-presentational
-export function DiscardSheet({ hand, required, onDiscard }: DiscardSheetProps) {
+export function DiscardSheet({
+  hand,
+  required,
+  onDiscard,
+  title,
+  submitLabel,
+  concept = 'action.discard',
+}: DiscardSheetProps) {
   const { t } = useTranslation('game');
   const [chosen, setChosen] = useState<HandCardCounts>({});
   const handTotal = countHand(hand);
   const cards = projectDiscardCards(hand, chosen);
   return (
-    <SheetPanel dim="medium" label={t('discard.title')}>
+    <SheetPanel dim="medium" label={title ?? t('discard.title')}>
       <div className="flex items-center justify-center gap-2 text-2xl">
-        <GameIcon concept="action.discard" size={24} className="text-no" />
+        <GameIcon concept={concept} size={24} className="text-no" />
         <span>{`${countDiscarded(chosen)}/${required}`}</span>
         <span className="text-ink-soft ml-auto flex items-center gap-1 text-base">
           <GameIcon concept="marker.hand" size={18} />
@@ -52,7 +63,7 @@ export function DiscardSheet({ hand, required, onDiscard }: DiscardSheetProps) {
         ))}
       </div>
       <div className="flex min-h-12 items-center gap-2">
-        <GameIcon concept="action.discard" size={20} className="text-no shrink-0" />
+        <GameIcon concept={concept} size={20} className="text-no shrink-0" />
         {cards.map(({ card, discarded, isDiscarded }) =>
           isDiscarded ? (
             <ResourceCard
@@ -87,7 +98,7 @@ export function DiscardSheet({ hand, required, onDiscard }: DiscardSheetProps) {
         <span className="flex-1" />
         <IconButton
           concept="marker.accept"
-          label={t('discard.submit')}
+          label={submitLabel ?? t('discard.submit')}
           tone="go"
           size="round"
           isDisabled={!isDiscardComplete(chosen, required)}

@@ -144,6 +144,7 @@ const ARTBOARD_DIM_BY_SHEET: Readonly<Record<string, readonly (readonly [string,
   'organisms/DiscardSheet.tsx': [['medium', 'J-sept-defausse']],
   'organisms/StealSheet.tsx': [['medium', 'J-sept-vol']],
   'organisms/ResourcePickSheet.tsx': [['medium', 'no artboard, as the card sheet it follows']],
+  'organisms/ChoiceSheet.tsx': [['medium', 'no artboard, as the resource pick sheet it follows']],
   'organisms/HomeScreen.tsx': [['light', 'no artboard, the token scrim']],
   'organisms/LobbyScreen.tsx': [
     ['light', 'no artboard, the token scrim'],

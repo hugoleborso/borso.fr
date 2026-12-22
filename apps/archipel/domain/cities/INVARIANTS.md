@@ -60,7 +60,7 @@ Held by: `defender-moves.core.test.ts` › refuses an empty or own target, a tar
   defender point, and every defender goes inactive.
 Held by: `barbarian.core.test.ts` › gives the defender point to the one seat that defended most when the island holds
 - A tie for the most active strength earns nobody the point.
-Held by: `barbarian.core.test.ts` › gives no defender point when the strongest defenders tie
+Held by: `barbarian.core.test.ts` › gives each seat tied for the strongest defense a progress card of its chosen deck instead of a point
 - When the island falls, each weakest seat with a city loses one city of its
   choice.
 Held by: `barbarian.core.test.ts` › makes the weakest seats with a city choose one to lose when the island falls
@@ -89,5 +89,44 @@ Held by: `progress-draw.core.test.ts` › throws on a record that draws the wron
 Held by: `progress-draw.core.test.ts` › hands each drawer its card, and reveals a victory point card as a point
 - A played card goes back under its deck.
 Held by: `progress-card.core.test.ts` › takes two wheat or two ore from the bank and puts the card back under its deck
+- Every progress card can be played. A play that would change nothing is
+  refused, so no seat is offered it.
+Held by: `cities-candidates.core.test.ts` › offers every progress card that would change something, and the chosen dice before the roll
+- The three decks hold every kind of card.
+Held by: `cities-setup.core.test.ts` › deals every progress card of the three decks, so every effect can come up
+- A card that asks other seats for something waits on each of them, and the
+  turn resumes once the last one answers.
+Held by: `progress-effect.core.test.ts` › waits on the decisions a card raises, and resumes the turn once the last is answered
+- A sabotage discard resumes the turn and never moves the robber.
+Held by: `progress-politics.core.test.ts` › makes every seat with as many points and two cards or more discard half its hand
 - Progress cards replace the development cards, whose deck starts empty.
 Held by: `cities-setup.core.test.ts` › stocks the commodities, empties the development deck and opens the expansion state
+
+## Progress reward
+
+- Each seat tied for the strongest defense picks a progress deck and draws its
+  top card, while cards are left.
+Held by: `barbarian.core.test.ts` › gives each seat tied for the strongest defense a progress card of its chosen deck instead of a point
+- No seat is offered a reward when every deck is empty or nobody defends.
+Held by: `barbarian.core.test.ts` › rewards no one when every seat ties with no defense on an island with no city
+- A reward card that takes a hand past four makes its seat put one card back
+  before the roll goes on.
+Held by: `progress-answers.core.test.ts` › asks a player over the hand limit to put one progress card back before the roll goes on
+
+## Chosen dice
+
+- Chosen dice are played before the roll, or during a rush interval, and the
+  next roll uses them once.
+Held by: `progress-science.core.test.ts` › fixes the dice of the coming roll before the roll, and refuses a second pair
+
+## Merchant
+
+- The merchant goes on a resource tile beside an own building and trades that
+  resource two for one.
+Held by: `progress-trade.core.test.ts` › places the merchant on a resource tile beside an own building, for a point and a cheap rate
+- The merchant holder scores one point.
+Held by: `city-points.core.test.ts` › gives one point to the seat holding the merchant, and none to the others
+- Cheap trades last until the turn ends.
+Held by: `progress-trade.core.test.ts` › trades the chosen card two for one until the turn ends
+- In a rush, cheap trades last until the next roll.
+Held by: `domain/combinations/rush-roll.core.test.ts` › forgets the cheap trades of a progress card at the next roll

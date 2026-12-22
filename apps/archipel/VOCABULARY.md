@@ -718,7 +718,7 @@ Lives in: `domain/cities/`
 
 Invariants: `domain/cities/INVARIANTS.md`
 
-- Code: `ProgressCardKind`, `ProgressCardPlay`
+- Code: `ProgressCardKind`, `ProgressCardPlay`, `ProgressEffect`, `describeEffect`
 
 ## Merchant
 
@@ -726,6 +726,54 @@ The piece a progress card places on a tile, giving its owner a point and a
 better rate for that tile's resource.
 
 Lives in: `domain/cities/`
+
+Invariants: `domain/cities/INVARIANTS.md`
+
+- Code: `Merchant`, `isMerchantSpot`, `MERCHANT_POINTS`
+
+## Chosen dice
+
+The dice a progress card fixes for the next roll. The roll uses them once
+and the server draws no dice for it.
+
+Lives in: `domain/cities/`
+
+Invariants: `domain/cities/INVARIANTS.md`
+
+- Code: `chosenDice`, `readRolledDice`
+
+## Discard cause
+
+Why a seat discards half its hand: a seven, after which the blocker moves,
+or a sabotage, after which the turn resumes.
+
+Lives in: `domain/rules/`
+
+Invariants: `domain/rules/INVARIANTS.md`
+
+- Code: `DiscardCause`, `DISCARD_CAUSES`
+
+## Progress reward
+
+The progress card each seat tied for the strongest defense draws from the
+deck it chooses, in place of the defender point.
+
+Lives in: `domain/cities/`
+
+Invariants: `domain/cities/INVARIANTS.md`
+
+- Code: `prepareChooseProgressReward`
+
+## Peek
+
+The other seat's hand or progress cards a seat sees while it picks cards
+from them for a progress card. Only that seat's view carries it.
+
+Lives in: `domain/views/`
+
+Invariants: `domain/views/INVARIANTS.md`
+
+- Code: `Peek`, `projectOwnHand`
 
 ## Bot
 

@@ -175,7 +175,7 @@ describe('the rush roll', () => {
       'rush-paused',
       { kind: 'paused', reason: 'seven', remainingMilliseconds: RUSH_CLOCK * 1000 },
       [],
-      [{ kind: 'discard', seat: 2, count: 4 }],
+      [{ kind: 'discard', seat: 2, count: 4, cause: 'seven' }],
     ]);
   });
 

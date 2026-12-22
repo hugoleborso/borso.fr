@@ -1,3 +1,4 @@
+import { forgetCheapTrades } from '../cities/cities-access.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { Deadline, GameState } from '../game-state.types';
 import { addSeconds } from '../rules/deadline.core';
@@ -45,10 +46,10 @@ export function scheduleRushRoll(
 }
 
 export function forgetIntervalFlags(state: GameState): GameState {
-  return {
+  return forgetCheapTrades({
     ...state,
     seats: state.seats.map((current) => ({ ...current, freeRoads: 0, thisTurn: EMPTY_TURN_FLAGS })),
-  };
+  });
 }
 
 export function addClock(state: GameState, occurredAt: string): string {

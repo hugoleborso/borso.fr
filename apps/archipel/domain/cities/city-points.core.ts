@@ -2,6 +2,7 @@ import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
 
 const POINTS_PER_METROPOLIS = 2;
+const MERCHANT_POINTS = 1;
 export const HAND_LIMIT_BONUS_PER_WALL = 2;
 
 // @FollowsBlueprint core-decision
@@ -34,5 +35,6 @@ export function countCitiesPoints(state: Pick<GameState, 'cities'>, seat: SeatIn
       (points, entry) => points + entry.progressVictoryPoints + entry.defenderOfTheRealmPoints,
       0,
     );
-  return metropolises * POINTS_PER_METROPOLIS + seatPoints;
+  const merchant = state.cities.merchant?.seat === seat ? MERCHANT_POINTS : 0;
+  return metropolises * POINTS_PER_METROPOLIS + seatPoints + merchant;
 }

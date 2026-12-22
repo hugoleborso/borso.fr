@@ -121,15 +121,16 @@ export function isPlacement(action: Action): boolean {
 
 const NOTHING_SHOWN: ReadonlySet<ActionType> = new Set<ActionType>();
 
+const BOARD_DECISIONS: ReadonlySet<ActionType> = new Set<ActionType>([
+  'move-blocker',
+  'choose-pillaged-city',
+  'relocate-defender',
+  'remove-defender',
+  'place-deserted-defender',
+]);
+
 function readBoardDecision(decision: PendingDecision): ActionType | null {
-  switch (decision.kind) {
-    case 'move-blocker':
-    case 'choose-pillaged-city':
-    case 'relocate-defender':
-      return decision.kind;
-    default:
-      return null;
-  }
+  return BOARD_DECISIONS.has(decision.kind) ? decision.kind : null;
 }
 
 function selectBoardDecision(view: SeatView): ActionType | null {

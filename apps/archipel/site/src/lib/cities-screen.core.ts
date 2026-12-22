@@ -36,7 +36,7 @@ export interface ProgressCardState {
   readonly plays: readonly ProgressCardPlay[];
 }
 
-export type ProgressAim = 'direct' | 'card' | 'board';
+export type ProgressAim = 'direct' | 'card' | 'board' | 'dice' | 'track' | 'seat';
 
 const PROGRESS_ORDER: readonly { kind: ProgressCardKind; track: ImprovementTrack }[] =
   IMPROVEMENT_TRACKS.flatMap((track) => PROGRESS_CARDS[track].map((kind) => ({ kind, track })));
@@ -93,11 +93,32 @@ export function readProgressAim(plays: readonly ProgressCardPlay[]): ProgressAim
   switch (first.kind) {
     case 'resource-levy':
     case 'commodity-levy':
+    case 'cheap-trades':
       return 'card';
     case 'free-city-wall':
     case 'blocker-sweep':
+    case 'cheaper-city':
+    case 'place-merchant':
+    case 'remove-road':
+    case 'swap-number-tokens':
+    case 'free-promotions':
+    case 'displace-defender':
       return 'board';
-    default:
+    case 'choose-dice':
+      return 'dice';
+    case 'cheaper-improvement':
+      return 'track';
+    case 'take-from-leader':
+    case 'desert-defender':
+    case 'spy':
+      return 'seat';
+    case 'double-wheat':
+    case 'double-ore':
+    case 'free-roads':
+    case 'forced-exchange':
+    case 'sabotage':
+    case 'activate-all-defenders':
+    case 'collect-gifts':
       return 'direct';
   }
 }
@@ -122,16 +143,21 @@ export function decideProgressChoice(
     case 'direct':
       return { aimed: null, play: first };
     case 'card':
+    case 'dice':
+    case 'track':
+    case 'seat':
       return { aimed: null, play: picked };
   }
 }
 
-export function readLevyCard(play: ProgressCardPlay): HandCard | null {
+export function readPickedCard(play: ProgressCardPlay): HandCard | null {
   switch (play.kind) {
     case 'resource-levy':
       return play.resource;
     case 'commodity-levy':
       return play.commodity;
+    case 'cheap-trades':
+      return play.card;
     default:
       return null;
   }

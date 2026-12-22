@@ -63,6 +63,7 @@ describe('decideBotAction', () => {
       kind: 'discard',
       seat: 0,
       count: 4,
+      cause: 'seven',
     });
     for (const profile of EVERY_LEVEL) {
       const action = decideBotAction(viewOf(state, 0), profile, SAME_DRAW);

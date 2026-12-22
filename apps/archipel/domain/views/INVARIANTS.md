@@ -48,6 +48,9 @@ Held by: `seat-view.core.test.ts` › gives the same view of the same state to t
 Held by: `record-view.core.test.ts` › shows a drawn development card to its buyer only
 - In the log a stolen card shows to the thief and the victim only.
 Held by: `record-view.core.test.ts` › shows a stolen card to the thief and the victim only
+- In the log the cards a seat gives, takes or puts back show to that seat
+  only.
+Held by: `record-view.core.test.ts` › shows the cards a seat chose to give, take or put back to that seat only
 
 ## Replay
 
@@ -59,3 +62,9 @@ Held by: `replay-view.core.test.ts` › shows every hand of a finished game at t
 Held by: `replay-view.core.test.ts` › rebuilds the state at a revision from the records up to it
 - The replay reader sees every draw of the log.
 Held by: `record-view.core.test.ts` › shows the replay reader of a finished game every draw
+
+## Peek
+
+- A seat that picks cards from another seat's hand or progress cards sees
+  them while it picks, and no other reader does.
+Held by: `seat-view.core.test.ts` › shows a seat the hand or the progress cards a progress card lets it pick from, and no one else
