@@ -134,7 +134,7 @@ The gear in the top bar opens a bottom sheet (`Modal`) holding the coach, the bo
 
 ### Source credits
 
-Wherever an excerpt of a Wikipedia-based idea shows, its credit shows beside it: a short *Wikipedia, CC BY-SA* link in the idea header on a phone, the full credit under the text from 601 px and in the *Read all* sheet, and one full credit per source under a deck line's ideas.
+An idea with a source always offers *Read all*, even when its three lines are not cut. The sheet it opens holds the whole text and the full credit, which links to the source. The panel itself shows no credit, so a board screen keeps its fit.
 
 ## Do's and Don'ts
 

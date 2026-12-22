@@ -8,14 +8,14 @@ interface BoardStageProps {
 }
 
 const SCREEN_CLASS =
-  'flex flex-col items-center w-full h-dvh overflow-clip ' +
+  'flex flex-col items-center w-full h-svh overflow-clip ' +
   'pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] ' +
   'landscape:grid landscape:grid-cols-[auto_minmax(0,26rem)] landscape:justify-center landscape:content-center landscape:gap-x-6';
 
 const ROOM_CLASS =
   '[--evaluation-bar-size:0px] has-[[data-evaluation-bar]]:[--evaluation-bar-size:1.5rem] ' +
   '[--stage-width:calc(100vw_-_env(safe-area-inset-left)_-_env(safe-area-inset-right)_-_var(--evaluation-bar-size))] ' +
-  '[--stage-height:calc(100dvh_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom)_-_var(--spacing-stage-header))]';
+  '[--stage-height:calc(100svh_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom)_-_var(--spacing-stage-header))]';
 
 const BOARD_SIZE_CLASS =
   '[--board-size:max(10rem,min(35rem_-_var(--evaluation-bar-size),var(--stage-width),var(--stage-height)_-_var(--spacing-stage-panel)))] ' +

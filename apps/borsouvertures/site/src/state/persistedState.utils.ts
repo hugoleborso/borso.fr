@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { CalendarDay } from '@domain/calendar-day.core';
+import type { CardId } from '@domain/review-event.core';
 import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 import {
   type CoachCharacterId,
@@ -27,7 +29,29 @@ const playerNameSchema = z.string().catch(NO_PLAYER_NAME);
 const sideSchema = z.enum(['white', 'black']);
 const newCardsPerDaySchema = z.int().min(0).max(NEW_CARDS_PER_DAY_MAXIMUM);
 
-const persistedStateSchema = z.object({
+const retiredLookIdSchema = z.enum(['arcade', 'stickers', 'grenadine']);
+
+const COACH_CHARACTER_BY_RETIRED_LOOK = {
+  arcade: 'fighter',
+  stickers: 'crown',
+  grenadine: 'grenadine',
+} as const satisfies Record<z.infer<typeof retiredLookIdSchema>, CoachCharacterId>;
+
+const coachOfRetiredLookSchema = z.looseObject({
+  lookId: retiredLookIdSchema,
+  coachCharacter: z.literal('look').optional(),
+});
+
+function nameCoachOfRetiredLook(stored: unknown): unknown {
+  const followed = coachOfRetiredLookSchema.safeParse(stored);
+  if (!followed.success) return stored;
+  const coachCharacter = COACH_CHARACTER_BY_RETIRED_LOOK[followed.data.lookId];
+  return { ...followed.data, coachCharacter };
+}
+
+const foundOnReturnSchema = z.object({ day: z.string(), cardIds: z.array(z.string()) });
+
+const settingsSchema = z.object({
   side: sideSchema.catch(DEFAULT_SIDE),
   boardStyle: z.custom<BoardThemeId>(isBoardThemeId).catch(DEFAULT_BOARD_STYLE),
   newCardsPerDay: newCardsPerDaySchema.catch(NEW_CARDS_PER_DAY_DEFAULT),
@@ -41,9 +65,18 @@ const persistedStateSchema = z.object({
     .catch({ chesscom: NO_PLAYER_NAME, lichess: NO_PLAYER_NAME }),
   pieceSet: z.custom<PieceSetId>(isPieceSetId).catch(DEFAULT_PIECE_SET),
   coachCharacter: z.custom<CoachCharacterId>(isCoachCharacterId).catch(DEFAULT_COACH_CHARACTER_ID),
+  foundOnReturn: foundOnReturnSchema.nullable().catch(null),
 });
 
+const persistedStateSchema = z.preprocess(nameCoachOfRetiredLook, settingsSchema);
+
+export interface ReturnFind {
+  day: CalendarDay;
+  cardId: CardId;
+}
+
 export type Side = z.infer<typeof sideSchema>;
+export type FoundOnReturn = z.infer<typeof foundOnReturnSchema>;
 export type PersistedState = z.infer<typeof persistedStateSchema>;
 
 export const DEFAULT_PERSISTED_STATE: PersistedState = persistedStateSchema.parse({});
@@ -51,6 +84,14 @@ export const DEFAULT_PERSISTED_STATE: PersistedState = persistedStateSchema.pars
 // @FollowsBlueprint core-persisted-slice-parsed-not-trusted
 export function parsePersistedState(rawValue: string | null): PersistedState {
   return parseStoredRecord(rawValue, persistedStateSchema) ?? DEFAULT_PERSISTED_STATE;
+}
+
+export function addReturnFind(
+  foundOnReturn: FoundOnReturn | null,
+  { day, cardId }: ReturnFind,
+): FoundOnReturn {
+  const foundThatDay = foundOnReturn?.day === day ? foundOnReturn.cardIds : [];
+  return { day, cardIds: [...new Set([...foundThatDay, cardId])] };
 }
 
 export function isNewCardsPerDay(value: unknown): value is number {

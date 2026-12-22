@@ -3,6 +3,7 @@ import type { CardId, ReviewEvent } from '@domain/review-event.core';
 import { findCardSkill, findSessionSkill, SKILLS } from '@/ratings/card-skill.core';
 import { measureSkillWeaknesses, projectSkillRatings } from '@/ratings/training-rating.core';
 import type { CardState } from '@/review/scheduler.core';
+import type { FoundOnReturn } from '@/state/persistedState.utils';
 import type { Skill } from '@/training/training-card.types';
 import { selectSeveralForDay } from './day-rotation.core';
 
@@ -31,6 +32,7 @@ export interface BlunderCard {
 
 export interface MissionInput {
   events: readonly ReviewEvent[];
+  foundOnReturn: FoundOnReturn | null;
   statesBeforeToday: ReadonlyMap<CardId, CardState>;
   ratingByCardId: ReadonlyMap<CardId, number>;
   blunderCards: readonly BlunderCard[];
@@ -124,14 +126,13 @@ export function selectMissionSkills(input: MissionInput): Skill[] {
 
 function countCardsRecalledToday(input: MissionInput, skill: Skill): number {
   const recalledToday = input.events
-    .filter(
-      (event) =>
-        event.calendarDay === input.today &&
-        event.outcome === 'recalled' &&
-        findCardSkill(event.cardId) === skill,
-    )
+    .filter((event) => event.calendarDay === input.today && event.outcome === 'recalled')
     .map((event) => event.cardId);
-  return new Set(recalledToday).size;
+  const cardIds = new Set(recalledToday);
+  if (input.foundOnReturn?.day === input.today) {
+    for (const cardId of input.foundOnReturn.cardIds) cardIds.add(cardId);
+  }
+  return [...cardIds].filter((cardId) => findCardSkill(cardId) === skill).length;
 }
 
 // @FollowsBlueprint core-projection

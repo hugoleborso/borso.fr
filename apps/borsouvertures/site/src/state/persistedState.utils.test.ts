@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addReturnFind,
   DEFAULT_PERSISTED_STATE,
   isNewCardsPerDay,
   listNewCardsPerDayChoices,
@@ -20,6 +21,7 @@ const VALID_STATE: PersistedState = {
   playerNames: { chesscom: 'invented-reader', lichess: '' },
   pieceSet: 'toy',
   coachCharacter: 'crown',
+  foundOnReturn: { day: '2026-12-22', cardIds: ['word:fork'] },
 };
 
 const OTHER_VALID_STATE: PersistedState = {
@@ -32,6 +34,7 @@ const OTHER_VALID_STATE: PersistedState = {
   playerNames: { chesscom: '', lichess: 'InventedReader' },
   pieceSet: 'paper',
   coachCharacter: 'grenadine',
+  foundOnReturn: null,
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -61,6 +64,7 @@ describe('parsePersistedState', () => {
       playerNames: { chesscom: '', lichess: '' },
       pieceSet: 'veillee',
       coachCharacter: 'flame',
+      foundOnReturn: null,
     });
   });
 
@@ -98,21 +102,35 @@ describe('parsePersistedState', () => {
     },
   );
 
-  it('gives a device that followed its look the board, the pieces and the coach of La Veillée', () => {
-    const storedBefore = {
-      ...VALID_STATE,
-      lookId: 'arcade',
-      boardStyle: 'look',
-      pieceSet: 'look',
-      coachCharacter: 'look',
-    };
-    expect(parsePersistedState(JSON.stringify(storedBefore))).toEqual({
-      ...VALID_STATE,
-      boardStyle: 'veillee',
-      pieceSet: 'veillee',
-      coachCharacter: 'flame',
-    });
-  });
+  it.each([
+    ['arcade', 'fighter'],
+    ['stickers', 'crown'],
+    ['grenadine', 'grenadine'],
+    ['veillee', 'flame'],
+    ['a look nobody shipped', 'flame'],
+  ])(
+    'gives a device that followed %s its coach %s, on the board of La Veillée',
+    (lookId, coach) => {
+      const { coachCharacter: _coachCharacter, ...neverPicked } = {
+        ...VALID_STATE,
+        lookId,
+        boardStyle: 'look',
+        pieceSet: 'look',
+      };
+      const expected = {
+        ...VALID_STATE,
+        boardStyle: 'veillee',
+        pieceSet: 'veillee',
+        coachCharacter: coach,
+      };
+      expect(parsePersistedState(JSON.stringify(neverPicked))).toEqual(expected);
+      const followed = parsePersistedState(
+        JSON.stringify({ ...neverPicked, coachCharacter: 'look' }),
+      );
+      expect(followed).toEqual(expected);
+      expect(parsePersistedState(stringifyPersistedState(followed))).toEqual(expected);
+    },
+  );
 
   it('gives a record stored before the opponent strength existed the 2000 step', () => {
     const { opponentStrength: _opponentStrength, ...storedBefore } = VALID_STATE;
@@ -181,6 +199,11 @@ describe('parsePersistedState', () => {
       { coachCharacter: 'queen' },
       { coachCharacter: 'flame' },
     ],
+    [
+      'cards found on return this version cannot read',
+      { foundOnReturn: { day: '2026-12-22', cardIds: [7] } },
+      { foundOnReturn: null },
+    ],
     ['a count of new cards out of range', { newCardsPerDay: 31 }, { newCardsPerDay: 10 }],
   ])('keeps every other setting of a record holding %s', (_label, outdated, fallback) => {
     expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, ...outdated }))).toEqual({
@@ -215,6 +238,20 @@ describe('parsePersistedState', () => {
     expect(parsePersistedState(JSON.stringify(withoutField))).toEqual({
       ...VALID_STATE,
       newCardsPerDay: 10,
+    });
+  });
+});
+
+describe('addReturnFind', () => {
+  it('gathers the cards of one day once each, and starts over on another day', () => {
+    const first = addReturnFind(null, { day: '2026-12-22', cardId: 'word:a' });
+    expect(first).toEqual({ day: '2026-12-22', cardIds: ['word:a'] });
+    const second = addReturnFind(first, { day: '2026-12-22', cardId: 'word:b' });
+    expect(second).toEqual({ day: '2026-12-22', cardIds: ['word:a', 'word:b'] });
+    expect(addReturnFind(second, { day: '2026-12-22', cardId: 'word:a' })).toEqual(second);
+    expect(addReturnFind(second, { day: '2026-12-23', cardId: 'word:c' })).toEqual({
+      day: '2026-12-23',
+      cardIds: ['word:c'],
     });
   });
 });

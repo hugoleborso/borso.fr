@@ -1,4 +1,4 @@
-import type { ReviewEvent } from '@domain/review-event.core';
+import type { CardId, ReviewEvent } from '@domain/review-event.core';
 import type { ProductEvent } from '@/observability/error-reporting.core';
 import { buildEventId, PHONE } from '@/review/review.test-utils';
 import type {
@@ -18,6 +18,7 @@ interface ScheduledCallback {
 interface TrainingDriver {
   options: TrainingMachineOptions;
   storedEvents: ReviewEvent[];
+  returnFinds: CardId[];
   productEvents: ProductEvent[];
   pendingTimers: ScheduledCallback[];
   fireNextTimer: () => void;
@@ -93,12 +94,14 @@ export function buildTrainingCard(
 // @FollowsBlueprint test-machine-driver
 export function buildTrainingDriver(): TrainingDriver {
   const storedEvents: ReviewEvent[] = [];
+  const returnFinds: CardId[] = [];
   const productEvents: ProductEvent[] = [];
   const pendingTimers: ScheduledCallback[] = [];
   const dailyGoal = { current: { points: 0, goal: 100, isReached: false } };
   const sequence = { next: 1 };
   return {
     storedEvents,
+    returnFinds,
     productEvents,
     pendingTimers,
     dailyGoal,
@@ -118,6 +121,9 @@ export function buildTrainingDriver(): TrainingDriver {
       },
       storeReviewEvent: (event) => {
         storedEvents.push(event);
+      },
+      storeReturnFind: (cardId) => {
+        returnFinds.push(cardId);
       },
       recordProductEvent: (event) => {
         productEvents.push(event);

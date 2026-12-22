@@ -207,6 +207,10 @@ describe('the mark on the board', () => {
     });
   });
 
+  it('waits for the last square before it marks one', () => {
+    expect(selectTrainingMark(snap({ card: squaresCard, foundSquares: ['a3'] }))).toBeNull();
+  });
+
   it('puts no mark on the board when he asks to see the squares, so none is hidden', () => {
     const shown = snap({ card: squaresCard, foundSquares: ['a3'], stepOutcome: 'missed' });
     expect(selectTrainingMark(shown)).toBeNull();

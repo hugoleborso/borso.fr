@@ -11,6 +11,7 @@ import {
 import { readNow, readUtcOffsetMinutes } from '@/review/review-effects.setup';
 import { useReviewLog } from '@/review/review-log.store';
 import { readSchedulerRequest } from '@/review/scheduler-resource.setup';
+import { useAppState } from '@/state/appState';
 import type { ProgressSnapshot } from './celebration.core';
 import { type CoachAdvice, composeCoachAdvice } from './coach-advice.core';
 import { projectCoachDay, projectCoachSituation, replayStatesBeforeToday } from './coach-day.core';
@@ -26,6 +27,7 @@ export function useCoachDay(): CoachDayView {
   const ratingByCardId = useCardRatings();
   const scheduler = use(readSchedulerRequest());
   const { events } = useReviewLog();
+  const { foundOnReturn } = useAppState();
   use(readPlayedGamesRequest());
   use(readGameAnalysesRequest());
   const games = usePlayedGames();
@@ -36,6 +38,7 @@ export function useCoachDay(): CoachDayView {
     const utcOffsetMinutes = readUtcOffsetMinutes();
     const input = {
       events,
+      foundOnReturn,
       ratingByCardId,
       games,
       analyses,
@@ -51,5 +54,5 @@ export function useCoachDay(): CoachDayView {
       advice: composeCoachAdvice(projectCoachSituation(input, day)),
       hasGames: games.length > 0,
     };
-  }, [events, ratingByCardId, games, analyses, scheduler, index]);
+  }, [events, foundOnReturn, ratingByCardId, games, analyses, scheduler, index]);
 }

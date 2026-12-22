@@ -142,7 +142,10 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
   function settleCard(card: TrainingCard): Partial<TrainingSnapshot> {
     const { missedStep } = run;
     const cardOutcome: ReviewOutcome = missedStep === null ? 'recalled' : 'missed';
-    if (snapshot.isReturn) return { cardOutcome };
+    if (snapshot.isReturn) {
+      if (cardOutcome === 'recalled') options.storeReturnFind(card.cardId);
+      return { cardOutcome };
+    }
     storeAnswer(card, cardOutcome);
     const dailyGoal = options.readDailyGoal();
     return {

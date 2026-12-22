@@ -331,6 +331,20 @@ describe('moving through a session', () => {
     expect(machine.getSnapshot().answeredCount).toBe(1);
   });
 
+  it('hands over a missed card once it is found on its return', () => {
+    const { driver, machine } = startSession([NAME_CARD, WHITE_FIRST_MOVE]);
+    machine.chooseName('Scotch Game');
+    machine.advance();
+    machine.playMove(WHITE_FIRST_MOVE.steps[0]?.moveUci ?? '');
+    machine.advance();
+    machine.chooseName('Ruy Lopez');
+    machine.advance();
+    expect(driver.returnFinds).toEqual([]);
+    machine.chooseName('Vienna Game');
+    expect(driver.returnFinds).toEqual([NAME_CARD.card.cardId]);
+    expect(driver.storedEvents.map((event) => event.outcome)).toEqual(['missed', 'recalled']);
+  });
+
   it('drops the pending opponent move of a session that was replaced', () => {
     const { driver, machine } = startSession([firstCard, secondCard]);
     machine.start({ cards: [firstCard], newCardCount: 0 });

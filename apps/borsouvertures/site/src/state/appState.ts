@@ -7,8 +7,11 @@ import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import type { PieceSetId } from '@/theme/piece-sets.utils';
 import { drawPieceSet } from '@/theme/piece-drawings.setup';
 import {
+  addReturnFind,
+  type FoundOnReturn,
   parsePersistedState,
   type PersistedState,
+  type ReturnFind,
   type Side,
   stringifyPersistedState,
 } from './persistedState.utils';
@@ -92,6 +95,14 @@ export function setPieceSet(pieceSet: PieceSetId): void {
 
 export function setCoachCharacter(coachCharacter: CoachCharacterId): void {
   update({ coachCharacter });
+}
+
+export function keepReturnFind(find: ReturnFind): void {
+  update({ foundOnReturn: addReturnFind(store.state.foundOnReturn, find) });
+}
+
+export function readFoundOnReturn(): FoundOnReturn | null {
+  return store.state.foundOnReturn;
 }
 
 export function drawStoredPieceSet(): void {

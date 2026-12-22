@@ -14,6 +14,7 @@ import { projectPoints } from '@/ratings/points.core';
 import { projectRatingGaps } from '@/ratings/rating-gap.core';
 import { findWeakSkill, projectSkillRatings } from '@/ratings/training-rating.core';
 import { type CardState, replayCardStates, type Scheduler } from '@/review/scheduler.core';
+import type { FoundOnReturn } from '@/state/persistedState.utils';
 import { projectProgressSnapshot, type ProgressSnapshot } from './celebration.core';
 import { listClockSignals } from './clock.core';
 import type { CoachSituation, OpeningGapReading } from './coach-advice.core';
@@ -29,6 +30,7 @@ const MILLISECONDS_PER_MINUTE = 60 * 1000;
 
 export interface CoachDayInput {
   events: readonly ReviewEvent[];
+  foundOnReturn: FoundOnReturn | null;
   ratingByCardId: CardRatings;
   games: readonly PlayedGame[];
   analyses: readonly GameAnalysis[];
@@ -77,6 +79,7 @@ export function projectCoachDay(input: CoachDayInput): CoachDay {
   const today = deriveCalendarDay(now, utcOffsetMinutes);
   const missionInput = {
     events,
+    foundOnReturn: input.foundOnReturn,
     ratingByCardId,
     statesBeforeToday,
     blunderCards: listFoundBlunders(input),

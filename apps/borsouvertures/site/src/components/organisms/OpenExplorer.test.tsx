@@ -26,6 +26,13 @@ const LINES: ExplorerLine[] = FIRST_MOVES.map(([san, uci]) => ({
   movesUci: [uci],
 }));
 
+const REPLIES: ExplorerLine[] = ['e7e5', 'c7c5', 'e7e6'].map((reply) => ({
+  openingName: 'Opening e4',
+  variationName: 'Main',
+  lineName: reply,
+  movesUci: ['e2e4', reply],
+}));
+
 function ScreenKind() {
   return <output>{useAppScreen().kind}</output>;
 }
@@ -49,7 +56,7 @@ beforeEach(async () => {
   await act(async () => {
     render(
       <QueryClientProvider client={queryClient}>
-        <OpenExplorer lines={LINES} />
+        <OpenExplorer lines={[...LINES, ...REPLIES]} />
         <ScreenKind />
       </QueryClientProvider>,
     );
@@ -68,6 +75,20 @@ it('shows the first three moves, and plays one of the whole list, which closes',
   expect(screen.queryByRole('dialog')).toBeNull();
   screen.getByText('1. Nf3');
   expect(screen.queryByRole('button', { name: /^All moves/ })).toBeNull();
+});
+
+it('keeps the three moves beside the notice of a line added, until the next move', async () => {
+  act(() => {
+    replaceExplorerMoves(['e2e4']);
+  });
+  expect(screen.getAllByRole('button', { name: /^1\.\.\. / })).toHaveLength(3);
+  await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+  screen.getByText('Added to My lines, White');
+  expect(screen.queryByText('1. e4')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /^1\.\.\. / })).toHaveLength(3);
+  await userEvent.click(screen.getByRole('button', { name: /^1\.\.\. e5/ }));
+  screen.getByText('1. e4 e5');
+  expect(screen.queryByText('Added to My lines, White')).toBeNull();
 });
 
 it('closes the list without a move, and leaves for Train', async () => {

@@ -1,5 +1,5 @@
 import { deriveCalendarDay } from '@domain/calendar-day.core';
-import type { ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
+import type { CardId, ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
 import type { BoardMover } from '@/components/atoms/board-gesture.utils';
 import { isExpectedMove, type ReviewCard, type ReviewStep } from '@/decks/card.core';
 import { selectFenAfterMove } from '@/training/training-line.utils';
@@ -33,6 +33,7 @@ export interface ReviewMachineOptions {
   readDeviceId: () => string;
   buildEventId: () => string;
   storeReviewEvent: (event: ReviewEvent) => void;
+  storeReturnFind: (cardId: CardId) => void;
   recordProductEvent: (event: ProductEvent) => void;
   scheduleTimeout: (callback: () => void, delayMilliseconds: number) => void;
   opponentMoveDelayMilliseconds?: number;
@@ -149,6 +150,7 @@ export function createReviewMachine(options: ReviewMachineOptions): ReviewMachin
     if (asked === null) return;
     const isFirstAnswer = !currentRun.answeredCardIds.has(asked.card.cardId);
     if (isFirstAnswer) storeFirstAnswer(currentRun, asked, outcome);
+    if (!isFirstAnswer && outcome === 'recalled') options.storeReturnFind(asked.card.cardId);
     if (outcome === 'missed') currentRun.queue.push(asked);
     const firstAnswerCount = Number(isFirstAnswer);
     const firstRecallCount = Number(isFirstAnswer && outcome === 'recalled');

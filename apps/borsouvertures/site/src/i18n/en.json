@@ -109,7 +109,7 @@
       "black": "Black"
     },
     "status": {
-      "opponent-moving": "Watch the move",
+      "opponent-moving": "Opponent's move",
       "your-move": "Your move",
       "recalled": "Recalled. You played {{move}}.",
       "missed": "Missed. The book move is {{move}}."
@@ -148,7 +148,7 @@
     "trap": {
       "opponent-played": "Trap. {{side}} played {{move}}",
       "status": {
-        "opponent-moving": "Watch the move",
+        "opponent-moving": "Opponent's move",
         "your-move": "Punish it",
         "recalled": "Recalled. The solution is {{moves}}.",
         "missed": "Missed. The solution is {{moves}}."

@@ -22,6 +22,7 @@ function buildState(cardId: string, dueAt: string): CardState {
 function buildInput(overrides: Partial<MissionInput> = {}): MissionInput {
   return {
     events: [],
+    foundOnReturn: null,
     statesBeforeToday: new Map(),
     ratingByCardId: new Map(),
     blunderCards: [],
@@ -216,6 +217,21 @@ describe('projectMissions', () => {
     expect(projectMissions(input)).toEqual([
       { skill: 'words', targetCount: 8, doneCount: 2, isDone: false },
     ]);
+  });
+
+  it('adds the cards found on their return today, each card once', () => {
+    const readDoneCount = (day: string) => {
+      const [mission] = projectMissions(
+        buildInput({
+          availableSkills: ['words'],
+          events: [answerOn(TODAY, 'word:a')],
+          foundOnReturn: { day, cardIds: ['word:a', 'word:b', 'vision:a'] },
+        }),
+      );
+      return mission?.doneCount;
+    };
+    expect(readDoneCount(TODAY)).toBe(2);
+    expect(readDoneCount(YESTERDAY)).toBe(1);
   });
 
   it('has no next mission once all are done', () => {

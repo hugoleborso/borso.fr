@@ -212,6 +212,14 @@ set of cards a reader reviews.
 Lives in: `site/src/components/organisms/OpenExplorer.tsx`, with the moves played
 in `site/src/explorer/explorer.store.ts`
 
+## Found on return
+
+The cards missed then found when they came back in the same session, kept on the device for one day. They move the missions and never enter the review log.
+
+Lives in: `site/src/state/persistedState.utils.ts` (`foundOnReturn`), read by `site/src/coach/mission.core.ts`
+
+Not to be confused with: a recalled card, whose first answer of the session is a review event.
+
 ## Game analysis
 
 The blunders Stockfish found in one played game, kept on the device.

@@ -21,6 +21,15 @@ beforeAll(() => {
 });
 
 // @FollowsBlueprint test-component-render
+it('offers the whole idea and its credit when it has a source, even uncut', async () => {
+  const sourceUrl = 'https://en.wikipedia.org/wiki/Vienna_Game';
+  render(<IdeaPanel idea={{ ...WRITTEN_IDEA, source: 'wikipedia', sourceUrl }} />);
+  expect(screen.queryByRole('link')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Read all' }));
+  const credit = within(screen.getByRole('dialog')).getByRole('link');
+  expect(credit.getAttribute('href')).toBe(sourceUrl);
+});
+
 it('offers the whole idea only once its three lines cut it', async () => {
   render(<IdeaPanel idea={WRITTEN_IDEA} />);
   expect(screen.queryByRole('button', { name: 'Read all' })).toBeNull();

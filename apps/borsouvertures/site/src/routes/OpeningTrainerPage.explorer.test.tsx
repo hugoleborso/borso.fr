@@ -62,7 +62,7 @@ describe('the open explorer and the personal deck', () => {
 
   it('names the opening at each step, and lists the moves the book knows', async () => {
     await openExplore();
-    expect(screen.getByRole('heading', { name: 'No named opening yet' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Explore' })).toBeTruthy();
     expect(screen.getByText('Starting position')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
     await playClassicalLine();
@@ -113,6 +113,7 @@ describe('the open explorer and the personal deck', () => {
     act(() => {
       replaceExplorerMoves(['a2a3']);
     });
+    expect(screen.getByRole('heading', { name: 'No named opening yet' })).toBeTruthy();
     expect(screen.getByText('Outside the known openings').getAttribute('role')).toBe('status');
   });
 

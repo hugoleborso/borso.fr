@@ -4,7 +4,6 @@ import { buildHighlightStyles } from '@/components/atoms/board-square-styles.uti
 import { BoardStage } from '@/components/atoms/BoardStage';
 import { BoardView } from '@/components/atoms/BoardView';
 import { Button } from '@/components/atoms/Button';
-import { Notice } from '@/components/atoms/Notice';
 import { StageActions } from '@/components/atoms/StageActions';
 import { ToggleSlider } from '@/components/atoms/ToggleSlider';
 import { BoardStageHeader } from '@/components/molecules/BoardStageHeader';
@@ -42,6 +41,11 @@ const REFUSAL_KEY_BY_REASON = {
   conflicts: 'explore.add.conflicts',
 } as const satisfies Record<LineAddRefusal, string>;
 
+const TITLE_KEY_BY_IS_AT_START = {
+  true: 'explore.title',
+  false: 'explore.unnamed',
+} as const satisfies Record<`${boolean}`, string>;
+
 const SIDE_KEY_BY_SIDE = {
   white: 'explore.side.white',
   black: 'explore.side.black',
@@ -49,6 +53,11 @@ const SIDE_KEY_BY_SIDE = {
 
 // @FollowsBlueprint component-lookup-table
 const SIDE_BY_IS_BLACK: Record<`${boolean}`, Side> = { true: 'black', false: 'white' };
+
+const PANEL_LINE_CLASS_BY_IS_NOTICE: Record<`${boolean}`, string> = {
+  true: 'min-w-0 text-sm font-bold leading-tight',
+  false: 'min-w-0 font-mono text-sm text-ink-muted truncate',
+};
 
 interface OpenExplorerProps {
   lines: ExplorerLine[];
@@ -71,7 +80,8 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
   const addCheck = checkLineAdd(personalLines, { side, movesUci: playedMovesUci });
   const isAddBlocked =
     playedMovesUci.length === 0 || (!addCheck.ok && addCheck.reason === 'already-in-deck');
-  const openingName = position.lastNamed?.name ?? t('explore.unnamed');
+  const isAtStart = playedMovesUci.length === 0;
+  const openingName = position.lastNamed?.name ?? t(TITLE_KEY_BY_IS_AT_START[`${isAtStart}`]);
   const movePath =
     position.movesSan.length === 0 ? t('explore.start') : formatNumberedLine(position.movesSan);
   const highlightSquares = buildHighlightStyles(selectLastMoveSquares(playedMovesUci), theme);
@@ -147,8 +157,8 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
       panel={
         <>
           <div className="flex items-center justify-between gap-3 shrink-0 min-h-11 -mt-3 -mb-4">
-            <p className="min-w-0 font-mono text-sm text-ink-muted truncate" aria-live="polite">
-              {movePath}
+            <p className={PANEL_LINE_CLASS_BY_IS_NOTICE[`${notice !== null}`]} aria-live="polite">
+              {notice ?? movePath}
             </p>
             {hasMoreMoves ? (
               <div className="relative z-1 shrink-0">
@@ -165,20 +175,16 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
               {t('explore.out-of-book')}
             </p>
           )}
-          {notice === null ? (
-            <div className="flex flex-col">
-              {listFirstCandidates(position).map((candidate) => (
-                <ExplorerMoveRow
-                  key={candidate.moveUci}
-                  candidate={candidate}
-                  plyIndex={playedMovesUci.length}
-                  onPlay={didPlayMove}
-                />
-              ))}
-            </div>
-          ) : (
-            <Notice message={notice} />
-          )}
+          <div className="flex flex-col">
+            {listFirstCandidates(position).map((candidate) => (
+              <ExplorerMoveRow
+                key={candidate.moveUci}
+                candidate={candidate}
+                plyIndex={playedMovesUci.length}
+                onPlay={didPlayMove}
+              />
+            ))}
+          </div>
           <StageActions>
             <IconButton
               label={t('explore.back')}

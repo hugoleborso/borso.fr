@@ -109,7 +109,7 @@
       "black": "Noirs"
     },
     "status": {
-      "opponent-moving": "Regarde le coup",
+      "opponent-moving": "À l'adversaire",
       "your-move": "À toi",
       "recalled": "Retenu. Tu as joué {{move}}.",
       "missed": "Manqué. Le coup du livre est {{move}}."
@@ -140,7 +140,7 @@
       "question": "Quelle ouverture ?",
       "choices": "Noms d'ouvertures proposés",
       "status": {
-        "asking": "Choisissez l'un des quatre noms",
+        "asking": "Choisis l'un des quatre noms",
         "recalled": "Retenu. C'est {{name}}, atteint par {{moves}}.",
         "missed": "Manqué. C'est {{name}}, atteint par {{moves}}."
       }
@@ -148,7 +148,7 @@
     "trap": {
       "opponent-played": "Piège. Les {{side}} ont joué {{move}}",
       "status": {
-        "opponent-moving": "Regarde le coup",
+        "opponent-moving": "À l'adversaire",
         "your-move": "Punis-le",
         "recalled": "Retenu. La solution est {{moves}}.",
         "missed": "Manqué. La solution est {{moves}}."
