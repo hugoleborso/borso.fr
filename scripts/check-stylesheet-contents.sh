@@ -9,11 +9,9 @@
 # in the JSX that renders it, its specificity fights every utility on the same
 # element, and deleting the component leaves the rule behind.
 #
-# check-single-stylesheet.sh counts the files and never opens one, so the
-# standard's second half — what the file may contain — had no gate at all and
-# the "Enforced by" section named a reviewer for it. That is the shape recorded
-# in docs/dantotsus/an-approval-gate-that-only-existed-in-a-comment.md, and
-# reviewer judgement is the rung this check climbs off.
+# It also counts the files, because a second one is how an application drifts
+# back to global class names, and refuses a `--name` its site reads and nothing
+# declares: the browser drops that declaration without an error.
 #
 # ESLint cannot do this one. The repository configures no CSS parser, and
 # adding one to lint four files would be a language, a plugin and a second
@@ -84,7 +82,7 @@ cd "$REPO_ROOT"
 failed=0
 
 # Tracked files only, minus the ones deleted in the working tree but not yet
-# staged, for the same two reasons check-single-stylesheet.sh reads the index:
+# staged, for two reasons:
 # `coverage/` and `.stryker-tmp/` are gitignored and full of CSS, and a
 # half-finished migration would otherwise report a file that is already gone.
 list_application_stylesheets() {
@@ -296,6 +294,23 @@ while read -r stylesheet; do
     failed=1
   done < <(/usr/bin/grep -n 'font-feature-settings' "$stylesheet" || true)
 done <<<"$(list_application_stylesheets)"
+
+while read -r application; do
+  [ -n "$application" ] || continue
+  printf '\033[31m[stylesheet-contents] FAIL\033[0m %s ships more than one stylesheet\n' "$application"
+  failed=1
+done <<<"$(list_application_stylesheets | cut -d/ -f1,2 | uniq -d)"
+
+for source_folder in apps/*/site/src; do
+  undeclared="$(comm -23 \
+    <(/usr/bin/grep -rhoE --include='*.ts' --include='*.tsx' --include='*.css' '\(--[a-z0-9-]+,?' "$source_folder" |
+      sed -n 's/^(\(.*[a-z0-9]\)$/\1/p' | sort -u) \
+    <(/usr/bin/grep -rhoE "(--[a-z0-9-]+['\"]?\]?:|setProperty\('--[a-z0-9-]+)" "$source_folder" |
+      /usr/bin/grep -oE -- '--[a-z0-9-]+' | sort -u))"
+  [ -n "$undeclared" ] || continue
+  printf '\033[31m[stylesheet-contents] FAIL\033[0m %s reads a property nothing declares: %s\n' "$source_folder" "$undeclared"
+  failed=1
+done
 
 if [ "$failed" -ne 0 ]; then
   printf '\nAn application keeps one CSS file, holding `@import "tailwindcss"`, its\n'

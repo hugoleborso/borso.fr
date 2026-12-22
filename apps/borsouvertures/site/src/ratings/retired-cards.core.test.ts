@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import endgameEntries from '../../../content/training/endgames.json';
+import patternEntries from '../../../content/training/patterns.json';
 import strategyEntries from '../../../content/training/strategy.json';
+import wordEntries from '../../../content/training/words.json';
 import { countStreakDays } from '@/review/streak.core';
 import { buildReviewEvent } from '@/review/review.test-utils';
 import { projectPoints } from './points.core';
@@ -10,6 +13,12 @@ const NOW = new Date('2026-03-20T12:00:00.000Z');
 const EVENTS = [...RETIRED_CARD_RATINGS.keys()].map((cardId, index) =>
   buildReviewEvent(index + 1, cardId, '2026-03-19T08:00:00.000Z', 'recalled'),
 );
+const CONTENT_CARD_IDS = [
+  ...endgameEntries.map((entry) => `endgame:${entry.id}`),
+  ...patternEntries.map((entry) => `pattern:${entry.id}`),
+  ...strategyEntries.map((entry) => `strategy:${entry.id}`),
+  ...wordEntries.map((entry) => `word:${entry.id}`),
+];
 
 // @FollowsBlueprint test-pure-unit
 describe('RETIRED_CARD_RATINGS', () => {
@@ -25,7 +34,13 @@ describe('RETIRED_CARD_RATINGS', () => {
   });
 
   it('lists no card the content still holds', () => {
-    const currentIds = strategyEntries.map((entry) => `strategy:${entry.id}`);
-    expect(currentIds.filter((cardId) => RETIRED_CARD_RATINGS.has(cardId))).toEqual([]);
+    expect(CONTENT_CARD_IDS.filter((cardId) => RETIRED_CARD_RATINGS.has(cardId))).toEqual([]);
+  });
+
+  it('rates every card ever shipped, so a line may join this snapshot and never leave it', async () => {
+    const ratedIds = [...CONTENT_CARD_IDS, ...RETIRED_CARD_RATINGS.keys()].toSorted();
+    await expect(`${ratedIds.join('\n')}\n`).toMatchFileSnapshot(
+      './__snapshots__/rated-card-ids.txt',
+    );
   });
 });

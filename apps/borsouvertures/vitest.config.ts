@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { coverageGate } from '../../scripts/vitest-coverage-gate';
 
-const CONFIG_FILES_THAT_RERUN_EVERY_TEST = ['**/{vitest,vite}.config.*'];
+const CONFIG_FILES_THAT_RERUN_EVERY_TEST = ['**/{vitest,vite}.config.*', '**/content/**/*.json'];
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 

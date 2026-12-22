@@ -9,7 +9,8 @@
 # and `scripts/hooks/checks/no-broad-kill.core.ts` refused that 86 times across the archived
 # friction logs by 2026-11-16. This script starts the server as the leader of
 # its own process group and keeps that id, so `stop` kills exactly its group.
-# A label tells two agents running the same app apart.
+# A label tells two agents running the same app apart. The second one gets its
+# own site on the API already running.
 #
 # See docs/dantotsus/the-dev-server-nobody-could-stop.md.
 
@@ -18,6 +19,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE_DIR="${TMPDIR:-/tmp}/borso-dev-servers"
 START_TIMEOUT_SECONDS=180
+SITE_ALONE='pnpm dev:site'
 
 usage() {
   echo "usage: scripts/dev-server.sh start|stop <app> [--as <label>]" >&2
@@ -56,25 +58,32 @@ site_url() {
     tail -1 | grep -oE 'http://localhost:[0-9]+/'
 }
 
+serves_site_alone() {
+  grep -aqx "$SITE_ALONE" "$1"
+}
+
 api_answers() {
-  [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] || grep -aqE '^\[api\] .*listening on http' "$LOG_FILE"
+  [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] || serves_site_alone "$LOG_FILE" ||
+    grep -aqE '^\[api\] .*listening on http' "$LOG_FILE"
 }
 
 case "$ACTION" in
   start)
+    command='pnpm dev'
     for other in "$STATE_DIR/$APP".*.pgid; do
       [[ -d "$REPO_ROOT/apps/$APP/api" && "$other" != "$GROUP_FILE" ]] && GROUP_FILE="$other" running_group >/dev/null || continue
-      echo "[dev-server] $APP already runs, and a second one would share its API ports and its local database. Use it: $(site_url "${other%.pgid}.log")" >&2
-      echo "[dev-server] It serves the other checkout's code. Routing some /api calls to your own API leaves the rest on its API and its sessions, which signed a page out on PR #494. Wait until it stops." >&2
-      exit 1
+      serves_site_alone "${other%.pgid}.log" && continue
+      command="$SITE_ALONE"
+      echo "[dev-server] $APP already runs at $(site_url "${other%.pgid}.log"), and its API ports and local database exist once. This starts your checkout's site alone, and all its /api calls go to that API, which runs the other checkout's code." >&2
+      grep -aE '^\[dev:db\]' "${other%.pgid}.log" >&2 || true
     done
     if running_group >/dev/null; then
       echo "[dev-server] $APP ($LABEL) already runs, log $LOG_FILE. Its seed loaded when it started, so stop then start to load a changed seed." >&2
     else
       rm -f "$GROUP_FILE"
-      : >"$LOG_FILE"
+      echo "$command" >"$LOG_FILE"
       set -m
-      bash -c 'cd "$1" && exec pnpm dev' _ "$REPO_ROOT/apps/$APP" >"$LOG_FILE" 2>&1 </dev/null &
+      bash -c 'cd "$1" && exec $2' _ "$REPO_ROOT/apps/$APP" "$command" >>"$LOG_FILE" 2>&1 </dev/null &
       set +m
       echo "$!" >"$GROUP_FILE"
     fi
