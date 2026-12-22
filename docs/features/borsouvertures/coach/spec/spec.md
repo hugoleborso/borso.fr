@@ -40,7 +40,7 @@ Four tabs, each at least 44 px high. **Coach** is the home.
 
 - **Coach.** The drawn coach with one sentence chosen by rules, the flame, the level, the points and three daily missions.
 - **Train.** One tile per skill with its rating, then *Opening decks* and *Explore*, which keep their screens unchanged.
-- **Games.** Import, the list of games, the analysis of one game, and the opening ratings.
+- **Games.** Import, the list of games, the analysis of one game, and a way to the opening ratings, which live under Progress.
 - **Progress.** The rating per skill, the opening ratings in games against in training, the streak, the points, then the retention and accuracy the Stats screen shows today.
 - **Audience.** Public at `borsouvertures.borso.fr`, like today. Games stay on the device.
 
@@ -62,7 +62,7 @@ flowchart LR
 ### Behaviours
 
 1. **Home.** The app opens on Coach. The coach says one sentence. Three missions show their progress. The main button starts what the coach just proposed, and otherwise the first unfinished mission.
-2. **Session.** A session asks up to its card count. Each card has one or more steps: play moves on the board, choose one answer, or tap squares. A card is recalled only when every step is right the first time. The right answer and its explanation show after each card.
+2. **Session.** A session asks up to its card count. Each card has one or more steps: play moves on the board, choose one answer, or tap squares. A card is recalled only when every step is right the first time. The right answer and its explanation show after each card. For a chess word the definition is the explanation.
 3. **Spaced return.** A missed card comes back once later in the same session, and again on the day the scheduler sets. Due cards come before unseen ones.
 4. **Problems.** Lichess problems picked near the reader's problem rating, by themes.
 5. **Endgames.** Lichess endgame problems, plus basic positions with the rule to remember (opposition, square of the pawn, Lucena, Philidor, basic mates).
@@ -118,9 +118,9 @@ flowchart LR
 | How fast may the import read? | Parallel, or one request at a time. | **One at a time, 4 s apart, agent.** Chess.com refused a fast series of 13 requests (measured 2026-12-22). 4 s is a guess. Finished months are read once. |
 | Where do answers go? | A new table, or the review event log. | **The log, agent.** See the ADR below. |
 | Who writes strategy, position types, words and basic endgames? | A paid model at runtime, or content files. | **Content files, agent**, in French and English. A gate checks legality and Stockfish checks every strategy answer that is a move. |
-| What keeps the flame? | (a) One answer, as today. (b) A daily goal in points. | **(b), operator, 2026-12-22**, sized for 10 minutes. The three missions together reach it. The points of a past day never change. |
+| What keeps the flame? | (a) One answer, as today. (b) A daily goal in points. | **(b), operator, 2026-12-22**, sized for 10 minutes. The three missions together reach it. A new rating or a new formula never changes the points of a past day. An answer that a second device sends late still counts on the day it was given, and a card or a game it had already finished pays on that earlier day. |
 | Is the logo part of it? | (a) Keep it. (b) Redraw it. | **(b), operator, 2026-12-22.** The pawn of the default look, for the browser tab and the home screen icon, readable at 16 px. The top bar shows the pawn of the look in use. |
-| Which design? | (a) One chosen on a mock-up. (b) Several complete looks in the app, swapped in the settings. | **(b), operator, 2026-12-22.** The four are Arcade de minuit, Planche d'autocollants, La Veillée (default, his choice) and Grenadine. The red, black and white poster is dropped, at his word. Each look brings its pawn, who is the coach and the mark. A look changes tokens and decoration, never the content or the place of an action. |
+| Which design? | (a) One chosen on a mock-up. (b) Several complete looks in the app, swapped in the settings. | **(b), operator, 2026-12-22.** The four are Arcade, Autocollants, La Veillée (default, his choice) and Grenadine. The red, black and white poster is dropped, at his word. Each look brings its pawn, who is the coach and the mark. A look changes tokens and decoration, never the content or the place of an action. |
 
 **Out of scope:** anti-tilt, push notifications, playing a full game against the coach beyond the deck game, a language model, synced games, sign-up, leagues against other people, chess variants.
 
