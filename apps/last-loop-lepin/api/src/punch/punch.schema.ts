@@ -65,6 +65,8 @@ export const createPunchInputSchema = z.object({
   runnerSlug: runnerSlugSchema,
 });
 
+export const punchIdParamSchema = z.object({ id: z.uuid() });
+
 export const correctPunchInputSchema = z.object({
   finishedAt: z.iso.datetime({ offset: true }),
 });
@@ -90,6 +92,6 @@ export const selfPunchInputSchema = z.object({
 export const createDidNotFinishInputSchema = z.object({
   editionSlug: editionSlugSchema,
   runnerSlug: runnerSlugSchema,
-  outAtLoop: z.number().int().nonnegative(),
+  outAtLoop: z.int32().nonnegative(),
   reason: z.enum(['late', 'manual']),
 });

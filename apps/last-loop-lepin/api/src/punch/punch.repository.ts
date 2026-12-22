@@ -152,11 +152,17 @@ export async function markPunchVoided(
     .where(eq(loopPunchesTable.id, id));
 }
 
-export async function insertManualDidNotFinish(
+// @FollowsBlueprint repository-write-refused-by-the-primary-key
+export async function didInsertManualDidNotFinish(
   executor: DatabaseExecutor,
   didNotFinish: ManualDidNotFinish,
-): Promise<void> {
-  await executor.insert(manualDidNotFinishesTable).values(didNotFinish);
+): Promise<boolean> {
+  const written = await executor
+    .insert(manualDidNotFinishesTable)
+    .values(didNotFinish)
+    .onConflictDoNothing()
+    .returning({ runnerSlug: manualDidNotFinishesTable.runnerSlug });
+  return written.length > 0;
 }
 
 export async function deleteManualDidNotFinish(

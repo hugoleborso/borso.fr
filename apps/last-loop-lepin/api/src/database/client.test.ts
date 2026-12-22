@@ -3,7 +3,9 @@
  */
 
 import { sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import postgres from 'postgres';
+import { retryingConflictAbortsOf } from '@borso/shared/persistence/database/conflict-abort';
 import { getDatabase, resetDatabaseForTests } from './client';
 
 // @FollowsBlueprint test-node-adapter
@@ -74,5 +76,77 @@ describe('a statement that loses to a deploy migration (back-e2e)', () => {
     });
     expect(answer).toEqual({ answer: 1 });
     expect(runs).toBe(2);
+  });
+});
+
+const REFUSED_SESSION_LOCK = 4242;
+
+const CREATE_STALE_SESSION_PROBE = sql.raw(`
+  CREATE OR REPLACE FUNCTION refuse_each_session_once() RETURNS integer AS $$
+  BEGIN
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_locks
+      WHERE locktype = 'advisory' AND pid = pg_backend_pid() AND objid = ${REFUSED_SESSION_LOCK}
+    ) THEN
+      PERFORM pg_advisory_lock_shared(${REFUSED_SESSION_LOCK});
+      RAISE EXCEPTION 'schema has been updated by another transaction (OC001)' USING ERRCODE = '40001';
+    END IF;
+    RETURN 1;
+  END
+  $$ LANGUAGE plpgsql
+`);
+
+const READ_STALE_SESSION_PROBE = 'SELECT refuse_each_session_once() AS answer';
+
+function readDsqlPoolSize(): number {
+  vi.stubEnv('DSQL_ENDPOINT', 'cluster.dsql.test');
+  vi.stubEnv('DSQL_SCHEMA', 'prod');
+  vi.stubEnv('DSQL_ROLE', 'app');
+  resetDatabaseForTests();
+  try {
+    return getDatabase().$client.options.max;
+  } finally {
+    vi.unstubAllEnvs();
+    resetDatabaseForTests();
+  }
+}
+
+async function openPoolOfStaleSessions() {
+  const poolSize = readDsqlPoolSize();
+  const pool = postgres(process.env.DATABASE_URL ?? '', { max: poolSize });
+  await Promise.all(
+    Array.from({ length: poolSize }, async () => await pool.unsafe('SELECT pg_sleep(0.05)')),
+  );
+  return retryingConflictAbortsOf(pool, async () => await Promise.resolve());
+}
+
+describe('a production-sized pool whose every session missed a deploy migration (back-e2e)', () => {
+  beforeAll(async () => {
+    await getDatabase().execute(CREATE_STALE_SESSION_PROBE);
+  });
+
+  afterAll(async () => {
+    await getDatabase().execute(sql.raw('DROP FUNCTION IF EXISTS refuse_each_session_once()'));
+  });
+
+  it('answers a read before its attempts run out', async () => {
+    const pool = await openPoolOfStaleSessions();
+    try {
+      expect(await pool.unsafe(READ_STALE_SESSION_PROBE)).toEqual([{ answer: 1 }]);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it('commits a transaction before its attempts run out', async () => {
+    const pool = await openPoolOfStaleSessions();
+    try {
+      const rows = await pool.begin(
+        async (transaction) => await transaction.unsafe(READ_STALE_SESSION_PROBE),
+      );
+      expect(rows).toEqual([{ answer: 1 }]);
+    } finally {
+      await pool.end();
+    }
   });
 });

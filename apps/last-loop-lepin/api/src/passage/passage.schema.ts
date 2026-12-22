@@ -50,7 +50,7 @@ const stationIdSchema = z
 export const passageKeySchema = z.object({
   editionSlug: editionSlugSchema,
   runnerSlug: runnerSlugSchema,
-  loopIndex: z.number().int().positive(),
+  loopIndex: z.int32().positive(),
   stationId: stationIdSchema,
 });
 

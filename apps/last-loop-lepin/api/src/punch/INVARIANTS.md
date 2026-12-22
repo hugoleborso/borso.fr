@@ -21,6 +21,9 @@ Held by: `punch.controller.test.ts` › corrects a punch (sets corrected_at)
 - A runner leaves a race at most once, even when he is recorded out twice at
   once.
 Held by: `punch.service.test.ts` › records a runner out once when he is recorded out twice at once
+- Recording out a runner who is already out is refused as a bad request, never
+  as a server error.
+Held by: `punch.controller.test.ts` › answers 400 already-out, never 500, when a runner already out is recorded out again
 
 ## Punch
 

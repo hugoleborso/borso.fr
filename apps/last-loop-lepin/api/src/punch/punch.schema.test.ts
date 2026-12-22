@@ -130,6 +130,16 @@ describe('createDidNotFinishInputSchema', () => {
     ).toBe(false);
   });
 
+  it('refuses a loop the integer column cannot hold', () => {
+    const leaving = { editionSlug, runnerSlug, reason: 'manual' };
+    expect(
+      createDidNotFinishInputSchema.safeParse({ ...leaving, outAtLoop: 2_147_483_647 }).success,
+    ).toBe(true);
+    expect(
+      createDidNotFinishInputSchema.safeParse({ ...leaving, outAtLoop: 2_147_483_648 }).success,
+    ).toBe(false);
+  });
+
   it('accepts only the two reasons a runner leaves', () => {
     for (const reason of ['late', 'manual']) {
       expect(

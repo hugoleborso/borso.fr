@@ -7,7 +7,7 @@ import { didInsertRunner } from '../runner/runner.repository';
 import {
   findActivePunchForLoop,
   findPunchById,
-  insertManualDidNotFinish,
+  didInsertManualDidNotFinish,
   insertPunch,
   listManualDidNotFinishesForEdition,
   listPunchesForEdition,
@@ -72,8 +72,8 @@ describe('punch.repository', () => {
     expect(found?.finishedAt.toISOString()).toBe(newFinishedAt.toISOString());
   });
 
-  it('insertManualDidNotFinish + listManualDidNotFinishesForEdition', async () => {
-    await insertManualDidNotFinish(getDatabase(), {
+  it('didInsertManualDidNotFinish + listManualDidNotFinishesForEdition', async () => {
+    await didInsertManualDidNotFinish(getDatabase(), {
       editionSlug: 'lepin-2026',
       runnerSlug: 'alice',
       outAtLoop: 1,

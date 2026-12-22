@@ -1,11 +1,15 @@
 import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres, { type Sql } from 'postgres';
-import { retryingConflictAbortsOf } from '@borso/shared/persistence/database/conflict-abort';
+import {
+  CONFLICTED_WRITE_MAX_ATTEMPTS,
+  retryingConflictAbortsOf,
+} from '@borso/shared/persistence/database/conflict-abort';
 import * as schema from './schema';
 
 const DSQL_PORT = 5432;
 const DSQL_DATABASE = 'postgres';
+const FEWER_CONNECTIONS_THAN_ATTEMPTS = CONFLICTED_WRITE_MAX_ATTEMPTS - 1;
 
 type DrizzleClient = ReturnType<typeof drizzle<typeof schema>>;
 export type Database = DrizzleClient;
@@ -48,6 +52,7 @@ function readLocalConfig(): LocalConfig | null {
 function createDsqlClient(config: DatabaseConfig): Sql {
   const signer = new DsqlSigner({ hostname: config.endpoint, region: config.region });
   return postgres({
+    max: FEWER_CONNECTIONS_THAN_ATTEMPTS,
     host: config.endpoint,
     port: DSQL_PORT,
     database: DSQL_DATABASE,
