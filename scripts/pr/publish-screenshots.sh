@@ -97,8 +97,8 @@ fi
 
 feature_branch=$(git branch --show-current)
 case "$feature_branch" in
-  '' | main | screenshots/*)
-    echo "[publish-screenshots] run it from a feature branch, not '${feature_branch:-a detached HEAD}'" >&2
+  '' | main | screenshots/* | worktree-agent-*)
+    echo "[publish-screenshots] run it from the session's feature branch, not '${feature_branch:-a detached HEAD}'" >&2
     exit 2
     ;;
 esac
