@@ -81,6 +81,8 @@ flowchart LR
 18. **Clock.** When rapid or blitz games show a time problem, the coach says so with the figure. Otherwise nothing about time shows.
 19. **Reward.** A right answer gives points and grows a combo. A day keeps the flame when its points reach the daily goal, about 10 minutes of work, and Coach and the session summary show the points against it. The goal reached, a finished mission and a new level each get one short celebration. Points come only from right answers and from games whose blunders were all replayed.
 
+20. **Logo.** The browser tab, the installed icon and the top bar show the new mark.
+
 ### Edge cases
 
 - No game imported. The missions use the other skills, and the game ratings invite to import.
@@ -116,6 +118,7 @@ flowchart LR
 | Where do answers go? | A new table, or the review event log. | **The log, agent.** See the ADR below. |
 | Who writes strategy, position types, words and basic endgames? | A paid model at runtime, or content files. | **Content files, agent**, in French and English. A gate checks legality and Stockfish checks every strategy answer that is a move. |
 | What keeps the flame? | (a) One answer, as today. (b) A daily goal in points. | **(b), operator, 2026-12-22**, sized for 10 minutes. The three missions together reach it. The points of a past day never change. |
+| Is the logo part of it? | (a) Keep it. (b) Redraw it. | **(b), operator, 2026-12-22.** One mark for the browser tab, the home screen icon and the top bar, readable at 16 px. |
 | Which design? | (a) One chosen on a mock-up. (b) Several complete looks in the app, swapped in the settings. | **(b), operator, 2026-12-22.** The poster is one of them, louder than today. A look changes tokens and decoration, never the content or the place of an action. |
 
 **Out of scope:** anti-tilt, push notifications, playing a full game against the coach beyond the deck game, a language model, synced games, sign-up, leagues against other people, chess variants.
@@ -147,7 +150,7 @@ No table is created.
 
 - **Unit tests.** Every rule sits in a `*.core.ts` or `*.utils.ts` file, under the existing coverage and mutation gates.
 - **Content gate.** A test loads every content file. It fails on an illegal position, a missing language, a choice list without exactly one right answer, or a duplicate id.
-- **Visual validation** walks behaviours 1 to 19 at 375 × 812, with games served from recorded shapes. It drives input metrics only.
+- **Visual validation** walks behaviours 1 to 20 at 375 × 812, with games served from recorded shapes. It drives input metrics only.
 - **Technical validation** reads the diff against this spec.
 - **Gap.** The import against the live Chess.com cannot be tried from here, because the site refuses this environment.
 
