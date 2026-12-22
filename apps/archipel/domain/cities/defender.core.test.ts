@@ -12,6 +12,8 @@ import {
   withHand,
   withRoads,
 } from '../rules/game-fixture.test-utils';
+import { measureLongestRoad } from '../rules/award.core';
+import { listLegalActions } from '../rules/legal-actions.core';
 import { withShips } from '../sea/sea-fixture.test-utils';
 import {
   CITIES_POINT_TARGET,
@@ -76,6 +78,40 @@ describe('prepareBuildDefender', () => {
       refusalOf(withHand(recruiter, 0, { wool: 1 }), 0, { type: 'build-defender', vertex: 1 }),
     ).toBe('insufficient-resources');
     expect(refusalOf(recruiter, 1, { type: 'build-defender', vertex: 1 })).toBe('not-your-turn');
+  });
+});
+
+describe('a vertex a defender holds', () => {
+  const SETTLER_HAND = { wood: 2, brick: 2, wheat: 1, wool: 1 };
+
+  function makeSettler(): GameState {
+    const main = makeCitiesMain(0);
+    const roads = withRoads(main, 0, [getEdgeBetween(main, 0, 1), getEdgeBetween(main, 1, 2)]);
+    return withHand(withBuilding(roads, 0, 0), 0, SETTLER_HAND);
+  }
+
+  it.each([0, 1])(
+    'keeps every seat from building a settlement on the vertex a defender holds: seat %i',
+    (seat) => {
+      const settler = makeSettler();
+      const build = { type: 'place-settlement', vertex: 2 } as const;
+      expect(refusalOf(settler, 0, build)).toBeNull();
+      expect(listLegalActions(settler, 0)).toContainEqual(build);
+      const guarded = withDefenders(settler, [makeDefender(seat, 2)]);
+      expect(refusalOf(guarded, 0, build)).toBe('spot-taken');
+      expect(listLegalActions(guarded, 0)).not.toContainEqual(build);
+    },
+  );
+
+  it('leaves the vertices beside a defender free for a settlement', () => {
+    const guarded = withDefenders(makeSettler(), [makeDefender(1, 3)]);
+    expect(refusalOf(guarded, 0, { type: 'place-settlement', vertex: 2 })).toBeNull();
+  });
+
+  it('lets a road pass the vertex a rival defender holds', () => {
+    const guarded = withDefenders(makeSettler(), [makeDefender(1, 2)]);
+    const road = { type: 'place-road', edge: getEdgeBetween(guarded, 2, 3) } as const;
+    expect(measureLongestRoad(act(guarded, 0, road), 0)).toBe(3);
   });
 });
 

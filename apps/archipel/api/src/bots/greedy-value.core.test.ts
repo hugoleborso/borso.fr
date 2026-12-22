@@ -18,6 +18,7 @@ function makePosition(overrides: Partial<BotPosition> = {}): BotPosition {
     board: BOARD,
     buildings: [],
     roads: [],
+    defended: [],
     blocker: DESERT,
     hand: {},
     developmentCards: {},
@@ -75,6 +76,11 @@ describe('isFreeSpot', () => {
     expect(isFreeSpot(makePosition(), 4)).toBe(true);
     expect(isFreeSpot(makePosition({ buildings: [settle(30, 1)] }), 30)).toBe(false);
     expect(isFreeSpot(makePosition({ buildings: [settle(29, 1)] }), 30)).toBe(false);
+  });
+
+  it('refuses a corner where a defender stands, and keeps the corners beside it', () => {
+    expect(isFreeSpot(makePosition({ defended: [30] }), 30)).toBe(false);
+    expect(isFreeSpot(makePosition({ defended: [30] }), 29)).toBe(true);
   });
 
   it('refuses a corner with no land tile around it', () => {

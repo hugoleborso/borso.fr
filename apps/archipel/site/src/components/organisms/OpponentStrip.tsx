@@ -3,6 +3,8 @@ import { DismissLayer } from '@site/components/atoms/DismissLayer';
 import { OpponentPanel } from '@site/components/molecules/OpponentPanel';
 import { SeatDetail } from '@site/components/molecules/SeatDetail';
 import { type PanelState, selectPanelsPerRow } from '@site/lib/game-screen.core';
+import { listHeldAwards } from '@site/lib/held-awards.core';
+import { useSpokenAwards } from '@site/lib/spoken-names.hook';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +25,7 @@ export function OpponentStrip({
   isSpectating,
 }: OpponentStripProps) {
   const { t } = useTranslation('game');
+  const withAwards = useSpokenAwards();
   const perRow = selectPanelsPerRow(panels.length, isSpectating);
   const opened = panels.find((panel) => panel.seat === openSeat) ?? null;
   return (
@@ -41,11 +44,14 @@ export function OpponentStrip({
             key={panel.seat}
             panel={panel}
             name={nameOf(panel.seat)}
-            label={t('panel.label', {
-              name: nameOf(panel.seat),
-              points: t('panel.points', { count: panel.points }),
-              cards: t('panel.cards', { count: panel.handCount }),
-            })}
+            label={withAwards(
+              t('panel.label', {
+                name: nameOf(panel.seat),
+                points: t('panel.points', { count: panel.points }),
+                cards: t('panel.cards', { count: panel.handCount }),
+              }),
+              listHeldAwards(panel),
+            )}
             isOpen={panel.seat === openSeat}
             onPress={() => onToggle(panel.seat)}
           />

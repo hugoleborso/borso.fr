@@ -145,6 +145,67 @@ describe('OpponentStrip', () => {
     expect(cell?.textContent).toBe('1');
   });
 
+  it('shows and says each award of a seat on its panel', () => {
+    const [first] = PANELS;
+    if (first === undefined) throw new Error('no panel');
+    const none = { hasLongestRoad: false, hasLargestArmy: false, merchantPoints: 0 };
+    const panels = [
+      { ...first, ...none, seat: 1, points: 2, handCount: 2, hasLongestRoad: true },
+      { ...first, ...none, seat: 3, points: 2, handCount: 2, hasLargestArmy: true },
+    ];
+    mount(
+      <OpponentStrip
+        panels={panels}
+        nameOf={nameOf}
+        openSeat={null}
+        onToggle={vi.fn()}
+        isSpectating={false}
+      />,
+    );
+    const shown = [...document.querySelectorAll<HTMLElement>('button[data-seat]')].map((panel) => [
+      panel.getAttribute('aria-label'),
+      [...panel.querySelectorAll<HTMLElement>('[data-award]')].map((award) => award.dataset.award),
+    ]);
+    expect(shown).toEqual([
+      ['Hugo, 2 points, 2 cartes, route la plus longue', ['award.longest-road']],
+      ['Inès, 2 points, 2 cartes, armée la plus puissante', ['award.largest-army']],
+    ]);
+  });
+
+  it.each([
+    ['fr', 'Hugo fait une contre-offre. Tu donnes 2 cartes blé. Tu reçois 1 carte papier.'],
+    ['en', 'Hugo makes a counter-offer. You give 2 wheat cards. You receive 1 paper card.'],
+  ])(
+    'shows and says in %s the counter-offer of a seat on its open sheet',
+    async (language, label) => {
+      await i18next.changeLanguage(language);
+      const [first] = PANELS;
+      if (first === undefined) throw new Error('no panel');
+      const countering = {
+        ...first,
+        seat: 1 as const,
+        counter: { give: { wheat: 2 }, receive: { paper: 1 } },
+      };
+      mount(
+        <OpponentStrip
+          panels={[countering]}
+          nameOf={nameOf}
+          openSeat={1}
+          onToggle={vi.fn()}
+          isSpectating={false}
+        />,
+      );
+      const line = document.querySelector('[data-seat-detail="1"] [data-testid=terms-line]');
+      expect(line?.getAttribute('aria-label')).toBe(label);
+      expect(
+        [...(line?.querySelectorAll<HTMLElement>('[data-card]') ?? [])].map(
+          (card) => card.dataset.card,
+        ),
+      ).toEqual(['paper', 'wheat']);
+      await i18next.changeLanguage('fr');
+    },
+  );
+
   it('shows no merchant on the sheet of a seat that does not hold it', () => {
     mount(
       <OpponentStrip

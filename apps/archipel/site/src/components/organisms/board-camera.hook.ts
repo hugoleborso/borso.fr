@@ -66,13 +66,12 @@ export function useMeasuredViewport(): MeasuredViewport {
 
 export function useBoardCamera(
   bounds: Bounds,
-  focus: Point,
   measured: Viewport | null,
   onTap: (tap: BoardTap) => void,
 ): BoardCamera {
   const [camera, setCamera] = useState<Camera | null>(null);
   const gesture = useRef<Gesture>(EMPTY_GESTURE);
-  const framed = settleCamera(camera, bounds, focus, measured);
+  const framed = settleCamera(camera, bounds, measured);
   const visible = readVisibleBox(framed, bounds);
 
   function press(event: PointerEvent<SVGSVGElement>): void {
@@ -91,12 +90,7 @@ export function useBoardCamera(
     gesture.current = moved.gesture;
     const viewport = readViewport(event.currentTarget);
     setCamera((current) =>
-      applyGestureStep(
-        settleCamera(current, bounds, focus, viewport),
-        bounds,
-        viewport,
-        moved.step,
-      ),
+      applyGestureStep(settleCamera(current, bounds, viewport), bounds, viewport, moved.step),
     );
   }
 

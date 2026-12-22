@@ -29,10 +29,32 @@ const COMMON_CELLS = [
   { concept: 'action.place-road', labelKey: 'sheet.roads', value: 9 },
 ];
 
+function readAwardCells(change: Partial<PanelState>) {
+  return listDetailCells(makePanel(change)).slice(COMMON_CELLS.length);
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('listDetailCells', () => {
   it('shows what the seat holds and what it has left to build, with no merchant it does not hold', () => {
     expect(listDetailCells(makePanel())).toEqual(COMMON_CELLS);
+  });
+
+  it('adds each award the seat holds with its two points, and only while it is held', () => {
+    const road = {
+      concept: 'award.longest-road',
+      labelKey: 'sheet.longestRoad',
+      value: 2,
+      isGold: true,
+    };
+    const army = {
+      concept: 'award.largest-army',
+      labelKey: 'sheet.largestArmy',
+      value: 2,
+      isGold: true,
+    };
+    expect(readAwardCells({ hasLongestRoad: true })).toEqual([road]);
+    expect(readAwardCells({ hasLargestArmy: true })).toEqual([army]);
+    expect(readAwardCells({ hasLongestRoad: true, hasLargestArmy: true })).toEqual([road, army]);
   });
 
   it('adds the point of the merchant to the sheet of its holder', () => {

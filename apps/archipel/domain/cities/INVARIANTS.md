@@ -45,6 +45,11 @@ Held by: `pillage.core.test.ts` › reduces the chosen city to a settlement, dro
 Held by: `defender.core.test.ts` › stands a defender only on land, never at open sea at the end of a ship
 - A defender stands only on a free vertex of its owner's road network.
 Held by: `defender.core.test.ts` › refuses a taken vertex, a vertex off the network, a third basic defender and a short hand
+- No seat builds a settlement on a vertex where a defender stands, its own
+  included.
+Held by: `defender.core.test.ts` › keeps every seat from building a settlement on the vertex a defender holds: seat %i
+- A defender does not stop a road and does not cut the longest road.
+Held by: `defender.core.test.ts` › lets a road pass the vertex a rival defender holds
 - A defender reaches the mighty level only from the third politics level.
 Held by: `defender.core.test.ts` › makes a mighty defender only from the third politics level
 - A defender acts only while active, once a turn, and acting leaves it

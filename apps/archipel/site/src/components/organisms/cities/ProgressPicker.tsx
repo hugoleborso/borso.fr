@@ -73,7 +73,8 @@ export function ProgressPicker({ plays, picked, seatOf, onPick }: ProgressPicker
                   size="square"
                   tone={die.isPicked ? 'chosen' : 'plain'}
                   isPressed={die.isPicked}
-                  onPress={() => onPick(die.play ?? picked)}
+                  isDisabled={die.play === null}
+                  onPress={() => onPick(die.play)}
                 />
               ))}
             </div>

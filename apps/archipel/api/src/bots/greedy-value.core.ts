@@ -58,6 +58,7 @@ function findBuildingAt(position: BotPosition, vertex: VertexId): Building | und
 
 interface Occupancy {
   readonly occupied: ReadonlySet<VertexId>;
+  readonly defended: ReadonlySet<VertexId>;
   readonly roadEdges: ReadonlySet<EdgeId>;
   readonly ownRoadVertices: ReadonlySet<VertexId>;
 }
@@ -65,6 +66,7 @@ interface Occupancy {
 function readOccupancy(position: BotPosition): Occupancy {
   return {
     occupied: new Set(position.buildings.map((building) => building.vertex)),
+    defended: new Set(position.defended),
     roadEdges: new Set(position.roads.map((road) => road.edge)),
     ownRoadVertices: new Set(
       position.roads
@@ -78,6 +80,7 @@ function isFreeIn(board: Board, occupancy: Occupancy, vertex: VertexId): boolean
   const spot = requireVertex(board, vertex);
   return (
     !occupancy.occupied.has(vertex) &&
+    !occupancy.defended.has(vertex) &&
     spot.neighbours.every((neighbour) => !occupancy.occupied.has(neighbour)) &&
     spot.tiles.some((tile) => isLandTile(requireTile(board, tile)))
   );

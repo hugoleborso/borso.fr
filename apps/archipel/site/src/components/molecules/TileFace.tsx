@@ -7,10 +7,11 @@ import type { TileLayout } from '@site/lib/board/board-layout.core';
 
 interface TileFaceProps {
   readonly tile: TileLayout;
+  readonly smallestFont: number;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function TileFace({ tile }: TileFaceProps) {
+export function TileFace({ tile, smallestFont }: TileFaceProps) {
   const { centre, look, numberToken } = tile;
   const glyph = readGlyphConcept(look);
   if (look === 'sea') return <SeaTile centre={centre} />;
@@ -18,7 +19,9 @@ export function TileFace({ tile }: TileFaceProps) {
   return (
     <>
       <PaintedTile centre={centre} look={look} glyph={glyph} />
-      {numberToken === null ? null : <NumberTokenMark centre={centre} token={numberToken} />}
+      {numberToken === null ? null : (
+        <NumberTokenMark centre={centre} token={numberToken} smallestFont={smallestFont} />
+      )}
     </>
   );
 }

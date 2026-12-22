@@ -293,10 +293,15 @@ describe('projectOfferAnswers', () => {
       ],
     });
     expect(projectOfferAnswers(offer)).toEqual([
-      { seat: 1, mark: 'accept', canConfirm: true, countered: null },
-      { seat: 2, mark: 'refuse', canConfirm: false, countered: null },
-      { seat: 3, mark: 'counter', canConfirm: true, countered: { given: 2, received: 1 } },
-      { seat: 4, mark: 'waiting', canConfirm: false, countered: null },
+      { seat: 1, mark: 'accept', canConfirm: true, counter: null },
+      { seat: 2, mark: 'refuse', canConfirm: false, counter: null },
+      {
+        seat: 3,
+        mark: 'counter',
+        canConfirm: true,
+        counter: { give: { wood: 1 }, receive: { ore: 2 } },
+      },
+      { seat: 4, mark: 'waiting', canConfirm: false, counter: null },
     ]);
   });
 });

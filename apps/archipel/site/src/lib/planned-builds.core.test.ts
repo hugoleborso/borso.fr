@@ -225,6 +225,24 @@ describe('listStandingPlans', () => {
     ]);
   });
 
+  it('neither offers nor keeps a settlement plan where a defender stands', () => {
+    const cities = buildFixtureView('cities', 'midgame');
+    const view: SeatView = { ...OFF_TURN, cities: cities.cities };
+    if (view.cities === null) throw new RangeError('The cities fixture has the expansion');
+    const vertex = getFreeVertex(OFF_TURN);
+    const guarded: SeatView = {
+      ...view,
+      cities: {
+        ...view.cities,
+        defenders: [
+          { vertex, seat: ACTIVE, level: 'basic', isActive: false, hasActedThisTurn: false },
+        ],
+      },
+    };
+    expect(readSpots(listPlanActions(guarded, [], 'settlement'))).not.toContain(vertex);
+    expect(listStandingPlans(guarded, [{ kind: 'settlement', vertex }])).toEqual([]);
+  });
+
   it('drops a planned city once the city stands, and a road plan once a ship sails there', () => {
     const settlement = OFF_TURN.buildings.find(
       (building) => building.seat === WAITING && building.kind === 'settlement',

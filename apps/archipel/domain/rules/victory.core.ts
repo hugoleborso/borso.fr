@@ -7,7 +7,7 @@ import { readCount } from './hand.core';
 
 const POINTS_PER_SETTLEMENT = 1;
 const POINTS_PER_CITY = 2;
-const POINTS_PER_AWARD = 2;
+export const POINTS_PER_AWARD = 2;
 
 // @FollowsBlueprint core-decision
 export function countPublicVictoryPoints(state: GameState, seat: SeatIndex): number {

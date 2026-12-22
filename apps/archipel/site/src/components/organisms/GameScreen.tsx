@@ -72,7 +72,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
 
   const panels = screen.projectPanels(cache);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
-  const shouldOfferResume = ownPanel?.isTakenOver === true;
   const ownController = view.seats.find((seat) => seat.seat === own)?.controller;
   const timeAway = useElapsed(ownController?.kind === 'taken-over' ? ownController.since : null);
   const isSpectating = own === null;
@@ -194,6 +193,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         mode={dock}
         pending={pending}
         offer={offer}
+        own={own}
         proposer={screen.nameOfferParty(offer?.from ?? null, paintOf, nameOf)}
         draft={draft}
         latest={selectLogBarEntry(logLines, lastRefusal)}
@@ -246,6 +246,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
           ownPoints={screen.countOwnPoints(view)}
           ownCards={screen.countOwnCards(view)}
           ownPaint={ownPaint}
+          ownPanel={ownPanel}
           canSendCounter={trade.isDraftComplete(draft)}
           canTradeWithBank={bankTrade !== null}
           bankRate={trade.readBankRate(bankTrade)}
@@ -278,7 +279,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         awayLines={listAwayEntries(cache.log, own)}
         ownPanel={screen.countOwnPanel(ownPanel, view)}
         ownPaint={ownPaint}
-        shouldOfferResume={shouldOfferResume}
+        shouldOfferResume={ownPanel?.isTakenOver === true}
         timeAway={timeAway}
         isResuming={resumeSeat.isPending}
         nameOf={nameOf}

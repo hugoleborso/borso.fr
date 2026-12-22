@@ -1,5 +1,4 @@
 import type { Bounds } from '@site/lib/board/board-layout.core';
-import type { TagBox } from '@site/lib/board/figure-box.utils';
 import type { Point } from '@site/lib/board/board-geometry.core';
 import { clientToBoard, computeFit, type Viewport } from './board-viewport.core';
 
@@ -16,13 +15,7 @@ export interface Gesture {
 
 export const MAXIMUM_ZOOM = 3;
 const MINIMUM_ZOOM = 1;
-export const LEGIBLE_PIXELS_PER_UNIT = 44;
 export const OVERLAY_REACH_PIXELS = 72;
-export const CONTROL_KEEP_OUT_PIXELS = {
-  menu: { width: 64, height: 64 },
-  dice: { width: 108, height: 46 },
-  action: { width: 76, height: 96 },
-} as const;
 const HALF = 2;
 const TAP_SLOP_PIXELS = 8;
 const WHEEL_ZOOM_RATE = 0.002;
@@ -78,20 +71,15 @@ export function clampInViewport(camera: Camera, bounds: Bounds, viewport: Viewpo
   return clampCamera(camera, bounds, measureSlack(zoom, bounds, viewport));
 }
 
-export function frameLegibly(bounds: Bounds, focus: Point, viewport: Viewport): Camera {
-  const widthPixelsPerUnit = viewport.width / bounds.width;
-  const zoom = LEGIBLE_PIXELS_PER_UNIT / widthPixelsPerUnit;
-  return clampCamera({ zoom, centre: focus }, bounds);
-}
-
 export function settleCamera(
   camera: Camera | null,
   bounds: Bounds,
-  focus: Point,
   viewport: Viewport | null,
 ): Camera {
-  if (viewport === null) return clampCamera(camera ?? frameWholeBoard(bounds), bounds);
-  return clampInViewport(camera ?? frameLegibly(bounds, focus, viewport), bounds, viewport);
+  const opened = camera ?? frameWholeBoard(bounds);
+  return viewport === null
+    ? clampCamera(opened, bounds)
+    : clampInViewport(opened, bounds, viewport);
 }
 
 export function readVisibleBox(camera: Camera, bounds: Bounds): Bounds {
@@ -103,39 +91,6 @@ export function readVisibleBox(camera: Camera, bounds: Bounds): Bounds {
     width,
     height,
   };
-}
-
-export function measureControlKeepOuts(bounds: Bounds, focus: Point, viewport: Viewport): TagBox[] {
-  const shown = readVisibleBox(settleCamera(null, bounds, focus, viewport), bounds);
-  const fit = computeFit(shown, viewport);
-  const left = shown.left - fit.offsetX / fit.pixelsPerUnit;
-  const top = shown.top - fit.offsetY / fit.pixelsPerUnit;
-  const right = shown.left + (viewport.width - fit.offsetX) / fit.pixelsPerUnit;
-  const bottom = shown.top + (viewport.height - fit.offsetY) / fit.pixelsPerUnit;
-  const sizeOf = (pixels: { readonly width: number; readonly height: number }) => ({
-    width: pixels.width / fit.pixelsPerUnit,
-    height: pixels.height / fit.pixelsPerUnit,
-  });
-  const menu = sizeOf(CONTROL_KEEP_OUT_PIXELS.menu);
-  const dice = sizeOf(CONTROL_KEEP_OUT_PIXELS.dice);
-  const action = sizeOf(CONTROL_KEEP_OUT_PIXELS.action);
-  return [
-    {
-      centre: { x: left + menu.width / HALF, y: top + menu.height / HALF },
-      ...menu,
-    },
-    {
-      centre: { x: right - dice.width / HALF, y: top + dice.height / HALF },
-      ...dice,
-    },
-    {
-      centre: {
-        x: right - action.width / HALF,
-        y: bottom - action.height / HALF,
-      },
-      ...action,
-    },
-  ];
 }
 
 export interface ZoomRequest {

@@ -359,9 +359,9 @@ describe('a whole game of the city expansion paired with another option', () => 
 
   it('plays the chosen dice with balanced dice, and the coming roll shows them', () => {
     const game = playBotGame({
-      settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's15' }),
+      settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's14' }),
       profiles: STYLED('casual'),
-      seed: 15,
+      seed: 14,
       recordBudget: RECORD_BUDGET,
     });
     const chosen = game.records.flatMap(({ action, revision }) =>

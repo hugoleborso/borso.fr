@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxBuilding, boxRoad, boxShip } from './figure-box.utils';
+import { boxBuilding, boxRoad, boxShip, measureGap, measureOverlap } from './figure-box.utils';
 
 const FALLING = { start: { x: 1, y: 1 }, end: { x: 1.5, y: 1.25 } };
 const RISING = { start: { x: 1.5, y: 1 }, end: { x: 1, y: 1.25 } };
@@ -29,5 +29,30 @@ describe('figure boxes', () => {
       expect(box.width).toBeCloseTo(0.56, 9);
       expect(box.height).toBeCloseTo(0.31, 9);
     }
+  });
+
+  it('measures the area two boxes share, none when they are apart on either axis', () => {
+    const box = { centre: { x: 0, y: 0 }, width: 2, height: 1 };
+    const moveTo = (across: number, down: number) => ({
+      ...box,
+      centre: { x: across, y: down },
+    });
+    expect(measureOverlap(box, box)).toBe(2);
+    expect(measureOverlap(box, moveTo(1, 0.5))).toBe(0.5);
+    expect(measureOverlap(box, moveTo(-1.5, 0))).toBe(0.5);
+    expect(measureOverlap(box, moveTo(3, 0))).toBe(0);
+    expect(measureOverlap(box, moveTo(0, 2))).toBe(0);
+    expect(measureOverlap(box, moveTo(3, 3))).toBe(0);
+    expect(measureOverlap(box, { ...box, width: 0.5, height: 0.5 })).toBe(0.25);
+  });
+
+  it('measures how far a point lies from the edge of a box, and nothing inside it', () => {
+    const box = { centre: { x: 3, y: 5 }, width: 2, height: 4 };
+    expect(measureGap(box, { x: 3.5, y: 4 })).toBe(0);
+    expect(measureGap(box, { x: 6, y: 5 })).toBe(2);
+    expect(measureGap(box, { x: 0, y: 5 })).toBe(2);
+    expect(measureGap(box, { x: 3, y: 10 })).toBe(3);
+    expect(measureGap(box, { x: 3, y: 1 })).toBe(2);
+    expect(measureGap(box, { x: 7, y: 11 })).toBe(5);
   });
 });

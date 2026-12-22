@@ -102,6 +102,20 @@ describe('Board', () => {
     return { onAction };
   }
 
+  it.each(['base', 'base-sea', 'large-sea', 'cities'] as const)(
+    'draws the wakes of every port of the %s map over the sea tiles and under the land',
+    (name) => {
+      const view = buildFixtureView(name, 'midgame');
+      render(view);
+      const drawn = [...document.querySelectorAll('[data-tile], [data-testid=port-wakes]')];
+      const ranks = drawn.map((part) => part.getAttribute('data-tile') ?? 'wakes');
+      expect(ranks.filter((rank) => rank === 'wakes')).toHaveLength(view.board.ports.length);
+      expect(ranks.lastIndexOf('sea')).toBeLessThan(ranks.indexOf('wakes'));
+      const firstLand = ranks.findIndex((rank) => rank !== 'sea' && rank !== 'wakes');
+      expect(ranks.lastIndexOf('wakes')).toBeLessThan(firstLand);
+    },
+  );
+
   it('draws every land tile, its number token, the ports and the robber, with no text but numbers', () => {
     const view = buildFixtureView('base', 'midgame');
     render(view);

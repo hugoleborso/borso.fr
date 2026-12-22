@@ -3,10 +3,11 @@ import type { PlayerColour } from '@domain/game-settings.types';
 import { CardFace } from '@site/components/atoms/CardFace';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { selectCardConcept } from '@site/lib/game-hand.core';
-import { listShownCards, type LogPart } from '@site/lib/log-entries.core';
+import type { LogPart } from '@site/lib/log-entries.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { DiceFaces } from './DiceFaces';
+import { MiniCards } from './MiniCards';
 
 export interface LogSeat {
   readonly name: string;
@@ -61,18 +62,7 @@ function renderPart(part: LogPart, seatOf: LogLineProps['seatOf']) {
       </span>
     );
   }
-  return (
-    <span className="inline-flex items-center gap-0.5">
-      {listShownCards(part.cards).map((shown) => (
-        <span key={shown.card} className="inline-flex items-center gap-0.5">
-          <CardFace colour={shown.card} className="h-5 w-4">
-            <GameIcon concept={`resource.${shown.card}`} size={11} />
-          </CardFace>
-          {shown.isSeveral ? <span className="text-sm">{shown.count}</span> : null}
-        </span>
-      ))}
-    </span>
-  );
+  return <MiniCards cards={part.cards} />;
 }
 
 // @FollowsBlueprint molecule-outcome-in-one-line

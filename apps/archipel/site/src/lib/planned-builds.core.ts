@@ -1,5 +1,6 @@
 import type { Action } from '@domain/action.types';
 import type { EdgeId, VertexId } from '@domain/board/board.types';
+import { isDefenderOn } from '@domain/cities/cities-access.core';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { findBuilding, findRoad } from '@domain/rules/game-access.core';
 import {
@@ -44,7 +45,7 @@ function isStanding(view: SeatView, own: SeatIndex, plan: PlannedBuild): boolean
     case 'road':
       return findRoad(view, plan.edge) === null && findShip(view, plan.edge) === null;
     case 'settlement':
-      return findBuilding(view, plan.vertex) === null;
+      return findBuilding(view, plan.vertex) === null && !isDefenderOn(view, plan.vertex);
     case 'city': {
       const building = findBuilding(view, plan.vertex);
       return building?.seat === own && building.kind === 'settlement';

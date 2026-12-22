@@ -19,7 +19,7 @@ export function PortWakes({ port }: PortWakesProps) {
     }),
   );
   return (
-    <g fill="none" strokeLinecap="round">
+    <g fill="none" strokeLinecap="round" data-testid="port-wakes">
       {wakes.map((wake) => (
         <g key={wake}>
           <path

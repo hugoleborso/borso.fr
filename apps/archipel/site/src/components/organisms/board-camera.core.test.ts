@@ -2,13 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   applyGestureStep,
   clampCamera,
-  CONTROL_KEEP_OUT_PIXELS,
   EMPTY_GESTURE,
-  frameLegibly,
   frameWholeBoard,
-  LEGIBLE_PIXELS_PER_UNIT,
   MAXIMUM_ZOOM,
-  measureControlKeepOuts,
   measureSlack,
   OVERLAY_REACH_PIXELS,
   movePointer,
@@ -84,46 +80,20 @@ describe('the camera', () => {
     });
   });
 
-  it('opens close enough to read the tile numbers, on the land, and never closer than its closest view', () => {
-    const small = { left: 0, top: 0, width: 400, height: 200 };
-    const legible = frameLegibly(BOUNDS, { x: 2, y: 1 }, { ...small, width: 80, height: 40 });
-    expect(legible.zoom).toBeCloseTo(LEGIBLE_PIXELS_PER_UNIT / 20, PRECISION);
-    expect(legible.centre).toEqual({ x: 2, y: 1 });
-    expect(frameLegibly(BOUNDS, { x: 0, y: 0 }, small)).toEqual({
-      zoom: 1,
-      centre: { x: 2, y: 1 },
-    });
-    expect(frameLegibly(BOUNDS, { x: 2, y: 1 }, { ...small, width: 4, height: 2 }).zoom).toBe(
-      MAXIMUM_ZOOM,
-    );
-  });
-
-  it('frames the whole board until the viewport is measured, then the legible view until a gesture', () => {
-    const land = { x: 1, y: 1 };
-    expect(settleCamera(null, BOUNDS, land, null)).toEqual(frameWholeBoard(BOUNDS));
-    const chosen = { zoom: 2, centre: { x: 1, y: 0.5 } };
-    expect(settleCamera(chosen, BOUNDS, land, null)).toEqual(chosen);
+  it('opens on the whole of the box it is given, measured or not, and keeps a chosen view', () => {
     const narrow = { left: 0, top: 0, width: 80, height: 40 };
-    expect(settleCamera(null, BOUNDS, land, narrow)).toEqual(
-      clampCamera(
-        frameLegibly(BOUNDS, land, narrow),
-        BOUNDS,
-        measureSlack(MAXIMUM_ZOOM, BOUNDS, narrow),
-      ),
-    );
-    expect(settleCamera(chosen, BOUNDS, land, VIEWPORT)).toEqual(chosen);
+    const chosen = { zoom: 2, centre: { x: 1, y: 0.5 } };
+    for (const viewport of [null, narrow, VIEWPORT]) {
+      expect(readVisibleBox(settleCamera(null, BOUNDS, viewport), BOUNDS)).toEqual(BOUNDS);
+      expect(settleCamera(chosen, BOUNDS, viewport)).toEqual(chosen);
+    }
   });
 
-  it('reads legibility off the frame width, so a sheet that shortens the frame refits the same view', () => {
-    const land = { x: 1, y: 1 };
-    const rest = { left: 0, top: 0, width: 200, height: 100 };
-    const shrunk = { ...rest, height: 40 };
-    const atRest = readVisibleBox(settleCamera(null, BOUNDS, land, rest), BOUNDS);
-    expect(atRest).toStrictEqual(BOUNDS);
-    expect(readVisibleBox(settleCamera(null, BOUNDS, land, shrunk), BOUNDS)).toStrictEqual(atRest);
-    const narrow = { ...rest, width: 100 };
-    expect(frameLegibly(BOUNDS, land, narrow).zoom).toBeCloseTo(
-      LEGIBLE_PIXELS_PER_UNIT / 25,
+  it('lets a chosen view slide past the edge only once the frame is measured', () => {
+    const beyond = { zoom: 1, centre: { x: 9, y: 1 } };
+    expect(settleCamera(beyond, BOUNDS, null).centre.x).toBe(2);
+    expect(settleCamera(beyond, BOUNDS, VIEWPORT).centre.x).toBeCloseTo(
+      2 + OVERLAY_REACH_PIXELS / 100,
       PRECISION,
     );
   });
@@ -223,87 +193,5 @@ describe('applyGestureStep', () => {
     });
     expect(pinched.zoom).toBe(2);
     expect(pinched.centre.x).toBeCloseTo(1.5, PRECISION);
-  });
-});
-
-function pick(zones: ReturnType<typeof measureControlKeepOuts>, index: number) {
-  const zone = zones[index];
-  if (zone === undefined) throw new Error(`no zone ${index}`);
-  return zone;
-}
-
-describe('measureControlKeepOuts', () => {
-  it('names in board units the corners of the resting view the menu, the dice and the action button cover', () => {
-    const zones = measureControlKeepOuts(BOUNDS, { x: 2, y: 1 }, VIEWPORT);
-    const unitsPerPixel = BOUNDS.width / VIEWPORT.width;
-    const menu = pick(zones, 0);
-    const dice = pick(zones, 1);
-    const action = pick(zones, 2);
-    expect(zones).toHaveLength(3);
-    expect(menu.width).toBeCloseTo(CONTROL_KEEP_OUT_PIXELS.menu.width * unitsPerPixel, PRECISION);
-    expect(menu.centre.x - menu.width / 2).toBeCloseTo(0, PRECISION);
-    expect(menu.centre.y - menu.height / 2).toBeCloseTo(0, PRECISION);
-    expect(dice.height).toBeCloseTo(CONTROL_KEEP_OUT_PIXELS.dice.height * unitsPerPixel, PRECISION);
-    expect(dice.centre.x + dice.width / 2).toBeCloseTo(BOUNDS.width, PRECISION);
-    expect(dice.centre.y - dice.height / 2).toBeCloseTo(0, PRECISION);
-    const width = CONTROL_KEEP_OUT_PIXELS.action.width * unitsPerPixel;
-    const height = CONTROL_KEEP_OUT_PIXELS.action.height * unitsPerPixel;
-    expect(action.width).toBeCloseTo(width, PRECISION);
-    expect(action.height).toBeCloseTo(height, PRECISION);
-    expect(action.centre.x).toBeCloseTo(BOUNDS.width - width / 2, PRECISION);
-    expect(action.centre.y).toBeCloseTo(BOUNDS.height - height / 2, PRECISION);
-  });
-
-  it('reaches into the blank band under a board narrower than its frame', () => {
-    const tall = { ...VIEWPORT, left: 30, top: 50, height: 400 };
-    const zones = measureControlKeepOuts(BOUNDS, { x: 2, y: 1 }, tall);
-    const action = pick(zones, 2);
-    const menu = pick(zones, 0);
-    const height = CONTROL_KEEP_OUT_PIXELS.action.height / 100;
-    expect(action.centre.x).toBeCloseTo(
-      4 - CONTROL_KEEP_OUT_PIXELS.action.width / 100 / 2,
-      PRECISION,
-    );
-    expect(action.centre.y).toBeCloseTo(3 - height / 2, PRECISION);
-    expect(menu.centre.y).toBeCloseTo(
-      -1 + CONTROL_KEEP_OUT_PIXELS.menu.height / 100 / 2,
-      PRECISION,
-    );
-  });
-
-  it('reaches into the blank band beside a board shorter than its frame', () => {
-    const wide = { ...VIEWPORT, width: 600 };
-    const zones = measureControlKeepOuts(BOUNDS, { x: 2, y: 1 }, wide);
-    const action = pick(zones, 2);
-    const menu = pick(zones, 0);
-    expect(action.centre.x).toBeCloseTo(
-      5 - CONTROL_KEEP_OUT_PIXELS.action.width / 100 / 2,
-      PRECISION,
-    );
-    expect(action.centre.y).toBeCloseTo(
-      2 - CONTROL_KEEP_OUT_PIXELS.action.height / 100 / 2,
-      PRECISION,
-    );
-    expect(menu.centre.x).toBeCloseTo(-1 + CONTROL_KEEP_OUT_PIXELS.menu.width / 100 / 2, PRECISION);
-  });
-
-  it('follows the resting view of a board zoomed in for legibility', () => {
-    const small = { left: 0, top: 0, width: 80, height: 40 };
-    const action = pick(measureControlKeepOuts(BOUNDS, { x: 0, y: 0 }, small), 2);
-    const rest = readVisibleBox(frameLegibly(BOUNDS, { x: 0, y: 0 }, small), BOUNDS);
-    const unitsPerPixel = rest.width / small.width;
-    expect(action.width).toBeCloseTo(
-      CONTROL_KEEP_OUT_PIXELS.action.width * unitsPerPixel,
-      PRECISION,
-    );
-    expect(action.centre.x + action.width / 2).toBeCloseTo(rest.left + rest.width, PRECISION);
-    expect(action.centre.y + action.height / 2).toBeCloseTo(rest.top + rest.height, PRECISION);
-  });
-
-  it('measures a shortened frame against the same view, so the zones grow in board units', () => {
-    const shrunk = { left: 0, top: 0, width: 200, height: 40 };
-    const menu = pick(measureControlKeepOuts(BOUNDS, { x: 2, y: 1 }, shrunk), 0);
-    expect(menu.width).toBeCloseTo(CONTROL_KEEP_OUT_PIXELS.menu.width / 20, PRECISION);
-    expect(menu.centre.x - menu.width / 2).toBeCloseTo(-3, PRECISION);
   });
 });

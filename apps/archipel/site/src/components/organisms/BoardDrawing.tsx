@@ -22,12 +22,14 @@ import { FigureShadows } from '@site/components/molecules/FigureShadows';
 import { PortCoin } from '@site/components/molecules/PortCoin';
 import { RefusedSpotMark } from '@site/components/molecules/RefusedSpotMark';
 import { TileFace } from '@site/components/molecules/TileFace';
+import { measureTokenRadius } from '@site/lib/board/board-legibility.core';
 import type { PortLayout } from '@site/lib/board/board-layout.core';
 import type { BoardTarget } from '@site/lib/board/board-targets.core';
 import type { RefusedSpot } from '@site/lib/refused-spot.core';
 import { isLiftedFigure, listAfloat, listUpright } from './board-figures.core';
 import { locateSpot } from './board-places.core';
 import type { BoardScene } from './board-scene.core';
+import { Fragment } from 'react';
 
 export interface BoardRefusal {
   readonly id: number;
@@ -38,13 +40,21 @@ export interface BoardRefusal {
 interface BoardDrawingProps {
   readonly scene: BoardScene;
   readonly ports: readonly PortLayout[];
+  readonly smallestFont: number;
   readonly refusal: BoardRefusal | null;
   readonly labelOf: (target: BoardTarget) => string;
   readonly onActivate: (target: BoardTarget) => void;
 }
 
 // @FollowsBlueprint organism-presentational
-export function BoardDrawing({ scene, ports, refusal, labelOf, onActivate }: BoardDrawingProps) {
+export function BoardDrawing({
+  scene,
+  ports,
+  smallestFont,
+  refusal,
+  labelOf,
+  onActivate,
+}: BoardDrawingProps) {
   const { figures, marks, merchant } = scene;
   const upright = listUpright(figures);
   const brassTiles = marks.tiles.filter((mark) => mark.treatment === 'brass');
@@ -55,16 +65,17 @@ export function BoardDrawing({ scene, ports, refusal, labelOf, onActivate }: Boa
     <>
       <BoardDefs />
       <OffTokensClip
+        radius={measureTokenRadius(smallestFont)}
         tokens={scene.paintedTiles.flatMap(({ tile }) =>
           tile.numberToken === null ? [] : [tile.centre],
         )}
       />
       <SandHalo centres={scene.layout.landCentres} />
-      {ports.map((port) => (
-        <PortWakes key={port.tile} port={port} />
-      ))}
       {scene.seaTiles.map((tile) => (
         <SeaTile key={tile.id} centre={tile.centre} />
+      ))}
+      {ports.map((port) => (
+        <PortWakes key={port.tile} port={port} />
       ))}
       {scene.paintedTiles.map(({ tile, glyph }) => (
         <PaintedTile key={tile.id} centre={tile.centre} look={tile.look} glyph={glyph} />
@@ -80,7 +91,14 @@ export function BoardDrawing({ scene, ports, refusal, labelOf, onActivate }: Boa
       {scene.paintedTiles.flatMap(({ tile }) =>
         tile.numberToken === null
           ? []
-          : [<NumberTokenMark key={tile.id} centre={tile.centre} token={tile.numberToken} />],
+          : [
+              <NumberTokenMark
+                key={tile.id}
+                centre={tile.centre}
+                token={tile.numberToken}
+                smallestFont={smallestFont}
+              />,
+            ],
       )}
       {ports.map((port) => (
         <PortCoin key={port.tile} port={port} />
@@ -93,11 +111,14 @@ export function BoardDrawing({ scene, ports, refusal, labelOf, onActivate }: Boa
         <MarkedSpot key={mark.key} target={mark.target} {...spotProps}>
           {mark.isChosen ? (
             <LiftedTile centre={mark.tile.centre}>
-              <TileFace tile={mark.tile} />
+              <TileFace tile={mark.tile} smallestFont={smallestFont} />
               {ports
                 .filter((port) => port.tile === mark.tile.id)
                 .map((port) => (
-                  <PortCoin key={port.tile} port={port} />
+                  <Fragment key={port.tile}>
+                    <PortWakes port={port} />
+                    <PortCoin port={port} />
+                  </Fragment>
                 ))}
             </LiftedTile>
           ) : (

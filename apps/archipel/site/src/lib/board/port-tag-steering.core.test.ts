@@ -1,9 +1,15 @@
 import type { Board } from '@domain/board/board.types';
 import { generateBoard } from '@domain/board/board-generation.core';
 import { describe, expect, it } from 'vitest';
-import { boxCoin, layOutBoard, measurePortTagWidth, PORT_TAG_HEIGHT } from './board-layout.core';
+import { layOutBoard } from './board-layout.core';
+import {
+  boxCoin,
+  isTagInside,
+  measurePortTagWidth,
+  PORT_TAG_HEIGHT,
+} from './port-tag-placing.core';
 import { isOverlapping, type TagBox } from './figure-box.utils';
-import { steerTagsClear } from './port-tag-steering.core';
+import { boxNumbers, boxPortTag, steerTagsClear } from './port-tag-steering.core';
 
 function makeBoard(seatCount: 4 | 6, expansions: readonly 'sea'[]): Board {
   return generateBoard({ seatCount, expansions, mapLayout: 'generated', mapSeed: 'layout' });
@@ -70,5 +76,50 @@ describe('steerTagsClear', () => {
     const moved = steerTagsClear(crowded, [zone]).ports[0];
     if (moved === undefined) throw new Error('no port');
     expect(isOverlapping(boxOfTag(moved), boxOfTag({ ...second, tag: alone.tag }))).toBe(false);
+  });
+
+  it('grows every tag to the scale it is given and keeps it inside the frame', () => {
+    const room = { frame: layout.bounds, tagScale: 1.5, tokenRadius: 0.2 };
+    const grown = steerTagsClear(layout, [], room);
+    expect(grown.ports.map((port) => port.tagScale)).toEqual(layout.ports.map(() => 1.5));
+    for (const port of grown.ports) {
+      const box = boxPortTag(port);
+      expect(box.width).toBeCloseTo(measurePortTagWidth(port.trade) * 1.5, 9);
+      expect(box.height).toBeCloseTo(PORT_TAG_HEIGHT * 1.5, 9);
+      expect(isTagInside(box, layout.bounds)).toBe(true);
+    }
+  });
+
+  it('brings back a tag the frame would cut', () => {
+    const [first] = layout.ports;
+    if (first === undefined) throw new Error('no port');
+    const { bounds } = layout;
+    const tag = { x: bounds.left, y: bounds.top };
+    const out = { ...layout, ports: [{ ...first, tag }] };
+    const [back] = steerTagsClear(out, []).ports;
+    if (back === undefined) throw new Error('no port');
+    expect(isTagInside(boxPortTag(back), bounds)).toBe(true);
+  });
+
+  it('moves a tag off the number of a tile and off the land, without any control near', () => {
+    const [first] = layout.ports;
+    const numbered = layout.tiles.find((tile) => tile.numberToken !== null);
+    if (first === undefined || numbered === undefined) throw new Error('no port');
+    const room = { frame: layout.bounds, tagScale: 1, tokenRadius: 0.3 };
+    const onNumber = { ...layout, ports: [{ ...first, tag: numbered.centre }] };
+    const [moved] = steerTagsClear(onNumber, [], room).ports;
+    if (moved === undefined) throw new Error('no port');
+    const numbers = boxNumbers(layout, 0.3);
+    expect(numbers).toHaveLength(layout.tiles.filter((tile) => tile.numberToken !== null).length);
+    expect(numbers.some((box) => isOverlapping(boxPortTag(moved), box))).toBe(false);
+    const desert = layout.tiles.find((tile) => tile.isLand && tile.numberToken === null);
+    if (desert === undefined) throw new Error('no desert');
+    const onLand = { ...layout, ports: [{ ...first, tag: desert.centre }] };
+    expect(steerTagsClear(onLand, []).ports[0]?.tag).not.toEqual(desert.centre);
+  });
+
+  it('boxes a number by the whole width of its token', () => {
+    const [box] = boxNumbers(layout, 0.25);
+    expect([box?.width, box?.height]).toEqual([0.5, 0.5]);
   });
 });

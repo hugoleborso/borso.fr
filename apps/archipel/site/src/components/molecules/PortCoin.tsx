@@ -2,14 +2,11 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PortCornerDot } from '@site/components/atoms/PortCornerDot';
 import { readPortRate } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
-import {
-  measurePortTagWidth,
-  PORT_COIN_RADIUS,
-  PORT_TAG_HEIGHT,
-  type PortLayout,
-} from '@site/lib/board/board-layout.core';
+import type { PortLayout } from '@site/lib/board/board-layout.core';
 import { readPortPaint } from '@site/lib/board/board-port.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
+import { boxPortTag } from '@site/lib/board/port-tag-steering.core';
+import { PORT_COIN_RADIUS } from '@site/lib/board/port-tag-placing.core';
 import { useTranslation } from 'react-i18next';
 
 interface PortCoinProps {
@@ -25,10 +22,11 @@ export function PortCoin({ port }: PortCoinProps) {
   const paint = readPortPaint(port.trade);
   const rim = HEX_RADIUS * proportions.rim;
   const galleon = PORT_COIN_RADIUS * proportions.galleon;
-  const tagWidth = measurePortTagWidth(port.trade);
+  const { width: tagWidth, height: tagHeight } = boxPortTag(port);
+  const tagRadius = HEX_RADIUS * port.tagScale;
   const tagLeft = port.tag.x - tagWidth / HALF;
-  const glyphSize = HEX_RADIUS * proportions.tagGlyph;
-  const glyphInset = HEX_RADIUS * proportions.tagGlyphInset;
+  const glyphSize = tagRadius * proportions.tagGlyph;
+  const glyphInset = tagRadius * proportions.tagGlyphInset;
   const glyphs = paint.glyph === null ? [] : [paint.glyph];
   const textLeft = glyphs.length === 0 ? tagLeft : tagLeft + glyphInset + glyphSize;
   return (
@@ -65,11 +63,11 @@ export function PortCoin({ port }: PortCoinProps) {
       />
       <rect
         x={tagLeft}
-        y={port.tag.y - PORT_TAG_HEIGHT / HALF}
+        y={port.tag.y - tagHeight / HALF}
         width={tagWidth}
-        height={PORT_TAG_HEIGHT}
-        rx={HEX_RADIUS * proportions.tagRadius}
-        strokeWidth={HEX_RADIUS * proportions.tagStroke}
+        height={tagHeight}
+        rx={tagRadius * proportions.tagRadius}
+        strokeWidth={tagRadius * proportions.tagStroke}
         strokeOpacity={proportions.tagStrokeOpacity}
         style={{ fill: 'var(--color-card-stock)', stroke: 'var(--color-ink)' }}
       />
@@ -80,24 +78,24 @@ export function PortCoin({ port }: PortCoinProps) {
             y={port.tag.y - glyphSize / HALF}
             width={glyphSize}
             height={glyphSize}
-            rx={HEX_RADIUS * proportions.tagGlyphRadius}
+            rx={tagRadius * proportions.tagGlyphRadius}
             style={{ fill: paint.coin }}
           />
           <GameIcon
             concept={glyph}
-            size={glyphSize - HEX_RADIUS * proportions.tagGlyphPadding * HALF}
-            x={tagLeft + glyphInset + HEX_RADIUS * proportions.tagGlyphPadding}
-            y={port.tag.y - glyphSize / HALF + HEX_RADIUS * proportions.tagGlyphPadding}
+            size={glyphSize - tagRadius * proportions.tagGlyphPadding * HALF}
+            x={tagLeft + glyphInset + tagRadius * proportions.tagGlyphPadding}
+            y={port.tag.y - glyphSize / HALF + tagRadius * proportions.tagGlyphPadding}
             color={paint.ink}
           />
         </g>
       ))}
       <text
         x={(textLeft + tagLeft + tagWidth) / HALF}
-        y={port.tag.y + HEX_RADIUS * proportions.tagTextLift}
+        y={port.tag.y + tagRadius * proportions.tagTextLift}
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={HEX_RADIUS * proportions.tagFont}
+        fontSize={tagRadius * proportions.tagFont}
         className="font-display"
         style={{ fill: 'var(--color-ink)' }}
       >

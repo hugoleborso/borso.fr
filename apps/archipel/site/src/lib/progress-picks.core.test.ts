@@ -1,5 +1,6 @@
 import type { ProgressCardPlay } from '@domain/cities/cities.types';
-import { DIE_FACES } from '@domain/rules/dice.core';
+import type { DicePair, DieFace } from '@domain/dice.types';
+import { DIE_FACES, EVERY_DICE_PAIR } from '@domain/rules/dice.core';
 import { describe, expect, it } from 'vitest';
 import {
   findPickedPlay,
@@ -63,6 +64,71 @@ describe('listDieChoices', () => {
         dice: [4, 4],
       },
     );
+  });
+});
+
+function pressDie(
+  plays: readonly ProgressCardPlay[],
+  picked: ProgressCardPlay | null,
+  index: 0 | 1,
+  value: DieFace,
+) {
+  return listDieChoices(plays, picked)[index]?.find((die) => die.value === value)?.play ?? null;
+}
+
+describe('listDieChoices with balanced dice', () => {
+  const makePlays = (pairs: readonly DicePair[]): ProgressCardPlay[] =>
+    pairs.map((dice) => ({ kind: 'choose-dice', dice }));
+  const decks: readonly (readonly [string, readonly DicePair[]])[] = [
+    ['every pair', EVERY_DICE_PAIR],
+    ['no double', EVERY_DICE_PAIR.filter(([red, yellow]) => red !== yellow)],
+    [
+      'three pairs',
+      [
+        [1, 1],
+        [2, 5],
+        [3, 4],
+      ],
+    ],
+    [
+      'pairs that share no die',
+      [
+        [6, 1],
+        [1, 6],
+      ],
+    ],
+  ];
+
+  it.each(decks)(
+    'reaches each pair left with one press a die, red or yellow first, from any pick: %s',
+    (_, deck) => {
+      const plays = makePlays(deck);
+      for (const start of [null, ...plays]) {
+        for (const [red, yellow] of deck) {
+          const wanted = { kind: 'choose-dice', dice: [red, yellow] };
+          const redFirst = pressDie(plays, pressDie(plays, start, 0, red), 1, yellow);
+          const yellowFirst = pressDie(plays, pressDie(plays, start, 1, yellow), 0, red);
+          expect([redFirst, yellowFirst]).toStrictEqual([wanted, wanted]);
+        }
+      }
+    },
+  );
+
+  it('leaves without a play each value no pair left holds, and only those', () => {
+    const rows = listDieChoices(
+      makePlays([
+        [1, 1],
+        [2, 5],
+        [3, 4],
+      ]),
+      { kind: 'choose-dice', dice: [1, 1] },
+    );
+    expect(
+      rows.map((row) => row.filter((die) => die.play === null).map((die) => die.value)),
+    ).toStrictEqual([
+      [4, 5, 6],
+      [2, 3, 6],
+    ]);
   });
 });
 

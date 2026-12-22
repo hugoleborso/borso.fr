@@ -1,4 +1,5 @@
 import type { ProgressCardPlay } from '@domain/cities/cities.types';
+import { DIE_FACES } from '@domain/rules/dice.core';
 import '@site/i18n/i18n.setup';
 import type { ProgressCardState } from '@site/lib/cities-screen.core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -148,6 +149,33 @@ describe('ProgressCardSheet', () => {
     expect(canPlay()).toBe(true);
     receive([{ ...LEVY, plays: LEVY.plays.slice(0, 1) }]);
     expect(canPlay()).toBe(false);
+  });
+
+  it('turns off the dice values no pair left holds, and plays a pair with no double left', () => {
+    const { onPlay } = mountSheet([
+      {
+        ...DICE,
+        plays: [
+          { kind: 'choose-dice', dice: [2, 5] },
+          { kind: 'choose-dice', dice: [3, 4] },
+        ],
+      },
+    ]);
+    press(translate('progress.choose-dice'));
+    const listOff = (index: number) =>
+      DIE_FACES.filter(
+        (value) =>
+          screen.getByRole<HTMLButtonElement>('button', {
+            name: translate('progress.die', { index, value }),
+          }).disabled,
+      );
+    expect([listOff(1), listOff(2)]).toStrictEqual([
+      [1, 4, 5, 6],
+      [1, 2, 3, 6],
+    ]);
+    press(translate('progress.die', { index: 2, value: 4 }));
+    press(translate('progress.play'));
+    expect(onPlay).toHaveBeenCalledWith({ kind: 'choose-dice', dice: [3, 4] });
   });
 
   it('reserves the pickers of every held card, and lets only the chosen one be reached', () => {

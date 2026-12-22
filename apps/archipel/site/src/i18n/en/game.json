@@ -129,7 +129,12 @@
     "receive": "I receive",
     "give": "I give",
     "receiveCard": "Ask for {{card}}",
-    "giveCard": "Take back {{card}}"
+    "giveCard": "Take back {{card}}",
+    "confirmCounterWith": "Trade with {{name}}. You give {{given}}. You receive {{received}}.",
+    "counterReceived": "{{name}} makes a counter-offer. You give {{given}}. You receive {{received}}.",
+    "counterSent": "Counter-offer sent to {{name}}. You give {{given}}. You receive {{received}}.",
+    "cards_one": "{{count}} {{card}} card",
+    "cards_other": "{{count}} {{card}} cards"
   },
   "development": {
     "title": "Development cards",
@@ -208,7 +213,11 @@
     "connected": "Connected",
     "disconnected": "Disconnected",
     "merchant_one": "Merchant, {{count}} point",
-    "merchant_other": "Merchant, {{count}} points"
+    "merchant_other": "Merchant, {{count}} points",
+    "longestRoad_one": "Holds the longest road, {{count}} point",
+    "longestRoad_other": "Holds the longest road, {{count}} points",
+    "largestArmy_one": "Holds the largest army, {{count}} point",
+    "largestArmy_other": "Holds the largest army, {{count}} points"
   },
   "cardRefusal": {
     "none-held": "You have none.",
@@ -223,5 +232,10 @@
     "cards-short": "You do not have enough cards to pay.",
     "city-required": "You need a city first.",
     "changes-nothing": "It would change nothing right now."
+  },
+  "award": {
+    "longest-road": "longest road",
+    "largest-army": "largest army",
+    "merchant": "merchant"
   }
 }

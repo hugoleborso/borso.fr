@@ -179,6 +179,21 @@ describe('projectPanels', () => {
     const offer = makeOffer({ answers: [{ seat: 1, answer: { kind: 'accept' } }] });
     const panels = projectPanels(makeFixtureCache({ view: makeFixtureView({ trades: [offer] }) }));
     expect(panels.map((panel) => panel.answer)).toEqual([null, 'accept', null, 'waiting']);
+    expect(panels.map((panel) => panel.counter)).toEqual([null, null, null, null]);
+    const noOffer = projectPanels(makeFixtureCache({ view: makeFixtureView({ trades: [] }) }));
+    expect(noOffer.map((panel) => panel.counter)).toEqual([null, null, null, null]);
+  });
+
+  it('carries on the panel of a seat what its counter-offer makes the proposer give and receive', () => {
+    const answer = { kind: 'counter', give: { ore: 1 }, receive: { wool: 2 } } as const;
+    const offer = makeOffer({ answers: [{ seat: 1, answer }] });
+    const panels = projectPanels(makeFixtureCache({ view: makeFixtureView({ trades: [offer] }) }));
+    expect(panels.map((panel) => panel.counter)).toEqual([
+      null,
+      { give: { wool: 2 }, receive: { ore: 1 } },
+      null,
+      null,
+    ]);
   });
 });
 

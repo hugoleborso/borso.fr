@@ -54,13 +54,20 @@ export function findPickedPlay(
   return plays.find((play) => JSON.stringify(play) === wanted) ?? null;
 }
 
-function placeDie(picked: DicePair | null, index: DieIndex, value: DieFace): DicePair {
-  const [first, second] = picked ?? [value, value];
-  return index === 0 ? [value, second] : [first, value];
-}
-
-function findDicePlay(plays: readonly ProgressCardPlay[], dice: DicePair): ProgressCardPlay | null {
-  return plays.find((play) => readPickedDice(play)?.join() === dice.join()) ?? null;
+function findPlayWithDie(
+  plays: readonly ProgressCardPlay[],
+  picked: DicePair | null,
+  index: DieIndex,
+  value: DieFace,
+): ProgressCardPlay | null {
+  const otherIndex = index === 0 ? 1 : 0;
+  const wantedOther = picked?.[otherIndex] ?? value;
+  const withDie = plays.flatMap((play) => {
+    const dice = readPickedDice(play);
+    return dice?.[index] === value ? [{ play, other: dice[otherIndex] }] : [];
+  });
+  const kept = withDie.find(({ other }) => other === wantedOther) ?? withDie[0];
+  return kept?.play ?? null;
 }
 
 export function listDieChoices(
@@ -73,7 +80,7 @@ export function listDieChoices(
       index,
       value,
       isPicked: dice?.[index] === value,
-      play: findDicePlay(plays, placeDie(dice, index, value)),
+      play: findPlayWithDie(plays, dice, index, value),
     })),
   );
 }

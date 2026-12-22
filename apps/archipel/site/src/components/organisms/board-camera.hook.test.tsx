@@ -27,7 +27,6 @@ const boundsSchema = z.object({
   height: z.number(),
 });
 const BOUNDS: Bounds = { left: 0, top: 0, width: 100, height: 100 };
-const LAND: Point = { x: 40, y: 60 };
 const VIEWPORT = { left: 10, top: 20, width: 200, height: 200 };
 const WHEEL_DELTA = -400;
 const captured: number[] = [];
@@ -53,7 +52,7 @@ interface ProbeProps {
 
 function CameraProbe({ onTap, isMeasured }: ProbeProps) {
   const { viewport, measureRef } = useMeasuredViewport();
-  const { visible, gestureHandlers } = useBoardCamera(BOUNDS, LAND, viewport, onTap);
+  const { visible, gestureHandlers } = useBoardCamera(BOUNDS, viewport, onTap);
   return (
     <svg
       role="group"
@@ -172,24 +171,27 @@ describe('useBoardCamera', () => {
     expect(onTap).not.toHaveBeenCalled();
   });
 
-  it('opens on the legible view of the land once it measures the board', () => {
+  it('opens on the whole of its box once it measures the board', () => {
     renderProbe(true);
-    expect(readVisible()).toStrictEqual(
-      readVisibleBox(settleCamera(null, BOUNDS, LAND, VIEWPORT), BOUNDS),
-    );
-    expect(readVisible()).not.toStrictEqual(BOUNDS);
+    expect(readVisible()).toStrictEqual(BOUNDS);
   });
 
   it('measures the board again when it resizes, and stops watching it once gone', () => {
     vi.stubGlobal('ResizeObserver', RecordingResizeObserver);
     observed.disconnected = 0;
     renderProbe(true);
+    dispatchPointer('pointerdown', { x: 100, y: 100 });
+    dispatchPointer('pointermove', { x: 900, y: 100 });
+    dispatchPointer('pointerup', { x: 900, y: 100 });
     const before = readVisible();
     const wide = { left: 0, top: 0, width: 4000, height: 4000 };
     Element.prototype.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, ...wide });
     act(() => observed.resize?.());
     expect(readVisible()).toStrictEqual(
-      readVisibleBox(settleCamera(null, BOUNDS, LAND, wide), BOUNDS),
+      readVisibleBox(
+        settleCamera({ zoom: 1, centre: { x: before.left + 50, y: 50 } }, BOUNDS, wide),
+        BOUNDS,
+      ),
     );
     expect(readVisible()).not.toStrictEqual(before);
     act(() => stage.root?.render(<svg />));

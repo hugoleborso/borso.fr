@@ -1,5 +1,6 @@
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import { MiniCards } from '@site/components/molecules/MiniCards';
 import type { OfferAnswerState } from '@site/lib/game-hand.core';
 import type { AnswerMark } from '@site/lib/game-screen.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
@@ -44,10 +45,19 @@ export function OfferAnswerButton({ answer, name, paint, label, onPress }: Offer
       >
         {shortenNickname(name)}
       </span>
-      <span className="flex flex-1 items-center justify-center gap-1 text-sm">
-        <GameIcon concept={MARK_ICON[answer.mark]} size={20} className={MARK_CLASS[answer.mark]} />
-        {answer.countered === null ? null : (
-          <span>{`${answer.countered.received}⇄${answer.countered.given}`}</span>
+      <span className="flex flex-1 items-center justify-center gap-1 py-0.5 text-sm">
+        {answer.counter === null ? (
+          <GameIcon
+            concept={MARK_ICON[answer.mark]}
+            size={20}
+            className={MARK_CLASS[answer.mark]}
+          />
+        ) : (
+          <>
+            <MiniCards cards={answer.counter.give} />
+            <GameIcon concept="action.trade-with-bank" size={14} className="shrink-0" />
+            <MiniCards cards={answer.counter.receive} />
+          </>
         )}
       </span>
     </button>

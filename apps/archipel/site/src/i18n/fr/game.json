@@ -129,7 +129,12 @@
     "receive": "Je reçois",
     "give": "Je donne",
     "receiveCard": "Demander une carte {{card}}",
-    "giveCard": "Reprendre une carte {{card}}"
+    "giveCard": "Reprendre une carte {{card}}",
+    "confirmCounterWith": "Conclure avec {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
+    "counterReceived": "{{name}} fait une contre-offre. Tu donnes {{given}}. Tu reçois {{received}}.",
+    "counterSent": "Contre-offre envoyée à {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
+    "cards_one": "{{count}} carte {{card}}",
+    "cards_other": "{{count}} cartes {{card}}"
   },
   "development": {
     "title": "Cartes de développement",
@@ -208,7 +213,11 @@
     "connected": "Connecté",
     "disconnected": "Déconnecté",
     "merchant_one": "Marchand, {{count}} point",
-    "merchant_other": "Marchand, {{count}} points"
+    "merchant_other": "Marchand, {{count}} points",
+    "longestRoad_one": "Détient la route la plus longue, {{count}} point",
+    "longestRoad_other": "Détient la route la plus longue, {{count}} points",
+    "largestArmy_one": "Détient l’armée la plus puissante, {{count}} point",
+    "largestArmy_other": "Détient l’armée la plus puissante, {{count}} points"
   },
   "cardRefusal": {
     "none-held": "Tu n’en as pas.",
@@ -223,5 +232,10 @@
     "cards-short": "Tu n’as pas assez de cartes pour payer.",
     "city-required": "Il te faut d’abord une ville.",
     "changes-nothing": "Elle ne changerait rien pour l’instant."
+  },
+  "award": {
+    "longest-road": "route la plus longue",
+    "largest-army": "armée la plus puissante",
+    "merchant": "marchand"
   }
 }

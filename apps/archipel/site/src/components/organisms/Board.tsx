@@ -16,8 +16,6 @@ import {
   readHeldChoice,
   readHeldMove,
 } from '@site/lib/board/board-holding.core';
-import { averagePoints } from '@site/lib/board/board-geometry.core';
-import { steerTagsClear } from '@site/lib/board/port-tag-steering.core';
 import {
   readChoiceLabelKey,
   readSecondStep,
@@ -31,8 +29,8 @@ import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import { BoardDrawing, type BoardRefusal } from './BoardDrawing';
 import { BoardFrame } from './BoardFrame';
 import { composeBoardScene } from './board-scene.core';
+import { openBoard } from './board-opening.core';
 import { pickTappedTarget } from './board-viewport.core';
-import { measureControlKeepOuts } from './board-camera.core';
 import { type BoardTap, useMeasuredViewport } from './board-camera.hook';
 
 export interface BoardProps {
@@ -77,7 +75,6 @@ export function Board({
     () => composeBoardScene({ view, seatColours, shownTypes, movingFrom, choice, plans, awaited }),
     [view, seatColours, shownTypes, movingFrom, choice, plans, awaited],
   );
-  const { bounds } = scene.layout;
   const handlers: TapHandlers = {
     act: (action) => {
       setHeld(null);
@@ -98,26 +95,20 @@ export function Board({
     const picked = pickTappedTarget(tap.client, tap.viewport, tap.visible, scene.tappable);
     routeTap(decideTapOn(picked?.target ?? null), handlers);
   };
-  const focus = averagePoints(scene.layout.landCentres);
   const measured = useMeasuredViewport();
-  const { ports } =
-    measured.viewport === null
-      ? scene.layout
-      : steerTagsClear(scene.layout, measureControlKeepOuts(bounds, focus, measured.viewport));
+  const { opened, smallestFont, ports } = useMemo(
+    () => openBoard(scene, measured.viewport),
+    [scene, measured.viewport],
+  );
   const secondStep = readSecondStep(choice?.actions ?? []);
   return (
     <div className="bg-sea-frame border-frame-wood shadow-frame rounded-panel game-surface relative h-full w-full overflow-hidden border-4">
-      <BoardFrame
-        bounds={bounds}
-        focus={focus}
-        measured={measured}
-        label={t('board.label')}
-        onTap={routeTapAt}
-      >
+      <BoardFrame bounds={opened} measured={measured} label={t('board.label')} onTap={routeTapAt}>
         {areImagesReady ? (
           <BoardDrawing
             scene={scene}
             ports={ports}
+            smallestFont={smallestFont}
             refusal={refusal}
             labelOf={(target) => t(readTargetLabelKey(target))}
             onActivate={activate}

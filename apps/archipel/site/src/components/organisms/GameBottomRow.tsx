@@ -3,6 +3,7 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { BuildTile } from '@site/components/molecules/BuildTile';
+import { HeldAwardIcons } from '@site/components/molecules/HeldAwardIcons';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { OfferAnswerButton } from '@site/components/molecules/OfferAnswerButton';
 import { selectBuildLabelKey } from '@site/lib/game-labels.core';
@@ -14,6 +15,8 @@ import {
   selectSetupStepState,
 } from '@site/lib/game-hand.core';
 import { SETUP_STEPS } from '@site/lib/game-screen.core';
+import { type AwardHolder, listHeldAwards } from '@site/lib/held-awards.core';
+import { useSpokenAwards, useSpokenTerms } from '@site/lib/spoken-names.hook';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
@@ -29,6 +32,7 @@ interface GameBottomRowProps {
   readonly ownPoints: number;
   readonly ownCards: number;
   readonly ownPaint: SeatPaint | null;
+  readonly ownPanel: AwardHolder | null;
   readonly canSendCounter: boolean;
   readonly canTradeWithBank: boolean;
   readonly bankRate: number | null;
@@ -58,6 +62,8 @@ const MOST_ANSWERS_PER_ROW = 3;
 // @FollowsBlueprint organism-one-band-answering-the-moment
 export function GameBottomRow(props: GameBottomRowProps) {
   const { t } = useTranslation('game');
+  const spokenTerms = useSpokenTerms();
+  const withAwards = useSpokenAwards();
   const { mode } = props;
   const isDraftOpen = mode === 'draft' || mode === 'counter';
   useEscapeKey(isDraftOpen ? props.onCancelDraft : null, 'band');
@@ -85,7 +91,14 @@ export function GameBottomRow(props: GameBottomRowProps) {
               answer={answer}
               name={props.nameOf(answer.seat)}
               paint={props.paintOf(answer.seat)}
-              label={t('trade.confirmWith', { name: props.nameOf(answer.seat) })}
+              label={
+                answer.counter === null
+                  ? t('trade.confirmWith', { name: props.nameOf(answer.seat) })
+                  : t('trade.confirmCounterWith', {
+                      name: props.nameOf(answer.seat),
+                      ...spokenTerms(answer.counter),
+                    })
+              }
               onPress={() => props.onConfirmWith(answer.seat)}
             />
           ))}
@@ -174,17 +187,22 @@ export function GameBottomRow(props: GameBottomRowProps) {
       </div>
     );
   }
+  const ownAwards = listHeldAwards(props.ownPanel);
   return (
     <div className="flex min-h-16 shrink-0 gap-1">
       <button
         type="button"
         onClick={props.onOpenOwnSeat}
-        aria-label={t('panel.own', {
-          points: t('panel.points', { count: props.ownPoints }),
-          cards: t('panel.cards', { count: props.ownCards }),
-        })}
+        aria-label={withAwards(
+          t('panel.own', {
+            points: t('panel.points', { count: props.ownPoints }),
+            cards: t('panel.cards', { count: props.ownCards }),
+          }),
+          ownAwards,
+        )}
         className={clsx(
-          'pressable bg-parchment-light rounded-panel shadow-button flex shrink-0 flex-col items-center justify-center gap-0.5 border-b-4',
+          'pressable bg-parchment-light rounded-panel shadow-button flex shrink-0 flex-col items-center justify-center border-b-4',
+          ownAwards.length === 0 ? 'gap-0.5' : 'pt-0.5',
           props.buildTiles.length > CLASSIC_TILE_COUNT ? 'w-12' : 'w-16',
         )}
         style={{ borderBottomColor: props.ownPaint?.body }}
@@ -194,6 +212,11 @@ export function GameBottomRow(props: GameBottomRowProps) {
           <GameIcon concept="marker.hand" size={14} />
           {props.ownCards}
         </span>
+        {ownAwards.length === 0 ? null : (
+          <span className="flex items-center gap-px">
+            <HeldAwardIcons awards={ownAwards} size={14} />
+          </span>
+        )}
       </button>
       {props.buildTiles.map((tile) => {
         const canPlan = props.isPlanning && isPlanChoice(tile.choice);

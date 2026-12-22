@@ -86,6 +86,7 @@ function rowProps(
     ownPoints: 2,
     ownCards: 5,
     ownPaint: paintPlayerColour('red'),
+    ownPanel: null,
     canSendCounter: false,
     canTradeWithBank: false,
     bankRate: null,
@@ -172,13 +173,63 @@ describe('GameBottomRow', () => {
   it('withdraws a sent offer or concludes it with a seat that accepted', () => {
     const props = rowProps({
       mode: 'own-offer',
-      answers: [{ seat: 1, mark: 'accept', canConfirm: true, countered: null }],
+      answers: [{ seat: 1, mark: 'accept', canConfirm: true, counter: null }],
     });
     mount(<GameBottomRow {...props} />);
     press(translate('trade.confirmWith', { name: 'Hugo' }));
     press(translate('trade.withdraw'));
     expect(props.onConfirmWith).toHaveBeenCalledWith(1);
     expect(props.onWithdraw).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      'fr',
+      'Conclure avec Hugo. Tu donnes 2 cartes laine et 1 carte tissu. Tu reçois 1 carte minerai.',
+    ],
+    ['en', 'Trade with Hugo. You give 2 wool cards and 1 cloth card. You receive 1 ore card.'],
+  ])(
+    'reads in %s what a counter-offer gives and takes before concluding it',
+    async (language, label) => {
+      await i18next.changeLanguage(language);
+      const counter = { give: { wool: 2, cloth: 1 }, receive: { ore: 1 } };
+      const props = rowProps({
+        mode: 'own-offer',
+        answers: [{ seat: 1, mark: 'counter', canConfirm: true, counter }],
+      });
+      mount(<GameBottomRow {...props} />);
+      const answer = getButton(label);
+      const sides = [...answer.querySelectorAll('[data-testid=mini-cards]')];
+      expect(sides.map((side) => side.textContent)).toEqual(['2', '']);
+      expect(
+        sides.map((side) =>
+          [...side.querySelectorAll<HTMLElement>('[data-card]')].map((card) => card.dataset.card),
+        ),
+      ).toEqual([['wool', 'cloth'], ['ore']]);
+      press(label);
+      expect(props.onConfirmWith).toHaveBeenCalledWith(1);
+      await i18next.changeLanguage('fr');
+    },
+  );
+
+  it.each([
+    ['fr', 'Moi, 2 points, 5 cartes, route la plus longue, armée la plus puissante, marchand'],
+    ['en', 'Me, 2 points, 5 cards, longest road, largest army, merchant'],
+  ])('shows and says in %s the awards the own seat holds', async (language, label) => {
+    await i18next.changeLanguage(language);
+    const ownPanel = {
+      hasLongestRoad: true,
+      hasLargestArmy: true,
+      merchantPoints: 1,
+    };
+    mount(<GameBottomRow {...rowProps({ ownPanel })} />);
+    const shown = [...getButton(label).querySelectorAll<HTMLElement>('[data-award]')];
+    expect(shown.map((award) => award.dataset.award)).toEqual([
+      'award.longest-road',
+      'award.largest-army',
+      'marker.merchant',
+    ]);
+    await i18next.changeLanguage('fr');
   });
 
   it.each([
@@ -189,7 +240,7 @@ describe('GameBottomRow', () => {
       seat: ([1, 2, 3, 4, 5] as const)[index] ?? 1,
       mark: 'waiting' as const,
       canConfirm: false,
-      countered: null,
+      counter: null,
     }));
     mount(
       <GameBottomRow {...rowProps({ mode: 'own-offer', answers, nameOf: () => 'Bartholomew' })} />,

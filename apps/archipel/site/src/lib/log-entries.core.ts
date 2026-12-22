@@ -1,10 +1,5 @@
 import type { ActionRecord, Refusal } from '@domain/action.types';
-import {
-  type HandCard,
-  type HandCardCounts,
-  RESOURCES,
-  type Resource,
-} from '@domain/board/board.types';
+import { type HandCard, type HandCardCounts } from '@domain/board/board.types';
 import { HAND_CARDS } from '@domain/rules/hand.core';
 import type { DicePair } from '@domain/dice.types';
 import type { SeatIndex } from '@domain/game-settings.types';
@@ -274,13 +269,13 @@ export function filterLog(entries: readonly LogEntry[], filter: LogFilter): LogE
 }
 
 export interface ShownCard {
-  readonly card: Resource;
+  readonly card: HandCard;
   readonly count: number;
   readonly isSeveral: boolean;
 }
 
 export function listShownCards(cards: HandCardCounts): ShownCard[] {
-  return RESOURCES.flatMap((card) => {
+  return HAND_CARDS.flatMap((card) => {
     const count = cards[card] ?? 0;
     return count > 0 ? [{ card, count, isSeveral: count > 1 }] : [];
   });

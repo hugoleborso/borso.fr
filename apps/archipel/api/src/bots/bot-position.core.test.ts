@@ -4,6 +4,8 @@ import {
   withCities,
   withImprovement,
   makeCitiesMain,
+  makeDefender,
+  withDefenders,
 } from '@domain/cities/cities-fixture.test-utils';
 import type { GameState } from '@domain/game-state.types';
 import {
@@ -58,7 +60,13 @@ describe('readPosition', () => {
       opponentCount: 3,
       bonus: 0,
       blocker: state.blocker,
+      defended: [],
     });
+  });
+
+  it('names the corners where a defender stands, whoever owns it', () => {
+    const guarded = withDefenders(makeCitiesMain(0), [makeDefender(0, 12), makeDefender(1, 30)]);
+    expect(readPosition(viewOf(guarded, 0)).defended).toEqual([12, 30]);
   });
 
   it('links ships like roads and raises the hand limit by its own walls', () => {

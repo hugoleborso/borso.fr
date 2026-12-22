@@ -3,7 +3,8 @@ import { type HandCard, RESOURCES } from '@domain/board/board.types';
 import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { PendingDecision, TradeOffer } from '@domain/game-state.types';
-import { countCards, HAND_CARDS } from '@domain/rules/hand.core';
+import { HAND_CARDS } from '@domain/rules/hand.core';
+import type { TradeTerms } from '@domain/rules/trade.core';
 import { computeTradeRates } from '@domain/rules/trade-rate.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
@@ -15,6 +16,7 @@ import {
   type TradeMoment,
 } from './game-screen.core';
 import { BUILD_ACTIONS, type BuildChoice } from './build-choices.core';
+import { readAnswer, readCounterForProposer } from './trade-answers.core';
 import { isDraftStarted, type TradeDraft } from './trade-draft.core';
 
 export interface HandCardState {
@@ -170,20 +172,17 @@ export interface OfferAnswerState {
   readonly seat: SeatIndex;
   readonly mark: AnswerMark;
   readonly canConfirm: boolean;
-  readonly countered: { readonly given: number; readonly received: number } | null;
+  readonly counter: TradeTerms | null;
 }
 
 export function projectOfferAnswers(offer: TradeOffer): OfferAnswerState[] {
   return offer.recipients.map((seat) => {
-    const answer = offer.answers.find((entry) => entry.seat === seat)?.answer ?? null;
+    const answer = readAnswer(offer, seat);
     return {
       seat,
       mark: answer?.kind ?? 'waiting',
       canConfirm: answer !== null && answer.kind !== 'refuse',
-      countered:
-        answer?.kind === 'counter'
-          ? { given: countCards(answer.give), received: countCards(answer.receive) }
-          : null,
+      counter: readCounterForProposer(offer, seat),
     };
   });
 }

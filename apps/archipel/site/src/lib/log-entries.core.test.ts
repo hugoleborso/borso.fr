@@ -266,6 +266,7 @@ describe('filterLog', () => {
 
 describe('listShownCards', () => {
   it('lists each held card and says when there are several', () => {
+    expect(listShownCards({ cloth: 1 })).toEqual([{ card: 'cloth', count: 1, isSeveral: false }]);
     expect(listShownCards({ wood: 2, ore: 1 })).toEqual([
       { card: 'wood', count: 2, isSeveral: true },
       { card: 'ore', count: 1, isSeveral: false },

@@ -1,16 +1,18 @@
 import type { NumberToken } from '@domain/board/board.types';
-import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
+import type { Point } from '@site/lib/board/board-geometry.core';
+import { measureTokenRadius } from '@site/lib/board/board-legibility.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { listPipCentres, readTokenLook } from '@site/lib/board/board-token.utils';
 
 interface NumberTokenMarkProps {
   readonly centre: Point;
   readonly token: NumberToken;
+  readonly smallestFont: number;
 }
 
 // @FollowsBlueprint atom-plain
-export function NumberTokenMark({ centre, token }: NumberTokenMarkProps) {
-  const radius = HEX_RADIUS * MARK.token.radius;
+export function NumberTokenMark({ centre, token, smallestFont }: NumberTokenMarkProps) {
+  const radius = measureTokenRadius(smallestFont);
   const look = readTokenLook(token);
   const sideCircles = look.side === null ? [] : [look.side];
   return (
@@ -46,7 +48,7 @@ export function NumberTokenMark({ centre, token }: NumberTokenMarkProps) {
         y={centre.y - radius * MARK.token.numeralLift}
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={radius * look.font}
+        fontSize={Math.max(radius * look.font, smallestFont)}
         className="font-display"
         style={{ fill: look.ink }}
       >

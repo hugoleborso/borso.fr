@@ -6,19 +6,20 @@ import { boxBuilding, boxRoad, boxShip, isOverlapping } from './figure-box.utils
 import {
   type EdgeLayout,
   type PortLayout,
-  boxCoin,
   encloseBoxes,
-  isTagInside,
-  keepInside,
   layOutBoard,
   measureBounds,
+  placePortCoin,
+  readTileLook,
+} from './board-layout.core';
+import {
+  boxCoin,
+  isTagInside,
+  keepInside,
   measurePortTagWidth,
   PORT_COIN_RADIUS,
   PORT_TAG_HEIGHT,
-  placePortCoin,
-  placePortTag,
-  readTileLook,
-} from './board-layout.core';
+} from './port-tag-placing.core';
 
 const PRECISION = 9;
 
@@ -124,169 +125,6 @@ describe('tag boxes', () => {
       width: PORT_COIN_RADIUS * 2,
       height: PORT_COIN_RADIUS * 2,
     });
-  });
-});
-
-describe('placePortTag', () => {
-  const roomy = { left: -5, top: -5, width: 10, height: 10 };
-  const gap = PORT_COIN_RADIUS + 0.1 * HEX_RADIUS;
-  const genericWidth = 0.6 * HEX_RADIUS;
-
-  it('sizes a tag by what it says', () => {
-    expect(measurePortTagWidth({ kind: 'generic' })).toBeCloseTo(genericWidth, PRECISION);
-    expect(measurePortTagWidth({ kind: 'resource', resource: 'ore' })).toBeCloseTo(
-      0.9 * HEX_RADIUS,
-      PRECISION,
-    );
-  });
-
-  it('sets the tag a small gap beyond the coin on the side away from the land', () => {
-    const place = (land: { x: number; y: number }) =>
-      placePortTag({
-        coin: { x: 0, y: 0 },
-        width: genericWidth,
-        bounds: roomy,
-        landCentres: [land],
-        taken: [],
-      });
-    const above = place({ x: 0, y: 1 });
-    const below = place({ x: 0, y: -1 });
-    const right = place({ x: -1, y: 0 });
-    const left = place({ x: 1, y: 0 });
-    expect([above.x, below.x, right.y, left.y]).toEqual([0, 0, 0, 0]);
-    expect(above.y).toBeCloseTo(-(gap + PORT_TAG_HEIGHT / 2), PRECISION);
-    expect(below.y).toBeCloseTo(gap + PORT_TAG_HEIGHT / 2, PRECISION);
-    expect(right.x).toBeCloseTo(gap + genericWidth / 2, PRECISION);
-    expect(left.x).toBeCloseTo(-(gap + genericWidth / 2), PRECISION);
-  });
-
-  it('measures the room from the nearest land, not the farthest', () => {
-    const tag = placePortTag({
-      coin: { x: 0, y: 0 },
-      width: genericWidth,
-      bounds: roomy,
-      landCentres: [
-        { x: 0, y: 1 },
-        { x: 0, y: -3 },
-      ],
-      taken: [],
-    });
-    expect(tag.y).toBeLessThan(0);
-  });
-
-  it('makes a resource tag wider than a generic one', () => {
-    expect(measurePortTagWidth({ kind: 'resource', resource: 'wool' })).toBeGreaterThan(
-      measurePortTagWidth({ kind: 'generic' }),
-    );
-  });
-
-  it('puts the tag on the side of the coin farthest from the land', () => {
-    const width = measurePortTagWidth({ kind: 'generic' });
-    const tag = placePortTag({
-      coin: { x: 0, y: 0 },
-      width,
-      bounds: roomy,
-      landCentres: [{ x: 0, y: 1 }],
-      taken: [],
-    });
-    expect(tag.x).toBeCloseTo(0, PRECISION);
-    expect(tag.y).toBeLessThan(-PORT_COIN_RADIUS);
-  });
-
-  it('keeps the tag inside the frame when the far side has no room', () => {
-    const width = measurePortTagWidth({ kind: 'generic' });
-    const tight = { left: -2, top: -0.3, width: 4, height: 2 };
-    const tag = placePortTag({
-      coin: { x: 0, y: 0 },
-      width,
-      bounds: tight,
-      landCentres: [{ x: 0, y: 1 }],
-      taken: [],
-    });
-    expect(tag.y).toBeCloseTo(0, PRECISION);
-    expect(Math.abs(tag.x)).toBeGreaterThan(PORT_COIN_RADIUS);
-  });
-
-  it('moves the tag off a side another port already holds', () => {
-    const width = measurePortTagWidth({ kind: 'generic' });
-    const coin = { x: 0, y: 0 };
-    const free = placePortTag({
-      coin,
-      width,
-      bounds: roomy,
-      landCentres: [{ x: 0, y: 1 }],
-      taken: [],
-    });
-    const blocked = placePortTag({
-      coin,
-      width,
-      bounds: roomy,
-      landCentres: [{ x: 0, y: 1 }],
-      taken: [{ centre: free, width, height: PORT_TAG_HEIGHT }],
-    });
-    expect(blocked).not.toEqual(free);
-    expect(
-      isOverlapping(
-        { centre: blocked, width, height: PORT_TAG_HEIGHT },
-        { centre: free, width, height: PORT_TAG_HEIGHT },
-      ),
-    ).toBe(false);
-  });
-
-  it('keeps an overlapping side inside the frame over a free side outside it', () => {
-    const width = measurePortTagWidth({ kind: 'generic' });
-    const tight = { left: -2, top: -0.3, width: 4, height: 2 };
-    const everything = { centre: { x: 0, y: 0 }, width: 10, height: 10 };
-    const tag = placePortTag({
-      coin: { x: 0, y: 0 },
-      width,
-      bounds: tight,
-      landCentres: [{ x: 0, y: 1 }],
-      taken: [everything],
-    });
-    expect(tag.y).toBeCloseTo(0, PRECISION);
-  });
-
-  it.each([
-    { edge: 'left', coinAcross: -0.9, expected: -0.7 },
-    { edge: 'right', coinAcross: 0.9, expected: 0.7 },
-  ])('slides a tag along its coin to stay inside the $edge edge', ({ coinAcross, expected }) => {
-    const tag = placePortTag({
-      coin: { x: coinAcross, y: 0 },
-      width: 0.6,
-      bounds: { left: -1, top: -5, width: 2, height: 10 },
-      landCentres: [{ x: 0, y: 1 }],
-      taken: [{ centre: { x: 0, y: 0 }, width: 2, height: PORT_COIN_RADIUS }],
-    });
-    expect(tag.x).toBeCloseTo(expected, PRECISION);
-    expect(tag.y).toBeLessThan(-PORT_COIN_RADIUS);
-  });
-
-  it('takes the side with the fewest things on it when none is free', () => {
-    const width = measurePortTagWidth({ kind: 'generic' });
-    const everything = { centre: { x: 0, y: 0 }, width: 10, height: 10 };
-    const above = { centre: { x: 0, y: -1 }, width: 10, height: 2 };
-    const tag = placePortTag({
-      coin: { x: 0, y: 0 },
-      width,
-      bounds: roomy,
-      landCentres: [{ x: 0, y: 1 }],
-      taken: [everything, above],
-    });
-    expect(tag.x).toBeCloseTo(0, PRECISION);
-    expect(tag.y).toBeGreaterThan(PORT_COIN_RADIUS);
-  });
-
-  it('clamps the tag below the coin when no side has room', () => {
-    const cramped = { left: -0.1, top: -0.1, width: 0.2, height: 0.2 };
-    const tag = placePortTag({
-      coin: { x: 0, y: 0 },
-      width: 1,
-      bounds: cramped,
-      landCentres: [],
-      taken: [],
-    });
-    expect(tag.y).toBeCloseTo(0.1 - PORT_TAG_HEIGHT / 2, PRECISION);
   });
 });
 

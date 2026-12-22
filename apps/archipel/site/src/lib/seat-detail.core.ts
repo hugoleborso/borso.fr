@@ -1,5 +1,6 @@
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import type { PanelState } from './game-screen.core';
+import { type HeldAward, listHeldAwards } from './held-awards.core';
 
 type DetailLabelKey =
   | 'sheet.points'
@@ -10,7 +11,7 @@ type DetailLabelKey =
   | 'sheet.settlements'
   | 'sheet.cities'
   | 'sheet.roads'
-  | 'sheet.merchant';
+  | HeldAward['sheetKey'];
 
 export interface DetailCell {
   readonly concept: IconConcept;
@@ -43,15 +44,11 @@ export function listDetailCells(panel: PanelState): DetailCell[] {
     },
     { concept: 'action.place-city', labelKey: 'sheet.cities', value: panel.supply.cities },
     { concept: 'action.place-road', labelKey: 'sheet.roads', value: panel.supply.roads },
-    ...(panel.merchantPoints === 0
-      ? []
-      : [
-          {
-            concept: 'marker.merchant',
-            labelKey: 'sheet.merchant',
-            value: panel.merchantPoints,
-            isGold: true,
-          } as const,
-        ]),
+    ...listHeldAwards(panel).map(({ concept, sheetKey, points }) => ({
+      concept,
+      labelKey: sheetKey,
+      value: points,
+      isGold: true,
+    })),
   ];
 }

@@ -5,11 +5,14 @@ import type { TradeOffer } from '@domain/game-state.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
+import { TermsLine } from '@site/components/molecules/TermsLine';
 import { TradeTray } from '@site/components/organisms/TradeTray';
 import type { DockMode } from '@site/lib/game-hand.core';
 import type { LogEntry } from '@site/lib/log-entries.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
+import { useSpokenTerms } from '@site/lib/spoken-names.hook';
 import type { TradeDraft } from '@site/lib/trade-draft.core';
+import { readAnswer, readSentAnswer } from '@site/lib/trade-answers.core';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +26,7 @@ interface GameDockProps {
   readonly mode: DockMode;
   readonly pending: Action | null;
   readonly offer: TradeOffer | null;
+  readonly own: SeatIndex | null;
   readonly proposer: OfferParty | null;
   readonly draft: TradeDraft;
   readonly latest: LogEntry | null;
@@ -48,7 +52,9 @@ interface GameDockProps {
 // @FollowsBlueprint organism-one-band-answering-the-moment
 export function GameDock(props: GameDockProps) {
   const { t } = useTranslation('game');
+  const spokenTerms = useSpokenTerms();
   const { mode, pending, offer, proposer, draft, latest } = props;
+  const sent = readSentAnswer(readAnswer(offer, props.own));
   if (mode === 'confirm' && pending !== null) {
     return (
       <div
@@ -96,6 +102,19 @@ export function GameDock(props: GameDockProps) {
         received={offer.give}
         given={offer.receive}
         accent={proposer?.body}
+        sent={
+          sent.counter === null ? null : (
+            <span className="border-parchment-edge border-t pt-1.5" data-testid="sent-counter">
+              <TermsLine
+                terms={sent.counter}
+                label={t('trade.counterSent', {
+                  name: proposer?.name ?? '',
+                  ...spokenTerms(sent.counter),
+                })}
+              />
+            </span>
+          )
+        }
         party={
           <span
             className="ml-auto shrink-0 rounded px-1.5 text-sm whitespace-nowrap"
@@ -107,22 +126,28 @@ export function GameDock(props: GameDockProps) {
         }
         aside={
           <div className="flex shrink-0 flex-col items-center gap-2">
-            <IconButton
-              concept="marker.accept"
-              label={t('trade.accept')}
-              tone="go"
-              size="round"
-              isDisabled={props.isSending || !props.canAccept}
-              onPress={props.onAcceptOffer}
-            />
-            <IconButton
-              concept="marker.refuse"
-              label={t('trade.refuse')}
-              tone="stop"
-              size="round"
-              isDisabled={props.isSending}
-              onPress={props.onRefuseOffer}
-            />
+            <span className={clsx('rounded-full', { 'ring-gold ring-4': sent.hasAccepted })}>
+              <IconButton
+                concept="marker.accept"
+                label={t('trade.accept')}
+                tone="go"
+                size="round"
+                isPressed={sent.hasAccepted}
+                isDisabled={props.isSending || !props.canAccept}
+                onPress={props.onAcceptOffer}
+              />
+            </span>
+            <span className={clsx('rounded-full', { 'ring-gold ring-4': sent.hasRefused })}>
+              <IconButton
+                concept="marker.refuse"
+                label={t('trade.refuse')}
+                tone="stop"
+                size="round"
+                isPressed={sent.hasRefused}
+                isDisabled={props.isSending}
+                onPress={props.onRefuseOffer}
+              />
+            </span>
           </div>
         }
       />

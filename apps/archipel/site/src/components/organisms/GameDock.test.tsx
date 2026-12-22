@@ -70,6 +70,7 @@ function dockProps(
     onCancelAim: null,
     pending: null,
     offer: null,
+    own: 0,
     proposer: { name: 'Hugo', body: '#2563eb', ink: '#fff' },
     draft: EMPTY_DRAFT,
     latest: null,
@@ -140,6 +141,43 @@ describe('GameDock', () => {
     expect(getButton(translate('trade.refuse')).disabled).toBe(false);
     mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer: OFFER, isSending: true })} />);
     expect(getButton(translate('trade.refuse')).disabled).toBe(true);
+  });
+
+  it.each([
+    ['fr', 'Contre-offre envoyée à Hugo. Tu donnes 1 carte bois. Tu reçois 2 cartes laine.'],
+    ['en', 'Counter-offer sent to Hugo. You give 1 wood card. You receive 2 wool cards.'],
+  ])(
+    'shows and says in %s the counter-offer already sent, under the offer',
+    async (language, label) => {
+      await i18next.changeLanguage(language);
+      const answer = { kind: 'counter', give: { wood: 1 }, receive: { wool: 2 } } as const;
+      const offer = { ...OFFER, answers: [{ seat: 0, answer }] };
+      mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer })} />);
+      const sent = document.querySelector('[data-testid=sent-counter] [role=img]');
+      expect(sent?.getAttribute('aria-label')).toBe(label);
+      expect(
+        [...document.querySelectorAll<HTMLElement>('[data-testid=sent-counter] [data-card]')].map(
+          (card) => [card.dataset.card, card.textContent],
+        ),
+      ).toEqual([
+        ['wool', '2'],
+        ['wood', ''],
+      ]);
+      await i18next.changeLanguage('fr');
+    },
+  );
+
+  it.each(['accept', 'refuse'] as const)('marks the button of the sent %s', (kind) => {
+    const other = kind === 'accept' ? 'refuse' : 'accept';
+    const offer = { ...OFFER, answers: [{ seat: 0, answer: { kind } }] };
+    mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer })} />);
+    const sent = getButton(translate(`trade.${kind}`));
+    const open = getButton(translate(`trade.${other}`));
+    expect(sent.getAttribute('aria-pressed')).toBe('true');
+    expect(sent.parentElement?.className).toContain('ring-gold');
+    expect(open.getAttribute('aria-pressed')).toBe('false');
+    expect(open.parentElement?.className).not.toContain('ring-gold');
+    expect(document.querySelector('[data-testid=sent-counter]')).toBeNull();
   });
 
   it('shows a sent offer and the drafts in the trade tray', () => {

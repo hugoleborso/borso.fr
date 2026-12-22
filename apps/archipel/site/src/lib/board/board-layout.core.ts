@@ -10,12 +10,19 @@ import type {
 import { requireTile } from '@domain/board/board-graph.core';
 import { isLandTile, readNumberToken, readTerrain } from '@domain/board/coast.core';
 import { projectCentre } from '@domain/board/hex-grid.core';
-import { boxBuilding, boxRoad, boxShip, isOverlapping, type TagBox } from './figure-box.utils';
+import { boxBuilding, boxRoad, boxShip, type TagBox } from './figure-box.utils';
+import {
+  boxCoin,
+  keepInside,
+  measurePortTagWidth,
+  placePortTag,
+  PORT_COIN_RADIUS,
+  PORT_TAG_HEIGHT,
+} from './port-tag-placing.core';
 import {
   averagePoints,
   HEX_RADIUS,
   isSamePoint,
-  measureDistance,
   normalise,
   placeVertices,
   type Point,
@@ -45,6 +52,7 @@ export interface PortLayout {
   readonly corners: readonly [Point, Point];
   readonly coin: Point;
   readonly tag: Point;
+  readonly tagScale: number;
   readonly outward: Point;
 }
 
@@ -71,16 +79,9 @@ const BOARD_MARGIN_DOWN = 0.32;
 const COIN_BEYOND_COAST = 0.37;
 const COIN_BEYOND_BUSY_COAST = 0.53;
 const COIN_SIDESTEP = 0.13;
-const COIN_RADIUS_IN_RADII = 0.27;
-const TAG_HEIGHT_IN_RADII = 0.36;
-const GENERIC_TAG_WIDTH_IN_RADII = 0.6;
-const RESOURCE_TAG_WIDTH_IN_RADII = 0.9;
-const TAG_GAP_IN_RADII = 0.1;
 const PORT_CLEARANCE_IN_RADII = 0.15;
 const HALF = 2;
 
-export const PORT_COIN_RADIUS = COIN_RADIUS_IN_RADII * HEX_RADIUS;
-export const PORT_TAG_HEIGHT = TAG_HEIGHT_IN_RADII * HEX_RADIUS;
 const HALF_TURN_DEGREES = 180;
 
 // @FollowsBlueprint utils-geometry
@@ -138,59 +139,6 @@ export function placePortCoin(
   return stepAlong(pushed, away, COIN_SIDESTEP);
 }
 
-export function measurePortTagWidth(trade: PortTrade): number {
-  const widthInRadii =
-    trade.kind === 'resource' ? RESOURCE_TAG_WIDTH_IN_RADII : GENERIC_TAG_WIDTH_IN_RADII;
-  return widthInRadii * HEX_RADIUS;
-}
-
-export function isTagInside(box: TagBox, bounds: Bounds): boolean {
-  return (
-    box.centre.x - box.width / HALF >= bounds.left &&
-    box.centre.x + box.width / HALF <= bounds.left + bounds.width &&
-    box.centre.y - box.height / HALF >= bounds.top &&
-    box.centre.y + box.height / HALF <= bounds.top + bounds.height
-  );
-}
-
-function measureClearance(centre: Point, landCentres: readonly Point[]): number {
-  return Math.min(...landCentres.map((land) => measureDistance(centre, land)));
-}
-
-export interface TagRequest {
-  readonly coin: Point;
-  readonly width: number;
-  readonly bounds: Bounds;
-  readonly landCentres: readonly Point[];
-  readonly taken: readonly TagBox[];
-}
-
-export function placePortTag(request: TagRequest): Point {
-  const { coin, width, bounds, landCentres, taken } = request;
-  const gap = PORT_COIN_RADIUS + TAG_GAP_IN_RADII * HEX_RADIUS;
-  const across = keepInside(coin, bounds, width / HALF).x;
-  const below = { x: across, y: coin.y + gap + PORT_TAG_HEIGHT / HALF };
-  const candidates = [
-    below,
-    { x: across, y: coin.y - gap - PORT_TAG_HEIGHT / HALF },
-    { x: coin.x + gap + width / HALF, y: coin.y },
-    { x: coin.x - gap - width / HALF, y: coin.y },
-  ].map((centre) => ({ centre, width, height: PORT_TAG_HEIGHT }));
-  const countOverlaps = (box: TagBox) => taken.filter((other) => isOverlapping(box, other)).length;
-  const [best] = candidates
-    .filter((box) => isTagInside(box, bounds))
-    .toSorted(
-      (left, right) =>
-        countOverlaps(left) - countOverlaps(right) ||
-        measureClearance(right.centre, landCentres) - measureClearance(left.centre, landCentres),
-    );
-  return best?.centre ?? keepInside(below, bounds, PORT_TAG_HEIGHT / HALF);
-}
-
-export function boxCoin(coin: Point): TagBox {
-  return { centre: coin, width: PORT_COIN_RADIUS * HALF, height: PORT_COIN_RADIUS * HALF };
-}
-
 interface PortContext {
   readonly busyCorners: readonly Point[];
   readonly figureBoxes: readonly TagBox[];
@@ -198,7 +146,7 @@ interface PortContext {
   readonly landCentres: readonly Point[];
 }
 
-type PortAtSea = Omit<PortLayout, 'tag'>;
+type PortAtSea = Omit<PortLayout, 'tag' | 'tagScale'>;
 
 function placePortAtSea(
   port: Board['ports'][number],
@@ -233,7 +181,7 @@ function tagPorts(ports: readonly PortAtSea[], context: PortContext): PortLayout
       taken,
     });
     taken.push({ centre: tag, width, height: PORT_TAG_HEIGHT });
-    return { ...port, tag };
+    return { ...port, tag, tagScale: 1 };
   });
 }
 
@@ -247,13 +195,6 @@ export function measureBounds(points: readonly Point[], margin: Point): Bounds {
     top,
     width: Math.max(...horizontals) + margin.x - left,
     height: Math.max(...verticals) + margin.y - top,
-  };
-}
-
-export function keepInside(point: Point, bounds: Bounds, inset: number): Point {
-  return {
-    x: Math.min(Math.max(point.x, bounds.left + inset), bounds.left + bounds.width - inset),
-    y: Math.min(Math.max(point.y, bounds.top + inset), bounds.top + bounds.height - inset),
   };
 }
 

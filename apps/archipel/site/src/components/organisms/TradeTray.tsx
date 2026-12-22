@@ -15,6 +15,7 @@ interface TradeTrayProps {
   readonly accent?: string;
   readonly offered?: readonly HandCard[];
   readonly party?: ReactNode;
+  readonly sent?: ReactNode;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -27,6 +28,7 @@ export function TradeTray({
   accent,
   offered,
   party,
+  sent,
 }: TradeTrayProps) {
   const { t } = useTranslation('game');
   const givenCards = listTrayCards(given, false);
@@ -75,6 +77,7 @@ export function TradeTray({
             />
           )}
         </div>
+        {sent}
       </div>
       {aside}
     </div>

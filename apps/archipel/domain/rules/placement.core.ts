@@ -2,12 +2,15 @@ import type { Refusal } from '../action.types';
 import type { EdgeId, VertexId } from '../board/board.types';
 import { requireEdge, requireTile } from '../board/board-graph.core';
 import { isLandTile } from '../board/coast.core';
+import { type DefendersOnTable, isDefenderOn } from '../cities/cities-access.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
 import { findShip, listShipEdges, type ShipsOnTable } from '../sea/sea-access.core';
 import { findBuilding, findRoad } from './game-access.core';
 
-export type PlacementTable = Pick<GameState, 'board' | 'buildings' | 'roads'> & ShipsOnTable;
+export type PlacementTable = Pick<GameState, 'board' | 'buildings' | 'roads'> &
+  ShipsOnTable &
+  DefendersOnTable;
 
 function isOnLand(state: Pick<GameState, 'board'>, tiles: readonly number[]): boolean {
   return tiles.some((tile) => isLandTile(requireTile(state.board, tile)));
@@ -17,7 +20,7 @@ function isOnLand(state: Pick<GameState, 'board'>, tiles: readonly number[]): bo
 export function refuseSettlementSpot(state: PlacementTable, vertex: VertexId): Refusal | null {
   const spot = state.board.vertices[vertex];
   if (spot === undefined || !isOnLand(state, spot.tiles)) return 'spot-not-legal';
-  if (findBuilding(state, vertex) !== null) return 'spot-taken';
+  if (findBuilding(state, vertex) !== null || isDefenderOn(state, vertex)) return 'spot-taken';
   if (spot.neighbours.some((neighbour) => findBuilding(state, neighbour) !== null)) {
     return 'distance-rule';
   }

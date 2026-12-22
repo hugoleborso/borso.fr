@@ -50,3 +50,18 @@ export function isOverlapping(first: TagBox, second: TagBox): boolean {
     Math.abs(first.centre.y - second.centre.y) < (first.height + second.height) / HALF
   );
 }
+
+export function measureOverlap(first: TagBox, second: TagBox): number {
+  const reachOf = (start: number, end: number, size: number, otherSize: number) =>
+    Math.min(size, otherSize, (size + otherSize) / HALF - Math.abs(start - end));
+  const across = reachOf(first.centre.x, second.centre.x, first.width, second.width);
+  const down = reachOf(first.centre.y, second.centre.y, first.height, second.height);
+  return Math.max(0, across) * Math.max(0, down);
+}
+
+export function measureGap(box: TagBox, point: Point): number {
+  return Math.hypot(
+    Math.max(0, Math.abs(point.x - box.centre.x) - box.width / HALF),
+    Math.max(0, Math.abs(point.y - box.centre.y) - box.height / HALF),
+  );
+}

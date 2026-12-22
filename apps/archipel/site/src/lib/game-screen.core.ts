@@ -11,8 +11,10 @@ import type {
 } from '@domain/game-state.types';
 import { countMerchantPoints } from '@domain/cities/city-points.core';
 import { TAKEOVER_BOT_PROFILE } from '@domain/rules/deadline.core';
+import type { TradeTerms } from '@domain/rules/trade.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import type { GameCache } from './game-cache.core';
+import { readAnswer, readCounterForProposer } from './trade-answers.core';
 
 export type AnswerMark = 'accept' | 'refuse' | 'counter' | 'waiting';
 
@@ -30,6 +32,7 @@ export interface PanelState {
   readonly isActive: boolean;
   readonly isAwaited: boolean;
   readonly answer: AnswerMark | null;
+  readonly counter: TradeTerms | null;
   readonly hasLongestRoad: boolean;
   readonly hasLargestArmy: boolean;
   readonly merchantPoints: number;
@@ -76,10 +79,6 @@ export function selectActiveSeat(view: SeatView): SeatIndex | null {
   return view.turn.buildWindow?.seat ?? view.turn.seat;
 }
 
-function readAnswerMark(offer: TradeOffer, seat: SeatIndex): AnswerMark {
-  return offer.answers.find((entry) => entry.seat === seat)?.answer.kind ?? 'waiting';
-}
-
 function selectOwnOffer(view: SeatView): TradeOffer | null {
   const own = selectOwnSeat(view);
   return view.trades.find((offer) => offer.from === own) ?? null;
@@ -124,8 +123,9 @@ export function projectPanels(cache: GameCache): PanelState[] {
       isAwaited: isAwaitedBy(view.pending, seat.seat),
       answer:
         ownOffer?.recipients.includes(seat.seat) === true
-          ? readAnswerMark(ownOffer, seat.seat)
+          ? (readAnswer(ownOffer, seat.seat)?.kind ?? 'waiting')
           : null,
+      counter: ownOffer && readCounterForProposer(ownOffer, seat.seat),
       hasLongestRoad: view.awards.longestRoad === seat.seat,
       hasLargestArmy: view.awards.largestArmy === seat.seat,
       merchantPoints: countMerchantPoints(view, seat.seat),

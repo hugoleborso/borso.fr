@@ -1,7 +1,9 @@
 import { clsx } from 'clsx';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
+import { HeldAwardIcons } from '@site/components/molecules/HeldAwardIcons';
 import type { PanelState } from '@site/lib/game-screen.core';
+import { listHeldAwards } from '@site/lib/held-awards.core';
 import { selectPanelStatusIcon } from '@site/lib/panel-status.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
@@ -18,7 +20,6 @@ interface OpponentPanelProps {
 export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentPanelProps) {
   const paint = paintPlayerColour(panel.colour);
   const status = selectPanelStatusIcon(panel);
-  const hasMerchant = panel.merchantPoints > 0;
   return (
     <button
       type="button"
@@ -55,15 +56,7 @@ export function OpponentPanel({ panel, name, label, isOpen, onPress }: OpponentP
           <GameIcon concept="marker.hand" size={16} />
           {panel.handCount}
         </span>
-        {panel.hasLongestRoad ? (
-          <GameIcon concept="award.longest-road" size={16} className="text-gold-deep" />
-        ) : null}
-        {panel.hasLargestArmy ? (
-          <GameIcon concept="award.largest-army" size={16} className="text-gold-deep" />
-        ) : null}
-        {hasMerchant ? (
-          <GameIcon concept="marker.merchant" size={16} className="text-gold-deep" />
-        ) : null}
+        <HeldAwardIcons awards={listHeldAwards(panel)} size={16} />
       </span>
     </button>
   );

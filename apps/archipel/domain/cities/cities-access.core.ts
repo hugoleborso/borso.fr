@@ -57,6 +57,14 @@ export function findDefender(state: Pick<GameState, 'cities'>, vertex: VertexId)
   return requireCities(state).defenders.find((defender) => defender.vertex === vertex) ?? null;
 }
 
+export interface DefendersOnTable {
+  readonly cities: Pick<CitiesState, 'defenders'> | null;
+}
+
+export function isDefenderOn(state: DefendersOnTable, vertex: VertexId): boolean {
+  return state.cities?.defenders.some((defender) => defender.vertex === vertex) ?? false;
+}
+
 export function requireDefender(state: Pick<GameState, 'cities'>, vertex: VertexId): Defender {
   const defender = findDefender(state, vertex);
   if (defender === null) throw new IllegalStateError(`No defender stands on vertex ${vertex}`);

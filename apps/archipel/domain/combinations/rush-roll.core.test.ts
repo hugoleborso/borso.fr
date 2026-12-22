@@ -449,7 +449,7 @@ describe('a whole rush game with an expansion', () => {
   it('plays a rush with the city expansion to a winner and replays it to the same state', () => {
     const game = playCombinationGame({
       settings: { mode: 'rush', expansions: ['cities'], pointTarget: 13, mapSeed: 'combo-7' },
-      seed: 7,
+      seed: 16,
       inspect: checkCombinedState,
     });
     expectWonAndReplayed(game);
