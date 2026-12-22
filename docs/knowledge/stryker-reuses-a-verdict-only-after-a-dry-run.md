@@ -40,7 +40,6 @@ batch of ten Archipel files the dry run alone measured 19 to 29 s.
 ## What to do
 
 A caller that can prove a batch already passed on the same inputs skips the
-Stryker call itself. `scripts/mutate-changed.sh` writes a marker after a batch
-passes, named after a hash of every input the run read that can differ
-between two checkouts of one merge base, and skips the batch when the marker
-matches.
+Stryker call itself. `scripts/mutate-changed.sh` does not. It splits a large
+pull request over several runners, so each one pays the dry run of its own
+files only.

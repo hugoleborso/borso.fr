@@ -34,6 +34,8 @@ applications sees no change.
    from the next by one line, with one line at each edge. On a touch screen the
    name under each colour stays readable when the colours take two rows. Both
    were wrong in production too, and the same review found them.
+8. The arrow of the studio's *Composer* button stays beside its word at every
+   width. It dropped under it from 961 to 1280 px, in production too.
 
 ## Out of scope
 
