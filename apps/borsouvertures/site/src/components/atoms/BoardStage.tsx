@@ -8,7 +8,7 @@ interface BoardStageProps {
 }
 
 const SCREEN_CLASS =
-  'flex flex-col items-center w-full h-svh overflow-clip [container-type:size] ' +
+  'flex flex-col items-center w-full h-svh overflow-clip [container:screen/size] ' +
   'pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] ' +
   'landscape:pr-[max(1rem,env(safe-area-inset-right))] landscape:pl-[max(1rem,env(safe-area-inset-left))] ' +
   'landscape:grid landscape:grid-cols-[auto_minmax(0,26rem)] landscape:justify-center landscape:content-center landscape:gap-x-6';

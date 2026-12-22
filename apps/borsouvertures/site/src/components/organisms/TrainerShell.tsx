@@ -18,7 +18,7 @@ import { TopBar } from './TopBar';
 
 const SCREEN_CLASS =
   'flex flex-col min-h-svh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] has-[[data-board-stage]]:p-0 ' +
-  '[@media(min-height:45rem)]:has-[[data-coach-scene]]:h-svh [@media(min-height:45rem)]:has-[[data-coach-scene]]:[container-type:size]';
+  '[@media(min-height:45rem)]:has-[[data-coach-scene]]:h-svh [@media(min-height:45rem)]:has-[[data-coach-scene]]:[container:screen/size]';
 
 const SHELL_CLASS =
   'flex flex-col flex-1 w-full max-w-5xl mx-auto px-4 pb-[calc(var(--spacing-tab-bar)+1.5rem)] roomy:px-6 ' +

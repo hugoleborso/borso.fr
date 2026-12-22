@@ -27,8 +27,11 @@ const BUBBLE_CLASS =
   'font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ' +
   'before:absolute before:-left-2 before:bottom-7 before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble';
 
+const COACH_ROOM_CLASS =
+  'absolute inset-0 z-1 pointer-events-none [container:coach-room/size] [body:has([data-band])_&]:contents';
+
 const COACH_CLASS =
-  'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27 short:left-3 short:bottom-8 short:w-30 short:landscape:w-22 ' +
+  'absolute z-1 left-5 bottom-5.5 w-[min(var(--widest-coach),70cqh-1.85rem)] [--widest-coach:10.375rem] short:[--widest-coach:7.5rem] max-[22rem]:[--widest-coach:6.75rem] short:left-3 short:bottom-8 ' +
   '[body:has([data-band])_&]:relative [body:has([data-band])_&]:inset-auto [body:has([data-band])_&]:mt-auto [body:has([data-band])_&]:mx-auto [body:has([data-band])_&]:mb-5 [body:has([data-band])_&]:pt-3 [body:has([data-band])_&]:w-27 ' +
   '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20' +
   ' [body:has([data-band])_&_*]:animate-none';
@@ -75,8 +78,10 @@ export function CoachScene({ band, coach, message, action, children }: CoachScen
             <p className={MESSAGE_CLASS_BY_LENGTH[length]}>{message}</p>
             <div className={ACTION_CLASS}>{action}</div>
           </div>
-          <div className={COACH_CLASS}>
-            <div className="origin-bottom animate-coach-in">{coach}</div>
+          <div className={COACH_ROOM_CLASS}>
+            <div className={COACH_CLASS}>
+              <div className="origin-bottom animate-coach-in">{coach}</div>
+            </div>
           </div>
         </div>
       </div>

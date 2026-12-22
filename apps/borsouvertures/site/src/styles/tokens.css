@@ -5,7 +5,7 @@
     @slot;
   }
 
-  @container (max-height: 45rem) {
+  @container screen (max-height: 45rem) {
     @slot;
   }
 }

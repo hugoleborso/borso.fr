@@ -930,8 +930,8 @@
       {
         "id": "an-attack-on-the-wing-needs",
         "text": {
-          "en": "An attack on the wing needs a quiet centre.",
-          "fr": "Une attaque à l'aile a besoin d'un centre calme."
+          "en": "The centre is still open, and his pieces face your king.",
+          "fr": "Le centre est encore ouvert, et ses pièces regardent ton roi."
         }
       },
       {
@@ -1288,10 +1288,10 @@
     "planAnswerId": "activate-the-king",
     "reasons": [
       {
-        "id": "only-his-king-guards-his-b5",
+        "id": "his-king-cannot-hold-both",
         "text": {
-          "en": "Only his king guards his b5 and d5 pawns.",
-          "fr": "Seul son roi garde ses pions b5 et d5."
+          "en": "His king cannot hold both his b5 and d5 pawns.",
+          "fr": "Son roi ne peut pas tenir ses deux pions b5 et d5."
         }
       },
       {
@@ -1309,7 +1309,7 @@
         }
       }
     ],
-    "reasonAnswerId": "only-his-king-guards-his-b5",
+    "reasonAnswerId": "his-king-cannot-hold-both",
     "planFeedback": {
       "en": "In a pawn ending, the king is your strongest piece. His cannot hold two pawns at once.",
       "fr": "En finale de pions, le roi est ta meilleure pièce. Le sien ne peut pas tenir deux pions à la fois."
@@ -2395,8 +2395,8 @@
       "fr": "Ton fou bute sur tes propres pions. Le sien vise ton roi. Cet échange est pour toi."
     },
     "explanation": {
-      "en": "...Bb5 offers your worst piece for White's best attacker. After Bxb5 axb5, your queen and rook own the c-file. If you keep the bishop, it guards e6 and does little else.",
-      "fr": "...Fb5 propose ta pire pièce contre son meilleur attaquant. Après Fxb5 axb5, ta dame et ta tour tiennent la colonne c. Si tu gardes ce fou, il défend e6 et ne fait presque rien d'autre."
+      "en": "...Bb5 offers your worst piece for White's best attacker. After Bxb5 axb5, your queen and rook own the c-file. If you keep the bishop, it stays behind your pawns and does almost nothing.",
+      "fr": "...Fb5 propose ta pire pièce contre son meilleur attaquant. Après Fxb5 axb5, ta dame et ta tour tiennent la colonne c. Si tu gardes ce fou, il reste derrière tes pions et ne fait presque rien."
     }
   },
   {

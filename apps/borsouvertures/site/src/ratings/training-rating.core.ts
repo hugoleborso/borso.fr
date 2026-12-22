@@ -6,6 +6,7 @@ import {
 import type { Skill } from '@/training/training-card.types';
 import { findCardKind, findCardSkill, SKILLS } from './card-skill.core';
 import { groupByKnownKey } from './group-by-key.utils';
+import { RETIRED_CARD_RATINGS } from './retired-cards.core';
 
 export const STARTING_RATING = 1200;
 export const KNOWN_RATING_ANSWERS = 5;
@@ -71,7 +72,7 @@ function selectCardRating(
   ratingByCardId: ReadonlyMap<CardId, number>,
 ): number | null {
   if (findCardKind(cardId) === 'blunder') return standing.rating;
-  return ratingByCardId.get(cardId) ?? null;
+  return ratingByCardId.get(cardId) ?? RETIRED_CARD_RATINGS.get(cardId) ?? null;
 }
 
 function replayAnswer(

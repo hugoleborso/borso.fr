@@ -485,6 +485,12 @@ One of the nine things a reader trains. It names the source of the cards, the se
 
 Lives in: `site/src/training/session-selection.core.ts`
 
+## Retired card
+
+A card that left the content. It keeps its last rating, so the points, the streak and the skill rating it gave stay the same. Whoever removes a rated card adds it here.
+
+Lives in: `site/src/ratings/retired-cards.core.ts`
+
 ## Starting move
 
 The move that starts a plan in the position of a strategy card. The reader sees the one of the right plan after his last answer, as an arrow on the board and by name in the explanation.
