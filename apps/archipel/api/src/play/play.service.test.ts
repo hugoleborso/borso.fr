@@ -16,7 +16,7 @@ import {
   readSeatToken,
   startTheGame,
 } from '../../../test/game-utils';
-import { buildSocketReply } from '../realtime/socket.service';
+import { disconnect, enterTable } from '../../../test/socket-utils';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import { BOT_THINK_MILLISECONDS } from './due-work.core';
 import { pickIndexAtRandom } from './random-outcome.adapter';
@@ -98,13 +98,8 @@ function listMissing(rows: readonly StoredRecordRow[], wanted: readonly Draw[]):
 }
 
 async function leaveTheTable(code: string, token: string): Promise<void> {
-  await buildSocketReply({
-    requestContext: { connectionId: `host-of-${code}`, routeKey: '$connect' },
-    queryStringParameters: { code, token },
-  });
-  await buildSocketReply({
-    requestContext: { connectionId: `host-of-${code}`, routeKey: '$disconnect' },
-  });
+  await enterTable(`host-of-${code}`, code, token);
+  await disconnect(`host-of-${code}`);
 }
 
 async function playWithBotsOnly(table: BotTable): Promise<readonly StoredRecordRow[]> {

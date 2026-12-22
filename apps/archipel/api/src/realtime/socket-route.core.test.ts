@@ -1,83 +1,103 @@
+import { buildTableEntryFrame } from '@domain/table-entry.core';
 import { describe, expect, it } from 'vitest';
 import {
+  isAdmittingRoute,
   isClosingRoute,
-  isOpeningRoute,
+  isEnteringRoute,
   selectRouteStatus,
   selectSocketRoute,
+  type SocketRoute,
 } from './socket-route.core';
+
+const CONNECTED = { connectionId: 'c1', routeKey: '$connect' } as const;
+const FRAMED = { connectionId: 'c1', routeKey: '$default' } as const;
 
 // @FollowsBlueprint test-pure-unit
 describe('selectSocketRoute', () => {
-  it('opens a connection that names a game', () => {
-    expect(selectSocketRoute('c1', '$connect', { code: 'ABCD', token: 't1' })).toEqual({
-      kind: 'open',
-      connectionId: 'c1',
-      joinCode: 'ABCD',
-      token: 't1',
-    });
+  it('admits a handshake that names a game', () => {
+    expect(
+      selectSocketRoute({
+        requestContext: CONNECTED,
+        queryStringParameters: { code: 'ABCD', token: 't1' },
+      }),
+    ).toEqual({ kind: 'admit', joinCode: 'ABCD', token: 't1' });
   });
 
-  it('opens a connection for a watcher holding no token', () => {
-    expect(selectSocketRoute('c1', '$connect', { code: 'ABCD' })).toEqual({
-      kind: 'open',
-      connectionId: 'c1',
-      joinCode: 'ABCD',
-      token: null,
-    });
+  it('admits the handshake of a watcher holding no token', () => {
+    expect(
+      selectSocketRoute({ requestContext: CONNECTED, queryStringParameters: { code: 'ABCD' } }),
+    ).toEqual({ kind: 'admit', joinCode: 'ABCD', token: null });
+  });
+
+  it.each([
+    ['names no game', {}],
+    ['names an empty game code', { code: '' }],
+    ['carries a null query', null],
+    ['carries no query', undefined],
+  ])('refuses a handshake that %s', (_reason, query) => {
+    expect(
+      selectSocketRoute({
+        requestContext: CONNECTED,
+        ...(query === undefined ? {} : { queryStringParameters: query }),
+      }),
+    ).toEqual({ kind: 'refuse' });
+  });
+
+  it('enters the connection whose frame names a game', () => {
+    expect(
+      selectSocketRoute({ requestContext: FRAMED, body: buildTableEntryFrame('ABCD', 't1') }),
+    ).toEqual({ kind: 'enter', connectionId: 'c1', joinCode: 'ABCD', token: 't1' });
+  });
+
+  it.each([
+    ['malformed', { body: 'hello' }],
+    ['null', { body: null }],
+    ['missing', {}],
+  ])('ignores a %s frame', (_reason, frame) => {
+    expect(selectSocketRoute({ requestContext: FRAMED, ...frame })).toEqual({ kind: 'ignore' });
   });
 
   it('closes a connection on disconnect', () => {
-    expect(selectSocketRoute('c1', '$disconnect', null)).toEqual({
-      kind: 'close',
-      connectionId: 'c1',
-    });
-  });
-
-  it('ignores any other route, because the socket carries no commands', () => {
-    expect(selectSocketRoute('c1', '$default', null)).toEqual({ kind: 'ignore' });
-  });
-
-  it('refuses an event carrying no connection identifier', () => {
-    expect(selectSocketRoute(undefined, '$connect', { code: 'ABCD' })).toEqual({ kind: 'refuse' });
-  });
-
-  it('refuses a connection naming no game', () => {
-    expect(selectSocketRoute('c1', '$connect', {})).toEqual({ kind: 'refuse' });
-  });
-
-  it('refuses a connection whose game code is empty', () => {
-    expect(selectSocketRoute('c1', '$connect', { code: '' })).toEqual({ kind: 'refuse' });
-  });
-
-  it('refuses a connection that carries no query at all', () => {
-    expect(selectSocketRoute('c1', '$connect', null)).toEqual({ kind: 'refuse' });
-  });
-
-  it('refuses a connection whose query is missing entirely', () => {
-    expect(selectSocketRoute('c1', '$connect', undefined)).toEqual({ kind: 'refuse' });
+    expect(
+      selectSocketRoute({ requestContext: { connectionId: 'c1', routeKey: '$disconnect' } }),
+    ).toEqual({ kind: 'close', connectionId: 'c1' });
   });
 
   it('ignores an event with no route key', () => {
-    expect(selectSocketRoute('c1', undefined, null)).toEqual({ kind: 'ignore' });
+    expect(
+      selectSocketRoute({
+        requestContext: { connectionId: 'c1' },
+        body: buildTableEntryFrame('ABCD', null),
+      }),
+    ).toEqual({ kind: 'ignore' });
+  });
+
+  it('refuses an event carrying no connection identifier', () => {
+    expect(
+      selectSocketRoute({
+        requestContext: { routeKey: '$connect' },
+        queryStringParameters: { code: 'ABCD' },
+      }),
+    ).toEqual({ kind: 'refuse' });
   });
 });
 
 describe('the route predicates and status', () => {
-  it('recognises an opening route', () => {
-    expect(isOpeningRoute(selectSocketRoute('c1', '$connect', { code: 'ABCD' }))).toBe(true);
-    expect(isClosingRoute(selectSocketRoute('c1', '$connect', { code: 'ABCD' }))).toBe(false);
+  const routes: readonly SocketRoute[] = [
+    { kind: 'admit', joinCode: 'ABCD', token: null },
+    { kind: 'enter', connectionId: 'c1', joinCode: 'ABCD', token: null },
+    { kind: 'close', connectionId: 'c1' },
+    { kind: 'refuse' },
+    { kind: 'ignore' },
+  ];
+
+  it('recognise each its own route', () => {
+    expect(routes.map(isAdmittingRoute)).toEqual([true, false, false, false, false]);
+    expect(routes.map(isEnteringRoute)).toEqual([false, true, false, false, false]);
+    expect(routes.map(isClosingRoute)).toEqual([false, false, true, false, false]);
   });
 
-  it('recognises a closing route', () => {
-    expect(isClosingRoute(selectSocketRoute('c1', '$disconnect', null))).toBe(true);
-    expect(isOpeningRoute(selectSocketRoute('c1', '$disconnect', null))).toBe(false);
-  });
-
-  it('answers a refusal status for a route it refused', () => {
-    expect(selectRouteStatus({ kind: 'refuse' })).toBe(400);
-  });
-
-  it('answers an accepting status for anything it did not refuse', () => {
-    expect(selectRouteStatus({ kind: 'ignore' })).toBe(200);
+  it('answer a refusal status for a refused route only', () => {
+    expect(routes.map(selectRouteStatus)).toEqual([200, 200, 200, 400, 200]);
   });
 });

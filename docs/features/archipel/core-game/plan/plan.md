@@ -79,9 +79,11 @@ type SeatView = Omit<GameState, 'seats' | 'decks'> & { viewer: Viewer; seats: re
 | `POST /api/groups`, `GET /api/groups`, `GET /api/groups/:id/leaderboard`, `POST /api/groups/:id/games` | session | group rows, leaderboard rows, `{ code }` |
 | `/api/auth/*` | Better Auth handler from the shared factory | Better Auth's own |
 
-### WebSocket messages (push only, `api/src/realtime/realtime.types.ts`)
+### WebSocket messages (pushes, and one entry frame, `api/src/realtime/realtime.types.ts`)
 
 `{ kind: 'view'; view: SeatView }` per connection, `{ kind: 'presence'; connectedSeats; absentSince }`, `{ kind: 'reaction'; seat; reaction; target }`. Connect query string `?code=&token=` (token optional, absent means spectator), as in `apps/banana-rush/api/src/realtime/socket-route.core.ts`.
+
+`$connect` only checks the code and the token. It writes nothing, because API Gateway refuses a post to a connection until `$connect` has returned ([`a-websocket-connection-is-not-writable-inside-connect.md`](../../../../knowledge/a-websocket-connection-is-not-writable-inside-connect.md)). On `open`, the phone sends its one frame, `{ kind: 'enter'; code; token }` (`token` is null for a spectator, `domain/table-entry.core.ts`). The `$default` route writes the connection, ends the seat's absence and pushes `presence` to the whole table, the phone included. `$default` replies never reach the phone, so the first message it receives confirms the entry, and it then refetches the game. With no message within `ENTRY_TIMEOUT_MILLISECONDS` it closes the socket and reconnects.
 
 ### Tables (DSQL, no foreign keys, no `jsonb`, uniqueness only by primary key, `docs/standards/11-database.md`)
 

@@ -1,11 +1,13 @@
 /** @DependsOnExternal browser-websocket */
 
+import { buildTableEntryFrame } from '@domain/table-entry.core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { planWake, waitBeforeWake } from './deadline-wake.core';
 import { type GameCache, parseLiveMessage, receiveLiveMessage } from './game-cache.core';
 import {
   buildSocketAddress,
+  ENTRY_TIMEOUT_MILLISECONDS,
   isLogBehind,
   isPageShown,
   LOG_CATCH_UP_MILLISECONDS,
@@ -79,9 +81,22 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
       if (isClosed || socketUrl === null) return;
       const opened = new WebSocket(buildSocketAddress(socketUrl, code, token));
       socket = opened;
+      let hasEntered = false;
+      let entryTimer: ReturnType<typeof setTimeout> | undefined;
+      opened.addEventListener('open', () => {
+        opened.send(buildTableEntryFrame(code, token));
+        entryTimer = setTimeout(() => {
+          opened.close();
+        }, ENTRY_TIMEOUT_MILLISECONDS);
+      });
       opened.addEventListener('message', (event: MessageEvent<unknown>) => {
         const message = parseLiveMessage(event.data);
         if (message === null) return;
+        if (!hasEntered) {
+          hasEntered = true;
+          clearTimeout(entryTimer);
+          refetch();
+        }
         const isReaction = message.kind === 'reaction';
         const isView = message.kind === 'view';
         if (isReaction) announceReaction(message);
@@ -94,6 +109,7 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
         if (isView) catchUpLog(message.view.revision);
       });
       opened.addEventListener('close', () => {
+        clearTimeout(entryTimer);
         if (isClosed || isParked || socket !== opened) return;
         reconnectTimer = setTimeout(() => {
           open();

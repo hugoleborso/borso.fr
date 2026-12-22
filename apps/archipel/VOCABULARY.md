@@ -221,6 +221,18 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 
 - Code: `LiveMessage`, `TableSeat`, `broadcastGame`
 
+## Table entry
+
+The one frame a phone sends on its socket, once open, to be registered as
+connected. It carries the game code and the seat token, or no token for a
+spectator. A connection that has not entered is not at the table.
+
+Lives in: `domain/`, `api/src/realtime/`
+
+Invariants: `api/src/realtime/INVARIANTS.md`
+
+- Code: `TableEntry`, `buildTableEntryFrame`, `parseTableEntryFrame`, `didEnterConnection`
+
 ## Reaction
 
 A quick reaction a seat or a spectator sends to the table, pushed and never

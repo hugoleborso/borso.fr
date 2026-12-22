@@ -1,23 +1,45 @@
 import { describe, expect, it, vi } from 'vitest';
-import { OPEN_READY_STATE, sendWhenOpen } from './local-socket.core';
+import { postToConnection } from './broadcast.adapter';
+import { OPEN_READY_STATE, type SendableSocket, sendToAcceptedSocket } from './local-socket.core';
+
+async function postThrough(socket: SendableSocket | undefined) {
+  return await postToConnection(
+    {
+      postToConnection: async ({ Data }) => {
+        sendToAcceptedSocket(socket, Data);
+        return await Promise.resolve({});
+      },
+    },
+    'phone',
+    'hello',
+  );
+}
 
 // @FollowsBlueprint test-pure-unit
-describe('sendWhenOpen', () => {
-  it('sends through a socket that is open', () => {
+describe('sendToAcceptedSocket', () => {
+  it('sends through a socket that is open', async () => {
     const send = vi.fn();
-    sendWhenOpen({ readyState: OPEN_READY_STATE, send }, 'hello');
-    expect(send).toHaveBeenCalledWith('hello');
+    expect(await postThrough({ readyState: OPEN_READY_STATE, send })).toStrictEqual({
+      isGone: false,
+    });
+    expect(send).toHaveBeenCalledWith('"hello"');
   });
 
-  it('sends nothing through a socket that is closing', () => {
+  it('answers gone through a socket that is closing, as API Gateway does', async () => {
     const send = vi.fn();
-    sendWhenOpen({ readyState: OPEN_READY_STATE + 1, send }, 'hello');
+    expect(await postThrough({ readyState: OPEN_READY_STATE + 1, send })).toStrictEqual({
+      isGone: true,
+    });
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('sends nothing when there is no socket at all', () => {
+  it('answers gone for a connection whose handshake is not accepted yet, as API Gateway does', async () => {
+    expect(await postThrough(undefined)).toStrictEqual({ isGone: true });
+  });
+
+  it('says why the post failed', () => {
     expect(() => {
-      sendWhenOpen(undefined, 'hello');
-    }).not.toThrow();
+      sendToAcceptedSocket(undefined, 'hello');
+    }).toThrow('the connection is not accepted yet, or has closed');
   });
 });

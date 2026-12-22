@@ -28,6 +28,7 @@ import {
   closeAbsences,
   closeConnection,
   type ConnectionToRemember,
+  didRememberConnection,
   findTableFacts,
   lendRealtimeDatabase,
   listOpenAbsences,
@@ -36,7 +37,6 @@ import {
   lockSeat,
   moveHost,
   openAbsence,
-  rememberConnection,
   runRealtimeTransaction,
   type SocketConnectionRow,
 } from './realtime.repository';
@@ -110,10 +110,11 @@ export function watchHostHandover(
   };
 }
 
-export async function enterConnection(connection: ConnectionToRemember): Promise<void> {
-  await runRealtimeTransaction(async (executor) => {
-    await rememberConnection(executor, connection);
-    if (connection.seatIndex === null) return;
+export async function didEnterConnection(connection: ConnectionToRemember): Promise<boolean> {
+  return await runRealtimeTransaction(async (executor) => {
+    const isFirstEntry = await didRememberConnection(executor, connection);
+    if (!isFirstEntry) return false;
+    if (connection.seatIndex === null) return true;
     await lockSeat(executor, connection.gameCode, connection.seatIndex);
     await closeAbsences(
       executor,
@@ -121,6 +122,7 @@ export async function enterConnection(connection: ConnectionToRemember): Promise
       connection.seatIndex,
       connection.connectedAt,
     );
+    return true;
   });
 }
 
@@ -140,16 +142,18 @@ async function deliver(
 ): Promise<void> {
   const poster = resolveConnectionPoster();
   if (poster === null) return;
-  await Promise.all(
+  const emptiedGames = await Promise.all(
     connections.map(async (connection) => {
       const delivery = await postToConnection(
         poster,
         connection.connectionId,
         messageFor(connection),
       );
-      if (delivery.isGone) await leaveConnection(connection.connectionId, new Date());
+      return delivery.isGone ? await leaveConnection(connection.connectionId, new Date()) : null;
     }),
   );
+  const emptiedGame = emptiedGames.find((gameCode) => gameCode !== null) ?? null;
+  if (emptiedGame !== null) await broadcastPresence(emptiedGame);
 }
 
 export interface TablePresence {

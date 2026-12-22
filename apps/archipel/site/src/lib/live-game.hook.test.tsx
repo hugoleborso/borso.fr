@@ -2,11 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseTableEntryFrame } from '@domain/table-entry.core';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import type { GameCache } from './game-cache.core';
 import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
 import { useLiveGame } from './live-game.hook';
 import {
+  ENTRY_TIMEOUT_MILLISECONDS,
   LOG_CATCH_UP_MILLISECONDS,
   REACTION_SHOWN_MILLISECONDS,
   RECONNECT_DELAY_MILLISECONDS,
@@ -38,6 +40,7 @@ class FakeSocket {
   readonly url: string;
   readyState = FakeSocket.OPEN;
   closeCount = 0;
+  readonly sent: string[] = [];
   readonly listeners = new Map<string, Listener[]>();
 
   constructor(url: string) {
@@ -47,6 +50,10 @@ class FakeSocket {
 
   addEventListener(type: string, listener: Listener): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  send(frame: string): void {
+    this.sent.push(frame);
   }
 
   close(): void {
@@ -65,6 +72,12 @@ function latestSocket(): FakeSocket {
   const socket = FakeSocket.opened.at(-1);
   if (socket === undefined) throw new Error('no socket opened');
   return socket;
+}
+
+function enterTable(): void {
+  latestSocket().emit('open');
+  latestSocket().emit('message', JSON.stringify({ kind: 'rematch', code: null }));
+  fetchStub.mockClear();
 }
 
 interface ProbeProps {
@@ -185,6 +198,51 @@ describe('useLiveGame', () => {
     expect(latestSocket().url).toBe(`${SOCKET_URL}?code=${CODE}&token=${TOKEN}`);
   });
 
+  it('enters the table once its socket is open, and not before', () => {
+    mountProbe(SOCKET_URL);
+    expect(latestSocket().sent).toStrictEqual([]);
+    latestSocket().emit('open');
+    expect(latestSocket().sent.map(parseTableEntryFrame)).toStrictEqual([
+      { kind: 'enter', code: CODE, token: TOKEN },
+    ]);
+  });
+
+  it('refetches the game once, on the first message that confirms the entry', () => {
+    mountProbe(SOCKET_URL);
+    latestSocket().emit('open');
+    latestSocket().emit('message', '{"message":"Internal server error"}');
+    expect(listFetched('GET')).toHaveLength(0);
+    latestSocket().emit('message', JSON.stringify({ kind: 'rematch', code: null }));
+    expect(listFetched('GET')).toEqual([`/api/games/${CODE}`]);
+    latestSocket().emit('message', JSON.stringify({ kind: 'rematch', code: null }));
+    expect(listFetched('GET')).toHaveLength(1);
+  });
+
+  it('closes a socket whose entry nothing confirms, so it reconnects', async () => {
+    mountProbe(SOCKET_URL);
+    latestSocket().emit('open');
+    await advance(ENTRY_TIMEOUT_MILLISECONDS - 1);
+    expect(latestSocket().closeCount).toBe(0);
+    await advance(1);
+    expect(latestSocket().closeCount).toBe(1);
+  });
+
+  it('keeps a socket whose entry was confirmed', async () => {
+    mountProbe(SOCKET_URL);
+    enterTable();
+    await advance(ENTRY_TIMEOUT_MILLISECONDS);
+    expect(latestSocket().closeCount).toBe(0);
+  });
+
+  it('forgets the entry of a socket that closed before its confirmation', async () => {
+    mountProbe(SOCKET_URL);
+    const dropped = latestSocket();
+    dropped.emit('open');
+    dropped.emit('close');
+    await advance(ENTRY_TIMEOUT_MILLISECONDS);
+    expect(dropped.closeCount).toBe(0);
+  });
+
   it('feeds pushed messages into the cached game and ignores what it cannot read', () => {
     const cache = makeFixtureCache({ log: [recordAt(99)] });
     seedCache(cache);
@@ -246,6 +304,7 @@ describe('useLiveGame', () => {
     const cache = makeFixtureCache({ log: [recordAt(1)] });
     seedCache(cache);
     mountProbe(SOCKET_URL);
+    enterTable();
     const ahead = { ...cache.view, revision: cache.view.revision + 5 };
     latestSocket().emit('message', JSON.stringify({ kind: 'view', view: ahead, records: [] }));
     latestSocket().emit(
@@ -277,6 +336,7 @@ describe('useLiveGame', () => {
     const cache = makeFixtureCache({ log: [recordAt(revision)] });
     seedCache(cache);
     mountProbe(SOCKET_URL);
+    enterTable();
     latestSocket().emit(
       'message',
       JSON.stringify({
@@ -294,6 +354,7 @@ describe('useLiveGame', () => {
     const cache = makeFixtureCache({ log: [recordAt(1000)] });
     seedCache(cache);
     mountProbe(SOCKET_URL);
+    enterTable();
     latestSocket().emit(
       'message',
       JSON.stringify({ kind: 'view', view: { ...cache.view, revision: 1000 }, records: [] }),
@@ -319,6 +380,7 @@ describe('useLiveGame', () => {
     const cache = makeFixtureCache({ view, log: [recordAt(1)] });
     seedCache(cache);
     mountProbe(SOCKET_URL);
+    enterTable();
     const socket = latestSocket();
     socket.emit(
       'message',
@@ -537,6 +599,7 @@ describe('useLiveGame', () => {
 
   it('ignores a pushed view before any game is cached', async () => {
     mountProbe(SOCKET_URL);
+    enterTable();
     latestSocket().emit(
       'message',
       JSON.stringify({ kind: 'view', view: makeFixtureView(), records: [] }),
@@ -549,6 +612,7 @@ describe('useLiveGame', () => {
     const cache = makeFixtureCache();
     seedCache(cache);
     mountProbe(SOCKET_URL);
+    enterTable();
     latestSocket().emit('message', JSON.stringify({ kind: 'view', view: cache.view, records: [] }));
     await advance(LOG_CATCH_UP_MILLISECONDS);
     expect(listFetched('GET')).toHaveLength(1);

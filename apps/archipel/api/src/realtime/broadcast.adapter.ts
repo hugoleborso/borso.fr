@@ -3,8 +3,7 @@
  */
 
 import { z } from 'zod';
-
-export const GONE_STATUS_CODE = 410;
+import { GONE_STATUS_CODE } from './socket-route.core';
 
 export interface DeliveryOutcome {
   readonly isGone: boolean;

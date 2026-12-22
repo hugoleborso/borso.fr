@@ -24,6 +24,8 @@ const SYNTH_WARMUP_TIMEOUT_MILLISECONDS = 300_000;
 
 const API_FUNCTION_LOGICAL_ID_FRAGMENT = 'AppApiFn';
 const WEBSOCKET_FUNCTION_LOGICAL_ID_FRAGMENT = 'RealtimeFn';
+const API_FUNCTION_ROLE = '^AppApiFnServiceRole';
+const WEBSOCKET_FUNCTION_ROLE = '^RealtimeFnServiceRole';
 const MANAGE_CONNECTIONS_ACTION = 'execute-api:ManageConnections';
 const PROD_ERROR_REPORTING = {
   dsn: 'https://public-key@o1.ingest.de.sentry.io/2',
@@ -188,17 +190,23 @@ describe('archipel app stack', () => {
     }
   });
 
-  it('lets the HTTP API manage connections, because pushing views is its job and not the socket handler job', () => {
-    synthAppStack('prod').hasResourceProperties(
-      'AWS::IAM::Policy',
-      Match.objectLike({
-        PolicyDocument: Match.objectLike({
-          Statement: Match.arrayWith([
-            Match.objectLike({ Action: MANAGE_CONNECTIONS_ACTION, Effect: 'Allow' }),
-          ]),
+  it.each([
+    ['HTTP API, which pushes views', API_FUNCTION_ROLE],
+    ['WebSocket function, which pushes who is connected', WEBSOCKET_FUNCTION_ROLE],
+  ])('lets the role of the %s manage connections', (_function, role) => {
+    for (const stage of ['prod', 'preview'] as const) {
+      synthAppStack(stage).hasResourceProperties(
+        'AWS::IAM::Policy',
+        Match.objectLike({
+          Roles: [{ Ref: Match.stringLikeRegexp(role) }],
+          PolicyDocument: Match.objectLike({
+            Statement: Match.arrayWith([
+              Match.objectLike({ Action: MANAGE_CONNECTIONS_ACTION, Effect: 'Allow' }),
+            ]),
+          }),
         }),
-      }),
-    );
+      );
+    }
   });
 
   it('hands the API the site origin passkeys and account links use, and the account sender', () => {

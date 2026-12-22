@@ -32,7 +32,7 @@ import { MAXIMUM_SEATS } from '../games/games.service';
 import { pickIndexAtRandom } from './random-outcome.adapter';
 import { usePickIndex } from './random-outcome.setup';
 import { reportGameFailure } from '../helpers/observability/error-reporting.adapter';
-import { buildSocketReply } from '../realtime/socket.service';
+import { enterTable } from '../../../test/socket-utils';
 import {
   BOT_THINK_MILLISECONDS,
   StalledGameError,
@@ -410,10 +410,7 @@ describe('play controller (back-e2e)', () => {
     vi.setSystemTime(START_MOMENT);
     vi.mocked(reportGameFailure).mockClear();
     const game = await startTwoSeatGame({ turnTimerSeconds: TURN_TIMER_SECONDS });
-    await buildSocketReply({
-      requestContext: { connectionId: 'host', routeKey: '$connect' },
-      queryStringParameters: { code: game.code, token: game.tokens[0] },
-    });
+    await enterTable('host', game.code, game.tokens[0]);
     const dueAt = START_MOMENT.getTime() + TURN_TIMER_SECONDS * MILLISECONDS_PER_SECOND;
     vi.setSystemTime(dueAt + STALL_THRESHOLD_MILLISECONDS);
     await readGameView(game.code);

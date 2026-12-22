@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type ConnectionPoster, GONE_STATUS_CODE, postToConnection } from './broadcast.adapter';
+import { type ConnectionPoster, postToConnection } from './broadcast.adapter';
+import { GONE_STATUS_CODE } from './socket-route.core';
 
 function posterThatFailsWith(failure: unknown): ConnectionPoster {
   // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the cases below are exactly the non-Error values the AWS SDK and a broken gateway reject with, which is what this adapter has to survive

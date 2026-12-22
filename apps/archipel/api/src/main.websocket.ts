@@ -6,7 +6,8 @@ import {
 import { readErrorReportingInputs } from './helpers/observability/error-reporting.environment';
 import { addWideEventFields, runInWideEvent } from './helpers/observability/wide-event.adapter';
 import { selectRequestOutcome } from './helpers/observability/wide-event.core';
-import { buildSocketReply, type SocketEvent, type SocketReply } from './realtime/socket.service';
+import { buildSocketReply, type SocketReply } from './realtime/socket.service';
+import type { SocketEvent } from './realtime/socket-route.core';
 
 startErrorReporting(selectErrorReportingSettings(readErrorReportingInputs()));
 

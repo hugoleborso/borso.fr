@@ -120,6 +120,7 @@ export function buildArchipelAppStack(props: BuildArchipelAppStackProps): void {
     },
   });
   database?.grantConnect(channel.handler);
+  channel.grantManageConnections(channel.handler);
 
   if (previewableApp.api !== undefined) {
     previewableApp.api.handler.addEnvironment(WEBSOCKET_CALLBACK_URL_VARIABLE, channel.callbackUrl);

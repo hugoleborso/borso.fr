@@ -27,14 +27,14 @@ import {
   startTheGame,
 } from '../../../test/game-utils';
 import { Browser } from '../../../test/account-utils';
+import { disconnect, enterTable, sendFrame, shakeHands } from '../../../test/socket-utils';
 import { finishTwoSeatGame, readGroupAnswer } from '../../../test/history-utils';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import { BOT_THINK_MILLISECONDS } from '../play/due-work.core';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
-import { GONE_STATUS_CODE } from './broadcast.adapter';
 import { useConnectionPoster } from './connection-poster.setup';
-import { buildSocketReply } from './socket.service';
+import { GONE_STATUS_CODE } from './socket-route.core';
 
 const messageSchema = z.looseObject({
   kind: z.enum(['view', 'table', 'presence', 'reaction', 'rematch', 'group']),
@@ -65,17 +65,13 @@ interface Posted {
 }
 
 const posted: Posted[] = [];
-const goneConnections = new Set<string>();
+const writableConnections = new Set<string>();
 
 async function connect(connectionId: string, code: string, token: string | null) {
-  return await buildSocketReply({
-    requestContext: { connectionId, routeKey: '$connect' },
-    queryStringParameters: { code, ...(token === null ? {} : { token }) },
-  });
-}
-
-async function disconnect(connectionId: string) {
-  return await buildSocketReply({ requestContext: { connectionId, routeKey: '$disconnect' } });
+  const handshake = await shakeHands(connectionId, code, token);
+  if (handshake.statusCode !== 200) return handshake;
+  writableConnections.add(connectionId);
+  return await enterTable(connectionId, code, token);
 }
 
 function messagesTo(connectionId: string, kind: string): unknown[] {
@@ -90,11 +86,12 @@ describe('the push-only socket (back-e2e)', () => {
   beforeEach(async () => {
     await truncateAllTables();
     posted.length = 0;
-    goneConnections.clear();
+    writableConnections.clear();
     usePickIndex(() => 0);
     useConnectionPoster({
       postToConnection: async (input) => {
-        if (goneConnections.has(input.ConnectionId)) {
+        const isGone = !writableConnections.has(input.ConnectionId);
+        if (isGone) {
           throw Object.assign(new Error('gone'), {
             $metadata: { httpStatusCode: GONE_STATUS_CODE },
           });
@@ -114,6 +111,80 @@ describe('the push-only socket (back-e2e)', () => {
   it('refuses a connection to a game that does not exist', async () => {
     expect(await connect('ghost', 'ZZZZZ', null)).toStrictEqual({ statusCode: 400 });
     expect(await listConnections('ZZZZZ')).toStrictEqual([]);
+  });
+
+  it('accepts a handshake without writing or pushing anything, because the connection is not writable yet', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    await connect('host', hosted.code, readSeatToken(hosted));
+    posted.length = 0;
+    expect(await shakeHands('guest', hosted.code, readSeatToken(joined))).toStrictEqual({
+      statusCode: 200,
+    });
+    expect(await listConnections(hosted.code)).toStrictEqual([
+      { connectionId: 'host', seatIndex: 0, isClosed: false },
+    ]);
+    expect(posted).toStrictEqual([]);
+  });
+
+  it('registers a connection when its phone enters, and tells the whole table, the phone included', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    await connect('host', hosted.code, readSeatToken(hosted));
+    posted.length = 0;
+    await connect('guest', hosted.code, readSeatToken(joined));
+    for (const connectionId of ['host', 'guest']) {
+      const [presence] = messagesTo(connectionId, 'presence');
+      expect(presenceMessageSchema.parse(presence).connectedSeats).toStrictEqual([0, 1]);
+    }
+  });
+
+  it('enters once when the phone sends its entry twice', async () => {
+    const hosted = await hostAGame();
+    const token = readSeatToken(hosted);
+    await connect('host', hosted.code, token);
+    posted.length = 0;
+    expect(await enterTable('host', hosted.code, token)).toStrictEqual({ statusCode: 200 });
+    expect(await listConnections(hosted.code)).toStrictEqual([
+      { connectionId: 'host', seatIndex: 0, isClosed: false },
+    ]);
+    expect(posted).toStrictEqual([]);
+  });
+
+  it('writes nothing for a malformed frame or an entry to a game that does not exist', async () => {
+    const hosted = await hostAGame();
+    expect(await sendFrame('host', 'not an entry')).toStrictEqual({ statusCode: 200 });
+    expect(await enterTable('host', 'ZZZZZ', null)).toStrictEqual({ statusCode: 400 });
+    expect(await listConnections(hosted.code)).toStrictEqual([]);
+    expect(await listConnections('ZZZZZ')).toStrictEqual([]);
+  });
+
+  it('writes and pushes nothing when a connection that never entered closes', async () => {
+    const hosted = await hostAGame();
+    await connect('host', hosted.code, readSeatToken(hosted));
+    await startTheGame(hosted.code, readSeatToken(hosted));
+    posted.length = 0;
+    await shakeHands('watcher', hosted.code, readSeatToken(hosted));
+    expect(await disconnect('watcher')).toStrictEqual({ statusCode: 200 });
+    expect(await listAbsences(hosted.code)).toStrictEqual([]);
+    expect(posted).toStrictEqual([]);
+  });
+
+  it('marks a seat absent for the table when its entry lands after its socket closed', async () => {
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    await startTheGame(hosted.code, readSeatToken(hosted));
+    await connect('host', hosted.code, readSeatToken(hosted));
+    await disconnect('guest');
+    await enterTable('guest', hosted.code, readSeatToken(joined));
+    expect(await listConnections(hosted.code)).toStrictEqual([
+      { connectionId: 'guest', seatIndex: 1, isClosed: true },
+      { connectionId: 'host', seatIndex: 0, isClosed: false },
+    ]);
+    expect(presenceMessageSchema.parse(messagesTo('host', 'presence').at(-1))).toMatchObject({
+      connectedSeats: [0],
+      absences: [{ seat: 1 }],
+    });
   });
 
   it('pushes each connected viewer its own view and the record it adds after an action, with no hidden card', async () => {
@@ -222,7 +293,7 @@ describe('the push-only socket (back-e2e)', () => {
   it('closes a connection the gateway reports gone instead of pushing to it again', async () => {
     const hosted = await hostAGame();
     await connect('host', hosted.code, readSeatToken(hosted));
-    goneConnections.add('host');
+    writableConnections.delete('host');
     await joinTheGame(hosted.code, 'Bob');
     expect(await listConnections(hosted.code)).toStrictEqual([
       { connectionId: 'host', seatIndex: 0, isClosed: true },
@@ -236,9 +307,14 @@ describe('the push-only socket (back-e2e)', () => {
     await startTheGame(hosted.code, hostToken);
     await connect('host', hosted.code, hostToken);
     await connect('guest', hosted.code, readSeatToken(joined));
-    goneConnections.add('guest');
+    writableConnections.delete('guest');
+    posted.length = 0;
     const acting = await readGameView(hosted.code, hostToken);
     await play(hosted.code, hostToken, firstLegalAction(acting.view), acting.view.revision);
+    expect(presenceMessageSchema.parse(messagesTo('host', 'presence').at(-1))).toMatchObject({
+      connectedSeats: [0],
+      absences: [{ seat: 1 }],
+    });
     expect(await listConnections(hosted.code)).toStrictEqual([
       { connectionId: 'guest', seatIndex: 1, isClosed: true },
       { connectionId: 'host', seatIndex: 0, isClosed: false },

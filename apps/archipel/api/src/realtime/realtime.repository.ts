@@ -26,11 +26,16 @@ export function lendRealtimeDatabase(): DatabaseExecutor {
 }
 
 // @FollowsBlueprint repository-query
-export async function rememberConnection(
+export async function didRememberConnection(
   executor: DatabaseExecutor,
   connection: ConnectionToRemember,
-): Promise<void> {
-  await executor.insert(socketConnectionTable).values(connection).onConflictDoNothing();
+): Promise<boolean> {
+  const remembered = await executor
+    .insert(socketConnectionTable)
+    .values(connection)
+    .onConflictDoNothing()
+    .returning({ connectionId: socketConnectionTable.connectionId });
+  return remembered.length > 0;
 }
 
 export async function lockGame(executor: DatabaseExecutor, gameCode: string): Promise<void> {
