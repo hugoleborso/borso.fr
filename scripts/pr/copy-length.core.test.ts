@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type Catalogue,
   describeLongCopy,
   LONG_BY_DESIGN,
   LONGEST_COPY,
@@ -15,15 +16,8 @@ const NOTICE: readonly LongByDesign[] = [
   { app: 'pragma', keyPrefix: 'legal.', because: 'a legal text' },
 ];
 
-function select(before: unknown, after: unknown, path = PATH) {
-  return selectLongCopy(
-    {
-      path,
-      before: before === null ? null : JSON.stringify(before),
-      after: JSON.stringify(after),
-    },
-    NOTICE,
-  );
+function select(before: Catalogue, after: Catalogue, path = PATH) {
+  return selectLongCopy({ path, before, after }, NOTICE);
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -40,10 +34,6 @@ describe('selectLongCopy', () => {
     ]);
   });
 
-  it('reads every text of a catalogue the branch adds', () => {
-    expect(select(null, { hint: TOO_LONG })).toHaveLength(1);
-  });
-
   it('leaves a long text the branch did not touch, and reports it once edited', () => {
     expect(select({ hint: TOO_LONG }, { hint: TOO_LONG })).toEqual([]);
     expect(select({ hint: TOO_LONG }, { hint: `${TOO_LONG}b` })).toHaveLength(1);
@@ -55,10 +45,6 @@ describe('selectLongCopy', () => {
       select({}, { legal: { terms: TOO_LONG } }, 'apps/talos/site/src/i18n/fr.json'),
     ).toHaveLength(1);
     expect(select({}, { 'not-legal.terms': TOO_LONG })).toHaveLength(1);
-  });
-
-  it('skips what is not a text', () => {
-    expect(select({}, { count: 1, nothing: null })).toEqual([]);
   });
 });
 

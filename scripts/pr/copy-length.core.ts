@@ -7,10 +7,14 @@ export interface LongByDesign {
   readonly because: string;
 }
 
+export interface Catalogue {
+  readonly [key: string]: string | Catalogue;
+}
+
 export interface CatalogueChange {
   readonly path: string;
-  readonly before: string | null;
-  readonly after: string;
+  readonly before: Catalogue;
+  readonly after: Catalogue;
 }
 
 export interface LongCopy {
@@ -36,15 +40,14 @@ export const LONG_BY_DESIGN: readonly LongByDesign[] = [
   { app: 'talos', keyPrefix: 'scan.prompt', because: 'a prompt pasted to an agent' },
 ];
 
-const APP_OF_PATH = /^apps\/([^/]+)\//u;
 const NESTED_TRANSLATION = /\$t\([^)]*\)/gu;
 const PLACEHOLDER = /\{\{[^}]*\}\}/gu;
 
-function listTexts(value: unknown, key: string): [string, string][] {
-  if (typeof value === 'string') return [[key, value]];
-  if (typeof value !== 'object' || value === null) return [];
-  return Object.entries(value).flatMap(([name, child]) =>
-    listTexts(child, key === '' ? name : `${key}.${name}`),
+function listTexts(catalogue: Catalogue): [string, string][] {
+  return Object.entries(catalogue).flatMap(([key, value]) =>
+    typeof value === 'string'
+      ? [[key, value]]
+      : listTexts(value).map(([child, text]): [string, string] => [`${key}.${child}`, text]),
   );
 }
 
@@ -56,10 +59,9 @@ export function selectLongCopy(
   change: CatalogueChange,
   longByDesign: readonly LongByDesign[],
 ): LongCopy[] {
-  const app = APP_OF_PATH.exec(change.path)?.[1];
-  const prefixes = longByDesign.filter((entry) => entry.app === app);
-  const before = new Map(change.before === null ? [] : listTexts(JSON.parse(change.before), ''));
-  return listTexts(JSON.parse(change.after), '')
+  const prefixes = longByDesign.filter(({ app }) => change.path.startsWith(`apps/${app}/`));
+  const before = new Map(listTexts(change.before));
+  return listTexts(change.after)
     .filter(([key, text]) => before.get(key) !== text)
     .filter(([key]) => !prefixes.some(({ keyPrefix }) => key.startsWith(keyPrefix)))
     .map(([key, text]) => ({ path: change.path, key, length: measureCopy(text) }))

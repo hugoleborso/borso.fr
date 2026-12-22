@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 import { execFileSync } from 'node:child_process';
 import {
+  type Catalogue,
   type CatalogueChange,
   describeLongCopy,
   LONG_BY_DESIGN,
@@ -33,11 +34,15 @@ function listChangedCatalogues(filter: string): string[] {
     .filter(Boolean);
 }
 
+function readCatalogue(revision: string, path: string): Catalogue {
+  return JSON.parse(runGit('show', `${revision}:${path}`));
+}
+
 function readChange(path: string, isAdded: boolean): CatalogueChange {
   return {
     path,
-    before: isAdded ? null : runGit('show', `${before}:${path}`),
-    after: runGit('show', `${after}:${path}`),
+    before: isAdded ? {} : readCatalogue(before, path),
+    after: readCatalogue(after, path),
   };
 }
 
