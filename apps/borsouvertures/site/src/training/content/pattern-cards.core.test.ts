@@ -34,8 +34,8 @@ describe('listWrongPatterns', () => {
     const isolated = buildPattern('isolated');
     const namesOf = (position: PatternPosition) =>
       listWrongPatterns(isolated, position, patterns).map((pattern) => pattern.id);
-    expect(namesOf(buildPosition())).toEqual(['open-file', 'stonewall', 'hedgehog']);
-    expect(namesOf(buildPosition({ id: 'two' }))).toEqual(['hedgehog', 'stonewall', 'carlsbad']);
+    expect(namesOf(buildPosition())).toEqual(['open-file', 'hedgehog', 'carlsbad']);
+    expect(namesOf(buildPosition({ id: 'two' }))).toEqual(['stonewall', 'open-file', 'outpost']);
   });
 
   it('never offers a name that is also true of the position', () => {
@@ -69,7 +69,7 @@ describe('buildPatternCards', () => {
           kind: 'choice',
           prompt: { kind: 'key', key: 'written.pattern.question' },
           choices: buildOrderedChoices(
-            ['isolated', 'open-file', 'stonewall', 'hedgehog'].map((id) => ({
+            ['isolated', 'open-file', 'hedgehog', 'carlsbad'].map((id) => ({
               id,
               text: { en: `${id} name`, fr: `${id} nom` },
             })),

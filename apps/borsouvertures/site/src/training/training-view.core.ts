@@ -7,7 +7,7 @@ import type { Side } from '@/state/persistedState.utils';
 import type { LocalizedText, TextRef, TrainingCard, TrainingStep } from './training-card.types';
 import { describeLine } from './training-line.utils';
 import type { TrainingSnapshot } from './training-machine.types';
-import { selectAskedStep, selectQuestionFen } from './training-snapshot.core';
+import { selectAskedStep, selectQuestion, selectQuestionFen } from './training-snapshot.core';
 
 export type ChoiceTone = 'open' | 'right' | 'wrong' | 'faded';
 export type ChoiceLayout = 'grid' | 'list';
@@ -190,9 +190,9 @@ export function selectQuestionBoard(card: TrainingCard): { fen: string; orientat
 }
 
 export function selectBoardMover(snapshot: TrainingSnapshot): BoardMover {
-  const { card, phase } = snapshot;
-  const isMoveAsked = phase === 'asking' && selectAskedStep(snapshot)?.kind === 'moves';
-  return isMoveAsked && card !== null ? selectReaderSide(card) : 'none';
+  const { card, phase, stepIndex } = snapshot;
+  const question = phase === 'asking' ? selectQuestion(card, stepIndex) : null;
+  return question?.step.kind === 'moves' ? selectReaderSide(question.card) : 'none';
 }
 
 export function selectShownVerdict(snapshot: TrainingSnapshot): ReviewOutcome | null {

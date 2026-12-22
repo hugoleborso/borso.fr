@@ -1,4 +1,4 @@
-import { Chess, type Color, SQUARES } from 'chess.js';
+import { Chess, type Color } from 'chess.js';
 import { parseCardId } from '../../domain/review-event.core';
 import {
   isSquare,
@@ -32,13 +32,10 @@ function findPositionProblem(fen: string): string | null {
   } catch {
     return `"${fen}" is not a legal position`;
   }
-  const waitingSide = OTHER_SIDE[game.turn()];
-  const waitingKing = SQUARES.filter((square) => {
-    const piece = game.get(square);
-    return piece?.type === 'k' && piece.color === waitingSide;
-  });
-  const isWaitingKingInCheck = waitingKing.some((square) => game.isAttacked(square, game.turn()));
-  return isWaitingKingInCheck ? `"${fen}" leaves the side that just moved in check` : null;
+  const attackers = game
+    .findPiece({ type: 'k', color: OTHER_SIDE[game.turn()] })
+    .flatMap((square) => game.attackers(square, game.turn()));
+  return attackers.length > 0 ? `"${fen}" leaves the side that just moved in check` : null;
 }
 
 function findMovesProblem(fen: string, movesUci: readonly string[]): string | null {

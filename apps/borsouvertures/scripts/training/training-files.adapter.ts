@@ -6,7 +6,7 @@ export const TRAINING_CONTENT_ROOT = path.resolve('content/training');
 const WRITTEN_FILE_NAMES = ['strategy', 'patterns', 'words', 'endgames'];
 
 function readDocument(filePath: string): unknown {
-  return JSON.parse(readFileSync(filePath, 'utf8'));
+  return JSON.parse(String(readFileSync(filePath)));
 }
 
 // @FollowsBlueprint adapter-external-service

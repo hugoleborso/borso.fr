@@ -75,6 +75,23 @@ describe('listBlindfoldCards', () => {
     expect(cards.filter(({ cardId }) => parseCardId(cardId)?.kind !== 'vision')).toEqual([]);
   });
 
+  it('never takes one line for both a check question and a move to find', () => {
+    const cards = listBlindfoldCards(readShippedOpenings());
+    const listLineIds = (prefix: string) =>
+      cards
+        .filter(({ cardId }) => cardId.startsWith(prefix))
+        .map(({ cardId }) => cardId.slice(prefix.length));
+    const checkLineIds = new Set(listLineIds('vision:blindfold-check-'));
+    expect(
+      listLineIds('vision:blindfold-find-move-').filter((lineId) => checkLineIds.has(lineId)),
+    ).toEqual([]);
+  });
+
+  it('asks whether there is a check only after a piece has moved', () => {
+    const cards = listBlindfoldCards([buildOpening('Alpha', [['Alpha', 'e4 e5 Nf3 Nc6 Bc4 h6']])]);
+    expect(Object.keys(countCardsByDrill(cards))).toEqual(['capture']);
+  });
+
   it.each(LOWEST_RATING_BY_DRILL)(
     'rates the %s questions from %i, by hidden moves',
     (drill, lowest) => {

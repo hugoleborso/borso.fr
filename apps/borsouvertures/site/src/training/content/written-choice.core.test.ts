@@ -13,7 +13,7 @@ describe('the parts of a written card', () => {
   it('keeps each choice id beside its label, in the stable order of the key', () => {
     const choices = ['one', 'two', 'three'].map((id) => ({ id, text: { en: id, fr: `${id}-fr` } }));
     expect(buildOrderedChoices(choices, 'other key')).toEqual(
-      ['three', 'two', 'one'].map((id) => ({
+      ['three', 'one', 'two'].map((id) => ({
         id,
         label: { kind: 'content', text: { en: id, fr: `${id}-fr` } },
       })),

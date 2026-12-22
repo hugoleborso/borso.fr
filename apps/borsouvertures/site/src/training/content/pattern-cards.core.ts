@@ -1,6 +1,6 @@
 import { buildTrainingCardId } from '@domain/review-event.core';
+import { orderBySeed } from '../seeded-order.core';
 import type { TrainingCard } from '../training-card.types';
-import { sortByStableOrder } from './stable-order.utils';
 import { buildContentText, buildOrderedChoices, buildStillBoard } from './written-choice.core';
 import type { PatternEntry, PatternPosition } from './written-content.types';
 
@@ -11,9 +11,13 @@ export function listWrongPatterns(
   position: PatternPosition,
   patterns: readonly PatternEntry[],
 ): PatternEntry[] {
-  const trueIds = new Set([answer.id, ...(position.alsoShows ?? [])]);
-  const candidates = patterns.filter((pattern) => !trueIds.has(pattern.id));
-  return sortByStableOrder(candidates, `${answer.id}-${position.id}`).slice(0, WRONG_NAME_COUNT);
+  const candidates = patterns.filter(
+    ({ id }) => id !== answer.id && position.alsoShows?.includes(id) !== true,
+  );
+  return orderBySeed(candidates, ({ id }) => id, `${answer.id}-${position.id}`).slice(
+    0,
+    WRONG_NAME_COUNT,
+  );
 }
 
 function buildPatternCard(

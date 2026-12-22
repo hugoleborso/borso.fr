@@ -110,6 +110,17 @@ describe('the verdict on one move', () => {
     expect(isAccepted('endgame-move', { ...scores, moveCentipawns: 140 })).toBe(false);
   });
 
+  it('takes a loss of exactly ten points as enough, and of exactly five as small', () => {
+    const certainWin = { bestCentipawns: 100_000, answerCentipawns: 100_000 };
+    const atNinety = 596.734_611_235_013_9;
+    expect(computeWinningChances(atNinety)).toBe(90);
+    expect(isAccepted('wrong-plan', { ...certainWin, moveCentipawns: atNinety })).toBe(true);
+    const level = { bestCentipawns: 0, answerCentipawns: 0 };
+    const atFortyFive = -54.499_276_349_821_7;
+    expect(computeWinningChances(atFortyFive)).toBe(45);
+    expect(isAccepted('endgame-move', { ...level, moveCentipawns: atFortyFive })).toBe(true);
+  });
+
   it('accepts an endgame move that still wins, however far the engine puts the best move', () => {
     const scores = { bestCentipawns: 10_000, answerCentipawns: 10_000 };
     expect(isAccepted('endgame-move', { ...scores, moveCentipawns: 300 })).toBe(true);

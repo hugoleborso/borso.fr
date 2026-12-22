@@ -454,6 +454,21 @@ describe('a step that asks for moves', () => {
     expect(machine.getSnapshot().stepOutcome).toBe('missed');
   });
 
+  it('asks each move of a long line in its turn', () => {
+    const line = ['a1a7', 'h8g8', 'a7b7', 'g8h8', 'b7b8'];
+    const { machine, fireNextTimer } = openSession([queenCard(line)]);
+    machine.playMove('a1a7');
+    fireNextTimer();
+    machine.playMove('a7b7');
+    fireNextTimer();
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'asking',
+      fen: '7k/1Q6/6K1/8/8/8/8/8 w - - 4 3',
+    });
+    machine.playMove('b7b8');
+    expect(machine.getSnapshot()).toMatchObject({ phase: 'answered', stepOutcome: 'recalled' });
+  });
+
   it('ends on the last move of the reader when the line stops on a reply', () => {
     const { machine } = openSession([queenCard(['a1a7', 'h8g8'])]);
     machine.playMove('a1a7');

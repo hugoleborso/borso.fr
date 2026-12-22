@@ -4,6 +4,7 @@ import { buildBlunderCardId, listBlundersToReplay } from '@/games/blunder-cards.
 import type { GameAnalysis, PlayedGame } from '@/games/played-game.types';
 import type { CardRatings } from '@/ratings/card-ratings.core';
 import { findCardSkill, SKILLS } from '@/ratings/card-skill.core';
+import { groupByKnownKey } from '@/ratings/group-by-key.utils';
 import {
   mapOpeningNameById,
   type OpeningByKey,
@@ -58,16 +59,16 @@ export function replayStatesBeforeToday(
 }
 
 function listFoundBlunders({ games, analyses, utcOffsetMinutes }: CoachDayInput): BlunderCard[] {
-  const analysisById = new Map(analyses.map((analysis) => [analysis.id, analysis]));
-  return games.flatMap((game) => {
-    const analysis = analysisById.get(game.id);
-    if (analysis === undefined) return [];
-    const foundOn = deriveCalendarDay(new Date(analysis.analysedAt), utcOffsetMinutes);
-    return listBlundersToReplay(game, analysis).map(({ ply }) => ({
-      cardId: buildBlunderCardId(game.id, ply),
-      foundOn,
-    }));
-  });
+  const analysesByGameId = groupByKnownKey(analyses, (analysis) => analysis.id);
+  return games.flatMap((game) =>
+    (analysesByGameId.get(game.id) ?? []).flatMap((analysis) => {
+      const foundOn = deriveCalendarDay(new Date(analysis.analysedAt), utcOffsetMinutes);
+      return listBlundersToReplay(game, analysis).map(({ ply }) => ({
+        cardId: buildBlunderCardId(game.id, ply),
+        foundOn,
+      }));
+    }),
+  );
 }
 
 // @FollowsBlueprint core-projection

@@ -71,10 +71,20 @@ describe('projectOpeningProgress', () => {
     ]);
   });
 
-  it('puts the trained one first when two were played as often', () => {
-    const games = [...buildPlayedGames(8, 'other'), ...buildPlayedGames(8, 'french')];
-    const { rows } = projectOpeningProgress(buildInput({ games }));
-    expect(rows.slice(0, 2).map((row) => row.openingId)).toEqual(['french', 'other-openings']);
+  it('puts the most trained first among openings played as often', () => {
+    const caroGames = buildPlayedGames(8, 'caro');
+    const pircGames = buildPlayedGames(8, 'pirc');
+    const games = [...buildPlayedGames(8, 'other'), ...caroGames, ...pircGames];
+    const openingByGameId = new Map([
+      ...caroGames.map((game) => [game.id, CARO] as const),
+      ...pircGames.map((game) => [game.id, PIRC] as const),
+    ]);
+    const { rows } = projectOpeningProgress(buildInput({ games, openingByGameId }));
+    expect(rows.slice(0, 3).map((row) => row.openingId)).toEqual([
+      'pirc',
+      'caro',
+      'other-openings',
+    ]);
   });
 
   it('joins the gap to its opening, never to the other openings', () => {

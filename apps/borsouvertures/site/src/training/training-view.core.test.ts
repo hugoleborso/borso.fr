@@ -189,8 +189,12 @@ describe('the mark on the board', () => {
   });
 
   it('sits on the last square tapped', () => {
-    const found = snap({ card: squaresCard, foundSquares: ['a3', 'c3'], stepOutcome: 'recalled' });
-    expect(selectTrainingMark(found)).toEqual({ tone: 'recalled', square: 'c3' });
+    const found = snap({ card: squaresCard, foundSquares: ['a3'], stepOutcome: 'recalled' });
+    expect(selectTrainingMark(found)).toEqual({ tone: 'recalled', square: 'a3' });
+    expect(selectTrainingMark({ ...found, foundSquares: ['a3', 'c3'] })).toEqual({
+      tone: 'recalled',
+      square: 'c3',
+    });
     expect(selectTrainingMark({ ...found, stepOutcome: 'missed', wrongSquare: 'b3' })).toEqual({
       tone: 'missed',
       square: 'b3',

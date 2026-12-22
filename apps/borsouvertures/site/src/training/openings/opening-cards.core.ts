@@ -48,13 +48,8 @@ function findMainOpening(line: BookLine): MainOpening | null {
   return line.isShortestOfName ? (MAIN_OPENING_BY_NAME.get(line.line.name) ?? null) : null;
 }
 
-function canStandAsWrongName(
-  right: BookLine,
-  chosenNames: readonly string[],
-  name: string,
-): boolean {
+function canStandAsWrongName(right: BookLine, name: string): boolean {
   return (
-    !chosenNames.includes(name) &&
     !name.startsWith(right.line.name) &&
     !right.line.name.startsWith(name) &&
     !right.trueNames.includes(name)
@@ -73,7 +68,7 @@ function selectLookAlikeNames(mainLines: readonly BookLine[], right: BookLine): 
   return mainLines
     .filter(
       ({ line, parentNames }) =>
-        (parentNames.length === 0) === isFamilyName && canStandAsWrongName(right, [], line.name),
+        (parentNames.length === 0) === isFamilyName && canStandAsWrongName(right, line.name),
     )
     .map((candidate) => ({
       name: candidate.line.name,
@@ -102,15 +97,25 @@ function selectNeighbourNames(
     const before = linesOfLevel[beforeIndex];
     const after = linesOfLevel[afterIndex];
     const isBeforeCloser = measureCloseness(right, before) > measureCloseness(right, after);
-    const candidate = isBeforeCloser ? before : after;
-    if (candidate === undefined) break;
+    const name = (isBeforeCloser ? before : after)?.line.name;
+    if (name === undefined) break;
     if (isBeforeCloser) beforeIndex -= 1;
     else afterIndex += 1;
-    if (canStandAsWrongName(right, chosenNames, candidate.line.name)) {
-      chosenNames.push(candidate.line.name);
-    }
+    if (!chosenNames.includes(name) && canStandAsWrongName(right, name)) chosenNames.push(name);
   }
   return chosenNames;
+}
+
+function selectWrongNames(
+  mainLines: readonly BookLine[],
+  linesOfLevel: readonly BookLine[],
+  rightIndex: number,
+  right: BookLine,
+): string[] {
+  const neighbourNames = selectNeighbourNames(linesOfLevel, rightIndex, right);
+  if (findMainOpening(right) === null) return neighbourNames;
+  const lookAlikeNames = selectLookAlikeNames(mainLines, right);
+  return lookAlikeNames.length === WRONG_NAME_COUNT ? lookAlikeNames : neighbourNames;
 }
 
 function findParentName(
@@ -204,14 +209,9 @@ export function listOpeningCards(openings: readonly Opening[]): TrainingCard[] {
   const cards: TrainingCard[] = [];
   for (const linesOfLevel of linesByLevel.values()) {
     for (const [index, right] of linesOfLevel.entries()) {
-      const mainOpening = findMainOpening(right);
-      const lookAlikes = mainOpening === null ? [] : selectLookAlikeNames(mainLines, right);
-      const wrongNames =
-        lookAlikes.length === WRONG_NAME_COUNT
-          ? lookAlikes
-          : selectNeighbourNames(linesOfLevel, index, right);
+      const wrongNames = selectWrongNames(mainLines, linesOfLevel, index, right);
       if (wrongNames.length === WRONG_NAME_COUNT) {
-        cards.push(buildOpeningCard(names, right, mainOpening, wrongNames));
+        cards.push(buildOpeningCard(names, right, findMainOpening(right), wrongNames));
       }
     }
   }

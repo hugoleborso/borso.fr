@@ -36,18 +36,35 @@ export const INITIAL_SNAPSHOT: TrainingSnapshot = {
   isGoalJustReached: false,
 };
 
+export interface TrainingQuestion {
+  card: TrainingCard;
+  step: TrainingStep;
+}
+
 // @FollowsBlueprint core-view-projection
+export function selectQuestion(
+  card: TrainingCard | null,
+  stepIndex: number,
+): TrainingQuestion | null {
+  if (card === null) return null;
+  const step = card.steps[stepIndex];
+  return step === undefined ? null : { card, step };
+}
+
 export function selectAskedStep(snapshot: TrainingSnapshot): TrainingStep | null {
-  return snapshot.card?.steps[snapshot.stepIndex] ?? null;
+  return selectQuestion(snapshot.card, snapshot.stepIndex)?.step ?? null;
 }
 
 export function isLastStep(snapshot: TrainingSnapshot): boolean {
   return snapshot.stepIndex + 1 === snapshot.card?.steps.length;
 }
 
+export function selectFenBeforeIntro(card: TrainingCard): string {
+  return card.board?.fen ?? EMPTY_BOARD_FEN;
+}
+
 export function selectQuestionFen(card: TrainingCard): string {
-  const { board } = card;
-  return board === null ? EMPTY_BOARD_FEN : selectFenAfterMove(board.fen, board.introMoveUci);
+  return selectFenAfterMove(selectFenBeforeIntro(card), card.board?.introMoveUci ?? null);
 }
 
 export function hasNothingToRead(card: TrainingCard, step: TrainingStep, isLast: boolean): boolean {

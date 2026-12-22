@@ -137,6 +137,26 @@ describe('listOpeningCards', () => {
     ]);
   });
 
+  it('never offers a name the right one extends, even when their moves part', () => {
+    const cards = buildCards([...SMALL_BOOK, ['Alpha: One Delayed', 'e4 e5 Nf3 Nc6 h3']]);
+    expect(listWrongNames(getCard(cards, 'Alpha: One Delayed'))).not.toContain('Alpha: One');
+  });
+
+  it('starts with the line that follows when two are as close', () => {
+    const cards = buildCards([
+      ['Alpha: One', 'e4 a6'],
+      ['Alpha: Two', 'e4 b6'],
+      ['Alpha: Three', 'e4 c6'],
+      ['Alpha: Four', 'e4 d6'],
+      ['Alpha: Five', 'e4 e6'],
+    ]);
+    expect(listWrongNames(getCard(cards, 'Alpha: Three'))).toEqual([
+      'Alpha: Four',
+      'Alpha: Five',
+      'Alpha: Two',
+    ]);
+  });
+
   it('compares names of the same depth only, and leaves out a line with too few of them', () => {
     const cards = buildCards([
       ...SMALL_BOOK,
@@ -248,6 +268,15 @@ describe('listOpeningCards on the shipped book', () => {
       key: 'drills.openings.explanation.recognised-with-parent',
       values: { parent: 'French Defense' },
     });
+  });
+
+  it('sets a line outside the main openings against its neighbours', () => {
+    const cards = listOpeningCards(readShippedOpenings());
+    expect(listWrongNames(getCard(cards, 'French Defense: Tarrasch Variation'))).toEqual([
+      'French Defense: Alapin Gambit',
+      'French Defense: Diemer-Duhm Gambit',
+      'French Defense: Diemer-Duhm Gambit Accepted',
+    ]);
   });
 
   it('rates a name met again deeper in the book above the main position of that name', () => {

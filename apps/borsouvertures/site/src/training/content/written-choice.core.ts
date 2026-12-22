@@ -1,5 +1,5 @@
+import { orderBySeed } from '../seeded-order.core';
 import type { LocalizedText, TextRef, TrainingBoard, TrainingChoice } from '../training-card.types';
-import { sortByStableOrder } from './stable-order.utils';
 import type { WordExample, WrittenChoice } from './written-content.types';
 
 export function buildContentText(text: LocalizedText): TextRef {
@@ -11,7 +11,7 @@ export function buildOrderedChoices(
   choices: readonly WrittenChoice[],
   orderKey: string,
 ): TrainingChoice[] {
-  return sortByStableOrder(choices, orderKey).map((choice) => ({
+  return orderBySeed(choices, ({ id }) => id, orderKey).map((choice) => ({
     id: choice.id,
     label: buildContentText(choice.text),
   }));
