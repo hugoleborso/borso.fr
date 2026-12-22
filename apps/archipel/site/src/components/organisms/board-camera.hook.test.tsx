@@ -206,4 +206,13 @@ describe('useBoardCamera', () => {
     dispatchPointer('pointerup', { x: 40, y: 40 });
     expect(onTap).toHaveBeenCalledOnce();
   });
+
+  it('leaves without an error where nothing can watch the size of the board', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    const onUncaughtError = vi.fn();
+    const root = createRoot(document.createElement('div'), { onUncaughtError });
+    act(() => root.render(<CameraProbe onTap={vi.fn()} isMeasured />));
+    act(() => root.unmount());
+    expect(onUncaughtError).not.toHaveBeenCalled();
+  });
 });

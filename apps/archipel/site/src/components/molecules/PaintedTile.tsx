@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import {
   formatHex,
@@ -19,7 +20,7 @@ interface PaintedTileProps {
 const HALF = 2;
 
 // @FollowsBlueprint molecule-presentational
-export function PaintedTile({ centre, look, glyph }: PaintedTileProps) {
+export const PaintedTile = memo(function PaintedTile({ centre, look, glyph }: PaintedTileProps) {
   const { tile } = MARK;
   const face = { x: centre.x, y: centre.y - HEX_RADIUS * tile.faceLift };
   const glyphSize = HEX_RADIUS * tile.glyph;
@@ -76,4 +77,4 @@ export function PaintedTile({ centre, look, glyph }: PaintedTileProps) {
       </g>
     </g>
   );
-}
+});

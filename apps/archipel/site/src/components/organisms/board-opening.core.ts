@@ -99,22 +99,34 @@ export function frameOpening(
   return best.opened;
 }
 
-export interface OpenedBoard {
+export interface BoardOpening {
   readonly opened: Bounds;
   readonly smallestFont: number;
+  readonly controls: readonly Shape[];
+}
+
+export interface OpenedBoard extends BoardOpening {
   readonly ports: readonly PortLayout[];
+}
+
+export function openLayout(layout: BoardLayout, viewport: Viewport | null): BoardOpening {
+  const isMeasured = viewport !== null && viewport.width * viewport.height > 0;
+  if (!isMeasured) return { opened: layout.bounds, smallestFont: 0, controls: [] };
+  const opened = frameOpening(layout, viewport);
+  return {
+    opened,
+    smallestFont: measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit),
+    controls: measureControlKeepOuts(opened, viewport),
+  };
 }
 
 export function openBoard(
   scene: Pick<BoardScene, 'layout' | 'drawsSea' | 'figures' | 'merchant'>,
   viewport: Viewport | null,
+  opening: BoardOpening = openLayout(scene.layout, viewport),
 ): OpenedBoard {
   const { layout } = scene;
-  const isMeasured = viewport !== null && viewport.width * viewport.height > 0;
-  const opened = isMeasured ? frameOpening(layout, viewport) : layout.bounds;
-  const smallestFont = isMeasured
-    ? measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit)
-    : 0;
+  const { opened, smallestFont, controls } = opening;
   const ports = standPorts(layout.ports, {
     frame: opened,
     tagScale: measureTagScale(smallestFont),
@@ -122,7 +134,7 @@ export function openBoard(
     keepsToItsTile: scene.drawsSea,
     landCentres: layout.landCentres,
     pieces: outlinePieces(scene),
-    controls: isMeasured ? measureControlKeepOuts(opened, viewport) : [],
+    controls,
   });
-  return { opened, smallestFont, ports };
+  return { ...opening, ports };
 }

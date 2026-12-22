@@ -1,26 +1,21 @@
 import { useSyncExternalStore } from 'react';
 import { formatClock, secondsSince, secondsUntil } from './countdown.core';
+import { readTickHeldThroughRenders, subscribeToTicks, TICK_MILLISECONDS } from './tick.store';
 
-const TICK_MILLISECONDS = 500;
-
-function subscribeToTicks(onTick: () => void): () => void {
-  const interval = setInterval(onTick, TICK_MILLISECONDS);
-  return () => {
-    clearInterval(interval);
-  };
-}
-
-function readCoarseTick(): number {
-  return Math.floor(Date.now() / TICK_MILLISECONDS);
+function useNow(): number {
+  const tick = useSyncExternalStore(
+    subscribeToTicks,
+    readTickHeldThroughRenders,
+    readTickHeldThroughRenders,
+  );
+  return tick * TICK_MILLISECONDS;
 }
 
 // @FollowsBlueprint hook-clock-through-an-external-store
 export function useCountdown(deadline: string | null): string | null {
-  const tick = useSyncExternalStore(subscribeToTicks, readCoarseTick, readCoarseTick);
-  return formatClock(secondsUntil(deadline, tick * TICK_MILLISECONDS));
+  return formatClock(secondsUntil(deadline, useNow()));
 }
 
 export function useElapsed(since: string | null): string | null {
-  const tick = useSyncExternalStore(subscribeToTicks, readCoarseTick, readCoarseTick);
-  return formatClock(secondsSince(since, tick * TICK_MILLISECONDS));
+  return formatClock(secondsSince(since, useNow()));
 }

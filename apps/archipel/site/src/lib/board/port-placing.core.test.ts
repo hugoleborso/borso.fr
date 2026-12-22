@@ -283,4 +283,26 @@ describe('standPorts where no place is free', () => {
     expect(clashWithLand(port)).toBeGreaterThan(0);
     expect(port.coin.x).toBeLessThan(0);
   });
+
+  it('takes the stand listed first of two that cost the same, whichever side costs what', () => {
+    const post = traceBox({ centre: { x: 0, y: 0.359375 }, width: 0.265625, height: 1.484375 });
+    const [open, closed] = [8, 0.046875];
+    const standBetween = (wallSide: 1 | -1) => {
+      const wall = { x: wallSide * (closed + open / 2), y: 0 };
+      return placeOne(
+        { ...FACING_DOWN, trade: { kind: 'generic' } },
+        {
+          frame: {
+            left: wallSide === 1 ? -closed : -open,
+            top: -open,
+            width: open + closed,
+            height: open * 2,
+          },
+          controls: [traceBox({ centre: wall, width: open, height: open * 2 }), post],
+        },
+      );
+    };
+    expect(standBetween(-1).tag).toEqual(standBetween(1).tag);
+    expect(standBetween(-1).coin).toEqual(standBetween(1).coin);
+  });
 });

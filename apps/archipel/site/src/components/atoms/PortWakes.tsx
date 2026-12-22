@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { describeWake } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
@@ -9,7 +10,7 @@ interface PortWakesProps {
 }
 
 // @FollowsBlueprint atom-plain
-export function PortWakes({ port }: PortWakesProps) {
+export const PortWakes = memo(function PortWakes({ port }: PortWakesProps) {
   const { port: proportions } = MARK;
   const wakes = bendWakes(port).map((wake) => describeWake(port.coin, wake));
   return (
@@ -33,4 +34,4 @@ export function PortWakes({ port }: PortWakesProps) {
       ))}
     </g>
   );
-}
+});

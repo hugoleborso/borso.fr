@@ -4,32 +4,26 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import { BoardChoice } from '@site/components/molecules/BoardChoice';
 import {
   type BoardTarget,
-  decideTap,
   decideTapOn,
-  listBoardTargets,
   routeTap,
   type TapHandlers,
 } from '@site/lib/board/board-targets.core';
-import {
-  type HeldChoice,
-  type HeldMove,
-  readHeldChoice,
-  readHeldMove,
-} from '@site/lib/board/board-holding.core';
+import type { HeldChoice, HeldMove } from '@site/lib/board/board-holding.core';
 import {
   readChoiceLabelKey,
   readSecondStep,
   readTargetLabelKey,
 } from '@site/lib/board/board-labels.core';
-import { useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAreFigureImagesReady } from '@site/lib/board/figure-images.store';
+import { useKeptValue } from '@site/lib/kept-value.hook';
 import { readDecisionMoment } from '@site/lib/decision-moment.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import { BoardDrawing, type BoardRefusal } from './BoardDrawing';
 import { BoardFrame } from './BoardFrame';
-import { composeBoardScene } from './board-scene.core';
-import { openBoard } from './board-opening.core';
+import { findTargetByKey } from './board-scene.core';
+import { useBoardScene } from './board-scene.hook';
 import { pickTappedTarget } from './board-viewport.core';
 import { type BoardTap, useMeasuredViewport } from './board-camera.hook';
 
@@ -60,21 +54,14 @@ export function Board({
   const [held, setHeld] = useState<HeldMove | null>(null);
   const [choosing, setChoosing] = useState<HeldChoice | null>(null);
   const moment = readDecisionMoment(view);
-  const { legalActions } = view;
-  const movingFrom = useMemo(
-    () => readHeldMove(held, moment, listBoardTargets(legalActions, shownTypes, null)),
-    [held, moment, legalActions, shownTypes],
-  );
-  const choice = useMemo(
-    () => readHeldChoice(choosing, moment, listBoardTargets(legalActions, shownTypes, movingFrom)),
-    [choosing, moment, legalActions, shownTypes, movingFrom],
+  const measured = useMeasuredViewport();
+  const { scene, movingFrom, choice, opened, smallestFont, ports } = useBoardScene(
+    { view, seatColours, shownTypes, plans, awaited },
+    { moment, held, choosing },
+    measured.viewport,
   );
   if (held !== null && movingFrom === null) setHeld(null);
   if (choosing !== null && choice === null) setChoosing(null);
-  const scene = useMemo(
-    () => composeBoardScene({ view, seatColours, shownTypes, movingFrom, choice, plans, awaited }),
-    [view, seatColours, shownTypes, movingFrom, choice, plans, awaited],
-  );
   const handlers: TapHandlers = {
     act: (action) => {
       setHeld(null);
@@ -88,30 +75,33 @@ export function Board({
     },
     cancelMove: () => setHeld(null),
   };
-  const activate = (target: BoardTarget) => routeTap(decideTap(target), handlers);
+  const activate = (key: string) =>
+    routeTap(decideTapOn(findTargetByKey(scene.tappable, key)), handlers);
+  const labelOf = useCallback((target: BoardTarget) => t(readTargetLabelKey(target)), [t]);
+  const shownRefusal = useKeptValue(refusal);
   const areImagesReady = useAreFigureImagesReady();
   const routeTapAt = (tap: BoardTap) => {
     if (!areImagesReady) return;
     const picked = pickTappedTarget(tap.client, tap.viewport, tap.visible, scene.tappable);
     routeTap(decideTapOn(picked?.target ?? null), handlers);
   };
-  const measured = useMeasuredViewport();
-  const { opened, smallestFont, ports } = useMemo(
-    () => openBoard(scene, measured.viewport),
-    [scene, measured.viewport],
-  );
   const secondStep = readSecondStep(choice?.actions ?? []);
   return (
     <div className="bg-sea-frame border-frame-wood shadow-frame rounded-panel game-surface relative h-full w-full overflow-hidden border-4">
-      <BoardFrame bounds={opened} measured={measured} label={t('board.label')} onTap={routeTapAt}>
+      <BoardFrame
+        bounds={opened}
+        measured={measured}
+        label={t('board.label')}
+        onTap={routeTapAt}
+        onActivate={activate}
+      >
         {areImagesReady ? (
           <BoardDrawing
             scene={scene}
             ports={ports}
             smallestFont={smallestFont}
-            refusal={refusal}
-            labelOf={(target) => t(readTargetLabelKey(target))}
-            onActivate={activate}
+            refusal={shownRefusal}
+            labelOf={labelOf}
           />
         ) : null}
       </BoardFrame>

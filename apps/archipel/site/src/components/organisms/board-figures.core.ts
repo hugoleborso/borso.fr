@@ -1,5 +1,5 @@
 import type { SeatIndex } from '@domain/game-settings.types';
-import type { SeatView } from '@domain/views/seat-view.types';
+import type { CitiesPublicState, SeaPublicState, SeatView } from '@domain/views/seat-view.types';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import type { BoardLayout, TileLayout } from '@site/lib/board/board-layout.core';
@@ -30,8 +30,13 @@ export interface PlacedFigures {
   readonly blockers: readonly PlacedFigure<BlockerSprite>[];
 }
 
+export interface PiecesView extends Pick<SeatView, 'blocker' | 'buildings' | 'roads'> {
+  readonly sea: Pick<SeaPublicState, 'pirate' | 'ships'> | null;
+  readonly cities: Pick<CitiesPublicState, 'cityWalls' | 'defenders'> | null;
+}
+
 export interface FiguresRequest {
-  readonly view: SeatView;
+  readonly view: PiecesView;
   readonly layout: BoardLayout;
   readonly colourOf: (seat: SeatIndex) => PaintName;
   readonly own: SeatIndex | null;

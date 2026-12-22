@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { NumberToken } from '@domain/board/board.types';
 import type { Point } from '@site/lib/board/board-geometry.core';
 import { measureTokenRadius } from '@site/lib/board/board-legibility.core';
@@ -11,7 +12,11 @@ interface NumberTokenMarkProps {
 }
 
 // @FollowsBlueprint atom-plain
-export function NumberTokenMark({ centre, token, smallestFont }: NumberTokenMarkProps) {
+export const NumberTokenMark = memo(function NumberTokenMark({
+  centre,
+  token,
+  smallestFont,
+}: NumberTokenMarkProps) {
   const radius = measureTokenRadius(smallestFont);
   const look = readTokenLook(token);
   const sideCircles = look.side === null ? [] : [look.side];
@@ -65,4 +70,4 @@ export function NumberTokenMark({ centre, token, smallestFont }: NumberTokenMark
       ))}
     </g>
   );
-}
+});

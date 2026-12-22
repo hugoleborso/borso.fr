@@ -18,6 +18,16 @@ function ElapsedProbe({ since }: { readonly since: string | null }) {
   return <output>{useElapsed(since) ?? 'none'}</output>;
 }
 
+function SlowProbe({ spend }: { readonly spend: () => void }) {
+  const clock = useCountdown('2026-12-21T10:01:30.000Z');
+  spend();
+  return <output>{clock}</output>;
+}
+
+function drawClock(deadline: string) {
+  return <ClockProbe key={deadline} deadline={deadline} />;
+}
+
 const stage: { root: Root | null; container: HTMLDivElement | null } = {
   root: null,
   container: null,
@@ -81,6 +91,24 @@ describe('useCountdown', () => {
     expect(readClock()).toBe('3:41');
     act(() => stage.root?.render(<ElapsedProbe since={null} />));
     expect(readClock()).toBe('none');
+  });
+
+  it('holds still between two ticks, so a render slower than a tick does not start another', () => {
+    const spendLongerThanATick = vi.fn(() => {
+      vi.setSystemTime(Date.now() + 700);
+    });
+    act(() => stage.root?.render(<SlowProbe spend={spendLongerThanATick} />));
+    expect(spendLongerThanATick.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  it('runs one timer for every clock on the screen, until the last one leaves', () => {
+    const both = ['2026-12-21T10:01:30.000Z', '2026-12-21T10:02:30.000Z'];
+    act(() => stage.root?.render(both.map(drawClock)));
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => stage.root?.render(both.slice(1).map(drawClock)));
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => stage.root?.render(null));
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('stops ticking once the clock leaves the screen', () => {

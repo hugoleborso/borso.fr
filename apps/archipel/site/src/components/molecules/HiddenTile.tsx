@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { formatHex } from '@site/lib/board/board-drawing.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
@@ -10,7 +11,7 @@ interface HiddenTileProps {
 const HALF = 2;
 
 // @FollowsBlueprint molecule-presentational
-export function HiddenTile({ centre }: HiddenTileProps) {
+export const HiddenTile = memo(function HiddenTile({ centre }: HiddenTileProps) {
   const { hidden } = MARK;
   const glyphSize = HEX_RADIUS * hidden.glyph;
   return (
@@ -30,4 +31,4 @@ export function HiddenTile({ centre }: HiddenTileProps) {
       />
     </g>
   );
-}
+});

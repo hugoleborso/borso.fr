@@ -176,6 +176,7 @@
   --animate-enter-backward: enter-backward 220ms ease-out both;
   --animate-sheet-up: sheet-up 200ms ease-out both;
   --animate-shake: shake 380ms ease-in-out both;
+  --animate-shake-again: shake-again 380ms ease-in-out both;
   --animate-pop: pop 260ms ease-out both;
 
   @keyframes enter-forward {
@@ -210,6 +211,21 @@
   }
 
   @keyframes shake {
+    0%,
+    100% {
+      transform: none;
+    }
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+
+  @keyframes shake-again {
     0%,
     100% {
       transform: none;

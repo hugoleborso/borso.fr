@@ -69,7 +69,7 @@ export type TradeMoment =
   | { readonly kind: 'incoming-offer'; readonly offer: TradeOffer };
 
 // @FollowsBlueprint core-view-projection
-export function selectOwnSeat(view: SeatView): SeatIndex | null {
+export function selectOwnSeat(view: Pick<SeatView, 'viewer'>): SeatIndex | null {
   return view.viewer.kind === 'seat' ? view.viewer.seat : null;
 }
 

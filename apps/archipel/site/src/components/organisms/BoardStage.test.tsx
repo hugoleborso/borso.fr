@@ -39,6 +39,10 @@ function getButton(label: string): HTMLButtonElement {
   return found;
 }
 
+function findBoard(): Element | null {
+  return document.querySelector('svg[role=group]');
+}
+
 function press(label: string): void {
   act(() => {
     getButton(label).click();
@@ -149,6 +153,20 @@ describe('BoardStage', () => {
     );
     expect(document.querySelector('[data-refused-spot]')).toBeNull();
     expect(findLabelled('taken')?.className).not.toContain('sr-only');
+  });
+
+  it('keeps the board, its zoom and its place through two refusals', () => {
+    const refuse = (id: number) =>
+      stageProps({ refusal: { id, refusal: 'spot-taken', label: 'taken', spot: null } });
+    mount(<BoardStage {...stageProps({})} />);
+    const board = findBoard();
+    expect(board).not.toBeNull();
+    mount(<BoardStage {...refuse(1)} />);
+    expect(findBoard()).toBe(board);
+    const first = board?.closest('[class*=animate-shake]')?.className;
+    mount(<BoardStage {...refuse(2)} />);
+    expect(findBoard()).toBe(board);
+    expect(board?.closest('[class*=animate-shake]')?.className).not.toBe(first);
   });
 
   it('shows the event die beside the dice, the rush pause and the vote tally', () => {

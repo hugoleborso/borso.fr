@@ -3,8 +3,6 @@ import type { Bounds, PortAnchor } from './board-layout.core';
 import { MARK } from './board-proportions.utils';
 import {
   type Box,
-  measureClash,
-  measureSpill,
   type Shape,
   traceBox,
   traceDisc,
@@ -12,6 +10,13 @@ import {
   traceShape,
 } from './board-shape.utils';
 import { traceWakes } from './board-wake.utils';
+import {
+  readLeastSpill,
+  measureCoinStrain,
+  measureStrain,
+  measureHullRoom,
+  type Surroundings,
+} from './port-strain.core';
 
 const { port: PROPORTIONS } = MARK;
 const HALF = 2;
@@ -25,7 +30,6 @@ const STEP_BEYOND = 0.05;
 const STEPS_BEYOND = 10;
 const STEP_ASIDE = 0.08;
 const STEPS_TO_EACH_SIDE = 4;
-const BELOW_THE_COIN: Point = { x: 0, y: 1 };
 const DISTANCES_FROM_THE_COAST = Array.from(
   { length: STEPS_BEYOND },
   (_, step) => NEAREST_TO_THE_COAST + step * STEP_BEYOND,
@@ -37,14 +41,14 @@ const SHIFTS_ASIDE = [
   ),
 ];
 const SIDES_OF_THE_COIN: readonly Point[] = [
-  BELOW_THE_COIN,
+  { x: 0, y: 1 },
   { x: 0, y: -1 },
   { x: 1, y: 0 },
   { x: -1, y: 0 },
 ];
-const FORBIDDEN_WEIGHT = 100;
-const CROWDED_WEIGHT = 10;
-const RIM_WEIGHT = 0.01;
+const ROUNDING = 1e-9;
+const ORIGIN: Point = { x: 0, y: 0 };
+const NOTHING_FOUND = { strain: Infinity, rank: Infinity };
 
 export interface PortLayout extends PortAnchor {
   readonly coin: Point;
@@ -75,11 +79,11 @@ export function traceCornerDot(corner: Point): Shape {
   return traceDisc(corner, DOT_REACH);
 }
 
-export function traceCoin(port: PortLayout): Shape {
-  return traceDisc(port.coin, PORT_COIN_REACH);
+export function traceCoin({ coin }: Pick<PortLayout, 'coin'>): Shape {
+  return traceDisc(coin, PORT_COIN_REACH);
 }
 
-export function traceTag({ tag, tagScale }: PortLayout): Shape {
+export function traceTag({ tag, tagScale }: Pick<PortLayout, 'tag' | 'tagScale'>): Shape {
   return traceRoundedBox(tag, HEX_RADIUS * tagScale * PROPORTIONS.tagRadius);
 }
 
@@ -92,91 +96,102 @@ function measureTag(tagScale: number, hasGlyph: boolean) {
   };
 }
 
+interface CoinPlace {
+  readonly coin: Point;
+  readonly outline: Shape;
+  readonly strain: number;
+}
+
 interface StandChoice {
+  readonly place: CoinPlace;
   readonly hasGlyph: boolean;
-  readonly beyond: number;
-  readonly aside: number;
-  readonly side: Point;
+  readonly tag: Box;
+  readonly leastTagSpill: number;
 }
 
-const FIRST_STAND: StandChoice = {
-  hasGlyph: false,
-  beyond: NEAREST_TO_THE_COAST,
-  aside: 0,
-  side: BELOW_THE_COIN,
-};
+function measureCoinOnceTried(coin: Point, around: Surroundings): CoinPlace {
+  let outline: Shape | undefined;
+  let strain: number | undefined;
+  return {
+    coin,
+    get outline() {
+      outline ??= traceCoin({ coin });
+      return outline;
+    },
+    // Stryker disable next-line BlockStatement: equivalent mutant, a coin whose strain is unknown is never passed over, so its stands are only measured for nothing.
+    get strain() {
+      // Stryker disable next-line AssignmentOperator: equivalent mutant, for the same reason.
+      strain ??= measureCoinStrain(this.outline, around);
+      return strain;
+    },
+  };
+}
 
-function standPort(port: PortAnchor, tagScale: number, choice: StandChoice): PortLayout {
+function listCoinPlaces(port: PortAnchor, around: Surroundings): CoinPlace[] {
   const { outward } = port;
-  const { hasGlyph, beyond, aside, side } = choice;
   const coast = averagePoints(port.corners);
-  const coin = {
-    x: coast.x + outward.x * beyond - outward.y * aside,
-    y: coast.y + outward.y * beyond + outward.x * aside,
-  };
-  const size = measureTag(tagScale, hasGlyph);
-  const reach = PORT_COIN_REACH - HEX_RADIUS * PROPORTIONS.tagLap;
-  const centre = {
-    x: coin.x + side.x * (reach + size.width / HALF),
-    y: coin.y + side.y * (reach + size.height / HALF),
-  };
-  return { ...port, coin, tag: { centre, ...size }, tagScale, hasGlyph };
-}
-
-function* walkStands(port: PortAnchor, tagScale: number): Generator<PortLayout> {
-  const glyphChoices = port.trade.kind === 'resource' ? [true, false] : [false];
-  for (const hasGlyph of glyphChoices)
-    for (const beyond of DISTANCES_FROM_THE_COAST)
-      for (const aside of SHIFTS_ASIDE)
-        for (const side of SIDES_OF_THE_COIN)
-          yield standPort(port, tagScale, { hasGlyph, beyond, aside, side });
-}
-
-interface Surroundings {
-  readonly frame: Shape;
-  readonly shores: readonly Shape[];
-  readonly forbidden: readonly Shape[];
-  readonly taken: readonly Shape[];
-  readonly avoided: readonly Shape[];
-  readonly pieces: readonly Shape[];
-}
-
-function sumOver(shapes: readonly Shape[], measure: (shape: Shape) => number): number {
-  return shapes.reduce((total, shape) => total + measure(shape), 0);
-}
-
-function measureStrain(
-  stand: PortLayout,
-  { frame, shores, forbidden, taken, avoided, pieces }: Surroundings,
-  leastSoFar: number,
-): number {
-  const tag = traceTag(stand);
-  const coin = traceCoin(stand);
-  const clash = (shape: Shape) => measureClash(tag, shape) + measureClash(coin, shape);
-  const spill = (shore: Shape) => measureSpill(tag, shore) + measureSpill(coin, shore);
-  const spilled = spill(frame) * FORBIDDEN_WEIGHT + sumOver(shores, spill);
-  // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent mutant, this only spares the clashes of a stand that already loses.
-  if (spilled >= leastSoFar) return spilled;
-  return (
-    spilled +
-    sumOver(forbidden, clash) * FORBIDDEN_WEIGHT +
-    sumOver(taken, clash) * CROWDED_WEIGHT +
-    sumOver(avoided, clash) +
-    sumOver(pieces, (figure) => measureClash(tag, figure)) * CROWDED_WEIGHT +
-    sumOver(traceWakes(stand), (wake) => measureClash(tag, wake)) +
-    sumOver(pieces, (figure) => measureClash(coin, figure)) * RIM_WEIGHT
+  return DISTANCES_FROM_THE_COAST.flatMap((beyond) =>
+    SHIFTS_ASIDE.map((aside) =>
+      measureCoinOnceTried(
+        {
+          x: coast.x + outward.x * beyond - outward.y * aside,
+          y: coast.y + outward.y * beyond + outward.x * aside,
+        },
+        around,
+      ),
+    ),
   );
 }
 
-function choosePlace(port: PortAnchor, tagScale: number, surroundings: Surroundings): PortLayout {
-  let best = { stand: standPort(port, tagScale, FIRST_STAND), strain: Infinity };
-  for (const stand of walkStands(port, tagScale)) {
-    const strain = measureStrain(stand, surroundings, best.strain);
-    if (strain < best.strain) best = { stand, strain };
-    // Stryker disable next-line ConditionalExpression: equivalent mutant, no later stand can beat a strain of zero.
-    if (strain === 0) break;
+function besideCoin(coin: Point, side: Point, { width, height }: Omit<Box, 'centre'>): Point {
+  const reach = PORT_COIN_REACH - HEX_RADIUS * PROPORTIONS.tagLap;
+  return {
+    x: coin.x + side.x * (reach + width / HALF),
+    y: coin.y + side.y * (reach + height / HALF),
+  };
+}
+
+function listStands(port: PortAnchor, tagScale: number, around: Surroundings): StandChoice[] {
+  const places = listCoinPlaces(port, around);
+  const glyphChoices = port.trade.kind === 'resource' ? [true, false] : [false];
+  return glyphChoices.flatMap((hasGlyph) => {
+    const size = measureTag(tagScale, hasGlyph);
+    const room = measureHullRoom(traceTag({ tag: { centre: ORIGIN, ...size }, tagScale }), around);
+    return places.flatMap((place) =>
+      SIDES_OF_THE_COIN.map((side) => {
+        const centre = besideCoin(place.coin, side, size);
+        return {
+          place,
+          hasGlyph,
+          tag: { centre, ...size },
+          leastTagSpill: readLeastSpill(centre, room),
+        };
+      }),
+    );
+  });
+}
+
+function choosePlace(port: PortAnchor, tagScale: number, around: Surroundings): PortLayout[] {
+  const choices = listStands(port, tagScale, around)
+    .map((choice, rank) => ({ choice, rank }))
+    .toSorted((left, right) => left.choice.leastTagSpill - right.choice.leastTagSpill);
+  let best: { readonly strain: number; readonly rank: number; readonly stand: PortLayout }[] = [];
+  for (const { choice, rank } of choices) {
+    const { place, tag, leastTagSpill, hasGlyph } = choice;
+    const [least = NOTHING_FOUND] = best;
+    // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: equivalent mutant, a stand past this point cannot beat the best, so trying it only costs time.
+    if (least.strain === 0 || leastTagSpill > least.strain) break;
+    // Stryker disable next-line ConditionalExpression,EqualityOperator,ArithmeticOperator: equivalent mutant, this only spares the outline of a tag whose stand already loses.
+    if (leastTagSpill + place.strain - ROUNDING > least.strain) continue;
+    const stand = { ...port, coin: place.coin, tag, tagScale, hasGlyph };
+    const outline = { tag: traceTag(stand), coin: place.outline, wakes: traceWakes(stand) };
+    const strain = measureStrain(outline, around);
+    // Stryker disable next-line EqualityOperator: equivalent mutant, no two stands share a rank, and the tests of a tie read the rule below.
+    const isListedFirst = rank < least.rank;
+    const isBetter = strain < least.strain || (strain === least.strain && isListedFirst);
+    if (isBetter) best = [{ strain, rank, stand }];
   }
-  return best.stand;
+  return best.map(({ stand }) => stand);
 }
 
 // @FollowsBlueprint core-view-projection
@@ -191,11 +206,11 @@ export function standPorts(anchors: readonly PortAnchor[], room: PortRoom): Port
   ];
   const taken: Shape[] = [];
   const frame = traceFrame(room.frame);
-  return anchors.map((port) => {
+  return anchors.flatMap((port) => {
     const shores = room.keepsToItsTile ? [traceTile(port.sea)] : [];
-    const surroundings = { frame, shores, forbidden, taken, avoided, pieces: room.pieces };
-    const placed = choosePlace(port, room.tagScale, surroundings);
-    taken.push(traceTag(placed), traceCoin(placed));
+    const around = { frame, shores, forbidden, taken, avoided, pieces: room.pieces };
+    const placed = choosePlace(port, room.tagScale, around);
+    taken.push(...placed.flatMap((stand) => [traceTag(stand), traceCoin(stand)]));
     return placed;
   });
 }

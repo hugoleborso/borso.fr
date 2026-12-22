@@ -29,7 +29,7 @@ import type { RefusedSpot } from '@site/lib/refused-spot.core';
 import { isLiftedFigure, listAfloat, listUpright } from './board-figures.core';
 import { locateSpot } from './board-places.core';
 import type { BoardScene } from './board-scene.core';
-import { Fragment } from 'react';
+import { Fragment, memo } from 'react';
 
 export interface BoardRefusal {
   readonly id: number;
@@ -43,24 +43,21 @@ interface BoardDrawingProps {
   readonly smallestFont: number;
   readonly refusal: BoardRefusal | null;
   readonly labelOf: (target: BoardTarget) => string;
-  readonly onActivate: (target: BoardTarget) => void;
 }
 
 // @FollowsBlueprint organism-presentational
-export function BoardDrawing({
+export const BoardDrawing = memo(function BoardDrawing({
   scene,
   ports,
   smallestFont,
   refusal,
   labelOf,
-  onActivate,
 }: BoardDrawingProps) {
   const { figures, marks, merchant } = scene;
   const upright = listUpright(figures);
   const brassTiles = marks.tiles.filter((mark) => mark.treatment === 'brass');
   const lampTiles = marks.tiles.filter((mark) => mark.treatment === 'lamp');
   const refusedAt = locateSpot(scene.layout, refusal?.spot ?? null);
-  const spotProps = { labelOf, onActivate };
   return (
     <>
       <BoardDefs />
@@ -84,7 +81,7 @@ export function BoardDrawing({
         <HiddenTile key={tile.id} centre={tile.centre} />
       ))}
       {brassTiles.map((mark) => (
-        <MarkedSpot key={mark.key} target={mark.target} {...spotProps}>
+        <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
           <BrassTile centre={mark.tile.centre} isChosen={mark.isChosen} />
         </MarkedSpot>
       ))}
@@ -108,7 +105,7 @@ export function BoardDrawing({
       ))}
       {marks.isDimmed ? <BoardVeil litTiles={lampTiles.map((mark) => mark.tile.centre)} /> : null}
       {lampTiles.map((mark) => (
-        <MarkedSpot key={mark.key} target={mark.target} {...spotProps}>
+        <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
           {mark.isChosen ? (
             <LiftedTile centre={mark.tile.centre}>
               <TileFace tile={mark.tile} smallestFont={smallestFont} />
@@ -127,7 +124,7 @@ export function BoardDrawing({
         </MarkedSpot>
       ))}
       {marks.edges.map((mark) => (
-        <MarkedSpot key={mark.key} target={mark.target} {...spotProps}>
+        <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
           <EdgeGlow edge={mark.edge} reach={mark.reach} />
         </MarkedSpot>
       ))}
@@ -141,7 +138,7 @@ export function BoardDrawing({
         />
       ))}
       {marks.discs.map((mark) => (
-        <MarkedSpot key={mark.key} target={mark.target} {...spotProps}>
+        <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
           <BrassDisc at={mark.at} sprite={mark.sprite} isChosen={mark.isChosen} />
         </MarkedSpot>
       ))}
@@ -154,7 +151,7 @@ export function BoardDrawing({
         />
       ))}
       {marks.rounds.map((mark) => (
-        <MarkedSpot key={mark.key} target={mark.target} {...spotProps}>
+        <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
           <BrassRound at={mark.at} />
         </MarkedSpot>
       ))}
@@ -163,4 +160,4 @@ export function BoardDrawing({
       )}
     </>
   );
-}
+});

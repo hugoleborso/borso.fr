@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { formatHex, roundForSvg } from '@site/lib/board/board-drawing.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
@@ -18,7 +19,7 @@ function describeWave(centre: Point, depth: number): string {
 }
 
 // @FollowsBlueprint atom-plain
-export function SeaTile({ centre }: SeaTileProps) {
+export const SeaTile = memo(function SeaTile({ centre }: SeaTileProps) {
   const { sea } = MARK;
   return (
     <g data-tile="sea">
@@ -38,4 +39,4 @@ export function SeaTile({ centre }: SeaTileProps) {
       />
     </g>
   );
-}
+});

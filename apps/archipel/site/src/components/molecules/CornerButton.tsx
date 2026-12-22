@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 
@@ -9,7 +10,7 @@ interface CornerButtonProps {
   readonly concept: IconConcept;
   readonly label: string;
   readonly tone: 'go' | 'wait';
-  readonly clock: string | null;
+  readonly clock: ReactNode;
   readonly tally?: string | null;
   readonly onPress?: () => void;
 }

@@ -2,6 +2,7 @@ import type { Action, DevelopmentCardPlay } from '@domain/action.types';
 import type { HandCard } from '@domain/board/board.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { OfferId } from '@domain/game-state.types';
+import { TimeLeft, TimeSince } from '@site/components/atoms/RunningClock';
 import type { LogSeat } from '@site/components/molecules/LogLine';
 import { BoardStage } from '@site/components/organisms/BoardStage';
 import { BarbarianTrack } from '@site/components/organisms/cities/BarbarianTrack';
@@ -21,7 +22,6 @@ import {
 } from '@site/lib/build-choices.core';
 import { useCardAim } from '@site/lib/card-aim.hook';
 import * as cities from '@site/lib/cities-screen.core';
-import { useCountdown, useElapsed } from '@site/lib/countdown.hook';
 import { projectDevelopmentCards } from '@site/lib/development-cards.core';
 import type { GameCache } from '@site/lib/game-cache.core';
 import * as hand from '@site/lib/game-hand.core';
@@ -57,7 +57,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const resumeSeat = useResumeSeat(cache.code, token);
   const nameOf = usePlayerNames(cache.table);
   const shownReaction = useShownReaction();
-  const clock = useCountdown(screen.selectActiveDeadline(view));
+  const deadline = screen.selectActiveDeadline(view);
 
   const [draft, setDraft] = useState<trade.TradeDraft>(trade.EMPTY_DRAFT);
   const [chosenBuild, setChosenBuild] = useState<BuildChoice | null>(null);
@@ -73,7 +73,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const panels = screen.projectPanels(cache);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
   const ownController = view.seats.find((seat) => seat.seat === own)?.controller;
-  const timeAway = useElapsed(ownController?.kind === 'taken-over' ? ownController.since : null);
+  const awaySince = ownController?.kind === 'taken-over' ? ownController.since : null;
   const isSpectating = own === null;
   const moment = screen.selectTradeMoment(view);
   const offer = moment.kind === 'none' ? null : moment.offer;
@@ -174,7 +174,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         isPaused={rush.isRushPaused(view)}
         blockerMover={blockerMover === null ? null : paintOf(blockerMover)}
         corner={corner}
-        clock={clock}
+        clock={deadline === null ? null : <TimeLeft deadline={deadline} />}
         isSpectating={isSpectating}
         spectatorCount={cache.spectatorCount}
         refusal={lastRefusal === null ? null : { ...lastRefusal, label: refusalLabel }}
@@ -280,7 +280,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         ownPanel={screen.countOwnPanel(ownPanel, view)}
         ownPaint={ownPaint}
         shouldOfferResume={ownPanel?.isTakenOver === true}
-        timeAway={timeAway}
+        timeAway={awaySince === null ? null : <TimeSince since={awaySince} />}
         isResuming={resumeSeat.isPending}
         nameOf={nameOf}
         seatOf={seatOf}

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   isWithin,
   measureClash,
+  measureOverrun,
+  measureRoom,
   measureSpill,
   traceBox,
   traceDisc,
@@ -128,5 +130,27 @@ describe('measureSpill', () => {
     expect(measureSpill(boxAt(2.5, 0), hull)).toBeCloseTo(0.5, PRECISION);
     expect(measureSpill(boxAt(-2.5, 1.7), hull)).toBeCloseTo(0.5, PRECISION);
     expect(measureSpill(boxAt(0, -1.7), hull)).toBeCloseTo(0.2, PRECISION);
+  });
+});
+
+describe('the room a hull leaves to a shape', () => {
+  it('tells how far a shape spills from where its centre stands, as its outline would', () => {
+    const hull = traceShape([
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+      { x: 0, y: 6 },
+    ]);
+    const room = measureRoom(boxAt(0, 0), hull);
+    expect(measureOverrun({ x: 2, y: 2 }, room)).toBe(0);
+    for (const [across, down] of [
+      [0.5, 2],
+      [2, 0.2],
+      [3, 3],
+      [5, 4],
+    ] as const) {
+      const spill = measureSpill(boxAt(across, down), hull);
+      expect(spill).toBeGreaterThan(0);
+      expect(measureOverrun({ x: across, y: down }, room)).toBeCloseTo(spill, PRECISION);
+    }
   });
 });

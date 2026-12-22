@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PortCornerDot } from '@site/components/atoms/PortCornerDot';
 import { readPortRate } from '@site/lib/board/board-drawing.utils';
@@ -14,7 +15,7 @@ interface PortCoinProps {
 const HALF = 2;
 
 // @FollowsBlueprint molecule-presentational
-export function PortCoin({ port }: PortCoinProps) {
+export const PortCoin = memo(function PortCoin({ port }: PortCoinProps) {
   const { t } = useTranslation('game');
   const { port: proportions } = MARK;
   const paint = readPortPaint(port.trade);
@@ -106,4 +107,4 @@ export function PortCoin({ port }: PortCoinProps) {
       </text>
     </g>
   );
-}
+});

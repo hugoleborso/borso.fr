@@ -1,11 +1,12 @@
 import type { SeatView } from '@domain/views/seat-view.types';
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
+import { layOutBoard } from '@site/lib/board/board-layout.core';
 import type { BoardAddress } from '@site/lib/board/board-targets.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { buildFixtureView } from './board-fixtures.core';
-import { composeBoardScene } from './board-scene.core';
+import { composeBoardScene, findTargetByKey, layOutView, readDrawnView } from './board-scene.core';
 
 function isPlanned(figure: { readonly isPlanned: boolean }): boolean {
   return figure.isPlanned;
@@ -149,5 +150,69 @@ describe('composeBoardScene', () => {
     expect(() => compose({ ...view, roads: [{ edge: 999, seat: 0 }] })).toThrow(
       new RangeError('Nothing laid out at 999'),
     );
+  });
+});
+
+describe('readDrawnView', () => {
+  it('holds all a board draws, so its scene is the scene of the whole view', () => {
+    for (const name of ['base', 'large-sea', 'cities'] as const) {
+      const midgame = buildFixtureView(name, 'midgame');
+      const merchant = { tile: 6, seat: 1 };
+      const cityWalls = midgame.buildings.map(({ vertex }) => vertex);
+      const cities = midgame.cities && { ...midgame.cities, merchant, cityWalls };
+      const view: SeatView = { ...midgame, cities };
+      expect(compose(view).figures.standing.length).toBeGreaterThan(0);
+      expect(
+        composeBoardScene({
+          view: readDrawnView(view, null),
+          seatColours: [],
+          shownTypes: null,
+          movingFrom: null,
+        }),
+      ).toEqual(compose(view));
+    }
+  });
+
+  it('is equal to the one before when nothing drawn changed', () => {
+    const view = buildFixtureView('cities', 'midgame');
+    const later: SeatView = {
+      ...view,
+      revision: view.revision + 1,
+      bank: {},
+      cities: view.cities && { ...view.cities, barbarianPosition: 5 },
+    };
+    expect(readDrawnView(later, null)).toEqual(readDrawnView(view, null));
+  });
+
+  it('keeps only the actions of the types shown', () => {
+    const view: SeatView = {
+      ...buildFixtureView('base', 'setup'),
+      legalActions: [{ type: 'roll' }, { type: 'place-road', edge: 3 }],
+    };
+    expect(readDrawnView(view, new Set(['place-road'])).legalActions).toEqual([
+      { type: 'place-road', edge: 3 },
+    ]);
+    expect(readDrawnView(view, new Set()).legalActions).toEqual([]);
+    expect(readDrawnView(view, null).legalActions).toEqual(view.legalActions);
+  });
+});
+
+describe('layOutView', () => {
+  it('lays the board out with its sea only when the game is played with the sea', () => {
+    const { settings, board } = buildFixtureView('base-sea', 'setup');
+    const dry = { ...settings, expansions: [] };
+    expect(layOutView({ settings, board })).toEqual(layOutBoard(board, true));
+    expect(layOutView({ settings: dry, board })).toEqual(layOutBoard(board, false));
+    expect(layOutBoard(board, true)).not.toEqual(layOutBoard(board, false));
+  });
+});
+
+describe('findTargetByKey', () => {
+  it('finds the target a key names, and none for a spot that offers nothing', () => {
+    const { tappable } = compose(buildFixtureView('base', 'setup'));
+    const last = tappable.at(-1)?.target;
+    if (last?.address.kind !== 'vertex') throw new Error('no corner offered');
+    expect(findTargetByKey(tappable, `vertex:${last.address.vertex}`)).toBe(last);
+    expect(findTargetByKey(tappable, 'edge:0')).toBeNull();
   });
 });

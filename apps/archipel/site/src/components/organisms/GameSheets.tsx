@@ -21,6 +21,7 @@ import type { PanelState } from '@site/lib/game-screen.core';
 import type { HeardReaction } from '@site/lib/game-cache.core';
 import type { LogEntry } from '@site/lib/log-entries.core';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type OpenSheet =
@@ -42,7 +43,7 @@ interface GameSheetsProps {
   readonly ownPanel: PanelState | null;
   readonly ownPaint: SeatPaint | null;
   readonly shouldOfferResume: boolean;
-  readonly timeAway: string | null;
+  readonly timeAway: ReactNode;
   readonly isResuming: boolean;
   readonly nameOf: (seat: SeatIndex) => string;
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;

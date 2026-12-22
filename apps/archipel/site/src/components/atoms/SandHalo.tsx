@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { formatHex } from '@site/lib/board/board-drawing.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
@@ -7,7 +8,7 @@ interface SandHaloProps {
 }
 
 // @FollowsBlueprint atom-plain
-export function SandHalo({ centres }: SandHaloProps) {
+export const SandHalo = memo(function SandHalo({ centres }: SandHaloProps) {
   const radius = HEX_RADIUS * MARK.sand.radius;
   const strokeWidth = HEX_RADIUS * MARK.sand.stroke;
   const drop = HEX_RADIUS * MARK.sand.drop;
@@ -31,4 +32,4 @@ export function SandHalo({ centres }: SandHaloProps) {
       ))}
     </g>
   );
-}
+});

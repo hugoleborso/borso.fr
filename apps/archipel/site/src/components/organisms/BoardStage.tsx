@@ -13,11 +13,12 @@ import { IconButton } from '@site/components/molecules/IconButton';
 import { Board } from '@site/components/organisms/Board';
 import { selectCornerLabelKey, selectEventDieLabelKey } from '@site/lib/game-labels.core';
 import { type CornerAction, readCornerAction } from '@site/lib/game-screen.core';
-import type { RefusedSpot } from '@site/lib/refused-spot.core';
+import { type RefusedSpot, selectReplayedShake } from '@site/lib/refused-spot.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
 import { readCornerTally } from '@site/lib/rush-screen.core';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface ShownRefusal {
@@ -42,7 +43,7 @@ interface BoardStageProps {
   readonly isPaused: boolean;
   readonly blockerMover: SeatPaint | null;
   readonly corner: CornerAction;
-  readonly clock: string | null;
+  readonly clock: ReactNode;
   readonly isSpectating: boolean;
   readonly spectatorCount: number;
   readonly refusal: ShownRefusal | null;
@@ -77,15 +78,11 @@ const EVENT_DIE_CONCEPTS = {
 export function BoardStage(props: BoardStageProps) {
   const { t } = useTranslation('game');
   const { refusal, reaction, lastRoll, corner, eventDie, isPaused } = props;
-  const hasRefusal = refusal !== null;
   const isWaiting = readCornerAction(corner) === null;
   const isWatchedByOthers = !props.isSpectating && props.spectatorCount > 0;
   return (
     <div className="relative min-h-0 flex-1">
-      <div
-        className={clsx('h-full w-full', { 'animate-shake': hasRefusal })}
-        key={`board-${refusal?.id ?? 0}`}
-      >
+      <div className={clsx('h-full w-full', selectReplayedShake(refusal))}>
         <Board
           view={props.view}
           onAction={props.onAction}

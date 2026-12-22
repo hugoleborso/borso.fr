@@ -1,6 +1,15 @@
 import type { Bounds } from '@site/lib/board/board-layout.core';
 import type { Point } from '@site/lib/board/board-geometry.core';
-import { type PointerEvent, type RefCallback, useRef, useState, type WheelEvent } from 'react';
+import { replaceEqualDeep } from '@tanstack/react-query';
+import {
+  type Dispatch,
+  type PointerEvent,
+  type RefCallback,
+  type SetStateAction,
+  useRef,
+  useState,
+  type WheelEvent,
+} from 'react';
 import {
   applyGestureStep,
   type Camera,
@@ -44,11 +53,14 @@ function readViewport(element: Element): Viewport {
 }
 
 function measuredIntoOnceWithNoDependencyList(
-  setMeasured: (viewport: Viewport) => void,
+  setMeasured: Dispatch<SetStateAction<Viewport | null>>,
 ): RefCallback<SVGSVGElement> {
   return (element) => {
     if (element === null) return;
-    const measure = () => setMeasured(readViewport(element));
+    const measure = () => {
+      const shown = readViewport(element);
+      setMeasured((current) => replaceEqualDeep(current, shown));
+    };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);

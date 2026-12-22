@@ -1,8 +1,14 @@
 import type { Point } from './board-geometry.core';
 
+export interface Side {
+  readonly normal: Point;
+  readonly reach: number;
+}
+
 export interface Shape {
   readonly points: readonly Point[];
   readonly normals: readonly Point[];
+  readonly sides: readonly Side[];
   readonly left: number;
   readonly right: number;
   readonly top: number;
@@ -37,17 +43,43 @@ function listNormals(points: readonly Point[]): Point[] {
   );
 }
 
+function measureReach(points: readonly Point[], across: number, down: number): number {
+  let reach = -Infinity;
+  for (const point of points) reach = Math.max(reach, point.x * across + point.y * down);
+  return reach;
+}
+
 // @FollowsBlueprint utils-geometry
 export function traceShape(points: readonly Point[]): Shape {
-  const across = points.map((point) => point.x);
-  const down = points.map((point) => point.y);
+  let normals: readonly Point[] | undefined;
+  let sides: readonly Side[] | undefined;
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const { x, y } of points) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
   return {
     points,
-    normals: listNormals(points),
-    left: Math.min(...across),
-    right: Math.max(...across),
-    top: Math.min(...down),
-    bottom: Math.max(...down),
+    left,
+    right,
+    top,
+    bottom,
+    get normals() {
+      normals ??= listNormals(points);
+      return normals;
+    },
+    get sides() {
+      sides ??= this.normals.map((normal) => ({
+        normal,
+        reach: measureReach(points, normal.x, normal.y),
+      }));
+      return sides;
+    },
   };
 }
 
@@ -96,15 +128,14 @@ export function isWithin({ x, y }: Point, reach: number, shape: Shape): boolean 
   );
 }
 
-function measureReach({ points }: Shape, { x, y }: Point): number {
-  return points.reduce((reach, point) => Math.max(reach, point.x * x + point.y * y), -Infinity);
-}
-
 function measureDepth(pushed: Shape, other: Shape): number {
-  return pushed.normals.reduce((depth, normal) => {
-    const opposite = { x: -normal.x, y: -normal.y };
-    return Math.min(depth, measureReach(pushed, normal) + measureReach(other, opposite));
-  }, Infinity);
+  let depth = Infinity;
+  for (const { normal, reach } of pushed.sides) {
+    depth = Math.min(depth, reach + measureReach(other.points, -normal.x, -normal.y));
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent mutant, shapes a side tells apart measure zero below, only slower.
+    if (depth <= 0) return 0;
+  }
+  return depth;
 }
 
 export function measureClash(first: Shape, second: Shape): number {
@@ -120,8 +151,22 @@ export function measureClash(first: Shape, second: Shape): number {
 }
 
 export function measureSpill(shape: Shape, hull: Shape): number {
-  return hull.normals.reduce(
-    (spill, normal) => Math.max(spill, measureReach(shape, normal) - measureReach(hull, normal)),
-    0,
-  );
+  let spill = 0;
+  for (const { normal, reach } of hull.sides)
+    spill = Math.max(spill, measureReach(shape.points, normal.x, normal.y) - reach);
+  return spill;
+}
+
+export function measureRoom(shapeAtOrigin: Shape, hull: Shape): Side[] {
+  return hull.sides.map(({ normal, reach }) => ({
+    normal,
+    reach: reach - measureReach(shapeAtOrigin.points, normal.x, normal.y),
+  }));
+}
+
+export function measureOverrun({ x, y }: Point, room: readonly Side[]): number {
+  let overrun = 0;
+  for (const { normal, reach } of room)
+    overrun = Math.max(overrun, x * normal.x + y * normal.y - reach);
+  return overrun;
 }
