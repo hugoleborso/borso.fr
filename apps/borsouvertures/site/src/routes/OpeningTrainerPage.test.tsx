@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,7 @@ import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
 import { listStoredReviewEvents } from '@/review/review-event-store.adapter';
 import { readReviewLog } from '@/review/review-log.store';
+import { setNewCardsPerDay } from '@/state/appState';
 import {
   openApplication,
   playMove,
@@ -16,6 +17,12 @@ import {
   stubBoardGeometry,
   stubDecksFetch,
 } from './trainer-page.test-utils';
+
+function pickThreeNewCardsPerDay(): void {
+  act(() => {
+    setNewCardsPerDay(3);
+  });
+}
 
 // @FollowsBlueprint test-component-render
 describe('the opening trainer, one visit from the first load', () => {
@@ -129,6 +136,7 @@ describe('the opening trainer, one visit from the first load', () => {
   });
 
   it('leaves the due and new counts unchanged after time spent in Explore', async () => {
+    pickThreeNewCardsPerDay();
     await selectExploreTab();
     expect(screen.getByRole('region', { name: 'Explore' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Train' }).getAttribute('aria-current')).toBe('page');
@@ -158,6 +166,7 @@ describe('the opening trainer, one visit from the first load', () => {
   });
 
   it('recalls a card and shows its idea, misses a card through Show the move, and ends with the recalled share', async () => {
+    pickThreeNewCardsPerDay();
     await startDailyReview();
     expect(await screen.findByRole('heading', { name: 'Albin Countergambit · 1/3' })).toBeTruthy();
     expect(screen.getByText('White played 1. d4')).toBeTruthy();

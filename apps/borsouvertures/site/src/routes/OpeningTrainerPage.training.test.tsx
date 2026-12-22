@@ -63,6 +63,14 @@ const EMPTY_BOARD = {
   arePiecesHidden: true,
 } as const;
 
+const FORK_CARD = buildTrainingCard('word', {
+  cardId: 'word:fork',
+  skill: 'words',
+  board: null,
+  steps: [buildChoiceStep({ prompt: say('Fork') })],
+  explanation: say('One piece, two targets.'),
+});
+
 function serve(cards: readonly TrainingCard[]): void {
   sources.read.mockResolvedValue({ listCards: () => cards });
 }
@@ -111,15 +119,7 @@ describe('training a skill, one visit from the first load', () => {
     sources.read.mockRejectedValueOnce(new Error('unreachable'));
     await openSkill('Words');
     expect(await screen.findByRole('alert')).toBeTruthy();
-    serve([
-      buildTrainingCard('word', {
-        cardId: 'word:fork',
-        skill: 'words',
-        board: null,
-        steps: [buildChoiceStep({ prompt: say('Fork') })],
-        explanation: say('One piece, two targets.'),
-      }),
-    ]);
+    serve([FORK_CARD]);
     await pressButton('Try again');
     expect(await screen.findByText('Fork')).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Main sections' })).toBeNull();
@@ -127,6 +127,7 @@ describe('training a skill, one visit from the first load', () => {
   });
 
   it('shows the right answer after a miss, stores it once and sums the session up', async () => {
+    serve([FORK_CARD]);
     await openSkill('Words');
     await userEvent.click(await screen.findByRole('button', { name: 'Trade' }));
     const verdict = screen.getByRole('status');

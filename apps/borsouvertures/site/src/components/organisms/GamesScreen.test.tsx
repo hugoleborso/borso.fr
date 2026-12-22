@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -183,9 +183,7 @@ describe('a reader with 5,000 games', () => {
     expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('opponent-1 (1290)');
     await userEvent.click(screen.getByRole('button', { name: /opponent-3 / }));
     screen.getByText('{"kind":"game","gameId":"game-3"}');
-  });
-
-  it('keeps the filter chosen before', async () => {
+    cleanup();
     await showGames();
     expect(screen.queryByDisplayValue('Bullet (2,500)')).not.toBeNull();
   });

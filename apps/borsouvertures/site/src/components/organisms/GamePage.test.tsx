@@ -111,6 +111,7 @@ it('walks through the moves, jumps to a blunder and opens its replay', async () 
 });
 
 it('marks a blunder replayed once its move was found', async () => {
+  await keepGameAnalyses([buildAnalysis()]);
   appendReviewEvent(buildReviewEvent(1, `blunder:${GAME_ID}-5`, '2026-12-12T08:00:00.000Z'));
   await showGame(GAME_ID);
   expect(screen.getByRole('button', { name: /3\.\.\. Nf6/ }).textContent).toContain('Replayed');

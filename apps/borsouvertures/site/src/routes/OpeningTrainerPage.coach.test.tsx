@@ -10,7 +10,7 @@ import { buildAnalysis, buildBlunder, buildPlayedGame } from '@/games/games.test
 import { keepPlayedGames } from '@/games/played-games.store';
 import { buildMovesUci } from '@/ratings/played-game.test-utils';
 import { putStoredReviewEvents } from '@/review/review-event-store.adapter';
-import { appendReviewEvent, readReviewLog } from '@/review/review-log.store';
+import { mergeIntoReviewLog, readReviewLog } from '@/review/review-log.store';
 import { buildReviewEvent } from '@/review/review.test-utils';
 import { setPlayerName } from '@/state/appState';
 import type { TrainingSource } from '@/training/training-card.types';
@@ -72,6 +72,20 @@ function listGameEvents() {
   return readReviewLog().events.filter((event) => event.cardId === `game:${GAME_ID}`);
 }
 
+async function replayTheBlunder(): Promise<void> {
+  await act(async () => {
+    await mergeIntoReviewLog([buildAnswerDaysAgo(9, `blunder:${GAME_ID}-5`, 0)]);
+  });
+}
+
+async function visitCoachUntilTheGameIsStored(): Promise<void> {
+  await pressButton('Train');
+  await pressButton('Coach');
+  await vi.waitFor(() => {
+    expect(listGameEvents()).toHaveLength(1);
+  });
+}
+
 function readCelebration() {
   return screen.getByRole('status').textContent;
 }
@@ -107,6 +121,7 @@ describe('the coach, opened over a log and played games', () => {
   });
 
   beforeEach(async () => {
+    refreshRecentGames.mockClear();
     await openApplication();
   });
 
@@ -121,26 +136,21 @@ describe('the coach, opened over a log and played games', () => {
   });
 
   it('stores a game once every blunder of it was replayed, whatever the visits', async () => {
-    await act(async () => {
-      appendReviewEvent(buildAnswerDaysAgo(9, `blunder:${GAME_ID}-5`, 0));
-      await Promise.resolve();
-    });
+    await replayTheBlunder();
     expect(readTodayPercent()).toBe('20');
+    await visitCoachUntilTheGameIsStored();
     await pressButton('Train');
     await pressButton('Coach');
     await vi.waitFor(() => {
-      expect(listGameEvents()).toHaveLength(1);
-    });
-    await pressButton('Train');
-    await pressButton('Coach');
-    await vi.waitFor(() => {
-      expect(refreshRecentGames.mock.calls.length).toBeGreaterThan(3);
+      expect(refreshRecentGames.mock.calls.length).toBe(3);
     });
     expect(listGameEvents()).toHaveLength(1);
     expect(readTodayPercent()).toBe('50');
   });
 
-  it('gives the points of the harder cards, the mission once, and each celebration in turn', async () => {
+  it('gives the points of the harder cards, the mission once, and each celebration in turn, then shows the same points on Coach and on Progress', async () => {
+    await replayTheBlunder();
+    await visitCoachUntilTheGameIsStored();
     await pressButton('Train');
     await pressButton(/^Words\s*\d+ provisional$/);
     let goalScreens = 0;
@@ -165,9 +175,9 @@ describe('the coach, opened over a log and played games', () => {
     expect(within(screen.getByRole('status')).queryByRole('button')).toBeNull();
     const missionEvents = recordProductEvent.mock.calls.flat().filter(isMissionCompleted);
     expect(missionEvents).toEqual([{ name: 'mission_completed', missionId: 'words' }]);
-  });
 
-  it('shows the same points on Coach and on Progress, and the opening of the game', async () => {
+    await pressButton('Done');
+    await pressButton('Coach');
     const level = screen.getByRole('img', { name: /^Level \d, / }).getAttribute('aria-label');
     await pressButton('Progress');
     expect(await screen.findByRole('progressbar', { name: String(level) })).toBeTruthy();

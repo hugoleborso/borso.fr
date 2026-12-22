@@ -117,7 +117,7 @@ describe('the open explorer and the personal deck', () => {
   });
 
   // @FollowsBlueprint test-scenario-e2e
-  it('adds a line to My lines, refuses it a second time, shows it on Decks and removes it', async () => {
+  it('adds a line to My lines, refuses it a second time, shows it after the decks the app ships and removes it', async () => {
     await openExplore();
     await playClassicalLine();
     await userEvent.click(screen.getByRole('button', { name: 'Add to my deck' }));
@@ -138,6 +138,8 @@ describe('the open explorer and the personal deck', () => {
     await selectDecksRow();
     const myLines = screen.getByRole('button', { name: /^My lines/ });
     expect(myLines.textContent).toContain('3 cards');
+    const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
+    expect(shipped.compareDocumentPosition(myLines)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await userEvent.click(myLines);
     await userEvent.click(screen.getByRole('tab', { name: 'Lines' }));
     await userEvent.click(screen.getByRole('button', { name: 'Classical' }));
@@ -169,12 +171,5 @@ describe('the open explorer and the personal deck', () => {
         expect.objectContaining({ kind: 'line-added', side: 'black' }),
       );
     });
-  });
-
-  it('lists My lines after the decks the app ships', async () => {
-    await selectDecksRow();
-    const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
-    const myLines = screen.getByRole('button', { name: /^My lines/ });
-    expect(shipped.compareDocumentPosition(myLines)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
