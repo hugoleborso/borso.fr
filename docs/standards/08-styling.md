@@ -120,8 +120,8 @@ and `lg:` for wider screens. See
   quiet on a dialog carrying `h-dvh` or `h-[85vh]`, and on a `flex-1` inside a
   row, where the main axis is the width the dialog already has.
 - `oxlint:borso/no-scroll-container-on-main` rejects an `overflow-auto` or
-  `overflow-scroll` class on a `<main>` element. The document is the one thing
-  that scrolls: a shell that is exactly one screen tall and scrolls inside
+  `overflow-scroll` class on a `<main>` element. When a page's one list has to
+  scroll, the document carries it: a shell that is exactly one screen tall and scrolls inside
   `<main>` still has a window iOS can scroll to show a focused field, and on an
   installed app that offset can stay after the keyboard closes, lifting the
   shell over an empty band. Scroll areas inside dialogs and scenes are `div`s
@@ -133,12 +133,15 @@ and `lg:` for wider screens. See
   and `MemberMark`, the two places a member's stored colour reaches the screen.
   Every value the design uses has a name in `tokens.css`
   ([ADR-2026-10-27T1115](../adr/2026-10-27T1115-pragma-design-system-is-notebook-with-grafts.md)).
-- `oxlint:borso/no-vertical-scroll-container (pragma/site)` rejects
-  `overflow-auto`, `overflow-y-auto`, `overflow-scroll` and `overflow-y-scroll`
-  outside `Sheet` and the two scene views. The document scrolls; a list that
-  scrolls inside it traps a thumb that meant to scroll the page. Only a list
-  may push a screen or a `Sheet` past 812 px tall at 375 px wide. Anything
-  else that would scroll is cut or merged until it fits, mockups included.
+- `oxlint:borso/no-vertical-scroll-container` rejects `overflow-auto`,
+  `overflow-y-auto`, `overflow-scroll` and `overflow-y-scroll` in every site,
+  outside `Sheet` and the files `.oxlintrc.json` lists because they are older
+  than the rule. It holds the second of the
+  [product invariants](./05-frontend-architecture.md#product-invariants),
+  mockups included. An element that holds the screen's one list, on a page that
+  does not scroll itself, takes a line-level exception naming the list. A list
+  that scrolls inside a page that also scrolls traps the thumb. Remove a file
+  from the list when its screen fits.
 - `test:design-tokens.utils.test.ts` reads pragma's `tokens.css`, fails on a
   listed text pair under 4.5:1 in either scheme, and compiles every colour,
   text, radius and shadow utility found under `site/src` through Tailwind: a

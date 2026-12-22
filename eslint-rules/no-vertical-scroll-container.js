@@ -1,10 +1,10 @@
 import { buildClassStringVisitors, readFileBaseName, splitClassTokens } from './class-strings.js';
 
 const MESSAGE =
-  '`{{token}}` makes a second vertical scroll area inside a screen whose document already ' +
-  'scrolls, which is the double scroll the band complained about. Let the list grow and the ' +
-  'document scroll; text areas grow with AutoGrowTextarea; a sheet body is the one scroll ' +
-  'inside a sheet. See docs/standards/08-styling.md.';
+  '`{{token}}` makes a vertical scroll area. No screen scrolls except through one list of the ' +
+  'same elements, so cut, tighten or split into tabs until the content fits. When this element ' +
+  'holds that one list and the page itself does not scroll, disable the rule on the line and ' +
+  'name the list. See the product invariants in docs/standards/05-frontend-architecture.md.';
 
 const VERTICAL_SCROLL_UTILITIES = new Set([
   'overflow-auto',
