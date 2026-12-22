@@ -18,6 +18,7 @@ import {
   isDeckGameMoveAccepted,
   isDeckGameOn,
   type MoveSource,
+  selectDeckGameMover,
   selectDeckGameStatus,
 } from '@/opponent/deck-game-machine.utils';
 import { selectShownEvaluationBar } from '@/opponent/stockfish-evaluation.core';
@@ -112,7 +113,7 @@ function DeckGameBoard({ snapshot }: DeckGameBodyProps) {
       orientation={snapshot.readerSide}
       fen={snapshot.fen}
       onMove={isReaderMoveAccepted}
-      mover={snapshot.readerSide}
+      mover={selectDeckGameMover(snapshot)}
       arrows={NO_ARROWS}
       highlightSquares={NO_HIGHLIGHTS}
       boardStyleId={boardStyle}

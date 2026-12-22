@@ -173,14 +173,17 @@ describe('the mark on the board', () => {
     expect(selectTrainingMark(snap({ card: choiceCard, stepOutcome: 'recalled' }))).toBeNull();
   });
 
-  it('sits on the square played after a right move, and on the right move after a wrong one', () => {
+  it('sits on the square played after a right move, and on the wrong move while it stands on the board', () => {
     expect(selectTrainingMark(snap({ card: movesCard, stepOutcome: 'recalled' }))).toEqual({
       tone: 'recalled',
       square: 'played',
     });
     const missed = snap({ card: movesCard, stepOutcome: 'missed', answerMoveUci: 'e2e8' });
-    expect(selectTrainingMark(missed)).toEqual({ tone: 'missed', square: 'e8' });
-    expect(selectTrainingMark({ ...missed, answerMoveUci: null })).toBeNull();
+    expect(selectTrainingMark(missed)).toBeNull();
+    const wrong = { ...missed, answerMoveUci: null, wrongMoveUci: 'g2g3', isBoardMoving: true };
+    expect(selectTrainingMark(wrong)).toEqual({ tone: 'missed', square: 'g3' });
+    expect(selectTrainingMark({ ...wrong, isBoardMoving: false })).toBeNull();
+    expect(selectTrainingMark({ ...wrong, wrongMoveUci: null })).toBeNull();
     expect(listAnswerArrows(missed)).toEqual(['e2e8']);
     expect(listAnswerArrows(snap({}))).toEqual([]);
   });
@@ -258,9 +261,9 @@ describe('the verdict', () => {
 });
 
 describe('the board of a card', () => {
-  it('lets the reader move only while a move is asked', () => {
-    expect(selectBoardMover(snap({ card: movesCard }))).toBe('both');
-    expect(selectBoardMover(snap({ card: movesCard, isBoardMoving: true }))).toBe('none');
+  it('hands the reader the pieces while a move is asked, even while the opponent moves', () => {
+    expect(selectBoardMover(snap({ card: movesCard }))).toBe('white');
+    expect(selectBoardMover(snap({ card: movesCard, isBoardMoving: true }))).toBe('white');
     expect(selectBoardMover(snap({ card: movesCard, phase: 'answered' }))).toBe('none');
     expect(selectBoardMover(snap({ card: choiceCard }))).toBe('none');
     expect(selectBoardMover(snap({}))).toBe('none');

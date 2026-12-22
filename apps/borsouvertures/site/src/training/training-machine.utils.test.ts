@@ -14,6 +14,7 @@ import {
 import { createTrainingMachine } from './training-machine.utils';
 
 const AFTER_FIRST_MOVE = 'r3R1k1/5ppp/8/8/8/8/5PPP/4R1K1 b - - 2 2';
+const AFTER_WRONG_MOVE = 'r5k1/5ppp/8/8/8/6P1/4RP1P/4R1K1 b - - 0 2';
 const AFTER_REPLY = '4r1k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 3';
 const AFTER_MATE = '4R1k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 3';
 const QUEEN_FEN = '7k/8/6K1/8/8/8/8/Q7 w - - 0 1';
@@ -365,26 +366,54 @@ describe('a step that asks for moves', () => {
   });
 
   it('shows the right move after a wrong one, at each point of the line', () => {
-    const { machine, fireNextTimer } = openSession([
+    const { machine, fireNextTimer, pendingTimers } = openSession([
       buildTrainingCard('one', { steps: [buildMovesStep()] }),
       buildTrainingCard('two', { steps: [buildMovesStep()] }),
     ]);
-    expect(machine.playMove('g2g3')).toBe('refused');
+    expect(machine.playMove('g2g3')).toBe('accepted');
     expect(machine.getSnapshot()).toMatchObject({
+      phase: 'answered',
       stepOutcome: 'missed',
-      answerMoveUci: 'e2e8',
+      answerMoveUci: null,
       wrongMoveUci: 'g2g3',
+      isBoardMoving: true,
+      fen: AFTER_WRONG_MOVE,
+    });
+    expect(pendingTimers.map((timer) => timer.delayMilliseconds)).toEqual([700]);
+    fireNextTimer();
+    expect(machine.getSnapshot()).toMatchObject({
+      answerMoveUci: 'e2e8',
+      isBoardMoving: false,
       fen: AFTER_FIRST_MOVE,
     });
     machine.advance();
     machine.playMove('e2e8');
     fireNextTimer();
     machine.playMove('g2g3');
+    fireNextTimer();
     expect(machine.getSnapshot()).toMatchObject({
       stepOutcome: 'missed',
       answerMoveUci: 'e1e8',
       fen: AFTER_MATE,
     });
+  });
+
+  it('leaves the next card alone when the reader does not wait for the right move', () => {
+    const { machine, fireNextTimer } = openSession([
+      buildTrainingCard('one', { steps: [buildMovesStep()] }),
+      buildTrainingCard('two', { steps: [buildMovesStep()] }),
+    ]);
+    machine.playMove('g2g3');
+    machine.advance();
+    const nextCard = machine.getSnapshot();
+    fireNextTimer();
+    expect(machine.getSnapshot()).toBe(nextCard);
+  });
+
+  it('refuses a move the position does not allow, and keeps asking', () => {
+    const { machine } = openSession([buildTrainingCard('one', { steps: [buildMovesStep()] })]);
+    expect(machine.playMove('g2g5')).toBe('refused');
+    expect(machine.getSnapshot()).toMatchObject({ phase: 'asking', stepOutcome: null });
   });
 
   it('shows the move the reader gives up on', () => {
@@ -421,7 +450,7 @@ describe('a step that asks for moves', () => {
     const { machine, fireNextTimer } = openSession([queenCard(['a1a7', 'h8g8', 'a7g7'], ['g6f6'])]);
     machine.playMove('a1a7');
     fireNextTimer();
-    expect(machine.playMove('g6f6')).toBe('refused');
+    expect(machine.playMove('g6f6')).toBe('accepted');
     expect(machine.getSnapshot().stepOutcome).toBe('missed');
   });
 

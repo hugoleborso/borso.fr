@@ -1,4 +1,4 @@
-import { Chess, type Move, validateFen } from 'chess.js';
+import { Chess, type Move, SQUARES, validateFen } from 'chess.js';
 
 export interface PlayedLineMove {
   fenAfter: string;
@@ -8,13 +8,15 @@ export interface PlayedLineMove {
 
 const CHECKMATE_SUFFIX = '#';
 
-function listLegalMoves(fen: string): Move[] {
-  return validateFen(fen).ok ? new Chess(fen).moves({ verbose: true }) : [];
+function listLegalMovesFrom(fen: string, uci: string): Move[] {
+  const square = SQUARES.find((candidate) => uci.startsWith(candidate));
+  if (square === undefined || !validateFen(fen).ok) return [];
+  return new Chess(fen).moves({ square, verbose: true });
 }
 
 // @FollowsBlueprint utils-pure-module
 export function playLineMove(fen: string, uci: string): PlayedLineMove | null {
-  const move = listLegalMoves(fen).find((legal) => legal.lan === uci);
+  const move = listLegalMovesFrom(fen, uci).find((legal) => legal.lan === uci);
   if (move === undefined) return null;
   return {
     fenAfter: move.after,

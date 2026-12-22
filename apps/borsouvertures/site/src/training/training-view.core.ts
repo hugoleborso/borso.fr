@@ -132,9 +132,10 @@ export function selectTrainingMark(snapshot: TrainingSnapshot): BoardMark | null
     };
   }
   if (snapshot.stepOutcome === 'recalled') return { tone: 'recalled', square: PLAYED_SQUARE };
-  return snapshot.answerMoveUci === null
-    ? null
-    : { tone: 'missed', square: uciToSquare(snapshot.answerMoveUci) };
+  const { wrongMoveUci, isBoardMoving } = snapshot;
+  return wrongMoveUci !== null && isBoardMoving
+    ? { tone: 'missed', square: uciToSquare(wrongMoveUci) }
+    : null;
 }
 
 export function listAnswerArrows(snapshot: TrainingSnapshot): string[] {
@@ -189,8 +190,9 @@ export function selectQuestionBoard(card: TrainingCard): { fen: string; orientat
 }
 
 export function selectBoardMover(snapshot: TrainingSnapshot): BoardMover {
-  const isMoveAsked = selectAskedStep(snapshot)?.kind === 'moves';
-  return isMoveAsked && snapshot.phase === 'asking' && !snapshot.isBoardMoving ? 'both' : 'none';
+  const { card, phase } = snapshot;
+  const isMoveAsked = phase === 'asking' && selectAskedStep(snapshot)?.kind === 'moves';
+  return isMoveAsked && card !== null ? selectReaderSide(card) : 'none';
 }
 
 export function selectShownVerdict(snapshot: TrainingSnapshot): ReviewOutcome | null {

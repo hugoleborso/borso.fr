@@ -50,3 +50,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 03:35] `looks` The hook named apps/talos/site/src/routes/ConsentPage.tsx while borsouvertures files were being edited (where: hook mockup-before-new-screen)
 - [2026-12-22 03:35] `looks` A badge past the right edge of the board widened the mobile page to 426 px and the fixed bars with it (where: review name card, badge on h8 at 375 px)
 - [2026-12-22 03:36] `hook:no-swallowed-push` sent git push or git commit errors to /dev/null (where: Bash cd /home/user/borso.fr; S=/tmp/claude-0/s/212634599031/scratchpad; T="Co-Authored-By: Claude Opus 5. … once." -m "$T" > $S/c.log 2>&1; echo $?; grep -v "mode \|^\[check" $S/c.log | tail -15 | cut -c1-300)
+- [2026-12-22 04:11] `board` a drag of 1 to 3 touchmoves ended without onPieceDrop being called, and the piece stayed on its square (where: react-chessboard handleDragEnd, played on vite preview)
+- [2026-12-22 04:11] `board` every board test passed on the base commit while a real touch drag lost moves in the browser (where: apps/borsouvertures/site/src/components/atoms/board-interaction.utils.test.ts)

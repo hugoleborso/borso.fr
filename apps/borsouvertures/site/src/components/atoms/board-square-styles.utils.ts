@@ -13,6 +13,7 @@ export interface BoardSquareLayers extends HighlightPair {
   targets: readonly BoardTarget[];
   checkedKingSquares: readonly string[];
   markedSquares: readonly string[];
+  queuedSquares: readonly string[];
 }
 
 const FILES = 'abcdefgh';
@@ -22,6 +23,7 @@ const RING_IMAGE = `radial-gradient(circle, transparent 74%, ${HINT_INK} 75%)`;
 const CHECK_IMAGE =
   'radial-gradient(circle, rgba(213, 43, 30, 0.95) 0%, rgba(213, 43, 30, 0.65) 40%, transparent 72%)';
 const MARK_COLOUR = 'rgba(213, 43, 30, 0.6)';
+const QUEUED_COLOUR = 'rgba(58, 96, 168, 0.65)';
 
 type SquareStyles = Record<string, CSSProperties>;
 
@@ -77,10 +79,14 @@ export function buildBoardSquareStyles(layers: BoardSquareLayers): SquareStyles 
     layers,
   );
   const marked = paintAll(highlighted, layers.markedSquares, { backgroundColor: MARK_COLOUR });
-  const checked = paintAll(marked, layers.checkedKingSquares, { backgroundImage: CHECK_IMAGE });
+  const queued = paintAll(marked, layers.queuedSquares, { backgroundColor: QUEUED_COLOUR });
+  const checked = paintAll(queued, layers.checkedKingSquares, { backgroundImage: CHECK_IMAGE });
   return layers.targets.reduce(
     (painted, target) =>
-      paint(painted, target.square, { backgroundImage: target.isCapture ? RING_IMAGE : DOT_IMAGE }),
+      paint(painted, target.square, {
+        backgroundImage: target.isCapture ? RING_IMAGE : DOT_IMAGE,
+        touchAction: 'none',
+      }),
     checked,
   );
 }

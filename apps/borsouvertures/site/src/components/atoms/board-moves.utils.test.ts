@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { listCheckedKingSquares, findPlayedSquares, listLegalTargets } from './board-moves.utils';
+import {
+  listCheckedKingSquares,
+  findPlayedSquares,
+  listLegalTargets,
+  selectLandingSquare,
+} from './board-moves.utils';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
@@ -80,5 +85,29 @@ describe('findPlayedSquares', () => {
 
   it('tells apart two positions with the same pieces and a different side to move', () => {
     expect(findPlayedSquares(START, START.replace(' w ', ' b '))).toBeNull();
+  });
+});
+
+describe('selectLandingSquare', () => {
+  const castles = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+  const blackCastles = 'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1';
+
+  it('castles when the king is put on its own rook', () => {
+    expect(selectLandingSquare(castles, 'e1', 'h1')).toBe('g1');
+    expect(selectLandingSquare(castles, 'e1', 'a1')).toBe('c1');
+    expect(selectLandingSquare(blackCastles, 'e8', 'h8')).toBe('g8');
+    expect(selectLandingSquare(blackCastles, 'e8', 'a8')).toBe('c8');
+  });
+
+  it('keeps the square when no castling is legal, or for another piece', () => {
+    expect(selectLandingSquare(castles.replace('KQkq', 'Qkq'), 'e1', 'h1')).toBe('h1');
+    expect(selectLandingSquare(castles, 'a1', 'h1')).toBe('h1');
+    expect(selectLandingSquare(START, 'e1', 'h1')).toBe('h1');
+  });
+
+  it('keeps any other square', () => {
+    expect(selectLandingSquare(castles, 'e1', 'g1')).toBe('g1');
+    expect(selectLandingSquare(castles, 'e1', 'h8')).toBe('h8');
+    expect(selectLandingSquare(castles, 'z9', 'h9')).toBe('h9');
   });
 });

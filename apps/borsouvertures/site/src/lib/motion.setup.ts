@@ -1,6 +1,6 @@
 import { isMotionOver, parseDuration, selectCountedValue, selectFlight } from './motion.core';
 
-type StopMotion = () => void;
+export type StopMotion = () => void;
 type MotionRef = (node: HTMLElement | null) => StopMotion;
 
 interface CountUpOptions {
@@ -24,19 +24,19 @@ const TOTAL_KEYFRAMES: Keyframe[] = [
   { transform: 'scale(1)' },
 ];
 
-function stopNothing(): void {
+export function stopNothing(): void {
   return undefined;
 }
 
-function canAnimate(node: Element): boolean {
+export function canAnimate(node: Element): boolean {
   return 'animate' in node && 'matchMedia' in window && !window.matchMedia(CALM_QUERY).matches;
 }
 
-function readToken(name: string): string {
+export function readToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-function readDuration(name: string): number {
+export function readDuration(name: string): number {
   return parseDuration(readToken(name));
 }
 
@@ -121,21 +121,6 @@ export function slideCard(node: HTMLElement | null): StopMotion {
     queueMicrotask(() => {
       if (!node.isConnected) slideCardOut(node, box);
     });
-  };
-}
-
-export function landPiece(node: HTMLElement | null): StopMotion {
-  if (node === null) return stopNothing;
-  if (!canAnimate(node)) return stopNothing;
-  const landing = window.setTimeout(() => {
-    const square = node.dataset.landingSquare ?? '';
-    const piece = node.parentElement?.querySelector<HTMLElement>(
-      `[data-square="${square}"] [data-piece] [data-drawn-piece]`,
-    );
-    piece?.style.setProperty('animation', 'var(--animate-land)');
-  }, readDuration('--motion-board-move'));
-  return () => {
-    window.clearTimeout(landing);
   };
 }
 
