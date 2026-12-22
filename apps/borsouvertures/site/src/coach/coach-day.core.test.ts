@@ -96,6 +96,8 @@ describe('projectCoachDay', () => {
         .waitingBlunders;
     expect(foundAt('2026-12-11T22:59:00.000Z')).toBe(1);
     expect(foundAt('2026-12-11T23:00:00.000Z')).toBe(0);
+    const orphan = buildAnalysis({ id: 'gone', analysedAt: '2026-12-11T08:00:00.000Z' });
+    expect(projectCoachDay(buildInput({ games, analyses: [orphan] })).waitingBlunders).toBe(0);
   });
 });
 

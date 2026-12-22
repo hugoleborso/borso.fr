@@ -10,8 +10,8 @@ export interface MotionFlight {
   shiftY: number;
 }
 
-const DURATION_PATTERN = /^([\d.]+)(ms|s)$/;
-const MILLISECONDS_BY_UNIT: Readonly<Record<string, number>> = { ms: 1, s: 1000 };
+const DURATION_PATTERN = /^([\d.]+)(m?)s$/;
+const MILLISECONDS_PER_SECOND = 1000;
 const HALF = 0.5;
 const EASE_OUT_POWER = 3;
 
@@ -21,8 +21,9 @@ export function isMotionOver(progress: number): boolean {
 
 // @FollowsBlueprint core-parse-untrusted
 export function parseDuration(text: string): number {
-  const [, amount, unit = ''] = DURATION_PATTERN.exec(text.trim()) ?? [];
-  return Math.round(Number(amount ?? 0) * (MILLISECONDS_BY_UNIT[unit] ?? 0));
+  const match = DURATION_PATTERN.exec(text.trim());
+  if (match === null) return 0;
+  return Math.round(Number(match[1]) * (match[2] === 'm' ? 1 : MILLISECONDS_PER_SECOND));
 }
 
 export function selectFlight(from: MotionBox, target: MotionBox): MotionFlight {

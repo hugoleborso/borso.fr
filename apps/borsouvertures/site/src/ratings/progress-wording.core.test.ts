@@ -5,6 +5,7 @@ import {
   LABEL_KEY_BY_TIME_CLASS_VIEW,
   readPerformance,
   readStanding,
+  selectTileRating,
   selectTimeClassView,
   TIME_CLASS_VIEWS,
 } from './progress-wording.core';
@@ -101,6 +102,21 @@ describe('readPerformance', () => {
     expect(readPerformance(buildPerformance({ games: 6, isProvisional: true }))).toEqual({
       value: '+45',
       notes: [countGames(6), PROVISIONAL, scale],
+    });
+  });
+});
+
+describe('selectTileRating', () => {
+  it('says a rating under 5 answers is provisional, and nothing before the first one', () => {
+    expect(selectTileRating(undefined)).toBeNull();
+    expect(selectTileRating({ rating: 1200, answerCount: 0 })).toBeNull();
+    expect(selectTileRating({ rating: 1240, answerCount: 4 })).toEqual({
+      key: 'train.rating.provisional',
+      values: { rating: 1240 },
+    });
+    expect(selectTileRating({ rating: 1240, answerCount: 5 })).toEqual({
+      key: 'train.rating.known',
+      values: { rating: 1240 },
     });
   });
 });

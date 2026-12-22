@@ -64,6 +64,14 @@ export function readStanding(standing: TrainingStanding | null): ProgressReading
   };
 }
 
+export function selectTileRating(standing: TrainingStanding | undefined): ProgressNote | null {
+  if (standing === undefined || standing.answerCount === 0) return null;
+  return {
+    key: isRatingProvisional(standing) ? 'train.rating.provisional' : 'train.rating.known',
+    values: { rating: standing.rating },
+  };
+}
+
 // @FollowsBlueprint core-label-key
 export function readPerformance(performance: GamePerformance | null): ProgressReading {
   if (performance === null || performance.games === 0) {

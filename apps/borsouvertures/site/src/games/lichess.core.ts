@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 import type { GameCandidate, LichessPage } from './game-site.types';
 import type { GameEnding, GameOutcome, PlayedGame, TimeClass } from './played-game.types';
 import { isSamePlayer } from './player-name.core';
@@ -32,6 +33,7 @@ const UNFINISHED_STATUSES: ReadonlySet<string> = new Set([
 
 const URL_SUFFIX_BY_SIDE = { white: '', black: '/black' } as const;
 
+const lineSchema = z.unknown();
 const createdSchema = z.object({ createdAt: z.number() });
 
 const playerSchema = z.object({ user: z.object({ name: z.string() }), rating: z.number() });
@@ -51,14 +53,6 @@ const gameSchema = z.object({
 });
 
 type LichessGame = z.infer<typeof gameSchema>;
-
-function parseJsonLine(line: string): unknown {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return null;
-  }
-}
 
 function decideOutcome(winner: LichessGame['winner'], isReaderWhite: boolean): GameOutcome {
   if (winner === undefined) return 'drawn';
@@ -121,7 +115,7 @@ export function parseLichessPage(body: string, playerName: string): LichessPage 
   const values = body
     .split('\n')
     .filter((line) => line !== '')
-    .map((line) => parseJsonLine(line));
+    .map((line) => parseStoredRecord(line, lineSchema));
   const created = values.map((value) => createdSchema.safeParse(value));
   const createdAts = created.filter((entry) => entry.success).map((entry) => entry.data.createdAt);
   if (createdAts.length < values.length) return null;

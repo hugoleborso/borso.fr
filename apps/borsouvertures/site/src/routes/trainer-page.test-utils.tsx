@@ -75,7 +75,7 @@ export async function openApplication(): Promise<void> {
   await screen.findByRole('button', { name: /^(Let's go!|C'est parti !|Reload|Recharger)$/ });
 }
 
-export async function pressButton(name: string): Promise<void> {
+export async function pressButton(name: string | RegExp): Promise<void> {
   const button = screen.getByRole('button', { name });
   await act(() => {
     button.click();

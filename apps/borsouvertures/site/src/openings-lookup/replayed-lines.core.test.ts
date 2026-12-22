@@ -44,6 +44,17 @@ describe('listReplayedLines', () => {
     ]);
   });
 
+  it('keeps two lines with the same moves in the order of the book', () => {
+    const twins = [
+      buildOpening('Second Name', [['Second Name', 'e4']]),
+      buildOpening('First Name', [['First Name', 'e4']]),
+    ];
+    expect(listReplayedLines(twins).map(({ line }) => line.name)).toEqual([
+      'Second Name',
+      'First Name',
+    ]);
+  });
+
   it('ends every line on its own position', () => {
     expect(
       listReplayedLines(openings).map(({ lastPly }) => [

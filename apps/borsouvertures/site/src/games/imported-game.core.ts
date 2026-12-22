@@ -75,8 +75,7 @@ export function toImportedGame(row: StoredGame): ImportedGame {
 }
 
 function compareNewestFirst(left: PlayedGame, right: PlayedGame): number {
-  if (left.endedAt === right.endedAt) return left.id < right.id ? -1 : 1;
-  return left.endedAt < right.endedAt ? 1 : -1;
+  return right.endedAt.localeCompare(left.endedAt) || left.id.localeCompare(right.id);
 }
 
 export function selectPlayedGames(

@@ -57,6 +57,26 @@ describe('projectPoints', () => {
     });
   });
 
+  it('pays the same day whether the games of its blunders are on the device or not', () => {
+    const events = ['a', 'b', 'c', 'd'].map((subject, index) =>
+      buildReviewEvent(index, `blunder:${subject}`, '2026-03-19T08:00:00.000Z', 'recalled'),
+    );
+    const withGames = new Map(events.map((event) => [event.cardId, 1400]));
+    expect(projectPoints(events, withGames, NOW)).toEqual(projectPoints(events, new Map(), NOW));
+    expect(projectPoints(events, withGames, NOW).total).toBe(80);
+  });
+
+  it('pays a replayed game once ever, on the day of its first event', () => {
+    const events = [
+      buildReviewEvent(1, 'game:x', '2026-03-03T08:00:00.000Z', 'recalled'),
+      buildReviewEvent(2, 'game:x', '2026-03-02T08:00:00.000Z', 'recalled'),
+    ];
+    expect(projectPoints(events, new Map(), NOW)).toEqual({
+      total: 30,
+      pointsByDay: new Map([['2026-03-02', 30]]),
+    });
+  });
+
   it('measures the difficulty against the rating he had before the answer', () => {
     const events = [
       buildReviewEvent(1, 'tactic:a', '2026-03-01T08:00:00.000Z', 'recalled'),

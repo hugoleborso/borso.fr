@@ -5,6 +5,8 @@ export const KNOWN_PERFORMANCE_GAMES = 5;
 export const SETTLED_PERFORMANCE_GAMES = 15;
 export const RECENT_GAMES = 20;
 
+const FEWEST_MOVES_TO_COUNT = 10;
+const PLIES_PER_MOVE = 2;
 const VIRTUAL_DRAWS = 4;
 const POINTS_PER_WIN_SHARE = 400;
 
@@ -37,6 +39,10 @@ export interface OpeningPerformances {
   all: GamePerformance;
   recent: GamePerformance;
   openings: OpeningPerformance[];
+}
+
+export function hasEnoughMovesToCount(game: Pick<PlayedGame, 'movesUci'>): boolean {
+  return Math.ceil(game.movesUci.length / PLIES_PER_MOVE) >= FEWEST_MOVES_TO_COUNT;
 }
 
 export function listGamesNewestFirst(games: readonly PlayedGame[]): PlayedGame[] {
@@ -93,7 +99,7 @@ export function projectOpeningPerformances(
   view: TimeClassView,
 ): OpeningPerformances {
   const counted = listGamesNewestFirst(
-    games.filter((game) => view === 'all' || game.timeClass === view),
+    games.filter(hasEnoughMovesToCount).filter((game) => view === 'all' || game.timeClass === view),
   );
   const gamesByOpeningId = groupByKnownKey(counted, (game) => openingIdByGameId.get(game.id));
   const openings = [...gamesByOpeningId]

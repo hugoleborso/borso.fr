@@ -12,8 +12,7 @@ const MONTH_PATTERN = /\/games\/(\d{4}\/\d{2})$/;
 const GAME_URL_PATTERN = /^https:\/\/www\.chess\.com\/game\/(live|daily)\/(\d+)$/;
 const LIVE_TIME_CONTROL_PATTERN = /^(\d+)(?:\+(\d+))?$/;
 const CUSTOM_START_PATTERN = /^\[FEN /m;
-const HEADER_LINE_PATTERN = /^\[.*\]$/gm;
-const COMMENT_PATTERN = /\{[^}]*\}/g;
+const HEADER_LINE_OR_COMMENT_PATTERN = /^\[.*\]$|\{[^}]*\}/gm;
 const CLOCK_PATTERN = /\[%clk (\d+):(\d+):(\d+(?:\.\d+)?)\]/g;
 const MOVE_NUMBER_PATTERN = /^\d+\.+$/;
 const RESULT_MARKS: ReadonlySet<string> = new Set(['1-0', '0-1', '1/2-1/2', '*']);
@@ -79,9 +78,8 @@ function readLiveClock(timeControl: string): { initial: number; increment: numbe
 
 export function readPgnMoves(pgn: string): string[] {
   return pgn
-    .replaceAll(HEADER_LINE_PATTERN, ' ')
-    .replaceAll(COMMENT_PATTERN, ' ')
-    .split(/\s+/)
+    .replaceAll(HEADER_LINE_OR_COMMENT_PATTERN, ' ')
+    .split(/\s/)
     .filter(
       (token) => token !== '' && !MOVE_NUMBER_PATTERN.test(token) && !RESULT_MARKS.has(token),
     );

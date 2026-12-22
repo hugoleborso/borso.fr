@@ -556,6 +556,10 @@
       "vision": "Vision",
       "reflex": "Réflexe",
       "blunders": "Gaffes"
+    },
+    "rating": {
+      "known": "{{rating}}",
+      "provisional": "{{rating}} provisoire"
     }
   },
   "training": {
@@ -652,11 +656,11 @@
     },
     "celebration": {
       "level-gained": "Niveau {{level}}, $t({{levelNameKey}}) !",
-      "goal-reached_one": "Objectif atteint. La flamme est allumée.",
-      "goal-reached_other": "Objectif atteint. La flamme est à {{count}} jours.",
       "all-missions-done": "Les trois missions sont faites !",
       "personal-best": "{{points}} points, ta meilleure journée !",
-      "mission-done": "Mission accomplie !"
+      "mission-done_one": "Mission accomplie !",
+      "mission-done_other": "{{count}} missions accomplies !",
+      "next": "Touche pour continuer"
     },
     "advice": {
       "flame-at-risk": {
@@ -746,8 +750,7 @@
       "missions": "Missions du jour",
       "mission-count": "{{done}}/{{total}}",
       "start": "C'est parti !",
-      "add-games": "Ajouter mes parties",
-      "see-games": "Voir mes parties"
+      "add-games": "Ajouter mes parties"
     }
   },
   "progress": {

@@ -171,6 +171,17 @@ describe('the pages of Lichess', () => {
 describe('selectShownImport', () => {
   const progress = { ...buildImportProgress('reader', 'running'), gameCount: 12 };
 
+  it('starts from nothing', () => {
+    expect(buildImportProgress('reader', 'running')).toEqual({
+      playerName: 'reader',
+      status: 'running',
+      gameCount: 0,
+      readSteps: 0,
+      totalSteps: null,
+      canResume: false,
+    });
+  });
+
   it('shows the progress of the name in the field', () => {
     expect(selectShownImport(progress, 'reader', undefined)).toBe(progress);
   });

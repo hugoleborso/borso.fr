@@ -556,6 +556,10 @@
       "vision": "Vision",
       "reflex": "Reflex",
       "blunders": "Blunders"
+    },
+    "rating": {
+      "known": "{{rating}}",
+      "provisional": "{{rating}} provisional"
     }
   },
   "training": {
@@ -652,11 +656,11 @@
     },
     "celebration": {
       "level-gained": "Level {{level}}, $t({{levelNameKey}})!",
-      "goal-reached_one": "Goal reached. The flame is lit.",
-      "goal-reached_other": "Goal reached. The flame is at {{count}} days.",
       "all-missions-done": "All three missions done!",
       "personal-best": "{{points}} points, your best day ever!",
-      "mission-done": "Mission done!"
+      "mission-done_one": "Mission done!",
+      "mission-done_other": "{{count}} missions done!",
+      "next": "Tap to go on"
     },
     "advice": {
       "flame-at-risk": {
@@ -746,8 +750,7 @@
       "missions": "Today's missions",
       "mission-count": "{{done}}/{{total}}",
       "start": "Let's go!",
-      "add-games": "Add my games",
-      "see-games": "See my games"
+      "add-games": "Add my games"
     }
   },
   "progress": {

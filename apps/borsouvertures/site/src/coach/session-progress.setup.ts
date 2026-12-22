@@ -10,8 +10,8 @@ import type { CardState, Scheduler } from '@/review/scheduler.core';
 import {
   type Celebration,
   listMissionsJustDone,
+  listSummaryCelebrations,
   type ProgressSnapshot,
-  selectSummaryCelebration,
 } from './celebration.core';
 import { projectCoachDay, replayStatesBeforeToday } from './coach-day.core';
 import { storeReplayedGames } from './replayed-games.setup';
@@ -71,7 +71,7 @@ export function readLastAnswerPoints(): number {
 }
 
 // @FollowsBlueprint machine-impure-edge
-export function readSessionCelebration(): Celebration | null {
-  if (session.progress === null) return null;
-  return selectSummaryCelebration(session.progress.atStart, session.progress.now);
+export function readSessionCelebrations(): Celebration[] {
+  if (session.progress === null) return [];
+  return listSummaryCelebrations(session.progress.atStart, session.progress.now);
 }

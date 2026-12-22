@@ -1,5 +1,11 @@
 import type { PlayedGame } from '@/games/played-game.types';
 
+const KNIGHT_DANCE_UCI = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+
+export function buildMovesUci(plies: number): string[] {
+  return Array.from({ length: plies }, (_unused, ply) => KNIGHT_DANCE_UCI[ply % 4] ?? '');
+}
+
 // @FollowsBlueprint test-fixtures-object-mother
 export function buildPlayedGame(id: string, overrides: Partial<PlayedGame> = {}): PlayedGame {
   return {
@@ -15,7 +21,7 @@ export function buildPlayedGame(id: string, overrides: Partial<PlayedGame> = {})
     opponentRating: 1300,
     outcome: 'won',
     ending: 'checkmate',
-    movesUci: ['e2e4', 'e7e5'],
+    movesUci: buildMovesUci(20),
     initialSeconds: 600,
     incrementSeconds: 0,
     clockSecondsByPly: null,

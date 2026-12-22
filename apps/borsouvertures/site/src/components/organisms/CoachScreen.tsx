@@ -1,13 +1,7 @@
-import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCoachCharacterId } from '@/coach/coach-character.hook';
 import { useCoachDay } from '@/coach/coach-day.hook';
-import {
-  buildSkillScreen,
-  type GamesLink,
-  selectGamesLink,
-  selectStartScreen,
-} from '@/coach/coach-start.core';
+import { buildSkillScreen, selectStartScreen } from '@/coach/coach-start.core';
 import { openCoachDay } from '@/coach/replayed-games.setup';
 import { Button } from '@/components/atoms/Button';
 import { CoachAvatar } from '@/components/atoms/CoachAvatar';
@@ -27,20 +21,14 @@ function openGames(): void {
   openScreen({ kind: 'games' });
 }
 
-function SeeGames() {
-  const { t } = useTranslation();
-  return <Button label={t('coach.home.see-games')} variant="quiet" onActivate={openGames} />;
-}
-
 function AddGames() {
   const { t } = useTranslation();
   return <Button label={t('coach.home.add-games')} variant="quiet" onActivate={openGames} />;
 }
 
-const GAMES_LINK_BY_KIND: Record<GamesLink, ComponentType> = {
-  see: SeeGames,
-  add: AddGames,
-  none: EmptySlot,
+const GAMES_LINK_BY_GAMES_KNOWN: ComponentByFlag<Record<string, never>> = {
+  true: EmptySlot,
+  false: AddGames,
 };
 
 const BANNER_BY_PROGRESS_KEPT: ComponentByFlag<Record<string, never>> = {
@@ -58,7 +46,7 @@ export function CoachScreen() {
     void openCoachDay();
   });
   const Banner = BANNER_BY_PROGRESS_KEPT[`${isProgressKept}`];
-  const GamesLinkSlot = GAMES_LINK_BY_KIND[selectGamesLink(advice.action, hasGames)];
+  const GamesLinkSlot = GAMES_LINK_BY_GAMES_KNOWN[`${hasGames}`];
   const { goal, missions } = progress;
   return (
     <CoachScene

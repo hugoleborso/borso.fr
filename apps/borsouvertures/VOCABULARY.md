@@ -479,13 +479,6 @@ Lives in: `content/training/strategy.json`, `site/src/training/content/strategy-
 
 ## Streak
 
-The run of consecutive calendar days holding at least one review, ending today
-or yesterday.
-
-Lives in: `site/src/review/streak.core.ts`
-
-## Streak (replaces the current entry)
-
 The run of consecutive calendar days that reached the daily goal, ending today or yesterday. The screens call it the flame.
 
 Lives in: `site/src/review/streak.core.ts`

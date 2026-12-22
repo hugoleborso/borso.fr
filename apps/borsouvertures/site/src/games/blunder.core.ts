@@ -8,6 +8,8 @@ export const LOST_BELOW_PERCENT = 20;
 export const ACCEPTED_MOVE_MARGIN = 5;
 const SCREENING_TOLERANCE = 5;
 const PERCENT_ROUNDING = 10;
+const NO_DROP_FROM_PERCENT = 0;
+const NO_DROP_TO_PERCENT = 100;
 
 interface Drop {
   before: number;
@@ -23,7 +25,9 @@ function roundPercent(percent: number): number {
 }
 
 export function listPositionFens(movesUci: readonly string[]): string[] {
-  return [...movesUci, ''].map((_move, ply) => replayMoves(movesUci.slice(0, ply)));
+  return Array.from({ length: movesUci.length + 1 }, (_unused, ply) =>
+    replayMoves(movesUci.slice(0, ply)),
+  );
 }
 
 // @FollowsBlueprint core-decision
@@ -32,15 +36,20 @@ export function listBlunderCandidates(
   readerSide: Side,
 ): number[] {
   return readerPercents
-    .map((before, ply) => ({ ply, before, after: readerPercents[ply + 1] ?? null }))
-    .filter(({ ply, before, after }) => {
-      if (before === null || after === null || selectSideOfPly(ply) !== readerSide) return false;
-      return isDropOf(
-        { before, after },
-        BLUNDER_DROP - SCREENING_TOLERANCE,
-        LOST_BELOW_PERCENT - SCREENING_TOLERANCE,
-      );
-    })
+    .map((before, ply) => ({
+      ply,
+      before: before ?? NO_DROP_FROM_PERCENT,
+      after: readerPercents[ply + 1] ?? NO_DROP_TO_PERCENT,
+    }))
+    .filter(
+      ({ ply, ...drop }) =>
+        selectSideOfPly(ply) === readerSide &&
+        isDropOf(
+          drop,
+          BLUNDER_DROP - SCREENING_TOLERANCE,
+          LOST_BELOW_PERCENT - SCREENING_TOLERANCE,
+        ),
+    )
     .map(({ ply }) => ply);
 }
 
@@ -51,8 +60,8 @@ export function decideBlunder(
 ): GameBlunder | null {
   const playedUci = game.movesUci[ply];
   const played = evaluations.find((evaluation) => evaluation.moveUci === playedUci);
-  const [best] = evaluations;
-  if (played === undefined || best === undefined) return null;
+  if (played === undefined) return null;
+  const [best = played] = evaluations;
   const drop = { before: best.winningPercent, after: played.winningPercent };
   if (!isDropOf(drop, BLUNDER_DROP, LOST_BELOW_PERCENT)) return null;
   return {

@@ -10,6 +10,8 @@ import { TrainingEmpty } from '@/components/molecules/TrainingEmpty';
 import { TrainingGoalReached } from '@/components/molecules/TrainingGoalReached';
 import { TrainingSummary } from '@/components/molecules/TrainingSummary';
 import type { ComponentByFlag } from '@/lib/componentTable.types';
+import { readGameAnalysesRequest } from '@/games/game-analyses.store';
+import { readPlayedGamesRequest } from '@/games/played-games.store';
 import { useSessionStart } from '@/lib/session-start.hook';
 import { selectTrainingExitScreen } from '@/navigation/app-screen.core';
 import { openScreen } from '@/navigation/navigation.store';
@@ -115,6 +117,8 @@ interface SessionGateProps {
 function SessionGate({ decks, skill, gameId, request, onRetry }: SessionGateProps) {
   const { t } = useTranslation();
   use(readReviewLogRequest());
+  use(readPlayedGamesRequest());
+  use(readGameAnalysesRequest());
   const load = use(request);
   if (load.status === 'failed') {
     return (

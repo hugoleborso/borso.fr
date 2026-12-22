@@ -58,7 +58,9 @@ describe('countStreakDays', () => {
   });
 
   it('counts the bonus of a hard card', () => {
-    const events = buildDay('2026-03-10', 3);
+    const events = Array.from({ length: 4 }, (_unused, index) =>
+      buildReviewEvent(index, `tactic:${index}`, '2026-03-10T08:00:00.000Z'),
+    );
     const ratings = new Map(events.map((event) => [event.cardId, 2400]));
     expect(countStreakDays(events, NO_RATING, '2026-03-10', NOW)).toBe(0);
     expect(countStreakDays(events, ratings, '2026-03-10', NOW)).toBe(1);

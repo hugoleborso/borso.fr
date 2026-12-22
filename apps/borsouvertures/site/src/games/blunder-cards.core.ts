@@ -29,6 +29,8 @@ const EXPLANATION_KEY_BY_COST = {
   'worse-to-loss': 'games.blunder.cost.worse-to-loss',
 } as const satisfies Record<BlunderCost, string>;
 
+const UNKNOWN_CLOCK_SECONDS = Infinity;
+
 const PROMPT: TextRef = { kind: 'key', key: 'games.blunder.prompt' };
 
 export function decideBlunderCost(before: number, after: number): BlunderCost {
@@ -41,8 +43,9 @@ export function decideBlunderCost(before: number, after: number): BlunderCost {
 }
 
 export function isPlayedInAHurry(game: PlayedGame, ply: number): boolean {
-  const secondsLeft = game.clockSecondsByPly?.[ply - PLIES_SINCE_THE_READERS_LAST_MOVE];
-  return secondsLeft !== undefined && secondsLeft < HURRIED_UNDER_SECONDS;
+  const secondsLeft =
+    game.clockSecondsByPly?.[ply - PLIES_SINCE_THE_READERS_LAST_MOVE] ?? UNKNOWN_CLOCK_SECONDS;
+  return secondsLeft < HURRIED_UNDER_SECONDS;
 }
 
 export function listBlundersToReplay(game: PlayedGame, analysis: GameAnalysis): GameBlunder[] {

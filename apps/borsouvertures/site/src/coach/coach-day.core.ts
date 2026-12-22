@@ -1,7 +1,8 @@
 import { type CalendarDay, countDaysBetween, deriveCalendarDay } from '@domain/calendar-day.core';
 import type { CardId, ReviewEvent } from '@domain/review-event.core';
+import { buildBlunderCardId, listBlundersToReplay } from '@/games/blunder-cards.core';
 import type { GameAnalysis, PlayedGame } from '@/games/played-game.types';
-import { type CardRatings, listGameBlunders } from '@/ratings/card-ratings.core';
+import type { CardRatings } from '@/ratings/card-ratings.core';
 import { findCardSkill, SKILLS } from '@/ratings/card-skill.core';
 import {
   mapOpeningNameById,
@@ -16,6 +17,7 @@ import { projectProgressSnapshot, type ProgressSnapshot } from './celebration.co
 import { listClockSignals } from './clock.core';
 import type { CoachSituation, OpeningGapReading } from './coach-advice.core';
 import {
+  type BlunderCard,
   countWaitingBlunders,
   findNextMission,
   projectMissions,
@@ -55,6 +57,19 @@ export function replayStatesBeforeToday(
   return replayCardStates(selectEventsBefore(events, today), scheduler, now);
 }
 
+function listFoundBlunders({ games, analyses, utcOffsetMinutes }: CoachDayInput): BlunderCard[] {
+  const analysisById = new Map(analyses.map((analysis) => [analysis.id, analysis]));
+  return games.flatMap((game) => {
+    const analysis = analysisById.get(game.id);
+    if (analysis === undefined) return [];
+    const foundOn = deriveCalendarDay(new Date(analysis.analysedAt), utcOffsetMinutes);
+    return listBlundersToReplay(game, analysis).map(({ ply }) => ({
+      cardId: buildBlunderCardId(game.id, ply),
+      foundOn,
+    }));
+  });
+}
+
 // @FollowsBlueprint core-projection
 export function projectCoachDay(input: CoachDayInput): CoachDay {
   const { events, ratingByCardId, statesBeforeToday, now, utcOffsetMinutes } = input;
@@ -63,10 +78,7 @@ export function projectCoachDay(input: CoachDayInput): CoachDay {
     events,
     ratingByCardId,
     statesBeforeToday,
-    blunderCards: listGameBlunders(input.games, input.analyses).map(({ cardId, analysedAt }) => ({
-      cardId,
-      foundOn: deriveCalendarDay(new Date(analysedAt), utcOffsetMinutes),
-    })),
+    blunderCards: listFoundBlunders(input),
     availableSkills: SKILLS,
     today,
     utcOffsetMinutes,
@@ -91,11 +103,11 @@ function countDaysSinceLastAnswer(
   events: readonly ReviewEvent[],
   today: CalendarDay,
 ): number | null {
-  const lastDay = events
-    .map((event) => event.calendarDay)
-    .toSorted((left, right) => left.localeCompare(right, 'en'))
-    .at(-1);
-  return lastDay === undefined ? null : countDaysBetween(lastDay, today);
+  if (events.length === 0) return null;
+  return events.reduce(
+    (fewestDays, event) => Math.min(fewestDays, countDaysBetween(event.calendarDay, today)),
+    Number.POSITIVE_INFINITY,
+  );
 }
 
 function readOpeningGap(input: CoachSituationInput): OpeningGapReading | null {

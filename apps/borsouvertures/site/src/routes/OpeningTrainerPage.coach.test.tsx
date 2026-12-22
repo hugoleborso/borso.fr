@@ -8,6 +8,7 @@ import { buildExampleDocument } from '@/decks/deck.test-utils';
 import { keepGameAnalyses } from '@/games/game-analyses.store';
 import { buildAnalysis, buildBlunder, buildPlayedGame } from '@/games/games.test-utils';
 import { keepPlayedGames } from '@/games/played-games.store';
+import { buildMovesUci } from '@/ratings/played-game.test-utils';
 import { putStoredReviewEvents } from '@/review/review-event-store.adapter';
 import { appendReviewEvent, readReviewLog } from '@/review/review-log.store';
 import { buildReviewEvent } from '@/review/review.test-utils';
@@ -63,12 +64,20 @@ function buildAnswerDaysAgo(sequence: number, cardId: string, daysAgo: number) {
   });
 }
 
-const EARLIER_WORDS = ['word:w0', 'word:w1', 'word:w2', 'word:w3'].map((cardId, index) =>
-  buildAnswerDaysAgo(index + 1, cardId, 10),
+const EARLIER_ANSWERS = ['word:w0', 'word:w1', 'word:w2', 'word:w3', 'strategy:earlier'].map(
+  (cardId, index) => buildAnswerDaysAgo(index + 1, cardId, 10),
 );
 
 function listGameEvents() {
   return readReviewLog().events.filter((event) => event.cardId === `game:${GAME_ID}`);
+}
+
+function readCelebration() {
+  return screen.getByRole('status').textContent;
+}
+
+async function tapCelebration(): Promise<void> {
+  await userEvent.click(within(screen.getByRole('status')).getByRole('button'));
 }
 
 function isMissionCompleted(event: unknown): event is { missionId: string } {
@@ -88,10 +97,11 @@ describe('the coach, opened over a log and played games', () => {
     stubDecksFetch(buildExampleDocument());
     vi.stubGlobal('indexedDB', factory);
     stubBoardGeometry();
-    await putStoredReviewEvents(factory, EARLIER_WORDS);
+    await putStoredReviewEvents(factory, EARLIER_ANSWERS);
     setPlayerName('chesscom', 'invented-player');
     await keepPlayedGames('invented-player', [
       buildPlayedGame({ endedAt: new Date(LOADED_AT).toISOString() }),
+      buildPlayedGame({ id: 'chesscom-live-1002', movesUci: buildMovesUci(20) }),
     ]);
     await keepGameAnalyses([buildAnalysis({ blunders: [buildBlunder()] })]);
   });
@@ -106,14 +116,16 @@ describe('the coach, opened over a log and played games', () => {
     });
     expect(screen.queryByRole('button', { name: 'Add my games' })).toBeNull();
     expect(readReviewLog().events.map((event) => event.cardId)).toEqual(
-      EARLIER_WORDS.map((event) => event.cardId),
+      EARLIER_ANSWERS.map((event) => event.cardId),
     );
   });
 
   it('stores a game once every blunder of it was replayed, whatever the visits', async () => {
-    act(() => {
+    await act(async () => {
       appendReviewEvent(buildAnswerDaysAgo(9, `blunder:${GAME_ID}-5`, 0));
+      await Promise.resolve();
     });
+    expect(readTodayPercent()).toBe('20');
     await pressButton('Train');
     await pressButton('Coach');
     await vi.waitFor(() => {
@@ -125,12 +137,12 @@ describe('the coach, opened over a log and played games', () => {
       expect(refreshRecentGames.mock.calls.length).toBeGreaterThan(3);
     });
     expect(listGameEvents()).toHaveLength(1);
-    expect(readTodayPercent()).toBe('56');
+    expect(readTodayPercent()).toBe('50');
   });
 
-  it('gives the points of the harder cards, the mission once, and one celebration', async () => {
+  it('gives the points of the harder cards, the mission once, and each celebration in turn', async () => {
     await pressButton('Train');
-    await userEvent.click(await screen.findByRole('button', { name: /^Words\s*\d+$/ }));
+    await pressButton(/^Words\s*\d+ provisional$/);
     let goalScreens = 0;
     for (const card of WORD_CARDS) {
       await userEvent.click(await screen.findByRole('button', { name: 'Attack' }));
@@ -145,6 +157,12 @@ describe('the coach, opened over a log and played games', () => {
     expect(goalScreens).toBe(1);
     expect(await screen.findByText('Perfect!')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Braise, proud' })).toBeTruthy();
+    expect(readCelebration()).toMatch(/^Level \d, /);
+    await tapCelebration();
+    expect(readCelebration()).toContain('Mission done!');
+    await tapCelebration();
+    expect(readCelebration()).toMatch(/^\d+ points, your best day ever!/);
+    expect(within(screen.getByRole('status')).queryByRole('button')).toBeNull();
     const missionEvents = recordProductEvent.mock.calls.flat().filter(isMissionCompleted);
     expect(missionEvents).toEqual([{ name: 'mission_completed', missionId: 'words' }]);
   });

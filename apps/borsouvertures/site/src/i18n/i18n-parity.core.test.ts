@@ -54,6 +54,7 @@ const IDENTICAL_VALUE_REASON_BY_KEY: Readonly<Record<string, string>> = {
   'top-bar.brand': 'the Borsouvertures brand',
   'top-bar.language.english': 'the EN language tag',
   'top-bar.language.french': 'the FR language tag',
+  'train.rating.known': 'a number',
   'train.skill.vision': 'vision, the same word in French',
   'training.gain': 'a plus sign and a number',
   'training.goal.value': 'two numbers and a slash',

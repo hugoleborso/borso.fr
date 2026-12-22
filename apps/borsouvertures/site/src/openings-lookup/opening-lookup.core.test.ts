@@ -98,6 +98,14 @@ describe('buildOpeningIndex', () => {
     );
   });
 
+  it('keeps the first of two names as long as each other', () => {
+    const first = buildOpening('Alpha', [['Alpha', 'e4']]);
+    const second = buildOpening('Gamma', [['Gamma', 'e4']]);
+    expect(findOpeningOfPositionKey(KEY, buildOpeningIndex([first, second]))?.lineName).toBe(
+      'Alpha',
+    );
+  });
+
   it('names every position of the shipped book', () => {
     const index = buildOpeningIndex(readShippedOpenings());
     expect(index.openingByPositionKey.size).toBe(2313);

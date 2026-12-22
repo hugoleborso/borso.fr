@@ -1,5 +1,5 @@
 import type { GameAnalysis, PlayedGame, TimeClass } from '@/games/played-game.types';
-import { listGamesNewestFirst } from '@/ratings/opening-performance.core';
+import { hasEnoughMovesToCount, listGamesNewestFirst } from '@/ratings/opening-performance.core';
 
 export const CLOCK_GAMES_READ = 50;
 
@@ -138,7 +138,7 @@ export function listClockSignals(
   analyses: readonly GameAnalysis[],
 ): ClockSignal[] {
   const read = listGamesNewestFirst(
-    games.filter((game) => CLOCKED_TIME_CLASSES.has(game.timeClass)),
+    games.filter(hasEnoughMovesToCount).filter((game) => CLOCKED_TIME_CLASSES.has(game.timeClass)),
   ).slice(0, CLOCK_GAMES_READ);
   const timed = read.filter(hasClock);
   const analysisByGameId = new Map(analyses.map((analysis) => [analysis.id, analysis]));

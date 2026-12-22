@@ -140,6 +140,7 @@ describe('parseChesscomMonthGames', () => {
     expect(
       readGame({ pgn: `[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/4K3 w - - 0 1"]\n\n1. Kd1 *` }),
     ).toBeNull();
+    expect(readGame({ pgn: `[FEN "4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1"]\n\n1. e4 e5 *` })).toBeNull();
     expect(
       parseChesscomMonthGames({ games: [buildSiteGame()] }, 'somebody-else')?.map((build) =>
         build(),
@@ -200,6 +201,7 @@ describe('the PGN of a game', () => {
     expect(
       readPgnMoves('[Event "a"]\n[Round "-"]\n\n12. e4 {odd 1. d4} 12... O-O 13.\nNf3 1/2-1/2'),
     ).toEqual(['e4', 'O-O', 'Nf3']);
+    expect(readPgnMoves('1. e4{the best}e5')).toEqual(['e4', 'e5']);
     expect(readPgnMoves('1. d4 0-1')).toEqual(['d4']);
     expect(readPgnMoves('1. d4 1-0')).toEqual(['d4']);
     expect(readPgnMoves('1. d4 *')).toEqual(['d4']);

@@ -120,6 +120,19 @@ describe('the analysis of a game', () => {
     expect(seen.errors).toEqual([]);
   });
 
+  it('keeps no blunder when the slower search does not confirm it', async () => {
+    const { analyser, seen } = buildAnalyser([buildPlayedGame()], {
+      searchPosition: async (search) =>
+        await Promise.resolve(
+          search.commandsAfterSearch === undefined
+            ? answerSearch(search)
+            : ['info depth 10 multipv 1 score cp 0 pv g8f6'],
+        ),
+    });
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.analyses.map(({ blunders }) => blunders)).toEqual([[]]);
+  });
+
   it('publishes each position, then each game', async () => {
     const { analyser, seen } = buildAnalyser([buildPlayedGame({ id: 'only', movesUci: ['e2e4'] })]);
     await analyser.analyseNextGames();

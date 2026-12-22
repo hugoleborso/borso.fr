@@ -4,7 +4,7 @@ import {
   projectGamePerformance,
   projectOpeningPerformances,
 } from './opening-performance.core';
-import { buildPlayedGame, buildPlayedGames } from './played-game.test-utils';
+import { buildMovesUci, buildPlayedGame, buildPlayedGames } from './played-game.test-utils';
 
 function buildGames() {
   return [
@@ -119,6 +119,15 @@ describe('projectOpeningPerformances', () => {
     expect(openings[0]).toMatchObject({ losses: 5, performanceMinusOwnRating: -222 });
     expect(all).toMatchObject({ games: 24, wins: 4, draws: 15, losses: 5 });
     expect(recent).toMatchObject({ games: 20, wins: 4, draws: 15, losses: 1 });
+  });
+
+  it('leaves out a game under 10 moves', () => {
+    const counted = buildPlayedGames(5, 'french', { movesUci: buildMovesUci(19) });
+    const short = buildPlayedGames(3, 'caro', { movesUci: buildMovesUci(18) });
+    const games = [...counted, ...short];
+    const { all, recent, openings } = projectOpeningPerformances(games, findOpenings(games), 'all');
+    expect(openings.map((opening) => [opening.openingId, opening.games])).toEqual([['french', 5]]);
+    expect([all.games, recent.games]).toEqual([5, 5]);
   });
 
   it('keeps one cadence when asked', () => {

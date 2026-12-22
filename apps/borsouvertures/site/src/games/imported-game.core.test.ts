@@ -9,25 +9,30 @@ import {
   toStoredGame,
 } from './imported-game.core';
 
-const IMPORTED = buildImportedGame('InventedReader', buildPlayedGame());
-const WITHOUT_CLOCK = buildImportedGame(
-  'inventedreader',
-  buildPlayedGame({
-    id: 'lichess-inVent01',
-    site: 'lichess',
-    movesUci: ['a7a8q'],
-    initialSeconds: null,
-    incrementSeconds: null,
-    clockSecondsByPly: null,
-  }),
-);
+function buildImported() {
+  return buildImportedGame('InventedReader', buildPlayedGame());
+}
+
+function buildImportedWithoutClock() {
+  return buildImportedGame(
+    'inventedreader',
+    buildPlayedGame({
+      id: 'lichess-inVent01',
+      site: 'lichess',
+      movesUci: ['a7a8q'],
+      initialSeconds: null,
+      incrementSeconds: null,
+      clockSecondsByPly: null,
+    }),
+  );
+}
 
 // @FollowsBlueprint test-pure-unit
 describe('a stored game', () => {
   it('holds its moves and clocks as two texts, under its player', () => {
     const { movesUci, clockSecondsByPly, id, ...facts } = buildPlayedGame();
     expect([id, movesUci.length, clockSecondsByPly?.length]).toEqual(['chesscom-live-1001', 7, 7]);
-    expect(toStoredGame(IMPORTED)).toEqual({
+    expect(toStoredGame(buildImported())).toEqual({
       ...facts,
       id: 'inventedreader/chesscom-live-1001',
       playerName: 'inventedreader',
@@ -38,7 +43,7 @@ describe('a stored game', () => {
   });
 
   it('comes back as it was, with or without a clock', () => {
-    for (const imported of [IMPORTED, WITHOUT_CLOCK]) {
+    for (const imported of [buildImported(), buildImportedWithoutClock()]) {
       const rows = listValidStoredGames([structuredClone(toStoredGame(imported))]);
       expect(rows.map((row) => toImportedGame(row))).toEqual([imported]);
     }
@@ -46,7 +51,7 @@ describe('a stored game', () => {
 
   it('keeps promotions and hundredths of a second', () => {
     const row = {
-      ...toStoredGame(IMPORTED),
+      ...toStoredGame(buildImported()),
       moves: 'a7a8q b2b1n a7b8r',
       clocks: '1.25 179.15 10.75',
     };
@@ -69,7 +74,7 @@ describe('a stored game', () => {
     { readerSide: 'middle' },
     { gameId: 7 },
   ])('is dropped alone when it holds %o', (change) => {
-    const row = toStoredGame(IMPORTED);
+    const row = toStoredGame(buildImported());
     expect(listValidStoredGames([{ ...row, ...change }, row, null])).toEqual([row]);
   });
 });

@@ -67,6 +67,11 @@ describe('listBlunderCandidates', () => {
     expect(listBlunderCandidates([50, 90, 80, 90, 60], 'black')).toEqual([1, 3]);
   });
 
+  it('leaves out the falls on the moves of the opponent', () => {
+    expect(listBlunderCandidates([80, 80, 60], 'white')).toEqual([]);
+    expect(listBlunderCandidates([80, 60, 60], 'black')).toEqual([]);
+  });
+
   it('starts at 15 percent, under the limit the slower search holds', () => {
     expect(listBlunderCandidates([15, 5], 'white')).toEqual([0]);
     expect(listBlunderCandidates([14.9, 0], 'white')).toEqual([]);

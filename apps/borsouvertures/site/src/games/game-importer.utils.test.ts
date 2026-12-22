@@ -289,6 +289,7 @@ describe('an import from Lichess', () => {
       'reader imported 5 games 3/null',
     ]);
     expect(cursors['lichess:reader']).toMatchObject({ isComplete: true, newestCreatedAt: 90 });
+    expect(seen.failures).toEqual([]);
     await importer.start('lichess');
     await importer.start('lichess');
     expect(seen.requests.slice(3)).toEqual(['91 to null', '96 to null']);
@@ -435,6 +436,28 @@ describe('refresh', () => {
     await importer.refresh(NOW);
     expect(seen.requests).toEqual(['page']);
     expect(cursors['lichess:reader']?.gaps).toEqual([{ since: null, until: 7 }]);
+  });
+
+  it('leaves what an earlier import had not read to the next import', async () => {
+    const { importer, names, cursors, seen } = buildImporter({
+      readLichessPage: async (_playerName, range) => {
+        seen.requests.push(`${range.since} to ${range.until}`);
+        return await Promise.resolve({
+          outcome: 'read' as const,
+          value: { candidates: [], createdAts: [] },
+        });
+      },
+    });
+    names.chesscom = '';
+    names.lichess = 'reader';
+    cursors['lichess:reader'] = {
+      ...EMPTY_IMPORT_CURSOR,
+      newestCreatedAt: 20,
+      gaps: [{ since: null, until: 7 }],
+    };
+    await importer.refresh(NOW);
+    expect(seen.requests).toEqual(['21 to null']);
+    expect(cursors['lichess:reader'].gaps).toEqual([{ since: null, until: 7 }]);
   });
 
   it('waits an hour after a refusal', async () => {

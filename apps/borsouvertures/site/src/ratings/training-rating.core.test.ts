@@ -6,7 +6,7 @@ import { SKILLS } from './card-skill.core';
 import {
   findWeakSkill,
   isRatingProvisional,
-  listFirstAnswersOfEachDay,
+  listCountedAnswers,
   listReplayedAnswers,
   measureSkillWeaknesses,
   projectNextStanding,
@@ -14,7 +14,6 @@ import {
   projectSkillRating,
   projectSkillRatings,
   type TrainingStanding,
-  selectAnsweredRating,
 } from './training-rating.core';
 
 const NOW = new Date('2026-03-20T12:00:00.000Z');
@@ -57,13 +56,13 @@ describe('projectNextStanding', () => {
   });
 });
 
-describe('listFirstAnswersOfEachDay', () => {
+describe('listCountedAnswers', () => {
   it('keeps the first answer of a card on a day, in the order of the answers', () => {
     const second = buildReviewEvent(1, 'word:a', '2026-03-01T09:00:00.000Z', 'recalled');
     const first = buildReviewEvent(2, 'word:a', '2026-03-01T08:00:00.000Z', 'missed');
     const other = buildReviewEvent(3, 'word:b', '2026-03-01T10:00:00.000Z', 'recalled');
     const nextDay = buildReviewEvent(4, 'word:a', '2026-03-02T08:00:00.000Z', 'recalled');
-    expect(listFirstAnswersOfEachDay([nextDay, other, second, first], NOW)).toEqual([
+    expect(listCountedAnswers([nextDay, other, second, first], NOW)).toEqual([
       first,
       other,
       nextDay,
@@ -71,7 +70,33 @@ describe('listFirstAnswersOfEachDay', () => {
   });
 });
 
+describe('listCountedAnswers, on a replayed game', () => {
+  it('keeps the first event of a game ever, whatever the day, the device and the order', () => {
+    const laptop = buildReviewEvent(1, 'game:x', '2026-03-03T08:00:00.000Z', 'recalled');
+    const phone = buildReviewEvent(2, 'game:x', '2026-03-02T08:00:00.000Z', 'recalled');
+    const otherGame = buildReviewEvent(3, 'game:y', '2026-03-04T08:00:00.000Z', 'recalled');
+    expect(listCountedAnswers([laptop, otherGame, phone], NOW)).toEqual([phone, otherGame]);
+  });
+});
+
 describe('listReplayedAnswers', () => {
+  it('weighs a blunder like a card of the rating he has when he answers', () => {
+    const events = [
+      answer(1, 'blunder:a', '2026-03-01', 'recalled'),
+      answer(2, 'blunder:b', '2026-03-02', 'missed'),
+    ];
+    const ratings = new Map([['blunder:a', 2000]]);
+    expect(
+      listReplayedAnswers(events, ratings, NOW).map(({ cardRating, standingAfter }) => [
+        cardRating,
+        standingAfter.rating,
+      ]),
+    ).toEqual([
+      [1200, 1220],
+      [1220, 1200],
+    ]);
+  });
+
   it('carries the standing of each skill apart, and leaves it still on an unrated card', () => {
     const events = [
       answer(1, 'tactic:a', '2026-03-01', 'recalled'),
@@ -121,6 +146,11 @@ describe('projectSkillRating', () => {
       ['tactic:b', 1236],
     ]);
     expect(projectSkillRating(events, ratings, NOW)).toEqual({ rating: 1216, answerCount: 2 });
+  });
+
+  it('rates the blunders from the log alone', () => {
+    const events = [answer(1, 'blunder:a', '2026-03-01', 'recalled')];
+    expect(projectSkillRating(events, new Map(), NOW)).toEqual({ rating: 1220, answerCount: 1 });
   });
 
   it('counts one answer when a card is answered twice in a day', () => {
@@ -198,13 +228,5 @@ describe('findWeakSkill', () => {
   it('finds a skill exactly 100 points under and none at 99', () => {
     expect(findWeakSkill(buildTwoSkills(1200))).toEqual({ skill: 'words', pointsBelow: 100 });
     expect(findWeakSkill(buildTwoSkills(1202))).toBeNull();
-  });
-});
-
-describe('selectAnsweredRating', () => {
-  it('has no rating before the first answer', () => {
-    expect(selectAnsweredRating(undefined)).toBeUndefined();
-    expect(selectAnsweredRating({ rating: 1200, answerCount: 0 })).toBeUndefined();
-    expect(selectAnsweredRating({ rating: 1220, answerCount: 1 })).toBe(1220);
   });
 });

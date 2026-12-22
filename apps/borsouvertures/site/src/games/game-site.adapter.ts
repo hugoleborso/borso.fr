@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 import { parseChesscomMonthGames, parseChesscomMonths } from './chesscom.core';
 import type { ChesscomMonth, CreationRange, LichessPage, SiteRead } from './game-site.types';
 import {
@@ -12,6 +14,8 @@ const CHESSCOM_API = 'https://api.chess.com/pub/player';
 const LICHESS_API = 'https://lichess.org/api/games/user';
 const LICHESS_ACCEPT = 'application/x-ndjson';
 const CHESSCOM_ACCEPT = 'application/json';
+
+const bodySchema = z.unknown();
 
 export const LICHESS_PAGE_SIZE = 100;
 
@@ -57,14 +61,6 @@ async function requestSite(
   }
 }
 
-function parseJson(body: string): unknown {
-  try {
-    return JSON.parse(body);
-  } catch {
-    return null;
-  }
-}
-
 function nameParsedValue<Value>(value: Value | null): SiteRead<Value> {
   return value === null ? { outcome: 'unreadable', status: '200' } : { outcome: 'read', value };
 }
@@ -85,7 +81,7 @@ export async function readChesscomMonths(
   );
   if (answer.outcome === 'absent') return { outcome: 'unknown-player' };
   if (answer.outcome !== 'read') return answer;
-  return nameParsedValue(parseChesscomMonths(parseJson(answer.value)));
+  return nameParsedValue(parseChesscomMonths(parseStoredRecord(answer.value, bodySchema)));
 }
 
 export async function readChesscomMonth(
@@ -100,7 +96,9 @@ export async function readChesscomMonth(
   );
   if (answer.outcome === 'absent') return { outcome: 'read', value: { kind: 'missing' } };
   if (answer.outcome !== 'read') return answer;
-  const monthRead = nameParsedValue(parseChesscomMonthGames(parseJson(answer.value), playerName));
+  const monthRead = nameParsedValue(
+    parseChesscomMonthGames(parseStoredRecord(answer.value, bodySchema), playerName),
+  );
   if (monthRead.outcome !== 'read') return monthRead;
   return { outcome: 'read', value: { kind: 'listed', candidates: monthRead.value } };
 }

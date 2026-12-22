@@ -1,14 +1,13 @@
 import { use, useMemo } from 'react';
-import { useGameAnalyses } from '@/games/game-analyses.store';
-import { usePlayedGames } from '@/games/played-games.store';
+import { readGameAnalysesRequest, useGameAnalyses } from '@/games/game-analyses.store';
+import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
 import { useCardRatings } from '@/ratings/card-ratings.hook';
 import { readOpeningIndexRequest } from '@/ratings/opening-index.setup';
 import {
-  countNameAnswers,
+  canCompareOpenings,
   mapOpeningByCardId,
   mapOpeningByGameId,
 } from '@/ratings/opening-record.core';
-import { FEWEST_ANSWERS_FOR_A_GAP, FEWEST_GAMES_FOR_A_GAP } from '@/ratings/rating-gap.core';
 import { readNow, readUtcOffsetMinutes } from '@/review/review-effects.setup';
 import { useReviewLog } from '@/review/review-log.store';
 import { readSchedulerRequest } from '@/review/scheduler-resource.setup';
@@ -27,12 +26,11 @@ export function useCoachDay(): CoachDayView {
   const ratingByCardId = useCardRatings();
   const scheduler = use(readSchedulerRequest());
   const { events } = useReviewLog();
+  use(readPlayedGamesRequest());
+  use(readGameAnalysesRequest());
   const games = usePlayedGames();
   const analyses = useGameAnalyses();
-  const canCompareOpenings =
-    games.length >= FEWEST_GAMES_FOR_A_GAP && countNameAnswers(events) >= FEWEST_ANSWERS_FOR_A_GAP;
-  const index = use(readOpeningIndexRequest(canCompareOpenings));
-  const openingByGameId = useMemo(() => mapOpeningByGameId(games, index), [games, index]);
+  const index = use(readOpeningIndexRequest(canCompareOpenings(games, events)));
   return useMemo(() => {
     const now = readNow();
     const utcOffsetMinutes = readUtcOffsetMinutes();
@@ -44,7 +42,7 @@ export function useCoachDay(): CoachDayView {
       statesBeforeToday: replayStatesBeforeToday(events, scheduler, now, utcOffsetMinutes),
       now,
       utcOffsetMinutes,
-      openingByGameId,
+      openingByGameId: mapOpeningByGameId(games, index),
       openingByCardId: mapOpeningByCardId(events, index),
     };
     const day = projectCoachDay(input);
@@ -53,5 +51,5 @@ export function useCoachDay(): CoachDayView {
       advice: composeCoachAdvice(projectCoachSituation(input, day)),
       hasGames: games.length > 0,
     };
-  }, [events, ratingByCardId, games, analyses, scheduler, openingByGameId, index]);
+  }, [events, ratingByCardId, games, analyses, scheduler, index]);
 }

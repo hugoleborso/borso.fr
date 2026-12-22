@@ -1,11 +1,10 @@
-import type { CalendarDay } from '@domain/calendar-day.core';
 import {
   type CardId,
   listReviewEventsInReplayOrder,
   type ReviewEvent,
 } from '@domain/review-event.core';
 import type { Skill } from '@/training/training-card.types';
-import { findCardSkill, SKILLS } from './card-skill.core';
+import { findCardKind, findCardSkill, SKILLS } from './card-skill.core';
 import { groupByKnownKey } from './group-by-key.utils';
 
 export const STARTING_RATING = 1200;
@@ -50,18 +49,42 @@ export function projectNextStanding(
   };
 }
 
-export function listFirstAnswersOfEachDay(
-  events: readonly ReviewEvent[],
-  now: Date,
-): ReviewEvent[] {
-  const answeredCardIdsByDay = new Map<CalendarDay, Set<CardId>>();
+function buildCountedOnceKey(event: ReviewEvent): string {
+  return findCardKind(event.cardId) === 'game'
+    ? event.cardId
+    : `${event.calendarDay} ${event.cardId}`;
+}
+
+export function listCountedAnswers(events: readonly ReviewEvent[], now: Date): ReviewEvent[] {
+  const countedKeys = new Set<string>();
   return listReviewEventsInReplayOrder(events, now).filter((event) => {
-    const answeredCardIds = answeredCardIdsByDay.get(event.calendarDay) ?? new Set<CardId>();
-    answeredCardIdsByDay.set(event.calendarDay, answeredCardIds);
-    const isFirst = !answeredCardIds.has(event.cardId);
-    answeredCardIds.add(event.cardId);
+    const key = buildCountedOnceKey(event);
+    const isFirst = !countedKeys.has(key);
+    countedKeys.add(key);
     return isFirst;
   });
+}
+
+function selectCardRating(
+  cardId: CardId,
+  standing: TrainingStanding,
+  ratingByCardId: ReadonlyMap<CardId, number>,
+): number | null {
+  if (findCardKind(cardId) === 'blunder') return standing.rating;
+  return ratingByCardId.get(cardId) ?? null;
+}
+
+function replayAnswer(
+  standingBefore: TrainingStanding,
+  event: ReviewEvent,
+  ratingByCardId: ReadonlyMap<CardId, number>,
+): ReplayedAnswer {
+  const cardRating = selectCardRating(event.cardId, standingBefore, ratingByCardId);
+  const standingAfter =
+    cardRating === null
+      ? standingBefore
+      : projectNextStanding(standingBefore, cardRating, event.outcome === 'recalled');
+  return { event, cardRating, standingBefore, standingAfter };
 }
 
 export function listReplayedAnswers(
@@ -70,16 +93,15 @@ export function listReplayedAnswers(
   now: Date,
 ): ReplayedAnswer[] {
   const standingBySkill = new Map<Skill | null, TrainingStanding>();
-  return listFirstAnswersOfEachDay(events, now).map((event) => {
+  return listCountedAnswers(events, now).map((event) => {
     const skill = findCardSkill(event.cardId);
-    const cardRating = ratingByCardId.get(event.cardId) ?? null;
-    const standingBefore = standingBySkill.get(skill) ?? STARTING_STANDING;
-    const standingAfter =
-      cardRating === null
-        ? standingBefore
-        : projectNextStanding(standingBefore, cardRating, event.outcome === 'recalled');
-    standingBySkill.set(skill, standingAfter);
-    return { event, cardRating, standingBefore, standingAfter };
+    const answer = replayAnswer(
+      standingBySkill.get(skill) ?? STARTING_STANDING,
+      event,
+      ratingByCardId,
+    );
+    standingBySkill.set(skill, answer.standingAfter);
+    return answer;
   });
 }
 
@@ -93,12 +115,10 @@ export function projectSkillRating(
   ratingByCardId: ReadonlyMap<CardId, number>,
   now: Date,
 ): TrainingStanding {
-  const standing = listFirstAnswersOfEachDay(events, now).reduce((current, event) => {
-    const cardRating = ratingByCardId.get(event.cardId);
-    return cardRating === undefined
-      ? current
-      : projectNextStanding(current, cardRating, event.outcome === 'recalled');
-  }, STARTING_STANDING);
+  const standing = listCountedAnswers(events, now).reduce(
+    (current, event) => replayAnswer(current, event, ratingByCardId).standingAfter,
+    STARTING_STANDING,
+  );
   return roundStanding(standing);
 }
 
@@ -136,10 +156,6 @@ export function projectOpeningRatings(
 
 export function isRatingProvisional(standing: TrainingStanding): boolean {
   return standing.answerCount < KNOWN_RATING_ANSWERS;
-}
-
-export function selectAnsweredRating(standing: TrainingStanding | undefined): number | undefined {
-  return standing === undefined || standing.answerCount === 0 ? undefined : standing.rating;
 }
 
 export function measureSkillWeaknesses(

@@ -6,6 +6,7 @@ import {
   type FoundOpening,
   type OpeningIndex,
 } from '@/openings-lookup/opening-lookup.core';
+import { FEWEST_ANSWERS_FOR_A_GAP, FEWEST_GAMES_FOR_A_GAP } from './rating-gap.core';
 
 export type OpeningByKey = ReadonlyMap<string, FoundOpening>;
 
@@ -28,18 +29,32 @@ export function mapOpeningByCardId(
 ): OpeningByKey {
   const cardIds = [...new Set<CardId>(events.map((event) => event.cardId))];
   return keepFound(
-    cardIds
-      .map((cardId) => ({ cardId, parsed: parseCardId(cardId) }))
-      .filter(({ parsed }) => parsed?.kind === 'name')
-      .map(({ cardId, parsed }) => [
-        cardId,
-        findOpeningOfPositionKey(String(parsed?.subject), index),
-      ]),
+    cardIds.flatMap((cardId) => {
+      const namedCard = parseCardId(cardId);
+      if (namedCard?.kind !== 'name') return [];
+      return [[cardId, findOpeningOfPositionKey(namedCard.subject, index)] as const];
+    }),
   );
 }
 
-export function countNameAnswers(events: readonly Pick<ReviewEvent, 'cardId'>[]): number {
+function countNameAnswers(events: readonly Pick<ReviewEvent, 'cardId'>[]): number {
   return events.filter((event) => parseCardId(event.cardId)?.kind === 'name').length;
+}
+
+export function hasOpeningToName(
+  games: readonly PlayedGame[],
+  events: readonly Pick<ReviewEvent, 'cardId'>[],
+): boolean {
+  return games.length > 0 || countNameAnswers(events) > 0;
+}
+
+export function canCompareOpenings(
+  games: readonly PlayedGame[],
+  events: readonly Pick<ReviewEvent, 'cardId'>[],
+): boolean {
+  return (
+    games.length >= FEWEST_GAMES_FOR_A_GAP && countNameAnswers(events) >= FEWEST_ANSWERS_FOR_A_GAP
+  );
 }
 
 export function pickOpeningIds(openingByKey: OpeningByKey): ReadonlyMap<string, string> {

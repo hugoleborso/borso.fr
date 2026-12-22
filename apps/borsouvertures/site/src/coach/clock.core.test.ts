@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameAnalysis, GameBlunder, PlayedGame } from '@/games/played-game.types';
-import { buildPlayedGame, buildPlayedGames } from '@/ratings/played-game.test-utils';
+import { buildMovesUci, buildPlayedGame, buildPlayedGames } from '@/ratings/played-game.test-utils';
 import { listClockSignals } from './clock.core';
 
 const TIMEOUT = { outcome: 'lost', ending: 'timeout' } as const;
@@ -45,6 +45,13 @@ function buildStarts(count: number, secondsLeft: number, plies = 29) {
 describe('listClockSignals', () => {
   it('is silent with no game', () => {
     expect(listClockSignals([], [])).toEqual([]);
+  });
+
+  it('leaves out the games under 10 moves', () => {
+    expect(listClockSignals(buildGames(5, 15, { movesUci: buildMovesUci(18) }), [])).toEqual([]);
+    expect(listClockSignals(buildGames(5, 15, { movesUci: buildMovesUci(19) }), [])).toHaveLength(
+      1,
+    );
   });
 
   describe('timeouts in good positions', () => {
