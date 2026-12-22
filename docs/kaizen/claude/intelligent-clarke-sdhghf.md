@@ -9,3 +9,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 01:18] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
 - [2026-12-22 01:19] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
 - [2026-12-22 01:19] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
+- [2026-12-22 01:19] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)

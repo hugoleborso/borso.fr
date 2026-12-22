@@ -27,7 +27,7 @@ Four tabs, each at least 44 px high. **Coach** is the home.
 │ Borsouvertures          ⚙  │  │ Tactics · 3/8     combo ×3 │
 │ [coach]  "Two of your      │  │      [ board ]             │
 │  blunders are waiting."    │  │ Black played Qb2           │
-│ 🔥 6   Lv 4 ▓▓▓░░ 340 pts  │  │ Find the best move         │
+│ 🔥 6   today 60/100  Lv 4   │  │ Find the best move         │
 │ ── Today's missions ────── │  │ ── after the answer ────── │
 │ ☐ Replay your blunders 0/3 │  │ +10  why it works          │
 │ ☐ Solve problems      0/8  │  │ [ Show ]          [ Next ] │
@@ -79,7 +79,7 @@ flowchart LR
 16. **Gap.** When an opening does much better in training than in games, or the reverse, the coach gives an advice or congratulates.
 17. **Looks.** The settings offer several complete designs of the app and several coach characters. A choice applies at once on every screen, and the device keeps it. The four board themes stay a separate choice.
 18. **Clock.** When rapid or blitz games show a time problem, the coach says so with the figure. Otherwise nothing about time shows.
-19. **Reward.** A right answer gives points and grows a combo. A finished mission, a new level and a flame kept each get one short celebration. Points come only from right answers and from games whose blunders were all replayed.
+19. **Reward.** A right answer gives points and grows a combo. A day keeps the flame when its points reach the daily goal, about 10 minutes of work, and Coach and the session summary show the points against it. The goal reached, a finished mission and a new level each get one short celebration. Points come only from right answers and from games whose blunders were all replayed.
 
 ### Edge cases
 
@@ -114,6 +114,7 @@ flowchart LR
 | How fast may the import read? | Parallel, or one request at a time. | **One at a time, 4 s apart, agent.** Chess.com refused a fast series of 13 requests (measured 2026-12-22). 4 s is a guess. Finished months are read once. |
 | Where do answers go? | A new table, or the review event log. | **The log, agent.** See the ADR below. |
 | Who writes strategy, position types, words and basic endgames? | A paid model at runtime, or content files. | **Content files, agent**, in French and English. A gate checks legality and Stockfish checks every strategy answer that is a move. |
+| What keeps the flame? | (a) One answer, as today. (b) A daily goal in points. | **(b), operator, 2026-12-22**, sized for 10 minutes. The three missions together reach it. The points of a past day never change. |
 | Which design? | (a) One chosen on a mock-up. (b) Several complete looks in the app, swapped in the settings. | **(b), operator, 2026-12-22.** The poster is one of them, louder than today. A look changes tokens and decoration, never the content or the place of an action. |
 
 **Out of scope:** anti-tilt, push notifications, playing a full game against the coach beyond the deck game, a language model, synced games, sign-up, leagues against other people, chess variants.
