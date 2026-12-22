@@ -25,24 +25,28 @@ interface ScenePointsProps {
 interface SceneLook {
   Scene: ComponentType;
   Points: ComponentType<ScenePointsProps>;
+  stand: string;
+  standRoom: string;
   coach: string;
   stickPose: CoachStickHold;
   bubble: string;
 }
 
+const LONGEST_WIDE_FIGURE = 3;
+
 const FIGURE_CLASS =
   DISPLAY_CLASS +
-  ' absolute left-2.5 bottom-20 text-[length:min(var(--text-giant),26cqw,calc((100cqh-5.5rem)/0.82))] leading-[0.82] tabular-nums text-sheet origin-bottom-left animate-goal-number [@container_(max-height:10rem)]:hidden';
+  ' [--figure-width:26cqw] data-[long=true]:[--figure-width:18cqw] absolute left-2.5 bottom-20 text-[length:min(var(--text-giant),var(--figure-width),calc((100cqh-5.5rem)/0.82))] leading-[0.82] tabular-nums text-sheet origin-bottom-left animate-goal-number [@container_(max-height:10rem)]:hidden roomy:hidden';
 
 function PointsFigure({ points }: ScenePointsProps) {
   return (
-    <div className="relative flex-1 min-h-36 roomy:hidden">
-      <div className="absolute inset-0 [container-type:size]">
-        <span aria-hidden="true" className={FIGURE_CLASS}>
-          {points}
-        </span>
-      </div>
-    </div>
+    <span
+      aria-hidden="true"
+      data-long={String(points).length > LONGEST_WIDE_FIGURE}
+      className={FIGURE_CLASS}
+    >
+      {points}
+    </span>
   );
 }
 
@@ -67,10 +71,13 @@ const MESSAGE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
   long: 'text-base text-pretty',
 };
 
+const OPEN_STAND = { stand: 'contents', standRoom: 'contents' };
+
 const LOOK_BY_ID: Record<LookId, SceneLook> = {
   veillee: {
     Scene: SceneVeillee,
     Points: EmptySlot,
+    ...OPEN_STAND,
     coach: 'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27',
     stickPose: 'upright-left',
     bubble: TAILED_BUBBLE_CLASS + 'mb-34 max-[22rem]:mb-8 ' + SHORT_SCREEN_BUBBLE_CLASS,
@@ -78,6 +85,7 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
   arcade: {
     Scene: SceneArcade,
     Points: EmptySlot,
+    ...OPEN_STAND,
     coach: 'absolute z-1 left-1 bottom-4 w-45.5 max-[22rem]:w-30',
     stickPose: 'upright-left',
     bubble: TAILED_BUBBLE_CLASS + 'mb-22 max-[22rem]:mb-8 ' + SHORT_SCREEN_BUBBLE_CLASS,
@@ -85,6 +93,7 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
   stickers: {
     Scene: SceneStickers,
     Points: EmptySlot,
+    ...OPEN_STAND,
     coach: 'absolute z-1 left-4.5 bottom-1 w-44.5 max-[22rem]:w-29',
     stickPose: 'upright-left',
     bubble:
@@ -96,7 +105,9 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
   grenadine: {
     Scene: SceneGrenadine,
     Points: PointsFigure,
-    coach: 'absolute z-1 right-6 bottom-2 w-36 roomy:w-51.5',
+    stand: 'relative flex-1 min-h-36',
+    standRoom: 'absolute z-1 inset-0 [container-type:size]',
+    coach: 'absolute right-6 bottom-2 w-[min(9rem,calc((100cqh-0.5rem)/1.45))] roomy:w-51.5',
     stickPose: 'upright-right',
     bubble: BUBBLE_CLASS + 'self-start ml-4.5 w-68',
   },
@@ -109,7 +120,15 @@ const SHEET_CLASS =
 // @FollowsBlueprint molecule-presentational
 export function CoachScene({ drawCoach, message, action, points, children }: CoachSceneProps) {
   const { lookId } = useLook();
-  const { Scene, Points, coach: coachClass, stickPose, bubble } = LOOK_BY_ID[lookId];
+  const {
+    Scene,
+    Points,
+    stand,
+    standRoom,
+    coach: coachClass,
+    stickPose,
+    bubble,
+  } = LOOK_BY_ID[lookId];
   return (
     <div className="flex flex-col overflow-x-clip min-h-[calc(100svh-var(--spacing-tab-bar)-env(safe-area-inset-bottom))] -mx-[calc(50vw-50%)] -mb-6 -mt-[calc(3rem+env(safe-area-inset-top))]">
       <div className="relative flex flex-1 flex-col min-h-72">
@@ -121,9 +140,13 @@ export function CoachScene({ drawCoach, message, action, points, children }: Coa
             <p className={MESSAGE_CLASS_BY_LENGTH[selectMessageLength(message)]}>{message}</p>
             <div className={ACTION_CLASS}>{action}</div>
           </div>
-          <Points points={points} />
-          <div className={coachClass}>
-            <div className="origin-bottom animate-coach-in">{drawCoach(stickPose)}</div>
+          <div className={stand}>
+            <div className={standRoom}>
+              <Points points={points} />
+              <div className={coachClass}>
+                <div className="origin-bottom animate-coach-in">{drawCoach(stickPose)}</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
