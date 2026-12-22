@@ -65,9 +65,8 @@ be removed from here.
 ```
 
 **Proof it can fail:** the call of 01:53:43, fed to `scripts/hooks/hook.ts`,
-exits 2 with `refused: own_initiative waits for a click`. On the operator's Mac
-it is off until [`the-worktree-that-ran-last-weeks-hooks`](./the-worktree-that-ran-last-weeks-hooks.md)
-is settled.
+exits 2 with `refused: own_initiative waits for a click`. It reaches
+the operator's Mac through [`the-worktree-that-ran-last-weeks-hooks`](./the-worktree-that-ran-last-weeks-hooks.md).
 
 **Similar instances:** `grep -rn "claude-code-remote__" scripts/hooks .claude/settings.json`
 also finds `no-relayed-merge-clearance`, on `send_message`. The desktop app

@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: review
 severity: high
 related-pr: '#546'
-fix-commits: none (proposal under review)
-eradication-level: 5
-eradication-paths: []
+fix-commits: [self]
+eradication-level: 2
+eradication-paths: [scripts/install-repo-deps.sh]
 time-to-detect: 7 days
 tags: [harness, hooks, git, agents, kaizen, meta]
 zone: scripts/install-repo-deps.sh
@@ -15,7 +15,7 @@ recurs: [the-friction-line-refused-because-the-session-had-its-own-worktree]
 
 # The worktree that ran last week's hooks
 
-> Proposal. The operator picks an option under *Countermeasure*. PR #509's sweep saw the same stale folder and shipped a warning (its inventory, row 20), which the stale folder could not print.
+> The operator chose option A on 2026-12-22, « Oui, automatique ». PR #509's sweep saw the same stale folder and shipped a warning (its inventory, row 20), which the stale folder could not print.
 
 ## User impact
 
@@ -63,24 +63,27 @@ from `config.worktree`, which wins. The hook that refused `npx prettier` was
 | B. He pulls the folder himself | Nothing changes, and rules go stale between two pulls | One manual step, for ever |
 | C. `hook.ts` hands over to the worktree's own `hook.ts` | Hooks are current, skills and agents are not | A second entry point to maintain, and git hooks need their own fix |
 
-A replaces the warning, so it adds no line. All three need one pull of the
-folder first, because the code that runs there is the old one.
+A shipped. The folder needed one pull first, because the code that runs there
+is the old one, and this sweep did it on his yes.
 
 ## Eradication
 
-**Type:** knowledge (level 5) until he picks. Option A is a structural
-impossibility (level 1) for a clean checkout on `main`.
+**Type:** DevX check (level 2). Session start moves the folder, and warns when
+it cannot, because the folder is on another branch, modified or diverged. The
+session that moves it can still hold the skills it loaded before.
 
-**Reference:** none, proposal.
+**Reference:** the commit adding this file.
 
 ```diff
--git -C "$main_checkout" diff --quiet origin/main -- .claude ||
--  log "WARN: Claude Code loads skills from $main_checkout, ..."
-+[ "$(git -C "$main_checkout" branch --show-current)" != main ] ||
-+  git -C "$main_checkout" merge --ff-only -q origin/main || log "WARN: ..."
++git -C "$main_checkout" fetch -q origin main || true
++if [ "$(git -C "$main_checkout" branch --show-current)" = main ] && git -C "$main_checkout" diff --quiet HEAD; then
++  git -C "$main_checkout" merge -q --ff-only origin/main || true
++fi
 ```
 
-**Proof it can fail:** not run, because it would move his folder.
+**Proof it can fail:** the block run on a scratch clone at 1370e4811 (measured
+2026-12-22). Modified, on a topic branch or diverged, the clone stayed where it
+was and the warning printed. Clean on `main`, it moved to 64bbe486a in silence.
 
 **Similar instances:** `git worktree list` with `git config --get core.hooksPath`
 in each. The two worktrees the app made carry the absolute path. The `agent-*`
