@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type BoardSquareLayers, buildBoardSquareStyles } from './board-square-styles.utils';
+import {
+  type BoardSquareLayers,
+  buildBoardSquareStyles,
+  buildHighlightStyles,
+} from './board-square-styles.utils';
 
-const HIGHLIGHT = '#ffda79';
+const LIGHT_HIGHLIGHT = '#ffe680';
+const DARK_HIGHLIGHT = '#ffc93d';
 const DOT = 'radial-gradient(circle, rgba(17, 17, 17, 0.26) 21%, transparent 22%)';
 const RING = 'radial-gradient(circle, transparent 74%, rgba(17, 17, 17, 0.26) 75%)';
 const CHECK =
@@ -15,7 +20,8 @@ const NO_LAYERS: BoardSquareLayers = {
   targets: [],
   checkedKingSquares: [],
   markedSquares: [],
-  highlightColour: HIGHLIGHT,
+  lightHighlight: LIGHT_HIGHLIGHT,
+  darkHighlight: DARK_HIGHLIGHT,
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -32,10 +38,24 @@ describe('buildBoardSquareStyles', () => {
         selectedSquare: 'g1',
       }),
     ).toEqual({
-      e2: { backgroundColor: HIGHLIGHT },
-      e4: { backgroundColor: HIGHLIGHT },
-      g1: { backgroundColor: HIGHLIGHT },
+      e2: { backgroundColor: LIGHT_HIGHLIGHT },
+      e4: { backgroundColor: LIGHT_HIGHLIGHT },
+      g1: { backgroundColor: DARK_HIGHLIGHT },
     });
+  });
+
+  it('tells a dark square from a light one on every file and rank', () => {
+    const { a1, b1, h8, h7 } = buildBoardSquareStyles({
+      ...NO_LAYERS,
+      playedSquares: { fromSquare: 'a1', toSquare: 'b1' },
+      selectedSquare: 'h8',
+    });
+    expect([a1, b1, h8, h7]).toEqual([
+      { backgroundColor: DARK_HIGHLIGHT },
+      { backgroundColor: LIGHT_HIGHLIGHT },
+      { backgroundColor: DARK_HIGHLIGHT },
+      undefined,
+    ]);
   });
 
   it('draws a dot on a legal empty square and a ring on a legal capture', () => {
@@ -67,7 +87,18 @@ describe('buildBoardSquareStyles', () => {
       }),
     ).toEqual({
       e2: { backgroundColor: MARK },
-      e4: { backgroundColor: HIGHLIGHT, opacity: 0.5, backgroundImage: RING },
+      e4: { backgroundColor: LIGHT_HIGHLIGHT, opacity: 0.5, backgroundImage: RING },
     });
+  });
+});
+
+describe('buildHighlightStyles', () => {
+  it('paints each square in the highlight of its shade and nothing else', () => {
+    const pair = { lightHighlight: LIGHT_HIGHLIGHT, darkHighlight: DARK_HIGHLIGHT };
+    expect(buildHighlightStyles(['e2', 'e3'], pair)).toEqual({
+      e2: { backgroundColor: LIGHT_HIGHLIGHT },
+      e3: { backgroundColor: DARK_HIGHLIGHT },
+    });
+    expect(buildHighlightStyles([], pair)).toEqual({});
   });
 });

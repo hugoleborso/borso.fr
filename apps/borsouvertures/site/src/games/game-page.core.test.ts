@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { GameAnalysisProgress } from './game-analysis.types';
 import {
   type BlunderView,
-  buildStepHighlights,
   listBlunderViews,
+  listGameStepSquares,
   listGameSteps,
   selectGamePageState,
   selectGameStep,
@@ -40,11 +40,8 @@ describe('the steps of a game', () => {
   });
 
   it('marks the two squares of the last move', () => {
-    expect(buildStepHighlights(selectGameStep(steps, 1), 'gold')).toEqual({
-      e2: { backgroundColor: 'gold' },
-      e4: { backgroundColor: 'gold' },
-    });
-    expect(buildStepHighlights(null, 'gold')).toEqual({});
+    expect(listGameStepSquares(selectGameStep(steps, 1))).toEqual(['e2', 'e4']);
+    expect(listGameStepSquares(null)).toEqual([]);
   });
 });
 

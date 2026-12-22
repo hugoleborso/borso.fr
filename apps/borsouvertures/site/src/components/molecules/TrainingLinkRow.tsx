@@ -11,7 +11,7 @@ export function TrainingLinkRow({ icon, label, onOpen }: TrainingLinkRowProps) {
   return (
     <button
       type="button"
-      className="flex items-center gap-3 w-full min-h-14 border-b border-rule text-left font-bold last:border-b-0 transition-transform duration-(--motion-press) ease-spring active:scale-(--press-scale)"
+      className="flex items-center gap-3 w-full min-h-14 border-b-2 border-rule text-left font-bold last:border-b-0 transition-transform duration-(--motion-press) ease-press active:[transform:var(--transform-tap)]"
       onClick={onOpen}
     >
       <Icon name={icon} />

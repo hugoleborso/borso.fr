@@ -113,6 +113,11 @@ The free-licensed figure the reader picks to speak for the coach.
 
 Lives in: `site/src/coach/coach-character.core.ts`, drawn by `site/src/components/atoms/CoachAvatar.tsx`
 
+## Coach character setting
+
+The character the reader picked for his coach. `look` means the character of the look in use.
+Lives in: `site/src/theme/looks.utils.ts` (`StoredCoachCharacter`)
+
 ## Coach day
 
 The points, flame, level and missions of today, projected from the log.
@@ -248,6 +253,11 @@ Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
 Not to be confused with: a variation, which is the group a line belongs to. A
 line is always a leaf; a variation never is.
 
+## Look
+
+The dress the reader picks in the settings: `veillee`, `arcade`, `stickers` or `grenadine`. It changes colours, fonts, shapes, scenery and motion, never the place of an action.
+Lives in: `site/src/theme/looks.utils.ts`
+
 ## Main opening
 
 An opening a beginner meets first. It has a recognition sentence, a rating by
@@ -331,6 +341,11 @@ A piece or a pawn the opponent can legally take, when nothing defends it or
 when the taker is cheaper.
 
 Lives in: `site/src/training/reflex/reflex-position.core.ts`
+
+## Piece set
+
+The drawings of the twelve pieces. `look` follows the look, and any other value stays when the look changes.
+Lives in: `site/src/theme/piece-sets.utils.ts`
 
 ## Played game
 

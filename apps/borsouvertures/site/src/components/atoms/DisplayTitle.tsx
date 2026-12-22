@@ -1,3 +1,5 @@
+import { DISPLAY_CLASS } from './display-styles';
+
 type DisplayTitleSize = 'section' | 'screen' | 'celebration';
 
 interface DisplayTitleProps {
@@ -5,12 +7,12 @@ interface DisplayTitleProps {
   size: DisplayTitleSize;
 }
 
-const TITLE_CLASS = 'font-heading font-heavy leading-none tracking-heading text-balance';
+const TITLE_CLASS = DISPLAY_CLASS + ' leading-[1.1] text-balance';
 
 const CLASS_BY_SIZE: Record<DisplayTitleSize, string> = {
   section: TITLE_CLASS + ' text-xl',
-  screen: TITLE_CLASS + ' text-2xl',
-  celebration: TITLE_CLASS + ' text-5xl',
+  screen: TITLE_CLASS + ' text-3xl',
+  celebration: TITLE_CLASS + ' text-4xl',
 };
 
 // @FollowsBlueprint atom-lookup-variants

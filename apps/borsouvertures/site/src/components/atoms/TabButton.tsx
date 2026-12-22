@@ -10,9 +10,9 @@ interface TabButtonProps {
 }
 
 const TAB_BASE =
-  'relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 px-1 ' +
+  'relative flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5 px-1 ' +
   'text-[0.8125rem] font-semibold leading-4 whitespace-nowrap ' +
-  'transition-[color,transform] duration-(--motion-press) ease-press active:scale-(--press-scale) active:translate-y-(--press-shift)';
+  'transition-[color,transform] duration-(--motion-press) ease-press active:[transform:var(--transform-tap)]';
 
 // @FollowsBlueprint component-lookup-table
 const TAB_CLASS_BY_CURRENT: ValueByFlag<string> = {
@@ -21,8 +21,8 @@ const TAB_CLASS_BY_CURRENT: ValueByFlag<string> = {
 };
 
 const MARKER_CLASS_BY_CURRENT: ValueByFlag<string> = {
-  true: 'inline-flex px-3 py-0.5 rounded-control bg-tab-marker text-on-tab-marker animate-combo-pop',
-  false: 'inline-flex px-3 py-0.5',
+  true: 'inline-flex px-3.5 py-0.5 rounded-tab-marker border-(length:--border-meter) border-outline bg-tab-marker text-on-tab-marker shadow-tab-marker animate-combo-pop',
+  false: 'inline-flex px-3.5 py-0.5 border-(length:--border-meter) border-transparent',
 };
 
 // @FollowsBlueprint atom-plain

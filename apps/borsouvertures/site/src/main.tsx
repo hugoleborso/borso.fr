@@ -5,8 +5,10 @@ import { createRoot } from 'react-dom/client';
 import '@/i18n/i18n';
 import { OpeningTrainerPage } from '@/routes/OpeningTrainerPage';
 import '@/review/sync.setup';
+import { dressDocumentInStoredLook } from '@/state/appState';
 import './styles/tokens.css';
 
+dressDocumentInStoredLook();
 registerSW();
 
 // @FollowsBlueprint site-entrypoint

@@ -1,8 +1,8 @@
-import { defaultPieces } from 'react-chessboard';
 import type { Side } from '@/state/persistedState.utils';
 import { getBoardAppearance } from '@/theme/boardAppearance';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import { readBoardPlacement } from './board-placement.utils';
+import { drawPiece } from './boardPieces';
 
 interface MiniBoardProps {
   fen: string;
@@ -21,7 +21,7 @@ export function MiniBoard({ fen, boardStyleId, orientation = 'white' }: MiniBoar
           className="aspect-square"
           style={{ backgroundColor: placed.isDark ? theme.dark : theme.light }}
         >
-          {placed.piece === null ? null : defaultPieces[placed.piece]?.()}
+          {placed.piece === null ? null : drawPiece(placed.piece)}
         </div>
       ))}
     </div>

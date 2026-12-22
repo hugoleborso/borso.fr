@@ -8,8 +8,8 @@ import {
 import type { TrainingStepBodyProps } from './training-step-body.types';
 
 const CLASS_BY_LAYOUT: Record<ChoiceLayout, string> = {
-  grid: 'grid grid-cols-2 auto-rows-[minmax(3.5rem,auto)] gap-2',
-  list: 'grid grid-cols-1 gap-1.5',
+  grid: 'grid grid-cols-2 auto-rows-[minmax(3.5rem,auto)] gap-2.5',
+  list: 'grid grid-cols-1 gap-2.5',
 };
 
 // @FollowsBlueprint molecule-presentational

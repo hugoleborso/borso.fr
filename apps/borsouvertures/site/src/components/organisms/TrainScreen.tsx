@@ -46,7 +46,7 @@ function RatedSkillTiles() {
 export function TrainScreen() {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3 w-full max-w-xl mx-auto">
+    <div className="flex flex-col gap-3 w-full max-w-xl mx-auto pt-2">
       <DisplayTitle text={t('train.title')} size="screen" />
       <Suspense fallback={<SkillTiles ratings={NO_RATINGS} />}>
         <RatedSkillTiles />

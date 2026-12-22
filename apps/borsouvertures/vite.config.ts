@@ -35,6 +35,8 @@ export default defineConfig({
       includeAssets: [
         'favicon.svg',
         'apple-touch-icon.png',
+        'pawns/*.svg',
+        'pieces/{veillee,arcade,stickers,grenadine}/*.svg',
         'decks.json',
         'training/puzzles/*.json',
       ],
@@ -43,22 +45,31 @@ export default defineConfig({
         short_name: 'Borsouvertures',
         start_url: '/',
         display: 'standalone',
-        background_color: '#000000',
-        theme_color: '#000000',
+        background_color: '#123a30',
+        theme_color: '#123a30',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
           {
-            src: 'pwa-512x512.png',
+            src: 'pwa-maskable-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'maskable',
           },
         ],
       },
       workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         globIgnores: ['**/stockfish/**'],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/pieces/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'pieces',
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/stockfish/'),
             handler: 'CacheFirst',

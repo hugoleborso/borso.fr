@@ -1,0 +1,117 @@
+import type { ComponentType, ReactNode } from 'react';
+import { DISPLAY_CLASS, SHEET_SCOPE_CLASS } from '@/components/atoms/display-styles';
+import { EmptySlot } from '@/components/atoms/EmptySlot';
+import { SceneArcade } from '@/components/atoms/SceneArcade';
+import { SceneGrenadine } from '@/components/atoms/SceneGrenadine';
+import { SceneStickers } from '@/components/atoms/SceneStickers';
+import { SceneVeillee } from '@/components/atoms/SceneVeillee';
+import { useLook } from '@/theme/look.hook';
+import type { LookId } from '@/theme/looks.utils';
+import { type MessageLength, selectMessageLength } from './message-length.core';
+
+interface CoachSceneProps {
+  coach: ReactNode;
+  message: string;
+  action: ReactNode;
+  points: number;
+  children: ReactNode;
+}
+
+interface ScenePointsProps {
+  points: number;
+}
+
+interface SceneLook {
+  Scene: ComponentType;
+  Points: ComponentType<ScenePointsProps>;
+  coach: string;
+  bubble: string;
+}
+
+const FIGURE_CLASS =
+  DISPLAY_CLASS +
+  ' absolute left-2.5 bottom-20 text-giant tabular-nums text-sheet origin-bottom-left animate-goal-number';
+
+function PointsFigure({ points }: ScenePointsProps) {
+  return (
+    <span aria-hidden="true" className={FIGURE_CLASS}>
+      {points}
+    </span>
+  );
+}
+
+const BUBBLE_CLASS =
+  'absolute z-1 flex flex-col items-start font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ';
+
+const FILLED_BUBBLE_CLASS =
+  BUBBLE_CLASS + 'bg-bubble border-(length:--border-card) border-outline shadow-bubble ';
+
+const TAILED_BUBBLE_CLASS =
+  FILLED_BUBBLE_CLASS +
+  'right-4 w-44 px-4 pt-3 pb-3.5 rounded-card before:absolute before:-left-2 before:bottom-7 ' +
+  'before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble ';
+
+const MESSAGE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
+  short: 'text-lg text-balance',
+  long: 'text-base text-pretty',
+};
+
+const LOOK_BY_ID: Record<LookId, SceneLook> = {
+  veillee: {
+    Scene: SceneVeillee,
+    Points: EmptySlot,
+    coach: 'absolute left-5 bottom-5.5 w-41.5',
+    bubble: TAILED_BUBBLE_CLASS + 'bottom-34',
+  },
+  arcade: {
+    Scene: SceneArcade,
+    Points: EmptySlot,
+    coach: 'absolute left-1 bottom-4 w-45.5',
+    bubble: TAILED_BUBBLE_CLASS + 'bottom-22',
+  },
+  stickers: {
+    Scene: SceneStickers,
+    Points: EmptySlot,
+    coach: 'absolute left-4.5 bottom-1 w-44.5',
+    bubble:
+      FILLED_BUBBLE_CLASS + 'right-5 bottom-17 w-40 px-3.5 py-3 rounded-3xl rounded-bl-md rotate-3',
+  },
+  grenadine: {
+    Scene: SceneGrenadine,
+    Points: PointsFigure,
+    coach: 'absolute -right-2 -bottom-4.5 w-51.5',
+    bubble: BUBBLE_CLASS + 'left-4.5 top-[calc(env(safe-area-inset-top)+3.5rem)] w-68',
+  },
+};
+
+const SHEET_CLASS =
+  SHEET_SCOPE_CLASS +
+  ' relative flex flex-col gap-4 px-4 pt-4 pb-3 -mt-(--ground-lift) rounded-t-ground';
+
+// @FollowsBlueprint molecule-presentational
+export function CoachScene({ coach, message, action, points, children }: CoachSceneProps) {
+  const { lookId } = useLook();
+  const { Scene, Points, coach: coachClass, bubble } = LOOK_BY_ID[lookId];
+  return (
+    <div className="flex flex-col overflow-x-clip min-h-[calc(100svh-var(--spacing-tab-bar)-env(safe-area-inset-bottom))] -mx-4 -mb-6 -mt-[calc(3rem+env(safe-area-inset-top))] roomy:-mx-6">
+      <div className="relative flex flex-1 flex-col min-h-72">
+        <div className="absolute inset-0 overflow-hidden">
+          <Scene />
+        </div>
+        <div className="relative flex-1 w-full max-w-xl mx-auto">
+          <Points points={points} />
+          <div key={message} className={bubble}>
+            <p className={MESSAGE_CLASS_BY_LENGTH[selectMessageLength(message)]}>{message}</p>
+            {action}
+          </div>
+          <div className={coachClass}>
+            <div className="origin-bottom animate-coach-in">{coach}</div>
+          </div>
+        </div>
+      </div>
+      <div className={SHEET_CLASS}>
+        <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">{children}</div>
+      </div>
+    </div>
+  );
+}

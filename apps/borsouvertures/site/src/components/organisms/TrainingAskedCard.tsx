@@ -1,6 +1,10 @@
+import type { ReviewOutcome } from '@domain/review-event.core';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCoachCharacterId } from '@/coach/coach-character.hook';
+import type { CoachMood } from '@/coach/coach-wording.core';
 import { BoardView } from '@/components/atoms/BoardView';
+import { CoachAvatar } from '@/components/atoms/CoachAvatar';
 import { ShardBurst } from '@/components/atoms/ShardBurst';
 import { TrainingPointsBurst } from '@/components/atoms/TrainingPointsBurst';
 import { TrainingPoster } from '@/components/atoms/TrainingPoster';
@@ -52,10 +56,15 @@ const NAMED_SQUARE_STYLE: CSSProperties = {
   boxShadow: 'inset 0 0 0 4px var(--color-accent)',
 };
 
+const MOOD_BY_OUTCOME: Record<ReviewOutcome, CoachMood> = {
+  recalled: 'happy',
+  missed: 'worried',
+};
+
 const SHARD_REACH_SHARE = 0.5;
 
 const BOARD_CLASS_BY_SHAKEN: ValueByFlag<string> = {
-  true: 'flex flex-col animate-soft-shake',
+  true: 'flex flex-col animate-shake',
   false: 'flex flex-col',
 };
 
@@ -70,6 +79,7 @@ interface TrainingAskedCardProps {
 export function TrainingAskedCard({ card, snapshot, readText, onLeave }: TrainingAskedCardProps) {
   const { t } = useTranslation();
   const { boardStyle, isMoveSoundOn } = useAppState();
+  const characterId = useCoachCharacterId();
   const boardWidth = useBoardWidth();
   const step = selectAskedStep(snapshot);
   if (step === null) return null;
@@ -78,6 +88,15 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
   const { stepOutcome } = snapshot;
   const verdictOutcome = selectShownVerdict(snapshot);
   const isBurstDue = isPointsBurstShown(snapshot);
+  const isFlightDue = isBurstDue && verdictOutcome === null;
+  const celebration = isBurstDue ? (
+    <ShardBurst
+      count={selectShardCount(snapshot.combo)}
+      reachPixels={boardWidth * SHARD_REACH_SHARE}
+    />
+  ) : null;
+  const coach = <CoachAvatar characterId={characterId} mood="calm" />;
+  const isPromptSpoken = step.kind !== 'choice' && board !== null;
   const cardKey = String(snapshot.askNumber);
   const face = selectSkillFace(card.skill);
   const StepBody = STEP_BODY_BY_KIND[step.kind];
@@ -95,7 +114,13 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
       <div key={`board-${cardKey}`} ref={slideCard} className="relative flex flex-col">
         <div className={BOARD_CLASS_BY_SHAKEN[`${isBoardShaken(snapshot)}`]}>
           {board === null ? (
-            <TrainingPoster text={promptText} size={boardWidth} fieldClass={face.fieldClass} />
+            <TrainingPoster
+              coach={coach}
+              text={promptText}
+              size={boardWidth}
+              fieldClass={face.fieldClass}
+              celebration={celebration}
+            />
           ) : (
             <BoardView
               orientation={board.orientation}
@@ -110,23 +135,19 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
               evaluationBar={null}
               isMoveSoundOn={isMoveSoundOn}
               arePiecesHidden={board.arePiecesHidden}
+              celebration={celebration}
               onSquareTap={trainingMachine.tapSquare}
             />
           )}
         </div>
-        {isBurstDue ? (
-          <>
-            <ShardBurst
-              count={selectShardCount(snapshot.combo)}
-              reachPixels={boardWidth * SHARD_REACH_SHARE}
-            />
-            <TrainingPointsBurst label={t('training.gain', { points: snapshot.gainedPoints })} />
-          </>
+        {isFlightDue ? (
+          <TrainingPointsBurst label={t('training.gain', { points: snapshot.gainedPoints })} />
         ) : null}
       </div>
       <div className="flex flex-col gap-2 w-full">
         <div key={`body-${cardKey}`} ref={slideCard} className="flex flex-col gap-2">
           <TrainingPromptRow
+            coach={isPromptSpoken ? coach : null}
             prompt={selectPromptBelowBoard(card, promptText)}
             isAnswered={stepOutcome !== null}
             onShowAnswer={trainingMachine.showAnswer}
@@ -141,6 +162,8 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
         </div>
         {verdictOutcome === null ? null : (
           <TrainingVerdict
+            coach={<CoachAvatar characterId={characterId} mood={MOOD_BY_OUTCOME[verdictOutcome]} />}
+            isBesideBoardOnly={step.kind !== 'choice'}
             outcome={verdictOutcome}
             gainedPoints={snapshot.gainedPoints}
             answer={selectAnswerText(card, step, readText)}

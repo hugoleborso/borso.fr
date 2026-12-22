@@ -11,6 +11,7 @@ import {
   selectImportShare,
 } from '@/games/game-import-view.core';
 import type { GameSite } from '@/games/played-game.types';
+import { FIELD_CLASS } from '@/components/atoms/field-styles';
 import {
   IMPORT_ACTION_KEY_BY_ACTION,
   IMPORT_MESSAGE_KEY_BY_MESSAGE,
@@ -75,7 +76,7 @@ export function GameImportForm({
         <label className="flex flex-col gap-1 font-bold">
           {t('games.import.name', { site: siteName })}
           <input
-            className="min-h-12 w-full px-3 py-2 rounded-control border-(length:--border-choice) border-choice-edge bg-field text-base text-ink font-normal disabled:opacity-60"
+            className={FIELD_CLASS}
             type="text"
             autoComplete="off"
             autoCapitalize="none"

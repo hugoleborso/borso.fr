@@ -1,7 +1,7 @@
 import { formatLocalizedMove } from './openings/localized-notation.utils';
 import type { ReviewOutcome } from '@domain/review-event.core';
 import type { BoardMover } from '@/components/atoms/board-gesture.utils';
-import type { BoardMark } from '@/components/atoms/board-mark.utils';
+import { type BoardMark, PLAYED_SQUARE } from '@/components/atoms/board-mark.utils';
 import { uciToSquare } from '@/openings/uciSquare.utils';
 import type { Side } from '@/state/persistedState.utils';
 import type { LocalizedText, TextRef, TrainingCard, TrainingStep } from './training-card.types';
@@ -34,10 +34,12 @@ const GOOD_SHARE = 0.6;
 const PERCENT = 100;
 const METER_BEAD_COUNT = 10;
 
+export type MeterBeadTone = 'filled' | 'last' | 'empty';
+
 export interface MeterBead {
   id: string;
   order: number;
-  isFilled: boolean;
+  tone: MeterBeadTone;
 }
 
 export function selectLocalizedText(text: LocalizedText, language: string): string {
@@ -129,7 +131,7 @@ export function selectTrainingMark(snapshot: TrainingSnapshot): BoardMark | null
       square: snapshot.wrongSquare ?? snapshot.foundSquares.at(-1) ?? null,
     };
   }
-  if (snapshot.stepOutcome === 'recalled') return { tone: 'recalled', square: null };
+  if (snapshot.stepOutcome === 'recalled') return { tone: 'recalled', square: PLAYED_SQUARE };
   return snapshot.answerMoveUci === null
     ? null
     : { tone: 'missed', square: uciToSquare(snapshot.answerMoveUci) };
@@ -204,9 +206,15 @@ export function selectPromptBelowBoard(card: TrainingCard, prompt: string): stri
 }
 
 export function listMeterBeads(percent: number): MeterBead[] {
+  const filledCount = Math.floor((percent * METER_BEAD_COUNT) / PERCENT);
   return Array.from({ length: METER_BEAD_COUNT }, (_, order) => ({
     id: `bead-${String(order)}`,
     order,
-    isFilled: ((order + 1) * PERCENT) / METER_BEAD_COUNT <= percent,
+    tone: selectBeadTone(order, filledCount),
   }));
+}
+
+function selectBeadTone(order: number, filledCount: number): MeterBeadTone {
+  if (order + 1 === filledCount) return 'last';
+  return order < filledCount ? 'filled' : 'empty';
 }

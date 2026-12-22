@@ -2,6 +2,7 @@ import { use, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Arrow } from 'react-chessboard';
 import { ActionBar } from '@/components/atoms/ActionBar';
+import { buildHighlightStyles } from '@/components/atoms/board-square-styles.utils';
 import { BoardView } from '@/components/atoms/BoardView';
 import { Button } from '@/components/atoms/Button';
 import { DisplayTitle } from '@/components/atoms/DisplayTitle';
@@ -22,10 +23,10 @@ import { selectRecalledCardIds } from '@/games/game-list.core';
 import { showPageFromTheTop } from '@/games/game-list-place.store';
 import {
   type BlunderView,
-  buildStepHighlights,
   type GamePageState,
   type GameStep,
   listBlunderViews,
+  listGameStepSquares,
   listGameSteps,
   selectGamePageState,
   selectGameStep,
@@ -187,7 +188,7 @@ function ShownGame({ game }: { game: PlayedGame }) {
         onMove={isBoardMoveAccepted}
         mover="none"
         arrows={listBlunderArrows(shownBlunder)}
-        highlightSquares={buildStepHighlights(step, theme.highlight)}
+        highlightSquares={buildHighlightStyles(listGameStepSquares(step), theme)}
         boardStyleId={boardStyle}
         boardWidth={boardWidth}
         mark={null}

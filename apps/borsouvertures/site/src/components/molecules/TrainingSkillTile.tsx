@@ -14,15 +14,15 @@ export function TrainingSkillTile({ face, name, rating, order, onOpen }: Trainin
   return (
     <button
       type="button"
-      className="rounded-control border-(length:--border-skill-tile) border-skill-tile-edge shadow-skill-tile active:shadow-button-pressed overflow-hidden text-left animate-tile-in transition-transform duration-(--motion-press) ease-spring active:scale-(--press-scale) active:translate-y-(--press-shift)"
+      className="relative rounded-tile border-(length:--border-card) border-outline shadow-tile overflow-hidden text-left animate-tile-in transition-transform duration-(--motion-press) ease-press active:[transform:var(--transform-tap)]"
       style={{ animationDelay: `calc(var(--motion-stagger) / 2 * ${String(order)})` }}
       onClick={onOpen}
     >
       <span className={face.fieldClass}>
-        <span className="flex flex-col justify-between h-36 p-3 roomy:h-40 roomy:p-4">
-          <Icon name={face.icon} size="large" />
+        <span className="flex flex-col justify-between h-34 p-2.5 roomy:h-40 roomy:p-4">
+          <Icon name={face.icon} size="tile" />
           <span className="flex flex-col">
-            <span className="text-sm font-heading font-heavy leading-tight roomy:text-base">
+            <span className="text-tile-name font-heading font-heavy leading-tight [font-stretch:var(--stretch-heading)]">
               {name}
             </span>
             {rating === undefined ? null : (

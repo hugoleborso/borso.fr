@@ -1,3 +1,4 @@
+import { DisplayTitle } from './DisplayTitle';
 import { ACTIVE_BUTTON_CLASS } from './buttonStyles';
 
 interface ErrorPanelProps {
@@ -10,8 +11,10 @@ interface ErrorPanelProps {
 // @FollowsBlueprint atom-plain
 export function ErrorPanel({ title, message, reloadLabel, onReload }: ErrorPanelProps) {
   return (
-    <div className="pt-3 border-t-2 border-ink" role="alert">
-      <h2 className="mb-3 text-xl font-bold">{title}</h2>
+    <div className="pt-3" role="alert">
+      <div className="mb-3">
+        <DisplayTitle text={title} size="section" />
+      </div>
       <p className="my-4">{message}</p>
       <button type="button" className={ACTIVE_BUTTON_CLASS} onClick={onReload}>
         {reloadLabel}

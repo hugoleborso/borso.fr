@@ -69,12 +69,8 @@ export function selectPositionFen(steps: readonly GameStep[], position: number):
   return selectGameStep(steps, position)?.fen ?? STARTING_FEN;
 }
 
-export function buildStepHighlights(
-  step: GameStep | null,
-  backgroundColor: string,
-): Record<string, { backgroundColor: string }> {
-  if (step === null) return {};
-  return { [step.fromSquare]: { backgroundColor }, [step.toSquare]: { backgroundColor } };
+export function listGameStepSquares(step: GameStep | null): string[] {
+  return step === null ? [] : [step.fromSquare, step.toSquare];
 }
 
 function decideStanding(

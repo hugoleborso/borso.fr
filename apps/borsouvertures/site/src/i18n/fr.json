@@ -1023,5 +1023,78 @@
         }
       }
     }
+  },
+  "looks": {
+    "look": "Style",
+    "credits": {
+      "section": "Dessins",
+      "puzzles": {
+        "name": "Problèmes Lichess",
+        "licence": "CC0 1.0, domaine public",
+        "description": "Les problèmes et leur classement viennent de la base ouverte de Lichess.",
+        "link": "database.lichess.org"
+      },
+      "tournament": {
+        "name": "Pièces MPchess",
+        "licence": "GPL 3.0 ou ultérieure",
+        "description": "Les pièces Tournoi et celles du style La Veillée sont dessinées par Maxime Chupin. Les couleurs des secondes ont été changées.",
+        "link": "github.com/chupinmaxime"
+      },
+      "classic": {
+        "name": "Pièces classiques",
+        "licence": "GPL 2.0 ou ultérieure",
+        "description": "Les pièces Classique sont dessinées par Colin M.L. Burnett.",
+        "link": "commons.wikimedia.org"
+      },
+      "engraved": {
+        "name": "Pièces Merida",
+        "licence": "GPL 2.0 ou ultérieure",
+        "description": "Les pièces Gravure sont dessinées par Armando Hernandez Marroquin.",
+        "link": "github.com/lichess-org/lila"
+      },
+      "papercut": {
+        "name": "Pièces Papercut",
+        "licence": "CC BY 4.0",
+        "description": "Les pièces du style Autocollants et les pièces Papier sont dessinées par Nikolay Anzarov. Les couleurs des premières ont été changées.",
+        "link": "nikoichu.itch.io"
+      },
+      "font-awesome": {
+        "name": "Font Awesome Free",
+        "licence": "CC BY 4.0",
+        "description": "Les pièces du style Grenadine et le pion de l'onglet Coach viennent de Font Awesome Free. Leurs couleurs ont été changées.",
+        "link": "fontawesome.com"
+      }
+    },
+    "coach": "Ton coach",
+    "board": "Du style",
+    "board-lake": "Lac",
+    "pieces": "Pièces",
+    "piece-set": {
+      "look": "Du style",
+      "tournament": "Tournoi",
+      "classic": "Classique",
+      "engraved": "Gravure",
+      "toy": "Jouets",
+      "paper": "Papier"
+    },
+    "combo": "Combo",
+    "flame-days_one": "{{count}} jour de flamme",
+    "flame-days_other": "{{count}} jours de flamme",
+    "name": {
+      "arcade": "Arcade",
+      "stickers": "Autocollants",
+      "veillee": "La Veillée",
+      "grenadine": "Grenadine"
+    },
+    "idea": {
+      "arcade": "Une borne de jeu, le soir.",
+      "stickers": "Tout se colle et se décolle.",
+      "veillee": "Une boîte de jeu en bois, au coin du feu.",
+      "grenadine": "Tes points remplissent le verre."
+    },
+    "schemes": {
+      "dark": "Toujours sombre.",
+      "light-and-dark": "Clair ou sombre, comme ton téléphone."
+    }
   }
 }

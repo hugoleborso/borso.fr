@@ -1,16 +1,20 @@
+import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCoachCharacterId } from '@/coach/coach-character.hook';
 import { useCoachDay } from '@/coach/coach-day.hook';
-import { buildSkillScreen, selectStartScreen } from '@/coach/coach-start.core';
+import {
+  buildSkillScreen,
+  type GamesLink,
+  selectGamesLink,
+  selectStartScreen,
+} from '@/coach/coach-start.core';
 import { openCoachDay } from '@/coach/replayed-games.setup';
-import { ActionBar } from '@/components/atoms/ActionBar';
-import { BuildStep } from '@/components/atoms/BuildStep';
 import { Button } from '@/components/atoms/Button';
-import { Card } from '@/components/atoms/Card';
-import { DisplayTitle } from '@/components/atoms/DisplayTitle';
+import { CoachAvatar } from '@/components/atoms/CoachAvatar';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { CoachFigures } from '@/components/molecules/CoachFigures';
-import { CoachHero } from '@/components/molecules/CoachHero';
+import { CoachScene } from '@/components/molecules/CoachScene';
+import { MissionList } from '@/components/molecules/MissionList';
 import { MissionRow } from '@/components/molecules/MissionRow';
 import { ProgressNotKeptBanner } from '@/components/molecules/ProgressNotKeptBanner';
 import type { ComponentByFlag } from '@/lib/componentTable.types';
@@ -23,14 +27,20 @@ function openGames(): void {
   openScreen({ kind: 'games' });
 }
 
-function AddGames() {
+function SeeGames() {
   const { t } = useTranslation();
-  return <Button label={t('coach.home.add-games')} onActivate={openGames} />;
+  return <Button label={t('coach.home.see-games')} variant="quiet" onActivate={openGames} />;
 }
 
-const ADD_GAMES_BY_HAVING_GAMES: ComponentByFlag<Record<string, never>> = {
-  true: EmptySlot,
-  false: AddGames,
+function AddGames() {
+  const { t } = useTranslation();
+  return <Button label={t('coach.home.add-games')} variant="quiet" onActivate={openGames} />;
+}
+
+const GAMES_LINK_BY_KIND: Record<GamesLink, ComponentType> = {
+  see: SeeGames,
+  add: AddGames,
+  none: EmptySlot,
 };
 
 const BANNER_BY_PROGRESS_KEPT: ComponentByFlag<Record<string, never>> = {
@@ -48,43 +58,41 @@ export function CoachScreen() {
     void openCoachDay();
   });
   const Banner = BANNER_BY_PROGRESS_KEPT[`${isProgressKept}`];
-  const AddGamesSlot = ADD_GAMES_BY_HAVING_GAMES[`${hasGames}`];
+  const GamesLinkSlot = GAMES_LINK_BY_KIND[selectGamesLink(advice.action, hasGames)];
   const { goal, missions } = progress;
   return (
-    <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">
+    <CoachScene
+      coach={
+        <CoachAvatar
+          characterId={characterId}
+          mood={advice.mood}
+          goalPercent={selectGoalPercent(goal.points, goal.goal)}
+        />
+      }
+      message={t(advice.textKey, advice.values)}
+      action={<GamesLinkSlot />}
+      points={goal.points}
+    >
       <Banner />
-      <CoachHero
-        characterId={characterId}
-        advice={advice}
-        goalPercent={selectGoalPercent(goal.points, goal.goal)}
-        onOpenGames={openGames}
-      />
       <CoachFigures progress={progress} />
-      <section className="flex flex-col gap-2">
-        <DisplayTitle text={t('coach.home.missions')} size="section" />
-        <Card>
-          <ul className="flex flex-col">
-            {missions.map((mission, order) => (
-              <li key={mission.skill} className="border-b border-rule last:border-b-0">
-                <BuildStep order={order}>
-                  <MissionRow
-                    mission={mission}
-                    onOpen={(skill) => openScreen(buildSkillScreen(skill))}
-                  />
-                </BuildStep>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </section>
-      <AddGamesSlot />
-      <ActionBar>
+      <MissionList title={t('coach.home.missions')}>
+        {missions.map((mission, order) => (
+          <MissionRow
+            key={mission.skill}
+            mission={mission}
+            order={order}
+            onOpen={(skill) => openScreen(buildSkillScreen(skill))}
+          />
+        ))}
+      </MissionList>
+      <div className="grid">
         <Button
           label={t('coach.home.start')}
           variant="primary"
+          size="large"
           onActivate={() => openScreen(selectStartScreen(advice.action, missions))}
         />
-      </ActionBar>
-    </div>
+      </div>
+    </CoachScene>
   );
 }

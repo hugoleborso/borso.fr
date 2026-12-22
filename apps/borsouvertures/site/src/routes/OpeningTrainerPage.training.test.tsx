@@ -165,7 +165,7 @@ describe('training a skill, one visit from the first load', () => {
     await pressButton('Next');
     expect(await screen.findByText('Perfect!')).toBeTruthy();
     expect(screen.getByText('5/100 points')).toBeTruthy();
-    expect(screen.queryByRole('img', { name: /^Braise/ })).toBeNull();
+    expect(screen.getByRole('img', { name: /^Braise/ })).toBeTruthy();
     await pressButton('Again');
     expect(await screen.findByText('Tap e4')).toBeTruthy();
     await pressButton('Leave the session');

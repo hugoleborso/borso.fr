@@ -1023,5 +1023,78 @@
         }
       }
     }
+  },
+  "looks": {
+    "look": "Look",
+    "credits": {
+      "section": "Artwork",
+      "puzzles": {
+        "name": "Lichess puzzles",
+        "licence": "CC0 1.0, public domain",
+        "description": "The problems and their ratings come from the open puzzle database of Lichess.",
+        "link": "database.lichess.org"
+      },
+      "tournament": {
+        "name": "MPchess chess pieces",
+        "licence": "GPL 3.0 or later",
+        "description": "The Tournament pieces and those of the La Veillée look are drawn by Maxime Chupin. The colours of the second ones were changed.",
+        "link": "github.com/chupinmaxime"
+      },
+      "classic": {
+        "name": "Classic chess pieces",
+        "licence": "GPL 2.0 or later",
+        "description": "The Classic pieces are drawn by Colin M.L. Burnett.",
+        "link": "commons.wikimedia.org"
+      },
+      "engraved": {
+        "name": "Merida chess pieces",
+        "licence": "GPL 2.0 or later",
+        "description": "The Engraved pieces are drawn by Armando Hernandez Marroquin.",
+        "link": "github.com/lichess-org/lila"
+      },
+      "papercut": {
+        "name": "Papercut chess pieces",
+        "licence": "CC BY 4.0",
+        "description": "The pieces of the Stickers look and the Paper pieces are drawn by Nikolay Anzarov. The colours of the first ones were changed.",
+        "link": "nikoichu.itch.io"
+      },
+      "font-awesome": {
+        "name": "Font Awesome Free",
+        "licence": "CC BY 4.0",
+        "description": "The pieces of the Grenadine look and the pawn of the Coach tab come from Font Awesome Free. Their colours were changed.",
+        "link": "fontawesome.com"
+      }
+    },
+    "coach": "Your coach",
+    "board": "From the look",
+    "board-lake": "Lake",
+    "pieces": "Pieces",
+    "piece-set": {
+      "look": "From the look",
+      "tournament": "Tournament",
+      "classic": "Classic",
+      "engraved": "Engraved",
+      "toy": "Toy box",
+      "paper": "Paper"
+    },
+    "combo": "Combo",
+    "flame-days_one": "{{count}} day of flame",
+    "flame-days_other": "{{count}} days of flame",
+    "name": {
+      "arcade": "Arcade",
+      "stickers": "Stickers",
+      "veillee": "Campfire",
+      "grenadine": "Grenadine"
+    },
+    "idea": {
+      "arcade": "An arcade cabinet at night.",
+      "stickers": "Everything sticks and peels.",
+      "veillee": "A wooden game box by the fire.",
+      "grenadine": "Your points fill the glass."
+    },
+    "schemes": {
+      "dark": "Always dark.",
+      "light-and-dark": "Light or dark, like your phone."
+    }
   }
 }

@@ -1,8 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
+import type { CoachCharacterId } from '@/coach/coach-character.core';
 import type { GameSite } from '@/games/played-game.types';
 import type { OpponentStrengthId } from '@/opponent/opponent-strength.core';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
+import type { PieceSetId } from '@/theme/piece-sets.utils';
+import { dressDocument } from '@/theme/look-document.setup';
+import { type LookId, selectStoredCoachCharacter } from '@/theme/looks.utils';
 import {
   parsePersistedState,
   type PersistedState,
@@ -80,4 +84,22 @@ export function setPlayerName(site: GameSite, playerName: string): void {
 
 export function readPlayerNames(): Readonly<Record<GameSite, string>> {
   return store.state.playerNames;
+}
+
+export function setPieceSet(pieceSet: PieceSetId): void {
+  update({ pieceSet });
+  dressDocument(store.state);
+}
+
+export function setLook(lookId: LookId): void {
+  update({ lookId });
+  dressDocument(store.state);
+}
+
+export function setCoachCharacter(chosen: CoachCharacterId): void {
+  update({ coachCharacter: selectStoredCoachCharacter(chosen, store.state.lookId) });
+}
+
+export function dressDocumentInStoredLook(): void {
+  dressDocument(store.state);
 }

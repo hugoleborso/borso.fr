@@ -55,9 +55,29 @@ describe('TopBar', () => {
   it('lets the user change the board style', async () => {
     renderWithSession(<TopBar />);
     await openSettings();
-    const select = screen.getByRole('combobox', { name: 'Board style:' });
-    await userEvent.selectOptions(select, 'nord');
-    expect(select).toHaveProperty('value', 'nord');
+    const nord = screen.getByRole('radio', { name: 'Nord Blue' });
+    await userEvent.click(nord);
+    expect(nord).toHaveProperty('checked', true);
+  });
+
+  it('lets the user change the pieces, whatever the board', async () => {
+    renderWithSession(<TopBar />);
+    await openSettings();
+    await userEvent.click(screen.getByRole('radio', { name: 'Toy box' }));
+    expect(screen.getByRole('radio', { name: 'Toy box' })).toHaveProperty('checked', true);
+    expect(document.documentElement.style.getPropertyValue('--piece-wK')).toBe(
+      "url('/pieces/toy/wK.svg')",
+    );
+  });
+
+  it('lets the user change the look and the coach', async () => {
+    renderWithSession(<TopBar />);
+    await openSettings();
+    await userEvent.click(screen.getByRole('radio', { name: 'Arcade' }));
+    expect(document.documentElement.dataset.look).toBe('arcade');
+    expect(screen.getByRole('radio', { name: 'Bagarre' })).toHaveProperty('checked', true);
+    await userEvent.click(screen.getByRole('radio', { name: 'Braise' }));
+    expect(screen.getByRole('radio', { name: 'Braise' })).toHaveProperty('checked', true);
   });
 
   it('opens Credits', async () => {

@@ -1,6 +1,9 @@
-import { type CoachCharacterId, DEFAULT_COACH_CHARACTER_ID } from './coach-character.core';
+import { useAppState } from '@/state/appState';
+import { selectCoachCharacterId } from '@/theme/looks.utils';
+import type { CoachCharacterId } from './coach-character.core';
 
 // @FollowsBlueprint hook-external-store
 export function useCoachCharacterId(): CoachCharacterId {
-  return DEFAULT_COACH_CHARACTER_ID;
+  const { coachCharacter, lookId } = useAppState();
+  return selectCoachCharacterId(coachCharacter, lookId);
 }

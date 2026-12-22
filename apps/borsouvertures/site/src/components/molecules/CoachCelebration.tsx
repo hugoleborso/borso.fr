@@ -18,15 +18,12 @@ interface CoachCelebrationProps {
 export function CoachCelebration({ celebration, characterId }: CoachCelebrationProps) {
   const { t } = useTranslation();
   return (
-    <div
-      role="status"
-      className="flex w-full flex-col items-center gap-4 overflow-clip py-16 text-center"
-    >
-      <div className="relative w-32 sm:w-40">
+    <div role="status" className="flex w-full flex-col items-center gap-3 text-center">
+      <div className="relative w-36">
         <CelebrationBurst kind={BURST_BY_CELEBRATION[celebration.kind]} />
         <CoachAvatar characterId={characterId} mood="proud" />
       </div>
-      <p className="text-2xl font-bold text-balance text-ink motion-safe:animate-coach-enter-calm">
+      <p className="text-lg font-bold leading-tight text-balance motion-safe:animate-coach-enter-calm">
         {t(TITLE_KEY_BY_CELEBRATION[celebration.kind], readCelebrationValues(celebration))}
       </p>
     </div>

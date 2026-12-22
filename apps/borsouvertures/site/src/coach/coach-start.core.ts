@@ -3,6 +3,8 @@ import type { Skill } from '@/training/training-card.types';
 import type { CoachAction } from './coach-advice.core';
 import { findNextMission, type Mission } from './mission.core';
 
+export type GamesLink = 'see' | 'add' | 'none';
+
 export function buildSkillScreen(skill: Skill): AppScreen {
   return { kind: 'training-session', skill, gameId: null };
 }
@@ -13,4 +15,9 @@ export function selectStartScreen(action: CoachAction, missions: readonly Missio
   const nextMission = findNextMission(missions);
   if (nextMission !== null) return buildSkillScreen(nextMission.skill);
   return action.kind === 'games' ? { kind: 'games' } : { kind: 'train' };
+}
+
+export function selectGamesLink(action: CoachAction, hasGames: boolean): GamesLink {
+  if (action.kind === 'games') return 'see';
+  return hasGames ? 'none' : 'add';
 }

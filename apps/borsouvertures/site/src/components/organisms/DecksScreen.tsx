@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Card } from '@/components/atoms/Card';
 import { Panel } from '@/components/atoms/Panel';
 import { DeckRow } from '@/components/molecules/DeckRow';
 import { NewCardsPerDaySelect } from '@/components/molecules/NewCardsPerDaySelect';
@@ -25,7 +26,7 @@ export function DecksScreen({ decks }: AppScreenProps) {
     <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">
       <DeckDailyReview progress={progress} />
       <Panel title={t('decks.title')}>
-        <div className="flex flex-col">
+        <Card>
           {decks.map((deck, index) => {
             const deckProgress = progress.deckProgress[index];
             const retention = statistics.recentRetention[index];
@@ -41,7 +42,7 @@ export function DecksScreen({ decks }: AppScreenProps) {
               />
             );
           })}
-        </div>
+        </Card>
         <NewCardsPerDaySelect newCardsPerDay={newCardsPerDay} />
       </Panel>
     </div>

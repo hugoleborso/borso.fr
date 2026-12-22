@@ -1,7 +1,7 @@
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Arrow } from 'react-chessboard';
-import { Chessboard, defaultArrowOptions, defaultPieces } from 'react-chessboard';
+import { Chessboard, defaultArrowOptions } from 'react-chessboard';
 import type { ValueByFlag } from '@/lib/componentTable.types';
 import { playMoveSound } from '@/lib/move-sound.setup';
 import { landPiece } from '@/lib/motion.setup';
@@ -31,10 +31,11 @@ import {
   selectRightReleaseState,
   selectTapStep,
 } from './board-interaction.utils';
-import { type BoardMark, type BoardMarkTone, placeBoardMark } from './board-mark.utils';
+import { type BoardMark, placeBoardMark, selectMarkSquare } from './board-mark.utils';
 import { findPlayedSquares, listCheckedKingSquares } from './board-moves.utils';
 import { buildBoardSquareStyles } from './board-square-styles.utils';
-import { buildNamedPieces } from './boardPieces';
+import { BoardMarkDisc } from './BoardMarkDisc';
+import { buildNamedPieces, drawPiece } from './boardPieces';
 import { EvaluationBar } from './EvaluationBar';
 
 const BOARD_BORDER_RADIUS = '0';
@@ -47,7 +48,7 @@ const SECONDARY_MOUSE_BUTTON = 2;
 type IsMoveAccepted = (uci: string) => boolean;
 
 const BOARD_CLASS =
-  'relative flex justify-center self-center shrink-0 -mx-4 select-none ' +
+  'relative flex justify-center self-center shrink-0 -mx-4 select-none shadow-board ' +
   '[-webkit-touch-callout:none] roomy:mx-0 [--board-drag-lift:scale(1.15)] ' +
   'pointer-coarse:[--board-drag-lift:translateY(-45%)_scale(1.6)]';
 
@@ -57,26 +58,6 @@ const STILL_PIECES_CLASS_BY_MOVABLE_SIDE = {
   black: `${BOARD_CLASS} [&_[data-piece^=w]]:touch-manipulation!`,
   none: `${BOARD_CLASS} [&_[data-piece]]:touch-manipulation!`,
 } as const satisfies Record<MovableSide, string>;
-
-const MARK_CLASS =
-  'pointer-events-none absolute z-10 rounded-full outline-2 outline-page ' +
-  'motion-safe:animate-board-mark-in';
-
-const MARK_LOOK_BY_TONE = {
-  recalled: {
-    discClass: `${MARK_CLASS} bg-recalled text-on-recalled`,
-    glyphPath: 'M5.5 12.5l4.5 4.5 8.5-9.5',
-    labelKey: 'board.mark.recalled',
-  },
-  missed: {
-    discClass: `${MARK_CLASS} bg-missed text-on-missed`,
-    glyphPath: 'M7 7l10 10M17 7L7 17',
-    labelKey: 'board.mark.missed',
-  },
-} as const satisfies Record<
-  BoardMarkTone,
-  { discClass: string; glyphPath: string; labelKey: string }
->;
 
 const PIECES_CLASS_BY_HIDDEN: ValueByFlag<string> = {
   true: 'relative shrink-0 [&_[data-piece]]:invisible',
@@ -89,6 +70,8 @@ function ignoreSquareTap(): void {
 
 const PROMOTION_CHOICE_CLASS =
   'absolute z-10 flex items-center justify-center bg-page outline-1 outline-rule';
+
+const HALF = 0.5;
 
 interface BoardViewProps {
   orientation: Side;
@@ -103,6 +86,7 @@ interface BoardViewProps {
   evaluationBar: EvaluationBarView | null;
   isMoveSoundOn: boolean;
   arePiecesHidden?: boolean;
+  celebration?: ReactNode;
   onSquareTap?: (square: string) => void;
 }
 
@@ -120,6 +104,7 @@ export function BoardView({
   evaluationBar,
   isMoveSoundOn,
   arePiecesHidden = false,
+  celebration = null,
   onSquareTap = ignoreSquareTap,
 }: BoardViewProps) {
   const { t } = useTranslation();
@@ -151,11 +136,12 @@ export function BoardView({
     targets,
     checkedKingSquares,
     markedSquares: pointer.markedSquares,
-    highlightColour: theme.highlight,
+    lightHighlight: theme.lightHighlight,
+    darkHighlight: theme.darkHighlight,
   });
   const promotionChoices = listPromotionChoices(pointer.pendingPromotion, orientation);
   const isPromotionAsked = promotionChoices.length > 0;
-  const markBox = placeBoardMark(mark?.square ?? null, orientation);
+  const markBox = placeBoardMark(selectMarkSquare(mark, playedSquares), orientation);
   const barWidth = evaluationBar === null ? 0 : EVALUATION_BAR_WIDTH_PX;
 
   function isStepPlayed(step: BoardPointerStep): boolean {
@@ -187,8 +173,8 @@ export function BoardView({
             boardOrientation: orientation,
             darkSquareStyle: { backgroundColor: theme.dark },
             lightSquareStyle: { backgroundColor: theme.light },
-            darkSquareNotationStyle: { color: theme.light },
-            lightSquareNotationStyle: { color: theme.dark },
+            darkSquareNotationStyle: { color: theme.labelOnDark },
+            lightSquareNotationStyle: { color: theme.labelOnLight },
             alphaNotationStyle: { ...NOTATION_STYLE, position: 'absolute', bottom: 1, right: 3 },
             numericNotationStyle: { ...NOTATION_STYLE, position: 'absolute', top: 1, left: 3 },
             boardStyle: { borderRadius: BOARD_BORDER_RADIUS },
@@ -231,25 +217,16 @@ export function BoardView({
         {playedSquares === null ? null : (
           <span key={fen} ref={landPiece} hidden data-landing-square={playedSquares.toSquare} />
         )}
-        {mark === null ? null : (
-          <svg
-            role="img"
-            aria-label={t(MARK_LOOK_BY_TONE[mark.tone].labelKey)}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="square"
-            className={MARK_LOOK_BY_TONE[mark.tone].discClass}
-            style={{
-              left: `${markBox.leftPercent}%`,
-              top: `${markBox.topPercent}%`,
-              width: `${markBox.sizePercent}%`,
-            }}
-          >
-            <path d={MARK_LOOK_BY_TONE[mark.tone].glyphPath} />
-          </svg>
-        )}
+        {mark === null ? null : <BoardMarkDisc tone={mark.tone} box={markBox} />}
+        <span
+          className="absolute"
+          style={{
+            left: `${markBox.leftPercent + markBox.sizePercent * HALF}%`,
+            top: `${markBox.topPercent + markBox.sizePercent * HALF}%`,
+          }}
+        >
+          {celebration}
+        </span>
         {isPromotionAsked ? (
           <div className="absolute inset-0 z-30">
             <button
@@ -276,7 +253,7 @@ export function BoardView({
                   isStepPlayed(selectPromotionStep(pointer, choice.piece));
                 }}
               >
-                {defaultPieces[choice.pieceType]?.()}
+                {drawPiece(choice.pieceType)}
               </button>
             ))}
           </div>

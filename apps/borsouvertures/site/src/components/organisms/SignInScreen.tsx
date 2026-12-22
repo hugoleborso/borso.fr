@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
 import { Panel } from '@/components/atoms/Panel';
 import { type SignInFailure, selectSignInFailure } from '@/lib/account-session.core';
+import { FIELD_CLASS } from '@/components/atoms/field-styles';
 import { useSignIn } from '@/lib/queries/account.queries';
 
 const PASSWORD_FIELD_ID = 'sign-in-password';
@@ -60,7 +61,7 @@ export function SignInScreen({ onClose }: SignInScreenProps) {
           {t('account.password')}
           <input
             id={PASSWORD_FIELD_ID}
-            className="min-h-12 w-full px-3 py-2 rounded-md border-[1.5px] border-ink bg-field text-base text-ink font-normal"
+            className={FIELD_CLASS}
             type="password"
             autoComplete="current-password"
             value={password}

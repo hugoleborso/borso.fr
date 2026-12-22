@@ -1,16 +1,21 @@
 import type { CSSProperties } from 'react';
 import type { BoardTarget, PlayedSquares } from './board-moves.utils';
 
-export interface BoardSquareLayers {
+export interface HighlightPair {
+  lightHighlight: string;
+  darkHighlight: string;
+}
+
+export interface BoardSquareLayers extends HighlightPair {
   givenStyles: Readonly<Record<string, CSSProperties>>;
   playedSquares: PlayedSquares | null;
   selectedSquare: string | null;
   targets: readonly BoardTarget[];
   checkedKingSquares: readonly string[];
   markedSquares: readonly string[];
-  highlightColour: string;
 }
 
+const FILES = 'abcdefgh';
 const HINT_INK = 'rgba(17, 17, 17, 0.26)';
 const DOT_IMAGE = `radial-gradient(circle, ${HINT_INK} 21%, transparent 22%)`;
 const RING_IMAGE = `radial-gradient(circle, transparent 74%, ${HINT_INK} 75%)`;
@@ -40,13 +45,36 @@ function listSelected(selectedSquare: string | null): string[] {
   return selectedSquare === null ? [] : [selectedSquare];
 }
 
+const COLOUR_COUNT = 2;
+
+function isDarkSquare(square: string): boolean {
+  return (FILES.indexOf(square.charAt(0)) + Number(square.charAt(1))) % COLOUR_COUNT === 1;
+}
+
+function selectHighlight(square: string, pair: HighlightPair): string {
+  return isDarkSquare(square) ? pair.darkHighlight : pair.lightHighlight;
+}
+
+function highlightAll(
+  styles: SquareStyles,
+  squares: readonly string[],
+  pair: HighlightPair,
+): SquareStyles {
+  return squares.reduce(
+    (painted, square) =>
+      paint(painted, square, {
+        backgroundColor: selectHighlight(square, pair),
+      }),
+    styles,
+  );
+}
+
 // @FollowsBlueprint utils-pure-module
 export function buildBoardSquareStyles(layers: BoardSquareLayers): SquareStyles {
-  const highlight: CSSProperties = { backgroundColor: layers.highlightColour };
-  const highlighted = paintAll(
-    paintAll(layers.givenStyles, listPlayedSquares(layers.playedSquares), highlight),
-    listSelected(layers.selectedSquare),
-    highlight,
+  const highlighted = highlightAll(
+    layers.givenStyles,
+    [...listPlayedSquares(layers.playedSquares), ...listSelected(layers.selectedSquare)],
+    layers,
   );
   const marked = paintAll(highlighted, layers.markedSquares, { backgroundColor: MARK_COLOUR });
   const checked = paintAll(marked, layers.checkedKingSquares, { backgroundImage: CHECK_IMAGE });
@@ -55,4 +83,11 @@ export function buildBoardSquareStyles(layers: BoardSquareLayers): SquareStyles 
       paint(painted, target.square, { backgroundImage: target.isCapture ? RING_IMAGE : DOT_IMAGE }),
     checked,
   );
+}
+
+export function buildHighlightStyles(
+  squares: readonly string[],
+  pair: HighlightPair,
+): SquareStyles {
+  return highlightAll({}, squares, pair);
 }

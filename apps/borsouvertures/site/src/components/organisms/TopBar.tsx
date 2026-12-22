@@ -4,10 +4,13 @@ import { BrandMark } from '@/components/atoms/BrandMark';
 import { Button } from '@/components/atoms/Button';
 import { Modal } from '@/components/atoms/Modal';
 import { AccountLink } from '@/components/molecules/AccountLink';
-import { BoardStyleSelect } from '@/components/molecules/BoardStyleSelect';
+import { BoardPicker } from '@/components/molecules/BoardPicker';
+import { CoachPicker } from '@/components/molecules/CoachPicker';
 import { IconButton } from '@/components/molecules/IconButton';
 import { LanguageSwitcher } from '@/components/molecules/LanguageSwitcher';
+import { LookPicker } from '@/components/molecules/LookPicker';
 import { OpponentStrengthSelect } from '@/components/molecules/OpponentStrengthSelect';
+import { PiecePicker } from '@/components/molecules/PiecePicker';
 import { SessionExpiredBanner } from '@/components/molecules/SessionExpiredBanner';
 import { SettingSwitch } from '@/components/molecules/SettingSwitch';
 import { SignInScreen } from '@/components/organisms/SignInScreen';
@@ -22,7 +25,7 @@ import { setEvaluationBarShown, setMoveSoundOn, useAppState } from '@/state/appS
 // @FollowsBlueprint organism-presentational
 export function TopBar() {
   const { t } = useTranslation();
-  const { boardStyle, opponentStrength, isEvaluationBarShown, isMoveSoundOn } = useAppState();
+  const { opponentStrength, isEvaluationBarShown, isMoveSoundOn } = useAppState();
   const session = useAccountSession();
   const signOut = useSignOut();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -44,8 +47,8 @@ export function TopBar() {
 
   return (
     <>
-      <header className="flex items-center justify-between gap-3 h-12">
-        <h1 className="flex items-center gap-2 text-lg font-bold tracking-[-0.02em]">
+      <header className="relative z-10 flex items-center justify-between gap-3 h-12">
+        <h1 className="flex items-center gap-2.5 text-brand font-heading font-heavy tracking-heading [font-stretch:var(--stretch-heading)]">
           <BrandMark />
           {t('top-bar.brand')}
         </h1>
@@ -62,7 +65,10 @@ export function TopBar() {
           closeLabel={t('top-bar.close-settings')}
           onClose={closeSettings}
         >
-          <BoardStyleSelect boardStyle={boardStyle} />
+          <LookPicker />
+          <CoachPicker />
+          <BoardPicker />
+          <PiecePicker />
           <LanguageSwitcher />
           <OpponentStrengthSelect strength={opponentStrength} />
           <SettingSwitch

@@ -18,13 +18,6 @@ const FLOATING_STYLE = {
   visibility: 'visible',
 };
 
-const LANDING_KEYFRAMES: Keyframe[] = [
-  { transform: 'scale(1.28)' },
-  { transform: 'scale(1.1, 0.86)', offset: 0.45 },
-  { transform: 'scale(0.97, 1.05)', offset: 0.75 },
-  { transform: 'scale(1)' },
-];
-
 const TOTAL_KEYFRAMES: Keyframe[] = [
   { transform: 'scale(1)' },
   { transform: 'scale(1.35)', offset: 0.4 },
@@ -69,7 +62,7 @@ function removeWhenFinished(clone: HTMLElement, animation: Animation): void {
 }
 
 export function flyPointsToTotal(node: HTMLElement | null): StopMotion {
-  const target = document.querySelector('[data-motion-target="daily-points"]');
+  const target = document.querySelector('[data-motion-target="session-progress"]');
   if (node === null || target === null || !canAnimate(node)) return stopNothing;
   const box = node.getBoundingClientRect();
   const { shiftX, shiftY } = selectFlight(box, target.getBoundingClientRect());
@@ -136,11 +129,10 @@ export function landPiece(node: HTMLElement | null): StopMotion {
   if (!canAnimate(node)) return stopNothing;
   const landing = window.setTimeout(() => {
     const square = node.dataset.landingSquare ?? '';
-    const piece = node.parentElement?.querySelector(`[data-square="${square}"] [data-piece] svg`);
-    piece?.animate(LANDING_KEYFRAMES, {
-      duration: readDuration('--motion-land'),
-      easing: 'ease-out',
-    });
+    const piece = node.parentElement?.querySelector<HTMLElement>(
+      `[data-square="${square}"] [data-piece] [data-drawn-piece]`,
+    );
+    piece?.style.setProperty('animation', 'var(--animate-land)');
   }, readDuration('--motion-board-move'));
   return () => {
     window.clearTimeout(landing);

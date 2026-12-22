@@ -151,13 +151,18 @@ describe('listMeterBeads', () => {
   it('fills one bead for each full tenth of the goal', () => {
     const readFilled = (percent: number) =>
       listMeterBeads(percent)
-        .filter((bead) => bead.isFilled)
+        .filter((bead) => bead.tone !== 'empty')
         .map((bead) => bead.id);
     expect(listMeterBeads(0).map((bead) => bead.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(readFilled(9)).toEqual([]);
     expect(readFilled(29)).toEqual(['bead-0', 'bead-1']);
     expect(readFilled(30)).toEqual(['bead-0', 'bead-1', 'bead-2']);
     expect(readFilled(100)).toHaveLength(10);
+    expect(listMeterBeads(29).map((bead) => bead.tone)).toEqual([
+      'filled',
+      'last',
+      ...Array.from({ length: 8 }, () => 'empty'),
+    ]);
   });
 });
 
@@ -168,10 +173,10 @@ describe('the mark on the board', () => {
     expect(selectTrainingMark(snap({ card: choiceCard, stepOutcome: 'recalled' }))).toBeNull();
   });
 
-  it('is large on a right move, and sits on the right move after a wrong one', () => {
+  it('sits on the square played after a right move, and on the right move after a wrong one', () => {
     expect(selectTrainingMark(snap({ card: movesCard, stepOutcome: 'recalled' }))).toEqual({
       tone: 'recalled',
-      square: null,
+      square: 'played',
     });
     const missed = snap({ card: movesCard, stepOutcome: 'missed', answerMoveUci: 'e2e8' });
     expect(selectTrainingMark(missed)).toEqual({ tone: 'missed', square: 'e8' });

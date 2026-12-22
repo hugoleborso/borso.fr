@@ -5,7 +5,7 @@ interface TrainingTurnLineProps {
   label: string;
 }
 
-const DISC_CLASS = 'size-5 rounded-badge border-(length:--border-choice) border-ink';
+const DISC_CLASS = 'size-5 rounded-badge border-2 border-outline';
 
 const DISC_CLASS_BY_SIDE: Record<Side, string> = {
   white: DISC_CLASS + ' bg-evaluation-white',
@@ -15,7 +15,7 @@ const DISC_CLASS_BY_SIDE: Record<Side, string> = {
 // @FollowsBlueprint atom-lookup-variants
 export function TrainingTurnLine({ side, label }: TrainingTurnLineProps) {
   return (
-    <p className="flex items-center gap-2 text-base text-ink-muted">
+    <p className="flex items-center gap-2 min-h-11 text-base text-ink-muted">
       <span aria-hidden="true" className={DISC_CLASS_BY_SIDE[side]} />
       {label}
     </p>

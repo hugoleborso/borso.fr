@@ -23,7 +23,7 @@ export function ProgressSkills() {
                 key={skill}
                 className="flex items-center gap-3 min-h-14 py-2 border-b border-rule last:border-b-0"
               >
-                <span className="overflow-hidden rounded-control">
+                <span className="overflow-hidden rounded-medal outline-2 outline-ink/20">
                   <span className={face.fieldClass}>
                     <span className="flex items-center justify-center size-10">
                       <Icon name={face.icon} />

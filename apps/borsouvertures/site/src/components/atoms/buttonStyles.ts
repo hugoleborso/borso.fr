@@ -1,43 +1,38 @@
-const PRESS_CLASS =
-  'transition-[background-color,color,transform] duration-(--motion-press) ease-press ' +
-  'active:scale-(--press-scale) active:translate-y-(--press-shift) ' +
-  'disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 disabled:active:translate-y-0 ';
+import { DISPLAY_CLASS } from './display-styles';
 
 const FACE_BASE =
-  'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-control ' +
-  'border-(length:--border-button) text-base font-bold leading-tight text-center ';
+  'inline-flex items-center justify-center gap-2 px-4 rounded-control text-center ' +
+  'border-(length:--border-button) border-outline shadow-button ' +
+  DISPLAY_CLASS +
+  ' ';
 
-const DEFAULT_COLOUR_CLASS = 'border-button-edge bg-button text-on-button hover:bg-surface';
-const PRIMARY_COLOUR_CLASS = 'border-primary bg-primary text-on-primary hover:opacity-90';
+const DISABLED_CLASS = 'disabled:cursor-not-allowed disabled:opacity-60 ';
 
-export const BUTTON_CLASS =
+const DEFAULT_COLOUR_CLASS = 'bg-button text-on-button';
+const PRIMARY_COLOUR_CLASS = 'bg-primary bg-(image:--image-primary) text-on-primary';
+
+const SINGLE_BASE =
   FACE_BASE +
-  PRESS_CLASS +
-  'min-h-12 shadow-button active:shadow-button-pressed ' +
-  DEFAULT_COLOUR_CLASS;
+  DISABLED_CLASS +
+  'min-h-12 text-lg leading-tight transition-transform duration-(--motion-press) ease-press ' +
+  'active:[transform:var(--transform-tap)] ';
 
-export const ACTIVE_BUTTON_CLASS =
-  FACE_BASE +
-  PRESS_CLASS +
-  'min-h-12 shadow-button active:shadow-button-pressed ' +
-  PRIMARY_COLOUR_CLASS;
+export const BUTTON_CLASS = SINGLE_BASE + DEFAULT_COLOUR_CLASS;
+export const ACTIVE_BUTTON_CLASS = SINGLE_BASE + PRIMARY_COLOUR_CLASS;
 
 export const QUIET_BUTTON_CLASS =
-  FACE_BASE +
-  PRESS_CLASS +
-  'min-h-12 px-2 border-transparent bg-transparent text-ink whitespace-nowrap ' +
-  'underline underline-offset-4 decoration-2 hover:decoration-accent';
+  'inline-flex items-center justify-center min-h-12 px-2 text-base font-bold text-ink whitespace-nowrap ' +
+  'underline underline-offset-4 decoration-2 hover:decoration-accent ' +
+  DISABLED_CLASS;
 
-const EDGE_BASE =
-  'group inline-grid min-h-12 rounded-control shadow-button active:shadow-button-pressed ' +
-  PRESS_CLASS;
+export const EDGE_CLASS = 'group inline-grid rounded-control touch-manipulation ' + DISABLED_CLASS;
 
-const RAISED_FACE_BASE =
+export const FACE_CLASS =
   FACE_BASE +
-  '-translate-y-(--edge) group-active:translate-y-0 group-disabled:translate-y-0 ' +
+  '[transform:var(--transform-rest)] group-active:[transform:var(--transform-press)] ' +
   'transition-transform duration-(--motion-press) ease-press ';
 
-export const EDGE_CLASS = EDGE_BASE + 'bg-surface-edge';
-export const ACTIVE_EDGE_CLASS = EDGE_BASE + 'bg-primary-edge';
-export const FACE_CLASS = RAISED_FACE_BASE + DEFAULT_COLOUR_CLASS;
-export const ACTIVE_FACE_CLASS = RAISED_FACE_BASE + PRIMARY_COLOUR_CLASS;
+export const DEFAULT_EDGE_COLOUR_CLASS = 'bg-button-edge ';
+export const PRIMARY_EDGE_COLOUR_CLASS = 'bg-primary-edge ';
+export const DEFAULT_FACE_COLOUR_CLASS = DEFAULT_COLOUR_CLASS + ' ';
+export const PRIMARY_FACE_COLOUR_CLASS = PRIMARY_COLOUR_CLASS + ' ';

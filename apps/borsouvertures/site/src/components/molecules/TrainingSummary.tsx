@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/atoms/ActionBar';
 import { Button } from '@/components/atoms/Button';
@@ -22,6 +23,7 @@ import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import { TrainingMissedRow } from './TrainingMissedRow';
 
 interface TrainingSummaryProps {
+  coach: ReactNode;
   snapshot: TrainingSnapshot;
   boardStyle: BoardThemeId;
   readText: (ref: TextRef) => string;
@@ -51,6 +53,7 @@ const TITLE_KEY_BY_TIER = {
 
 // @FollowsBlueprint molecule-presentational
 export function TrainingSummary({
+  coach,
   snapshot,
   boardStyle,
   readText,
@@ -72,13 +75,16 @@ export function TrainingSummary({
   return (
     <div className="flex flex-col gap-4">
       <section className={FIELD_CLASS_BY_TIER[tier]}>
-        <div className="flex flex-col gap-6 px-4 pt-8 pb-6 roomy:px-8">
-          <span className="self-start animate-combo-leap">
-            <Icon name={ICON_BY_TIER[tier]} size="huge" />
-          </span>
-          <BuildStep order={2}>
-            <DisplayTitle text={t(TITLE_KEY_BY_TIER[tier])} size="celebration" />
-          </BuildStep>
+        <div className="flex flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-6 roomy:px-8">
+          <div className="flex flex-col items-center">{coach}</div>
+          <div className="flex items-center gap-3">
+            <span className="shrink-0 animate-combo-leap">
+              <Icon name={ICON_BY_TIER[tier]} size="huge" />
+            </span>
+            <BuildStep order={2}>
+              <DisplayTitle text={t(TITLE_KEY_BY_TIER[tier])} size="celebration" />
+            </BuildStep>
+          </div>
           <dl className="grid grid-cols-3 gap-3">
             <BuildStep order={4}>
               <TrainingFigure
