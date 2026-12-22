@@ -10,6 +10,8 @@ interface WorldSetup {
 }
 
 const SPEC_DIFF = 'diff --name-only --diff-filter=A origin/main -- docs/features/*/*/spec/spec.md';
+const SPEC_DIFF_SINCE_FORK =
+  'diff --name-only --diff-filter=A --merge-base origin/main -- docs/features/*/*/spec/spec.md';
 const SPEC_UNTRACKED = 'ls-files --others --exclude-standard -- docs/features/*/*/spec/spec.md';
 const APP_STATUS = 'status --porcelain -- apps/';
 
@@ -21,6 +23,7 @@ function fakeWorld({
 }: WorldSetup): HookWorld {
   const outputs: Readonly<Record<string, string>> = {
     [SPEC_DIFF]: addedSpecs,
+    [SPEC_DIFF_SINCE_FORK]: addedSpecs,
     [SPEC_UNTRACKED]: untrackedSpecs,
     [APP_STATUS]: changedApps,
   };

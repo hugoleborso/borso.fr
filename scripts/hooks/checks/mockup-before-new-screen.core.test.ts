@@ -10,10 +10,15 @@ interface WorldSetup {
   readonly specText?: string | null;
 }
 
-function gitCall(verb: string, pathspec: string): string {
-  return verb === 'diff'
-    ? `diff --name-only --diff-filter=A origin/main -- ${pathspec}`
-    : `ls-files --others --exclude-standard -- ${pathspec}`;
+const COMPONENTS = 'apps/*/site/src/*.tsx';
+const SPECS = 'docs/features/*/*/spec/spec.md';
+
+function answerAdded(pathspec: string, committed: string, untracked: string) {
+  return {
+    [`diff --name-only --diff-filter=A origin/main -- ${pathspec}`]: committed,
+    [`diff --name-only --diff-filter=A --merge-base origin/main -- ${pathspec}`]: committed,
+    [`ls-files --others --exclude-standard -- ${pathspec}`]: untracked,
+  };
 }
 
 function fakeWorld({
@@ -24,10 +29,8 @@ function fakeWorld({
   specText = null,
 }: WorldSetup): HookWorld {
   const outputs: Readonly<Record<string, string>> = {
-    [gitCall('diff', 'apps/*/site/src/routes/*')]: committedScreens,
-    [gitCall('ls-files', 'apps/*/site/src/routes/*')]: untrackedScreens,
-    [gitCall('diff', 'docs/features/*/*/spec/spec.md')]: committedSpecs,
-    [gitCall('ls-files', 'docs/features/*/*/spec/spec.md')]: untrackedSpecs,
+    ...answerAdded(COMPONENTS, committedScreens, untrackedScreens),
+    ...answerAdded(SPECS, committedSpecs, untrackedSpecs),
   };
   return {
     projectDirectory: '/repo',
@@ -60,12 +63,25 @@ describe('mockupBeforeNewScreen', () => {
     expect(mockupBeforeNewScreen.run(EDIT, fakeWorld({}))).toBe(PASS);
   });
 
-  it('passes a new test file under routes, which adds no screen', () => {
-    const world = fakeWorld({
-      untrackedScreens: 'apps/talos/site/src/routes/LearningsPage.test.tsx\n',
-    });
+  it.each([
+    'apps/talos/site/src/routes/LearningsPage.test.tsx',
+    'apps/borsouvertures/site/src/components/organisms/CoachScreen.test.tsx',
+    'apps/borsouvertures/site/src/components/organisms/TrainingSession.tsx',
+    'apps/talos/site/src/components/atoms/CenteredScreen.tsx',
+  ])('passes the new file %s, which is no screen', (path) => {
+    const world = fakeWorld({ untrackedScreens: `${path}\n` });
 
     expect(mockupBeforeNewScreen.run(EDIT, world)).toBe(PASS);
+  });
+
+  it.each([
+    'apps/borsouvertures/site/src/components/organisms/CoachScreen.tsx',
+    'apps/borsouvertures/site/src/components/organisms/GamePage.tsx',
+    'apps/pragma/site/src/routes/votes/VotePage.tsx',
+  ])('refuses the new screen %s, wherever its app keeps its screens', (path) => {
+    const world = fakeWorld({ untrackedScreens: `${path}\n` });
+
+    expect(mockupBeforeNewScreen.run(EDIT, world).kind).toBe('refuse');
   });
 
   it('refuses a new screen on a branch whose spec links no mockup', () => {
