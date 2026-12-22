@@ -43,12 +43,13 @@ interface TrainingSource {
 
 | Spec ref | Where it lands | Self-check |
 |---|---|---|
-| 1, 17, 18, 19 Coach | `site/src/coach/` (`coach-advice.core.ts`, `mission.core.ts`, `points.core.ts`, `celebration.core.ts`), `CoachScreen`, `CoachAvatar` | one test per advice and its priority |
+| 1, 18, 19 Coach | `site/src/coach/` (`coach-advice.core.ts`, `mission.core.ts`, `points.core.ts`, `celebration.core.ts`), `CoachScreen`, `CoachAvatar` | one test per advice and its priority |
 | 2, 3 Session | `site/src/training/` (`training-machine.utils.ts`, `session-selection.core.ts`), `TrainingSession` | a missed card returns once, one event per first answer |
 | 4, 5, 11 Problems | `scripts/puzzles/`, `content/puzzles/*.json`, `site/src/training/puzzles/`, `site/src/training/reflex/` | every line replays legally |
 | 5, 7, 8, 9 Written content | `content/training/{endgames,patterns,strategy,words}.json`, `scripts/training/`, `site/src/training/content/` | content gate test, Stockfish check on move answers |
 | 6, 10 Generated | `site/src/training/openings/`, `site/src/training/vision/` | seeded, so tests are stable |
 | 12 to 14 Games | `site/src/games/`, `GamesScreen`, `GamePage` | recorded shapes for both sites, 403 and 429 |
+| 17 Looks | `site/src/theme/looks.utils.ts`, one `data-look` token block per look, `lookId` and `coachCharacterId` in the persisted state, two pickers in the settings sheet | an unknown stored look falls back to the default |
 | 15, 16 Ratings | `site/src/ratings/` (`training-rating.core.ts`, `opening-performance.core.ts`, `rating-gap.core.ts`), `ProgressScreen` | hand-computed examples |
 | Tabs | `app-screen.core.ts`: `coach`, `train`, `games`, `progress`. Decks and Explore open from Train and mark it current. The Stats sections move into Progress | no screen of today is lost |
 | Out of scope items | (out of scope) | none |
@@ -57,7 +58,8 @@ interface TrainingSource {
 
 1. **Foundation**, alone: card kinds, training types, selection, machine, session screen, training rating, points, four tabs with working plain screens, a `SOURCE_BY_SKILL` table with one stub per skill.
 2. In parallel, disjoint folders: **Puzzles**, **Content**, **Generated drills**, **Games**, **Coach and progress**.
-3. **Integration**: the main session wires, sorts the catalogues, and runs the validations.
+3. **Screens** of Games, Coach and Progress, then **Looks**, once the foundation is in.
+4. **Integration**: the main session wires, sorts the catalogues, and runs the validations.
 
 Each slice of step 2 owns its folders, and one top-level key of `en.json` and `fr.json`.
 
@@ -82,7 +84,7 @@ Each slice of step 2 owns its folders, and one top-level key of `en.json` and `f
 
 ## Open questions / unknowns
 
-- Whether the operator wants a notification during a losing run. It needs a server job, so it is his decision and is not built.
+- None.
 
 ## Missing technical skills
 

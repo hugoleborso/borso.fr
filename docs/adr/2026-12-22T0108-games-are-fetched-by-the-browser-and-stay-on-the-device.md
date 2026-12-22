@@ -7,7 +7,7 @@
 
 ## Context
 
-The coach reads the operator's games to find his blunders, his openings and his tilt ([spec](../features/borsouvertures/coach/spec/spec.md)). Chess.com and Lichess publish a player's games on public endpoints that need no key. Chess.com answered 403 to a fast series of 13 monthly archives and asked for a much lower rate (measured on 2026-12-22). It answers `access-control-allow-origin: *` on the player endpoint (measured the same day), and Lichess does on its API (measured). The question is who reads them and where they live.
+The coach reads the operator's games to find his blunders and his openings ([spec](../features/borsouvertures/coach/spec/spec.md)). Chess.com and Lichess publish a player's games on public endpoints that need no key. Chess.com answered 403 to a fast series of 13 monthly archives and asked for a much lower rate (measured on 2026-12-22). It answers `access-control-allow-origin: *` on the player endpoint (measured the same day), and Lichess does on its API (measured). The question is who reads them and where they live.
 
 ## Criteria
 
@@ -27,7 +27,7 @@ The coach reads the operator's games to find his blunders, his openings and his 
 - `+` No AWS resource, no key and no job. The app keeps working without an account.
 - `+` The requests come from the reader's own address, one reader at a time.
 - `-` Each device imports and analyses for itself. A blunder card answered on the phone is skipped on a laptop that lacks the game.
-- `-` The coach learns about a new game only when the app is open, so it cannot warn him during a losing run on another app.
+- `-` The coach learns about a new game only when the app is open.
 - `-` An analysis costs battery on a phone.
 - `~` A change of either site's format stops the import, reported as `GameImportFailedError`.
 
@@ -57,7 +57,7 @@ The coach reads the operator's games to find his blunders, his openings and his 
 - **Raised by:** author
 - **Summary:** the coach works from training answers only.
 - **Strengths:** no external service.
-- **Costs:** no game rating, no blunder card and no tilt advice.
+- **Costs:** no game rating, and no blunder card.
 - **Rejection rationale:** the operator asked for his games.
 
 ## Scores

@@ -8,7 +8,7 @@ The operator answered on 2026-12-22, then asked for the whole feature in one nig
 - [x] **Product.** He listed the seven skills, the coach, the ratings, the import of his games, the points and the flames. He then accepted replayed blunders, the look before each move and basic endgames, and asked for time management only when a need is detected.
 - [x] **Tech-lead.** He asked for everything at once with parallel agents. The agent keeps the event log, the scheduler, Stockfish and the decks, and adds no table and no dependency.
 - [x] **Developer.** Every rule lands in a pure file with tests. The two game sites are replaced by recorded shapes in the tests, because Chess.com refused this environment's bulk read (measured, HTTP 403).
-- [x] **Designer.** He asked for "high dopamine". The poster identity stays and gains flat colour fields, a drawn coach and short celebrations. No mock-up was shown, because he delegated the night, so `/visual-validation` at 375 px is the only design gate.
+- [x] **Designer.** He asked for "high dopamine", then for several designs he can swap, and accepts that everything changes (2026-12-22). The designs ship in the app instead of as mock-ups, and he picks in the settings.
 
 ## Why
 
@@ -77,7 +77,7 @@ flowchart LR
 14. **Blunder cards.** Each blunder becomes a card: the position before it, and the best move to find. Any move about as good as the best is accepted.
 15. **Ratings.** Each skill has a training rating replayed from the answers. Each opening has a game rating (performance over his games) and a training rating, each with its number of games or answers. Views: all openings, one opening, the last 20 games.
 16. **Gap.** When an opening does much better in training than in games, or the reverse, the coach gives an advice or congratulates.
-17. **Tilt.** After two losses in a row in rapid or blitz, the last under an hour ago, Coach proposes a short calm session before the next game, and shows how he scores after two losses against the rest of the time.
+17. **Looks.** The settings offer several complete designs of the app and several coach characters. A choice applies at once on every screen, and the device keeps it. The four board themes stay a separate choice.
 18. **Clock.** When rapid or blitz games show a time problem, the coach says so with the figure. Otherwise nothing about time shows.
 19. **Reward.** A right answer gives points and grows a combo. A finished mission, a new level and a flame kept each get one short celebration. Points come only from right answers and from games whose blunders were all replayed.
 
@@ -109,14 +109,14 @@ flowchart LR
 | How is a game performance computed? | (a) Linear formula. (b) Glicko. | **(a), agent, reversible.** Average opponent rating plus 400 × (wins − losses) ÷ games. It is readable and needs no state. |
 | What is a training rating? | (a) Percent. (b) Elo against the card's difficulty. | **(b), agent, reversible.** Start 1200, K 40 for the first 20 answers then 20. The first answer to a card on a day counts. |
 | What is a blunder? | (a) Fixed centipawns. (b) A drop in winning chances. | **(b), agent, reversible.** 15 points of winning percentage or more, from a position not already lost (20% or more). |
-| How does the anti-tilt work, when he plays on another app? | (a) Say it when he opens this app. (b) A push notification, which needs a server polling Chess.com. (c) Nothing. | **(a), agent.** The operator asked for solutions. (b) is a recurring job he has not ordered, so it is offered in the pull request and not built. |
-| Which cadences trigger tilt and clock advice? | All, or rapid and blitz. | **Rapid and blitz, agent**, because bullet is his leisure (operator, 2026-12-22). |
+| Is there an anti-tilt? | (a) A message when he opens this app. (b) A push notification, which needs a server polling Chess.com. (c) None. | **(c), operator, 2026-12-22.** |
+| Which cadences trigger clock advice? | All, or rapid and blitz. | **Rapid and blitz, agent**, because bullet is his leisure (operator, 2026-12-22). |
 | How fast may the import read? | Parallel, or one request at a time. | **One at a time, 4 s apart, agent.** Chess.com refused a fast series of 13 requests (measured 2026-12-22). 4 s is a guess. Finished months are read once. |
 | Where do answers go? | A new table, or the review event log. | **The log, agent.** See the ADR below. |
 | Who writes strategy, position types, words and basic endgames? | A paid model at runtime, or content files. | **Content files, agent**, in French and English. A gate checks legality and Stockfish checks every strategy answer that is a move. |
-| Does the calm design stay? | (a) As is. (b) Louder. | **(b), operator, 2026-12-22 ("high dopamine")**, inside the poster identity: flat fields, no gradient. |
+| Which design? | (a) One chosen on a mock-up. (b) Several complete looks in the app, swapped in the settings. | **(b), operator, 2026-12-22.** The poster is one of them, louder than today. A look changes tokens and decoration, never the content or the place of an action. |
 
-**Out of scope:** push notifications, playing a full game against the coach beyond the deck game, a language model, synced games, sign-up, leagues against other people, chess variants.
+**Out of scope:** anti-tilt, push notifications, playing a full game against the coach beyond the deck game, a language model, synced games, sign-up, leagues against other people, chess variants.
 
 ## Architectural choices
 
