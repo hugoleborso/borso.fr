@@ -1,6 +1,7 @@
 import { type CSSProperties, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/atoms/ActionBar';
+import { buildHighlightStyles } from '@/components/atoms/board-square-styles.utils';
 import { BoardView } from '@/components/atoms/BoardView';
 import { Button } from '@/components/atoms/Button';
 import { Notice } from '@/components/atoms/Notice';
@@ -52,7 +53,7 @@ const SIDE_KEY_BY_SIDE = {
 // @FollowsBlueprint component-lookup-table
 const SIDE_BY_IS_BLACK: Record<`${boolean}`, Side> = { true: 'black', false: 'white' };
 
-const PAGE_CHROME_REM = 16.25;
+const PAGE_CHROME_REM = 16.375;
 const INLINE_ACTION_BAR_REM = 3.5;
 
 type ExplorerListStyle = CSSProperties &
@@ -82,12 +83,7 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
   const openingName = position.lastNamed?.name ?? t('explore.unnamed');
   const movePath =
     position.movesSan.length === 0 ? t('explore.start') : formatNumberedLine(position.movesSan);
-  const highlightSquares = Object.fromEntries(
-    selectLastMoveSquares(playedMovesUci).map((square) => [
-      square,
-      { backgroundColor: theme.highlight },
-    ]),
-  );
+  const highlightSquares = buildHighlightStyles(selectLastMoveSquares(playedMovesUci), theme);
   const listStyle: ExplorerListStyle = {
     '--explorer-list-phone-height': `calc(100dvh - ${String(boardWidth)}px - ${String(PAGE_CHROME_REM)}rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))`,
     '--explorer-list-beside-board-height': `calc(${String(boardWidth)}px - ${String(INLINE_ACTION_BAR_REM)}rem)`,
@@ -124,7 +120,7 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
       aria-label={t('explore.title')}
       className="flex flex-col gap-2 w-full lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-8 lg:items-start"
     >
-      <div className="flex items-center justify-between gap-3 pt-2 border-t-2 border-ink lg:col-span-2">
+      <div className="flex items-center justify-between gap-3 pt-2 lg:col-span-2">
         <div className="flex flex-col min-w-0" aria-live="polite">
           <h2 className="h-[2.8125rem] text-lg font-bold leading-tight line-clamp-2">
             {openingName}

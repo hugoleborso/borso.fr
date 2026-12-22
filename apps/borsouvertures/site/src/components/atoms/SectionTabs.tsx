@@ -15,7 +15,7 @@ interface SectionTabsProps<TabId extends string> {
 }
 
 const TAB_BASE =
-  'flex-1 min-w-0 min-h-11 px-2 rounded-[4px] text-[0.9375rem] font-bold leading-tight ' +
+  'flex-1 min-w-0 min-h-11 px-2 rounded-choice text-[0.9375rem] font-bold leading-tight ' +
   'transition-[background-color,color] duration-150 ease-out-quick';
 
 // @FollowsBlueprint component-lookup-table
@@ -33,7 +33,7 @@ export function SectionTabs<TabId extends string>({
   onSelect,
 }: SectionTabsProps<TabId>) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="flex gap-1 p-1 rounded-md bg-surface">
+    <div role="tablist" aria-label={ariaLabel} className="flex gap-1 p-1 rounded-card bg-surface">
       {tabs.map((tab) => {
         const isSelected = tab.id === selectedId;
         return (

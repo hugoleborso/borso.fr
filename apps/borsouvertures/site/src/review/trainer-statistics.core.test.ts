@@ -25,6 +25,7 @@ describe('projectTrainerStatistics', () => {
     const statistics = projectTrainerStatistics({
       decks: [deck],
       events: [],
+      ratingByCardId: new Map(),
       scheduler,
       now: new Date('2026-01-05T08:00:00.000Z'),
       utcOffsetMinutes: 0,
@@ -39,7 +40,11 @@ describe('projectTrainerStatistics', () => {
   });
 
   it('projects the streak, the retention and the accuracy from one log, on the device day', () => {
+    const blunders = Array.from({ length: 5 }, (_unused, index) =>
+      buildReviewEvent(index + 4, `blunder:${index}`, '2026-01-04T22:00:00.000Z'),
+    );
     const events = [
+      ...blunders,
       buildReviewEvent(1, first, '2026-01-01T08:00:00.000Z'),
       buildReviewEvent(2, first, '2026-01-04T08:00:00.000Z', 'missed'),
       buildReviewEvent(3, first, '2026-01-04T23:00:00.000Z', 'recalled', {
@@ -49,11 +54,12 @@ describe('projectTrainerStatistics', () => {
     const statistics = projectTrainerStatistics({
       decks: [deck],
       events,
+      ratingByCardId: new Map(),
       scheduler,
       now: new Date('2026-01-04T23:30:00.000Z'),
       utcOffsetMinutes: PARIS_WINTER_OFFSET_MINUTES,
     });
-    expect(statistics.streakDays).toBe(2);
+    expect(statistics.streakDays).toBe(1);
     expect(statistics.recentRetention).toEqual([
       { deckId: deck.id, kind: 'measured', reviews: 2, recalled: 1, percent: 50 },
     ]);

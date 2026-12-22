@@ -27,6 +27,7 @@ export default defineConfig({
             'site/src/**/*.test.tsx',
             'scripts/**/*.test.ts',
           ],
+          exclude: ['**/*.audit.test.ts'],
           testTimeout: 30_000,
         },
       },

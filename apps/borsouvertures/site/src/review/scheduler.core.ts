@@ -22,7 +22,7 @@ type SchedulerCard = DefaultSchedulerCard<'FSRS-6'>;
 
 export interface CardState {
   cardId: CardId;
-  dueAt: string | null;
+  dueAt: string;
   stability: number;
   difficulty: number;
   lapses: number;

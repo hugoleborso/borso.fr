@@ -63,10 +63,8 @@ function readDueInstant(
   utcOffsetMinutes: number,
 ): string | null {
   if (state === undefined) return readFirstDueInstant(card, day);
-  const dueAt = state.dueAt;
-  const isDue =
-    typeof dueAt === 'string' && deriveCalendarDay(new Date(dueAt), utcOffsetMinutes) <= day;
-  return isDue ? dueAt : null;
+  const isDue = deriveCalendarDay(new Date(state.dueAt), utcOffsetMinutes) <= day;
+  return isDue ? state.dueAt : null;
 }
 
 function isDueOn(
@@ -104,6 +102,8 @@ export function countCardsDueOn(
 // @FollowsBlueprint core-view-projection
 export function buildDailyPlan(input: DailyPlanInput): DailyPlan {
   const { cards, states, today, utcOffsetMinutes } = input;
+  const deckCardIds = new Set(cards.map((card) => card.cardId));
+  const deckEvents = input.events.filter((event) => deckCardIds.has(event.cardId));
   const dueCardIds = cards
     .map((card) => ({
       cardId: card.cardId,
@@ -118,7 +118,7 @@ export function buildDailyPlan(input: DailyPlanInput): DailyPlan {
     .map((due) => due.cardId);
   const remainingNewCards = Math.max(
     0,
-    input.newCardsPerDay - countCardsIntroducedOn(input.events, today),
+    input.newCardsPerDay - countCardsIntroducedOn(deckEvents, today),
   );
   const newCardIds = cards
     .filter((card) => isNewInTheDailyLimit(card, states))

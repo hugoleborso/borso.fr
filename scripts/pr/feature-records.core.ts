@@ -15,9 +15,10 @@ const API_FILE = /^apps\/[^/]+\/api\//u;
 const SITE_FILE = /^apps\/[^/]+\/site\//u;
 const MARKDOWN_FILE = /\.md$/u;
 const SPEC = /^docs\/features\/[^/]+\/[^/]+\/spec\/spec\.md$/u;
-const TECHNICAL_REPORT =
+export const TECHNICAL_REPORT =
   /^docs\/features\/[^/]+\/[^/]+\/validation\/technical-validation-[^/]+\.md$/u;
-const VISUAL_REPORT = /^docs\/features\/[^/]+\/[^/]+\/validation\/visual-validation-[^/]+\.md$/u;
+export const VISUAL_REPORT =
+  /^docs\/features\/[^/]+\/[^/]+\/validation\/visual-validation-[^/]+\.md$/u;
 const REVIEWED_LINE = /^- Reviewed: ([0-9a-f]+)/mu;
 const DELETED = 'D';
 const STATUS_WIDTH = 2;
@@ -25,14 +26,6 @@ const APPS_FOLDER = 'apps/';
 const CROSS_APP_AREA = 'meta';
 const LISTED_FILES = 3;
 const RULE = '[feature-records]';
-
-export function isTechnicalReport(path: string): boolean {
-  return TECHNICAL_REPORT.test(path);
-}
-
-export function isVisualReport(path: string): boolean {
-  return VISUAL_REPORT.test(path);
-}
 
 export function isFrontEndCode(path: string): boolean {
   return SITE_FILE.test(path) && !isTestFile(path) && !MARKDOWN_FILE.test(path);
@@ -79,11 +72,12 @@ function readStamp(report: string): string {
 }
 
 function checkReviewedCommit(
-  reports: readonly string[],
+  records: readonly string[],
   folder: string,
   head: string,
   run: RunGit,
 ): string[] {
+  const reports = records.filter((path) => TECHNICAL_REPORT.test(path));
   const newest = reports.toSorted((left, right) => readStamp(left).localeCompare(readStamp(right)))[
     reports.length - 1
   ];
@@ -120,8 +114,8 @@ function checkApp(
       : [
           `${RULE}   - a spec. Write ${folder}/spec/spec.md, by hand on a /route Tier 1 change or with /specification.`,
         ]),
-    ...checkReviewedCommit(records.filter(isTechnicalReport), folder, head, run),
-    ...(siteFiles.length === 0 || records.some(isVisualReport)
+    ...checkReviewedCommit(records, folder, head, run),
+    ...(siteFiles.length === 0 || records.some((path) => VISUAL_REPORT.test(path))
       ? []
       : [
           `${RULE}   - a visual-validation report. Run /visual-validation with the spec path once the work is finished. Its visual-validator agent writes ${folder}/validation/visual-validation-<timestamp>.md.`,

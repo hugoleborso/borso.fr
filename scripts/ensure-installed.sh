@@ -16,7 +16,16 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-if ! cmp -s pnpm-lock.yaml node_modules/.pnpm/lock.yaml; then
+is_installed() { cmp -s pnpm-lock.yaml node_modules/.pnpm/lock.yaml; }
+
+if ! is_installed; then
+  lock="$(git rev-parse --absolute-git-dir)/pnpm-install.lock"
+  until mkdir "$lock" 2>/dev/null; do
+    find "$lock" -maxdepth 0 -mmin +10 -exec rmdir {} \; 2>/dev/null || true
+    sleep 1
+  done
+  trap 'rmdir "$lock"' EXIT
+  ! is_installed || exit 0
   echo "[$1] pnpm-lock.yaml changed since the last install; installing before the gates read node_modules" >&2
   pnpm install --frozen-lockfile
 fi

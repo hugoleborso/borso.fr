@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DisplayTitle } from './DisplayTitle';
 
 interface PanelProps {
   title: string;
@@ -8,8 +9,8 @@ interface PanelProps {
 // @FollowsBlueprint atom-plain
 export function Panel({ title, children }: PanelProps) {
   return (
-    <section className="flex flex-col gap-3 pt-3 border-t-2 border-ink">
-      <h2 className="text-xl font-bold leading-tight tracking-[-0.01em] text-balance">{title}</h2>
+    <section className="flex flex-col gap-3 pt-1">
+      <DisplayTitle text={title} size="section" />
       {children}
     </section>
   );

@@ -14,7 +14,8 @@
 # screenshot on the orphan branch `screenshots/<current branch>`, which shares
 # no commit with main and leaves with the branch. Once the pull request has a
 # number, a passing run's folder goes to the previews CDN, which expires it,
-# and GitHub Actions posts the Screenshots comment that shows the images. The
+# and GitHub Actions posts the Screenshots comment that shows the images. When
+# that upload is refused, the folder goes to the orphan branch instead. The
 # script then prints the one URL the pull request body links, and says what to
 # do when a step is refused. A call it cannot read prints its forms. See
 # docs/adr/2026-12-08T1126-screenshots-live-on-an-orphan-branch-per-pull-request.md
@@ -39,6 +40,15 @@ fi
 
 repository=$(git remote get-url origin | sed -E 's#\.git$##; s#^.*[:/]([^/]+/[^/]+)$#\1#')
 
+feature_branch=$(git branch --show-current)
+case "$feature_branch" in
+  '' | main | screenshots/* | worktree-agent-*)
+    echo "[publish-screenshots] run it from the session's feature branch, not '${feature_branch:-a detached HEAD}'" >&2
+    exit 2
+    ;;
+esac
+orphan_branch="screenshots/$feature_branch"
+
 # Writes <folder>/index.html, a page showing every image and recording beside
 # it. The pull request body links the folder and never a file, because the
 # GitHub MCP server breaks a link whose target ends in an image extension.
@@ -61,6 +71,41 @@ write_gallery_page() {
   } > "$folder/index.html"
 }
 
+index_file=$(mktemp)
+trap 'rm -f "$index_file"' EXIT
+
+# Builds the commit with a private index, so neither the worktree nor the
+# branch's own index moves, then pushes it. Another push between the fetch and
+# ours is retried on the new tip: each writer adds files under its own folder,
+# so the retry never conflicts.
+publish_to_branch() {
+  local target="$1" delay parent file blob tree commit
+  shift
+  for delay in 2 4 8 0; do
+    parent=''
+    if git ls-remote --exit-code --heads origin "$orphan_branch" >/dev/null 2>&1; then
+      git fetch --quiet origin "refs/heads/$orphan_branch"
+      parent=$(git rev-parse FETCH_HEAD)
+    fi
+
+    rm -f "$index_file"
+    GIT_INDEX_FILE="$index_file" git read-tree "${parent:---empty}"
+    for file in "$@"; do
+      blob=$(git hash-object -w -- "$file")
+      GIT_INDEX_FILE="$index_file" git update-index --add \
+        --cacheinfo "100644,$blob,$target/$(basename "$file")"
+    done
+    tree=$(GIT_INDEX_FILE="$index_file" git write-tree)
+    commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} \
+      -m "docs: screenshots of $feature_branch in $target")
+
+    git push --quiet origin "$commit:refs/heads/$orphan_branch" && return
+    sleep "$delay"
+  done
+  echo "[publish-screenshots] every push to $orphan_branch failed" >&2
+  exit 1
+}
+
 publish_to_cdn() {
   local number="$1" folder="${2%/}" stamp bucket url
   case "$number" in '' | *[!0-9]*) usage ;; esac
@@ -75,9 +120,11 @@ publish_to_cdn() {
     --query Parameter.Value --output text) ||
     ! aws s3 cp "$folder" "s3://$bucket/screenshots/pr-$number/$stamp/" \
       --recursive --only-show-errors; then
-    echo "[publish-screenshots] the upload was refused, so nothing is on the CDN. The grant of docs/aws-setup.md §12.6 is probably not applied." >&2
-    echo "[publish-screenshots] Publish the same files to the orphan branch with the second form of this command, link its folder as https://github.com/$repository/tree/screenshots/<branch>/<folder> under Validation, and say in one line that the upload was denied." >&2
-    exit 1
+    rm "$folder/index.html"
+    publish_to_branch "pr-$number/$stamp" "$folder"/*
+    echo "[publish-screenshots] the CDN upload was refused, for the reason above, so the files are on $orphan_branch. Link the URL below under Validation, say the upload was denied, and delete $folder once the body reads back." >&2
+    printf 'https://github.com/%s/tree/%s/%s\n' "$repository" "$orphan_branch" "pr-$number/$stamp"
+    exit 0
   fi
   # The role screenshots.yml assumes trusts main only, so the dispatch names main.
   if gh api "repos/$repository/actions/workflows/screenshots.yml/dispatches" \
@@ -95,15 +142,6 @@ if [ "$1" = --pr ]; then
   exit 0
 fi
 
-feature_branch=$(git branch --show-current)
-case "$feature_branch" in
-  '' | main | screenshots/*)
-    echo "[publish-screenshots] run it from a feature branch, not '${feature_branch:-a detached HEAD}'" >&2
-    exit 2
-    ;;
-esac
-orphan_branch="screenshots/$feature_branch"
-
 folder_url() {
   printf 'https://raw.githubusercontent.com/%s/refs/heads/%s/%s' \
     "$repository" "$orphan_branch" "${1%/}"
@@ -118,54 +156,7 @@ fi
 
 folder="${1%/}"
 shift
-for file in "$@"; do
-  [ -f "$file" ] || {
-    echo "[publish-screenshots] not a file: $file" >&2
-    exit 2
-  }
-done
-
-index_file=$(mktemp)
-trap 'rm -f "$index_file"' EXIT
-
-# Builds the commit with a private index, so neither the worktree nor the
-# branch's own index moves, then pushes it. Another push between the fetch and
-# ours is retried on the new tip: each writer adds files under its own folder,
-# so the retry never conflicts.
-MAX_ATTEMPTS=4
-attempt=1
-while :; do
-  parent=''
-  if git ls-remote --exit-code --heads origin "$orphan_branch" >/dev/null 2>&1; then
-    git fetch --quiet origin "refs/heads/$orphan_branch"
-    parent=$(git rev-parse FETCH_HEAD)
-  fi
-
-  rm -f "$index_file"
-  if [ -n "$parent" ]; then
-    GIT_INDEX_FILE="$index_file" git read-tree "$parent"
-  else
-    GIT_INDEX_FILE="$index_file" git read-tree --empty
-  fi
-  for file in "$@"; do
-    blob=$(git hash-object -w -- "$file")
-    GIT_INDEX_FILE="$index_file" git update-index --add \
-      --cacheinfo "100644,$blob,$folder/$(basename "$file")"
-  done
-  tree=$(GIT_INDEX_FILE="$index_file" git write-tree)
-  commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} \
-    -m "docs: screenshots of $feature_branch in $folder")
-
-  if git push --quiet origin "$commit:refs/heads/$orphan_branch"; then
-    break
-  fi
-  if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
-    echo "[publish-screenshots] push to $orphan_branch failed $MAX_ATTEMPTS times" >&2
-    exit 1
-  fi
-  sleep $((2 ** attempt))
-  attempt=$((attempt + 1))
-done
+publish_to_branch "$folder" "$@"
 
 for file in "$@"; do
   printf '%s/%s\n' "$(folder_url "$folder")" "$(basename "$file")"

@@ -66,6 +66,14 @@ describe('selectOperatorMessages', () => {
     ).toEqual([]);
   });
 
+  it.each([
+    '<ci-monitor-event>"Auto-fix pull requests" is watching',
+    'Background (from the session that started this one): Talos',
+  ])('drops what the desktop app writes as a user turn: %s', (text) => {
+    const wrapped = `<system-reminder>worktree</system-reminder>\n${text}`;
+    expect(selectOperatorMessages(transcript(user(wrapped)))).toEqual([]);
+  });
+
   it('keeps an interrupt, which stops the turn as a correction would', () => {
     expect(
       selectOperatorMessages(

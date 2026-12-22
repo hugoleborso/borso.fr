@@ -9,6 +9,8 @@ const HARNESS_MARKERS = [
   'Another Claude session sent a message:',
   "This session's worker process was restarted",
   '<agent-message',
+  '<ci-monitor-event>',
+  'Background (from the session that started this one)',
   '<artifact-view-context',
   'The summarized conversation included',
   'This session is being continued from a previous conversation',

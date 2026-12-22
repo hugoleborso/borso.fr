@@ -43,21 +43,29 @@ describe('the opening trainer, loaded over a card recalled when it came due', ()
     await openApplication();
   });
 
-  it('shows the streak and the retention of the last 30 days on Today', async () => {
-    expect(readCount('Streak')).toBe('1 day');
-    await userEvent.click(screen.getByRole('tab', { name: 'Retention' }));
-    expect(screen.getByRole('heading', { name: 'Retention, last 30 days' })).toBeTruthy();
-    expect(readCount('Albin Countergambit')).toBe('100% · due reviews recalled: 1/1');
+  it('opens Progress from the tab bar, with the level, the points and the streak', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Progress' }));
+    expect(await screen.findByRole('heading', { name: 'Progress' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Progress' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(screen.getByRole('progressbar', { name: 'Level 1, Pawn' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Openings' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(screen.getByText('50 points to the next level')).toBeTruthy();
+    expect(readCount('Points in all')).toBe('10');
+    expect(readCount('Streak')).toBe('0 days');
+    expect(screen.getByRole('button', { name: 'Add my games' })).toBeTruthy();
   });
 
-  it('opens Stats from the tab bar, with the streak, 12 weeks per deck and the accuracy', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Stats' }));
-    expect(await screen.findByRole('heading', { name: 'Stats' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Stats' }).getAttribute('aria-current')).toBe('page');
-    expect(readCount('Streak')).toBe('1 day');
+  it('shows the retention, 12 weeks per deck and the accuracy under Memory', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Progress' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Memory' }));
+    expect(screen.getByRole('heading', { name: 'Retention, last 30 days' })).toBeTruthy();
+    expect(screen.getByText('100% · due reviews recalled: 1/1')).toBeTruthy();
 
     expect(screen.getByRole('heading', { name: 'Retention by week' })).toBeTruthy();
-    expect(screen.getAllByRole('img')).toHaveLength(12);
     expect(
       screen.getAllByRole('img', { name: /^Week of \d{4}-\d{2}-\d{2}: no due review$/ }),
     ).toHaveLength(11);
@@ -69,9 +77,7 @@ describe('the opening trainer, loaded over a card recalled when it came due', ()
     expect(screen.getByText('11 weeks ago')).toBeTruthy();
     expect(screen.getByText('This week')).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Accuracy' }));
     expect(screen.getByRole('heading', { name: 'Accuracy per deck' })).toBeTruthy();
-    expect(screen.getAllByText('Albin Countergambit')).toHaveLength(2);
     expect(screen.getByText('67% · reviews recalled: 2/3')).toBeTruthy();
   });
 });

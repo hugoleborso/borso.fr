@@ -11,17 +11,16 @@ const TOP_RIGHT_SQUARE_BY_SIDE = {
 // @FollowsBlueprint utils-pure-module
 export function selectReviewMark(
   status: ReviewStatus,
-  answerMoves: readonly string[],
   readerSide: Side,
+  shownWrongMoveUci: string | null,
 ): BoardMark | null {
   if (status === 'recalled') return { tone: 'recalled', square: null };
   if (status !== 'missed') return null;
-  const lastAnswerMove = answerMoves.at(-1);
   return {
     tone: 'missed',
     square:
-      lastAnswerMove === undefined
+      shownWrongMoveUci === null
         ? TOP_RIGHT_SQUARE_BY_SIDE[readerSide]
-        : uciToSquare(lastAnswerMove),
+        : uciToSquare(shownWrongMoveUci),
   };
 }

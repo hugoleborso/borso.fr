@@ -184,16 +184,16 @@ describe('publish-screenshots --pr', () => {
     ]);
   });
 
-  it('fails and names the orphan branch when the upload is refused, without asking for a comment', () => {
-    const { checkout } = featureCheckout();
+  it('puts the folder on the orphan branch when the upload is refused, without asking for a comment', () => {
+    const { checkout, remote } = featureCheckout();
     const tools = vendorTools({ aws: AWS_THAT_REFUSES_THE_UPLOAD, gh: 'exit 0' });
 
     const result = publishWith(tools.environment, checkout, '--pr', '512', pendingFolder('a.png'));
 
-    expect(result.status).toBe(1);
-    expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('the upload was refused');
-    expect(result.stderr).toContain('https://github.com/owner/repo/tree/screenshots/');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(`https://github.com/owner/repo/tree/${ORPHAN}/pr-512/${STAMP}\n`);
+    expect(result.stderr).toContain('the CDN upload was refused');
+    expect(git(remote, 'ls-tree', '-r', '--name-only', ORPHAN)).toBe(`pr-512/${STAMP}/a.png`);
     expect(tools.readCalls().some((call) => call.startsWith('gh '))).toBe(false);
   });
 

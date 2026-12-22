@@ -16,17 +16,20 @@ const FEN = 'r2qk1nr/ppp2pbp/6p1/4n3/1PPp2b1/P4N2/1B1NPPPP/R2QKB1R w KQkq - 0 9'
 const TAGS = 'Queens_Gambit_Declined Queens_Gambit_Declined_Albin_Countergambit';
 
 function buildLine(
-  change: Partial<Record<'id' | 'fen' | 'rating' | 'popularity' | 'plays', string>> = {},
+  change: Partial<
+    Record<'id' | 'fen' | 'rating' | 'deviation' | 'popularity' | 'plays', string>
+  > = {},
 ) {
   const columns = {
     id: 'FUczt',
     fen: FEN,
     rating: '1237',
+    deviation: '82',
     popularity: '95',
     plays: '37538',
     ...change,
   };
-  return `${columns.id},${columns.fen},f3d4 e5d3 e2d3 g4d1,${columns.rating},82,${columns.popularity},${columns.plays},advantage opening short,https://lichess.org/game/GYTYwqdy#17,${TAGS},`;
+  return `${columns.id},${columns.fen},f3d4 e5d3 e2d3 g4d1,${columns.rating},${columns.deviation},${columns.popularity},${columns.plays},advantage opening short,https://lichess.org/game/GYTYwqdy#17,${TAGS},`;
 }
 
 const ROW: PuzzleRow = {
@@ -34,8 +37,10 @@ const ROW: PuzzleRow = {
   fen: FEN,
   movesUci: ['f3d4', 'e5d3', 'e2d3', 'g4d1'],
   rating: 1237,
+  ratingDeviation: 82,
   popularity: 95,
   plays: 37538,
+  themes: ['advantage', 'opening', 'short'],
   openingTags: ['Queens_Gambit_Declined', 'Queens_Gambit_Declined_Albin_Countergambit'],
   readerSide: 'black',
   fullMoveNumber: 9,
@@ -96,6 +101,7 @@ describe('parsePuzzleRow', () => {
     ],
     ['a FEN with no move number', buildLine({ fen: FEN.replace(' 9', ' nine') })],
     ['a rating that is no number', buildLine({ rating: 'high' })],
+    ['a rating deviation that is no number', buildLine({ deviation: 'wide' })],
     ['a popularity that is no whole number', buildLine({ popularity: '9.5' })],
     ['plays that are no number', buildLine({ plays: 'many' })],
   ])('refuses %s', (_label, line) => {

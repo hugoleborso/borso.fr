@@ -233,6 +233,19 @@ describe('BoardView taps and drops', () => {
   });
 });
 
+describe('BoardView marks', () => {
+  it('marks nothing unless the right button is both pressed and released there', () => {
+    renderPlayableBoard();
+    const square = document.querySelector('[data-square="d4"]');
+    if (square === null) throw new Error('no square d4');
+    fireEvent.mouseDown(square, { button: 0 });
+    fireEvent.mouseUp(square, { button: 2 });
+    fireEvent.mouseDown(square, { button: 2 });
+    fireEvent.mouseUp(square, { button: 0 });
+    expect(readSquareLayer('d4').backgroundColor).toBe('');
+  });
+});
+
 describe('BoardView evaluation bar', () => {
   it('draws the bar beside the board, named for the reader, and widens the board by its width', () => {
     const { container } = renderPlayableBoard({
@@ -260,5 +273,47 @@ describe('BoardView evaluation bar', () => {
     const { container } = renderPlayableBoard();
     expect(screen.queryByRole('img', { name: /^Evaluation/ })).toBeNull();
     expect(container.firstElementChild?.getAttribute('style')).toContain('width: 320px');
+  });
+});
+
+function renderTrainingBoard(arePiecesHidden: boolean, onSquareTap: (square: string) => void) {
+  return render(
+    <BoardView
+      orientation="white"
+      fen={WHITE_IN_CHECK}
+      onMove={() => false}
+      mover="none"
+      arrows={[]}
+      highlightSquares={{}}
+      boardStyleId="chesscom"
+      boardWidth={BOARD_WIDTH_PX}
+      mark={null}
+      evaluationBar={null}
+      isMoveSoundOn={false}
+      arePiecesHidden={arePiecesHidden}
+      onSquareTap={onSquareTap}
+    />,
+  );
+}
+
+describe('BoardView for a training card', () => {
+  it('reports each square tapped, occupied or not', () => {
+    const tappedSquares: string[] = [];
+    renderTrainingBoard(false, (square) => tappedSquares.push(square));
+    tapSquare('d4');
+    tapSquare('e1');
+    expect(tappedSquares).toEqual(['d4', 'e1']);
+  });
+
+  it('gives no hint of the position while the pieces are hidden', () => {
+    const { container } = renderTrainingBoard(true, () => undefined);
+    expect(container.querySelector('[class*="[data-piece]]:invisible"]')).not.toBeNull();
+    expect(readSquareLayer('e1').backgroundImage).toBe('');
+  });
+
+  it('shows the pieces otherwise', () => {
+    const { container } = renderTrainingBoard(false, () => undefined);
+    expect(container.querySelector('[class*="[data-piece]]:invisible"]')).toBeNull();
+    expect(readSquareLayer('e1').backgroundImage).toContain('213, 43, 30');
   });
 });

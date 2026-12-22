@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { Icon } from '@/components/atoms/Icon';
 
 interface ModalProps {
@@ -14,11 +15,11 @@ const DIALOG_CLASS =
 
 const SHEET_CLASS =
   'flex flex-col gap-4 max-h-[88dvh] overflow-y-auto px-4 pt-2 ' +
-  'pb-[max(1.25rem,env(safe-area-inset-bottom))] rounded-t-xl bg-page ' +
-  'roomy:p-5 roomy:rounded-xl';
+  'pb-[max(1.25rem,env(safe-area-inset-bottom))] rounded-t-3xl bg-page ' +
+  'roomy:p-5 roomy:rounded-card';
 
 const CLOSE_CLASS =
-  'inline-flex items-center justify-center size-12 -mr-2 rounded-md text-ink hover:bg-surface';
+  'inline-flex items-center justify-center size-12 -mr-2 rounded-control text-ink hover:bg-surface';
 
 // @FollowsBlueprint ref-callback-browser-api
 function openAsModalDialog(dialog: HTMLDialogElement | null): () => void {
@@ -38,8 +39,8 @@ export function Modal({ title, closeLabel, children, onClose }: ModalProps) {
       }}
     >
       <div className={SHEET_CLASS}>
-        <div className="flex items-center justify-between gap-3 pt-2 border-b-2 border-ink">
-          <h2 className="text-xl font-bold leading-tight">{title}</h2>
+        <div className="flex items-center justify-between gap-3 pt-2">
+          <DisplayTitle text={title} size="section" />
           <button
             type="button"
             className={CLOSE_CLASS}

@@ -67,6 +67,11 @@ with `invalid peer certificate: UnknownIssuer`. Before 0.35.2 the CLI reported
 *"Chrome not found"* while a Chromium sat at `$PLAYWRIGHT_BROWSERS_PATH`; see
 [`docs/dantotsus/the-browser-was-on-disk-and-unreachable.md`](../dantotsus/the-browser-was-on-disk-and-unreachable.md).
 
+On the Mac, agent-browser 0.45.0 prints a warning at each launch that its
+Chrome is behind the current stable release, and advises `agent-browser
+install` (PR #549). Read past it. The page opens, and the command stays
+forbidden.
+
 ## 4. `click` on a ref below the fold of a nested scroller does nothing, and says it did
 
 Observed 2026-08-18. `agent-browser click <ref>` printed `✓ Done` and no

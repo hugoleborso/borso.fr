@@ -4,10 +4,6 @@ import type { BuiltDeckLine } from './deck.utils';
 
 export type LineStepControl = 'first' | 'previous' | 'next' | 'last';
 
-export interface SquareHighlight {
-  backgroundColor: string;
-}
-
 export const LINE_START_POSITION = 0;
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const ONE_STEP = 1;
@@ -45,15 +41,8 @@ export function selectLineStepFen(steps: readonly LineStep[], position: number):
   return selectLineStep(steps, position)?.fen ?? STARTING_FEN;
 }
 
-export function buildLastMoveHighlights(
-  step: LineStep | null,
-  color: string,
-): Record<string, SquareHighlight> {
-  if (step === null) return {};
-  return {
-    [step.fromSquare]: { backgroundColor: color },
-    [step.toSquare]: { backgroundColor: color },
-  };
+export function listStepSquares(step: LineStep | null): string[] {
+  return step === null ? [] : [step.fromSquare, step.toSquare];
 }
 
 export function isReaderStep(step: LineStep | null, readerSide: Side): boolean {

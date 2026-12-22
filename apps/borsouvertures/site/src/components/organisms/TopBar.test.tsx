@@ -31,6 +31,8 @@ function answerJson(status: number, body: unknown): Promise<Response> {
   );
 }
 
+const scrollIntoView = vi.fn();
+
 // @FollowsBlueprint test-jsdom-gap-stub
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -39,6 +41,7 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
     this.open = false;
   };
+  HTMLElement.prototype.scrollIntoView = scrollIntoView;
 });
 
 afterEach(() => {
@@ -55,13 +58,33 @@ describe('TopBar', () => {
   it('lets the user change the board style', async () => {
     renderWithSession(<TopBar />);
     await openSettings();
-    const select = screen.getByRole('combobox', { name: 'Board style:' });
-    await userEvent.selectOptions(select, 'nord');
-    expect(select).toHaveProperty('value', 'nord');
+    const nord = screen.getByRole('radio', { name: 'Nord Blue' });
+    await userEvent.click(nord);
+    expect(nord).toHaveProperty('checked', true);
+  });
+
+  it('lets the user change the pieces, whatever the board', async () => {
+    renderWithSession(<TopBar />);
+    await openSettings();
+    await userEvent.click(screen.getByRole('radio', { name: 'Toy box' }));
+    expect(screen.getByRole('radio', { name: 'Toy box' })).toHaveProperty('checked', true);
+    expect(document.documentElement.style.getPropertyValue('--piece-wK')).toBe(
+      "url('/pieces/toy/wK.svg')",
+    );
+  });
+
+  it('lets the user change the look and the coach', async () => {
+    renderWithSession(<TopBar />);
+    await openSettings();
+    await userEvent.click(screen.getByRole('radio', { name: 'Arcade' }));
+    expect(document.documentElement.dataset.look).toBe('arcade');
+    expect(screen.getByRole('radio', { name: 'Bagarre' })).toHaveProperty('checked', true);
+    await userEvent.click(screen.getByRole('radio', { name: 'Braise' }));
+    expect(screen.getByRole('radio', { name: 'Braise' })).toHaveProperty('checked', true);
   });
 
   it('opens Credits', async () => {
-    openScreen({ kind: 'today' });
+    openScreen({ kind: 'coach' });
     renderWithSession(
       <>
         <TopBar />
@@ -69,7 +92,7 @@ describe('TopBar', () => {
       </>,
     );
     await openSettings();
-    expect(screen.getByTestId('screen').textContent).toBe('today');
+    expect(screen.getByTestId('screen').textContent).toBe('coach');
     await userEvent.click(screen.getByRole('button', { name: 'Credits' }));
     expect(screen.getByTestId('screen').textContent).toBe('credits');
     expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull();
@@ -124,6 +147,16 @@ describe('TopBar', () => {
     expect(screen.getByRole('heading', { name: 'Sign in to sync' })).toBeTruthy();
   });
 
+  it('brings the password field into view, ready to type in', async () => {
+    renderWithSession(<TopBar />, false);
+    await openSettings();
+    scrollIntoView.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    const field = screen.getByLabelText('Password');
+    expect(document.activeElement).toBe(field);
+    expect(scrollIntoView.mock.contexts).toEqual([field]);
+  });
+
   it('closes the form without signing in', async () => {
     renderWithSession(<TopBar />, false);
     await openSettings();
@@ -157,7 +190,7 @@ describe('TopBar', () => {
 
   it('says the session expired after a 401 and opens the sign-in form in the settings sheet', async () => {
     replaceSyncStatus('expired');
-    openScreen({ kind: 'today' });
+    openScreen({ kind: 'coach' });
     renderWithSession(<TopBar />, false);
     expect(screen.getByRole('status').textContent).toBe(
       'Session expired. Sign in to keep syncing.Sign in',

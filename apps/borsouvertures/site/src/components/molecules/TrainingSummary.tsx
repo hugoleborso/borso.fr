@@ -1,0 +1,148 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActionBar } from '@/components/atoms/ActionBar';
+import { Button } from '@/components/atoms/Button';
+import { BuildStep } from '@/components/atoms/BuildStep';
+import { Card } from '@/components/atoms/Card';
+import { CountUp } from '@/components/atoms/CountUp';
+import { DisplayTitle } from '@/components/atoms/DisplayTitle';
+import { Icon, type IconName } from '@/components/atoms/Icon';
+import { TrainingFigure } from '@/components/atoms/TrainingFigure';
+import { TrainingGoalMeter } from '@/components/atoms/TrainingGoalMeter';
+import { TrainingProgress } from '@/components/atoms/TrainingProgress';
+import type { TextRef } from '@/training/training-card.types';
+import type { TrainingSnapshot } from '@/training/training-machine.types';
+import {
+  countRecalled,
+  listProgressMarks,
+  selectGoalPercent,
+  selectSummaryTier,
+  type SummaryTier,
+} from '@/training/training-view.core';
+import type { BoardThemeId } from '@/theme/boardThemes.utils';
+import { TrainingMissedRow } from './TrainingMissedRow';
+
+interface TrainingSummaryProps {
+  coach: ReactNode;
+  snapshot: TrainingSnapshot;
+  boardStyle: BoardThemeId;
+  readText: (ref: TextRef) => string;
+  onAgain: () => void;
+  onDone: () => void;
+}
+
+const FIELD_CLASS = '-mx-4 roomy:mx-0 roomy:rounded-card shadow-card animate-summary-in';
+
+const FIELD_CLASS_BY_TIER: Record<SummaryTier, string> = {
+  perfect: FIELD_CLASS + ' bg-summary-perfect text-on-summary-perfect',
+  good: FIELD_CLASS + ' bg-summary-good text-on-summary-good',
+  practice: FIELD_CLASS + ' bg-summary-practice text-on-summary-practice',
+};
+
+const ICON_BY_TIER: Record<SummaryTier, IconName> = {
+  perfect: 'trophy',
+  good: 'star',
+  practice: 'target',
+};
+
+const TITLE_KEY_BY_TIER = {
+  perfect: 'training.summary.title.perfect',
+  good: 'training.summary.title.good',
+  practice: 'training.summary.title.practice',
+} as const satisfies Record<SummaryTier, string>;
+
+// @FollowsBlueprint molecule-presentational
+export function TrainingSummary({
+  coach,
+  snapshot,
+  boardStyle,
+  readText,
+  onAgain,
+  onDone,
+}: TrainingSummaryProps) {
+  const { t } = useTranslation();
+  const recalledCount = countRecalled(snapshot);
+  const tier = selectSummaryTier(recalledCount, snapshot.cardCount);
+  const { points, goal } = snapshot.dailyGoal;
+  function writeGain(gained: number): string {
+    return t('training.gain', { points: gained });
+  }
+
+  function writeGoal(counted: number): string {
+    return t('training.goal.value', { points: counted, goal });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className={FIELD_CLASS_BY_TIER[tier]}>
+        <div className="flex flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-6 roomy:px-8">
+          <div className="flex flex-col items-center">{coach}</div>
+          <div className="flex items-center gap-3">
+            <span className="shrink-0 animate-combo-leap">
+              <Icon name={ICON_BY_TIER[tier]} size="huge" />
+            </span>
+            <BuildStep order={2}>
+              <DisplayTitle text={t(TITLE_KEY_BY_TIER[tier])} size="celebration" />
+            </BuildStep>
+          </div>
+          <dl className="grid grid-cols-3 gap-3">
+            <BuildStep order={4}>
+              <TrainingFigure
+                value={t('training.summary.share', {
+                  recalled: recalledCount,
+                  total: snapshot.cardCount,
+                })}
+                label={t('training.summary.recalled')}
+              />
+            </BuildStep>
+            <BuildStep order={5}>
+              <TrainingFigure
+                value={<CountUp value={snapshot.points} startFrom={0} format={writeGain} />}
+                label={t('training.summary.points')}
+              />
+            </BuildStep>
+            <BuildStep order={6}>
+              <TrainingFigure
+                value={t('training.summary.combo-value', { combo: snapshot.bestCombo })}
+                label={t('training.summary.combo')}
+              />
+            </BuildStep>
+          </dl>
+        </div>
+      </section>
+      <BuildStep order={7}>
+        <TrainingProgress marks={listProgressMarks(snapshot)} />
+      </BuildStep>
+      <BuildStep order={8}>
+        <TrainingGoalMeter
+          label={t('training.goal.label')}
+          value={<CountUp value={points} startFrom={points - snapshot.points} format={writeGoal} />}
+          percent={selectGoalPercent(points, goal)}
+        />
+      </BuildStep>
+      {snapshot.missedAnswers.length === 0 ? null : (
+        <BuildStep order={9}>
+          <section className="flex flex-col gap-3">
+            <DisplayTitle text={t('training.summary.missed')} size="section" />
+            <Card>
+              <ul className="flex flex-col">
+                {snapshot.missedAnswers.map((missed) => (
+                  <TrainingMissedRow
+                    key={missed.card.cardId}
+                    missed={missed}
+                    boardStyle={boardStyle}
+                    readText={readText}
+                  />
+                ))}
+              </ul>
+            </Card>
+          </section>
+        </BuildStep>
+      )}
+      <ActionBar>
+        <Button label={t('training.summary.done')} onActivate={onDone} />
+        <Button label={t('training.summary.again')} variant="primary" onActivate={onAgain} />
+      </ActionBar>
+    </div>
+  );
+}

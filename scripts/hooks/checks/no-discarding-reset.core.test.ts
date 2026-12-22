@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { HookInput, HookWorld } from '../check.core.ts';
 import { noDiscardingReset } from './no-discarding-reset.core.ts';
 
-const NO_WORLD: HookWorld = {
+const DIRTY_WORLD: HookWorld = {
   projectDirectory: '/repository',
   readEnvironment: () => undefined,
   readText: () => null,
-  run: () => ({ status: 0, stdout: '', stderr: '' }),
+  run: () => ({ status: 0, stdout: ' M a.ts\n', stderr: '' }),
 };
 
 const SAVE = '{ mkdir -p "$HOME/.cache/discarded-work" &&';
@@ -17,7 +17,7 @@ function bash(command: unknown): HookInput {
 }
 
 function quote(command: unknown): string | null {
-  const verdict = noDiscardingReset.run(bash(command), NO_WORLD);
+  const verdict = noDiscardingReset.run(bash(command), DIRTY_WORLD);
   return verdict.kind === 'refuse'
     ? (verdict.lines.at(-2)?.replace('[no-discarding-reset] ', '') ?? null)
     : null;
@@ -31,7 +31,7 @@ describe('noDiscardingReset', () => {
   });
 
   it('refuses a hard reset and quotes it behind a save of what it drops against HEAD', () => {
-    expect(noDiscardingReset.run(bash('git reset --hard'), NO_WORLD)).toEqual({
+    expect(noDiscardingReset.run(bash('git reset --hard'), DIRTY_WORLD)).toEqual({
       kind: 'refuse',
       rule: 'no-discarding-reset',
       summary: 'discarded uncommitted work without saving it first',
@@ -108,10 +108,35 @@ describe('noDiscardingReset', () => {
     expect(quote(command)).toBeNull();
   });
 
+  describe('on a checkout with no tracked change', () => {
+    const run = vi.fn<HookWorld['run']>(() => ({ status: 0, stdout: '', stderr: '' }));
+    const cleanWorld: HookWorld = { ...DIRTY_WORLD, run };
+
+    it.each(['git reset --hard claude/x', 'git checkout -- a.ts', 'git restore a.ts'])(
+      'passes %j',
+      (command) => {
+        expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('pass');
+        expect(run).toHaveBeenCalledWith('git', ['status', '--porcelain', '--untracked-files=no']);
+      },
+    );
+
+    it.each(['git -C ../other reset --hard', 'echo x > a.ts && git reset --hard'])(
+      'still refuses %j, whose tree it has not read',
+      (command) => {
+        expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('refuse');
+      },
+    );
+
+    it('still refuses when git cannot read the checkout', () => {
+      run.mockReturnValueOnce({ status: 128, stdout: '', stderr: 'fatal' });
+      expect(noDiscardingReset.run(bash('git reset --hard'), cleanWorld).kind).toBe('refuse');
+    });
+  });
+
   it('lets a call with no command through', () => {
     expect(quote(undefined)).toBeNull();
     expect(
-      noDiscardingReset.run({ hook_event_name: 'PreToolUse', tool_name: 'Bash' }, NO_WORLD).kind,
+      noDiscardingReset.run({ hook_event_name: 'PreToolUse', tool_name: 'Bash' }, DIRTY_WORLD).kind,
     ).toBe('pass');
   });
 });

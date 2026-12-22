@@ -1,70 +1,78 @@
 import { describe, expect, it } from 'vitest';
 import { buildReviewEvent } from './review.test-utils';
-import { countStreakDays } from './streak.core';
+import { countGoalDays, countStreakDays } from './streak.core';
 
-const CARD_ID = 'move:albin-countergambit:rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -';
+const NOW = new Date('2026-03-20T12:00:00.000Z');
+const NO_RATING = new Map<string, number>();
+const BLUNDERS_THAT_REACH_THE_GOAL = 5;
 
-function buildReviewOn(sequence: number, calendarDay: string) {
-  return buildReviewEvent(sequence, CARD_ID, `${calendarDay}T08:00:00.000Z`);
+function buildDay(day: string, recalledBlunders = BLUNDERS_THAT_REACH_THE_GOAL) {
+  return Array.from({ length: recalledBlunders }, (_unused, index) =>
+    buildReviewEvent(index, `blunder:${index}`, `${day}T08:00:00.000Z`, 'recalled', {
+      id: `${day}-${index}`,
+    }),
+  );
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('countStreakDays', () => {
-  it('is 0 when nothing was reviewed', () => {
-    expect(countStreakDays([], '2026-03-10')).toBe(0);
+  it('is 0 when nothing was answered', () => {
+    expect(countStreakDays([], NO_RATING, '2026-03-10', NOW)).toBe(0);
   });
 
-  it('counts the consecutive days holding a review, ending today', () => {
+  it('counts the consecutive days that reached the goal, ending today', () => {
     const events = [
-      buildReviewOn(1, '2026-03-08'),
-      buildReviewOn(2, '2026-03-09'),
-      buildReviewOn(3, '2026-03-10'),
-      buildReviewOn(4, '2026-03-10'),
+      ...buildDay('2026-03-08'),
+      ...buildDay('2026-03-09'),
+      ...buildDay('2026-03-10'),
     ];
-    expect(countStreakDays(events, '2026-03-10')).toBe(3);
+    expect(countStreakDays(events, NO_RATING, '2026-03-10', NOW)).toBe(3);
   });
 
-  it('keeps a streak that ended yesterday, because today is not over', () => {
-    const events = [buildReviewOn(1, '2026-03-08'), buildReviewOn(2, '2026-03-09')];
-    expect(countStreakDays(events, '2026-03-10')).toBe(2);
+  it('keeps a streak that ended yesterday while today is under the goal', () => {
+    const events = [
+      ...buildDay('2026-03-08'),
+      ...buildDay('2026-03-09'),
+      ...buildDay('2026-03-10', 4),
+    ];
+    expect(countStreakDays(events, NO_RATING, '2026-03-10', NOW)).toBe(2);
   });
 
   it('is 0 for a streak that ended two days ago', () => {
-    const events = [buildReviewOn(1, '2026-03-07'), buildReviewOn(2, '2026-03-08')];
-    expect(countStreakDays(events, '2026-03-10')).toBe(0);
+    expect(countStreakDays(buildDay('2026-03-08'), NO_RATING, '2026-03-10', NOW)).toBe(0);
   });
 
-  it('stops at the first day with no review', () => {
+  it('stops at a day that fell short of the goal', () => {
     const events = [
-      buildReviewOn(1, '2026-03-06'),
-      buildReviewOn(2, '2026-03-08'),
-      buildReviewOn(3, '2026-03-09'),
+      ...buildDay('2026-03-07'),
+      ...buildDay('2026-03-08', 4),
+      ...buildDay('2026-03-09'),
+      ...buildDay('2026-03-10'),
     ];
-    expect(countStreakDays(events, '2026-03-09')).toBe(2);
+    expect(countStreakDays(events, NO_RATING, '2026-03-10', NOW)).toBe(2);
   });
 
   it('crosses a month boundary', () => {
-    const events = [buildReviewOn(1, '2026-02-28'), buildReviewOn(2, '2026-03-01')];
-    expect(countStreakDays(events, '2026-03-01')).toBe(2);
+    const events = [...buildDay('2026-02-28'), ...buildDay('2026-03-01')];
+    expect(countStreakDays(events, NO_RATING, '2026-03-01', NOW)).toBe(2);
   });
 
-  it('reads the stamped day across a time-zone change, not the instant', () => {
-    const inParis = buildReviewEvent(1, CARD_ID, '2026-03-09T22:30:00.000Z', 'recalled', {
-      calendarDay: '2026-03-09',
-    });
-    const inTokyo = buildReviewEvent(2, CARD_ID, '2026-03-09T23:30:00.000Z', 'recalled', {
-      calendarDay: '2026-03-10',
-    });
-    expect(countStreakDays([inParis, inTokyo], '2026-03-10')).toBe(2);
+  it('counts the bonus of a hard card', () => {
+    const events = Array.from({ length: 4 }, (_unused, index) =>
+      buildReviewEvent(index, `tactic:${index}`, '2026-03-10T08:00:00.000Z'),
+    );
+    const ratings = new Map(events.map((event) => [event.cardId, 2400]));
+    expect(countStreakDays(events, NO_RATING, '2026-03-10', NOW)).toBe(0);
+    expect(countStreakDays(events, ratings, '2026-03-10', NOW)).toBe(1);
   });
+});
 
-  it('counts one day for two reviews more than a day apart that share a stamped day', () => {
-    const inTokyo = buildReviewEvent(1, CARD_ID, '2026-03-09T16:00:00.000Z', 'recalled', {
-      calendarDay: '2026-03-10',
-    });
-    const inLosAngeles = buildReviewEvent(2, CARD_ID, '2026-03-11T06:00:00.000Z', 'recalled', {
-      calendarDay: '2026-03-10',
-    });
-    expect(countStreakDays([inTokyo, inLosAngeles], '2026-03-10')).toBe(1);
+describe('countGoalDays', () => {
+  it('reads a projection already made', () => {
+    const pointsByDay = new Map([
+      ['2026-03-09', 100],
+      ['2026-03-10', 99],
+    ]);
+    expect(countGoalDays({ total: 199, pointsByDay }, '2026-03-10')).toBe(1);
   });
 });

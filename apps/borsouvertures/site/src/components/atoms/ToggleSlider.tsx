@@ -8,10 +8,10 @@ interface ToggleSliderProps {
   ariaLabel: string;
 }
 
-const SLIDER_CLASS = 'inline-flex self-start items-stretch min-h-12 p-1 rounded-md bg-surface';
+const SLIDER_CLASS = 'inline-flex self-start items-stretch min-h-12 p-1 rounded-card bg-surface';
 
 const SIDE_BASE =
-  'inline-flex items-center justify-center min-w-12 px-3 rounded-[4px] text-base font-bold ' +
+  'inline-flex items-center justify-center min-w-12 px-3 rounded-choice text-base font-bold ' +
   'transition-[background-color,color] duration-150 ease-out-quick';
 
 // @FollowsBlueprint component-lookup-table

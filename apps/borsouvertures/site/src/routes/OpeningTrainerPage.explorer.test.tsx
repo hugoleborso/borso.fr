@@ -10,6 +10,7 @@ import { readReviewLog } from '@/review/review-log.store';
 import { setSide } from '@/state/appState';
 import {
   openApplication,
+  selectDecksRow,
   selectExploreTab,
   stubBoardGeometry,
   stubDecksFetch,
@@ -90,7 +91,7 @@ describe('the open explorer and the personal deck', () => {
   it('keeps the moves played while the reader visits another tab', async () => {
     await openExplore();
     await playCandidate(/^1\. e4/);
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     await openExplore();
     expect(screen.getByRole('button', { name: 'Take back the last move' })).toHaveProperty(
       'disabled',
@@ -116,7 +117,7 @@ describe('the open explorer and the personal deck', () => {
   });
 
   // @FollowsBlueprint test-scenario-e2e
-  it('adds a line to My lines, refuses it a second time, shows it on Decks and removes it', async () => {
+  it('adds a line to My lines, refuses it a second time, shows it after the decks the app ships and removes it', async () => {
     await openExplore();
     await playClassicalLine();
     await userEvent.click(screen.getByRole('button', { name: 'Add to my deck' }));
@@ -134,9 +135,11 @@ describe('the open explorer and the personal deck', () => {
       ]);
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     const myLines = screen.getByRole('button', { name: /^My lines/ });
     expect(myLines.textContent).toContain('3 cards');
+    const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
+    expect(shipped.compareDocumentPosition(myLines)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await userEvent.click(myLines);
     await userEvent.click(screen.getByRole('tab', { name: 'Lines' }));
     await userEvent.click(screen.getByRole('button', { name: 'Classical' }));
@@ -168,12 +171,5 @@ describe('the open explorer and the personal deck', () => {
         expect.objectContaining({ kind: 'line-added', side: 'black' }),
       );
     });
-  });
-
-  it('lists My lines after the decks the app ships', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
-    const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
-    const myLines = screen.getByRole('button', { name: /^My lines/ });
-    expect(shipped.compareDocumentPosition(myLines)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

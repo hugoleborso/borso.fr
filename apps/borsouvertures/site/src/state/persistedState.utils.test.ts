@@ -17,6 +17,10 @@ const VALID_STATE: PersistedState = {
   opponentStrength: 'skill-3',
   isEvaluationBarShown: false,
   isMoveSoundOn: true,
+  playerNames: { chesscom: 'invented-reader', lichess: '' },
+  lookId: 'arcade',
+  pieceSet: 'toy',
+  coachCharacter: 'crown',
 };
 
 const OTHER_VALID_STATE: PersistedState = {
@@ -26,6 +30,10 @@ const OTHER_VALID_STATE: PersistedState = {
   opponentStrength: 'elo-1900',
   isEvaluationBarShown: true,
   isMoveSoundOn: false,
+  playerNames: { chesscom: '', lichess: 'InventedReader' },
+  lookId: 'grenadine',
+  pieceSet: 'look',
+  coachCharacter: 'look',
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -44,14 +52,18 @@ describe('parsePersistedState', () => {
     expect(parsePersistedState(JSON.stringify(null))).toEqual(DEFAULT_PERSISTED_STATE);
   });
 
-  it('starts on white, the chess.com board, 10 new cards, the 2000 step, the bar shown and no sound', () => {
+  it('starts on white, the board of the look, 10 new cards, the 2000 step, the bar shown, no sound, no player name and the default look', () => {
     expect(DEFAULT_PERSISTED_STATE).toEqual({
       side: 'white',
-      boardStyle: 'chesscom',
+      boardStyle: 'look',
       newCardsPerDay: 10,
       opponentStrength: 'elo-2000',
       isEvaluationBarShown: true,
       isMoveSoundOn: false,
+      playerNames: { chesscom: '', lichess: '' },
+      lookId: 'veillee',
+      pieceSet: 'look',
+      coachCharacter: 'look',
     });
   });
 
@@ -63,6 +75,25 @@ describe('parsePersistedState', () => {
   it('round-trips the other value of every enum field', () => {
     const raw = stringifyPersistedState(OTHER_VALID_STATE);
     expect(parsePersistedState(raw)).toEqual(OTHER_VALID_STATE);
+  });
+
+  it('keeps the board and the settings of a record stored before the looks existed', () => {
+    const {
+      lookId: _lookId,
+      coachCharacter: _coachCharacter,
+      pieceSet: _pieceSet,
+      ...storedBefore
+    } = {
+      ...VALID_STATE,
+      boardStyle: 'chesscom',
+    };
+    expect(parsePersistedState(JSON.stringify(storedBefore))).toEqual({
+      ...VALID_STATE,
+      boardStyle: 'chesscom',
+      lookId: 'veillee',
+      pieceSet: 'look',
+      coachCharacter: 'look',
+    });
   });
 
   it('gives a record stored before the opponent strength existed the 2000 step', () => {
@@ -110,12 +141,8 @@ describe('parsePersistedState', () => {
 
   it.each([
     ['a side that is not a colour', { side: 'middle' }, { side: 'white' }],
-    ['a board that is not a string', { boardStyle: 42 }, { boardStyle: 'chesscom' }],
-    [
-      'a board this version no longer offers',
-      { boardStyle: 'classique' },
-      { boardStyle: 'chesscom' },
-    ],
+    ['a board that is not a string', { boardStyle: 42 }, { boardStyle: 'look' }],
+    ['a board this version no longer offers', { boardStyle: 'classique' }, { boardStyle: 'look' }],
     [
       'an opponent strength that is not a step',
       { opponentStrength: 'elo-2100' },
@@ -126,11 +153,35 @@ describe('parsePersistedState', () => {
       { opponentStrength: null },
       { opponentStrength: 'elo-2000' },
     ],
+    ['a look this version does not know', { lookId: 'poster' }, { lookId: 'veillee' }],
+    ['pieces this version does not know', { pieceSet: 'celtic' }, { pieceSet: 'look' }],
+    ['a coach this version does not know', { coachCharacter: 'queen' }, { coachCharacter: 'look' }],
     ['a count of new cards out of range', { newCardsPerDay: 31 }, { newCardsPerDay: 10 }],
   ])('keeps every other setting of a record holding %s', (_label, outdated, fallback) => {
     expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, ...outdated }))).toEqual({
       ...VALID_STATE,
       ...fallback,
+    });
+  });
+
+  it('leaves the player names empty for a record stored before they existed', () => {
+    const { playerNames: _playerNames, ...storedBefore } = VALID_STATE;
+    expect(parsePersistedState(JSON.stringify(storedBefore))).toEqual({
+      ...VALID_STATE,
+      playerNames: { chesscom: '', lichess: '' },
+    });
+  });
+
+  it('drops one unreadable player name and keeps the other', () => {
+    const corrupted = { ...VALID_STATE, playerNames: { chesscom: 'invented-reader', lichess: 7 } };
+    expect(parsePersistedState(JSON.stringify(corrupted)).playerNames).toEqual({
+      chesscom: 'invented-reader',
+      lichess: '',
+    });
+    const halved = { ...VALID_STATE, playerNames: { lichess: 'InventedReader' } };
+    expect(parsePersistedState(JSON.stringify(halved)).playerNames).toEqual({
+      chesscom: '',
+      lichess: 'InventedReader',
     });
   });
 

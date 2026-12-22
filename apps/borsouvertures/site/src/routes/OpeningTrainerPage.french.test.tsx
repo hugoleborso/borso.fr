@@ -21,6 +21,9 @@ describe('the opening trainer in French', () => {
 
   it('shows the interface, the deck name and the ideas in French', async () => {
     expect(screen.getByRole('navigation', { name: 'Sections principales' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Missions du jour' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: "M'entraîner" }));
+    await userEvent.click(screen.getByRole('button', { name: "Decks d'ouvertures" }));
     await userEvent.click(screen.getByRole('button', { name: 'Commencer' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Montrer le coup' }));
     expect(screen.getByText('French idea 1.')).toBeTruthy();

@@ -14,6 +14,7 @@ import {
   isDeckGameMoveAccepted,
   isDeckGameOn,
   listNextBookMoves,
+  selectDeckGameMover,
   selectDeckGameStatus,
   StockfishIllegalMoveError,
 } from './deck-game-machine.utils';
@@ -596,6 +597,12 @@ describe('the deck game selectors', () => {
     expect(isDeckGameMoveAccepted('accepted')).toBe(true);
     expect(isDeckGameMoveAccepted('rejected')).toBe(false);
     expect(isDeckGameMoveAccepted('ignored')).toBe(false);
+  });
+
+  it('leaves the reader the pieces while the opponent thinks, until the game ends', () => {
+    expect(selectDeckGameMover({ ...playing, phase: 'reader-to-move' })).toBe(playing.readerSide);
+    expect(selectDeckGameMover({ ...playing, phase: 'opponent-moving' })).toBe(playing.readerSide);
+    expect(selectDeckGameMover({ ...playing, phase: 'ended', ending: 'draw' })).toBe('none');
   });
 
   it('names the status from the ending first, then the phase and the move source', () => {

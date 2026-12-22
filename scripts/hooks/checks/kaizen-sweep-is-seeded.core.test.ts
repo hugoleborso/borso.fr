@@ -24,11 +24,22 @@ function createSession(prompt: unknown): HookInput {
   };
 }
 
+function startSession(initiation: string, prompt: unknown): HookInput {
+  return {
+    hook_event_name: 'PreToolUse',
+    tool_name: 'mcp__ccd_session__start_session',
+    tool_input: { initiation, prompt },
+  };
+}
+
 const SWEEP_PROMPT = 'Run the after-task-kaizen skill on merged PR #532 (hugoleborso/borso.fr).';
 
 // @FollowsBlueprint test-pure-unit
 describe('kaizenSweepIsSeeded', () => {
-  it('fires only on create_session', () => {
+  it('fires only on the two calls that start a session', () => {
+    expect(kaizenSweepIsSeeded.tools?.test('mcp__ccd_session__start_session')).toBe(true);
+    expect(kaizenSweepIsSeeded.tools?.test('mcp__ccd_session__start_session_x')).toBe(false);
+    expect(kaizenSweepIsSeeded.tools?.test('x_mcp__ccd_session__start_session')).toBe(false);
     expect(kaizenSweepIsSeeded.tools?.test('mcp__claude-code-remote__create_session')).toBe(true);
     expect(kaizenSweepIsSeeded.tools?.test('mcp__claude-code-remote__send_message')).toBe(false);
   });
@@ -83,6 +94,31 @@ describe('kaizenSweepIsSeeded', () => {
     expect(kaizenSweepIsSeeded.run(createSession([SWEEP_PROMPT]), world)).toEqual({
       kind: 'pass',
     });
+    expect(calls).toEqual([]);
+  });
+
+  it('refuses the card the desktop app draws, as the sweep of PR #546 waited on', () => {
+    const { world, calls } = worldAnswering(1, 1);
+    expect(kaizenSweepIsSeeded.run(startSession('own_initiative', SWEEP_PROMPT), world)).toEqual({
+      kind: 'refuse',
+      rule: 'kaizen-sweep-is-seeded',
+      summary: 'put a kaizen sweep on a card the operator has to click',
+      lines: [
+        '[kaizen-sweep-is-seeded] refused: own_initiative waits for a click, and the operator ordered on 2026-12-14 that a due sweep starts unasked.',
+        '[kaizen-sweep-is-seeded] Call it again with initiation user_asked. If the app refuses that because an event began this turn, run the sweep in this session.',
+      ],
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ['a sweep started outright', startSession('user_asked', SWEEP_PROMPT)],
+    ['a card for other work', startSession('own_initiative', 'Fix the login message')],
+    ['a card with no prompt', startSession('own_initiative', undefined)],
+    ['a call with no input', { ...startSession('', ''), tool_input: undefined }],
+  ])('passes %s from the desktop app without reading git', (_shape, input) => {
+    const { world, calls } = worldAnswering(1, 1);
+    expect(kaizenSweepIsSeeded.run(input, world)).toEqual({ kind: 'pass' });
     expect(calls).toEqual([]);
   });
 

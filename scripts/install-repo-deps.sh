@@ -33,6 +33,13 @@ export PATH="$HOME/.local/bin:$PATH"
 if ! command -v pnpm >/dev/null 2>&1; then
   fail "pnpm is missing. Enable corepack (corepack enable) or install pnpm 10 manually."
 fi
+main_checkout="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+git -C "$main_checkout" fetch -q origin main || true
+if [ "$(git -C "$main_checkout" branch --show-current)" = main ] && git -C "$main_checkout" diff --quiet HEAD; then
+  git -C "$main_checkout" merge -q --ff-only origin/main || true
+fi
+git -C "$main_checkout" merge-base --is-ancestor origin/main HEAD ||
+  log "WARN: Claude Code loads skills and hooks from $main_checkout, which is behind origin/main and was not updated."
 log "running pnpm install"
 pnpm install --frozen-lockfile
 
@@ -70,7 +77,7 @@ install_aws_cli() {
 
 if looks_like_aws_access_key "${AWS_ACCESS_KEY_ID:-}"; then
   if command -v aws >/dev/null 2>&1; then
-    log "aws: $(aws --version), as $(timeout 15 aws sts get-caller-identity --query Arn --output text 2>&1 | tail -1)"
+    log "aws: $(aws --version), as $(aws sts get-caller-identity --cli-connect-timeout 5 --cli-read-timeout 10 --query Arn --output text 2>&1 | tail -1)"
   else
     log "AWS_ACCESS_KEY_ID looks like a real key but aws CLI is missing; installing AWS CLI v2"
     if install_aws_cli; then
@@ -163,10 +170,6 @@ find /tmp -maxdepth 1 -name 'cdk.out*' -type d -exec rm -rf {} + 2>/dev/null || 
 # 8. Flag a branch already merged. See
 # docs/dantotsus/designated-branch-was-a-merged-pr-head.md.
 "$REPO_ROOT/scripts/check-branch-context.sh" || true
-
-main_checkout="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
-git -C "$main_checkout" diff --quiet origin/main -- .claude ||
-  log "WARN: Claude Code loads skills from $main_checkout, whose .claude differs from origin/main. Read a skill with: git show origin/main:.claude/skills/<name>/SKILL.md"
 
 # 8b. A red main, see docs/dantotsus/a-red-main-reported-to-a-page-nobody-opens.md.
 runs='repos/{owner}/{repo}/actions/workflows/full-suite.yml/runs?branch=main&per_page=10'

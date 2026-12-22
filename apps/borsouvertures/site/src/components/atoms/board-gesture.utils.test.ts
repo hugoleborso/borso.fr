@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isPieceMovable, selectMovableSide } from './board-gesture.utils';
+import {
+  isPieceMovable,
+  isWaitingForOpponent,
+  readSideToMove,
+  selectMovableSide,
+} from './board-gesture.utils';
 
 const WHITE_TO_MOVE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const BLACK_TO_MOVE = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1';
@@ -11,11 +16,11 @@ describe('selectMovableSide', () => {
     expect(selectMovableSide(BLACK_TO_MOVE, 'both')).toBe('black');
   });
 
-  it("lets the reader move only on the reader's turn", () => {
+  it("leaves the pieces of the reader in hand, even on the opponent's turn", () => {
     expect(selectMovableSide(BLACK_TO_MOVE, 'black')).toBe('black');
-    expect(selectMovableSide(WHITE_TO_MOVE, 'black')).toBe('none');
+    expect(selectMovableSide(WHITE_TO_MOVE, 'black')).toBe('black');
     expect(selectMovableSide(WHITE_TO_MOVE, 'white')).toBe('white');
-    expect(selectMovableSide(BLACK_TO_MOVE, 'white')).toBe('none');
+    expect(selectMovableSide(BLACK_TO_MOVE, 'white')).toBe('white');
   });
 
   it('lets nobody move on a board that only shows a line', () => {
@@ -39,5 +44,22 @@ describe('isPieceMovable', () => {
   it('moves no piece when no side may move', () => {
     expect(isPieceMovable('wP', 'none')).toBe(false);
     expect(isPieceMovable('nP', 'none')).toBe(false);
+  });
+});
+
+describe('isWaitingForOpponent', () => {
+  it('waits while the other side is to move', () => {
+    expect(isWaitingForOpponent(BLACK_TO_MOVE, 'white')).toBe(true);
+    expect(isWaitingForOpponent(WHITE_TO_MOVE, 'black')).toBe(true);
+    expect(isWaitingForOpponent(WHITE_TO_MOVE, 'white')).toBe(false);
+  });
+
+  it('waits for nobody on a board that takes no move', () => {
+    expect(isWaitingForOpponent(BLACK_TO_MOVE, 'none')).toBe(false);
+  });
+
+  it('reads the side to move from the position', () => {
+    expect(readSideToMove(BLACK_TO_MOVE)).toBe('black');
+    expect(readSideToMove(WHITE_TO_MOVE)).toBe('white');
   });
 });

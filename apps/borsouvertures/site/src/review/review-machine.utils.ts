@@ -1,6 +1,8 @@
 import { deriveCalendarDay } from '@domain/calendar-day.core';
 import type { ReviewEvent, ReviewOutcome } from '@domain/review-event.core';
+import type { BoardMover } from '@/components/atoms/board-gesture.utils';
 import { isExpectedMove, type ReviewCard, type ReviewStep } from '@/decks/card.core';
+import { selectFenAfterMove } from '@/training/training-line.utils';
 import type { ProductEvent } from '@/observability/error-reporting.core';
 
 export type ReviewPhase = 'idle' | 'asking' | 'answered' | 'completed';
@@ -14,6 +16,7 @@ export interface ReviewSnapshot {
   fen: string;
   isOpponentMovePending: boolean;
   outcome: ReviewOutcome | null;
+  shownWrongMoveUci: string | null;
   cardCount: number;
   answeredCount: number;
   recalledCount: number;
@@ -46,6 +49,7 @@ export interface ReviewMachine {
 }
 
 const DEFAULT_OPPONENT_MOVE_DELAY_MILLISECONDS = 450;
+const WRONG_MOVE_SHOWN_MILLISECONDS = 700;
 const EMPTY_BOARD_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
 
 const INITIAL_SNAPSHOT: ReviewSnapshot = {
@@ -54,6 +58,7 @@ const INITIAL_SNAPSHOT: ReviewSnapshot = {
   fen: EMPTY_BOARD_FEN,
   isOpponentMovePending: false,
   outcome: null,
+  shownWrongMoveUci: null,
   cardCount: 0,
   answeredCount: 0,
   recalledCount: 0,
@@ -106,6 +111,7 @@ export function createReviewMachine(options: ReviewMachineOptions): ReviewMachin
       phase: 'asking',
       current: next,
       outcome: null,
+      shownWrongMoveUci: null,
       fen: opponentMove?.fenBefore ?? next.card.fen,
       isOpponentMovePending: opponentMove !== null,
     });
@@ -137,7 +143,7 @@ export function createReviewMachine(options: ReviewMachineOptions): ReviewMachin
     options.recordProductEvent({ name: 'card_reviewed', cardKind: asked.card.kind, outcome });
   }
 
-  function answer(outcome: ReviewOutcome): void {
+  function answer(outcome: ReviewOutcome, wrongMoveUci: string | null = null): void {
     const currentRun = run;
     const asked = readAskedCard(snapshot);
     if (asked === null) return;
@@ -149,11 +155,21 @@ export function createReviewMachine(options: ReviewMachineOptions): ReviewMachin
     publish({
       phase: 'answered',
       outcome,
-      fen: asked.answerFen,
+      fen: wrongMoveUci === null ? asked.answerFen : selectFenAfterMove(snapshot.fen, wrongMoveUci),
+      shownWrongMoveUci: wrongMoveUci,
       isOpponentMovePending: false,
       answeredCount: snapshot.answeredCount + firstAnswerCount,
       recalledCount: snapshot.recalledCount + firstRecallCount,
     });
+  }
+
+  function correctWrongMove(asked: ReviewCard, wrongMoveUci: string): void {
+    answer('missed', wrongMoveUci);
+    const wrongSnapshot = snapshot;
+    options.scheduleTimeout(() => {
+      if (snapshot !== wrongSnapshot) return;
+      publish({ fen: asked.answerFen, shownWrongMoveUci: null });
+    }, WRONG_MOVE_SHOWN_MILLISECONDS);
   }
 
   function start(session: ReviewSessionStart): void {
@@ -188,10 +204,11 @@ export function createReviewMachine(options: ReviewMachineOptions): ReviewMachin
 
   function playMove(uci: string): PlayMoveResult {
     const asked = readAskedCard(snapshot);
-    const step = asked?.steps[stepIndex];
-    if (asked === null || step === undefined || snapshot.isOpponentMovePending) return 'ignored';
+    if (asked === null) return 'ignored';
+    const step = asked.steps[stepIndex];
+    if (step === undefined || snapshot.isOpponentMovePending) return 'ignored';
     if (!isExpectedMove(step.moveUci, uci)) {
-      answer('missed');
+      correctWrongMove(asked, uci);
       return 'missed';
     }
     const nextStep = asked.steps[stepIndex + 1];
@@ -249,7 +266,12 @@ export function selectRecalledPercent(snapshot: ReviewSnapshot): number {
 }
 
 export function isMoveAccepted(result: PlayMoveResult): boolean {
-  return result === 'recalled' || result === 'continued';
+  return result !== 'ignored';
+}
+
+export function selectReviewMover(snapshot: ReviewSnapshot): BoardMover {
+  const asked = readAskedCard(snapshot);
+  return asked === null || asked.steps.length === 0 ? 'none' : asked.readerSide;
 }
 
 export function selectReviewStatus(snapshot: ReviewSnapshot): ReviewStatus {
@@ -258,7 +280,8 @@ export function selectReviewStatus(snapshot: ReviewSnapshot): ReviewStatus {
 }
 
 export function listAnswerMoves(snapshot: ReviewSnapshot): string[] {
-  if (snapshot.phase !== 'answered' || snapshot.current === null) return [];
+  const isAnswerShown = snapshot.phase === 'answered' && snapshot.shownWrongMoveUci === null;
+  if (!isAnswerShown || snapshot.current === null) return [];
   return snapshot.current.steps.slice(-1).map((step) => step.moveUci);
 }
 

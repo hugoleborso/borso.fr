@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { boardThemes, getBoardTheme, isBoardThemeId, toBoardThemeId } from './boardThemes.utils';
+import { boardThemes, getBoardTheme, isBoardThemeId } from './boardThemes.utils';
 
 describe('boardThemes', () => {
-  it('exposes the four supported themes', () => {
-    expect(boardThemes.map((theme) => theme.id)).toEqual(['lichess', 'chesscom', 'nord', 'sand']);
+  it('offers the board of the look first, then the five themes', () => {
+    expect(boardThemes.map((theme) => theme.id)).toEqual([
+      'look',
+      'lichess',
+      'chesscom',
+      'nord',
+      'sand',
+      'lake',
+    ]);
   });
 });
 
@@ -13,6 +20,20 @@ describe('getBoardTheme', () => {
     expect(getBoardTheme('nord').nameKey).toBe('top-bar.board-style.theme.nord');
     expect(getBoardTheme('lichess').dark).toBe('#b58863');
     expect(getBoardTheme('sand').light).toBe('#f3e9dc');
+  });
+
+  it('draws the board of the look from the tokens of the look', () => {
+    expect(getBoardTheme('look')).toEqual({
+      id: 'look',
+      nameKey: 'looks.board',
+      light: 'var(--color-board-light)',
+      dark: 'var(--color-board-dark)',
+      lightHighlight: 'var(--color-board-last-light)',
+      darkHighlight: 'var(--color-board-last-dark)',
+      labelOnLight: 'var(--color-board-label-on-light)',
+      labelOnDark: 'var(--color-board-label-on-dark)',
+      arrow: 'var(--color-board-arrow)',
+    });
   });
 });
 
@@ -24,16 +45,9 @@ describe('isBoardThemeId', () => {
   it('rejects unknown ids', () => {
     expect(isBoardThemeId('classic')).toBe(false);
     expect(isBoardThemeId('')).toBe(false);
+    expect(isBoardThemeId('toString')).toBe(false);
+    expect(isBoardThemeId(['nord'])).toBe(false);
   });
 });
 
 // @FollowsBlueprint test-pure-unit
-describe('toBoardThemeId', () => {
-  it('returns the value when it names a shipped theme', () => {
-    expect(toBoardThemeId('nord', 'chesscom')).toBe('nord');
-  });
-
-  it('returns the fallback when the value names no shipped theme', () => {
-    expect(toBoardThemeId('classic', 'chesscom')).toBe('chesscom');
-  });
-});

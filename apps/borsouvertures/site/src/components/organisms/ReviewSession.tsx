@@ -31,6 +31,7 @@ import {
   listAnswerMoves,
   type ReviewSnapshot,
   selectRecalledPercent,
+  selectReviewMover,
   selectReviewStatus,
   selectSessionPosition,
 } from '@/review/review-machine.utils';
@@ -98,12 +99,12 @@ function AskedCard({ reviewCard, snapshot, onLeave }: AskedCardProps) {
         orientation={reviewCard.readerSide}
         fen={snapshot.fen}
         onMove={(uci) => isMoveAccepted(reviewMachine.playMove(uci))}
-        mover={reviewCard.readerSide}
+        mover={selectReviewMover(snapshot)}
         arrows={answerMoves.map((uci) => uciToArrow(uci))}
         highlightSquares={NO_HIGHLIGHTS}
         boardStyleId={boardStyle}
         boardWidth={boardWidth}
-        mark={selectReviewMark(status, answerMoves, reviewCard.readerSide)}
+        mark={selectReviewMark(status, reviewCard.readerSide, snapshot.shownWrongMoveUci)}
         evaluationBar={null}
         isMoveSoundOn={isMoveSoundOn}
       />

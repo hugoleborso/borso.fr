@@ -337,6 +337,30 @@ describe('the Stockfish adapter searching a position for its evaluation', () => 
     ]);
   });
 
+  it('sends the commands that undo its options before the next search starts', async () => {
+    const stockfish = buildFakeStockfish();
+    const pendingLines = stockfish.opponent.searchPosition({
+      commands: ['go depth 10'],
+      commandsAfterSearch: ['setoption name MultiPV value 1'],
+      signal: new AbortController().signal,
+    });
+    const next = startPositionSearch(stockfish);
+    stockfish.readWorker(0).listeners.onLine('uciok');
+    await flushPromises();
+    expect(stockfish.readWorker(0).commands).toEqual(['uci', 'go depth 10']);
+    stockfish.readWorker(0).listeners.onLine('bestmove e2e4');
+    await pendingLines;
+    await flushPromises();
+    expect(stockfish.readWorker(0).commands).toEqual([
+      'uci',
+      'go depth 10',
+      'setoption name MultiPV value 1',
+      ...EVALUATION_COMMANDS,
+    ]);
+    stockfish.readWorker(0).listeners.onLine('bestmove e2e4');
+    await next.pendingLines;
+  });
+
   it('waits for the move search ahead of it, on the same worker', async () => {
     const { stockfish, pendingMove } = await startSearch();
     const { pendingLines } = startPositionSearch(stockfish);
