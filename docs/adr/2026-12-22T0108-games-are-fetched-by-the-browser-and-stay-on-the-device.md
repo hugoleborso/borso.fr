@@ -1,6 +1,6 @@
 # ADR-2026-12-22T0108: Games are fetched by the browser and stay on the device
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** the agent, delegated by hugoleborso
 - **Tags:** coach, borsouvertures, external-service

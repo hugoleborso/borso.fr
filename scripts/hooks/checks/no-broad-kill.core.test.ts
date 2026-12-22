@@ -34,7 +34,7 @@ describe('noBroadKill', () => {
       rule: 'no-broad-kill',
       summary: 'reached for `pkill -f vite` on a machine other agents share',
       lines: [
-        "[no-broad-kill] pkill / killall matches every process whose command line contains the pattern, including other agents'.",
+        "[no-broad-kill] A kill by name, pgrep piped into xargs kill included, reaches every process whose command line contains the pattern, other agents' too.",
         ...SHARED_MACHINE_LINES,
       ],
     });
@@ -67,6 +67,7 @@ describe('noBroadKill', () => {
       '5391',
       '',
     ],
+    ['a port in words', "pgrep -f 'port 4199' | xargs kill; ls", '4199', '; ls'],
     ['a localhost URL', 'pkill -f localhost:4174 ; ls', '4174', ' ; ls'],
     [
       'a pgrep into xargs',
@@ -94,7 +95,7 @@ describe('noBroadKill', () => {
       rule: 'no-broad-kill',
       summary: 'reached for `pgrep -f vitest | xargs -r kill` on a machine other agents share',
       lines: [
-        '[no-broad-kill] pgrep piped into xargs kill is pkill spelled differently, with the same blast radius.',
+        "[no-broad-kill] A kill by name, pgrep piped into xargs kill included, reaches every process whose command line contains the pattern, other agents' too.",
         ...SHARED_MACHINE_LINES,
       ],
     });
