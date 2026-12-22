@@ -34,8 +34,8 @@ catalogs:
       specifier: 1.7.31
       version: 1.7.31
     '@hono/aws-lambda':
-      specifier: ^1.0.2
-      version: 1.0.2
+      specifier: ^1.0.3
+      version: 1.0.3
     '@hono/mcp':
       specifier: 0.4.0
       version: 0.4.0
@@ -329,7 +329,7 @@ importers:
         version: 5.3.0
       '@hono/aws-lambda':
         specifier: 'catalog:'
-        version: 1.0.2(hono@4.13.24)
+        version: 1.0.3(hono@4.13.24)
       '@hono/zod-validator':
         specifier: 'catalog:'
         version: 0.9.1(hono@4.13.24)(zod@4.6.7)
@@ -556,7 +556,7 @@ importers:
         version: link:../../packages/shared
       '@hono/aws-lambda':
         specifier: 'catalog:'
-        version: 1.0.2(hono@4.13.24)
+        version: 1.0.3(hono@4.13.24)
       '@hono/zod-validator':
         specifier: 'catalog:'
         version: 0.9.1(hono@4.13.24)(zod@4.6.7)
@@ -707,7 +707,7 @@ importers:
         version: link:../../packages/shared
       '@hono/aws-lambda':
         specifier: 'catalog:'
-        version: 1.0.2(hono@4.13.24)
+        version: 1.0.3(hono@4.13.24)
       '@hono/zod-validator':
         specifier: 'catalog:'
         version: 0.9.1(hono@4.13.24)(zod@4.6.7)
@@ -879,7 +879,7 @@ importers:
         version: 5.3.0
       '@hono/aws-lambda':
         specifier: 'catalog:'
-        version: 1.0.2(hono@4.13.24)
+        version: 1.0.3(hono@4.13.24)
       '@hono/mcp':
         specifier: 'catalog:'
         version: 0.4.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(hono-rate-limiter@0.5.4(hono@4.13.24))(hono@4.13.24)(zod@4.6.7)
@@ -1084,7 +1084,7 @@ importers:
         version: 9.4.3
       '@hono/aws-lambda':
         specifier: 'catalog:'
-        version: 1.0.2(hono@4.13.24)
+        version: 1.0.3(hono@4.13.24)
       '@hono/zod-validator':
         specifier: 'catalog:'
         version: 0.9.1(hono@4.13.24)(zod@4.6.7)
@@ -1229,7 +1229,7 @@ importers:
         version: link:../../packages/shared
       '@hono/aws-lambda':
         specifier: 'catalog:'
-        version: 1.0.2(hono@4.13.24)
+        version: 1.0.3(hono@4.13.24)
       '@hono/zod-validator':
         specifier: 'catalog:'
         version: 0.9.1(hono@4.13.24)(zod@4.6.7)
@@ -3168,8 +3168,8 @@ packages:
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
 
-  '@hono/aws-lambda@1.0.2':
-    resolution: {integrity: sha512-oKS9eTVlijlWOD5rdZPJQBX8h5XzOzRwPLU/nBQ0I3kbzGqcu0fHWW7NY+h6GG4NXWPCT8RO9a9e8zEXvFGIXg==}
+  '@hono/aws-lambda@1.0.3':
+    resolution: {integrity: sha512-EIj0KgAhUXtd2tIIWDyql9nEwFer+DzliaSW9lKA+zlkKnxR6NmzgGZgbctiDhH5yrzEWRBayFu7beR6BYM35A==}
     engines: {node: '>=16.9.0'}
     peerDependencies:
       hono: '>=4.13.9 || ^5.0.0-0'
@@ -10153,7 +10153,7 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hono/aws-lambda@1.0.2(hono@4.13.24)':
+  '@hono/aws-lambda@1.0.3(hono@4.13.24)':
     dependencies:
       hono: 4.13.24
 
