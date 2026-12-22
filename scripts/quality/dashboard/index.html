@@ -264,8 +264,10 @@
     text-align: left;
   }
   .s3-live .s3-issue {
-    white-space: normal;
-    overflow-wrap: anywhere;
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: left;
   }
   .s3-live a {
@@ -324,20 +326,16 @@
 
   <article class="s3-card s3-live" id="live">
     <div class="s3-card-head">
-      <h2>Live from Sentry and pragma, last 7 days</h2>
+      <h2>Live, 7 days</h2>
     </div>
-    <p class="s3-note">
-      Read each time this page opens. Times are measured inside the API in production, so they leave
-      out the cold start that the Speed card counts.
-    </p>
     <div class="s3-scroll">
       <table data-source="live_apps" data-row-key="app">
         <thead>
           <tr>
             <th data-field="app">App</th>
-            <th data-field="mean">Mean, ms</th>
-            <th data-field="p50">p50, ms</th>
-            <th data-field="p95">p95, ms</th>
+            <th data-field="mean">Mean ms</th>
+            <th data-field="p50">p50</th>
+            <th data-field="p95">p95</th>
             <th data-field="requests">Requests</th>
             <th data-field="errors">Errors</th>
           </tr>
@@ -345,27 +343,25 @@
         <tbody class="s3-live-apps"></tbody>
       </table>
     </div>
-    <h3 class="s3-note">Unresolved issues</h3>
     <table data-source="live_issues" data-row-key="issue">
       <thead>
         <tr>
           <th data-field="issue">Issue</th>
           <th class="s3-text" data-field="app">App</th>
-          <th class="s3-issue" data-field="title">What happened</th>
+          <th class="s3-issue" data-field="title">Error</th>
           <th data-field="events">Events</th>
         </tr>
       </thead>
       <tbody class="s3-live-issues"></tbody>
     </table>
     <p class="s3-note">
-      Bugs reported by pragma users and still open:
-      <b class="s3-live-bugs" data-source="live_open_bugs">—</b>
+      Open user bugs: <b class="s3-live-bugs" data-source="live_open_bugs">—</b>
     </p>
   </article>
 
   <p class="s3-note">
-    Everything below was collected by a session on
-    <span class="s3-built" data-source="snapshot" data-field="builtAt" data-row="0">—</span>.
+    Collected
+    <span class="s3-built" data-source="snapshot" data-field="builtAt" data-row="0">—</span>
   </p>
 
   <div class="s3-controls">
@@ -382,7 +378,6 @@
         <h2>Speed</h2>
         <span class="s3-score dash-skeleton" data-source="indicators">—</span>
       </div>
-      <p class="s3-note">Latency of each production API, in milliseconds.</p>
       <div class="s3-rows" data-pillar="speed"></div>
     </article>
     <article class="s3-card" id="stability">
@@ -390,10 +385,6 @@
         <h2>Stability</h2>
         <span class="s3-score dash-skeleton" data-source="indicators">—</span>
       </div>
-      <p class="s3-note">
-        5xx and throttled requests from API Gateway and Lambda, errors and open issues from Sentry,
-        bugs users reported in pragma.
-      </p>
       <div class="s3-rows" data-pillar="stability"></div>
     </article>
     <article class="s3-card" id="security">
@@ -401,9 +392,6 @@
         <h2>Security</h2>
         <span class="s3-score dash-skeleton" data-source="security">—</span>
       </div>
-      <p class="s3-note">
-        Vulnerable dependencies and exposed secrets, counted now. The range does not change these.
-      </p>
       <div class="s3-rows" data-pillar="security"></div>
     </article>
   </section>
@@ -413,9 +401,6 @@
       <h2>Engaged weak points</h2>
       <span class="s3-score dash-skeleton" data-source="weak_points">—</span>
     </div>
-    <p class="s3-note">
-      Each weak point engaged in docs/quality/weak-points.md, week by week. Target: zero per week.
-    </p>
     <div class="s3-rows" data-pillar="weak"></div>
   </article>
 
@@ -424,10 +409,6 @@
       <h2>Defect map</h2>
       <span class="s3-score dash-skeleton" data-source="defects">—</span>
     </div>
-    <p class="s3-note">
-      One dot per defect, where it lived, coloured by the stage that caught it. A full dot is
-      recent; a ringed dot belongs to an engaged weak point.
-    </p>
     <div class="s3-legend" data-source="defects"></div>
     <div class="s3-maps" data-source="defects"></div>
   </article>
@@ -445,11 +426,11 @@
 <script>
   window.s3 = {
     STAGES: [
-      ['A', 'caught locally or by a gate'],
-      ['B', 'caught in review'],
-      ['C', 'caught on a preview'],
-      ['D', 'found in production by the operator or an agent'],
-      ['E', 'reported by a user'],
+      ['A', 'local'],
+      ['B', 'review'],
+      ['C', 'preview'],
+      ['D', 'production'],
+      ['E', 'user'],
     ],
     RECENT_DAYS: 30,
     MOST_TICKS: 12,
@@ -714,7 +695,15 @@
     return details;
   }
 
-  function fillPillar(host, rows, bucketsOf) {
+  function markIndicator(source) {
+    return (r) => ({
+      'data-source': source,
+      'data-field': 'value',
+      'data-where': `range=${r.range}&indicator=${r.indicator}&app=${r.app}`,
+    });
+  }
+
+  function fillPillar(host, rows, bucketsOf, markOf) {
     const labels = [...new Set(rows.map((r) => r.label))];
     const open = new Set([...host.querySelectorAll('details[open]')].map((d) => d.dataset.label));
     host.replaceChildren();
@@ -732,11 +721,7 @@
           unit: r.unit,
           ceiling: r.ceiling,
           rows: bucketsOf(r),
-          marks: {
-            'data-source': 'indicators',
-            'data-field': 'value',
-            'data-where': `range=${r.range}&indicator=${r.indicator}&app=${r.app}`,
-          },
+          marks: markOf(r),
         }),
       }));
       const element = row(label, cells);
@@ -753,8 +738,11 @@
     const indicators = window.s3.rowsOf('indicators').filter((r) => r.range === range);
     for (const pillar of ['speed', 'stability']) {
       const own = indicators.filter((r) => r.pillar === pillar);
-      fillPillar(document.querySelector(`.s3-rows[data-pillar="${pillar}"]`), own, (r) =>
-        bucketsFor({ range: r.range, indicator: r.indicator, app: r.app }),
+      fillPillar(
+        document.querySelector(`.s3-rows[data-pillar="${pillar}"]`),
+        own,
+        (r) => bucketsFor({ range: r.range, indicator: r.indicator, app: r.app }),
+        markIndicator('indicators'),
       );
       const card = document.getElementById(pillar);
       const score = window.s3.score(own.map((r) => r.verdict));
@@ -765,7 +753,12 @@
     }
 
     const security = window.s3.rowsOf('security');
-    fillPillar(document.querySelector('.s3-rows[data-pillar="security"]'), security, () => []);
+    fillPillar(
+      document.querySelector('.s3-rows[data-pillar="security"]'),
+      security,
+      () => [],
+      markIndicator('security'),
+    );
     const securityBadge = document.querySelector('#security .s3-score');
     const securityScore = window.s3.score(security.map((r) => r.verdict));
     securityBadge.textContent = securityScore.text;
@@ -788,6 +781,11 @@
       })),
       (r) =>
         weeks.filter((w) => w.id === r.indicator).map((w) => ({ bucket: w.week, value: w.count })),
+      (r) => ({
+        'data-source': 'weak_points',
+        'data-field': 'thisWeek',
+        'data-where': `id=${r.indicator}`,
+      }),
     );
     const weakBadge = document.querySelector('#weak-points .s3-score');
     const weakScore = window.s3.score(weakPoints.map((w) => w.verdict));
@@ -804,12 +802,7 @@
     const failing = [...indicators, ...security].filter((r) => r.verdict === 'ko');
     take.classList.remove('dash-skeleton');
     take.textContent =
-      failing.length === 0
-        ? 'Every indicator with a ceiling is inside it.'
-        : failing.length +
-          ' indicator(s) over their ceiling: ' +
-          failing.map((r) => r.app + ' ' + r.label).join(', ') +
-          '.';
+      failing.length === 0 ? 'All within ceiling' : failing.length + ' over ceiling';
   }
 
   function drawDefects() {
@@ -998,7 +991,7 @@
       bugs.status === 'ok' ? window.s3.count(bugs.data) : '—';
     const [built] = window.s3.rowsOf('snapshot');
     document.querySelector('.s3-built').textContent = built
-      ? d3.utcFormat('%d %B %Y, %H:%M UTC')(new Date(built.builtAt))
+      ? d3.utcFormat('%d %b, %H:%M UTC')(new Date(built.builtAt))
       : '—';
   });
 </script>

@@ -11,7 +11,9 @@ For the operator, who asked on 2026-12-22 whether the board can pull its own dat
 5. The page says when the session-refreshed part was built. That part holds CloudWatch, CI, `pnpm audit`, the weak points and the defect map, which no connector reaches.
 6. `borsouvertures` counts as an app with an API, because `borsouvertures-prod-api` exists since its accounts shipped. Its latency, 5xx and throttles show on the board. They carry no ceiling until the operator sets one.
 
-The Sentry times are measured inside the Lambda, so they are lower than the API Gateway ones of the Speed card, which include the cold start. The page says so beside the table.
+7. The page carries no explanatory paragraph. The operator found it had far too much text on 2026-12-22. The summary is one count, an error title holds on one line, and a card has a heading and its values.
+
+The Sentry times are measured inside the Lambda, so they are lower than the API Gateway ones of the Speed card, which include the cold start.
 
 ## Out of scope
 
