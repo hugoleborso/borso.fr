@@ -77,11 +77,12 @@ flowchart LR
 14. **Blunder cards.** Each blunder becomes a card: the position before it, and the best move to find. Any move about as good as the best is accepted.
 15. **Ratings.** Each skill has a training rating replayed from the answers. Each opening has a game rating (performance over his games) and a training rating, each with its number of games or answers. Views: all openings, one opening, the last 20 games.
 16. **Gap.** When an opening does much better in training than in games, or the reverse, the coach gives an advice or congratulates.
-17. **Looks.** The settings offer several complete designs of the app and several coach characters. A choice applies at once on every screen, and the device keeps it. The four board themes stay a separate choice.
+17. **Looks.** The settings offer several complete designs of the app and several coach characters. A choice applies at once on every screen, and the device keeps it. The board and the pieces are two more choices, independent of the look, which brings its own by default.
 18. **Clock.** When rapid or blitz games show a time problem, the coach says so with the figure. Otherwise nothing about time shows.
 19. **Reward.** A right answer gives points and grows a combo. A day keeps the flame when its points reach the daily goal, about 10 minutes of work, and Coach and the session summary show the points against it. The goal reached, a finished mission and a new level each get one short celebration. Points come only from right answers and from games whose blunders were all replayed.
 
 20. **Logo.** The browser tab, the installed icon and the top bar show the new mark.
+21. **Board.** On a phone, a tap or a drag plays a move at once, without a jump, a flash or a lost piece, in every place the board appears. A move played during an animation is never lost.
 
 ### Edge cases
 
@@ -150,7 +151,7 @@ No table is created.
 
 - **Unit tests.** Every rule sits in a `*.core.ts` or `*.utils.ts` file, under the existing coverage and mutation gates.
 - **Content gate.** A test loads every content file. It fails on an illegal position, a missing language, a choice list without exactly one right answer, or a duplicate id.
-- **Visual validation** walks behaviours 1 to 20 at 375 × 812, with games served from recorded shapes. It drives input metrics only.
+- **Visual validation** walks behaviours 1 to 21 at 375 × 812, with games served from recorded shapes. It drives input metrics only.
 - **Technical validation** reads the diff against this spec.
 - **Gap.** The import against the live Chess.com cannot be tried from here, because the site refuses this environment.
 
