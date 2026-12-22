@@ -26,3 +26,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 01:53] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
 - [2026-12-22 01:54] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
 - [2026-12-22 02:02] `reader-words` The brief's reset command was refused by no-discarding-reset in a clean fresh worktree; the longer command the hook printed ran. (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
+- [2026-12-22 02:05] `foundation` 580 s timeout reached with no result printed while another agent ran stryker in the same sandbox (where: pnpm exec stryker run --mutate <10 files>)

@@ -118,8 +118,8 @@ flowchart LR
 | Where do answers go? | A new table, or the review event log. | **The log, agent.** See the ADR below. |
 | Who writes strategy, position types, words and basic endgames? | A paid model at runtime, or content files. | **Content files, agent**, in French and English. A gate checks legality and Stockfish checks every strategy answer that is a move. |
 | What keeps the flame? | (a) One answer, as today. (b) A daily goal in points. | **(b), operator, 2026-12-22**, sized for 10 minutes. The three missions together reach it. The points of a past day never change. |
-| Is the logo part of it? | (a) Keep it. (b) Redraw it. | **(b), operator, 2026-12-22.** One mark for the browser tab, the home screen icon and the top bar, readable at 16 px. |
-| Which design? | (a) One chosen on a mock-up. (b) Several complete looks in the app, swapped in the settings. | **(b), operator, 2026-12-22.** The poster is one of them, louder than today. A look changes tokens and decoration, never the content or the place of an action. |
+| Is the logo part of it? | (a) Keep it. (b) Redraw it. | **(b), operator, 2026-12-22.** The pawn of the default look, for the browser tab and the home screen icon, readable at 16 px. The top bar shows the pawn of the look in use. |
+| Which design? | (a) One chosen on a mock-up. (b) Several complete looks in the app, swapped in the settings. | **(b), operator, 2026-12-22.** The four are Arcade de minuit, Planche d'autocollants, La Veillée (default, the agent's pick) and Grenadine. The red, black and white poster is dropped, at his word. Each look brings its pawn, who is the coach and the mark. A look changes tokens and decoration, never the content or the place of an action. |
 
 **Out of scope:** anti-tilt, push notifications, playing a full game against the coach beyond the deck game, a language model, synced games, sign-up, leagues against other people, chess variants.
 
