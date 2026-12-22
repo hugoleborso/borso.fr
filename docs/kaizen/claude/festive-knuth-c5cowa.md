@@ -324,3 +324,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 21:55] `technical-validator` the entry says scripts/mutate-changed.sh writes a marker after a batch passes; grep marker in that script finds nothing (where: docs/knowledge/stryker-reuses-a-verdict-only-after-a-dry-run.md:42)
 - [2026-12-22 21:55] `visual-validator` the name-overlap script listed Couleur 1 x Couleur 2 while every name had opacity 0 (where: agent-browser --session mouse, /art/mondrian/ at 1280x900)
 - [2026-12-22 21:59] `visual-validator` answered No element found by text 'Composer' while snapshot listed button "Composer"; hover @ref worked (where: agent-browser find text "Composer" hover, /art/mondrian/ at 1230x900)
+- [2026-12-22 22:04] `main` CI typecheck of infra/shared failed on the pull request, and every local commit and push gate had passed (where: infra/shared/test/unit/shared-stack.test.ts:354)

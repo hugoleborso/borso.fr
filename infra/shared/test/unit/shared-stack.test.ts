@@ -351,7 +351,7 @@ describe('SharedStack', () => {
       const identityId = Object.keys(tpl.findResources('AWS::SES::EmailIdentity'))[0];
       const names = Object.values(
         tpl.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } }),
-      ).map((record: { Properties: { Name: unknown } }) => record.Properties.Name);
+      ).map((record): unknown => record.Properties.Name);
       expect(names).toStrictEqual(
         [1, 2, 3].map((token) => ({
           'Fn::Join': ['', [{ 'Fn::GetAtt': [identityId, `DkimDNSTokenName${token}`] }, '.']],
