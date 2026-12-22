@@ -12,3 +12,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 10:51] `visual-validator` the import request was not answered by the route and the screen read 'Lichess asks for a break'; '**/api/games/user/**' answered it (where: agent-browser network route 'https://lichess.org/api/games/**')
 - [2026-12-22 10:51] `visual-validator` the arrows were reported clear of the Analyse button by 1.5 px while the button's opaque bar covers their last 6.5 px (where: visual-validation-2026-12-22-1035.md, D2 note)
 - [2026-12-22 10:58] `visual-validator` The first wait for 'input' on the home screen timed out after 25000ms, while the page was open and the next command found its buttons (where: http://localhost:5173/, agent-browser wait input)
+- [2026-12-22 11:03] `visual-validator` signed out, the wait timed out after 25000 ms; the Games button was there right after (where: agent-browser wait input on http://localhost:5173/)
