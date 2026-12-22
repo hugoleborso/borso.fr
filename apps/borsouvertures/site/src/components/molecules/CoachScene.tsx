@@ -32,13 +32,17 @@ interface SceneLook {
 
 const FIGURE_CLASS =
   DISPLAY_CLASS +
-  ' absolute left-2.5 bottom-20 text-giant tabular-nums text-sheet origin-bottom-left animate-goal-number roomy:hidden [@media(max-height:50rem)]:hidden';
+  ' absolute left-2.5 bottom-20 text-[length:min(var(--text-giant),calc((100cqh-5.5rem)/0.82))] leading-[0.82] tabular-nums text-sheet origin-bottom-left animate-goal-number [@container_(max-height:10rem)]:hidden';
 
 function PointsFigure({ points }: ScenePointsProps) {
   return (
-    <span aria-hidden="true" className={FIGURE_CLASS}>
-      {points}
-    </span>
+    <div className="relative flex-1 roomy:hidden">
+      <div className="absolute inset-0 [container-type:size]">
+        <span aria-hidden="true" className={FIGURE_CLASS}>
+          {points}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -93,7 +97,7 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
     Scene: SceneGrenadine,
     Points: PointsFigure,
     coach:
-      'absolute z-1 -right-2 -bottom-4.5 w-51.5 max-[22rem]:w-36 [@media(max-height:46.25rem)]:w-38',
+      'absolute z-1 right-1 -bottom-4.5 w-51.5 max-[22rem]:w-36 [@media(max-height:46.25rem)]:w-38',
     stickPose: 'upright-right',
     bubble: BUBBLE_CLASS + 'self-start ml-4.5 w-68',
   },
@@ -114,11 +118,11 @@ export function CoachScene({ drawCoach, message, action, points, children }: Coa
           <Scene />
         </div>
         <div className="relative flex flex-1 flex-col w-full max-w-xl mx-auto pt-[calc(env(safe-area-inset-top)+3.5rem)]">
-          <Points points={points} />
           <div key={message} className={bubble}>
             <p className={MESSAGE_CLASS_BY_LENGTH[selectMessageLength(message)]}>{message}</p>
             <div className={ACTION_CLASS}>{action}</div>
           </div>
+          <Points points={points} />
           <div className={coachClass}>
             <div className="origin-bottom animate-coach-in">{drawCoach(stickPose)}</div>
           </div>

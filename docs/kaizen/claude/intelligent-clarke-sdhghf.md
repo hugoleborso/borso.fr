@@ -87,3 +87,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 07:03] `visual-2` the quoted words not known yet do not say on which screens they show, and Progress says no answer yet (where: spec.md Values shown before anyone touches them)
 - [2026-12-22 07:07] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
 - [2026-12-22 07:16] `visual-3` the earlier visual runs checked the home at 375 x 667 only with blunders waiting, never with the first sentence and its link (where: coach home, new reader, 375 x 667, French)
+- [2026-12-22 07:43] `visual-4` the earlier visual runs drew every screen with safe-area insets of 0, and the sentence is covered by the figure once they are set (where: coach home, Grenadine, CDP Emulation.setSafeAreaInsetsOverride top 50 bottom 34 at 375 x 812)
+- [2026-12-22 07:43] `visual-4` the run passed the 600 s foreground limit and was cut before its last two looks (where: node run.mjs over 4 looks x 2 languages x 10 sizes)
