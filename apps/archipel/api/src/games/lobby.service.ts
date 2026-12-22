@@ -6,7 +6,6 @@ import type { DatabaseExecutor } from '../database/client';
 import { GameError } from '../helpers/errors/game-error.types';
 import { broadcastRematch } from '../realtime/realtime.service';
 import {
-  findOpenSeat,
   type GameAnswer,
   listHumanSeats,
   refuseBotSeats,
@@ -15,19 +14,13 @@ import {
   type SeatedAnswer,
   type StoredGame,
 } from './game-answer.core';
-import type {
-  BotSeatInput,
-  ChangeLobbyInput,
-  CreateGameInput,
-  JoinGameInput,
-} from './games.schema';
+import type { BotSeatInput, ChangeLobbyInput, CreateGameInput } from './games.schema';
 import {
   closeLobby,
   didClaimSeat,
   didHoldLobby,
   holdLobbyHost,
   insertGameUnlessCodeTaken,
-  joinGroupOfGame,
   listSeats,
   releaseSeat,
   removeBotSeats,
@@ -144,72 +137,6 @@ export async function createGame(
   recordProductEvent(describeGameEvent('game_created', game.settings));
   const loaded = await runInOneTransaction(async (executor) => await loadGame(executor, game));
   return { ...(await describeGame(loaded, { kind: 'seat', seat: HOST_SEAT })), seatToken };
-}
-
-async function claimJoiningSeat(
-  executor: DatabaseExecutor,
-  game: StoredGame,
-  nickname: string,
-  tokenHash: string,
-  now: Date,
-  player: SeatPlayer,
-): Promise<SeatIndex | null> {
-  if (!(await didHoldLobby(executor, game.code))) return null;
-  const seats = await listSeats(executor, game.code);
-  const seat = findOpenSeat(seats, game.settings.seatCount);
-  if (seat === null) return null;
-  const colour = chooseSeatColour(
-    seats.map((stored) => stored.colour),
-    seat,
-    player.colour,
-  );
-  if (colour === null) return null;
-  const isClaimed = await didClaimSeat(executor, {
-    gameCode: game.code,
-    seatIndex: seat,
-    kind: 'human',
-    playerId: player.playerId,
-    tokenHash,
-    nickname,
-    colour,
-    claimedAt: now,
-  });
-  if (!isClaimed) return null;
-  if (player.playerId !== null) await joinGroupOfGame(executor, game.code, player.playerId, now);
-  return seat;
-}
-
-export async function joinGame(
-  code: string,
-  input: JoinGameInput,
-  now: Date,
-  player: SeatPlayer,
-): Promise<SeatedAnswer> {
-  const seatToken = randomUUID();
-  const joined = await retryGameWrite(
-    async () =>
-      await runInOneTransaction(async (executor) => {
-        const game = await getGameOrRefuse(executor, code);
-        const seat = await claimJoiningSeat(
-          executor,
-          game,
-          input.nickname,
-          hashPlayerToken(seatToken),
-          now,
-          player,
-        );
-        return { seat, loaded: await loadGame(executor, game) };
-      }),
-  );
-  if (joined.seat === null) {
-    return { ...(await describeGame(joined.loaded, { kind: 'spectator' })), seatToken: null };
-  }
-  recordProductEvent(describeGameEvent('seat_claimed', joined.loaded.game.settings));
-  await publishLobby(joined.loaded);
-  return {
-    ...(await describeGame(joined.loaded, { kind: 'seat', seat: joined.seat })),
-    seatToken,
-  };
 }
 
 async function applyLobbyChange(

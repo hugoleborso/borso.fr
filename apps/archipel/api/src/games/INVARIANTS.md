@@ -27,6 +27,23 @@ Held by: `api/src/realtime/socket.service.test.ts` › tells every phone of a fi
 - One seat of a game is claimed once, however many guests ask for it at the same moment.
 Held by: `games.controller.test.ts` › gives the last open seat to one of several guests joining at once, and the others watch
 
+- One player holds at most one seat of a game, even when two of their phones claim at the
+  same moment. Both phones open that seat.
+Held by: `games.controller.test.ts` › gives one seat to one player who claims twice at the same moment, and both answers open it
+
+- A player opens the seat they hold from another phone, in the lobby and in a live game,
+  and the first phone keeps its own token.
+Held by: `games.controller.test.ts` › opens the seat a player already holds on their second device, in the lobby and in a live game, and keeps the first device seated
+
+- A freed seat drops every token issued for it.
+Held by: `games.controller.test.ts` › drops the tokens of a freed seat, so the second device does not open the seat of the next guest
+
+- No token outlives its seat, even when a phone opens the seat while another leaves it.
+Held by: `games.controller.test.ts` › leaves no token behind when a seat is opened on a second device while the first one leaves
+
+- A rematch keeps every phone of a player seated.
+Held by: `games.controller.test.ts` › keeps the second device seated in the rematch
+
 - A guest sets and takes back the ready mark of their own seat in the lobby.
 Held by: `games.controller.test.ts` › lets a guest say they are ready in the lobby and take it back
 

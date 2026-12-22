@@ -19,6 +19,9 @@ Held by: `history.controller.test.ts` › answers an empty history to a reader w
   first.
 Held by: `history.controller.test.ts` › puts a game first once it finishes after a newer game was opened
 
+- A history lists a game once, whatever number of its seats carry the player.
+Held by: `history.controller.test.ts` › lists a game once for a player an older game seated twice, at their first seat
+
 - A page ends where the next one starts, so paging never repeats or skips a game.
 Held by: `history.controller.test.ts` › pages a long history with a cursor until the last game
 

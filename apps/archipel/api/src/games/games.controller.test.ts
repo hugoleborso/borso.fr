@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { Browser, hostAs, joinAs, openOwnSeatAs } from '../../../test/account-utils';
 import {
+  countIssuedTokens,
   countRecords,
   finishGame,
   listSeatDepartures,
@@ -25,6 +27,7 @@ import {
 
 const BOT = { level: 'solid', style: 'builder' } as const;
 const CONCURRENT_JOINS = 3;
+const CONCURRENT_CLAIMS = 2;
 
 // @FollowsBlueprint test-back-e2e
 describe('games controller (back-e2e)', () => {
@@ -107,6 +110,107 @@ describe('games controller (back-e2e)', () => {
     expect(late.table).toHaveLength(2);
     expect(late.view.revision).toBe(started.view.revision);
     expect(await listTokenHashes(hosted.code)).toHaveLength(2);
+  });
+
+  it('gives one seat to one player who claims twice at the same moment, and both answers open it', async () => {
+    const hosted = await hostAGame({ settings: { ...CLASSIC_SETTINGS, seatCount: 4 } });
+    const bob = new Browser();
+    await bob.request('POST', '/api/accounts/guest', { nickname: 'Bob' });
+    const claims = await runWithWritesToTableHeld(
+      'game',
+      CONCURRENT_CLAIMS,
+      async () =>
+        await Promise.all([joinAs(bob, hosted.code, 'Bob'), joinAs(bob, hosted.code, 'Bob')]),
+    );
+    const tokens = claims.map(readSeatToken);
+    expect(new Set(tokens).size).toBe(CONCURRENT_CLAIMS);
+    const seen = await Promise.all(
+      tokens.map(async (token) => await readGameView(hosted.code, token)),
+    );
+    expect(seen.map((game) => game.view.viewer)).toStrictEqual([
+      { kind: 'seat', seat: 1 },
+      { kind: 'seat', seat: 1 },
+    ]);
+    expect(seen[0]?.table.map((seat) => [seat.seat, seat.nickname])).toStrictEqual([
+      [0, 'Ada'],
+      [1, 'Bob'],
+    ]);
+  });
+
+  it('opens the seat a player already holds on their second device, in the lobby and in a live game, and keeps the first device seated', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const hosted = await hostAs(ada, 'Ada');
+    const joined = await joinAs(bob, hosted.code, 'Bob');
+    const inLobby = await openOwnSeatAs(bob, hosted.code);
+    await startTheGame(hosted.code, readSeatToken(hosted));
+    const inPlay = await openOwnSeatAs(bob, hosted.code);
+    const joinedAgain = await joinAs(bob, hosted.code, 'Bob');
+    const tokens = [joined, inLobby, inPlay, joinedAgain].map(readSeatToken);
+    expect(new Set(tokens).size).toBe(tokens.length);
+    for (const token of tokens) {
+      const seen = await readGameView(hosted.code, token);
+      expect(seen.view.viewer).toStrictEqual({ kind: 'seat', seat: 1 });
+      expect(seen.view.ownHand).not.toBeNull();
+    }
+    expect((await readGameView(hosted.code)).table).toHaveLength(2);
+  });
+
+  it('opens no seat for a player who holds none, nor for a reader without a session', async () => {
+    const hosted = await hostAs(new Browser(), 'Ada');
+    const cleo = new Browser();
+    await cleo.request('POST', '/api/accounts/guest', { nickname: 'Cleo' });
+    for (const reader of [cleo, new Browser()]) {
+      const opened = await openOwnSeatAs(reader, hosted.code);
+      expect(opened.seatToken).toBeNull();
+      expect(opened).toMatchObject({ view: { viewer: { kind: 'spectator' } } });
+    }
+    expect(await countIssuedTokens(hosted.code)).toBe(0);
+    const unknown = await cleo.request('POST', '/api/games/ZZZZZ/seats/me');
+    expect(unknown.status).toBe(404);
+  });
+
+  it('drops the tokens of a freed seat, so the second device does not open the seat of the next guest', async () => {
+    const hosted = await hostAs(new Browser(), 'Ada');
+    const bob = new Browser();
+    await joinAs(bob, hosted.code, 'Bob');
+    const second = readSeatToken(await openOwnSeatAs(bob, hosted.code));
+    const left = await request('DELETE', `/api/games/${hosted.code}/seats/me`, { token: second });
+    expect(left.status).toBe(204);
+    expect(await countIssuedTokens(hosted.code)).toBe(0);
+    await joinTheGame(hosted.code, 'Cleo');
+    const seen = await readGameView(hosted.code, second);
+    expect(seen.view.viewer).toStrictEqual({ kind: 'spectator' });
+  });
+
+  it('leaves no token behind when a seat is opened on a second device while the first one leaves', async () => {
+    const hosted = await hostAs(new Browser(), 'Ada');
+    const bob = new Browser();
+    const first = readSeatToken(await joinAs(bob, hosted.code, 'Bob'));
+    await runWithWritesToTableHeld(
+      'game',
+      CONCURRENT_CLAIMS,
+      async () =>
+        await Promise.all([
+          request('DELETE', `/api/games/${hosted.code}/seats/me`, { token: first }),
+          openOwnSeatAs(bob, hosted.code),
+        ]),
+    );
+    expect((await readGameView(hosted.code)).table).toHaveLength(1);
+    expect(await countIssuedTokens(hosted.code)).toBe(0);
+  });
+
+  it('keeps the second device seated in the rematch', async () => {
+    const hosted = await hostAs(new Browser(), 'Ada');
+    const bob = new Browser();
+    await joinAs(bob, hosted.code, 'Bob');
+    const second = readSeatToken(await openOwnSeatAs(bob, hosted.code));
+    await finishGame(hosted.code);
+    const answer = await request('POST', `/api/games/${hosted.code}/rematch`, {
+      token: readSeatToken(hosted),
+    });
+    const rematch = z.object({ code: z.string() }).parse(await answer.json());
+    const seen = await readGameView(rematch.code, second);
+    expect(seen.view.viewer).toStrictEqual({ kind: 'seat', seat: 1 });
   });
 
   it('answers 404 for a code no game carries', async () => {

@@ -133,6 +133,22 @@ describe('a guest keeps the same identity with a passkey', () => {
     expect(await countUsers(secondGuest?.id ?? '')).toBe(0);
   });
 
+  it('keeps one seat per player when a guest signs in to a player already at the table', async () => {
+    const phone = new Browser();
+    const seated = await hostAs(phone, 'Ada');
+    const authenticator = createPasskey();
+    const owner = await readPlayer(await registerPasskey(phone, authenticator));
+    const laptop = new Browser();
+    const second = await joinAs(laptop, seated.code, 'Ada');
+    const other = await hostAs(laptop, 'Ada');
+
+    await signInWithPasskey(laptop, authenticator);
+
+    expect(await listSeatPlayers(seated.code)).toEqual([owner.id, null]);
+    expect(await listSeatPlayers(other.code)).toEqual([owner.id]);
+    expect(second.seatToken).not.toBeNull();
+  });
+
   it('starts a guest for a visitor who creates a passkey before any game', async () => {
     const browser = new Browser();
     const kept = await readPlayer(await registerPasskey(browser, createPasskey()));

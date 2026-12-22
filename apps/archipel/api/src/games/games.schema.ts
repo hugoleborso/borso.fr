@@ -64,6 +64,17 @@ export const seatTable = pgTable(
   ],
 );
 
+export const seatTokenTable = pgTable(
+  'seat_token',
+  {
+    gameCode: text('game_code').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    seatIndex: integer('seat_index').notNull(),
+    issuedAt: moment('issued_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameCode, table.tokenHash] })],
+);
+
 export const seatDepartureTable = pgTable(
   'seat_departure',
   {

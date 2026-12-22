@@ -7,6 +7,12 @@ export {
   authVerificationTable,
 } from '@borso/shared/account-handling/account-handling-schema';
 export { accountAttemptTable, authUserTable } from '../accounts/accounts.schema';
-export { gameActionTable, gameTable, seatDepartureTable, seatTable } from '../games/games.schema';
+export {
+  gameActionTable,
+  gameTable,
+  seatDepartureTable,
+  seatTable,
+  seatTokenTable,
+} from '../games/games.schema';
 export { friendGroupMemberTable, friendGroupTable } from '../groups/groups.schema';
 export { seatAbsenceTable, socketConnectionTable } from '../realtime/realtime.schema';

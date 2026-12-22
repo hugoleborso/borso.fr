@@ -63,11 +63,20 @@ export function useConfig() {
   });
 }
 
+async function openOwnSeat(queryClient: QueryClient, code: string): Promise<GameCache> {
+  const response = await gameRoute.seats.me.$post({ param: { code } });
+  await refuseUnlessAccepted(response);
+  const seated = await response.json();
+  if (seated.seatToken !== null) saveSeatToken(seated.code, seated.seatToken);
+  return storeAnswer(queryClient, seated);
+}
+
 export async function fetchGame(
   queryClient: QueryClient,
   code: string,
   token: string | null,
 ): Promise<GameCache> {
+  if (token === null) return await openOwnSeat(queryClient, code);
   const response = await gameRoute.$get({ param: { code } }, authorise(token));
   await refuseUnlessAccepted(response);
   return storeAnswer(queryClient, await response.json());

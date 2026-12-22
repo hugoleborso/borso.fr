@@ -14,6 +14,7 @@ import {
 import { findTokenSeat, getGameOrRefuse, retryGameWrite } from './games.service';
 import { insertGameWithFreeCode } from './lobby.service';
 import { buildRematchSeats, refuseRematch } from './rematch.core';
+import { copySeatTokens } from './seat-token.repository';
 
 const SERIALIZATION_FAILURE = '40001';
 
@@ -65,6 +66,7 @@ export async function startRematch(code: string, token: string, now: Date): Prom
         )) {
           await didClaimSeat(executor, copied);
         }
+        await copySeatTokens(executor, game.code, rematch.code);
         const isClaimed = await didClaimRematch(executor, game.code, rematch.code);
         if (!isClaimed) throw new RematchTakenError(`Game ${game.code} already has a rematch`);
         return {

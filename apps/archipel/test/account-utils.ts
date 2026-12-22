@@ -110,6 +110,18 @@ export async function joinAs(browser: Browser, code: string, nickname: string) {
   return seatedSchema.parse(await readJson(response));
 }
 
+export async function openOwnSeatAs(browser: Browser, code: string) {
+  const response = await browser.request('POST', `/api/games/${code}/seats/me`);
+  return seatedSchema.parse(await readJson(response));
+}
+
+export async function seatOnePlayerTwice(code: string): Promise<void> {
+  await testSql()`
+    UPDATE seat SET player_id = (
+      SELECT player_id FROM seat AS host WHERE host.game_code = ${code} AND host.seat_index = 0
+    ) WHERE game_code = ${code}`;
+}
+
 export function createPasskey(): SoftwareAuthenticator {
   return createSoftwareAuthenticator(RELYING_PARTY_ID);
 }

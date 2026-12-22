@@ -112,6 +112,16 @@ export async function changeProfile(
 // @FollowsBlueprint repository-owned-transaction
 export async function movePlayerRecords(link: PlayerLink): Promise<void> {
   await getDatabase().transaction(async (executor) => {
+    const heldGames = executor
+      .select({ gameCode: seatTable.gameCode })
+      .from(seatTable)
+      .where(eq(seatTable.playerId, link.newUserId));
+    await executor
+      .update(seatTable)
+      .set({ playerId: null })
+      .where(
+        and(eq(seatTable.playerId, link.anonymousUserId), inArray(seatTable.gameCode, heldGames)),
+      );
     await executor
       .update(seatTable)
       .set({ playerId: link.newUserId })

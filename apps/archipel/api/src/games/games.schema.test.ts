@@ -11,6 +11,7 @@ import {
   replayQuerySchema,
   seatDepartureTable,
   seatTable,
+  seatTokenTable,
   storedSettingsSchema,
 } from './games.schema';
 
@@ -39,6 +40,12 @@ describe('the tables a game is stored in', () => {
   it('keys a seat on its game and its index, so two players cannot claim one seat', () => {
     expect(getTableConfig(seatTable).name).toBe('seat');
     expect(primaryKeyColumnsOf(seatTable)).toEqual(['game_code', 'seat_index']);
+  });
+
+  it('keys an issued seat token on its game and its hash, so one seat can hold several', () => {
+    expect(getTableConfig(seatTokenTable).name).toBe('seat_token');
+    expect(primaryKeyColumnsOf(seatTokenTable)).toEqual(['game_code', 'token_hash']);
+    expect(getTableConfig(seatTokenTable).columns.every((column) => column.notNull)).toBe(true);
   });
 
   it('keys a seat departure on its game, its index and its claim, so every past holder of a freed seat is kept', () => {

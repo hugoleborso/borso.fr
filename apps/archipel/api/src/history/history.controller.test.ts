@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { Browser, readRefusal } from '../../../test/account-utils';
+import { Browser, readRefusal, seatOnePlayerTwice } from '../../../test/account-utils';
 import { truncateAllTables } from '../../../test/database-utils';
 import { hostAGame, request } from '../../../test/game-utils';
 import {
@@ -65,6 +65,14 @@ describe('history controller (back-e2e)', () => {
     ]);
     expect(last?.winner).not.toBeNull();
     expect(last?.seats.every((seat) => seat.points === 2)).toBe(true);
+  });
+
+  it('lists a game once for a player an older game seated twice, at their first seat', async () => {
+    const [ada, bob] = [new Browser(), new Browser()];
+    const table = await seatTwo(ada, bob);
+    await seatOnePlayerTwice(table.code);
+    const page = await readHistoryPage(ada);
+    expect(page.games.map((game) => [game.code, game.ownSeat])).toStrictEqual([[table.code, 0]]);
   });
 
   it('lists no lobby its player left, whether the seat was freed or the lobby closed', async () => {

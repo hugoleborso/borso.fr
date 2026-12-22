@@ -33,14 +33,15 @@ Invariants: `api/src/games/INVARIANTS.md`
 
 One place at a game's table, numbered from 0. A human claims it with a
 nickname and keeps a seat token, or the host gives it to a bot with a level
-and a style. A seat is not a phone and not an account: the account behind a
+and a style. Each phone of the player opens the same seat with a token of its
+own. A seat is not a phone and not an account: the account behind a
 human seat is optional.
 
 Lives in: `api/src/games/`, `domain/game-state.types.ts`
 
 Invariants: `api/src/games/INVARIANTS.md`
 
-- Code: `seatTable`, `SeatState`, `SeatIndex`, `SeatController`
+- Code: `seatTable`, `seatTokenTable`, `openOwnSeat`, `SeatState`, `SeatIndex`, `SeatController`
 
 Often confused with **player**, the person or account behind a human seat.
 

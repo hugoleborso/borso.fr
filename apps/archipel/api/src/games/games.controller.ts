@@ -13,7 +13,8 @@ import {
   replayQuerySchema,
 } from './games.schema';
 import { identifySeatHolder, readGame, readReplay, refuseInvalidInput } from './games.service';
-import { changeLobby, createGame, joinGame, leaveLobby } from './lobby.service';
+import { changeLobby, createGame, leaveLobby } from './lobby.service';
+import { joinGame, openOwnSeat } from './seat-claim.service';
 import { startRematch } from './rematch.service';
 import { readPlayerToken, requirePlayerToken } from './player-token.middleware';
 
@@ -65,6 +66,15 @@ export function buildGamesRouter() {
         );
         writeCookies(context, holder.cookies);
         return context.json(await joinGame(code, input, now, holder), CREATED);
+      },
+    )
+    .post(
+      '/:code/seats/me',
+      readOptionalSession,
+      zValidator('param', joinCodeParamSchema, refuseInvalidInput),
+      async (context) => {
+        const { code } = context.req.valid('param');
+        return context.json(await openOwnSeat(code, readPlayerId(context), new Date()));
       },
     )
     .delete(

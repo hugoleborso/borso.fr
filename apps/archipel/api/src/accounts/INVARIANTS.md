@@ -21,6 +21,10 @@ Held by: `accounts.controller.test.ts` › registers a passkey on the guest, the
   memberships to the account, then deletes the guest.
 Held by: `accounts.controller.test.ts` › moves the seats and groups of a second guest onto the passkey owner, and drops that guest
 
+- A guest who signs in to a player already seated at the same table leaves that player one
+  seat. The guest's seat stays playable with its token and belongs to no account.
+Held by: `accounts.controller.test.ts` › keeps one seat per player when a guest signs in to a player already at the table
+
 ## Guest
 
 - A guest whose sign-up confirmation e-mail is refused stays a guest, with the

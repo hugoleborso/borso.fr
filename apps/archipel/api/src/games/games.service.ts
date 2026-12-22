@@ -21,7 +21,6 @@ import {
 } from './game-answer.core';
 import {
   findGame,
-  findSeatByTokenHash,
   listRecords,
   listSeats,
   runInOneTransaction,
@@ -29,6 +28,7 @@ import {
   type SeatRow,
   didAppendRecord as appendRecordIfRevisionFree,
 } from './games.repository';
+import { findSeatByTokenHash } from './seat-token.repository';
 import { normalizeJoinCode } from '@domain/join-code.core';
 import { hashPlayerToken } from './player-token.utils';
 

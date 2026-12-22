@@ -110,7 +110,7 @@ export async function readReplayAnswer(response: Response): Promise<ReplaySnapsh
   return replaySchema.parse(await readBody(response));
 }
 
-export function readSeatToken(seated: SeatedSnapshot): string {
+export function readSeatToken(seated: Pick<SeatedSnapshot, 'code' | 'seatToken'>): string {
   if (seated.seatToken === null) throw new Error(`no seat in ${seated.code}`);
   return seated.seatToken;
 }

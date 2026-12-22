@@ -21,13 +21,15 @@ export async function listPlayedSeats(
   const playedAt = sql<Date>`coalesce(${gameTable.finishedAt}, ${gameTable.createdAt})`.mapWith(
     gameTable.createdAt,
   );
+  const firstSeat = sql<number>`min(${seatTable.seatIndex})`.mapWith(seatTable.seatIndex);
   const isOwnSeat = eq(seatTable.playerId, playerId);
   const isOlder = cursor === null ? undefined : composePlayedBefore(playedAt, cursor);
   return await getDatabase()
-    .select({ gameCode: seatTable.gameCode, seatIndex: seatTable.seatIndex, playedAt })
+    .select({ gameCode: seatTable.gameCode, seatIndex: firstSeat, playedAt })
     .from(seatTable)
     .innerJoin(gameTable, eq(gameTable.code, seatTable.gameCode))
     .where(and(isOwnSeat, isNull(gameTable.closedAt), isOlder))
+    .groupBy(seatTable.gameCode, gameTable.finishedAt, gameTable.createdAt)
     .orderBy(desc(playedAt), desc(seatTable.gameCode))
     .limit(limit);
 }

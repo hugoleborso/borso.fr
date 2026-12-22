@@ -20,6 +20,8 @@ export function GamePage({ code }: GamePageProps) {
   const [token, setToken] = useState(() => loadSeatToken(code));
   const config = useConfig();
   const game = useGame(code, token);
+  const keptToken = loadSeatToken(code);
+  if (token === null && keptToken !== null) setToken(keptToken);
   useLiveGame(config.data?.websocketUrl ?? null, code, token);
   const [hasAnsweredInvitation, setHasAnsweredInvitation] = useState(false);
   const rematch = useStartRematch(code, token);

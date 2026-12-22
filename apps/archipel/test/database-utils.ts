@@ -25,6 +25,12 @@ export async function listTokenHashes(code: string): Promise<readonly string[]> 
   return rows.flatMap((row) => (row.token_hash === null ? [] : [row.token_hash]));
 }
 
+export async function countIssuedTokens(code: string): Promise<number> {
+  const rows = await testSql()<{ tokens: number }[]>`
+    SELECT count(*)::int AS tokens FROM seat_token WHERE game_code = ${code}`;
+  return rows[0]?.tokens ?? 0;
+}
+
 export async function countRecords(code: string): Promise<number> {
   const rows = await testSql()<{ records: number }[]>`
     SELECT count(*)::int AS records FROM game_action WHERE game_code = ${code}`;

@@ -6,6 +6,7 @@ import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { actorSchema, outcomeSchema, recordEntrySchema } from '../play/play.schema';
 import type { StoredGame } from './game-answer.core';
 import { friendGroupMemberTable } from '../groups/groups.schema';
+import { dropSeatTokens } from './seat-token.repository';
 import {
   gameActionTable,
   gameTable,
@@ -222,6 +223,7 @@ export async function releaseSeat(
   await executor
     .delete(seatTable)
     .where(and(eq(seatTable.gameCode, seat.gameCode), eq(seatTable.seatIndex, seat.seatIndex)));
+  await dropSeatTokens(executor, seat);
 }
 
 export async function removeBotSeats(executor: DatabaseExecutor, code: string): Promise<void> {
@@ -252,19 +254,6 @@ export async function updateSeatReady(
     .update(seatTable)
     .set({ readyAt })
     .where(and(eq(seatTable.gameCode, code), eq(seatTable.seatIndex, seat)));
-}
-
-export async function findSeatByTokenHash(
-  executor: DatabaseExecutor,
-  code: string,
-  tokenHash: string,
-): Promise<SeatRow | null> {
-  const [row] = await executor
-    .select()
-    .from(seatTable)
-    .where(and(eq(seatTable.gameCode, code), eq(seatTable.tokenHash, tokenHash)))
-    .limit(1);
-  return row ?? null;
 }
 
 export async function listRecords(
