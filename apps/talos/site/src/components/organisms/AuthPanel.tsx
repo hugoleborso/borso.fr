@@ -20,12 +20,15 @@ import { useSession } from '../../lib/queries/session.queries';
 import {
   type AuthFailure,
   canSubmitBootstrapCode,
+  isCancelledPrompt,
   selectAuthErrorKey,
   selectAuthStep,
 } from './auth-panel.core';
 
-function readAuthFailure(error: unknown): AuthFailure | null {
-  if (!(error instanceof ApiError)) return null;
+function readAuthFailure(error: unknown): AuthFailure {
+  if (!(error instanceof ApiError)) {
+    return isCancelledPrompt(error) ? 'prompt-cancelled' : 'unanswered';
+  }
   const request = error instanceof RegistrationOptionsError ? 'registration-options' : 'passkey';
   return { request, status: error.status };
 }
@@ -108,7 +111,7 @@ export function AuthPanel(): JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const session = useSession();
-  const [failure, setFailure] = useState<AuthFailure | null | undefined>(undefined);
+  const [failure, setFailure] = useState<AuthFailure | undefined>(undefined);
   const isSupported = isPasskeySupported();
   const Step = STEP_VIEW[selectAuthStep(session.data?.registered === true)];
   if (session.data?.signedIn === true) return <Navigate to="/" replace />;

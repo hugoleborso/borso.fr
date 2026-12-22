@@ -16,7 +16,7 @@ Measured on 2026-12-22 on the local dev server.
 
 ## Data shape
 
-`AuthFailure`, in the site: `{ request: 'registration-options' | 'passkey', status: number }`, or `null` when no API answered with a failure. The API and its answers do not change.
+`AuthFailure`, in the site: `{ request: 'registration-options' | 'passkey', status: number }` when the API answered with a failure, `'prompt-cancelled'` when the browser reports a dismissed passkey prompt (`NotAllowedError` or `AbortError`), `'unanswered'` for anything else. The API and its answers do not change.
 
 ## Behaviours
 
@@ -24,7 +24,8 @@ Measured on 2026-12-22 on the local dev server.
 2. A start code longer than the 200 characters the API accepts (400 on the registration options) shows « Code incorrect ».
 3. A passkey the API refuses (400 or 401 on a verification) shows « Passkey refusée », both when creating the first passkey and when signing in.
 4. A registration refused because a passkey was created meanwhile (403) shows « Connexion impossible ». It showed « Code incorrect », though the code was right or never checked.
-5. A cancelled passkey prompt still shows « Passkey annulée », and any other failure, such as too many attempts (429), still shows « Connexion impossible ».
+5. A cancelled passkey prompt still shows « Passkey annulée », and any other failure the API answers, such as too many attempts (429), still shows « Connexion impossible ».
+6. A connection that drops before the API answers shows « Connexion impossible ». It showed « Passkey annulée », though nobody cancelled anything. The first browser check of this branch measured it.
 
 ## Out of scope
 

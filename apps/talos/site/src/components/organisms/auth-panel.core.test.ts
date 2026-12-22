@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { canSubmitBootstrapCode, selectAuthErrorKey, selectAuthStep } from './auth-panel.core';
+import {
+  canSubmitBootstrapCode,
+  isCancelledPrompt,
+  selectAuthErrorKey,
+  selectAuthStep,
+} from './auth-panel.core';
 
 describe('selectAuthStep', () => {
   it('asks for the bootstrap code before the first passkey exists', () => {
@@ -11,9 +16,24 @@ describe('selectAuthStep', () => {
   });
 });
 
+describe('isCancelledPrompt', () => {
+  it.each(['NotAllowedError', 'AbortError'])('reads a %s as a dismissed prompt', (name) => {
+    expect(isCancelledPrompt(Object.assign(new Error('dismissed'), { name }))).toBe(true);
+  });
+
+  it('reads nothing else as a dismissed prompt', () => {
+    expect(isCancelledPrompt(new TypeError('Failed to fetch'))).toBe(false);
+    expect(isCancelledPrompt({ name: 'NotAllowedError' })).toBe(false);
+  });
+});
+
 describe('selectAuthErrorKey', () => {
-  it('reads no API failure as a cancelled ceremony', () => {
-    expect(selectAuthErrorKey(null)).toBe('auth.error.cancelled');
+  it('reads a dismissed prompt as a cancelled passkey', () => {
+    expect(selectAuthErrorKey('prompt-cancelled')).toBe('auth.error.cancelled');
+  });
+
+  it('falls back when no answer came', () => {
+    expect(selectAuthErrorKey('unanswered')).toBe('auth.error.generic');
   });
 
   it.each([400, 401])('reads a %i on the registration options as a wrong start code', (status) => {

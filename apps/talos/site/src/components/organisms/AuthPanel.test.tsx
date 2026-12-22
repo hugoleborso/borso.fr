@@ -11,11 +11,13 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { AuthPanel } from './AuthPanel';
 
-vi.mock('../../lib/passkey.adapter', () => ({
+const passkeyAdapter = vi.hoisted(() => ({
   isPasskeySupported: () => true,
-  startPasskeyRegistration: async () => await Promise.resolve({ id: 'attestation' }),
+  startPasskeyRegistration: vi.fn(async () => await Promise.resolve({ id: 'attestation' })),
   startPasskeyLogin: async () => await Promise.resolve({ id: 'assertion' }),
 }));
+
+vi.mock('../../lib/passkey.adapter', () => passkeyAdapter);
 
 const REGISTRATION_OPTIONS_PATH = '/api/auth/registration/options';
 const REGISTRATION_PATH = '/api/auth/registration/verification';
@@ -84,6 +86,26 @@ describe('the sign-in panel', () => {
 
   it('does not blame the code when a passkey was created meanwhile', async () => {
     fetchStub = serveAuth({ registered: false, refusedPath: REGISTRATION_PATH, status: 403 });
+    renderPanel();
+    await submitStartCode();
+    expect(await screen.findByText('Connexion impossible')).toBeTruthy();
+  });
+
+  it('says the passkey is cancelled when the owner dismisses its prompt', async () => {
+    passkeyAdapter.startPasskeyRegistration.mockRejectedValueOnce(
+      Object.assign(new Error('dismissed'), { name: 'NotAllowedError' }),
+    );
+    fetchStub = serveAuth({ registered: false, refusedPath: REGISTRATION_PATH, status: 500 });
+    renderPanel();
+    await submitStartCode();
+    expect(await screen.findByText('Passkey annulée')).toBeTruthy();
+  });
+
+  it('does not call a dropped connection a cancelled passkey', async () => {
+    fetchStub = stubFetch(async (request) => {
+      if (new URL(request.url).pathname !== '/api/session') throw new TypeError('Failed to fetch');
+      return await Promise.resolve(jsonResponse({ signedIn: false, registered: false }));
+    });
     renderPanel();
     await submitStartCode();
     expect(await screen.findByText('Connexion impossible')).toBeTruthy();
