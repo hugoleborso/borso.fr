@@ -26,7 +26,8 @@ const BUBBLE_CLASS =
 const COACH_CLASS =
   'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27 short:left-3 short:bottom-8 short:w-37 ' +
   '[body:has([data-band])_&]:relative [body:has([data-band])_&]:inset-auto [body:has([data-band])_&]:mt-auto [body:has([data-band])_&]:mx-auto [body:has([data-band])_&]:mb-5 [body:has([data-band])_&]:pt-3 [body:has([data-band])_&]:landscape:pt-6 [body:has([data-band])_&]:w-27 ' +
-  '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20';
+  '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20' +
+  ' [body:has([data-band])_&]:[--animate-coach-in:var(--animate-coach-fade-in)] [body:has([data-band])_&]:[--animate-coach-enter-happy:var(--animate-coach-fade-in)] [body:has([data-band])_&]:[--animate-coach-enter-fired-up:var(--animate-coach-fade-in)] [body:has([data-band])_&]:[--animate-coach-enter-proud:var(--animate-coach-fade-in)] [body:has([data-band])_&]:[--animate-coach-enter-sleepy:var(--animate-coach-fade-in)]';
 
 const ACTION_CLASS =
   '-mx-2 short:-mt-2 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';

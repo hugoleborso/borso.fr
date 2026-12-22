@@ -117,3 +117,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 16:46] `visual-validator` the no-broad-kill hook refused the whole chained call; I read each pid's working folder and killed by pid (where: pkill -f sweep.mjs in the scratchpad)
 - [2026-12-22 17:13] `visual-validator` [page-health] listed a TypeError raised minutes earlier by a malformed row my own script had put in the store, after the page had been reloaded several times (where: agent-browser screenshot, session ex)
 - [2026-12-22 17:38] `visual-validator` 80 rounds of showMove then advance on the review machine left the deck review on card 10/10 and never reached its summary (where: http://localhost:5173/ deck review)
+- [2026-12-22 18:11] `visual-validator` 80 rounds of showMove then advance on the review machine again left the deck review on card 10/10, so its summary was not reached (where: http://localhost:5173/ deck review)
+- [2026-12-22 18:11] `visual-validator` the run labelled one band showed two, because the 401 of an earlier step was still in force after the reload (where: scratchpad coach.mjs, run 'not kept alone')
