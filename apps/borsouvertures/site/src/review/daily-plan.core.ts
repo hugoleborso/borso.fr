@@ -104,6 +104,8 @@ export function countCardsDueOn(
 // @FollowsBlueprint core-view-projection
 export function buildDailyPlan(input: DailyPlanInput): DailyPlan {
   const { cards, states, today, utcOffsetMinutes } = input;
+  const deckCardIds = new Set(cards.map((card) => card.cardId));
+  const deckEvents = input.events.filter((event) => deckCardIds.has(event.cardId));
   const dueCardIds = cards
     .map((card) => ({
       cardId: card.cardId,
@@ -118,7 +120,7 @@ export function buildDailyPlan(input: DailyPlanInput): DailyPlan {
     .map((due) => due.cardId);
   const remainingNewCards = Math.max(
     0,
-    input.newCardsPerDay - countCardsIntroducedOn(input.events, today),
+    input.newCardsPerDay - countCardsIntroducedOn(deckEvents, today),
   );
   const newCardIds = cards
     .filter((card) => isNewInTheDailyLimit(card, states))

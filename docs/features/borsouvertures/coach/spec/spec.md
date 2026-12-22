@@ -137,7 +137,7 @@ flowchart LR
 
 The plan holds the shared types. The names are **training card** (one question of a session), **step** (one thing asked inside it), **skill** (what it trains), **training rating**, **game rating**, **mission**, **points**, **level**, **combo**, **played game**, **blunder**.
 
-Values shown before anyone touches them: a new reader sees level 1, 0 points, a flame of 0 and ratings marked "not known yet". The name fields are empty.
+Values shown before anyone touches them: a new reader sees level 1, 0 points, a flame of 0 and ratings marked as unknown, "not known yet" on Train and "?" with "no answer yet" on Progress. The name fields are empty.
 
 ### Database changes
 

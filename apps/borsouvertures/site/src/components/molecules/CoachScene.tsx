@@ -32,7 +32,7 @@ interface SceneLook {
 
 const FIGURE_CLASS =
   DISPLAY_CLASS +
-  ' absolute left-2.5 bottom-20 text-giant tabular-nums text-sheet origin-bottom-left animate-goal-number';
+  ' absolute left-2.5 bottom-20 text-giant tabular-nums text-sheet origin-bottom-left animate-goal-number roomy:hidden [@media(max-height:46.25rem)]:hidden';
 
 function PointsFigure({ points }: ScenePointsProps) {
   return (
@@ -50,7 +50,7 @@ const FILLED_BUBBLE_CLASS =
 
 const TAILED_BUBBLE_CLASS =
   FILLED_BUBBLE_CLASS +
-  'right-4 w-44 px-4 pt-3 pb-3.5 rounded-card before:absolute before:-left-2 before:bottom-7 ' +
+  'right-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 rounded-card before:absolute before:-left-2 before:bottom-7 ' +
   'before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble ';
 
 const MESSAGE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
@@ -62,29 +62,30 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
   veillee: {
     Scene: SceneVeillee,
     Points: EmptySlot,
-    coach: 'absolute z-1 left-5 bottom-5.5 w-41.5',
+    coach: 'absolute z-1 left-5 bottom-5.5 w-41.5 max-[22rem]:w-27',
     stickPose: 'upright-left',
-    bubble: TAILED_BUBBLE_CLASS + 'bottom-34',
+    bubble: TAILED_BUBBLE_CLASS + 'bottom-34 max-[22rem]:bottom-14',
   },
   arcade: {
     Scene: SceneArcade,
     Points: EmptySlot,
-    coach: 'absolute z-1 left-1 bottom-4 w-45.5',
+    coach: 'absolute z-1 left-1 bottom-4 w-45.5 max-[22rem]:w-30',
     stickPose: 'upright-left',
-    bubble: TAILED_BUBBLE_CLASS + 'bottom-22',
+    bubble: TAILED_BUBBLE_CLASS + 'bottom-22 max-[22rem]:bottom-14',
   },
   stickers: {
     Scene: SceneStickers,
     Points: EmptySlot,
-    coach: 'absolute z-1 left-4.5 bottom-1 w-44.5',
+    coach: 'absolute z-1 left-4.5 bottom-1 w-44.5 max-[22rem]:w-29',
     stickPose: 'upright-left',
     bubble:
-      FILLED_BUBBLE_CLASS + 'right-5 bottom-17 w-40 px-3.5 py-3 rounded-3xl rounded-bl-md rotate-3',
+      FILLED_BUBBLE_CLASS +
+      'right-5 max-[22rem]:right-3 bottom-17 max-[22rem]:bottom-8 w-40 max-[22rem]:w-44 px-3.5 max-[22rem]:px-2 py-3 rounded-3xl rounded-bl-md rotate-3',
   },
   grenadine: {
     Scene: SceneGrenadine,
     Points: PointsFigure,
-    coach: 'absolute z-1 -right-2 -bottom-4.5 w-51.5',
+    coach: 'absolute z-1 -right-2 -bottom-4.5 w-51.5 max-[22rem]:w-36',
     stickPose: 'upright-right',
     bubble: BUBBLE_CLASS + 'left-4.5 top-[calc(env(safe-area-inset-top)+3.5rem)] w-68',
   },

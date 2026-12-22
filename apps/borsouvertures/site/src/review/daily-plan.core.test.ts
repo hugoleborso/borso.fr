@@ -128,6 +128,21 @@ describe('buildDailyPlan', () => {
     expect(buildDailyPlan({ ...input, newCardsPerDay: 2 }).newCardIds).toEqual([]);
     expect(buildDailyPlan({ ...input, newCardsPerDay: 1 }).newCardIds).toEqual([]);
   });
+
+  it('leaves the limit alone when the day went into a training card', () => {
+    const events = [buildReviewEvent(1, 'tactic:00sHx', '2026-01-10T08:00:00.000Z')];
+    const states = new Map([buildState('tactic:00sHx', '2026-01-13T08:00:00.000Z')]);
+    expect(
+      buildDailyPlan({
+        cards: deck.cards,
+        states,
+        events,
+        today: '2026-01-10',
+        utcOffsetMinutes: 0,
+        newCardsPerDay: 1,
+      }).newCardIds,
+    ).toEqual([first]);
+  });
 });
 
 describe('the cards of a line he added to My lines', () => {
