@@ -95,7 +95,7 @@ After a merge, the same reply carries three follow-ups, and says so when one is 
 
 1. If the merge changed `infra/shared/test/unit/__snapshots__/borso-shared.template.json`, ask the operator to dispatch `shared-deploy`.
 2. Decide whether a kaizen is worth running, and where, by `/after-task-kaizen`'s *When to invoke*. Its hand-off prompt names the merged PR and the after-task-kaizen skill, and nothing the skill already says. It never opens with `/`, which `create_session` refuses.
-3. Say whether the operator can archive this session: yes once no branch of it holds an unpushed commit or uncommitted change, every pull request it opened is merged or closed, and any sweep runs in a session of its own, named in the reply. Otherwise name what is left.
+3. Say whether the operator can archive this session: yes once no branch of it holds an unpushed commit or uncommitted change, every pull request it opened is merged or closed, and any sweep runs in a session of its own, named in the reply. Otherwise name what is left. A hosted session started only to run a sweep archives itself on that yes, unless its reply leaves the operator something to decide or do: write the reply first, then call `archive_session` with the id `get_session` returns, as the last act.
 
 ## Checking a screen
 
