@@ -192,8 +192,8 @@
     "solutionUci": ["e5d5"],
     "acceptedFirstMovesUci": [],
     "rule": {
-      "en": "Two squares in front of its pawn, a king that also holds the opposition always wins.",
-      "fr": "Deux cases devant son pion et avec l'opposition, le roi gagne toujours."
+      "en": "A king two squares in front of its pawn wins, even without the opposition. Only the rook pawn is an exception.",
+      "fr": "Deux cases devant son pion, le roi gagne, même sans l'opposition. Seul le pion de bord fait exception."
     }
   },
   {
@@ -209,8 +209,8 @@
     "solutionUci": ["b2c2"],
     "acceptedFirstMovesUci": [],
     "rule": {
-      "en": "Without a pawn, stay on the square just in front of the enemy pawn as long as you can.",
-      "fr": "Sans pion, reste sur la case juste devant le pion adverse aussi longtemps que possible."
+      "en": "Without a pawn, stay on the file of the enemy pawn, in front of it. When it advances, step straight back.",
+      "fr": "Sans pion, reste devant le pion adverse, sur sa colonne. Quand il avance, recule tout droit."
     }
   },
   {
@@ -248,8 +248,8 @@
     ],
     "answerId": "two-ranks-ahead",
     "rule": {
-      "en": "The key squares of a pawn not yet past the middle lie two ranks in front of it, on its file and both neighbours.",
-      "fr": "Avant le milieu, les cases clés d'un pion sont deux rangées devant lui, sur sa colonne et les deux voisines."
+      "en": "Before the middle, the key squares lie two ranks in front of the pawn: its file and both neighbours. Not for a rook pawn.",
+      "fr": "Avant le milieu, les cases clés sont deux rangées devant le pion, sur sa colonne et les deux voisines. Sauf pion de bord."
     }
   },
   {
@@ -528,8 +528,8 @@
     "solutionUci": ["f1c4"],
     "acceptedFirstMovesUci": [],
     "rule": {
-      "en": "With the wrong bishop, you win only by keeping the enemy king away from the corner.",
-      "fr": "Avec le mauvais fou, tu ne gagnes que si tu empêches le roi adverse d'atteindre le coin."
+      "en": "If your bishop does not control the corner, you win only by keeping the enemy king away from it.",
+      "fr": "Si ton fou ne contrôle pas le coin, tu ne gagnes qu'en empêchant le roi adverse d'y arriver."
     }
   },
   {
@@ -545,8 +545,8 @@
     "solutionUci": ["f4g6"],
     "acceptedFirstMovesUci": [],
     "rule": {
-      "en": "Give a piece for the last useful pawn if only a rook pawn and the wrong bishop remain.",
-      "fr": "Donne une pièce pour le dernier pion utile s'il ne reste qu'un pion de bord et le mauvais fou."
+      "en": "Give your piece for the other pawn if only a rook pawn and a bishop that does not control its corner remain.",
+      "fr": "Rends ta pièce contre l'autre pion s'il ne reste ensuite qu'un pion de bord et un fou qui ne contrôle pas le coin."
     }
   },
   {
@@ -555,8 +555,8 @@
     "orientation": "white",
     "rating": 1400,
     "question": {
-      "en": "Your king is stuck in front of the pawn. Which plan wins?",
-      "fr": "Ton roi est coincé devant le pion. Quel plan gagne ?"
+      "en": "White to move. Your king stands in front of its pawn. Which plan wins?",
+      "fr": "Trait aux Blancs. Ton roi est devant son pion. Quel plan gagne ?"
     },
     "kind": "choice",
     "choices": [
@@ -594,8 +594,8 @@
     "orientation": "black",
     "rating": 1400,
     "question": {
-      "en": "Black to move. Which plan draws most simply?",
-      "fr": "Trait aux Noirs. Quel plan annule le plus simplement ?"
+      "en": "Black to move. Which plan draws?",
+      "fr": "Trait aux Noirs. Quel plan annule ?"
     },
     "kind": "choice",
     "choices": [
@@ -607,10 +607,10 @@
         }
       },
       {
-        "id": "king-walks-out",
+        "id": "check-at-once",
         "text": {
-          "en": "King to d8, then c8 and b8, away from the pawn",
-          "fr": "Roi en d8, puis c8 et b8, loin du pion"
+          "en": "Rook to d2 with check at once, to chase the king",
+          "fr": "Tour en d2 échec tout de suite, pour chasser le roi"
         }
       },
       {
@@ -757,8 +757,8 @@
     ],
     "answerId": "draw",
     "rule": {
-      "en": "A rook in front of its own pawn on the seventh is stuck. The defender waits behind it, king on g7 or h7.",
-      "fr": "Une tour devant son propre pion en septième est coincée. Le défenseur attend derrière, roi en g7 ou h7."
+      "en": "A rook in front of its own pawn on the seventh is stuck. The enemy rook waits behind it, king on g7 or h7.",
+      "fr": "Une tour devant son propre pion en septième est coincée. La tour adverse attend derrière, son roi en g7 ou h7."
     }
   },
   {
@@ -780,7 +780,7 @@
   },
   {
     "id": "rook-behind-the-passed-pawn",
-    "fen": "8/7k/P6r/8/8/3R4/6K1/8 w - - 0 1",
+    "fen": "8/7k/P6r/8/8/3R4/5K2/8 w - - 0 1",
     "orientation": "white",
     "rating": 1150,
     "question": {
@@ -814,7 +814,7 @@
     "answerId": "behind-it",
     "rule": {
       "en": "Rooks belong behind passed pawns, yours or your opponent's. Each push then gives the rook more room.",
-      "fr": "Les tours vont derrière les pions passés, les tiens comme les siens. Chaque poussée leur donne de l'air."
+      "fr": "Les tours vont derrière les pions passés, les tiens comme ceux de l'adversaire. Chaque poussée leur donne de l'espace."
     }
   },
   {
@@ -865,7 +865,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "Do not guard, go forward. The king that attacks pawns first usually wins the race.",
-      "fr": "Ne garde pas, avance. Le roi qui attaque les pions le premier gagne souvent la course."
+      "fr": "Ne défends pas, avance. Le roi qui attaque les pions le premier gagne souvent la course."
     }
   },
   {
@@ -881,8 +881,8 @@
     "solutionUci": ["f5e6"],
     "acceptedFirstMovesUci": [],
     "rule": {
-      "en": "Do not touch the enemy pawn too early. Attack it from the far side, so the other king arrives in zugzwang.",
-      "fr": "N'attaque pas le pion trop tôt. Passe par le côté éloigné : l'autre roi arrivera en zugzwang."
+      "en": "Attack the pawn from the far side and keep e5 in reserve. When the black king comes to c4, Ke5 puts it in zugzwang.",
+      "fr": "Attaque le pion par le côté éloigné et garde e5 en réserve. Quand le roi noir vient en c4, Re5 le met en zugzwang."
     }
   },
   {
@@ -955,7 +955,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "Pawn on your sixth rank: put the king beside it. A pawn that then reaches the seventh without check wins.",
-      "fr": "Pion sur ta sixième rangée : mets ton roi à côté. S'il arrive en septième sans donner échec, il gagne."
+      "fr": "Pion sur ta sixième rangée : mets ton roi à côté. Si le pion arrive en septième sans donner échec, il gagne."
     }
   },
   {
@@ -1313,7 +1313,7 @@
     "answerId": "draw",
     "rule": {
       "en": "With opposite-coloured bishops, two extra pawns may not win. Block them on the colour of your bishop.",
-      "fr": "Avec des fous de couleurs opposées, deux pions de plus ne suffisent pas toujours. Bloque-les."
+      "fr": "Fous de couleurs opposées : deux pions de plus ne suffisent pas toujours. Bloque-les sur la couleur de ton fou."
     }
   },
   {
@@ -1397,8 +1397,8 @@
     "solutionUci": ["e7e8n"],
     "acceptedFirstMovesUci": [],
     "rule": {
-      "en": "A knight can promote with check where a queen does not. Knight against rook is usually a draw.",
-      "fr": "Un cavalier peut naître avec échec là où une dame ne le fait pas. Cavalier contre tour est souvent nul."
+      "en": "A knight can give check where a new queen cannot. Knight against rook is usually a draw.",
+      "fr": "Un cavalier peut donner échec là où une dame ne le peut pas. Cavalier contre tour est souvent nul."
     }
   },
   {
