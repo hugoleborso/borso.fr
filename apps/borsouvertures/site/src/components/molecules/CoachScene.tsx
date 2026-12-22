@@ -32,11 +32,11 @@ interface SceneLook {
 
 const FIGURE_CLASS =
   DISPLAY_CLASS +
-  ' absolute left-2.5 bottom-20 text-[length:min(var(--text-giant),calc((100cqh-5.5rem)/0.82))] leading-[0.82] tabular-nums text-sheet origin-bottom-left animate-goal-number [@container_(max-height:10rem)]:hidden';
+  ' absolute left-2.5 bottom-20 text-[length:min(var(--text-giant),26cqw,calc((100cqh-5.5rem)/0.82))] leading-[0.82] tabular-nums text-sheet origin-bottom-left animate-goal-number [@container_(max-height:10rem)]:hidden';
 
 function PointsFigure({ points }: ScenePointsProps) {
   return (
-    <div className="relative flex-1 roomy:hidden">
+    <div className="relative flex-1 min-h-36 roomy:hidden">
       <div className="absolute inset-0 [container-type:size]">
         <span aria-hidden="true" className={FIGURE_CLASS}>
           {points}
@@ -96,8 +96,7 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
   grenadine: {
     Scene: SceneGrenadine,
     Points: PointsFigure,
-    coach:
-      'absolute z-1 right-1 -bottom-4.5 w-51.5 max-[22rem]:w-36 [@media(max-height:46.25rem)]:w-38',
+    coach: 'absolute z-1 right-6 bottom-2 w-36 roomy:w-51.5',
     stickPose: 'upright-right',
     bubble: BUBBLE_CLASS + 'self-start ml-4.5 w-68',
   },
