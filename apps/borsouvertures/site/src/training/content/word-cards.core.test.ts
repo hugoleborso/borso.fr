@@ -24,7 +24,7 @@ function listChoiceIds(card: ReturnType<typeof buildWordCards>[number] | undefin
 
 function buildWords(): WordEntry[] {
   return [
-    buildWord('tempo', { example: { fen: FEN, orientation: 'white' } }),
+    buildWord('tempo', { example: { fen: FEN, orientation: 'white', highlight: ['d4'] } }),
     buildWord('pin'),
     buildWord('fork'),
     buildWord('skewer'),
@@ -40,7 +40,13 @@ describe('buildWordCards', () => {
       cardId: 'word:tempo',
       skill: 'words',
       rating: 1100,
-      board: { fen: FEN, orientation: 'white', introMoveUci: null, arePiecesHidden: false },
+      board: {
+        fen: FEN,
+        orientation: 'white',
+        introMoveUci: null,
+        arePiecesHidden: false,
+        highlightSquares: ['d4'],
+      },
       steps: [
         {
           kind: 'choice',

@@ -29,3 +29,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 02:05] `foundation` 580 s timeout reached with no result printed while another agent ran stryker in the same sandbox (where: pnpm exec stryker run --mutate <10 files>)
 - [2026-12-22 02:08] `games` the task was reported failed with exit code 144 while its stryker process went on running with parent 1 (where: stryker run in a background Bash call, apps/borsouvertures)
 - [2026-12-22 02:13] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
+- [2026-12-22 02:20] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/intelligent-clarke-sdhghf)
+- [2026-12-22 02:26] `looks` a read-only git -C on a sibling worktree refused the whole command, the unrelated reads in it included (where: hook:worktree isolation)
