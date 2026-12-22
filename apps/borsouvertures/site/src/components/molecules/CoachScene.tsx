@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
+import type { CoachStickHold } from '@/coach/coach-figure.core';
 import { DISPLAY_CLASS, SHEET_SCOPE_CLASS } from '@/components/atoms/display-styles';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { SceneArcade } from '@/components/atoms/SceneArcade';
@@ -10,7 +11,7 @@ import type { LookId } from '@/theme/looks.utils';
 import { type MessageLength, selectMessageLength } from './message-length.core';
 
 interface CoachSceneProps {
-  coach: ReactNode;
+  drawCoach: (stickPose: CoachStickHold) => ReactNode;
   message: string;
   action: ReactNode;
   points: number;
@@ -25,6 +26,7 @@ interface SceneLook {
   Scene: ComponentType;
   Points: ComponentType<ScenePointsProps>;
   coach: string;
+  stickPose: CoachStickHold;
   bubble: string;
 }
 
@@ -41,7 +43,7 @@ function PointsFigure({ points }: ScenePointsProps) {
 }
 
 const BUBBLE_CLASS =
-  'absolute z-1 flex flex-col items-start font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ';
+  'absolute z-2 flex flex-col items-start font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ';
 
 const FILLED_BUBBLE_CLASS =
   BUBBLE_CLASS + 'bg-bubble border-(length:--border-card) border-outline shadow-bubble ';
@@ -60,26 +62,30 @@ const LOOK_BY_ID: Record<LookId, SceneLook> = {
   veillee: {
     Scene: SceneVeillee,
     Points: EmptySlot,
-    coach: 'absolute left-5 bottom-5.5 w-41.5',
+    coach: 'absolute z-1 left-5 bottom-5.5 w-41.5',
+    stickPose: 'upright-left',
     bubble: TAILED_BUBBLE_CLASS + 'bottom-34',
   },
   arcade: {
     Scene: SceneArcade,
     Points: EmptySlot,
-    coach: 'absolute left-1 bottom-4 w-45.5',
+    coach: 'absolute z-1 left-1 bottom-4 w-45.5',
+    stickPose: 'upright-left',
     bubble: TAILED_BUBBLE_CLASS + 'bottom-22',
   },
   stickers: {
     Scene: SceneStickers,
     Points: EmptySlot,
-    coach: 'absolute left-4.5 bottom-1 w-44.5',
+    coach: 'absolute z-1 left-4.5 bottom-1 w-44.5',
+    stickPose: 'upright-left',
     bubble:
       FILLED_BUBBLE_CLASS + 'right-5 bottom-17 w-40 px-3.5 py-3 rounded-3xl rounded-bl-md rotate-3',
   },
   grenadine: {
     Scene: SceneGrenadine,
     Points: PointsFigure,
-    coach: 'absolute -right-2 -bottom-4.5 w-51.5',
+    coach: 'absolute z-1 -right-2 -bottom-4.5 w-51.5',
+    stickPose: 'upright-right',
     bubble: BUBBLE_CLASS + 'left-4.5 top-[calc(env(safe-area-inset-top)+3.5rem)] w-68',
   },
 };
@@ -89,11 +95,11 @@ const SHEET_CLASS =
   ' relative flex flex-col gap-4 px-4 pt-4 pb-3 -mt-(--ground-lift) rounded-t-ground';
 
 // @FollowsBlueprint molecule-presentational
-export function CoachScene({ coach, message, action, points, children }: CoachSceneProps) {
+export function CoachScene({ drawCoach, message, action, points, children }: CoachSceneProps) {
   const { lookId } = useLook();
-  const { Scene, Points, coach: coachClass, bubble } = LOOK_BY_ID[lookId];
+  const { Scene, Points, coach: coachClass, stickPose, bubble } = LOOK_BY_ID[lookId];
   return (
-    <div className="flex flex-col overflow-x-clip min-h-[calc(100svh-var(--spacing-tab-bar)-env(safe-area-inset-bottom))] -mx-4 -mb-6 -mt-[calc(3rem+env(safe-area-inset-top))] roomy:-mx-6">
+    <div className="flex flex-col overflow-x-clip min-h-[calc(100svh-var(--spacing-tab-bar)-env(safe-area-inset-bottom))] -mx-[calc(50vw-50%)] -mb-6 -mt-[calc(3rem+env(safe-area-inset-top))]">
       <div className="relative flex flex-1 flex-col min-h-72">
         <div className="absolute inset-0 overflow-hidden">
           <Scene />
@@ -105,7 +111,7 @@ export function CoachScene({ coach, message, action, points, children }: CoachSc
             {action}
           </div>
           <div className={coachClass}>
-            <div className="origin-bottom animate-coach-in">{coach}</div>
+            <div className="origin-bottom animate-coach-in">{drawCoach(stickPose)}</div>
           </div>
         </div>
       </div>

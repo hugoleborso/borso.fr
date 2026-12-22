@@ -50,6 +50,9 @@ describe('the opening trainer, loaded over a card recalled when it came due', ()
       'page',
     );
     expect(screen.getByRole('progressbar', { name: 'Level 1, Pawn' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Openings' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
     expect(screen.getByText('50 points to the next level')).toBeTruthy();
     expect(readCount('Points in all')).toBe('10');
     expect(readCount('Streak')).toBe('0 days');

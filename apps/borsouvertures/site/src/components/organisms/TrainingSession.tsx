@@ -1,6 +1,7 @@
 import { Suspense, use, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCoachCharacterId } from '@/coach/coach-character.hook';
+import { Button } from '@/components/atoms/Button';
 import { CoachAvatar } from '@/components/atoms/CoachAvatar';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { ErrorPanel } from '@/components/atoms/ErrorPanel';
@@ -122,12 +123,18 @@ function SessionGate({ decks, skill, gameId, request, onRetry }: SessionGateProp
   const load = use(request);
   if (load.status === 'failed') {
     return (
-      <ErrorPanel
-        title={t('training.load-failure.title')}
-        message={t('training.load-failure.message')}
-        reloadLabel={t('training.load-failure.retry')}
-        onReload={onRetry}
-      />
+      <div className="flex flex-col gap-3 pt-6">
+        <ErrorPanel
+          title={t('training.load-failure.title')}
+          message={t('training.load-failure.message')}
+          reloadLabel={t('training.load-failure.retry')}
+          onReload={onRetry}
+        />
+        <Button
+          label={t('training.empty.back')}
+          onActivate={() => openScreen(selectTrainingExitScreen(gameId))}
+        />
+      </div>
     );
   }
   use(readCardRatingsRequest(listSkillsToRate(readReviewLog().events, skill)));

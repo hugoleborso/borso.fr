@@ -1,11 +1,28 @@
 import { useId } from 'react';
-import { HEAD_TURN_BY_MOOD, STICK_BY_MOOD } from '@/coach/coach-figure.core';
+import { type CoachStickHold, HEAD_TURN_BY_MOOD, STICK_BY_MOOD } from '@/coach/coach-figure.core';
 import { COACH_PALETTES } from '@/coach/coach-palette.core';
 import type { CoachMood } from '@/coach/coach-wording.core';
 import { CoachArms } from '@/components/atoms/CoachArms';
 import { CoachFace } from '@/components/atoms/CoachFace';
 
 const COLORS = COACH_PALETTES.flame;
+
+interface CoachFlameProps {
+  mood: CoachMood;
+  stickPose: CoachStickHold;
+}
+
+const MIRROR_BY_STICK_POSE = {
+  leaning: undefined,
+  'upright-left': 'translate(120 0) scale(-1 1)',
+  'upright-right': undefined,
+} as const satisfies Record<CoachStickHold, string | undefined>;
+
+const LEAN_BY_STICK_POSE = {
+  leaning: 1,
+  'upright-left': 0,
+  'upright-right': 0,
+} as const satisfies Record<CoachStickHold, number>;
 
 function Torso() {
   return (
@@ -17,10 +34,11 @@ function Torso() {
   );
 }
 
-function MarshmallowStick({ mood }: { mood: CoachMood }) {
+function MarshmallowStick({ mood, stickPose }: CoachFlameProps) {
   const { offsetX, offsetY, turnDegrees } = STICK_BY_MOOD[mood];
+  const lean = turnDegrees * LEAN_BY_STICK_POSE[stickPose];
   return (
-    <g transform={`translate(${offsetX} ${offsetY}) rotate(${turnDegrees} 104 88)`}>
+    <g transform={`translate(${offsetX} ${offsetY}) rotate(${lean} 104 88)`}>
       <g className="origin-[104px_88px] motion-safe:animate-coach-stick">
         <line
           x1={104}
@@ -67,10 +85,10 @@ function FireHead() {
 }
 
 // @FollowsBlueprint atom-plain
-export function CoachFlame({ mood }: { mood: CoachMood }) {
+export function CoachFlame({ mood, stickPose }: CoachFlameProps) {
   const torsoId = useId();
   return (
-    <>
+    <g transform={MIRROR_BY_STICK_POSE[stickPose]}>
       <g fill={COLORS.skin}>
         <Torso />
       </g>
@@ -83,12 +101,12 @@ export function CoachFlame({ mood }: { mood: CoachMood }) {
         <rect x={38} y={76} width={44} height={6} />
         <rect x={30} y={98} width={60} height={7} fill={COLORS.belt} />
       </g>
-      <MarshmallowStick mood={mood} />
+      <MarshmallowStick mood={mood} stickPose={stickPose} />
       <CoachArms characterId="flame" mood={mood} color={COLORS.skin} strokeWidth={10} />
       <g transform={HEAD_TURN_BY_MOOD[mood]}>
         <FireHead />
         <CoachFace characterId="flame" mood={mood} />
       </g>
-    </>
+    </g>
   );
 }

@@ -6,10 +6,12 @@ import { CoachCrown } from '@/components/atoms/CoachCrown';
 import { CoachFighter } from '@/components/atoms/CoachFighter';
 import { CoachFlame } from '@/components/atoms/CoachFlame';
 import { CoachGrenadine } from '@/components/atoms/CoachGrenadine';
+import type { CoachStickHold } from '@/coach/coach-figure.core';
 
 interface CoachFigureProps {
   mood: CoachMood;
   goalPercent: number;
+  stickPose: CoachStickHold;
 }
 
 const FULL_PERCENT = 100;
@@ -56,10 +58,16 @@ interface CoachAvatarProps {
   characterId: CoachCharacterId;
   mood: CoachMood;
   goalPercent?: number;
+  stickPose?: CoachStickHold;
 }
 
 // @FollowsBlueprint atom-lookup-variants
-export function CoachAvatar({ characterId, mood, goalPercent = FULL_PERCENT }: CoachAvatarProps) {
+export function CoachAvatar({
+  characterId,
+  mood,
+  goalPercent = FULL_PERCENT,
+  stickPose = 'leaning',
+}: CoachAvatarProps) {
   const { t } = useTranslation();
   const Figure = FIGURE_BY_CHARACTER[characterId];
   return (
@@ -73,7 +81,7 @@ export function CoachAvatar({ characterId, mood, goalPercent = FULL_PERCENT }: C
     >
       <span key={`${characterId} ${mood}`} className={ENTRANCE_CLASS_BY_MOOD[mood]}>
         <svg viewBox="-14 -22 148 172" aria-hidden="true" className={FIGURE_CLASS_BY_MOOD[mood]}>
-          <Figure mood={mood} goalPercent={goalPercent} />
+          <Figure mood={mood} goalPercent={goalPercent} stickPose={stickPose} />
         </svg>
       </span>
     </span>

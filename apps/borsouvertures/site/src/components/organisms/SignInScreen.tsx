@@ -22,6 +22,11 @@ const SUBMIT_KEY_BY_PENDING = {
   idle: 'account.submit',
 } as const;
 
+function focusInView(field: HTMLInputElement | null): void {
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView({ block: 'center' });
+}
+
 interface SignInScreenProps {
   onClose: () => void;
 }
@@ -60,6 +65,7 @@ export function SignInScreen({ onClose }: SignInScreenProps) {
         <label className="flex flex-col gap-1 font-semibold" htmlFor={PASSWORD_FIELD_ID}>
           {t('account.password')}
           <input
+            ref={focusInView}
             id={PASSWORD_FIELD_ID}
             className={FIELD_CLASS}
             type="password"

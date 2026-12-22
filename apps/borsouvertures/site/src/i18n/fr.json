@@ -558,6 +558,7 @@
       "blunders": "Gaffes"
     },
     "rating": {
+      "unknown": "pas encore connu",
       "known": "{{rating}}",
       "provisional": "{{rating}} provisoire"
     }
@@ -834,6 +835,7 @@
     },
     "title": "Tes parties",
     "welcome": "Montre-moi tes parties : je repère les coups qui t'ont coûté cher et tu les rejoues ici jusqu'à trouver mieux, sans que tes parties quittent cet appareil.",
+    "opening-ratings": "Mes classements d'ouvertures",
     "loading": "Je range tes parties...",
     "sections": {
       "aria-label": "Sections de tes parties",

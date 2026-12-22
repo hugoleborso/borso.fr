@@ -6,6 +6,8 @@ interface ProgressSearchProps {
   onSearch: (search: string) => void;
 }
 
+const SEARCH_CLASS = FIELD_CLASS + ' scheme-light';
+
 // @FollowsBlueprint atom-plain
 export function ProgressSearch({ label, value, onSearch }: ProgressSearchProps) {
   return (
@@ -15,7 +17,7 @@ export function ProgressSearch({ label, value, onSearch }: ProgressSearchProps) 
       placeholder={label}
       value={value}
       onChange={(event) => onSearch(event.target.value)}
-      className={FIELD_CLASS}
+      className={SEARCH_CLASS}
     />
   );
 }

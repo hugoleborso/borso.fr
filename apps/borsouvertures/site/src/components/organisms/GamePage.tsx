@@ -44,8 +44,10 @@ import { getBoardAppearance } from '@/theme/boardAppearance';
 import { selectLocalizedText } from '@/training/training-view.core';
 import type { AppScreenProps } from './screen.types';
 
-const PLAYED_ARROW_COLOUR = 'var(--color-verdict-wrong)';
-const BETTER_ARROW_COLOUR = 'var(--color-verdict-right)';
+const PLAYED_ARROW_COLOUR = 'var(--color-arrow-played)';
+const BETTER_ARROW_COLOUR = 'var(--color-arrow-better)';
+const OUTLINED_ARROWS_CLASS =
+  'contents [&_path[marker-end]]:opacity-90 [&_svg:has(>path[marker-end])]:[filter:drop-shadow(0_0_1px_#ffffff)_drop-shadow(0_0_1px_#ffffff)_drop-shadow(0_0_1px_#111111)]';
 
 function openGames(): void {
   openScreen({ kind: 'games' });
@@ -182,19 +184,21 @@ function ShownGame({ game }: { game: PlayedGame }) {
       <div className="lg:col-span-2">
         <GameHeader game={game} onBack={openGames} />
       </div>
-      <BoardView
-        orientation={game.readerSide}
-        fen={selectPositionFen(steps, position)}
-        onMove={isBoardMoveAccepted}
-        mover="none"
-        arrows={listBlunderArrows(shownBlunder)}
-        highlightSquares={buildHighlightStyles(listGameStepSquares(step), theme)}
-        boardStyleId={boardStyle}
-        boardWidth={boardWidth}
-        mark={null}
-        evaluationBar={null}
-        isMoveSoundOn={isMoveSoundOn}
-      />
+      <div className={OUTLINED_ARROWS_CLASS}>
+        <BoardView
+          orientation={game.readerSide}
+          fen={selectPositionFen(steps, position)}
+          onMove={isBoardMoveAccepted}
+          mover="none"
+          arrows={listBlunderArrows(shownBlunder)}
+          highlightSquares={buildHighlightStyles(listGameStepSquares(step), theme)}
+          boardStyleId={boardStyle}
+          boardWidth={boardWidth}
+          mark={null}
+          evaluationBar={null}
+          isMoveSoundOn={isMoveSoundOn}
+        />
+      </div>
       <div className="flex flex-col gap-3 w-full">
         <GameStepper
           step={step}

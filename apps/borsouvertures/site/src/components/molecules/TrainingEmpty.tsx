@@ -10,9 +10,11 @@ interface TrainingEmptyProps {
 export function TrainingEmpty({ onLeave }: TrainingEmptyProps) {
   const { t } = useTranslation();
   return (
-    <Panel title={t('training.empty.title')}>
-      <p>{t('training.empty.message')}</p>
-      <Button label={t('training.empty.back')} variant="primary" onActivate={onLeave} />
-    </Panel>
+    <div className="pt-6">
+      <Panel title={t('training.empty.title')}>
+        <p>{t('training.empty.message')}</p>
+        <Button label={t('training.empty.back')} variant="primary" onActivate={onLeave} />
+      </Panel>
+    </div>
   );
 }

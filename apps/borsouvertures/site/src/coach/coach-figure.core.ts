@@ -19,6 +19,8 @@ export interface CoachFaceShape {
   strokeWidth: number;
 }
 
+export type CoachStickHold = 'leaning' | 'upright-left' | 'upright-right';
+
 export interface CoachStickPose {
   offsetX: number;
   offsetY: number;

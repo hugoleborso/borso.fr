@@ -9,6 +9,7 @@ import { GameAnalysisPanel } from '@/components/molecules/GameAnalysisPanel';
 import { GameImportForm } from '@/components/molecules/GameImportForm';
 import { FILTER_KEY_BY_TIME_CLASS } from '@/components/molecules/game-labels.core';
 import { GameList } from '@/components/molecules/GameList';
+import { TrainingLinkRow } from '@/components/molecules/TrainingLinkRow';
 import { readGameAnalysesRequest, useGameAnalyses } from '@/games/game-analyses.store';
 import { analyseNextGames, stopGameAnalysis } from '@/games/game-analysis.setup';
 import { useGameAnalysisProgress } from '@/games/game-analysis.store';
@@ -43,6 +44,10 @@ const SECTION_LABEL_KEY_BY_SECTION = {
   list: 'games.sections.list',
   import: 'games.sections.import',
 } as const satisfies Record<GamesSection, string>;
+
+function openOpeningRatings(): void {
+  openScreen({ kind: 'progress' });
+}
 
 function openGame(gameId: string): void {
   leaveGameList();
@@ -130,6 +135,13 @@ function KnownGames({ games }: GamesProps) {
   return (
     <>
       <GamesAnalysis games={games} />
+      <Card>
+        <TrainingLinkRow
+          icon="progress"
+          label={t('games.opening-ratings')}
+          onOpen={openOpeningRatings}
+        />
+      </Card>
       <Suspense fallback={<p role="status">{t('games.loading')}</p>}>
         <FilteredGames games={games} />
       </Suspense>

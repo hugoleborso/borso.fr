@@ -558,6 +558,7 @@
       "blunders": "Blunders"
     },
     "rating": {
+      "unknown": "not known yet",
       "known": "{{rating}}",
       "provisional": "{{rating}} provisional"
     }
@@ -834,6 +835,7 @@
     },
     "title": "Your games",
     "welcome": "Show me your games: I find the moves that cost you the most and you replay them here until you find better, while your games stay on this device.",
+    "opening-ratings": "My opening ratings",
     "loading": "Sorting your games...",
     "sections": {
       "aria-label": "Sections of your games",

@@ -22,7 +22,7 @@ export function TrainingSkillTile({ face, name, rating, order, onOpen }: Trainin
       onClick={onOpen}
     >
       <span className={face.fieldClass}>
-        <span className="flex flex-col justify-between h-34 p-2.5 roomy:h-40 roomy:p-4">
+        <span className="flex flex-col justify-between h-34 p-[min(0.625rem,2.67vw)] roomy:h-40 roomy:p-4">
           <Icon name={face.icon} size="tile" />
           <span className="flex flex-col">
             <span className="text-tile-name font-heading font-heavy leading-tight [font-stretch:var(--stretch-heading)]">

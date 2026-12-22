@@ -31,6 +31,8 @@ function answerJson(status: number, body: unknown): Promise<Response> {
   );
 }
 
+const scrollIntoView = vi.fn();
+
 // @FollowsBlueprint test-jsdom-gap-stub
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -39,6 +41,7 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
     this.open = false;
   };
+  HTMLElement.prototype.scrollIntoView = scrollIntoView;
 });
 
 afterEach(() => {
@@ -142,6 +145,16 @@ describe('TopBar', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'wrong{Enter}');
     expect((await screen.findByRole('alert')).textContent).toBe(message);
     expect(screen.getByRole('heading', { name: 'Sign in to sync' })).toBeTruthy();
+  });
+
+  it('brings the password field into view, ready to type in', async () => {
+    renderWithSession(<TopBar />, false);
+    await openSettings();
+    scrollIntoView.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    const field = screen.getByLabelText('Password');
+    expect(document.activeElement).toBe(field);
+    expect(scrollIntoView.mock.contexts).toEqual([field]);
   });
 
   it('closes the form without signing in', async () => {

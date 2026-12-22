@@ -69,7 +69,7 @@ function serve(cards: readonly TrainingCard[]): void {
 
 async function openSkill(name: string): Promise<void> {
   await pressButton('Train');
-  await pressButton(name);
+  await pressButton(new RegExp(`^${name}`));
 }
 
 // @FollowsBlueprint test-component-render
@@ -85,25 +85,29 @@ describe('training a skill, one visit from the first load', () => {
     await openApplication();
   });
 
-  it('shows the nine skills, the opening decks and Explore on Train', async () => {
+  it('shows the nine skills as not known yet, the opening decks and Explore on Train', async () => {
     await pressButton('Train');
     const main = within(screen.getByRole('main'));
     expect(main.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Problems',
-      'Endgames',
-      'Openings',
-      'Positions',
-      'Strategy',
-      'Words',
-      'Vision',
-      'Reflex',
-      'Blunders',
+      'Problemsnot known yet',
+      'Endgamesnot known yet',
+      'Openingsnot known yet',
+      'Positionsnot known yet',
+      'Strategynot known yet',
+      'Wordsnot known yet',
+      'Visionnot known yet',
+      'Reflexnot known yet',
+      'Blundersnot known yet',
       'Opening decks',
       'Explore',
     ]);
   });
 
-  it('says a failed load, then opens the session on a retry', async () => {
+  it('says a failed load, leads back to Train, then opens the session on a retry', async () => {
+    sources.read.mockRejectedValueOnce(new Error('unreachable'));
+    await openSkill('Words');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await pressButton('Back');
     sources.read.mockRejectedValueOnce(new Error('unreachable'));
     await openSkill('Words');
     expect(await screen.findByRole('alert')).toBeTruthy();

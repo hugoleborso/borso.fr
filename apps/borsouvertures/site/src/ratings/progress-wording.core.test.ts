@@ -107,9 +107,12 @@ describe('readPerformance', () => {
 });
 
 describe('selectTileRating', () => {
-  it('says a rating under 5 answers is provisional, and nothing before the first one', () => {
+  it('says a rating is not known before the first answer, provisional under 5, and nothing while it loads', () => {
     expect(selectTileRating(undefined)).toBeNull();
-    expect(selectTileRating({ rating: 1200, answerCount: 0 })).toBeNull();
+    expect(selectTileRating({ rating: 1200, answerCount: 0 })).toEqual({
+      key: 'train.rating.unknown',
+      values: {},
+    });
     expect(selectTileRating({ rating: 1240, answerCount: 4 })).toEqual({
       key: 'train.rating.provisional',
       values: { rating: 1240 },

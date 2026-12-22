@@ -209,6 +209,12 @@ describe('a reader with 5,000 games', () => {
     expect(stopGameAnalysis).toHaveBeenCalledOnce();
   });
 
+  it('leads to the opening ratings, which live under Progress', async () => {
+    await showGames();
+    await userEvent.click(screen.getByRole('button', { name: 'My opening ratings' }));
+    expect(screen.queryByText('{"kind":"progress"}')).not.toBeNull();
+  });
+
   it('counts the games kept in the import section', async () => {
     await showGames();
     await userEvent.click(screen.getByRole('tab', { name: 'Import' }));

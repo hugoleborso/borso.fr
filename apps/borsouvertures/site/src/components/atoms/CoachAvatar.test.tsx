@@ -19,4 +19,14 @@ describe('CoachAvatar', () => {
       }
     }
   });
+
+  it('mirrors the flame only when its stick is held on the left', () => {
+    const { container, rerender } = render(<CoachAvatar characterId="flame" mood="calm" />);
+    const readTransform = () => container.querySelector('svg > g')?.getAttribute('transform');
+    expect(readTransform()).toBeFalsy();
+    rerender(<CoachAvatar characterId="flame" mood="calm" stickPose="upright-right" />);
+    expect(readTransform()).toBeFalsy();
+    rerender(<CoachAvatar characterId="flame" mood="calm" stickPose="upright-left" />);
+    expect(readTransform()).toContain('scale(-1 1)');
+  });
 });
