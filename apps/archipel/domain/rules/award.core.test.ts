@@ -44,6 +44,11 @@ describe('measureLongestRoad', () => {
     expect(measureLongestRoad(withBuilding(path, 0, 14), 0)).toBe(6);
     expect(measureLongestRoad(withBuilding(path, 1, 14), 0)).toBe(3);
   });
+
+  it('counts every road between two opponent settlements that stand at its ends', () => {
+    const path = withPath(makeLobby(), 0, SIX_ROAD_PATH);
+    expect(measureLongestRoad(withBuilding(withBuilding(path, 1, 0), 1, 30), 0)).toBe(6);
+  });
 });
 
 describe('settleLongestRoad', () => {

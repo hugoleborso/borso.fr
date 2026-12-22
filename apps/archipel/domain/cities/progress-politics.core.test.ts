@@ -12,10 +12,13 @@ import {
   withRoads,
 } from '../rules/game-fixture.test-utils';
 import {
+  CUT_CORNER,
   makeCitiesMain,
   makeDefender,
+  SIX_ROAD_PATH,
   withCitiesSeat,
   withDefenders,
+  withPath,
 } from './cities-fixture.test-utils';
 import type { ProgressCardCounts, ProgressCardPlay } from './cities.types';
 
@@ -113,6 +116,14 @@ describe('the politics progress cards', () => {
         refusalOf(table, 0, play({ kind: 'displace-defender', defender })),
       ),
     ).toEqual(['invalid-choice', 'not-connected-to-network', 'invalid-choice']);
+  });
+
+  it('gives the longest road back once the defender that cut it is displaced', () => {
+    const table = withDefenders(withPath(makeTable({ 'displace-defender': 1 }), 0, SIX_ROAD_PATH), [
+      makeDefender(1, CUT_CORNER),
+    ]);
+    const displaced = act(table, 0, play({ kind: 'displace-defender', defender: CUT_CORNER }));
+    expect(displaced.awards.longestRoad).toBe(0);
   });
 
   it('makes every seat with as many points and two cards or more discard half its hand', () => {

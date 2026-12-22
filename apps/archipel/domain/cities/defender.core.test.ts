@@ -17,10 +17,15 @@ import { listLegalActions } from '../rules/legal-actions.core';
 import { withShips } from '../sea/sea-fixture.test-utils';
 import {
   CITIES_POINT_TARGET,
+  CUT_CORNER,
+  FIVE_ROAD_PATH,
   makeCitiesMain,
   makeDefender,
+  SIX_ROAD_PATH,
   withDefenders,
   withImprovement,
+  withPath,
+  withRoadHolder,
 } from './cities-fixture.test-utils';
 
 function makeRecruiter(): GameState {
@@ -108,10 +113,71 @@ describe('a vertex a defender holds', () => {
     expect(refusalOf(guarded, 0, { type: 'place-settlement', vertex: 2 })).toBeNull();
   });
 
-  it('lets a road pass the vertex a rival defender holds', () => {
-    const guarded = withDefenders(makeSettler(), [makeDefender(1, 2)]);
-    const road = { type: 'place-road', edge: getEdgeBetween(guarded, 2, 3) } as const;
-    expect(measureLongestRoad(act(guarded, 0, road), 0)).toBe(3);
+  it.each([false, true])(
+    'stops a road at a rival defender, active %s, unless the route reaches the edge from its other end',
+    (isActive) => {
+      const settler = makeSettler();
+      const guarded = withDefenders(settler, [makeDefender(1, 2, { isActive })]);
+      const road = { type: 'place-road', edge: getEdgeBetween(guarded, 2, 3) } as const;
+      expect(refusalOf(guarded, 0, road)).toBe('not-connected-to-network');
+      expect(listLegalActions(guarded, 0)).not.toContainEqual(road);
+      expect(refusalOf(withBuilding(guarded, 0, 3), 0, road)).toBeNull();
+      expect(refusalOf(withPath(guarded, 0, [3, 4]), 0, road)).toBeNull();
+      const own = withDefenders(settler, [makeDefender(0, 2, { isActive })]);
+      expect(refusalOf(own, 0, road)).toBeNull();
+    },
+  );
+
+  it('stops a ship at a rival defender, and never at an own one', () => {
+    const main = withHand(
+      makeMainPhase(0, { expansions: ['sea', 'cities'], pointTarget: CITIES_POINT_TARGET }),
+      0,
+      { wood: 1, wool: 1 },
+    );
+    const { coast, edges } = getSeaRoute(main);
+    const ship = { type: 'place-ship', edge: edges[0] ?? -1 } as const;
+    const landed = withRoads(
+      main,
+      0,
+      requireVertex(main.board, coast)
+        .edges.filter((edge) => edge !== ship.edge)
+        .slice(0, 1),
+    );
+    expect(refusalOf(withDefenders(landed, [makeDefender(0, coast)]), 0, ship)).toBeNull();
+    expect(refusalOf(withDefenders(landed, [makeDefender(1, coast)]), 0, ship)).toBe(
+      'not-connected-to-network',
+    );
+  });
+
+  it.each([false, true])(
+    'cuts the longest road of a rival like a settlement, active %s, and never its own',
+    (isActive) => {
+      const path = withPath(makeCitiesMain(0), 0, SIX_ROAD_PATH);
+      const measureBeside = (seat: number): number =>
+        measureLongestRoad(withDefenders(path, [makeDefender(seat, CUT_CORNER, { isActive })]), 0);
+      expect([measureBeside(0), measureBeside(1)]).toEqual([6, 3]);
+    },
+  );
+});
+
+describe('the longest road once a defender is built', () => {
+  function makeSiege(pointTarget = CITIES_POINT_TARGET): GameState {
+    const main = makeMainPhase(0, { expansions: ['cities'], pointTarget });
+    const held = withPath(withRoadHolder(main, 1), 0, [CUT_CORNER, 15]);
+    return withHand(held, 0, { wool: 1, ore: 1 });
+  }
+
+  const BUILD = { type: 'build-defender', vertex: CUT_CORNER } as const;
+
+  it('leaves the holder it cuts, for nobody when no seat has a long enough road', () => {
+    expect(act(makeSiege(), 0, BUILD).awards.longestRoad).toBeNull();
+  });
+
+  it('goes to the unique leader, who wins at once when it reaches the target', () => {
+    const siege = withPath(makeSiege(), 0, FIVE_ROAD_PATH);
+    expect(act(siege, 0, BUILD).awards.longestRoad).toBe(0);
+    const won = act(withPath(makeSiege(2), 0, FIVE_ROAD_PATH), 0, BUILD);
+    expect([won.phase, won.winner]).toEqual(['finished', 0]);
   });
 });
 

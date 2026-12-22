@@ -7,29 +7,29 @@
       "place-settlement": "Fonder une colonie ici",
       "place-city": "Changer cette colonie en ville",
       "build-city-wall": "Bâtir un rempart ici",
-      "build-defender": "Lever un défenseur ici",
-      "activate-defender": "Armer ce défenseur",
-      "promote-defender": "Promouvoir ce défenseur",
+      "build-defender": "Lever un chevalier ici",
+      "activate-defender": "Armer ce chevalier",
+      "promote-defender": "Promouvoir ce chevalier",
       "choose-pillaged-city": "Laisser les barbares piller cette ville",
-      "remove-defender": "Retirer ce défenseur",
+      "remove-defender": "Retirer ce chevalier",
       "place-deserted-defender": "Placer le déserteur ici",
-      "chase-blocker": "Chasser le voleur avec ce défenseur",
-      "relocate-defender": "Replacer le défenseur chassé ici",
+      "chase-blocker": "Chasser le voleur avec ce chevalier",
+      "relocate-defender": "Replacer le chevalier chassé ici",
       "place-road": "Construire une route ici",
       "place-ship": "Construire un bateau ici",
       "move-blocker": "Déplacer le voleur ici",
       "move-ship": "Déplacer ce bateau",
-      "move-defender": "Déplacer ce défenseur",
-      "displace-defender": "Chasser un défenseur avec celui-ci",
+      "move-defender": "Déplacer ce chevalier",
+      "displace-defender": "Chasser un chevalier avec celui-ci",
       "play-progress-card": "Jouer la carte ici",
       "move-pirate": "Déplacer le pirate ici"
     },
     "startMove": "Déplacer depuis ici",
     "skip": "Passer",
-    "oneMore": "Promouvoir un défenseur de plus",
+    "oneMore": "Promouvoir un chevalier de plus",
     "second": {
       "swap-number-tokens": "Échanger avec ce numéro",
-      "free-promotions": "Promouvoir aussi ce défenseur"
+      "free-promotions": "Promouvoir aussi ce chevalier"
     }
   },
   "bot": {
@@ -57,7 +57,7 @@
     "development-card": "Carte de développement",
     "ship": "Bateau",
     "city-wall": "Rempart",
-    "defender": "Défenseur"
+    "defender": "Chevalier"
   },
   "corner": {
     "roll": "Lancer les dés",

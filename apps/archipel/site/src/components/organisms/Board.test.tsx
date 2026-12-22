@@ -330,7 +330,7 @@ describe('Board', () => {
     const more = document.querySelector('button[aria-label="Promote one more defender"]');
     expect(more?.querySelector('[data-icon="ui.increase"]')).not.toBeNull();
     press('Promote one more defender');
-    activate('Promote this defender too');
+    activate('Promote this knight too');
     expect(onAction).toHaveBeenCalledWith(promote(1, 2));
   });
 

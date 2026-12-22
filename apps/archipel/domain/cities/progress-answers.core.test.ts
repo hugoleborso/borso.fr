@@ -11,12 +11,16 @@ import {
   withRoads,
 } from '../rules/game-fixture.test-utils';
 import {
+  CUT_CORNER,
   makeCitiesMain,
   makeCitiesRollPhase,
   makeDefender,
+  SIX_ROAD_PATH,
   withCities,
   withCitiesSeat,
   withDefenders,
+  withPath,
+  withRoadHolder,
 } from './cities-fixture.test-utils';
 import type { ProgressCardKind } from './cities.types';
 import { requireCities } from './cities-access.core';
@@ -139,6 +143,19 @@ describe('the answers to the progress card decisions', () => {
       refusalOf(removed, 1, { type: 'place-deserted-defender', vertex: 2 }),
       refusalOf(deserting, 1, { type: 'remove-defender', vertex: 1 }),
     ]).toEqual(['not-connected-to-network', 'spot-taken', 'nothing-to-decide', 'invalid-choice']);
+  });
+
+  it('counts the longest road again when a defender deserts and when it is placed', () => {
+    const cut = withDefenders(withPath(makeCitiesMain(0), 0, SIX_ROAD_PATH), [
+      makeDefender(1, CUT_CORNER),
+    ]);
+    const deserting = waitOn(cut, [{ kind: 'remove-defender', seat: 1, for: 0 }]);
+    const removed = act(deserting, 1, { type: 'remove-defender', vertex: CUT_CORNER });
+    expect(removed.awards.longestRoad).toBe(0);
+    const held = withPath(withRoadHolder(makeCitiesMain(0), 1), 0, [CUT_CORNER, 15]);
+    const placing = waitOn(held, [{ kind: 'place-deserted-defender', seat: 0, level: 'basic' }]);
+    const placed = act(placing, 0, { type: 'place-deserted-defender', vertex: CUT_CORNER });
+    expect(placed.awards.longestRoad).toBeNull();
   });
 
   it('loses the deserter when the player has no spot or no spare defender of its level', () => {

@@ -3,6 +3,7 @@ import type { VertexId } from '../board/board.types';
 import { listBlockersBeside } from '../combinations/sea-with-cities.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
+import { settleLongestRoad } from '../rules/award.core';
 import { startBlockerMove } from '../rules/blocker.core';
 import { refuseTurnAction } from '../rules/game-access.core';
 import { isVertexOnNetwork } from '../rules/placement.core';
@@ -47,7 +48,7 @@ export function prepareMoveDefender(
 ): Play {
   return decidePlay(
     refuseDefenderTurn(state, seat, origin) ?? refuseFreeSpot(state, seat, destination),
-    () => spendDefender(state, origin, destination),
+    () => settleLongestRoad(spendDefender(state, origin, destination)),
   );
 }
 
@@ -78,7 +79,7 @@ export function prepareDisplaceDefender(
         defenders: cities.defenders.filter((defender) => defender.vertex !== destination),
       }));
       return {
-        ...spendDefender(removed, origin, destination),
+        ...settleLongestRoad(spendDefender(removed, origin, destination)),
         phase: 'awaiting-decisions',
         pending: [
           { kind: 'relocate-defender', seat: target.seat, from: destination, level: target.level },
@@ -111,12 +112,14 @@ export function prepareRelocateDefender(
     const placed =
       destination === null
         ? resolved
-        : updateCities(resolved, (cities) => ({
-            defenders: [
-              ...cities.defenders,
-              { vertex: destination, seat, level, isActive: false, hasActedThisTurn: false },
-            ],
-          }));
+        : settleLongestRoad(
+            updateCities(resolved, (cities) => ({
+              defenders: [
+                ...cities.defenders,
+                { vertex: destination, seat, level, isActive: false, hasActedThisTurn: false },
+              ],
+            })),
+          );
     return { ...placed, phase: 'main' };
   });
 }

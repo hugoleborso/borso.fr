@@ -4,9 +4,11 @@
 import type { Board, EdgeId, Resource, Terrain, VertexId } from '@domain/board/board.types';
 import { RESOURCES } from '@domain/board/board.types';
 import { requireEdge, requireTile, requireVertex } from '@domain/board/board-graph.core';
+import { listRivalDefenderVertices } from '@domain/cities/cities-access.core';
 import { countPips } from '@domain/board/harvest-score.core';
 import { isLandTile, readTerrain } from '@domain/board/coast.core';
 import type { Building } from '@domain/game-state.types';
+import { measureLongestRoad } from '@domain/rules/award.core';
 import { BUILD_COSTS } from '@domain/rules/build-cost.core';
 import { hasCards, readCount } from '@domain/rules/hand.core';
 import type { BotPosition } from './bot-position.types';
@@ -52,26 +54,27 @@ export function scoreSpot(board: Board, vertex: VertexId, weights: StyleWeights)
   return isPort ? harvest + PORT_SPOT_VALUE : harvest;
 }
 
-function findBuildingAt(position: BotPosition, vertex: VertexId): Building | undefined {
-  return position.buildings.find((building) => building.vertex === vertex);
-}
-
 interface Occupancy {
   readonly occupied: ReadonlySet<VertexId>;
   readonly defended: ReadonlySet<VertexId>;
   readonly roadEdges: ReadonlySet<EdgeId>;
-  readonly ownRoadVertices: ReadonlySet<VertexId>;
+  readonly openRoadVertices: ReadonlySet<VertexId>;
 }
 
 function readOccupancy(position: BotPosition): Occupancy {
+  const rivals = listRivalDefenderVertices(
+    { cities: { defenders: position.defended } },
+    position.seat,
+  );
   return {
     occupied: new Set(position.buildings.map((building) => building.vertex)),
-    defended: new Set(position.defended),
+    defended: new Set(position.defended.map((defender) => defender.vertex)),
     roadEdges: new Set(position.roads.map((road) => road.edge)),
-    ownRoadVertices: new Set(
+    openRoadVertices: new Set(
       position.roads
         .filter((road) => road.seat === position.seat)
-        .flatMap((road) => requireEdge(position.board, road.edge).vertices),
+        .flatMap((road) => requireEdge(position.board, road.edge).vertices)
+        .filter((vertex) => !rivals.includes(vertex)),
     ),
   };
 }
@@ -99,7 +102,7 @@ function isOneRoadAway(board: Board, occupancy: Occupancy, vertex: VertexId): bo
   return requireVertex(board, vertex).edges.some(
     (edge) =>
       !occupancy.roadEdges.has(edge) &&
-      occupancy.ownRoadVertices.has(readOtherEnd(board, edge, vertex)),
+      occupancy.openRoadVertices.has(readOtherEnd(board, edge, vertex)),
   );
 }
 
@@ -118,7 +121,7 @@ function measureReach(position: BotPosition, weights: StyleWeights): Reach {
     .reduce<Reach>(
       (reach, vertex) => {
         const value = scoreSpot(board, vertex.id, weights);
-        if (occupancy.ownRoadVertices.has(vertex.id)) {
+        if (occupancy.openRoadVertices.has(vertex.id)) {
           return { ...reach, reachable: reach.reachable + 1, best: Math.max(reach.best, value) };
         }
         if (!isOneRoadAway(board, occupancy, vertex.id)) return reach;
@@ -128,41 +131,11 @@ function measureReach(position: BotPosition, weights: StyleWeights): Reach {
     );
 }
 
-function measureTrailFrom(
-  position: BotPosition,
-  ownEdges: ReadonlySet<EdgeId>,
-  vertex: VertexId,
-  used: ReadonlySet<EdgeId>,
-): number {
-  const owner = findBuildingAt(position, vertex)?.seat ?? position.seat;
-  if (owner !== position.seat) return used.size;
-  return requireVertex(position.board, vertex)
-    .edges.filter((edge) => ownEdges.has(edge) && !used.has(edge))
-    .reduce(
-      (longest, edge) =>
-        Math.max(
-          longest,
-          measureTrailFrom(
-            position,
-            ownEdges,
-            readOtherEnd(position.board, edge, vertex),
-            new Set([...used, edge]),
-          ),
-        ),
-      used.size,
-    );
-}
-
 export function measureRoadLength(position: BotPosition): number {
-  const ownEdges = new Set(
-    position.roads.filter((road) => road.seat === position.seat).map((road) => road.edge),
-  );
-  const starts = new Set(
-    [...ownEdges].flatMap((edge) => requireEdge(position.board, edge).vertices),
-  );
-  return [...starts].reduce(
-    (longest, vertex) => Math.max(longest, measureTrailFrom(position, ownEdges, vertex, new Set())),
-    0,
+  const { board, buildings, roads, defended } = position;
+  return measureLongestRoad(
+    { board, buildings, roads, sea: null, cities: { defenders: defended } },
+    position.seat,
   );
 }
 

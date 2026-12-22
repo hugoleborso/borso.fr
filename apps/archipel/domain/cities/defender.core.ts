@@ -4,6 +4,7 @@ import { requireAt, requireTile } from '../board/board-graph.core';
 import { isLandTile } from '../board/coast.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
+import { settleLongestRoad } from '../rules/award.core';
 import { moveCardsToBank } from '../rules/build-cost.core';
 import { findBuilding, refuseBuildingTurn, requireSeat } from '../rules/game-access.core';
 import { hasCards } from '../rules/hand.core';
@@ -67,12 +68,14 @@ export function prepareBuildDefender(state: GameState, seat: SeatIndex, vertex: 
   return decidePlay(
     refuseBuildingTurn(state, seat) ?? refuseBuildDefender(state, seat, vertex),
     () =>
-      updateCities(moveCardsToBank(state, seat, DEFENDER_COSTS.build), (cities) => ({
-        defenders: [
-          ...cities.defenders,
-          { vertex, seat, level: 'basic', isActive: false, hasActedThisTurn: false },
-        ],
-      })),
+      settleLongestRoad(
+        updateCities(moveCardsToBank(state, seat, DEFENDER_COSTS.build), (cities) => ({
+          defenders: [
+            ...cities.defenders,
+            { vertex, seat, level: 'basic', isActive: false, hasActedThisTurn: false },
+          ],
+        })),
+      ),
   );
 }
 

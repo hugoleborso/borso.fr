@@ -64,9 +64,10 @@ describe('readPosition', () => {
     });
   });
 
-  it('names the corners where a defender stands, whoever owns it', () => {
-    const guarded = withDefenders(makeCitiesMain(0), [makeDefender(0, 12), makeDefender(1, 30)]);
-    expect(readPosition(viewOf(guarded, 0)).defended).toEqual([12, 30]);
+  it('names the defenders on the board, whoever owns them', () => {
+    const defenders = [makeDefender(0, 12), makeDefender(1, 30)];
+    const guarded = withDefenders(makeCitiesMain(0), defenders);
+    expect(readPosition(viewOf(guarded, 0)).defended).toEqual(defenders);
   });
 
   it('links ships like roads and raises the hand limit by its own walls', () => {

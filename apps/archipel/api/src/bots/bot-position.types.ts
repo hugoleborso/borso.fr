@@ -1,4 +1,5 @@
-import type { Board, HandCardCounts, TileId, VertexId } from '@domain/board/board.types';
+import type { Board, HandCardCounts, TileId } from '@domain/board/board.types';
+import type { Defender } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Building, DevelopmentCardCounts, Road, Supply } from '@domain/game-state.types';
 
@@ -8,7 +9,7 @@ export interface BotPosition {
   readonly board: Board;
   readonly buildings: readonly Building[];
   readonly roads: readonly Road[];
-  readonly defended: readonly VertexId[];
+  readonly defended: readonly Defender[];
   readonly blocker: TileId;
   readonly hand: HandCardCounts;
   readonly developmentCards: DevelopmentCardCounts;

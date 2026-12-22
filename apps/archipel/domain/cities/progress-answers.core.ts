@@ -8,6 +8,7 @@ import {
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState, PendingDecision } from '../game-state.types';
 import { IllegalStateError } from '../illegal-state.core';
+import { settleLongestRoad } from '../rules/award.core';
 import { moveCardsBetweenSeats } from '../rules/build-cost.core';
 import { requireSeat } from '../rules/game-access.core';
 import { changeCount, countCards, hasCards, isCountableHand, readCount } from '../rules/hand.core';
@@ -155,9 +156,11 @@ export function prepareRemoveDefender(state: GameState, seat: SeatIndex, vertex:
     const { defenders } = requireCities(state);
     const deserters = defenders.filter((defender) => defender.vertex === vertex);
     const removed = dropCitiesDecision(
-      updateCities(state, () => ({
-        defenders: defenders.filter((defender) => defender.vertex !== vertex),
-      })),
+      settleLongestRoad(
+        updateCities(state, () => ({
+          defenders: defenders.filter((defender) => defender.vertex !== vertex),
+        })),
+      ),
       seat,
       'remove-defender',
     );
@@ -184,12 +187,14 @@ export function preparePlaceDesertedDefender(
     refuseFreeSpot(state, seat, vertex);
   return decidePlay(refusal, () => {
     const { level } = requireCitiesDecision(state, seat, 'place-deserted-defender');
-    const placed = updateCities(state, (cities) => ({
-      defenders: [
-        ...cities.defenders,
-        { vertex, seat, level, isActive: false, hasActedThisTurn: false },
-      ],
-    }));
+    const placed = settleLongestRoad(
+      updateCities(state, (cities) => ({
+        defenders: [
+          ...cities.defenders,
+          { vertex, seat, level, isActive: false, hasActedThisTurn: false },
+        ],
+      })),
+    );
     return resumeAfterDecisions(dropCitiesDecision(placed, seat, 'place-deserted-defender'));
   });
 }

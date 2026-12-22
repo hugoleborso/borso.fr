@@ -6,6 +6,7 @@ import {
   countActiveStrength,
   dropCitiesDecision,
   listCitiesOf,
+  listRivalDefenderVertices,
   refuseCitiesDecision,
   requireCities,
   requireCitiesDecision,
@@ -42,6 +43,14 @@ describe('requireDefender', () => {
     expect(() => requireDefender(guarded, 5)).toThrow(
       new IllegalStateError('No defender stands on vertex 5'),
     );
+  });
+});
+
+describe('listRivalDefenderVertices', () => {
+  it('lists the vertices of the other seats defenders, and none without the expansion', () => {
+    const guarded = withDefenders(makeCitiesMain(), [makeDefender(0, 4), makeDefender(1, 5)]);
+    expect(listRivalDefenderVertices(guarded, 0)).toEqual([5]);
+    expect(listRivalDefenderVertices(makeMainPhase(), 0)).toEqual([]);
   });
 });
 

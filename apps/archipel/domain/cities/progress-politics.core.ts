@@ -111,7 +111,7 @@ export function describeDisplaceDefender(
     const removed = updateCities(current, () => ({
       defenders: defenders.filter((defender) => defender.vertex !== vertex),
     }));
-    return raiseDecisions(removed, decisions);
+    return raiseDecisions(settleLongestRoad(removed), decisions);
   });
 }
 

@@ -48,8 +48,15 @@ Held by: `defender.core.test.ts` › refuses a taken vertex, a vertex off the ne
 - No seat builds a settlement on a vertex where a defender stands, its own
   included.
 Held by: `defender.core.test.ts` › keeps every seat from building a settlement on the vertex a defender holds: seat %i
-- A defender does not stop a road and does not cut the longest road.
-Held by: `defender.core.test.ts` › lets a road pass the vertex a rival defender holds
+- A rival's defender, active or not, stops a road and a ship at its vertex as a
+  rival's settlement does. A seat's own defender never stops it.
+Held by: `defender.core.test.ts` › stops a road at a rival defender, active %s, unless the route reaches the edge from its other end
+- A rival's defender, active or not, cuts the longest road as a rival's
+  settlement does.
+Held by: `defender.core.test.ts` › cuts the longest road of a rival like a settlement, active %s, and never its own
+- The longest road is counted again each time a defender comes onto a vertex or
+  leaves one, once per action.
+Held by: `defender-moves.core.test.ts` › stays with its holder on a tie when one defender chases another off the corner
 - A defender reaches the mighty level only from the third politics level.
 Held by: `defender.core.test.ts` › makes a mighty defender only from the third politics level
 - A defender acts only while active, once a turn, and acting leaves it

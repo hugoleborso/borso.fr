@@ -65,6 +65,13 @@ export function isDefenderOn(state: DefendersOnTable, vertex: VertexId): boolean
   return state.cities?.defenders.some((defender) => defender.vertex === vertex) ?? false;
 }
 
+export function listRivalDefenderVertices(state: DefendersOnTable, seat: SeatIndex): VertexId[] {
+  if (state.cities === null) return [];
+  return state.cities.defenders
+    .filter((defender) => defender.seat !== seat)
+    .map((defender) => defender.vertex);
+}
+
 export function requireDefender(state: Pick<GameState, 'cities'>, vertex: VertexId): Defender {
   const defender = findDefender(state, vertex);
   if (defender === null) throw new IllegalStateError(`No defender stands on vertex ${vertex}`);

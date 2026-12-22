@@ -2,7 +2,11 @@ import type { Refusal } from '../action.types';
 import type { EdgeId, VertexId } from '../board/board.types';
 import { requireEdge, requireTile } from '../board/board-graph.core';
 import { isLandTile } from '../board/coast.core';
-import { type DefendersOnTable, isDefenderOn } from '../cities/cities-access.core';
+import {
+  type DefendersOnTable,
+  isDefenderOn,
+  listRivalDefenderVertices,
+} from '../cities/cities-access.core';
 import type { SeatIndex } from '../game-settings.types';
 import type { GameState } from '../game-state.types';
 import { findShip, listShipEdges, type ShipsOnTable } from '../sea/sea-access.core';
@@ -53,6 +57,7 @@ export function isEdgeOnNetwork(state: PlacementTable, seat: SeatIndex, edge: Ed
   return requireEdge(state.board, edge).vertices.some((end) => {
     const building = findBuilding(state, end);
     if (building !== null) return building.seat === seat;
+    if (listRivalDefenderVertices(state, seat).includes(end)) return false;
     return listNetworkEdges(state, seat).some((owned) =>
       requireEdge(state.board, owned).vertices.includes(end),
     );

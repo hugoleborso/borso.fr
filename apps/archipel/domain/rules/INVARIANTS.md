@@ -60,6 +60,8 @@ Held by: `award.core.test.ts` › stays with its holder on a tie and passes on a
 - A longest road cut by an opponent settlement goes to a unique leader, or to
   nobody.
 Held by: `award.core.test.ts` › when cut, goes to a unique leader or to nobody
+- An opponent piece at the end of a road cuts nothing off its length.
+Held by: `award.core.test.ts` › counts every road between two opponent settlements that stand at its ends
 - The largest army passes only to a seat with strictly more knights.
 Held by: `award.core.test.ts` › passes only to a seat with strictly more knights than the holder
 

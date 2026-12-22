@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from '@domain/board/board.types';
 import type { Building, Road } from '@domain/game-state.types';
+import { makeDefender } from '@domain/cities/cities-fixture.test-utils';
 import { makeLobby } from '@domain/rules/game-fixture.test-utils';
 import { STARTING_SUPPLY } from '@domain/rules/initial-state.core';
 import type { BotPosition } from './bot-position.types';
@@ -79,8 +80,8 @@ describe('isFreeSpot', () => {
   });
 
   it('refuses a corner where a defender stands, and keeps the corners beside it', () => {
-    expect(isFreeSpot(makePosition({ defended: [30] }), 30)).toBe(false);
-    expect(isFreeSpot(makePosition({ defended: [30] }), 29)).toBe(true);
+    expect(isFreeSpot(makePosition({ defended: [makeDefender(0, 30)] }), 30)).toBe(false);
+    expect(isFreeSpot(makePosition({ defended: [makeDefender(1, 30)] }), 29)).toBe(true);
   });
 
   it('refuses a corner with no land tile around it', () => {
@@ -103,6 +104,12 @@ describe('measureRoadLength', () => {
     expect(measureRoadLength(makePosition({ roads: trail, buildings: [settle(30, 1)] }))).toBe(2);
     expect(measureRoadLength(makePosition({ roads: trail, buildings: [settle(30, 0)] }))).toBe(3);
     expect(measureRoadLength(makePosition())).toBe(0);
+  });
+
+  it('is cut by a rival defender, and never by its own', () => {
+    const roads = [road(37), road(49), road(50)];
+    expect(measureRoadLength(makePosition({ roads, defended: [makeDefender(1, 30)] }))).toBe(2);
+    expect(measureRoadLength(makePosition({ roads, defended: [makeDefender(0, 30)] }))).toBe(3);
   });
 
   it('takes the longer branch of a fork', () => {
@@ -170,6 +177,18 @@ describe('scoreGreedyValue', () => {
     const blocked = score({ roads: [road(37), road(36, 1)] });
     const reachWithoutNineteen = 1.2 * 2 + 0.4 * 3 + 0.15 * scoreSpot(BOARD, 30, WEIGHTS);
     expect(blocked).toBeCloseTo(reachWithoutNineteen + 0.08 * 12.65 + 0.25);
+  });
+
+  it('reaches no spot past a rival defender, and still reaches past its own', () => {
+    const roads = [road(37)];
+    const scoreGuarded = (seat: number): number =>
+      score({
+        roads,
+        defended: [makeDefender(seat, 29), makeDefender(seat, 30)],
+      });
+    const near = 0.4 * 3 + 0.08 * 12.65;
+    expect(scoreGuarded(1)).toBeCloseTo(0.25);
+    expect(scoreGuarded(0)).toBeCloseTo(near + 0.25);
   });
 
   it('counts the near spots only when it reaches none on its roads', () => {

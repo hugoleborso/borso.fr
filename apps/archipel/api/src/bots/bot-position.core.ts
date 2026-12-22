@@ -34,7 +34,7 @@ export function readPosition(view: SeatView): BotPosition {
     board: view.board,
     buildings: view.buildings,
     roads: [...view.roads, ...(view.sea?.ships ?? [])],
-    defended: view.cities?.defenders.map((defender) => defender.vertex) ?? [],
+    defended: view.cities?.defenders ?? [],
     blocker: view.blocker,
     hand: ownHand.hand,
     developmentCards: ownHand.developmentCards,

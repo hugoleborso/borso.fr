@@ -124,6 +124,34 @@ describe('listPlanActions', () => {
     }
   });
 
+  it('stops at a rival defender as the rules do, and never at an own one', () => {
+    const fixture = buildFixtureView('cities', 'midgame').cities;
+    if (fixture === null) throw new RangeError('The cities fixture has the expansion');
+    const built = new Set(OFF_TURN.buildings.map((building) => building.vertex));
+    const ends = [...collectOwnEnds(OFF_TURN, WAITING)].filter((end) => !built.has(end));
+    const guardAs = (seat: SeatIndex): SeatView => ({
+      ...OFF_TURN,
+      cities: {
+        ...fixture,
+        defenders: ends.map((vertex) => ({
+          vertex,
+          seat,
+          level: 'basic',
+          isActive: false,
+          hasActedThisTurn: false,
+        })),
+      },
+    });
+    const own = new Set(
+      OFF_TURN.buildings.filter(({ seat }) => seat === WAITING).map(({ vertex }) => vertex),
+    );
+    const open = readSpots(listPlanActions(OFF_TURN, [], 'road'));
+    const beside = open.filter((edge) => listEnds(OFF_TURN, edge).some((end) => own.has(end)));
+    expect(beside.length).toBeLessThan(open.length);
+    expect(readSpots(listPlanActions(guardAs(ACTIVE), [], 'road'))).toEqual(beside);
+    expect(readSpots(listPlanActions(guardAs(WAITING), [], 'road'))).toEqual(open);
+  });
+
   it('grows the network with each planned road and keeps the planned road to take it back', () => {
     const [first] = readSpots(listPlanActions(OFF_TURN, [], 'road'));
     if (first === undefined) throw new RangeError('The seat can plan a road');

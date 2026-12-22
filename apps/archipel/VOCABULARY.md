@@ -683,7 +683,8 @@ Invariants: `domain/cities/INVARIANTS.md`
 
 A knight of the city expansion standing on a vertex, at one of three levels,
 active or not. Active defenders hold off the barbarians and chase the
-blocker.
+blocker. Any defender stops and cuts the routes of the other seats at its
+vertex.
 
 Lives in: `domain/cities/`
 

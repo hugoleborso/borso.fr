@@ -7,29 +7,29 @@
       "place-settlement": "Build a settlement here",
       "place-city": "Turn this settlement into a city",
       "build-city-wall": "Build a city wall here",
-      "build-defender": "Raise a defender here",
-      "activate-defender": "Arm this defender",
-      "promote-defender": "Promote this defender",
+      "build-defender": "Raise a knight here",
+      "activate-defender": "Arm this knight",
+      "promote-defender": "Promote this knight",
       "choose-pillaged-city": "Let the barbarians pillage this city",
-      "remove-defender": "Remove this defender",
+      "remove-defender": "Remove this knight",
       "place-deserted-defender": "Place the deserter here",
-      "chase-blocker": "Chase the robber with this defender",
-      "relocate-defender": "Move the displaced defender here",
+      "chase-blocker": "Chase the robber with this knight",
+      "relocate-defender": "Move the displaced knight here",
       "place-road": "Build a road here",
       "place-ship": "Build a ship here",
       "move-blocker": "Move the robber here",
       "move-ship": "Move this ship",
-      "move-defender": "Move this defender",
-      "displace-defender": "Displace a defender with this one",
+      "move-defender": "Move this knight",
+      "displace-defender": "Displace a knight with this one",
       "play-progress-card": "Play the card here",
       "move-pirate": "Move the pirate here"
     },
     "startMove": "Move from here",
     "skip": "Skip",
-    "oneMore": "Promote one more defender",
+    "oneMore": "Promote one more knight",
     "second": {
       "swap-number-tokens": "Swap with this number",
-      "free-promotions": "Promote this defender too"
+      "free-promotions": "Promote this knight too"
     }
   },
   "bot": {
@@ -57,7 +57,7 @@
     "development-card": "Development card",
     "ship": "Ship",
     "city-wall": "City wall",
-    "defender": "Defender"
+    "defender": "Knight"
   },
   "corner": {
     "roll": "Roll the dice",

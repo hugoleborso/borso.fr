@@ -4,11 +4,22 @@ import {
   act,
   getEdgeBetween,
   listPathEdges,
+  makeMainPhase,
   refusalOf,
   withBuilding,
   withRoads,
 } from '../rules/game-fixture.test-utils';
-import { makeCitiesMain, makeDefender, withDefenders } from './cities-fixture.test-utils';
+import { makeRushWith } from '../combinations/combination-fixture.test-utils';
+import {
+  CUT_CORNER,
+  FIVE_ROAD_PATH,
+  makeCitiesMain,
+  makeDefender,
+  SIX_ROAD_PATH,
+  withDefenders,
+  withPath,
+  withRoadHolder,
+} from './cities-fixture.test-utils';
 
 const DESERT_CORNER = 15;
 
@@ -135,5 +146,68 @@ describe('prepareChaseBlocker', () => {
     const knights = makeKnights();
     expect(refusalOf(knights, 0, { type: 'chase-blocker', defender: 1 })).toBe('spot-not-legal');
     expect(refusalOf(knights, 0, { type: 'chase-blocker', defender: 14 })).toBe('not-your-piece');
+  });
+});
+
+describe('the longest road once a defender moves', () => {
+  const ONTO_CUT = { type: 'move-defender', from: 15, to: CUT_CORNER } as const;
+
+  function withMover(state: GameState, seat: number, vertex: number): GameState {
+    return withDefenders(withPath(state, seat, [CUT_CORNER, 15]), [
+      makeDefender(seat, vertex, { isActive: true, level: 'strong' }),
+    ]);
+  }
+
+  it('is lost where the defender arrives and comes back where it leaves', () => {
+    const arrived = act(withMover(withRoadHolder(makeCitiesMain(0), 1), 0, 15), 0, ONTO_CUT);
+    expect(arrived.awards.longestRoad).toBeNull();
+    const standing = withMover(withPath(makeCitiesMain(0), 1, SIX_ROAD_PATH), 0, CUT_CORNER);
+    const left = act(standing, 0, { type: 'move-defender', from: CUT_CORNER, to: 15 });
+    expect(left.awards.longestRoad).toBe(1);
+  });
+
+  it('stays with its holder on a tie when one defender chases another off the corner', () => {
+    const main = makeCitiesMain(0);
+    const tied = withPath(
+      withPath(withPath(main, 3, FIVE_ROAD_PATH), 1, [53, 50, 44, 41, 32, 31]),
+      2,
+      SIX_ROAD_PATH,
+    );
+    const held = { ...tied, awards: { ...tied.awards, longestRoad: 3 } };
+    const rival = withDefenders(withMover(held, 0, 15), [makeDefender(1, CUT_CORNER)]);
+    const chased = act(rival, 0, { type: 'displace-defender', from: 15, to: CUT_CORNER });
+    expect(chased.awards.longestRoad).toBe(3);
+  });
+
+  it('goes to the player who chases the defender that cut it, then is cut where that one lands', () => {
+    const cut = withPath(withPath(makeCitiesMain(0), 0, SIX_ROAD_PATH), 1, [2, 3]);
+    const rival = withDefenders(withMover(cut, 0, 15), [makeDefender(1, CUT_CORNER)]);
+    const chased = act(rival, 0, { type: 'displace-defender', from: 15, to: CUT_CORNER });
+    expect(chased.awards.longestRoad).toBe(0);
+    const landed = act(chased, 1, { type: 'relocate-defender', to: 2 });
+    expect(landed.awards.longestRoad).toBeNull();
+  });
+
+  it('crowns the seat whose turn it is when a rival relocation gives it the award', () => {
+    const main = makeMainPhase(0, { expansions: ['cities'], pointTarget: 2 });
+    const roads = withPath(withPath(withRoadHolder(main, 2), 0, FIVE_ROAD_PATH), 1, [
+      CUT_CORNER,
+      15,
+    ]);
+    const owing: GameState = {
+      ...roads,
+      phase: 'awaiting-decisions',
+      pending: [{ kind: 'relocate-defender', seat: 1, from: 40, level: 'basic' }],
+    };
+    const won = act(owing, 1, { type: 'relocate-defender', to: CUT_CORNER });
+    expect([won.phase, won.winner]).toEqual(['finished', 0]);
+  });
+
+  it('crowns in a rush the seat a rival move gives the award to', () => {
+    const live = makeRushWith(['cities'], { pointTarget: 3 });
+    const roads = withPath(withRoadHolder(live, 2), 0, FIVE_ROAD_PATH);
+    const race = withMover(withBuilding(roads, 0, 10), 1, 15);
+    const won = act(race, 1, ONTO_CUT);
+    expect([won.phase, won.winner]).toEqual(['finished', 0]);
   });
 });
