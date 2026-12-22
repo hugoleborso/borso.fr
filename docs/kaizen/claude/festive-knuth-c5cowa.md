@@ -278,3 +278,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 04:41] `piece-looks` the scratch board harness hard-codes the absolute path of another agent's worktree in serve.mjs and style.css (where: overlays/render/serve.mjs)
 - [2026-12-22 04:41] `piece-looks` one 340 px shadow image took 7 s against 2 s for the piece itself; a third-size shadow pass took under 1 s (where: bpy 5.3.1, shadow catcher pass in Cycles on CPU)
 - [2026-12-22 06:02] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash set -e; cd /home/user/borso.fr; S=/tmp/claude-0/s/351791655626/scratchpad; A=apps/archipel SEAT="$A/ … core; grep error $S/gates-3/lint | head; tail -5 $S/gates-3/knip $S/gates-3/callers $S/gates-3/vocab)
+- [2026-12-22 09:47] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
