@@ -1,7 +1,7 @@
-export type BoardThemeId = 'look' | 'lichess' | 'chesscom' | 'nord' | 'sand' | 'lake';
+export type BoardThemeId = 'veillee' | 'lichess' | 'chesscom' | 'nord' | 'sand' | 'lake';
 
 type BoardThemeNameKey =
-  | 'looks.board'
+  | 'looks.board-veillee'
   | 'looks.board-lake'
   | 'top-bar.board-style.theme.lichess'
   | 'top-bar.board-style.theme.chesscom'
@@ -27,9 +27,9 @@ export interface BoardTheme {
  * @BlueprintDescription Checks the literal against `Record<BoardThemeId, BoardTheme>` with `satisfies`, so a missing or misspelt entry fails the build while the inferred type stays the exact object rather than widening to the annotation. That is what lets `getBoardTheme` index it without a lookup returning `undefined`, and what keeps each `nameKey` its literal type so `t(theme.nameKey)` still typechecks against the catalogue. An `as Record<...>` annotation would silently accept a wrong shape and widen every field; both forms of assertion are banned here.
  */
 const boardThemesById = {
-  look: {
-    id: 'look',
-    nameKey: 'looks.board',
+  veillee: {
+    id: 'veillee',
+    nameKey: 'looks.board-veillee',
     light: 'var(--color-board-light)',
     dark: 'var(--color-board-dark)',
     lightHighlight: 'var(--color-board-last-light)',

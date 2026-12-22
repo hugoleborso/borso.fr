@@ -36,7 +36,7 @@ export default defineConfig({
         'favicon.svg',
         'apple-touch-icon.png',
         'pawns/*.svg',
-        'pieces/{veillee,arcade,stickers,grenadine}/*.svg',
+        'pieces/veillee/*.svg',
         'decks.json',
         'training/puzzles/*.json',
       ],

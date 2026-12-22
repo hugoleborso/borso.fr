@@ -61,7 +61,7 @@ export const IMPORT_MESSAGE_KEY_BY_MESSAGE = {
 export const OFFER_KEY_BY_KIND = {
   first: 'games.analysis.offer.first',
   more: 'games.analysis.offer.more',
-} as const satisfies Record<Exclude<AnalysisOfferKind, 'all-analysed'>, string>;
+} as const satisfies Record<AnalysisOfferKind, string>;
 
 export const PAGE_STATE_KEY_BY_STATE = {
   'not-analysed': 'games.page.state.not-analysed',

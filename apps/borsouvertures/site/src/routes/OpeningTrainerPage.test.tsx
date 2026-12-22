@@ -85,7 +85,7 @@ describe('the opening trainer, one visit from the first load', () => {
 
     await userEvent.click(
       screen.getByRole('button', {
-        name: /Albin Countergambit.*Black · 6 cards · 0 due · 6 new.*No retention yet/,
+        name: /Albin Countergambit.*Black · 6 cards · 0 due · 6 new$/,
       }),
     );
     expect(screen.getByRole('heading', { name: 'Albin Countergambit' })).toBeTruthy();

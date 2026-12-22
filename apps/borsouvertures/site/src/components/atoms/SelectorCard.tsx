@@ -4,7 +4,7 @@ import type { ValueByFlag } from '@/lib/componentTable.types';
 export interface SelectorCardProps {
   label: string;
   meta: string;
-  detail?: string;
+  detail?: string | undefined;
   board?: ReactNode;
   isActive: boolean;
   onSelect: () => void;

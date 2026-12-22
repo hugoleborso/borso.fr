@@ -41,8 +41,6 @@ const IDENTICAL_VALUE_REASON_BY_KEY: Readonly<Record<string, string>> = {
   'looks.credits.papercut.link': 'the address of a site',
   'looks.credits.puzzles.link': 'the address of a site',
   'looks.credits.tournament.link': 'the address of a site',
-  'looks.name.arcade': 'French players say "arcade" too',
-  'looks.name.grenadine': 'the grenadine syrup, the same word in both languages',
   'progress.openings.cadence.blitz': 'blitz, the chess word used in French',
   'progress.openings.cadence.bullet': 'bullet, the chess word used in French',
   'progress.unknown': 'a question mark, for a rating not known yet',

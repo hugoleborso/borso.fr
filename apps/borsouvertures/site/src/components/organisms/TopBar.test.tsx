@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -73,14 +73,24 @@ describe('TopBar', () => {
     );
   });
 
-  it('lets the user change the look and the coach', async () => {
+  it('opens on Braise and lets the user change the coach', async () => {
     renderWithSession(<TopBar />);
     await openSettings();
-    await userEvent.click(screen.getByRole('radio', { name: 'Arcade' }));
-    expect(document.documentElement.dataset.look).toBe('arcade');
-    expect(screen.getByRole('radio', { name: 'Bagarre' })).toHaveProperty('checked', true);
-    await userEvent.click(screen.getByRole('radio', { name: 'Braise' }));
     expect(screen.getByRole('radio', { name: 'Braise' })).toHaveProperty('checked', true);
+    await userEvent.click(screen.getByRole('radio', { name: 'Bagarre' }));
+    expect(screen.getByRole('radio', { name: 'Bagarre' })).toHaveProperty('checked', true);
+  });
+
+  it('offers no style, and every board, set of pieces and coach', async () => {
+    renderWithSession(<TopBar />);
+    await openSettings();
+    const countOptions = (name: string) =>
+      within(screen.getByRole('group', { name })).getAllByRole('radio').length;
+    expect(screen.queryByRole('group', { name: 'Look' })).toBeNull();
+    expect([countOptions('Board'), countOptions('Pieces'), countOptions('Your coach')]).toEqual([
+      6, 6, 4,
+    ]);
+    expect(screen.getAllByRole('radio', { name: 'Campfire' })).toHaveLength(2);
   });
 
   it('opens Credits', async () => {

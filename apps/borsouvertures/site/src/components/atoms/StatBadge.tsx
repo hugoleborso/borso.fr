@@ -15,17 +15,14 @@ interface StatBadgeProps {
 
 type StatBadgeFaceProps = Omit<StatBadgeProps, 'kind'>;
 
-const BADGE_CLASS =
-  'inline-flex items-center justify-center shrink-0 min-h-13.5 border-(length:--border-chip) border-outline animate-arrive';
+const BADGE_CLASS = 'inline-flex items-center justify-center shrink-0 min-h-13.5 animate-arrive';
 
-const FLAME_CLASS =
-  BADGE_CLASS +
-  ' gap-1 px-(--pad-flame) -rotate-(--tilt-badge) rounded-chip bg-chip-flame text-on-chip-flame shadow-chip-flame';
+const FLAME_CLASS = BADGE_CLASS + ' gap-1';
 const FLAME_VALUE_CLASS = DISPLAY_CLASS + ' text-3xl leading-none';
 
 const LEVEL_CLASS =
   BADGE_CLASS +
-  ' [flex-direction:var(--flow-level)] gap-(--gap-level) min-w-13.5 px-(--pad-level) rotate-(--tilt-badge) rounded-level bg-chip-level text-on-chip-level shadow-chip-level';
+  ' flex-col min-w-13.5 rounded-chip bg-chip-level text-on-chip-level shadow-chip-level';
 const LEVEL_VALUE_CLASS = DISPLAY_CLASS + ' text-2xl leading-none';
 
 const FLAME_ART_CLASS_BY_LIT: ValueByFlag<string> = {

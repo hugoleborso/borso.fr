@@ -14,14 +14,12 @@ interface CoachFlameProps {
 
 const MIRROR_BY_STICK_POSE = {
   leaning: undefined,
-  'upright-left': 'translate(120 0) scale(-1 1)',
-  'upright-right': undefined,
+  upright: 'translate(120 0) scale(-1 1)',
 } as const satisfies Record<CoachStickHold, string | undefined>;
 
 const LEAN_BY_STICK_POSE = {
   leaning: 1,
-  'upright-left': 0,
-  'upright-right': 0,
+  upright: 0,
 } as const satisfies Record<CoachStickHold, number>;
 
 function Torso() {

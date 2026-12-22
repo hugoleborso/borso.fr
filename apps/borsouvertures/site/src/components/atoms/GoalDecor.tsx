@@ -5,7 +5,6 @@ const STARS = listDecorBits({
   seed: 13,
   area: { left: 0, top: 0, width: 375, height: 560 },
   size: 2.5,
-  tiltDegrees: 0,
   delayMs: { start: 300, spread: 0, step: 36 },
 });
 const LANTERNS = listDecorBits({
@@ -13,12 +12,11 @@ const LANTERNS = listDecorBits({
   seed: 88,
   area: { left: 0, top: 50, width: 375, height: 370 },
   size: 1,
-  tiltDegrees: 0,
   delayMs: { start: 1000, spread: 700, step: 0 },
 });
 
 // @FollowsBlueprint atom-generated-illustration
-export function GoalDecorVeillee() {
+export function GoalDecor() {
   return (
     <svg
       viewBox="0 0 375 812"

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
@@ -16,7 +17,7 @@ const NOTE_KEY_BY_STATUS = {
 } as const satisfies Record<GameAnalysisStatus, string | null>;
 
 interface GameAnalysisPanelProps {
-  offer: AnalysisOffer;
+  offer: AnalysisOffer | null;
   progress: GameAnalysisProgress;
   onAnalyse: () => void;
   onStop: () => void;
@@ -50,10 +51,9 @@ function OfferedAnalysis({
   offer,
   progress,
   onAnalyse,
-}: Pick<GameAnalysisPanelProps, 'offer' | 'progress' | 'onAnalyse'>) {
+}: Pick<GameAnalysisPanelProps, 'progress' | 'onAnalyse'> & { offer: AnalysisOffer }) {
   const { t } = useTranslation();
   const noteKey = NOTE_KEY_BY_STATUS[progress.status];
-  if (offer.kind === 'all-analysed') return <p>{t('games.analysis.all-analysed')}</p>;
   return (
     <>
       {noteKey === null ? null : <p role="status">{t(noteKey)}</p>}
@@ -66,18 +66,28 @@ function OfferedAnalysis({
   );
 }
 
+function AnalysisCard({ children }: { children: ReactNode }) {
+  return (
+    <Card>
+      <div className="flex flex-col gap-3 py-3">{children}</div>
+    </Card>
+  );
+}
+
 // @FollowsBlueprint molecule-presentational
 export function GameAnalysisPanel({ offer, progress, onAnalyse, onStop }: GameAnalysisPanelProps) {
   const isRunning = progress.status === 'running';
+  if (isRunning) {
+    return (
+      <AnalysisCard>
+        <RunningAnalysis progress={progress} onStop={onStop} />
+      </AnalysisCard>
+    );
+  }
+  if (offer === null) return null;
   return (
-    <Card>
-      <div className="flex flex-col gap-3 py-3">
-        {isRunning ? (
-          <RunningAnalysis progress={progress} onStop={onStop} />
-        ) : (
-          <OfferedAnalysis offer={offer} progress={progress} onAnalyse={onAnalyse} />
-        )}
-      </div>
-    </Card>
+    <AnalysisCard>
+      <OfferedAnalysis offer={offer} progress={progress} onAnalyse={onAnalyse} />
+    </AnalysisCard>
   );
 }

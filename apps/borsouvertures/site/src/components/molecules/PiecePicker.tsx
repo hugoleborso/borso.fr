@@ -8,7 +8,7 @@ import { buildPieceUrl, PIECE_SETS } from '@/theme/piece-sets.utils';
 // @FollowsBlueprint molecule-presentational
 export function PiecePicker() {
   const { t } = useTranslation();
-  const { boardStyle, lookId, pieceSet } = useAppState();
+  const { boardStyle, pieceSet } = useAppState();
   const theme = getBoardTheme(boardStyle);
   return (
     <fieldset className="min-w-0">
@@ -24,8 +24,8 @@ export function PiecePicker() {
           >
             <BoardSample
               theme={theme}
-              whitePieceUrl={buildPieceUrl(offered.id, lookId, 'wQ')}
-              blackPieceUrl={buildPieceUrl(offered.id, lookId, 'bN')}
+              whitePieceUrl={buildPieceUrl(offered.id, 'wQ')}
+              blackPieceUrl={buildPieceUrl(offered.id, 'bN')}
             />
           </PictureOption>
         ))}

@@ -65,8 +65,7 @@ export function readStanding(standing: TrainingStanding | null): ProgressReading
 }
 
 export function selectTileRating(standing: TrainingStanding | undefined): ProgressNote | null {
-  if (standing === undefined) return null;
-  if (standing.answerCount === 0) return { key: 'train.rating.unknown', values: {} };
+  if (standing === undefined || standing.answerCount === 0) return null;
   return {
     key: isRatingProvisional(standing) ? 'train.rating.provisional' : 'train.rating.known',
     values: { rating: standing.rating },

@@ -9,9 +9,9 @@ interface MissionListProps {
 // @FollowsBlueprint molecule-presentational
 export function MissionList({ title, children }: MissionListProps) {
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-2 short:gap-1">
       <DisplayTitle text={title} size="section" />
-      <ol className="flex flex-col gap-(--mission-gap)">{children}</ol>
+      <ol className="flex flex-col">{children}</ol>
     </section>
   );
 }

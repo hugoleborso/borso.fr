@@ -12,13 +12,8 @@
   },
   "top-bar": {
     "brand": "Borsouvertures",
-    "mode": {
-      "aria-label": "Changer de mode",
-      "learn": "Apprendre",
-      "play": "Jouer"
-    },
     "board-style": {
-      "label": "Style d'échiquier :",
+      "label": "Échiquier",
       "theme": {
         "lichess": "Lichess",
         "chesscom": "Chess.com",
@@ -74,7 +69,7 @@
     "due": "à revoir",
     "new": "nouvelles",
     "start": "Commencer",
-    "nothing-left": "Rien à revoir et plus de nouvelle carte aujourd'hui. Ouvrez un deck pour le revoir en avance."
+    "nothing-left": "Rien à revoir et plus de nouvelle carte aujourd'hui. Ouvre un deck pour le revoir en avance."
   },
   "stats": {
     "streak": {
@@ -173,14 +168,13 @@
       "grand-prix-attack": "Attaque Grand Prix"
     },
     "side": {
-      "white": "Vous jouez les Blancs",
-      "black": "Vous jouez les Noirs"
+      "white": "Tu joues les Blancs",
+      "black": "Tu joues les Noirs"
     },
     "counts": "{{cards}} cartes · {{due}} à revoir · {{new}} nouvelles",
     "row-counts": "{{side}} · {{cards}} cartes · {{due}} à revoir · {{new}} nouvelles",
     "retention": {
-      "measured": "Rétention {{percent}} %",
-      "empty": "Pas encore de rétention"
+      "measured": "Rétention {{percent}} %"
     },
     "review": "Revoir ce deck",
     "nothing-to-review": "Aucune carte de ce deck n'est à revoir, et les nouvelles cartes du jour sont épuisées.",
@@ -191,7 +185,7 @@
     },
     "load-failure": {
       "title": "Impossible de charger les decks",
-      "message": "Le fichier des decks n'a pas pu être chargé. Essayez de recharger la page."
+      "message": "Le fichier des decks n'a pas pu être chargé. Essaie de recharger la page."
     },
     "sections": {
       "aria-label": "Sections du deck",
@@ -543,7 +537,6 @@
   },
   "train": {
     "title": "M'entraîner",
-    "coming": "Bientôt disponible.",
     "decks": "Decks d'ouvertures",
     "explore": "Explorer",
     "skill": {
@@ -558,7 +551,6 @@
       "blunders": "Gaffes"
     },
     "rating": {
-      "unknown": "pas encore connu",
       "known": "{{rating}}",
       "provisional": "{{rating}} provisoire"
     }
@@ -784,7 +776,6 @@
       "memory": "Mémoire"
     },
     "openings": {
-      "title": "Mes ouvertures",
       "training": "En entraînement",
       "games": "En partie",
       "recent": "20 dernières parties",
@@ -817,7 +808,6 @@
       "empty": "Ajoute tes parties pour voir ce que chaque ouverture te rapporte."
     },
     "skills": {
-      "title": "Classement par thème",
       "caption": "Chaque classement bouge avec tes réponses. Les cinq premières ne donnent qu'une première idée."
     }
   },
@@ -839,7 +829,7 @@
     "loading": "Je range tes parties...",
     "sections": {
       "aria-label": "Sections de tes parties",
-      "list": "Mes parties",
+      "list": "Liste",
       "import": "Importer"
     },
     "site": {
@@ -878,7 +868,6 @@
         "more_one": "Analyser {{count}} partie de plus",
         "more_other": "Analyser {{count}} parties de plus"
       },
-      "all-analysed": "Toutes tes parties sont analysées.",
       "progress": "Partie {{position}} sur {{total}}",
       "progress-label": "Avancement de l'analyse",
       "import-label": "Avancement de l'import",
@@ -1030,7 +1019,6 @@
     }
   },
   "looks": {
-    "look": "Style",
     "credits": {
       "section": "Dessins",
       "puzzles": {
@@ -1042,7 +1030,7 @@
       "tournament": {
         "name": "Pièces MPchess",
         "licence": "GPL 3.0 ou ultérieure",
-        "description": "Les pièces Tournoi et celles du style La Veillée sont dessinées par Maxime Chupin. Les couleurs des secondes ont été changées.",
+        "description": "Les pièces Tournoi et La Veillée sont dessinées par Maxime Chupin. Les couleurs des secondes ont été changées.",
         "link": "github.com/chupinmaxime"
       },
       "classic": {
@@ -1060,22 +1048,22 @@
       "papercut": {
         "name": "Pièces Papercut",
         "licence": "CC BY 4.0",
-        "description": "Les pièces du style Autocollants et les pièces Papier sont dessinées par Nikolay Anzarov. Les couleurs des premières ont été changées.",
+        "description": "Les pièces Papier sont dessinées par Nikolay Anzarov.",
         "link": "nikoichu.itch.io"
       },
       "font-awesome": {
         "name": "Font Awesome Free",
         "licence": "CC BY 4.0",
-        "description": "Les pièces du style Grenadine et le pion de l'onglet Coach viennent de Font Awesome Free. Leurs couleurs ont été changées.",
+        "description": "Le pion de l'onglet Coach vient de Font Awesome Free. Sa couleur a été changée.",
         "link": "fontawesome.com"
       }
     },
     "coach": "Ton coach",
-    "board": "Du style",
+    "board-veillee": "La Veillée",
     "board-lake": "Lac",
     "pieces": "Pièces",
     "piece-set": {
-      "look": "Du style",
+      "veillee": "La Veillée",
       "tournament": "Tournoi",
       "classic": "Classique",
       "engraved": "Gravure",
@@ -1084,22 +1072,6 @@
     },
     "combo": "Combo",
     "flame-days_one": "{{count}} jour de flamme",
-    "flame-days_other": "{{count}} jours de flamme",
-    "name": {
-      "arcade": "Arcade",
-      "stickers": "Autocollants",
-      "veillee": "La Veillée",
-      "grenadine": "Grenadine"
-    },
-    "idea": {
-      "arcade": "Une borne de jeu, le soir.",
-      "stickers": "Tout se colle et se décolle.",
-      "veillee": "Une boîte de jeu en bois, au coin du feu.",
-      "grenadine": "Tes points remplissent le verre."
-    },
-    "schemes": {
-      "dark": "Toujours sombre.",
-      "light-and-dark": "Clair ou sombre, comme ton téléphone."
-    }
+    "flame-days_other": "{{count}} jours de flamme"
   }
 }

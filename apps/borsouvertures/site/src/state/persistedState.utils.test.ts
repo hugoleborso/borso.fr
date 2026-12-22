@@ -18,7 +18,6 @@ const VALID_STATE: PersistedState = {
   isEvaluationBarShown: false,
   isMoveSoundOn: true,
   playerNames: { chesscom: 'invented-reader', lichess: '' },
-  lookId: 'arcade',
   pieceSet: 'toy',
   coachCharacter: 'crown',
 };
@@ -31,9 +30,8 @@ const OTHER_VALID_STATE: PersistedState = {
   isEvaluationBarShown: true,
   isMoveSoundOn: false,
   playerNames: { chesscom: '', lichess: 'InventedReader' },
-  lookId: 'grenadine',
-  pieceSet: 'look',
-  coachCharacter: 'look',
+  pieceSet: 'paper',
+  coachCharacter: 'grenadine',
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -52,18 +50,17 @@ describe('parsePersistedState', () => {
     expect(parsePersistedState(JSON.stringify(null))).toEqual(DEFAULT_PERSISTED_STATE);
   });
 
-  it('starts on white, the board of the look, 10 new cards, the 2000 step, the bar shown, no sound, no player name and the default look', () => {
+  it('starts on white, the board, the pieces and the coach of La Veillée, 10 new cards, the 2000 step, the bar shown, no sound and no player name', () => {
     expect(DEFAULT_PERSISTED_STATE).toEqual({
       side: 'white',
-      boardStyle: 'look',
+      boardStyle: 'veillee',
       newCardsPerDay: 10,
       opponentStrength: 'elo-2000',
       isEvaluationBarShown: true,
       isMoveSoundOn: false,
       playerNames: { chesscom: '', lichess: '' },
-      lookId: 'veillee',
-      pieceSet: 'look',
-      coachCharacter: 'look',
+      pieceSet: 'veillee',
+      coachCharacter: 'flame',
     });
   });
 
@@ -77,9 +74,8 @@ describe('parsePersistedState', () => {
     expect(parsePersistedState(raw)).toEqual(OTHER_VALID_STATE);
   });
 
-  it('keeps the board and the settings of a record stored before the looks existed', () => {
+  it('keeps the board and the settings of a record stored before the pieces and the coach could be chosen', () => {
     const {
-      lookId: _lookId,
       coachCharacter: _coachCharacter,
       pieceSet: _pieceSet,
       ...storedBefore
@@ -90,9 +86,31 @@ describe('parsePersistedState', () => {
     expect(parsePersistedState(JSON.stringify(storedBefore))).toEqual({
       ...VALID_STATE,
       boardStyle: 'chesscom',
-      lookId: 'veillee',
+      pieceSet: 'veillee',
+      coachCharacter: 'flame',
+    });
+  });
+
+  it.each(['arcade', 'stickers', 'grenadine', 'veillee'])(
+    'keeps the board, the pieces, the coach and the settings of a device dressed in %s',
+    (lookId) => {
+      expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, lookId }))).toEqual(VALID_STATE);
+    },
+  );
+
+  it('gives a device that followed its look the board, the pieces and the coach of La Veillée', () => {
+    const storedBefore = {
+      ...VALID_STATE,
+      lookId: 'arcade',
+      boardStyle: 'look',
       pieceSet: 'look',
       coachCharacter: 'look',
+    };
+    expect(parsePersistedState(JSON.stringify(storedBefore))).toEqual({
+      ...VALID_STATE,
+      boardStyle: 'veillee',
+      pieceSet: 'veillee',
+      coachCharacter: 'flame',
     });
   });
 
@@ -141,8 +159,12 @@ describe('parsePersistedState', () => {
 
   it.each([
     ['a side that is not a colour', { side: 'middle' }, { side: 'white' }],
-    ['a board that is not a string', { boardStyle: 42 }, { boardStyle: 'look' }],
-    ['a board this version no longer offers', { boardStyle: 'classique' }, { boardStyle: 'look' }],
+    ['a board that is not a string', { boardStyle: 42 }, { boardStyle: 'veillee' }],
+    [
+      'a board this version no longer offers',
+      { boardStyle: 'classique' },
+      { boardStyle: 'veillee' },
+    ],
     [
       'an opponent strength that is not a step',
       { opponentStrength: 'elo-2100' },
@@ -153,9 +175,12 @@ describe('parsePersistedState', () => {
       { opponentStrength: null },
       { opponentStrength: 'elo-2000' },
     ],
-    ['a look this version does not know', { lookId: 'poster' }, { lookId: 'veillee' }],
-    ['pieces this version does not know', { pieceSet: 'celtic' }, { pieceSet: 'look' }],
-    ['a coach this version does not know', { coachCharacter: 'queen' }, { coachCharacter: 'look' }],
+    ['pieces this version does not know', { pieceSet: 'celtic' }, { pieceSet: 'veillee' }],
+    [
+      'a coach this version does not know',
+      { coachCharacter: 'queen' },
+      { coachCharacter: 'flame' },
+    ],
     ['a count of new cards out of range', { newCardsPerDay: 31 }, { newCardsPerDay: 10 }],
   ])('keeps every other setting of a record holding %s', (_label, outdated, fallback) => {
     expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, ...outdated }))).toEqual({

@@ -179,7 +179,7 @@ describe('selectMissionSkills', () => {
 });
 
 describe('projectMissions', () => {
-  it('counts each card answered today once, up to the target', () => {
+  it('counts each card recalled today once, up to the target', () => {
     const answers = Array.from({ length: 9 }, (_unused, index) =>
       answerOn(TODAY, `word:w${index}`, index),
     );
@@ -198,6 +198,24 @@ describe('projectMissions', () => {
       { skill: 'vision', targetCount: 10, doneCount: 1, isDone: false },
     ]);
     expect(findNextMission(missions)?.skill).toBe('vision');
+  });
+
+  it('moves on a recalled card only, once when it was missed first', () => {
+    const missed = (cardId: string, sequence: number) =>
+      ({ ...answerOn(TODAY, cardId, sequence), outcome: 'missed' }) as const;
+    const input = buildInput({
+      availableSkills: ['words'],
+      events: [
+        missed('word:a', 1),
+        missed('word:b', 2),
+        answerOn(TODAY, 'word:b', 3),
+        answerOn(TODAY, 'word:c', 4),
+        missed('word:c', 5),
+      ],
+    });
+    expect(projectMissions(input)).toEqual([
+      { skill: 'words', targetCount: 8, doneCount: 2, isDone: false },
+    ]);
   });
 
   it('has no next mission once all are done', () => {

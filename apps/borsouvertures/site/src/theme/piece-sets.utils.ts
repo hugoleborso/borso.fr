@@ -1,6 +1,4 @@
-import type { LookId } from './looks.utils';
-
-export type PieceSetId = 'look' | 'tournament' | 'classic' | 'engraved' | 'toy' | 'paper';
+export type PieceSetId = 'veillee' | 'tournament' | 'classic' | 'engraved' | 'toy' | 'paper';
 
 export interface PieceSet {
   id: PieceSetId;
@@ -10,7 +8,7 @@ export interface PieceSet {
 const PIECE_TYPES = ['K', 'Q', 'R', 'B', 'N', 'P'].flatMap((piece) => [`w${piece}`, `b${piece}`]);
 
 const PIECE_SET_BY_ID: Record<PieceSetId, PieceSet> = {
-  look: { id: 'look', nameKey: 'looks.piece-set.look' },
+  veillee: { id: 'veillee', nameKey: 'looks.piece-set.veillee' },
   tournament: { id: 'tournament', nameKey: 'looks.piece-set.tournament' },
   classic: { id: 'classic', nameKey: 'looks.piece-set.classic' },
   engraved: { id: 'engraved', nameKey: 'looks.piece-set.engraved' },
@@ -29,16 +27,13 @@ export function namePieceVariable(pieceType: string): string {
 }
 
 // @FollowsBlueprint utils-pure-module
-export function buildPieceUrl(pieceSet: PieceSetId, lookId: LookId, pieceType: string): string {
-  return `/pieces/${pieceSet === 'look' ? lookId : pieceSet}/${pieceType}.svg`;
+export function buildPieceUrl(pieceSet: PieceSetId, pieceType: string): string {
+  return `/pieces/${pieceSet}/${pieceType}.svg`;
 }
 
-export function listPieceDrawings(
-  pieceSet: PieceSetId,
-  lookId: LookId,
-): { variable: string; url: string }[] {
+export function listPieceDrawings(pieceSet: PieceSetId): { variable: string; url: string }[] {
   return PIECE_TYPES.map((pieceType) => ({
     variable: namePieceVariable(pieceType),
-    url: buildPieceUrl(pieceSet, lookId, pieceType),
+    url: buildPieceUrl(pieceSet, pieceType),
   }));
 }

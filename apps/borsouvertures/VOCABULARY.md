@@ -61,7 +61,8 @@ Not to be confused with: a missed card, which is an answer in training. A blunde
 
 ## Board theme
 
-The palette the board is drawn with.
+The palette the board is drawn with. `veillee`, the default, reads the tokens of
+the stylesheet.
 
 Lives in: `site/src/theme/boardThemes.utils.ts`
 
@@ -115,8 +116,9 @@ Lives in: `site/src/coach/coach-character.core.ts`, drawn by `site/src/component
 
 ## Coach character setting
 
-The character the reader picked for his coach. `look` means the character of the look in use.
-Lives in: `site/src/theme/looks.utils.ts` (`StoredCoachCharacter`)
+The character the reader picked for his coach. A device that never picked one has `flame`.
+
+Lives in: `site/src/state/persistedState.utils.ts` (`coachCharacter`)
 
 ## Coach day
 
@@ -126,7 +128,7 @@ Lives in: `site/src/coach/coach-day.core.ts`
 
 ## Combo
 
-The number of cards recalled in a row in one session. It changes its look at 3, 5 and 10, and it never changes the schedule.
+The number of cards recalled in a row in one session. It is drawn hotter at 3, 5 and 10, and it never changes the schedule.
 
 Lives in: `site/src/training/training-view.core.ts`
 
@@ -253,11 +255,6 @@ Lives in: `site/src/openings/types.ts`, built by `scripts/build-openings.ts`
 Not to be confused with: a variation, which is the group a line belongs to. A
 line is always a leaf; a variation never is.
 
-## Look
-
-The dress the reader picks in the settings: `veillee`, `arcade`, `stickers` or `grenadine`. It changes colours, fonts, shapes, scenery and motion, never the place of an action.
-Lives in: `site/src/theme/looks.utils.ts`
-
 ## Main opening
 
 An opening a beginner meets first. It has a recognition sentence, a rating by
@@ -267,7 +264,8 @@ Lives in: `site/src/training/openings/opening-recognition.utils.ts`
 
 ## Mission
 
-One of the three things asked today: a skill and a number of cards.
+One of the three things asked today: a skill and a number of cards to recall. A missed
+card does not count, and a card counts once a day.
 
 Lives in: `site/src/coach/mission.core.ts`
 
@@ -344,7 +342,8 @@ Lives in: `site/src/training/reflex/reflex-position.core.ts`
 
 ## Piece set
 
-The drawings of the twelve pieces. `look` follows the look, and any other value stays when the look changes.
+The drawings of the twelve pieces. `veillee` is the default.
+
 Lives in: `site/src/theme/piece-sets.utils.ts`
 
 ## Played game

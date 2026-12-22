@@ -16,8 +16,8 @@ const SIDE_KEY_BY_SIDE = {
 
 const RETENTION_KEY_BY_KIND = {
   measured: 'decks.retention.measured',
-  empty: 'decks.retention.empty',
-} as const satisfies Record<RecallShareKind, string>;
+  empty: null,
+} as const satisfies Record<RecallShareKind, string | null>;
 
 interface DeckRowProps {
   deck: BuiltDeck;
@@ -34,6 +34,7 @@ export function DeckRow({ deck, progress, retention, boardStyle, onOpen }: DeckR
     i18n.getResource(i18n.language, 'translation', deck.nameKey),
     deck.nameKey,
   );
+  const retentionKey = RETENTION_KEY_BY_KIND[retention.kind];
   return (
     <SelectorCard
       label={name}
@@ -43,7 +44,7 @@ export function DeckRow({ deck, progress, retention, boardStyle, onOpen }: DeckR
         due: progress.dueCount,
         new: progress.newCount,
       })}
-      detail={t(RETENTION_KEY_BY_KIND[retention.kind], { percent: retention.percent })}
+      detail={retentionKey === null ? undefined : t(retentionKey, { percent: retention.percent })}
       board={
         <MiniBoard
           fen={buildDeckPreviewFen(deck.lines)}

@@ -5,7 +5,6 @@ const STARS = listDecorBits({
   seed: 41,
   area: { left: 0, top: 80, width: 375, height: 156 },
   size: 2,
-  tiltDegrees: 0,
   delayMs: { start: 0, spread: -3000, step: 0 },
 });
 const TREES = [
@@ -16,7 +15,7 @@ const TREES = [
 ];
 
 // @FollowsBlueprint atom-generated-illustration
-export function SceneVeillee() {
+export function CampfireScene() {
   return (
     <svg
       viewBox="0 0 375 390"

@@ -93,19 +93,19 @@ describe('training a skill, one visit from the first load', () => {
     await openApplication();
   });
 
-  it('shows the nine skills as not known yet, the opening decks and Explore on Train', async () => {
+  it('shows the nine skills with no rating yet, the opening decks and Explore on Train', async () => {
     await pressButton('Train');
     const main = within(screen.getByRole('main'));
     expect(main.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Problemsnot known yet',
-      'Endgamesnot known yet',
-      'Openingsnot known yet',
-      'Positionsnot known yet',
-      'Strategynot known yet',
-      'Wordsnot known yet',
-      'Visionnot known yet',
-      'Reflexnot known yet',
-      'Blundersnot known yet',
+      'Problems',
+      'Endgames',
+      'Openings',
+      'Positions',
+      'Strategy',
+      'Words',
+      'Vision',
+      'Reflex',
+      'Blunders',
       'Opening decks',
       'Explore',
     ]);

@@ -1,25 +1,23 @@
-import { isPieceSetId, type PieceSetId } from '@/theme/piece-sets.utils';
 import { z } from 'zod';
 import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
+import {
+  type CoachCharacterId,
+  DEFAULT_COACH_CHARACTER_ID,
+  isCoachCharacterId,
+} from '@/coach/coach-character.core';
 import {
   DEFAULT_OPPONENT_STRENGTH,
   isOpponentStrengthId,
   type OpponentStrengthId,
 } from '@/opponent/opponent-strength.core';
 import { type BoardThemeId, isBoardThemeId } from '@/theme/boardThemes.utils';
-import {
-  DEFAULT_LOOK_ID,
-  isLookId,
-  isStoredCoachCharacter,
-  type LookId,
-  type StoredCoachCharacter,
-} from '@/theme/looks.utils';
+import { isPieceSetId, type PieceSetId } from '@/theme/piece-sets.utils';
 
 export const NEW_CARDS_PER_DAY_DEFAULT = 10;
 export const NEW_CARDS_PER_DAY_MAXIMUM = 30;
 const DEFAULT_SIDE = 'white';
-const DEFAULT_BOARD_STYLE: BoardThemeId = 'look';
-const DEFAULT_COACH_CHARACTER: StoredCoachCharacter = 'look';
+const DEFAULT_BOARD_STYLE: BoardThemeId = 'veillee';
+const DEFAULT_PIECE_SET: PieceSetId = 'veillee';
 const IS_EVALUATION_BAR_SHOWN_BY_DEFAULT = true;
 const IS_MOVE_SOUND_ON_BY_DEFAULT = false;
 
@@ -41,11 +39,8 @@ const persistedStateSchema = z.object({
   playerNames: z
     .object({ chesscom: playerNameSchema, lichess: playerNameSchema })
     .catch({ chesscom: NO_PLAYER_NAME, lichess: NO_PLAYER_NAME }),
-  lookId: z.custom<LookId>(isLookId).catch(DEFAULT_LOOK_ID),
-  pieceSet: z.custom<PieceSetId>(isPieceSetId).catch('look'),
-  coachCharacter: z
-    .custom<StoredCoachCharacter>(isStoredCoachCharacter)
-    .catch(DEFAULT_COACH_CHARACTER),
+  pieceSet: z.custom<PieceSetId>(isPieceSetId).catch(DEFAULT_PIECE_SET),
+  coachCharacter: z.custom<CoachCharacterId>(isCoachCharacterId).catch(DEFAULT_COACH_CHARACTER_ID),
 });
 
 export type Side = z.infer<typeof sideSchema>;

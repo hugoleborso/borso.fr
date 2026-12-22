@@ -21,8 +21,8 @@ const TAB_CLASS_BY_CURRENT: ValueByFlag<string> = {
 };
 
 const MARKER_CLASS_BY_CURRENT: ValueByFlag<string> = {
-  true: 'inline-flex px-3.5 py-0.5 rounded-tab-marker border-(length:--border-meter) border-outline bg-tab-marker text-on-tab-marker shadow-tab-marker animate-combo-pop',
-  false: 'inline-flex px-3.5 py-0.5 border-(length:--border-meter) border-transparent',
+  true: 'inline-flex px-3.5 py-0.5 text-on-tab-marker animate-combo-pop',
+  false: 'inline-flex px-3.5 py-0.5',
 };
 
 // @FollowsBlueprint atom-plain

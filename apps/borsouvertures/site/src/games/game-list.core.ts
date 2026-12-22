@@ -16,7 +16,7 @@ export interface TimeClassCount {
   count: number;
 }
 
-export type AnalysisOfferKind = 'first' | 'more' | 'all-analysed';
+export type AnalysisOfferKind = 'first' | 'more';
 
 export interface AnalysisOffer {
   kind: AnalysisOfferKind;
@@ -70,10 +70,10 @@ export function projectGameReview(
 export function selectAnalysisOffer(
   games: readonly PlayedGame[],
   analyses: readonly GameAnalysis[],
-): AnalysisOffer {
+): AnalysisOffer | null {
   const analysedIds = new Set(analyses.map((analysis) => analysis.id));
   const waitingCount = games.filter((game) => !analysedIds.has(game.id)).length;
-  if (waitingCount === 0) return { kind: 'all-analysed', count: 0 };
+  if (waitingCount === 0) return null;
   return {
     kind: waitingCount === games.length ? 'first' : 'more',
     count: Math.min(waitingCount, ANALYSIS_BATCH_SIZE),

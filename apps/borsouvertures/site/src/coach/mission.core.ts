@@ -122,18 +122,23 @@ export function selectMissionSkills(input: MissionInput): Skill[] {
   return [...first, ...selectSeveralForDay(mostNeeded, openPlaces, input.today)];
 }
 
-function countCardsAnsweredToday(input: MissionInput, skill: Skill): number {
-  const answeredToday = input.events
-    .filter((event) => event.calendarDay === input.today && findCardSkill(event.cardId) === skill)
+function countCardsRecalledToday(input: MissionInput, skill: Skill): number {
+  const recalledToday = input.events
+    .filter(
+      (event) =>
+        event.calendarDay === input.today &&
+        event.outcome === 'recalled' &&
+        findCardSkill(event.cardId) === skill,
+    )
     .map((event) => event.cardId);
-  return new Set(answeredToday).size;
+  return new Set(recalledToday).size;
 }
 
 // @FollowsBlueprint core-projection
 export function projectMissions(input: MissionInput): Mission[] {
   return selectMissionSkills(input).map((skill) => {
     const targetCount = MISSION_CARDS_BY_SKILL[skill];
-    const doneCount = Math.min(targetCount, countCardsAnsweredToday(input, skill));
+    const doneCount = Math.min(targetCount, countCardsRecalledToday(input, skill));
     return { skill, targetCount, doneCount, isDone: doneCount === targetCount };
   });
 }

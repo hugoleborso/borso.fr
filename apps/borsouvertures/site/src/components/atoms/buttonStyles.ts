@@ -2,7 +2,6 @@ import { DISPLAY_CLASS } from './display-styles';
 
 const FACE_BASE =
   'inline-flex items-center justify-center gap-2 px-4 rounded-control text-center ' +
-  'border-(length:--border-button) border-outline shadow-button ' +
   DISPLAY_CLASS +
   ' ';
 

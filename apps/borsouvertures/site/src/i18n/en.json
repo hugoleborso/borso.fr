@@ -12,13 +12,8 @@
   },
   "top-bar": {
     "brand": "Borsouvertures",
-    "mode": {
-      "aria-label": "Toggle mode",
-      "learn": "Learn",
-      "play": "Play"
-    },
     "board-style": {
-      "label": "Board style:",
+      "label": "Board",
       "theme": {
         "lichess": "Lichess",
         "chesscom": "Chess.com",
@@ -179,8 +174,7 @@
     "counts": "{{cards}} cards · {{due}} due · {{new}} new",
     "row-counts": "{{side}} · {{cards}} cards · {{due}} due · {{new}} new",
     "retention": {
-      "measured": "Retention {{percent}}%",
-      "empty": "No retention yet"
+      "measured": "Retention {{percent}}%"
     },
     "review": "Review this deck",
     "nothing-to-review": "No card of this deck is due, and today's new cards are used up.",
@@ -543,7 +537,6 @@
   },
   "train": {
     "title": "Train",
-    "coming": "Coming soon.",
     "decks": "Opening decks",
     "explore": "Explore",
     "skill": {
@@ -558,7 +551,6 @@
       "blunders": "Blunders"
     },
     "rating": {
-      "unknown": "not known yet",
       "known": "{{rating}}",
       "provisional": "{{rating}} provisional"
     }
@@ -784,7 +776,6 @@
       "memory": "Memory"
     },
     "openings": {
-      "title": "My openings",
       "training": "In training",
       "games": "In games",
       "recent": "Last 20 games",
@@ -817,7 +808,6 @@
       "empty": "Add your games to see how each opening does for you."
     },
     "skills": {
-      "title": "Rating per skill",
       "caption": "Each rating moves with your answers. The first five are only a first guess."
     }
   },
@@ -839,7 +829,7 @@
     "loading": "Sorting your games...",
     "sections": {
       "aria-label": "Sections of your games",
-      "list": "My games",
+      "list": "List",
       "import": "Import"
     },
     "site": {
@@ -878,7 +868,6 @@
         "more_one": "Analyse {{count}} more game",
         "more_other": "Analyse {{count}} more games"
       },
-      "all-analysed": "All your games are analysed.",
       "progress": "Game {{position}} of {{total}}",
       "progress-label": "Progress of the analysis",
       "import-label": "Progress of the import",
@@ -1030,7 +1019,6 @@
     }
   },
   "looks": {
-    "look": "Look",
     "credits": {
       "section": "Artwork",
       "puzzles": {
@@ -1042,7 +1030,7 @@
       "tournament": {
         "name": "MPchess chess pieces",
         "licence": "GPL 3.0 or later",
-        "description": "The Tournament pieces and those of the La Veillée look are drawn by Maxime Chupin. The colours of the second ones were changed.",
+        "description": "The Tournament and Campfire pieces are drawn by Maxime Chupin. The colours of the second ones were changed.",
         "link": "github.com/chupinmaxime"
       },
       "classic": {
@@ -1060,22 +1048,22 @@
       "papercut": {
         "name": "Papercut chess pieces",
         "licence": "CC BY 4.0",
-        "description": "The pieces of the Stickers look and the Paper pieces are drawn by Nikolay Anzarov. The colours of the first ones were changed.",
+        "description": "The Paper pieces are drawn by Nikolay Anzarov.",
         "link": "nikoichu.itch.io"
       },
       "font-awesome": {
         "name": "Font Awesome Free",
         "licence": "CC BY 4.0",
-        "description": "The pieces of the Grenadine look and the pawn of the Coach tab come from Font Awesome Free. Their colours were changed.",
+        "description": "The pawn of the Coach tab comes from Font Awesome Free. Its colour was changed.",
         "link": "fontawesome.com"
       }
     },
     "coach": "Your coach",
-    "board": "From the look",
+    "board-veillee": "Campfire",
     "board-lake": "Lake",
     "pieces": "Pieces",
     "piece-set": {
-      "look": "From the look",
+      "veillee": "Campfire",
       "tournament": "Tournament",
       "classic": "Classic",
       "engraved": "Engraved",
@@ -1084,22 +1072,6 @@
     },
     "combo": "Combo",
     "flame-days_one": "{{count}} day of flame",
-    "flame-days_other": "{{count}} days of flame",
-    "name": {
-      "arcade": "Arcade",
-      "stickers": "Stickers",
-      "veillee": "Campfire",
-      "grenadine": "Grenadine"
-    },
-    "idea": {
-      "arcade": "An arcade cabinet at night.",
-      "stickers": "Everything sticks and peels.",
-      "veillee": "A wooden game box by the fire.",
-      "grenadine": "Your points fill the glass."
-    },
-    "schemes": {
-      "dark": "Always dark.",
-      "light-and-dark": "Light or dark, like your phone."
-    }
+    "flame-days_other": "{{count}} days of flame"
   }
 }
