@@ -25,12 +25,9 @@ Inside `apps/<slug>/`:
 
 - **`package.json`** — name `@borso-app/<slug>`, `private: true`, `type: "module"`, `dependencies: { "@borso/infra": "workspace:*" }`, scripts for `dev` / `build` / `lint` / `test` / `test:core` / `synth` / `deploy` / `destroy`. `test:core` is the suite that needs no database, and pre-push and CI run it with `--coverage`.
 - **`tsconfig.json`** — copy from an existing app; self-contained, no `extends`.
-- **`biome.jsonc`** — `extends: ["../../biome.jsonc"]`, `"root": false`, `files.includes` scoped to the app's source dirs.
-- **`commitlint.config.js`** — `extends: ['../../commitlint.config.js']`. Lets agents working inside the app read the convention without leaving the folder.
+- **`lint` script** — `../../scripts/lint-workspace.sh`. It runs the root `.oxlintrc.json` over the app, so the app keeps no lint configuration of its own.
 - **`cdk.json`** — `{"app": "tsx bin/app.ts"}`.
 - **`bin/app.ts`** — CDK entrypoint. Reads `STAGE` and `PR_NUMBER` env, instantiates the right construct.
-- **`README.md`** — how to run THIS app end-to-end, in isolation.
-- **`.env.development`** — `localhost` URLs the frontend reads at dev time. Committed. (`.env.production` lives in CI, not the repo.)
 - **`site/`, `src/`, `api/`, `db/`, etc.** — whatever the app needs.
 
 ## Repo-root updates
@@ -63,4 +60,4 @@ Before merging the PR that adds the app:
 
 DB-using apps need a slightly more involved `bin/app.ts` — see [`adding-a-fullstack-app.md`](./adding-a-fullstack-app.md) for the full recipe. The shape: declare a long-lived `<slug>-cluster` stack that owns the DSQL cluster + SSM publication, plus a per-stage stack that consumes `clusterStack.cluster` via cross-stack reference. CDK's `cdk deploy --all` walks them in dep order automatically — first preview deploy of a brand-new app just works regardless of stage. Per-stage schemas (`prod`, `pr_<n>`, `integ_<n>`) live inside the shared per-app cluster; `DROP CASCADE` on stack delete reclaims preview schemas. Prod's schema is never destroyed in normal ops.
 
-Local dev for DB-backed apps is unspecified for now (no app uses a DB yet). When the first one lands, we'll decide between a per-app `docker-compose.yml` and a shared one at the repo root — see the discussion in commit `b812957`.
+Local dev for a database-backed app runs on `scripts/local-postgres.sh`, a Docker-less Postgres per app. Its `dev:db` script applies the migrations through `test/dev-database.setup.ts`, which `scripts/check-app-registration.sh` checks. See "The local database" in [`adding-a-fullstack-app.md`](./adding-a-fullstack-app.md).

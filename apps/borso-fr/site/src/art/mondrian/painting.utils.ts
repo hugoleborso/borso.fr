@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../../i18n/i18n.utils';
 import type { Palette, PaletteFill } from './palettes.utils';
+import { mulberry32 } from '@borso/shared/random/seeded-generator';
 
 interface Rect {
   x: number;
@@ -15,32 +16,7 @@ export type ColoredRect = Rect & {
   fillNameKey: TranslationKey;
 };
 
-const MULBERRY32_INCREMENT = 0x6d2b79f5;
 const COLORIZE_SEED_MIX = 0x9e3779b9;
-const MULBERRY32_FIRST_XOR_SHIFT = 15;
-const MULBERRY32_SECOND_XOR_SHIFT = 7;
-const MULBERRY32_FINAL_XOR_SHIFT = 14;
-const MULBERRY32_ODD_MULTIPLIER = 61;
-const UNSIGNED_32_BIT_RANGE = 4_294_967_296;
-
-/**
- * @Blueprint utils-seeded-generator
- * @BlueprintName Seeded Generator Utility
- * @BlueprintUsage Use for generative code, so that a module which draws random numbers still lives inside the purity gate.
- * @BlueprintDescription Turns a seed into a draw function that every generator in the module then takes as an argument, so the randomness arrives as a parameter and `Math.random` is never called here. The same seed always produces the same sequence and therefore the same picture, which is what lets the sibling test assert on exact output and what makes a composition shareable as a URL.
- */
-export function mulberry32(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + MULBERRY32_INCREMENT) >>> 0;
-    let mixed = state;
-    mixed = Math.imul(mixed ^ (mixed >>> MULBERRY32_FIRST_XOR_SHIFT), mixed | 1);
-    mixed ^=
-      mixed +
-      Math.imul(mixed ^ (mixed >>> MULBERRY32_SECOND_XOR_SHIFT), mixed | MULBERRY32_ODD_MULTIPLIER);
-    return ((mixed ^ (mixed >>> MULBERRY32_FINAL_XOR_SHIFT)) >>> 0) / UNSIGNED_32_BIT_RANGE;
-  };
-}
 
 const MIN_RECT_DIMENSION = 0.06;
 const MIN_TARGET_RECT_COUNT = 4;
@@ -195,6 +171,7 @@ export function splitRect(
   ];
 }
 
+// @FollowsBlueprint utils-seeded-generator
 export function generateLayout({ seed, complexity }: { seed: number; complexity: number }): Rect[] {
   const nextRandom = mulberry32(seed);
   const rects: Rect[] = [{ x: 0, y: 0, width: 1, height: 1, depth: 0, id: UNNUMBERED_RECT_ID }];

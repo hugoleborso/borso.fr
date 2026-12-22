@@ -1,0 +1,115 @@
+{
+  "title": "Historique",
+  "back": "Retour",
+  "loading": "Chargement…",
+  "failed": "Impossible de charger tes parties.",
+  "retry": "Réessayer",
+  "empty": "Aucune partie pour l’instant. Ta prochaine partie apparaîtra ici.",
+  "more": "Voir plus de parties",
+  "filter": {
+    "label": "Filtrer par mode, actuel : {{mode}}",
+    "all": "Tous les modes",
+    "classic": "Classique",
+    "rush": "Rush"
+  },
+  "tabs": {
+    "label": "Quelles parties montrer",
+    "all": "Toutes",
+    "groups": "Groupes",
+    "solo": "Solo"
+  },
+  "mode": {
+    "classic": "Classique",
+    "rush": "Rush"
+  },
+  "status": {
+    "lobby": "En attente de joueurs",
+    "live": "En cours"
+  },
+  "moment": {
+    "today": "Aujourd’hui · {{hours}} h {{minutes}}",
+    "yesterday": "Hier · {{hours}} h {{minutes}}"
+  },
+  "row": {
+    "openToday": "Ouvrir la partie d’aujourd’hui, {{hours}} h {{minutes}}",
+    "openYesterday": "Ouvrir la partie d’hier, {{hours}} h {{minutes}}",
+    "openEarlier": "Ouvrir la partie du {{date}}",
+    "label": "{{name}}, avec {{players}}, {{state}}",
+    "mode": {
+      "classic": "classique",
+      "rush": "rush"
+    },
+    "state": {
+      "lobby": "partie {{mode}} en attente de joueurs",
+      "live": "partie {{mode}} en cours",
+      "won_one": "partie {{mode}} terminée, tu as gagné avec {{count}} point",
+      "won_other": "partie {{mode}} terminée, tu as gagné avec {{count}} points",
+      "lost": "partie {{mode}} terminée, gagnée par {{winner}}",
+      "noWinner": "partie {{mode}} terminée, sans gagnant"
+    }
+  },
+  "summary": {
+    "title": "Résumé",
+    "share": "Partager",
+    "shareTitle": "Une partie d’Archipel",
+    "shared": "Lien partagé",
+    "copied": "Lien copié",
+    "shareFailed": "Le lien n’a pas pu être copié",
+    "makeGroup": "Créer un groupe avec cette table",
+    "noWinner": "Pas de gagnant",
+    "winner_one": "{{name}} · {{count}} point",
+    "winner_other": "{{name}} · {{count}} points",
+    "keyMoments": "Moments clés",
+    "turn": "T {{turn}}",
+    "moment": {
+      "longest-road": "prend la route la plus longue",
+      "largest-army": "prend l’armée la plus puissante",
+      "victory": "gagne la partie"
+    },
+    "statistics": "Stats",
+    "replay": "Revoir",
+    "openGroup": "Voir le groupe de cette table"
+  },
+  "stats": {
+    "title": "Statistiques",
+    "failed": "Impossible de charger les statistiques de cette partie.",
+    "tabs": "Quelles statistiques montrer",
+    "tab": {
+      "dice": "Dés",
+      "cards": "Ressources",
+      "time": "Temps"
+    },
+    "rolls_one": "{{count}} lancer",
+    "rolls_other": "{{count}} lancers",
+    "expected": "attendu",
+    "histogram": "Nombre de fois où chaque total est sorti",
+    "bar_one": "{{sum}} : sorti {{count}} fois",
+    "bar_other": "{{sum}} : sorti {{count}} fois",
+    "received": "Ressources reçues",
+    "resource": {
+      "wood": "Bois",
+      "brick": "Argile",
+      "wheat": "Blé",
+      "wool": "Laine",
+      "ore": "Minerai"
+    },
+    "exchanges": "Cartes perdues et échanges",
+    "lostToBlocker": "volées par le voleur",
+    "lostToDiscard": "défaussées",
+    "tradesWithPlayers": "échanges entre joueurs",
+    "tradesWithBank": "échanges avec la banque",
+    "awards": "Titres",
+    "award": {
+      "longest-road": "Route la plus longue",
+      "largest-army": "Armée la plus puissante",
+      "none": "Personne",
+      "size_one": "{{count}}",
+      "size_other": "{{count}}"
+    },
+    "turns_one": "{{count}} tour",
+    "turns_other": "{{count}} tours",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "pointsOverTime": "Points de chaque joueur au fil des tours"
+  }
+}

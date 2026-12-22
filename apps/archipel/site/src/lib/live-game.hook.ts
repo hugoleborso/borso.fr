@@ -1,0 +1,170 @@
+/** @DependsOnExternal browser-websocket */
+
+import { buildTableEntryFrame } from '@domain/table-entry.core';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { planWake, waitBeforeWake } from './deadline-wake.core';
+import { type GameCache, parseLiveMessage, receiveLiveMessage } from './game-cache.core';
+import {
+  buildSocketAddress,
+  ENTRY_TIMEOUT_MILLISECONDS,
+  isLogBehind,
+  isPageShown,
+  LOG_CATCH_UP_MILLISECONDS,
+  RECONNECT_DELAY_MILLISECONDS,
+  shouldWake,
+} from './live-game.core';
+import { fetchGame, gameKeys, requestAdvance } from './queries/game.queries';
+import { announceReaction } from './reaction.store';
+import { playTableSounds } from './table-sound.adapter';
+import { listTableSounds } from './table-sound.core';
+import { isTurnHandedToViewer } from './turn-pulse.core';
+import { pulseForTurn } from './vibration.adapter';
+
+const VISIBILITY_EVENT = 'visibilitychange';
+const PAGE_HIDE_EVENT = 'pagehide';
+const PAGE_SHOW_EVENT = 'pageshow';
+
+// @FollowsBlueprint hook-socket-feeding-the-query-cache
+export function useLiveGame(socketUrl: string | null, code: string, token: string | null): void {
+  const queryClient = useQueryClient();
+
+  // eslint-disable-next-line borso/no-use-effect -- synchronises with external systems: the WebSocket to API Gateway, the wall clock of the next deadline the server has to be woken for, the page visibility that a locked phone changes, the back-forward cache that parks the page with its socket open, and the speaker that sounds what the table did
+  useEffect(() => {
+    if (code.length === 0) return;
+    const key = gameKeys.detail(code);
+    let isClosed = false;
+    let isParked = false;
+    let socket: WebSocket | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    let wakeTimer: ReturnType<typeof setTimeout> | undefined;
+    let firedWakeKey: string | null = null;
+    let catchUpTimer: ReturnType<typeof setTimeout> | undefined;
+    const refetch = () => {
+      fetchGame(queryClient, code, token).catch(() => undefined);
+    };
+
+    const catchUpLog = (viewRevision: number) => {
+      const cache = queryClient.getQueryData<GameCache>(key);
+      if (cache === undefined || catchUpTimer !== undefined) return;
+      if (!isLogBehind(cache.log.at(-1)?.revision ?? null, viewRevision)) return;
+      catchUpTimer = setTimeout(() => {
+        catchUpTimer = undefined;
+        refetch();
+      }, LOG_CATCH_UP_MILLISECONDS);
+    };
+
+    const scheduleWake = () => {
+      clearTimeout(wakeTimer);
+      const cache = queryClient.getQueryData<GameCache>(key);
+      if (cache === undefined) return;
+      const plan = planWake({
+        revision: cache.view.revision,
+        deadlines: cache.view.deadlines,
+        viewer: cache.view.viewer,
+        connectedSeats: cache.connectedSeats,
+        table: cache.table,
+        controls: cache.view,
+        absences: cache.absences,
+      });
+      if (plan === null || !shouldWake(plan.key, firedWakeKey)) return;
+      wakeTimer = setTimeout(
+        () => {
+          firedWakeKey = plan.key;
+          void requestAdvance(queryClient, code, token, plan.revision);
+        },
+        waitBeforeWake(plan, Date.now()),
+      );
+    };
+
+    const open = () => {
+      if (isClosed || socketUrl === null) return;
+      const opened = new WebSocket(buildSocketAddress(socketUrl, code, token));
+      socket = opened;
+      let hasEntered = false;
+      let entryTimer: ReturnType<typeof setTimeout> | undefined;
+      opened.addEventListener('open', () => {
+        opened.send(buildTableEntryFrame(code, token));
+        entryTimer = setTimeout(() => {
+          opened.close();
+        }, ENTRY_TIMEOUT_MILLISECONDS);
+      });
+      opened.addEventListener('message', (event: MessageEvent<unknown>) => {
+        const message = parseLiveMessage(event.data);
+        if (message === null) return;
+        if (!hasEntered) {
+          hasEntered = true;
+          clearTimeout(entryTimer);
+          refetch();
+        }
+        const isReaction = message.kind === 'reaction';
+        const isView = message.kind === 'view';
+        if (isReaction) announceReaction(message);
+        const before = queryClient.getQueryData<GameCache>(key);
+        const after = queryClient.setQueryData<GameCache>(key, (previous) =>
+          previous === undefined ? previous : receiveLiveMessage(previous, message),
+        );
+        const isViewerTurnNow = isTurnHandedToViewer(before?.view, after?.view);
+        if (isViewerTurnNow) pulseForTurn();
+        if (isView) catchUpLog(message.view.revision);
+      });
+      opened.addEventListener('close', () => {
+        clearTimeout(entryTimer);
+        if (isClosed || isParked || socket !== opened) return;
+        reconnectTimer = setTimeout(() => {
+          open();
+          refetch();
+        }, RECONNECT_DELAY_MILLISECONDS);
+      });
+    };
+
+    const catchUp = () => {
+      refetch();
+      const isSocketClosed = socket === null || socket.readyState === WebSocket.CLOSED;
+      if (isSocketClosed) open();
+    };
+
+    const onVisibilityChange = () => {
+      if (isParked || !isPageShown(document.visibilityState)) return;
+      catchUp();
+    };
+
+    const onPageHide = () => {
+      isParked = true;
+      clearTimeout(reconnectTimer);
+      socket?.close();
+    };
+
+    const onPageShow = () => {
+      if (!isParked) return;
+      isParked = false;
+      catchUp();
+    };
+
+    let heardView = queryClient.getQueryData<GameCache>(key)?.view;
+    const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+      const view = queryClient.getQueryData<GameCache>(key)?.view;
+      playTableSounds(listTableSounds(heardView, view));
+      heardView = view;
+      scheduleWake();
+    });
+
+    open();
+    scheduleWake();
+    document.addEventListener(VISIBILITY_EVENT, onVisibilityChange);
+    window.addEventListener(PAGE_HIDE_EVENT, onPageHide);
+    window.addEventListener(PAGE_SHOW_EVENT, onPageShow);
+
+    return () => {
+      isClosed = true;
+      unsubscribe();
+      document.removeEventListener(VISIBILITY_EVENT, onVisibilityChange);
+      window.removeEventListener(PAGE_HIDE_EVENT, onPageHide);
+      window.removeEventListener(PAGE_SHOW_EVENT, onPageShow);
+      clearTimeout(reconnectTimer);
+      clearTimeout(wakeTimer);
+      clearTimeout(catchUpTimer);
+      socket?.close();
+    };
+  }, [socketUrl, code, token, queryClient]);
+}

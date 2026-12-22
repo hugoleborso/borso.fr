@@ -1,0 +1,115 @@
+{
+  "title": "History",
+  "back": "Back",
+  "loading": "Loading…",
+  "failed": "Your games could not be loaded.",
+  "retry": "Try again",
+  "empty": "No games yet. Your next game will show up here.",
+  "more": "Show more games",
+  "filter": {
+    "label": "Filter by mode, now: {{mode}}",
+    "all": "All modes",
+    "classic": "Classic",
+    "rush": "Rush"
+  },
+  "tabs": {
+    "label": "Which games to show",
+    "all": "All",
+    "groups": "Groups",
+    "solo": "Solo"
+  },
+  "mode": {
+    "classic": "Classic",
+    "rush": "Rush"
+  },
+  "status": {
+    "lobby": "Waiting for players",
+    "live": "In progress"
+  },
+  "moment": {
+    "today": "Today · {{hours}}:{{minutes}}",
+    "yesterday": "Yesterday · {{hours}}:{{minutes}}"
+  },
+  "row": {
+    "openToday": "Open today’s game, {{hours}}:{{minutes}}",
+    "openYesterday": "Open yesterday’s game, {{hours}}:{{minutes}}",
+    "openEarlier": "Open the game of {{date}}",
+    "label": "{{name}}, with {{players}}, {{state}}",
+    "mode": {
+      "classic": "classic",
+      "rush": "rush"
+    },
+    "state": {
+      "lobby": "{{mode}} game waiting for players",
+      "live": "{{mode}} game in progress",
+      "won_one": "{{mode}} game finished, you won with {{count}} point",
+      "won_other": "{{mode}} game finished, you won with {{count}} points",
+      "lost": "{{mode}} game finished, won by {{winner}}",
+      "noWinner": "{{mode}} game finished, no winner"
+    }
+  },
+  "summary": {
+    "title": "Summary",
+    "share": "Share",
+    "shareTitle": "A game of Archipel",
+    "shared": "Link shared",
+    "copied": "Link copied",
+    "shareFailed": "The link could not be copied",
+    "makeGroup": "Make a group with this table",
+    "noWinner": "No winner",
+    "winner_one": "{{name}} · {{count}} point",
+    "winner_other": "{{name}} · {{count}} points",
+    "keyMoments": "Key moments",
+    "turn": "T {{turn}}",
+    "moment": {
+      "longest-road": "takes the longest road",
+      "largest-army": "takes the largest army",
+      "victory": "wins the game"
+    },
+    "statistics": "Stats",
+    "replay": "Replay",
+    "openGroup": "See the group of this table"
+  },
+  "stats": {
+    "title": "Statistics",
+    "failed": "The statistics of this game could not be loaded.",
+    "tabs": "Which statistics to show",
+    "tab": {
+      "dice": "Dice",
+      "cards": "Resources",
+      "time": "Time"
+    },
+    "rolls_one": "{{count}} roll",
+    "rolls_other": "{{count}} rolls",
+    "expected": "expected",
+    "histogram": "How often each total came up",
+    "bar_one": "{{sum}}: came up {{count}} time",
+    "bar_other": "{{sum}}: came up {{count}} times",
+    "received": "Resources received",
+    "resource": {
+      "wood": "Wood",
+      "brick": "Brick",
+      "wheat": "Wheat",
+      "wool": "Wool",
+      "ore": "Ore"
+    },
+    "exchanges": "Cards lost and trades",
+    "lostToBlocker": "stolen by the robber",
+    "lostToDiscard": "discarded",
+    "tradesWithPlayers": "trades between players",
+    "tradesWithBank": "trades with the bank",
+    "awards": "Awards",
+    "award": {
+      "longest-road": "Longest road",
+      "largest-army": "Largest army",
+      "none": "Nobody",
+      "size_one": "{{count}}",
+      "size_other": "{{count}}"
+    },
+    "turns_one": "{{count}} turn",
+    "turns_other": "{{count}} turns",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "pointsOverTime": "Each player's points over the turns"
+  }
+}

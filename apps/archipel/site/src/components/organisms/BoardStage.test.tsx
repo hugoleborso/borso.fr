@@ -1,0 +1,208 @@
+import '@site/i18n/i18n.setup';
+import { makeFixtureView } from '@site/lib/game-cache.test-utils';
+import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import i18next from 'i18next';
+import { act, type ComponentProps, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BoardStage } from './BoardStage';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): void {
+  act(() => {
+    stage.root?.render(node);
+  });
+}
+
+function findLabelled(label: string): HTMLElement | null {
+  return (
+    [...document.querySelectorAll<HTMLElement>('[aria-label]')].find(
+      (element) => element.getAttribute('aria-label') === label,
+    ) ?? null
+  );
+}
+
+function getButton(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].findLast(
+    (button) => button.getAttribute('aria-label') === label || button.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no button "${label}"`);
+  return found;
+}
+
+function findBoard(): Element | null {
+  return document.querySelector('svg[role=group]');
+}
+
+function press(label: string): void {
+  act(() => {
+    getButton(label).click();
+  });
+}
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+});
+
+const translate = i18next.getFixedT(null, 'game');
+
+function measureLaidOutBoard(): DOMRect {
+  return DOMRect.fromRect({ x: 0, y: 0, width: 375, height: 400 });
+}
+
+beforeAll(() => {
+  Element.prototype.getBoundingClientRect = measureLaidOutBoard;
+});
+
+function stageProps(
+  change: Partial<ComponentProps<typeof BoardStage>>,
+): ComponentProps<typeof BoardStage> {
+  return {
+    view: makeFixtureView(),
+    seatColours: ['red', 'blue', 'orange', 'white'],
+    shownTypes: null,
+    lastRoll: null,
+    eventDie: null,
+    isPaused: false,
+    blockerMover: null,
+    corner: { kind: 'roll', action: { type: 'roll' } },
+    clock: null,
+    isSpectating: false,
+    spectatorCount: 0,
+    refusal: null,
+    plans: [],
+    awaited: null,
+    reaction: null,
+    onAction: vi.fn(),
+    onCorner: vi.fn(),
+    onOpenMenu: vi.fn(),
+    ...change,
+  };
+}
+
+// @FollowsBlueprint test-component-render
+describe('BoardStage', () => {
+  it('plays the corner action and opens the menu', () => {
+    const props = stageProps({});
+    mount(<BoardStage {...props} />);
+    press(translate('corner.roll'));
+    press(translate('menu.open'));
+    expect(props.onCorner).toHaveBeenCalledOnce();
+    expect(props.onOpenMenu).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the corner inert while waiting on someone else', () => {
+    mount(<BoardStage {...stageProps({ corner: { kind: 'wait' } })} />);
+    expect(getButton(translate('corner.wait')).disabled).toBe(true);
+  });
+
+  it('shows the last dice, a refusal and a reaction', () => {
+    mount(
+      <BoardStage
+        {...stageProps({
+          lastRoll: [2, 5],
+          refusal: { id: 1, refusal: 'not-your-turn', label: 'refused', spot: null },
+          reaction: { id: 1, reaction: 'cheer', paint: paintPlayerColour('blue') },
+        })}
+      />,
+    );
+    expect(findLabelled(translate('dice.last', { total: 7 }))).not.toBeNull();
+    expect(findLabelled('refused')).not.toBeNull();
+    expect(document.querySelectorAll('[role=status]')).toHaveLength(2);
+  });
+
+  it('draws a refused build on its corner or edge, and keeps the refusal read aloud', () => {
+    const [vertex] = stageProps({}).view.board.vertices;
+    const [edge] = stageProps({}).view.board.edges;
+    if (vertex === undefined || edge === undefined) throw new Error('no spot');
+    for (const spot of [
+      { kind: 'vertex', vertex: vertex.id },
+      { kind: 'edge', edge: edge.id },
+    ] as const) {
+      mount(
+        <BoardStage
+          {...stageProps({ refusal: { id: 2, refusal: 'spot-taken', label: 'taken', spot } })}
+        />,
+      );
+      expect(document.querySelector('[data-refused-spot=spot-taken]')).not.toBeNull();
+      expect(findLabelled('taken')?.className).toContain('sr-only');
+    }
+    mount(
+      <BoardStage
+        {...stageProps({
+          refusal: { id: 3, refusal: 'spot-taken', label: 'taken', spot: null },
+        })}
+      />,
+    );
+    expect(document.querySelector('[data-refused-spot]')).toBeNull();
+    expect(findLabelled('taken')?.className).not.toContain('sr-only');
+  });
+
+  it('keeps the board, its zoom and its place through two refusals', () => {
+    const refuse = (id: number) =>
+      stageProps({ refusal: { id, refusal: 'spot-taken', label: 'taken', spot: null } });
+    mount(<BoardStage {...stageProps({})} />);
+    const board = findBoard();
+    expect(board).not.toBeNull();
+    mount(<BoardStage {...refuse(1)} />);
+    expect(findBoard()).toBe(board);
+    const first = board?.closest('[class*=animate-shake]')?.className;
+    mount(<BoardStage {...refuse(2)} />);
+    expect(findBoard()).toBe(board);
+    expect(board?.closest('[class*=animate-shake]')?.className).not.toBe(first);
+  });
+
+  it('shows the event die beside the dice, the rush pause and the vote tally', () => {
+    mount(
+      <BoardStage
+        {...stageProps({
+          lastRoll: [3, 4],
+          eventDie: 'barbarians',
+          isPaused: true,
+          corner: { kind: 'voted', tally: { votes: 1, voters: 3 } },
+        })}
+      />,
+    );
+    expect(findLabelled(translate('dice.event.barbarians'))).not.toBeNull();
+    expect(findLabelled(translate('pause'))).not.toBeNull();
+    expect(document.querySelector('[data-testid=corner-tally]')?.textContent).toBe('1/3');
+    expect(document.querySelector('[data-testid=blocker-mover]')).toBeNull();
+  });
+
+  it('shows the colour of the seat that moves the blocker in the pause chip', () => {
+    mount(
+      <BoardStage {...stageProps({ isPaused: true, blockerMover: paintPlayerColour('blue') })} />,
+    );
+    const mover = document.querySelector('[data-pause] [data-testid=blocker-mover] span');
+    expect(mover?.getAttribute('style')).toContain('background-color');
+  });
+
+  it('counts the spectators for the players, and only when someone watches', () => {
+    mount(<BoardStage {...stageProps({ spectatorCount: 3 })} />);
+    expect(findLabelled(translate('spectators', { count: 3 }))?.textContent).toBe('3');
+  });
+
+  it('replaces the corner with a spectator badge', () => {
+    mount(<BoardStage {...stageProps({ isSpectating: true, spectatorCount: 2 })} />);
+    expect(findLabelled(translate('spectating'))?.textContent).toBe('2');
+    expect(findLabelled(translate('spectators', { count: 2 }))).toBeNull();
+    expect(findLabelled(translate('corner.roll'))).toBeNull();
+  });
+});

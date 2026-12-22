@@ -36,6 +36,7 @@
 # by listing the directories under `apps/`, which is what pnpm-workspace.yaml
 # declares as `apps/*` — no install needed to know the slugs.
 
+archipel: 'apps/archipel/**'
 banana-rush: 'apps/banana-rush/**'
 borso-fr: 'apps/borso-fr/**'
 borsouvertures: 'apps/borsouvertures/**'

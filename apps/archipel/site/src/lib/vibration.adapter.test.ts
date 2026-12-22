@@ -1,0 +1,26 @@
+import { describe, expect, it, vi } from 'vitest';
+import { pulseForTurn, TURN_PULSE_MILLISECONDS } from './vibration.adapter';
+
+// @FollowsBlueprint test-node-adapter
+describe('pulseForTurn', () => {
+  it('pulses the phone once when vibrations are on', () => {
+    const vibrate = vi.fn(() => true);
+    pulseForTurn({ vibrate });
+    expect(vibrate).toHaveBeenCalledWith(TURN_PULSE_MILLISECONDS);
+  });
+
+  it('stays still when the player turned vibrations off', () => {
+    const vibrate = vi.fn(() => true);
+    pulseForTurn({ vibrate }, false);
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('does nothing on a browser without a vibration motor', () => {
+    expect(() => {
+      pulseForTurn({});
+    }).not.toThrow();
+    expect(() => {
+      pulseForTurn();
+    }).not.toThrow();
+  });
+});

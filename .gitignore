@@ -89,3 +89,8 @@ docs/features/*/*/validation/.pending-upload/
 # Derived by scripts/hooks/checks/lint-write.core.ts
 /.oxlintrc.write.json
 /.oxlintrc.write.*
+
+# Rendered masters of the Archipel pieces, rebuilt by apps/archipel/art/figures/render.py.
+apps/archipel/art/figures/masters/
+apps/archipel/art/figures/.venv/
+__pycache__/

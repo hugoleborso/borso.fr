@@ -1,0 +1,67 @@
+import type { SeatIndex } from '@domain/game-settings.types';
+import { DismissLayer } from '@site/components/atoms/DismissLayer';
+import { OpponentPanel } from '@site/components/molecules/OpponentPanel';
+import { SeatDetail } from '@site/components/molecules/SeatDetail';
+import { type PanelState, selectPanelsPerRow } from '@site/lib/game-screen.core';
+import { listHeldAwards } from '@site/lib/held-awards.core';
+import { useSpokenAwards } from '@site/lib/spoken-names.hook';
+import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
+
+interface OpponentStripProps {
+  readonly panels: readonly PanelState[];
+  readonly nameOf: (seat: SeatIndex) => string;
+  readonly openSeat: SeatIndex | null;
+  readonly onToggle: (seat: SeatIndex) => void;
+  readonly isSpectating: boolean;
+}
+
+// @FollowsBlueprint organism-presentational
+export function OpponentStrip({
+  panels,
+  nameOf,
+  openSeat,
+  onToggle,
+  isSpectating,
+}: OpponentStripProps) {
+  const { t } = useTranslation('game');
+  const withAwards = useSpokenAwards();
+  const perRow = selectPanelsPerRow(panels.length, isSpectating);
+  const opened = panels.find((panel) => panel.seat === openSeat) ?? null;
+  return (
+    <div className={clsx('relative shrink-0', { 'z-30': opened !== null })}>
+      {opened === null ? null : (
+        <DismissLayer tone="light" reach="screen" onDismiss={() => onToggle(opened.seat)} />
+      )}
+      <div
+        className="relative z-10 grid gap-1"
+        style={{
+          gridTemplateColumns: `repeat(${Math.min(perRow, panels.length)}, minmax(0, 1fr))`,
+        }}
+      >
+        {panels.map((panel) => (
+          <OpponentPanel
+            key={panel.seat}
+            panel={panel}
+            name={nameOf(panel.seat)}
+            label={withAwards(
+              t('panel.label', {
+                name: nameOf(panel.seat),
+                points: t('panel.points', { count: panel.points }),
+                cards: t('panel.cards', { count: panel.handCount }),
+              }),
+              listHeldAwards(panel),
+            )}
+            isOpen={panel.seat === openSeat}
+            onPress={() => onToggle(panel.seat)}
+          />
+        ))}
+      </div>
+      {opened === null ? null : (
+        <div className="animate-pop absolute inset-x-0 top-full z-30 mt-1">
+          <SeatDetail panel={opened} name={nameOf(opened.seat)} />
+        </div>
+      )}
+    </div>
+  );
+}

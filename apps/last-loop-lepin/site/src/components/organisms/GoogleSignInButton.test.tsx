@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../../i18n/i18n';
-import type { GoogleIdentityConfiguration } from '../../lib/google-identity.adapter';
+import type { GoogleIdentityConfiguration } from '@borso/shared/account-handling/google-identity';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 function installGoogleIdentity() {

@@ -219,4 +219,18 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
       false,
     ]);
   });
+
+  it('mutates a new workspace once over every shard, never again through its new glob', () => {
+    const repository = createRepository();
+    repository.writeFiles({
+      'apps/fresh/stryker.config.js': "export default { mutate: ['domain/**/*.core.ts'] };\n",
+      'apps/fresh/domain/first.core.ts': 'export const first = 11;\n',
+      'apps/fresh/domain/second.core.ts': 'export const second = 2;\n',
+    });
+    const callsByShard = ['1/2', '2/2'].map((shard) => repository.mutateChanged(0, shard).calls);
+    expect(callsByShard.map((calls) => calls.map((call) => call.split('--mutate ')[1]))).toEqual([
+      ['domain/first.core.ts'],
+      ['domain/second.core.ts'],
+    ]);
+  });
 });

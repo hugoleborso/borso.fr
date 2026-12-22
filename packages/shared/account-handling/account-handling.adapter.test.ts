@@ -7,6 +7,7 @@ import { pgTable, text } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type AccountHandlingOptions,
+  buildAnonymousPlugin,
   buildPasskeyPlugin,
   buildUsernamePlugin,
   createAccountHandling,
@@ -143,5 +144,14 @@ describe('the plugin builders', () => {
     expect(usernamePlugin.id).toBe('username');
     expect(passkeyPlugin.id).toBe('passkey');
     expect(passkeyPlugin.options?.rpID).toBe('pragma.example');
+  });
+
+  it('builds the anonymous plugin with the placeholder domain the app names', () => {
+    const anonymousPlugin = buildAnonymousPlugin({
+      placeholderEmailDomain: 'guest.archipel.invalid',
+      onLink: async () => await Promise.resolve(),
+    });
+    expect(anonymousPlugin.id).toBe('anonymous');
+    expect(anonymousPlugin.options?.emailDomainName).toBe('guest.archipel.invalid');
   });
 });

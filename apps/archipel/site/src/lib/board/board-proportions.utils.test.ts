@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { MARK } from './board-proportions.utils';
+
+function listNumbers(value: unknown): number[] {
+  if (typeof value === 'number') return [value];
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.values(value).flatMap(listNumbers);
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('MARK', () => {
+  it('holds only finite proportions', () => {
+    const proportions = listNumbers(MARK);
+    expect(proportions.length).toBeGreaterThan(0);
+    expect(proportions.every(Number.isFinite)).toBe(true);
+  });
+
+  it('gives a larger piece a larger disc, and the chosen spot a stronger mark than a possible one', () => {
+    const { radius } = MARK.disc;
+    expect(radius.city).toBeGreaterThan(radius.settlement);
+    expect(radius['walled-city']).toBeGreaterThan(radius.city);
+    expect(MARK.brassTile.chosenBrass).toBeGreaterThan(MARK.brassTile.brass);
+    expect(MARK.lampEdge.chosen.halo).toBeGreaterThan(MARK.lampEdge.occupied.halo);
+    expect(MARK.lampEdge.occupied.halo).toBeGreaterThan(MARK.lampEdge.open.halo);
+  });
+
+  it('keeps every tile layer inside the sand halo', () => {
+    expect(MARK.tile.side).toBeLessThan(MARK.sand.radius);
+    expect(MARK.tile.face).toBeLessThan(MARK.tile.side);
+    expect(MARK.tile.innerLine).toBeLessThan(MARK.tile.face);
+  });
+});

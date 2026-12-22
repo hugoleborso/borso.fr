@@ -1,0 +1,59 @@
+import type { LucideIcon } from 'lucide-react';
+import { type ReactNode, useId } from 'react';
+
+interface AccountFieldProps {
+  readonly label: string;
+  readonly name: string;
+  readonly icon: LucideIcon;
+  readonly type?: 'email' | 'text' | 'password';
+  readonly autoComplete: string;
+  readonly defaultValue?: string;
+  readonly minLength?: number;
+  readonly hint?: string;
+  readonly trailing?: ReactNode;
+}
+
+// @FollowsBlueprint atom-plain
+export function AccountField({
+  label,
+  name,
+  icon: Icon,
+  type = 'text',
+  autoComplete,
+  defaultValue,
+  minLength,
+  hint,
+  trailing,
+}: AccountFieldProps) {
+  const inputId = useId();
+  const hintId = useId();
+  const hasHint = hint !== undefined;
+
+  return (
+    <div className="flex flex-col gap-1 text-left">
+      <label htmlFor={inputId} className="text-ink-soft text-label">
+        {label}
+      </label>
+      <span className="rounded-panel border-parchment-edge bg-field focus-within:outline-sea flex h-[50px] items-center gap-2 border-[1.5px] pr-0.5 pl-3 focus-within:outline-2">
+        <Icon aria-hidden="true" className="text-ink size-5 shrink-0" />
+        <input
+          id={inputId}
+          className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none"
+          name={name}
+          type={type}
+          autoComplete={autoComplete}
+          defaultValue={defaultValue}
+          minLength={minLength}
+          required
+          aria-describedby={hasHint ? hintId : undefined}
+        />
+        {trailing}
+      </span>
+      {hasHint ? (
+        <span id={hintId} className="text-ink-soft text-caption">
+          {hint}
+        </span>
+      ) : null}
+    </div>
+  );
+}

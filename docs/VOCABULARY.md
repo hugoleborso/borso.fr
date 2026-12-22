@@ -12,6 +12,7 @@ with. The rules a term holds sit elsewhere: for an application, in the
 
 ## Glossaries
 
+- [archipel](../apps/archipel/VOCABULARY.md)
 - [banana-rush](../apps/banana-rush/VOCABULARY.md)
 - [borso-fr](../apps/borso-fr/VOCABULARY.md)
 - [borsouvertures](../apps/borsouvertures/VOCABULARY.md)

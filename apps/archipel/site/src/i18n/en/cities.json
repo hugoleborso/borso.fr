@@ -1,0 +1,87 @@
+{
+  "progress": {
+    "title": "Progress cards",
+    "play": "Play",
+    "choose-dice": "Chosen dice",
+    "swap-number-tokens": "Number swap",
+    "cheaper-improvement": "Cheaper improvement",
+    "free-city-wall": "Free city wall",
+    "double-wheat": "Double wheat",
+    "cheaper-city": "Cheaper city",
+    "double-ore": "Double ore",
+    "free-roads": "Two free roads",
+    "free-promotions": "Free promotions",
+    "science-victory-point": "Science victory point",
+    "forced-exchange": "Forced exchange",
+    "take-from-leader": "Take from the leader",
+    "place-merchant": "Merchant",
+    "cheap-trades": "Cheap trades",
+    "resource-levy": "Resource levy",
+    "commodity-levy": "Commodity levy",
+    "blocker-sweep": "Robber sweep",
+    "desert-defender": "Deserter",
+    "remove-road": "Road removal",
+    "displace-defender": "Knight displacement",
+    "sabotage": "Sabotage",
+    "spy": "Spy",
+    "activate-all-defenders": "Arm every knight",
+    "collect-gifts": "Gifts",
+    "politics-victory-point": "Politics victory point",
+    "die": "Die {{index}} shows {{value}}",
+    "help": {
+      "choose-dice": "You choose the two dice of the next roll, but not the event die.",
+      "swap-number-tokens": "Swaps the numbers of two tiles, except 2, 6, 8 and 12.",
+      "cheaper-improvement": "Improves your cities by one level on one track, for 1 commodity less.",
+      "free-city-wall": "Builds a free wall around one of your cities.",
+      "double-wheat": "Gives you 2 wheat cards from the bank.",
+      "cheaper-city": "Turns one of your settlements into a city for 1 wheat card and 2 ore cards.",
+      "double-ore": "Gives you 2 ore cards from the bank.",
+      "free-roads": "Gives you up to 2 free roads to build this turn.",
+      "free-promotions": "Promotes up to 2 of your knights for free, by one level each.",
+      "science-victory-point": "Is worth 1 point as soon as you draw it and is never played.",
+      "forced-exchange": "Trades up to one resource per player, most plentiful first, for one commodity each.",
+      "take-from-leader": "You look at the hand of a player with more points than you and take 2 cards.",
+      "place-merchant": "Puts the merchant near you, for 1 point and the resource of its tile at 2 for 1.",
+      "cheap-trades": "The resource or commodity of your choice trades at 2 for 1 this turn.",
+      "resource-levy": "Each other player gives you one card of the resource you choose, if they have any.",
+      "commodity-levy": "Each other player gives you one card of the commodity you choose, if they have any.",
+      "blocker-sweep": "Moves the Robber to another tile without stealing a card.",
+      "desert-defender": "A player you choose removes a knight, and you place one of the same level if you can.",
+      "remove-road": "Removes a road at the end of a player’s chain, or moves one of yours for free.",
+      "displace-defender": "Chases an opponent’s knight off your network, and its player moves it if they can.",
+      "sabotage": "Players with at least as many points as you discard half of their hand.",
+      "spy": "You look at a player’s progress cards and take one.",
+      "activate-all-defenders": "Arms all your knights for free.",
+      "collect-gifts": "Each player with more points than you gives you 2 cards of their choice.",
+      "politics-victory-point": "Is worth 1 point as soon as you draw it and is never played."
+    }
+  },
+  "barbarians": {
+    "label": "Barbarians at {{position}} of {{length}}, strength {{strength}} against defense {{defense}}"
+  },
+  "improvement": {
+    "label": "City improvements",
+    "track": "{{track}}, level {{level}} of {{top}}"
+  },
+  "track": {
+    "science": "Science",
+    "trade": "Trade",
+    "politics": "Politics"
+  },
+  "aqueduct": {
+    "title": "Aqueduct, pick a resource"
+  },
+  "decision": {
+    "give-commodity": "Give a commodity",
+    "choose-progress-reward": "Pick a progress deck",
+    "take-progress-card": "Take a progress card",
+    "discard-progress-card": "Put back a progress card",
+    "give-cards": "Give cards",
+    "take-cards": "Take cards"
+  },
+  "commodity": {
+    "paper": "Paper",
+    "cloth": "Cloth",
+    "coin": "Coin"
+  }
+}

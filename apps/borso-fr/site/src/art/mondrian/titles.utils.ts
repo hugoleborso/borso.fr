@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../../i18n/i18n.utils';
-import { type ColoredRect, mulberry32 } from './painting.utils';
+import { mulberry32 } from '@borso/shared/random/seeded-generator';
+import type { ColoredRect } from './painting.utils';
 import type { Palette } from './palettes.utils';
 
 export type TitleTranslator = (
