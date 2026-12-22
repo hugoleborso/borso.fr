@@ -871,11 +871,12 @@ Lives in: `site/src/lib/`
 ## Port coin
 
 How the board draws a port: a round ship coin at sea beside its two
-corners, with a wake to each corner and a tag giving its rate.
+corners, with a wake to each corner and its rate on a plate that always
+touches the coin. Coin and rate are one object, placed and moved whole.
 
 Lives in: `site/src/lib/board/`
 
-- Code: `placePortCoin`, `PortCoin`
+- Code: `standPorts`, `PortCoin`
 
 ## Seat paint
 

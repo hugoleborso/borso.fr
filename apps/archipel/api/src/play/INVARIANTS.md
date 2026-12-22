@@ -29,6 +29,13 @@ Held by: `api/src/realtime/socket.service.test.ts` › lets an Amateur play an a
   delay runs out.
 Held by: `site/src/lib/live-game.hook.test.tsx` › wakes the server when the grace delay of an absent seat runs out, with no new view pushed
 
+- A bot that settles one step for a seat whose delay ran out gives the seat back, and the
+  seat has the whole delay of its next step.
+Held by: `due-work.core.test.ts` › gives a seat that owes the discard and the blocker of a seven a whole delay for each
+
+- A classic turn whose timer ran out stays the bot's to its end, whatever the other seats owe.
+Held by: `due-work.core.test.ts` › leaves a timed out classic turn to the bot to its end, even while others owe a discard
+
 - A taken-over seat is given back on the resume route or by its next action, before the action.
 Held by: `play.controller.test.ts` › gives a taken-over seat back on the resume route or on its next action
 

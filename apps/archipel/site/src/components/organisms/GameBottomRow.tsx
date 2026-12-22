@@ -8,7 +8,6 @@ import { IconButton } from '@site/components/molecules/IconButton';
 import { OfferAnswerButton } from '@site/components/molecules/OfferAnswerButton';
 import { selectBuildLabelKey } from '@site/lib/game-labels.core';
 import type { BuildChoice, BuildTileState } from '@site/lib/build-choices.core';
-import { isPlanChoice } from '@site/lib/planned-builds.core';
 import {
   type BottomMode,
   type OfferAnswerState,
@@ -27,7 +26,7 @@ interface GameBottomRowProps {
   readonly answers: readonly OfferAnswerState[];
   readonly buildTiles: readonly BuildTileState[];
   readonly chosenBuild: BuildChoice | null;
-  readonly isPlanning: boolean;
+  readonly canPlan: (choice: BuildChoice) => boolean;
   readonly setupStep: number;
   readonly ownPoints: number;
   readonly ownCards: number;
@@ -219,7 +218,7 @@ export function GameBottomRow(props: GameBottomRowProps) {
         )}
       </button>
       {props.buildTiles.map((tile) => {
-        const canPlan = props.isPlanning && isPlanChoice(tile.choice);
+        const canPlan = props.canPlan(tile.choice);
         const name = t(selectBuildLabelKey(tile.choice));
         return (
           <BuildTile

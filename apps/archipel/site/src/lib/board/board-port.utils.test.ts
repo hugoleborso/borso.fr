@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPortPaint } from './board-port.utils';
+import { readPortPaint, selectPortResourceKey } from './board-port.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('readPortPaint', () => {
@@ -17,5 +17,12 @@ describe('readPortPaint', () => {
       coin: 'var(--color-card-stock)',
       glyph: null,
     });
+  });
+});
+
+describe('selectPortResourceKey', () => {
+  it('names the resource of a port, and nothing for a generic one', () => {
+    expect(selectPortResourceKey({ kind: 'resource', resource: 'ore' })).toBe('resource.ore');
+    expect(selectPortResourceKey({ kind: 'generic' })).toBeNull();
   });
 });

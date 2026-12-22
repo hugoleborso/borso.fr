@@ -4,6 +4,7 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import { buildFixtureView } from '@site/components/organisms/board-fixtures.core';
 import { describe, expect, it } from 'vitest';
 import {
+  canPlanBuild,
   isPlanChoice,
   isPlanningTime,
   listPlanActions,
@@ -333,6 +334,42 @@ describe('selectPlanChoice', () => {
     expect(selectPlanChoice(OFF_TURN, 'development-card')).toBeNull();
     expect(selectPlanChoice(OFF_TURN, null)).toBeNull();
     expect(selectPlanChoice(viewAs(ACTIVE), 'road')).toBeNull();
+  });
+});
+
+describe('canPlanBuild', () => {
+  const FRESH = viewAs(WAITING, { roads: [] });
+  const UPGRADED = viewAs(WAITING, {
+    buildings: OFF_TURN.buildings.map((building) => ({ ...building, kind: 'city' })),
+  });
+
+  it('plans each build the board has a spot for, during another turn only', () => {
+    expect(canPlanBuild(OFF_TURN, [], 'road')).toBe(true);
+    expect(canPlanBuild(OFF_TURN, [], 'settlement')).toBe(true);
+    expect(canPlanBuild(OFF_TURN, [], 'city')).toBe(true);
+    expect(canPlanBuild(OFF_TURN, [], 'development-card')).toBe(false);
+    expect(canPlanBuild(viewAs(ACTIVE), [], 'road')).toBe(false);
+  });
+
+  it('plans no settlement with no free corner in reach, and no city with no settlement left', () => {
+    expect(canPlanBuild(FRESH, [], 'settlement')).toBe(false);
+    expect(canPlanBuild(FRESH, [], 'road')).toBe(true);
+    expect(canPlanBuild(UPGRADED, [], 'city')).toBe(false);
+  });
+
+  it('plans no road once the network of the seat has no free edge left', () => {
+    const walledIn = viewAs(WAITING, {
+      roads: OFF_TURN.board.edges.map((edge) => ({ edge: edge.id, seat: ACTIVE })),
+    });
+    expect(canPlanBuild(walledIn, [], 'road')).toBe(false);
+  });
+
+  it('opens a settlement once planned roads reach a free corner', () => {
+    const plans: PlannedBuild[] = OFF_TURN.board.edges.map((edge) => ({
+      kind: 'road',
+      edge: edge.id,
+    }));
+    expect(canPlanBuild(FRESH, plans, 'settlement')).toBe(true);
   });
 });
 

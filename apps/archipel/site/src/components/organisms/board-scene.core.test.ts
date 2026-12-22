@@ -5,7 +5,6 @@ import type { BoardAddress } from '@site/lib/board/board-targets.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { buildFixtureView } from './board-fixtures.core';
-import { boxBuilding, boxRoad, boxShip } from '@site/lib/board/figure-box.utils';
 import { composeBoardScene } from './board-scene.core';
 
 function isPlanned(figure: { readonly isPlanned: boolean }): boolean {
@@ -107,23 +106,6 @@ describe('composeBoardScene', () => {
     expect(MARK.merchant.shift - reach).toBeGreaterThanOrEqual(MARK.token.radius - 0.01);
     expect(compose(view).merchant).toBeNull();
     expect(compose(buildFixtureView('base', 'midgame')).merchant).toBeNull();
-  });
-
-  it('gives every ship, road and building to the layout, so no port tag hides under one', () => {
-    const view = buildFixtureView('large-sea', 'midgame');
-    const { edges, vertices, figureBoxes } = compose(view).layout;
-    const ends = (id: number) => {
-      const edge = edges.get(id);
-      if (edge === undefined) throw new Error('no edge');
-      return edge;
-    };
-    const expected = [
-      ...(view.sea?.ships ?? []).map((ship) => boxShip(ends(ship.edge))),
-      ...view.roads.map((road) => boxRoad(ends(road.edge))),
-      ...view.buildings.map(({ vertex }) => boxBuilding(vertices.get(vertex) ?? { x: 0, y: 0 })),
-    ];
-    expect(figureBoxes).toHaveLength(expected.length);
-    expect(figureBoxes).toEqual(expect.arrayContaining(expected));
   });
 
   it('shows the destinations of a move, and the figure that moves as chosen', () => {

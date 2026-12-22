@@ -85,21 +85,11 @@ describe('tile glyphs', () => {
 });
 
 describe('ports', () => {
-  it('bends a wake from the coin to a corner on the side it is told', () => {
-    const coin = { x: 0, y: 1 };
-    const corner = { x: 0, y: 0 };
-    const outward = { x: 0, y: 1 };
-    const left = describeWake(coin, corner, outward, { side: 1, radius: 1 });
-    const right = describeWake(coin, corner, outward, { side: -1, radius: 1 });
-    expect(left).toBe('M0 0.94 Q0.1 0.5 0 0');
-    expect(right).toBe('M0 0.94 Q-0.1 0.5 0 0');
-    const slanted = describeWake(
-      { x: 1, y: 3 },
-      { x: 2, y: 5 },
-      { x: 0.6, y: 0.8 },
-      { side: -1, radius: 2 },
-    );
-    expect(slanted).toBe('M1.06 3.12 Q1.34 4.12 2 5');
+  it('draws a wake as a curve that leaves the coin a little and ends on its corner', () => {
+    const wake = { control: { x: 0.1, y: 0.5 }, corner: { x: 0, y: 0 } };
+    expect(describeWake({ x: 0, y: 1 }, wake)).toBe('M0 0.94 Q0.1 0.5 0 0');
+    const slanted = { control: { x: 1.34, y: 4.12 }, corner: { x: 2, y: 5 } };
+    expect(describeWake({ x: 1, y: 3 }, slanted)).toBe('M1.06 3.12 Q1.34 4.12 2 5');
   });
 
   it('paints a resource port in its resource and a generic port in none', () => {

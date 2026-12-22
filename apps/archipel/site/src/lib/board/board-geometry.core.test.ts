@@ -6,7 +6,6 @@ import {
   HEX_RADIUS,
   isSamePoint,
   listCornerTriples,
-  listEvenSteps,
   listHexCorners,
   measureDistance,
   normalise,
@@ -162,12 +161,5 @@ describe('normalise and isSamePoint', () => {
     expect(isSamePoint({ x: 1, y: 1 }, { x: 1 + 1e-9, y: 1 })).toBe(true);
     expect(isSamePoint({ x: 1, y: 1 }, { x: 1.1, y: 1 })).toBe(false);
     expect(isSamePoint({ x: 0, y: 0 }, { x: 1e-6, y: 0 })).toBe(false);
-  });
-});
-
-describe('listEvenSteps', () => {
-  it('spreads the steps evenly from one end to the other, the middle included', () => {
-    expect(listEvenSteps(1)).toEqual([-1, 0, 1]);
-    expect(listEvenSteps(2)).toEqual([-1, -0.5, 0, 0.5, 1]);
   });
 });

@@ -76,12 +76,7 @@ export function placeMerchant(tile: TileLayout): Point {
 export function composeBoardScene(request: SceneRequest): BoardScene {
   const { view, seatColours, movingFrom, choice = null, plans = [], awaited = null } = request;
   const drawsSea = view.settings.expansions.includes('sea');
-  const layout = layOutBoard(view.board, {
-    drawsSea,
-    busyVertices: view.buildings.map((building) => building.vertex),
-    pavedEdges: view.roads.map((road) => road.edge),
-    sailedEdges: view.sea?.ships.map((ship) => ship.edge),
-  });
+  const layout = layOutBoard(view.board, drawsSea);
   const targets = listBoardTargets(view.legalActions, request.shownTypes, movingFrom);
   const figures = placeFigures({
     view,

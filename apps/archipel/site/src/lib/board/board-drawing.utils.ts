@@ -4,6 +4,7 @@ import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { HEX_RADIUS, listHexCorners, type Point } from './board-geometry.core';
 import type { TileLook } from './board-layout.core';
 import { MARK } from './board-proportions.utils';
+import type { Wake } from './board-wake.utils';
 
 export interface GlyphSpot {
   readonly at: Point;
@@ -16,7 +17,6 @@ const HALF_TURN_DEGREES = 180;
 const DEGREES_TO_RADIANS = Math.PI / HALF_TURN_DEGREES;
 const HALF = 2;
 const WAKE_START_SHARE = 0.06;
-const WAKE_BEND_IN_RADII = 0.1;
 
 const REACH = MARK.veil.reach;
 const WHOLE_BOARD = `M${-REACH} ${-REACH}H${REACH}V${REACH}H${-REACH}Z`;
@@ -91,21 +91,10 @@ export function listGlyphSpots(centre: Point, radius: number): GlyphSpot[] {
   }));
 }
 
-export function describeWake(
-  coin: Point,
-  corner: Point,
-  outward: Point,
-  bend: { readonly side: 1 | -1; readonly radius: number },
-): string {
+export function describeWake(coin: Point, { control, corner }: Wake): string {
   const start = {
     x: coin.x + (corner.x - coin.x) * WAKE_START_SHARE,
     y: coin.y + (corner.y - coin.y) * WAKE_START_SHARE,
-  };
-  const reach = bend.radius * WAKE_BEND_IN_RADII;
-  const offset = bend.side === 1 ? reach : -reach;
-  const control = {
-    x: (corner.x + coin.x) / HALF + outward.y * offset,
-    y: (corner.y + coin.y) / HALF - outward.x * offset,
   };
   const format = (point: Point): string => `${roundForSvg(point.x)} ${roundForSvg(point.y)}`;
   return `M${format(start)} Q${format(control)} ${format(corner)}`;

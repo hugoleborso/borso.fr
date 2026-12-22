@@ -2,6 +2,8 @@
   "board": {
     "label": "Plateau de jeu",
     "portRate": "{{rate}}:1",
+    "port": "Port, {{rate}} contre 1",
+    "resourcePort": "Port pour {{resource}}, {{rate}} contre 1",
     "moveTo": "Déplacer ici",
     "target": {
       "place-settlement": "Fonder une colonie ici",

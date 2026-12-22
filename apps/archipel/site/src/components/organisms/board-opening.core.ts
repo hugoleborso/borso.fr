@@ -1,13 +1,13 @@
 import type { Point } from '@site/lib/board/board-geometry.core';
-import type { Bounds, PortLayout } from '@site/lib/board/board-layout.core';
+import type { Bounds, BoardLayout } from '@site/lib/board/board-layout.core';
 import {
   measureSmallestFont,
   measureTagScale,
   measureTokenRadius,
 } from '@site/lib/board/board-legibility.core';
-import { isOverlapping, type TagBox } from '@site/lib/board/figure-box.utils';
-import { steerTagsClear } from '@site/lib/board/port-tag-steering.core';
-import { boxDrawnPieces } from './board-obstacles.core';
+import { isWithin, type Shape, traceBox } from '@site/lib/board/board-shape.utils';
+import { standPorts, type PortLayout } from '@site/lib/board/port-placing.core';
+import { outlinePieces } from './board-obstacles.core';
 import type { BoardScene } from './board-scene.core';
 import { computeFit, type Viewport } from './board-viewport.core';
 
@@ -25,25 +25,26 @@ const SHARES_OF_THE_ROOM = Array.from(
   { length: STEPS_ACROSS_THE_ROOM + 1 },
   (_, step) => step / STEPS_ACROSS_THE_ROOM,
 );
+const NUMBER_WEIGHT = 100;
 const HALF = 2;
 
 // @FollowsBlueprint utils-geometry
-export function measureControlKeepOuts(opened: Bounds, viewport: Viewport): TagBox[] {
+export function measureControlKeepOuts(opened: Bounds, viewport: Viewport): Shape[] {
   const { pixelsPerUnit } = computeFit(opened, viewport);
   const boxAt = (
     pixels: { readonly width: number; readonly height: number },
     corner: { readonly across: 0 | 1; readonly down: 0 | 1 },
-  ): TagBox => {
+  ): Shape => {
     const width = pixels.width / pixelsPerUnit;
     const height = pixels.height / pixelsPerUnit;
-    return {
+    return traceBox({
       centre: {
         x: opened.left + width / HALF + (opened.width - width) * corner.across,
         y: opened.top + height / HALF + (opened.height - height) * corner.down,
       },
       width,
       height,
-    };
+    });
   };
   const { menu, dice, action, spectators } = CONTROL_KEEP_OUT_PIXELS;
   return [
@@ -54,17 +55,12 @@ export function measureControlKeepOuts(opened: Bounds, viewport: Viewport): TagB
   ];
 }
 
-export function countHiddenNumbers(
-  opened: Bounds,
-  numbers: readonly Point[],
-  viewport: Viewport,
-): number {
+export function countHidden(opened: Bounds, centres: readonly Point[], viewport: Viewport): number {
   const { pixelsPerUnit } = computeFit(opened, viewport);
-  const side = measureTokenRadius(measureSmallestFont(pixelsPerUnit)) * HALF;
+  const radius = measureTokenRadius(measureSmallestFont(pixelsPerUnit));
   const controls = measureControlKeepOuts(opened, viewport);
-  return numbers.filter((centre) =>
-    controls.some((control) => isOverlapping({ centre, width: side, height: side }, control)),
-  ).length;
+  return centres.filter((centre) => controls.some((control) => isWithin(centre, radius, control)))
+    .length;
 }
 
 function listOpenings(bounds: Bounds, viewport: Viewport): Bounds[] {
@@ -87,14 +83,18 @@ function listOpenings(bounds: Bounds, viewport: Viewport): Bounds[] {
 }
 
 export function frameOpening(
-  bounds: Bounds,
-  numbers: readonly Point[],
+  { bounds, landCentres, ports }: Pick<BoardLayout, 'bounds' | 'landCentres' | 'ports'>,
   viewport: Viewport,
 ): Bounds {
+  const seaCentres = ports.map((port) => port.sea);
   let best = { opened: bounds, hidden: Infinity };
   for (const opened of listOpenings(bounds, viewport)) {
-    const hidden = countHiddenNumbers(opened, numbers, viewport);
+    const hidden =
+      countHidden(opened, landCentres, viewport) * NUMBER_WEIGHT +
+      countHidden(opened, seaCentres, viewport);
     if (hidden < best.hidden) best = { opened, hidden };
+    // Stryker disable next-line ConditionalExpression: equivalent mutant, no later opening can hide less than nothing.
+    if (hidden === 0) break;
   }
   return best.opened;
 }
@@ -106,22 +106,23 @@ export interface OpenedBoard {
 }
 
 export function openBoard(
-  scene: Pick<BoardScene, 'layout' | 'figures' | 'merchant'>,
+  scene: Pick<BoardScene, 'layout' | 'drawsSea' | 'figures' | 'merchant'>,
   viewport: Viewport | null,
 ): OpenedBoard {
   const { layout } = scene;
-  if (viewport === null || viewport.width * viewport.height === 0)
-    return { opened: layout.bounds, smallestFont: 0, ports: layout.ports };
-  const opened = frameOpening(layout.bounds, layout.landCentres, viewport);
-  const smallestFont = measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit);
-  const { ports } = steerTagsClear(
-    { ...layout, figureBoxes: boxDrawnPieces(scene) },
-    measureControlKeepOuts(opened, viewport),
-    {
-      frame: opened,
-      tagScale: measureTagScale(smallestFont),
-      tokenRadius: measureTokenRadius(smallestFont),
-    },
-  );
+  const isMeasured = viewport !== null && viewport.width * viewport.height > 0;
+  const opened = isMeasured ? frameOpening(layout, viewport) : layout.bounds;
+  const smallestFont = isMeasured
+    ? measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit)
+    : 0;
+  const ports = standPorts(layout.ports, {
+    frame: opened,
+    tagScale: measureTagScale(smallestFont),
+    tokenRadius: measureTokenRadius(smallestFont),
+    keepsToItsTile: scene.drawsSea,
+    landCentres: layout.landCentres,
+    pieces: outlinePieces(scene),
+    controls: isMeasured ? measureControlKeepOuts(opened, viewport) : [],
+  });
   return { opened, smallestFont, ports };
 }

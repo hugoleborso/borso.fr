@@ -2,6 +2,8 @@
   "board": {
     "label": "Game board",
     "portRate": "{{rate}}:1",
+    "port": "Port, {{rate}} for 1",
+    "resourcePort": "Port for {{resource}}, {{rate}} for 1",
     "moveTo": "Move here",
     "target": {
       "place-settlement": "Build a settlement here",

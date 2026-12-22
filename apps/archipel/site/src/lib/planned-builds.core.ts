@@ -143,6 +143,15 @@ export function selectPlanChoice(view: SeatView, chosen: BuildChoice | null): Pl
   return isPlanningTime(view) ? chosen : null;
 }
 
+export function canPlanBuild(
+  view: SeatView,
+  plans: readonly PlannedBuild[],
+  build: BuildChoice,
+): boolean {
+  const choice = selectPlanChoice(view, build);
+  return choice !== null && listPlanActions(view, plans, choice).length > 0;
+}
+
 export function showPlanTargets(
   view: SeatView,
   shown: SeatView,

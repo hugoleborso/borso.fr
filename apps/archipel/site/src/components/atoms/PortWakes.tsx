@@ -1,23 +1,17 @@
 import { describeWake } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
-import type { PortLayout } from '@site/lib/board/board-layout.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
+import { bendWakes } from '@site/lib/board/board-wake.utils';
+import type { PortLayout } from '@site/lib/board/port-placing.core';
 
 interface PortWakesProps {
   readonly port: PortLayout;
 }
 
-const SIDES = [-1, 1] as const;
-
 // @FollowsBlueprint atom-plain
 export function PortWakes({ port }: PortWakesProps) {
   const { port: proportions } = MARK;
-  const wakes = SIDES.map((side, index) =>
-    describeWake(port.coin, port.corners[index] ?? port.coin, port.outward, {
-      side,
-      radius: HEX_RADIUS,
-    }),
-  );
+  const wakes = bendWakes(port).map((wake) => describeWake(port.coin, wake));
   return (
     <g fill="none" strokeLinecap="round" data-testid="port-wakes">
       {wakes.map((wake) => (

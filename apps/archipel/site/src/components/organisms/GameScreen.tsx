@@ -241,7 +241,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
           answers={offer === null ? [] : hand.projectOfferAnswers(offer)}
           buildTiles={projectBuildTiles(view)}
           chosenBuild={chosenBuild}
-          isPlanning={planning.isPlanning}
+          canPlan={planning.canPlan}
           setupStep={setup?.current ?? 0}
           ownPoints={screen.countOwnPoints(view)}
           ownCards={screen.countOwnCards(view)}

@@ -135,10 +135,11 @@ function readDeadlineWork(state: GameState, deadline: Deadline): DueWork {
 function isResumable(state: GameState, seat: SeatIndex): boolean {
   const controller = readController(state, seat);
   if (controller.kind !== 'taken-over' || controller.reason === 'absent') return false;
-  const isOwing = isRushRunning(state)
-    ? state.pending.some((decision) => decision.seat === seat)
-    : listOwingSeats(state).includes(seat);
-  return !isOwing;
+  const delay = state.deadlines.find(
+    (deadline) => deadline.kind === 'turn-timer' && deadline.seat === seat,
+  );
+  if (delay !== undefined) return Date.parse(delay.at) > Date.parse(controller.since);
+  return isRushRunning(state) || !listOwingSeats(state).includes(seat);
 }
 
 function listResumptions(state: GameState): DueWork[] {

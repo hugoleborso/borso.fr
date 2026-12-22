@@ -2,11 +2,9 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PortCornerDot } from '@site/components/atoms/PortCornerDot';
 import { readPortRate } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
-import type { PortLayout } from '@site/lib/board/board-layout.core';
-import { readPortPaint } from '@site/lib/board/board-port.utils';
+import { readPortPaint, selectPortResourceKey } from '@site/lib/board/board-port.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
-import { boxPortTag } from '@site/lib/board/port-tag-steering.core';
-import { PORT_COIN_RADIUS } from '@site/lib/board/port-tag-placing.core';
+import { PORT_COIN_RADIUS, type PortLayout } from '@site/lib/board/port-placing.core';
 import { useTranslation } from 'react-i18next';
 
 interface PortCoinProps {
@@ -22,15 +20,20 @@ export function PortCoin({ port }: PortCoinProps) {
   const paint = readPortPaint(port.trade);
   const rim = HEX_RADIUS * proportions.rim;
   const galleon = PORT_COIN_RADIUS * proportions.galleon;
-  const { width: tagWidth, height: tagHeight } = boxPortTag(port);
   const tagRadius = HEX_RADIUS * port.tagScale;
-  const tagLeft = port.tag.x - tagWidth / HALF;
+  const tagLeft = port.tag.centre.x - port.tag.width / HALF;
   const glyphSize = tagRadius * proportions.tagGlyph;
   const glyphInset = tagRadius * proportions.tagGlyphInset;
-  const glyphs = paint.glyph === null ? [] : [paint.glyph];
-  const textLeft = glyphs.length === 0 ? tagLeft : tagLeft + glyphInset + glyphSize;
+  const glyphs = paint.glyph !== null && port.hasGlyph ? [paint.glyph] : [];
+  const textLeft = port.hasGlyph ? tagLeft + glyphInset + glyphSize : tagLeft;
+  const rate = readPortRate(port.trade);
+  const resourceKey = selectPortResourceKey(port.trade);
+  const label =
+    resourceKey === null
+      ? t('board.port', { rate })
+      : t('board.resourcePort', { rate, resource: t(resourceKey) });
   return (
-    <g data-port={port.trade.kind}>
+    <g data-port={port.trade.kind} role="img" aria-label={label}>
       {port.corners.map((corner) => (
         <PortCornerDot key={`${corner.x}-${corner.y}`} at={corner} fill={paint.dot} />
       ))}
@@ -63,9 +66,9 @@ export function PortCoin({ port }: PortCoinProps) {
       />
       <rect
         x={tagLeft}
-        y={port.tag.y - tagHeight / HALF}
-        width={tagWidth}
-        height={tagHeight}
+        y={port.tag.centre.y - port.tag.height / HALF}
+        width={port.tag.width}
+        height={port.tag.height}
         rx={tagRadius * proportions.tagRadius}
         strokeWidth={tagRadius * proportions.tagStroke}
         strokeOpacity={proportions.tagStrokeOpacity}
@@ -75,7 +78,7 @@ export function PortCoin({ port }: PortCoinProps) {
         <g key={glyph}>
           <rect
             x={tagLeft + glyphInset}
-            y={port.tag.y - glyphSize / HALF}
+            y={port.tag.centre.y - glyphSize / HALF}
             width={glyphSize}
             height={glyphSize}
             rx={tagRadius * proportions.tagGlyphRadius}
@@ -85,21 +88,21 @@ export function PortCoin({ port }: PortCoinProps) {
             concept={glyph}
             size={glyphSize - tagRadius * proportions.tagGlyphPadding * HALF}
             x={tagLeft + glyphInset + tagRadius * proportions.tagGlyphPadding}
-            y={port.tag.y - glyphSize / HALF + tagRadius * proportions.tagGlyphPadding}
+            y={port.tag.centre.y - glyphSize / HALF + tagRadius * proportions.tagGlyphPadding}
             color={paint.ink}
           />
         </g>
       ))}
       <text
-        x={(textLeft + tagLeft + tagWidth) / HALF}
-        y={port.tag.y + tagRadius * proportions.tagTextLift}
+        x={(textLeft + tagLeft + port.tag.width) / HALF}
+        y={port.tag.centre.y + tagRadius * proportions.tagTextLift}
         textAnchor="middle"
         dominantBaseline="central"
         fontSize={tagRadius * proportions.tagFont}
         className="font-display"
         style={{ fill: 'var(--color-ink)' }}
       >
-        {t('board.portRate', { rate: readPortRate(port.trade) })}
+        {t('board.portRate', { rate })}
       </text>
     </g>
   );

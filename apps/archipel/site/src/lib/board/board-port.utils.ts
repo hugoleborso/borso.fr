@@ -1,6 +1,7 @@
 import type { PortTrade } from '@domain/board/board.types';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { toneColour } from './board-drawing.utils';
+import { selectResourceLabelKey } from '@site/lib/game-labels.core';
 import { MARK } from './board-proportions.utils';
 
 export interface PortPaint {
@@ -27,4 +28,8 @@ export function readPortPaint(trade: PortTrade): PortPaint {
     dot: base,
     glyph: `resource.${trade.resource}`,
   };
+}
+
+export function selectPortResourceKey(trade: PortTrade) {
+  return trade.kind === 'resource' ? selectResourceLabelKey(trade.resource) : null;
 }

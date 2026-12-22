@@ -77,7 +77,17 @@ function context(change: Partial<DueContext> = {}): DueContext {
 const ONE_MINUTE = 60;
 const WHOLE_TABLE: Presence = { connectedSeats: [0, 1, 2, 3], absences: [], callerSeat: null };
 
-function leaveUnanswered(state: GameState, from: number, seconds: number): GameState {
+interface PlayedRecord {
+  readonly second: number;
+  readonly type: string;
+}
+
+function leaveUnanswered(
+  state: GameState,
+  from: number,
+  seconds: number,
+  played: PlayedRecord[] = [],
+): GameState {
   let current = state;
   let lastRecordAt = secondsLater(from);
   for (let second = from; second <= from + seconds; second += 1) {
@@ -97,6 +107,7 @@ function leaveUnanswered(state: GameState, from: number, seconds: number): GameS
         pick: () => 0,
       });
       if (drafted.kind === 'refused') throw new Error(`Refused ${drafted.refusal}`);
+      played.push({ second, type: chosen.entry.type });
       current = drafted.state;
       lastRecordAt = moment;
     }
@@ -320,6 +331,12 @@ describe('selectDueWork', () => {
     expect(selectDueWork(settled, context())).toStrictEqual([
       { kind: 'event', event: { type: 'seat-resumed', seat: 1 } },
     ]);
+    const unrelated: Deadline[] = [
+      { kind: 'bot-due', seat: 1, at: LATER },
+      { kind: 'turn-timer', seat: 0, at: LATER },
+    ];
+    const classic = controlledBy({ ...makeMainPhase(0), pending: [owed] }, 1, TIMED_OUT);
+    expect(selectDueWork(withDeadlines(unrelated, classic), context())).toStrictEqual([]);
     const other = { ...settled, pending: [{ ...owed, seat: 0 }] };
     expect(selectDueWork(other, context())).toStrictEqual([
       { kind: 'event', event: { type: 'seat-resumed', seat: 1 } },
@@ -340,6 +357,77 @@ describe('selectDueWork', () => {
     expect(settled.seats.map((current) => current.controller.kind)).toStrictEqual(
       settled.seats.map(() => 'human'),
     );
+  });
+
+  it('gives a seat that owes the discard and the blocker of a seven a whole delay for each', () => {
+    const crowded = changeSeat(makeRushGame({ rushClockSeconds: 45 }), 0, { hand: { wood: 8 } });
+    const played: PlayedRecord[] = [];
+    leaveUnanswered(rollAt(crowded, [3, 4], secondsLater(0)), 0, ONE_MINUTE + 10, played);
+    expect(played).toStrictEqual([
+      { second: 30, type: 'seat-taken-over' },
+      { second: 32, type: 'discard' },
+      { second: 33, type: 'seat-resumed' },
+      { second: 62, type: 'seat-taken-over' },
+      { second: 64, type: 'move-blocker' },
+      { second: 65, type: 'seat-resumed' },
+    ]);
+  });
+
+  it('gives each step of a decision no seven raised a whole delay too', () => {
+    const rich = changeSeat(makeRushGame({ pointTarget: 99 }), 1, { hand: { wood: 1 } });
+    const owing: GameState = {
+      ...rich,
+      buildings: rich.board.vertices.map(({ id }) => ({ vertex: id, seat: 1, kind: 'settlement' })),
+      pending: [{ kind: 'move-blocker', seat: 3, blockers: ['blocker'] }],
+    };
+    const delayed = withDeadlines([{ kind: 'turn-timer', seat: 3, at: secondsLater(30) }], owing);
+    const played: PlayedRecord[] = [];
+    leaveUnanswered(delayed, 0, ONE_MINUTE + 10, played);
+    expect(played).toStrictEqual([
+      { second: 30, type: 'seat-taken-over' },
+      { second: 32, type: 'move-blocker' },
+      { second: 33, type: 'seat-resumed' },
+      { second: 62, type: 'seat-taken-over' },
+      { second: 64, type: 'steal' },
+      { second: 65, type: 'seat-resumed' },
+    ]);
+  });
+
+  it('leaves a timed out classic turn to the bot to its end, even while others owe a discard', () => {
+    const started = changeSeat(
+      { ...makeMainPhase(0), deadlines: [{ kind: 'turn-timer', seat: 0, at: secondsLater(5) }] },
+      1,
+      { hand: { wood: 8 } },
+    );
+    const seven: GameState = {
+      ...started,
+      phase: 'awaiting-decisions',
+      pending: [{ kind: 'discard', seat: 1, count: 4, cause: 'seven' }],
+    };
+    const played: PlayedRecord[] = [];
+    const waiting = leaveUnanswered(seven, 0, ONE_MINUTE, played);
+    expect(played).toStrictEqual([{ second: 5, type: 'seat-taken-over' }]);
+    expect(waiting.seats[0]?.controller.kind).toBe('taken-over');
+  });
+
+  it('gives a seat that places twice in a row in setup a whole timer for the second placement', () => {
+    const lobby = makeLobby({ turnTimerSeconds: 10 });
+    const placing: GameState = {
+      ...lobby,
+      phase: 'setup',
+      setup: { order: [1, 1, 0], step: 0, awaiting: 'settlement', lastBuilding: null },
+      deadlines: [{ kind: 'turn-timer', seat: 1, at: secondsLater(10) }],
+    };
+    const played: PlayedRecord[] = [];
+    leaveUnanswered(placing, 0, 27, played);
+    expect(played).toStrictEqual([
+      { second: 10, type: 'seat-taken-over' },
+      { second: 12, type: 'place-settlement' },
+      { second: 14, type: 'place-road' },
+      { second: 15, type: 'seat-resumed' },
+      { second: 24, type: 'seat-taken-over' },
+      { second: 26, type: 'place-settlement' },
+    ]);
   });
 
   it('gives back a seat its turn timer took once the game no longer awaits it', () => {

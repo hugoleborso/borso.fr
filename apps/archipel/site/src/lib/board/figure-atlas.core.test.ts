@@ -6,6 +6,8 @@ import {
   cutFigureBody,
   cutFigureShadow,
   type FigureSprite,
+  measureFigureReach,
+  outlineFigure,
   readRoadSprite,
   SHADOW_SHEET,
   type SheetSize,
@@ -98,6 +100,45 @@ describe('the figure atlas', () => {
       expect(cut.y).toBeLessThan(0);
       expect(cut.y + cut.height).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('outlineFigure', () => {
+  it('cuts the empty corners of the picture off the box of a figure', () => {
+    const { points } = outlineFigure('city', { x: 2, y: 3 });
+    const cut = cutFigureBody('city', null, { x: 2, y: 3 });
+    const right = cut.x + cut.width;
+    const bottom = cut.y + cut.height;
+    const expected = [
+      [cut.x + 190 / 480, cut.y],
+      [right - 88 / 480, cut.y],
+      [right, cut.y + 88 / 480],
+      [right, bottom - 125 / 480],
+      [right - 125 / 480, bottom],
+      [cut.x + 66 / 480, bottom],
+      [cut.x, bottom - 66 / 480],
+      [cut.x, cut.y + 190 / 480],
+    ];
+    expect(points).toHaveLength(expected.length);
+    for (const [index, [x = 0, y = 0]] of expected.entries()) {
+      expect(points[index]?.x).toBeCloseTo(x, PIXEL_DIGITS);
+      expect(points[index]?.y).toBeCloseTo(y, PIXEL_DIGITS);
+    }
+  });
+});
+
+describe('measureFigureReach', () => {
+  it('reaches as far around a corner as the largest piece that stands on one', () => {
+    const reach = measureFigureReach();
+    for (const sprite of SPRITES.slice(3, 8)) {
+      const outline = outlineFigure(sprite, ORIGIN);
+      expect(outline.left).toBeGreaterThanOrEqual(reach.left);
+      expect(outline.right).toBeLessThanOrEqual(reach.right);
+      expect(outline.top).toBeGreaterThanOrEqual(reach.top);
+      expect(outline.bottom).toBeLessThanOrEqual(reach.bottom);
+    }
+    expect(reach.top).toBe(outlineFigure('city', ORIGIN).top);
+    expect(reach.bottom).toBe(outlineFigure('walled-city', ORIGIN).bottom);
   });
 });
 

@@ -23,7 +23,7 @@ import { PortCoin } from '@site/components/molecules/PortCoin';
 import { RefusedSpotMark } from '@site/components/molecules/RefusedSpotMark';
 import { TileFace } from '@site/components/molecules/TileFace';
 import { measureTokenRadius } from '@site/lib/board/board-legibility.core';
-import type { PortLayout } from '@site/lib/board/board-layout.core';
+import type { PortLayout } from '@site/lib/board/port-placing.core';
 import type { BoardTarget } from '@site/lib/board/board-targets.core';
 import type { RefusedSpot } from '@site/lib/refused-spot.core';
 import { isLiftedFigure, listAfloat, listUpright } from './board-figures.core';

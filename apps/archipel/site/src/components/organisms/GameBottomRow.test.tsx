@@ -81,7 +81,7 @@ function rowProps(
     answers: [],
     buildTiles: [ROAD_TILE, CITY_TILE],
     chosenBuild: null,
-    isPlanning: false,
+    canPlan: () => false,
     setupStep: 0,
     ownPoints: 2,
     ownCards: 5,
@@ -131,7 +131,7 @@ describe('GameBottomRow', () => {
       left: null,
     } as const;
     const props = rowProps({
-      isPlanning: true,
+      canPlan: (choice) => choice !== 'development-card',
       buildTiles: [{ ...ROAD_TILE, isAvailable: false }, CITY_TILE, CARD_TILE],
     });
     mount(<GameBottomRow {...props} />);
@@ -143,6 +143,20 @@ describe('GameBottomRow', () => {
     expect(getButton(translate('build.development-card')).dataset.planning).toBe('false');
     press(translate('plan.tile', { build: translate('build.road') }));
     expect(props.onChooseBuild).toHaveBeenCalledWith({ ...ROAD_TILE, isAvailable: false });
+  });
+
+  it('turns off a build the board has no spot to plan, and leaves the others open', () => {
+    const props = rowProps({
+      canPlan: (choice) => choice === 'road',
+      buildTiles: [{ ...ROAD_TILE, isAvailable: false }, CITY_TILE],
+    });
+    mount(<GameBottomRow {...props} />);
+    const city = getButton(translate('build.city'));
+    expect(city.disabled).toBe(true);
+    expect(city.dataset.planning).toBe('false');
+    expect(getButton(translate('plan.tile', { build: translate('build.road') })).disabled).toBe(
+      false,
+    );
   });
 
   it('offers the trade moves a draft allows', () => {

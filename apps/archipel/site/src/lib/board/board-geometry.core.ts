@@ -179,8 +179,3 @@ export function placeVertices(
     [...resolveVertexTriples(board)].map(([vertex, triple]) => [vertex, projectCorner(triple)]),
   );
 }
-
-export function listEvenSteps(stepsFromMiddle: number): number[] {
-  const count = stepsFromMiddle + 1 + stepsFromMiddle;
-  return Array.from({ length: count }, (_, index) => (index - stepsFromMiddle) / stepsFromMiddle);
-}

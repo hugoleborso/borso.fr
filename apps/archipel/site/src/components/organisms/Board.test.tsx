@@ -8,6 +8,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Board } from './Board';
 import { buildFixtureView } from './board-fixtures.core';
+import { openBoard } from './board-opening.core';
 import { composeBoardScene } from './board-scene.core';
 import { computeFit } from './board-viewport.core';
 
@@ -27,16 +28,12 @@ beforeAll(() => {
 });
 
 function toClient(view: SeatView, position: Point): Point {
-  const { bounds } = composeBoardScene({
-    view,
-    seatColours: [],
-    shownTypes: null,
-    movingFrom: null,
-  }).layout;
-  const fit = computeFit(bounds, VIEWPORT);
+  const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+  const { opened } = openBoard(scene, VIEWPORT);
+  const fit = computeFit(opened, VIEWPORT);
   return {
-    x: fit.offsetX + (position.x - bounds.left) * fit.pixelsPerUnit,
-    y: fit.offsetY + (position.y - bounds.top) * fit.pixelsPerUnit,
+    x: fit.offsetX + (position.x - opened.left) * fit.pixelsPerUnit,
+    y: fit.offsetY + (position.y - opened.top) * fit.pixelsPerUnit,
   };
 }
 
@@ -115,6 +112,16 @@ describe('Board', () => {
       expect(ranks.lastIndexOf('wakes')).toBeLessThan(firstLand);
     },
   );
+
+  it('names each port by its resource and its rate, whether or not its icon fits', () => {
+    const view = buildFixtureView('base', 'midgame');
+    render(view);
+    const spoken = [...document.querySelectorAll('[data-port]')].map((port) =>
+      port.getAttribute('aria-label'),
+    );
+    expect(spoken).toContain('Port, 3 for 1');
+    expect(spoken).toContain('Port for wood, 2 for 1');
+  });
 
   it('draws every land tile, its number token, the ports and the robber, with no text but numbers', () => {
     const view = buildFixtureView('base', 'midgame');
