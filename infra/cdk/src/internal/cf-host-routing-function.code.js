@@ -2,7 +2,14 @@ var PREVIEW_PARENT_DOMAIN = '.preview.borso.fr';
 var INTEG_HOST_PREFIX = 'bp-integ-';
 var INTEG_KEY_PREFIX = 'bp-integ/';
 var PULL_REQUEST_SUBDOMAIN_PATTERN = /^(.+)-pr-([0-9]+)$/;
-var SINGLE_PAGE_APPS = ['banana-rush', 'borsouvertures', 'last-loop-lepin', 'pragma', 'skull-king'];
+var SINGLE_PAGE_APPS = [
+  'archipel',
+  'banana-rush',
+  'borsouvertures',
+  'last-loop-lepin',
+  'pragma',
+  'skull-king',
+];
 var API_PATH_PREFIX = '/api/';
 var BAD_REQUEST = { statusCode: 400, statusDescription: 'Bad Request' };
 var NOT_FOUND = { statusCode: 404, statusDescription: 'Not Found' };

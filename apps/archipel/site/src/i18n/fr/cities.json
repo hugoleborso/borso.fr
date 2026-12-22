@@ -1,0 +1,87 @@
+{
+  "progress": {
+    "title": "Cartes progrès",
+    "play": "Jouer",
+    "choose-dice": "Dés choisis",
+    "swap-number-tokens": "Échange de numéros",
+    "cheaper-improvement": "Amélioration moins chère",
+    "free-city-wall": "Rempart gratuit",
+    "double-wheat": "Double blé",
+    "cheaper-city": "Ville moins chère",
+    "double-ore": "Double minerai",
+    "free-roads": "Deux routes gratuites",
+    "free-promotions": "Promotions gratuites",
+    "science-victory-point": "Point de victoire science",
+    "forced-exchange": "Échange forcé",
+    "take-from-leader": "Prendre au meneur",
+    "place-merchant": "Marchand",
+    "cheap-trades": "Échanges avantageux",
+    "resource-levy": "Prélèvement de ressource",
+    "commodity-levy": "Prélèvement de marchandise",
+    "blocker-sweep": "Chasse au voleur",
+    "desert-defender": "Déserteur",
+    "remove-road": "Route retirée",
+    "displace-defender": "Chevalier chassé",
+    "sabotage": "Sabotage",
+    "spy": "Espion",
+    "activate-all-defenders": "Armer tous les chevaliers",
+    "collect-gifts": "Cadeaux",
+    "politics-victory-point": "Point de victoire politique",
+    "die": "Dé {{index}} sur {{value}}",
+    "help": {
+      "choose-dice": "Tu choisis les deux dés du prochain lancer, mais pas le dé d’événement.",
+      "swap-number-tokens": "Échange les numéros de deux tuiles, sauf les 2, 6, 8 et 12.",
+      "cheaper-improvement": "Améliore tes villes d’un niveau sur une piste, pour 1 marchandise de moins.",
+      "free-city-wall": "Construit un rempart gratuit autour d’une de tes villes.",
+      "double-wheat": "Te donne 2 cartes blé de la banque.",
+      "cheaper-city": "Transforme une de tes colonies en ville pour 1 carte blé et 2 cartes minerai.",
+      "double-ore": "Te donne 2 cartes minerai de la banque.",
+      "free-roads": "Te donne jusqu’à 2 routes gratuites à poser ce tour-ci.",
+      "free-promotions": "Promeut gratuitement jusqu’à 2 de tes chevaliers, d’un niveau chacun.",
+      "science-victory-point": "Vaut 1 point dès que tu la pioches, sans être jouée.",
+      "forced-exchange": "Échange jusqu’à une ressource par joueur, la plus nombreuse d’abord, contre une marchandise.",
+      "take-from-leader": "Tu regardes la main d’un joueur qui a plus de points que toi et lui prends 2 cartes.",
+      "place-merchant": "Pose le marchand près de chez toi, pour 1 point et la ressource de sa tuile à 2 contre 1.",
+      "cheap-trades": "La ressource ou la marchandise de ton choix s’échange à 2 contre 1 ce tour-ci.",
+      "resource-levy": "Chaque autre joueur te donne une carte de la ressource que tu choisis, s’il en a.",
+      "commodity-levy": "Chaque autre joueur te donne une carte de la marchandise que tu choisis, s’il en a.",
+      "blocker-sweep": "Déplace le Voleur sur une autre tuile, sans voler de carte.",
+      "desert-defender": "Un joueur de ton choix retire un chevalier, et tu en poses un du même niveau si tu peux.",
+      "remove-road": "Retire une route en bout de chaîne à un joueur, ou déplace gratuitement une des tiennes.",
+      "displace-defender": "Chasse un chevalier adverse de ton réseau, et son joueur le replace ailleurs s’il peut.",
+      "sabotage": "Les joueurs qui ont au moins autant de points que toi défaussent la moitié de leur main.",
+      "spy": "Tu regardes les cartes progrès d’un joueur et tu lui en prends une.",
+      "activate-all-defenders": "Arme gratuitement tous tes chevaliers.",
+      "collect-gifts": "Chaque joueur qui a plus de points que toi te donne 2 cartes de son choix.",
+      "politics-victory-point": "Vaut 1 point dès que tu la pioches, sans être jouée."
+    }
+  },
+  "barbarians": {
+    "label": "Barbares à {{position}} sur {{length}}, force {{strength}} contre défense {{defense}}"
+  },
+  "improvement": {
+    "label": "Améliorations de ville",
+    "track": "{{track}}, niveau {{level}} sur {{top}}"
+  },
+  "track": {
+    "science": "Science",
+    "trade": "Commerce",
+    "politics": "Politique"
+  },
+  "aqueduct": {
+    "title": "Aqueduc, choisis une ressource"
+  },
+  "decision": {
+    "give-commodity": "Donner une marchandise",
+    "choose-progress-reward": "Choisir une pioche progrès",
+    "take-progress-card": "Prendre une carte progrès",
+    "discard-progress-card": "Remettre une carte progrès",
+    "give-cards": "Donner des cartes",
+    "take-cards": "Prendre des cartes"
+  },
+  "commodity": {
+    "paper": "Papier",
+    "cloth": "Tissu",
+    "coin": "Monnaie"
+  }
+}

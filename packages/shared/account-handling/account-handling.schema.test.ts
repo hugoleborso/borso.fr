@@ -5,6 +5,7 @@
 import { getTableConfig, pgTable, text } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
+  anonymousUserColumns,
   authSigningSecretTable,
   authUserBaseColumns,
   jsonText,
@@ -82,6 +83,16 @@ describe('authUserBaseColumns', () => {
       'updated_at',
       'login',
     ]);
+  });
+});
+
+describe('anonymousUserColumns', () => {
+  it('adds the is_anonymous flag the anonymous plugin reads, false unless the plugin sets it', () => {
+    const authUserTable = pgTable('auth_user', { ...anonymousUserColumns() });
+    const [column] = getTableConfig(authUserTable).columns;
+    expect(column?.name).toBe('is_anonymous');
+    expect(column?.notNull).toBe(true);
+    expect(column?.default).toBe(false);
   });
 });
 

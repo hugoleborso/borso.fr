@@ -1,0 +1,38 @@
+import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
+
+type TableCardLayout = 'stack' | 'list' | 'rows';
+
+interface TableCardProps {
+  readonly children: ReactNode;
+  readonly isHighlighted?: boolean;
+  readonly label?: string;
+  readonly layout?: TableCardLayout;
+}
+
+const GAP_BY_LAYOUT: Readonly<Record<TableCardLayout, string>> = {
+  stack: 'gap-2',
+  list: 'gap-1',
+  rows: 'gap-0',
+};
+
+// @FollowsBlueprint atom-plain
+export function TableCard({
+  children,
+  isHighlighted = false,
+  label,
+  layout = 'stack',
+}: TableCardProps) {
+  return (
+    <section
+      aria-label={label}
+      className={clsx(
+        'bg-parchment rounded-panel shadow-panel flex flex-col',
+        GAP_BY_LAYOUT[layout],
+        isHighlighted ? 'border-gold border-2 p-2.5' : 'border-parchment-edge border-[1.5px] p-1.5',
+      )}
+    >
+      {children}
+    </section>
+  );
+}

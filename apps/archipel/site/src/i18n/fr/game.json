@@ -1,0 +1,243 @@
+{
+  "board": {
+    "label": "Plateau de jeu",
+    "portRate": "{{rate}}:1",
+    "port": "Port, {{rate}} contre 1",
+    "resourcePort": "Port pour {{resource}}, {{rate}} contre 1",
+    "moveTo": "Déplacer ici",
+    "target": {
+      "place-settlement": "Fonder une colonie ici",
+      "place-city": "Changer cette colonie en ville",
+      "build-city-wall": "Bâtir un rempart ici",
+      "build-defender": "Lever un chevalier ici",
+      "activate-defender": "Armer ce chevalier",
+      "promote-defender": "Promouvoir ce chevalier",
+      "choose-pillaged-city": "Laisser les barbares piller cette ville",
+      "remove-defender": "Retirer ce chevalier",
+      "place-deserted-defender": "Placer le déserteur ici",
+      "chase-blocker": "Chasser le voleur avec ce chevalier",
+      "relocate-defender": "Replacer le chevalier chassé ici",
+      "place-road": "Construire une route ici",
+      "place-ship": "Construire un bateau ici",
+      "move-blocker": "Déplacer le voleur ici",
+      "move-ship": "Déplacer ce bateau",
+      "move-defender": "Déplacer ce chevalier",
+      "displace-defender": "Chasser un chevalier avec celui-ci",
+      "play-progress-card": "Jouer la carte ici",
+      "move-pirate": "Déplacer le pirate ici"
+    },
+    "startMove": "Déplacer depuis ici",
+    "skip": "Passer",
+    "oneMore": "Promouvoir un chevalier de plus",
+    "second": {
+      "swap-number-tokens": "Échanger avec ce numéro",
+      "free-promotions": "Promouvoir aussi ce chevalier"
+    }
+  },
+  "bot": {
+    "level": {
+      "beginner": "Débutant",
+      "casual": "Amateur",
+      "solid": "Confirmé",
+      "expert": "Expert"
+    },
+    "name": "Robot {{level, lowercase}}"
+  },
+  "resource": {
+    "wood": "bois",
+    "brick": "argile",
+    "wheat": "blé",
+    "wool": "laine",
+    "ore": "minerai"
+  },
+  "cancel": "Annuler",
+  "confirm": "Confirmer",
+  "build": {
+    "road": "Route",
+    "settlement": "Colonie",
+    "city": "Ville",
+    "development-card": "Carte de développement",
+    "ship": "Bateau",
+    "city-wall": "Rempart",
+    "defender": "Chevalier"
+  },
+  "corner": {
+    "roll": "Lancer les dés",
+    "end-turn": "Finir le tour",
+    "pass-build-window": "Passer",
+    "wait": "En attente",
+    "place-settlement": "Place ta colonie",
+    "place-road": "Place ta route",
+    "vote-done": "Fini pour ce lancer",
+    "voted": "En attente des autres",
+    "paused": "En pause"
+  },
+  "dice": {
+    "last": "Derniers dés, {{total}}",
+    "event": {
+      "barbarians": "Dé d’événement, les barbares avancent",
+      "science": "Dé d’événement, science",
+      "trade": "Dé d’événement, commerce",
+      "politics": "Dé d’événement, politique"
+    }
+  },
+  "hand": {
+    "card": "{{card}}, {{count}}"
+  },
+  "logStrip": "Journal de la partie",
+  "spectating": "Tu regardes la partie",
+  "menu": {
+    "open": "Menu",
+    "title": "Menu",
+    "home": "Retour à l’accueil"
+  },
+  "panel": {
+    "label": "{{name}}, {{points}}, {{cards}}",
+    "own": "Moi, {{points}}, {{cards}}",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "cards_one": "{{count}} carte",
+    "cards_other": "{{count}} cartes",
+    "ownTitle": "Mon siège"
+  },
+  "reaction": {
+    "cheer": "Bravo",
+    "laugh": "Rire",
+    "wow": "Waouh",
+    "thanks": "Merci",
+    "sorry": "Désolé",
+    "grumble": "Grr",
+    "thinking": "Je réfléchis",
+    "well-played": "Bien joué",
+    "open": "Réagir",
+    "close": "Fermer"
+  },
+  "resume": {
+    "title": "Un robot a joué pour toi",
+    "button": "Reprendre la main"
+  },
+  "setup": {
+    "label": "Placement de départ"
+  },
+  "trade": {
+    "accept": "Accepter l’échange",
+    "refuse": "Refuser l’échange",
+    "bank": "Échanger avec la banque",
+    "bankAtRate": "Échanger à {{rate}} contre 1",
+    "send": "Proposer aux joueurs",
+    "withdraw": "Retirer l’offre",
+    "counter": "Envoyer la contre-offre",
+    "confirmWith": "Conclure avec {{name}}",
+    "receive": "Je reçois",
+    "give": "Je donne",
+    "receiveCard": "Demander une carte {{card}}",
+    "giveCard": "Reprendre une carte {{card}}",
+    "confirmCounterWith": "Conclure avec {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
+    "counterReceived": "{{name}} fait une contre-offre. Tu donnes {{given}}. Tu reçois {{received}}.",
+    "counterSent": "Contre-offre envoyée à {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
+    "cards_one": "{{count}} carte {{card}}",
+    "cards_other": "{{count}} cartes {{card}}"
+  },
+  "development": {
+    "title": "Cartes de développement",
+    "play": "Jouer la carte",
+    "knight": "Chevalier",
+    "road-building": "Construction de routes",
+    "year-of-plenty": "Abondance",
+    "monopoly": "Monopole",
+    "victory-point": "Point de victoire",
+    "help": {
+      "knight": "Déplace le Voleur, vole une carte à un voisin et compte pour l’armée la plus puissante.",
+      "road-building": "Te donne jusqu’à 2 routes gratuites à poser ce tour-ci.",
+      "year-of-plenty": "Prend dans la banque 2 ressources de ton choix, même identiques.",
+      "monopoly": "Prend à tous les autres joueurs toutes leurs cartes d’une ressource de ton choix.",
+      "victory-point": "Vaut 1 point dans ta main, sans jamais être jouée."
+    }
+  },
+  "discard": {
+    "title": "Défausse",
+    "takeBack": "Reprendre une carte {{card}}",
+    "autoPick": "Choisir pour moi",
+    "reset": "Recommencer",
+    "submit": "Défausser"
+  },
+  "steal": {
+    "title": "Voler une carte",
+    "from": "Voler {{name}}, {{cards}}"
+  },
+  "victory": {
+    "wins": "{{name}} gagne",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "turns_one": "{{count}} tour",
+    "turns_other": "{{count}} tours",
+    "home": "Retour à l’accueil",
+    "rematch": "Revanche",
+    "joinRematch": "Rejoindre la revanche",
+    "statistics": "Statistiques",
+    "keepGroup": "Garder ce groupe",
+    "rematchFailed": "Impossible de lancer la revanche.",
+    "rolls_one": "{{count}} lancer",
+    "rolls_other": "{{count}} lancers",
+    "openGroup": "Voir le groupe"
+  },
+  "spectators_one": "{{count}} spectateur",
+  "spectators_other": "{{count}} spectateurs",
+  "commodity": {
+    "paper": "papier",
+    "cloth": "tissu",
+    "coin": "monnaie"
+  },
+  "pause": "En pause, un sept est sorti",
+  "plan": {
+    "tile": "{{build}}, à préparer"
+  },
+  "progress": {
+    "title": "Cartes progrès"
+  },
+  "sheet": {
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "cards_one": "{{count}} carte en main",
+    "cards_other": "{{count}} cartes en main",
+    "developmentCards_one": "{{count}} carte de développement",
+    "developmentCards_other": "{{count}} cartes de développement",
+    "roadLength_one": "Route la plus longue, {{count}} tronçon",
+    "roadLength_other": "Route la plus longue, {{count}} tronçons",
+    "knights_one": "{{count}} chevalier joué",
+    "knights_other": "{{count}} chevaliers joués",
+    "settlements_one": "{{count}} colonie en réserve",
+    "settlements_other": "{{count}} colonies en réserve",
+    "cities_one": "{{count}} ville en réserve",
+    "cities_other": "{{count}} villes en réserve",
+    "roads_one": "{{count}} route en réserve",
+    "roads_other": "{{count}} routes en réserve",
+    "connected": "Connecté",
+    "disconnected": "Déconnecté",
+    "merchant_one": "Marchand, {{count}} point",
+    "merchant_other": "Marchand, {{count}} points",
+    "longestRoad_one": "Détient la route la plus longue, {{count}} point",
+    "longestRoad_other": "Détient la route la plus longue, {{count}} points",
+    "largestArmy_one": "Détient l’armée la plus puissante, {{count}} point",
+    "largestArmy_other": "Détient l’armée la plus puissante, {{count}} points"
+  },
+  "cardRefusal": {
+    "none-held": "Tu n’en as pas.",
+    "wrong-phase": "Ce n’est pas le moment.",
+    "not-your-turn": "Ce n’est pas ton tour.",
+    "before-roll-only": "Se joue avant de lancer les dés.",
+    "after-roll-only": "Se joue après avoir lancé les dés.",
+    "bought-this-turn": "Tu viens de l’acheter, elle se jouera plus tard.",
+    "already-played": "Tu as déjà joué une carte ce tour-ci.",
+    "bank-short": "La banque n’a plus assez de cartes.",
+    "dice-chosen": "Les dés du prochain lancer sont déjà choisis.",
+    "cards-short": "Tu n’as pas assez de cartes pour payer.",
+    "city-required": "Il te faut d’abord une ville.",
+    "changes-nothing": "Elle ne changerait rien pour l’instant."
+  },
+  "award": {
+    "longest-road": "route la plus longue",
+    "largest-army": "armée la plus puissante",
+    "merchant": "marchand"
+  }
+}

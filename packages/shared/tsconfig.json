@@ -18,6 +18,7 @@
     "persistence/**/*.ts",
     "http/**/*.ts",
     "notifications/**/*.ts",
+    "random/**/*.ts",
     "vitest.config.ts",
     "vitest.mutation.config.ts"
   ]

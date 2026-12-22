@@ -1,0 +1,101 @@
+import '@site/i18n/i18n.setup';
+import { resetDraft } from '@site/lib/game-draft.store';
+import { composeScreenPath } from '@site/lib/navigation.core';
+import i18next from 'i18next';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { RAISED_BUTTON_CLASS_BY_TONE } from '@site/components/atoms/raised-button.variants';
+import { CreateRulesScreen } from './CreateRulesScreen';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): void {
+  act(() => {
+    stage.root?.render(node);
+  });
+}
+
+function getButton(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].findLast(
+    (button) => button.getAttribute('aria-label') === label || button.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no button "${label}"`);
+  return found;
+}
+
+function press(label: string): void {
+  act(() => {
+    getButton(label).click();
+  });
+}
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+});
+
+const translate = i18next.getFixedT(null, 'lobby');
+
+function readSwitch(label: string): string | null | undefined {
+  return [...document.querySelectorAll('[role=switch]')]
+    .find((element) => element.getAttribute('aria-label') === label)
+    ?.getAttribute('aria-checked');
+}
+
+// @FollowsBlueprint test-component-render
+describe('CreateRulesScreen', () => {
+  beforeEach(() => {
+    resetDraft();
+  });
+
+  it('turns an expansion and the friendly robber on', () => {
+    mount(<CreateRulesScreen />);
+    expect(readSwitch(translate('expansion.sea'))).toBe('false');
+    press(translate('expansion.sea'));
+    press(translate('rules.friendlyBlocker'));
+    press(translate('rules.generatedMap'));
+    expect(readSwitch(translate('expansion.sea'))).toBe('true');
+    expect(readSwitch(translate('rules.friendlyBlocker'))).toBe('true');
+    expect(readSwitch(translate('rules.generatedMap'))).toBe('true');
+  });
+
+  it('steps the point target and the turn timer within their bounds', () => {
+    mount(<CreateRulesScreen />);
+    press(translate('rules.morePoints'));
+    expect(document.body.textContent).toContain('11');
+    expect(getButton(translate('rules.shorter')).disabled).toBe(true);
+    press(translate('rules.longer'));
+    expect(document.body.textContent).toContain(translate('seconds', { count: 60 }));
+  });
+
+  it('swaps the turn timer for the rush clock in rush mode', () => {
+    mount(<CreateRulesScreen />);
+    press(translate('mode.rush'));
+    expect(document.body.textContent).toContain(translate('rules.rushClock'));
+    press(translate('rules.longer'));
+    expect(document.body.textContent).toContain(translate('seconds', { count: 35 }));
+  });
+
+  it('moves on to the seats', () => {
+    mount(<CreateRulesScreen />);
+    expect(getButton(translate('rules.next')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
+    press(translate('rules.next'));
+    expect(window.location.pathname).toBe(composeScreenPath({ name: 'create-seats' }));
+  });
+});

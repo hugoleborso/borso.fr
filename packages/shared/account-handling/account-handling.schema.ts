@@ -40,6 +40,12 @@ export function authUserBaseColumns() {
   };
 }
 
+export function anonymousUserColumns() {
+  return {
+    isAnonymous: boolean('is_anonymous').default(false).notNull(),
+  };
+}
+
 export const authSessionTable = pgTable(
   'auth_session',
   {

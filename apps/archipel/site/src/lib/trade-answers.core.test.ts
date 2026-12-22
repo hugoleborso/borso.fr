@@ -1,0 +1,42 @@
+import type { TradeOffer } from '@domain/game-state.types';
+import { describe, expect, it } from 'vitest';
+import { readAnswer, readCounterForProposer, readSentAnswer } from './trade-answers.core';
+
+const COUNTER = { kind: 'counter', give: { brick: 1 }, receive: { wool: 2 } } as const;
+const OFFER: TradeOffer = {
+  id: 1,
+  from: 0,
+  give: { wood: 1 },
+  receive: { ore: 1 },
+  recipients: [1, 2, 3],
+  answers: [
+    { seat: 1, answer: COUNTER },
+    { seat: 2, answer: { kind: 'accept' } },
+  ],
+  expiresAt: null,
+};
+
+// @FollowsBlueprint test-pure-unit
+describe('the answers to an offer', () => {
+  it('reads the answer of one seat, and none before it answers', () => {
+    expect(readAnswer(OFFER, 1)).toEqual(COUNTER);
+    expect(readAnswer(OFFER, 2)).toEqual({ kind: 'accept' });
+    expect(readAnswer(OFFER, 3)).toBeNull();
+    expect(readAnswer(OFFER, null)).toBeNull();
+    expect(readAnswer(null, 1)).toBeNull();
+  });
+
+  it('turns a counter-offer to the side of the proposer, who gives what its author receives', () => {
+    expect(readCounterForProposer(OFFER, 1)).toEqual({ give: { wool: 2 }, receive: { brick: 1 } });
+    expect(readCounterForProposer(OFFER, 2)).toBeNull();
+    expect(readCounterForProposer(OFFER, 3)).toBeNull();
+  });
+
+  it('says which of the three answers was sent', () => {
+    const nothing = { counter: null, hasAccepted: false, hasRefused: false };
+    expect(readSentAnswer(null)).toEqual(nothing);
+    expect(readSentAnswer(COUNTER)).toEqual({ ...nothing, counter: COUNTER });
+    expect(readSentAnswer({ kind: 'accept' })).toEqual({ ...nothing, hasAccepted: true });
+    expect(readSentAnswer({ kind: 'refuse' })).toEqual({ ...nothing, hasRefused: true });
+  });
+});

@@ -21,6 +21,7 @@ import { OpenIdConnectProvider, PolicyStatement, ServicePrincipal } from 'aws-cd
 import {
   AaaaRecord,
   ARecord,
+  CnameRecord,
   HostedZone,
   type IHostedZone,
   MxRecord,
@@ -29,6 +30,7 @@ import {
 } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
+import { EmailIdentity, Identity } from 'aws-cdk-lib/aws-ses';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import { HOSTED_ZONE_NAME } from './certs-stack.js';
@@ -53,6 +55,7 @@ const PREVIEWS_WILDCARD_RECORD_NAME = '*.preview';
 const SPF_SEND_NOTHING = 'v=spf1 -all';
 const DMARC_REJECT_ALL = 'v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s';
 const NULL_MX_HOST = '.';
+export const ARCHIPEL_MAIL_DOMAIN = `archipel.${HOSTED_ZONE_NAME}`;
 
 interface SharedStackProps extends StackProps {
   readonly borsoFrCert: ICertificate;
@@ -157,6 +160,7 @@ export class SharedStack extends Stack {
 
     grantAgentReadOnlyUser(this, { previewsBucket });
     this.createNoMailRecords(zone);
+    this.createArchipelMailIdentity(zone);
     this.createMonthlyBudgets(props.budgetEmail);
 
     new StringParameter(this, 'OidcArnParam', {
@@ -213,6 +217,19 @@ export class SharedStack extends Stack {
     new TxtRecord(this, 'NoMailSpf', { zone, values: [SPF_SEND_NOTHING] });
     new TxtRecord(this, 'NoMailDmarc', { zone, recordName: '_dmarc', values: [DMARC_REJECT_ALL] });
     new MxRecord(this, 'NullMx', { zone, values: [{ priority: 0, hostName: NULL_MX_HOST }] });
+  }
+
+  private createArchipelMailIdentity(zone: IHostedZone): void {
+    const identity = new EmailIdentity(this, 'ArchipelMailIdentity', {
+      identity: Identity.domain(ARCHIPEL_MAIL_DOMAIN),
+    });
+    identity.dkimRecords.forEach((record, index) => {
+      new CnameRecord(this, `ArchipelMailDkim${String(index)}`, {
+        zone,
+        recordName: `${record.name}.`,
+        domainName: record.value,
+      });
+    });
   }
 
   private createMonthlyBudgets(budgetEmail: string): void {

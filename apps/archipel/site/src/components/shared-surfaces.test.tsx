@@ -1,0 +1,217 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ActionRow } from './atoms/ActionRow';
+import { HeaderChip } from './atoms/HeaderChip';
+import { PageShell } from './atoms/PageShell';
+import { RAISED_BUTTON_CLASS_BY_TONE } from './atoms/raised-button.variants';
+import { SEGMENT_CLASS_BY_STATE, SEGMENT_TRACK_CLASS } from './atoms/segment.variants';
+import {
+  TABLE_BUTTON_CLASS_BY_SIZE,
+  TABLE_BUTTON_CLASS_BY_TONE,
+} from './atoms/table-button.variants';
+import { TableCard } from './atoms/TableCard';
+import { ScreenHeader } from './molecules/ScreenHeader';
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const tokens = readFileSync(
+  resolve(dirname(fileURLToPath(import.meta.url)), '../styles/tokens.css'),
+  'utf8',
+);
+
+const stage: { root: Root | null; container: HTMLDivElement | null } = {
+  root: null,
+  container: null,
+};
+
+function mount(node: ReactNode): HTMLElement {
+  act(() => {
+    stage.root?.render(node);
+  });
+  const rendered = stage.container?.firstElementChild;
+  if (!(rendered instanceof HTMLElement)) throw new TypeError('nothing rendered');
+  return rendered;
+}
+
+function classesOf(element: Element | null | undefined): readonly string[] {
+  return element?.getAttribute('class')?.split(' ') ?? [];
+}
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  stage.container = container;
+  stage.root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => stage.root?.unmount());
+  stage.container?.remove();
+});
+
+// @FollowsBlueprint test-component-render
+describe('PageShell', () => {
+  it('lays the lined paper with the artboards 3 px inset at the top and above the safe area', () => {
+    const shell = mount(<PageShell>page</PageShell>);
+    expect(classesOf(shell)).toEqual(
+      expect.arrayContaining([
+        'bg-paper',
+        'pt-[3px]',
+        'px-2',
+        'gap-[5px]',
+        'pb-safe-gap',
+        'h-full',
+      ]),
+    );
+    expect(tokens).toContain('padding-bottom: calc(env(safe-area-inset-bottom) + 3px);');
+  });
+
+  it('grows with its content when the screen scrolls, so its last rows stay above the bottom bar, and holds a sheet inside itself', () => {
+    const shell = mount(<PageShell isScrollable>page</PageShell>);
+    expect(classesOf(shell)).toEqual(expect.arrayContaining(['min-h-full', 'relative']));
+    expect(classesOf(shell)).toContain('shrink-0');
+    expect(classesOf(shell)).not.toContain('h-full');
+  });
+});
+
+describe('ScreenHeader', () => {
+  it('draws one 48 px row with the raised back button and a 20 px title', () => {
+    const onBack = vi.fn();
+    const header = mount(
+      <ScreenHeader title="Salon" backLabel="Retour" onBack={onBack} aside={<span>chip</span>} />,
+    );
+    expect(classesOf(header)).toContain('h-12');
+    const back = header.querySelector('button');
+    expect(back?.getAttribute('aria-label')).toBe('Retour');
+    expect(back?.className).toContain(RAISED_BUTTON_CLASS_BY_TONE.paper);
+    expect(classesOf(back)).toEqual(expect.arrayContaining(['h-11', 'w-11']));
+    expect(classesOf(header.querySelector('h1'))).toEqual(
+      expect.arrayContaining(['text-title', 'leading-8']),
+    );
+    expect(header.textContent).toBe('Salonchip');
+    act(() => back?.click());
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['fits one line at full size beside a button', 'Mercredi 30 sept.', true, 'text-title'],
+    [
+      'takes two smaller lines beside a button',
+      'Les marins du dimanche soir',
+      true,
+      'line-clamp-2',
+    ],
+    ['keeps its full size with the row to itself', 'Mot de passe oublié', false, 'text-title'],
+  ] as const)('writes a title that %s', (_case, title, hasAside, className) => {
+    const header = mount(
+      <ScreenHeader
+        title={title}
+        backLabel="Retour"
+        onBack={vi.fn()}
+        aside={hasAside ? <span>chip</span> : undefined}
+      />,
+    );
+    expect(classesOf(header.querySelector('h1'))).toContain(className);
+  });
+});
+
+describe('ActionRow', () => {
+  it('pins its buttons to the bottom, top aligned with the 8 px gap of the artboards', () => {
+    const row = mount(<ActionRow>actions</ActionRow>);
+    expect(row.hasAttribute('data-action-row')).toBe(true);
+    expect(classesOf(row)).toEqual(
+      expect.arrayContaining(['mt-auto', 'items-start', 'gap-2', 'shrink-0']),
+    );
+  });
+});
+
+describe('HeaderChip', () => {
+  it('draws the 36 px chip of the lobby header as text, and as a button once it can be pressed', () => {
+    const chip = mount(<HeaderChip>Classique · 10</HeaderChip>);
+    expect(chip.tagName).toBe('SPAN');
+    expect(classesOf(chip)).toEqual(
+      expect.arrayContaining(['bg-chip', 'shadow-chip', 'h-9', 'text-label']),
+    );
+    const onPress = vi.fn();
+    const pressable = mount(
+      <HeaderChip label="Tour" onPress={onPress}>
+        12
+      </HeaderChip>,
+    );
+    expect(pressable.tagName).toBe('BUTTON');
+    expect(pressable.getAttribute('aria-label')).toBe('Tour');
+    act(() => pressable.click());
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+});
+
+describe('TableCard', () => {
+  it('draws the plain panel with its 1.5 px edge and the highlighted one with the gold edge', () => {
+    expect(classesOf(mount(<TableCard label="Règles">rules</TableCard>))).toEqual(
+      expect.arrayContaining(['bg-parchment', 'shadow-panel', 'border-[1.5px]', 'p-1.5', 'gap-2']),
+    );
+    expect(mount(<TableCard label="Règles">rules</TableCard>).getAttribute('aria-label')).toBe(
+      'Règles',
+    );
+    expect(classesOf(mount(<TableCard isHighlighted>code</TableCard>))).toEqual(
+      expect.arrayContaining(['border-gold', 'border-2', 'p-2.5']),
+    );
+    expect(classesOf(mount(<TableCard layout="list">list</TableCard>))).toContain('gap-1');
+    expect(classesOf(mount(<TableCard layout="rows">rows</TableCard>))).toContain('gap-0');
+  });
+});
+
+describe('segment variants', () => {
+  it('draws the picked option with the gold edge on the light track and the idle one in soft ink', () => {
+    expect(SEGMENT_TRACK_CLASS.split(' ')).toEqual(
+      expect.arrayContaining(['bg-field', 'p-[3px]', 'gap-1']),
+    );
+    expect(SEGMENT_CLASS_BY_STATE.picked.split(' ')).toEqual(
+      expect.arrayContaining(['bg-parchment', 'border-gold', 'border-2', 'h-[46px]']),
+    );
+    expect(SEGMENT_CLASS_BY_STATE.idle.split(' ')).toEqual(
+      expect.arrayContaining(['text-ink-soft', 'h-[46px]']),
+    );
+    expect(SEGMENT_CLASS_BY_STATE.idle).not.toContain('shadow');
+  });
+});
+
+describe('table button variants', () => {
+  it('maps the outside-game tones to the two raised buttons and the artboards choice chips', () => {
+    expect(TABLE_BUTTON_CLASS_BY_TONE.primary).toBe(RAISED_BUTTON_CLASS_BY_TONE.go);
+    expect(TABLE_BUTTON_CLASS_BY_TONE.paper).toBe(RAISED_BUTTON_CLASS_BY_TONE.paper);
+    expect(TABLE_BUTTON_CLASS_BY_TONE.danger).toBe(RAISED_BUTTON_CLASS_BY_TONE.stop);
+    expect(TABLE_BUTTON_CLASS_BY_TONE.choice.split(' ')).toEqual(
+      expect.arrayContaining(['bg-field', 'border-parchment-edge']),
+    );
+    expect(TABLE_BUTTON_CLASS_BY_TONE.picked.split(' ')).toEqual(
+      expect.arrayContaining(['bg-parchment', 'border-gold', 'border-2']),
+    );
+    expect(TABLE_BUTTON_CLASS_BY_TONE.chip).toContain('bg-chip');
+    expect(TABLE_BUTTON_CLASS_BY_TONE.link).toContain('text-link');
+  });
+
+  it('sizes the buttons at the artboards heights, 56 px for the main action and 52 px for the rest', () => {
+    expect(TABLE_BUTTON_CLASS_BY_SIZE.action).toContain('h-14');
+    expect(
+      [
+        TABLE_BUTTON_CLASS_BY_SIZE.bar,
+        TABLE_BUTTON_CLASS_BY_SIZE.block,
+        TABLE_BUTTON_CLASS_BY_SIZE.side,
+      ].every((size) => size.split(' ').includes('h-13')),
+    ).toBe(true);
+    expect(TABLE_BUTTON_CLASS_BY_SIZE.block).toContain('w-14');
+    expect(TABLE_BUTTON_CLASS_BY_SIZE.side).toContain('w-30');
+    expect(TABLE_BUTTON_CLASS_BY_SIZE['tile-large']).toContain('h-28');
+    expect(TABLE_BUTTON_CLASS_BY_SIZE.row).toContain('h-16');
+    expect(TABLE_BUTTON_CLASS_BY_SIZE.play).toContain('size-15');
+    expect(TABLE_BUTTON_CLASS_BY_SIZE.speed).toEqual(expect.stringContaining('w-23'));
+  });
+});

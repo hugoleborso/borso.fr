@@ -1,0 +1,16 @@
+{
+  "title": "Archipel",
+  "lobbyOpen": "Salon ouvert",
+  "gameLive": "Partie en cours",
+  "yourTurn": "à toi",
+  "resume": "Reprendre",
+  "create": "Créer",
+  "join": "Rejoindre",
+  "solo": "Solo rapide",
+  "failed": "Impossible de créer la partie. Réessaie.",
+  "joinTitle": "Entre le code",
+  "code": "Code de la partie",
+  "codePlaceholder": "K7Q2M",
+  "defaultNickname": "Moi",
+  "account": "Compte"
+}

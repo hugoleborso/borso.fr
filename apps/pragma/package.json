@@ -67,7 +67,7 @@
     "mailchecker": "6.0.21",
     "pdfjs-dist": "6.5.438",
     "postgres": "catalog:",
-    "qrcode.react": "4.2.0",
+    "qrcode.react": "catalog:",
     "react": "catalog:",
     "react-aria": "3.54.0",
     "react-aria-components": "catalog:",
