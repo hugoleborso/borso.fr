@@ -9,7 +9,7 @@ import { GameProgressBar } from '@/components/atoms/GameProgressBar';
 import { Panel } from '@/components/atoms/Panel';
 import { StageActions } from '@/components/atoms/StageActions';
 import { GameHeader } from '@/components/molecules/GameHeader';
-import { GameSourceRow } from '@/components/molecules/GameSourceRow';
+import { GameOpeningName } from '@/components/atoms/GameOpeningName';
 import { StepRow } from '@/components/molecules/StepRow';
 import { PAGE_STATE_KEY_BY_STATE } from '@/components/molecules/game-labels.core';
 import { moveLineStepPosition } from '@/decks/line-stepper.utils';
@@ -218,7 +218,7 @@ function ShownGame({ game }: { game: PlayedGame }) {
             />
           ) : null}
           <div className="mt-auto">
-            <GameSourceRow game={game} />
+            <GameOpeningName game={game} />
           </div>
           <StageActions>
             <Action gameId={game.id} onAnalyse={askForAnalysis} />

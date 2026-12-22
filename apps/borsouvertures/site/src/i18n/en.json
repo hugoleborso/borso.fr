@@ -807,7 +807,6 @@
       "next": "Next move",
       "start": "Starting position",
       "position": "{{position}}/{{total}}",
-      "site-link": "See on {{site}}",
       "analyse": "Analyse this game",
       "retry": "Try the analysis again",
       "replay": "Replay my blunders",

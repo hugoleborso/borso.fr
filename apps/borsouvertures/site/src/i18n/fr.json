@@ -807,7 +807,6 @@
       "next": "Coup suivant",
       "start": "Position de départ",
       "position": "{{position}}/{{total}}",
-      "site-link": "Voir sur {{site}}",
       "analyse": "Analyser cette partie",
       "retry": "Réessayer l'analyse",
       "replay": "Rejouer mes gaffes",

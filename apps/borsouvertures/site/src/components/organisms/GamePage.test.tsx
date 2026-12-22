@@ -21,6 +21,8 @@ vi.mock('@/games/game-analysis.setup', () => ({
 }));
 
 const GAME_ID = 'chesscom-live-1001';
+const GRUNFELD_ID = 'chesscom-live-1002';
+const GRUNFELD_EXCHANGE_UCI = 'd2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5'.split(' ');
 
 function ScreenKind() {
   return <output>{JSON.stringify(useAppScreen())}</output>;
@@ -55,7 +57,10 @@ beforeAll(async () => {
   stubBoardGeometry();
   setPlayerName('chesscom', 'invented-reader');
   setBoardStyle('nord');
-  await keepPlayedGames('invented-reader', [buildPlayedGame()]);
+  await keepPlayedGames('invented-reader', [
+    buildPlayedGame(),
+    buildPlayedGame({ id: GRUNFELD_ID, movesUci: GRUNFELD_EXCHANGE_UCI }),
+  ]);
 });
 
 // @FollowsBlueprint test-component-render
@@ -68,7 +73,7 @@ it('says a game is not on this device, and leads back to the list', async () => 
 
 it('asks for the analysis of the game, shows it running, stops it and retries it', async () => {
   await showGame(GAME_ID);
-  expect(screen.getByRole('link', { name: 'See on Chess.com' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'Chess.com' }).getAttribute('href')).toBe(
     'https://www.chess.com/game/live/1001',
   );
   await userEvent.click(screen.getByRole('button', { name: 'Analyse this game' }));
@@ -122,4 +127,9 @@ it('walks through the moves, jumps to a blunder and opens its replay', async () 
 
   await userEvent.click(screen.getByRole('button', { name: 'Replay my blunders' }));
   screen.getByText(`{"kind":"training-session","skill":"blunders","gameId":"${GAME_ID}"}`);
+});
+
+it('writes the whole name of an opening the app does not train', async () => {
+  await showGame(GRUNFELD_ID);
+  expect(screen.queryByText('Grünfeld Defense: Exchange Variation')).not.toBeNull();
 });
