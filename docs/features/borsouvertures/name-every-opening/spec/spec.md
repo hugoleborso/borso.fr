@@ -22,7 +22,7 @@ It holds each Lichess line outside the 20 trained openings. An opening is the pa
 4. **Every first move has a name.** A standard game no longer falls under "Other openings".
 5. **Offline.** The names are part of the installed app. Games are named with no network after one visit.
 6. **Not loaded until needed.** The file is a separate download, asked for when a screen names a game or an opening card. When it cannot load, the screens open with the names of the 20 trained openings and the failure reaches Sentry.
-7. **The whole name.** The page of a game shows the opening's full name, on as many lines as it needs. The list keeps one line per name, cut with an ellipsis.
+7. **The whole name.** The page of a game shows the opening, such as "English Opening", on one line above the board. The full name with its variation is under the move arrows, on as many lines as it needs, when it says more than the opening. So a long name never moves the board or the arrows. The list keeps one line per name, cut with an ellipsis.
 
 ## Edge cases
 

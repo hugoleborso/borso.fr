@@ -9,6 +9,7 @@ import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { ExternalLink } from '@/components/atoms/ExternalLink';
 import { GameProgressBar } from '@/components/atoms/GameProgressBar';
+import { GameVariation } from '@/components/atoms/GameVariation';
 import { Panel } from '@/components/atoms/Panel';
 import { GameBlunderRow } from '@/components/molecules/GameBlunderRow';
 import { GameHeader } from '@/components/molecules/GameHeader';
@@ -206,6 +207,7 @@ function ShownGame({ game }: { game: PlayedGame }) {
           stepCount={steps.length}
           onMove={(control) => setPosition(moveLineStepPosition(position, control, steps.length))}
         />
+        <GameVariation game={game} />
         {blunders.length === 0 ? null : (
           <DisplayTitle text={t('games.page.blunders')} size="section" />
         )}

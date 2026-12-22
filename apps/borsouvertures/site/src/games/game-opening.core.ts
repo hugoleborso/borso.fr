@@ -5,7 +5,9 @@ import type { PlayedGame } from './played-game.types';
 const PLIES_SHOWN_WITHOUT_A_NAME = 8;
 
 export interface GameOpening {
+  openingName: string | null;
   name: string | null;
+  variationName: string | null;
   fen: string;
 }
 
@@ -13,5 +15,12 @@ export interface GameOpening {
 export function describeGameOpening(game: PlayedGame, index: OpeningIndex): GameOpening {
   const found = findOpeningOfMoves(game.movesUci, index);
   const ply = found?.ply ?? PLIES_SHOWN_WITHOUT_A_NAME;
-  return { name: found?.lineName ?? null, fen: replayMoves(game.movesUci.slice(0, ply)) };
+  const openingName = found?.openingName ?? null;
+  const name = found?.lineName ?? null;
+  return {
+    openingName,
+    name,
+    variationName: name === openingName ? null : name,
+    fen: replayMoves(game.movesUci.slice(0, ply)),
+  };
 }

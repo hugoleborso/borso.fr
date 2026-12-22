@@ -22,6 +22,8 @@ vi.mock('@/games/game-analysis.setup', () => ({
 }));
 
 const GAME_ID = 'chesscom-live-1001';
+const GRUNFELD_ID = 'chesscom-live-1002';
+const GRUNFELD_EXCHANGE_UCI = 'd2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5'.split(' ');
 
 function ScreenKind() {
   return <output>{JSON.stringify(useAppScreen())}</output>;
@@ -50,7 +52,11 @@ beforeAll(async () => {
   stubDecksFetch([]);
   stubBoardGeometry();
   setPlayerName('chesscom', 'invented-reader');
-  await keepPlayedGames('invented-reader', [buildPlayedGame()]);
+  await keepPlayedGames('invented-reader', [
+    buildPlayedGame(),
+    buildPlayedGame({ id: GRUNFELD_ID, movesUci: GRUNFELD_EXCHANGE_UCI }),
+    buildPlayedGame({ id: 'chesscom-live-1003', movesUci: GRUNFELD_EXCHANGE_UCI.slice(0, 6) }),
+  ]);
 });
 
 // @FollowsBlueprint test-component-render
@@ -115,4 +121,18 @@ it('marks a blunder replayed once its move was found', async () => {
   appendReviewEvent(buildReviewEvent(1, `blunder:${GAME_ID}-5`, '2026-12-12T08:00:00.000Z'));
   await showGame(GAME_ID);
   expect(screen.getByRole('button', { name: /3\.\.\. Nf6/ }).textContent).toContain('Replayed');
+});
+
+it('names the opening above the board, and its whole variation under the arrows', async () => {
+  await showGame(GRUNFELD_ID);
+  const arrow = screen.getByRole('button', { name: 'Next move' });
+  const opening = screen.getByText('Grünfeld Defense');
+  const variation = screen.getByText('Grünfeld Defense: Exchange Variation');
+  expect(opening.compareDocumentPosition(arrow)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(arrow.compareDocumentPosition(variation)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+it('writes the name once when the game follows no variation', async () => {
+  await showGame('chesscom-live-1003');
+  expect(screen.getAllByText('Grünfeld Defense')).toHaveLength(1);
 });
