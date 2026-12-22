@@ -50,10 +50,12 @@ describe('the opening trainer, loaded over a card recalled when it came due', ()
     expect(readCount('Albin Countergambit')).toBe('100% · due reviews recalled: 1/1');
   });
 
-  it('opens Stats from the tab bar, with the streak, 12 weeks per deck and the accuracy', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Stats' }));
+  it('opens Progress from the tab bar, with the streak, 12 weeks per deck and the accuracy', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Progress' }));
     expect(await screen.findByRole('heading', { name: 'Stats' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Stats' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'Progress' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
     expect(readCount('Streak')).toBe('1 day');
 
     expect(screen.getByRole('heading', { name: 'Retention by week' })).toBeTruthy();

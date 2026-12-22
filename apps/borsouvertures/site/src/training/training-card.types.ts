@@ -56,6 +56,7 @@ export interface TrainingBoard {
   orientation: Side;
   introMoveUci: string | null;
   arePiecesHidden: boolean;
+  highlightSquares?: readonly string[];
 }
 
 // @FollowsBlueprint domain-types-module

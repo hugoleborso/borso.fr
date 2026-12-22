@@ -64,7 +64,7 @@ export class PuzzleFileUnavailableError extends Error {
 
 export type PuzzleFileLoad =
   | { failure: null; texts: string[] }
-  | { failure: PuzzleFileUnavailableError; isFailureReported: boolean };
+  | { failure: PuzzleFileUnavailableError };
 
 // @FollowsBlueprint core-serializer
 export function formatPuzzle(puzzle: Puzzle): string {
@@ -98,13 +98,13 @@ function hasTextList(body: unknown): body is { puzzles: string[] } {
   );
 }
 
-function buildFailedLoad(url: string, status: string, isFailureReported: boolean): PuzzleFileLoad {
-  return { failure: new PuzzleFileUnavailableError(url, status), isFailureReported };
+function buildFailedLoad(url: string, status: string): PuzzleFileLoad {
+  return { failure: new PuzzleFileUnavailableError(url, status) };
 }
 
 export function selectPuzzleFileLoad(url: string, fetched: DecksDocumentFetch): PuzzleFileLoad {
-  if (fetched.status === 'unreachable') return buildFailedLoad(url, 'unreachable', false);
-  if (fetched.status === 'refused') return buildFailedLoad(url, String(fetched.httpStatus), true);
-  if (!hasTextList(fetched.body)) return buildFailedLoad(url, 'invalid', true);
+  if (fetched.status === 'unreachable') return buildFailedLoad(url, 'unreachable');
+  if (fetched.status === 'refused') return buildFailedLoad(url, String(fetched.httpStatus));
+  if (!hasTextList(fetched.body)) return buildFailedLoad(url, 'invalid');
   return { failure: null, texts: fetched.body.puzzles };
 }

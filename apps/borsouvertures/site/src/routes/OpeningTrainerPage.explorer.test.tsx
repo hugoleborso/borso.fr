@@ -10,6 +10,7 @@ import { readReviewLog } from '@/review/review-log.store';
 import { setSide } from '@/state/appState';
 import {
   openApplication,
+  selectDecksRow,
   selectExploreTab,
   stubBoardGeometry,
   stubDecksFetch,
@@ -90,7 +91,7 @@ describe('the open explorer and the personal deck', () => {
   it('keeps the moves played while the reader visits another tab', async () => {
     await openExplore();
     await playCandidate(/^1\. e4/);
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     await openExplore();
     expect(screen.getByRole('button', { name: 'Take back the last move' })).toHaveProperty(
       'disabled',
@@ -134,7 +135,7 @@ describe('the open explorer and the personal deck', () => {
       ]);
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     const myLines = screen.getByRole('button', { name: /^My lines/ });
     expect(myLines.textContent).toContain('3 cards');
     await userEvent.click(myLines);
@@ -171,7 +172,7 @@ describe('the open explorer and the personal deck', () => {
   });
 
   it('lists My lines after the decks the app ships', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
     const myLines = screen.getByRole('button', { name: /^My lines/ });
     expect(shipped.compareDocumentPosition(myLines)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

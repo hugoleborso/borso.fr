@@ -10,6 +10,7 @@ import {
   openApplication,
   playMove,
   readCount,
+  selectDecksRow,
   selectExploreTab,
   stubBoardGeometry,
   stubDecksFetch,
@@ -38,22 +39,20 @@ describe('the opening trainer, one visit from the first load', () => {
     await openApplication();
   });
 
-  it('opens on Today with the due count, the new count and Start', () => {
+  it('opens on Coach with the due count, the new count and Start', () => {
     expect(screen.getByRole('heading', { name: 'Today' })).toBeTruthy();
     expect(readCount('due')).toBe('0');
     expect(readCount('new')).toBe('6');
     expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', false);
-    expect(screen.getByRole('button', { name: 'Today' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'Coach' }).getAttribute('aria-current')).toBe('page');
     expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('switches screens from the tab bar and opens a deck page', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     expect(await screen.findByRole('heading', { name: 'Opening decks' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Opening decks' }).getAttribute('aria-current')).toBe(
-      'page',
-    );
-    expect(screen.getByRole('button', { name: 'Today' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Train' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'Coach' }).getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('combobox', { name: 'New cards per day' })).toHaveProperty(
       'value',
       '10',
@@ -103,24 +102,22 @@ describe('the opening trainer, one visit from the first load', () => {
   });
 
   it('applies the new cards per day the reader picks', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Opening decks' }));
+    await selectDecksRow();
     await userEvent.selectOptions(
       await screen.findByRole('combobox', { name: 'New cards per day' }),
       '3',
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Coach' }));
     expect(readCount('new')).toBe('3');
   });
 
   it('leaves the due and new counts unchanged after time spent in Explore', async () => {
     await selectExploreTab();
     expect(screen.getByRole('region', { name: 'Explore' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Explore' }).getAttribute('aria-current')).toBe(
-      'page',
-    );
+    expect(screen.getByRole('button', { name: 'Train' }).getAttribute('aria-current')).toBe('page');
     await userEvent.click(screen.getByRole('button', { name: /^1\. e4/ }));
     expect(screen.getByText('1. e4')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Coach' }));
     expect(readCount('due')).toBe('0');
     expect(readCount('new')).toBe('3');
     expect(readReviewLog().events).toEqual([]);
@@ -140,7 +137,7 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(
       screen.getByText('ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de'),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Today' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Coach' }).getAttribute('aria-current')).toBeNull();
   });
 
   it('recalls a card and shows its idea, misses a card through Show the move, and ends with the recalled share', async () => {

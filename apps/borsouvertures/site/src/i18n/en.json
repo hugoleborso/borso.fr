@@ -64,9 +64,10 @@
   },
   "tab-bar": {
     "aria-label": "Main sections",
-    "today": "Today",
-    "decks": "Decks",
-    "explore": "Explore"
+    "coach": "Coach",
+    "train": "Train",
+    "games": "Games",
+    "progress": "Progress"
   },
   "today": {
     "title": "Today",
@@ -552,6 +553,77 @@
       "knightEndgame": "A knight ending. A knight is slow against a pawn near the edge, so look for forks and for the pawn it cannot catch.",
       "queenEndgame": "A queen ending. Look at every check first, for you and for him, and at the checks that also attack a piece or a pawn.",
       "queenRookEndgame": "Queens and rooks together. Both kings are in the open, so the side that gives the first strong check often wins."
+    }
+  },
+  "train": {
+    "title": "Train",
+    "coming": "Coming soon.",
+    "decks": "Opening decks",
+    "explore": "Explore",
+    "skill": {
+      "tactics": "Problems",
+      "endgames": "Endgames",
+      "openings": "Openings",
+      "patterns": "Positions",
+      "strategy": "Strategy",
+      "words": "Words",
+      "vision": "Vision",
+      "reflex": "Reflex",
+      "blunders": "Blunders"
+    }
+  },
+  "training": {
+    "return": "Once more",
+    "leave": "Leave the session",
+    "progress": "{{skill}}, question {{position}} of {{total}}",
+    "points-today": "Points today",
+    "combo": "{{combo}} in a row",
+    "choices": "Possible answers",
+    "show": "Show",
+    "next": "Next",
+    "squares-found": "{{found}}/{{total}}",
+    "verdict": {
+      "recalled": "Right!",
+      "missed": "Not this time",
+      "answer": "Answer: {{answer}}"
+    },
+    "gain": "+{{points}}",
+    "source": "See the source",
+    "load-failure": {
+      "title": "This training did not load",
+      "message": "Check your connection, then try again.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "title": "Nothing to train here yet",
+      "message": "New cards arrive when your games are analysed.",
+      "back": "Back"
+    },
+    "goal": {
+      "title": "Goal reached!",
+      "message": "Your flame is kept for today.",
+      "continue": "Continue",
+      "label": "Today",
+      "value": "{{points}}/{{goal}} points"
+    },
+    "summary": {
+      "title": {
+        "perfect": "Perfect!",
+        "good": "Well played!",
+        "practice": "Good practice"
+      },
+      "share": "{{recalled}}/{{total}}",
+      "recalled": "right",
+      "points": "points",
+      "combo": "best combo",
+      "combo-value": "×{{combo}}",
+      "missed": "To see again",
+      "again": "Again",
+      "done": "Done"
+    },
+    "turn": {
+      "white": "White to move",
+      "black": "Black to move"
     }
   }
 }

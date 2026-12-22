@@ -2,7 +2,9 @@ import { type CSSProperties, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Arrow } from 'react-chessboard';
 import { Chessboard, defaultArrowOptions, defaultPieces } from 'react-chessboard';
+import type { ValueByFlag } from '@/lib/componentTable.types';
 import { playMoveSound } from '@/lib/move-sound.setup';
+import { landPiece } from '@/lib/motion.setup';
 import { EVALUATION_BAR_WIDTH_PX } from '@/lib/viewport.utils';
 import type { EvaluationBarView } from '@/opponent/stockfish-evaluation.core';
 import type { Side } from '@/state/persistedState.utils';
@@ -76,6 +78,15 @@ const MARK_LOOK_BY_TONE = {
   { discClass: string; glyphPath: string; labelKey: string }
 >;
 
+const PIECES_CLASS_BY_HIDDEN: ValueByFlag<string> = {
+  true: 'relative shrink-0 [&_[data-piece]]:invisible',
+  false: 'relative shrink-0',
+};
+
+function ignoreSquareTap(): void {
+  return undefined;
+}
+
 const PROMOTION_CHOICE_CLASS =
   'absolute z-10 flex items-center justify-center bg-page outline-1 outline-rule';
 
@@ -91,6 +102,8 @@ interface BoardViewProps {
   mark: BoardMark | null;
   evaluationBar: EvaluationBarView | null;
   isMoveSoundOn: boolean;
+  arePiecesHidden?: boolean;
+  onSquareTap?: (square: string) => void;
 }
 
 // @FollowsBlueprint atom-plain
@@ -106,6 +119,8 @@ export function BoardView({
   mark,
   evaluationBar,
   isMoveSoundOn,
+  arePiecesHidden = false,
+  onSquareTap = ignoreSquareTap,
 }: BoardViewProps) {
   const { t } = useTranslation();
   const { theme } = getBoardAppearance(boardStyleId);
@@ -121,8 +136,14 @@ export function BoardView({
     () => findPlayedSquares(currentTrail.previousFen, fen),
     [currentTrail.previousFen, fen],
   );
-  const checkedKingSquares = useMemo(() => listCheckedKingSquares(fen), [fen]);
-  const targets = useMemo(() => listSelectedTargets(pointer), [pointer]);
+  const checkedKingSquares = useMemo(
+    () => (arePiecesHidden ? [] : listCheckedKingSquares(fen)),
+    [arePiecesHidden, fen],
+  );
+  const targets = useMemo(
+    () => (arePiecesHidden ? [] : listSelectedTargets(pointer)),
+    [arePiecesHidden, pointer],
+  );
   const squareStyles = buildBoardSquareStyles({
     givenStyles: highlightSquares,
     playedSquares,
@@ -153,7 +174,10 @@ export function BoardView({
       style={{ width: `${boardWidth + barWidth}px` }}
     >
       {evaluationBar === null ? null : <EvaluationBar view={evaluationBar} />}
-      <div className="relative shrink-0" style={{ width: `${boardWidth}px` }}>
+      <div
+        className={PIECES_CLASS_BY_HIDDEN[`${arePiecesHidden}`]}
+        style={{ width: `${boardWidth}px` }}
+      >
         <Chessboard
           options={{
             id: 'bors-board',
@@ -184,6 +208,7 @@ export function BoardView({
             onPieceDrop: ({ sourceSquare, targetSquare }) =>
               isStepPlayed(selectDropStep(pointer, sourceSquare, targetSquare)),
             onSquareClick: ({ piece, square }) => {
+              onSquareTap(square);
               isStepPlayed(
                 selectTapStep(
                   pointer,
@@ -202,6 +227,9 @@ export function BoardView({
             },
           }}
         />
+        {playedSquares === null ? null : (
+          <span key={fen} ref={landPiece} hidden data-landing-square={playedSquares.toSquare} />
+        )}
         {mark === null ? null : (
           <svg
             role="img"

@@ -66,7 +66,7 @@ async function settleTheReadsTodaySuspendsOn(): Promise<void> {
 }
 
 export async function openApplication(): Promise<void> {
-  openScreen({ kind: 'today' });
+  openScreen({ kind: 'coach' });
   await settleTheReadsTodaySuspendsOn();
   await act(() => {
     render(<OpeningTrainerPage />);
@@ -75,13 +75,23 @@ export async function openApplication(): Promise<void> {
   screen.getByRole('button', { name: /^(Start|Commencer|Reload|Recharger)$/ });
 }
 
-export async function selectExploreTab(): Promise<void> {
-  await readOpeningsRequest();
-  const tab = screen.getByRole('button', { name: 'Explore' });
+export async function pressButton(name: string): Promise<void> {
+  const button = screen.getByRole('button', { name });
   await act(() => {
-    tab.click();
+    button.click();
     return Promise.resolve();
   });
+}
+
+export async function selectExploreTab(): Promise<void> {
+  await readOpeningsRequest();
+  await pressButton('Train');
+  await pressButton('Explore');
+}
+
+export async function selectDecksRow(): Promise<void> {
+  await pressButton('Train');
+  await pressButton('Opening decks');
 }
 
 export function playMove(uci: string): void {

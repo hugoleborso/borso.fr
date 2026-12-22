@@ -1,10 +1,13 @@
 import { Suspense } from 'react';
+import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { OpeningsLoadingPanel } from '@/components/molecules/OpeningsLoadingPanel';
 import { SyncPausedBanner } from '@/components/molecules/SyncPausedBanner';
 import { TabBar } from '@/components/molecules/TabBar';
+import type { ComponentByFlag, ValueByFlag } from '@/lib/componentTable.types';
 import {
   type AppTab,
   hasRoomForABand,
+  hasRoomForTheNavigation,
   selectActiveTab,
   selectTabScreen,
 } from '@/navigation/app-screen.core';
@@ -13,24 +16,50 @@ import { useSyncStatus } from '@/review/sync.store';
 import { AppScreens } from './AppScreens';
 import { TopBar } from './TopBar';
 
+const SHELL_CLASS =
+  'flex flex-col w-full max-w-5xl min-h-dvh mx-auto px-4 pt-[env(safe-area-inset-top)] pb-[calc(var(--spacing-tab-bar)+env(safe-area-inset-bottom)+1.5rem)] roomy:px-6';
+
+const SHELL_CLASS_BY_ROOM: ValueByFlag<string> = {
+  true: SHELL_CLASS,
+  false: SHELL_CLASS + ' [--spacing-tab-bar:0px]',
+};
+
+const TOP_BY_ROOM: ComponentByFlag<Record<string, never>> = {
+  true: TopBar,
+  false: EmptySlot,
+};
+
+function ScreenTabs() {
+  const screen = useAppScreen();
+  return <TabBar activeTab={selectActiveTab(screen)} onSelect={openTab} />;
+}
+
 function openTab(tab: AppTab): void {
   openScreen(selectTabScreen(tab));
 }
+
+const TABS_BY_ROOM: ComponentByFlag<Record<string, never>> = {
+  true: ScreenTabs,
+  false: EmptySlot,
+};
 
 // @FollowsBlueprint organism-shell
 export function TrainerShell() {
   const screen = useAppScreen();
   const isSyncPaused = useSyncStatus() === 'paused' && hasRoomForABand(screen);
+  const room = `${hasRoomForTheNavigation(screen)}` as const;
+  const TopSlot = TOP_BY_ROOM[room];
+  const TabsSlot = TABS_BY_ROOM[room];
   return (
-    <div className="flex flex-col w-full max-w-5xl min-h-dvh mx-auto px-4 pt-[env(safe-area-inset-top)] pb-[calc(var(--spacing-tab-bar)+env(safe-area-inset-bottom)+1.5rem)] roomy:px-6">
-      <TopBar />
+    <div className={SHELL_CLASS_BY_ROOM[room]}>
+      <TopSlot />
       {isSyncPaused ? <SyncPausedBanner /> : null}
       <main className="flex flex-col gap-5">
         <Suspense fallback={<OpeningsLoadingPanel />}>
           <AppScreens />
         </Suspense>
       </main>
-      <TabBar activeTab={selectActiveTab(screen)} onSelect={openTab} />
+      <TabsSlot />
     </div>
   );
 }

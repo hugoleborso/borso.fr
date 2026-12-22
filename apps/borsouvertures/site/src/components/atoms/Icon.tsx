@@ -1,4 +1,7 @@
+import { LUCIDE_GLYPHS } from './LucideGlyphs';
+
 const ICONS = {
+  ...LUCIDE_GLYPHS,
   settings: (
     <>
       <path d="M4 7h10" />
@@ -81,18 +84,21 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+export type IconSize = 'regular' | 'large' | 'huge';
+
 interface IconProps {
   name: IconName;
+  size?: IconSize;
 }
 
-const ICON_PIXELS = 24;
+const PIXELS_BY_SIZE: Record<IconSize, number> = { regular: 24, large: 32, huge: 56 };
 
 // @FollowsBlueprint atom-icon-registry
-export function Icon({ name }: IconProps) {
+export function Icon({ name, size = 'regular' }: IconProps) {
   return (
     <svg
-      width={ICON_PIXELS}
-      height={ICON_PIXELS}
+      width={PIXELS_BY_SIZE[size]}
+      height={PIXELS_BY_SIZE[size]}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

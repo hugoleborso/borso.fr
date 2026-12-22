@@ -42,11 +42,4 @@ describe('the written content sources', () => {
       'content/training/words.json is not in this build',
     );
   });
-
-  it('answers the same request each time a screen reads it', () => {
-    expect(readStrategySourceRequest()).toBe(readStrategySourceRequest());
-    expect(readPatternsSourceRequest()).toBe(readPatternsSourceRequest());
-    expect(readWordsSourceRequest()).toBe(readWordsSourceRequest());
-    expect(readEndgameLessonsSourceRequest()).toBe(readEndgameLessonsSourceRequest());
-  });
 });

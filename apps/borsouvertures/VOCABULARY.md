@@ -74,6 +74,18 @@ Lives in: `site/src/decks/card.core.ts`, with the stored shape in
 Not to be confused with: a line, which is a whole move sequence. A line of 18
 plies holds nine reader moves, so up to nine cards.
 
+## Combo
+
+The number of cards recalled in a row in one session. It changes its look at 3, 5 and 10, and it never changes the schedule.
+
+Lives in: `site/src/training/training-view.core.ts`
+
+## Daily goal
+
+The points a reader earns in a day to keep the flame. Reaching it stops the session for one celebration.
+
+Lives in: `site/src/training/daily-goal.core.ts`
+
 ## Daily plan
 
 The cards a reader is asked today: the due cards, then the new cards.
@@ -289,6 +301,18 @@ The colour the reader plays, and therefore the board's orientation.
 
 Lives in: `site/src/state/persistedState.utils.ts`
 
+## Skill
+
+One of the nine things a reader trains. It names the source of the cards, the session length and the tile on Train.
+
+Lives in: `site/src/training/session-selection.core.ts`
+
+## Step
+
+One thing a training card asks: a choice, a line of moves, or squares to tap. The card is recalled when every step is right.
+
+Lives in: `site/src/training/training-card.types.ts`, `site/src/training/training-machine.utils.ts`
+
 ## Strategy card
 
 A position where the reader picks a plan, then the reason it is the best one. Each plan carries the move that starts it, which `check:training` scores.
@@ -308,6 +332,18 @@ The one idea a puzzle teaches, named after its Lichess tag and explained in one
 sentence after the answer.
 
 Lives in: `site/src/training/puzzles/puzzle-document.core.ts`
+
+## Training card
+
+One question of a skill, with one or more steps. It carries its own board, text and rating, and its id begins with its kind.
+
+Lives in: `site/src/training/training-card.types.ts`
+
+## Training session
+
+A short run of cards of one skill. Each card stores one review event, at its first full answer, and a missed card is asked once more at the end.
+
+Lives in: `site/src/training/training-machine.utils.ts`
 
 ## Variation
 

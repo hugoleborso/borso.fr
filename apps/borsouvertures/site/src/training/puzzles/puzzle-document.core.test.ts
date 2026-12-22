@@ -39,17 +39,16 @@ describe('selectPuzzleFileLoad', () => {
   });
 
   it.each([
-    ['the network failed', { status: 'unreachable' }, 'unreachable', false],
-    ['the site refused', { status: 'refused', httpStatus: 503 }, '503', true],
-    ['there is no body', { status: 'arrived', body: null }, 'invalid', true],
-    ['the body is a text', { status: 'arrived', body: 'puzzles' }, 'invalid', true],
-    ['the body holds no puzzles', { status: 'arrived', body: {} }, 'invalid', true],
-    ['the puzzles are no list', { status: 'arrived', body: { puzzles: 'a' } }, 'invalid', true],
-    ['one puzzle is no text', { status: 'arrived', body: { puzzles: ['a', 1] } }, 'invalid', true],
-  ] as const)('names the failure when %s', (_label, fetched, status, isFailureReported) => {
+    ['the network failed', { status: 'unreachable' }, 'unreachable'],
+    ['the site refused', { status: 'refused', httpStatus: 503 }, '503'],
+    ['there is no body', { status: 'arrived', body: null }, 'invalid'],
+    ['the body is a text', { status: 'arrived', body: 'puzzles' }, 'invalid'],
+    ['the body holds no puzzles', { status: 'arrived', body: {} }, 'invalid'],
+    ['the puzzles are no list', { status: 'arrived', body: { puzzles: 'a' } }, 'invalid'],
+    ['one puzzle is no text', { status: 'arrived', body: { puzzles: ['a', 1] } }, 'invalid'],
+  ] as const)('names the failure when %s', (_label, fetched, status) => {
     const load = selectPuzzleFileLoad(URL, fetched);
     expect(load).toMatchObject({
-      isFailureReported,
       failure: { tags: { status, route: `GET ${URL}` } },
     });
     expect(load.failure).toBeInstanceOf(PuzzleFileUnavailableError);

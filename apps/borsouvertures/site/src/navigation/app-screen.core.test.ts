@@ -1,106 +1,136 @@
 import { describe, expect, it } from 'vitest';
 import {
-  hasRoomForABand,
   APP_TABS,
+  type AppScreen,
+  type AppTab,
+  hasRoomForABand,
+  hasRoomForTheNavigation,
   INITIAL_SCREEN,
   readScreenDeckId,
+  readScreenGameId,
+  readScreenSkill,
   selectActiveTab,
   selectAppScreenView,
   selectSessionExitScreen,
   selectTabScreen,
+  selectTrainingExitScreen,
 } from './app-screen.core';
+
+const COACH: AppScreen = { kind: 'coach' };
+const TRAIN: AppScreen = { kind: 'train' };
+const GAMES: AppScreen = { kind: 'games' };
+const GAME: AppScreen = { kind: 'game', gameId: 'game-1' };
+const PROGRESS: AppScreen = { kind: 'progress' };
+const TRAINING: AppScreen = { kind: 'training-session', skill: 'tactics', gameId: null };
+const GAME_TRAINING: AppScreen = {
+  kind: 'training-session',
+  skill: 'blunders',
+  gameId: 'game-1',
+};
+const REVIEW: AppScreen = { kind: 'review-session', deckId: null };
+const DECKS: AppScreen = { kind: 'decks' };
+const DECK: AppScreen = { kind: 'deck', deckId: 'albin-countergambit' };
+const EXPLORE: AppScreen = { kind: 'explore' };
+const CREDITS: AppScreen = { kind: 'credits' };
 
 // @FollowsBlueprint test-pure-unit
 describe('the tabs', () => {
-  it('are Today, Decks, Stats and Explore, and Today is the screen after every load', () => {
-    expect(APP_TABS).toEqual(['today', 'decks', 'stats', 'explore']);
-    expect(INITIAL_SCREEN).toEqual({ kind: 'today' });
+  it('are Coach, Train, Games and Progress, and Coach is the screen after every load', () => {
+    expect(APP_TABS).toEqual(['coach', 'train', 'games', 'progress']);
+    expect(INITIAL_SCREEN).toEqual(COACH);
   });
 
-  it('marks the tab a screen belongs to', () => {
-    expect(selectActiveTab({ kind: 'today' })).toBe('today');
-    expect(selectActiveTab({ kind: 'decks' })).toBe('decks');
-    expect(selectActiveTab({ kind: 'deck', deckId: 'albin-countergambit' })).toBe('decks');
-    expect(selectActiveTab({ kind: 'stats' })).toBe('stats');
-    expect(selectActiveTab({ kind: 'explore' })).toBe('explore');
-    expect(selectActiveTab({ kind: 'credits' })).toBeNull();
-  });
-
-  it('gives the session of the day to Today and the session of a deck to Decks', () => {
-    expect(selectActiveTab({ kind: 'review-session', deckId: null })).toBe('today');
-    expect(selectActiveTab({ kind: 'review-session', deckId: 'albin-countergambit' })).toBe(
-      'decks',
-    );
+  it.each<[AppScreen, AppTab | null]>([
+    [COACH, 'coach'],
+    [TRAIN, 'train'],
+    [GAMES, 'games'],
+    [GAME, 'games'],
+    [PROGRESS, 'progress'],
+    [TRAINING, 'train'],
+    [REVIEW, 'train'],
+    [DECKS, 'train'],
+    [DECK, 'train'],
+    [EXPLORE, 'train'],
+    [CREDITS, null],
+  ])('marks the tab the screen %o belongs to', (screen, tab) => {
+    expect(selectActiveTab(screen)).toBe(tab);
   });
 
   it('opens the screen of a tab', () => {
-    expect(selectTabScreen('today')).toEqual({ kind: 'today' });
-    expect(selectTabScreen('decks')).toEqual({ kind: 'decks' });
-    expect(selectTabScreen('stats')).toEqual({ kind: 'stats' });
-    expect(selectTabScreen('explore')).toEqual({ kind: 'explore' });
+    expect(APP_TABS.map((tab) => selectTabScreen(tab))).toEqual([COACH, TRAIN, GAMES, PROGRESS]);
   });
 });
 
-describe('leaving a session and reading a deck id', () => {
-  it('returns to Today, or to the deck the session came from', () => {
-    expect(selectSessionExitScreen(null)).toEqual({ kind: 'today' });
+describe('leaving a session', () => {
+  it('returns to Coach, or to the deck the review came from', () => {
+    expect(selectSessionExitScreen(null)).toEqual(COACH);
     expect(selectSessionExitScreen('vienna-game')).toEqual({ kind: 'deck', deckId: 'vienna-game' });
   });
 
-  it('reads the deck a screen names, if it names one', () => {
-    expect(readScreenDeckId({ kind: 'deck', deckId: 'vienna-game' })).toBe('vienna-game');
-    expect(readScreenDeckId({ kind: 'review-session', deckId: null })).toBeNull();
-    expect(readScreenDeckId({ kind: 'today' })).toBeNull();
+  it('returns to Train, or to the game the blunders came from', () => {
+    expect(selectTrainingExitScreen(null)).toEqual(TRAIN);
+    expect(selectTrainingExitScreen('game-1')).toEqual(GAME);
+  });
+});
+
+describe('what a screen names', () => {
+  it('is a deck, a skill, a game, or nothing', () => {
+    expect(readScreenDeckId(DECK)).toBe('albin-countergambit');
+    expect(readScreenDeckId(REVIEW)).toBeNull();
+    expect(readScreenDeckId(COACH)).toBeNull();
+    expect(readScreenSkill(TRAINING)).toBe('tactics');
+    expect(readScreenSkill(COACH)).toBeNull();
+    expect(readScreenGameId(GAME)).toBe('game-1');
+    expect(readScreenGameId(GAME_TRAINING)).toBe('game-1');
+    expect(readScreenGameId(TRAINING)).toBeNull();
+    expect(readScreenGameId(COACH)).toBeNull();
   });
 });
 
 describe('selectAppScreenView', () => {
   const deckIds = ['albin-countergambit'];
 
-  it('draws the screen asked when the decks loaded', () => {
-    expect(selectAppScreenView({ kind: 'today' }, true, deckIds)).toBe('today');
-    expect(selectAppScreenView({ kind: 'decks' }, true, deckIds)).toBe('decks');
-    expect(
-      selectAppScreenView({ kind: 'deck', deckId: 'albin-countergambit' }, true, deckIds),
-    ).toBe('deck');
-    expect(selectAppScreenView({ kind: 'review-session', deckId: null }, true, deckIds)).toBe(
-      'review-session',
-    );
-    expect(selectAppScreenView({ kind: 'stats' }, true, deckIds)).toBe('stats');
-    expect(selectAppScreenView({ kind: 'explore' }, true, deckIds)).toBe('explore');
-    expect(selectAppScreenView({ kind: 'credits' }, true, deckIds)).toBe('credits');
-  });
+  it.each([COACH, TRAIN, GAMES, GAME, PROGRESS, TRAINING, REVIEW, DECKS, DECK, EXPLORE, CREDITS])(
+    'draws the screen asked when the decks loaded: %o',
+    (screen) => {
+      expect(selectAppScreenView(screen, true, deckIds)).toBe(screen.kind);
+    },
+  );
 
   it('falls back to the list for a deck that is gone', () => {
     expect(selectAppScreenView({ kind: 'deck', deckId: 'gone' }, true, deckIds)).toBe('decks');
   });
 
-  it('shows the failure on the five screens that read decks, and nowhere else', () => {
-    expect(selectAppScreenView({ kind: 'today' }, false, [])).toBe('decks-load-failure');
-    expect(selectAppScreenView({ kind: 'decks' }, false, [])).toBe('decks-load-failure');
-    expect(selectAppScreenView({ kind: 'deck', deckId: 'gone' }, false, [])).toBe(
-      'decks-load-failure',
-    );
-    expect(selectAppScreenView({ kind: 'review-session', deckId: null }, false, [])).toBe(
-      'decks-load-failure',
-    );
-    expect(selectAppScreenView({ kind: 'stats' }, false, [])).toBe('decks-load-failure');
-    expect(selectAppScreenView({ kind: 'explore' }, false, [])).toBe('explore');
-    expect(selectAppScreenView({ kind: 'credits' }, false, [])).toBe('credits');
-  });
+  it.each([COACH, PROGRESS, REVIEW, DECKS, DECK])(
+    'shows the failure on a screen that reads decks: %o',
+    (screen) => {
+      expect(selectAppScreenView(screen, false, [])).toBe('decks-load-failure');
+    },
+  );
+
+  it.each([TRAIN, GAMES, GAME, TRAINING, EXPLORE, CREDITS])(
+    'still draws a screen that reads no deck: %o',
+    (screen) => {
+      expect(selectAppScreenView(screen, false, [])).toBe(screen.kind);
+    },
+  );
 });
 
-describe('hasRoomForABand', () => {
-  it('leaves room for a band on the screens that draw no board', () => {
-    expect(hasRoomForABand({ kind: 'today' })).toBe(true);
-    expect(hasRoomForABand({ kind: 'decks' })).toBe(true);
-    expect(hasRoomForABand({ kind: 'stats' })).toBe(true);
-    expect(hasRoomForABand({ kind: 'credits' })).toBe(true);
+describe('the room on a screen', () => {
+  it.each([COACH, TRAIN, GAMES, PROGRESS, DECKS, CREDITS])('has a band on %o', (screen) => {
+    expect(hasRoomForABand(screen)).toBe(true);
   });
 
-  it('keeps a band off the screens whose board fills the phone', () => {
-    expect(hasRoomForABand({ kind: 'review-session', deckId: null })).toBe(false);
-    expect(hasRoomForABand({ kind: 'deck', deckId: 'albin-countergambit' })).toBe(false);
-    expect(hasRoomForABand({ kind: 'explore' })).toBe(false);
+  it.each([GAME, TRAINING, REVIEW, DECK, EXPLORE])(
+    'keeps a band off %o, whose board fills the phone',
+    (screen) => {
+      expect(hasRoomForABand(screen)).toBe(false);
+    },
+  );
+
+  it('hides the top bar and the tab bar during a training session only', () => {
+    expect(hasRoomForTheNavigation(TRAINING)).toBe(false);
+    expect(hasRoomForTheNavigation(REVIEW)).toBe(true);
+    expect(hasRoomForTheNavigation(COACH)).toBe(true);
   });
 });

@@ -1,11 +1,17 @@
-import { ACTIVE_BUTTON_CLASS, BUTTON_CLASS, QUIET_BUTTON_CLASS } from './buttonStyles';
+import {
+  ACTIVE_EDGE_CLASS,
+  ACTIVE_FACE_CLASS,
+  EDGE_CLASS,
+  FACE_CLASS,
+  QUIET_BUTTON_CLASS,
+} from './buttonStyles';
 
 export type ButtonVariant = 'default' | 'primary' | 'quiet';
 
-const CLASS_BY_VARIANT: Record<ButtonVariant, string> = {
-  default: BUTTON_CLASS,
-  primary: ACTIVE_BUTTON_CLASS,
-  quiet: QUIET_BUTTON_CLASS,
+const CLASS_BY_VARIANT: Record<ButtonVariant, { edge: string; face: string }> = {
+  default: { edge: EDGE_CLASS, face: FACE_CLASS },
+  primary: { edge: ACTIVE_EDGE_CLASS, face: ACTIVE_FACE_CLASS },
+  quiet: { edge: QUIET_BUTTON_CLASS, face: 'contents' },
 };
 
 interface ButtonProps {
@@ -22,14 +28,10 @@ export function Button({
   isDisabled = false,
   onActivate,
 }: ButtonProps) {
+  const look = CLASS_BY_VARIANT[variant];
   return (
-    <button
-      type="button"
-      className={CLASS_BY_VARIANT[variant]}
-      disabled={isDisabled}
-      onClick={onActivate}
-    >
-      {label}
+    <button type="button" className={look.edge} disabled={isDisabled} onClick={onActivate}>
+      <span className={look.face}>{label}</span>
     </button>
   );
 }

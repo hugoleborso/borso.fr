@@ -43,48 +43,21 @@ function buildSource(cards: readonly TrainingCard[]): TrainingSource {
   return { listCards: () => cards };
 }
 
-async function loadStrategySource(): Promise<TrainingSource> {
+// @FollowsBlueprint route-suspense-resource
+export async function readStrategySourceRequest(): Promise<TrainingSource> {
   const strategies = await readEntries(strategyLoaders, 'strategy.json');
   return buildSource(strategies.map((entry) => buildStrategyCard(entry)));
 }
 
-async function loadPatternsSource(): Promise<TrainingSource> {
+export async function readPatternsSourceRequest(): Promise<TrainingSource> {
   return buildSource(buildPatternCards(await readEntries(patternLoaders, 'patterns.json')));
 }
 
-async function loadWordsSource(): Promise<TrainingSource> {
+export async function readWordsSourceRequest(): Promise<TrainingSource> {
   return buildSource(buildWordCards(await readEntries(wordLoaders, 'words.json')));
 }
 
-async function loadEndgameLessonsSource(): Promise<TrainingSource> {
+export async function readEndgameLessonsSourceRequest(): Promise<TrainingSource> {
   const lessons = await readEntries(endgameLoaders, 'endgames.json');
   return buildSource(lessons.map((entry) => buildEndgameLessonCard(entry)));
-}
-
-const sourceRequests: {
-  strategy?: Promise<TrainingSource>;
-  patterns?: Promise<TrainingSource>;
-  words?: Promise<TrainingSource>;
-  endgames?: Promise<TrainingSource>;
-} = {};
-
-// @FollowsBlueprint route-suspense-resource
-export function readStrategySourceRequest(): Promise<TrainingSource> {
-  sourceRequests.strategy ??= loadStrategySource();
-  return sourceRequests.strategy;
-}
-
-export function readPatternsSourceRequest(): Promise<TrainingSource> {
-  sourceRequests.patterns ??= loadPatternsSource();
-  return sourceRequests.patterns;
-}
-
-export function readWordsSourceRequest(): Promise<TrainingSource> {
-  sourceRequests.words ??= loadWordsSource();
-  return sourceRequests.words;
-}
-
-export function readEndgameLessonsSourceRequest(): Promise<TrainingSource> {
-  sourceRequests.endgames ??= loadEndgameLessonsSource();
-  return sourceRequests.endgames;
 }

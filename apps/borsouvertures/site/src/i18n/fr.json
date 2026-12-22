@@ -64,9 +64,10 @@
   },
   "tab-bar": {
     "aria-label": "Sections principales",
-    "today": "Aujourd'hui",
-    "decks": "Decks",
-    "explore": "Explorer"
+    "coach": "Coach",
+    "train": "M'entraîner",
+    "games": "Parties",
+    "progress": "Progrès"
   },
   "today": {
     "title": "Aujourd'hui",
@@ -552,6 +553,77 @@
       "knightEndgame": "Une finale de cavaliers. Un cavalier est lent face à un pion près du bord, alors cherche les fourchettes et le pion qu'il ne rattrape pas.",
       "queenEndgame": "Une finale de dames. Regarde d'abord tous les échecs, les tiens et les siens, surtout ceux qui attaquent aussi une pièce ou un pion.",
       "queenRookEndgame": "Dames et tours ensemble. Les deux rois sont à découvert, alors le premier qui donne un échec fort gagne souvent."
+    }
+  },
+  "train": {
+    "title": "M'entraîner",
+    "coming": "Bientôt disponible.",
+    "decks": "Decks d'ouvertures",
+    "explore": "Explorer",
+    "skill": {
+      "tactics": "Problèmes",
+      "endgames": "Finales",
+      "openings": "Ouvertures",
+      "patterns": "Structures",
+      "strategy": "Stratégie",
+      "words": "Lexique",
+      "vision": "Vision",
+      "reflex": "Réflexe",
+      "blunders": "Gaffes"
+    }
+  },
+  "training": {
+    "return": "Encore une fois",
+    "leave": "Quitter la session",
+    "progress": "{{skill}}, question {{position}} sur {{total}}",
+    "points-today": "Points du jour",
+    "combo": "{{combo}} d'affilée",
+    "choices": "Réponses possibles",
+    "show": "Montrer",
+    "next": "Suivant",
+    "squares-found": "{{found}}/{{total}}",
+    "verdict": {
+      "recalled": "Bien vu !",
+      "missed": "Pas cette fois",
+      "answer": "Réponse : {{answer}}"
+    },
+    "gain": "+{{points}}",
+    "source": "Voir la source",
+    "load-failure": {
+      "title": "Cet entraînement n'a pas chargé",
+      "message": "Vérifie ta connexion, puis réessaie.",
+      "retry": "Réessayer"
+    },
+    "empty": {
+      "title": "Rien à travailler ici pour l'instant",
+      "message": "De nouvelles cartes arrivent quand tes parties sont analysées.",
+      "back": "Retour"
+    },
+    "goal": {
+      "title": "Objectif atteint !",
+      "message": "Ta flamme est gardée pour aujourd'hui.",
+      "continue": "Continuer",
+      "label": "Aujourd'hui",
+      "value": "{{points}}/{{goal}} points"
+    },
+    "summary": {
+      "title": {
+        "perfect": "Parfait !",
+        "good": "Bien joué !",
+        "practice": "Bon entraînement"
+      },
+      "share": "{{recalled}}/{{total}}",
+      "recalled": "justes",
+      "points": "points",
+      "combo": "meilleure série",
+      "combo-value": "×{{combo}}",
+      "missed": "À revoir",
+      "again": "Encore",
+      "done": "Terminer"
+    },
+    "turn": {
+      "white": "Trait aux Blancs",
+      "black": "Trait aux Noirs"
     }
   }
 }

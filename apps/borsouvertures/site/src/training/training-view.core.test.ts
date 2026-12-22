@@ -1,0 +1,271 @@
+import { describe, expect, it } from 'vitest';
+import type { TextRef } from './training-card.types';
+import {
+  buildChoiceStep,
+  buildMovesStep,
+  buildSquaresStep,
+  buildTrainingCard,
+  say,
+} from './training-machine.test-utils';
+import type { TrainingSnapshot } from './training-machine.types';
+import { INITIAL_SNAPSHOT } from './training-snapshot.core';
+import {
+  countRecalled,
+  hasReachedComboTier,
+  isBoardShaken,
+  isPointsBurstShown,
+  listAnswerArrows,
+  listMeterBeads,
+  listProgressMarks,
+  listVerdictTexts,
+  selectAnswerText,
+  selectBoardMover,
+  selectChoiceLayout,
+  selectChoiceTone,
+  selectComboTier,
+  selectGoalPercent,
+  selectPromptBelowBoard,
+  selectQuestionBoard,
+  selectReaderSide,
+  selectSessionPosition,
+  selectShardCount,
+  selectShownVerdict,
+  selectSquareTones,
+  selectSummaryTier,
+  selectTrainingMark,
+  selectTrainingText,
+} from './training-view.core';
+
+const BLACK_TO_MOVE = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+
+function snap(overrides: Partial<TrainingSnapshot>): TrainingSnapshot {
+  return { ...INITIAL_SNAPSHOT, phase: 'asking', cardCount: 4, ...overrides };
+}
+
+function readEnglish(ref: TextRef): string {
+  return selectTrainingText(ref, 'en', (key) => key);
+}
+
+function translate(key: string, values: Record<string, string | number>): string {
+  return `${key} ${JSON.stringify(values)}`;
+}
+
+const choiceCard = buildTrainingCard('choice');
+const movesCard = buildTrainingCard('moves', { steps: [buildMovesStep()] });
+const squaresCard = buildTrainingCard('squares', { steps: [buildSquaresStep()] });
+
+// @FollowsBlueprint test-pure-unit
+describe('selectTrainingText', () => {
+  it('reads content in the language of the reader, and translates a key with its values', () => {
+    expect(selectTrainingText(say('Fork', 'Fourchette'), 'fr', translate)).toBe('Fourchette');
+    expect(selectTrainingText(say('Fork', 'Fourchette'), 'en', translate)).toBe('Fork');
+    expect(selectTrainingText({ kind: 'key', key: 'tap' }, 'en', translate)).toBe('tap {}');
+    expect(
+      selectTrainingText({ kind: 'key', key: 'tap', values: { square: 'e4' } }, 'en', translate),
+    ).toBe('tap {"square":"e4"}');
+  });
+});
+
+describe('the progress of a session', () => {
+  it('counts the card being asked, and never passes the last one', () => {
+    expect(selectSessionPosition(snap({}))).toBe(1);
+    expect(selectSessionPosition(snap({ outcomes: ['missed'] }))).toBe(2);
+    expect(selectSessionPosition(snap({ outcomes: ['missed'], cardOutcome: 'missed' }))).toBe(1);
+    expect(selectSessionPosition(snap({ cardCount: 2, outcomes: ['missed', 'recalled'] }))).toBe(2);
+  });
+
+  it('marks each card by its first answer', () => {
+    expect(listProgressMarks(snap({ outcomes: ['missed', 'recalled'] }))).toEqual([
+      'missed',
+      'recalled',
+      'current',
+      'ahead',
+    ]);
+    expect(
+      listProgressMarks(snap({ cardCount: 2, outcomes: ['missed'], cardOutcome: 'missed' })),
+    ).toEqual(['missed', 'ahead']);
+  });
+
+  it('counts the recalled cards', () => {
+    expect(countRecalled(snap({ outcomes: ['missed', 'recalled', 'recalled'] }))).toBe(2);
+  });
+});
+
+describe('the tone of a choice', () => {
+  it('is open before the answer, then right, wrong or faded', () => {
+    expect(selectChoiceTone('attack', 'attack', snap({}))).toBe('open');
+    const answered = snap({ stepOutcome: 'missed', chosenId: 'trade' });
+    expect(selectChoiceTone('attack', 'attack', answered)).toBe('right');
+    expect(selectChoiceTone('trade', 'attack', answered)).toBe('wrong');
+    expect(selectChoiceTone('wait', 'attack', answered)).toBe('faded');
+  });
+
+  it('lays short labels in a grid and long ones in a list', () => {
+    expect(selectChoiceLayout(['x'.repeat(34), 'y'])).toBe('grid');
+    expect(selectChoiceLayout(['x'.repeat(35), 'y'])).toBe('list');
+  });
+});
+
+describe('the tiers', () => {
+  it('grow with the combo', () => {
+    const combos = [0, 1, 2, 3, 4, 5, 9, 10, 11];
+    expect(combos.map((combo) => selectComboTier(combo))).toEqual([
+      'none',
+      'none',
+      'building',
+      'warm',
+      'warm',
+      'hot',
+      'hot',
+      'blazing',
+      'blazing',
+    ]);
+    expect(combos.map((combo) => selectShardCount(combo))).toEqual([
+      14, 14, 16, 20, 20, 26, 26, 36, 36,
+    ]);
+    expect(combos.filter((combo) => hasReachedComboTier(combo))).toEqual([3, 5, 10]);
+  });
+
+  it('follow the recalled share', () => {
+    expect(selectSummaryTier(5, 5)).toBe('perfect');
+    expect(selectSummaryTier(3, 5)).toBe('good');
+    expect(selectSummaryTier(2, 5)).toBe('practice');
+  });
+
+  it('turn the points of the day into a percentage that stops at 100', () => {
+    expect(selectGoalPercent(33, 90)).toBe(37);
+    expect(selectGoalPercent(130, 100)).toBe(100);
+  });
+});
+
+describe('listMeterBeads', () => {
+  it('fills one bead for each full tenth of the goal', () => {
+    const readFilled = (percent: number) =>
+      listMeterBeads(percent)
+        .filter((bead) => bead.isFilled)
+        .map((bead) => bead.id);
+    expect(listMeterBeads(0).map((bead) => bead.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(readFilled(9)).toEqual([]);
+    expect(readFilled(29)).toEqual(['bead-0', 'bead-1']);
+    expect(readFilled(30)).toEqual(['bead-0', 'bead-1', 'bead-2']);
+    expect(readFilled(100)).toHaveLength(10);
+  });
+});
+
+describe('the mark on the board', () => {
+  it('is absent before the answer and for a choice', () => {
+    expect(selectTrainingMark(snap({ card: movesCard }))).toBeNull();
+    expect(selectTrainingMark(snap({ stepOutcome: 'recalled' }))).toBeNull();
+    expect(selectTrainingMark(snap({ card: choiceCard, stepOutcome: 'recalled' }))).toBeNull();
+  });
+
+  it('is large on a right move, and sits on the right move after a wrong one', () => {
+    expect(selectTrainingMark(snap({ card: movesCard, stepOutcome: 'recalled' }))).toEqual({
+      tone: 'recalled',
+      square: null,
+    });
+    const missed = snap({ card: movesCard, stepOutcome: 'missed', answerMoveUci: 'e2e8' });
+    expect(selectTrainingMark(missed)).toEqual({ tone: 'missed', square: 'e8' });
+    expect(selectTrainingMark({ ...missed, answerMoveUci: null })).toBeNull();
+    expect(listAnswerArrows(missed)).toEqual(['e2e8']);
+    expect(listAnswerArrows(snap({}))).toEqual([]);
+  });
+
+  it('sits on the last square tapped', () => {
+    const found = snap({ card: squaresCard, foundSquares: ['a3', 'c3'], stepOutcome: 'recalled' });
+    expect(selectTrainingMark(found)).toEqual({ tone: 'recalled', square: 'c3' });
+    expect(selectTrainingMark({ ...found, stepOutcome: 'missed', wrongSquare: 'b3' })).toEqual({
+      tone: 'missed',
+      square: 'b3',
+    });
+    expect(selectTrainingMark({ ...found, foundSquares: [], stepOutcome: 'missed' })).toEqual({
+      tone: 'missed',
+      square: null,
+    });
+  });
+});
+
+describe('isBoardShaken', () => {
+  it('shakes on a wrong square or a wrong move, and not when the reader asks for the answer', () => {
+    expect(isBoardShaken(snap({ wrongSquare: 'b3' }))).toBe(true);
+    expect(isBoardShaken(snap({ wrongMoveUci: 'g2g3' }))).toBe(true);
+    expect(isBoardShaken(snap({ stepOutcome: 'missed', answerMoveUci: 'e2e8' }))).toBe(false);
+  });
+});
+
+describe('selectSquareTones', () => {
+  it('paints the squares found, then every answer and the wrong tap', () => {
+    expect(selectSquareTones(snap({}))).toEqual({});
+    expect(selectSquareTones(snap({ card: choiceCard }))).toEqual({});
+    expect(selectSquareTones(snap({ card: squaresCard, foundSquares: ['c3'] }))).toEqual({
+      c3: 'right',
+    });
+    expect(
+      selectSquareTones(snap({ card: squaresCard, stepOutcome: 'missed', wrongSquare: 'b3' })),
+    ).toEqual({ a3: 'right', c3: 'right', b3: 'wrong' });
+  });
+});
+
+describe('the verdict', () => {
+  it('says the right answer of each kind of step', () => {
+    expect(selectAnswerText(choiceCard, buildChoiceStep(), readEnglish)).toBe('Attack');
+    expect(selectAnswerText(squaresCard, buildSquaresStep(), readEnglish)).toBe('a3, c3');
+    expect(selectAnswerText(movesCard, buildMovesStep(), readEnglish)).toBe('Re8+ Rxe8 Rxe8#');
+  });
+
+  it('gives the feedback of the step, and the explanation once the card is answered', () => {
+    const card = buildTrainingCard('one', {
+      steps: [buildChoiceStep({ feedback: say('Space') })],
+      explanation: say('Because'),
+    });
+    expect(listVerdictTexts(snap({ card }), readEnglish)).toEqual(['Space']);
+    expect(listVerdictTexts(snap({ card, cardOutcome: 'missed' }), readEnglish)).toEqual([
+      'Space',
+      'Because',
+    ]);
+    expect(listVerdictTexts(snap({ cardOutcome: 'missed' }), readEnglish)).toEqual([]);
+  });
+
+  it('stays away when the session moves on alone', () => {
+    expect(selectShownVerdict(snap({}))).toBeNull();
+    expect(selectShownVerdict(snap({ stepOutcome: 'missed' }))).toBe('missed');
+    expect(selectShownVerdict(snap({ stepOutcome: 'recalled', isMovingOnAlone: true }))).toBeNull();
+  });
+
+  it('throws points only when some were won', () => {
+    expect(isPointsBurstShown(snap({ gainedPoints: 0 }))).toBe(false);
+    expect(isPointsBurstShown(snap({ gainedPoints: 1 }))).toBe(true);
+  });
+});
+
+describe('the board of a card', () => {
+  it('lets the reader move only while a move is asked', () => {
+    expect(selectBoardMover(snap({ card: movesCard }))).toBe('both');
+    expect(selectBoardMover(snap({ card: movesCard, isBoardMoving: true }))).toBe('none');
+    expect(selectBoardMover(snap({ card: movesCard, phase: 'answered' }))).toBe('none');
+    expect(selectBoardMover(snap({ card: choiceCard }))).toBe('none');
+    expect(selectBoardMover(snap({}))).toBe('none');
+  });
+
+  it('knows the side to play', () => {
+    const board = {
+      fen: BLACK_TO_MOVE,
+      orientation: 'black',
+      introMoveUci: null,
+      arePiecesHidden: false,
+    } as const;
+    const card = buildTrainingCard('one', { board });
+    expect(selectReaderSide(card)).toBe('black');
+    expect(selectReaderSide(movesCard)).toBe('white');
+    expect(selectQuestionBoard(card)).toEqual({ fen: BLACK_TO_MOVE, orientation: 'black' });
+    expect(
+      selectQuestionBoard(buildTrainingCard('one', { board: { ...board, arePiecesHidden: true } })),
+    ).toBeNull();
+    expect(selectQuestionBoard(buildTrainingCard('one', { board: null }))).toBeNull();
+  });
+
+  it('writes the prompt under a board only', () => {
+    expect(selectPromptBelowBoard(choiceCard, 'Which plan?')).toBe('Which plan?');
+    expect(selectPromptBelowBoard(buildTrainingCard('one', { board: null }), 'Fork')).toBe('');
+  });
+});

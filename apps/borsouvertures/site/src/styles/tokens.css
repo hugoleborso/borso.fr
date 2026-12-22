@@ -32,6 +32,105 @@
   --color-evaluation-black: #2b2b2b;
   --color-on-evaluation-black: #f4f4f2;
 
+  --color-button: #ffffff;
+  --color-on-button: #111111;
+  --color-button-edge: #111111;
+  --color-choice: #ffffff;
+  --color-on-choice: #111111;
+  --color-choice-edge: #111111;
+  --color-card: #f1f1ee;
+  --color-on-card: #111111;
+  --color-card-edge: #d6d6d1;
+  --color-skill-tile-edge: transparent;
+  --color-tab-bar: #ffffff;
+  --color-on-tab-bar: #111111;
+  --color-on-tab-bar-muted: #595959;
+  --color-tab-bar-edge: #d6d6d1;
+  --color-tab-marker: #f1f1ee;
+  --color-on-tab-marker: #111111;
+  --color-progress-track: #e3e3de;
+  --color-progress-current: #111111;
+  --color-primary-edge: #111111;
+  --color-surface-edge: #d6d6d1;
+  --color-verdict-panel: #ffffff;
+  --color-on-verdict-panel: #111111;
+  --color-verdict-panel-edge: #d6d6d1;
+  --color-goal-card: #ffffff;
+  --color-on-goal-card: #111111;
+
+  --color-skill-tactics: #d52b1e;
+  --color-on-skill-tactics: #ffffff;
+  --color-skill-endgames: #1f4e9c;
+  --color-on-skill-endgames: #ffffff;
+  --color-skill-openings: #12733f;
+  --color-on-skill-openings: #ffffff;
+  --color-skill-patterns: #6b3fa0;
+  --color-on-skill-patterns: #ffffff;
+  --color-skill-strategy: #0b6470;
+  --color-on-skill-strategy: #ffffff;
+  --color-skill-words: #ffd43b;
+  --color-on-skill-words: #111111;
+  --color-skill-vision: #ff8f3d;
+  --color-on-skill-vision: #111111;
+  --color-skill-reflex: #8ecbea;
+  --color-on-skill-reflex: #111111;
+  --color-skill-blunders: #111111;
+  --color-on-skill-blunders: #ffffff;
+  --color-verdict-right: #12733f;
+  --color-on-verdict-right: #ffffff;
+  --color-verdict-wrong: #c8281a;
+  --color-on-verdict-wrong: #ffffff;
+  --color-points: #ffd43b;
+  --color-on-points: #111111;
+  --color-combo-warm: #ff8f3d;
+  --color-on-combo-warm: #111111;
+  --color-combo-hot: #d52b1e;
+  --color-on-combo-hot: #ffffff;
+  --color-combo-blazing: #6b3fa0;
+  --color-on-combo-blazing: #ffffff;
+  --color-goal: #ffd43b;
+  --color-on-goal: #111111;
+  --color-summary-perfect: #ffd43b;
+  --color-on-summary-perfect: #111111;
+  --color-summary-good: #12733f;
+  --color-on-summary-good: #ffffff;
+  --color-summary-practice: #1f4e9c;
+  --color-on-summary-practice: #ffffff;
+  --color-goal-tile: #ffb300;
+  --color-goal-tile-even: #ffd43b;
+
+  --font-heading: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
+  --font-weight-heavy: 700;
+  --tracking-heading: -0.03em;
+
+  --border-button: 1.5px;
+  --border-choice: 2px;
+  --border-card: 0px;
+  --border-verdict: 2px;
+  --border-skill-tile: 0px;
+  --border-tab-bar: 1px;
+  --progress-height: 0.625rem;
+  --press-scale: 0.96;
+  --press-shift: 0px;
+
+  --shadow-button: 0 0 #0000;
+  --shadow-button-pressed: 0 0 #0000;
+  --shadow-choice: 0 0 #0000;
+  --shadow-card: 0 0 #0000;
+  --shadow-bead: 0 0 #0000;
+  --shadow-skill-tile: 0 0 #0000;
+  --shadow-tab-bar: 0 0 #0000;
+  --shadow-verdict: 0 0 #0000;
+
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --edge: 0px;
+  --bead-gap: 4px;
+  --radius-tab-bar: 0px;
+  --radius-shard: 2px;
+  --radius-badge: 9999px;
+  --radius-progress: 9999px;
+
   --text-evaluation: 0.5625rem;
 
   --spacing-tab-bar: 3.5rem;
@@ -40,6 +139,243 @@
   --ease-out-quick: cubic-bezier(0.16, 1, 0.3, 1);
 
   --animate-board-mark-in: board-mark-in 220ms var(--ease-out-quick) both;
+
+  --ease-press: cubic-bezier(0.2, 0, 0.4, 1);
+  --ease-slam: cubic-bezier(0.15, 1.35, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-press: 120ms;
+  --motion-pop: 340ms;
+  --motion-slide: 280ms;
+  --motion-board-move: 200ms;
+  --motion-land: 260ms;
+  --motion-shake: 300ms;
+  --motion-burst: 700ms;
+  --motion-flight: 800ms;
+  --motion-count: 600ms;
+  --motion-count-delay: 700ms;
+  --motion-build: 420ms;
+  --motion-stagger: 70ms;
+  --motion-slam: 480ms;
+  --motion-goal: 1800ms;
+
+  --animate-calm-fade: calm-fade 160ms ease-out both;
+  --animate-points-calm: points-calm var(--motion-flight) ease-out both;
+  --animate-shard-out: shard-out var(--motion-burst) var(--ease-out-quick) both;
+  --animate-combo-pop: combo-pop var(--motion-pop) var(--ease-spring) both;
+  --animate-combo-leap: combo-leap var(--motion-slam) var(--ease-slam) both;
+  --animate-verdict-in: verdict-in var(--motion-slide) var(--ease-out-quick) both;
+  --animate-choice-in: choice-in var(--motion-slide) var(--ease-out-quick) both;
+  --animate-choice-right: choice-right var(--motion-pop) var(--ease-spring) both;
+  --animate-choice-wrong: soft-shake var(--motion-shake) ease-in-out both;
+  --animate-soft-shake: soft-shake var(--motion-shake) ease-in-out;
+  --animate-segment-in: segment-in var(--motion-pop) var(--ease-spring) both;
+  --animate-tile-in: tile-in var(--motion-build) var(--ease-spring) backwards;
+  --animate-summary-in: summary-in var(--motion-build) var(--ease-out-quick) both;
+  --animate-build-in: build-in var(--motion-build) var(--ease-spring) both;
+  --animate-goal-tile: goal-tile var(--motion-build) var(--ease-out-quick) both;
+  --animate-goal-card-in: goal-card-in var(--motion-build) var(--ease-spring) both;
+  --animate-goal-flame: goal-flame var(--motion-slam) var(--ease-slam) both;
+  --animate-goal-ring: goal-ring calc(var(--motion-goal) / 2) ease-out 3 both;
+  --animate-flame: flame calc(var(--motion-goal) / 2) ease-in-out infinite alternate;
+
+  @keyframes calm-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes points-calm {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    20%,
+    70% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes shard-out {
+    from {
+      opacity: 1;
+      transform: translate(0, 0) scale(0.4);
+    }
+    60% {
+      opacity: 1;
+      transform: translate(var(--shard-x), var(--shard-y)) rotate(var(--shard-turn)) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--shard-x), calc(var(--shard-y) + 48px)) rotate(var(--shard-turn))
+        scale(0.3);
+    }
+  }
+
+  @keyframes combo-pop {
+    from {
+      transform: scale(0.5);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes combo-leap {
+    0% {
+      transform: scale(0.4) rotate(-30deg);
+    }
+    30% {
+      transform: scale(1.7) rotate(12deg);
+    }
+    55% {
+      transform: scale(0.9) rotate(-6deg);
+    }
+    75% {
+      transform: scale(1.12) rotate(3deg);
+    }
+    100% {
+      transform: scale(1) rotate(0);
+    }
+  }
+
+  @keyframes verdict-in {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes choice-in {
+    from {
+      opacity: 0.3;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes choice-right {
+    0% {
+      transform: scale(0.94);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes soft-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    30% {
+      transform: translateX(-5px);
+    }
+    60% {
+      transform: translateX(4px);
+    }
+    82% {
+      transform: translateX(-2px);
+    }
+  }
+
+  @keyframes segment-in {
+    from {
+      transform: scaleX(0.2) scaleY(2.4);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes tile-in {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes summary-in {
+    from {
+      opacity: 0;
+      transform: translateY(-24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes build-in {
+    from {
+      opacity: 0;
+      transform: translateY(20px) scale(0.9);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes goal-tile {
+    from {
+      transform: scale(0);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes goal-card-in {
+    from {
+      opacity: 0;
+      transform: translateY(60px) scale(0.7);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes goal-flame {
+    from {
+      transform: scale(0) rotate(-40deg);
+    }
+    to {
+      transform: scale(1) rotate(0);
+    }
+  }
+
+  @keyframes goal-ring {
+    from {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.1);
+    }
+  }
+
+  @keyframes flame {
+    from {
+      transform: scale(1) rotate(-3deg);
+    }
+    to {
+      transform: scale(1.08, 1.14) rotate(3deg);
+    }
+  }
 
   @keyframes board-mark-in {
     from {
@@ -80,6 +416,92 @@
       --color-on-recalled: #0b0b0b;
       --color-missed: #ff6b5a;
       --color-on-missed: #0b0b0b;
+
+      --color-button: #111111;
+      --color-on-button: #f4f4f2;
+      --color-button-edge: #f4f4f2;
+      --color-choice: #1a1a1a;
+      --color-on-choice: #f4f4f2;
+      --color-choice-edge: #a6a6a6;
+      --color-card: #1e1e1e;
+      --color-on-card: #f4f4f2;
+      --color-card-edge: #343434;
+      --color-tab-bar: #111111;
+      --color-on-tab-bar: #f4f4f2;
+      --color-on-tab-bar-muted: #a6a6a6;
+      --color-tab-bar-edge: #343434;
+      --color-tab-marker: #343434;
+      --color-on-tab-marker: #f4f4f2;
+      --color-progress-track: #343434;
+      --color-progress-current: #f4f4f2;
+      --color-primary-edge: #f4f4f2;
+      --color-surface-edge: #343434;
+      --color-verdict-panel: #1e1e1e;
+      --color-on-verdict-panel: #f4f4f2;
+      --color-verdict-panel-edge: #343434;
+      --color-goal-card: #111111;
+      --color-on-goal-card: #f4f4f2;
+
+      --color-skill-tactics: #ff6b5a;
+      --color-on-skill-tactics: #0b0b0b;
+      --color-skill-endgames: #7aa7f0;
+      --color-on-skill-endgames: #0b0b0b;
+      --color-skill-openings: #3dbe73;
+      --color-on-skill-openings: #0b0b0b;
+      --color-skill-patterns: #b995ea;
+      --color-on-skill-patterns: #0b0b0b;
+      --color-skill-strategy: #4fbccb;
+      --color-on-skill-strategy: #0b0b0b;
+      --color-skill-words: #ffd43b;
+      --color-on-skill-words: #0b0b0b;
+      --color-skill-vision: #ff9f55;
+      --color-on-skill-vision: #0b0b0b;
+      --color-skill-reflex: #a5d8f2;
+      --color-on-skill-reflex: #0b0b0b;
+      --color-skill-blunders: #f4f4f2;
+      --color-on-skill-blunders: #0b0b0b;
+      --color-verdict-right: #3dbe73;
+      --color-on-verdict-right: #0b0b0b;
+      --color-verdict-wrong: #ff6b5a;
+      --color-on-verdict-wrong: #0b0b0b;
+      --color-points: #ffd43b;
+      --color-on-points: #0b0b0b;
+      --color-combo-warm: #ff9f55;
+      --color-on-combo-warm: #0b0b0b;
+      --color-combo-hot: #ff6b5a;
+      --color-on-combo-hot: #0b0b0b;
+      --color-combo-blazing: #b995ea;
+      --color-on-combo-blazing: #0b0b0b;
+      --color-goal: #ffd43b;
+      --color-on-goal: #0b0b0b;
+      --color-summary-perfect: #ffd43b;
+      --color-on-summary-perfect: #0b0b0b;
+      --color-summary-good: #3dbe73;
+      --color-on-summary-good: #0b0b0b;
+      --color-summary-practice: #7aa7f0;
+      --color-on-summary-practice: #0b0b0b;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --motion-stagger: 0ms;
+      --press-scale: 1;
+      --animate-choice-in: var(--animate-calm-fade);
+      --animate-combo-pop: var(--animate-calm-fade);
+      --animate-combo-leap: var(--animate-calm-fade);
+      --animate-verdict-in: var(--animate-calm-fade);
+      --animate-choice-right: var(--animate-calm-fade);
+      --animate-choice-wrong: var(--animate-calm-fade);
+      --animate-segment-in: var(--animate-calm-fade);
+      --animate-tile-in: var(--animate-calm-fade);
+      --animate-summary-in: var(--animate-calm-fade);
+      --animate-build-in: var(--animate-calm-fade);
+      --animate-goal-tile: var(--animate-calm-fade);
+      --animate-goal-card-in: var(--animate-calm-fade);
+      --animate-goal-flame: var(--animate-calm-fade);
+      --animate-soft-shake: none;
+      --animate-flame: none;
     }
   }
 

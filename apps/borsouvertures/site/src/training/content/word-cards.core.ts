@@ -12,6 +12,10 @@ interface WordQuestion {
   board: TrainingBoard | null;
 }
 
+function buildExampleBoard(example: NonNullable<WordEntry['example']>): TrainingBoard {
+  return { ...buildStillBoard(example), highlightSquares: example.highlight ?? [] };
+}
+
 function listOfferedWords(word: WordEntry, words: readonly WordEntry[]): WordEntry[] {
   const offeredIds = new Set([word.id, ...word.distractorIds]);
   return words.filter((candidate) => offeredIds.has(candidate.id));
@@ -56,7 +60,7 @@ export function buildWordCards(words: readonly WordEntry[]): TrainingCard[] {
       subject: word.id,
       asked: 'definition',
       answered: 'term',
-      board: word.example === null ? null : buildStillBoard(word.example),
+      board: word.example === null ? null : buildExampleBoard(word.example),
     }),
     buildWordCard(word, words, {
       subject: `${word.id}-meaning`,

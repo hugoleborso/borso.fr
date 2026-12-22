@@ -23,18 +23,11 @@ async function listCardIds(request: Promise<TrainingSource>): Promise<string[]> 
 
 // @FollowsBlueprint test-pure-unit
 describe('the puzzle sources', () => {
-  it('lists the cards of each skill, and reads each file once', async () => {
-    const fetcher = vi.fn((url: string) => Promise.resolve(Response.json(BODY_BY_URL[url])));
-    vi.stubGlobal('fetch', fetcher);
+  it('lists the cards of each skill', async () => {
+    vi.stubGlobal('fetch', (url: string) => Promise.resolve(Response.json(BODY_BY_URL[url])));
     expect(await listCardIds(readTacticsSourceRequest())).toEqual(['tactic:0000D', 'tactic:0000E']);
     expect(await listCardIds(readReflexSourceRequest())).toEqual(['reflex:0000D']);
     expect(await listCardIds(readEndgameProblemsSourceRequest())).toEqual(['endgame:QDmxW']);
-    expect(readTacticsSourceRequest()).toBe(readTacticsSourceRequest());
-    expect(readReflexSourceRequest()).toBe(readReflexSourceRequest());
-    expect(readEndgameProblemsSourceRequest()).toBe(readEndgameProblemsSourceRequest());
-    expect(fetcher.mock.calls.map(([url]) => url).toSorted()).toEqual(
-      Object.keys(BODY_BY_URL).toSorted(),
-    );
     vi.unstubAllGlobals();
   });
 });

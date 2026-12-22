@@ -61,7 +61,7 @@ describe('TopBar', () => {
   });
 
   it('opens Credits', async () => {
-    openScreen({ kind: 'today' });
+    openScreen({ kind: 'coach' });
     renderWithSession(
       <>
         <TopBar />
@@ -69,7 +69,7 @@ describe('TopBar', () => {
       </>,
     );
     await openSettings();
-    expect(screen.getByTestId('screen').textContent).toBe('today');
+    expect(screen.getByTestId('screen').textContent).toBe('coach');
     await userEvent.click(screen.getByRole('button', { name: 'Credits' }));
     expect(screen.getByTestId('screen').textContent).toBe('credits');
     expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull();
@@ -157,7 +157,7 @@ describe('TopBar', () => {
 
   it('says the session expired after a 401 and opens the sign-in form in the settings sheet', async () => {
     replaceSyncStatus('expired');
-    openScreen({ kind: 'today' });
+    openScreen({ kind: 'coach' });
     renderWithSession(<TopBar />, false);
     expect(screen.getByRole('status').textContent).toBe(
       'Session expired. Sign in to keep syncing.Sign in',

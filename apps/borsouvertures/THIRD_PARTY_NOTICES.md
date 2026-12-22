@@ -41,3 +41,7 @@ The ideas in `content/decks/albin-countergambit/ideas.en.md` and `ideas.fr.md` t
 ## Font Awesome Free
 
 The pawn in the logo (`site/public/favicon.svg`, the icon PNG files beside it and `site/src/components/atoms/BrandMark.tsx`) is the `chess-pawn` icon of Font Awesome Free 6.7.2 (https://fontawesome.com/icons/chess-pawn), Copyright 2024 Fonticons, Inc., distributed under the Creative Commons Attribution 4.0 licence (https://creativecommons.org/licenses/by/4.0/, https://fontawesome.com/license/free). It was changed: scaled, recoloured, the gap above its foot closed, and set in a doorway drawn with plain shapes.
+
+## Lucide
+
+The glyphs in `site/src/components/atoms/lucideGlyphs.tsx` are copied from Lucide (https://lucide.dev), distributed under the ISC licence. Copyright (c) Lucide Contributors.
