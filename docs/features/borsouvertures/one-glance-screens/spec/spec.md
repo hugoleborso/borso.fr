@@ -56,7 +56,7 @@ A *board screen* shows a board he plays or reads on: a training question and its
 
 ### The other screens
 
-18. The coach and the train screens do not scroll at 375×667 with the 20 px inset, with three missions, a flame at risk and the longest sentence of the coach. *C'est parti !* is wholly visible. A band that warns him, such as a paused sync, is wholly readable and does not change that. The band takes the place of the coach's sentence, so one voice speaks at a time, and the coach fades in without its jump. (agent, reversible) The same holds with two bands at once, and at the four heights of an installed iPhone app in behaviour 6.
+18. The coach and the train screens do not scroll at 375×667 with the 20 px inset, with three missions, a flame at risk and the longest sentence of the coach. *C'est parti !* is wholly visible. A band that warns him, such as a paused sync, is wholly readable and does not change that. The band takes the place of the coach's sentence, so one voice speaks at a time, and the coach holds still under it. (agent, reversible) The same holds with two bands at once, and at the four heights of an installed iPhone app in behaviour 6.
 19. The lists (games, decks, lines of a deck, progress, credits, settings) scroll, because they show nothing else.
 
 ### The words
