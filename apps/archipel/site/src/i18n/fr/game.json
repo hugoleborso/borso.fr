@@ -134,7 +134,14 @@
     "road-building": "Construction de routes",
     "year-of-plenty": "Abondance",
     "monopoly": "Monopole",
-    "victory-point": "Point de victoire"
+    "victory-point": "Point de victoire",
+    "help": {
+      "knight": "Déplace le Voleur, vole une carte à un voisin et compte pour l’armée la plus puissante.",
+      "road-building": "Te donne jusqu’à 2 routes gratuites à poser ce tour-ci.",
+      "year-of-plenty": "Prend dans la banque 2 ressources de ton choix, même identiques.",
+      "monopoly": "Prend à tous les autres joueurs toutes leurs cartes d’une ressource de ton choix.",
+      "victory-point": "Vaut 1 point dans ta main, sans jamais être jouée."
+    }
   },
   "discard": {
     "title": "Défausse",
@@ -201,5 +208,19 @@
     "roads_other": "{{count}} routes en réserve",
     "connected": "Connecté",
     "disconnected": "Déconnecté"
+  },
+  "cardRefusal": {
+    "none-held": "Tu n’en as pas.",
+    "wrong-phase": "Ce n’est pas le moment.",
+    "not-your-turn": "Ce n’est pas ton tour.",
+    "before-roll-only": "Se joue avant de lancer les dés.",
+    "after-roll-only": "Se joue après avoir lancé les dés.",
+    "bought-this-turn": "Tu viens de l’acheter, elle se jouera plus tard.",
+    "already-played": "Tu as déjà joué une carte ce tour-ci.",
+    "bank-short": "La banque n’a plus assez de cartes.",
+    "dice-chosen": "Les dés du prochain lancer sont déjà choisis.",
+    "cards-short": "Tu n’as pas assez de cartes pour payer.",
+    "city-required": "Il te faut d’abord une ville.",
+    "changes-nothing": "Elle ne changerait rien pour l’instant."
   }
 }

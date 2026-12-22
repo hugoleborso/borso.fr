@@ -134,7 +134,14 @@
     "road-building": "Road building",
     "year-of-plenty": "Abundance",
     "monopoly": "Monopoly",
-    "victory-point": "Victory point"
+    "victory-point": "Victory point",
+    "help": {
+      "knight": "Moves the Robber, steals a card from a player beside it and counts toward the largest army.",
+      "road-building": "Gives you up to 2 free roads to build this turn.",
+      "year-of-plenty": "Takes 2 resources of your choice from the bank, even two of the same.",
+      "monopoly": "Takes every card of one resource of your choice from all the other players.",
+      "victory-point": "Is worth 1 point in your hand and is never played."
+    }
   },
   "discard": {
     "title": "Discard",
@@ -201,5 +208,19 @@
     "roads_other": "{{count}} roads left",
     "connected": "Connected",
     "disconnected": "Disconnected"
+  },
+  "cardRefusal": {
+    "none-held": "You have none.",
+    "wrong-phase": "Not the right moment.",
+    "not-your-turn": "Not your turn.",
+    "before-roll-only": "Played before you roll the dice.",
+    "after-roll-only": "Played after you roll the dice.",
+    "bought-this-turn": "You just bought it, it can be played later.",
+    "already-played": "You already played a card this turn.",
+    "bank-short": "The bank is short of cards.",
+    "dice-chosen": "The dice of the next roll are already chosen.",
+    "cards-short": "You do not have enough cards to pay.",
+    "city-required": "You need a city first.",
+    "changes-nothing": "It would change nothing right now."
   }
 }

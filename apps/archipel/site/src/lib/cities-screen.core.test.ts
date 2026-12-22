@@ -12,6 +12,7 @@ import {
   type ProgressCardState,
   readPickedCard,
   readProgressAim,
+  requiresPicker,
   selectLastEventDie,
   selectSkipDecision,
 } from './cities-screen.core';
@@ -81,6 +82,7 @@ function makeCard(change: Partial<ProgressCardState>): ProgressCardState {
     track: 'trade',
     count: 1,
     plays: [LEVY_WOOD, LEVY_ORE],
+    refusal: null,
     ...change,
   };
 }
@@ -172,14 +174,23 @@ describe('projectProgressCards', () => {
       legalActions: [play(SWEEP), { type: 'end-turn' }],
     });
     expect(projectProgressCards(view)).toStrictEqual([
-      { kind: 'double-wheat', track: 'science', count: 2, plays: [] },
-      { kind: 'blocker-sweep', track: 'politics', count: 1, plays: [SWEEP] },
+      { kind: 'double-wheat', track: 'science', count: 2, plays: [], refusal: 'wrong-phase' },
+      { kind: 'blocker-sweep', track: 'politics', count: 1, plays: [SWEEP], refusal: null },
     ]);
   });
 
   it('lists nothing without a hand of progress cards', () => {
     expect(projectProgressCards(withCities({ ownHand: OWN_HAND }))).toStrictEqual([]);
     expect(projectProgressCards(withCities({ ownHand: null }))).toStrictEqual([]);
+  });
+});
+
+describe('requiresPicker', () => {
+  it('keeps a picker for a choice made in the sheet, not on the board nor for a direct play', () => {
+    expect(requiresPicker(makeCard({}))).toBe(true);
+    expect(requiresPicker(makeCard({ plays: [SWEEP] }))).toBe(false);
+    expect(requiresPicker(makeCard({ plays: [DOUBLE_WHEAT] }))).toBe(false);
+    expect(requiresPicker(makeCard({ plays: [] }))).toBe(false);
   });
 });
 

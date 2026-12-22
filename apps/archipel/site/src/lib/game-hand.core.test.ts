@@ -8,13 +8,9 @@ import type {
 import { describe, expect, it } from 'vitest';
 import { makeFixtureView } from './game-cache.test-utils';
 import {
-  addPickedResource,
   canLiftHandCards,
-  countResourcesToPick,
-  findDevelopmentPlay,
   isPlacement,
   previewPlacement,
-  projectDevelopmentCards,
   projectHandCards,
   projectOfferAnswers,
   selectBottomMode,
@@ -152,21 +148,6 @@ describe('projectHandCards', () => {
   });
 });
 
-describe('projectDevelopmentCards', () => {
-  it('lists each card kind with its count and its legal plays', () => {
-    const view = withHand(
-      { developmentCards: { knight: 2, monopoly: 1 } },
-      { legalActions: [{ type: 'play-development-card', card: { kind: 'knight' } }] },
-    );
-    const [knight, roads, plenty, monopoly] = projectDevelopmentCards(view);
-    expect(knight).toEqual({ kind: 'knight', count: 2, plays: [{ kind: 'knight' }] });
-    expect(roads?.count).toBe(0);
-    expect(plenty?.plays).toEqual([]);
-    expect(monopoly).toEqual({ kind: 'monopoly', count: 1, plays: [] });
-    expect(projectDevelopmentCards(makeFixtureView({ ownHand: null }))[0]?.count).toBe(0);
-  });
-});
-
 describe('selectHandStack', () => {
   it('stacks the development cards in hand outside the city expansion', () => {
     expect(
@@ -252,40 +233,6 @@ describe('selectShownTypes', () => {
       pending: [{ kind: 'choose-pillaged-city', seat: 2, cities: [3] }],
     });
     expect(selectShownTypes(elsewhere, null, null)?.size).toBe(0);
-  });
-});
-
-describe('findDevelopmentPlay', () => {
-  const plays = [
-    { kind: 'monopoly', resource: 'ore' },
-    { kind: 'year-of-plenty', resources: ['wood', 'ore'] },
-  ] as const;
-
-  it('needs the picked resources of a monopoly or a year of plenty', () => {
-    expect(findDevelopmentPlay(plays, ['ore'])).toEqual(plays[0]);
-    expect(findDevelopmentPlay(plays, ['wood'])).toBeNull();
-    expect(findDevelopmentPlay(plays, ['ore', 'wood'])).toEqual(plays[1]);
-    expect(findDevelopmentPlay(plays, ['ore', 'brick'])).toBeNull();
-  });
-
-  it('plays a knight or road building straight away', () => {
-    expect(findDevelopmentPlay([{ kind: 'knight' }], [])).toEqual({ kind: 'knight' });
-    expect(findDevelopmentPlay([{ kind: 'road-building' }], [])).toEqual({ kind: 'road-building' });
-  });
-});
-
-describe('countResourcesToPick', () => {
-  it('asks one resource for a monopoly, two for a year of plenty, none otherwise', () => {
-    expect(countResourcesToPick('monopoly')).toBe(1);
-    expect(countResourcesToPick('year-of-plenty')).toBe(2);
-    expect(countResourcesToPick('knight')).toBe(0);
-  });
-});
-
-describe('addPickedResource', () => {
-  it('adds a pick, and drops the oldest once enough are picked', () => {
-    expect(addPickedResource(['wood'], 'ore', 2)).toEqual(['wood', 'ore']);
-    expect(addPickedResource(['wood', 'ore'], 'brick', 2)).toEqual(['ore', 'brick']);
   });
 });
 

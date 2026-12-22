@@ -14,13 +14,16 @@ import {
   selectBotStyleLabelKey,
   selectBuildLabelKey,
   selectCardLabelKey,
+  selectCardRefusalLabelKey,
   selectColourLabelKey,
   selectCornerLabelKey,
+  selectDevelopmentHelpKey,
   selectDevelopmentLabelKey,
   selectEventDieLabelKey,
   selectLogFilterLabelKey,
   selectModeLabelKey,
   selectPauseLabelKey,
+  selectProgressHelpKey,
   selectProgressLabelKey,
   selectReactionLabelKey,
   selectRefusalLabelKey,
@@ -123,6 +126,14 @@ describe('the label keys', () => {
     expect(
       isTranslated('cities', Object.values(PROGRESS_CARDS).flat().map(selectProgressLabelKey)),
     ).toBe(true);
+  });
+
+  it('name the sentence that explains a card and the one that refuses it', () => {
+    expect(isTranslated('game', DEVELOPMENT_CARDS.map(selectDevelopmentHelpKey))).toBe(true);
+    expect(
+      isTranslated('cities', Object.values(PROGRESS_CARDS).flat().map(selectProgressHelpKey)),
+    ).toBe(true);
+    expect(isTranslated('game', [selectCardRefusalLabelKey('none-held')])).toBe(true);
   });
 
   it('name a sentence in both locales for every lobby value', () => {

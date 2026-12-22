@@ -15,7 +15,7 @@ import { DevelopmentCardSheet } from '@site/components/organisms/DevelopmentCard
 import { ProgressCardSheet } from '@site/components/organisms/cities/ProgressCardSheet';
 import { LogSheet } from '@site/components/organisms/LogSheet';
 import type { ProgressCardState } from '@site/lib/cities-screen.core';
-import type { DevelopmentCardState } from '@site/lib/game-hand.core';
+import type { DevelopmentCardState } from '@site/lib/development-cards.core';
 import { selectReactionLabelKey } from '@site/lib/game-labels.core';
 import type { PanelState } from '@site/lib/game-screen.core';
 import type { HeardReaction } from '@site/lib/game-cache.core';

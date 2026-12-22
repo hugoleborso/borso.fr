@@ -3,6 +3,7 @@ import { CardFace } from '@site/components/atoms/CardFace';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
+import { CardHelp } from '@site/components/atoms/CardHelp';
 import { IconButton } from '@site/components/molecules/IconButton';
 import type { ChoiceOption } from '@site/lib/progress-decision.core';
 import { useState } from 'react';
@@ -13,13 +14,24 @@ interface ChoiceSheetProps {
   readonly concept: IconConcept;
   readonly options: readonly ChoiceOption[];
   readonly labelOf: (option: ChoiceOption) => string;
+  readonly helpOf: (option: ChoiceOption) => string | null;
   readonly onChoose: (action: Action) => void;
 }
 
 // @FollowsBlueprint organism-presentational
-export function ChoiceSheet({ title, concept, options, labelOf, onChoose }: ChoiceSheetProps) {
+export function ChoiceSheet({
+  title,
+  concept,
+  options,
+  labelOf,
+  helpOf,
+  onChoose,
+}: ChoiceSheetProps) {
   const { t } = useTranslation('game');
   const [picked, setPicked] = useState<ChoiceOption | null>(null);
+  const isExplained = options.some((option) => helpOf(option) !== null);
+  const name = picked === null ? null : labelOf(picked);
+  const sentence = picked === null ? null : helpOf(picked);
   return (
     <SheetPanel dim="medium" label={title}>
       <div className="flex items-center justify-center" aria-hidden="true">
@@ -50,6 +62,7 @@ export function ChoiceSheet({ title, concept, options, labelOf, onChoose }: Choi
           );
         })}
       </div>
+      {isExplained ? <CardHelp name={name} sentence={sentence} /> : null}
       <div className="flex items-center gap-2">
         <span className="flex-1" />
         <IconButton

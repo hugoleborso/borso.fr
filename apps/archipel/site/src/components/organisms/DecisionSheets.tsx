@@ -54,6 +54,8 @@ export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsP
   const choice = selectChoiceDecision(view);
   const cards = selectCardsDecision(view);
   const labelOf = (option: ChoiceOption) => translateCities(option.labelKey);
+  const helpOf = ({ helpKey }: ChoiceOption) =>
+    helpKey === null ? null : translateCities(helpKey);
   const isGold = resourceDecision?.kind === 'choose-gold';
   const resourceTitle = isGold ? translateSea('gold.title') : translateCities('aqueduct.title');
   return (
@@ -80,6 +82,7 @@ export function DecisionSheets({ view, panels, nameOf, onSend }: DecisionSheetsP
           concept={`action.${choice.kind}`}
           options={choice.options}
           labelOf={labelOf}
+          helpOf={helpOf}
           onChoose={onSend}
         />
       )}

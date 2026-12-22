@@ -720,6 +720,17 @@ Invariants: `domain/cities/INVARIANTS.md`
 
 - Code: `ProgressCardKind`, `ProgressCardPlay`, `ProgressEffect`, `describeEffect`
 
+## Card help
+
+What a sheet says of a development card or a progress card the player taps:
+its name, one sentence on what it does, and the card refusal when it cannot be
+played now. The card refusal is worked out on the phone from the seat view, so
+it can be finer than the server's **refusal** and never contradicts it.
+
+Lives in: `site/src/lib/`, `site/src/components/atoms/`, `site/src/i18n/`
+
+- Code: `CardHelp`, `CardRefusal`, `explainDevelopmentRefusal`, `explainProgressRefusal`
+
 ## Merchant
 
 The piece a progress card places on a tile, giving its owner a point and a

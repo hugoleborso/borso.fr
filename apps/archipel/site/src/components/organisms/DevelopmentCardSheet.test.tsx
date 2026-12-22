@@ -29,6 +29,18 @@ function getButton(label: string): HTMLButtonElement {
   return found;
 }
 
+function getLiveRegion(): Element {
+  const found = document.querySelector('[role=dialog] [role=status]');
+  if (found === null) throw new Error('no live region');
+  return found;
+}
+
+function listParts(): readonly string[] {
+  return [...(document.querySelector('[role=dialog]')?.children ?? [])].map(
+    (part) => part.className,
+  );
+}
+
 function press(label: string): void {
   act(() => {
     getButton(label).click();
@@ -50,8 +62,9 @@ afterEach(() => {
 const translate = i18next.getFixedT(null, 'game');
 
 const CARDS = [
-  { kind: 'knight', count: 1, plays: [{ kind: 'knight' }] },
-  { kind: 'road-building', count: 0, plays: [] },
+  { kind: 'knight', count: 1, plays: [{ kind: 'knight' }], refusal: null },
+  { kind: 'road-building', count: 0, plays: [], refusal: 'none-held' },
+  { kind: 'monopoly', count: 1, plays: [], refusal: 'bought-this-turn' },
   {
     kind: 'year-of-plenty',
     count: 1,
@@ -59,15 +72,15 @@ const CARDS = [
       { kind: 'year-of-plenty', resources: ['wood', 'ore'] },
       { kind: 'year-of-plenty', resources: ['ore', 'ore'] },
     ],
+    refusal: null,
   },
 ] as const;
 
 // @FollowsBlueprint test-component-render
 describe('DevelopmentCardSheet', () => {
-  it('plays a held card once it is chosen and leaves an unheld one disabled', () => {
+  it('plays a held card once it is chosen', () => {
     const onPlay = vi.fn();
     mount(<DevelopmentCardSheet cards={CARDS} onPlay={onPlay} onDismiss={vi.fn()} />);
-    expect(getButton(translate('development.road-building')).disabled).toBe(true);
     expect(getButton(translate('development.play')).disabled).toBe(true);
     press(translate('development.knight'));
     press(translate('development.play'));
@@ -83,6 +96,51 @@ describe('DevelopmentCardSheet', () => {
     press(translate('resource.ore'));
     press(translate('development.play'));
     expect(onPlay).toHaveBeenCalledWith({ kind: 'year-of-plenty', resources: ['ore', 'ore'] });
+  });
+
+  it('explains a tapped card in its live region, which is there before the first tap', () => {
+    mount(<DevelopmentCardSheet cards={CARDS} onPlay={vi.fn()} onDismiss={vi.fn()} />);
+    const region = getLiveRegion();
+    expect(region.textContent).toBe('');
+    press(translate('development.knight'));
+    expect(getLiveRegion()).toBe(region);
+    expect(region.textContent).toBe(
+      `${translate('development.knight')}${translate('development.help.knight')}`,
+    );
+    press(translate('development.year-of-plenty'));
+    expect(region.textContent).toBe(
+      `${translate('development.year-of-plenty')}${translate('development.help.year-of-plenty')}`,
+    );
+  });
+
+  it.each([
+    ['road-building', 'none-held'],
+    ['monopoly', 'bought-this-turn'],
+  ] as const)('explains %s without playing it, and says why it is refused', (kind, refusal) => {
+    const onPlay = vi.fn();
+    mount(<DevelopmentCardSheet cards={CARDS} onPlay={onPlay} onDismiss={vi.fn()} />);
+    expect(getButton(translate(`development.${kind}`)).disabled).toBe(false);
+    press(translate(`development.${kind}`));
+    expect(getLiveRegion().textContent).toBe(
+      [
+        translate(`development.${kind}`),
+        translate(`development.help.${kind}`),
+        translate(`cardRefusal.${refusal}`),
+      ].join(''),
+    );
+    expect(getButton(translate('development.play')).disabled).toBe(true);
+    press(translate('development.play'));
+    expect(onPlay).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-card]')).toBeNull();
+  });
+
+  it('keeps every other part of the sheet in place when another card is picked', () => {
+    mount(<DevelopmentCardSheet cards={CARDS} onPlay={vi.fn()} onDismiss={vi.fn()} />);
+    const atRest = listParts();
+    for (const { kind } of CARDS) {
+      press(translate(`development.${kind}`));
+      expect(listParts()).toStrictEqual(atRest);
+    }
   });
 
   it('closes on cancel', () => {

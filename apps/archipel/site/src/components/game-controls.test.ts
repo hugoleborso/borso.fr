@@ -14,11 +14,8 @@ import {
   selectSkipDecision,
 } from '@site/lib/cities-screen.core';
 import { makeFixtureView } from '@site/lib/game-cache.test-utils';
-import {
-  findDevelopmentPlay,
-  projectDevelopmentCards,
-  selectShownTypes,
-} from '@site/lib/game-hand.core';
+import { findDevelopmentPlay, projectDevelopmentCards } from '@site/lib/development-cards.core';
+import { selectShownTypes } from '@site/lib/game-hand.core';
 import {
   readCornerAction,
   selectCornerAction,

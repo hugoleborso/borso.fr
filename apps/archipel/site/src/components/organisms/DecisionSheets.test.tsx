@@ -123,6 +123,38 @@ describe('DecisionSheets', () => {
     expect(onSend).toHaveBeenCalledWith({ type: 'give-commodity', commodity: 'paper' });
   });
 
+  it.each(['take-progress-card', 'discard-progress-card'] as const)(
+    'explains the progress card tapped before the player confirms, for %s',
+    (type) => {
+      const onSend = mountSheets(
+        makeFixtureView({
+          legalActions: [
+            { type, card: 'spy' },
+            { type, card: 'sabotage' },
+          ],
+        }),
+      );
+      const region = document.querySelector('[role=dialog] [role=status]');
+      expect(region?.textContent).toBe('');
+      press(translateCities('progress.sabotage'));
+      expect(region?.textContent).toBe(
+        `${translateCities('progress.sabotage')}${translateCities('progress.help.sabotage')}`,
+      );
+      expect(onSend).not.toHaveBeenCalled();
+      press(translate('confirm'));
+      expect(onSend).toHaveBeenCalledWith({ type, card: 'sabotage' });
+    },
+  );
+
+  it('explains neither a commodity nor a progress deck, which are no cards of these families', () => {
+    mountSheets(makeFixtureView({ legalActions: [{ type: 'give-commodity', commodity: 'coin' }] }));
+    expect(document.querySelector('[role=dialog] [role=status]')).toBeNull();
+    mountSheets(
+      makeFixtureView({ legalActions: [{ type: 'choose-progress-reward', track: 'trade' }] }),
+    );
+    expect(document.querySelector('[role=dialog] [role=status]')).toBeNull();
+  });
+
   it('asks for the cards a progress card makes a seat give, and sends the picked cards', () => {
     const base = makeFixtureView();
     const onSend = mountSheets(

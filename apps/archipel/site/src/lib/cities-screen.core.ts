@@ -11,6 +11,7 @@ import {
 } from '@domain/cities/cities.types';
 import { TOP_IMPROVEMENT_LEVEL, TRACK_COMMODITIES } from '@domain/cities/improvement.core';
 import type { SeatView } from '@domain/views/seat-view.types';
+import { type CardRefusal, explainProgressRefusal } from './card-refusal.core';
 import { listOfferedOfType, selectOwnSeat } from './game-screen.core';
 
 export interface TrackState {
@@ -34,6 +35,7 @@ export interface ProgressCardState {
   readonly track: ImprovementTrack;
   readonly count: number;
   readonly plays: readonly ProgressCardPlay[];
+  readonly refusal: CardRefusal | null;
 }
 
 export type ProgressAim = 'direct' | 'card' | 'board' | 'dice' | 'track' | 'seat';
@@ -83,7 +85,15 @@ export function projectProgressCards(view: SeatView): ProgressCardState[] {
     const count = held[kind] ?? 0;
     return count === 0
       ? []
-      : [{ kind, track, count, plays: plays.filter((play) => play.kind === kind) }];
+      : [
+          {
+            kind,
+            track,
+            count,
+            plays: plays.filter((play) => play.kind === kind),
+            refusal: explainProgressRefusal(view, kind),
+          },
+        ];
   });
 }
 
@@ -121,6 +131,11 @@ export function readProgressAim(plays: readonly ProgressCardPlay[]): ProgressAim
     case 'collect-gifts':
       return 'direct';
   }
+}
+
+export function requiresPicker({ plays }: ProgressCardState): boolean {
+  const aim = readProgressAim(plays);
+  return aim !== 'direct' && aim !== 'board';
 }
 
 export interface ProgressChoice {

@@ -18,9 +18,12 @@ export type ChoiceLabelKey =
   | `track.${ImprovementTrack}`
   | `progress.${ProgressCardKind}`;
 
+export type ChoiceHelpKey = `progress.help.${ProgressCardKind}`;
+
 export interface ChoiceOption {
   readonly key: string;
   readonly labelKey: ChoiceLabelKey;
+  readonly helpKey: ChoiceHelpKey | null;
   readonly concept: IconConcept;
   readonly colour: CardColour;
   readonly action: Action;
@@ -54,6 +57,7 @@ function readChoiceOption(action: Action): KindedOption | null {
             option: {
               key: action.commodity,
               labelKey: `commodity.${action.commodity}`,
+              helpKey: null,
               concept: `commodity.${action.commodity}`,
               colour: action.commodity,
               action,
@@ -65,6 +69,7 @@ function readChoiceOption(action: Action): KindedOption | null {
         option: {
           key: action.track,
           labelKey: `track.${action.track}`,
+          helpKey: null,
           concept: `track.${action.track}`,
           colour: 'progress',
           action,
@@ -79,6 +84,7 @@ function readChoiceOption(action: Action): KindedOption | null {
             option: {
               key: action.card,
               labelKey: `progress.${action.card}`,
+              helpKey: `progress.help.${action.card}`,
               concept: `progress-card.${action.card}`,
               colour: 'progress',
               action,

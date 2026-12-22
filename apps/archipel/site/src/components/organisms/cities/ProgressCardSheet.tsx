@@ -1,33 +1,26 @@
 import type { ProgressCardKind, ProgressCardPlay } from '@domain/cities/cities.types';
-import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
+import type { SeatIndex } from '@domain/game-settings.types';
 import { CardFace } from '@site/components/atoms/CardFace';
 import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
+import { CardHelp } from '@site/components/atoms/CardHelp';
 import { IconButton } from '@site/components/molecules/IconButton';
-import { ResourceCard } from '@site/components/molecules/ResourceCard';
+import { ProgressPicker, type ShownSeat } from '@site/components/organisms/cities/ProgressPicker';
 import {
   decideProgressChoice,
   type ProgressCardState,
-  readPickedCard,
   readProgressAim,
+  requiresPicker,
 } from '@site/lib/cities-screen.core';
-import { listDieChoices, listSeatChoices, listTrackChoices } from '@site/lib/progress-picks.core';
 import {
-  selectCardLabelKey,
+  selectCardRefusalLabelKey,
+  selectProgressHelpKey,
   selectProgressLabelKey,
-  selectTrackLabelKey,
 } from '@site/lib/game-labels.core';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-interface ShownSeat {
-  readonly name: string;
-  readonly colour: PlayerColour;
-}
 
 interface ProgressCardSheetProps {
   readonly cards: readonly ProgressCardState[];
@@ -56,19 +49,12 @@ export function ProgressCardSheet({
   const [chosen, setChosen] = useState<ProgressCardKind | null>(null);
   const [picked, setPicked] = useState<ProgressCardPlay | null>(null);
   const chosenCard = cards.find((card) => card.kind === chosen) ?? null;
-  const plays = chosenCard?.plays ?? [];
-  const aim = readProgressAim(plays);
-  const isCardPick = aim === 'card';
-  const isBoardAim = aim === 'board';
-  const isDicePick = aim === 'dice';
-  const isTrackPick = aim === 'track';
-  const isSeatPick = aim === 'seat';
-  const dieRows = listDieChoices(plays, picked);
-  const tracks = listTrackChoices(plays, picked);
-  const victims = listSeatChoices(plays, picked).flatMap((choice) => {
-    const shown = seatOf(choice.seat);
-    return shown === null ? [] : [{ ...choice, shown, paint: paintPlayerColour(shown.colour) }];
-  });
+  const isBoardAim = readProgressAim(chosenCard?.plays ?? []) === 'board';
+  const pickableCards = cards.filter(requiresPicker);
+  const name = chosenCard === null ? null : t(selectProgressLabelKey(chosenCard.kind));
+  const sentence = chosenCard === null ? null : t(selectProgressHelpKey(chosenCard.kind));
+  const refusal = chosenCard?.refusal ?? null;
+  const reason = refusal === null ? null : translateGame(selectCardRefusalLabelKey(refusal));
   const choice = decideProgressChoice(chosenCard, picked);
   const { aimed, play: chosenPlay } = choice;
   const isReady = aimed !== null || chosenPlay !== null;
@@ -110,81 +96,31 @@ export function ProgressCardSheet({
           </button>
         ))}
       </div>
-      {isCardPick ? (
-        <div className="flex items-center gap-2">
-          <GameIcon concept="action.take-cards" size={20} className="text-yes shrink-0" />
-          {plays.map((option) => {
-            const card = readPickedCard(option);
-            if (card === null) return null;
-            const isPicked = picked === option;
+      <CardHelp name={name} sentence={sentence} reason={reason} />
+      {pickableCards.length === 0 ? null : (
+        <div className="grid">
+          {pickableCards.map((card) => {
+            const isChosen = card.kind === chosen;
             return (
-              <ResourceCard
-                key={card}
-                card={card}
-                size="small"
-                label={translateGame(selectCardLabelKey(card))}
-                count={null}
-                isRaised={isPicked}
-                isDimmed={!isPicked}
-                onPress={() => setPicked(option)}
-              />
+              <div
+                key={card.kind}
+                inert={!isChosen}
+                className={clsx('col-start-1 row-start-1 flex min-w-0 flex-col gap-3', {
+                  invisible: !isChosen,
+                })}
+                data-picker={card.kind}
+              >
+                <ProgressPicker
+                  plays={card.plays}
+                  picked={isChosen ? picked : null}
+                  seatOf={seatOf}
+                  onPick={setPicked}
+                />
+              </div>
             );
           })}
         </div>
-      ) : null}
-      {isDicePick
-        ? dieRows.map((row, index) => (
-            <div key={index} className="flex items-center justify-between gap-1">
-              {row.map((die) => (
-                <IconButton
-                  key={die.value}
-                  concept={`die.${die.value}`}
-                  label={t('progress.die', { index: die.index + 1, value: die.value })}
-                  size="square"
-                  tone={die.isPicked ? 'chosen' : 'plain'}
-                  isPressed={die.isPicked}
-                  onPress={() => setPicked(die.play ?? picked)}
-                />
-              ))}
-            </div>
-          ))
-        : null}
-      {isTrackPick ? (
-        <div className="flex items-center justify-center gap-3">
-          {tracks.map((option) => (
-            <IconButton
-              key={option.track}
-              concept={`track.${option.track}`}
-              label={t(selectTrackLabelKey(option.track))}
-              size="square"
-              tone={option.isPicked ? 'chosen' : 'plain'}
-              isPressed={option.isPicked}
-              onPress={() => setPicked(option.play)}
-            />
-          ))}
-        </div>
-      ) : null}
-      {isSeatPick ? (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {victims.map((option) => (
-            <button
-              key={option.seat}
-              type="button"
-              aria-label={option.shown.name}
-              aria-pressed={option.isPicked}
-              onClick={() => setPicked(option.play)}
-              className={clsx(
-                'pressable bg-parchment rounded-panel shadow-panel flex min-h-12 max-w-36 min-w-0 items-center gap-2 border-t-4 px-2 py-1',
-                { 'ring-ink ring-2': option.isPicked },
-              )}
-              style={{ borderTopColor: option.paint.body }}
-            >
-              <ColourDisc fill={option.paint.body} ink={option.paint.ink} size={28} />
-              <span className="truncate text-base">{option.shown.name}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
+      )}
       <div className="flex items-center gap-2">
         <IconButton
           concept="marker.refuse"

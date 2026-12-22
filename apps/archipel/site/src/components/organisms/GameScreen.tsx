@@ -22,6 +22,7 @@ import {
 } from '@site/lib/build-choices.core';
 import * as cities from '@site/lib/cities-screen.core';
 import { useCountdown, useElapsed } from '@site/lib/countdown.hook';
+import { projectDevelopmentCards } from '@site/lib/development-cards.core';
 import type { GameCache } from '@site/lib/game-cache.core';
 import * as hand from '@site/lib/game-hand.core';
 import { selectRefusalLabelKey, selectSentenceLabelKey } from '@site/lib/game-labels.core';
@@ -267,7 +268,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       <DecisionSheets view={view} panels={panels} nameOf={nameOf} onSend={send} />
       <GameSheets
         sheet={sheet}
-        developmentCards={hand.projectDevelopmentCards(view)}
+        developmentCards={projectDevelopmentCards(view)}
         progressCards={cities.projectProgressCards(view)}
         logLines={logLines}
         reactions={cache.reactions}

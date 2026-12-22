@@ -1,8 +1,8 @@
-import type { Action, ActionType, DevelopmentCardPlay } from '@domain/action.types';
-import { type HandCard, RESOURCES, type Resource } from '@domain/board/board.types';
+import type { Action, ActionType } from '@domain/action.types';
+import { type HandCard, RESOURCES } from '@domain/board/board.types';
 import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
-import type { DevelopmentCardKind, PendingDecision, TradeOffer } from '@domain/game-state.types';
+import type { PendingDecision, TradeOffer } from '@domain/game-state.types';
 import { countCards, HAND_CARDS } from '@domain/rules/hand.core';
 import { computeTradeRates } from '@domain/rules/trade-rate.core';
 import type { SeatView } from '@domain/views/seat-view.types';
@@ -10,14 +10,12 @@ import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import {
   type AnswerMark,
   isOfferable,
-  listOfferedOfType,
   selectOwnSeat,
   selectTradeMoment,
   type TradeMoment,
 } from './game-screen.core';
 import { BUILD_ACTIONS, type BuildChoice } from './build-choices.core';
 import { isDraftStarted, type TradeDraft } from './trade-draft.core';
-const YEAR_OF_PLENTY_PICKS = 2;
 
 export interface HandCardState {
   readonly card: HandCard;
@@ -65,30 +63,6 @@ export function projectHandCards(view: SeatView, draft: TradeDraft): HandCardSta
     count: Math.max(0, (hand[card] ?? 0) - countOffered(view, card)),
     lifted: draft.give[card] ?? 0,
     rate: rates?.[card] ?? null,
-  }));
-}
-
-export interface DevelopmentCardState {
-  readonly kind: DevelopmentCardKind;
-  readonly count: number;
-  readonly plays: readonly DevelopmentCardPlay[];
-}
-
-const DEVELOPMENT_CARD_ORDER: readonly DevelopmentCardKind[] = [
-  'knight',
-  'road-building',
-  'year-of-plenty',
-  'monopoly',
-  'victory-point',
-];
-
-export function projectDevelopmentCards(view: SeatView): DevelopmentCardState[] {
-  const cards = view.ownHand?.developmentCards ?? {};
-  const plays = listOfferedOfType(view, 'play-development-card').map((action) => action.card);
-  return DEVELOPMENT_CARD_ORDER.map((kind) => ({
-    kind,
-    count: cards[kind] ?? 0,
-    plays: plays.filter((play) => play.kind === kind),
   }));
 }
 
@@ -150,44 +124,6 @@ export function selectShownTypes(
   if (aimedCard !== null) return new Set<ActionType>(['play-progress-card']);
   // Stryker disable next-line ConditionalExpression: equivalent mutant, a missing build reads no action list and builds the same empty set.
   return chosenBuild === null ? NOTHING_SHOWN : new Set<ActionType>(BUILD_ACTIONS[chosenBuild]);
-}
-
-export function findDevelopmentPlay(
-  plays: readonly DevelopmentCardPlay[],
-  picked: readonly Resource[],
-): DevelopmentCardPlay | null {
-  return (
-    plays.find((play) => {
-      switch (play.kind) {
-        case 'knight':
-        case 'road-building':
-          return true;
-        case 'monopoly':
-          return picked.length === 1 && play.resource === picked[0];
-        case 'year-of-plenty':
-          return play.resources.toSorted().join() === picked.toSorted().join();
-      }
-    }) ?? null
-  );
-}
-
-export function countResourcesToPick(kind: DevelopmentCardKind): number {
-  switch (kind) {
-    case 'monopoly':
-      return 1;
-    case 'year-of-plenty':
-      return YEAR_OF_PLENTY_PICKS;
-    default:
-      return 0;
-  }
-}
-
-export function addPickedResource(
-  picked: readonly Resource[],
-  resource: Resource,
-  toPick: number,
-): readonly Resource[] {
-  return picked.length >= toPick ? [...picked.slice(1), resource] : [...picked, resource];
 }
 
 export type DockMode = 'confirm' | 'own-offer' | 'incoming-offer' | 'counter' | 'draft' | 'log';

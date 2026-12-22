@@ -6,6 +6,7 @@ import type { BotLevel, BotStyle, Mode, PlayerColour } from '@domain/game-settin
 import type { DevelopmentCardKind } from '@domain/game-state.types';
 import type { Reaction } from '@domain/views/live-message.types';
 import type { BuildChoice } from './build-choices.core';
+import type { CardRefusal } from './card-refusal.core';
 import type { CornerAction } from './game-screen.core';
 import type { LogFilter, LogSentence } from './log-entries.core';
 
@@ -90,6 +91,10 @@ export function selectProgressLabelKey(kind: ProgressCardKind): `progress.${Prog
   return `progress.${kind}`;
 }
 
+export function selectProgressHelpKey(kind: ProgressCardKind): `progress.help.${ProgressCardKind}` {
+  return `progress.help.${kind}`;
+}
+
 export function selectBuildLabelKey(choice: BuildChoice) {
   return BUILD_LABEL_KEY[choice];
 }
@@ -120,6 +125,16 @@ const DEVELOPMENT_LABEL_KEY = {
 
 export function selectDevelopmentLabelKey(kind: DevelopmentCardKind) {
   return DEVELOPMENT_LABEL_KEY[kind];
+}
+
+export function selectDevelopmentHelpKey(
+  kind: DevelopmentCardKind,
+): `development.help.${DevelopmentCardKind}` {
+  return `development.help.${kind}`;
+}
+
+export function selectCardRefusalLabelKey(refusal: CardRefusal): `cardRefusal.${CardRefusal}` {
+  return `cardRefusal.${refusal}`;
 }
 
 const REACTION_LABEL_KEY = {

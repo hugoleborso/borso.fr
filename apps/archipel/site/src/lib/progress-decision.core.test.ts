@@ -47,6 +47,7 @@ describe('selectChoiceDecision', () => {
         {
           key: 'coin',
           labelKey: 'commodity.coin',
+          helpKey: null,
           concept: 'commodity.coin',
           colour: 'coin',
           action: { type: 'give-commodity', commodity: 'coin' },
@@ -54,6 +55,7 @@ describe('selectChoiceDecision', () => {
         {
           key: 'paper',
           labelKey: 'commodity.paper',
+          helpKey: null,
           concept: 'commodity.paper',
           colour: 'paper',
           action: { type: 'give-commodity', commodity: 'paper' },
@@ -71,6 +73,7 @@ describe('selectChoiceDecision', () => {
         {
           key: 'politics',
           labelKey: 'track.politics',
+          helpKey: null,
           concept: 'track.politics',
           colour: 'progress',
           action: { type: 'choose-progress-reward', track: 'politics' },
@@ -86,6 +89,7 @@ describe('selectChoiceDecision', () => {
     expect(
       taking?.options.map((option) => [option.key, option.labelKey, option.concept, option.colour]),
     ).toEqual([['spy', 'progress.spy', 'progress-card.spy', 'progress']]);
+    expect(taking?.options.map((option) => option.helpKey)).toEqual(['progress.help.spy']);
     expect(
       selectChoiceDecision(offering({ type: 'discard-progress-card', card: 'sabotage' }))?.kind,
     ).toBe('discard-progress-card');

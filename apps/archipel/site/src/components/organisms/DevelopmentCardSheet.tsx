@@ -1,4 +1,9 @@
-import { selectDevelopmentLabelKey, selectResourceLabelKey } from '@site/lib/game-labels.core';
+import {
+  selectCardRefusalLabelKey,
+  selectDevelopmentHelpKey,
+  selectDevelopmentLabelKey,
+  selectResourceLabelKey,
+} from '@site/lib/game-labels.core';
 import { clsx } from 'clsx';
 import type { DevelopmentCardPlay } from '@domain/action.types';
 import { RESOURCES, type Resource } from '@domain/board/board.types';
@@ -7,6 +12,7 @@ import { CardFace } from '@site/components/atoms/CardFace';
 import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
+import { CardHelp } from '@site/components/atoms/CardHelp';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { ResourceCard } from '@site/components/molecules/ResourceCard';
 import {
@@ -14,7 +20,8 @@ import {
   countResourcesToPick,
   type DevelopmentCardState,
   findDevelopmentPlay,
-} from '@site/lib/game-hand.core';
+  requiresResourcePick,
+} from '@site/lib/development-cards.core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -32,7 +39,12 @@ export function DevelopmentCardSheet({ cards, onPlay, onDismiss }: DevelopmentCa
   const chosenCard = cards.find((card) => card.kind === chosen) ?? null;
   const toPick = chosen === null ? 0 : countResourcesToPick(chosen);
   const play = chosenCard === null ? null : findDevelopmentPlay(chosenCard.plays, picked);
-  const isPicking = toPick > 0;
+  const hasPicker = cards.some(requiresResourcePick);
+  const isPicking = chosenCard !== null && requiresResourcePick(chosenCard);
+  const name = chosenCard === null ? null : t(selectDevelopmentLabelKey(chosenCard.kind));
+  const sentence = chosenCard === null ? null : t(selectDevelopmentHelpKey(chosenCard.kind));
+  const refusal = chosenCard?.refusal ?? null;
+  const reason = refusal === null ? null : t(selectCardRefusalLabelKey(refusal));
   const pick = (resource: Resource) => setPicked(addPickedResource(picked, resource, toPick));
 
   return (
@@ -46,12 +58,11 @@ export function DevelopmentCardSheet({ cards, onPlay, onDismiss }: DevelopmentCa
               type="button"
               aria-label={t(selectDevelopmentLabelKey(card.kind))}
               aria-pressed={card.kind === chosen}
-              disabled={!isHeld}
               onClick={() => {
                 setChosen(card.kind);
                 setPicked([]);
               }}
-              className="pressable relative flex-1 disabled:opacity-40"
+              className={clsx('pressable relative flex-1', { 'opacity-40': !isHeld })}
             >
               <CardFace
                 colour="development"
@@ -73,24 +84,29 @@ export function DevelopmentCardSheet({ cards, onPlay, onDismiss }: DevelopmentCa
           );
         })}
       </div>
-      {isPicking ? (
-        <div className="flex items-center gap-2">
-          <GameIcon concept="ui.increase" size={20} className="text-yes shrink-0" />
-          {RESOURCES.map((resource) => {
-            const count = picked.filter((candidate) => candidate === resource).length;
-            return (
-              <ResourceCard
-                key={resource}
-                card={resource}
-                size="small"
-                label={t(selectResourceLabelKey(resource))}
-                count={count}
-                isRaised={count > 0}
-                isDimmed={count === 0}
-                onPress={() => pick(resource)}
-              />
-            );
-          })}
+      <CardHelp name={name} sentence={sentence} reason={reason} />
+      {hasPicker ? (
+        <div className="flex min-h-10 items-center gap-2">
+          {isPicking ? (
+            <>
+              <GameIcon concept="ui.increase" size={20} className="text-yes shrink-0" />
+              {RESOURCES.map((resource) => {
+                const count = picked.filter((candidate) => candidate === resource).length;
+                return (
+                  <ResourceCard
+                    key={resource}
+                    card={resource}
+                    size="small"
+                    label={t(selectResourceLabelKey(resource))}
+                    count={count}
+                    isRaised={count > 0}
+                    isDimmed={count === 0}
+                    onPress={() => pick(resource)}
+                  />
+                );
+              })}
+            </>
+          ) : null}
         </div>
       ) : null}
       <div className="flex items-center gap-2">

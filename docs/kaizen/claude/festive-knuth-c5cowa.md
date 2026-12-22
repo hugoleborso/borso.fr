@@ -268,3 +268,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-22 03:38] `visual-validator` each launch printed a line advising 'agent-browser install', which this session denies (where: agent-browser --session phone, scripts/phone.sh start)
 - [2026-12-22 03:38] `visual-validator` reaching each of the 23 playable cards took a snapshot edited with psql for each, no local seed puts a chosen card in a hand (where: http://localhost:5181 progress cards of the cities expansion)
 - [2026-12-22 03:38] `visual-validator` the press found no control on two of four reloads, and the screenshots taken after it showed the screen before the press (where: http://localhost:5181/ language change then a press 1300 ms later)
+- [2026-12-22 03:43] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/festive-knuth-c5cowa)
+- [2026-12-22 03:45] `card-help` i18next.exists(key, { lng: 'en' }) returns true for a key only fr holds, fallbackLng is fr (where: apps/archipel/site/src/lib/game-labels.core.test.ts isTranslated)
+- [2026-12-22 03:45] `card-help` the removal safety check refused a command that removes nothing (where: Bash heredoc writing a Playwright script)
