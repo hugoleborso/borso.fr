@@ -15,7 +15,7 @@ import {
 const TODAY = '2026-03-10';
 const YESTERDAY = '2026-03-09';
 
-function buildState(cardId: string, dueAt: string | null): CardState {
+function buildState(cardId: string, dueAt: string): CardState {
   return { cardId, dueAt, stability: 1, difficulty: 1, lapses: 0 };
 }
 
@@ -61,7 +61,7 @@ describe('countWaitingBlunders', () => {
     const statesBeforeToday = buildStates([
       buildState('blunder:g0', '2026-03-10T23:00:00.000Z'),
       buildState('blunder:g1', '2026-03-11T00:00:00.000Z'),
-      buildState('blunder:g2', null),
+      buildState('blunder:g2', '2026-03-12T08:00:00.000Z'),
     ]);
     const blunderCards = [...buildBlunders(4), { cardId: 'blunder:new', foundOn: TODAY }];
     expect(countWaitingBlunders(buildInput({ statesBeforeToday, blunderCards }))).toBe(2);
@@ -100,7 +100,7 @@ describe('selectMissionSkills', () => {
       buildState('word:b', '2026-03-10T08:00:00.000Z'),
       buildState('tactic:a', '2026-03-11T08:00:00.000Z'),
       buildState('tactic:b', '2026-03-11T08:00:00.000Z'),
-      buildState('tactic:c', null),
+      buildState('tactic:c', '2026-03-12T08:00:00.000Z'),
       buildState('trap:a', '2026-03-09T08:00:00.000Z'),
       buildState('trap:b', '2026-03-09T08:00:00.000Z'),
       buildState('trap:c', '2026-03-09T08:00:00.000Z'),

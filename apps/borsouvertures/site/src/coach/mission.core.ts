@@ -55,9 +55,7 @@ export function selectEventsBefore(
 }
 
 function isDueToday(state: CardState, today: CalendarDay, utcOffsetMinutes: number): boolean {
-  return (
-    state.dueAt !== null && deriveCalendarDay(new Date(state.dueAt), utcOffsetMinutes) <= today
-  );
+  return deriveCalendarDay(new Date(state.dueAt), utcOffsetMinutes) <= today;
 }
 
 export function countWaitingBlunders(input: MissionInput): number {

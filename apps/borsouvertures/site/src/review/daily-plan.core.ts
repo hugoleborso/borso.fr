@@ -63,10 +63,8 @@ function readDueInstant(
   utcOffsetMinutes: number,
 ): string | null {
   if (state === undefined) return readFirstDueInstant(card, day);
-  const dueAt = state.dueAt;
-  const isDue =
-    typeof dueAt === 'string' && deriveCalendarDay(new Date(dueAt), utcOffsetMinutes) <= day;
-  return isDue ? dueAt : null;
+  const isDue = deriveCalendarDay(new Date(state.dueAt), utcOffsetMinutes) <= day;
+  return isDue ? state.dueAt : null;
 }
 
 function isDueOn(

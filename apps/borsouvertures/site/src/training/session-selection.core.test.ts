@@ -10,7 +10,7 @@ import {
 } from './session-selection.core';
 import { buildTrainingCard } from './training-machine.test-utils';
 
-function buildState(cardId: string, dueAt: string | null): [string, CardState] {
+function buildState(cardId: string, dueAt: string): [string, CardState] {
   return [cardId, { cardId, dueAt, stability: 1, difficulty: 1, lapses: 0 }];
 }
 
@@ -56,12 +56,6 @@ describe('selectSessionCards', () => {
     const states = new Map([buildState('tactic:late', '2026-01-10T23:30:00.000Z')]);
     expect(selectIds({ cards, states, count: 1 })).toEqual(['tactic:late']);
     expect(selectIds({ cards, states, count: 1, utcOffsetMinutes: 60 })).toEqual(['tactic:new']);
-  });
-
-  it('counts a card with no due day as unseen', () => {
-    const cards = [buildTrainingCard('one')];
-    const states = new Map([buildState('tactic:one', null)]);
-    expect(selectIds({ cards, states })).toEqual(['tactic:one']);
   });
 
   it('draws the unseen cards among the five times as many nearest to 147 points under the reader', () => {

@@ -64,7 +64,7 @@ function listSeenCards(input: SessionSelectionInput): SeenCard[] {
 function selectUnseenCards(input: SessionSelectionInput): TrainingCard[] {
   const targetRating = input.rating - RATING_MARGIN_FOR_SEVENTY_PERCENT;
   const unseen = orderBySeed(
-    input.cards.filter((card) => typeof input.states.get(card.cardId)?.dueAt !== 'string'),
+    input.cards.filter((card) => !input.states.has(card.cardId)),
     readCardId,
     input.seed,
   );
