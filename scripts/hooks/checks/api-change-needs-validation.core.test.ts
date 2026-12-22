@@ -1,20 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
+import { checkFeatureRecords } from '../../pr/feature-records.core.ts';
 import { apiChangeNeedsValidation } from './api-change-needs-validation.core.ts';
 
-const API_FILES = [
-  'apps/pragma/api/src/a.ts',
-  'apps/pragma/api/src/b.ts',
-  'apps/pragma/api/src/c.ts',
-  'apps/pragma/api/src/d.ts',
-];
-const TECHNICAL_REPORT = 'docs/features/pragma/sign-up/validation/technical-validation-1.md';
-const VISUAL_REPORT = 'docs/features/pragma/sign-up/validation/visual-validation-1.md';
+const ROUTE = 'apps/pragma/api/src/a.ts';
+const REVIEWED = '8716148f3ca9ad8e380a58159610528bafb7b409';
+
+function listRecords(app: string): string[] {
+  const folder = `docs/features/${app}/sign-up`;
+  return [`${folder}/spec/spec.md`, `${folder}/validation/technical-validation-1.md`];
+}
 
 function buildWorld(
   changed: readonly string[],
   isHeadOnOrigin = true,
-  shownFiles: Readonly<Record<string, string>> = {},
 ): HookWorld & { readonly calls: string[][] } {
   const calls: string[][] = [];
   return {
@@ -27,11 +26,15 @@ function buildWorld(
       if (args[0] === 'rev-parse')
         return { status: isHeadOnOrigin ? 0 : 1, stdout: '', stderr: '' };
       if (args[0] === 'merge-base') return { status: 0, stdout: 'base\n', stderr: '' };
-      if (command === 'git' && args[0] === 'show') {
-        const shown = shownFiles[args[1] ?? ''];
-        return { status: shown === undefined ? 128 : 0, stdout: shown ?? '', stderr: '' };
+      if (args[0] === 'show') {
+        const isReport = String(args[1]).includes('technical-validation');
+        return {
+          status: isReport ? 0 : 128,
+          stdout: isReport ? `- Reviewed: ${REVIEWED}\n` : '',
+          stderr: '',
+        };
       }
-      return { status: 0, stdout: `${changed.join('\n')}\n`, stderr: '' };
+      return { status: 0, stdout: changed.map((path) => `M\t${path}\n`).join(''), stderr: '' };
     },
   };
 }
@@ -55,32 +58,31 @@ describe('apiChangeNeedsValidation', () => {
     expect(apiChangeNeedsValidation.tools?.test('mcp__github__create_pull_request')).toBe(true);
   });
 
-  it('refuses an API change with no technical-validation report, as PR #274 opened', () => {
-    const world = buildWorld(API_FILES);
+  it('refuses with the lines CI prints, as PR #274 opened', () => {
+    const verdict = apiChangeNeedsValidation.run(
+      buildPullRequestInput('topic'),
+      buildWorld([ROUTE]),
+    );
 
-    expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toEqual({
+    expect(verdict).toEqual({
       kind: 'refuse',
-      rule: 'technical-validation',
-      summary: 'opened a pull request changing app code without a technical-validation report',
+      rule: 'feature-records',
+      summary: 'opened a pull request without the records CI asks of each app it changes',
       lines: [
-        '[technical-validation] this branch changes 4 file(s) under apps/*/api/ or apps/*/site/ and commits no technical-validation report.',
-        '[technical-validation] Run /technical-validation, commit its report under docs/features/<app>/<slug>/validation/, then open the pull request.',
-        '[technical-validation] Run it on finished work. A branch gets two rounds, and a round run on unfinished code to get past this gate is spent: PR #298 merged on a FAIL verdict that way.',
-        '[technical-validation] If the work needs its preview before it is finished, ask the operator.',
-        '[technical-validation] First files: apps/pragma/api/src/a.ts apps/pragma/api/src/b.ts apps/pragma/api/src/c.ts ',
+        ...checkFeatureRecords('origin/main', 'origin/topic', (args) =>
+          buildWorld([ROUTE]).run('git', args),
+        ),
+        '[feature-records] Commit them, then open the pull request. A branch gets two validation rounds, so run them on finished work. If the work needs its preview first, ask the operator.',
       ],
     });
   });
 
-  it('refuses a front-end change with a visual report and no technical one, as PR #511 opened', () => {
-    const world = buildWorld(['apps/pragma/site/src/Page.tsx', VISUAL_REPORT]);
+  it('refuses a second app covered by the first one alone, as PR #546 opened', () => {
+    const world = buildWorld([ROUTE, 'apps/talos/api/src/a.ts', ...listRecords('talos')]);
 
     expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toMatchObject({
       kind: 'refuse',
-      rule: 'technical-validation',
-      lines: expect.arrayContaining([
-        '[technical-validation] First files: apps/pragma/site/src/Page.tsx ',
-      ]),
+      lines: expect.arrayContaining([expect.stringContaining('apps/pragma changes 1 API file')]),
     });
   });
 
@@ -92,8 +94,8 @@ describe('apiChangeNeedsValidation', () => {
     expect(world.calls).toEqual([
       ['git', 'fetch', '-q', 'origin', 'main', 'topic'],
       ['git', 'rev-parse', '-q', '--verify', 'origin/topic'],
-      ['git', 'diff', '--name-only', 'origin/main...origin/topic'],
-      ['git', 'merge-base', 'origin/main', 'origin/topic'],
+      ['git', 'merge-base', '--end-of-options', 'origin/main', 'origin/topic'],
+      ['git', 'diff', '--name-status', '--no-renames', 'base', 'origin/topic'],
     ]);
   });
 
@@ -102,35 +104,19 @@ describe('apiChangeNeedsValidation', () => {
 
     apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world);
 
-    expect(world.calls.at(-1)).toEqual(['git', 'merge-base', 'origin/main', 'HEAD']);
-  });
-
-  it('refuses a front-end change with no visual-validation report', () => {
-    const world = buildWorld([...API_FILES, TECHNICAL_REPORT, 'apps/pragma/site/src/Page.tsx']);
-
-    expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toEqual({
-      kind: 'refuse',
-      rule: 'visual-validation',
-      summary: 'opened a pull request changing a front end without a visual-validation report',
-      lines: [
-        '[visual-validation] this branch changes 1 front-end file(s) under apps/*/site/ and commits no visual-validation report.',
-        '[visual-validation] Run /visual-validation once the work is finished, commit its report under docs/features/<app>/<slug>/validation/, then open the pull request.',
-        '[visual-validation] First files: apps/pragma/site/src/Page.tsx ',
-      ],
-    });
+    expect(world.calls.at(-1)).toEqual([
+      'git',
+      'diff',
+      '--name-status',
+      '--no-renames',
+      'base',
+      'HEAD',
+    ]);
   });
 
   it.each([
-    ['both reports', [...API_FILES, TECHNICAL_REPORT, 'apps/pragma/site/src/P.tsx', VISUAL_REPORT]],
-    [
-      'site tests, test helpers and markdown only',
-      [
-        'apps/pragma/site/src/P.test.tsx',
-        'apps/pragma/site/src/page.test-utils.tsx',
-        'apps/pragma/site/README.md',
-      ],
-    ],
-    ['nothing changed', []],
+    ['the records of its app', [ROUTE, ...listRecords('pragma')]],
+    ['no app code', ['apps/pragma/site/README.md']],
   ])('passes a branch with %s', (_shape, changed) => {
     expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), buildWorld(changed))).toBe(
       PASS,
@@ -138,7 +124,7 @@ describe('apiChangeNeedsValidation', () => {
   });
 
   it('reads the --head of a Bash gh pr create', () => {
-    const world = buildWorld(API_FILES);
+    const world = buildWorld([ROUTE]);
     const command = 'git push && gh pr create --head topic --body-file b.md';
 
     expect(apiChangeNeedsValidation.run(buildBashInput(command), world).kind).toBe('refuse');
@@ -146,7 +132,7 @@ describe('apiChangeNeedsValidation', () => {
   });
 
   it('reads the head of a REST create, the form sessions use since the MCP server retired', () => {
-    const world = buildWorld(API_FILES);
+    const world = buildWorld([ROUTE]);
     const command =
       'gh api repos/{owner}/{repo}/pulls -X POST -f head=topic -f base=main -f body=b';
 
@@ -159,8 +145,8 @@ describe('apiChangeNeedsValidation', () => {
 
     expect(apiChangeNeedsValidation.run(buildBashInput('gh pr create --fill\n'), world)).toBe(PASS);
     expect(world.calls).toEqual([
-      ['git', 'diff', '--name-only', 'origin/main...HEAD'],
-      ['git', 'merge-base', 'origin/main', 'HEAD'],
+      ['git', 'merge-base', '--end-of-options', 'origin/main', 'HEAD'],
+      ['git', 'diff', '--name-status', '--no-renames', 'base', 'HEAD'],
     ]);
   });
 
@@ -171,43 +157,17 @@ describe('apiChangeNeedsValidation', () => {
     ['a REST read of a pull request', 'gh api repos/o/r/pulls/3 --jq .head.ref'],
     ['a REST merge', 'gh api repos/o/r/pulls/3/merge -X PUT'],
   ])('passes %s without reading git', (_shape, command) => {
-    const world = buildWorld(API_FILES);
+    const world = buildWorld([ROUTE]);
 
     expect(apiChangeNeedsValidation.run(buildBashInput(command), world)).toBe(PASS);
     expect(world.calls).toEqual([]);
   });
 
   it('passes a call with no input without reading git', () => {
-    const world = buildWorld(API_FILES);
+    const world = buildWorld([ROUTE]);
     const input: HookInput = { hook_event_name: 'PreToolUse', tool_name: 'Bash' };
 
     expect(apiChangeNeedsValidation.run(input, world)).toBe(PASS);
     expect(world.calls).toEqual([]);
-  });
-
-  it('lets a change to comments alone through, as the PR #421 sweep needed for a blueprint line', () => {
-    const page = 'apps/pragma/site/src/Page.tsx';
-    const route = 'apps/pragma/api/src/a.ts';
-    const world = buildWorld([page, route], true, {
-      [`base:${page}`]: '// owns no state\nexport const Page = 1;\n',
-      [`origin/topic:${page}`]: '// holds at most local view state\nexport const Page = 1;\n',
-      [`base:${route}`]: 'export const a = 1; // one\n',
-      [`origin/topic:${route}`]: 'export const a = 1; // two\n',
-    });
-
-    expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toBe(PASS);
-  });
-
-  it('still refuses a front-end file whose code changed beside its comment', () => {
-    const page = 'apps/pragma/site/src/Page.tsx';
-    const world = buildWorld([page], true, {
-      [`base:${page}`]: '// one\nexport const Page = 1;\n',
-      [`origin/topic:${page}`]: '// two\nexport const Page = 2;\n',
-    });
-
-    expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toMatchObject({
-      kind: 'refuse',
-      rule: 'technical-validation',
-    });
   });
 });

@@ -2,6 +2,7 @@
 import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
 
 const RULE = 'kaizen-sweep-is-seeded';
+const DESKTOP_START = 'mcp__ccd_session__start_session';
 const SWEPT_PULL_REQUEST = /after-task-kaizen[\s\S]*?(?:PR|pull request) #(\d+)/iu;
 
 function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
@@ -13,9 +14,17 @@ function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
 
 export const kaizenSweepIsSeeded: Check = {
   name: RULE,
-  tools: /^mcp__claude-code-remote__create_session$/u,
+  tools: /^(mcp__claude-code-remote__create_session|mcp__ccd_session__start_session)$/u,
   run(input, world): Verdict {
     const prompt = input.tool_input?.['prompt'];
+    if (input.tool_name === DESKTOP_START) {
+      const isCard = input.tool_input?.['initiation'] === 'own_initiative';
+      if (!isCard || !String(prompt).includes('after-task-kaizen')) return PASS;
+      return refuse(RULE, 'put a kaizen sweep on a card the operator has to click', [
+        'refused: own_initiative waits for a click, and the operator ordered on 2026-12-14 that a due sweep starts unasked.',
+        'Call it again with initiation user_asked. If the app refuses that because an event began this turn, run the sweep in this session.',
+      ]);
+    }
     const pullRequest =
       typeof prompt === 'string' ? SWEPT_PULL_REQUEST.exec(prompt)?.[1] : undefined;
     if (pullRequest === undefined || hasOperatorMessages(world, pullRequest)) return PASS;
