@@ -1,4 +1,4 @@
-import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
+import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import {
   answerOAuthRequest,

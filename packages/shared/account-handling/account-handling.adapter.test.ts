@@ -6,11 +6,9 @@ import { pgTable, text } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type AccountHandlingOptions,
-  buildOAuthServerPlugin,
   buildPasskeyPlugin,
   buildUsernamePlugin,
   createAccountHandling,
-  type OAuthServerPlugin,
   type PasskeyPlugin,
   type UsernamePlugin,
 } from './account-handling.adapter';
@@ -21,8 +19,6 @@ const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const USERNAME_MIN_LENGTH = 3;
 const USERNAME_MAX_LENGTH = 32;
-const ONE_HOUR_SECONDS = 3600;
-const NINETY_DAYS_SECONDS = 90 * 24 * 60 * 60;
 
 const authUserTable = pgTable('auth_user', {
   ...authUserBaseColumns(),
@@ -37,7 +33,7 @@ function isLowercase(username: string): boolean {
 
 function buildPragmaShapedOptions(
   database = recordingPostgres([]).database,
-): AccountHandlingOptions<[UsernamePlugin, PasskeyPlugin, OAuthServerPlugin]> {
+): AccountHandlingOptions<[UsernamePlugin, PasskeyPlugin]> {
   return {
     appName: 'Pragma',
     baseUrl: 'https://pragma.example',
@@ -62,13 +58,6 @@ function buildPragmaShapedOptions(
         origins: ['https://pragma.example'],
         userVerification: 'preferred',
         registration: { kind: 'session' },
-      }),
-      buildOAuthServerPlugin({
-        scopes: ['pragma'],
-        consentPage: 'https://pragma.example/oauth/consent',
-        accessTokenLifetimeSeconds: ONE_HOUR_SECONDS,
-        refreshTokenLifetimeSeconds: NINETY_DAYS_SECONDS,
-        refreshReuseIntervalSeconds: 2,
       }),
     ],
   };
@@ -117,40 +106,11 @@ describe('createAccountHandling', () => {
   });
 });
 
-describe('the database Better Auth writes through', () => {
-  it('reaches the auth_ tables and hands JSON fields to jsonText as values, never as strings', async () => {
-    const recording = recordingPostgres([]);
-    const getAccountHandling = createAccountHandling(
-      buildPragmaShapedOptions(recording.database),
-      async () => await Promise.resolve('claimed-secret'),
-    );
-    await (
-      await getAccountHandling()
-    ).handler(
-      new Request('https://pragma.example/oauth2/register', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          redirect_uris: ['https://claude.ai/api/mcp/auth_callback'],
-          token_endpoint_auth_method: 'none',
-          scope: 'pragma offline_access',
-        }),
-      }),
-    );
-    const clientInsert = recording.statements.find((statement) =>
-      statement.query.startsWith('insert into "auth_oauth_client"'),
-    );
-    expect(clientInsert?.params).toContain('["https://claude.ai/api/mcp/auth_callback"]');
-  });
-});
-
 describe('the plugin builders', () => {
-  it('build the username, passkey and OAuth server plugins Better Auth expects', () => {
-    const [usernamePlugin, passkeyPlugin, oauthServerPlugin] = buildPragmaShapedOptions().plugins;
+  it('build the username and passkey plugins Better Auth expects', () => {
+    const [usernamePlugin, passkeyPlugin] = buildPragmaShapedOptions().plugins;
     expect(usernamePlugin.id).toBe('username');
     expect(passkeyPlugin.id).toBe('passkey');
     expect(passkeyPlugin.options?.rpID).toBe('pragma.example');
-    expect(oauthServerPlugin.id).toBe('oauth-provider');
-    expect(oauthServerPlugin.options.scopes).toEqual(['pragma', 'offline_access']);
   });
 });

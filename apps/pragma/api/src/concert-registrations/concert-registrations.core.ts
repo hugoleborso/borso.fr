@@ -1,4 +1,4 @@
-import { hashTokenHex } from '@borso/shared/account-handling/token-hash';
+import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
 import type { z } from 'zod';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { mintBallotToken } from '../audience/ballot-token.utils';

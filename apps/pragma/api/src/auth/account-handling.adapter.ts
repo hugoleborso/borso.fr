@@ -1,9 +1,7 @@
 import {
   type AccountHandling,
-  buildOAuthServerPlugin,
   buildPasskeyPlugin,
   buildUsernamePlugin,
-  type OAuthServerPlugin,
   type PasskeyPlugin,
   type UsernamePlugin,
 } from '@borso/shared/account-handling/account-handling';
@@ -13,6 +11,7 @@ import {
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
 } from '@domain/input-limits.core';
+import { buildOAuthServerPlugin, type OAuthServerPlugin } from '../oauth/oauth-server.adapter';
 import { readOAuthOrigins } from '../oauth/oauth.environment';
 import { type RelyingParty, readRelyingParty } from './auth.environment';
 import { usernameSchema } from './credentials.schema';

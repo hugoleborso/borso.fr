@@ -5,7 +5,7 @@ import {
   authOAuthRefreshTokenTable,
   authVerificationTable,
 } from '@borso/shared/account-handling/account-handling-schema';
-import { findAccessTokenOwner } from '@borso/shared/account-handling/oauth-bearer';
+import { findAccessTokenOwner } from './oauth-bearer.repository';
 import { and, desc, eq, exists, gt, isNull, like, lt, notExists } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { memberTable } from '../members/members.schema';
